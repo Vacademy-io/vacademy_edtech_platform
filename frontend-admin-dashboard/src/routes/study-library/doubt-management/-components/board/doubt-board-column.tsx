@@ -92,7 +92,7 @@ export const DoubtBoardColumn = ({
         >
             <header className="flex shrink-0 items-center gap-2 px-3 py-2.5">
                 {column.kind === 'staff' ? (
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-100 text-caption font-semibold text-primary-700">
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-caption font-semibold text-neutral-700">
                         {getInitials(column.name)}
                     </span>
                 ) : column.kind === 'status' ? (
@@ -105,26 +105,16 @@ export const DoubtBoardColumn = ({
                         style={column.color ? { backgroundColor: column.color } : undefined} // design-lint-ignore: admin-picked status colour has no token
                     />
                 ) : column.kind === 'resolved' ? (
-                    <CheckCircle
-                        size={20}
-                        weight="duotone"
-                        className="shrink-0 text-success-600"
-                        aria-hidden
-                    />
+                    <CheckCircle size={20} className="shrink-0 text-success-600" aria-hidden />
                 ) : (
-                    <UserCircleMinus
-                        size={20}
-                        weight="duotone"
-                        className="shrink-0 text-neutral-400"
-                        aria-hidden
-                    />
+                    <UserCircleMinus size={20} className="shrink-0 text-neutral-400" aria-hidden />
                 )}
                 <div className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-sm font-semibold text-neutral-700">
                         {column.name}
                     </span>
                     {column.subtitle && (
-                        <span className="truncate text-caption text-neutral-400">
+                        <span className="truncate text-caption text-neutral-500">
                             {column.subtitle}
                         </span>
                     )}

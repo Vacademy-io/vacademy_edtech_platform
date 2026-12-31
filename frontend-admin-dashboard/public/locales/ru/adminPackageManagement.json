@@ -15,5 +15,28 @@
         "clear": "Сбросить фильтры"
     },
     "loading": "Загрузка: {{packages}}…",
-    "showing": "Показано {{from}} – {{to}} из {{total}} ({{packages}})"
+    "showing": "Показано {{from}} – {{to}} из {{total}} ({{packages}})",
+    "table": {
+        "status": "Статус",
+        "readTime": "Время чтения",
+        "startDate": "Дата начала",
+        "group": "Группа",
+        "depth": "Глубина",
+        "tags": "Теги",
+        "published": "Опубликовано",
+        "yes": "Да",
+        "no": "Нет",
+        "hours": "{{hours}} ч {{minutes}} мин",
+        "minutes": "{{minutes}} мин"
+    },
+    "filters": {
+        "search": "Поиск: {{packages}}",
+        "apply": "Применить",
+        "count": "{{batches}}: {{count, number}}",
+        "sort": "Сортировка: {{by}}",
+        "name": "Название: {{term}}",
+        "created": "Дата создания",
+        "smallest": "Сначала меньшие",
+        "largest": "Сначала большие"
+    }
 }

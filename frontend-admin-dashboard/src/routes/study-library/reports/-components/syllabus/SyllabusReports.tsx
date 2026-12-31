@@ -33,7 +33,8 @@ import { fmtDate } from '@/routes/study-library/courses/course-details/-componen
 import { buildReportCsv, csvFileName, downloadCsv } from '../../-utils/reportCsv';
 import { exportSyllabusPdf } from '../../-utils/exportSyllabusPdf';
 import { resolveInstituteLogoUrl } from '../live/-utils/instituteLogo';
-import { MetricCard, ReportHeader } from '../reportUi';
+import { ReportHeader } from '../reportUi';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
 
 const PAGE_SIZE = 25;
 
@@ -308,11 +309,15 @@ function CompletionReport() {
                 chips={<span className="text-caption text-neutral-500">Every batch with a plan, most behind first</span>}
                 actions={<ExportButtons onCsv={csv} onPdf={pdf} disabled={q.isLoading || rows.length === 0} />}
             />
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <MetricCard label="Batches with a plan" value={q.isLoading ? '…' : String(rows.length)} />
-                <MetricCard label="Behind plan" value={q.isLoading ? '…' : String(behind)} tone="danger" />
-                <MetricCard label="Average taught" value={q.isLoading ? '…' : pct(avg)} tone="success" />
-            </div>
+            <StatStrip columns={3}>
+                <Stat label="Batches with a plan" value={q.isLoading ? '…' : String(rows.length)} />
+                <Stat
+                    label="Behind plan"
+                    value={q.isLoading ? '…' : String(behind)}
+                    tone="danger"
+                />
+                <Stat label="Average taught" value={q.isLoading ? '…' : pct(avg)} />
+            </StatStrip>
             {!q.isLoading && rows.length === 0 ? (
                 <EmptyBox
                     title="No batch has a plan yet"

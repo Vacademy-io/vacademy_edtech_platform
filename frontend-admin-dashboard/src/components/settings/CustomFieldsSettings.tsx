@@ -2,22 +2,19 @@ import React, { useState, useEffect } from 'react';
 
 import {
     Eye,
-    EyeOff,
-    Edit2,
+    EyeSlash,
+    PencilSimple,
     Plus,
-    Save,
     X,
-    Settings,
     Users,
     User,
-    Trash2,
+    Trash,
     FolderPlus,
-    GripVertical,
-    Loader2,
-    AlertCircle,
+    DotsSixVertical,
+    CircleNotch,
+    WarningCircle,
     CheckCircle,
-    Database,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import {
     DndContext,
     closestCenter,
@@ -83,6 +80,11 @@ import { CustomFieldDeleteDialog } from './CustomFieldDeleteDialog';
 import { NameSplitToggle } from './NameSplitToggle';
 import { getInstituteId } from '@/constants/helper';
 import { toast } from 'sonner';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { actionName } from '@/lib/action-names';
 
 // Use service types for the component
 type FieldVisibility = ServiceFieldVisibility;
@@ -139,7 +141,7 @@ const SortableItem: React.FC<SortableItemProps> = ({ id, children, disabled = fa
                         {...listeners}
                         title="Drag to reorder"
                     >
-                        <GripVertical className="size-4" />
+                        <DotsSixVertical className="size-4" />
                     </Button>
                 )}
                 <div className="flex-1">{children}</div>
@@ -169,13 +171,13 @@ const SortableTableRow: React.FC<SortableTableRowProps> = ({ id, children, disab
     };
 
     return (
-        <tr
+        <TableRow
             ref={setNodeRef}
             style={style}
-            className={`border-b border-gray-100 hover:bg-gray-50 ${isDragging ? 'bg-white shadow-lg' : ''}`}
+            className={`${isDragging ? '' : ''}`}
             {...attributes}
         >
-            <td className="p-4 text-center">
+            <TableCell className="text-center">
                 <div
                     className={`flex items-center justify-center p-1 transition-colors ${
                         disabled
@@ -185,11 +187,11 @@ const SortableTableRow: React.FC<SortableTableRowProps> = ({ id, children, disab
                     {...(!disabled ? listeners : {})}
                     title={disabled ? 'This field cannot be reordered' : 'Drag to reorder'}
                 >
-                    <GripVertical className="size-4" />
+                    <DotsSixVertical className="size-4" />
                 </div>
-            </td>
+            </TableCell>
             {children}
-        </tr>
+        </TableRow>
     );
 };
 
@@ -1108,12 +1110,12 @@ const CustomFieldsSettings: React.FC = () => {
             onClick={onChange}
             className={`flex items-center gap-2 ${
                 checked
-                    ? 'bg-blue-100 text-blue-700 hover:bg-blue-200'
+                    ? 'bg-primary-50 text-primary-700 hover:bg-primary-100'
                     : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
             }`}
             title={label}
         >
-            {checked ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
+            {checked ? <Eye className="size-4" /> : <EyeSlash className="size-4" />}
             <span className="hidden lg:inline">{label}</span>
         </Button>
     );
@@ -1149,132 +1151,97 @@ const CustomFieldsSettings: React.FC = () => {
         };
 
         return (
-            <div className="mt-4 rounded-lg  bg-primary-50/50 p-4 shadow-sm">
-                <div className="mb-3 flex items-center gap-2">
-                    <div className="size-1.5 rounded-full bg-primary-500"></div>
-                    <h4 className="text-sm font-semibold">Options</h4>
-                    <Badge
-                        variant="secondary"
-                        className="bg-primary-500 text-xs text-white hover:text-black"
-                    >
+            <div className="mt-3 border-t border-neutral-100 pt-3">
+                <h4 className="mb-1 flex items-baseline gap-2 text-body font-semibold text-neutral-900">
+                    Options
+                    <span className="text-caption font-medium tabular-nums text-neutral-500">
                         {field.options?.length || 0}
-                    </Badge>
-                </div>
-                <div className="space-y-3">
-                    {field.options?.map((option, index) => (
-                        <div
-                            key={index}
-                            className="group flex items-center gap-3 rounded-md bg-white/70 p-2 shadow-sm transition-all duration-200"
-                        >
-                            {editingOptionIndex === index ? (
-                                <>
-                                    <div className="flex size-6 items-center justify-center rounded-full bg-primary-100">
-                                        <div className="size-2 animate-pulse rounded-full bg-primary-500"></div>
-                                    </div>
-                                    <Input
-                                        type="text"
-                                        value={editingValue}
-                                        onChange={(e) => setEditingValue(e.target.value)}
-                                        className="flex-1 border-primary-300 text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500"
-                                        onKeyDown={(e) => {
-                                            if (e.key === 'Enter') saveEdit();
-                                            if (e.key === 'Escape') cancelEdit();
-                                        }}
-                                        autoFocus
-                                    />
-                                    <div className="flex items-center gap-2">
-                                        <Button
-                                            onClick={saveEdit}
-                                            size="sm"
-                                            variant="default"
-                                            className="h-8 bg-primary-300 px-3 text-xs text-white shadow-sm transition-all duration-200 hover:bg-primary-500 hover:shadow-md"
-                                        >
-                                            <Save className="mr-1 size-3" />
+                    </span>
+                </h4>
+                {field.options && field.options.length > 0 ? (
+                    <ol className="divide-y divide-neutral-100">
+                        {field.options.map((option, index) => (
+                            <li key={index} className="flex items-center gap-2 py-1.5">
+                                <span className="w-5 shrink-0 text-body font-medium tabular-nums text-neutral-500">
+                                    {index + 1}
+                                </span>
+                                {editingOptionIndex === index ? (
+                                    <>
+                                        <Input
+                                            type="text"
+                                            value={editingValue}
+                                            onChange={(e) => setEditingValue(e.target.value)}
+                                            className="flex-1"
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter') saveEdit();
+                                                if (e.key === 'Escape') cancelEdit();
+                                            }}
+                                            autoFocus
+                                        />
+                                        <MyButton scale="small" onClick={saveEdit}>
                                             Save
-                                        </Button>
-                                        <Button
+                                        </MyButton>
+                                        <MyButton
+                                            scale="small"
+                                            buttonType="secondary"
                                             onClick={cancelEdit}
-                                            size="sm"
-                                            variant="outline"
-                                            className="h-8 border-gray-300 px-3 text-xs text-gray-600 transition-all duration-200 hover:bg-gray-50"
                                         >
-                                            <X className="mr-1 size-3" />
                                             Cancel
-                                        </Button>
-                                    </div>
-                                </>
-                            ) : (
-                                <>
-                                    <div className="flex size-6 items-center justify-center rounded-full bg-primary-400 text-xs font-medium text-white">
-                                        {index + 1}
-                                    </div>
-                                    <div className="flex-1 rounded-md border border-primary-500 px-3 py-2 text-sm font-medium text-emerald-800 shadow-inner">
-                                        {option}
-                                    </div>
-                                    <div className="flex items-center gap-1 opacity-0 transition-all duration-200 group-hover:opacity-100">
+                                        </MyButton>
+                                    </>
+                                ) : (
+                                    <>
+                                        <span className="min-w-0 flex-1 truncate text-body text-neutral-900">
+                                            {option}
+                                        </span>
                                         <Button
                                             onClick={() => startEditing(index, option)}
                                             size="sm"
                                             variant="ghost"
-                                            className="size-8 p-0 text-blue-600 hover:bg-blue-100 hover:text-blue-700"
+                                            className="size-8 p-0"
                                             title="Edit option"
                                         >
-                                            <Edit2 className="size-3.5" />
+                                            <PencilSimple className="size-4" />
                                         </Button>
                                         <Button
                                             onClick={() => handleRemoveOption(field.id, index)}
                                             size="sm"
                                             variant="ghost"
-                                            className="size-8 p-0 text-red-500 hover:bg-red-100 hover:text-red-600"
+                                            className="size-8 p-0 hover:bg-danger-50 hover:text-danger-600"
                                             title="Delete option"
                                         >
-                                            <Trash2 className="size-3.5" />
+                                            <Trash className="size-4" />
                                         </Button>
-                                    </div>
-                                </>
-                            )}
-                        </div>
-                    ))}
-
-                    {/* Add New Option */}
-                    <div className="flex items-center gap-3">
-                        <div className="flex size-6 items-center justify-center rounded-full bg-primary-400">
-                            <Plus className="size-3 text-white" />
-                        </div>
-                        <Input
-                            type="text"
-                            value={newOptionValue}
-                            onChange={(e) => setNewOptionValue(e.target.value)}
-                            placeholder="Type new option and press Enter..."
-                            className="flex-1 border-primary-200 bg-white/80 text-sm shadow-sm focus:border-primary-400 focus:bg-white focus:ring-primary-400"
-                            onKeyDown={(e) => {
-                                if (e.key === 'Enter') handleAddOptionForField();
-                            }}
-                        />
-                        <Button
-                            onClick={handleAddOptionForField}
-                            disabled={!newOptionValue.trim()}
-                            size="sm"
-                            variant="default"
-                            className="h-8  bg-primary-400 px-4 text-xs text-white shadow-sm transition-all duration-200 hover:bg-primary-500 hover:shadow-md disabled:bg-gray-300 disabled:opacity-50"
-                        >
-                            <Plus className="mr-1 size-3" />
-                            Add
-                        </Button>
-                    </div>
-
-                    {/* Empty state when no options */}
-                    {(!field.options || field.options.length === 0) && (
-                        <div className="py-6 text-center">
-                            <div className="mx-auto mb-2 size-12 rounded-full bg-primary-100 p-3">
-                                <Plus className="size-full text-white" />
-                            </div>
-                            <p className="text-sm font-medium text-primary-500">No options yet</p>
-                            <p className="text-xs text-primary-500">
-                                Add your first dropdown option above
-                            </p>
-                        </div>
-                    )}
+                                    </>
+                                )}
+                            </li>
+                        ))}
+                    </ol>
+                ) : (
+                    <p className="py-1 text-body text-neutral-600">
+                        No options yet. Add the first one below.
+                    </p>
+                )}
+                <div className="mt-2 flex items-center gap-2">
+                    <Input
+                        type="text"
+                        value={newOptionValue}
+                        onChange={(e) => setNewOptionValue(e.target.value)}
+                        placeholder="Type an option and press Enter"
+                        className="flex-1"
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter') handleAddOptionForField();
+                        }}
+                    />
+                    <MyButton
+                        buttonType="secondary"
+                        scale="medium"
+                        onClick={handleAddOptionForField}
+                        disable={!newOptionValue.trim()}
+                    >
+                        <Plus size={16} />
+                        Add
+                    </MyButton>
                 </div>
             </div>
         );
@@ -1282,61 +1249,48 @@ const CustomFieldsSettings: React.FC = () => {
 
     return (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-            <div className="mx-auto max-w-7xl space-y-6 p-6">
-                {/* Header */}
-                <div className="flex items-center justify-between">
-                    <div>
-                        <h1 className="text-xl font-bold text-gray-900">Custom Fields Settings</h1>
-                        <p className="mt-2 text-gray-600">
-                            Configure how fields appear across different parts of the system.
-                        </p>
-                        {/* Debug Info */}
-                        <div className="mt-2 text-xs text-gray-500">
-                            Institute Fields:{' '}
-                            {fixedFields.length + customFields.length + instituteFields.length}|
-                            System Fields: {systemFields.length} | Field Groups:{' '}
-                            {fieldGroups.length}
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                        <MyButton
-                            onClick={handleCreateGroup}
-                            disabled={selectedFields.size === 0}
-                            buttonType="secondary"
-                        >
-                            <FolderPlus className="size-4" />
-                            Add Group
-                        </MyButton>
-                        <MyButton onClick={() => setShowAddModal(true)} buttonType="secondary">
-                            <Plus className="size-4" />
-                            Add Custom Field
-                        </MyButton>
-                        <MyButton
-                            onClick={handleSaveChanges}
-                            className="flex items-center gap-2"
-                            disable={isSaving}
-                        >
-                            {isSaving ? (
-                                <Loader2 className="size-4 animate-spin" />
-                            ) : (
-                                <Save className="size-4" />
-                            )}
-                            {isSaving ? 'Saving...' : 'Save'}
-                        </MyButton>
-                    </div>
-                </div>
+            <div className="space-y-6">
+                <PageHeader
+                    title="Custom Fields Settings"
+                    description="Configure how fields appear across different parts of the system."
+                    actions={
+                        <>
+                            <MyButton
+                                onClick={handleCreateGroup}
+                                disabled={selectedFields.size === 0}
+                                buttonType="secondary"
+                                scale="medium"
+                            >
+                                <FolderPlus className="size-4" />
+                                Add Group
+                            </MyButton>
+                            <MyButton
+                                onClick={() => setShowAddModal(true)}
+                                buttonType="secondary"
+                                scale="medium"
+                            >
+                                <Plus className="size-4" />
+                                Add Custom Field
+                            </MyButton>
+                            <MyButton onClick={handleSaveChanges} scale="medium" disable={isSaving}>
+                                {isSaving && <CircleNotch className="size-4 animate-spin" />}
+                                {isSaving ? 'Saving...' : 'Save'}
+                            </MyButton>
+                        </>
+                    }
+                />
 
                 {/* Success/Error Messages */}
                 {saveMessage && (
-                    <div className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 p-3 text-green-800">
+                    <div className="flex items-center gap-2 rounded-lg border border-success-200 bg-success-50 p-3 text-success-700">
                         <CheckCircle className="size-4" />
                         {saveMessage}
                     </div>
                 )}
 
                 {error && (
-                    <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-red-800">
-                        <AlertCircle className="size-4" />
+                    <div className="flex items-center gap-2 rounded-lg border border-danger-200 bg-danger-50 p-3 text-danger-700">
+                        <WarningCircle className="size-4" />
                         {error}
                     </div>
                 )}
@@ -1353,38 +1307,31 @@ const CustomFieldsSettings: React.FC = () => {
 
                 {/* System Fields Section - Only show when not loading */}
                 {!isLoading && (
-                    <Card className="shadow-sm">
-                        <CardHeader className="border-b border-gray-200">
-                            <CardTitle className="flex items-center gap-2 text-xl">
-                                <Settings className="size-5 text-blue-600" />
-                                System Fields
-                            </CardTitle>
-                            <p className="mt-2 text-sm text-gray-600">
-                                Customize the display names, order and visibility of system fields.
-                            </p>
-                        </CardHeader>
-
-                        <CardContent className="space-y-4 p-0">
-                            <div className="overflow-x-auto">
-                                <table className="w-full">
-                                    <thead>
-                                        <tr className="border-b border-gray-200 bg-gray-50">
-                                            <th className="px-4 py-3 text-center font-medium text-gray-700"></th>
-                                            <th className="px-4 py-3 text-left font-medium text-gray-700">
+                    <SectionCard
+                        title="System Fields"
+                        description="Customize the display names, order and visibility of system fields."
+                        flush
+                        bodyClassName="space-y-4"
+                    >
+                            <Table flush>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead className="text-center"></TableHead>
+                                            <TableHead>
                                                 Default Name
-                                            </th>
-                                            <th className="px-4 py-3 text-left font-medium text-gray-700">
+                                            </TableHead>
+                                            <TableHead>
                                                 Display Name
-                                            </th>
-                                            <th className="px-4 py-3 text-center font-medium text-gray-700">
+                                            </TableHead>
+                                            <TableHead className="text-center">
                                                 Order
-                                            </th>
-                                            <th className="px-4 py-3 text-center font-medium text-gray-700">
+                                            </TableHead>
+                                            <TableHead className="text-center">
                                                 Visibility
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
+                                            </TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
                                         <SortableContext
                                             items={systemFields.map((field) => field.key)}
                                             strategy={verticalListSortingStrategy}
@@ -1395,7 +1342,7 @@ const CustomFieldsSettings: React.FC = () => {
                                                     id={field.key}
                                                     disabled={false}
                                                 >
-                                                    <td className="p-4">
+                                                    <TableCell>
                                                         <div className="flex items-center gap-2">
                                                             <span className="text-sm font-medium text-gray-700">
                                                                 {getSystemFieldDefaultLabel(
@@ -1404,8 +1351,8 @@ const CustomFieldsSettings: React.FC = () => {
                                                                 )}
                                                             </span>
                                                         </div>
-                                                    </td>
-                                                    <td className="p-4">
+                                                    </TableCell>
+                                                    <TableCell>
                                                         <Input
                                                             type="text"
                                                             value={field.customValue}
@@ -1421,12 +1368,13 @@ const CustomFieldsSettings: React.FC = () => {
                                                             )}
                                                             className="max-w-md"
                                                         />
-                                                    </td>
-                                                    <td className="p-4 text-center text-sm text-gray-600">
+                                                    </TableCell>
+                                                    <TableCell className="text-center text-neutral-600">
                                                         {index + 1}
-                                                    </td>
-                                                    <td className="p-4 text-center">
+                                                    </TableCell>
+                                                    <TableCell className="text-center">
                                                         <Switch
+                                                            aria-label={getSystemFieldDefaultLabel(field.key, field.defaultValue)}
                                                             checked={field.visibility}
                                                             onCheckedChange={() =>
                                                                 handleSystemFieldVisibilityToggle(
@@ -1434,35 +1382,28 @@ const CustomFieldsSettings: React.FC = () => {
                                                                 )
                                                             }
                                                         />
-                                                    </td>
+                                                    </TableCell>
                                                 </SortableTableRow>
                                             ))}
                                         </SortableContext>
-                                    </tbody>
-                                </table>
-                            </div>
+                                    </TableBody>
+                                </Table>
 
                             {systemFields.length === 0 && (
-                                <div className="py-8 text-center">
-                                    <Database className="mx-auto size-12 text-gray-400" />
-                                    <p className="mt-2 text-sm font-medium text-gray-600">
-                                        No system fields configured
-                                    </p>
-                                    <p className="text-xs text-gray-500">
-                                        System fields will be loaded from your settings
-                                    </p>
-                                </div>
+                                <EmptyState
+                                    compact
+                                    title="No system fields configured"
+                                    description="System fields will be loaded from your settings"
+                                />
                             )}
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                 )}
 
                 {/* Institute Fields Section - Only show when not loading */}
                 {!isLoading && (
                     <Card className="shadow-sm">
-                        <CardHeader className="border-b border-gray-200">
+                        <CardHeader>
                             <CardTitle className="flex items-center gap-2 text-xl">
-                                <Settings className="size-5 text-blue-600" />
                                 Institute Fields
                             </CardTitle>
                             <p className="mt-2 text-sm text-gray-600">
@@ -1482,28 +1423,27 @@ const CustomFieldsSettings: React.FC = () => {
                                 {/* All Institute Fields */}
                                 <div className="space-y-4">
                                     {/* System Fields Table */}
-                                    <div className="overflow-x-auto">
-                                        <table className="w-full">
-                                            <thead>
-                                                <tr className="border-b border-gray-200">
-                                                    <th className="px-4 py-3 text-center font-medium text-gray-700"></th>
-                                                    <th className="px-4 py-3 text-center font-medium text-gray-700">
+                                    <Table flush>
+                                            <TableHeader>
+                                                <TableRow>
+                                                    <TableHead className="text-center"></TableHead>
+                                                    <TableHead className="text-center">
                                                         Select
-                                                    </th>
-                                                    <th className="px-4 py-3 text-left font-medium text-gray-700">
+                                                    </TableHead>
+                                                    <TableHead>
                                                         Field Name
-                                                    </th>
-                                                    <th className="px-4 py-3 text-center font-medium text-gray-700">
+                                                    </TableHead>
+                                                    <TableHead className="text-center">
                                                         Required
-                                                    </th>
-                                                    <th className="px-4 py-3 text-center font-medium text-gray-700">
+                                                    </TableHead>
+                                                    <TableHead className="text-center">
                                                         Delete
-                                                    </th>
+                                                    </TableHead>
                                                     {visibilityLabels.map(
                                                         ({ key, label, icon: Icon }) => (
-                                                            <th
+                                                            <TableHead
                                                                 key={key}
-                                                                className="px-2 py-3 text-center font-medium text-gray-700"
+                                                                className="text-center"
                                                             >
                                                                 <div className="flex flex-col items-center gap-1">
                                                                     <Icon className="size-4 text-gray-500" />
@@ -1511,20 +1451,20 @@ const CustomFieldsSettings: React.FC = () => {
                                                                         {label}
                                                                     </span>
                                                                 </div>
-                                                            </th>
+                                                            </TableHead>
                                                         )
                                                     )}
-                                                </tr>
-                                            </thead>
-                                            <tbody>
+                                                </TableRow>
+                                            </TableHeader>
+                                            <TableBody>
                                                 {fixedFields.map((field) => (
                                                     <SortableTableRow
                                                         key={field.id}
                                                         id={field.id}
                                                         disabled={false}
                                                     >
-                                                        <td className="p-4 text-center">
-                                                            <Checkbox
+                                                        <TableCell className="text-center">
+                                                            <Checkbox aria-label={actionName('selectRow')}
                                                                 checked={selectedFields.has(
                                                                     field.id
                                                                 )}
@@ -1532,29 +1472,28 @@ const CustomFieldsSettings: React.FC = () => {
                                                                     handleFieldSelection(field.id)
                                                                 }
                                                             />
-                                                        </td>
-                                                        <td className="p-4">
+                                                        </TableCell>
+                                                        <TableCell>
                                                             <div className="flex items-center gap-2">
                                                                 <div className="relative">
                                                                     <span className="font-medium text-gray-900">
                                                                         {field.name}
                                                                     </span>
                                                                     {field.required && (
-                                                                        <span className="absolute -right-1 -top-3 mb-1 text-lg font-bold text-red-500">
-                                                                            *
-                                                                        </span>
+                                                                        <span className="ms-0.5 text-danger-600">*</span>
                                                                     )}
                                                                 </div>
                                                                 <span
-                                                                    className="rounded bg-blue-100 px-2 py-1 text-xs font-medium text-blue-700"
+                                                                    className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                                                     title="Locked default field — created automatically when the institute was provisioned. Cannot be deleted, but its visibility and required state can be changed."
                                                                 >
                                                                     DEFAULT
                                                                 </span>
                                                             </div>
-                                                        </td>
-                                                        <td className="p-4 text-center">
+                                                        </TableCell>
+                                                        <TableCell className="text-center">
                                                             <Switch
+                                                                aria-label={`Required: ${field.name}`}
                                                                 checked={field.required}
                                                                 onCheckedChange={() =>
                                                                     handleFixedFieldRequiredChange(
@@ -1562,24 +1501,24 @@ const CustomFieldsSettings: React.FC = () => {
                                                                     )
                                                                 }
                                                             />
-                                                        </td>
-                                                        <td className="p-4 text-center">
+                                                        </TableCell>
+                                                        <TableCell className="text-center">
                                                             <Button
                                                                 onClick={() =>
                                                                     openDeleteDialog(field.id, field.name)
                                                                 }
                                                                 variant="ghost"
                                                                 size="sm"
-                                                                className="text-red-500 hover:bg-red-50 hover:text-red-600"
+                                                                className="text-danger-500 hover:bg-danger-50 hover:text-danger-600"
                                                                 title="Delete field — opens a dialog showing every place this field is used"
                                                             >
-                                                                <Trash2 className="size-4" />
+                                                                <Trash className="size-4" />
                                                             </Button>
-                                                        </td>
+                                                        </TableCell>
                                                         {visibilityLabels.map(({ key, label }) => (
-                                                            <td
+                                                            <TableCell
                                                                 key={key}
-                                                                className="px-2 py-4 text-center"
+                                                                className="text-center"
                                                             >
                                                                 <VisibilityToggle
                                                                     checked={
@@ -1595,13 +1534,12 @@ const CustomFieldsSettings: React.FC = () => {
                                                                     }
                                                                     label={label}
                                                                 />
-                                                            </td>
+                                                            </TableCell>
                                                         ))}
                                                     </SortableTableRow>
                                                 ))}
-                                            </tbody>
-                                        </table>
-                                    </div>
+                                            </TableBody>
+                                        </Table>
 
                                     {/* Editable Institute Fields */}
                                     {instituteFields.map((field) => (
@@ -1610,7 +1548,7 @@ const CustomFieldsSettings: React.FC = () => {
                                                 {/* Field Name and Delete Button Row */}
                                                 <div className="mb-4 flex items-center justify-between">
                                                     <div className="flex items-center gap-4">
-                                                        <Checkbox
+                                                        <Checkbox aria-label={actionName('selectRow')}
                                                             checked={selectedFields.has(field.id)}
                                                             onCheckedChange={() =>
                                                                 handleFieldSelection(field.id)
@@ -1631,9 +1569,7 @@ const CustomFieldsSettings: React.FC = () => {
                                                                     placeholder="Field name"
                                                                 />
                                                                 {field.required && (
-                                                                    <span className="pointer-events-none absolute -top-3 right-2 mt-2 text-lg font-bold text-red-500">
-                                                                        *
-                                                                    </span>
+                                                                    <span className="ms-0.5 text-danger-600">*</span>
                                                                 )}
                                                             </div>
                                                         </div>
@@ -1663,7 +1599,7 @@ const CustomFieldsSettings: React.FC = () => {
                                                             <span className="text-sm font-medium text-gray-700">
                                                                 Required:
                                                             </span>
-                                                            <Switch
+                                                            <Switch aria-label="Required:"
                                                                 checked={field.required}
                                                                 onCheckedChange={() =>
                                                                     handleInstituteFieldRequiredChange(
@@ -1679,10 +1615,10 @@ const CustomFieldsSettings: React.FC = () => {
                                                         }
                                                         variant="destructive"
                                                         size="sm"
-                                                        className="bg-red-500 px-3 py-2 text-white hover:bg-red-600"
+                                                        className="bg-danger-500 px-3 py-2 text-white hover:bg-danger-600"
                                                         title="Delete field — opens a dialog showing every place this field is used"
                                                     >
-                                                        <Trash2 className="size-4" />
+                                                        <Trash className="size-4" />
                                                     </Button>
                                                 </div>
 
@@ -1691,7 +1627,7 @@ const CustomFieldsSettings: React.FC = () => {
                                                     {field.canBeEdited !== false && (
                                                         <Badge
                                                             variant="outline"
-                                                            className="border-blue-200 bg-blue-50 text-[10px] font-medium text-blue-700 hover:bg-blue-100"
+                                                            className="border-primary-200 bg-primary-50 text-2xs font-medium text-primary-700 hover:bg-primary-50"
                                                             title="Institute-wide default field. Available for selection in every Enroll Invite, Audience, Live Class and Assessment create dialog."
                                                         >
                                                             DEFAULT
@@ -1700,7 +1636,7 @@ const CustomFieldsSettings: React.FC = () => {
                                                     {field.canBeEdited === false && (
                                                         <Badge
                                                             variant="outline"
-                                                            className="border-gray-200 bg-gray-50 text-[10px] font-medium text-gray-600 hover:bg-gray-100"
+                                                            className="border-gray-200 bg-gray-50 text-2xs font-medium text-gray-600 hover:bg-gray-100"
                                                             title="Feature-scoped field — created from an Invite, Live Session, or Assessment dialog. Not a default."
                                                         >
                                                             FEATURE
@@ -1752,7 +1688,7 @@ const CustomFieldsSettings: React.FC = () => {
                                                             {field.usage.isDefault && (
                                                                 <Badge
                                                                     variant="secondary"
-                                                                    className="bg-gray-100 text-[10px] text-gray-600 hover:bg-gray-200"
+                                                                    className="bg-gray-100 text-2xs text-gray-600 hover:bg-gray-200"
                                                                 >
                                                                     Default
                                                                 </Badge>
@@ -1799,7 +1735,7 @@ const CustomFieldsSettings: React.FC = () => {
                                                 {/* Field Name and Delete Button Row */}
                                                 <div className="mb-4 flex items-center justify-between">
                                                     <div className="flex items-center gap-4">
-                                                        <Checkbox
+                                                        <Checkbox aria-label={actionName('selectRow')}
                                                             checked={selectedFields.has(field.id)}
                                                             onCheckedChange={() =>
                                                                 handleFieldSelection(field.id)
@@ -1820,9 +1756,7 @@ const CustomFieldsSettings: React.FC = () => {
                                                                     placeholder="Field name"
                                                                 />
                                                                 {field.required && (
-                                                                    <span className="pointer-events-none absolute -top-3 right-2 mt-2 text-lg font-bold text-red-500">
-                                                                        *
-                                                                    </span>
+                                                                    <span className="ms-0.5 text-danger-600">*</span>
                                                                 )}
                                                             </div>
                                                         </div>
@@ -1852,7 +1786,7 @@ const CustomFieldsSettings: React.FC = () => {
                                                             <span className="text-sm font-medium text-gray-700">
                                                                 Required:
                                                             </span>
-                                                            <Switch
+                                                            <Switch aria-label="Required:"
                                                                 checked={field.required}
                                                                 onCheckedChange={() =>
                                                                     handleCustomFieldRequiredChange(
@@ -1868,10 +1802,10 @@ const CustomFieldsSettings: React.FC = () => {
                                                         }
                                                         variant="destructive"
                                                         size="sm"
-                                                        className="bg-red-500 px-3 py-2 text-white hover:bg-red-600"
+                                                        className="bg-danger-500 px-3 py-2 text-white hover:bg-danger-600"
                                                         title="Delete field — opens a dialog showing every place this field is used"
                                                     >
-                                                        <Trash2 className="size-4" />
+                                                        <Trash className="size-4" />
                                                     </Button>
                                                 </div>
 
@@ -1880,7 +1814,7 @@ const CustomFieldsSettings: React.FC = () => {
                                                     {field.canBeEdited !== false && (
                                                         <Badge
                                                             variant="outline"
-                                                            className="border-blue-200 bg-blue-50 text-[10px] font-medium text-blue-700 hover:bg-blue-100"
+                                                            className="border-primary-200 bg-primary-50 text-2xs font-medium text-primary-700 hover:bg-primary-50"
                                                             title="Institute-wide default field. Available for selection in every Enroll Invite, Audience, Live Class and Assessment create dialog."
                                                         >
                                                             DEFAULT
@@ -1889,7 +1823,7 @@ const CustomFieldsSettings: React.FC = () => {
                                                     {field.canBeEdited === false && (
                                                         <Badge
                                                             variant="outline"
-                                                            className="border-gray-200 bg-gray-50 text-[10px] font-medium text-gray-600 hover:bg-gray-100"
+                                                            className="border-gray-200 bg-gray-50 text-2xs font-medium text-gray-600 hover:bg-gray-100"
                                                             title="Feature-scoped field — created from an Invite, Live Session, or Assessment dialog. Not a default."
                                                         >
                                                             FEATURE
@@ -1941,7 +1875,7 @@ const CustomFieldsSettings: React.FC = () => {
                                                             {field.usage.isDefault && (
                                                                 <Badge
                                                                     variant="secondary"
-                                                                    className="bg-gray-100 text-[10px] text-gray-600 hover:bg-gray-200"
+                                                                    className="bg-gray-100 text-2xs text-gray-600 hover:bg-gray-200"
                                                                 >
                                                                     Default
                                                                 </Badge>
@@ -1984,16 +1918,16 @@ const CustomFieldsSettings: React.FC = () => {
                                     {/* Field Groups */}
                                     {fieldGroups.map((group) => (
                                         <SortableItem key={group.id} id={group.id}>
-                                            <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
+                                            <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
                                                 <div className="mb-4 flex items-center justify-between">
                                                     <div className="flex items-center gap-4">
-                                                        <Checkbox
+                                                        <Checkbox aria-label={group.name}
                                                             checked={selectedFields.has(group.id)}
                                                             onCheckedChange={() =>
                                                                 handleFieldSelection(group.id)
                                                             }
                                                         />
-                                                        <h3 className="text-lg font-semibold text-blue-900">
+                                                        <h3 className="text-title text-neutral-900">
                                                             {group.name}
                                                         </h3>
                                                     </div>
@@ -2001,10 +1935,10 @@ const CustomFieldsSettings: React.FC = () => {
                                                         onClick={() => handleRemoveGroup(group.id)}
                                                         variant="destructive"
                                                         size="sm"
-                                                        className="bg-red-500 px-3 py-2 text-white hover:bg-red-600"
+                                                        className="bg-danger-500 px-3 py-2 text-white hover:bg-danger-600"
                                                         title="Delete group"
                                                     >
-                                                        <Trash2 className="size-4" />
+                                                        <Trash className="size-4" />
                                                     </Button>
                                                 </div>
 
@@ -2019,7 +1953,7 @@ const CustomFieldsSettings: React.FC = () => {
                                                                 key={field.id}
                                                                 id={field.id}
                                                             >
-                                                                <div className="flex items-center justify-between rounded-lg border border-blue-200 bg-white p-3">
+                                                                <div className="flex items-center justify-between rounded-lg border border-neutral-200 bg-white p-3">
                                                                     <div className="flex items-center gap-4">
                                                                         <div className="relative">
                                                                             <span className="font-medium text-gray-900">
@@ -2027,12 +1961,10 @@ const CustomFieldsSettings: React.FC = () => {
                                                                             </span>
                                                                             {'required' in field &&
                                                                                 field.required && (
-                                                                                    <span className="absolute -right-1 -top-3 text-lg font-bold text-red-500">
-                                                                                        *
-                                                                                    </span>
+                                                                                    <span className="ms-0.5 text-danger-600">*</span>
                                                                                 )}
                                                                         </div>
-                                                                        <span className="rounded bg-blue-100 px-2 py-1 text-xs text-blue-800">
+                                                                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                                             {'type' in field
                                                                                 ? field.type
                                                                                 : 'System Field'}
@@ -2060,7 +1992,7 @@ const CustomFieldsSettings: React.FC = () => {
                                                                         }
                                                                         variant="destructive"
                                                                         size="sm"
-                                                                        className="bg-red-400 px-2 py-1 text-xs text-white hover:bg-red-500"
+                                                                        className="bg-danger-400 px-2 py-1 text-xs text-white hover:bg-danger-500"
                                                                         title="Remove from group"
                                                                     >
                                                                         <X className="size-3" />
@@ -2072,8 +2004,8 @@ const CustomFieldsSettings: React.FC = () => {
                                                 </SortableContext>
 
                                                 {/* Add Field to Group */}
-                                                <div className="mt-4 border-t border-blue-200 pt-4">
-                                                    <h4 className="mb-3 text-sm font-medium text-blue-900">
+                                                <div className="mt-4 border-t border-neutral-200 pt-4">
+                                                    <h4 className="mb-3 text-body font-semibold text-neutral-900">
                                                         Add Field to Group
                                                     </h4>
                                                     <div className="flex items-center gap-3">
@@ -2091,9 +2023,7 @@ const CustomFieldsSettings: React.FC = () => {
                                                                 placeholder="Field name"
                                                             />
                                                             {newField.required && (
-                                                                <span className="pointer-events-none absolute right-2 top-3 text-lg font-bold text-red-500">
-                                                                    *
-                                                                </span>
+                                                                <span className="ms-0.5 text-danger-600">*</span>
                                                             )}
                                                         </div>
                                                         <Select
@@ -2124,7 +2054,7 @@ const CustomFieldsSettings: React.FC = () => {
                                                             <span className="text-sm font-medium text-gray-700">
                                                                 Required:
                                                             </span>
-                                                            <Switch
+                                                            <Switch aria-label="Required:"
                                                                 checked={newField.required || false}
                                                                 onCheckedChange={(checked) =>
                                                                     setNewField((prev) => ({
@@ -2134,13 +2064,13 @@ const CustomFieldsSettings: React.FC = () => {
                                                                 }
                                                             />
                                                         </div>
-                                                        <Button
+                                                        <Button title={actionName('add')}
                                                             onClick={() =>
                                                                 handleAddFieldToGroup(group.id)
                                                             }
                                                             disabled={!newField.name}
                                                             size="sm"
-                                                            className="bg-blue-600 p-3 text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                                            className="bg-primary-500 p-3 text-primary-foreground hover:bg-primary-solid-hover disabled:cursor-not-allowed disabled:opacity-50"
                                                         >
                                                             <Plus className="size-4" />
                                                         </Button>
@@ -2154,13 +2084,11 @@ const CustomFieldsSettings: React.FC = () => {
                                     {instituteFields.length === 0 &&
                                         customFields.length === 0 &&
                                         fieldGroups.length === 0 && (
-                                            <div className="py-8 text-center text-gray-500">
-                                                <Settings className="mx-auto mb-3 size-10 text-gray-300" />
-                                                <p>No institute fields available.</p>
-                                                <p className="text-sm">
-                                                    Click Add Custom Field to get started.
-                                                </p>
-                                            </div>
+                                            <EmptyState
+                                                compact
+                                                title="No institute fields available."
+                                                description="Click Add Custom Field to get started."
+                                            />
                                         )}
                                 </div>
                             </SortableContext>
@@ -2172,7 +2100,7 @@ const CustomFieldsSettings: React.FC = () => {
                 <Dialog open={showGroupModal} onOpenChange={setShowGroupModal}>
                     <DialogContent className="max-h-[90vh] min-w-fit overflow-y-auto">
                         <DialogHeader>
-                            <DialogTitle className="text-xl font-semibold text-gray-900">
+                            <DialogTitle>
                                 Create Field Group
                             </DialogTitle>
                         </DialogHeader>
@@ -2182,7 +2110,6 @@ const CustomFieldsSettings: React.FC = () => {
                             <div className="space-y-2">
                                 <Label
                                     htmlFor="groupName"
-                                    className="text-sm font-medium text-gray-700"
                                 >
                                     Name
                                 </Label>
@@ -2215,9 +2142,7 @@ const CustomFieldsSettings: React.FC = () => {
                                                         {field.name}
                                                     </span>
                                                     {'required' in field && field.required && (
-                                                        <span className="absolute -right-1 -top-3 text-lg font-bold text-red-500">
-                                                            *
-                                                        </span>
+                                                        <span className="ms-0.5 text-danger-600">*</span>
                                                     )}
                                                 </div>
                                                 <Badge variant="secondary" className="text-xs">
@@ -2249,9 +2174,7 @@ const CustomFieldsSettings: React.FC = () => {
                                             className="pr-8"
                                         />
                                         {newField.required && (
-                                            <span className="pointer-events-none absolute right-2 top-3 text-lg font-bold text-red-500">
-                                                *
-                                            </span>
+                                            <span className="ms-0.5 text-danger-600">*</span>
                                         )}
                                     </div>
                                     <Select
@@ -2265,7 +2188,7 @@ const CustomFieldsSettings: React.FC = () => {
                                             }))
                                         }
                                     >
-                                        <SelectTrigger className="w-48">
+                                        <SelectTrigger aria-label="Add Custom Field to Group only" className="w-48">
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -2280,7 +2203,7 @@ const CustomFieldsSettings: React.FC = () => {
                                         <Label className="text-sm font-medium text-gray-700">
                                             Required:
                                         </Label>
-                                        <Switch
+                                        <Switch aria-label="Required:"
                                             checked={newField.required || false}
                                             onCheckedChange={(checked) =>
                                                 setNewField((prev) => ({
@@ -2290,7 +2213,7 @@ const CustomFieldsSettings: React.FC = () => {
                                             }
                                         />
                                     </div>
-                                    <Button
+                                    <Button title={actionName('add')}
                                         onClick={() => {
                                             if (newField.name && newField.type) {
                                                 const field = createTempCustomField(
@@ -2334,7 +2257,7 @@ const CustomFieldsSettings: React.FC = () => {
                                         }}
                                         disabled={!newField.name}
                                         size="sm"
-                                        className="bg-primary-500 text-white"
+                                        className="bg-primary-500 text-primary-foreground"
                                     >
                                         <Plus className="size-4" />
                                     </Button>
@@ -2368,7 +2291,7 @@ const CustomFieldsSettings: React.FC = () => {
                                                         placeholder={`Option ${index + 1}`}
                                                         className="flex-1 text-sm"
                                                     />
-                                                    <Button
+                                                    <Button title={actionName('delete')}
                                                         onClick={() =>
                                                             setNewField((prev) => ({
                                                                 ...prev,
@@ -2381,7 +2304,7 @@ const CustomFieldsSettings: React.FC = () => {
                                                         size="sm"
                                                         className="px-2 py-1"
                                                     >
-                                                        <Trash2 className="size-3" />
+                                                        <Trash className="size-3" />
                                                     </Button>
                                                 </div>
                                             ))}
@@ -2408,7 +2331,7 @@ const CustomFieldsSettings: React.FC = () => {
                             </div>
                         </div>
 
-                        <DialogFooter className="gap-2">
+                        <DialogFooter>
                             <Button onClick={() => setShowGroupModal(false)} variant="outline">
                                 Cancel
                             </Button>
@@ -2426,7 +2349,7 @@ const CustomFieldsSettings: React.FC = () => {
                 <Dialog open={showAddModal} onOpenChange={setShowAddModal}>
                     <DialogContent className="max-h-[90vh] min-w-fit overflow-y-auto">
                         <DialogHeader>
-                            <DialogTitle className="text-xl font-semibold text-gray-900">
+                            <DialogTitle>
                                 Add Custom Field
                             </DialogTitle>
                         </DialogHeader>
@@ -2436,7 +2359,6 @@ const CustomFieldsSettings: React.FC = () => {
                             <div className="relative space-y-2">
                                 <Label
                                     htmlFor="fieldName"
-                                    className="text-sm font-medium text-gray-700"
                                 >
                                     Field Name *
                                 </Label>
@@ -2456,9 +2378,7 @@ const CustomFieldsSettings: React.FC = () => {
                                 />
 
                                 {newField.required && (
-                                    <span className="pointer-events-none absolute right-2 top-0 text-lg font-bold text-red-500">
-                                        *
-                                    </span>
+                                    <span className="ms-0.5 text-danger-600">*</span>
                                 )}
                             </div>
 
@@ -2466,7 +2386,6 @@ const CustomFieldsSettings: React.FC = () => {
                             <div className="space-y-2">
                                 <Label
                                     htmlFor="fieldType"
-                                    className="text-sm font-medium text-gray-700"
                                 >
                                     Field Type *
                                 </Label>
@@ -2483,7 +2402,7 @@ const CustomFieldsSettings: React.FC = () => {
                                         }))
                                     }
                                 >
-                                    <SelectTrigger className="w-full">
+                                    <SelectTrigger aria-label="Field Type *" className="w-full">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -2502,7 +2421,7 @@ const CustomFieldsSettings: React.FC = () => {
                                     Required Field
                                 </Label>
                                 <div className="flex items-center space-x-3">
-                                    <Switch
+                                    <Switch aria-label="Required Field"
                                         checked={newField.required}
                                         onCheckedChange={(checked) =>
                                             setNewField((prev) => ({
@@ -2540,7 +2459,7 @@ const CustomFieldsSettings: React.FC = () => {
                                                     className="flex-1"
                                                     placeholder={`Option ${index + 1}`}
                                                 />
-                                                <Button
+                                                <Button title={actionName('delete')}
                                                     onClick={() =>
                                                         setNewField((prev) => ({
                                                             ...prev,
@@ -2553,7 +2472,7 @@ const CustomFieldsSettings: React.FC = () => {
                                                     size="sm"
                                                     className="px-2 py-1"
                                                 >
-                                                    <Trash2 className="size-3" />
+                                                    <Trash className="size-3" />
                                                 </Button>
                                             </div>
                                         ))}
@@ -2586,7 +2505,7 @@ const CustomFieldsSettings: React.FC = () => {
                                     </Label>
                                     {newField.type === 'checkbox' ? (
                                         <div className="flex items-center gap-3">
-                                            <Switch
+                                            <Switch aria-label="Default Value (Optional)"
                                                 checked={newField.defaultValue === 'true'}
                                                 onCheckedChange={(checked) =>
                                                     setNewField((prev) => ({
@@ -2609,7 +2528,7 @@ const CustomFieldsSettings: React.FC = () => {
                                                 }))
                                             }
                                         >
-                                            <SelectTrigger className="w-full">
+                                            <SelectTrigger aria-label="Default Value (Optional)" className="w-full">
                                                 <SelectValue placeholder="Select default option" />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -2621,7 +2540,7 @@ const CustomFieldsSettings: React.FC = () => {
                                             </SelectContent>
                                         </Select>
                                     ) : newField.type === 'date' ? (
-                                        <Input
+                                        <Input aria-label="Default Value (Optional)"
                                             type="date"
                                             value={newField.defaultValue || ''}
                                             onChange={(e) =>
@@ -2688,7 +2607,7 @@ const CustomFieldsSettings: React.FC = () => {
                                             const isSelected = allowed.includes(ext);
                                             return (
                                                 <label key={ext} className="flex cursor-pointer items-center gap-1 rounded border border-gray-200 px-2 py-1 text-xs">
-                                                    <Checkbox
+                                                    <Checkbox aria-label={actionName('selectRow')}
                                                         checked={isSelected}
                                                         onCheckedChange={() =>
                                                             setNewField((prev) => {
@@ -2712,10 +2631,10 @@ const CustomFieldsSettings: React.FC = () => {
                                         })}
                                     </div>
                                     <div className="space-y-1">
-                                        <Label className="text-sm font-medium text-gray-700">
+                                        <Label>
                                             Max File Size (MB)
                                         </Label>
-                                        <Input
+                                        <Input aria-label="Max File Size (MB)"
                                             type="number"
                                             value={newField.fieldConfig?.maxSizeMB ?? 5}
                                             onChange={(e) =>
@@ -2757,7 +2676,7 @@ const CustomFieldsSettings: React.FC = () => {
                                             }
                                         >
                                             <div className="flex items-center gap-3">
-                                                <Checkbox
+                                                <Checkbox aria-label={label}
                                                     checked={
                                                         newField.visibility?.[
                                                             key as keyof FieldVisibility
@@ -2784,7 +2703,7 @@ const CustomFieldsSettings: React.FC = () => {
                             </div>
                         </div>
 
-                        <DialogFooter className="gap-2">
+                        <DialogFooter>
                             <Button onClick={() => setShowAddModal(false)} variant="outline">
                                 Cancel
                             </Button>

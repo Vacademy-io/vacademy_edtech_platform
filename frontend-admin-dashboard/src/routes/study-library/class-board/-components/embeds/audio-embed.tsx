@@ -61,7 +61,7 @@ export function AudioEmbed({ id, data }: { id: string; data: AudioEmbedData }) {
                 <SpeakerHigh size={30} aria-hidden />
             </span>
             <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="text-caption font-semibold uppercase text-neutral-400">
+                <span className="text-caption font-semibold uppercase text-neutral-300">
                     {t('kind.audio')}
                 </span>
                 <span className="line-clamp-2 break-words text-subtitle font-semibold">

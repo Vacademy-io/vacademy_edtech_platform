@@ -3,11 +3,13 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import i18next from 'i18next';
 import type { TFunction } from 'i18next';
-import { FileArrowUp, FilePdf, UploadSimple, WarningCircle, X } from '@phosphor-icons/react';
+import { FileArrowUp, WarningCircle, X } from '@phosphor-icons/react';
 import { FileUploadComponent } from '@/components/design-system/file-upload';
 import { MyButton } from '@/components/design-system/button';
 import { Form } from '@/components/ui/form';
 import { AttachmentSlot, OfflineAttachmentFiles } from '../-utils/types';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface SlotConfig {
     slot: AttachmentSlot;
@@ -124,18 +126,16 @@ export const OfflineAttachmentsPanel = ({
     const attachedCount = slots.filter(({ slot }) => files[slot]).length;
 
     return (
-        <section className="rounded-lg border border-neutral-200 bg-white p-4">
-            <div className="mb-1 flex flex-wrap items-center gap-2">
-                <FilePdf className="size-5 text-primary-500" />
-                <h2 className="text-subtitle font-semibold text-neutral-700">{t('header.title')}</h2>
-                <span className="text-caption text-neutral-400">
-                    {t('header.optionalPdfOnly')}
-                    {attachedCount > 0
-                        ? ` ${t('header.selectedCount', { count: attachedCount })}`
-                        : ''}
-                </span>
-            </div>
-            <p className="mb-4 text-caption text-neutral-500">{t('description')}</p>
+        <SectionCard
+            title={<>{t('header.title')}
+                <span className="text-caption text-neutral-500">
+                                    {t('header.optionalPdfOnly')}
+                                    {attachedCount > 0
+                                        ? ` ${t('header.selectedCount', { count: attachedCount })}`
+                                        : ''}
+                                </span></>}
+            description={t('description')}
+        >
 
             {error && (
                 <div
@@ -156,7 +156,7 @@ export const OfflineAttachmentsPanel = ({
                             <div key={slot} className="flex flex-col gap-2">
                                 <div>
                                     <p className="text-body font-medium text-neutral-700">{label}</p>
-                                    <p className="text-caption text-neutral-400">{hint}</p>
+                                    <p className="text-caption text-neutral-500">{hint}</p>
                                 </div>
 
                                 <FileUploadComponent
@@ -197,12 +197,10 @@ export const OfflineAttachmentsPanel = ({
                                             </MyButton>
                                         </div>
                                     ) : (
-                                        <div className="flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-neutral-300 p-6 text-center hover:border-primary-300">
-                                            <UploadSimple className="size-6 text-neutral-400" />
-                                            <p className="text-caption font-medium text-neutral-700">
-                                                {t('dropzone.uploadPrompt')}
-                                            </p>
-                                        </div>
+                                        <EmptyState
+                                            compact
+                                            title={t('dropzone.uploadPrompt')}
+                                        />
                                     )}
                                 </FileUploadComponent>
                             </div>
@@ -210,6 +208,6 @@ export const OfflineAttachmentsPanel = ({
                     })}
                 </div>
             </Form>
-        </section>
+        </SectionCard>
     );
 };

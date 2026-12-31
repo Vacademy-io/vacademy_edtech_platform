@@ -298,7 +298,7 @@ export function CodSettingsSection({
                         {form.blocked_pincodes.map((pin) => (
                             <li
                                 key={pin}
-                                className="flex items-center gap-1 rounded bg-neutral-100 px-2 py-0.5 text-caption text-foreground"
+                                className="flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                             >
                                 {pin}
                                 {editable && (

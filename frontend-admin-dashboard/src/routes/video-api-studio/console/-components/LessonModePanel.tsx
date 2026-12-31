@@ -163,14 +163,17 @@ export function LessonModePanel({
 
                     {teacherId && (
                         <div className="space-y-1.5">
-                            <Label className="text-xs text-muted-foreground">
+                            <Label className="text-caption text-neutral-600">
                                 {t('lesson.layout.label')}
                             </Label>
                             <Select
                                 value={lesson.layout || 'corner'}
                                 onValueChange={(v) => patch({ layout: v as LessonLayout })}
                             >
-                                <SelectTrigger className="h-8 text-xs">
+                                <SelectTrigger
+                                    aria-label={t('lesson.layout.label')}
+                                    className="h-8 text-xs"
+                                >
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -188,7 +191,7 @@ export function LessonModePanel({
                     )}
 
                     <div className="space-y-1.5">
-                        <Label className="text-xs text-muted-foreground">
+                        <Label className="text-caption text-neutral-600">
                             {t('lesson.subject.label')}
                         </Label>
                         <Input

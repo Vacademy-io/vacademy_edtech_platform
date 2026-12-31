@@ -81,14 +81,12 @@ describe('SessionTeacher', () => {
             />
         );
 
-    it('shows the name with a first-letter badge when there is no photo', () => {
+    it('shows the name with initials when there is no photo', () => {
         renderTeacher([{ user_id: 'u1', full_name: 'Priyanshu Sharma' }]);
 
         expect(screen.getByText('Teacher')).toBeInTheDocument();
         expect(screen.getByText('Priyanshu Sharma')).toBeInTheDocument();
-        // First letter only, not both initials.
-        expect(screen.getByText('P')).toBeInTheDocument();
-        expect(screen.queryByText('PS')).not.toBeInTheDocument();
+        expect(screen.getByText('PS')).toBeInTheDocument();
         expect(screen.queryByRole('img')).not.toBeInTheDocument();
     });
 
@@ -99,15 +97,15 @@ describe('SessionTeacher', () => {
 
         expect(screen.getByRole('img')).toHaveAttribute('src', 'https://cdn.example.com/p.jpg');
         expect(screen.getByText('Priyanshu Sharma')).toBeInTheDocument();
-        // The letter badge gives way to the photo rather than sitting beside it.
-        expect(screen.queryByText('P')).not.toBeInTheDocument();
+        // The initials give way to the photo rather than sitting beside it.
+        expect(screen.queryByText('PS')).not.toBeInTheDocument();
     });
 
-    it('falls back to the letter badge when the file id resolved to nothing', () => {
+    it('falls back to the initials when the file id resolved to nothing', () => {
         renderTeacher([{ user_id: 'u1', full_name: 'Ananya Verma', profile_pic_file_id: 'f9' }], {});
 
         expect(screen.queryByRole('img')).not.toBeInTheDocument();
-        expect(screen.getByText('A')).toBeInTheDocument();
+        expect(screen.getByText('AV')).toBeInTheDocument();
     });
 
     it('counts co-instructors rather than overflowing the line', () => {

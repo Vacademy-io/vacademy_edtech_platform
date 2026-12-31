@@ -1,4 +1,3 @@
-import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { MyButton } from '@/components/design-system/button';
 import { Badge } from '@/components/ui/badge';
 import { BookOpen, VideoCamera, Folder } from '@phosphor-icons/react';
@@ -6,6 +5,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { getTerminology, getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface LearningCenterWidgetProps {
     courseCount?: number;
@@ -58,43 +58,31 @@ export default function LearningCenterWidget({
     ];
 
     return (
-        <Card className="flex h-full grow flex-col bg-neutral-50 shadow-none">
-            <CardHeader className="p-4">
-                <div className="flex flex-col items-start justify-between gap-y-2">
-                    <div className="flex items-center gap-2">
-                        <BookOpen size={18} className="text-primary-500" weight="duotone" />
-                        <div>
-                            <CardTitle className="text-sm font-semibold">
-                                {t('header.title')}
-                            </CardTitle>
-                            <CardDescription className="mt-1 text-xs text-neutral-600">
-                                {t('header.description', {
-                                    courseTerm: getTerminology(
-                                        ContentTerms.Course,
-                                        SystemTerms.Course
-                                    ).toLocaleLowerCase(),
-                                    sessionTerm: getTerminology(
-                                        ContentTerms.Session,
-                                        SystemTerms.Session
-                                    ).toLocaleLowerCase(),
-                                })}
-                            </CardDescription>
-                        </div>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        <Badge variant="secondary" className="text-xs">
-                            {courseCount} {getTerminologyPlural(ContentTerms.Course, SystemTerms.Course)}
-                        </Badge>
-                        <Badge variant="secondary" className="text-xs">
-                            {levelCount} {getTerminologyPlural(ContentTerms.Level, SystemTerms.Level)}
-                        </Badge>
-                        <Badge variant="secondary" className="text-xs">
-                            {subjectCount} {getTerminologyPlural(ContentTerms.Subject, SystemTerms.Subject)}
-                        </Badge>
-                    </div>
-                </div>
-            </CardHeader>
-            <div className="flex-1 space-y-3 px-4 pb-4">
+        <SectionCard
+            title={t('header.title')}
+            description={t('header.description', {
+                courseTerm: getTerminology(
+                    ContentTerms.Course,
+                    SystemTerms.Course
+                ).toLocaleLowerCase(),
+                sessionTerm: getTerminology(
+                    ContentTerms.Session,
+                    SystemTerms.Session
+                ).toLocaleLowerCase(),
+            })}
+            actions={<div className="flex flex-wrap gap-2">
+                    <Badge variant="secondary" className="text-xs">
+                        {courseCount} {getTerminologyPlural(ContentTerms.Course, SystemTerms.Course)}
+                    </Badge>
+                    <Badge variant="secondary" className="text-xs">
+                        {levelCount} {getTerminologyPlural(ContentTerms.Level, SystemTerms.Level)}
+                    </Badge>
+                    <Badge variant="secondary" className="text-xs">
+                        {subjectCount} {getTerminologyPlural(ContentTerms.Subject, SystemTerms.Subject)}
+                    </Badge>
+                </div>}
+            className="h-full grow"
+        >
                 <div className="grid grid-cols-1 gap-3">
                     {learningFeatures.map((feature) => (
                         <MyButton
@@ -111,7 +99,6 @@ export default function LearningCenterWidget({
                         </MyButton>
                     ))}
                 </div>
-            </div>
-        </Card>
+            </SectionCard>
     );
 }

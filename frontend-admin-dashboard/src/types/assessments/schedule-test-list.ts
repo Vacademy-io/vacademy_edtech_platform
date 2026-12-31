@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 export interface TestContent {
     join_link: string;
     assessment_id: string;
@@ -47,4 +49,6 @@ export interface ScheduleTestListsProps {
     handleRefetchData: () => void;
     /** Source filter values ('DASHBOARD' | 'API'), applied to the loaded page. Empty = all. */
     sourceFilter?: string[];
+    /** Shown under an empty tab: the way to the first tab that has tests. */
+    emptyAction?: ReactNode;
 }

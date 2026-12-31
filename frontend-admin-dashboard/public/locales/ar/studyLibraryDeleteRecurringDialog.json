@@ -7,7 +7,7 @@
     },
     "selectDatesToRemove": "اختر التواريخ المراد إزالتها:",
     "loadingSchedule": "جارٍ تحميل الجدول...",
-    "manualDeletionNotImplemented": "واجهة برمجة الحذف اليدوي غير مُنفَّذة بعد. تحقق من وحدة التحكم للتواريخ المحددة.",
+    "manualDeletionNotImplemented": "لا يمكن حذف تواريخ منفردة بعد. لم يُحذف شيء.",
     "notifyLearners": "إشعار المتعلمين بالإلغاء",
     "notifyLearnersHint": "عند إلغاء التحديد، لن يُرسل أي بريد إلغاء إلى المتعلمين المسجلين.",
     "cancel": "إلغاء",

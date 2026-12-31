@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Check, CircleNotch, Copy, Key, LockSimple, Plus, Warning } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Check, CircleNotch, Copy, LockSimple, Plus, Warning } from '@phosphor-icons/react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import {
@@ -42,6 +41,15 @@ import {
     type IssueEvaluationApiKeyInput,
     type IssuedEvaluationApiKey,
 } from '../-services/evaluation-api-keys';
+import { SectionCard } from '@/components/design-system/section-card';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 const EMPTY_FORM: IssueEvaluationApiKeyInput = {
     name: '',
@@ -204,201 +212,190 @@ export function EvaluationApiKeysCard() {
     const activeKeys = keys.filter((k) => apiKeyDisplayStatus(k, now) === 'ACTIVE');
 
     return (
-        <Card>
-            <CardHeader className="pb-3">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0">
-                        <CardTitle className="flex items-center gap-2 text-base">
-                            <Key className="size-4 text-primary-500" />
-                            {t('apiKeys.title')}
-                        </CardTitle>
-                        <CardDescription>{t('apiKeys.description')}</CardDescription>
-                    </div>
-                    {!notEnabled && !isLoading && !listError && (
-                        <MyButton
-                            type="button"
-                            buttonType="primary"
-                            scale="medium"
-                            onClick={() => {
-                                setForm(EMPTY_FORM);
-                                setFormError(null);
-                                setCreateOpen(true);
-                            }}
-                        >
-                            <Plus className="size-4" />
-                            {t('apiKeys.createButton')}
-                        </MyButton>
-                    )}
+        <SectionCard
+            title={t('apiKeys.title')}
+            description={t('apiKeys.description')}
+            actions={
+                !notEnabled &&
+                !isLoading &&
+                !listError && (
+                    <MyButton
+                        type="button"
+                        buttonType="primary"
+                        scale="medium"
+                        onClick={() => {
+                            setForm(EMPTY_FORM);
+                            setFormError(null);
+                            setCreateOpen(true);
+                        }}
+                    >
+                        <Plus className="size-4" />
+                        {t('apiKeys.createButton')}
+                    </MyButton>
+                )
+            }
+        >
+            {isLoading ? (
+                <div className="flex items-center gap-2 py-4 text-sm text-neutral-500">
+                    <CircleNotch className="size-4 animate-spin text-primary-500" />
+                    {t('apiKeys.loading')}
                 </div>
-            </CardHeader>
-            <CardContent>
-                {isLoading ? (
-                    <div className="flex items-center gap-2 py-4 text-sm text-neutral-500">
-                        <CircleNotch className="size-4 animate-spin text-primary-500" />
-                        {t('apiKeys.loading')}
-                    </div>
-                ) : notEnabled ? (
-                    <div className="flex items-start gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
-                        <LockSimple className="mt-0.5 size-5 shrink-0 text-neutral-500" />
-                        <div className="min-w-0">
-                            <p className="text-sm font-medium text-neutral-800">
-                                {t('apiKeys.disabled.title')}
-                            </p>
-                            <p className="text-xs text-neutral-500">
-                                {t('apiKeys.disabled.description')}
-                            </p>
-                            {disabledByServer && (
-                                <MyButton
-                                    type="button"
-                                    buttonType="text"
-                                    scale="small"
-                                    className="mt-1 px-0"
-                                    onClick={checkAccessAgain}
-                                >
-                                    {t('apiKeys.disabled.checkAgain')}
-                                </MyButton>
-                            )}
-                        </div>
-                    </div>
-                ) : listError ? (
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning-100 bg-warning-50 p-3 text-sm text-warning-700">
-                        <span>{apiKeyErrorMessage(listError) ?? t('apiKeys.loadError')}</span>
-                        <MyButton
-                            type="button"
-                            buttonType="secondary"
-                            scale="small"
-                            onClick={() => void refetch()}
-                        >
-                            {t('apiKeys.retry')}
-                        </MyButton>
-                    </div>
-                ) : keys.length === 0 ? (
-                    <div className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-neutral-200 bg-neutral-50/50 py-8 text-center">
-                        <p className="text-sm font-medium text-neutral-500">
-                            {t('apiKeys.empty.title')}
+            ) : notEnabled ? (
+                <div className="flex items-start gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
+                    <LockSimple className="mt-0.5 size-5 shrink-0 text-neutral-500" />
+                    <div className="min-w-0">
+                        <p className="text-sm font-medium text-neutral-800">
+                            {t('apiKeys.disabled.title')}
                         </p>
-                        <p className="text-xs text-neutral-400">{t('apiKeys.empty.description')}</p>
+                        <p className="text-xs text-neutral-500">
+                            {t('apiKeys.disabled.description')}
+                        </p>
+                        {disabledByServer && (
+                            <MyButton
+                                type="button"
+                                buttonType="text"
+                                scale="small"
+                                className="mt-1 px-0"
+                                onClick={checkAccessAgain}
+                            >
+                                {t('apiKeys.disabled.checkAgain')}
+                            </MyButton>
+                        )}
                     </div>
-                ) : (
-                    <div className="overflow-x-auto rounded-lg border">
-                        <table className="w-full text-start text-sm">
-                            <thead className="border-b bg-neutral-50 text-caption text-neutral-500">
-                                <tr>
-                                    <th className="px-4 py-2">{t('apiKeys.table.name')}</th>
-                                    <th className="px-4 py-2">{t('apiKeys.table.prefix')}</th>
-                                    <th className="px-4 py-2">{t('apiKeys.table.scopes')}</th>
-                                    <th className="px-4 py-2">{t('apiKeys.table.createdBy')}</th>
-                                    <th className="px-4 py-2">{t('apiKeys.table.lastUsed')}</th>
-                                    <th className="px-4 py-2">{t('apiKeys.table.status')}</th>
-                                    <th className="px-4 py-2" />
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {keys.map((k) => {
-                                    const status = apiKeyDisplayStatus(k, now);
-                                    const isActive = status === 'ACTIVE';
-                                    const creator = apiKeyCreatorLabel(
-                                        k,
-                                        currentUserId,
-                                        t('apiKeys.table.createdByYou')
-                                    );
-                                    return (
-                                        <tr key={k.id} className="border-b last:border-0">
-                                            <td className="max-w-xs px-4 py-2.5">
-                                                <div
-                                                    className="truncate font-medium"
-                                                    title={k.name}
-                                                >
-                                                    {k.name}
+                </div>
+            ) : listError ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning-100 bg-warning-50 p-3 text-sm text-warning-700">
+                    <span>{apiKeyErrorMessage(listError) ?? t('apiKeys.loadError')}</span>
+                    <MyButton
+                        type="button"
+                        buttonType="secondary"
+                        scale="small"
+                        onClick={() => void refetch()}
+                    >
+                        {t('apiKeys.retry')}
+                    </MyButton>
+                </div>
+            ) : keys.length === 0 ? (
+                <div className="flex flex-col items-center gap-2 px-4 py-8 text-center text-body text-neutral-600">
+                    <p className="text-sm font-medium text-neutral-500">
+                        {t('apiKeys.empty.title')}
+                    </p>
+                    <p className="text-xs text-neutral-500">{t('apiKeys.empty.description')}</p>
+                </div>
+            ) : (
+                <div className="overflow-x-auto rounded-xl border border-neutral-200">
+                    <Table>
+                        <TableHeader className="bg-neutral-50">
+                            <TableRow>
+                                <TableHead>{t('apiKeys.table.name')}</TableHead>
+                                <TableHead>{t('apiKeys.table.prefix')}</TableHead>
+                                <TableHead>{t('apiKeys.table.scopes')}</TableHead>
+                                <TableHead>{t('apiKeys.table.createdBy')}</TableHead>
+                                <TableHead>{t('apiKeys.table.lastUsed')}</TableHead>
+                                <TableHead>{t('apiKeys.table.status')}</TableHead>
+                                <TableHead />
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {keys.map((k) => {
+                                const status = apiKeyDisplayStatus(k, now);
+                                const isActive = status === 'ACTIVE';
+                                const creator = apiKeyCreatorLabel(
+                                    k,
+                                    currentUserId,
+                                    t('apiKeys.table.createdByYou')
+                                );
+                                return (
+                                    <TableRow key={k.id}>
+                                        <TableCell className="max-w-xs">
+                                            <div className="truncate font-medium" title={k.name}>
+                                                {k.name}
+                                            </div>
+                                            {(k.expiresAt || k.dailyCopyCap) && (
+                                                <div className="text-caption text-neutral-500">
+                                                    {[
+                                                        k.expiresAt &&
+                                                            t('apiKeys.table.expires', {
+                                                                date: formatDate(k.expiresAt),
+                                                            }),
+                                                        k.dailyCopyCap &&
+                                                            t('apiKeys.table.dailyCap', {
+                                                                cap: k.dailyCopyCap,
+                                                            }),
+                                                    ]
+                                                        .filter(Boolean)
+                                                        .join(' · ')}
                                                 </div>
-                                                {(k.expiresAt || k.dailyCopyCap) && (
-                                                    <div className="text-caption text-neutral-400">
-                                                        {[
-                                                            k.expiresAt &&
-                                                                t('apiKeys.table.expires', {
-                                                                    date: formatDate(k.expiresAt),
-                                                                }),
-                                                            k.dailyCopyCap &&
-                                                                t('apiKeys.table.dailyCap', {
-                                                                    cap: k.dailyCopyCap,
-                                                                }),
-                                                        ]
-                                                            .filter(Boolean)
-                                                            .join(' · ')}
-                                                    </div>
-                                                )}
-                                            </td>
-                                            <td className="whitespace-nowrap px-4 py-2.5 font-mono text-caption text-neutral-600">
-                                                {k.prefix ? `${k.prefix}…` : '-'}
-                                            </td>
-                                            <td className="px-4 py-2.5">
-                                                <div className="flex flex-wrap gap-1">
-                                                    {k.scopes.map((s) => (
-                                                        <span
-                                                            key={s}
-                                                            className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-caption text-neutral-600"
-                                                        >
-                                                            {s}
-                                                        </span>
-                                                    ))}
-                                                </div>
-                                            </td>
-                                            <td className="px-4 py-2.5 text-xs text-neutral-500">
-                                                <div title={k.createdById ?? undefined}>
-                                                    {creator ?? '-'}
-                                                </div>
-                                                {k.createdAt && (
-                                                    <div className="text-caption text-neutral-400">
-                                                        {formatDate(k.createdAt)}
-                                                    </div>
-                                                )}
-                                            </td>
-                                            <td
-                                                className="whitespace-nowrap px-4 py-2.5 text-xs text-neutral-500"
-                                                title={k.lastUsedAt ?? undefined}
-                                            >
-                                                {k.lastUsedAt
-                                                    ? formatRelative(k.lastUsedAt)
-                                                    : t('apiKeys.table.neverUsed')}
-                                            </td>
-                                            <td className="px-4 py-2.5">
-                                                <span
-                                                    className={cn(
-                                                        'text-xs font-medium',
-                                                        isActive
-                                                            ? 'text-success-600'
-                                                            : 'text-neutral-500'
-                                                    )}
-                                                >
-                                                    {t(STATUS_LABEL_KEYS[status])}
-                                                </span>
-                                            </td>
-                                            <td className="px-4 py-2.5 text-end">
-                                                {isActive && (
-                                                    <MyButton
-                                                        type="button"
-                                                        buttonType="text"
-                                                        scale="small"
-                                                        className="text-danger-600"
-                                                        onClick={() => setRevokeTarget(k)}
+                                            )}
+                                        </TableCell>
+                                        <TableCell className="whitespace-nowrap font-mono text-caption text-neutral-600">
+                                            {k.prefix ? `${k.prefix}…` : '-'}
+                                        </TableCell>
+                                        <TableCell>
+                                            <div className="flex flex-wrap gap-1">
+                                                {k.scopes.map((s) => (
+                                                    <span
+                                                        key={s}
+                                                        className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-caption text-neutral-600"
                                                     >
-                                                        {t('apiKeys.table.revoke')}
-                                                    </MyButton>
+                                                        {s}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        </TableCell>
+                                        <TableCell className="text-caption text-neutral-600">
+                                            <div title={k.createdById ?? undefined}>
+                                                {creator ?? '-'}
+                                            </div>
+                                            {k.createdAt && (
+                                                <div className="text-caption text-neutral-500">
+                                                    {formatDate(k.createdAt)}
+                                                </div>
+                                            )}
+                                        </TableCell>
+                                        <TableCell
+                                            className="whitespace-nowrap text-caption text-neutral-600"
+                                            title={k.lastUsedAt ?? undefined}
+                                        >
+                                            {k.lastUsedAt
+                                                ? formatRelative(k.lastUsedAt)
+                                                : t('apiKeys.table.neverUsed')}
+                                        </TableCell>
+                                        <TableCell>
+                                            <span
+                                                className={cn(
+                                                    'text-xs font-medium',
+                                                    isActive
+                                                        ? 'text-success-600'
+                                                        : 'text-neutral-500'
                                                 )}
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
-                        <p className="border-t px-4 py-2 text-caption text-neutral-400">
-                            {t('apiKeys.table.activeCount', { active: activeKeys.length })}
-                        </p>
-                    </div>
-                )}
-            </CardContent>
-
-            {/* ── Create ── */}
+                                            >
+                                                {t(STATUS_LABEL_KEYS[status])}
+                                            </span>
+                                        </TableCell>
+                                        <TableCell className="text-end">
+                                            {isActive && (
+                                                <MyButton
+                                                    type="button"
+                                                    buttonType="text"
+                                                    scale="small"
+                                                    className="text-danger-600"
+                                                    onClick={() => setRevokeTarget(k)}
+                                                >
+                                                    {t('apiKeys.table.revoke')}
+                                                </MyButton>
+                                            )}
+                                        </TableCell>
+                                    </TableRow>
+                                );
+                            })}
+                        </TableBody>
+                    </Table>
+                    <p className="border-t px-4 py-2 text-caption text-neutral-500">
+                        {t('apiKeys.table.activeCount', { active: activeKeys.length })}
+                    </p>
+                </div>
+            )}
             <MyDialog
                 heading={t('apiKeys.form.heading')}
                 open={createOpen}
@@ -499,8 +496,6 @@ export function EvaluationApiKeysCard() {
                     )}
                 </div>
             </MyDialog>
-
-            {/* ── Shown once ── */}
             <MyDialog
                 heading={t('apiKeys.issued.heading')}
                 open={Boolean(issuedKey)}
@@ -566,8 +561,6 @@ export function EvaluationApiKeysCard() {
                     </div>
                 )}
             </MyDialog>
-
-            {/* ── Revoke ── */}
             <AlertDialog
                 open={Boolean(revokeTarget)}
                 onOpenChange={(open) => {
@@ -593,7 +586,7 @@ export function EvaluationApiKeysCard() {
                                 e.preventDefault();
                                 if (revokeTarget) revokeMutation.mutate(revokeTarget.id);
                             }}
-                            className="bg-danger-600 hover:bg-danger-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                         >
                             {revokeMutation.isPending && (
                                 <CircleNotch className="me-2 size-4 animate-spin" />
@@ -603,6 +596,6 @@ export function EvaluationApiKeysCard() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </Card>
+        </SectionCard>
     );
 }

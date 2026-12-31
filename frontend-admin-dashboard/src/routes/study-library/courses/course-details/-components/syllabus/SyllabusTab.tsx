@@ -11,10 +11,10 @@ import {
     ListChecks,
     PencilSimple,
     PushPin,
-    Sparkle,
     Stack,
     WarningCircle,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MyButton } from '@/components/design-system/button';
 import { StatusChip, type StatusType } from '@/components/design-system/status-chips';
@@ -53,6 +53,8 @@ import { PinDialog } from './PinDialog';
 import { ClassSheetDialog } from './ClassSheetDialog';
 import { StudentStatusChip, StudentSyllabusPanel } from './StudentSyllabusPanel';
 import { MyDialog } from '@/components/design-system/dialog';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Segmented } from '@/components/design-system/segmented';
 
 interface Props {
     packageSessionId: string;
@@ -193,7 +195,7 @@ export function SyllabusTab({ packageSessionId }: Props) {
                 {admin ? (
                     <div className="space-y-4 p-2">
                         <div>
-                            <h3 className="text-title font-semibold text-neutral-800">
+                            <h3 className="text-title text-neutral-900">
                                 Set up the syllabus for {levelName}
                             </h3>
                             <p className="text-body text-neutral-600">
@@ -223,7 +225,7 @@ export function SyllabusTab({ packageSessionId }: Props) {
                                 onClick={() => setChaptersOpen(true)}
                             />
                             <SetupCard
-                                icon={<Sparkle className="size-5" />}
+                                icon={<AiMark className="size-5" />}
                                 title="Draft from a document"
                                 body="Upload the syllabus PDF; AI lays it out as units and portions for you to check."
                                 action="Draft with AI"
@@ -356,30 +358,23 @@ function Summary({
     }
 
     return (
-        <div className="space-y-3 rounded-md border border-neutral-200 p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-title font-semibold text-neutral-800">{data.syllabus!.name}</h3>
-                        {status && (
-                            <StatusChip
-                                text={statusLine(status)}
-                                textSize="text-caption"
-                                status={STATE_CHIP[status.state]}
-                                showIcon={false}
-                            />
-                        )}
-                    </div>
-                    <p className="text-body text-neutral-600">
-                        Started {fmtDate(plan.start_date)}
-                        {plan.last_date ? ` · plan ends ${fmtDate(plan.last_date)}` : ''}
-                        {plan.spare_weeks > 0 && plan.end_date
-                            ? ` · ${plan.spare_weeks} spare ${plan.spare_weeks === 1 ? 'week' : 'weeks'}`
-                            : ''}
-                        {breaks.length > 0 ? ` · ${breaks.length} ${breaks.length === 1 ? 'break' : 'breaks'}` : ''}
-                    </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
+        <SectionCard
+            title={<>{data.syllabus!.name}
+{status && (
+                <StatusChip
+                    text={statusLine(status)}
+                    textSize="text-caption"
+                    status={STATE_CHIP[status.state]}
+                    showIcon={false}
+                />
+            )}</>}
+            description={<>Started {fmtDate(plan.start_date)}
+                {plan.last_date ? ` · plan ends ${fmtDate(plan.last_date)}` : ''}
+                {plan.spare_weeks > 0 && plan.end_date
+                    ? ` · ${plan.spare_weeks} spare ${plan.spare_weeks === 1 ? 'week' : 'weeks'}`
+                    : ''}
+                {breaks.length > 0 ? ` · ${breaks.length} ${breaks.length === 1 ? 'break' : 'breaks'}` : ''}</>}
+            actions={<div className="flex flex-wrap gap-2">
                     <MyButton buttonType="primary" scale="small" onClick={onCovered}>
                         <ListChecks className="size-4" /> Mark covered
                     </MyButton>
@@ -399,8 +394,9 @@ function Summary({
                             </MyButton>
                         </>
                     )}
-                </div>
-            </div>
+                </div>}
+            bodyClassName="space-y-3"
+        >
             {status && (
                 <div className="space-y-1">
                     <div className="h-2 overflow-hidden rounded-full bg-neutral-100">
@@ -418,7 +414,7 @@ function Summary({
                     <WarningCircle className="mt-0.5 size-4 shrink-0" /> {w}
                 </p>
             ))}
-        </div>
+        </SectionCard>
     );
 }
 
@@ -738,7 +734,7 @@ function ClassLogView({ packageSessionId, onMark }: { packageSessionId: string; 
             )}
             {without_class.length > 0 && (
                 <div className="space-y-2">
-                    <h4 className="text-subtitle font-semibold text-neutral-700">Marked without a class</h4>
+                    <h4 className="text-title text-neutral-900">Marked without a class</h4>
                     <ul className="divide-y divide-neutral-100 rounded-md border border-neutral-200">
                         {without_class.map((w, i) => (
                             <li key={`${w.taught_on}-${i}`} className="flex flex-wrap gap-3 p-3">
@@ -880,16 +876,13 @@ function StudentsView({ packageSessionId }: { packageSessionId: string }) {
     return (
         <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-                {filters.map((f) => (
-                    <MyButton
-                        key={f.id}
-                        buttonType={filter === f.id ? 'primary' : 'secondary'}
-                        scale="small"
-                        onClick={() => setFilter(f.id)}
-                    >
-                        {f.label} ({f.n})
-                    </MyButton>
-                ))}
+                <Segmented
+                    label="Students"
+                    size="small"
+                    value={filter}
+                    onChange={setFilter}
+                    options={filters.map((f) => ({ value: f.id, label: f.label, count: f.n }))}
+                />
                 <span className="text-caption text-neutral-500">
                     {q.data.coverage_mode === 'TEACHER_MARKS'
                         ? 'Covered when the teacher marks the student.'

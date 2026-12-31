@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Check, X } from '@phosphor-icons/react';
 
 interface TestCaseResult {
     id?: string;
@@ -104,7 +105,7 @@ export function CodingAnswerReview({ studentResponse, correctOptions }: Props) {
         hasVerdict || tests.length > 0 || score !== null || Boolean(sourceCode) || showRuntime;
     if (!hasAnyData) {
         return (
-            <p className="text-caption text-neutral-400">
+            <p className="text-caption text-neutral-500">
                 {t('empty.noData')}
             </p>
         );
@@ -120,12 +121,12 @@ export function CodingAnswerReview({ studentResponse, correctOptions }: Props) {
                     </span>
                 )}
                 {language && (
-                    <span className="rounded-sm bg-neutral-100 px-1.5 py-0.5 text-caption">
+                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium">
                         {language}
                     </span>
                 )}
                 {pasteAttempts > 0 && (
-                    <span className="rounded-sm bg-warning-100 px-1.5 py-0.5 text-caption text-warning-700">
+                    <span className="rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                         {t('pasteAttempts', { count: pasteAttempts })}
                     </span>
                 )}
@@ -138,10 +139,10 @@ export function CodingAnswerReview({ studentResponse, correctOptions }: Props) {
                         <span>
                             {gradedPassed}/{gradedTotal}
                         </span>
-                        <span className="text-neutral-400">({gradedLabel})</span>
-                        <span className="text-neutral-400">{pct}%</span>
+                        <span className="text-neutral-500">({gradedLabel})</span>
+                        <span className="text-neutral-500">{pct}%</span>
                         {hiddenTests.length > 0 && sampleTests.length > 0 && (
-                            <span className="text-neutral-400">
+                            <span className="text-neutral-500">
                                 ·{' '}
                                 {t('testCases.sampleBreakdown', {
                                     passed: samplePassed,
@@ -182,16 +183,16 @@ export function CodingAnswerReview({ studentResponse, correctOptions }: Props) {
                 <div className="flex flex-col gap-1">
                     {tests.map((testCase, i) => (
                         <div key={testCase.id || i} className="flex items-center gap-2 text-caption">
-                            <span
-                                className={testCase.passed ? 'text-success-600' : 'text-danger-600'}
-                            >
-                                {testCase.passed ? '✓' : '✗'}
-                            </span>
+                            {testCase.passed ? (
+                                <Check size={14} weight="bold" className="shrink-0 text-success-600" />
+                            ) : (
+                                <X size={14} weight="bold" className="shrink-0 text-danger-600" />
+                            )}
                             <span>
                                 {testCase.label || t('testCases.fallbackLabel', { number: i + 1 })}
                             </span>
                             {testCase.visible === false && (
-                                <span className="text-neutral-400">{t('testCases.hiddenTag')}</span>
+                                <span className="text-neutral-500">{t('testCases.hiddenTag')}</span>
                             )}
                         </div>
                     ))}

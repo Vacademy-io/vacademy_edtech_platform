@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Copy, ExternalLink, Link2 } from 'lucide-react';
+import { Copy, ArrowSquareOut } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import {
 } from '../../-services/custom-team-services';
 import createInviteLink from '@/routes/manage-students/invite/-utils/createInviteLink';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
+import { actionName } from '@/lib/action-names';
 
 interface InviteLinkSectionProps {
     subOrgId: string;
@@ -45,8 +46,7 @@ export function InviteLinkSection({ subOrgId }: InviteLinkSectionProps) {
 
     return (
         <div className="space-y-2">
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                <Link2 className="h-4 w-4" />
+            <h3 className="flex items-center gap-2 text-body font-semibold text-neutral-900">
                 {t('heading')}
             </h3>
             {isLoading ? (
@@ -90,7 +90,7 @@ export function InviteLinkSection({ subOrgId }: InviteLinkSectionProps) {
                             className="h-7 shrink-0 gap-1 px-2"
                             onClick={() => window.open(inviteUrl, '_blank')}
                         >
-                            <ExternalLink className="h-3 w-3" />
+                            <ArrowSquareOut className="h-3 w-3" />
                             {t('open')}
                         </Button>
                     </div>
@@ -99,7 +99,7 @@ export function InviteLinkSection({ subOrgId }: InviteLinkSectionProps) {
                         <code className="rounded bg-white px-1.5 py-0.5 font-mono text-xs">
                             {status.invite_code}
                         </code>
-                        <Button
+                        <Button title={actionName('copy')}
                             type="button"
                             variant="ghost"
                             size="sm"

@@ -12,11 +12,10 @@ import { useTranslation } from 'react-i18next';
 import { Checkbox } from '@/components/ui/checkbox';
 import { UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
-import { CaretDown, CheckCircle, MagnifyingGlass, X } from '@phosphor-icons/react';
+import { CaretDown, CheckCircle } from '@phosphor-icons/react';
 import { addParticipantsSchema } from '../-schema/schema';
 import { LiveSessionStudentListTab } from './LiveSessionStudentListTab';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
-import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
@@ -26,6 +25,8 @@ import {
 } from '@/components/ui/collapsible';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { SearchField } from '@/components/design-system/search-field';
+import { actionName } from '@/lib/action-names';
 
 type FormData = z.infer<typeof addParticipantsSchema>;
 
@@ -108,36 +109,25 @@ export function LiveSessionParticipantsTab({
             onClick={preventSubmitClick}
             onKeyDown={preventSubmitOnEnter}
         >
-            <TabsList className="mt-4 flex h-auto w-full flex-wrap justify-start border border-neutral-500 !bg-transparent p-0 sm:w-fit">
+            <TabsList className="mt-4 flex h-auto w-full flex-wrap justify-start sm:w-fit">
                 <TabsTrigger
                     value="Batch"
-                    className={`flex gap-1.5 rounded-l-lg rounded-r-none p-2 pr-4 ${
-                        selectedTab === 'Batch'
-                            ? '!bg-primary-100 !text-neutral-500'
-                            : 'bg-transparent px-4'
-                    }`}
                 >
                     {selectedTab === 'Batch' && (
                         <CheckCircle size={18} className="text-teal-800 dark:text-teal-400" />
                     )}
-                    <span className={`${selectedTab === 'Batch' ? 'text-neutral-600' : ''}`}>
+                    <span>
                         {t('tabs.selectBatch')}
                     </span>
                 </TabsTrigger>
                 <Separator className="!h-9 bg-neutral-600" orientation="vertical" />
                 <TabsTrigger
                     value="Individually"
-                    className={`flex gap-1.5 rounded-l-none rounded-r-lg p-2 ${
-                        selectedTab === 'Individually'
-                            ? '!bg-primary-100 pr-4'
-                            : 'bg-transparent px-4'
-                    }`}
                 >
                     {selectedTab === 'Individually' && (
                         <CheckCircle size={18} className="text-teal-800 dark:text-teal-400" />
                     )}
                     <span
-                        className={`${selectedTab === 'Individually' ? 'text-neutral-600' : ''}`}
                     >
                         {t('tabs.selectIndividually')}
                     </span>
@@ -287,7 +277,7 @@ const LiveSessionBatchList = ({
 
     if (!currentSession) {
         return (
-            <div className="rounded-md border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500">
+            <div className="text-center px-4 py-8 text-body text-neutral-600">
                 {t('emptyStates.selectSessionFirst')}
             </div>
         );
@@ -297,28 +287,13 @@ const LiveSessionBatchList = ({
         <div className="flex flex-col gap-4">
             {/* Top toolbar */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="relative w-full sm:max-w-sm">
-                    <MagnifyingGlass
-                        size={16}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                    />
-                    <Input
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder={t('search.placeholder')}
-                        className="h-9 pl-9 pr-9"
-                    />
-                    {search && (
-                        <button
-                            type="button"
-                            onClick={clearSearch}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-neutral-400 hover:text-neutral-600"
-                            aria-label={t('search.clearAriaLabel')}
-                        >
-                            <X size={14} />
-                        </button>
-                    )}
-                </div>
+                <SearchField
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder={t('search.placeholder')}
+                    onClear={clearSearch}
+                    clearLabel={t('search.clearAriaLabel')}
+                />
 
                 <div className="flex items-center gap-2">
                     <Badge variant="secondary" className="rounded-full px-2.5 py-1 text-xs">
@@ -345,7 +320,7 @@ const LiveSessionBatchList = ({
             {sessionCourses.length > 0 && (
                 <div className="flex items-center justify-between rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2">
                     <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-neutral-700">
-                        <Checkbox
+                        <Checkbox aria-label={actionName('selectRow')}
                             checked={
                                 allSessionSelected
                                     ? true
@@ -354,12 +329,6 @@ const LiveSessionBatchList = ({
                                     : false
                             }
                             onCheckedChange={(c) => selectAllInSession(c === true)}
-                            className={cn(
-                                'size-4 rounded-sm border-2 shadow-none',
-                                allSessionSelected || sessionSelectedLevels.length > 0
-                                    ? 'border-none bg-primary-500 text-white'
-                                    : ''
-                            )}
                         />
                         {t('actions.selectAllInSession')}
                     </label>
@@ -401,7 +370,7 @@ const LiveSessionBatchList = ({
                                         selected > 0 ? 'bg-primary-50/40' : 'hover:bg-neutral-50'
                                     )}
                                 >
-                                    <Checkbox
+                                    <Checkbox aria-label={actionName('selectRow')}
                                         checked={
                                             allSelected
                                                 ? true
@@ -412,12 +381,6 @@ const LiveSessionBatchList = ({
                                         onCheckedChange={(c) =>
                                             setCourseAllSelected(course, c === true)
                                         }
-                                        className={cn(
-                                            'size-4 rounded-sm border-2 shadow-none',
-                                            allSelected || indeterminate
-                                                ? 'border-none bg-primary-500 text-white'
-                                                : ''
-                                        )}
                                         onClick={(e) => e.stopPropagation()}
                                     />
                                     <CollapsibleTrigger asChild>
@@ -432,7 +395,7 @@ const LiveSessionBatchList = ({
                                                 <Badge
                                                     variant={selected > 0 ? 'default' : 'outline'}
                                                     className={cn(
-                                                        'rounded-full px-2 py-0.5 text-[11px] font-normal',
+                                                        'rounded-full px-2 py-0.5 text-2xs font-normal',
                                                         selected > 0
                                                             ? 'bg-primary-500 hover:bg-primary-500'
                                                             : 'text-neutral-500'
@@ -473,17 +436,11 @@ const LiveSessionBatchList = ({
                                                             : 'text-neutral-700 hover:bg-neutral-50'
                                                     )}
                                                 >
-                                                    <Checkbox
+                                                    <Checkbox aria-label={actionName('selectRow')}
                                                         checked={isChecked}
                                                         onCheckedChange={(c) =>
                                                             toggleLevel(key, c === true)
                                                         }
-                                                        className={cn(
-                                                            'size-4 rounded-sm border-2 shadow-none',
-                                                            isChecked
-                                                                ? 'border-none bg-primary-500 text-white'
-                                                                : ''
-                                                        )}
                                                     />
                                                     <span className="truncate">{level.name}</span>
                                                 </label>

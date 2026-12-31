@@ -13,7 +13,6 @@ import { MyButton } from '@/components/design-system/button';
 import {
     Download,
     UploadSimple as Upload,
-    FileCsv as FileSpreadsheet,
     CheckCircle as CheckCircle2,
     XCircle,
     Warning as AlertTriangle,
@@ -64,6 +63,11 @@ import {
 import { detectInterestColumns, resolveRowInterest } from '@/components/shared/intakes/import-interest';
 import { useAdmissionSetup } from '@/components/shared/admission-setup/admission-setup';
 import { useNameSplitSetting } from '@/hooks/use-name-split-setting';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DropHint } from '@/components/design-system/drop-hint';
+import { Steps, wizardSteps } from '@/components/design-system/steps';
 
 const BATCH_SIZE = 1000;
 
@@ -104,6 +108,7 @@ function chunk<T>(arr: T[], size: number): T[][] {
 }
 
 type Step = 'upload' | 'preview' | 'results';
+const IMPORT_STEPS: readonly Step[] = ['upload', 'preview', 'results'];
 
 interface ParsedRow {
     raw: Record<string, string>;
@@ -614,49 +619,17 @@ export function LeadBulkImportDialog({
                     step === 'preview' ? 'sm:max-w-6xl' : 'sm:max-w-4xl'
                 )}
             >
-                {/* Step indicator */}
-                <div className="mb-1 flex items-center gap-2">
-                    {(['upload', 'preview', 'results'] as Step[]).map((s, idx) => (
-                        <div key={s} className="flex items-center gap-2">
-                            {idx > 0 && (
-                                <div
-                                    className={cn(
-                                        'h-px w-6 shrink-0',
-                                        idx <= (['upload', 'preview', 'results'] as Step[]).indexOf(step)
-                                            ? 'bg-primary-500'
-                                            : 'bg-border'
-                                    )}
-                                />
-                            )}
-                            <div
-                                className={cn(
-                                    'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-caption',
-                                    s === step
-                                        ? 'bg-primary-500 text-white'
-                                        : (['upload', 'preview', 'results'] as Step[]).indexOf(s) <
-                                            (['upload', 'preview', 'results'] as Step[]).indexOf(step)
-                                          ? 'bg-success-500 text-white'
-                                          : 'bg-muted text-muted-foreground'
-                                )}
-                            >
-                                {idx + 1}
-                            </div>
-                            <span
-                                className={cn(
-                                    'text-caption capitalize',
-                                    s === step ? 'font-semibold text-foreground' : 'text-muted-foreground'
-                                )}
-                            >
-                                {t(`steps.${s}`)}
-                            </span>
-                        </div>
-                    ))}
-                </div>
-
                 <DialogHeader>
                     <DialogTitle>{t('dialog.title', { campaignName })}</DialogTitle>
                     <DialogDescription>{t('dialog.description')}</DialogDescription>
                 </DialogHeader>
+                <Steps
+                    className="mb-1 mt-4"
+                    steps={wizardSteps(
+                        IMPORT_STEPS.map((name) => t(`steps.${name}`)),
+                        IMPORT_STEPS.indexOf(step)
+                    )}
+                />
 
                 {/* ===== STEP 1: UPLOAD ===== */}
                 {step === 'upload' && isFetchingCampaign && (
@@ -668,15 +641,10 @@ export function LeadBulkImportDialog({
                     </div>
                 )}
                 {step === 'upload' && !isFetchingCampaign && customFields.length === 0 && (
-                    <div className="py-12 text-center">
-                        <FileSpreadsheet className="mx-auto mb-3 size-10 text-muted-foreground" />
-                        <p className="text-body font-semibold text-foreground">
-                            {t('noCustomFields.title')}
-                        </p>
-                        <p className="mt-1 text-caption text-muted-foreground">
-                            {t('noCustomFields.description')}
-                        </p>
-                    </div>
+                    <EmptyState
+                        title={t('noCustomFields.title')}
+                        description={t('noCustomFields.description')}
+                    />
                 )}
                 {step === 'upload' && !isFetchingCampaign && customFields.length > 0 && (
                     <div className="flex flex-col gap-5 py-2">
@@ -687,7 +655,7 @@ export function LeadBulkImportDialog({
                                 scale="small"
                                 onClick={handleDownloadTemplate}
                             >
-                                <Download className="mr-1.5 size-4" />
+                                <Download className="size-4" />
                                 {t('upload.downloadTemplateButton')}
                             </MyButton>
                             <span className="text-caption text-muted-foreground">
@@ -697,20 +665,12 @@ export function LeadBulkImportDialog({
 
                         {/* Drop zone */}
                         <div
-                            className="flex cursor-pointer flex-col items-center gap-3 rounded-lg border-2 border-dashed border-border p-10 transition-colors hover:border-primary-300 hover:bg-primary-50"
+                            className="flex cursor-pointer flex-col items-center rounded-lg border border-dashed border-border p-4 transition-colors hover:border-primary-300 hover:bg-primary-50"
                             onClick={() => fileInputRef.current?.click()}
                         >
-                            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-                                <Upload className="size-6 text-muted-foreground" />
-                            </div>
-                            <div className="text-center">
-                                <p className="text-body font-semibold text-foreground">
-                                    {t('upload.dropzone.cta')}
-                                </p>
-                                <p className="mt-0.5 text-caption text-muted-foreground">
-                                    {t('upload.dropzone.maxRows', { count: MAX_ROWS })}
-                                </p>
-                            </div>
+                            <DropHint hint={t('upload.dropzone.maxRows', { count: MAX_ROWS })}>
+                                {t('upload.dropzone.cta')}
+                            </DropHint>
                             <input
                                 ref={fileInputRef}
                                 type="file"
@@ -722,7 +682,7 @@ export function LeadBulkImportDialog({
 
                         {/* Expected columns hint */}
                         <div className="rounded-md border border-border bg-muted/40 p-4">
-                            <p className="mb-2 text-caption font-semibold uppercase tracking-wide text-muted-foreground">
+                            <p className="mb-2 text-caption font-medium text-muted-foreground">
                                 {t('upload.expectedColumns.title')}
                             </p>
                             <div className="flex flex-wrap gap-1.5">
@@ -733,14 +693,14 @@ export function LeadBulkImportDialog({
                                     >
                                         {f.fieldName}
                                         {f.isMandatory && (
-                                            <span className="ml-0.5 text-danger-500">*</span>
+                                            <span className="ms-0.5 text-danger-600">*</span>
                                         )}
                                     </span>
                                 ))}
-                                <span className="inline-flex items-center rounded-sm border border-info-200 bg-info-50 px-2 py-0.5 text-caption text-info-700">
+                                <span className="inline-flex items-center rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                     {t('upload.expectedColumns.leadOwnerChip')}
                                 </span>
-                                <span className="inline-flex items-center rounded-sm border border-info-200 bg-info-50 px-2 py-0.5 text-caption text-info-700">
+                                <span className="inline-flex items-center rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                     {t('upload.expectedColumns.leadStatusChip')}
                                 </span>
                             </div>
@@ -773,31 +733,23 @@ export function LeadBulkImportDialog({
                 {step === 'preview' && (
                     <div className="flex min-w-0 flex-col gap-5 py-2">
                         {/* Summary stat tiles */}
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                            <StatTile
+                        <StatStrip compact>
+                            <Stat
                                 label={t('preview.statTiles.totalRows')}
                                 value={parsedRows.length}
-                                icon={<FileSpreadsheet className="size-4" />}
                             />
-                            <StatTile
-                                label={t('preview.statTiles.valid')}
-                                value={validRows.length}
-                                icon={<CheckCircle2 className="size-4" />}
-                                variant="success"
-                            />
-                            <StatTile
+                            <Stat label={t('preview.statTiles.valid')} value={validRows.length} />
+                            <Stat
                                 label={t('preview.statTiles.errors')}
                                 value={errorRows.length}
-                                icon={<XCircle className="size-4" />}
-                                variant={errorRows.length > 0 ? 'danger' : 'neutral'}
+                                tone={errorRows.length > 0 ? 'danger' : 'neutral'}
                             />
-                            <StatTile
+                            <Stat
                                 label={t('preview.statTiles.duplicates')}
                                 value={duplicateRows.length}
-                                icon={<AlertTriangle className="size-4" />}
-                                variant={duplicateRows.length > 0 ? 'warning' : 'neutral'}
+                                tone={duplicateRows.length > 0 ? 'warning' : 'neutral'}
                             />
-                        </div>
+                        </StatStrip>
 
                         {/* Error breakdown — why rows failed (grouped) + downloadable report.
                             Critical for large files where failing rows aren't in the first 100. */}
@@ -832,7 +784,7 @@ export function LeadBulkImportDialog({
                                         scale="small"
                                         onClick={downloadErrorReport}
                                     >
-                                        <Download className="mr-1.5 size-4" />
+                                        <Download className="size-4" />
                                         {t('preview.invalidRows.downloadReportButton')}
                                     </MyButton>
                                 </div>
@@ -944,56 +896,54 @@ export function LeadBulkImportDialog({
                         {/* Preview table */}
                         <div className="min-w-0 max-w-full overflow-hidden rounded-md border border-border">
                             <div className="max-h-72 overflow-auto overscroll-x-contain">
-                                <table className="w-full text-caption">
-                                    <thead className="sticky top-0 z-10 bg-muted">
-                                        <tr>
-                                            <th className="border-b border-border px-3 py-2 text-left font-semibold text-muted-foreground">
+                                <Table bare compact>
+                                    <TableHeader className="bg-neutral-50 shadow-baseline sticky top-0 z-10">
+                                        <TableRow>
+                                            <TableHead>
                                                 {t('preview.table.rowNumberHeader')}
-                                            </th>
-                                            <th className="border-b border-border px-3 py-2 text-left font-semibold text-muted-foreground">
+                                            </TableHead>
+                                            <TableHead>
                                                 {t('preview.table.statusHeader')}
-                                            </th>
+                                            </TableHead>
                                             {csvHeaders
                                                 .filter((h) => headerToFieldId.has(h))
                                                 .map((h) => (
-                                                    <th
+                                                    <TableHead
                                                         key={h}
-                                                        className="border-b border-border px-3 py-2 text-left font-semibold text-muted-foreground"
                                                     >
                                                         {h}
-                                                    </th>
+                                                    </TableHead>
                                                 ))}
                                             {ownerHeader && (
-                                                <th className="border-b border-border px-3 py-2 text-left font-semibold text-info-700">
+                                                <TableHead>
                                                     {t('preview.table.ownerColumnHeader')}
-                                                </th>
+                                                </TableHead>
                                             )}
                                             {statusHeader && (
-                                                <th className="border-b border-border px-3 py-2 text-left font-semibold text-info-700">
+                                                <TableHead>
                                                     {t('preview.table.statusColumnHeader')}
-                                                </th>
+                                                </TableHead>
                                             )}
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-border">
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
                                         {resolvedRows.slice(0, 100).map((pr, i) => {
                                             const hasError = pr.errors.length > 0;
                                             return (
-                                                <tr
+                                                <TableRow
                                                     key={i}
                                                     className={cn(
-                                                        'transition-colors',
                                                         hasError
                                                             ? 'bg-danger-50'
                                                             : pr.isDuplicate
                                                               ? 'bg-warning-50'
-                                                              : 'bg-card hover:bg-muted/40'
+                                                              : ''
                                                     )}
                                                 >
-                                                    <td className="px-3 py-1.5 text-muted-foreground">
+                                                    <TableCell className="text-neutral-600">
                                                         {i + 1}
-                                                    </td>
-                                                    <td className="px-3 py-1.5">
+                                                    </TableCell>
+                                                    <TableCell>
                                                         {hasError ? (
                                                             <span
                                                                 className="cursor-help text-danger-600"
@@ -1013,19 +963,19 @@ export function LeadBulkImportDialog({
                                                                 <CheckCircle2 className="size-3.5" />
                                                             </span>
                                                         )}
-                                                    </td>
+                                                    </TableCell>
                                                     {csvHeaders
                                                         .filter((h) => headerToFieldId.has(h))
                                                         .map((h) => (
-                                                            <td
+                                                            <TableCell
                                                                 key={h}
-                                                                className="max-w-40 truncate px-3 py-1.5 text-foreground"
+                                                                className="max-w-40 truncate"
                                                             >
                                                                 {pr.raw[h] || ''}
-                                                            </td>
+                                                            </TableCell>
                                                         ))}
                                                     {ownerHeader && (
-                                                        <td className="max-w-40 truncate px-3 py-1.5">
+                                                        <TableCell className="max-w-40 truncate">
                                                             {pr.owner.error ? (
                                                                 <span
                                                                     className="cursor-help text-danger-600"
@@ -1039,10 +989,10 @@ export function LeadBulkImportDialog({
                                                                     {pr.owner.counsellorName || '—'}
                                                                 </span>
                                                             )}
-                                                        </td>
+                                                        </TableCell>
                                                     )}
                                                     {statusHeader && (
-                                                        <td className="max-w-40 truncate px-3 py-1.5">
+                                                        <TableCell className="max-w-40 truncate">
                                                             {pr.status.error ? (
                                                                 <span
                                                                     className="cursor-help text-danger-600"
@@ -1061,13 +1011,13 @@ export function LeadBulkImportDialog({
                                                                         '—'}
                                                                 </span>
                                                             )}
-                                                        </td>
+                                                        </TableCell>
                                                     )}
-                                                </tr>
+                                                </TableRow>
                                             );
                                         })}
-                                    </tbody>
-                                </table>
+                                    </TableBody>
+                                </Table>
                             </div>
                             {resolvedRows.length > 100 && (
                                 <div className="border-t border-border bg-muted/40 px-3 py-2 text-center text-caption text-muted-foreground">
@@ -1118,34 +1068,26 @@ export function LeadBulkImportDialog({
                 {step === 'results' && result && (
                     <div className="flex min-w-0 flex-col gap-5 py-2">
                         {/* Summary stat tiles */}
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                            <SummaryCard
+                        <StatStrip compact>
+                            <Stat
                                 label={t('results.summary.total')}
                                 value={result.summary.total_requested}
-                                icon={<FileSpreadsheet className="size-4" />}
                             />
-                            <SummaryCard
+                            <Stat
                                 label={t('results.summary.success')}
                                 value={result.summary.successful}
-                                icon={<CheckCircle2 className="size-4 text-success-600" />}
-                                className="bg-success-50 border-success-200"
-                                valueClassName="text-success-700"
                             />
-                            <SummaryCard
+                            <Stat
                                 label={t('results.summary.failed')}
                                 value={result.summary.failed}
-                                icon={<XCircle className="size-4 text-danger-600" />}
-                                className="bg-danger-50 border-danger-200"
-                                valueClassName="text-danger-700"
+                                tone="danger"
                             />
-                            <SummaryCard
+                            <Stat
                                 label={t('results.summary.skipped')}
                                 value={result.summary.skipped}
-                                icon={<AlertTriangle className="size-4 text-warning-600" />}
-                                className="bg-warning-50 border-warning-200"
-                                valueClassName="text-warning-700"
+                                tone="warning"
                             />
-                        </div>
+                        </StatStrip>
 
                         {/* Error details (collapsible) */}
                         {(result.summary.failed > 0 || result.summary.skipped > 0) && (
@@ -1206,79 +1148,5 @@ export function LeadBulkImportDialog({
                 )}
             </DialogContent>
         </Dialog>
-    );
-}
-
-/** Stat tile used in the preview summary row */
-function StatTile({
-    label,
-    value,
-    icon,
-    variant = 'neutral',
-}: {
-    label: string;
-    value: number;
-    icon: React.ReactNode;
-    variant?: 'neutral' | 'success' | 'danger' | 'warning';
-}) {
-    const variantClasses: Record<string, string> = {
-        neutral: 'bg-card border-border',
-        success: 'bg-success-50 border-success-200',
-        danger: 'bg-danger-50 border-danger-200',
-        warning: 'bg-warning-50 border-warning-200',
-    };
-    const valueClasses: Record<string, string> = {
-        neutral: 'text-foreground',
-        success: 'text-success-700',
-        danger: 'text-danger-700',
-        warning: 'text-warning-700',
-    };
-    const iconClasses: Record<string, string> = {
-        neutral: 'text-muted-foreground',
-        success: 'text-success-600',
-        danger: 'text-danger-600',
-        warning: 'text-warning-600',
-    };
-    return (
-        <div
-            className={cn(
-                'flex flex-col gap-1.5 rounded-md border p-4',
-                variantClasses[variant]
-            )}
-        >
-            <div className={cn('flex items-center gap-1.5', iconClasses[variant])}>
-                {icon}
-                <span className="text-caption text-muted-foreground">{label}</span>
-            </div>
-            <span className={cn('text-h3-semibold', valueClasses[variant])}>
-                {value.toLocaleString()}
-            </span>
-        </div>
-    );
-}
-
-function SummaryCard({
-    label,
-    value,
-    icon,
-    className = '',
-    valueClassName = '',
-}: {
-    label: string;
-    value: number;
-    icon: React.ReactNode;
-    className?: string;
-    valueClassName?: string;
-}) {
-    return (
-        <div className={cn('flex flex-col gap-1.5 rounded-md border p-4', className)}>
-            <div className="flex items-center gap-1.5 text-muted-foreground">
-                {icon}
-                <span className="text-caption">{label}</span>
-            </div>
-            <span className={cn('text-h3-semibold text-foreground', valueClassName)}>
-                {value.toLocaleString()}
-            </span>
-        </div>
     );
 }

@@ -129,9 +129,7 @@ export const PaperPreviewDialog = ({
             <DialogContent className="!m-0 flex h-full !w-full !max-w-full flex-col !gap-0 !rounded-none !p-0">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 bg-white py-3 pl-4 pr-12">
                     <div className="min-w-0">
-                        <DialogTitle className="truncate text-subtitle font-semibold text-neutral-700">
-                            {t('preview.heading')}
-                        </DialogTitle>
+                        <DialogTitle className="truncate">{t('preview.heading')}</DialogTitle>
                         <p className="truncate text-caption text-neutral-500">{title}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -165,7 +163,7 @@ export const PaperPreviewDialog = ({
                                 scale="medium"
                                 onClick={() => setShareOpen(true)}
                             >
-                                <LinkSimple className="mr-1 size-4" />
+                                <LinkSimple className="size-4" />
                                 {t('preview.share')}
                             </MyButton>
                         )}
@@ -176,7 +174,7 @@ export const PaperPreviewDialog = ({
                             disable={!current}
                             onClick={download}
                         >
-                            <DownloadSimple className="mr-1 size-4" />
+                            <DownloadSimple className="size-4" />
                             {t('preview.download')}
                         </MyButton>
                     </div>
@@ -209,7 +207,7 @@ export const PaperPreviewDialog = ({
                                 scale="small"
                                 onClick={() => setAttempt((n) => n + 1)}
                             >
-                                <ArrowClockwise className="mr-1 size-4" />
+                                <ArrowClockwise className="size-4" />
                                 {t('preview.retry')}
                             </MyButton>
                         </div>

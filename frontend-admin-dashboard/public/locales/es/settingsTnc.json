@@ -2,7 +2,8 @@
     "loading": "Cargando la configuración de T&C...",
     "toggle": {
         "enabled": "Habilitado",
-        "disabled": "Deshabilitado"
+        "disabled": "Deshabilitado",
+        "label": "Pedir a los estudiantes que firmen antes de empezar"
     },
     "documentCard": {
         "title": "Términos y condiciones del estudiante",

@@ -12,6 +12,7 @@ import { useCountReview, useInventoryAccess } from '../-shared/inventory-hooks';
 import type { ReviewLine } from '../-shared/inventory-types';
 import { formatQuantity } from '@/routes/commerce/orders/-shared/order-format';
 import { InventoryErrorNotice, ItemCell, Qty, TOUCH } from './inventory-ui';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 /**
  * Review differences (contract §3.6, §7.3): per counted line the count, the
@@ -112,42 +113,42 @@ function ReviewGroupBlock({
     if ('lines' in group) {
         return (
             <div className="flex flex-col gap-2">
-                <h4 className="text-subtitle font-medium">{title}</h4>
-                <div className="overflow-x-auto rounded-lg border border-border">
-                    <table className="w-full min-w-max text-body">
-                        <thead className="bg-neutral-50 text-caption text-muted-foreground">
-                            <tr>
-                                <th className="p-2 text-start font-medium">{t('inventory.columns.item')}</th>
-                                <th className="p-2 text-end font-medium">{t('inventory.review.counted')}</th>
-                                <th className="p-2 text-end font-medium">{t('inventory.review.now')}</th>
-                                <th className="p-2 text-end font-medium">{t('inventory.review.movedSince')}</th>
-                                <th className="p-2 text-end font-medium">{t('inventory.review.expected')}</th>
-                                <th className="p-2 text-end font-medium">{t('inventory.review.difference')}</th>
-                                {showValue && <th className="p-2 text-end font-medium">{t('inventory.review.value')}</th>}
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border">
+                <h4 className="text-title text-neutral-900">{title}</h4>
+                <div className="overflow-x-auto rounded-xl border border-neutral-200">
+                    <Table className="min-w-max">
+                        <TableHeader className="bg-neutral-50">
+                            <TableRow>
+                                <TableHead>{t('inventory.columns.item')}</TableHead>
+                                <TableHead className="text-end">{t('inventory.review.counted')}</TableHead>
+                                <TableHead className="text-end">{t('inventory.review.now')}</TableHead>
+                                <TableHead className="text-end">{t('inventory.review.movedSince')}</TableHead>
+                                <TableHead className="text-end">{t('inventory.review.expected')}</TableHead>
+                                <TableHead className="text-end">{t('inventory.review.difference')}</TableHead>
+                                {showValue && <TableHead className="text-end">{t('inventory.review.value')}</TableHead>}
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {group.lines.map((line) => (
-                                <tr key={line.line_id}>
-                                    <td className="p-2">
+                                <TableRow key={line.line_id}>
+                                    <TableCell>
                                         <ItemCell name={line.item_name} variant={line.variant_name} sku={line.sku} code={line.piece_code} />
                                         <LineFlags line={line} onAccept={onAccept} />
-                                    </td>
-                                    <td className="p-2 text-end"><Qty qty={line.counted_qty} scale={line.qty_scale} unit={line.unit} /></td>
-                                    <td className="p-2 text-end"><Qty qty={line.on_hand_now} scale={line.qty_scale} unit={line.unit} /></td>
-                                    <td className="p-2 text-end"><Qty qty={line.moved_since} scale={line.qty_scale} unit={line.unit} /></td>
-                                    <td className="p-2 text-end"><Qty qty={line.expected_at_count} scale={line.qty_scale} unit={line.unit} /></td>
-                                    <td className={line.adjustment < 0 ? 'p-2 text-end text-danger-600' : 'p-2 text-end'}>
+                                    </TableCell>
+                                    <TableCell className="text-end"><Qty qty={line.counted_qty} scale={line.qty_scale} unit={line.unit} /></TableCell>
+                                    <TableCell className="text-end"><Qty qty={line.on_hand_now} scale={line.qty_scale} unit={line.unit} /></TableCell>
+                                    <TableCell className="text-end"><Qty qty={line.moved_since} scale={line.qty_scale} unit={line.unit} /></TableCell>
+                                    <TableCell className="text-end"><Qty qty={line.expected_at_count} scale={line.qty_scale} unit={line.unit} /></TableCell>
+                                    <TableCell className={line.adjustment < 0 ? 'text-end text-danger-600' : 'text-end'}>
                                         {line.adjustment > 0 ? '+' : line.adjustment < 0 ? '−' : ''}
                                         <Qty qty={Math.abs(line.adjustment)} scale={line.qty_scale} unit={line.unit} />
-                                    </td>
+                                    </TableCell>
                                     {showValue && (
-                                        <td className="p-2 text-end">{line.value === null ? '—' : <MoneyCell value={line.value} />}</td>
+                                        <TableCell className="text-end">{line.value === null ? '—' : <MoneyCell value={line.value} />}</TableCell>
                                     )}
-                                </tr>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
                 </div>
             </div>
         );
@@ -155,7 +156,7 @@ function ReviewGroupBlock({
     if ('items' in group) {
         return (
             <div className="flex flex-col gap-2">
-                <h4 className="text-subtitle font-medium">{title}</h4>
+                <h4 className="text-title text-neutral-900">{title}</h4>
                 <p className="text-caption text-muted-foreground">{t('inventory.review.uncountedHelp')}</p>
                 <ul className="flex flex-col divide-y divide-border">
                     {group.items.map((item) => (
@@ -170,7 +171,7 @@ function ReviewGroupBlock({
     }
     return (
         <div className="flex flex-col gap-2">
-            <h4 className="text-subtitle font-medium">{title}</h4>
+            <h4 className="text-title text-neutral-900">{title}</h4>
             <ul className="flex flex-col divide-y divide-border">
                 {group.pieces.map((piece) => (
                     <li key={piece.piece_id} className="flex items-center justify-between gap-2 py-2">

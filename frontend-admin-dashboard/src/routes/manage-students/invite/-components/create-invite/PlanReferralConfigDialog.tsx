@@ -21,6 +21,7 @@ import {
     getPlanDisplayName,
 } from './-utils/helper';
 import { getReferralTypeIcon } from './-components/ReferralProgramCard';
+import { actionName } from '@/lib/action-names';
 
 interface PlanReferralConfigDialogProps {
     form: UseFormReturn<InviteLinkFormValues>;
@@ -122,7 +123,7 @@ export function PlanReferralConfigDialog({ form }: PlanReferralConfigDialogProps
                 <ShadDialogHeader>
                     <div className="flex items-center gap-2">
                         {currentStep === 'selectReferral' && (
-                            <MyButton
+                            <MyButton title={actionName('back')}
                                 type="button"
                                 scale="small"
                                 buttonType="secondary"
@@ -247,15 +248,15 @@ export function PlanReferralConfigDialog({ form }: PlanReferralConfigDialogProps
                                             key={program.id}
                                             className={`cursor-pointer border-2 p-4 transition-all ${
                                                 isCurrentlySelected
-                                                    ? 'border-blue-500 bg-blue-50'
-                                                    : 'border-gray-200 hover:border-gray-300 hover:shadow-sm'
+                                                    ? 'border-primary-300 bg-primary-50'
+                                                    : 'border-gray-200 hover:border-gray-300'
                                             }`}
                                             onClick={() => handleReferralSelect(program.id)}
                                         >
                                             {/* Header */}
                                             <div className="mb-3 flex items-center justify-between">
                                                 <div className="flex items-center gap-2">
-                                                    <TrendUp size={18} className="text-blue-600" />
+                                                    <TrendUp size={18} className="text-info-600" />
                                                     <span className="text-lg font-semibold text-gray-900">
                                                         {program.name}
                                                     </span>
@@ -263,7 +264,7 @@ export function PlanReferralConfigDialog({ form }: PlanReferralConfigDialogProps
                                                 {isCurrentlySelected && (
                                                     <Badge
                                                         variant="default"
-                                                        className="bg-blue-100 text-blue-800"
+                                                        className="bg-info-50 text-info-700"
                                                     >
                                                         {t('referralList.currentBadge')}
                                                     </Badge>
@@ -286,7 +287,7 @@ export function PlanReferralConfigDialog({ form }: PlanReferralConfigDialogProps
                                                     <div className="ml-6">
                                                         {program?.refereeBenefit?.type ===
                                                             'free_days' && (
-                                                            <div className="flex items-center gap-2 text-blue-700">
+                                                            <div className="flex items-center gap-2 text-neutral-700">
                                                                 {getReferralTypeIcon(
                                                                     program?.refereeBenefit?.type ||
                                                                         ''
@@ -309,7 +310,7 @@ export function PlanReferralConfigDialog({ form }: PlanReferralConfigDialogProps
                                                         {program?.refereeBenefit?.type ===
                                                             'bonus_content' && (
                                                             <div className="space-y-1">
-                                                                <div className="flex items-center gap-2 text-purple-700">
+                                                                <div className="flex items-center gap-2 text-neutral-700">
                                                                     {getReferralTypeIcon(
                                                                         program?.refereeBenefit
                                                                             ?.type || ''
@@ -330,7 +331,7 @@ export function PlanReferralConfigDialog({ form }: PlanReferralConfigDialogProps
                                                                         contentType?: string;
                                                                     }
                                                                 )?.contentType && (
-                                                                    <div className="ml-6 text-xs text-purple-600">
+                                                                    <div className="ms-6 text-xs text-primary-600">
                                                                         {t(
                                                                             'refereeBenefit.contentTypePrefix'
                                                                         )}{' '}
@@ -352,7 +353,7 @@ export function PlanReferralConfigDialog({ form }: PlanReferralConfigDialogProps
                                                                         template?: string;
                                                                     }
                                                                 )?.template && (
-                                                                    <div className="ml-6 text-xs text-purple-600">
+                                                                    <div className="ms-6 text-xs text-primary-600">
                                                                         {t(
                                                                             'refereeBenefit.templatePrefix'
                                                                         )}{' '}
@@ -408,7 +409,7 @@ export function PlanReferralConfigDialog({ form }: PlanReferralConfigDialogProps
                                                         {program?.refereeBenefit?.type ===
                                                             'points_system' && (
                                                             <div className="space-y-1">
-                                                                <div className="flex items-center gap-2 text-indigo-700">
+                                                                <div className="flex items-center gap-2 text-neutral-700">
                                                                     {getReferralTypeIcon(
                                                                         program?.refereeBenefit
                                                                             ?.type || ''
@@ -424,7 +425,7 @@ export function PlanReferralConfigDialog({ form }: PlanReferralConfigDialogProps
                                                                         pointsPerReferral?: number;
                                                                     }
                                                                 )?.pointsPerReferral && (
-                                                                    <div className="ml-6 text-xs text-indigo-600">
+                                                                    <div className="ms-6 text-xs text-primary-600">
                                                                         {t(
                                                                             'refereeBenefit.pointsPerReferral',
                                                                             {

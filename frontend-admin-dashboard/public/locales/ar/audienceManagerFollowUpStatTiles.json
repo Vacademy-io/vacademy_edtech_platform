@@ -1,24 +1,23 @@
 {
     "tiles": {
         "overdue": {
-            "label": "معلّق",
-            "caption": "متأخر"
+            "label": "متأخرة",
+            "caption": "لم تُنجز في وقتها"
         },
         "today": {
             "label": "اليوم",
-            "caption": "مستحق اليوم"
+            "caption": "مستحقة قبل نهاية اليوم"
         },
         "upcoming": {
             "label": "القادمة",
-            "caption": "خلال 7 أيام"
+            "caption": "مستحقة بعد اليوم"
         },
         "all": {
-            "label": "الكل",
-            "caption": "كل المعلّقة"
+            "label": "كل المفتوحة",
+            "caption": "كل ما لم يُنجز بعد"
         },
         "completed": {
-            "label": "مكتملة",
-            "caption": "تمت بالفعل"
+            "label": "مكتملة"
         }
     }
 }

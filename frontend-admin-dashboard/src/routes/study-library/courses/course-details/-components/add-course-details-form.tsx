@@ -157,7 +157,7 @@ export const AddCourseDetailsForm = ({
                                             SystemTerms.Level
                                         ).toLowerCase(),
                                     })}
-                                    className="w-[352px]"
+                                    className="w-full"
                                     input={field.value}
                                     onChangeFunction={(e) => field.onChange(e.target.value)}
                                 />
@@ -177,7 +177,7 @@ export const AddCourseDetailsForm = ({
                                     required={true}
                                     inputType="number"
                                     inputPlaceholder={t('enterDurationInDays')}
-                                    className="w-[352px]"
+                                    className="w-full"
                                     input={field.value?.toString() || ''}
                                     onChangeFunction={(e) =>
                                         field.onChange(Math.floor(Number(e.target.value)))
@@ -206,7 +206,6 @@ export const AddCourseDetailsForm = ({
                                                         className="flex items-center gap-3 rounded-md p-2 hover:bg-neutral-50"
                                                     >
                                                         <Checkbox
-                                                            className="data-[state=checked]:bg-primary-500 data-[state=checked]:text-white"
                                                             checked={
                                                                 field.value?.some(
                                                                     (s) => s.id === session.id
@@ -239,7 +238,7 @@ export const AddCourseDetailsForm = ({
                                                             <p className="text-sm">
                                                                 {session.session_name}
                                                             </p>
-                                                            <p className="text-caption text-neutral-400">
+                                                            <p className="text-caption text-neutral-500">
                                                                 {t('startDate', {
                                                                     date: session.start_date,
                                                                 })}

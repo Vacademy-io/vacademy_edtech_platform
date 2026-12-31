@@ -27,6 +27,7 @@ import { parseHtmlToString } from './utils/utils';
 import { omrSetNumber, orderSectionsForOmrSet, type OmrPaperOrder } from './utils/omr-set-order';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { actionName } from '@/lib/action-names';
 
 function shuffleArray<T>(array: T[]): T[] {
     const newArray = [...array];
@@ -174,7 +175,7 @@ function PreviewWithSettings({
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
                 <div className="flex w-80 flex-col items-center gap-4 rounded-lg bg-white p-6 shadow-xl">
                     <Loader2 className="size-12 animate-spin text-primary-500" />
-                    <h2 className="text-lg font-semibold">Generating Preview</h2>
+                    <h2 className="text-title text-neutral-900">Generating Preview</h2>
                     <p className="text-sm text-muted-foreground">
                         Fetching questions and preparing paper...
                     </p>
@@ -218,7 +219,7 @@ function PreviewWithSettings({
                     )}
                     {paperSets.length > 1 && (
                         <div className="flex items-center gap-4">
-                            <Button
+                            <Button title={actionName('previous')}
                                 variant="outline"
                                 size="icon"
                                 onClick={handlePreviousSet}
@@ -229,7 +230,7 @@ function PreviewWithSettings({
                             <span className="text-sm font-medium">
                                 Set {currentSetIndex + 1} of {paperSets.length}
                             </span>
-                            <Button
+                            <Button title={actionName('next')}
                                 variant="outline"
                                 size="icon"
                                 onClick={handleNextSet}

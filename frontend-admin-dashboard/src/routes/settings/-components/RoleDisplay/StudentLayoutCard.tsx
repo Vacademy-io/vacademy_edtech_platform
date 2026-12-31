@@ -286,7 +286,7 @@ export function StudentLayoutCard({ value, onChange, sidebarTabs }: StudentLayou
                 {/* Navigation placement per device */}
                 <section className="space-y-3">
                     <div>
-                        <h4 className="text-sm font-semibold">
+                        <h4 className="text-body font-semibold text-neutral-900">
                             {t('layoutBuilder.navigation.title')}
                         </h4>
                         <p className="text-xs text-neutral-500">
@@ -296,7 +296,7 @@ export function StudentLayoutCard({ value, onChange, sidebarTabs }: StudentLayou
                     <div className="grid gap-3 sm:grid-cols-3">
                         {DEVICES.map((device) => (
                             <div key={device} className="space-y-1">
-                                <Label className="text-xs">
+                                <Label className="text-caption text-neutral-600">
                                     {t(`layoutBuilder.devices.${device}`)}
                                 </Label>
                                 <Select
@@ -310,7 +310,10 @@ export function StudentLayoutCard({ value, onChange, sidebarTabs }: StudentLayou
                                         })
                                     }
                                 >
-                                    <SelectTrigger className="h-8">
+                                    <SelectTrigger
+                                        aria-label={t(`layoutBuilder.devices.${device}`)}
+                                        className="h-8"
+                                    >
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -329,7 +332,9 @@ export function StudentLayoutCard({ value, onChange, sidebarTabs }: StudentLayou
                 {/* Header items */}
                 <section className="space-y-3">
                     <div>
-                        <h4 className="text-sm font-semibold">{t('layoutBuilder.header.title')}</h4>
+                        <h4 className="text-body font-semibold text-neutral-900">
+                            {t('layoutBuilder.header.title')}
+                        </h4>
                         <p className="text-xs text-neutral-500">
                             {t('layoutBuilder.header.description')}
                         </p>
@@ -361,7 +366,7 @@ export function StudentLayoutCard({ value, onChange, sidebarTabs }: StudentLayou
                 <section className="space-y-3">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
-                            <h4 className="text-sm font-semibold">
+                            <h4 className="text-body font-semibold text-neutral-900">
                                 {t('layoutBuilder.bottomBar.title')}
                             </h4>
                             <p className="text-xs text-neutral-500">
@@ -470,7 +475,7 @@ export function StudentLayoutCard({ value, onChange, sidebarTabs }: StudentLayou
                                             className={cn(
                                                 'h-8 shrink-0',
                                                 item.highlight &&
-                                                    'border-primary-500 bg-primary-50 text-primary-500'
+                                                    'border-primary-300 bg-primary-50 text-primary-700'
                                             )}
                                             aria-pressed={!!item.highlight}
                                             title={t('layoutBuilder.bottomBar.centerHelp')}
@@ -594,7 +599,7 @@ export function StudentLayoutCard({ value, onChange, sidebarTabs }: StudentLayou
                                         className={cn(
                                             'flex flex-col gap-2 rounded-lg border-2 p-3 text-start transition-colors',
                                             selected
-                                                ? 'border-primary-500 bg-primary-50'
+                                                ? 'border-primary-300 bg-primary-50'
                                                 : 'border-neutral-200 bg-white hover:border-neutral-300'
                                         )}
                                     >
@@ -621,7 +626,10 @@ export function StudentLayoutCard({ value, onChange, sidebarTabs }: StudentLayou
                                     })
                                 }
                             >
-                                <SelectTrigger className="h-8 w-20">
+                                <SelectTrigger
+                                    aria-label={t('layoutBuilder.bottomBar.maxVisible')}
+                                    className="h-8 w-20"
+                                >
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -649,7 +657,7 @@ export function StudentLayoutCard({ value, onChange, sidebarTabs }: StudentLayou
                 <section className="space-y-3">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
-                            <h4 className="text-sm font-semibold">
+                            <h4 className="text-body font-semibold text-neutral-900">
                                 {t('layoutBuilder.wallpaper.title')}
                             </h4>
                             <p className="text-xs text-neutral-500">
@@ -676,7 +684,7 @@ export function StudentLayoutCard({ value, onChange, sidebarTabs }: StudentLayou
                                             className="h-24 w-full rounded-md border border-neutral-200 object-cover"
                                         />
                                     ) : (
-                                        <div className="flex h-24 items-center justify-center rounded-md border border-dashed border-neutral-300 text-xs text-neutral-500">
+                                        <div className="flex h-24 items-center justify-center px-4 py-6 text-body text-neutral-600">
                                             {t('layoutBuilder.wallpaper.none')}
                                         </div>
                                     )}
@@ -716,6 +724,7 @@ export function StudentLayoutCard({ value, onChange, sidebarTabs }: StudentLayou
                                 </Label>
                                 <div className="flex items-center gap-3">
                                     <Input
+                                        aria-label={t('layoutBuilder.wallpaper.overlay')}
                                         type="color"
                                         className="h-8 w-14 p-1"
                                         value={wallpaper.overlayColor ?? '#000000'} // design-lint-ignore: colour input needs a hex value
@@ -741,7 +750,7 @@ export function StudentLayoutCard({ value, onChange, sidebarTabs }: StudentLayou
                                 </div>
                             </div>
                             <div className="space-y-1">
-                                <Label className="text-xs">
+                                <Label className="text-caption text-neutral-600">
                                     {t('layoutBuilder.wallpaper.scope')}
                                 </Label>
                                 <Select
@@ -752,7 +761,10 @@ export function StudentLayoutCard({ value, onChange, sidebarTabs }: StudentLayou
                                         })
                                     }
                                 >
-                                    <SelectTrigger className="h-8">
+                                    <SelectTrigger
+                                        aria-label={t('layoutBuilder.wallpaper.scope')}
+                                        className="h-8"
+                                    >
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>

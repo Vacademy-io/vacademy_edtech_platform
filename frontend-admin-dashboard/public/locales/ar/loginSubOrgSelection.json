@@ -11,5 +11,7 @@
     "idLabel": "المعرف: {{idPrefix}}...",
     "continueToPortal": "المتابعة إلى البوابة",
     "selectASubOrg": "اختر منظمة فرعية",
-    "backToLogin": "العودة إلى تسجيل الدخول"
+    "backToLogin": "العودة إلى تسجيل الدخول",
+    "searchByName": "ابحث بالاسم",
+    "noMatch": "لا توجد مؤسسة فرعية بهذا الاسم."
 }

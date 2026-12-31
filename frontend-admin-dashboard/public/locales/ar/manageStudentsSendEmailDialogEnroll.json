@@ -37,7 +37,7 @@
         "subjectBodyRequired": "الموضوع والنص مطلوبان.",
         "noValidRecipients": "لا يوجد مستلمون صالحون لإرسال البريد الإلكتروني إليهم.",
         "processingEmails": "جارٍ معالجة رسائل البريد الإلكتروني...",
-        "noPayloadPrepared": "تعذر إعداد البيانات لأي طالب.",
+        "noPayloadPrepared": "تعذّر إعداد البريد لأي طالب.",
         "sendSuccess_zero": "لم يتم إرسال أي بريد إلكتروني ({{count}}).",
         "sendSuccess_one": "تم إرسال بريد إلكتروني واحد بنجاح ({{count}}).",
         "sendSuccess_two": "تم إرسال بريدين إلكترونيين بنجاح ({{count}}).",

@@ -71,9 +71,9 @@ const VideoQuestionsTimeFrameAddDialog = ({
                 </MyButton>
             </DialogTrigger>
             <DialogContent className="w-full max-w-md p-0">
-                <h1 className="rounded-t-lg bg-primary-50 p-4 font-semibold text-primary-500">
+                <h2 className="rounded-t-lg border-b p-4 text-title text-neutral-900">
                     {t('timeStamp')}
-                </h1>
+                </h2>
                 <FormProvider {...videoPlayerTimeFrameForm}>
                     <form className="flex flex-col items-center gap-2 p-3 sm:p-4">
                         <div className="flex flex-wrap items-center justify-center gap-2 p-2 sm:gap-3 sm:p-4">
@@ -194,7 +194,7 @@ const VideoQuestionsTimeFrameAddDialog = ({
                                     <FormItem className="flex w-full items-center justify-between gap-4">
                                         <FormLabel>
                                             {t('allowSkip')}
-                                            <span className="text-subtitle text-danger-600">*</span>
+                                            <span className="ms-0.5 text-danger-600">*</span>
                                         </FormLabel>
                                         <FormControl>
                                             <Switch

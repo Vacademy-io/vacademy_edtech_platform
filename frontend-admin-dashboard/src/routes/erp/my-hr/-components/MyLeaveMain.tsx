@@ -37,6 +37,7 @@ import {
 } from '@/routes/erp/my-hr/-hooks/use-my-hr';
 import { ApplyLeaveDialog } from './ApplyLeaveDialog';
 import { MyHrLoadingCards, MyHrNoProfileState, MyHrStatusChip } from './my-hr-shared';
+import { PageHeader } from '@/components/design-system/page-header';
 
 /** The statuses an employee may still withdraw — anything else is already settled. */
 const CANCELLABLE = new Set(['PENDING', 'APPROVED']);
@@ -49,7 +50,7 @@ const CANCELLABLE = new Set(['PENDING', 'APPROVED']);
  * here is "can I take Friday off" — the list of past applications is the
  * follow-up, not the headline.
  */
-export const MyLeaveMain = () => {
+export const MyLeaveMain = ({ title }: { title: string }) => {
     const { t } = useTranslation('erpMyLeaveMain');
     const { employeeId, isProfileLoading, hasNoProfile } = useMyHrIdentity();
     const [year, setYear] = useState<number>(() => new Date().getFullYear());
@@ -106,30 +107,29 @@ export const MyLeaveMain = () => {
     };
 
     if (isProfileLoading) return <HrLoadingRows rows={4} />;
-    if (hasNoProfile) return <MyHrNoProfileState />;
+    if (hasNoProfile) return <MyHrNoProfileState pageTitle={title} />;
 
     return (
         <div className="flex flex-col gap-6">
-            <p className="max-w-3xl text-body text-muted-foreground">{t('intro')}</p>
-
-            <section className="flex flex-col gap-3">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                        <h2 className="text-title text-foreground">{t('balance.heading')}</h2>
-                        <MyDropdown
-                            currentValue={String(year)}
-                            dropdownList={recentLeaveYears().map(String)}
-                            handleChange={(value) => setYear(Number(value))}
-                        />
-                    </div>
-                    <MyButton
+            <PageHeader title={title} description={t('intro')} actions={<MyButton
                         buttonType="primary"
                         scale="medium"
                         type="button"
                         onClick={() => setApplyOpen(true)}
                     >
                         <CalendarPlus size={16} /> {t('applyForLeave')}
-                    </MyButton>
+                    </MyButton>} />
+
+            <section className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                        <h2 className="text-title text-neutral-900">{t('balance.heading')}</h2>
+                        <MyDropdown
+                            currentValue={String(year)}
+                            dropdownList={recentLeaveYears().map(String)}
+                            handleChange={(value) => setYear(Number(value))}
+                        />
+                    </div>
                 </div>
 
                 {balancesQuery.isLoading ? (
@@ -169,7 +169,7 @@ export const MyLeaveMain = () => {
             </section>
 
             <section className="flex flex-col gap-3">
-                <h2 className="text-title text-foreground">{t('applications.heading')}</h2>
+                <h2 className="text-title text-neutral-900">{t('applications.heading')}</h2>
                 {applicationsQuery.isLoading ? (
                     <HrLoadingRows rows={3} />
                 ) : applicationsQuery.isError ? (
@@ -267,7 +267,7 @@ export const MyLeaveMain = () => {
             </section>
 
             <section className="flex flex-col gap-3">
-                <h2 className="text-title text-foreground">{t('compOff.heading')}</h2>
+                <h2 className="text-title text-neutral-900">{t('compOff.heading')}</h2>
                 <p className="max-w-3xl text-body text-muted-foreground">
                     {t('compOff.intro')}
                 </p>

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle, ClipboardText, XCircle } from '@phosphor-icons/react';
+import { CheckCircle, XCircle } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyTable } from '@/components/design-system/table';
 import { StatusChip } from '@/components/design-system/status-chips';
@@ -28,6 +28,7 @@ import {
     RegularizationActionDialog,
     type RegularizationDecision,
 } from './RegularizationActionDialog';
+import { PageHeader } from '@/components/design-system/page-header';
 
 /**
  * The queue of "my attendance is wrong" requests.
@@ -36,7 +37,7 @@ import {
  * and rejected lists are history, and landing on "all" would bury three requests
  * that need a decision under three hundred that don't.
  */
-export const RegularizationsMain = () => {
+export const RegularizationsMain = ({ title }: { title: string }) => {
     const { t } = useTranslation('erpRegularizationsMain');
     const { isHrAdmin, isHrStaff } = useHrRole();
     const [status, setStatus] = useState<RegularizationStatus>('PENDING');
@@ -186,12 +187,7 @@ export const RegularizationsMain = () => {
 
     return (
         <div className="flex flex-col gap-5">
-            <div className="flex flex-col gap-1">
-                <h2 className="text-h2-semibold text-foreground">{t('heading')}</h2>
-                <p className="max-w-3xl text-body text-muted-foreground">
-                    {t('description')}
-                </p>
-            </div>
+<PageHeader title={title} description={t('description')} />
 
             <div className="flex flex-wrap items-center gap-3">
                 <SingleFilterChip
@@ -220,7 +216,6 @@ export const RegularizationsMain = () => {
                 />
             ) : rows.length === 0 ? (
                 <HrEmptyState
-                    icon={<ClipboardText size={36} className="text-muted-foreground" />}
                     title={
                         status === 'PENDING'
                             ? t('emptyPendingTitle')

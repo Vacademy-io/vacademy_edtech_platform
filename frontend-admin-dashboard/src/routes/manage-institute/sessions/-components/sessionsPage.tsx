@@ -8,19 +8,19 @@ import { SessionCard } from './sessionCard';
 import { SessionsMatrix } from './SessionsMatrix';
 import { useQuery } from '@tanstack/react-query';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
-import { EmptySessionImage } from '@/assets/svgs';
 import { NoCourseDialog } from '@/components/common/students/no-course-dialog';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
-import { MyInput } from '@/components/design-system/input';
 import { MyButton } from '@/components/design-system/button';
-import { DownloadSimple, Info, MagnifyingGlass, SquaresFour, Table } from '@phosphor-icons/react';
-import { cn } from '@/lib/utils';
+import { DownloadSimple, Info, SquaresFour, Table } from '@phosphor-icons/react';
 import {
     getTerminology,
     getTerminologyPlural,
 } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { buildCsv, downloadCsv } from '@/routes/manage-custom-teams/-utils/list-export';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
+import { Segmented } from '@/components/design-system/segmented';
 
 type SessionsView = 'cards' | 'matrix';
 
@@ -127,66 +127,46 @@ export function SessionsPage() {
             />
             <SessionsEnhancedCounts sessions={sessionData} status={status} onStatus={setStatus} />
             {isError ? (
-                <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-danger-200 bg-danger-50 px-4 py-10 text-center">
-                    <p className="text-body text-danger-700">{t('fetchError')}</p>
-                </div>
+                <ErrorState title={t('fetchError')} />
             ) : sessionData?.length ? (
                 <>
                     <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-                        <div className="relative grow">
-                            <MagnifyingGlass
-                                size={18}
-                                className="pointer-events-none absolute start-3 top-1/2 z-10 -translate-y-1/2 text-neutral-400"
-                            />
-                            <MyInput
-                                inputType="text"
-                                input={search}
-                                onChangeFunction={(e) => setSearch(e.target.value)}
-                                inputPlaceholder={t('searchPlaceholder', {
-                                    session: sessionTerm.toLocaleLowerCase(),
-                                    course: courseTerm.toLocaleLowerCase(),
-                                    level: levelTerm.toLocaleLowerCase(),
-                                })}
-                                size="large"
-                                className="w-full rounded-lg border-neutral-200 ps-10 sm:w-full"
-                            />
-                        </div>
-                        <div className="flex w-fit items-center gap-1 rounded-lg border border-neutral-200 bg-white p-1">
-                            {views.map(([value, ViewIcon, label]) => (
-                                <button
-                                    key={value}
-                                    type="button"
-                                    aria-pressed={view === value}
-                                    onClick={() => setView(value)}
-                                    className={cn(
-                                        'flex h-8 items-center gap-1.5 rounded-md px-3 text-caption font-medium transition-colors',
-                                        view === value
-                                            ? 'bg-primary-500 text-white'
-                                            : 'text-neutral-600 hover:bg-neutral-100'
-                                    )}
-                                >
-                                    <ViewIcon size={16} />
-                                    {label}
-                                </button>
-                            ))}
-                        </div>
+                        <SearchField
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder={t('searchPlaceholder', {
+                                session: sessionTerm.toLocaleLowerCase(),
+                                course: courseTerm.toLocaleLowerCase(),
+                                level: levelTerm.toLocaleLowerCase(),
+                            })}
+                        />
+                        <Segmented
+                            size="small"
+                            value={view}
+                            onChange={setView}
+                            options={views.map(([value, ViewIcon, label]) => ({
+                                value: value,
+                                label: label,
+                                icon: ViewIcon,
+                            }))}
+                        />
                     </div>
                     {visibleSessions.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 px-4 py-12 text-center">
-                            <p className="text-subtitle font-medium text-neutral-600">
-                                {t('noMatches', { sessions: sessionsTerm.toLocaleLowerCase() })}
-                            </p>
-                            <MyButton
-                                buttonType="secondary"
-                                scale="medium"
-                                onClick={() => {
-                                    setSearch('');
-                                    setStatus('all');
-                                }}
-                            >
-                                {t('clearFilters')}
-                            </MyButton>
-                        </div>
+                        <EmptyState
+                            title={t('noMatches', { sessions: sessionsTerm.toLocaleLowerCase() })}
+                            action={
+                                <MyButton
+                                    buttonType="secondary"
+                                    scale="medium"
+                                    onClick={() => {
+                                        setSearch('');
+                                        setStatus('all');
+                                    }}
+                                >
+                                    {t('clearFilters')}
+                                </MyButton>
+                            }
+                        />
                     ) : view === 'matrix' ? (
                         <SessionsMatrix sessions={visibleSessions} />
                     ) : (
@@ -196,8 +176,8 @@ export function SessionsPage() {
                             ))}
                         </div>
                     )}
-                    <div className="flex items-start gap-2 rounded-xl border border-info-100 bg-info-50 px-4 py-3 text-info-700">
-                        <Info size={18} className="mt-0.5 shrink-0" />
+                    <div className="flex items-start gap-2 text-neutral-600">
+                        <Info size={16} className="mt-px shrink-0" />
                         <p className="text-caption">
                             {t('deleteNote', {
                                 session: sessionTerm.toLocaleLowerCase(),
@@ -210,10 +190,7 @@ export function SessionsPage() {
                     </div>
                 </>
             ) : (
-                <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 px-4 py-16 text-center">
-                    <EmptySessionImage className="size-24 sm:size-32" />
-                    <p className="text-body text-neutral-600">{t('noSessionsFound')}</p>
-                </div>
+                <EmptyState title={t('noSessionsFound')} />
             )}
             <NoCourseDialog
                 isOpen={isOpen}

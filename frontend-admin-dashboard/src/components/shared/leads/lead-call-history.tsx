@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import {
     ChatsCircle,
     NotePencil,
-    Phone,
     PhoneIncoming,
     PhoneOutgoing,
     PlayCircle,
@@ -18,6 +17,8 @@ import { CallConversation } from '@/routes/audience-manager/call-log/-components
 import { ManualCallUploadDialog } from './manual-call-upload-dialog';
 import { AddLeadNoteDialog } from '@/components/shared/add-lead-note-dialog';
 import type { CallActivity } from '@/components/shared/lead-calls/call-activity';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { formatDateTime } from '@/lib/formatters';
 
 /**
  * Lead Call History — drop-in panel for the StudentSidebar timeline tab.
@@ -60,7 +61,7 @@ const STATUS_TONE: Record<string, string> = {
     NO_ANSWER: 'bg-warning-50 text-warning-700',
     BUSY: 'bg-warning-50 text-warning-700',
     FAILED: 'bg-danger-50 text-danger-700',
-    CANCELLED: 'bg-neutral-100 text-neutral-600',
+    CANCELLED: 'bg-neutral-100 text-neutral-700',
 };
 
 /** Tone for the AI-call disposition badge, keyed by lower-cased raw value. */
@@ -85,7 +86,11 @@ const prettifyDisposition = (raw: string): string =>
 export function CallStatusPill({ status, className }: { status: string; className?: string }) {
     const label = STATUS_LABEL[status] ?? status;
     const tone = STATUS_TONE[status] ?? 'bg-neutral-100 text-neutral-600';
-    return <span className={cn('rounded-full px-2 py-0.5 text-xs', tone, className)}>{label}</span>;
+    return (
+        <span className={cn('rounded-full px-2 py-0.5 text-caption font-medium', tone, className)}>
+            {label}
+        </span>
+    );
 }
 
 /**
@@ -109,7 +114,7 @@ export function CallRecordingPlayButton({
     if (url) return <audio controls src={url} className={cn('h-8 w-full', className)} />;
     if (unavailable) {
         return (
-            <span className={cn('text-xs text-neutral-400', className)}>Recording unavailable</span>
+            <span className={cn('text-xs text-neutral-500', className)}>Recording unavailable</span>
         );
     }
 
@@ -168,10 +173,7 @@ export function LeadCallHistory({ userId, audienceResponseId, className }: LeadC
                 <ManualCallUploadDialog userId={userId} />
             </div>
             {items.length === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-200 bg-neutral-50 p-8 text-center text-sm text-neutral-500">
-                    <Phone className="size-6 text-neutral-400" />
-                    <span>No calls yet</span>
-                </div>
+                <EmptyState compact title="No calls yet" />
             ) : (
                 items.map((c) => (
                     <CallHistoryRow
@@ -234,48 +236,43 @@ function CallHistoryRow({
     };
 
     return (
-        <div
-            className={cn(
-                'rounded-md border bg-white p-3',
-                isInbound
-                    ? 'border-l-4 border-y-neutral-200 border-l-info-500 border-r-neutral-200'
-                    : 'border-neutral-200'
-            )}
-        >
+        <div className="rounded-lg border border-neutral-200 bg-card p-3">
             <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                     {isInbound ? (
-                        <PhoneIncoming className="size-4 text-info-600" />
+                        <PhoneIncoming className="size-4 text-neutral-700" />
                     ) : (
-                        <PhoneOutgoing className="size-4 text-neutral-400" />
+                        <PhoneOutgoing className="size-4 text-neutral-500" />
                     )}
                     <span
                         className={cn(
                             'text-sm font-medium',
-                            isInbound ? 'text-info-700' : 'text-neutral-700'
+                            isInbound ? 'text-neutral-900' : 'text-neutral-700'
                         )}
                     >
                         {isInbound ? 'Lead called back' : 'Outbound'}
                     </span>
                     {isAi && (
-                        <span className="rounded-full bg-primary-100 px-2 py-0.5 text-xs font-medium text-primary-700">
+                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                             AI
                         </span>
                     )}
-                    <span className={cn('rounded-full px-2 py-0.5 text-xs', tone)}>{label}</span>
+                    <span className={cn('rounded-full px-2 py-0.5 text-caption font-medium', tone)}>
+                        {label}
+                    </span>
                     {item.aiDisposition && (
                         <span
                             className={cn(
-                                'rounded-full px-2 py-0.5 text-xs',
+                                'rounded-full px-2 py-0.5 text-caption font-medium',
                                 DISPOSITION_TONE[item.aiDisposition.toLowerCase()] ??
-                                    'bg-neutral-100 text-neutral-600'
+                                    'bg-neutral-100 text-neutral-700'
                             )}
                         >
                             {prettifyDisposition(item.aiDisposition)}
                         </span>
                     )}
                     {isAi && item.aiCallRetry != null && (
-                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600">
+                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                             Attempt {item.aiCallRetry + 1}
                         </span>
                     )}
@@ -283,9 +280,9 @@ function CallHistoryRow({
                         · {formatDuration(item.durationSeconds)}
                     </span>
                 </div>
-                <span className="text-xs text-neutral-400">
+                <span className="text-xs text-neutral-500">
                     {item.startTime || item.createdAt
-                        ? new Date((item.startTime || item.createdAt) as string).toLocaleString()
+                        ? formatDateTime((item.startTime || item.createdAt) as string)
                         : ''}
                 </span>
             </div>

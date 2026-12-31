@@ -11,6 +11,7 @@ import { SUBMIT_CATALOGUE_LEAD_URL, AUDIENCE_CAMPAIGN } from '@/constants/urls';
 import { getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { formatDate } from '@/lib/formatters';
 
 /**
  * Fields a website form list starts with. Richer fields stay in Audience Manager.
@@ -125,7 +126,7 @@ export const CampaignPicker = ({
 
     return (
         <div>
-            <Label className="text-xs">{resolvedLabel}</Label>
+            <Label className="text-caption text-neutral-600">{resolvedLabel}</Label>
             <select
                 className="mt-1 w-full rounded border px-2 py-1.5 text-xs"
                 value={value || ''}
@@ -149,7 +150,9 @@ export const CampaignPicker = ({
             </select>
             {creating ? (
                 <div className="mt-2 space-y-2 rounded border border-primary-200 bg-primary-50 p-2">
-                    <Label className="text-xs">{t('campaignPicker.newCampaignName')}</Label>
+                    <Label className="text-caption text-neutral-600">
+                        {t('campaignPicker.newCampaignName')}
+                    </Label>
                     <Input
                         autoFocus
                         className="mt-1"
@@ -200,7 +203,7 @@ export const CampaignPicker = ({
                     + {t('campaignPicker.newCampaign')}
                 </button>
             )}
-            <p className="mt-1 text-caption text-gray-400">
+            <p className="mt-1 text-caption text-neutral-500">
                 {t('campaignPicker.campaignsFromHint')}
             </p>
             {value && <CampaignHealth audienceId={value} />}
@@ -219,7 +222,7 @@ export const CampaignPicker = ({
  * editor or waiting for a real visitor.
  */
 const CampaignHealth = ({ audienceId }: { audienceId: string }) => {
-    const { t, i18n } = useTranslation('managePagesPropertyPanel');
+    const { t } = useTranslation('managePagesPropertyPanel');
     const instituteId = getCurrentInstituteId();
     const queryClient = useQueryClient();
     const { data, isLoading } = useQuery({
@@ -271,7 +274,7 @@ const CampaignHealth = ({ audienceId }: { audienceId: string }) => {
                     : data?.lastAt
                       ? t('campaignHealth.leadsReceivedWithLast', {
                             count: data?.total ?? 0,
-                            date: new Date(data.lastAt).toLocaleDateString(i18n.language),
+                            date: formatDate(data.lastAt),
                         })
                       : t('campaignHealth.leadsReceived', { count: data?.total ?? 0 })}
             </span>

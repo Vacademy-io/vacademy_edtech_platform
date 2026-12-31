@@ -13,6 +13,7 @@ import {
     type WorkbenchCounsellor,
     type WorkbenchLead,
 } from '../-services/counsellor-workbench-services';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 /**
  * Leads per reassign call when a whole pipeline moves. Every lead fires its workflow
@@ -365,7 +366,7 @@ export function ReassignDialog({
 
                     {!(markInactive && openLeads.length === 0) && mode === 'SINGLE' && (
                         <div>
-                            <label className="mb-1 block text-caption font-medium text-neutral-700">
+                            <label className="mb-1 block text-caption font-medium text-neutral-600">
                                 {openLeads.length === 1 ? t('moveTo') : t('moveAllTo')}
                             </label>
                             <select
@@ -388,7 +389,7 @@ export function ReassignDialog({
                     )}
 
                     {mode === 'ROUND_ROBIN' && (
-                        <p className="rounded border border-info-200 bg-primary-50 px-3 py-2 text-subtitle text-neutral-700">
+                        <p className="text-body text-neutral-600">
                             {/* Mirrors the backend rule: prefer active counsellors,
                                 fall back to everyone when none are pool-active. */}
                             {activeTargetCount > 0
@@ -472,7 +473,7 @@ function ModeChoice({
                     onClick={() => onChange(m)}
                     className={`rounded border p-2 text-start text-subtitle ${
                         mode === m
-                            ? 'border-primary-400 bg-primary-50 text-primary-700'
+                            ? 'border-primary-300 bg-primary-50 text-primary-700'
                             : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
                     }`}
                 >
@@ -523,7 +524,7 @@ function ManualPreviewTable({
     }
     if (preview.assignments.length === 0) {
         return (
-            <div className="rounded border border-dashed border-neutral-300 p-6 text-center text-subtitle text-neutral-500">
+            <div className="p-6 text-center text-subtitle text-neutral-500">
                 {t('noOpenLeads')}
             </div>
         );
@@ -534,7 +535,7 @@ function ManualPreviewTable({
         // the "Lead | Target counsellor" labels visible while the manager
         // scrolls through dozens of rows. `overflow-x-auto` survives narrow
         // viewports without forcing the parent into double-scroll.
-        <div className="overflow-x-auto rounded border border-neutral-200">
+        <div className="overflow-x-auto rounded-xl border border-neutral-200">
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-neutral-200 bg-white px-3 py-2">
                 <span className="text-caption text-neutral-500">
                     {t('leadsAdjustTargets', { count: preview.assignments.length })}
@@ -543,22 +544,22 @@ function ManualPreviewTable({
                     {t('reshuffle')}
                 </MyButton>
             </div>
-            <table className="w-full text-body">
-                <thead className="bg-neutral-50 text-caption uppercase tracking-wide text-neutral-500">
-                    <tr>
-                        <th className="px-3 py-2 text-start">{t('tableLead')}</th>
-                        <th className="px-3 py-2 text-start">{t('tableTargetCounsellor')}</th>
-                    </tr>
-                </thead>
-                <tbody>
+            <Table>
+                <TableHeader className="bg-neutral-50">
+                    <TableRow>
+                        <TableHead>{t('tableLead')}</TableHead>
+                        <TableHead>{t('tableTargetCounsellor')}</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
                     {preview.assignments.map((a) => {
                         const full = openLeadsById.get(a.lead_id);
                         const name = full?.lead_name ?? a.lead_name ?? '—';
                         const email = full?.lead_email;
                         const phone = full?.lead_phone;
                         return (
-                        <tr key={a.lead_id} className="border-t border-neutral-100">
-                            <td className="px-3 py-2.5 text-neutral-900">
+                        <TableRow key={a.lead_id}>
+                            <TableCell className="text-neutral-900">
                                 <div className="font-medium">{name}</div>
                                 {(email || phone) && (
                                     <div className="text-caption text-neutral-500">
@@ -567,8 +568,8 @@ function ManualPreviewTable({
                                         {phone}
                                     </div>
                                 )}
-                            </td>
-                            <td className="px-3 py-2.5">
+                            </TableCell>
+                            <TableCell>
                                 <div className="flex items-center gap-2">
                                     <select
                                         className="flex-1 rounded border border-neutral-300 px-2 py-1"
@@ -593,12 +594,12 @@ function ManualPreviewTable({
                                         size="sm"
                                     />
                                 </div>
-                            </td>
-                        </tr>
+                            </TableCell>
+                        </TableRow>
                         );
                     })}
-                </tbody>
-            </table>
+                </TableBody>
+            </Table>
         </div>
     );
 }

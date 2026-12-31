@@ -39,7 +39,7 @@ export const CourseUnsavedBanner = ({ courseId }: { courseId: string }) => {
                         course: getTerminology(ContentTerms.Course, SystemTerms.Course).toLowerCase(),
                     })}
                 </span>
-                <span className="flex items-center gap-0.5 text-xs font-bold text-warning-600">
+                <span className="flex items-center gap-0.5 text-xs font-semibold text-warning-600">
                     {t('review')}
                     <CaretRight className="size-3" weight="bold" />
                 </span>

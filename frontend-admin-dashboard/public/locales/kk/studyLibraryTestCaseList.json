@@ -2,7 +2,7 @@
     "sampleLabel": "{{number}}-үлгі",
     "hiddenLabel": "{{number}}-жасырын",
     "howThisIsGraded": "Бағалау тәртібі:",
-    "noHiddenTestCasesWarning": "⚠ Жасырын тест жағдайлары жоқ.",
+    "noHiddenTestCasesWarning": "Жасырын тест жағдайлары жоқ.",
     "gradingHintHidden_one": "Балл {{count}} жасырын тест жағдайы бойынша беріледі{{formula}}. Үлгі тесттер оқушыларға тек шығыс пішімін тексеруге мүмкіндік береді және баллға әсер етпейді.",
     "gradingHintHidden_other": "Балл {{count}} жасырын тест жағдайы бойынша беріледі{{formula}}. Үлгі тесттер оқушыларға тек шығыс пішімін тексеруге мүмкіндік береді және баллға әсер етпейді.",
     "gradingFormulaHidden": " — {{maxPoints}} балл ÷ {{count}} = өтілген әр жасырын тестке {{perMark}}",

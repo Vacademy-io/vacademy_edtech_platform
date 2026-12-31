@@ -85,7 +85,7 @@ const MultiEmailInput = forwardRef<MultiEmailInputHandle, MultiEmailInputProps>(
                             <button
                                 type="button"
                                 onClick={() => removeEmail(email)}
-                                className="text-primary-700 font-bold hover:text-red-500"
+                                className="text-primary-700 font-semibold hover:text-red-500"
                             >
                                 ×
                             </button>

@@ -54,7 +54,7 @@ export function InvoiceItemDescriptionSection({
     const missing = !!courseFormatSiteTag && !siteTags.includes(courseFormatSiteTag);
 
     return (
-        <div className="space-y-3 rounded-lg border p-3">
+        <div className="space-y-3 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
             <div className="space-y-0.5">
                 <Label>{t('general.itemDescription.label')}</Label>
                 <p className="text-xs text-muted-foreground">{t('general.itemDescription.hint')}</p>
@@ -67,7 +67,7 @@ export function InvoiceItemDescriptionSection({
                         onChange({ courseFormatSiteTag: v === NO_FORMAT ? undefined : v })
                     }
                 >
-                    <SelectTrigger className="sm:max-w-md">
+                    <SelectTrigger aria-label={t('general.itemDescription.formatLabel')} className="sm:max-w-md">
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

@@ -6,13 +6,10 @@ import { MyButton } from '@/components/design-system/button';
 import {
     formatDuration,
     initialsOf,
-    KpiCard,
     LiveStatusLine,
     PulseMessage,
     slideIconFor,
     useSecondsTicker,
-    // Reused rather than duplicated: these are pure presentational helpers already shipped and
-    // design-system conformant for Course Pulse.
 } from '@/routes/study-library/courses/course-details/-components/pulse/pulse-shared';
 import {
     instituteAssessmentsQueryOptions,
@@ -20,15 +17,16 @@ import {
     institutePulseSummaryQueryOptions,
 } from '../-services/institute-pulse-services';
 import type { InstituteRosterRow, PulseState } from '../-types/institute-pulse-types';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
 
 const STATE_META: Record<PulseState, { label: string; chip: string; rail: string }> = {
     NEEDS_HELP: {
         label: 'Needs help',
-        chip: 'bg-danger-50 text-danger-600',
+        chip: 'bg-danger-50 text-danger-700',
         rail: 'bg-danger-500',
     },
-    IDLE: { label: 'Idle', chip: 'bg-warning-50 text-warning-600', rail: 'bg-warning-500' },
-    ACTIVE: { label: 'Active', chip: 'bg-success-50 text-success-600', rail: 'bg-success-500' },
+    IDLE: { label: 'Idle', chip: 'bg-warning-50 text-warning-700', rail: 'bg-warning-500' },
+    ACTIVE: { label: 'Active', chip: 'bg-success-50 text-success-700', rail: 'bg-success-500' },
 };
 
 function RosterRow({
@@ -63,7 +61,7 @@ function RosterRow({
                 </p>
             </div>
 
-            <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', meta.chip)}>
+            <span className={cn('rounded-full px-2 py-0.5 text-caption font-medium', meta.chip)}>
                 {meta.label}
             </span>
 
@@ -121,7 +119,7 @@ export default function OverviewView({
 
     if (summaryError) {
         return (
-            <div className="rounded-lg border border-neutral-200 bg-white shadow-sm">
+            <div className="rounded-lg border border-neutral-200 bg-white">
                 <PulseMessage
                     tone="danger"
                     title="Couldn't load the institute pulse."
@@ -152,20 +150,19 @@ export default function OverviewView({
         <div className="flex flex-col gap-4">
             <LiveStatusLine secondsSinceFetch={secondsSinceFetch} isFetching={summaryFetching} />
 
-            <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-5">
-                <KpiCard
+            <StatStrip columns={5} compact>
+                <Stat
                     label="In content"
                     value={summaryData?.totalPresent ?? 0}
                     hint={`of ${counts?.enrolled ?? 0} enrolled`}
-                    tone="bg-primary-500"
                 />
-                <KpiCard
+                <Stat
                     label="Needs help"
                     value={counts?.needHelp ?? 0}
                     hint="stuck on a slide"
-                    tone="bg-danger-500"
+                    tone="danger"
                 />
-                <KpiCard
+                <Stat
                     label="Classes on air"
                     value={classes.data?.onAirCount ?? 0}
                     hint={
@@ -173,9 +170,8 @@ export default function OverviewView({
                             ? 'unavailable'
                             : `${classes.data?.joinedNow ?? 0} of ${classes.data?.invitedNow ?? 0} joined`
                     }
-                    tone="bg-success-500"
                 />
-                <KpiCard
+                <Stat
                     label="Assessments live"
                     value={assessments.data?.totals.liveAssessments ?? 0}
                     hint={
@@ -183,15 +179,13 @@ export default function OverviewView({
                             ? 'unavailable'
                             : `${assessments.data?.totals.inProgress ?? 0} attempting now`
                     }
-                    tone="bg-warning-500"
                 />
-                <KpiCard
+                <Stat
                     label="Next 60 min"
                     value={classes.data?.upcomingCount ?? 0}
                     hint={classes.isError ? 'unavailable' : 'classes starting soon'}
-                    tone="bg-neutral-300"
                 />
-            </div>
+            </StatStrip>
 
             {(classes.isError || assessments.isError) && (
                 <p className="text-xs text-warning-600">
@@ -204,13 +198,13 @@ export default function OverviewView({
                 </p>
             )}
 
-            <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
+            <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
                 <div className="flex items-center justify-between border-b border-neutral-200 bg-neutral-50 px-4 py-2.5">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                    <p className="text-caption font-medium text-neutral-500">
                         Learners · needs attention first
                     </p>
                     {summaryData && summaryData.totalPresent > roster.length && (
-                        <p className="text-xs text-neutral-400">
+                        <p className="text-xs text-neutral-500">
                             showing {roster.length} of {summaryData.totalPresent} present
                         </p>
                     )}

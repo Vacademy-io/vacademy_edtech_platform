@@ -12,7 +12,7 @@
  */
 import { useState } from 'react';
 import { GlobeHemisphereWest, LockSimple, User, Users } from '@phosphor-icons/react';
-import { Badge } from '@/components/ui/badge';
+import { Initials } from '@/components/design-system/initials';
 import { cn } from '@/lib/utils';
 
 /** Outer card surface. `cardRef` is forwarded so callers can keep their
@@ -34,8 +34,7 @@ export function SessionCardShell({
             ref={cardRef}
             onClick={onClick}
             className={cn(
-                'flex cursor-pointer flex-col gap-3.5 rounded-xl border border-neutral-200 bg-white p-4 transition-all',
-                'hover:border-primary-200 hover:shadow-md sm:p-5',
+                'flex cursor-pointer flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-5 transition-colors hover:border-neutral-300',
                 className
             )}
         >
@@ -65,13 +64,13 @@ export function SessionCardHeading({
         <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
                 <h3
-                    className="truncate text-base font-semibold text-neutral-900 sm:text-lg"
+                    className="truncate text-title text-neutral-900"
                     title={title}
                 >
                     {title}
                 </h3>
                 {subtitle ? (
-                    <p className="mt-0.5 truncate text-sm text-neutral-500" title={subtitle}>
+                    <p className="mt-0.5 truncate text-body text-neutral-600" title={subtitle}>
                         {subtitle}
                     </p>
                 ) : null}
@@ -89,46 +88,21 @@ export function SessionCardHeading({
     );
 }
 
-/** private → neutral lock, anything else (public) → branded globe. */
+/** Who may join: a lock for private, a globe for public. */
 export function AccessBadge({ accessLevel }: { accessLevel?: string | null }) {
     if (!accessLevel) return null;
     const isPrivate = accessLevel.toLowerCase() === 'private';
     return (
-        <Badge
-            className={cn(
-                'gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium shadow-none',
-                isPrivate
-                    ? 'border-neutral-200 bg-neutral-100 text-neutral-600 hover:bg-neutral-100'
-                    : 'border-primary-200 bg-primary-50 text-primary-500 hover:bg-primary-50'
-            )}
-        >
+        <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
             {isPrivate ? (
                 <LockSimple size={12} weight="fill" />
             ) : (
-                <GlobeHemisphereWest size={12} weight="fill" />
+                <GlobeHemisphereWest size={12} />
             )}
             <span className="capitalize">{accessLevel}</span>
-        </Badge>
+        </span>
     );
 }
-
-/**
- * Icon tints for the metadata row.
- *
- * A fact keeps the same colour on every tab, so a card can be read by shape as
- * well as by text — all-grey glyphs made the row scan as one undifferentiated
- * block. Tokens only; nothing here is a literal colour.
- */
-export type MetaTone = 'neutral' | 'primary' | 'info' | 'success' | 'warning' | 'danger';
-
-const META_TONE: Record<MetaTone, string> = {
-    neutral: 'text-neutral-500',
-    primary: 'text-primary-500',
-    info: 'text-info-500',
-    success: 'text-success-600',
-    warning: 'text-warning-600',
-    danger: 'text-danger-500',
-};
 
 /** Horizontal run of {@link SessionMetaItem}s; wraps on narrow viewports. */
 export function SessionMetaRow({
@@ -154,23 +128,19 @@ export function SessionMetaItem({
     icon,
     label,
     value,
-    tone = 'neutral',
 }: {
     icon: React.ReactNode;
     label?: string;
     value: React.ReactNode;
-    tone?: MetaTone;
 }) {
     return (
         <div className="flex min-w-0 items-center gap-2">
-            <span className={cn('shrink-0', META_TONE[tone])}>{icon}</span>
+            <span className="shrink-0 text-neutral-500">{icon}</span>
             <div className="min-w-0 leading-tight">
                 {label ? (
-                    <div className="text-xs text-neutral-500">
-                        {label}
-                    </div>
+                    <div className="text-caption text-neutral-600">{label}</div>
                 ) : null}
-                <div className={cn('truncate text-sm text-neutral-700', label && 'mt-0.5')}>
+                <div className={cn('truncate text-body text-neutral-800', label && 'mt-0.5')}>
                     {value}
                 </div>
             </div>
@@ -191,7 +161,6 @@ export function SessionBatches({
     maxVisible = 2,
     moreLabel,
     lessLabel,
-    tone = 'info',
 }: {
     batches: string[];
     /** Terminology-aware word for "Batches". */
@@ -200,13 +169,13 @@ export function SessionBatches({
     /** e.g. "+{{count}} more" */
     moreLabel: (count: number) => string;
     lessLabel: string;
-    tone?: MetaTone;
 }) {
     const [expanded, setExpanded] = useState(false);
     if (!batches.length) return null;
 
     const hiddenCount = Math.max(batches.length - maxVisible, 0);
-    const toggle = 'rounded-full border border-primary-200 bg-primary-50 px-2.5 py-0.5 text-xs font-medium text-primary-500 transition-colors hover:bg-primary-100 focus:outline-none focus:ring-2 focus:ring-primary-300';
+    const toggle =
+        'rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700 transition-colors hover:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
     const onToggle = (e: React.MouseEvent) => {
         e.stopPropagation();
         setExpanded((v) => !v);
@@ -214,9 +183,9 @@ export function SessionBatches({
 
     return (
         <div className="flex min-w-0 items-start gap-2">
-            <Users size={16} className={cn('mt-0.5 shrink-0', META_TONE[tone])} />
+            <Users size={16} className="mt-0.5 shrink-0 text-neutral-500" />
             <div className="min-w-0">
-                <div className="text-xs text-neutral-500">
+                <div className="text-caption text-neutral-600">
                     {label} ({batches.length})
                 </div>
                 {expanded ? (
@@ -229,7 +198,7 @@ export function SessionBatches({
                             {batches.map((name, i) => (
                                 <li
                                     key={`${name}-${i}`}
-                                    className="break-words text-sm text-neutral-700"
+                                    className="break-words text-body text-neutral-800"
                                 >
                                     {name}
                                 </li>
@@ -241,7 +210,7 @@ export function SessionBatches({
                     </>
                 ) : (
                     <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                        <span className="truncate text-sm text-neutral-700" title={batches.join(', ')}>
+                        <span className="truncate text-body text-neutral-800" title={batches.join(', ')}>
                             {batches.slice(0, maxVisible).join(', ')}
                         </span>
                         {hiddenCount > 0 ? (
@@ -270,7 +239,7 @@ export function hasAssignedTeacher(
  *
  * Two visible states — nobody assigned draws nothing at all, because a row of
  * greyed-out "Not assigned" on every card is noise, not information:
- *   named instructor  → photo (or first-letter badge) + name
+ *   named instructor  → photo (or initials) + name
  *   assigned, unnamed → placeholder + `unknownLabel`, never a raw user id
  *   none at all       → null
  *
@@ -311,8 +280,6 @@ export function SessionTeacher({
     const avatarUrl = lead?.profile_pic_file_id
         ? avatarUrlByFileId?.[lead.profile_pic_file_id]
         : undefined;
-    // First letter of the name, as a fallback badge when there is no photo.
-    const firstLetter = leadName.charAt(0).toUpperCase();
     const extra = named.length - 1;
 
     const displayName = leadName || unknownLabel;
@@ -323,34 +290,26 @@ export function SessionTeacher({
                 <img
                     src={avatarUrl}
                     alt={leadName}
-                    className="size-10 shrink-0 rounded-full object-cover"
+                    className="size-9 shrink-0 rounded-full object-cover"
                 />
-            ) : firstLetter ? (
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-50 text-base font-semibold text-primary-500">
-                    {firstLetter}
-                </span>
+            ) : leadName ? (
+                <Initials name={leadName} />
             ) : (
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-400">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-500">
                     <User size={18} />
                 </span>
             )}
             <div className="min-w-0 leading-tight">
-                <div className="text-xs text-neutral-500">
-                    {label}
-                </div>
+                <div className="text-caption text-neutral-600">{label}</div>
                 <div
                     className={cn(
-                        'mt-0.5 truncate text-sm',
-                        // pr-0.5: an italic glyph overhangs its box, and `truncate`
-                        // (overflow-hidden) shaves the last letter without it.
-                        leadName
-                            ? 'font-semibold text-neutral-900'
-                            : 'pr-0.5 italic text-neutral-400'
+                        'mt-0.5 truncate text-body',
+                        leadName ? 'font-medium text-neutral-900' : 'text-neutral-600'
                     )}
                     title={named.map((i) => i.full_name).join(', ') || displayName}
                 >
                     {displayName}
-                    {extra > 0 ? <span className="text-neutral-400"> +{extra}</span> : null}
+                    {extra > 0 ? <span className="text-neutral-500"> +{extra}</span> : null}
                 </div>
             </div>
         </div>

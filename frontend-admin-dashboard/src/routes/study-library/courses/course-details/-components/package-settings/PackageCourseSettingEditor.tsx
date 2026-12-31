@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { MyButton } from '@/components/design-system/button';
@@ -14,7 +13,13 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { AlertTriangle, Braces, Loader2, RotateCcw, Save, CheckCircle } from 'lucide-react';
+import {
+    Warning,
+    CircleNotch,
+    ArrowCounterClockwise,
+    FloppyDisk,
+    CheckCircle,
+} from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { Trans, useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -24,6 +29,7 @@ import {
     savePackageCourseSettingRaw,
     validateCourseSettingJson,
 } from '@/services/package-settings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface PackageCourseSettingEditorProps {
     packageId: string;
@@ -154,37 +160,31 @@ export const PackageCourseSettingEditor: React.FC<PackageCourseSettingEditorProp
     };
 
     return (
-        <Card>
-            <CardHeader>
-                <div className="flex items-center justify-between gap-4">
-                    <CardTitle className="flex items-center gap-2">
-                        <Braces className="size-5 text-primary-500" />
-                        {t('advancedSettingsTitle')}
-                    </CardTitle>
-                    <div className="flex items-center gap-2">
-                        <Button variant="outline" onClick={handleFormat} disabled={loading || saving || !isValid}>
-                            {t('actions.format')}
-                        </Button>
-                        <Button
-                            variant="outline"
-                            onClick={() => setValue(original)}
-                            disabled={loading || saving || !hasChanges}
-                        >
-                            <RotateCcw className="me-2 size-4" />
-                            {t('actions.reset')}
-                        </Button>
-                        <MyButton
-                            onClick={() => setConfirmOpen(true)}
-                            disabled={loading || saving || !isValid || !hasChanges}
-                            className="bg-primary-500"
-                        >
-                            <Save className="me-2 size-4" />
-                            {saving ? t('actions.saving') : t('actions.save')}
-                        </MyButton>
-                    </div>
-                </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
+        <SectionCard
+            title={t('advancedSettingsTitle')}
+            actions={<div className="flex items-center gap-2">
+                    <Button variant="outline" onClick={handleFormat} disabled={loading || saving || !isValid}>
+                        {t('actions.format')}
+                    </Button>
+                    <Button
+                        variant="outline"
+                        onClick={() => setValue(original)}
+                        disabled={loading || saving || !hasChanges}
+                    >
+                        <ArrowCounterClockwise className="size-4" />
+                        {t('actions.reset')}
+                    </Button>
+                    <MyButton
+                        onClick={() => setConfirmOpen(true)}
+                        disabled={loading || saving || !isValid || !hasChanges}
+                        className="bg-primary-500"
+                    >
+                        <FloppyDisk className="size-4" />
+                        {saving ? t('actions.saving') : t('actions.save')}
+                    </MyButton>
+                </div>}
+            bodyClassName="space-y-4"
+        >
                 <p className="text-sm text-muted-foreground">
                     <Trans i18nKey="studyLibraryPackageCourseSettingEditor:description">
                         These settings are stored on this course and read by workflows (LMS config,
@@ -210,7 +210,7 @@ export const PackageCourseSettingEditor: React.FC<PackageCourseSettingEditorProp
 
                 {loading ? (
                     <div className="flex items-center justify-center py-12 text-muted-foreground">
-                        <Loader2 className="me-2 size-5 animate-spin" /> {t('loading')}
+                        <CircleNotch className="me-2 size-5 animate-spin" /> {t('loading')}
                     </div>
                 ) : (
                     <>
@@ -222,7 +222,7 @@ export const PackageCourseSettingEditor: React.FC<PackageCourseSettingEditorProp
                         />
                         {validationError ? (
                             <Alert variant="destructive">
-                                <AlertTriangle className="size-4" />
+                                <Warning className="size-4" />
                                 <AlertDescription>
                                     {t('invalidJson', { message: validationError })}
                                 </AlertDescription>
@@ -234,8 +234,6 @@ export const PackageCourseSettingEditor: React.FC<PackageCourseSettingEditorProp
                         )}
                     </>
                 )}
-            </CardContent>
-
             <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
                 <AlertDialogContent className="z-[10001]">
                     <AlertDialogHeader>
@@ -258,7 +256,6 @@ export const PackageCourseSettingEditor: React.FC<PackageCourseSettingEditorProp
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
-            </AlertDialog>
-        </Card>
+            </AlertDialog></SectionCard>
     );
 };

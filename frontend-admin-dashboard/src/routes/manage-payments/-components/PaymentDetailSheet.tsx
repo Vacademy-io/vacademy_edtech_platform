@@ -32,6 +32,7 @@ import { GatewayBadge } from './GatewayBadge';
 import { readRecordedPaymentDetails } from '@/services/offline-payment-modes';
 import { getPublicUrl } from '@/services/upload_file';
 import type { PaymentLogEntry } from '@/types/payment-logs';
+import { formatDate, formatDateTime } from '@/lib/formatters';
 
 interface PaymentDetailSheetProps {
     entry: PaymentLogEntry | null;
@@ -65,12 +66,7 @@ const formatTimestamp = (raw?: string | null, hasTime?: boolean): string => {
     if (!raw) return '—';
     const d = new Date(raw);
     if (Number.isNaN(d.getTime())) return '—';
-    return d.toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        ...(hasTime ? { hour: '2-digit', minute: '2-digit' } : { timeZone: 'UTC' }),
-    });
+    return hasTime ? formatDateTime(d) : formatDate(d, { timeZone: 'UTC' });
 };
 
 const relative = (raw?: string | null): string => {
@@ -254,7 +250,7 @@ export function PaymentDetailSheet({
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent className="flex w-full flex-col gap-0 overflow-y-auto p-0 sm:max-w-md">
                 <SheetHeader className="border-b border-neutral-200 p-5 text-left">
-                    <SheetTitle className="text-title">Payment details</SheetTitle>
+                    <SheetTitle>Payment details</SheetTitle>
                     <p className="font-mono text-caption text-neutral-500">
                         {log?.transaction_id || log?.id || '—'}
                     </p>
@@ -263,7 +259,7 @@ export function PaymentDetailSheet({
                 <div className="flex-1 space-y-5 p-5">
                     {/* Hero */}
                     <div className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
-                        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-100 text-subtitle font-semibold text-primary-600">
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-subtitle font-semibold text-neutral-700">
                             {initials(user?.full_name || user?.email)}
                         </span>
                         <div className="min-w-0 flex-1">
@@ -278,7 +274,7 @@ export function PaymentDetailSheet({
                                 onClick={openStudentProfile}
                                 className="mt-1 inline-flex items-center gap-1 text-caption font-semibold text-primary-600 hover:text-primary-700"
                             >
-                                <UserCircle size={14} weight="fill" />
+                                <UserCircle size={14} />
                                 View profile
                             </button>
                         </div>
@@ -440,7 +436,7 @@ export function PaymentDetailSheet({
 
                     {/* Activity timeline */}
                     <div>
-                        <div className="mb-3 text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                        <div className="mb-3 text-caption font-medium text-neutral-500">
                             Activity
                         </div>
                         <ol className="space-y-3">

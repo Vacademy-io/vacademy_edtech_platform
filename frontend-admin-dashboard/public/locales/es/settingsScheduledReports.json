@@ -60,9 +60,9 @@
         "FACULTY": "Por profesor"
     },
     "roles": {
-        "ADMIN": "ADMINISTRADOR",
-        "TEACHER": "PROFESOR",
-        "EVALUATOR": "EVALUADOR"
+        "ADMIN": "Administrador",
+        "TEACHER": "Profesor",
+        "EVALUATOR": "Evaluador"
     },
     "preview": {
         "reportsPerRun_one": "informe por ejecución ×",

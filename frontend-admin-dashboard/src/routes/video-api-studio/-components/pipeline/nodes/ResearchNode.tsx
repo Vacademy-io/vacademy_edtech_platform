@@ -51,7 +51,7 @@ function ResearchNodeInner({ data }: NodeProps<PipelineNodeData>) {
     const screenshotCount = screenshots?.length ?? 0;
     const headerMeta = (() => {
         if (sourceCount > 0 && screenshotCount > 0) {
-            return `${sourceCount} src · ${screenshotCount} 📸`;
+            return `${sourceCount} source${sourceCount === 1 ? '' : 's'} · ${screenshotCount} capture${screenshotCount === 1 ? '' : 's'}`;
         }
         if (sourceCount > 0) return `${sourceCount} source${sourceCount === 1 ? '' : 's'}`;
         if (screenshotCount > 0)

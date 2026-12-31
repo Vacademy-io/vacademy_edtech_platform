@@ -24,7 +24,7 @@
     "installmentTooltip": "#{{number}}: {{label}}",
     "columns": {
         "package": "Curso / Paquete",
-        "cpoName": "CPO / Plan",
+        "cpoName": "Plan de cuotas",
         "expected": "Esperado",
         "paid": "Pagado",
         "due": "Pendiente",
@@ -57,5 +57,6 @@
     "redesign": {
         "rosterTitle": "Lista de tarifas",
         "rosterHint": "· haga clic en una fila para ver el desglose por tipo de tarifa y en el ícono del ojo para ver cada cuota"
-    }
+    },
+    "rosterHint": "Haz clic en una fila para ver sus tipos de cuota, o en el ojo para ver cada plazo."
 }

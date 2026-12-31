@@ -125,7 +125,7 @@ export const TextField = ({
     const id = useId();
     return (
         <div className="space-y-1">
-            <Label htmlFor={id} className="text-xs">
+            <Label htmlFor={id} className="text-caption text-neutral-600">
                 {label}
             </Label>
             <Input
@@ -163,7 +163,7 @@ export const StringListField = ({
                     className="h-6 px-2 text-xs"
                     onClick={() => onChange([...list, ''])}
                 >
-                    <Plus className="me-1 size-3" /> {t('actions.add')}
+                    <Plus className="size-3" /> {t('actions.add')}
                 </Button>
             </div>
             {list.map((item, i) => (

@@ -37,7 +37,7 @@ export function ConfirmDialog({
                 <AlertDialogFooter>
                     <AlertDialogCancel>{cancelLabel}</AlertDialogCancel>
                     <AlertDialogAction
-                        className="bg-danger-600 hover:bg-danger-700"
+                        className="bg-danger-600 text-white hover:bg-danger-700"
                         onClick={() => {
                             onConfirm();
                             onOpenChange(false);

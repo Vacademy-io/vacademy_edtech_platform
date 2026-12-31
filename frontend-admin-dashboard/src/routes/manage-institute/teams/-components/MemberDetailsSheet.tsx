@@ -341,7 +341,7 @@ export function MemberDetailsSheet({
 
     const sectionTitle = (title: string, description: string) => (
         <div className="mb-4">
-            <h3 className="text-subtitle font-semibold text-neutral-900">{title}</h3>
+            <h3 className="text-title text-neutral-900">{title}</h3>
             <p className="text-caption text-neutral-500">{description}</p>
         </div>
     );
@@ -375,7 +375,7 @@ export function MemberDetailsSheet({
                     onScroll={onScroll}
                     className="relative flex-1 overflow-y-auto"
                 >
-                    <div className="flex items-center gap-5 bg-gradient-to-b from-primary-50 to-white px-6 pb-5 pt-6">
+                    <div className="flex items-center gap-5 bg-card px-6 pb-5 pt-6">
                         <div className="relative shrink-0">
                             <MemberAvatar
                                 name={name || member.full_name}
@@ -462,7 +462,7 @@ export function MemberDetailsSheet({
                                     <div className="mb-5">
                                         <div className="mb-1.5 text-subtitle text-neutral-700">
                                             {t('member.photo.label')}{' '}
-                                            <span className="text-neutral-400">
+                                            <span className="text-neutral-500">
                                                 {t('common.optional')}
                                             </span>
                                         </div>
@@ -559,9 +559,9 @@ export function MemberDetailsSheet({
                                         name="mobile"
                                         render={({ field, fieldState }) => (
                                             <FormItem className="space-y-1">
-                                                <FormLabel className="text-subtitle font-medium">
+                                                <FormLabel>
                                                     {t('member.fields.mobile')}{' '}
-                                                    <span className="text-neutral-400">
+                                                    <span className="text-neutral-500">
                                                         {t('common.optional')}
                                                     </span>
                                                 </FormLabel>
@@ -586,9 +586,9 @@ export function MemberDetailsSheet({
                                         name="designation"
                                         render={({ field }) => (
                                             <FormItem className="space-y-1">
-                                                <FormLabel className="text-subtitle font-medium">
+                                                <FormLabel>
                                                     {t('member.fields.designation')}{' '}
-                                                    <span className="text-neutral-400">
+                                                    <span className="text-neutral-500">
                                                         {t('common.optional')}
                                                     </span>
                                                 </FormLabel>
@@ -615,14 +615,14 @@ export function MemberDetailsSheet({
                                     name="bio"
                                     render={({ field }) => (
                                         <FormItem className="mt-4 space-y-1">
-                                            <FormLabel className="flex items-center justify-between text-subtitle font-medium">
+                                            <FormLabel className="flex items-center justify-between">
                                                 <span>
                                                     {t('member.fields.bio')}{' '}
-                                                    <span className="text-neutral-400">
+                                                    <span className="text-neutral-500">
                                                         {t('common.optional')}
                                                     </span>
                                                 </span>
-                                                <span className="text-caption text-neutral-400">
+                                                <span className="text-caption text-neutral-500">
                                                     {t('member.fields.bioCount', {
                                                         count: (bio ?? '').length,
                                                     })}
@@ -679,9 +679,9 @@ export function MemberDetailsSheet({
 
                                 {showSubOrgs && (
                                     <div className="mt-6">
-                                        <div className="mb-2 text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                                        <div className="mb-2 text-caption font-medium text-neutral-500">
                                             {subOrgTerm}
-                                            <span className="ms-1 font-normal normal-case tracking-normal text-neutral-400">
+                                            <span className="ms-1 font-normal normal-case tracking-normal text-neutral-500">
                                                 {t('common.optional')}
                                             </span>
                                         </div>
@@ -697,8 +697,8 @@ export function MemberDetailsSheet({
                                                             key={subOrg.id}
                                                             className="flex items-center gap-3 px-3 py-2.5"
                                                         >
-                                                            <span className="flex size-4 items-center justify-center rounded-sm bg-neutral-200 text-neutral-500">
-                                                                <Check size={11} weight="bold" />
+                                                            <span className="flex size-4 items-center justify-center rounded-sm bg-neutral-100 text-neutral-500">
+                                                                <Check size={11} />
                                                             </span>
                                                             <Buildings
                                                                 size={16}
@@ -707,7 +707,7 @@ export function MemberDetailsSheet({
                                                             <span className="text-body font-semibold text-neutral-900">
                                                                 {subOrg.name}
                                                             </span>
-                                                            <span className="ms-auto text-caption text-neutral-400">
+                                                            <span className="ms-auto text-caption text-neutral-500">
                                                                 {t('member.viaRole', {
                                                                     role: grantedBy,
                                                                 })}
@@ -855,7 +855,7 @@ export function MemberDetailsSheet({
                             <MyButton
                                 buttonType="primary"
                                 scale="small"
-                                className="bg-danger-600 hover:bg-danger-700 active:bg-danger-700"
+                                className="bg-danger-600 text-white hover:bg-danger-700 active:bg-danger-700"
                                 onClick={() => onRequestStatus('delete', member)}
                             >
                                 {t('actions.deleteShort')}
@@ -871,7 +871,7 @@ export function MemberDetailsSheet({
                             {t('member.unsaved')}
                         </span>
                     ) : (
-                        <span className="flex items-center gap-1.5 text-caption text-neutral-400">
+                        <span className="flex items-center gap-1.5 text-caption text-neutral-500">
                             <CheckCircle size={15} />
                             {t('member.noChanges')}
                         </span>
@@ -892,7 +892,7 @@ export function MemberDetailsSheet({
                         {save.isPending ? (
                             <CircleNotch size={16} className="animate-spin" />
                         ) : (
-                            <Check size={16} weight="bold" />
+                            <Check size={16} />
                         )}
                         {t('member.save')}
                     </MyButton>
@@ -926,9 +926,7 @@ function LoginRow({ label, value }: { label: string; value: string | null }) {
     };
     return (
         <div className="mb-2 flex items-center gap-3 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2">
-            <span className="w-24 shrink-0 text-caption font-semibold uppercase tracking-wide text-neutral-400">
-                {label}
-            </span>
+            <span className="w-24 shrink-0 text-caption font-medium text-neutral-500">{label}</span>
             <span className="min-w-0 flex-1 truncate font-mono text-body text-neutral-800">
                 {value || '—'}
             </span>

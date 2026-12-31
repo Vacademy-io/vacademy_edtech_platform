@@ -125,7 +125,7 @@ export const ChangePriceDialog = ({
             <Form {...form}>
                 <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
                     {planLabel && <p className="text-body text-neutral-600">{planLabel}</p>}
-                    <div className="flex items-start gap-2 rounded-md bg-info-50 p-3 text-caption text-info-700 ring-1 ring-info-200">
+                    <div className="border border-neutral-200 flex items-start gap-2 rounded-md bg-neutral-50 p-3 text-caption text-neutral-700">
                         <Info className="mt-0.5 size-4 shrink-0" />
                         <span>
                             {t('memberPrice.explainer', {

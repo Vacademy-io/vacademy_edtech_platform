@@ -160,7 +160,7 @@ export function UnlinkContentLinkButton({
                             maxLength={255}
                             required
                         />
-                        <DialogFooter className="gap-2">
+                        <DialogFooter>
                             <MyButton
                                 type="button"
                                 buttonType="secondary"

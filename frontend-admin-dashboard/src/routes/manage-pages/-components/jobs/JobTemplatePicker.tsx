@@ -227,8 +227,8 @@ export const JobTemplatePicker = ({ value, onChange }: JobTemplatePickerProps) =
                             'group flex flex-col overflow-hidden rounded-md border bg-white text-start transition-all',
                             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
                             selected
-                                ? 'border-primary-500 ring-2 ring-primary-500'
-                                : 'border-neutral-200 hover:border-primary-300 hover:shadow-sm'
+                                ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
+                                : 'border-neutral-200 hover:border-primary-300'
                         )}
                     >
                         <div

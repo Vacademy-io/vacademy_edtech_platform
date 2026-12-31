@@ -126,7 +126,7 @@ export default function LexicalDocumentEditor({
                         </div>
                     }
                     placeholder={
-                        <div className="pointer-events-none absolute left-7 top-1 text-lg text-gray-400">
+                        <div className="pointer-events-none absolute start-7 top-1 text-lg text-neutral-500">
                             {t('placeholder')}
                         </div>
                     }

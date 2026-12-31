@@ -14,7 +14,7 @@
     },
     "saveButton": {
         "saving": "Saving...",
-        "save": "Save Changes"
+        "save": "Save changes"
     },
     "toasts": {
         "saveSuccess": "Termination reason setting saved",

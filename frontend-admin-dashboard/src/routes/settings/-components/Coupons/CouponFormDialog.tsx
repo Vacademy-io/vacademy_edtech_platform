@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Percent, Receipt, Sparkle } from '@phosphor-icons/react';
+import { Percent, Receipt } from '@phosphor-icons/react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
@@ -46,6 +46,7 @@ import {
     RoleTerms,
     SystemTerms,
 } from '@/routes/settings/-components/NamingSettings';
+import { formatDate } from '@/lib/formatters';
 
 // =============================================================================
 // Schema
@@ -193,11 +194,7 @@ const formatPreview = (
                   amount: `${currencySymbol}${(v.discountValue ?? 0).toLocaleString(locale)}`,
               });
     const expiry = v.redeemEndDate
-        ? new Date(v.redeemEndDate).toLocaleDateString(undefined, {
-              day: 'numeric',
-              month: 'short',
-              year: 'numeric',
-          })
+        ? formatDate(v.redeemEndDate)
         : '';
     return expiry ? t('priceLine.withExpiry', { discount: discountStr, date: expiry }) : discountStr;
 };
@@ -421,7 +418,7 @@ export const CouponFormDialog = ({
                     <div className="space-y-6">
                         {/* Basics */}
                         <section className="space-y-3">
-                            <h3 className="text-subtitle font-semibold text-neutral-800">
+                            <h3 className="text-title text-neutral-900">
                                 {t('basics.title')}
                             </h3>
                             <div className="grid gap-3 sm:grid-cols-2">
@@ -522,7 +519,7 @@ export const CouponFormDialog = ({
                                             <FormItem>
                                                 <FormLabel>
                                                     {t('basics.maxCap.label')}{' '}
-                                                    <span className="text-caption text-neutral-400">
+                                                    <span className="text-caption text-neutral-500">
                                                         {t('basics.maxCap.noCapHint')}
                                                     </span>
                                                 </FormLabel>
@@ -553,7 +550,7 @@ export const CouponFormDialog = ({
 
                         {/* Validity */}
                         <section className="space-y-3">
-                            <h3 className="text-subtitle font-semibold text-neutral-800">
+                            <h3 className="text-title text-neutral-900">
                                 {t('validity.title')}
                             </h3>
                             <div className="grid gap-3 sm:grid-cols-2">
@@ -564,7 +561,7 @@ export const CouponFormDialog = ({
                                         <FormItem>
                                             <FormLabel>
                                                 {t('validity.startDate.label')}{' '}
-                                                <span className="text-caption text-neutral-400">
+                                                <span className="text-caption text-neutral-500">
                                                     {t('validity.startDate.optional')}
                                                 </span>
                                             </FormLabel>
@@ -586,7 +583,7 @@ export const CouponFormDialog = ({
                                         <FormItem>
                                             <FormLabel>
                                                 {t('validity.endDate.label')}{' '}
-                                                <span className="text-caption text-neutral-400">
+                                                <span className="text-caption text-neutral-500">
                                                     {t('validity.endDate.noExpiryHint')}
                                                 </span>
                                             </FormLabel>
@@ -605,7 +602,7 @@ export const CouponFormDialog = ({
                                     <FormItem>
                                         <FormLabel>
                                             {t('validity.usageLimit.label')}{' '}
-                                            <span className="text-caption text-neutral-400">
+                                            <span className="text-caption text-neutral-500">
                                                 {t('validity.usageLimit.unlimitedHint')}
                                             </span>
                                         </FormLabel>
@@ -676,7 +673,7 @@ export const CouponFormDialog = ({
                                                     className="font-mono text-caption"
                                                 />
                                             </FormControl>
-                                            <p className="mt-1 text-caption text-neutral-400">
+                                            <p className="mt-1 text-caption text-neutral-500">
                                                 {t('emailRestriction.emailsCaptured', {
                                                     count: parseEmails(field.value).length,
                                                 })}
@@ -689,10 +686,10 @@ export const CouponFormDialog = ({
 
                         {/* Scope */}
                         <section className="space-y-3">
-                            <h3 className="text-subtitle font-semibold text-neutral-800">
+                            <h3 className="text-title text-neutral-900">
                                 {t('scope.title')}
                                 {isFrozen && (
-                                    <span className="ml-2 text-caption font-normal text-neutral-400">
+                                    <span className="ms-2 text-caption font-normal text-neutral-500">
                                         {t('scope.locked')}
                                     </span>
                                 )}
@@ -716,21 +713,18 @@ export const CouponFormDialog = ({
                     </div>
 
                     {/* Right: live preview */}
-                    <aside className="space-y-3 rounded-lg border border-primary-100 bg-primary-50/30 p-4">
-                        <div className="flex items-center gap-2 text-primary-700">
-                            <Sparkle size={18} weight="fill" />
-                            <h4 className="text-subtitle font-semibold">
+                    <aside className="space-y-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
+                        <h4 className="text-title text-neutral-900">
                                 {t('livePreview.heading', { term: learnerSingular })}
                             </h4>
-                        </div>
-                        <div className="rounded-md border border-success-200 bg-success-50 px-3 py-2">
-                            <div className="flex items-center gap-2 text-success-700">
+                        <div className="rounded-md border border-neutral-200 bg-card px-3 py-2">
+                            <div className="flex items-center gap-2 text-neutral-900">
                                 {isPercentage ? <Percent size={14} /> : <Receipt size={14} />}
                                 <span className="font-mono text-caption font-semibold">
                                     {watchedValues.code || t('livePreview.codePlaceholder')}
                                 </span>
                             </div>
-                            <p className="mt-1 text-caption text-success-700">
+                            <p className="mt-1 text-caption text-neutral-600">
                                 {formatPreview(t, watchedValues, i18n.language)}
                             </p>
                         </div>

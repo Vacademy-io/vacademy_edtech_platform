@@ -289,7 +289,7 @@ export function DayRail({
                                             </span>
                                         </button>
                                         {row.errorCount > 0 && (
-                                            <span className="flex shrink-0 items-center gap-0.5 self-center rounded-md bg-danger-50 px-1.5 py-0.5 text-caption font-semibold text-danger-600">
+                                            <span className="flex shrink-0 items-center gap-0.5 self-center rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
                                                 <WarningCircle size={12} aria-hidden />
                                                 <span aria-hidden>{row.errorCount}</span>
                                                 <span className="sr-only">

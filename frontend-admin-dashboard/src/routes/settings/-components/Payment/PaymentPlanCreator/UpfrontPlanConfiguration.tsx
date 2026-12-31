@@ -1,10 +1,10 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { getCurrencySymbol } from '../utils/utils';
+import { SectionCard } from '@/components/design-system/section-card';
 
 export type UpfrontAccessType = 'lifetime' | 'limited';
 
@@ -30,11 +30,10 @@ export const UpfrontPlanConfiguration: React.FC<UpfrontPlanConfigurationProps> =
     const { t } = useTranslation('settingsUpfrontPlanConfiguration');
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="text-lg">{t('title')}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
+        <SectionCard
+            title={t('title')}
+            bodyClassName="space-y-6"
+        >
                 <div>
                     <Label>
                         {t('fullPrice.label', { currency: getCurrencySymbol(currency) })}
@@ -97,7 +96,6 @@ export const UpfrontPlanConfiguration: React.FC<UpfrontPlanConfigurationProps> =
                         </div>
                     )}
                 </div>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };

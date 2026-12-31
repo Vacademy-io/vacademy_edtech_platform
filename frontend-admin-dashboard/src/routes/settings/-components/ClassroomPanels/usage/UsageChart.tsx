@@ -11,11 +11,11 @@ import {
     type TooltipProps,
 } from 'recharts';
 import type { PanelUsageDay } from '@/classroom-shared/apiTypes';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDate, formatNumber } from '@/lib/formatters';
 import { dayLabel } from './RangeControls';
 import { formatHours } from './UsageKpis';
 import { datesInRange, parseDay, type UsageRange } from './usageApi';
+import { SectionCard } from '@/components/design-system/section-card';
 
 // Theme tokens (CSS variables), so the chart follows the institute theme and dark mode.
 const BAR_FILL = 'hsl(var(--primary-500))';
@@ -64,53 +64,45 @@ export function UsageChart({ days, range }: { days: PanelUsageDay[]; range: Usag
     }, [days, range]);
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>
-                    <h3 className="text-h3 font-medium">{t('usage.chart.title')}</h3>
-                </CardTitle>
-                <CardDescription>{t('usage.chart.description')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <div
-                    role="img"
-                    aria-label={t('usage.chart.aria', {
-                        from: dayLabel(range.from),
-                        to: dayLabel(range.to),
-                    })}
-                    className="h-64 w-full"
-                >
-                    <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-                            <CartesianGrid vertical={false} stroke={GRID_STROKE} />
-                            <XAxis
-                                dataKey="label"
-                                tick={TICK}
-                                tickLine={false}
-                                axisLine={false}
-                                minTickGap={12}
-                            />
-                            <YAxis
-                                tick={TICK}
-                                tickLine={false}
-                                axisLine={false}
-                                width={40}
-                                allowDecimals={false}
-                            />
-                            <Tooltip
-                                cursor={{ fill: 'hsl(var(--muted))' }}
-                                content={<ChartTooltip />}
-                            />
-                            <Bar
-                                dataKey="panel_hours"
-                                fill={BAR_FILL}
-                                radius={[4, 4, 0, 0]}
-                                maxBarSize={32}
-                            />
-                        </BarChart>
-                    </ResponsiveContainer>
-                </div>
-            </CardContent>
-        </Card>
+        <SectionCard title={t('usage.chart.title')} description={t('usage.chart.description')}>
+            <div
+                role="img"
+                aria-label={t('usage.chart.aria', {
+                    from: dayLabel(range.from),
+                    to: dayLabel(range.to),
+                })}
+                className="h-64 w-full"
+            >
+                <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+                        <CartesianGrid vertical={false} stroke={GRID_STROKE} />
+                        <XAxis
+                            dataKey="label"
+                            tick={TICK}
+                            tickLine={false}
+                            axisLine={false}
+                            minTickGap={12}
+                        />
+                        <YAxis
+                            tick={TICK}
+                            tickLine={false}
+                            axisLine={false}
+                            width={40}
+                            allowDecimals={false}
+                        />
+                        <Tooltip
+                            cursor={{ fill: 'hsl(var(--muted))' }}
+                            content={<ChartTooltip />}
+                        />
+                        <Bar
+                            dataKey="panel_hours"
+                            fill={BAR_FILL}
+                            radius={[4, 4, 0, 0]}
+                            maxBarSize={32}
+                        />
+                    </BarChart>
+                </ResponsiveContainer>
+            </div>
+        </SectionCard>
     );
 }

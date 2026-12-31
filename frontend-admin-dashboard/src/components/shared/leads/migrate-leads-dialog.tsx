@@ -242,7 +242,7 @@ export const MigrateLeadsDialog = ({
                         </p>
                         {skipSummary.length > 0 && (
                             <div className="flex flex-col gap-1 rounded-md border border-neutral-200 bg-neutral-50 p-3">
-                                <p className="text-caption font-medium uppercase tracking-wider text-neutral-500">
+                                <p className="text-caption font-medium text-neutral-500">
                                     Not moved
                                 </p>
                                 {skipSummary.map(([reason, count]) => (
@@ -262,9 +262,7 @@ export const MigrateLeadsDialog = ({
                 ) : (
                     <>
                         <div className="flex flex-col gap-2">
-                            <p className="text-caption font-medium uppercase tracking-wider text-neutral-500">
-                                Move to
-                            </p>
+                            <p className="text-caption font-medium text-neutral-500">Move to</p>
                             <SearchableSelect
                                 options={selectOptions}
                                 value={targetAudienceId}
@@ -283,9 +281,7 @@ export const MigrateLeadsDialog = ({
                         </div>
 
                         <div className="flex flex-col gap-2">
-                            <p className="text-caption font-medium uppercase tracking-wider text-neutral-500">
-                                Automation
-                            </p>
+                            <p className="text-caption font-medium text-neutral-500">Automation</p>
                             <RadioGroup
                                 value={workflowAnchor}
                                 onValueChange={(v) => setWorkflowAnchor(v as LeadWorkflowAnchor)}

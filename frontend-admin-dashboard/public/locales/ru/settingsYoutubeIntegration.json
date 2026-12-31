@@ -10,7 +10,7 @@
         "featureEnabled": "Интеграция с YouTube включена",
         "featureDisabled": "Интеграция с YouTube выключена",
         "toggleFailed": "Не удалось изменить переключатель",
-        "oauthStartFailed": "Не удалось запустить OAuth YouTube — проверьте консоль.",
+        "oauthStartFailed": "Не удалось открыть вход в YouTube. Попробуйте ещё раз.",
         "disconnected": "YouTube отключён",
         "disconnectFailed": "Не удалось отключить",
         "defaultsSaved": "Настройки загрузки по умолчанию сохранены",

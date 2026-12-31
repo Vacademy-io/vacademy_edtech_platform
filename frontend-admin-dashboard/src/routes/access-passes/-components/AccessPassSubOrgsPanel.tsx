@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Trash } from '@phosphor-icons/react';
+import { SectionCard } from '@/components/design-system/section-card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { getSubOrgs } from '@/routes/manage-custom-teams/-services/custom-team-services';
@@ -13,6 +14,8 @@ import {
     getAccessPassSubOrgs,
     unassignAccessPassSubOrg,
 } from '@/services/access-pass';
+import { actionName } from '@/lib/action-names';
+import { formatDateTime } from '@/lib/formatters';
 
 type RawSubOrg = Record<string, unknown>;
 
@@ -85,28 +88,28 @@ export function AccessPassSubOrgsPanel({ passId }: { passId: string }) {
     });
 
     return (
-        <div className="flex flex-col gap-3 rounded-lg border p-4">
-            <h3 className="font-medium">{t('subOrgs.title', 'Sub-organisations holding this pass')}</h3>
-            <p className="text-xs text-neutral-500">
-                {t(
-                    'subOrgs.hint',
-                    'The sub-org must already exist (Manage Sub-Orgs). Assigning links the pass’s courses to it, mirrors its learner links and gives its team access. Courses added to the pass later are pushed to every assigned sub-org.'
-                )}
-            </p>
+        <SectionCard
+            title={t('subOrgs.title', 'Sub-organisations holding this pass')}
+            description={t(
+                'subOrgs.hint',
+                'The sub-org must already exist (Manage Sub-Orgs). Assigning links the pass’s courses to it, mirrors its learner links and gives its team access. Courses added to the pass later are pushed to every assigned sub-org.'
+            )}
+            bodyClassName="flex flex-col gap-3"
+        >
             {isLoading ? (
                 <p className="text-sm text-neutral-500">{t('common.loading', 'Loading…')}</p>
             ) : (
-                <ul className="divide-y rounded-md border">
+                <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200">
                     {links.map((l) => (
                         <li key={l.sub_org_id} className="flex items-center justify-between px-3 py-2 text-sm">
                             <div className="flex flex-col">
                                 <span>{l.sub_org_name ?? l.sub_org_id}</span>
                                 <span className="text-xs text-neutral-500">
                                     {t('subOrgs.lastSynced', 'Last synced')}:{' '}
-                                    {l.last_synced_at ? new Date(l.last_synced_at).toLocaleString() : '—'}
+                                    {l.last_synced_at ? formatDateTime(l.last_synced_at) : '—'}
                                 </span>
                             </div>
-                            <Button
+                            <Button title={actionName('delete')}
                                 variant="ghost"
                                 size="sm"
                                 disabled={unassign.isPending}
@@ -137,7 +140,7 @@ export function AccessPassSubOrgsPanel({ passId }: { passId: string }) {
             <div className="flex flex-col gap-2 md:flex-row md:items-center">
                 <div className="flex-1">
                     <Select value={selected} onValueChange={setSelected}>
-                        <SelectTrigger>
+                        <SelectTrigger aria-label={t('subOrgs.pick', 'Choose a sub-org')}>
                             <SelectValue placeholder={t('subOrgs.pick', 'Choose a sub-org')} />
                         </SelectTrigger>
                         <SelectContent>
@@ -153,6 +156,6 @@ export function AccessPassSubOrgsPanel({ passId }: { passId: string }) {
                     {t('subOrgs.assign', 'Assign pass')}
                 </Button>
             </div>
-        </div>
+        </SectionCard>
     );
 }

@@ -87,7 +87,7 @@ export default function SessionQrDialog({
                     className="w-full"
                     onClick={() => handleDownloadQRCode(qrElementId, tHelper)}
                 >
-                    <DownloadSimple size={16} className="mr-2" />
+                    <DownloadSimple size={16} />
                     {t('actions.downloadQrCode')}
                 </MyButton>
             </div>

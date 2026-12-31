@@ -40,7 +40,7 @@ export const StudentMappingPicker = ({
                             className={cn(
                                 'flex cursor-pointer items-start gap-2 rounded-md border p-3 transition-colors',
                                 value === option
-                                    ? 'border-primary-500 bg-primary-50'
+                                    ? 'border-primary-300 bg-primary-50'
                                     : 'border-neutral-200 hover:border-neutral-300',
                                 disabled && 'cursor-not-allowed opacity-60'
                             )}

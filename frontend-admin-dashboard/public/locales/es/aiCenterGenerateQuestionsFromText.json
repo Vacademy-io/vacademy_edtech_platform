@@ -63,7 +63,6 @@
     "actions": {
         "draftQuestions": "Redactar mis preguntas"
     },
-    "taskListHeading": "Vsmart Topics",
     "recentDrafts": {
         "title": "Sus borradores recientes",
         "fallbackLabel": "Borrador por tema",

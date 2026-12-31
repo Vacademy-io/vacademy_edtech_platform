@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, Sparkle } from '@phosphor-icons/react';
+import { BookOpen } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyDialog } from '@/components/design-system/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useKnowledgeBases } from '@/routes/knowledge-base/-hooks';
@@ -64,7 +65,7 @@ export const GenerateWithAiDialog = ({ open, onOpenChange }: GenerateWithAiDialo
                 {!isLoading && own.length > 0 && (
                     <section className="flex flex-col gap-2">
                         <p className="flex items-center gap-2 text-subtitle font-semibold text-neutral-700">
-                            <Sparkle className="size-4 text-primary-500" />
+                            <AiMark className="size-4 text-neutral-500" />
                             {t('own.heading')}
                         </p>
                         <div className="flex max-h-64 flex-col divide-y divide-neutral-100 overflow-y-auto rounded-md border border-neutral-200">

@@ -37,7 +37,7 @@
         "done": "Done"
     },
     "toasts": {
-        "questionPaperAdded": "Question Paper added successfully",
+        "questionPaperAdded": "Question Paper added",
         "incompleteQuestions": "Some of your questions are incomplete or need attention.",
         "addedAndSkipped_one": "Added {{count}} question; skipped {{skipped}} with issues.",
         "addedAndSkipped_other": "Added {{count}} questions; skipped {{skipped}} with issues.",

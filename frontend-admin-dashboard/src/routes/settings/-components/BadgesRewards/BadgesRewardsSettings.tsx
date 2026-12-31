@@ -15,7 +15,6 @@ import {
     Confetti,
     GraduationCap,
     Lightbulb,
-    Sparkle,
     Flag,
     CheckCircle,
     Plus,
@@ -26,9 +25,9 @@ import {
     Images,
     HandHeart,
     EyeSlash,
-    Medal as MedalHeader,
     type IconProps,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -73,6 +72,8 @@ import {
 import { BadgeLibraryPicker } from './BadgeLibraryPicker';
 import { UploadFileInS3 } from '@/services/upload_file';
 import { getUserId } from '@/utils/userDetails';
+import { PageHeader } from '@/components/design-system/page-header';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 const ICON_MAP: Record<string, React.FC<IconProps>> = {
     BookOpen,
@@ -88,7 +89,7 @@ const ICON_MAP: Record<string, React.FC<IconProps>> = {
     Confetti,
     GraduationCap,
     Lightbulb,
-    Sparkle,
+    Sparkle: AiMark,
     Flag,
     CheckCircle,
 };
@@ -297,30 +298,19 @@ export default function BadgesRewardsSettings() {
     const busy = saving || checkingServer;
 
     if (isLoading) {
-        return <div className="flex items-center justify-center p-8">{t('loading')}</div>;
+        return <div className="flex items-center justify-center">{t('loading')}</div>;
     }
 
     return (
-        <div className="space-y-6 p-2">
-            <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                    <h1 className="flex items-center gap-2 text-lg font-bold">
-                        <MedalHeader className="size-6" weight="fill" />
-                        {t('header.title')}
-                    </h1>
-                    <p className="text-sm text-neutral-500">{t('header.description')}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                    <MyButton buttonType="secondary" onClick={resetDefaults} disabled={busy}>
-                        <ArrowCounterClockwise className="mr-2 size-4" />
+        <div className="space-y-6">
+            <PageHeader title={t('header.title')} description={t('header.description')} actions={<><MyButton buttonType="secondary" onClick={resetDefaults} disabled={busy}>
+                        <ArrowCounterClockwise className="size-4" />
                         {t('header.resetDefaults')}
                     </MyButton>
                     <MyButton onClick={handleSave} disabled={busy || !hasChanges}>
-                        <FloppyDisk className="mr-2 size-4" />
+                        <FloppyDisk className="size-4" />
                         {busy ? t('header.saving') : t('header.saveChanges')}
-                    </MyButton>
-                </div>
-            </div>
+                    </MyButton></>} />
 
             <Card>
                 <CardContent className="flex items-center justify-between gap-4 p-4">
@@ -328,7 +318,7 @@ export default function BadgesRewardsSettings() {
                         <Label className="text-sm font-semibold">{t('enableCard.label')}</Label>
                         <p className="text-xs text-neutral-500">{t('enableCard.description')}</p>
                     </div>
-                    <Switch checked={enabled} onCheckedChange={toggleEnabled} />
+                    <Switch aria-label={t('enableCard.label')} checked={enabled} onCheckedChange={toggleEnabled} />
                 </CardContent>
             </Card>
 
@@ -353,7 +343,7 @@ export default function BadgesRewardsSettings() {
                     <Card>
                 <CardContent className="space-y-4 p-4">
                     <div>
-                        <h2 className="text-base font-semibold text-neutral-800">
+                        <h2 className="text-title text-neutral-900">
                             {t('scoring.title')}
                         </h2>
                         <p className="text-sm text-neutral-500">{t('scoring.description')}</p>
@@ -363,7 +353,7 @@ export default function BadgesRewardsSettings() {
                             <div key={f.key} className="space-y-1.5">
                                 <Label className="text-sm">{f.label}</Label>
                                 <div className="flex items-center gap-2">
-                                    <Input
+                                    <Input aria-label={f.label}
                                         type="number"
                                         min={0}
                                         value={scoring[f.key]}
@@ -372,11 +362,11 @@ export default function BadgesRewardsSettings() {
                                         }
                                         className="w-24"
                                     />
-                                    <span className="text-xs text-neutral-400">
+                                    <span className="text-xs text-neutral-500">
                                         {t('scoring.pointsUnit')}
                                     </span>
                                 </div>
-                                <p className="text-xs text-neutral-400">{f.help}</p>
+                                <p className="text-xs text-neutral-500">{f.help}</p>
                             </div>
                         ))}
                     </div>
@@ -387,14 +377,14 @@ export default function BadgesRewardsSettings() {
                 <CardContent className="p-4">
                     <div className="flex items-start justify-between gap-4">
                         <div>
-                            <h2 className="text-base font-semibold text-neutral-800">
+                            <h2 className="text-title text-neutral-900">
                                 {t('leaderboardNames.title')}
                             </h2>
                             <p className="text-sm text-neutral-500">
                                 {t('leaderboardNames.description')}
                             </p>
                         </div>
-                        <Switch
+                        <Switch aria-label={t('leaderboardNames.title')}
                             checked={publicShowFullNames}
                             onCheckedChange={(v) => {
                                 setPublicShowFullNames(v);
@@ -406,9 +396,9 @@ export default function BadgesRewardsSettings() {
             </Card>
 
             {canApplyLibraryArt && (
-                <div className="flex flex-col gap-3 rounded-lg border border-primary-100 bg-primary-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-start gap-3">
-                        <Images className="mt-0.5 size-5 shrink-0 text-primary-500" weight="fill" />
+                        <Images className="mt-0.5 size-5 shrink-0 text-primary-500" />
                         <div>
                             <p className="text-sm font-semibold text-neutral-800">
                                 {t('libraryArt.title')}
@@ -423,29 +413,28 @@ export default function BadgesRewardsSettings() {
                         onClick={applyLibraryArt}
                         className="shrink-0"
                     >
-                        <Images className="mr-2 size-4" />
+                        <Images className="size-4" />
                         {t('libraryArt.button')}
                     </MyButton>
                 </div>
             )}
 
             {badges.length === 0 && (
-                <Card>
-                    <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
-                        <Trophy className="size-8 text-neutral-300" weight="fill" />
-                        <p className="text-sm text-neutral-500">{t('emptyState.text')}</p>
-                        <div className="flex flex-wrap justify-center gap-2">
+                <EmptyState
+                    title={t('emptyState.text')}
+                    action={
+                        <>
                             <MyButton buttonType="secondary" onClick={() => addBadge()}>
-                                <Plus className="mr-2 size-4" />
+                                <Plus size={16} />
                                 {t('addBadge')}
                             </MyButton>
                             <MyButton buttonType="secondary" onClick={() => addBadge('manual')}>
-                                <HandHeart className="mr-2 size-4" />
+                                <HandHeart size={16} />
                                 {t('addManualBadge')}
                             </MyButton>
-                        </div>
-                    </CardContent>
-                </Card>
+                        </>
+                    }
+                />
             )}
 
             <div className="grid gap-4">
@@ -465,7 +454,7 @@ export default function BadgesRewardsSettings() {
                             <CardContent className="p-0">
                                 {/* Live preview header — mirrors what the learner sees */}
                                 <div className="flex items-start gap-4 border-b border-neutral-100 bg-neutral-50 p-4">
-                                    <div className="flex size-20 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-white p-2 shadow-sm">
+                                    <div className="flex size-20 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-white p-2">
                                         <BadgeVisual
                                             icon={badge.icon}
                                             fill
@@ -479,14 +468,14 @@ export default function BadgesRewardsSettings() {
                                                 {badge.name.trim() || t('badgeCard.untitled')}
                                             </p>
                                             {!badge.enabled && (
-                                                <span className="shrink-0 rounded-full bg-neutral-200 px-2 py-0.5 text-xs font-medium text-neutral-600">
+                                                <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                     {t('badgeCard.disabledChip')}
                                                 </span>
                                             )}
                                             {badge.hidden && (
                                                 <span
                                                     data-testid="hidden-chip"
-                                                    className="inline-flex shrink-0 items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-600"
+                                                    className="inline-flex shrink-0 items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                                 >
                                                     <EyeSlash className="size-3" weight="bold" />
                                                     {t('badgeCard.hiddenChip')}
@@ -500,7 +489,7 @@ export default function BadgesRewardsSettings() {
                                         {triggerLabel && (
                                             <span
                                                 data-testid="trigger-chip"
-                                                className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-primary-100 bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-600"
+                                                className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                             >
                                                 {manual ? (
                                                     <HandHeart className="size-3.5" weight="bold" />
@@ -516,6 +505,7 @@ export default function BadgesRewardsSettings() {
                                     <div className="flex shrink-0 items-center gap-1">
                                         <div className="flex items-center gap-2 pr-1">
                                             <Switch
+                                                aria-label={badge.name}
                                                 checked={badge.enabled}
                                                 onCheckedChange={(v) =>
                                                     updateBadge(index, { enabled: v })
@@ -542,7 +532,7 @@ export default function BadgesRewardsSettings() {
                                 <div className="space-y-4 p-4">
                                     <div className="grid gap-4 md:grid-cols-2">
                                         <div className="space-y-2">
-                                            <Label className="text-sm">
+                                            <Label>
                                                 {t('badgeCard.nameLabel')}
                                             </Label>
                                             <Input
@@ -569,7 +559,7 @@ export default function BadgesRewardsSettings() {
                                                             updateBadge(index, { icon: v })
                                                         }
                                                     >
-                                                        <SelectTrigger>
+                                                        <SelectTrigger aria-label={t('badgeCard.iconLabel')}>
                                                             <SelectValue
                                                                 placeholder={t(
                                                                     'badgeCard.iconPlaceholder'
@@ -615,7 +605,7 @@ export default function BadgesRewardsSettings() {
                                                     />
                                                 </label>
                                             </div>
-                                            <p className="text-xs text-neutral-400">
+                                            <p className="text-xs text-neutral-500">
                                                 {isLibraryToken(badge.icon)
                                                     ? t('badgeCard.iconHint.library')
                                                     : !isBuiltInBadgeIcon(badge.icon) && badge.icon
@@ -626,7 +616,7 @@ export default function BadgesRewardsSettings() {
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label className="text-sm">
+                                        <Label>
                                             {t('badgeCard.descriptionLabel')}
                                         </Label>
                                         <Input
@@ -644,7 +634,7 @@ export default function BadgesRewardsSettings() {
 
                                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                                         <div className="space-y-2">
-                                            <Label className="text-sm">
+                                            <Label>
                                                 {t('badgeCard.triggerLabel')}
                                             </Label>
                                             <Select
@@ -685,7 +675,6 @@ export default function BadgesRewardsSettings() {
                                             <div className="flex items-start gap-2 rounded-md border border-neutral-100 bg-neutral-50 p-3">
                                                 <HandHeart
                                                     className="mt-0.5 size-4 shrink-0 text-primary-500"
-                                                    weight="fill"
                                                 />
                                                 <p className="text-xs text-neutral-600">
                                                     {t('badgeCard.manualHint')}
@@ -693,7 +682,7 @@ export default function BadgesRewardsSettings() {
                                             </div>
                                         ) : (
                                             <div className="space-y-2">
-                                                <Label className="text-sm">
+                                                <Label>
                                                     {t('badgeCard.thresholdLabel', {
                                                         unit: triggerUnit,
                                                     })}
@@ -715,11 +704,11 @@ export default function BadgesRewardsSettings() {
                                             </div>
                                         )}
                                     </div>
-                                    <p className="text-xs text-neutral-400">
+                                    <p className="text-xs text-neutral-500">
                                         {triggerText(badge.trigger, 'help')}
                                     </p>
 
-                                    <div className="flex items-start justify-between gap-4 rounded-md border border-neutral-100 p-3">
+                                    <div className="flex items-start justify-between gap-4 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                                         <div className="space-y-0.5">
                                             <Label
                                                 htmlFor={`badge-hidden-${badge.id}`}
@@ -727,11 +716,11 @@ export default function BadgesRewardsSettings() {
                                             >
                                                 {t('badgeCard.hiddenLabel')}
                                             </Label>
-                                            <p className="text-xs text-neutral-400">
+                                            <p className="text-xs text-neutral-500">
                                                 {t('badgeCard.hiddenHelp')}
                                             </p>
                                         </div>
-                                        <Switch
+                                        <Switch aria-label={t('badgeCard.hiddenLabel')}
                                             id={`badge-hidden-${badge.id}`}
                                             checked={badge.hidden === true}
                                             onCheckedChange={(v) =>
@@ -749,11 +738,11 @@ export default function BadgesRewardsSettings() {
             {badges.length > 0 && (
                 <div className="flex flex-wrap gap-2">
                     <MyButton buttonType="secondary" onClick={() => addBadge()}>
-                        <Plus className="mr-2 size-4" />
+                        <Plus className="size-4" />
                         {t('addBadge')}
                     </MyButton>
                     <MyButton buttonType="secondary" onClick={() => addBadge('manual')}>
-                        <HandHeart className="mr-2 size-4" />
+                        <HandHeart className="size-4" />
                         {t('addManualBadge')}
                     </MyButton>
                 </div>

@@ -59,6 +59,7 @@ import {
     isEmptyTestimonial,
 } from '../-utils/course-page-template';
 import { extractYouTubeVideoId } from '@/utils/youtube';
+import { actionName } from '@/lib/action-names';
 
 const coursePageTemplateSchema = z.object({
     tagline: z.string(),
@@ -745,11 +746,7 @@ export const AddCourseStep1 = ({
             <form onSubmit={submitStep} className="flex min-h-0 flex-1 flex-col">
                 {/* Scrollable Content */}
                 <div className="flex-1 overflow-y-auto">
-                    <div className="p-8">
-                        <h1 className="mb-8">
-                            Step 1: {getTerminology(ContentTerms.Course, SystemTerms.Course)}{' '}
-                            Overview
-                        </h1>
+                    <div className="p-4 sm:p-6">
                         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8">
                             {/* Left Column - Form Fields */}
                             <div className="space-y-6">
@@ -866,7 +863,7 @@ export const AddCourseStep1 = ({
 
                                         {/* Suggestions dropdown */}
                                         {filteredTags?.length > 0 && (
-                                            <div className="w-full overflow-y-auto rounded-md border border-neutral-200 bg-white shadow-sm">
+                                            <div className="w-full overflow-y-auto rounded-md border border-neutral-200 bg-white">
                                                 <div className="flex flex-wrap gap-1.5 p-2">
                                                     {filteredTags.map((tag, index) => (
                                                         <span
@@ -1119,7 +1116,7 @@ export const AddCourseStep1 = ({
                                                         'image/svg+xml',
                                                     ])}
                                                     className={cn(
-                                                        'flex h-52 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-neutral-300 bg-neutral-50 transition-colors hover:border-primary-400 hover:bg-primary-50',
+                                                        'flex h-52 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-300 bg-neutral-50 transition-colors hover:border-primary-400 hover:bg-primary-50',
                                                         dragOverField === 'coursePreview' &&
                                                             'border-primary-400 bg-primary-50'
                                                     )}
@@ -1131,7 +1128,7 @@ export const AddCourseStep1 = ({
                                                     <p className="text-sm font-medium text-neutral-600">
                                                         Drag an image here or click to upload
                                                     </p>
-                                                    <p className="text-xs text-neutral-400">
+                                                    <p className="text-xs text-neutral-500">
                                                         JPEG, PNG, SVG — 2:1 ratio recommended
                                                     </p>
                                                 </div>
@@ -1236,7 +1233,7 @@ export const AddCourseStep1 = ({
                                                             courseBannerRef.current?.click();
                                                         }
                                                     }}
-                                                    className="flex h-52 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-neutral-300 bg-neutral-50 transition-colors hover:border-primary-400 hover:bg-primary-50"
+                                                    className="flex h-52 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-300 bg-neutral-50 transition-colors hover:border-primary-400 hover:bg-primary-50"
                                                 >
                                                     <UploadSimple
                                                         size={40}
@@ -1245,7 +1242,7 @@ export const AddCourseStep1 = ({
                                                     <p className="text-sm font-medium text-neutral-600">
                                                         Click to upload banner
                                                     </p>
-                                                    <p className="text-xs text-neutral-400">
+                                                    <p className="text-xs text-neutral-500">
                                                         JPEG, PNG, SVG — 2.64:1 ratio recommended
                                                     </p>
                                                 </div>
@@ -1373,7 +1370,7 @@ export const AddCourseStep1 = ({
                                                             courseMediaRef.current?.click();
                                                         }
                                                     }}
-                                                    className="flex h-52 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-neutral-300 bg-neutral-50 transition-colors hover:border-primary-400 hover:bg-primary-50"
+                                                    className="flex h-52 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-300 bg-neutral-50 transition-colors hover:border-primary-400 hover:bg-primary-50"
                                                 >
                                                     <UploadSimple
                                                         size={40}
@@ -1382,7 +1379,7 @@ export const AddCourseStep1 = ({
                                                     <p className="text-sm font-medium text-neutral-600">
                                                         Click to upload image or video
                                                     </p>
-                                                    <p className="text-xs text-neutral-400">
+                                                    <p className="text-xs text-neutral-500">
                                                         Image, video (MP4), or YouTube URL
                                                     </p>
                                                 </div>
@@ -1391,7 +1388,7 @@ export const AddCourseStep1 = ({
                                             <div className="absolute bottom-2 right-2 flex flex-col items-end">
                                                 <DropdownMenu>
                                                     <DropdownMenuTrigger asChild>
-                                                        <MyButton
+                                                        <MyButton title={actionName('edit')}
                                                             type="button"
                                                             disabled={uploadingStates.courseMedia}
                                                             buttonType="secondary"
@@ -1448,7 +1445,7 @@ export const AddCourseStep1 = ({
                                                         ref={youtubeInputRef}
                                                         className="z-20 mt-2 w-64 rounded-md border border-neutral-200 bg-white p-4 shadow-lg"
                                                     >
-                                                        <label className="mb-1 block text-sm font-medium text-neutral-700">
+                                                        <label className="mb-1 block text-body font-medium text-neutral-800">
                                                             Paste YouTube Link
                                                         </label>
                                                         <Input
@@ -1556,15 +1553,14 @@ export const AddCourseStep1 = ({
                 </div>
 
                 {/* Fixed Footer */}
-                <div className="sticky bottom-0 mt-auto border-t bg-white px-8 py-4 shadow-sm">
+                <div className="sticky bottom-0 mt-auto border-t border-neutral-200 bg-card px-4 py-3 sm:px-6">
                     <div className="flex justify-end">
                         <MyButton
                             type="submit"
                             buttonType="primary"
                             layoutVariant="default"
-                            scale="large"
+                            scale="medium"
                             id="next-button"
-                            className="px-8"
                             disable={isNextDisabled}
                         >
                             Next

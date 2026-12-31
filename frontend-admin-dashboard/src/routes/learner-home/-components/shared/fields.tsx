@@ -92,14 +92,14 @@ export function SwitchField({
     hint?: string;
 }) {
     return (
-        <div className="flex items-start gap-3">
-            <Switch id={id} checked={checked} onCheckedChange={onChange} className="mt-0.5" />
+        <div className="flex items-start justify-between gap-4">
             <div className="space-y-0.5">
                 <Label htmlFor={id} className="font-normal leading-snug">
                     {label}
                 </Label>
                 {hint && <p className="text-caption text-neutral-500">{hint}</p>}
             </div>
+            <Switch id={id} checked={checked} onCheckedChange={onChange} className="mt-0.5" />
         </div>
     );
 }
@@ -108,7 +108,7 @@ export function SwitchField({
 export function EditorSection({ title, children }: { title: string; children: ReactNode }) {
     return (
         <section className="space-y-4 border-t border-neutral-200 pt-4 first:border-t-0 first:pt-0">
-            <h3 className="text-subtitle font-semibold text-neutral-800">{title}</h3>
+            <h3 className="text-title text-neutral-900">{title}</h3>
             {children}
         </section>
     );
@@ -149,7 +149,7 @@ export function CtaEditor({
                         onChange({ label: '', link: defaultLink ?? { kind: 'COURSE_LIST' } })
                     }
                 >
-                    <Plus className="me-1 size-3.5" aria-hidden />
+                    <Plus className="size-3.5" aria-hidden />
                     {addLabel}
                 </MyButton>
             </div>
@@ -179,7 +179,7 @@ export function CtaEditor({
                 path={`${path}.link`}
             />
             <MyButton type="button" buttonType="text" scale="small" onClick={() => onChange(null)}>
-                <Trash className="me-1 size-3.5" aria-hidden />
+                <Trash className="size-3.5" aria-hidden />
                 {removeLabel}
             </MyButton>
             <FieldIssues issues={exact(issues, path)} />

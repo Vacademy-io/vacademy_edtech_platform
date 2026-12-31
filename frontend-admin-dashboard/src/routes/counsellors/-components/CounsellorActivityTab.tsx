@@ -53,7 +53,7 @@ export function CounsellorActivityTab({ instituteId, counsellorUserId }: Props) 
         );
     if (!data || data.length === 0) {
         return (
-            <div className="rounded border border-dashed border-neutral-300 p-6 text-center text-subtitle text-neutral-500">
+            <div className="p-6 text-center text-subtitle text-neutral-500">
                 {t('empty')}
             </div>
         );

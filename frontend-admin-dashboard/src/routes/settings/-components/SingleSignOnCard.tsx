@@ -36,6 +36,7 @@ import { INSTITUTE_SSO_CONNECTION } from '@/constants/urls';
 import { getInstituteId } from '@/constants/helper';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { ScopePicker } from './ReportPickers';
+import { actionName } from '@/lib/action-names';
 
 interface GroupRule {
     group: string;
@@ -310,12 +311,12 @@ export default function SingleSignOnCard() {
             control={form.control}
             name={name}
             render={({ field }) => (
-                <div className="flex items-start justify-between gap-4 rounded-md border border-neutral-200 p-3">
+                <div className="flex items-start justify-between gap-4 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                     <div className="space-y-1">
                         <Label htmlFor={`sso-${name}`}>{label}</Label>
                         <p className="text-caption text-neutral-500">{hint}</p>
                     </div>
-                    <Switch
+                    <Switch aria-label={label}
                         id={`sso-${name}`}
                         checked={field.value}
                         onCheckedChange={field.onChange}
@@ -388,7 +389,7 @@ export default function SingleSignOnCard() {
                 {!loading && loadError === null && data && (
                     <>
                         <section className="space-y-3 rounded-md bg-neutral-50 p-4">
-                            <h4 className="text-subtitle font-semibold">{t('sso.registerTitle')}</h4>
+                            <h4 className="text-title text-neutral-900">{t('sso.registerTitle')}</h4>
                             <p className="text-caption text-neutral-600">{t('sso.registerHint')}</p>
                             <div className="flex flex-wrap items-center gap-2">
                                 <code className="break-all rounded-sm bg-white px-2 py-1 text-caption">
@@ -411,7 +412,7 @@ export default function SingleSignOnCard() {
                                     <code className="break-all rounded-sm bg-white px-2 py-1 text-caption">
                                         {data.initiate_login_uri}
                                     </code>
-                                    <MyButton
+                                    <MyButton title={actionName('copy')}
                                         type="button"
                                         buttonType="secondary"
                                         scale="small"
@@ -426,7 +427,7 @@ export default function SingleSignOnCard() {
                         <Form {...form}>
                             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                                 <section className="space-y-4">
-                                    <h4 className="text-subtitle font-semibold">{t('sso.providerTitle')}</h4>
+                                    <h4 className="text-title text-neutral-900">{t('sso.providerTitle')}</h4>
                                     {textField('displayName', t('sso.displayNameLabel'), t('sso.displayNamePlaceholder'), t('sso.displayNameHint'), true)}
                                     <div className="space-y-2">
                                         {textField('issuer', t('sso.issuerLabel'), 'https://login.microsoftonline.com/<tenant-id>/v2.0', t('sso.issuerHint'), true)}
@@ -482,13 +483,13 @@ export default function SingleSignOnCard() {
                                 </section>
 
                                 <section className="space-y-4">
-                                    <h4 className="text-subtitle font-semibold">{t('sso.claimsTitle')}</h4>
+                                    <h4 className="text-title text-neutral-900">{t('sso.claimsTitle')}</h4>
                                     {textField('claimUserId', t('sso.claimUserIdLabel'), 'sub', t('sso.claimUserIdHint'))}
                                     {textField('claimGroups', t('sso.claimGroupsLabel'), 'groups', t('sso.claimGroupsHint'))}
                                 </section>
 
                                 <section className="space-y-4">
-                                    <h4 className="text-subtitle font-semibold">{t('sso.accessTitle')}</h4>
+                                    <h4 className="text-title text-neutral-900">{t('sso.accessTitle')}</h4>
                                     {switchRow('groupsOnly', t('sso.groupsOnlyLabel'), t('sso.groupsOnlyHint'))}
                                     {form.watch('groupsOnly') &&
                                         textField('allowedGroups', t('sso.allowedGroupsLabel'), 'LMS-Learners, LMS-Sales', t('sso.allowedGroupsHint'))}
@@ -572,7 +573,7 @@ export default function SingleSignOnCard() {
                                 </section>
 
                                 <section className="space-y-4">
-                                    <h4 className="text-subtitle font-semibold">{t('sso.behaviourTitle')}</h4>
+                                    <h4 className="text-title text-neutral-900">{t('sso.behaviourTitle')}</h4>
                                     {switchRow('trustProviderEmail', t('sso.trustEmailLabel'), t('sso.trustEmailHint'))}
                                     {switchRow('autoRedirect', t('sso.autoRedirectLabel'), t('sso.autoRedirectHint'))}
                                     {switchRow('enabled', t('sso.enabledLabel'), t('sso.enabledHint'))}

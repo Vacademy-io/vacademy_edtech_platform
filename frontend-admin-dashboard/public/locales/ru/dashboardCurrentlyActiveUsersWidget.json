@@ -8,7 +8,8 @@
         "moreUsers_one": "+{{count}} пользователь онлайн",
         "moreUsers_few": "+{{count}} пользователя онлайн",
         "moreUsers_many": "+{{count}} пользователей онлайн",
-        "moreUsers_other": "+{{count}} пользователя онлайн"
+        "moreUsers_other": "+{{count}} пользователя онлайн",
+        "since": "с {{time}}"
     },
     "error": {
         "message": "Не удалось загрузить активных пользователей"

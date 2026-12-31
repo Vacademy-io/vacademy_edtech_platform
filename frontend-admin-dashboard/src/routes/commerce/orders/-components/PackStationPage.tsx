@@ -618,7 +618,7 @@ export function PackStationContent({
                         </p>
                     )}
                     <div className="flex flex-col gap-1.5">
-                        <label htmlFor="pack-weight" className="text-caption text-muted-foreground">
+                        <label htmlFor="pack-weight" className="text-caption font-medium text-neutral-600">
                             {t('orders.ship.weight')} ({t('orders.optional')})
                         </label>
                         <input

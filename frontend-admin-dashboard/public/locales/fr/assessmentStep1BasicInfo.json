@@ -20,7 +20,7 @@
     },
     "basicInfoSection": {
         "titleSurvey": "Informations sur le sondage",
-        "titleAssessment": "Informations de base",
+        "titleAssessment": "Nom et instructions",
         "description": "Nom, matière et instructions affichés aux participants.",
         "titlePlaceholder": "Ajouter un titre",
         "nameLabelSurvey": "Nom du sondage",

@@ -17,10 +17,10 @@ import { changedEntries, markRestPresent, withStatus } from './timetable-utils';
 
 const STATUSES: RollCallStatus[] = ['PRESENT', 'LATE', 'ABSENT', 'LEAVE'];
 const SELECTED: Record<RollCallStatus, string> = {
-    PRESENT: 'border-success-400 bg-success-100 text-success-600',
-    LATE: 'border-warning-400 bg-warning-100 text-warning-600',
-    ABSENT: 'border-danger-400 bg-danger-100 text-danger-600',
-    LEAVE: 'border-neutral-400 bg-neutral-100 text-neutral-600',
+    PRESENT: 'border-success-400 bg-success-50 text-success-700',
+    LATE: 'border-warning-400 bg-warning-50 text-warning-700',
+    ABSENT: 'border-danger-400 bg-danger-50 text-danger-700',
+    LEAVE: 'border-neutral-400 bg-neutral-100 text-neutral-700',
 };
 
 export function RollCallPanel({ scheduleId }: { scheduleId: string }) {

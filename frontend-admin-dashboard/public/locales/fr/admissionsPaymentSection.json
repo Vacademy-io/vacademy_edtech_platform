@@ -91,7 +91,7 @@
         "proofLabel": "Justificatif de paiement",
         "proofHintCheque": "image du chèque",
         "proofHintReceipt": "reçu / capture d'écran",
-        "uploadProofButton": "📎 Téléverser un reçu / une capture d'écran",
+        "uploadProofButton": "Téléverser un reçu / une capture d'écran",
         "txnLabelCheque": "Numéro de chèque / traite",
         "txnLabelReceipt": "Identifiant de transaction / reçu",
         "placeholderCheque": "Numéro de chèque / traite",

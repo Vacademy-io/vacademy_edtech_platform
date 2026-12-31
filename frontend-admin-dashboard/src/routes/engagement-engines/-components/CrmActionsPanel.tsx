@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowsClockwise, Info, Lightning } from '@phosphor-icons/react';
-import { MyButton } from '@/components/design-system/button';
+import { Info, Lightning } from '@phosphor-icons/react';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { SectionCard } from '@/routes/study-library/live-session/-components/dashboard/dashboard-charts';
 import { cn } from '@/lib/utils';
-import { Chip, IconTile } from './engine-ui';
-import { CRM_ACTION_ICON, CRM_ACTION_TINT } from './crm-action-ui';
+import { Chip, KindIcon } from './engine-ui';
+import { CRM_ACTION_ICON } from './crm-action-ui';
 import { useEngineActions, useSaveEngineActions } from '../-hooks/actions';
 import type { CrmActionSetting } from '../-types/actions';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
 
 /**
  * B8: which CRM actions this engine may propose (follow-ups, notes, escalations, status changes,
@@ -64,19 +64,9 @@ export function CrmActionsPanel({
                     ))}
                 </div>
             )}
-            {isError && (
-                <div className="flex flex-col items-center gap-3 p-4 text-center">
-                    <span className="text-body text-danger-600">{t('panel.loadFailed')}</span>
-                    <MyButton buttonType="secondary" scale="small" onClick={() => refetch()}>
-                        <ArrowsClockwise className="me-1 size-4" /> {t('panel.retry')}
-                    </MyButton>
-                </div>
-            )}
+            {isError && <ErrorState title={t('panel.loadFailed')} onRetry={() => refetch()} />}
             {!isLoading && !isError && rows.length === 0 && (
-                <p className="flex flex-col items-center gap-2 p-4 text-center text-neutral-500">
-                    <Lightning className="size-8 text-neutral-300" aria-hidden />
-                    <span className="text-body">{t('panel.empty')}</span>
-                </p>
+                <EmptyState compact title={t('panel.empty')} />
             )}
             {!isLoading && !isError && rows.length > 0 && (
                 <div className="flex flex-col gap-3">
@@ -87,11 +77,7 @@ export function CrmActionsPanel({
                                 className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center"
                             >
                                 <div className="flex min-w-0 flex-1 items-start gap-3">
-                                    <IconTile
-                                        icon={CRM_ACTION_ICON[r.type]}
-                                        size="sm"
-                                        tint={CRM_ACTION_TINT[r.type]}
-                                    />
+                                    <KindIcon icon={CRM_ACTION_ICON[r.type]} />
                                     <div className="min-w-0">
                                         <p className="font-semibold text-neutral-900">
                                             <span className="text-body">
@@ -131,7 +117,7 @@ export function CrmActionsPanel({
                                         )}
                                     </div>
                                 </div>
-                                <div className="flex shrink-0 flex-wrap items-center gap-4 ps-11 sm:ps-0">
+                                <div className="flex shrink-0 flex-wrap items-center gap-4 ps-8 sm:ps-0">
                                     <label className="flex items-center gap-2">
                                         <Switch
                                             checked={r.allowed}
@@ -166,7 +152,7 @@ export function CrmActionsPanel({
                                         <span
                                             className={cn(
                                                 'text-caption',
-                                                r.allowed ? 'text-neutral-700' : 'text-neutral-400'
+                                                r.allowed ? 'text-neutral-700' : 'text-neutral-500'
                                             )}
                                         >
                                             {t('panel.auto')}

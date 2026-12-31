@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
+import { codeToWords } from '@/lib/formatters';
 import { Calendar } from '@/components/ui/calendar';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -24,6 +25,7 @@ import {
     useTerminationReasonSetting,
 } from '@/services/termination-reason-setting';
 import { useCanDeletePayments } from '@/routes/manage-payments/-hooks/useCanDeletePayments';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 type DeassignStep = 'CONFIG' | 'PREVIEW' | 'RESULTS';
 
@@ -180,7 +182,7 @@ export const DeassignCourseDialog = ({
             {/* Course selection */}
             <div className="flex max-h-56 flex-col gap-2 overflow-y-auto pe-1">
                 {courses.length === 0 ? (
-                    <p className="py-4 text-center text-sm text-neutral-400">
+                    <p className="py-4 text-center text-sm text-neutral-500">
                         {t('config.noCourses')}
                     </p>
                 ) : (
@@ -191,9 +193,9 @@ export const DeassignCourseDialog = ({
                         return (
                             <label
                                 key={c.id}
-                                className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-all ${
+                                className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-colors ${
                                     checked
-                                        ? 'border-red-300 bg-red-50/40'
+                                        ? 'border-primary-300 bg-primary-50'
                                         : 'border-neutral-200 hover:border-neutral-300'
                                 }`}
                             >
@@ -201,7 +203,7 @@ export const DeassignCourseDialog = ({
                                     type="checkbox"
                                     checked={checked}
                                     onChange={() => togglePS(psId)}
-                                    className="h-4 w-4 rounded border-neutral-300 text-red-500 focus:ring-red-300"
+                                    className="size-4 rounded border-neutral-300 accent-primary-500"
                                 />
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate text-sm font-medium text-neutral-800">
@@ -220,7 +222,7 @@ export const DeassignCourseDialog = ({
             </div>
 
             {/* Mode selection */}
-            <div className="flex flex-col gap-2 rounded-lg border border-neutral-100 bg-neutral-50 p-3">
+            <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
                 <p className="text-xs font-medium text-neutral-600">{t('config.removalMode')}</p>
                 <label className="flex items-start gap-2">
                     <input
@@ -228,7 +230,7 @@ export const DeassignCourseDialog = ({
                         name="mode"
                         checked={mode === 'SOFT'}
                         onChange={() => setMode('SOFT')}
-                        className="mt-0.5 text-primary-500"
+                        className="mt-0.5 accent-primary-500"
                     />
                     <span className="text-xs text-neutral-700">
                         <strong>{t('config.softCancel.label')}</strong>{' '}
@@ -240,7 +242,7 @@ export const DeassignCourseDialog = ({
                     the calendar lets the admin bring the access cut-off forward. */}
                 {mode === 'SOFT' && (
                     <div className="ml-6 mt-1 flex flex-col gap-1.5">
-                        <p className="text-2xs font-medium text-neutral-600">
+                        <p className="text-caption font-medium text-neutral-600">
                             {t('config.lastAccessDate.label')}
                         </p>
                         <div className="flex items-center gap-1.5">
@@ -253,16 +255,16 @@ export const DeassignCourseDialog = ({
                                 aria-label={t('config.lastAccessDate.ariaLabel')}
                                 value={accessTillDate ?? ''}
                                 onChange={(e) => setAccessTillDate(e.target.value || null)}
-                                className="h-8 w-36 text-xs"
+                                className="w-40"
                             />
                             <Popover>
                                 <PopoverTrigger asChild>
                                     <button
                                         type="button"
                                         aria-label={t('config.lastAccessDate.pickAriaLabel')}
-                                        className="flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2 py-1.5 text-xs text-neutral-600 transition-colors hover:border-neutral-300"
+                                        className="flex size-9 items-center justify-center rounded-md border border-neutral-300 bg-white text-neutral-600 hover:bg-neutral-50"
                                     >
-                                        <CalendarBlank className="size-3.5 text-neutral-400" />
+                                        <CalendarBlank className="size-4" />
                                     </button>
                                 </PopoverTrigger>
                                 {/* Portalled (the default) rather than inline: MyDialog wraps its
@@ -297,7 +299,7 @@ export const DeassignCourseDialog = ({
                                 </PopoverContent>
                             </Popover>
                         </div>
-                        <p className="text-2xs text-neutral-400">
+                        <p className="text-caption text-neutral-600">
                             {accessTillDate
                                 ? t('config.lastAccessDate.hintSelected')
                                 : defaultExpiry
@@ -323,12 +325,12 @@ export const DeassignCourseDialog = ({
                         name="mode"
                         checked={mode === 'HARD'}
                         onChange={() => setMode('HARD')}
-                        className="mt-0.5 text-red-500"
+                        className="mt-0.5 accent-primary-500"
                     />
                     <span className="text-xs text-neutral-700">
                         <strong>{t('config.hardTerminate.label')}</strong>{' '}
                         {t('config.hardTerminate.description')}
-                        <span className="ms-1 text-red-500">
+                        <span className="ms-1 text-danger-600">
                             {t('config.hardTerminate.cannotUndo')}
                         </span>
                     </span>
@@ -338,13 +340,13 @@ export const DeassignCourseDialog = ({
                     <div className="ml-6 mt-1 flex flex-col gap-1.5">
                         <label
                             htmlFor="termination-reason"
-                            className="text-2xs font-medium text-neutral-600"
+                            className="text-caption font-medium text-neutral-600"
                         >
                             {t('config.reason.label')}
                             {reasonSetting.required ? (
-                                <span className="ms-0.5 text-red-500">*</span>
+                                <span className="ms-0.5 text-danger-600">*</span>
                             ) : (
-                                <span className="ms-1 font-normal text-neutral-400">
+                                <span className="ms-1 font-normal text-neutral-500">
                                     {t('config.reason.optional')}
                                 </span>
                             )}
@@ -367,16 +369,16 @@ export const DeassignCourseDialog = ({
                             type="checkbox"
                             checked={deleteHistory}
                             onChange={(e) => setDeleteHistory(e.target.checked)}
-                            className="mt-0.5 size-3.5 rounded border-neutral-300 text-red-500"
+                            className="mt-0.5 size-4 rounded border-neutral-300 accent-danger-600"
                         />
                         <span className="flex flex-col gap-0.5 text-xs text-neutral-700">
                             <strong>{t('config.deletePaymentHistory.label')}</strong>
-                            <span className="text-2xs text-neutral-500">
+                            <span className="text-caption text-neutral-600">
                                 {t('config.deletePaymentHistory.description')}
                             </span>
                             {deleteHistory && (
-                                <span className="text-2xs text-red-500">
-                                    ⚠ {t('config.deletePaymentHistory.warning')}
+                                <span className="text-caption text-danger-600">
+                                    {t('config.deletePaymentHistory.warning')}
                                 </span>
                             )}
                         </span>
@@ -388,7 +390,7 @@ export const DeassignCourseDialog = ({
                         type="checkbox"
                         checked={notifyLearners}
                         onChange={(e) => setNotifyLearners(e.target.checked)}
-                        className="h-3.5 w-3.5 rounded border-neutral-300 text-primary-500"
+                        className="size-4 rounded border-neutral-300 accent-primary-500"
                     />
                     {t('config.notifyLearners')}
                 </label>
@@ -410,86 +412,86 @@ export const DeassignCourseDialog = ({
                 )}
 
                 <div className="flex flex-wrap gap-2">
-                    <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-700">
-                        ✅ {t('preview.willBeRemoved', { count: summary.successful })}
+                    <span className="rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
+                        {t('preview.willBeRemoved', { count: summary.successful })}
                     </span>
                     {summary.skipped > 0 && (
-                        <span className="rounded-full bg-yellow-50 px-3 py-1 text-xs font-medium text-yellow-700">
-                            ⏭ {t('preview.skipped', { count: summary.skipped })}
+                        <span className="rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
+                            {t('preview.skipped', { count: summary.skipped })}
                         </span>
                     )}
                     {summary.failed > 0 && (
-                        <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-medium text-red-700">
-                            ❌ {t('preview.failed', { count: summary.failed })}
+                        <span className="rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
+                            {t('preview.failed', { count: summary.failed })}
                         </span>
                     )}
                 </div>
 
-                <div className="max-h-64 overflow-y-auto rounded-lg border border-neutral-200">
-                    <table className="w-full text-left text-xs">
-                        <thead className="sticky top-0 bg-neutral-50">
-                            <tr>
-                                <th className="px-3 py-2 font-medium text-neutral-600">
+                <div className="max-h-64 overflow-y-auto rounded-xl border border-neutral-200">
+                    <Table bare compact>
+                        <TableHeader className="bg-neutral-50 shadow-baseline sticky top-0">
+                            <TableRow>
+                                <TableHead>
                                     {t('preview.tableHeaders.course')}
-                                </th>
-                                <th className="px-3 py-2 font-medium text-neutral-600">
+                                </TableHead>
+                                <TableHead>
                                     {t('preview.tableHeaders.action')}
-                                </th>
-                                <th className="px-3 py-2 font-medium text-neutral-600">
+                                </TableHead>
+                                <TableHead>
                                     {t('preview.tableHeaders.status')}
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-neutral-100">
+                                </TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {results.map((r, idx) => {
                                 const course = courses.find(
                                     (c) => c.package_session_id === r.package_session_id
                                 );
                                 return (
-                                    <tr
+                                    <TableRow
                                         key={idx}
                                         className={
                                             r.warning
-                                                ? 'bg-yellow-50/50'
+                                                ? 'bg-warning-50'
                                                 : r.status === 'FAILED'
-                                                  ? 'bg-red-50/50'
+                                                  ? 'bg-danger-50'
                                                   : ''
                                         }
                                     >
-                                        <td className="px-3 py-2 text-neutral-800">
+                                        <TableCell>
                                             {course?.package_name || r.package_session_id}
-                                        </td>
-                                        <td className="px-3 py-2 text-neutral-500">
+                                        </TableCell>
+                                        <TableCell className="text-neutral-600">
                                             {r.action_taken}
-                                        </td>
-                                        <td className="px-3 py-2">
+                                        </TableCell>
+                                        <TableCell>
                                             <span
-                                                className={`inline-block rounded-full px-2 py-0.5 text-2xs font-medium ${
+                                                className={`inline-block rounded-full px-2 py-0.5 text-caption font-medium ${
                                                     r.status === 'SUCCESS'
-                                                        ? 'bg-green-100 text-green-700'
+                                                        ? 'bg-success-50 text-success-700'
                                                         : r.status === 'SKIPPED'
-                                                          ? 'bg-yellow-100 text-yellow-700'
-                                                          : 'bg-red-100 text-red-700'
+                                                          ? 'bg-warning-50 text-warning-700'
+                                                          : 'bg-danger-50 text-danger-700'
                                                 }`}
                                             >
-                                                {r.status}
+                                                {codeToWords(r.status)}
                                             </span>
                                             {r.warning && (
-                                                <p className="mt-0.5 text-2xs text-amber-600">
-                                                    ⚠ {r.warning}
+                                                <p className="mt-0.5 text-caption text-warning-700">
+                                                    {r.warning}
                                                 </p>
                                             )}
                                             {r.message && (
-                                                <p className="mt-0.5 text-2xs text-neutral-400">
+                                                <p className="mt-0.5 text-caption text-neutral-600">
                                                     {r.message}
                                                 </p>
                                             )}
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 );
                             })}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
                 </div>
             </div>
         );
@@ -502,67 +504,67 @@ export const DeassignCourseDialog = ({
             <div className="flex flex-col gap-4">
                 <p className="text-sm font-semibold text-neutral-800">{t('results.title')}</p>
                 <div className="flex flex-wrap gap-2">
-                    <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-700">
-                        ✅ {t('results.removed', { count: summary.successful })}
+                    <span className="rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
+                        {t('results.removed', { count: summary.successful })}
                     </span>
                     {summary.skipped > 0 && (
-                        <span className="rounded-full bg-yellow-50 px-3 py-1 text-xs font-medium text-yellow-700">
-                            ⏭ {t('results.skipped', { count: summary.skipped })}
+                        <span className="rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
+                            {t('results.skipped', { count: summary.skipped })}
                         </span>
                     )}
                     {summary.failed > 0 && (
-                        <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-medium text-red-700">
-                            ❌ {t('results.failed', { count: summary.failed })}
+                        <span className="rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
+                            {t('results.failed', { count: summary.failed })}
                         </span>
                     )}
                 </div>
 
-                <div className="max-h-64 overflow-y-auto rounded-lg border border-neutral-200">
-                    <table className="w-full text-left text-xs">
-                        <thead className="sticky top-0 bg-neutral-50">
-                            <tr>
-                                <th className="px-3 py-2 font-medium text-neutral-600">
+                <div className="max-h-64 overflow-y-auto rounded-xl border border-neutral-200">
+                    <Table bare compact>
+                        <TableHeader className="bg-neutral-50 shadow-baseline sticky top-0">
+                            <TableRow>
+                                <TableHead>
                                     {t('results.tableHeaders.course')}
-                                </th>
-                                <th className="px-3 py-2 font-medium text-neutral-600">
+                                </TableHead>
+                                <TableHead>
                                     {t('results.tableHeaders.status')}
-                                </th>
-                                <th className="px-3 py-2 font-medium text-neutral-600">
+                                </TableHead>
+                                <TableHead>
                                     {t('results.tableHeaders.message')}
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-neutral-100">
+                                </TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {results.map((r, idx) => {
                                 const course = courses.find(
                                     (c) => c.package_session_id === r.package_session_id
                                 );
                                 return (
-                                    <tr key={idx}>
-                                        <td className="px-3 py-2 text-neutral-800">
+                                    <TableRow key={idx}>
+                                        <TableCell>
                                             {course?.package_name || r.package_session_id}
-                                        </td>
-                                        <td className="px-3 py-2">
+                                        </TableCell>
+                                        <TableCell>
                                             <span
-                                                className={`inline-block rounded-full px-2 py-0.5 text-2xs font-medium ${
+                                                className={`inline-block rounded-full px-2 py-0.5 text-caption font-medium ${
                                                     r.status === 'SUCCESS'
-                                                        ? 'bg-green-100 text-green-700'
+                                                        ? 'bg-success-50 text-success-700'
                                                         : r.status === 'SKIPPED'
-                                                          ? 'bg-yellow-100 text-yellow-700'
-                                                          : 'bg-red-100 text-red-700'
+                                                          ? 'bg-warning-50 text-warning-700'
+                                                          : 'bg-danger-50 text-danger-700'
                                                 }`}
                                             >
-                                                {r.status}
+                                                {codeToWords(r.status)}
                                             </span>
-                                        </td>
-                                        <td className="px-3 py-2 text-neutral-500">
+                                        </TableCell>
+                                        <TableCell className="text-neutral-600">
                                             {r.message || '—'}
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 );
                             })}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
                 </div>
             </div>
         );
@@ -574,17 +576,16 @@ export const DeassignCourseDialog = ({
                 <>
                     <MyButton
                         buttonType="secondary"
-                        scale="small"
+                        scale="medium"
                         onClick={() => handleOpenChange(false)}
                     >
                         {t('footer.cancel')}
                     </MyButton>
                     <MyButton
                         buttonType="primary"
-                        scale="small"
+                        scale="medium"
                         disable={selectedPSIds.size === 0 || reasonMissing || isPending}
                         onClick={handlePreview}
-                        className="!bg-red-500 hover:!bg-red-600"
                     >
                         {isPending
                             ? t('footer.loading')
@@ -596,17 +597,17 @@ export const DeassignCourseDialog = ({
                 <>
                     <MyButton
                         buttonType="secondary"
-                        scale="small"
+                        scale="medium"
                         onClick={() => setStep('CONFIG')}
                     >
                         {t('footer.back')}
                     </MyButton>
                     <MyButton
                         buttonType="primary"
-                        scale="small"
+                        scale="medium"
                         disable={isPending}
                         onClick={handleConfirm}
-                        className="!bg-red-500 hover:!bg-red-600"
+                        className="bg-danger-600 text-white hover:bg-danger-700"
                     >
                         {isPending ? t('footer.removing') : t('footer.confirmRemoval')}
                     </MyButton>
@@ -615,7 +616,7 @@ export const DeassignCourseDialog = ({
             {step === 'RESULTS' && (
                 <MyButton
                     buttonType="primary"
-                    scale="small"
+                    scale="medium"
                     onClick={() => handleOpenChange(false)}
                     className="ml-auto"
                 >

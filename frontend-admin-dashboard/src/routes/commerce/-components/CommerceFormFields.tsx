@@ -62,7 +62,7 @@ export function CommerceTextField<T extends FieldValues>({
             name={name}
             render={({ field }) => (
                 <FormItem className="flex flex-col gap-1.5">
-                    <FormLabel className="text-body font-regular text-foreground">
+                    <FormLabel>
                         {label}
                         {required && <span className="ms-0.5 text-danger-600">*</span>}
                     </FormLabel>
@@ -124,7 +124,7 @@ export function CommerceSelectField<T extends FieldValues>({
             name={name}
             render={({ field }) => (
                 <FormItem className="flex flex-col gap-1.5">
-                    <FormLabel className="text-body font-regular text-foreground">
+                    <FormLabel>
                         {label}
                         {required && <span className="ms-0.5 text-danger-600">*</span>}
                     </FormLabel>

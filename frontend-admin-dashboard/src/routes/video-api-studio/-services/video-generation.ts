@@ -118,67 +118,67 @@ export const CONTENT_TYPE_NAVIGATION: Record<ContentType, NavigationMode> = {
 export const CONTENT_TYPES = [
     {
         value: 'VIDEO' as ContentType,
-        label: '📹 Video',
+        label: 'Video',
         description: 'Narrated videos with animations and visuals',
     },
     {
         value: 'SLIDES' as ContentType,
-        label: '🖼️ Slides',
+        label: 'Slides',
         description: 'Slide decks with images, charts, and diagrams',
     },
     {
         value: 'QUIZ' as ContentType,
-        label: '❓ Quiz',
+        label: 'Quiz',
         description: 'Interactive quizzes to test knowledge',
     },
     {
         value: 'STORYBOOK' as ContentType,
-        label: '📚 Storybook',
+        label: 'Storybook',
         description: 'Illustrated stories to flip through',
     },
     {
         value: 'INTERACTIVE_GAME' as ContentType,
-        label: '🎮 Interactive Game',
+        label: 'Interactive Game',
         description: 'Playable games that teach through interaction',
     },
     {
         value: 'PUZZLE_BOOK' as ContentType,
-        label: '🧩 Puzzle Book',
+        label: 'Puzzle Book',
         description: 'Crosswords, word searches, and brain teasers',
     },
     {
         value: 'SIMULATION' as ContentType,
-        label: '🔬 Simulation',
+        label: 'Simulation',
         description: 'Hands-on science and physics simulations',
     },
     {
         value: 'FLASHCARDS' as ContentType,
-        label: '📇 Flashcards',
+        label: 'Flashcards',
         description: 'Study flashcards for quick memorization',
     },
     {
         value: 'MAP_EXPLORATION' as ContentType,
-        label: '🗺️ Map Exploration',
+        label: 'Map Exploration',
         description: 'Interactive maps to click and explore',
     },
     {
         value: 'WORKSHEET' as ContentType,
-        label: '📝 Worksheet',
+        label: 'Worksheet',
         description: 'Practice worksheets with exercises and answers',
     },
     {
         value: 'CODE_PLAYGROUND' as ContentType,
-        label: '💻 Code Playground',
+        label: 'Code Playground',
         description: 'Coding challenges with a live editor',
     },
     {
         value: 'TIMELINE' as ContentType,
-        label: '⏳ Timeline',
+        label: 'Timeline',
         description: 'Interactive, scrollable event timelines',
     },
     {
         value: 'CONVERSATION' as ContentType,
-        label: '💬 Conversation',
+        label: 'Conversation',
         description: 'Real-world conversation simulations',
     },
 ] as const;
@@ -194,67 +194,67 @@ export function buildContentTypes(t: TFunction): ContentTypeOption[] {
     return [
         {
             value: 'VIDEO',
-            label: `📹 ${t(`${NS}:contentTypes.video.label`)}`,
+            label: t(`${NS}:contentTypes.video.label`),
             description: t(`${NS}:contentTypes.video.description`),
         },
         {
             value: 'SLIDES',
-            label: `🖼️ ${t(`${NS}:contentTypes.slides.label`)}`,
+            label: t(`${NS}:contentTypes.slides.label`),
             description: t(`${NS}:contentTypes.slides.description`),
         },
         {
             value: 'QUIZ',
-            label: `❓ ${t(`${NS}:contentTypes.quiz.label`)}`,
+            label: t(`${NS}:contentTypes.quiz.label`),
             description: t(`${NS}:contentTypes.quiz.description`),
         },
         {
             value: 'STORYBOOK',
-            label: `📚 ${t(`${NS}:contentTypes.storybook.label`)}`,
+            label: t(`${NS}:contentTypes.storybook.label`),
             description: t(`${NS}:contentTypes.storybook.description`),
         },
         {
             value: 'INTERACTIVE_GAME',
-            label: `🎮 ${t(`${NS}:contentTypes.interactiveGame.label`)}`,
+            label: t(`${NS}:contentTypes.interactiveGame.label`),
             description: t(`${NS}:contentTypes.interactiveGame.description`),
         },
         {
             value: 'PUZZLE_BOOK',
-            label: `🧩 ${t(`${NS}:contentTypes.puzzleBook.label`)}`,
+            label: t(`${NS}:contentTypes.puzzleBook.label`),
             description: t(`${NS}:contentTypes.puzzleBook.description`),
         },
         {
             value: 'SIMULATION',
-            label: `🔬 ${t(`${NS}:contentTypes.simulation.label`)}`,
+            label: t(`${NS}:contentTypes.simulation.label`),
             description: t(`${NS}:contentTypes.simulation.description`),
         },
         {
             value: 'FLASHCARDS',
-            label: `📇 ${t(`${NS}:contentTypes.flashcards.label`)}`,
+            label: t(`${NS}:contentTypes.flashcards.label`),
             description: t(`${NS}:contentTypes.flashcards.description`),
         },
         {
             value: 'MAP_EXPLORATION',
-            label: `🗺️ ${t(`${NS}:contentTypes.mapExploration.label`)}`,
+            label: t(`${NS}:contentTypes.mapExploration.label`),
             description: t(`${NS}:contentTypes.mapExploration.description`),
         },
         {
             value: 'WORKSHEET',
-            label: `📝 ${t(`${NS}:contentTypes.worksheet.label`)}`,
+            label: t(`${NS}:contentTypes.worksheet.label`),
             description: t(`${NS}:contentTypes.worksheet.description`),
         },
         {
             value: 'CODE_PLAYGROUND',
-            label: `💻 ${t(`${NS}:contentTypes.codePlayground.label`)}`,
+            label: t(`${NS}:contentTypes.codePlayground.label`),
             description: t(`${NS}:contentTypes.codePlayground.description`),
         },
         {
             value: 'TIMELINE',
-            label: `⏳ ${t(`${NS}:contentTypes.timeline.label`)}`,
+            label: t(`${NS}:contentTypes.timeline.label`),
             description: t(`${NS}:contentTypes.timeline.description`),
         },
         {
             value: 'CONVERSATION',
-            label: `💬 ${t(`${NS}:contentTypes.conversation.label`)}`,
+            label: t(`${NS}:contentTypes.conversation.label`),
             description: t(`${NS}:contentTypes.conversation.description`),
         },
     ];

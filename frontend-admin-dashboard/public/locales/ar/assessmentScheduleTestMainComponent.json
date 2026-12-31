@@ -8,16 +8,20 @@
     },
     "tabs": {
         "liveTests": {
-            "emptyMessage": "لا توجد اختبارات مباشرة حاليًا."
+            "emptyMessage": "لا توجد اختبارات مباشرة الآن",
+            "see": "عرض الاختبارات المباشرة ({{total, number}})"
         },
         "upcomingTests": {
-            "emptyMessage": "لا توجد اختبارات قادمة مجدولة."
+            "emptyMessage": "لا توجد اختبارات قادمة",
+            "see": "عرض الاختبارات القادمة ({{total, number}})"
         },
         "previousTests": {
-            "emptyMessage": "لا توجد اختبارات سابقة متاحة."
+            "emptyMessage": "لا توجد اختبارات منتهية بعد",
+            "see": "عرض الاختبارات السابقة ({{total, number}})"
         },
         "draftTests": {
-            "emptyMessage": "لا توجد اختبارات مسودة متاحة."
+            "emptyMessage": "لا توجد مسودات",
+            "see": "عرض المسودات ({{total, number}})"
         }
     },
     "filters": {

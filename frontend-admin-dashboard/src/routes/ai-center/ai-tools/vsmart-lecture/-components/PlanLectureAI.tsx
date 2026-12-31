@@ -16,18 +16,19 @@ import { languageSupport, teachingMethod } from '@/constants/dummy-data';
 import {
     relativeTime,
     statusLabel,
-    statusStyles,
     taskDisplayName,
 } from '@/routes/ai-center/-utils/format';
 import { GeneratingState } from '@/routes/ai-center/-components/GeneratingState';
 import { DraftingDonePanel } from '@/routes/ai-center/-components/DraftingDonePanel';
 import { RecentFilesPanel } from '@/routes/ai-center/-components/RecentFilesPanel';
 import { AITaskIndividualListInterface } from '@/types/ai/generate-assessment/generate-complete-assessment';
-import { ArrowRight, ChalkboardSimple, Sparkle } from '@phosphor-icons/react';
+import { ChalkboardSimple } from '@phosphor-icons/react';
 import { Switch } from '@/components/ui/switch';
 import { ToolCostBadge } from '@/components/common/ai-credits/ToolCostBadge';
 import { ToolCostConfirmDialog } from '@/components/common/ai-credits/ToolCostConfirmDialog';
 import { useToolCostPreview } from '@/components/common/ai-credits/useToolCostPreview';
+import { PageHeader } from '@/components/design-system/page-header';
+import { MyButton } from '@/components/design-system/button';
 
 const DEFAULT_METHOD = teachingMethod[0];
 const DEFAULT_LANGUAGE = languageSupport[0];
@@ -195,13 +196,8 @@ const PlanLectureAI = () => {
         (pendingTaskId !== null && readyTask === null);
 
     return (
-        <div className="flex w-full flex-col gap-10 px-4 pb-12 sm:px-8">
-            <header className="flex flex-col gap-1">
-                <h1 className="text-2xl font-semibold text-gray-900 sm:text-3xl">
-                    {t('header.title')}
-                </h1>
-                <p className="text-sm text-gray-500">{t('header.subtitle')}</p>
-            </header>
+        <div className="flex w-full flex-col gap-10 pb-12">
+            <PageHeader title={t('header.title')} description={t('header.subtitle')} />
 
             <FormProvider {...form}>
                 <form
@@ -388,7 +384,7 @@ const PlanLectureAI = () => {
                             readyTask={readyTask}
                             openPreview={openPreviewDialog}
                             setOpenPreview={setOpenPreviewDialog}
-                            heading={t('productName')}
+                            tool="lecture"
                             title={t('draftingDone.title')}
                             subtitle={t('draftingDone.subtitle')}
                             onDraftAnother={() => {
@@ -415,13 +411,14 @@ const PlanLectureAI = () => {
                         />
                     ) : (
                         <div className="flex flex-wrap items-center gap-3">
-                            <button
+                            <MyButton
                                 type="submit"
-                                className="inline-flex w-fit items-center gap-2 rounded-xl bg-primary-500 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-600"
+                                buttonType="primary"
+                                scale="large"
+                                className="w-fit"
                             >
                                 {t('actions.draftMyPlan')}
-                                <ArrowRight size={16} weight="bold" />
-                            </button>
+                            </MyButton>
                             <ToolCostBadge
                                 credits={costPreview.credits}
                                 sufficient={costPreview.sufficient}
@@ -454,12 +451,12 @@ const PlanLectureAI = () => {
                 emptyHint={t('recentFiles.emptyHint')}
                 onOpenAll={() => setEnableTasksDialog(true)}
                 overrideIcon={
-                    <ChalkboardSimple size={18} weight="fill" className="text-primary-500" />
+                    <ChalkboardSimple size={18} className="text-primary-500" />
                 }
             />
 
             <AITasksList
-                heading={t('productName')}
+                tool="lecture"
                 enableDialog={enableTasksDialog}
                 setEnableDialog={setEnableTasksDialog}
             />
@@ -480,11 +477,9 @@ const Section = ({
 }) => (
     <section className="flex flex-col gap-3">
         <div className="flex items-baseline gap-3">
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-xs font-semibold text-primary-600">
-                {step}
-            </span>
+            <span className="w-6 shrink-0 text-title text-neutral-500 tabular-nums">{step}</span>
             <div className="flex flex-col gap-0.5">
-                <h2 className="text-base font-semibold text-gray-900">{title}</h2>
+                <h2 className="text-title text-neutral-900">{title}</h2>
                 {hint && <p className="text-xs text-neutral-500">{hint}</p>}
             </div>
         </div>
@@ -524,7 +519,7 @@ const ToggleRow = ({
             <span className="text-sm font-medium text-gray-900">{label}</span>
             <span className="text-xs text-neutral-500">{description}</span>
         </div>
-        <Switch checked={checked} onCheckedChange={onCheckedChange} />
+        <Switch aria-label={label} checked={checked} onCheckedChange={onCheckedChange} />
     </div>
 );
 

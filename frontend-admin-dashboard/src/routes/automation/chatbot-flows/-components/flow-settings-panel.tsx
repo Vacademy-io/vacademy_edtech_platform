@@ -13,6 +13,7 @@ import {
     listTemplates,
     type WhatsAppTemplateDTO,
 } from '@/routes/communication/whatsapp-templates/-services/template-api';
+import { MyButton } from '@/components/design-system/button';
 
 interface Props {
     onClose: () => void;
@@ -76,7 +77,7 @@ export function FlowSettingsPanel({ onClose }: Props) {
             <div className="flex max-h-full w-full max-w-lg flex-col rounded-lg bg-white shadow-xl">
                 {/* Header */}
                 <div className="flex shrink-0 items-center justify-between border-b px-4 py-3">
-                    <h3 className="text-title font-semibold text-gray-800">{t('title')}</h3>
+                    <h3 className="text-title text-neutral-900">{t('title')}</h3>
                     <button
                         onClick={onClose}
                         className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
@@ -208,10 +209,10 @@ export function FlowSettingsPanel({ onClose }: Props) {
                     </label>
 
                     <div className="mt-3">
-                        <label className="mb-1 block text-caption font-medium text-gray-600">
+                        <label className="mb-1 block text-caption font-medium text-neutral-600">
                             {t('delivery.renotifyLabel')}
                         </label>
-                        <input
+                        <input aria-label={t('delivery.renotifyLabel')}
                             type="number"
                             min={1}
                             max={10080}
@@ -230,12 +231,13 @@ export function FlowSettingsPanel({ onClose }: Props) {
                 </div>
 
                 <div className="flex shrink-0 justify-end gap-2 border-t px-4 py-3">
-                    <button
+                    <MyButton
                         onClick={onClose}
-                        className="rounded-md bg-blue-600 px-3 py-1.5 text-body text-white hover:bg-blue-700"
+                        buttonType="primary"
+                        scale="medium"
                     >
                         {t('done')}
-                    </button>
+                    </MyButton>
                 </div>
             </div>
         </div>
@@ -293,12 +295,12 @@ function RecipientEditor({
         <>
             <div className="mb-2 flex flex-wrap gap-1.5">
                 {values.length === 0 && (
-                    <span className="text-caption italic text-gray-400">{emptyText}</span>
+                    <span className="text-caption italic text-neutral-500">{emptyText}</span>
                 )}
                 {values.map((value) => (
                     <span
                         key={value}
-                        className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-1 text-caption text-gray-700"
+                        className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                     >
                         {value}
                         <button
@@ -365,7 +367,7 @@ function TemplateSelect({
 
     return (
         <div className="mt-3">
-            <label className="mb-1 block text-caption font-medium text-gray-600">{label}</label>
+            <label className="mb-1 block text-caption font-medium text-neutral-600">{label}</label>
             <select
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
@@ -386,7 +388,7 @@ function TemplateSelect({
                     {t('template.orphanHint', { value })}
                 </p>
             ) : (
-                <p className="mt-1 text-caption text-gray-400">{hint}</p>
+                <p className="mt-1 text-caption text-neutral-500">{hint}</p>
             )}
         </div>
     );

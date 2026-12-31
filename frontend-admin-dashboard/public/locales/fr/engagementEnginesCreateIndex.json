@@ -162,7 +162,7 @@
     "errors": {
         "nameAndBrief": "Un moteur doit avoir un nom et un brief."
     },
-    "subtitle": "Six short steps. You can review everything before it is created — nothing is sent until you activate it.",
+    "subtitle": "Vous pouvez tout vérifier avant la création. Rien n’est envoyé avant l’activation.",
     "stepHints": {
         "basics": "Name, brief, language",
         "dataPoints": "What the AI may read",

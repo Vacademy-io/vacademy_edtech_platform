@@ -6,6 +6,7 @@ import type { CandidateStatus, LeadAgent } from '../-types';
 import { CANDIDATE_STATUS_LABEL, IN_PROGRESS_STATUSES } from '../-utils/lead-agent-options';
 import { useApprovedWaiting, useCandidates, useDeliverNow } from '../-hooks/use-lead-agent';
 import { CandidatesTab } from './CandidatesTab';
+import { StatStrip, Stat } from '@/components/design-system/stat-strip';
 
 function CountTile({
     agentId,
@@ -21,22 +22,13 @@ function CountTile({
     // size=1: only the total is needed for the tile.
     const q = useCandidates(agentId, status, 0, 1);
     return (
-        <button
-            type="button"
+        <Stat
+            label={CANDIDATE_STATUS_LABEL[status]}
+            value={q.isError ? '—' : q.data?.total ?? 0}
+            loading={q.isLoading}
+            active={active}
             onClick={onSelect}
-            aria-pressed={active}
-            className={cn(
-                'flex flex-col items-start gap-1 rounded-lg border p-3 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300',
-                active
-                    ? 'border-primary-300 bg-primary-50'
-                    : 'border-neutral-200 bg-card hover:border-primary-200'
-            )}
-        >
-            <span className="text-h3 font-semibold text-neutral-800">
-                {q.isLoading ? '…' : q.isError ? '—' : q.data?.total ?? 0}
-            </span>
-            <span className="text-caption text-neutral-600">{CANDIDATE_STATUS_LABEL[status]}</span>
-        </button>
+        />
     );
 }
 
@@ -78,7 +70,7 @@ export function InProgressTab({
     const [status, setStatus] = useState<CandidateStatus>(initialStatus);
     return (
         <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            <StatStrip columns={5} compact>
                 {IN_PROGRESS_STATUSES.map((s) => (
                     <CountTile
                         key={s}
@@ -88,7 +80,7 @@ export function InProgressTab({
                         onSelect={() => setStatus(s)}
                     />
                 ))}
-            </div>
+            </StatStrip>
             {status === 'APPROVED' && <SyncApprovedBar agent={agent} />}
             <CandidatesTab key={status} agent={agent} status={status} />
         </div>

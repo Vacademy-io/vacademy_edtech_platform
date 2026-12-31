@@ -8,16 +8,20 @@
     },
     "tabs": {
         "liveTests": {
-            "emptyMessage": "Aucun test n'est actuellement en direct."
+            "emptyMessage": "Aucun test en direct pour le moment",
+            "see": "Voir les tests en direct ({{total, number}})"
         },
         "upcomingTests": {
-            "emptyMessage": "Aucun test à venir n'est planifié."
+            "emptyMessage": "Aucun test à venir",
+            "see": "Voir les tests à venir ({{total, number}})"
         },
         "previousTests": {
-            "emptyMessage": "Aucun test précédent disponible."
+            "emptyMessage": "Aucun test terminé pour l’instant",
+            "see": "Voir les tests précédents ({{total, number}})"
         },
         "draftTests": {
-            "emptyMessage": "Aucun brouillon de test disponible."
+            "emptyMessage": "Aucun brouillon",
+            "see": "Voir les brouillons ({{total, number}})"
         }
     },
     "filters": {

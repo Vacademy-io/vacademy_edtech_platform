@@ -16,12 +16,12 @@
         "chipUnresolvedTitle": "This {{one}} (id: {{id}}) could not be found — it may have been deleted.",
         "unknownOne": "Unknown {{one}}",
         "removeAriaLabel": "Remove {{name}}",
-        "scopeNote": "Every request for {{many}} — search, filters, pagination and totals — is scoped server-side to this list, plus any {{one}} assigned directly to a team member."
+        "scopeNote": "Lists, searches and totals of {{many}} cover only this list, plus any {{one}} given directly to a team member."
     },
     "permissions": {
         "title": "Permissions",
         "description": "Fine-tune what this role can do with the {{term}} it can see.",
-        "screenOnlyTooltip": "This only hides the action in the interface — the server does not separately enforce it.",
+        "screenOnlyTooltip": "This only hides the action on screen.",
         "screenOnlyBadge": "Screen only",
         "items": {
             "canCreate": {

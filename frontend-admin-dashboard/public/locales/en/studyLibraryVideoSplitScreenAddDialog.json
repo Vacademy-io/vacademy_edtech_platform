@@ -6,7 +6,7 @@
     "codeEditor": "Code Editor",
     "codeDescription": "Interactive code environment with video",
     "videoSlideNotFound": "Video slide not found",
-    "convertSuccess": "Video converted to split-screen {{type}} successfully!",
+    "convertSuccess": "Video converted to split-screen {{type}}",
     "convertError": "Failed to convert to split-screen {{type}}",
     "convertToSplitScreen": "Convert to Split Screen",
     "dialogSubtitle": "Add interactive environment with video",

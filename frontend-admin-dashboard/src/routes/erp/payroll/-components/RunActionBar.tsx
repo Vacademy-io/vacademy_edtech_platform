@@ -8,7 +8,6 @@ import {
     Info,
     Money,
     Prohibit,
-    Warning,
 } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
@@ -262,8 +261,7 @@ export const RunActionBar = ({
             >
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle className="flex items-center gap-2 text-danger-600">
-                            <Warning size={20} weight="fill" />
+                        <AlertDialogTitle className="text-danger-600">
                             {t('reject.title', { period })}
                         </AlertDialogTitle>
                         <AlertDialogDescription asChild>
@@ -304,8 +302,7 @@ export const RunActionBar = ({
             >
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle className="flex items-center gap-2 text-danger-600">
-                            <Warning size={20} weight="fill" />
+                        <AlertDialogTitle className="text-danger-600">
                             {t('cancel.title', { period })}
                         </AlertDialogTitle>
                         <AlertDialogDescription asChild>

@@ -11,7 +11,7 @@ import {
     startOfWeek,
     subDays,
 } from 'date-fns';
-import { CalendarBlank, CaretLeft, CaretRight, Fire } from '@phosphor-icons/react';
+import { CaretLeft, CaretRight, Fire } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { MyButton } from '@/components/design-system/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -177,7 +177,6 @@ export const AttendanceStreakCalendar = ({
 
     return (
         <ProfileSectionCard
-            icon={CalendarBlank}
             heading="Attendance streak"
             action={
                 <MyButton
@@ -203,16 +202,14 @@ export const AttendanceStreakCalendar = ({
             ) : (
                 <div className="flex flex-col gap-3">
                     <div className="flex items-center gap-2">
-                        <span
+                        <Fire
+                            aria-hidden
+                            weight="fill"
                             className={cn(
-                                'flex size-7 items-center justify-center rounded-md',
-                                streaks.current > 0
-                                    ? 'bg-warning-50 text-warning-600'
-                                    : 'bg-neutral-100 text-neutral-400'
+                                'size-5 shrink-0',
+                                streaks.current > 0 ? 'text-warning-500' : 'text-neutral-300'
                             )}
-                        >
-                            <Fire className="size-4" weight="fill" />
-                        </span>
+                        />
                         <div className="min-w-0">
                             <p className="text-caption font-semibold text-card-foreground">
                                 {streaks.current} class day{streaks.current === 1 ? '' : 's'} in a row

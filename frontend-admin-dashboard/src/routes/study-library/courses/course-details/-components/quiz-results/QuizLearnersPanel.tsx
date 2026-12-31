@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { DownloadSimple, MagnifyingGlass } from '@phosphor-icons/react';
+import { DownloadSimple } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { toast } from 'sonner';
 import type { TFunction } from 'i18next';
@@ -7,9 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { MyTable, type TableData } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
 import { MyDropdown } from '@/components/design-system/dropdown';
-import { cn } from '@/lib/utils';
 import type { QuizLearnerRow, QuizLearnerStatus, QuizMeta } from '../../-types/quiz-results-types';
 import {
     LearnerStatusChip,
@@ -21,6 +19,8 @@ import {
     initialsOf,
     scoreToneOf,
 } from './quiz-results-shared';
+import { SearchField } from '@/components/design-system/search-field';
+import { Segmented } from '@/components/design-system/segmented';
 
 type LearnerFilter = 'ALL' | 'ATTEMPTED' | 'NOT_ATTEMPTED' | 'PASSED' | 'FAILED';
 
@@ -212,7 +212,7 @@ export default function QuizLearnersPanel({
                     return (
                         <div className="flex items-center gap-2.5">
                             <span
-                                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-50 text-caption font-semibold text-primary-600"
+                                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-caption font-semibold text-neutral-700"
                                 aria-hidden="true"
                             >
                                 {initialsOf(learner.fullName)}
@@ -221,7 +221,7 @@ export default function QuizLearnersPanel({
                                 <div className="truncate font-medium text-neutral-700">
                                     {learner.fullName || '—'}
                                 </div>
-                                <div className="truncate text-caption text-neutral-400">
+                                <div className="truncate text-caption text-neutral-500">
                                     {learner.email || learner.mobileNumber || ''}
                                 </div>
                             </div>
@@ -287,7 +287,7 @@ export default function QuizLearnersPanel({
                                 </span>
                             )}
                             {learner.unansweredCount > 0 && (
-                                <span className="text-neutral-400">
+                                <span className="text-neutral-500">
                                     {t('breakdown.unanswered', { count: learner.unansweredCount })}
                                 </span>
                             )}
@@ -341,53 +341,25 @@ export default function QuizLearnersPanel({
             )}
 
             <div className="flex flex-wrap items-center gap-2">
-                <div className="relative">
-                    <MagnifyingGlass
-                        className="pointer-events-none absolute start-3 top-1/2 z-10 size-4 -translate-y-1/2 text-neutral-400"
-                        aria-hidden="true"
-                    />
-                    <MyInput
-                        inputType="text"
-                        input={search}
-                        onChangeFunction={(event) => {
+                <SearchField
+                    value={search}
+                    onChange={(event) => {
                             setSearch(event.target.value);
                             setPage(0);
                         }}
-                        inputPlaceholder={t('searchPlaceholder')}
-                        size="medium"
-                        className="w-full ps-9 sm:w-64"
-                    />
-                </div>
+                    placeholder={t('searchPlaceholder')}
+                />
 
-                <div
-                    className="flex flex-wrap items-center gap-1.5"
-                    role="group"
-                    aria-label={t('filterLearnersAriaLabel')}
-                >
-                    {filters.map((option) => {
-                        const isActive = filter === option.value;
-                        return (
-                            <button
-                                key={option.value}
-                                type="button"
-                                aria-pressed={isActive}
-                                onClick={() => {
-                                    setFilter(option.value);
-                                    setPage(0);
-                                }}
-                                className={cn(
-                                    'cursor-pointer rounded-lg border px-3 py-1.5 text-caption transition-colors duration-200',
-                                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300',
-                                    isActive
-                                        ? 'border-primary-300 bg-primary-50 font-semibold text-primary-600'
-                                        : 'border-neutral-300 text-neutral-600 hover:bg-neutral-50'
-                                )}
-                            >
-                                {option.label}
-                            </button>
-                        );
-                    })}
-                </div>
+                <Segmented
+                    label={t('filterLearnersAriaLabel')}
+                    size="small"
+                    value={filter}
+                    onChange={(value) => {
+                        setFilter(value);
+                        setPage(0);
+                    }}
+                    options={filters.map((option) => ({ value: option.value, label: option.label }))}
+                />
 
                 <div className="ms-auto flex items-center gap-2">
                     <MyDropdown
@@ -439,7 +411,7 @@ export default function QuizLearnersPanel({
                             onPageChange={setPage}
                         />
                     )}
-                    <p className="text-caption text-neutral-400">
+                    <p className="text-caption text-neutral-500">
                         {t('footer.summary', {
                             visible: visible.length,
                             total: learners.length,

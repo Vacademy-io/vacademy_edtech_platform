@@ -7,8 +7,5 @@
         "promptLabel": "Заметки для читающего (необязательно)",
         "promptPlaceholder": "например: только раздел B · ответы на полях",
         "extractButton": "Извлечь все вопросы"
-    },
-    "tasksList": {
-        "heading": "Vsmart Extract"
     }
 }

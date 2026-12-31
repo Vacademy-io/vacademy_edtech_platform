@@ -41,7 +41,7 @@ export function DragHandlePlugin({ anchorElem }: { anchorElem: HTMLElement }) {
                     aria-label={t('dragToReorderBlock')}
                     title={t('dragToReorder')}
                 >
-                    <DotsSixVertical size={16} weight="bold" />
+                    <DotsSixVertical size={16} />
                 </div>
             }
             targetLineComponent={<div ref={targetLineRef} className="lex-drag-target-line" />}

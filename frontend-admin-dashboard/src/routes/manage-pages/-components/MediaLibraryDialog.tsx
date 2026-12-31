@@ -2,13 +2,13 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { CircleNotch, ImageSquare, MagnifyingGlass } from '@phosphor-icons/react';
+import { CircleNotch, ImageSquare } from '@phosphor-icons/react';
 import { GET_USER_FILES } from '@/constants/urls';
 import { getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
 import { getUserId } from '@/utils/userDetails';
 import { getPublicUrl } from '@/services/upload_file';
+import { SearchField } from '@/components/design-system/search-field';
 
 /**
  * Media library — reuse an image you already uploaded instead of hunting for
@@ -87,20 +87,16 @@ export const MediaLibraryDialog = ({
             <DialogContent className="max-w-3xl">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <ImageSquare className="size-5 text-primary-500" />
                         Your images
                     </DialogTitle>
                 </DialogHeader>
 
-                <div className="relative">
-                    <MagnifyingGlass className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-gray-400" />
-                    <Input
-                        className="pl-8"
-                        placeholder="Search by file name"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                    />
-                </div>
+                <SearchField
+                    fill
+                    placeholder="Search by file name"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                />
 
                 <div className="max-h-96 overflow-y-auto">
                     {isLoading ? (

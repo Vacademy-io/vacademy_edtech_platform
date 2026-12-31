@@ -6,9 +6,10 @@ import { useDoubtFilters } from '../../-stores/filter-store';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { Button } from '@/components/ui/button';
-import { CalendarBlank } from '@phosphor-icons/react';
 import type { DateRange } from 'react-day-picker';
 import { useTranslation } from 'react-i18next';
+import { formatDate } from '@/lib/formatters';
+import { FilterTrigger } from '@/components/design-system/filter-trigger';
 
 const CUSTOM_VALUE = 'custom';
 
@@ -28,7 +29,7 @@ const parseYMD = (value: string | undefined): Date | undefined => {
 
 const formatDisplay = (date: Date | undefined, locale: string) => {
     if (!date) return '';
-    return date.toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' });
+    return formatDate(date);
 };
 
 function getDatesFromValue(value: string): [string, string] {
@@ -100,25 +101,16 @@ export const DateFilter = () => {
 
     return (
         <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-neutral-600">{t('label.date')}</span>
             <SelectChips
                 options={dateFilterList}
                 selected={selectedDisplay}
                 onChange={handleDateChange}
                 hasClearFilter={false}
-                className="min-w-40"
             />
             {isCustomSelected && (
                 <Popover open={customOpen} onOpenChange={setCustomOpen}>
                     <PopoverTrigger asChild>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="gap-2 rounded-full border-primary-200 bg-primary-50 text-primary-700 hover:bg-primary-100"
-                        >
-                            <CalendarBlank size={14} weight="duotone" />
-                            <span className="text-xs font-medium">{customLabel}</span>
-                        </Button>
+                        <FilterTrigger label={customLabel} active />
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0" align="start">
                         <Calendar

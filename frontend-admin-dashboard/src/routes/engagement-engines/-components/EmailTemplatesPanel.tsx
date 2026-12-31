@@ -8,11 +8,11 @@ import {
     EnvelopeSimple,
     Eye,
     PencilSimple,
-    Sparkle,
     Trash,
     Warning,
     XCircle,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { Card } from '@/components/ui/card';
@@ -36,6 +36,7 @@ import {
     type EmailTemplateStatus,
     type GenerateMode,
 } from '../-types/templates';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 
@@ -120,7 +121,7 @@ export function EmailTemplatesPanel({
                     disable={m.generate.isPending}
                     onClick={() => setGenerate({ mode: 'NEW' })}
                 >
-                    <Sparkle className="me-1 size-4" />
+                    <AiMark className="size-4" />
                     {m.generate.isPending ? t('generate.generating') : t('actions.generateWithAi')}
                 </MyButton>
             }
@@ -129,7 +130,7 @@ export function EmailTemplatesPanel({
                 <p className="text-neutral-600">
                     <span className="text-body">{t('email.subheading')}</span>
                 </p>
-                <p className="rounded-lg bg-info-50 p-2 text-info-700">
+                <p className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-neutral-700">
                     <span className="text-caption">
                         {t(`email.modes.${emailMode ?? 'FREE_WRITE'}`)}
                     </span>
@@ -147,12 +148,10 @@ export function EmailTemplatesPanel({
                 )}
 
                 {!isLoading && !isError && (templates?.length ?? 0) === 0 && (
-                    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-neutral-200 p-8 text-center">
-                        <EnvelopeSimple size={28} className="text-neutral-300" />
-                        <p className="max-w-md text-neutral-500">
-                            <span className="text-body">{t('email.emptyState')}</span>
-                        </p>
-                    </div>
+                    <EmptyState
+                        compact
+                        title={t('email.emptyState')}
+                    />
                 )}
 
                 {(templates?.length ?? 0) > 0 && (
@@ -263,7 +262,7 @@ function EmailTemplateCard({
                 <Chip label={t(`generate.languages.${tpl.language}`)} />
                 {tpl.purpose && <Chip label={tpl.purpose} />}
             </div>
-            <span className="font-mono text-caption text-neutral-400">{tpl.name}</span>
+            <span className="font-mono text-caption text-neutral-500">{tpl.name}</span>
             <div className="rounded-lg border border-neutral-100 bg-neutral-50 p-3">
                 <p className="font-semibold text-neutral-800">
                     <span className="text-body">{tpl.subject}</span>
@@ -293,15 +292,15 @@ function EmailTemplateCard({
                     <span className="text-caption">{i.message}</span>
                 </p>
             ))}
-            {tpl.rationale && <p className="text-caption italic text-neutral-400">{tpl.rationale}</p>}
+            {tpl.rationale && <p className="text-caption italic text-neutral-500">{tpl.rationale}</p>}
 
             <div className="mt-auto flex flex-wrap items-center gap-2">
                 <MyButton buttonType="secondary" scale="small" onClick={onPreview}>
-                    <Eye className="me-1 size-3.5" /> {t('actions.preview')}
+                    <Eye className="size-3.5" /> {t('actions.preview')}
                 </MyButton>
                 {(reviewable || tpl.status === 'APPROVED') && (
                     <MyButton buttonType="secondary" scale="small" disable={busy} onClick={onEdit}>
-                        <PencilSimple className="me-1 size-3.5" />
+                        <PencilSimple className="size-3.5" />
                         {tpl.status === 'APPROVED' ? t('actions.editNewVersion') : t('actions.edit')}
                     </MyButton>
                 )}
@@ -312,17 +311,17 @@ function EmailTemplateCard({
                         disable={busy || blocking.length > 0}
                         onClick={onApprove}
                     >
-                        <Check className="me-1 size-3.5" /> {t('actions.approve')}
+                        <Check className="size-3.5" /> {t('actions.approve')}
                     </MyButton>
                 )}
                 {reviewable && (
                     <MyButton buttonType="secondary" scale="small" disable={busy} onClick={onRegenerate}>
-                        <ArrowsCounterClockwise className="me-1 size-3.5" /> {t('actions.regenerate')}
+                        <ArrowsCounterClockwise className="size-3.5" /> {t('actions.regenerate')}
                     </MyButton>
                 )}
                 {active && (
                     <MyButton buttonType="secondary" scale="small" disable={busy} onClick={onMoreLikeThis}>
-                        <Copy className="me-1 size-3.5" /> {t('actions.moreLikeThis')}
+                        <Copy className="size-3.5" /> {t('actions.moreLikeThis')}
                     </MyButton>
                 )}
                 {active && (
@@ -332,7 +331,7 @@ function EmailTemplateCard({
                         disable={busy}
                         onClick={() => setConfirmArchive(true)}
                     >
-                        <Archive className="me-1 size-3.5" /> {t('actions.archive')}
+                        <Archive className="size-3.5" /> {t('actions.archive')}
                     </MyButton>
                 )}
             </div>
@@ -451,25 +450,25 @@ function EditEmailTemplateDialog({
             <div className="grid gap-4 overflow-y-auto p-1 lg:grid-cols-2">
                 <div className="flex flex-col gap-3">
                     {tpl.status === 'APPROVED' && (
-                        <p className="rounded-lg bg-info-50 p-2 text-caption text-info-700">{t('edit.newVersionNote')}</p>
+                        <p className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-caption text-neutral-700">{t('edit.newVersionNote')}</p>
                     )}
                     <div>
-                        <label className="mb-1 block text-caption text-neutral-500">{t('edit.title')}</label>
-                        <Input value={title} maxLength={255} onChange={(e) => setTitle(e.target.value)} />
+                        <label className="mb-1 block text-caption font-medium text-neutral-600">{t('edit.title')}</label>
+                        <Input aria-label={t('edit.title')} value={title} maxLength={255} onChange={(e) => setTitle(e.target.value)} />
                     </div>
                     <div>
-                        <label className="mb-1 block text-caption text-neutral-500">{t('edit.subject')}</label>
-                        <Input value={subject} maxLength={150} onChange={(e) => setSubject(e.target.value)} />
+                        <label className="mb-1 block text-caption font-medium text-neutral-600">{t('edit.subject')}</label>
+                        <Input aria-label={t('edit.subject')} value={subject} maxLength={150} onChange={(e) => setSubject(e.target.value)} />
                     </div>
                     <div>
-                        <label className="mb-1 block text-caption text-neutral-500">{t('edit.preheader')}</label>
-                        <Input value={preheader} maxLength={255} onChange={(e) => setPreheader(e.target.value)} />
+                        <label className="mb-1 block text-caption font-medium text-neutral-600">{t('edit.preheader')}</label>
+                        <Input aria-label={t('edit.preheader')} value={preheader} maxLength={255} onChange={(e) => setPreheader(e.target.value)} />
                     </div>
                     <div>
-                        <label className="mb-1 block text-caption text-neutral-500">
+                        <label className="mb-1 block text-caption font-medium text-neutral-600">
                             {t('edit.body', { example: '{{first_name}}' })}
                         </label>
-                        <Textarea
+                        <Textarea aria-label={t('edit.body', { example: '{{first_name}}' })}
                             rows={10}
                             className="font-mono"
                             value={body}

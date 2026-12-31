@@ -1,5 +1,5 @@
 {
-    "deletedSuccess": "Course deleted successfully",
+    "deletedSuccess": "Course deleted",
     "deleteFailed": "Failed to delete course",
     "exploreTerm": "Explore {{term}}",
     "tabs": {
@@ -12,7 +12,7 @@
     "tryAddingNewTerm": "Try adding a new {{term}}.",
     "courseSettings": "Course settings",
     "createTermWithAI": "Create {{term}} with AI",
-    "exploreSubtitle": "Effortlessly organize, upload, and track educational resources in one place.",
+    "exploreSubtitle": "Everything you teach, and who can open it.",
     "noTermFoundForTab": "No {{term}} found for this tab.",
     "noTermFoundForFilters": "No {{term}} found for the applied filters."
 }

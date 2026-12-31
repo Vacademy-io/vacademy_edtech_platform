@@ -15,6 +15,7 @@ import {
     type DraftSection,
 } from '../-utils/survey-draft';
 import { fieldTypeOf, questionFromDialog } from '../-utils/survey-fields';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /** Everything the dialog offers except file upload, which a survey cannot collect. */
 const SUPPORTED_TYPES: CustomFieldType[] = [
@@ -54,14 +55,11 @@ export function SurveyDetailsFields({ section, onChange, problems, atLimit }: Pr
     const names = fields.map((q) => q.title);
 
     return (
-        <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4">
-            <div className="flex flex-col">
-                <h2 className="text-subtitle font-semibold text-neutral-800">
-                    {t('details.title')}
-                </h2>
-                <p className="text-caption text-neutral-500">{t('details.subtitle')}</p>
-            </div>
-
+        <SectionCard
+            title={t('details.title')}
+            description={t('details.subtitle')}
+            bodyClassName="flex flex-col gap-3"
+        >
             {fields.length > 0 ? <FormFieldRowHeader /> : null}
             <Sortable
                 value={fields.map((q) => ({ id: q.key }))}
@@ -133,7 +131,7 @@ export function SurveyDetailsFields({ section, onChange, problems, atLimit }: Pr
                         existingFieldNames={names}
                         trigger={
                             <MyButton type="button" buttonType="secondary" scale="medium">
-                                <Plus className="me-1 size-4" />
+                                <Plus className="size-4" />
                                 {t('details.add')}
                             </MyButton>
                         }
@@ -173,6 +171,6 @@ export function SurveyDetailsFields({ section, onChange, problems, atLimit }: Pr
                     }}
                 />
             ) : null}
-        </div>
+        </SectionCard>
     );
 }

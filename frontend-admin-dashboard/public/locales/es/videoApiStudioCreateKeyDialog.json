@@ -12,7 +12,7 @@
     "cancelButton": "Cancelar",
     "generatingButton": "Generando...",
     "generateButton": "Generar clave",
-    "saveKeyWarningTitle": "⚠️ ¡Guarda esta clave ahora!",
+    "saveKeyWarningTitle": "¡Guarda esta clave ahora!",
     "saveKeyWarningDescription": "Esta es la única vez que verás la clave completa. Guárdala de forma segura.",
     "yourApiKeyLabel": "Tu clave de API",
     "doneButton": "Listo"

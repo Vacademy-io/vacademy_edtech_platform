@@ -6,14 +6,12 @@ import { toast } from 'sonner';
 import {
     DotsThreeVertical,
     DownloadSimple,
-    MagnifyingGlass,
     PencilSimple,
     Plus,
     UploadSimple,
     Warning,
 } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
 import { MyPagination } from '@/components/design-system/pagination';
 import { MyTable } from '@/components/design-system/table';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -49,6 +47,7 @@ import { useProducts } from '@/routes/commerce/-shared/commerce-hooks';
 import type { ProductStatus, ProductSummary } from '@/routes/commerce/-shared/commerce-types';
 import { priceRange, productWarnings, serverFilterSupport } from '@/routes/commerce/-shared/product-list';
 import { ProductBulkBar } from './ProductBulkBar';
+import { SearchField } from '@/components/design-system/search-field';
 
 /** 50 rows a page. */
 const PAGE_SIZE = 50;
@@ -360,23 +359,16 @@ function ProductsListContent({ openProduct }: { openProduct: (productId: string)
     return (
         <>
             <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3">
-                <div className="relative">
-                    <MagnifyingGlass
-                        size={16}
-                        className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-                    />
-                    <MyInput
-                        inputType="search"
-                        input={search}
-                        onChangeFunction={(event) => setSearch(event.target.value)}
-                        onKeyDown={(event) => {
+                <SearchField
+                    type="search"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    onKeyDown={(event) => {
                             if (event.key === 'Enter') void openSingleMatch();
                         }}
-                        inputPlaceholder={t('products.searchPlaceholder')}
-                        aria-label={t('products.searchPlaceholder')}
-                        className="ps-9 sm:w-full"
-                    />
-                </div>
+                    placeholder={t('products.searchPlaceholder')}
+                    aria-label={t('products.searchPlaceholder')}
+                />
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                     <PlainSelect
                         label={t('products.filters.status')}

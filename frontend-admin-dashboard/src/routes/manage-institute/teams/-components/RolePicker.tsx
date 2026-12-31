@@ -101,7 +101,7 @@ export function RolePicker({
                     className={`text-body ${cn(
                         'inline-flex h-9 items-center gap-2 rounded-full border px-3 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60',
                         selected
-                            ? 'border-primary-400 bg-primary-50 text-primary-600'
+                            ? 'border-primary-300 bg-primary-50 text-primary-700'
                             : 'border-neutral-300 bg-white text-neutral-700 hover:border-neutral-400'
                     )}`}
                 >
@@ -120,7 +120,7 @@ export function RolePicker({
                 className={cn(
                     'flex items-start gap-3 rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60',
                     selected
-                        ? 'border-primary-400 bg-primary-50 ring-1 ring-primary-400'
+                        ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                         : 'border-neutral-200 bg-white hover:border-neutral-300 hover:bg-neutral-50'
                 )}
             >
@@ -151,11 +151,11 @@ export function RolePicker({
         <div className="flex flex-col gap-4">
             <div>
                 <div className="mb-2 flex items-center justify-between gap-3">
-                    <span className="text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                    <span className="text-caption font-medium text-neutral-500">
                         {t('roles.builtInGroup')}
                     </span>
                     {value.length > 0 && (
-                        <span className="rounded-full bg-primary-50 px-2.5 py-0.5 text-caption font-semibold text-primary-600">
+                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                             {t('roles.selectedCount', { count: value.length })}
                         </span>
                     )}
@@ -165,9 +165,9 @@ export function RolePicker({
 
             <div>
                 <div className="mb-2 flex items-center justify-between gap-3">
-                    <span className="text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                    <span className="text-caption font-medium text-neutral-500">
                         {t('roles.customGroup')}
-                        <span className="ms-1 font-normal normal-case tracking-normal text-neutral-400">
+                        <span className="ms-1 font-normal normal-case tracking-normal text-neutral-500">
                             {t('roles.customGroupHint')}
                         </span>
                     </span>
@@ -176,7 +176,7 @@ export function RolePicker({
                 {custom.length > 0 ? (
                     <div className={groupClass}>{custom.map(renderOption)}</div>
                 ) : (
-                    <p className="rounded-lg border border-dashed border-neutral-200 px-3 py-2.5 text-caption text-neutral-500">
+                    <p className="py-2.5 text-caption text-neutral-500">
                         {t('roles.noCustomRoles')}
                     </p>
                 )}

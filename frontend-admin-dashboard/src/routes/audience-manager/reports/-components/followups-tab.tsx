@@ -16,33 +16,17 @@ import { useNavigate } from '@tanstack/react-router';
 import { PerLeadExports } from './per-lead-exports';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import {
-    Alarm,
-    CalendarCheck,
-    CaretRight,
-    ClipboardText,
-    Users,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { CaretRight, WarningCircle } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import {
     fetchFollowupAging,
     followupAgingQueryKey,
     type FollowupAgingBucketKey,
 } from '../-services/get-crm-reports';
-import {
-    BreakdownBar,
-    EmptyHint,
-    ExportWithColumnPickerButton,
-    KpiCard,
-    ReportErrorState,
-    ReportSection,
-    ReportTabSkeleton,
-    SortableHeader,
-    avatarPalette,
-    fmtNumber,
-    type ReportTabProps,
-} from './report-shared';
+import { BreakdownBar, EmptyHint, ExportWithColumnPickerButton, ReportErrorState, ReportSection, ReportTabSkeleton, SortableHeader, fmtNumber, type ReportTabProps } from './report-shared';
+import { Stat, StatStrip, type StatTone } from '@/components/design-system/stat-strip';
+import { Initials } from '@/components/design-system/initials';
+import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components/ui/table';
 
 /** Where counsellor rows drill through to. */
 const FOLLOW_UPS_ROUTE = '/audience-manager/follow-ups' as const;
@@ -60,14 +44,14 @@ function buildBucketMeta(
     t: TFunction
 ): Record<
     FollowupAgingBucketKey,
-    { label: string; tone: 'warning' | 'danger' | 'info' | 'primary' | 'default' }
+    { label: string; tone: StatTone }
 > {
     return {
         DUE_TODAY: { label: t('buckets.dueToday'), tone: 'warning' },
         OVERDUE_1_3: { label: t('buckets.overdue1to3'), tone: 'danger' },
         OVERDUE_3_7: { label: t('buckets.overdue3to7'), tone: 'danger' },
         OVERDUE_7_PLUS: { label: t('buckets.overdue7plus'), tone: 'danger' },
-        UPCOMING: { label: t('buckets.upcoming'), tone: 'info' },
+        UPCOMING: { label: t('buckets.upcoming'), tone: 'neutral' },
     };
 }
 
@@ -159,30 +143,20 @@ export function FollowupsTab({
                 audienceId={audienceId}
             />
             {/* Aging bucket tiles */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <StatStrip columns={5}>
                 {BUCKET_ORDER.map((key) => (
-                    <KpiCard
+                    <Stat
                         key={key}
                         label={BUCKET_META[key].label}
                         value={fmtNumber(bucketCount(key))}
-                        tone={bucketCount(key) > 0 ? BUCKET_META[key].tone : 'default'}
-                        icon={
-                            key === 'UPCOMING' ? (
-                                <CalendarCheck size={20} weight="bold" />
-                            ) : key === 'DUE_TODAY' ? (
-                                <Alarm size={20} weight="bold" />
-                            ) : (
-                                <WarningCircle size={20} weight="bold" />
-                            )
-                        }
+                        tone={BUCKET_META[key].tone}
                     />
                 ))}
-            </div>
+            </StatStrip>
 
             {/* Per-counsellor aging table */}
             <ReportSection
                 title={t('section.agingByCounsellor')}
-                icon={<Users size={18} />}
                 actions={
                     <ExportWithColumnPickerButton
                         filename={`followup-aging_${new Date().toISOString().slice(0, 10)}.csv`}
@@ -213,10 +187,9 @@ export function FollowupsTab({
                 {rows.length === 0 ? (
                     <EmptyHint message={t('empty.noOpenFollowups')} />
                 ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
-                            <thead>
-                                <tr className="border-b border-neutral-200 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600 whitespace-nowrap">
+                    <Table flush>
+                            <TableHeader>
+                                <TableRow className="whitespace-nowrap">
                                     <SortableHeader
                                         label={t('table.headers.counsellor')}
                                         sortKey="name"
@@ -267,27 +240,20 @@ export function FollowupsTab({
                                         dir={sortDir}
                                         onClick={toggleSort}
                                     />
-                                </tr>
-                            </thead>
-                            <tbody>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {rows.map((r) => {
                                     const name = r.name ?? r.user_id;
                                     return (
-                                        <tr
+                                        <TableRow
                                             key={r.user_id}
-                                            className="group cursor-pointer border-b border-neutral-100 last:border-0 hover:bg-neutral-50"
+                                            className="group cursor-pointer"
                                             onClick={() => drill(r.user_id)}
                                         >
-                                            <td className="py-3 pr-3">
+                                            <TableCell>
                                                 <div className="flex items-center gap-2">
-                                                    <div
-                                                        className={cn(
-                                                            'flex size-8 items-center justify-center rounded-full text-xs font-semibold',
-                                                            avatarPalette(name)
-                                                        )}
-                                                    >
-                                                        {(name || '?').charAt(0).toUpperCase()}
-                                                    </div>
+                                                    <Initials name={name} className="size-8" />
                                                     <span className="flex items-center gap-1 font-medium text-neutral-900">
                                                         {name}
                                                         <CaretRight
@@ -296,25 +262,25 @@ export function FollowupsTab({
                                                         />
                                                     </span>
                                                 </div>
-                                            </td>
-                                            <td className="py-3 pr-3 text-right text-neutral-800">
+                                            </TableCell>
+                                            <TableCell className="text-end">
                                                 {r.due_today > 0 ? (
-                                                    <span className="font-medium text-amber-700">
+                                                    <span className="font-medium text-warning-700">
                                                         {r.due_today}
                                                     </span>
                                                 ) : (
-                                                    <span className="text-neutral-400">0</span>
+                                                    <span className="text-neutral-500">0</span>
                                                 )}
-                                            </td>
+                                            </TableCell>
                                             <OverdueCell value={r.overdue_1_3} />
                                             <OverdueCell value={r.overdue_3_7} />
                                             <OverdueCell value={r.overdue_7_plus} strong />
-                                            <td className="py-3 pr-3 text-right text-neutral-800">
+                                            <TableCell className="text-end">
                                                 {r.upcoming}
-                                            </td>
-                                            <td className="py-3 pr-3 text-right">
+                                            </TableCell>
+                                            <TableCell className="text-end">
                                                 {r.oldest_overdue_days != null ? (
-                                                    <span className="inline-flex items-center gap-1 font-medium text-red-600">
+                                                    <span className="inline-flex items-center gap-1 font-medium text-danger-600">
                                                         <WarningCircle size={12} weight="fill" />
                                                         {t('table.oldestOverdueValue', {
                                                             count: r.oldest_overdue_days,
@@ -323,18 +289,17 @@ export function FollowupsTab({
                                                 ) : (
                                                     <span className="text-neutral-400">—</span>
                                                 )}
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     );
                                 })}
-                            </tbody>
-                        </table>
-                    </div>
+                            </TableBody>
+                        </Table>
                 )}
             </ReportSection>
 
             {/* Closure reasons */}
-            <ReportSection title={t('section.closureReasons')} icon={<ClipboardText size={18} />}>
+            <ReportSection title={t('section.closureReasons')}>
                 {(report?.closure_reasons ?? []).length === 0 ? (
                     <EmptyHint message={t('empty.noClosures')} />
                 ) : (
@@ -345,7 +310,6 @@ export function FollowupsTab({
                                 label={r.reason}
                                 count={r.count}
                                 total={totalClosureCount}
-                                colorClass="bg-primary-500"
                             />
                         ))}
                     </div>
@@ -358,14 +322,14 @@ export function FollowupsTab({
 /** Overdue count cell — red when non-zero, muted zero otherwise. */
 function OverdueCell({ value, strong }: { value: number; strong?: boolean }) {
     return (
-        <td className="py-3 pr-3 text-right">
+        <TableCell className="text-end">
             {value > 0 ? (
-                <span className={cn('text-red-600', strong ? 'font-semibold' : 'font-medium')}>
+                <span className={cn('text-danger-600', strong ? 'font-semibold' : 'font-medium')}>
                     {value}
                 </span>
             ) : (
-                <span className="text-neutral-400">0</span>
+                <span className="text-neutral-500">0</span>
             )}
-        </td>
+        </TableCell>
     );
 }

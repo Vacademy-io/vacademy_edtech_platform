@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -9,6 +8,7 @@ import { GET_INSITITUTE_SETTINGS, SYNC_MAX_SESSIONS } from '@/constants/urls';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SectionCard } from '@/components/design-system/section-card';
 
 // Fetch school settings
 const fetchSettings = async () => {
@@ -91,33 +91,31 @@ export default function MaxActiveSessionsSetting() {
     }
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="text-lg">{t('card.title')}</CardTitle>
-                <CardDescription>{t('card.description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                <div className="space-y-2">
-                    <Label htmlFor="max-active-sessions">{t('field.label')}</Label>
-                    <Input
-                        id="max-active-sessions"
-                        type="number"
-                        min={0}
-                        value={maxActiveSessions}
-                        onChange={(e) => setMaxActiveSessions(Number(e.target.value))}
-                    />
-                    <p className="text-sm text-muted-foreground">{t('field.hint')}</p>
-                </div>
-                <div className="flex justify-end gap-3 border-t pt-4">
-                    <MyButton
-                        buttonType="primary"
-                        onClick={handleSave}
-                        disabled={updateMutation.isPending}
-                    >
-                        {updateMutation.isPending ? t('button.saving') : t('button.save')}
-                    </MyButton>
-                </div>
-            </CardContent>
-        </Card>
+        <SectionCard
+            title={t('card.title')}
+            description={t('card.description')}
+            bodyClassName="space-y-4"
+        >
+            <div className="space-y-2">
+                <Label htmlFor="max-active-sessions">{t('field.label')}</Label>
+                <Input
+                    id="max-active-sessions"
+                    type="number"
+                    min={0}
+                    value={maxActiveSessions}
+                    onChange={(e) => setMaxActiveSessions(Number(e.target.value))}
+                />
+                <p className="text-sm text-muted-foreground">{t('field.hint')}</p>
+            </div>
+            <div className="flex justify-end gap-3 border-t pt-4">
+                <MyButton
+                    buttonType="primary"
+                    onClick={handleSave}
+                    disabled={updateMutation.isPending}
+                >
+                    {updateMutation.isPending ? t('button.saving') : t('button.save')}
+                </MyButton>
+            </div>
+        </SectionCard>
     );
 }

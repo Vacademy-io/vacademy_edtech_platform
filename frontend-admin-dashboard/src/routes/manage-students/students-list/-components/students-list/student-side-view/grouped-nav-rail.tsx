@@ -69,7 +69,7 @@ export const GroupedNavRail = ({
                 <div key={group} className="flex flex-col gap-0.5">
                     {/* Handoff group label: ~10.5px / 700 / wide tracking /
                         uppercase / muted. Sits in 0 10px 6px padding. */}
-                    <div className="px-2.5 pb-1.5 text-caption font-bold uppercase tracking-widest text-muted-foreground">
+                    <div className="px-2.5 pb-1.5 text-caption font-medium text-muted-foreground">
                         {t(`group.${group}`)}
                     </div>
                     {items.map((item) => {
@@ -89,13 +89,13 @@ export const GroupedNavRail = ({
                                 className={cn(
                                     'flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400',
                                     isActive
-                                        ? 'bg-primary-500 text-white shadow-sm'
+                                        ? 'bg-primary-50 text-primary-700'
                                         : 'text-card-foreground hover:bg-primary-50 hover:text-primary-700'
                                 )}
                             >
                                 <Icon
                                     className="size-4 shrink-0"
-                                    weight={isActive ? 'fill' : 'duotone'}
+                                    weight={isActive ? 'fill' : 'regular'}
                                 />
                                 <span className="truncate">{item.label}</span>
                             </button>

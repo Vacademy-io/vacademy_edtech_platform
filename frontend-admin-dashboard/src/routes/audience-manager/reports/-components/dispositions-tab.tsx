@@ -20,13 +20,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import {
-    ArrowsLeftRight,
-    ChartBarHorizontal,
-    ListBullets,
-    Phone,
-    TreeStructure,
-} from '@phosphor-icons/react';
+import { ListBullets, TreeStructure } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import {
     hasHierarchy,
@@ -53,6 +47,8 @@ import {
     fmtNumber,
     type ReportTabProps,
 } from './report-shared';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { codeToWords } from '@/lib/formatters';
 
 export function DispositionsTab({
     instituteId,
@@ -259,7 +255,6 @@ export function DispositionsTab({
             {/* ── Current status by counsellor (in-window cohort) ─────────── */}
             <ReportSection
                 title={t('sections.currentStatus.title')}
-                icon={<ChartBarHorizontal size={18} />}
                 actions={
                     <div className="flex items-center gap-2">
                         {subStatusToggle}
@@ -275,8 +270,7 @@ export function DispositionsTab({
                     <EmptyHint message={t('sections.currentStatus.emptyHint')} />
                 ) : (
                     <>
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
+                        <Table flush>
                                 {currentStatusMatrix ? (
                                     <StageMatrixHead
                                         stages={currentStatusMatrix.stages}
@@ -289,7 +283,7 @@ export function DispositionsTab({
                                             {
                                                 key: 'no-status',
                                                 label: t('table.noStatus'),
-                                                className: 'ps-3 text-end text-warning-600',
+                                                className: 'ps-3 text-end text-warning-700',
                                             },
                                             {
                                                 key: 'total',
@@ -299,30 +293,29 @@ export function DispositionsTab({
                                         ]}
                                     />
                                 ) : (
-                                <thead>
-                                    <tr className="border-b border-neutral-200 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600 whitespace-nowrap">
-                                        <th className="sticky left-0 z-10 bg-white py-2 pr-3 text-left">
+                                <TableHeader>
+                                    <TableRow className="whitespace-nowrap">
+                                        <TableHead className="sticky start-0 z-10 bg-white">
                                             {t('table.counsellor')}
-                                        </th>
+                                        </TableHead>
                                         {currentStatusCols.map((s) => (
                                             <StatusHeaderCell key={s.status_key} status={s} />
                                         ))}
-                                        <th className="whitespace-nowrap py-2.5 pl-3 text-right text-warning-600">
+                                        <TableHead className="whitespace-nowrap text-end">
                                             {t('table.noStatus')}
-                                        </th>
-                                        <th className="whitespace-nowrap py-2.5 ps-3 text-end">{t('table.total')}</th>
-                                    </tr>
-                                </thead>
+                                        </TableHead>
+                                        <TableHead className="whitespace-nowrap text-end">{t('table.total')}</TableHead>
+                                    </TableRow>
+                                </TableHeader>
                                 )}
-                                <tbody>
+                                <TableBody>
                                     {currentStatusRows.map((r) => (
-                                        <tr
+                                        <TableRow
                                             key={r.user_id}
-                                            className="border-b border-neutral-100 last:border-0 hover:bg-neutral-50"
                                         >
-                                            <td className="sticky left-0 z-10 min-w-48 bg-white py-3 pr-3 font-medium text-neutral-900">
+                                            <TableCell className="sticky start-0 z-10 min-w-48 bg-white font-medium text-neutral-900 group-hover/row:bg-neutral-50">
                                                 {actorName(r)}
-                                            </td>
+                                            </TableCell>
                                             {currentStatusMatrix ? (
                                                 <StageMatrixCells
                                                     stages={currentStatusMatrix.stages}
@@ -338,25 +331,24 @@ export function DispositionsTab({
                                                     />
                                                 ))
                                             )}
-                                            <td
+                                            <TableCell
                                                 className={cn(
-                                                    'py-3 pl-3 text-right tabular-nums font-semibold',
+                                                    'text-end font-semibold',
                                                     (r.no_status_count ?? 0) > 0
-                                                        ? 'text-warning-600'
-                                                        : 'text-neutral-300'
+                                                        ? 'text-warning-700'
+                                                        : 'text-neutral-500'
                                                 )}
                                             >
                                                 {r.no_status_count ?? 0}
-                                            </td>
-                                            <td className="py-3 pl-3 text-right font-semibold text-neutral-900">
+                                            </TableCell>
+                                            <TableCell className="text-end font-semibold text-neutral-900">
                                                 {fmtNumber(r.total_leads)}
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     ))}
-                                </tbody>
-                            </table>
-                        </div>
-                        <p className="text-xs text-neutral-500">
+                                </TableBody>
+                            </Table>
+                        <p className="text-caption text-neutral-500">
                             {t('sections.currentStatus.description')}{' '}
                             {!currentStatusMatrix &&
                                 currentStatusCols.length < statuses.length &&
@@ -371,7 +363,6 @@ export function DispositionsTab({
             {/* ── Status changes by counsellor ────────────────────────────── */}
             <ReportSection
                 title={t('sections.statusChanges.title')}
-                icon={<ArrowsLeftRight size={18} />}
                 actions={
                     <div className="flex items-center gap-2">
                         {subStatusToggle}
@@ -387,8 +378,7 @@ export function DispositionsTab({
                     <EmptyHint message={t('sections.statusChanges.emptyHint')} />
                 ) : (
                     <>
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
+                        <Table flush>
                                 {statusChangeMatrix ? (
                                     <StageMatrixHead
                                         stages={statusChangeMatrix.stages}
@@ -406,35 +396,34 @@ export function DispositionsTab({
                                             {
                                                 key: 'pending',
                                                 label: t('table.pending'),
-                                                className: 'ps-3 text-end text-warning-600',
+                                                className: 'ps-3 text-end text-warning-700',
                                             },
                                         ]}
                                     />
                                 ) : (
-                                <thead>
-                                    <tr className="border-b border-neutral-200 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600 whitespace-nowrap">
-                                        <th className="sticky left-0 z-10 bg-white py-2 pr-3 text-left">
+                                <TableHeader>
+                                    <TableRow className="whitespace-nowrap">
+                                        <TableHead className="sticky start-0 z-10 bg-white">
                                             {t('table.counsellor')}
-                                        </th>
+                                        </TableHead>
                                         {statusChangeCols.map((s) => (
                                             <StatusHeaderCell key={s.status_key} status={s} />
                                         ))}
-                                        <th className="whitespace-nowrap py-2.5 ps-3 text-end">{t('table.total')}</th>
-                                        <th className="whitespace-nowrap py-2.5 pl-3 text-right text-warning-600">
+                                        <TableHead className="whitespace-nowrap text-end">{t('table.total')}</TableHead>
+                                        <TableHead className="whitespace-nowrap text-end">
                                             {t('table.pending')}
-                                        </th>
-                                    </tr>
-                                </thead>
+                                        </TableHead>
+                                    </TableRow>
+                                </TableHeader>
                                 )}
-                                <tbody>
+                                <TableBody>
                                     {statusRows.map((r) => (
-                                        <tr
+                                        <TableRow
                                             key={r.user_id}
-                                            className="border-b border-neutral-100 last:border-0 hover:bg-neutral-50"
                                         >
-                                            <td className="sticky left-0 z-10 min-w-48 bg-white py-3 pr-3 font-medium text-neutral-900">
+                                            <TableCell className="sticky start-0 z-10 min-w-48 bg-white font-medium text-neutral-900 group-hover/row:bg-neutral-50">
                                                 {actorName(r)}
-                                            </td>
+                                            </TableCell>
                                             {statusChangeMatrix ? (
                                                 <StageMatrixCells
                                                     stages={statusChangeMatrix.stages}
@@ -450,25 +439,24 @@ export function DispositionsTab({
                                                     />
                                                 ))
                                             )}
-                                            <td className="py-3 pl-3 text-right font-semibold text-neutral-900">
+                                            <TableCell className="text-end font-semibold text-neutral-900">
                                                 {fmtNumber(r.total_changes)}
-                                            </td>
-                                            <td
+                                            </TableCell>
+                                            <TableCell
                                                 className={cn(
-                                                    'py-3 pl-3 text-right tabular-nums font-semibold',
+                                                    'text-end font-semibold',
                                                     (r.pending_count ?? 0) > 0
-                                                        ? 'text-warning-600'
-                                                        : 'text-neutral-300'
+                                                        ? 'text-warning-700'
+                                                        : 'text-neutral-500'
                                                 )}
                                             >
                                                 {r.pending_count ?? 0}
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     ))}
-                                </tbody>
-                            </table>
-                        </div>
-                        <p className="text-xs text-neutral-500">
+                                </TableBody>
+                            </Table>
+                        <p className="text-caption text-neutral-500">
                             {t('sections.statusChanges.description')}{' '}
                             {!statusChangeMatrix &&
                                 statusChangeCols.length < statuses.length &&
@@ -483,7 +471,6 @@ export function DispositionsTab({
             {/* ── Call outcomes by counsellor ─────────────────────────────── */}
             <ReportSection
                 title={t('sections.callOutcomes.title')}
-                icon={<Phone size={18} />}
                 actions={
                     <ExportWithColumnPickerButton
                         filename={`dispositions-call-outcomes_${fromDate}_${toDate}.csv`}
@@ -496,42 +483,39 @@ export function DispositionsTab({
                     <EmptyHint message={t('sections.callOutcomes.emptyHint')} />
                 ) : (
                     <>
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
-                                <thead>
-                                    <tr className="border-b border-neutral-200 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600 whitespace-nowrap">
-                                        <th className="sticky left-0 z-10 bg-white py-2 pr-3 text-left">
+                        <Table flush>
+                                <TableHeader>
+                                    <TableRow className="whitespace-nowrap">
+                                        <TableHead className="sticky start-0 z-10 bg-white">
                                             {t('table.counsellor')}
-                                        </th>
+                                        </TableHead>
                                         {outcomeKeys.map((k) => (
-                                            <th key={k} className="whitespace-nowrap py-2.5 pl-5 text-right">
+                                            <TableHead key={k} className="whitespace-nowrap text-end">
                                                 {outcomeLabel(k)}
-                                            </th>
+                                            </TableHead>
                                         ))}
-                                        <th className="whitespace-nowrap py-2.5 ps-3 text-end">{t('table.total')}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
+                                        <TableHead className="whitespace-nowrap text-end">{t('table.total')}</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
                                     {outcomeRows.map((r) => (
-                                        <tr
+                                        <TableRow
                                             key={r.user_id}
-                                            className="border-b border-neutral-100 last:border-0 hover:bg-neutral-50"
                                         >
-                                            <td className="sticky left-0 z-10 min-w-48 bg-white py-3 pr-3 font-medium text-neutral-900">
+                                            <TableCell className="sticky start-0 z-10 min-w-48 bg-white font-medium text-neutral-900 group-hover/row:bg-neutral-50">
                                                 {actorName(r)}
-                                            </td>
+                                            </TableCell>
                                             {outcomeKeys.map((k) => (
                                                 <CountCell key={k} value={r.outcomes[k] ?? 0} />
                                             ))}
-                                            <td className="py-3 pl-3 text-right font-semibold text-neutral-900">
+                                            <TableCell className="text-end font-semibold text-neutral-900">
                                                 {fmtNumber(outcomeTotal(r))}
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     ))}
-                                </tbody>
-                            </table>
-                        </div>
-                        <p className="text-xs text-neutral-400">
+                                </TableBody>
+                            </Table>
+                        <p className="text-caption text-neutral-500">
                             {t('sections.callOutcomes.description')}
                         </p>
                     </>
@@ -556,11 +540,11 @@ function StatusHeaderCell({
     className?: string;
 }) {
     return (
-        <th
+        <TableHead
             rowSpan={rowSpan}
             colSpan={colSpan}
             className={cn(
-                'whitespace-nowrap py-2.5 ps-5 text-end font-medium normal-case text-neutral-500',
+                'whitespace-nowrap text-end',
                 className
             )}
         >
@@ -572,21 +556,21 @@ function StatusHeaderCell({
                 />
                 <span className="text-neutral-700">{status.label || status.status_key}</span>
             </span>
-        </th>
+        </TableHead>
     );
 }
 
 /** A numeric matrix cell — zero is dimmed so non-zero counts pop. */
 function CountCell({ value }: { value: number }) {
     return (
-        <td
+        <TableCell
             className={cn(
-                'whitespace-nowrap py-3 pl-5 text-right tabular-nums',
-                value > 0 ? 'text-neutral-800' : 'text-neutral-300'
+                'whitespace-nowrap text-end',
+                value > 0 ? 'text-neutral-800' : 'text-neutral-500'
             )}
         >
             {value > 0 ? fmtNumber(value) : 0}
-        </td>
+        </TableCell>
     );
 }
 
@@ -709,23 +693,21 @@ function StageMatrixHead({
 }) {
     const twoRows = expanded && stages.some((s) => s.leaves.length > 0);
     const span = twoRows ? 2 : undefined;
-    const rowClass =
-        'text-start text-xs font-semibold uppercase tracking-wide text-neutral-600 whitespace-nowrap';
     return (
-        <thead>
-            <tr className={cn(rowClass, !twoRows && 'border-b border-neutral-200')}>
-                <th
+        <TableHeader>
+            <TableRow className="whitespace-nowrap">
+                <TableHead
                     rowSpan={span}
-                    className="sticky start-0 z-10 border-b border-neutral-200 bg-white py-2 pe-3 text-start"
+                    className="sticky start-0 z-10 bg-white"
                 >
                     {firstLabel}
-                </th>
+                </TableHead>
                 {stages.map((s) =>
                     expanded && s.leaves.length > 0 ? (
-                        <th
+                        <TableHead
                             key={s.key}
                             colSpan={s.leaves.length}
-                            className="whitespace-nowrap border-b border-neutral-100 pb-1 ps-5 pt-2.5 text-center font-semibold normal-case text-neutral-700"
+                            className="whitespace-nowrap text-center"
                         >
                             <span className="inline-flex items-center gap-1.5">
                                 {/* Catalog colour from API — isolated dynamic style. */}
@@ -735,7 +717,7 @@ function StageMatrixHead({
                                 />
                                 {s.label}
                             </span>
-                        </th>
+                        </TableHead>
                     ) : (
                         <StatusHeaderCell
                             key={s.key}
@@ -746,25 +728,25 @@ function StageMatrixHead({
                     )
                 )}
                 {trailing.map((c) => (
-                    <th
+                    <TableHead
                         key={c.key}
                         rowSpan={span}
-                        className={cn('whitespace-nowrap border-b border-neutral-200 py-2.5', c.className)}
+                        className={cn('whitespace-nowrap', c.className)}
                     >
                         {c.label}
-                    </th>
+                    </TableHead>
                 ))}
-            </tr>
+            </TableRow>
             {twoRows && (
-                <tr className={cn(rowClass, 'border-b border-neutral-200')}>
+                <TableRow className="whitespace-nowrap">
                     {stages.flatMap((s) =>
                         s.leaves.map((leaf) => (
-                            <th
+                            <TableHead
                                 key={`${s.key}:${leaf.key}:${leaf.bare}`}
-                                className="whitespace-nowrap py-1.5 ps-5 text-end font-medium normal-case text-neutral-500"
+                                className="whitespace-nowrap text-end"
                             >
                                 {leaf.bare ? (
-                                    <span className="italic text-neutral-400">{bareLabel}</span>
+                                    <span className="italic text-neutral-500">{bareLabel}</span>
                                 ) : (
                                     <span className="inline-flex items-center justify-end gap-1.5">
                                         {/* Catalog colour from API — isolated dynamic style. */}
@@ -778,12 +760,12 @@ function StageMatrixHead({
                                         <span className="text-neutral-600">{leaf.label}</span>
                                     </span>
                                 )}
-                            </th>
+                            </TableHead>
                         ))
                     )}
-                </tr>
+                </TableRow>
             )}
-        </thead>
+        </TableHeader>
     );
 }
 
@@ -830,14 +812,5 @@ function outcomeTotal(row: DispositionCallOutcomeRow): number {
     return Object.values(row.outcomes).reduce((sum, n) => sum + n, 0);
 }
 
-/**
- * Humanize a CALL_STATUS enum key for display — these are raw enum NAMES from
- * the timeline (e.g. CONNECTED, NO_ANSWER), so render them title-cased.
- */
-function outcomeLabel(key: string): string {
-    return key
-        .toLowerCase()
-        .split('_')
-        .map((w) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : w))
-        .join(' ');
-}
+/** A call outcome as people read it: NO_ANSWER is "No answer". */
+const outcomeLabel = codeToWords;

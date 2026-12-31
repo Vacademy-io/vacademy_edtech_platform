@@ -46,7 +46,7 @@ export function CbeEvaluationView({
                     })}
                 </span>
                 {evaluation.verdict && (
-                    <span className="rounded-md bg-neutral-100 px-2 py-1 text-caption text-neutral-700">
+                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                         {evaluation.verdict}
                     </span>
                 )}
@@ -57,7 +57,7 @@ export function CbeEvaluationView({
                 </p>
             )}
             {criteria.length > 0 && (
-                <div className="w-full overflow-x-auto rounded-md border border-neutral-200">
+                <div className="w-full overflow-x-auto rounded-xl border border-neutral-200">
                     <Table>
                         <TableHeader>
                             <TableRow>

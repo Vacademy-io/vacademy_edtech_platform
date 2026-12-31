@@ -1,6 +1,6 @@
 {
     "header": {
-        "title": "Pull Specific Questions",
+        "title": "Pick questions from a paper",
         "subtitle": "Tell us what you want, then drop a question paper. We'll pull exactly those questions out."
     },
     "sections": {
@@ -40,7 +40,6 @@
     },
     "generate": {
         "ctaLabel": "Pull questions",
-        "doneHeading": "Vsmart Organizer",
         "generatingTitle": "Pulling out the questions you asked for",
         "generatingSubtitle": "Reading and selecting the matching questions. Usually ~30 seconds."
     },
@@ -48,9 +47,6 @@
         "title": "Your recent pulls",
         "fallbackLabel": "Extracted set",
         "emptyHint": "Your extracted question sets will appear here. Tell us what you want above, then drop a file."
-    },
-    "tasksList": {
-        "heading": "Vsmart Organizer"
     },
     "errors": {
         "unsupportedFormat": "We can't read .{{ext}} files. Try PDF, Word, or PowerPoint.",

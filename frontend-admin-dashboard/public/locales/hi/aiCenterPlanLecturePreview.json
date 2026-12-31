@@ -1,9 +1,9 @@
 {
     "header": {
-        "title": "VSmart व्याख्यान पूर्वावलोकन"
+        "title": "लेक्चर योजना"
     },
     "labels": {
-        "lectureTitle": "📘 व्याख्यान शीर्षक: {{title}}",
+        "lectureTitle": "व्याख्यान शीर्षक: {{title}}",
         "level": "स्तर:",
         "modeOfTeaching": "शिक्षण का तरीका:",
         "lectureLanguage": "व्याख्यान की भाषा:",

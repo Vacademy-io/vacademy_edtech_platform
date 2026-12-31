@@ -1,8 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ChatsCircle, MagnifyingGlass, Trash, Warning } from '@phosphor-icons/react';
-import { Input } from '@/components/ui/input';
+import { ChatsCircle, Trash } from '@phosphor-icons/react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MyButton } from '@/components/design-system/button';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
@@ -10,6 +9,8 @@ import { ASSISTANT_SESSIONS, ASSISTANT_SESSION_VIEW } from '@/constants/urls';
 import { cn } from '@/lib/utils';
 import { formatChatTime, groupChatsByDay } from './assistant-format';
 import type { AssistantChatList, AssistantChatSummary } from './types';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
 
 /** Every history query starts with this key, so one invalidation refreshes them all. */
 export const ASSISTANT_CHATS_KEY = 'assistant-chats';
@@ -103,7 +104,7 @@ function ChatRow({
                             scale="small"
                             disable={deleting}
                             onClick={remove}
-                            className="bg-danger-600 hover:bg-danger-700 active:bg-danger-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700 active:bg-danger-700"
                         >
                             {t('assistant.panel.history.confirmDelete')}
                         </MyButton>
@@ -133,11 +134,11 @@ function ChatRow({
                 <ChatsCircle size={16} className="shrink-0 text-neutral-400" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate text-body text-neutral-800">{title}</span>
                 {current ? (
-                    <span className="shrink-0 rounded-full bg-primary-50 px-2 py-0.5 text-2xs font-medium text-primary-600">
+                    <span className="shrink-0 rounded-full bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-700">
                         {t('assistant.panel.history.current')}
                     </span>
                 ) : (
-                    <span className="shrink-0 text-2xs text-neutral-400">
+                    <span className="shrink-0 text-2xs text-neutral-500">
                         {formatChatTime(chat.last_active, i18n.language)}
                     </span>
                 )}
@@ -175,10 +176,7 @@ function ChatGroup({
     if (!chats.length) return null;
     return (
         <section aria-labelledby={headingId} className="flex flex-col gap-1">
-            <h3
-                id={headingId}
-                className="px-2 text-2xs font-semibold uppercase tracking-wide text-neutral-500"
-            >
+            <h3 id={headingId} className="px-2 text-caption font-medium text-neutral-500">
                 {heading}
             </h3>
             <ul className="flex flex-col gap-0.5">
@@ -237,19 +235,15 @@ export function AssistantHistoryList({
                 <label htmlFor={searchId} className="sr-only">
                     {t('assistant.panel.history.search')}
                 </label>
-                <MagnifyingGlass
-                    size={16}
-                    className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                    aria-hidden="true"
-                />
-                <Input
+
+                <SearchField
+                    fill
                     ref={searchRef}
                     id={searchId}
                     type="search"
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                     placeholder={t('assistant.panel.history.search')}
-                    className="ps-9"
                     maxLength={100}
                 />
             </div>
@@ -266,31 +260,30 @@ export function AssistantHistoryList({
                     ))}
                 </div>
             ) : chats.isError && !items.length ? (
-                <div className="flex flex-col items-center gap-3 py-8 text-center">
-                    <Warning size={24} className="text-danger-500" aria-hidden="true" />
-                    <p role="alert" className="text-caption text-neutral-600">
-                        {t('assistant.panel.history.error')}
-                    </p>
-                    <MyButton
-                        buttonType="secondary"
-                        scale="small"
-                        disable={chats.isFetching}
-                        onClick={() => void chats.refetch()}
-                    >
-                        {t('assistant.panel.history.retry')}
-                    </MyButton>
-                </div>
+                <EmptyState
+                    compact
+                    tone="danger"
+                    title={t('assistant.panel.history.error')}
+                    action={
+                        <MyButton
+                            buttonType="secondary"
+                            scale="small"
+                            disable={chats.isFetching}
+                            onClick={() => void chats.refetch()}
+                        >
+                            {t('assistant.panel.history.retry')}
+                        </MyButton>
+                    }
+                />
             ) : !items.length ? (
-                <div className="flex flex-col items-center gap-2 py-10 text-center">
-                    <span className="flex size-10 items-center justify-center rounded-full bg-neutral-100 text-neutral-400">
-                        <ChatsCircle size={20} aria-hidden="true" />
-                    </span>
-                    <p className="text-caption text-neutral-500" role="status">
-                        {query
+                <EmptyState
+                    compact
+                    title={
+                        query
                             ? t('assistant.panel.history.noMatches', { query })
-                            : t('assistant.panel.history.empty')}
-                    </p>
-                </div>
+                            : t('assistant.panel.history.empty')
+                    }
+                />
             ) : (
                 <>
                     <ChatGroup
@@ -340,10 +333,7 @@ export function RecentChatsCompact({
     return (
         <section aria-labelledby={headingId} className="flex flex-col gap-1">
             <div className="flex items-center justify-between gap-2 px-2">
-                <h3
-                    id={headingId}
-                    className="text-2xs font-semibold uppercase tracking-wide text-neutral-500"
-                >
+                <h3 id={headingId} className="text-caption font-medium text-neutral-500">
                     {t('assistant.panel.recentChats')}
                 </h3>
                 <button
@@ -379,7 +369,7 @@ export function RecentChatsCompact({
                                 <span className="min-w-0 flex-1 truncate text-caption text-neutral-700">
                                     {title}
                                 </span>
-                                <span className="shrink-0 text-2xs text-neutral-400">
+                                <span className="shrink-0 text-2xs text-neutral-500">
                                     {formatChatTime(chat.last_active, i18n.language)}
                                 </span>
                             </button>

@@ -212,7 +212,7 @@ export function RoleVisibilityDialog({
                     </ul>
                 )}
 
-                <DialogFooter className="flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <DialogFooter className="flex-col sm:items-center sm:justify-between">
                     <button
                         type="button"
                         className="text-left text-xs text-primary-500 hover:underline"

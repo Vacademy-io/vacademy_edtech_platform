@@ -1,4 +1,3 @@
-import EmptyInvitePage from '@/assets/svgs/empty-invite-page.svg';
 import { InviteCardMenuOptions } from './InviteCardMenuOptions';
 import { MyPagination } from '@/components/design-system/pagination';
 import { usePaginationState } from '@/hooks/pagination';
@@ -19,6 +18,8 @@ import { StudentSearchBox } from '@/components/common/student-search-box';
 import { MyButton } from '@/components/design-system/button';
 import { Funnel, X } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Invite = () => {
     const { t } = useTranslation('manageStudentsInvite');
@@ -155,18 +156,16 @@ export const Invite = () => {
     );
 
     return (
-        <div className="flex w-full flex-col gap-10">
-            <div className="flex items-center justify-between">
-                <p className="text-h3 font-semibold">
-                    {t('heading.linkList', {
-                        term: getTerminology(OtherTerms.Invite, SystemTerms.Invite),
-                    })}
-                </p>
-                <CreateInvite />
-            </div>
+        <div className="flex w-full flex-col gap-5">
+            <PageHeader
+                title={t('heading.linkList', {
+                    term: getTerminology(OtherTerms.Invite, SystemTerms.Invite),
+                })}
+                actions={<CreateInvite />}
+            />
 
             {/* Filters */}
-            <div className="rounded-xl border border-neutral-200/50 bg-gradient-to-r from-white to-neutral-50/30 p-4 shadow-sm">
+            <div className="rounded-xl border border-neutral-200/50 bg-card p-4">
                 <div className="flex flex-col gap-4">
                     <div className="w-full lg:max-w-md">
                         <StudentSearchBox
@@ -208,20 +207,20 @@ export const Invite = () => {
                                 buttonType="primary"
                                 scale="small"
                                 layoutVariant="default"
-                                className="hover:scale-102 to-primary-600 hover:from-primary-600 hover:to-primary-700 group flex h-8 items-center gap-2 bg-gradient-to-r from-primary-500 shadow-md transition-all duration-200"
+                                className="hover:bg-primary-solid-hover bg-primary-500 group flex h-8 items-center gap-2 shadow-md transition-all duration-200"
                                 onClick={handleFilterClick}
                             >
-                                <Funnel className="size-3.5 transition-transform duration-200 group-hover:scale-110" />
+                                <Funnel className="size-3.5" />
                                 {t('filters.apply')}
                             </MyButton>
                             <MyButton
                                 buttonType="secondary"
                                 scale="small"
                                 layoutVariant="default"
-                                className="hover:scale-102 group flex h-8 items-center gap-2 border border-neutral-300 bg-neutral-100 transition-all duration-200 hover:border-neutral-400 hover:bg-neutral-200 active:border-neutral-500 active:bg-neutral-300"
+                                className="group flex h-8 items-center gap-2 border border-neutral-300 bg-neutral-100 transition-all duration-200 hover:border-neutral-400 hover:bg-neutral-200 active:border-neutral-500 active:bg-neutral-300"
                                 onClick={handleClearFilters}
                             >
-                                <X className="size-3.5 transition-transform duration-200 group-hover:scale-110" />
+                                <X className="size-3.5" />
                                 {t('filters.resetAll')}
                             </MyButton>
                         </div>
@@ -235,10 +234,9 @@ export const Invite = () => {
                 ) : isLoading ? (
                     <DashboardLoader />
                 ) : !inviteList || !inviteList.content || inviteList?.content.length == 0 ? (
-                    <div className="flex h-[70vh] w-full flex-col items-center justify-center gap-2"> {/* design-lint-ignore: viewport-relative full-page state height, no vh design token exists */}
-                        <EmptyInvitePage />
-                        <p>{t('state.empty')}</p>
-                    </div>
+                    <EmptyState
+                        title={t('state.empty')}
+                    />
                 ) : (
                     <div className="flex flex-col gap-10">
                         {inviteList.content?.map(

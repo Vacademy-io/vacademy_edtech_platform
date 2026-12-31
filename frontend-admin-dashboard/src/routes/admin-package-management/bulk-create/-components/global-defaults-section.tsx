@@ -30,6 +30,7 @@ import { TagSelectorDialog } from './tag-selector-dialog';
 import { formatTagForDisplay } from '@/lib/utils';
 import { getTerminology, getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { actionName } from '@/lib/action-names';
 
 interface GlobalDefaultsSectionProps {
     globalDefaults: GlobalDefaults;
@@ -76,13 +77,13 @@ export function GlobalDefaultsSection({
     };
 
     return (
-        <div className="rounded-lg border border-neutral-200 bg-gradient-to-br from-blue-50/50 to-white p-4">
+        <div className="rounded-lg border border-neutral-200 bg-card p-4">
             <div className="mb-4 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-semibold text-neutral-800">Global Defaults</h3>
+                    <h3 className="text-body font-semibold text-neutral-900">Global Defaults</h3>
                     <TooltipProvider>
                         <Tooltip>
-                            <TooltipTrigger>
+                            <TooltipTrigger title={actionName('info')}>
                                 <Info className="size-4 text-neutral-400" />
                             </TooltipTrigger>
                             <TooltipContent className="max-w-xs">
@@ -110,7 +111,7 @@ export function GlobalDefaultsSection({
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {/* Course Type */}
                     <div className="space-y-1.5">
-                        <Label className="text-xs text-neutral-600">Default {getTerminology(ContentTerms.Course, SystemTerms.Course)} Type</Label>
+                        <Label className="text-caption text-neutral-600">Default {getTerminology(ContentTerms.Course, SystemTerms.Course)} Type</Label>
                         <Select
                             value={globalDefaults.course_type}
                             onValueChange={(value: CourseType) => onUpdate({ course_type: value })}
@@ -130,7 +131,7 @@ export function GlobalDefaultsSection({
 
                     {/* Payment Type */}
                     <div className="space-y-1.5">
-                        <Label className="text-xs text-neutral-600">Default Payment Type</Label>
+                        <Label className="text-caption text-neutral-600">Default Payment Type</Label>
                         <Select
                             value={globalDefaults.payment_config.payment_type}
                             onValueChange={(value: PaymentType) =>
@@ -142,7 +143,7 @@ export function GlobalDefaultsSection({
                                 })
                             }
                         >
-                            <SelectTrigger className="h-8 text-xs">
+                            <SelectTrigger aria-label="Default Payment Type" className="h-8 text-xs">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -159,7 +160,7 @@ export function GlobalDefaultsSection({
                     {(globalDefaults.payment_config.payment_type === 'ONE_TIME' ||
                         globalDefaults.payment_config.payment_type === 'SUBSCRIPTION') && (
                         <div className="space-y-1.5">
-                            <Label className="text-xs text-neutral-600">Default Price (INR)</Label>
+                            <Label className="text-caption text-neutral-600">Default Price (INR)</Label>
                             <Input
                                 type="number"
                                 className="h-8 text-xs"
@@ -183,7 +184,7 @@ export function GlobalDefaultsSection({
                         (globalDefaults.payment_config.payment_type === 'ONE_TIME' &&
                             globalDefaults.payment_config.is_validity_applicable !== false)) && (
                         <div className="space-y-1.5">
-                            <Label className="text-xs text-neutral-600">
+                            <Label className="text-caption text-neutral-600">
                                 Default Validity (Days)
                             </Label>
                             <Input
@@ -235,7 +236,7 @@ export function GlobalDefaultsSection({
 
                     {/* Max Slots */}
                     <div className="space-y-1.5">
-                        <Label className="text-xs text-neutral-600">
+                        <Label className="text-caption text-neutral-600">
                             Max Seats (empty = unlimited)
                         </Label>
                         <Input
@@ -280,13 +281,13 @@ export function GlobalDefaultsSection({
                                 className="h-7 text-xs"
                                 onClick={() => setShowBatchDialog(true)}
                             >
-                                <Plus className="mr-1 size-3" />
+                                <Plus className="size-3" />
                                 Add {getTerminology(ContentTerms.Batch, SystemTerms.Batch)}
                             </Button>
                         </div>
                         <div className="flex flex-wrap gap-2">
                             {globalDefaults.batches.length === 0 ? (
-                                <span className="text-xs text-neutral-400">
+                                <span className="text-xs text-neutral-500">
                                     No default {getTerminologyPlural(ContentTerms.Batch, SystemTerms.Batch).toLowerCase()} (will use DEFAULT {getTerminology(ContentTerms.Level, SystemTerms.Level).toLowerCase()}/{getTerminology(ContentTerms.Session, SystemTerms.Session).toLowerCase()})
                                 </span>
                             ) : (
@@ -297,7 +298,7 @@ export function GlobalDefaultsSection({
                                         className="flex items-center gap-1 text-xs"
                                     >
                                         {batch.level_name || 'DEFAULT'} / {batch.session_name || 'DEFAULT'}
-                                        <button
+                                        <button title={actionName('remove')}
                                             onClick={() => handleRemoveBatch(index)}
                                             className="ml-1 hover:text-red-500"
                                         >
@@ -337,7 +338,7 @@ export function GlobalDefaultsSection({
                                 className="h-7"
                                 onClick={() => setShowTagDialog(true)}
                             >
-                                <Plus className="mr-1 size-3.5" />
+                                <Plus className="size-3.5" />
                                 {globalDefaults.tags.length === 0 ? 'Add Tags' : 'Manage Tags'}
                             </Button>
                         </div>

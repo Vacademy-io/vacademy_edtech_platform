@@ -11,6 +11,7 @@ import { AddChapterForm } from '../add-chapters/add-chapter-form';
 import { ChapterWithSlides } from '@/stores/study-library/use-modules-with-chapters-store';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { actionName } from '@/lib/action-names';
 
 interface ChapterMenuOptionsProps {
     chapter: ChapterWithSlides;
@@ -53,8 +54,13 @@ export const ChapterMenuOptions = ({
 
     return (
         <>
-            <MyDropdown dropdownList={dropdownList} onSelect={handleSelect}>
+            <MyDropdown
+                label={actionName('more')}
+                dropdownList={dropdownList}
+                onSelect={handleSelect}
+            >
                 <MyButton
+                    title={actionName('more')}
                     buttonType="secondary"
                     scale="small"
                     layoutVariant="icon"

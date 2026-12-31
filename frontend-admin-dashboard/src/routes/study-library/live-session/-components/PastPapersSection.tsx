@@ -9,7 +9,6 @@ import {
     CaretDown,
     CaretRight,
     ClipboardText,
-    ClockCounterClockwise,
     CircleNotch,
     Warning,
 } from '@phosphor-icons/react';
@@ -20,6 +19,7 @@ import {
     type AssessmentArtifact,
     type AssessmentArtifactStatus,
 } from '../-services/utils';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 interface PastPapersSectionProps {
     scheduleId: string;
@@ -65,8 +65,8 @@ const buildKind = (
     notes: {
         Icon: BookOpenText,
         // violet tone mirrors the purple Generate Notes card below
-        chipBg: 'bg-violet-100',
-        chipFg: 'text-violet-700',
+        chipBg: 'bg-neutral-50',
+        chipFg: 'text-neutral-700',
         label: t('kind.notes'),
     },
 });
@@ -276,18 +276,11 @@ export function PastPapersSection({
 
     if (grouped.total === 0) {
         return (
-            <section className="flex flex-col items-center gap-2 rounded-md border border-dashed border-neutral-300 bg-neutral-50 px-4 py-8 text-center">
-                <ClockCounterClockwise
-                    className="size-7 text-neutral-300"
-                    weight="duotone"
-                />
-                <p className="text-sm font-medium text-neutral-700">
-                    {t('empty.heading')}
-                </p>
-                <p className="max-w-xs text-xs text-neutral-500">
-                    {t('empty.description')}
-                </p>
-            </section>
+            <EmptyState
+                compact
+                title={t('empty.heading')}
+                description={t('empty.description')}
+            />
         );
     }
 
@@ -373,15 +366,15 @@ function HeaderBar({
                         )}
                     />
                 )}
-                <h3 className="text-sm font-semibold text-neutral-800">
+                <h3 className="text-body font-semibold text-neutral-900">
                     {t('header.title')}
                 </h3>
                 {showCount && (
-                    <span className="rounded-full bg-neutral-200 px-2 py-0.5 text-xs font-medium text-neutral-700">
+                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                         {count}
                     </span>
                 )}
-                <span className="text-xs text-neutral-400">
+                <span className="text-xs text-neutral-500">
                     {t('header.subtitle')}
                 </span>
             </button>
@@ -409,9 +402,9 @@ function HeaderBar({
 
 function BucketHeader({ label, count }: { label: string; count: number }) {
     return (
-        <div className="flex items-baseline gap-2 border-y border-neutral-100 bg-neutral-50/50 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-500">
+        <div className="flex items-baseline gap-2 border-y border-neutral-100 bg-neutral-50/50 px-4 py-1.5 text-xs font-medium text-neutral-500">
             {label}
-            <span className="font-normal text-neutral-400">{count}</span>
+            <span className="font-normal text-neutral-500">{count}</span>
         </div>
     );
 }
@@ -429,7 +422,7 @@ function KindChip({ kind, pulse }: { kind: ItemKind; pulse?: boolean }) {
                 pulse && 'animate-pulse'
             )}
         >
-            <Icon className={cn('size-4', meta.chipFg)} weight="bold" />
+            <Icon className={cn('size-4', meta.chipFg)} />
         </span>
     );
 }
@@ -459,7 +452,7 @@ function Row({
                     className={cn(
                         'group flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors',
                         isOpenable
-                            ? 'hover:bg-violet-50/40'
+                            ? 'hover:bg-primary-50'
                             : 'cursor-default'
                     )}
                 >
@@ -469,7 +462,7 @@ function Row({
                             <span className="text-sm font-semibold text-neutral-900">
                                 {time}
                             </span>
-                            <span className="text-xs font-medium text-violet-700">
+                            <span className="text-xs font-medium text-neutral-700">
                                 {buildKind(t).notes.label}
                             </span>
                         </div>
@@ -480,7 +473,7 @@ function Row({
                     {isOpenable && (
                         <CaretRight
                             aria-hidden
-                            className="size-4 shrink-0 text-neutral-300 transition-all group-hover:translate-x-0.5 group-hover:text-violet-600"
+                            className="size-4 shrink-0 text-neutral-300 transition-all group-hover:translate-x-0.5 group-hover:text-primary-700"
                         />
                     )}
                 </button>
@@ -544,14 +537,14 @@ function Row({
                         {artifact.targetLanguage && (
                             <>
                                 <Dot />
-                                <span className="uppercase">
+                                <span className="capitalize">
                                     {artifact.targetLanguage}
                                 </span>
                             </>
                         )}
                     </div>
                     {showTitle && (
-                        <div className="mt-0.5 truncate text-xs italic text-neutral-400">
+                        <div className="mt-0.5 truncate text-xs italic text-neutral-500">
                             {t('row.quotedTitle', { title: artifact.title })}
                         </div>
                     )}

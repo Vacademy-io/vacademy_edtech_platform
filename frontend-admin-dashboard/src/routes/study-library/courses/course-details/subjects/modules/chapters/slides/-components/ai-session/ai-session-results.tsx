@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { ColumnDef } from '@tanstack/react-table';
-import { ChatsCircle } from '@phosphor-icons/react';
 import { MyTable, type TableData } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
 import { MyDialog } from '@/components/design-system/dialog';
@@ -16,6 +15,8 @@ import {
     type AiSessionReportLearner,
 } from '@/services/tutor';
 import { useAiSessionReport } from './use-ai-session-report';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { formatDateTime, formatDate as writeDate } from '@/lib/formatters';
 
 const PAGE_SIZE = 20;
 
@@ -31,9 +32,7 @@ const formatDate = (iso: string | null | undefined, withTime = false): string =>
     if (!iso) return '-';
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return '-';
-    return withTime
-        ? d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-        : d.toLocaleDateString(undefined, { dateStyle: 'medium' });
+    return withTime ? formatDateTime(d) : writeDate(d);
 };
 
 /** Results tab of an AI session slide: totals, one row per learner, transcripts on click. */
@@ -152,11 +151,7 @@ export function AiSessionResultsPanel({ slideId }: { slideId: string }) {
 
     if (learners.length === 0) {
         return (
-            <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-200 p-8 text-center">
-                <ChatsCircle size={28} aria-hidden className="text-neutral-400" />
-                <p className="text-body font-medium text-neutral-700">{t('results.empty')}</p>
-                <p className="text-caption text-neutral-500">{t('results.emptyHint')}</p>
-            </div>
+            <EmptyState compact title={t('results.empty')} description={t('results.emptyHint')} />
         );
     }
 
@@ -289,7 +284,7 @@ function LearnerAttemptsDialog({
                         <Transcript slideId={slideId} tutorSessionId={sessionId} />
                     ) : (
                         sessions.length > 0 && (
-                            <p className="rounded-lg border border-dashed border-neutral-200 p-6 text-center text-body text-neutral-500">
+                            <p className="px-4 py-8 text-center text-body text-neutral-600">
                                 {t('results.dialog.pick')}
                             </p>
                         )
@@ -322,7 +317,7 @@ function AttemptButton({
             className={cn(
                 'flex w-full flex-col gap-0.5 rounded-lg border p-3 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300',
                 active
-                    ? 'border-primary-500 bg-primary-50'
+                    ? 'border-primary-300 bg-primary-50'
                     : 'border-neutral-200 bg-white hover:bg-neutral-50'
             )}
         >

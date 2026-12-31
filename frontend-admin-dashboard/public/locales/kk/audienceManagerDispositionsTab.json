@@ -22,7 +22,7 @@
         "total": "Барлығы",
         "totalLeads": "Барлық лидтер",
         "pending": "Күтуде",
-        "totalRowLabel": "БАРЛЫҒЫ",
+        "totalRowLabel": "Барлығы",
         "emptyStatusesHidden_one": "Тек нөлдері бар {{count}} мәртебе бағаны осында жасырылған (CSV экспортында барлық мәртебе бар).",
         "emptyStatusesHidden_other": "Тек нөлдері бар {{count}} мәртебе бағаны осында жасырылған (CSV экспортында барлық мәртебе бар)."
     }

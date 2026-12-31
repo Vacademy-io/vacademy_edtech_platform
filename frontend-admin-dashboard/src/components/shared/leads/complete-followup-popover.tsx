@@ -370,7 +370,7 @@ export function CompleteFollowUpPopover({
                                         {followupPreview(f)}
                                     </span>
                                     {f.schedule_time && (
-                                        <span className="block text-caption text-neutral-400">
+                                        <span className="block text-caption text-neutral-500">
                                             {format(
                                                 new Date(f.schedule_time),
                                                 'd MMM yyyy, h:mm a'
@@ -479,7 +479,7 @@ export function CompleteFollowUpPopover({
                             </div>
                         )}
                         {scheduleNext && onScheduleNext && (
-                            <p className="mt-1.5 text-caption text-neutral-400">
+                            <p className="mt-1.5 text-caption text-neutral-500">
                                 The schedule dialog opens next. This one is marked complete only
                                 after the next follow-up is saved.
                             </p>
@@ -510,7 +510,7 @@ export function CompleteFollowUpPopover({
                                   ? 'Scheduling…'
                                   : scheduleNext
                                     ? 'Done & Schedule next'
-                                    : 'Done ✓'}
+                                    : 'Done'}
                         </Button>
                     )}
                 </div>

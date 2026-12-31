@@ -1,4 +1,4 @@
-import { Robot } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LoadProblem, WarningNote } from '../../-components/ai-class/AiClassBits';
 import { AiClassSummary } from '../../-components/ai-class/AiClassSummary';
@@ -39,9 +39,7 @@ export function AiClassSavedNotice({ liveSessionId }: { liveSessionId: string })
     return (
         <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-4">
             <div className="flex items-start gap-3">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                    <Robot size={18} />
-                </span>
+                <AiMark className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                 <div className="min-w-0">
                     <p className="text-body font-semibold text-neutral-700">{t('saved.title')}</p>
                     <p className="text-body text-neutral-600">

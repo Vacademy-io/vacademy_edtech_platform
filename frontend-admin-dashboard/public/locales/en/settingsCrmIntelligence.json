@@ -5,7 +5,8 @@
     },
     "status": {
         "enabled": "Enabled",
-        "disabled": "Disabled"
+        "disabled": "Disabled",
+        "label": "Transcribe and analyse calls"
     },
     "callAnalysis": {
         "title": "Call Analysis",
@@ -51,7 +52,7 @@
     },
     "save": {
         "saving": "Saving…",
-        "button": "Save CRM intelligence settings"
+        "button": "Save changes"
     },
     "toasts": {
         "saveSuccess": "CRM intelligence settings saved",

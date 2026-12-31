@@ -20,7 +20,7 @@ export const FolderThumb = ({
         {imageUrl ? (
             <img src={imageUrl} alt="" className="size-full object-cover" loading="lazy" />
         ) : (
-            <Folder size={iconSize} weight="duotone" />
+            <Folder size={iconSize} />
         )}
     </span>
 );

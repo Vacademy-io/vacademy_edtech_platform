@@ -4,8 +4,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useFormContext } from 'react-hook-form';
 import type * as z from 'zod';
 import { useTranslation } from 'react-i18next';
-import { CircleNotch, MagnifyingGlass, X } from '@phosphor-icons/react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { CircleNotch } from '@phosphor-icons/react';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
     FormControl,
@@ -23,6 +22,8 @@ import { MultiSelect } from '@/components/design-system/multi-select';
 import type { inviteUsersSchema } from './InviteUsersComponent';
 import { getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { SectionCard } from '@/components/design-system/section-card';
+import { SearchField } from '@/components/design-system/search-field';
 
 const PAGE_SIZE = 10;
 
@@ -235,48 +236,33 @@ export default function BatchSubjectForm({ initialBatchId, courseId }: BatchSubj
     }
 
     return (
-        <Card className="w-full">
-            <CardHeader className="px-2 py-4">
-                <CardTitle>
-                    {t('header.title', {
-                        subjectPlural: getTerminologyPlural(
-                            ContentTerms.Subject,
-                            SystemTerms.Subject
-                        ),
-                    })}
-                </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4 p-2">
+        <SectionCard
+            title={t('header.title', {
+                subjectPlural: getTerminologyPlural(
+                    ContentTerms.Subject,
+                    SystemTerms.Subject
+                ),
+            })}
+            className="w-full"
+            bodyClassName="space-y-4"
+        >
                 {/* Batch search */}
-                <div className="relative">
-                    <MagnifyingGlass className="absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-neutral-400" />
-                    <input
-                        type="text"
-                        placeholder={t('search.placeholder')}
-                        value={batchSearch}
-                        onChange={(e) => setBatchSearch(e.target.value)}
-                        className="w-full rounded-md border border-neutral-200 py-2 pl-8 pr-8 text-sm outline-none transition-colors focus:border-primary-400"
-                    />
-                    {batchSearch && (
-                        <button
-                            type="button"
-                            onClick={() => setBatchSearch('')}
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"
-                        >
-                            <X className="size-3.5" />
-                        </button>
-                    )}
-                </div>
+                <SearchField
+                    fill
+                    placeholder={t('search.placeholder')}
+                    value={batchSearch}
+                    onChange={(e) => setBatchSearch(e.target.value)}
+                    onClear={() => setBatchSearch('')}
+                />
 
                 <div className="space-y-4">
                     {sortedBatches.map((batch) => (
                         <div key={batch.id} className="space-y-2">
                             <div className="flex items-center space-x-2">
-                                <Checkbox
+                                <Checkbox aria-label={batch.name}
                                     id={`batch-${batch.id}`}
                                     checked={selectedBatches.includes(batch.id)}
                                     onCheckedChange={() => toggleBatchSelection(batch.id)}
-                                    className="size-5 border-2 data-[state=checked]:border-primary-500 data-[state=checked]:bg-primary-500"
                                 />
                                 <label
                                     htmlFor={`batch-${batch.id}`}
@@ -343,7 +329,6 @@ export default function BatchSubjectForm({ initialBatchId, courseId }: BatchSubj
                         {debouncedSearch ? t('emptyState.noMatchingBatches') : t('emptyState.noBatchesAvailable')}
                     </div>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }

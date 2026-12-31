@@ -8,5 +8,8 @@
     "schema": {
         "instituteNameRequired": "اسم المؤسسة مطلوب",
         "instituteTypeRequired": "الرجاء اختيار نوع المؤسسة"
-    }
+    },
+    "addLogo": "رفع الشعار",
+    "changeLogo": "تغيير الشعار",
+    "logoHint": "يمكنك إضافته لاحقًا أيضًا."
 }

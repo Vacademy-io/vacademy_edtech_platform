@@ -268,7 +268,7 @@ const Students = ({
                 </BulkDialogProvider> */}
                     <StudentListHeader
                         currentSession={currentSession}
-                        titleSize="text-base"
+                        embedded
                         packageSessionId={packageSessionId}
                         total={studentCounts.total}
                         active={studentCounts.active}

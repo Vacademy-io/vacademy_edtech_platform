@@ -24,11 +24,11 @@
         "goBack": "Go Back"
     },
     "toasts": {
-        "evaluationStopped": "Evaluation stopped successfully!",
+        "evaluationStopped": "Evaluation stopped",
         "stopFailed": "Failed to stop evaluation",
         "answerSheetUnavailable": "Answer sheet not available",
         "answerSheetLoadFailed": "Failed to load answer sheet",
-        "evaluationCompleted": "Evaluation completed successfully!",
+        "evaluationCompleted": "Evaluation completed",
         "evaluationFailedRetry": "Evaluation failed. Please try again.",
         "marksUpdated": "Marks updated",
         "marksUpdateFailed": "Failed to update marks. Please try again."

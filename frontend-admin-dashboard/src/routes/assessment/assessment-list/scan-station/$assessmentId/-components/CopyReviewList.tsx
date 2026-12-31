@@ -37,7 +37,7 @@ export const CopyReviewList = ({
     return (
         <section className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-3">
-                <h2 className="text-subtitle font-semibold text-neutral-800">
+                <h2 className="text-title text-neutral-900">
                     {t('copies.title', { count: session.copies.length })}
                 </h2>
                 <label className="ms-auto flex items-center gap-2 text-caption text-neutral-700">
@@ -46,7 +46,7 @@ export const CopyReviewList = ({
                 </label>
             </div>
             {session.copies.length === 0 ? (
-                <p className="rounded-md border border-dashed border-neutral-300 p-6 text-center text-body text-neutral-500">
+                <p className="px-4 py-8 text-center text-body text-neutral-600">
                     {t('copies.empty')}
                 </p>
             ) : shown.length === 0 ? (

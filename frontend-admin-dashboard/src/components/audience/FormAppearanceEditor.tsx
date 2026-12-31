@@ -24,7 +24,7 @@
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ArrowsOut, CaretDown, Plus, TrashSimple } from '@phosphor-icons/react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -59,6 +59,7 @@ import {
     type AudienceFormHighlightIcon,
 } from '@/services/audience-form-appearance';
 import { buildFormAppearancePreview, type PreviewField } from './form-appearance-preview';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface FormAppearanceEditorProps {
     value: AudienceFormAppearance;
@@ -162,7 +163,12 @@ export const ToggleRow = ({
             <Label className="text-sm font-semibold">{label}</Label>
             <p className="text-xs text-neutral-500">{help}</p>
         </div>
-        <Switch checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
+        <Switch
+            aria-label={label}
+            checked={checked}
+            onCheckedChange={onCheckedChange}
+            disabled={disabled}
+        />
     </div>
 );
 
@@ -185,13 +191,13 @@ const EnumField = <T extends string>({
     disabled?: boolean;
 }) => (
     <div>
-        <Label className="text-sm font-semibold">{label}</Label>
+        <Label>{label}</Label>
         <Select
             value={value}
             onValueChange={(next) => onValueChange(next as T)}
             disabled={disabled}
         >
-            <SelectTrigger className="mt-2">
+            <SelectTrigger aria-label={label} className="mt-2">
                 <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -301,7 +307,7 @@ export const FormAppearanceEditor = ({
                     scale="small"
                     onClick={() => setPreviewOpen(true)}
                 >
-                    <ArrowsOut className="size-4" weight="bold" />
+                    <ArrowsOut className="size-4" />
                     Full preview
                 </MyButton>
             </div>
@@ -333,7 +339,7 @@ export const FormAppearanceEditor = ({
         <div className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
-                    <Label className="text-sm font-semibold">Submit Button</Label>
+                    <Label>Submit Button</Label>
                     <Input
                         value={value.submitLabel}
                         disabled={disabled}
@@ -368,7 +374,7 @@ export const FormAppearanceEditor = ({
             <div className="space-y-4">
                 <p className="text-sm font-semibold text-neutral-800">Heading block</p>
                 <div>
-                    <Label className="text-sm font-semibold">Eyebrow</Label>
+                    <Label>Eyebrow</Label>
                     <Input
                         value={value.eyebrow}
                         disabled={disabled}
@@ -382,7 +388,7 @@ export const FormAppearanceEditor = ({
                     </HelpText>
                 </div>
                 <div>
-                    <Label className="text-sm font-semibold">Page Intro</Label>
+                    <Label>Page Intro</Label>
                     <Textarea
                         rows={2}
                         value={value.subheadline}
@@ -393,7 +399,7 @@ export const FormAppearanceEditor = ({
                     />
                 </div>
                 <div>
-                    <Label className="text-sm font-semibold">Cover Image</Label>
+                    <Label>Cover Image</Label>
                     <Input
                         value={value.coverImageUrl}
                         disabled={disabled}
@@ -410,7 +416,7 @@ export const FormAppearanceEditor = ({
                     )}
                 </div>
                 <div>
-                    <Label className="text-sm font-semibold">Footer Note</Label>
+                    <Label>Footer Note</Label>
                     <Textarea
                         rows={2}
                         value={value.footerNote}
@@ -495,7 +501,7 @@ export const FormAppearanceEditor = ({
                             disable={disabled}
                             onClick={addHighlight}
                         >
-                            <Plus className="size-4" weight="bold" />
+                            <Plus className="size-4" />
                             Add highlight
                         </MyButton>
                     )}
@@ -513,7 +519,7 @@ export const FormAppearanceEditor = ({
                             className="grid grid-cols-1 gap-3 rounded-lg border border-neutral-200 p-3 sm:grid-cols-12"
                         >
                             <div className="sm:col-span-4">
-                                <Label className="text-xs font-semibold">Icon</Label>
+                                <Label className="text-caption text-neutral-600">Icon</Label>
                                 <Select
                                     value={highlight.icon}
                                     disabled={disabled}
@@ -523,7 +529,7 @@ export const FormAppearanceEditor = ({
                                         })
                                     }
                                 >
-                                    <SelectTrigger className="mt-1">
+                                    <SelectTrigger aria-label="Icon" className="mt-1">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -536,7 +542,7 @@ export const FormAppearanceEditor = ({
                                 </Select>
                             </div>
                             <div className="sm:col-span-7">
-                                <Label className="text-xs font-semibold">Text</Label>
+                                <Label className="text-caption text-neutral-600">Text</Label>
                                 <Input
                                     value={highlight.text}
                                     disabled={disabled}
@@ -570,7 +576,7 @@ export const FormAppearanceEditor = ({
     const customCode = (
         <div className="space-y-4 pt-4">
             <div>
-                <Label className="text-sm font-semibold">Custom Heading HTML</Label>
+                <Label>Custom Heading HTML</Label>
                 <Textarea
                     rows={6}
                     value={value.heroHtml}
@@ -588,7 +594,7 @@ export const FormAppearanceEditor = ({
             </div>
 
             <div>
-                <Label className="text-sm font-semibold">Custom CSS</Label>
+                <Label>Custom CSS</Label>
                 <Textarea
                     rows={8}
                     value={value.customCss}
@@ -639,7 +645,6 @@ export const FormAppearanceEditor = ({
                         <span className="block text-xs text-neutral-500">{summary}</span>
                     </span>
                     <CaretDown
-                        weight="bold"
                         className={cn(
                             'size-4 shrink-0 text-neutral-500 transition-transform',
                             isOpen && 'rotate-180'
@@ -689,15 +694,9 @@ export const FormAppearanceEditor = ({
 
     if (!collapsible) {
         return (
-            <Card className="rounded-sm bg-neutral-50/50 shadow-none">
-                <CardHeader className="border-b bg-neutral-100/50 p-4">
-                    <CardTitle className="text-base font-semibold text-neutral-800">
-                        {title}
-                    </CardTitle>
-                    <p className="text-xs text-neutral-500">{description}</p>
-                </CardHeader>
-                <CardContent className="p-4">{body}</CardContent>
-            </Card>
+            <SectionCard title={title} description={description}>
+                {body}
+            </SectionCard>
         );
     }
 
@@ -735,16 +734,15 @@ export const FormAppearanceEditor = ({
                         <div className="flex shrink-0 items-center gap-2">
                             <span
                                 className={cn(
-                                    'rounded-full px-2 py-0.5 text-xs font-semibold',
+                                    'rounded-full px-2 py-0.5 text-caption font-medium',
                                     isDefault
-                                        ? 'bg-neutral-200 text-neutral-600'
-                                        : 'bg-primary-50 text-primary-500'
+                                        ? 'bg-neutral-100 text-neutral-700'
+                                        : 'bg-primary-50 text-primary-700'
                                 )}
                             >
                                 {isDefault ? 'Default' : 'Custom'}
                             </span>
                             <CaretDown
-                                weight="bold"
                                 className={cn(
                                     'size-4 text-neutral-500 transition-transform',
                                     open && 'rotate-180'

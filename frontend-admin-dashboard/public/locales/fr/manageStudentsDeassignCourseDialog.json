@@ -21,7 +21,7 @@
         "hardTerminate": {
             "label": "Résiliation immédiate",
             "description": "— Révocation immédiate de l'accès. Statut → RÉSILIÉ",
-            "cannotUndo": "⚠ Action irréversible"
+            "cannotUndo": "Action irréversible"
         },
         "reason": {
             "label": "Motif de la résiliation",
@@ -76,9 +76,9 @@
         "previewButton_one": "Aperçu ({{count}} cours)",
         "previewButton_many": "Aperçu ({{count}} cours)",
         "previewButton_other": "Aperçu ({{count}} cours)",
-        "back": "← Retour",
+        "back": "Retour",
         "removing": "Suppression...",
-        "confirmRemoval": "✓ Confirmer le retrait",
+        "confirmRemoval": "Confirmer le retrait",
         "done": "Terminé"
     },
     "toasts": {

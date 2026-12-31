@@ -5,9 +5,7 @@ import { toast } from 'sonner';
 import {
     CheckCircle,
     EnvelopeSimple,
-    Eye,
     ListChecks,
-    Megaphone,
     PaperPlaneTilt,
     UsersThree,
     WarningCircle,
@@ -16,7 +14,6 @@ import { LayoutContainer } from '@/components/common/layout-container/layout-con
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AnnouncementService, type MediumType, type ModeType } from '@/services/announcement';
 import { getUserId, getUserName } from '@/utils/userDetails';
 import {
@@ -26,7 +23,6 @@ import {
 import { ContentTerms, RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { PreviewPanel } from './-components/PreviewPanel';
 import { IssueSummary, SummaryRow } from './-components/primitives';
-import { StepRail, type RailStep, type StepState } from './-components/StepRail';
 import { BasicInfoStep } from './-components/steps/BasicInfoStep';
 import { RecipientsStep } from './-components/steps/RecipientsStep';
 import { DisplayLocationsStep } from './-components/steps/DisplayLocationsStep';
@@ -47,6 +43,12 @@ import { RecipientPreviewDialog } from '../-components/RecipientPreviewDialog';
 import { TestSendDialog } from '../-components/TestSendDialog';
 import { useAnnouncementEmailCost } from '../-hooks/useAnnouncementEmailCost';
 import { EmailCostEstimate } from '@/components/common/email-billing/EmailCostEstimate';
+import { PageHeader } from '@/components/design-system/page-header';
+import { SectionCard } from '@/components/design-system/section-card';
+import { cn } from '@/lib/utils';
+import { PAGE_MARGIN, PAGE_MARGIN_X } from '@/components/common/layout-container/page-margin';
+import { Steps, type StepItem, type StepState } from '@/components/design-system/steps';
+import { formatDateTime } from '@/lib/formatters';
 
 export const Route = createLazyFileRoute('/announcement/create/')({
     component: () => (
@@ -228,8 +230,8 @@ function CreateAnnouncementPage() {
         },
     ];
     const firstOpen = railInput.findIndex((step) => !step.complete);
-    const railSteps: RailStep[] = [
-        ...railInput.map((step, index): RailStep => {
+    const railSteps: StepItem[] = [
+        ...railInput.map((step, index): StepItem => {
             const state: StepState =
                 attempted && step.issues > 0
                     ? 'error'
@@ -267,7 +269,7 @@ function CreateAnnouncementPage() {
             : draft.scheduleType === 'ONE_TIME'
               ? [
                     tDelivery('schedule.type.oneTime.label'),
-                    draft.oneTimeStart ? new Date(draft.oneTimeStart).toLocaleString() : '',
+                    draft.oneTimeStart ? formatDateTime(draft.oneTimeStart) : '',
                 ]
                     .filter(Boolean)
                     .join(' · ')
@@ -424,7 +426,7 @@ function CreateAnnouncementPage() {
                 onEditSection={scrollToSection}
             />
             <div className="space-y-2">
-                <h3 className="text-subtitle font-semibold">{t('sections.howItWillLook')}</h3>
+                <h3 className="text-title text-neutral-900">{t('sections.howItWillLook')}</h3>
                 <PreviewPanel
                     title={draft.title}
                     previewText={draft.previewText}
@@ -442,34 +444,11 @@ function CreateAnnouncementPage() {
 
     return (
         <div className="flex min-h-full flex-1 flex-col">
-            <div className="flex-1 px-4 py-6 sm:px-6">
-                <div className="mx-auto w-full max-w-7xl space-y-6">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div className="flex min-w-0 items-start gap-3">
-                            <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                                <Megaphone className="size-6" weight="duotone" />
-                            </span>
-                            <div className="min-w-0">
-                                <h1 className="text-h3 font-semibold text-foreground sm:text-h2">
-                                    {t('navHeading')}
-                                </h1>
-                                <p className="text-caption text-muted-foreground">
-                                    {t('header.subtitle')}
-                                </p>
-                            </div>
-                        </div>
-                        <MyButton
-                            buttonType="secondary"
-                            scale="medium"
-                            onClick={() => setReviewOpen(true)}
-                            disable={submitting}
-                        >
-                            <Eye className="mr-1 size-4" />
-                            {t('actions.reviewAndPreview')}
-                        </MyButton>
-                    </div>
+            <div className={cn('flex flex-1 flex-col', PAGE_MARGIN)}>
+                <div className="flex flex-col gap-6">
+                    <PageHeader title={t('navHeading')} description={t('header.subtitle')} />
 
-                    <StepRail steps={railSteps} label={t('steps.label')} />
+                    <Steps steps={railSteps} label={t('steps.label')} />
 
                     <div className="grid gap-6 xl:grid-cols-12">
                         <div className="min-w-0 space-y-6 xl:col-span-8">
@@ -605,14 +584,9 @@ function CreateAnnouncementPage() {
                                 warnings={started || attempted ? warnings : []}
                                 showBlockers={attempted}
                             />
-                            <Card className="rounded-xl border-neutral-200 shadow-sm">
-                                <CardHeader className="pb-3">
-                                    <CardTitle className="flex items-center gap-2 text-subtitle font-semibold">
-                                        <Eye className="size-5 text-primary-500" weight="duotone" />
-                                        {t('rail.livePreview')}
-                                    </CardTitle>
-                                </CardHeader>
-                                <CardContent>
+                            <SectionCard
+                                title={t('rail.livePreview')}
+                            >
                                     <PreviewPanel
                                         title={draft.title}
                                         previewText={draft.previewText}
@@ -624,19 +598,10 @@ function CreateAnnouncementPage() {
                                         whatsappTemplate={draft.selectedWaTemplate}
                                         senderName={emailSenderLabel}
                                     />
-                                </CardContent>
-                            </Card>
-                            <Card className="rounded-xl border-neutral-200 shadow-sm">
-                                <CardHeader className="pb-2">
-                                    <CardTitle className="flex items-center gap-2 text-subtitle font-semibold">
-                                        <ListChecks
-                                            className="size-5 text-primary-500"
-                                            weight="duotone"
-                                        />
-                                        {t('rail.soFar')}
-                                    </CardTitle>
-                                </CardHeader>
-                                <CardContent>
+                                </SectionCard>
+                            <SectionCard
+                                title={t('rail.soFar')}
+                            >
                                     <dl className="divide-y divide-border">
                                         <SummaryRow label={t('rail.audiences')}>
                                             {draft.rules.length > 0
@@ -659,15 +624,17 @@ function CreateAnnouncementPage() {
                                             {scheduleLabel}
                                         </SummaryRow>
                                     </dl>
-                                </CardContent>
-                            </Card>
+                                </SectionCard>
                         </aside>
                     </div>
                 </div>
             </div>
 
-            <div data-assistant-fab="avoid-phone" className="sticky bottom-0 z-20 border-t bg-background/95 px-4 py-3 backdrop-blur sm:px-6">
-                <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3">
+            <div
+                data-assistant-fab="avoid-phone"
+                className={cn('sticky bottom-0 z-20 border-t bg-background py-3', PAGE_MARGIN_X)}
+            >
+                <div className="flex flex-wrap items-center justify-between gap-3">
                     <p className="hidden items-center gap-2 text-caption text-muted-foreground sm:flex">
                         {attempted && blockers.length > 0 ? (
                             <>
@@ -698,7 +665,7 @@ function CreateAnnouncementPage() {
                             onClick={() => setRecipientPreviewOpen(true)}
                             disable={submitting}
                         >
-                            <UsersThree className="mr-1 size-4" />
+                            <UsersThree size={16} />
                             {tTools('actions.previewRecipients')}
                         </MyButton>
                         {emailSelected && (
@@ -708,7 +675,7 @@ function CreateAnnouncementPage() {
                                 onClick={() => setTestSendOpen(true)}
                                 disable={submitting}
                             >
-                                <EnvelopeSimple className="mr-1 size-4" />
+                                <EnvelopeSimple size={16} />
                                 {tTools('actions.sendTest')}
                             </MyButton>
                         )}
@@ -718,7 +685,7 @@ function CreateAnnouncementPage() {
                             onClick={() => setReviewOpen(true)}
                             disable={submitting}
                         >
-                            <ListChecks className="mr-1 size-4" />
+                            <ListChecks size={16} />
                             {t('actions.reviewAndPreview')}
                         </MyButton>
                         <MyButton
@@ -728,7 +695,7 @@ function CreateAnnouncementPage() {
                             disable={submitting || creditBlocked}
                             loadingText={t('actions.creating')}
                         >
-                            <PaperPlaneTilt className="mr-1 size-4" />
+                            <PaperPlaneTilt size={16} />
                             {submitting
                                 ? t('actions.creating')
                                 : draft.scheduleType === 'IMMEDIATE'

@@ -1,8 +1,8 @@
 {
-    "noLiveTests": "Aucun test n'est actuellement en direct.",
-    "noUpcomingTests": "Aucun test à venir n'est programmé.",
-    "noPreviousTests": "Aucun test précédent disponible.",
-    "noDraftTests": "Aucun brouillon de test disponible.",
+    "noLiveTests": "Aucun test en direct pour le moment",
+    "noUpcomingTests": "Aucun test à venir",
+    "noPreviousTests": "Aucun test terminé pour l’instant",
+    "noDraftTests": "Aucun brouillon",
     "mode": "Mode",
     "type": "Type",
     "assessmentsList": "Liste des évaluations",

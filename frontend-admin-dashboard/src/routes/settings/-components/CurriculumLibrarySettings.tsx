@@ -2,8 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { BookOpenText } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MyButton } from '@/components/design-system/button';
@@ -11,6 +9,7 @@ import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { BASE_URL, GET_INSITITUTE_SETTINGS } from '@/constants/urls';
 import { getInstituteId } from '@/constants/helper';
 import { cn } from '@/lib/utils';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /**
  * Settings → AI → Curriculum library.
@@ -126,122 +125,113 @@ const CurriculumLibrarySettings = () => {
         cn(
             'rounded-full border px-3 py-1 text-caption transition-colors',
             active
-                ? 'border-primary-500 bg-primary-50 text-primary-600'
+                ? 'border-primary-300 bg-primary-50 text-primary-700'
                 : 'border-neutral-200 text-neutral-600 hover:border-primary-300',
             disabled && 'cursor-not-allowed opacity-50'
         );
 
     return (
-        <Card className="border-indigo-100 shadow-sm">
-            <CardHeader className="border-b border-indigo-50 bg-indigo-50/30">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                        <BookOpenText className="size-5 text-indigo-600" />
-                        <div>
-                            <CardTitle className="text-subtitle">{t('title')}</CardTitle>
-                            <CardDescription>{t('description')}</CardDescription>
+        <SectionCard
+            title={t('title')}
+            description={t('description')}
+            actions={
+                <label className="flex items-center gap-2 text-body text-neutral-700">
+                    <Switch
+                        checked={setting.enabled}
+                        onCheckedChange={(checked) => update({ enabled: checked })}
+                        disabled={loading}
+                    />
+                    {setting.enabled ? t('enabled') : t('disabled')}
+                </label>
+            }
+            bodyClassName="flex flex-col gap-5"
+        >
+            {loading && <Skeleton className="h-24 w-full rounded-md" />}
+
+            {!loading && (
+                <>
+                    <div className="flex flex-col gap-2">
+                        <p className="text-body font-medium text-neutral-700">{t('boards')}</p>
+                        <div className="flex flex-wrap gap-2">
+                            {BOARDS.map((board) => {
+                                const on = setting.boards.includes(board);
+                                return (
+                                    <button
+                                        key={board}
+                                        type="button"
+                                        className={chip(on, !setting.enabled)}
+                                        disabled={!setting.enabled}
+                                        onClick={() =>
+                                            update({
+                                                boards: on
+                                                    ? setting.boards.filter((b) => b !== board)
+                                                    : [...setting.boards, board],
+                                            })
+                                        }
+                                    >
+                                        {board}
+                                    </button>
+                                );
+                            })}
                         </div>
                     </div>
-                    <label className="flex items-center gap-2 text-body text-neutral-700">
-                        <Switch
-                            checked={setting.enabled}
-                            onCheckedChange={(checked) => update({ enabled: checked })}
-                            disabled={loading}
-                        />
-                        {setting.enabled ? t('enabled') : t('disabled')}
-                    </label>
-                </div>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-5 p-6">
-                {loading && <Skeleton className="h-24 w-full rounded-md" />}
 
-                {!loading && (
-                    <>
-                        <div className="flex flex-col gap-2">
-                            <p className="text-body font-medium text-neutral-700">{t('boards')}</p>
-                            <div className="flex flex-wrap gap-2">
-                                {BOARDS.map((board) => {
-                                    const on = setting.boards.includes(board);
-                                    return (
-                                        <button
-                                            key={board}
-                                            type="button"
-                                            className={chip(on, !setting.enabled)}
-                                            disabled={!setting.enabled}
-                                            onClick={() =>
-                                                update({
-                                                    boards: on
-                                                        ? setting.boards.filter((b) => b !== board)
-                                                        : [...setting.boards, board],
-                                                })
-                                            }
-                                        >
-                                            {board}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </div>
-
-                        <div className="flex flex-col gap-2">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                <p className="text-body font-medium text-neutral-700">
-                                    {t('classes')}
-                                </p>
-                                <div className="flex flex-wrap gap-1">
-                                    {PRESETS.map((preset) => (
-                                        <MyButton
-                                            key={preset.key}
-                                            buttonType="text"
-                                            scale="small"
-                                            disable={!setting.enabled}
-                                            onClick={() => applyPreset(preset.classes)}
-                                        >
-                                            {t(`presets.${preset.key}`)}
-                                        </MyButton>
-                                    ))}
-                                </div>
-                            </div>
-                            <div className="flex flex-wrap gap-2">
-                                {CLASSES.map((cls) => (
-                                    <button
-                                        key={cls}
-                                        type="button"
-                                        className={chip(
-                                            setting.classes.includes(cls),
-                                            !setting.enabled
-                                        )}
-                                        disabled={!setting.enabled}
-                                        onClick={() => toggleClass(cls)}
+                    <div className="flex flex-col gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-body font-medium text-neutral-700">{t('classes')}</p>
+                            <div className="flex flex-wrap gap-1">
+                                {PRESETS.map((preset) => (
+                                    <MyButton
+                                        key={preset.key}
+                                        buttonType="text"
+                                        scale="small"
+                                        disable={!setting.enabled}
+                                        onClick={() => applyPreset(preset.classes)}
                                     >
-                                        {t('classChip', { number: cls })}
-                                    </button>
+                                        {t(`presets.${preset.key}`)}
+                                    </MyButton>
                                 ))}
                             </div>
-                            {setting.enabled &&
-                                (setting.classes.length === 0 || setting.boards.length === 0) && (
-                                    <p className="text-caption text-neutral-500">
-                                        {t('pickAtLeastOne')}
-                                    </p>
-                                )}
                         </div>
-
-                        <p className="text-caption text-neutral-500">{t('hint')}</p>
-
-                        <div className="flex justify-end">
-                            <MyButton
-                                buttonType="primary"
-                                scale="medium"
-                                onClick={save}
-                                disable={saving || !dirty}
-                            >
-                                {saving ? t('saving') : t('save')}
-                            </MyButton>
+                        <div className="flex flex-wrap gap-2">
+                            {CLASSES.map((cls) => (
+                                <button
+                                    key={cls}
+                                    type="button"
+                                    className={chip(
+                                        setting.classes.includes(cls),
+                                        !setting.enabled
+                                    )}
+                                    disabled={!setting.enabled}
+                                    onClick={() => toggleClass(cls)}
+                                >
+                                    {t('classChip', { number: cls })}
+                                </button>
+                            ))}
                         </div>
-                    </>
-                )}
-            </CardContent>
-        </Card>
+                        {setting.enabled &&
+                            (setting.classes.length === 0 || setting.boards.length === 0) && (
+                                <p className="text-caption text-neutral-500">
+                                    {t('pickAtLeastOne')}
+                                </p>
+                            )}
+                    </div>
+
+                    <p className="text-caption text-neutral-500">{t('hint')}</p>
+
+                    <div className="flex justify-end">
+                        <MyButton
+                            buttonType="primary"
+                            scale="medium"
+                            onClick={save}
+                            disable={saving || !dirty}
+                        >
+                            {saving ? t('saving') : t('save')}
+                        </MyButton>
+                    </div>
+                </>
+            )}
+        </SectionCard>
     );
 };
 

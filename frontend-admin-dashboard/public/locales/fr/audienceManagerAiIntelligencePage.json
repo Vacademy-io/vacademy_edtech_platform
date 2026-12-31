@@ -23,7 +23,8 @@
         "custom": "Personnalisé",
         "startDateLabel": "Date de début",
         "endDateLabel": "Date de fin",
-        "to": "à"
+        "to": "à",
+        "label": "Période"
     },
     "months": {
         "jan": "Janv.",

@@ -26,6 +26,7 @@ import type {
 } from '../-types/editor-types';
 import { ORNAMENT_PRESETS } from '../-utils/catalogue-decorations';
 import type { OrnamentConfig } from '../-utils/catalogue-decorations';
+import { Segmented } from '@/components/design-system/segmented';
 
 interface StyleEditorProps {
     style: ComponentStyle;
@@ -46,7 +47,7 @@ const Section = ({ title, children, defaultOpen = false }: { title: string; chil
         <div className="border-b border-gray-100 pb-3">
             <button
                 onClick={() => setOpen(!open)}
-                className="flex w-full items-center gap-1.5 py-2 text-xs font-semibold uppercase tracking-wider text-gray-500 hover:text-gray-700"
+                className="flex w-full items-center gap-1.5 py-2 text-caption font-medium text-neutral-600 hover:text-neutral-900"
             >
                 {open ? <CaretDown className="size-3.5" /> : <CaretRight className="size-3.5" />}
                 {title}
@@ -69,21 +70,12 @@ const PresetRow = ({ options, value, onChange, label }: { options: { label: stri
     return (
     <div>
         {label && <Label className="mb-1 text-xs">{label}</Label>}
-        <div className="flex flex-wrap gap-1">
-            {opts.map((o) => (
-                <button
-                    key={o.value}
-                    onClick={() => onChange(o.value)}
-                    className={`rounded px-2 py-1 text-caption font-medium transition-colors ${
-                        value === o.value
-                            ? 'bg-blue-100 text-blue-700'
-                            : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                    }`}
-                >
-                    {o.label}
-                </button>
-            ))}
-        </div>
+        <Segmented
+            size="small"
+            value={value}
+            onChange={onChange}
+            options={opts.map((o) => ({ value: o.value, label: o.label }))}
+        />
     </div>
     );
 };
@@ -286,7 +278,7 @@ export const StyleEditor = ({ style, onChange, sectionBackground, onBackgroundPi
 
     return (
         <div className="flex flex-col gap-1">
-            <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-gray-400">
+            <div className="mb-1 text-caption font-medium text-neutral-600">
                 {t('design.heading')}
             </div>
 
@@ -355,7 +347,7 @@ export const StyleEditor = ({ style, onChange, sectionBackground, onBackgroundPi
                 {style.layout && (
                     <>
                         <div>
-                            <Label className="mb-1 text-xs">{t('layoutWidth.customMaxWidth.label')}</Label>
+                            <Label className="mb-1 text-caption text-neutral-600">{t('layoutWidth.customMaxWidth.label')}</Label>
                             <Input
                                 value={style.layout?.contentMaxWidth ?? ''}
                                 placeholder={t('layoutWidth.customMaxWidth.placeholder')}
@@ -385,7 +377,7 @@ export const StyleEditor = ({ style, onChange, sectionBackground, onBackgroundPi
                             value={style.layout?.zIndex !== undefined ? String(style.layout.zIndex) : ''}
                             onChange={(v) => updateLayout({ zIndex: v === '' ? undefined : Number(v) })}
                         />
-                        <p className="text-caption text-gray-400">
+                        <p className="text-caption text-neutral-500">
                             {t('layoutWidth.overlapHint')}
                         </p>
                     </>
@@ -425,7 +417,7 @@ export const StyleEditor = ({ style, onChange, sectionBackground, onBackgroundPi
                     onChange={(v) => update({ sticky: v ? { enabled: true, top: Number(v) } : undefined })}
                 />
                 {style.sticky?.enabled && (
-                    <p className="text-caption text-gray-400">
+                    <p className="text-caption text-neutral-500">
                         {t('layoutWidth.sticky.hint')}
                     </p>
                 )}
@@ -439,7 +431,7 @@ export const StyleEditor = ({ style, onChange, sectionBackground, onBackgroundPi
                     onChange={(c) => (onBackgroundPick ?? onChange)({ ...style, backgroundColor: c })}
                 />
                 {sectionBackground && (
-                    <p className="text-caption text-gray-400">{t('background.color.sectionHint')}</p>
+                    <p className="text-caption text-neutral-500">{t('background.color.sectionHint')}</p>
                 )}
                 <ImageUploadField slot="background"
                     label={t('background.image.label')}
@@ -488,7 +480,7 @@ export const StyleEditor = ({ style, onChange, sectionBackground, onBackgroundPi
                                 }
                             }}
                             className={`rounded px-2 py-1 text-caption font-medium ${
-                                style.gradient ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'
+                                style.gradient ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'
                             }`}
                         >
                             {style.gradient ? t('background.gradient.enabled') : t('background.gradient.off')}
@@ -508,8 +500,8 @@ export const StyleEditor = ({ style, onChange, sectionBackground, onBackgroundPi
                         />
                         {style.gradient.type === 'linear' && (
                             <div>
-                                <Label className="text-xs">{t('background.gradient.angle.label', { angle: style.gradient.angle ?? 180 })}</Label>
-                                <input
+                                <Label className="text-caption text-neutral-600">{t('background.gradient.angle.label', { angle: style.gradient.angle ?? 180 })}</Label>
+                                <input aria-label={t('background.gradient.angle.label', { angle: style.gradient.angle ?? 180 })}
                                     type="range"
                                     min={0}
                                     max={360}
@@ -568,7 +560,7 @@ export const StyleEditor = ({ style, onChange, sectionBackground, onBackgroundPi
 
             {/* ─── Buttons (this section's brand buttons) ──────────── */}
             <Section title={t('sections.buttons')}>
-                <p className="text-caption text-gray-400">{t('buttons.hint')}</p>
+                <p className="text-caption text-neutral-500">{t('buttons.hint')}</p>
                 <OptionalColorField
                     label={t('buttons.color.label')}
                     value={style.buttonColor}
@@ -592,7 +584,7 @@ export const StyleEditor = ({ style, onChange, sectionBackground, onBackgroundPi
                                 onClick={() => update({ borderWidth: v })}
                                 className={`rounded px-2 py-1 text-caption font-medium ${
                                     (style.borderWidth || '0') === v
-                                        ? 'bg-blue-100 text-blue-700'
+                                        ? 'bg-primary-50 text-primary-700'
                                         : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                                 }`}
                             >
@@ -621,9 +613,12 @@ export const StyleEditor = ({ style, onChange, sectionBackground, onBackgroundPi
                     </>
                 )}
                 <div>
-                    <Label className="mb-1 text-xs">{t('borderShadow.borderRadius.label')}</Label>
-                    <div className="flex flex-wrap gap-1">
-                        {[
+                    <Label className="mb-1 text-caption text-neutral-600">{t('borderShadow.borderRadius.label')}</Label>
+                    <Segmented
+                        size="small"
+                        value={style.borderRadius}
+                        onChange={(value) => update({ borderRadius: value })}
+                        options={[
                             { label: t('borderShadow.borderRadius.options.none'), value: '0' },
                             { label: '4px', value: '4px' },
                             { label: '8px', value: '8px' },
@@ -631,20 +626,8 @@ export const StyleEditor = ({ style, onChange, sectionBackground, onBackgroundPi
                             { label: '16px', value: '16px' },
                             { label: '24px', value: '24px' },
                             { label: t('borderShadow.borderRadius.options.full'), value: '9999px' },
-                        ].map((o) => (
-                            <button
-                                key={o.value}
-                                onClick={() => update({ borderRadius: o.value })}
-                                className={`rounded px-2 py-1 text-caption font-medium ${
-                                    style.borderRadius === o.value
-                                        ? 'bg-blue-100 text-blue-700'
-                                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                                }`}
-                            >
-                                {o.label}
-                            </button>
-                        ))}
-                    </div>
+                        ].map((o) => ({ value: o.value, label: o.label }))}
+                    />
                 </div>
                 <PresetRow
                     label={t('borderShadow.boxShadow.label')}
@@ -693,7 +676,7 @@ export const StyleEditor = ({ style, onChange, sectionBackground, onBackgroundPi
                     }}
                 />
                 {style.borderGradient && (
-                    <p className="text-caption text-gray-400">
+                    <p className="text-caption text-neutral-500">
                         {t('premiumEffects.borderGradient.hint')}
                     </p>
                 )}
@@ -796,8 +779,8 @@ export const StyleEditor = ({ style, onChange, sectionBackground, onBackgroundPi
 
             <Section title={t('sections.effects')}>
                 <div>
-                    <Label className="mb-1 text-xs">{t('effects.opacity.label', { percent: Math.round((style.opacity ?? 1) * 100) })}</Label>
-                    <input
+                    <Label className="mb-1 text-caption text-neutral-600">{t('effects.opacity.label', { percent: Math.round((style.opacity ?? 1) * 100) })}</Label>
+                    <input aria-label={t('effects.opacity.label', { percent: Math.round((style.opacity ?? 1) * 100) })}
                         type="range"
                         min={0}
                         max={100}
@@ -827,7 +810,7 @@ export const StyleEditor = ({ style, onChange, sectionBackground, onBackgroundPi
                                     onClick={() => update({ maxWidth: o.value || undefined })}
                                     className={`rounded px-2 py-1 text-caption font-medium ${
                                         (style.maxWidth || '') === o.value
-                                            ? 'bg-blue-100 text-blue-700'
+                                            ? 'bg-primary-50 text-primary-700'
                                             : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                                     }`}
                                 >
@@ -838,7 +821,7 @@ export const StyleEditor = ({ style, onChange, sectionBackground, onBackgroundPi
                     )}
                 </div>
                 <div>
-                    <Label className="mb-1 text-xs">{t('effects.minHeight.label')}</Label>
+                    <Label className="mb-1 text-caption text-neutral-600">{t('effects.minHeight.label')}</Label>
                     <Input
                         value={style.minHeight || ''}
                         onChange={(e) => {
@@ -852,7 +835,7 @@ export const StyleEditor = ({ style, onChange, sectionBackground, onBackgroundPi
                     />
                 </div>
                 <div>
-                    <Label className="mb-1 text-xs">{t('effects.customClass.label')}</Label>
+                    <Label className="mb-1 text-caption text-neutral-600">{t('effects.customClass.label')}</Label>
                     <Input
                         value={style.customClass || ''}
                         onChange={(e) => update({ customClass: e.target.value || undefined })}
@@ -865,7 +848,7 @@ export const StyleEditor = ({ style, onChange, sectionBackground, onBackgroundPi
             {/* ─── Typography ──────────────────────────────────────── */}
             <Section title={t('sections.typography')}>
                 <div>
-                    <Label className="mb-1 text-xs">{t('typography.fontFamily.label')}</Label>
+                    <Label className="mb-1 text-caption text-neutral-600">{t('typography.fontFamily.label')}</Label>
                     <select
                         value={style.typography?.fontFamily || ''}
                         onChange={(e) => updateTypography({ fontFamily: e.target.value || undefined })}
@@ -889,8 +872,8 @@ export const StyleEditor = ({ style, onChange, sectionBackground, onBackgroundPi
                     onChange={(v) => updateTypography({ fontWeight: v as TypographyStyle['fontWeight'] })}
                 />
                 <div>
-                    <Label className="mb-1 text-xs">{t('typography.lineHeight.label', { value: style.typography?.lineHeight || '1.5' })}</Label>
-                    <input
+                    <Label className="mb-1 text-caption text-neutral-600">{t('typography.lineHeight.label', { value: style.typography?.lineHeight || '1.5' })}</Label>
+                    <input aria-label={t('typography.lineHeight.label', { value: style.typography?.lineHeight || '1.5' })}
                         type="range"
                         min={100}
                         max={250}
@@ -914,7 +897,7 @@ export const StyleEditor = ({ style, onChange, sectionBackground, onBackgroundPi
                                 onClick={() => updateTypography({ letterSpacing: o.value })}
                                 className={`rounded px-2 py-1 text-caption font-medium ${
                                     (style.typography?.letterSpacing || '0') === o.value
-                                        ? 'bg-blue-100 text-blue-700'
+                                        ? 'bg-primary-50 text-primary-700'
                                         : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                                 }`}
                             >
@@ -954,7 +937,7 @@ export const StyleEditor = ({ style, onChange, sectionBackground, onBackgroundPi
             {/* ─── Animation ───────────────────────────────────────── */}
             <Section title={t('sections.animation')}>
                 <div>
-                    <Label className="mb-1 text-xs">{t('animation.entrance.label')}</Label>
+                    <Label className="mb-1 text-caption text-neutral-600">{t('animation.entrance.label')}</Label>
                     <select
                         value={style.animation?.entrance?.type || 'none'}
                         onChange={(e) =>
@@ -993,10 +976,10 @@ export const StyleEditor = ({ style, onChange, sectionBackground, onBackgroundPi
                             }
                         />
                         <div>
-                            <Label className="mb-1 text-xs">
+                            <Label className="mb-1 text-caption text-neutral-600">
                                 {t('animation.duration.label', { ms: style.animation.entrance.duration ?? 600 })}
                             </Label>
-                            <input
+                            <input aria-label={t('animation.duration.label', { ms: style.animation.entrance.duration ?? 600 })}
                                 type="range"
                                 min={200}
                                 max={2000}
@@ -1011,10 +994,10 @@ export const StyleEditor = ({ style, onChange, sectionBackground, onBackgroundPi
                             />
                         </div>
                         <div>
-                            <Label className="mb-1 text-xs">
+                            <Label className="mb-1 text-caption text-neutral-600">
                                 {t('animation.delay.label', { ms: style.animation.entrance.delay ?? 0 })}
                             </Label>
-                            <input
+                            <input aria-label={t('animation.delay.label', { ms: style.animation.entrance.delay ?? 0 })}
                                 type="range"
                                 min={0}
                                 max={1000}

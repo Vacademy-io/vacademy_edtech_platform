@@ -4,6 +4,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { ArrowsDownUp, CircleNotch } from '@phosphor-icons/react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { formatNumber } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 import { useLeadProfiles } from '@/hooks/use-lead-profiles';
 import { NO_STATUS_KEY, type LeadStatus } from '@/hooks/use-lead-statuses';
@@ -33,10 +34,13 @@ export const BOARD_SORT_PARAMS: Record<
     NAME: { sort_by: 'PARENT_NAME', sort_direction: 'ASC' },
 };
 
-const SORT_LABELS: Record<BoardColumnSort, string> = {
-    RECENT: 'Recent first',
-    NAME: 'Name A–Z',
+const SORT_WORDS: Record<BoardColumnSort, string> = {
+    RECENT: 'leadBoard.sortRecent',
+    NAME: 'leadBoard.sortName',
 };
+
+/** The strip above the board jumps to a column by this id. */
+export const boardColumnId = (statusKey: string) => `lead-board-column-${statusKey}`;
 
 interface BoardPage {
     content: unknown[];
@@ -195,9 +199,10 @@ export function LeadStatusBoardColumn({
     return (
         <div
             ref={setDropRef}
+            id={boardColumnId(status.status_key)}
             className={cn(
-                'flex h-full w-72 shrink-0 flex-col rounded-xl border bg-neutral-50/60 transition-colors',
-                isOver ? 'border-primary-400 bg-primary-50/60' : 'border-neutral-200'
+                'flex h-full w-72 shrink-0 scroll-ms-1 flex-col rounded-xl border transition-colors',
+                isOver ? 'border-primary-300 bg-primary-50' : 'border-transparent bg-neutral-100/70'
             )}
         >
             <header className="flex shrink-0 items-center justify-between px-3 py-2.5">
@@ -211,30 +216,30 @@ export function LeadStatusBoardColumn({
                         // Status colour is arbitrary user-picked hex — no token equivalent.
                         style={status.color ? { backgroundColor: status.color } : undefined}
                     />
-                    <span className="truncate text-sm font-semibold text-neutral-700">
+                    <h2 className="truncate text-body font-semibold text-neutral-900">
                         {status.label}
-                    </span>
-                    <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-xs font-medium tabular-nums text-neutral-500">
-                        {headerCount}
+                    </h2>
+                    <span className="shrink-0 text-body tabular-nums text-neutral-600">
+                        {formatNumber(headerCount)}
                     </span>
                 </div>
                 <MyDropdown
-                    dropdownList={(Object.keys(SORT_LABELS) as BoardColumnSort[]).map((key) => ({
-                        label: SORT_LABELS[key],
+                    dropdownList={(Object.keys(SORT_WORDS) as BoardColumnSort[]).map((key) => ({
+                        label: tPages(SORT_WORDS[key]),
                         value: key,
                     }))}
                     onSelect={(value) => onSortChange(value as BoardColumnSort)}
+                    label={tPages('leadBoard.sortedBy', { name: tPages(SORT_WORDS[sort]) })}
                 >
-                    <button
-                        type="button"
+                    <span
                         className={cn(
-                            'flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs text-neutral-500 hover:bg-white hover:text-neutral-700',
-                            sort !== 'RECENT' && 'text-primary-600'
+                            'flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-card hover:text-neutral-900',
+                            sort === 'RECENT' ? 'text-neutral-600' : 'text-primary-500'
                         )}
-                        title={`Sorted by ${SORT_LABELS[sort]}`}
+                        title={tPages('leadBoard.sortedBy', { name: tPages(SORT_WORDS[sort]) })}
                     >
-                        <ArrowsDownUp className="size-3.5" />
-                    </button>
+                        <ArrowsDownUp className="size-4" />
+                    </span>
                 </MyDropdown>
             </header>
 
@@ -244,9 +249,13 @@ export function LeadStatusBoardColumn({
                         <Skeleton key={i} className="h-32 w-full rounded-lg" />
                     ))
                 ) : isError ? (
-                    <p className="px-1 py-6 text-center text-xs text-danger-500">Failed to load.</p>
+                    <p className="px-1 py-6 text-center text-body text-danger-600">
+                        {tPages('leadBoard.loadFailed')}
+                    </p>
                 ) : vms.length === 0 ? (
-                    <p className="px-1 py-6 text-center text-xs text-neutral-400">No leads here.</p>
+                    <p className="px-1 py-6 text-center text-body text-neutral-600">
+                        {tPages('leadBoard.emptyColumn')}
+                    </p>
                 ) : (
                     vms.map((vm) => (
                         <DraggableLeadCard
@@ -273,7 +282,7 @@ export function LeadStatusBoardColumn({
                         className="flex items-center justify-center gap-1.5 py-2"
                     >
                         {totalElements != null && (
-                            <span className="text-xs text-neutral-400">
+                            <span className="text-caption text-neutral-600">
                                 {tPages('leadBoard.scrollMore', {
                                     left: Math.max(0, totalElements - vms.length),
                                 })}

@@ -143,9 +143,7 @@ export function MeritTab({
         <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-col gap-1">
-                    <h2 className="text-title font-semibold text-neutral-900">
-                        {courseName(course)}
-                    </h2>
+                    <h2 className="text-title text-neutral-900">{courseName(course)}</h2>
                     <p className="text-caption text-neutral-500">{t('merit.hint')}</p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -195,7 +193,7 @@ export function MeritTab({
                     {t(readyOnly ? 'merit.noneReady' : 'merit.none')}
                 </p>
             ) : (
-                <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
+                <div>
                     <MyTable<MeritRow>
                         data={list.data}
                         columns={columns}

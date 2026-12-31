@@ -142,7 +142,7 @@ export default function IndiaStateMap({ counts, subOrgPlural }: IndiaStateMapPro
                     {subOrgPlural} · {shown.name}
                 </span>
             ) : (
-                <span className="text-neutral-400">{t('legend.hoverPrompt')}</span>
+                <span className="text-neutral-500">{t('legend.hoverPrompt')}</span>
             )}
         </div>
     );

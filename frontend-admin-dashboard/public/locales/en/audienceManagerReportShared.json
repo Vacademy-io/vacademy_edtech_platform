@@ -6,9 +6,9 @@
         "ariaLabel": "Loading report"
     },
     "errorState": {
-        "deployPendingTitle": "This report needs the latest backend — deploy pending",
+        "deployPendingTitle": "This report is not available yet",
         "genericTitle": "Couldn't load this report",
-        "deployPendingBody": "The endpoint powering this tab is not on this environment yet. It will light up automatically after the next backend deploy.",
+        "deployPendingBody": "It is not switched on for your institute yet. It will appear here by itself once it is.",
         "genericBody": "Something went wrong while fetching the data. Check your connection and try again.",
         "retry": "Retry"
     },

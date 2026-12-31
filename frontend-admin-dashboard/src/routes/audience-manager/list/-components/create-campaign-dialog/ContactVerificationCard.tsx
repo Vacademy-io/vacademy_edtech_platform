@@ -13,7 +13,6 @@ import {
     UserCircle,
     WarningCircle,
 } from '@phosphor-icons/react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -47,6 +46,7 @@ import {
     type EmailVerificationSetting,
     type PhoneVerificationSetting,
 } from '@/services/audience-contact-verification';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const SAMPLE_CODE = '482913';
 const STANDARD = '__standard__';
@@ -68,21 +68,19 @@ const ContactVerificationCard = ({ value, onChange }: ContactVerificationCardPro
         onChange({ ...value, phone: { ...value.phone, ...patch } });
 
     return (
-        <Card className="mb-4">
-            <CardHeader>
-                <CardTitle className="flex flex-col gap-1">
-                    <span className="flex items-center gap-2 text-h3 font-semibold">
-                        <ShieldCheck size={22} className="text-primary-500" />
-                        Verify email &amp; phone with OTP
-                    </span>
-                    <span className="text-body font-regular text-neutral-600">
-                        Send a one-time code so you know the email or phone number really belongs to
-                        the lead. Leads added by bulk upload or API integration are saved without a
-                        code.
-                    </span>
-                </CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
+        <SectionCard
+            title={<><span className="flex items-center gap-2 text-h3 font-semibold">
+                    <ShieldCheck size={22} className="text-primary-500" />
+                    Verify email &amp; phone with OTP
+                </span>
+                <span className="text-body font-regular text-neutral-600">
+                    Send a one-time code so you know the email or phone number really belongs to
+                    the lead. Leads added by bulk upload or API integration are saved without a
+                    code.
+                </span></>}
+            className="mb-4"
+            bodyClassName="flex flex-col gap-4"
+        >
                 <ChannelPanel
                     icon={<Envelope size={20} />}
                     title="Email OTP"
@@ -108,8 +106,7 @@ const ContactVerificationCard = ({ value, onChange }: ContactVerificationCardPro
                 >
                     <PhoneSettings value={value.phone} onChange={setPhone} />
                 </ChannelPanel>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };
 
@@ -149,8 +146,8 @@ const ChannelPanel = ({
             <div className="flex items-center gap-3 p-4">
                 <span
                     className={cn(
-                        'flex size-10 shrink-0 items-center justify-center rounded-lg',
-                        enabled ? 'bg-primary-50 text-primary-500' : 'bg-neutral-100 text-neutral-500'
+                        'flex shrink-0',
+                        enabled ? 'text-primary-600' : 'text-neutral-500'
                     )}
                 >
                     {icon}
@@ -197,7 +194,7 @@ const ChannelPanel = ({
 };
 
 const SectionLabel = ({ children }: { children: React.ReactNode }) => (
-    <span className="text-caption font-semibold uppercase tracking-wide text-neutral-500">
+    <span className="text-caption font-medium text-neutral-500">
         {children}
     </span>
 );
@@ -487,7 +484,7 @@ const StandardEmailPreview = ({ instituteName }: { instituteName: string }) => (
             <span className="text-body text-neutral-600">
                 Use this code to confirm your email address
             </span>
-            <span className="rounded-lg bg-primary-50 px-6 py-3 text-h2 font-bold tracking-widest text-primary-600">
+            <span className="rounded-lg bg-primary-50 px-6 py-3 text-h2 font-semibold text-primary-600">
                 {SAMPLE_CODE}
             </span>
             <span className="text-caption text-neutral-500">

@@ -9,7 +9,7 @@
         "decline": "Decline Request"
     },
     "toasts": {
-        "declineSuccess": "Request declined successfully",
+        "declineSuccess": "Request declined",
         "declineFailed": "Failed to decline request"
     }
 }

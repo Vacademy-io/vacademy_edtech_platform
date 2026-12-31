@@ -2,20 +2,17 @@ import type { Icon } from '@phosphor-icons/react';
 import {
     ArrowsClockwise,
     CalendarCheck,
-    ChatCircleText,
-    Clock,
     FlagCheckered,
     HandPalm,
     Lightning,
-    Path,
     ThumbsDown,
     Trophy,
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { cn } from '@/lib/utils';
 import type { QuietHours } from '../-types';
 import { cadenceText, sendWindowText } from '../-utils';
-import { Chip, IconTile } from './engine-ui';
+import { Chip, KindIcon } from './engine-ui';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /** Follow-ups shown after the first touch; the rest is summed up in one "and so on" row. */
 const FOLLOW_UPS_SHOWN = 3;
@@ -110,23 +107,13 @@ export function EnginePlanPreview({
     ];
 
     return (
-        <section
-            className={cn('flex flex-col gap-4 rounded-xl border border-primary-200 bg-primary-50 p-4', className)}
-            aria-label={t('plan.title')}
+        <SectionCard
+            title={t('plan.title')}
+            description={t('plan.subtitle')}
+            className={className}
+            bodyClassName="flex flex-col gap-4"
         >
-            <div className="flex items-start gap-3">
-                <IconTile icon={Path} size="sm" />
-                <span className="flex min-w-0 flex-col">
-                    <span className="font-semibold text-neutral-800">
-                        <span className="text-subtitle">{t('plan.title')}</span>
-                    </span>
-                    <span className="text-neutral-600">
-                        <span className="text-caption">{t('plan.subtitle')}</span>
-                    </span>
-                </span>
-            </div>
-
-            <ol className="flex flex-col rounded-lg bg-white p-3">
+            <ol className="flex flex-col">
                 {plan.map((s, i) => (
                     <li key={`${s.offset}-${i}`} className="flex gap-3">
                         <span className="flex w-16 shrink-0 flex-col items-end pt-1 text-right">
@@ -138,11 +125,7 @@ export function EnginePlanPreview({
                             </span>
                         </span>
                         <span className="flex flex-col items-center">
-                            <IconTile
-                                icon={s.first ? Lightning : ArrowsClockwise}
-                                size="sm"
-                                tint={s.first ? 'bg-primary-100 text-primary-600' : 'bg-neutral-100 text-neutral-600'}
-                            />
+                            <KindIcon icon={s.first ? Lightning : ArrowsClockwise} />
                             <span className="my-1 w-px flex-1 bg-neutral-200" />
                         </span>
                         <span className="flex min-w-0 flex-1 flex-col gap-1 pb-4">
@@ -152,11 +135,9 @@ export function EnginePlanPreview({
                                         {s.first ? t('plan.firstTouch') : t('plan.followUp', { n: i })}
                                     </span>
                                 </span>
-                                <Chip
-                                    icon={Clock}
-                                    label={s.immediate ? t('plan.withinMinutes') : windowText}
-                                    className="bg-primary-50 text-primary-600"
-                                />
+                                <span className="text-caption text-neutral-600">
+                                    {s.immediate ? t('plan.withinMinutes') : windowText}
+                                </span>
                             </span>
                             <span className="text-neutral-600">
                                 <span className="text-caption">
@@ -170,7 +151,7 @@ export function EnginePlanPreview({
                 ))}
                 <li className="flex gap-3">
                     <span className="w-16 shrink-0" />
-                    <IconTile icon={FlagCheckered} size="sm" tint="bg-success-50 text-success-600" />
+                    <KindIcon icon={FlagCheckered} />
                     <span className="flex min-w-0 flex-1 flex-col pt-1">
                         <span className="text-neutral-700">
                             <span className="text-caption">
@@ -181,10 +162,9 @@ export function EnginePlanPreview({
                 </li>
             </ol>
 
-            <div className="grid gap-3 md:grid-cols-2">
-                <div className="flex flex-col gap-2 rounded-lg bg-white p-3">
+            <div className="grid gap-4 border-t border-neutral-100 pt-4 md:grid-cols-2">
+                <div className="flex flex-col gap-1">
                     <span className="flex items-center gap-2 font-semibold text-neutral-800">
-                        <ChatCircleText size={16} weight="duotone" className="text-info-600" />
                         <span className="text-caption">{t('plan.replyTitle')}</span>
                     </span>
                     <span className="text-neutral-600">
@@ -194,9 +174,8 @@ export function EnginePlanPreview({
                         </span>
                     </span>
                 </div>
-                <div className="flex flex-col gap-2 rounded-lg bg-white p-3">
+                <div className="flex flex-col gap-2">
                     <span className="flex items-center gap-2 font-semibold text-neutral-800">
-                        <FlagCheckered size={16} weight="duotone" className="text-success-600" />
                         <span className="text-caption">{t('plan.stopTitle')}</span>
                     </span>
                     <span className="flex flex-wrap gap-1.5">
@@ -210,6 +189,6 @@ export function EnginePlanPreview({
             <p className="text-neutral-500">
                 <span className="text-caption">{[t('plan.capNote'), t('plan.adaptiveTime'), quiet].filter(Boolean).join(' ')}</span>
             </p>
-        </section>
+        </SectionCard>
     );
 }

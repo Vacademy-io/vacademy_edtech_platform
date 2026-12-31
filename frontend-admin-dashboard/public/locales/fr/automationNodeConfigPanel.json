@@ -40,7 +40,7 @@
             "audio": "Audio"
         },
         "textLabel": "Texte du message",
-        "textPlaceholder": "Bonjour {{example}} ! 👋\n\nBienvenue dans notre service. Comment puis-je vous aider aujourd'hui ?",
+        "textPlaceholder": "Bonjour {{example}}! \n\nBienvenue dans notre service. Comment puis-je vous aider aujourd'hui ?",
         "formattingHint": "Mise en forme WhatsApp prise en charge : *gras*, _italique_, ~barré~, ```code```",
         "variableHint": {
             "prefix": "Utilisez",

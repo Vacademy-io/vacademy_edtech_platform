@@ -539,15 +539,8 @@ const AssessmentSubmissionsTab = ({ type }: { type: string }) => {
                         onValueChange={handleParticipantsTab}
                         className={`ml-4 flex justify-start rounded-lg bg-white p-0 pr-4 shadow-none`}
                     >
-                        <TabsList className="flex h-auto flex-wrap justify-start border border-gray-500 !bg-transparent p-0">
-                            <TabsTrigger
-                                value="internal"
-                                className={`flex gap-1.5 rounded-l-lg rounded-r-none p-2 px-4 ${
-                                    selectedParticipantsTab === 'internal'
-                                        ? '!bg-primary-100'
-                                        : 'bg-transparent'
-                                }`}
-                            >
+                        <TabsList className="flex h-auto flex-wrap justify-start">
+                            <TabsTrigger value="internal">
                                 <span
                                     className={`${
                                         selectedParticipantsTab === 'internal'
@@ -559,14 +552,7 @@ const AssessmentSubmissionsTab = ({ type }: { type: string }) => {
                                 </span>
                             </TabsTrigger>
                             <Separator orientation="vertical" className="h-full bg-gray-500" />
-                            <TabsTrigger
-                                value="external"
-                                className={`flex gap-1.5 rounded-l-none rounded-r-lg p-2 px-4 ${
-                                    selectedParticipantsTab === 'external'
-                                        ? '!bg-primary-100'
-                                        : 'bg-transparent'
-                                }`}
-                            >
+                            <TabsTrigger value="external">
                                 <span
                                     className={`${
                                         selectedParticipantsTab === 'external'
@@ -606,40 +592,12 @@ const AssessmentSubmissionsTab = ({ type }: { type: string }) => {
                             onValueChange={handleBatchSeletectionTab}
                             className="flex w-fit flex-col gap-4"
                         >
-                            <TabsList className="mb-2 ml-4 mt-6 inline-flex h-auto justify-start gap-4 rounded-none border-b !bg-transparent p-0">
-                                <TabsTrigger
-                                    value="batch"
-                                    className={`flex gap-1.5 rounded-none px-12 py-2 !shadow-none ${
-                                        batchSelectionTab === 'batch'
-                                            ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                            : 'border-none bg-transparent'
-                                    }`}
-                                >
-                                    <span
-                                        className={`${
-                                            batchSelectionTab === 'batch' ? 'text-primary-500' : ''
-                                        }`}
-                                    >
-                                        {t('batchSelection')}
-                                    </span>
+                            <TabsList variant="line" className="mb-2 ms-4 mt-6">
+                                <TabsTrigger value="batch">
+                                    <span>{t('batchSelection')}</span>
                                 </TabsTrigger>
-                                <TabsTrigger
-                                    value="individual"
-                                    className={`flex gap-1.5 rounded-none px-12 py-2 !shadow-none ${
-                                        batchSelectionTab === 'individual'
-                                            ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                            : 'border-none bg-transparent'
-                                    }`}
-                                >
-                                    <span
-                                        className={`${
-                                            batchSelectionTab === 'individual'
-                                                ? 'text-primary-500'
-                                                : ''
-                                        }`}
-                                    >
-                                        {t('individualSelection')}
-                                    </span>
+                                <TabsTrigger value="individual">
+                                    <span>{t('individualSelection')}</span>
                                 </TabsTrigger>
                             </TabsList>
                         </Tabs>

@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CaretDown } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { FilterTrigger } from '@/components/design-system/filter-trigger';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { cn } from '@/lib/utils';
 import {
     EMPTY_SENTINEL,
     NOT_EMPTY_SENTINEL,
@@ -114,27 +113,19 @@ export function CustomFieldRangeFilter({
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
+                <FilterTrigger
                     aria-label={`Filter by ${fieldName}`}
-                    className={cn(
-                        'h-10 max-w-64 justify-between',
-                        activeLabel && 'border-primary-300 bg-primary-50'
-                    )}
-                >
-                    <span className="truncate text-sm font-normal">
-                        {activeLabel ? `${fieldName} · ${activeLabel}` : fieldName}
-                    </span>
-                    <CaretDown className="size-4 shrink-0 text-neutral-400" />
-                </Button>
+                    label={activeLabel ? `${fieldName}: ${activeLabel}` : fieldName}
+                    active={Boolean(activeLabel)}
+                    className="max-w-64"
+                />
             </PopoverTrigger>
             <PopoverContent align="start" className="w-72 space-y-3">
                 <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1.5">
-                        <Label className="text-xs text-neutral-600">From</Label>
+                        <Label className="text-caption text-neutral-600">From</Label>
                         <Input
+                            aria-label="From"
                             type={inputType}
                             value={from}
                             disabled={Boolean(emptyMode)}
@@ -143,8 +134,9 @@ export function CustomFieldRangeFilter({
                         />
                     </div>
                     <div className="space-y-1.5">
-                        <Label className="text-xs text-neutral-600">To</Label>
+                        <Label className="text-caption text-neutral-600">To</Label>
                         <Input
+                            aria-label="To"
                             type={inputType}
                             value={to}
                             disabled={Boolean(emptyMode)}
@@ -162,6 +154,7 @@ export function CustomFieldRangeFilter({
                             Empty (no value)
                         </Label>
                         <Switch
+                            aria-label="Empty (no value)"
                             id={`cf-range-empty-${fieldId}`}
                             checked={emptyMode === EMPTY_SENTINEL}
                             onCheckedChange={(v) => setEmptyMode(v ? EMPTY_SENTINEL : '')}
@@ -175,6 +168,7 @@ export function CustomFieldRangeFilter({
                             Has any value
                         </Label>
                         <Switch
+                            aria-label="Has any value"
                             id={`cf-range-notempty-${fieldId}`}
                             checked={emptyMode === NOT_EMPTY_SENTINEL}
                             onCheckedChange={(v) => setEmptyMode(v ? NOT_EMPTY_SENTINEL : '')}

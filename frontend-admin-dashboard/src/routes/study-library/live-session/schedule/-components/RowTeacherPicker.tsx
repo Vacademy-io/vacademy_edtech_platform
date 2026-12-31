@@ -1,16 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-    ChalkboardTeacher,
-    CircleNotch,
-    MagnifyingGlass,
-    Warning,
-    X as XIcon,
-} from '@phosphor-icons/react';
+import { ChalkboardTeacher, CircleNotch, Warning, X as XIcon } from '@phosphor-icons/react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import type { InstituteUser } from '@/routes/manage-institute/teams/-services/institute-users-service';
@@ -19,6 +12,7 @@ import {
     resolvedTeacherIds,
     type TeacherIndex,
 } from '../-utils/teacherDirectory';
+import { SearchField } from '@/components/design-system/search-field';
 
 export type TeacherDirectory = {
     status: 'loading' | 'ready' | 'error';
@@ -176,28 +170,15 @@ export const RowTeacherPicker = ({
                         </div>
                     )}
                     <div className="border-b border-neutral-200 p-3">
-                        <div className="relative">
-                            <MagnifyingGlass
-                                size={14}
-                                className="absolute start-2.5 top-1/2 -translate-y-1/2 text-neutral-400"
-                            />
-                            <Input
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                placeholder={t('rowTeacherPicker.searchPlaceholder')}
-                                className="h-8 px-7 text-xs"
-                            />
-                            {search && (
-                                <button
-                                    type="button"
-                                    onClick={() => setSearch('')}
-                                    className="absolute end-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-neutral-400 hover:text-neutral-600"
-                                    aria-label={t('rowTeacherPicker.clearSearch')}
-                                >
-                                    <XIcon size={12} />
-                                </button>
-                            )}
-                        </div>
+                        <SearchField
+                            fill
+                            size="sm"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder={t('rowTeacherPicker.searchPlaceholder')}
+                            onClear={() => setSearch('')}
+                            clearLabel={t('rowTeacherPicker.clearSearch')}
+                        />
                     </div>
                     <div className="max-h-64 overflow-y-auto p-1.5">
                         {directory.status === 'loading' ? (
@@ -226,10 +207,6 @@ export const RowTeacherPicker = ({
                                         <Checkbox
                                             checked={checked}
                                             onCheckedChange={(c) => toggle(user.id, c === true)}
-                                            className={cn(
-                                                'size-3.5 rounded-sm border-2 shadow-none',
-                                                checked && 'border-none bg-primary-500 text-white'
-                                            )}
                                         />
                                         <span className="flex min-w-0 flex-col">
                                             <span className="truncate text-neutral-800">

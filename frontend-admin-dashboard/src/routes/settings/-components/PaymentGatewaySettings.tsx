@@ -4,7 +4,6 @@ import {
     CheckCircle,
     CircleNotch,
     Copy,
-    CreditCard,
     Eye,
     EyeSlash,
     FilePdf,
@@ -18,13 +17,6 @@ import {
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
@@ -62,6 +54,9 @@ import {
     updatePaymentGateway,
 } from '../-services/payment-gateway-service';
 import { resolveGatewayBranding } from '../-constants/payment-gateway-branding';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
 
 // ─── Vendor schemas ──────────────────────────────────────────────────────────
 // What the backend's per-vendor payment manager expects to find in
@@ -345,7 +340,7 @@ const vendorBadgeClass = (vendor: string): string => resolveGatewayBranding(vend
 const StatusBadge = ({ status }: { status: string }) => {
     const { t } = useTranslation('settingsPaymentGateway');
     return status === 'ACTIVE' ? (
-        <Badge className="gap-1 border-emerald-200 bg-emerald-100 text-emerald-700 hover:bg-emerald-100">
+        <Badge className="gap-1 border-success-200 bg-success-100 text-success-700 hover:bg-success-100">
             <CheckCircle className="size-3" />
             {t('status.active')}
         </Badge>
@@ -532,17 +527,17 @@ const GatewayDialog = ({
                     {/* Vendor picker */}
                     {mode === 'create' ? (
                         <div className="space-y-1.5">
-                            <Label className="text-xs text-slate-500">{t('dialog.vendorLabel')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('dialog.vendorLabel')}</Label>
                             <Select
                                 value={vendor}
                                 onValueChange={(v) => handleVendorChange(v as PaymentVendor)}
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label={t('dialog.vendorLabel')}>
                                     <SelectValue placeholder={t('dialog.vendorPlaceholder')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {availableSchemas.length === 0 ? (
-                                        <div className="px-3 py-2 text-sm text-slate-500">
+                                        <div className="px-3 py-2 text-sm text-neutral-500">
                                             {t('dialog.allConfigured')}
                                         </div>
                                     ) : (
@@ -560,7 +555,7 @@ const GatewayDialog = ({
                             <Badge variant="outline" className={vendorBadgeClass(vendor || '')}>
                                 {schema && t(schema.label)}
                             </Badge>
-                            <span className="text-xs text-slate-500">
+                            <span className="text-xs text-neutral-500">
                                 {schema && t(schema.description)}
                             </span>
                         </div>
@@ -572,7 +567,7 @@ const GatewayDialog = ({
                             href={schema.guidePdfUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center gap-2 rounded-md border border-slate-200 bg-white p-3 text-sm text-slate-700 transition-colors hover:bg-slate-50"
+                            className="flex items-center gap-2 rounded-md border border-neutral-200 bg-white p-3 text-sm text-neutral-700 transition-colors hover:bg-neutral-50"
                         >
                             <FilePdf className="size-5 shrink-0 text-danger-500" />
                             <span className="flex-1">
@@ -586,9 +581,9 @@ const GatewayDialog = ({
 
                     {/* Helper text */}
                     {schema?.docsUrl && (
-                        <Alert className="border-blue-100 bg-blue-50">
-                            <Info className="size-4 text-blue-600" />
-                            <AlertDescription className="text-sm text-blue-700">
+                        <Alert className="border-neutral-200 bg-neutral-50">
+                            <Info className="size-4 text-neutral-500" />
+                            <AlertDescription className="text-sm text-neutral-700">
                                 {t('dialog.findValuesPrefix')}{' '}
                                 <a
                                     href={schema.docsUrl}
@@ -605,11 +600,11 @@ const GatewayDialog = ({
 
                     {/* Where-to-find-your-keys walkthrough */}
                     {schema?.setupSteps && schema.setupSteps.length > 0 && (
-                        <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3">
-                            <Label className="text-caption font-medium text-slate-600">
+                        <div className="space-y-2 rounded-md border border-neutral-200 bg-neutral-50 p-3">
+                            <Label className="text-caption font-medium text-neutral-600">
                                 {t('dialog.whereToFind')}
                             </Label>
-                            <ol className="ml-4 list-decimal space-y-1.5 text-caption leading-relaxed text-slate-600">
+                            <ol className="ms-4 list-decimal space-y-1.5 text-caption leading-relaxed text-neutral-600">
                                 {schema.setupSteps.map((step, i) => (
                                     <li key={i} className="pl-1">
                                         {t(step)}
@@ -621,9 +616,9 @@ const GatewayDialog = ({
 
                     {/* Webhook URL — paste into the vendor's webhooks page */}
                     {schema?.webhookUrl && instituteId && (
-                        <div className="space-y-1.5 rounded-md border border-slate-200 bg-slate-50 p-3">
+                        <div className="space-y-1.5 rounded-md border border-neutral-200 bg-neutral-50 p-3">
                             <div className="flex items-center justify-between gap-2">
-                                <Label className="text-caption font-medium text-slate-600">
+                                <Label className="text-caption font-medium text-neutral-600">
                                     {t('dialog.webhookUrlLabel', { vendor: t(schema.label) })}
                                 </Label>
                                 <button
@@ -633,13 +628,13 @@ const GatewayDialog = ({
                                         navigator.clipboard.writeText(url);
                                         toast.success(t('toast.webhookUrlCopied'));
                                     }}
-                                    className="rounded p-1 text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-700"
+                                    className="rounded p-1 text-neutral-500 transition-colors hover:bg-neutral-200 hover:text-neutral-700"
                                     title={t('dialog.copyUrl')}
                                 >
                                     <Copy className="size-4" />
                                 </button>
                             </div>
-                            <code className="block break-all rounded border border-slate-200 bg-white px-2 py-1.5 text-caption font-mono text-slate-700">
+                            <code className="block break-all rounded border border-neutral-200 bg-white px-2 py-1.5 text-caption font-mono text-neutral-700">
                                 {schema.webhookUrl(instituteId)}
                             </code>
                         </div>
@@ -652,9 +647,9 @@ const GatewayDialog = ({
                         const value = values[f.key] ?? '';
                         return (
                             <div key={f.key} className="space-y-1">
-                                <Label className="text-xs text-slate-500">
+                                <Label className="text-caption text-neutral-600">
                                     {t(f.label)}
-                                    {f.required && <span className="ml-0.5 text-red-500">*</span>}
+                                    {f.required && <span className="ms-0.5 text-danger-600">*</span>}
                                 </Label>
                                 <div className="relative">
                                     <Input
@@ -662,7 +657,7 @@ const GatewayDialog = ({
                                         value={value}
                                         onChange={(e) => updateField(f.key, e.target.value)}
                                         placeholder={f.placeholder ? t(f.placeholder) : undefined}
-                                        className={isSecret ? 'pr-10' : undefined}
+                                        className={isSecret ? 'pe-10' : undefined}
                                         // Gateway keys and the webhook username/password
                                         // are the PROVIDER's credentials — `off` alone
                                         // does not stop Chrome offering the admin's own.
@@ -677,7 +672,7 @@ const GatewayDialog = ({
                                                     [f.key]: !prev[f.key],
                                                 }))
                                             }
-                                            className="absolute inset-y-0 right-0 flex items-center pr-2 text-slate-400 hover:text-slate-600"
+                                            className="absolute inset-y-0 end-0 flex items-center pe-2 text-neutral-400 hover:text-neutral-600"
                                             title={show ? t('dialog.hide') : t('dialog.show')}
                                         >
                                             {show ? (
@@ -689,10 +684,10 @@ const GatewayDialog = ({
                                     )}
                                 </div>
                                 {f.helper && (
-                                    <p className="text-caption text-slate-400">{t(f.helper)}</p>
+                                    <p className="text-caption text-neutral-500">{t(f.helper)}</p>
                                 )}
                                 {mode === 'edit' && isSecret && isMaskedSecret(value) && (
-                                    <p className="text-caption text-amber-600">
+                                    <p className="text-caption text-warning-600">
                                         {t('dialog.maskedValueNote')}
                                     </p>
                                 )}
@@ -701,7 +696,7 @@ const GatewayDialog = ({
                     })}
                 </div>
 
-                <DialogFooter className="gap-2">
+                <DialogFooter>
                     <MyButton
                         buttonType="secondary"
                         scale="medium"
@@ -754,14 +749,14 @@ const MappingCard = ({ mapping, onEdit, onDelete, onActivate, activating }: Mapp
     const inactive = mapping.status === 'INACTIVE';
 
     return (
-        <div className="rounded-lg border border-slate-200 bg-white">
+        <div className="rounded-lg border border-neutral-200 bg-white">
             <div className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="flex min-w-0 items-center gap-3">
                     <Badge variant="outline" className={vendorBadgeClass(mapping.vendor)}>
                         {schema ? t(schema.label) : mapping.vendor}
                     </Badge>
                     <StatusBadge status={mapping.status} />
-                    <span className="hidden truncate text-xs text-slate-500 sm:inline">
+                    <span className="hidden truncate text-xs text-neutral-500 sm:inline">
                         {schema && t(schema.description)}
                     </span>
                 </div>
@@ -769,7 +764,7 @@ const MappingCard = ({ mapping, onEdit, onDelete, onActivate, activating }: Mapp
                     <button
                         type="button"
                         onClick={onEdit}
-                        className="rounded p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                        className="rounded p-1.5 text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-700"
                         title={t('mappingCard.editCredentials')}
                     >
                         <PencilSimple className="size-4" />
@@ -798,7 +793,7 @@ const MappingCard = ({ mapping, onEdit, onDelete, onActivate, activating }: Mapp
                         <button
                             type="button"
                             onClick={onDelete}
-                            className="rounded p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                            className="rounded p-1.5 text-neutral-400 transition-colors hover:bg-danger-50 hover:text-danger-600"
                             title={t('mappingCard.deactivateGateway')}
                         >
                             <Trash className="size-4" />
@@ -814,10 +809,10 @@ const MappingCard = ({ mapping, onEdit, onDelete, onActivate, activating }: Mapp
                 </div>
             )}
 
-            <div className="border-t border-slate-100 bg-slate-50/40 px-4 py-3">
+            <div className="border-t border-neutral-100 bg-neutral-50/40 px-4 py-3">
                 <div className="grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
                     {fields.length === 0 ? (
-                        <p className="text-xs italic text-slate-400">
+                        <p className="text-xs italic text-neutral-500">
                             {t('mappingCard.unknownVendor')}
                         </p>
                     ) : (
@@ -825,15 +820,15 @@ const MappingCard = ({ mapping, onEdit, onDelete, onActivate, activating }: Mapp
                             const raw = mapping.payment_gateway_specific_data?.[f.key];
                             const display =
                                 raw == null || raw === ''
-                                    ? <span className="italic text-slate-400">{t('mappingCard.notSet')}</span>
+                                    ? <span className="italic text-neutral-500">{t('mappingCard.notSet')}</span>
                                     : <span className="font-mono">{String(raw)}</span>;
                             return (
                                 <div
                                     key={f.key}
                                     className="flex items-center justify-between gap-2 text-xs"
                                 >
-                                    <span className="shrink-0 text-slate-500">{t(f.label)}</span>
-                                    <span className="truncate text-right text-slate-700">
+                                    <span className="shrink-0 text-neutral-500">{t(f.label)}</span>
+                                    <span className="truncate text-end text-neutral-700">
                                         {display}
                                     </span>
                                 </div>
@@ -843,12 +838,12 @@ const MappingCard = ({ mapping, onEdit, onDelete, onActivate, activating }: Mapp
                 </div>
 
                 {schema?.webhookUrl && (
-                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-200 pt-3">
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-neutral-200 pt-3">
                         <div className="min-w-0 flex-1">
-                            <p className="text-caption font-medium text-slate-500">
+                            <p className="text-caption font-medium text-neutral-500">
                                 {t('mappingCard.webhookUrlLabel')}
                             </p>
-                            <code className="block truncate text-caption font-mono text-slate-700">
+                            <code className="block truncate text-caption font-mono text-neutral-700">
                                 {schema.webhookUrl(mapping.institute_id)}
                             </code>
                         </div>
@@ -860,7 +855,7 @@ const MappingCard = ({ mapping, onEdit, onDelete, onActivate, activating }: Mapp
                                 );
                                 toast.success(t('toast.webhookUrlCopied'));
                             }}
-                            className="shrink-0 rounded p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                            className="shrink-0 rounded p-1.5 text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-700"
                             title={t('mappingCard.copyWebhookUrl')}
                         >
                             <Copy className="size-4" />
@@ -992,24 +987,13 @@ export default function PaymentGatewaySettings(_props: { isTab?: boolean }) {
     };
 
     return (
-        <div className="max-w-3xl space-y-6">
+        <div className="max-w-5xl space-y-6">
             {/* Header */}
-            <Card>
-                <CardHeader>
-                    <div className="flex items-start justify-between gap-4">
-                        <div className="space-y-1">
-                            <CardTitle className="flex items-center gap-2 text-lg">
-                                <CreditCard className="size-5 text-blue-600" />
-                                {t('header.title')}
-                            </CardTitle>
-                            <CardDescription>{t('header.description')}</CardDescription>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-2">
-                            <button
+            <PageHeader title={t('header.title')} description={t('header.description')} actions={<><button
                                 type="button"
                                 onClick={fetchMappings}
                                 disabled={loading}
-                                className="rounded p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                                className="rounded p-1 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-600"
                                 title={t('header.refresh')}
                             >
                                 <ArrowsClockwise className={`size-4 ${loading ? 'animate-spin' : ''}`} />
@@ -1020,48 +1004,37 @@ export default function PaymentGatewaySettings(_props: { isTab?: boolean }) {
                                 layoutVariant="default"
                                 onClick={openCreate}
                             >
-                                <Plus className="mr-1 size-4" />
+                                <Plus className="size-4" />
                                 {t('header.addGateway')}
-                            </MyButton>
-                        </div>
-                    </div>
-                </CardHeader>
-            </Card>
+                            </MyButton></>} />
 
             {/* List */}
-            <Card>
-                <CardHeader className="pb-3">
-                    <CardTitle className="text-base">{t('list.title')}</CardTitle>
-                    <CardDescription>
-                        {t('list.descriptionPre')} <strong>{t('list.descriptionEdit')}</strong>{' '}
-                        {t('list.descriptionPost')}
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-3">
+            <SectionCard
+                title={t('list.title')}
+                description={<>{t('list.descriptionPre')} <strong>{t('list.descriptionEdit')}</strong>{' '}
+                    {t('list.descriptionPost')}</>}
+                bodyClassName="space-y-3"
+            >
                     {loading && mappings.length === 0 ? (
-                        <div className="flex items-center justify-center py-10 text-slate-400">
+                        <div className="flex items-center justify-center py-10 text-neutral-500">
                             <CircleNotch className="mr-2 size-4 animate-spin" />
                             {t('list.loading')}
                         </div>
                     ) : mappings.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50/50 px-4 py-10 text-center">
-                            <CreditCard className="size-8 text-slate-300" />
-                            <p className="text-sm font-medium text-slate-600">
-                                {t('list.emptyTitle')}
-                            </p>
-                            <p className="max-w-md text-xs text-slate-500">
-                                {t('list.emptyDescription')}
-                            </p>
-                            <MyButton
-                                buttonType="primary"
-                                scale="medium"
-                                layoutVariant="default"
-                                onClick={openCreate}
-                            >
-                                <Plus className="mr-1 size-4" />
-                                {t('list.addFirstGateway')}
-                            </MyButton>
-                        </div>
+                        <EmptyState
+                            compact
+                            title={t('list.emptyTitle')}
+                            description={t('list.emptyDescription')}
+                            action={<MyButton
+                                    buttonType="secondary"
+                                    scale="medium"
+                                    layoutVariant="default"
+                                    onClick={openCreate}
+                                >
+                                    <Plus className="size-4" />
+                                    {t('list.addFirstGateway')}
+                                </MyButton>}
+                        />
                     ) : (
                         mappings.map((m) => (
                             <MappingCard
@@ -1074,8 +1047,7 @@ export default function PaymentGatewaySettings(_props: { isTab?: boolean }) {
                             />
                         ))
                     )}
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             {/* Add/Edit dialog */}
             <GatewayDialog
@@ -1127,7 +1099,7 @@ export default function PaymentGatewaySettings(_props: { isTab?: boolean }) {
                             })}
                         </p>
                     )}
-                    <DialogFooter className="gap-2">
+                    <DialogFooter>
                         <MyButton
                             buttonType="secondary"
                             scale="medium"

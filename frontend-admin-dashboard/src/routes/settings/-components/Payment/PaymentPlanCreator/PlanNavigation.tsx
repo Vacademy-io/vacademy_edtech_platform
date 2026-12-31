@@ -98,14 +98,14 @@ export const PlanNavigation: React.FC<PlanNavigationProps> = ({
                     <Button
                         onClick={onNext}
                         disabled={!canProceed() || isSaving}
-                        className="bg-primary-400 text-white hover:bg-primary-500"
+                        className="bg-primary-400 text-primary-foreground hover:bg-primary-500"
                     >
                         {getButtonText()}
                     </Button>
                 ) : (
                     <Button
                         onClick={onSave}
-                        className="bg-primary-400 text-white hover:bg-primary-500"
+                        className="bg-primary-400 text-primary-foreground hover:bg-primary-500"
                         disabled={!planName || !planType || isSaving}
                     >
                         {getButtonText()}

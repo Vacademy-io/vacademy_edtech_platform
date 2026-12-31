@@ -6,13 +6,7 @@
  */
 
 import { useState } from 'react';
-import {
-    Maximize2,
-    Minimize2,
-    Settings2,
-    Monitor,
-    Layout
-} from 'lucide-react';
+import { ArrowsOut, ArrowsIn, Faders, Monitor, Layout } from '@phosphor-icons/react';
 import {
     Popover,
     PopoverContent,
@@ -84,7 +78,7 @@ export function CompactModeToggle({
     };
 
     // Icon component
-    const Icon = isCompact ? Minimize2 : Maximize2;
+    const Icon = isCompact ? ArrowsIn : ArrowsOut;
 
     // Trigger button content
     const TriggerContent = () => {
@@ -222,7 +216,7 @@ export function CompactModeToggle({
                                 Compact Mode
                             </span>
                         </div>
-                        <Switch
+                        <Switch aria-label="Compact Mode"
                             checked={isCompact}
                             onCheckedChange={toggleCompactMode}
                             className={cn(
@@ -238,7 +232,7 @@ export function CompactModeToggle({
                             isCompact && 'px-2 py-1.5'
                         )}>
                             <div className="flex items-start gap-2">
-                                <Settings2 className={cn(
+                                <Faders className={cn(
                                     'text-neutral-500 mt-0.5',
                                     isCompact ? 'size-3' : 'size-4'
                                 )} />
@@ -251,7 +245,7 @@ export function CompactModeToggle({
                                     </p>
                                     <p className={cn(
                                         'text-neutral-600',
-                                        isCompact ? 'text-[11px]' : 'text-xs'
+                                        isCompact ? 'text-2xs' : 'text-xs'
                                     )}>
                                         {compactSource === 'route' && 'Using /cm/ route prefix'}
                                         {compactSource === 'query' && 'Using ?compact=true parameter'}
@@ -285,7 +279,7 @@ export function CompactModeToggle({
                                 }}
                                 className="w-full justify-start"
                             >
-                                <Minimize2 className={cn(
+                                <ArrowsIn className={cn(
                                     'mr-2',
                                     isCompact ? 'size-3' : 'size-4'
                                 )} />
@@ -300,7 +294,7 @@ export function CompactModeToggle({
                                 }}
                                 className="w-full justify-start"
                             >
-                                <Maximize2 className={cn(
+                                <ArrowsOut className={cn(
                                     'mr-2',
                                     isCompact ? 'size-3' : 'size-4'
                                 )} />
@@ -362,7 +356,7 @@ export function FloatingCompactToggle({
                 showPopover
                 className={cn(
                     'shadow-lg border border-neutral-200 bg-white',
-                    isCompact ? 'hover:shadow-md' : 'hover:shadow-xl'
+                    isCompact ? 'hover:shadow-md' : 'hover:shadow-md'
                 )}
             />
         </div>
@@ -465,11 +459,11 @@ export function CompactModeSettings() {
                             'flex items-start gap-3 rounded-md border-2 transition-colors text-left',
                             isCompact ? 'p-3' : 'p-4',
                             !isCompact && compactSource === 'preference'
-                                ? 'border-primary-500 bg-primary-50'
+                                ? 'border-primary-300 bg-primary-50'
                                 : 'border-neutral-200 hover:border-neutral-300'
                         )}
                     >
-                        <Maximize2 className={cn(
+                        <ArrowsOut className={cn(
                             'text-neutral-600 mt-1',
                             isCompact ? 'size-4' : 'size-5'
                         )} />
@@ -495,11 +489,11 @@ export function CompactModeSettings() {
                             'flex items-start gap-3 rounded-md border-2 transition-colors text-left',
                             isCompact ? 'p-3' : 'p-4',
                             isCompact && compactSource === 'preference'
-                                ? 'border-primary-500 bg-primary-50'
+                                ? 'border-primary-300 bg-primary-50'
                                 : 'border-neutral-200 hover:border-neutral-300'
                         )}
                     >
-                        <Minimize2 className={cn(
+                        <ArrowsIn className={cn(
                             'text-neutral-600 mt-1',
                             isCompact ? 'size-4' : 'size-5'
                         )} />

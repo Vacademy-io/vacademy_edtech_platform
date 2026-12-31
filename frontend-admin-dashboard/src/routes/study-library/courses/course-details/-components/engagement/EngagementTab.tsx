@@ -2,14 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
-import {
-    ArrowClockwise,
-    ArrowRight,
-    CalendarPlus,
-    Plus,
-    Sparkle,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { ArrowClockwise, ArrowRight, Plus, WarningCircle } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MyButton } from '@/components/design-system/button';
@@ -19,6 +13,7 @@ import { planDateRange, planLifecycle } from '@/routes/engagement/-utils/format'
 import { AiPlanWizard } from '@/routes/engagement/-components/AiPlanWizard';
 import { PlanComposerDialog } from '@/routes/engagement/-components/PlanComposerDialog';
 import { PlanCard, lookAlikePlanIds } from '@/routes/engagement/-components/PlanCard';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 /** Plans read for the summary; a batch never has more in practice. */
 const SUMMARY_SIZE = 100;
@@ -104,7 +99,7 @@ export function EngagementTab({ packageSessionId }: { packageSessionId: string }
 
     if (!packageSessionId) {
         return (
-            <p className="rounded-lg border border-dashed border-neutral-300 p-8 text-center text-body text-neutral-600">
+            <p className="px-4 py-8 text-center text-body text-neutral-600">
                 {t('page.pickBatch')}
             </p>
         );
@@ -130,7 +125,7 @@ export function EngagementTab({ packageSessionId }: { packageSessionId: string }
                         className="sm:min-w-0"
                         onClick={() => setAiOpen(true)}
                     >
-                        <Sparkle size={16} aria-hidden /> {t('page.planWithAi')}
+                        <AiMark size={16} aria-hidden /> {t('page.planWithAi')}
                     </MyButton>
                     <MyButton type="button" className="sm:min-w-0" onClick={() => openComposer()}>
                         <Plus size={16} aria-hidden /> {t('page.newPlan')}
@@ -166,17 +161,10 @@ export function EngagementTab({ packageSessionId }: { packageSessionId: string }
             )}
 
             {!isLoading && !isError && total === 0 && (
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-neutral-300 p-8 text-center sm:p-10">
-                    <CalendarPlus size={28} aria-hidden className="text-neutral-400" />
-                    <div>
-                        <p className="text-subtitle font-semibold text-neutral-900">
-                            {t('page.nothingScheduled')}
-                        </p>
-                        <p className="mt-1 text-body text-neutral-600">
-                            {t('page.nothingScheduledHint')}
-                        </p>
-                    </div>
-                </div>
+                <EmptyState
+                    title={t('page.nothingScheduled')}
+                    description={t('page.nothingScheduledHint')}
+                />
             )}
 
             {!isLoading && !isError && total > 0 && (

@@ -62,7 +62,7 @@ export const AiEstimateNote = ({
                 className
             )}
         >
-            <Coins className="size-4 shrink-0" weight="fill" />
+            <Coins className="size-4 shrink-0" />
             <span>
                 About <b>{fmt(data.estimated_credits)}</b> AI credits
                 {perLearner ? ' per learner' : data.learners > 1 ? ` for ${data.learners} learners` : ''}

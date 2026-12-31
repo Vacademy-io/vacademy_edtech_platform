@@ -1,19 +1,12 @@
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { fetchAnalyticsEngagementTrends } from '../../-services/dashboard-services';
-import { ChartLine } from '@phosphor-icons/react';
-import {
-    LineChart,
-    Line,
-    XAxis,
-    YAxis,
-    ResponsiveContainer,
-    Tooltip,
-    CartesianGrid,
-} from 'recharts';
+import { TrendChart, TrendLegend } from '@/components/design-system/charts/trend-chart';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
 
 interface DailyActivityTrendWidgetProps {
     instituteId: string;
@@ -34,12 +27,6 @@ interface TrendPoint {
     avgDuration: number;
 }
 
-interface TooltipPayloadEntry {
-    color: string;
-    name: string;
-    value: number;
-}
-
 function buildFormatDate(t: TFunction) {
     const months = t('chart.months', { returnObjects: true }) as string[];
     return (dateStr: string) => {
@@ -50,28 +37,6 @@ function buildFormatDate(t: TFunction) {
         });
     };
 }
-
-const CustomTooltip = ({
-    active,
-    payload,
-    label,
-}: {
-    active?: boolean;
-    payload?: TooltipPayloadEntry[];
-    label?: string;
-}) => {
-    if (!active || !payload?.length) return null;
-    return (
-        <div className="rounded-md border border-neutral-200 bg-white p-2 text-xs shadow-md">
-            <div className="font-semibold text-neutral-800">{label}</div>
-            {payload.map((entry, i) => (
-                <div key={i} className="mt-0.5" style={{ color: entry.color }}>
-                    {entry.name}: {entry.value.toLocaleString()}
-                </div>
-            ))}
-        </div>
-    );
-};
 
 export default function DailyActivityTrendWidget({ instituteId }: DailyActivityTrendWidgetProps) {
     const { t } = useTranslation('dashboardDailyActivityTrendWidget');
@@ -102,110 +67,59 @@ export default function DailyActivityTrendWidget({ instituteId }: DailyActivityT
             ? Math.round(trendData.reduce((sum, d) => sum + d.avgDuration, 0) / trendData.length)
             : 0;
 
+    const series = [
+        { key: 'users' as const, label: t('stats.users') },
+        { key: 'sessions' as const, label: t('stats.sessions') },
+    ];
+
+    if (isError || (!isLoading && trendData.length === 0)) {
+        return (
+            <SectionCard
+                title={t('header.title')}
+                description={t('header.subtitle')}
+                className="h-full"
+            >
+                <EmptyState
+                    compact
+                    tone={isError ? 'danger' : 'neutral'}
+                    title={isError ? t('error.message') : t('empty.message')}
+                />
+            </SectionCard>
+        );
+    }
+
     return (
-        <Card className="flex h-full flex-col bg-white shadow-sm">
-            <CardHeader className="p-4 pb-2">
-                <div className="flex items-center gap-2">
-                    <span className="flex size-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-                        <ChartLine size={14} weight="duotone" />
-                    </span>
-                    <div className="min-w-0">
-                        <CardTitle className="text-sm font-semibold">
-                            {t('header.title')}
-                        </CardTitle>
-                        <CardDescription className="line-clamp-1 text-2xs text-neutral-500 sm:text-xs">
-                            {t('header.subtitle')}
-                        </CardDescription>
-                    </div>
-                </div>
-            </CardHeader>
-            <div className="flex flex-1 flex-col px-4 pb-4">
+        <SectionCard
+            title={t('header.title')}
+            description={t('header.subtitle')}
+            className="h-full"
+            flush
+        >
+            <StatStrip columns={3} compact>
+                <Stat label={t('stats.users')} value={totalUsers} loading={isLoading} />
+                <Stat label={t('stats.sessions')} value={totalSessions} loading={isLoading} />
+                <Stat
+                    label={t('stats.avgDuration')}
+                    value={`${avgDuration}${t('stats.avgDurationUnit')}`}
+                    loading={isLoading}
+                />
+            </StatStrip>
+            <div className="border-t border-neutral-200 p-4 md:px-5">
                 {isLoading ? (
-                    <div className="flex flex-1 flex-col gap-3">
-                        <div className="grid grid-cols-3 gap-2">
-                            <Skeleton className="h-12 rounded-md" />
-                            <Skeleton className="h-12 rounded-md" />
-                            <Skeleton className="h-12 rounded-md" />
-                        </div>
-                        <Skeleton className="h-32 flex-1 rounded-md" />
-                    </div>
-                ) : isError || trendData.length === 0 ? (
-                    <div className="flex flex-1 flex-col items-center justify-center gap-2 py-6 text-center">
-                        <ChartLine size={20} weight="duotone" className="text-neutral-300" />
-                        <div className="text-2xs text-neutral-500">
-                            {isError ? t('error.message') : t('empty.message')}
-                        </div>
-                    </div>
+                    <Skeleton className="h-40 w-full" />
                 ) : (
                     <>
-                        <div className="grid grid-cols-3 gap-2">
-                            <div className="rounded-md border border-blue-100 bg-blue-50/60 p-2">
-                                <div className="text-base font-semibold tabular-nums text-blue-700">
-                                    {totalUsers.toLocaleString('en-IN')}
-                                </div>
-                                <div className="text-2xs text-blue-700/80">
-                                    {t('stats.users')}
-                                </div>
-                            </div>
-                            <div className="rounded-md border border-emerald-100 bg-emerald-50/60 p-2">
-                                <div className="text-base font-semibold tabular-nums text-emerald-700">
-                                    {totalSessions.toLocaleString('en-IN')}
-                                </div>
-                                <div className="text-2xs text-emerald-700/80">
-                                    {t('stats.sessions')}
-                                </div>
-                            </div>
-                            <div className="rounded-md border border-violet-100 bg-violet-50/60 p-2">
-                                <div className="text-base font-semibold tabular-nums text-violet-700">
-                                    {avgDuration}
-                                    <span className="text-xs">{t('stats.avgDurationUnit')}</span>
-                                </div>
-                                <div className="text-2xs text-violet-700/80">
-                                    {t('stats.avgDuration')}
-                                </div>
-                            </div>
-                        </div>
-                        <div className="mt-3 h-32 flex-1">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <LineChart
-                                    data={trendData}
-                                    margin={{ top: 4, right: 4, bottom: 0, left: -16 }}
-                                >
-                                    <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
-                                    <XAxis
-                                        dataKey="date"
-                                        tick={{ fontSize: 10 }}
-                                        axisLine={false}
-                                        tickLine={false}
-                                    />
-                                    <YAxis
-                                        tick={{ fontSize: 10 }}
-                                        axisLine={false}
-                                        tickLine={false}
-                                    />
-                                    <Tooltip content={<CustomTooltip />} />
-                                    <Line
-                                        type="monotone"
-                                        dataKey="users"
-                                        stroke="hsl(var(--info-500))"
-                                        strokeWidth={2}
-                                        dot={{ fill: 'hsl(var(--info-500))', r: 3 }}
-                                        name={t('stats.users')}
-                                    />
-                                    <Line
-                                        type="monotone"
-                                        dataKey="sessions"
-                                        stroke="hsl(var(--success-500))"
-                                        strokeWidth={2}
-                                        dot={{ fill: 'hsl(var(--success-500))', r: 3 }}
-                                        name={t('stats.sessions')}
-                                    />
-                                </LineChart>
-                            </ResponsiveContainer>
-                        </div>
+                        <TrendChart
+                            data={trendData}
+                            x="date"
+                            series={series}
+                            label={t('header.title')}
+                            className="h-40"
+                        />
+                        <TrendLegend series={series} />
                     </>
                 )}
             </div>
-        </Card>
+        </SectionCard>
     );
 }

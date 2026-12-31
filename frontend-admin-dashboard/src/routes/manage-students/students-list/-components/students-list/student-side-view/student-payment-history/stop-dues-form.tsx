@@ -90,9 +90,7 @@ export const StopDuesForm = ({
 
     return (
         <div className="rounded border border-danger-200 bg-danger-50/40 p-2.5">
-            <p className="text-2xs font-semibold uppercase tracking-wide text-danger-700">
-                {t('stopDues.heading')}
-            </p>
+            <p className="text-caption font-medium text-danger-700">{t('stopDues.heading')}</p>
             <p className="mb-2 text-2xs text-neutral-600">{t('stopDues.hint')}</p>
             {laterCount > 0 && (
                 <div className="mb-2 space-y-1 text-2xs text-neutral-700">
@@ -119,7 +117,9 @@ export const StopDuesForm = ({
                     </label>
                 </div>
             )}
-            <label className="block text-2xs text-neutral-500">{t('stopDues.reason')}</label>
+            <label className="block text-caption font-medium text-neutral-600">
+                {t('stopDues.reason')}
+            </label>
             <input
                 type="text"
                 value={reason}

@@ -2,10 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { DownloadSimple, LockKey, MagnifyingGlass, UsersThree } from '@phosphor-icons/react';
+import { DownloadSimple, UsersThree } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
-import SelectChips, { type SelectOption } from '@/components/design-system/SelectChips';
-import { Input } from '@/components/ui/input';
 import {
     Select,
     SelectContent,
@@ -14,7 +12,6 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { cn } from '@/lib/utils';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { DueLearnerDetailSheet } from '@/routes/manage-payments/-components/DueLearnerDetailSheet';
@@ -43,6 +40,15 @@ import { FeeAccessDialog } from './FeeAccessDialog';
 import { FeeGroupsTable } from './FeeGroupsTable';
 import { FeeLearnersTable } from './FeeLearnersTable';
 import { AGE_BANDS, FeeSummaryCards, type AgeBand } from './FeeSummaryCards';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { Segmented } from '@/components/design-system/segmented';
+import {
+    MultiSelectFilter,
+    type MultiSelectOption,
+} from '@/components/shared/leads/multi-select-filter';
+import { PageHeader } from '@/components/design-system/page-header';
+import { SearchField } from '@/components/design-system/search-field';
+import { formatNumber } from '@/lib/formatters';
 
 const PAGE_SIZE = 20;
 const STALE = 60_000;
@@ -112,7 +118,7 @@ export function StudentFeesPage({
     const hasCentres = centres.length > 0;
     const limited = access.data?.limited_to_centres === true;
 
-    const centreOptions = useMemo<SelectOption[]>(
+    const centreOptions = useMemo<MultiSelectOption[]>(
         () => [
             ...centres.map((c) => ({ value: c.id, label: c.name || c.id })),
             ...(hasCentres && !limited
@@ -121,7 +127,7 @@ export function StudentFeesPage({
         ],
         [centres, hasCentres, limited, t]
     );
-    const batchOptions = useMemo<SelectOption[]>(
+    const batchOptions = useMemo<MultiSelectOption[]>(
         () =>
             (instituteDetails?.batches_for_sessions ?? [])
                 .filter((b) => b?.id)
@@ -214,29 +220,25 @@ export function StudentFeesPage({
         }
     };
 
-    if (access.isLoading) return <Skeleton className="m-6 h-64 rounded-lg" />;
+    if (access.isLoading) return <Skeleton className="h-64 rounded-xl" />;
     if (access.isError || !access.data) {
         return (
-            <div className="flex flex-col items-center gap-3 py-20 text-center">
-                <p className="text-body text-neutral-600">{t('loadFailed')}</p>
-                <MyButton buttonType="secondary" onClick={() => void access.refetch()}>
-                    {t('retry')}
-                </MyButton>
-            </div>
+            <ErrorState
+                message={t('loadFailed')}
+                onRetry={() => void access.refetch()}
+                retrying={access.isFetching}
+            />
         );
     }
     if (!allowed) {
         return (
-            <div className="flex flex-col items-center gap-3 py-20 text-center">
-                <LockKey size={32} className="text-neutral-400" />
-                <p className="text-body font-medium text-neutral-700">{t('noAccess.title')}</p>
-                <p className="text-caption text-neutral-500">{t('noAccess.text')}</p>
-            </div>
+            <EmptyState
+                title={t('noAccess.title')}
+                description={t('noAccess.text')}
+            />
         );
     }
 
-    const pick = (options: SelectOption[], ids: string[]) =>
-        ids.map((id) => options.find((o) => o.value === id) ?? { value: id, label: t('selected') });
     const countOf = (key: FeeStatus) =>
         summary.data?.statuses.find((s) => s.status === key)?.learners ?? 0;
     const views: { key: View; label: string }[] = [
@@ -248,60 +250,61 @@ export function StudentFeesPage({
     ];
 
     return (
-        <div className="space-y-4 px-2 pb-6 pt-2 sm:px-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2">
-                    {centreOptions.length > 1 && (
-                        <SelectChips
-                            options={centreOptions}
-                            selected={pick(centreOptions, centreIds)}
-                            onChange={(next) => setCentreIds(next.map((o) => o.value))}
-                            placeholder={t('allCentres', { centre: centreTerm.toLowerCase() })}
-                            multiSelect
-                            className="w-56"
-                        />
-                    )}
-                    <SelectChips
-                        options={batchOptions}
-                        selected={pick(batchOptions, batchIds)}
-                        onChange={(next) => setBatchIds(next.map((o) => o.value))}
-                        placeholder={t('allBatches')}
-                        multiSelect
-                        className="w-72"
-                    />
-                    {limited && (
-                        <span className="text-caption text-neutral-500">
-                            {t('limitedTo', { names: centres.map((c) => c.name).join(', ') })}
-                        </span>
-                    )}
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                    {isAdmin && (
+        <div className="space-y-4 pb-6">
+            <PageHeader
+                title={t('title')}
+                description={
+                    limited
+                        ? t('limitedTo', { names: centres.map((c) => c.name).join(', ') })
+                        : undefined
+                }
+                actions={
+                    <>
+                        {isAdmin && (
+                            <MyButton
+                                buttonType="secondary"
+                                scale="medium"
+                                onClick={() => setAccessOpen(true)}
+                            >
+                                <UsersThree size={16} />
+                                {t('access.button')}
+                            </MyButton>
+                        )}
                         <MyButton
                             buttonType="secondary"
                             scale="medium"
-                            onClick={() => setAccessOpen(true)}
+                            disable={exporting}
+                            onClick={() => void exportCsv()}
                         >
-                            <UsersThree size={16} />
-                            {t('access.button')}
+                            <DownloadSimple size={16} />
+                            {exporting ? t('export.busy') : t('export.button')}
                         </MyButton>
-                    )}
-                    <MyButton
-                        buttonType="secondary"
-                        scale="medium"
-                        disable={exporting}
-                        onClick={() => void exportCsv()}
-                    >
-                        <DownloadSimple size={16} />
-                        {exporting ? t('export.busy') : t('export.button')}
-                    </MyButton>
-                </div>
+                    </>
+                }
+            />
+            <div className="flex flex-wrap items-center gap-2">
+                {centreOptions.length > 1 && (
+                    <MultiSelectFilter
+                        label={t('allCentres', { centre: centreTerm.toLowerCase() })}
+                        options={centreOptions}
+                        selected={centreIds}
+                        onChange={setCentreIds}
+                    />
+                )}
+                <MultiSelectFilter
+                    label={t('allBatches')}
+                    options={batchOptions}
+                    selected={batchIds}
+                    onChange={setBatchIds}
+                />
             </div>
 
             {summary.isError ? (
-                <p className="rounded-lg border border-danger-200 bg-danger-50 p-4 text-body text-danger-600">
-                    {serverErrorMessage(summary.error) || t('loadFailed')}
-                </p>
+                <ErrorState
+                    message={serverErrorMessage(summary.error) || t('loadFailed')}
+                    onRetry={() => void summary.refetch()}
+                    retrying={summary.isFetching}
+                />
             ) : (
                 <FeeSummaryCards
                     summary={summary.data}
@@ -317,40 +320,20 @@ export function StudentFeesPage({
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex gap-1 rounded-lg bg-neutral-100 p-1" role="tablist">
-                    {views.map((v) => (
-                        <button
-                            key={v.key}
-                            type="button"
-                            role="tab"
-                            aria-selected={view === v.key}
-                            onClick={() => setView(v.key)}
-                            className={cn(
-                                'rounded-md px-3 py-1.5',
-                                view === v.key
-                                    ? 'bg-white font-medium text-neutral-700 shadow-sm'
-                                    : 'text-neutral-500 hover:text-neutral-700'
-                            )}
-                        >
-                            <span className="text-body">{v.label}</span>
-                        </button>
-                    ))}
-                </div>
+                <Segmented
+                    asTabs
+                    options={views.map((v) => ({ value: v.key, label: v.label }))}
+                    value={view}
+                    onChange={setView}
+                />
                 {view === 'STUDENTS' && (
                     <div className="flex flex-wrap items-center gap-2">
-                        <div className="relative">
-                            <MagnifyingGlass
-                                size={16}
-                                className="absolute start-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                            />
-                            <Input
-                                value={searchText}
-                                onChange={(e) => setSearchText(e.target.value)}
-                                placeholder={t('search')}
-                                aria-label={t('search')}
-                                className="w-72 ps-9"
-                            />
-                        </div>
+                        <SearchField
+                            value={searchText}
+                            onChange={(e) => setSearchText(e.target.value)}
+                            placeholder={t('search')}
+                            aria-label={t('search')}
+                        />
                         <Select value={sort} onValueChange={(value) => setSort(value as FeeSort)}>
                             <SelectTrigger className="w-52" aria-label={t('sort.label')}>
                                 <SelectValue />
@@ -369,41 +352,25 @@ export function StudentFeesPage({
 
             {view === 'STUDENTS' ? (
                 <>
-                    <div className="flex flex-wrap gap-2">
-                        {[null, ...FEE_STATUSES.filter((s) => countOf(s) > 0 || s === status)].map(
-                            (key) => {
-                                const active = key === status && !band;
-                                return (
-                                    <button
-                                        key={key ?? 'ALL'}
-                                        type="button"
-                                        aria-pressed={active}
-                                        title={key ? t(`statusHelp.${key}`) : undefined}
-                                        onClick={() => {
-                                            setStatus(key);
-                                            setBand(null);
-                                        }}
-                                        className={cn(
-                                            'rounded-full border px-3 py-1',
-                                            active
-                                                ? 'border-primary-500 bg-primary-50 font-semibold text-primary-600'
-                                                : 'border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50'
-                                        )}
-                                    >
-                                        <span className="text-caption">
-                                            {t(`status.${key ?? 'ALL'}`)}{' '}
-                                            {summary.data
-                                                ? (key
-                                                      ? countOf(key)
-                                                      : summary.data.learners
-                                                  ).toLocaleString()
-                                                : '–'}
-                                        </span>
-                                    </button>
-                                );
-                            }
-                        )}
-                    </div>
+                    <Segmented
+                        label={t('statusFilter')}
+                        value={band ? undefined : status}
+                        onChange={(key) => {
+                            setStatus(key ?? null);
+                            setBand(null);
+                        }}
+                        options={[
+                            null,
+                            ...FEE_STATUSES.filter((s) => countOf(s) > 0 || s === status),
+                        ].map((key) => ({
+                            value: key,
+                            label: t(`status.${key ?? 'ALL'}`),
+                            title: key ? t(`statusHelp.${key}`) : undefined,
+                            count: summary.data
+                                ? formatNumber(key ? countOf(key) : summary.data.learners)
+                                : '–',
+                        }))}
+                    />
                     <FeeLearnersTable
                         data={learners.data}
                         isLoading={learners.isLoading}

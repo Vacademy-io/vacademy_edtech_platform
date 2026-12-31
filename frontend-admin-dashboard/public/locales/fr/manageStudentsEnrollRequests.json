@@ -11,5 +11,9 @@
         "paymentStatus": "Statut du paiement",
         "approvalStatus": "Statut d'approbation",
         "paymentOption": "Option de paiement"
+    },
+    "empty": {
+        "title": "Aucune demande d’inscription",
+        "description": "Les nouvelles demandes s’affichent ici dès leur envoi."
     }
 }

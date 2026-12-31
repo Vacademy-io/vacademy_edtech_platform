@@ -1,7 +1,7 @@
 {
     "header": {
         "title": "{{plural}} snapshot",
-        "subtitle": "Your {{singular}} network at a glance"
+        "subtitle": "Your {{singular}} network."
     },
     "manage": "Manage",
     "stats": {

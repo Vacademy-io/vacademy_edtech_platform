@@ -129,7 +129,7 @@ type TextFieldName = {
 function Section({ title, children }: { title: string; children: ReactNode }) {
     return (
         <section className="flex flex-col gap-3">
-            <h3 className="text-subtitle font-semibold text-neutral-800">{title}</h3>
+            <h3 className="text-title text-neutral-900">{title}</h3>
             {children}
         </section>
     );
@@ -164,7 +164,7 @@ function TextField({
                 <FormItem>
                     <FormLabel>
                         {label}
-                        {required && <span className="text-danger-600"> *</span>}
+                        {required && <span className="ms-0.5 text-danger-600">*</span>}
                     </FormLabel>
                     <FormControl>
                         <MyInput

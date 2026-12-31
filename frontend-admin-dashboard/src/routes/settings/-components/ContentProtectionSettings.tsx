@@ -84,7 +84,6 @@ export default function ContentProtectionSettings({
         <SettingsPageShell
             title={t('header.title')}
             description={t('header.description')}
-            maxWidth="max-w-3xl"
             embedded={embedded}
             actions={
                 <div className="flex items-center gap-2">

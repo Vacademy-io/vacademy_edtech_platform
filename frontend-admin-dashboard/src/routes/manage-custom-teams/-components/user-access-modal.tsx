@@ -40,7 +40,7 @@ export function UserAccessModal({ open, onOpenChange, userId, userName }: UserAc
                             {t('noAccess')}
                         </div>
                     ) : (
-                        <div className="max-h-[60vh] overflow-y-auto rounded-md border">
+                        <div className="max-h-[60vh] overflow-y-auto rounded-xl border border-neutral-200">
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -67,7 +67,7 @@ export function UserAccessModal({ open, onOpenChange, userId, userName }: UserAc
                                                 <div className="flex flex-wrap gap-1">
                                                     {(mapping.accessPermission || '').split(',').map((p, i) => (
                                                         p.trim() && (
-                                                            <span key={i} className="rounded-full bg-blue-50 px-2 flex justify-center py-0.5 text-xs text-blue-700">
+                                                            <span key={i} className="rounded-full bg-neutral-100 px-2 flex justify-center py-0.5 text-caption font-medium text-neutral-700">
                                                                 {p.trim()}
                                                             </span>
                                                         )

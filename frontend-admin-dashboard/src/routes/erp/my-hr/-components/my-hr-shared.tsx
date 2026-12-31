@@ -1,13 +1,12 @@
 import type { ReactNode } from 'react';
-import { IdentificationBadge } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { StatusChip, type StatusType } from '@/components/design-system/status-chips';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { cn } from '@/lib/utils';
 import type { Money } from '@/routes/erp/-shared/hr-types';
 import { HrEmptyState } from '@/routes/erp/people/-components/HrStates';
 import { humanizeToken } from '@/routes/erp/leave/-components/leave-meta';
+import { PageHeader } from '@/components/design-system/page-header';
 
 /**
  * Vocabulary and small pieces shared by the five My HR screens.
@@ -139,34 +138,6 @@ export const MyHrStatusChip = ({ status }: { status?: string | null }) => {
     );
 };
 
-/** A labelled figure, matching the stat tiles the admin ERP screens use. */
-export const MyHrStat = ({
-    label,
-    value,
-    hint,
-    tone = 'default',
-}: {
-    label: string;
-    value: ReactNode;
-    hint?: string;
-    tone?: 'default' | 'positive' | 'negative';
-}) => (
-    <div className="flex min-w-28 flex-1 flex-col gap-1 rounded-md border border-border px-4 py-3">
-        <span className="text-caption text-muted-foreground">{label}</span>
-        <span
-            className={cn(
-                'text-subtitle font-medium tabular-nums',
-                tone === 'positive' && 'text-success-600',
-                tone === 'negative' && 'text-danger-600',
-                tone === 'default' && 'text-foreground'
-            )}
-        >
-            {value}
-        </span>
-        {hint && <span className="text-caption text-muted-foreground">{hint}</span>}
-    </div>
-);
-
 /** One labelled read-only value in the profile card. */
 export const MyHrDetail = ({ label, value }: { label: string; value: ReactNode }) => (
     <div className="flex flex-col gap-0.5">
@@ -183,14 +154,13 @@ export const MyHrDetail = ({ label, value }: { label: string; value: ReactNode }
  * fetcher on these screens needs an employee id to ask for anything. There is no
  * self-serve fix, so this points at the only person who can create the record.
  */
-export const MyHrNoProfileState = () => {
+export const MyHrNoProfileState = ({ pageTitle }: { pageTitle: string }) => {
     const { t } = useTranslation('erpMyHrShared');
     return (
-        <HrEmptyState
-            icon={<IdentificationBadge size={40} className="text-muted-foreground" />}
-            title={t('noProfile.title')}
-            description={t('noProfile.description')}
-        />
+        <>
+            <PageHeader title={pageTitle} />
+            <HrEmptyState title={t('noProfile.title')} description={t('noProfile.description')} />
+        </>
     );
 };
 

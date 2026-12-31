@@ -19,7 +19,7 @@ import ReactFlow, {
     type ReactFlowInstance,
 } from 'reactflow';
 import 'reactflow/dist/style.css';
-import { Plus, Trash, PencilSimple, UsersThree, User, Info, X } from '@phosphor-icons/react';
+import { Plus, Trash, PencilSimple, Info, X } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { MyButton } from '@/components/design-system/button';
@@ -41,6 +41,8 @@ import { AddPersonDialog } from './AddPersonDialog';
 import { EditPersonDialog } from './EditPersonDialog';
 import PersonFlowNode, { type PersonNodeData } from './PersonFlowNode';
 import { layoutTopDown } from './org-chart-layout';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { Initials } from '@/components/design-system/initials';
 
 interface Props {
     instituteId: string;
@@ -552,7 +554,7 @@ function Canvas({ instituteId }: Props) {
 
                 <div className="ml-auto flex items-center gap-2">
                     <MyButton buttonType="secondary" scale="small" onClick={() => setNewTeamOpen(true)}>
-                        <Plus size={14} className="me-1" /> {t('header.newTeam')}
+                        <Plus size={14} /> {t('header.newTeam')}
                     </MyButton>
                     <MyButton
                         buttonType="primary"
@@ -560,15 +562,15 @@ function Canvas({ instituteId }: Props) {
                         onClick={() => setAddOpen(true)}
                         disable={!selectedTeamId}
                     >
-                        <Plus size={14} className="me-1" /> {t('header.addPerson')}
+                        <Plus size={14} /> {t('header.addPerson')}
                     </MyButton>
                 </div>
             </div>
 
             {/* ── Help banner (dismissible) ──────────────────────── */}
             {!hintDismissed && (
-                <div className="flex items-start gap-2 border-b border-info-100 bg-primary-50 px-3 py-2 text-subtitle text-primary-800">
-                    <Info size={16} className="mt-0.5 shrink-0 text-primary-600" />
+                <div className="flex items-start gap-2 border-b border-neutral-200 bg-neutral-50 px-3 py-2 text-body text-neutral-700">
+                    <Info size={16} className="mt-0.5 shrink-0 text-neutral-500" />
                     <div className="flex-1">
                         {t('banner.help')}
                     </div>
@@ -811,7 +813,7 @@ function UserSidebar({
                                             : t('sidebar.dragToAddTooltip')
                                     }
                                 >
-                                    <SidebarAvatar name={u.full_name} />
+                                    <Initials name={u.full_name} />
                                     <div className="min-w-0 flex-1 leading-tight">
                                         <div className="truncate text-body font-medium text-neutral-900">
                                             {u.full_name || t('sidebar.unnamed')}
@@ -821,7 +823,7 @@ function UserSidebar({
                                         </div>
                                     </div>
                                     {alreadyInTeam && (
-                                        <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-caption text-neutral-500">
+                                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                             {t('sidebar.alreadyInTeamBadge')}
                                         </span>
                                     )}
@@ -835,53 +837,33 @@ function UserSidebar({
     );
 }
 
-function SidebarAvatar({ name }: { name: string }) {
-    const initial = (name || '?').trim().slice(0, 1).toUpperCase();
-    return (
-        <div
-            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-100 text-h4 font-semibold text-primary-700"
-            aria-hidden="true"
-        >
-            {initial || <User size={16} />}
-        </div>
-    );
-}
-
 // ─── Empty states ───────────────────────────────────────────────
 
 function NoTeamsHero({ onCreate }: { onCreate: () => void }) {
     const { t } = useTranslation('manageInstituteOrgChartCanvas');
     return (
-        <div className="mx-auto flex max-w-md flex-col items-center justify-center gap-3 p-12 text-center">
-            <div className="flex size-16 items-center justify-center rounded-full bg-primary-50">
-                <UsersThree size={28} className="text-primary-600" />
-            </div>
-            <h2 className="text-h2 font-medium text-neutral-900">{t('emptyStates.noTeamsTitle')}</h2>
-            <p className="max-w-md text-subtitle text-neutral-500">
-                {t('emptyStates.noTeamsBody')}
-            </p>
-            <MyButton buttonType="primary" onClick={onCreate}>
-                {t('emptyStates.newTeamCta')}
-            </MyButton>
-        </div>
+        <EmptyState
+            title={t('emptyStates.noTeamsTitle')}
+            description={t('emptyStates.noTeamsBody')}
+            action={<MyButton buttonType="secondary" onClick={onCreate}>
+                    {t('emptyStates.newTeamCta')}
+                </MyButton>}
+            className="max-w-md"
+        />
     );
 }
 
 function EmptyTeam({ teamName, onAdd }: { teamName: string; onAdd: () => void }) {
     const { t } = useTranslation('manageInstituteOrgChartCanvas');
     return (
-        <div className="mx-auto flex max-w-md flex-col items-center justify-center gap-3 p-8 text-center">
-            <div className="flex size-14 items-center justify-center rounded-full bg-primary-50">
-                <UsersThree size={22} className="text-primary-600" />
-            </div>
-            <h2 className="text-h3 font-medium text-neutral-900">{t('emptyStates.emptyTeamTitle', { teamName })}</h2>
-            <p className="text-subtitle text-neutral-500">
-                {t('emptyStates.emptyTeamBody')}
-            </p>
-            <MyButton buttonType="primary" onClick={onAdd}>
-                {t('emptyStates.addFirstPersonCta')}
-            </MyButton>
-        </div>
+        <EmptyState
+            title={t('emptyStates.emptyTeamTitle', { teamName })}
+            description={t('emptyStates.emptyTeamBody')}
+            action={<MyButton buttonType="secondary" onClick={onAdd}>
+                    {t('emptyStates.addFirstPersonCta')}
+                </MyButton>}
+            className="max-w-md"
+        />
     );
 }
 
@@ -932,7 +914,7 @@ function NewTeamDialog({
     return (
         <Modal title={t('dialogs.newTeam.title')} onClose={() => onOpenChange(false)}>
             <div className="space-y-3">
-                <label className="block text-caption font-medium text-neutral-700">{t('dialogs.newTeam.label')}</label>
+                <label className="block text-caption font-medium text-neutral-600">{t('dialogs.newTeam.label')}</label>
                 <input
                     autoFocus
                     className="w-full rounded-md border border-neutral-300 px-3 py-2 text-body"
@@ -999,8 +981,8 @@ function RenameTeamDialog({
     return (
         <Modal title={t('dialogs.renameTeam.title', { name: team.name })} onClose={() => onOpenChange(false)}>
             <div className="space-y-3">
-                <label className="block text-caption font-medium text-neutral-700">{t('dialogs.renameTeam.label')}</label>
-                <input
+                <label className="block text-caption font-medium text-neutral-600">{t('dialogs.renameTeam.label')}</label>
+                <input aria-label={t('dialogs.renameTeam.label')}
                     autoFocus
                     className="w-full rounded-md border border-neutral-300 px-3 py-2 text-body"
                     value={name}

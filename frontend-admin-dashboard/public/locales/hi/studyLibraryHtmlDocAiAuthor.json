@@ -27,7 +27,7 @@
     "nextVersion": "अगला संस्करण",
     "hideHtml": "HTML छिपाएं",
     "viewEditHtml": "HTML देखें / संपादित करें",
-    "reportsResultsHint": "✓ परिणाम ग्रेडबुक में दर्ज किए जाते हैं — इस पूर्वावलोकन में आपने {{result}} स्कोर किया।",
+    "reportsResultsHint": "परिणाम ग्रेडबुक में दर्ज किए जाते हैं — इस पूर्वावलोकन में आपने {{result}} स्कोर किया।",
     "wrongCount_one": "{{count}} गलत",
     "wrongCount_other": "{{count}} गलत",
     "completed": "पूर्ण",

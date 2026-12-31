@@ -1,7 +1,7 @@
 {
     "helmetTitle": "Manage {{termPlural}}",
     "heading": "Manage {{termPlural}}",
-    "subtitle": "Manage and monitor all your {{termPlural}} portals in one place.",
+    "subtitle": "All your {{termPlural}} and their portals.",
     "tabs": {
         "registrationLinks": "Registration Links"
     }

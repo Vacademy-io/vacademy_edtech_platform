@@ -128,7 +128,7 @@
     },
     "save": {
         "saving": "Saving…",
-        "save": "Save AI calling settings"
+        "save": "Save changes"
     },
     "carrierStrip": {
         "readyLine": "AI calls go out on {{line}}{{callerIdSuffix}}.",

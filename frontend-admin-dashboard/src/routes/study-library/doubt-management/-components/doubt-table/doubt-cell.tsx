@@ -13,8 +13,8 @@ const removeMediaTags = (html: string): string => {
 
 export const TimestampCell = ({ doubt }: { doubt: Doubt }) => {
     const getIcon = () => {
-        if (doubt.content_type == 'VIDEO') return <Clock weight="fill" />;
-        else return <FileText weight="fill" />;
+        if (doubt.content_type == 'VIDEO') return <Clock />;
+        else return <FileText />;
     };
 
     const getContent = () => {
@@ -55,9 +55,9 @@ export const TimestampCell = ({ doubt }: { doubt: Doubt }) => {
         <button
             type="button"
             onClick={handleTimeStampClick}
-            className="inline-flex w-fit items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700 transition-colors hover:bg-blue-100"
+            className="inline-flex w-fit items-center gap-1 rounded-full bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-700 transition-colors hover:bg-primary-50"
         >
-            <span className="text-blue-500">{getIcon()}</span>
+            <span className="text-info-700">{getIcon()}</span>
             <span>{getContent()}</span>
         </button>
     );
@@ -74,7 +74,7 @@ export const DoubtCell = ({ doubt }: { doubt: Doubt }) => {
             />
             {doubt.source_name && (
                 <div className="flex items-center gap-1.5 text-xs text-neutral-500">
-                    <FileText size={12} weight="duotone" className="shrink-0" />
+                    <FileText size={12} className="shrink-0" />
                     <span className="truncate">{doubt.source_name}</span>
                 </div>
             )}

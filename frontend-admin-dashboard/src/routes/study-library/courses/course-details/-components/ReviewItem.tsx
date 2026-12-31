@@ -25,6 +25,7 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { formatDate } from '@/lib/formatters';
 
 interface ReviewItemProps {
     review: {
@@ -70,7 +71,7 @@ function timeAgo(dateString: string, t: TFunction, locale: string) {
     if (diff < 3600) return t('timeAgo.minutesAgo', { count: Math.floor(diff / 60) });
     if (diff < 86400) return t('timeAgo.hoursAgo', { count: Math.floor(diff / 3600) });
     if (diff < 604800) return t('timeAgo.daysAgo', { count: Math.floor(diff / 86400) });
-    return date.toLocaleDateString(locale);
+    return formatDate(date);
 }
 
 export function ReviewItem({ review, courseId, currentLevel, currentSession }: ReviewItemProps) {
@@ -303,7 +304,7 @@ export function ReviewItem({ review, courseId, currentLevel, currentSession }: R
                     </Avatar>
                     <div className="flex flex-col">
                         <span className="font-semibold text-neutral-800">{review.user.name}</span>
-                        <span className="mt-0.5 text-xs text-neutral-400">
+                        <span className="mt-0.5 text-xs text-neutral-500">
                             {timeAgo(review.createdAt, t, i18n.language)}
                         </span>
                     </div>
@@ -343,7 +344,7 @@ export function ReviewItem({ review, courseId, currentLevel, currentSession }: R
                             <Button
                                 variant="ghost"
                                 size="sm"
-                                className="flex items-center gap-1 text-neutral-500 hover:text-blue-600"
+                                className="flex items-center gap-1 text-neutral-500"
                                 onClick={() => handleAction('like')}
                                 disabled={isUpdating}
                             >

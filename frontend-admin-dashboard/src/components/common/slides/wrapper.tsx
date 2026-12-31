@@ -20,7 +20,8 @@ import type {
     SocketId,
     LibraryItems,
 } from '@excalidraw/excalidraw/types';
-import { LocateFixed, Sparkles } from 'lucide-react';
+import { Crosshair } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { Button } from '@/components/ui/button';
 
 interface ExcalidrawWrapperProps {
@@ -171,22 +172,22 @@ const ExcalidrawWrapper: React.FC<ExcalidrawWrapperProps> = ({
             <div className="absolute top-4 right-4 z-20 flex gap-2">
                 <Button
                     onClick={handleCenterView}
-                    className="h-auto rounded-full bg-white/80 p-2 shadow-lg backdrop-blur-sm hover:bg-white"
+                    className="size-9 border border-neutral-200 bg-white shadow-sm"
                     variant="ghost"
                     size="icon"
                     title="Center on content"
                 >
-                    <LocateFixed className="h-5 w-5 text-gray-700" />
+                    <Crosshair className="size-5 text-neutral-700" />
                 </Button>
                 <Button
                     onClick={handleToggleLaserPointer}
-                    className="h-auto rounded-full bg-white/80 p-2 shadow-lg backdrop-blur-sm hover:bg-white data-[active=true]:bg-blue-100"
+                    className="size-9 border border-neutral-200 bg-white shadow-sm data-[active=true]:bg-primary-100"
                     variant="ghost"
                     size="icon"
                     title="Toggle Laser Pointer"
                     data-active={isLaserActive}
                 >
-                    <Sparkles className="h-5 w-5 text-gray-700" />
+                    <AiMark className="size-5 text-neutral-700" />
                 </Button>
             </div>
         </div>

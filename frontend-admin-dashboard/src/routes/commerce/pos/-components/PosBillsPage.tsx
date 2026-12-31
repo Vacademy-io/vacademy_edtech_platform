@@ -17,6 +17,7 @@ import { PosShell } from './PosShell';
 import { PosTenderChangeDialog } from './PosTenderChangeDialog';
 import { PosVoidDialog } from './PosVoidDialog';
 import { PosErrorNotice, PosFigure, rupees } from './pos-ui';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const PAGE_SIZE = 50;
 
@@ -44,21 +45,21 @@ export function PosBillsBody({ session }: { session: SessionView }) {
             {sales.isError && <PosErrorNotice error={sales.error} />}
             {sales.isSuccess && rows.length === 0 && <CommerceEmptyState title={t('pos.bills.empty')} />}
             {rows.length > 0 && (
-                <div className="overflow-x-auto rounded-lg border border-border bg-card">
-                    <table className="w-full min-w-table-sm text-body">
-                        <thead className="bg-neutral-50 text-caption text-muted-foreground">
-                            <tr>
-                                <th className="px-3 py-2 text-start font-normal">{t('pos.bills.time')}</th>
-                                <th className="px-3 py-2 text-start font-normal">{t('pos.bills.number')}</th>
-                                <th className="px-3 py-2 text-start font-normal">{t('pos.bills.customer')}</th>
-                                <th className="px-3 py-2 text-end font-normal">{t('pos.totals.total')}</th>
-                                <th className="px-3 py-2 text-start font-normal">{t('pos.bills.modes')}</th>
-                                <th className="px-3 py-2 text-start font-normal">{t('pos.bills.status')}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                <div className="overflow-x-auto rounded-xl border border-neutral-200">
+                    <Table className="min-w-table-sm">
+                        <TableHeader className="bg-neutral-50">
+                            <TableRow>
+                                <TableHead>{t('pos.bills.time')}</TableHead>
+                                <TableHead>{t('pos.bills.number')}</TableHead>
+                                <TableHead>{t('pos.bills.customer')}</TableHead>
+                                <TableHead className="text-end">{t('pos.totals.total')}</TableHead>
+                                <TableHead>{t('pos.bills.modes')}</TableHead>
+                                <TableHead>{t('pos.bills.status')}</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {rows.map((row) => (
-                                <tr
+                                <TableRow
                                     key={row.order_id}
                                     tabIndex={0}
                                     data-testid={`pos-bill-${row.order_id}`}
@@ -66,22 +67,22 @@ export function PosBillsBody({ session }: { session: SessionView }) {
                                     onKeyDown={(event) => {
                                         if (event.key === 'Enter') setOpenId(row.order_id);
                                     }}
-                                    className="h-14 cursor-pointer border-t border-border hover:bg-primary-50"
+                                    className="cursor-pointer"
                                 >
-                                    <td className="px-3">{row.created_at ? formatDateTime(row.created_at) : (row.document_date ?? '—')}</td>
-                                    <td className="px-3 font-medium">{row.invoice_number ?? row.order_number}</td>
-                                    <td className="px-3">
+                                    <TableCell>{row.created_at ? formatDateTime(row.created_at) : (row.document_date ?? '—')}</TableCell>
+                                    <TableCell className="font-medium">{row.invoice_number ?? row.order_number}</TableCell>
+                                    <TableCell>
                                         {row.customer_name ?? (row.phone_last4 ? `••${row.phone_last4}` : t('pos.sell.walkIn'))}
-                                    </td>
-                                    <td className="px-3 text-end tabular-nums">{rupees(row.total)}</td>
-                                    <td className="px-3">{row.modes.map((m) => modeLabel(m, t)).join(', ') || '—'}</td>
-                                    <td className="px-3">
+                                    </TableCell>
+                                    <TableCell className="text-end">{rupees(row.total)}</TableCell>
+                                    <TableCell>{row.modes.map((m) => modeLabel(m, t)).join(', ') || '—'}</TableCell>
+                                    <TableCell>
                                         <CommerceStatusChip kind="order" value={row.status} />
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
                 </div>
             )}
             {total > PAGE_SIZE && (
@@ -200,7 +201,7 @@ export function SaleSheet({
                                                     scale="large" className="h-12"
                                                     onClick={() => setChanging(tender)}
                                                 >
-                                                    <Swap size={18} className="me-2" />
+                                                    <Swap size={18} />
                                                     {t('pos.tenderChange.action')}
                                                 </MyButton>
                                             )}
@@ -211,12 +212,12 @@ export function SaleSheet({
                             <PosErrorNotice error={printError} />
                             <div className="flex flex-wrap gap-2">
                                 <MyButton type="button" buttonType="primary" scale="large" className="h-12" onAsyncClick={reprint}>
-                                    <Printer size={20} className="me-2" />
+                                    <Printer size={20} />
                                     {t('pos.receipt.reprint')}
                                 </MyButton>
                                 {canVoid && (
                                     <MyButton type="button" buttonType="secondary" scale="large" className="h-12" onClick={() => setVoidOpen(true)}>
-                                        <Prohibit size={20} className="me-2" />
+                                        <Prohibit size={20} />
                                         {t('pos.void.action')}
                                     </MyButton>
                                 )}
@@ -227,7 +228,7 @@ export function SaleSheet({
                                         search={{ order: detail.order_id }}
                                     >
                                         <MyButton type="button" buttonType="secondary" scale="large" className="h-12">
-                                            <ArrowUUpLeft size={20} className="me-2" />
+                                            <ArrowUUpLeft size={20} />
                                             {t('pos.returns.title')}
                                         </MyButton>
                                     </Link>

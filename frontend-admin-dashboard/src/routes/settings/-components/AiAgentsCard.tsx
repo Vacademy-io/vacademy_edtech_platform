@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -15,7 +14,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { MyButton } from '@/components/design-system/button';
-import { PencilSimple, Play, Plus, Robot, SpinnerGap, Stop, Trash } from '@phosphor-icons/react';
+import { PencilSimple, Play, Plus, SpinnerGap, Stop, Trash } from '@phosphor-icons/react';
 import { fetchBookingPages } from '@/routes/meetings/-services/meetings-services';
 import { AiAgentPromptAssistant, type AgentAssistUpdate } from './AiAgentPromptAssistant';
 import { toast } from 'sonner';
@@ -40,6 +39,8 @@ import {
     agentVoiceLabel,
     sampleTextFor,
 } from '@/routes/calling/ai-agents/-services/ai-agents';
+import { SectionCard } from '@/components/design-system/section-card';
+import { actionName } from '@/lib/action-names';
 
 /** Wire shape of an AI agent (Vacademy AI persona) — mirrors backend AiAgentDTO. */
 export interface AiAgent {
@@ -359,457 +360,454 @@ export function AiAgentsCard({
     const patch = (p: Partial<AiAgent>) => setEditing((prev) => (prev ? { ...prev, ...p } : prev));
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <Robot className="size-5" /> {t('header.title')}
-                </CardTitle>
-                <CardDescription>{t('header.description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-                {agentsQuery.isLoading && (
-                    <p className="text-xs text-muted-foreground">{t('loading')}</p>
-                )}
-                {!agentsQuery.isLoading && agents.length === 0 && !editing && (
-                    <p className="text-xs text-muted-foreground">{t('empty')}</p>
-                )}
+        <SectionCard
+            title={t('header.title')}
+            description={t('header.description')}
+            bodyClassName="space-y-3"
+        >
+            {agentsQuery.isLoading && (
+                <p className="text-xs text-muted-foreground">{t('loading')}</p>
+            )}
+            {!agentsQuery.isLoading && agents.length === 0 && !editing && (
+                <p className="text-xs text-muted-foreground">{t('empty')}</p>
+            )}
 
-                {agents.map((a) => (
-                    <div
-                        key={a.id}
-                        className="flex items-center justify-between gap-3 rounded-md border p-3"
-                    >
-                        <div className="min-w-0">
-                            <p className="truncate text-sm font-medium">
-                                {a.name}
-                                {a.enabled === false && (
-                                    <span className="ml-2 text-xs text-muted-foreground">
-                                        {t('list.disabled')}
-                                    </span>
-                                )}
-                            </p>
-                            <p className="truncate text-xs text-muted-foreground">
-                                {t('list.summary', {
-                                    direction: t(
-                                        `direction.${(a.direction ?? 'OUTBOUND').toLowerCase()}`
-                                    ),
-                                    language: agentLanguageLabel(a.language),
-                                    voice: agentVoiceLabel(a.voice),
-                                })}
-                                {a.maxCallMinutes
-                                    ? t('list.maxMinutesSuffix', { count: a.maxCallMinutes })
-                                    : ''}
-                            </p>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-2">
-                            <MyButton
-                                buttonType="secondary"
-                                scale="medium"
-                                onClick={() => setEditing({ ...blankAgent(instituteId), ...a })}
-                            >
-                                <PencilSimple className="size-4" />
-                            </MyButton>
-                            <MyButton
-                                buttonType="secondary"
-                                scale="medium"
-                                onClick={() => a.id && deleteMutation.mutate(a.id)}
-                            >
-                                <Trash className="size-4" />
-                            </MyButton>
-                        </div>
+            {agents.map((a) => (
+                <div
+                    key={a.id}
+                    className="flex items-center justify-between gap-3 rounded-md border p-3"
+                >
+                    <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">
+                            {a.name}
+                            {a.enabled === false && (
+                                <span className="ms-2 text-xs text-muted-foreground">
+                                    {t('list.disabled')}
+                                </span>
+                            )}
+                        </p>
+                        <p className="truncate text-xs text-muted-foreground">
+                            {t('list.summary', {
+                                direction: t(
+                                    `direction.${(a.direction ?? 'OUTBOUND').toLowerCase()}`
+                                ),
+                                language: agentLanguageLabel(a.language),
+                                voice: agentVoiceLabel(a.voice),
+                            })}
+                            {a.maxCallMinutes
+                                ? t('list.maxMinutesSuffix', { count: a.maxCallMinutes })
+                                : ''}
+                        </p>
                     </div>
-                ))}
+                    <div className="flex shrink-0 items-center gap-2">
+                        <MyButton
+                            title={actionName('edit')}
+                            buttonType="secondary"
+                            scale="medium"
+                            onClick={() => setEditing({ ...blankAgent(instituteId), ...a })}
+                        >
+                            <PencilSimple className="size-4" />
+                        </MyButton>
+                        <MyButton
+                            title={actionName('delete')}
+                            buttonType="secondary"
+                            scale="medium"
+                            onClick={() => a.id && deleteMutation.mutate(a.id)}
+                        >
+                            <Trash className="size-4" />
+                        </MyButton>
+                    </div>
+                </div>
+            ))}
 
-                {editing ? (
-                    <div className="space-y-3 rounded-md border border-dashed p-4">
-                        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                            <div className="space-y-1.5">
-                                <Label>{t('form.agentName.label')}</Label>
-                                <Input
-                                    value={editing.name}
-                                    placeholder={t('form.agentName.placeholder')}
-                                    onChange={(e) => patch({ name: e.target.value })}
-                                />
-                            </div>
-                            <div className="space-y-1.5">
-                                <Label>{t('form.direction.label')}</Label>
-                                <Select
-                                    value={editing.direction ?? 'OUTBOUND'}
-                                    onValueChange={(v) =>
-                                        patch({ direction: v as AiAgent['direction'] })
-                                    }
-                                >
-                                    <SelectTrigger>
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="OUTBOUND">
-                                            {t('direction.outbound')}
-                                        </SelectItem>
-                                        <SelectItem value="INBOUND">
-                                            {t('direction.inbound')}
-                                        </SelectItem>
-                                        <SelectItem value="BOTH">{t('direction.both')}</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="flex items-end justify-between gap-3">
-                                <div className="flex-1 space-y-1.5">
-                                    <Label>{t('form.maxCallMinutes.label')}</Label>
-                                    <Input
-                                        type="number"
-                                        value={editing.maxCallMinutes ?? ''}
-                                        onChange={(e) =>
-                                            patch({
-                                                maxCallMinutes: e.target.value
-                                                    ? Number(e.target.value)
-                                                    : undefined,
-                                            })
-                                        }
-                                    />
-                                </div>
-                                <div className="flex items-center gap-2 pb-2">
-                                    <Label className="text-xs">{t('form.enabled.label')}</Label>
-                                    <Switch
-                                        checked={editing.enabled !== false}
-                                        onCheckedChange={(v) => patch({ enabled: v })}
-                                    />
-                                </div>
-                            </div>
+            {editing ? (
+                <div className="space-y-3 rounded-lg border border-dashed p-4">
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                        <div className="space-y-1.5">
+                            <Label>{t('form.agentName.label')}</Label>
+                            <Input
+                                value={editing.name}
+                                placeholder={t('form.agentName.placeholder')}
+                                onChange={(e) => patch({ name: e.target.value })}
+                            />
                         </div>
-
-                        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                            <div className="space-y-1.5">
-                                <Label>{t('form.language.label')}</Label>
-                                <Input
-                                    value={editing.language ?? ''}
-                                    placeholder={t('form.language.placeholder')}
-                                    onChange={(e) => patch({ language: e.target.value })}
-                                />
-                            </div>
-                            <div className="space-y-1.5">
-                                <Label>{t('form.voiceEngine.label')}</Label>
-                                <Select
-                                    value={ttsModel}
-                                    onValueChange={(v) =>
-                                        patch(
-                                            patchForModelChange(
-                                                v as TtsModelId,
-                                                editing?.voice,
-                                                allVoices
-                                            )
-                                        )
-                                    }
-                                >
-                                    <SelectTrigger>
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {TTS_MODELS.map((m) => (
-                                            <SelectItem key={m.id} value={m.id}>
-                                                {m.label}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                <p className="text-xs text-muted-foreground">
-                                    {TTS_MODELS.find((m) => m.id === ttsModel)?.note}
-                                    {creditLine(TTS_MODELS.find((m) => m.id === ttsModel)) && (
-                                        <span className="mt-0.5 block font-medium text-neutral-700">
-                                            {creditLine(TTS_MODELS.find((m) => m.id === ttsModel))}
-                                        </span>
-                                    )}
-                                </p>
-                            </div>
-                            <div className="space-y-1.5">
-                                <Label>{t('form.voice.label')}</Label>
-                                <Select
-                                    value={editing.voice ?? ''}
-                                    onValueChange={(v) => patch({ voice: v })}
-                                >
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('form.voice.placeholder')} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {voices.map((v) => (
-                                            <SelectItem key={v.id} value={v.id}>
-                                                {voiceLabel(v)} ·{' '}
-                                                {v.gender === 'male'
-                                                    ? t('form.voice.genderMale')
-                                                    : t('form.voice.genderFemale')}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                <p className="text-xs text-muted-foreground">
-                                    {t('form.voice.genderHint')}
-                                </p>
-                            </div>
+                        <div className="space-y-1.5">
+                            <Label>{t('form.direction.label')}</Label>
+                            <Select
+                                value={editing.direction ?? 'OUTBOUND'}
+                                onValueChange={(v) =>
+                                    patch({ direction: v as AiAgent['direction'] })
+                                }
+                            >
+                                <SelectTrigger aria-label={t('form.direction.label')}>
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="OUTBOUND">
+                                        {t('direction.outbound')}
+                                    </SelectItem>
+                                    <SelectItem value="INBOUND">
+                                        {t('direction.inbound')}
+                                    </SelectItem>
+                                    <SelectItem value="BOTH">{t('direction.both')}</SelectItem>
+                                </SelectContent>
+                            </Select>
                         </div>
-
-                        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                            <div className="space-y-1.5">
-                                <Label>{t('form.speakingPace.label')}</Label>
+                        <div className="flex items-end justify-between gap-3">
+                            <div className="flex-1 space-y-1.5">
+                                <Label>{t('form.maxCallMinutes.label')}</Label>
                                 <Input
+                                    aria-label={t('form.maxCallMinutes.label')}
                                     type="number"
-                                    min={0.5}
-                                    max={2}
-                                    step={0.05}
-                                    value={editing.pace ?? ''}
-                                    placeholder={t('form.speakingPace.placeholder')}
+                                    value={editing.maxCallMinutes ?? ''}
                                     onChange={(e) =>
                                         patch({
-                                            pace: e.target.value
+                                            maxCallMinutes: e.target.value
                                                 ? Number(e.target.value)
                                                 : undefined,
                                         })
                                     }
                                 />
-                                <p className="text-xs text-muted-foreground">
-                                    {t('form.speakingPace.hint')}
-                                    {ttsModel === 'rumik' ? t('form.speakingPace.rumikHint') : ''}
-                                </p>
                             </div>
-                            <div className="space-y-1.5">
-                                <Label>{t('form.expressivenessField.label')}</Label>
-                                <Select
-                                    value={
-                                        EXPRESSIVENESS_OPTIONS.find(
-                                            (o) => o.temperature === editing.temperature
-                                        )?.value ?? 'default'
-                                    }
-                                    onValueChange={(v) =>
-                                        patch({
-                                            temperature: EXPRESSIVENESS_OPTIONS.find(
-                                                (o) => o.value === v
-                                            )?.temperature,
-                                        })
-                                    }
-                                >
-                                    <SelectTrigger>
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {EXPRESSIVENESS_OPTIONS.map((o) => (
-                                            <SelectItem key={o.value} value={o.value}>
-                                                {o.label}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                <p className="text-xs text-muted-foreground">
-                                    {t('form.expressivenessField.hint')}
-                                </p>
-                            </div>
-                            <div className="space-y-1.5">
-                                <Label>{t('form.voiceModulation.label')}</Label>
-                                <Select
-                                    value={
-                                        VOICE_MODULATION_OPTIONS.find(
-                                            (o) => o.factor === editing.voiceModulation
-                                        )?.value ?? 'default'
-                                    }
-                                    onValueChange={(v) =>
-                                        patch({
-                                            voiceModulation: VOICE_MODULATION_OPTIONS.find(
-                                                (o) => o.value === v
-                                            )?.factor,
-                                        })
-                                    }
-                                >
-                                    <SelectTrigger>
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {VOICE_MODULATION_OPTIONS.map((o) => (
-                                            <SelectItem key={o.value} value={o.value}>
-                                                {t(`form.voiceModulation.options.${o.value}`)}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                <p className="text-xs text-muted-foreground">
-                                    {t('form.voiceModulation.hint')}
-                                </p>
-                            </div>
-                        </div>
-
-                        <div className="space-y-1.5 rounded-md border p-3">
-                            <Label>{t('form.voiceTester.label')}</Label>
-                            <div className="flex items-center gap-2">
-                                <Input
-                                    value={sampleText}
-                                    maxLength={300}
-                                    placeholder={sampleTextFor(editing)}
-                                    onChange={(e) => setSampleText(e.target.value)}
+                            <div className="flex items-center gap-2 pb-2">
+                                <Label className="text-xs">{t('form.enabled.label')}</Label>
+                                <Switch
+                                    aria-label={t('form.enabled.label')}
+                                    checked={editing.enabled !== false}
+                                    onCheckedChange={(v) => patch({ enabled: v })}
                                 />
-                                <MyButton
-                                    buttonType="secondary"
-                                    scale="medium"
-                                    disable={previewState === 'loading'}
-                                    onClick={() =>
-                                        previewState === 'playing'
-                                            ? stopPreview()
-                                            : playPreview(editing)
-                                    }
-                                >
-                                    {previewState === 'loading' ? (
-                                        <SpinnerGap className="size-4 animate-spin" />
-                                    ) : previewState === 'playing' ? (
-                                        <Stop className="size-4" />
-                                    ) : (
-                                        <Play className="size-4" />
-                                    )}
-                                    {previewState === 'playing'
-                                        ? t('form.voiceTester.stop')
-                                        : t('form.voiceTester.play')}
-                                </MyButton>
                             </div>
-                            <p className="text-xs text-muted-foreground">
-                                {t('form.voiceTester.hint')}
-                            </p>
                         </div>
+                    </div>
 
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                         <div className="space-y-1.5">
-                            <Label>{t('form.openingLine.label')}</Label>
-                            <Textarea
-                                rows={2}
-                                value={editing.openingLine ?? ''}
-                                placeholder={t('form.openingLine.placeholder')}
-                                onChange={(e) => patch({ openingLine: e.target.value })}
+                            <Label>{t('form.language.label')}</Label>
+                            <Input
+                                value={editing.language ?? ''}
+                                placeholder={t('form.language.placeholder')}
+                                onChange={(e) => patch({ language: e.target.value })}
                             />
                         </div>
                         <div className="space-y-1.5">
-                            <Label>{t('form.inboundOpeningLine.label')}</Label>
-                            <Textarea
-                                rows={2}
-                                value={editing.inboundOpeningLine ?? ''}
-                                onChange={(e) => patch({ inboundOpeningLine: e.target.value })}
-                            />
-                            <p className="text-xs text-muted-foreground">
-                                {t('form.inboundOpeningLine.hint')}
-                            </p>
-                        </div>
-                        <div className="space-y-1.5">
-                            <Label>{t('form.systemPrompt.label')}</Label>
-                            <Textarea
-                                rows={5}
-                                value={editing.systemPrompt ?? ''}
-                                placeholder={t('form.systemPrompt.placeholder')}
-                                onChange={(e) => patch({ systemPrompt: e.target.value })}
-                            />
-                        </div>
-                        <AiAgentPromptAssistant
-                            instituteId={instituteId}
-                            agentId={editing.id}
-                            prompt={editing.systemPrompt ?? ''}
-                            fields={{
-                                agentName: editing.name,
-                                language: editing.language,
-                                openingLine: editing.openingLine,
-                                extractionQuestions: editing.extractionQuestions,
-                                dispositions: editing.dispositions,
-                            }}
-                            onApply={(u: AgentAssistUpdate) => patch(u)}
-                        />
-                        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                            <div className="space-y-1.5">
-                                <Label>{t('form.extractionQuestions.label')}</Label>
-                                <Textarea
-                                    rows={3}
-                                    value={(editing.extractionQuestions ?? []).join('\n')}
-                                    placeholder={t('form.extractionQuestions.placeholder')}
-                                    onChange={(e) =>
-                                        patch({
-                                            extractionQuestions: e.target.value
-                                                .split('\n')
-                                                .map((s) => s.trim())
-                                                .filter(Boolean),
-                                        })
-                                    }
-                                />
-                            </div>
-                            <div className="space-y-1.5">
-                                <Label>{t('form.handoffNumbers.label')}</Label>
-                                <Input
-                                    value={(editing.handoffNumbers ?? []).join(', ')}
-                                    placeholder={t('form.handoffNumbers.placeholder')}
-                                    onChange={(e) =>
-                                        patch({
-                                            handoffNumbers: e.target.value
-                                                .split(',')
-                                                .map((s) => s.trim())
-                                                .filter(Boolean),
-                                        })
-                                    }
-                                />
-                                <p className="text-xs text-muted-foreground">
-                                    {t('form.handoffNumbers.hint')}
-                                </p>
-                            </div>
-                        </div>
-
-                        <div className="space-y-1.5">
-                            <Label>{t('form.bookingPage.label')}</Label>
+                            <Label>{t('form.voiceEngine.label')}</Label>
                             <Select
-                                value={editing.bookingPageId || 'NONE'}
+                                value={ttsModel}
                                 onValueChange={(v) =>
-                                    patch({ bookingPageId: v === 'NONE' ? undefined : v })
+                                    patch(
+                                        patchForModelChange(
+                                            v as TtsModelId,
+                                            editing?.voice,
+                                            allVoices
+                                        )
+                                    )
                                 }
                             >
-                                <SelectTrigger>
-                                    <SelectValue placeholder={t('form.bookingPage.placeholder')} />
+                                <SelectTrigger aria-label={t('form.voiceEngine.label')}>
+                                    <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="NONE">
-                                        {t('form.bookingPage.none')}
-                                    </SelectItem>
-                                    {bookingPages.map((bp) => (
-                                        <SelectItem key={bp.id} value={bp.id ?? ''}>
-                                            {bp.title}
-                                            {bp.audience_id
-                                                ? t('form.bookingPage.audienceSuffix')
-                                                : t('form.bookingPage.noAudienceSuffix')}
+                                    {TTS_MODELS.map((m) => (
+                                        <SelectItem key={m.id} value={m.id}>
+                                            {m.label}
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
                             <p className="text-xs text-muted-foreground">
-                                {t('form.bookingPage.hint')}
-                                {bookingPages.length === 0 && t('form.bookingPage.hintNoPages')}
+                                {TTS_MODELS.find((m) => m.id === ttsModel)?.note}
+                                {creditLine(TTS_MODELS.find((m) => m.id === ttsModel)) && (
+                                    <span className="mt-0.5 block font-medium text-neutral-700">
+                                        {creditLine(TTS_MODELS.find((m) => m.id === ttsModel))}
+                                    </span>
+                                )}
                             </p>
                         </div>
+                        <div className="space-y-1.5">
+                            <Label>{t('form.voice.label')}</Label>
+                            <Select
+                                value={editing.voice ?? ''}
+                                onValueChange={(v) => patch({ voice: v })}
+                            >
+                                <SelectTrigger aria-label={t('form.voice.label')}>
+                                    <SelectValue placeholder={t('form.voice.placeholder')} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {voices.map((v) => (
+                                        <SelectItem key={v.id} value={v.id}>
+                                            {voiceLabel(v)} ·{' '}
+                                            {v.gender === 'male'
+                                                ? t('form.voice.genderMale')
+                                                : t('form.voice.genderFemale')}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <p className="text-xs text-muted-foreground">
+                                {t('form.voice.genderHint')}
+                            </p>
+                        </div>
+                    </div>
 
-                        <div className="flex justify-end gap-2">
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                        <div className="space-y-1.5">
+                            <Label>{t('form.speakingPace.label')}</Label>
+                            <Input
+                                type="number"
+                                min={0.5}
+                                max={2}
+                                step={0.05}
+                                value={editing.pace ?? ''}
+                                placeholder={t('form.speakingPace.placeholder')}
+                                onChange={(e) =>
+                                    patch({
+                                        pace: e.target.value ? Number(e.target.value) : undefined,
+                                    })
+                                }
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                {t('form.speakingPace.hint')}
+                                {ttsModel === 'rumik' ? t('form.speakingPace.rumikHint') : ''}
+                            </p>
+                        </div>
+                        <div className="space-y-1.5">
+                            <Label>{t('form.expressivenessField.label')}</Label>
+                            <Select
+                                value={
+                                    EXPRESSIVENESS_OPTIONS.find(
+                                        (o) => o.temperature === editing.temperature
+                                    )?.value ?? 'default'
+                                }
+                                onValueChange={(v) =>
+                                    patch({
+                                        temperature: EXPRESSIVENESS_OPTIONS.find(
+                                            (o) => o.value === v
+                                        )?.temperature,
+                                    })
+                                }
+                            >
+                                <SelectTrigger aria-label={t('form.expressivenessField.label')}>
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {EXPRESSIVENESS_OPTIONS.map((o) => (
+                                        <SelectItem key={o.value} value={o.value}>
+                                            {o.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <p className="text-xs text-muted-foreground">
+                                {t('form.expressivenessField.hint')}
+                            </p>
+                        </div>
+                        <div className="space-y-1.5">
+                            <Label>{t('form.voiceModulation.label')}</Label>
+                            <Select
+                                value={
+                                    VOICE_MODULATION_OPTIONS.find(
+                                        (o) => o.factor === editing.voiceModulation
+                                    )?.value ?? 'default'
+                                }
+                                onValueChange={(v) =>
+                                    patch({
+                                        voiceModulation: VOICE_MODULATION_OPTIONS.find(
+                                            (o) => o.value === v
+                                        )?.factor,
+                                    })
+                                }
+                            >
+                                <SelectTrigger aria-label={t('form.voiceModulation.label')}>
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {VOICE_MODULATION_OPTIONS.map((o) => (
+                                        <SelectItem key={o.value} value={o.value}>
+                                            {t(`form.voiceModulation.options.${o.value}`)}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <p className="text-xs text-muted-foreground">
+                                {t('form.voiceModulation.hint')}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="space-y-1.5 rounded-md border p-3">
+                        <Label>{t('form.voiceTester.label')}</Label>
+                        <div className="flex items-center gap-2">
+                            <Input
+                                value={sampleText}
+                                maxLength={300}
+                                placeholder={sampleTextFor(editing)}
+                                onChange={(e) => setSampleText(e.target.value)}
+                            />
                             <MyButton
                                 buttonType="secondary"
                                 scale="medium"
-                                onClick={() => setEditing(null)}
+                                disable={previewState === 'loading'}
+                                onClick={() =>
+                                    previewState === 'playing'
+                                        ? stopPreview()
+                                        : playPreview(editing)
+                                }
                             >
-                                {t('form.cancel')}
-                            </MyButton>
-                            <MyButton
-                                buttonType="primary"
-                                scale="medium"
-                                disable={saveMutation.isPending || !editing.name.trim()}
-                                onClick={() => saveMutation.mutate(editing)}
-                            >
-                                {saveMutation.isPending ? t('form.saving') : t('form.save')}
+                                {previewState === 'loading' ? (
+                                    <SpinnerGap className="size-4 animate-spin" />
+                                ) : previewState === 'playing' ? (
+                                    <Stop className="size-4" />
+                                ) : (
+                                    <Play className="size-4" />
+                                )}
+                                {previewState === 'playing'
+                                    ? t('form.voiceTester.stop')
+                                    : t('form.voiceTester.play')}
                             </MyButton>
                         </div>
+                        <p className="text-xs text-muted-foreground">
+                            {t('form.voiceTester.hint')}
+                        </p>
                     </div>
-                ) : (
-                    <div>
+
+                    <div className="space-y-1.5">
+                        <Label>{t('form.openingLine.label')}</Label>
+                        <Textarea
+                            rows={2}
+                            value={editing.openingLine ?? ''}
+                            placeholder={t('form.openingLine.placeholder')}
+                            onChange={(e) => patch({ openingLine: e.target.value })}
+                        />
+                    </div>
+                    <div className="space-y-1.5">
+                        <Label>{t('form.inboundOpeningLine.label')}</Label>
+                        <Textarea
+                            aria-label={t('form.inboundOpeningLine.label')}
+                            rows={2}
+                            value={editing.inboundOpeningLine ?? ''}
+                            onChange={(e) => patch({ inboundOpeningLine: e.target.value })}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                            {t('form.inboundOpeningLine.hint')}
+                        </p>
+                    </div>
+                    <div className="space-y-1.5">
+                        <Label>{t('form.systemPrompt.label')}</Label>
+                        <Textarea
+                            rows={5}
+                            value={editing.systemPrompt ?? ''}
+                            placeholder={t('form.systemPrompt.placeholder')}
+                            onChange={(e) => patch({ systemPrompt: e.target.value })}
+                        />
+                    </div>
+                    <AiAgentPromptAssistant
+                        instituteId={instituteId}
+                        agentId={editing.id}
+                        prompt={editing.systemPrompt ?? ''}
+                        fields={{
+                            agentName: editing.name,
+                            language: editing.language,
+                            openingLine: editing.openingLine,
+                            extractionQuestions: editing.extractionQuestions,
+                            dispositions: editing.dispositions,
+                        }}
+                        onApply={(u: AgentAssistUpdate) => patch(u)}
+                    />
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                        <div className="space-y-1.5">
+                            <Label>{t('form.extractionQuestions.label')}</Label>
+                            <Textarea
+                                rows={3}
+                                value={(editing.extractionQuestions ?? []).join('\n')}
+                                placeholder={t('form.extractionQuestions.placeholder')}
+                                onChange={(e) =>
+                                    patch({
+                                        extractionQuestions: e.target.value
+                                            .split('\n')
+                                            .map((s) => s.trim())
+                                            .filter(Boolean),
+                                    })
+                                }
+                            />
+                        </div>
+                        <div className="space-y-1.5">
+                            <Label>{t('form.handoffNumbers.label')}</Label>
+                            <Input
+                                value={(editing.handoffNumbers ?? []).join(', ')}
+                                placeholder={t('form.handoffNumbers.placeholder')}
+                                onChange={(e) =>
+                                    patch({
+                                        handoffNumbers: e.target.value
+                                            .split(',')
+                                            .map((s) => s.trim())
+                                            .filter(Boolean),
+                                    })
+                                }
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                {t('form.handoffNumbers.hint')}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                        <Label>{t('form.bookingPage.label')}</Label>
+                        <Select
+                            value={editing.bookingPageId || 'NONE'}
+                            onValueChange={(v) =>
+                                patch({ bookingPageId: v === 'NONE' ? undefined : v })
+                            }
+                        >
+                            <SelectTrigger aria-label={t('form.bookingPage.label')}>
+                                <SelectValue placeholder={t('form.bookingPage.placeholder')} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="NONE">{t('form.bookingPage.none')}</SelectItem>
+                                {bookingPages.map((bp) => (
+                                    <SelectItem key={bp.id} value={bp.id ?? ''}>
+                                        {bp.title}
+                                        {bp.audience_id
+                                            ? t('form.bookingPage.audienceSuffix')
+                                            : t('form.bookingPage.noAudienceSuffix')}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <p className="text-xs text-muted-foreground">
+                            {t('form.bookingPage.hint')}
+                            {bookingPages.length === 0 && t('form.bookingPage.hintNoPages')}
+                        </p>
+                    </div>
+
+                    <div className="flex justify-end gap-2">
                         <MyButton
                             buttonType="secondary"
                             scale="medium"
-                            onClick={() => setEditing(blankAgent(instituteId))}
+                            onClick={() => setEditing(null)}
                         >
-                            <Plus className="size-4" /> {t('form.newAgent')}
+                            {t('form.cancel')}
+                        </MyButton>
+                        <MyButton
+                            buttonType="primary"
+                            scale="medium"
+                            disable={saveMutation.isPending || !editing.name.trim()}
+                            onClick={() => saveMutation.mutate(editing)}
+                        >
+                            {saveMutation.isPending ? t('form.saving') : t('form.save')}
                         </MyButton>
                     </div>
-                )}
-            </CardContent>
-        </Card>
+                </div>
+            ) : (
+                <div>
+                    <MyButton
+                        buttonType="secondary"
+                        scale="medium"
+                        onClick={() => setEditing(blankAgent(instituteId))}
+                    >
+                        <Plus className="size-4" /> {t('form.newAgent')}
+                    </MyButton>
+                </div>
+            )}
+        </SectionCard>
     );
 }

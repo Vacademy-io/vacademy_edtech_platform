@@ -12,7 +12,10 @@
     "actions": {
         "viewDetails": "عرض التفاصيل",
         "hide": "إخفاء",
-        "makeDefault": "تعيين كافتراضي"
+        "makeDefault": "تعيين كافتراضي",
+        "edit": "تعديل",
+        "preview": "معاينة",
+        "delete": "حذف"
     },
     "currency": "العملة: {{currency}}",
     "priceDetails": {
@@ -35,8 +38,7 @@
         "batchLinked_two": "دفعتان مرتبطتان ({{count}})",
         "batchLinked_few": "{{count}} دفعات مرتبطة",
         "batchLinked_many": "{{count}} دفعة مرتبطة",
-        "batchLinked_other": "{{count}} دفعة مرتبطة",
-        "clickViewDetails": "انقر على \"عرض التفاصيل\" لرؤية تفاصيل الرسوم"
+        "batchLinked_other": "{{count}} دفعة مرتبطة"
     },
     "cpo": {
         "feeTypesTitle": "أنواع الرسوم",
@@ -54,5 +56,12 @@
         "columnAmount": "المبلغ",
         "totalLabel": "الإجمالي",
         "oneTimePayment": "دفعة واحدة بقيمة ₹{{amount}}"
+    },
+    "types": {
+        "FREE": "مجاني",
+        "ONE_TIME": "دفعة واحدة",
+        "SUBSCRIPTION": "اشتراك",
+        "DONATION": "تبرع",
+        "CPO": "خطة رسوم"
     }
 }

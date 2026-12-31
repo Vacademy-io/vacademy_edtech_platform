@@ -342,7 +342,7 @@ describe('Parsed MCQM questions render in the confirmation preview', () => {
         );
 
         expect(screen.getByText('MCQM')).toBeTruthy();
-        expect(screen.getAllByText('✓ Correct')).toHaveLength(2);
+        expect(screen.getAllByText('Correct')).toHaveLength(2);
         // Plural label is what tells the admin the question accepts several answers.
         expect(screen.getByText('Correct Answers:')).toBeTruthy();
 

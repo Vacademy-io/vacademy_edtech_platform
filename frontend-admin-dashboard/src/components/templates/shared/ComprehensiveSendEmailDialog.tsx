@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Loader2, Send, AlertTriangle, CheckCircle2, Users, Mail } from 'lucide-react';
+import { Warning, CheckCircle, Users } from '@phosphor-icons/react';
 import { MessageTemplate } from '@/types/message-template-types';
 import { EmailSendingService, EmailSendButton, TemplateValidationDialog } from './';
 import { ValidationResult } from '@/utils/template-validation';
@@ -62,8 +62,7 @@ export const ComprehensiveSendEmailDialog: React.FC<ComprehensiveSendEmailDialog
                     <Dialog open={isOpen} onOpenChange={handleClose}>
                         <DialogContent className="w-[95vw] max-w-2xl max-h-[80vh] overflow-y-auto sm:w-[90vw] md:w-[85vw] lg:w-[80vw] xl:w-[75vw] 2xl:max-w-2xl">
                             <DialogHeader className="px-4 sm:px-6">
-                                <DialogTitle className="flex items-center gap-2 text-lg sm:text-xl">
-                                    <Mail className="h-4 w-4 sm:h-5 sm:w-5" />
+                                <DialogTitle>
                                     Send Email
                                 </DialogTitle>
                                 <DialogDescription className="text-sm sm:text-base">
@@ -111,7 +110,7 @@ export const ComprehensiveSendEmailDialog: React.FC<ComprehensiveSendEmailDialog
 
                                     {validStudents.length === 0 && (
                                         <Alert variant="destructive">
-                                            <AlertTriangle className="h-4 w-4" />
+                                            <Warning className="h-4 w-4" />
                                             <AlertDescription>
                                                 No valid email addresses found in the selected students.
                                             </AlertDescription>
@@ -126,9 +125,9 @@ export const ComprehensiveSendEmailDialog: React.FC<ComprehensiveSendEmailDialog
                                         <div className="p-3 bg-muted rounded-lg">
                                             <div className="flex items-center gap-2 mb-2">
                                                 {serviceValidationResult.canSend ? (
-                                                    <CheckCircle2 className="h-4 w-4 text-green-500" />
+                                                    <CheckCircle className="h-4 w-4 text-green-500" />
                                                 ) : (
-                                                    <AlertTriangle className="h-4 w-4 text-red-500" />
+                                                    <Warning className="h-4 w-4 text-red-500" />
                                                 )}
                                                 <span className="text-sm font-medium">
                                                     {serviceValidationResult.canSend ? 'Ready to Send' : 'Cannot Send'}

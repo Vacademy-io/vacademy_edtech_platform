@@ -1,20 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
+import { isAxiosError } from 'axios';
 import {
-    CalendarCheck,
     CalendarPlus,
     ChatCircle,
-    CheckCircle,
     Clock,
     Copy,
     GoogleLogo,
-    LinkSimple,
-    MagnifyingGlass,
     NotePencil,
-    Star,
-    UserCircleCheck,
-    UsersThree,
-    WarningCircle,
 } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
@@ -28,10 +21,9 @@ import { createDirectConversation, describeDirectChatError } from '@/services/ch
 import { useMyMenteesPaged, useMyMentorProfile } from '../-hooks/use-mentorship';
 import { MyPagination } from '@/components/design-system/pagination';
 import { MyTable } from '@/components/design-system/table';
-import { MyInput } from '@/components/design-system/input';
 import type { ColumnDef } from '@tanstack/react-table';
 import { StatStrip } from '@/components/shared/crm-enhance';
-import { dayOfMonth, relativeDay, shortMonth, timeOfDay } from '../-utils/format-session-time';
+import { relativeDay, timeOfDay } from '../-utils/format-session-time';
 
 const MENTEES_PAGE_SIZE = 20;
 import { initiateMyGoogle } from '../-services/mentorship-service';
@@ -48,6 +40,10 @@ import type { MentorSessionDTO } from '../-types/mentorship-types';
 import { reportApiError } from '@/lib/report-api-error';
 import { useChatEnabled } from '@/hooks/use-chat-enabled';
 import { messageActionTitle } from '../-utils/chat-availability';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { SectionCard } from '@/components/design-system/section-card';
+import { SearchField } from '@/components/design-system/search-field';
 
 export const Route = createLazyFileRoute('/mentorship/my-mentorship/')({
     component: MyMentorshipRoute,
@@ -61,12 +57,18 @@ function MyMentorshipRoute() {
     );
 }
 
+/** The server answers 4xx to someone who is not a mentor here; no answer at all is a lost connection. */
+const refusedAsNonMentor = (error: unknown) => {
+    const status = isAxiosError(error) ? error.response?.status : undefined;
+    return status !== undefined && status >= 400 && status < 500;
+};
+
 function MyMentorshipPage() {
     const { t, i18n } = useTranslation('mentorshipMyMentorshipIndex');
     const { t: tFormat } = useTranslation('mentorshipFormatSessionTimeUtils');
     const { setNavHeading } = useNavHeadingStore();
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('navHeading')}</h1>);
+        setNavHeading(t('navHeading'));
     }, [setNavHeading, t]);
 
     const navigate = useNavigate();
@@ -183,13 +185,13 @@ function MyMentorshipPage() {
                                 <button
                                     type="button"
                                     onClick={() => setDetailMentee(m)}
-                                    className="truncate text-left text-body font-medium text-neutral-700 hover:text-primary-600 hover:underline"
+                                    className="truncate text-start text-body font-medium text-neutral-900 hover:text-primary-600 hover:underline"
                                     title={t('table.openProfileTitle')}
                                 >
                                     {m.name || m.student_user_id}
                                 </button>
                                 {m.email && (
-                                    <span className="truncate text-caption text-neutral-400">
+                                    <span className="truncate text-caption text-neutral-600">
                                         {m.email}
                                     </span>
                                 )}
@@ -203,7 +205,7 @@ function MyMentorshipPage() {
                 header: t('table.phone'),
                 size: 140,
                 cell: ({ row }) => (
-                    <span className="text-body tabular-nums text-neutral-600">
+                    <span className="text-body tabular-nums text-neutral-700">
                         {row.original.mobile_number || '—'}
                     </span>
                 ),
@@ -213,7 +215,7 @@ function MyMentorshipPage() {
                 header: t('table.assigned'),
                 size: 120,
                 cell: ({ row }) => (
-                    <span className="text-caption text-neutral-500">
+                    <span className="text-body text-neutral-700">
                         {row.original.assignment_method === 'ROUND_ROBIN'
                             ? t('table.autoAssigned')
                             : t('table.assigned')}
@@ -280,31 +282,16 @@ function MyMentorshipPage() {
     // alert; this says the one useful thing and points at the admin views instead.
     if (!profileQuery.isLoading && profileQuery.isError) {
         return (
-            <div className="flex flex-col gap-6 p-6">
-                <MentorshipPageHeader
-                    title={t('pageTitle')}
-                    subtitle={t('pageSubtitle')}
-                    icon={UserCircleCheck}
-                />
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-neutral-200 p-10 text-center">
-                    <UsersThree size={40} className="text-neutral-300" />
-                    <div className="flex flex-col gap-1">
-                        <p className="text-body font-medium text-neutral-700">
-                            {t('notMentor.title')}
-                        </p>
-                        <p className="max-w-md text-caption text-neutral-500">
-                            {t('notMentor.description')}
-                        </p>
-                    </div>
-                    <MyButton
-                        type="button"
-                        buttonType="secondary"
-                        scale="small"
-                        onClick={() => profileQuery.refetch()}
-                    >
-                        {t('retry')}
-                    </MyButton>
-                </div>
+            <div className="flex flex-col gap-5">
+                <MentorshipPageHeader title={t('pageTitle')} subtitle={t('pageSubtitle')} />
+                {refusedAsNonMentor(profileQuery.error) ? (
+                    <EmptyState
+                        title={t('notMentor.title')}
+                        description={t('notMentor.description')}
+                    />
+                ) : (
+                    <ErrorState onRetry={() => profileQuery.refetch()} />
+                )}
             </div>
         );
     }
@@ -315,12 +302,8 @@ function MyMentorshipPage() {
     const myRated = (profile?.rating_count ?? 0) > 0 && profile?.average_rating != null;
 
     return (
-        <div className="flex flex-col gap-6 p-6">
-            <MentorshipPageHeader
-                title={t('pageTitle')}
-                subtitle={t('pageSubtitle')}
-                icon={UserCircleCheck}
-            >
+        <div className="flex flex-col gap-5">
+            <MentorshipPageHeader title={t('pageTitle')} subtitle={t('pageSubtitle')}>
                 {profile && (
                     <>
                         <MyButton
@@ -352,165 +335,11 @@ function MyMentorshipPage() {
                 </div>
             )}
 
-
-            {profile && (
-                <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2 xl:grid-cols-3">
-                    {/* Who learners see when they open the booking link. */}
-                    <div className="flex h-full flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-                        <div className="flex items-center gap-3">
-                            <MentorAvatar
-                                fileId={profile.profile_image_file_id}
-                                name={profile.display_name || profile.name}
-                                className="size-14 shrink-0 text-title"
-                            />
-                            <div className="flex min-w-0 flex-col">
-                                <span className="truncate text-subtitle font-semibold text-neutral-900">
-                                    {profile.display_name ||
-                                        profile.name ||
-                                        t('profile.youFallback')}
-                                </span>
-                                <span className="truncate text-caption text-neutral-500">
-                                    {profile.title || t('profile.mentorFallback')}
-                                </span>
-                            </div>
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                            <span className="rounded-full bg-primary-50 px-2.5 py-1 text-caption font-medium text-primary-600">
-                                {t('profile.menteesAssigned', {
-                                    count: profile.assigned_student_count ?? 0,
-                                })}
-                            </span>
-                            {myRated && (
-                                <span className="flex items-center gap-1 rounded-full bg-warning-50 px-2.5 py-1 text-caption font-medium text-warning-700">
-                                    <Star size={12} weight="fill" />
-                                    {t('profile.ratingChip', {
-                                        rating: (profile.average_rating ?? 0).toFixed(1),
-                                        count: profile.rating_count ?? 0,
-                                    })}
-                                </span>
-                            )}
-                        </div>
-                        {(profile.expertise_tags?.length ?? 0) > 0 && (
-                            <span className="text-caption text-neutral-500">
-                                {t('profile.expertise', {
-                                    tags: (profile.expertise_tags ?? []).join(', '),
-                                })}
-                            </span>
-                        )}
-                    </div>
-
-                    {/* Stacked, not side-by-side: at a third of the row an inline
-                        layout cannot shrink a Google address or a booking URL, and
-                        both were being cut off mid-word. */}
-                    <div className="flex h-full flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-                        <div className="flex items-center gap-3">
-                            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-50">
-                                <GoogleLogo size={20} weight="bold" className="text-primary-600" />
-                            </span>
-                            <span className="min-w-0 flex-1 text-body font-medium text-neutral-700">
-                                {t('googleCalendar.title')}
-                            </span>
-                            {profile.google_connected && (
-                                <span className="flex shrink-0 items-center gap-1 rounded-full bg-success-50 px-2.5 py-1 text-caption text-success-600">
-                                    <CheckCircle size={14} weight="fill" />{' '}
-                                    {t('googleCalendar.connected')}
-                                </span>
-                            )}
-                        </div>
-                        <p className="text-caption text-neutral-500">
-                            {profile.google_connected
-                                ? t('googleCalendar.connectedDescription')
-                                : t('googleCalendar.disconnectedDescription')}
-                        </p>
-                        {profile.google_connected ? (
-                            profile.google_email && (
-                                <span className="truncate text-caption text-neutral-400">
-                                    {profile.google_email}
-                                </span>
-                            )
-                        ) : (
-                            <MyButton
-                                type="button"
-                                buttonType="primary"
-                                scale="small"
-                                className="mt-auto w-fit"
-                                onClick={connectGoogle}
-                                disable={connecting}
-                            >
-                                {connecting ? t('googleCalendar.redirecting') : t('googleCalendar.connect')}
-                            </MyButton>
-                        )}
-                    </div>
-
-                    <div className="flex h-full flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-                        <div className="flex items-center gap-3">
-                            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-50">
-                                <CalendarCheck
-                                    size={20}
-                                    weight="bold"
-                                    className="text-primary-600"
-                                />
-                            </span>
-                            <span className="min-w-0 flex-1 text-body font-medium text-neutral-700">
-                                {t('bookingLink.title')}
-                            </span>
-                        </div>
-                        <p className="text-caption text-neutral-500">
-                            {myBookingUrl
-                                ? t('bookingLink.shareDescription')
-                                : t('bookingLink.notSetUpDescription')}
-                        </p>
-                        {myBookingUrl && (
-                            <span className="flex min-w-0 items-center gap-1 rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1.5 text-caption text-neutral-500">
-                                <LinkSimple size={12} className="shrink-0" />
-                                <span className="truncate" title={myBookingUrl}>
-                                    {myBookingUrl}
-                                </span>
-                            </span>
-                        )}
-                        <div className="mt-auto flex flex-wrap items-center gap-2">
-                            <MyButton
-                                type="button"
-                                buttonType="secondary"
-                                scale="small"
-                                onClick={() => setAvailabilityOpen(true)}
-                                title={t('bookingLink.editAvailabilityTitle')}
-                            >
-                                <Clock size={16} /> {t('bookingLink.editAvailability')}
-                            </MyButton>
-                            {myBookingUrl && (
-                                <>
-                                    <MyButton
-                                        type="button"
-                                        buttonType="secondary"
-                                        scale="small"
-                                        onClick={copyMyBookingLink}
-                                        title={t('bookingLink.copyLinkTitle')}
-                                    >
-                                        <Copy size={16} /> {t('bookingLink.copyLink')}
-                                    </MyButton>
-                                    <a
-                                        href={myBookingUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="text-caption font-medium text-primary-500 hover:text-primary-600"
-                                        title={t('bookingLink.openTitle')}
-                                    >
-                                        {t('bookingLink.open')}
-                                    </a>
-                                </>
-                            )}
-                        </div>
-                    </div>
-                </div>
-            )}
-
             {profile && (
                 <StatStrip
                     items={[
                         {
                             key: 'mentees',
-                            icon: UsersThree,
                             label: t('kpi.mentees'),
                             value: myAssigned,
                             detail: myCap
@@ -522,8 +351,6 @@ function MyMentorshipPage() {
                         },
                         {
                             key: 'rating',
-                            icon: Star,
-                            tint: 'warning',
                             label: t('kpi.rating'),
                             value: myRated ? (profile.average_rating ?? 0).toFixed(1) : '—',
                             detail: myRated
@@ -532,8 +359,7 @@ function MyMentorshipPage() {
                         },
                         {
                             key: 'record',
-                            icon: NotePencil,
-                            tint: awaitingCount > 0 ? 'danger' : 'success',
+                            tint: awaitingCount > 0 ? 'danger' : undefined,
                             label: t('kpi.toRecord'),
                             value: awaitingCount,
                             detail: t('kpi.toRecordDetail'),
@@ -543,55 +369,25 @@ function MyMentorshipPage() {
                 />
             )}
 
-            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 lg:[&>*:only-child]:col-span-2">
-                <MyScheduleCard instituteId={instituteId} />
-
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2 lg:[&>*:only-child]:col-span-2">
                 {awaitingCount > 0 && (
-                    <div className="flex flex-col gap-3 rounded-xl border border-warning-200 bg-white p-4 shadow-sm">
-                        <div className="flex items-start justify-between gap-2">
-                            <div className="flex min-w-0 items-start gap-2">
-                                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning-50 text-warning-600">
-                                    <NotePencil size={16} weight="duotone" />
-                                </span>
-                                <div className="flex min-w-0 flex-col">
-                                    <span className="text-body font-semibold text-neutral-700">
-                                        {t('awaitingReview.heading', {
-                                            count: awaitingCount,
-                                        })}
-                                    </span>
-                                    <span className="text-caption text-neutral-500">
-                                        {t('awaitingReview.description')}
-                                    </span>
-                                </div>
-                            </div>
-                            <span className="shrink-0 rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-600">
-                                {t('awaitingReview.notCounted')}
-                            </span>
-                        </div>
-                        <div className="flex flex-col divide-y divide-neutral-100">
+                    <SectionCard
+                        title={t('awaitingReview.heading', { count: awaitingCount })}
+                        description={t('awaitingReview.description')}
+                    >
+                        <div className="-my-2.5 flex flex-col divide-y divide-neutral-100">
                             {(awaitingReview.data ?? []).slice(0, 5).map((session) => (
                                 <div
                                     key={session.booking_instance_id}
                                     className="flex flex-wrap items-center justify-between gap-2 py-2.5"
                                 >
                                     <div className="flex min-w-0 items-center gap-3">
-                                        <span className="flex size-10 shrink-0 flex-col items-center justify-center rounded-lg border border-neutral-200 bg-neutral-50 leading-none text-neutral-600">
-                                            <span className="text-body font-semibold tabular-nums">
-                                                {dayOfMonth(session.scheduled_start_utc)}
-                                            </span>
-                                            <span className="text-caption font-medium text-neutral-400">
-                                                {shortMonth(
-                                                    session.scheduled_start_utc,
-                                                    i18n.language
-                                                )}
-                                            </span>
-                                        </span>
                                         <div className="flex min-w-0 flex-col">
-                                            <span className="truncate text-body text-neutral-700">
+                                            <span className="truncate text-body font-medium text-neutral-900">
                                                 {session.student_name ||
                                                     t('awaitingReview.menteeFallback')}
                                             </span>
-                                            <span className="truncate text-caption text-neutral-400">
+                                            <span className="truncate text-caption tabular-nums text-neutral-600">
                                                 {session.scheduled_start_utc
                                                     ? `${relativeDay(session.scheduled_start_utc, tFormat, i18n.language)} · ${timeOfDay(session.scheduled_start_utc, i18n.language)}`
                                                     : ''}
@@ -600,7 +396,7 @@ function MyMentorshipPage() {
                                     </div>
                                     <MyButton
                                         type="button"
-                                        buttonType="primary"
+                                        buttonType="secondary"
                                         scale="small"
                                         onClick={() => setRecordSession(session)}
                                     >
@@ -609,17 +405,118 @@ function MyMentorshipPage() {
                                 </div>
                             ))}
                         </div>
-                    </div>
+                    </SectionCard>
                 )}
+
+                <MyScheduleCard instituteId={instituteId} />
             </div>
 
-            <div className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+            {profile && (
+                <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-2">
+                    {/* Who learners see, and the link that brings them here. */}
+                    <SectionCard
+                        className="h-full"
+                        bodyClassName="flex flex-col gap-3"
+                        leading={
+                            <MentorAvatar
+                                fileId={profile.profile_image_file_id}
+                                name={profile.display_name || profile.name}
+                                className="size-11 shrink-0 text-body"
+                            />
+                        }
+                        title={profile.display_name || profile.name || t('profile.youFallback')}
+                        description={[
+                            profile.title || t('profile.mentorFallback'),
+                            (profile.expertise_tags ?? []).join(', '),
+                        ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                    >
+                        <p className="text-body text-neutral-600">
+                            {myBookingUrl
+                                ? t('bookingLink.shareDescription')
+                                : t('bookingLink.notSetUpDescription')}
+                        </p>
+                        {myBookingUrl && (
+                            <div className="mt-auto flex flex-wrap items-center gap-2">
+                                <span
+                                    className="min-w-0 flex-1 basis-56 truncate rounded-md border border-input bg-neutral-50 px-3 py-2 text-body text-neutral-700"
+                                    title={myBookingUrl}
+                                >
+                                    {myBookingUrl}
+                                </span>
+                                <MyButton
+                                    type="button"
+                                    buttonType="secondary"
+                                    scale="medium"
+                                    onClick={copyMyBookingLink}
+                                    title={t('bookingLink.copyLinkTitle')}
+                                >
+                                    <Copy size={16} /> {t('bookingLink.copyLink')}
+                                </MyButton>
+                                <MyButton asChild buttonType="text" scale="medium">
+                                    <a
+                                        href={myBookingUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        title={t('bookingLink.openTitle')}
+                                    >
+                                        {t('bookingLink.open')}
+                                    </a>
+                                </MyButton>
+                            </div>
+                        )}
+                    </SectionCard>
+
+                    <SectionCard
+                        className="h-full"
+                        bodyClassName="flex flex-col gap-3"
+                        title={t('googleCalendar.title')}
+                        description={
+                            profile.google_connected
+                                ? t('googleCalendar.connectedDescription')
+                                : t('googleCalendar.disconnectedDescription')
+                        }
+                        actions={
+                            profile.google_connected && (
+                                <StatusPill tone="success">
+                                    {t('googleCalendar.connected')}
+                                </StatusPill>
+                            )
+                        }
+                    >
+                        {profile.google_connected ? (
+                            profile.google_email && (
+                                <span className="truncate text-body text-neutral-900">
+                                    {profile.google_email}
+                                </span>
+                            )
+                        ) : (
+                            <MyButton
+                                type="button"
+                                buttonType="secondary"
+                                scale="medium"
+                                className="w-fit"
+                                onClick={connectGoogle}
+                                disable={connecting}
+                            >
+                                <GoogleLogo size={16} />
+                                {connecting
+                                    ? t('googleCalendar.redirecting')
+                                    : t('googleCalendar.connect')}
+                            </MyButton>
+                        )}
+                    </SectionCard>
+                </div>
+            )}
+
+            <section className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-end justify-between gap-3">
-                    <div className="flex flex-col">
-                        <h3 className="flex items-center gap-2 text-title font-semibold text-neutral-700">
+                    <div>
+                        <h2 className="flex items-baseline gap-2 text-title text-neutral-900">
                             {t('mentees.heading')}
                             {!isLoading && !isError && (
-                                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-500">
+                                <span className="text-body font-normal tabular-nums text-neutral-600">
                                     {menteeQuery
                                         ? t('mentees.filteredCount', {
                                               count: mentees.length,
@@ -628,89 +525,46 @@ function MyMentorshipPage() {
                                         : data?.total_elements ?? allMentees.length}
                                 </span>
                             )}
-                        </h3>
-                        <p className="text-caption text-neutral-500">{t('mentees.subtitle')}</p>
+                        </h2>
+                        <p className="text-body text-neutral-600">{t('mentees.subtitle')}</p>
                     </div>
-                    <div className="relative w-full sm:w-72">
-                        <MagnifyingGlass
-                            size={16}
-                            className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-neutral-400"
-                        />
-                        <MyInput
-                            input={menteeSearch}
-                            onChangeFunction={(e: React.ChangeEvent<HTMLInputElement>) =>
-                                setMenteeSearch(e.target.value)
-                            }
-                            inputType="text"
-                            inputPlaceholder={t('mentees.searchPlaceholder')}
-                            className="pl-9 sm:w-full"
-                        />
-                    </div>
+                    <SearchField
+                        value={menteeSearch}
+                        onChange={(e) => setMenteeSearch(e.target.value)}
+                        onClear={() => setMenteeSearch('')}
+                        clearLabel={t('mentees.clearSearch')}
+                        placeholder={t('mentees.searchPlaceholder')}
+                    />
                 </div>
 
                 {isLoading ? (
-                    <div className="flex flex-col gap-3">
-                        {[1, 2].map((i) => (
-                            <div
-                                key={i}
-                                className="flex items-center justify-between gap-4 rounded-lg border border-neutral-200 bg-white p-4"
-                            >
-                                <div className="flex items-center gap-3">
-                                    <Skeleton className="size-10 rounded-full" />
-                                    <div className="flex flex-col gap-1.5">
-                                        <Skeleton className="h-3.5 w-32" />
-                                        <Skeleton className="h-3 w-24" />
-                                    </div>
-                                </div>
-                                <Skeleton className="h-8 w-40" />
-                            </div>
-                        ))}
-                    </div>
+                    <Skeleton className="h-40 w-full rounded-xl" />
                 ) : isError ? (
-                    <div className="flex flex-col items-start gap-3 rounded-lg border border-danger-100 bg-danger-50 p-4">
-                        <div className="flex items-center gap-2">
-                            <WarningCircle size={18} weight="fill" className="text-danger-600" />
-                            <p className="text-body text-danger-600">{t('mentees.loadError')}</p>
-                        </div>
-                        <MyButton
-                            type="button"
-                            buttonType="secondary"
-                            scale="small"
-                            onClick={() => refetch()}
-                        >
-                            {t('retry')}
-                        </MyButton>
-                    </div>
+                    <ErrorState title={t('mentees.loadError')} onRetry={() => refetch()} />
                 ) : allMentees.length === 0 ? (
-                    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-neutral-200 p-10 text-center">
-                        <UsersThree size={40} className="text-neutral-300" />
-                        <div className="flex flex-col gap-1">
-                            <p className="text-body font-medium text-neutral-700">
-                                {t('mentees.emptyTitle')}
-                            </p>
-                            <p className="text-caption text-neutral-500">
-                                {t('mentees.emptyDescription')}
-                            </p>
-                        </div>
-                    </div>
+                    <EmptyState
+                        compact
+                        title={t('mentees.emptyTitle')}
+                        description={t('mentees.emptyDescription')}
+                    />
                 ) : mentees.length === 0 ? (
-                    <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-200 p-10 text-center">
-                        <MagnifyingGlass size={32} className="text-neutral-300" />
-                        <p className="text-body font-medium text-neutral-700">
-                            {t('mentees.noSearchMatch', { query: menteeSearch.trim() })}
-                        </p>
-                        <MyButton
-                            type="button"
-                            buttonType="secondary"
-                            scale="small"
-                            onClick={() => setMenteeSearch('')}
-                        >
-                            {t('mentees.clearSearch')}
-                        </MyButton>
-                    </div>
+                    <EmptyState
+                        compact
+                        title={t('mentees.noSearchMatch', { query: menteeSearch.trim() })}
+                        action={
+                            <MyButton
+                                type="button"
+                                buttonType="secondary"
+                                scale="small"
+                                onClick={() => setMenteeSearch('')}
+                            >
+                                {t('mentees.clearSearch')}
+                            </MyButton>
+                        }
+                    />
                 ) : (
                     <div className="flex flex-col gap-3">
-                        <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
+                        <div>
                             <MyTable<MenteeDTO>
                                 data={{
                                     content: mentees,
@@ -736,7 +590,7 @@ function MyMentorshipPage() {
                         )}
                     </div>
                 )}
-            </div>
+            </section>
 
             <MenteeDetailSheet
                 mentee={detailMentee}

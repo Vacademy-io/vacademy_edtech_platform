@@ -10,6 +10,6 @@
         "revaluate": "Revaluate"
     },
     "toasts": {
-        "revaluateSuccess": "Your attempt for this assessment has been revaluated. Please check your email!"
+        "revaluateSuccess": "Marked again. The student will get an email."
     }
 }

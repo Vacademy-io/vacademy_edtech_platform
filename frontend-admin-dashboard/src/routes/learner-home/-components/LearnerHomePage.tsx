@@ -55,6 +55,7 @@ import { PublishDialog, type PublishOutcome } from './PublishDialog';
 import { ResultsTab } from './ResultsTab';
 import { StartScreen, type StartChoice, type StartFailure } from './StartScreen';
 import { VersionsDrawer } from './VersionsDrawer';
+import { PageHeader } from '@/components/design-system/page-header';
 
 const draftQueryKey = (instituteId: string) => ['learner-home', 'draft', instituteId] as const;
 
@@ -72,9 +73,7 @@ function StateCard({
             role="status"
             className="flex flex-col items-center justify-center gap-3 px-4 py-16 text-center"
         >
-            <div className="flex size-14 items-center justify-center rounded-full bg-neutral-100">
-                <Icon className="size-7 text-neutral-500" weight="duotone" aria-hidden />
-            </div>
+            <Icon size={28} className="text-neutral-500" aria-hidden />
             <h2 className="text-h3-semibold text-neutral-800">{title}</h2>
             <p className="max-w-md text-body text-neutral-600">{body}</p>
         </div>
@@ -92,7 +91,7 @@ export function LearnerHomePage() {
     const instituteId = getInstituteId() ?? '';
 
     useEffect(() => {
-        setNavHeading(<h1 className="font-medium">{t('page.title')}</h1>);
+        setNavHeading(t('page.title'));
     }, [setNavHeading, t]);
     useEffect(() => {
         void syncCapabilitiesOnce(readCurrentInstituteIdSafely());
@@ -109,7 +108,7 @@ export function LearnerHomePage() {
     }
     if (!access.isResolved) {
         return (
-            <div className="space-y-4 p-4" aria-busy="true">
+            <div className="space-y-4" aria-busy="true">
                 <Skeleton className="h-8 w-56" />
                 <Skeleton className="h-64 w-full" />
             </div>
@@ -354,7 +353,7 @@ function LearnerHomeWorkspace({ instituteId }: { instituteId: string }) {
 
     if (draftQuery.isLoading) {
         return (
-            <div className="space-y-4 p-4" aria-busy="true">
+            <div className="space-y-4" aria-busy="true">
                 <Skeleton className="h-10 w-full" />
                 <Skeleton className="h-96 w-full" />
             </div>
@@ -454,7 +453,7 @@ function LearnerHomeWorkspace({ instituteId }: { instituteId: string }) {
                         className={cn(
                             'flex-1 rounded-sm px-3 py-1.5 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                             pane === p
-                                ? 'bg-primary-50 font-semibold text-primary-500'
+                                ? 'bg-primary-50 font-semibold text-primary-700'
                                 : 'text-neutral-600'
                         )}
                     >
@@ -471,9 +470,7 @@ function LearnerHomeWorkspace({ instituteId }: { instituteId: string }) {
                     )}
                 >
                     <div>
-                        <h2 className="text-subtitle font-semibold text-neutral-800">
-                            {t('list.title')}
-                        </h2>
+                        <h2 className="text-title text-neutral-900">{t('list.title')}</h2>
                         <p className="text-caption text-neutral-500">{t('list.subtitle')}</p>
                     </div>
                     <AddBlockMenu
@@ -556,10 +553,10 @@ function LearnerHomeWorkspace({ instituteId }: { instituteId: string }) {
     );
 
     return (
-        <div className="space-y-4 p-4 sm:p-6">
-            <p className="text-body text-neutral-600">{t('page.description')}</p>
+        <div className="space-y-4">
+            <PageHeader title={t('page.title')} description={t('page.description')} />
             <Tabs value={tab} onValueChange={(v) => setTab(v as 'editor' | 'results')}>
-                <TabsList>
+                <TabsList variant="line">
                     <TabsTrigger value="editor">{t('tabs.editor')}</TabsTrigger>
                     <TabsTrigger value="results" disabled={!data.published}>
                         {t('tabs.results')}

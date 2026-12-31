@@ -5,10 +5,10 @@
     },
     "navHeading": "Lista de creación de tareas",
     "tabs": {
-        "liveEmpty": "Actualmente no hay pruebas en vivo.",
-        "upcomingEmpty": "No hay pruebas próximas programadas.",
-        "previousEmpty": "No hay pruebas anteriores disponibles.",
-        "draftEmpty": "No hay pruebas en borrador disponibles."
+        "liveEmpty": "No hay tareas en vivo ahora",
+        "upcomingEmpty": "No hay tareas próximas",
+        "previousEmpty": "Todavía no hay tareas terminadas",
+        "draftEmpty": "No hay borradores"
     },
     "filters": {
         "mode": "Modo",

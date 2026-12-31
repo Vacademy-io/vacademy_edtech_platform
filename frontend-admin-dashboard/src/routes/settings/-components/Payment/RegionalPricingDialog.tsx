@@ -13,7 +13,7 @@ import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
 import { SearchableSelect, prefixFirstFilter } from '@/components/design-system/searchable-select';
 import { StatusChip } from '@/components/design-system/status-chips';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -39,6 +39,8 @@ import {
 import { useRegionalPricing, useRegionalPricingMutations } from '@/services/regional-pricing';
 import type { RegionalPriceApi, RegionalPricingPlanApi } from '@/types/payment';
 import { RegionalPricingSettingsFields } from './RegionalPricingSettingsFields';
+import { SectionCard } from '@/components/design-system/section-card';
+import { formatDateTime } from '@/lib/formatters';
 
 interface RegionalPricingDialogProps {
     open: boolean;
@@ -70,7 +72,7 @@ export const RegionalPricingDialog = ({
     paymentOptionId,
     paymentOptionName,
 }: RegionalPricingDialogProps) => {
-    const { t, i18n } = useTranslation('settingsRegionalPricing');
+    const { t } = useTranslation('settingsRegionalPricing');
     const { data, isLoading, isError, refetch } = useRegionalPricing(paymentOptionId, open);
     const mutations = useRegionalPricingMutations(paymentOptionId);
 
@@ -139,9 +141,7 @@ export const RegionalPricingDialog = ({
             ) : (
                 <div className="space-y-6">
                     <section className="space-y-2">
-                        <h3 className="text-subtitle font-semibold text-neutral-800">
-                            {t('steps.settings')}
-                        </h3>
+                        <h3 className="text-title text-neutral-900">{t('steps.settings')}</h3>
                         <Card>
                             <CardContent className="space-y-4 p-4">
                                 <RegionalPricingSettingsFields
@@ -156,9 +156,7 @@ export const RegionalPricingDialog = ({
                                     <p className="text-caption text-neutral-500">
                                         {data.rates_fetched_at
                                             ? t('settings.ratesFetched', {
-                                                  date: new Date(
-                                                      data.rates_fetched_at
-                                                  ).toLocaleString(i18n.language),
+                                                  date: formatDateTime(data.rates_fetched_at),
                                               })
                                             : t('settings.ratesNever')}
                                     </p>
@@ -189,9 +187,7 @@ export const RegionalPricingDialog = ({
                     </section>
 
                     <section className="space-y-2">
-                        <h3 className="text-subtitle font-semibold text-neutral-800">
-                            {t('steps.prices')}
-                        </h3>
+                        <h3 className="text-title text-neutral-900">{t('steps.prices')}</h3>
                         <p className="text-caption text-neutral-500">{t('plans.explain')}</p>
                         {!data.enabled && (
                             <Alert>
@@ -230,28 +226,25 @@ const PlanRegionalPrices = ({
     const currencyWide = plan.regional_prices.filter((r) => !r.country_code);
     const perCountry = plan.regional_prices.filter((r) => r.country_code);
     return (
-        <Card>
-            <CardHeader className="p-4 pb-2">
-                <CardTitle className="text-title flex flex-wrap items-baseline justify-between gap-2">
-                    <span>{plan.name}</span>
-                    <span className="text-body font-regular text-neutral-500">
-                        {t('plans.basePrice', {
-                            price: formatMoney(
-                                plan.base_actual_price,
-                                plan.base_currency,
-                                i18n.language
-                            ),
-                        })}
-                    </span>
-                </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4 p-4 pt-0">
+        <SectionCard
+            title={<><span>{plan.name}</span>
+                <span className="text-body font-regular text-neutral-500">
+                    {t('plans.basePrice', {
+                        price: formatMoney(
+                            plan.base_actual_price,
+                            plan.base_currency,
+                            i18n.language
+                        ),
+                    })}
+                </span></>}
+            bodyClassName="space-y-4"
+        >
                 {plan.base_actual_price <= 0 ? (
                     <p className="text-caption text-neutral-500">{t('plans.freePlan')}</p>
                 ) : (
                     <>
                         <div className="space-y-2">
-                            <p className="text-caption font-semibold uppercase text-neutral-500">
+                            <p className="text-caption font-medium text-neutral-500">
                                 {t('plans.byCurrency')}
                             </p>
                             {currencyWide.length === 0 ? (
@@ -269,7 +262,7 @@ const PlanRegionalPrices = ({
                             )}
                         </div>
                         <div className="space-y-2">
-                            <p className="text-caption font-semibold uppercase text-neutral-500">
+                            <p className="text-caption font-medium text-neutral-500">
                                 {t('plans.byCountry')}
                             </p>
                             {perCountry.length === 0 && (
@@ -292,8 +285,7 @@ const PlanRegionalPrices = ({
                         </div>
                     </>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };
 
@@ -355,9 +347,9 @@ const RegionalPriceRow = ({
     };
 
     return (
-        <div className="border-border flex flex-col gap-2 rounded-md border p-3 sm:flex-row sm:items-end">
+        <div className="flex flex-col gap-2 rounded-md border border-border p-3 sm:flex-row sm:items-end">
             <div className="min-w-0 flex-1 space-y-1">
-                <p className="text-body truncate font-semibold text-neutral-700">{region}</p>
+                <p className="truncate text-body font-semibold text-neutral-700">{region}</p>
                 {subtitle && <p className="text-caption text-neutral-500">{subtitle}</p>}
                 <div className="flex flex-wrap items-center gap-2">
                     {row.needs_review ? (
@@ -388,7 +380,6 @@ const RegionalPriceRow = ({
             <MyInput
                 inputType="number"
                 size="small"
-                labelStyle="text-body"
                 label={t('row.price', {
                     currency: `${getCurrencySymbol(row.currency)} ${row.currency}`,
                 })}
@@ -401,7 +392,6 @@ const RegionalPriceRow = ({
             <MyInput
                 inputType="number"
                 size="small"
-                labelStyle="text-body"
                 label={t('row.strikePrice')}
                 input={strike}
                 onChangeFunction={(e) => setStrike(e.target.value)}
@@ -449,7 +439,7 @@ const RegionalPriceRow = ({
                         aria-label={t('actions.delete')}
                         onClick={() => setConfirmDelete(true)}
                     >
-                        <Trash className="text-danger-600 size-4" />
+                        <Trash className="size-4 text-danger-600" />
                     </MyButton>
                 )}
             </div>
@@ -564,14 +554,14 @@ const AddCountryPrice = ({
     }
 
     return (
-        <div className="border-border space-y-3 rounded-md border border-dashed p-3">
-            <p className="text-body flex items-center gap-2 font-semibold text-neutral-700">
+        <div className="space-y-3 rounded-lg border border-dashed border-border p-3">
+            <p className="flex items-center gap-2 text-body font-semibold text-neutral-700">
                 <GlobeHemisphereEast className="size-4" />
                 {t('add.title')}
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
-                    <Label className="text-body">{t('add.country')}</Label>
+                    <Label>{t('add.country')}</Label>
                     <SearchableSelect
                         options={countryOptions}
                         value={country}
@@ -584,7 +574,7 @@ const AddCountryPrice = ({
                     />
                 </div>
                 <div className="space-y-1">
-                    <Label className="text-body">{t('add.currency')}</Label>
+                    <Label>{t('add.currency')}</Label>
                     <SearchableSelect
                         options={currencyOptions}
                         value={currency}
@@ -606,7 +596,7 @@ const AddCountryPrice = ({
                 </div>
             </div>
             <div className="flex items-center gap-2">
-                <Checkbox
+                <Checkbox aria-label={t('add.auto')}
                     id={`auto-${plan.payment_plan_id}`}
                     checked={auto}
                     onCheckedChange={(v) => setAuto(v === true)}
@@ -619,7 +609,6 @@ const AddCountryPrice = ({
                 <MyInput
                     inputType="number"
                     size="small"
-                    labelStyle="text-body"
                     label={t('add.price', {
                         currency: currency ? `${getCurrencySymbol(currency)} ${currency}` : '',
                     })}

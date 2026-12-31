@@ -1,7 +1,7 @@
 {
     "upload": {
         "heading": "Upload answer sheet",
-        "dropzone": "Drag and drop a PDF file here, or click to select one"
+        "dropzone": "Drop a PDF here, or click to choose one"
     },
     "errors": {
         "invalidFileType": "Invalid file type. Please upload a PDF file.",
@@ -38,18 +38,54 @@
         "delete": "Delete the selected annotation(s) (or press Backspace/Delete)."
     },
     "controlHelp": {
-        "strokeColour": { "label": "Stroke & colour", "description": "Adjust pen thickness/colour — applies to what's selected too." },
-        "marksNumber": { "label": "Marks number", "description": "Pick a numeric mark (0–9, fractions, decimals), then click the page where it should go." },
-        "upload": { "label": "Upload", "description": "Load an evaluated PDF from your device and continue on it." },
-        "download": { "label": "Download", "description": "Download the annotated answer sheet." },
-        "reset": { "label": "Reset", "description": "Clear all annotations from every page." },
-        "undo": { "label": "Undo", "description": "Undo the last change on this page (bottom bar)." },
-        "redo": { "label": "Redo", "description": "Redo the last undone change (bottom bar)." },
-        "pageNavigation": { "label": "Page navigation", "description": "Move to the previous or next page (bottom bar)." },
-        "rotate": { "label": "Rotate", "description": "Rotate a sideways or upside-down scan to read it upright (bottom bar)." },
-        "zoom": { "label": "Zoom", "description": "Zoom in, out, or fit the page to the width (bottom bar)." },
-        "fullscreen": { "label": "Fullscreen", "description": "Hide the browser chrome for a bigger view of the answer sheet. Esc exits." },
-        "submit": { "label": "Submit", "description": "Submit the evaluation — marks and feedback are required." }
+        "strokeColour": {
+            "label": "Stroke & colour",
+            "description": "Adjust pen thickness/colour — applies to what's selected too."
+        },
+        "marksNumber": {
+            "label": "Marks number",
+            "description": "Pick a numeric mark (0–9, fractions, decimals), then click the page where it should go."
+        },
+        "upload": {
+            "label": "Upload",
+            "description": "Load an evaluated PDF from your device and continue on it."
+        },
+        "download": {
+            "label": "Download",
+            "description": "Download the annotated answer sheet."
+        },
+        "reset": {
+            "label": "Reset",
+            "description": "Clear all annotations from every page."
+        },
+        "undo": {
+            "label": "Undo",
+            "description": "Undo the last change on this page (bottom bar)."
+        },
+        "redo": {
+            "label": "Redo",
+            "description": "Redo the last undone change (bottom bar)."
+        },
+        "pageNavigation": {
+            "label": "Page navigation",
+            "description": "Move to the previous or next page (bottom bar)."
+        },
+        "rotate": {
+            "label": "Rotate",
+            "description": "Rotate a sideways or upside-down scan to read it upright (bottom bar)."
+        },
+        "zoom": {
+            "label": "Zoom",
+            "description": "Zoom in, out, or fit the page to the width (bottom bar)."
+        },
+        "fullscreen": {
+            "label": "Fullscreen",
+            "description": "Hide the browser chrome for a bigger view of the answer sheet. Esc exits."
+        },
+        "submit": {
+            "label": "Submit",
+            "description": "Submit the evaluation — marks and feedback are required."
+        }
     },
     "penSwatches": {
         "green": "Green",

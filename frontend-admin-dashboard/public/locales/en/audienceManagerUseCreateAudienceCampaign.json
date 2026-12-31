@@ -1,6 +1,6 @@
 {
     "success": {
-        "createCampaign": "Campaign created successfully"
+        "createCampaign": "Campaign created"
     },
     "errors": {
         "createCampaign": "Failed to create campaign"

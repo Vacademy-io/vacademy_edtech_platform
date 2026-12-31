@@ -7,6 +7,7 @@ import {
     tierChipStyle,
     type LeadTier,
 } from '@/hooks/use-lead-tiers';
+import { contrastRatio } from '@/lib/theme-ramp';
 
 const tier = (over: Partial<LeadTier>): LeadTier => ({
     id: over.tier_key ?? 'X',
@@ -113,11 +114,33 @@ describe('unknown / deleted tier keys', () => {
 });
 
 describe('tierChipStyle', () => {
-    it('derives translucent background/border from the hex colour', () => {
-        expect(tierChipStyle('#ef4444')).toEqual({
-            backgroundColor: '#ef44441f',
-            color: '#ef4444',
-            borderColor: '#ef444455',
+    it('derives a light background and a border from the hex colour', () => {
+        const style = tierChipStyle('#ef4444');
+        expect(style.backgroundColor).toBe('#fdecec');
+        expect(style.borderColor).toBe('#ef444455');
+    });
+
+    it('keeps the words readable: a light colour is darkened, a dark one stays as it is', () => {
+        const rgb = (hex: unknown) =>
+            [1, 3, 5].map((i) => parseInt(String(hex).slice(i, i + 2), 16)) as [
+                number,
+                number,
+                number,
+            ];
+        for (const hex of ['#ef4444', '#f59e0b', '#22c55e', '#facc15', '#3b82f6', '#a3a3a3']) {
+            const { backgroundColor, color } = tierChipStyle(hex);
+            expect(contrastRatio(rgb(color), rgb(backgroundColor))).toBeGreaterThanOrEqual(4.5);
+        }
+        expect(tierChipStyle('#1e3a8a').color).toBe('#1e3a8a');
+    });
+
+    it('never paints the words in the colour of their own background', () => {
+        expect(tierChipStyle('#e44').backgroundColor).toBe(
+            tierChipStyle('#ee4444').backgroundColor
+        );
+        expect(tierChipStyle('teal')).toMatchObject({
+            backgroundColor: 'transparent',
+            color: 'teal',
         });
     });
 });

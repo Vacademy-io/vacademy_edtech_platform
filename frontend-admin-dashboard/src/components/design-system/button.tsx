@@ -4,41 +4,36 @@ import { MyButtonProps } from './utils/types/button-types';
 import React, { useState } from 'react';
 import { CircleNotch } from '@phosphor-icons/react';
 
-// Button Variants Configuration
+// The three kinds of button. Primary is the one thing the screen is for; secondary is
+// everything else; text is for quiet actions inside content. Colours follow the institute
+// (--primary-solid, theme-provider.tsx). `large` is as high as `medium`, so it lines up with
+// the fields beside it; sign-in pages, with taller fields, ask for `h-10` themselves.
 const myButtonVariants = {
-    base: 'font-normal shadow-none disabled:cursor-not-allowed transition-colors text-subtitle font-semibold',
     types: {
-        primary:
-            'bg-primary-500 !text-neutral-50 font-semibold hover:bg-primary-400 active:bg-primary-400 disabled:bg-primary-300 ',
-        secondary:
-            'bg-none font-regular border-neutral-300 border !text-neutral-600 hover:border-primary-500 hover:bg-primary-50/30 active:border-primary-500 active:bg-primary-50/80 disabled:text-neutral-400 disabled:bg-white disabled:border-neutral-200',
-        text: 'shadow-none bg-transparent text-primary-500 disabled:text-neutral-300 disabled:bg-transparent',
-    },
-    textStyles: {
-        large: 'text-subtitle font-regular',
-        medium: 'text-body font-regular',
-        small: 'text-caption font-regular',
+        primary: 'default',
+        secondary: 'outline',
+        text: 'link',
     },
     scales: {
         default: {
-            large: 'sm:min-w-60 h-10 px-4 text-subtitle ',
-            medium: 'sm:min-w-36 h-9 px-3 text-body ',
-            small: 'sm:min-w-20 h-6 px-2 text-caption',
+            large: 'h-9 px-4 text-body sm:min-w-24',
+            medium: 'h-9 px-3.5 text-body sm:min-w-20',
+            small: 'h-7 px-2.5 text-caption',
         },
         icon: {
-            large: 'w-10 h-10 !p-0',
-            medium: 'w-9 h-9 !p-0',
-            small: 'w-6 h-6 !p-0',
+            large: 'size-10 p-0',
+            medium: 'size-9 p-0',
+            small: 'size-7 p-0',
         },
         floating: {
-            large: 'w-24 h-24 rounded-full',
-            medium: 'w-14 h-14 rounded-full',
-            small: 'w-10 h-10 rounded-full',
+            large: 'size-24 rounded-full',
+            medium: 'size-14 rounded-full',
+            small: 'size-10 rounded-full',
         },
         extendedFloating: {
-            large: 'w-24 h-24 rounded-full',
-            medium: 'w-24 h-14 rounded-full px-4',
-            small: 'w-20 h-10 rounded-full px-3',
+            large: 'size-24 rounded-full',
+            medium: 'h-14 w-24 rounded-full px-4',
+            small: 'h-10 w-20 rounded-full px-3',
         },
     },
 } as const;
@@ -62,22 +57,6 @@ export const MyButton = React.forwardRef<HTMLButtonElement, MyButtonProps>(
     ) => {
         // Internal state for async operations
         const [isSubmitting, setIsSubmitting] = useState(false);
-
-        const getButtonClasses = () => {
-            // Create an array of classes
-            const classes: string[] = [
-                myButtonVariants.base,
-                myButtonVariants.types[buttonType],
-                myButtonVariants.scales[layoutVariant][scale],
-            ];
-
-            // Add text-specific styles only for text type buttons
-            if (buttonType === 'text') {
-                classes.push(myButtonVariants.textStyles[scale]);
-            }
-
-            return classes.join(' ');
-        };
 
         // Handle click - supports both sync and async handlers
         const handleClick = async (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -108,7 +87,7 @@ export const MyButton = React.forwardRef<HTMLButtonElement, MyButtonProps>(
             if (onAsyncClick && isSubmitting) {
                 return (
                     <span className="flex items-center justify-center gap-2">
-                        <CircleNotch className="h-4 w-4 animate-spin" />
+                        <CircleNotch className="size-4 animate-spin" />
                         {loadingText || children}
                     </span>
                 );
@@ -122,7 +101,8 @@ export const MyButton = React.forwardRef<HTMLButtonElement, MyButtonProps>(
         return (
             <Button
                 ref={ref}
-                className={cn(getButtonClasses(), className)}
+                variant={myButtonVariants.types[buttonType]}
+                className={cn(myButtonVariants.scales[layoutVariant][scale], className)}
                 disabled={isDisabled}
                 onClick={handleClick}
                 {...props}

@@ -157,7 +157,7 @@ export function AddShotDialog({ open, onClose }: AddShotDialogProps) {
         <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
             <DialogContent className="sm:max-w-sm">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2 text-sm font-semibold text-gray-800">
+                    <DialogTitle className="flex items-center gap-2">
                         <FilePlus2 className="size-4 text-indigo-500" />
                         Add New Shot
                     </DialogTitle>
@@ -232,7 +232,7 @@ export function AddShotDialog({ open, onClose }: AddShotDialogProps) {
                                         step={0.5}
                                         value={duration}
                                         onChange={(e) => setDuration(parseFloat(e.target.value))}
-                                        className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-gray-200 accent-indigo-600"
+                                        className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-gray-200 accent-primary-500"
                                     />
                                 </div>
                             )}
@@ -241,10 +241,11 @@ export function AddShotDialog({ open, onClose }: AddShotDialogProps) {
                             {position === 'custom' && (
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="space-y-1">
-                                        <label className="text-[10px] font-medium text-gray-500">
+                                        <label className="text-caption font-medium text-neutral-600">
                                             Start (s)
                                         </label>
                                         <input
+                                            aria-label="Start (s)"
                                             type="number"
                                             min={0}
                                             step={0.5}
@@ -256,10 +257,11 @@ export function AddShotDialog({ open, onClose }: AddShotDialogProps) {
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[10px] font-medium text-gray-500">
+                                        <label className="text-caption font-medium text-neutral-600">
                                             End (s)
                                         </label>
                                         <input
+                                            aria-label="End (s)"
                                             type="number"
                                             min={0}
                                             step={0.5}
@@ -337,7 +339,7 @@ export function AddShotDialog({ open, onClose }: AddShotDialogProps) {
                     )}
                 </div>
 
-                <DialogFooter className="gap-2">
+                <DialogFooter>
                     <Button size="sm" variant="outline" onClick={onClose} className="h-8 text-xs">
                         Cancel
                     </Button>

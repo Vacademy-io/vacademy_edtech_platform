@@ -7,18 +7,7 @@ import type { TtsModelId } from '@/routes/calling/ai-agents/-services/tts-catalo
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import {
-    PaperPlaneTilt,
-    Phone,
-    Play,
-    Scroll,
-    SpinnerGap,
-    Stop,
-    Target,
-    UserCircle,
-    Waveform,
-    type Icon,
-} from '@phosphor-icons/react';
+import { Play, SpinnerGap, Stop } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { Input } from '@/components/ui/input';
@@ -63,14 +52,15 @@ import {
 } from '../-services/ai-agents';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { SectionCard } from '@/components/design-system/section-card';
 
-const EDITOR_SECTIONS: { key: string; label: string; icon: Icon }[] = [
-    { key: 'persona', label: 'Persona & direction', icon: UserCircle },
-    { key: 'voice', label: 'Voice & language', icon: Waveform },
-    { key: 'script', label: 'Script & prompt', icon: Scroll },
-    { key: 'goals', label: 'Goals & outcomes', icon: Target },
-    { key: 'actions', label: 'After the call', icon: PaperPlaneTilt },
-    { key: 'test', label: 'Test call', icon: Phone },
+const EDITOR_SECTIONS: { key: string; label: string }[] = [
+    { key: 'persona', label: 'Persona & direction' },
+    { key: 'voice', label: 'Voice & language' },
+    { key: 'script', label: 'Script & prompt' },
+    { key: 'goals', label: 'Goals & outcomes' },
+    { key: 'actions', label: 'After the call' },
+    { key: 'test', label: 'Test call' },
 ];
 const SYSTEM_PROMPT_PLACEHOLDER = `Agent name: e.g. Riya from Bright Future Academy
 Greeting: e.g. Greet the person by name, say who you are and why you are calling, and ask if it is a good time to talk.
@@ -90,30 +80,24 @@ const DIRECTION_SUMMARY: Record<string, string> = {
 /** One titled block of the editor (layout only). */
 function EditorSection({
     id,
-    icon: SectionIcon,
     title,
     hint,
     children,
 }: {
     id: string;
-    icon: Icon;
     title: string;
     hint?: string;
     children: React.ReactNode;
 }) {
     return (
-        <section id={id} className="scroll-mt-2 rounded-xl border border-neutral-200 bg-white p-4">
-            <div className="mb-4 flex items-start gap-2.5">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                    <SectionIcon size={16} weight="duotone" />
-                </span>
-                <div className="min-w-0">
-                    <h3 className="text-subtitle font-semibold text-neutral-800">{title}</h3>
-                    {hint && <p className="text-caption text-neutral-500">{hint}</p>}
-                </div>
-            </div>
+        <SectionCard
+            id={id}
+            title={title}
+            description={hint}
+            className="scroll-mt-2"
+        >
             <div className="space-y-4">{children}</div>
-        </section>
+        </SectionCard>
     );
 }
 
@@ -276,7 +260,6 @@ export function AiAgentEditorDialog({
                 <div className="flex min-w-0 flex-col gap-4 lg:col-span-3">
                     <EditorSection
                         id={sectionId('persona')}
-                        icon={UserCircle}
                         title="Persona & direction"
                         hint="Who the agent is and which way it calls."
                     >
@@ -297,7 +280,7 @@ export function AiAgentEditorDialog({
                                         patch({ direction: v as AiAgent['direction'] })
                                     }
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label="Direction">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -310,7 +293,7 @@ export function AiAgentEditorDialog({
                             <div className="flex items-end justify-between gap-3">
                                 <div className="flex-1 space-y-1.5">
                                     <Label>Max call minutes</Label>
-                                    <Input
+                                    <Input aria-label="Max call minutes"
                                         type="number"
                                         value={draft.maxCallMinutes ?? ''}
                                         onChange={(e) =>
@@ -324,7 +307,7 @@ export function AiAgentEditorDialog({
                                 </div>
                                 <div className="flex items-center gap-2 pb-2">
                                     <Label className="text-caption">Enabled</Label>
-                                    <Switch
+                                    <Switch aria-label="Enabled"
                                         checked={draft.enabled !== false}
                                         onCheckedChange={(v) => patch({ enabled: v })}
                                     />
@@ -334,7 +317,6 @@ export function AiAgentEditorDialog({
                     </EditorSection>
                     <EditorSection
                         id={sectionId('voice')}
-                        icon={Waveform}
                         title="Voice & language"
                         hint="How the agent sounds on the call."
                     >
@@ -345,7 +327,7 @@ export function AiAgentEditorDialog({
                                     value={draft.language || 'hinglish'}
                                     onValueChange={(v) => patch({ language: v })}
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label="Language">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -371,7 +353,7 @@ export function AiAgentEditorDialog({
                                         )
                                     }
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label="Voice engine">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -397,7 +379,7 @@ export function AiAgentEditorDialog({
                                     value={draft.voice ?? ''}
                                     onValueChange={(v) => patch({ voice: v })}
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label="Voice">
                                         <SelectValue placeholder="Pick a voice…" />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -458,7 +440,7 @@ export function AiAgentEditorDialog({
                                         })
                                     }
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label="Expressiveness">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -489,7 +471,7 @@ export function AiAgentEditorDialog({
                                         })
                                     }
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label="Voice modulation">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -546,7 +528,6 @@ export function AiAgentEditorDialog({
                     </EditorSection>
                     <EditorSection
                         id={sectionId('script')}
-                        icon={Scroll}
                         title="Script & prompt"
                         hint="What the agent says first and the rules it follows."
                     >
@@ -561,7 +542,7 @@ export function AiAgentEditorDialog({
                         </div>
                         <div className="space-y-1.5">
                             <Label>Opening line for incoming calls (optional)</Label>
-                            <Textarea
+                            <Textarea aria-label="Opening line for incoming calls (optional)"
                                 rows={2}
                                 value={draft.inboundOpeningLine ?? ''}
                                 onChange={(e) => patch({ inboundOpeningLine: e.target.value })}
@@ -647,7 +628,6 @@ export function AiAgentEditorDialog({
                     </EditorSection>
                     <EditorSection
                         id={sectionId('goals')}
-                        icon={Target}
                         title="Goals & outcomes"
                         hint="What each call should find out, and who takes over."
                     >
@@ -698,7 +678,7 @@ export function AiAgentEditorDialog({
                                     patch({ bookingPageId: v === 'NONE' ? undefined : v })
                                 }
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label="Auto-book meetings on">
                                     <SelectValue placeholder="No booking page" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -726,7 +706,6 @@ export function AiAgentEditorDialog({
                     </EditorSection>
                     <EditorSection
                         id={sectionId('actions')}
-                        icon={PaperPlaneTilt}
                         title="After the call"
                         hint="Add a rule for each promise the agent makes, so it is actually delivered."
                     >
@@ -740,7 +719,6 @@ export function AiAgentEditorDialog({
                     </EditorSection>
                     <EditorSection
                         id={sectionId('test')}
-                        icon={Phone}
                         title="Test call"
                         hint="Hear the agent on your own phone, without adding a lead to a list."
                     >
@@ -754,9 +732,9 @@ export function AiAgentEditorDialog({
 
                 {/* Section shortcuts + a read-only summary of the draft. */}
                 <aside className="flex flex-col gap-4 lg:sticky lg:top-0 lg:self-start">
-                    <div className="rounded-xl border border-neutral-200 bg-white p-3">
-                        <p className="mb-2 px-1 text-caption font-semibold uppercase tracking-wide text-neutral-500">
-                            Sections
+                    <div>
+                        <p className="mb-1 px-2 text-caption font-medium text-neutral-600">
+                            On this page
                         </p>
                         <nav className="flex flex-col gap-0.5">
                             {EDITOR_SECTIONS.map((s) => (
@@ -768,19 +746,16 @@ export function AiAgentEditorDialog({
                                             .getElementById(sectionId(s.key))
                                             ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                                     }
-                                    className="flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-body text-neutral-700 transition-colors hover:bg-primary-50 hover:text-primary-600"
+                                    className="flex items-center gap-2 rounded-md px-2 py-1.5 text-start text-body text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-900"
                                 >
-                                    <s.icon size={16} className="shrink-0" />
                                     <span className="truncate">{s.label}</span>
                                 </button>
                             ))}
                         </nav>
                     </div>
                     <div className="rounded-xl border border-neutral-200 bg-white p-3">
-                        <p className="mb-2 px-1 text-caption font-semibold uppercase tracking-wide text-neutral-500">
-                            Summary
-                        </p>
-                        <dl className="flex flex-col gap-2 px-1 text-caption">
+                        <p className="mb-2 px-1 text-body font-semibold text-neutral-900">Summary</p>
+                        <dl className="flex flex-col gap-1.5 px-1 text-caption">
                             {summaryRows.map((r) => (
                                 <div
                                     key={r.label}

@@ -12,7 +12,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { GraduationCap, ListBullets, UserCheck, Users, X } from '@phosphor-icons/react';
+import { X } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { useLeadTerminology } from '@/hooks/use-lead-terminology';
 import { ReportLeadName } from './report-lead-name';
@@ -23,17 +23,17 @@ import {
 } from '../-services/get-conversion-reports';
 import { groupConversionAdmissions } from './conversion-admissions';
 import {
+    csvDateTime,
     EmptyHint,
     ExportWithColumnPickerButton,
-    KpiCard,
-    ReportErrorState,
-    ReportSection,
-    ReportTabSkeleton,
-    SortableHeader,
+    fmtDateTime,
     fmtNumber,
     fmtPct,
+    ReportErrorState,
+    ReportSection,
     type ReportTabProps,
-    fmtDateTime,
+    ReportTabSkeleton,
+    SortableHeader,
 } from './report-shared';
 import {
     FeeCell,
@@ -43,6 +43,9 @@ import {
     feeCsvHeaders,
     feeCsvValues,
 } from './conversion-fee-cells';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { codeToWords } from '@/lib/formatters';
 
 type CounsellorSortKey = 'name' | 'converted_leads' | 'admissions' | 'enrolments';
 type LeadSortKey =
@@ -153,32 +156,22 @@ export function ConversionsTab({
 
     return (
         <div className="flex flex-col gap-6">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <KpiCard
+            <StatStrip columns={3}>
+                <Stat
                     label={t('column.convertedLeads')}
                     value={fmtNumber(totals.converted_leads)}
-                    icon={<UserCheck size={18} />}
-                    tone="success"
-                    sub={t('kpi.convertedSub')}
+                    hint={t('kpi.convertedSub')}
                 />
-                <KpiCard
+                <Stat
                     label={t('column.admissions')}
                     value={fmtNumber(totals.admissions ?? admissionRowCount)}
-                    icon={<GraduationCap size={18} />}
-                    tone="primary"
-                    sub={t('kpi.admissionsSub', { count: totals.enrolments })}
+                    hint={t('kpi.admissionsSub', { count: totals.enrolments })}
                 />
-                <KpiCard
-                    label={t('kpi.counsellors')}
-                    value={fmtNumber(credited)}
-                    icon={<Users size={18} />}
-                    tone="info"
-                />
-            </div>
+                <Stat label={t('kpi.counsellors')} value={fmtNumber(credited)} />
+            </StatStrip>
 
             <ReportSection
                 title={t('byCounsellor.title')}
-                icon={<Users size={18} />}
                 actions={
                     <ExportWithColumnPickerButton
                         filename={`conversions-by-counsellor_${fromDate}_${toDate}.csv`}
@@ -205,10 +198,9 @@ export function ConversionsTab({
                 {counsellors.length === 0 ? (
                     <EmptyHint message={t('empty.noConversions')} />
                 ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
-                            <thead>
-                                <tr className="border-b border-neutral-200 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600 whitespace-nowrap">
+                    <Table flush>
+                            <TableHeader>
+                                <TableRow className="whitespace-nowrap">
                                     <SortableHeader
                                         label={t('column.counsellor')}
                                         sortKey="name"
@@ -238,57 +230,55 @@ export function ConversionsTab({
                                         dir={cslDir}
                                         onClick={toggleCsl}
                                     />
-                                    <th className="py-2 pr-3 text-right">{t('column.share')}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
+                                    <TableHead className="text-end">{t('column.share')}</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {counsellors.map((r) => {
                                     const key = counsellorKey(r.user_id);
                                     return (
-                                        <tr
+                                        <TableRow
                                             key={key}
                                             onClick={() => selectCounsellor(key)}
                                             title={t('byCounsellor.rowHint')}
                                             className={cn(
-                                                'cursor-pointer border-b border-neutral-100 last:border-0 hover:bg-neutral-50',
-                                                selected === key && 'bg-primary-50 hover:bg-primary-50'
+                                                'cursor-pointer',
+                                                selected === key && 'bg-primary-50'
                                             )}
                                         >
-                                            <td
+                                            <TableCell
                                                 className={cn(
-                                                    'py-3 pr-3 font-medium',
+                                                    'font-medium',
                                                     r.user_id == null
                                                         ? 'italic text-neutral-500'
                                                         : 'text-neutral-900'
                                                 )}
                                             >
                                                 {r.name}
-                                            </td>
-                                            <td className="py-3 pr-3 text-right font-semibold text-green-700">
+                                            </TableCell>
+                                            <TableCell className="text-end font-semibold">
                                                 {fmtNumber(r.converted_leads)}
-                                            </td>
-                                            <td className="py-3 pr-3 text-right text-neutral-800">
+                                            </TableCell>
+                                            <TableCell className="text-end">
                                                 {fmtNumber(r.admissions)}
-                                            </td>
-                                            <td className="py-3 pr-3 text-right text-neutral-800">
+                                            </TableCell>
+                                            <TableCell className="text-end">
                                                 {fmtNumber(r.enrolments)}
-                                            </td>
-                                            <td className="py-3 pr-3 text-right text-neutral-800">
+                                            </TableCell>
+                                            <TableCell className="text-end">
                                                 {fmtPct(share(r.converted_leads, totals.converted_leads))}
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     );
                                 })}
-                            </tbody>
-                        </table>
-                    </div>
+                            </TableBody>
+                        </Table>
                 )}
             </ReportSection>
 
             <div ref={leadsRef} className="scroll-mt-4">
                 <ReportSection
                     title={t('leads.title')}
-                    icon={<ListBullets size={18} />}
                     actions={
                         <ExportWithColumnPickerButton
                             filename={`converted-leads_${fromDate}_${toDate}.csv`}
@@ -311,7 +301,7 @@ export function ConversionsTab({
                                     r.phone,
                                     r.email,
                                     r.course_name,
-                                    fmtDateTime(r.enrolled_at),
+                                    csvDateTime(r.enrolled_at),
                                     r.enrolment_status,
                                     r.counsellor_id == null ? unassignedLabel : r.counsellor_name,
                                     r.campaign_name,
@@ -324,7 +314,7 @@ export function ConversionsTab({
                 >
                     {selectedRow && (
                         <div className="flex items-center gap-2">
-                            <span className="inline-flex items-center gap-1 rounded-full border border-primary-200 bg-primary-50 px-2.5 py-0.5 text-xs font-medium text-primary-700">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-700">
                                 {t('leads.filteredBy', { name: selectedRow.name })}
                                 <button
                                     type="button"
@@ -338,16 +328,15 @@ export function ConversionsTab({
                         </div>
                     )}
                     {truncated && (
-                        <p className="text-xs text-amber-700">{t('leads.truncated', { count: 5000 })}</p>
+                        <p className="text-caption text-warning-700">{t('leads.truncated', { count: 5000 })}</p>
                     )}
                     {leads.length === 0 ? (
                         <EmptyHint message={t('empty.noConversions')} />
                     ) : (
                         <>
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-sm">
-                                    <thead>
-                                        <tr className="border-b border-neutral-200 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600 whitespace-nowrap">
+                            <Table flush>
+                                    <TableHeader>
+                                        <TableRow className="whitespace-nowrap">
                                             <SortableHeader
                                                 label={t('column.lead')}
                                                 sortKey="lead_name"
@@ -410,9 +399,9 @@ export function ConversionsTab({
                                                 dir={leadDir}
                                                 onClick={toggleLead}
                                             />
-                                            <th className="py-2 pr-3 text-right">
+                                            <TableHead className="text-end">
                                                 {t('column.installments')}
-                                            </th>
+                                            </TableHead>
                                             <SortableHeader
                                                 label={t('column.nextInstallment')}
                                                 sortKey="next_due_date"
@@ -420,15 +409,15 @@ export function ConversionsTab({
                                                 dir={leadDir}
                                                 onClick={toggleLead}
                                             />
-                                        </tr>
-                                    </thead>
-                                    <tbody>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
                                         {leads.slice(0, visible).map((r) => (
-                                            <tr
+                                            <TableRow
                                                 key={r.key}
-                                                className="border-b border-neutral-100 align-top last:border-0 hover:bg-neutral-50"
+                                                className="[&>td]:align-top"
                                             >
-                                                <td className="min-w-48 py-3 pr-3">
+                                                <TableCell className="min-w-48">
                                                     <ReportLeadName
                                                         lead={{
                                                             userId: r.user_id,
@@ -438,8 +427,8 @@ export function ConversionsTab({
                                                         }}
                                                         contact={r.phone ?? r.email}
                                                     />
-                                                </td>
-                                                <td className="min-w-56 py-3 pr-3 text-neutral-800">
+                                                </TableCell>
+                                                <TableCell className="min-w-56">
                                                     {r.course_name ?? '—'}
                                                     {r.course_count > 1 && (
                                                         <div className="text-xs text-neutral-500">
@@ -448,13 +437,13 @@ export function ConversionsTab({
                                                             })}
                                                         </div>
                                                     )}
-                                                </td>
-                                                <td className="whitespace-nowrap py-3 pr-3 text-neutral-800">
+                                                </TableCell>
+                                                <TableCell className="whitespace-nowrap">
                                                     {fmtDateTime(r.enrolled_at)}
-                                                </td>
-                                                <td
+                                                </TableCell>
+                                                <TableCell
                                                     className={cn(
-                                                        'whitespace-nowrap py-3 pr-3',
+                                                        'whitespace-nowrap',
                                                         r.counsellor_id == null
                                                             ? 'italic text-neutral-500'
                                                             : 'text-neutral-800'
@@ -463,33 +452,32 @@ export function ConversionsTab({
                                                     {r.counsellor_id == null
                                                         ? unassignedLabel
                                                         : r.counsellor_name ?? r.counsellor_id}
-                                                </td>
-                                                <td className="py-3 pr-3 text-neutral-800">
+                                                </TableCell>
+                                                <TableCell>
                                                     {r.campaign_name ?? '—'}
-                                                </td>
-                                                <td className="py-3 pr-3 text-neutral-800">
-                                                    {r.source_type ?? '—'}
-                                                </td>
-                                                <td className="whitespace-nowrap py-3 pr-3 text-right">
+                                                </TableCell>
+                                                <TableCell>
+                                                    {codeToWords(r.source_type) || '—'}
+                                                </TableCell>
+                                                <TableCell className="whitespace-nowrap text-end">
                                                     <FeeCell fee={r.money} currency={currency} />
-                                                </td>
-                                                <td className="whitespace-nowrap py-3 pr-3 text-right">
+                                                </TableCell>
+                                                <TableCell className="whitespace-nowrap text-end">
                                                     <PaidCell fee={r.money} currency={currency} />
-                                                </td>
-                                                <td className="py-3 pr-3 text-right">
+                                                </TableCell>
+                                                <TableCell className="text-end">
                                                     <InstallmentsCell fee={r.money} />
-                                                </td>
-                                                <td className="py-3 pr-3 text-right">
+                                                </TableCell>
+                                                <TableCell className="text-end">
                                                     <NextInstallmentCell
                                                         fee={r.money}
                                                         currency={currency}
                                                     />
-                                                </td>
-                                            </tr>
+                                                </TableCell>
+                                            </TableRow>
                                         ))}
-                                    </tbody>
-                                </table>
-                            </div>
+                                    </TableBody>
+                                </Table>
                             {leads.length > visible && (
                                 <button
                                     type="button"
@@ -501,7 +489,7 @@ export function ConversionsTab({
                             )}
                         </>
                     )}
-                    <p className="text-xs text-neutral-400">
+                    <p className="text-caption text-neutral-500">
                         {t('leads.grouped')} {t('leads.footnote')}
                     </p>
                 </ReportSection>

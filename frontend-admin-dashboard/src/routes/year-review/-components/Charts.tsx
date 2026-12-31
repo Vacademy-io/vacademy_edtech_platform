@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
-import { Card } from '@/components/ui/card';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { formatCount, type ReviewChart } from '../-services/year-review';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /** More month names than this are cut to one letter where the chart is narrow. */
 const SHORT_LABELS = 7;
@@ -24,15 +24,14 @@ export function Chart({
     labelled?: boolean;
 }) {
     return (
-        <Card className="min-w-0 rounded-xl p-5 shadow-none">
-            <h3 className="text-subtitle font-semibold text-neutral-700">{chart.title}</h3>
+        <SectionCard title={chart.title} className="min-w-0">
             {chart.note && <p className="text-caption text-neutral-500">{chart.note}</p>}
             {chart.kind === 'bars' ? (
                 <Bars chart={chart} color={color} />
             ) : (
                 <Columns chart={chart} color={color} labelled={labelled} />
             )}
-        </Card>
+        </SectionCard>
     );
 }
 

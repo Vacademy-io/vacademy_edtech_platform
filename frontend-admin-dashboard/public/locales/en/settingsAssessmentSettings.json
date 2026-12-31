@@ -2,7 +2,7 @@
     "header": {
         "title": "Assessment Settings",
         "subtitle": "Configure assessment features for your institute",
-        "saveChanges": "Save Changes",
+        "saveChanges": "Save changes",
         "saving": "Saving..."
     },
     "loading": "Loading assessment settings...",
@@ -11,7 +11,7 @@
         "saveSettings": "Failed to save assessment settings"
     },
     "toasts": {
-        "settingsSaved": "Assessment settings saved successfully"
+        "settingsSaved": "Assessment settings saved"
     },
     "offlineEntry": {
         "title": "Offline Data Entry",

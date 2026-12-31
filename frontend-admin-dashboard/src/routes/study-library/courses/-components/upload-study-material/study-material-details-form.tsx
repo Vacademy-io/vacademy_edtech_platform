@@ -287,7 +287,7 @@ export const StudyMaterialDetailsForm = ({
                                         <div className="flex flex-col gap-1">
                                             <div className="flex items-center gap-1">
                                                 <span>{config.label}</span>
-                                                <span className="text-primary-500">*</span>
+                                                <span className="ms-0.5 text-danger-600">*</span>
                                             </div>
                                             <MyDropdown
                                                 placeholder={config.placeholder}

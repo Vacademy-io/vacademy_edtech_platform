@@ -1519,7 +1519,7 @@ const AssessmentSubmissionsTab = ({ type }: { type: string }) => {
         cn(
             'flex size-11 shrink-0 items-center justify-center rounded-lg',
             selectedTab === value
-                ? 'bg-primary-100 text-primary-500'
+                ? 'bg-primary-50 text-primary-700'
                 : 'bg-neutral-100 text-neutral-500'
         );
 
@@ -1699,9 +1699,9 @@ const AssessmentSubmissionsTab = ({ type }: { type: string }) => {
                                     </TooltipContent>
                                 </Tooltip>
                                 <DialogContent className="p-0">
-                                    <h1 className="rounded-t-lg bg-primary-50 p-4 text-primary-500">
+                                    <h2 className="rounded-t-lg border-b p-4 text-neutral-900 text-title">
                                         {t('dialogs.revaluate.title')}
-                                    </h1>
+                                    </h2>
                                     <div className="flex flex-col items-center justify-center gap-4 p-4">
                                         <AssessmentGlobalLevelRevaluateAssessment
                                             onDone={() => setRevaluateChooserOpen(false)}
@@ -1850,7 +1850,7 @@ const AssessmentSubmissionsTab = ({ type }: { type: string }) => {
                                     className={cn(
                                         'flex items-center gap-2 px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                                         selectedParticipantsTab === 'internal'
-                                            ? 'bg-primary-50 text-primary-500'
+                                            ? 'bg-primary-50 text-primary-700'
                                             : 'bg-white text-neutral-600 hover:bg-neutral-50'
                                     )}
                                 >
@@ -1864,7 +1864,7 @@ const AssessmentSubmissionsTab = ({ type }: { type: string }) => {
                                     className={cn(
                                         'flex items-center gap-2 px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                                         selectedParticipantsTab === 'external'
-                                            ? 'bg-primary-50 text-primary-500'
+                                            ? 'bg-primary-50 text-primary-700'
                                             : 'bg-white text-neutral-600 hover:bg-neutral-50'
                                     )}
                                 >
@@ -1884,7 +1884,7 @@ const AssessmentSubmissionsTab = ({ type }: { type: string }) => {
                                     className={cn(
                                         'flex items-center gap-2 px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                                         batchSelectionTab === 'batch'
-                                            ? 'bg-primary-50 text-primary-500'
+                                            ? 'bg-primary-50 text-primary-700'
                                             : 'bg-white text-neutral-600 hover:bg-neutral-50'
                                     )}
                                 >
@@ -1898,7 +1898,7 @@ const AssessmentSubmissionsTab = ({ type }: { type: string }) => {
                                     className={cn(
                                         'flex items-center gap-2 px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                                         batchSelectionTab === 'individual'
-                                            ? 'bg-primary-50 text-primary-500'
+                                            ? 'bg-primary-50 text-primary-700'
                                             : 'bg-white text-neutral-600 hover:bg-neutral-50'
                                     )}
                                 >

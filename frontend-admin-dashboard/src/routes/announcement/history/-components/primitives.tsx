@@ -4,7 +4,8 @@ import { StatusChip, type StatusType } from '@/components/design-system/status-c
 import { cn } from '@/lib/utils';
 import { MODE_META } from '../../create/-utils/constants';
 import type { Announcement } from '../-types';
-import { humanize, initials, joinParts, wallClockParts, type DateParts } from '../-utils/format';
+import { Initials } from '@/components/design-system/initials';
+import { humanize, joinParts, wallClockParts, type DateParts } from '../-utils/format';
 
 const ANNOUNCEMENT_TONE: Record<string, StatusType> = {
     ACTIVE: 'SUCCESS',
@@ -123,7 +124,7 @@ const NEUTRAL_TONE = {
 
 export const modeTone = (mode?: string) => (mode && MODE_TONE[mode]) || NEUTRAL_TONE;
 
-/** Display locations as small coloured icons, each named in its tooltip. */
+/** Display locations as small icons, each named in its tooltip. */
 export function ModeIcons({ values }: { values: string[] }) {
     const { t } = useTranslation('announcementHistoryIndex');
     if (values.length === 0) return <span className="text-neutral-400">-</span>;
@@ -133,8 +134,8 @@ export function ModeIcons({ values }: { values: string[] }) {
                 const ModeIcon = MODE_META.find((m) => m.type === v)?.Icon;
                 const label = t(`modes.${v}`, { defaultValue: humanize(v) });
                 return ModeIcon ? (
-                    <span key={v} title={label} aria-label={label} className={modeTone(v).text}>
-                        <ModeIcon className="size-4" weight="duotone" />
+                    <span key={v} title={label} aria-label={label} className="text-neutral-500">
+                        <ModeIcon className="size-4" />
                     </span>
                 ) : (
                     <span key={v} className="text-caption text-neutral-600">
@@ -167,16 +168,7 @@ export function NameAvatar({
     className?: string;
 }) {
     return (
-        <span
-            aria-hidden
-            className={cn(
-                'flex size-8 shrink-0 items-center justify-center rounded-full text-caption font-semibold',
-                muted ? 'bg-neutral-100 text-neutral-500' : 'bg-primary-50 text-primary-600',
-                className
-            )}
-        >
-            {initials(name)}
-        </span>
+        <Initials name={name} className={cn('size-8', muted && 'text-neutral-500', className)} />
     );
 }
 

@@ -1,8 +1,41 @@
 import { type ClassValue, clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { extendTailwindMerge } from 'tailwind-merge';
+
+/**
+ * tailwind-merge taught this app's design tokens. Stock tailwind-merge reads the
+ * type sizes (text-caption, text-body, ...) as text COLOURS, so
+ * cn('text-caption text-neutral-500') silently dropped the size. Same fix and token
+ * list as the learner app's lib/utils.ts.
+ */
+const mergeClasses = extendTailwindMerge({
+    extend: {
+        classGroups: {
+            'font-size': [
+                {
+                    text: [
+                        'display',
+                        'h1',
+                        'h2',
+                        'h3',
+                        'h1-semibold',
+                        'h2-semibold',
+                        'h3-semibold',
+                        'title',
+                        'subtitle',
+                        'body',
+                        'nav',
+                        'caption',
+                        '2xs',
+                    ],
+                },
+            ],
+            shadow: [{ shadow: ['button', 'line', 'baseline'] }],
+        },
+    },
+});
 
 export function cn(...inputs: ClassValue[]) {
-    return twMerge(clsx(inputs));
+    return mergeClasses(clsx(inputs));
 }
 
 export function isNullOrEmptyOrUndefined<T>(

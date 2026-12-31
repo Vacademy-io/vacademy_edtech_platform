@@ -41,8 +41,8 @@
     },
     "jsonPayload": {
         "invalidObject": "يجب أن تكون الحمولة كائن JSON (وليست مصفوفة أو قيمة أولية).",
-        "valid": "✓ JSON صالح",
-        "errorPrefix": "⚠ {{error}}"
+        "valid": "JSON صالح",
+        "errorPrefix": "{{error}}"
     },
     "picker": {
         "heading": "كيف تود بناء سير العمل هذا؟",

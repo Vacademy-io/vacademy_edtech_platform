@@ -6,14 +6,15 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
-    CheckCircle,
-    Copy,
-    Check,
-    Code,
-    LinkSimple,
-    DownloadSimple,
-    CircleNotch,
     ArrowSquareOut,
+    CaretDown,
+    Check,
+    CheckCircle,
+    CircleNotch,
+    Code,
+    Copy,
+    DownloadSimple,
+    LinkSimple,
     Pencil,
     X,
 } from '@phosphor-icons/react';
@@ -37,6 +38,15 @@ import { RenderSettingsDialog } from './RenderSettingsDialog';
 import { toast } from 'sonner';
 import { useEffectiveCreditRatio } from '@/services/ai-credits/use-credit-rate';
 import { formatCredits, usdToCredits } from '../-utils/credits';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 
 // ---------------------------------------------------------------------------
 // localStorage helpers for render job persistence
@@ -125,7 +135,7 @@ function GenerationDetails({
     const errors = genProgress?.errors ?? [];
 
     return (
-        <details className="rounded-xl border bg-card shadow-sm" open>
+        <details className="rounded-xl border bg-card" open>
             <summary className="cursor-pointer select-none rounded-xl px-4 py-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/50">
                 Generation Details
             </summary>
@@ -186,46 +196,43 @@ function GenerationDetails({
                             className="flex w-full items-center justify-between text-2xs font-medium text-muted-foreground hover:text-foreground"
                         >
                             <span>Per-shot breakdown ({shotsHistory.length})</span>
-                            <span>{shotsOpen ? '▲' : '▼'}</span>
+                            <CaretDown
+                                aria-hidden
+                                className={cn(
+                                    'size-4 shrink-0 text-neutral-500 transition-transform',
+                                    shotsOpen && 'rotate-180'
+                                )}
+                            />
                         </button>
                         {shotsOpen && (
-                            <div className="mt-2 max-h-64 overflow-y-auto rounded border bg-muted/20">
-                                <table className="w-full text-2xs">
-                                    <thead className="sticky top-0 bg-muted/60 text-muted-foreground">
-                                        <tr>
-                                            <th className="px-2 py-1 text-left font-medium">#</th>
-                                            <th className="px-2 py-1 text-left font-medium">
-                                                Type
-                                            </th>
-                                            <th className="px-2 py-1 text-right font-medium">
-                                                Dur
-                                            </th>
-                                            <th className="px-2 py-1 text-right font-medium">
-                                                Tokens
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
+                            <div className="mt-2 max-h-64 overflow-y-auto rounded-xl border border-neutral-200 bg-muted/20">
+                                <Table bare compact>
+                                    <TableHeader className="sticky top-0 bg-neutral-50 shadow-baseline">
+                                        <TableRow>
+                                            <TableHead>#</TableHead>
+                                            <TableHead>Type</TableHead>
+                                            <TableHead className="text-end">Dur</TableHead>
+                                            <TableHead className="text-end">Tokens</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
                                         {shotsHistory.map((s) => {
                                             const td = s.token_delta;
                                             const tTotal =
                                                 (td?.prompt_tokens ?? 0) +
                                                 (td?.completion_tokens ?? 0);
                                             return (
-                                                <tr
-                                                    key={s.shot_index}
-                                                    className="border-t border-border/50"
-                                                >
-                                                    <td className="px-2 py-1 font-mono">
+                                                <TableRow key={s.shot_index}>
+                                                    <TableCell className="font-mono">
                                                         {s.shot_index + 1}
-                                                    </td>
-                                                    <td className="px-2 py-1">
+                                                    </TableCell>
+                                                    <TableCell>
                                                         {s.shot_type.replace(/_/g, ' ')}
-                                                    </td>
-                                                    <td className="px-2 py-1 text-right tabular-nums">
+                                                    </TableCell>
+                                                    <TableCell className="text-end">
                                                         {s.duration_s.toFixed(1)}s
-                                                    </td>
-                                                    <td className="px-2 py-1 text-right tabular-nums">
+                                                    </TableCell>
+                                                    <TableCell className="text-end">
                                                         {tTotal.toLocaleString()}
                                                         {td && (
                                                             <span className="ml-1 text-muted-foreground/60">
@@ -235,12 +242,12 @@ function GenerationDetails({
                                                                 )
                                                             </span>
                                                         )}
-                                                    </td>
-                                                </tr>
+                                                    </TableCell>
+                                                </TableRow>
                                             );
                                         })}
-                                    </tbody>
-                                </table>
+                                    </TableBody>
+                                </Table>
                             </div>
                         )}
                     </div>
@@ -254,7 +261,13 @@ function GenerationDetails({
                             className="flex w-full items-center justify-between text-2xs font-medium text-amber-700 hover:text-amber-900"
                         >
                             <span>Warnings & retries ({errors.length})</span>
-                            <span>{errorsOpen ? '▲' : '▼'}</span>
+                            <CaretDown
+                                aria-hidden
+                                className={cn(
+                                    'size-4 shrink-0 text-neutral-500 transition-transform',
+                                    errorsOpen && 'rotate-180'
+                                )}
+                            />
                         </button>
                         {errorsOpen && (
                             <ul className="mt-2 max-h-48 space-y-1 overflow-y-auto">
@@ -368,7 +381,7 @@ export function VideoResult({
                         setRenderState('done');
                         setRenderProgress(100);
                         clearRenderJob(videoId);
-                        toast.success('Video ready for download!');
+                        toast.success('Video ready for download');
                     } else if (status.status === 'failed') {
                         if (pollingRef.current) clearInterval(pollingRef.current);
                         setRenderState('error');
@@ -624,7 +637,7 @@ export function VideoResult({
 
             {/* Right Column: Prompt, Status & Actions */}
             <div className="w-full shrink-0 space-y-4 xl:w-1/3">
-                <div className="flex flex-col gap-4 rounded-xl border bg-card p-4 shadow-sm">
+                <div className="flex flex-col gap-4 rounded-xl border bg-card p-4">
                     {/* Status & Content Label */}
                     <div className="flex flex-wrap items-center gap-2">
                         <Badge variant="secondary" className="shrink-0 text-xs font-medium">
@@ -641,7 +654,7 @@ export function VideoResult({
 
                     {/* Prompt Text */}
                     <div className="space-y-1">
-                        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                        <p className="text-caption font-medium text-muted-foreground">
                             Origin Prompt
                         </p>
                         <div className="rounded-lg border border-border/50 bg-muted/30 p-3 text-sm text-foreground">
@@ -662,7 +675,7 @@ export function VideoResult({
                                 <LinkSimple className="size-3.5" />
                                 Shareable URL
                             </label>
-                            <div className="flex w-full items-center rounded-md border bg-background px-2 py-0.5 shadow-sm">
+                            <div className="flex w-full items-center rounded-md border bg-background px-2 py-0.5">
                                 <Input
                                     value={shareableUrl}
                                     readOnly
@@ -687,7 +700,7 @@ export function VideoResult({
 
                         {/* Embed Code Trigger */}
                         <div className="space-y-1.5">
-                            <label className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+                            <label className="flex items-center gap-1.5 text-caption font-medium text-neutral-600">
                                 <Code className="size-3.5" />
                                 Embed Content
                             </label>

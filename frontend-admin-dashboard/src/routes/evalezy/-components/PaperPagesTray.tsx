@@ -51,7 +51,7 @@ export const PaperPagesTray = ({
                                 alt={t('scanner.pageAlt', { number: index + 1 })}
                                 className="h-28 w-full rounded-md border border-neutral-200 object-cover"
                             />
-                            <span className="absolute left-1 top-1 flex size-6 items-center justify-center rounded-full bg-primary-500 text-caption font-semibold text-white">
+                            <span className="absolute start-1 top-1 flex size-6 items-center justify-center rounded-full bg-primary-500 text-caption font-semibold text-primary-foreground">
                                 {index + 1}
                             </span>
                             <button

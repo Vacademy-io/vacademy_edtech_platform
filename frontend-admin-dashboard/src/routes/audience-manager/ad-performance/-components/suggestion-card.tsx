@@ -4,13 +4,14 @@
  * manager; nothing here changes a budget.
  */
 import { useTranslation } from 'react-i18next';
-import { ArrowSquareOut, Lightbulb, Sparkle } from '@phosphor-icons/react';
+import { ArrowSquareOut } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
-import { Card } from '@/components/ui/card';
 import { StatusPill } from '@/components/shared/crm-enhance/screen-header';
 import { PlatformIcon, adsManagerUrl, platformLabel } from '../../-marketing/platform-meta';
 import type { AdPerformancePlatform, AdPerformanceSuggestion } from '../../-marketing/types';
 import { formatMoney } from './ad-performance-utils';
+import { SectionCard } from '@/components/design-system/section-card';
 
 function PlatformCostList({
     platforms,
@@ -25,11 +26,11 @@ function PlatformCostList({
     const spending = platforms.filter((p) => p.spend > 0);
     if (spending.length === 0) return null;
     return (
-        <ul className="flex flex-col divide-y divide-neutral-100 rounded-lg border border-neutral-100">
+        <ul className="flex flex-col divide-y divide-neutral-100 border-y border-neutral-100">
             {spending.map((row) => (
-                <li key={row.platform} className="flex items-center gap-3 px-3 py-2">
+                <li key={row.platform} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
                     <PlatformIcon platform={row.platform} size="sm" />
-                    <span className="min-w-0 flex-1 truncate text-caption font-medium text-neutral-700">
+                    <span className="min-w-0 flex-1 truncate text-body text-neutral-800">
                         {platformLabel(row.platform, t, 'ads')}
                     </span>
                     {suggestion?.best_platform === row.platform && (
@@ -38,7 +39,7 @@ function PlatformCostList({
                     {suggestion?.worst_platform === row.platform && (
                         <StatusPill tone="warning">{t('ads.suggestion.worst')}</StatusPill>
                     )}
-                    <span className="text-end text-caption tabular-nums text-neutral-800">
+                    <span className="text-end text-body tabular-nums text-neutral-900">
                         {row.cost_per_admission !== null
                             ? t('ads.suggestion.perAdmission', {
                                   amount: formatMoney(row.cost_per_admission, currency),
@@ -63,16 +64,11 @@ export function SuggestionCard({
     const { t } = useTranslation('marketingAds');
 
     return (
-        <Card className="flex flex-col gap-4 p-5 shadow-none">
-            <div className="flex items-center gap-2">
-                <span className="flex size-8 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                    <Sparkle size={18} weight="fill" />
-                </span>
-                <h2 className="text-subtitle font-semibold text-neutral-800">
-                    {t('ads.suggestion.title')}
-                </h2>
-            </div>
-
+        <SectionCard
+            leading={<AiMark size={18} />}
+            title={t('ads.suggestion.title')}
+            bodyClassName="flex flex-col gap-4"
+        >
             {suggestion ? (
                 <>
                     <p className="text-body text-neutral-700">
@@ -88,8 +84,7 @@ export function SuggestionCard({
                         suggestion={suggestion}
                         currency={currency}
                     />
-                    <p className="flex items-start gap-1.5 text-caption text-neutral-500">
-                        <Lightbulb size={14} className="mt-0.5 shrink-0" />
+                    <p className="text-caption text-neutral-600">
                         {t('ads.suggestion.trackedNote')}
                     </p>
                     <div className="mt-auto flex flex-col gap-1.5">
@@ -97,7 +92,7 @@ export function SuggestionCard({
                             type="button"
                             buttonType="secondary"
                             scale="medium"
-                            className="w-full gap-2"
+                            className="w-full"
                             onClick={() =>
                                 window.open(
                                     adsManagerUrl(suggestion.worst_platform),
@@ -109,7 +104,7 @@ export function SuggestionCard({
                             {t(`ads.suggestion.openManager.${suggestion.worst_platform}`)}
                             <ArrowSquareOut size={16} />
                         </MyButton>
-                        <span className="text-center text-caption text-neutral-400">
+                        <span className="text-center text-caption text-neutral-600">
                             {t('ads.suggestion.adviceOnly')}
                         </span>
                     </div>
@@ -118,12 +113,11 @@ export function SuggestionCard({
                 <div className="flex flex-1 flex-col gap-3">
                     <p className="text-body text-neutral-600">{t('ads.suggestion.empty')}</p>
                     <PlatformCostList platforms={platforms} suggestion={null} currency={currency} />
-                    <p className="mt-auto flex items-start gap-1.5 text-caption text-neutral-500">
-                        <Lightbulb size={14} className="mt-0.5 shrink-0" />
+                    <p className="mt-auto text-caption text-neutral-600">
                         {t('ads.suggestion.trackedNote')}
                     </p>
                 </div>
             )}
-        </Card>
+        </SectionCard>
     );
 }

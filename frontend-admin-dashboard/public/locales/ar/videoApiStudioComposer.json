@@ -32,7 +32,7 @@
     },
     "send": {
         "titleReady": "إنشاء (Enter)",
-        "titleAvatarMissing": "اختر مقدّمًا من ⚙ الإعدادات ← المقدّم قبل الإنشاء",
+        "titleAvatarMissing": "اختر مقدّمًا من الإعدادات ← المقدّم قبل الإنشاء",
         "ariaReady": "إنشاء",
         "ariaAvatarMissing": "اختر مقدّمًا قبل الإنشاء"
     },
@@ -48,7 +48,7 @@
     "toasts": {
         "sampleAudioUnavailable": "عيّنة الصوت غير متاحة بعد",
         "hostMissingTitle": "اختر مقدّمًا أولاً",
-        "hostMissingDescription": "افتح ⚙ الإعدادات ← علامة تبويب المقدّم واختر صورة رمزية محفوظة، أو احفظ واحدة في علامة تبويب الصور الرمزية.",
+        "hostMissingDescription": "افتح الإعدادات ← علامة تبويب المقدّم واختر صورة رمزية محفوظة، أو احفظ واحدة في علامة تبويب الصور الرمزية.",
         "pdfExtractSuccess": "تم استخراج محتوى PDF بنجاح",
         "pdfExtractFailed": "فشل استخراج المحتوى من PDF",
         "filesSkipped_zero": "تم تخطي {{count}} ملف (تُقبل الصور وملفات PDF فقط)",

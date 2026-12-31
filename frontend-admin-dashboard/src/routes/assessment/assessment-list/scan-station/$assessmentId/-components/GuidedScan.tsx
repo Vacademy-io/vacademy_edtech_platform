@@ -38,6 +38,7 @@ import {
     readsFaceDown,
     rememberFaceDown,
 } from '../-lib/blank-sides';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /** How often a running scan is asked for its pages. */
 export const JOB_POLL_MS = 700;
@@ -692,25 +693,18 @@ export const GuidedScan = ({
     };
 
     return (
-        <section
-            className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4"
+        <SectionCard
             aria-label={t('guided.title')}
-        >
-            <div className="flex flex-wrap items-start gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-500">
-                    <Scan size={20} />
-                </span>
-                <div className="flex min-w-0 flex-1 flex-col">
-                    <h2 className="text-subtitle font-semibold text-neutral-800">
-                        {t('guided.title')}
-                    </h2>
-                    {deviceSummary && (
-                        <p className="flex items-center gap-1 text-caption text-neutral-600">
-                            {ready?.printer && <Printer size={14} className="shrink-0" />}
-                            {deviceSummary}
-                        </p>
-                    )}
-                </div>
+            title={t('guided.title')}
+            description={
+                deviceSummary && (
+                    <>
+                        {ready?.printer && <Printer size={14} className="shrink-0" />}
+                        {deviceSummary}
+                    </>
+                )
+            }
+            actions={
                 <MyButton
                     type="button"
                     buttonType="text"
@@ -722,8 +716,9 @@ export const GuidedScan = ({
                     <FolderOpen size={14} />
                     {t('guided.useFolders')}
                 </MyButton>
-            </div>
-
+            }
+            bodyClassName="flex flex-col gap-3"
+        >
             {body()}
 
             {!idle && !ready && phase.name !== 'scanning' && phase.name !== 'sending' && (
@@ -740,7 +735,7 @@ export const GuidedScan = ({
                     {notice}
                 </p>
             )}
-        </section>
+        </SectionCard>
     );
 };
 
@@ -845,7 +840,7 @@ const DetectionNotice = ({
     }
     if (detection.kind === 'noHelper' && !compact) {
         return (
-            <div className="flex flex-col gap-2 rounded-md border border-info-200 bg-info-50 p-3">
+            <div className="flex flex-col gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3">
                 <p className="text-body font-medium text-neutral-800">
                     {t('guided.detect.install.title')}
                 </p>
@@ -855,7 +850,7 @@ const DetectionNotice = ({
                         href={SCAN_HELPER_DOWNLOAD_URL}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex h-9 items-center gap-1 rounded-md bg-primary-500 px-3 text-body font-semibold text-neutral-50 hover:bg-primary-400"
+                        className="inline-flex h-9 items-center gap-1 rounded-md bg-primary-500 px-3 text-body font-semibold text-neutral-50 hover:bg-primary-solid-hover"
                     >
                         <DownloadSimple size={16} />
                         {t('guided.detect.install.download')}

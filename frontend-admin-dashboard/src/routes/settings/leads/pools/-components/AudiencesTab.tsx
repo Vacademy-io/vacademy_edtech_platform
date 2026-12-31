@@ -15,7 +15,6 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import MultiSelectAddList from './MultiSelectAddList';
 import {
@@ -30,6 +29,8 @@ import {
     useRemoveAudienceFromPool,
     useUpdateAudienceAssignOnIntake,
 } from '@/services/counselor-pool';
+import { SectionCard } from '@/components/design-system/section-card';
+import { formatDateTime } from '@/lib/formatters';
 
 interface AudiencesTabProps {
     pool: CounselorPoolDTO;
@@ -156,125 +157,119 @@ export default function AudiencesTab({ pool }: AudiencesTabProps) {
 
     return (
         <div className="space-y-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Add Campaign</CardTitle>
-                    <CardDescription>
+            <SectionCard
+                title="Add Campaign"
+                description={
+                    <>
                         Attach a campaign to this pool. Leads submitted to that campaign will be
                         auto-routed using this pool&apos;s settings.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                    <MultiSelectAddList
-                        items={available.map((c) => ({
-                            id: c.id!,
-                            label: c.campaign_name ?? '(unnamed campaign)',
-                            sublabel: c.status,
-                        }))}
-                        loading={isLoading || poolsLoading}
-                        onAdd={handleAddAudiences}
-                        searchPlaceholder="Search campaigns…"
-                        emptyText={
-                            allCampaigns.length === 0
-                                ? 'No campaigns in this institute yet.'
-                                : 'No campaigns left to attach — the rest are already in a pool.'
-                        }
-                        itemNoun="campaign"
-                    />
-                    {hiddenElsewhere.length > 0 ? (
-                        <details className="text-caption text-neutral-400">
-                            <summary className="cursor-pointer hover:text-neutral-600">
-                                {hiddenElsewhere.length} campaign
-                                {hiddenElsewhere.length === 1 ? '' : 's'} hidden — already in
-                                another pool
-                            </summary>
-                            <ul className="mt-1 max-h-40 space-y-0.5 overflow-y-auto pl-4">
-                                {hiddenElsewhere.map((h) => (
-                                    <li key={h.id} className="truncate">
-                                        {h.campaignName} — in “{h.poolName}”
-                                    </li>
-                                ))}
-                            </ul>
-                            <p className="mt-1 pl-4">
-                                Remove it from that pool first to attach it here.
-                            </p>
-                        </details>
-                    ) : (
-                        <p className="text-caption text-neutral-400">
-                            A campaign can belong to only one pool.
-                        </p>
-                    )}
-                </CardContent>
-            </Card>
-
-            <Card>
-                <CardHeader>
-                    <CardTitle>Attached Campaigns ({attached.length})</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    {attached.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">No campaigns attached yet.</p>
-                    ) : (
-                        <ul className="divide-y">
-                            {attached.map((a) => (
-                                <li
-                                    key={a.audienceId}
-                                    className="flex items-center justify-between py-3"
-                                >
-                                    <div className="min-w-0 flex-1">
-                                        <p className="truncate font-medium">{a.campaignName}</p>
-                                        {a.lastAssignedAt && (
-                                            <p className="text-xs text-muted-foreground">
-                                                Last assigned:{' '}
-                                                {new Date(a.lastAssignedAt).toLocaleString()}
-                                            </p>
-                                        )}
-                                        {/* A Manual pool never assigns on its own (the backend skips
-                                            MANUAL pools), so the intake switch would promise
-                                            something that cannot happen. */}
-                                        {isManualPool ? (
-                                            <p className="mt-1.5 text-xs text-muted-foreground">
-                                                Manual pool — new leads wait for a manager to assign
-                                                them
-                                            </p>
-                                        ) : (
-                                            <label className="mt-1.5 flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-                                                {/* ON = the default (assign the moment a lead arrives); OFF = AI-first.
-                                                    Polarity matters: every existing list is ON, so the page reads
-                                                    "all normal" rather than "everything switched off". */}
-                                                <Switch
-                                                    checked={a.assignOnIntake}
-                                                    disabled={updatingAssignment}
-                                                    onCheckedChange={(checked) =>
-                                                        handleAssignOnIntakeChange(
-                                                            a.audienceId,
-                                                            checked
-                                                        )
-                                                    }
-                                                    aria-label="Auto-assign when a lead arrives"
-                                                />
-                                                <span>
-                                                    {a.assignOnIntake
-                                                        ? 'Auto-assigns when a lead arrives'
-                                                        : 'Off — AI-first: assigns only after the AI call qualifies the lead'}
-                                                </span>
-                                            </label>
-                                        )}
-                                    </div>
-                                    <button
-                                        type="button"
-                                        className="text-xs text-red-600 hover:underline disabled:opacity-50"
-                                        disabled={removing}
-                                        onClick={() => handleRemove(a.audienceId, a.campaignName)}
-                                    >
-                                        Remove
-                                    </button>
+                    </>
+                }
+                bodyClassName="space-y-3"
+            >
+                <MultiSelectAddList
+                    items={available.map((c) => ({
+                        id: c.id!,
+                        label: c.campaign_name ?? '(unnamed campaign)',
+                        sublabel: c.status,
+                    }))}
+                    loading={isLoading || poolsLoading}
+                    onAdd={handleAddAudiences}
+                    searchPlaceholder="Search campaigns…"
+                    emptyText={
+                        allCampaigns.length === 0
+                            ? 'No campaigns in this institute yet.'
+                            : 'No campaigns left to attach — the rest are already in a pool.'
+                    }
+                    itemNoun="campaign"
+                />
+                {hiddenElsewhere.length > 0 ? (
+                    <details className="text-caption text-neutral-500">
+                        <summary className="cursor-pointer hover:text-neutral-600">
+                            {hiddenElsewhere.length} campaign
+                            {hiddenElsewhere.length === 1 ? '' : 's'} hidden — already in another
+                            pool
+                        </summary>
+                        <ul className="mt-1 max-h-40 space-y-0.5 overflow-y-auto ps-4">
+                            {hiddenElsewhere.map((h) => (
+                                <li key={h.id} className="truncate">
+                                    {h.campaignName} — in “{h.poolName}”
                                 </li>
                             ))}
                         </ul>
-                    )}
-                </CardContent>
-            </Card>
+                        <p className="mt-1 ps-4">
+                            Remove it from that pool first to attach it here.
+                        </p>
+                    </details>
+                ) : (
+                    <p className="text-caption text-neutral-500">
+                        A campaign can belong to only one pool.
+                    </p>
+                )}
+            </SectionCard>
+
+            <SectionCard title={<>Attached Campaigns ({attached.length})</>}>
+                {attached.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">No campaigns attached yet.</p>
+                ) : (
+                    <ul className="divide-y">
+                        {attached.map((a) => (
+                            <li
+                                key={a.audienceId}
+                                className="flex items-center justify-between py-3"
+                            >
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate font-medium">{a.campaignName}</p>
+                                    {a.lastAssignedAt && (
+                                        <p className="text-xs text-muted-foreground">
+                                            Last assigned: {formatDateTime(a.lastAssignedAt)}
+                                        </p>
+                                    )}
+                                    {/* A Manual pool never assigns on its own (the backend skips
+                                            MANUAL pools), so the intake switch would promise
+                                            something that cannot happen. */}
+                                    {isManualPool ? (
+                                        <p className="mt-1.5 text-xs text-muted-foreground">
+                                            Manual pool — new leads wait for a manager to assign
+                                            them
+                                        </p>
+                                    ) : (
+                                        <label className="mt-1.5 flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                                            {/* ON = the default (assign the moment a lead arrives); OFF = AI-first.
+                                                    Polarity matters: every existing list is ON, so the page reads
+                                                    "all normal" rather than "everything switched off". */}
+                                            <Switch
+                                                checked={a.assignOnIntake}
+                                                disabled={updatingAssignment}
+                                                onCheckedChange={(checked) =>
+                                                    handleAssignOnIntakeChange(
+                                                        a.audienceId,
+                                                        checked
+                                                    )
+                                                }
+                                                aria-label="Auto-assign when a lead arrives"
+                                            />
+                                            <span>
+                                                {a.assignOnIntake
+                                                    ? 'Auto-assigns when a lead arrives'
+                                                    : 'Off — AI-first: assigns only after the AI call qualifies the lead'}
+                                            </span>
+                                        </label>
+                                    )}
+                                </div>
+                                <button
+                                    type="button"
+                                    className="text-xs text-danger-600 hover:underline disabled:opacity-50"
+                                    disabled={removing}
+                                    onClick={() => handleRemove(a.audienceId, a.campaignName)}
+                                >
+                                    Remove
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </SectionCard>
         </div>
     );
 }

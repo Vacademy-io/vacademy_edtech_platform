@@ -2,8 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { Info } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { Switch } from '@/components/ui/switch';
-import { IconTile } from './engine-ui';
-import { CRM_ACTION_ICON, CRM_ACTION_TINT } from './crm-action-ui';
+import { KindIcon } from './engine-ui';
+import { CRM_ACTION_ICON } from './crm-action-ui';
 import { CRM_ACTION_TYPES, type CrmActionType } from '../-types/actions';
 import type { CrmActionEntry } from '../-types';
 
@@ -52,11 +52,7 @@ export function CrmActionsPicker({
             <ul className="flex flex-col divide-y divide-neutral-100">
                 {CRM_ACTION_TYPES.map((type) => (
                     <li key={type} className="flex items-center gap-3 py-2.5">
-                        <IconTile
-                            icon={CRM_ACTION_ICON[type]}
-                            size="sm"
-                            tint={CRM_ACTION_TINT[type]}
-                        />
+                        <KindIcon icon={CRM_ACTION_ICON[type]} />
                         <div className="min-w-0 flex-1">
                             <p className="font-semibold text-neutral-900">
                                 <span className="text-body">{t(`types.${type}.label`)}</span>
@@ -96,7 +92,7 @@ export function CrmActionsPicker({
                                 <span
                                     className={cn(
                                         'text-caption',
-                                        allowed.has(type) ? 'text-neutral-700' : 'text-neutral-400'
+                                        allowed.has(type) ? 'text-neutral-700' : 'text-neutral-500'
                                     )}
                                 >
                                     {t('panel.auto')}

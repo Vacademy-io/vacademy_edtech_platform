@@ -460,7 +460,7 @@ export function FileVideoPlayer({
                         label={t('controls.rewindSeconds', { count: SKIP_SECONDS })}
                         onClick={() => skip(-SKIP_SECONDS)}
                     >
-                        <ArrowCounterClockwise size={20} weight="bold" />
+                        <ArrowCounterClockwise size={20} />
                         <span className="text-xs font-semibold">{SKIP_SECONDS}</span>
                     </ControlButton>
 
@@ -469,7 +469,7 @@ export function FileVideoPlayer({
                         onClick={() => skip(SKIP_SECONDS)}
                     >
                         <span className="text-xs font-semibold">{SKIP_SECONDS}</span>
-                        <ArrowClockwise size={20} weight="bold" />
+                        <ArrowClockwise size={20} />
                     </ControlButton>
 
                     <div
@@ -525,13 +525,13 @@ export function FileVideoPlayer({
                                 onClick={() => setMenuOpen((o) => !o)}
                                 className={cn(menuOpen && 'bg-white/20')}
                             >
-                                <DotsThreeVertical size={22} weight="bold" />
+                                <DotsThreeVertical size={22} />
                             </ControlButton>
 
                             {menuOpen && (
                                 <div className="absolute bottom-full end-0 mb-2 w-56 rounded-lg border border-white/10 bg-black/90 py-1.5 text-white shadow-lg">
                                     <div className="flex items-center gap-2 px-3 py-1.5 text-xs font-semibold text-white/70">
-                                        <Gauge size={16} weight="bold" />
+                                        <Gauge size={16} />
                                         {t('menu.playbackSpeed')}
                                     </div>
                                     <div className="flex flex-wrap gap-1 px-3 pb-2 pt-1">
@@ -543,7 +543,7 @@ export function FileVideoPlayer({
                                                 className={cn(
                                                     'rounded-md px-2 py-1 text-xs font-medium transition-colors',
                                                     r === rate
-                                                        ? 'bg-primary-500 text-white'
+                                                        ? 'bg-primary-500 text-primary-foreground'
                                                         : 'bg-white/10 text-white hover:bg-white/20'
                                                 )}
                                             >
@@ -562,7 +562,7 @@ export function FileVideoPlayer({
                                             >
                                                 <PictureInPicture size={18} />
                                                 <span className="flex-1 text-start">{t('menu.pictureInPicture')}</span>
-                                                {isPip && <Check size={16} weight="bold" />}
+                                                {isPip && <Check size={16} />}
                                             </button>
                                         </>
                                     )}

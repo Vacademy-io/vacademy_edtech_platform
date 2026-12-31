@@ -4,11 +4,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { MagicWand, Spinner } from '@phosphor-icons/react';
+import { Spinner } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { QUIZ_LANGUAGES, QUESTION_TYPES } from '@/constants/dummy-data';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface QuizGenerationFormProps {
     transcript: string;
@@ -60,22 +61,16 @@ export const QuizGenerationForm = ({ transcript, onGenerate, isGenerating = fals
     };
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <MagicWand size={20} className="text-primary-500" />
-                    {t('title')}
-                </CardTitle>
-                <CardDescription>
-                    {t('description')}
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
+        <SectionCard
+            title={<><AiMark size={20} className="text-neutral-500" />
+                {t('title')}</>}
+            description={t('description')}
+        >
                 <form onSubmit={handleSubmit} className="space-y-4">
                     {/* Number of Questions */}
                     <div className="space-y-2">
                         <Label htmlFor="numQuestions">
-                            {t('numberOfQuestions')} <span className="text-red-500">*</span>
+                            {t('numberOfQuestions')}<span className="ms-0.5 text-danger-600">*</span>
                         </Label>
                         <Input
                             id="numQuestions"
@@ -92,7 +87,7 @@ export const QuizGenerationForm = ({ transcript, onGenerate, isGenerating = fals
                     {/* Class Level */}
                     <div className="space-y-2">
                         <Label htmlFor="classLevel">
-                            {t('classLevel')} <span className="text-red-500">*</span>
+                            {t('classLevel')}<span className="ms-0.5 text-danger-600">*</span>
                         </Label>
                         <Input
                             id="classLevel"
@@ -162,13 +157,12 @@ export const QuizGenerationForm = ({ transcript, onGenerate, isGenerating = fals
                             </>
                         ) : (
                             <>
-                                <MagicWand size={16} />
+                                <AiMark size={16} />
                                 {t('generateButton')}
                             </>
                         )}
                     </Button>
                 </form>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };

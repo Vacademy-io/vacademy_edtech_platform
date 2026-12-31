@@ -22,7 +22,8 @@
         "custom": "Custom",
         "startDateLabel": "Start date",
         "endDateLabel": "End date",
-        "to": "to"
+        "to": "to",
+        "label": "Period"
     },
     "months": {
         "jan": "Jan",

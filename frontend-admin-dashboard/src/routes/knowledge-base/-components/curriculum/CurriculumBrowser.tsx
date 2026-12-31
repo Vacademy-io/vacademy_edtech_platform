@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { BookOpenText, Exam, GraduationCap } from '@phosphor-icons/react';
+import { Exam, GraduationCap } from '@phosphor-icons/react';
 import { Card } from '@/components/ui/card';
 import { MyButton } from '@/components/design-system/button';
 import { cn } from '@/lib/utils';
 import type { KnowledgeBase } from '../../-types';
 import { boardsOf, classLabel, classesOf } from './curriculum';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 interface CurriculumBrowserProps {
     /** Curriculum knowledge bases only (see curriculumOnly). */
@@ -58,7 +59,7 @@ export const CurriculumBrowser = ({ knowledgeBases }: CurriculumBrowserProps) =>
         cn(
             'rounded-full border px-3 py-1 text-caption transition-colors',
             active
-                ? 'border-primary-500 bg-primary-50 text-primary-600'
+                ? 'border-primary-300 bg-primary-50 text-primary-700'
                 : 'border-neutral-200 text-neutral-600 hover:border-primary-300'
         );
 
@@ -101,12 +102,7 @@ export const CurriculumBrowser = ({ knowledgeBases }: CurriculumBrowserProps) =>
                 ))}
             </div>
 
-            {books.length === 0 && (
-                <Card className="flex flex-col items-center gap-2 p-8 text-center">
-                    <BookOpenText className="size-6 text-neutral-300" />
-                    <p className="text-body text-neutral-600">{t('browser.empty')}</p>
-                </Card>
-            )}
+            {books.length === 0 && <EmptyState title={t('browser.empty')} />}
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {books.map((kb) => {
@@ -128,9 +124,6 @@ export const CurriculumBrowser = ({ knowledgeBases }: CurriculumBrowserProps) =>
                             className="flex cursor-pointer flex-col gap-3 p-4 transition-colors hover:border-primary-200"
                         >
                             <div className="flex items-start gap-3">
-                                <div className="rounded-lg bg-primary-50 p-2">
-                                    <BookOpenText className="size-5 text-primary-500" />
-                                </div>
                                 <div className="min-w-0">
                                     <p className="truncate text-subtitle font-semibold text-neutral-700">
                                         {kb.curriculum!.subject}
@@ -163,7 +156,7 @@ export const CurriculumBrowser = ({ knowledgeBases }: CurriculumBrowserProps) =>
                                         });
                                     }}
                                 >
-                                    <Exam className="mr-1 size-4" />
+                                    <Exam className="size-4" />
                                     {t('browser.createPaper')}
                                 </MyButton>
                                 <MyButton
@@ -177,7 +170,7 @@ export const CurriculumBrowser = ({ knowledgeBases }: CurriculumBrowserProps) =>
                                         });
                                     }}
                                 >
-                                    <GraduationCap className="mr-1 size-4" />
+                                    <GraduationCap className="size-4" />
                                     {t('browser.createCourse')}
                                 </MyButton>
                             </div>

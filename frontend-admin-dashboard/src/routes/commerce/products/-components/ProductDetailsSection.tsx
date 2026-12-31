@@ -195,7 +195,7 @@ function LanguageFields({ locale }: { locale: ProductLocale }) {
             <div className="flex flex-col gap-1.5">
                 <label
                     htmlFor={`${base}.short_description`}
-                    className="text-body font-regular text-foreground"
+                    className="text-body font-medium text-neutral-800"
                 >
                     {t('products.details.shortDescription')}
                 </label>
@@ -304,7 +304,7 @@ function LanguageFields({ locale }: { locale: ProductLocale }) {
                     <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:max-w-xs">
                         <label
                             htmlFor={`${base}.new_block`}
-                            className="text-caption text-muted-foreground"
+                            className="text-caption font-medium text-neutral-600"
                         >
                             {t('products.details.blockCode')}
                         </label>
@@ -343,7 +343,7 @@ function LanguageFields({ locale }: { locale: ProductLocale }) {
                 <div className="flex flex-col gap-1.5">
                     <label
                         htmlFor={`${base}.seo_description`}
-                        className="text-body font-regular text-foreground"
+                        className="text-body font-medium text-neutral-800"
                     >
                         {t('products.details.seoDescription')}
                     </label>

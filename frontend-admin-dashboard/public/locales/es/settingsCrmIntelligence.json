@@ -5,7 +5,8 @@
     },
     "status": {
         "enabled": "Activada",
-        "disabled": "Desactivada"
+        "disabled": "Desactivada",
+        "label": "Transcribir y analizar las llamadas"
     },
     "callAnalysis": {
         "title": "Análisis de llamadas",

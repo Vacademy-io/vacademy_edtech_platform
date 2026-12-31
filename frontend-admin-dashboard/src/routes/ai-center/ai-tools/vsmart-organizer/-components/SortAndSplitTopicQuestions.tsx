@@ -12,12 +12,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAICenter } from '../../../-contexts/useAICenterContext';
 import AITasksList from '@/routes/ai-center/-components/AITasksList';
 import { getRandomTaskName } from '@/routes/ai-center/-utils/helper';
-import { FilePdf, Sparkle, UploadSimple, X } from '@phosphor-icons/react';
+import { FilePdf, X } from '@phosphor-icons/react';
 import { AITaskIndividualListInterface } from '@/types/ai/generate-assessment/generate-complete-assessment';
 import {
     relativeTime,
     statusLabel,
-    statusStyles,
     taskDisplayName,
 } from '@/routes/ai-center/-utils/format';
 import { GeneratingState } from '@/routes/ai-center/-components/GeneratingState';
@@ -28,6 +27,8 @@ import {
     buildQuestionPrompt,
 } from '@/routes/ai-center/-components/QuestionConfigPanel';
 import { languageSupport } from '@/constants/dummy-data';
+import { PageHeader } from '@/components/design-system/page-header';
+import { DropHint } from '@/components/design-system/drop-hint';
 
 const ACCEPTED_FORMATS = '.pdf,.doc,.docx,.ppt,.pptx,.html';
 const ACCEPTED_EXTENSIONS = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'html'];
@@ -252,13 +253,8 @@ const SortAndSplitTopicQuestions = () => {
                 : '';
 
     return (
-        <div className="flex w-full flex-col gap-8 px-4 pb-12 sm:px-8">
-            <header className="flex flex-col gap-1">
-                <h1 className="text-2xl font-semibold text-gray-900 sm:text-3xl">
-                    {t('header.title')}
-                </h1>
-                <p className="text-sm text-gray-500">{t('header.subtitle')}</p>
-            </header>
+        <div className="flex w-full flex-col gap-8 pb-12">
+            <PageHeader title={t('header.title')} description={t('header.subtitle')} />
 
             <Section step={1} title={t('sections.step1Title')}>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -272,7 +268,7 @@ const SortAndSplitTopicQuestions = () => {
                                 disabled={isWorking}
                                 className={`flex flex-col items-start gap-1 rounded-xl border p-4 text-left transition-all disabled:opacity-50 ${
                                     active
-                                        ? 'border-primary-300 bg-primary-50 ring-2 ring-primary-100'
+                                        ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                                         : 'border-neutral-200 bg-white hover:border-primary-200'
                                 }`}
                             >
@@ -313,29 +309,19 @@ const SortAndSplitTopicQuestions = () => {
                         onDragLeave={() => setIsDragActive(false)}
                         onDrop={handleDrop}
                         onClick={() => fileInputRef.current?.click()}
-                        className={`flex w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed bg-white p-10 text-center transition-colors ${
+                        className={`flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed bg-white p-4 text-center transition-colors ${
                             isDragActive
                                 ? 'border-primary-400 bg-primary-50'
                                 : 'border-neutral-200 hover:border-primary-300 hover:bg-neutral-50'
                         }`}
                     >
-                        <div className="flex size-12 items-center justify-center rounded-full bg-primary-50 text-primary-500">
-                            <UploadSimple size={22} weight="bold" />
-                        </div>
-                        <div className="flex flex-col gap-1">
-                            <p className="text-sm font-medium text-gray-900">
-                                {t('upload.dropTitle')}
-                            </p>
-                            <p className="text-xs text-neutral-500">{t('upload.dropSubtitle')}</p>
-                        </div>
+                        <DropHint hint={t('upload.dropSubtitle')}>{t('upload.dropTitle')}</DropHint>
                     </div>
                 ) : (
                     <div className="flex flex-col gap-4">
                         <div className="flex items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white p-4">
                             <div className="flex min-w-0 items-center gap-3">
-                                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                                    <FilePdf size={20} weight="fill" />
-                                </div>
+                                <FilePdf className="size-5 shrink-0 text-neutral-500" />
                                 <div className="flex min-w-0 flex-col">
                                     <span className="truncate text-sm font-medium text-gray-900">
                                         {fileName}
@@ -366,7 +352,7 @@ const SortAndSplitTopicQuestions = () => {
                                 readyTask={readyTask}
                                 openPreview={openPreviewDialog}
                                 setOpenPreview={setOpenPreviewDialog}
-                                heading={t('generate.doneHeading')}
+                                tool="organizer"
                                 onDraftAnother={() => {
                                     setReadyTask(null);
                                     setPendingTaskId(null);
@@ -386,9 +372,9 @@ const SortAndSplitTopicQuestions = () => {
                                 subtitle={t('generate.generatingSubtitle')}
                             />
                         ) : isWorking ? (
-                            <div className="flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4">
-                                <div className="size-4 shrink-0 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" />
-                                <p className="text-sm text-blue-900">{workingLabel}</p>
+                            <div className="flex items-center gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-4">
+                                <div className="size-4 shrink-0 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" />
+                                <p className="text-sm text-neutral-700">{workingLabel}</p>
                             </div>
                         ) : phase === 'ready' ? (
                             <QuestionConfigPanel
@@ -431,7 +417,7 @@ const SortAndSplitTopicQuestions = () => {
             />
 
             <AITasksList
-                heading={t('tasksList.heading')}
+                tool="organizer"
                 enableDialog={enableTasksDialog}
                 setEnableDialog={setEnableTasksDialog}
             />
@@ -450,10 +436,8 @@ const Section = ({
 }) => (
     <section className="flex flex-col gap-3">
         <div className="flex items-baseline gap-3">
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-xs font-semibold text-primary-600">
-                {step}
-            </span>
-            <h2 className="text-base font-semibold text-gray-900">{title}</h2>
+            <span className="w-6 shrink-0 text-title text-neutral-500 tabular-nums">{step}</span>
+            <h2 className="text-title text-neutral-900">{title}</h2>
         </div>
         <div className="pl-9">{children}</div>
     </section>

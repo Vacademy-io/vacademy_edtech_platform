@@ -3,7 +3,6 @@ import { useForm } from 'react-hook-form';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { CheckCircle, FilePdf } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { FileUploadComponent } from '@/components/design-system/file-upload';
 import { Form } from '@/components/ui/form';
@@ -17,6 +16,7 @@ import { useContentStore } from '../../-stores/chapter-sidebar-store';
 import { convertPptToPdf } from '../slides-sidebar/add-ppt-dialog';
 import { createQuizSlidePayload } from '../yoopta-editor-customizations/createAssignmentSlidePayload';
 import { serializeDocumentQuizRef, type DocumentQuizSource } from './document-quiz-ref';
+import { DropHint } from '@/components/design-system/drop-hint';
 
 const PDF_TYPE: FileType = 'application/pdf';
 const PPT_TYPES: FileType[] = [
@@ -193,39 +193,21 @@ export const AddDocumentQuizDialog = ({ mode, onDone }: AddDocumentQuizDialogPro
                     isUploading={isUploading}
                     error={error}
                     disableClick={false}
-                    className={`flex flex-col items-center rounded-xl border-2 border-dashed px-6 py-8 transition-colors ${
-                        file
-                            ? 'border-success-300 bg-success-50'
-                            : 'border-primary-300 bg-primary-50 hover:border-primary-400'
-                    }`}
+                    className="flex flex-col items-center rounded-lg border border-dashed border-neutral-300 transition-colors hover:border-neutral-400"
                 >
-                    <div className="pointer-events-none flex flex-col items-center gap-3 text-center">
-                        {file ? (
-                            <div className="flex items-center gap-3">
-                                <CheckCircle className="size-6 text-success-600" />
-                                <div className="text-start">
-                                    <p className="break-all font-medium text-neutral-700">
-                                        {file.name}
-                                    </p>
-                                    <p className="text-sm text-neutral-500">
-                                        {t('dialog.fileSize', {
-                                            size: (file.size / (1024 * 1024)).toFixed(2),
-                                        })}
-                                    </p>
-                                </div>
-                            </div>
-                        ) : (
-                            <>
-                                <div className="rounded-full bg-primary-100 p-4">
-                                    <FilePdf className="size-8 text-primary-500" />
-                                </div>
-                                <p className="font-medium text-neutral-700">
-                                    {t('dropzone.title')}
-                                </p>
-                                <p className="text-sm text-neutral-500">{t('dropzone.subtitle')}</p>
-                            </>
-                        )}
-                    </div>
+                    <DropHint
+                        hint={t('dropzone.subtitle')}
+                        file={
+                            file && {
+                                name: file.name,
+                                size: t('dialog.fileSize', {
+                                    size: (file.size / (1024 * 1024)).toFixed(2),
+                                }),
+                            }
+                        }
+                    >
+                        {t('dropzone.title')}
+                    </DropHint>
                 </FileUploadComponent>
 
                 {error && (

@@ -20,8 +20,6 @@
     "noTutorialsForThisPage": "No tutorials for this page yet.",
     "assistantFab": {
         "label": "Open {{chatbotName}}",
-        "tooltip": "Ask {{chatbotName}}",
-        "hint": "Ask the assistant",
-        "dismissHint": "Dismiss hint"
+        "tooltip": "Ask {{chatbotName}}"
     }
 }

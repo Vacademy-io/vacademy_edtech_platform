@@ -1,8 +1,5 @@
 {
     "trigger": {
         "label": "Дәрісті бағалау"
-    },
-    "tasksList": {
-        "heading": "Vsmart Feedback"
     }
 }

@@ -62,8 +62,8 @@ export default function PhoneNumberInput({
     return (
         <div className={`flex flex-col gap-1.5 ${className}`}>
             {label && (
-                <label className="text-sm font-medium text-gray-700">
-                    {label} {required && <span className="text-red-500">*</span>}
+                <label className="text-body font-medium text-neutral-800">
+                    {label}{required && <span className="ms-0.5 text-danger-600">*</span>}
                 </label>
             )}
             <PhoneInput
@@ -74,7 +74,6 @@ export default function PhoneNumberInput({
                 value={value}
                 onChange={(phone) => onChange(name, phone)}
                 onBlur={() => setTouched(true)}
-                inputClass="!w-full !h-10 !text-sm"
                 disabled={disabled}
                 inputProps={{ name }}
             />

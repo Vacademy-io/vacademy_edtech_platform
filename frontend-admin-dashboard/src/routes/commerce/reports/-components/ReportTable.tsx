@@ -298,7 +298,7 @@ export function SectionBlock({
     const lang = useAdminLanguage();
     return (
         <section className="flex flex-col gap-2" data-testid={`report-section-${section.key}`}>
-            <h3 className="text-subtitle font-medium text-foreground">{sectionLabel(section, lang)}</h3>
+            <h3 className="text-title text-neutral-900">{sectionLabel(section, lang)}</h3>
             {section.rows.length === 0 ? (
                 <p className="text-caption text-muted-foreground">{t('reports.table.nothing')}</p>
             ) : (

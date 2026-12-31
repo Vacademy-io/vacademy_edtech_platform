@@ -8,6 +8,7 @@ import { MyDropdown } from '@/components/design-system/dropdown';
 import { useRef } from 'react';
 import { LeadScoreBadge } from '@/components/shared/lead-score-badge';
 import { DuplicateBadge } from '@/components/shared/duplicate-badge';
+import { formatDate } from '@/lib/formatters';
 
 // Reusing the click handler logic pattern
 export const useClickHandlers = () => {
@@ -273,7 +274,7 @@ export const getContactColumns = (
         size: 150,
         cell: ({ row }) => {
             const val = row.original.user.last_login_time;
-            return <div className="truncate">{val ? new Date(val).toLocaleDateString() : '-'}</div>;
+            return <div className="truncate">{val ? formatDate(val) : '-'}</div>;
         },
     },
     {
@@ -301,14 +302,14 @@ export const getContactColumns = (
                       const isConverted = status === 'CONVERTED';
                       if (isConverted) {
                           return (
-                              <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
+                              <span className="rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
                                   Converted
                               </span>
                           );
                       }
                       if (status === 'LOST') {
                           return (
-                              <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-500">
+                              <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                   Lost
                               </span>
                           );

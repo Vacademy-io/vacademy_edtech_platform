@@ -3,7 +3,7 @@
     "heading": {
         "team": "Follow-ups",
         "mine": "My Follow-ups",
-        "blurb": "Manage and track all your counselling follow-ups in one place."
+        "blurb": "All your counselling follow-ups."
     },
     "subline": {
         "teamAllCaughtUp": "Team is all caught up",
@@ -25,11 +25,11 @@
         "suffix_other": "follow-ups",
         "suffix_overdue_one": "overdue follow-up",
         "suffix_overdue_other": "overdue follow-ups",
-        "suffix_today_one": "due today follow-up",
-        "suffix_today_other": "due today follow-ups",
+        "suffix_today_one": "follow-up due today",
+        "suffix_today_other": "follow-ups due today",
         "suffix_upcoming_one": "upcoming follow-up",
         "suffix_upcoming_other": "upcoming follow-ups",
-        "suffix_completed_one": "completed follow-ups",
+        "suffix_completed_one": "completed follow-up",
         "suffix_completed_other": "completed follow-ups"
     },
     "table": {
@@ -50,18 +50,20 @@
             "selfAllCaughtUp": "All caught up",
             "noOverdue": "No overdue follow-ups",
             "nothingToday": "Nothing due today",
-            "noUpcoming": "No upcoming follow-ups in the next 7 days",
+            "noUpcoming": "No upcoming follow-ups",
             "default": "No follow-ups",
             "noMatches": "No follow-ups match your search"
         },
         "description": {
-            "overdueNudge_one": "You have {{count, number}} overdue task — switch to \"Pending\" above.",
-            "overdueNudge_other": "You have {{count, number}} overdue tasks — switch to \"Pending\" above.",
+            "overdueNudge_one": "You have {{count, number}} overdue follow-up.",
+            "overdueNudge_other": "You have {{count, number}} overdue follow-ups.",
             "upcomingNudge": "Switch to \"Upcoming\" above to see what's due next.",
             "teamAllCaughtUp": "The team is all caught up on follow-ups for this view.",
             "selfAllCaughtUp": "You have no pending follow-ups in this view.",
             "noMatches": "Nothing matched “{{query}}”. Clear the search to see the whole queue."
-        }
+        },
+        "showOverdue": "Show overdue follow-ups",
+        "showUpcoming": "Show upcoming follow-ups"
     },
     "search": {
         "placeholder": "Search name, phone or email…"
@@ -91,11 +93,11 @@
         "progress": "Exporting follow-ups… {{done}} of {{total}}",
         "done_one": "Exported {{count}} follow-up",
         "done_other": "Exported {{count, number}} follow-ups",
-        "alreadyRunning": "An export is already running — it will download when it finishes.",
+        "alreadyRunning": "An export is already running. It will download when it finishes.",
         "truncated_other": "Exported the first {{count, number}} follow-ups. Narrow the filter to get the rest.",
-        "partial_other": "The export stopped early. Downloaded the {{count, number}} follow-ups it had — try again for the rest.",
+        "partial_other": "The export stopped early. The {{count, number}} follow-ups it had were downloaded. Try again for the rest.",
         "truncated_one": "Exported the first {{count, number}} follow-ups. Narrow the filter to get the rest.",
-        "partial_one": "The export stopped early. Downloaded the {{count, number}} follow-ups it had — try again for the rest."
+        "partial_one": "The export stopped early. The {{count, number}} follow-up it had was downloaded. Try again for the rest."
     },
     "filters": {
         "campaignType": "All {{term}}",

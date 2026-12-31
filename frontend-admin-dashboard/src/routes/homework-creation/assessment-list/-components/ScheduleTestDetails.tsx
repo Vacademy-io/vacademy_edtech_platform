@@ -22,6 +22,7 @@ import { resolveSubjectName } from '@/services/subject-names';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { useTranslation } from 'react-i18next';
+import { actionName } from '@/lib/action-names';
 
 const ScheduleTestDetails = ({
     scheduleTestContent,
@@ -74,7 +75,7 @@ const ScheduleTestDetails = ({
         >
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                    <h1 className="font-semibold">{scheduleTestContent.name}</h1>
+                    <h2 className="font-semibold">{scheduleTestContent.name}</h2>
                     <Badge
                         className={`rounded-md border border-neutral-300 ${
                             scheduleTestContent.assessment_visibility === 'PRIVATE'
@@ -123,9 +124,9 @@ const ScheduleTestDetails = ({
                                 </span>
                             </DialogTrigger>
                             <DialogContent className="p-0">
-                                <h1 className="rounded-t-lg bg-primary-50 p-4 font-semibold text-primary-500">
+                                <h2 className="rounded-t-lg border-b p-4 text-title text-neutral-900">
                                     Homework Batches
-                                </h1>
+                                </h2>
                                 <ul className="flex list-disc flex-col gap-4 pb-4 pl-8 pr-4">
                                     {batchIdsList.map((batchId, idx) => {
                                         if (idx === 0) return null;
@@ -187,9 +188,10 @@ const ScheduleTestDetails = ({
             </div>
             <div className="flex justify-between">
                 <div className="flex items-center gap-2 text-sm text-neutral-500">
-                    <h1 className="!font-normal text-black">Join Link:</h1>
+                    <p className="!font-normal text-black">Join Link:</p>
                     <span className="px-3 py-2 text-sm underline">{joinUrl}</span>
                     <MyButton
+                        title={actionName('copy')}
                         type="button"
                         scale="small"
                         buttonType="secondary"
@@ -205,6 +207,7 @@ const ScheduleTestDetails = ({
                 <div className="flex items-center gap-4">
                     <QRCode value={joinUrl} className="size-16" id={qrCodeId} />
                     <MyButton
+                        title={actionName('download')}
                         type="button"
                         scale="small"
                         buttonType="secondary"

@@ -31,6 +31,7 @@ import { MyButton } from '@/components/design-system/button';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { getTerminology, getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { actionName } from '@/lib/action-names';
 
 interface DripConditionDialogProps {
     open: boolean;
@@ -185,7 +186,7 @@ export const DripConditionDialog: React.FC<DripConditionDialogProps> = ({
                                     }))
                                 }
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label={t('basicSettings.level.label')}>
                                     <SelectValue placeholder={t('basicSettings.level.placeholder')} />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -291,7 +292,7 @@ export const DripConditionDialog: React.FC<DripConditionDialogProps> = ({
                                     }))
                                 }
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label={t('basicSettings.target.label')}>
                                     <SelectValue placeholder={t('basicSettings.target.placeholder')} />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -343,7 +344,7 @@ export const DripConditionDialog: React.FC<DripConditionDialogProps> = ({
                                 }))
                             }
                         >
-                            <SelectTrigger>
+                            <SelectTrigger aria-label={t('basicSettings.behavior.label')}>
                                 <SelectValue placeholder={t('basicSettings.behavior.placeholder')} />
                             </SelectTrigger>
                             <SelectContent>
@@ -371,14 +372,14 @@ export const DripConditionDialog: React.FC<DripConditionDialogProps> = ({
                     </div>
 
                     {/* Enabled Toggle */}
-                    <div className="flex items-center justify-between rounded-lg border p-4">
+                    <div className="flex items-center justify-between border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                         <div className="space-y-0.5">
                             <Label>{t('basicSettings.enabled.label')}</Label>
                             <p className="text-sm text-muted-foreground">
                                 {t('basicSettings.enabled.hint')}
                             </p>
                         </div>
-                        <Switch
+                        <Switch aria-label={t('basicSettings.enabled.label')}
                             checked={formData.enabled}
                             onCheckedChange={(checked) =>
                                 setFormData((prev) => ({ ...prev, enabled: checked }))
@@ -395,7 +396,7 @@ export const DripConditionDialog: React.FC<DripConditionDialogProps> = ({
                             <p className="text-sm text-muted-foreground">{t('rules.hint')}</p>
                         </div>
                         <Select onValueChange={(value) => addRule(value as DripConditionRuleType)}>
-                            <SelectTrigger className="w-48">
+                            <SelectTrigger aria-label={t('rules.addPlaceholder')} className="w-48">
                                 <SelectValue placeholder={t('rules.addPlaceholder')} />
                             </SelectTrigger>
                             <SelectContent>
@@ -433,7 +434,7 @@ export const DripConditionDialog: React.FC<DripConditionDialogProps> = ({
                         )}
 
                         {formData.drip_condition?.[0]?.rules.length === 0 && (
-                            <div className="rounded-lg border border-dashed p-8 text-center">
+                            <div className="text-center px-4 py-8 text-body text-neutral-600">
                                 <p className="text-sm text-muted-foreground">{t('rules.empty')}</p>
                             </div>
                         )}
@@ -467,12 +468,12 @@ const RuleEditor: React.FC<RuleEditorProps> = ({ rule, index, onUpdate, onRemove
     return (
         <div className="space-y-3 rounded-lg border p-4">
             <div className="flex items-center justify-between">
-                <h4 className="text-sm font-medium">{getRuleTypeDisplayName(rule.type)}</h4>
-                <Button
+                <h4 className="text-body font-semibold text-neutral-900">{getRuleTypeDisplayName(rule.type)}</h4>
+                <Button title={actionName('remove')}
                     variant="ghost"
                     size="sm"
                     onClick={() => onRemove(index)}
-                    className="size-8 p-0 text-red-600 hover:bg-red-50"
+                    className="size-8 p-0 text-danger-600 hover:bg-danger-50"
                 >
                     <Trash className="size-4" />
                 </Button>
@@ -482,7 +483,7 @@ const RuleEditor: React.FC<RuleEditorProps> = ({ rule, index, onUpdate, onRemove
             {rule.type === 'date_based' && (
                 <div className="space-y-2">
                     <Label>{t('ruleEditor.dateBased.label')}</Label>
-                    <Input
+                    <Input aria-label={t('ruleEditor.dateBased.label')}
                         type="datetime-local"
                         value={
                             (rule.params as { unlock_date?: string }).unlock_date?.slice(0, 16) ||
@@ -507,7 +508,7 @@ const RuleEditor: React.FC<RuleEditorProps> = ({ rule, index, onUpdate, onRemove
                             value={(rule.params as { metric: string }).metric}
                             onValueChange={(value) => updateParams('metric', value)}
                         >
-                            <SelectTrigger>
+                            <SelectTrigger aria-label={t('ruleEditor.completionBased.metricLabel')}>
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -524,7 +525,7 @@ const RuleEditor: React.FC<RuleEditorProps> = ({ rule, index, onUpdate, onRemove
                     {(rule.params as { metric: string }).metric === 'average_of_last_n' && (
                         <div className="space-y-2">
                             <Label>{t('ruleEditor.completionBased.countLabel')}</Label>
-                            <Input
+                            <Input aria-label={t('ruleEditor.completionBased.countLabel')}
                                 type="number"
                                 min="1"
                                 value={(rule.params as { count?: number }).count || 1}
@@ -535,7 +536,7 @@ const RuleEditor: React.FC<RuleEditorProps> = ({ rule, index, onUpdate, onRemove
 
                     <div className="space-y-2">
                         <Label>{t('ruleEditor.completionBased.thresholdLabel')}</Label>
-                        <Input
+                        <Input aria-label={t('ruleEditor.completionBased.thresholdLabel')}
                             type="number"
                             min="0"
                             max="100"
@@ -581,7 +582,7 @@ const RuleEditor: React.FC<RuleEditorProps> = ({ rule, index, onUpdate, onRemove
                                 }
                             }}
                         >
-                            <SelectTrigger>
+                            <SelectTrigger aria-label={t('ruleEditor.prerequisite.typeLabel')}>
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -640,7 +641,7 @@ const RuleEditor: React.FC<RuleEditorProps> = ({ rule, index, onUpdate, onRemove
 
                     <div className="space-y-2">
                         <Label>{t('ruleEditor.prerequisite.thresholdLabel')}</Label>
-                        <Input
+                        <Input aria-label={t('ruleEditor.prerequisite.thresholdLabel')}
                             type="number"
                             min="0"
                             max="100"
@@ -655,7 +656,7 @@ const RuleEditor: React.FC<RuleEditorProps> = ({ rule, index, onUpdate, onRemove
             {rule.type === 'sequential' && (
                 <div className="space-y-2">
                     <Label>{t('ruleEditor.sequential.thresholdLabel')}</Label>
-                    <Input
+                    <Input aria-label={t('ruleEditor.sequential.thresholdLabel')}
                         type="number"
                         min="0"
                         max="100"

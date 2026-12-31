@@ -103,11 +103,11 @@ export const StudentDataStep = ({ session, onSessionUpdate, onNextStep }: Studen
     return (
         <div className="flex flex-col gap-6">
             {/* Header Section */}
-            <div className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-gradient-to-br from-white to-neutral-50/30 p-6">
+            <div className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-card p-6">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                        <div className="rounded-lg bg-blue-100 p-2">
-                            <Users className="size-5 text-blue-600" />
+                        <div className="rounded-lg bg-neutral-100 p-2 text-neutral-600">
+                            <Users className="size-5" />
                         </div>
                         <div>
                             <h2 className="text-lg font-semibold text-neutral-700">
@@ -151,7 +151,7 @@ export const StudentDataStep = ({ session, onSessionUpdate, onNextStep }: Studen
             </div>
 
             {/* Students Table */}
-            <div className="overflow-hidden rounded-xl border border-neutral-200/50 bg-gradient-to-br from-white to-neutral-50/30 shadow-sm">
+            <div>
                 <div className="max-w-full" ref={tableRef}>
                     <SidebarProvider
                         style={{ ['--sidebar-width' as string]: '565px' }}
@@ -184,7 +184,7 @@ export const StudentDataStep = ({ session, onSessionUpdate, onNextStep }: Studen
             </div>
 
             {/* Action Footer */}
-            <div className="flex justify-end rounded-lg border border-neutral-200/50 bg-gradient-to-r from-neutral-50/50 to-white p-4">
+            <div className="flex justify-end rounded-lg border border-neutral-200/50 bg-card p-4">
                 <MyButton
                     buttonType="primary"
                     scale="medium"
@@ -192,7 +192,7 @@ export const StudentDataStep = ({ session, onSessionUpdate, onNextStep }: Studen
                     disabled={!canProceedToNext}
                     className={cn(
                         'flex items-center gap-2 transition-all duration-200',
-                        canProceedToNext ? 'hover:scale-105' : 'cursor-not-allowed opacity-50'
+                        canProceedToNext ? '' : 'cursor-not-allowed opacity-50'
                     )}
                 >
                     {t('nextPdfAnnotation')}

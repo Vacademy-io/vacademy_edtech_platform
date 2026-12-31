@@ -49,8 +49,8 @@ function buildModeLabel(t: TFunction): Record<AssignmentMode, string> {
 
 const MODE_TONE: Record<AssignmentMode, string> = {
     MANUAL: 'bg-neutral-100 text-neutral-700',
-    ROUND_ROBIN: 'bg-blue-100 text-blue-700',
-    TIME_BASED: 'bg-purple-100 text-purple-700',
+    ROUND_ROBIN: 'bg-info-50 text-info-700',
+    TIME_BASED: 'bg-neutral-100 text-neutral-700',
 };
 
 export default function PoolsList() {
@@ -101,7 +101,7 @@ export default function PoolsList() {
         <div className="space-y-4">
             <div className="flex items-center justify-between">
                 <div>
-                    <h3 className="text-lg font-semibold">{t('header.title')}</h3>
+                    <h3 className="text-title text-neutral-900">{t('header.title')}</h3>
                     <p className="text-sm text-muted-foreground">{t('header.description')}</p>
                 </div>
                 <MyButton buttonType="primary" scale="medium" onClick={goToCreate}>
@@ -162,7 +162,7 @@ export default function PoolsList() {
                                                 className="rounded-md p-1 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700"
                                                 onClick={(e) => e.stopPropagation()}
                                             >
-                                                <DotsThreeVertical size={18} weight="bold" />
+                                                <DotsThreeVertical size={18} />
                                             </button>
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent
@@ -217,7 +217,7 @@ export default function PoolsList() {
                         <AlertDialogDescription>
                             {t('deleteDialog.description')}
                             {poolToDelete?.audiences && poolToDelete.audiences.length > 0 && (
-                                <span className="mt-2 block text-amber-600">
+                                <span className="mt-2 block text-warning-600">
                                     {t('deleteDialog.campaignsAttachedWarning', {
                                         count: poolToDelete.audiences.length,
                                     })}
@@ -235,7 +235,7 @@ export default function PoolsList() {
                                 !!(poolToDelete?.audiences && poolToDelete.audiences.length > 0)
                             }
                             onClick={confirmDelete}
-                            className="bg-red-600 hover:bg-red-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                         >
                             {deleting ? t('deleteDialog.deleting') : t('deleteDialog.delete')}
                         </AlertDialogAction>

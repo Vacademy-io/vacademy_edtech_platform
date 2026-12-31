@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { GET_AI_PROCESSED_LOGS } from '@/constants/urls';
 import { getAiInsightsSettings } from '@/services/ai-insights-settings';
-import { Sparkle, WarningCircle } from '@phosphor-icons/react';
+import { WarningCircle } from '@phosphor-icons/react';
 
 /**
  * The AI insight report for one learner's attempt at one slide, shown inside the
@@ -69,7 +69,7 @@ interface ProcessedInsights {
 
 const MASTERY_TONE: Record<string, string> = {
     Expert: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-    Proficient: 'bg-blue-50 text-blue-700 ring-blue-200',
+    Proficient: 'bg-info-50 text-info-700 ring-info-200',
     Developing: 'bg-amber-50 text-amber-700 ring-amber-200',
     Beginner: 'bg-red-50 text-red-700 ring-red-200',
 };
@@ -79,14 +79,13 @@ const BLOOM_ORDER = ['remember', 'understand', 'apply', 'analyze', 'evaluate', '
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
 const accuracyTone = (pct: number) =>
-    pct >= 75 ? 'bg-emerald-500' : pct >= 50 ? 'bg-blue-500' : pct >= 35 ? 'bg-amber-500' : 'bg-red-500';
+    pct >= 75 ? 'bg-emerald-500' : pct >= 50 ? 'bg-info-500' : pct >= 35 ? 'bg-amber-500' : 'bg-red-500';
 
 const Shell = ({ children }: { children: React.ReactNode }) => (
     <div className="mt-6 px-4">
-        <div className="rounded-lg border border-violet-100 bg-violet-50/30">
-            <div className="flex items-center gap-2 border-b border-violet-100 px-4 py-3">
-                <Sparkle size={16} weight="fill" className="text-violet-500" />
-                <h3 className="text-sm font-semibold text-neutral-900">AI Insights</h3>
+        <div className="rounded-lg border border-neutral-200 bg-neutral-50">
+            <div className="flex items-center gap-2 border-b border-neutral-200 px-4 py-3">
+                <h3 className="text-body font-semibold text-neutral-900">AI Insights</h3>
             </div>
             <div className="px-4 py-4">{children}</div>
         </div>
@@ -101,7 +100,7 @@ const Note = ({ children }: { children: React.ReactNode }) => (
 );
 
 const SectionTitle = ({ children }: { children: React.ReactNode }) => (
-    <h4 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-neutral-500">
+    <h4 className="mb-2 text-caption font-medium text-neutral-500">
         {children}
     </h4>
 );
@@ -205,7 +204,7 @@ const AiInsightsPanel = ({ slideId, userId }: { slideId: string; userId: string 
                                     {strengths.map(([topic, score]) => (
                                         <span
                                             key={topic}
-                                            className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700 ring-1 ring-emerald-200"
+                                            className="rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700"
                                         >
                                             {topic} · {Math.round(Number(score) || 0)}%
                                         </span>
@@ -220,7 +219,7 @@ const AiInsightsPanel = ({ slideId, userId }: { slideId: string; userId: string 
                                     {weaknesses.map(([topic, score]) => (
                                         <span
                                             key={topic}
-                                            className="rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-700 ring-1 ring-red-200"
+                                            className="rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700"
                                         >
                                             {topic} · {Math.round(Number(score) || 0)}%
                                         </span>
@@ -253,9 +252,9 @@ const AiInsightsPanel = ({ slideId, userId }: { slideId: string; userId: string 
                                         </span>
                                         {t.mastery_level && (
                                             <span
-                                                className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ring-1 ${
+                                                className={`shrink-0 rounded-full px-2 py-0.5 text-caption font-medium ${
                                                     MASTERY_TONE[t.mastery_level] ??
-                                                    'bg-neutral-50 text-neutral-600 ring-neutral-200'
+                                                    'bg-neutral-100 text-neutral-700'
                                                 }`}
                                             >
                                                 {t.mastery_level}
@@ -356,7 +355,7 @@ const AiInsightsPanel = ({ slideId, userId }: { slideId: string; userId: string 
                     </div>
                 )}
 
-                <p className="border-t border-violet-100 pt-3 text-[11px] text-neutral-400">
+                <p className="border-t border-neutral-200 pt-3 text-2xs text-neutral-500">
                     Generated by AI from this attempt. Review before sharing with the learner or
                     their guardian.
                 </p>

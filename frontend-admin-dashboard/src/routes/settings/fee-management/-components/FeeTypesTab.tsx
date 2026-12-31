@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 // Shared Mock state for Demo
 export const MOCK_FEE_TYPES = [
@@ -49,7 +50,7 @@ export default function FeeTypesTab() {
                     <select
                         value={academicYear}
                         onChange={(e) => setAcademicYear(e.target.value)}
-                        className="rounded-md border-gray-300 py-1.5 px-3 text-sm focus:ring-blue-600 focus:border-blue-600 outline-none"
+                        className="rounded-md border-gray-300 py-1.5 px-3 text-sm focus:ring-primary-300 focus:border-primary-300 outline-none"
                     >
                         <option value="2024-25">2024-25</option>
                         <option value="2025-26">2025-26</option>
@@ -58,7 +59,7 @@ export default function FeeTypesTab() {
                 </div>
                 <button
                     onClick={() => handleEdit({ name: '', desc: '', status: 'Active', appliesTo: 'All Students' })}
-                    className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700 transition"
+                    className="flex items-center gap-2 bg-primary-500 text-primary-foreground px-4 py-2 rounded-md text-sm font-medium hover:bg-primary-solid-hover transition"
                 >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4"></path></svg>
                     Add Fee Type
@@ -66,49 +67,49 @@ export default function FeeTypesTab() {
             </div>
 
             {/* Fees Table */}
-            <div className="border border-gray-200 rounded-lg overflow-hidden">
-                <table className="w-full text-left border-collapse bg-white">
-                    <thead className="bg-gray-50 border-b border-gray-200">
-                        <tr>
-                            <th className="px-6 py-3 text-xs font-semibold text-gray-600 uppercase">Fee Type</th>
-                            <th className="px-6 py-3 text-xs font-semibold text-gray-600 uppercase">Description</th>
-                            <th className="px-6 py-3 text-xs font-semibold text-gray-600 uppercase">Status</th>
-                            <th className="px-6 py-3 text-xs font-semibold text-gray-600 uppercase">Applies To</th>
-                            <th className="px-6 py-3 text-xs font-semibold text-gray-600 uppercase text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-200 text-sm">
+            <div className="overflow-hidden rounded-xl border border-neutral-200">
+                <Table>
+                    <TableHeader className="bg-neutral-50">
+                        <TableRow>
+                            <TableHead>Fee Type</TableHead>
+                            <TableHead>Description</TableHead>
+                            <TableHead>Status</TableHead>
+                            <TableHead>Applies To</TableHead>
+                            <TableHead className="text-end">Actions</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
                         {MOCK_FEE_TYPES.map((fee) => (
-                            <tr key={fee.id} className="hover:bg-gray-50 transition-colors">
-                                <td className="px-6 py-4 font-medium text-gray-900">{fee.name}</td>
-                                <td className="px-6 py-4 text-gray-600">{fee.desc}</td>
-                                <td className="px-6 py-4">
-                                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
-                                        fee.status === 'Active' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-gray-100 text-gray-600 border-gray-200'
+                            <TableRow key={fee.id}>
+                                <TableCell className="font-medium text-neutral-900">{fee.name}</TableCell>
+                                <TableCell className="text-neutral-600">{fee.desc}</TableCell>
+                                <TableCell>
+                                    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-caption font-medium ${
+                                        fee.status === 'Active' ? 'bg-success-50 text-success-700' : 'bg-neutral-100 text-neutral-700'
                                     }`}>
                                         <span className={`w-1.5 h-1.5 rounded-full ${fee.status === 'Active' ? 'bg-green-500' : 'bg-gray-400'}`}></span>
                                         {fee.status}
                                     </span>
-                                </td>
-                                <td className="px-6 py-4 text-gray-600">{fee.appliesTo}</td>
-                                <td className="px-6 py-4 text-right space-x-3">
-                                    <button onClick={() => handleEdit(fee)} className="text-blue-600 hover:text-blue-800 font-medium">Edit</button>
+                                </TableCell>
+                                <TableCell className="text-neutral-600">{fee.appliesTo}</TableCell>
+                                <TableCell className="space-x-3 text-end rtl:space-x-reverse">
+                                    <button onClick={() => handleEdit(fee)} className="text-primary-600 hover:text-primary-700 font-medium">Edit</button>
                                     <button className="text-red-500 hover:text-red-700 font-medium">Del</button>
-                                </td>
-                            </tr>
+                                </TableCell>
+                            </TableRow>
                         ))}
-                    </tbody>
-                </table>
+                    </TableBody>
+                </Table>
             </div>
 
             {/* Edit / Add Modal Simulation */}
             {isEditModalOpen && selectedFee && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm animate-in fade-in duration-200">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/50 animate-in fade-in duration-200">
                     <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col mx-4">
 
                         {/* Header */}
                         <div className="flex items-center justify-between border-b px-6 py-4 bg-gray-50/50">
-                            <h3 className="text-lg font-bold text-gray-800">
+                            <h3 className="text-title text-neutral-900">
                                 {selectedFee.id ? `Edit Fee Type - ${selectedFee.name}` : 'Add New Fee Type'}
                             </h3>
                             <button onClick={() => setEditModalOpen(false)} className="text-gray-400 hover:text-gray-600 p-1">
@@ -120,16 +121,16 @@ export default function FeeTypesTab() {
                         <div className="p-6 overflow-y-auto flex-1 custom-scrollbar">
                             <div className="space-y-5">
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Fee Name <span className="text-red-500">*</span></label>
-                                    <input type="text" defaultValue={selectedFee.name} placeholder="E.g., Lab Fee, Activity Fee" className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-blue-600 focus:border-blue-600 outline-none" />
+                                    <label className="block mb-1 text-body font-medium text-neutral-800">Fee Name<span className="ms-0.5 text-danger-600">*</span></label>
+                                    <input type="text" defaultValue={selectedFee.name} placeholder="E.g., Lab Fee, Activity Fee" className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-primary-300 focus:border-primary-300 outline-none" />
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-                                    <input type="text" defaultValue={selectedFee.desc} className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-blue-600 focus:border-blue-600 outline-none" />
+                                    <label className="block mb-1 text-body font-medium text-neutral-800">Description</label>
+                                    <input aria-label="Description" type="text" defaultValue={selectedFee.desc} className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-primary-300 focus:border-primary-300 outline-none" />
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">Applies To <span className="text-red-500">*</span></label>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Applies To<span className="ms-0.5 text-danger-600">*</span></label>
                                     <div className="space-y-2 border border-gray-200 p-3 rounded-md bg-gray-50/50">
                                         {[
                                             'All Students (Mandatory)',
@@ -138,7 +139,7 @@ export default function FeeTypesTab() {
                                             'Optional (Admin selects per student)'
                                         ].map((opt, i) => (
                                             <label key={i} className="flex items-center gap-3 cursor-pointer">
-                                                <input type="radio" name="appliesTo" className="text-blue-600 focus:ring-blue-600 h-4 w-4" defaultChecked={selectedFee.appliesTo?.includes(opt.split(' ')[0]) || (i===0 && !selectedFee.id)} />
+                                                <input type="radio" name="appliesTo" className="text-primary-600 focus:ring-primary-300 h-4 w-4" defaultChecked={selectedFee.appliesTo?.includes(opt.split(' ')[0]) || (i===0 && !selectedFee.id)} />
                                                 <span className="text-sm text-gray-700 font-medium">{opt}</span>
                                             </label>
                                         ))}
@@ -148,13 +149,13 @@ export default function FeeTypesTab() {
                                 <div className="flex items-center justify-between border-t border-b py-4">
                                     <span className="text-sm font-semibold text-gray-700">Status</span>
                                     <label className="flex items-center gap-2 cursor-pointer">
-                                        <input type="radio" name="statusToggle" className="text-blue-600 h-4 w-4" defaultChecked={selectedFee.status === 'Active'} /> Active
+                                        <input type="radio" name="statusToggle" className="text-primary-600 h-4 w-4" defaultChecked={selectedFee.status === 'Active'} /> Active
                                         <input type="radio" name="statusToggle" className="ml-4 text-gray-600 h-4 w-4" defaultChecked={selectedFee.status !== 'Active'} /> Inactive
                                     </label>
                                 </div>
 
                                     <div className="mt-6">
-                                        <h4 className="text-sm font-semibold text-gray-800 mb-3 bg-gray-100 p-2 rounded">CLASS-WISE AMOUNTS (Annual)</h4>
+                                        <h4 className="mb-3 bg-gray-100 p-2 rounded text-body font-semibold text-neutral-900">CLASS-WISE AMOUNTS (Annual)</h4>
                                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                                             {classAmounts.map((cl, idx) => (
                                                 <div key={idx} className="flex items-center justify-between border border-gray-200 p-2 rounded bg-white">
@@ -184,7 +185,7 @@ export default function FeeTypesTab() {
                         {/* Footer */}
                         <div className="border-t border-gray-200 px-6 py-4 bg-gray-50 flex justify-end gap-3">
                             <button onClick={() => setEditModalOpen(false)} className="px-4 py-2 bg-white border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50">Cancel</button>
-                            <button onClick={() => setEditModalOpen(false)} className="px-4 py-2 bg-blue-600 rounded-md text-sm font-medium text-white hover:bg-blue-700 shadow-sm">
+                            <button onClick={() => setEditModalOpen(false)} className="px-4 py-2 bg-primary-500 rounded-md text-sm font-medium text-primary-foreground hover:bg-primary-solid-hover shadow-sm">
                                 {selectedFee.id ? 'Save Fee Type' : 'Create Fee Type'}
                             </button>
                         </div>

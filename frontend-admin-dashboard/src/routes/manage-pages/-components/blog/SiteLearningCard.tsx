@@ -90,7 +90,7 @@ export const SiteLearningCard = ({ site, canManage, onLearnAgain, pending }: Sit
                                 <ul className="mt-1.5 space-y-1">
                                     {site.gaps.map((g) => (
                                         <li key={g.path} className="flex items-baseline gap-2 text-sm">
-                                            <span className="shrink-0 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-700">
+                                            <span className="shrink-0 rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                                                 {GAP_KIND[g.kind] ?? g.kind}
                                             </span>
                                             <a

@@ -10,7 +10,6 @@ import type { ColumnDef } from '@tanstack/react-table';
 import {
     CheckCircle,
     Hourglass,
-    Lock,
     Plus,
     Path,
     PauseCircle,
@@ -40,6 +39,11 @@ import {
     onboardingFlowsKey,
     type OnboardingFlowDTO,
 } from '../-services/onboarding-service';
+import { PageTitle } from '@/components/design-system/page-header';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
+import { actionName } from '@/lib/action-names';
+import { formatDate } from '@/lib/formatters';
 
 function StatusBadge({ status, t }: { status: string; t: TFunction }) {
     const toneClass =
@@ -49,7 +53,7 @@ function StatusBadge({ status, t }: { status: string; t: TFunction }) {
               ? 'bg-neutral-100 text-neutral-500'
               : 'bg-warning-50 text-warning-700';
     return (
-        <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-caption font-medium ${toneClass}`}>
+        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-caption font-medium ${toneClass}`}>
             {status === 'DRAFT'
                 ? t('statusLabels.draft')
                 : status === 'ACTIVE'
@@ -69,7 +73,7 @@ export function OnboardingFlowsPage({
     const { t: tRules } = useTranslation('audienceManagerOnboardingRules');
     const setNavHeading = useNavHeadingStore((s) => s.setNavHeading);
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('navHeading.onboarding')}</h1>);
+        setNavHeading(t('navHeading.onboarding'));
     }, [setNavHeading, t]);
 
     const navigate = useNavigate();
@@ -203,7 +207,7 @@ export function OnboardingFlowsPage({
                 cell: ({ row }) => {
                     const count = row.original.steps?.length ?? 0;
                     return count === 0 ? (
-                        <span className="text-caption text-neutral-400">
+                        <span className="text-caption text-neutral-500">
                             {t('columns.noSteps')}
                         </span>
                     ) : (
@@ -231,11 +235,7 @@ export function OnboardingFlowsPage({
                     return (
                         <span className="text-caption text-neutral-600">
                             {d && !Number.isNaN(d.getTime())
-                                ? d.toLocaleDateString(i18n.language, {
-                                      day: 'numeric',
-                                      month: 'short',
-                                      year: 'numeric',
-                                  })
+                                ? formatDate(d)
                                 : '—'}
                         </span>
                     );
@@ -259,7 +259,7 @@ export function OnboardingFlowsPage({
                         >
                             <PencilSimple size={14} /> {t('actions.manage')}
                         </MyButton>
-                        <MyButton
+                        <MyButton title={actionName('delete')}
                             buttonType="secondary"
                             scale="small"
                             className="text-danger-600 hover:text-danger-700"
@@ -284,16 +284,11 @@ export function OnboardingFlowsPage({
 
     if (!onboardingEnabled) {
         return (
-            <div className="mx-auto flex max-w-md flex-col items-center justify-center gap-3 p-12 text-center">
-                <div className="flex size-14 items-center justify-center rounded-full bg-neutral-100">
-                    <Lock size={24} className="text-neutral-500" />
-                </div>
-                <h2 className="text-h3 font-medium text-neutral-900">{t('notEnabled.title')}</h2>
-                <p className="text-subtitle text-neutral-500">
-                    {t('notEnabled.prefix')}{' '}
-                    <span className="font-medium">{t('notEnabled.settingsPath')}</span>.
-                </p>
-            </div>
+            <EmptyState
+                title={t('notEnabled.title')}
+                description={<>{t('notEnabled.prefix')}{' '}<span className="font-medium">{t('notEnabled.settingsPath')}</span>.</>}
+                className="max-w-md"
+            />
         );
     }
 
@@ -311,13 +306,11 @@ export function OnboardingFlowsPage({
         <div className="flex flex-col gap-4 p-2">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex min-w-0 items-start gap-3">
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                        <Path size={22} weight="duotone" />
-                    </span>
+                    <Path className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                     <div className="flex flex-col gap-1">
-                        <h1 className="text-h2 font-semibold text-neutral-900">
+                        <PageTitle>
                             {t('page.title')}
-                        </h1>
+                        </PageTitle>
                         <p className="text-body text-neutral-500">{t('page.subtitle')}</p>
                     </div>
                 </div>
@@ -331,7 +324,7 @@ export function OnboardingFlowsPage({
                         scale="medium"
                         onClick={() => setTemplatesOpen(true)}
                     >
-                        <Plus size={16} weight="bold" /> {t('actions.createFlow')}
+                        <Plus size={16} /> {t('actions.createFlow')}
                     </MyButton>
                 </div>
             </div>
@@ -391,26 +384,19 @@ export function OnboardingFlowsPage({
                     </MyButton>
                 </div>
             ) : !flowsQuery.isLoading && flows.length === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-neutral-200 bg-white py-16 text-center shadow-sm">
-                    <div className="flex size-16 items-center justify-center rounded-full border border-neutral-100 bg-neutral-50">
-                        <Path size={32} className="text-neutral-400" weight="duotone" />
-                    </div>
-                    <h3 className="text-lg font-semibold text-neutral-900">{t('states.emptyTitle')}</h3>
-                    <p className="max-w-sm text-body text-neutral-500">{t('states.emptyDescription')}</p>
-                    <MyButton buttonType="primary" scale="medium" onClick={() => setTemplatesOpen(true)}>
-                        <Plus size={16} weight="bold" /> {t('actions.createFlow')}
-                    </MyButton>
-                </div>
+                <EmptyState
+                    title={t('states.emptyTitle')}
+                    description={t('states.emptyDescription')}
+                    action={<MyButton buttonType="secondary" scale="medium" onClick={() => setTemplatesOpen(true)}>
+                            <Plus size={16} /> {t('actions.createFlow')}
+                        </MyButton>}
+                />
             ) : (
-                <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 px-4 py-3">
-                        <div>
-                            <h2 className="text-subtitle font-semibold text-neutral-900">
-                                {t('table.title')}
-                            </h2>
-                            <p className="text-caption text-neutral-500">{t('table.subtitle')}</p>
-                        </div>
-                    </div>
+                <SectionCard
+                    title={t('table.title')}
+                    description={t('table.subtitle')}
+                    flush
+                >
                     <MyTable<OnboardingFlowDTO>
                         data={{
                             content: flows,
@@ -425,7 +411,7 @@ export function OnboardingFlowsPage({
                         error={flowsQuery.error}
                         currentPage={0}
                     />
-                </div>
+                </SectionCard>
             )}
 
             <ProcessTemplateDialog
@@ -466,7 +452,7 @@ export function OnboardingFlowsPage({
                         <MyButton
                             buttonType="primary"
                             scale="medium"
-                            className="bg-danger-600 hover:bg-danger-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                             onClick={() => deleteTarget && archiveFlow(deleteTarget.id)}
                             disable={isArchiving}
                         >

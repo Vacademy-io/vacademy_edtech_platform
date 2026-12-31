@@ -13,5 +13,7 @@
     "selectAnInstitute": "Seleccione una institución",
     "pleaseSelectAnInstituteToContinue": "Seleccione una institución para continuar",
     "continueToDashboard": "Continuar al panel",
-    "backToLogin": "Volver al inicio de sesión"
+    "backToLogin": "Volver al inicio de sesión",
+    "searchByName": "Buscar por nombre",
+    "noMatch": "No hay ninguna institución con este nombre."
 }

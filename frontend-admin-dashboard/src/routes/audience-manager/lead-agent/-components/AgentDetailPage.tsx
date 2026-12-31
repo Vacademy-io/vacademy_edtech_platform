@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { CaretLeft, Robot } from '@phosphor-icons/react';
+import { CaretLeft } from '@phosphor-icons/react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { formatRelative } from '@/lib/formatters';
@@ -17,6 +17,13 @@ import { DoNotContactTab } from './DoNotContactTab';
 import { ExtensionTab } from './ExtensionTab';
 import { InProgressTab } from './InProgressTab';
 import { SettingsTab } from './SettingsTab';
+import { PageHeader } from '@/components/design-system/page-header';
+
+const TabCount = ({ title, children }: { title?: string; children: React.ReactNode }) => (
+    <span title={title} className="ms-1.5 text-caption tabular-nums text-neutral-500">
+        {children}
+    </span>
+);
 
 /** /audience-manager/lead-agent/$agentId: one agent, its queues and settings. */
 export function AgentDetailPage({ agentId, tab }: { agentId: string; tab: AgentTab }) {
@@ -75,10 +82,7 @@ export function AgentDetailPage({ agentId, tab }: { agentId: string; tab: AgentT
             <div className="flex flex-col gap-4">
                 {back}
                 {apiErrorStatus(query.error) === 404 ? (
-                    <EmptyState
-                        icon={<Robot className="size-8 text-neutral-400" />}
-                        title="Agent not found"
-                    >
+                    <EmptyState title="Agent not found">
                         It may have been archived or belong to another institute.
                     </EmptyState>
                 ) : (
@@ -96,64 +100,47 @@ export function AgentDetailPage({ agentId, tab }: { agentId: string; tab: AgentT
     return (
         <div className="flex flex-col gap-6">
             <header className="flex flex-col gap-3">
-                {back}
-                <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-                    <div className="flex min-w-0 flex-col gap-1">
-                        <h1 className="flex items-center gap-2 truncate text-h3 font-semibold text-neutral-800">
-                            <Robot className="size-6 shrink-0 text-primary-500" weight="fill" />
-                            <span className="truncate">{agent.name}</span>
-                        </h1>
-                        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-neutral-500">
-                            <span>
-                                List:{' '}
-                                <Link
-                                    to="/audience-manager/list/campaign-users"
-                                    search={{
-                                        campaignId: agent.audience_id,
-                                        campaignName: agent.audience_name ?? undefined,
-                                    }}
-                                    className="font-semibold text-primary-500 hover:underline"
-                                >
-                                    {agent.audience_name || 'Open list'}
-                                </Link>
-                            </span>
-                            <span>
-                                Today: {delivered ?? '—'} / {agent.daily_quota} delivered
-                            </span>
-                            <span>Runs on: {MODE_LABEL[agent.mode]}</span>
-                            {agent.mode !== 'REMOTE' && (
-                                <WorkersOnline count={agent.workers_online} />
-                            )}
-                            {agent.last_tick_at && (
-                                <span>Last run {formatRelative(agent.last_tick_at)}</span>
-                            )}
-                        </p>
-                    </div>
-                    <AgentStatusSwitch agent={agent} />
-                </div>
-                {agent.last_error && (
-                    <p className="rounded-md border border-danger-200 bg-danger-50 p-3 text-caption text-danger-700">
-                        Last problem: {agent.last_error}
-                    </p>
-                )}
+                <PageHeader
+                    title={agent.name}
+                    onBack={() => void navigate({ to: '/audience-manager/lead-agent' })}
+                    description={
+                        <>
+                            <Link
+                                to="/audience-manager/list/campaign-users"
+                                search={{
+                                    campaignId: agent.audience_id,
+                                    campaignName: agent.audience_name ?? undefined,
+                                }}
+                                className="font-medium text-primary-600 hover:underline"
+                            >
+                                {agent.audience_name || 'Open list'}
+                            </Link>
+                            {` · ${delivered ?? '—'} of ${agent.daily_quota} delivered today · ${MODE_LABEL[agent.mode]}`}
+                            {agent.last_tick_at &&
+                                ` · last run ${formatRelative(agent.last_tick_at)}`}
+                        </>
+                    }
+                    meta={agent.mode !== 'REMOTE' && <WorkersOnline count={agent.workers_online} />}
+                    actions={<AgentStatusSwitch agent={agent} />}
+                />
+                {agent.last_error && <ErrorState message={`Last problem: ${agent.last_error}`} />}
             </header>
 
             <Tabs value={tab} onValueChange={(v) => setTab(v as AgentTab)}>
                 <div className="overflow-x-auto">
-                    <TabsList>
+                    <TabsList variant="line">
                         {AGENT_TABS.map((t) => (
                             <TabsTrigger key={t} value={t}>
                                 {AGENT_TAB_LABELS[t]}
-                                {t === 'review' && agent.review_waiting
-                                    ? ` (${agent.review_waiting})`
-                                    : ''}
+                                {t === 'review' && !!agent.review_waiting && (
+                                    <TabCount>{agent.review_waiting}</TabCount>
+                                )}
                                 {t === 'progress' && approvedWaiting > 0 && (
-                                    <span
-                                        className="ml-1.5 rounded-full border border-warning-300 bg-warning-50 px-1.5 text-caption font-semibold text-warning-700"
+                                    <TabCount
                                         title={`${approvedWaiting} approved, waiting to be delivered`}
                                     >
-                                        {approvedWaiting} approved
-                                    </span>
+                                        {approvedWaiting}
+                                    </TabCount>
                                 )}
                             </TabsTrigger>
                         ))}

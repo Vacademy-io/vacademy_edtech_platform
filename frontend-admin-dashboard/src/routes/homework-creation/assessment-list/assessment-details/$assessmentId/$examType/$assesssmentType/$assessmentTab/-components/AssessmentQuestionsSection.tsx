@@ -84,9 +84,9 @@ const SectionInfo = ({
         <>
             {section?.description?.content && (
                 <div className="flex flex-col gap-2">
-                    <h1>{t('sectionDescription.title')}</h1>
+                    <p>{t('sectionDescription.title')}</p>
                     <p
-                        className="font-thin"
+
                         dangerouslySetInnerHTML={{
                             __html: sanitizeContentHtml(section.description.content || ''),
                         }}
@@ -95,24 +95,24 @@ const SectionInfo = ({
             )}
             {assessmentDetails[1]?.saved_data?.duration_distribution === 'SECTION' &&
                 section.duration && (
-                    <div className="flex w-96 items-center justify-start gap-8 text-sm font-thin">
-                        <h1 className="font-normal">{t('duration.sectionDuration')}</h1>
+                    <div className="flex w-96 items-center justify-start gap-8 text-sm">
+                        <p className="font-normal">{t('duration.sectionDuration')}</p>
                         <div className="flex items-center gap-1">
                             <span>{t('duration.minutes', { count: section.duration })}</span>
                         </div>
                     </div>
                 )}
             {examType !== 'SURVEY' && (
-                <div className="flex items-start gap-8 text-sm font-thin">
-                    <h1 className="font-normal">{t('markingScheme.marksPerQuestionDefault')}</h1>
+                <div className="flex items-start gap-8 text-sm">
+                    <p className="font-normal">{t('markingScheme.marksPerQuestionDefault')}</p>
                     <span>{calculateAverageMarks(adaptiveMarking)}</span>
                 </div>
             )}
             {calculateAveragePenalty(adaptiveMarking) > 0 && (
                 <div className="flex w-1/2 items-center justify-between">
                     <div className="flex w-52 items-center justify-start gap-8">
-                        <h1>{t('markingScheme.negativeMarking')}</h1>
-                        <span className="font-thin">
+                        <p>{t('markingScheme.negativeMarking')}</p>
+                        <span>
                             {calculateAveragePenalty(adaptiveMarking)}
                         </span>
                     </div>
@@ -121,22 +121,22 @@ const SectionInfo = ({
             )}
             {section.partial_marking && (
                 <div className="flex w-1/2 items-center justify-between">
-                    <h1>{t('markingScheme.partialMarking')}</h1>
+                    <p>{t('markingScheme.partialMarking')}</p>
                     <CheckCircle size={22} weight="fill" className="text-success-600" />
                 </div>
             )}
             {section.cutoff_marks > 0 && (
                 <div className="flex w-1/2 items-center justify-between">
                     <div className="flex w-52 items-center justify-start gap-8">
-                        <h1>{t('markingScheme.cutoffMarking')}</h1>
-                        <span className="font-thin">{section.cutoff_marks}</span>
+                        <p>{t('markingScheme.cutoffMarking')}</p>
+                        <span>{section.cutoff_marks}</span>
                     </div>
                     <CheckCircle size={22} weight="fill" className="text-success-600" />
                 </div>
             )}
             {section.problem_randomization && (
                 <div className="flex w-1/2 items-center justify-between">
-                    <h1>{t('randomization.problemRandomization')}</h1>
+                    <p>{t('randomization.problemRandomization')}</p>
                     <CheckCircle size={22} weight="fill" className="text-success-600" />
                 </div>
             )}
@@ -159,11 +159,11 @@ const QuestionsTable = ({
 
     return (
         <div>
-            <h1 className="mb-4 text-primary-500">
+            <p className="mb-4 text-neutral-900">
                 {examType === 'SURVEY'
                     ? t('table.surveyQuestionsTitle')
                     : t('table.adaptiveMarkingRulesTitle')}
-            </h1>
+            </p>
             <Table>
                 <TableHeader className="bg-primary-200">
                     <TableRow>
@@ -242,10 +242,10 @@ const AssessmentQuestionsSection = ({ section, index }: { section: Section; inde
             <AccordionTrigger className="flex items-center justify-between">
                 <div className="flex w-full items-center justify-between">
                     <div className="flex items-center justify-start text-primary-500">
-                        <h1 className="!ml-0 w-20 border-none !pl-0 text-primary-500">
+                        <p className="!ms-0 w-20 border-none !ps-0 text-neutral-900">
                             {section.name}
-                        </h1>
-                        <span className="font-thin !text-neutral-600">
+                        </p>
+                        <span className="!text-neutral-600">
                             ({t('header.mcqSingleCorrect')}&nbsp;
                             {getQuestionTypeCounts(adaptiveMarking).MCQS}
                             ,&nbsp; {t('header.mcqMultipleCorrect')}&nbsp;
@@ -273,7 +273,7 @@ const AssessmentQuestionsSection = ({ section, index }: { section: Section; inde
                     <div className="flex items-center justify-end gap-1">
                         <span>{t('totalMarks.label')}</span>
                         <span>:</span>
-                        <h1>{calculateTotalMarks(adaptiveMarking)}</h1>
+                        <p>{calculateTotalMarks(adaptiveMarking)}</p>
                     </div>
                 )}
             </AccordionContent>

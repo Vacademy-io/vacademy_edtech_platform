@@ -121,9 +121,7 @@ export function DiscussionSlideEditor({
         <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-4 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                    <span className="flex size-9 items-center justify-center rounded-full bg-primary-50">
-                        <ChatsCircle className="size-5 text-primary-500" weight="duotone" />
-                    </span>
+                    <ChatsCircle className="size-5 shrink-0 text-neutral-500" />
                     <div className="flex flex-col">
                         <span className="text-subtitle font-semibold text-neutral-700">
                             Discussion

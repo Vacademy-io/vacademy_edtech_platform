@@ -78,9 +78,9 @@ export function ActionButton({
             scale="large"
             buttonType={text ? 'text' : secondary ? 'secondary' : 'primary'}
             className={cn(
-                'w-full',
+                'h-10 w-full text-subtitle',
                 secondary && 'phone-secondary-text hover:bg-accent',
-                text && 'h-10 whitespace-normal underline',
+                text && 'phone-text whitespace-normal underline',
                 className
             )}
             {...props}

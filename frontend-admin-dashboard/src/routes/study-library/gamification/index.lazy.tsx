@@ -24,7 +24,7 @@ function RouteComponent() {
             <Helmet>
                 <title>{title}</title>
             </Helmet>
-            <GamificationOverview />
+            <GamificationOverview title={title} />
         </LayoutContainer>
     );
 }

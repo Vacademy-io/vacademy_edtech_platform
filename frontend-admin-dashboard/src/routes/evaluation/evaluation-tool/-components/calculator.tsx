@@ -126,7 +126,7 @@ export default function Calculator({
                             {operator}
                         </div>
                     )}
-                    <div className="truncate text-5xl font-light">{display}</div>
+                    <div className="truncate text-5xl">{display}</div>
                 </div>
 
                 {/* Keypad */}
@@ -152,7 +152,7 @@ export default function Calculator({
                     </Button>
                     <Button
                         onClick={() => handleOperator('÷')}
-                        className={`bg-orange-500 text-white hover:bg-orange-400 ${
+                        className={`bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover ${
                             operator === '÷' && waitingForSecondOperand
                                 ? 'bg-white text-orange-500'
                                 : ''
@@ -182,7 +182,7 @@ export default function Calculator({
                     </Button>
                     <Button
                         onClick={() => handleOperator('×')}
-                        className={`bg-orange-500 text-white hover:bg-orange-400 ${
+                        className={`bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover ${
                             operator === '×' && waitingForSecondOperand
                                 ? 'bg-white text-orange-500'
                                 : ''
@@ -212,7 +212,7 @@ export default function Calculator({
                     </Button>
                     <Button
                         onClick={() => handleOperator('-')}
-                        className={`bg-orange-500 text-white hover:bg-orange-400 ${
+                        className={`bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover ${
                             operator === '-' && waitingForSecondOperand
                                 ? 'bg-white text-orange-500'
                                 : ''
@@ -242,7 +242,7 @@ export default function Calculator({
                     </Button>
                     <Button
                         onClick={() => handleOperator('+')}
-                        className={`bg-orange-500 text-white hover:bg-orange-400 ${
+                        className={`bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover ${
                             operator === '+' && waitingForSecondOperand
                                 ? 'bg-white text-orange-500'
                                 : ''
@@ -266,7 +266,7 @@ export default function Calculator({
                     </Button>
                     <Button
                         onClick={calculate}
-                        className="bg-orange-500 text-white hover:bg-orange-400"
+                        className="bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover"
                     >
                         =
                     </Button>

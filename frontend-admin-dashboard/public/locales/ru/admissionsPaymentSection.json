@@ -91,7 +91,7 @@
         "proofLabel": "Подтверждение оплаты",
         "proofHintCheque": "изображение чека",
         "proofHintReceipt": "квитанция / скриншот",
-        "uploadProofButton": "📎 Загрузить квитанцию / скриншот",
+        "uploadProofButton": "Загрузить квитанцию / скриншот",
         "txnLabelCheque": "Номер чека / DD",
         "txnLabelReceipt": "ID транзакции / квитанции",
         "placeholderCheque": "Номер чека / DD",

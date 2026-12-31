@@ -35,6 +35,7 @@ import {
 import { BalanceAdjustDialog } from './BalanceAdjustDialog';
 import { CompOffTab } from './CompOffTab';
 import { DaysCell, employeeLabel, recentLeaveYears } from './leave-meta';
+import { PageHeader } from '@/components/design-system/page-header';
 
 type BulkJob = 'ACCRUAL' | 'YEAR_END';
 
@@ -46,7 +47,7 @@ type BulkJob = 'ACCRUAL' | 'YEAR_END';
  * because the number an admin is challenged on is the closing one, and the only
  * useful answer is which of the other six moved.
  */
-export const LeaveBalancesMain = () => {
+export const LeaveBalancesMain = ({ title }: { title: string }) => {
     const { t } = useTranslation('erpLeaveBalancesMain');
     const { isHrAdmin, isHrStaff } = useHrRole();
     const [year, setYear] = useState<number>(() => new Date().getFullYear());
@@ -195,9 +196,7 @@ export const LeaveBalancesMain = () => {
 
     return (
         <div className="flex flex-col gap-5">
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                <p className="max-w-3xl text-body text-muted-foreground">{t('description')}</p>
-                {isHrAdmin && (
+            <PageHeader title={title} description={t('description')} actions={isHrAdmin && (
                     <div className="flex flex-wrap items-center gap-2">
                         <MyButton
                             buttonType="secondary"
@@ -216,11 +215,10 @@ export const LeaveBalancesMain = () => {
                             <CalendarBlank size={16} /> {t('yearEndProcess')}
                         </MyButton>
                     </div>
-                )}
-            </div>
+                )} />
 
             <Tabs defaultValue="balances" className="flex flex-col gap-2">
-                <TabsList className="h-auto w-full flex-wrap justify-start sm:w-fit">
+                <TabsList variant="line">
                     <TabsTrigger value="balances">{t('tabs.balances')}</TabsTrigger>
                     <TabsTrigger value="comp-off">{t('tabs.compOff')}</TabsTrigger>
                 </TabsList>

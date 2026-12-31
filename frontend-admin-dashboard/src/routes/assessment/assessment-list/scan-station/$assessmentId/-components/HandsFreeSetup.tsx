@@ -44,7 +44,7 @@ export const HandsFreeSetup = ({
                             className={cn(
                                 'rounded-md border px-3 py-2 text-start text-body transition-colors disabled:opacity-60',
                                 value.sides === option
-                                    ? 'border-primary-500 bg-primary-50 font-medium text-primary-600'
+                                    ? 'border-primary-300 bg-primary-50 font-medium text-primary-700'
                                     : 'border-neutral-200 bg-white text-neutral-700 hover:border-primary-200'
                             )}
                         >

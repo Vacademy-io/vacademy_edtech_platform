@@ -175,7 +175,7 @@ export function SheetImportDialog({ open, onOpenChange, mode, packageId }: Props
                 {mode === 'syllabus' && (
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div className="space-y-2">
-                            <Label className="text-subtitle font-regular">Lengths are counted in</Label>
+                            <Label>Lengths are counted in</Label>
                             <RadioGroup
                                 value={pacing}
                                 onValueChange={(v) => setPacing(v as Pacing)}
@@ -211,7 +211,7 @@ export function SheetImportDialog({ open, onOpenChange, mode, packageId }: Props
                         </div>
                     </div>
                 )}
-                <div className="flex flex-wrap items-center gap-3 rounded-md border border-dashed border-neutral-300 p-4">
+                <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-neutral-300 p-4">
                     <FileArrowUp className="size-6 text-primary-500" />
                     <div className="flex-1 text-body text-neutral-700">
                         {fileName ? (

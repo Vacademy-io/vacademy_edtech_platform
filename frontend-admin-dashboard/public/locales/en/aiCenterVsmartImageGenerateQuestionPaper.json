@@ -1,6 +1,6 @@
 {
     "header": {
-        "title": "Questions from a Photo",
+        "title": "Questions from a photo",
         "subtitle": "Snap or upload a photo of a printed question paper. We'll turn it into an editable digital set."
     },
     "dropzone": {
@@ -34,7 +34,6 @@
         "emptyHint": "Your extracted question sets will appear here. Drop a photo above to start.",
         "fallbackLabel": "Untitled extraction"
     },
-    "productName": "Vsmart Image",
     "errors": {
         "unsupportedFormat": "We can't read .{{ext}} files. Try JPG or PNG.",
         "uploadFailed": "Upload didn't complete. Want to try again?",

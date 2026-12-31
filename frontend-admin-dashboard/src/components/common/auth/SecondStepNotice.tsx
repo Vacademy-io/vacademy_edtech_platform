@@ -6,7 +6,7 @@
  */
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ShieldCheck, WarningCircle } from '@phosphor-icons/react';
+import { ShieldCheck, WarningCircle, X } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { getDefaultAdminDisplaySettings } from '@/constants/display-settings/admin-defaults';
@@ -39,6 +39,7 @@ import { getDisplaySettingsFromCache } from '@/services/display-settings';
 import { handleGetAdminDetails } from '@/services/student-list-section/getAdminDetails';
 import { cn } from '@/lib/utils';
 import { getUserId } from '@/utils/userDetails';
+import { formatDate } from '@/lib/formatters';
 
 type Channel = SecondStepChannel;
 const where = (channel: Channel, hint: string) =>
@@ -94,8 +95,7 @@ function useNoticeStatus() {
     });
 }
 
-const formatDay = (date: Date): string =>
-    date.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+const formatDay = (date: Date): string => formatDate(date, { month: 'long' });
 
 /** Whether this person's role has "Edit Profile" in the profile panel (the navbar's own rule). */
 function canEditOwnProfile(): boolean {
@@ -110,11 +110,16 @@ function canEditOwnProfile(): boolean {
     );
 }
 
+/** One strip: the words on the left, what to do about it on the right. */
 function Strip({
     children,
+    actions,
+    onLater,
     warning = false,
 }: {
-    children: (titleId: string) => ReactNode;
+    children: ReactNode;
+    actions?: ReactNode;
+    onLater?: () => void;
     warning?: boolean;
 }) {
     const titleId = useId();
@@ -124,34 +129,38 @@ function Strip({
             aria-labelledby={titleId}
             data-section="second-step-notice"
             className={cn(
-                'flex items-start gap-3 border-b px-4 py-3 md:px-8 print:hidden',
+                'flex items-start gap-2.5 border-b px-4 py-2.5 md:px-6 print:hidden',
                 warning ? 'border-warning-200 bg-warning-50' : 'border-info-200 bg-info-50'
             )}
         >
             <Icon
-                className={cn('size-5 shrink-0', warning ? 'text-warning-600' : 'text-info-600')}
+                size={18}
+                className={cn('mt-0.5 shrink-0', warning ? 'text-warning-700' : 'text-info-600')}
                 aria-hidden
             />
-            <div className="flex min-w-0 flex-1 flex-col gap-2 text-body text-neutral-700">
-                {children(titleId)}
+            <div className="flex min-w-0 flex-1 flex-col gap-x-6 gap-y-2 text-body text-neutral-800 lg:flex-row lg:items-center">
+                <div className="min-w-0 flex-1 text-pretty">
+                    <h2 id={titleId} className="me-1.5 inline font-semibold text-neutral-900">
+                        {SECOND_STEP_NOTICE_TEXT.title}
+                    </h2>
+                    {children}
+                </div>
+                {actions && (
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
+                )}
             </div>
+            {onLater && (
+                <button
+                    type="button"
+                    onClick={onLater}
+                    aria-label={SECOND_STEP_NOTICE_TEXT.later}
+                    title={SECOND_STEP_NOTICE_TEXT.later}
+                    className="flex size-7 shrink-0 items-center justify-center rounded-md text-neutral-600 transition-colors hover:bg-neutral-900/5 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                    <X size={16} aria-hidden />
+                </button>
+            )}
         </section>
-    );
-}
-
-function Title({ id }: { id: string }) {
-    return (
-        <h2 id={id} className="text-body font-semibold text-neutral-800">
-            {SECOND_STEP_NOTICE_TEXT.title}
-        </h2>
-    );
-}
-
-function LaterButton({ onLater }: { onLater: () => void }) {
-    return (
-        <MyButton type="button" buttonType="text" scale="small" onClick={onLater}>
-            {SECOND_STEP_NOTICE_TEXT.later}
-        </MyButton>
     );
 }
 
@@ -165,29 +174,16 @@ function AddressRefused({
 }) {
     const { hint, startsAt } = content;
     return (
-        <Strip warning>
-            {(titleId) => (
-                <>
-                    <div>
-                        <Title id={titleId} />
-                        <p>
-                            {SECOND_STEP_NOTICE_TEXT.refused(
-                                startsAt ? formatDay(startsAt) : null,
-                                hint
-                            )}
-                        </p>
-                        <p>
-                            {SECOND_STEP_NOTICE_TEXT.please}
-                            {canEditOwnProfile()
-                                ? SECOND_STEP_NOTICE_TEXT.correctInProfile
-                                : SECOND_STEP_NOTICE_TEXT.correctByAdmin}
-                        </p>
-                    </div>
-                    <div>
-                        <LaterButton onLater={onLater} />
-                    </div>
-                </>
-            )}
+        <Strip warning onLater={onLater}>
+            <p className="inline">
+                {SECOND_STEP_NOTICE_TEXT.refused(startsAt ? formatDay(startsAt) : null, hint)}
+            </p>{' '}
+            <p className="inline">
+                {SECOND_STEP_NOTICE_TEXT.please}
+                {canEditOwnProfile()
+                    ? SECOND_STEP_NOTICE_TEXT.correctInProfile
+                    : SECOND_STEP_NOTICE_TEXT.correctByAdmin}
+            </p>
         </Strip>
     );
 }
@@ -280,95 +276,89 @@ function CheckAddress({
     };
 
     return (
-        <Strip>
-            {(titleId) => (
+        <Strip
+            onLater={onLater}
+            actions={
                 <>
-                    <div>
-                        <Title id={titleId} />
-                        <p>
-                            {startsAt
-                                ? SECOND_STEP_NOTICE_TEXT.before(formatDay(startsAt), channel, hint)
-                                : SECOND_STEP_NOTICE_TEXT.started(channel, hint)}
-                        </p>
-                    </div>
-                    {entering && (
-                        <form onSubmit={submit} className="flex flex-col gap-2">
-                            {sends > 0 && (
-                                <p id={sentId} role="status" className="text-caption">
-                                    {channel === 'EMAIL'
-                                        ? SIGN_IN_SECURITY_TEXT.sentEmail(hint)
-                                        : SIGN_IN_SECURITY_TEXT.sentWhatsApp(hint)}
-                                </p>
-                            )}
-                            <div className="flex flex-wrap items-end gap-2">
-                                <label className="flex flex-col gap-1 text-caption text-neutral-600">
-                                    {SECOND_STEP_NOTICE_TEXT.codeLabel}
-                                    <input
-                                        ref={input}
-                                        value={code}
-                                        onChange={(event) =>
-                                            setCode(
-                                                event.target.value.replace(/\D/g, '').slice(0, 6)
-                                            )
-                                        }
-                                        inputMode="numeric"
-                                        autoComplete="one-time-code"
-                                        aria-invalid={!!error}
-                                        aria-describedby={`${sentId} ${helpId}`}
-                                        className="w-40 rounded-md border border-neutral-300 bg-white px-3 py-1 text-center text-body tracking-widest outline-none focus:border-primary-500"
-                                    />
-                                </label>
-                                <MyButton
-                                    type="submit"
-                                    buttonType="primary"
-                                    scale="medium"
-                                    disable={code.length !== 6 || busy}
-                                >
-                                    {SECOND_STEP_NOTICE_TEXT.confirm}
-                                </MyButton>
-                                <MyButton
-                                    type="button"
-                                    buttonType="secondary"
-                                    scale="medium"
-                                    disable={wait > 0 || busy}
-                                    onClick={() => send.mutate()}
-                                >
-                                    {wait > 0
-                                        ? SECOND_STEP_NOTICE_TEXT.sendAgainIn(wait)
-                                        : SECOND_STEP_NOTICE_TEXT.sendAgain}
-                                </MyButton>
-                            </div>
-                            <p id={helpId} className="text-caption text-neutral-600">
-                                {SECOND_STEP_NOTICE_TEXT.help(channel, hint)}
-                                {canEditOwnProfile()
-                                    ? SECOND_STEP_NOTICE_TEXT.correctInProfile
-                                    : SECOND_STEP_NOTICE_TEXT.correctByAdmin}
-                            </p>
-                        </form>
-                    )}
-                    {error && (
-                        <p role="alert" className="text-caption text-danger-600">
-                            {error}
-                        </p>
-                    )}
-                    <div className="flex flex-wrap items-center gap-2">
-                        {!entering && (
-                            <MyButton
-                                type="button"
-                                buttonType="primary"
-                                scale="small"
-                                disable={busy}
-                                onClick={() => send.mutate()}
-                            >
-                                {SECOND_STEP_NOTICE_TEXT.sendTest}
-                            </MyButton>
-                        )}
-                        <MyButton type="button" buttonType="text" scale="small" onClick={onUseApp}>
-                            {SECOND_STEP_NOTICE_TEXT.useApp}
+                    <MyButton type="button" buttonType="text" scale="small" onClick={onUseApp}>
+                        {SECOND_STEP_NOTICE_TEXT.useApp}
+                    </MyButton>
+                    {!entering && (
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="small"
+                            disable={busy}
+                            onClick={() => send.mutate()}
+                        >
+                            {SECOND_STEP_NOTICE_TEXT.sendTest}
                         </MyButton>
-                        <LaterButton onLater={onLater} />
-                    </div>
+                    )}
                 </>
+            }
+        >
+            <p className="inline">
+                {startsAt
+                    ? SECOND_STEP_NOTICE_TEXT.before(formatDay(startsAt), channel, hint)
+                    : SECOND_STEP_NOTICE_TEXT.started(channel, hint)}
+            </p>
+            {entering && (
+                <form onSubmit={submit} className="mt-2 flex flex-col gap-2">
+                    {sends > 0 && (
+                        <p id={sentId} role="status" className="text-caption">
+                            {channel === 'EMAIL'
+                                ? SIGN_IN_SECURITY_TEXT.sentEmail(hint)
+                                : SIGN_IN_SECURITY_TEXT.sentWhatsApp(hint)}
+                        </p>
+                    )}
+                    <div className="flex flex-wrap items-end gap-2">
+                        <label className="flex flex-col gap-1 text-caption text-neutral-600">
+                            {SECOND_STEP_NOTICE_TEXT.codeLabel}
+                            <input
+                                ref={input}
+                                value={code}
+                                onChange={(event) =>
+                                    setCode(event.target.value.replace(/\D/g, '').slice(0, 6))
+                                }
+                                inputMode="numeric"
+                                autoComplete="one-time-code"
+                                aria-invalid={!!error}
+                                aria-describedby={`${sentId} ${helpId}`}
+                                className="h-9 w-40 rounded-md border border-neutral-300 bg-white px-3 text-center text-body tracking-widest outline-none focus:border-primary-500 focus:ring-2 focus:ring-ring/20"
+                            />
+                        </label>
+                        <MyButton
+                            type="submit"
+                            buttonType="primary"
+                            scale="medium"
+                            disable={code.length !== 6 || busy}
+                        >
+                            {SECOND_STEP_NOTICE_TEXT.confirm}
+                        </MyButton>
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="medium"
+                            disable={wait > 0 || busy}
+                            onClick={() => send.mutate()}
+                        >
+                            {wait > 0
+                                ? SECOND_STEP_NOTICE_TEXT.sendAgainIn(wait)
+                                : SECOND_STEP_NOTICE_TEXT.sendAgain}
+                        </MyButton>
+                    </div>
+                    <p id={helpId} className="text-caption text-neutral-600">
+                        {SECOND_STEP_NOTICE_TEXT.help(channel, hint)}
+                        {canEditOwnProfile()
+                            ? SECOND_STEP_NOTICE_TEXT.correctInProfile
+                            : SECOND_STEP_NOTICE_TEXT.correctByAdmin}
+                    </p>
+                </form>
+            )}
+            {error && (
+                <p role="alert" className="mt-1 text-caption text-danger-600">
+                    {error}
+                </p>
             )}
         </Strip>
     );
@@ -379,24 +369,22 @@ function Confirmed({ text, onClose }: { text: string; onClose: () => void }) {
     // The code field that had the focus is gone.
     useEffect(() => close.current?.focus(), []);
     return (
-        <Strip>
-            {(titleId) => (
-                <>
-                    <Title id={titleId} />
-                    <p role="status">{text}</p>
-                    <div>
-                        <MyButton
-                            ref={close}
-                            type="button"
-                            buttonType="secondary"
-                            scale="small"
-                            onClick={onClose}
-                        >
-                            {SECOND_STEP_NOTICE_TEXT.close}
-                        </MyButton>
-                    </div>
-                </>
-            )}
+        <Strip
+            actions={
+                <MyButton
+                    ref={close}
+                    type="button"
+                    buttonType="secondary"
+                    scale="small"
+                    onClick={onClose}
+                >
+                    {SECOND_STEP_NOTICE_TEXT.close}
+                </MyButton>
+            }
+        >
+            <p role="status" className="inline">
+                {text}
+            </p>
         </Strip>
     );
 }
@@ -447,18 +435,8 @@ export function SecondStepNotice() {
             content.kind === 'ADDRESS_REFUSED' ? (
                 <AddressRefused content={content} onLater={onLater} />
             ) : content.kind === 'NO_ADDRESS' ? (
-                <Strip>
-                    {(titleId) => (
-                        <>
-                            <div>
-                                <Title id={titleId} />
-                                <p>{SECOND_STEP_NOTICE_TEXT.noAddress}</p>
-                            </div>
-                            <div>
-                                <LaterButton onLater={onLater} />
-                            </div>
-                        </>
-                    )}
+                <Strip onLater={onLater}>
+                    <p className="inline">{SECOND_STEP_NOTICE_TEXT.noAddress}</p>
                 </Strip>
             ) : (
                 <CheckAddress
@@ -484,9 +462,9 @@ export function SecondStepNotice() {
             <Sheet open={securityOpen} onOpenChange={setSecurityOpen}>
                 <SheetContent
                     aria-describedby={undefined}
-                    className="pt-safe-6 w-full overflow-y-auto bg-primary-50 p-4 sm:max-w-xl md:p-8"
+                    className="pt-safe-6 w-full overflow-y-auto p-4 sm:max-w-xl md:p-8"
                 >
-                    <SheetTitle className="mb-6 text-primary-500">Sign-in security</SheetTitle>
+                    <SheetTitle className="mb-6">Sign-in security</SheetTitle>
                     <SignInSecuritySection />
                 </SheetContent>
             </Sheet>

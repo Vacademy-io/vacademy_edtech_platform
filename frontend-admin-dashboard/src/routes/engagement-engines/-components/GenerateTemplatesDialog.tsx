@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { Sparkle, Warning } from '@phosphor-icons/react';
+import { Warning } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { getInstituteId } from '@/constants/helper';
 import { useEditPrompt } from '../-hooks';
 import { useBriefCheck } from '../-hooks/templates';
@@ -123,8 +124,8 @@ export function GenerateTemplatesDialog({
                         </p>
                         {brief.data.questions.map((q, i) => (
                             <div key={q} className="flex flex-col gap-1">
-                                <label className="text-caption text-neutral-700">{q}</label>
-                                <Input
+                                <label className="text-caption font-medium text-neutral-600">{q}</label>
+                                <Input aria-label={q}
                                     value={answers[i] ?? ''}
                                     maxLength={500}
                                     onChange={(e) => setAnswers((prev) => ({ ...prev, [i]: e.target.value }))}
@@ -144,7 +145,7 @@ export function GenerateTemplatesDialog({
                 )}
                 <div className="grid gap-3 sm:grid-cols-2">
                     <div className="sm:col-span-2">
-                        <label className="mb-1 block text-caption text-neutral-500">
+                        <label className="mb-1 block text-caption font-medium text-neutral-600">
                             {t('generate.purposeLabel')}
                         </label>
                         <Select value={purposeKey} onValueChange={(v) => setPurposeKey(v as PurposeKey)}>
@@ -171,7 +172,7 @@ export function GenerateTemplatesDialog({
                     </div>
                     {mode !== 'REGENERATE' && (
                         <div>
-                            <label className="mb-1 block text-caption text-neutral-500">
+                            <label className="mb-1 block text-caption font-medium text-neutral-600">
                                 {t('generate.countLabel')}
                             </label>
                             <Select value={count} onValueChange={setCount}>
@@ -189,7 +190,7 @@ export function GenerateTemplatesDialog({
                         </div>
                     )}
                     <div>
-                        <label className="mb-1 block text-caption text-neutral-500">
+                        <label className="mb-1 block text-caption font-medium text-neutral-600">
                             {t('generate.languageLabel')}
                         </label>
                         <Select value={language} onValueChange={(v) => setLanguage(v as TemplateLanguage)}>
@@ -207,7 +208,7 @@ export function GenerateTemplatesDialog({
                     </div>
                 </div>
                 <div>
-                    <label className="mb-1 block text-caption text-neutral-500">
+                    <label className="mb-1 block text-caption font-medium text-neutral-600">
                         {t('generate.feedbackLabel')}
                     </label>
                     <Textarea
@@ -223,7 +224,7 @@ export function GenerateTemplatesDialog({
                         {t('actions.cancel')}
                     </MyButton>
                     <MyButton buttonType="primary" scale="small" disable={busy || invalid} onClick={submit}>
-                        <Sparkle className="me-1 size-4" />
+                        <AiMark className="size-4" />
                         {busy ? t('generate.generating') : t('generate.submit')}
                     </MyButton>
                 </div>

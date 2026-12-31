@@ -8,32 +8,32 @@ import { Badge } from '@/components/ui/badge';
 import { useEffectiveCreditRatio } from '@/services/ai-credits/use-credit-rate';
 import { formatCredits, usdToCredits } from '../../-utils/credits';
 import {
-    TextAlignLeft,
+    ArrowSquareOut,
     Camera,
+    CaretDown,
     Check,
     CheckCircle,
-    FilmSlate,
+    CircleNotch,
     Clock,
     Copy,
-    ArrowSquareOut,
-    FilmStrip,
     FileText,
-    Stack,
+    FilmSlate,
+    FilmStrip,
     ListNumbers,
-    CircleNotch,
     Microphone,
     MusicNote,
     Pause,
     PencilLine,
     Play,
-    Sparkle,
-    UserSquare,
     SpeakerHigh,
     SpeakerX,
-    MagicWand,
+    Stack,
+    TextAlignLeft,
+    UserSquare,
     X,
     XCircle,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { toast } from 'sonner';
 import {
     fetchScriptText,
@@ -52,6 +52,7 @@ import type {
     SceneSlot,
     StoryboardArtifact,
 } from './-utils/derive-pipeline-state';
+import { cn } from '@/lib/utils';
 
 /**
  * What the sheet is currently showing. Stage kinds are singletons; scenes
@@ -74,7 +75,7 @@ interface NodeDetailSheetProps {
 }
 
 const NODE_ICON: Record<PipelineNodeId, React.ReactNode> = {
-    pitch: <Sparkle className="size-4" />,
+    pitch: <AiMark className="size-4" />,
     research: <ArrowSquareOut className="size-4" />,
     beats: <ListNumbers className="size-4" />,
     screenplay: <FileText className="size-4" />,
@@ -117,7 +118,7 @@ function DetailSheetContents({
         return (
             <>
                 <SheetHeader className="space-y-1.5 border-b pb-3">
-                    <SheetTitle className="flex items-center gap-2 text-base">
+                    <SheetTitle className="flex items-center gap-2">
                         <span className="text-muted-foreground">
                             <Camera className="size-4" />
                         </span>
@@ -141,7 +142,7 @@ function DetailSheetContents({
     return (
         <>
             <SheetHeader className="space-y-1.5 border-b pb-3">
-                <SheetTitle className="flex items-center gap-2 text-base">
+                <SheetTitle className="flex items-center gap-2">
                     <span className="text-muted-foreground">{NODE_ICON[target.kind]}</span>
                     {buildNodeLabels(t)[target.kind]}
                 </SheetTitle>
@@ -204,7 +205,7 @@ function RunSummaryFooter({ state }: { state: PipelineState }) {
     return (
         <div className="mt-6 space-y-4 border-t pt-3">
             <section>
-                <div className="mb-2 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="mb-2 text-caption font-medium text-muted-foreground">
                     {t('runSummary.productionBudget')}
                 </div>
                 {hasAnyTokenData ? (
@@ -293,7 +294,7 @@ function RunSummaryFooter({ state }: { state: PipelineState }) {
 
             {hasArtifacts && (
                 <section>
-                    <div className="mb-2 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="mb-2 text-caption font-medium text-muted-foreground">
                         {t('runSummary.artifacts')}
                     </div>
                     <div className="space-y-1 text-xs">
@@ -329,7 +330,7 @@ function RunSummaryFooter({ state }: { state: PipelineState }) {
             )}
 
             <section>
-                <div className="mb-1 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="mb-1 text-caption font-medium text-muted-foreground">
                     {t('runSummary.run')}
                 </div>
                 <p className="font-mono text-2xs tabular-nums text-muted-foreground">
@@ -354,27 +355,27 @@ function buildStateBadge(
     return {
         wrapped: {
             label: t('stateBadge.wrapped'),
-            cls: 'border-green-200 bg-green-50 text-green-700',
+            cls: 'border-green-200 bg-success-50 text-success-700',
             icon: <CheckCircle className="size-3" />,
         },
         in_production: {
             label: t('stateBadge.inProduction'),
-            cls: 'border-blue-200 bg-blue-50 text-blue-700',
+            cls: 'border-blue-200 bg-info-50 text-info-700',
             icon: <CircleNotch className="size-3 animate-spin" />,
         },
         scheduled: {
             label: t('stateBadge.scheduled'),
-            cls: 'border-gray-200 bg-gray-50 text-gray-700',
+            cls: 'border-gray-200 bg-neutral-100 text-neutral-700',
             icon: <Clock className="size-3" />,
         },
         cut: {
             label: t('stateBadge.cut'),
-            cls: 'border-red-200 bg-red-50 text-red-700',
+            cls: 'border-red-200 bg-danger-50 text-danger-700',
             icon: <XCircle className="size-3" />,
         },
         reshoot: {
             label: t('stateBadge.reshoot'),
-            cls: 'border-amber-200 bg-amber-50 text-amber-700',
+            cls: 'border-amber-200 bg-warning-50 text-warning-700',
             icon: <Clock className="size-3" />,
         },
     };
@@ -467,7 +468,7 @@ function ShotPlannerDetail({ state }: { state: PipelineState }) {
         <div className="space-y-4">
             {/* Summary */}
             <section className="space-y-2">
-                <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="text-caption font-medium text-muted-foreground">
                     {t('shotPlanner.planSummary')}
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-xs">
@@ -500,7 +501,7 @@ function ShotPlannerDetail({ state }: { state: PipelineState }) {
 
             {/* Recurring motifs */}
             <section className="space-y-2">
-                <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="text-caption font-medium text-muted-foreground">
                     {t('shotPlanner.recurringMotifs')}
                 </div>
                 {recurringMotifs.length === 0 ? (
@@ -514,7 +515,7 @@ function ShotPlannerDetail({ state }: { state: PipelineState }) {
                                     <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-2xs text-muted-foreground">
                                         {m.screenPosition && (
                                             <span>
-                                                <span className="uppercase tracking-wider">
+                                                <span>
                                                     {t('shotPlanner.where')}
                                                 </span>{' '}
                                                 {m.screenPosition}
@@ -522,7 +523,7 @@ function ShotPlannerDetail({ state }: { state: PipelineState }) {
                                         )}
                                         {m.whenVisible && (
                                             <span>
-                                                <span className="uppercase tracking-wider">
+                                                <span>
                                                     {t('shotPlanner.when')}
                                                 </span>{' '}
                                                 {m.whenVisible}
@@ -539,7 +540,7 @@ function ShotPlannerDetail({ state }: { state: PipelineState }) {
             {/* Intent role / background breakdown */}
             {(intentRoleBreakdown || backgroundBreakdown) && (
                 <section className="space-y-2">
-                    <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="text-caption font-medium text-muted-foreground">
                         {t('shotPlanner.distribution')}
                     </div>
                     <div className="grid grid-cols-2 gap-3 text-xs">
@@ -600,7 +601,7 @@ function ShotPlannerShotList({ state }: { state: PipelineState }) {
     if (state.scenes.length === 0) return null;
     return (
         <section className="space-y-2">
-            <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="text-caption font-medium text-muted-foreground">
                 {t('shotPlanner.shotGrid', { count: state.scenes.length })}
             </div>
             <ol className="space-y-1">
@@ -613,27 +614,27 @@ function ShotPlannerShotList({ state }: { state: PipelineState }) {
                             {String(s.index + 1).padStart(2, '0')}
                         </span>
                         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
-                            <span className="rounded bg-muted px-1 text-2xs font-medium uppercase tracking-wider text-foreground">
+                            <span className="rounded bg-muted px-1 text-2xs font-medium capitalize text-foreground">
                                 {s.shotType.replace(/_/g, ' ')}
                             </span>
                             {s.intentRole && (
-                                <span className="rounded bg-sky-50 px-1 text-2xs font-medium uppercase tracking-wider text-sky-700">
+                                <span className="rounded bg-sky-50 px-1 text-2xs font-medium capitalize text-sky-700">
                                     {s.intentRole}
                                 </span>
                             )}
                             {s.backgroundTreatment && (
-                                <span className="rounded bg-slate-100 px-1 text-2xs font-medium uppercase tracking-wider text-slate-700">
+                                <span className="rounded bg-slate-100 px-1 text-2xs font-medium capitalize text-slate-700">
                                     {s.backgroundTreatment.replace(/_/g, ' ')}
                                 </span>
                             )}
                             {s.transitionIn && (
-                                <span className="rounded bg-violet-50 px-1 text-2xs font-medium uppercase tracking-wider text-violet-700">
+                                <span className="rounded bg-neutral-100 px-1 text-2xs font-medium capitalize text-neutral-700">
                                     ↗ {s.transitionIn.replace(/_/g, ' ')}
                                 </span>
                             )}
                             {s.audioPolicy === 'intrinsic_only' && (
-                                <span className="rounded bg-amber-100 px-1 text-2xs font-semibold uppercase tracking-wider text-amber-700">
-                                    🔇 INTR
+                                <span className="rounded bg-neutral-100 px-1 text-2xs font-medium text-neutral-700">
+                                    Own sound
                                 </span>
                             )}
                         </div>
@@ -687,7 +688,7 @@ function NarrationWriterDetail({ state }: { state: PipelineState }) {
     return (
         <div className="space-y-4">
             <section className="space-y-2">
-                <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="text-caption font-medium text-muted-foreground">
                     {t('narrationWriter.authoredCopy')}
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-xs">
@@ -725,7 +726,7 @@ function NarrationWriterDetail({ state }: { state: PipelineState }) {
             </section>
 
             <section className="space-y-2">
-                <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="text-caption font-medium text-muted-foreground">
                     {t('narrationWriter.perShotWordCount')}
                 </div>
                 {perShotWordCounts.length === 0 ? (
@@ -763,7 +764,7 @@ function NarrationWriterDetail({ state }: { state: PipelineState }) {
 
             {(narrationMp3Url || narrationWordsUrl) && (
                 <section className="space-y-1.5">
-                    <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="text-caption font-medium text-muted-foreground">
                         {t('narrationWriter.masterConcat')}
                     </div>
                     {narrationMp3Url && <ArtifactRow label="narration.mp3" url={narrationMp3Url} />}
@@ -802,7 +803,7 @@ function BeatsDetail({ state }: { state: PipelineState }) {
     const count = slot.data.count ?? beats.length;
     return (
         <div className="space-y-3">
-            <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="text-caption font-medium text-muted-foreground">
                 {t('beats.planHeading')}
             </div>
             <p className="text-xs text-muted-foreground">
@@ -826,7 +827,7 @@ function BeatsDetail({ state }: { state: PipelineState }) {
                                 )}
                             </div>
                             {(b.intentRole || b.visualTypeHint) && (
-                                <div className="mt-0.5 text-2xs uppercase tracking-wider text-muted-foreground">
+                                <div className="mt-0.5 text-caption capitalize text-muted-foreground">
                                     {[b.intentRole, b.visualTypeHint].filter(Boolean).join(' · ')}
                                 </div>
                             )}
@@ -856,7 +857,7 @@ function PitchDetail({ state }: { state: PipelineState }) {
         <div className="space-y-4">
             {/* ── Brief ──────────────────────────────────────────────── */}
             <section className="space-y-2">
-                <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="text-caption font-medium text-muted-foreground">
                     {t('pitch.brief')}
                 </div>
                 <div className="rounded-lg border bg-muted/20 p-4">
@@ -876,7 +877,7 @@ function PitchDetail({ state }: { state: PipelineState }) {
 
             {/* ── Configuration (always shown; falls back to message) ── */}
             <section className="space-y-2">
-                <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="text-caption font-medium text-muted-foreground">
                     {t('pitch.configuration')}
                 </div>
                 {sel ? (
@@ -926,9 +927,15 @@ function PitchDetail({ state }: { state: PipelineState }) {
                     <button
                         type="button"
                         onClick={() => setShowAdvanced((v) => !v)}
-                        className="flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground"
+                        className="flex items-center gap-1.5 text-caption font-medium text-muted-foreground hover:text-foreground"
                     >
-                        <span>{showAdvanced ? '▾' : '▸'}</span> {t('pitch.advanced')}
+                        <CaretDown
+                            aria-hidden
+                            className={cn(
+                                'size-4 shrink-0 text-neutral-500 transition-transform',
+                                showAdvanced && 'rotate-180'
+                            )}
+                        />{t('pitch.advanced')}
                     </button>
                     {showAdvanced && (
                         <ConfigGrid
@@ -1102,7 +1109,7 @@ function ResearchDetail({ state }: { state: PipelineState }) {
     return (
         <div className="space-y-4">
             {slot.state === 'in_production' && (
-                <div className="rounded-md border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900">
+                <div className="rounded-md border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-700">
                     <CircleNotch className="me-1.5 inline size-3 animate-spin" />
                     {t('research.investigating')}
                 </div>
@@ -1110,7 +1117,7 @@ function ResearchDetail({ state }: { state: PipelineState }) {
 
             {urlsAttempted.length > 0 && (
                 <div className="space-y-1.5">
-                    <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="text-caption font-medium text-muted-foreground">
                         {t('research.urlsScraped')}
                     </div>
                     <ul className="space-y-1">
@@ -1136,7 +1143,7 @@ function ResearchDetail({ state }: { state: PipelineState }) {
 
             {screenshots.length > 0 && (
                 <div className="space-y-1.5">
-                    <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="text-caption font-medium text-muted-foreground">
                         {t('research.pageCaptures')}
                     </div>
                     <div className="grid grid-cols-2 gap-2">
@@ -1167,7 +1174,7 @@ function ResearchDetail({ state }: { state: PipelineState }) {
 
             {scrapedExcerpt && (
                 <div className="space-y-1.5">
-                    <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="text-caption font-medium text-muted-foreground">
                         {t('research.scrapedExcerpt')}
                     </div>
                     <pre className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded-lg border bg-muted/20 p-3 font-sans text-xs leading-relaxed text-foreground/80">
@@ -1178,7 +1185,7 @@ function ResearchDetail({ state }: { state: PipelineState }) {
 
             {searchQuery && (
                 <div className="space-y-1.5">
-                    <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="text-caption font-medium text-muted-foreground">
                         {t('research.webSearchQuery')}
                     </div>
                     <p className="rounded-md border bg-card px-2 py-1.5 font-mono text-xs text-foreground">
@@ -1189,7 +1196,7 @@ function ResearchDetail({ state }: { state: PipelineState }) {
 
             {searchAnswer && (
                 <div className="space-y-1.5">
-                    <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="text-caption font-medium text-muted-foreground">
                         {t('research.synthesizedAnswer')}
                     </div>
                     <p className="rounded-lg border bg-muted/20 p-3 text-xs leading-relaxed text-foreground/80">
@@ -1200,7 +1207,7 @@ function ResearchDetail({ state }: { state: PipelineState }) {
 
             {sources.length > 0 && (
                 <div className="space-y-1.5">
-                    <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="text-caption font-medium text-muted-foreground">
                         {t('research.citedSources')}
                     </div>
                     <ul className="space-y-1">
@@ -1366,7 +1373,7 @@ function NarrationDetail({ state }: { state: PipelineState }) {
         <div className="space-y-4">
             {audioUrl && (
                 <div className="space-y-2">
-                    <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="text-caption font-medium text-muted-foreground">
                         {t('narration.voiceover')}
                     </div>
                     {/* Native controls give scrub / volume / playback rate. */}
@@ -1408,7 +1415,7 @@ function WordTimingsList({ wordsUrl }: { wordsUrl: string }) {
         <div className="space-y-2">
             <div className="flex items-center gap-2">
                 <TextAlignLeft className="size-3 text-muted-foreground" />
-                <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="text-caption font-medium text-muted-foreground">
                     {t('wordTimings.heading')}
                 </div>
                 {words && (
@@ -1428,7 +1435,7 @@ function WordTimingsList({ wordsUrl }: { wordsUrl: string }) {
                     {words.map((w, i) => (
                         <span
                             key={i}
-                            className="inline-flex items-baseline gap-0.5 rounded border border-blue-100 bg-blue-50 px-1.5 py-0.5 text-2xs text-blue-800"
+                            className="inline-flex items-baseline gap-0.5 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                             title={`${w.start.toFixed(2)}s – ${w.end.toFixed(2)}s`}
                         >
                             {w.word}
@@ -1472,7 +1479,7 @@ function StoryboardDetail({ state }: { state: PipelineState }) {
     }
     return (
         <div className="space-y-2">
-            <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="text-caption font-medium text-muted-foreground">
                 {t('storyboard.scenesMapped', { count: scenes.length })}
             </div>
             <ol className="space-y-1.5">
@@ -1482,7 +1489,7 @@ function StoryboardDetail({ state }: { state: PipelineState }) {
                             <span className="font-mono tabular-nums text-muted-foreground">
                                 {String(s.index + 1).padStart(2, '0')}
                             </span>
-                            <span className="rounded bg-muted px-1.5 py-0.5 text-2xs font-medium uppercase tracking-wider text-foreground">
+                            <span className="rounded bg-muted px-1.5 py-0.5 text-2xs font-medium capitalize text-foreground">
                                 {s.shotType.replace(/_/g, ' ')}
                             </span>
                             <span className="ml-auto tabular-nums text-muted-foreground">
@@ -1532,7 +1539,7 @@ function FilmingDetail({ state }: { state: PipelineState }) {
         <div className="space-y-3">
             {total > 0 ? (
                 <div>
-                    <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="text-caption font-medium text-muted-foreground">
                         {isWrapped ? t('filming.scenesWrapped') : t('filming.scenesFilmed')}
                     </div>
                     <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
@@ -1582,13 +1589,13 @@ function SceneDetail({
         <div className="space-y-4">
             {/* Header row: shot type + duration / time range + v3 chips */}
             <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded bg-muted px-2 py-1 text-2xs font-medium uppercase tracking-wider text-foreground">
+                <span className="rounded bg-muted px-2 py-1 text-2xs font-medium capitalize text-foreground">
                     {scene.shotType.replace(/_/g, ' ')}
                 </span>
                 {scene.intentRole && (
                     <span
                         title={t('sceneDetail.intentRoleTitle', { value: scene.intentRole })}
-                        className="rounded bg-sky-50 px-2 py-1 text-2xs font-medium uppercase tracking-wider text-sky-700"
+                        className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium capitalize text-neutral-700"
                     >
                         {scene.intentRole}
                     </span>
@@ -1598,7 +1605,7 @@ function SceneDetail({
                         title={t('sceneDetail.backgroundTreatmentTitle', {
                             value: scene.backgroundTreatment,
                         })}
-                        className="rounded bg-slate-100 px-2 py-1 text-2xs font-medium uppercase tracking-wider text-slate-700"
+                        className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                     >
                         {t('sceneDetail.bgPrefix')} {scene.backgroundTreatment.replace(/_/g, ' ')}
                     </span>
@@ -1606,25 +1613,25 @@ function SceneDetail({
                 {scene.transitionIn && (
                     <span
                         title={t('sceneDetail.transitionInTitle', { value: scene.transitionIn })}
-                        className="rounded bg-violet-50 px-2 py-1 text-2xs font-medium uppercase tracking-wider text-violet-700"
+                        className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium capitalize text-neutral-700"
                     >
                         ↗ {scene.transitionIn.replace(/_/g, ' ')}
                     </span>
                 )}
                 {isAiVideoScene && (
                     <span
-                        className="rounded bg-violet-100 px-2 py-1 text-2xs font-semibold uppercase tracking-wider text-violet-700"
+                        className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                         title={t('sceneDetail.aiVideoTitle')}
                     >
-                        ✨ {t('sceneDetail.aiVideoBadge')}
+                        {t('sceneDetail.aiVideoBadge')}
                     </span>
                 )}
                 {isIntrinsic && (
                     <span
-                        className="rounded bg-amber-100 px-2 py-1 text-2xs font-semibold uppercase tracking-wider text-amber-700"
+                        className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                         title={t('sceneDetail.intrinsicAudioTitle')}
                     >
-                        🔇 {t('sceneDetail.intrinsicAudioBadge')}
+                        {t('sceneDetail.intrinsicAudioBadge')}
                     </span>
                 )}
                 <span className="ml-auto font-mono text-xs tabular-nums text-muted-foreground">
@@ -1634,9 +1641,9 @@ function SceneDetail({
             </div>
 
             {isAiVideoScene && (
-                <div className="rounded-md border border-violet-200 bg-violet-50/60 p-3 text-xs text-violet-900">
+                <div className="rounded-md border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-700">
                     <div className="mb-1 font-medium">{t('sceneDetail.aiVideoHeading')}</div>
-                    <div className="text-violet-700">{t('sceneDetail.aiVideoBody')}</div>
+                    <div className="text-neutral-700">{t('sceneDetail.aiVideoBody')}</div>
                 </div>
             )}
 
@@ -1663,7 +1670,7 @@ function SceneDetail({
                 current substage, the full regen log (every gate verdict), and
                 any active third-party calls. Quietly absent for legacy runs. */}
             {scene.liveDetail && (
-                <div className="rounded-md border bg-gradient-to-b from-slate-50 to-white p-3 text-xs">
+                <div className="rounded-md border bg-card p-3 text-xs">
                     <div className="mb-2 flex items-center justify-between">
                         <span className="font-medium text-foreground">
                             {t('sceneDetail.liveProgress')}
@@ -1684,7 +1691,7 @@ function SceneDetail({
                     )}
                     {scene.liveDetail.attempts && Object.keys(scene.liveDetail.attempts).length > 0 && (
                         <div className="mb-2">
-                            <div className="mb-1 text-2xs uppercase tracking-wider text-muted-foreground">
+                            <div className="mb-1 text-caption text-muted-foreground">
                                 {t('sceneDetail.regenAttempts')}
                             </div>
                             <div className="flex flex-wrap gap-1">
@@ -1701,7 +1708,7 @@ function SceneDetail({
                     )}
                     {scene.liveDetail.regenLog && scene.liveDetail.regenLog.length > 0 && (
                         <div className="mb-2">
-                            <div className="mb-1 text-2xs uppercase tracking-wider text-muted-foreground">
+                            <div className="mb-1 text-caption text-muted-foreground">
                                 {t('sceneDetail.verdictLog')}
                             </div>
                             <ol className="space-y-1">
@@ -1741,7 +1748,7 @@ function SceneDetail({
                     {scene.liveDetail.externalCalls &&
                         scene.liveDetail.externalCalls.length > 0 && (
                             <div>
-                                <div className="mb-1 text-2xs uppercase tracking-wider text-muted-foreground">
+                                <div className="mb-1 text-caption text-muted-foreground">
                                     {t('sceneDetail.externalCalls')}
                                 </div>
                                 <ul className="space-y-1">
@@ -1866,7 +1873,7 @@ function SceneDetail({
             {/* Asset links */}
             {(scene.imageUrl || scene.videoUrl) && (
                 <div className="space-y-1 text-xs">
-                    <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="text-caption font-medium text-muted-foreground">
                         {t('sceneDetail.assets')}
                     </div>
                     {scene.imageUrl && (
@@ -1905,22 +1912,22 @@ function SceneNarrationSection({ scene }: { scene: SceneSlot }) {
     if (!brief && !text && !isIntrinsic) return null;
     return (
         <section className="space-y-2">
-            <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="text-caption font-medium text-muted-foreground">
                 {t('sceneNarration.heading')}
             </div>
             {brief && (
                 <div>
-                    <div className="mb-1 text-2xs uppercase tracking-wider text-muted-foreground">
+                    <div className="mb-1 text-caption text-muted-foreground">
                         {t('sceneNarration.plannerBrief')}
                     </div>
-                    <p className="rounded-lg border bg-sky-50/40 p-2.5 text-xs leading-relaxed text-foreground">
+                    <p className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-caption leading-relaxed text-foreground">
                         {brief}
                     </p>
                 </div>
             )}
             {isIntrinsic ? (
                 <div>
-                    <div className="mb-1 text-2xs uppercase tracking-wider text-muted-foreground">
+                    <div className="mb-1 text-caption text-muted-foreground">
                         {t('sceneNarration.spokenNarration')}
                     </div>
                     <p className="rounded-lg border border-dashed bg-muted/20 p-2.5 text-xs italic text-muted-foreground">
@@ -1930,7 +1937,7 @@ function SceneNarrationSection({ scene }: { scene: SceneSlot }) {
             ) : (
                 text && (
                     <div>
-                        <div className="mb-1 text-2xs uppercase tracking-wider text-muted-foreground">
+                        <div className="mb-1 text-caption text-muted-foreground">
                             {t('sceneNarration.spokenNarration')}
                         </div>
                         <p className="rounded-lg border bg-muted/20 p-2.5 text-sm italic leading-relaxed text-foreground">
@@ -1954,7 +1961,7 @@ function ScenePerShotAudio({ scene }: { scene: SceneSlot }) {
     if (!scene.audioUrl) return null;
     return (
         <section className="space-y-1.5">
-            <div className="flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="flex items-center gap-1.5 text-caption font-medium text-muted-foreground">
                 <SpeakerHigh className="size-3" />
                 {t('perShotAudio.heading')}
                 {scene.audioDurationS != null && (
@@ -2019,7 +2026,7 @@ function SceneAiVideoSection({ scene }: { scene: SceneSlot }) {
     if (!hasTelemetry) return null;
     return (
         <section className="space-y-1.5">
-            <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="text-caption font-medium text-muted-foreground">
                 {t('aiVideoTelemetry.heading')}
             </div>
             <div className="space-y-1 rounded-md border bg-violet-50/30 p-2.5 text-2xs">
@@ -2081,7 +2088,7 @@ function SceneAiVideoSection({ scene }: { scene: SceneSlot }) {
                 )}
                 {scene.aiVideoSegments && scene.aiVideoSegments.length > 0 && (
                     <div className="mt-1.5 border-t border-violet-200/60 pt-1.5">
-                        <div className="mb-1 text-2xs uppercase tracking-wider text-muted-foreground">
+                        <div className="mb-1 text-caption text-muted-foreground">
                             {t('aiVideoTelemetry.segments', {
                                 count: scene.aiVideoSegments.length,
                             })}
@@ -2101,7 +2108,7 @@ function SceneAiVideoSection({ scene }: { scene: SceneSlot }) {
                                         </span>
                                     )}
                                     {seg.cacheHit && (
-                                        <span className="rounded bg-emerald-100 px-1 text-2xs font-medium uppercase tracking-wider text-emerald-700">
+                                        <span className="rounded bg-emerald-100 px-1 text-2xs font-medium text-emerald-700">
                                             {t('aiVideoTelemetry.cached')}
                                         </span>
                                     )}
@@ -2220,7 +2227,7 @@ function RegenerateScenePanel({
     if (!open) {
         return (
             <Button variant="default" size="sm" onClick={handleToggle} className="w-full gap-2">
-                <MagicWand className="size-3.5" />
+                <AiMark className="size-3.5" />
                 {t('regenerate.cta')}
             </Button>
         );
@@ -2229,7 +2236,7 @@ function RegenerateScenePanel({
     return (
         <div className="space-y-2 rounded-lg border bg-card p-3 shadow-sm">
             <div className="flex items-center gap-1.5">
-                <MagicWand className="size-3.5 text-indigo-600" />
+                <AiMark className="size-3.5 text-neutral-500" />
                 <span className="text-xs font-medium text-foreground">
                     {t('regenerate.heading', {
                         number: String(scene.index + 1).padStart(2, '0'),
@@ -2252,7 +2259,7 @@ function RegenerateScenePanel({
                 onChange={(e) => setPrompt(e.target.value)}
                 placeholder={t('regenerate.placeholder')}
                 disabled={phase === 'loading'}
-                className="w-full resize-none rounded-md border bg-background px-2 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-indigo-400 focus:outline-none disabled:opacity-60"
+                className="w-full resize-none rounded-md border bg-background px-2 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary-400 focus:outline-none disabled:opacity-60"
             />
 
             {phase === 'preview' ? (
@@ -2283,7 +2290,7 @@ function RegenerateScenePanel({
                     size="sm"
                     onClick={handleGenerate}
                     disabled={!prompt.trim() || phase === 'loading'}
-                    className="h-7 w-full gap-1.5 bg-indigo-600 text-2xs text-white hover:bg-indigo-700 disabled:opacity-50"
+                    className="h-7 w-full gap-1.5 bg-primary-500 text-2xs text-primary-foreground hover:bg-primary-solid-hover disabled:opacity-50"
                 >
                     {phase === 'loading' ? (
                         <>
@@ -2292,7 +2299,7 @@ function RegenerateScenePanel({
                         </>
                     ) : (
                         <>
-                            <MagicWand className="size-3" />
+                            <AiMark className="size-3" />
                             {t('regenerate.generate')}
                         </>
                     )}
@@ -2503,7 +2510,7 @@ function TalentDetail({ state }: { state: PipelineState }) {
         return (
             <div className="space-y-3">
                 <div>
-                    <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="text-caption font-medium text-muted-foreground">
                         {t('talent.takesRecorded')}
                     </div>
                     <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
@@ -2525,7 +2532,7 @@ function TalentDetail({ state }: { state: PipelineState }) {
     return (
         <div className="space-y-4">
             <div>
-                <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="text-caption font-medium text-muted-foreground">
                     {t('talent.takesInTheCan')}
                 </div>
                 <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
@@ -2616,7 +2623,7 @@ function ScoreDetail({ state }: { state: PipelineState }) {
         return (
             <div className="space-y-3">
                 <div>
-                    <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="text-caption font-medium text-muted-foreground">
                         {t('score.chunksComposed')}
                     </div>
                     <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
@@ -2638,7 +2645,7 @@ function ScoreDetail({ state }: { state: PipelineState }) {
         <div className="space-y-4">
             {audioUrl ? (
                 <div className="space-y-2">
-                    <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="text-caption font-medium text-muted-foreground">
                         {label || t('score.defaultLabel')}
                     </div>
                     <audio controls preload="none" className="w-full">

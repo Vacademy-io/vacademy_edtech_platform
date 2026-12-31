@@ -1,6 +1,6 @@
 {
     "header": {
-        "title": "Welcome — let's get your institute set up",
+        "title": "Set up your institute",
         "subtitle": "Knock these out and your dashboard fills in automatically."
     },
     "progress": "{{completed}} / {{total}}",

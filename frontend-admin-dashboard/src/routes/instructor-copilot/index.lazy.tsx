@@ -3,12 +3,10 @@ import { LayoutContainer } from '@/components/common/layout-container/layout-con
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { useEffect, useState } from 'react';
 import {
-    ChalkboardTeacher,
     Microphone,
     UploadSimple,
     Plus,
     Trash,
-    FileText,
     CheckCircle,
     Clock,
     ArrowLeft,
@@ -47,6 +45,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { format, subDays } from 'date-fns';
 import { useTranslation } from 'react-i18next';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
+import { actionName } from '@/lib/action-names';
 
 export const Route = createLazyFileRoute('/instructor-copilot/')({
     component: InstructorCopilotPage,
@@ -144,12 +146,7 @@ function InstructorCopilotPage() {
     });
 
     useEffect(() => {
-        setNavHeading(
-            <div className="flex items-center gap-2">
-                <ChalkboardTeacher size={24} className="text-primary-500" />
-                <h1 className="text-lg font-semibold">{t('navHeading')}</h1>
-            </div>
-        );
+        setNavHeading(t('navHeading'));
     }, [setNavHeading, t]);
 
     // Cooldown countdown effect
@@ -311,7 +308,7 @@ function InstructorCopilotPage() {
                     {t('back')}
                 </Button>
                 <div>
-                    <h1 className="text-xl font-bold sm:text-2xl">
+                    <h1 className="text-xl font-semibold sm:text-2xl">
                         {selectedLog?.title || t('untitledSession')}
                     </h1>
                     <p className="text-sm text-gray-500">
@@ -373,39 +370,34 @@ function InstructorCopilotPage() {
             </div>
 
             {!audioUrl ? (
-                <Card>
-                    <CardHeader>
-                        <CardTitle>
-                            {inLectureMode === 'record' ? t('recordAudio') : t('uploadAudio')}
-                        </CardTitle>
-                        <CardDescription>
-                            {inLectureMode === 'record'
-                                ? t('recordLectureDescription')
-                                : t('uploadLectureDescription')}
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        {inLectureMode === 'record' ? (
-                            <AudioRecorder onRecordingComplete={handleRecordingComplete} />
-                        ) : (
-                            <FileUploader
-                                onFileSelected={handleFileSelected}
-                                onUploadComplete={handleFileUploadComplete}
-                            />
-                        )}
+                <SectionCard
+                    title={inLectureMode === 'record' ? t('recordAudio') : t('uploadAudio')}
+                    description={
+                        inLectureMode === 'record'
+                            ? t('recordLectureDescription')
+                            : t('uploadLectureDescription')
+                    }
+                >
+                    {inLectureMode === 'record' ? (
+                        <AudioRecorder onRecordingComplete={handleRecordingComplete} />
+                    ) : (
+                        <FileUploader
+                            onFileSelected={handleFileSelected}
+                            onUploadComplete={handleFileUploadComplete}
+                        />
+                    )}
 
-                        {isProcessing && (
-                            <div className="mt-6 rounded-lg border border-blue-200 bg-blue-50 p-4">
-                                <div className="flex items-center gap-3">
-                                    <div className="size-5 animate-spin rounded-full border-b-2 border-blue-600" />
-                                    <p className="text-sm font-medium text-blue-800">
-                                        {processingStatus}
-                                    </p>
-                                </div>
+                    {isProcessing && (
+                        <div className="mt-6 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
+                            <div className="flex items-center gap-3">
+                                <div className="size-5 animate-spin rounded-full border-b-2 border-primary-500" />
+                                <p className="text-sm font-medium text-neutral-900">
+                                    {processingStatus}
+                                </p>
                             </div>
-                        )}
-                    </CardContent>
-                </Card>
+                        </div>
+                    )}
+                </SectionCard>
             ) : (
                 <div className="space-y-6">
                     <Card>
@@ -415,10 +407,10 @@ function InstructorCopilotPage() {
                                     <div className="space-y-4">
                                         <AudioPlayer audioUrl={audioUrl} />
                                         {isGenerating && (
-                                            <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
+                                            <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
                                                 <div className="flex items-center gap-3">
-                                                    <div className="size-5 animate-spin rounded-full border-b-2 border-blue-600" />
-                                                    <p className="text-sm font-medium text-blue-800">
+                                                    <div className="size-5 animate-spin rounded-full border-b-2 border-primary-500" />
+                                                    <p className="text-sm font-medium text-neutral-900">
                                                         {t('generatingContent')}
                                                     </p>
                                                 </div>
@@ -497,6 +489,7 @@ function InstructorCopilotPage() {
                             </CardContent>
                             <CardFooter className="flex justify-between border-t p-4">
                                 <Button
+                                    title={actionName('delete')}
                                     variant="ghost"
                                     size="sm"
                                     className="text-red-500 hover:bg-red-50 hover:text-red-700"
@@ -512,11 +505,7 @@ function InstructorCopilotPage() {
                     ))}
                 </div>
             ) : (
-                <div className="flex flex-col items-center justify-center rounded-lg border border-dashed py-12 text-center text-gray-500">
-                    <FileText size={48} className="mb-4 text-gray-300" />
-                    <p className="text-lg font-medium">{t('noSessionsYet')}</p>
-                    <p className="text-sm">{t('startSessionToSeeLogs')}</p>
-                </div>
+                <EmptyState title={t('noSessionsYet')} description={t('startSessionToSeeLogs')} />
             )}
         </div>
     );
@@ -528,28 +517,28 @@ function InstructorCopilotPage() {
                 <meta name="description" content={t('pageDescription')} />
             </Helmet>
 
-            <div className="space-y-8 px-4 py-0 lg:px-0">
+            <div className="space-y-4">
+                <PageHeader title={t('navHeading')} />
                 {/* Main Tabs */}
-                <div className="flex items-center justify-center">
+                <div>
                     <Tabs
                         value={activeTab}
                         onValueChange={(v) => setActiveTab(v as any)}
                         className="w-full"
                     >
-                        <TabsList className="grid w-full grid-cols-2 lg:mx-auto lg:w-[400px]">
+                        <TabsList variant="line">
                             <TabsTrigger value="lecture">{t('tabs.lecture')}</TabsTrigger>
                             <TabsTrigger value="assessment">{t('tabs.assessment')}</TabsTrigger>
                         </TabsList>
 
-                        <TabsContent value="assessment" className="mt-8 text-center">
-                            <div className="flex flex-col items-center justify-center rounded-lg border border-dashed py-12 text-center text-gray-500">
-                                <FileText size={48} className="mb-4 text-gray-300" />
-                                <p className="text-lg font-medium">{t('assessmentTools')}</p>
-                                <p className="text-sm">{t('comingSoon')}</p>
-                            </div>
+                        <TabsContent value="assessment" className="mt-5">
+                            <EmptyState
+                                title={t('assessmentTools')}
+                                description={t('comingSoon')}
+                            />
                         </TabsContent>
 
-                        <TabsContent value="lecture" className="mt-8">
+                        <TabsContent value="lecture" className="mt-5">
                             {/* If viewing a selected log (from history or just created), show detail view irrespective of current dashboard state,
                                  UNLESS we are in the 'creation' flow which handles its own view */}
                             {selectedLog ? (

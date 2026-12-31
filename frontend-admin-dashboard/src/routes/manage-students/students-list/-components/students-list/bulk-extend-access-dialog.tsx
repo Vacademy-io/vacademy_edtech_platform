@@ -183,7 +183,7 @@ export const BulkExtendAccessDialog = ({
                     <div className="ml-6 mt-1 flex flex-col gap-1">
                         <label
                             htmlFor="bulk-days"
-                            className="text-2xs font-medium text-neutral-600"
+                            className="text-caption font-medium text-neutral-600"
                         >
                             {t('config.daysToAdd')}
                         </label>
@@ -202,7 +202,7 @@ export const BulkExtendAccessDialog = ({
                     <div className="ml-6 mt-1 flex flex-col gap-1">
                         <label
                             htmlFor="bulk-expiry"
-                            className="text-2xs font-medium text-neutral-600"
+                            className="text-caption font-medium text-neutral-600"
                         >
                             {t('config.newExpiryDate')}
                         </label>
@@ -277,12 +277,12 @@ export const BulkExtendAccessDialog = ({
                             {r.learner_name || r.user_id}
                         </p>
                         <span
-                            className={`shrink-0 rounded-full px-2 py-0.5 text-2xs font-medium ${
+                            className={`shrink-0 rounded-full px-2 py-0.5 text-caption font-medium ${
                                 r.status === 'UPDATED'
-                                    ? 'bg-success-50 text-success-600'
+                                    ? 'bg-success-50 text-success-700'
                                     : r.status === 'SKIPPED'
-                                      ? 'bg-neutral-100 text-neutral-500'
-                                      : 'bg-danger-50 text-danger-600'
+                                      ? 'bg-neutral-100 text-neutral-700'
+                                      : 'bg-danger-50 text-danger-700'
                             }`}
                         >
                             {r.status}

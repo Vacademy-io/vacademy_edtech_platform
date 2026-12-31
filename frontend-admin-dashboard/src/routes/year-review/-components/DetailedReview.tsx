@@ -182,9 +182,7 @@ function Block({ block, color }: { block: DetailBlock; color: string }) {
                         className="mt-0.5 size-5 shrink-0 text-danger-600"
                     />
                     <div>
-                        <h3 className="text-subtitle font-semibold text-neutral-700">
-                            {block.title}
-                        </h3>
+                        <h3 className="text-title text-neutral-900">{block.title}</h3>
                         <p className="mt-1 max-w-prose text-body text-neutral-600">{block.text}</p>
                     </div>
                 </div>
@@ -236,9 +234,7 @@ function Block({ block, color }: { block: DetailBlock; color: string }) {
                             </span>
                             <div className="flex min-w-0 flex-1 flex-col gap-x-6 gap-y-2 sm:flex-row sm:justify-between">
                                 <div className="max-w-prose">
-                                    <h3 className="text-subtitle font-semibold text-neutral-700">
-                                        {item.title}
-                                    </h3>
+                                    <h3 className="text-title text-neutral-900">{item.title}</h3>
                                     <p className="text-body text-neutral-600">{item.text}</p>
                                 </div>
                                 <p className="shrink-0 text-caption text-neutral-500 sm:w-40 sm:text-end">

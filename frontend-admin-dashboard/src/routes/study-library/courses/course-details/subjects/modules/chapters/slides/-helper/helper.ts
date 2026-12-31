@@ -48,6 +48,7 @@ const mountRichText = async (htmlString: string) => {
     // app-wide) strips borders/markers/margins and the PDF comes out unformatted.
     const tempDiv: HTMLElement = document.createElement('div');
     tempDiv.className = 'rich-text-content';
+    tempDiv.setAttribute('data-pdf-page', '');
     tempDiv.innerHTML = sanitizeContentHtml(htmlString);
 
     // Pre-process images

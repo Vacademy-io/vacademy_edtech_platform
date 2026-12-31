@@ -6,7 +6,7 @@
         },
         "conversionRate": {
             "label": "Конверсия деңгейі",
-            "sub": "{{total}} ішінен {{converted}} түрленді"
+            "sub": "{{converted}} қабылдау · {{total}} жаңа лид"
         },
         "avgResponseTime": {
             "label": "Орташа жауап уақыты",
@@ -28,10 +28,11 @@
     },
     "trend": {
         "title": "Күнделікті динамика",
-        "submittedLegend": "Жіберілген",
-        "convertedLegend": "Түрлендірілген (осы лидтерден)",
+        "submittedLegend": "Жаңа лидтер",
+        "convertedLegend": "Қабылдаулар",
         "noData": "Деректер жоқ",
-        "ariaLabel": "Күн сайынғы жіберілген және түрлендірілген лидтер"
+        "ariaLabel": "Күн сайынғы жаңа лидтер мен қабылдаулар",
+        "empty": "Осы күндері жаңа лидтер де, қабылдаулар да жоқ."
     },
     "breakdown": {
         "bySource": "Көз бойынша",

@@ -1,11 +1,10 @@
 import { useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { ListBullets, MagnifyingGlass } from '@phosphor-icons/react';
+import { ListBullets } from '@phosphor-icons/react';
 import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { MyTable, type TableData } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
-import { MyInput } from '@/components/design-system/input';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
@@ -22,14 +21,15 @@ import {
 import type { AssessmentDashboardRow, AssessmentStatus } from '../-services/assessment-dashboard';
 import { playModeKey } from '../-utils/assessment-dashboard-utils';
 import { METER_TONE, TONE_TEXT } from './dashboard-highlights';
+import { SearchField } from '@/components/design-system/search-field';
 
 const PAGE_SIZE = 10;
 
 export const STATUS_STYLE: Record<AssessmentStatus, { pill: string; dot: string }> = {
-    LIVE: { pill: 'bg-danger-50 text-danger-600', dot: 'bg-danger-500 animate-pulse' },
+    LIVE: { pill: 'bg-danger-50 text-danger-700', dot: 'bg-danger-500 animate-pulse' },
     UPCOMING: { pill: 'bg-info-50 text-info-700', dot: 'bg-info-500' },
     CLOSED: { pill: 'bg-success-50 text-success-700', dot: 'bg-success-500' },
-    OPEN: { pill: 'bg-primary-50 text-primary-600', dot: 'bg-primary-500' },
+    OPEN: { pill: 'bg-primary-50 text-primary-700', dot: 'bg-primary-500' },
 };
 
 /** Client-side page of an already-loaded list, in MyTable's shape. */
@@ -158,7 +158,7 @@ export function AssessmentsTable({
                     return (
                         <span
                             className={cn(
-                                'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-caption font-semibold',
+                                'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-caption font-medium',
                                 style.pill
                             )}
                         >
@@ -176,7 +176,7 @@ export function AssessmentsTable({
                     const r = row.original;
                     if (r.status === 'UPCOMING' || r.participation_rate === null) {
                         return (
-                            <span className="text-neutral-400">
+                            <span className="text-neutral-500">
                                 {r.status === 'UPCOMING' ? EMPTY_VALUE : formatCount(r.attempted)}
                             </span>
                         );
@@ -217,7 +217,7 @@ export function AssessmentsTable({
                             <span className={cn('font-semibold', TONE_TEXT[rateTone(r.avg_score)])}>
                                 {formatRate(r.avg_score)}
                             </span>
-                            <span className="whitespace-nowrap text-caption text-neutral-400">
+                            <span className="whitespace-nowrap text-caption text-neutral-500">
                                 {t('table.range', {
                                     low: formatRate(r.lowest_score),
                                     high: formatRate(r.highest_score),
@@ -312,22 +312,14 @@ export function AssessmentsTable({
                             ))}
                         </TabsList>
                     </Tabs>
-                    <div className="relative w-full sm:w-64">
-                        <MagnifyingGlass
-                            size={16}
-                            className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-neutral-400"
-                        />
-                        <MyInput
-                            input={search}
-                            inputPlaceholder={t('table.search')}
-                            onChangeFunction={(e) => {
-                                setSearch(e.target.value);
-                                setPage(0);
-                            }}
-                            size="medium"
-                            className="w-full pl-9"
-                        />
-                    </div>
+                    <SearchField
+                        value={search}
+                        placeholder={t('table.search')}
+                        onChange={(e) => {
+                            setSearch(e.target.value);
+                            setPage(0);
+                        }}
+                    />
                 </div>
             }
         >

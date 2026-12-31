@@ -10,6 +10,7 @@
  * settings/-components/Payment/utils/utils.ts) — see the shared i18n rollout guide.
  */
 import i18next from 'i18next';
+import { formatDate, formatTime } from '@/lib/formatters';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -47,20 +48,14 @@ export function formatDayLabel(timestamp?: string, now: Date = new Date()): stri
     if (daysAgo > 1 && daysAgo < 7)
         return d.toLocaleDateString(i18next.language, { weekday: 'long' });
 
-    return d.toLocaleDateString(i18next.language, {
-        day: 'numeric',
-        month: 'long',
-        // A future-dated row (clock skew) falls here too, and reads as a plain date rather than
-        // as a lie about which day it was.
-        ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
-    });
+    return formatDate(d, { year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric', month: 'long' });
 }
 
 /** Clock time on a single message bubble. */
 export function formatMessageTime(timestamp?: string): string {
     const d = parse(timestamp);
     return d
-        ? d.toLocaleTimeString(i18next.language, { hour: '2-digit', minute: '2-digit' })
+        ? formatTime(d)
         : '';
 }
 
@@ -75,16 +70,12 @@ export function formatConversationTime(timestamp?: string, now: Date = new Date(
 
     const daysAgo = calendarDaysAgo(d, now);
     if (daysAgo === 0)
-        return d.toLocaleTimeString(i18next.language, { hour: '2-digit', minute: '2-digit' });
+        return formatTime(d);
     if (daysAgo === 1) return i18next.t('communicationDayLabels:yesterday');
     if (daysAgo > 1 && daysAgo < 7)
         return d.toLocaleDateString(i18next.language, { weekday: 'short' });
 
-    return d.toLocaleDateString(i18next.language, {
-        day: 'numeric',
-        month: 'short',
-        ...(d.getFullYear() === now.getFullYear() ? {} : { year: '2-digit' }),
-    });
+    return formatDate(d, { year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
 }
 
 export interface MessageDayGroup<T> {

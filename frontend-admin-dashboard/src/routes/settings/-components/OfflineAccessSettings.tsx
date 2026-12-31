@@ -5,17 +5,16 @@ import { z } from 'zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { MyInput } from '@/components/design-system/input';
 import { MyButton } from '@/components/design-system/button';
-import { CloudArrowDown } from '@phosphor-icons/react';
 import {
     getOfflineAccessSettings,
     saveOfflineAccessSettings,
 } from '@/services/offline-access';
 import { DEFAULT_OFFLINE_ACCESS_SETTINGS } from '@/types/offline-access';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const offlineAccessSchema = z.object({
     enabled: z.boolean(),
@@ -63,14 +62,9 @@ export default function OfflineAccessSettings() {
     const enabled = form.watch('enabled');
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <CloudArrowDown className="size-5 text-primary-500" />
-                    {t('title')}
-                </CardTitle>
-            </CardHeader>
-            <CardContent>
+        <SectionCard
+            title={t('title')}
+        >
                 <Form {...form}>
                     <form
                         onSubmit={form.handleSubmit((values) => save(values))}
@@ -159,7 +153,6 @@ export default function OfflineAccessSettings() {
                         </div>
                     </form>
                 </Form>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }

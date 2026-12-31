@@ -7,7 +7,6 @@ import type { TimelineEvent } from '@/routes/admissions/-services/timeline-servi
 import { cn } from '@/lib/utils';
 import {
     ClipboardText,
-    ClockCounterClockwise,
     NotePencil,
     ArrowsClockwise,
     User,
@@ -224,7 +223,6 @@ export const StudentFullHistory = ({ studentUserId }: StudentFullHistoryProps) =
     if (!data || data.content.length === 0) {
         return (
             <ProfileEmpty
-                icon={ClipboardText}
                 title={t('empty.title')}
                 hint={t('empty.hint')}
             />
@@ -241,8 +239,6 @@ export const StudentFullHistory = ({ studentUserId }: StudentFullHistoryProps) =
                 eyebrow={t('hero.eyebrow')}
                 title={t('hero.eventCount', { count: totalCount })}
                 subtitle={dateRange || undefined}
-                icon={ClockCounterClockwise}
-                tone="primary"
             />
 
             {/* Filter chips */}
@@ -256,7 +252,6 @@ export const StudentFullHistory = ({ studentUserId }: StudentFullHistoryProps) =
             {/* Timeline grouped by date bucket */}
             {filteredEvents.length === 0 ? (
                 <ProfileEmpty
-                    icon={ClipboardText}
                     title={t('filteredEmpty.title')}
                     hint={t('filteredEmpty.hint')}
                 />
@@ -267,10 +262,10 @@ export const StudentFullHistory = ({ studentUserId }: StudentFullHistoryProps) =
                         if (!items.length) return null;
                         return (
                             <div key={bucket} className="flex flex-col gap-2">
-                                <span className="text-xs font-semibold uppercase tracking-wide text-neutral-400">
+                                <span className="text-caption font-medium text-neutral-500">
                                     {bucketLabels[bucket]}
                                 </span>
-                                <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
+                                <div className="rounded-lg border border-neutral-200 bg-white p-4">
                                     <ProfileTimeline items={items} />
                                 </div>
                             </div>
@@ -282,7 +277,7 @@ export const StudentFullHistory = ({ studentUserId }: StudentFullHistoryProps) =
             {/* Pagination */}
             {data.totalPages > 1 && (
                 <div className="flex items-center justify-between border-t border-neutral-100 pt-3">
-                    <span className="text-xs text-neutral-400">
+                    <span className="text-xs text-neutral-500">
                         {t('pagination.pageOf', { current: page + 1, total: data.totalPages })}
                     </span>
                     <div className="flex gap-1.5">

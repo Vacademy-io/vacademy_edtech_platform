@@ -21,7 +21,7 @@
         "hardTerminate": {
             "label": "Baja definitiva",
             "description": "— Revocación inmediata del acceso. Estado → TERMINATED",
-            "cannotUndo": "⚠ No se puede deshacer"
+            "cannotUndo": "No se puede deshacer"
         },
         "reason": {
             "label": "Motivo de la baja",
@@ -76,9 +76,9 @@
         "previewButton_one": "Vista previa ({{count}} curso)",
         "previewButton_many": "Vista previa ({{count}} de cursos)",
         "previewButton_other": "Vista previa ({{count}} cursos)",
-        "back": "← Atrás",
+        "back": "Atrás",
         "removing": "Eliminando...",
-        "confirmRemoval": "✓ Confirmar baja",
+        "confirmRemoval": "Confirmar baja",
         "done": "Hecho"
     },
     "toasts": {

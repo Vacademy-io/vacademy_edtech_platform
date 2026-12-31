@@ -87,10 +87,10 @@ describe('LiveSessionParticipantsTab inside the step-2 form', () => {
     it('filter chip opens its popover without submitting the form', () => {
         const { outerSubmit } = setup();
         const chip = screen.getByText('Gender').closest('button')!;
-        expect(chip.type).toBe('submit');
+        expect(chip.type).toBe('button');
         fireEvent.click(chip);
         expect(outerSubmit).not.toHaveBeenCalled();
-        expect(screen.getByPlaceholderText('Search')).toBeInTheDocument();
+        expect(screen.getByRole('combobox')).toBeInTheDocument();
     });
 
     it('typeless MyButton keeps its own onClick but no longer submits', () => {

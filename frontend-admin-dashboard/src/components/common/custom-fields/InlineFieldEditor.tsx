@@ -59,7 +59,7 @@ export const InlineFieldEditor = ({
         >
             {!hideName && (
             <div className="flex flex-col gap-1">
-                <h1 className="text-caption text-neutral-500">Field name</h1>
+                <p className="text-caption text-neutral-500">Field name</p>
                 <MyInput
                     inputType="text"
                     inputPlaceholder="Field name"
@@ -78,7 +78,7 @@ export const InlineFieldEditor = ({
 
             {showOptions && (
                 <div className="flex flex-col gap-2">
-                    <h1 className="text-caption text-neutral-500">Options</h1>
+                    <p className="text-caption text-neutral-500">Options</p>
                     <p className="text-caption text-neutral-500">
                         Commas aren&apos;t allowed in option values.
                     </p>

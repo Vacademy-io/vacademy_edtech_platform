@@ -91,20 +91,13 @@ export function DashboardFilters({
                     onValueChange={onRangeTab}
                     aria-label={t('filters.rangeLabel')}
                 >
-                    <TabsList className="h-auto flex-wrap justify-start border border-neutral-200 bg-white p-1 shadow-sm">
+                    <TabsList className="h-auto flex-wrap justify-start">
                         {DASHBOARD_PRESETS.map((preset) => (
-                            <TabsTrigger
-                                key={preset}
-                                value={preset}
-                                className="px-3 py-1.5 text-body data-[state=active]:bg-primary-500 data-[state=active]:text-white data-[state=active]:shadow-sm"
-                            >
+                            <TabsTrigger key={preset} value={preset}>
                                 {t(`presets.${preset}`)}
                             </TabsTrigger>
                         ))}
-                        <TabsTrigger
-                            value={CUSTOM}
-                            className="gap-1.5 px-3 py-1.5 text-body data-[state=active]:bg-primary-500 data-[state=active]:text-white data-[state=active]:shadow-sm"
-                        >
+                        <TabsTrigger value={CUSTOM}>
                             <CalendarBlank size={16} />
                             {t('presets.custom')}
                         </TabsTrigger>
@@ -160,12 +153,12 @@ export function DashboardFilters({
             </div>
 
             {customOpen && (
-                <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm sm:flex-row sm:items-end">
+                <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-3 sm:flex-row sm:items-end">
                     <div className="flex-1">
                         <MyInput
                             inputType="date"
                             label={t('filters.startDate')}
-                            labelStyle="text-caption"
+                            labelStyle="text-caption text-neutral-600"
                             input={draftStart}
                             max={draftEnd || undefined}
                             onChangeFunction={(e) => setDraftStart(e.target.value)}
@@ -177,7 +170,7 @@ export function DashboardFilters({
                         <MyInput
                             inputType="date"
                             label={t('filters.endDate')}
-                            labelStyle="text-caption"
+                            labelStyle="text-caption text-neutral-600"
                             input={draftEnd}
                             min={draftStart || undefined}
                             onChangeFunction={(e) => setDraftEnd(e.target.value)}

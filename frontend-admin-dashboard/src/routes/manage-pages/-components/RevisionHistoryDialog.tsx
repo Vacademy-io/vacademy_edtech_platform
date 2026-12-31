@@ -9,7 +9,7 @@ import {
     Dialog, DialogContent, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { CircleNotch, ClockCounterClockwise } from '@phosphor-icons/react';
+import { CircleNotch } from '@phosphor-icons/react';
 import { useToast } from '@/hooks/use-toast';
 import { formatDateTime } from '@/lib/formatters';
 import {
@@ -64,7 +64,6 @@ export const RevisionHistoryDialog = ({
             <DialogContent className="max-w-md">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <ClockCounterClockwise className="size-4" />
                         Version history
                     </DialogTitle>
                 </DialogHeader>
@@ -73,7 +72,7 @@ export const RevisionHistoryDialog = ({
                         <CircleNotch className="size-5 animate-spin text-gray-400" />
                     </div>
                 ) : !revisions?.length ? (
-                    <p className="py-6 text-center text-sm text-gray-400">
+                    <p className="py-6 text-center text-sm text-neutral-500">
                         No versions yet — versions appear once you save or publish.
                     </p>
                 ) : (
@@ -87,17 +86,17 @@ export const RevisionHistoryDialog = ({
                                             {r.status === 'DRAFT' ? 'Draft' : 'Published'}
                                         </span>
                                         {r.id === liveRevisionId && (
-                                            <span className="ms-2 rounded-full bg-green-100 px-1.5 py-0.5 text-caption font-semibold text-green-700">
+                                            <span className="ms-2 rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
                                                 {t('history.liveNow')}
                                             </span>
                                         )}
                                     </p>
-                                    <p className="text-caption text-gray-400">
+                                    <p className="text-caption text-neutral-500">
                                         {sourceLabel(r.source)}
                                         {r.updated_at ? ` · ${formatDateTime(r.updated_at)}` : ''}
                                     </p>
                                     {r.status === 'DRAFT' && r.created_at && (
-                                        <p className="text-caption text-gray-400">
+                                        <p className="text-caption text-neutral-500">
                                             {t('history.draftStarted', {
                                                 date: formatDateTime(r.created_at),
                                             })}

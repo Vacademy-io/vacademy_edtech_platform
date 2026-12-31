@@ -69,7 +69,7 @@ function SettingsPopover({
         <Popover>
             <PopoverTrigger asChild>
                 <MyButton type="button" buttonType="secondary" scale="medium">
-                    <GearSix className="me-1 size-4" aria-hidden />
+                    <GearSix className="size-4" aria-hidden />
                     {t('topbar.settings')}
                 </MyButton>
             </PopoverTrigger>
@@ -165,7 +165,7 @@ export function EditorTopBar({
             <div className="flex flex-wrap items-center gap-2">
                 <SettingsPopover settings={settings} onChange={onSettings} />
                 <MyButton type="button" buttonType="secondary" scale="medium" onClick={onVersions}>
-                    <ClockCounterClockwise className="me-1 size-4" aria-hidden />
+                    <ClockCounterClockwise className="size-4" aria-hidden />
                     {t('topbar.versions')}
                 </MyButton>
                 <MyButton

@@ -54,12 +54,13 @@ const SelectField: React.FC<SelectFieldProps> = ({
                     }
                 >
                     <FormLabel
-                        className={
-                            labelStyle ? cn('flex items-center', labelStyle) : 'w-full sm:w-80'
-                        }
+                        className={cn(
+                            selectFieldForInvite && !labelStyle ? 'w-full sm:w-80' : 'block',
+                            labelStyle
+                        )}
                     >
                         {label}
-                        {required && <span className="text-red-500">*</span>}
+                        {required && <span className="ms-0.5 text-danger-600">*</span>}
                     </FormLabel>
                     <FormControl>
                         <Select

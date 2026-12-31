@@ -8,8 +8,6 @@ import {
     Copy,
     DownloadSimple,
     LinkSimple,
-    MagnifyingGlass,
-    MapPin,
     PencilSimple,
     Plus,
     UsersThree,
@@ -31,7 +29,6 @@ import { MyDropdown } from '@/components/design-system/dropdown';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyPagination } from '@/components/design-system/pagination';
-import { Input } from '@/components/ui/input';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import createSubOrgRegistrationLink from '@/routes/manage-students/invite/-utils/createSubOrgRegistrationLink';
@@ -48,10 +45,13 @@ import {
 } from '../../-services/sub-org-registration-services';
 import { RegistrationLinkCreateModal } from './registration-link-create-modal';
 import { MultiSelectFilter } from '@/components/shared/leads/multi-select-filter';
-import { humanizeStatus, statusToneClass } from '../../-utils/status-display';
+import { humanizeStatus, statusTone } from '../../-utils/status-display';
 import { buildCsv, downloadCsv, formatDate } from '../../-utils/list-export';
 import { getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
+import { StatusPill } from '@/components/design-system/status-chips';
 
 /** Distinct facet values → MultiSelectFilter options (value === label; searchable by label). */
 const toFilterOptions = (values: string[] | undefined) =>
@@ -67,7 +67,7 @@ const hasKycStep = (template: RegistrationTemplateListItem) =>
 
 // The registration statuses the dialog can filter by — mirrors the backend
 // SubOrgRegistrationStatus enum. Labels + colours are DERIVED (humanizeStatus /
-// statusToneClass), so nothing is duplicated per value.
+// statusTone), so nothing is duplicated per value.
 const REGISTRATION_STATUS_VALUES = ['DRAFT', 'OTP_VERIFIED', 'PENDING_PAYMENT', 'COMPLETED', 'FAILED'];
 const LINK_STATUS_VALUES = ['ACTIVE', 'INACTIVE'];
 const LINK_TYPE_VALUES = ['PAID', 'FREE'];
@@ -233,15 +233,11 @@ export function RegistrationLinksTab() {
         <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-1 flex-wrap items-center gap-2">
-                    <div className="relative min-w-0 flex-1 sm:max-w-xs">
-                        <MagnifyingGlass className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                        <Input
-                            value={linkSearch}
-                            onChange={(e) => setLinkSearch(e.target.value)}
-                            placeholder={t('filters.searchPlaceholder')}
-                            className="h-9 pl-8"
-                        />
-                    </div>
+                    <SearchField
+                        value={linkSearch}
+                        onChange={(e) => setLinkSearch(e.target.value)}
+                        placeholder={t('filters.searchPlaceholder')}
+                    />
                     <MyDropdown
                         currentValue={
                             linkStatusFilter === 'ACTIVE'
@@ -287,12 +283,12 @@ export function RegistrationLinksTab() {
                         setIsCreateModalOpen(true);
                     }}
                 >
-                    <Plus className="mr-2 size-4" />
+                    <Plus className="size-4" />
                     {t('actions.createLink')}
                 </MyButton>
             </div>
 
-            <div className="rounded-md border">
+            <div className="rounded-xl border border-neutral-200">
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -307,22 +303,22 @@ export function RegistrationLinksTab() {
                     <TableBody>
                         {filteredTemplates.length === 0 ? (
                             <TableRow>
-                                <TableCell colSpan={6} className="h-24 text-center">
-                                    <div className="flex flex-col items-center justify-center gap-2 text-neutral-500">
-                                        <LinkSimple className="size-8 opacity-50" />
-                                        {hasLinkFilters ? (
-                                            <p>{t('empty.noMatchFilters')}</p>
-                                        ) : (
-                                            <>
-                                                <p>{t('empty.noLinksYet')}</p>
-                                                <p className="text-xs text-neutral-400">
-                                                    {t('empty.createOneHint', {
-                                                        term: subOrgTermPlural.toLowerCase(),
-                                                    })}
-                                                </p>
-                                            </>
-                                        )}
-                                    </div>
+                                <TableCell colSpan={6}>
+                                    <EmptyState
+                                        compact
+                                        title={
+                                            hasLinkFilters
+                                                ? t('empty.noMatchFilters')
+                                                : t('empty.noLinksYet')
+                                        }
+                                        description={
+                                            hasLinkFilters
+                                                ? undefined
+                                                : t('empty.createOneHint', {
+                                                      term: subOrgTermPlural.toLowerCase(),
+                                                  })
+                                        }
+                                    />
                                 </TableCell>
                             </TableRow>
                         ) : (
@@ -428,9 +424,9 @@ export function RegistrationLinksTab() {
                                                     disable={editDetailMutation.isPending}
                                                 >
                                                     {isRowLoadingDetail ? (
-                                                        <CircleNotch className="mr-1 size-3.5 animate-spin" />
+                                                        <CircleNotch className="size-3.5 animate-spin" />
                                                     ) : (
-                                                        <PencilSimple className="mr-1 size-3.5" />
+                                                        <PencilSimple className="size-3.5" />
                                                     )}
                                                     {t('actions.edit')}
                                                 </MyButton>
@@ -441,7 +437,7 @@ export function RegistrationLinksTab() {
                                                         setRegistrationsTemplate(template)
                                                     }
                                                 >
-                                                    <UsersThree className="mr-1 size-3.5" />
+                                                    <UsersThree className="size-3.5" />
                                                     {t('actions.view')}
                                                 </MyButton>
                                             </div>
@@ -646,15 +642,11 @@ function RegistrationsDialog({
                     filter only appears when there is data to filter on. */}
                 <div className="rounded-lg border bg-neutral-50 p-3">
                     <div className="flex flex-wrap items-center gap-2">
-                        <div className="relative min-w-0 flex-1 sm:max-w-xs">
-                            <MagnifyingGlass className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                            <Input
-                                value={searchInput}
-                                onChange={(e) => setSearchInput(e.target.value)}
-                                placeholder={t('dialog.searchPlaceholder')}
-                                className="h-9 pl-8"
-                            />
-                        </div>
+                        <SearchField
+                            value={searchInput}
+                            onChange={(e) => setSearchInput(e.target.value)}
+                            placeholder={t('dialog.searchPlaceholder')}
+                        />
                         <MyDropdown
                             currentValue={
                                 statusFilter ? humanizeStatus(statusFilter) : t('filters.allStatuses')
@@ -671,12 +663,11 @@ function RegistrationsDialog({
                         {cityOptions.length > 0 && (
                             <MultiSelectFilter
                                 label={t('dialog.cityLabel')}
-                                icon={<MapPin className="size-4 text-neutral-400" />}
                                 options={cityOptions}
                                 selected={cityFilter}
                                 onChange={setCityFilter}
                                 placeholder={t('dialog.searchCityPlaceholder')}
-                                widthClass="w-36"
+                                widthClass="w-auto max-w-52"
                             />
                         )}
                         {stateOptions.length > 0 && (
@@ -686,7 +677,7 @@ function RegistrationsDialog({
                                 selected={stateFilter}
                                 onChange={setStateFilter}
                                 placeholder={t('dialog.searchStatePlaceholder')}
-                                widthClass="w-36"
+                                widthClass="w-auto max-w-52"
                             />
                         )}
                         {pincodeOptions.length > 0 && (
@@ -696,7 +687,7 @@ function RegistrationsDialog({
                                 selected={pincodeFilter}
                                 onChange={setPincodeFilter}
                                 placeholder={t('dialog.searchPincodePlaceholder')}
-                                widthClass="w-36"
+                                widthClass="w-auto max-w-52"
                             />
                         )}
                         {customFieldFacets.map((field) => (
@@ -709,7 +700,7 @@ function RegistrationsDialog({
                                 placeholder={t('dialog.searchFieldPlaceholder', {
                                     field: field.label.toLowerCase(),
                                 })}
-                                widthClass="w-40"
+                                widthClass="w-auto max-w-52"
                             />
                         ))}
                     </div>
@@ -721,7 +712,7 @@ function RegistrationsDialog({
                         <div className="flex items-center gap-2">
                             {hasActiveFilters && (
                                 <MyButton buttonType="secondary" scale="small" onClick={clearFilters}>
-                                    <X className="mr-1 size-3.5" />
+                                    <X className="size-3.5" />
                                     {t('dialog.clear')}
                                 </MyButton>
                             )}
@@ -732,9 +723,9 @@ function RegistrationsDialog({
                                 disable={isExporting || totalElements === 0}
                             >
                                 {isExporting ? (
-                                    <CircleNotch className="mr-1 size-3.5 animate-spin" />
+                                    <CircleNotch className="size-3.5 animate-spin" />
                                 ) : (
-                                    <DownloadSimple className="mr-1 size-3.5" />
+                                    <DownloadSimple className="size-3.5" />
                                 )}
                                 {t('dialog.exportCsv')}
                             </MyButton>
@@ -749,17 +740,15 @@ function RegistrationsDialog({
                         <Skeleton className="h-8 w-full" />
                     </div>
                 ) : registrations.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center gap-2 py-8 text-neutral-500">
-                        <UsersThree className="size-8 opacity-50" />
-                        <p className="text-sm">
-                            {hasActiveFilters
-                                ? t('dialog.noMatchFilters')
-                                : t('dialog.noRegistrationsYet')}
-                        </p>
-                    </div>
+                    <EmptyState
+                        compact
+                        title={hasActiveFilters
+                            ? t('dialog.noMatchFilters')
+                            : t('dialog.noRegistrationsYet')}
+                    />
                 ) : (
                     <>
-                        <div className="rounded-md border">
+                        <div className="rounded-xl border border-neutral-200">
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -796,21 +785,11 @@ function RegistrationsDialog({
                                                       : String(row.used_seats)}
                                             </TableCell>
                                             <TableCell>
-                                                <Badge
-                                                    variant="outline"
-                                                    className={statusToneClass(row.status)}
-                                                >
-                                                    {humanizeStatus(row.status)}
-                                                </Badge>
+                                                <StatusPill tone={statusTone(row.status)}>{humanizeStatus(row.status)}</StatusPill>
                                             </TableCell>
                                             <TableCell>
                                                 {row.kyc_status ? (
-                                                    <Badge
-                                                        variant="outline"
-                                                        className={statusToneClass(row.kyc_status)}
-                                                    >
-                                                        {humanizeStatus(row.kyc_status)}
-                                                    </Badge>
+                                                    <StatusPill tone={statusTone(row.kyc_status)}>{humanizeStatus(row.kyc_status)}</StatusPill>
                                                 ) : (
                                                     <span className="text-sm text-muted-foreground">
                                                         —

@@ -503,7 +503,7 @@ function EvalezyAssessmentPage() {
                                         e.preventDefault();
                                         void addFiles(Array.from(e.dataTransfer.files));
                                     }}
-                                    className="flex flex-col items-center gap-2 rounded-lg border-2 border-dashed border-neutral-300 bg-neutral-50 px-4 py-6 text-center transition-colors hover:border-primary-400 hover:bg-primary-50 disabled:opacity-50"
+                                    className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-300 bg-neutral-50 px-4 py-6 text-center transition-colors hover:border-primary-400 hover:bg-primary-50 disabled:opacity-50"
                                 >
                                     <UploadSimple size={32} className="text-primary-500" />
                                     <span className="text-subtitle font-semibold text-neutral-800">

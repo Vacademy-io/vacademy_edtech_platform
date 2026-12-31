@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatters';
 /**
  * The date window shared by Manage Payments and the Payment Dashboard.
  *
@@ -167,11 +168,7 @@ export const rangeDates = (
 };
 
 const dayLabel = (d: Date, withYear: boolean): string =>
-    d.toLocaleDateString(undefined, {
-        day: 'numeric',
-        month: 'short',
-        ...(withYear ? { year: 'numeric' } : {}),
-    });
+    formatDate(d, { year: withYear ? 'numeric' : undefined });
 
 /** What the dropdown trigger reads — a preset's name, or the actual dates for a custom window. */
 export const formatRangeLabel = (value: DateRangeValue): string => {

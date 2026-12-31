@@ -60,7 +60,7 @@ export const VsmartAudio = ({
         <MyDialog heading={t('heading')} open={open} onOpenChange={handleOpen}>
             <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
                 <div className="flex flex-col gap-2">
-                    <label htmlFor="text" className="text-sm font-medium">
+                    <label htmlFor="text" className="text-body font-medium text-neutral-800">
                         {t('fields.text.label')}
                     </label>
                     <textarea
@@ -75,7 +75,7 @@ export const VsmartAudio = ({
                 </div>
 
                 <div className="flex flex-col gap-2">
-                    <label htmlFor="num" className="text-sm font-medium">
+                    <label htmlFor="num" className="text-body font-medium text-neutral-800">
                         {t('fields.numQuestions.label')}
                     </label>
                     <input
@@ -91,7 +91,7 @@ export const VsmartAudio = ({
                 </div>
 
                 <div className="flex flex-col gap-2">
-                    <label htmlFor="class_level" className="text-sm font-medium">
+                    <label htmlFor="class_level" className="text-body font-medium text-neutral-800">
                         {t('fields.classLevel.label')}
                     </label>
                     <input
@@ -106,7 +106,7 @@ export const VsmartAudio = ({
                 </div>
 
                 <div className="flex flex-col gap-2">
-                    <label htmlFor="topics" className="text-sm font-medium">
+                    <label htmlFor="topics" className="text-body font-medium text-neutral-800">
                         {t('fields.topics.label')}
                     </label>
                     <input
@@ -121,7 +121,10 @@ export const VsmartAudio = ({
                 </div>
 
                 <div className="flex flex-col gap-2">
-                    <label htmlFor="question_type" className="text-sm font-medium">
+                    <label
+                        htmlFor="question_type"
+                        className="text-body font-medium text-neutral-800"
+                    >
                         {t('fields.questionType.label')}
                     </label>
                     <input
@@ -136,7 +139,10 @@ export const VsmartAudio = ({
                 </div>
 
                 <div className="flex flex-col gap-2">
-                    <label htmlFor="question_language" className="text-sm font-medium">
+                    <label
+                        htmlFor="question_language"
+                        className="text-body font-medium text-neutral-800"
+                    >
                         {t('fields.questionLanguage.label')}
                     </label>
                     <input

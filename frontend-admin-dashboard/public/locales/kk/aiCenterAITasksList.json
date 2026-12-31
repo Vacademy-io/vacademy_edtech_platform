@@ -21,7 +21,8 @@
         "searchPlaceholder": "Аты немесе файл атауы бойынша іздеу…",
         "clearSearch": "Іздеуді тазалау",
         "itemCount_one": "{{count}} элемент",
-        "itemCount_other": "{{count}} элемент"
+        "itemCount_other": "{{count}} элемент",
+        "statusLabel": "Күйі"
     },
     "emptyState": {
         "nothingHereYet": "Әзірге ештеңе жоқ",

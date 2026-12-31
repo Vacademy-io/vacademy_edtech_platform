@@ -48,7 +48,7 @@ export const ColorPickerField = ({ label, value, onChange }: ColorPickerFieldPro
                     <PopoverTrigger asChild>
                         <button
                             type="button"
-                            className="size-9 shrink-0 rounded border border-gray-300 shadow-sm transition-shadow hover:shadow-md"
+                            className="size-9 shrink-0 rounded border border-gray-300 shadow-sm"
                             style={{ backgroundColor: localValue || BLANK_COLOUR }}
                             title={t('actions.pickColor')}
                             aria-label={`${t('actions.pickColor')}: ${label}`}

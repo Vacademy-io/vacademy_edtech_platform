@@ -25,7 +25,16 @@ import {
 } from '../../-constants/enums';
 import { WEEK_DAYS } from '../../-constants/type';
 import { sessionFormSchema } from '../-schema/schema';
-import { Trash, UploadSimple, X, Plus, Copy, Eye, MusicNote } from '@phosphor-icons/react';
+import {
+    Trash,
+    UploadSimple,
+    X,
+    Plus,
+    Copy,
+    Eye,
+    MusicNote,
+    CircleNotch,
+} from '@phosphor-icons/react';
 import { MyDialog } from '@/components/design-system/dialog';
 // import { MeetLogo, YoutubeLogo, ZoomLogo } from '@/svgs';
 import { currentWeeklyDates, transformFormToDTOStep1, timeOptions } from '../../-constants/helper';
@@ -48,7 +57,6 @@ import {
 import { useSessionDetailsStore } from '../../-store/useSessionDetailsStore';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { Label } from '@/components/ui/label';
-import { Loader2 } from 'lucide-react';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { format } from 'date-fns';
@@ -103,6 +111,8 @@ import {
     type ChangedLinkSlot,
     type LinkScope,
 } from '../-utils/linkScope';
+import { PageHeader } from '@/components/design-system/page-header';
+import { actionName } from '@/lib/action-names';
 
 // The only YouTube links recognised before youtu.be / live / shorts support (see detectedPlatform).
 const LEGACY_YOUTUBE_LINK = /^(https?:\/\/(www\.)?youtube\.com\/(watch\?v=|@.+\/live))/i;
@@ -2268,13 +2278,13 @@ export default function ScheduleStep1() {
                                     inputType="text"
                                     inputPlaceholder={t('basicInfo.titlePlaceholder')}
                                     input={field.value}
-                                    labelStyle="font-thin"
                                     onChangeFunction={field.onChange}
                                     error={form.formState.errors.title?.message}
                                     required
                                     size="large"
                                     label={t('basicInfo.titleLabel')}
                                     {...field}
+                                    className="sm:w-full"
                                 />
                             </FormControl>
                         </FormItem>
@@ -2283,7 +2293,6 @@ export default function ScheduleStep1() {
                 <SelectField
                     label={getTerminology(ContentTerms.Subject, SystemTerms.Subject)}
                     name="subject"
-                    labelStyle="text-sm font-medium"
                     options={[
                         {
                             value: 'none',
@@ -2299,7 +2308,7 @@ export default function ScheduleStep1() {
                         })),
                     ]}
                     control={form.control}
-                    className="mt-[8px] w-full font-thin sm:w-56"
+                    className="w-full shrink-0 sm:w-56"
                 />
             </div>
 
@@ -2308,12 +2317,12 @@ export default function ScheduleStep1() {
                     control={control}
                     name="showToLearners"
                     render={({ field }) => (
-                        <label className="flex items-center justify-between gap-4 rounded-md border border-neutral-200 bg-neutral-50 p-3">
+                        <label className="flex items-center justify-between gap-4 border-t border-neutral-100 pt-4">
                             <div>
                                 <div className="text-sm font-medium text-neutral-800">
                                     {t('basicInfo.showToLearnersLabel')}
                                 </div>
-                                <div className="mt-0.5 text-xs text-neutral-500">
+                                <div className="mt-0.5 text-caption text-neutral-500">
                                     {field.value
                                         ? t('basicInfo.showToLearnersOnHint')
                                         : t('basicInfo.showToLearnersOffHint')}
@@ -2333,12 +2342,12 @@ export default function ScheduleStep1() {
                     control={control}
                     name="tutorFeedbackEnabled"
                     render={({ field }) => (
-                        <label className="flex items-center justify-between gap-4 rounded-md border border-neutral-200 bg-neutral-50 p-3">
+                        <label className="flex items-center justify-between gap-4 border-t border-neutral-100 pt-4">
                             <div>
                                 <div className="text-sm font-medium text-neutral-800">
                                     {t('basicInfo.tutorFeedbackLabel')}
                                 </div>
-                                <div className="mt-0.5 text-xs text-neutral-500">
+                                <div className="mt-0.5 text-caption text-neutral-500">
                                     {field.value
                                         ? t('basicInfo.tutorFeedbackOnHint')
                                         : t('basicInfo.tutorFeedbackOffHint')}
@@ -2356,7 +2365,7 @@ export default function ScheduleStep1() {
             {liveSessionSettings.descriptionEnabled && (
             <div className="flex h-full flex-col gap-6">
                 <div className="-mb-5 flex flex-col gap-1">
-                    <h1 className="text-sm font-medium">{t('basicInfo.descriptionLabel')}</h1>
+                    <p className="text-sm font-medium">{t('basicInfo.descriptionLabel')}</p>
                     <p className="text-xs font-normal text-neutral-500">
                         {t('basicInfo.descriptionHint')}
                     </p>
@@ -2436,10 +2445,9 @@ export default function ScheduleStep1() {
                     <SelectField
                         label={t('timezone.label')}
                         name="timeZone"
-                        labelStyle="text-sm font-medium"
                         options={TIMEZONE_OPTIONS}
                         control={form.control}
-                        className="mt-[8px] w-full font-thin sm:w-80"
+                        className="w-full sm:w-80"
                         required
                     />
                     {currentTime && (
@@ -2460,9 +2468,9 @@ export default function ScheduleStep1() {
                     name="startTime"
                     render={({ field }) => (
                         <FormItem>
-                            <FormLabel className="text-sm font-medium">
+                            <FormLabel>
                                 {t('timing.startDateTime')}
-                                <span className="text-danger-600">*</span>
+                                <span className="ms-0.5 text-danger-600">*</span>
                             </FormLabel>
                             <FormControl>
                                 <MyInput
@@ -2491,7 +2499,7 @@ export default function ScheduleStep1() {
                 {meetingType !== RecurringType.WEEKLY && (
                     <div>
                         <FormLabel className="text-sm font-medium">
-                            {t('timing.duration')}<span className="text-danger-600">*</span>
+                            {t('timing.duration')}<span className="ms-0.5 text-danger-600">*</span>
                         </FormLabel>
                         <div className="mt-2 flex flex-wrap items-center gap-2">
                             <FormField
@@ -2521,7 +2529,7 @@ export default function ScheduleStep1() {
                                                     }
                                                     field.onChange(inputValue);
                                                 }}
-                                                className="w-11 p-2"
+                                                className="w-16 text-center"
                                             />
                                         </FormControl>
                                     </FormItem>
@@ -2555,7 +2563,7 @@ export default function ScheduleStep1() {
                                                     }
                                                     field.onChange(inputValue);
                                                 }}
-                                                className="w-11 p-2"
+                                                className="w-16 text-center"
                                             />
                                         </FormControl>
                                     </FormItem>
@@ -2587,9 +2595,9 @@ export default function ScheduleStep1() {
                                 : undefined;
                             return (
                                 <FormItem>
-                                    <FormLabel className="text-sm font-medium">
+                                    <FormLabel>
                                         {t('timing.endDate')}
-                                        <span className="text-danger-600">*</span>
+                                        <span className="ms-0.5 text-danger-600">*</span>
                                     </FormLabel>
                                     <FormControl>
                                         <MyInput
@@ -2618,16 +2626,16 @@ export default function ScheduleStep1() {
                     name="defaultLink"
                     render={({ field }) => (
                         <FormItem>
-                            <FormLabel className="text-sm font-medium">
+                            <FormLabel>
                                 {t('link.liveClassLink')}
-                                {!isZohoPlatform && !isBbbPlatform && !isZoomWithAccount && !isMeetWithAccount && <span className="text-danger-600">*</span>}
+                                {!isZohoPlatform && !isBbbPlatform && !isZoomWithAccount && !isMeetWithAccount && <span className="ms-0.5 text-danger-600">*</span>}
                             </FormLabel>
                             <FormControl>
                                 <MyInput
                                     inputType="text"
                                     inputPlaceholder={isZohoPlatform ? t('link.placeholderZoho') : isBbbPlatform ? t('link.placeholderBbb') : isZoomWithAccount ? t('link.placeholderZoom') : isMeetWithAccount ? t('link.placeholderMeet') : t('link.placeholderDefault')}
                                     input={field.value}
-                                    labelStyle="font-thin"
+
                                     onChangeFunction={field.onChange}
                                     error={form.formState.errors.defaultLink?.message}
                                     required={!isZohoPlatform && !isBbbPlatform && !isZoomWithAccount && !isMeetWithAccount}
@@ -2671,10 +2679,9 @@ export default function ScheduleStep1() {
             <SelectField
                 label={t('link.platformLabel')}
                 name="sessionPlatform"
-                labelStyle="text-sm font-medium"
                 options={aiClassStep.offer(editAwareStreamingOptions)}
                 control={form.control}
-                className="mt-[8px] w-full font-thin sm:w-56"
+                className="w-full shrink-0 sm:w-56"
                 onSelect={handleSessionPlatformChange}
             />
             {!isAiClass && (
@@ -2709,8 +2716,8 @@ export default function ScheduleStep1() {
 
             {/* BBB Meeting Configuration */}
             {isBbbPlatform && (
-                <div className="rounded-lg border border-primary-200 bg-primary-50/30 p-4">
-                    <h4 className="text-sm font-semibold">{t('bbb.settingsTitle')}</h4>
+                <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
+                    <h4 className="text-body font-semibold text-neutral-900">{t('bbb.settingsTitle')}</h4>
                     <p className="mb-3 mt-0.5 text-xs text-neutral-500">
                         {t('bbb.restrictionsHint')}
                     </p>
@@ -2974,12 +2981,12 @@ export default function ScheduleStep1() {
                             name="bbbGuestPolicy"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel className="text-sm font-normal">{t('bbb.guestPolicy')}</FormLabel>
+                                    <FormLabel>{t('bbb.guestPolicy')}</FormLabel>
                                     <FormControl>
                                         <select
                                             value={field.value ?? 'ALWAYS_ACCEPT'}
                                             onChange={field.onChange}
-                                            className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:w-64"
+                                            className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:w-64"
                                         >
                                             <option value="ALWAYS_ACCEPT">{t('bbb.alwaysAccept')}</option>
                                             <option value="ASK_MODERATOR">{t('bbb.askApprove')}</option>
@@ -2996,12 +3003,12 @@ export default function ScheduleStep1() {
                             name="bbbDefaultLayout"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel className="text-sm font-normal">{t('bbb.layout')}</FormLabel>
+                                    <FormLabel>{t('bbb.layout')}</FormLabel>
                                     <FormControl>
                                         <select
                                             value={field.value ?? 'DEFAULT'}
                                             onChange={field.onChange}
-                                            className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:w-96"
+                                            className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:w-96"
                                         >
                                             {bbbLayoutChoices(
                                                 liveSessionSettings.defaultBbbLayout,
@@ -3045,10 +3052,10 @@ export default function ScheduleStep1() {
     );
 
     const renderFeedbackSettings = () => (
-        <div className="rounded-lg border border-primary-200 bg-primary-50/30 p-4">
+        <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
             <div className="flex items-center justify-between">
                 <div>
-                    <h4 className="text-sm font-semibold">📋 {t('feedback.title')}</h4>
+                    <h4 className="text-body font-semibold text-neutral-900">{t('feedback.title')}</h4>
                     <p className="mt-0.5 text-xs text-neutral-500">
                         {t('feedback.hint')}
                     </p>
@@ -3060,6 +3067,7 @@ export default function ScheduleStep1() {
                         <FormItem className="flex items-center gap-2 space-y-0">
                             <FormControl>
                                 <Switch
+                                    aria-label={t('feedback.title')}
                                     checked={field.value ?? false}
                                     onCheckedChange={field.onChange}
                                 />
@@ -3076,7 +3084,7 @@ export default function ScheduleStep1() {
                             <div className="text-xs font-medium text-neutral-700">
                                 {t('feedback.compulsory')}
                             </div>
-                            <div className="mt-0.5 text-[11px] text-neutral-500">
+                            <div className="mt-0.5 text-2xs text-neutral-500">
                                 {t('feedback.compulsoryHint')}
                             </div>
                         </div>
@@ -3087,6 +3095,7 @@ export default function ScheduleStep1() {
                                 <FormItem className="flex items-center space-y-0">
                                     <FormControl>
                                         <Switch
+                                            aria-label={t('feedback.compulsory')}
                                             checked={field.value ?? false}
                                             onCheckedChange={field.onChange}
                                         />
@@ -3106,7 +3115,7 @@ export default function ScheduleStep1() {
                                     control={control}
                                     name={`feedbackQuestions.${idx}.enabled`}
                                     render={({ field }) => (
-                                        <Checkbox
+                                        <Checkbox aria-label={q.label}
                                             checked={field.value ?? true}
                                             onCheckedChange={field.onChange}
                                         />
@@ -3114,8 +3123,8 @@ export default function ScheduleStep1() {
                                 />
                                 <span className="text-sm">
                                     {q.label}
-                                    <span className="ml-1 text-xs text-neutral-400">
-                                        ({q.type === 'star_rating' ? `⭐ ${t('feedback.ratingType')}` : t('feedback.textType')})
+                                    <span className="ms-1 text-xs text-neutral-500">
+                                        ({q.type === 'star_rating' ? t('feedback.ratingType') : t('feedback.textType')})
                                     </span>
                                 </span>
                             </div>
@@ -3128,7 +3137,7 @@ export default function ScheduleStep1() {
                                         onClick={() => field.onChange(!field.value)}
                                         className={`w-fit rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors ${
                                             field.value
-                                                ? 'bg-primary-100 text-primary-700'
+                                                ? 'bg-primary-50 text-primary-700'
                                                 : 'bg-neutral-100 text-neutral-500'
                                         }`}
                                     >
@@ -3195,7 +3204,7 @@ export default function ScheduleStep1() {
                 <div className="flex flex-col gap-4">
                     {!isZohoPlatform && !isAiClass && (
                         <div className="rounded-md border border-neutral-200 bg-neutral-50 p-3">
-                            <div className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                            <div className="text-caption font-medium text-neutral-500">
                                 {t('waiting.lockPlayback')}
                             </div>
                             <div className="mt-2 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-6">
@@ -3251,7 +3260,7 @@ export default function ScheduleStep1() {
                             control={control}
                             name="enableWaitingRoom"
                             render={({ field }) => (
-                                <Switch
+                                <Switch aria-label={t('waiting.enableWaitingRoom')}
                                     checked={field.value}
                                     onCheckedChange={field.onChange}
                                 />
@@ -3270,18 +3279,16 @@ export default function ScheduleStep1() {
                     <SelectField
                         label={t('waiting.waitingRoomTypeLabel')}
                         name="waitingRoomType"
-                        labelStyle="text-sm font-medium"
                         options={WAITING_ROOM_TYPE_OPTIONS}
                         control={form.control}
-                        className="mt-[8px] w-full font-thin sm:w-56"
+                        className="w-full shrink-0 sm:w-56"
                     />
                     <SelectField
                         label={t('waiting.openBeforeLabel')}
                         name="openWaitingRoomBefore"
-                        labelStyle="text-sm font-medium"
                         options={WAITING_ROOM_OPTIONS}
                         control={form.control}
-                        className="mt-[8px] w-full font-thin sm:w-56"
+                        className="w-full shrink-0 sm:w-56"
                     />
                     <input
                         type="file"
@@ -3332,7 +3339,7 @@ export default function ScheduleStep1() {
                                         className="text-green-600 hover:text-green-800"
                                         title={t('waiting.viewFile')}
                                     >
-                                        <Eye size={18} weight="bold" />
+                                        <Eye size={18} />
                                     </button>
                                     <button
                                         type="button"
@@ -3340,7 +3347,7 @@ export default function ScheduleStep1() {
                                         className="text-red-500 hover:text-red-700"
                                         title={t('waiting.removeFile')}
                                     >
-                                        <X size={18} weight="bold" />
+                                        <X size={18} />
                                     </button>
                                 </div>
                             </div>
@@ -3354,7 +3361,6 @@ export default function ScheduleStep1() {
                                     className="shrink-0 cursor-pointer text-red-500 hover:text-red-700"
                                     onClick={handleRemoveCoverFile}
                                     size={18}
-                                    weight="bold"
                                 />
                             </div>
                         )}
@@ -3389,7 +3395,7 @@ export default function ScheduleStep1() {
                                         className="text-green-600 hover:text-green-800"
                                         title={t('waiting.viewFile')}
                                     >
-                                        <Eye size={18} weight="bold" />
+                                        <Eye size={18} />
                                     </button>
                                     <button
                                         type="button"
@@ -3397,7 +3403,7 @@ export default function ScheduleStep1() {
                                         className="text-red-500 hover:text-red-700"
                                         title={t('waiting.removeFile')}
                                     >
-                                        <X size={18} weight="bold" />
+                                        <X size={18} />
                                     </button>
                                 </div>
                             </div>
@@ -3412,7 +3418,6 @@ export default function ScheduleStep1() {
                                     className="shrink-0 cursor-pointer text-red-500 hover:text-red-700"
                                     onClick={handleRemoveFile}
                                     size={18}
-                                    weight="bold"
                                 />
                             </div>
                         )}
@@ -3434,7 +3439,7 @@ export default function ScheduleStep1() {
                         {existingMusicId && !selectedMusicFile && (
                             <div className="mt-2 flex h-fit max-w-[200px] flex-row items-center justify-between gap-2 rounded-md border border-green-500 bg-green-50 p-2 text-sm">
                                 <div className="flex items-center gap-2">
-                                    <MusicNote size={16} weight="fill" className="text-green-600" />
+                                    <MusicNote size={16} className="text-green-600" />
                                     <span className="text-xs font-medium text-green-700">
                                         {t('waiting.existingFile')}
                                     </span>
@@ -3446,7 +3451,7 @@ export default function ScheduleStep1() {
                                         className="text-green-600 hover:text-green-800"
                                         title={t('waiting.playAudio')}
                                     >
-                                        <Eye size={18} weight="bold" />
+                                        <Eye size={18} />
                                     </button>
                                     <button
                                         type="button"
@@ -3454,7 +3459,7 @@ export default function ScheduleStep1() {
                                         className="text-red-500 hover:text-red-700"
                                         title={t('waiting.removeFile')}
                                     >
-                                        <X size={18} weight="bold" />
+                                        <X size={18} />
                                     </button>
                                 </div>
                             </div>
@@ -3469,7 +3474,6 @@ export default function ScheduleStep1() {
                                     className="cursor-pointer text-red-500 hover:text-red-700"
                                     onClick={handleRemoveMusicFile}
                                     size={18}
-                                    weight="bold"
                                 />
                             </div>
                         )}
@@ -3498,7 +3502,7 @@ export default function ScheduleStep1() {
                             else if (value === 'custom') toggleCustom();
                         }}
                     >
-                        <SelectTrigger className="w-[120px]">
+                        <SelectTrigger aria-label={t('recurring.selectDaysPlaceholder')} className="w-[120px]">
                             <SelectValue placeholder={t('recurring.selectDaysPlaceholder')} />
                         </SelectTrigger>
                         <SelectContent>
@@ -3521,7 +3525,7 @@ export default function ScheduleStep1() {
                                 {/* Day Header Card */}
                                 <div
                                     className={`rounded-xl border-2 transition-all duration-200 ${isSelect
-                                        ? 'border-primary-200 bg-primary-50/50 shadow-sm'
+                                        ? 'border-primary-300 bg-primary-50'
                                         : 'border-gray-200 bg-white hover:border-gray-300'
                                         }`}
                                 >
@@ -3579,7 +3583,7 @@ export default function ScheduleStep1() {
 
                                     {/* Daily Attendance Setting */}
                                     {isSelect && (
-                                        <div className="bg-primary-25 border-t border-primary-100 px-6 py-2">
+                                        <div className="border-t border-neutral-100 bg-neutral-50 px-6 py-2">
                                             <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
                                                 <div>
                                                     <Label className="text-sm font-medium text-gray-900">
@@ -3590,7 +3594,7 @@ export default function ScheduleStep1() {
                                                     control={control}
                                                     name={`recurringSchedule.${dayIndex}.sessions.0.countAttendanceDaily`}
                                                     render={({ field }) => (
-                                                        <Switch
+                                                        <Switch aria-label={t('recurring.countAttendanceDaily')}
                                                             checked={field.value}
                                                             onCheckedChange={(checked) => {
                                                                 // Update all sessions for this day
@@ -3622,14 +3626,14 @@ export default function ScheduleStep1() {
                                                 {dayField.sessions.map((session, sessionIndex) => (
                                                     <div
                                                         key={sessionIndex}
-                                                        className="rounded-lg border border-gray-200 bg-white p-3 shadow-sm transition-shadow duration-200 hover:shadow-md"
+                                                        className="rounded-lg border border-gray-200 bg-white p-3 duration-200"
                                                     >
                                                         <div className="mb-4 flex items-center justify-between">
-                                                            <h4 className="text-sm font-semibold text-gray-900">
+                                                            <h4 className="text-body font-semibold text-neutral-900">
                                                                 {t('recurring.session', { number: sessionIndex + 1 })}
                                                             </h4>
                                                             {sessionIndex > 0 && (
-                                                                <button
+                                                                <button title={actionName('remove')}
                                                                     type="button"
                                                                     onClick={() =>
                                                                         removeSessionFromDay(
@@ -3661,7 +3665,7 @@ export default function ScheduleStep1() {
                                                                 <SelectField
                                                                     label=""
                                                                     name={`recurringSchedule.${dayIndex}.sessions.${sessionIndex}.startTime`}
-                                                                    labelStyle="font-thin"
+
                                                                     options={timeOptions?.map(
                                                                         (option, idx) => ({
                                                                             value: option,
@@ -3878,7 +3882,7 @@ export default function ScheduleStep1() {
                                                                                     )?.name
                                                                                 }
                                                                             </span>
-                                                                            <button
+                                                                            <button title={actionName('remove')}
                                                                                 type="button"
                                                                                 onClick={() =>
                                                                                     handleSessionThumbnailRemove(
@@ -4006,7 +4010,7 @@ export default function ScheduleStep1() {
         <>
             {!isFormInitialized ? (
                 <div className="flex h-64 items-center justify-center">
-                    <Loader2 className="size-8 animate-spin" />
+                    <CircleNotch className="size-8 animate-spin" />
                 </div>
             ) : (
                 <FormProvider {...form}>
@@ -4014,18 +4018,9 @@ export default function ScheduleStep1() {
                         onSubmit={form.handleSubmit(onSubmit, onError)}
                         className="flex flex-col gap-5"
                     >
-                        <div className="sticky top-0 z-[9] -mx-4 flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 bg-white px-4 py-3 sm:-mx-0 sm:px-0">
-                            <div>
-                                <h1 className="text-lg font-semibold text-neutral-800">
-                                    {t('header.title', {
+                        <PageHeader title={t('header.title', {
                                         term: getTerminology(ContentTerms.LiveSession, SystemTerms.LiveSession),
-                                    })}
-                                </h1>
-                                <p className="text-xs text-neutral-500">
-                                    {t('header.subtitle')}
-                                </p>
-                            </div>
-                            <MyButton
+                                    })} description={t('header.subtitle')} actions={<MyButton
                                 type="submit"
                                 scale="large"
                                 buttonType="primary"
@@ -4033,12 +4028,11 @@ export default function ScheduleStep1() {
                                 className="w-32"
                             >
                                 {isSubmitting ? (
-                                    <Loader2 className="animate-spin text-white" />
+                                    <CircleNotch size={24} className="animate-spin text-white" />
                                 ) : (
                                     t('header.next')
                                 )}
-                            </MyButton>
-                        </div>
+                            </MyButton>} />
 
                         <div className="flex flex-col gap-5">
                             <SectionCard
@@ -4180,7 +4174,7 @@ export default function ScheduleStep1() {
                                         );
                                     }}
                                     className={`rounded-md border p-2 text-sm transition-colors ${selectedDaysForLink.includes(day.day)
-                                        ? 'border-primary-500 bg-primary-50 text-primary-700'
+                                        ? 'border-primary-300 bg-primary-50 text-primary-700'
                                         : 'border-gray-200 hover:border-gray-300'
                                         }`}
                                 >
@@ -4237,7 +4231,7 @@ export default function ScheduleStep1() {
                                         );
                                     }}
                                     className={`rounded-md border p-2 text-sm transition-colors ${selectedDaysToCopy.includes(index)
-                                        ? 'border-primary-500 bg-primary-50 text-primary-700'
+                                        ? 'border-primary-300 bg-primary-50 text-primary-700'
                                         : 'border-gray-200 hover:border-gray-300'
                                         }`}
                                 >
@@ -4291,7 +4285,7 @@ export default function ScheduleStep1() {
                                         );
                                     }}
                                     className={`rounded-md border p-2 text-sm transition-colors ${selectedDaysToCopyDefaultLink.includes(index)
-                                        ? 'border-primary-500 bg-primary-50 text-primary-700'
+                                        ? 'border-primary-300 bg-primary-50 text-primary-700'
                                         : 'border-gray-200 hover:border-gray-300'
                                         }`}
                                 >

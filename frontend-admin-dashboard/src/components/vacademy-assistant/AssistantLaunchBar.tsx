@@ -1,10 +1,12 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ArrowUp, ChatCircleDots, Sparkle } from '@phosphor-icons/react';
+import { ArrowUp } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MyButton } from '@/components/design-system/button';
+import { cn } from '@/lib/utils';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { ASSISTANT_CAPABILITIES } from '@/constants/urls';
 import { useAssistDock } from '@/components/assist-dock/store';
@@ -15,10 +17,15 @@ import { pickStarters, starterPromptKey } from './launch-bar-starters';
 import { VoiceInputControls, VoiceInputStatusMessage } from './VoiceInput';
 import { useVoiceInput } from '@/hooks/use-voice-input';
 
-/** Dashboard composer. Sends through the same dock and session as the global assistant. */
-/** `flush` drops the top margin, for pages that space their sections with a gap. */
+/**
+ * Dashboard composer. Sends through the same dock and session as the global assistant.
+ * `flush` drops the top margin, for pages that space their sections with a gap.
+ */
 export function AssistantLaunchBar({ flush = false }: { flush?: boolean } = {}) {
-    const top = flush ? '' : 'mt-5 ';
+    const surface = cn(
+        'rounded-xl border border-neutral-200 bg-card px-4 py-3.5 md:px-5',
+        !flush && 'mt-5'
+    );
     const { t } = useTranslation('dashboardIndex');
     const chatbotName = useInstituteChatbotName();
     const entitlement = useEntitlement();
@@ -47,6 +54,14 @@ export function AssistantLaunchBar({ flush = false }: { flush?: boolean } = {}) 
         staleTime: 5 * 60 * 1000,
     });
 
+    // One line until the question needs more.
+    useLayoutEffect(() => {
+        const box = inputRef.current;
+        if (!box) return;
+        box.style.height = 'auto';
+        box.style.height = `${box.scrollHeight}px`;
+    }, [question]);
+
     // The composer (and its mic) shows only with capabilities; never record without it.
     const composerVisible = !!capabilities?.groups?.length;
     const cancelVoice = voice.cancel;
@@ -56,18 +71,13 @@ export function AssistantLaunchBar({ flush = false }: { flush?: boolean } = {}) 
 
     if (isPending) {
         return (
-            <div
-                className={`${top}space-y-4 rounded-xl border border-neutral-200 bg-white p-5 sm:p-6`}
-                role="status"
-                aria-label={t('assistant.loading')}
-            >
+            <div className={surface} role="status" aria-label={t('assistant.loading')}>
                 <span className="sr-only">{t('assistant.loading')}</span>
-                <Skeleton className="h-4 w-40" />
-                <Skeleton className="h-7 w-3/4" />
-                <Skeleton className="h-32 w-full rounded-xl" />
-                <div className="flex gap-2" aria-hidden="true">
-                    <Skeleton className="h-9 w-28" />
-                    <Skeleton className="h-9 w-28" />
+                <Skeleton className="h-6 w-72 max-w-full" />
+                <Skeleton className="mt-2.5 h-11 w-full rounded-lg" />
+                <div className="mt-2.5 flex gap-2" aria-hidden="true">
+                    <Skeleton className="h-8 w-32 rounded-full" />
+                    <Skeleton className="h-8 w-32 rounded-full" />
                 </div>
             </div>
         );
@@ -75,10 +85,8 @@ export function AssistantLaunchBar({ flush = false }: { flush?: boolean } = {}) 
 
     if (isError && !capabilities) {
         return (
-            <div
-                className={`${top}flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white p-4`}
-            >
-                <p role="status" className="text-sm text-neutral-600">
+            <div className={cn(surface, 'flex flex-wrap items-center justify-between gap-3')}>
+                <p role="status" className="text-body text-neutral-600">
                     {t('assistant.unavailable')}
                 </p>
                 <MyButton
@@ -107,36 +115,29 @@ export function AssistantLaunchBar({ flush = false }: { flush?: boolean } = {}) 
     };
 
     return (
-        <section
-            aria-labelledby={`${id}-heading`}
-            className={`${top}rounded-xl border border-primary-100 bg-primary-50/40 p-4 sm:p-5`}
-        >
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-2 text-xs font-semibold text-neutral-700">
-                    <span
-                        className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-100"
-                        aria-hidden="true"
-                    >
-                        <Sparkle size={16} weight="fill" />
+        <section aria-labelledby={`${id}-heading`} className={surface}>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h2 id={`${id}-heading`} className="text-title text-neutral-900">
+                    <AiMark
+                        size={16}
+                        className="me-2 inline-block align-baseline text-neutral-500"
+                    />
+                    {t('assistant.heading')}
+                </h2>
+                <span className="flex min-w-0 items-baseline gap-3">
+                    <span className="hidden min-w-0 truncate text-caption text-neutral-500 sm:inline">
+                        {chatbotName}
                     </span>
-                    <span className="min-w-0 break-words">{chatbotName}</span>
-                </div>
-                <button
-                    type="button"
-                    onClick={() => setPanel('assistant')}
-                    className="flex min-h-9 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-neutral-600 transition-colors hover:bg-white hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500"
-                >
-                    <ChatCircleDots size={16} aria-hidden="true" />
-                    {t('assistant.openChat')}
-                </button>
+                    <button
+                        type="button"
+                        onClick={() => setPanel('assistant')}
+                        className="shrink-0 rounded-sm text-body font-medium text-primary-600 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                        {t('assistant.openChat')}
+                    </button>
+                </span>
             </div>
-            <h2
-                id={`${id}-heading`}
-                className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl"
-            >
-                {t('assistant.heading')}
-            </h2>
-            <p id={`${id}-description`} className="mt-1 text-sm text-neutral-600">
+            <p id={`${id}-description`} className="sr-only">
                 {t('assistant.description')}
             </p>
 
@@ -145,7 +146,7 @@ export function AssistantLaunchBar({ flush = false }: { flush?: boolean } = {}) 
                     event.preventDefault();
                     submit();
                 }}
-                className="mt-4 rounded-xl border border-neutral-300 bg-white shadow-sm transition-colors focus-within:border-neutral-500 focus-within:ring-2 focus-within:ring-primary-200"
+                className="mt-2.5 flex items-end gap-1 rounded-lg border border-neutral-300 bg-card p-1 ps-3 transition-colors focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-ring/20 hover:border-neutral-400"
             >
                 <label htmlFor={`${id}-question`} className="sr-only">
                     {t('assistant.inputLabel', { chatbotName })}
@@ -175,37 +176,35 @@ export function AssistantLaunchBar({ flush = false }: { flush?: boolean } = {}) 
                             : t('assistant.placeholder')
                     }
                     aria-describedby={`${id}-description ${id}-hint`}
-                    rows={2}
-                    className="min-h-16 resize-none rounded-t-xl border-0 px-4 pt-4 text-neutral-900 shadow-none placeholder:text-neutral-500 focus-visible:ring-0 sm:px-5"
+                    rows={1}
+                    className="max-h-40 min-h-9 min-w-0 flex-1 resize-none border-0 bg-transparent px-0 py-2 placeholder:text-neutral-500 focus-visible:ring-0"
                 />
-                <div className="flex items-center justify-end gap-3 px-3 pb-3 sm:justify-between sm:px-4">
-                    <span id={`${id}-hint`} className="hidden text-2xs text-neutral-500 sm:inline">
-                        {t('assistant.inputHint')}
-                    </span>
-                    <div className="flex shrink-0 items-center gap-2">
-                        <VoiceInputControls voice={voice} />
-                        <MyButton
-                            type="submit"
-                            buttonType="primary"
-                            scale="medium"
-                            disable={!question.trim()}
-                            className="shrink-0 rounded-lg bg-neutral-900 !text-white hover:bg-neutral-800 focus-visible:ring-2 focus-visible:ring-neutral-500 focus-visible:ring-offset-2 active:bg-neutral-800 disabled:bg-neutral-100 disabled:!text-neutral-500"
-                        >
-                            {t('assistant.submit')}
-                            <ArrowUp size={16} weight="bold" aria-hidden="true" />
-                        </MyButton>
-                    </div>
-                </div>
+                <span id={`${id}-hint`} className="sr-only">
+                    {t('assistant.inputHint')}
+                </span>
+                <VoiceInputControls quiet voice={voice} />
+                <MyButton
+                    type="submit"
+                    buttonType="primary"
+                    scale="medium"
+                    disable={!question.trim()}
+                    aria-label={t('assistant.submit')}
+                    title={t('assistant.inputHint')}
+                    className="shrink-0"
+                >
+                    <span className="hidden sm:inline">{t('assistant.submit')}</span>
+                    <ArrowUp size={16} aria-hidden="true" />
+                </MyButton>
             </form>
             <VoiceInputStatusMessage voice={voice} className="mt-2" />
 
             {suggestions.length > 0 && (
                 <div
-                    className="mt-3 flex flex-wrap items-center gap-2"
+                    className="mt-2.5 flex flex-wrap items-center gap-2"
                     role="group"
                     aria-label={t('assistant.suggestionsLabel')}
                 >
-                    {suggestions.map(({ key, Icon }) => (
+                    {suggestions.map(({ key }) => (
                         <button
                             key={key}
                             type="button"
@@ -213,9 +212,8 @@ export function AssistantLaunchBar({ flush = false }: { flush?: boolean } = {}) 
                                 setQuestion(t(starterPromptKey(key, entitlement)));
                                 inputRef.current?.focus();
                             }}
-                            className="flex min-h-9 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium text-neutral-700 transition-colors hover:border-primary-300 hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 active:bg-primary-100"
+                            className="min-h-8 rounded-full border border-neutral-200 px-3 text-caption font-medium text-neutral-700 transition-colors hover:border-neutral-300 hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
-                            <Icon size={15} aria-hidden="true" />
                             {t(`assistant.starters.${key}.label`)}
                         </button>
                     ))}

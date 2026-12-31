@@ -27,10 +27,8 @@ export const FlagChip = ({
     return (
         <span
             className={cn(
-                'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-caption',
-                accepted
-                    ? 'border-success-200 bg-success-50 text-success-700'
-                    : TONE_CHIP_CLASS[copy.tone],
+                'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium',
+                accepted ? 'bg-success-50 text-success-700' : TONE_CHIP_CLASS[copy.tone],
                 className
             )}
             title={t(copy.helpKey)}

@@ -1,6 +1,6 @@
 import { BulkAssignResponse, SelectedPackageSession } from '../../../../-types/bulk-assign-types';
 import { cn } from '@/lib/utils';
-import { formatNumber } from '@/lib/formatters';
+import { formatNumber, formatDate } from '@/lib/formatters';
 import { adminCouponErrorMessage } from '@/services/admin-discounts';
 import { CheckCircle, XCircle, SkipForward } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
@@ -14,6 +14,8 @@ import {
     RoleTerms,
     SystemTerms,
 } from '@/routes/settings/-components/NamingSettings';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 interface Props {
     previewResponse: BulkAssignResponse;
@@ -25,19 +27,19 @@ const buildStatusConfig = (t: TFunction) =>
         SUCCESS: {
             label: t('status.willEnroll'),
             icon: CheckCircle,
-            className: 'text-success-600 bg-success-50',
+            className: 'text-success-700 bg-success-50',
             iconClass: 'text-success-500',
         },
         SKIPPED: {
             label: t('status.willSkip'),
             icon: SkipForward,
-            className: 'text-warning-600 bg-warning-50',
+            className: 'text-warning-700 bg-warning-50',
             iconClass: 'text-warning-500',
         },
         FAILED: {
             label: t('status.willFail'),
             icon: XCircle,
-            className: 'text-danger-600 bg-danger-50',
+            className: 'text-danger-700 bg-danger-50',
             iconClass: 'text-danger-500',
         },
     }) as const;
@@ -67,11 +69,7 @@ const explainFailure = (message: string, tr: (k: string) => string): string =>
 const fmtScheduleDate = (iso: string) => {
     const [y, m, d] = iso.split('-').map(Number);
     if (!y || !m || !d) return iso;
-    return new Date(y, m - 1, d).toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-    });
+    return formatDate(new Date(y, m - 1, d));
 };
 
 /** The admission package as the backend split it: courses, totals and the package installments. */
@@ -95,43 +93,43 @@ const PackageSummary = ({
     return (
         <div className="rounded-lg border border-primary-200 bg-primary-50/40 p-4">
             <p className="mb-2 text-sm font-semibold text-neutral-800">{t('preview.heading')}</p>
-            <table className="w-full text-xs">
-                <thead className="text-neutral-500">
-                    <tr>
-                        <th className="py-1 text-start font-medium">{t('preview.course')}</th>
-                        <th className="py-1 text-end font-medium">{t('preview.fee')}</th>
-                        <th className="py-1 text-end font-medium">{t('preview.discount')}</th>
-                        <th className="py-1 text-end font-medium">{t('preview.toPay')}</th>
-                        <th className="py-1 text-end font-medium">{t('preview.paidNow')}</th>
-                    </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-100">
+            <Table compact>
+                <TableHeader className="bg-neutral-50">
+                    <TableRow>
+                        <TableHead>{t('preview.course')}</TableHead>
+                        <TableHead className="text-end">{t('preview.fee')}</TableHead>
+                        <TableHead className="text-end">{t('preview.discount')}</TableHead>
+                        <TableHead className="text-end">{t('preview.toPay')}</TableHead>
+                        <TableHead className="text-end">{t('preview.paidNow')}</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
                     {pkg.courses.map((c) => (
-                        <tr key={c.package_session_id}>
-                            <td className="py-1 text-neutral-700">{courseName(c.package_session_id)}</td>
-                            <td className="py-1 text-end tabular-nums">{money(c.fee)}</td>
-                            <td className="py-1 text-end tabular-nums text-success-700">
+                        <TableRow key={c.package_session_id}>
+                            <TableCell>{courseName(c.package_session_id)}</TableCell>
+                            <TableCell className="text-end">{money(c.fee)}</TableCell>
+                            <TableCell className="text-end">
                                 {c.discount > 0 ? `−${money(c.discount)}` : '—'}
-                            </td>
-                            <td className="py-1 text-end tabular-nums">{money(c.net)}</td>
-                            <td className="py-1 text-end tabular-nums">
+                            </TableCell>
+                            <TableCell className="text-end">{money(c.net)}</TableCell>
+                            <TableCell className="text-end">
                                 {c.paid_at_admission > 0 ? money(c.paid_at_admission) : '—'}
-                            </td>
-                        </tr>
+                            </TableCell>
+                        </TableRow>
                     ))}
-                    <tr className="font-semibold">
-                        <td className="py-1">{t('preview.total')}</td>
-                        <td className="py-1 text-end tabular-nums">{money(pkg.fee_total)}</td>
-                        <td className="py-1 text-end tabular-nums text-success-700">
+                    <TableRow className="font-semibold">
+                        <TableCell>{t('preview.total')}</TableCell>
+                        <TableCell className="text-end">{money(pkg.fee_total)}</TableCell>
+                        <TableCell className="text-end">
                             {pkg.discount_total > 0 ? `−${money(pkg.discount_total)}` : '—'}
-                        </td>
-                        <td className="py-1 text-end tabular-nums">{money(pkg.net_total)}</td>
-                        <td className="py-1 text-end tabular-nums">
+                        </TableCell>
+                        <TableCell className="text-end">{money(pkg.net_total)}</TableCell>
+                        <TableCell className="text-end">
                             {pkg.paid_at_admission > 0 ? money(pkg.paid_at_admission) : '—'}
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+                        </TableCell>
+                    </TableRow>
+                </TableBody>
+            </Table>
             <p className="mt-2 text-xs text-neutral-600">
                 {t('preview.installments', {
                     list: installments.map(([d, amt]) => `${fmtScheduleDate(d)} ${money(amt)}`).join(' · '),
@@ -163,28 +161,12 @@ export const Step4Preview = ({ previewResponse, selectedPackageSessions }: Props
     return (
         <div className="flex flex-col gap-5 px-6 py-5">
             {/* Summary banner */}
-            <div className="grid grid-cols-4 gap-3">
-                <SummaryCard
-                    label={t('cards.total')}
-                    value={summary.total_requested}
-                    className="bg-neutral-50 text-neutral-700 border-neutral-200"
-                />
-                <SummaryCard
-                    label={t('status.willEnroll')}
-                    value={summary.successful}
-                    className="bg-success-50 text-success-700 border-success-200"
-                />
-                <SummaryCard
-                    label={t('status.willSkip')}
-                    value={summary.skipped}
-                    className="bg-warning-50 text-warning-700 border-warning-200"
-                />
-                <SummaryCard
-                    label={t('status.willFail')}
-                    value={summary.failed}
-                    className="bg-danger-50 text-danger-700 border-danger-200"
-                />
-            </div>
+            <StatStrip compact className="grid-cols-4">
+                <Stat label={t('cards.total')} value={summary.total_requested} />
+                <Stat label={t('status.willEnroll')} value={summary.successful} />
+                <Stat label={t('status.willSkip')} value={summary.skipped} />
+                <Stat label={t('status.willFail')} value={summary.failed} tone="danger" />
+            </StatStrip>
 
             {previewResponse.admission_package && (
                 <PackageSummary
@@ -194,8 +176,8 @@ export const Step4Preview = ({ previewResponse, selectedPackageSessions }: Props
             )}
 
             {summary.re_enrolled > 0 && (
-                <div className="rounded-md border border-blue-200 bg-blue-50 px-4 py-2 text-sm text-blue-700">
-                    🔄 <strong>{summary.re_enrolled}</strong>{' '}
+                <div className="rounded-md border border-neutral-200 bg-neutral-50 px-4 py-2 text-sm text-neutral-700">
+                    <strong>{summary.re_enrolled}</strong>{' '}
                     {t('reenrolledBanner', {
                         count: summary.re_enrolled,
                         term: (summary.re_enrolled !== 1
@@ -224,7 +206,7 @@ export const Step4Preview = ({ previewResponse, selectedPackageSessions }: Props
                                     <span className="font-medium text-neutral-700">
                                         {ps.courseName}
                                     </span>
-                                    <span className="text-neutral-300">→</span>
+                                    <span className="text-neutral-500">→</span>
                                     <span>
                                         {ps.subOrgSkipped
                                             ? t('subOrg.noLink')
@@ -252,101 +234,100 @@ export const Step4Preview = ({ previewResponse, selectedPackageSessions }: Props
 
             {summary.successful === 0 && summary.re_enrolled === 0 && (
                 <div className="rounded-md border border-warning-200 bg-warning-50 px-4 py-2 text-sm text-warning-700">
-                    ⚠️ {t('emptyState', { term: learnersTerm.toLowerCase() })}
+                    {t('emptyState', { term: learnersTerm.toLowerCase() })}
                 </div>
             )}
 
             {/* Results table */}
-            <div className="overflow-hidden rounded-lg border border-neutral-200">
-                <table className="w-full text-sm">
-                    <thead className="bg-neutral-50">
-                        <tr>
-                            <th className="px-4 py-2 text-left text-xs font-semibold text-neutral-500">
+            <div className="overflow-hidden rounded-xl border border-neutral-200">
+                <Table>
+                    <TableHeader className="bg-neutral-50">
+                        <TableRow>
+                            <TableHead>
                                 {learnerTerm}
-                            </th>
-                            <th className="px-4 py-2 text-left text-xs font-semibold text-neutral-500">
+                            </TableHead>
+                            <TableHead>
                                 {courseTerm} / {levelTerm}
-                            </th>
-                            <th className="px-4 py-2 text-left text-xs font-semibold text-neutral-500">
+                            </TableHead>
+                            <TableHead>
                                 {t('table.headers.action')}
-                            </th>
-                            <th className="px-4 py-2 text-left text-xs font-semibold text-neutral-500">
+                            </TableHead>
+                            <TableHead>
                                 {t('table.headers.status')}
-                            </th>
+                            </TableHead>
                             {showPricing && (
                                 <>
-                                    <th className="px-4 py-2 text-end text-xs font-semibold text-neutral-500">
+                                    <TableHead className="text-end">
                                         {t('table.headers.gross', { defaultValue: 'Price' })}
-                                    </th>
-                                    <th className="px-4 py-2 text-end text-xs font-semibold text-neutral-500">
+                                    </TableHead>
+                                    <TableHead className="text-end">
                                         {t('table.headers.discount', { defaultValue: 'Discount' })}
-                                    </th>
-                                    <th className="px-4 py-2 text-end text-xs font-semibold text-neutral-500">
+                                    </TableHead>
+                                    <TableHead className="text-end">
                                         {t('table.headers.net', { defaultValue: 'Net' })}
-                                    </th>
+                                    </TableHead>
                                 </>
                             )}
-                            <th className="px-4 py-2 text-left text-xs font-semibold text-neutral-500">
+                            <TableHead>
                                 {t('table.headers.note')}
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-neutral-100">
+                            </TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
                         {results.map((r, idx) => {
                             const config = statusConfig[r.status];
                             const Icon = config.icon;
                             const course = courseMap[r.package_session_id];
                             return (
-                                <tr key={idx} className="hover:bg-neutral-50">
-                                    <td className="px-4 py-3">
+                                <TableRow key={idx}>
+                                    <TableCell>
                                         <p className="font-medium text-neutral-800">
                                             {r.user_email || r.user_id || emptyValue}
                                         </p>
-                                    </td>
-                                    <td className="px-4 py-3 text-neutral-500">
+                                    </TableCell>
+                                    <TableCell className="text-neutral-600">
                                         {course
                                             ? `${course.courseName} / ${course.levelName}`
                                             : r.package_session_id}
-                                    </td>
-                                    <td className="px-4 py-3 text-neutral-500">
+                                    </TableCell>
+                                    <TableCell className="text-neutral-600">
                                         {(r.action_taken && actionTakenLabels[r.action_taken]) ||
                                             emptyValue}
-                                    </td>
-                                    <td className="px-4 py-3">
+                                    </TableCell>
+                                    <TableCell>
                                         <span
                                             className={cn(
-                                                'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium',
+                                                'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium',
                                                 config.className
                                             )}
                                         >
                                             <Icon
                                                 size={12}
-                                                weight="fill"
                                                 className={config.iconClass}
                                             />
                                             {config.label}
                                         </span>
-                                    </td>
+                                    </TableCell>
                                     {showPricing && (
                                         <>
-                                            <td className="px-4 py-3 text-end tabular-nums text-neutral-500">
+                                            <TableCell className="text-end text-neutral-600">
                                                 {r.gross_amount != null
                                                     ? fmtAmount(r.gross_amount)
                                                     : emptyValue}
-                                            </td>
-                                            <td className="px-4 py-3 text-end tabular-nums text-success-700">
+                                            </TableCell>
+                                            <TableCell className="text-end">
                                                 {(r.discount_amount ?? 0) > 0
                                                     ? `−${fmtAmount(r.discount_amount)}`
                                                     : emptyValue}
-                                            </td>
-                                            <td className="px-4 py-3 text-end font-medium tabular-nums text-neutral-800">
+                                            </TableCell>
+                                            <TableCell className="text-end font-medium">
                                                 {r.net_amount != null
                                                     ? fmtAmount(r.net_amount)
                                                     : emptyValue}
-                                            </td>
+                                            </TableCell>
                                         </>
                                     )}
-                                    <td className="px-4 py-3 text-xs text-neutral-400">
+                                    <TableCell className="text-caption text-neutral-500">
                                         {r.payment_option_type === 'CPO' ? (
                                             <div className="flex flex-col gap-0.5">
                                                 <span className="font-medium text-amber-700">
@@ -387,7 +368,7 @@ export const Step4Preview = ({ previewResponse, selectedPackageSessions }: Props
                                                         : t('table.cpo.noInitialPayment')}
                                                 </span>
                                                 {r.message && (
-                                                    <span className="text-neutral-400">
+                                                    <span className="text-neutral-500">
                                                         {explainFailure(r.message, t)}
                                                     </span>
                                                 )}
@@ -396,28 +377,13 @@ export const Step4Preview = ({ previewResponse, selectedPackageSessions }: Props
                                             (r.message && explainFailure(r.message, t)) ||
                                             emptyValue
                                         )}
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             );
                         })}
-                    </tbody>
-                </table>
+                    </TableBody>
+                </Table>
             </div>
         </div>
     );
 };
-
-const SummaryCard = ({
-    label,
-    value,
-    className,
-}: {
-    label: string;
-    value: number;
-    className: string;
-}) => (
-    <div className={cn('rounded-lg border p-3 text-center', className)}>
-        <p className="text-2xl font-bold">{value}</p>
-        <p className="text-xs font-medium opacity-70">{label}</p>
-    </div>
-);

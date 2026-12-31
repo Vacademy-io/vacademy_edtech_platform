@@ -1,7 +1,7 @@
 import { useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Buildings, Eye, EyeSlash, WarningCircle } from '@phosphor-icons/react';
+import { Buildings, Eye, WarningCircle } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyDropdown } from '@/components/design-system/dropdown';
@@ -19,6 +19,7 @@ import {
     type LibraryTagKind,
 } from '../-services/question-library-services';
 import { LibraryTagChip } from './LibraryQuestionFilters';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 /**
  * Which institutes see one course or topic. An institute sees only what it is given here,
@@ -133,19 +134,14 @@ export const InstituteAccessDialog = ({
                         </MyButton>
                     </div>
                 ) : rows.length === 0 ? (
-                    <div className="flex flex-col items-center gap-2 rounded-md border border-dashed border-neutral-300 p-6 text-center">
-                        <EyeSlash size={28} className="text-neutral-300" />
-                        <span className="text-body text-neutral-600">{t('access.empty')}</span>
-                    </div>
+                    <EmptyState compact title={t('access.empty')} />
                 ) : (
                     <ul className="flex max-h-72 flex-col divide-y divide-neutral-100 overflow-y-auto rounded-md border border-neutral-200">
                         {rows.map((row) => {
                             const name = row.institute_name || row.institute_id;
                             return (
                                 <li key={row.institute_id} className="flex items-center gap-3 p-3">
-                                    <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-info-50 text-info-600">
-                                        <Buildings size={16} />
-                                    </span>
+                                    <Buildings className="size-5 shrink-0 text-neutral-500" />
                                     <span className="flex min-w-0 flex-1 flex-col">
                                         <span className="truncate text-body font-semibold text-neutral-700">
                                             {name}

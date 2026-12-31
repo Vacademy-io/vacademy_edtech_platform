@@ -79,7 +79,7 @@ export const SubOrgStatusDialog = ({
                 scale="small"
                 disable={mutation.isPending}
                 onClick={() => mutation.mutate()}
-                className={deactivating ? '!bg-danger-500 hover:!bg-danger-600' : undefined}
+                className={deactivating ? '!bg-danger-500 text-white hover:!bg-danger-600' : undefined}
             >
                 {mutation.isPending
                     ? t(deactivating ? 'deactivate.pending' : 'activate.pending')

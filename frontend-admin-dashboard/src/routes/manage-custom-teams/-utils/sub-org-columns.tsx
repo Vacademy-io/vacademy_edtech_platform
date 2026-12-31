@@ -8,12 +8,12 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import type { SubOrgListItem } from '../-services/custom-team-services';
-import { cn } from '@/lib/utils';
 import { formatDate } from './list-export';
-import { humanizeStatus, statusToneClass, subOrgDisplayStatus } from './status-display';
+import { humanizeStatus, statusTone, subOrgDisplayStatus } from './status-display';
+import { Initials } from '@/components/design-system/initials';
+import { Meter } from '@/components/design-system/meter';
+import { StatusPill } from '@/components/design-system/status-chips';
 
 /**
  * One column of the Manage VLEs list: how it renders on screen AND what it contributes to
@@ -95,24 +95,6 @@ export function compareSubOrgs(
 export const DEFAULT_HIDDEN_SUB_ORG_COLUMNS = ['created_at'];
 
 /**
- * Avatar tints, picked by a stable hash of the name so a given VLE keeps the same colour
- * across pages, sorts and reloads. A random or index-based pick would recolour every row
- * the moment the table is re-sorted, which is worse than no colour at all.
- */
-const AVATAR_TONES = [
-    'bg-primary-100 text-primary-600',
-    'bg-info-100 text-info-600',
-    'bg-success-100 text-success-600',
-    'bg-warning-100 text-warning-700',
-];
-
-const avatarTone = (name: string) => {
-    let hash = 0;
-    for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
-    return AVATAR_TONES[hash % AVATAR_TONES.length]!;
-};
-
-/**
  * Muted dash used wherever a row has no value for a column. An en dash rather than a
  * hyphen: at 14px a hyphen next to real values reads as a stray mark, and half the columns
  * used to return a bare '-' string that skipped this muted styling entirely.
@@ -175,13 +157,7 @@ export function buildSubOrgColumns({
                 const name = o.name || t('fallback.unknown');
                 return (
                     <div className="flex items-center gap-2">
-                        <Avatar className="size-8 shrink-0">
-                            <AvatarFallback
-                                className={cn('text-xs font-semibold', avatarTone(name))}
-                            >
-                                {String(name).charAt(0).toUpperCase()}
-                            </AvatarFallback>
-                        </Avatar>
+                        <Initials name={name} className="size-8" />
                         <div className="min-w-0">
                             {/*
                               The whole row is clickable for the mouse, but a click handler on
@@ -297,9 +273,7 @@ export function buildSubOrgColumns({
             cell: (o) => {
                 const status = subOrgDisplayStatus(o);
                 return status ? (
-                    <Badge variant="outline" className={statusToneClass(status)}>
-                        {humanizeStatus(status)}
-                    </Badge>
+                    <StatusPill tone={statusTone(status)}>{humanizeStatus(status)}</StatusPill>
                 ) : (
                     <Blank />
                 );
@@ -338,7 +312,7 @@ export function buildSubOrgColumns({
                 const total = o.total_seats ?? null;
                 const pct = total ? Math.min(100, Math.round((used / total) * 100)) : null;
                 return (
-                    <div className="ml-auto w-20">
+                    <div className="ms-auto w-20">
                         <p className="tabular-nums">
                             {used}
                             {total != null && (
@@ -346,30 +320,15 @@ export function buildSubOrgColumns({
                             )}
                         </p>
                         {pct != null && (
-                            <div
-                                className="mt-1 h-1 w-full overflow-hidden rounded-full bg-neutral-100"
-                                role="img"
-                                aria-label={t('seats.percentUsedAriaLabel', {
+                            <Meter
+                                value={pct}
+                                tone={pct >= 90 ? 'danger' : pct >= 70 ? 'warning' : 'brand'}
+                                label={t('seats.percentUsedAriaLabel', {
                                     count: pct,
                                     percent: pct,
                                 })}
-                            >
-                                {/* eslint-disable-next-line -- the width IS the datum: a
-                                    per-row percentage has no Tailwind token, and rounding it
-                                    to a fixed scale would hide the difference between 71%
-                                    and 89%. Colour and size stay on tokens. */}
-                                <div
-                                    className={cn(
-                                        'h-full rounded-full',
-                                        pct >= 90
-                                            ? 'bg-danger-500'
-                                            : pct >= 70
-                                              ? 'bg-warning-500'
-                                              : 'bg-success-500'
-                                    )}
-                                    style={{ width: `${pct}%` }}
-                                />
-                            </div>
+                                className="mt-1 h-1"
+                            />
                         )}
                     </div>
                 );
@@ -420,7 +379,7 @@ export function buildSubOrgColumns({
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <Button
-                            variant="outline"
+                            variant="ghost"
                             size="icon"
                             className="size-8"
                             // The row navigates on click; the menu must not also fire it.
@@ -429,7 +388,7 @@ export function buildSubOrgColumns({
                                 name: o.name || t('actions.thisRow'),
                             })}
                         >
-                            <DotsThreeVertical className="size-4" weight="bold" />
+                            <DotsThreeVertical className="size-4" />
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>

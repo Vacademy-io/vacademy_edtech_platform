@@ -1,7 +1,7 @@
 {
     "pageTitle": "Gestionar finanzas",
     "metaDescription": "Gestione el historial de transacciones y los pagos de tarifas de los estudiantes",
-    "sessionLabel": "Sesión -",
+    "sessionLabel": "Sesión",
     "allSessions": "Todas",
     "redesign": {
         "subtitle": "Lista de tarifas: una fila por {{learner}} y plan de tarifas, con lo facturado, pagado, pendiente y vencido.",

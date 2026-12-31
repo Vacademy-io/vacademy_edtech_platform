@@ -6,9 +6,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { Plus, ShareNetwork } from '@phosphor-icons/react';
+import { Plus } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
-import { PillTabs, ScreenHeader } from '@/components/shared/crm-enhance/screen-header';
+import { PageHeader } from '@/components/design-system/page-header';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { getUserId } from '@/utils/userDetails';
 import { ConnectAccountsDialog } from '../../-marketing/connect-dialog';
@@ -29,13 +29,11 @@ import {
     type StatusFilter,
 } from './social-utils';
 
-const PANEL = 'flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-4 sm:p-5';
-
 export function SocialPostsPage() {
-    const { t, i18n } = useTranslation('marketingSocial');
+    const { t } = useTranslation('marketingSocial');
     const setNavHeading = useNavHeadingStore((s) => s.setNavHeading);
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('page.title')}</h1>);
+        setNavHeading(t('page.title'));
     }, [setNavHeading, t]);
 
     const navigate = useNavigate({ from: '/audience-manager/social-posts/' });
@@ -59,13 +57,13 @@ export function SocialPostsPage() {
     const setSearch = (patch: Partial<SocialPostsSearch>) =>
         navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true });
 
-    const isCurrentMonth = toMonthKey(month) === toMonthKey(new Date());
-    const scheduledCount = (postsQuery.data ?? []).filter((p) => p.status === 'SCHEDULED').length;
-    const monthName = new Intl.DateTimeFormat(i18n.language, { month: 'long' }).format(month);
-
     const openComposer = () => {
         setEditingPost(null);
         setSearch({ view: 'new' });
+    };
+    const closeComposer = () => {
+        setEditingPost(null);
+        setSearch({ view: undefined });
     };
     const editPost = (post: SocialPost) => {
         setEditingPost(post);
@@ -82,58 +80,33 @@ export function SocialPostsPage() {
     };
 
     return (
-        <div className="flex flex-col gap-6 pb-10">
-            <ScreenHeader
-                icon={ShareNetwork}
-                title={t('page.title')}
-                subtitle={t('page.subtitle')}
+        <div className="flex flex-col gap-5">
+            <PageHeader
+                title={
+                    view === 'calendar'
+                        ? t('page.title')
+                        : editingPost
+                          ? t('tabs.edit')
+                          : t('tabs.new')
+                }
+                description={view === 'calendar' ? t('page.subtitle') : undefined}
+                onBack={view === 'calendar' ? undefined : closeComposer}
                 actions={
                     view === 'calendar' ? (
-                        <MyButton
-                            buttonType="primary"
-                            scale="medium"
-                            className="gap-1.5"
-                            onClick={openComposer}
-                        >
-                            <Plus size={16} weight="bold" aria-hidden />
+                        <MyButton buttonType="primary" scale="medium" onClick={openComposer}>
+                            <Plus size={16} aria-hidden />
                             {t('page.newPost')}
                         </MyButton>
-                    ) : null
+                    ) : undefined
                 }
             />
 
-            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
                 <div className="lg:col-span-1">
                     <AccountsPanel isAdmin={isAdmin} />
                 </div>
 
-                <section className={`${PANEL} lg:col-span-2`} aria-label={t('page.postsLabel')}>
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <PillTabs
-                            tabs={[
-                                { key: 'calendar', label: t('tabs.calendar') },
-                                {
-                                    key: 'new',
-                                    label: editingPost ? t('tabs.edit') : t('tabs.new'),
-                                },
-                            ]}
-                            value={view}
-                            onChange={(key) =>
-                                setSearch({ view: key === 'new' ? 'new' : undefined })
-                            }
-                        />
-                        {postsQuery.data && (
-                            <p className="text-caption tabular-nums text-neutral-500">
-                                {isCurrentMonth
-                                    ? t('page.scheduledThisMonth', { count: scheduledCount })
-                                    : t('page.scheduledInMonth', {
-                                          count: scheduledCount,
-                                          month: monthName,
-                                      })}
-                            </p>
-                        )}
-                    </div>
-
+                <section className="min-w-0 lg:col-span-2" aria-label={t('page.postsLabel')}>
                     {view === 'calendar' ? (
                         <PostCalendar
                             month={month}
@@ -155,7 +128,6 @@ export function SocialPostsPage() {
                             isAdmin={isAdmin}
                             currentUserId={currentUserId}
                             onEdit={editPost}
-                            onCreate={openComposer}
                         />
                     ) : (
                         <PostComposer

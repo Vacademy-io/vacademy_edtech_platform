@@ -22,7 +22,8 @@
         "custom": "कस्टम",
         "startDateLabel": "आरंभ तिथि",
         "endDateLabel": "अंत तिथि",
-        "to": "से"
+        "to": "से",
+        "label": "अवधि"
     },
     "months": {
         "jan": "जन",

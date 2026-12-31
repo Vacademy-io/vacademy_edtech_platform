@@ -16,15 +16,7 @@ import {
     CaretRight,
     CircleNotch,
     FilePdf,
-    SquaresFour,
-    SignIn,
-    GraduationCap,
-    BellSimple,
-    PaintBrush,
     Eye,
-    MagnifyingGlass,
-    UserCircle,
-    X,
 } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { downloadTutorialGuidePdf } from '@/routes/settings/-utils/tutorial-guide';
@@ -92,6 +84,10 @@ import { ReadAloudFields } from './ReadAloudFields';
 import { StudentLayoutCard } from './StudentLayoutCard';
 import { StudentLivePreview } from './StudentLivePreview';
 import { ThemeEditor, type ThemeEditorDraft } from '../Appearance/ThemeEditor';
+import { SectionCard } from '@/components/design-system/section-card';
+import { SearchField } from '@/components/design-system/search-field';
+import { actionName } from '@/lib/action-names';
+import { codeWords } from '@/lib/code-words';
 
 /**
  * The widget rows this screen renders: retired ids filtered out (the learner
@@ -109,15 +105,14 @@ function getStudentDisplaySections(t: TFunction): SettingsSectionGroup[] {
     return [
         {
             sections: [
-                { id: 'grp-theme', label: t('sections.themeLayout'), icon: PaintBrush },
-                { id: 'grp-layout', label: t('sections.layoutNav'), icon: SquaresFour },
-                { id: 'grp-learning', label: t('sections.learningExperience'), icon: GraduationCap },
-                { id: 'grp-profile', label: t('sections.profilePermissions'), icon: UserCircle },
-                { id: 'grp-account', label: t('sections.loginAccount'), icon: SignIn },
+                { id: 'grp-theme', label: t('sections.themeLayout') },
+                { id: 'grp-layout', label: t('sections.layoutNav') },
+                { id: 'grp-learning', label: t('sections.learningExperience') },
+                { id: 'grp-profile', label: t('sections.profilePermissions') },
+                { id: 'grp-account', label: t('sections.loginAccount') },
                 {
                     id: 'grp-notifications',
                     label: t('sections.notificationsRedirect'),
-                    icon: BellSimple,
                 },
             ],
         },
@@ -550,7 +545,7 @@ export default function StudentDisplaySettings(): JSX.Element {
 
     if (!settings) {
         return (
-            <div className={cn('p-4 text-sm', loadFailed && 'text-danger-600')}>
+            <div className={cn('text-sm', loadFailed && 'text-danger-600')}>
                 {loadFailed ? t('loadError') : t('loading')}
             </div>
         );
@@ -585,25 +580,30 @@ export default function StudentDisplaySettings(): JSX.Element {
             >
             <section id="grp-layout" className="space-y-6">
             <SectionJumpChips sectionId="grp-layout" onJump={jumpToCard} />
-            <Card id="sd-sidebar" className="scroll-mt-24 transition-shadow">
-                <CardHeader>
-                    <CardTitle>{t('sidebar.cardTitle')}</CardTitle>
-                    <CardDescription>
-                        {t('sidebar.cardDescription')}
-                    </CardDescription>
-                </CardHeader>
-                <div className="space-y-3 p-4 pt-0">
-                    <div className="flex items-center gap-2">
-                        <Switch
+            <SectionCard
+                id="sd-sidebar"
+                title={t('sidebar.cardTitle')}
+                description={t('sidebar.cardDescription')}
+                className="scroll-mt-24"
+                bodyClassName="space-y-3"
+            >
+                    <div className="flex items-center justify-between gap-4">
+                        <Label>{t('sidebar.visibleLabel')}</Label>
+                        <Switch aria-label={t('sidebar.visibleLabel')}
                             checked={settings.sidebar.visible}
                             onCheckedChange={(v) =>
                                 update('sidebar', { ...settings.sidebar, visible: v })
                             }
                         />
-                        <Label>{t('sidebar.visibleLabel')}</Label>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <Switch
+                    <div className="flex items-center justify-between gap-4">
+                        <div>
+                            <Label>{t('sidebar.appLinksLabel')}</Label>
+                            <p className="text-caption text-neutral-500">
+                                {t('sidebar.appLinksHelp')}
+                            </p>
+                        </div>
+                        <Switch aria-label={t('sidebar.appLinksLabel')}
                             // Undefined means "not saved yet", which the learner app
                             // reads as on — so the switch must show on for it too.
                             checked={settings.sidebar.appLinks !== false}
@@ -611,12 +611,6 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 update('sidebar', { ...settings.sidebar, appLinks: v })
                             }
                         />
-                        <div>
-                            <Label>{t('sidebar.appLinksLabel')}</Label>
-                            <p className="text-caption text-neutral-500">
-                                {t('sidebar.appLinksHelp')}
-                            </p>
-                        </div>
                     </div>
                     <div className="mb-3 flex items-center gap-2">
                         <Button type="button" onClick={addCustomTab} size="sm" variant="secondary">
@@ -632,22 +626,22 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 <div key={t.id} className="space-y-2 rounded border p-2">
                                     <div className="flex items-center gap-2">
                                         <div className="flex flex-col items-center gap-0.5">
-                                            <Button variant="ghost" size="icon" className="h-6 w-6" disabled={tabIdx === 0} onClick={() => moveTab(t.id, 'up')}>
+                                            <Button title={actionName('moveUp')} variant="ghost" size="icon" className="h-6 w-6" disabled={tabIdx === 0} onClick={() => moveTab(t.id, 'up')}>
                                                 <ArrowUp className="h-3 w-3" />
                                             </Button>
                                             <span className="text-xs text-muted-foreground">{tabIdx + 1}</span>
-                                            <Button variant="ghost" size="icon" className="h-6 w-6" disabled={tabIdx === sortedTabs.length - 1} onClick={() => moveTab(t.id, 'down')}>
+                                            <Button title={actionName('moveDown')} variant="ghost" size="icon" className="h-6 w-6" disabled={tabIdx === sortedTabs.length - 1} onClick={() => moveTab(t.id, 'down')}>
                                                 <ArrowDown className="h-3 w-3" />
                                             </Button>
                                         </div>
                                         <div className="flex flex-1 flex-wrap items-center gap-2">
-                                            <div className="grow text-xs font-medium">{t.id}</div>
+                                            <div className="grow text-xs font-medium">{codeWords(t.id)}</div>
                                             <Label className="text-xs">{tCommonLabel}</Label>
-                                            <Input className="h-8 w-40" value={t.label || ''} onChange={(e) => updateTabField(t.id, 'label', e.target.value)} />
+                                            <Input aria-label={tCommonLabel} className="h-8 w-40" value={t.label || ''} onChange={(e) => updateTabField(t.id, 'label', e.target.value)} />
                                             <Label className="text-xs">{tCommonRoute}</Label>
-                                            <Input className="h-8 w-56" value={t.route || ''} onChange={(e) => updateTabField(t.id, 'route', e.target.value)} />
+                                            <Input aria-label={tCommonRoute} className="h-8 w-56" value={t.route || ''} onChange={(e) => updateTabField(t.id, 'route', e.target.value)} />
                                             <Label className="text-xs">{tCommonVisible}</Label>
-                                            <Switch checked={t.visible} onCheckedChange={(v) => updateTabField(t.id, 'visible', v)} />
+                                            <Switch aria-label={`${tCommonVisible}: ${t.label || t.id}`} checked={t.visible} onCheckedChange={(v) => updateTabField(t.id, 'visible', v)} />
                                             {t.isCustom && (
                                                 <Button type="button" size="sm" variant="destructive" onClick={() => removeTab(t.id)}>
                                                     {tSidebarRemoveTab}
@@ -665,18 +659,18 @@ export default function StudentDisplaySettings(): JSX.Element {
                                             return sortedSubs.map((s, subIdx) => (
                                                 <div key={s.id} className="flex items-center gap-2 rounded border p-2">
                                                     <div className="flex flex-col items-center gap-0.5">
-                                                        <Button variant="ghost" size="icon" className="h-5 w-5" disabled={subIdx === 0} onClick={() => moveSubTab(t.id, s.id, 'up')}>
+                                                        <Button title={actionName('moveUp')} variant="ghost" size="icon" className="h-5 w-5" disabled={subIdx === 0} onClick={() => moveSubTab(t.id, s.id, 'up')}>
                                                             <ArrowUp className="h-3 w-3" />
                                                         </Button>
                                                         <span className="text-2xs text-muted-foreground">{subIdx + 1}</span>
-                                                        <Button variant="ghost" size="icon" className="h-5 w-5" disabled={subIdx === sortedSubs.length - 1} onClick={() => moveSubTab(t.id, s.id, 'down')}>
+                                                        <Button title={actionName('moveDown')} variant="ghost" size="icon" className="h-5 w-5" disabled={subIdx === sortedSubs.length - 1} onClick={() => moveSubTab(t.id, s.id, 'down')}>
                                                             <ArrowDown className="h-3 w-3" />
                                                         </Button>
                                                     </div>
                                                     <div className="flex flex-1 flex-wrap items-center gap-2">
-                                                        <div className="grow text-2xs font-medium">{s.id}</div>
+                                                        <div className="grow text-2xs font-medium">{codeWords(s.id)}</div>
                                                         <Label className="text-xs">{tCommonLabel}</Label>
-                                                        <Input className="h-8 w-36" value={s.label || ''} onChange={(e) => {
+                                                        <Input aria-label={tCommonLabel} className="h-8 w-36" value={s.label || ''} onChange={(e) => {
                                                             const tabs = settings.sidebar.tabs.map((tab) => {
                                                                 if (tab.id !== t.id) return tab;
                                                                 const subTabs = (tab.subTabs || []).map((sub) => sub.id === s.id ? { ...sub, label: e.target.value } : sub);
@@ -685,7 +679,7 @@ export default function StudentDisplaySettings(): JSX.Element {
                                                             update('sidebar', { ...settings.sidebar, tabs });
                                                         }} />
                                                         <Label className="text-xs">{tCommonRoute}</Label>
-                                                        <Input className="h-8 w-56" value={s.route} onChange={(e) => {
+                                                        <Input aria-label={tCommonRoute} className="h-8 w-56" value={s.route} onChange={(e) => {
                                                             const tabs = settings.sidebar.tabs.map((tab) => {
                                                                 if (tab.id !== t.id) return tab;
                                                                 const subTabs = (tab.subTabs || []).map((sub) => sub.id === s.id ? { ...sub, route: e.target.value } : sub);
@@ -694,7 +688,7 @@ export default function StudentDisplaySettings(): JSX.Element {
                                                             update('sidebar', { ...settings.sidebar, tabs });
                                                         }} />
                                                         <Label className="text-xs">{tCommonVisible}</Label>
-                                                        <Switch checked={s.visible} onCheckedChange={(v) => {
+                                                        <Switch aria-label={`${tCommonVisible}: ${s.label || s.id}`} checked={s.visible} onCheckedChange={(v) => {
                                                             const tabs = settings.sidebar.tabs.map((tab) => {
                                                                 if (tab.id !== t.id) return tab;
                                                                 const subTabs = (tab.subTabs || []).map((sub) => sub.id === s.id ? { ...sub, visible: v } : sub);
@@ -714,28 +708,20 @@ export default function StudentDisplaySettings(): JSX.Element {
                             ));
                         })()}
                     </div>
-                </div>
-            </Card>
+                </SectionCard>
 
-            <Card id="sd-ui" className="scroll-mt-24 transition-shadow">
-                <CardHeader>
-                    <CardTitle>{t('ui.cardTitle')}</CardTitle>
-                    <CardDescription>{t('ui.cardDescription')}</CardDescription>
-                </CardHeader>
-                {/* The theme-skin picker moved to Settings > Appearance, which now
-                    owns every "how the learner app looks" control (skin, corner
-                    style, density, surface style) in one THEME_SETTING blob.
-                    This card is kept as a signpost rather than deleted so admins
-                    who know where it used to live can find it. The legacy
-                    ui.type value is still READ by the learner app as a fallback
-                    for institutes saved before the move — see resolveUiSkin. */}
-                <div className="space-y-2 p-4 pt-0">
+            <SectionCard
+                id="sd-ui"
+                title={t('ui.cardTitle')}
+                description={t('ui.cardDescription')}
+                className="scroll-mt-24"
+                bodyClassName="space-y-2"
+            >
                     <p className="text-xs text-neutral-500">{t('ui.movedToTheme')}</p>
                     <Button variant="outline" size="sm" onClick={() => jumpToCard('sd-theme')}>
                         {t('ui.openTheme')}
                     </Button>
-                </div>
-            </Card>
+                </SectionCard>
 
             <Card id="sd-widgets" className="scroll-mt-24 transition-shadow">
                 <CardHeader>
@@ -771,11 +757,11 @@ export default function StudentDisplaySettings(): JSX.Element {
                                     className="flex items-center gap-2 rounded border p-2"
                                 >
                                     <div className="flex flex-col items-center gap-0.5">
-                                        <Button variant="ghost" size="icon" className="h-6 w-6" disabled={idx === 0} onClick={() => moveWidget(idx, 'up')}>
+                                        <Button title={actionName('moveUp')} variant="ghost" size="icon" className="h-6 w-6" disabled={idx === 0} onClick={() => moveWidget(idx, 'up')}>
                                             <ArrowUp className="h-3 w-3" />
                                         </Button>
                                         <span className="text-xs text-muted-foreground">{idx + 1}</span>
-                                        <Button variant="ghost" size="icon" className="h-6 w-6" disabled={idx === sorted.length - 1} onClick={() => moveWidget(idx, 'down')}>
+                                        <Button title={actionName('moveDown')} variant="ghost" size="icon" className="h-6 w-6" disabled={idx === sorted.length - 1} onClick={() => moveWidget(idx, 'down')}>
                                             <ArrowDown className="h-3 w-3" />
                                         </Button>
                                     </div>
@@ -804,7 +790,7 @@ export default function StudentDisplaySettings(): JSX.Element {
                                             </>
                                         )}
                                         <Label className="text-xs">{t('common.visible')}</Label>
-                                        <Switch
+                                        <Switch aria-label={t('common.title')}
                                             checked={w.visible}
                                             onCheckedChange={(v) => {
                                                 const widgets = settings.dashboard.widgets.map((x, i) => i === origIdx ? { ...x, visible: v } : x);
@@ -826,14 +812,15 @@ export default function StudentDisplaySettings(): JSX.Element {
 
             <section id="grp-account" className="space-y-6">
             <SectionJumpChips sectionId="grp-account" onJump={jumpToCard} />
-            <Card id="sd-login" className="scroll-mt-24 transition-shadow">
-                <CardHeader>
-                    <CardTitle>{t('loginSignup.cardTitle')}</CardTitle>
-                    <CardDescription>{t('loginSignup.cardDescription')}</CardDescription>
-                </CardHeader>
-                <div className="space-y-2 p-4 pt-0">
+            <SectionCard
+                id="sd-login"
+                title={t('loginSignup.cardTitle')}
+                description={t('loginSignup.cardDescription')}
+                className="scroll-mt-24"
+                bodyClassName="space-y-2"
+            >
                     <div className="flex items-center gap-2 pb-2 border-b">
-                        <Switch
+                        <Switch aria-label={t('loginSignup.signupEnabled')}
                             checked={settings.signup.enabled ?? true}
                             onCheckedChange={(v) =>
                                 update('signup', { ...settings.signup, enabled: v })
@@ -849,8 +836,9 @@ export default function StudentDisplaySettings(): JSX.Element {
                             ['google', 'github', 'usernamePassword', 'emailOtp', 'phoneOtp'] as const
                         ).map(
                             (p) => (
-                                <div key={p} className="flex items-center gap-2">
-                                    <Switch
+                                <div key={p} className="flex items-center justify-between gap-4">
+                                    <Label className="text-xs">{p}</Label>
+                                    <Switch aria-label={t('loginSignup.signupEnabled')}
                                         checked={settings.signup.providers[p]}
                                         onCheckedChange={(v) =>
                                             update('signup', {
@@ -859,7 +847,6 @@ export default function StudentDisplaySettings(): JSX.Element {
                                             })
                                         }
                                     />
-                                    <Label className="text-xs">{p}</Label>
                                 </div>
                             )
                         )}
@@ -883,7 +870,7 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         >
-                            <SelectTrigger className="h-8 w-40 text-xs">
+                            <SelectTrigger aria-label={t('loginSignup.defaultProvider')} className="h-8 w-40 text-xs">
                                 <SelectValue placeholder={t('loginSignup.selectProvider')} />
                             </SelectTrigger>
                             <SelectContent>
@@ -910,7 +897,7 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         >
-                            <SelectTrigger className="h-8 w-48 text-xs">
+                            <SelectTrigger aria-label={t('loginSignup.passwordStrategy')} className="h-8 w-48 text-xs">
                                 <SelectValue placeholder={t('loginSignup.selectStrategy')} />
                             </SelectTrigger>
                             <SelectContent>
@@ -930,7 +917,7 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         >
-                            <SelectTrigger className="h-8 w-48 text-xs">
+                            <SelectTrigger aria-label={t('loginSignup.passwordDelivery')} className="h-8 w-48 text-xs">
                                 <SelectValue placeholder={t('loginSignup.selectDeliveryMethod')} />
                             </SelectTrigger>
                             <SelectContent>
@@ -951,7 +938,7 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         >
-                            <SelectTrigger className="h-8 w-48 text-xs">
+                            <SelectTrigger aria-label={t('loginSignup.catalogueHeaderAuth')} className="h-8 w-48 text-xs">
                                 <SelectValue placeholder={t('loginSignup.selectPresentation')} />
                             </SelectTrigger>
                             <SelectContent>
@@ -961,7 +948,7 @@ export default function StudentDisplaySettings(): JSX.Element {
                         </Select>
                     </div>
                     <div className="flex items-center gap-2">
-                        <Switch
+                        <Switch aria-label={t('loginSignup.loginPageAsModal')}
                             checked={settings.signup.loginPageAsModal ?? false}
                             onCheckedChange={(v) =>
                                 update('signup', { ...settings.signup, loginPageAsModal: v })
@@ -972,8 +959,7 @@ export default function StudentDisplaySettings(): JSX.Element {
                             {t('loginSignup.loginPageAsModalHint')}
                         </span>
                     </div>
-                </div>
-            </Card>
+                </SectionCard>
 
             <div id="sd-sessions" className="scroll-mt-24 transition-shadow">
                 <MaxActiveSessionsSetting />
@@ -982,12 +968,13 @@ export default function StudentDisplaySettings(): JSX.Element {
 
             <section id="grp-profile" className="space-y-6">
             <SectionJumpChips sectionId="grp-profile" onJump={jumpToCard} />
-            <Card id="sd-permissions" className="scroll-mt-24 transition-shadow">
-                <CardHeader>
-                    <CardTitle>{t('permissions.cardTitle')}</CardTitle>
-                    <CardDescription>{t('permissions.cardDescription')}</CardDescription>
-                </CardHeader>
-                <div className="space-y-2 p-4 pt-0">
+            <SectionCard
+                id="sd-permissions"
+                title={t('permissions.cardTitle')}
+                description={t('permissions.cardDescription')}
+                className="scroll-mt-24"
+                bodyClassName="space-y-2"
+            >
                     {(
                         [
                             'canViewProfile',
@@ -997,27 +984,30 @@ export default function StudentDisplaySettings(): JSX.Element {
                             'canViewReports',
                         ] as const
                     ).map((k) => (
-                        <div key={k} className="flex items-center gap-2">
-                            <Switch
+                        <div key={k} className="flex items-center justify-between gap-4">
+                            <Label className="text-xs">{k}</Label>
+                            <Switch aria-label={t('profilePage.showMembershipStatus')}
                                 checked={settings.permissions[k]}
                                 onCheckedChange={(v) =>
                                     update('permissions', { ...settings.permissions, [k]: v })
                                 }
                             />
-                            <Label className="text-xs">{k}</Label>
                         </div>
                     ))}
-                </div>
-            </Card>
+                </SectionCard>
 
-            <Card id="sd-profile" className="scroll-mt-24 transition-shadow">
-                <CardHeader>
-                    <CardTitle>{t('profilePage.cardTitle')}</CardTitle>
-                    <CardDescription>{t('profilePage.cardDescription')}</CardDescription>
-                </CardHeader>
-                <div className="space-y-2 p-4 pt-0">
-                    <div className="flex items-center gap-2">
-                        <Switch
+            <SectionCard
+                id="sd-profile"
+                title={t('profilePage.cardTitle')}
+                description={t('profilePage.cardDescription')}
+                className="scroll-mt-24"
+                bodyClassName="space-y-2"
+            >
+                    <div className="flex items-center justify-between gap-4">
+                        <Label className="text-xs">
+                            {t('profilePage.showMembershipStatus')}
+                        </Label>
+                        <Switch aria-label={t('profilePage.showMembershipStatus')}
                             checked={settings.profile.showMembershipStatus}
                             onCheckedChange={(v) =>
                                 update('profile', {
@@ -1026,13 +1016,13 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
-                        <Label className="text-xs">
-                            {t('profilePage.showMembershipStatus')}
-                        </Label>
                     </div>
                     {PROFILE_CARD_TOGGLES.map((key) => (
-                        <div key={key} className="flex items-center gap-2">
-                            <Switch
+                        <div key={key} className="flex items-center justify-between gap-4">
+                            <Label className="text-xs">
+                                {t(`profilePage.${key}`)}
+                            </Label>
+                            <Switch aria-label={t(`profilePage.${key}`)}
                                 checked={settings.profile[key] ?? false}
                                 onCheckedChange={(v) =>
                                     update('profile', {
@@ -1041,21 +1031,20 @@ export default function StudentDisplaySettings(): JSX.Element {
                                     })
                                 }
                             />
-                            <Label className="text-xs">
-                                {t(`profilePage.${key}`)}
-                            </Label>
                         </div>
                     ))}
-                </div>
-            </Card>
+                </SectionCard>
 
-            <Card id="sd-fees" className="scroll-mt-24 transition-shadow">
-                <CardHeader>
-                    <CardTitle>{t('fees.cardTitle')}</CardTitle>
-                    <CardDescription>{t('fees.cardDescription')}</CardDescription>
-                </CardHeader>
-                <div className="space-y-2 p-4 pt-0">
-                    <div className="flex items-center gap-2">
+            <SectionCard
+                id="sd-fees"
+                title={t('fees.cardTitle')}
+                description={t('fees.cardDescription')}
+                className="scroll-mt-24"
+            >
+                    <div className="flex items-center justify-between gap-4">
+                        <Label htmlFor="sd-fees-visible" className="text-xs">
+                            {t('fees.visible')}
+                        </Label>
                         <Switch
                             id="sd-fees-visible"
                             checked={settings.fees.visible}
@@ -1063,22 +1052,19 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 update('fees', { ...settings.fees, visible: v })
                             }
                         />
-                        <Label htmlFor="sd-fees-visible" className="text-xs">
-                            {t('fees.visible')}
-                        </Label>
                     </div>
-                </div>
-            </Card>
+                </SectionCard>
             </section>
 
             <section id="grp-learning" className="space-y-6">
             <SectionJumpChips sectionId="grp-learning" onJump={jumpToCard} />
-            <Card id="sd-course-details" className="scroll-mt-24 transition-shadow">
-                <CardHeader>
-                    <CardTitle>{t('courseDetails.cardTitle')}</CardTitle>
-                    <CardDescription>{t('courseDetails.cardDescription')}</CardDescription>
-                </CardHeader>
-                <div className="space-y-3 p-4 pt-0">
+            <SectionCard
+                id="sd-course-details"
+                title={t('courseDetails.cardTitle')}
+                description={t('courseDetails.cardDescription')}
+                className="scroll-mt-24"
+                bodyClassName="space-y-3"
+            >
                     {/* Page layout for learners who already own the course. Sits
                         first because "Content structure only" overrides most of
                         what follows for those learners. */}
@@ -1110,7 +1096,7 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         >
-                            <SelectTrigger className="mt-1 w-full max-w-xs">
+                            <SelectTrigger aria-label={t('courseDetails.contentCardArtwork')} className="mt-1 w-full max-w-xs">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -1127,8 +1113,11 @@ export default function StudentDisplaySettings(): JSX.Element {
                     {/* Tri-state in storage (unset = follow the page layout).
                         The switch shows the value in effect, so saving pins
                         whatever the admin can see. */}
-                    <div className="flex items-center gap-2">
-                        <Switch
+                    <div className="flex items-center justify-between gap-4">
+                        <Label className="text-xs">
+                            {t('courseDetails.chapterOpensFirstSlide')}
+                        </Label>
+                        <Switch aria-label={t('courseDetails.chapterOpensFirstSlide')}
                             checked={
                                 settings.courseDetails.chapterOpensFirstSlide ??
                                 (settings.courseDetails.enrolledLayout ?? 'full') ===
@@ -1141,9 +1130,6 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
-                        <Label className="text-xs">
-                            {t('courseDetails.chapterOpensFirstSlide')}
-                        </Label>
                     </div>
 
                     {/* Tabs visibility */}
@@ -1153,17 +1139,17 @@ export default function StudentDisplaySettings(): JSX.Element {
                             return sorted.map((t, idx) => (
                                 <div key={t.id} className="flex items-center gap-2 rounded border p-2">
                                     <div className="flex flex-col items-center gap-0.5">
-                                        <Button variant="ghost" size="icon" className="h-6 w-6" disabled={idx === 0} onClick={() => update('courseDetails', { ...settings.courseDetails, tabs: swapTabOrder(settings.courseDetails.tabs, t.id, 'up') })}>
+                                        <Button title={actionName('moveUp')} variant="ghost" size="icon" className="h-6 w-6" disabled={idx === 0} onClick={() => update('courseDetails', { ...settings.courseDetails, tabs: swapTabOrder(settings.courseDetails.tabs, t.id, 'up') })}>
                                             <ArrowUp className="h-3 w-3" />
                                         </Button>
                                         <span className="text-xs text-muted-foreground">{idx + 1}</span>
-                                        <Button variant="ghost" size="icon" className="h-6 w-6" disabled={idx === sorted.length - 1} onClick={() => update('courseDetails', { ...settings.courseDetails, tabs: swapTabOrder(settings.courseDetails.tabs, t.id, 'down') })}>
+                                        <Button title={actionName('moveDown')} variant="ghost" size="icon" className="h-6 w-6" disabled={idx === sorted.length - 1} onClick={() => update('courseDetails', { ...settings.courseDetails, tabs: swapTabOrder(settings.courseDetails.tabs, t.id, 'down') })}>
                                             <ArrowDown className="h-3 w-3" />
                                         </Button>
                                     </div>
-                                    <div className="grow text-xs font-medium">{t.id}</div>
+                                    <div className="grow text-xs font-medium">{codeWords(t.id)}</div>
                                     <Label className="text-xs">{tCommonVisible}</Label>
-                                    <Switch checked={t.visible} onCheckedChange={(v) => {
+                                    <Switch aria-label={`${tCommonVisible}: ${codeWords(t.id)}`} checked={t.visible} onCheckedChange={(v) => {
                                         const tabs = settings.courseDetails.tabs.map((x) => x.id === t.id ? { ...x, visible: v } : x);
                                         update('courseDetails', { ...settings.courseDetails, tabs });
                                     }} />
@@ -1184,14 +1170,14 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         >
-                            <SelectTrigger className="h-8 w-48 text-xs">
+                            <SelectTrigger aria-label={t('common.defaultTab')} className="h-8 w-48 text-xs">
                                 <SelectValue placeholder={t('common.selectDefaultTab')} />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="OUTLINE">OUTLINE</SelectItem>
-                                <SelectItem value="CONTENT_STRUCTURE">CONTENT_STRUCTURE</SelectItem>
-                                <SelectItem value="TEACHERS">TEACHERS</SelectItem>
-                                <SelectItem value="ASSESSMENTS">ASSESSMENTS</SelectItem>
+                                <SelectItem value="OUTLINE">{codeWords('OUTLINE')}</SelectItem>
+                                <SelectItem value="CONTENT_STRUCTURE">{codeWords('CONTENT_STRUCTURE')}</SelectItem>
+                                <SelectItem value="TEACHERS">{codeWords('TEACHERS')}</SelectItem>
+                                <SelectItem value="ASSESSMENTS">{codeWords('ASSESSMENTS')}</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
@@ -1208,7 +1194,7 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         >
-                            <SelectTrigger className="h-8 w-48 text-xs">
+                            <SelectTrigger aria-label={t('courseDetails.outlineMode')} className="h-8 w-48 text-xs">
                                 <SelectValue placeholder={t('courseDetails.selectMode')} />
                             </SelectTrigger>
                             <SelectContent>
@@ -1219,8 +1205,9 @@ export default function StudentDisplaySettings(): JSX.Element {
                     </div>
 
                     {/* Ratings & Reviews */}
-                    <div className="flex items-center gap-2">
-                        <Switch
+                    <div className="flex items-center justify-between gap-4">
+                        <Label className="text-xs">{t('courseDetails.ratingsReviewsVisible')}</Label>
+                        <Switch aria-label={t('courseDetails.ratingsReviewsVisible')}
                             checked={settings.courseDetails.ratingsAndReviewsVisible}
                             onCheckedChange={(v) =>
                                 update('courseDetails', {
@@ -1229,12 +1216,12 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
-                        <Label className="text-xs">{t('courseDetails.ratingsReviewsVisible')}</Label>
                     </div>
 
                     {/* Hide author name on the course-details Course Overview panel */}
-                    <div className="flex items-center gap-2">
-                        <Switch
+                    <div className="flex items-center justify-between gap-4">
+                        <Label className="text-xs">{t('courseDetails.hideAuthorName')}</Label>
+                        <Switch aria-label={t('courseDetails.hideAuthorName')}
                             checked={settings.courseDetails.hideAuthorName ?? false}
                             onCheckedChange={(v) =>
                                 update('courseDetails', {
@@ -1243,13 +1230,19 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
-                        <Label className="text-xs">{t('courseDetails.hideAuthorName')}</Label>
                     </div>
 
                     {/* Hide the whole Course Overview / Course Progress cards on the
                         course-details page. Named with the institute's Course term. */}
-                    <div className="flex items-center gap-2">
-                        <Switch
+                    <div className="flex items-center justify-between gap-4">
+                        <Label className="text-xs">
+                            {t('courseDetails.hideOverviewCard', {
+                                course: getTerminology(ContentTerms.Course, SystemTerms.Course),
+                            })}
+                        </Label>
+                        <Switch aria-label={t('courseDetails.hideOverviewCard', {
+                                course: getTerminology(ContentTerms.Course, SystemTerms.Course),
+                            })}
                             checked={settings.courseDetails.hideOverviewCard ?? false}
                             onCheckedChange={(v) =>
                                 update('courseDetails', {
@@ -1258,14 +1251,16 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
+                    </div>
+                    <div className="flex items-center justify-between gap-4">
                         <Label className="text-xs">
-                            {t('courseDetails.hideOverviewCard', {
+                            {t('courseDetails.hideProgressCard', {
                                 course: getTerminology(ContentTerms.Course, SystemTerms.Course),
                             })}
                         </Label>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <Switch
+                        <Switch aria-label={t('courseDetails.hideProgressCard', {
+                                course: getTerminology(ContentTerms.Course, SystemTerms.Course),
+                            })}
                             checked={settings.courseDetails.hideProgressCard ?? false}
                             onCheckedChange={(v) =>
                                 update('courseDetails', {
@@ -1274,19 +1269,15 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
-                        <Label className="text-xs">
-                            {t('courseDetails.hideProgressCard', {
-                                course: getTerminology(ContentTerms.Course, SystemTerms.Course),
-                            })}
-                        </Label>
                     </div>
 
                     {/* Off (default): the course page still shows the first author with
                         the profile the admin wrote (photo, subtitle, bio). On: the whole
                         roster. Learners never see email addresses either way. */}
                     <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                            <Switch
+                        <div className="flex items-center justify-between gap-4">
+                            <Label className="text-xs">{t('courseDetails.showTeachers')}</Label>
+                            <Switch aria-label={t('courseDetails.showTeachers')}
                                 checked={settings.courseDetails.showInstructors ?? false}
                                 onCheckedChange={(v) =>
                                     update('courseDetails', {
@@ -1295,7 +1286,6 @@ export default function StudentDisplaySettings(): JSX.Element {
                                     })
                                 }
                             />
-                            <Label className="text-xs">{t('courseDetails.showTeachers')}</Label>
                         </div>
                         <p className="max-w-prose text-xs text-muted-foreground">
                             {t('courseDetails.showTeachersHint')}
@@ -1303,8 +1293,9 @@ export default function StudentDisplaySettings(): JSX.Element {
                     </div>
 
                     {/* General visibility toggles */}
-                    <div className="flex items-center gap-2">
-                        <Switch
+                    <div className="flex items-center justify-between gap-4">
+                        <Label className="text-xs">{t('courseDetails.showCourseConfiguration')}</Label>
+                        <Switch aria-label={t('courseDetails.showCourseConfiguration')}
                             checked={settings.courseDetails.showCourseConfiguration}
                             onCheckedChange={(v) =>
                                 update('courseDetails', {
@@ -1313,10 +1304,10 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
-                        <Label className="text-xs">{t('courseDetails.showCourseConfiguration')}</Label>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <Switch
+                    <div className="flex items-center justify-between gap-4">
+                        <Label className="text-xs">{t('courseDetails.hideTags')}</Label>
+                        <Switch aria-label={t('courseDetails.hideTags')}
                             checked={settings.courseDetails.hideTags ?? false}
                             onCheckedChange={(v) =>
                                 update('courseDetails', {
@@ -1325,18 +1316,8 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
-                        <Label className="text-xs">{t('courseDetails.hideTags')}</Label>
                     </div>
-                    <div className="flex items-start gap-2">
-                        <Switch
-                            checked={settings.courseDetails.hideSlideTypeLabels ?? false}
-                            onCheckedChange={(v) =>
-                                update('courseDetails', {
-                                    ...settings.courseDetails,
-                                    hideSlideTypeLabels: v,
-                                })
-                            }
-                        />
+                    <div className="flex items-start justify-between gap-4">
                         <div className="flex flex-col gap-0.5">
                             <Label className="text-xs">
                                 {t('courseDetails.hideSlideTypeLabels')}
@@ -1345,9 +1326,19 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 {t('courseDetails.hideSlideTypeLabelsHint')}
                             </p>
                         </div>
+                        <Switch aria-label={t('courseDetails.hideSlideTypeLabels')}
+                            checked={settings.courseDetails.hideSlideTypeLabels ?? false}
+                            onCheckedChange={(v) =>
+                                update('courseDetails', {
+                                    ...settings.courseDetails,
+                                    hideSlideTypeLabels: v,
+                                })
+                            }
+                        />
                     </div>
-                    <div className="flex items-center gap-2">
-                        <Switch
+                    <div className="flex items-center justify-between gap-4">
+                        <Label className="text-xs">{t('courseDetails.showCourseContentPrefixes')}</Label>
+                        <Switch aria-label={t('courseDetails.showCourseContentPrefixes')}
                             checked={settings.courseDetails.showCourseContentPrefixes}
                             onCheckedChange={(v) =>
                                 update('courseDetails', {
@@ -1356,13 +1347,13 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
-                        <Label className="text-xs">{t('courseDetails.showCourseContentPrefixes')}</Label>
                     </div>
 
                     {/* Course Overview / Slides View */}
                     <div className="flex flex-wrap items-center gap-4">
-                        <div className="flex items-center gap-2">
-                            <Switch
+                        <div className="flex items-center justify-between gap-4">
+                            <Label className="text-xs">{t('courseDetails.courseOverviewVisible')}</Label>
+                            <Switch aria-label={t('courseDetails.courseOverviewVisible')}
                                 checked={settings.courseDetails.courseOverview.visible}
                                 onCheckedChange={(v) =>
                                     update('courseDetails', {
@@ -1374,10 +1365,10 @@ export default function StudentDisplaySettings(): JSX.Element {
                                     })
                                 }
                             />
-                            <Label className="text-xs">{t('courseDetails.courseOverviewVisible')}</Label>
                         </div>
-                        <div className="flex items-center gap-2">
-                            <Switch
+                        <div className="flex items-center justify-between gap-4">
+                            <Label className="text-xs">{t('courseDetails.showSlidesData')}</Label>
+                            <Switch aria-label={t('courseDetails.showSlidesData')}
                                 checked={settings.courseDetails.courseOverview.showSlidesData}
                                 onCheckedChange={(v) =>
                                     update('courseDetails', {
@@ -1389,10 +1380,10 @@ export default function StudentDisplaySettings(): JSX.Element {
                                     })
                                 }
                             />
-                            <Label className="text-xs">{t('courseDetails.showSlidesData')}</Label>
                         </div>
-                        <div className="flex items-center gap-2">
-                            <Switch
+                        <div className="flex items-center justify-between gap-4">
+                            <Label className="text-xs">{t('courseDetails.showLearningPath')}</Label>
+                            <Switch aria-label={t('courseDetails.showLearningPath')}
                                 checked={settings.courseDetails.slidesView.showLearningPath}
                                 onCheckedChange={(v) =>
                                     update('courseDetails', {
@@ -1404,10 +1395,10 @@ export default function StudentDisplaySettings(): JSX.Element {
                                     })
                                 }
                             />
-                            <Label className="text-xs">{t('courseDetails.showLearningPath')}</Label>
                         </div>
-                        <div className="flex items-center gap-2">
-                            <Switch
+                        <div className="flex items-center justify-between gap-4">
+                            <Label className="text-xs">{t('courseDetails.feedbackVisible')}</Label>
+                            <Switch aria-label={t('courseDetails.feedbackVisible')}
                                 checked={settings.courseDetails.slidesView.feedbackVisible}
                                 onCheckedChange={(v) =>
                                     update('courseDetails', {
@@ -1419,10 +1410,12 @@ export default function StudentDisplaySettings(): JSX.Element {
                                     })
                                 }
                             />
-                            <Label className="text-xs">{t('courseDetails.feedbackVisible')}</Label>
                         </div>
-                        <div className="flex items-center gap-2">
-                            <Switch
+                        <div className="flex items-center justify-between gap-4">
+                            <Label className="text-xs">
+                                {t('courseDetails.chapterCompleteBar')}
+                            </Label>
+                            <Switch aria-label={t('courseDetails.chapterCompleteBar')}
                                 checked={
                                     settings.courseDetails.slidesView.chapterCompleteCta ??
                                     settings.courseDetails.slidesView.sidebarNavigation ===
@@ -1438,12 +1431,12 @@ export default function StudentDisplaySettings(): JSX.Element {
                                     })
                                 }
                             />
-                            <Label className="text-xs">
-                                {t('courseDetails.chapterCompleteBar')}
-                            </Label>
                         </div>
-                        <div className="flex items-center gap-2">
-                            <Switch
+                        <div className="flex items-center justify-between gap-4">
+                            <Label className="text-xs">
+                                {t('courseDetails.includeFeedbackInNav')}
+                            </Label>
+                            <Switch aria-label={t('courseDetails.includeFeedbackInNav')}
                                 checked={
                                     settings.courseDetails.slidesView.feedbackInSlideNav ??
                                     settings.courseDetails.slidesView.sidebarNavigation !==
@@ -1459,16 +1452,16 @@ export default function StudentDisplaySettings(): JSX.Element {
                                     })
                                 }
                             />
-                            <Label className="text-xs">
-                                {t('courseDetails.includeFeedbackInNav')}
-                            </Label>
                         </div>
                         {/* Tri-state in storage (unset = follow the sidebar mode,
                             i.e. shown only in the sidebar-less viewer). The
                             switch renders the value actually in effect, so
                             saving pins whatever the admin can see. */}
-                        <div className="flex items-center gap-2">
-                            <Switch
+                        <div className="flex items-center justify-between gap-4">
+                            <Label className="text-xs">
+                                {t('courseDetails.markCompleteButton')}
+                            </Label>
+                            <Switch aria-label={t('courseDetails.markCompleteButton')}
                                 checked={
                                     settings.courseDetails.slidesView.manualCompletion ??
                                     settings.courseDetails.slidesView.sidebarNavigation ===
@@ -1484,16 +1477,16 @@ export default function StudentDisplaySettings(): JSX.Element {
                                     })
                                 }
                             />
-                            <Label className="text-xs">
-                                {t('courseDetails.markCompleteButton')}
-                            </Label>
                         </div>
                         {/* Tri-state in storage (unset = follow the sidebar mode),
                             but a switch can only show two. It renders the value
                             that is actually in effect, so saving simply pins
                             whatever the admin can see. */}
-                        <div className="flex items-center gap-2">
-                            <Switch
+                        <div className="flex items-center justify-between gap-4">
+                            <Label className="text-xs">
+                                {t('courseDetails.collapseAppSidebar')}
+                            </Label>
+                            <Switch aria-label={t('courseDetails.collapseAppSidebar')}
                                 checked={
                                     settings.courseDetails.slidesView.collapseSidebarOnOpen ??
                                     settings.courseDetails.slidesView.sidebarNavigation ===
@@ -1509,12 +1502,10 @@ export default function StudentDisplaySettings(): JSX.Element {
                                     })
                                 }
                             />
-                            <Label className="text-xs">
-                                {t('courseDetails.collapseAppSidebar')}
-                            </Label>
                         </div>
-                        <div className="flex items-center gap-2">
-                            <Switch
+                        <div className="flex items-center justify-between gap-4">
+                            <Label className="text-xs">{t('courseDetails.canAskDoubt')}</Label>
+                            <Switch aria-label={t('courseDetails.canAskDoubt')}
                                 checked={settings.courseDetails.slidesView.canAskDoubt}
                                 onCheckedChange={(v) =>
                                     update('courseDetails', {
@@ -1526,10 +1517,10 @@ export default function StudentDisplaySettings(): JSX.Element {
                                     })
                                 }
                             />
-                            <Label className="text-xs">{t('courseDetails.canAskDoubt')}</Label>
                         </div>
-                        <div className="flex items-center gap-2">
-                            <Switch
+                        <div className="flex items-center justify-between gap-4">
+                            <Label className="text-xs">{t('courseDetails.canTakeNotes')}</Label>
+                            <Switch aria-label={t('courseDetails.canTakeNotes')}
                                 checked={settings.courseDetails.slidesView.canTakeNotes !== false}
                                 onCheckedChange={(v) =>
                                     update('courseDetails', {
@@ -1541,7 +1532,6 @@ export default function StudentDisplaySettings(): JSX.Element {
                                     })
                                 }
                             />
-                            <Label className="text-xs">{t('courseDetails.canTakeNotes')}</Label>
                         </div>
                     </div>
 
@@ -1567,7 +1557,7 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         >
-                            <SelectTrigger className="h-8 w-56 text-xs">
+                            <SelectTrigger aria-label={t('courseDetails.askFeedbackAfter')} className="h-8 w-56 text-xs">
                                 <SelectValue placeholder={t('courseDetails.selectWhen')} />
                             </SelectTrigger>
                             <SelectContent>
@@ -1600,25 +1590,25 @@ export default function StudentDisplaySettings(): JSX.Element {
                             })
                         }
                     />
-                </div>
-            </Card>
+                </SectionCard>
 
-            <Card id="sd-all-courses" className="scroll-mt-24 transition-shadow">
-                <CardHeader>
-                    <CardTitle>{t('allCourses.cardTitle')}</CardTitle>
-                    <CardDescription>{t('allCourses.cardDescription')}</CardDescription>
-                </CardHeader>
-                <div className="space-y-3 p-4 pt-0">
+            <SectionCard
+                id="sd-all-courses"
+                title={t('allCourses.cardTitle')}
+                description={t('allCourses.cardDescription')}
+                className="scroll-mt-24"
+                bodyClassName="space-y-3"
+            >
                     {/* Tabs visibility — built-in and custom, in one order */}
                     <div className="space-y-2">
                         {sortedCourseTabs(settings.allCourses).map((tab, idx, sorted) => (
                             <div key={tab.id} className="flex items-start gap-2 rounded border p-2">
                                 <div className="flex flex-col items-center gap-0.5">
-                                    <Button variant="ghost" size="icon" className="h-6 w-6" disabled={idx === 0} onClick={() => moveCourseTab(tab.id, 'up')}>
+                                    <Button title={actionName('moveUp')} variant="ghost" size="icon" className="h-6 w-6" disabled={idx === 0} onClick={() => moveCourseTab(tab.id, 'up')}>
                                         <ArrowUp className="h-3 w-3" />
                                     </Button>
                                     <span className="text-xs text-muted-foreground">{idx + 1}</span>
-                                    <Button variant="ghost" size="icon" className="h-6 w-6" disabled={idx === sorted.length - 1} onClick={() => moveCourseTab(tab.id, 'down')}>
+                                    <Button title={actionName('moveDown')} variant="ghost" size="icon" className="h-6 w-6" disabled={idx === sorted.length - 1} onClick={() => moveCourseTab(tab.id, 'down')}>
                                         <ArrowDown className="h-3 w-3" />
                                     </Button>
                                 </div>
@@ -1634,7 +1624,7 @@ export default function StudentDisplaySettings(): JSX.Element {
                                             />
                                             <div className="grow" />
                                             <Label className="text-xs">{tCommonVisible}</Label>
-                                            <Switch checked={tab.visible} onCheckedChange={(v) => updateCustomCourseTab(tab.id, { visible: v })} />
+                                            <Switch aria-label={`${tCommonVisible}: ${tab.label}`} checked={tab.visible} onCheckedChange={(v) => updateCustomCourseTab(tab.id, { visible: v })} />
                                             <Button type="button" size="sm" variant="destructive" onClick={() => removeCustomCourseTab(tab.id)}>
                                                 {tCommonRemove}
                                             </Button>
@@ -1647,7 +1637,7 @@ export default function StudentDisplaySettings(): JSX.Element {
                                                     updateCustomCourseTab(tab.id, { type: v as StudentAllCoursesCustomTabType })
                                                 }
                                             >
-                                                <SelectTrigger className="h-8 w-64 text-xs">
+                                                <SelectTrigger aria-label={t('allCourses.customTabType')} className="h-8 w-64 text-xs">
                                                     <SelectValue />
                                                 </SelectTrigger>
                                                 <SelectContent>
@@ -1736,9 +1726,9 @@ export default function StudentDisplaySettings(): JSX.Element {
                                     </div>
                                 ) : (
                                     <div className="flex flex-1 items-center gap-2 self-center">
-                                        <div className="grow text-xs font-medium">{tab.id}</div>
+                                        <div className="grow text-xs font-medium">{codeWords(tab.id)}</div>
                                         <Label className="text-xs">{tCommonVisible}</Label>
-                                        <Switch checked={tab.visible} onCheckedChange={(v) => {
+                                        <Switch aria-label={`${tCommonVisible}: ${codeWords(tab.id)}`} checked={tab.visible} onCheckedChange={(v) => {
                                             const tabs = settings.allCourses.tabs.map((x) => x.id === tab.id ? { ...x, visible: v } : x);
                                             update('allCourses', { ...settings.allCourses, tabs });
                                         }} />
@@ -1767,7 +1757,7 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         >
-                            <SelectTrigger className="h-8 w-48 text-xs">
+                            <SelectTrigger aria-label={t('common.defaultTab')} className="h-8 w-48 text-xs">
                                 <SelectValue placeholder={t('common.selectDefaultTab')} />
                             </SelectTrigger>
                             <SelectContent>
@@ -1779,8 +1769,9 @@ export default function StudentDisplaySettings(): JSX.Element {
                     </div>
 
                     {/* Hide instructor name on each course card in the list */}
-                    <div className="flex items-center gap-2">
-                        <Switch
+                    <div className="flex items-center justify-between gap-4">
+                        <Label className="text-xs">{t('allCourses.hideInstructorName')}</Label>
+                        <Switch aria-label={t('allCourses.hideInstructorName')}
                             checked={settings.allCourses.hideInstructorName ?? false}
                             onCheckedChange={(v) =>
                                 update('allCourses', {
@@ -1789,7 +1780,6 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
-                        <Label className="text-xs">{t('allCourses.hideInstructorName')}</Label>
                     </div>
                     <div className="flex items-center gap-2">
                         <Label className="text-xs">{t('allCourses.pageSize')}</Label>
@@ -1802,7 +1792,7 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         >
-                            <SelectTrigger className="h-8 w-24 text-xs">
+                            <SelectTrigger aria-label={t('allCourses.pageSize')} className="h-8 w-24 text-xs">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -1814,8 +1804,9 @@ export default function StudentDisplaySettings(): JSX.Element {
                             </SelectContent>
                         </Select>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <Switch
+                    <div className="flex items-center justify-between gap-4">
+                        <Label className="text-xs">{t('allCourses.showAllEnrolledOnDashboard')}</Label>
+                        <Switch aria-label={t('allCourses.showAllEnrolledOnDashboard')}
                             checked={settings.allCourses.showAllEnrolledOnDashboard ?? false}
                             onCheckedChange={(v) =>
                                 update('allCourses', {
@@ -1824,10 +1815,8 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
-                        <Label className="text-xs">{t('allCourses.showAllEnrolledOnDashboard')}</Label>
                     </div>
-                </div>
-            </Card>
+                </SectionCard>
 
             {/* The Certificates card lived here as a second copy of the enable
                 flag and completion threshold, editable on a different page from
@@ -1836,16 +1825,16 @@ export default function StudentDisplaySettings(): JSX.Element {
                 the single source of truth — enablement, threshold, template and
                 numbering, plus per-course overrides. */}
 
-            <Card id="sd-live-classes" className="scroll-mt-24 transition-shadow">
-                <CardHeader>
-                    <CardTitle>{t('liveClasses.cardTitle')}</CardTitle>
-                    <CardDescription>
-                        {t('liveClasses.cardDescription')}
-                    </CardDescription>
-                </CardHeader>
-                <div className="space-y-2 p-4 pt-0">
-                    <div className="flex items-center gap-2">
-                        <Switch
+            <SectionCard
+                id="sd-live-classes"
+                title={t('liveClasses.cardTitle')}
+                description={t('liveClasses.cardDescription')}
+                className="scroll-mt-24"
+                bodyClassName="space-y-2"
+            >
+                    <div className="flex items-center justify-between gap-4">
+                        <Label className="text-xs">{t('liveClasses.showUpcomingList')}</Label>
+                        <Switch aria-label={t('liveClasses.showUpcomingList')}
                             checked={settings.liveClasses.showUpcomingList}
                             onCheckedChange={(v) =>
                                 update('liveClasses', {
@@ -1854,10 +1843,10 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
-                        <Label className="text-xs">{t('liveClasses.showUpcomingList')}</Label>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <Switch
+                    <div className="flex items-center justify-between gap-4">
+                        <Label className="text-xs">{t('liveClasses.showPastSessions')}</Label>
+                        <Switch aria-label={t('liveClasses.showPastSessions')}
                             checked={settings.liveClasses.showPastSessions}
                             onCheckedChange={(v) =>
                                 update('liveClasses', {
@@ -1866,10 +1855,10 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
-                        <Label className="text-xs">{t('liveClasses.showPastSessions')}</Label>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <Switch
+                    <div className="flex items-center justify-between gap-4">
+                        <Label className="text-xs">{t('liveClasses.showRecordings')}</Label>
+                        <Switch aria-label={t('liveClasses.showRecordings')}
                             checked={settings.liveClasses.showRecordings}
                             disabled={!settings.liveClasses.showPastSessions}
                             onCheckedChange={(v) =>
@@ -1879,10 +1868,17 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
-                        <Label className="text-xs">{t('liveClasses.showRecordings')}</Label>
                     </div>
-                    <div className="ml-8 flex items-start gap-2">
-                        <Switch
+                    <div className="ms-8 flex items-start justify-between gap-4">
+                        <div className="flex flex-col gap-0.5">
+                            <Label className="text-xs">
+                                {t('liveClasses.recordingsAttendedOnly')}
+                            </Label>
+                            <p className="text-xs text-muted-foreground">
+                                {t('liveClasses.recordingsAttendedOnlyHint')}
+                            </p>
+                        </div>
+                        <Switch aria-label={t('liveClasses.recordingsAttendedOnly')}
                             checked={settings.liveClasses.recordingsAttendedOnly}
                             disabled={
                                 !settings.liveClasses.showPastSessions ||
@@ -1895,17 +1891,10 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
-                        <div className="flex flex-col gap-0.5">
-                            <Label className="text-xs">
-                                {t('liveClasses.recordingsAttendedOnly')}
-                            </Label>
-                            <p className="text-xs text-muted-foreground">
-                                {t('liveClasses.recordingsAttendedOnlyHint')}
-                            </p>
-                        </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <Switch
+                    <div className="flex items-center justify-between gap-4">
+                        <Label className="text-xs">{t('liveClasses.showAttendance')}</Label>
+                        <Switch aria-label={t('liveClasses.showAttendance')}
                             checked={settings.liveClasses.showAttendance}
                             disabled={!settings.liveClasses.showPastSessions}
                             onCheckedChange={(v) =>
@@ -1915,10 +1904,10 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
-                        <Label className="text-xs">{t('liveClasses.showAttendance')}</Label>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <Switch
+                    <div className="flex items-center justify-between gap-4">
+                        <Label className="text-xs">{t('liveClasses.showActivityStats')}</Label>
+                        <Switch aria-label={t('liveClasses.showActivityStats')}
                             checked={settings.liveClasses.showActivityStats}
                             disabled={!settings.liveClasses.showPastSessions}
                             onCheckedChange={(v) =>
@@ -1928,10 +1917,10 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
-                        <Label className="text-xs">{t('liveClasses.showActivityStats')}</Label>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <Switch
+                    <div className="flex items-center justify-between gap-4">
+                        <Label className="text-xs">{t('liveClasses.showClassMaterials')}</Label>
+                        <Switch aria-label={t('liveClasses.showClassMaterials')}
                             checked={settings.liveClasses.showClassMaterials}
                             disabled={!settings.liveClasses.showPastSessions}
                             onCheckedChange={(v) =>
@@ -1941,19 +1930,9 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
-                        <Label className="text-xs">{t('liveClasses.showClassMaterials')}</Label>
                     </div>
                     {/* Independent of Past Sessions: also governs the live/upcoming list. */}
-                    <div className="flex items-start gap-2 border-t pt-3">
-                        <Switch
-                            checked={settings.liveClasses.showUnassignedPublicSessions}
-                            onCheckedChange={(v) =>
-                                update('liveClasses', {
-                                    ...settings.liveClasses,
-                                    showUnassignedPublicSessions: v,
-                                })
-                            }
-                        />
+                    <div className="flex items-start border-t pt-3 justify-between gap-4">
                         <div className="space-y-0.5">
                             <Label className="text-xs">
                                 {t('liveClasses.showUnassignedPublicSessions')}
@@ -1962,25 +1941,33 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 {t('liveClasses.showUnassignedPublicSessionsHint')}
                             </p>
                         </div>
+                        <Switch aria-label={t('liveClasses.showUnassignedPublicSessions')}
+                            checked={settings.liveClasses.showUnassignedPublicSessions}
+                            onCheckedChange={(v) =>
+                                update('liveClasses', {
+                                    ...settings.liveClasses,
+                                    showUnassignedPublicSessions: v,
+                                })
+                            }
+                        />
                     </div>
-                </div>
-            </Card>
+                </SectionCard>
 
-            <Card id="sd-tutorials" className="scroll-mt-24 transition-shadow">
-                <CardHeader>
-                    <CardTitle>{t('tutorials.cardTitle')}</CardTitle>
-                    <CardDescription>
-                        {t('tutorials.cardDescription', {
-                            learnerPlural: getTerminologyPlural(
-                                RoleTerms.Learner,
-                                SystemTerms.Learner
-                            ).toLowerCase(),
-                        })}
-                    </CardDescription>
-                </CardHeader>
-                <div className="space-y-2 p-4 pt-0">
-                    <div className="flex items-center gap-2">
-                        <Switch
+            <SectionCard
+                id="sd-tutorials"
+                title={t('tutorials.cardTitle')}
+                description={t('tutorials.cardDescription', {
+                    learnerPlural: getTerminologyPlural(
+                        RoleTerms.Learner,
+                        SystemTerms.Learner
+                    ).toLowerCase(),
+                })}
+                className="scroll-mt-24"
+                bodyClassName="space-y-2"
+            >
+                    <div className="flex items-center justify-between gap-4">
+                        <Label className="text-xs">{t('tutorials.enableGuided')}</Label>
+                        <Switch aria-label={t('tutorials.enableGuided')}
                             checked={settings.tutorials.enabled}
                             onCheckedChange={(v) =>
                                 update('tutorials', {
@@ -1989,7 +1976,6 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
-                        <Label className="text-xs">{t('tutorials.enableGuided')}</Label>
                     </div>
                     {settings.tutorials.enabled && (
                         <div className="space-y-2 border-t pt-3">
@@ -1998,7 +1984,7 @@ export default function StudentDisplaySettings(): JSX.Element {
                             </div>
                             {getLearnerTourOptions().map((tour) => (
                                 <div key={tour.key} className="flex items-start gap-2">
-                                    <Checkbox
+                                    <Checkbox aria-label={tour.label}
                                         id={`tour-${tour.key}`}
                                         checked={settings.tutorials.enabledTours.includes(tour.key)}
                                         onCheckedChange={(checked) => {
@@ -2031,16 +2017,7 @@ export default function StudentDisplaySettings(): JSX.Element {
                     )}
                     {settings.tutorials.enabled && (
                         <div className="space-y-3 border-t pt-3">
-                            <div className="flex items-center gap-2">
-                                <Switch
-                                    checked={settings.tutorials.pdfGuideEnabled}
-                                    onCheckedChange={(v) =>
-                                        update('tutorials', {
-                                            ...settings.tutorials,
-                                            pdfGuideEnabled: v,
-                                        })
-                                    }
-                                />
+                            <div className="flex items-center justify-between gap-4">
                                 <div className="grid gap-0.5">
                                     <Label className="text-xs">{t('tutorials.pdfGuideLabel')}</Label>
                                     <p className="text-xs text-muted-foreground">
@@ -2052,6 +2029,15 @@ export default function StudentDisplaySettings(): JSX.Element {
                                         })}
                                     </p>
                                 </div>
+                                <Switch aria-label={t('tutorials.pdfGuideLabel')}
+                                    checked={settings.tutorials.pdfGuideEnabled}
+                                    onCheckedChange={(v) =>
+                                        update('tutorials', {
+                                            ...settings.tutorials,
+                                            pdfGuideEnabled: v,
+                                        })
+                                    }
+                                />
                             </div>
                             <Button
                                 type="button"
@@ -2090,24 +2076,23 @@ export default function StudentDisplaySettings(): JSX.Element {
                             </Button>
                         </div>
                     )}
-                </div>
-            </Card>
+                </SectionCard>
 
-            <Card id="sd-concentration" className="scroll-mt-24 transition-shadow">
-                <CardHeader>
-                    <CardTitle>{t('concentration.cardTitle')}</CardTitle>
-                    <CardDescription>
-                        {t('concentration.cardDescription', {
-                            learnerPlural: getTerminologyPlural(
-                                RoleTerms.Learner,
-                                SystemTerms.Learner
-                            ).toLowerCase(),
-                        })}
-                    </CardDescription>
-                </CardHeader>
-                <div className="space-y-2 p-4 pt-0">
-                    <div className="flex items-center gap-2">
-                        <Switch
+            <SectionCard
+                id="sd-concentration"
+                title={t('concentration.cardTitle')}
+                description={t('concentration.cardDescription', {
+                    learnerPlural: getTerminologyPlural(
+                        RoleTerms.Learner,
+                        SystemTerms.Learner
+                    ).toLowerCase(),
+                })}
+                className="scroll-mt-24"
+                bodyClassName="space-y-2"
+            >
+                    <div className="flex items-center justify-between gap-4">
+                        <Label className="text-xs">{t('concentration.enableFocusCheck')}</Label>
+                        <Switch aria-label={t('concentration.enableFocusCheck')}
                             checked={settings.concentration.enabled}
                             onCheckedChange={(v) =>
                                 update('concentration', {
@@ -2116,15 +2101,14 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
-                        <Label className="text-xs">{t('concentration.enableFocusCheck')}</Label>
                     </div>
                     {settings.concentration.enabled && (
                         <div className="flex flex-wrap items-end gap-4 border-t pt-3">
                             <div className="space-y-1">
-                                <Label className="text-xs">
+                                <Label className="text-caption text-neutral-600">
                                     {t('concentration.minMinutes')}
                                 </Label>
-                                <Input
+                                <Input aria-label={t('concentration.minMinutes')}
                                     type="number"
                                     min={1}
                                     max={120}
@@ -2149,10 +2133,10 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 />
                             </div>
                             <div className="space-y-1">
-                                <Label className="text-xs">
+                                <Label className="text-caption text-neutral-600">
                                     {t('concentration.maxMinutes')}
                                 </Label>
-                                <Input
+                                <Input aria-label={t('concentration.maxMinutes')}
                                     type="number"
                                     min={1}
                                     max={120}
@@ -2178,17 +2162,18 @@ export default function StudentDisplaySettings(): JSX.Element {
                             </p>
                         </div>
                     )}
-                </div>
-            </Card>
+                </SectionCard>
 
-            <Card id="sd-course-settings" className="scroll-mt-24 transition-shadow">
-                <CardHeader>
-                    <CardTitle>{t('courseSettings.cardTitle')}</CardTitle>
-                    <CardDescription>{t('courseSettings.cardDescription')}</CardDescription>
-                </CardHeader>
-                <div className="space-y-3 p-4 pt-0">
-                    <div className="flex items-center gap-2">
-                        <Switch
+            <SectionCard
+                id="sd-course-settings"
+                title={t('courseSettings.cardTitle')}
+                description={t('courseSettings.cardDescription')}
+                className="scroll-mt-24"
+                bodyClassName="space-y-3"
+            >
+                    <div className="flex items-center justify-between gap-4">
+                        <Label className="text-xs">{t('courseSettings.moveOnlyOnCorrect')}</Label>
+                        <Switch aria-label={t('courseSettings.moveOnlyOnCorrect')}
                             checked={settings.courseSettings.quiz.moveOnlyOnCorrectAnswer}
                             onCheckedChange={(v) =>
                                 update('courseSettings', {
@@ -2200,10 +2185,10 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
-                        <Label className="text-xs">{t('courseSettings.moveOnlyOnCorrect')}</Label>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <Switch
+                    <div className="flex items-center justify-between gap-4">
+                        <Label className="text-xs">{t('courseSettings.celebrateOnComplete')}</Label>
+                        <Switch aria-label={t('courseSettings.celebrateOnComplete')}
                             checked={settings.courseSettings.quiz.celebrateOnQuizComplete}
                             onCheckedChange={(v) =>
                                 update('courseSettings', {
@@ -2215,10 +2200,10 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
-                        <Label className="text-xs">{t('courseSettings.celebrateOnComplete')}</Label>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <Switch
+                    <div className="flex items-center justify-between gap-4">
+                        <Label className="text-xs">{t('courseSettings.showReportAndAnswers')}</Label>
+                        <Switch aria-label={t('courseSettings.showReportAndAnswers')}
                             checked={settings.courseSettings.quiz.showReportAndCorrectAnswers}
                             onCheckedChange={(v) =>
                                 update('courseSettings', {
@@ -2230,14 +2215,14 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
-                        <Label className="text-xs">{t('courseSettings.showReportAndAnswers')}</Label>
                     </div>
                     <p className="pt-2 text-xs font-semibold text-neutral-600">
                         {t('courseSettings.assignmentHeading')}
                     </p>
                     {(['hideAttemptsAllowed', 'hideRepeatedTitle'] as const).map((key) => (
-                        <div key={key} className="flex items-center gap-2">
-                            <Switch
+                        <div key={key} className="flex items-center justify-between gap-4">
+                            <Label className="text-xs">{t(`courseSettings.${key}`)}</Label>
+                            <Switch aria-label={t(`courseSettings.${key}`)}
                                 checked={settings.courseSettings.assignment[key]}
                                 onCheckedChange={(v) =>
                                     update('courseSettings', {
@@ -2249,23 +2234,23 @@ export default function StudentDisplaySettings(): JSX.Element {
                                     })
                                 }
                             />
-                            <Label className="text-xs">{t(`courseSettings.${key}`)}</Label>
                         </div>
                     ))}
-                </div>
-            </Card>
+                </SectionCard>
             </section>
 
             <section id="grp-notifications" className="space-y-6">
             <SectionJumpChips sectionId="grp-notifications" onJump={jumpToCard} />
-            <Card id="sd-notifications" className="scroll-mt-24 transition-shadow">
-                <CardHeader>
-                    <CardTitle>{t('notifications.cardTitle')}</CardTitle>
-                    <CardDescription>{t('notifications.cardDescription')}</CardDescription>
-                </CardHeader>
-                <div className="space-y-2 p-4 pt-0">
-                    <div className="flex items-center gap-2">
-                        <Switch
+            <SectionCard
+                id="sd-notifications"
+                title={t('notifications.cardTitle')}
+                description={t('notifications.cardDescription')}
+                className="scroll-mt-24"
+                bodyClassName="space-y-2"
+            >
+                    <div className="flex items-center justify-between gap-4">
+                        <Label className="text-xs">{t('notifications.allowSystemAlerts')}</Label>
+                        <Switch aria-label={t('notifications.allowSystemAlerts')}
                             checked={settings.notifications.allowSystemAlerts}
                             onCheckedChange={(v) =>
                                 update('notifications', {
@@ -2274,10 +2259,10 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
-                        <Label className="text-xs">{t('notifications.allowSystemAlerts')}</Label>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <Switch
+                    <div className="flex items-center justify-between gap-4">
+                        <Label className="text-xs">{t('notifications.allowDashboardPins')}</Label>
+                        <Switch aria-label={t('notifications.allowDashboardPins')}
                             checked={settings.notifications.allowDashboardPins}
                             onCheckedChange={(v) =>
                                 update('notifications', {
@@ -2286,10 +2271,10 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
-                        <Label className="text-xs">{t('notifications.allowDashboardPins')}</Label>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <Switch
+                    <div className="flex items-center justify-between gap-4">
+                        <Label className="text-xs">{t('notifications.allowBatchStream')}</Label>
+                        <Switch aria-label={t('notifications.allowBatchStream')}
                             checked={settings.notifications.allowBatchStream}
                             onCheckedChange={(v) =>
                                 update('notifications', {
@@ -2298,10 +2283,15 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
-                        <Label className="text-xs">{t('notifications.allowBatchStream')}</Label>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <Switch
+                    <div className="flex items-center justify-between gap-4">
+                        <div>
+                            <Label className="text-xs">{t('notifications.allowAppOverlays')}</Label>
+                            <p className="text-xs text-muted-foreground">
+                                {t('notifications.appOverlaysHint')}
+                            </p>
+                        </div>
+                        <Switch aria-label={t('notifications.allowAppOverlays')}
                             checked={settings.notifications.allowAppOverlays}
                             onCheckedChange={(v) =>
                                 update('notifications', {
@@ -2310,29 +2300,21 @@ export default function StudentDisplaySettings(): JSX.Element {
                                 })
                             }
                         />
-                        <div>
-                            <Label className="text-xs">{t('notifications.allowAppOverlays')}</Label>
-                            <p className="text-xs text-muted-foreground">
-                                {t('notifications.appOverlaysHint')}
-                            </p>
-                        </div>
                     </div>
-                </div>
-            </Card>
+                </SectionCard>
 
-            <Card id="sd-post-login" className="scroll-mt-24 transition-shadow">
-                <CardHeader>
-                    <CardTitle>{t('postLoginRedirect.cardTitle')}</CardTitle>
-                    <CardDescription>{t('postLoginRedirect.cardDescription')}</CardDescription>
-                </CardHeader>
-                <div className="space-y-2 p-4 pt-0">
+            <SectionCard
+                id="sd-post-login"
+                title={t('postLoginRedirect.cardTitle')}
+                description={t('postLoginRedirect.cardDescription')}
+                className="scroll-mt-24"
+            >
                     <Input
                         className="h-8 w-80"
                         value={settings.postLoginRedirectRoute}
                         onChange={(e) => update('postLoginRedirectRoute', e.target.value)}
                     />
-                </div>
-            </Card>
+                </SectionCard>
             </section>
             <section id="grp-theme" className="space-y-6">
             <SectionJumpChips sectionId="grp-theme" onJump={jumpToCard} />
@@ -2343,7 +2325,7 @@ export default function StudentDisplaySettings(): JSX.Element {
                     <div className="space-y-3 p-4">
                         {/* The theme is its own setting with its own Save button;
                             the page's unsaved-changes bar covers only the rest. */}
-                        <p className="rounded-md bg-info-50 px-3 py-2 text-xs text-info-700">
+                        <p className="border border-neutral-200 rounded-md bg-neutral-50 px-3 py-2 text-xs text-neutral-700">
                             {t('themeSection.separateSave')}
                         </p>
                         <ThemeSectionBoundary
@@ -2560,9 +2542,9 @@ function SettingsFinder({
 
     return (
         <div className="relative mb-4 max-w-xl">
-            <MagnifyingGlass className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-            <Input
-                className="h-9 pe-9 ps-9"
+            
+            <SearchField
+                fill
                 placeholder={t('finder.placeholder')}
                 value={query}
                 onChange={(e) => {
@@ -2570,7 +2552,6 @@ function SettingsFinder({
                     setOpen(true);
                 }}
                 onFocus={() => setOpen(true)}
-                // Delay so a click on a result lands before the list closes.
                 onBlur={() => window.setTimeout(() => setOpen(false), 150)}
                 onKeyDown={(e) => {
                     if (e.key === 'Enter' && results[0]) pick(results[0].id);
@@ -2580,17 +2561,10 @@ function SettingsFinder({
                     }
                 }}
                 aria-label={t('finder.placeholder')}
+                onClear={() => setQuery('')}
+                clearLabel={t('finder.clear')}
             />
-            {query && (
-                <button
-                    type="button"
-                    className="absolute end-2 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-neutral-400 hover:bg-neutral-100"
-                    onClick={() => setQuery('')}
-                    aria-label={t('finder.clear')}
-                >
-                    <X className="size-3.5" />
-                </button>
-            )}
+            
             {open && words.length > 0 && (
                 <div className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-md border border-neutral-200 bg-white shadow-lg">
                     {results.length === 0 ? (
@@ -2915,19 +2889,19 @@ function NavOptionCard({
             aria-pressed={selected}
             className={`relative text-left rounded-lg border-2 p-3 transition-all focus:outline-none focus:ring-2 focus:ring-primary-300 ${
                 selected
-                    ? 'border-primary-400 bg-primary-50/50 shadow-sm'
+                    ? 'border-primary-300 bg-primary-50'
                     : 'border-neutral-200 bg-white hover:border-neutral-300'
             }`}
         >
             {selected && (
-                <span className="absolute top-2 right-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary-500 text-white shadow-sm">
+                <span className="absolute top-2 end-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary-500 text-primary-foreground shadow-sm">
                     <Check className="h-3 w-3" />
                 </span>
             )}
             <div className="flex items-center gap-2">
                 <div className="text-sm font-semibold">{title}</div>
                 {badge && (
-                    <span className="text-2xs font-medium uppercase tracking-wider text-primary-600 bg-primary-100 rounded-full px-1.5 py-0.5">
+                    <span className="text-caption font-medium capitalize text-neutral-700 bg-neutral-100 rounded-full px-2 py-0.5">
                         {badge}
                     </span>
                 )}
@@ -2978,7 +2952,7 @@ function NoSidebarModePreview(): JSX.Element {
                     <span className="flex items-center gap-0.5 rounded border border-neutral-200 px-1 py-0.5 text-2xs text-neutral-600">
                         <CaretLeft className="h-2 w-2" /> {t('preview.prev')}
                     </span>
-                    <span className="text-2xs text-neutral-400">2 / 6</span>
+                    <span className="text-2xs text-neutral-500">2 / 6</span>
                     <span className="flex items-center gap-0.5 rounded border border-neutral-200 px-1 py-0.5 text-2xs text-neutral-600">
                         {t('preview.next')} <CaretRight className="h-2 w-2" />
                     </span>
@@ -2998,7 +2972,7 @@ function TreeModePreview(): JSX.Element {
     const { t } = useTranslation('settingsStudentDisplay');
     return (
         <div className="rounded-md border border-neutral-200 bg-neutral-50 overflow-hidden">
-            <div className="px-2 py-1.5 border-b border-neutral-200 text-2xs text-neutral-500 bg-white font-medium tracking-wide uppercase">
+            <div className="px-2 py-1.5 border-b border-neutral-200 text-2xs text-neutral-500 bg-white font-medium">
                 {t('preview.courseContent')}
             </div>
             <div className="py-1">
@@ -3030,13 +3004,13 @@ function LessonListModePreview(): JSX.Element {
                 <div className="px-2 pb-0.5 pt-1.5 text-2xs font-semibold text-neutral-800">
                     {t('preview.basics')}
                 </div>
-                <MockLessonRow label={t('preview.welcomeToCourse')} meta={t('preview.minutesShort', { count: 9 })} tone="bg-blue-100" done />
-                <MockLessonRow label={t('preview.howNumbersBehave')} meta={t('preview.minutesShort', { count: 4 })} tone="bg-amber-100" />
+                <MockLessonRow label={t('preview.welcomeToCourse')} meta={t('preview.minutesShort', { count: 9 })} tone="bg-info-50" done />
+                <MockLessonRow label={t('preview.howNumbersBehave')} meta={t('preview.minutesShort', { count: 4 })} tone="bg-warning-100" />
                 <div className="px-2 pb-0.5 pt-2 text-2xs font-semibold text-neutral-800">
                     {t('preview.integers')}
                 </div>
-                <MockLessonRow label={t('preview.theIntegerLine')} meta={t('preview.minutesShort', { count: 12 })} tone="bg-blue-100" active />
-                <MockLessonRow label={t('preview.practiceSet')} meta={t('preview.questionsCount', { count: 6 })} tone="bg-teal-100" />
+                <MockLessonRow label={t('preview.theIntegerLine')} meta={t('preview.minutesShort', { count: 12 })} tone="bg-info-50" active />
+                <MockLessonRow label={t('preview.practiceSet')} meta={t('preview.questionsCount', { count: 6 })} tone="bg-success-100" />
             </div>
         </div>
     );
@@ -3058,7 +3032,7 @@ function MockLessonRow({
     return (
         <div
             className={`flex items-center gap-1.5 border-s-2 px-2 py-1 ${
-                active ? 'border-primary-500 bg-primary-50' : 'border-transparent'
+                active ? 'border-primary-300 bg-primary-50' : 'border-transparent'
             }`}
         >
             <span className={`h-4 w-6 shrink-0 rounded-sm ${done ? 'bg-success-200' : tone}`} />
@@ -3068,13 +3042,13 @@ function MockLessonRow({
                         active
                             ? 'font-semibold text-primary-700'
                             : done
-                              ? 'text-neutral-400'
+                              ? 'text-neutral-500'
                               : 'text-neutral-700'
                     }`}
                 >
                     {label}
                 </span>
-                <span className="block text-2xs text-neutral-400">{meta}</span>
+                <span className="block text-2xs text-neutral-500">{meta}</span>
             </span>
         </div>
     );
@@ -3091,10 +3065,10 @@ function MockSlideRow({
     return (
         <div
             style={{ paddingLeft: `${depth * 10 + 8}px` }}
-            className={`flex items-center gap-1.5 px-2 py-1 text-2xs rounded ${
+            className={`flex items-center gap-1.5 px-2 py-0.5 text-caption font-medium rounded-full ${
                 active
-                    ? 'bg-primary-100 text-primary-700 font-semibold'
-                    : 'text-neutral-600'
+                    ? 'bg-primary-50 text-primary-700 font-medium'
+                    : 'text-neutral-700'
             }`}
         >
             <span
@@ -3128,9 +3102,9 @@ function MockTreeRow({
             style={{ paddingLeft: `${indent * 10 + 4}px` }}
             className={`flex items-center gap-1 px-2 py-1 text-2xs ${
                 muted
-                    ? 'text-neutral-400'
+                    ? 'text-neutral-500'
                     : activeAncestor
-                    ? 'text-primary-700 bg-primary-50/60 font-semibold'
+                    ? 'text-primary-700 bg-primary-50 font-semibold'
                     : bold
                     ? 'text-neutral-800 font-semibold'
                     : 'text-neutral-700'

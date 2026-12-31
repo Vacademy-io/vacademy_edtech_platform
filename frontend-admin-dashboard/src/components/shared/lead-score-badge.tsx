@@ -41,8 +41,8 @@ export function LeadScoreBadge({
     return (
         <span
             className={cn(
-                'inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border font-medium',
-                isSmall ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm',
+                'inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full font-medium',
+                isSmall ? 'px-2 py-0.5 text-caption' : 'px-2 py-0.5 text-sm',
                 className
             )}
             // Inline style: tier colour is admin-picked hex with no design-token equivalent.

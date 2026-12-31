@@ -3,7 +3,8 @@
         "vsPrevious": "Compared with the previous period of the same length",
         "scopeCaption": "Counts cover all the leads you can see. The table below follows your filters.",
         "days_one": "{{count}} day",
-        "days_other": "{{count}}d"
+        "days_other": "{{count}}d",
+        "nothingInDays": "لم يُسجَّل أي شيء خلال الأيام الـ{{days}} الأخيرة."
     },
     "recentLeads": {
         "stats": {
@@ -90,7 +91,12 @@
         "total": "{{total}} leads on the board",
         "biggest": "Most leads sit in {{name}} ({{share}})",
         "caption": "Adds up the columns below, with your filters.",
-        "scrollMore": "Scroll for more · {{left}} left"
+        "scrollMore": "Scroll for more · {{left}} left",
+        "emptyColumn": "لا يوجد عملاء محتملون هنا",
+        "loadFailed": "تعذّر تحميل هؤلاء العملاء المحتملين",
+        "sortRecent": "الأحدث أولاً",
+        "sortName": "الاسم أبجديًا",
+        "sortedBy": "الترتيب: {{name}}"
     },
     "counsellors": {
         "stats": {
@@ -173,13 +179,18 @@
         "outcomes": {
             "title": "Call outcomes",
             "subtitle": "By the outcome counsellors set",
-            "none": "No outcome set"
+            "none": "No outcome set",
+            "empty": "لم تُسجَّل أي نتائج بعد"
         },
         "byCounsellor": {
             "title": "Calls by counsellor",
             "subtitle": "Dials and connect rate",
-            "row": "{{dials}} dials · {{rate}}"
-        }
+            "row": "{{dials}} dials · {{rate}}",
+            "connected": "{{rate}} تم الرد عليها"
+        },
+        "period": "الفترة",
+        "emptyHint": "تُحتسب هنا المكالمات إلى العملاء المحتملين ومكالمات وكلاء الذكاء الاصطناعي والمكالمات الواردة.",
+        "emptyAction": "الانتقال إلى العملاء المحتملين"
     },
     "aiAgents": {
         "stats": {
@@ -234,7 +245,13 @@
             "pending": "Pending",
             "rescheduled": "Rescheduled",
             "cancelled": "Cancelled"
-        }
+        },
+        "none": {
+            "title": "لا توجد اجتماعات بعد",
+            "text": "حدِّد اجتماعًا أو شارك رابط الحجز من جدولي. ستظهر الحجوزات هنا.",
+            "action": "فتح جدولي"
+        },
+        "weekCaptionCalls": "{{time}} محجوزة للمكالمات، دون الملغاة والمعاد جدولتها."
     },
     "messaging": {
         "title": "Messaging Dashboard",
@@ -265,7 +282,8 @@
             "outgoing": "Messages sent",
             "incoming": "Replies received",
             "notConfigured": "WhatsApp is not connected for this institute.",
-            "hint": "Reply to people from the WhatsApp Inbox."
+            "hint": "Reply to people from the WhatsApp Inbox.",
+            "connect": "ربط واتساب"
         },
         "insights": {
             "open": {
@@ -480,7 +498,8 @@
                 "leadCalls": "Counsellor = lead owner",
                 "followups": "live snapshot, dates don’t apply",
                 "forecast": "uses its own trailing history, not these dates"
-            }
+            },
+            "unused": "لا يستخدم هذا التقرير: {{list}}"
         }
     },
     "sales": {
@@ -686,7 +705,8 @@
             "sub": "{{drafted}} tasks drafted · {{rate}} completed · {{members}} people in engines",
             "compare": "Completed = sent or marked done. Previous {{days}} days: {{total}}",
             "drafted": "Drafted",
-            "completed": "Completed"
+            "completed": "Completed",
+            "subNone": "لا مسودات في هذه الفترة · {{members}} شخصًا في المحركات"
         },
         "stats": {
             "engines": "Active engines",
@@ -844,7 +864,8 @@
         "reasonPlaceholder": "Reason (optional)"
     },
     "contactsList": {
-        "newDetail": "{{total}} new in the last 30 days"
+        "newDetail": "{{total}} new in the last 30 days",
+        "all": "كل جهات الاتصال"
     },
     "strips": {
         "auto": {
@@ -861,7 +882,13 @@
         "aiTitle": "AI call lead",
         "note": "Note",
         "noteTitle": "Add note",
-        "nextFollowUp": "Next follow-up"
+        "nextFollowUp": "Next follow-up",
+        "assign": "تعيين",
+        "reassign": "تغيير المستشار",
+        "assignedOn": "تم التعيين في {{date}}",
+        "reassignedOn": "أُعيد التعيين في {{date}}",
+        "enquiredAgain": "استفسر مجددًا في {{date}}",
+        "reattempt": "إعادة الاتصال"
     },
     "callIntelligenceSummary": {
         "title": "ذكاء المكالمات",
@@ -898,5 +925,18 @@
         "myTeamFallback": "فريقي",
         "myTeamSuffix": "{{name}} (فريقي)",
         "ariaLabel": "التصفية حسب الفريق"
+    },
+    "leadEmpty": {
+        "title": "لم يتم العثور على عملاء محتملين",
+        "text": "لا شيء يطابق عوامل التصفية هذه.",
+        "clear": "مسح عوامل التصفية"
+    },
+    "counsellorPicker": {
+        "ariaLabel": "تصفية حسب المستشار",
+        "all": "جميع المستشارين"
+    },
+    "listFilters": {
+        "manage": "إدارة عوامل التصفية",
+        "manageHint": "اختر أيًّا من حقولك يظهر كعامل تصفية في هذه القائمة"
     }
 }

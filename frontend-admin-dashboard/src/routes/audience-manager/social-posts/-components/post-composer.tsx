@@ -12,12 +12,14 @@ import {
     CheckCircle,
     Clock,
     PaperPlaneTilt,
-    Sparkle,
     WarningCircle,
     X,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
+import { EmptyState } from '@/components/design-system/empty-state';
 import { MyInput } from '@/components/design-system/input';
+import { Segmented } from '@/components/design-system/segmented';
 import { DatePickerButton } from '@/components/shared/crm-enhance/date-picker-button';
 import {
     AlertDialog,
@@ -61,7 +63,6 @@ import {
     type ComposerMedia,
     type ComposerSnapshot,
 } from './social-utils';
-import { EmptyState } from './states';
 
 const TONES = ['friendly', 'professional', 'exciting'] as const;
 type Tone = (typeof TONES)[number];
@@ -290,8 +291,8 @@ export function PostComposer({
     return (
         <div className="flex flex-col gap-5">
             {editingPost && (
-                <div className="flex items-center justify-between gap-2 rounded-lg bg-info-50 px-3 py-2">
-                    <p className="text-caption text-info-700">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-neutral-50 px-3 py-2">
+                    <p className="text-body text-neutral-700">
                         {editingPost.status === 'SCHEDULED' && !isAdmin
                             ? t('composer.editingScheduled')
                             : t('composer.editing')}
@@ -305,7 +306,7 @@ export function PostComposer({
 
             {/* Accounts */}
             <fieldset className="flex flex-col gap-2">
-                <legend className="mb-2 text-subtitle font-medium text-neutral-800">
+                <legend className="mb-2 text-body font-medium text-neutral-800">
                     {t('composer.postTo')}
                 </legend>
                 {accountsLoading ? (
@@ -315,9 +316,11 @@ export function PostComposer({
                         ))}
                     </div>
                 ) : usableAccounts.length === 0 ? (
-                    <EmptyState title={t('composer.noAccounts.title')} className="py-6">
-                        {t('composer.noAccounts.body')}
-                    </EmptyState>
+                    <EmptyState
+                        compact
+                        title={t('composer.noAccounts.title')}
+                        description={t('composer.noAccounts.body')}
+                    />
                 ) : (
                     <div className="flex flex-wrap gap-2">
                         {usableAccounts.map((account) => {
@@ -331,7 +334,7 @@ export function PostComposer({
                                     className={cn(
                                         'flex min-w-0 max-w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300',
                                         on
-                                            ? 'border-primary-400 bg-primary-50'
+                                            ? 'border-primary-300 bg-primary-50'
                                             : 'border-neutral-200 bg-white hover:border-neutral-300'
                                     )}
                                 >
@@ -340,7 +343,7 @@ export function PostComposer({
                                         <span className="truncate text-caption font-medium text-neutral-800">
                                             {label(account.platform)}
                                         </span>
-                                        <span className="max-w-40 truncate text-caption text-neutral-500">
+                                        <span className="max-w-40 truncate text-caption text-neutral-600">
                                             {account.handle || account.name}
                                         </span>
                                     </span>
@@ -348,7 +351,7 @@ export function PostComposer({
                                         className={cn(
                                             'ms-1 flex size-4 shrink-0 items-center justify-center rounded-full border',
                                             on
-                                                ? 'border-primary-500 bg-primary-500 text-white'
+                                                ? 'border-primary-500 bg-primary-500 text-primary-foreground'
                                                 : 'border-neutral-300'
                                         )}
                                         aria-hidden
@@ -368,32 +371,30 @@ export function PostComposer({
             </fieldset>
 
             {/* Write with AI */}
-            <div className="rounded-lg border border-primary-100 bg-primary-50/40">
+            <div className="rounded-xl border border-neutral-200">
                 <button
                     type="button"
                     onClick={() => setAiOpen((open) => !open)}
                     aria-expanded={aiOpen}
                     aria-controls="social-ai-draft"
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
+                    className="flex w-full items-center gap-2 rounded-xl px-4 py-3 text-start transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                    <Sparkle size={16} weight="fill" className="text-primary-500" aria-hidden />
-                    <span className="flex-1 text-body font-medium text-primary-600">
+                    <AiMark size={16} aria-hidden />
+                    <span className="flex-1 text-body font-medium text-neutral-900">
                         {t('composer.ai.toggle')}
                     </span>
                     <CaretDown
                         size={14}
                         className={cn(
-                            'text-primary-500 transition-transform',
+                            'text-neutral-500 transition-transform',
                             aiOpen && 'rotate-180'
                         )}
                         aria-hidden
                     />
                 </button>
                 {aiOpen && (
-                    <div id="social-ai-draft" className="flex flex-col gap-3 px-3 pb-3">
-                        <Label htmlFor="social-ai-brief" className="text-caption text-neutral-600">
-                            {t('composer.ai.briefLabel')}
-                        </Label>
+                    <div id="social-ai-draft" className="flex flex-col gap-3 px-4 pb-4">
+                        <Label htmlFor="social-ai-brief">{t('composer.ai.briefLabel')}</Label>
                         <Textarea
                             id="social-ai-brief"
                             value={brief}
@@ -401,47 +402,31 @@ export function PostComposer({
                             placeholder={t('composer.ai.briefPlaceholder')}
                             rows={3}
                             maxLength={2000}
-                            className={cn(FIELD, 'bg-white')}
+                            className={FIELD}
                         />
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div
-                                className="flex flex-wrap gap-1"
-                                role="group"
-                                aria-label={t('composer.ai.tone')}
-                            >
-                                {TONES.map((key) => (
-                                    <button
-                                        key={key}
-                                        type="button"
-                                        aria-pressed={tone === key}
-                                        onClick={() => setTone(key)}
-                                        className={cn(
-                                            'h-7 rounded-full border px-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300',
-                                            tone === key
-                                                ? 'border-primary-300 bg-white text-primary-600'
-                                                : 'border-transparent text-neutral-600 hover:bg-white'
-                                        )}
-                                    >
-                                        <span className="text-caption font-medium">
-                                            {t(`composer.ai.tones.${key}`)}
-                                        </span>
-                                    </button>
-                                ))}
-                            </div>
+                            <Segmented
+                                label={t('composer.ai.tone')}
+                                options={TONES.map((key) => ({
+                                    value: key,
+                                    label: t(`composer.ai.tones.${key}`),
+                                }))}
+                                value={tone}
+                                onChange={setTone}
+                            />
                             <MyButton
-                                buttonType="primary"
-                                scale="small"
-                                className="gap-1.5"
+                                buttonType="secondary"
+                                scale="medium"
                                 disable={!brief.trim() || aiDraft.isPending}
                                 onClick={runAiDraft}
                             >
-                                <Sparkle size={14} aria-hidden />
+                                <AiMark size={16} aria-hidden />
                                 {aiDraft.isPending
                                     ? t('composer.ai.writing')
                                     : t('composer.ai.write')}
                             </MyButton>
                         </div>
-                        <p className="text-caption text-neutral-500">{t('composer.ai.note')}</p>
+                        <p className="text-caption text-neutral-600">{t('composer.ai.note')}</p>
                     </div>
                 )}
             </div>
@@ -458,7 +443,7 @@ export function PostComposer({
                     maxLength={255}
                     aria-label={t('composer.title')}
                 />
-                <p className="text-caption text-neutral-500">
+                <p className="text-caption text-neutral-600">
                     {platforms.includes('YOUTUBE')
                         ? t('composer.titleYoutubeHint', { max: YOUTUBE_TITLE_LIMIT })
                         : t('composer.titleHint')}
@@ -470,7 +455,7 @@ export function PostComposer({
                 <div className="flex items-end justify-between gap-2">
                     <Label
                         htmlFor="social-post-body"
-                        className="text-subtitle font-regular text-neutral-800"
+                        className="text-body font-medium text-neutral-800"
                     >
                         {t('composer.body')}
                     </Label>
@@ -479,7 +464,7 @@ export function PostComposer({
                             'text-caption tabular-nums',
                             bodyLimit && bodyLimit.used > bodyLimit.limit
                                 ? 'text-danger-600'
-                                : 'text-neutral-500'
+                                : 'text-neutral-600'
                         )}
                         aria-live="polite"
                     >
@@ -503,7 +488,7 @@ export function PostComposer({
             </div>
 
             {/* Per-network versions */}
-            <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-3">
+            <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 px-4 py-3">
                 <div className="flex items-start justify-between gap-3">
                     <div className="flex flex-col gap-0.5">
                         <Label
@@ -512,7 +497,7 @@ export function PostComposer({
                         >
                             {t('composer.overrides.label')}
                         </Label>
-                        <p className="text-caption text-neutral-500">
+                        <p className="text-caption text-neutral-600">
                             {t('composer.overrides.hint')}
                         </p>
                     </div>
@@ -572,11 +557,11 @@ export function PostComposer({
 
             {/* Media */}
             <div className="flex flex-col gap-1.5">
-                <span className="text-subtitle font-regular text-neutral-800">
+                <span className="text-body font-medium text-neutral-800">
                     {t('composer.media.label')}
                 </span>
                 <MediaPicker media={media} onChange={setMedia} />
-                <p className="text-caption text-neutral-500">{t('composer.media.rules')}</p>
+                <p className="text-caption text-neutral-600">{t('composer.media.rules')}</p>
             </div>
 
             {/* Link */}
@@ -598,7 +583,7 @@ export function PostComposer({
 
             {/* Schedule */}
             <div className="flex flex-col gap-1.5">
-                <span className="text-subtitle font-regular text-neutral-800">
+                <span className="text-body font-medium text-neutral-800">
                     {t('composer.schedule.label')}
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
@@ -619,7 +604,7 @@ export function PostComposer({
                             value={time}
                             onChange={(event) => setTime(event.target.value)}
                             aria-label={t('composer.schedule.time')}
-                            className={cn(FIELD, 'h-8 w-32')}
+                            className={cn(FIELD, 'h-9 w-32')}
                         />
                     </div>
                     {(day || time) && (
@@ -693,7 +678,6 @@ export function PostComposer({
                             <MyButton
                                 buttonType="secondary"
                                 scale="medium"
-                                className="gap-1.5"
                                 disable={saving}
                                 onClick={() => {
                                     setAttempted('publish');
@@ -709,7 +693,6 @@ export function PostComposer({
                             <MyButton
                                 buttonType="primary"
                                 scale="medium"
-                                className="gap-1.5"
                                 disable={saving}
                                 onClick={() => submit('SCHEDULE')}
                             >
@@ -723,7 +706,6 @@ export function PostComposer({
                         <MyButton
                             buttonType="primary"
                             scale="medium"
-                            className="gap-1.5"
                             disable={saving}
                             onClick={() => submit('SUBMIT')}
                         >
@@ -736,7 +718,7 @@ export function PostComposer({
                 </div>
             </div>
             {!isAdmin && (
-                <p className="-mt-3 text-caption text-neutral-500">{t('composer.staffNote')}</p>
+                <p className="-mt-3 text-caption text-neutral-600">{t('composer.staffNote')}</p>
             )}
 
             <AlertDialog open={confirmNow} onOpenChange={setConfirmNow}>
@@ -754,7 +736,6 @@ export function PostComposer({
                     <AlertDialogFooter>
                         <AlertDialogCancel>{t('actions.keep')}</AlertDialogCancel>
                         <AlertDialogAction
-                            className="bg-primary-500 text-white hover:bg-primary-400"
                             onClick={() => {
                                 setConfirmNow(false);
                                 submit('POST_NOW');

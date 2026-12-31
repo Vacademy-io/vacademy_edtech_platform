@@ -15,8 +15,8 @@ import {
     BookOpen,
     MusicNotes,
     Package,
-    Sparkle,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyDialog } from '@/components/design-system/dialog';
 import { AddVideoDialog } from './add-video-dialog';
 import { AddVimeoDialog } from './add-vimeo-dialog';
@@ -222,7 +222,7 @@ export const ChapterSidebarAddButton = () => {
             {
                 label: t('menu.doc.label'),
                 value: 'doc',
-                icon: <FileDoc className="size-4 text-blue-600" />,
+                icon: <FileDoc className="size-4 text-neutral-500" />,
                 description: t('menu.doc.description'),
                 subItems: [
                     {
@@ -278,19 +278,19 @@ export const ChapterSidebarAddButton = () => {
             {
                 label: t('menu.aiVideo.label'),
                 value: 'ai-video',
-                icon: <Sparkle className="size-4 text-primary-500" weight="fill" />,
+                icon: <AiMark className="size-4 text-neutral-500" />,
                 description: t('menu.aiVideo.description'),
             },
             {
                 label: t('menu.question.label'),
                 value: 'question',
-                icon: <Question className="size-4 text-purple-500" />,
+                icon: <Question className="size-4 text-neutral-500" />,
                 description: t('menu.question.description'),
             },
             {
                 label: t('menu.assignment.label'),
                 value: 'assignment',
-                icon: <File className="size-4 text-blue-500" />,
+                icon: <File className="size-4 text-neutral-500" />,
                 description: t('menu.assignment.description'),
             },
             {
@@ -302,7 +302,7 @@ export const ChapterSidebarAddButton = () => {
             {
                 label: t('menu.jupyterNotebook.label'),
                 value: 'jupyter-notebook',
-                icon: <BookOpen className="size-4 text-violet-500" />,
+                icon: <BookOpen className="size-4 text-neutral-500" />,
                 description: t('menu.jupyterNotebook.description'),
             },
             {
@@ -356,7 +356,7 @@ export const ChapterSidebarAddButton = () => {
             {
                 label: t('menu.quiz.label'),
                 value: 'quiz',
-                icon: <ClipboardText className="size-4 text-pink-500" />, // ✅ Changed to ListChecks
+                icon: <ClipboardText className="size-4 text-neutral-500" />, // ✅ Changed to ListChecks
                 description: t('menu.quiz.description'),
             },
             {
@@ -368,7 +368,7 @@ export const ChapterSidebarAddButton = () => {
             {
                 label: t('menu.audio.label'),
                 value: 'audio',
-                icon: <MusicNotes className="size-4 text-indigo-500" />,
+                icon: <MusicNotes className="size-4 text-neutral-500" />,
                 description: t('menu.audio.description'),
             },
             {
@@ -1047,24 +1047,13 @@ export const ChapterSidebarAddButton = () => {
                         <MyButton
                             buttonType="primary"
                             scale="medium"
-                            className={`
-                                group relative h-9 w-full min-w-0
-                                overflow-hidden border-0 bg-gradient-to-r from-primary-400
-                                to-primary-400 px-3
-                                shadow-md shadow-primary-500/20
-                                transition-all duration-300 ease-in-out
-                                hover:scale-[1.01] hover:from-primary-400
-                                hover:to-primary-400 hover:shadow-lg
-                                hover:shadow-primary-500/25 active:scale-[0.99] sm:min-w-0
-                            `}
+                            className="w-full min-w-0 px-3 sm:min-w-0"
                             id="add-slides"
                             title={t('addSlideButtonTitle')}
                         >
-                            <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-white/0 via-white/20 to-white/0 transition-transform duration-700 ease-out group-hover:translate-x-full" />
-
-                            <div className="relative z-10 flex items-center justify-center gap-1.5">
-                                <Plus className="size-4 transition-all duration-300 ease-in-out group-hover:rotate-90 group-hover:scale-110" />
-                                <span className="truncate text-sm font-medium tracking-wide">
+                            <div className="flex items-center justify-center gap-1.5">
+                                <Plus className="size-4" />
+                                <span className="truncate text-sm font-medium">
                                     {t('addSlide')}
                                 </span>
                             </div>

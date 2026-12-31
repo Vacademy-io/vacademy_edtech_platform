@@ -1,7 +1,8 @@
 {
     "windows": {
         "days_one": "{{count}} day",
-        "days_other": "{{count}} days"
+        "days_other": "{{count}} days",
+        "label": "Period"
     },
     "loading": "Loading AI usage…",
     "loadFailed": "Couldn't load AI usage right now.",

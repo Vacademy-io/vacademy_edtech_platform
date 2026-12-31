@@ -65,6 +65,8 @@ import { useTranslation } from 'react-i18next';
 import { isServerResolvedEmailVariable } from '@/lib/email-templates/server-resolved-variables';
 import type { TFunction } from 'i18next';
 import { useLoginsWithheld } from '@/services/learner-login-rights';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { Steps, wizardSteps } from '@/components/design-system/steps';
 
 type Channel = 'EMAIL' | 'WHATSAPP';
 
@@ -855,44 +857,6 @@ export function IndividualSendDialog({
             </div>
         ) : null;
 
-    const renderStepIndicator = () => (
-        <div className="mb-6 flex w-full min-w-0 items-center gap-1 overflow-hidden">
-            {STEP_TITLES.map((title, i) => {
-                const stepNum = i + 1;
-                const isActive = stepNum === step;
-                const isDone = stepNum < step;
-                return (
-                    <div
-                        key={stepNum}
-                        className={`flex min-w-0 items-center gap-1.5 ${isActive ? 'flex-1' : 'flex-none'}`}
-                    >
-                        {i > 0 && (
-                            <div
-                                className={`h-px min-w-2 flex-1 ${isDone ? 'bg-primary-500' : 'bg-neutral-200'}`}
-                            />
-                        )}
-                        <div
-                            className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-medium ring-1 transition-colors ${
-                                isActive
-                                    ? 'bg-primary-500 text-white shadow-sm ring-primary-500'
-                                    : isDone
-                                      ? 'bg-primary-100 text-primary-600 ring-primary-200'
-                                      : 'bg-neutral-100 text-neutral-500 ring-neutral-200'
-                            }`}
-                        >
-                            {isDone ? <CheckCircle className="size-3.5" /> : stepNum}
-                        </div>
-                        {isActive && (
-                            <span className="truncate text-xs font-semibold text-primary-600">
-                                {title}
-                            </span>
-                        )}
-                    </div>
-                );
-            })}
-        </div>
-    );
-
     const renderEmailTemplateStep = () => (
         <div className="space-y-4">
             <div className="space-y-2">
@@ -1022,17 +986,17 @@ export function IndividualSendDialog({
                         <Label>{t('waTemplateStep.templatePreviewLabel')}</Label>
                         <div className="flex flex-wrap items-center gap-1.5">
                             {selectedWaTemplate.category && (
-                                <span className="rounded bg-primary-50 px-1.5 py-0.5 text-2xs text-primary-500">
+                                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                     {selectedWaTemplate.category}
                                 </span>
                             )}
                             {selectedWaTemplate.language && (
-                                <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-2xs text-neutral-500">
+                                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                     {selectedWaTemplate.language}
                                 </span>
                             )}
                             {waHeaderKind && (
-                                <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-2xs text-neutral-500">
+                                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                     {t('waTemplateStep.headerBadge', {
                                         kind: t(`mediaKind.${waHeaderKind}`),
                                     })}
@@ -1081,10 +1045,7 @@ export function IndividualSendDialog({
             return (
                 <div className="space-y-4">
                     {renderHeaderMediaField()}
-                    <div className="flex flex-col items-center justify-center gap-2 py-8 text-muted-foreground">
-                        <CheckCircle className="size-8" />
-                        <p className="text-sm">{t('variableMappingStep.noVariables')}</p>
-                    </div>
+                    <EmptyState compact title={t('variableMappingStep.noVariables')} />
                     {serverFilledNote}
                     {renderWaMessagePreview(t('variableMappingStep.livePreviewLabel'))}
                 </div>
@@ -1156,7 +1117,7 @@ export function IndividualSendDialog({
                                     title={resolved}
                                 >
                                     {resolved || (
-                                        <span className="italic text-neutral-400">
+                                        <span className="italic text-neutral-500">
                                             {t('variableMappingStep.unresolved')}
                                         </span>
                                     )}
@@ -1199,7 +1160,7 @@ export function IndividualSendDialog({
                     ) : (
                         <CheckCircle className="size-12 text-green-500" />
                     )}
-                    <h3 className="text-lg font-semibold">{t(verdict.headingKey)}</h3>
+                    <h3 className="text-title text-neutral-900">{t(verdict.headingKey)}</h3>
                     {verdict.tone === 'failed' && (
                         <p className="max-w-sm text-center text-sm text-destructive">
                             {verdict.reason ?? t('reviewStep.noReason')}
@@ -1311,7 +1272,7 @@ export function IndividualSendDialog({
                                         <CaretRight className="size-3 text-muted-foreground" />
                                         <span className="truncate">
                                             {resolvedVariables[k] || (
-                                                <span className="italic text-neutral-400">
+                                                <span className="italic text-neutral-500">
                                                     {t('reviewStep.empty')}
                                                 </span>
                                             )}
@@ -1384,7 +1345,7 @@ export function IndividualSendDialog({
                     </DialogDescription>
                 </DialogHeader>
 
-                {renderStepIndicator()}
+                <Steps steps={wizardSteps(STEP_TITLES, step - 1)} className="shrink-0" />
 
                 {/* min-h-0: without it a flex child refuses to shrink below its content and the
                     scroll lands on the dialog again. */}
@@ -1395,7 +1356,7 @@ export function IndividualSendDialog({
                         <div>
                             {step > 1 && (
                                 <Button variant="ghost" size="sm" onClick={handleBack}>
-                                    <CaretLeft className="me-1 size-4" />
+                                    <CaretLeft className="size-4" />
                                     {t('footer.back')}
                                 </Button>
                             )}
@@ -1404,7 +1365,7 @@ export function IndividualSendDialog({
                             {step < totalSteps && (
                                 <Button size="sm" onClick={handleNext} disabled={!canProceed}>
                                     {t('footer.next')}
-                                    <CaretRight className="ms-1 size-4" />
+                                    <CaretRight className="size-4" />
                                 </Button>
                             )}
                         </div>

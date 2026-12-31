@@ -36,7 +36,8 @@
         "cardTitle": "Card view",
         "cards": "Cards",
         "listTitle": "List view",
-        "list": "List"
+        "list": "List",
+        "statusLabel": "Status"
     },
     "list": {
         "loading": "Loading counsellors…",

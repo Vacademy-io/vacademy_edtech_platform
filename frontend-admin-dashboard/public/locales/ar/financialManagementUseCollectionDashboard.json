@@ -11,7 +11,7 @@
         "tillNowExpected": "المتوقع حتى الآن",
         "tillNowCollected": "المُحصَّل حتى الآن",
         "totalOverdue": "إجمالي المتأخرات",
-        "totalDue": "إجمالي المستحق"
+        "totalDue": "المتبقي للتحصيل"
     },
     "pipeline": {
         "codes": {
@@ -32,5 +32,8 @@
     "gauge": {
         "collected": "المُحصَّل",
         "remaining": "المتبقي"
+    },
+    "unlinked": {
+        "name": "غير مرتبط بفصل"
     }
 }

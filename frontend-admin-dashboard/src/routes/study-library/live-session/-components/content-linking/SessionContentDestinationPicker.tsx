@@ -9,7 +9,8 @@ import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { CircleNotch, MagicWand } from '@phosphor-icons/react';
+import { CircleNotch } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 
 import { MyButton } from '@/components/design-system/button';
 import {
@@ -345,7 +346,7 @@ export function SessionContentDestinationPicker({
                         onClick={applyToAll}
                         disable={!batches.some((b) => rows[b.packageSessionId]?.chapterId)}
                     >
-                        <MagicWand className="mr-1 size-3.5" />
+                        <AiMark className="size-3.5" />
                         {t('applyToAllBatches')}
                     </MyButton>
                 )}
@@ -578,7 +579,7 @@ function FixedOrSelect({
         return (
             <div className="flex flex-col gap-1">
                 <span className="text-caption text-neutral-500">{label}</span>
-                <span className="flex h-9 items-center gap-2 rounded-md border border-neutral-200 bg-white px-3 text-body text-neutral-400">
+                <span className="flex h-9 items-center gap-2 rounded-md border border-neutral-200 bg-white px-3 text-body text-neutral-500">
                     <CircleNotch className="size-4 animate-spin" />
                     {t('fixedOrSelect.loading', { label })}
                 </span>

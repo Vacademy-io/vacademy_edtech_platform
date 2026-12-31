@@ -8,7 +8,6 @@ import { handleGetListIndividualTopics } from '../-services/ai-center-service';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import AIQuestionsPreview from './AIQuestionsPreview';
 import { AITaskIndividualListInterface } from '@/types/ai/generate-assessment/generate-complete-assessment';
-import { getTaskTypeFromFeature } from '../-helpers/GetImagesForAITools';
 import AIChatWithPDFPreview from './AIChatWithPDFPreview';
 import AIPlanLecturePreview from './AIPlanLecturePreview';
 import AIEvaluatePreview from './AIEvaluatePreview';
@@ -21,31 +20,35 @@ import {
     FileImage,
     FilePdf,
     FileText,
-    MagnifyingGlass,
-    Sparkle,
     X,
 } from '@phosphor-icons/react';
 import {
+    type AiTool,
     FileFamily,
+    TASK_TYPE_BY_TOOL,
     buildSourceLabel,
     classifyFile,
-    friendlyHeading,
     relativeTime,
     statusLabel,
-    statusStyles,
+    statusTone,
     taskDisplayName,
+    taskListTitle,
 } from '../-utils/format';
 import type { QuestionsFromTextData } from '../ai-tools/vsmart-prompt/-components/GenerateQuestionsFromText';
 import { UseFormReturn } from 'react-hook-form';
 import { SectionFormType } from '@/types/assessments/assessment-steps';
 import { useAIQuestionDialogStore } from '@/routes/assessment/create-assessment/$assessmentId/$examtype/-utils/zustand-global-states/ai-add-questions-dialog-zustand';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { SearchField } from '@/components/design-system/search-field';
+import { Segmented } from '@/components/design-system/segmented';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 const FamilyIcon = ({ family }: { family: FileFamily }) => {
     const cls = 'text-primary-500';
-    if (family === 'pdf') return <FilePdf size={20} weight="fill" className={cls} />;
-    if (family === 'audio') return <FileAudio size={20} weight="fill" className={cls} />;
-    if (family === 'image') return <FileImage size={20} weight="fill" className={cls} />;
-    return <FileText size={20} weight="fill" className={cls} />;
+    if (family === 'pdf') return <FilePdf size={20} className={cls} />;
+    if (family === 'audio') return <FileAudio size={20} className={cls} />;
+    if (family === 'image') return <FileImage size={20} className={cls} />;
+    return <FileText size={20} className={cls} />;
 };
 
 type StatusFilter = 'all' | 'COMPLETED' | 'PROGRESS' | 'FAILED';
@@ -107,7 +110,7 @@ async function handleDownload(url: string, file_name: string) {
 
 type TaskCardProps = {
     task: AITaskIndividualListInterface;
-    heading: string;
+    tool: AiTool;
     openedTaskId: string | null;
     setOpenedTaskId: Dispatch<SetStateAction<string | null>>;
     pollGenerateAssessment?: (prompt?: string, taskId?: string) => void;
@@ -125,7 +128,7 @@ type TaskCardProps = {
 
 const TaskCard = ({
     task,
-    heading,
+    tool,
     openedTaskId,
     setOpenedTaskId,
     pollGenerateAssessment,
@@ -152,11 +155,11 @@ const TaskCard = ({
     };
 
     return (
-        <div className="group flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 transition-all hover:border-primary-200 hover:shadow-sm">
+        <div className="group flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 transition-colors hover:border-primary-200">
             <div className="flex items-start gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-50">
+                <span className="mt-0.5 flex shrink-0 text-neutral-500">
                     <FamilyIcon family={family} />
-                </div>
+                </span>
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="break-words text-sm font-medium text-gray-900">
                         {display}
@@ -165,40 +168,36 @@ const TaskCard = ({
                         {sourceLabel[family]} · {relativeTime(task.updated_at, tFormat)}
                     </span>
                 </div>
-                <span
-                    className={`inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-caption font-medium ring-1 ring-inset ${statusStyles(
-                        task.status
-                    )}`}
-                >
+                <StatusPill tone={statusTone(task.status)} className="shrink-0">
                     {statusLabel(task.status, tFormat)}
-                </span>
+                </StatusPill>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 pl-13">
-                {task.status !== 'PROGRESS' && heading === 'Vsmart Feedback' && (
+            <div className="flex flex-wrap items-center gap-2 sm:ps-12">
+                {task.status !== 'PROGRESS' && tool === 'feedback' && (
                     <AIEvaluatePreview
                         task={task}
                         openEvaluatePreview={isOpen}
                         setOpenEvaluatePreview={setIsOpen}
                     />
                 )}
-                {task.status !== 'PROGRESS' && heading === 'Vsmart Lecturer' && (
+                {task.status !== 'PROGRESS' && tool === 'lecture' && (
                     <AIPlanLecturePreview
                         task={task}
                         openPlanLecturePreview={isOpen}
                         setOpenPlanLecturePreview={setIsOpen}
                     />
                 )}
-                {task.status !== 'PROGRESS' && heading === 'Vsmart Chat' && (
+                {task.status !== 'PROGRESS' && tool === 'chat' && (
                     <AIChatWithPDFPreview
                         task={task}
                         openAIPreview={isOpen}
                         setOpenAIPreview={setIsOpen}
                     />
                 )}
-                {heading !== 'Vsmart Lecturer' &&
-                    heading !== 'Vsmart Chat' &&
-                    heading !== 'Vsmart Feedback' &&
+                {tool !== 'lecture' &&
+                    tool !== 'chat' &&
+                    tool !== 'feedback' &&
                     (task.status === 'COMPLETED' || task.status === 'FAILED') && (
                         <AIQuestionsPreview
                             task={task}
@@ -208,7 +207,6 @@ const TaskCard = ({
                             }
                             pollGenerateQuestionsFromText={pollGenerateQuestionsFromText}
                             pollGenerateQuestionsFromAudio={pollGenerateQuestionsFromAudio}
-                            heading={heading}
                             openQuestionsPreview={isOpen}
                             setOpenQuestionsPreview={setIsOpen}
                             sectionsForm={sectionsForm}
@@ -241,7 +239,7 @@ const TaskCard = ({
 };
 
 const AITasksList = ({
-    heading,
+    tool,
     enableDialog = false,
     setEnableDialog,
     pollGenerateAssessment,
@@ -252,7 +250,7 @@ const AITasksList = ({
     currentSectionIndex,
     allowSectionSplit,
 }: {
-    heading: string;
+    tool: AiTool;
     enableDialog?: boolean;
     setEnableDialog?: React.Dispatch<React.SetStateAction<boolean>>;
     pollGenerateAssessment?: (prompt?: string, taskId?: string) => void;
@@ -308,20 +306,20 @@ const AITasksList = ({
                     clearInterval(interval);
                     return;
                 }
-                mutate({ taskType: getTaskTypeFromFeature(heading) });
+                mutate({ taskType: TASK_TYPE_BY_TOOL[tool] });
                 count++;
             }, 20000);
 
             return () => clearInterval(interval);
         }
         return () => {};
-    }, [mutate, heading, isAIQuestionDialog9, openedTaskId]);
+    }, [mutate, tool, isAIQuestionDialog9, openedTaskId]);
 
     useEffect(() => {
         const fetchTasks = async () => {
             setIsLoading(true);
             try {
-                const taskType = getTaskTypeFromFeature(heading);
+                const taskType = TASK_TYPE_BY_TOOL[tool];
                 const data = await handleGetListIndividualTopics(taskType);
                 setAllTasks(data);
             } catch (error) {
@@ -333,7 +331,7 @@ const AITasksList = ({
         };
 
         fetchTasks();
-    }, [heading]);
+    }, [tool]);
 
     useEffect(() => {
         setIsAIQuestionDialog9(enableDialog);
@@ -344,7 +342,6 @@ const AITasksList = ({
         setEnableDialog?.(false);
     };
 
-    const friendly = friendlyHeading(heading, tFormat);
     const isLoadingState =
         getAITasksIndividualListMutation.status === 'pending' || isLoading;
 
@@ -433,7 +430,7 @@ const AITasksList = ({
                         type="button"
                         scale="small"
                         buttonType="secondary"
-                        className="border-none font-normal !text-blue-600 shadow-none hover:bg-transparent focus:bg-transparent focus:outline-none focus:ring-0 active:bg-transparent"
+                        className="border-none font-normal shadow-none hover:bg-transparent focus:bg-transparent focus:outline-none focus:ring-0 active:bg-transparent"
                     >
                         {t('dialog.viewAll')}
                     </MyButton>
@@ -446,7 +443,7 @@ const AITasksList = ({
                 <div className="sticky top-0 z-10 flex flex-col gap-4 border-b border-neutral-200 bg-white p-5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex flex-col gap-0.5">
-                            <h2 className="text-lg font-semibold text-gray-900">{friendly}</h2>
+                            <h2 className="text-title text-neutral-900">{taskListTitle(tool, tFormat)}</h2>
                             {!isLoadingState && (
                                 <p className="text-xs text-neutral-500">
                                     {allTasks.length === 0
@@ -459,7 +456,7 @@ const AITasksList = ({
                             <button
                                 type="button"
                                 onClick={() =>
-                                    handleRefreshList(getTaskTypeFromFeature(heading))
+                                    handleRefreshList(TASK_TYPE_BY_TOOL[tool])
                                 }
                                 className="rounded-lg border border-neutral-200 p-2 text-neutral-500 transition-colors hover:bg-neutral-50 hover:text-neutral-700"
                                 aria-label={t('dialog.refresh')}
@@ -479,57 +476,24 @@ const AITasksList = ({
 
                     {hasAnyTasks && (
                         <>
-                            <div className="relative">
-                                <MagnifyingGlass
-                                    size={14}
-                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                                />
-                                <input
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    placeholder={t('dialog.searchPlaceholder')}
-                                    className="w-full rounded-lg border border-neutral-200 bg-white py-2 pl-9 pr-9 text-sm placeholder:text-neutral-400 focus:border-primary-300 focus:outline-none focus:ring-2 focus:ring-primary-100"
-                                />
-                                {searchQuery && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setSearchQuery('')}
-                                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600"
-                                        aria-label={t('dialog.clearSearch')}
-                                    >
-                                        <X size={12} />
-                                    </button>
-                                )}
-                            </div>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                                {STATUS_FILTERS.map((f) => {
-                                    const active = statusFilter === f.value;
-                                    const count = statusCounts[f.value];
-                                    return (
-                                        <button
-                                            key={f.value}
-                                            type="button"
-                                            onClick={() => setStatusFilter(f.value)}
-                                            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-medium transition-colors ${
-                                                active
-                                                    ? 'border-primary-300 bg-primary-50 text-primary-600'
-                                                    : 'border-neutral-200 bg-white text-neutral-600 hover:border-primary-200'
-                                            }`}
-                                        >
-                                            {f.label}
-                                            <span
-                                                className={`inline-flex min-w-5 items-center justify-center rounded px-1 text-caption ${
-                                                    active
-                                                        ? 'bg-primary-100 text-primary-700'
-                                                        : 'bg-neutral-100 text-neutral-500'
-                                                }`}
-                                            >
-                                                {count}
-                                            </span>
-                                        </button>
-                                    );
-                                })}
-                            </div>
+                            <SearchField
+                                fill
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder={t('dialog.searchPlaceholder')}
+                                onClear={() => setSearchQuery('')}
+                                clearLabel={t('dialog.clearSearch')}
+                            />
+                            <Segmented
+                                value={statusFilter}
+                                onChange={setStatusFilter}
+                                label={t('dialog.statusLabel')}
+                                options={STATUS_FILTERS.map((f) => ({
+                                    value: f.value,
+                                    label: f.label,
+                                    count: statusCounts[f.value],
+                                }))}
+                            />
                         </>
                     )}
                 </div>
@@ -537,37 +501,32 @@ const AITasksList = ({
                 {isLoadingState ? (
                     <DashboardLoader />
                 ) : !hasAnyTasks ? (
-                    <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-                        <Sparkle size={28} weight="fill" className="text-primary-300" />
-                        <p className="text-sm font-medium text-gray-900">
-                            {t('emptyState.nothingHereYet')}
-                        </p>
-                        <p className="max-w-xs text-xs text-neutral-500">
-                            {t('emptyState.nothingHereYetDescription')}
-                        </p>
-                    </div>
+                    <EmptyState
+                        className="flex-1"
+                        title={t('emptyState.nothingHereYet')}
+                        description={t('emptyState.nothingHereYetDescription')}
+                    />
                 ) : !hasAnyResult ? (
-                    <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-                        <MagnifyingGlass size={24} className="text-neutral-300" />
-                        <p className="text-sm font-medium text-gray-900">
-                            {t('emptyState.noMatches')}
-                        </p>
-                        <p className="max-w-xs text-xs text-neutral-500">
-                            {t('emptyState.noMatchesDescription')}
-                        </p>
-                        {(searchQuery || statusFilter !== 'all') && (
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setSearchQuery('');
+                    <EmptyState
+                        className="flex-1"
+                        title={t('emptyState.noMatches')}
+                        description={t('emptyState.noMatchesDescription')}
+                        action={
+                            (searchQuery || statusFilter !== 'all') && (
+                                <MyButton
+                                    type="button"
+                                    buttonType="secondary"
+                                    scale="medium"
+                                    onClick={() => {
+                                        setSearchQuery('');
                                     setStatusFilter('all');
-                                }}
-                                className="mt-1 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-50"
-                            >
-                                {t('emptyState.clearFilters')}
-                            </button>
-                        )}
-                    </div>
+                                    }}
+                                >
+                                    {t('emptyState.clearFilters')}
+                                </MyButton>
+                            )
+                        }
+                    />
                 ) : (
                     <div className="flex flex-col gap-6 overflow-y-auto bg-neutral-50 p-5">
                         {DATE_BUCKETS.map((bucket) => {
@@ -576,10 +535,10 @@ const AITasksList = ({
                             return (
                                 <section key={bucket} className="flex flex-col gap-3">
                                     <div className="flex items-baseline gap-2">
-                                        <h3 className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                                        <h3 className="text-caption font-medium text-neutral-500">
                                             {t(DATE_BUCKET_LABEL_KEYS[bucket])}
                                         </h3>
-                                        <span className="text-caption text-neutral-400">
+                                        <span className="text-caption text-neutral-500">
                                             {tasks.length}
                                         </span>
                                     </div>
@@ -588,7 +547,7 @@ const AITasksList = ({
                                             <TaskCard
                                                 key={task.id}
                                                 task={task}
-                                                heading={heading}
+                                                tool={tool}
                                                 openedTaskId={openedTaskId}
                                                 setOpenedTaskId={setOpenedTaskId}
                                                 pollGenerateAssessment={

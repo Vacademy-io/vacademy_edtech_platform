@@ -50,7 +50,7 @@ const EvaluateLectureComponent = ({ fileId }: { fileId: string }) => {
 
             {enableDialog && (
                 <AITasksList
-                    heading={t('tasksList.heading')}
+                    tool="feedback"
                     enableDialog={enableDialog}
                     setEnableDialog={setEnableDialog}
                 />

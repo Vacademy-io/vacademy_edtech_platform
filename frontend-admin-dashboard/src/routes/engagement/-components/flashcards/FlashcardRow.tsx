@@ -155,7 +155,9 @@ export const FlashcardRow = memo(function FlashcardRow({
             aria-label={t('composer.flashcards.cardLabel', { number, total })}
             className={cn(
                 'relative flex flex-col gap-3 rounded-lg border bg-card p-3 transition-colors sm:p-4',
-                isActive ? 'border-primary-300 ring-1 ring-primary-200' : 'border-neutral-200',
+                isActive
+                    ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
+                    : 'border-neutral-200',
                 isDragging && 'z-10 shadow-lg'
             )}
         >
@@ -171,7 +173,7 @@ export const FlashcardRow = memo(function FlashcardRow({
                     {...attributes}
                     {...listeners}
                 >
-                    <DotsSixVertical size={16} weight="bold" aria-hidden />
+                    <DotsSixVertical size={16} aria-hidden />
                 </MyButton>
                 <span className="text-caption font-semibold text-neutral-600">
                     {t('composer.flashcards.cardNumber', { number })}
@@ -195,7 +197,7 @@ export const FlashcardRow = memo(function FlashcardRow({
                                 aria-label={t('composer.flashcards.cardActions', { number })}
                                 className="!text-neutral-500 hover:!text-neutral-800"
                             >
-                                <DotsThreeVertical size={18} weight="bold" aria-hidden />
+                                <DotsThreeVertical size={18} aria-hidden />
                             </MyButton>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="min-w-44">

@@ -12,11 +12,11 @@
         "evaluationProcess": "Evaluation Process"
     },
     "toast": {
-        "updateSuccess": "Your assessment has been updated successfully!",
-        "saveSuccess": "Your assessment has been saved successfully!",
-        "updateAndPublishSuccess": "Your assessment has been updated and published successfully!",
-        "publishSuccess": "Your assessment has been published successfully!",
-        "cancelInvitationSuccess": "Invitation for this user has been cancelled successfully!"
+        "updateSuccess": "Assessment updated",
+        "saveSuccess": "Assessment saved",
+        "updateAndPublishSuccess": "Assessment updated and published",
+        "publishSuccess": "Assessment published",
+        "cancelInvitationSuccess": "Invitation cancelled"
     },
     "errors": {
         "saveFailed": "Failed to save access control.",

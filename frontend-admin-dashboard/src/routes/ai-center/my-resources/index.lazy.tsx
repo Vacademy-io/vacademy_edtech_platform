@@ -6,6 +6,7 @@ import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import UploadFileMyResourcesComponent from '../-components/UploadFileMyResourcesComponent';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/ai-center/my-resources/')({
     component: () => (
@@ -26,11 +27,8 @@ function RouteComponent() {
     }, [setNavHeading, t]);
 
     return (
-        <div className="container mx-auto p-4">
-            <div className="flex items-center justify-between">
-                <h1 className="text-2xl font-bold">{t('pageTitle')}</h1>
-                <UploadFileMyResourcesComponent />
-            </div>
+        <div>
+            <PageHeader title={t('pageTitle')} actions={<UploadFileMyResourcesComponent />} />
             <MyResources />
         </div>
     );

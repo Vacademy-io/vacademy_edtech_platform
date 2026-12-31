@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
     Table,
@@ -33,6 +32,7 @@ import {
 import { RoomSelect } from '../RoomSelect';
 import { dayKey, shortDate } from '../timetable-utils';
 import { clashesInPlan, datesOf, toRequest, type PlannedClass } from './plan-classes';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const MAX_DAYS = 400;
 
@@ -211,7 +211,7 @@ export function PublishClasses({
                     <p className="text-body text-neutral-500">{t('review.empty')}</p>
                 ) : (
                     <>
-                        <div className="overflow-x-auto rounded-lg border border-neutral-200">
+                        <div className="overflow-x-auto rounded-xl border border-neutral-200">
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -358,13 +358,9 @@ export function Step({
     children: React.ReactNode;
 }) {
     return (
-        <Card className="flex flex-col gap-3 border-neutral-200 p-5 shadow-none">
-            <div>
-                <h2 className="text-subtitle font-semibold text-neutral-700">{title}</h2>
-                {hint && <p className="text-caption text-neutral-500">{hint}</p>}
-            </div>
+        <SectionCard title={title} description={hint} bodyClassName="flex flex-col gap-3">
             {children}
-        </Card>
+        </SectionCard>
     );
 }
 

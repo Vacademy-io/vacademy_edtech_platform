@@ -92,11 +92,11 @@ const ProfileColumnGroup = ({
 }) => (
     <div className="flex flex-col gap-2">
         <div className="flex flex-col gap-0.5">
-            <p className="text-caption font-semibold uppercase text-neutral-500">{title}</p>
-            {hint && <p className="text-caption text-neutral-400">{hint}</p>}
+            <p className="text-caption font-medium text-neutral-500">{title}</p>
+            {hint && <p className="text-caption text-neutral-500">{hint}</p>}
         </div>
         {columns.length === 0 ? (
-            <p className="text-caption text-neutral-400">{emptyText}</p>
+            <p className="text-caption text-neutral-500">{emptyText}</p>
         ) : (
             columns.map((column) => (
                 <label key={column.key} className="flex cursor-pointer items-center gap-2">
@@ -429,7 +429,7 @@ export const AssessmentExportCsvDialog = ({
                         <div className="flex max-h-80 flex-col gap-4 overflow-y-auto pr-1">
                             {baseColumns.length > 0 && (
                                 <div className="flex flex-col gap-2">
-                                    <p className="text-caption font-semibold uppercase text-neutral-500">
+                                    <p className="text-caption font-medium text-neutral-500">
                                         {t('resultColumns.title')}
                                     </p>
                                     {baseColumns.map((column) => (
@@ -452,11 +452,11 @@ export const AssessmentExportCsvDialog = ({
                             )}
 
                             <div className="flex flex-col gap-2">
-                                <p className="text-caption font-semibold uppercase text-neutral-500">
+                                <p className="text-caption font-medium text-neutral-500">
                                     {t('registrationFields.title')}
                                 </p>
                                 {customFields.length === 0 ? (
-                                    <p className="text-caption text-neutral-400">
+                                    <p className="text-caption text-neutral-500">
                                         {t('registrationFields.empty')}
                                     </p>
                                 ) : (

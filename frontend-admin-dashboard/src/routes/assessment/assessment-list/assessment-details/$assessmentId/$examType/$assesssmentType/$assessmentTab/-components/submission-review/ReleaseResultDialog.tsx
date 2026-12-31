@@ -138,7 +138,7 @@ export const ReleaseResultDialog = ({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="flex max-h-dialog-tall w-dialog-md flex-col gap-0 overflow-y-auto p-0">
                 <DialogTitle asChild>
-                    <h2 className="rounded-t-lg bg-primary-50 p-4 text-subtitle font-semibold text-primary-500">
+                    <h2 className="rounded-t-lg border-b p-4 text-title text-neutral-900">
                         {t('w9.title')}
                     </h2>
                 </DialogTitle>
@@ -274,7 +274,7 @@ export const ReleaseResultDialog = ({
                                 disabled={!canRelease}
                                 onClick={() => release.mutate()}
                             >
-                                <PaperPlaneTilt size={16} weight="fill" />
+                                <PaperPlaneTilt size={16} />
                                 {release.isPending ? t('w9.releasingButton') : t('w9.release')}
                             </MyButton>
                         </div>

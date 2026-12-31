@@ -16,7 +16,6 @@ const PDFViewer = React.lazy(() =>
 import { ActivityStatsSidebar } from './stats-dialog/activity-sidebar';
 import { useContentStore } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-stores/chapter-sidebar-store';
 import { commitCbeEditors } from '@/components/cbe/commit-registry';
-import { EmptySlideMaterial } from '@/assets/svgs';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { html } from '@yoopta/exports';
@@ -36,8 +35,13 @@ import {
     useSlidesMutations,
 } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-hooks/use-slides';
 import { toast } from 'sonner';
-import { Check, PencilSimpleLine, Trash, FloppyDisk, LinkSimple, Warning } from '@phosphor-icons/react';
-import { AlertCircle } from 'lucide-react';
+import {
+    Check,
+    PencilSimpleLine,
+    FloppyDisk,
+    LinkSimple,
+    CircleNotch,
+} from '@phosphor-icons/react';
 import {
     converDataToAssignmentFormat,
     converDataToVideoFormat,
@@ -74,7 +78,6 @@ const SlideEditor = React.lazy(() =>
 );
 import type { JSX } from 'react/jsx-runtime';
 import { cn } from '@/lib/utils';
-import { Loader2 } from 'lucide-react';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import DoubtResolutionSidebar from './doubt-resolution/doubtResolutionSidebar';
 import { ChatCircleDots } from '@phosphor-icons/react';
@@ -285,6 +288,7 @@ import AssessmentCreateForm from './assessment-create-form';
 import { SlideHistoryDialog } from './slide-history-dialog';
 import { SlideContentErrorBoundary } from './slide-content-error-boundary';
 import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 /** Slide kinds whose whole body is an editor form (nothing to play or scroll inside). */
 const isFormOnlySlide = (slide: Slide | null | undefined): boolean => {
@@ -1049,7 +1053,7 @@ export const SlideMaterial = ({
             >
                 {showPlaceholder && (
                     <div
-                        className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center text-gray-400"
+                        className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center text-neutral-500"
                         style={{ top: '20px' }}
                     >
                         <span className="text-lg">Click to start writing here...</span>
@@ -1058,7 +1062,7 @@ export const SlideMaterial = ({
                 <Suspense
                     fallback={
                         <div className="flex items-center justify-center p-8">
-                            <Loader2 className="h-8 w-8 animate-spin text-primary-500" />
+                            <CircleNotch className="h-8 w-8 animate-spin text-primary-500" />
                         </div>
                     }
                 >
@@ -2262,10 +2266,10 @@ export const SlideMaterial = ({
 
         if (activeItem == null) {
             setContent(
-                <div className="flex h-[500px] flex-col items-center justify-center rounded-lg py-10">
-                    <EmptySlideMaterial />
-                    <p className="mt-4 text-neutral-500">No study material has been added yet</p>
-                </div>
+                <EmptyState
+                    title="No study material has been added yet"
+                    className="h-[500px]"
+                />
             );
             return;
         }
@@ -2274,17 +2278,10 @@ export const SlideMaterial = ({
         if (activeItem.status === 'DELETED') {
             setContent(
                 <div className="flex h-[500px] flex-col items-center justify-center rounded-lg py-10">
-                    <div className="text-center">
-                        <div className="mb-4 flex size-16 items-center justify-center rounded-full bg-red-100">
-                            <Trash size={24} className="text-red-500" />
-                        </div>
-                        <h3 className="mb-2 text-lg font-semibold text-slate-600">
-                            {t('ui.slideDeletedTitle')}
-                        </h3>
-                        <p className="text-sm text-slate-400">
-                            {t('ui.slideDeletedBody')}
-                        </p>
-                    </div>
+                    <EmptyState
+                        title={t('ui.slideDeletedTitle')}
+                        description={t('ui.slideDeletedBody')}
+                    />
                 </div>
             );
             return;
@@ -2406,7 +2403,7 @@ export const SlideMaterial = ({
                     setContent(
                         <div className="flex h-[500px] flex-col items-center justify-center rounded-lg py-10">
                             <div className="text-center">
-                                <h3 className="mb-2 text-lg font-semibold">Assignment Loading</h3>
+                                <h3 className="mb-2 text-title text-neutral-900">Assignment Loading</h3>
                                 <p className="text-gray-600">Assignment data is being loaded...</p>
                             </div>
                         </div>
@@ -2423,7 +2420,7 @@ export const SlideMaterial = ({
                 setContent(
                     <div className="flex h-[500px] flex-col items-center justify-center rounded-lg py-10">
                         <div className="text-center">
-                            <h3 className="mb-2 text-lg font-semibold text-red-600">
+                            <h3 className="mb-2 text-title text-neutral-900">
                                 {t('ui.assignmentError')}
                             </h3>
                             <p className="text-gray-600">
@@ -2469,7 +2466,7 @@ export const SlideMaterial = ({
                 setContent(
                     <div className="relative z-30 size-full">
                         {showPublishedLockHint && (
-                            <p className="mb-2 rounded-md border border-info-200 bg-info-50 px-3 py-2 text-caption text-info-700">
+                            <p className="mb-2 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-caption text-neutral-700">
                                 {/* Teacher Save Draft keeps the slide PUBLISHED, so it
                                     can't unlock the deck; only Unpublish does. */}
                                 {customSaveFunction
@@ -3027,38 +3024,36 @@ export const SlideMaterial = ({
                     // Show error message with option to retry
                     setContent(
                         <div className="flex h-full items-center justify-center p-6">
-                            <div className="text-center">
-                                <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-red-100">
-                                    <AlertCircle className="size-8 text-red-600" />
-                                </div>
-                                <h3 className="mb-2 text-lg font-semibold">
-                                    {t('ui.splitScreenLoadingError')}
-                                </h3>
-                                <p className="mb-4 text-gray-600">
-                                    {t('ui.splitScreenLoadingErrorBody')}
-                                </p>
-                                <MyButton
-                                    buttonType="primary"
-                                    scale="medium"
-                                    onClick={() => loadContent()}
-                                    className="mr-2"
-                                >
-                                    {t('ui.retry')}
-                                </MyButton>
-                                <MyButton
-                                    buttonType="secondary"
-                                    scale="medium"
-                                    onClick={() =>
-                                        setContent(
-                                            <div className="flex h-[400px] items-center justify-center text-gray-500">
-                                                {t('ui.splitScreenUnavailable')}
-                                            </div>
-                                        )
-                                    }
-                                >
-                                    {t('ui.showFallback')}
-                                </MyButton>
-                            </div>
+                            <EmptyState
+                                tone="danger"
+                                title={t('ui.splitScreenLoadingError')}
+                                description={t('ui.splitScreenLoadingErrorBody')}
+                                action={
+                                    <>
+                                        <MyButton
+                                            buttonType="primary"
+                                            scale="medium"
+                                            onClick={() => loadContent()}
+                                            className="me-2"
+                                        >
+                                            {t('ui.retry')}
+                                        </MyButton>
+                                        <MyButton
+                                            buttonType="secondary"
+                                            scale="medium"
+                                            onClick={() =>
+                                                setContent(
+                                                    <div className="flex h-[400px] items-center justify-center text-gray-500">
+                                                        {t('ui.splitScreenUnavailable')}
+                                                    </div>
+                                                )
+                                            }
+                                        >
+                                            {t('ui.showFallback')}
+                                        </MyButton>
+                                    </>
+                                }
+                            />
                         </div>
                     );
                 }
@@ -3143,7 +3138,7 @@ export const SlideMaterial = ({
                         <Suspense
                             fallback={
                                 <div className="flex items-center justify-center p-8">
-                                    <Loader2 className="size-8 animate-spin text-primary-500" />
+                                    <CircleNotch className="size-8 animate-spin text-primary-500" />
                                 </div>
                             }
                         >
@@ -3305,10 +3300,10 @@ export const SlideMaterial = ({
 
         // Fallback
         setContent(
-            <div className="flex h-[500px] flex-col items-center justify-center rounded-lg py-10">
-                <EmptySlideMaterial />
-                <p className="mt-4 text-neutral-500">No study material has been added yet</p>
-            </div>
+            <EmptyState
+                title="No study material has been added yet"
+                className="h-[500px]"
+            />
         );
     };
 
@@ -4702,7 +4697,7 @@ export const SlideMaterial = ({
                 converting={isConverting}
             />
             {activeItem && (
-                <div className="sticky top-0 z-50 -mx-2 -mt-2 flex flex-col gap-2 border-b border-neutral-200 bg-white/80 px-2 py-1 shadow-sm backdrop-blur-sm sm:-mx-3 sm:-mt-3 sm:px-3 sm:py-1.5 md:-mx-4 md:-mt-4 md:px-4 md:py-2.5 lg:-mx-7 lg:-mt-7 lg:px-7 lg:py-3">
+                <div className="sticky top-0 z-50 -mx-2 -mt-2 flex flex-col gap-2 border-b border-neutral-200 bg-white px-2 py-1 shadow-sm sm:-mx-3 sm:-mt-3 sm:px-3 sm:py-1.5 md:-mx-4 md:-mt-4 md:px-4 md:py-2.5 lg:-mx-7 lg:-mt-7 lg:px-7 lg:py-3">
                     {/* Row 1 — editable title + actions. Wraps so the title truncates
                         and the actions drop to their own line before anything clips. */}
                     <div className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -4750,10 +4745,10 @@ export const SlideMaterial = ({
                                                 : 'This document uses the legacy editor — convert it from the ⋯ menu'
                                         }
                                         className={cn(
-                                            'shrink-0 whitespace-nowrap rounded-full border px-2 py-0.5 text-caption font-medium',
+                                            'shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-caption font-medium',
                                             docEditorKind === 'lexical'
-                                                ? 'border-primary-200 bg-primary-50 text-primary-600'
-                                                : 'border-neutral-200 bg-neutral-100 text-neutral-500'
+                                                ? 'bg-primary-50 text-primary-700'
+                                                : 'bg-neutral-100 text-neutral-700'
                                         )}
                                     >
                                         {docEditorKind === 'lexical' ? 'New editor' : 'Legacy editor'}
@@ -4854,7 +4849,7 @@ export const SlideMaterial = ({
                                     >
                                         {isSaving ? (
                                             <>
-                                                <Loader2 className="size-4 animate-spin text-primary-500 " />
+                                                <CircleNotch className="size-4 animate-spin text-primary-500 " />
                                                 {t('ui.saving')}
                                             </>
                                         ) : hidePublishButtons ? (
@@ -5158,12 +5153,11 @@ export const SlideMaterial = ({
                     data-assistant-fab="avoid-phone"
                     role="region"
                     aria-label={t('ui.unsavedChanges')}
-                    className="fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-warning-300 bg-white/95 py-1.5 pl-4 pr-2 shadow-xl backdrop-blur animate-in fade-in slide-in-from-bottom-2"
+                    className="fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-xl border border-neutral-200 bg-white p-2 ps-4 shadow-lg animate-in fade-in slide-in-from-bottom-2"
                 >
-                    <div className="flex items-center gap-2 whitespace-nowrap text-sm font-medium text-neutral-700">
-                        <Warning className="size-4 shrink-0 text-warning-600" weight="fill" />
+                    <span className="whitespace-nowrap text-body font-medium text-neutral-900">
                         {t('ui.unsavedChanges')}
-                    </div>
+                    </span>
                     <MyButton
                         buttonType="text"
                         scale="small"
@@ -5175,7 +5169,7 @@ export const SlideMaterial = ({
                         buttonType="secondary"
                         scale="small"
                         onClick={() => setIsDiscardConfirmOpen(true)}
-                        className="!rounded-full border-danger-300 text-danger-600 hover:bg-danger-50"
+                        className="text-danger-600"
                     >
                         {t('ui.discardChanges')}
                     </MyButton>

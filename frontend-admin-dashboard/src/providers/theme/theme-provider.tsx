@@ -11,7 +11,7 @@ import {
     type NavRoleColors,
     type ThemeRoleSettings,
 } from '@/types/theme-role-settings';
-import { rampFromHsl, hslVar, SHADES } from '@/lib/theme-ramp';
+import { applyBrand, hslVar } from '@/lib/theme-ramp';
 import { resolveFontStack } from '@/utils/font';
 
 // Institute-authored page background (THEME_SETTING `background` role).
@@ -63,20 +63,18 @@ const applyInstituteFont = () => {
     document.body.style.fontFamily = stack;
 };
 
-// Applies the `nav` role (rail surface, hover, active, active-text, text)
-// from institute settings if one has been saved (THEME_SETTING). With no
-// override, the default REPRODUCES the admin CategoryRail's current
-// hardcoded look — a solid primary-500 rail with a white active-category
-// pill and a neutral-900 icon on it (see category-rail.tsx) — NOT the
-// learner app's white-sidebar default. The two apps have genuinely
-// different current looks, so each has its own no-op default; an explicit
-// institute-authored nav role is what unifies them once someone opts in.
-const applyNavRoles = (h: number, s: number, l: number) => {
-    const setHSL = (cssVar: string, hue: number, sat: number, light: number) => {
-        const wrap = (deg: number) => ((deg % 360) + 360) % 360;
-        document.documentElement.style.setProperty(cssVar, `${wrap(hue)} ${sat}% ${light}%`);
-    };
+// Applies the `nav` role (rail surface, hover, active, active-text, text) when the
+// institute has saved one (THEME_SETTING). Without one the house rail from look.css
+// stands: ink, with the institute's brand colour on the open section only.
+const NAV_VARS: Record<keyof NavRoleColors, string> = {
+    surface: '--nav-surface',
+    surfaceHover: '--nav-surface-hover',
+    active: '--nav-active',
+    activeText: '--nav-active-text',
+    text: '--nav-text',
+};
 
+const applyNavRoles = () => {
     let nav: NavRoleColors | undefined;
     try {
         const raw = localStorage.getItem(THEME_ROLE_SETTINGS_KEY);
@@ -86,31 +84,18 @@ const applyNavRoles = (h: number, s: number, l: number) => {
         nav = undefined;
     }
 
-    if (nav) {
-        const setFromHex = (cssVar: string, hex: string) => {
-            try {
-                const [hh, ss, ll] = convert.hex.hsl(hex.replace('#', ''));
-                setHSL(cssVar, hh, ss, ll);
-            } catch {
-                // ignore malformed institute-authored hex
-            }
-        };
-        setFromHex('--nav-surface', nav.surface);
-        setFromHex('--nav-surface-hover', nav.surfaceHover);
-        setFromHex('--nav-active', nav.active);
-        setFromHex('--nav-active-text', nav.activeText);
-        setFromHex('--nav-text', nav.text);
-        return;
-    }
-
-    // Legacy default: solid primary-500 rail (today's bg-primary-500), white
-    // active-category pill, neutral-900 icon on that pill (Tailwind's default
-    // neutral-900 converts to hsl(0, 0%, 9%)).
-    setHSL('--nav-surface', h, s, l); // == primary-500
-    setHSL('--nav-surface-hover', h, s, Math.max(l - 6, 0)); // slightly darker, nothing consumes this yet
-    setHSL('--nav-active', 0, 0, 100); // == white
-    setHSL('--nav-active-text', 0, 0, 9); // == neutral-900
-    setHSL('--nav-text', 0, 0, 100); // white — today's inactive rail label is white/70
+    const root = document.documentElement;
+    (Object.keys(NAV_VARS) as (keyof NavRoleColors)[]).forEach((role) => {
+        const hex = nav?.[role];
+        root.style.removeProperty(NAV_VARS[role]);
+        if (!hex) return;
+        try {
+            const [h, s, l] = convert.hex.hsl(hex.replace('#', ''));
+            root.style.setProperty(NAV_VARS[role], hslVar([h, s, l]));
+        } catch {
+            // ignore malformed institute-authored hex
+        }
+    });
 };
 
 type ThemeContextType = {
@@ -147,34 +132,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         const theme = themeData.themes.find((t) => t.code === primaryColor);
 
         if (theme && theme.colors) {
-            // If we found the theme in our JSON, use those exact colors as HSL values
-            const setHSLFromHex = (cssVar: string, hexColor: string) => {
-                try {
-                    const [h, s, l] = convert.hex.hsl(hexColor.replace('#', ''));
-                    document.documentElement.style.setProperty(cssVar, `${h} ${s}% ${l}%`);
-                } catch (error) {
-                    console.error(`Error converting color ${hexColor} for ${cssVar}:`, error);
-                }
-            };
+            // A preset supplies its base colour; the tints and the deeper text and
+            // button tones come from the same curve as a custom colour (theme-ramp.ts).
+            const [h, s, l] = convert.hex.hsl(theme.colors['primary-500'].replace('#', ''));
+            applyBrand(document.documentElement.style, [h, s, l]);
 
-            // Set all the color variables using our JSON theme data
-            setHSLFromHex('--primary', theme.colors['primary-500']);
-            setHSLFromHex('--primary-50', theme.colors['primary-50']);
-            setHSLFromHex('--primary-100', theme.colors['primary-100']);
-            setHSLFromHex('--primary-200', theme.colors['primary-200']);
-            setHSLFromHex('--primary-300', theme.colors['primary-300']);
-            setHSLFromHex('--primary-400', theme.colors['primary-400']);
-            setHSLFromHex('--primary-500', theme.colors['primary-500']);
-
-            // Set primary foreground based on the brightness of primary-500
-            const [ph, ps, pl] = convert.hex.hsl(theme.colors['primary-500'].replace('#', ''));
-            document.documentElement.style.setProperty(
-                '--primary-foreground',
-                pl > 60 ? '222.2 47.4% 11.2%' : '210 40% 98%'
-            );
-
-            // Nav role (sidebar/rail) — explicit institute override or derived default.
-            applyNavRoles(ph, ps, pl);
+            // Nav role (sidebar/rail): the institute's own, or the house rail.
+            applyNavRoles();
             // Institute-authored page canvas, if any.
             applyBackgroundRole();
             applyInstituteFont();
@@ -182,29 +146,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
             // Store the theme selection
             localStorage.setItem('theme-code', primaryColor);
         } else if (primaryColor.startsWith('#')) {
-            // Custom institute brand hex (color picker). Same tint curve as
-            // the presets — see lib/theme-ramp.ts for why this isn't the old
-            // saturation-raising formula (dark/saturated brands went neon,
-            // greys went pink).
+            // Custom institute brand hex (color picker).
             const [h, s, l] = convert.hex.hsl(primaryColor.replace('#', ''));
-            const ramp = rampFromHsl(h, s, l);
+            applyBrand(document.documentElement.style, [h, s, l]);
 
-            document.documentElement.style.setProperty('--primary', hslVar(ramp['500']));
-            SHADES.forEach((shade) => {
-                document.documentElement.style.setProperty(
-                    `--primary-${shade}`,
-                    hslVar(ramp[shade])
-                );
-            });
-
-            // Set primary foreground (text on primary background)
-            document.documentElement.style.setProperty(
-                '--primary-foreground',
-                l > 60 ? '222.2 47.4% 11.2%' : '210 40% 98%'
-            );
-
-            // Nav role (sidebar/rail) — explicit institute override or derived default.
-            applyNavRoles(h, s, l);
+            applyNavRoles();
             applyBackgroundRole();
             applyInstituteFont();
 

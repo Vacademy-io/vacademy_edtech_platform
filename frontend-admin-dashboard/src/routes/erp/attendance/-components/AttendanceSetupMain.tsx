@@ -5,6 +5,7 @@ import { HrNoAccessCard } from '@/routes/erp/people/-components/HrStates';
 import { AttendanceConfigTab } from './AttendanceConfigTab';
 import { HolidaysTab } from './HolidaysTab';
 import { ShiftsTab } from './ShiftsTab';
+import { PageHeader } from '@/components/design-system/page-header';
 
 /**
  * Everything the daily board reads before it can judge a day.
@@ -14,7 +15,7 @@ import { ShiftsTab } from './ShiftsTab';
  * the configuration says how the two are applied. They live together because a
  * change to any of them changes how the same check-in is classified.
  */
-export const AttendanceSetupMain = () => {
+export const AttendanceSetupMain = ({ title }: { title: string }) => {
     const { t } = useTranslation('erpAttendanceSetupMain');
     const { isHrAdmin, isHrStaff } = useHrRole();
 
@@ -22,13 +23,10 @@ export const AttendanceSetupMain = () => {
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1">
-                <h2 className="text-h2-semibold text-foreground">{t('heading')}</h2>
-                <p className="max-w-3xl text-body text-muted-foreground">{t('description')}</p>
-            </div>
+            <PageHeader title={title} description={t('description')} />
 
             <Tabs defaultValue="shifts" className="flex flex-col gap-2">
-                <TabsList className="h-auto w-full flex-wrap justify-start sm:w-fit">
+                <TabsList variant="line">
                     <TabsTrigger value="shifts">{t('tabs.shifts')}</TabsTrigger>
                     <TabsTrigger value="holidays">{t('tabs.holidays')}</TabsTrigger>
                     <TabsTrigger value="configuration">{t('tabs.configuration')}</TabsTrigger>

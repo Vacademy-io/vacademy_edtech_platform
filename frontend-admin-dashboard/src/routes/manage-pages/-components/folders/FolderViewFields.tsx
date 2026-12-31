@@ -1,7 +1,7 @@
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { cn } from '@/lib/utils';
 import type { FolderImageShape, FolderLayout, FolderView } from '../../-services/folder-library-service';
+import { Segmented } from '@/components/design-system/segmented';
 
 /**
  * How a folder lays out its children — the same controls set the section's
@@ -43,23 +43,13 @@ const Segment = <T extends string | number>({
     onChange: (v: T) => void;
     disabled?: boolean;
 }) => (
-    <div className="mt-1 flex flex-wrap gap-1">
-        {options.map((o) => (
-            <button
-                key={String(o.value)}
-                type="button"
-                title={o.hint}
-                disabled={disabled}
-                onClick={() => onChange(o.value)}
-                className={cn(
-                    'rounded px-2.5 py-1 text-caption font-medium transition-colors disabled:opacity-50',
-                    value === o.value ? 'bg-primary-100 text-primary-500' : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
-                )}
-            >
-                {o.label}
-            </button>
-        ))}
-    </div>
+    <Segmented
+        size="small"
+        className="mt-1"
+        value={value}
+        onChange={onChange}
+        options={options.map((o) => ({ value: o.value, label: o.label, disabled: disabled, title: o.hint }))}
+    />
 );
 
 interface FolderViewFieldsProps {
@@ -111,7 +101,7 @@ export const FolderViewFields = ({ value, onChange, disabled }: FolderViewFields
             )}
             <div className="flex items-center justify-between gap-3">
                 <Label className="text-xs">Show descriptions</Label>
-                <Switch
+                <Switch aria-label="Show descriptions"
                     checked={v.showDescription}
                     disabled={disabled}
                     onCheckedChange={(c) => set('showDescription', c)}
@@ -119,7 +109,7 @@ export const FolderViewFields = ({ value, onChange, disabled }: FolderViewFields
             </div>
             <div className="flex items-center justify-between gap-3">
                 <Label className="text-xs">Show item counts</Label>
-                <Switch checked={v.showCounts} disabled={disabled} onCheckedChange={(c) => set('showCounts', c)} />
+                <Switch aria-label="Show item counts" checked={v.showCounts} disabled={disabled} onCheckedChange={(c) => set('showCounts', c)} />
             </div>
         </div>
     );

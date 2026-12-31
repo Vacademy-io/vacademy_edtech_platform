@@ -119,7 +119,7 @@
             "failedToSend": "No se pudieron enviar",
             "accepted": "Aceptados por SES"
         },
-        "pendingNote": "Los correos se despacharon, pero aún no han llegado eventos de SES. Si lo ejecuta en local, asegúrese de que el webhook SES → SNS → notification_service esté configurado.",
+        "pendingNote": "Los correos se han enviado, pero aún no ha llegado ningún informe de entrega. Puede tardar unos minutos.",
         "noEmails": "No se enviaron correos para este anuncio.",
         "recipientsSection": {
             "title": "Destinatarios",

@@ -329,7 +329,7 @@ function MiniTrend({ series, days }: { series: TrendSeries; days: TrendDay[] }) 
                 <span className="truncate text-neutral-600">
                     <span className="text-caption">{name}</span>
                 </span>
-                <span className="font-bold tabular-nums text-neutral-900">
+                <span className="font-semibold tabular-nums text-neutral-900">
                     <span className="text-h2">{show(summary.headline)}</span>
                 </span>
                 <span className="truncate text-neutral-500">
@@ -368,7 +368,7 @@ function MiniTrend({ series, days }: { series: TrendSeries; days: TrendDay[] }) 
                         <LineChart data={days} margin={{ top: 4, right: 20, left: 0, bottom: 0 }}>
                             {axes}
                             <Line
-                                type="monotone"
+                                type="linear"
                                 dataKey="value"
                                 // A period of several days is the line itself, in the solid colour.
                                 stroke={inPeriod > 1 ? series.solid : series.soft}

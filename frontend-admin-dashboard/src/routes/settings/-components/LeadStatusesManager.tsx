@@ -26,6 +26,7 @@ import {
     type EditorNode,
     type EditorRow,
 } from './lead-statuses/editor-model';
+import { tierChipStyle } from '@/hooks/use-lead-tiers';
 
 /**
  * Table-backed Lead Statuses editor, grouped as stages with their sub-statuses (two levels).
@@ -282,13 +283,9 @@ export default function LeadStatusesManager() {
                                     return (
                                         <span
                                             key={n.row.uid}
-                                            className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium"
+                                            className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-caption font-medium"
                                             // Inline style: status colour is arbitrary user-picked hex.
-                                            style={{
-                                                backgroundColor: `${color}14`,
-                                                color,
-                                                borderColor: `${color}40`,
-                                            }}
+                                            style={tierChipStyle(color)}
                                         >
                                             <span
                                                 className="size-1.5 rounded-full"

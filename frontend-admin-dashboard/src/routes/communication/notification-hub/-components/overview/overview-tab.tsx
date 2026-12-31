@@ -15,6 +15,8 @@ import {
     type HubOverview,
     type HubRecentItem,
 } from '../../-services/hub-api';
+import { Segmented } from '@/components/design-system/segmented';
+import { PAGE_MARGIN } from '@/components/common/layout-container/page-margin';
 
 function buildWindowOptions(t: TFunction): Array<{ label: string; days: number }> {
     return [
@@ -91,38 +93,26 @@ export function OverviewTab() {
     }, [load]);
 
     return (
-        <div className="mx-auto w-full max-w-7xl space-y-4 p-4 sm:p-6">
+        <div className={cn('flex flex-col gap-4', PAGE_MARGIN)}>
             {/* Controls */}
             <div className="flex flex-wrap items-center gap-3">
-                <div className="flex rounded-lg border border-neutral-200 bg-white p-0.5">
-                    {windowOptions.map((opt) => (
-                        <button
-                            key={opt.days}
-                            type="button"
-                            onClick={() => setWindowDays(opt.days)}
-                            aria-pressed={windowDays === opt.days}
-                            className={cn(
-                                'rounded-md px-3 py-1 font-medium transition-colors',
-                                windowDays === opt.days
-                                    ? 'bg-primary-500 text-white'
-                                    : 'text-neutral-600 hover:bg-neutral-100'
-                            )}
-                        >
-                            <span className="text-caption">{opt.label}</span>
-                        </button>
-                    ))}
-                </div>
-                <span className="text-caption text-neutral-500">{t('windowHint')}</span>
+                <Segmented
+                    label={t('windowHint')}
+                    value={windowDays}
+                    onChange={setWindowDays}
+                    options={windowOptions.map((opt) => ({ value: opt.days, label: opt.label }))}
+                />
                 <MyButton
                     buttonType="secondary"
                     scale="medium"
+                    layoutVariant="icon"
                     onClick={load}
                     disable={loadingOverview}
-                    className="ml-auto gap-1.5 sm:min-w-0"
+                    className="ms-auto"
                     title={t('refresh')}
+                    aria-label={t('refresh')}
                 >
                     <ArrowClockwise size={16} className={cn(loadingOverview && 'animate-spin')} />
-                    {t('refresh')}
                 </MyButton>
             </div>
 

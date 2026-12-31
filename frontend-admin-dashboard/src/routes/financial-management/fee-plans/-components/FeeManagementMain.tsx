@@ -3,7 +3,7 @@ import InstallmentPlansTab from './InstallmentPlansTab';
 
 export default function FeeManagementMain() {
     return (
-        <div className="mx-auto flex size-full max-w-7xl flex-col">
+        <div className="flex size-full flex-col">
             <InstallmentPlansTab />
         </div>
     );

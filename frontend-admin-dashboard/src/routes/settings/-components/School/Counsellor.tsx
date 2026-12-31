@@ -9,12 +9,13 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Input } from '@/components/ui/input';
 import { X } from '@phosphor-icons/react';
 import { useUserAutosuggestDebounced, USER_ROLES, UserDTO } from '@/services/user-autosuggest';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { ADMIN_DETAILS_URL } from '@/constants/urls';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { actionName } from '@/lib/action-names';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface CounsellorData {
     autoAssignEnabled: boolean;
@@ -106,12 +107,12 @@ export default function Counsellor({ data, onChange }: CounsellorProps) {
     return (
         <div className="space-y-6">
             <div>
-                <h3 className="text-base font-semibold">{t('header.title')}</h3>
+                <h3 className="text-title text-neutral-900">{t('header.title')}</h3>
                 <p className="text-sm text-muted-foreground">{t('header.subtitle')}</p>
             </div>
 
             {/* Auto-Assign Toggle */}
-            <div className="flex items-center justify-between space-x-2 rounded-lg border p-4">
+            <div className="flex items-center justify-between gap-x-2 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                 <div className="space-y-0.5">
                     <Label htmlFor="auto-assign">{t('autoAssign.label')}</Label>
                     <p className="text-sm text-muted-foreground">{t('autoAssign.hint')}</p>
@@ -157,11 +158,13 @@ export default function Counsellor({ data, onChange }: CounsellorProps) {
                 {/* Search Input */}
                 <div>
                     <Label htmlFor="counsellor-search">{t('search.label')}</Label>
-                    <Input
+                    <SearchField
                         id="counsellor-search"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
+                        onClear={() => setSearchQuery('')}
                         placeholder={t('search.placeholder')}
+                        fill
                         className="mt-1"
                     />
                     {isLoadingCounsellors && (
@@ -180,7 +183,7 @@ export default function Counsellor({ data, onChange }: CounsellorProps) {
                                     <div className="font-medium">{counsellor.full_name}</div>
                                     <div className="text-sm text-gray-500">{counsellor.email}</div>
                                     {data.counsellorIds.includes(counsellor.id) && (
-                                        <div className="text-xs text-green-600">
+                                        <div className="text-xs text-success-600">
                                             {t('search.alreadyAdded')}
                                         </div>
                                     )}
@@ -219,10 +222,10 @@ export default function Counsellor({ data, onChange }: CounsellorProps) {
                                                 {counsellor?.email || id}
                                             </div>
                                         </div>
-                                        <button
+                                        <button title={actionName('remove')}
                                             type="button"
                                             onClick={() => handleRemoveCounsellor(id)}
-                                            className="text-gray-400 hover:text-red-600"
+                                            className="text-gray-400 hover:text-danger-600"
                                         >
                                             <X className="h-4 w-4" />
                                         </button>
@@ -232,7 +235,7 @@ export default function Counsellor({ data, onChange }: CounsellorProps) {
                         </div>
                     </div>
                 ) : (
-                    <div className="rounded-md border border-dashed p-4 text-center text-sm text-muted-foreground">
+                    <div className="text-center px-4 py-6 text-body text-neutral-600">
                         {t('selected.empty')}
                     </div>
                 )}

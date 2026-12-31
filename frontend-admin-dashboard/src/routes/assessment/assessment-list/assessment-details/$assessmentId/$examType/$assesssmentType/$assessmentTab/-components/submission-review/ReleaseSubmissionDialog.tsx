@@ -131,7 +131,7 @@ export const ReleaseSubmissionDialog = ({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="flex max-h-dialog-tall w-dialog-md flex-col gap-0 overflow-y-auto p-0">
                 <DialogTitle asChild>
-                    <h2 className="rounded-t-lg bg-primary-50 p-4 text-subtitle font-semibold text-primary-500">
+                    <h2 className="rounded-t-lg border-b p-4 text-title text-neutral-900">
                         {t('row.releaseTitle', { name: learnerName })}
                     </h2>
                 </DialogTitle>
@@ -139,7 +139,7 @@ export const ReleaseSubmissionDialog = ({
                     <div className="flex flex-col gap-4 p-4">
                         <p className="text-body text-neutral-700">{t('row.releaseConfirm', { name: learnerName })}</p>
                         {aiDrafts > 0 && (
-                            <p className="flex items-start gap-2 rounded-md border border-info-200 bg-info-50 p-3 text-body text-info-700">
+                            <p className="flex items-start gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-body text-neutral-700">
                                 <Info size={16} className="mt-0.5 shrink-0" />
                                 {t('row.releaseAiDrafts', { count: aiDrafts })}
                             </p>
@@ -156,7 +156,7 @@ export const ReleaseSubmissionDialog = ({
                                 disabled={release.isPending}
                                 onClick={() => release.mutate({})}
                             >
-                                <PaperPlaneTilt size={16} weight="fill" />
+                                <PaperPlaneTilt size={16} />
                                 {release.isPending ? t('row.releasing') : t('row.release')}
                             </MyButton>
                         </div>

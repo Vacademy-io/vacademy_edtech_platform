@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { SpinnerGap, Sparkle } from '@phosphor-icons/react';
+import { SpinnerGap } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -145,9 +146,9 @@ export const CredentialDeliveryModePicker = ({
                                 title="Create a ready-to-edit template with the placeholders already in place"
                             >
                                 {isGenerating ? (
-                                    <SpinnerGap className="mr-2 size-4 animate-spin" />
+                                    <SpinnerGap className="size-4 animate-spin" />
                                 ) : (
-                                    <Sparkle className="mr-2 size-4 text-warning-500" />
+                                    <AiMark className="size-4 text-neutral-500" />
                                 )}
                                 {isGenerating ? 'Generating…' : 'Generate sample'}
                             </Button>

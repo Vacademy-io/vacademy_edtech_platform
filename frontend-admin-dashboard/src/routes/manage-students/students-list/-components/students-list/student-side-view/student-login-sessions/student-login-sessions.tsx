@@ -15,8 +15,6 @@ import {
     CircleNotch,
     CaretDown,
     Question,
-    ShieldCheck,
-    SignIn,
 } from '@phosphor-icons/react';
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
@@ -35,8 +33,9 @@ import {
     ProfileHero,
     ProfileSectionCard,
     ProfileSkeleton,
-    ProfileStat,
 } from '../profile-ui';
+import { Stat, StatStrip, type StatTone } from '@/components/design-system/stat-strip';
+import { Segmented } from '@/components/design-system/segmented';
 
 const PAGE_SIZE = 10;
 const HOUR = 60 * 60 * 1000;
@@ -133,14 +132,7 @@ const mapUrlOf = (s: LoginSession) =>
 function DeviceBadge({ type, online }: { type: LoginSession['device_type']; online: boolean }) {
     const Icon = DEVICE_ICON[type] ?? Question;
     return (
-        <span
-            className={cn(
-                'flex size-9 shrink-0 items-center justify-center rounded-md',
-                online ? 'bg-success-50 text-success-600' : 'bg-neutral-100 text-neutral-500'
-            )}
-        >
-            <Icon className="size-5" weight="duotone" />
-        </span>
+        <Icon className={cn('size-5 shrink-0', online ? 'text-success-600' : 'text-neutral-500')} />
     );
 }
 
@@ -160,7 +152,7 @@ function SessionStatus({ active, online }: { active: boolean; online: boolean })
             />
         );
     }
-    return <span className="text-caption text-neutral-400">Ended</span>;
+    return <span className="text-caption text-neutral-500">Ended</span>;
 }
 
 function SessionTitleRow({ session, online }: { session: LoginSession; online: boolean }) {
@@ -170,7 +162,7 @@ function SessionTitleRow({ session, online }: { session: LoginSession; online: b
                 {deviceTitle(session)}
             </span>
             {session.browser && (
-                <span className="rounded-sm bg-neutral-100 px-1.5 py-0.5 text-2xs font-medium text-neutral-600">
+                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                     {session.app ? 'Mobile app' : session.browser}
                 </span>
             )}
@@ -184,7 +176,7 @@ function SessionTitleRow({ session, online }: { session: LoginSession; online: b
 function IpLabel({ ip }: { ip: string | null }) {
     if (!ip) {
         return (
-            <span className="inline-flex items-center gap-1 text-neutral-400">
+            <span className="inline-flex items-center gap-1 text-neutral-500">
                 <Globe className="size-3.5" />
                 IP not recorded
             </span>
@@ -224,7 +216,7 @@ function PlaceLabel({ session, locating }: { session: LoginSession; locating: bo
     }
     if (!session.ip_address || !locating) return null;
     return (
-        <span className="inline-flex items-center gap-1 text-neutral-400">
+        <span className="inline-flex items-center gap-1 text-neutral-500">
             <CircleNotch className="size-3.5 animate-spin" />
             Finding location…
         </span>
@@ -241,7 +233,7 @@ function NetworkRow({ session }: { session: LoginSession }) {
                     <CellSignalFull className="size-3.5" />
                     {session.network}
                     {session.asn != null && (
-                        <span className="text-neutral-400">· AS{session.asn}</span>
+                        <span className="text-neutral-500">· AS{session.asn}</span>
                     )}
                 </span>
             )}
@@ -350,14 +342,14 @@ function SessionDetails({ session }: { session: LoginSession }) {
             <dl className="grid grid-cols-1 gap-x-4 gap-y-1.5 text-caption sm:grid-cols-2">
                 {shown.map(([label, value]) => (
                     <div key={label} className="flex min-w-0 flex-col">
-                        <dt className="text-2xs text-neutral-400">{label}</dt>
+                        <dt className="text-2xs text-neutral-500">{label}</dt>
                         <dd className="break-words text-neutral-700">{value}</dd>
                     </div>
                 ))}
             </dl>
             {session.user_agent && (
                 <div className="mt-2 flex flex-col">
-                    <span className="text-2xs text-neutral-400">
+                    <span className="text-2xs text-neutral-500">
                         Browser / app string (User-Agent)
                     </span>
                     <code className="break-all font-mono text-2xs text-neutral-600">
@@ -373,26 +365,20 @@ function SessionDetails({ session }: { session: LoginSession }) {
 
 function RangeButtons({ value, onChange }: { value: RangeId; onChange: (id: RangeId) => void }) {
     return (
-        <div className="flex flex-wrap gap-1" role="group" aria-label="Date range">
-            {RANGES.map((r) => (
-                <MyButton
-                    key={r.id}
-                    buttonType={r.id === value ? 'primary' : 'secondary'}
-                    scale="small"
-                    onClick={() => onChange(r.id)}
-                    aria-pressed={r.id === value}
-                >
-                    {r.label}
-                </MyButton>
-            ))}
-        </div>
+        <Segmented
+            label="Date range"
+            size="small"
+            value={value}
+            onChange={onChange}
+            options={RANGES.map((r) => ({ value: r.id, label: r.label }))}
+        />
     );
 }
 
 function LocationNote({ status }: { status: LoginSessionsResponse['location_status'] }) {
     if (status === 'READY') return null;
     return (
-        <p className="rounded-md border border-info-200 bg-info-50 px-3 py-2 text-caption text-info-600">
+        <p className="rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-caption text-neutral-700">
             {status === 'LOADING'
                 ? 'Finding the area and network for each IP. This updates by itself in a few seconds.'
                 : 'Places are not available right now. IP addresses and devices are shown.'}
@@ -468,14 +454,13 @@ function SummaryHero({ summary }: { summary: LoginSessionsSummary }) {
                     ? `Last login ${formatWhen(summary.last_login_time)}`
                     : 'No login has been recorded for this institute yet'
             }
-            icon={summary.online ? ShieldCheck : SignIn}
-            tone={summary.online ? 'success' : 'primary'}
         />
     );
 }
 
 /** Warn when a count is above what one learner normally has. */
-const toneAbove = (value: number, limit: number) => (value > limit ? 'warning' : 'neutral');
+const toneAbove = (value: number, limit: number): StatTone =>
+    value > limit ? 'warning' : 'neutral';
 
 function SummaryStats({
     summary,
@@ -489,29 +474,29 @@ function SummaryStats({
     placesReady: boolean;
 }) {
     return (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-            <ProfileStat
+        <StatStrip columns={5} compact>
+            <Stat
                 label="Active · 24 hours"
                 value={activeCount}
                 tone={activeCount > 0 ? 'success' : 'neutral'}
             />
-            <ProfileStat label={`Logins · ${range.label}`} value={summary.sessions_in_range} />
-            <ProfileStat
+            <Stat label={`Logins · ${range.label}`} value={summary.sessions_in_range} />
+            <Stat
                 label="Devices"
                 value={summary.devices_in_range}
                 tone={toneAbove(summary.devices_in_range, 2)}
             />
-            <ProfileStat
+            <Stat
                 label="IP addresses"
                 value={summary.ips_in_range}
                 tone={toneAbove(summary.ips_in_range, 3)}
             />
-            <ProfileStat
+            <Stat
                 label="Places"
                 value={placesReady ? summary.locations_in_range : '—'}
                 tone={toneAbove(summary.locations_in_range, 2)}
             />
-        </div>
+        </StatStrip>
     );
 }
 
@@ -550,10 +535,9 @@ function HistorySection({
 }) {
     const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
     return (
-        <ProfileSectionCard icon={SignIn} heading={`Login history · last ${range.label}`}>
+        <ProfileSectionCard heading={`Login history · last ${range.label}`}>
             {sessions.length === 0 ? (
                 <ProfileEmpty
-                    icon={SignIn}
                     title="No logins in this period"
                     hint="Pick a longer range above to see older logins."
                 />
@@ -578,7 +562,7 @@ function HistorySection({
 
 function Attribution() {
     return (
-        <p className="text-2xs text-neutral-400">
+        <p className="text-2xs text-neutral-500">
             Places are approximate and come from the IP address (mobile data often shows the
             operator&apos;s city), and the map shows the area, not the device. IP location and
             network by{' '}
@@ -695,10 +679,7 @@ export const StudentLoginSessions = ({ userId, instituteId }: StudentLoginSessio
             />
             <LocationNote status={data.location_status} />
             {active.length > 0 && (
-                <ProfileSectionCard
-                    icon={ShieldCheck}
-                    heading={`Active in the last 24 hours (${active.length})`}
-                >
+                <ProfileSectionCard heading={`Active in the last 24 hours (${active.length})`}>
                     <SessionList sessions={active} locating={locating} keyPrefix="active-" />
                 </ProfileSectionCard>
             )}

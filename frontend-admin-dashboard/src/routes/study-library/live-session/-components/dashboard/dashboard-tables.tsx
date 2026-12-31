@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { ListBullets, MagnifyingGlass, Star } from '@phosphor-icons/react';
+import { ListBullets, Star } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { MyTable, type TableData } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
-import { MyInput } from '@/components/design-system/input';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
@@ -26,6 +25,7 @@ import {
 } from '../../-utils/dashboard-format';
 import { EmptyChart, SectionCard } from './dashboard-charts';
 import { Avatar } from './dashboard-highlights';
+import { SearchField } from '@/components/design-system/search-field';
 
 const PAGE_SIZE = 10;
 
@@ -37,7 +37,7 @@ const METER_TONE: Record<RateTone, string> = {
 };
 
 const STATUS_STYLE: Record<DashboardClassStatus, { pill: string; dot: string }> = {
-    LIVE: { pill: 'bg-danger-50 text-danger-600', dot: 'bg-danger-500 animate-pulse' },
+    LIVE: { pill: 'bg-danger-50 text-danger-700', dot: 'bg-danger-500 animate-pulse' },
     UPCOMING: { pill: 'bg-info-50 text-info-700', dot: 'bg-info-500' },
     COMPLETED: { pill: 'bg-success-50 text-success-700', dot: 'bg-success-500' },
 };
@@ -166,7 +166,7 @@ export function ClassesTable({
                                 title={instructorNames(row.original.instructors)}
                             >
                                 {instructorLabel(first)}
-                                {more > 0 && <span className="text-neutral-400"> +{more}</span>}
+                                {more > 0 && <span className="text-neutral-500"> +{more}</span>}
                             </span>
                         </span>
                     );
@@ -181,7 +181,7 @@ export function ClassesTable({
                     return (
                         <span
                             className={cn(
-                                'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-caption font-semibold',
+                                'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-caption font-medium',
                                 style.pill
                             )}
                         >
@@ -239,7 +239,7 @@ export function ClassesTable({
                         {formatDuration(row.original.avg_attended_minutes, units)}
                         {row.original.scheduled_minutes &&
                         row.original.avg_attended_minutes !== null ? (
-                            <span className="text-caption text-neutral-400">
+                            <span className="text-caption text-neutral-500">
                                 {' '}
                                 / {formatDuration(row.original.scheduled_minutes, units)}
                             </span>
@@ -270,7 +270,7 @@ export function ClassesTable({
                             <span className="font-semibold text-neutral-800">
                                 {formatRating(row.original.avg_rating)}
                             </span>
-                            <span className="text-caption text-neutral-400">
+                            <span className="text-caption text-neutral-500">
                                 ({row.original.feedback_count})
                             </span>
                         </span>
@@ -305,24 +305,16 @@ export function ClassesTable({
                             ))}
                         </TabsList>
                     </Tabs>
-                    <div className="relative w-full sm:w-64">
-                        <MagnifyingGlass
-                            size={16}
-                            className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-neutral-400"
-                        />
-                        <MyInput
-                            input={search}
-                            inputPlaceholder={t('table.search', {
-                                term: teachersTerm.toLowerCase(),
-                            })}
-                            onChangeFunction={(e) => {
-                                setSearch(e.target.value);
-                                setPage(0);
-                            }}
-                            size="medium"
-                            className="w-full pl-9"
-                        />
-                    </div>
+                    <SearchField
+                        value={search}
+                        placeholder={t('table.search', {
+                            term: teachersTerm.toLowerCase(),
+                        })}
+                        onChange={(e) => {
+                            setSearch(e.target.value);
+                            setPage(0);
+                        }}
+                    />
                 </div>
             }
         >

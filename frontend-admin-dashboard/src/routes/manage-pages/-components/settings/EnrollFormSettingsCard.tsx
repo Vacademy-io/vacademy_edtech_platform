@@ -44,7 +44,7 @@ export const EnrollFormSettingsCard = ({ value, onChange }: EnrollFormSettingsCa
             </p>
 
             <div className="space-y-2">
-                <Label className="text-xs">Verify the visitor with</Label>
+                <Label className="text-caption text-neutral-600">Verify the visitor with</Label>
                 <RadioGroup
                     value={verification}
                     onValueChange={(v) =>

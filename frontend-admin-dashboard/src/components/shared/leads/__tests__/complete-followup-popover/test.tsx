@@ -150,7 +150,7 @@ describe('CompleteFollowUpPopover — scheduling order (every institute)', () =>
         http.put.mockResolvedValue({ data: {} });
         mount();
         openAndFill();
-        fireEvent.click(screen.getByText('Done ✓'));
+        fireEvent.click(screen.getByText('Done'));
         await waitFor(() => expect(http.put).toHaveBeenCalledTimes(1));
         expect(http.put).toHaveBeenCalledWith('/followup/f1/close', {
             closer_reason: 'Spoke to the parent',
@@ -272,7 +272,7 @@ describe('CompleteFollowUpPopover — Mark complete switches', () => {
         http.put.mockResolvedValue({ data: {} });
         mount();
         openAndFill();
-        fireEvent.click(screen.getByText('Done ✓'));
+        fireEvent.click(screen.getByText('Done'));
         await waitFor(() => expect(http.put).toHaveBeenCalledTimes(1));
         expect(setStatus).not.toHaveBeenCalled();
     });
@@ -286,7 +286,7 @@ describe('CompleteFollowUpPopover — Mark complete switches', () => {
         mount();
         fireEvent.click(screen.getByText('Mark complete'));
         expect(screen.getByLabelText('Schedule next follow-up')).toHaveProperty('checked', false);
-        expect(screen.getByText('Done ✓').closest('button')).toHaveProperty('disabled', true);
+        expect(screen.getByText('Done').closest('button')).toHaveProperty('disabled', true);
         expect(screen.queryByLabelText('lead-attribute')).toBeNull();
     });
 
@@ -299,7 +299,7 @@ describe('CompleteFollowUpPopover — Mark complete switches', () => {
         expect(screen.getByText('Done & Schedule next')).toBeTruthy();
         fireEvent.click(box);
         expect(box).toHaveProperty('checked', false);
-        expect(screen.getByText('Done ✓')).toBeTruthy();
+        expect(screen.getByText('Done')).toBeTruthy();
     });
 
     it('closingNoteOptional: closes with an empty note', async () => {
@@ -308,7 +308,7 @@ describe('CompleteFollowUpPopover — Mark complete switches', () => {
         mount();
         fireEvent.click(screen.getByText('Mark complete'));
         expect(screen.getByPlaceholderText('Closing note (optional)…')).toBeTruthy();
-        fireEvent.click(screen.getByText('Done ✓'));
+        fireEvent.click(screen.getByText('Done'));
         await waitFor(() => expect(http.put).toHaveBeenCalledTimes(1));
         expect(http.put).toHaveBeenCalledWith('/followup/f1/close', { closer_reason: '' });
     });
@@ -325,7 +325,7 @@ describe('CompleteFollowUpPopover — Mark complete switches', () => {
         const box = screen.getByLabelText('Schedule next follow-up');
         expect(box).toHaveProperty('checked', false);
         expect(box).toHaveProperty('disabled', true);
-        fireEvent.click(screen.getByText('Done ✓'));
+        fireEvent.click(screen.getByText('Done'));
         await waitFor(() => expect(http.put).toHaveBeenCalledTimes(1));
         expect(setStatus).toHaveBeenCalledWith('ar1', 's-lost', 'MANUAL');
         expect(setStatus.mock.invocationCallOrder[0]).toBeLessThan(

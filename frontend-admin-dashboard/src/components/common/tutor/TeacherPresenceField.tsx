@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { CheckCircle, CircleNotch, Sparkle, UserCircle, UserFocus } from '@phosphor-icons/react';
+import { CheckCircle, CircleNotch, UserCircle, UserFocus } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { MyButton } from '@/components/design-system/button';
@@ -144,7 +145,7 @@ export const TeacherPresenceField: React.FC<Props> = ({
                         onClick={() => onAvatarChange('none', '')}
                         className={`flex items-start gap-3 rounded-lg border p-3 text-start transition ${
                             !animated && !inherits
-                                ? 'border-primary-500 bg-primary-50'
+                                ? 'border-primary-300 bg-primary-50'
                                 : 'border-neutral-200 bg-white hover:bg-neutral-50'
                         }`}
                     >
@@ -165,15 +166,15 @@ export const TeacherPresenceField: React.FC<Props> = ({
                         onClick={() => onAvatarChange('spatius', avatarId || ready[0]?.external_id || '')}
                         className={`flex items-start gap-3 rounded-lg border p-3 text-start transition ${
                             animated && !inherits
-                                ? 'border-primary-500 bg-primary-50'
+                                ? 'border-primary-300 bg-primary-50'
                                 : 'border-neutral-200 bg-white hover:bg-neutral-50'
                         } disabled:cursor-not-allowed disabled:opacity-60`}
                     >
-                        <Sparkle className="mt-0.5 size-5 shrink-0 text-primary-500" weight="fill" />
+                        <AiMark className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                         <span>
                             <span className="block text-sm font-medium text-neutral-800">
                                 Animated avatar{' '}
-                                <span className="rounded-full bg-primary-100 px-1.5 py-0.5 text-xs font-semibold text-primary-500">
+                                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                     Premium
                                 </span>
                             </span>
@@ -229,11 +230,11 @@ export const TeacherPresenceField: React.FC<Props> = ({
                                         onClick={() => onAvatarChange('spatius', a.external_id || '')}
                                         className={`flex items-center gap-3 rounded-lg border bg-white p-2 text-start transition ${
                                             selected
-                                                ? 'border-primary-500 ring-2 ring-primary-100'
+                                                ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                                                 : 'border-neutral-200 hover:bg-neutral-50'
                                         }`}
                                     >
-                                        <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-100 text-sm font-semibold text-primary-500">
+                                        <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-100 text-sm font-semibold text-neutral-700">
                                             {a.preview_url ? (
                                                 <img
                                                     src={a.preview_url}

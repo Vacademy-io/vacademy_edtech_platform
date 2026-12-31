@@ -62,9 +62,7 @@ export function SurveySettingsForm({ draft, onChange, locked, problems }: Props)
                         {/* A whole course picked before batches were chosen this way. */}
                         {draft.targetPackageIds.length > 0 ? (
                             <div className="flex flex-col gap-1">
-                                <Label className="text-subtitle font-regular">
-                                    {t('settings.audience.courses')}
-                                </Label>
+                                <Label>{t('settings.audience.courses')}</Label>
                                 <MultiSelect
                                     options={courseOptions}
                                     selected={draft.targetPackageIds}

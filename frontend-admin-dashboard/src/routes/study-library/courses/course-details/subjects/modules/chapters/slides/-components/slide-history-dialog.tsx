@@ -3,13 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import {
-    CircleNotch,
-    ClockCounterClockwise,
-    FileText,
-    Globe,
-    Warning,
-} from '@phosphor-icons/react';
+import { CircleNotch, ClockCounterClockwise, FileText, Globe } from '@phosphor-icons/react';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import {
     GET_SLIDE_CONTENT_HISTORY,
@@ -21,6 +15,8 @@ import { MyButton } from '@/components/design-system/button';
 import { cn } from '@/lib/utils';
 import { Slide } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-hooks/use-slides';
 import { noteVersionRestore } from './activity/use-sync-activity-draft';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { formatDateTime } from '@/lib/formatters';
 
 /* API payloads use snake_case (backend convention). */
 interface SlideContentHistoryItem {
@@ -44,13 +40,7 @@ type SnapshotSource = 'DRAFT' | 'PUBLISHED';
 const formatChangedAt = (iso: string): string => {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return iso;
-    return d.toLocaleString(undefined, {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
+    return formatDateTime(d);
 };
 
 const formatSize = (t: TFunction, chars: number): string => {
@@ -212,27 +202,24 @@ export const SlideHistoryDialog = ({
                                 </div>
                             )}
                             {historyQuery.isError && (
-                                <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
-                                    <Warning size={24} className="text-danger-500" />
-                                    <p className="text-caption text-neutral-500">
-                                        {t('history.loadError')}
-                                    </p>
-                                    <MyButton
-                                        buttonType="secondary"
-                                        scale="small"
-                                        onClick={() => historyQuery.refetch()}
-                                    >
-                                        {t('retry')}
-                                    </MyButton>
-                                </div>
+                                <EmptyState
+                                    compact
+                                    tone="danger"
+                                    title={t('history.loadError')}
+                                    action={
+                                        <MyButton
+                                            buttonType="secondary"
+                                            scale="small"
+                                            onClick={() => historyQuery.refetch()}
+                                        >
+                                            {t('retry')}
+                                        </MyButton>
+                                    }
+                                    className="flex-1"
+                                />
                             )}
                             {historyQuery.isSuccess && entries.length === 0 && (
-                                <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
-                                    <ClockCounterClockwise size={24} className="text-neutral-300" />
-                                    <p className="text-caption text-neutral-500">
-                                        {t('history.empty')}
-                                    </p>
-                                </div>
+                                <EmptyState compact title={t('history.empty')} className="flex-1" />
                             )}
                             {entries.map((entry) => (
                                 <button
@@ -265,8 +252,8 @@ export const SlideHistoryDialog = ({
                         {/* Preview + restore */}
                         <div className="flex min-w-0 flex-1 flex-col gap-2">
                             {selectedId == null ? (
-                                <div className="flex flex-1 items-center justify-center rounded-md border border-dashed border-neutral-200 p-6">
-                                    <p className="text-caption text-neutral-400">
+                                <div className="flex flex-1 items-center justify-center px-4 py-8 text-body text-neutral-600">
+                                    <p className="text-caption text-neutral-500">
                                         {t('preview.selectPrompt')}
                                     </p>
                                 </div>
@@ -275,19 +262,21 @@ export const SlideHistoryDialog = ({
                                     <CircleNotch className="size-6 animate-spin text-primary-500" />
                                 </div>
                             ) : detailQuery.isError ? (
-                                <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
-                                    <Warning size={24} className="text-danger-500" />
-                                    <p className="text-caption text-neutral-500">
-                                        {t('preview.loadError')}
-                                    </p>
-                                    <MyButton
-                                        buttonType="secondary"
-                                        scale="small"
-                                        onClick={() => detailQuery.refetch()}
-                                    >
-                                        {t('retry')}
-                                    </MyButton>
-                                </div>
+                                <EmptyState
+                                    compact
+                                    tone="danger"
+                                    title={t('preview.loadError')}
+                                    action={
+                                        <MyButton
+                                            buttonType="secondary"
+                                            scale="small"
+                                            onClick={() => detailQuery.refetch()}
+                                        >
+                                            {t('retry')}
+                                        </MyButton>
+                                    }
+                                    className="flex-1"
+                                />
                             ) : (
                                 <>
                                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -356,8 +345,8 @@ export const SlideHistoryDialog = ({
                                         </MyButton>
                                     </div>
                                     {!previewValue ? (
-                                        <div className="flex flex-1 items-center justify-center rounded-md border border-dashed border-neutral-200 p-6">
-                                            <p className="text-caption text-neutral-400">
+                                        <div className="flex flex-1 items-center justify-center px-4 py-8 text-body text-neutral-600">
+                                            <p className="text-caption text-neutral-500">
                                                 {previewSource === 'DRAFT'
                                                     ? t('preview.noContent.draft')
                                                     : t('preview.noContent.published')}

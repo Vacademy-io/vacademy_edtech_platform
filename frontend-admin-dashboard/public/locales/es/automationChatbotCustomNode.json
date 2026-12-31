@@ -14,5 +14,6 @@
     "saveToCrm": {
         "setsStatus": "Estado → {{status}}",
         "keepsStatus": "Estado sin cambios"
-    }
+    },
+    "remove": "Quitar paso"
 }

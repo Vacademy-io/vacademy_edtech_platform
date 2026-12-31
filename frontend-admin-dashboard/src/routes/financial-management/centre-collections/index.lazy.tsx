@@ -1,25 +1,31 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { createLazyFileRoute } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
-import {
-    CaretDown,
-    CaretRight,
-    DownloadSimple,
-    Spinner,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { CaretDown, CaretRight, DownloadSimple } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { MyButton } from '@/components/design-system/button';
-import { StatusChip } from '@/components/design-system/status-chips';
 import { Input } from '@/components/ui/input';
-import { Progress } from '@/components/ui/progress';
+import { Skeleton } from '@/components/ui/skeleton';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { getInstituteId } from '@/constants/helper';
 import { BASE_URL } from '@/constants/urls';
 import { formatCurrency } from '@/lib/formatters';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
+import { PageHeader } from '@/components/design-system/page-header';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { Meter } from '@/components/design-system/meter';
+import { Stat, StatStrip, StatStripSkeleton } from '@/components/design-system/stat-strip';
+import { FeeStatusPill } from '../pay-installments/-components/parts';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 export const Route = createLazyFileRoute('/financial-management/centre-collections/')({
     component: RouteComponent,
@@ -92,7 +98,7 @@ function RouteComponent() {
     const [open, setOpen] = useState<Record<string, boolean>>({});
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('title')}</h1>);
+        setNavHeading(t('title'));
     }, [setNavHeading, t]);
 
     const query = useQuery({
@@ -103,7 +109,15 @@ function RouteComponent() {
     });
 
     const currency = (instituteDetails as { currency?: string | null } | null)?.currency || 'INR';
-    const money = (amount: number) => formatCurrency(amount, currency) || String(amount);
+    /** Paise only when there are any. */
+    const money = (amount: number) =>
+        formatCurrency(
+            amount,
+            currency,
+            Number.isInteger(amount)
+                ? { minimumFractionDigits: 0, maximumFractionDigits: 0 }
+                : undefined
+        ) || String(amount);
 
     const batchNames = useMemo(() => {
         const names: Record<string, string> = {};
@@ -202,73 +216,38 @@ function RouteComponent() {
         URL.revokeObjectURL(url);
     };
 
-    const statusOf = (status?: string | null) => {
-        const s = (status || '').toUpperCase();
-        if (s === 'PAID') return 'SUCCESS' as const;
-        if (s === 'OVERDUE') return 'DANGER' as const;
-        if (s.includes('PARTIAL') || s === 'PENDING' || s === 'DUE') return 'WARNING' as const;
-        return 'INFO' as const;
-    };
-
-    const kpis = [
-        { label: t('kpi.total'), value: totals.total, tone: 'text-neutral-700' },
-        { label: t('kpi.collected'), value: totals.collected, tone: 'text-success-600' },
-        { label: t('kpi.outstanding'), value: totals.outstanding, tone: 'text-warning-600' },
-        { label: t('kpi.overdue'), value: totals.overdue, tone: 'text-danger-600' },
-    ];
-
     return (
         <LayoutContainer>
-            <div className="flex flex-col gap-4 p-2 sm:p-4">
-                <div className="flex flex-col gap-1">
-                    <h1 className="text-h3 font-semibold text-neutral-700">{t('title')}</h1>
-                    <p className="text-caption text-neutral-500">{t('subtitle')}</p>
-                </div>
+            <div className="flex flex-col gap-4">
+                <PageHeader title={t('title')} description={t('subtitle')} />
 
                 {query.isLoading ? (
-                    <div className="flex items-center justify-center gap-2 py-20 text-body text-neutral-500">
-                        <Spinner size={22} className="animate-spin" />
-                        {t('loading')}
-                    </div>
+                    <>
+                        <StatStripSkeleton count={4} />
+                        <Skeleton className="h-64 rounded-xl" />
+                    </>
                 ) : query.isError ? (
-                    <div className="flex flex-col items-center gap-3 py-20 text-center">
-                        <WarningCircle size={30} className="text-danger-500" />
-                        <p className="text-body text-neutral-600">{t('error')}</p>
-                        <MyButton
-                            buttonType="secondary"
-                            scale="medium"
-                            onClick={() => void query.refetch()}
-                        >
-                            {t('retry')}
-                        </MyButton>
-                    </div>
+                    <ErrorState title={t('error')} onRetry={() => void query.refetch()} />
                 ) : groups.length === 0 ? (
-                    <p className="py-20 text-center text-body text-neutral-500">{t('empty')}</p>
+                    <EmptyState title={t('empty')} />
                 ) : (
                     <>
-                        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                            {kpis.map((kpi) => (
-                                <div
-                                    key={kpi.label}
-                                    className="flex flex-col gap-1 rounded-lg border border-neutral-200 bg-white p-4"
-                                >
-                                    <span className="text-caption text-neutral-500">
-                                        {kpi.label}
-                                    </span>
-                                    <span
-                                        className={`break-words text-h3 font-semibold ${kpi.tone}`}
-                                    >
-                                        {money(kpi.value)}
-                                    </span>
-                                </div>
-                            ))}
-                        </div>
+                        <StatStrip columns={4}>
+                            <Stat label={t('kpi.total')} value={money(totals.total)} />
+                            <Stat label={t('kpi.collected')} value={money(totals.collected)} />
+                            <Stat label={t('kpi.outstanding')} value={money(totals.outstanding)} />
+                            <Stat
+                                label={t('kpi.overdue')}
+                                value={money(totals.overdue)}
+                                tone={totals.overdue > 0 ? 'danger' : 'neutral'}
+                            />
+                        </StatStrip>
 
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                             <div className="flex flex-col gap-1">
                                 <label
                                     htmlFor="centre-royalty-percent"
-                                    className="text-caption font-semibold text-neutral-600"
+                                    className="text-caption font-medium text-neutral-600"
                                 >
                                     {t('royaltyLabel')}
                                 </label>
@@ -293,28 +272,38 @@ function RouteComponent() {
                             </MyButton>
                         </div>
 
-                        <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
-                            <table className="w-full min-w-max text-start text-body text-neutral-700">
-                                <thead className="bg-neutral-50 text-caption text-neutral-500">
-                                    <tr>
-                                        <th className="p-3 text-start">{t('col.centre')}</th>
-                                        <th className="p-3 text-end">{t('col.students')}</th>
-                                        <th className="p-3 text-end">{t('col.total')}</th>
-                                        <th className="p-3 text-end">{t('col.collected')}</th>
-                                        <th className="p-3 text-end">{t('col.outstanding')}</th>
-                                        <th className="p-3 text-end">{t('col.overdue')}</th>
-                                        <th className="p-3 text-start">{t('col.percent')}</th>
-                                        <th className="p-3 text-end">{t('col.royalty')}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
+                        <div className="overflow-x-auto rounded-xl border border-neutral-200">
+                            <Table className="min-w-max">
+                                <TableHeader className="bg-neutral-50">
+                                    <TableRow>
+                                        <TableHead>{t('col.centre')}</TableHead>
+                                        <TableHead className="text-end">
+                                            {t('col.students')}
+                                        </TableHead>
+                                        <TableHead className="text-end">{t('col.total')}</TableHead>
+                                        <TableHead className="text-end">
+                                            {t('col.collected')}
+                                        </TableHead>
+                                        <TableHead className="text-end">
+                                            {t('col.outstanding')}
+                                        </TableHead>
+                                        <TableHead className="text-end">
+                                            {t('col.overdue')}
+                                        </TableHead>
+                                        <TableHead>{t('col.percent')}</TableHead>
+                                        <TableHead className="text-end">
+                                            {t('col.royalty')}
+                                        </TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
                                     {groups.map((g) => {
                                         const percent = percentOf(g.collected, g.total);
                                         const expanded = !!open[g.key];
                                         return (
                                             <Fragment key={g.key}>
-                                                <tr
-                                                    className="cursor-pointer border-t border-neutral-100 hover:bg-primary-50"
+                                                <TableRow
+                                                    className="cursor-pointer"
                                                     onClick={() =>
                                                         setOpen((old) => ({
                                                             ...old,
@@ -322,7 +311,7 @@ function RouteComponent() {
                                                         }))
                                                     }
                                                 >
-                                                    <td className="p-3 font-semibold">
+                                                    <TableCell className="font-semibold">
                                                         <span className="flex items-center gap-2">
                                                             {expanded ? (
                                                                 <CaretDown size={14} />
@@ -334,162 +323,147 @@ function RouteComponent() {
                                                             )}
                                                             {centreName(g)}
                                                         </span>
-                                                    </td>
-                                                    <td className="p-3 text-end tabular-nums">
+                                                    </TableCell>
+                                                    <TableCell className="text-end">
                                                         {g.students.length}
-                                                    </td>
-                                                    <td className="p-3 text-end tabular-nums">
+                                                    </TableCell>
+                                                    <TableCell className="text-end">
                                                         {money(g.total)}
-                                                    </td>
-                                                    <td className="p-3 text-end tabular-nums text-success-600">
+                                                    </TableCell>
+                                                    <TableCell className="text-end">
                                                         {money(g.collected)}
-                                                    </td>
-                                                    <td className="p-3 text-end tabular-nums">
+                                                    </TableCell>
+                                                    <TableCell className="text-end">
                                                         {money(g.outstanding)}
-                                                    </td>
-                                                    <td className="p-3 text-end tabular-nums text-danger-600">
+                                                    </TableCell>
+                                                    <TableCell className="text-end">
                                                         {money(g.overdue)}
-                                                    </td>
-                                                    <td className="p-3">
+                                                    </TableCell>
+                                                    <TableCell>
                                                         <span className="flex items-center gap-2">
-                                                            <Progress
+                                                            <Meter
                                                                 value={percent}
-                                                                className="h-1 w-20 !bg-neutral-200"
+                                                                className="w-20"
                                                             />
                                                             <span className="tabular-nums">
                                                                 {percent}%
                                                             </span>
                                                         </span>
-                                                    </td>
-                                                    <td className="p-3 text-end font-semibold tabular-nums">
+                                                    </TableCell>
+                                                    <TableCell className="text-end font-semibold">
                                                         {money(g.collected * rate)}
-                                                    </td>
-                                                </tr>
+                                                    </TableCell>
+                                                </TableRow>
                                                 {expanded && (
-                                                    <tr className="border-t border-neutral-100 bg-neutral-50">
-                                                        <td colSpan={8} className="p-3">
-                                                            <div className="overflow-x-auto">
-                                                                <table className="w-full min-w-max text-caption text-neutral-600">
-                                                                    <thead className="text-neutral-500">
-                                                                        <tr>
-                                                                            <th className="p-2 text-start">
-                                                                                {t('student.name')}
-                                                                            </th>
-                                                                            <th className="p-2 text-start">
-                                                                                {t('student.phone')}
-                                                                            </th>
-                                                                            <th className="p-2 text-start">
-                                                                                {t('student.plan')}
-                                                                            </th>
-                                                                            <th className="p-2 text-end">
-                                                                                {t('student.total')}
-                                                                            </th>
-                                                                            <th className="p-2 text-end">
-                                                                                {t('student.paid')}
-                                                                            </th>
-                                                                            <th className="p-2 text-end">
-                                                                                {t('student.due')}
-                                                                            </th>
-                                                                            <th className="p-2 text-start">
-                                                                                {t(
-                                                                                    'student.status'
+                                                    <TableRow className="bg-neutral-50">
+                                                        <TableCell colSpan={8}>
+                                                            <Table compact className="min-w-max">
+                                                                <TableHeader>
+                                                                    <TableRow>
+                                                                        <TableHead>
+                                                                            {t('student.name')}
+                                                                        </TableHead>
+                                                                        <TableHead>
+                                                                            {t('student.phone')}
+                                                                        </TableHead>
+                                                                        <TableHead>
+                                                                            {t('student.plan')}
+                                                                        </TableHead>
+                                                                        <TableHead className="text-end">
+                                                                            {t('student.total')}
+                                                                        </TableHead>
+                                                                        <TableHead className="text-end">
+                                                                            {t('student.paid')}
+                                                                        </TableHead>
+                                                                        <TableHead className="text-end">
+                                                                            {t('student.due')}
+                                                                        </TableHead>
+                                                                        <TableHead>
+                                                                            {t('student.status')}
+                                                                        </TableHead>
+                                                                    </TableRow>
+                                                                </TableHeader>
+                                                                <TableBody>
+                                                                    {g.students.map((s, i) => (
+                                                                        <TableRow
+                                                                            key={`${s.student_id || 'row'}-${i}`}
+                                                                        >
+                                                                            <TableCell>
+                                                                                {s.student_name ||
+                                                                                    '—'}
+                                                                            </TableCell>
+                                                                            <TableCell>
+                                                                                {s.phone || '—'}
+                                                                            </TableCell>
+                                                                            <TableCell>
+                                                                                {s.cpo_name || '—'}
+                                                                            </TableCell>
+                                                                            <TableCell className="text-end">
+                                                                                {money(
+                                                                                    num(
+                                                                                        s.total_expected_amount
+                                                                                    )
                                                                                 )}
-                                                                            </th>
-                                                                        </tr>
-                                                                    </thead>
-                                                                    <tbody>
-                                                                        {g.students.map((s, i) => (
-                                                                            <tr
-                                                                                key={`${s.student_id || 'row'}-${i}`}
-                                                                                className="border-t border-neutral-200"
-                                                                            >
-                                                                                <td className="p-2">
-                                                                                    {s.student_name ||
-                                                                                        '—'}
-                                                                                </td>
-                                                                                <td className="p-2">
-                                                                                    {s.phone || '—'}
-                                                                                </td>
-                                                                                <td className="p-2">
-                                                                                    {s.cpo_name ||
-                                                                                        '—'}
-                                                                                </td>
-                                                                                <td className="p-2 text-end tabular-nums">
-                                                                                    {money(
-                                                                                        num(
-                                                                                            s.total_expected_amount
-                                                                                        )
-                                                                                    )}
-                                                                                </td>
-                                                                                <td className="p-2 text-end tabular-nums">
-                                                                                    {money(
-                                                                                        num(
-                                                                                            s.total_paid_amount
-                                                                                        )
-                                                                                    )}
-                                                                                </td>
-                                                                                <td className="p-2 text-end tabular-nums">
-                                                                                    {money(
-                                                                                        num(
-                                                                                            s.due_amount
-                                                                                        )
-                                                                                    )}
-                                                                                </td>
-                                                                                <td className="p-2">
-                                                                                    {s.status ? (
-                                                                                        <StatusChip
-                                                                                            text={
-                                                                                                s.status
-                                                                                            }
-                                                                                            textSize="text-caption"
-                                                                                            status={statusOf(
-                                                                                                s.status
-                                                                                            )}
-                                                                                            showIcon={
-                                                                                                false
-                                                                                            }
-                                                                                        />
-                                                                                    ) : (
-                                                                                        '—'
-                                                                                    )}
-                                                                                </td>
-                                                                            </tr>
-                                                                        ))}
-                                                                    </tbody>
-                                                                </table>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
+                                                                            </TableCell>
+                                                                            <TableCell className="text-end">
+                                                                                {money(
+                                                                                    num(
+                                                                                        s.total_paid_amount
+                                                                                    )
+                                                                                )}
+                                                                            </TableCell>
+                                                                            <TableCell className="text-end">
+                                                                                {money(
+                                                                                    num(
+                                                                                        s.due_amount
+                                                                                    )
+                                                                                )}
+                                                                            </TableCell>
+                                                                            <TableCell>
+                                                                                {s.status ? (
+                                                                                    <FeeStatusPill
+                                                                                        status={s.status.toUpperCase()}
+                                                                                    />
+                                                                                ) : (
+                                                                                    '—'
+                                                                                )}
+                                                                            </TableCell>
+                                                                        </TableRow>
+                                                                    ))}
+                                                                </TableBody>
+                                                            </Table>
+                                                        </TableCell>
+                                                    </TableRow>
                                                 )}
                                             </Fragment>
                                         );
                                     })}
-                                    <tr className="border-t border-neutral-300 bg-neutral-50 font-semibold">
-                                        <td className="p-3">{t('totalRow')}</td>
-                                        <td className="p-3 text-end tabular-nums">
+                                    <TableRow className="bg-neutral-50 font-semibold">
+                                        <TableCell>{t('totalRow')}</TableCell>
+                                        <TableCell className="text-end">
                                             {totals.students}
-                                        </td>
-                                        <td className="p-3 text-end tabular-nums">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             {money(totals.total)}
-                                        </td>
-                                        <td className="p-3 text-end tabular-nums">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             {money(totals.collected)}
-                                        </td>
-                                        <td className="p-3 text-end tabular-nums">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             {money(totals.outstanding)}
-                                        </td>
-                                        <td className="p-3 text-end tabular-nums">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             {money(totals.overdue)}
-                                        </td>
-                                        <td className="p-3 tabular-nums">
+                                        </TableCell>
+                                        <TableCell>
                                             {percentOf(totals.collected, totals.total)}%
-                                        </td>
-                                        <td className="p-3 text-end tabular-nums">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             {money(totals.collected * rate)}
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
+                                        </TableCell>
+                                    </TableRow>
+                                </TableBody>
+                            </Table>
                         </div>
                     </>
                 )}

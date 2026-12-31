@@ -28,6 +28,7 @@ import {
     undoRedirectCommit,
     validateRedirects,
 } from './redirects-api';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const NS = 'commerceSettingsStorefront';
 
@@ -219,28 +220,27 @@ export function RedirectsPanel({ editable }: { editable: boolean }) {
                     {tsf('redirects.empty')}
                 </p>
             ) : (
-                <div className="overflow-x-auto rounded-lg border border-border">
-                    <table className="w-full text-caption">
-                        <thead className="bg-neutral-50 text-muted-foreground">
-                            <tr>
-                                <th className="p-2 text-start font-medium">{tsf('redirects.columns.from')}</th>
-                                <th className="p-2 text-start font-medium">{tsf('redirects.columns.to')}</th>
-                                <th className="p-2 text-start font-medium">{tsf('redirects.columns.status')}</th>
-                                <th className="p-2 text-start font-medium">{tsf('redirects.columns.match')}</th>
-                                {editable && <th className="p-2" aria-label={tsf('redirects.columns.actions')} />}
-                            </tr>
-                        </thead>
-                        <tbody>
+                <Table compact flush>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>{tsf('redirects.columns.from')}</TableHead>
+                                <TableHead>{tsf('redirects.columns.to')}</TableHead>
+                                <TableHead>{tsf('redirects.columns.status')}</TableHead>
+                                <TableHead>{tsf('redirects.columns.match')}</TableHead>
+                                {editable && <TableHead aria-label={tsf('redirects.columns.actions')} />}
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {page.rows.map((row) => (
-                                <tr key={row.id} className="border-t border-border" data-testid="redirect-row">
-                                    <td className="break-all p-2 font-mono text-foreground">{row.from_path}</td>
-                                    <td className="break-all p-2 font-mono text-foreground">
+                                <TableRow key={row.id} data-testid="redirect-row">
+                                    <TableCell className="break-all font-mono">{row.from_path}</TableCell>
+                                    <TableCell className="break-all font-mono">
                                         {row.to_path ?? tsf('redirects.gone')}
-                                    </td>
-                                    <td className="p-2 text-foreground">{row.status_code}</td>
-                                    <td className="p-2 text-foreground">{tsf(`redirects.match.${row.match_type}`)}</td>
+                                    </TableCell>
+                                    <TableCell>{row.status_code}</TableCell>
+                                    <TableCell>{tsf(`redirects.match.${row.match_type}`)}</TableCell>
                                     {editable && (
-                                        <td className="p-2 text-end">
+                                        <TableCell className="text-end">
                                             <MyButton
                                                 type="button"
                                                 buttonType="text"
@@ -250,13 +250,12 @@ export function RedirectsPanel({ editable }: { editable: boolean }) {
                                             >
                                                 <Trash size={14} />
                                             </MyButton>
-                                        </td>
+                                        </TableCell>
                                     )}
-                                </tr>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
-                </div>
+                        </TableBody>
+                    </Table>
             )}
             {page && page.total > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-muted-foreground">
@@ -336,33 +335,33 @@ function ValidationResult({
                 <p>{tsf('redirects.issueCounts', { errors: result.error_count, warnings: result.warning_count })}</p>
             </OrderNotice>
             {result.issues.length > 0 && (
-                <div className="max-h-64 overflow-auto rounded-lg border border-border">
-                    <table className="w-full text-caption">
-                        <thead className="bg-neutral-50 text-muted-foreground">
-                            <tr>
-                                <th className="p-2 text-start font-medium">{tsf('redirects.columns.row')}</th>
-                                <th className="p-2 text-start font-medium">{tsf('redirects.columns.severity')}</th>
-                                <th className="p-2 text-start font-medium">{tsf('redirects.columns.problem')}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                <div className="max-h-64 overflow-auto rounded-xl border border-neutral-200">
+                    <Table compact>
+                        <TableHeader className="bg-neutral-50">
+                            <TableRow>
+                                <TableHead>{tsf('redirects.columns.row')}</TableHead>
+                                <TableHead>{tsf('redirects.columns.severity')}</TableHead>
+                                <TableHead>{tsf('redirects.columns.problem')}</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {result.issues.map((issue, index) => (
-                                <tr key={index} className="border-t border-border" data-testid="redirect-issue">
-                                    <td className="p-2 text-foreground">
+                                <TableRow key={index} data-testid="redirect-issue">
+                                    <TableCell>
                                         {issue.row === 0 ? tsf('redirects.wholeFile') : issue.row}
-                                    </td>
-                                    <td
+                                    </TableCell>
+                                    <TableCell
                                         className={
-                                            issue.severity === 'error' ? 'p-2 text-danger-600' : 'p-2 text-warning-600'
+                                            issue.severity === 'error' ? 'text-danger-600' : 'text-warning-700'
                                         }
                                     >
                                         {tsf(`redirects.severity.${issue.severity}`)}
-                                    </td>
-                                    <td className="p-2 text-foreground">{issue.message || issue.code}</td>
-                                </tr>
+                                    </TableCell>
+                                    <TableCell>{issue.message || issue.code}</TableCell>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
                 </div>
             )}
             {result.issues_truncated && (

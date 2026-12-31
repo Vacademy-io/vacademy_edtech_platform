@@ -37,7 +37,7 @@
         "totalMarksInvalidSuffix": " (должно совпадать с баллами за вопрос)"
     },
     "ai": {
-        "generatedBanner": "✓ Критерии успешно созданы!",
+        "generatedBanner": "Критерии успешно созданы!",
         "marksBadge_one": "{{count}} балл",
         "marksBadge_few": "{{count}} балла",
         "marksBadge_many": "{{count}} баллов",

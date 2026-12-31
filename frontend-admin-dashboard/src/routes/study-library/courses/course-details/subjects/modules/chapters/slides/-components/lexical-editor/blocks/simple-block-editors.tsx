@@ -256,7 +256,7 @@ export function AudioBlockEditor({
             {payload.audioUrl ? (
                 <audio controls src={payload.audioUrl} className="w-full" preload="metadata" />
             ) : (
-                <div className="py-2 text-center text-caption text-neutral-400">
+                <div className="py-2 text-center text-caption text-neutral-500">
                     {t('audio.noAudioUploaded')}
                 </div>
             )}
@@ -333,7 +333,7 @@ export function PdfBlockEditor({ payload, setPayload, readOnly }: BlockEditorPro
                     {t('pdf.openInNewTab')}
                 </a>
             ) : (
-                <div className="py-2 text-center text-caption text-neutral-400">
+                <div className="py-2 text-center text-caption text-neutral-500">
                     {t('pdf.noPdfUploaded')}
                 </div>
             )}
@@ -418,7 +418,7 @@ export function FillBlanksBlockEditor({
                 {payload.sentence ? (
                     preview
                 ) : (
-                    <span className="text-caption text-neutral-400">
+                    <span className="text-caption text-neutral-500">
                         {t('fillBlanks.clickToAddSentence')}
                     </span>
                 )}

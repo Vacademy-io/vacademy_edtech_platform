@@ -44,7 +44,7 @@ export function FlexibleScheduleSettings({ form, onChange }: Props) {
                 }
                 className={`flex-1 rounded-lg border px-3 py-2 text-start transition ${
                     active
-                        ? 'border-primary-400 bg-primary-50'
+                        ? 'border-primary-300 bg-primary-50'
                         : 'border-neutral-200 bg-white hover:bg-neutral-50'
                 }`}
             >
@@ -65,10 +65,10 @@ export function FlexibleScheduleSettings({ form, onChange }: Props) {
             {flexible && (
                 <div className="mt-3 flex flex-wrap items-end gap-4">
                     <div>
-                        <Label className="mb-1 block text-xs font-medium text-neutral-500">
+                        <Label className="mb-1 block text-caption text-neutral-600">
                             {t('defaults.count')}
                         </Label>
-                        <Input
+                        <Input aria-label={t('defaults.count')}
                             type="number"
                             min={1}
                             max={MAX_INSTALLMENTS}
@@ -82,7 +82,7 @@ export function FlexibleScheduleSettings({ form, onChange }: Props) {
                             {t('defaults.every')}
                         </Label>
                         <div className="flex items-center gap-2">
-                            <Input
+                            <Input aria-label={t('defaults.every')}
                                 type="number"
                                 min={1}
                                 value={defaults.value}
@@ -102,7 +102,7 @@ export function FlexibleScheduleSettings({ form, onChange }: Props) {
                         </div>
                     </div>
                     <div>
-                        <Label className="mb-1 block text-xs font-medium text-neutral-500">
+                        <Label className="mb-1 block text-caption text-neutral-600">
                             {t('defaults.maxCount')}
                         </Label>
                         <Input

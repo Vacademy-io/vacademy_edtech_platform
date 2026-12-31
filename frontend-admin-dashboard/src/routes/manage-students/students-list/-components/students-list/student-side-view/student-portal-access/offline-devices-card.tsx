@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { MyButton } from '@/components/design-system/button';
 import { StatusChips } from '@/components/design-system/chips';
 import { MyDialog } from '@/components/design-system/dialog';
-import { CloudArrowDown, DeviceMobile, Desktop } from '@phosphor-icons/react';
+import { DeviceMobile, Desktop } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { getOfflineDevicesForUser, revokeOfflineDevice } from '@/services/offline-access';
 import type { OfflineDeviceDTO } from '@/types/offline-access';
+import { SectionCard } from '@/components/design-system/section-card';
+import { formatDate } from '@/lib/formatters';
 
 /**
  * Admin view of a learner's registered offline devices (offline plan Part A3),
@@ -39,18 +40,13 @@ export const OfflineDevicesCard = ({ userId }: { userId: string }) => {
 
     if (!userId) return null;
 
-    const formatDate = (value?: string) =>
-        value ? new Date(value).toLocaleDateString() : '—';
+    const dayOf = (value?: string) => (value ? formatDate(value) : '—');
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-body font-semibold">
-                    <CloudArrowDown className="size-5 text-primary-500" />
-                    {t('heading')}
-                </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
+        <SectionCard
+            title={t('heading')}
+            bodyClassName="space-y-3"
+        >
                 {isLoading ? (
                     <p className="text-caption text-neutral-500">{t('loading')}</p>
                 ) : !devices?.length ? (
@@ -73,8 +69,8 @@ export const OfflineDevicesCard = ({ userId }: { userId: string }) => {
                                     </p>
                                     <p className="text-caption text-neutral-500">
                                         {t('device.checkinInfo', {
-                                            checkinDate: formatDate(device.last_checkin_at),
-                                            leaseDate: formatDate(device.lease_expires_at),
+                                            checkinDate: dayOf(device.last_checkin_at),
+                                            leaseDate: dayOf(device.lease_expires_at),
                                         })}
                                     </p>
                                 </div>
@@ -99,8 +95,6 @@ export const OfflineDevicesCard = ({ userId }: { userId: string }) => {
                         </div>
                     ))
                 )}
-            </CardContent>
-
             <MyDialog
                 heading={t('confirmDialog.heading')}
                 open={!!confirmDevice}
@@ -118,7 +112,7 @@ export const OfflineDevicesCard = ({ userId }: { userId: string }) => {
                         <MyButton
                             buttonType="primary"
                             scale="small"
-                            className="bg-danger-500 hover:bg-danger-600"
+                            className="bg-danger-500 text-white hover:bg-danger-600"
                             onClick={() => confirmDevice && revoke(confirmDevice.id)}
                             disabled={revoking}
                         >
@@ -138,7 +132,6 @@ export const OfflineDevicesCard = ({ userId }: { userId: string }) => {
                         components={{ strong: <span className="font-medium" /> }}
                     />
                 </p>
-            </MyDialog>
-        </Card>
+            </MyDialog></SectionCard>
     );
 };

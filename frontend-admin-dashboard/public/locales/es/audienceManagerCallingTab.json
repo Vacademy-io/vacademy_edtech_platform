@@ -5,8 +5,8 @@
         "noCounsellorActivity": "No hay actividad de llamadas de asesores en este rango."
     },
     "deployPending": {
-        "title": "Los informes de llamadas aún no están disponibles en este servidor",
-        "description": "Los endpoints de informes no se han desplegado en este entorno. Vuelva a consultar después de la próxima versión del backend."
+        "title": "Los informes de llamadas aún no están disponibles",
+        "description": "Todavía no están activados para su institución. Vuelva más tarde."
     },
     "error": {
         "loadFailed": "No se pudo cargar este informe.",

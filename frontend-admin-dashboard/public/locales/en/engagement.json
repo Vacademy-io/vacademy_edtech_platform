@@ -181,7 +181,7 @@
             "VISUAL_NOTE": "Visual note",
             "VISUAL_NOTE_hint": "A visual explainer",
             "QUESTION_OF_DAY": "Question of the day",
-            "QUESTION_OF_DAY_hint": "Graded by the server",
+            "QUESTION_OF_DAY_hint": "Marked automatically",
             "GAME": "Game",
             "GAME_hint": "Your HTML, sandboxed",
             "POLL": "Poll",
@@ -197,7 +197,7 @@
         },
         "formats": {
             "MCQ": "Multiple choice",
-            "MCQ_hint": "Graded by the server",
+            "MCQ_hint": "Marked automatically",
             "TEXT": "Written answer",
             "TEXT_hint": "You read the replies",
             "UPLOAD": "Upload a file",

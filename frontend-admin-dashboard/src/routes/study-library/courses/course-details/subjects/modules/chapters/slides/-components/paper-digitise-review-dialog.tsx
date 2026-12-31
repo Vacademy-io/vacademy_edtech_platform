@@ -2,14 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useToolCostPreview } from '@/components/common/ai-credits/useToolCostPreview';
 import { perPageCredits } from '@/services/ai-credits/get-ai-credits';
-import {
-    Coins,
-    ListChecks,
-    PencilSimple,
-    Sparkle,
-    Trash,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { Coins, ListChecks, PencilSimple, Trash, WarningCircle } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyInput } from '@/components/design-system/input';
@@ -293,7 +287,7 @@ export const PaperDigitiseReviewDialog = ({
                 {/* Credits: what was just spent, and what each sheet will cost */}
                 <div className="flex flex-col gap-2 rounded-lg border border-primary-100 bg-primary-50 p-4 text-sm text-neutral-700">
                     <div className="flex items-center gap-2 font-medium text-neutral-800">
-                        <Coins className="size-4 text-primary-500" weight="bold" />
+                        <Coins className="size-4 text-primary-500" />
                         {paper.billed && paper.credits_charged != null
                             ? t('review.creditsCharged', {
                                   credits: paper.credits_charged,
@@ -371,7 +365,7 @@ export const PaperDigitiseReviewDialog = ({
 
                 {/* Internal choice: "Answer any FOUR of these five" */}
                 {choices.length > 0 && (
-                    <div className="flex flex-col gap-2 rounded-lg border border-info-200 bg-info-50 p-3">
+                    <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
                         <p className="text-sm font-medium text-neutral-800">
                             {t('review.choice.title')}
                         </p>
@@ -514,16 +508,16 @@ export const PaperDigitiseReviewDialog = ({
                                         </p>
                                     )}
                                     <div className="flex flex-wrap items-center gap-1.5">
-                                        <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-caption text-neutral-600">
+                                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                             {TYPE_LABEL[type] ?? type}
                                         </span>
                                         {raw.section && (
-                                            <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-caption text-neutral-600">
+                                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                 {raw.section}
                                             </span>
                                         )}
                                         {!row.removed && choiceOf.has(row.index) && (
-                                            <span className="rounded-md bg-info-50 px-2 py-0.5 text-caption text-info-700">
+                                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                 {t('review.choice.chip', {
                                                     attempt: choiceOf.get(row.index)!.attempt,
                                                     count: choiceUnits(choiceOf.get(row.index)!)
@@ -532,18 +526,18 @@ export const PaperDigitiseReviewDialog = ({
                                             </span>
                                         )}
                                         {raw.answer_source === 'model' && (
-                                            <span className="flex items-center gap-1 rounded-md bg-info-50 px-2 py-0.5 text-caption text-info-700">
-                                                <Sparkle className="size-3" />
+                                            <span className="flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
+                                                <AiMark className="size-3" />
                                                 {t('review.aiSuggestedAnswer')}
                                             </span>
                                         )}
                                         {guessed && !row.removed && (
-                                            <span className="rounded-md bg-warning-50 px-2 py-0.5 text-caption text-warning-700">
+                                            <span className="rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                                                 {t('review.marksGuessed')}
                                             </span>
                                         )}
                                         {KEYED_TYPES.has(type) && raw.answer_source === 'none' && !row.removed && (
-                                            <span className="rounded-md bg-danger-50 px-2 py-0.5 text-caption text-danger-700">
+                                            <span className="rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
                                                 {t('review.noAnswer')}
                                             </span>
                                         )}

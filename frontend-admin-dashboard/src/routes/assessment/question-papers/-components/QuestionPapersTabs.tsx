@@ -2,8 +2,7 @@ import { Dispatch, SetStateAction, useCallback, useEffect, useRef, useState } fr
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { CaretDown, Check, SortAscending, WarningCircle } from '@phosphor-icons/react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger, TabCount } from '@/components/ui/tabs';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -13,7 +12,6 @@ import {
 import { TabListComponent } from './TabListComponent';
 import { QuestionPapersFilter } from './QuestionPapersFilter';
 import { QuestionPapersSearchComponent } from './QuestionPapersSearchComponent';
-import { EmptyQuestionPapers } from '@/svgs';
 import { QuestionPapersList } from './QuestionPapersList';
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useInstituteQuery } from '@/services/student-list-section/getInstituteDetails';
@@ -50,6 +48,7 @@ import {
 } from '@/services/question-paper-folders';
 import { PaperFolderEmptyState } from './folders/PaperFolderEmptyState';
 import { PaperFolderPicker } from './folders/PaperFolderPicker';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 export type SectionFormType = z.infer<typeof sectionDetailsSchema>;
 
@@ -509,22 +508,22 @@ const QuestionPapersTabsBody = ({
     const renderPageEmpty = (tab: 'ACTIVE' | 'FAVOURITE') => {
         if (hasFilters) {
             return (
-                <div className="mt-6 flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-300 bg-white p-10 text-center">
-                    <p className="text-subtitle font-semibold text-neutral-700">
-                        {tPage('list.noMatchTitle')}
-                    </p>
-                    <p className="text-body text-neutral-500">{tPage('list.noMatchHint')}</p>
-                    <MyButton
-                        type="button"
-                        buttonType="secondary"
-                        scale="medium"
-                        layoutVariant="default"
-                        className="mt-2"
-                        onClick={handleResetFilters}
-                    >
-                        {tPage('list.clearFilters')}
-                    </MyButton>
-                </div>
+                <EmptyState
+                    title={tPage('list.noMatchTitle')}
+                    description={tPage('list.noMatchHint')}
+                    action={
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="medium"
+                            layoutVariant="default"
+                            className="mt-2"
+                            onClick={handleResetFilters}
+                        >
+                            {tPage('list.clearFilters')}
+                        </MyButton>
+                    }
+                />
             );
         }
         // Folders on: an empty folder is not an empty bank, so no "add your first paper" screen.
@@ -533,24 +532,20 @@ const QuestionPapersTabsBody = ({
         }
         if (tab === 'FAVOURITE') {
             return (
-                <div className="mt-6 flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-300 bg-white p-10 text-center">
-                    <p className="text-subtitle font-semibold text-neutral-700">
-                        {tPage('list.noFavouritesTitle')}
-                    </p>
-                    <p className="text-body text-neutral-500">{tPage('list.noFavouritesHint')}</p>
-                </div>
+                <EmptyState
+                    title={tPage('list.noFavouritesTitle')}
+                    description={tPage('list.noFavouritesHint')}
+                />
             );
         }
         return (
-            <div className="mt-6 flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-300 bg-white p-8 text-center">
-                <EmptyQuestionPapers />
-                <p className="text-subtitle font-semibold text-neutral-700">
-                    {tPage('list.emptyTitle')}
-                </p>
-                <p className="max-w-md text-body text-neutral-500">{tPage('list.emptyHint')}</p>
-                <div className="mt-4 flex w-full max-w-2xl flex-col gap-3">
-                    {addPaperWays(pickWay)}
-                </div>
+            <div className="mx-auto w-full max-w-2xl">
+                <EmptyState
+                    title={tPage('list.emptyTitle')}
+                    description={tPage('list.emptyHint')}
+                    className="py-10"
+                />
+                <div className="flex flex-col gap-3">{addPaperWays(pickWay)}</div>
             </div>
         );
     };
@@ -639,16 +634,14 @@ const QuestionPapersTabsBody = ({
                         <TabsList>
                             <TabsTrigger value="ACTIVE" className="gap-2">
                                 {tPage('tabs.all')}
-                                <Badge className="rounded-full bg-primary-500 px-2 text-2xs text-white hover:bg-primary-500">
+                                <TabCount>
                                     {(questionPaperList as { total_elements?: number } | null)
                                         ?.total_elements ?? 0}
-                                </Badge>
+                                </TabCount>
                             </TabsTrigger>
                             <TabsTrigger value="FAVOURITE" className="gap-2">
                                 {tPage('tabs.favourites')}
-                                <Badge variant="secondary" className="rounded-full px-2 text-2xs">
-                                    {favouriteCount}
-                                </Badge>
+                                <TabCount>{favouriteCount}</TabCount>
                             </TabsTrigger>
                         </TabsList>
                         <div className="ml-auto flex flex-wrap items-center gap-3">
@@ -677,7 +670,7 @@ const QuestionPapersTabsBody = ({
                                         >
                                             {tPage(`list.sort.${option}`)}
                                             {option === 'NEWEST' && (
-                                                <span className="text-caption text-neutral-400">
+                                                <span className="text-caption text-neutral-500">
                                                     {tPage('list.sort.default')}
                                                 </span>
                                             )}
@@ -778,12 +771,7 @@ const QuestionPapersTabsBody = ({
                                 </MyButton>
                             </>
                         ) : (
-                            <>
-                                <EmptyQuestionPapers />
-                                <span className="text-neutral-600">
-                                    {t('emptyStates.noQuestionPapers')}
-                                </span>
-                            </>
+                            <EmptyState title={t('emptyStates.noQuestionPapers')} />
                         )}
                     </div>
                 )}
@@ -792,12 +780,7 @@ const QuestionPapersTabsBody = ({
                 {questionPaperFavouriteList ? (
                     listFor(questionPaperFavouriteList, 'FAVOURITE')
                 ) : (
-                    <div className="flex h-screen flex-col items-center justify-center">
-                        <EmptyQuestionPapers />
-                        <span className="text-neutral-600">
-                            {t('emptyStates.noFavouriteQuestionPapers')}
-                        </span>
-                    </div>
+                    <EmptyState title={t('emptyStates.noFavouriteQuestionPapers')} />
                 )}
             </TabsContent>
         </Tabs>

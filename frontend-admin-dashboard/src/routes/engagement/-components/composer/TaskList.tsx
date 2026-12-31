@@ -280,10 +280,7 @@ export function TaskList({
             className="space-y-3"
         >
             <div className="flex items-center justify-between gap-3">
-                <h3
-                    id={`tasks-${dayIndex}`}
-                    className="text-subtitle font-semibold text-neutral-900"
-                >
+                <h3 id={`tasks-${dayIndex}`} className="text-title text-neutral-900">
                     {t('composer.tasks')}
                     <span className="ms-2 text-body font-regular text-neutral-500">
                         {t('composer.rail.tasks', { count: fields.length })}
@@ -445,7 +442,8 @@ export function TaskList({
                         <AlertDialogCancel>{t('composer.discard.keep')}</AlertDialogCancel>
                         <AlertDialogAction
                             className={cn(
-                                pending?.kind === 'delete' && 'bg-danger-600 hover:bg-danger-500'
+                                pending?.kind === 'delete' &&
+                                    'bg-danger-600 text-white hover:bg-danger-500'
                             )}
                             onClick={confirmPending}
                         >
@@ -630,7 +628,7 @@ function TaskRow({
                         <span
                             className={cn(
                                 'block truncate text-body font-semibold',
-                                item.title.trim() ? 'text-neutral-900' : 'text-neutral-400'
+                                item.title.trim() ? 'text-neutral-900' : 'text-neutral-500'
                             )}
                         >
                             {item.title.trim() || t('preview.untitled')}
@@ -646,20 +644,20 @@ function TaskRow({
                         </span>
                     </span>
                     {answered > 0 && (
-                        <span className="hidden shrink-0 items-center gap-1 rounded-md bg-success-50 px-2 py-0.5 text-caption font-semibold text-success-700 sm:inline-flex">
+                        <span className="hidden shrink-0 items-center gap-1 rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700 sm:inline-flex">
                             <CheckCircle size={12} aria-hidden />
                             {t('composer.taskList.answered', { count: answered })}
                         </span>
                     )}
                     {needsTopScore && errorCount === 0 && (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-warning-50 px-2 py-0.5 text-caption font-semibold text-warning-700">
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                             <Warning size={12} aria-hidden />
                             {t('composer.taskList.needsTopScore')}
                         </span>
                     )}
                     {errorCount > 0 && (
                         <span
-                            className="inline-flex shrink-0 items-center gap-1 rounded-md bg-danger-50 px-2 py-0.5 text-caption font-semibold text-danger-600"
+                            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700"
                             aria-label={t('composer.rail.problems', { count: errorCount })}
                         >
                             <WarningCircle size={12} aria-hidden />

@@ -3,7 +3,8 @@
         "vsPrevious": "Compared with the previous period of the same length",
         "scopeCaption": "Counts cover all the leads you can see. The table below follows your filters.",
         "days_one": "{{count}} day",
-        "days_other": "{{count}}d"
+        "days_other": "{{count}}d",
+        "nothingInDays": "Rien n'a été enregistré sur ces {{days}} jours."
     },
     "recentLeads": {
         "stats": {
@@ -90,7 +91,12 @@
         "total": "{{total}} leads on the board",
         "biggest": "Most leads sit in {{name}} ({{share}})",
         "caption": "Adds up the columns below, with your filters.",
-        "scrollMore": "Scroll for more · {{left}} left"
+        "scrollMore": "Scroll for more · {{left}} left",
+        "emptyColumn": "Aucun prospect ici",
+        "loadFailed": "Impossible de charger ces prospects",
+        "sortRecent": "Les plus récents d'abord",
+        "sortName": "Nom A–Z",
+        "sortedBy": "Ordre : {{name}}"
     },
     "counsellors": {
         "stats": {
@@ -169,13 +175,18 @@
         "outcomes": {
             "title": "Call outcomes",
             "subtitle": "By the outcome counsellors set",
-            "none": "No outcome set"
+            "none": "No outcome set",
+            "empty": "Aucun résultat saisi"
         },
         "byCounsellor": {
             "title": "Calls by counsellor",
             "subtitle": "Dials and connect rate",
-            "row": "{{dials}} dials · {{rate}}"
-        }
+            "row": "{{dials}} dials · {{rate}}",
+            "connected": "{{rate}} aboutis"
+        },
+        "period": "Période",
+        "emptyHint": "Les appels aux prospects, ceux de vos agents IA et les appels entrants sont comptés ici.",
+        "emptyAction": "Voir les prospects"
     },
     "aiAgents": {
         "stats": {
@@ -230,7 +241,13 @@
             "pending": "Pending",
             "rescheduled": "Rescheduled",
             "cancelled": "Cancelled"
-        }
+        },
+        "none": {
+            "title": "Aucune réunion pour l’instant",
+            "text": "Planifiez une réunion ou partagez un lien de réservation depuis Mon planning. Les réservations s’affichent ici.",
+            "action": "Ouvrir Mon planning"
+        },
+        "weekCaptionCalls": "{{time}} réservées en appels, hors réunions annulées ou reportées."
     },
     "messaging": {
         "title": "Messaging Dashboard",
@@ -261,7 +278,8 @@
             "outgoing": "Messages sent",
             "incoming": "Replies received",
             "notConfigured": "WhatsApp is not connected for this institute.",
-            "hint": "Reply to people from the WhatsApp Inbox."
+            "hint": "Reply to people from the WhatsApp Inbox.",
+            "connect": "Connecter WhatsApp"
         },
         "insights": {
             "open": {
@@ -476,7 +494,8 @@
                 "leadCalls": "Counsellor = lead owner",
                 "followups": "live snapshot, dates don’t apply",
                 "forecast": "uses its own trailing history, not these dates"
-            }
+            },
+            "unused": "Ce rapport n’utilise pas : {{list}}"
         }
     },
     "sales": {
@@ -674,7 +693,8 @@
             "sub": "{{drafted}} tasks drafted · {{rate}} completed · {{members}} people in engines",
             "compare": "Completed = sent or marked done. Previous {{days}} days: {{total}}",
             "drafted": "Drafted",
-            "completed": "Completed"
+            "completed": "Completed",
+            "subNone": "Aucun brouillon sur cette période · {{members}} personnes dans les moteurs"
         },
         "stats": {
             "engines": "Active engines",
@@ -832,7 +852,8 @@
         "reasonPlaceholder": "Reason (optional)"
     },
     "contactsList": {
-        "newDetail": "{{total}} new in the last 30 days"
+        "newDetail": "{{total}} new in the last 30 days",
+        "all": "Tous les contacts"
     },
     "strips": {
         "auto": {
@@ -849,7 +870,13 @@
         "aiTitle": "AI call lead",
         "note": "Note",
         "noteTitle": "Add note",
-        "nextFollowUp": "Next follow-up"
+        "nextFollowUp": "Next follow-up",
+        "assign": "Attribuer",
+        "reassign": "Changer de conseiller",
+        "assignedOn": "Attribué le {{date}}",
+        "reassignedOn": "Réattribué le {{date}}",
+        "enquiredAgain": "Nouvelle demande le {{date}}",
+        "reattempt": "À rappeler"
     },
     "callIntelligenceSummary": {
         "title": "Intelligence d'appel",
@@ -878,5 +905,18 @@
         "myTeamFallback": "Mon équipe",
         "myTeamSuffix": "{{name}} (mon équipe)",
         "ariaLabel": "Filtrer par équipe"
+    },
+    "leadEmpty": {
+        "title": "Aucun prospect trouvé",
+        "text": "Rien ne correspond à ces filtres.",
+        "clear": "Effacer les filtres"
+    },
+    "counsellorPicker": {
+        "ariaLabel": "Filtrer par conseiller",
+        "all": "Tous les conseillers"
+    },
+    "listFilters": {
+        "manage": "Gérer les filtres",
+        "manageHint": "Choisissez lesquels de vos champs servent de filtres dans cette liste"
     }
 }

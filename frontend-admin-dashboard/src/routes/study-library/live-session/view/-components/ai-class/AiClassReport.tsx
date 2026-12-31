@@ -58,7 +58,7 @@ export function AiClassReport({ scheduleId, ...rest }: AiClassReportProps) {
 
     return (
         <section className="flex flex-col gap-4 border-t border-neutral-200 pt-6">
-            <h3 className="text-subtitle font-semibold text-neutral-700">{t('report.title')}</h3>
+            <h3 className="text-title text-neutral-900">{t('report.title')}</h3>
             {isPending ? (
                 <div role="status" aria-label={t('report.loading')} className="flex flex-col gap-3">
                     <Skeleton className="h-6 w-1/2" />
@@ -185,7 +185,7 @@ function StatusLines({ title, children }: { title: string; children: React.React
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
     return (
         <section className="flex min-w-0 flex-col gap-3">
-            <h4 className="text-body font-semibold text-neutral-700">{title}</h4>
+            <h4 className="text-body font-semibold text-neutral-900">{title}</h4>
             {children}
         </section>
     );
@@ -264,7 +264,7 @@ function Podium({ podium }: { podium: AiClassGivenReport['podium'] }) {
                         >
                             <span
                                 aria-label={t('report.place', { rank: place.rank })}
-                                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-50 text-body font-semibold text-primary-500"
+                                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-body font-semibold text-neutral-700"
                             >
                                 {place.rank}
                             </span>
@@ -293,7 +293,7 @@ function PrivateMessages({ messages }: { messages: AiClassGivenReport['private']
     if (!messages || messages.n === 0) return null;
     return (
         <section className="flex min-w-0 flex-col gap-3 rounded-md border border-warning-200 bg-warning-50 p-4">
-            <h4 className="text-body font-semibold text-neutral-700">
+            <h4 className="text-body font-semibold text-neutral-900">
                 {t('report.private.title', { count: messages.n })}
             </h4>
             {messages.items === null ? null : (

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, User as UserIcon, CircleNotch } from '@phosphor-icons/react';
 import { fetchLeadTransfers, type LeadTransfer } from '../-services/counsellor-workbench-services';
+import { formatDateTime } from '@/lib/formatters';
 
 interface Props {
     instituteId: string;
@@ -78,7 +79,7 @@ function TransferRow({ entry, initial }: { entry: LeadTransfer; initial: boolean
                 <ArrowRight size={14} className="text-neutral-400" />
                 <span className="font-medium text-neutral-900">{toLabel}</span>
                 {initial && (
-                    <span className="rounded bg-primary-50 px-1.5 py-0.5 text-caption font-medium text-primary-700">
+                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                         First assignment
                     </span>
                 )}
@@ -104,7 +105,7 @@ function TriggerChip({ trigger, mode }: { trigger: string; mode: string | null }
             ? 'bg-warning-50 text-warning-700'
             : 'bg-neutral-100 text-neutral-600';
     return (
-        <span className={`rounded px-1.5 py-0.5 text-caption font-medium ${tone}`}>{label}</span>
+        <span className={`rounded-full px-2 py-0.5 text-caption font-medium ${tone}`}>{label}</span>
     );
 }
 
@@ -117,11 +118,5 @@ function humanize(s: string) {
 
 function formatStamp(iso: string) {
     const d = new Date(iso);
-    return d.toLocaleString(undefined, {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
+    return formatDateTime(d);
 }

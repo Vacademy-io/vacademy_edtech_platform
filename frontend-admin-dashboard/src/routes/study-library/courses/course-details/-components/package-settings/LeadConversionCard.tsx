@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { CircleNotch, GraduationCap } from '@phosphor-icons/react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { CircleNotch } from '@phosphor-icons/react';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { getPackageSettingData, savePackageSettingKey } from '@/services/package-settings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface LeadConversionCardProps {
     packageId: string;
@@ -85,14 +85,9 @@ export const LeadConversionCard: React.FC<LeadConversionCardProps> = ({ packageI
     };
 
     return (
-        <Card className="shadow-none">
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-body font-semibold">
-                    <GraduationCap size={18} weight="duotone" className="text-neutral-500" />
-                    {t('leadConversion')}
-                </CardTitle>
-            </CardHeader>
-            <CardContent>
+        <SectionCard
+            title={t('leadConversion')}
+        >
                 <div className="flex items-start justify-between gap-4">
                     <div className="space-y-1">
                         <Label htmlFor="lead-count-enrollment-as-conversion" className="text-sm">
@@ -101,10 +96,10 @@ export const LeadConversionCard: React.FC<LeadConversionCardProps> = ({ packageI
                         <p className="max-w-2xl text-caption text-neutral-500">
                             {t('countEnrollmentDescription')}
                         </p>
-                        <p className="max-w-2xl text-caption text-neutral-400">
+                        <p className="max-w-2xl text-caption text-neutral-500">
                             {t('freeCourseHint')}
                         </p>
-                        <p className="max-w-2xl text-caption text-neutral-400">
+                        <p className="max-w-2xl text-caption text-neutral-500">
                             {t('notRetroactiveHint')}
                         </p>
                     </div>
@@ -120,7 +115,6 @@ export const LeadConversionCard: React.FC<LeadConversionCardProps> = ({ packageI
                         />
                     </div>
                 </div>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };

@@ -64,7 +64,7 @@ export function InvoiceReceiptDateSection({ fromPayment, field, onChange }: Prop
     const missing = !!field && !options.some((o) => o.key === field);
 
     return (
-        <div className="space-y-3 rounded-lg border p-3">
+        <div className="space-y-3 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
             <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
                     <Label htmlFor="invoice-receipt-date-from-payment" className="cursor-pointer">
@@ -86,7 +86,10 @@ export function InvoiceReceiptDateSection({ fromPayment, field, onChange }: Prop
                         onChange({ receiptDateField: v === RECORDED ? undefined : v })
                     }
                 >
-                    <SelectTrigger className="sm:max-w-md">
+                    <SelectTrigger
+                        aria-label={t('general.receiptDate.fieldLabel')}
+                        className="sm:max-w-md"
+                    >
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

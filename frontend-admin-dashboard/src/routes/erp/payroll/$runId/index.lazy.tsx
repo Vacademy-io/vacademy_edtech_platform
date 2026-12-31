@@ -25,7 +25,7 @@ function PayrollRunPage() {
     // The heading only becomes meaningful once the run is loaded, so it starts
     // generic and is upgraded to the period rather than flashing an id.
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{heading}</h1>);
+        setNavHeading(heading);
     }, [setNavHeading, heading]);
 
     const onPeriodResolved = useCallback((next: string) => setPeriod(next), []);
@@ -35,7 +35,7 @@ function PayrollRunPage() {
             <Helmet>
                 <title>{heading}</title>
             </Helmet>
-            <div className="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col gap-6 p-4 sm:p-6">
+            <div className="flex w-full flex-1 flex-col gap-6">
                 <PayrollRunDetail runId={runId} onPeriodResolved={onPeriodResolved} />
             </div>
         </>

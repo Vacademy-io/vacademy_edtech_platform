@@ -1,7 +1,7 @@
 {
     "pageTitle": "Gérer les finances",
     "metaDescription": "Gérer l'historique des transactions et les paiements de frais des étudiants",
-    "sessionLabel": "Session -",
+    "sessionLabel": "Session",
     "allSessions": "Toutes",
     "redesign": {
         "subtitle": "Fee roster — one row per {{learner}} and fee plan, with what was billed, paid, due and overdue.",

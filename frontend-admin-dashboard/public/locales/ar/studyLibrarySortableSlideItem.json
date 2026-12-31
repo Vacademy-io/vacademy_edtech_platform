@@ -49,7 +49,7 @@
         "loadingPythonEnv": "جارٍ تحميل بيئة Python (قد يستغرق ذلك بضع ثوانٍ عند أول تشغيل)...",
         "noOutputYet": "لا يوجد ناتج بعد. انقر على \"تشغيل الكود\" للتنفيذ.",
         "failedToLoadScript": "فشل تحميل النص",
-        "mermaidSectionEmpty": "⚠️ قسم ميرميد لا يحتوي على أي محتوى",
+        "mermaidSectionEmpty": "قسم ميرميد لا يحتوي على أي محتوى",
         "youtubeVideoAvailable": "فيديو يوتيوب متاح",
         "noVideoUrlFound": "لم يتم العثور على رابط فيديو",
         "checkContentForYoutubeLinks": "يرجى التحقق من روابط يوتيوب في المحتوى"

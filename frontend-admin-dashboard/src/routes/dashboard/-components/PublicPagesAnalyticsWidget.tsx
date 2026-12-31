@@ -2,16 +2,6 @@ import { useMemo, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
-    Browsers,
-    ChartLineUp,
-    CurrencyCircleDollar,
-    GraduationCap,
-    Percent,
-    UserPlus,
-    Users,
-    type Icon,
-} from '@phosphor-icons/react';
-import {
     Area,
     AreaChart,
     CartesianGrid,
@@ -23,7 +13,6 @@ import {
     XAxis,
     YAxis,
 } from 'recharts';
-import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { cn } from '@/lib/utils';
@@ -36,6 +25,11 @@ import {
     type PublicPagesRange,
 } from '../-services/public-pages-analytics';
 import { PublicPagesFilterBar, type TypeFilter } from './PublicPagesFilterBar';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Segmented } from '@/components/design-system/segmented';
 
 /** One colour per page family, shared by the donut, its legend and the link badges. */
 const PAGE_TYPE_COLOR: Record<string, string> = {
@@ -61,41 +55,6 @@ const TOOLTIP_STYLE = {
 
 const pct = (part: number, whole: number) => (whole > 0 ? (part / whole) * 100 : 0);
 
-function Kpi({
-    icon: I,
-    label,
-    value,
-    sub,
-    tone,
-    loading,
-}: {
-    icon: Icon;
-    label: string;
-    value: string;
-    sub?: string;
-    tone: string;
-    loading: boolean;
-}) {
-    return (
-        <div className="min-w-0 rounded-xl border border-neutral-200 bg-white p-3">
-            <div className="flex items-center gap-2">
-                <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-lg', tone)}>
-                    <I size={14} weight="duotone" />
-                </span>
-                <span className="truncate text-xs font-medium text-neutral-500">{label}</span>
-            </div>
-            {loading ? (
-                <Skeleton className="mt-2 h-7 w-20" />
-            ) : (
-                <div className="mt-1.5 truncate text-2xl font-semibold tabular-nums text-neutral-900">
-                    {value}
-                </div>
-            )}
-            {sub && !loading && <div className="truncate text-xs text-neutral-400">{sub}</div>}
-        </div>
-    );
-}
-
 /** Visitors down to paid, each bar as a share of visitors. */
 function Funnel({ data, nf }: { data: PublicPagesAnalytics; nf: (n: number) => string }) {
     const { t } = useTranslation('dashboardPublicPagesWidget');
@@ -118,7 +77,7 @@ function Funnel({ data, nf }: { data: PublicPagesAnalytics; nf: (n: number) => s
                             <span className="tabular-nums text-neutral-900">
                                 <span className="font-semibold">{nf(s.value)}</span>
                                 {s.key !== 'visitors' && (
-                                    <span className="ms-1.5 text-neutral-400">
+                                    <span className="ms-1.5 text-neutral-500">
                                         {pct(s.value, data.visitors).toFixed(1)}%
                                     </span>
                                 )}
@@ -142,12 +101,7 @@ function Funnel({ data, nf }: { data: PublicPagesAnalytics; nf: (n: number) => s
  * links, product pages, audience forms and payment pages. First-party data, so
  * it fills without any GA4 or Pixel setup.
  */
-export default function PublicPagesAnalyticsWidget({
-    showTitle = true,
-}: {
-    /** Off on the Website & Forms Performance page, whose header already names it. */
-    showTitle?: boolean;
-}) {
+export default function PublicPagesAnalyticsWidget() {
     const instituteId = getCurrentInstituteId();
     const { t, i18n } = useTranslation('dashboardPublicPagesWidget');
     const locale = i18n.language || 'en';
@@ -228,50 +182,22 @@ export default function PublicPagesAnalyticsWidget({
     const sourceMax = Math.max(1, ...(data?.sources ?? []).map((s) => s.views || s.leads));
 
     return (
-        <Card className="p-4 shadow-sm">
-            {/* Header + range */}
-            <div
-                className={cn(
-                    'flex flex-col gap-3 sm:flex-row sm:items-center',
-                    showTitle ? 'sm:justify-between' : 'sm:justify-end'
-                )}
-            >
-                {showTitle && (
-                <div className="flex min-w-0 items-center gap-2">
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                        <Browsers size={14} weight="duotone" />
-                    </span>
-                    <div className="min-w-0">
-                        <h3 className="line-clamp-1 text-sm font-semibold text-neutral-900">{t('heading')}</h3>
-                        <p className="line-clamp-1 text-xs text-neutral-500">
-                            {t('subtitle', { count: days })}
-                        </p>
-                    </div>
-                </div>
-                )}
-                <div
-                    role="group"
-                    aria-label={t('rangeGroup')}
-                    className="flex shrink-0 items-center gap-0.5 rounded-lg border border-neutral-200 bg-neutral-50 p-0.5"
-                >
-                    {PUBLIC_PAGES_RANGES.map((r) => (
-                        <button
-                            key={r}
-                            type="button"
-                            onClick={() => setDays(r)}
-                            aria-pressed={days === r}
-                            className={cn(
-                                'cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
-                                days === r
-                                    ? 'bg-primary-500 text-white shadow-sm'
-                                    : 'text-neutral-600 hover:bg-neutral-100'
-                            )}
-                        >
-                            {t('range', { count: r })}
-                        </button>
-                    ))}
-                </div>
-            </div>
+        <div>
+            <PageHeader
+                title={t('heading')}
+                description={t('subtitle', { count: days })}
+                actions={
+                    <Segmented
+                        label={t('rangeGroup')}
+                        value={days}
+                        onChange={setDays}
+                        options={PUBLIC_PAGES_RANGES.map((r) => ({
+                            value: r,
+                            label: t('range', { count: r }),
+                        }))}
+                    />
+                }
+            />
 
             <PublicPagesFilterBar
                 type={typeFilter}
@@ -282,63 +208,53 @@ export default function PublicPagesAnalyticsWidget({
             />
 
             {empty ? (
-                <div className="mt-4 flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-neutral-200 py-10 text-neutral-400">
-                    <ChartLineUp size={28} weight="duotone" />
-                    <span className="text-sm text-neutral-600">{t('empty.title')}</span>
-                    <span className="max-w-sm text-center text-xs">{t('empty.body')}</span>
-                </div>
+                <EmptyState
+                    title={t('empty.title')}
+                    description={t('empty.body')}
+                    className="mt-4"
+                />
             ) : (
                 <>
                     {/* KPIs */}
-                    <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                        <Kpi
-                            icon={Users}
+                    <StatStrip columns={5} compact className="mt-4">
+                        <Stat
                             label={t('kpi.visitors')}
                             value={nf(visitors)}
-                            sub={t('kpi.views', { formatted: nf(data?.views ?? 0) })}
-                            tone="bg-primary-50 text-primary-500"
+                            hint={t('kpi.views', { formatted: nf(data?.views ?? 0) })}
                             loading={isLoading}
                         />
-                        <Kpi
-                            icon={UserPlus}
+                        <Stat
                             label={t('kpi.leads')}
                             value={nf(data?.leads ?? 0)}
-                            sub={t('kpi.formStarts', { formatted: nf(data?.formStarts ?? 0) })}
-                            tone="bg-warning-50 text-warning-600"
+                            hint={t('kpi.formStarts', { formatted: nf(data?.formStarts ?? 0) })}
                             loading={isLoading}
                         />
-                        <Kpi
-                            icon={GraduationCap}
+                        <Stat
                             label={t('kpi.enrolments')}
                             value={nf(enrolments)}
-                            sub={t('kpi.paidFree', {
+                            hint={t('kpi.paidFree', {
                                 paid: nf(data?.purchases ?? 0),
                                 free: nf(data?.signups ?? 0),
                             })}
-                            tone="bg-success-50 text-success-600"
                             loading={isLoading}
                         />
-                        <Kpi
-                            icon={CurrencyCircleDollar}
+                        <Stat
                             label={t('kpi.revenue')}
                             value={topRevenue ? money(topRevenue.amount, topRevenue.currency) : '—'}
-                            sub={
+                            hint={
                                 (data?.revenue?.length ?? 0) > 1
                                     ? t('kpi.moreCurrencies', { count: (data?.revenue?.length ?? 1) - 1 })
                                     : undefined
                             }
-                            tone="bg-info-50 text-info-600"
                             loading={isLoading}
                         />
-                        <Kpi
-                            icon={Percent}
+                        <Stat
                             label={t('kpi.conversion')}
                             value={conversion}
-                            sub={t('kpi.conversionSub')}
-                            tone="bg-primary-50 text-primary-500"
+                            hint={t('kpi.conversionSub')}
                             loading={isLoading}
                         />
-                    </div>
+                    </StatStrip>
 
                     {/* Trend + funnel */}
                     <div className="mt-4 grid gap-4 lg:grid-cols-3">
@@ -393,7 +309,7 @@ export default function PublicPagesAnalyticsWidget({
                                             {(['visitors', 'leads', 'enrolments'] as const).map((k) => (
                                                 <Area
                                                     key={k}
-                                                    type="monotone"
+                                                    type="linear"
                                                     dataKey={k}
                                                     stroke={SERIES[k]}
                                                     strokeWidth={2}
@@ -425,33 +341,32 @@ export default function PublicPagesAnalyticsWidget({
                             {isLoading ? (
                                 <Skeleton className="mt-3 h-40 w-full rounded-md" />
                             ) : (data?.links ?? []).length === 0 ? (
-                                <p className="py-8 text-center text-xs text-neutral-400">{t('links.empty')}</p>
+                                <p className="py-8 text-center text-xs text-neutral-500">{t('links.empty')}</p>
                             ) : (
-                                <div className="mt-2 overflow-x-auto">
-                                    <table className="w-full text-xs">
-                                        <thead>
-                                            <tr className="border-b border-neutral-100 text-start text-neutral-400">
-                                                <th className="w-1/2 py-2 pe-2 text-start font-medium">{t('links.name')}</th>
-                                                <th className="px-2 py-2 text-end font-medium">{t('links.visitors')}</th>
-                                                <th className="px-2 py-2 text-end font-medium">{t('links.leads')}</th>
-                                                <th className="px-2 py-2 text-end font-medium">{t('links.enrolments')}</th>
-                                                <th className="py-2 ps-2 text-end font-medium">{t('links.conversion')}</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
+                                <Table compact flush className="mt-2">
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead className="w-1/2">{t('links.name')}</TableHead>
+                                                <TableHead className="text-end">{t('links.visitors')}</TableHead>
+                                                <TableHead className="text-end">{t('links.leads')}</TableHead>
+                                                <TableHead className="text-end">{t('links.enrolments')}</TableHead>
+                                                <TableHead className="text-end">{t('links.conversion')}</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
                                             {(data?.links ?? []).slice(0, 8).map((l) => {
                                                 const enrolRate = pct(l.enrolments, l.visitors);
                                                 return (
-                                                    <tr
+                                                    <TableRow
                                                         key={`${l.pageType}:${l.entityId}`}
                                                         // A row narrows the whole widget to that link or form.
                                                         onClick={() => {
                                                             setTypeFilter(l.pageType as TypeFilter);
                                                             setEntity(l);
                                                         }}
-                                                        className="cursor-pointer border-b border-neutral-50 last:border-0 hover:bg-neutral-50"
+                                                        className="cursor-pointer"
                                                     >
-                                                        <td className="max-w-0 py-2 pe-2">
+                                                        <TableCell className="max-w-0">
                                                             <div className="flex min-w-0 items-center gap-2">
                                                                 <span
                                                                     className="size-2 shrink-0 rounded-full"
@@ -461,16 +376,16 @@ export default function PublicPagesAnalyticsWidget({
                                                                     <div className="truncate font-medium text-neutral-800" title={l.name || l.entityId}>
                                                                         {l.name || l.entityId}
                                                                     </div>
-                                                                    <div className="truncate text-neutral-400">
+                                                                    <div className="truncate text-neutral-500">
                                                                         {t(`pageTypes.${l.pageType}`, { defaultValue: l.pageType })}
                                                                     </div>
                                                                 </div>
                                                             </div>
-                                                        </td>
-                                                        <td className="px-2 py-2 text-end tabular-nums text-neutral-700">{nf(l.visitors)}</td>
-                                                        <td className="px-2 py-2 text-end tabular-nums text-neutral-700">{nf(l.leads)}</td>
-                                                        <td className="px-2 py-2 text-end tabular-nums text-neutral-700">{nf(l.enrolments)}</td>
-                                                        <td className="py-2 ps-2 text-end">
+                                                        </TableCell>
+                                                        <TableCell className="text-end">{nf(l.visitors)}</TableCell>
+                                                        <TableCell className="text-end">{nf(l.leads)}</TableCell>
+                                                        <TableCell className="text-end">{nf(l.enrolments)}</TableCell>
+                                                        <TableCell className="text-end">
                                                             <span
                                                                 className={cn(
                                                                     'rounded-full px-2 py-0.5 tabular-nums',
@@ -483,13 +398,12 @@ export default function PublicPagesAnalyticsWidget({
                                                             >
                                                                 {l.visitors > 0 ? `${enrolRate.toFixed(1)}%` : '—'}
                                                             </span>
-                                                        </td>
-                                                    </tr>
+                                                        </TableCell>
+                                                    </TableRow>
                                                 );
                                             })}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                        </TableBody>
+                                    </Table>
                             )}
                         </div>
 
@@ -499,7 +413,7 @@ export default function PublicPagesAnalyticsWidget({
                                 {isLoading ? (
                                     <Skeleton className="mt-3 h-32 w-full rounded-md" />
                                 ) : pieData.length === 0 ? (
-                                    <p className="py-6 text-center text-xs text-neutral-400">{t('links.empty')}</p>
+                                    <p className="py-6 text-center text-xs text-neutral-500">{t('links.empty')}</p>
                                 ) : (
                                     <div className="mt-1 flex items-center gap-3">
                                         <div className="size-28 shrink-0">
@@ -545,7 +459,7 @@ export default function PublicPagesAnalyticsWidget({
                                 {isLoading ? (
                                     <Skeleton className="mt-3 h-24 w-full rounded-md" />
                                 ) : (data?.sources ?? []).length === 0 ? (
-                                    <p className="py-6 text-center text-xs text-neutral-400">{t('links.empty')}</p>
+                                    <p className="py-6 text-center text-xs text-neutral-500">{t('links.empty')}</p>
                                 ) : (
                                     <div className="mt-2 space-y-1.5">
                                         {(data?.sources ?? []).slice(0, 5).map((s) => (
@@ -571,6 +485,6 @@ export default function PublicPagesAnalyticsWidget({
                     </div>
                 </>
             )}
-        </Card>
+        </div>
     );
 }

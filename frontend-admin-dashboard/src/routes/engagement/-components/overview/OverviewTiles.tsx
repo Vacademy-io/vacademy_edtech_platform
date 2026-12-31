@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { CheckCircle, HourglassMedium, UserMinus } from '@phosphor-icons/react';
 import { EngagementStat, type EngagementStatTone } from '../shared/EngagementStat';
 import { formatNumber, formatPercent } from '../../-utils/format';
+import { StatStrip } from '@/components/design-system/stat-strip';
 
 /**
  * The three "who needs me" tiles of the plan overview: Not started · Behind · On track.
@@ -48,9 +48,8 @@ export function OverviewTiles({ counts, begun, loading = false }: OverviewTilesP
     };
 
     return (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <StatStrip columns={3} compact>
             <EngagementStat
-                icon={UserMinus}
                 label={t('overview.class.NOT_STARTED')}
                 value={formatNumber(counts.notStarted, lang)}
                 hint={shareHint(counts.notStarted, t('overview.tiles.notStartedHint'))}
@@ -62,7 +61,6 @@ export function OverviewTiles({ counts, begun, loading = false }: OverviewTilesP
                 loading={loading}
             />
             <EngagementStat
-                icon={HourglassMedium}
                 label={t('overview.class.BEHIND')}
                 value={formatNumber(counts.behind, lang)}
                 hint={shareHint(counts.behind, t('overview.tiles.behindHint'))}
@@ -74,7 +72,6 @@ export function OverviewTiles({ counts, begun, loading = false }: OverviewTilesP
                 loading={loading}
             />
             <EngagementStat
-                icon={CheckCircle}
                 label={t('overview.class.ON_TRACK')}
                 value={formatNumber(counts.onTrack, lang)}
                 hint={shareHint(counts.onTrack, t('overview.tiles.onTrackHint'))}
@@ -85,6 +82,6 @@ export function OverviewTiles({ counts, begun, loading = false }: OverviewTilesP
                 })}
                 loading={loading}
             />
-        </div>
+        </StatStrip>
     );
 }

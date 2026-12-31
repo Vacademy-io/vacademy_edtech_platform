@@ -51,7 +51,7 @@
         }
     },
     "toasts": {
-        "deleteSuccess": "Assessment has been deleted successfully!",
+        "deleteSuccess": "Assessment has been deleted",
         "slidesDeleteFailed": "Assessment deleted, but its course slides could not be removed."
     },
     "duplicate": {

@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { X, Check, ChevronsUpDown } from 'lucide-react';
+import { CaretDown, Check, X } from '@phosphor-icons/react';
 
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -99,24 +99,25 @@ export function MultiSelect({
                     variant="outline"
                     role="combobox"
                     aria-expanded={open}
-                    className={cn('h-auto min-h-9 w-full justify-between', className)}
+                    className={cn(
+                        'h-auto min-h-9 w-full justify-between px-3 font-normal shadow-none',
+                        className
+                    )}
                     onClick={() => setOpen(!open)}
                     disabled={disabled}
                 >
                     <div className="flex min-w-0 max-w-[90%] flex-wrap gap-1 overflow-hidden">
                         {selected.length === 0 ? (
-                            <span className="text-muted-foreground">{placeholder}</span>
+                            <span className="text-neutral-500">{placeholder}</span>
                         ) : selected.length > 2 ? (
-                            <Badge variant="secondary" className="rounded-sm px-1 font-normal">
-                                {selected.length} selected
-                            </Badge>
+                            <Badge variant="secondary">{selected.length} selected</Badge>
                         ) : (
                             selectedLabels.map((label) => (
                                 <Badge
                                     variant="secondary"
                                     key={label}
                                     title={label}
-                                    className="min-w-0 max-w-full rounded-sm px-1 font-normal"
+                                    className="min-w-0 max-w-full"
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         const value = options.find(
@@ -126,12 +127,12 @@ export function MultiSelect({
                                     }}
                                 >
                                     <span className="truncate">{label}</span>
-                                    <X className="ml-1 size-3 shrink-0" />
+                                    <X className="ms-1 !size-3 shrink-0" weight="bold" />
                                 </Badge>
                             ))
                         )}
                     </div>
-                    <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
+                    <CaretDown className="!size-3.5 shrink-0 text-neutral-500" weight="bold" />
                 </Button>
             </PopoverTrigger>
             <PopoverContent className="w-full p-0" portal={portal}>
@@ -153,6 +154,7 @@ export function MultiSelect({
                                     {checkboxes ? (
                                         // Passive indicator: the row itself toggles the value.
                                         <Checkbox
+                                            aria-label={option.label}
                                             checked={selected.includes(option.value)}
                                             className="me-2 shrink-0"
                                             tabIndex={-1}

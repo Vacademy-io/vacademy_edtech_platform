@@ -41,7 +41,7 @@ export function ReportsHome() {
             )}
             {groups.map(({ group, entries }) => (
                 <section key={group} className="flex flex-col gap-3" aria-labelledby={`reports-group-${group}`}>
-                    <h3 id={`reports-group-${group}`} className="text-subtitle font-medium text-foreground">
+                    <h3 id={`reports-group-${group}`} className="text-title text-neutral-900">
                         {t(`reports.groups.${group}`)}
                     </h3>
                     <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">

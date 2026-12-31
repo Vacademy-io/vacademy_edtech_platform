@@ -55,9 +55,9 @@
         "loadCampaigns": "Impossible de charger les campagnes."
     },
     "apiError": {
-        "fixHighlighted_one": "Le serveur a refusé {{count}} champ — voyez la section surlignée.",
-        "fixHighlighted_many": "Le serveur a refusé {{count}} champs — voyez les sections surlignées.",
-        "fixHighlighted_other": "Le serveur a refusé {{count}} champs — voyez les sections surlignées.",
+        "fixHighlighted_one": "{{count}} champ est à corriger. Voyez la section surlignée.",
+        "fixHighlighted_many": "{{count}} champs sont à corriger. Voyez les sections surlignées.",
+        "fixHighlighted_other": "{{count}} champs sont à corriger. Voyez les sections surlignées.",
         "noPermission": "Vous n'avez pas l'autorisation d'envoyer des campagnes e-mail pour cet établissement.",
         "notFound": "Cette campagne n'existe plus.",
         "tooLarge": "Le contenu de l'e-mail est trop volumineux. Réduisez-le ou hébergez les grandes images ailleurs.",

@@ -23,6 +23,7 @@ import {
     AiVideoProgressCard,
 } from './ai-video-generation-status';
 import { AiVideoRenderBar } from './ai-video-render-bar';
+import { MyButton } from '@/components/design-system/button';
 
 const VideoSlidePreview = ({ activeItem, embedUrl }: { activeItem: Slide; embedUrl?: string }) => {
     const { t } = useTranslation('studyLibraryVideoSlidePreview');
@@ -423,12 +424,13 @@ const VideoSlidePreview = ({ activeItem, embedUrl }: { activeItem: Slide; embedU
         return (
             <div className="flex h-64 flex-col items-center justify-center rounded-lg bg-red-50 p-4">
                 <p className="mb-2 font-medium text-red-500">{error}</p>
-                <button
+                <MyButton
                     onClick={refreshS3Url}
-                    className="rounded-md bg-primary-500 px-4 py-2 text-white transition-colors hover:bg-primary-600"
+                    buttonType="secondary"
+                    scale="medium"
                 >
                     {t('retry')}
-                </button>
+                </MyButton>
             </div>
         );
     }

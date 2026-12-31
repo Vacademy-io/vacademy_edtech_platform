@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChatCircleDots, Prohibit, WarningCircle, Trophy } from '@phosphor-icons/react';
+import { Prohibit, WarningCircle, Trophy } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { MyButton } from '@/components/design-system/button';
@@ -377,7 +377,7 @@ export function BatchChatPanel({ packageSessionId, className }: BatchChatPanelPr
     });
 
     const shellClass = cn(
-        'flex flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm',
+        'flex flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white',
         PANEL_HEIGHT_CLASS,
         className
     );
@@ -387,12 +387,12 @@ export function BatchChatPanel({ packageSessionId, className }: BatchChatPanelPr
         return (
             <div className={shellClass}>
                 <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-                    <Prohibit size={48} weight="duotone" className="mb-3 text-neutral-300" />
+                    <Prohibit size={48} className="mb-3 text-neutral-300" />
                     <p className="text-sm font-medium text-neutral-600">
                         Messaging is turned off for this institute
                     </p>
                     {disabledMessage && (
-                        <p className="mt-1 max-w-xs text-xs text-neutral-400">{disabledMessage}</p>
+                        <p className="mt-1 max-w-xs text-xs text-neutral-500">{disabledMessage}</p>
                     )}
                 </div>
             </div>
@@ -403,11 +403,11 @@ export function BatchChatPanel({ packageSessionId, className }: BatchChatPanelPr
         return (
             <div className={shellClass}>
                 <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-                    <WarningCircle size={48} weight="duotone" className="mb-3 text-neutral-300" />
+                    <WarningCircle size={48} className="mb-3 text-neutral-300" />
                     <p className="text-sm font-medium text-neutral-600">
                         Couldn&apos;t load the discussion
                     </p>
-                    <p className="mt-1 max-w-xs text-xs text-neutral-400">
+                    <p className="mt-1 max-w-xs text-xs text-neutral-500">
                         Something went wrong opening these messages. Please try again
                         later.
                     </p>
@@ -442,14 +442,11 @@ export function BatchChatPanel({ packageSessionId, className }: BatchChatPanelPr
     return (
         <div className={shellClass}>
             <header className="flex shrink-0 items-center gap-3 border-b border-neutral-200 px-4 py-3">
-                <div className="flex size-9 items-center justify-center rounded-full bg-primary-100 text-primary-600">
-                    <ChatCircleDots size={18} weight="duotone" />
-                </div>
                 <div className="min-w-0">
                     <div className="truncate text-sm font-semibold text-neutral-700">
                         {conversation.title?.trim() || 'Discussion'}
                     </div>
-                    <div className="text-xs text-neutral-400">Group messages</div>
+                    <div className="text-xs text-neutral-500">Group messages</div>
                 </div>
                 {badgesEnabled === true && (
                     <MyButton

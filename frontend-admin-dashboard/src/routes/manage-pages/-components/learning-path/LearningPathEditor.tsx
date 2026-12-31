@@ -6,7 +6,6 @@ import { MyButton } from '@/components/design-system/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
-import { cn } from '@/lib/utils';
 import { getAllProductPages } from '../../product-pages/-services/product-pages-service';
 import { useFolderLibraryStore } from '../../-stores/folder-library-store';
 import { useEditorStore } from '../../-stores/editor-store';
@@ -34,6 +33,7 @@ import {
     syncSharedPathProps,
     withSectionProps,
 } from './learning-path-shared';
+import { Segmented } from '@/components/design-system/segmented';
 
 /**
  * Property panel of a Learning Path section.
@@ -179,32 +179,24 @@ export const LearningPathEditor = ({ component, pageId, updateComponent }: Learn
 
             {/* Mode */}
             <div>
-                <Label className="text-xs">Show</Label>
-                <div className="mt-1 flex flex-wrap gap-1">
-                    {(
+                <Label className="text-caption text-neutral-600">Show</Label>
+                <Segmented
+                    size="small"
+                    className="mt-1"
+                    value={mode}
+                    onChange={(value) => set('mode', value)}
+                    options={(
                         [
                             { value: 'single', label: 'One path' },
                             { value: 'list', label: 'A list of paths' },
                         ] as const
-                    ).map((o) => (
-                        <button
-                            key={o.value}
-                            type="button"
-                            onClick={() => set('mode', o.value)}
-                            className={cn(
-                                'rounded px-2.5 py-1 text-caption font-medium',
-                                mode === o.value ? 'bg-primary-100 text-primary-500' : 'bg-neutral-100 text-neutral-600'
-                            )}
-                        >
-                            {o.label}
-                        </button>
-                    ))}
-                </div>
+                    ).map((o) => ({ value: o.value, label: o.label }))}
+                />
             </div>
 
             {mode === 'single' ? (
                 <div className="space-y-2">
-                    <Label htmlFor={`${uid}-page`} className="text-xs">
+                    <Label htmlFor={`${uid}-page`} className="text-caption text-neutral-600">
                         Product page (the path)
                     </Label>
                     <select
@@ -246,7 +238,7 @@ export const LearningPathEditor = ({ component, pageId, updateComponent }: Learn
             ) : (
                 <div className="space-y-3">
                     <div className="space-y-2">
-                        <Label htmlFor={`${uid}-library`} className="text-xs">
+                        <Label htmlFor={`${uid}-library`} className="text-caption text-neutral-600">
                             Folder library
                         </Label>
                         <select
@@ -287,7 +279,7 @@ export const LearningPathEditor = ({ component, pageId, updateComponent }: Learn
 
                     {libraryId && selectedLibrary && (
                         <div>
-                            <Label htmlFor={`${uid}-folder`} className="text-xs">
+                            <Label htmlFor={`${uid}-folder`} className="text-caption text-neutral-600">
                                 Paths from
                             </Label>
                             <select
@@ -359,10 +351,10 @@ export const LearningPathEditor = ({ component, pageId, updateComponent }: Learn
                     />
                     {!featuredLayout && (
                         <div>
-                            <Label htmlFor={`${uid}-subtitle`} className="text-xs">
+                            <Label htmlFor={`${uid}-subtitle`} className="text-caption text-neutral-600">
                                 Subtitle
                             </Label>
-                            <Textarea
+                            <Textarea aria-label="Subtitle"
                                 id={`${uid}-subtitle`}
                                 className="mt-1"
                                 rows={2}

@@ -4,7 +4,9 @@
  * Shows one icon per team group (Sales, Admissions, Marketing, Academics, Finance,
  * People, Store, Admin — lib/capabilities/rail-groups.ts) + Settings.
  * Each category has icon + small label below.
- * Active category gets a pill-shaped indicator.
+ * The open category is a lighter tile with the slanted stroke in the institute's colour.
+ * Every colour comes from the --nav-* tokens, so a rail the institute saved in Settings >
+ * Appearance reads correctly, light or dark.
  *
  * When the panel is collapsed, hovering a category shows a flyout popover
  * with all tabs for that category.
@@ -27,7 +29,7 @@ import {
     Storefront,
 } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
-import { CATEGORY_COLORS } from './sidebar-colors';
+import { NavMark } from './nav-row';
 import { ConnectionStatusPill } from '@/components/common/perf/ConnectionStatusPill';
 import { motion } from 'framer-motion';
 import type { DisplaySettingsData } from '@/types/display-settings';
@@ -63,6 +65,28 @@ interface CategoryRailProps {
     /** Groups the person hid for themselves (nav-preference.ts). */
     hiddenGroups?: Set<string>;
 }
+
+/** The look shared by every button on the rail: teams, Status and Settings. */
+const railButtonClass = (active = false) =>
+    cn(
+        'relative flex w-full flex-col items-center gap-1 rounded-lg px-1 py-2 transition-colors',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nav-text',
+        active ? 'text-nav-active-text' : 'text-nav-text hover:bg-nav-surface-hover'
+    );
+
+const railLabelClass =
+    'relative z-10 max-w-full truncate text-2xs font-medium leading-tight tracking-tight';
+
+/** The tile behind the open team; it slides when the team changes. */
+const RailActiveTile = () => (
+    <motion.span
+        layoutId="category-rail-active"
+        className="absolute inset-0 rounded-lg bg-nav-active"
+        transition={{ type: 'spring', bounce: 0, duration: 0.3 }}
+    >
+        <NavMark className="start-1 h-5 bg-primary-400" />
+    </motion.span>
+);
 
 interface CategoryConfig {
     id: CategoryId;
@@ -167,17 +191,16 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
 
     const renderCategoryButton = (cat: CategoryConfig) => {
         const isActive = activeCategory === cat.id && !isSettingsActive;
-        const colors = cat.id !== 'RECENT' ? CATEGORY_COLORS[cat.id as SidebarCategory] : null;
         const isLocked =
             cat.id !== 'RECENT' &&
             roleDisplay?.sidebarCategories?.find((c) => c.id === cat.id)?.locked;
 
         const buttonContent = (
             <button
+                type="button"
                 data-tour={`category-${cat.id}`}
                 className={cn(
-                    'relative flex w-full flex-col items-center gap-0.5 rounded-xl px-1 py-2.5 transition-all duration-200',
-                    'hover:bg-white/10',
+                    railButtonClass(isActive),
                     isLocked && 'cursor-not-allowed opacity-60'
                 )}
                 onClick={() => {
@@ -191,62 +214,29 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
                     onCategoryChange(cat.id);
                 }}
             >
-                {/* Animated pill background */}
-                {isActive && (
-                    <motion.div
-                        layoutId="category-rail-active"
-                        className={cn(
-                            'absolute inset-0 rounded-xl',
-                            colors?.railActiveBg || 'bg-white'
-                        )}
-                        transition={{
-                            type: 'spring',
-                            bounce: 0.15,
-                            duration: 0.5,
-                        }}
-                    />
-                )}
+                {isActive && <RailActiveTile />}
 
-                {/* Product bubble (Sales · CRM, Learning · LMS), top-right of the button */}
-                {RAIL_GROUP_PRODUCT[cat.id as SidebarCategory] && (
-                    <span
-                        className={cn(
-                            'absolute right-1 top-1 z-20 rounded-full px-1 text-2xs font-bold leading-tight tracking-wide',
-                            isActive ? 'bg-primary-50 text-primary-600' : 'bg-white/20 text-white'
-                        )}
-                    >
-                        {RAIL_GROUP_PRODUCT[cat.id as SidebarCategory]}
-                    </span>
-                )}
-
-                {/* Icon */}
                 <span className="relative z-10">
                     {isLocked ? (
-                        <LockKey size={22} weight="duotone" className="text-neutral-400" />
+                        <LockKey size={22} />
                     ) : (
                         React.createElement(cat.icon, {
                             size: 22,
                             weight: isActive ? 'fill' : 'regular',
-                            className: cn(
-                                'transition-colors duration-200',
-                                isActive
-                                    ? colors?.railIconActive || 'text-primary-600'
-                                    : 'text-white/70'
-                            ),
                         })
                     )}
                 </span>
 
-                {/* Label */}
-                <span
-                    title={cat.label}
-                    className={cn(
-                        'relative z-10 max-w-full truncate text-2xs font-medium leading-tight tracking-tight transition-colors duration-200',
-                        isActive ? colors?.text || 'text-white' : 'text-white/70'
-                    )}
-                >
+                <span title={cat.label} className={railLabelClass}>
                     {cat.label}
                 </span>
+
+                {/* The product a team works in: Sales is the CRM, Learning the LMS */}
+                {RAIL_GROUP_PRODUCT[cat.id as SidebarCategory] && (
+                    <span className="relative z-10 -mt-0.5 text-2xs leading-none tracking-tight opacity-70">
+                        {RAIL_GROUP_PRODUCT[cat.id as SidebarCategory]}
+                    </span>
+                )}
             </button>
         );
 
@@ -275,49 +265,37 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
     };
 
     return (
-        <div className="flex h-full w-20 flex-shrink-0 flex-col items-center border-r border-primary-600 bg-nav-surface px-1 py-3">
+        <div className="flex h-full w-20 shrink-0 flex-col items-center bg-nav-surface px-1.5 py-3">
             {/* Category Icons */}
-            <div className="flex flex-1 flex-col items-center gap-1">
+            <div className="flex w-full flex-1 flex-col items-center gap-1">
                 {visibleCategories.map((cat) => renderCategoryButton(cat))}
             </div>
 
             {/* ─── Service health / status page (external, pinned above Settings) ──── */}
             {/* Live speed indicator — always visible, directly above Status. */}
-            <ConnectionStatusPill />
+            <ConnectionStatusPill className={railButtonClass()} />
 
             {showStatusLink && (
                 <a
                     href="https://status.vacademy.io"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={cn(
-                        'relative flex w-full flex-col items-center gap-0.5 rounded-xl px-1 py-2.5 transition-all duration-200',
-                        'hover:bg-white/10'
-                    )}
+                    className={railButtonClass()}
                     aria-label={t('serviceStatus')}
                     title={t('serviceStatus')}
                 >
-                    <span className="relative z-10">
-                        <Heartbeat
-                            size={22}
-                            className="text-white/70 transition-colors duration-200"
-                        />
-                    </span>
-                    <span className="relative z-10 text-2xs font-medium leading-tight text-white/70 transition-colors duration-200">
-                        {t('status')}
-                    </span>
+                    <Heartbeat size={22} />
+                    <span className={railLabelClass}>{t('status')}</span>
                 </a>
             )}
 
             {/* ─── Settings (admin-only, pinned to bottom) ──── */}
             {showSettingsButton && (
                 <>
-                    <div className="my-1 h-px w-8 bg-primary-400/50" />
+                    <div className="my-1.5 h-px w-8 bg-nav-text/25" />
                     <button
-                        className={cn(
-                            'relative flex w-full flex-col items-center gap-0.5 rounded-xl px-1 py-2.5 transition-all duration-200',
-                            'hover:bg-white/10'
-                        )}
+                        type="button"
+                        className={railButtonClass(isSettingsActive)}
                         onClick={() => {
                             navigate({
                                 to: '/settings',
@@ -326,35 +304,11 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
                             onCategoryChange('SETTINGS');
                         }}
                     >
-                        {isSettingsActive && (
-                            <motion.div
-                                layoutId="category-rail-active"
-                                className="absolute inset-0 rounded-xl bg-white"
-                                transition={{
-                                    type: 'spring',
-                                    bounce: 0.15,
-                                    duration: 0.5,
-                                }}
-                            />
-                        )}
+                        {isSettingsActive && <RailActiveTile />}
                         <span className="relative z-10">
-                            <GearSix
-                                size={22}
-                                weight={isSettingsActive ? 'fill' : 'regular'}
-                                className={cn(
-                                    'transition-colors duration-200',
-                                    isSettingsActive ? 'text-neutral-900' : 'text-white/70'
-                                )}
-                            />
+                            <GearSix size={22} weight={isSettingsActive ? 'fill' : 'regular'} />
                         </span>
-                        <span
-                            className={cn(
-                                'relative z-10 text-2xs font-medium leading-tight transition-colors duration-200',
-                                isSettingsActive ? 'text-neutral-900' : 'text-white/70'
-                            )}
-                        >
-                            {t('settings')}
-                        </span>
+                        <span className={railLabelClass}>{t('settings')}</span>
                     </button>
                 </>
             )}

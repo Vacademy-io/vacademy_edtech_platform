@@ -56,7 +56,7 @@ export function PosStartPage() {
             </Helmet>
             <header className="flex min-h-16 items-center gap-3 border-b border-border bg-card px-4">
                 <CashRegister size={28} className="text-primary-500" />
-                <h1 className="flex-1 text-title font-medium text-foreground">{t('pos.title')}</h1>
+                <h2 className="flex-1 text-title font-medium text-foreground">{t('pos.title')}</h2>
                 {access.isManager && (
                     <>
                         <Link
@@ -107,7 +107,7 @@ export function PosStartPage() {
                     >
                         {access.isManager && (
                             <Link to="/commerce/settings/registers">
-                                <MyButton type="button" buttonType="primary" scale="large" className="h-12">
+                                <MyButton type="button" buttonType="secondary" scale="large" className="h-12">
                                     {t('pos.registers.add')}
                                 </MyButton>
                             </Link>

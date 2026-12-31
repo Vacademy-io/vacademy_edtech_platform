@@ -17,7 +17,7 @@ export function CampaignCardsRow({ instituteId, period }: Props) {
     return (
         <section className="rounded-lg border border-neutral-200 bg-white p-4">
             <div className="mb-3">
-                <h3 className="text-h4 font-medium text-neutral-900">Campaigns this {period.toLowerCase()}</h3>
+                <h3 className="text-title text-neutral-900">Campaigns this {period.toLowerCase()}</h3>
                 <p className="text-caption text-neutral-500">Lead volume + conversions per campaign</p>
             </div>
             {isLoading ? (
@@ -39,13 +39,13 @@ export function CampaignCardsRow({ instituteId, period }: Props) {
                                 <span>Leads</span>
                                 <span>Conv.</span>
                                 <span>Rate</span>
-                                <span className="text-h4 font-medium text-primary-700">
+                                <span className="text-title tabular-nums text-neutral-900">
                                     {c.leads_in_window}
                                 </span>
-                                <span className="text-h4 font-medium text-success-700">
+                                <span className="text-title tabular-nums text-neutral-900">
                                     {c.conversions_in_window}
                                 </span>
-                                <span className="text-h4 font-medium text-neutral-700">
+                                <span className="text-title tabular-nums text-neutral-900">
                                     {Number(c.conversion_rate).toFixed(0)}%
                                 </span>
                             </div>

@@ -10,7 +10,6 @@ import { MyButton } from '@/components/design-system/button';
 import { ChipToggleGroup } from '@/components/design-system/chips';
 import ExportDialogPDFCSV from '@/components/common/export-dialog-pdf-csv';
 import { Crown } from '@/svgs';
-import { cn } from '@/lib/utils';
 import {
     resolveSubjectName,
     unresolvedSubjectIds,
@@ -25,7 +24,6 @@ import { paperQuestion, type Paper } from '@/routes/assessment/submission/$attem
 import { AssessmentReportStudentInterface } from '@/types/assessments/assessment-overview';
 import { AssessmentTestReport, ReportQuestion } from '@/types/assessments/assessment-data-report';
 import { Steps } from '@/types/assessments/assessment-data-type';
-import { ProfileStat } from '../profile-ui';
 import { BreakdownDonut } from './breakdown-donut';
 import { parseServerDate, type ReviewStatus } from './report-answer';
 import {
@@ -34,6 +32,8 @@ import {
     reviewStatusOfQuestion,
     signedMark,
 } from './report-question-card';
+import { Stat, StatStrip, type StatTone } from '@/components/design-system/stat-strip';
+import { formatDate as writeDate, formatTime } from '@/lib/formatters';
 
 interface TestReportDialogProps {
     isOpen: boolean;
@@ -55,15 +55,11 @@ const FILTER_LABEL_KEY: Record<ReviewStatus, string> = {
     SKIPPED: 'filter.skipped',
 };
 
-const scoreTone = (pct: number) =>
-    pct >= 80 ? 'success' : pct >= 50 ? 'primary' : pct >= 30 ? 'warning' : 'danger';
+const scoreTone = (pct: number): StatTone =>
+    pct >= 80 ? 'success' : pct >= 50 ? 'neutral' : pct >= 30 ? 'warning' : 'danger';
 
-const formatDate = (date: Date | null) =>
-    date
-        ? date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
-        : '';
-const formatClock = (date: Date | null) =>
-    date ? date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '';
+const formatDate = (date: Date | null) => (date ? writeDate(date, { month: 'long' }) : '');
+const formatClock = (date: Date | null) => (date ? formatTime(date) : '');
 
 export const TestReportDialog = ({
     isOpen,
@@ -208,9 +204,7 @@ export const TestReportDialog = ({
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent className="no-scrollbar !m-0 flex max-h-dialog-tall w-dialog-xl flex-col !gap-0 overflow-y-auto !p-0">
                 <DialogHeader>
-                    <DialogTitle className="w-full bg-primary-50 px-6 py-4 text-h3 font-semibold text-primary-500">
-                        {t('title')}
-                    </DialogTitle>
+                    <DialogTitle className="w-full border-b px-6 py-4">{t('title')}</DialogTitle>
                 </DialogHeader>
 
                 <div className="flex flex-col gap-6 p-6">
@@ -269,22 +263,22 @@ export const TestReportDialog = ({
                     </div>
 
                     {/* Headline numbers */}
-                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                        <ProfileStat
+                    <StatStrip compact>
+                        <Stat
                             label={t('stats.score')}
                             tone={scorePct == null ? 'neutral' : scoreTone(scorePct)}
                             value={
                                 <span>
                                     {formatMark(score)}
                                     {paperTotalMarks > 0 && (
-                                        <span className="text-body font-medium text-neutral-400">
+                                        <span className="text-body font-medium text-neutral-500">
                                             {` / ${formatMark(paperTotalMarks)}`}
                                         </span>
                                     )}
                                 </span>
                             }
                         />
-                        <ProfileStat
+                        <Stat
                             label={t('stats.rank')}
                             value={
                                 <span className="flex items-center gap-1.5">
@@ -293,15 +287,15 @@ export const TestReportDialog = ({
                                 </span>
                             }
                         />
-                        <ProfileStat
+                        <Stat
                             label={t('stats.percentile')}
                             value={`${formatMark(overall.percentile)}%`}
                         />
-                        <ProfileStat
+                        <Stat
                             label={t('stats.timeTaken')}
                             value={formatDuration(t, overall.completionTimeInSeconds)}
                         />
-                    </div>
+                    </StatStrip>
 
                     {/* Breakdowns */}
                     <div className="grid gap-4 lg:grid-cols-2">
@@ -364,7 +358,7 @@ export const TestReportDialog = ({
                 {/* Answer review */}
                 <div className="flex flex-col gap-4 border-t border-neutral-200 p-6">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                        <h3 className="text-h3 font-semibold text-primary-500">
+                        <h3 className="text-h3 font-semibold text-neutral-900">
                             {t('review.heading')}
                         </h3>
                         {questions.length > 0 && (
@@ -385,18 +379,9 @@ export const TestReportDialog = ({
                                 setFilter('ALL');
                             }}
                         >
-                            <TabsList className="inline-flex h-auto flex-wrap justify-start gap-2 rounded-none border-b !bg-transparent p-0">
+                            <TabsList variant="line">
                                 {sections.map((section) => (
-                                    <TabsTrigger
-                                        key={section.id}
-                                        value={section.id}
-                                        className={cn(
-                                            'rounded-none px-6 py-2 !shadow-none',
-                                            activeSection === section.id
-                                                ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50 text-primary-500'
-                                                : 'border-none bg-transparent'
-                                        )}
-                                    >
+                                    <TabsTrigger key={section.id} value={section.id}>
                                         {section.name}
                                     </TabsTrigger>
                                 ))}

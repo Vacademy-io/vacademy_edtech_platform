@@ -32,7 +32,7 @@
  */
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CaretDown, Copy, WarningCircle } from '@phosphor-icons/react';
+import { CaretDown, Copy } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { Trans, useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -57,6 +57,7 @@ import {
     type CallHealth as CallHealthVerdict,
     type CallRow,
 } from '../-services/call-log-service';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 // ── Vocabulary (mirrors voice_bot_service/app/diagnostics.py) ───────────────
 
@@ -125,10 +126,10 @@ const INFERRED_FAULTS = new Set<string>(['LIKELY_MACHINE', 'FALSE_REASK']);
 const HEALTH_TONE: Record<CallHealthVerdict | 'UNKNOWN', { dot: string; chip: string }> = {
     GREEN: { dot: 'bg-success-500', chip: 'bg-success-50 text-success-700' },
     AMBER: { dot: 'bg-warning-500', chip: 'bg-warning-50 text-warning-700' },
-    RED: { dot: 'bg-danger-500', chip: 'bg-danger-50 text-danger-600' },
+    RED: { dot: 'bg-danger-500', chip: 'bg-danger-50 text-danger-700' },
     // Grey, NEVER green: we did not measure this call, which is not the same as
     // the call being fine.
-    UNKNOWN: { dot: 'bg-neutral-300', chip: 'bg-neutral-100 text-neutral-600' },
+    UNKNOWN: { dot: 'bg-neutral-300', chip: 'bg-neutral-100 text-neutral-700' },
 };
 
 /** The human label for a verdict — kept separate from HEALTH_TONE so the CSS-only map above never needs a translator. */
@@ -454,7 +455,7 @@ function firstNonEmpty(...lists: (string[] | null | undefined)[]): string[] {
 
 function SectionTitle({ children }: { children: ReactNode }) {
     return (
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+        <h3 className="text-caption font-medium text-neutral-500">
             {children}
         </h3>
     );
@@ -464,7 +465,7 @@ function InferredTag() {
     const { t } = useTranslation('audienceManagerCallHealth');
     return (
         <span
-            className="rounded-sm bg-neutral-100 px-1.5 py-0.5 text-caption font-medium text-neutral-600"
+            className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
             title={t('inferredTag.tooltip')}
         >
             {t('inferredTag.label')}
@@ -490,11 +491,11 @@ function Stat({
     const emptyText = empty ?? t('stat.notMeasured');
     return (
         <div className="flex flex-col gap-0.5">
-            <span className="text-caption uppercase tracking-wide text-neutral-500">{label}</span>
+            <span className="text-caption text-neutral-500">{label}</span>
             <span
                 className={cn(
                     'text-sm font-medium',
-                    value ? 'text-neutral-800' : 'text-neutral-400'
+                    value ? 'text-neutral-800' : 'text-neutral-500'
                 )}
             >
                 {value ?? emptyText}
@@ -538,7 +539,7 @@ function FaultBlock({
                 {level && (
                     <span
                         className={cn(
-                            'rounded-full px-2 py-0.5 text-caption font-semibold',
+                            'rounded-full px-2 py-0.5 text-caption font-medium',
                             tone.chip
                         )}
                     >
@@ -548,7 +549,7 @@ function FaultBlock({
                 <span className="text-sm font-semibold text-neutral-900">
                     {buildFaultLabel(t)[code] ?? code}
                 </span>
-                <span className="text-caption text-neutral-400">{code}</span>
+                <span className="text-caption text-neutral-500">{code}</span>
                 {INFERRED_FAULTS.has(code) && <InferredTag />}
             </div>
             <p className="text-sm text-neutral-600">
@@ -574,9 +575,9 @@ function DeletedAnswers({ d }: { d: CallDiagnostics }) {
             {deleted == null ? (
                 // NOT MEASURED. Rendering this as "0" is how a fleet chart claims
                 // "fixed" about something that was never looked at.
-                <p className="text-sm text-neutral-400">
+                <p className="text-sm text-neutral-500">
                     {t('deletedAnswers.notMeasured')}
-                    <span className="ml-1 text-neutral-400">
+                    <span className="ms-1 text-neutral-500">
                         {t('deletedAnswers.notMeasuredHint')}
                     </span>
                 </p>
@@ -763,7 +764,7 @@ export function CallHealthSheet({
                 className="flex w-full flex-col gap-4 overflow-y-auto sm:max-w-xl"
             >
                 <SheetHeader>
-                    <SheetTitle className="text-base">{t('sheet.title')}</SheetTitle>
+                    <SheetTitle>{t('sheet.title')}</SheetTitle>
                     <SheetDescription className="text-xs">{t('sheet.description')}</SheetDescription>
                 </SheetHeader>
 
@@ -813,7 +814,7 @@ export function CallHealthSheet({
                             unreadable outside English. Shows the translated verdict word
                             instead; the duplicate label span below is gone since it would
                             now just repeat this one. */}
-                        <span className="text-lg font-bold tracking-tight text-neutral-900">
+                        <span className="text-lg font-semibold text-neutral-900">
                             {detailQuery.isLoading ? t('sheet.checking') : verdictLabel}
                         </span>
                     </div>
@@ -829,7 +830,7 @@ export function CallHealthSheet({
                                     key={f}
                                     title={buildHeadlineText(t)[f] ?? f}
                                     className={cn(
-                                        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
+                                        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium',
                                         // Neutral when per-fault levels weren't served, so an
                                         // unknown level never reads as the milder one.
                                         faultChipTone(d?.faultLevels?.[f])
@@ -846,7 +847,7 @@ export function CallHealthSheet({
                         </div>
                     )}
                     {call && (
-                        <p className="text-caption text-neutral-400">
+                        <p className="text-caption text-neutral-500">
                             {t('sheet.callIdLine', {
                                 lead: call.lead_name || call.lead_number || t('sheet.leadFallback'),
                                 id: call.id,
@@ -867,22 +868,19 @@ export function CallHealthSheet({
                         {faults.map((f) => (
                             <FaultBlock key={f} code={f} level={undefined} d={{}} withheld />
                         ))}
-                        <p className="rounded-md border border-dashed border-neutral-300 p-3 text-xs text-neutral-500">
+                        <p className="py-2 text-xs text-neutral-500">
                             {t('sheet.withheldHint')}
                         </p>
                     </section>
                 ) : !d ? (
-                    <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-300 p-6 text-center">
-                        <WarningCircle size={24} className="text-neutral-400" />
-                        <p className="text-sm font-medium text-neutral-700">
-                            {t('sheet.noReportTitle')}
-                        </p>
-                        <p className="max-w-sm text-xs text-neutral-500">
-                            {detailQuery.isError
-                                ? t('sheet.noReportErrorHint')
-                                : t('sheet.noReportEmptyHint')}
-                        </p>
-                    </div>
+                    <EmptyState
+                        compact
+                        tone="warning"
+                        title={t('sheet.noReportTitle')}
+                        description={detailQuery.isError
+                            ? t('sheet.noReportErrorHint')
+                            : t('sheet.noReportEmptyHint')}
+                    />
                 ) : (
                     <>
                         {/* What happened — fired faults, in priority order, with numbers. */}
@@ -911,14 +909,32 @@ export function CallHealthSheet({
                         <section className="flex flex-col gap-2">
                             <SectionTitle>{t('sheet.timingsTitle')}</SectionTitle>
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                                <Stat label={t('sheet.llmTtfbP50')} value={secs(latency.llmTtfbP50)} />
-                                <Stat label={t('sheet.llmTtfbP95')} value={secs(latency.llmTtfbP95)} />
+                                <Stat
+                                    label={t('sheet.llmTtfbP50')}
+                                    value={secs(latency.llmTtfbP50)}
+                                />
+                                <Stat
+                                    label={t('sheet.llmTtfbP95')}
+                                    value={secs(latency.llmTtfbP95)}
+                                />
                                 <Stat label={t('sheet.ttsTtfbP50')} value={secs(tts.ttfbP50)} />
                                 <Stat label={t('sheet.ttsTtfbP95')} value={secs(tts.ttfbP95)} />
-                                <Stat label={t('sheet.sttTtfbP50')} value={secs(latency.sttTtfbP50)} />
-                                <Stat label={t('sheet.sttTtfbP95')} value={secs(latency.sttTtfbP95)} />
-                                <Stat label={t('sheet.deadAirP95')} value={secs(latency.deadAirP95)} />
-                                <Stat label={t('sheet.worstDeadAir')} value={secs(latency.deadAirMax)} />
+                                <Stat
+                                    label={t('sheet.sttTtfbP50')}
+                                    value={secs(latency.sttTtfbP50)}
+                                />
+                                <Stat
+                                    label={t('sheet.sttTtfbP95')}
+                                    value={secs(latency.sttTtfbP95)}
+                                />
+                                <Stat
+                                    label={t('sheet.deadAirP95')}
+                                    value={secs(latency.deadAirP95)}
+                                />
+                                <Stat
+                                    label={t('sheet.worstDeadAir')}
+                                    value={secs(latency.deadAirMax)}
+                                />
                                 <Stat
                                     label={t('sheet.greetPath')}
                                     value={setup.greetPath ?? null}
@@ -961,7 +977,10 @@ export function CallHealthSheet({
                                     label={t('sheet.servedFromCache')}
                                     value={fmtCount(tts.cacheHits)}
                                 />
-                                <Stat label={t('sheet.synthesized')} value={fmtCount(tts.cacheMisses)} />
+                                <Stat
+                                    label={t('sheet.synthesized')}
+                                    value={fmtCount(tts.cacheMisses)}
+                                />
                                 <Stat label={t('sheet.hitRate')} value={pct(tts.cacheHitRate)} />
                                 <Stat
                                     label={t('sheet.charactersSaved')}
@@ -987,8 +1006,14 @@ export function CallHealthSheet({
                         <section className="flex flex-col gap-2">
                             <SectionTitle>{t('sheet.signalsTitle')}</SectionTitle>
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                                <Stat label={t('sheet.callerTurns')} value={fmtCount(turn.userTurns)} />
-                                <Stat label={t('sheet.agentTurns')} value={fmtCount(turn.botTurns)} />
+                                <Stat
+                                    label={t('sheet.callerTurns')}
+                                    value={fmtCount(turn.userTurns)}
+                                />
+                                <Stat
+                                    label={t('sheet.agentTurns')}
+                                    value={fmtCount(turn.botTurns)}
+                                />
                                 <Stat label={t('sheet.bargeIns')} value={fmtCount(turn.bargeIns)} />
                                 <Stat label={t('sheet.nudges')} value={fmtCount(turn.nudges)} />
                                 <Stat

@@ -215,7 +215,7 @@ export const InviteLinkCard = ({
                                     layoutVariant="icon"
                                     aria-label={t('actions')}
                                 >
-                                    <DotsThreeVertical weight="bold" className="size-4" />
+                                    <DotsThreeVertical className="size-4" />
                                 </MyButton>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-56">
@@ -224,7 +224,7 @@ export const InviteLinkCard = ({
                                     disabled={!shortUrl}
                                     onSelect={copyShortUrl}
                                 >
-                                    <LinkSimple className="me-2 size-4 shrink-0" />
+                                    <LinkSimple className="size-4 shrink-0" />
                                     <span className="flex min-w-0 flex-col">
                                         <span>{t('menu.copyShortUrl')}</span>
                                         <span className="truncate text-caption text-neutral-500">
@@ -238,14 +238,14 @@ export const InviteLinkCard = ({
                                     className="cursor-pointer"
                                     onSelect={() => setQrOpen(true)}
                                 >
-                                    <QrCode className="me-2 size-4" />
+                                    <QrCode className="size-4" />
                                     {t('menu.qrCode')}
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                     className="cursor-pointer"
                                     onSelect={() => setUtmOpen(true)}
                                 >
-                                    <LinkSimple className="me-2 size-4" />
+                                    <LinkSimple className="size-4" />
                                     {t('menu.utmGenerator')}
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator />
@@ -254,18 +254,18 @@ export const InviteLinkCard = ({
                                     disabled={!payment}
                                     onSelect={() => setPaymentOpen(true)}
                                 >
-                                    <CurrencyCircleDollar className="me-2 size-4" />
+                                    <CurrencyCircleDollar className="size-4" />
                                     {t('menu.configurePayment')}
                                 </DropdownMenuItem>
                                 <DropdownMenuItem className="cursor-pointer" onSelect={onEdit}>
-                                    <PencilSimple className="me-2 size-4" />
+                                    <PencilSimple className="size-4" />
                                     {t('edit')}
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                     className="cursor-pointer text-danger-600 focus:bg-danger-50 focus:text-danger-600"
                                     onSelect={onDelete}
                                 >
-                                    <Trash className="me-2 size-4" />
+                                    <Trash className="size-4" />
                                     {t('delete')}
                                 </DropdownMenuItem>
                             </DropdownMenuContent>

@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { createLazyFileRoute } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
-import { cn } from '@/lib/utils';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { ApplicationsPage } from '@/routes/admissions/applications/-components/applications-page';
 import { DepartmentsPage } from '@/routes/admissions/departments/-components/departments-page';
@@ -18,6 +17,7 @@ import { OnboardingTodoPage } from './-components/onboarding-todo-page';
 import { OnboardingDashboardPage } from './-components/onboarding-dashboard-page';
 import { getTokenFromCookie, getTokenDecodedData } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 /**
  * Building flows is admin-only server-side; working the instances on them is not — a role a
@@ -59,7 +59,7 @@ function OnboardingRoute() {
 
     return (
         <LayoutContainer>
-            <div className="flex flex-col gap-2 p-2">
+            <div className="flex flex-col gap-5">
                 {settings.isLoading ? (
                     <DashboardLoader />
                 ) : !settings.enabled ? (
@@ -72,29 +72,20 @@ function OnboardingRoute() {
                                 instituteType={instituteDetails?.type}
                             />
                         )}
-                        <div
-                            role="tablist"
-                            aria-label={t('tablistAriaLabel')}
-                            className="flex gap-1 overflow-x-auto border-b border-neutral-200 px-2"
+                        <Tabs
+                            value={tab}
+                            onValueChange={(id) =>
+                                void navigate({ search: { tab: id as AdmissionsTab } })
+                            }
                         >
-                            {ids.map((id) => (
-                                <button
-                                    key={id}
-                                    type="button"
-                                    role="tab"
-                                    aria-selected={tab === id}
-                                    onClick={() => void navigate({ search: { tab: id } })}
-                                    className={cn(
-                                        'shrink-0 rounded-t-md px-3.5 py-2 text-body font-medium transition-colors',
-                                        tab === id
-                                            ? 'border-b-2 border-primary-500 text-primary-600'
-                                            : 'text-neutral-500 hover:text-neutral-800'
-                                    )}
-                                >
-                                    {t(`tabs.${id}`)}
-                                </button>
-                            ))}
-                        </div>
+                            <TabsList variant="line" aria-label={t('tablistAriaLabel')}>
+                                {ids.map((id) => (
+                                    <TabsTrigger key={id} value={id}>
+                                        {t(`tabs.${id}`)}
+                                    </TabsTrigger>
+                                ))}
+                            </TabsList>
+                        </Tabs>
                         {tab === 'applications' ? (
                             <ApplicationsPage
                                 search={search}

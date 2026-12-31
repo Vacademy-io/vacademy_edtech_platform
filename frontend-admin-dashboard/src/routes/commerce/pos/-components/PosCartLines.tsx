@@ -34,7 +34,7 @@ export function PosCartLines({
 
     if (lines.length === 0) {
         return (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border p-8 text-center">
+            <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
                 <p className="text-subtitle text-foreground">{t('pos.sell.emptyTitle')}</p>
                 <p className="text-body text-muted-foreground">{t('pos.sell.emptyHint')}</p>
             </div>

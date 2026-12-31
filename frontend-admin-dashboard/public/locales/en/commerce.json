@@ -254,7 +254,7 @@
     },
     "pinDialog": {
         "heading": "Manager approval",
-        "description": "A manager must approve this. Pick your name and type your PIN. The PIN is checked on the server and is not kept on this device.",
+        "description": "A manager must approve this. Pick your name and type your PIN. The PIN is not kept on this device.",
         "checking": "Checking…",
         "approve": "Approve",
         "noManagers": "No manager found. An institute admin can add one in Teams.",
@@ -405,7 +405,7 @@
             },
             "tax": {
                 "title": "Tax",
-                "description": "Prices are entered with tax included. The server works the tax out; this app never does."
+                "description": "Enter prices with tax included. The tax is worked out for you on every bill."
             }
         },
         "fields": {
@@ -688,7 +688,7 @@
             "collection": "Collection",
             "stockState": "Stock",
             "taxClassMissing": "No tax class",
-            "notOnServer": "This filter is not available from the server yet, so all products are shown: {{filters}}."
+            "notOnServer": "This filter does not work yet, so all products are shown: {{filters}}."
         },
         "stockState": {
             "OUT_OF_STOCK": "Out of stock",
@@ -908,7 +908,7 @@
             },
             "leadTime": "Days to make",
             "status": "Status",
-            "priceHint": "Prices include tax. The tax split is worked out by the server on the invoice. A saved variant is never deleted; archive it instead.",
+            "priceHint": "Prices include tax; the invoice shows the tax split. A saved variant is never deleted; archive it instead.",
             "pricePerUnit": "Price per {{unit}} (₹, with tax)",
             "mrpPerUnit": "MRP per {{unit}} (₹)"
         },
@@ -1109,7 +1109,7 @@
             "oneRow": "One row is one variant. Rows with the same product handle make one product.",
             "externalRef": "A row whose reference already exists updates that product instead of adding a copy.",
             "noStock": "Stock is never changed by an import. Use receipts and adjustments.",
-            "images": "Photos are not downloaded by the import. Their addresses are kept for the migration tool."
+            "images": "Photos are not copied by the import; only their web addresses are kept."
         },
         "steps": {
             "upload": {
@@ -1118,7 +1118,7 @@
             },
             "validate": {
                 "title": "2. Check the file",
-                "description": "The server reads every row and writes nothing."
+                "description": "Every row is checked. Nothing is saved yet."
             },
             "commit": {
                 "title": "3. Import",
@@ -1819,7 +1819,7 @@
             },
             "creditEstimate": "Credit for the customer",
             "estimateNote": "Estimate; the credit note decides.",
-            "previewFailed": "The policy check could not be loaded; the server checks again when you save.",
+            "previewFailed": "The return rules could not be checked now. They are checked again when you save.",
             "approveNow": "Approve now",
             "restockLocation": "Put back in stock at",
             "created": "Return {{number}} created",
@@ -1865,7 +1865,7 @@
             "created": "Order {{number}} created",
             "restOnCredit": "Rest on credit",
             "handOverNow": "Customer takes it now",
-            "estimate": "Estimate before shipping and rounding; the server sets the total.",
+            "estimate": "An estimate, before shipping and rounding. The saved order shows the final total.",
             "customer": {
                 "title": "Customer",
                 "phone": "Mobile number",
@@ -1880,7 +1880,7 @@
                 "quantity": "Quantity",
                 "quantityMeasured": "Quantity ({{unit}})",
                 "listPrice": "List price",
-                "priceBySystem": "Set by the server",
+                "priceBySystem": "Set automatically",
                 "priceOverride": "Price for this order",
                 "priceOverrideHint": "Leave empty to use the list price.",
                 "pieces": "Pieces: {{codes}}",
@@ -1949,7 +1949,7 @@
             "summary": {
                 "title": "Summary",
                 "estimate": "Estimate",
-                "unpriced": "{{count}} items have no price here; the server prices them."
+                "unpriced": "{{count}} items have no price here. They get one when you save."
             },
             "problems": {
                 "required": "Fill this in.",

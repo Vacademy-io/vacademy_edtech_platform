@@ -1,7 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -21,25 +19,15 @@ import {
     EnrollmentNotificationsSettings,
     OfferPricingSettings,
 } from '@/types/course-settings';
-import {
-    BookOpen,
-    Eye,
-    Users,
-    FloppyDisk,
-    Image,
-    Play,
-    Layout,
-    List,
-    Stack,
-    ArrowCounterClockwise,
-    Bell,
-} from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { Separator } from '@/components/ui/separator';
 import { DripConditionsCard } from './DripConditionsCard';
 import { OfferPricingCard } from './OfferPricingCard';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
+import { StatusPill } from '@/components/design-system/status-chips';
 
 const DEFAULT_FILTER_WIZARD: CatalogueFilterWizardSettings = {
     enabled: false,
@@ -54,12 +42,16 @@ const FILTER_WIZARD_STEP_TERMS = {
 } as const;
 
 interface CourseSettingsFormProps {
+    title: string;
+    description?: string;
     settings: CourseSettingsData;
     onSave: (settings: CourseSettingsData) => void;
     isSaving: boolean;
 }
 
 export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
+    title,
+    description,
     settings,
     onSave,
     isSaving,
@@ -254,45 +246,40 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
     };
 
     return (
-        <div className="space-y-6 p-2">
-            {/* Header with Save Button */}
-            <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                    {/* Empty div to maintain layout - title already shown in parent */}
-                </div>
-                <div className="flex items-center gap-2">
-                    <Button variant="outline" onClick={resetAllToDefault} disabled={isSaving}>
-                        <ArrowCounterClockwise className="me-2 size-4" />
-                        {t('actions.resetAll')}
-                    </Button>
-                    <MyButton
-                        onClick={handleSave}
-                        disabled={isSaving || !hasChanges}
-                        className="bg-primary-500"
-                    >
-                        <FloppyDisk className="me-2 size-4" />
-                        {isSaving ? t('actions.saving') : t('actions.saveChanges')}
-                    </MyButton>
-                </div>
-            </div>
-
-            {/* Unsaved Changes Warning */}
-            {hasChanges && (
-                <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
-                    <p className="text-sm text-amber-800">{t('unsavedChanges')}</p>
-                </div>
-            )}
+        <div className="space-y-6">
+            <PageHeader
+                title={title}
+                description={description}
+                meta={
+                    hasChanges && <StatusPill tone="warning">{t('unsavedChanges')}</StatusPill>
+                }
+                actions={
+                    <>
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            onClick={resetAllToDefault}
+                            disable={isSaving}
+                        >
+                            {t('actions.resetAll')}
+                        </MyButton>
+                        <MyButton
+                            type="button"
+                            buttonType="primary"
+                            onClick={handleSave}
+                            disable={isSaving || !hasChanges}
+                        >
+                            {isSaving ? t('actions.saving') : t('actions.saveChanges')}
+                        </MyButton>
+                    </>
+                }
+            />
 
             <div className="grid gap-6">
                 {/* Course Information Section */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                            <BookOpen className="size-5 text-blue-600" />
-                            {t('courseInformation.heading')}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
+                <SectionCard
+                    title={t('courseInformation.heading')}
+                >
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                             <div className="flex items-center justify-between">
                                 <Label
@@ -370,7 +357,6 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
 
                             <div className="flex items-center justify-between">
                                 <Label htmlFor="preview-image" className="flex items-center gap-2">
-                                    <Image className="size-4" />
                                     <span>{t('courseInformation.previewImageRequired')}</span>
                                 </Label>
                                 <Switch
@@ -384,7 +370,6 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
 
                             <div className="flex items-center justify-between">
                                 <Label htmlFor="banner-enabled" className="flex items-center gap-2">
-                                    <Image className="size-4" />
                                     <span>{t('courseInformation.enableBannerImage')}</span>
                                 </Label>
                                 <Switch
@@ -401,7 +386,6 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
                                     htmlFor="banner-required"
                                     className="flex items-center gap-2"
                                 >
-                                    <Image className="size-4" />
                                     <span>{t('courseInformation.bannerImageRequired')}</span>
                                 </Label>
                                 <Switch
@@ -416,7 +400,6 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
 
                             <div className="flex items-center justify-between">
                                 <Label htmlFor="course-media" className="flex items-center gap-2">
-                                    <Play className="size-4" />
                                     <span>{t('courseInformation.enableCourseMedia')}</span>
                                 </Label>
                                 <Switch
@@ -433,7 +416,6 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
                                     htmlFor="course-page-template"
                                     className="flex items-center gap-2"
                                 >
-                                    <Layout className="size-4" />
                                     <span>{t('courseInformation.enableCoursePageTemplate')}</span>
                                 </Label>
                                 <Switch
@@ -445,18 +427,12 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
                                 />
                             </div>
                         </div>
-                    </CardContent>
-                </Card>
+                    </SectionCard>
 
                 {/* Course Structure Section */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                            <Stack className="size-5 text-green-600" />
-                            {t('courseStructure.heading')}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
+                <SectionCard
+                    title={t('courseStructure.heading')}
+                >
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                             <div className="space-y-2">
                                 <Label htmlFor="default-depth">{t('courseStructure.defaultDepth')}</Label>
@@ -466,7 +442,7 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
                                         updateCourseStructure('defaultDepth', parseInt(value))
                                     }
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label={t('courseStructure.defaultDepth')}>
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -528,18 +504,13 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
                                 />
                             </div>
                         </div>
-                    </CardContent>
-                </Card>
+                    </SectionCard>
 
                 {/* Catalogue Settings Section */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                            <List className="size-5 text-purple-600" />
-                            {t('catalogueSettings.heading')}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
+                <SectionCard
+                    title={t('catalogueSettings.heading')}
+                    bodyClassName="space-y-4"
+                >
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                             <div className="space-y-2">
                                 <Label htmlFor="catalogue-mode">{t('catalogueSettings.catalogueMode')}</Label>
@@ -549,7 +520,7 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
                                         updateCatalogueSettings('catalogueMode', value)
                                     }
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label={t('catalogueSettings.catalogueMode')}>
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -594,7 +565,7 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
                             </div>
 
                             {formData.catalogueSettings.filterWizard?.enabled && (
-                                <div className="space-y-4 rounded-lg border border-neutral-200 p-3">
+                                <div className="space-y-4 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                                     <div className="space-y-2">
                                         <Label>{t('catalogueSettings.filterWizard.stepsToAsk')}</Label>
                                         <div className="flex flex-wrap gap-4">
@@ -604,7 +575,7 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
                                                 const label = getTerminology(contentTerm, systemTerm);
                                                 return (
                                                     <div key={step} className="flex items-center gap-2">
-                                                        <Checkbox
+                                                        <Checkbox aria-label={label}
                                                             id={`filter-wizard-step-${step}`}
                                                             checked={(
                                                                 formData.catalogueSettings.filterWizard
@@ -663,18 +634,13 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
                                 </div>
                             )}
                         </div>
-                    </CardContent>
-                </Card>
+                    </SectionCard>
 
                 {/* View Settings Section */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                            <Eye className="size-5 text-orange-600" />
-                            {t('viewSettings.heading')}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
+                <SectionCard
+                    title={t('viewSettings.heading')}
+                    bodyClassName="space-y-4"
+                >
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                             <div className="space-y-2">
                                 <Label htmlFor="default-view">{t('viewSettings.defaultViewMode')}</Label>
@@ -687,7 +653,7 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
                                         )
                                     }
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label={t('viewSettings.defaultViewMode')}>
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -712,7 +678,7 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
                                         )
                                     }
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label={t('viewSettings.defaultOutlineState')}>
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -835,18 +801,12 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
                                 onCheckedChange={updateSessionTeacherFilterEnabled}
                             />
                         </div>
-                    </CardContent>
-                </Card>
+                    </SectionCard>
 
                 {/* Permissions Section */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                            <Users className="size-5 text-red-600" />
-                            {t('permissions.heading')}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
+                <SectionCard
+                    title={t('permissions.heading')}
+                >
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                             <div className="flex items-center justify-between">
                                 <Label
@@ -952,8 +912,7 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
                                 </p>
                             </div>
                         </div>
-                    </CardContent>
-                </Card>
+                    </SectionCard>
 
                 {/* Drip Conditions Section */}
                 <DripConditionsCard
@@ -968,14 +927,10 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
                 />
 
                 {/* Enrollment Notifications Section */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                            <Bell size={20} weight="duotone" className="text-primary-500" />
-                            {t('enrollmentNotifications.heading')}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
+                <SectionCard
+                    title={t('enrollmentNotifications.heading')}
+                    bodyClassName="space-y-4"
+                >
                         <p className="text-sm text-muted-foreground">
                             {t('enrollmentNotifications.description')}
                         </p>
@@ -1050,8 +1005,7 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
                                 />
                             </div>
                         </div>
-                    </CardContent>
-                </Card>
+                    </SectionCard>
             </div>
 
             <Separator />

@@ -140,7 +140,7 @@ export const CourseLanguagesSettingsCard = ({ value, onChange }: CourseLanguages
                                 </div>
                                 <div className="grid grid-cols-3 gap-2">
                                     <div>
-                                        <Label htmlFor={`${rowId}-label`} className="text-caption">
+                                        <Label htmlFor={`${rowId}-label`} className="text-caption text-neutral-600">
                                             Name
                                         </Label>
                                         <Input
@@ -153,7 +153,7 @@ export const CourseLanguagesSettingsCard = ({ value, onChange }: CourseLanguages
                                         />
                                     </div>
                                     <div>
-                                        <Label htmlFor={`${rowId}-code`} className="text-caption">
+                                        <Label htmlFor={`${rowId}-code`} className="text-caption text-neutral-600">
                                             Code
                                         </Label>
                                         <Input
@@ -171,7 +171,7 @@ export const CourseLanguagesSettingsCard = ({ value, onChange }: CourseLanguages
                                         />
                                     </div>
                                     <div>
-                                        <Label htmlFor={`${rowId}-chip`} className="text-caption">
+                                        <Label htmlFor={`${rowId}-chip`} className="text-caption text-neutral-600">
                                             Chip
                                         </Label>
                                         <Input
@@ -194,7 +194,7 @@ export const CourseLanguagesSettingsCard = ({ value, onChange }: CourseLanguages
                                         words={lang.match || []}
                                         onCommit={(match) => writeLanguages(updateLanguageAt(languages, i, { match }))}
                                     />
-                                    <p className="mt-1 text-caption text-neutral-400">
+                                    <p className="mt-1 text-caption text-neutral-500">
                                         Comma-separated. The name and code count too.
                                     </p>
                                 </div>
@@ -218,8 +218,8 @@ export const CourseLanguagesSettingsCard = ({ value, onChange }: CourseLanguages
                         </ul>
                     )}
 
-                    <div className="space-y-1 rounded-md border border-dashed border-neutral-300 bg-white p-3">
-                        <Label htmlFor="course-lang-sample" className="text-caption">
+                    <div className="space-y-1 rounded-lg border border-dashed border-neutral-300 bg-white p-3">
+                        <Label htmlFor="course-lang-sample" className="text-caption text-neutral-600">
                             Try a level name
                         </Label>
                         <Input

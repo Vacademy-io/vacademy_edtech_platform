@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MagnifyingGlass } from '@phosphor-icons/react';
-import { MyInput } from '@/components/design-system/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { syllabusErrorMessage, useSyllabusLearnerSearch } from '@/services/syllabus-progress';
+import { SearchField } from '@/components/design-system/search-field';
 
 const MIN_CHARS = 2;
 const DEBOUNCE_MS = 300;
@@ -133,21 +132,15 @@ export function LearnerSearch({
                 if (next && !e.currentTarget.contains(next)) setOpen(false);
             }}
         >
-            <MagnifyingGlass
-                className="pointer-events-none absolute start-3 top-5 size-4 -translate-y-1/2 text-neutral-400"
-                aria-hidden
-            />
-            <MyInput
-                inputType="text"
-                input={text}
-                onChangeFunction={(e) => {
+            <SearchField
+                fill
+                value={text}
+                onChange={(e) => {
                     setText(e.target.value);
                     setOpen(true);
                 }}
-                inputPlaceholder={t('search.placeholder')}
+                placeholder={t('search.placeholder')}
                 aria-label={t('search.placeholder')}
-                className="w-full ps-9 sm:w-full"
-                size="large"
             />
             {showPanel && (
                 <div

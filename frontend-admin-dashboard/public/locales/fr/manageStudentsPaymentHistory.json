@@ -36,7 +36,7 @@
         "copyLinkErrorToast": "Impossible de copier dans le presse-papiers",
         "emptyTitle": "Aucune facture pour l'instant",
         "emptyHint": "Les factures générées pour cet apprenant apparaîtront ici.",
-        "proforma": "PROFORMA",
+        "proforma": "Proforma",
         "proformaTitle": "Facture proforma — devient une facture numérotée une fois payée",
         "discountFallback": "Remise",
         "sourceAdminInvoice": "Facture admin",

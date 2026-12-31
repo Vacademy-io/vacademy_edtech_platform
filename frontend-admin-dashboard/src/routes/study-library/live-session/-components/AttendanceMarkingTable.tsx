@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback, useEffect, Fragment } from 'react';
-import type { MutableRefObject, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import {
     CheckCircle,
     XCircle,
@@ -16,7 +16,6 @@ import {
     ChartBar,
     Eye,
     DownloadSimple,
-    UsersThree,
 } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import Papa from 'papaparse';
@@ -29,7 +28,9 @@ import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { MyButton } from '@/components/design-system/button';
-import { Badge } from '@/components/ui/badge';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { StatusPill, type StatusTone } from '@/components/design-system/status-chips';
+import { cn } from '@/lib/utils';
 import { ManageColumnsPopover } from '@/components/shared/leads/manage-columns-popover';
 import {
     useLeadColumnPrefs,
@@ -42,6 +43,7 @@ import {
     getSessionCustomFieldValues,
     getSessionLearnerFields,
 } from '../-services/utils';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 interface EngagementData {
     chats?: number;
@@ -79,11 +81,8 @@ interface AttendanceMarkingTableProps {
         level_name?: string;
     }> | null;
     onSaved?: () => void;
-    /**
-     * Receives this table's CSV export, so another button on the same screen (the Attendance
-     * Report dialog's own CSV button) downloads exactly the columns picked here.
-     */
-    exportCsvRef?: MutableRefObject<(() => void) | null>;
+    /** The page above already has the heading and the numbers: only the buttons are shown. */
+    hideSummary?: boolean;
     /**
      * For a class that is over: anyone not marked PRESENT shows (and exports) as Absent, and
      * P / A are a plain two-way choice. Off by default, so upcoming / live classes still show
@@ -135,10 +134,10 @@ const activenessStateOf = (student: LiveSessionReport): number | null => {
     return typeof v === 'number' && v !== 1 ? v : null;
 };
 
-function getActivenessBadgeColor(value: number) {
-    if (value >= 70) return 'border-green-200 bg-green-50 text-green-700';
-    if (value >= 40) return 'border-yellow-200 bg-yellow-50 text-yellow-700';
-    return 'border-red-200 bg-red-50 text-red-600';
+function getActivenessTone(value: number): StatusTone {
+    if (value >= 70) return 'success';
+    if (value >= 40) return 'warning';
+    return 'danger';
 }
 
 /** "On screen 79% · Attention 78% · camera on 5m 52s · stepped away 4×" — missing parts left out. */
@@ -266,16 +265,24 @@ interface AttendanceColumn {
     csv: (row: RowContext) => Array<[string, CsvValue]>;
 }
 
-const EMPTY_CELL = <span className="text-gray-300">--</span>;
+const EMPTY_CELL = <span className="text-neutral-400">–</span>;
 const textCell = (value: string | number | null | undefined): ReactNode =>
     value === null || value === undefined || value === '' ? EMPTY_CELL : value;
 
-function getActivePointsBadge(t: TFunction, points: number | null) {
+function getActivePointsBadge(
+    t: TFunction,
+    points: number | null
+): { label: string; tone: StatusTone } | null {
     if (points == null) return null;
-    if (points >= 80) return { label: t('activePoints.high'), color: 'border-green-200 bg-green-50 text-green-700' };
-    if (points >= 30) return { label: t('activePoints.medium'), color: 'border-yellow-200 bg-yellow-50 text-yellow-700' };
-    return { label: t('activePoints.low'), color: 'border-red-200 bg-red-50 text-red-600' };
+    if (points >= 80) return { label: t('activePoints.high'), tone: 'success' };
+    if (points >= 30) return { label: t('activePoints.medium'), tone: 'warning' };
+    return { label: t('activePoints.low'), tone: 'danger' };
 }
+
+/** The two ends of one switch: grey until it is the answer, then its own colour. */
+const MARK =
+    'flex h-7 items-center gap-1 rounded-md border px-2 text-caption font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const MARK_OFF = 'border-neutral-200 text-neutral-600 hover:border-neutral-300 hover:bg-neutral-50';
 
 export function AttendanceMarkingTable({
     data,
@@ -284,7 +291,7 @@ export function AttendanceMarkingTable({
     sessionTitle,
     packageSessionDetails,
     onSaved,
-    exportCsvRef,
+    hideSummary = false,
     unmarkedAsAbsent = false,
 }: AttendanceMarkingTableProps) {
     const { t } = useTranslation('studyLibraryLiveSessionAttendanceMarkingTable');
@@ -626,7 +633,7 @@ export function AttendanceMarkingTable({
             id,
             label,
             group: opts.group ?? systemGroup,
-            tdClassName: 'text-gray-500',
+            tdClassName: 'text-neutral-700',
             render: ({ student }) => textCell(value(student)),
             csv: ({ student }) => [[opts.csvHeader ?? label, value(student) || (opts.csvEmpty ?? '')]],
         });
@@ -654,7 +661,7 @@ export function AttendanceMarkingTable({
             id,
             label,
             group: activityGroup,
-            tdClassName: 'text-gray-600',
+            tdClassName: 'tabular-nums',
             render: ({ engagement }) => textCell(engagement ? value(engagement) : null),
             csv: ({ engagement }) => [[csvHeader, (engagement ? value(engagement) : undefined) ?? '']],
         });
@@ -680,40 +687,48 @@ export function AttendanceMarkingTable({
                     <div className="flex items-center gap-1">
                         <button
                             type="button"
+                            aria-pressed={status === 'PRESENT'}
+                            title={t('status.present')}
                             onClick={() =>
                                 setStudentStatus(
                                     student,
                                     status === 'PRESENT' && !unmarkedAsAbsent ? 'UNMARKED' : 'PRESENT'
                                 )
                             }
-                            className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+                            className={cn(
+                                MARK,
                                 status === 'PRESENT'
-                                    ? 'bg-green-100 text-green-700 hover:bg-green-200'
-                                    : 'bg-gray-50 text-gray-400 hover:bg-green-50 hover:text-green-600'
-                            }`}
+                                    ? 'border-success-300 bg-success-50 text-success-700'
+                                    : MARK_OFF
+                            )}
                         >
                             <CheckCircle size={14} weight={status === 'PRESENT' ? 'fill' : 'regular'} />
                             P
                         </button>
                         <button
                             type="button"
+                            aria-pressed={status === 'ABSENT'}
+                            title={t('status.absent')}
                             onClick={() =>
                                 setStudentStatus(
                                     student,
                                     status === 'ABSENT' && !unmarkedAsAbsent ? 'UNMARKED' : 'ABSENT'
                                 )
                             }
-                            className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+                            className={cn(
+                                MARK,
                                 status === 'ABSENT'
-                                    ? 'bg-red-100 text-red-700 hover:bg-red-200'
-                                    : 'bg-gray-50 text-gray-400 hover:bg-red-50 hover:text-red-600'
-                            }`}
+                                    ? 'border-danger-300 bg-danger-50 text-danger-700'
+                                    : MARK_OFF
+                            )}
                         >
                             <XCircle size={14} weight={status === 'ABSENT' ? 'fill' : 'regular'} />
                             A
                         </button>
                         {status === 'UNMARKED' && (
-                            <span className="ms-1 text-[10px] text-gray-400">{t('status.unmarked')}</span /* design-lint-ignore: existing sizing */>
+                            <span className="ms-1 text-caption text-neutral-500">
+                                {t('status.unmarked')}
+                            </span>
                         )}
                     </div>
                 ),
@@ -778,8 +793,6 @@ export function AttendanceMarkingTable({
                 id: `fb:${fbCol}`,
                 label: name,
                 group: feedbackGroup,
-                thClassName: 'text-purple-600 bg-purple-50/50',
-                tdClassName: 'text-gray-500 bg-purple-50/20',
                 render: ({ student }) => textCell(getFeedbackValue(student, fbCol)),
                 // "-" for no answer, as the CSV always had.
                 csv: ({ student }) => [
@@ -825,11 +838,10 @@ export function AttendanceMarkingTable({
                 group: activityGroup,
                 sortField: 'duration',
                 thClassName: 'w-[100px]', // design-lint-ignore: existing sizing
-                tdClassName: 'text-gray-600',
+                tdClassName: 'tabular-nums',
                 render: ({ student }) =>
                     student.providerTotalDurationMinutes != null ? (
                         <span className="flex items-center gap-1">
-                            <Clock size={14} className="text-gray-400" />
                             {formatAttendedDuration(
                                 t,
                                 student.providerTotalDurationMinutes,
@@ -851,10 +863,8 @@ export function AttendanceMarkingTable({
                     const pointsBadge = getActivePointsBadge(t, activePoints);
                     return activePoints != null && pointsBadge ? (
                         <span className="flex items-center gap-1.5">
-                            <span className="font-medium text-gray-700">{activePoints}</span>
-                            <Badge variant="outline" className={`text-[10px] ${pointsBadge.color}`} /* design-lint-ignore: existing sizing */>
-                                {pointsBadge.label}
-                            </Badge>
+                            <span className="font-medium tabular-nums">{activePoints}</span>
+                            <StatusPill tone={pointsBadge.tone}>{pointsBadge.label}</StatusPill>
                         </span>
                     ) : (
                         EMPTY_CELL
@@ -873,21 +883,18 @@ export function AttendanceMarkingTable({
                 thClassName: 'w-28',
                 render: ({ activeness, activenessState, engagement }) =>
                     activeness != null && engagement ? (
-                        <Badge
-                            variant="outline"
-                            className={`text-xs ${getActivenessBadgeColor(activeness)}`}
-                            title={activenessSummary(t, engagement)}
-                        >
-                            {activeness}%
-                        </Badge>
+                        <span title={activenessSummary(t, engagement)}>
+                            <StatusPill tone={getActivenessTone(activeness)}>
+                                {activeness}%
+                            </StatusPill>
+                        </span>
                     ) : activenessState !== null ? (
-                        <Badge
-                            variant="outline"
-                            className="border-gray-200 bg-gray-50 text-xs text-gray-600"
+                        <span
+                            className="text-neutral-600"
                             title={t(`activenessState.${activenessState}`, { defaultValue: '' })}
                         >
                             {t(`activenessStateShort.${activenessState}`, { defaultValue: '' })}
-                        </Badge>
+                        </span>
                     ) : (
                         EMPTY_CELL
                     ),
@@ -947,16 +954,7 @@ export function AttendanceMarkingTable({
             thClassName: 'w-[80px]', // design-lint-ignore: existing sizing
             render: ({ student }) =>
                 student.statusType ? (
-                    <Badge
-                        variant="outline"
-                        className={`text-[10px] ${ // design-lint-ignore: existing sizing
-                            student.statusType === 'ONLINE'
-                                ? 'border-blue-200 bg-blue-50 text-blue-600'
-                                : 'border-gray-200 bg-gray-50 text-gray-500'
-                        }`}
-                    >
-                        {student.statusType}
-                    </Badge>
+                    <span className="capitalize">{student.statusType.toLowerCase()}</span>
                 ) : null,
             csv: ({ student }) => [[t('csv.mode'), student.statusType || '']],
         });
@@ -1051,26 +1049,18 @@ export function AttendanceMarkingTable({
         toast.success(t('toast.csvDownloaded'));
     }, [rows, visibleColumns, sessionId, sessionTitle, t]);
 
-    useEffect(() => {
-        if (!exportCsvRef) return;
-        exportCsvRef.current = handleExportCSV;
-        return () => {
-            exportCsvRef.current = null;
-        };
-    }, [exportCsvRef, handleExportCSV]);
-
     const hasEngagementOrDuration = (student: LiveSessionReport) => {
         return student.providerTotalDurationMinutes || student.engagementData;
     };
 
     const SortIcon = ({ field }: { field: SortField }) => {
         if (sortField !== field) {
-            return <ArrowDown size={12} className="text-gray-300" />;
+            return <ArrowDown size={12} className="text-neutral-300" />;
         }
         return sortDir === 'asc' ? (
-            <ArrowUp size={12} className="text-gray-700" />
+            <ArrowUp size={12} className="text-neutral-800" />
         ) : (
-            <ArrowDown size={12} className="text-gray-700" />
+            <ArrowDown size={12} className="text-neutral-800" />
         );
     };
 
@@ -1079,10 +1069,8 @@ export function AttendanceMarkingTable({
     // "Total: 0" over an empty table reads as a broken page.
     if (data.length === 0) {
         return (
-            <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed px-6 py-8 text-center">
-                <UsersThree size={28} className="text-gray-400" />
-                <div className="text-sm font-medium text-gray-700">{t('emptyTitle')}</div>
-                <p className="max-w-md text-xs text-gray-500">{t('emptyHint')}</p>
+            <div className="rounded-xl border border-neutral-200">
+                <EmptyState compact title={t('emptyTitle')} description={t('emptyHint')} />
             </div>
         );
     }
@@ -1090,24 +1078,26 @@ export function AttendanceMarkingTable({
     return (
         <div className="space-y-3">
             {/* Summary */}
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <div className="flex items-center gap-4">
-                    <span className="font-medium">{t('title')}</span>
-                    <span className="flex items-center gap-1 text-green-600">
-                        <span className="h-2 w-2 rounded-full bg-green-500" />
-                        {t('summary.present', { count: presentCount })}
-                    </span>
-                    <span className="flex items-center gap-1 text-red-500">
-                        <span className="h-2 w-2 rounded-full bg-red-500" />
-                        {t('summary.absent', { count: absentCount })}
-                    </span>
-                    {!unmarkedAsAbsent && (
-                        <span className="flex items-center gap-1 text-gray-400">
-                            <span className="h-2 w-2 rounded-full bg-gray-300" />
-                            {t('summary.unmarked', { count: unmarkedCount })}
+            <div
+                className={cn(
+                    'flex flex-wrap items-end justify-between gap-3',
+                    hideSummary && 'justify-end'
+                )}
+            >
+                <div className={cn(hideSummary && 'hidden')}>
+                    <h2 className="text-title text-neutral-900">{t('title')}</h2>
+                    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-neutral-600">
+                        <span className={cn(presentCount > 0 && 'text-success-700')}>
+                            {t('summary.present', { count: presentCount })}
                         </span>
-                    )}
-                    <span className="text-gray-500">{t('summary.total', { count: data.length })}</span>
+                        <span className={cn(absentCount > 0 && 'text-danger-600')}>
+                            {t('summary.absent', { count: absentCount })}
+                        </span>
+                        {!unmarkedAsAbsent && (
+                            <span>{t('summary.unmarked', { count: unmarkedCount })}</span>
+                        )}
+                        <span>{t('summary.total', { count: data.length })}</span>
+                    </p>
                 </div>
                 <div className="flex items-center gap-2">
                     <ManageColumnsPopover
@@ -1115,44 +1105,46 @@ export function AttendanceMarkingTable({
                         hiddenColumns={hiddenColumns}
                         onToggle={toggleColumn}
                         onReset={resetColumns}
-                        triggerClassName="h-8 text-xs"
                     />
-                    <button
-                        type="button"
-                        onClick={handleExportCSV}
-                        className="flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-50"
-                    >
-                        <DownloadSimple size={14} />
+                    <MyButton type="button" buttonType="secondary" onClick={handleExportCSV}>
+                        <DownloadSimple />
                         {t('exportCsv')}
-                    </button>
+                    </MyButton>
                 </div>
             </div>
 
             {/* Table */}
-            <div className="max-h-[400px] overflow-auto rounded-md border" /* design-lint-ignore: existing sizing */>
-                <table className="w-full text-sm">
-                    <thead className="sticky top-0 bg-gray-50">
-                        <tr className="border-b text-left text-xs font-medium text-gray-500">
-                            <th className="px-3 py-2 w-[50px]">#</th /* design-lint-ignore: existing sizing */>
+            <div className="max-h-[60vh] overflow-auto rounded-xl border border-neutral-200" /* design-lint-ignore: the list scrolls under its own header, whatever the window's height */>
+                {/* Not `Table`: its own scroll box would keep the header from sticking here. */}
+                <Table bare>
+                    <TableHeader className="bg-neutral-50 shadow-baseline sticky top-0 z-10">
+                        <TableRow>
+                            <TableHead className="w-12">#</TableHead>
                             {visibleColumns.map((col) => (
-                                <th key={col.id} className={`px-3 py-2 ${col.thClassName ?? ''}`}>
+                                <TableHead
+                                    key={col.id}
+                                    className={cn(
+                                        'whitespace-nowrap',
+                                        col.thClassName
+                                    )}
+                                >
                                     {col.sortField ? (
                                         <button
                                             type="button"
                                             onClick={() => col.sortField && handleSort(col.sortField)}
-                                            className="flex items-center gap-1 hover:text-gray-700"
+                                            className="flex items-center gap-1 hover:text-neutral-900"
                                         >
                                             {col.label} <SortIcon field={col.sortField} />
                                         </button>
                                     ) : (
                                         col.label
                                     )}
-                                </th>
+                                </TableHead>
                             ))}
-                            <th className="px-3 py-2 w-[40px]"></th /* design-lint-ignore: existing sizing */>
-                        </tr>
-                    </thead>
-                    <tbody>
+                            <TableHead className="w-10" />
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
                         {rows.map((row, index) => {
                             const { student, engagement, activeness } = row;
                             const isDirty = statusOverrides[student.studentId] !== undefined;
@@ -1161,21 +1153,27 @@ export function AttendanceMarkingTable({
 
                             return (
                                 <Fragment key={student.studentId}>
-                                    <tr
-                                        className={`border-b transition-colors ${isDirty ? 'bg-yellow-50' : 'hover:bg-gray-50'}`}
+                                    <TableRow
+                                        className={cn(
+                                            isDirty ? 'bg-warning-50' : ''
+                                        )}
                                     >
-                                        <td className="px-3 py-2 text-gray-500">{index + 1}</td>
+                                        <TableCell className="text-neutral-600">
+                                            {index + 1}
+                                        </TableCell>
                                         {visibleColumns.map((col) => (
-                                            <td key={col.id} className={`px-3 py-2 ${col.tdClassName ?? ''}`}>
+                                            <TableCell key={col.id} className={`${col.tdClassName ?? ''}`}>
                                                 {col.render(row)}
-                                            </td>
+                                            </TableCell>
                                         ))}
-                                        <td className="px-3 py-2">
+                                        <TableCell>
                                             {canExpand && (
                                                 <button
                                                     type="button"
                                                     onClick={() => toggleExpand(student.studentId)}
-                                                    className="text-gray-400 hover:text-gray-600"
+                                                    aria-expanded={isExpanded}
+                                                    aria-label={student.fullName ?? undefined}
+                                                    className="rounded-sm text-neutral-500 hover:text-neutral-800"
                                                 >
                                                     {isExpanded ? (
                                                         <CaretUp size={16} />
@@ -1184,15 +1182,18 @@ export function AttendanceMarkingTable({
                                                     )}
                                                 </button>
                                             )}
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                     {isExpanded && canExpand && (
-                                        <tr key={`${student.studentId}-detail`} className="border-b bg-gray-50">
-                                            <td colSpan={visibleColumns.length + 2} className="px-6 py-3">
-                                                <div className="flex flex-wrap items-center gap-4 text-xs text-gray-600">
+                                        <TableRow
+                                            key={`${student.studentId}-detail`}
+                                            className="bg-neutral-50"
+                                        >
+                                            <TableCell colSpan={visibleColumns.length + 2}>
+                                                <div className="flex flex-wrap items-center gap-4 text-caption text-neutral-700">
                                                     {student.providerTotalDurationMinutes != null && (
                                                         <span className="flex items-center gap-1">
-                                                            <Clock size={14} className="text-gray-400" />
+                                                            <Clock size={14} className="text-neutral-500" />
                                                             {t('detail.duration', {
                                                                 value: formatAttendedDuration(
                                                                     t,
@@ -1204,7 +1205,7 @@ export function AttendanceMarkingTable({
                                                     )}
                                                     {activeness != null && engagement && (
                                                         <span className="flex items-center gap-1">
-                                                            <Eye size={14} className="text-green-500" />
+                                                            <Eye size={14} className="text-neutral-500" />
                                                             {t('activeness.detail', {
                                                                 value: activeness,
                                                                 summary: activenessSummary(t, engagement),
@@ -1215,7 +1216,7 @@ export function AttendanceMarkingTable({
                                                         <>
                                                             {engagement.talkTime != null && engagement.talkTime > 0 && (
                                                                 <span className="flex items-center gap-1">
-                                                                    <Microphone size={14} className="text-blue-400" />
+                                                                    <Microphone size={14} className="text-neutral-500" />
                                                                     {t('detail.talkTime', {
                                                                         count: Math.round(engagement.talkTime / 60),
                                                                     })}
@@ -1223,50 +1224,50 @@ export function AttendanceMarkingTable({
                                                             )}
                                                             {engagement.talks != null && engagement.talks > 0 && (
                                                                 <span className="flex items-center gap-1">
-                                                                    <Microphone size={14} className="text-gray-400" />
+                                                                    <Microphone size={14} className="text-neutral-500" />
                                                                     {t('detail.talkSegments', { count: engagement.talks })}
                                                                 </span>
                                                             )}
                                                             {engagement.raisehand != null && engagement.raisehand > 0 && (
                                                                 <span className="flex items-center gap-1">
-                                                                    <HandWaving size={14} className="text-yellow-500" />
+                                                                    <HandWaving size={14} className="text-neutral-500" />
                                                                     {t('detail.raiseHands', { count: engagement.raisehand })}
                                                                 </span>
                                                             )}
                                                             {engagement.emojis != null && engagement.emojis > 0 && (
                                                                 <span className="flex items-center gap-1">
-                                                                    <Smiley size={14} className="text-orange-400" />
+                                                                    <Smiley size={14} className="text-neutral-500" />
                                                                     {t('detail.emojis', { count: engagement.emojis })}
                                                                 </span>
                                                             )}
                                                             {engagement.chats != null && engagement.chats > 0 && (
                                                                 <span className="flex items-center gap-1">
-                                                                    <ChatCircle size={14} className="text-purple-400" />
+                                                                    <ChatCircle size={14} className="text-neutral-500" />
                                                                     {t('detail.chats', { count: engagement.chats })}
                                                                 </span>
                                                             )}
                                                             {engagement.pollVotes != null && engagement.pollVotes > 0 && (
                                                                 <span className="flex items-center gap-1">
-                                                                    <ChartBar size={14} className="text-teal-400" />
+                                                                    <ChartBar size={14} className="text-neutral-500" />
                                                                     {t('detail.pollVotes', { count: engagement.pollVotes })}
                                                                 </span>
                                                             )}
                                                         </>
                                                     )}
                                                     {!student.providerTotalDurationMinutes && !engagement && (
-                                                        <span className="text-gray-400 italic">
+                                                        <span className="text-neutral-600">
                                                             {t('detail.noEngagementData')}
                                                         </span>
                                                     )}
                                                 </div>
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     )}
                                 </Fragment>
                             );
                         })}
-                    </tbody>
-                </table>
+                    </TableBody>
+                </Table>
             </div>
 
             {/* Save button */}
@@ -1275,13 +1276,13 @@ export function AttendanceMarkingTable({
                     <MyButton buttonType="primary" onClick={handleSave} disabled={saving}>
                         {saving ? t('saving') : t('saveAttendance', { count: dirtyCount })}
                     </MyButton>
-                    <button
+                    <MyButton
                         type="button"
+                        buttonType="secondary"
                         onClick={() => setStatusOverrides({})}
-                        className="text-sm text-gray-500 hover:text-gray-700"
                     >
                         {t('discardChanges')}
-                    </button>
+                    </MyButton>
                 </div>
             )}
         </div>

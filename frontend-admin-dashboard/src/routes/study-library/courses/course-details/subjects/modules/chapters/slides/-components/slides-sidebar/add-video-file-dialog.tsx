@@ -178,7 +178,7 @@ export const AddVideoFileDialog = ({ openState }: { openState?: (open: boolean) 
                 className="flex w-full flex-col gap-6 text-neutral-600"
             >
                 <div
-                    className="cursor-pointer rounded-lg border-2 border-dashed border-orange-400 p-8 text-center"
+                    className="cursor-pointer rounded-lg border border-dashed border-orange-400 p-8 text-center bg-neutral-50"
                     onClick={() => document.getElementById('video-file-upload')?.click()}
                     onDrop={handleDrop}
                     onDragOver={handleDragOver}
@@ -244,7 +244,7 @@ export const AddVideoFileDialog = ({ openState }: { openState?: (open: boolean) 
             ${
                 isUploading || !selectedFile
                     ? 'cursor-not-allowed opacity-50'
-                    : 'shadow-lg hover:scale-105 hover:shadow-xl active:scale-95'
+                    : 'shadow-lg hover:shadow-md'
             }
           `}
                 >

@@ -9,11 +9,11 @@ import {
     Info,
     PaperPlaneTilt,
     PencilSimple,
-    Sparkle,
     Trash,
     WhatsappLogo,
     XCircle,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { Card } from '@/components/ui/card';
@@ -47,6 +47,7 @@ import type {
     TemplateEditRequest,
     TemplateHeaderType,
 } from '../-types';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 /** Approved (or later disabled) templates are edited as a new version that replaces them (W15). */
 const NEW_VERSION_ON_EDIT = new Set(['META_APPROVED', 'META_RECATEGORISED', 'META_DISABLED']);
@@ -156,7 +157,7 @@ export function TemplateNegotiation({ engineId, language }: { engineId: string; 
                         disable={m.sync.isPending}
                         onClick={() => m.sync.mutate({ engineId })}
                     >
-                        <ArrowsClockwise className="me-1 size-4" /> {t('actions.checkMeta')}
+                        <ArrowsClockwise className="size-4" /> {t('actions.checkMeta')}
                     </MyButton>
                     <MyButton
                         buttonType="primary"
@@ -164,7 +165,7 @@ export function TemplateNegotiation({ engineId, language }: { engineId: string; 
                         disable={generating}
                         onClick={() => setGenerate({ mode: 'NEW' })}
                     >
-                        <Sparkle className="me-1 size-4" />
+                        <AiMark className="size-4" />
                         {generating ? t('actions.thinking') : tTpl('actions.generateWithAi')}
                     </MyButton>
                 </div>
@@ -185,12 +186,10 @@ export function TemplateNegotiation({ engineId, language }: { engineId: string; 
                 )}
 
                 {!isLoading && !isError && !anyProposals && (
-                    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-neutral-200 p-8 text-center">
-                        <WhatsappLogo size={28} className="text-neutral-300" />
-                        <p className="max-w-md text-neutral-500">
-                            <span className="text-body">{t('emptyState')}</span>
-                        </p>
-                    </div>
+                    <EmptyState
+                        compact
+                        title={t('emptyState')}
+                    />
                 )}
 
                 <div className="grid gap-3 lg:grid-cols-2">
@@ -298,7 +297,7 @@ function ProposalCard({
                 {p.reusedFromId && (
                     <Chip label={tTpl('reuse.chip')} className="bg-success-50 text-success-600" />
                 )}
-                <span className="ms-auto text-neutral-400">
+                <span className="ms-auto text-neutral-500">
                     <span className="text-caption">
                         {t('proposalCard.round', { value: p.round })} · {categoryLabel}
                     </span>
@@ -349,7 +348,7 @@ function ProposalCard({
             {p.status === 'QUEUED' && (
                 <p className="rounded-lg bg-warning-50 p-2 text-caption text-warning-700">{tTpl('whatsapp.queuedNote')}</p>
             )}
-            {p.rationale && <p className="text-caption italic text-neutral-400">{p.rationale}</p>}
+            {p.rationale && <p className="text-caption italic text-neutral-500">{p.rationale}</p>}
             {p.status === 'META_REJECTED' && p.rejectionReason && (
                 <p className="flex items-start gap-2 rounded-lg bg-danger-50 p-2 text-danger-600">
                     <XCircle size={14} className="mt-0.5 shrink-0" />
@@ -391,7 +390,7 @@ function ProposalCard({
                         disable={busy || generating}
                         onClick={onRegenerate}
                     >
-                        <ArrowsCounterClockwise className="me-1 size-3.5" /> {tTpl('actions.regenerate')}
+                        <ArrowsCounterClockwise className="size-3.5" /> {tTpl('actions.regenerate')}
                     </MyButton>
                 )}
                 {p.status !== 'WITHDRAWN' && p.status !== 'SUPERSEDED' && (
@@ -401,12 +400,12 @@ function ProposalCard({
                         disable={busy || generating}
                         onClick={onMoreLikeThis}
                     >
-                        <Copy className="me-1 size-3.5" /> {tTpl('actions.moreLikeThis')}
+                        <Copy className="size-3.5" /> {tTpl('actions.moreLikeThis')}
                     </MyButton>
                 )}
                 {(EDITABLE.has(p.status) || NEW_VERSION_ON_EDIT.has(p.status)) && (
                     <MyButton buttonType="secondary" scale="small" disable={busy} onClick={onEdit}>
-                        <PencilSimple className="me-1 size-3.5" />
+                        <PencilSimple className="size-3.5" />
                         {NEW_VERSION_ON_EDIT.has(p.status) ? tTpl('actions.editNewVersion') : t('actions.edit')}
                     </MyButton>
                 )}
@@ -417,7 +416,7 @@ function ProposalCard({
                         disable={busy}
                         onClick={() => mutations.approve.mutate({ id: p.id, engineId })}
                     >
-                        <Check className="me-1 size-3.5" /> {t('actions.approve')}
+                        <Check className="size-3.5" /> {t('actions.approve')}
                     </MyButton>
                 )}
                 {p.status === 'USER_APPROVED' && (
@@ -427,7 +426,7 @@ function ProposalCard({
                         disable={busy}
                         onClick={() => mutations.submit.mutate({ id: p.id, engineId })}
                     >
-                        <PaperPlaneTilt className="me-1 size-3.5" /> {t('actions.submitToMeta')}
+                        <PaperPlaneTilt className="size-3.5" /> {t('actions.submitToMeta')}
                     </MyButton>
                 )}
                 {['AI_PROPOSED', 'USER_REVIEW', 'USER_APPROVED', 'QUEUED', 'META_REJECTED', 'META_RECATEGORISED', 'META_APPROVED', 'META_DISABLED'].includes(
@@ -439,7 +438,7 @@ function ProposalCard({
                         disable={busy}
                         onClick={() => setConfirmWithdraw(true)}
                     >
-                        <Trash className="me-1 size-3.5" /> {t('actions.withdraw')}
+                        <Trash className="size-3.5" /> {t('actions.withdraw')}
                     </MyButton>
                 )}
             </div>
@@ -566,17 +565,17 @@ function EditTemplateDialog({
         >
             <div className="flex flex-col gap-4 overflow-y-auto p-1">
                 {NEW_VERSION_ON_EDIT.has(proposal.status) && (
-                    <p className="rounded-lg bg-info-50 p-2 text-caption text-info-700">{tTpl('whatsapp.newVersionNote')}</p>
+                    <p className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-caption text-neutral-700">{tTpl('whatsapp.newVersionNote')}</p>
                 )}
                 <div>
-                    <label className="mb-1 block text-caption text-neutral-500">
+                    <label className="mb-1 block text-caption font-medium text-neutral-600">
                         {t('editDialog.bodyLabel', { p1: '{{1}}', p2: '{{2}}' })}
                     </label>
-                    <Textarea rows={5} value={body} onChange={(e) => setBody(e.target.value)} />
+                    <Textarea aria-label={t('editDialog.bodyLabel', { p1: '{{1}}', p2: '{{2}}' })} rows={5} value={body} onChange={(e) => setBody(e.target.value)} />
                     <p
                         className={cn(
                             'mt-1 text-end tabular-nums',
-                            body.length > 1024 ? 'text-danger-600' : 'text-neutral-400'
+                            body.length > 1024 ? 'text-danger-600' : 'text-neutral-500'
                         )}
                     >
                         <span className="text-caption">
@@ -585,11 +584,11 @@ function EditTemplateDialog({
                     </p>
                 </div>
                 <div className="w-48">
-                    <label className="mb-1 block text-caption text-neutral-500">
+                    <label className="mb-1 block text-caption font-medium text-neutral-600">
                         {t('editDialog.categoryLabel')}
                     </label>
                     <Select value={category} onValueChange={(v) => setCategory(v as TemplateCategory)}>
-                        <SelectTrigger>
+                        <SelectTrigger aria-label={t('editDialog.categoryLabel')}>
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -611,7 +610,7 @@ function EditTemplateDialog({
                     {pairs.map((pair, i) => (
                         <div key={i} className="flex flex-col gap-2 rounded-lg border border-neutral-100 p-2">
                         <div className="flex items-center gap-2">
-                            <span className="w-8 font-mono text-caption text-neutral-400">
+                            <span className="w-8 font-mono text-caption text-neutral-500">
                                 {`{{${i + 1}}}`}
                             </span>
                             <Input
@@ -663,7 +662,7 @@ function EditTemplateDialog({
                 </div>
                 <div className="grid gap-2 sm:grid-cols-3">
                     <div>
-                        <label className="mb-1 block text-caption text-neutral-500">{tTpl('whatsapp.headerLabel')}</label>
+                        <label className="mb-1 block text-caption font-medium text-neutral-600">{tTpl('whatsapp.headerLabel')}</label>
                         <Select value={headerType} onValueChange={(v) => setHeaderType(v as TemplateHeaderType)}>
                             <SelectTrigger aria-label={tTpl('whatsapp.headerLabel')}>
                                 <SelectValue />
@@ -679,13 +678,13 @@ function EditTemplateDialog({
                     </div>
                     {headerType === 'TEXT' && (
                         <div className="sm:col-span-2">
-                            <label className="mb-1 block text-caption text-neutral-500">{tTpl('whatsapp.headerText')}</label>
-                            <Input value={headerText} maxLength={60} onChange={(e) => setHeaderText(e.target.value)} />
+                            <label className="mb-1 block text-caption font-medium text-neutral-600">{tTpl('whatsapp.headerText')}</label>
+                            <Input aria-label={tTpl('whatsapp.headerText')} value={headerText} maxLength={60} onChange={(e) => setHeaderText(e.target.value)} />
                         </div>
                     )}
                     {headerType !== 'NONE' && headerType !== 'TEXT' && (
                         <div className="sm:col-span-2">
-                            <label className="mb-1 block text-caption text-neutral-500">
+                            <label className="mb-1 block text-caption font-medium text-neutral-600">
                                 {tTpl(`whatsapp.headerFile.${headerType}`)}
                             </label>
                             <Input
@@ -759,16 +758,16 @@ function EditTemplateDialog({
                     )}
                 </div>
                 <div>
-                    <label className="mb-1 block text-caption text-neutral-500">
+                    <label className="mb-1 block text-caption font-medium text-neutral-600">
                         {tTpl('edit.purpose')}
                     </label>
-                    <Input value={purpose} maxLength={120} onChange={(e) => setPurpose(e.target.value)} />
+                    <Input aria-label={tTpl('edit.purpose')} value={purpose} maxLength={120} onChange={(e) => setPurpose(e.target.value)} />
                 </div>
                 <div>
-                    <label className="mb-1 block text-caption text-neutral-500">
+                    <label className="mb-1 block text-caption font-medium text-neutral-600">
                         {t('editDialog.footerLabel')}
                     </label>
-                    <Input
+                    <Input aria-label={t('editDialog.footerLabel')}
                         value={footer}
                         maxLength={60}
                         onChange={(e) => setFooter(e.target.value)}

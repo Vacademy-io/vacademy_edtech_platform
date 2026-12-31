@@ -1,7 +1,7 @@
 {
     "alerts": {
         "fillRequired": "Please fill in Project Name and Content URL",
-        "deploySuccess": "Notebook deployed successfully!"
+        "deploySuccess": "Notebook deployed"
     },
     "header": {
         "configuration": "Jupyter Notebook Configuration"

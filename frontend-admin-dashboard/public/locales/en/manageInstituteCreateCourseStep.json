@@ -8,7 +8,7 @@
         "selectCourse": "Please select a course"
     },
     "toast": {
-        "batchCreated": "Batch created successfully",
+        "batchCreated": "Batch created",
         "createFailed": "Failed to create batch"
     },
     "searchPlaceholder": "Search {{course}}…",

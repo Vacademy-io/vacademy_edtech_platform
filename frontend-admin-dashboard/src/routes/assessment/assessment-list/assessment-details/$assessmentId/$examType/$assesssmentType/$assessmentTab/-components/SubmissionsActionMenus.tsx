@@ -9,10 +9,10 @@ import {
     FileZip,
     Files,
     ListChecks,
-    Sparkle,
     UploadSimple,
     UserFocus,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -22,10 +22,9 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { MyButton } from '@/components/design-system/button';
-import { cn } from '@/lib/utils';
 
 /**
- * One menu row: icon chip, a plain-words title and one line on what it does. The old
+ * One menu row: icon, a plain-words title and one line on what it does. The old
  * toolbar showed these as separate buttons with near-identical names ("Check submitted
  * copies", "Upload & check copies", "Bulk checks", "AI Evaluations"), and admins could
  * not tell which one to press — the description is what removes that guess.
@@ -34,30 +33,18 @@ const MenuRow = ({
     icon,
     title,
     description,
-    tone = 'primary',
     onSelect,
 }: {
     icon: ReactNode;
     title: string;
     description: string;
-    tone?: 'primary' | 'info' | 'success' | 'neutral';
     onSelect: () => void;
 }) => (
     <DropdownMenuItem
         className="cursor-pointer items-start gap-3 rounded-md px-2.5 py-2"
         onClick={onSelect}
     >
-        <span
-            className={cn(
-                'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg',
-                tone === 'primary' && 'bg-primary-50 text-primary-500',
-                tone === 'info' && 'bg-info-50 text-info-600',
-                tone === 'success' && 'bg-success-50 text-success-600',
-                tone === 'neutral' && 'bg-neutral-100 text-neutral-600'
-            )}
-        >
-            {icon}
-        </span>
+        <span className="mt-0.5 flex shrink-0 text-neutral-500">{icon}</span>
         <span className="flex min-w-0 flex-col gap-0.5">
             <span className="text-body font-semibold text-neutral-700">{title}</span>
             <span className="text-caption text-neutral-500">{description}</span>
@@ -69,7 +56,7 @@ const SectionLabel = ({ children }: { children: ReactNode }) => (
     // The size sits on an inner span: DropdownMenuLabel merges className with cn(), and
     // tailwind-merge reads the custom text-2xs as a colour and drops it.
     <DropdownMenuLabel className="px-2.5 pb-1 pt-2">
-        <span className="text-2xs font-semibold uppercase tracking-wide text-neutral-400">
+        <span className="text-caption font-medium text-neutral-400">
             {children}
         </span>
     </DropdownMenuLabel>
@@ -108,7 +95,7 @@ export const AiCheckMenu = ({
                     buttonType="secondary"
                     className="!h-9 gap-1.5 border-primary-200 bg-primary-50 px-3 font-semibold !text-primary-500"
                 >
-                    <Sparkle size={16} weight="fill" />
+                    <AiMark size={16} />
                     {t('actionMenus.ai.trigger')}
                     <CaretDown size={14} />
                 </MyButton>
@@ -137,7 +124,6 @@ export const AiCheckMenu = ({
                 <SectionLabel>{t('actionMenus.ai.trackSection')}</SectionLabel>
                 <MenuRow
                     icon={<ListChecks size={18} />}
-                    tone="info"
                     title={
                         isProgressOpen
                             ? t('actionMenus.ai.progress.hideTitle')
@@ -147,8 +133,7 @@ export const AiCheckMenu = ({
                     onSelect={onToggleProgress}
                 />
                 <MenuRow
-                    icon={<Sparkle size={18} weight="fill" />}
-                    tone="success"
+                    icon={<AiMark size={18} />}
                     title={t('actionMenus.ai.results.title')}
                     description={t('actionMenus.ai.results.description')}
                     onSelect={onOpenResults}
@@ -197,7 +182,6 @@ export const ExportMenu = ({
             <DropdownMenuContent align="end" className="w-80 p-1.5">
                 <MenuRow
                     icon={<FileCsv size={18} />}
-                    tone="neutral"
                     title={
                         isPendingList
                             ? t('actionMenus.export.csvPending.title')
@@ -213,7 +197,6 @@ export const ExportMenu = ({
                 {showReportCards && (
                     <MenuRow
                         icon={<FileZip size={18} />}
-                        tone="neutral"
                         title={t('actionMenus.export.zip.title')}
                         description={t('actionMenus.export.zip.description')}
                         onSelect={onExportZip}
@@ -222,14 +205,13 @@ export const ExportMenu = ({
                 {onExportCopies && (
                     <MenuRow
                         icon={<Files size={18} />}
-                        tone="neutral"
                         title={t('actionMenus.export.copies.title')}
                         description={t('actionMenus.export.copies.description')}
                         onSelect={onExportCopies}
                     />
                 )}
                 <MenuRow
-                    icon={<ChartBar size={18} weight="fill" />}
+                    icon={<ChartBar size={18} />}
                     title={t('actionMenus.export.aiReport.title')}
                     description={t('actionMenus.export.aiReport.description')}
                     onSelect={onAiReport}

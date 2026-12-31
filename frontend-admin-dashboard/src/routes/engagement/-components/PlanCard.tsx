@@ -283,7 +283,7 @@ export function PlanCard({
             <div className="flex items-start gap-2 p-3 sm:p-4">
                 <div className="min-w-0 flex-1">
                     <div className="flex flex-col items-start gap-1 sm:flex-row sm:gap-3">
-                        <h3 className="w-full min-w-0 flex-1 text-subtitle font-semibold text-neutral-900">
+                        <h3 className="w-full min-w-0 flex-1 text-title text-neutral-900">
                             <button
                                 type="button"
                                 onClick={() => setExpanded((v) => !v)}
@@ -422,7 +422,7 @@ export function PlanCard({
                         <AlertDialogCancel disabled={busy}>{t('card.cancel')}</AlertDialogCancel>
                         <AlertDialogAction
                             disabled={busy}
-                            className="bg-danger-600 hover:bg-danger-500"
+                            className="bg-danger-600 text-white hover:bg-danger-500"
                             onClick={(e) => {
                                 // Keep the dialog open until the delete settles, so a
                                 // failure is reported while the teacher is still here.

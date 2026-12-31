@@ -22,7 +22,7 @@
         "unknownError": "Unknown error"
     },
     "emptyState": {
-        "noData": "No uploaded data found!"
+        "noData": "No uploaded data found"
     },
     "editingMode": {
         "label": "Enable Editing Mode",

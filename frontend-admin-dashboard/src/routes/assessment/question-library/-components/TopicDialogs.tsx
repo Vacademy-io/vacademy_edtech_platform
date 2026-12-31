@@ -196,7 +196,7 @@ const TargetRow = ({
             'flex items-center gap-2 rounded-md py-2 pr-3 text-left text-body',
             indentFor(depth),
             active
-                ? 'bg-primary-50 font-semibold text-primary-500'
+                ? 'bg-primary-50 font-semibold text-primary-700'
                 : 'text-neutral-600 hover:bg-neutral-50'
         )}
     >
@@ -238,7 +238,7 @@ export const DeleteTopicDialog = ({
                     <AlertDialogCancel disabled={busy}>{t('common.cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                         disabled={busy}
-                        className="bg-danger-500 hover:bg-danger-600"
+                        className="bg-danger-500 text-white hover:bg-danger-600"
                         onClick={async (event) => {
                             event.preventDefault();
                             setBusy(true);

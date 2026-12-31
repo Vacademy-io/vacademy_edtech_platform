@@ -12,7 +12,10 @@
     "actions": {
         "viewDetails": "Voir les détails",
         "hide": "Masquer",
-        "makeDefault": "Définir par défaut"
+        "makeDefault": "Définir par défaut",
+        "edit": "Modifier",
+        "preview": "Aperçu",
+        "delete": "Supprimer"
     },
     "currency": "Devise : {{currency}}",
     "priceDetails": {
@@ -29,8 +32,7 @@
         "total": "Total : ₹{{total}}",
         "batchLinked_one": "{{count}} groupe lié",
         "batchLinked_other": "{{count}} groupes liés",
-        "batchLinked_many": "{{count}} groupes liés",
-        "clickViewDetails": "Cliquez sur « Voir les détails » pour voir le détail des frais"
+        "batchLinked_many": "{{count}} groupes liés"
     },
     "cpo": {
         "feeTypesTitle": "Types de frais",
@@ -45,5 +47,12 @@
         "columnAmount": "Montant",
         "totalLabel": "Total",
         "oneTimePayment": "Paiement unique de ₹{{amount}}"
+    },
+    "types": {
+        "FREE": "Gratuit",
+        "ONE_TIME": "Paiement unique",
+        "SUBSCRIPTION": "Abonnement",
+        "DONATION": "Don",
+        "CPO": "Plan de frais"
     }
 }

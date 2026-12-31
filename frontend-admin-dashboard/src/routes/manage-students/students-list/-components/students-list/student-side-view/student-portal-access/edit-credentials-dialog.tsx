@@ -254,7 +254,7 @@ export const EditCredentialsDialog = ({
                                 {t('send.title')}
                             </p>
                             {isFormDirty && (
-                                <span className="text-caption text-neutral-400">
+                                <span className="text-caption text-neutral-500">
                                     {t('send.saveChangesFirst')}
                                 </span>
                             )}
@@ -268,7 +268,7 @@ export const EditCredentialsDialog = ({
                                 onClick={() => handleSend('EMAIL')}
                                 className="flex-1"
                             >
-                                <EnvelopeSimple className="mr-1.5 size-4" />
+                                <EnvelopeSimple className="size-4" />
                                 {sendingChannel === 'EMAIL' ? t('send.sending') : t('send.email')}
                             </MyButton>
                             <MyButton
@@ -279,7 +279,7 @@ export const EditCredentialsDialog = ({
                                 onClick={() => handleSend('WHATSAPP')}
                                 className="flex-1"
                             >
-                                <WhatsappLogo className="mr-1.5 size-4" />
+                                <WhatsappLogo className="size-4" />
                                 {sendingChannel === 'WHATSAPP' ? t('send.sending') : t('send.whatsapp')}
                             </MyButton>
                         </div>

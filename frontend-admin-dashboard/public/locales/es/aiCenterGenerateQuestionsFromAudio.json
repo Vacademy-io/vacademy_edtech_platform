@@ -1,6 +1,6 @@
 {
     "header": {
-        "title": "Preguntas a partir de audio",
+        "title": "Preguntas a partir de una grabación",
         "subtitle": "Suelte una grabación. La transcribiremos y luego le preguntaremos qué tipo de preguntas desea."
     },
     "sections": {
@@ -62,7 +62,6 @@
     "actions": {
         "draftQuestions": "Redactar mis preguntas"
     },
-    "taskListHeading": "Vsmart Audio",
     "recentDrafts": {
         "title": "Sus borradores recientes",
         "fallbackLabel": "Borrador basado en audio",

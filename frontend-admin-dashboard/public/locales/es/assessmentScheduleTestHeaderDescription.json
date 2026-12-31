@@ -52,5 +52,9 @@
         },
         "paperFlow": "Cargue el examen, los estudiantes cargan sus copias y luego la IA o un docente las revisa",
         "notSure": "¿No está seguro? Use Examen para una prueba que toda la clase realiza al mismo tiempo, y Práctica para las tareas."
+    },
+    "page": {
+        "title": "Evaluaciones",
+        "description": "Todas tus pruebas: en curso, próximas, terminadas y en borrador."
     }
 }

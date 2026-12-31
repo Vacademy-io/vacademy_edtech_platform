@@ -3,13 +3,8 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import {
-    ArrowClockwise,
-    ListChecks,
-    PencilSimple,
-    Sparkle,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { ArrowClockwise, ListChecks, PencilSimple, WarningCircle } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { StatusChip, type StatusType } from '@/components/design-system/status-chips';
@@ -172,7 +167,7 @@ export const CopyCheckCriteriaDialog = ({
                     )}
 
                     {query.isSuccess && questions.length === 0 && (
-                        <p className="rounded-md border border-dashed border-neutral-300 p-6 text-center text-body text-neutral-500">
+                        <p className="p-6 text-center text-body text-neutral-500">
                             {t('criteria.noQuestions')}
                         </p>
                     )}
@@ -257,9 +252,9 @@ export const CopyCheckCriteriaDialog = ({
                                                         line
                                                     ) : (
                                                         <>
-                                                            <Sparkle
+                                                            <AiMark
                                                                 size={14}
-                                                                className="text-primary-400"
+                                                                className="text-neutral-500"
                                                             />
                                                             {t('criteria.aiWillWrite')}
                                                         </>
@@ -338,9 +333,7 @@ export const CopyCheckCriteriaPanel = ({
             {/* Phones: the button drops under the text, else it squeezes the summary to a word per line. */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
                 <div className="flex min-w-0 flex-1 items-start gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-50">
-                        <ListChecks size={20} className="text-primary-500" />
-                    </span>
+                    <ListChecks className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                     <div className="flex min-w-0 flex-1 flex-col">
                         <span className="text-body font-medium text-neutral-800">
                             {t('criteria.title')}

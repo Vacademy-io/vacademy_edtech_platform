@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { GoogleLogo, CheckCircle, WarningCircle } from '@phosphor-icons/react';
+import { WarningCircle } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
+import { StatusPill } from '@/components/design-system/status-chips';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getInstituteId } from '@/constants/helper';
 import { reportApiError } from '@/lib/report-api-error';
@@ -89,31 +90,20 @@ export function MyGoogleCard() {
         );
     } else {
         body = (
-            <div className="flex flex-col gap-2">
-                <p className="text-caption text-neutral-500">
+            <div className="flex flex-col gap-3">
+                <p className="text-pretty text-body text-neutral-600">
                     {connected
                         ? t('googleCard.connectedDescription')
                         : t('googleCard.disconnectedDescription')}
                 </p>
                 {connected && data?.email && (
-                    <span className="flex items-center gap-1 truncate text-caption font-medium text-neutral-700">
-                        {needsReconnect ? (
-                            <WarningCircle size={14} className="shrink-0 text-warning-600" />
-                        ) : (
-                            <CheckCircle
-                                size={14}
-                                weight="fill"
-                                className="shrink-0 text-success-600"
-                            />
-                        )}
-                        <span className="truncate">{data.email}</span>
-                    </span>
+                    <p className="truncate text-body font-medium text-neutral-900">{data.email}</p>
                 )}
                 <div className="flex flex-wrap gap-2">
                     {(!connected || needsReconnect) && (
                         <MyButton
                             type="button"
-                            buttonType="primary"
+                            buttonType="secondary"
                             scale="small"
                             className="sm:min-w-0"
                             onClick={connect}
@@ -145,13 +135,12 @@ export function MyGoogleCard() {
 
     return (
         <SideCard
-            icon={GoogleLogo}
             title={t('googleCard.title')}
             action={
                 connected ? (
-                    <span className="shrink-0 rounded-full bg-success-50 px-2.5 py-0.5 text-caption text-success-600">
+                    <StatusPill tone={needsReconnect ? 'warning' : 'success'}>
                         {needsReconnect ? t('googleCard.reconnect') : t('googleCard.connected')}
-                    </span>
+                    </StatusPill>
                 ) : undefined
             }
         >

@@ -31,6 +31,7 @@ import { UploadFileInS3Public } from '@/routes/signup/-services/signup-services'
 import { getPublicUrl } from '@/services/upload_file';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { actionName } from '@/lib/action-names';
 
 export const buildInviteUsersSchema = (t: TFunction) =>
     z.object({
@@ -107,9 +108,9 @@ const ChangeRoleTypeComponent: React.FC<ChangeRoleTypeComponentProps> = ({
 
     return (
         <DialogContent className="flex w-96 flex-col p-0">
-            <h1 className="rounded-md bg-primary-50 p-4 text-primary-500">
+            <h2 className="text-title border-b p-4 text-neutral-900">
                 {t('changeRoleType.title')}
-            </h1>
+            </h2>
             <FormProvider {...form}>
                 <form className="flex flex-col items-start justify-center gap-4 px-4">
                     <MultiSelectDropdown
@@ -189,19 +190,19 @@ const DisableUserComponent: React.FC<DisableUserComponentProps> = ({
     };
     return (
         <DialogContent className="flex flex-col p-0">
-            <h1 className="rounded-md bg-primary-50 p-4 text-primary-500">
+            <h2 className="text-title border-b p-4 text-neutral-900">
                 {t('disableUser.title')}
-            </h1>
+            </h2>
             <div className="flex flex-col gap-2 p-4">
                 <div className="flex items-center text-danger-600">
                     <p>{t('disableUser.attention')}</p>
                     <WarningCircle size={18} />
                 </div>
-                <h1>
+                <p>
                     {t('disableUser.confirmPrefix')}{' '}
                     <span className="text-primary-500">{student.full_name}</span>
                     {t('disableUser.confirmSuffix')}
-                </h1>
+                </p>
                 <div className="flex justify-end">
                     <MyButton
                         type="button"
@@ -263,19 +264,19 @@ const EnableUserComponent: React.FC<EnableUserComponentProps> = ({
     };
     return (
         <DialogContent className="flex flex-col p-0">
-            <h1 className="rounded-md bg-primary-50 p-4 text-primary-500">
+            <h2 className="text-title border-b p-4 text-neutral-900">
                 {t('enableUser.title')}
-            </h1>
+            </h2>
             <div className="flex flex-col gap-2 p-4">
                 <div className="flex items-center text-danger-600">
                     <p>{t('enableUser.attention')}</p>
                     <WarningCircle size={18} />
                 </div>
-                <h1>
+                <p>
                     {t('enableUser.confirmPrefix')}{' '}
                     <span className="text-primary-500">{student.full_name}</span>
                     {t('enableUser.confirmSuffix')}
-                </h1>
+                </p>
                 <div className="flex justify-end">
                     <MyButton
                         type="button"
@@ -510,19 +511,19 @@ const DeleteUserComponent: React.FC<DeleteUserComponentProps> = ({
     };
     return (
         <DialogContent className="flex flex-col p-0">
-            <h1 className="rounded-md bg-primary-50 p-4 text-primary-500">
+            <h2 className="text-title border-b p-4 text-neutral-900">
                 {t('deleteUser.title')}
-            </h1>
+            </h2>
             <div className="flex flex-col gap-2 p-4">
                 <div className="flex items-center text-danger-600">
                     <p>{t('deleteUser.attention')}</p>
                     <WarningCircle size={18} />
                 </div>
-                <h1>
+                <p>
                     {t('deleteUser.confirmPrefix')}{' '}
                     <span className="text-primary-500">{student.full_name}</span>
                     {t('deleteUser.confirmSuffix')}
-                </h1>
+                </p>
                 <p className="text-body text-neutral-600">{t('deleteUser.accessEnds')}</p>
                 <div className="flex justify-end">
                     <MyButton
@@ -573,7 +574,7 @@ const InstituteUsersOptions = ({
     return (
         <>
             <DropdownMenu>
-                <DropdownMenuTrigger>
+                <DropdownMenuTrigger title={actionName('more')}>
                     <p className="cursor-pointer rounded-md border p-0.5">
                         <DotsThree size={20} />
                     </p>
@@ -581,7 +582,7 @@ const InstituteUsersOptions = ({
                 <DropdownMenuContent>
                     {canEditProfile && (
                         <DropdownMenuItem onClick={() => handleDropdownMenuClick('editProfile')}>
-                            <PencilSimple className="mr-2 size-4" /> {t('menu.editProfile')}
+                            <PencilSimple className="size-4" /> {t('menu.editProfile')}
                         </DropdownMenuItem>
                     )}
                     <DropdownMenuItem

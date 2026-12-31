@@ -25,6 +25,7 @@ import { ensureFileHasExtension } from '@/lib/file-download';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
 import { EnableAiChecking } from './enable-ai-checking';
+import { actionName } from '@/lib/action-names';
 
 interface AssessmentSubmissionsPanelProps {
     assessmentId: string;
@@ -74,11 +75,11 @@ const StatusChip = ({ status, t }: { status?: string | null; t: TFunction }) => 
     const cls = isEvaluated
         ? 'border-green-200 bg-green-100 text-green-700'
         : isEvaluating
-          ? 'border-blue-200 bg-blue-100 text-blue-700'
+          ? 'border-info-200 bg-info-50 text-info-700'
           : 'border-amber-200 bg-amber-100 text-amber-700';
     return (
         <span
-            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-2xs font-medium ${cls}`}
+            className={`inline-flex items-center rounded-full px-2 py-0.5 text-caption font-medium ${cls}`}
         >
             {label}
         </span>
@@ -352,7 +353,7 @@ const AssessmentSubmissionsPanel = ({
                                 </div>
                                 <div className="flex shrink-0 items-center gap-2">
                                     {evaluated && hasScore && (
-                                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-2xs font-semibold text-neutral-700">
+                                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                             {row.score}
                                             {maxMarksTotal > 0 ? ` / ${maxMarksTotal}` : ''}
                                         </span>
@@ -396,7 +397,7 @@ const AssessmentSubmissionsPanel = ({
                         {t('pageOfTotal', { page: page + 1, total: totalPages })}
                     </span>
                     <div className="flex gap-1">
-                        <MyButton
+                        <MyButton title={actionName('previous')}
                             buttonType="secondary"
                             scale="small"
                             onClick={() => setPage((p) => Math.max(0, p - 1))}
@@ -404,7 +405,7 @@ const AssessmentSubmissionsPanel = ({
                         >
                             <CaretLeft className="size-3.5" />
                         </MyButton>
-                        <MyButton
+                        <MyButton title={actionName('next')}
                             buttonType="secondary"
                             scale="small"
                             onClick={() => setPage((p) => p + 1)}
@@ -428,7 +429,7 @@ const AssessmentSubmissionsPanel = ({
             >
                 <div className="space-y-4">
                     <div className="space-y-1.5">
-                        <label className="text-sm font-medium text-neutral-700">
+                        <label className="text-body font-medium text-neutral-800">
                             {t('dialog.marks')}
                             {primaryQuestion && primaryQuestion.maxMarks > 0
                                 ? t('dialog.outOfMarks', { max: primaryQuestion.maxMarks })
@@ -451,9 +452,9 @@ const AssessmentSubmissionsPanel = ({
                     </div>
 
                     <div className="space-y-1.5">
-                        <label className="text-sm font-medium text-neutral-700">
+                        <label className="text-body font-medium text-neutral-800">
                             {t('dialog.remarks')}{' '}
-                            <span className="text-neutral-400">{t('dialog.optional')}</span>
+                            <span className="text-neutral-500">{t('dialog.optional')}</span>
                         </label>
                         <Textarea
                             rows={3}
@@ -464,9 +465,9 @@ const AssessmentSubmissionsPanel = ({
                     </div>
 
                     <div className="space-y-1.5">
-                        <label className="text-sm font-medium text-neutral-700">
+                        <label className="text-body font-medium text-neutral-800">
                             {t('dialog.evaluatedPdf')}{' '}
-                            <span className="text-neutral-400">{t('dialog.optional')}</span>
+                            <span className="text-neutral-500">{t('dialog.optional')}</span>
                         </label>
                         <input
                             ref={fileInputRef}

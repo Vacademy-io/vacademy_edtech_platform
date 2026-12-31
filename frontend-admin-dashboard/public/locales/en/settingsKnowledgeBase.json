@@ -11,7 +11,7 @@
         "addButton": "Add Knowledge"
     },
     "list": {
-        "emptyNoItems": "No knowledge items yet. Add your first item to make the chatbot smarter.",
+        "emptyNoItems": "No knowledge items yet. Add what the chatbot should know.",
         "emptyNoMatch": "No items match your search.",
         "inactiveBadge": "Inactive"
     },
@@ -40,7 +40,7 @@
         "tagsHint": "Comma-separated tags to help categorize and find this item.",
         "cancel": "Cancel",
         "saving": "Saving...",
-        "updateItem": "Update Item",
+        "updateItem": "Save item",
         "addItem": "Add Item"
     },
     "deleteDialog": {

@@ -1,24 +1,15 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import {
-    Bell,
-    CalendarCheck,
-    FlowArrow,
-    PencilSimple,
-    Plus,
-    UsersThree,
-} from '@phosphor-icons/react';
+import { Plus } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { SettingsQuickAccessButton } from '@/components/settings/quick-access/SettingsQuickAccessButton';
 import { SettingsTabs } from '@/routes/settings/-constants/terms';
 import { getActiveWorkflowsQuery } from '@/services/workflow-service';
 import type { CounselorPoolDTO } from '@/services/counselor-pool';
-import {
-    EmptyChart,
-    SectionCard,
-} from '@/routes/study-library/live-session/-components/dashboard/dashboard-charts';
-import { cn } from '@/lib/utils';
+import { Initials } from '@/components/design-system/initials';
+import { SectionCard } from '@/components/design-system/section-card';
+import { StatusPill } from '@/components/design-system/status-chips';
 import type { CampaignItem } from '../../-services/get-campaigns-list';
 import type { CustomFieldConfig } from '../../-utils/lead-bulk-import-utils';
 import { LinkedWorkflowsDialog } from '../audience-invite/linked-workflows-dialog';
@@ -91,10 +82,10 @@ export function ListAutomationsTab({
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                 <SectionCard
                     className="lg:col-span-2"
-                    icon={FlowArrow}
                     title={t('detail.auto.workflowsTitle')}
-                    subtitle={t('detail.auto.workflowsSub', { count: linked.length })}
-                    right={
+                    description={t('detail.auto.workflowsSub', { count: linked.length })}
+                    footer={t('detail.auto.workflowsFoot')}
+                    actions={
                         <div className="flex flex-wrap gap-2">
                             <MyButton
                                 buttonType="secondary"
@@ -109,18 +100,20 @@ export function ListAutomationsTab({
                                 onClick={() => setDialog('configure')}
                                 disable={!campaign}
                             >
-                                <Plus size={14} />
+                                <Plus size={16} />
                                 {t('detail.auto.configure')}
                             </MyButton>
                         </div>
                     }
                 >
                     {workflowsQuery.isLoading ? (
-                        <EmptyChart text={t('detail.auto.loading')} className="h-24" />
+                        <p className="text-body text-neutral-600">{t('detail.auto.loading')}</p>
                     ) : workflowsQuery.isError ? (
-                        <EmptyChart text={t('detail.auto.loadError')} className="h-24" />
+                        <p className="text-body text-neutral-600">{t('detail.auto.loadError')}</p>
                     ) : linked.length === 0 ? (
-                        <EmptyChart text={t('detail.auto.workflowsEmpty')} className="h-24" />
+                        <p className="text-body text-neutral-600">
+                            {t('detail.auto.workflowsEmpty')}
+                        </p>
                     ) : (
                         <ul className="flex flex-col divide-y divide-neutral-100">
                             {linked.map((w) => (
@@ -135,50 +128,36 @@ export function ListAutomationsTab({
                                             </span>
                                         )}
                                     </span>
-                                    <span
-                                        className={cn(
-                                            'shrink-0 rounded-full px-2 py-0.5 text-caption font-medium',
-                                            w.isSpecific
-                                                ? 'bg-primary-50 text-primary-600'
-                                                : 'bg-info-50 text-info-600'
-                                        )}
-                                    >
+                                    <StatusPill tone={w.isSpecific ? 'brand' : 'neutral'}>
                                         {w.isSpecific
                                             ? t('detail.auto.thisList')
                                             : t('detail.auto.allLists')}
-                                    </span>
+                                    </StatusPill>
                                 </li>
                             ))}
                         </ul>
                     )}
-                    <p className="mt-3 text-caption text-neutral-500">
-                        {t('detail.auto.workflowsFoot')}
-                    </p>
                 </SectionCard>
 
                 <SectionCard
-                    icon={CalendarCheck}
                     title={t('detail.auto.bookingTitle')}
-                    subtitle={t('detail.auto.bookingText')}
+                    description={t('detail.auto.bookingText')}
                 >
-                    <div className="mt-auto">
-                        <MyButton
-                            buttonType="secondary"
-                            scale="small"
-                            onClick={() => setDialog('booking')}
-                        >
-                            {t('detail.auto.bookingOpen')}
-                        </MyButton>
-                    </div>
+                    <MyButton
+                        buttonType="secondary"
+                        scale="small"
+                        onClick={() => setDialog('booking')}
+                    >
+                        {t('detail.auto.bookingOpen')}
+                    </MyButton>
                 </SectionCard>
             </div>
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <SectionCard
-                    icon={UsersThree}
                     title={t('detail.auto.poolTitle')}
-                    subtitle={pool ? pool.name : t('detail.auto.poolNone')}
-                    right={
+                    description={pool ? pool.name : t('detail.auto.poolNone')}
+                    actions={
                         <SettingsQuickAccessButton
                             settingsKey={SettingsTabs.LeadSettings}
                             label={t('detail.auto.leadSettings')}
@@ -186,9 +165,11 @@ export function ListAutomationsTab({
                     }
                 >
                     {!pool ? (
-                        <EmptyChart text={t('detail.auto.poolEmpty')} className="h-24" />
+                        <p className="text-body text-neutral-600">{t('detail.auto.poolEmpty')}</p>
                     ) : members.length === 0 ? (
-                        <EmptyChart text={t('detail.auto.poolNoMembers')} className="h-24" />
+                        <p className="text-body text-neutral-600">
+                            {t('detail.auto.poolNoMembers')}
+                        </p>
                     ) : (
                         <ul className="flex flex-col divide-y divide-neutral-100">
                             {members.map((m) => {
@@ -197,10 +178,8 @@ export function ListAutomationsTab({
                                     t('detail.auto.counsellorFallback');
                                 return (
                                     <li key={m.id} className="flex items-center gap-3 py-2">
-                                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-50 text-caption font-semibold text-primary-600">
-                                            {name.slice(0, 1).toUpperCase()}
-                                        </span>
-                                        <span className="min-w-0 flex-1 truncate text-body text-neutral-800">
+                                        <Initials name={name} className="size-8" />
+                                        <span className="min-w-0 flex-1 truncate text-body text-neutral-900">
                                             {name}
                                         </span>
                                         {m.monthly_target != null && (
@@ -218,44 +197,42 @@ export function ListAutomationsTab({
                 </SectionCard>
 
                 <SectionCard
-                    icon={Bell}
                     title={t('detail.auto.notifyTitle')}
-                    right={
+                    actions={
                         <MyButton
                             buttonType="secondary"
                             scale="small"
                             onClick={() => onEdit(STEP_NOTIFY)}
                             disable={!campaign}
                         >
-                            <PencilSimple size={14} />
                             {t('detail.auto.edit')}
                         </MyButton>
                     }
                 >
                     <dl className="flex flex-col gap-3">
                         <div>
-                            <dt className="text-caption text-neutral-500">
+                            <dt className="text-caption text-neutral-600">
                                 {t('detail.auto.teamNotify')}
                             </dt>
-                            <dd className="break-words text-body text-neutral-800">
+                            <dd className="break-words text-body text-neutral-900">
                                 {emails.length ? emails.join(', ') : t('detail.none')}
                             </dd>
                         </div>
                         <div>
-                            <dt className="text-caption text-neutral-500">
+                            <dt className="text-caption text-neutral-600">
                                 {t('detail.auto.respondentEmail')}
                             </dt>
-                            <dd className="text-body text-neutral-800">
+                            <dd className="text-body text-neutral-900">
                                 {campaign?.send_respondent_email
                                     ? t('detail.auto.on')
                                     : t('detail.auto.off')}
                             </dd>
                         </div>
                         <div>
-                            <dt className="text-caption text-neutral-500">
+                            <dt className="text-caption text-neutral-600">
                                 {t('detail.auto.initialScore')}
                             </dt>
-                            <dd className="text-body text-neutral-800">
+                            <dd className="text-body text-neutral-900">
                                 {campaign?.default_initial_score ?? t('detail.none')}
                             </dd>
                         </div>

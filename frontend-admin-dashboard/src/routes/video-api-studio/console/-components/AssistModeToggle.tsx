@@ -1,4 +1,5 @@
-import { Sparkle, Lightning } from '@phosphor-icons/react';
+import { Lightning } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
@@ -35,7 +36,7 @@ export function AssistModeToggle({ assistModeEnabled, onAssistModeChange, disabl
                             : 'text-muted-foreground hover:text-foreground'
                     )}
                 >
-                    <Sparkle className="size-3.5" />
+                    <AiMark className="size-3.5" />
                     {t('options.assist')}
                 </button>
                 <button

@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
 import { OrganizationOnboardingProps } from '..';
-import { OnboardingFrame } from '@/svgs';
 import { z } from 'zod';
 import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -9,7 +8,7 @@ import { MyInput } from '@/components/design-system/input';
 import SelectField from '@/components/design-system/select-field';
 import { InstituteType } from '@/constants/dummy-data';
 import { MyButton } from '@/components/design-system/button';
-import { PencilSimpleLine } from '@phosphor-icons/react';
+import { Buildings, UploadSimple } from '@phosphor-icons/react';
 import { FileUploadComponent } from '@/components/design-system/file-upload';
 import { SIGNUP_FORM_ID, UploadFileInS3Public } from '../../-services/signup-services';
 import useOrganizationStore from '../-zustand-store/step1OrganizationZustand';
@@ -82,45 +81,47 @@ const Step1OrganizationSetup: React.FC<OrganizationOnboardingProps> = ({
     return (
         <FormProvider {...form}>
             <form>
-                <div className="flex flex-col items-center justify-center gap-4 lg:gap-8">
-                    {/* prettier-ignore */}
-                    <h1 className="text-xl lg:text-[1.6rem]">{t('heading')}</h1>{/* design-lint-ignore: existing size */}
-                    <div className="relative">
+                <div className="flex w-full flex-col gap-5">
+                    <h1 className="text-balance text-h1 text-neutral-900">{t('heading')}</h1>
+                    <div className="flex items-center gap-4">
                         {form.getValues('profilePictureUrl') ? (
                             <img
                                 src={form.getValues('profilePictureUrl')}
                                 alt={t('logoAlt')}
-                                className="size-32 rounded-full lg:size-52"
+                                className="size-20 shrink-0 rounded-lg border border-neutral-200 object-contain p-1"
                             />
                         ) : (
-                            <div className="rounded-full object-cover">
-                                <OnboardingFrame className="mt-4" />
-                            </div>
+                            <span className="flex size-20 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-500">
+                                <Buildings size={28} />
+                            </span>
                         )}
-                        <FileUploadComponent
-                            fileInputRef={fileInputRef}
-                            onFileSubmit={handleFileSubmit}
-                            control={form.control}
-                            name="instituteProfilePic"
-                            acceptedFileTypes="image/*" // Optional - remove this line to accept all files
-                        />
-                        <MyButton
-                            type="button"
-                            onClick={() => fileInputRef.current?.click()}
-                            disabled={isUploading}
-                            buttonType="secondary"
-                            layoutVariant="icon"
-                            scale="small"
-                            className="absolute bottom-0 right-0 bg-white"
-                        >
-                            <PencilSimpleLine />
-                        </MyButton>
+                        <div className="flex flex-col items-start gap-1">
+                            <FileUploadComponent
+                                fileInputRef={fileInputRef}
+                                onFileSubmit={handleFileSubmit}
+                                control={form.control}
+                                name="instituteProfilePic"
+                                acceptedFileTypes="image/*" // Optional - remove this line to accept all files
+                            />
+                            <MyButton
+                                type="button"
+                                buttonType="secondary"
+                                onClick={() => fileInputRef.current?.click()}
+                                disabled={isUploading}
+                            >
+                                <UploadSimple className="size-4" />
+                                {form.getValues('profilePictureUrl')
+                                    ? t('changeLogo')
+                                    : t('addLogo')}
+                            </MyButton>
+                            <p className="text-caption text-neutral-600">{t('logoHint')}</p>
+                        </div>
                     </div>
                     <FormField
                         control={form.control}
                         name="instituteName"
                         render={({ field: { onChange, value, ...field } }) => (
-                            <FormItem className="w-full max-w-sm">
+                            <FormItem className="w-full">
                                 <FormControl>
                                     <MyInput
                                         inputType="text"
@@ -132,33 +133,31 @@ const Step1OrganizationSetup: React.FC<OrganizationOnboardingProps> = ({
                                         size="large"
                                         label={t('instituteNameLabel')}
                                         {...field}
-                                        className="w-full"
+                                        className="h-10 w-full"
                                     />
                                 </FormControl>
                             </FormItem>
                         )}
                     />
-                    <div className="w-full max-w-sm">
-                        <SelectField
-                            label={t('instituteTypeLabel')}
-                            name="instituteType"
-                            options={InstituteType.map((option, index) => ({
-                                value: option,
-                                label: option,
-                                _id: index,
-                            }))}
-                            control={form.control}
-                            className="w-full"
-                            required
-                        />
-                    </div>
+                    <SelectField
+                        label={t('instituteTypeLabel')}
+                        name="instituteType"
+                        options={InstituteType.map((option, index) => ({
+                            value: option,
+                            label: option,
+                            _id: index,
+                        }))}
+                        control={form.control}
+                        className="w-full sm:w-full"
+                        required
+                    />
                     <MyButton
                         type="button"
                         scale="large"
                         buttonType="primary"
                         layoutVariant="default"
                         onClick={form.handleSubmit(onSubmit)}
-                        className="mt-4"
+                        className="h-10 w-full"
                         disable={!isValid}
                     >
                         {t('continue')}

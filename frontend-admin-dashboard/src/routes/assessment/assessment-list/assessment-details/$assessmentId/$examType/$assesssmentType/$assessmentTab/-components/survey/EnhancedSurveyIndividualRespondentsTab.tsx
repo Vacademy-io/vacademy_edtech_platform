@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CircleNotch, CaretLeft, CaretRight, CheckCircle, XCircle, Clock, Eye, EyeSlash } from '@phosphor-icons/react';
 import { useEnhancedSurveyRespondents } from './hooks/useEnhancedSurveyData';
 import { useBatchNames } from './hooks/useBatchNames';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface EnhancedSurveyIndividualRespondentsTabProps {
   assessmentId: string;
@@ -16,12 +16,12 @@ interface EnhancedSurveyIndividualRespondentsTabProps {
 }
 
 const buildQuestionTypeMap = (t: TFunction): Record<string, { label: string; className: string }> => ({
-  'MCQS': { label: t('questionType.mcqs'), className: 'bg-blue-100 text-blue-800 border-blue-200' },
-  'MCQM': { label: t('questionType.mcqm'), className: 'bg-green-100 text-green-800 border-green-200' },
-  'TRUE_FALSE': { label: t('questionType.trueFalse'), className: 'bg-purple-100 text-purple-800 border-purple-200' },
-  'NUMERIC': { label: t('questionType.numeric'), className: 'bg-orange-100 text-orange-800 border-orange-200' },
-  'ONE_WORD': { label: t('questionType.oneWord'), className: 'bg-pink-100 text-pink-800 border-pink-200' },
-  'LONG_ANSWER': { label: t('questionType.longAnswer'), className: 'bg-indigo-100 text-indigo-800 border-indigo-200' },
+  'MCQS': { label: t('questionType.mcqs'), className: 'bg-neutral-100 text-neutral-700 border-neutral-200' },
+  'MCQM': { label: t('questionType.mcqm'), className: 'bg-neutral-100 text-neutral-700 border-neutral-200' },
+  'TRUE_FALSE': { label: t('questionType.trueFalse'), className: 'bg-neutral-100 text-neutral-700 border-neutral-200' },
+  'NUMERIC': { label: t('questionType.numeric'), className: 'bg-neutral-100 text-neutral-700 border-neutral-200' },
+  'ONE_WORD': { label: t('questionType.oneWord'), className: 'bg-neutral-100 text-neutral-700 border-neutral-200' },
+  'LONG_ANSWER': { label: t('questionType.longAnswer'), className: 'bg-neutral-100 text-neutral-700 border-neutral-200' },
 });
 
 export const EnhancedSurveyIndividualRespondentsTab: React.FC<EnhancedSurveyIndividualRespondentsTabProps> = ({
@@ -120,7 +120,7 @@ export const EnhancedSurveyIndividualRespondentsTab: React.FC<EnhancedSurveyIndi
 
   const getQuestionTypeBadge = (questionType: string) => {
     const typeMap = buildQuestionTypeMap(t);
-    return typeMap[questionType] || { label: questionType, className: 'bg-gray-100 text-gray-800 border-gray-200' };
+    return typeMap[questionType] || { label: questionType, className: 'bg-neutral-100 text-neutral-700 border-gray-200' };
   };
 
   const formatUserAnswer = (response: any) => {
@@ -207,7 +207,7 @@ export const EnhancedSurveyIndividualRespondentsTab: React.FC<EnhancedSurveyIndi
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4">
           <div>
-            <h2 className="text-2xl font-bold text-gray-900">
+            <h2 className="text-2xl font-semibold text-gray-900">
               {currentRespondent.name}
             </h2>
             <p className="text-sm text-gray-600">{currentRespondent.email}</p>
@@ -221,7 +221,7 @@ export const EnhancedSurveyIndividualRespondentsTab: React.FC<EnhancedSurveyIndi
             <Badge className="bg-green-100 text-green-800 border-green-200">
               {t('header.correctCount', { correct: currentRespondent.correctAnswers, total: currentRespondent.totalQuestions })}
             </Badge>
-            <Badge className="bg-blue-100 text-blue-800 border-blue-200">
+            <Badge className="bg-info-50 text-info-700 border-info-200">
               {t('header.accuracy', { value: currentRespondent.accuracy.toFixed(1) })}
             </Badge>
           </div>
@@ -271,25 +271,21 @@ export const EnhancedSurveyIndividualRespondentsTab: React.FC<EnhancedSurveyIndi
           const typeBadge = getQuestionTypeBadge(response.questionType);
 
           return (
-            <Card key={response.questionId} className="h-fit">
-              <CardHeader>
-                <div className="flex items-start justify-between gap-2">
-                  <CardTitle className="text-lg font-semibold flex-1">
-                    {t('question.numberedTitle', { order: response.questionOrder, content: response.questionContent })}
-                  </CardTitle>
-                  <div className="flex items-center gap-2">
-                    <Badge className={typeBadge.className}>
-                      {typeBadge.label}
-                    </Badge>
-                    {response.isCorrect ? (
-                      <CheckCircle className="h-5 w-5 text-green-500" />
-                    ) : (
-                      <XCircle className="h-5 w-5 text-red-500" />
-                    )}
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
+            <SectionCard
+                key={response.questionId}
+                title={t('question.numberedTitle', { order: response.questionOrder, content: response.questionContent })}
+                actions={<div className="flex items-center gap-2">
+                      <Badge className={typeBadge.className}>
+                        {typeBadge.label}
+                      </Badge>
+                      {response.isCorrect ? (
+                        <CheckCircle className="h-5 w-5 text-green-500" />
+                      ) : (
+                        <XCircle className="h-5 w-5 text-red-500" />
+                      )}
+                    </div>}
+                className="h-fit"
+            >
                 <div className="space-y-4">
                   {/* User Answer */}
                   <div>
@@ -339,7 +335,7 @@ export const EnhancedSurveyIndividualRespondentsTab: React.FC<EnhancedSurveyIndi
                                   ? 'bg-green-100 border-green-300 text-green-800'
                                   : 'bg-red-100 border-red-300 text-red-800'
                                 : option.isCorrect
-                                  ? 'bg-blue-100 border-blue-300 text-blue-800'
+                                  ? 'bg-info-50 border-info-200 text-info-700'
                                   : 'bg-gray-50 border-gray-200 text-gray-700'
                             }`}
                           >
@@ -366,8 +362,7 @@ export const EnhancedSurveyIndividualRespondentsTab: React.FC<EnhancedSurveyIndi
                     <span>{t('question.questionNumber', { order: response.questionOrder })}</span>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+              </SectionCard>
           );
         }) || (
           <div className="col-span-2 text-center py-8">

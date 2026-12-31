@@ -8,33 +8,16 @@
  */
 
 import type { TFunction } from 'i18next';
+import { formatTime, formatDate } from '@/lib/formatters';
 
 const isValid = (d: Date) => !Number.isNaN(d.getTime());
-
-/** Day number, e.g. "14". */
-export function dayOfMonth(epochMillis?: number | null): string {
-    if (!epochMillis) return '–';
-    const d = new Date(epochMillis);
-    return isValid(d) ? String(d.getDate()) : '–';
-}
-
-/**
- * Short month, upper-cased for the date block, e.g. "AUG". `language` should be
- * the caller's `i18n.language` so the month name follows the app's chosen
- * locale rather than silently falling back to the browser's own locale.
- */
-export function shortMonth(epochMillis?: number | null, language?: string): string {
-    if (!epochMillis) return '';
-    const d = new Date(epochMillis);
-    return isValid(d) ? d.toLocaleString(language, { month: 'short' }).toUpperCase() : '';
-}
 
 /** Time only, e.g. "2:30 PM" — no seconds. Pass `i18n.language` for `language`. */
 export function timeOfDay(epochMillis?: number | null, language?: string): string {
     if (!epochMillis) return '';
     const d = new Date(epochMillis);
     return isValid(d)
-        ? d.toLocaleTimeString(language, { hour: 'numeric', minute: '2-digit' })
+        ? formatTime(d)
         : '';
 }
 
@@ -47,12 +30,7 @@ export function dayAndMonth(epochMillis?: number | null, language?: string): str
     const d = new Date(epochMillis);
     if (!isValid(d)) return '';
     const sameYear = d.getFullYear() === new Date().getFullYear();
-    return d.toLocaleDateString(language, {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-        ...(sameYear ? {} : { year: 'numeric' }),
-    });
+    return formatDate(d, { weekday: 'short', year: sameYear ? undefined : 'numeric' });
 }
 
 /**

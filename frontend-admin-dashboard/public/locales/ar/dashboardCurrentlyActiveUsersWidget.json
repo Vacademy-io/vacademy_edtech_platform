@@ -10,7 +10,8 @@
         "moreUsers_two": "+{{count}} مستخدمان إضافيان متصلان",
         "moreUsers_few": "+{{count}} مستخدمين إضافيين متصلين",
         "moreUsers_many": "+{{count}} مستخدمًا إضافيًا متصلًا",
-        "moreUsers_other": "+{{count}} مستخدم إضافي متصل"
+        "moreUsers_other": "+{{count}} مستخدم إضافي متصل",
+        "since": "منذ {{time}}"
     },
     "error": {
         "message": "فشل تحميل المستخدمين النشطين"

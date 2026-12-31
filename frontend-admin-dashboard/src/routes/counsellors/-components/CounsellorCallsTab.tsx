@@ -71,7 +71,7 @@ export function CounsellorCallsTab({ instituteId, counsellorUserId }: Props) {
     }
     if (calls.length === 0) {
         return (
-            <div className="flex flex-col items-center gap-2 rounded-md border border-dashed border-neutral-300 p-6 text-center text-subtitle text-neutral-500">
+            <div className="flex flex-col items-center gap-2 p-6 text-center text-subtitle text-neutral-500">
                 <Phone size={20} className="text-neutral-400" />
                 {t('empty')}
             </div>

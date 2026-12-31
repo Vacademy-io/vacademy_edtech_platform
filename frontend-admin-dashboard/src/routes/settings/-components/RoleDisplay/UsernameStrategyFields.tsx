@@ -70,7 +70,10 @@ export function UsernameStrategyFields({ signup, onChange }: UsernameStrategyFie
                     value={strategy}
                     onValueChange={(v) => set({ usernameStrategy: v as UsernameStrategy })}
                 >
-                    <SelectTrigger className="h-8 w-48 text-xs">
+                    <SelectTrigger
+                        aria-label={t('loginSignup.usernameStrategy')}
+                        className="h-8 w-48 text-xs"
+                    >
                         <SelectValue placeholder={t('loginSignup.selectStrategy')} />
                     </SelectTrigger>
                     <SelectContent>
@@ -93,7 +96,10 @@ export function UsernameStrategyFields({ signup, onChange }: UsernameStrategyFie
                         onValueChange={(v) => set({ usernameCustomFieldId: v })}
                         disabled={customFieldsQuery.isLoading}
                     >
-                        <SelectTrigger className="h-8 w-48 text-xs">
+                        <SelectTrigger
+                            aria-label={t('loginSignup.usernameField')}
+                            className="h-8 w-48 text-xs"
+                        >
                             <SelectValue
                                 placeholder={
                                     customFieldsQuery.isLoading
@@ -149,6 +155,7 @@ export function UsernameStrategyFields({ signup, onChange }: UsernameStrategyFie
 
             <div className="flex flex-wrap items-center gap-3 pl-4">
                 <Switch
+                    aria-label={t('loginSignup.usernameApplyToAll')}
                     checked={!!signup.usernameApplyToAll}
                     onCheckedChange={(checked) => set({ usernameApplyToAll: checked })}
                     disabled={strategy === 'manual'}
@@ -162,6 +169,7 @@ export function UsernameStrategyFields({ signup, onChange }: UsernameStrategyFie
             {signup.usernameApplyToAll && strategy !== 'manual' && strategy !== 'random' && (
                 <div className="flex flex-wrap items-center gap-3 pl-8">
                     <Switch
+                        aria-label={t('loginSignup.usernameOverrideTyped')}
                         checked={!!signup.usernameOverrideTyped}
                         onCheckedChange={(checked) => set({ usernameOverrideTyped: checked })}
                     />

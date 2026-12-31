@@ -2,11 +2,11 @@
     "to": "до",
     "loading": "Загрузка...",
     "statusFilters": {
-        "all": "ВСЕ",
-        "completed": "ЗАВЕРШЕНЫ",
-        "failed": "С ОШИБКОЙ",
-        "processing": "ВЫПОЛНЯЮТСЯ",
-        "pending": "В ОЖИДАНИИ"
+        "all": "Все",
+        "completed": "Завершены",
+        "failed": "С ошибкой",
+        "processing": "Выполняются",
+        "pending": "В ожидании"
     },
     "table": {
         "started": "Начато",

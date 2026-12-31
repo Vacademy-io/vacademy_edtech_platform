@@ -173,7 +173,7 @@ export const BasketPricingEditor = ({ value, courses, onChange }: Props) => {
                             onClick={() => set({ pricingBasis: option })}
                             className={`w-full rounded border p-2 text-start ${
                                 active
-                                    ? 'border-primary-400 bg-primary-50'
+                                    ? 'border-primary-300 bg-primary-50'
                                     : 'border-neutral-200 bg-white'
                             }`}
                         >
@@ -210,7 +210,7 @@ export const BasketPricingEditor = ({ value, courses, onChange }: Props) => {
                         already had.
                     </p>
                     {tiers.length === 0 && (
-                        <p className="text-2xs text-neutral-400">
+                        <p className="text-2xs text-neutral-500">
                             No tiers yet — every basket pays full {courseLower} price.
                         </p>
                     )}
@@ -339,7 +339,7 @@ export const BasketPricingEditor = ({ value, courses, onChange }: Props) => {
                                     </p>
                                 )}
                                 {!noCondition && !impossibleBand && base > 0 && (
-                                    <p className="text-2xs text-neutral-400">
+                                    <p className="text-2xs text-neutral-500">
                                         {count} × {typicalPrice} = {Math.round(base)} &rarr;{' '}
                                         <strong className="text-neutral-600">
                                             {Math.round(base - off)}
@@ -420,7 +420,7 @@ export const BasketPricingEditor = ({ value, courses, onChange }: Props) => {
 
                     <div className="flex items-center gap-2 pt-1">
                         <span className="w-24 shrink-0 text-2xs text-neutral-500">Each extra</span>
-                        <Input
+                        <Input aria-label="Price by number of subjects"
                             type="number"
                             min={0}
                             value={value.ladder?.perExtra ?? 0}
@@ -429,7 +429,7 @@ export const BasketPricingEditor = ({ value, courses, onChange }: Props) => {
                             }
                             className="h-8 w-24"
                         />
-                        <span className="text-2xs text-neutral-400">
+                        <span className="text-2xs text-neutral-500">
                             beyond {prices.length} — e.g. {prices.length + 2} subjects ={' '}
                             {ladderAt(prices.length + 2)}
                         </span>
@@ -462,7 +462,7 @@ export const BasketPricingEditor = ({ value, courses, onChange }: Props) => {
                             onClick={() => set({ ladderScope: scope })}
                             className={`w-full rounded border p-2 text-start ${
                                 active
-                                    ? 'border-primary-400 bg-primary-50'
+                                    ? 'border-primary-300 bg-primary-50'
                                     : 'border-neutral-200 bg-white'
                             }`}
                         >
@@ -477,7 +477,7 @@ export const BasketPricingEditor = ({ value, courses, onChange }: Props) => {
                         </button>
                     );
                 })}
-                <p className="text-2xs text-neutral-400">
+                <p className="text-2xs text-neutral-500">
                     Full packs and combos always stay per class — a &ldquo;full grade pack&rdquo;
                     only means something within one grade.
                 </p>
@@ -486,7 +486,7 @@ export const BasketPricingEditor = ({ value, courses, onChange }: Props) => {
             {/* ── Full-pack prices ───────────────────────────────────────────── */}
             <div className="space-y-2 border-t border-neutral-200 pt-3">
                 <Label className="text-xs">Full pack price</Label>
-                <p className="text-2xs text-neutral-400">
+                <p className="text-2xs text-neutral-500">
                     Charged only when a visitor picks <em>every</em> subject in their group. Keyed
                     by how many that is.
                 </p>
@@ -504,7 +504,7 @@ export const BasketPricingEditor = ({ value, courses, onChange }: Props) => {
                             }
                             className="h-8 w-24"
                         />
-                        <span className="text-2xs text-neutral-400">
+                        <span className="text-2xs text-neutral-500">
                             ladder would be {ladderAt(Number(count))}
                         </span>
                         <button
@@ -538,7 +538,7 @@ export const BasketPricingEditor = ({ value, courses, onChange }: Props) => {
             {/* ── Groups ─────────────────────────────────────────────────────── */}
             <div className="space-y-2 border-t border-neutral-200 pt-3">
                 <Label className="text-xs">Groups</Label>
-                <p className="text-2xs text-neutral-400">
+                <p className="text-2xs text-neutral-500">
                     Usually one per class. The basket is split by group and each priced on its own,
                     so a parent buying for two children pays for two children. Leave empty to price
                     the whole basket together.
@@ -609,7 +609,7 @@ export const BasketPricingEditor = ({ value, courses, onChange }: Props) => {
                                     }
                                     className="h-7 w-24"
                                 />
-                                <span className="text-2xs text-neutral-400">
+                                <span className="text-2xs text-neutral-500">
                                     charged when all {group.levels?.length || 0} are taken
                                 </span>
                             </div>
@@ -626,7 +626,7 @@ export const BasketPricingEditor = ({ value, courses, onChange }: Props) => {
                             {open && (
                                 <div className="mt-2 max-h-48 space-y-1 overflow-y-auto border-t pt-2">
                                     {levelNames.length === 0 && (
-                                        <p className="text-2xs text-neutral-400">
+                                        <p className="text-2xs text-neutral-500">
                                             No {coursesLower} on this page yet — add them in the{' '}
                                             {coursesTerm} tab.
                                         </p>
@@ -670,7 +670,7 @@ export const BasketPricingEditor = ({ value, courses, onChange }: Props) => {
             {/* ── Combos ─────────────────────────────────────────────────────── */}
             <div className="space-y-2 border-t border-neutral-200 pt-3">
                 <Label className="text-xs">Combos</Label>
-                <p className="text-2xs text-neutral-400">
+                <p className="text-2xs text-neutral-500">
                     A fixed price for one exact set of {coursesLower}, matched inside a group.
                     Chosen by {courseLower} rather than level, so a single combo covers every class.
                 </p>

@@ -14,6 +14,7 @@ import {
     FileCsv,
 } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 interface CertificateStudentSidebarProps {
     student: CertificateStudentData | null;
@@ -28,8 +29,8 @@ export const CertificateStudentSidebar = ({ student, session }: CertificateStude
             <SidebarContent className="p-0">
                 <div className="flex h-full items-center justify-center p-6">
                     <div className="text-center">
-                        <div className="mx-auto mb-3 w-fit rounded-full bg-neutral-100 p-3">
-                            <User className="size-5 text-neutral-400" />
+                        <div className="mx-auto mb-3 w-fit rounded-full bg-neutral-100 p-3 text-neutral-600">
+                            <User className="size-5" />
                         </div>
                         <p className="text-sm text-neutral-500">{t('selectStudentPrompt')}</p>
                     </div>
@@ -58,8 +59,8 @@ export const CertificateStudentSidebar = ({ student, session }: CertificateStude
         className?: string;
     }) => (
         <div className={cn('flex items-start gap-3 rounded-lg p-3', className)}>
-            <div className="mt-0.5 rounded-md bg-neutral-100 p-1.5">
-                <Icon className="size-3.5 text-neutral-600" />
+            <div className="mt-0.5 rounded-md bg-neutral-100 p-1.5 text-neutral-600">
+                <Icon className="size-3.5" />
             </div>
             <div className="min-w-0 flex-1">
                 <p className="mb-1 text-xs font-medium text-neutral-500">{label}</p>
@@ -74,10 +75,10 @@ export const CertificateStudentSidebar = ({ student, session }: CertificateStude
         <SidebarContent className="p-0">
             <div className="flex h-full flex-col">
                 {/* Header */}
-                <SidebarHeader className="border-b border-neutral-200 bg-gradient-to-r from-blue-50 to-blue-100/50 p-4">
+                <SidebarHeader className="border-b border-neutral-200 bg-neutral-50 p-4">
                     <div className="flex items-center gap-3">
-                        <div className="rounded-lg bg-blue-100 p-2">
-                            <User className="size-5 text-blue-600" />
+                        <div className="rounded-lg bg-neutral-100 p-2 text-neutral-600">
+                            <User className="size-5" />
                         </div>
                         <div className="min-w-0 flex-1">
                             <h3 className="truncate font-semibold text-neutral-700">
@@ -131,7 +132,7 @@ export const CertificateStudentSidebar = ({ student, session }: CertificateStude
                                 <FileCsv className="size-4" />
                                 {t('dynamicData')}
                                 {dynamicFields.length > 0 && (
-                                    <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-700">
+                                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                         {t('dynamicFieldsCount', { count: dynamicFields.length })}
                                     </span>
                                 )}
@@ -151,7 +152,7 @@ export const CertificateStudentSidebar = ({ student, session }: CertificateStude
                                         return (
                                             <div
                                                 key={key}
-                                                className="flex items-start gap-3 rounded-lg border border-blue-100 bg-blue-50 p-3"
+                                                className="flex items-start gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3"
                                             >
                                                 <div
                                                     className={cn(
@@ -159,8 +160,8 @@ export const CertificateStudentSidebar = ({ student, session }: CertificateStude
                                                         isNumber
                                                             ? 'bg-green-100'
                                                             : isDate
-                                                              ? 'bg-purple-100'
-                                                              : 'bg-blue-100'
+                                                              ? 'bg-neutral-100'
+                                                              : 'bg-info-50'
                                                     )}
                                                 >
                                                     <div
@@ -169,19 +170,19 @@ export const CertificateStudentSidebar = ({ student, session }: CertificateStude
                                                             isNumber
                                                                 ? 'bg-green-600'
                                                                 : isDate
-                                                                  ? 'bg-purple-600'
-                                                                  : 'bg-blue-600'
+                                                                  ? 'bg-neutral-400'
+                                                                  : 'bg-info-500'
                                                         )}
                                                     />
                                                 </div>
                                                 <div className="min-w-0 flex-1">
-                                                    <p className="mb-1 text-xs font-medium capitalize text-blue-700">
+                                                    <p className="mb-1 text-xs font-medium capitalize text-neutral-900">
                                                         {key.replace(/_/g, ' ')}
                                                     </p>
-                                                    <p className="break-words text-sm text-blue-800">
+                                                    <p className="break-words text-sm text-neutral-700">
                                                         {value?.toString() || t('empty')}
                                                     </p>
-                                                    <p className="mt-1 text-xs text-blue-600">
+                                                    <p className="mt-1 text-xs text-neutral-700">
                                                         {t('typeLabel', {
                                                             type: isNumber
                                                                 ? t('typeNumber')
@@ -196,32 +197,22 @@ export const CertificateStudentSidebar = ({ student, session }: CertificateStude
                                     })}
                                 </div>
                             ) : csvData ? (
-                                <div className="py-6 text-center">
-                                    <div className="mx-auto mb-2 w-fit rounded-full bg-neutral-100 p-2">
-                                        <FileCsv className="size-4 text-neutral-400" />
-                                    </div>
-                                    <p className="text-xs text-neutral-500">
-                                        {t('noDynamicFields')}
-                                    </p>
-                                </div>
+                                <EmptyState
+                                    compact
+                                    title={t('noDynamicFields')}
+                                />
                             ) : (
-                                <div className="py-6 text-center">
-                                    <div className="mx-auto mb-2 w-fit rounded-full bg-yellow-100 p-2">
-                                        <FileCsv className="size-4 text-yellow-600" />
-                                    </div>
-                                    <p className="mb-1 text-xs font-medium text-yellow-700">
-                                        {t('noCsvData')}
-                                    </p>
-                                    <p className="text-xs text-neutral-500">
-                                        {t('studentNotFoundInCsv')}
-                                    </p>
-                                </div>
+                                <EmptyState
+                                    compact
+                                    title={t('noCsvData')}
+                                    description={t('studentNotFoundInCsv')}
+                                />
                             )}
                         </div>
                     )}
 
                     {/* Data Summary */}
-                    <div className="rounded-lg bg-gradient-to-br from-neutral-50 to-neutral-100 p-4">
+                    <div className="rounded-lg bg-neutral-50 p-4">
                         <h5 className="mb-2 text-xs font-semibold text-neutral-600">
                             {t('dataSummary')}
                         </h5>

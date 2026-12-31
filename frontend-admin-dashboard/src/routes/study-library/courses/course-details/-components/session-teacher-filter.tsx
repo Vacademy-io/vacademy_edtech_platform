@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, FunnelSimple } from '@phosphor-icons/react';
+import { FunnelSimple } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { MyButton } from '@/components/design-system/button';
@@ -12,6 +12,7 @@ import {
     CommandList,
 } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { OptionTick } from '@/components/design-system/option-tick';
 
 export type SessionTeacher = {
     id: string;
@@ -110,12 +111,12 @@ export function SessionTeacherFilter({
                     onKeyDown={keepKeysHere}
                     className={cn(
                         'relative size-7 shrink-0 rounded-md',
-                        active && 'border-primary-400 bg-primary-50 text-primary-500'
+                        active && 'border-primary-300 bg-primary-50 text-primary-700'
                     )}
                 >
                     <FunnelSimple className="size-4" weight={active ? 'bold' : 'regular'} />
                     {active && (
-                        <span className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-primary-500 text-2xs font-semibold leading-none text-white">
+                        <span className="absolute -end-1 -top-1 flex size-4 items-center justify-center rounded-full bg-primary-500 text-2xs font-semibold leading-none text-primary-foreground">
                             {selected.length}
                         </span>
                     )}
@@ -156,19 +157,10 @@ export function SessionTeacherFilter({
                                         keywords={[t.email]}
                                         onSelect={() => toggle(t.id)}
                                     >
-                                        <span
-                                            className={cn(
-                                                'mr-2 flex size-4 shrink-0 items-center justify-center rounded-sm border',
-                                                isOn
-                                                    ? 'border-primary-500 bg-primary-500 text-white'
-                                                    : 'border-gray-300'
-                                            )}
-                                        >
-                                            {isOn && <Check className="size-3" weight="bold" />}
-                                        </span>
+                                        <OptionTick checked={isOn} className="me-2" />
                                         <span className="flex min-w-0 flex-col">
                                             <span className="truncate">{t.name}</span>
-                                            <span className="text-caption text-neutral-400">
+                                            <span className="text-caption text-neutral-500">
                                                 {t.sessionCount}{' '}
                                                 {sessionTermPlural.toLocaleLowerCase()}
                                             </span>

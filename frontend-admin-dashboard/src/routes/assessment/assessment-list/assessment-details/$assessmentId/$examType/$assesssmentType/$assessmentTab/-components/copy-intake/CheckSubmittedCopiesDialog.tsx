@@ -9,9 +9,9 @@ import {
     FileX,
     Files,
     Info,
-    Sparkle,
     WarningCircle,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -207,7 +207,7 @@ export const CheckSubmittedCopiesDialog = ({
                         <Row
                             icon={
                                 toCheck > 0 ? (
-                                    <Sparkle size={18} weight="fill" className="text-primary-500" />
+                                    <AiMark size={18} className="text-primary-500" />
                                 ) : (
                                     <FileX size={18} className="text-neutral-400" />
                                 )
@@ -225,7 +225,7 @@ export const CheckSubmittedCopiesDialog = ({
                 {typedAnswersCheckedFromRow && p && p.no_copy > 0 && (
                     <p
                         role="note"
-                        className="flex items-start gap-2 rounded-md border border-info-200 bg-info-50 p-3 text-sm text-info-700"
+                        className="flex items-start gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-700"
                     >
                         <Info size={18} className="mt-px shrink-0" />
                         {t('submitted.typedFromRowMenu')}

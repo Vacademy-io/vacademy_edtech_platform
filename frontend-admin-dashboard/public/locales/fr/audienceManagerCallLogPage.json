@@ -2,7 +2,7 @@
     "header": {
         "navTitle": "Journal des appels",
         "title": "Journal des appels",
-        "subtitle": "Chaque appel de votre équipe — IA et humain, entrant et sortant, tous fournisseurs confondus. Filtrez, qualifiez et exportez.",
+        "subtitle": "Tous les appels passés ou reçus par votre équipe et vos agents IA.",
         "callingSettings": "Paramètres d'appel",
         "refresh": "Actualiser"
     },

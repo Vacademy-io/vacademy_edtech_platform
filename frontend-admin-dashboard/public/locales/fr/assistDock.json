@@ -20,8 +20,6 @@
     "noTutorialsForThisPage": "Aucun tutoriel pour cette page pour le moment.",
     "assistantFab": {
         "label": "Ouvrir le {{chatbotName}}",
-        "tooltip": "Demander au {{chatbotName}}",
-        "hint": "Demander à l’assistant",
-        "dismissHint": "Masquer l’astuce"
+        "tooltip": "Demander au {{chatbotName}}"
     }
 }

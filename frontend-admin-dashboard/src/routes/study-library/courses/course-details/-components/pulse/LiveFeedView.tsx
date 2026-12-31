@@ -7,6 +7,7 @@ import { MyButton } from '@/components/design-system/button';
 import { pulseFeedQueryOptions } from '../../-services/pulse-services';
 import type { PulseFeedEvent } from '../../-types/pulse-types';
 import { LiveStatusLine, PulseMessage, slideIconFor } from './pulse-shared';
+import { formatTime } from '@/lib/formatters';
 
 const VERB_KEYS: Record<string, string> = {
     SUBMITTED_ASSIGNMENT: 'verbs.submitted',
@@ -25,7 +26,7 @@ function toneFor(event: PulseFeedEvent): string {
 }
 
 function formatClock(epochMs: number, language: string): string {
-    return new Date(epochMs).toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit' });
+    return formatTime(epochMs);
 }
 
 function EventRow({ event, t }: { event: PulseFeedEvent; t: TFunction }) {
@@ -34,7 +35,7 @@ function EventRow({ event, t }: { event: PulseFeedEvent; t: TFunction }) {
     const verb = t(VERB_KEYS[event.eventType] ?? 'verbs.updated');
     return (
         <div className="flex items-baseline gap-3 border-b border-neutral-100 px-4 py-2.5 last:border-b-0">
-            <time className="w-12 shrink-0 text-xs tabular-nums text-neutral-400">
+            <time className="w-12 shrink-0 text-xs tabular-nums text-neutral-500">
                 {formatClock(event.occurredAtEpoch, i18n.language)}
             </time>
             <Icon size={15} className="shrink-0 translate-y-0.5 text-neutral-400" />
@@ -69,7 +70,7 @@ export default function LiveFeedView({ batchId, active }: { batchId: string; act
 
     if (isError) {
         return (
-            <div className="rounded-lg border border-neutral-200 bg-white shadow-sm">
+            <div className="rounded-lg border border-neutral-200 bg-white">
                 <PulseMessage
                     tone="danger"
                     title={t('loadError')}
@@ -89,12 +90,12 @@ export default function LiveFeedView({ batchId, active }: { batchId: string; act
         <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
                 <LiveStatusLine secondsSinceFetch={secondsSinceFetch} isFetching={isFetching} />
-                <p className="text-xs text-neutral-400">
+                <p className="text-xs text-neutral-500">
                     {t('windowSummary', { count: data?.windowMinutes ?? 15 })}
                 </p>
             </div>
 
-            <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
+            <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
                 {events.length === 0 ? (
                     <PulseMessage
                         title={t('emptyTitle')}

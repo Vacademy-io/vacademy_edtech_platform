@@ -12,7 +12,7 @@
     "cancelButton": "Бас тарту",
     "generatingButton": "Жасалуда...",
     "generateButton": "Кілт жасау",
-    "saveKeyWarningTitle": "⚠️ Бұл кілтті қазір сақтаңыз!",
+    "saveKeyWarningTitle": "Бұл кілтті қазір сақтаңыз!",
     "saveKeyWarningDescription": "Толық кілтті тек осы жолы ғана көресіз. Оны қауіпсіз жерде сақтаңыз.",
     "yourApiKeyLabel": "Сіздің API кілтіңіз",
     "doneButton": "Дайын"

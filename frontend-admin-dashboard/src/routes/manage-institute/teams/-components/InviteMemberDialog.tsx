@@ -311,9 +311,7 @@ export function InviteMemberDialog({
                 }
             >
                 <div className="flex flex-col items-center text-center">
-                    <div className="mb-4 flex size-16 items-center justify-center rounded-full bg-success-50 text-success-600 ring-8 ring-success-50">
-                        <CheckCircle size={34} weight="fill" />
-                    </div>
+                    <CheckCircle className="mb-3 size-10 text-success-600" aria-hidden />
                     <h3 className="text-h3 font-semibold text-neutral-900">
                         {sent.alreadyMember
                             ? t('invite.sent.alreadyTitle', { name: sent.name })
@@ -333,7 +331,7 @@ export function InviteMemberDialog({
                         )}
                     </p>
                     {sent.existingAccount && (
-                        <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-info-50 px-2.5 py-1 text-caption font-semibold text-info-700">
+                        <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                             <Info size={14} />
                             {t('invite.sent.existingTag')}
                         </span>
@@ -341,7 +339,7 @@ export function InviteMemberDialog({
                 </div>
                 <dl className="mt-6 divide-y divide-neutral-100 overflow-hidden rounded-lg border border-neutral-200 text-left">
                     <div className="flex gap-4 px-4 py-3">
-                        <dt className="w-24 shrink-0 text-caption font-semibold uppercase tracking-wide text-neutral-400">
+                        <dt className="w-24 shrink-0 text-caption font-medium text-neutral-500">
                             {t('invite.sent.rolesLabel', { count: sent.roles.length })}
                         </dt>
                         <dd className="flex flex-wrap gap-1.5">
@@ -352,7 +350,7 @@ export function InviteMemberDialog({
                     </div>
                     {sent.phone && (
                         <div className="flex gap-4 px-4 py-3">
-                            <dt className="w-24 shrink-0 text-caption font-semibold uppercase tracking-wide text-neutral-400">
+                            <dt className="w-24 shrink-0 text-caption font-medium text-neutral-500">
                                 {t('invite.sent.mobileLabel')}
                             </dt>
                             <dd className="text-body text-neutral-800">
@@ -362,7 +360,7 @@ export function InviteMemberDialog({
                     )}
                     {sent.username && sent.password && (
                         <div className="flex items-start gap-4 px-4 py-3">
-                            <dt className="w-24 shrink-0 text-caption font-semibold uppercase tracking-wide text-neutral-400">
+                            <dt className="w-24 shrink-0 text-caption font-medium text-neutral-500">
                                 {t('invite.sent.loginLabel')}
                             </dt>
                             <dd className="min-w-0 flex-1">
@@ -390,11 +388,6 @@ export function InviteMemberDialog({
             onOpenChange={onOpenChange}
             heading={mode === 'edit' ? t('invite.editHeading') : t('invite.heading')}
             dialogWidth="max-w-2xl"
-            headerActions={
-                <span className="flex size-8 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                    <UserPlus size={18} />
-                </span>
-            }
             footerLeft={
                 <span
                     className={
@@ -436,7 +429,7 @@ export function InviteMemberDialog({
                         {submit.isPending ? (
                             <CircleNotch size={16} className="animate-spin" />
                         ) : mode === 'edit' ? (
-                            <Check size={16} weight="bold" />
+                            <Check size={16} />
                         ) : (
                             <PaperPlaneTilt size={16} />
                         )}
@@ -517,9 +510,9 @@ export function InviteMemberDialog({
                                 name="mobile"
                                 render={({ field, fieldState }) => (
                                     <FormItem className="space-y-1">
-                                        <FormLabel className="text-subtitle font-medium">
+                                        <FormLabel>
                                             {t('invite.fields.mobile')}{' '}
-                                            <span className="text-neutral-400">
+                                            <span className="text-neutral-500">
                                                 {t('common.optional')}
                                             </span>
                                         </FormLabel>
@@ -564,7 +557,7 @@ export function InviteMemberDialog({
                             }
                         />
                         {teacherSelected && mode === 'new' && (
-                            <div className="mt-3 flex items-start gap-2.5 rounded-lg bg-info-50 px-3 py-2.5 text-caption text-info-700">
+                            <div className="mt-3 flex items-start gap-2.5 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-caption text-neutral-700">
                                 <ChalkboardTeacher size={16} className="mt-0.5 shrink-0" />
                                 <span>{t('invite.teacherNote')}</span>
                             </div>

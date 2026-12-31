@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18next from 'i18next';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -10,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { MyButton } from '@/components/design-system/button';
 import { MessageSendersCard } from '@/components/messaging/MessageSendersCard';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Bell, Gear, Info, Question, Trash, Warning } from '@phosphor-icons/react';
+import { Info, Question, Trash, Warning } from '@phosphor-icons/react';
 import {
     Select,
     SelectContent,
@@ -105,6 +104,11 @@ import {
     validateFirebaseServiceAccountJson,
 } from '@/services/notification-settings';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Segmented } from '@/components/design-system/segmented';
+import { actionName } from '@/lib/action-names';
 
 type Props = { isTab?: boolean };
 
@@ -251,29 +255,19 @@ export default function NotificationSettings({ isTab = false }: Props) {
     };
 
     if (loading || !settings) {
-        return <div className="flex items-center justify-center p-8">{t('loading')}</div>;
+        return <div className="flex items-center justify-center">{t('loading')}</div>;
     }
 
     return (
         <div className="space-y-6">
             {isTab && (
-                <div className="flex items-center justify-between">
-                    <div>
-                        <h2 className="text-xl font-bold ">{t('header.title')}</h2>
-                        <p className="text-sm text-gray-600">
-                            {t('header.subtitle')}
-                        </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <MyButton
+                <PageHeader title={t('header.title')} description={t('header.subtitle')} actions={<MyButton
                             buttonType="primary"
                             onClick={handleSave}
                             disabled={saving || !hasChanges}
                         >
                             {t('header.saveSettings')}
-                        </MyButton>
-                    </div>
-                </div>
+                        </MyButton>} />
             )}
 
             {error && (
@@ -284,52 +278,29 @@ export default function NotificationSettings({ isTab = false }: Props) {
             )}
 
             {/* Sub-tab navigation */}
-            <div
-                role="tablist"
-                aria-label={t('subTabs.ariaLabel')}
-                className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-border bg-muted p-1"
-            >
-                {SUB_TABS.map((tab) => {
-                    const active = subTab === tab.key;
-                    return (
-                        <button
-                            key={tab.key}
-                            type="button"
-                            role="tab"
-                            aria-selected={active}
-                            onClick={() => setSubTab(tab.key)}
-                            className={
-                                'cursor-pointer rounded-md px-3 py-1.5 text-sm font-semibold transition-colors ' +
-                                (active
-                                    ? 'bg-white text-neutral-900 shadow-sm'
-                                    : 'text-neutral-600 hover:text-neutral-800')
-                            }
-                        >
-                            {t(`subTabs.${tab.key}`)}
-                        </button>
-                    );
-                })}
-            </div>
+            <Segmented
+                asTabs
+                label={t('subTabs.ariaLabel')}
+                value={subTab}
+                onChange={setSubTab}
+                options={SUB_TABS.map((tab) => ({ value: tab.key, label: t(`subTabs.${tab.key}`) }))}
+            />
 
             {subTab === 'general' && (
             <>
             {/* General */}
-            <Card className="rounded-lg border-gray-200">
-                <CardHeader className="py-3">
-                    <CardTitle className="flex items-center gap-2 text-base">
-                        <Gear className="size-5" /> {t('general.title')}
-                    </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="grid gap-4 md:grid-cols-2">
-                        <div className="flex items-center justify-between rounded-md border p-3">
+            <SectionCard
+                title={t('general.title')}
+            >
+                    <div className={ROWS}>
+                        <div className={ROW}>
                             <div>
                                 <Label>{t('general.approvalRequired.label')}</Label>
                                 <div className="text-xs text-muted-foreground">
                                     {t('general.approvalRequired.hint')}
                                 </div>
                             </div>
-                            <Switch
+                            <Switch aria-label={t('general.approvalRequired.label')}
                                 checked={settings.general.announcement_approval_required}
                                 onCheckedChange={(checked) =>
                                     update('general', (g) => ({
@@ -339,7 +310,7 @@ export default function NotificationSettings({ isTab = false }: Props) {
                                 }
                             />
                         </div>
-                        <div className="flex items-center justify-between rounded-md border p-3">
+                        <div className={ROW}>
                             <div>
                                 <Label>{t('general.maxAnnouncementsPerDay.label')}</Label>
                                 <div className="text-xs text-muted-foreground">{t('general.maxAnnouncementsPerDay.hint')}</div>
@@ -356,7 +327,7 @@ export default function NotificationSettings({ isTab = false }: Props) {
                                 }
                             />
                         </div>
-                        <div className="flex items-center justify-between rounded-md border p-3">
+                        <div className={ROW}>
                             <div>
                                 <Label>{t('general.retentionDays.label')}</Label>
                                 <div className="text-xs text-muted-foreground">
@@ -375,7 +346,7 @@ export default function NotificationSettings({ isTab = false }: Props) {
                                 }
                             />
                         </div>
-                        <div className="flex items-center justify-between rounded-md border p-3">
+                        <div className={ROW}>
                             <div>
                                 <Label>{t('general.defaultTimezone.label')}</Label>
                                 <div className="text-xs text-muted-foreground">
@@ -394,18 +365,14 @@ export default function NotificationSettings({ isTab = false }: Props) {
                             />
                         </div>
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             {/* Community */}
-            <Card className="rounded-lg border-gray-200">
-                <CardHeader className="py-3">
-                    <CardTitle className="flex items-center gap-2 text-base">
-                        <Bell className="size-5" /> {t('community.title')}
-                    </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="grid gap-4 md:grid-cols-3">
+            <SectionCard
+                title={t('community.title')}
+                bodyClassName="space-y-4"
+            >
+                    <div className={ROWS}>
                         <ToggleRow
                             label={t('community.studentsCanSend')}
                             checked={settings.community.students_can_send}
@@ -437,8 +404,7 @@ export default function NotificationSettings({ isTab = false }: Props) {
                             }
                         />
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             {/* Chat */}
             <ChatSection
@@ -454,11 +420,10 @@ export default function NotificationSettings({ isTab = false }: Props) {
             {subTab === 'chat' && (
             <>
             {/* System Alerts */}
-            <Card className="rounded-lg border-gray-200">
-                <CardHeader className="py-3">
-                    <CardTitle className="text-base">{t('systemAlerts.title')}</CardTitle>
-                </CardHeader>
-                <CardContent className="grid gap-4 md:grid-cols-3">
+            <SectionCard
+                title={t('systemAlerts.title')}
+                bodyClassName={ROWS}
+            >
                     <ToggleRow
                         label={t('systemAlerts.teachersCanSend')}
                         checked={!!settings.systemAlerts.teachers_can_send}
@@ -473,7 +438,7 @@ export default function NotificationSettings({ isTab = false }: Props) {
                             update('systemAlerts', (s) => ({ ...s, admins_can_send: checked }))
                         }
                     />
-                    <div className="flex items-center justify-between rounded-md border p-3">
+                    <div className={ROW}>
                         <div>
                             <Label>{t('systemAlerts.autoDismissHours.label')}</Label>
                             <div className="text-xs text-muted-foreground">{t('systemAlerts.autoDismissHours.hint')}</div>
@@ -490,18 +455,14 @@ export default function NotificationSettings({ isTab = false }: Props) {
                             }
                         />
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             {/* App Overlays */}
-            <Card className="rounded-lg border-gray-200">
-                <CardHeader className="py-3">
-                    <CardTitle className="text-base">{t('appOverlays.title')}</CardTitle>
-                    <div className="mt-1 text-xs text-muted-foreground">
-                        {t('appOverlays.description', { role: chatRoleLabelPlural('student').toLowerCase() })}
-                    </div>
-                </CardHeader>
-                <CardContent className="grid gap-4 md:grid-cols-3">
+            <SectionCard
+                title={t('appOverlays.title')}
+                description={t('appOverlays.description', { role: chatRoleLabelPlural('student').toLowerCase() })}
+                bodyClassName={ROWS}
+            >
                     <ToggleRow
                         label={t('appOverlays.canSend', { role: chatRoleLabelPlural('student') })}
                         checked={mergeAppOverlaySettings(settings.appOverlays).students_can_send}
@@ -532,15 +493,13 @@ export default function NotificationSettings({ isTab = false }: Props) {
                             }))
                         }
                     />
-                </CardContent>
-            </Card>
+            </SectionCard>
 
             {/* Dashboard Pins */}
-            <Card className="rounded-lg border-gray-200">
-                <CardHeader className="py-3">
-                    <CardTitle className="text-base">{t('dashboardPins.title')}</CardTitle>
-                </CardHeader>
-                <CardContent className="grid gap-4 md:grid-cols-3">
+            <SectionCard
+                title={t('dashboardPins.title')}
+                bodyClassName={ROWS}
+            >
                     <ToggleRow
                         label={t('dashboardPins.studentsCanCreate')}
                         checked={settings.dashboardPins.students_can_create}
@@ -562,7 +521,7 @@ export default function NotificationSettings({ isTab = false }: Props) {
                             update('dashboardPins', (d) => ({ ...d, admins_can_create: checked }))
                         }
                     />
-                    <div className="flex items-center justify-between rounded-md border p-3">
+                    <div className={ROW}>
                         <div>
                             <Label>{t('dashboardPins.maxDurationHours.label')}</Label>
                             <div className="text-xs text-muted-foreground">{t('dashboardPins.maxDurationHours.hint')}</div>
@@ -579,7 +538,7 @@ export default function NotificationSettings({ isTab = false }: Props) {
                             }
                         />
                     </div>
-                    <div className="flex items-center justify-between rounded-md border p-3">
+                    <div className={ROW}>
                         <div>
                             <Label>{t('dashboardPins.maxPinsPerUser.label')}</Label>
                             <div className="text-xs text-muted-foreground">{t('dashboardPins.maxPinsPerUser.hint')}</div>
@@ -603,15 +562,13 @@ export default function NotificationSettings({ isTab = false }: Props) {
                             update('dashboardPins', (d) => ({ ...d, require_approval: checked }))
                         }
                     />
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             {/* Direct Messages */}
-            <Card className="rounded-lg border-gray-200">
-                <CardHeader className="py-3">
-                    <CardTitle className="text-base">{t('directMessages.title')}</CardTitle>
-                </CardHeader>
-                <CardContent className="grid gap-4 md:grid-cols-3">
+            <SectionCard
+                title={t('directMessages.title')}
+                bodyClassName={ROWS}
+            >
                     <ToggleRow
                         label={t('directMessages.studentsCanSend')}
                         checked={settings.directMessages.students_can_send}
@@ -633,8 +590,7 @@ export default function NotificationSettings({ isTab = false }: Props) {
                             update('directMessages', (s) => ({ ...s, moderation_enabled: checked }))
                         }
                     />
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             </>
             )}
@@ -642,19 +598,18 @@ export default function NotificationSettings({ isTab = false }: Props) {
             {subTab === 'push' && (
             <>
             {/* Push Notifications (Firebase) */}
-            <Card className="rounded-lg border-gray-200">
-                <CardHeader className="py-3">
-                    <CardTitle className="text-base">{t('push.title')}</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="flex items-center justify-between rounded-md border p-3">
+            <SectionCard
+                title={t('push.title')}
+                bodyClassName="space-y-4"
+            >
+                    <div className={ROW}>
                         <div>
                             <Label>{t('push.enable.label')}</Label>
                             <div className="text-xs text-muted-foreground">
                                 {t('push.enable.hint')}
                             </div>
                         </div>
-                        <Switch
+                        <Switch aria-label={t('push.enable.label')}
                             checked={!!settings.firebase?.enabled}
                             onCheckedChange={(checked) => {
                                 if (checked) {
@@ -696,7 +651,7 @@ export default function NotificationSettings({ isTab = false }: Props) {
                             <TooltipProvider>
                                 <Tooltip>
                                     <TooltipTrigger asChild>
-                                        <button type="button" className="text-muted-foreground">
+                                        <button title={actionName('info')} type="button" className="text-muted-foreground">
                                             <Question className="size-4" />
                                         </button>
                                     </TooltipTrigger>
@@ -762,8 +717,7 @@ export default function NotificationSettings({ isTab = false }: Props) {
                             {t('push.validateAndSave')}
                         </MyButton>
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             </>
             )}
@@ -771,11 +725,10 @@ export default function NotificationSettings({ isTab = false }: Props) {
             {subTab === 'chat' && (
             <>
             {/* Streams */}
-            <Card className="rounded-lg border-gray-200">
-                <CardHeader className="py-3">
-                    <CardTitle className="text-base">{t('streams.title')}</CardTitle>
-                </CardHeader>
-                <CardContent className="grid gap-4 md:grid-cols-3">
+            <SectionCard
+                title={t('streams.title')}
+                bodyClassName={ROWS}
+            >
                     <ToggleRow
                         label={t('streams.teachersCanSend')}
                         checked={settings.streams.teachers_can_send}
@@ -790,7 +743,7 @@ export default function NotificationSettings({ isTab = false }: Props) {
                             update('streams', (s) => ({ ...s, allow_during_class: checked }))
                         }
                     />
-                    <div className="flex items-center justify-between rounded-md border p-3">
+                    <div className={ROW}>
                         <div>
                             <Label>{t('streams.autoArchiveHours.label')}</Label>
                             <div className="text-xs text-muted-foreground">
@@ -809,14 +762,12 @@ export default function NotificationSettings({ isTab = false }: Props) {
                             }
                         />
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
             {/* Resources */}
-            <Card className="rounded-lg border-gray-200">
-                <CardHeader className="py-3">
-                    <CardTitle className="text-base">{t('resources.title')}</CardTitle>
-                </CardHeader>
-                <CardContent className="grid gap-4 md:grid-cols-3">
+            <SectionCard
+                title={t('resources.title')}
+                bodyClassName={ROWS}
+            >
                     <ToggleRow
                         label={t('resources.studentsCanUpload')}
                         checked={settings.resources.students_can_upload}
@@ -824,7 +775,7 @@ export default function NotificationSettings({ isTab = false }: Props) {
                             update('resources', (r) => ({ ...r, students_can_upload: checked }))
                         }
                     />
-                    <div className="flex items-center justify-between rounded-md border p-3">
+                    <div className={ROW}>
                         <div>
                             <Label>{t('resources.maxFileSizeMb.label')}</Label>
                             <div className="text-xs text-muted-foreground">{t('resources.maxFileSizeMb.hint')}</div>
@@ -841,8 +792,7 @@ export default function NotificationSettings({ isTab = false }: Props) {
                             }
                         />
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             </>
             )}
@@ -850,14 +800,11 @@ export default function NotificationSettings({ isTab = false }: Props) {
             {subTab === 'email' && (
             <>
             {/* Email Settings */}
-            <Card className="rounded-lg border-gray-200">
-                <CardHeader className="py-3">
-                    <CardTitle className="text-base">{t('email.addressesTitle')}</CardTitle>
-                    <div className="text-xs text-muted-foreground mt-1">
-                        {t('email.addressesDescription')}
-                    </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
+            <SectionCard
+                title={t('email.addressesTitle')}
+                description={t('email.addressesDescription')}
+                bodyClassName="space-y-4"
+            >
                     <EmailListEditor
                         emailConfigurations={emailConfigurations}
                         loading={emailLoading}
@@ -892,8 +839,7 @@ export default function NotificationSettings({ isTab = false }: Props) {
                             }
                         }}
                     />
-                </CardContent>
-            </Card>
+            </SectionCard>
 
             <MessageSendersCard
                 value={mergeEmailCcSettings(settings.emailCc).senders ?? {}}
@@ -928,6 +874,10 @@ export default function NotificationSettings({ isTab = false }: Props) {
     );
 }
 
+/** Settings stand under each other, a hairline between: the name first, its control at the end. */
+const ROWS = 'divide-y divide-neutral-100';
+const ROW = 'flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0';
+
 function ToggleRow({
     label,
     checked,
@@ -938,9 +888,9 @@ function ToggleRow({
     onChange: (checked: boolean) => void;
 }) {
     return (
-        <div className="flex items-center justify-between rounded-md border p-3">
+        <div className={ROW}>
             <Label>{label}</Label>
-            <Switch checked={checked} onCheckedChange={onChange} />
+            <Switch aria-label={label} checked={checked} onCheckedChange={onChange} />
         </div>
     );
 }
@@ -957,7 +907,7 @@ function NumberRow({
     onChange: (value: number) => void;
 }) {
     return (
-        <div className="flex items-center justify-between rounded-md border p-3">
+        <div className={ROW}>
             <div>
                 <Label>{label}</Label>
                 {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
@@ -999,19 +949,18 @@ function ChatSection({
     const rules = chat.community.rules;
 
     return (
-        <Card className="rounded-lg border-gray-200">
-            <CardHeader className="py-3">
-                <CardTitle className="flex items-center gap-2 text-base">
-                    <Bell className="size-5" /> {t('chat.title')}
-                </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
+        <SectionCard
+            title={t('chat.title')}
+            bodyClassName="space-y-6"
+        >
                 {/* Master toggle */}
-                <ToggleRow
-                    label={t('chat.enabled')}
-                    checked={chat.enabled}
-                    onChange={(checked) => onChange((c) => ({ ...c, enabled: checked }))}
-                />
+                <div className={ROWS}>
+                    <ToggleRow
+                        label={t('chat.enabled')}
+                        checked={chat.enabled}
+                        onChange={(checked) => onChange((c) => ({ ...c, enabled: checked }))}
+                    />
+                </div>
 
                 {/* What learners may do to their OWN messages */}
                 <div className="space-y-2">
@@ -1024,7 +973,7 @@ function ChatSection({
                             teacherRole: chatRoleLabelPlural('teacher'),
                         })}
                     </p>
-                    <div className="grid gap-4 md:grid-cols-2">
+                    <div className={ROWS}>
                         <ToggleRow
                             label={t('chat.canEditOwn', { role: chatRoleLabelPlural('student') })}
                             checked={chat.message_actions.students_can_edit_own}
@@ -1057,7 +1006,7 @@ function ChatSection({
                 {/* Batch groups */}
                 <div className="space-y-2">
                     <div className="text-sm font-medium">{t('chat.batchGroupsTitle', { batch: batchLabel })}</div>
-                    <div className="grid gap-4 md:grid-cols-2">
+                    <div className={ROWS}>
                         <ToggleRow
                             label={t('chat.canPost', { role: chatRoleLabelPlural('student') })}
                             checked={chat.batch_group.students_can_post}
@@ -1090,20 +1039,20 @@ function ChatSection({
                 {/* Community */}
                 <div className="space-y-2">
                     <div className="text-sm font-medium">{t('chat.communityTitle')}</div>
-                    <ToggleRow
-                        label={t('chat.communityChannelEnabled')}
-                        checked={chat.community.enabled}
-                        onChange={(checked) =>
-                            onChange((c) => ({
-                                ...c,
-                                community: {
-                                    ...c.community,
-                                    enabled: checked,
-                                },
-                            }))
-                        }
-                    />
-                    <div className="grid gap-4 md:grid-cols-3">
+                    <div className={ROWS}>
+                        <ToggleRow
+                            label={t('chat.communityChannelEnabled')}
+                            checked={chat.community.enabled}
+                            onChange={(checked) =>
+                                onChange((c) => ({
+                                    ...c,
+                                    community: {
+                                        ...c.community,
+                                        enabled: checked,
+                                    },
+                                }))
+                            }
+                        />
                         <ToggleRow
                             label={t('chat.canPost', { role: chatRoleLabelPlural('student') })}
                             checked={chat.community.students_can_post}
@@ -1147,7 +1096,7 @@ function ChatSection({
                 </div>
 
                 {/* Community Rules */}
-                <div className="space-y-4 rounded-md border p-4">
+                <div className="space-y-4">
                     <div className="text-sm font-medium">{t('chat.communityRulesTitle')}</div>
 
                     <div className="space-y-2">
@@ -1196,24 +1145,23 @@ function ChatSection({
                         />
                     </div>
 
-                    <ToggleRow
-                        label={t('chat.acknowledgementRequired')}
-                        checked={rules.acknowledgement_required}
-                        onChange={(checked) =>
-                            onChange((c) => ({
-                                ...c,
-                                community: {
-                                    ...c.community,
-                                    rules: {
-                                        ...c.community.rules,
-                                        acknowledgement_required: checked,
+                    <div className={ROWS}>
+                        <ToggleRow
+                            label={t('chat.acknowledgementRequired')}
+                            checked={rules.acknowledgement_required}
+                            onChange={(checked) =>
+                                onChange((c) => ({
+                                    ...c,
+                                    community: {
+                                        ...c.community,
+                                        rules: {
+                                            ...c.community.rules,
+                                            acknowledgement_required: checked,
+                                        },
                                     },
-                                },
-                            }))
-                        }
-                    />
-
-                    <div className="grid gap-4 md:grid-cols-2">
+                                }))
+                            }
+                        />
                         <NumberRow
                             label={t('chat.slowModeSeconds.label')}
                             hint={t('chat.slowModeSeconds.hint')}
@@ -1337,7 +1285,7 @@ function ChatSection({
                                 }))
                             }
                         >
-                            <SelectTrigger className="w-48">
+                            <SelectTrigger aria-label={t('chat.autoModerationAction')} className="w-48">
                                 <SelectValue placeholder={t('chat.selectActionPlaceholder')} />
                             </SelectTrigger>
                             <SelectContent>
@@ -1351,43 +1299,45 @@ function ChatSection({
                 {/* Direct messages */}
                 <div className="space-y-3">
                     <div className="text-sm font-medium">{t('chat.directMessagesTitle')}</div>
-                    <ToggleRow
-                        label={t('chat.directMessagesEnabled')}
-                        checked={chat.direct.enabled}
-                        onChange={(checked) =>
-                            onChange((c) => ({
-                                ...c,
-                                direct: { ...c.direct, enabled: checked },
-                            }))
-                        }
-                    />
-                    <div className="overflow-x-auto rounded-md border">
-                        <table className="w-full border-collapse text-sm">
-                            <thead>
-                                <tr>
-                                    <th className="p-3 text-left font-medium text-muted-foreground">
+                    <div className={ROWS}>
+                        <ToggleRow
+                            label={t('chat.directMessagesEnabled')}
+                            checked={chat.direct.enabled}
+                            onChange={(checked) =>
+                                onChange((c) => ({
+                                    ...c,
+                                    direct: { ...c.direct, enabled: checked },
+                                }))
+                            }
+                        />
+                    </div>
+                    <Table flush>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>
                                         {t('chat.senderCanMessage')}
-                                    </th>
+                                    </TableHead>
                                     {CHAT_DIRECT_ROLES.map((target) => (
-                                        <th
+                                        <TableHead
                                             key={target}
-                                            className="p-3 text-center font-medium text-muted-foreground"
+                                            className="text-center"
                                         >
                                             {chatRoleLabel(target)}
-                                        </th>
+                                        </TableHead>
                                     ))}
-                                </tr>
-                            </thead>
-                            <tbody>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {CHAT_DIRECT_ROLES.map((sender) => (
-                                    <tr key={sender} className="border-t">
-                                        <td className="p-3 font-medium">
+                                    <TableRow key={sender}>
+                                        <TableCell className="font-medium">
                                             {chatRoleLabel(sender)}
-                                        </td>
+                                        </TableCell>
                                         {CHAT_DIRECT_ROLES.map((target) => (
-                                            <td key={target} className="p-3 text-center">
+                                            <TableCell key={target} className="text-center">
                                                 <div className="flex justify-center">
                                                     <Switch
+                                                        aria-label={`${chatRoleLabel(sender)} → ${chatRoleLabel(target)}`}
                                                         checked={chat.direct.matrix[sender][target]}
                                                         onCheckedChange={(checked) =>
                                                             onChange((c) => ({
@@ -1408,19 +1358,18 @@ function ChatSection({
                                                         }
                                                     />
                                                 </div>
-                                            </td>
+                                            </TableCell>
                                         ))}
-                                    </tr>
+                                    </TableRow>
                                 ))}
-                            </tbody>
-                        </table>
-                    </div>
+                            </TableBody>
+                        </Table>
                 </div>
 
                 {/* Attachments */}
                 <div className="space-y-2">
                     <div className="text-sm font-medium">{t('chat.attachmentsTitle')}</div>
-                    <div className="grid gap-4 md:grid-cols-3">
+                    <div className={ROWS}>
                         <ToggleRow
                             label={t('chat.imagesEnabled')}
                             checked={chat.attachments.images_enabled}
@@ -1463,8 +1412,7 @@ function ChatSection({
                         />
                     </div>
                 </div>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }
 
@@ -1518,19 +1466,18 @@ function EmailCcSection({
               : null;
 
     return (
-        <Card className="rounded-lg border-gray-200">
-            <CardHeader className="py-3">
-                <CardTitle className="text-base">{t('emailCc.title')}</CardTitle>
-                <div className="mt-1 text-xs text-muted-foreground">
-                    {t('emailCc.description')}
+        <SectionCard
+            title={t('emailCc.title')}
+            description={t('emailCc.description')}
+            bodyClassName="space-y-4"
+        >
+                <div className={ROWS}>
+                    <ToggleRow
+                        label={t('emailCc.sendCopies')}
+                        checked={value.enabled}
+                        onChange={(enabled) => onChange({ ...value, enabled })}
+                    />
                 </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                <ToggleRow
-                    label={t('emailCc.sendCopies')}
-                    checked={value.enabled}
-                    onChange={(enabled) => onChange({ ...value, enabled })}
-                />
 
                 {value.enabled && (
                     <>
@@ -1543,27 +1490,21 @@ function EmailCcSection({
                             </Alert>
                         )}
 
-                        <div className="rounded-md border p-3">
+                        <div>
                             <Label>{t('emailCc.copyType')}</Label>
                             <div className="mt-1 text-xs text-muted-foreground">
                                 {t('emailCc.copyTypeHint')}
                             </div>
-                            <div className="mt-3 flex items-center gap-2">
-                                {(['BCC', 'CC'] as const).map((mode) => (
-                                    <Button
-                                        key={mode}
-                                        type="button"
-                                        variant={value.mode === mode ? 'default' : 'outline'}
-                                        size="sm"
-                                        onClick={() => onChange({ ...value, mode })}
-                                    >
-                                        {mode}
-                                    </Button>
-                                ))}
-                            </div>
+                            <Segmented
+                                size="small"
+                                className="mt-3"
+                                value={value.mode}
+                                onChange={(mode) => onChange({ ...value, mode })}
+                                options={(['BCC', 'CC'] as const).map((mode) => ({ value: mode, label: mode }))}
+                            />
                         </div>
 
-                        <div className="rounded-md border p-3">
+                        <div>
                             <Label>{t('emailCc.alwaysCopy')}</Label>
                             <div className="mb-3 mt-1 text-xs text-muted-foreground">
                                 {t('emailCc.alwaysCopyHint')}
@@ -1578,13 +1519,14 @@ function EmailCcSection({
 
                         <div className="space-y-3">
                             <Label>{t('emailCc.whichEmails')}</Label>
+                            <div className={ROWS}>
                             {EMAIL_CC_TRIGGERS.map((trigger) => {
                                 const config = value.triggers[trigger.key] ?? {
                                     enabled: false,
                                     cc: [],
                                 };
                                 return (
-                                    <div key={trigger.key} className="rounded-md border p-3">
+                                    <div key={trigger.key} className="py-3 first:pt-0 last:pb-0">
                                         <div className="flex items-center justify-between gap-4">
                                             <div>
                                                 <Label>{trigger.label}</Label>
@@ -1592,7 +1534,7 @@ function EmailCcSection({
                                                     {trigger.description}
                                                 </div>
                                             </div>
-                                            <Switch
+                                            <Switch aria-label={trigger.label}
                                                 checked={config.enabled}
                                                 onCheckedChange={(enabled) =>
                                                     setTrigger(trigger.key, { enabled })
@@ -1617,6 +1559,7 @@ function EmailCcSection({
                                     </div>
                                 );
                             })}
+                            </div>
                         </div>
 
                         <Alert>
@@ -1627,8 +1570,7 @@ function EmailCcSection({
                         </Alert>
                     </>
                 )}
-            </CardContent>
-        </Card>
+        </SectionCard>
     );
 }
 
@@ -1854,8 +1796,8 @@ function EmailListEditor({
     };
 
     const verificationNotice = verificationEnabled ? (
-        <Alert className="border-info-300 bg-info-50 text-info-700">
-            <Info className="size-4 text-info-600" />
+        <Alert className="border-neutral-200 bg-neutral-50 text-neutral-700">
+            <Info className="size-4 text-neutral-500" />
             <AlertDescription className="text-xs leading-relaxed">
                 {t('emailList.verifiedNotice.part1')} <strong>{t('emailList.verifiedNotice.verifiedWithService')}</strong>{' '}
                 {t('emailList.verifiedNotice.part2')} <strong>{t('emailList.verifiedNotice.refreshStatus')}</strong>
@@ -1863,8 +1805,8 @@ function EmailListEditor({
             </AlertDescription>
         </Alert>
     ) : (
-        <Alert className="border-amber-300 bg-amber-50 text-amber-900">
-            <Info className="size-4 text-amber-700" />
+        <Alert className="border-warning-300 bg-warning-50 text-warning-700">
+            <Info className="size-4 text-warning-700" />
             <AlertDescription className="text-xs leading-relaxed">
                 {t('emailList.unverifiedNotice.part1')}{' '}
                 <strong>{t('emailList.unverifiedNotice.needsVerification')}</strong>
@@ -1890,7 +1832,7 @@ function EmailListEditor({
         return (
             <div className="space-y-4">
                 {verificationNotice}
-                <div className="text-sm text-red-600 text-center py-4">
+                <div className="text-sm text-danger-600 text-center py-4">
                     {error}
                 </div>
             </div>
@@ -1907,7 +1849,7 @@ function EmailListEditor({
             {verificationNotice}
 
             {/* Add new email form */}
-            <div className="rounded-md border border-dashed border-gray-300 p-4 space-y-3">
+            <div className="rounded-lg border border-dashed border-neutral-300 p-4 space-y-3">
                 <div className="text-sm font-medium">{t('emailList.addNewTitle')}</div>
                 <div className="grid gap-3 md:grid-cols-2">
                     <div>
@@ -1995,7 +1937,7 @@ function EmailListEditor({
                     {t('emailList.yourAddresses', { count: emailConfigurations.length })}
                 </div>
                 {emailConfigurations.length === 0 ? (
-                    <div className="text-sm text-muted-foreground text-center py-6 border border-dashed rounded-md">
+                    <div className="text-center px-4 py-6 text-body text-neutral-600">
                         {t('emailList.emptyState')}
                     </div>
                 ) : (
@@ -2020,13 +1962,13 @@ function VerificationBadge({ status }: { status: VerificationStatus | null }) {
     const map: Record<VerificationStatus, { label: string; className: string }> = {
         VERIFIED: { label: t('verificationBadge.verified'), className: 'border-success-200 bg-success-50 text-success-700' },
         PENDING: { label: t('verificationBadge.pending'), className: 'border-info-200 bg-info-50 text-info-700' },
-        FAILED: { label: t('verificationBadge.failed'), className: 'border-danger-200 bg-danger-50 text-danger-600' },
-        NOT_STARTED: { label: t('verificationBadge.notVerified'), className: 'border-neutral-200 bg-neutral-50 text-neutral-500' },
+        FAILED: { label: t('verificationBadge.failed'), className: 'border-danger-200 bg-danger-50 text-danger-700' },
+        NOT_STARTED: { label: t('verificationBadge.notVerified'), className: 'border-neutral-200 bg-neutral-100 text-neutral-700' },
     };
     const s = status ?? 'NOT_STARTED';
     const { label, className } = map[s];
     return (
-        <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${className}`}>
+        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-caption font-medium ${className}`}>
             {label}
         </span>
     );
@@ -2042,27 +1984,26 @@ function DnsRecordsTable({ records }: { records: DnsRecord[] }) {
         );
     };
     return (
-        <div className="space-y-2 rounded-md border border-info-200 bg-info-50 p-2">
-            <div className="text-xs font-medium text-info-700">
+        <div className="space-y-2 rounded-md border border-neutral-200 bg-neutral-50 p-2">
+            <div className="text-xs font-medium text-neutral-900">
                 {t('dnsTable.instructions')}
             </div>
-            <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                    <thead className="text-muted-foreground">
-                        <tr>
-                            <th className="pr-2 font-medium">{t('dnsTable.columnType')}</th>
-                            <th className="pr-2 font-medium">{t('dnsTable.columnName')}</th>
-                            <th className="pr-2 font-medium">{t('dnsTable.columnValue')}</th>
-                            <th />
-                        </tr>
-                    </thead>
-                    <tbody className="font-mono">
+            <Table compact flush>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>{t('dnsTable.columnType')}</TableHead>
+                            <TableHead>{t('dnsTable.columnName')}</TableHead>
+                            <TableHead>{t('dnsTable.columnValue')}</TableHead>
+                            <TableHead />
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
                         {records.map((r, i) => (
-                            <tr key={`${r.name}-${i}`} className="align-top">
-                                <td className="pr-2 py-1">{r.type}</td>
-                                <td className="pr-2 py-1 break-all">{r.name}</td>
-                                <td className="pr-2 py-1 break-all">{r.value}</td>
-                                <td className="py-1">
+                            <TableRow key={`${r.name}-${i}`} className="[&>td]:align-top">
+                                <TableCell>{r.type}</TableCell>
+                                <TableCell className="break-all">{r.name}</TableCell>
+                                <TableCell className="break-all">{r.value}</TableCell>
+                                <TableCell>
                                     <Button
                                         type="button"
                                         size="sm"
@@ -2072,12 +2013,11 @@ function DnsRecordsTable({ records }: { records: DnsRecord[] }) {
                                     >
                                         {t('dnsTable.copyButton')}
                                     </Button>
-                                </td>
-                            </tr>
+                                </TableCell>
+                            </TableRow>
                         ))}
-                    </tbody>
-                </table>
-            </div>
+                    </TableBody>
+                </Table>
         </div>
     );
 }
@@ -2337,8 +2277,8 @@ function EmailConfigurationRow({
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                 <div>
-                    <Label className="text-xs">{t('emailList.fields.email')}</Label>
-                    <Input
+                    <Label className="text-caption text-neutral-600">{t('emailList.fields.email')}</Label>
+                    <Input aria-label={t('emailList.fields.email')}
                         type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
@@ -2346,7 +2286,7 @@ function EmailConfigurationRow({
                     />
                 </div>
                 <div>
-                    <Label className="text-xs">{t('emailList.fields.displayName')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('emailList.fields.displayName')}</Label>
                     <Input
                         value={name}
                         onChange={(e) => setName(e.target.value)}
@@ -2354,7 +2294,7 @@ function EmailConfigurationRow({
                     />
                 </div>
                 <div>
-                    <Label className="text-xs">{t('emailList.fields.notes')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('emailList.fields.notes')}</Label>
                     <Input
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
@@ -2387,10 +2327,10 @@ function EmailConfigurationRow({
                 {rampEnabled && (
                     <div className="mt-2 grid grid-cols-1 gap-2 md:grid-cols-4">
                         <div>
-                            <Label className="text-xs">
+                            <Label className="text-caption text-neutral-600">
                                 {t('emailRow.controls.rampStartPerDay')}
                             </Label>
-                            <Input
+                            <Input aria-label={t('emailRow.controls.rampStartPerDay')}
                                 type="number"
                                 min={0}
                                 value={rampStartPerDay}
@@ -2398,8 +2338,8 @@ function EmailConfigurationRow({
                             />
                         </div>
                         <div>
-                            <Label className="text-xs">{t('emailRow.controls.rampStep')}</Label>
-                            <Input
+                            <Label className="text-caption text-neutral-600">{t('emailRow.controls.rampStep')}</Label>
+                            <Input aria-label={t('emailRow.controls.rampStep')}
                                 type="number"
                                 min={0}
                                 value={rampStep}
@@ -2407,10 +2347,10 @@ function EmailConfigurationRow({
                             />
                         </div>
                         <div>
-                            <Label className="text-xs">
+                            <Label className="text-caption text-neutral-600">
                                 {t('emailRow.controls.rampEveryDays')}
                             </Label>
-                            <Input
+                            <Input aria-label={t('emailRow.controls.rampEveryDays')}
                                 type="number"
                                 min={1}
                                 value={rampEveryDays}
@@ -2418,8 +2358,8 @@ function EmailConfigurationRow({
                             />
                         </div>
                         <div>
-                            <Label className="text-xs">{t('emailRow.controls.rampCeiling')}</Label>
-                            <Input
+                            <Label className="text-caption text-neutral-600">{t('emailRow.controls.rampCeiling')}</Label>
+                            <Input aria-label={t('emailRow.controls.rampCeiling')}
                                 type="number"
                                 min={0}
                                 value={rampCeiling}
@@ -2446,7 +2386,7 @@ function EmailConfigurationRow({
                 </label>
                 <div className="mt-2 grid grid-cols-1 gap-2 md:grid-cols-3">
                     <div>
-                        <Label className="text-xs">
+                        <Label className="text-caption text-neutral-600">
                             {rampEnabled
                                 ? t('emailRow.controls.maxPerDayManaged')
                                 : t('emailRow.controls.maxPerDay')}
@@ -2461,7 +2401,7 @@ function EmailConfigurationRow({
                         />
                     </div>
                     <div>
-                        <Label className="text-xs">{t('emailRow.controls.timezone')}</Label>
+                        <Label className="text-caption text-neutral-600">{t('emailRow.controls.timezone')}</Label>
                         <Input
                             value={timezone}
                             onChange={(e) => setTimezone(e.target.value)}
@@ -2470,8 +2410,8 @@ function EmailConfigurationRow({
                         />
                     </div>
                     <div>
-                        <Label className="text-xs">{t('emailRow.controls.sendAfterHour')}</Label>
-                        <Input
+                        <Label className="text-caption text-neutral-600">{t('emailRow.controls.sendAfterHour')}</Label>
+                        <Input aria-label={t('emailRow.controls.sendAfterHour')}
                             type="number"
                             min={0}
                             max={23}
@@ -2480,7 +2420,7 @@ function EmailConfigurationRow({
                         />
                     </div>
                     <div className="md:col-span-3">
-                        <Label className="text-xs">{t('emailRow.controls.postalAddress')}</Label>
+                        <Label className="text-caption text-neutral-600">{t('emailRow.controls.postalAddress')}</Label>
                         <Input
                             value={postalAddress}
                             onChange={(e) => setPostalAddress(e.target.value)}
@@ -2530,9 +2470,9 @@ function EmailConfigurationRow({
                     size="sm"
                     onClick={handleDelete}
                     disabled={deleting}
-                    className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
+                    className="text-danger-600 hover:text-danger-700 hover:bg-danger-50 border-danger-200"
                 >
-                    <Trash className="size-4 mr-1" />
+                    <Trash className="size-4" />
                     {deleting ? t('emailRow.removing') : t('emailRow.remove')}
                 </Button>
             </div>

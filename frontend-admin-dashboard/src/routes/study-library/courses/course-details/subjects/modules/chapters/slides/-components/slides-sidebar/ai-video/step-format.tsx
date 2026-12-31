@@ -144,20 +144,16 @@ export function StepFormat({
                                     'flex items-start gap-3 rounded-lg border p-3 text-start transition-colors',
                                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300',
                                     selected
-                                        ? 'border-primary-500 bg-primary-50'
+                                        ? 'border-primary-300 bg-primary-50'
                                         : 'border-border bg-card hover:border-primary-200 hover:bg-muted'
                                 )}
                             >
-                                <span
+                                <Icon
                                     className={cn(
-                                        'flex size-9 shrink-0 items-center justify-center rounded-md',
-                                        selected
-                                            ? 'bg-primary-500 text-white'
-                                            : 'bg-primary-50 text-primary-500'
+                                        'mt-0.5 size-5 shrink-0',
+                                        selected ? 'text-primary-600' : 'text-neutral-500'
                                     )}
-                                >
-                                    <Icon className="size-5" />
-                                </span>
+                                />
                                 <span className="min-w-0">
                                     <span className="block text-sm font-medium text-foreground">
                                         {t(`format.options.${f.value}.label`)}
@@ -368,16 +364,17 @@ export function StepFormat({
                             className="sm:w-full"
                         />
                         <div className="flex flex-col gap-1">
-                            <Label className="text-subtitle font-regular">
-                                {t('format.advanced.orientation.label')}
-                            </Label>
+                            <Label>{t('format.advanced.orientation.label')}</Label>
                             <Select
                                 value={state.orientation}
                                 onValueChange={(v) =>
                                     patch({ orientation: v as AiVideoFormState['orientation'] })
                                 }
                             >
-                                <SelectTrigger className="h-9">
+                                <SelectTrigger
+                                    aria-label={t('format.advanced.orientation.label')}
+                                    className="h-9"
+                                >
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>

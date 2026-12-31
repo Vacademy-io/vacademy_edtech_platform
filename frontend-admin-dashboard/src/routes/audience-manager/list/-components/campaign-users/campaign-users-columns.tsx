@@ -512,7 +512,7 @@ export const generateDynamicColumns = (
                     return (
                         <div className="flex items-center justify-between gap-2 p-3">
                             <div className="flex min-w-0 items-center gap-2">
-                                <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-100 text-xs font-semibold text-primary-700">
+                                <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-xs font-semibold text-neutral-700">
                                     {counselorName[0]?.toUpperCase()}
                                 </div>
                                 <span className="truncate text-sm text-neutral-800">
@@ -525,7 +525,7 @@ export const generateDynamicColumns = (
                                     e.stopPropagation();
                                     onAssignCounsellor(userId, userName);
                                 }}
-                                className="shrink-0 text-xs text-neutral-400 hover:text-primary-600"
+                                className="shrink-0 text-xs text-neutral-500 hover:text-primary-600"
                             >
                                 {t('actions.reassign')}
                             </button>

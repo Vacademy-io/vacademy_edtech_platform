@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { MyButton } from '@/components/design-system/button';
 import { Cropper, CropperRef, RectangleStencil } from 'react-advanced-cropper';
 import 'react-advanced-cropper/dist/style.css';
-import { cn } from '@/lib/utils';
+import { Segmented } from '@/components/design-system/segmented';
 
 export interface ImageCropperDialogProps {
     open: boolean;
@@ -118,23 +118,12 @@ export const ImageCropperDialog = ({
                 <div className="flex flex-col gap-4 border-t px-4 py-3">
                     {notice}
                     {/* Aspect Ratio Presets */}
-                    <div className="flex flex-wrap items-center justify-center gap-2">
-                        {presets.map((preset) => (
-                            <button
-                                key={preset.label}
-                                type="button"
-                                onClick={() => setCurrentAspectRatio(preset.value)}
-                                className={cn(
-                                    'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-                                    currentAspectRatio === preset.value
-                                        ? 'border-primary-600 bg-primary-600 text-white'
-                                        : 'border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50'
-                                )}
-                            >
-                                {preset.label}
-                            </button>
-                        ))}
-                    </div>
+                    <Segmented
+                        size="small"
+                        value={currentAspectRatio}
+                        onChange={setCurrentAspectRatio}
+                        options={presets.map((preset) => ({ value: preset.value, label: preset.label }))}
+                    />
 
                     <div className="flex justify-end gap-2">
                         <MyButton

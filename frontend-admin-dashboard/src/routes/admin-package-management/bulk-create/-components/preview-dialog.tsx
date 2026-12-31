@@ -9,7 +9,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { CheckCircle, XCircle, Package, Users } from '@phosphor-icons/react';
+import { CheckCircle, XCircle, Users } from '@phosphor-icons/react';
 import { BulkCourseItem, GlobalDefaults, BulkCreateResponse, BatchConfig } from '../-types/bulk-create-types';
 import { formatPlanPrice } from '@/utils/finance-utils';
 import {
@@ -109,9 +109,8 @@ export function PreviewDialog({
                                 >
                                     <div className="mb-2 flex items-start justify-between">
                                         <div className="flex items-center gap-2">
-                                            <Package className="size-5 text-primary-600" />
                                             <div>
-                                                <h4 className="text-sm font-medium">
+                                                <h4 className="text-body font-semibold text-neutral-900">
                                                     {course.course_name ||
                                                         `Unnamed ${getTerminology(ContentTerms.Course, SystemTerms.Course)}`}
                                                 </h4>
@@ -153,7 +152,7 @@ export function PreviewDialog({
                                             <Badge
                                                 key={bIdx}
                                                 variant="outline"
-                                                className="text-[10px]"
+                                                className="text-2xs"
                                             >
                                                 {batch.level_name || 'DEFAULT'}/
                                                 {batch.session_name || 'DEFAULT'}
@@ -172,7 +171,7 @@ export function PreviewDialog({
                                                 <Badge
                                                     key={tag}
                                                     variant="secondary"
-                                                    className="text-[10px]"
+                                                    className="text-2xs"
                                                 >
                                                     {tag}
                                                 </Badge>
@@ -191,7 +190,7 @@ export function PreviewDialog({
                     </div>
                 </ScrollArea>
 
-                <DialogFooter className="gap-2 sm:gap-0">
+                <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>
                         Go Back & Edit
                     </Button>

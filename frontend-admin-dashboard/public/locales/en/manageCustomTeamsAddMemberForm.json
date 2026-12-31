@@ -41,7 +41,7 @@
         "addMember": "Add Member"
     },
     "toast": {
-        "addSuccess": "Member added successfully",
+        "addSuccess": "Member added",
         "addFailed": "Failed to add member",
         "customRoleNameRequired": "Please enter a custom role name"
     }

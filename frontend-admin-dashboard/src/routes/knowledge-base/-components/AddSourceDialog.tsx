@@ -65,7 +65,7 @@ function CostPreview({
         <Card
             className={
                 affordable
-                    ? 'flex flex-col gap-1 border-primary-100 bg-primary-50 p-3'
+                    ? 'flex flex-col gap-1 border-primary-300 bg-primary-50 p-3'
                     : 'flex flex-col gap-1 border-danger-200 bg-danger-50 p-3'
             }
         >
@@ -105,7 +105,7 @@ function CostPreview({
             {!affordable && (
                 <p className="pl-6 text-caption text-danger-600">{t('costPreview.notEnough')}</p>
             )}
-            <p className="pl-6 text-caption text-neutral-400">{t('costPreview.chargedNote')}</p>
+            <p className="ps-6 text-caption text-neutral-500">{t('costPreview.chargedNote')}</p>
         </Card>
     );
 }
@@ -288,7 +288,7 @@ export const AddSourceDialog = ({ kbId, open, onOpenChange }: AddSourceDialogPro
             dialogWidth="max-w-xl"
             footer={
                 <div className="flex w-full items-center justify-between gap-2">
-                    <p className="text-caption text-neutral-400">
+                    <p className="text-caption text-neutral-500">
                         {tab === 'TEXT' ? t('typedNotesFree') : ''}
                     </p>
                     <div className="flex gap-2">
@@ -347,13 +347,13 @@ export const AddSourceDialog = ({ kbId, open, onOpenChange }: AddSourceDialogPro
                         <button
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
-                            className="flex flex-col items-center gap-2 rounded-md border border-dashed border-neutral-300 bg-neutral-50 px-4 py-8 transition-colors hover:border-primary-300 hover:bg-primary-50"
+                            className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-300 bg-neutral-50 px-4 py-8 transition-colors hover:border-primary-300 hover:bg-primary-50"
                         >
                             <UploadSimple className="size-6 text-neutral-400" />
                             <span className="text-body text-neutral-600">
                                 {file ? file.name : t('pdf.choosePdf')}
                             </span>
-                            <span className="text-caption text-neutral-400">
+                            <span className="text-caption text-neutral-500">
                                 {t('pdf.dropHint')}
                             </span>
                         </button>
@@ -488,10 +488,10 @@ export const AddSourceDialog = ({ kbId, open, onOpenChange }: AddSourceDialogPro
                         <div className="flex flex-col gap-1">
                             <label
                                 htmlFor="kb-note-text"
-                                className="text-subtitle font-regular text-neutral-600"
+                                className="text-body font-medium text-neutral-800"
                             >
-                                {t('text.contentLabel')}{' '}
-                                <span className="text-subtitle text-danger-600">*</span>
+                                {t('text.contentLabel')}
+                                <span className="ms-0.5 text-danger-600">*</span>
                             </label>
                             <textarea
                                 id="kb-note-text"

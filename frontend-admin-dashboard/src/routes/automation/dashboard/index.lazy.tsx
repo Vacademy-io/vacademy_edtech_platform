@@ -1,18 +1,12 @@
 import { useMemo, useState } from 'react';
 import { createLazyFileRoute } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { formatDistanceToNow } from 'date-fns';
 import type { ColumnDef } from '@tanstack/react-table';
-import {
-    CheckCircle,
-    FlowArrow,
-    Lightning,
-    Play,
-    Plus,
-    Trophy,
-    WarningCircle,
-    XCircle,
-} from '@phosphor-icons/react';
+import { CheckCircle, FlowArrow, Lightning, Plus, WarningCircle } from '@phosphor-icons/react';
+import { BarRow } from '@/components/design-system/bar-row';
+import { MyButton } from '@/components/design-system/button';
+import { SectionCard } from '@/components/design-system/section-card';
+import { formatRelative } from '@/lib/formatters';
 import { MyTable } from '@/components/design-system/table';
 import { InsightStrip, StatStrip, type Insight } from '@/components/shared/crm-enhance';
 import { GroupHero } from '@/components/shared/crm-enhance/group-hero';
@@ -22,11 +16,7 @@ import {
     toDate,
     useIsInstituteAdmin,
 } from '@/components/shared/crm-enhance/group-dashboard-shell';
-import { CrmLink, Meter } from '@/routes/dashboard/-components/crm/crm-cards';
-import {
-    EmptyChart,
-    SectionCard,
-} from '@/routes/study-library/live-session/-components/dashboard/dashboard-charts';
+import { CrmLink } from '@/routes/dashboard/-components/crm/crm-cards';
 import { formatNumber, formatPercent, pctChange } from '@/routes/dashboard/-utils/crm-dashboard';
 import {
     useGroupDashboard,
@@ -40,10 +30,6 @@ export const Route = createLazyFileRoute('/automation/dashboard/')({
 
 type WorkflowRow = AutomationsSections['workflows'][number];
 
-const LINK_BTN =
-    'inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-3 py-1.5 font-medium text-neutral-700 hover:border-primary-300 hover:text-primary-600';
-const LINK_PRIMARY =
-    'inline-flex items-center gap-1.5 rounded-md bg-primary-500 px-3 py-1.5 font-medium text-white hover:bg-primary-600';
 
 /**
  * Automation Dashboard: are the institute's workflows running, and which ones fail.
@@ -123,18 +109,16 @@ function AutomationDashboardPage() {
                 cell: ({ row }) => (
                     <CrmLink
                         href={`/workflow/${row.original.workflow_id}`}
-                        className="block min-w-0 hover:text-primary-600"
+                        className="group block min-w-0"
                     >
-                        <span className="block truncate font-semibold text-neutral-900">
-                            <span className="text-caption">{row.original.name}</span>
+                        <span className="block truncate font-medium text-neutral-900 group-hover:text-primary-600">
+                            {row.original.name}
                         </span>
                         <span
-                            className="block truncate text-neutral-500"
+                            className="block truncate text-caption text-neutral-600"
                             title={row.original.last_error ?? ''}
                         >
-                            <span className="text-caption">
-                                {row.original.last_error || t('autoDash.failing.noError')}
-                            </span>
+                            {row.original.last_error || t('autoDash.failing.noError')}
                         </span>
                     </CrmLink>
                 ),
@@ -147,19 +131,15 @@ function AutomationDashboardPage() {
                     const last = toDate(row.original.last_failed_at);
                     return (
                         <span className="block">
-                            <span className="block font-semibold text-danger-600">
-                                <span className="text-caption">
-                                    {t('autoDash.failing.ofRuns', {
-                                        failed: formatNumber(row.original.failed),
-                                        runs: formatNumber(row.original.runs),
-                                    })}
-                                </span>
+                            <span className="block tabular-nums text-neutral-900">
+                                {t('autoDash.failing.ofRuns', {
+                                    failed: formatNumber(row.original.failed),
+                                    runs: formatNumber(row.original.runs),
+                                })}
                             </span>
                             {last && (
-                                <span className="block text-neutral-500">
-                                    <span className="text-caption">
-                                        {formatDistanceToNow(last, { addSuffix: true })}
-                                    </span>
+                                <span className="block text-caption text-neutral-600">
+                                    {formatRelative(last)}
                                 </span>
                             )}
                         </span>
@@ -171,10 +151,8 @@ function AutomationDashboardPage() {
                 header: t('autoDash.failing.col.rate'),
                 size: 90,
                 cell: ({ row }) => (
-                    <span className="inline-flex rounded-full bg-danger-50 px-2 py-0.5 font-semibold text-danger-600">
-                        <span className="text-caption">
-                            {formatPercent(row.original.failed, row.original.runs, 0)}
-                        </span>
+                    <span className="font-medium tabular-nums text-danger-600">
+                        {formatPercent(row.original.failed, row.original.runs, 0)}
                     </span>
                 ),
             },
@@ -189,16 +167,21 @@ function AutomationDashboardPage() {
             isAdmin={isAdmin}
             isLoading={q.isLoading}
             isError={q.isError}
+            onRetry={() => void q.refetch()}
             actions={
                 <>
-                    <CrmLink href="/workflow/list" className={LINK_BTN}>
-                        <FlowArrow size={14} />
-                        <span className="text-caption">{t('autoDash.allWorkflows')}</span>
-                    </CrmLink>
-                    <CrmLink href="/workflow/create" className={LINK_PRIMARY}>
-                        <Plus size={14} />
-                        <span className="text-caption">{t('autoDash.create')}</span>
-                    </CrmLink>
+                    <MyButton asChild buttonType="secondary" scale="medium">
+                        <CrmLink href="/workflow/list">
+                        <FlowArrow size={16} />
+                        {t('autoDash.allWorkflows')}
+                        </CrmLink>
+                    </MyButton>
+                    <MyButton asChild buttonType="primary" scale="medium">
+                        <CrmLink href="/workflow/create">
+                        <Plus size={16} />
+                        {t('autoDash.create')}
+                        </CrmLink>
+                    </MyButton>
                 </>
             }
         >
@@ -207,14 +190,13 @@ function AutomationDashboardPage() {
                     <GroupHero
                         icon={Lightning}
                         eyebrow={t('autoDash.hero.eyebrow', { days })}
+                        emptyText={t('common.nothingInDays', { days })}
                         value={formatNumber(tot.runs)}
                         unit={t('autoDash.hero.unit')}
                         delta={pctChange(tot.runs, tot.prev_runs)}
                         deltaTitle={t('autoDash.hero.deltaTitle')}
-                        sub={t('autoDash.hero.sub', {
-                            success,
-                            failed: formatNumber(tot.failed),
-                            workflows: formatNumber(tot.workflows_ran),
+                        sub={t('autoDash.stats.runsDetail', {
+                            total: formatNumber(Math.round(tot.runs / days)),
                         })}
                         compare={t('autoDash.hero.compare', {
                             days,
@@ -243,17 +225,6 @@ function AutomationDashboardPage() {
                     <StatStrip
                         deltaTitle={t('autoDash.hero.deltaTitle')}
                         items={[
-                            {
-                                key: 'runs',
-                                icon: Play,
-                                label: t('autoDash.stats.runs'),
-                                value: tot.runs,
-                                delta: pctChange(tot.runs, tot.prev_runs),
-                                detail: t('autoDash.stats.runsDetail', {
-                                    total: formatNumber(Math.round(tot.runs / days)),
-                                }),
-                                spark: daily.map((d) => d.runs),
-                            },
                             {
                                 key: 'success',
                                 icon: CheckCircle,
@@ -291,12 +262,14 @@ function AutomationDashboardPage() {
                     <InsightStrip insights={insights} />
                     <div className="grid gap-4 xl:grid-cols-2">
                         <SectionCard
-                            icon={XCircle}
                             title={t('autoDash.failing.title')}
-                            subtitle={t('autoDash.failing.subtitle')}
+                            description={t('autoDash.failing.subtitle')}
+                            flush={failing.length > 0}
                         >
                             {failing.length === 0 ? (
-                                <EmptyChart text={t('autoDash.failing.empty')} />
+                                <p className="text-body text-neutral-600">
+                                    {t('autoDash.failing.empty')}
+                                </p>
                             ) : (
                                 <MyTable<WorkflowRow>
                                     data={staticTableData(failing)}
@@ -311,55 +284,33 @@ function AutomationDashboardPage() {
                             )}
                         </SectionCard>
                         <SectionCard
-                            icon={Trophy}
                             title={t('autoDash.top.title')}
-                            subtitle={t('autoDash.top.subtitle')}
+                            description={t('autoDash.top.subtitle')}
                         >
                             {top.length === 0 ? (
-                                <EmptyChart text={t('autoDash.top.empty')} />
+                                <p className="text-body text-neutral-600">
+                                    {t('autoDash.top.empty')}
+                                </p>
                             ) : (
-                                <div className="space-y-2.5">
+                                <div className="-my-1.5">
                                     {top.map((w) => (
-                                        <CrmLink
+                                        <BarRow
                                             key={w.workflow_id}
+                                            stacked
                                             href={`/workflow/${w.workflow_id}`}
-                                            className="grid grid-cols-12 items-center gap-3 rounded-md hover:bg-neutral-50"
-                                        >
-                                            <span className="col-span-5 min-w-0">
-                                                <span
-                                                    className="block truncate font-medium text-neutral-800"
-                                                    title={w.name}
-                                                >
-                                                    <span className="text-caption">{w.name}</span>
-                                                </span>
-                                                <span className="block text-neutral-500">
-                                                    <span className="text-caption">
-                                                        {t('autoDash.top.success', {
-                                                            rate: formatPercent(
-                                                                w.runs - w.failed,
-                                                                w.runs
-                                                            ),
-                                                        })}
-                                                    </span>
-                                                </span>
-                                            </span>
-                                            <span className="col-span-5">
-                                                <Meter value={w.runs} max={topMax} tone="primary" />
-                                            </span>
-                                            <span className="col-span-2 text-right font-semibold tabular-nums text-neutral-900">
-                                                <span className="text-caption">
-                                                    {formatNumber(w.runs)}
-                                                </span>
-                                            </span>
-                                        </CrmLink>
+                                            label={w.name}
+                                            value={w.runs}
+                                            max={topMax}
+                                            hint={t('autoDash.top.success', {
+                                                rate: formatPercent(w.runs - w.failed, w.runs),
+                                            })}
+                                        />
                                     ))}
                                 </div>
                             )}
                         </SectionCard>
                     </div>
-                    <p className="text-neutral-500">
-                        <span className="text-caption">{t('autoDash.foot')}</span>
-                    </p>
+                    <p className="text-caption text-neutral-600">{t('autoDash.foot')}</p>
                 </>
             )}
         </GroupDashboardShell>

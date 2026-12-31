@@ -1,7 +1,7 @@
 {
     "upload": {
         "heading": "Importer la copie",
-        "dropzone": "Glissez-déposez un fichier PDF ici, ou cliquez pour en choisir un"
+        "dropzone": "Déposez un PDF ici ou cliquez pour en choisir un"
     },
     "errors": {
         "invalidFileType": "Type de fichier invalide. Veuillez importer un fichier PDF.",
@@ -38,18 +38,54 @@
         "delete": "Supprimer la ou les annotations sélectionnées (ou appuyez sur Retour arrière/Suppr)."
     },
     "controlHelp": {
-        "strokeColour": { "label": "Trait et couleur", "description": "Ajustez l'épaisseur/la couleur du stylo — s'applique aussi à la sélection en cours." },
-        "marksNumber": { "label": "Nombre de points", "description": "Choisissez une note numérique (0–9, fractions, décimales), puis cliquez sur la page à l'endroit où elle doit aller." },
-        "upload": { "label": "Importer", "description": "Chargez une copie PDF déjà évaluée depuis votre appareil et poursuivez dessus." },
-        "download": { "label": "Télécharger", "description": "Téléchargez la copie annotée." },
-        "reset": { "label": "Réinitialiser", "description": "Effacez toutes les annotations de chaque page." },
-        "undo": { "label": "Annuler", "description": "Annulez la dernière modification sur cette page (barre inférieure)." },
-        "redo": { "label": "Rétablir", "description": "Rétablissez la dernière modification annulée (barre inférieure)." },
-        "pageNavigation": { "label": "Navigation entre pages", "description": "Passez à la page précédente ou suivante (barre inférieure)." },
-        "rotate": { "label": "Pivoter", "description": "Faites pivoter un scan de travers ou à l'envers pour le lire à l'endroit (barre inférieure)." },
-        "zoom": { "label": "Zoom", "description": "Zoomez, dézoomez, ou ajustez la page à la largeur (barre inférieure)." },
-        "fullscreen": { "label": "Plein écran", "description": "Masquez l'interface du navigateur pour une vue agrandie de la copie. Échap pour quitter." },
-        "submit": { "label": "Soumettre", "description": "Soumettez l'évaluation — les points et les commentaires sont requis." }
+        "strokeColour": {
+            "label": "Trait et couleur",
+            "description": "Ajustez l'épaisseur/la couleur du stylo — s'applique aussi à la sélection en cours."
+        },
+        "marksNumber": {
+            "label": "Nombre de points",
+            "description": "Choisissez une note numérique (0–9, fractions, décimales), puis cliquez sur la page à l'endroit où elle doit aller."
+        },
+        "upload": {
+            "label": "Importer",
+            "description": "Chargez une copie PDF déjà évaluée depuis votre appareil et poursuivez dessus."
+        },
+        "download": {
+            "label": "Télécharger",
+            "description": "Téléchargez la copie annotée."
+        },
+        "reset": {
+            "label": "Réinitialiser",
+            "description": "Effacez toutes les annotations de chaque page."
+        },
+        "undo": {
+            "label": "Annuler",
+            "description": "Annulez la dernière modification sur cette page (barre inférieure)."
+        },
+        "redo": {
+            "label": "Rétablir",
+            "description": "Rétablissez la dernière modification annulée (barre inférieure)."
+        },
+        "pageNavigation": {
+            "label": "Navigation entre pages",
+            "description": "Passez à la page précédente ou suivante (barre inférieure)."
+        },
+        "rotate": {
+            "label": "Pivoter",
+            "description": "Faites pivoter un scan de travers ou à l'envers pour le lire à l'endroit (barre inférieure)."
+        },
+        "zoom": {
+            "label": "Zoom",
+            "description": "Zoomez, dézoomez, ou ajustez la page à la largeur (barre inférieure)."
+        },
+        "fullscreen": {
+            "label": "Plein écran",
+            "description": "Masquez l'interface du navigateur pour une vue agrandie de la copie. Échap pour quitter."
+        },
+        "submit": {
+            "label": "Soumettre",
+            "description": "Soumettez l'évaluation — les points et les commentaires sont requis."
+        }
     },
     "penSwatches": {
         "green": "Vert",

@@ -63,7 +63,7 @@ const BreadcrumbField = ({
                     className="h-6 px-2 text-xs"
                     onClick={() => onChange([...list, { label: '' }])}
                 >
-                    <Plus className="me-1 size-3" /> {t('actions.add')}
+                    <Plus className="size-3" /> {t('actions.add')}
                 </Button>
             </div>
             <p className="text-caption text-neutral-500">{t('heroEditorial.breadcrumbHint')}</p>
@@ -177,7 +177,7 @@ export const HeroEditorialFields: FC<HeroEditorialFieldsProps> = ({
                         onChange={(next) => updateProp('breadcrumb', next)}
                     />
                     <div className="space-y-1">
-                        <Label className="text-xs" htmlFor={widthId}>
+                        <Label className="text-caption text-neutral-600" htmlFor={widthId}>
                             {t('heroEditorial.mediaWidth')}
                         </Label>
                         <Input

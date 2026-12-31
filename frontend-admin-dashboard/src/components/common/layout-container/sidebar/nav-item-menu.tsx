@@ -87,7 +87,7 @@ export function NavItemMenu({
                                 setDialogOpen(true);
                             }}
                         >
-                            <UsersThree className="mr-2 size-4" />
+                            <UsersThree className="size-4" />
                             {t('customize.menuChooseRoles')}
                         </DropdownMenuItem>
                     )}
@@ -98,14 +98,14 @@ export function NavItemMenu({
                             toast.success(t('customize.hiddenToast', { name: label }));
                         }}
                     >
-                        <EyeSlash className="mr-2 size-4" />
+                        <EyeSlash className="size-4" />
                         {t('customize.menuHideForMe')}
                     </DropdownMenuItem>
                     {nav.hasHidden && (
                         <>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem onSelect={() => nav.reset()}>
-                                <ArrowCounterClockwise className="mr-2 size-4" />
+                                <ArrowCounterClockwise className="size-4" />
                                 {t('customize.menuReset')}
                             </DropdownMenuItem>
                         </>

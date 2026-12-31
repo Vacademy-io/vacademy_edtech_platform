@@ -7,6 +7,6 @@
         "uploadButton": "Upload PDF/DOCX/PPT"
     },
     "toast": {
-        "success": "File uploaded successfully!"
+        "success": "File uploaded"
     }
 }

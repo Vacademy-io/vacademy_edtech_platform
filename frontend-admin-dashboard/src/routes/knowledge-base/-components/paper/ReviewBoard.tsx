@@ -17,6 +17,7 @@ import { StatusChip } from '@/components/design-system/status-chips';
 import { Card } from '@/components/ui/card';
 import { MathHtml } from './MathHtml';
 import type { Blueprint, PaperIssue, PaperResult, RawPaperQuestion } from '../../-types/paper';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 interface ReviewBoardProps {
     result: PaperResult;
@@ -64,11 +65,11 @@ export const ReviewBoard = ({
 
     if (result.raw_questions.length === 0) {
         return (
-            <Card className="flex flex-col items-center gap-2 p-8 text-center">
-                <WarningCircle className="size-6 text-warning-600" />
-                <p className="text-body text-neutral-600">{t('emptyState.title')}</p>
-                <p className="text-caption text-neutral-500">{t('emptyState.description')}</p>
-            </Card>
+            <EmptyState
+                tone="warning"
+                title={t('emptyState.title')}
+                description={t('emptyState.description')}
+            />
         );
     }
 
@@ -236,7 +237,7 @@ export const ReviewBoard = ({
                                         disable={busy}
                                         onClick={() => onEdit(index)}
                                     >
-                                        <PencilSimple className="mr-1 size-3.5" />
+                                        <PencilSimple className="size-3.5" />
                                         {t('actions.edit')}
                                     </MyButton>
                                 )}
@@ -248,7 +249,7 @@ export const ReviewBoard = ({
                                         disable={busy}
                                         onClick={() => onDelete(index)}
                                     >
-                                        <Trash className="mr-1 size-3.5" />
+                                        <Trash className="size-3.5" />
                                         {t('actions.delete')}
                                     </MyButton>
                                 )}

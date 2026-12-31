@@ -14,7 +14,7 @@
     },
     "coaching": {
         "loading": "Loading coaching insights…",
-        "loadError": "Couldn’t load insights. If Call Intelligence isn’t deployed on this backend, this won’t be available yet.",
+        "loadError": "The insights could not be loaded. Please try again later.",
         "noAnalyzedCalls": "No AI-analyzed calls yet for this counsellor.",
         "enableHint": "Enable CRM Intelligence and analyze some calls to see call-quality coaching.",
         "metric": {

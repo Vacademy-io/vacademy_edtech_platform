@@ -17,7 +17,6 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { ChartBar, Users, UsersThree } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import {
     fetchTeamRollup,
@@ -40,6 +39,7 @@ import {
     fmtPct,
     type ReportTabProps,
 } from './report-shared';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 // ── Sort model ─────────────────────────────────────────────────────────
 
@@ -143,11 +143,10 @@ export function ManagerTab({
         <div className="flex flex-col gap-6">
             <ReportSection
                 title={t('sectionTitle')}
-                icon={<UsersThree size={18} />}
                 actions={
                     <div className="flex items-center gap-2">
                         {teams.length > 0 && (
-                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-600">
+                            <span className="text-caption text-neutral-500">
                                 {t('teamsBadge', { count: teams.length })}
                             </span>
                         )}
@@ -193,10 +192,9 @@ export function ManagerTab({
                 {teams.length === 0 ? (
                     <EmptyHint message={t('emptyHint')} />
                 ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
-                            <thead>
-                                <tr className="border-b border-neutral-200 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600 whitespace-nowrap">
+                    <Table flush>
+                            <TableHeader>
+                                <TableRow className="whitespace-nowrap">
                                     <SortableHeader
                                         label={t('table.team')}
                                         sortKey="name"
@@ -205,7 +203,7 @@ export function ManagerTab({
                                         onClick={toggleSort}
                                         align="left"
                                     />
-                                    <th className="py-2 pe-3 text-start">{t('table.head')}</th>
+                                    <TableHead>{t('table.head')}</TableHead>
                                     <SortableHeader
                                         label={t('table.counsellors')}
                                         sortKey="counsellors"
@@ -276,26 +274,25 @@ export function ManagerTab({
                                         dir={sortDir}
                                         onClick={toggleSort}
                                     />
-                                </tr>
-                            </thead>
-                            <tbody>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {sortedTeams.map((row) => (
                                     <TeamRow key={row.team_id ?? teamLabel(row, t)} row={row} />
                                 ))}
-                            </tbody>
+                            </TableBody>
                             {totals && (
-                                <tfoot>
+                                <TableFooter>
                                     <TeamRow row={totals} pinned />
-                                </tfoot>
+                                </TableFooter>
                             )}
-                        </table>
-                    </div>
+                        </Table>
                 )}
             </ReportSection>
 
             {/* Conversion-rate comparison across teams. */}
             {teams.length > 0 && (
-                <BreakdownCard title={t('breakdownTitle')} icon={<ChartBar size={18} />}>
+                <BreakdownCard title={t('breakdownTitle')}>
                     {sortedTeams.map((row) => (
                         <BreakdownBar
                             key={`bar-${row.team_id ?? teamLabel(row, t)}`}
@@ -308,7 +305,7 @@ export function ManagerTab({
                 </BreakdownCard>
             )}
 
-            <p className="text-xs text-neutral-400">{t('footnote')}</p>
+            <p className="text-caption text-neutral-500">{t('footnote')}</p>
         </div>
     );
 }
@@ -317,47 +314,41 @@ export function ManagerTab({
 
 function TeamRow({ row, pinned = false }: { row: TeamRollupRow; pinned?: boolean }) {
     const { t } = useTranslation('audienceManagerManagerTab');
-    const numCell = 'py-3 pr-3 text-right text-neutral-800';
+    const numCell = 'text-end';
     return (
-        <tr
-            className={cn(
-                'border-b border-neutral-100 last:border-0',
-                pinned
-                    ? 'border-t border-neutral-200 bg-neutral-50 font-medium'
-                    : 'hover:bg-neutral-50'
-            )}
+        <TableRow
+            className={cn(pinned && 'bg-neutral-50 font-medium')}
         >
-            <td className="py-3 pr-3">
+            <TableCell>
                 <span className="flex items-center gap-2 font-medium text-neutral-900">
-                    <Users size={14} className="shrink-0 text-neutral-400" />
                     {pinned ? teamLabel(row, t) || t('total') : teamLabel(row, t)}
                 </span>
-            </td>
-            <td className="py-3 pr-3 text-left text-neutral-700">
+            </TableCell>
+            <TableCell>
                 {row.head_name ?? <span className="text-neutral-400">—</span>}
-            </td>
-            <td className={numCell}>{fmtNumber(row.counsellors)}</td>
-            <td className={numCell}>{fmtNumber(row.leads)}</td>
-            <td className={numCell}>{fmtNumber(row.responded)}</td>
-            <td className={numCell}>{fmtNumber(row.conversions)}</td>
-            <td className={cn('py-3 pr-3 text-right', convRateClass(row.conversion_rate))}>
+            </TableCell>
+            <TableCell className={numCell}>{fmtNumber(row.counsellors)}</TableCell>
+            <TableCell className={numCell}>{fmtNumber(row.leads)}</TableCell>
+            <TableCell className={numCell}>{fmtNumber(row.responded)}</TableCell>
+            <TableCell className={numCell}>{fmtNumber(row.conversions)}</TableCell>
+            <TableCell className={cn('text-end', convRateClass(row.conversion_rate))}>
                 {fmtPct(row.conversion_rate)}
-            </td>
-            <td className={numCell}>{fmtNumber(row.open)}</td>
-            <td className="py-3 pr-3 text-right">
+            </TableCell>
+            <TableCell className={numCell}>{fmtNumber(row.open)}</TableCell>
+            <TableCell className="text-end">
                 {row.overdue > 0 ? (
-                    <span className="font-medium text-red-600">{fmtNumber(row.overdue)}</span>
+                    <span className="font-medium text-danger-600">{fmtNumber(row.overdue)}</span>
                 ) : (
-                    <span className="text-neutral-400">0</span>
+                    <span className="text-neutral-500">0</span>
                 )}
-            </td>
-            <td className={numCell}>{fmtMinutes(row.avg_response_minutes)}</td>
-            <td className={numCell}>
+            </TableCell>
+            <TableCell className={numCell}>{fmtMinutes(row.avg_response_minutes)}</TableCell>
+            <TableCell className={numCell}>
                 {row.target != null ? fmtNumber(row.target) : <span className="text-neutral-400">—</span>}
-            </td>
-            <td className={cn('py-3 pr-3 text-right', convRateClass(row.attainment_pct))}>
+            </TableCell>
+            <TableCell className={cn('text-end', convRateClass(row.attainment_pct))}>
                 {row.attainment_pct != null ? fmtPct(row.attainment_pct) : '—'}
-            </td>
-        </tr>
+            </TableCell>
+        </TableRow>
     );
 }

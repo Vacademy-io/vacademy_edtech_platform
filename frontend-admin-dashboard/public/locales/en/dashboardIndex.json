@@ -30,14 +30,14 @@
     "subtitle": {
         "admin": "Here's how {{instituteName}} is doing today.",
         "adminFallbackInstitute": "your institute",
-        "nonAdmin": "Track your courses and learners at a glance."
+        "nonAdmin": "Your courses and learners."
     },
     "header": {
         "roleFallback": "Admin"
     },
     "welcomeVideo": {
-        "text": "Welcome aboard! We're excited to have you here. Let's set up your admin dashboard and make learning seamless and engaging.",
-        "textGeneral": "Welcome aboard! We're excited to have you here. Let's set up your admin dashboard so your institute runs smoothly."
+        "text": "New here? This short video shows how to set up your dashboard.",
+        "textGeneral": "New here? This short video shows how to set up your dashboard."
     },
     "profileCard": {
         "title": "Complete your institute profile",
@@ -58,8 +58,8 @@
     },
     "aiCard": {
         "dismissAriaLabel": "Dismiss AI features card",
-        "title": "Try New AI Features!",
-        "description": "Explore cutting-edge AI tools to enhance your teaching",
+        "title": "AI tools",
+        "description": "Make question papers and lecture plans from your own material.",
         "features": {
             "pdf": "Questions from PDF",
             "lectureAudio": "Questions From Lecture Audio",
@@ -225,7 +225,7 @@
                 "pastChat": "Past chat"
             },
             "greeting": "Hi {{name}}, how may I help?",
-            "greetingNoName": "Hi! How may I help?",
+            "greetingNoName": "How may I help?",
             "greetingHint": "Ask about your institute, or start with one of these.",
             "canHelpWith": "What I can help with",
             "showAllCapabilities": "Show all ({{count}})",
@@ -381,7 +381,7 @@
                 "dismiss": "Dismiss tip"
             },
             "welcome": {
-                "hint": "Welcome! I can help you set up your institute. Start with one of these, or ask anything.",
+                "hint": "I can help you set up your institute. Start with one of these, or ask anything.",
                 "startHere": "Start here",
                 "questions": {
                     "firstSteps": "What should I set up first?",
@@ -393,8 +393,7 @@
         },
         "helpOffer": {
             "title": "Hi {{name}}, how may I help?",
-            "titleNoName": "Hi! How may I help?",
-            "dashboard": "Ask me anything about your institute — leads, fees, learners or how to do something.",
+            "titleNoName": "How may I help?",
             "stuck": "Looking for something? Tell me what you're trying to do and I'll help.",
             "placeholder": "Type your question…",
             "inputLabel": "Your question",

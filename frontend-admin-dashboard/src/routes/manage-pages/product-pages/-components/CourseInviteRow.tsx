@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import type { MappingRow, PaymentPlan } from '../-types/product-page-types';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { actionName } from '@/lib/action-names';
 
 interface InviteListItem {
     id: string;
@@ -58,7 +59,7 @@ const SimpleSelect = ({
             value={value}
             onChange={(e) => onChange(e.target.value)}
             disabled={disabled}
-            className="w-full appearance-none rounded-md border border-gray-200 bg-white px-3 py-2 pr-8 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400"
+            className="w-full appearance-none rounded-md border border-gray-200 bg-white px-3 py-2 pe-8 text-sm text-gray-700 focus:border-primary-300 focus:outline-none focus:ring-1 focus:ring-primary-300 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400"
         >
             <option value="" disabled>
                 {placeholder}
@@ -69,7 +70,7 @@ const SimpleSelect = ({
                 </option>
             ))}
         </select>
-        <ChevronDown className="pointer-events-none absolute right-2 top-2.5 size-4 text-gray-400" />
+        <ChevronDown className="pointer-events-none absolute end-2 top-2.5 size-4 text-gray-400" />
     </div>
 );
 
@@ -185,15 +186,15 @@ export const CourseInviteRow = ({ row, onChange, onRemove, displayOrder }: Cours
     }));
 
     return (
-        <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+        <div className="rounded-xl border border-gray-200 bg-white p-4">
             <div className="mb-3 flex items-center justify-between">
-                <div className="flex items-center gap-2 text-xs text-gray-400">
+                <div className="flex items-center gap-2 text-xs text-neutral-500">
                     <GripVertical className="size-4 cursor-grab text-gray-300" />
                     <span>
                         {getTerminology(ContentTerms.Course, SystemTerms.Course)} {displayOrder + 1}
                     </span>
                 </div>
-                <Button
+                <Button title={actionName('remove')}
                     variant="ghost"
                     size="sm"
                     className="size-7 p-0 text-gray-400 hover:text-red-500"
@@ -263,7 +264,7 @@ export const CourseInviteRow = ({ row, onChange, onRemove, displayOrder }: Cours
                     type="checkbox"
                     checked={row.preselected}
                     onChange={(e) => onChange({ ...row, preselected: e.target.checked })}
-                    className="size-4 rounded border-gray-300 text-blue-600"
+                    className="size-4 rounded border-gray-300 text-primary-600"
                 />
                 <label
                     htmlFor={`preselect-${row.rowId}`}

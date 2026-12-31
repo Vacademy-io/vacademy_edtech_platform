@@ -24,6 +24,7 @@ import { TokenKey } from '@/constants/auth/tokens';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { actionName } from '@/lib/action-names';
 
 interface EditPackageDialogProps {
     packageDto: PackageDTO;
@@ -78,7 +79,7 @@ export const EditPackageDialog = ({ packageDto, trigger }: EditPackageDialogProp
                     ...prev,
                     [fieldName]: fileId,
                 }));
-                toast.success('File uploaded successfully');
+                toast.success('File uploaded');
             }
         } catch (error) {
             toast.error('Failed to upload file');
@@ -92,7 +93,7 @@ export const EditPackageDialog = ({ packageDto, trigger }: EditPackageDialogProp
             await updatePackageDetails(packageDto.id, formData);
         },
         onSuccess: () => {
-            toast.success('Package updated successfully');
+            toast.success('Package updated');
             queryClient.invalidateQueries({ queryKey: ['package-sessions'] });
             setOpen(false);
         },
@@ -115,7 +116,12 @@ export const EditPackageDialog = ({ packageDto, trigger }: EditPackageDialogProp
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 {trigger || (
-                    <Button variant="ghost" size="icon" className="size-8">
+                    <Button
+                        title={actionName('edit')}
+                        variant="ghost"
+                        size="icon"
+                        className="size-8"
+                    >
                         <Pencil className="size-4" />
                     </Button>
                 )}
@@ -167,6 +173,7 @@ export const EditPackageDialog = ({ packageDto, trigger }: EditPackageDialogProp
                     <div className="grid gap-2">
                         <Label>Why Learn (HTML)</Label>
                         <Textarea
+                            aria-label="Why Learn (HTML)"
                             className="min-h-[100px] font-mono text-xs"
                             value={formData.why_learn_html}
                             onChange={(e) =>
@@ -178,6 +185,7 @@ export const EditPackageDialog = ({ packageDto, trigger }: EditPackageDialogProp
                     <div className="grid gap-2">
                         <Label>Who Should Learn (HTML)</Label>
                         <Textarea
+                            aria-label="Who Should Learn (HTML)"
                             className="min-h-[100px] font-mono text-xs"
                             value={formData.who_should_learn_html}
                             onChange={(e) =>
@@ -222,7 +230,7 @@ export const EditPackageDialog = ({ packageDto, trigger }: EditPackageDialogProp
                                 />
                                 {formData.thumbnail_file_id && (
                                     <div className="flex items-center justify-between rounded bg-green-50 px-2 py-1">
-                                        <span className="truncate text-[10px] text-green-600">
+                                        <span className="truncate text-2xs text-green-600">
                                             ID: {formData.thumbnail_file_id}
                                         </span>
                                         <button
@@ -257,7 +265,7 @@ export const EditPackageDialog = ({ packageDto, trigger }: EditPackageDialogProp
                                 />
                                 {formData.course_preview_image_media_id && (
                                     <div className="flex items-center justify-between rounded bg-green-50 px-2 py-1">
-                                        <span className="truncate text-[10px] text-green-600">
+                                        <span className="truncate text-2xs text-green-600">
                                             ID: {formData.course_preview_image_media_id}
                                         </span>
                                         <button
@@ -292,7 +300,7 @@ export const EditPackageDialog = ({ packageDto, trigger }: EditPackageDialogProp
                                 />
                                 {formData.course_banner_media_id && (
                                     <div className="flex items-center justify-between rounded bg-green-50 px-2 py-1">
-                                        <span className="truncate text-[10px] text-green-600">
+                                        <span className="truncate text-2xs text-green-600">
                                             ID: {formData.course_banner_media_id}
                                         </span>
                                         <button
@@ -327,7 +335,7 @@ export const EditPackageDialog = ({ packageDto, trigger }: EditPackageDialogProp
                                 />
                                 {formData.course_media_id && (
                                     <div className="flex items-center justify-between rounded bg-green-50 px-2 py-1">
-                                        <span className="truncate text-[10px] text-green-600">
+                                        <span className="truncate text-2xs text-green-600">
                                             ID: {formData.course_media_id}
                                         </span>
                                         <button

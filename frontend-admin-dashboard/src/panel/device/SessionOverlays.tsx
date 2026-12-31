@@ -262,7 +262,7 @@ function SessionBars() {
 
 function Chip({ icon, text }: { icon: React.ReactNode; text: string }) {
     return (
-        <span className="pointer-events-none flex h-12 items-center space-x-2 rounded-full border border-border bg-card px-4 text-subtitle text-neutral-700 shadow-sm">
+        <span className="pointer-events-none flex h-12 items-center space-x-2 rounded-full border border-border bg-card px-4 text-subtitle text-neutral-700">
             {icon}
             <span className="max-w-xs truncate">{text}</span>
         </span>
@@ -286,7 +286,7 @@ function SessionChips() {
     const dateWrong = !reachable && isPanelDateWrong();
     return (
         <div className="pointer-events-none fixed left-4 top-24 z-40 flex flex-col items-start space-y-2">
-            <span className="pointer-events-auto flex items-center space-x-2 rounded-full border border-border bg-card py-1 pl-4 pr-1 text-subtitle text-neutral-700 shadow-sm">
+            <span className="pointer-events-auto flex items-center space-x-2 rounded-full border border-border bg-card py-1 pl-4 pr-1 text-subtitle text-neutral-700">
                 <UserCircle size={24} className="shrink-0" aria-hidden />
                 <span className="max-w-xs truncate">
                     {t('chips.name', { name, room: device?.room_name ?? '' })}

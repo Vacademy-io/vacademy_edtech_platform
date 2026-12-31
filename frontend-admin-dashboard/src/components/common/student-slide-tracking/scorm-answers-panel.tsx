@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { ClipboardText, Warning } from '@phosphor-icons/react';
+import { Warning } from '@phosphor-icons/react';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { SCORM_LEARNER_ANSWERS_BASE } from '@/constants/urls';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { StatusChip, type StatusType } from '@/components/design-system/status-chips';
 import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 /**
  * A learner's answers inside an uploaded SCORM lesson, question by question, in the
@@ -67,13 +69,6 @@ const isFinished = (a: ScormAttempt): boolean =>
 const humanStatus = (s: string | null): string | null =>
     s && s !== 'unknown' && s !== 'not attempted' ? s.charAt(0).toUpperCase() + s.slice(1) : null;
 
-const SummaryTile = ({ label, value, tone }: { label: string; value: string; tone?: string }) => (
-    <div className="flex flex-col gap-0.5 rounded-md border border-neutral-200 bg-white px-3 py-2">
-        <span className="text-caption text-neutral-500">{label}</span>
-        <span className={cn('text-subtitle font-semibold text-neutral-900', tone)}>{value}</span>
-    </div>
-);
-
 const AttemptSection = ({ attempt, showAttemptNo }: { attempt: ScormAttempt; showAttemptNo: boolean }) => {
     const rows = attempt.interactions ?? [];
     const correct = rows.filter((r) => r.result === 'correct').length;
@@ -88,12 +83,12 @@ const AttemptSection = ({ attempt, showAttemptNo }: { attempt: ScormAttempt; sho
                     Attempt {attempt.attempt_number ?? ''}
                 </p>
             )}
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <SummaryTile label="Score" value={score ?? '—'} />
-                <SummaryTile label="Status" value={status ?? '—'} />
-                <SummaryTile label="Correct" value={String(correct)} tone="text-success-600" />
-                <SummaryTile label="Incorrect" value={String(incorrect)} tone="text-danger-600" />
-            </div>
+            <StatStrip compact>
+                <Stat label="Score" value={score ?? '—'} />
+                <Stat label="Status" value={status ?? '—'} />
+                <Stat label="Correct" value={String(correct)} />
+                <Stat label="Incorrect" value={String(incorrect)} tone="danger" />
+            </StatStrip>
 
             {rows.length === 0 && !isFinished(attempt) ? (
                 <p className="text-body text-neutral-500">
@@ -110,58 +105,58 @@ const AttemptSection = ({ attempt, showAttemptNo }: { attempt: ScormAttempt; sho
                     </span>
                 </div>
             ) : (
-                <div className="overflow-x-auto rounded-md border border-neutral-200">
-                    <table className="w-full text-left text-body">
-                        <thead className="bg-neutral-50 text-caption uppercase text-neutral-500">
-                            <tr>
-                                <th className="px-3 py-2 font-medium">#</th>
-                                <th className="px-3 py-2 font-medium">Question</th>
-                                <th className="px-3 py-2 font-medium">Student answer</th>
-                                <th className="px-3 py-2 font-medium">Correct answer</th>
-                                <th className="px-3 py-2 font-medium">Result</th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                <div className="overflow-x-auto rounded-xl border border-neutral-200">
+                    <Table>
+                        <TableHeader className="bg-neutral-50">
+                            <TableRow>
+                                <TableHead>#</TableHead>
+                                <TableHead>Question</TableHead>
+                                <TableHead>Student answer</TableHead>
+                                <TableHead>Correct answer</TableHead>
+                                <TableHead>Result</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {rows.map((r, i) => {
                                 const chip = resultChip(r.result);
                                 const correctAnswer = (r.correct_responses ?? []).join(' or ');
                                 return (
-                                    <tr
+                                    <TableRow
                                         key={`${r.id ?? 'q'}-${r.index}`}
-                                        className="border-t border-neutral-100 align-top"
+                                        className="[&>td]:align-top"
                                     >
-                                        <td className="px-3 py-2 text-neutral-500">{i + 1}</td>
-                                        <td className="px-3 py-2 text-neutral-900">
+                                        <TableCell className="text-neutral-600">{i + 1}</TableCell>
+                                        <TableCell className="text-neutral-900">
                                             <div className="flex flex-col gap-0.5">
                                                 <span className="break-words">
                                                     {r.description || r.id || `Question ${i + 1}`}
                                                 </span>
                                                 {r.description && r.id && (
-                                                    <span className="break-all text-caption text-neutral-400">
+                                                    <span className="break-all text-caption text-neutral-500">
                                                         {r.id}
                                                     </span>
                                                 )}
                                                 {r.type && (
-                                                    <span className="text-caption text-neutral-400">
+                                                    <span className="text-caption text-neutral-500">
                                                         {r.type}
                                                     </span>
                                                 )}
                                             </div>
-                                        </td>
-                                        <td className="break-words px-3 py-2 text-neutral-900">
+                                        </TableCell>
+                                        <TableCell className="break-words text-neutral-900">
                                             {r.learner_response || (
-                                                <span className="text-neutral-400">No answer</span>
+                                                <span className="text-neutral-500">No answer</span>
                                             )}
                                             {(r.tries ?? 1) > 1 && (
                                                 <Badge variant="outline" className="ml-2">
                                                     {r.tries} tries
                                                 </Badge>
                                             )}
-                                        </td>
-                                        <td className="break-words px-3 py-2 text-neutral-700">
+                                        </TableCell>
+                                        <TableCell className="break-words">
                                             {correctAnswer || <span className="text-neutral-400">—</span>}
-                                        </td>
-                                        <td className="px-3 py-2">
+                                        </TableCell>
+                                        <TableCell>
                                             {chip ? (
                                                 <StatusChip
                                                     text={chip.text}
@@ -172,12 +167,12 @@ const AttemptSection = ({ attempt, showAttemptNo }: { attempt: ScormAttempt; sho
                                             ) : (
                                                 <span className="text-neutral-400">—</span>
                                             )}
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 );
                             })}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
                 </div>
             )}
         </div>
@@ -214,11 +209,11 @@ const ScormAnswersPanel = ({ slideId, userId }: { slideId: string; userId: strin
     }
     if (!data || data.length === 0) {
         return (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-16 text-neutral-500">
-                <ClipboardText size={36} className="text-neutral-300" weight="duotone" />
-                <p className="text-body font-medium">No activity yet</p>
-                <p className="text-caption">This student hasn&apos;t opened this lesson</p>
-            </div>
+            <EmptyState
+                title="No activity yet"
+                description="This student hasn&apos;t opened this lesson"
+                className="flex-1"
+            />
         );
     }
 

@@ -58,25 +58,23 @@ interface AssistDockState {
     welcome: boolean;
     openWelcome: () => void;
     clearWelcome: () => void;
-    /** "How may I help?" beside the floating button: a daily dashboard greeting, or after
-     *  the user looks stuck (null = none); see vacademy-assistant/help-offer. */
     /** Width the user chose for the assistant side panel, in px (clamped when drawn). */
     assistantWidth: number;
     setAssistantWidth: (width: number) => void;
-    helpOffer: HelpOfferReason | null;
-    offerHelp: (reason: HelpOfferReason) => void;
+    /** "How may I help?" is on show beside the floating button, for a user who looks stuck;
+     *  see vacademy-assistant/help-offer. */
+    helpOffer: boolean;
+    offerHelp: () => void;
     clearHelpOffer: () => void;
 }
 
-export type HelpOfferReason = 'dashboard' | 'stuck';
-
 export const useAssistDock = create<AssistDockState>((set) => ({
     panel: 'none',
-    setPanel: (panel) => set(panel === 'none' ? { panel } : { panel, helpOffer: null }),
+    setPanel: (panel) => set(panel === 'none' ? { panel } : { panel, helpOffer: false }),
     togglePanel: (panel) =>
-        set((s) => (s.panel === panel ? { panel: 'none' } : { panel, helpOffer: null })),
+        set((s) => (s.panel === panel ? { panel: 'none' } : { panel, helpOffer: false })),
     pendingPrompt: null,
-    askAssistant: (prompt) => set({ panel: 'assistant', pendingPrompt: prompt, helpOffer: null }),
+    askAssistant: (prompt) => set({ panel: 'assistant', pendingPrompt: prompt, helpOffer: false }),
     clearPendingPrompt: () => set({ pendingPrompt: null }),
     activeTutorial: null,
     openTutorial: (file, title) => set({ activeTutorial: { file, title } }),
@@ -89,16 +87,16 @@ export const useAssistDock = create<AssistDockState>((set) => ({
     showTip: (tipTopic) => set({ tipTopic }),
     clearTip: () => set({ tipTopic: null }),
     welcome: false,
-    openWelcome: () => set({ panel: 'assistant', welcome: true, tipTopic: null, helpOffer: null }),
+    openWelcome: () => set({ panel: 'assistant', welcome: true, tipTopic: null, helpOffer: false }),
     clearWelcome: () => set({ welcome: false }),
     assistantWidth: readPanelWidth(),
     setAssistantWidth: (assistantWidth) => {
         writePanelWidth(assistantWidth);
         set({ assistantWidth });
     },
-    helpOffer: null,
-    offerHelp: (helpOffer) => set({ helpOffer }),
-    clearHelpOffer: () => set({ helpOffer: null }),
+    helpOffer: false,
+    offerHelp: () => set({ helpOffer: true }),
+    clearHelpOffer: () => set({ helpOffer: false }),
     minimized: readMinimized(),
     setMinimized: (minimized) => {
         try {

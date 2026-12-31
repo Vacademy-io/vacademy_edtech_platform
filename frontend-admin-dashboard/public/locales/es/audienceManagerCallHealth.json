@@ -166,7 +166,7 @@
         "email": "Correo electrónico",
         "whatsapp": "WhatsApp",
         "queuedHint": "Los envíos en cola salen en un par de minutos. Un fallo aquí es el motivo del propio proveedor, textual.",
-        "checking": "COMPROBANDO…",
+        "checking": "Comprobando…",
         "loadingDiagnostics": "Cargando diagnósticos…",
         "leadFallback": "Lead",
         "callIdLine": "{{lead}} · llamada {{id}}",

@@ -31,6 +31,7 @@ import {
 } from '@/types/assessments/assessment-revaluate-question-wise';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
+import { actionName } from '@/lib/action-names';
 
 export function StudentRevaluateQuestionWiseComponent({
     student,
@@ -146,24 +147,16 @@ export function StudentRevaluateQuestionWiseComponent({
     return (
         <>
             <DialogContent className="no-scrollbar !m-0 flex h-[90vh] !w-full !max-w-[90vw] flex-col !gap-0 overflow-y-auto !p-0"> {/* design-lint-ignore: vw/vh dialog sizing matches MyDialog primitive */}
-                <h1 className="rounded-md bg-primary-50 p-4 text-primary-500">{t('title')}</h1>
+                <h2 className="text-title border-b p-4 text-neutral-900">{t('title')}</h2>
                 <Tabs value={selectedSection} onValueChange={setSelectedSection} className="px-8">
                     <div className="sticky top-0 flex items-center justify-between">
-                        <TabsList className="mb-2 mt-6 inline-flex h-auto justify-start gap-4 rounded-none border-b !bg-transparent p-0">
+                        <TabsList variant="line" className="mb-2 mt-6">
                             {sectionsInfo?.map((section) => (
                                 <TabsTrigger
                                     key={section.id}
                                     value={section.id}
-                                    className={`flex gap-1.5 rounded-none px-12 py-2 !shadow-none ${
-                                        selectedSection === section.id
-                                            ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                            : 'border-none bg-transparent'
-                                    }`}
                                 >
                                     <span
-                                        className={
-                                            selectedSection === section.id ? 'text-primary-500' : ''
-                                        }
                                     >
                                         {section.name}
                                     </span>
@@ -181,7 +174,7 @@ export function StudentRevaluateQuestionWiseComponent({
                                     <TableHead>{t('table.qNo')}</TableHead>
                                     <TableHead>{t('table.question')}</TableHead>
                                     <TableHead>
-                                        <Checkbox
+                                        <Checkbox aria-label={actionName('selectAll')}
                                             checked={
                                                 selectedQuestions[selectedSection!]?.length ===
                                                     selectedSectionData.length &&
@@ -211,7 +204,7 @@ export function StudentRevaluateQuestionWiseComponent({
                                             }}
                                         />
                                         <TableCell>
-                                            <Checkbox
+                                            <Checkbox aria-label={actionName('selectRow')}
                                                 checked={
                                                     selectedQuestions[selectedSection!]?.includes(
                                                         question.assessment_question_preview_dto

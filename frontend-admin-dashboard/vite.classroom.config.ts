@@ -39,8 +39,9 @@ function classroomEntryScript(): Plugin {
 }
 
 /**
- * The design tokens live in src/index.css, next to imports and globals far too big
- * for this page. Copying the two token blocks at build time means they cannot drift.
+ * The design tokens live in src/styles/look.css, and the brand and dark blocks in
+ * src/index.css next to globals far too big for this page. Copying both at build time
+ * means they cannot drift.
  * If the marker or the block goes missing the build fails, rather than shipping a
  * page with no colours.
  */
@@ -56,7 +57,43 @@ function classroomTokens(): Plugin {
             if (!block || !block.includes('--primary-500') || !block.includes('.dark')) {
                 this.error('[classroom] token block not found in src/index.css');
             }
-            return { code: code.replace(TOKEN_MARKER, block!), map: null };
+            // In the same layer as the brand and dark block, and before it: outside the layer these
+            // values would win over the dark ones.
+            const look = /^:root \{[\s\S]*?^\}/m.exec(
+                fs
+                    .readFileSync(path.resolve(ROOT, 'src/styles/look.css'), 'utf8')
+                    .replace(/\/\*[\s\S]*?\*\//g, '')
+            )?.[0];
+            if (!look?.includes('--c-ink-900')) {
+                this.error('[classroom] src/styles/look.css lost its tokens');
+            }
+            return {
+                code: code.replace(TOKEN_MARKER, `@layer base {\n${look}\n}\n${block!}`),
+                map: null,
+            };
+        },
+    };
+}
+
+/** look.css names every colour of the admin app. A phone should not download the ones this page never reads. */
+function dropUnreadTokens(): Plugin {
+    return {
+        name: 'classroom-drop-unread-tokens',
+        enforce: 'post',
+        generateBundle(_options, bundle) {
+            for (const file of Object.values(bundle)) {
+                if (file.type !== 'asset' || !file.fileName.endsWith('.css')) continue;
+                let css = String(file.source);
+                let before: string;
+                do {
+                    before = css;
+                    const read = new Set(Array.from(css.matchAll(/var\(\s*(--[\w-]+)/g), (m) => m[1]));
+                    css = css.replace(/(?<![\w-])(--[\w-]+)\s*:[^;{}]*(?:;|(?=\}))/g, (rule, name) =>
+                        read.has(name) ? rule : ''
+                    );
+                } while (css !== before);
+                file.source = css;
+            }
         },
     };
 }
@@ -67,7 +104,7 @@ export default defineConfig({
     // Its own dev cache, so running this never invalidates the main app's.
     cacheDir: 'node_modules/.vite-classroom',
     resolve: { alias: { '@': path.resolve(ROOT, 'src') } },
-    plugins: [react(), classroomEntryScript(), classroomTokens()],
+    plugins: [react(), classroomEntryScript(), classroomTokens(), dropUnreadTokens()],
     css: {
         postcss: {
             plugins: [

@@ -322,7 +322,7 @@ function SubmissionPage() {
                                 onNextAttempt={goToAttempt}
                             />
                         ) : sections.length === 0 ? (
-                            <p className="rounded-lg border border-dashed border-neutral-200 p-6 text-center text-body text-neutral-500">
+                            <p className="text-center px-4 py-8 text-body text-neutral-600">
                                 {rows.length === 0 ? t('page.noQuestions') : t('page.nothingMatches')}
                             </p>
                         ) : (

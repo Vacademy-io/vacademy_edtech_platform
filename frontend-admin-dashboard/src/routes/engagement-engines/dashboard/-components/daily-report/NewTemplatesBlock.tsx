@@ -9,12 +9,12 @@ import { InfoHint } from './StatsGrid';
 type ChipTone = CellTone | 'default' | 'total';
 
 const CHIP_TONE: Record<ChipTone, string> = {
-    default: 'border-neutral-200 bg-neutral-50 text-neutral-700',
-    muted: 'border-neutral-200 bg-neutral-50 text-neutral-400',
+    default: 'border-neutral-200 bg-neutral-100 text-neutral-700',
+    muted: 'border-neutral-200 bg-neutral-100 text-neutral-700',
     warning: 'border-warning-200 bg-warning-50 text-warning-700',
     success: 'border-success-200 bg-success-50 text-success-700',
     danger: 'border-danger-200 bg-danger-50 text-danger-700',
-    total: 'border-primary-200 bg-primary-50 text-primary-600',
+    total: 'border-primary-200 bg-primary-50 text-primary-700',
 };
 
 /** The total stands out from the categories beside it; a zero fades back. */

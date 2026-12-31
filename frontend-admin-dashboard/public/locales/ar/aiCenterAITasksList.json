@@ -25,7 +25,8 @@
         "itemCount_two": "{{count}} عنصران",
         "itemCount_few": "{{count}} عناصر",
         "itemCount_many": "{{count}} عنصرًا",
-        "itemCount_other": "{{count}} عنصر"
+        "itemCount_other": "{{count}} عنصر",
+        "statusLabel": "الحالة"
     },
     "emptyState": {
         "nothingHereYet": "لا يوجد شيء هنا بعد",

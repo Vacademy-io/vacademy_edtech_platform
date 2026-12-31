@@ -61,7 +61,6 @@ const enabledCapabilities: AssistantCapabilities = {
 const fabLabel = i18n.t('assistDock:assistantFab.label', {
     chatbotName: dashboardCopy.assistant.name,
 });
-const hintText = copy.assistantFab.hint;
 
 function mount(capabilities?: AssistantCapabilities) {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
@@ -216,27 +215,16 @@ describe('assistant floating button', () => {
         await waitFor(() => expect(authenticatedAxiosInstance.get).toHaveBeenCalledTimes(2));
     });
 
-    it('shows a first-visit hint that is dismissed for good', () => {
-        const first = mount(enabledCapabilities);
-        expect(screen.getByRole('button', { name: hintText })).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: copy.assistantFab.dismissHint }));
-        expect(screen.queryByRole('button', { name: hintText })).not.toBeInTheDocument();
+    it('puts no words over the page: only the round button is there', () => {
+        session.pathname = '/audience-manager/list';
+        mount(enabledCapabilities);
         expect(screen.getByRole('button', { name: fabLabel })).toBeInTheDocument();
-        expect(localStorage.getItem('assistantFabHintSeen')).toBe('1');
-        first.unmount();
-
-        mount(enabledCapabilities);
-        expect(screen.queryByRole('button', { name: hintText })).not.toBeInTheDocument();
-    });
-
-    it('opens the assistant from the hint and stops showing it', () => {
-        mount(enabledCapabilities);
-        fireEvent.click(screen.getByRole('button', { name: hintText }));
-        expect(useAssistDock.getState().panel).toBe('assistant');
-        expect(localStorage.getItem('assistantFabHintSeen')).toBe('1');
+        expect(screen.getAllByRole('button')).toHaveLength(1);
+        expect(screen.queryByText('Ask the assistant')).not.toBeInTheDocument();
     });
 
     it('still works when storage throws', () => {
+        session.pathname = '/audience-manager/list';
         const getItem = vi.spyOn(localStorage, 'getItem').mockImplementation(() => {
             throw new Error('blocked');
         });
@@ -244,7 +232,7 @@ describe('assistant floating button', () => {
             throw new Error('blocked');
         });
         mount(enabledCapabilities);
-        fireEvent.click(screen.getByRole('button', { name: hintText }));
+        fireEvent.click(screen.getByRole('button', { name: fabLabel }));
         expect(useAssistDock.getState().panel).toBe('assistant');
         getItem.mockRestore();
         setItem.mockRestore();

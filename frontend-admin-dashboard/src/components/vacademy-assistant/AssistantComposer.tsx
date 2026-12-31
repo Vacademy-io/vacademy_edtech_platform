@@ -123,7 +123,7 @@ export const AssistantComposer = forwardRef<HTMLTextAreaElement, AssistantCompos
                                     aria-hidden="true"
                                 />
                                 <span className="truncate">{a.filename}</span>
-                                <span className="shrink-0 text-neutral-400">
+                                <span className="shrink-0 text-neutral-500">
                                     {t('assistant.panel.attach.rows', { count: a.rowCount })}
                                 </span>
                                 {onRemoveAttachment && (
@@ -160,7 +160,7 @@ export const AssistantComposer = forwardRef<HTMLTextAreaElement, AssistantCompos
                         event.preventDefault();
                         send();
                     }}
-                    className="flex flex-col rounded-xl border border-neutral-200 bg-white shadow-sm transition-colors focus-within:border-primary-300 focus-within:ring-2 focus-within:ring-primary-100 motion-reduce:transition-none"
+                    className="flex flex-col rounded-xl border border-neutral-200 bg-white transition-colors focus-within:border-primary-300 focus-within:ring-2 focus-within:ring-primary-100 motion-reduce:transition-none"
                 >
                     <label htmlFor={`${id}-message`} className="sr-only">
                         {t('assistant.panel.composer.label', { chatbotName })}

@@ -1,6 +1,5 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,6 +15,7 @@ import { Plus, Trash } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { getCurrencySymbol } from '../utils/utils';
 import { DAYS_IN_MONTH } from '@/routes/settings/-constants/terms';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface CustomInterval {
     /** payment_plan.id — carried so an edit updates this plan instead of replacing it. */
@@ -185,200 +185,202 @@ export const SubscriptionPlanConfiguration: React.FC<SubscriptionPlanConfigurati
     };
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="text-lg">{t('title')}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-                {/* Global Unit Selection */}
-                <div className="mb-4">
-                    <Label className="text-sm font-medium">{t('durationUnit.label')}</Label>
-                    <Select
-                        value={selectedUnit}
-                        onValueChange={(value: 'days' | 'months') => handleUnitChange(value)}
-                    >
-                        <SelectTrigger className="mt-1 w-48">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="days">{t('durationUnit.days')}</SelectItem>
-                            <SelectItem value="months">{t('durationUnit.months')}</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    <p className="mt-1 text-xs text-gray-500">{t('durationUnit.hint')}</p>
+        <SectionCard title={t('title')} bodyClassName="space-y-6">
+            {/* Global Unit Selection */}
+            <div className="mb-4">
+                <Label>{t('durationUnit.label')}</Label>
+                <Select
+                    value={selectedUnit}
+                    onValueChange={(value: 'days' | 'months') => handleUnitChange(value)}
+                >
+                    <SelectTrigger aria-label={t('durationUnit.label')} className="mt-1 w-48">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="days">{t('durationUnit.days')}</SelectItem>
+                        <SelectItem value="months">{t('durationUnit.months')}</SelectItem>
+                    </SelectContent>
+                </Select>
+                <p className="mt-1 text-xs text-gray-500">{t('durationUnit.hint')}</p>
+            </div>
+
+            {/* Custom Intervals Section */}
+            <div className="space-y-6">
+                <div className="mb-4 flex items-center justify-between">
+                    <h3 className="text-body font-semibold text-neutral-900">
+                        {t('pricingIntervals.heading')}
+                    </h3>
+                    <Button type="button" variant="outline" size="sm" onClick={addInterval}>
+                        <Plus className="size-4" />
+                        {t('pricingIntervals.addButton')}
+                    </Button>
                 </div>
 
-                {/* Custom Intervals Section */}
-                <div className="space-y-6">
-                    <div className="mb-4 flex items-center justify-between">
-                        <h3 className="text-sm font-medium">{t('pricingIntervals.heading')}</h3>
-                        <Button type="button" variant="outline" size="sm" onClick={addInterval}>
-                            <Plus className="mr-2 size-4" />
-                            {t('pricingIntervals.addButton')}
-                        </Button>
-                    </div>
-
-                    <div className="space-y-3">
-                        {customIntervals.map((interval, idx) => (
-                            <div key={idx} className="space-y-4 rounded-lg border p-4">
-                                <div className="grid flex-1 grid-cols-3 gap-3">
-                                    <div>
-                                        <Label className="text-xs">
-                                            {t('pricingIntervals.interval.titleLabel')}
-                                        </Label>
-                                        <Input
-                                            type="text"
-                                            placeholder={t(
-                                                'pricingIntervals.interval.titlePlaceholder'
-                                            )}
-                                            value={interval.title || ''}
-                                            onChange={(e) =>
-                                                updateInterval(idx, { title: e.target.value })
-                                            }
-                                            className="mt-1"
-                                        />
-                                    </div>
-                                    <div>
-                                        <Label className="text-xs">
-                                            {t('pricingIntervals.interval.durationLabel', {
-                                                unit: selectedUnit,
-                                            })}
-                                        </Label>
+                <div className="space-y-3">
+                    {customIntervals.map((interval, idx) => (
+                        <div key={idx} className="space-y-4 rounded-lg border p-4">
+                            <div className="grid flex-1 grid-cols-3 gap-3">
+                                <div>
+                                    <Label className="text-caption text-neutral-600">
+                                        {t('pricingIntervals.interval.titleLabel')}
+                                    </Label>
+                                    <Input
+                                        type="text"
+                                        placeholder={t(
+                                            'pricingIntervals.interval.titlePlaceholder'
+                                        )}
+                                        value={interval.title || ''}
+                                        onChange={(e) =>
+                                            updateInterval(idx, { title: e.target.value })
+                                        }
+                                        className="mt-1"
+                                    />
+                                </div>
+                                <div>
+                                    <Label className="text-caption text-neutral-600">
+                                        {t('pricingIntervals.interval.durationLabel', {
+                                            unit: selectedUnit,
+                                        })}
+                                    </Label>
+                                    <Input
+                                        aria-label={t('pricingIntervals.interval.durationLabel', {
+                                            unit: selectedUnit,
+                                        })}
+                                        type="number"
+                                        value={interval.value}
+                                        onChange={(e) => {
+                                            const inputValue = e.target.value;
+                                            updateInterval(idx, {
+                                                value:
+                                                    inputValue === ''
+                                                        ? ''
+                                                        : parseInt(inputValue) || 1,
+                                            });
+                                        }}
+                                        className="mt-1"
+                                    />
+                                </div>
+                                <div>
+                                    <Label className="text-xs">
+                                        {t('pricingIntervals.interval.priceLabel')}
+                                    </Label>
+                                    <div className="mt-1 flex items-center gap-x-2">
+                                        <span className="text-sm">
+                                            {getCurrencySymbol(currency)}
+                                        </span>
                                         <Input
                                             type="number"
-                                            value={interval.value}
+                                            placeholder={t(
+                                                'pricingIntervals.interval.pricePlaceholder'
+                                            )}
+                                            value={interval.price}
                                             onChange={(e) => {
                                                 const inputValue = e.target.value;
                                                 updateInterval(idx, {
-                                                    value:
+                                                    price:
                                                         inputValue === ''
                                                             ? ''
-                                                            : parseInt(inputValue) || 1,
+                                                            : parseFloat(inputValue) || 0,
                                                 });
                                             }}
-                                            className="mt-1"
                                         />
                                     </div>
-                                    <div>
-                                        <Label className="text-xs">
-                                            {t('pricingIntervals.interval.priceLabel')}
-                                        </Label>
-                                        <div className="mt-1 flex items-center space-x-2">
-                                            <span className="text-sm">
-                                                {getCurrencySymbol(currency)}
-                                            </span>
-                                            <Input
-                                                type="number"
-                                                placeholder={t(
-                                                    'pricingIntervals.interval.pricePlaceholder'
+                                </div>
+                            </div>
+
+                            {/* Features for this interval */}
+                            <div className="mt-4">
+                                <h4 className="mb-2 text-xs font-semibold">
+                                    {t('pricingIntervals.interval.featuresHeading')}
+                                </h4>
+                                <div className="space-y-2">
+                                    {featuresGlobal.map((feature, fidx) => (
+                                        <div key={fidx} className="flex items-center gap-2">
+                                            <Checkbox
+                                                aria-label={t(
+                                                    'pricingIntervals.interval.featuresHeading'
                                                 )}
-                                                value={interval.price}
-                                                onChange={(e) => {
-                                                    const inputValue = e.target.value;
-                                                    updateInterval(idx, {
-                                                        price:
-                                                            inputValue === ''
-                                                                ? ''
-                                                                : parseFloat(inputValue) || 0,
-                                                    });
-                                                }}
+                                                checked={
+                                                    interval.features?.includes(feature) || false
+                                                }
+                                                onCheckedChange={(checked) =>
+                                                    toggleFeature(idx, feature, !!checked)
+                                                }
                                             />
+                                            <span>{feature}</span>
                                         </div>
-                                    </div>
+                                    ))}
                                 </div>
-
-                                {/* Features for this interval */}
-                                <div className="mt-4">
-                                    <h4 className="mb-2 text-xs font-semibold">
-                                        {t('pricingIntervals.interval.featuresHeading')}
-                                    </h4>
-                                    <div className="space-y-2">
-                                        {featuresGlobal.map((feature, fidx) => (
-                                            <div key={fidx} className="flex items-center gap-2">
-                                                <Checkbox
-                                                    checked={
-                                                        interval.features?.includes(feature) ||
-                                                        false
-                                                    }
-                                                    onCheckedChange={(checked) =>
-                                                        toggleFeature(idx, feature, !!checked)
-                                                    }
-                                                />
-                                                <span>{feature}</span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                    <div className="mt-2 flex gap-2">
-                                        <Input
-                                            type="text"
-                                            className="flex-1 rounded border px-2 py-1"
-                                            placeholder={t(
-                                                'pricingIntervals.interval.addFeaturePlaceholder'
-                                            )}
-                                            value={interval.newFeature || ''}
-                                            onChange={(e) =>
-                                                updateInterval(idx, { newFeature: e.target.value })
-                                            }
-                                        />
-                                        <Button
-                                            type="button"
-                                            className="rounded border hover:bg-gray-200"
-                                            onClick={() => addFeature(idx)}
-                                        >
-                                            {t('pricingIntervals.interval.addFeatureButton')}
-                                        </Button>
-                                    </div>
-                                </div>
-
-                                {/* Switchable target opt-in for this interval */}
-                                <div className="mt-4 border-t pt-3">
-                                    <label
-                                        className={cn(
-                                            'flex items-start gap-2 text-xs',
-                                            planChangeAllowed
-                                                ? 'cursor-pointer text-neutral-700'
-                                                : 'cursor-not-allowed text-neutral-400'
+                                <div className="mt-2 flex gap-2">
+                                    <Input
+                                        type="text"
+                                        className="flex-1 rounded border px-2 py-1"
+                                        placeholder={t(
+                                            'pricingIntervals.interval.addFeaturePlaceholder'
                                         )}
-                                    >
-                                        <Checkbox
-                                            className="mt-0.5"
-                                            checked={interval.planChangeAllowed || false}
-                                            disabled={!planChangeAllowed}
-                                            onCheckedChange={(checked) =>
-                                                updateInterval(idx, {
-                                                    planChangeAllowed: !!checked,
-                                                })
-                                            }
-                                        />
-                                        <span>
-                                            {t('pricingIntervals.interval.planChangeLabel')}
-                                            {!planChangeAllowed && (
-                                                <span className="ms-1 text-neutral-400">
-                                                    {t('pricingIntervals.interval.planChangeHint')}
-                                                </span>
-                                            )}
-                                        </span>
-                                    </label>
-                                </div>
-
-                                {/* Remove interval button */}
-                                <div className="flex justify-end">
+                                        value={interval.newFeature || ''}
+                                        onChange={(e) =>
+                                            updateInterval(idx, { newFeature: e.target.value })
+                                        }
+                                    />
                                     <Button
                                         type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => removeInterval(idx)}
-                                        className="text-red-600 hover:text-red-700"
+                                        className="rounded border hover:bg-gray-200"
+                                        onClick={() => addFeature(idx)}
                                     >
-                                        <Trash className="me-2 size-4" />
-                                        {t('pricingIntervals.interval.removeButton')}
+                                        {t('pricingIntervals.interval.addFeatureButton')}
                                     </Button>
                                 </div>
                             </div>
-                        ))}
-                    </div>
+
+                            {/* Switchable target opt-in for this interval */}
+                            <div className="mt-4 border-t pt-3">
+                                <label
+                                    className={cn(
+                                        'flex items-start gap-2 text-xs',
+                                        planChangeAllowed
+                                            ? 'cursor-pointer text-neutral-700'
+                                            : 'cursor-not-allowed text-neutral-500'
+                                    )}
+                                >
+                                    <Checkbox
+                                        className="mt-0.5"
+                                        checked={interval.planChangeAllowed || false}
+                                        disabled={!planChangeAllowed}
+                                        onCheckedChange={(checked) =>
+                                            updateInterval(idx, {
+                                                planChangeAllowed: !!checked,
+                                            })
+                                        }
+                                    />
+                                    <span>
+                                        {t('pricingIntervals.interval.planChangeLabel')}
+                                        {!planChangeAllowed && (
+                                            <span className="ms-1 text-neutral-500">
+                                                {t('pricingIntervals.interval.planChangeHint')}
+                                            </span>
+                                        )}
+                                    </span>
+                                </label>
+                            </div>
+
+                            {/* Remove interval button */}
+                            <div className="flex justify-end">
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => removeInterval(idx)}
+                                    className="text-danger-600 hover:text-danger-700"
+                                >
+                                    <Trash className="size-4" />
+                                    {t('pricingIntervals.interval.removeButton')}
+                                </Button>
+                            </div>
+                        </div>
+                    ))}
                 </div>
-            </CardContent>
-        </Card>
+            </div>
+        </SectionCard>
     );
 };

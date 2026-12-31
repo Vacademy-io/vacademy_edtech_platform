@@ -7,16 +7,16 @@ import { useTranslation } from 'react-i18next';
 
 const SlideTypeIcon = ({ slide }: { slide: SlideWithStatusType }) => {
     const cls = 'size-4 shrink-0 text-muted-foreground';
-    if (slide.source_type === 'VIDEO') return <PlayCircle className={cls} weight="duotone" />;
+    if (slide.source_type === 'VIDEO') return <PlayCircle className={cls} />;
     if (slide.source_type === 'DOCUMENT') {
         return slide.document_type === 'PDF' ? (
-            <FilePdf className={cls} weight="duotone" />
+            <FilePdf className={cls} />
         ) : (
-            <FileDoc className={cls} weight="duotone" />
+            <FileDoc className={cls} />
         );
     }
     // quiz / question / assignment / assessment / scorm / audio
-    return <FileText className={cls} weight="duotone" />;
+    return <FileText className={cls} />;
 };
 
 /**

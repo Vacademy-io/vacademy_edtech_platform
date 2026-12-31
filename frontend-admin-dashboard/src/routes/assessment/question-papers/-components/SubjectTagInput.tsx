@@ -69,7 +69,7 @@ export function SubjectTagInput({
                     {value.map((tag, index) => (
                         <span
                             key={`${tag}-${index}`}
-                            className="inline-flex items-center gap-1 rounded-full bg-primary-100 px-3 py-1 text-caption text-primary-600"
+                            className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-700"
                         >
                             <Tag className="size-3" />
                             {tag}

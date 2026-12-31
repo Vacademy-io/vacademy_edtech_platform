@@ -11,6 +11,7 @@ import type { LowKind, LowRow } from '../-shared/inventory-types';
 import type { TabProps } from './InventoryPage';
 import { ChoiceGroup, InventoryErrorNotice, ItemCell, Qty } from './inventory-ui';
 import { useInventoryWrite } from './use-inventory-write';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const PAGE_SIZE = 50;
 
@@ -79,46 +80,46 @@ export function LowStockTab({ locationId, places }: TabProps) {
             {query.isError && <InventoryErrorNotice error={query.error} />}
             {query.isSuccess && rows.length === 0 && <CommerceEmptyState title={t('inventory.low.empty')} />}
             {rows.length > 0 && (
-                <div className="overflow-x-auto rounded-lg border border-border">
-                    <table className="w-full min-w-max text-body">
-                        <thead className="bg-neutral-50 text-caption text-muted-foreground">
-                            <tr>
-                                <th className="p-3 text-start font-medium">{t('inventory.columns.item')}</th>
-                                <th className="p-3 text-end font-medium">{t('inventory.stock.onHand')}</th>
+                <div className="overflow-x-auto rounded-xl border border-neutral-200">
+                    <Table className="min-w-max">
+                        <TableHeader className="bg-neutral-50">
+                            <TableRow>
+                                <TableHead>{t('inventory.columns.item')}</TableHead>
+                                <TableHead className="text-end">{t('inventory.stock.onHand')}</TableHead>
                                 {kind === 'REORDER' ? (
                                     <>
-                                        <th className="p-3 text-end font-medium">{t('inventory.stock.reorderLevel')}</th>
-                                        <th className="p-3 text-end font-medium">{t('inventory.low.shortBy')}</th>
-                                        <th className="p-3 text-start font-medium">{t('inventory.low.lastSale')}</th>
-                                        <th className="p-3 text-start font-medium">{t('inventory.low.elsewhere')}</th>
+                                        <TableHead className="text-end">{t('inventory.stock.reorderLevel')}</TableHead>
+                                        <TableHead className="text-end">{t('inventory.low.shortBy')}</TableHead>
+                                        <TableHead>{t('inventory.low.lastSale')}</TableHead>
+                                        <TableHead>{t('inventory.low.elsewhere')}</TableHead>
                                     </>
                                 ) : (
                                     <>
-                                        <th className="p-3 text-end font-medium">{t('inventory.stock.heldOnline')}</th>
-                                        <th className="p-3 text-end font-medium">{t('inventory.stock.sellableOnline')}</th>
+                                        <TableHead className="text-end">{t('inventory.stock.heldOnline')}</TableHead>
+                                        <TableHead className="text-end">{t('inventory.stock.sellableOnline')}</TableHead>
                                     </>
                                 )}
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border">
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {rows.map((row) => (
-                                <tr key={`${row.package_session_id}:${row.location_id ?? ''}`}>
-                                    <td className="p-3">
+                                <TableRow key={`${row.package_session_id}:${row.location_id ?? ''}`}>
+                                    <TableCell>
                                         <ItemCell name={row.product_name} variant={row.variant_name} sku={row.sku} />
-                                    </td>
-                                    <td className="p-3 text-end">
+                                    </TableCell>
+                                    <TableCell className="text-end">
                                         <Qty qty={kind === 'REORDER' ? row.on_hand : (row.online_on_hand ?? row.on_hand)} scale={row.qty_scale} unit={row.unit} />
-                                    </td>
+                                    </TableCell>
                                     {kind === 'REORDER' ? (
                                         <>
-                                            <td className="p-3 text-end">
+                                            <TableCell className="text-end">
                                                 <Qty qty={row.reorder_level} scale={row.qty_scale} unit={row.unit} />
-                                            </td>
-                                            <td className="p-3 text-end text-danger-600">
+                                            </TableCell>
+                                            <TableCell className="text-end">
                                                 <Qty qty={row.shortage} scale={row.qty_scale} unit={row.unit} />
-                                            </td>
-                                            <td className="p-3">{row.last_sale_at ? formatDateTime(row.last_sale_at) : t('inventory.low.never')}</td>
-                                            <td className="p-3">
+                                            </TableCell>
+                                            <TableCell>{row.last_sale_at ? formatDateTime(row.last_sale_at) : t('inventory.low.never')}</TableCell>
+                                            <TableCell>
                                                 <div className="flex flex-col gap-1">
                                                     {row.elsewhere.length === 0 && <span className="text-muted-foreground">—</span>}
                                                     {row.elsewhere.map((other) => (
@@ -141,22 +142,22 @@ export function LowStockTab({ locationId, places }: TabProps) {
                                                         </div>
                                                     ))}
                                                 </div>
-                                            </td>
+                                            </TableCell>
                                         </>
                                     ) : (
                                         <>
-                                            <td className="p-3 text-end">
+                                            <TableCell className="text-end">
                                                 <Qty qty={row.held_online} scale={row.qty_scale} unit={row.unit} />
-                                            </td>
-                                            <td className="p-3 text-end text-danger-600">
+                                            </TableCell>
+                                            <TableCell className="text-end">
                                                 <Qty qty={row.sellable_online} scale={row.qty_scale} unit={row.unit} />
-                                            </td>
+                                            </TableCell>
                                         </>
                                     )}
-                                </tr>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
                 </div>
             )}
             {total > PAGE_SIZE && (

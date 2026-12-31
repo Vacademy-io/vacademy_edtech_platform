@@ -73,7 +73,7 @@ const VerifyEmailOTPDialoge = () => {
                 to: localEmail,
                 otp: finalOtp,
             });
-            toast.success('Email verified successfully');
+            toast.success('Email verified');
             setOpen(false);
             cleanup();
         } catch {
@@ -143,7 +143,7 @@ const VerifyEmailOTPDialoge = () => {
                             <div className="w-full text-left">
                                 <label
                                     htmlFor="email-input"
-                                    className="mb-1 block font-medium text-gray-700 dark:text-white"
+                                    className="mb-1 block text-body font-medium text-neutral-800 dark:text-white"
                                 >
                                     Email
                                 </label>
@@ -163,7 +163,7 @@ const VerifyEmailOTPDialoge = () => {
                                 <button
                                     onClick={sendOtp}
                                     disabled={loading || !localEmail}
-                                    className={`h-10 min-w-20 self-end rounded bg-primary-500 px-4 text-xs font-semibold text-white transition-colors hover:bg-primary-400 active:bg-primary-400 disabled:cursor-not-allowed disabled:bg-primary-300`}
+                                    className={`h-10 min-w-20 self-end rounded bg-primary-500 px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-solid-hover active:bg-primary-400 disabled:cursor-not-allowed disabled:bg-primary-300`}
                                 >
                                     {loading ? 'Sending...' : 'Send OTP'}
                                 </button>

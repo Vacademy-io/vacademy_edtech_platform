@@ -17,8 +17,9 @@ export type CrmDashboardWidgetId =
 
 export const CRM_DASHBOARD_WIDGET_IDS: CrmDashboardWidgetId[] = [
     'quickActions',
-    'hero',
+    // What is waiting for someone comes before how the month went.
     'today',
+    'hero',
     'kpis',
     'insights',
     'pipeline',

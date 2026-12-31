@@ -1,7 +1,7 @@
 {
     "upload": {
         "heading": "Subir hoja de respuestas",
-        "dropzone": "Arrastre y suelte un archivo PDF aquí o haga clic para seleccionar uno"
+        "dropzone": "Suelta un PDF aquí o haz clic para elegirlo"
     },
     "errors": {
         "invalidFileType": "Tipo de archivo no válido. Suba un archivo PDF.",
@@ -38,18 +38,54 @@
         "delete": "Elimine las anotaciones seleccionadas (o presione Retroceso/Supr)."
     },
     "controlHelp": {
-        "strokeColour": { "label": "Trazo y color", "description": "Ajuste el grosor y el color del lápiz; también se aplica a lo seleccionado." },
-        "marksNumber": { "label": "Número de puntaje", "description": "Inserte un puntaje numérico (0–9, fracciones, decimales)." },
-        "upload": { "label": "Subir", "description": "Cargue un PDF evaluado desde su dispositivo y continúe sobre él." },
-        "download": { "label": "Descargar", "description": "Descargue la hoja de respuestas anotada." },
-        "reset": { "label": "Restablecer", "description": "Borre todas las anotaciones de todas las páginas." },
-        "undo": { "label": "Deshacer", "description": "Deshaga el último cambio en esta página (barra inferior)." },
-        "redo": { "label": "Rehacer", "description": "Rehaga el último cambio deshecho (barra inferior)." },
-        "pageNavigation": { "label": "Navegación de páginas", "description": "Vaya a la página anterior o siguiente (barra inferior)." },
-        "rotate": { "label": "Girar", "description": "Gire un escaneo de lado o al revés para leerlo derecho (barra inferior)." },
-        "zoom": { "label": "Zoom", "description": "Acerque, aleje o ajuste la página al ancho (barra inferior)." },
-        "fullscreen": { "label": "Pantalla completa", "description": "Oculte la interfaz del navegador para ver mejor la hoja de respuestas. Esc para salir." },
-        "submit": { "label": "Enviar", "description": "Envíe la evaluación; se requieren puntaje y comentarios." }
+        "strokeColour": {
+            "label": "Trazo y color",
+            "description": "Ajuste el grosor y el color del lápiz; también se aplica a lo seleccionado."
+        },
+        "marksNumber": {
+            "label": "Número de puntaje",
+            "description": "Inserte un puntaje numérico (0–9, fracciones, decimales)."
+        },
+        "upload": {
+            "label": "Subir",
+            "description": "Cargue un PDF evaluado desde su dispositivo y continúe sobre él."
+        },
+        "download": {
+            "label": "Descargar",
+            "description": "Descargue la hoja de respuestas anotada."
+        },
+        "reset": {
+            "label": "Restablecer",
+            "description": "Borre todas las anotaciones de todas las páginas."
+        },
+        "undo": {
+            "label": "Deshacer",
+            "description": "Deshaga el último cambio en esta página (barra inferior)."
+        },
+        "redo": {
+            "label": "Rehacer",
+            "description": "Rehaga el último cambio deshecho (barra inferior)."
+        },
+        "pageNavigation": {
+            "label": "Navegación de páginas",
+            "description": "Vaya a la página anterior o siguiente (barra inferior)."
+        },
+        "rotate": {
+            "label": "Girar",
+            "description": "Gire un escaneo de lado o al revés para leerlo derecho (barra inferior)."
+        },
+        "zoom": {
+            "label": "Zoom",
+            "description": "Acerque, aleje o ajuste la página al ancho (barra inferior)."
+        },
+        "fullscreen": {
+            "label": "Pantalla completa",
+            "description": "Oculte la interfaz del navegador para ver mejor la hoja de respuestas. Esc para salir."
+        },
+        "submit": {
+            "label": "Enviar",
+            "description": "Envíe la evaluación; se requieren puntaje y comentarios."
+        }
     },
     "penSwatches": {
         "green": "Verde",

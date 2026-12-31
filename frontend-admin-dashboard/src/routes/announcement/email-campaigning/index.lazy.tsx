@@ -7,11 +7,7 @@ import {
     CheckCircle,
     CircleNotch,
     Copy,
-    DeviceMobile,
     EnvelopeSimple,
-    Eye,
-    Laptop,
-    Lightbulb,
     ListChecks,
     LockSimple,
     PaperPlaneTilt,
@@ -23,7 +19,6 @@ import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore
 import { cn } from '@/lib/utils';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AnnouncementService } from '@/services/announcement';
 import { getUserId, getUserName } from '@/utils/userDetails';
@@ -57,6 +52,11 @@ import { TestSendDialog } from '../-components/TestSendDialog';
 import { useAnnouncementEmailCost } from '../-hooks/useAnnouncementEmailCost';
 import { EmailCostEstimate } from '@/components/common/email-billing/EmailCostEstimate';
 import type { EmailSectionId, FieldErrors } from './-types';
+import { PageHeader } from '@/components/design-system/page-header';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PAGE_MARGIN, PAGE_MARGIN_X } from '@/components/common/layout-container/page-margin';
+import { Segmented } from '@/components/design-system/segmented';
+import { StatusPill } from '@/components/design-system/status-chips';
 
 export const Route = createLazyFileRoute('/announcement/email-campaigning/')({
     component: () => (
@@ -322,8 +322,8 @@ function EmailCampaigningPage({
     // ------------------------------------------------------------------ edit / duplicate states
     if (loadsSource && draft.prefill.loading) {
         return (
-            <div className="flex min-h-full flex-1 flex-col px-4 py-6 sm:px-6">
-                <div className="mx-auto w-full max-w-7xl space-y-6" aria-busy>
+            <div className={PAGE_MARGIN}>
+                <div className="flex flex-col gap-6" aria-busy>
                     <Skeleton className="h-10 w-72 rounded-md" />
                     <div className="grid gap-6 xl:grid-cols-12">
                         <div className="space-y-6 xl:col-span-8">
@@ -344,8 +344,8 @@ function EmailCampaigningPage({
 
     if (loadsSource && draft.prefill.error) {
         return (
-            <div className="flex min-h-full flex-1 flex-col px-4 py-6 sm:px-6">
-                <div className="mx-auto w-full max-w-3xl space-y-4">
+            <div className={PAGE_MARGIN}>
+                <div className="flex max-w-3xl flex-col items-start gap-4">
                     <LoadFailure
                         message={draft.prefill.error}
                         onRetry={draft.prefill.notFound ? undefined : draft.reloadPrefill}
@@ -355,7 +355,7 @@ function EmailCampaigningPage({
                         scale="medium"
                         onClick={() => navigate({ to: '/announcement/schedule' })}
                     >
-                        <ArrowLeft className="me-1 size-4" />
+                        <ArrowLeft size={16} />
                         {t('actions.backToSchedule')}
                     </MyButton>
                 </div>
@@ -379,7 +379,7 @@ function EmailCampaigningPage({
                 onEditSection={scrollToSection}
             />
             <div className="space-y-2">
-                <h3 className="text-subtitle font-semibold">{t('review.howItWillLook')}</h3>
+                <h3 className="text-title text-neutral-900">{t('review.howItWillLook')}</h3>
                 <div className="rounded-md bg-muted/40 p-3">
                     <EmailPreviewFrame
                         subject={draft.draft.subject}
@@ -395,35 +395,19 @@ function EmailCampaigningPage({
 
     return (
         <div className="flex min-h-full flex-1 flex-col">
-            <div className="flex-1 px-4 py-6 sm:px-6">
-                <div className="mx-auto w-full max-w-7xl space-y-6">
+            <div className={cn('flex flex-1 flex-col', PAGE_MARGIN)}>
+                <div className="flex flex-col gap-6">
                     {/* Header */}
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div className="flex min-w-0 items-start gap-3">
-                            <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                                <EnvelopeSimple className="size-6" weight="duotone" />
-                            </span>
-                            <div className="min-w-0">
-                                <h1 className="text-h3 font-semibold text-foreground sm:text-h2">
-                                    {isEditing
+                    <PageHeader title={isEditing
                                         ? t('page.titleEdit')
                                         : isDuplicating
                                           ? tTools('duplicate.pageTitle')
-                                          : t('page.titleCreate')}
-                                </h1>
-                                <p className="text-caption text-muted-foreground">
-                                    {t('page.subtitle', {
+                                          : t('page.titleCreate')} description={t('page.subtitle', {
                                         learners: learnerNounPlural,
                                         teachers: teacherNounPlural,
-                                    })}
-                                </p>
-                            </div>
-                        </div>
-                        {isEditing && (
+                                    })} actions={isEditing && (
                             <div className="flex items-center gap-2">
-                                <span className="rounded-full bg-warning-50 px-2.5 py-1 text-caption font-semibold text-warning-600">
-                                    {t('page.editingBadge')}
-                                </span>
+                                <StatusPill tone="warning">{t('page.editingBadge')}</StatusPill>
                                 <MyButton
                                     buttonType="secondary"
                                     scale="small"
@@ -432,15 +416,14 @@ function EmailCampaigningPage({
                                     {t('actions.cancel')}
                                 </MyButton>
                             </div>
-                        )}
-                    </div>
+                        )} />
 
                     {isDuplicating && (
                         <div
                             role="status"
-                            className="flex items-start gap-2 rounded-md border border-info-400 bg-info-50 p-3 text-caption text-info-600"
+                            className="flex items-start gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-caption text-neutral-700"
                         >
-                            <Copy className="mt-0.5 size-4 shrink-0" weight="fill" />
+                            <Copy className="mt-0.5 size-4 shrink-0" />
                             <span>
                                 {tTools('duplicate.banner', {
                                     title: draft.prefill.sourceTitle ?? '',
@@ -582,38 +565,19 @@ function EmailCampaigningPage({
 
                         {/* Preview + summary rail */}
                         <aside className="min-w-0 space-y-6 self-start xl:sticky xl:top-6 xl:col-span-4">
-                            <Card className="rounded-xl border-neutral-200 shadow-sm">
-                                <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-3">
-                                    <CardTitle className="flex items-center gap-2 text-subtitle font-semibold">
-                                        <Eye className="size-5 text-primary-500" weight="duotone" />
-                                        {t('rail.previewTitle')}
-                                    </CardTitle>
-                                    <div className="flex items-center gap-1 rounded-md border p-0.5">
-                                        <MyButton
-                                            buttonType={
-                                                railDevice === 'desktop' ? 'primary' : 'text'
-                                            }
-                                            scale="small"
-                                            aria-pressed={railDevice === 'desktop'}
-                                            onClick={() => setRailDevice('desktop')}
-                                        >
-                                            <Laptop className="me-1 size-4" />
-                                            {t('preview.device.desktop')}
-                                        </MyButton>
-                                        <MyButton
-                                            buttonType={
-                                                railDevice === 'mobile' ? 'primary' : 'text'
-                                            }
-                                            scale="small"
-                                            aria-pressed={railDevice === 'mobile'}
-                                            onClick={() => setRailDevice('mobile')}
-                                        >
-                                            <DeviceMobile className="me-1 size-4" />
-                                            {t('preview.device.mobile')}
-                                        </MyButton>
-                                    </div>
-                                </CardHeader>
-                                <CardContent className="space-y-3">
+                            <SectionCard
+                                title={t('rail.previewTitle')}
+                                actions={<Segmented
+                                        size="small"
+                                        value={railDevice}
+                                        onChange={setRailDevice}
+                                        options={[
+                                            { value: 'desktop', label: t('preview.device.desktop') },
+                                            { value: 'mobile', label: t('preview.device.mobile') },
+                                        ]}
+                                    />}
+                                bodyClassName="space-y-3"
+                            >
                                     <div className="rounded-md bg-muted/40 p-2">
                                         <EmailPreviewFrame
                                             subject={draft.draft.subject}
@@ -629,20 +593,11 @@ function EmailCampaigningPage({
                                     <p className="text-caption text-muted-foreground">
                                         {t('rail.previewNote')}
                                     </p>
-                                </CardContent>
-                            </Card>
+                                </SectionCard>
 
-                            <Card className="rounded-xl border-neutral-200 shadow-sm">
-                                <CardHeader className="pb-2">
-                                    <CardTitle className="flex items-center gap-2 text-subtitle font-semibold">
-                                        <ListChecks
-                                            className="size-5 text-primary-500"
-                                            weight="duotone"
-                                        />
-                                        {t('rail.summaryTitle')}
-                                    </CardTitle>
-                                </CardHeader>
-                                <CardContent>
+                            <SectionCard
+                                title={t('rail.summaryTitle')}
+                            >
                                     <CampaignSummary
                                         draft={draft.draft}
                                         recipients={recipients}
@@ -652,24 +607,25 @@ function EmailCampaigningPage({
                                         tagReach={draft.tagReach}
                                         tagReachLoading={draft.tagReachLoading}
                                     />
-                                </CardContent>
-                            </Card>
+                                </SectionCard>
 
-                            <div className="flex items-start gap-2 rounded-xl border border-info-200 bg-info-50 p-3 text-caption text-info-600">
-                                <Lightbulb className="mt-0.5 size-4 shrink-0" weight="fill" />
-                                <p>
-                                    <span className="font-semibold">{t('rail.tipTitle')} </span>
-                                    {t('rail.tipBody')}
-                                </p>
-                            </div>
+                            <p className="text-pretty text-caption text-neutral-600">
+                                <span className="font-semibold text-neutral-800">
+                                    {t('rail.tipTitle')}{' '}
+                                </span>
+                                {t('rail.tipBody')}
+                            </p>
                         </aside>
                     </div>
                 </div>
             </div>
 
             {/* Sticky action bar */}
-            <div data-assistant-fab="avoid-phone" className="sticky bottom-0 z-20 border-t bg-background/95 px-4 py-3 backdrop-blur sm:px-6">
-                <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3">
+            <div
+                data-assistant-fab="avoid-phone"
+                className={cn('sticky bottom-0 z-20 border-t bg-background py-3', PAGE_MARGIN_X)}
+            >
+                <div className="flex flex-wrap items-center justify-between gap-3">
                     <p className="hidden items-center gap-2 text-caption text-muted-foreground sm:flex">
                         {attempted && blockers.length > 0 ? (
                             <>
@@ -727,7 +683,7 @@ function EmailCampaigningPage({
                             onClick={() => setRecipientPreviewOpen(true)}
                             disable={submitting}
                         >
-                            <UsersThree className="me-1 size-4" />
+                            <UsersThree size={16} />
                             {tTools('actions.previewRecipients')}
                         </MyButton>
                         <MyButton
@@ -736,7 +692,7 @@ function EmailCampaigningPage({
                             onClick={() => setTestSendOpen(true)}
                             disable={submitting}
                         >
-                            <EnvelopeSimple className="me-1 size-4" />
+                            <EnvelopeSimple size={16} />
                             {tTools('actions.sendTest')}
                         </MyButton>
                         <MyButton
@@ -745,7 +701,7 @@ function EmailCampaigningPage({
                             onClick={() => setReviewOpen(true)}
                             disable={submitting}
                         >
-                            <ListChecks className="me-1 size-4" />
+                            <ListChecks size={16} />
                             {t('actions.review')}
                         </MyButton>
                         <MyButton
@@ -754,7 +710,7 @@ function EmailCampaigningPage({
                             onClick={handleSubmit}
                             disable={formDisabled || creditBlocked}
                         >
-                            <PaperPlaneTilt className="me-1 size-4" />
+                            <PaperPlaneTilt size={16} />
                             {primaryLabel}
                         </MyButton>
                     </div>

@@ -45,13 +45,13 @@ export function QuestionTypeSelection({
     const [questionType, setQuestionType] = useState<QuestionTypeList>(QuestionTypeList.MCQS);
     console.log(questionType);
     const CodingIcon = (
-        <div className="flex size-10 items-center justify-center rounded-md bg-orange-100">
-            <Code size={22} className="text-orange-500" weight="bold" />
+        <div className="flex size-10 items-center justify-center rounded-md bg-neutral-100 text-neutral-600">
+            <Code size={22} />
         </div>
     );
     const CbeIcon = (
-        <div className="flex size-10 items-center justify-center rounded-md bg-success-50">
-            <Table size={22} className="text-success-600" weight="bold" />
+        <div className="flex size-10 items-center justify-center rounded-md bg-neutral-100 text-neutral-600">
+            <Table size={22} />
         </div>
     );
     const QuestionType: React.FC<QuestionTypeProps> = ({
@@ -212,13 +212,11 @@ export function QuestionTypeSelection({
             </>
             {isDirectAdd && (
                 <AlertDialogContent className="p-0">
-                    <div className="flex items-center justify-between rounded-md bg-primary-50">
-                        <h1 className="rounded-sm p-4 font-bold text-primary-500">
-                            {t('dialog.title')}
-                        </h1>
+                    <div className="flex items-center justify-between border-b border-neutral-200">
+                        <h2 className="p-4 text-title text-neutral-900">{t('dialog.title')}</h2>
                         <AlertDialogCancel
                             onClick={() => setIsManualQuestionPaperDialogOpen(false)}
-                            className="border-none bg-primary-50 shadow-none hover:bg-primary-50"
+                            className="border-none bg-transparent shadow-none hover:bg-neutral-100"
                         >
                             <X className="text-neutral-600" />
                         </AlertDialogCancel>

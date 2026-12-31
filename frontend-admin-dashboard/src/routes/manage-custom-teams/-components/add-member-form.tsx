@@ -28,7 +28,7 @@ import { fetchBatchesByIds } from '@/routes/admin-package-management/-services/p
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { ChevronLeft, ChevronRight, Loader2, Search } from 'lucide-react';
+import { CaretLeft, CaretRight, CircleNotch } from '@phosphor-icons/react';
 import {
     Select,
     SelectContent,
@@ -43,6 +43,8 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useDebounce } from 'use-debounce';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { SearchField } from '@/components/design-system/search-field';
+import { actionName } from '@/lib/action-names';
 
 function buildMemberSchema(t: TFunction) {
     return z.object({
@@ -352,7 +354,7 @@ export function AddMemberForm({ open, onOpenChange, onSuccess, mode = 'institute
                         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
                             {/* User Details Section */}
                             <div className="space-y-4">
-                                <h3 className="text-sm font-semibold text-gray-700">
+                                <h3 className="text-body font-semibold text-neutral-900">
                                     {t('sections.userDetails')}
                                 </h3>
                                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -412,7 +414,7 @@ export function AddMemberForm({ open, onOpenChange, onSuccess, mode = 'institute
                                                         }}
                                                         value={field.value}
                                                     >
-                                                        <SelectTrigger>
+                                                        <SelectTrigger aria-label={t('form.selectRolePlaceholder')}>
                                                             <SelectValue placeholder={t('form.selectRolePlaceholder')} />
                                                         </SelectTrigger>
                                                         <SelectContent>
@@ -426,7 +428,7 @@ export function AddMemberForm({ open, onOpenChange, onSuccess, mode = 'institute
                                                                     </SelectItem>
                                                                 ))}
                                                                 <SelectItem value="CUSTOM">
-                                                                    <span className="font-semibold text-blue-600">
+                                                                    <span className="font-semibold text-primary-600">
                                                                         {t('form.customRoleOption')}
                                                                     </span>
                                                                 </SelectItem>
@@ -493,7 +495,7 @@ export function AddMemberForm({ open, onOpenChange, onSuccess, mode = 'institute
 
                             {/* Access Mapping Section - Multi-select Package Sessions */}
                             <div className="space-y-4 border-t pt-4">
-                                <h3 className="text-sm font-semibold text-gray-700">
+                                <h3 className="text-body font-semibold text-neutral-900">
                                     {t('sections.userAccessMapping')}
                                 </h3>
                                 <p className="text-xs text-muted-foreground">
@@ -504,18 +506,15 @@ export function AddMemberForm({ open, onOpenChange, onSuccess, mode = 'institute
                                     {/* Package Sessions multi-select with search + pagination */}
                                     <div className="space-y-2 md:col-span-2">
                                         <Label>{t('form.packageSessionsLabel')}</Label>
-                                        <div className="relative">
-                                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                                            <Input
-                                                placeholder={t('form.packageSessionsSearchPlaceholder')}
-                                                value={sessionSearch}
-                                                onChange={(e) => {
+                                        <SearchField
+                                            fill
+                                            placeholder={t('form.packageSessionsSearchPlaceholder')}
+                                            value={sessionSearch}
+                                            onChange={(e) => {
                                                     setSessionSearch(e.target.value);
                                                     setSessionPage(0);
                                                 }}
-                                                className="pl-9"
-                                            />
-                                        </div>
+                                        />
                                         <div className="rounded-md border">
                                             {/* max-h instead of fixed h so the area
                                                 shrinks to fit when only one or two PSes
@@ -523,7 +522,7 @@ export function AddMemberForm({ open, onOpenChange, onSuccess, mode = 'institute
                                             <ScrollArea className="max-h-[220px] p-3">
                                                 {isLoadingSessions ? (
                                                     <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
-                                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                                        <CircleNotch className="h-4 w-4 animate-spin" />
                                                         {t('form.loadingSessions')}
                                                     </div>
                                                 ) : !paginatedSessions?.content?.length ? (
@@ -564,23 +563,23 @@ export function AddMemberForm({ open, onOpenChange, onSuccess, mode = 'institute
                                                         })}
                                                     </span>
                                                     <div className="flex gap-1">
-                                                        <Button
+                                                        <Button title={actionName('previous')}
                                                             type="button"
                                                             variant="ghost"
                                                             size="sm"
                                                             disabled={!paginatedSessions.has_previous}
                                                             onClick={() => setSessionPage((p) => p - 1)}
                                                         >
-                                                            <ChevronLeft className="h-4 w-4" />
+                                                            <CaretLeft className="h-4 w-4" />
                                                         </Button>
-                                                        <Button
+                                                        <Button title={actionName('next')}
                                                             type="button"
                                                             variant="ghost"
                                                             size="sm"
                                                             disabled={!paginatedSessions.has_next}
                                                             onClick={() => setSessionPage((p) => p + 1)}
                                                         >
-                                                            <ChevronRight className="h-4 w-4" />
+                                                            <CaretRight className="h-4 w-4" />
                                                         </Button>
                                                     </div>
                                                 </div>
@@ -606,7 +605,7 @@ export function AddMemberForm({ open, onOpenChange, onSuccess, mode = 'institute
                                                         onValueChange={field.onChange}
                                                         value={field.value}
                                                     >
-                                                        <SelectTrigger>
+                                                        <SelectTrigger aria-label={t('form.selectLinkageTypePlaceholder')}>
                                                             <SelectValue placeholder={t('form.selectLinkageTypePlaceholder')} />
                                                         </SelectTrigger>
                                                         <SelectContent>
@@ -646,7 +645,7 @@ export function AddMemberForm({ open, onOpenChange, onSuccess, mode = 'institute
                         disabled={mutation.isPending}
                     >
                         {mutation.isPending && (
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            <CircleNotch className="h-4 w-4 animate-spin" />
                         )}
                         {t('actions.addMember')}
                     </Button>

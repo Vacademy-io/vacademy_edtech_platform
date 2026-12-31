@@ -20,7 +20,6 @@ import {
     Question,
     PencilCircle,
     Files,
-    Sparkle,
     FilmStrip,
     Books,
     Code,
@@ -51,6 +50,7 @@ import {
     Wrench,
     ListChecks,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import i18next from 'i18next';
 import { StorageKey } from '@/constants/storage/storage';
 import {
@@ -1467,7 +1467,7 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
 
     // AI Tools
     {
-        icon: Sparkle,
+        icon: AiMark,
         title: sidebarT('sidebar:aiTools'),
         id: 'ai-tools-tab',
         category: 'LMS',

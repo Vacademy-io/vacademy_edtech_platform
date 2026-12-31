@@ -32,8 +32,8 @@ function TargetBar({ item, compact }: { item: TargetProgressItem; compact?: bool
                 </span>
                 <span className={cn('font-medium tabular-nums', tone.text)}>
                     {item.completed}
-                    <span className="text-neutral-400">/{item.target_value}</span>
-                    {pct != null && <span className="ml-1 text-neutral-400">· {Math.round(pct)}%</span>}
+                    <span className="text-neutral-500">/{item.target_value}</span>
+                    {pct != null && <span className="ms-1 text-neutral-500">· {Math.round(pct)}%</span>}
                 </span>
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-100">
@@ -66,7 +66,7 @@ export function TargetProgress({
     }
     const withTarget = (items ?? []).filter((i) => i.target_value != null);
     if (withTarget.length === 0) {
-        return <span className="text-caption text-neutral-400">{t('noTargetSet')}</span>;
+        return <span className="text-caption text-neutral-500">{t('noTargetSet')}</span>;
     }
     return (
         <div className={cn('flex flex-col', compact ? 'gap-1.5' : 'gap-2')}>

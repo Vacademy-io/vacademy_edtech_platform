@@ -21,5 +21,11 @@
     "cancel": "إلغاء",
     "deleting": "جارٍ الحذف...",
     "confirm": "تأكيد",
-    "noCoursesFound": "لم يتم العثور على {{courses}}."
+    "noCoursesFound": "لم يتم العثور على {{courses}}.",
+    "view": {
+        "label": "العرض",
+        "grouped": "بطاقة واحدة لكل {{course}}",
+        "separate": "بطاقة واحدة لكل {{batch}}"
+    },
+    "open": "فتح"
 }

@@ -1,7 +1,7 @@
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useNavigate, createLazyFileRoute } from '@tanstack/react-router';
 import { Helmet } from 'react-helmet';
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
@@ -28,7 +28,6 @@ import {
 } from '@/components/ui/dialog';
 import { useDropzone } from 'react-dropzone';
 import { cn } from '@/lib/utils';
-import { motion } from 'framer-motion';
 import { getCourseSettings } from '@/services/course-settings';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { KbGroundingCard } from './shared/components/KbGroundingCard';
@@ -54,32 +53,32 @@ import { useFileUpload } from '@/hooks/use-file-upload';
 import {
     X,
     FileText,
-    Sparkles,
     Link,
-    AlertTriangle,
+    Warning,
     Plus,
-    Trash2,
+    Trash,
     Info,
     Key,
     CheckCircle,
-    BookOpen,
-    Clock,
-    Layers,
+    Stack,
     Code,
     Video,
-    HelpCircle,
-    FileQuestion,
     Lightbulb,
     Upload,
-    ChevronDown,
-} from 'lucide-react';
+    CircleNotch,
+    type Icon,
+} from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { Button } from '@/components/ui/button';
 import { scrapeUrlContent } from '@/services/aiCourseApi';
-import { Loader2 } from 'lucide-react';
 import { useAIModelsList } from '@/hooks/useAiModels';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { getAiProductName } from '@/config/branding';
 import { noAutofillProps } from '@/lib/no-autofill';
+import { PageHeader } from '@/components/design-system/page-header';
+import { SectionCard } from '@/components/design-system/section-card';
+import { actionName } from '@/lib/action-names';
+import { formatDate } from '@/lib/formatters';
 
 export const Route = createLazyFileRoute('/study-library/ai-copilot/')({
     component: RouteComponent,
@@ -106,52 +105,54 @@ interface PrerequisiteUrl {
     content?: string;
 }
 
-// Bubble Button Component
-const BubbleButton = ({
-    icon: Icon,
+/** A picked or idle choice inside this form. */
+const chip = (on: boolean) =>
+    cn(
+        'rounded-md border px-3 py-1 text-body transition-colors',
+        on
+            ? 'border-primary-300 bg-primary-50 text-primary-700'
+            : 'border-neutral-300 bg-white text-neutral-700 hover:border-neutral-400 hover:bg-neutral-50'
+    );
+
+/** Opens a dialog with more settings, and says how many are set. */
+const MoreButton = ({
+    icon: MoreIcon,
     label,
     value,
     onClick,
     isActive = false,
-    status,
 }: {
-    icon: React.ComponentType<{ className?: string }>;
+    icon: Icon;
     label: string;
     value?: string;
     onClick: () => void;
     isActive?: boolean;
-    status?: 'success' | 'warning' | 'default';
-}) => {
-    const statusColors = {
-        success: 'border-green-300 bg-green-50 text-green-700',
-        warning: 'border-amber-300 bg-amber-50 text-amber-700',
-        default:
-            'border-neutral-200 bg-white text-neutral-700 hover:border-indigo-300 hover:bg-indigo-50',
-    };
+}) => (
+    <button
+        type="button"
+        onClick={onClick}
+        className={cn(
+            'inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-body font-medium transition-colors',
+            isActive
+                ? 'border-primary-300 bg-primary-50 text-primary-700'
+                : 'border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-50'
+        )}
+    >
+        <MoreIcon size={16} className={isActive ? undefined : 'text-neutral-500'} />
+        {label}
+        {value && <span className="text-caption font-normal">{value}</span>}
+    </button>
+);
 
-    return (
-        <motion.button
-            type="button"
-            onClick={onClick}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            className={cn(
-                'flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium shadow-sm transition-all',
-                isActive
-                    ? 'border-indigo-400 bg-indigo-100 text-indigo-700'
-                    : statusColors[status || 'default']
-            )}
-        >
-            <Icon className="size-3.5" />
-            <span>{label}</span>
-            {value && <span className="text-[10px] opacity-70">({value})</span>}
-            {status === 'success' && <CheckCircle className="size-3 text-green-600" />}
-        </motion.button>
-    );
-};
+const Field = ({ label, children }: { label: ReactNode; children: ReactNode }) => (
+    <div className="flex flex-col gap-1">
+        <span className="text-caption font-medium text-neutral-600">{label}</span>
+        {children}
+    </div>
+);
 
 function RouteComponent() {
-    const { t, i18n } = useTranslation('studyLibraryAiCopilotIndex');
+    const { t } = useTranslation('studyLibraryAiCopilotIndex');
     const examplePrompts = buildExamplePrompts(t);
     const navigate = useNavigate();
     const { setNavHeading } = useNavHeadingStore();
@@ -891,127 +892,65 @@ function RouteComponent() {
                 <title>{t('helmet.title', { aiName })}</title>
                 <meta name="description" content={t('helmet.description', { aiName })} />
             </Helmet>
-            {/* min-h + my-auto centers the form when it fits and lets the page
-                scroll when it's taller than the viewport (e.g. once the AI Video
-                Settings are expanded on smaller screens) — a fixed height with
-                items-center used to clip the top and the Generate button. */}
-            <div className="flex min-h-[calc(100vh-4rem)] justify-center bg-gradient-to-b from-indigo-50 via-white to-purple-50 px-4 py-6 sm:px-6">
-                <div className="m-auto w-full max-w-[800px]">
-                    {/* Compact Header */}
-                    <motion.div
-                        initial={{ opacity: 0, y: -10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.4 }}
-                        className="mb-4 text-center"
-                    >
-                        <div className="mb-2 flex items-center justify-center gap-2">
-                            <Sparkles className="size-5 text-indigo-500 sm:size-6" />
-                            <h1 className="text-xl font-semibold text-neutral-900 sm:text-2xl">
-                                {t('header.title', { aiName })}
-                            </h1>
-                        </div>
-                        <p className="text-sm text-gray-600">{t('header.subtitle', { aiName })}</p>
-                    </motion.div>
+            <div className="flex w-full flex-col gap-6 pb-12">
+                    <PageHeader title={t('header.title', { aiName })} description={t('header.subtitle', { aiName })} />
 
-                    {/* Resume Draft Banner */}
                     {savedDraft && (
-                        <motion.div
-                            initial={{ opacity: 0, y: -10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.3 }}
-                            className="mb-4 rounded-lg border border-indigo-200 bg-indigo-50 p-3"
-                        >
-                            <div className="flex items-center justify-between gap-3">
-                                <div className="flex items-center gap-3">
-                                    <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-indigo-100">
-                                        <BookOpen className="size-4 text-indigo-600" />
-                                    </div>
-                                    <div>
-                                        <p className="line-clamp-1 text-sm font-medium text-neutral-900">
-                                            {savedDraft.draftTitle || t('draftBanner.untitled')}
-                                        </p>
-                                        <p className="text-xs text-neutral-500">
-                                            {t('draftBanner.savedOn', {
-                                                date: new Date(
-                                                    savedDraft.timestamp
-                                                ).toLocaleDateString(i18n.language),
-                                            })}
-                                        </p>
-                                    </div>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={handleDiscardDraft}
-                                        className="h-8 text-xs text-neutral-500 hover:text-red-600"
-                                    >
-                                        <Trash2 className="mr-1 size-3" />
-                                        {t('draftBanner.discard')}
-                                    </Button>
-                                    <Button
-                                        size="sm"
-                                        onClick={handleResumeDraft}
-                                        className="h-8 bg-indigo-600 text-xs text-white hover:bg-indigo-700"
-                                    >
-                                        {t('draftBanner.resume')}
-                                    </Button>
-                                </div>
+                        <div className="flex max-w-4xl flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3">
+                            <div className="min-w-0">
+                                <p className="truncate text-body font-medium text-neutral-900">
+                                    {savedDraft.draftTitle || t('draftBanner.untitled')}
+                                </p>
+                                <p className="text-caption text-neutral-600">
+                                    {t('draftBanner.savedOn', {
+                                        date: formatDate(savedDraft.timestamp),
+                                    })}
+                                </p>
                             </div>
-                        </motion.div>
+                            <div className="flex items-center gap-2">
+                                <MyButton buttonType="text" onClick={handleDiscardDraft}>
+                                    {t('draftBanner.discard')}
+                                </MyButton>
+                                <MyButton buttonType="secondary" onClick={handleResumeDraft}>
+                                    {t('draftBanner.resume')}
+                                </MyButton>
+                            </div>
+                        </div>
                     )}
 
-                    {/* Example Prompts - Compact */}
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ duration: 0.4, delay: 0.1 }}
-                        className="mb-3"
-                    >
-                        <div className="flex flex-wrap justify-center gap-1.5">
-                            {examplePrompts.map((prompt, index) => (
-                                <button
-                                    key={index}
-                                    type="button"
-                                    onClick={() => handleExamplePromptClick(prompt)}
-                                    className="text-[11px] text-indigo-600 hover:text-indigo-800 hover:underline"
-                                >
-                                    {prompt.length > 50 ? prompt.substring(0, 50) + '...' : prompt}
-                                </button>
-                            ))}
-                        </div>
-                    </motion.div>
-
-                    {/* Main Form Card */}
-                    <motion.div
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.4, delay: 0.15 }}
-                        className="rounded-2xl border border-indigo-100/50 bg-white/80 p-4 shadow-lg shadow-indigo-100/50 backdrop-blur-sm sm:p-5"
-                    >
-                        {/* Course Goal Textarea */}
-                        <div className="mb-4">
+                    <div className="flex max-w-4xl flex-col gap-6">
+                        <div className="flex flex-col gap-2">
                             <Textarea
                                 value={courseGoal}
                                 onChange={(e) => setCourseGoal(e.target.value)}
                                 placeholder={t('form.courseGoalPlaceholder')}
-                                className="min-h-[100px] w-full resize-none border-neutral-200 focus:border-indigo-300 focus:ring-indigo-200"
+                                aria-label={t('form.courseGoalPlaceholder')}
+                                className="min-h-28 w-full resize-y"
                             />
+                            <div className="flex flex-wrap gap-1.5">
+                                {examplePrompts.map((prompt) => (
+                                    <button
+                                        key={prompt}
+                                        type="button"
+                                        title={prompt}
+                                        onClick={() => handleExamplePromptClick(prompt)}
+                                        className="max-w-full truncate rounded-md bg-neutral-100 px-2.5 py-1 text-caption text-neutral-700 transition-colors hover:bg-neutral-200"
+                                    >
+                                        {prompt.length > 50 ? prompt.substring(0, 50) + '…' : prompt}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
 
-                        {/* Bubbles Row 1 - Core Settings */}
-                        <div className="mb-1">
-                            <span className="text-[10px] font-medium uppercase tracking-wider text-neutral-400">
-                                {t('form.courseSettings')}
-                            </span>
-                        </div>
-                        <div className="mb-3 flex flex-wrap gap-2">
+                        <div className="flex flex-col gap-3">
+                            <h2 className="text-title text-neutral-900">{t('form.courseSettings')}</h2>
+                        <div className="flex flex-wrap items-end gap-3">
                             {/* Skill Level Dropdown */}
-                            <Select value={skillLevel} onValueChange={setSkillLevel}>
-                                <SelectTrigger className="h-8 w-auto rounded-full border-neutral-200 bg-white px-3 text-xs">
+                            <Field label={t('form.skillLevelPlaceholder')}>
+<Select value={skillLevel} onValueChange={setSkillLevel}>
+                                <SelectTrigger aria-label={t('form.skillLevelPlaceholder')} className="w-auto min-w-28">
                                     <div className="flex items-center gap-1.5">
-                                        <Layers className="size-3.5 text-neutral-500" />
-                                        <SelectValue placeholder={t('form.skillLevelPlaceholder')} />
+                                                                                <SelectValue placeholder={t('form.skillLevelPlaceholder')} />
                                     </div>
                                 </SelectTrigger>
                                 <SelectContent>
@@ -1036,13 +975,14 @@ function RouteComponent() {
                                     )}
                                 </SelectContent>
                             </Select>
+</Field>
 
                             {/* AI Model Dropdown */}
-                            <Select value={selectedModel} onValueChange={setSelectedModel}>
-                                <SelectTrigger className="h-8 w-auto rounded-full border-neutral-200 bg-white px-3 text-xs">
+                            <Field label={t('form.aiModelPlaceholder')}>
+<Select value={selectedModel} onValueChange={setSelectedModel}>
+                                <SelectTrigger aria-label={t('form.aiModelPlaceholder')} className="w-auto min-w-28">
                                     <div className="flex items-center gap-1.5">
-                                        <Sparkles className="size-3.5 text-neutral-500" />
-                                        <SelectValue placeholder={t('form.aiModelPlaceholder')} />
+                                                                                <SelectValue placeholder={t('form.aiModelPlaceholder')} />
                                     </div>
                                 </SelectTrigger>
                                 <SelectContent>
@@ -1073,15 +1013,17 @@ function RouteComponent() {
                                     )}
                                 </SelectContent>
                             </Select>
+</Field>
 
                             {kbBound ? (
-                                <span className="inline-flex h-8 items-center rounded-full border border-neutral-200 bg-neutral-50 px-3 text-xs text-neutral-600">
+                                <span className="inline-flex h-9 items-center text-body text-neutral-600">
                                     {t('form.structureFollowsKb')}
                                 </span>
                             ) : (
                                 <>
                                     {/* Number of Chapters Dropdown */}
-                                    <Select
+                                    <Field label={getTerminologyPlural(ContentTerms.Chapters, SystemTerms.Chapters)}>
+<Select
                                         value={numberOfChapters}
                                         onValueChange={(v) => {
                                             structureChosenByUser.current = true;
@@ -1089,10 +1031,9 @@ function RouteComponent() {
                                             if (v !== 'custom') setCustomChapterCount('');
                                         }}
                                     >
-                                        <SelectTrigger className="h-8 w-auto rounded-full border-neutral-200 bg-white px-3 text-xs">
+                                        <SelectTrigger className="w-auto min-w-28">
                                             <div className="flex items-center gap-1.5">
-                                                <BookOpen className="size-3.5 text-neutral-500" />
-                                                {numberOfChapters === 'custom' &&
+                                                                                                {numberOfChapters === 'custom' &&
                                                 customChapterCount ? (
                                                     <span>
                                                         {customChapterCount}{' '}
@@ -1126,21 +1067,22 @@ function RouteComponent() {
                                             </SelectItem>
                                         </SelectContent>
                                     </Select>
+</Field>
                                 </>
                             )}
 
                             {/* Course Length Dropdown */}
-                            <Select
+                            <Field label={t('form.durationPlaceholder')}>
+<Select
                                 value={chapterLength}
                                 onValueChange={(v) => {
                                     setChapterLength(v);
                                     if (v !== 'custom') setCustomChapterLength('');
                                 }}
                             >
-                                <SelectTrigger className="h-8 w-auto rounded-full border-neutral-200 bg-white px-3 text-xs">
+                                <SelectTrigger aria-label={t('form.durationPlaceholder')} className="w-auto min-w-28">
                                     <div className="flex items-center gap-1.5">
-                                        <Clock className="size-3.5 text-neutral-500" />
-                                        {chapterLength === 'custom' && customChapterLength ? (
+                                                                                {chapterLength === 'custom' && customChapterLength ? (
                                             <span>
                                                 {t('form.durationCustomMinutes', {
                                                     minutes: customChapterLength,
@@ -1170,11 +1112,13 @@ function RouteComponent() {
                                     <SelectItem value="custom">Custom...</SelectItem>
                                 </SelectContent>
                             </Select>
+</Field>
 
                             {!kbBound && (
                                 <>
                                     {/* Slides per Chapter Dropdown */}
-                                    <Select
+                                    <Field label={getTerminologyPlural(ContentTerms.Slides, SystemTerms.Slides)}>
+<Select
                                         value={slidesPerChapter}
                                         onValueChange={(v) => {
                                             structureChosenByUser.current = true;
@@ -1182,10 +1126,9 @@ function RouteComponent() {
                                             if (v !== 'custom') setCustomSlidesPerChapter('');
                                         }}
                                     >
-                                        <SelectTrigger className="h-8 w-auto rounded-full border-neutral-200 bg-white px-3 text-xs">
+                                        <SelectTrigger className="w-auto min-w-28">
                                             <div className="flex items-center gap-1.5">
-                                                <FileText className="size-3.5 text-neutral-500" />
-                                                {slidesPerChapter === 'custom' &&
+                                                                                                {slidesPerChapter === 'custom' &&
                                                 customSlidesPerChapter ? (
                                                     <span>
                                                         {customSlidesPerChapter}{' '}
@@ -1226,6 +1169,7 @@ function RouteComponent() {
                                             </SelectItem>
                                         </SelectContent>
                                     </Select>
+</Field>
                                 </>
                             )}
                         </div>
@@ -1234,7 +1178,7 @@ function RouteComponent() {
                         {((!kbBound && numberOfChapters === 'custom') ||
                             chapterLength === 'custom' ||
                             (!kbBound && slidesPerChapter === 'custom')) && (
-                            <div className="mb-3 flex gap-2">
+                            <div className="flex flex-wrap gap-2">
                                 {!kbBound && numberOfChapters === 'custom' && (
                                     <Input
                                         type="number"
@@ -1247,7 +1191,7 @@ function RouteComponent() {
                                                 SystemTerms.Chapters
                                             ).toLowerCase(),
                                         })}
-                                        className="h-8 w-40 text-xs"
+                                        className="w-44"
                                     />
                                 )}
                                 {chapterLength === 'custom' && (
@@ -1257,7 +1201,7 @@ function RouteComponent() {
                                         value={customChapterLength}
                                         onChange={(e) => setCustomChapterLength(e.target.value)}
                                         placeholder={t('form.durationInputPlaceholder')}
-                                        className="h-8 w-36 text-xs"
+                                        className="w-40"
                                     />
                                 )}
                                 {!kbBound && slidesPerChapter === 'custom' && (
@@ -1276,11 +1220,13 @@ function RouteComponent() {
                                                 SystemTerms.Chapters
                                             ).toLowerCase(),
                                         })}
-                                        className="h-8 w-40 text-xs"
+                                        className="w-44"
                                     />
                                 )}
                             </div>
                         )}
+
+                        </div>
 
                         <KbGroundingCard
                             value={kbGrounding}
@@ -1298,15 +1244,13 @@ function RouteComponent() {
                             }}
                         />
 
-                        {/* Bubbles Row 2 - Content Options & Actions */}
-                        <div className="mb-1">
-                            <span className="text-[10px] font-medium uppercase tracking-wider text-neutral-400">
+                        <div className="flex flex-col gap-3">
+                            <h2 className="text-title text-neutral-900">
                                 {t('form.additionalOptions')}
-                            </span>
-                        </div>
-                        <div className="mb-4 flex flex-wrap gap-2">
+                            </h2>
+                        <div className="flex flex-wrap gap-2">
                             {/* Content Options Bubble */}
-                            <BubbleButton
+                            <MoreButton
                                 icon={Lightbulb}
                                 label={t('form.contentOptionsLabel')}
                                 value={
@@ -1320,8 +1264,8 @@ function RouteComponent() {
 
                             {/* Structure Bubble (for depth-dependent options) */}
                             {courseDepth > 3 && (
-                                <BubbleButton
-                                    icon={Layers}
+                                <MoreButton
+                                    icon={Stack}
                                     label={t('form.structureLabel')}
                                     value={
                                         numberOfModules || numberOfSubjects
@@ -1334,7 +1278,7 @@ function RouteComponent() {
                             )}
 
                             {/* References Bubble */}
-                            <BubbleButton
+                            <MoreButton
                                 icon={Link}
                                 label={t('form.referencesLabel')}
                                 value={totalReferences > 0 ? `${totalReferences}` : undefined}
@@ -1343,21 +1287,18 @@ function RouteComponent() {
                             />
 
                             {/* API Keys Bubble */}
-                            <BubbleButton
+                            <MoreButton
                                 icon={Key}
                                 label={t('form.apiKeysLabel')}
                                 onClick={() => setShowKeysDialog(true)}
-                                status={
-                                    userKeysStatus.hasOpenAI || userKeysStatus.hasGemini
-                                        ? 'success'
-                                        : 'default'
-                                }
+                                isActive={userKeysStatus.hasOpenAI || userKeysStatus.hasGemini}
                             />
+                        </div>
                         </div>
 
                         {/* AI Video settings (model / voice / duration / tier) —
                             applied to every AI Video / Slides / Storybook page */}
-                        <div className="mb-4">
+                        <div className="flex flex-col gap-4">
                             <AiVideoSettingsCard
                                 value={aiVideoSettings}
                                 onChange={setAiVideoSettings}
@@ -1365,37 +1306,25 @@ function RouteComponent() {
 
                             {/* Document content — enrichments woven into every
                                 generated HTML document slide. */}
-                            <div className="rounded-lg border border-neutral-200 bg-white p-3">
-                                <div className="mb-1 text-subtitle font-semibold text-neutral-600">
-                                    {t('form.documentContent.title')}
-                                </div>
-                                <p className="mb-2 text-caption text-neutral-400">
-                                    {t('form.documentContent.caption')}
-                                </p>
+                            <SectionCard
+                                title={t('form.documentContent.title')}
+                                description={t('form.documentContent.caption')}
+                                bodyClassName="flex flex-col gap-3"
+                            >
                                 {/* Flow template: one click applies the standard
                                     per-topic teaching flow, in order. */}
-                                <div className="mb-2 flex flex-wrap gap-2">
+                                <div className="flex flex-wrap gap-2">
                                     <button
                                         type="button"
                                         onClick={() => setDocumentContentTypes(['notes'])}
-                                        className={cn(
-                                            'rounded-full border px-3 py-1 text-caption transition-colors',
-                                            !usingStandardFlow
-                                                ? 'border-primary-500 bg-primary-50 text-primary-500'
-                                                : 'border-neutral-300 bg-white text-neutral-600 hover:border-primary-300'
-                                        )}
+                                        className={chip(!usingStandardFlow)}
                                     >
                                         {t('form.documentContent.customButton')}
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => setDocumentContentTypes(STANDARD_FLOW)}
-                                        className={cn(
-                                            'rounded-full border px-3 py-1 text-caption transition-colors',
-                                            usingStandardFlow
-                                                ? 'border-primary-500 bg-primary-50 text-primary-500'
-                                                : 'border-neutral-300 bg-white text-neutral-600 hover:border-primary-300'
-                                        )}
+                                        className={chip(usingStandardFlow)}
                                         title={t('form.documentContent.standardFlowTooltip')}
                                     >
                                         {t('form.documentContent.standardFlowButton')}
@@ -1450,28 +1379,23 @@ function RouteComponent() {
                                                             : [...prev, ct.key]
                                                     )
                                                 }
-                                                className={cn(
-                                                    'rounded-full border px-3 py-1 text-caption transition-colors',
-                                                    on
-                                                        ? 'border-primary-500 bg-primary-500 text-white'
-                                                        : 'border-neutral-300 bg-white text-neutral-600 hover:border-primary-300'
-                                                )}
+                                                className={chip(on)}
                                             >
                                                 {ct.label}
                                             </button>
                                         );
                                     })}
                                 </div>
-                            </div>
+                            </SectionCard>
 
                             {/* Course structure — quizzes, chapter deliverables,
                                 and how figures are sourced. */}
-                            <div className="mt-3 rounded-lg border border-neutral-200 bg-white p-3">
-                                <div className="mb-1 text-subtitle font-semibold text-neutral-600">
-                                    {t('form.courseStructure.title')}
-                                </div>
-                                <div className="mb-2">
-                                    <p className="mb-1 text-caption text-neutral-400">
+                            <SectionCard
+                                title={t('form.courseStructure.title')}
+                                bodyClassName="flex flex-col gap-4"
+                            >
+                                <div>
+                                    <p className="mb-1.5 text-caption font-medium text-neutral-600">
                                         {t('form.courseStructure.quizzesCaption')}
                                     </p>
                                     <div className="flex flex-wrap gap-2">
@@ -1503,20 +1427,15 @@ function RouteComponent() {
                                                 key={opt.key}
                                                 type="button"
                                                 onClick={() => setQuizPlacement(opt.key)}
-                                                className={cn(
-                                                    'rounded-full border px-3 py-1 text-caption transition-colors',
-                                                    quizPlacement === opt.key
-                                                        ? 'border-primary-500 bg-primary-500 text-white'
-                                                        : 'border-neutral-300 bg-white text-neutral-600 hover:border-primary-300'
-                                                )}
+                                                className={chip(quizPlacement === opt.key)}
                                             >
                                                 {opt.label}
                                             </button>
                                         ))}
                                     </div>
                                 </div>
-                                <div className="mb-2">
-                                    <p className="mb-1 text-caption text-neutral-400">
+                                <div>
+                                    <p className="mb-1.5 text-caption font-medium text-neutral-600">
                                         {t('form.courseStructure.chapterDeliverablesCaption')}
                                     </p>
                                     <div className="flex flex-wrap gap-2">
@@ -1546,12 +1465,7 @@ function RouteComponent() {
                                                 key={String(opt.key)}
                                                 type="button"
                                                 onClick={() => setIncludeChapterAssignment(opt.key)}
-                                                className={cn(
-                                                    'rounded-full border px-3 py-1 text-caption transition-colors',
-                                                    includeChapterAssignment === opt.key
-                                                        ? 'border-primary-500 bg-primary-500 text-white'
-                                                        : 'border-neutral-300 bg-white text-neutral-600 hover:border-primary-300'
-                                                )}
+                                                className={chip(includeChapterAssignment === opt.key)}
                                             >
                                                 {opt.label}
                                             </button>
@@ -1559,12 +1473,7 @@ function RouteComponent() {
                                         <button
                                             type="button"
                                             onClick={() => setIncludeChapterVideo((v) => !v)}
-                                            className={cn(
-                                                'rounded-full border px-3 py-1 text-caption transition-colors',
-                                                includeChapterVideo
-                                                    ? 'border-primary-500 bg-primary-500 text-white'
-                                                    : 'border-neutral-300 bg-white text-neutral-600 hover:border-primary-300'
-                                            )}
+                                            className={chip(includeChapterVideo)}
                                         >
                                             {t('form.courseStructure.chapterVideo')}
                                         </button>
@@ -1572,12 +1481,7 @@ function RouteComponent() {
                                             type="button"
                                             onClick={() => setPersonalizedTeaching((v) => !v)}
                                             title={t('form.courseStructure.aiTeacherTooltip')}
-                                            className={cn(
-                                                'rounded-full border px-3 py-1 text-caption transition-colors',
-                                                personalizedTeaching
-                                                    ? 'border-primary-500 bg-primary-500 text-white'
-                                                    : 'border-neutral-300 bg-white text-neutral-600 hover:border-primary-300'
-                                            )}
+                                            className={chip(personalizedTeaching)}
                                         >
                                             {t('form.courseStructure.aiTeacher')}
                                         </button>
@@ -1585,19 +1489,14 @@ function RouteComponent() {
                                             type="button"
                                             onClick={() => setDedupeRepetition((v) => !v)}
                                             title={t('form.courseStructure.reduceRepetitionTooltip')}
-                                            className={cn(
-                                                'rounded-full border px-3 py-1 text-caption transition-colors',
-                                                dedupeRepetition
-                                                    ? 'border-primary-500 bg-primary-500 text-white'
-                                                    : 'border-neutral-300 bg-white text-neutral-600 hover:border-primary-300'
-                                            )}
+                                            className={chip(dedupeRepetition)}
                                         >
                                             {t('form.courseStructure.reduceRepetition')}
                                         </button>
                                     </div>
                                 </div>
                                 <div>
-                                    <p className="mb-1 text-caption text-neutral-400">
+                                    <p className="mb-1.5 text-caption font-medium text-neutral-600">
                                         {t('form.courseStructure.figuresCaption')}
                                     </p>
                                     <div className="flex flex-wrap gap-2">
@@ -1625,19 +1524,14 @@ function RouteComponent() {
                                                 key={opt.key}
                                                 type="button"
                                                 onClick={() => setFiguresPolicy(opt.key)}
-                                                className={cn(
-                                                    'rounded-full border px-3 py-1 text-caption transition-colors',
-                                                    figuresPolicy === opt.key
-                                                        ? 'border-primary-500 bg-primary-500 text-white'
-                                                        : 'border-neutral-300 bg-white text-neutral-600 hover:border-primary-300'
-                                                )}
+                                                className={chip(figuresPolicy === opt.key)}
                                             >
                                                 {opt.label}
                                             </button>
                                         ))}
                                     </div>
                                 </div>
-                            </div>
+                            </SectionCard>
                         </div>
 
                         {/* Generate Button */}
@@ -1645,13 +1539,13 @@ function RouteComponent() {
                             buttonType="primary"
                             onClick={handleSubmitCourseConfig}
                             disabled={!courseGoal.trim()}
-                            className="w-full shadow-lg shadow-indigo-200"
+                            scale="large"
+                            className="w-fit"
                         >
-                            <Sparkles className="mr-2 size-4" />
+                            <AiMark className="size-4" />
                             {t('form.generateButton')}
                         </MyButton>
-                    </motion.div>
-                </div>
+                    </div>
             </div>
 
             {/* Content Options Dialog */}
@@ -1659,7 +1553,6 @@ function RouteComponent() {
                 <DialogContent className="max-w-md">
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
-                            <Lightbulb className="size-5 text-indigo-600" />
                             {t('contentDialog.title')}
                         </DialogTitle>
                         <DialogDescription>{t('contentDialog.description')}</DialogDescription>
@@ -1778,14 +1671,14 @@ function RouteComponent() {
 
                         {includeCodeSnippets && (
                             <div className="border-t pt-2">
-                                <Label className="mb-2 block text-sm">
+                                <Label className="mb-2 block">
                                     {t('contentDialog.programmingLanguage')}
                                 </Label>
                                 <Select
                                     value={programmingLanguage}
                                     onValueChange={setProgrammingLanguage}
                                 >
-                                    <SelectTrigger className="w-full">
+                                    <SelectTrigger aria-label={t('contentDialog.programmingLanguage')} className="w-full">
                                         <SelectValue
                                             placeholder={t('contentDialog.selectLanguagePlaceholder')}
                                         />
@@ -1821,7 +1714,6 @@ function RouteComponent() {
                 <DialogContent className="max-w-md">
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
-                            <Layers className="size-5 text-indigo-600" />
                             {t('structureDialog.title')}
                         </DialogTitle>
                         <DialogDescription>{t('structureDialog.description')}</DialogDescription>
@@ -1829,7 +1721,7 @@ function RouteComponent() {
                     <div className="space-y-4 py-4">
                         {courseDepth > 4 && (
                             <div>
-                                <Label className="mb-2 block text-sm">
+                                <Label className="mb-2 block">
                                     {t('structureDialog.numberOf', {
                                         term: getTerminologyPlural(
                                             ContentTerms.Subject,
@@ -1872,7 +1764,7 @@ function RouteComponent() {
                         )}
                         {courseDepth > 3 && (
                             <div>
-                                <Label className="mb-2 block text-sm">
+                                <Label className="mb-2 block">
                                     {t('structureDialog.numberOf', {
                                         term: getTerminologyPlural(
                                             ContentTerms.Modules,
@@ -1922,7 +1814,6 @@ function RouteComponent() {
                 <DialogContent className="max-w-lg">
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
-                            <Link className="size-5 text-indigo-600" />
                             {t('referencesDialog.title')}
                         </DialogTitle>
                         <DialogDescription>{t('referencesDialog.description')}</DialogDescription>
@@ -1946,14 +1837,14 @@ function RouteComponent() {
                                     placeholder={t('referencesDialog.urlPlaceholder')}
                                     className="flex-1"
                                 />
-                                <Button
+                                <Button title={actionName('add')}
                                     type="button"
                                     variant="outline"
                                     onClick={handleAddReferenceUrl}
                                     disabled={!newReferenceUrl.trim() || isScraping}
                                 >
                                     {isScraping ? (
-                                        <Loader2 className="size-4 animate-spin" />
+                                        <CircleNotch className="size-4 animate-spin" />
                                     ) : (
                                         <Plus className="size-4" />
                                     )}
@@ -1967,7 +1858,7 @@ function RouteComponent() {
                                 {referenceUrls.map((url) => (
                                     <div
                                         key={url.id}
-                                        className="flex items-center gap-1.5 rounded-md bg-indigo-50 px-2.5 py-1.5 text-xs text-indigo-700"
+                                        className="flex items-center gap-1.5 rounded-md bg-neutral-100 px-2.5 py-1.5 text-xs text-neutral-700"
                                     >
                                         <Link className="size-3.5" />
                                         <button
@@ -1993,10 +1884,10 @@ function RouteComponent() {
                                         {url.content && (
                                             <CheckCircle className="size-3 text-green-500" />
                                         )}
-                                        <button
+                                        <button title={actionName('remove')}
                                             type="button"
                                             onClick={() => handleRemoveReferenceUrl(url.id)}
-                                            className="ml-0.5 rounded-full p-0.5 hover:bg-indigo-100"
+                                            className="ms-0.5 rounded-full p-0.5 hover:bg-primary-50"
                                         >
                                             <X className="size-3" />
                                         </button>
@@ -2013,10 +1904,10 @@ function RouteComponent() {
                             <div
                                 {...getReferenceRootProps()}
                                 className={cn(
-                                    'flex h-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed transition-all duration-200',
+                                    'flex h-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed transition-colors',
                                     isReferenceDragActive
-                                        ? 'border-indigo-400 bg-indigo-50'
-                                        : 'border-neutral-300 bg-neutral-50 hover:border-indigo-300'
+                                        ? 'border-primary-300 bg-primary-50'
+                                        : 'border-neutral-300 bg-neutral-50 hover:border-primary-300'
                                 )}
                             >
                                 <input {...getReferenceInputProps()} />
@@ -2033,16 +1924,16 @@ function RouteComponent() {
                                 {referenceFiles.map((file) => (
                                     <div
                                         key={file.id}
-                                        className="flex items-center gap-1.5 rounded-md bg-indigo-50 px-2.5 py-1.5 text-xs text-indigo-700"
+                                        className="flex items-center gap-1.5 rounded-md bg-neutral-100 px-2.5 py-1.5 text-xs text-neutral-700"
                                     >
                                         <FileText className="size-3.5" />
                                         <span className="max-w-[150px] truncate">
                                             {file.file.name}
                                         </span>
-                                        <button
+                                        <button title={actionName('remove')}
                                             type="button"
                                             onClick={() => handleRemoveReferenceFile(file.id)}
-                                            className="ml-0.5 rounded-full p-0.5 hover:bg-indigo-100"
+                                            className="ms-0.5 rounded-full p-0.5 hover:bg-primary-50"
                                         >
                                             <X className="size-3" />
                                         </button>
@@ -2089,7 +1980,6 @@ function RouteComponent() {
                 <DialogContent className="max-w-md">
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
-                            <Key className="size-5 text-indigo-600" />
                             {t('keysDialog.title')}
                         </DialogTitle>
                         <DialogDescription>{t('keysDialog.description')}</DialogDescription>
@@ -2117,7 +2007,7 @@ function RouteComponent() {
                                     {...noAutofillProps('password')}
                                 />
                                 {!userKeysStatus.hasOpenAI ? (
-                                    <Button
+                                    <Button title={actionName('add')}
                                         type="button"
                                         variant="outline"
                                         onClick={() => handleSaveUserKey('openai')}
@@ -2126,13 +2016,13 @@ function RouteComponent() {
                                         <Plus className="size-4" />
                                     </Button>
                                 ) : (
-                                    <Button
+                                    <Button title={actionName('delete')}
                                         type="button"
                                         variant="outline"
                                         onClick={() => handleDeleteUserKey('openai')}
                                         className="text-red-600 hover:text-red-700"
                                     >
-                                        <Trash2 className="size-4" />
+                                        <Trash className="size-4" />
                                     </Button>
                                 )}
                             </div>
@@ -2160,7 +2050,7 @@ function RouteComponent() {
                                     {...noAutofillProps('password')}
                                 />
                                 {!userKeysStatus.hasGemini ? (
-                                    <Button
+                                    <Button title={actionName('add')}
                                         type="button"
                                         variant="outline"
                                         onClick={() => handleSaveUserKey('gemini')}
@@ -2169,21 +2059,21 @@ function RouteComponent() {
                                         <Plus className="size-4" />
                                     </Button>
                                 ) : (
-                                    <Button
+                                    <Button title={actionName('delete')}
                                         type="button"
                                         variant="outline"
                                         onClick={() => handleDeleteUserKey('gemini')}
                                         className="text-red-600 hover:text-red-700"
                                     >
-                                        <Trash2 className="size-4" />
+                                        <Trash className="size-4" />
                                     </Button>
                                 )}
                             </div>
                         </div>
 
                         {/* Info Box */}
-                        <div className="rounded-lg border border-indigo-100 bg-indigo-50 p-3">
-                            <p className="text-xs text-indigo-700">
+                        <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3">
+                            <p className="text-xs text-neutral-700">
                                 <strong>{t('keysDialog.infoHow')}</strong>{' '}
                                 {t('keysDialog.infoVisit')}{' '}
                                 <a
@@ -2219,10 +2109,8 @@ function RouteComponent() {
                 <DialogContent className="flex max-h-[90vh] w-[90vw] max-w-[900px] flex-col overflow-hidden p-0">
                     <DialogHeader className="shrink-0 border-b border-neutral-200 bg-white px-6 pb-4 pt-6">
                         <div className="mb-2 flex items-center gap-3">
-                            <div className="flex size-10 items-center justify-center rounded-full bg-amber-100">
-                                <AlertTriangle className="size-5 text-amber-600" />
-                            </div>
-                            <DialogTitle className="text-xl font-semibold text-neutral-900">
+                            <Warning className="size-5 shrink-0 text-warning-600" />
+                            <DialogTitle>
                                 {t('confirmDialog.title')}
                             </DialogTitle>
                         </div>
@@ -2234,7 +2122,7 @@ function RouteComponent() {
                     <div className="min-h-0 flex-1 overflow-y-auto px-6">
                         <div className="space-y-4 py-4">
                             <div>
-                                <h4 className="mb-2 text-sm font-semibold text-neutral-900">
+                                <h4 className="mb-2 text-body font-semibold text-neutral-900">
                                     {t('confirmDialog.courseGoal')}
                                 </h4>
                                 <p className="rounded-md border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-600">
@@ -2246,7 +2134,7 @@ function RouteComponent() {
                                 shipped an entirely AI-invented course, so this
                                 is always stated, loudly when absent. */}
                             <div>
-                                <h4 className="mb-2 text-sm font-semibold text-neutral-900">
+                                <h4 className="mb-2 text-body font-semibold text-neutral-900">
                                     {t('confirmDialog.sourceMaterial')}
                                 </h4>
                                 {kbGrounding?.knowledge_base_id ? (
@@ -2268,7 +2156,7 @@ function RouteComponent() {
 
                             {learningOutcome && (
                                 <div>
-                                    <h4 className="mb-2 text-sm font-semibold text-neutral-900">
+                                    <h4 className="mb-2 text-body font-semibold text-neutral-900">
                                         {t('confirmDialog.learningOutcome')}
                                     </h4>
                                     <p className="rounded-md border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-600">
@@ -2280,7 +2168,7 @@ function RouteComponent() {
                             <div className="grid grid-cols-2 gap-4">
                                 {skillLevel && (
                                     <div>
-                                        <h4 className="mb-1 text-sm font-semibold text-neutral-900">
+                                        <h4 className="mb-1 text-body font-semibold text-neutral-900">
                                             {t('confirmDialog.skillLevel')}
                                         </h4>
                                         <p className="text-sm capitalize text-neutral-600">
@@ -2291,7 +2179,7 @@ function RouteComponent() {
                                 )}
                                 {numberOfSubjects && (
                                     <div>
-                                        <h4 className="mb-1 text-sm font-semibold text-neutral-900">
+                                        <h4 className="mb-1 text-body font-semibold text-neutral-900">
                                             {t('confirmDialog.numberOf', {
                                                 term: getTerminologyPlural(
                                                     ContentTerms.Subject,
@@ -2306,7 +2194,7 @@ function RouteComponent() {
                                 )}
                                 {numberOfModules && (
                                     <div>
-                                        <h4 className="mb-1 text-sm font-semibold text-neutral-900">
+                                        <h4 className="mb-1 text-body font-semibold text-neutral-900">
                                             {t('confirmDialog.numberOf', {
                                                 term: getTerminologyPlural(
                                                     ContentTerms.Modules,
@@ -2321,7 +2209,7 @@ function RouteComponent() {
                                 )}
                                 {kbBound && (
                                     <div>
-                                        <h4 className="mb-1 text-sm font-semibold text-neutral-900">
+                                        <h4 className="mb-1 text-body font-semibold text-neutral-900">
                                             {t('confirmDialog.structure')}
                                         </h4>
                                         <p className="text-sm text-neutral-600">
@@ -2340,7 +2228,7 @@ function RouteComponent() {
                                 )}
                                 {!kbBound && numberOfChapters && (
                                     <div>
-                                        <h4 className="mb-1 text-sm font-semibold text-neutral-900">
+                                        <h4 className="mb-1 text-body font-semibold text-neutral-900">
                                             {t('confirmDialog.numberOf', {
                                                 term: getTerminologyPlural(
                                                     ContentTerms.Chapters,
@@ -2355,7 +2243,7 @@ function RouteComponent() {
                                 )}
                                 {(chapterLength || customChapterLength) && (
                                     <div>
-                                        <h4 className="mb-1 text-sm font-semibold text-neutral-900">
+                                        <h4 className="mb-1 text-body font-semibold text-neutral-900">
                                             {t('confirmDialog.courseLength')}
                                         </h4>
                                         <p className="text-sm text-neutral-600">
@@ -2373,7 +2261,7 @@ function RouteComponent() {
                                 )}
                                 {!kbBound && slidesPerChapter && (
                                     <div>
-                                        <h4 className="mb-1 text-sm font-semibold text-neutral-900">
+                                        <h4 className="mb-1 text-body font-semibold text-neutral-900">
                                             {t('confirmDialog.slidesPerChapter', {
                                                 slides: getTerminologyPlural(
                                                     ContentTerms.Slides,
@@ -2394,17 +2282,17 @@ function RouteComponent() {
 
                             {activeContentOptions > 0 && (
                                 <div>
-                                    <h4 className="mb-2 text-sm font-semibold text-neutral-900">
+                                    <h4 className="mb-2 text-body font-semibold text-neutral-900">
                                         {t('confirmDialog.whatToInclude')}
                                     </h4>
                                     <div className="flex flex-wrap gap-2">
                                         {includeDiagrams && (
-                                            <span className="rounded-md bg-indigo-50 px-2.5 py-1 text-xs text-indigo-700">
+                                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                 {t('confirmDialog.options.diagrams')}
                                             </span>
                                         )}
                                         {includeCodeSnippets && (
-                                            <span className="rounded-md bg-indigo-50 px-2.5 py-1 text-xs text-indigo-700">
+                                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                 {programmingLanguage
                                                     ? t(
                                                           'confirmDialog.options.codeSnippetsWithLang',
@@ -2414,42 +2302,42 @@ function RouteComponent() {
                                             </span>
                                         )}
                                         {includePracticeProblems && (
-                                            <span className="rounded-md bg-indigo-50 px-2.5 py-1 text-xs text-indigo-700">
+                                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                 {t('confirmDialog.options.practiceProblems')}
                                             </span>
                                         )}
                                         {includeQuizzes && (
-                                            <span className="rounded-md bg-indigo-50 px-2.5 py-1 text-xs text-indigo-700">
+                                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                 {t('confirmDialog.options.quizzes')}
                                             </span>
                                         )}
                                         {includeHomework && (
-                                            <span className="rounded-md bg-indigo-50 px-2.5 py-1 text-xs text-indigo-700">
+                                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                 {t('confirmDialog.options.assignments')}
                                             </span>
                                         )}
                                         {includeSolutions && (
-                                            <span className="rounded-md bg-indigo-50 px-2.5 py-1 text-xs text-indigo-700">
+                                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                 {t('confirmDialog.options.solutions')}
                                             </span>
                                         )}
                                         {includeYouTubeVideo && (
-                                            <span className="rounded-md bg-indigo-50 px-2.5 py-1 text-xs text-indigo-700">
+                                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                 {t('confirmDialog.options.youtubeVideo')}
                                             </span>
                                         )}
                                         {includeAIGeneratedVideo && (
-                                            <span className="rounded-md bg-indigo-50 px-2.5 py-1 text-xs text-indigo-700">
+                                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                 {t('confirmDialog.options.aiGeneratedVideo')}
                                             </span>
                                         )}
                                         {includeAISlides && (
-                                            <span className="rounded-md bg-indigo-50 px-2.5 py-1 text-xs text-indigo-700">
+                                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                 {t('confirmDialog.options.aiSlides')}
                                             </span>
                                         )}
                                         {includeAIStorybook && (
-                                            <span className="rounded-md bg-indigo-50 px-2.5 py-1 text-xs text-indigo-700">
+                                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                 {t('confirmDialog.options.aiStorybook')}
                                             </span>
                                         )}
@@ -2459,7 +2347,7 @@ function RouteComponent() {
 
                             {totalReferences > 0 && (
                                 <div>
-                                    <h4 className="mb-2 text-sm font-semibold text-neutral-900">
+                                    <h4 className="mb-2 text-body font-semibold text-neutral-900">
                                         {t('confirmDialog.references')}
                                     </h4>
                                     <div className="space-y-2">
@@ -2483,7 +2371,7 @@ function RouteComponent() {
                         </div>
                     </div>
 
-                    <DialogFooter className="shrink-0 gap-3 border-t border-neutral-200 bg-white px-6 py-4 sm:items-center">
+                    <DialogFooter className="shrink-0 border-t border-neutral-200 bg-white px-6 py-4 sm:items-center">
                         <ToolCostBadge
                             credits={outlineCost.credits}
                             sufficient={outlineCost.sufficient}

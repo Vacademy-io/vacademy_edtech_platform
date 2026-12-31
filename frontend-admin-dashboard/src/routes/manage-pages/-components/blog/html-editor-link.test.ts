@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { quotedValueAround } from '@/components/ai-video-editor/MonacoHtmlEditor';
 
-const LINE = '      <a class="pyq-btn" href="#REPLACE_WITH_2026_GS1_URL" target="_blank">GS Paper I</a>';
+const LINE =
+    '      <a class="pyq-btn" href="#REPLACE_WITH_2026_GS1_URL" target="_blank">GS Paper I</a>';
 const valueStart = LINE.indexOf('#REPLACE');
 const valueEnd = valueStart + '#REPLACE_WITH_2026_GS1_URL'.length;
 
@@ -12,7 +13,10 @@ describe('quotedValueAround', () => {
     });
 
     it('returns the whole value for a double-click that left out the leading #', () => {
-        expect(quotedValueAround(LINE, valueStart + 1, valueEnd)).toEqual({ start: valueStart, end: valueEnd });
+        expect(quotedValueAround(LINE, valueStart + 1, valueEnd)).toEqual({
+            start: valueStart,
+            end: valueEnd,
+        });
     });
 
     it('returns null for a cursor between two attributes', () => {

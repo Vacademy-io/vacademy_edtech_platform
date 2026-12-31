@@ -14,19 +14,7 @@ import {
     StudentReportData,
     ComprehensiveStudentReport,
 } from '@/types/student-analysis';
-import {
-    FileText,
-    Clock,
-    ArrowRight,
-    CaretLeft,
-    CaretRight,
-    CheckCircle,
-    XCircle,
-    Spinner,
-    CircleNotch,
-    ChartLineUp,
-    type Icon as PhosphorIcon,
-} from '@phosphor-icons/react';
+import { Clock, ArrowRight, CaretLeft, CaretRight, CircleNotch } from '@phosphor-icons/react';
 import { format } from 'date-fns';
 import { StudentReportDetailsDialog } from './StudentReportDetailsDialog';
 import { ComprehensiveReportDialog } from './ComprehensiveReportDialog';
@@ -57,6 +45,8 @@ import {
     resolveTimeline,
     type TimelineValue,
 } from '@/components/common/report-timeline-filter';
+import { StatStrip } from '@/components/design-system/stat-strip';
+import { actionName } from '@/lib/action-names';
 
 export const StudentReports = () => {
     const { t } = useTranslation('manageStudentsReports');
@@ -357,7 +347,7 @@ export const StudentReports = () => {
         <div className="flex flex-col gap-3 text-neutral-600">
             {/* Primary action bar */}
             <ProfileActionBar className="justify-between">
-                <span className="text-xs font-medium uppercase tracking-wide text-neutral-400">
+                <span className="text-caption font-medium text-neutral-500">
                     {t('actionBar.title', { label: reportLabel })}
                 </span>
                 <div className="flex gap-2">
@@ -395,7 +385,7 @@ export const StudentReports = () => {
             </ProfileActionBar>
 
             {selectedStudent?.user_id && (
-                <ProfileSectionCard icon={ChartLineUp as PhosphorIcon} heading="Report">
+                <ProfileSectionCard heading="Report">
                     <div className="mb-3 flex flex-col gap-2">
                         <BatchPicker
                             packageSessionIds={packageSessionIds}
@@ -458,33 +448,30 @@ export const StudentReports = () => {
             {selectedStudent?.user_id && <LearnerHabitsPanel userId={selectedStudent.user_id} />}
 
             {(fetchError || reports.length > 0) && (
-                <span className="mt-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">
+                <span className="mt-1 text-caption font-medium text-neutral-500">
                     AI reports
                 </span>
             )}
 
             {/* Hero stat tiles — visible once data is loaded and there are reports */}
             {!loading && !fetchError && reports.length > 0 && (
-                <div className="flex gap-2">
+                <StatStrip columns={3} compact>
                     <ProfileHeroStat
                         label={t('status.processing')}
                         value={processingCount}
                         tone={processingCount > 0 ? 'warning' : 'neutral'}
-                        icon={Spinner as PhosphorIcon}
                     />
                     <ProfileHeroStat
                         label={t('status.completed')}
                         value={completedCount}
                         tone={completedCount > 0 ? 'success' : 'neutral'}
-                        icon={CheckCircle as PhosphorIcon}
                     />
                     <ProfileHeroStat
                         label={t('status.failed')}
                         value={failedCount}
                         tone={failedCount > 0 ? 'danger' : 'neutral'}
-                        icon={XCircle as PhosphorIcon}
                     />
-                </div>
+                </StatStrip>
             )}
 
             {/* Loading state: nothing until the learner is known to have AI reports */}
@@ -502,7 +489,7 @@ export const StudentReports = () => {
                 <div className="flex flex-col gap-4">
                     {groupedReports.map(({ status, items }) => (
                         <div key={status} className="flex flex-col gap-2">
-                            <span className="text-xs font-semibold uppercase tracking-wide text-neutral-400">
+                            <span className="text-caption font-medium text-neutral-500">
                                 {status === 'PROCESSING'
                                     ? t('status.processing')
                                     : status === 'COMPLETED'
@@ -512,10 +499,9 @@ export const StudentReports = () => {
                             {items.map((report) => (
                                 <ProfileSectionCard
                                     key={report.process_id}
-                                    icon={FileText as PhosphorIcon}
                                     heading={
                                         report.name ||
-                                        `${format(new Date(report.start_date_iso), 'MMM d')} – ${format(new Date(report.end_date_iso), 'MMM d, yyyy')}`
+                                        `${format(new Date(report.start_date_iso), 'd MMM')} – ${format(new Date(report.end_date_iso), 'd MMM yyyy')}`
                                     }
                                     action={
                                         report.status === 'COMPLETED' ? (
@@ -543,18 +529,18 @@ export const StudentReports = () => {
                                             {t('card.createdOn', {
                                                 date: format(
                                                     new Date(report.created_at),
-                                                    'MMM d, yyyy'
+                                                    'd MMM yyyy'
                                                 ),
                                             })}
                                         </span>
                                         <span
                                             className={cn(
-                                                'ml-auto inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ring-1',
+                                                'ml-auto inline-flex items-center rounded-full px-2 py-0.5 text-caption font-medium',
                                                 report.status === 'COMPLETED'
-                                                    ? 'bg-success-50 text-success-700 ring-success-200'
+                                                    ? 'bg-success-50 text-success-700'
                                                     : report.status === 'FAILED'
-                                                      ? 'bg-danger-50 text-danger-700 ring-danger-200'
-                                                      : 'bg-warning-50 text-warning-700 ring-warning-200'
+                                                      ? 'bg-danger-50 text-danger-700'
+                                                      : 'bg-warning-50 text-warning-700'
                                             )}
                                         >
                                             {report.status === 'COMPLETED'
@@ -574,7 +560,7 @@ export const StudentReports = () => {
             {/* Pagination */}
             {totalPages > 1 && (
                 <div className="mt-1 flex items-center justify-center gap-2">
-                    <MyButton
+                    <MyButton title={actionName('previous')}
                         buttonType="secondary"
                         scale="small"
                         onClick={() => handlePageChange(page - 1)}
@@ -585,7 +571,7 @@ export const StudentReports = () => {
                     <span className="text-xs font-medium text-neutral-600">
                         {t('pagination.pageOf', { page: page + 1, total: totalPages })}
                     </span>
-                    <MyButton
+                    <MyButton title={actionName('next')}
                         buttonType="secondary"
                         scale="small"
                         onClick={() => handlePageChange(page + 1)}

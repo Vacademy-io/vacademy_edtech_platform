@@ -21,5 +21,6 @@
     "redesign": {
         "findTitle": "Buscar al {{learner}}",
         "findHint": "haga clic en un {{learner}} para ver sus cuotas"
-    }
+    },
+    "pickHint": "Elige un {{learner}} para ver sus cuotas."
 }

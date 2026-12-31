@@ -29,17 +29,8 @@ import {
     type ModulesWithChapters,
 } from '@/stores/study-library/use-modules-with-chapters-store';
 import { useStudyLibraryStore } from '@/stores/study-library/use-study-library-store';
-import {
-    CaretDown,
-    CaretLeft,
-    CaretRight,
-    Check,
-    File,
-    FolderSimple,
-    MagnifyingGlass,
-} from '@phosphor-icons/react';
+import { CaretDown, CaretLeft, CaretRight, Check, File, FolderSimple } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
-import { Input } from '@/components/ui/input';
 import {
     getTerminology,
     getTerminologyPlural,
@@ -47,6 +38,7 @@ import {
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { getDraftUserId, useSlideDrafts } from '../-hooks/use-slide-drafts';
 import { useContentStore } from '../-stores/chapter-sidebar-store';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface ChapterNavigatorProps {
     currentChapterId: string;
@@ -389,7 +381,7 @@ export const ChapterNavigator = ({
                 className={cn(
                     'flex size-6 shrink-0 items-center justify-center rounded-md transition-all duration-200',
                     previous
-                        ? 'bg-white/80 text-neutral-600 hover:bg-primary-100 hover:text-primary-600 active:scale-95'
+                        ? 'bg-white/80 text-neutral-600 hover:bg-primary-100 hover:text-primary-600'
                         : 'cursor-not-allowed bg-neutral-100/50 text-neutral-300'
                 )}
                 title={
@@ -403,7 +395,7 @@ export const ChapterNavigator = ({
                           })
                 }
             >
-                <CaretLeft className="size-4" weight="bold" />
+                <CaretLeft className="size-4" />
             </button>
 
             {/* Navigator popover */}
@@ -422,15 +414,15 @@ export const ChapterNavigator = ({
                     <button
                         className={cn(
                             'group flex min-w-0 flex-1 items-center justify-between gap-1 rounded-lg px-2 py-1.5',
-                            'bg-white/80 backdrop-blur-sm transition-all duration-200',
+                            'bg-white transition-all duration-200',
                             'border border-neutral-200 hover:border-primary-300 hover:bg-primary-50/50',
                             'text-xs font-medium text-neutral-700 hover:text-primary-700',
                             'overflow-hidden',
-                            isOpen && 'border-primary-400 bg-primary-50 text-primary-700'
+                            isOpen && 'border-primary-300 bg-primary-50 text-primary-700'
                         )}
                     >
                         <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
-                            <File className="size-3.5 shrink-0 text-primary-500" weight="duotone" />
+                            <File className="size-3.5 shrink-0 text-primary-500" />
                             <span className="truncate text-xs">
                                 {currentChapter?.entry.chapter.chapter_name ||
                                     t('selectChapter', {
@@ -461,18 +453,16 @@ export const ChapterNavigator = ({
                     <div className="flex flex-col">
                         {/* Search — spans every module of the subject */}
                         <div className="border-b border-neutral-100 p-2">
-                            <div className="relative">
-                                <MagnifyingGlass className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                                <Input
-                                    placeholder={t('searchAllPlaceholder', {
+                            <SearchField
+                                fill
+                                size="sm"
+                                placeholder={t('searchAllPlaceholder', {
                                         term: chapterTermPlural.toLowerCase(),
                                     })}
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    className="h-8 pl-8 text-sm"
-                                    autoFocus
-                                />
-                            </div>
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                autoFocus
+                            />
                         </div>
 
                         {/* Subject switcher — only when the course has >1 subject */}
@@ -482,7 +472,7 @@ export const ChapterNavigator = ({
                                     onClick={() => setIsSubjectListOpen((v) => !v)}
                                     className="flex w-full items-center gap-2 px-3 py-2 text-left"
                                 >
-                                    <span className="text-xs text-neutral-400">{subjectTerm}</span>
+                                    <span className="text-xs text-neutral-500">{subjectTerm}</span>
                                     <span className="min-w-0 flex-1 truncate text-xs font-semibold text-primary-600">
                                         {browsingSubjectName || '—'}
                                     </span>
@@ -507,7 +497,7 @@ export const ChapterNavigator = ({
                                                 className={cn(
                                                     'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors',
                                                     subject.id === browsingSubjectId
-                                                        ? 'bg-primary-100 font-semibold text-primary-700'
+                                                        ? 'bg-primary-50 font-semibold text-primary-700'
                                                         : 'text-neutral-600 hover:bg-neutral-100'
                                                 )}
                                             >
@@ -533,13 +523,13 @@ export const ChapterNavigator = ({
                             "popover doesn't scroll, page behind does" bug). */}
                         <div className="max-h-72 overflow-y-auto overscroll-contain p-1">
                             {isBrowsingOtherSubject && browsedTreeQuery.isLoading ? (
-                                <div className="px-3 py-6 text-center text-sm text-neutral-400">
+                                <div className="px-3 py-6 text-center text-sm text-neutral-500">
                                     {t('loading')}
                                 </div>
                             ) : isBrowsingOtherSubject &&
                               (browsedTreeQuery.isError || !packageSessionId) ? (
                                 <div className="flex flex-col items-center gap-1 px-3 py-6">
-                                    <p className="text-sm text-neutral-400">
+                                    <p className="text-sm text-neutral-500">
                                         {t('couldNotLoadSubject', {
                                             term: subjectTerm.toLowerCase(),
                                         })}
@@ -556,7 +546,7 @@ export const ChapterNavigator = ({
                                     )}
                                 </div>
                             ) : visibleGroups.length === 0 ? (
-                                <div className="px-3 py-6 text-center text-sm text-neutral-400">
+                                <div className="px-3 py-6 text-center text-sm text-neutral-500">
                                     {t('noChaptersFound', { term: chapterTermPlural.toLowerCase() })}
                                 </div>
                             ) : (
@@ -586,7 +576,6 @@ export const ChapterNavigator = ({
                                                             ? 'text-primary-500'
                                                             : 'text-neutral-400'
                                                     )}
-                                                    weight="duotone"
                                                 />
                                                 <span
                                                     className={cn(
@@ -599,11 +588,11 @@ export const ChapterNavigator = ({
                                                     {group.module.module_name}
                                                 </span>
                                                 {moduleDirtyCount > 0 && (
-                                                    <span className="shrink-0 rounded-full border border-warning-300 bg-warning-50 px-1.5 py-0.5 text-2xs font-semibold text-warning-600">
+                                                    <span className="shrink-0 rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                                                         {t('unsavedCount', { count: moduleDirtyCount })}
                                                     </span>
                                                 )}
-                                                <span className="shrink-0 text-2xs text-neutral-400">
+                                                <span className="shrink-0 text-2xs text-neutral-500">
                                                     {group.chapters.length}
                                                 </span>
                                             </button>
@@ -679,7 +668,7 @@ export const ChapterNavigator = ({
                                                                             className={cn(
                                                                                 'flex size-6 shrink-0 items-center justify-center rounded text-xs font-semibold',
                                                                                 isActive
-                                                                                    ? 'bg-primary-500 text-white'
+                                                                                    ? 'bg-primary-500 text-primary-foreground'
                                                                                     : 'bg-neutral-200 text-neutral-500'
                                                                             )}
                                                                         >
@@ -699,7 +688,7 @@ export const ChapterNavigator = ({
                                                                                         .chapter_name
                                                                                 }
                                                                             </p>
-                                                                            <p className="text-xs text-neutral-400">
+                                                                            <p className="text-xs text-neutral-500">
                                                                                 {slideCount}{' '}
                                                                                 {slideCount === 1
                                                                                     ? getTerminology(
@@ -724,7 +713,6 @@ export const ChapterNavigator = ({
                                                                         {isActive && (
                                                                             <Check
                                                                                 className="size-4 shrink-0 text-primary-500"
-                                                                                weight="bold"
                                                                             />
                                                                         )}
                                                                     </button>
@@ -735,7 +723,7 @@ export const ChapterNavigator = ({
                                                                     <div className="flex flex-col pb-1 pl-9">
                                                                         {chapterSlides ===
                                                                             'loading' && (
-                                                                            <p className="px-2 py-1.5 text-xs text-neutral-400">
+                                                                            <p className="px-2 py-1.5 text-xs text-neutral-500">
                                                                                 {t('loading')}
                                                                             </p>
                                                                         )}
@@ -758,7 +746,7 @@ export const ChapterNavigator = ({
                                                                         ) &&
                                                                             chapterSlides.length ===
                                                                                 0 && (
-                                                                                <p className="px-2 py-1.5 text-xs text-neutral-400">
+                                                                                <p className="px-2 py-1.5 text-xs text-neutral-500">
                                                                                     {t('noSlidesYet', {
                                                                                         term: getTerminologyPlural(
                                                                                             ContentTerms.Slide,
@@ -851,7 +839,7 @@ export const ChapterNavigator = ({
                 className={cn(
                     'flex size-6 shrink-0 items-center justify-center rounded-md transition-all duration-200',
                     next
-                        ? 'bg-white/80 text-neutral-600 hover:bg-primary-100 hover:text-primary-600 active:scale-95'
+                        ? 'bg-white/80 text-neutral-600 hover:bg-primary-100 hover:text-primary-600'
                         : 'cursor-not-allowed bg-neutral-100/50 text-neutral-300'
                 )}
                 title={
@@ -865,7 +853,7 @@ export const ChapterNavigator = ({
                           })
                 }
             >
-                <CaretRight className="size-4" weight="bold" />
+                <CaretRight className="size-4" />
             </button>
         </div>
     );

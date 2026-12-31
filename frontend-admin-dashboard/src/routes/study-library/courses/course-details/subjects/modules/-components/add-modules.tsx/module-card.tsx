@@ -106,7 +106,7 @@ export const ModuleCard = ({ module, onDelete, onEdit }: ModuleCardProps) => {
                     />
                 ) : (
                     <div className="flex size-full w-full items-center justify-center rounded-lg bg-neutral-100">
-                        <span className="text-neutral-400">{t('noImage')}</span>
+                        <span className="text-neutral-500">{t('noImage')}</span>
                     </div>
                 )}
 

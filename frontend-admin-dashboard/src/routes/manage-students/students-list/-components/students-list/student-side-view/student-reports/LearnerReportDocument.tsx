@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
-import { DownloadSimple, FileText, Quotes, Sparkle } from '@phosphor-icons/react';
+import { DownloadSimple, FileText, Quotes } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { Switch } from '@/components/ui/switch';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
@@ -73,7 +74,7 @@ const SummaryNote = ({ m, brand }: { m: LearnerReportModel; brand: string }) =>
         <div className="flex gap-3 rounded-xl px-4 py-3" style={{ background: tint(brand, 0.94) }}>
             <Quotes className="size-6 shrink-0" weight="fill" style={{ color: brand }} />
             <div className="flex flex-col gap-0.5">
-                <span className="text-2xs font-semibold uppercase tracking-wider text-neutral-500">
+                <span className="text-caption font-medium text-neutral-500">
                     Summary
                 </span>
                 <p className="text-sm leading-relaxed text-neutral-700">{m.summary}</p>
@@ -296,7 +297,7 @@ export const LearnerReportDialog = ({
             footer={
                 <>
                     <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-primary-300 bg-primary-50 px-3 py-2">
-                        <Sparkle className="size-5 text-primary-500" weight="fill" />
+                        <AiMark className="size-5 text-primary-500" weight="fill" />
                         <span className="text-sm font-semibold text-neutral-800">
                             Include AI analysis
                         </span>

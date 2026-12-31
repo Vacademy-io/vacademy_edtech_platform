@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDroppable } from '@dnd-kit/core';
-import { Trash2, ImagePlus } from 'lucide-react';
-import { Palette, Trash } from '@phosphor-icons/react';
+import { ImageSquare, Trash, Trash as Trash2, X } from '@phosphor-icons/react';
 import { nanoid } from 'nanoid';
 import { MyButton } from '@/components/design-system/button';
-import { cn } from '@/lib/utils';
 import type {
     FieldMapping,
     ImageTemplate,
@@ -40,6 +38,7 @@ import {
     type BadgeCodeType,
     type BarcodeContent,
 } from '../../-utils/certificate-auto-badge';
+import { Segmented } from '@/components/design-system/segmented';
 
 const SYSTEM_IMAGE_FIELDS = new Set([
     'institute_logo',
@@ -469,7 +468,7 @@ export const CertificateVisualEditor = ({
                         {t('toolbar.fieldsPlaced', { count: fieldMappings.length })}
                     </span>
                     {isOver && (
-                        <span className="text-purple-600">{t('toolbar.dropToAdd')}</span>
+                        <span className="text-primary-600">{t('toolbar.dropToAdd')}</span>
                     )}
                 </div>
                 <div className="flex items-center gap-2">
@@ -489,7 +488,7 @@ export const CertificateVisualEditor = ({
                         onClick={() => customImageInputRef.current?.click()}
                         className="flex items-center gap-1 rounded border px-2 py-1 text-xs hover:bg-muted"
                     >
-                        <ImagePlus className="size-3.5" /> {t('toolbar.uploadCustomImage')}
+                        <ImageSquare className="size-3.5" /> {t('toolbar.uploadCustomImage')}
                     </button>
                 </div>
             </div>
@@ -564,7 +563,7 @@ export const CertificateVisualEditor = ({
                                         e.stopPropagation();
                                         setSelectedId(f.id);
                                     }}
-                                    className={`absolute box-border cursor-grab ${selected ? 'ring-2 ring-purple-500' : 'ring-1 ring-neutral-300/60 hover:ring-purple-400'}`}
+                                    className={`absolute box-border cursor-grab ${selected ? 'ring-2 ring-primary-500' : 'ring-1 ring-neutral-300/60 hover:ring-primary-300'}`}
                                     style={{
                                         left: f.position.x,
                                         top: f.position.y,
@@ -582,7 +581,7 @@ export const CertificateVisualEditor = ({
                                                 className="size-full object-contain"
                                             />
                                         ) : (
-                                            <div className="flex size-full items-center justify-center bg-neutral-100/70 text-[11px] text-neutral-500">
+                                            <div className="flex size-full items-center justify-center bg-neutral-100/70 text-2xs text-neutral-500">
                                                 {f.displayName}
                                             </div>
                                         )
@@ -632,7 +631,7 @@ export const CertificateVisualEditor = ({
                                         <>
                                             <div
                                                 onPointerDown={(e) => startResize(e, f)}
-                                                className="absolute bottom-0 right-0 size-3 cursor-se-resize bg-purple-500"
+                                                className="absolute bottom-0 right-0 size-3 cursor-se-resize bg-primary-500" /* i18n-lint-ignore: a field is placed in pixels from the left */
                                                 style={{ transform: 'translate(50%,50%)' }}
                                             />
                                             <button
@@ -641,7 +640,7 @@ export const CertificateVisualEditor = ({
                                                     e.stopPropagation();
                                                     removeField(f.id);
                                                 }}
-                                                className="absolute -right-2 -top-2 flex size-5 items-center justify-center rounded-full bg-red-500 text-white shadow"
+                                                className="absolute -end-2 -top-2 flex size-5 items-center justify-center rounded-full bg-danger-500 text-white shadow"
                                                 title={t('canvas.removeFieldTitle')}
                                             >
                                                 <Trash2 className="size-3" />
@@ -661,7 +660,7 @@ export const CertificateVisualEditor = ({
                                 onPointerDown={adoptAutoBadge}
                                 onClick={(e) => e.stopPropagation()}
                                 title={t('badge.autoStampTitle')}
-                                className="group absolute cursor-grab outline-dashed outline-2 outline-offset-2 outline-purple-400/70"
+                                className="group absolute cursor-grab outline-dashed outline-2 outline-offset-2 outline-primary-500"
                                 style={{
                                     // Mirrors appendCertificateIdBadge in
                                     // InstituteSettingService — see
@@ -714,7 +713,7 @@ export const CertificateVisualEditor = ({
                                         }}
                                         title={t('badge.stopPrintingTitle')}
                                         aria-label={t('badge.turnOffAriaLabel')}
-                                        className="absolute -right-2 -top-2 flex size-5 items-center justify-center rounded-full bg-red-500 text-white shadow"
+                                        className="absolute -end-2 -top-2 flex size-5 items-center justify-center rounded-full bg-danger-500 text-white shadow"
                                     >
                                         <Trash2 className="size-3" />
                                     </button>
@@ -818,13 +817,10 @@ const FloatingPropertiesPanel = ({
             {/* Draggable Header — shrink-0 so it stays put while the body
                 scrolls under it. */}
             <div
-                className="flex shrink-0 cursor-move items-center justify-between rounded-t-lg border-b border-neutral-200 bg-gradient-to-r from-purple-50 to-blue-50 p-3"
+                className="flex shrink-0 cursor-move items-center justify-between rounded-t-lg border-b border-neutral-200 bg-neutral-50 p-3"
                 onMouseDown={onHeaderDown}
             >
                 <div className="flex items-center gap-2">
-                    <div className="rounded-lg bg-purple-100 p-2">
-                        <Palette className="size-4 text-purple-600" />
-                    </div>
                     <div>
                         <h3 className="text-sm font-medium text-neutral-700">
                             {t('properties.title')}
@@ -837,9 +833,9 @@ const FloatingPropertiesPanel = ({
                         buttonType="secondary"
                         scale="small"
                         onClick={onRemove}
-                        className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                        className="text-danger-600 hover:bg-danger-50 hover:text-danger-700"
                     >
-                        <Trash className="mr-1 size-3" />
+                        <Trash className="size-3" />
                         {t('properties.removeButton')}
                     </MyButton>
                     <button
@@ -847,7 +843,7 @@ const FloatingPropertiesPanel = ({
                         className="rounded p-1 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700"
                         title={t('properties.closeTitle')}
                     >
-                        ✕
+                        <X size={16} />
                     </button>
                 </div>
             </div>
@@ -878,10 +874,10 @@ const FloatingPropertiesPanel = ({
                                 );
                                 return (
                                     <div>
-                                        <label className="mb-1 block text-xs font-medium text-neutral-700">
+                                        <label className="mb-1 block text-caption font-medium text-neutral-600">
                                             {t('properties.fontSize.label')}
                                         </label>
-                                        <input
+                                        <input aria-label={t('properties.fontSize.label')}
                                             type="range"
                                             min={8}
                                             max={dynamicMax}
@@ -929,7 +925,7 @@ const FloatingPropertiesPanel = ({
 
                             {/* Font Family */}
                             <div>
-                                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                                <label className="mb-1 block text-caption font-medium text-neutral-600">
                                     {t('properties.fontFamily.label')}
                                 </label>
                                 <select
@@ -949,7 +945,7 @@ const FloatingPropertiesPanel = ({
 
                             {/* Font Weight */}
                             <div>
-                                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                                <label className="mb-1 block text-caption font-medium text-neutral-600">
                                     {t('properties.fontWeight.label')}
                                 </label>
                                 <select
@@ -972,7 +968,7 @@ const FloatingPropertiesPanel = ({
                                     {t('properties.textColor.label')}
                                 </label>
                                 <div className="flex gap-2">
-                                    <input
+                                    <input aria-label={t('properties.textColor.label')}
                                         type="color"
                                         value={field.style.fontColor}
                                         onChange={(e) =>
@@ -994,25 +990,15 @@ const FloatingPropertiesPanel = ({
 
                             {/* Text Alignment */}
                             <div>
-                                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                                <label className="mb-1 block text-caption font-medium text-neutral-600">
                                     {t('properties.textAlignment.label')}
                                 </label>
-                                <div className="flex gap-1">
-                                    {(['left', 'center', 'right'] as const).map((align) => (
-                                        <button
-                                            key={align}
-                                            onClick={() => onChangeStyle({ alignment: align })}
-                                            className={cn(
-                                                'flex-1 rounded-md border p-2 text-xs transition-all',
-                                                field.style.alignment === align
-                                                    ? 'border-blue-300 bg-blue-50 text-blue-700'
-                                                    : 'border-neutral-200 hover:border-neutral-300'
-                                            )}
-                                        >
-                                            {t(`properties.textAlignment.${align}`)}
-                                        </button>
-                                    ))}
-                                </div>
+                                <Segmented
+                                    size="small"
+                                    value={field.style.alignment}
+                                    onChange={(align) => onChangeStyle({ alignment: align })}
+                                    options={(['left', 'center', 'right'] as const).map((align) => ({ value: align, label: t(`properties.textAlignment.${align}`) }))}
+                                />
                             </div>
 
                             {/* Background Color */}
@@ -1021,7 +1007,7 @@ const FloatingPropertiesPanel = ({
                                     {t('properties.backgroundColor.label')}
                                 </label>
                                 <div className="flex gap-2">
-                                    <input
+                                    <input aria-label={t('properties.backgroundColor.label')}
                                         type="color"
                                         value={
                                             field.style.backgroundColor &&
@@ -1062,10 +1048,10 @@ const FloatingPropertiesPanel = ({
                         </label>
                         <div className="grid grid-cols-2 gap-2">
                             <div>
-                                <label className="mb-1 block text-xs text-neutral-500">
+                                <label className="mb-1 block text-caption font-medium text-neutral-600">
                                     {t('properties.position.x')}
                                 </label>
-                                <input
+                                <input aria-label={t('properties.position.x')}
                                     type="number"
                                     value={Math.round(field.position.x)}
                                     onChange={(e) =>
@@ -1076,10 +1062,10 @@ const FloatingPropertiesPanel = ({
                                 />
                             </div>
                             <div>
-                                <label className="mb-1 block text-xs text-neutral-500">
+                                <label className="mb-1 block text-caption font-medium text-neutral-600">
                                     {t('properties.position.y')}
                                 </label>
-                                <input
+                                <input aria-label={t('properties.position.y')}
                                     type="number"
                                     value={Math.round(field.position.y)}
                                     onChange={(e) =>
@@ -1099,10 +1085,10 @@ const FloatingPropertiesPanel = ({
                         </label>
                         <div className="grid grid-cols-2 gap-2">
                             <div>
-                                <label className="mb-1 block text-xs text-neutral-500">
+                                <label className="mb-1 block text-caption font-medium text-neutral-600">
                                     {t('properties.fieldSize.width')}
                                 </label>
-                                <input
+                                <input aria-label={t('properties.fieldSize.width')}
                                     type="number"
                                     value={field.position.width}
                                     onChange={(e) =>
@@ -1115,10 +1101,10 @@ const FloatingPropertiesPanel = ({
                                 />
                             </div>
                             <div>
-                                <label className="mb-1 block text-xs text-neutral-500">
+                                <label className="mb-1 block text-caption font-medium text-neutral-600">
                                     {t('properties.fieldSize.height')}
                                 </label>
-                                <input
+                                <input aria-label={t('properties.fieldSize.height')}
                                     type="number"
                                     value={field.position.height}
                                     onChange={(e) =>

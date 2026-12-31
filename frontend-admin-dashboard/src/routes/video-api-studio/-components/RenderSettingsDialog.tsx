@@ -31,6 +31,7 @@ import {
     CAPTION_PRESET_LABELS,
 } from '@/components/ai-video-editor/utils/caption-presets';
 import { cn } from '@/lib/utils';
+import { Segmented } from '@/components/design-system/segmented';
 
 const STORAGE_KEY = 'video-render-settings';
 const NS = 'videoApiStudioRenderSettingsDialog';
@@ -182,22 +183,12 @@ function ToggleGroup<T extends string | number>({
     labels?: Record<string, string>;
 }) {
     return (
-        <div className="flex gap-1">
-            {options.map((opt) => (
-                <button
-                    key={String(opt)}
-                    type="button"
-                    onClick={() => onChange(opt)}
-                    className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
-                        value === opt
-                            ? 'bg-primary text-primary-foreground border-primary'
-                            : 'border-border bg-background text-muted-foreground hover:bg-muted'
-                    }`}
-                >
-                    {labels?.[String(opt)] ?? String(opt)}
-                </button>
-            ))}
-        </div>
+        <Segmented
+            size="small"
+            value={value}
+            onChange={onChange}
+            options={options.map((opt) => ({ value: opt, label: labels?.[String(opt)] ?? String(opt) }))}
+        />
     );
 }
 
@@ -315,7 +306,7 @@ export function RenderSettingsDialog({
                     {/* Captions toggle */}
                     <div className="flex items-center justify-between">
                         <Label className="text-xs font-medium">{t('captions.label')}</Label>
-                        <Switch
+                        <Switch aria-label={t('captions.label')}
                             checked={settings.captions}
                             onCheckedChange={(v) => update('captions', v)}
                         />
@@ -356,7 +347,7 @@ export function RenderSettingsDialog({
                                                         }
                                                         className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
                                                             active === p
-                                                                ? 'bg-primary text-primary-foreground border-primary'
+                                                                ? 'border-primary-300 bg-primary-50 text-primary-700'
                                                                 : 'border-border bg-background text-muted-foreground hover:bg-muted'
                                                         }`}
                                                     >
@@ -365,7 +356,7 @@ export function RenderSettingsDialog({
                                                 ))}
                                                 {active === 'custom' && (
                                                     <span
-                                                        className="rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700"
+                                                        className="rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700"
                                                         title={t('stylePreset.customTooltip')}
                                                     >
                                                         {t('stylePreset.customBadge')}
@@ -416,7 +407,7 @@ export function RenderSettingsDialog({
                                     {t('textColor.label')}
                                 </Label>
                                 <div className="flex items-center gap-2">
-                                    <input
+                                    <input aria-label={t('textColor.label')}
                                         type="color"
                                         value={settings.captionTextColor}
                                         onChange={(e) => update('captionTextColor', e.target.value)}
@@ -434,7 +425,7 @@ export function RenderSettingsDialog({
                                     {t('background.label')}
                                 </Label>
                                 <div className="flex items-center gap-2">
-                                    <input
+                                    <input aria-label={t('background.label')}
                                         type="color"
                                         value={settings.captionBgColor}
                                         onChange={(e) => update('captionBgColor', e.target.value)}
@@ -483,7 +474,7 @@ export function RenderSettingsDialog({
                             {/* Font family + weight */}
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="space-y-1.5">
-                                    <Label className="text-xs text-muted-foreground">
+                                    <Label className="text-caption text-neutral-600">
                                         {t('font.label')}
                                     </Label>
                                     <select
@@ -506,7 +497,7 @@ export function RenderSettingsDialog({
                                     </select>
                                 </div>
                                 <div className="space-y-1.5">
-                                    <Label className="text-xs text-muted-foreground">
+                                    <Label className="text-caption text-neutral-600">
                                         {t('weight.label')}
                                     </Label>
                                     <select
@@ -562,7 +553,7 @@ export function RenderSettingsDialog({
                                         {t('highlightColor.label')}
                                     </Label>
                                     <div className="flex items-center gap-2">
-                                        <input
+                                        <input aria-label={t('highlightColor.label')}
                                             type="color"
                                             value={settings.captionHighlightColor}
                                             onChange={(e) =>
@@ -584,14 +575,14 @@ export function RenderSettingsDialog({
                     {/* Watermark toggle */}
                     <div className="flex items-center justify-between">
                         <Label className="text-xs font-medium">{t('watermark.label')}</Label>
-                        <Switch
+                        <Switch aria-label={t('watermark.label')}
                             checked={settings.watermark}
                             onCheckedChange={(v) => update('watermark', v)}
                         />
                     </div>
                 </div>
 
-                <DialogFooter className="gap-2 sm:gap-0">
+                <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>
                         {t('actions.cancel')}
                     </Button>

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ColumnDef } from '@tanstack/react-table';
-import { CaretDown, CaretUp, UsersThree } from '@phosphor-icons/react';
+import { CaretDown, CaretUp } from '@phosphor-icons/react';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { MyTable } from '@/components/design-system/table';
@@ -13,6 +13,7 @@ import { handleGetIndividualStudentList } from '../-services/assessment-details-
 import { convertToLocalDateTime } from '@/constants/helper';
 import { Step3ParticipantsListIndiviudalStudentInterface } from '@/types/assessments/student-questionwise-status';
 import { RegistrationDetailsBody } from '@/routes/manage-students/students-list/-components/students-list/student-side-view/open-student-side-view';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 export type ParticipantsListType = 'internal' | 'external';
 
@@ -170,12 +171,7 @@ export const AssessmentParticipantsIndividualList = ({ type }: { type: Participa
             ) : isError ? (
                 <p className="py-12 text-center text-sm text-danger-600">{t('states.loadError')}</p>
             ) : rows.length === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-                    <UsersThree size={32} className="text-neutral-400" />
-                    <p className="text-sm text-neutral-500">
-                        {isExternal ? t('empty.external') : t('empty.internal')}
-                    </p>
-                </div>
+                <EmptyState title={isExternal ? t('empty.external') : t('empty.internal')} />
             ) : (
                 <MyTable<ParticipantRow>
                     data={{

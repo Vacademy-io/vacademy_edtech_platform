@@ -12,7 +12,7 @@ import { Fragment, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { CaretDown, CaretRight, CheckCircle, Funnel, Timer } from '@phosphor-icons/react';
+import { CaretDown, CaretRight } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import {
     fetchFunnelVelocity,
@@ -20,17 +20,20 @@ import {
     type FunnelStage,
 } from '../-services/get-crm-reports';
 import {
+    convRateClass,
     EmptyHint,
     ExportWithColumnPickerButton,
-    KpiCard,
-    ReportErrorState,
-    ReportSection,
-    ReportTabSkeleton,
     fmtDays,
     fmtNumber,
     fmtPct,
+    ReportErrorState,
+    ReportSection,
     type ReportTabProps,
+    ReportTabSkeleton,
 } from './report-shared';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Meter } from '@/components/design-system/meter';
 
 /** Where the stage drill-through lands. */
 const RECENT_LEADS_ROUTE = '/audience-manager/recent-leads' as const;
@@ -115,26 +118,21 @@ export function FunnelTab({
     return (
         <div className="flex flex-col gap-6">
             {/* Overall KPI pair */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <KpiCard
+            <StatStrip columns={2}>
+                <Stat
                     label={t('kpi.medianDaysToConvert.label')}
                     value={fmtDays(overall?.median_days_to_convert)}
-                    sub={t('kpi.medianDaysToConvert.sub')}
-                    icon={<Timer size={20} weight="bold" />}
-                    tone="info"
+                    hint={t('kpi.medianDaysToConvert.sub')}
                 />
-                <KpiCard
+                <Stat
                     label={t('kpi.conversionRate.label')}
                     value={fmtPct(overall?.conversion_rate)}
-                    sub={t('kpi.conversionRate.sub')}
-                    icon={<CheckCircle size={20} weight="bold" />}
-                    tone="success"
+                    hint={t('kpi.conversionRate.sub')}
                 />
-            </div>
+            </StatStrip>
 
             <ReportSection
                 title={t('section.title')}
-                icon={<Funnel size={18} />}
                 actions={
                     <ExportWithColumnPickerButton
                         filename={`funnel-velocity_${fromDate}_${toDate}.csv`}
@@ -179,54 +177,40 @@ export function FunnelTab({
                     <EmptyHint message={t('emptyHint')} />
                 ) : (
                     <>
-                        {/* Visual stage bars — entered volume per stage. */}
-                        <div className="flex flex-col gap-3">
-                            {stages.map((s) => (
-                                <StageBar
-                                    key={s.status_key}
-                                    stage={s}
-                                    maxEntered={maxEntered}
-                                    onClick={() => drill(s.status_key)}
-                                />
-                            ))}
-                        </div>
-
-                        {/* Stage table */}
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
-                                <thead>
-                                    <tr className="border-b border-neutral-200 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600 whitespace-nowrap">
-                                        <th className="py-2 pe-3 text-start">
+                        <Table flush>
+                                <TableHeader>
+                                    <TableRow className="whitespace-nowrap">
+                                        <TableHead>
                                             {t('table.headers.stage')}
-                                        </th>
-                                        <th className="py-2 pe-3 text-end">
+                                        </TableHead>
+                                        <TableHead className="text-end">
                                             {t('table.headers.entered')}
-                                        </th>
-                                        <th className="py-2 pe-3 text-end">
+                                        </TableHead>
+                                        <TableHead className="text-end">
                                             {t('table.headers.inStageNow')}
-                                        </th>
-                                        <th className="py-2 pe-3 text-end">
+                                        </TableHead>
+                                        <TableHead className="text-end">
                                             {t('table.headers.medianDays')}
-                                        </th>
-                                        <th className="py-2 pe-3 text-end">
+                                        </TableHead>
+                                        <TableHead className="text-end">
                                             {t('table.headers.advancedPct')}
-                                        </th>
-                                        <th className="py-2 pe-3 text-end">
+                                        </TableHead>
+                                        <TableHead className="text-end">
                                             {t('table.headers.regressed')}
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody>
+                                        </TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
                                     {stages.map((s) => {
                                         const subs = subStagesOf(s);
                                         const open = openStages.has(s.status_key);
                                         return (
                                         <Fragment key={s.status_key}>
-                                        <tr
-                                            className="group cursor-pointer border-b border-neutral-100 last:border-0 hover:bg-neutral-50"
+                                        <TableRow
+                                            className="group cursor-pointer"
                                             onClick={() => drill(s.status_key)}
                                         >
-                                            <td className="py-3 pr-3">
+                                            <TableCell>
                                                 <span className="flex items-center gap-2">
                                                     {hasSubStages && (
                                                         subs.length > 0 ? (
@@ -283,55 +267,36 @@ export function FunnelTab({
                                                         className="text-neutral-300 transition-colors group-hover:text-neutral-500"
                                                     />
                                                 </span>
-                                            </td>
-                                            <td className="py-3 pr-3 text-right text-neutral-800">
-                                                {fmtNumber(s.entered)}
-                                            </td>
-                                            <td className="py-3 pr-3 text-right text-neutral-800">
+                                            </TableCell>
+                                            <EnteredCell value={s.entered} max={maxEntered} />
+                                            <TableCell className="text-end">
                                                 {fmtNumber(s.current_stock)}
-                                            </td>
-                                            <td className="py-3 pr-3 text-right text-neutral-800">
+                                            </TableCell>
+                                            <TableCell className="text-end">
                                                 {fmtDays(s.median_days_in_stage)}
-                                            </td>
-                                            <td
-                                                className={cn(
-                                                    'py-3 pr-3 text-right',
-                                                    s.advanced_rate == null
-                                                        ? 'text-neutral-400'
-                                                        : s.advanced_rate >= 50
-                                                          ? 'font-semibold text-green-700'
-                                                          : s.advanced_rate >= 20
-                                                            ? 'font-medium text-amber-700'
-                                                            : 'font-medium text-red-600'
-                                                )}
-                                            >
+                                            </TableCell>
+                                            <TableCell className={cn('text-end', convRateClass(s.advanced_rate))}>
                                                 {fmtPct(s.advanced_rate)}
-                                            </td>
-                                            <td className="py-3 pr-3 text-right">
-                                                {s.regressed > 0 ? (
-                                                    <span className="font-medium text-red-600">
-                                                        {fmtNumber(s.regressed)}
-                                                    </span>
-                                                ) : (
-                                                    <span className="text-neutral-400">0</span>
-                                                )}
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                            <TableCell className="text-end">
+                                                {fmtNumber(s.regressed)}
+                                            </TableCell>
+                                        </TableRow>
                                         {open &&
                                             subs.map((sub) => (
                                                 <SubStageRow
                                                     key={sub.status_key}
                                                     sub={sub}
+                                                    maxEntered={maxEntered}
                                                     onClick={() => drill(sub.status_key)}
                                                 />
                                             ))}
                                         </Fragment>
                                         );
                                     })}
-                                </tbody>
-                            </table>
-                        </div>
-                        <p className="text-xs text-neutral-400">{t('footnote')}</p>
+                                </TableBody>
+                            </Table>
+                        <p className="text-caption text-neutral-500">{t('footnote')}</p>
                     </>
                 )}
             </ReportSection>
@@ -339,17 +304,40 @@ export function FunnelTab({
     );
 }
 
+// ── How many entered: the bar and its number ──────────────────────────
+
+function EnteredCell({ value, max }: { value: number; max: number }) {
+    return (
+        <TableCell className="w-2/5 min-w-44">
+            <span className="flex items-center gap-3">
+                <Meter value={value} max={max} />
+                <span className="w-10 shrink-0 text-end font-medium text-neutral-900">
+                    {fmtNumber(value)}
+                </span>
+            </span>
+        </TableCell>
+    );
+}
+
 // ── Sub-stage table row ────────────────────────────────────────────────
 
 /** A sub-status row under an expanded stage: indented, lighter, drills to that sub-status. */
-function SubStageRow({ sub, onClick }: { sub: FunnelSubStage; onClick: () => void }) {
+function SubStageRow({
+    sub,
+    maxEntered,
+    onClick,
+}: {
+    sub: FunnelSubStage;
+    maxEntered: number;
+    onClick: () => void;
+}) {
     const rate = sub.advanced_rate ?? null;
     return (
-        <tr
-            className="group cursor-pointer border-b border-neutral-100 bg-neutral-50/60 last:border-0 hover:bg-neutral-50"
+        <TableRow
+            className="group cursor-pointer bg-neutral-50"
             onClick={onClick}
         >
-            <td className="py-2 pe-3">
+            <TableCell>
                 <span className="flex items-center gap-2 ps-8">
                     {/* Catalog colour from API — isolated dynamic style. */}
                     <span
@@ -362,88 +350,20 @@ function SubStageRow({ sub, onClick }: { sub: FunnelSubStage; onClick: () => voi
                         className="text-neutral-300 transition-colors group-hover:text-neutral-500"
                     />
                 </span>
-            </td>
-            <td className="py-2 pe-3 text-end text-neutral-700">{fmtNumber(sub.entered)}</td>
-            <td className="py-2 pe-3 text-end text-neutral-700">
+            </TableCell>
+            <EnteredCell value={sub.entered ?? 0} max={maxEntered} />
+            <TableCell className="text-end">
                 {fmtNumber(sub.current_stock)}
-            </td>
-            <td className="py-2 pe-3 text-end text-neutral-700">
+            </TableCell>
+            <TableCell className="text-end">
                 {fmtDays(sub.median_days_in_stage)}
-            </td>
-            <td className={cn('py-2 pe-3 text-end', rate == null ? 'text-neutral-400' : 'text-neutral-700')}>
+            </TableCell>
+            <TableCell className={cn('text-end', rate == null ? 'text-neutral-500' : 'text-neutral-800')}>
                 {fmtPct(rate)}
-            </td>
-            <td className="py-2 pe-3 text-end text-neutral-700">
+            </TableCell>
+            <TableCell className="text-end">
                 {sub.regressed == null ? '—' : fmtNumber(sub.regressed)}
-            </td>
-        </tr>
-    );
-}
-
-// ── Visual stage bar ───────────────────────────────────────────────────
-
-function StageBar({
-    stage,
-    maxEntered,
-    onClick,
-}: {
-    stage: FunnelStage;
-    maxEntered: number;
-    onClick: () => void;
-}) {
-    const { t } = useTranslation('audienceManagerFunnelTab');
-    const pct = Math.min(100, (stage.entered / maxEntered) * 100);
-    return (
-        <div
-            className="group -mx-1.5 flex cursor-pointer flex-col gap-1.5 rounded-md px-1.5 py-1 hover:bg-neutral-50"
-            onClick={onClick}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onClick();
-                }
-            }}
-        >
-            <div className="flex items-center justify-between text-sm">
-                <span className="flex min-w-0 items-center gap-2">
-                    {/* Catalog colour from API — isolated dynamic style. */}
-                    <span
-                        className={cn('size-3 shrink-0 rounded-sm', !stage.color && 'bg-primary-500')}
-                        style={stage.color ? { backgroundColor: stage.color } : undefined}
-                    />
-                    <span className="truncate text-neutral-700">
-                        {stage.label || stage.status_key}
-                    </span>
-                </span>
-                <span className="flex items-center gap-1 font-medium text-neutral-900">
-                    {fmtNumber(stage.entered)}
-                    <span className="text-xs font-normal text-neutral-500">
-                        {t('stageBar.nowSuffix', { value: fmtNumber(stage.current_stock) })}
-                    </span>
-                    <CaretRight
-                        size={12}
-                        className="text-neutral-300 transition-colors group-hover:text-neutral-500"
-                    />
-                </span>
-            </div>
-            <div className="relative h-2 w-full overflow-hidden rounded-full bg-neutral-100">
-                {stage.color ? (
-                    /* Per-institute catalog colour + dynamic width — inline style is the
-                       right call here, isolated to this rule. */
-                    <div
-                        className="absolute inset-y-0 left-0 rounded-full"
-                        style={{ width: `${pct}%`, backgroundColor: stage.color }}
-                    />
-                ) : (
-                    /* Width is data-driven; colour comes from a Tailwind utility class. */
-                    <div
-                        className="absolute inset-y-0 left-0 rounded-full bg-primary-500"
-                        style={{ width: `${pct}%` }}
-                    />
-                )}
-            </div>
-        </div>
+            </TableCell>
+        </TableRow>
     );
 }

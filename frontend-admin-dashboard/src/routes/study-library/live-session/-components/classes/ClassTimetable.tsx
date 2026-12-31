@@ -7,10 +7,10 @@ import {
     CaretRight,
     CheckCircle,
     MapPin,
-    MagicWand,
     UploadSimple,
     UserSwitch,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
 import { SearchableSelect } from '@/components/design-system/searchable-select';
@@ -41,13 +41,14 @@ import {
     timeRange,
     weekDays,
 } from './timetable-utils';
+import { PageHeader } from '@/components/design-system/page-header';
 
 const VIEWS = ['mine', 'teacher', 'room', 'batch'] as const;
 type View = (typeof VIEWS)[number];
 const PARAM = { teacher: 'teacherUserId', room: 'venueId', batch: 'batchId' } as const;
 
 /** One week of classes: the viewer's own, or those of a teacher, room or batch. */
-export function ClassTimetable() {
+export function ClassTimetable({ title }: { title: string }) {
     const { t } = useTranslation('classTimetable');
     const instituteId = getCurrentInstituteId() ?? '';
     const [anchor, setAnchor] = useState(() => new Date());
@@ -88,6 +89,7 @@ export function ClassTimetable() {
 
     return (
         <div className="flex flex-col gap-5">
+            <PageHeader title={title} />
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <Tabs
                     value={view}
@@ -144,7 +146,7 @@ export function ClassTimetable() {
                     {isAdmin && (
                         <Link to="/study-library/live-session/timetable/planner">
                             <MyButton type="button" buttonType="secondary">
-                                <MagicWand /> {t('planner.open')}
+                                <AiMark /> {t('planner.open')}
                             </MyButton>
                         </Link>
                     )}
@@ -192,7 +194,7 @@ export function ClassTimetable() {
                             className={cn(
                                 'flex flex-col gap-2 rounded-lg border p-2',
                                 day === today
-                                    ? 'border-primary-300 bg-primary-50'
+                                    ? 'border-primary-400 bg-card'
                                     : 'border-neutral-200 bg-white',
                                 !byDay.has(day) && !holidayOn.has(day) && 'hidden lg:flex'
                             )}
@@ -225,11 +227,7 @@ export function ClassTimetable() {
 }
 
 function Message({ text }: { text: string }) {
-    return (
-        <p className="rounded-lg border border-dashed border-neutral-300 p-10 text-center text-body text-neutral-500">
-            {text}
-        </p>
-    );
+    return <p className="px-4 py-8 text-center text-body text-neutral-600">{text}</p>;
 }
 
 function ClassCard({ item, onOpen }: { item: TimetableClass; onOpen: () => void }) {

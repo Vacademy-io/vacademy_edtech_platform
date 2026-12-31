@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
 import { ArrowSquareOut, CaretDown, SortAscending, UsersThree, X } from '@phosphor-icons/react';
-import { MyInput } from '@/components/design-system/input';
 import { MyDropdown } from '@/components/design-system/dropdown';
 import {
     AsyncSearchableSelect,
@@ -19,6 +18,7 @@ import type { PackageSessionDTO } from '@/routes/admin-package-management/-types
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import type { PlanListSort, PlanListStatus } from '../../-types/types';
 import { batchLabel } from '../BatchPickerDialog';
+import { SearchField } from '@/components/design-system/search-field';
 
 /** The lifecycle segments, in the order they are offered. `CURRENT` is the default. */
 export const LIFECYCLE_FILTERS = [
@@ -215,13 +215,14 @@ export function PlanListToolbar({
 
                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 md:justify-end">
                     <div className="min-w-0 flex-1 md:max-w-xs">
-                        <MyInput
-                            inputType="search"
-                            input={search}
-                            onChangeFunction={(e) => onSearchChange(e.target.value)}
-                            inputPlaceholder={t('list.searchPlaceholder')}
+                        <SearchField
+                            type="search"
+                            value={search}
+                            onChange={(e) => onSearchChange(e.target.value)}
+                            onClear={() => onSearchChange('')}
+                            placeholder={t('list.searchPlaceholder')}
                             aria-label={t('list.search')}
-                            className="sm:w-full"
+                            fill
                         />
                     </div>
                     <label className="inline-flex h-9 cursor-pointer items-center gap-2 whitespace-nowrap rounded-md border border-neutral-300 px-3 text-body text-neutral-600 hover:border-primary-200">
@@ -252,11 +253,7 @@ export function PlanListToolbar({
             <div className="-mx-1 overflow-x-auto px-1 pb-1">
                 <TabsList aria-label={t('list.lifecycleLabel')} className="h-auto w-max">
                     {LIFECYCLE_FILTERS.map((filter) => (
-                        <TabsTrigger
-                            key={filter}
-                            value={filter}
-                            className="px-3 py-1.5 text-body text-neutral-600 data-[state=active]:text-neutral-900"
-                        >
+                        <TabsTrigger key={filter} value={filter}>
                             {t(`list.lifecycle.${filter}`)}
                         </TabsTrigger>
                     ))}

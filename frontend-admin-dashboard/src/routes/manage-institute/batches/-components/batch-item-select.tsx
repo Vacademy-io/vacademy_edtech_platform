@@ -63,11 +63,7 @@ export function BatchItemSelect<T extends BatchItem>({
     const [open, setOpen] = useState(false);
 
     if (items.length === 0) {
-        return (
-            <p className="rounded-lg border border-dashed border-neutral-300 bg-neutral-50 px-3 py-2.5 text-body text-neutral-500">
-                {emptyMessage}
-            </p>
-        );
+        return <p className="py-2.5 text-body text-neutral-500">{emptyMessage}</p>;
     }
 
     const selected = value ? items.find((item) => item.id === value.id) : undefined;
@@ -88,7 +84,7 @@ export function BatchItemSelect<T extends BatchItem>({
                     <span
                         className={cn(
                             'truncate',
-                            selected ? 'text-neutral-800' : 'text-neutral-400'
+                            selected ? 'text-neutral-800' : 'text-neutral-500'
                         )}
                     >
                         {selected?.name ?? value?.name ?? placeholder}

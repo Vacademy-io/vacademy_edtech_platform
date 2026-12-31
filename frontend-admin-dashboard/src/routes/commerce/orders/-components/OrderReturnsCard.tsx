@@ -98,7 +98,7 @@ export function OrderReturnsCard({ detail }: { detail: StaffOrderDetail }) {
             )}
             {detail.refunds.length > 0 && (
                 <div className="flex flex-col gap-2">
-                    <h4 className="text-body font-medium text-foreground">{t('orders.refunds.title')}</h4>
+                    <h4 className="text-body font-semibold text-neutral-900">{t('orders.refunds.title')}</h4>
                     <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
                         {detail.refunds.map((refund) => (
                             <li key={refund.id} className="flex flex-col gap-2 p-3">

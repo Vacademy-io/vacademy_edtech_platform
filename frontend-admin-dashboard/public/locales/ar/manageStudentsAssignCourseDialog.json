@@ -97,11 +97,11 @@
         "nextConfigure_few": "التالي → الإعداد ([{{count}}])",
         "nextConfigure_many": "التالي → الإعداد ([{{count}}])",
         "nextConfigure_other": "التالي → الإعداد ([{{count}}])",
-        "back": "← رجوع",
+        "back": "رجوع",
         "loading": "جارٍ التحميل...",
-        "previewButton": "معاينة →",
+        "previewButton": "معاينة",
         "assigning": "جارٍ التعيين...",
-        "confirmAssignment": "✓ تأكيد التعيين",
+        "confirmAssignment": "تأكيد التعيين",
         "done": "تم"
     },
     "toasts": {

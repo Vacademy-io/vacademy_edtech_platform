@@ -35,6 +35,7 @@ import type { GameAnswerCount, GamePodiumPayload, GameSlideTiming } from '../gam
 import type { GameThemeId } from '../game-theme';
 import { presenterHeaders } from '../utils/presenterAuth';
 import { SlideRenderer } from '../SlideRenderer';
+import { STAGE_TOP } from './stage';
 
 /** Server facts about the current slide, from a move/start response or the presenter stream. */
 export interface GameSyncFact {
@@ -400,7 +401,11 @@ export const GameShowLiveView = forwardRef<GameShowLiveViewHandle, GameShowLiveV
     };
 
     return (
-        <div className="relative flex-grow overflow-hidden pt-16" onPointerUp={releaseStageFocus}>
+        <div
+            className="relative flex-grow overflow-hidden"
+            style={{ paddingTop: STAGE_TOP }}
+            onPointerUp={releaseStageFocus}
+        >
             <GameStageFrame
                 themeId={themeId}
                 intensity={podium ? 'hype' : 'normal'}

@@ -171,25 +171,6 @@ export const memberStatusOf = (
 export const hasNeverSignedIn = (member: Pick<TeamMember, 'last_login_time'>): boolean =>
     member.last_login_time === null;
 
-export const initialsOf = (name: string | null | undefined): string =>
-    (name || '?')
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((word) => word.charAt(0))
-        .join('')
-        .toUpperCase() || '?';
-
-const AVATAR_TONES = ['primary', 'info', 'success', 'warning'] as const;
-export type AvatarTone = (typeof AVATAR_TONES)[number];
-
-/** Stable per-name tint so a person keeps the same avatar colour everywhere. */
-export const avatarToneOf = (name: string | null | undefined): AvatarTone => {
-    let hash = 7;
-    for (const char of name || '') hash = ((hash << 5) - hash + char.charCodeAt(0)) | 0;
-    return AVATAR_TONES[Math.abs(hash) % AVATAR_TONES.length]!;
-};
-
 const toCountryCode = (iso2: string | undefined): CountryCode | undefined =>
     iso2 ? (iso2.toUpperCase() as CountryCode) : undefined;
 

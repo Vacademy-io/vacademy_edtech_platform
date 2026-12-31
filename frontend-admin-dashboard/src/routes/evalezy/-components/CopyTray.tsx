@@ -47,7 +47,7 @@ export const CopyTray = ({
                         className="flex flex-col gap-2 rounded-lg border border-neutral-200 bg-white p-3"
                     >
                         <div className="flex items-center gap-3">
-                            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-50 text-caption font-semibold text-primary-600">
+                            <span className="w-5 shrink-0 text-body font-medium tabular-nums text-neutral-500">
                                 {index + 1}
                             </span>
                             <span className="flex min-w-0 flex-1 flex-col">

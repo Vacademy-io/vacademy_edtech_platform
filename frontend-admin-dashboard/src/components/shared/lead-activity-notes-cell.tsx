@@ -1,6 +1,7 @@
 import { Plus, NotePencil } from '@phosphor-icons/react';
 import type { LatestNoteEvent } from '@/hooks/use-latest-notes-batch';
 import { parseHtmlToString } from '@/lib/utils';
+import { formatDate } from '@/lib/formatters';
 
 interface LeadActivityNotesCellProps {
     /** Recent events (most-recent first), capped server-side at 5. */
@@ -11,14 +12,7 @@ interface LeadActivityNotesCellProps {
     onAdd: () => void;
 }
 
-const formatTimestamp = (iso: string | undefined | null) =>
-    iso
-        ? new Date(iso).toLocaleDateString('en-IN', {
-              day: '2-digit',
-              month: 'short',
-              year: '2-digit',
-          })
-        : '';
+const formatTimestamp = (iso: string | undefined | null) => (iso ? formatDate(iso) : '');
 
 const NoteCard = ({ note }: { note: LatestNoteEvent }) => {
     // Always strip HTML (parseHtmlToString is a no-op on plain text). Guarantees
@@ -27,11 +21,11 @@ const NoteCard = ({ note }: { note: LatestNoteEvent }) => {
     return (
         <div className="rounded-md bg-neutral-50 px-2 py-1.5">
             <div className="flex items-center gap-1.5">
-                <NotePencil weight="fill" className="size-3 text-neutral-500" />
+                <NotePencil className="size-3 text-neutral-500" />
                 <span className="truncate text-xs font-medium text-neutral-800">{note.title}</span>
             </div>
             {desc && <p className="mt-0.5 line-clamp-2 text-xs text-neutral-600">{desc}</p>}
-            <p className="mt-0.5 text-xs text-neutral-400">
+            <p className="mt-0.5 text-xs text-neutral-500">
                 {formatTimestamp(note.created_at)}
                 {note.actor_name ? ` · by ${note.actor_name}` : ''}
             </p>

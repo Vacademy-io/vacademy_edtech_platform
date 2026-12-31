@@ -2,5 +2,8 @@
     "heading": "Collecte de l'établissement",
     "sessionLabel": "Session -",
     "allSessions": "Toutes",
-    "total": "Total"
+    "total": "Total",
+    "feeTypes": "Types de frais",
+    "everySession": "Toutes les sessions",
+    "searchFeeTypes": "Rechercher un type de frais"
 }

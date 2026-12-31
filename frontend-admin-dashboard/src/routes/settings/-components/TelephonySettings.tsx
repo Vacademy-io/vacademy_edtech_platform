@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { Phone } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { TelephonyProviderCards } from '@/routes/settings/telephony/-components/telephony-provider-cards';
+import { PageHeader } from '@/components/design-system/page-header';
 
 /**
  * Settings → Calling tab. Thin shell around the provider-aware tabbed cards that
@@ -15,20 +16,20 @@ export default function TelephonySettings() {
     const { t } = useTranslation('settingsTelephony');
     const navigate = useNavigate();
     return (
-        <div className="flex w-full flex-col gap-5 p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                    <h1 className="text-xl font-semibold text-neutral-900">{t('title')}</h1>
-                    <p className="text-sm text-neutral-500">{t('description')}</p>
-                </div>
-                <MyButton
-                    buttonType="secondary"
-                    scale="medium"
-                    onClick={() => navigate({ to: '/audience-manager/call-log' })}
-                >
-                    <Phone className="mr-1" /> {t('openCallLog')}
-                </MyButton>
-            </div>
+        <div className="flex w-full flex-col gap-5">
+            <PageHeader
+                title={t('title')}
+                description={t('description')}
+                actions={
+                    <MyButton
+                        buttonType="secondary"
+                        scale="medium"
+                        onClick={() => navigate({ to: '/audience-manager/call-log' })}
+                    >
+                        <Phone /> {t('openCallLog')}
+                    </MyButton>
+                }
+            />
             <TelephonyProviderCards />
         </div>
     );

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChatCircleDots, Plus } from '@phosphor-icons/react';
+import { Plus } from '@phosphor-icons/react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MyButton } from '@/components/design-system/button';
 import { StatusChip } from '@/components/design-system/status-chips';
@@ -12,6 +12,7 @@ import {
 } from '../-services/site-assistant-service';
 import { KnowledgeDialog, emptyKnowledgeInput } from './KnowledgeDialog';
 import { EmptyState, ErrorState } from './TabStates';
+import { Segmented } from '@/components/design-system/segmented';
 
 export const UNANSWERED_DAY_OPTIONS = [7, 30, 90] as const;
 
@@ -40,19 +41,13 @@ export const UnansweredTab = ({ siteTag, siteLabel }: { siteTag: string; siteLab
                     Questions the assistant didn&rsquo;t have an answer for. Add the common ones as
                     FAQs and it will answer them next time.
                 </p>
-                <div className="flex gap-1" role="group" aria-label="Period">
-                    {UNANSWERED_DAY_OPTIONS.map((d) => (
-                        <MyButton
-                            key={d}
-                            buttonType={d === days ? 'primary' : 'secondary'}
-                            scale="small"
-                            aria-pressed={d === days}
-                            onClick={() => setDays(d)}
-                        >
-                            {d} days
-                        </MyButton>
-                    ))}
-                </div>
+                <Segmented
+                    label="Period"
+                    size="small"
+                    value={days}
+                    onChange={setDays}
+                    options={UNANSWERED_DAY_OPTIONS.map((d) => ({ value: d, label: `${d} days` }))}
+                />
             </div>
 
             {query.isLoading && (
@@ -68,10 +63,7 @@ export const UnansweredTab = ({ siteTag, siteLabel }: { siteTag: string; siteLab
                 />
             )}
             {query.isSuccess && query.data.length === 0 && (
-                <EmptyState
-                    icon={<ChatCircleDots className="size-8 text-success-500" />}
-                    title="Nothing unanswered"
-                >
+                <EmptyState title="Nothing unanswered">
                     Every question in the last {days} days got an answer.
                 </EmptyState>
             )}
@@ -93,7 +85,7 @@ export const UnansweredTab = ({ siteTag, siteLabel }: { siteTag: string; siteLab
                                         : ''}
                                 </p>
                                 {g.examples.length > 0 && (
-                                    <p className="text-caption text-neutral-400">
+                                    <p className="text-caption text-neutral-500">
                                         Also asked as: {g.examples.slice(0, 3).join(' · ')}
                                     </p>
                                 )}

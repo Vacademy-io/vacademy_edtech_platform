@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CaretDown, CaretRight, Compass } from '@phosphor-icons/react';
+import { CaretDown, CaretRight } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { JourneyStatusBadge } from '@/components/shared/journey-status-badge';
@@ -75,13 +75,10 @@ export const JourneyStatusCard = ({ userId, instituteId, learnerName }: JourneyS
         >
             <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 flex-1 items-start gap-2">
-                    <span className="rounded-md bg-primary-50 p-1.5 text-primary-500">
-                        <Compass className="size-4" />
-                    </span>
                     <div className="min-w-0">
                         <h3
                             id="journey-status-title"
-                            className="text-body font-semibold text-neutral-800"
+                            className="text-body font-semibold text-neutral-900"
                         >
                             {t('card.title')}
                         </h3>

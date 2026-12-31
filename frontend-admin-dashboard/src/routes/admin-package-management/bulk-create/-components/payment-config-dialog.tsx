@@ -108,20 +108,20 @@ export function PaymentConfigDialog({
                                     Select from your institute's payment options
                                 </p>
                             </div>
-                            <Switch checked={useExisting} onCheckedChange={setUseExisting} />
+                            <Switch aria-label="Use Existing Payment Option" checked={useExisting} onCheckedChange={setUseExisting} />
                         </div>
                     )}
 
                     {useExisting && paymentOptions.length > 0 ? (
                         <div className="space-y-2">
-                            <Label className="text-sm">Select Payment Option</Label>
+                            <Label>Select Payment Option</Label>
                             <Select
                                 value={config.payment_option_id || ''}
                                 onValueChange={(value) =>
                                     setConfig({ ...config, payment_option_id: value })
                                 }
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label="Select Payment Option">
                                     <SelectValue placeholder="Select a payment option" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -169,7 +169,7 @@ export function PaymentConfigDialog({
                                             }
                                             className={`rounded-lg border p-3 text-left transition-colors ${
                                                 config.payment_type === type.value
-                                                    ? 'border-primary-500 bg-primary-50'
+                                                    ? 'border-primary-300 bg-primary-50'
                                                     : 'border-neutral-200 hover:border-neutral-300'
                                             }`}
                                         >
@@ -188,14 +188,14 @@ export function PaymentConfigDialog({
                                 <>
                                     {/* Currency */}
                                     <div className="space-y-2">
-                                        <Label className="text-sm">Currency</Label>
+                                        <Label>Currency</Label>
                                         <Select
                                             value={config.currency || 'INR'}
                                             onValueChange={(value) =>
                                                 setConfig({ ...config, currency: value })
                                             }
                                         >
-                                            <SelectTrigger>
+                                            <SelectTrigger aria-label="Currency">
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -209,7 +209,7 @@ export function PaymentConfigDialog({
                                     </div>
                                     <div className="grid grid-cols-2 gap-4">
                                         <div className="space-y-2">
-                                            <Label className="text-sm">
+                                            <Label>
                                                 Price ({getCurrencySymbol(config.currency || 'INR')})
                                             </Label>
                                             <Input
@@ -227,7 +227,7 @@ export function PaymentConfigDialog({
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <Label className="text-sm">
+                                            <Label>
                                                 Strike-through Price (optional)
                                             </Label>
                                             <Input
@@ -248,7 +248,7 @@ export function PaymentConfigDialog({
 
                                     {/* Validity */}
                                     <div className="space-y-2">
-                                        <Label className="text-sm">Access Validity</Label>
+                                        <Label>Access Validity</Label>
                                         <Select
                                             value={String(config.validity_in_days || 365)}
                                             onValueChange={(value) =>
@@ -259,7 +259,7 @@ export function PaymentConfigDialog({
                                                 })
                                             }
                                         >
-                                            <SelectTrigger>
+                                            <SelectTrigger aria-label="Access Validity">
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -295,7 +295,7 @@ export function PaymentConfigDialog({
                                         Admin must approve enrollments
                                     </p>
                                 </div>
-                                <Switch
+                                <Switch aria-label="Require Approval"
                                     checked={config.require_approval || false}
                                     onCheckedChange={(checked) =>
                                         setConfig({ ...config, require_approval: checked })

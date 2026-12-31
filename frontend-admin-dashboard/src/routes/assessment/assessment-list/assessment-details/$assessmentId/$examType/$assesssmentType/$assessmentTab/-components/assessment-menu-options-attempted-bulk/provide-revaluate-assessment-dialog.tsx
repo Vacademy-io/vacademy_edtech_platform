@@ -84,11 +84,11 @@ const ProvideRevaluateAssessmentDialogContent = () => {
 
     return (
         <div className="flex flex-col gap-6 px-4 pb-2 text-neutral-600">
-            <h1>
+            <p>
                 {t('dialog.confirmTextPrefix')}&nbsp;
                 <span className="text-primary-500">{displayText}</span>&nbsp;
                 {t('dialog.confirmSuffix')}
-            </h1>
+            </p>
             <MyButton
                 buttonType="primary"
                 scale="large"

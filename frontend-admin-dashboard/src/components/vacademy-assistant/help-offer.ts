@@ -1,17 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { useRouterState } from '@tanstack/react-router';
-import { useAssistDock, type HelpOfferReason } from '@/components/assist-dock/store';
+import { useAssistDock } from '@/components/assist-dock/store';
 
 /**
- * "How may I help?" beside the floating assistant button:
- * - once a day on the dashboard, a few seconds after it opens;
- * - when the user looks stuck: hopping between pages without settling, or clicking the
- *   same thing again and again.
- * Never while the panel, a tip or another offer is open; at most one stuck offer every
- * STUCK_GAP_MS; never again once the user says so.
+ * "How may I help?" beside the floating assistant button, for a user who looks stuck:
+ * hopping between pages without settling, or clicking the same thing again and again.
+ * Never on the home page, which has its own ask box; never while the panel, a tip or
+ * another offer is open; at most once every STUCK_GAP_MS; never again once the user says so.
  */
 
-export const DASHBOARD_OFFER_DELAY_MS = 4000;
 /** Pages visited within the window that count as hopping around. */
 export const HOP_PAGES = 5;
 export const HOP_WINDOW_MS = 60 * 1000;
@@ -24,8 +21,6 @@ const STATE_KEY = 'assistantHelpOffer';
 
 interface OfferState {
     off?: boolean;
-    /** Local date (YYYY-MM-DD) of the last dashboard greeting. */
-    dashboardDay?: string;
     lastStuckAt?: number;
 }
 
@@ -48,25 +43,14 @@ function writeState(state: OfferState) {
     }
 }
 
-export function localDay(now = new Date()): string {
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
-export function canOffer(reason: HelpOfferReason, now = Date.now()): boolean {
+export function canOffer(now = Date.now()): boolean {
     const state = readState();
     if (state.off) return false;
-    if (reason === 'dashboard') return state.dashboardDay !== localDay(new Date(now));
     return typeof state.lastStuckAt !== 'number' || now - state.lastStuckAt >= STUCK_GAP_MS;
 }
 
-export function recordOffer(reason: HelpOfferReason, now = Date.now()) {
-    const state = readState();
-    writeState(
-        reason === 'dashboard'
-            ? { ...state, dashboardDay: localDay(new Date(now)) }
-            : { ...state, lastStuckAt: now }
-    );
+export function recordOffer(now = Date.now()) {
+    writeState({ ...readState(), lastStuckAt: now });
 }
 
 export function turnOffersOff() {
@@ -74,13 +58,13 @@ export function turnOffersOff() {
 }
 
 /** Shows the offer when the assistant is available, nothing else is on show and the limits allow. */
-export function offerHelpIfIdle(reason: HelpOfferReason, now = Date.now()): boolean {
+export function offerHelpIfIdle(now = Date.now()): boolean {
     const dock = useAssistDock.getState();
     if (!dock.assistantFabEnabled || dock.panel !== 'none') return false;
     if (dock.tipTopic || dock.helpOffer || dock.welcome || dock.activeTutorial) return false;
-    if (!canOffer(reason, now)) return false;
-    recordOffer(reason, now);
-    dock.offerHelp(reason);
+    if (!canOffer(now)) return false;
+    recordOffer(now);
+    dock.offerHelp();
     return true;
 }
 
@@ -97,37 +81,25 @@ function ignoresRepeats(target: Element): boolean {
     );
 }
 
-/**
- * Watches for the moments above while `enabled` (the floating button is offered here).
- * The dashboard greeting needs `pathname` to be the dashboard.
- */
+/** Watches for the moments above while `enabled` (the floating button is offered here). */
 export function useHelpOffers(enabled: boolean) {
     const pathname = useRouterState({ select: (s) => s.location.pathname });
+    const onHome = pathname.replace(/\/+$/, '') === '/dashboard';
     const visits = useRef<number[]>([]);
 
-    // Daily greeting on the dashboard.
-    useEffect(() => {
-        if (!enabled || pathname.replace(/\/+$/, '') !== '/dashboard') return undefined;
-        const timer = window.setTimeout(
-            () => offerHelpIfIdle('dashboard'),
-            DASHBOARD_OFFER_DELAY_MS
-        );
-        return () => window.clearTimeout(timer);
-    }, [enabled, pathname]);
-
-    // Hopping between pages.
+    // Hopping between pages. A visit home counts as a hop, but the offer waits for the next page.
     useEffect(() => {
         if (!enabled) return;
         const now = Date.now();
         visits.current = [...visits.current.filter((at) => now - at <= HOP_WINDOW_MS), now];
-        if (isHopping(visits.current, now) && offerHelpIfIdle('stuck', now)) {
+        if (!onHome && isHopping(visits.current, now) && offerHelpIfIdle(now)) {
             visits.current = [];
         }
-    }, [enabled, pathname]);
+    }, [enabled, onHome, pathname]);
 
     // Clicking the same thing again and again.
     useEffect(() => {
-        if (!enabled) return undefined;
+        if (!enabled || onHome) return undefined;
         let last: { target: EventTarget | null; times: number[] } = { target: null, times: [] };
         const onClick = (event: MouseEvent) => {
             const target = event.target instanceof Element ? event.target : null;
@@ -138,11 +110,11 @@ export function useHelpOffers(enabled: boolean) {
                     ? [...last.times.filter((at) => now - at <= REPEAT_WINDOW_MS), now]
                     : [now];
             last = { target, times };
-            if (times.length >= REPEAT_CLICKS && offerHelpIfIdle('stuck', now)) {
+            if (times.length >= REPEAT_CLICKS && offerHelpIfIdle(now)) {
                 last = { target: null, times: [] };
             }
         };
         document.addEventListener('click', onClick, true);
         return () => document.removeEventListener('click', onClick, true);
-    }, [enabled]);
+    }, [enabled, onHome]);
 }

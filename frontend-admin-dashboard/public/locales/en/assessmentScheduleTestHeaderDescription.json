@@ -1,6 +1,6 @@
 {
-    "heading": "Comprehensive Test Management",
-    "description": "Effortlessly monitor and manage all assessments with a comprehensive view of ongoing, upcoming, and past exams. Gain easy access to each test's details, schedule, and status, ensuring organized oversight of the entire testing process from start to finish.",
+    "heading": "Tests",
+    "description": "Live, upcoming and past tests, with their dates and results.",
     "assessmentSettingsLabel": "Assessment settings",
     "surveysButton": "Surveys",
     "createAssessmentButton": "Create Assessment",
@@ -53,5 +53,9 @@
         },
         "paperFlow": "Upload the paper, students upload their copies, then AI or a teacher checks them",
         "notSure": "Not sure? Use Examination for a test the whole class takes at one time, and Practice for homework."
+    },
+    "page": {
+        "title": "Assessments",
+        "description": "Every test you have set: live now, coming up, finished and still in draft."
     }
 }

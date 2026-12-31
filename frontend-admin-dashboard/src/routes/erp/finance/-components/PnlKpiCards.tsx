@@ -1,10 +1,9 @@
-import type { ReactNode } from 'react';
+
 import { useTranslation } from 'react-i18next';
 import { MoneyCell } from '@/components/design-system/money-cell';
-import { Card, CardContent } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import type { NormalizedPnl } from '../-hooks/use-finance';
+import { Stat, StatStrip, StatStripSkeleton } from '@/components/design-system/stat-strip';
 
 /**
  * A percentage with one decimal. No locale grouping on purpose — a ratio is a
@@ -16,16 +15,6 @@ export const formatPercent = (value: number | undefined): string =>
 /** The em dash every absent figure on this screen renders as. */
 const Absent = ({ className }: { className?: string }) => (
     <span className={cn('text-muted-foreground', className)}>—</span>
-);
-
-const Tile = ({ label, hint, children }: { label: string; hint: string; children: ReactNode }) => (
-    <Card>
-        <CardContent className="flex flex-col gap-1 p-4">
-            <span className="text-caption text-muted-foreground">{label}</span>
-            <div className="text-h3 text-foreground">{children}</div>
-            <span className="text-caption text-muted-foreground">{hint}</span>
-        </CardContent>
-    </Card>
 );
 
 /**
@@ -48,51 +37,39 @@ export const PnlKpiCards = ({
 }) => {
     const { t } = useTranslation('erpPnlKpiCards');
     if (isLoading || !snapshot) {
-        return (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {Array.from({ length: 4 }, (_, index) => (
-                    <Card key={index}>
-                        <CardContent className="flex flex-col gap-2 p-4">
-                            <Skeleton className="h-3 w-28" />
-                            <Skeleton className="h-6 w-32" />
-                            <Skeleton className="h-3 w-24" />
-                        </CardContent>
-                    </Card>
-                ))}
-            </div>
-        );
+        return <StatStripSkeleton />;
     }
 
     const { currency, revenue, employerCost, margin, costToRevenuePct } = snapshot;
     const marginIsLoss = margin !== undefined && margin < 0;
 
     return (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <Tile label={t('tiles.revenue.label')} hint={t('tiles.revenue.hint')}>
-                {revenue === undefined ? (
+        <StatStrip>
+            <Stat
+                label={t('tiles.revenue.label')}
+                hint={t('tiles.revenue.hint')}
+                value={revenue === undefined ? (
                     <Absent />
                 ) : (
                     <MoneyCell value={revenue} currency={currency} className="text-start" />
                 )}
-            </Tile>
+            />
 
-            <Tile label={t('tiles.payrollCost.label')} hint={t('tiles.payrollCost.hint')}>
-                {employerCost === undefined ? (
+            <Stat
+                label={t('tiles.payrollCost.label')}
+                hint={t('tiles.payrollCost.hint')}
+                value={employerCost === undefined ? (
                     <Absent />
                 ) : (
                     <MoneyCell value={employerCost} currency={currency} className="text-start" />
                 )}
-            </Tile>
+            />
 
-            <Tile
-                label={t('tiles.margin.label')}
-                hint={
+            <Stat label={t('tiles.margin.label')} hint={
                     snapshot.marginComputed
                         ? t('tiles.margin.hintComputed')
                         : t('tiles.margin.hintReported')
-                }
-            >
-                {margin === undefined ? (
+                } value={margin === undefined ? (
                     <Absent />
                 ) : (
                     <MoneyCell
@@ -103,26 +80,20 @@ export const PnlKpiCards = ({
                             marginIsLoss ? 'text-danger-600' : 'text-success-600'
                         )}
                     />
-                )}
-            </Tile>
+                )} />
 
-            <Tile
-                label={t('tiles.costToRevenue.label')}
-                hint={
+            <Stat label={t('tiles.costToRevenue.label')} hint={
                     costToRevenuePct === undefined
                         ? t('tiles.costToRevenue.hintMissing')
                         : t('tiles.costToRevenue.hintPresent')
-                }
-            >
-                <span
+                } value={<span
                     className={cn(
                         'tabular-nums',
                         costToRevenuePct !== undefined && costToRevenuePct > 100 && 'text-danger-600'
                     )}
                 >
                     {formatPercent(costToRevenuePct)}
-                </span>
-            </Tile>
-        </div>
+                </span>} />
+        </StatStrip>
     );
 };

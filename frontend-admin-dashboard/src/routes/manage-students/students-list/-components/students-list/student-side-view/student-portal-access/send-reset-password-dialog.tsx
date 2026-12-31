@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Copy, Check, LinkSimple, Info } from '@phosphor-icons/react';
+import { Copy, Check, Info } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { MyButton } from '@/components/design-system/button';
@@ -179,7 +179,6 @@ export const SendResetPasswordDialog = ({
                     out, and the templated form is what a third-party system integrates against. */}
                 <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-3">
                     <div className="flex items-center gap-2">
-                        <LinkSimple className="size-4 text-primary-500" />
                         <h4 className="text-xs font-semibold text-neutral-700">
                             {t('links.heading')}
                         </h4>
@@ -236,7 +235,7 @@ const CopyableLink = ({
 
     return (
         <div className="flex flex-col gap-1">
-            <span className="text-2xs font-medium uppercase tracking-wide text-neutral-500">
+            <span className="text-caption font-medium text-neutral-500">
                 {label}
             </span>
             <div className="flex items-center gap-2">

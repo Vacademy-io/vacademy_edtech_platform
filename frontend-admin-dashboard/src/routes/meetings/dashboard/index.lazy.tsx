@@ -1,26 +1,19 @@
 import { useEffect, useMemo } from 'react';
-import { createLazyFileRoute } from '@tanstack/react-router';
+import { createLazyFileRoute, Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import {
-    ArrowsClockwise,
-    CalendarCheck,
-    CalendarDots,
-    CalendarX,
-    Link as LinkIcon,
-    UsersThree,
-} from '@phosphor-icons/react';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { InsightStrip, StatStrip, type Insight } from '@/components/shared/crm-enhance';
-import { Meter } from '@/routes/dashboard/-components/crm/crm-cards';
-import {
-    EmptyChart,
-    SectionCard,
-} from '@/routes/study-library/live-session/-components/dashboard/dashboard-charts';
+import { BarRow } from '@/components/design-system/bar-row';
+import { MyButton } from '@/components/design-system/button';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
+import { formatDateTime } from '@/lib/formatters';
 import { formatNumber, isoDay } from '@/routes/dashboard/-utils/crm-dashboard';
 import { useTeamCalendar } from '../-hooks/use-meetings';
 import type { BookingInstanceDTO } from '../-types/meetings-types';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/meetings/dashboard/')({
     component: MeetingsDashboardPage,
@@ -50,10 +43,10 @@ function countBy(
  * scoped exactly like Team Meetings: admins see the institute, others their team.
  */
 function MeetingsDashboardPage() {
-    const { t, i18n } = useTranslation('crmPages');
+    const { t } = useTranslation('crmPages');
     const { setNavHeading } = useNavHeadingStore();
     useEffect(() => {
-        setNavHeading(<h1 className="font-medium">{t('meetings.title')}</h1>);
+        setNavHeading(t('meetings.title'));
     }, [setNavHeading, t]);
 
     const instituteId = getCurrentInstituteId();
@@ -87,14 +80,9 @@ function MeetingsDashboardPage() {
     const byPage = countBy(booked, (b) => b.booking_page_title);
     const maxHost = Math.max(1, ...byHost.map((x) => x.n));
     const maxPage = Math.max(1, ...byPage.map((x) => x.n));
-    const fmtWhen = (iso: string) =>
-        new Intl.DateTimeFormat(i18n.language || 'en', {
-            weekday: 'short',
-            day: 'numeric',
-            month: 'short',
-            hour: 'numeric',
-            minute: '2-digit',
-        }).format(new Date(iso));
+    const fmtWhen = (iso: string) => formatDateTime(iso, { weekday: 'short', year: undefined });
+    // Nothing booked in the last month or the next week: one message, not three empty cards.
+    const quiet = !!data && past.length === 0 && upcoming.length === 0;
 
     const insights: Insight[] = [];
     if (upcoming[0]) {
@@ -137,40 +125,23 @@ function MeetingsDashboardPage() {
         });
     }
 
-    const bars = (rows: Array<{ label: string; n: number }>, max: number) => (
-        <div className="space-y-2">
-            {rows.slice(0, 8).map((r) => (
-                <div key={r.label} className="grid grid-cols-12 items-center gap-3">
-                    <span className="col-span-5 truncate text-neutral-700">
-                        <span className="text-caption">{r.label}</span>
-                    </span>
-                    <span className="col-span-6">
-                        <Meter value={r.n} max={max} tone="primary" />
-                    </span>
-                    <span className="col-span-1 text-right font-semibold tabular-nums text-neutral-900">
-                        <span className="text-caption">{r.n}</span>
-                    </span>
-                </div>
-            ))}
-        </div>
-    );
+    const bars = (rows: Array<{ label: string; n: number }>, max: number) =>
+        rows.length === 0 ? (
+            <EmptyState compact title={t('meetings.empty')} />
+        ) : (
+            rows
+                .slice(0, 8)
+                .map((r) => <BarRow key={r.label} label={r.label} value={r.n} max={max} />)
+        );
 
     return (
         <LayoutContainer>
             <div className="flex flex-col gap-5">
-                <div>
-                    <h1 className="font-semibold text-neutral-900">
-                        <span className="text-h2">{t('meetings.title')}</span>
-                    </h1>
-                    <p className="text-neutral-500">
-                        <span className="text-body">{t('meetings.subtitle')}</span>
-                    </p>
-                </div>
+                <PageHeader title={t('meetings.title')} description={t('meetings.subtitle')} />
                 <StatStrip
                     items={[
                         {
                             key: 'booked',
-                            icon: CalendarCheck,
                             label: t('meetings.stats.booked'),
                             value: booked.length,
                             detail: t('meetings.stats.bookedDetail'),
@@ -179,8 +150,6 @@ function MeetingsDashboardPage() {
                         },
                         {
                             key: 'upcoming',
-                            icon: CalendarDots,
-                            tint: 'info',
                             label: t('meetings.stats.upcoming'),
                             value: upcoming.length,
                             detail: t('meetings.stats.upcomingDetail'),
@@ -189,8 +158,6 @@ function MeetingsDashboardPage() {
                         },
                         {
                             key: 'cancelled',
-                            icon: CalendarX,
-                            tint: 'danger',
                             label: t('meetings.stats.cancelled'),
                             value: cancelled.length,
                             detail: t('meetings.stats.bookedDetail'),
@@ -198,8 +165,6 @@ function MeetingsDashboardPage() {
                         },
                         {
                             key: 'rescheduled',
-                            icon: ArrowsClockwise,
-                            tint: 'warning',
                             label: t('meetings.stats.rescheduled'),
                             value: rescheduled.length,
                             detail: t('meetings.stats.bookedDetail'),
@@ -208,66 +173,77 @@ function MeetingsDashboardPage() {
                     ]}
                 />
                 <InsightStrip insights={insights} />
-                <div className="grid gap-4 xl:grid-cols-2">
-                    <SectionCard
-                        icon={UsersThree}
-                        title={t('meetings.byHost')}
-                        subtitle={t('meetings.stats.bookedDetail')}
-                    >
-                        {byHost.length === 0 ? (
-                            <EmptyChart text={t('meetings.empty')} />
-                        ) : (
-                            bars(byHost, maxHost)
-                        )}
-                    </SectionCard>
-                    <SectionCard
-                        icon={LinkIcon}
-                        title={t('meetings.byPage')}
-                        subtitle={t('meetings.stats.bookedDetail')}
-                    >
-                        {byPage.length === 0 ? (
-                            <EmptyChart text={t('meetings.empty')} />
-                        ) : (
-                            bars(byPage, maxPage)
-                        )}
-                    </SectionCard>
-                </div>
-                <SectionCard
-                    icon={CalendarDots}
-                    title={t('meetings.next7')}
-                    subtitle={t('meetings.next7Subtitle', { total: formatNumber(upcoming.length) })}
-                >
-                    {upcoming.length === 0 ? (
-                        <EmptyChart text={t('meetings.noneUpcoming')} className="h-32" />
-                    ) : (
-                        <div className="divide-y divide-neutral-100">
-                            {upcoming.slice(0, 10).map((b) => (
-                                <div key={b.id} className="flex items-center gap-3 py-2.5">
-                                    <span className="w-36 shrink-0 font-semibold text-neutral-700">
-                                        <span className="text-caption">
-                                            {fmtWhen(b.scheduled_start_utc)}
-                                        </span>
-                                    </span>
-                                    <span className="min-w-0 flex-1">
-                                        <span className="block truncate font-medium text-neutral-900">
-                                            <span className="text-caption">
-                                                {b.invitee_name || b.invitee_email || '—'}
+                {quiet ? (
+                    <EmptyState
+                        title={t('meetings.none.title')}
+                        description={t('meetings.none.text')}
+                        action={
+                            <MyButton asChild buttonType="secondary" scale="medium">
+                                <Link to="/meetings/my-schedule">{t('meetings.none.action')}</Link>
+                            </MyButton>
+                        }
+                    />
+                ) : (
+                    <>
+                        <SectionCard
+                            title={t('meetings.next7')}
+                            description={
+                                upcoming.length > 0
+                                    ? t('meetings.next7Subtitle', {
+                                          total: formatNumber(upcoming.length),
+                                      })
+                                    : undefined
+                            }
+                        >
+                            {upcoming.length === 0 ? (
+                                <p className="text-body text-neutral-600">
+                                    {t('meetings.noneUpcoming')}
+                                </p>
+                            ) : (
+                                <ul className="-my-1 divide-y divide-neutral-100 text-body">
+                                    {upcoming.slice(0, 10).map((b) => (
+                                        <li
+                                            key={b.id}
+                                            className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 py-2.5"
+                                        >
+                                            <span className="w-44 shrink-0 tabular-nums text-neutral-900">
+                                                {fmtWhen(b.scheduled_start_utc)}
                                             </span>
-                                        </span>
-                                        <span className="block truncate text-neutral-500">
-                                            <span className="text-caption">
-                                                {b.booking_page_title || '—'}
+                                            <span className="min-w-0 flex-1">
+                                                <span className="font-medium text-neutral-900">
+                                                    {b.invitee_name || b.invitee_email || '—'}
+                                                </span>
+                                                {b.booking_page_title && (
+                                                    <span className="text-neutral-600">
+                                                        {' · '}
+                                                        {b.booking_page_title}
+                                                    </span>
+                                                )}
                                             </span>
-                                        </span>
-                                    </span>
-                                    <span className="shrink-0 text-neutral-600">
-                                        <span className="text-caption">{b.host_name || '—'}</span>
-                                    </span>
-                                </div>
-                            ))}
+                                            <span className="shrink-0 text-neutral-600">
+                                                {b.host_name || '—'}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </SectionCard>
+                        <div className="grid gap-4 xl:grid-cols-2">
+                            <SectionCard
+                                title={t('meetings.byHost')}
+                                description={t('meetings.stats.bookedDetail')}
+                            >
+                                {bars(byHost, maxHost)}
+                            </SectionCard>
+                            <SectionCard
+                                title={t('meetings.byPage')}
+                                description={t('meetings.stats.bookedDetail')}
+                            >
+                                {bars(byPage, maxPage)}
+                            </SectionCard>
                         </div>
-                    )}
-                </SectionCard>
+                    </>
+                )}
             </div>
         </LayoutContainer>
     );

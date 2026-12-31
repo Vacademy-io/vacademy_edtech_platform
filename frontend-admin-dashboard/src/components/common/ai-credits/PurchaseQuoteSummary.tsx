@@ -98,7 +98,9 @@ export function CouponField({
                     label={t('quote.couponLabel', 'Coupon code')}
                     inputType="text"
                     input={code}
-                    onChangeFunction={(e) => setCode(e.target.value.toUpperCase().replace(/\s/g, ''))}
+                    onChangeFunction={(e) =>
+                        setCode(e.target.value.toUpperCase().replace(/\s/g, ''))
+                    }
                     className="w-full sm:w-full"
                 />
                 {applied && applied === code ? (
@@ -138,7 +140,10 @@ export function CouponField({
                         <Warning size={14} weight="fill" />
                     )}
                     {result.applied
-                        ? t('quote.applied', { amount: inr(result.discount_inr), defaultValue: 'Coupon applied: {{amount}} off' })
+                        ? t('quote.applied', {
+                              amount: inr(result.discount_inr),
+                              defaultValue: 'Coupon applied: {{amount}} off',
+                          })
                         : result.message}
                 </p>
             )}

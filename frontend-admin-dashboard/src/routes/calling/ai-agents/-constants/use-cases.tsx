@@ -8,18 +8,7 @@
  * what we save if that call fails (no credits, model down) so the flow never
  * dead-ends.
  */
-import {
-    Compass,
-    CurrencyInr,
-    HandHeart,
-    Question,
-    Sparkle,
-    Users,
-    type Icon,
-} from '@phosphor-icons/react';
 import type { AiAgent } from '../-services/ai-agents';
-
-export type UseCaseAccent = 'primary' | 'success' | 'info' | 'warning' | 'danger';
 
 export interface UseCaseQuestion {
     id: string;
@@ -44,8 +33,6 @@ export interface AgentUseCase {
     tagline: string;
     /** Who the agent is on the phone with — shown as the card's context line. */
     audience: string;
-    icon: Icon;
-    accent: UseCaseAccent;
     bullets: string[];
     sample: SampleTurn[];
     /** Seed values for the created agent (the AI fills prompt/opening line). */
@@ -92,8 +79,6 @@ export const AGENT_USE_CASES: AgentUseCase[] = [
         title: 'Doubt Solver',
         tagline: 'Picks up when a student calls with a doubt and answers it, subject by subject.',
         audience: 'Inbound · students',
-        icon: Question,
-        accent: 'primary',
         bullets: [
             'Answers syllabus doubts in plain language',
             'Escalates to a teacher when it is out of depth',
@@ -160,8 +145,6 @@ ${commonRules(a)}`,
         title: 'Study Mentor',
         tagline: 'Weekly check-in call that keeps a student on track between classes.',
         audience: 'Outbound · students',
-        icon: Compass,
-        accent: 'info',
         bullets: [
             'Asks what got done and what slipped',
             'Agrees one concrete goal for the week',
@@ -226,8 +209,6 @@ ${commonRules(a)}`,
         title: 'Parent Update',
         tagline: 'Calls parents with an honest progress update — and listens to their concerns.',
         audience: 'Outbound · parents',
-        icon: Users,
-        accent: 'success',
         bullets: [
             'Shares attendance, tests and effort in plain words',
             'Captures the parent’s worry in their own words',
@@ -295,8 +276,6 @@ ${commonRules(a)}`,
         title: 'Admissions Counsellor',
         tagline: 'Calls new enquiries, qualifies them, and books the demo or campus visit.',
         audience: 'Outbound · leads',
-        icon: Sparkle,
-        accent: 'warning',
         bullets: [
             'Qualifies class, goal, budget and timeline',
             'Handles the usual objections without pushing',
@@ -375,8 +354,6 @@ ${commonRules(a)}`,
         title: 'Fee Reminder',
         tagline: 'Reminds families about a due instalment — politely, and without nagging.',
         audience: 'Outbound · parents',
-        icon: CurrencyInr,
-        accent: 'danger',
         bullets: [
             'States the amount and due date clearly',
             'Offers the payment link or instalment option',
@@ -451,8 +428,6 @@ ${commonRules(a)}`,
         title: 'Re-engagement',
         tagline: 'Calls learners who have gone quiet and finds out what actually happened.',
         audience: 'Outbound · dormant learners',
-        icon: HandHeart,
-        accent: 'primary',
         bullets: [
             'Opens without guilt-tripping',
             'Digs for the real reason they stopped',
@@ -509,40 +484,3 @@ ${commonRules(a)}`,
             `Hi, main ${a.institute} se bol rahi hoon — kaafi din se aapki classes miss ho rahi hain, sab theek hai?`,
     },
 ];
-
-/** Card chrome per accent — kept here so the gallery stays presentational. */
-export const ACCENT_CLASSES: Record<
-    UseCaseAccent,
-    { border: string; iconBg: string; iconText: string; bubble: string }
-> = {
-    primary: {
-        border: 'hover:border-primary-300',
-        iconBg: 'bg-primary-50',
-        iconText: 'text-primary-500',
-        bubble: 'bg-primary-50 text-primary-500',
-    },
-    success: {
-        border: 'hover:border-success-300',
-        iconBg: 'bg-success-50',
-        iconText: 'text-success-600',
-        bubble: 'bg-success-50 text-success-600',
-    },
-    info: {
-        border: 'hover:border-info-300',
-        iconBg: 'bg-info-50',
-        iconText: 'text-info-600',
-        bubble: 'bg-info-50 text-info-600',
-    },
-    warning: {
-        border: 'hover:border-warning-300',
-        iconBg: 'bg-warning-50',
-        iconText: 'text-warning-600',
-        bubble: 'bg-warning-50 text-warning-600',
-    },
-    danger: {
-        border: 'hover:border-danger-300',
-        iconBg: 'bg-danger-50',
-        iconText: 'text-danger-600',
-        bubble: 'bg-danger-50 text-danger-600',
-    },
-};

@@ -123,10 +123,10 @@ const QuizQuestionDialogAddPreview = ({
     return (
         <Dialog open={previewQuestionDialog} onOpenChange={setPreviewQuestionDialog}>
             <DialogContent className="no-scrollbar !m-0 flex h-full !w-full !max-w-full flex-col !gap-0 overflow-y-auto !rounded-none !p-0 [&>button]:hidden">
-                <div className="flex w-full items-center justify-between bg-primary-50">
-                    <h1 className="p-4 font-semibold text-primary-500">
+                <div className="flex w-full items-center justify-between border-b border-neutral-200">
+                    <h2 className="p-4 text-title text-neutral-900">
                         {variantTitle || t('defaultTitle')}
-                    </h1>
+                    </h2>
                     <div className="mr-4 flex items-center gap-2">
                         <MyButton
                             type="button"

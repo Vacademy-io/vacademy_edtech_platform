@@ -83,7 +83,7 @@ export const FolderBrowserPreview: React.FC<{ props: any }> = ({ props }) => {
     if (!libraryId) {
         return (
             <Shell align={props.align} title={props.title} subtitle={props.subtitle}>
-                <div className="rounded-xl border border-dashed border-catalogue-border p-8 text-center text-sm text-catalogue-text-muted">
+                <div className="border-catalogue-border p-8 text-center text-sm text-catalogue-text-muted">
                     Pick a folder library in this section&apos;s properties (or create one with the Folders button).
                 </div>
             </Shell>
@@ -103,7 +103,7 @@ export const FolderBrowserPreview: React.FC<{ props: any }> = ({ props }) => {
     if (isError || !tree) {
         return (
             <Shell align={props.align} title={props.title} subtitle={props.subtitle}>
-                <div className="rounded-xl border border-dashed border-catalogue-border p-8 text-center text-sm text-catalogue-text-muted">
+                <div className="border-catalogue-border p-8 text-center text-sm text-catalogue-text-muted">
                     This folder library could not be loaded — it may have been deleted. Pick another one.
                 </div>
             </Shell>
@@ -131,7 +131,7 @@ export const FolderBrowserPreview: React.FC<{ props: any }> = ({ props }) => {
     if (items.length === 0) {
         return (
             <Shell align={props.align} title={props.title} subtitle={props.subtitle}>
-                <div className="rounded-xl border border-dashed border-catalogue-border p-8 text-center text-sm text-catalogue-text-muted">
+                <div className="border-catalogue-border p-8 text-center text-sm text-catalogue-text-muted">
                     {props.rootFolderId
                         ? 'The start folder is hidden, empty or deleted, so students see nothing here. Pick another start folder or open the folder manager.'
                         : 'Nothing in this library is visible to students yet. Open the folder manager to add folders and product pages.'}
@@ -146,9 +146,9 @@ export const FolderBrowserPreview: React.FC<{ props: any }> = ({ props }) => {
         ) : (
             <div className="flex size-full items-center justify-center text-catalogue-text-muted">
                 {n.node_type === 'FOLDER' ? (
-                    <Folder className="size-8 opacity-60" weight="duotone" />
+                    <Folder className="size-8 opacity-60" />
                 ) : (
-                    <ShoppingCartSimple className="size-8 opacity-60" weight="duotone" />
+                    <ShoppingCartSimple className="size-8 opacity-60" />
                 )}
             </div>
         );

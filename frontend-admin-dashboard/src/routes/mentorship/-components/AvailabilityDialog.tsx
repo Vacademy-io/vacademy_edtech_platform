@@ -244,7 +244,7 @@ export function AvailabilityDialog({ instituteId, open, onOpenChange }: Availabi
             }
         >
             {isLoading ? (
-                <div className="py-8 text-center text-body text-neutral-400">
+                <div className="py-8 text-center text-body text-neutral-500">
                     {t('loading')}
                 </div>
             ) : (
@@ -259,10 +259,10 @@ export function AvailabilityDialog({ instituteId, open, onOpenChange }: Availabi
                     )}
 
                     <div>
-                        <div className="mb-1 text-caption font-semibold uppercase tracking-wide text-neutral-400">
+                        <div className="mb-1 text-caption font-medium text-neutral-500">
                             {t('location.heading')}
                         </div>
-                        <p className="mb-2 text-caption text-neutral-400">
+                        <p className="mb-2 text-caption text-neutral-500">
                             {t('location.description')}
                         </p>
                         <Select
@@ -299,10 +299,10 @@ export function AvailabilityDialog({ instituteId, open, onOpenChange }: Availabi
                     </div>
 
                     <div>
-                        <div className="mb-1 text-caption font-semibold uppercase tracking-wide text-neutral-400">
+                        <div className="mb-1 text-caption font-medium text-neutral-500">
                             {t('weeklyHours.heading')}
                         </div>
-                        <p className="mb-2 text-caption text-neutral-400">
+                        <p className="mb-2 text-caption text-neutral-500">
                             {t('weeklyHours.description')}
                         </p>
                         <div className="flex flex-col gap-2">
@@ -311,7 +311,7 @@ export function AvailabilityDialog({ instituteId, open, onOpenChange }: Availabi
                                 return (
                                     <div key={d.key} className="flex items-center gap-3">
                                         <div className="flex w-32 items-center gap-2">
-                                            <Switch
+                                            <Switch aria-label={d.label}
                                                 checked={r.enabled}
                                                 onCheckedChange={(v) => setDay(d.key, { enabled: v })}
                                             />
@@ -327,7 +327,7 @@ export function AvailabilityDialog({ instituteId, open, onOpenChange }: Availabi
                                                     }
                                                     className="w-32"
                                                 />
-                                                <span className="text-caption text-neutral-400">
+                                                <span className="text-caption text-neutral-500">
                                                     {t('to')}
                                                 </span>
                                                 <Input
@@ -338,7 +338,7 @@ export function AvailabilityDialog({ instituteId, open, onOpenChange }: Availabi
                                                 />
                                             </div>
                                         ) : (
-                                            <span className="text-caption text-neutral-400">
+                                            <span className="text-caption text-neutral-500">
                                                 {t('unavailable')}
                                             </span>
                                         )}
@@ -350,7 +350,7 @@ export function AvailabilityDialog({ instituteId, open, onOpenChange }: Availabi
 
                     <div>
                         <div className="mb-1 flex items-center justify-between">
-                            <span className="text-caption font-semibold uppercase tracking-wide text-neutral-400">
+                            <span className="text-caption font-medium text-neutral-500">
                                 {t('overrides.heading')}
                             </span>
                             <MyButton
@@ -363,11 +363,11 @@ export function AvailabilityDialog({ instituteId, open, onOpenChange }: Availabi
                                 <Plus size={14} /> {t('overrides.addDate')}
                             </MyButton>
                         </div>
-                        <p className="mb-2 text-caption text-neutral-400">
+                        <p className="mb-2 text-caption text-neutral-500">
                             {t('overrides.description')}
                         </p>
                         {overrides.length === 0 ? (
-                            <p className="text-caption text-neutral-400">{t('overrides.empty')}</p>
+                            <p className="text-caption text-neutral-500">{t('overrides.empty')}</p>
                         ) : (
                             <div className="flex flex-col gap-2">
                                 {overrides.map((o) => (
@@ -410,7 +410,7 @@ export function AvailabilityDialog({ instituteId, open, onOpenChange }: Availabi
                                                     }
                                                     className="w-28"
                                                 />
-                                                <span className="text-caption text-neutral-400">
+                                                <span className="text-caption text-neutral-500">
                                                     {t('to')}
                                                 </span>
                                                 <Input
@@ -442,10 +442,10 @@ export function AvailabilityDialog({ instituteId, open, onOpenChange }: Availabi
                     </div>
 
                     <div>
-                        <div className="mb-1 text-caption font-semibold uppercase tracking-wide text-neutral-400">
+                        <div className="mb-1 text-caption font-medium text-neutral-500">
                             {t('sessionSettings.heading')}
                         </div>
-                        <p className="mb-2 text-caption text-neutral-400">
+                        <p className="mb-2 text-caption text-neutral-500">
                             {t('sessionSettings.description')}
                         </p>
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -457,7 +457,7 @@ export function AvailabilityDialog({ instituteId, open, onOpenChange }: Availabi
                                     value={String(duration)}
                                     onValueChange={(v) => setDuration(Number(v))}
                                 >
-                                    <SelectTrigger className="mt-1">
+                                    <SelectTrigger aria-label={t('sessionSettings.defaultDuration')} className="mt-1">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -473,7 +473,7 @@ export function AvailabilityDialog({ instituteId, open, onOpenChange }: Availabi
                                 <Label className="text-caption text-neutral-600">
                                     {t('sessionSettings.minimumNotice')}
                                 </Label>
-                                <Input
+                                <Input aria-label={t('sessionSettings.minimumNotice')}
                                     type="number"
                                     min={0}
                                     value={minNoticeHours}
@@ -485,7 +485,7 @@ export function AvailabilityDialog({ instituteId, open, onOpenChange }: Availabi
                                 <Label className="text-caption text-neutral-600">
                                     {t('sessionSettings.bufferBefore')}
                                 </Label>
-                                <Input
+                                <Input aria-label={t('sessionSettings.bufferBefore')}
                                     type="number"
                                     min={0}
                                     value={bufferBefore}
@@ -497,7 +497,7 @@ export function AvailabilityDialog({ instituteId, open, onOpenChange }: Availabi
                                 <Label className="text-caption text-neutral-600">
                                     {t('sessionSettings.bufferAfter')}
                                 </Label>
-                                <Input
+                                <Input aria-label={t('sessionSettings.bufferAfter')}
                                     type="number"
                                     min={0}
                                     value={bufferAfter}
@@ -509,7 +509,7 @@ export function AvailabilityDialog({ instituteId, open, onOpenChange }: Availabi
                                 <Label className="text-caption text-neutral-600">
                                     {t('sessionSettings.bookingHorizon')}
                                 </Label>
-                                <Input
+                                <Input aria-label={t('sessionSettings.bookingHorizon')}
                                     type="number"
                                     min={1}
                                     value={horizonDays}
@@ -522,7 +522,7 @@ export function AvailabilityDialog({ instituteId, open, onOpenChange }: Availabi
 
                     <div>
                         <div className="mb-1 flex items-center justify-between">
-                            <span className="text-caption font-semibold uppercase tracking-wide text-neutral-400">
+                            <span className="text-caption font-medium text-neutral-500">
                                 {t('sessionTypes.heading')}
                             </span>
                             <MyButton
@@ -535,11 +535,11 @@ export function AvailabilityDialog({ instituteId, open, onOpenChange }: Availabi
                                 <Plus size={14} /> {t('sessionTypes.addType')}
                             </MyButton>
                         </div>
-                        <p className="mb-2 text-caption text-neutral-400">
+                        <p className="mb-2 text-caption text-neutral-500">
                             {t('sessionTypes.description')}
                         </p>
                         {sessionTypes.length === 0 ? (
-                            <p className="text-caption text-neutral-400">
+                            <p className="text-caption text-neutral-500">
                                 {t('sessionTypes.empty')}
                             </p>
                         ) : (

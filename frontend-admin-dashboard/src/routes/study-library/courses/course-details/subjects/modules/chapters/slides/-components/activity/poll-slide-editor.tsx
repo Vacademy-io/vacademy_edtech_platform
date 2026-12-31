@@ -178,7 +178,7 @@ export function PollSlideEditor({ slide, isEditable }: { slide: Slide; isEditabl
     return (
         <ActivityShell
             slideId={slide.id}
-            icon={<ChartBar size={20} weight="duotone" aria-hidden />}
+            icon={<ChartBar size={20} aria-hidden />}
             title={t('poll.title')}
             json={json}
             userEdited={userEdited}

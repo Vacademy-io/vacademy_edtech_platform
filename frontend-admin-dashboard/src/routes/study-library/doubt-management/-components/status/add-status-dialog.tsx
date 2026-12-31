@@ -127,7 +127,7 @@ export const AddStatusDialog = ({
                     />
                 </div>
                 {label.trim() && (
-                    <p className="text-caption text-neutral-400">
+                    <p className="text-caption text-neutral-500">
                         {t('addStatus.keyHint', { key: statusKeyFromLabel(label) })}
                     </p>
                 )}

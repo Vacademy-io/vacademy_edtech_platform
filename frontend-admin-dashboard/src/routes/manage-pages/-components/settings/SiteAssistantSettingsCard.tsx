@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowSquareOut, Plus, Sparkle, X } from '@phosphor-icons/react';
+import { ArrowSquareOut, Plus, X } from '@phosphor-icons/react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -150,7 +150,6 @@ export const SiteAssistantSettingsCard = ({
         <div className="space-y-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
             <div className="flex items-center justify-between gap-3">
                 <h4 className="flex items-center gap-1.5 font-medium text-neutral-700">
-                    <Sparkle className="size-4 text-primary-500" weight="fill" />
                     Site Assistant
                 </h4>
                 <Switch
@@ -189,7 +188,7 @@ export const SiteAssistantSettingsCard = ({
             {/* ── Look and voice ── */}
             <SubHeading title="Look and voice" />
             <div>
-                <Label htmlFor="sa-name" className="text-xs">
+                <Label htmlFor="sa-name" className="text-caption text-neutral-600">
                     Name
                 </Label>
                 <Input
@@ -206,7 +205,7 @@ export const SiteAssistantSettingsCard = ({
                 onChange={(url) => set({ avatarUrl: url || null })}
             />
             <div>
-                <Label htmlFor="sa-greeting" className="text-xs">
+                <Label htmlFor="sa-greeting" className="text-caption text-neutral-600">
                     First message
                 </Label>
                 <Textarea
@@ -219,7 +218,7 @@ export const SiteAssistantSettingsCard = ({
                 />
             </div>
             <div>
-                <Label htmlFor="sa-persona" className="text-xs">
+                <Label htmlFor="sa-persona" className="text-caption text-neutral-600">
                     Tone of voice
                 </Label>
                 <select
@@ -317,7 +316,7 @@ export const SiteAssistantSettingsCard = ({
             {/* ── Where it shows ── */}
             <SubHeading title="Where it shows" hint="Never on login or checkout pages." />
             <div>
-                <Label htmlFor="sa-placement" className="text-xs">
+                <Label htmlFor="sa-placement" className="text-caption text-neutral-600">
                     Pages
                 </Label>
                 <select
@@ -363,7 +362,7 @@ export const SiteAssistantSettingsCard = ({
                                 }
                             />
                             {r.title}
-                            <span className="text-neutral-400">{r.route}</span>
+                            <span className="text-neutral-500">{r.route}</span>
                         </label>
                     ))}
                     {routes.length > 0 && placementRoutes.length === 0 && (
@@ -374,7 +373,7 @@ export const SiteAssistantSettingsCard = ({
                 </div>
             )}
             <div>
-                <Label htmlFor="sa-position" className="text-xs">
+                <Label htmlFor="sa-position" className="text-caption text-neutral-600">
                     Button position
                 </Label>
                 <select
@@ -414,14 +413,14 @@ export const SiteAssistantSettingsCard = ({
                         />
                         <span>
                             <span className="font-medium text-neutral-700">{k.label}</span>
-                            <span className="block text-neutral-400">{k.hint}</span>
+                            <span className="block text-neutral-500">{k.hint}</span>
                         </span>
                     </label>
                 ))}
             </div>
             <div>
                 <p className="text-xs font-medium text-neutral-700">Knowledge bases</p>
-                <p className="text-caption text-neutral-400">
+                <p className="text-caption text-neutral-500">
                     Documents you uploaded under Knowledge Base, e.g. a prospectus or a sitemap of
                     your own website.
                 </p>
@@ -473,7 +472,10 @@ export const SiteAssistantSettingsCard = ({
                     </p>
                     {streams.map((s) => (
                         <div key={s.slug}>
-                            <Label htmlFor={`sa-stream-${s.slug}`} className="text-caption">
+                            <Label
+                                htmlFor={`sa-stream-${s.slug}`}
+                                className="text-caption text-neutral-600"
+                            >
                                 {s.label}
                             </Label>
                             <select
@@ -494,7 +496,7 @@ export const SiteAssistantSettingsCard = ({
                 </div>
             )}
             <div>
-                <Label htmlFor="sa-consent" className="text-xs">
+                <Label htmlFor="sa-consent" className="text-caption text-neutral-600">
                     Consent text (optional)
                 </Label>
                 <Textarea
@@ -520,7 +522,7 @@ export const SiteAssistantSettingsCard = ({
             />
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <div>
-                    <Label htmlFor="sa-support-email" className="text-xs">
+                    <Label htmlFor="sa-support-email" className="text-caption text-neutral-600">
                         Support email
                     </Label>
                     <Input
@@ -532,7 +534,7 @@ export const SiteAssistantSettingsCard = ({
                     />
                 </div>
                 <div>
-                    <Label htmlFor="sa-support-phone" className="text-xs">
+                    <Label htmlFor="sa-support-phone" className="text-caption text-neutral-600">
                         Support phone
                     </Label>
                     <Input
@@ -544,7 +546,7 @@ export const SiteAssistantSettingsCard = ({
                     />
                 </div>
                 <div>
-                    <Label htmlFor="sa-support-whatsapp" className="text-xs">
+                    <Label htmlFor="sa-support-whatsapp" className="text-caption text-neutral-600">
                         WhatsApp number
                     </Label>
                     <Input
@@ -556,7 +558,7 @@ export const SiteAssistantSettingsCard = ({
                     />
                 </div>
                 <div>
-                    <Label htmlFor="sa-support-login" className="text-xs">
+                    <Label htmlFor="sa-support-login" className="text-caption text-neutral-600">
                         Login page link
                     </Label>
                     <Input
@@ -576,7 +578,7 @@ export const SiteAssistantSettingsCard = ({
                         onChange(patchNested(value, 'leads', { supportCampaignId: id || null }))
                     }
                 />
-                <p className="text-caption text-neutral-400">
+                <p className="text-caption text-neutral-500">
                     When a learner asks for help and leaves their number, it goes to this list with
                     a summary of the chat. Pick a list with a counsellor pool so someone is assigned
                     to call back.
@@ -589,7 +591,7 @@ export const SiteAssistantSettingsCard = ({
                 hint="The most answers per day for this site (1 credit each). When it is reached, visitors see your contact details instead."
             />
             <div>
-                <Label htmlFor="sa-daily-cap" className="text-xs">
+                <Label htmlFor="sa-daily-cap" className="text-caption text-neutral-600">
                     Answers per day
                 </Label>
                 <Input
@@ -626,7 +628,7 @@ export const SiteAssistantSettingsCard = ({
                 />
             </div>
             {value?.embed?.enabled && (
-                <p className="text-caption text-neutral-400">
+                <p className="text-caption text-neutral-500">
                     Copy the snippet from Site Assistant → Embed, after you publish.
                 </p>
             )}

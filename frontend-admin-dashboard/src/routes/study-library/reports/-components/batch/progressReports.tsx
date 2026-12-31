@@ -264,7 +264,7 @@ export default function ProgressReports({
             className="h-9 px-4 text-body"
             disable={isExportingPdf === result.batchId}
         >
-            <Export className="me-1.5 size-4" />
+            <Export className="size-4" />
             {isExportingPdf === result.batchId ? t('report.exporting') : t('report.exportPdf')}
         </MyButton>
     );
@@ -273,7 +273,7 @@ export default function ProgressReports({
         <div className="space-y-6">
             {/* Filter card — hidden when the batch is already scoped by the parent */}
             {!isBatchFixed && (
-                <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
+                <div className="rounded-lg border border-neutral-200 bg-white p-4">
                     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                         <BatchMultiSelect
                             selected={selectedBatches}
@@ -301,9 +301,9 @@ export default function ProgressReports({
             {appliedBatchIds.length > 0 && !isPending && (
                 <div className="space-y-6">
                     {/* Report Header */}
-                    <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
+                    <div className="rounded-lg border border-neutral-200 bg-white p-4">
                         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                            <h3 className="text-subtitle font-semibold text-primary-600">
+                            <h3 className="text-title text-neutral-900">
                                 {isMulti
                                     ? t('report.multiBatchTitle', {
                                           count: results.length,
@@ -319,7 +319,7 @@ export default function ProgressReports({
                                     className="h-9 px-4 text-body"
                                     disable={isExportingCsv}
                                 >
-                                    <FileCsv className="me-1.5 size-4" />
+                                    <FileCsv className="size-4" />
                                     {isExportingCsv ? t('report.exporting') : t('report.exportCsv')}
                                 </MyButton>
                             </div>
@@ -348,17 +348,17 @@ export default function ProgressReports({
                         return (
                             <div
                                 key={result.batchId}
-                                className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm"
+                                className="rounded-lg border border-neutral-200 bg-white p-4"
                             >
                                 <div className="space-y-4">
                                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                         <div className="flex flex-wrap items-center gap-2">
                                             {isMulti && (
-                                                <span className="rounded-md bg-primary-50 px-2 py-1 text-caption font-semibold uppercase tracking-wide text-primary-500">
+                                                <span className="text-caption capitalize text-neutral-600">
                                                     {batchTerm}
                                                 </span>
                                             )}
-                                            <h4 className="text-body font-semibold text-primary-600">
+                                            <h4 className="text-body font-semibold text-neutral-900">
                                                 {isMulti
                                                     ? blockTitle(result)
                                                     : t('report.subjectWiseOverview', {

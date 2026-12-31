@@ -12,19 +12,13 @@ import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import {
-    MagnifyingGlass,
-    User,
-    UsersThree,
     ChatCircleText,
     ArrowsClockwise,
-    Crown,
     ChartLineUp,
     Phone,
-    SquaresFour,
-    List as ListIcon,
-    Sparkle,
     Target,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { CounsellorLeadsTab } from './-components/CounsellorLeadsTab';
 import { CounsellorActivityTab } from './-components/CounsellorActivityTab';
 import { CounsellorCallsTab } from './-components/CounsellorCallsTab';
@@ -56,6 +50,14 @@ import { TargetProgress } from './-components/targets/target-progress';
 import { TargetsSettingsDialog } from './-components/targets/targets-settings-dialog';
 import { CounsellorTargetsTab } from './-components/targets/counsellor-targets-tab';
 import type { TargetProgressItem } from './-services/counsellor-target-services';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Segmented } from '@/components/design-system/segmented';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { Skeleton } from '@/components/ui/skeleton';
+import { MyButton } from '@/components/design-system/button';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { SearchField } from '@/components/design-system/search-field';
+import { Initials } from '@/components/design-system/initials';
 
 export const Route = createLazyFileRoute('/counsellors/')({
     component: RouteComponent,
@@ -88,6 +90,7 @@ export function CounsellorsRouteWrapper() {
     if (!isCounsellorsPageEnabled()) {
         return (
             <FeatureDisabledNotice
+                pageTitle={t('header.titleFallback')}
                 title={t('featureDisabled.title')}
                 settingsLabel={t('featureDisabled.settingsLabel')}
             />
@@ -415,38 +418,28 @@ export function WorkbenchPage() {
 
     if (!instituteId) return null;
 
-    // Stat chips count over ALL counsellors, not just the current page.
-    // Fall back to current page values until the all-candidates query
-    // resolves, so the chips don't flash zeros on first load.
+    // The team numbers count ALL counsellors, not just the current page. Until the
+    // all-candidates query resolves, the page's own rows stand in for them.
     const statSource = candidates.length > 0 ? candidates : counsellors;
-    const activeCount = statSource.filter((c) => c.is_active).length;
-    const totalOpenLeads = statSource.reduce((sum, c) => sum + c.open_leads_count, 0);
 
     return (
         <LayoutContainer>
-            {/* ── Page header ────────────────────────────────────── */}
-            <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-                <div>
-                    <div className="text-caption text-neutral-500">
-                        {teamQuery.data?.ancestor_names?.join(' › ') ||
-                            t('header.breadcrumbFallback')}
-                    </div>
-                    <h1 className="text-h1 font-medium text-neutral-900">
-                        {teamQuery.data?.team_name ?? t('header.titleFallback')}
-                    </h1>
-                    <p className="mt-1 text-subtitle text-neutral-500">{t('header.subtitle')}</p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                    <StatChip icon={UsersThree} label={t('stats.counsellors')} value={totalCounsellors} />
-                    <StatChip icon={Crown} label={t('stats.active')} value={activeCount} tone="success" />
-                    <StatChip
-                        icon={ChatCircleText}
-                        label={t('stats.assignedLeads')}
-                        value={totalOpenLeads}
-                        tone="primary"
-                    />
-                </div>
-            </div>
+            <PageHeader
+                title={teamQuery.data?.team_name ?? t('header.titleFallback')}
+                description={teamQuery.data?.ancestor_names?.join(' › ') || t('header.subtitle')}
+                actions={
+                    <MyButton
+                        type="button"
+                        buttonType="secondary"
+                        scale="medium"
+                        onClick={() => setTargetsDialogOpen(true)}
+                    >
+                        <Target size={16} />
+                        {t('targets.setTargets')}
+                    </MyButton>
+                }
+                className="mb-5"
+            />
 
             {/* Summary header. */}
             <CounsellorsEnhancedHeader counsellors={statSource} />
@@ -454,90 +447,56 @@ export function WorkbenchPage() {
 
             {/* ── Search + filter bar ────────────────────────────── */}
             <div className="mb-4 flex flex-wrap items-center gap-3">
-                <div className="relative min-w-64 flex-1 sm:flex-none">
-                    <MagnifyingGlass
-                        size={16}
-                        className="absolute start-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                    />
-                    <input
-                        className="w-full rounded-md border border-neutral-300 py-2 ps-9 pe-3 text-body"
-                        placeholder={t('search.placeholder')}
-                        value={searchInput}
-                        onChange={(e) => setSearchInput(e.target.value)}
-                    />
-                </div>
-                <div className="flex overflow-hidden rounded-md border border-neutral-300">
-                    {(['all', 'active', 'inactive'] as StatusFilter[]).map((s) => (
-                        <button
-                            key={s}
-                            type="button"
-                            onClick={() => setStatusFilter(s)}
-                            className={cn(
-                                'px-3 py-1.5 text-caption font-medium capitalize',
-                                statusFilter === s
-                                    ? 'bg-primary-500 text-white'
-                                    : 'bg-white text-neutral-700 hover:bg-neutral-50'
-                            )}
-                        >
-                            {t(`statusFilter.${s}`)}
-                        </button>
-                    ))}
-                </div>
+                <SearchField
+                    placeholder={t('search.placeholder')}
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                />
+                <Segmented
+                    label={t('viewMode.statusLabel', { defaultValue: 'Status' })}
+                    value={statusFilter}
+                    onChange={setStatusFilter}
+                    options={(['all', 'active', 'inactive'] as StatusFilter[]).map((value) => ({
+                        value,
+                        label: t(`statusFilter.${value}`),
+                    }))}
+                />
                 <TargetPeriodSelector value={targetPeriod} onChange={setTargetPeriod} />
-                <button
-                    type="button"
-                    onClick={() => setTargetsDialogOpen(true)}
-                    className="flex items-center gap-1.5 rounded-md border border-primary-300 bg-primary-50 px-3 py-1.5 text-caption font-medium text-primary-700 hover:bg-primary-100"
-                >
-                    <Target size={14} /> {t('targets.setTargets')}
-                </button>
-                <div
-                    className="ms-auto flex overflow-hidden rounded-md border border-neutral-300"
-                    role="group"
-                    aria-label={t('viewMode.ariaLabel')}
-                >
-                    <button
-                        type="button"
-                        onClick={() => changeViewMode('cards')}
-                        title={t('viewMode.cardTitle')}
-                        aria-pressed={viewMode === 'cards'}
-                        className={cn(
-                            'flex items-center gap-1.5 px-3 py-1.5 text-caption font-medium',
-                            viewMode === 'cards'
-                                ? 'bg-primary-500 text-white'
-                                : 'bg-white text-neutral-700 hover:bg-neutral-50'
-                        )}
-                    >
-                        <SquaresFour size={14} /> {t('viewMode.cards')}
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => changeViewMode('list')}
-                        title={t('viewMode.listTitle')}
-                        aria-pressed={viewMode === 'list'}
-                        className={cn(
-                            'flex items-center gap-1.5 px-3 py-1.5 text-caption font-medium',
-                            viewMode === 'list'
-                                ? 'bg-primary-500 text-white'
-                                : 'bg-white text-neutral-700 hover:bg-neutral-50'
-                        )}
-                    >
-                        <ListIcon size={14} /> {t('viewMode.list')}
-                    </button>
-                </div>
+                <Segmented
+                    className="ms-auto"
+                    label={t('viewMode.ariaLabel')}
+                    value={viewMode}
+                    onChange={changeViewMode}
+                    options={[
+                        {
+                            value: 'cards',
+                            label: t('viewMode.cards'),
+                            title: t('viewMode.cardTitle'),
+                        },
+                        {
+                            value: 'list',
+                            label: t('viewMode.list'),
+                            title: t('viewMode.listTitle'),
+                        },
+                    ]}
+                />
             </div>
 
             {/* ── Counsellor cards grid ──────────────────────────── */}
             {counsellorsQuery.isLoading ? (
-                <div className="rounded-md border border-neutral-200 bg-white p-8 text-center text-subtitle text-neutral-500">
-                    {t('list.loading')}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    {Array.from({ length: 8 }, (_, i) => (
+                        <Skeleton key={i} className="h-56 rounded-xl" />
+                    ))}
                 </div>
             ) : counsellors.length === 0 ? (
-                <div className="rounded-md border border-neutral-200 bg-white p-8 text-center text-subtitle text-neutral-500">
-                    {totalCounsellors === 0 && !search && statusFilter === 'all'
-                        ? t('list.emptyTeam')
-                        : t('list.emptyFiltered')}
-                </div>
+                <EmptyState
+                    title={
+                        totalCounsellors === 0 && !search && statusFilter === 'all'
+                            ? t('list.emptyTeam')
+                            : t('list.emptyFiltered')
+                    }
+                />
             ) : viewMode === 'list' ? (
                 <CounsellorTable
                     counsellors={counsellors}
@@ -660,36 +619,6 @@ export function WorkbenchPage() {
     );
 }
 
-// ─── Stat chip ────────────────────────────────────────────────
-
-function StatChip({
-    icon: Icon,
-    label,
-    value,
-    tone = 'neutral',
-}: {
-    icon: typeof UsersThree;
-    label: string;
-    value: number;
-    tone?: 'neutral' | 'primary' | 'success';
-}) {
-    const toneClass =
-        tone === 'primary'
-            ? 'bg-primary-50 text-primary-700'
-            : tone === 'success'
-              ? 'bg-success-50 text-success-700'
-              : 'bg-neutral-100 text-neutral-700';
-    return (
-        <div className={`flex items-center gap-2 rounded-full px-3 py-1.5 ${toneClass}`}>
-            <Icon size={16} />
-            <span className="text-caption">
-                <span className="font-semibold">{value}</span>{' '}
-                <span className="opacity-70">{label}</span>
-            </span>
-        </div>
-    );
-}
-
 // ─── Counsellor card ──────────────────────────────────────────
 
 function CounsellorCard({
@@ -721,19 +650,16 @@ function CounsellorCard({
             type="button"
             onClick={onOpen}
             className={cn(
-                'group relative flex flex-col items-stretch overflow-hidden rounded-xl border bg-white text-left shadow-sm transition-all hover:border-primary-300 hover:shadow-md',
+                'group relative flex flex-col items-stretch overflow-hidden rounded-xl border bg-white text-start transition-colors hover:border-primary-300',
                 counsellor.is_active ? 'border-neutral-200' : 'border-neutral-200 opacity-75'
             )}
         >
-            <div
-                className={cn('h-1', counsellor.is_active ? 'bg-primary-500' : 'bg-neutral-300')}
-            />
             <div className="flex items-start gap-3 px-4 py-3">
                 <Avatar name={name} large />
                 <div className="min-w-0 flex-1 leading-tight">
                     <div className="truncate text-body font-semibold text-neutral-900">{name}</div>
                     {counsellor.role_label ? (
-                        <div className="truncate text-caption italic text-neutral-700">
+                        <div className="truncate text-caption text-neutral-500">
                             {counsellor.role_label}
                         </div>
                     ) : (
@@ -751,7 +677,7 @@ function CounsellorCard({
                 />
             </div>
 
-            <div className="grid grid-cols-2 gap-3 border-t border-neutral-100 bg-neutral-50 px-4 py-2.5 text-caption">
+            <div className="grid grid-cols-2 gap-3 border-t border-neutral-100 px-4 py-2.5 text-caption">
                 <div>
                     <div className="text-neutral-500">{t('card.assignedLeads')}</div>
                     <div className="text-body font-semibold text-neutral-900">
@@ -857,33 +783,33 @@ function CounsellorTable({
 }) {
     const { t } = useTranslation('counsellorsIndex');
     return (
-        <div className="overflow-auto rounded-md border border-neutral-200 bg-white">
-            <table className="w-full text-body">
-                <thead className="border-b border-neutral-200 bg-neutral-50 text-caption uppercase tracking-wide text-neutral-500">
-                    <tr>
-                        <th className="px-3 py-2.5 text-start">{t('table.colCounsellor')}</th>
-                        <th className="px-3 py-2.5 text-start">{t('table.colTeam')}</th>
-                        <th className="px-3 py-2.5 text-end">{t('table.colRating')}</th>
-                        <th className="px-3 py-2.5 text-end">{t('table.colAssignedLeads')}</th>
-                        <th className="px-3 py-2.5 text-start">{t('table.colTargets')}</th>
-                        <th className="px-3 py-2.5 text-start">{t('table.colStatus')}</th>
-                        <th className="px-3 py-2.5 text-end">{t('table.colActions')}</th>
-                    </tr>
-                </thead>
-                <tbody>
+        <div className="overflow-auto rounded-xl border border-neutral-200">
+            <Table>
+                <TableHeader className="bg-neutral-50">
+                    <TableRow>
+                        <TableHead>{t('table.colCounsellor')}</TableHead>
+                        <TableHead>{t('table.colTeam')}</TableHead>
+                        <TableHead className="text-end">{t('table.colRating')}</TableHead>
+                        <TableHead className="text-end">{t('table.colAssignedLeads')}</TableHead>
+                        <TableHead>{t('table.colTargets')}</TableHead>
+                        <TableHead>{t('table.colStatus')}</TableHead>
+                        <TableHead className="text-end">{t('table.colActions')}</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
                     {counsellors.map((c) => {
                         const name = c.full_name || t('card.unnamed');
                         const pending = statusPendingId === c.user_id;
                         return (
-                            <tr
+                            <TableRow
                                 key={c.user_id}
                                 className={cn(
-                                    'cursor-pointer border-t border-neutral-100 hover:bg-neutral-50',
+                                    'cursor-pointer',
                                     !c.is_active && 'opacity-75'
                                 )}
                                 onClick={() => onOpen(c.user_id)}
                             >
-                                <td className="px-3 py-2.5">
+                                <TableCell>
                                     <div className="flex items-center gap-2.5">
                                         <Avatar name={name} />
                                         <div className="min-w-0 leading-tight">
@@ -895,11 +821,11 @@ function CounsellorTable({
                                             </div>
                                         </div>
                                     </div>
-                                </td>
-                                <td className="px-3 py-2.5 text-neutral-700">
+                                </TableCell>
+                                <TableCell>
                                     {c.team_name ?? '—'}
-                                </td>
-                                <td className="px-3 py-2.5 text-right">
+                                </TableCell>
+                                <TableCell className="text-end">
                                     <span className="inline-flex">
                                         <CounsellorRatingBadge
                                             instituteId={instituteId}
@@ -907,18 +833,18 @@ function CounsellorTable({
                                             size="sm"
                                         />
                                     </span>
-                                </td>
-                                <td className="px-3 py-2.5 text-right text-body font-semibold text-neutral-900">
+                                </TableCell>
+                                <TableCell className="text-end font-semibold text-neutral-900">
                                     {c.open_leads_count}
-                                </td>
-                                <td className="min-w-44 px-3 py-2.5">
+                                </TableCell>
+                                <TableCell className="min-w-44">
                                     <TargetProgress
                                         items={progressByUser[c.user_id]}
                                         compact
                                         loading={progressLoading}
                                     />
-                                </td>
-                                <td className="px-3 py-2.5">
+                                </TableCell>
+                                <TableCell>
                                     <span
                                         className={cn(
                                             'inline-flex items-center gap-1.5 text-caption font-medium',
@@ -933,8 +859,8 @@ function CounsellorTable({
                                         />
                                         {c.is_active ? t('card.active') : t('card.inactive')}
                                     </span>
-                                </td>
-                                <td className="px-3 py-2.5 text-end">
+                                </TableCell>
+                                <TableCell className="text-end">
                                     {!c.is_active && c.open_leads_count > 0 && (
                                         <button
                                             type="button"
@@ -980,12 +906,12 @@ function CounsellorTable({
                                               ? t('card.markInactive')
                                               : t('card.markActive')}
                                     </button>
-                                </td>
-                            </tr>
+                                </TableCell>
+                            </TableRow>
                         );
                     })}
-                </tbody>
-            </table>
+                </TableBody>
+            </Table>
         </div>
     );
 }
@@ -1056,7 +982,7 @@ function DetailDrawer({
                         </TabsTrigger>
                         {callIntelligenceEnabled && (
                             <TabsTrigger value="coaching">
-                                <Sparkle size={14} className="me-1.5" /> {t('drawer.tabCoaching')}
+                                <AiMark size={14} className="me-1.5" /> {t('drawer.tabCoaching')}
                             </TabsTrigger>
                         )}
                         <TabsTrigger value="performance">
@@ -1120,16 +1046,5 @@ function DetailDrawer({
 // ─── Avatar ───────────────────────────────────────────────────
 
 function Avatar({ name, large = false }: { name: string; large?: boolean }) {
-    const initial = (name || '?').trim().slice(0, 1).toUpperCase();
-    return (
-        <div
-            className={cn(
-                'flex shrink-0 items-center justify-center rounded-full bg-primary-100 font-semibold text-primary-700',
-                large ? 'size-11 text-h3' : 'text-h4 size-9'
-            )}
-            aria-hidden="true"
-        >
-            {initial || <User size={16} />}
-        </div>
-    );
+    return <Initials name={name} className={large ? 'size-11 text-body' : undefined} />;
 }

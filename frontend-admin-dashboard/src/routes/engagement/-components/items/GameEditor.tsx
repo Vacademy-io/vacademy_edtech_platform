@@ -118,10 +118,8 @@ export function GameEditor({
     return (
         <div className="flex flex-col gap-4">
             {legacyDeck && legacyAction && (
-                <div className="flex flex-col gap-3 rounded-lg border border-info-200 bg-info-50 p-4 sm:flex-row sm:items-center">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-card text-info-600">
-                        <Cards size={22} aria-hidden />
-                    </span>
+                <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4 sm:flex-row sm:items-center">
+                    <Cards size={20} className="shrink-0 text-neutral-500" aria-hidden />
                     <div className="min-w-0 flex-1">
                         <p className="text-body font-semibold text-neutral-900">
                             {t('items.game.legacyTitle', { count: legacyDeck.cards.length })}
@@ -270,7 +268,7 @@ export function GameEditor({
                     <AlertDialogFooter>
                         <AlertDialogCancel>{t('items.cancel')}</AlertDialogCancel>
                         <AlertDialogAction
-                            className="gap-2 bg-primary-500 text-neutral-50 hover:bg-primary-400"
+                            className="gap-2 bg-primary-500 text-neutral-50 hover:bg-primary-solid-hover"
                             onClick={() => {
                                 setConfirmConvert(false);
                                 if (legacyDeck && legacyAction) legacyAction.run(legacyDeck);

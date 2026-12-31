@@ -10,7 +10,6 @@ import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { QRCodeSVG } from 'qrcode.react';
 import { toast } from 'sonner';
-import { ShieldCheck } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { clearDeviceTrust, SignInStepError, type SecondStepMethod } from '@/lib/auth/sign-in-step';
@@ -30,6 +29,7 @@ import {
     type SecondStepStatus,
     type TotpSetup,
 } from '@/lib/auth/second-step-settings';
+import { formatDateTime } from '@/lib/formatters';
 
 export const SECOND_STEP_STATUS_KEY = ['second-step', 'status'] as const;
 export const SECOND_STEP_DEVICES_KEY = ['second-step', 'devices'] as const;
@@ -95,15 +95,13 @@ export const messageOf = (failure: unknown): string => {
 const formatWhen = (value: string | null): string => {
     if (!value) return '—';
     const date = new Date(value);
-    return Number.isNaN(date.getTime())
-        ? '—'
-        : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    return Number.isNaN(date.getTime()) ? '—' : formatDateTime(date);
 };
 
 const failed = (text: string) => () => toast.error(text);
 
 const codeInputClass =
-    'w-48 rounded-md border border-neutral-300 px-3 py-2 text-center text-body tracking-widest outline-none focus:border-primary-500';
+    'w-48 rounded-md border border-neutral-300 px-3 py-2 text-center text-body outline-none focus:border-primary-500';
 
 function Row({ title, hint, children }: { title: string; hint: string; children?: ReactNode }) {
     return (
@@ -584,8 +582,7 @@ export function SignInSecurityPanel({ status }: { status: SecondStepStatus }) {
             className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-white p-4"
             data-section="sign-in-security"
         >
-            <h3 className="flex items-center gap-2 text-subtitle font-semibold text-neutral-700">
-                <ShieldCheck className="size-5 text-primary-500" />
+            <h3 className="flex items-center gap-2 text-title text-neutral-900">
                 Sign-in security
             </h3>
             {codes && <ShowCodes codes={codes} onDone={() => setCodes(null)} />}

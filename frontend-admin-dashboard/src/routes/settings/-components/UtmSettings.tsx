@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -17,6 +16,8 @@ import {
     fetchUtmSettings,
     saveUtmSettings,
 } from '@/services/utm-settings';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
 
 /** Pages an admin most often tags that have no share menu of their own. */
 const ANY_PAGE_PRESETS = [
@@ -94,26 +95,22 @@ export default function UtmSettings() {
     };
 
     if (isLoading) {
-        return <div className="p-6 text-sm text-muted-foreground">{t('loading')}</div>;
+        return <div className="text-sm text-muted-foreground">{t('loading')}</div>;
     }
 
     return (
-        <div className="space-y-6 p-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('utm.card.title')}</CardTitle>
-                    <CardDescription>{t('utm.card.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-5">
-                    <div className="flex items-center gap-3">
+        <div className="space-y-6">
+            <PageHeader title={t('utm.card.title')} description={t('utm.card.description')} />
+<SectionCard bodyClassName="space-y-5">
+                    <div className="flex items-center justify-between gap-4">
+                        <Label htmlFor="utm-enabled" className="cursor-pointer">
+                            {t('utm.toggleLabel')}
+                        </Label>
                         <Switch
                             id="utm-enabled"
                             checked={utm.enabled}
                             onCheckedChange={(v) => updateUtm({ enabled: v })}
                         />
-                        <Label htmlFor="utm-enabled" className="cursor-pointer">
-                            {utm.enabled ? t('toggle.enabled') : t('toggle.disabled')}
-                        </Label>
                     </div>
 
                     <p className="text-xs text-muted-foreground">{t('utm.surfacesHint')}</p>
@@ -196,13 +193,7 @@ export default function UtmSettings() {
                         </div>
                     </div>
 
-                    <div className="flex items-start gap-3">
-                        <Switch
-                            id="utm-require-campaign"
-                            checked={utm.requireCampaign}
-                            disabled={!utm.enabled}
-                            onCheckedChange={(v) => updateUtm({ requireCampaign: v })}
-                        />
+                    <div className="flex items-start justify-between gap-4">
                         <div>
                             <Label htmlFor="utm-require-campaign" className="cursor-pointer">
                                 {t('utm.requireCampaign.label')}
@@ -211,6 +202,12 @@ export default function UtmSettings() {
                                 {t('utm.requireCampaign.hint')}
                             </p>
                         </div>
+                        <Switch
+                            id="utm-require-campaign"
+                            checked={utm.requireCampaign}
+                            disabled={!utm.enabled}
+                            onCheckedChange={(v) => updateUtm({ requireCampaign: v })}
+                        />
                     </div>
 
                     {/* Build a tagged link for a page that has no share menu of
@@ -254,10 +251,9 @@ export default function UtmSettings() {
                                 {t('utm.anyPage.action')}
                             </MyButton>
                         </div>
-                        <p className="break-all text-xs text-neutral-400">{anyPageUrl}</p>
+                        <p className="break-all text-xs text-neutral-500">{anyPageUrl}</p>
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             <UtmBuilderDialog
                 open={anyPageOpen}

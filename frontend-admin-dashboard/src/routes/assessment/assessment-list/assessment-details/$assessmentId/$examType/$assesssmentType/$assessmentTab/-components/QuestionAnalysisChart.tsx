@@ -31,6 +31,7 @@ import { QuestionInsightResponse } from '../-utils/assessment-details-interface'
 import { useTheme } from '@/providers/theme/theme-provider';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { actionName } from '@/lib/action-names';
 
 const buildChartConfig = (t: TFunction) =>
     ({
@@ -130,9 +131,9 @@ export function AssessmentDetailsQuestionAnalysisChart({
                         </MyButton>
                     </DialogTrigger>
                     <DialogContent className="no-scrollbar [&>button]:z-100 !m-0 flex h-[90vh] !w-full !max-w-[90vw] flex-col !gap-0 overflow-hidden !p-0">{/* design-lint-ignore: vh/vw dialog sizing matches MyDialog primitive */}
-                        <h1 className="z-1 sticky top-0 bg-primary-50 p-4 font-semibold text-primary-500">
+                        <h2 className="z-1 sticky top-0 border-b p-4 text-title text-neutral-900">
                             {t('dialogTitle')}
-                        </h1>
+                        </h2>
                         <div className="no-scrollbar flex-1 overflow-y-auto">
                             <QuestionInsightsComponent />
                         </div>
@@ -258,10 +259,10 @@ export function QuestionAnalysisChart() {
     return (
         <div className="flex flex-col">
             <div className="flex items-center justify-between">
-                <h1>{t('header.title')}</h1>
+                <p>{t('header.title')}</p>
                 <div className="flex items-center gap-6">
                     <Select value={selectedSection} onValueChange={setSelectedSection}>
-                        <SelectTrigger className="w-44">
+                        <SelectTrigger aria-label={t('header.selectSectionPlaceholder')} className="w-44">
                             <SelectValue placeholder={t('header.selectSectionPlaceholder')} />
                         </SelectTrigger>
                         <SelectContent>
@@ -281,7 +282,7 @@ export function QuestionAnalysisChart() {
                         <Export size={32} />
                         {t('header.exportButton')}
                     </MyButton>
-                    <MyButton
+                    <MyButton title={actionName('refresh')}
                         type="button"
                         scale="large"
                         buttonType="secondary"

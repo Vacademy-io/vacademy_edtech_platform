@@ -3,6 +3,15 @@ import { Warning, Prohibit } from '@phosphor-icons/react';
 import { Card } from '@/components/ui/card';
 import { MoneyCell } from '@/components/design-system/money-cell';
 import type { ComplianceSkippedRowDTO, Money } from '@/routes/erp/-shared/hr-types';
+import { Stat } from '@/components/design-system/stat-strip';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 /** The FY a date falls in, India-style (April–March): 2026-08-28 → "2026-27". */
 export function financialYearOf(date = new Date()): string {
@@ -79,38 +88,29 @@ export const ComplianceSkipped = ({
                 </span>
             </div>
             <p className="text-caption text-neutral-600">{t('skipped.fixHint')}</p>
-            <div className="overflow-x-auto">
-                <table className="w-full text-body">
-                    <thead>
-                        <tr className="border-b border-danger-200 text-caption uppercase text-neutral-500">
-                            <th className="py-2 text-start font-medium">
-                                {t('skipped.table.employee')}
-                            </th>
-                            <th className="py-2 text-start font-medium">
-                                {t('skipped.table.reason')}
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {skipped.map((row, i) => (
-                            <tr
-                                key={`${row.employeeCode ?? 'row'}-${i}`}
-                                className="border-b border-danger-100 last:border-0"
-                            >
-                                <td className="py-2 text-neutral-700">
-                                    {row.employeeName || row.employeeCode || '—'}
-                                    {row.employeeName && row.employeeCode ? (
-                                        <span className="ms-2 text-caption text-neutral-500">
-                                            {row.employeeCode}
-                                        </span>
-                                    ) : null}
-                                </td>
-                                <td className="py-2 text-neutral-600">{row.reason || '—'}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+            <Table flush>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>{t('skipped.table.employee')}</TableHead>
+                        <TableHead>{t('skipped.table.reason')}</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {skipped.map((row, i) => (
+                        <TableRow key={`${row.employeeCode ?? 'row'}-${i}`}>
+                            <TableCell>
+                                {row.employeeName || row.employeeCode || '—'}
+                                {row.employeeName && row.employeeCode ? (
+                                    <span className="ms-2 text-caption text-neutral-500">
+                                        {row.employeeCode}
+                                    </span>
+                                ) : null}
+                            </TableCell>
+                            <TableCell className="text-neutral-600">{row.reason || '—'}</TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
         </Card>
     );
 };
@@ -127,14 +127,14 @@ export const ComplianceStat = ({
     currency?: string;
     isMoney?: boolean;
 }) => (
-    <div className="flex flex-col gap-1 rounded-md border border-neutral-200 px-4 py-3">
-        <span className="text-caption text-neutral-500">{label}</span>
-        {isMoney ? (
-            <MoneyCell value={value ?? null} currency={currency} className="text-start" />
-        ) : (
-            <span className="text-subtitle font-medium tabular-nums text-neutral-700">
-                {value ?? '—'}
-            </span>
-        )}
-    </div>
+    <Stat
+        label={label}
+        value={
+            isMoney ? (
+                <MoneyCell value={value ?? null} currency={currency} className="text-start" />
+            ) : (
+                value
+            )
+        }
+    />
 );

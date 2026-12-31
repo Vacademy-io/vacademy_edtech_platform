@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Sparkle, Star, Lightbulb, Warning, ChartBar } from '@phosphor-icons/react';
+import { Star, Lightbulb, Warning, ChartBar } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { cn } from '@/lib/utils';
 import { fetchTeamCoaching } from './services/call-intelligence';
 import { useCallIntelligenceEnabled } from './use-call-intelligence-enabled';
@@ -50,7 +51,7 @@ export function TeamCoachingSection({ instituteId, fromMillis, toMillis, classNa
             className={cn('rounded-lg border border-primary-100 bg-primary-50/40 p-4', className)}
         >
             <div className="mb-3 flex items-center gap-1.5 text-body font-medium text-primary-700">
-                <Sparkle className="size-4" weight="fill" />
+                <AiMark className="size-4" />
                 {t('teamCoaching.title')}
                 <span className="text-caption font-normal text-neutral-500">
                     {t('teamCoaching.analyzedAcrossTeam', { count: data.totalAnalyzed })}
@@ -61,7 +62,7 @@ export function TeamCoachingSection({ instituteId, fromMillis, toMillis, classNa
             <div className="flex flex-wrap gap-2">
                 <span
                     className={cn(
-                        'flex items-center gap-1 rounded-md bg-white px-2 py-1 text-caption',
+                        'flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-caption font-medium',
                         scoreTone(data.avgCallerSelfGoalRating).text
                     )}
                 >
@@ -70,7 +71,7 @@ export function TeamCoachingSection({ instituteId, fromMillis, toMillis, classNa
                 </span>
                 <span
                     className={cn(
-                        'flex items-center gap-1 rounded-md bg-white px-2 py-1 text-caption',
+                        'flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-caption font-medium',
                         scoreTone(data.avgCallOutputRating).text
                     )}
                 >
@@ -83,7 +84,7 @@ export function TeamCoachingSection({ instituteId, fromMillis, toMillis, classNa
                 {/* Team skill breakdown — weakest first */}
                 {qualities.length > 0 && (
                     <div>
-                        <p className="mb-2 flex items-center gap-1.5 text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                        <p className="mb-2 flex items-center gap-1.5 text-caption font-medium text-neutral-500">
                             <ChartBar size={13} /> {t('teamCoaching.whereToImprove')}
                         </p>
                         <div className="space-y-2">
@@ -125,7 +126,7 @@ export function TeamCoachingSection({ instituteId, fromMillis, toMillis, classNa
                                                     >
                                                         {w.name ?? w.counsellorUserId}
                                                         {w.avgScore != null && (
-                                                            <span className="text-neutral-400">
+                                                            <span className="text-neutral-500">
                                                                 {' '}
                                                                 · {w.avgScore.toFixed(1)}
                                                             </span>
@@ -144,7 +145,7 @@ export function TeamCoachingSection({ instituteId, fromMillis, toMillis, classNa
                 <div className="space-y-4">
                     {tips.length > 0 && (
                         <div>
-                            <p className="mb-2 flex items-center gap-1.5 text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                            <p className="mb-2 flex items-center gap-1.5 text-caption font-medium text-neutral-500">
                                 <Lightbulb size={13} /> {t('teamCoaching.coachingThemes')}
                             </p>
                             <ul className="space-y-1.5">
@@ -167,7 +168,7 @@ export function TeamCoachingSection({ instituteId, fromMillis, toMillis, classNa
                     )}
                     {objections.length > 0 && (
                         <div>
-                            <p className="mb-2 flex items-center gap-1.5 text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                            <p className="mb-2 flex items-center gap-1.5 text-caption font-medium text-neutral-500">
                                 <Warning size={13} /> {t('teamCoaching.topObjections')}
                             </p>
                             <ul className="space-y-1.5">

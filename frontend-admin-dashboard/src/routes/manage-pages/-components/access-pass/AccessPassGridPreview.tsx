@@ -23,9 +23,9 @@ export const AccessPassGridPreview: React.FC<{ props: any }> = ({ props }) => {
             {props.title && <h2 className="text-xl font-semibold">{props.title}</h2>}
             {props.subtitle && <p className="mb-4 text-sm text-neutral-500">{props.subtitle}</p>}
             {isLoading ? (
-                <p className="text-sm text-neutral-400">Loading passes…</p>
+                <p className="text-sm text-neutral-500">Loading passes…</p>
             ) : shown.length === 0 ? (
-                <div className="rounded-md border border-dashed p-6 text-center text-sm text-neutral-500">
+                <div className="p-6 text-center text-sm text-neutral-500">
                     No published access passes{tag ? ` tagged “${props.tag}”` : ''} yet. Visitors will not see this
                     section until one is published.
                 </div>

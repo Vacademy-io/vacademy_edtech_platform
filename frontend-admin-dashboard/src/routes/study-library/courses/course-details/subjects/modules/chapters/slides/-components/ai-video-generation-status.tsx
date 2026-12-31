@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CircleNotch, FilmSlate, StopCircle, XCircle } from '@phosphor-icons/react';
+import { CircleNotch, StopCircle, XCircle } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
 import { Progress } from '@/components/ui/progress';
@@ -76,15 +76,12 @@ export function AiVideoProgressCard({
     return (
         <div className="flex w-full justify-center p-4">
             <div
-                className="flex w-full max-w-xl flex-col gap-4 rounded-lg border border-border bg-card p-6 shadow-sm"
+                className="flex w-full max-w-xl flex-col gap-4 rounded-lg border border-border bg-card p-6"
                 aria-live="polite"
             >
                 <div className="flex items-start gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-500">
-                        <FilmSlate className="size-5" />
-                    </span>
                     <div className="min-w-0 flex-1">
-                        <h3 className="text-subtitle font-semibold text-foreground">
+                        <h3 className="text-title text-neutral-900">
                             {t('aiVideo.progress.title')}
                         </h3>
                         <p className="flex items-center gap-1.5 text-sm text-muted-foreground">

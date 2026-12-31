@@ -12,7 +12,10 @@
     "actions": {
         "viewDetails": "विवरण देखें",
         "hide": "छिपाएं",
-        "makeDefault": "डिफ़ॉल्ट बनाएं"
+        "makeDefault": "डिफ़ॉल्ट बनाएं",
+        "edit": "संपादित करें",
+        "preview": "पूर्वावलोकन",
+        "delete": "हटाएँ"
     },
     "currency": "मुद्रा: {{currency}}",
     "priceDetails": {
@@ -27,8 +30,7 @@
         "feeTypeCount_other": "{{count}} शुल्क प्रकार",
         "total": "कुल: ₹{{total}}",
         "batchLinked_one": "{{count}} बैच जुड़ा हुआ",
-        "batchLinked_other": "{{count}} बैच जुड़े हुए",
-        "clickViewDetails": "शुल्क विवरण देखने के लिए \"विवरण देखें\" पर क्लिक करें"
+        "batchLinked_other": "{{count}} बैच जुड़े हुए"
     },
     "cpo": {
         "feeTypesTitle": "शुल्क प्रकार",
@@ -42,5 +44,12 @@
         "columnAmount": "राशि",
         "totalLabel": "कुल",
         "oneTimePayment": "₹{{amount}} का एकमुश्त भुगतान"
+    },
+    "types": {
+        "FREE": "मुफ़्त",
+        "ONE_TIME": "एकमुश्त भुगतान",
+        "SUBSCRIPTION": "सब्सक्रिप्शन",
+        "DONATION": "दान",
+        "CPO": "शुल्क योजना"
     }
 }

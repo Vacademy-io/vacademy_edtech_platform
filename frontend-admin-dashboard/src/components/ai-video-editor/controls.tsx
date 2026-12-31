@@ -110,7 +110,7 @@ export function LengthControl({
                     step={1}
                     value={num}
                     onChange={(e) => onCommit(`${e.currentTarget.value}%`)}
-                    className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-gray-200 accent-indigo-600"
+                    className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-gray-200 accent-primary-500"
                 />
                 <span className="w-10 shrink-0 text-right font-mono text-[10px] text-gray-700">
                     {isAuto ? 'auto' : `${num.toFixed(0)}%`}
@@ -188,7 +188,7 @@ export function RotationControl({ value, onCommit }: RotationControlProps) {
                 step={1}
                 value={deg}
                 onChange={(e) => set(parseFloat(e.currentTarget.value))}
-                className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-gray-200 accent-indigo-600"
+                className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-gray-200 accent-primary-500"
             />
             <span className="w-10 shrink-0 text-right font-mono text-[10px] text-gray-700">
                 {deg}°

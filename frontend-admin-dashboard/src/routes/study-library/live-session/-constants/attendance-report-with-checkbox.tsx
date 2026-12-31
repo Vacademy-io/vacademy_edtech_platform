@@ -2,6 +2,7 @@ import { ColumnDef } from '@tanstack/react-table';
 import { CheckCircle, XCircle, MinusCircle } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';
 import { Checkbox } from '@/components/ui/checkbox';
+import { actionName } from '@/lib/action-names';
 
 export interface AttendanceReportTableData {
     index: number;
@@ -25,6 +26,7 @@ export const attendanceReportColumnsWithCheckbox = (
         header: ({ table }) => (
             <div className="flex items-center space-x-2" onClick={(e) => e.stopPropagation()}>
                 <Checkbox
+                    aria-label={t('select')}
                     checked={isAllSelected}
                     onCheckedChange={(checked) => {
                         if (checked) {
@@ -44,6 +46,7 @@ export const attendanceReportColumnsWithCheckbox = (
         cell: ({ row }) => (
             <div onClick={(e) => e.stopPropagation()}>
                 <Checkbox
+                    aria-label={actionName('selectRow')}
                     checked={selectedStudentIds.includes(row.original.studentId)}
                     onCheckedChange={(checked) =>
                         onSelectStudent(row.original.studentId, checked as boolean)
@@ -86,7 +89,7 @@ export const attendanceReportColumnsWithCheckbox = (
                 );
             }
             return (
-                <div className="flex items-center gap-2 text-gray-400">
+                <div className="flex items-center gap-2 text-neutral-500">
                     <MinusCircle size={20} weight="fill" />
                     <span>{t('unmarked')}</span>
                 </div>

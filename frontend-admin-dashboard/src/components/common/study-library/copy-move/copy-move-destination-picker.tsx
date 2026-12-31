@@ -35,6 +35,7 @@ import {
 import { fetchStudyLibraryDetails } from '@/routes/study-library/courses/-services/getStudyLibraryDetails';
 import { fetchModulesWithChapters } from '@/routes/study-library/courses/-services/getModulesWithChapters';
 import type { ModulesWithChapters } from '@/stores/study-library/use-modules-with-chapters-store';
+import { Segmented } from '@/components/design-system/segmented';
 
 /** One resolved place to copy/move into. */
 export interface CopyMoveDestination {
@@ -720,13 +721,13 @@ export const CopyMoveDestinationPicker = ({
                 <div className="flex w-full flex-col gap-1.5 sm:col-span-2">
                     <label className="text-body font-medium text-neutral-600">
                         {leafTerm}
-                        <span className="text-danger-600">*</span>
-                        <span className="ms-1 text-caption font-normal text-neutral-400">
+                        <span className="ms-0.5 text-danger-600">*</span>
+                        <span className="ms-1 text-caption font-normal text-neutral-500">
                             (select one or more)
                         </span>
                     </label>
                     {modulesQuery.isLoading && sel.subjectId ? (
-                        <span className="flex h-10 items-center gap-2 rounded-md border border-neutral-200 bg-white px-3 text-body text-neutral-400">
+                        <span className="flex h-10 items-center gap-2 rounded-md border border-neutral-200 bg-white px-3 text-body text-neutral-500">
                             <CircleNotch className="size-4 animate-spin" />
                             Loading {leafTerm.toLowerCase()}s…
                         </span>
@@ -802,8 +803,8 @@ export const CopyMoveDestinationPicker = ({
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <label className="text-body font-medium text-neutral-600">
                                 {sessionTerm}
-                                <span className="text-danger-600">*</span>
-                                <span className="ms-1 text-caption font-normal text-neutral-400">
+                                <span className="ms-0.5 text-danger-600">*</span>
+                                <span className="ms-1 text-caption font-normal text-neutral-500">
                                     (select one or more)
                                 </span>
                             </label>
@@ -968,10 +969,10 @@ export const CopyMoveDestinationPicker = ({
                                             row.modules.length > 1 ? '' : 'sm:col-span-2'
                                         }`}
                                     >
-                                        <label className="text-body font-medium text-neutral-600">
+                                        <label className="text-body font-medium text-neutral-800">
                                             {chapterTerm}
-                                            <span className="text-danger-600">*</span>
-                                            <span className="ms-1 text-caption font-normal text-neutral-400">
+                                            <span className="ms-0.5 text-danger-600">*</span>
+                                            <span className="ms-1 text-caption font-normal text-neutral-500">
                                                 (select one or more)
                                             </span>
                                         </label>
@@ -1017,7 +1018,7 @@ export const CopyMoveDestinationPicker = ({
                         disable={currentDestinations.length === 0}
                         onClick={addCurrentAndReset}
                     >
-                        <Plus className="mr-1 size-3.5" />
+                        <Plus className="size-3.5" />
                         Add another {courseTerm.toLowerCase()}
                     </MyButton>
                 </div>
@@ -1044,7 +1045,7 @@ export const CopyMoveDestinationPicker = ({
                                             <Trash className="size-4" />
                                         </button>
                                     ) : (
-                                        <span className="shrink-0 text-caption text-neutral-400">
+                                        <span className="shrink-0 text-caption text-neutral-500">
                                             from selection
                                         </span>
                                     )}
@@ -1146,9 +1147,9 @@ function CascadeField({
 }) {
     return (
         <div className="flex w-full flex-col gap-1.5">
-            <label className="text-body font-medium text-neutral-600">
+            <label className="text-body font-medium text-neutral-800">
                 {label}
-                {!optional && <span className="text-danger-600">*</span>}
+                {!optional && <span className="ms-0.5 text-danger-600">*</span>}
             </label>
             <SearchableSelect
                 options={options}
@@ -1193,19 +1194,11 @@ function ChoiceRow({
     return (
         <div className="flex flex-col gap-1.5">
             <span className="text-caption font-medium text-neutral-600">{label}</span>
-            <div className="flex flex-wrap items-center gap-2">
-                {options.map((option) => (
-                    <MyButton
-                        key={option.value}
-                        type="button"
-                        buttonType={value === option.value ? 'primary' : 'secondary'}
-                        scale="medium"
-                        onClick={() => onChange(option.value)}
-                    >
-                        {option.label}
-                    </MyButton>
-                ))}
-            </div>
+            <Segmented
+                value={value}
+                onChange={onChange}
+                options={options.map((option) => ({ value: option.value, label: option.label }))}
+            />
         </div>
     );
 }

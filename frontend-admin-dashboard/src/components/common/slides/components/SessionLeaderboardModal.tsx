@@ -6,12 +6,29 @@
 import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import React, { useEffect, useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { Loader2, X, Trophy, Download, Medal, MessageSquare, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { TabCount, Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+    CircleNotch,
+    X,
+    Download,
+    Medal,
+    CaretLeft,
+    CaretRight,
+} from '@phosphor-icons/react';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { toast } from 'sonner';
 import { BASE_URL, GET_PRESENTATION } from '@/constants/urls';
 import { slideFromQuestion } from '../utils/questionPayload';
 import { SlideTypeEnum } from '../utils/types';
+import { actionName } from '@/lib/action-names';
 
 interface LeaderboardEntry {
     rank: number;
@@ -56,10 +73,10 @@ const formatTime = (millis: number): string => {
 };
 
 const getRankBadge = (rank: number) => {
-    if (rank === 1) return <Medal className="size-5 text-yellow-500" />;
-    if (rank === 2) return <Medal className="size-5 text-gray-400" />;
-    if (rank === 3) return <Medal className="size-5 text-amber-700" />;
-    return <span className="text-sm font-bold text-slate-500">#{rank}</span>;
+    if (rank === 1) return <Medal className="size-5 text-warning-500" />;
+    if (rank === 2) return <Medal className="size-5 text-neutral-400" />;
+    if (rank === 3) return <Medal className="size-5 text-warning-700" />;
+    return <span className="ps-1.5 tabular-nums text-neutral-600">{rank}</span>;
 };
 
 /** Typed-answer (Feedback) slides of a deck from get-presentation, in slide order. */
@@ -221,18 +238,17 @@ export const SessionLeaderboardModal: React.FC<SessionLeaderboardModalProps> = (
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
-        toast.success('CSV downloaded!');
+        toast.success('CSV downloaded');
     };
 
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-            <div className="flex w-full max-w-2xl max-h-[85vh] flex-col rounded-xl bg-white shadow-2xl">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-neutral-900/50 p-4">
+            <div className="flex w-full max-w-2xl max-h-[85vh] flex-col rounded-xl bg-white shadow-lg">
                 {/* Header */}
-                <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-                    <h2 className="flex items-center gap-2 text-xl font-bold text-slate-800">
-                        <Trophy className="size-6 text-amber-500" />
+                <div className="flex items-center justify-between border-b border-neutral-200 px-6 py-4">
+                    <h2 className="text-h3 text-neutral-900">
                         Session Results
                     </h2>
                     <div className="flex items-center gap-2">
@@ -241,54 +257,36 @@ export const SessionLeaderboardModal: React.FC<SessionLeaderboardModalProps> = (
                             size="sm"
                             onClick={downloadCsv}
                             disabled={loading || loadingDeck || loadingFeedback || leaderboard.length === 0}
-                            className="flex items-center gap-1.5 text-sm"
                         >
                             <Download className="size-4" />
                             CSV
                         </Button>
-                        <Button
+                        <Button title={actionName('close')}
                             variant="ghost"
                             size="icon"
                             onClick={onClose}
-                            className="rounded-full text-slate-500 hover:bg-slate-100"
+                            className="size-8 text-neutral-500"
                         >
                             <X className="size-5" />
                         </Button>
                     </div>
                 </div>
 
-                {/* Tabs */}
-                <div className="flex border-b border-slate-200 px-6">
-                    <button
-                        onClick={() => setActiveTab('scores')}
-                        className={`-mb-px border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
-                            activeTab === 'scores'
-                                ? 'border-orange-500 text-orange-600'
-                                : 'border-transparent text-slate-500 hover:text-slate-700'
-                        }`}
-                    >
-                        <Trophy className="mr-1.5 inline size-4" />
-                        Scores
-                    </button>
-                    {feedbackSlides.length > 0 && (
-                        <button
-                            onClick={() => setActiveTab('feedback')}
-                            className={`-mb-px border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
-                                activeTab === 'feedback'
-                                    ? 'border-orange-500 text-orange-600'
-                                    : 'border-transparent text-slate-500 hover:text-slate-700'
-                            }`}
-                        >
-                            <MessageSquare className="mr-1.5 inline size-4" />
-                            Typed answers
-                            {feedbackSlides.length > 1 && (
-                                <span className="ml-1.5 rounded-full bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">
-                                    {feedbackSlides.length}
-                                </span>
-                            )}
-                        </button>
-                    )}
-                </div>
+                <Tabs
+                    value={activeTab}
+                    onValueChange={(tab) => setActiveTab(tab as typeof activeTab)}
+                    className="px-6"
+                >
+                    <TabsList variant="line">
+                        <TabsTrigger value="scores">Scores</TabsTrigger>
+                        {feedbackSlides.length > 0 && (
+                            <TabsTrigger value="feedback">
+                                Typed answers
+                                {feedbackSlides.length > 1 && <TabCount>{feedbackSlides.length}</TabCount>}
+                            </TabsTrigger>
+                        )}
+                    </TabsList>
+                </Tabs>
 
                 {/* Content */}
                 <div className="flex-1 overflow-y-auto px-6 py-4">
@@ -296,79 +294,76 @@ export const SessionLeaderboardModal: React.FC<SessionLeaderboardModalProps> = (
                         <>
                             {loading ? (
                                 <div className="flex flex-col items-center justify-center py-12">
-                                    <Loader2 className="size-8 animate-spin text-orange-500" />
-                                    <p className="mt-3 text-sm text-slate-500">Loading leaderboard...</p>
+                                    <CircleNotch className="size-8 animate-spin text-neutral-400" />
+                                    <p className="mt-3 text-sm text-neutral-500">Loading leaderboard...</p>
                                 </div>
                             ) : error ? (
                                 <div className="flex flex-col items-center justify-center py-12">
-                                    <p className="text-sm text-red-500">{error}</p>
+                                    <p className="text-sm text-danger-600">{error}</p>
                                     <Button onClick={fetchLeaderboard} variant="outline" size="sm" className="mt-3">
                                         Retry
                                     </Button>
                                 </div>
                             ) : leaderboard.length === 0 ? (
                                 <div className="flex flex-col items-center justify-center py-12">
-                                    <p className="text-sm text-slate-500">No responses recorded yet.</p>
+                                    <p className="text-sm text-neutral-500">No responses recorded yet.</p>
                                 </div>
                             ) : (
                                 <div className="space-y-1">
-                                    <div className="grid grid-cols-[50px_1fr_80px_80px_80px_80px_90px] gap-2 px-3 py-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                                        <span>Rank</span>
-                                        <span>Participant</span>
-                                        <span className="text-center">Score</span>
-                                        <span className="text-center">✓</span>
-                                        <span className="text-center">✗</span>
-                                        <span className="text-center">-</span>
-                                        <span className="text-right">Time</span>
-                                    </div>
-                                    {paginatedLeaderboard.map((entry) => (
-                                        <div
-                                            key={entry.username}
-                                            className={`grid grid-cols-[50px_1fr_80px_80px_80px_80px_90px] gap-2 items-center rounded-lg px-3 py-2.5 transition-colors ${
-                                                entry.rank <= 3
-                                                    ? 'border border-amber-200 bg-amber-50'
-                                                    : 'border border-transparent hover:bg-slate-50'
-                                            }`}
-                                        >
-                                            <div className="flex items-center justify-center">
-                                                {getRankBadge(entry.rank)}
-                                            </div>
-                                            <span className="truncate text-sm font-medium text-slate-800" title={entry.username}>
-                                                {entry.username}
-                                            </span>
-                                            <span className="text-center text-sm font-bold text-slate-800">
-                                                {entry.total_score}
-                                            </span>
-                                            <span className="text-center text-sm font-medium text-green-600">
-                                                {entry.correct_count}
-                                            </span>
-                                            <span className="text-center text-sm font-medium text-red-500">
-                                                {entry.wrong_count}
-                                            </span>
-                                            <span className="text-center text-sm text-slate-400">
-                                                {entry.unanswered_count}
-                                            </span>
-                                            <span className="text-right text-xs text-slate-500">
-                                                {formatTime(entry.total_time_millis)}
-                                            </span>
-                                        </div>
-                                    ))}
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead className="w-14">Rank</TableHead>
+                                                <TableHead>Participant</TableHead>
+                                                <TableHead className="text-end">Score</TableHead>
+                                                <TableHead className="text-end">Right</TableHead>
+                                                <TableHead className="text-end">Wrong</TableHead>
+                                                <TableHead className="text-end">Skipped</TableHead>
+                                                <TableHead className="text-end">Time</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {paginatedLeaderboard.map((entry) => (
+                                                <TableRow key={entry.username}>
+                                                    <TableCell>{getRankBadge(entry.rank)}</TableCell>
+                                                    <TableCell className="break-words font-medium text-neutral-900">
+                                                        {entry.username}
+                                                    </TableCell>
+                                                    <TableCell className="text-end font-semibold tabular-nums text-neutral-900">
+                                                        {entry.total_score}
+                                                    </TableCell>
+                                                    <TableCell className="text-end tabular-nums text-success-700">
+                                                        {entry.correct_count}
+                                                    </TableCell>
+                                                    <TableCell className="text-end tabular-nums text-danger-600">
+                                                        {entry.wrong_count}
+                                                    </TableCell>
+                                                    <TableCell className="text-end tabular-nums text-neutral-600">
+                                                        {entry.unanswered_count}
+                                                    </TableCell>
+                                                    <TableCell className="whitespace-nowrap text-end tabular-nums text-neutral-600">
+                                                        {formatTime(entry.total_time_millis)}
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
                                     {/* Pagination controls */}
                                     {totalPages > 1 && (
-                                        <div className="flex items-center justify-between border-t border-slate-100 pt-3 mt-2">
+                                        <div className="flex items-center justify-between border-t border-neutral-100 pt-3 mt-2">
                                             <Button
                                                 variant="ghost"
                                                 size="sm"
                                                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                                                 disabled={currentPage === 1}
-                                                className="flex items-center gap-1 text-slate-500"
+                                                className="flex items-center gap-1 text-neutral-500"
                                             >
-                                                <ChevronLeft className="size-4" />
+                                                <CaretLeft className="size-4" />
                                                 Prev
                                             </Button>
-                                            <span className="text-xs text-slate-500">
+                                            <span className="text-xs text-neutral-500">
                                                 Page {currentPage} of {totalPages}
-                                                <span className="ml-1 text-slate-400">
+                                                <span className="ms-1 text-neutral-500">
                                                     ({leaderboard.length} total)
                                                 </span>
                                             </span>
@@ -377,10 +372,10 @@ export const SessionLeaderboardModal: React.FC<SessionLeaderboardModalProps> = (
                                                 size="sm"
                                                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                                                 disabled={currentPage === totalPages}
-                                                className="flex items-center gap-1 text-slate-500"
+                                                className="flex items-center gap-1 text-neutral-500"
                                             >
                                                 Next
-                                                <ChevronRight className="size-4" />
+                                                <CaretRight className="size-4" />
                                             </Button>
                                         </div>
                                     )}
@@ -393,12 +388,12 @@ export const SessionLeaderboardModal: React.FC<SessionLeaderboardModalProps> = (
                         <>
                             {loadingFeedback ? (
                                 <div className="flex flex-col items-center justify-center py-12">
-                                    <Loader2 className="size-8 animate-spin text-orange-500" />
-                                    <p className="mt-3 text-sm text-slate-500">Loading typed answers...</p>
+                                    <CircleNotch className="size-8 animate-spin text-neutral-400" />
+                                    <p className="mt-3 text-sm text-neutral-500">Loading typed answers...</p>
                                 </div>
                             ) : feedbackSlides.length === 0 ? (
                                 <div className="flex flex-col items-center justify-center py-12">
-                                    <p className="text-sm text-slate-500">No typed-answer questions in this session.</p>
+                                    <p className="text-sm text-neutral-500">No typed-answer questions in this session.</p>
                                 </div>
                             ) : (
                                 <div className="space-y-6">
@@ -408,12 +403,12 @@ export const SessionLeaderboardModal: React.FC<SessionLeaderboardModalProps> = (
                                             (r) => r.response_data?.text_answer?.trim()
                                         );
                                         return (
-                                            <div key={slide.id} className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                                            <div key={slide.id} className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
                                                 <div className="mb-3 flex items-center justify-between">
-                                                    <h3 className="text-sm font-semibold text-slate-700">
+                                                    <h3 className="text-sm font-semibold text-neutral-700">
                                                         Question {qIdx + 1}
                                                         {(slide.elements?.questionName || slide.elements?.questionData?.question) && (
-                                                            <span className="ml-2 font-normal text-slate-500">
+                                                            <span className="ms-2 font-normal text-neutral-500">
                                                                 — <span
                                                                     dangerouslySetInnerHTML={{
                                                                         __html: sanitizeContentHtml(
@@ -424,23 +419,23 @@ export const SessionLeaderboardModal: React.FC<SessionLeaderboardModalProps> = (
                                                             </span>
                                                         )}
                                                     </h3>
-                                                    <span className="text-xs text-slate-400">
+                                                    <span className="text-xs text-neutral-500">
                                                         {answered.length} / {responses.length} responded
                                                     </span>
                                                 </div>
                                                 {answered.length === 0 ? (
-                                                    <p className="text-xs italic text-slate-400">No responses submitted.</p>
+                                                    <p className="text-xs text-neutral-500">No responses submitted.</p>
                                                 ) : (
                                                     <div className="space-y-2">
                                                         {answered.map((r, rIdx) => (
                                                             <div
                                                                 key={`${r.username}-${rIdx}`}
-                                                                className="flex items-start gap-3 rounded-md bg-white px-3 py-2 shadow-sm"
+                                                                className="flex items-start gap-3 rounded-md bg-white px-3 py-2"
                                                             >
-                                                                <span className="mt-0.5 shrink-0 text-xs font-semibold text-slate-400">
+                                                                <span className="mt-0.5 shrink-0 text-xs font-semibold text-neutral-600">
                                                                     {r.username}
                                                                 </span>
-                                                                <p className="whitespace-pre-wrap break-words text-sm text-slate-700">
+                                                                <p className="whitespace-pre-wrap break-words text-sm text-neutral-700">
                                                                     {r.response_data.text_answer}
                                                                 </p>
                                                             </div>
@@ -457,8 +452,8 @@ export const SessionLeaderboardModal: React.FC<SessionLeaderboardModalProps> = (
                 </div>
 
                 {/* Footer */}
-                <div className="flex items-center justify-between border-t border-slate-200 px-6 py-3">
-                    <p className="text-xs text-slate-400">
+                <div className="flex items-center justify-between border-t border-neutral-200 px-6 py-3">
+                    <p className="text-xs text-neutral-500">
                         {leaderboard.length > 0 &&
                             `${leaderboard.length} participants · ${leaderboard[0]?.total_mcq_questions || 0} MCQ questions`}
                         {feedbackSlides.length > 0 &&

@@ -1,6 +1,6 @@
 {
     "hero": {
-        "eyebrow": "АКТИВНОЕ ЧЛЕНСТВО",
+        "eyebrow": "Активное членство",
         "noActiveMembership": "Нет активного членства",
         "statusExpiry": "{{status}} · Истекает {{date}}",
         "statusNeverExpires": "{{status}} · Бессрочно",

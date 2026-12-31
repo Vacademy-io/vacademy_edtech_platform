@@ -35,7 +35,7 @@ export function PanelTile({
             onClick={onClick}
             disabled={disabled}
             className={cn(
-                'relative flex min-h-48 w-full flex-col items-start justify-between rounded-lg border border-border bg-card p-6 text-left shadow-sm transition-colors',
+                'relative flex min-h-48 w-full flex-col items-start justify-between rounded-lg border border-border bg-card p-6 text-left transition-colors',
                 'active:border-primary-500 active:bg-primary-50 disabled:cursor-not-allowed disabled:opacity-50',
                 'focus:outline-none focus:ring-2 focus:ring-primary-300',
                 className

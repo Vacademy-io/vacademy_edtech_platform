@@ -62,7 +62,7 @@
         "cancel": "Cancel"
     },
     "toast": {
-        "updateSuccess": "Your details has been updated successfully!"
+        "updateSuccess": "Details updated"
     },
     "validation": {
         "instituteNameRequired": "Institute Name is required",

@@ -28,7 +28,7 @@ export function WhatsAppTemplateButtons({
             {buttons.map((button, i) => {
                 const type = (button.type || '').toUpperCase();
                 const rowClass =
-                    'flex items-center justify-center gap-1.5 border-t border-black/10 px-3 py-2 text-sm font-medium text-blue-600 first:border-t-0';
+                    'flex items-center justify-center gap-1.5 border-t border-black/10 px-3 py-2 text-sm font-medium text-primary-600 first:border-t-0';
                 // A template's own URL can still hold a `{{1}}` that only gets filled per send —
                 // show it on hover, but don't open a link that can't work.
                 const href =

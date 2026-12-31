@@ -69,7 +69,7 @@ export function SurveyShareDialog({
                                     disable={loading}
                                     onClick={() => void turnOn()}
                                 >
-                                    <LinkSimple className="me-1 size-4" />
+                                    <LinkSimple className="size-4" />
                                     {t('share.turnOn')}
                                 </MyButton>
                             </div>

@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, ChatCircleDots, Quotes, Sparkle, Spinner } from '@phosphor-icons/react';
+import { ArrowRight, ChatCircleDots, Quotes, Spinner } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { Card } from '@/components/ui/card';
 import { AnswerMarkdown } from './AnswerMarkdown';
 import { useAskKnowledgeBase } from '../-hooks';
 import type { AskResponse } from '../-types';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 interface AskPanelProps {
     kbId: string;
@@ -79,10 +81,10 @@ export const AskPanel = ({ kbId, kbName, suggestions = [], hasContent }: AskPane
 
     if (!hasContent) {
         return (
-            <Card className="flex flex-col items-center gap-2 p-8 text-center">
-                <ChatCircleDots className="size-6 text-neutral-300" />
-                <p className="text-body text-neutral-500">{t('emptyState.noContent')}</p>
-            </Card>
+            <EmptyState
+                compact
+                title={t('emptyState.noContent')}
+            />
         );
     }
 
@@ -90,7 +92,7 @@ export const AskPanel = ({ kbId, kbName, suggestions = [], hasContent }: AskPane
         <Card className="flex flex-col">
             <div className="flex items-start justify-between gap-2 border-b border-neutral-200 px-4 py-3">
                 <div className="flex min-w-0 items-start gap-2">
-                    <Sparkle className="mt-0.5 size-5 shrink-0 text-primary-500" />
+                    <AiMark className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                     <div className="min-w-0">
                         <p className="text-subtitle font-semibold text-neutral-700">
                             {t('title')}

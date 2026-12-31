@@ -369,7 +369,7 @@ const withJavaEvaluationKeys = (questions: PaperQuestion[]): PaperQuestion[] =>
  * reader (MathPix, the model) writes it that way. The bank's own convention,
  * and what the editor, the question-bank views and the AI evaluator
  * (`[data-latex]`) all understand, is the `.math-inline` node with the source
- * on `data-latex`, the way Vsmart Extract stores it. Rendered here for every
+ * on `data-latex`, the way vsmart-extract stores it. Rendered here for every
  * caller so a digitised paper does not show `$2 \mathrm{x}-5 \mathrm{y}=7$`
  * verbatim in the assessment (2026-09-22). Text without delimiters is
  * returned untouched.

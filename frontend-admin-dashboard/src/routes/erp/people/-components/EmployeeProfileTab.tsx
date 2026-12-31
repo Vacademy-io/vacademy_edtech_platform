@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { PencilSimple } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDate } from '@/lib/formatters';
 import type { EmployeeProfileDTO } from '@/routes/erp/-shared/hr-types';
 import { DetailField, EmploymentStatusChip, humanizeToken } from './EmployeeFields';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /**
  * The read view of an employee profile.
@@ -24,21 +24,20 @@ export function EmployeeProfileTab({
     const { t } = useTranslation('erpEmployeeProfileTab');
     return (
         <div className="flex flex-col gap-6">
-            <Card>
-                <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pb-2">
-                    <CardTitle className="text-title">{t('sections.profile')}</CardTitle>
-                    {canEdit && (
-                        <MyButton
-                            type="button"
-                            buttonType="secondary"
-                            scale="medium"
-                            onClick={onEdit}
-                        >
-                            <PencilSimple size={16} /> {t('edit')}
-                        </MyButton>
-                    )}
-                </CardHeader>
-                <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <SectionCard
+                title={t('sections.profile')}
+                actions={canEdit && (
+                    <MyButton
+                        type="button"
+                        buttonType="secondary"
+                        scale="medium"
+                        onClick={onEdit}
+                    >
+                        <PencilSimple size={16} /> {t('edit')}
+                    </MyButton>
+                )}
+                bodyClassName="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            >
                     <DetailField label={t('fields.employeeCode')} value={employee.employee_code} />
                     <DetailField label={t('fields.name')} value={employee.full_name} />
                     <DetailField
@@ -71,15 +70,13 @@ export function EmployeeProfileTab({
                         }
                     />
                     <DetailField label={t('fields.nationality')} value={employee.nationality} />
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             <div className="grid gap-6 lg:grid-cols-2">
-                <Card>
-                    <CardHeader className="pb-2">
-                        <CardTitle className="text-title">{t('sections.emergencyContact')}</CardTitle>
-                    </CardHeader>
-                    <CardContent className="grid gap-4 sm:grid-cols-2">
+                <SectionCard
+                    title={t('sections.emergencyContact')}
+                    bodyClassName="grid gap-4 sm:grid-cols-2"
+                >
                         <DetailField label={t('fields.name')} value={employee.emergency_contact_name} />
                         <DetailField label={t('fields.phone')} value={employee.emergency_contact_phone} />
                         <DetailField
@@ -91,14 +88,12 @@ export function EmployeeProfileTab({
                             label={t('fields.maritalStatus')}
                             value={humanizeToken(employee.marital_status)}
                         />
-                    </CardContent>
-                </Card>
+                    </SectionCard>
 
-                <Card>
-                    <CardHeader className="pb-2">
-                        <CardTitle className="text-title">{t('sections.statutoryIdentifiers')}</CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex flex-col gap-4">
+                <SectionCard
+                    title={t('sections.statutoryIdentifiers')}
+                    bodyClassName="flex flex-col gap-4"
+                >
                         <div className="grid gap-4 sm:grid-cols-2">
                             <DetailField label={t('fields.pan')} value={employee.pan_number} />
                             <DetailField label={t('fields.uan')} value={employee.uan_number} />
@@ -106,8 +101,7 @@ export function EmployeeProfileTab({
                         <p className="text-caption text-muted-foreground">
                             {t('maskedNumbersHint')}
                         </p>
-                    </CardContent>
-                </Card>
+                    </SectionCard>
             </div>
         </div>
     );

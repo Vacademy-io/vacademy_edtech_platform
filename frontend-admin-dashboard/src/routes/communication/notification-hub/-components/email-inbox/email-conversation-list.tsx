@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import type { EmailConversation } from '../../-services/email-inbox-api';
 import { isSystemSender } from '../../-utils/email-text';
 import { EmailAvatar } from './email-avatar';
+import { formatTime as writeTime, formatDate } from '@/lib/formatters';
 
 interface Props {
     conversations: EmailConversation[];
@@ -104,7 +105,7 @@ export function EmailConversationList({
                             </div>
                         )}
                         {!hasMore && conversations.length > 0 && (
-                            <p className="py-3 text-center text-caption text-neutral-400">
+                            <p className="py-3 text-center text-caption text-neutral-500">
                                 {t('endOfConversations')}
                             </p>
                         )}
@@ -142,10 +143,8 @@ function ConversationRow({
                 onClick={onClick}
                 aria-current={selected ? 'true' : undefined}
                 className={cn(
-                    'flex w-full items-start gap-3 border-s-4 px-3 py-2.5 text-start transition-colors focus:outline-none focus-visible:bg-neutral-50',
-                    selected
-                        ? 'border-s-primary-500 bg-primary-50'
-                        : 'border-s-transparent hover:bg-neutral-50 hover:shadow-sm'
+                    'flex w-full items-start gap-3 px-3 py-2.5 text-start transition-colors focus:outline-none focus-visible:bg-neutral-50',
+                    selected ? 'bg-primary-50' : 'hover:bg-neutral-50'
                 )}
             >
                 <EmailAvatar seed={c.email} label={display} size="md" />
@@ -156,7 +155,7 @@ function ConversationRow({
                             className={cn(
                                 'min-w-0 flex-1 truncate text-sm',
                                 unread
-                                    ? 'font-bold text-neutral-900'
+                                    ? 'font-semibold text-neutral-900'
                                     : 'font-medium text-neutral-800'
                             )}
                         >
@@ -172,7 +171,7 @@ function ConversationRow({
                         <span
                             className={cn(
                                 'shrink-0 whitespace-nowrap text-xs',
-                                unread ? 'font-bold text-neutral-900' : 'text-neutral-500'
+                                unread ? 'font-semibold text-neutral-900' : 'text-neutral-500'
                             )}
                         >
                             {c.lastMessageTime ? formatTime(c.lastMessageTime, t, locale) : ''}
@@ -202,7 +201,6 @@ function ConversationRow({
                                 isOutgoing && (
                                     <PaperPlaneTilt
                                         size={12}
-                                        weight="fill"
                                         className="shrink-0 text-neutral-400"
                                         aria-label={t('you')}
                                     />
@@ -213,7 +211,7 @@ function ConversationRow({
                             </span>
                         </p>
                         {unread && (
-                            <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary-500 px-1.5 text-2xs font-semibold text-white">
+                            <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary-500 px-1.5 text-2xs font-semibold text-primary-foreground">
                                 {(c.unreadCount ?? 0) > 99 ? '99+' : c.unreadCount}
                             </span>
                         )}
@@ -256,14 +254,12 @@ function formatTime(timestamp: string, t: TFunction, locale: string): string {
         const d = new Date(timestamp);
         const now = new Date();
         if (d.toDateString() === now.toDateString()) {
-            return d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+            return writeTime(d);
         }
         const yesterday = new Date(now);
         yesterday.setDate(yesterday.getDate() - 1);
         if (d.toDateString() === yesterday.toDateString()) return t('yesterday');
-        return d.toLocaleDateString(locale, {
-            month: 'short',
-            day: 'numeric',
+        return formatDate(d, {
             year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric',
         });
     } catch {

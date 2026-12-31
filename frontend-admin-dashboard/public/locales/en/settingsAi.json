@@ -53,14 +53,14 @@
         "paginationSummary": "Showing page {{page}} of {{totalPages}} ({{totalCount}} total records)",
         "securityNoteHeading": "Security Note",
         "securityNoteText": "Your API keys are stored securely and used only for AI-powered course generation. Never share your API keys with anyone.",
-        "saveKeysButton": "Save Keys",
+        "saveKeysButton": "Save keys",
         "confirmDeleteAllKeys": "Are you sure you want to permanently delete these API keys? This action cannot be undone.",
-        "toastKeysSaved": "AI Settings saved successfully!",
+        "toastKeysSaved": "AI Settings saved",
         "toastKeysSaveFailed": "Failed to save AI keys",
-        "toastKeysDeleted": "Keys deleted successfully",
+        "toastKeysDeleted": "Keys deleted",
         "toastNoKeysToDelete": "No keys found to delete",
         "toastKeysDeleteFailed": "Failed to delete keys",
-        "toastKeySaved": "{{provider}} key saved!",
+        "toastKeySaved": "{{provider}} key saved",
         "toastKeySaveFailed": "Failed to save key",
         "confirmDeleteKey": "Are you sure you want to delete the {{provider}} key?",
         "toastKeyDeleted": "{{provider}} key deleted",
@@ -73,7 +73,7 @@
         "productNameLabel": "Product Name",
         "productNamePlaceholder": "e.g. CourseCrafter AI, CourseBot, AI Studio",
         "productNameHint": "This name appears as the heading and branding on the AI course creation screen. Leave empty to use the default \"AI\".",
-        "toastSaved": "AI Course Creator settings saved!",
+        "toastSaved": "AI Course Creator settings saved",
         "toastSaveFailed": "Failed to save AI Course Creator settings"
     },
     "coursePrompt": {
@@ -88,8 +88,8 @@
         "bestPractice2": "Mention learning objectives and outcomes",
         "bestPractice3": "Include preferred teaching methodologies",
         "bestPractice4": "Specify any industry standards or frameworks",
-        "saveButton": "Save Prompt",
-        "toastSaved": "AI Course Prompt saved successfully!",
+        "saveButton": "Save prompt",
+        "toastSaved": "AI Course Prompt saved",
         "toastInstituteNotFound": "Institute not found",
         "toastSaveFailed": "Failed to save AI Course Prompt"
     },
@@ -123,8 +123,8 @@
         "positionLabel": "Position",
         "opacityLabel": "Opacity ({{value}})",
         "opacityHint": "0 = invisible · 1 = fully opaque",
-        "saveButton": "Save Branding",
-        "toastSaved": "Video branding saved successfully!",
+        "saveButton": "Save branding",
+        "toastSaved": "Video branding saved",
         "toastSaveFailed": "Failed to save video branding"
     },
     "videoStyle": {
@@ -143,8 +143,8 @@
         "typographyLabel": "Typography",
         "headingFontLabel": "Heading Font",
         "bodyFontLabel": "Body Font",
-        "saveButton": "Save Style",
-        "toastSaved": "Video style saved successfully!",
+        "saveButton": "Save style",
+        "toastSaved": "Video style saved",
         "toastSaveFailed": "Failed to save video style"
     },
     "keysInfoDialog": {

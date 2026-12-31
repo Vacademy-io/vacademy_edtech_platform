@@ -1,9 +1,6 @@
 import { useState } from 'react';
-import { CaretDown, Check, Lock, PlusCircle } from '@phosphor-icons/react';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
-import { ChipsWrapper } from '@/components/design-system/chips';
-import { useCompactMode } from '@/hooks/use-compact-mode';
+import { Lock } from '@phosphor-icons/react';
+import { FilterTrigger } from '@/components/design-system/filter-trigger';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
     Command,
@@ -15,6 +12,8 @@ import {
 } from '@/components/ui/command';
 import { cn } from '@/lib/utils';
 import { searchGroupedOptions } from './multi-select-search';
+import { OptionTick } from '@/components/design-system/option-tick';
+import { useTranslation } from 'react-i18next';
 
 export interface MultiSelectOption {
     value: string;
@@ -39,34 +38,24 @@ export interface MultiSelectOption {
 interface MultiSelectFilterProps {
     /** Display label shown on the trigger when nothing is selected. */
     label: string;
-    /** Optional icon rendered before the label on the trigger button. */
-    icon?: React.ReactNode;
     options: MultiSelectOption[];
     /** Currently selected values. An empty array means "all" (no filter). */
     selected: string[];
     onChange: (values: string[]) => void;
     placeholder?: string;
-    /** Width class for the trigger button (default: w-44). */
+    /** Width of the button. As wide as its words when left out. */
     widthClass?: string;
     /**
-     * Summarize the selection ON the trigger instead of appending "· <count>" to
+     * Summarize the selection ON the trigger instead of counting it after
      * {@link label}: the chosen option's own label when exactly one is picked,
      * "<n> selected" beyond that.
      *
      * Opt-in, for filter bars that already caption the control with a field
-     * `<Label>` above it (e.g. the Call Log's). There "All · 1" reads as noise where
-     * "Callback" reads as the value; the default "<label> · <count>" stays right for
-     * the self-captioning toolbar pill Recent Leads uses.
+     * `<Label>` above it (e.g. the Call Log's). There "All 1" reads as noise where
+     * "Callback" reads as the value; the default label with its count stays right for
+     * a toolbar such as Recent Leads.
      */
     showSelectedLabel?: boolean;
-    /**
-     * Trigger look. 'button' (default) matches the leads filter bars' outline
-     * chips. 'pill' matches Manage Students' rounded FilterChips pill (see
-     * design-system/chips.tsx) so this combobox blends in next to that page's
-     * other filter chips — the same split CustomFieldMultiSelectFilter makes.
-     * Styling only; behaviour is identical.
-     */
-    variant?: 'button' | 'pill';
     /**
      * Turns the selection inside out: "show only these" becomes "show everything except
      * these". Omit to leave the control exactly as it was. Saves a view from having to
@@ -88,21 +77,19 @@ interface MultiSelectFilterProps {
  */
 export function MultiSelectFilter({
     label,
-    icon,
     options,
     selected,
     onChange,
-    placeholder = 'Search…',
-    widthClass = 'w-44',
+    placeholder,
+    widthClass = 'w-auto max-w-52',
     showSelectedLabel = false,
-    variant = 'button',
     exclude,
     locked = false,
     lockedHint = 'Fixed by this tab',
 }: MultiSelectFilterProps) {
+    const { t } = useTranslation('designSystem');
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState('');
-    const { isCompact } = useCompactMode();
 
     // Covered by a ticked parent option (only options that declare a parent).
     const isIncluded = (opt: MultiSelectOption) => !!opt.parent && selected.includes(opt.parent);
@@ -140,89 +127,24 @@ export function MultiSelectFilter({
     const count = selected.length;
     const soleSelectedLabel =
         count === 1 ? options.find((o) => o.value === selected[0])?.label : undefined;
-    const triggerLabel = showSelectedLabel
-        ? count === 0
-            ? label
-            : soleSelectedLabel ?? `${count} selected`
-        : count > 0
-          ? `${label} · ${count}`
-          : label;
+    const triggerLabel =
+        showSelectedLabel && count > 0
+            ? soleSelectedLabel ?? `${count} ${t('filter.selected')}`
+            : label;
 
     return (
         <Popover open={open} onOpenChange={handleOpenChange}>
             <PopoverTrigger asChild>
-                {variant === 'pill' ? (
-                    <button
-                        type="button"
-                        role="combobox"
-                        aria-expanded={open}
-                        aria-label={`Filter by ${label.toLowerCase()}`}
-                    >
-                        <ChipsWrapper
-                            className={cn(
-                                count > 0
-                                    ? 'border-primary-500 bg-primary-100'
-                                    : 'hover:border-primary-500 hover:bg-primary-50'
-                            )}
-                        >
-                            <div className="flex items-center gap-2">
-                                {icon ?? (
-                                    <PlusCircle
-                                        className={cn(
-                                            isCompact ? 'size-3.5' : 'size-4',
-                                            'text-neutral-600'
-                                        )}
-                                    />
-                                )}
-                                <div
-                                    className={cn(
-                                        'flex items-center',
-                                        isCompact ? 'text-xs' : 'text-body',
-                                        'text-neutral-600'
-                                    )}
-                                >
-                                    {label}
-                                </div>
-                                {count > 0 && (
-                                    <div className="flex items-center gap-2">
-                                        <Separator
-                                            orientation="vertical"
-                                            className="mx-2 h-4 bg-neutral-500"
-                                        />
-                                        <div className="inline-flex items-center rounded-md bg-primary-200 px-2.5 py-0.5 text-caption font-normal">
-                                            {count} selected
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        </ChipsWrapper>
-                    </button>
-                ) : (
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        role="combobox"
-                        aria-expanded={open}
-                        aria-label={`Filter by ${label.toLowerCase()}`}
-                        className={cn(
-                            'h-10 justify-between',
-                            widthClass,
-                            count > 0 && 'border-primary-300 bg-primary-50',
-                            locked && 'cursor-default bg-neutral-50 text-neutral-500'
-                        )}
-                    >
-                        <span className="flex min-w-0 items-center gap-1.5">
-                            {icon}
-                            <span className="truncate text-sm font-normal">{triggerLabel}</span>
-                        </span>
-                        {locked ? (
-                            <Lock className="size-4 shrink-0 text-neutral-400" weight="fill" />
-                        ) : (
-                            <CaretDown className="size-4 shrink-0 text-neutral-400" />
-                        )}
-                    </Button>
-                )}
+                <FilterTrigger
+                    role="combobox"
+                    aria-expanded={open}
+                    aria-label={`Filter by ${label.toLowerCase()}`}
+                    label={triggerLabel}
+                    count={showSelectedLabel ? 0 : count}
+                    active={count > 0}
+                    locked={locked}
+                    className={widthClass}
+                />
             </PopoverTrigger>
             {/* Only the two-line (sublabel) variant needs the extra width; every
                 existing call site keeps the width it had. */}
@@ -238,7 +160,7 @@ export function MultiSelectFilter({
                         </p>
                     ) : (
                         <CommandInput
-                            placeholder={placeholder}
+                            placeholder={placeholder ?? `${t('filter.search')}…`}
                             className="h-9"
                             value={search}
                             onValueChange={setSearch}
@@ -247,10 +169,10 @@ export function MultiSelectFilter({
                     <CommandList className="max-h-64 overflow-y-auto">
                         {isGrouped ? (
                             rows.length === 0 && (
-                                <p className="py-6 text-center text-sm">No options found.</p>
+                                <p className="py-6 text-center text-sm">{t('filter.none')}</p>
                             )
                         ) : (
-                            <CommandEmpty>No options found.</CommandEmpty>
+                            <CommandEmpty>{t('filter.none')}</CommandEmpty>
                         )}
                         {exclude && !searching && (
                             <CommandItem
@@ -261,16 +183,7 @@ export function MultiSelectFilter({
                                     locked ? 'cursor-default opacity-60' : 'cursor-pointer'
                                 )}
                             >
-                                <span
-                                    className={cn(
-                                        'flex size-4 shrink-0 items-center justify-center rounded border',
-                                        exclude.value
-                                            ? 'border-primary-500 bg-primary-500 text-white'
-                                            : 'border-neutral-300'
-                                    )}
-                                >
-                                    {exclude.value && <Check className="size-3" />}
-                                </span>
+                                <OptionTick checked={exclude.value} />
                                 {exclude.label}
                             </CommandItem>
                         )}
@@ -280,7 +193,7 @@ export function MultiSelectFilter({
                                 onSelect={() => onChange([])}
                                 className="cursor-pointer text-neutral-500"
                             >
-                                Clear selection
+                                {t('filter.clear')}
                             </CommandItem>
                         )}
                         <CommandGroup>
@@ -317,16 +230,7 @@ export function MultiSelectFilter({
                                         {/* A real box, not a tick that fades to nothing: with only
                                             the tick, an unticked row showed blank space and the whole
                                             control read as single-select. */}
-                                        <span
-                                            className={cn(
-                                                'me-2 flex size-4 shrink-0 items-center justify-center rounded border',
-                                                checked
-                                                    ? 'border-primary-500 bg-primary-500 text-white'
-                                                    : 'border-neutral-300'
-                                            )}
-                                        >
-                                            {checked && <Check className="size-3" />}
-                                        </span>
+                                        <OptionTick checked={checked} className="me-2" />
                                         <span className="flex min-w-0 flex-col">
                                             <span className="truncate">{opt.label}</span>
                                             {opt.sublabel && (

@@ -83,16 +83,16 @@ const Step4InviteUsers = ({ refetchData }: { refetchData: () => void }) => {
                 </MyButton>
             </DialogTrigger>
             <DialogContent className="flex flex-col p-0">
-                <h1 className="rounded-t-md bg-primary-50 p-4 font-semibold text-primary-500">
+                <h2 className="rounded-t-md border-b p-4 text-title text-neutral-900">
                     {t('dialog.title')}
-                </h1>
+                </h2>
                 <FormProvider {...form}>
                     <form className="flex flex-col items-start justify-center gap-4 px-4">
                         <FormField
                             control={form.control}
                             name="name"
                             render={({ field: { onChange, value, ...field } }) => (
-                                <FormItem>
+                                <FormItem className="w-full">
                                     <FormControl>
                                         <MyInput
                                             inputType="text"
@@ -104,7 +104,7 @@ const Step4InviteUsers = ({ refetchData }: { refetchData: () => void }) => {
                                             size="large"
                                             label={t('form.name.label')}
                                             {...field}
-                                            className="w-96"
+                                            className="w-full"
                                         />
                                     </FormControl>
                                 </FormItem>
@@ -114,7 +114,7 @@ const Step4InviteUsers = ({ refetchData }: { refetchData: () => void }) => {
                             control={form.control}
                             name="email"
                             render={({ field: { onChange, value, ...field } }) => (
-                                <FormItem>
+                                <FormItem className="w-full">
                                     <FormControl>
                                         <MyInput
                                             inputType="email"
@@ -126,7 +126,7 @@ const Step4InviteUsers = ({ refetchData }: { refetchData: () => void }) => {
                                             size="large"
                                             label={t('form.email.label')}
                                             {...field}
-                                            className="w-96"
+                                            className="w-full"
                                         />
                                     </FormControl>
                                 </FormItem>
@@ -142,10 +142,10 @@ const Step4InviteUsers = ({ refetchData }: { refetchData: () => void }) => {
                                 _id: index,
                             }))}
                             control={form.control}
-                            className="w-96"
+                            className="w-full"
                             required
                         />
-                        <div className="flex w-96 items-center justify-center text-center">
+                        <div className="flex w-full justify-end">
                             <MyButton
                                 type="button"
                                 scale="large"

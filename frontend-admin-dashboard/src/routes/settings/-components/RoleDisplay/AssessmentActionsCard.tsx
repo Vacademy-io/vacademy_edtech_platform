@@ -1,8 +1,8 @@
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import type { AssessmentActionSettings } from '@/types/display-settings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface AssessmentActionsCardProps {
     settings: AssessmentActionSettings | undefined;
@@ -53,29 +53,28 @@ export const AssessmentActionsCard = ({ settings, onChange }: AssessmentActionsC
         });
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('header.title')}</CardTitle>
-                <CardDescription>{t('header.description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2">
-                {rows.map(({ key, label, hint }) => (
-                    <div
-                        key={key}
-                        className="flex items-center justify-between gap-4 border-b border-border py-3.5 last:border-b-0"
-                    >
-                        <div>
-                            <div className="text-sm font-medium text-neutral-800">{label}</div>
-                            <div className="mt-0.5 text-caption text-neutral-500">{hint}</div>
-                        </div>
-                        <Switch
-                            checked={settings?.[key] !== false}
-                            onCheckedChange={(checked) => patch({ [key]: checked })}
-                        />
+        <SectionCard
+            title={t('header.title')}
+            description={t('header.description')}
+            bodyClassName="space-y-2"
+        >
+            {rows.map(({ key, label, hint }) => (
+                <div
+                    key={key}
+                    className="flex items-center justify-between gap-4 border-b border-border py-3.5 last:border-b-0"
+                >
+                    <div>
+                        <div className="text-sm font-medium text-neutral-800">{label}</div>
+                        <div className="mt-0.5 text-caption text-neutral-500">{hint}</div>
                     </div>
-                ))}
-            </CardContent>
-        </Card>
+                    <Switch
+                        aria-label={label}
+                        checked={settings?.[key] !== false}
+                        onCheckedChange={(checked) => patch({ [key]: checked })}
+                    />
+                </div>
+            ))}
+        </SectionCard>
     );
 };
 

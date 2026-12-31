@@ -398,7 +398,7 @@ const TagListField = ({
     const shown = tags.join(', ');
     return (
         <div>
-            <Label htmlFor={id} className="text-xs">
+            <Label htmlFor={id} className="text-caption text-neutral-600">
                 {label}
             </Label>
             <Input

@@ -36,6 +36,7 @@ import {
     type SaveDayInput,
     saveParallelRunDay,
 } from '../-shared/parallel-run-api';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const NS = 'commerceParallelRun';
 
@@ -319,43 +320,43 @@ function DayTable({
     const [editing, setEditing] = useState<string | null>(null);
     if (days.length === 0) return <CommerceEmptyState title={t('commerceParallelRun:empty')} />;
     return (
-        <div className="overflow-x-auto rounded-lg border border-neutral-200">
-            <table className="w-full min-w-max text-body" data-testid="parallel-run-table">
+        <div className="overflow-x-auto rounded-xl border border-neutral-200">
+            <Table className="min-w-max" data-testid="parallel-run-table">
                 <caption className="sr-only">{t('commerceParallelRun:table.caption')}</caption>
-                <thead className="bg-neutral-50 text-caption text-muted-foreground">
-                    <tr>
-                        <th scope="col" className="p-2 text-start font-medium">
+                <TableHeader className="bg-neutral-50">
+                    <TableRow>
+                        <TableHead scope="col">
                             {t('commerceParallelRun:table.date')}
-                        </th>
-                        <th scope="col" className="p-2 text-end font-medium">
+                        </TableHead>
+                        <TableHead scope="col" className="text-end">
                             {t('commerceParallelRun:table.bills')}
-                        </th>
-                        <th scope="col" className="p-2 text-end font-medium">
+                        </TableHead>
+                        <TableHead scope="col" className="text-end">
                             {t('commerceParallelRun:table.sales')}
-                        </th>
-                        <th scope="col" className="p-2 text-end font-medium">
+                        </TableHead>
+                        <TableHead scope="col" className="text-end">
                             {t('commerceParallelRun:table.tax')}
-                        </th>
-                        <th scope="col" className="p-2 text-end font-medium">
+                        </TableHead>
+                        <TableHead scope="col" className="text-end">
                             {t('commerceParallelRun:table.cash')}
-                        </th>
-                        <th scope="col" className="p-2 text-end font-medium">
+                        </TableHead>
+                        <TableHead scope="col" className="text-end">
                             {t('commerceParallelRun:table.returns')}
-                        </th>
-                        <th scope="col" className="p-2 text-start font-medium">
+                        </TableHead>
+                        <TableHead scope="col">
                             {t('commerceParallelRun:table.status')}
-                        </th>
-                        <th scope="col" className="p-2 text-end font-medium">
+                        </TableHead>
+                        <TableHead scope="col" className="text-end">
                             <span className="sr-only">{t('commerceParallelRun:table.action')}</span>
-                        </th>
-                    </tr>
-                    <tr>
-                        <td colSpan={8} className="px-2 pb-2 text-caption">
+                        </TableHead>
+                    </TableRow>
+                    <TableRow>
+                        <TableCell colSpan={8} className="text-caption">
                             {t('commerceParallelRun:table.legend')}
-                        </td>
-                    </tr>
-                </thead>
-                <tbody>
+                        </TableCell>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
                     {days.map((day) => (
                         <DayRows
                             key={day.date}
@@ -368,8 +369,8 @@ function DayTable({
                             onSaved={() => setEditing(null)}
                         />
                     ))}
-                </tbody>
-            </table>
+                </TableBody>
+            </Table>
         </div>
     );
 }
@@ -394,8 +395,8 @@ function DayRows({
     const { t } = useTranslation(NS);
     return (
         <>
-            <tr className="border-t border-neutral-200 align-top" data-testid={`parallel-run-day-${day.date}`}>
-                <td className="p-2">
+            <TableRow className="[&>td]:align-top" data-testid={`parallel-run-day-${day.date}`}>
+                <TableCell>
                     <div className="flex flex-col gap-0.5">
                         <span className="text-foreground">{formatIndiaDate(day.date)}</span>
                         {day.platform.openSessions > 0 && (
@@ -404,36 +405,36 @@ function DayRows({
                             </span>
                         )}
                     </div>
-                </td>
-                <td className="p-2">
+                </TableCell>
+                <TableCell>
                     <FigureCell
                         whole
                         platform={day.platform.bills}
                         old={day.old?.billCount}
                         difference={day.difference?.bills}
                     />
-                </td>
-                <td className="p-2">
+                </TableCell>
+                <TableCell>
                     <FigureCell
                         platform={day.platform.salesValue}
                         old={day.old?.salesValue}
                         difference={day.difference?.salesValue}
                     />
-                </td>
-                <td className="p-2">
+                </TableCell>
+                <TableCell>
                     <FigureCell platform={day.platform.tax} old={day.old?.tax} difference={day.difference?.tax} />
-                </td>
-                <td className="p-2">
+                </TableCell>
+                <TableCell>
                     <FigureCell platform={day.platform.cash} old={day.old?.cash} difference={day.difference?.cash} />
-                </td>
-                <td className="p-2">
+                </TableCell>
+                <TableCell>
                     <FigureCell
                         platform={day.platform.returns}
                         old={day.old?.returns}
                         difference={day.difference?.returns}
                     />
-                </td>
-                <td className="p-2">
+                </TableCell>
+                <TableCell>
                     <div className="flex flex-col gap-1">
                         <StatusChip
                             text={t(`commerceParallelRun:status.${day.status}`)}
@@ -454,8 +455,8 @@ function DayRows({
                         )}
                         {day.note && <span className="text-caption text-muted-foreground">{day.note}</span>}
                     </div>
-                </td>
-                <td className="p-2 text-end">
+                </TableCell>
+                <TableCell className="text-end">
                     {canEdit && !editing && (
                         <MyButton
                             type="button"
@@ -467,14 +468,14 @@ function DayRows({
                             {t(day.old ? 'commerceParallelRun:actions.edit' : 'commerceParallelRun:actions.enter')}
                         </MyButton>
                     )}
-                </td>
-            </tr>
+                </TableCell>
+            </TableRow>
             {editing && (
-                <tr className="bg-neutral-50">
-                    <td colSpan={8} className="p-3">
+                <TableRow className="bg-neutral-50">
+                    <TableCell colSpan={8}>
                         <DayForm day={day} onClose={onClose} onSave={onSave} onSaved={onSaved} />
-                    </td>
-                </tr>
+                    </TableCell>
+                </TableRow>
             )}
         </>
     );

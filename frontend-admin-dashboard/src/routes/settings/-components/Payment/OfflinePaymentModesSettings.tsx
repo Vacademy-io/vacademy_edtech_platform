@@ -13,8 +13,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Money, Plus, Trash } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Plus, Trash } from '@phosphor-icons/react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -31,6 +30,7 @@ import {
     type OfflinePaymentMode,
     type OfflinePaymentModes,
 } from '@/services/offline-payment-modes';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const validate = (draft: OfflinePaymentModes): string | null => {
     if (draft.modes.some((m) => !m.label.trim())) return 'errors.modeLabel';
@@ -101,35 +101,30 @@ export default function OfflinePaymentModesSettings() {
     };
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg">
-                    <Money className="size-5" />
-                    {t('title')}
-                </CardTitle>
-                <CardDescription>{t('description')}</CardDescription>
-            </CardHeader>
-            <CardContent>
+        <SectionCard
+            title={t('title')}
+            description={t('description')}
+        >
                 {isLoading || !draft ? (
                     <div className="text-body text-neutral-500">{t('loading')}</div>
                 ) : (
                     <div className="space-y-5">
                         <div className="flex flex-wrap items-start gap-6">
-                            <div className="flex items-start gap-3">
-                                <Switch
-                                    id="offline-require-mode"
-                                    checked={draft.require_mode}
-                                    onCheckedChange={(v) => update({ ...draft, require_mode: v })}
-                                />
+                            <div className="flex items-start justify-between gap-4">
                                 <div>
                                     <Label htmlFor="offline-require-mode" className="cursor-pointer">
                                         {t('requireMode.label')}
                                     </Label>
                                     <p className="mt-0.5 text-xs text-neutral-500">{t('requireMode.hint')}</p>
                                 </div>
+                                <Switch
+                                    id="offline-require-mode"
+                                    checked={draft.require_mode}
+                                    onCheckedChange={(v) => update({ ...draft, require_mode: v })}
+                                />
                             </div>
                             <div>
-                                <Label className="mb-1 block text-xs text-neutral-500">{t('defaultMode')}</Label>
+                                <Label className="mb-1 block text-caption text-neutral-600">{t('defaultMode')}</Label>
                                 <select
                                     value={draft.default_mode ?? ''}
                                     onChange={(e) => update({ ...draft, default_mode: e.target.value || null })}
@@ -368,8 +363,7 @@ export default function OfflinePaymentModesSettings() {
                         </div>
                     </div>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }
 

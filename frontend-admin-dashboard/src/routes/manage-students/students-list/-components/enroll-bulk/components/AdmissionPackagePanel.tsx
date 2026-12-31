@@ -25,6 +25,7 @@ import {
 } from '@/routes/manage-students/students-list/-utils/installment-schedule';
 import { InstallmentScheduleEditor } from './InstallmentScheduleEditor';
 import { toOfflinePaymentDetailsPayload } from '@/services/offline-payment-modes';
+import { Segmented } from '@/components/design-system/segmented';
 
 /** A package as it starts when switched on: three monthly installments from today. */
 export const initialAdmissionPackage = (): AdmissionPackageState => ({
@@ -180,7 +181,7 @@ export const AdmissionPackagePanel = ({ courses, value, onChange, numbering }: P
         <div className="rounded-lg border border-primary-200 bg-primary-50/40 p-4">
             <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-2">
-                    <Package size={18} weight="duotone" className="mt-0.5 text-primary-500" />
+                    <Package size={18} className="mt-0.5 text-primary-500" />
                     <div>
                         <Label className="text-sm font-semibold text-neutral-800">
                             {t('toggle.label')}
@@ -229,12 +230,12 @@ export const AdmissionPackagePanel = ({ courses, value, onChange, numbering }: P
 
                     {/* Package discount */}
                     <div className="rounded-md border border-neutral-200 bg-white p-3">
-                        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                        <p className="mb-2 text-caption font-medium text-neutral-500">
                             {t('discount.heading')}
                         </p>
                         <div className="flex flex-wrap items-end gap-2">
                             <div>
-                                <label className="block text-xs text-neutral-500">
+                                <label className="block text-caption font-medium text-neutral-600">
                                     {t('discount.type')}
                                 </label>
                                 <select
@@ -259,10 +260,11 @@ export const AdmissionPackagePanel = ({ courses, value, onChange, numbering }: P
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-xs text-neutral-500">
+                                <label className="block text-caption font-medium text-neutral-600">
                                     {t('discount.value')}
                                 </label>
                                 <input
+                                    aria-label={t('discount.value')}
                                     type="number"
                                     min={0}
                                     step="any"
@@ -310,33 +312,25 @@ export const AdmissionPackagePanel = ({ courses, value, onChange, numbering }: P
                                 <p className="mb-1 text-xs text-neutral-500">
                                     {t('discount.splitLabel')}
                                 </p>
-                                <div role="radiogroup" className="flex flex-wrap gap-1.5">
-                                    {(
+                                <Segmented
+                                    asRadio
+                                    size="small"
+                                    value={split}
+                                    onChange={(sp) =>
+                                        setSchedule({ ...schedule, discount_split: sp })
+                                    }
+                                    options={(
                                         [
                                             'EVEN',
                                             'FIRST',
                                             'LAST',
                                             'CUSTOM',
                                         ] as ScheduleDiscountSplit[]
-                                    ).map((sp) => (
-                                        <button
-                                            key={sp}
-                                            type="button"
-                                            role="radio"
-                                            aria-checked={split === sp}
-                                            onClick={() =>
-                                                setSchedule({ ...schedule, discount_split: sp })
-                                            }
-                                            className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-                                                split === sp
-                                                    ? 'border-primary-400 bg-primary-50 text-primary-700'
-                                                    : 'border-neutral-200 bg-white text-neutral-600'
-                                            }`}
-                                        >
-                                            {t(`discount.split.${sp}`)}
-                                        </button>
-                                    ))}
-                                </div>
+                                    ).map((sp) => ({
+                                        value: sp,
+                                        label: t(`discount.split.${sp}`),
+                                    }))}
+                                />
                             </div>
                         )}
                         <p className="mt-2 text-xs text-neutral-700">
@@ -351,7 +345,7 @@ export const AdmissionPackagePanel = ({ courses, value, onChange, numbering }: P
 
                     {/* One schedule for the package */}
                     <div>
-                        <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                        <p className="mb-1 text-caption font-medium text-neutral-500">
                             {t('schedule.heading')}
                         </p>
                         <InstallmentScheduleEditor
@@ -368,7 +362,7 @@ export const AdmissionPackagePanel = ({ courses, value, onChange, numbering }: P
 
                     {/* Payment at admission */}
                     <div className="rounded-md border border-neutral-200 bg-white p-3">
-                        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                        <p className="mb-2 text-caption font-medium text-neutral-500">
                             {t('payment.heading')}
                         </p>
                         <div className="flex flex-col gap-1.5 text-xs text-neutral-700">
@@ -404,10 +398,11 @@ export const AdmissionPackagePanel = ({ courses, value, onChange, numbering }: P
                         {pkg.payment_mode === 'OFFLINE' && (
                             <div className="mt-3 flex flex-col gap-3">
                                 <div>
-                                    <label className="block text-xs font-medium text-neutral-500">
+                                    <label className="block text-caption font-medium text-neutral-600">
                                         {t('payment.amount')}
                                     </label>
                                     <input
+                                        aria-label={t('payment.amount')}
                                         type="number"
                                         min={0}
                                         step="any"

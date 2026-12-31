@@ -16,6 +16,7 @@ import {
 import { handleInviteUsers } from '@/routes/dashboard/-services/dashboard-services';
 import { useCreateMentor } from '../-hooks/use-mentorship';
 import { MentorProfileFields, type MentorProfileValues } from './MentorProfileFields';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface AddMentorDialogProps {
     instituteId: string;
@@ -354,18 +355,18 @@ export function AddMentorDialog({ instituteId, open, onOpenChange }: AddMentorDi
 
                 {mode === 'team' && !selected ? (
                     <div className="flex flex-col gap-2">
-                        <MyInput
-                            input={search}
-                            onChangeFunction={(e: React.ChangeEvent<HTMLInputElement>) =>
+                        <SearchField
+                            value={search}
+                            onChange={(e) =>
                                 setSearch(e.target.value)
                             }
-                            inputType="text"
-                            inputPlaceholder={t('teamSearch.placeholder')}
-                            className="sm:w-full"
+                            onClear={() => setSearch('')}
+                            placeholder={t('teamSearch.placeholder')}
+                            fill
                         />
                         <div className="max-h-64 overflow-y-auto rounded-md border border-neutral-200">
                             {membersQuery.isLoading ? (
-                                <div className="p-4 text-body text-neutral-400">
+                                <div className="p-4 text-body text-neutral-500">
                                     {t('teamSearch.loading')}
                                 </div>
                             ) : membersQuery.isError ? (
@@ -373,7 +374,7 @@ export function AddMentorDialog({ instituteId, open, onOpenChange }: AddMentorDi
                                     {t('teamSearch.loadError')}
                                 </div>
                             ) : filtered.length === 0 ? (
-                                <div className="p-4 text-body text-neutral-400">
+                                <div className="p-4 text-body text-neutral-500">
                                     {members.length === 0
                                         ? t('teamSearch.noMembers')
                                         : t('teamSearch.noMatches')}
@@ -386,14 +387,14 @@ export function AddMentorDialog({ instituteId, open, onOpenChange }: AddMentorDi
                                         onClick={() => pick(m)}
                                         className="flex w-full items-center gap-3 border-b border-neutral-100 px-3 py-2 text-left last:border-b-0 hover:bg-neutral-50"
                                     >
-                                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-100 text-caption font-semibold text-primary-600">
+                                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-100 text-caption font-semibold text-neutral-700">
                                             {initials(m.full_name)}
                                         </span>
                                         <span className="flex flex-col">
                                             <span className="text-body text-neutral-700">
                                                 {m.full_name || m.email || m.id}
                                             </span>
-                                            <span className="text-caption text-neutral-400">
+                                            <span className="text-caption text-neutral-500">
                                                 {m.email}
                                                 {m.roles && m.roles.length
                                                     ? ` · ${m.roles.join(', ')}`
@@ -413,12 +414,12 @@ export function AddMentorDialog({ instituteId, open, onOpenChange }: AddMentorDi
                     <>
                         <div className="flex items-center justify-between gap-3 rounded-md border border-primary-200 bg-primary-50 px-3 py-2">
                             <div className="flex items-center gap-2">
-                                <Check size={16} weight="bold" className="text-primary-500" />
+                                <Check size={16} className="text-primary-500" />
                                 <div className="flex flex-col">
                                     <span className="text-body font-medium text-neutral-700">
                                         {selected.full_name || selected.email}
                                     </span>
-                                    <span className="text-caption text-neutral-400">
+                                    <span className="text-caption text-neutral-500">
                                         {selected.email}
                                     </span>
                                 </div>
@@ -465,7 +466,7 @@ export function AddMentorDialog({ instituteId, open, onOpenChange }: AddMentorDi
                                               ? t('photo.change')
                                               : t('photo.upload')}
                                     </MyButton>
-                                    <span className="text-caption text-neutral-400">
+                                    <span className="text-caption text-neutral-500">
                                         {t('photo.hint')}
                                     </span>
                                 </div>

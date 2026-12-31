@@ -469,7 +469,7 @@ export const ThemeEditor = ({
         <div className="flex flex-col gap-6">
             {/* Brand color */}
             <section>
-                <h2 className="mb-1 text-lg font-semibold">{t('brandColor.heading')}</h2>
+                <h2 className="mb-1 text-title text-neutral-900">{t('brandColor.heading')}</h2>
                 <p className="mb-4 text-sm text-neutral-500">{t('brandColor.description')}</p>
                 <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                     {PRESET_THEMES.map((theme) => {
@@ -564,7 +564,7 @@ export const ThemeEditor = ({
 
             {/* Font */}
             <section>
-                <h2 className="mb-1 text-lg font-semibold">{t('font.heading')}</h2>
+                <h2 className="mb-1 text-title text-neutral-900">{t('font.heading')}</h2>
                 <p className="mb-4 text-sm text-neutral-500">{t('font.description')}</p>
                 <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                     {FONT_CHOICES.map((font) => {
@@ -578,7 +578,7 @@ export const ThemeEditor = ({
                                     'flex flex-col items-start gap-1 rounded-lg border p-3 text-left transition-colors',
                                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
                                     active
-                                        ? 'border-primary-500 ring-1 ring-primary-500'
+                                        ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                                         : 'border-gray-200 hover:border-gray-300'
                                 )}
                                 aria-pressed={active}
@@ -593,7 +593,7 @@ export const ThemeEditor = ({
                                 <span className="text-sm font-medium text-neutral-800">
                                     {font.label}
                                     {font.note ? (
-                                        <span className="ml-1 text-xs font-normal text-neutral-400">
+                                        <span className="ms-1 text-xs font-normal text-neutral-500">
                                             · {font.note}
                                         </span>
                                     ) : null}
@@ -611,18 +611,18 @@ export const ThemeEditor = ({
                 chrome deliberately does not ride them, so the previews are
                 scale models rather than live-applied styling. */}
             <section>
-                <h2 className="mb-1 text-lg font-semibold">{t('learnerUi.heading')}</h2>
+                <h2 className="mb-1 text-title text-neutral-900">{t('learnerUi.heading')}</h2>
                 <p className="mb-4 text-sm text-neutral-500">{t('learnerUi.description')}</p>
 
                 {/* The skin is the biggest choice here; the axes below fine-tune it. */}
                 <div className="mb-8">
-                    <h3 className="mb-1 text-sm font-medium">{t('learnerUi.skin.label')}</h3>
+                    <h3 className="mb-1 text-body font-semibold text-neutral-900">{t('learnerUi.skin.label')}</h3>
                     <p className="mb-3 text-xs text-neutral-500">{t('learnerUi.skin.help')}</p>
                     <SkinPicker value={skin} onChange={setSkin} brandHex={brandHexForPreview} />
                 </div>
 
                 <div className="mb-6">
-                    <h3 className="mb-1 text-sm font-medium">{t('learnerUi.corners.label')}</h3>
+                    <h3 className="mb-1 text-body font-semibold text-neutral-900">{t('learnerUi.corners.label')}</h3>
                     <p className="mb-3 text-xs text-neutral-500">
                         {t('learnerUi.corners.help')}
                     </p>
@@ -635,7 +635,7 @@ export const ThemeEditor = ({
                 </div>
 
                 <div className="mb-6">
-                    <h3 className="mb-1 text-sm font-medium">{t('learnerUi.density.label')}</h3>
+                    <h3 className="mb-1 text-body font-semibold text-neutral-900">{t('learnerUi.density.label')}</h3>
                     <p className="mb-3 text-xs text-neutral-500">
                         {t('learnerUi.density.help')}
                     </p>
@@ -648,7 +648,7 @@ export const ThemeEditor = ({
                 </div>
 
                 <div>
-                    <h3 className="mb-1 text-sm font-medium">{t('learnerUi.gradient.label')}</h3>
+                    <h3 className="mb-1 text-body font-semibold text-neutral-900">{t('learnerUi.gradient.label')}</h3>
                     <p className="mb-3 text-xs text-neutral-500">
                         {t('learnerUi.gradient.help')}
                     </p>
@@ -665,7 +665,7 @@ export const ThemeEditor = ({
 
             {/* Page background */}
             <section>
-                <h2 className="mb-1 text-lg font-semibold">{t('background.heading')}</h2>
+                <h2 className="mb-1 text-title text-neutral-900">{t('background.heading')}</h2>
                 <p className="mb-4 text-sm text-neutral-500">{t('background.description')}</p>
                 <div className="rounded-lg border border-gray-200 p-3">
                     <div className="mb-3 flex items-center justify-between">
@@ -756,7 +756,7 @@ export const ThemeEditor = ({
 
             {/* Secondary & tertiary */}
             <section>
-                <h2 className="mb-1 text-lg font-semibold">{t('accentColors.heading')}</h2>
+                <h2 className="mb-1 text-title text-neutral-900">{t('accentColors.heading')}</h2>
                 <p className="mb-4 text-sm text-neutral-500">{t('accentColors.description')}</p>
                 <div className="flex flex-col gap-4">
                     {(
@@ -827,7 +827,7 @@ export const ThemeEditor = ({
                                     ))}
                                 </div>
                                 {!isOverridden && (
-                                    <p className="mt-1 text-xs text-neutral-400">
+                                    <p className="mt-1 text-xs text-neutral-500">
                                         {t('accentColors.autoDerived')}
                                     </p>
                                 )}
@@ -841,7 +841,7 @@ export const ThemeEditor = ({
 
             {/* Sidebar color */}
             <section>
-                <h2 className="mb-1 text-lg font-semibold">{t('sidebar.heading')}</h2>
+                <h2 className="mb-1 text-title text-neutral-900">{t('sidebar.heading')}</h2>
                 <p className="mb-4 text-sm text-neutral-500">{t('sidebar.description')}</p>
                 <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {navPresets.map((preset) => (

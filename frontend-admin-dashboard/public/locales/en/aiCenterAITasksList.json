@@ -21,7 +21,8 @@
         "searchPlaceholder": "Search by name or filename…",
         "clearSearch": "Clear search",
         "itemCount_one": "{{count}} item",
-        "itemCount_other": "{{count}} items"
+        "itemCount_other": "{{count}} items",
+        "statusLabel": "Status"
     },
     "emptyState": {
         "nothingHereYet": "Nothing here yet",

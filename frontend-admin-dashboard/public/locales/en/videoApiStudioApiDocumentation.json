@@ -103,7 +103,7 @@
             "description": "Word-level timestamp alignment for captions."
         },
         "html": {
-            "description": "✅ Recommended stop point. HTML slides synced to audio timestamps."
+            "description": "Recommended stop point. HTML slides synced to audio timestamps."
         },
         "render": {
             "description": "Full video render (slow, only needed for download/export)."

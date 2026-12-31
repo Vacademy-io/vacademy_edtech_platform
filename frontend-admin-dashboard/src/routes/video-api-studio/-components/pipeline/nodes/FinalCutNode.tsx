@@ -31,7 +31,7 @@ function FinalCutNodeInner({ data }: NodeProps<PipelineNodeData>) {
         return (
             <BaseNodeShell kind="finalCut" state={slot.state} emphasized clickable={false}>
                 <div
-                    className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-blue-200 bg-gradient-to-br from-blue-50 via-white to-indigo-50 px-4 py-8 text-center"
+                    className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-neutral-200 bg-card px-4 py-8 text-center"
                     style={{ minHeight: PLAYER_H_LANDSCAPE - 16 }}
                 >
                     <div className="rounded-full bg-blue-100 p-3">

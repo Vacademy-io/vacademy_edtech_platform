@@ -69,14 +69,14 @@ const MappingBadge = ({ node, createMissing }: { node: BulkNode; createMissing: 
     if (isSyntheticRootNode(node)) return null;
     if (node.mapping.action === 'match') {
         return (
-            <span className="rounded-sm bg-success-50 px-2 py-0.5 text-caption text-success-700">
+            <span className="rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
                 Matched{node.mapping.targetName ? `: ${node.mapping.targetName}` : ''}
             </span>
         );
     }
     if (node.mapping.action === 'skip') {
         return (
-            <span className="rounded-sm bg-neutral-100 px-2 py-0.5 text-caption text-neutral-500">
+            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                 Skipped
             </span>
         );
@@ -85,13 +85,13 @@ const MappingBadge = ({ node, createMissing }: { node: BulkNode; createMissing: 
     // with it off the user must remap or skip the folder.
     if (createMissing) {
         return (
-            <span className="rounded-sm bg-primary-50 px-2 py-0.5 text-caption text-primary-600">
+            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                 Will create
             </span>
         );
     }
     return (
-        <span className="rounded-sm bg-warning-50 px-2 py-0.5 text-caption text-warning-700">
+        <span className="rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
             No match — select or skip
         </span>
     );
@@ -214,7 +214,7 @@ const NodeRow = ({ node, depth }: { node: BulkNode; depth: number }) => {
             // dynamic tree-depth indent — depth is data-driven, not a design token
             style={{ paddingLeft: `${depth * 20 + 8}px` }}
         >
-            <Folder className="size-4 shrink-0 text-primary-400" weight="fill" />
+            <Folder className="size-4 shrink-0 text-primary-400" />
             <span
                 className={cn(
                     'text-subtitle font-medium text-neutral-700',
@@ -227,7 +227,7 @@ const NodeRow = ({ node, depth }: { node: BulkNode; depth: number }) => {
             </span>
             <MappingBadge node={node} createMissing={createMissing} />
             {existingSlideCount > 0 && (
-                <span className="rounded-sm bg-neutral-100 px-2 py-0.5 text-caption text-neutral-500">
+                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                     new {getTerminologyPlural(ContentTerms.Slide, SystemTerms.Slide).toLowerCase()}{' '}
                     go after the {existingSlideCount} existing
                 </span>
@@ -261,18 +261,18 @@ const ItemRow = ({
         // dynamic tree-depth indent — depth is data-driven, not a design token
         style={{ paddingLeft: `${depth * 20 + 8}px` }}
     >
-        <span className="w-6 shrink-0 text-right font-mono text-caption text-neutral-400">
+        <span className="w-6 shrink-0 text-end font-mono text-caption text-neutral-500">
             {position}.
         </span>
         {kindIcon(item.kind)}
         <span className="truncate text-subtitle text-neutral-600">{item.title}</span>
-        <span className="text-caption text-neutral-400">
+        <span className="text-caption text-neutral-500">
             {item.kind === 'YOUTUBE' || item.kind === 'EXTERNAL_LINK' ? item.url : item.fileName}
         </span>
         {item.warnings.map((warning) => (
             <span
                 key={warning}
-                className="flex items-center gap-1 rounded-sm bg-warning-50 px-2 py-0.5 text-caption text-warning-700"
+                className="flex items-center gap-1 rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700"
             >
                 <Warning className="size-3" />
                 {warning}

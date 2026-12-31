@@ -1,13 +1,14 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Plus, Trash2, Eye, EyeOff } from 'lucide-react';
+import { Plus, Trash, Eye, EyeSlash } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { type CodingTestCase, effectiveAccepted } from '../utils/code-editor-types';
+import { actionName } from '@/lib/action-names';
 
 interface Props {
     testCases: CodingTestCase[];
@@ -113,7 +114,7 @@ export function TestCaseList({ testCases, onChange, maxPoints, disabled }: Props
                         onClick={() => add(true)}
                         disabled={disabled}
                     >
-                        <Plus className="mr-1 size-3" />
+                        <Plus className="size-3" />
                         {t('sample')}
                     </Button>
                     <Button
@@ -122,20 +123,20 @@ export function TestCaseList({ testCases, onChange, maxPoints, disabled }: Props
                         onClick={() => add(false)}
                         disabled={disabled}
                     >
-                        <Plus className="mr-1 size-3" />
+                        <Plus className="size-3" />
                         {t('hidden')}
                     </Button>
                 </div>
             </div>
 
             {testCases.length === 0 ? (
-                <div className="rounded border border-dashed p-6 text-center text-sm text-muted-foreground">
+                <div className="text-center px-4 py-8 text-body text-neutral-600">
                     {t('noTestCasesYet')}
                 </div>
             ) : (
                 <div className="space-y-3">
                     {testCases.map((tc, i) => (
-                        <div key={tc.id} className="rounded border bg-card p-3 shadow-sm">
+                        <div key={tc.id} className="rounded border bg-card p-3">
                             <div className="mb-2 flex items-center gap-2">
                                 <span className="text-xs font-semibold text-muted-foreground">
                                     #{i + 1}
@@ -152,30 +153,30 @@ export function TestCaseList({ testCases, onChange, maxPoints, disabled }: Props
                                         {tc.visible ? (
                                             <Eye className="size-3 text-green-600" />
                                         ) : (
-                                            <EyeOff className="size-3 text-gray-500" />
+                                            <EyeSlash className="size-3 text-gray-500" />
                                         )}
                                         {tc.visible ? t('sample') : t('hidden')}
                                     </Label>
-                                    <Switch
+                                    <Switch aria-label={t('sample')}
                                         checked={tc.visible}
                                         onCheckedChange={(v) => update(tc.id, { visible: v })}
                                         disabled={disabled}
                                     />
-                                    <Button
+                                    <Button title={actionName('remove')}
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => remove(tc.id)}
                                         disabled={disabled}
                                         className="text-red-600 hover:bg-red-50"
                                     >
-                                        <Trash2 className="size-3" />
+                                        <Trash className="size-3" />
                                     </Button>
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                                 <div>
-                                    <Label className="text-xs">{t('standardInput')}</Label>
+                                    <Label className="text-caption text-neutral-600">{t('standardInput')}</Label>
                                     <Textarea
                                         value={tc.stdin}
                                         onChange={(e) => update(tc.id, { stdin: e.target.value })}
@@ -226,7 +227,7 @@ export function TestCaseList({ testCases, onChange, maxPoints, disabled }: Props
                                                         className="text-red-600 hover:bg-red-50"
                                                         title={t('removeThisAcceptedOutput')}
                                                     >
-                                                        <Trash2 className="size-3" />
+                                                        <Trash className="size-3" />
                                                     </Button>
                                                 )}
                                             </div>
@@ -245,7 +246,7 @@ export function TestCaseList({ testCases, onChange, maxPoints, disabled }: Props
                                         disabled={disabled}
                                         className="mt-1"
                                     >
-                                        <Plus className="mr-1 size-3" />
+                                        <Plus className="size-3" />
                                         {t('addAcceptableOutput')}
                                     </Button>
                                     <p className="mt-1 text-xs text-muted-foreground">

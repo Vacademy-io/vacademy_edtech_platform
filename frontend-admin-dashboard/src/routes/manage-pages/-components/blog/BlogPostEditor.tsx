@@ -311,7 +311,7 @@ const LayoutPicker = ({
                     className={cn(
                         'flex flex-col gap-2 rounded-lg border p-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300 disabled:cursor-not-allowed disabled:opacity-60',
                         active
-                            ? 'border-primary-500 bg-primary-50 ring-1 ring-primary-500'
+                            ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                             : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50'
                     )}
                 >
@@ -390,12 +390,12 @@ const RecommendedCoursesField = ({
                     {(ids.length ? ids : ['']).map((_, i) => (
                         <div key={i} className="h-9 animate-pulse rounded-md bg-neutral-100" />
                     ))}
-                    <p className="text-caption text-neutral-400">Loading {coursesLower}…</p>
+                    <p className="text-caption text-neutral-500">Loading {coursesLower}…</p>
                 </div>
             ) : (
                 <>
                     {ids.length === 0 && (
-                        <p className="rounded-md border border-dashed border-neutral-200 px-3 py-2 text-caption text-neutral-500">
+                        <p className="py-2 text-caption text-neutral-500">
                             No {coursesLower} picked. The article ends without recommendations.
                         </p>
                     )}
@@ -475,7 +475,7 @@ const RecommendedCoursesField = ({
                         >
                             <Plus className="size-3.5" /> Add {courseLower}
                         </MyButton>
-                        <span className="text-caption text-neutral-400">
+                        <span className="text-caption text-neutral-500">
                             Up to {BLOG_MAX_RECOMMENDED_COURSES}
                             {ids.length > 0 &&
                                 ` · ${ids.length}/${BLOG_MAX_RECOMMENDED_COURSES} used`}
@@ -903,7 +903,7 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
                         {isNew ? 'New post' : form.title || 'Untitled post'}
                     </span>
                     {!isNew && statusChip(status)}
-                    {dirty && <span className="text-xs text-neutral-400">Unsaved changes</span>}
+                    {dirty && <span className="text-xs text-neutral-500">Unsaved changes</span>}
                 </div>
                 <div className="flex items-center gap-2">
                     {liveLinks.map((l) => (
@@ -1119,7 +1119,7 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
                     <div className="flex flex-1 flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white">
                         <div className="space-y-3 border-b border-neutral-200 px-4 py-3">
                             <div>
-                                <h3 className="text-sm font-semibold text-neutral-800">
+                                <h3 className="text-body font-semibold text-neutral-900">
                                     Article content
                                 </h3>
                                 <p className="text-xs text-neutral-500">
@@ -1158,19 +1158,13 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
                                             onClick={() => switchMode(key)}
                                             className={`flex items-start gap-3 rounded-lg border p-3 text-left transition-colors ${
                                                 active
-                                                    ? 'border-primary-500 bg-primary-50'
+                                                    ? 'border-primary-300 bg-primary-50'
                                                     : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50'
                                             }`}
                                         >
-                                            <span
-                                                className={`flex size-8 shrink-0 items-center justify-center rounded-md ${
-                                                    active
-                                                        ? 'bg-primary-500 text-white'
-                                                        : 'bg-neutral-100 text-neutral-600'
-                                                }`}
-                                            >
-                                                <Icon className="size-4" />
-                                            </span>
+                                            <Icon
+                                                className={`mt-0.5 size-5 shrink-0 ${active ? 'text-primary-600' : 'text-neutral-500'}`}
+                                            />
                                             <span className="min-w-0">
                                                 <span className="block text-sm font-medium text-neutral-800">
                                                     {title}
@@ -1293,7 +1287,7 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
                         </section>
                     )}
                     <section className="space-y-4 rounded-xl border border-neutral-200 bg-white p-4">
-                        <h3 className="text-sm font-semibold text-neutral-800">Card & listing</h3>
+                        <h3 className="text-body font-semibold text-neutral-900">Card & listing</h3>
                         <ImageUploadField slot="blogCover" label="Cover image" value={form.coverImageUrl} onChange={(url) => set('coverImageUrl', url)} />
                         <div className="space-y-2">
                             <Label>Excerpt</Label>
@@ -1335,7 +1329,7 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
                                         .map((tag) => (
                                             <span
                                                 key={tag}
-                                                className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption text-neutral-700"
+                                                className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                             >
                                                 {tag}
                                                 <button
@@ -1361,12 +1355,12 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
                         </div>
                         <div className="space-y-2">
                             <Label>Author</Label>
-                            <Input value={form.authorName} onChange={(e) => set('authorName', e.target.value)} />
+                            <Input aria-label="Author" value={form.authorName} onChange={(e) => set('authorName', e.target.value)} />
                         </div>
                     </section>
 
                     <section className="space-y-4 rounded-xl border border-neutral-200 bg-white p-4">
-                        <h3 className="text-sm font-semibold text-neutral-800">Article layout</h3>
+                        <h3 className="text-body font-semibold text-neutral-900">Article layout</h3>
                         <LayoutPicker
                             value={form.template}
                             onChange={(t) => set('template', t)}
@@ -1375,7 +1369,7 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
                     </section>
 
                     <section className="space-y-4 rounded-xl border border-neutral-200 bg-white p-4">
-                        <h3 className="text-sm font-semibold text-neutral-800">
+                        <h3 className="text-body font-semibold text-neutral-900">
                             Recommended{' '}
                             {getTerminologyPlural(ContentTerms.Course, SystemTerms.Course)}
                         </h3>
@@ -1390,10 +1384,10 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
                     </section>
 
                     <section className="space-y-4 rounded-xl border border-neutral-200 bg-white p-4">
-                        <h3 className="text-sm font-semibold text-neutral-800">Address & schedule</h3>
+                        <h3 className="text-body font-semibold text-neutral-900">Address & schedule</h3>
                         <div className="space-y-2">
                             <Label>Slug</Label>
-                            <Input
+                            <Input aria-label="Slug"
                                 value={form.slugTouched ? form.slug : effectiveSlug}
                                 onChange={(e) => {
                                     setForm((f) => ({ ...f, slug: slugifyTitle(e.target.value) || e.target.value, slugTouched: true }));
@@ -1407,7 +1401,7 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
                         </div>
                         <div className="space-y-2">
                             <Label>Publish date</Label>
-                            <Input
+                            <Input aria-label="Publish date"
                                 type="datetime-local"
                                 value={form.publishedAt}
                                 onChange={(e) => set('publishedAt', e.target.value)}
@@ -1420,7 +1414,7 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
                     </section>
 
                     <section className="space-y-4 rounded-xl border border-neutral-200 bg-white p-4">
-                        <h3 className="text-sm font-semibold text-neutral-800">Search & sharing</h3>
+                        <h3 className="text-body font-semibold text-neutral-900">Search & sharing</h3>
                         <div className="space-y-2">
                             <Label>SEO title</Label>
                             <Input value={form.seoTitle} onChange={(e) => set('seoTitle', e.target.value)} placeholder={form.title || 'Defaults to the title'} />
@@ -1438,7 +1432,7 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
                     </section>
 
                     <section className="space-y-2 rounded-xl border border-neutral-200 bg-white p-4">
-                        <h3 className="text-sm font-semibold text-neutral-800">Where it appears</h3>
+                        <h3 className="text-body font-semibold text-neutral-900">Where it appears</h3>
                         {placements.length === 0 ? (
                             <p className="text-xs text-neutral-500">
                                 No website page has a Blog section yet. Open a site in Manage Pages and add
@@ -1451,14 +1445,14 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
                                     <li key={`${p.tagName}/${p.route}`} className="font-mono">
                                         {p.tagName}/{p.route || ''}
                                         {p.status !== 'ACTIVE' && p.status !== 'active' && (
-                                            <span className="ml-1 font-sans text-neutral-400">(site not published)</span>
+                                            <span className="ms-1 font-sans text-neutral-500">(site not published)</span>
                                         )}
                                     </li>
                                 ))}
                             </ul>
                         )}
                         {post?.source === 'MCP' && (
-                            <p className="rounded-md bg-primary-50 px-2 py-1.5 text-caption text-primary-500">
+                            <p className="rounded-md bg-neutral-100 px-2 py-1.5 text-caption text-neutral-700">
                                 Written by an AI app connected over MCP. Review before publishing.
                             </p>
                         )}

@@ -23,6 +23,7 @@ import useInstituteLogoStore from '@/components/common/layout-container/sidebar/
 import { Input } from '@/components/ui/input';
 import { AIAssessmentResponseInterface } from '@/types/ai/generate-assessment/generate-complete-assessment';
 import ExportQuestionPaperAI from '@/routes/ai-center/-components/export-ai-question-paper/ExportQuestionPaperAI';
+import { actionName } from '@/lib/action-names';
 
 // Infer the form type from the schema
 type GeneratePageWiseAssessmentQuestionsDialog = z.infer<
@@ -146,7 +147,7 @@ const GeneratePageWiseAssessmentQuestionsDialog = ({
                                             alt={t('header.instituteLogoAlt')}
                                             className="size-9 rounded-full border bg-muted object-contain"
                                         />
-                                        <span className="text-sm font-bold leading-tight text-foreground/90">
+                                        <span className="text-sm font-semibold leading-tight text-foreground/90">
                                             {form.getValues('title')}
                                         </span>
                                     </div>
@@ -168,9 +169,9 @@ const GeneratePageWiseAssessmentQuestionsDialog = ({
                                         </DialogTrigger>
                                         <DialogContent className="p-0 sm:max-w-md overflow-hidden rounded-lg">
                                             <div className="bg-primary/5 p-4 border-b">
-                                                <h1 className="font-semibold text-primary">
+                                                <h2 className="font-semibold text-primary">
                                                     {t('generateMore.dialogTitle')}
-                                                </h1>
+                                                </h2>
                                             </div>
                                             <div className="flex flex-col gap-4 p-6">
                                                 <Input
@@ -237,14 +238,14 @@ const GeneratePageWiseAssessmentQuestionsDialog = ({
                                                                     }
                                                                     className={`relative rounded-3xl border-4 p-6 transition-all duration-200 group
                                                                     ${isSelected
-                                                                            ? 'border-blue-600 bg-white ring-8 ring-blue-50'
+                                                                            ? 'border-primary-500 ring-1 ring-inset ring-primary-500 bg-white'
                                                                             : 'border-transparent bg-white shadow-sm hover:shadow-md'
                                                                         }`}
                                                                 >
                                                                     <div className="flex flex-col gap-4">
                                                                         <div className="flex items-center justify-between gap-4">
                                                                             <div className="flex items-center gap-4">
-                                                                                <h1 className={`text-5xl font-bold ${isSelected ? 'text-blue-600' : 'text-gray-400'}`}>
+                                                                                <h1 className={`text-5xl font-semibold ${isSelected ? 'text-primary-700' : 'text-neutral-500'}`}>
                                                                                     {index + 1}
                                                                                 </h1>
                                                                                 <span className="text-3xl font-medium text-gray-500 truncate max-w-sm">
@@ -258,7 +259,7 @@ const GeneratePageWiseAssessmentQuestionsDialog = ({
                                                                             <div className="flex items-center gap-2">
                                                                                 <DropdownMenu>
                                                                                     <DropdownMenuTrigger asChild>
-                                                                                        <MyButton
+                                                                                        <MyButton title={actionName('more')}
                                                                                             type="button"
                                                                                             scale="large"
                                                                                             buttonType="secondary"
@@ -276,7 +277,7 @@ const GeneratePageWiseAssessmentQuestionsDialog = ({
                                                                                                 insert(index + 1, getValues(`questions.${index}`));
                                                                                             }}
                                                                                         >
-                                                                                            <Copy className="mr-3 size-5" />
+                                                                                            <Copy className="size-5" />
                                                                                             {t('pageActions.duplicate')}
                                                                                         </DropdownMenuItem>
                                                                                         <DropdownMenuItem
@@ -289,7 +290,7 @@ const GeneratePageWiseAssessmentQuestionsDialog = ({
                                                                                                 }
                                                                                             }}
                                                                                         >
-                                                                                            <Trash className="mr-3 size-5" />
+                                                                                            <Trash className="size-5" />
                                                                                             {t('pageActions.delete')}
                                                                                         </DropdownMenuItem>
                                                                                     </DropdownMenuContent>
@@ -336,11 +337,11 @@ const GeneratePageWiseAssessmentQuestionsDialog = ({
                                 <div className="flex-1 h-full w-full bg-muted/10 relative overflow-hidden">
                                     {questions && questions.length === 0 ? (
                                         <div className="flex h-full w-full items-center justify-center">
-                                            <h1 className="text-muted-foreground font-medium">{t('emptyState.noQuestions')}</h1>
+                                            <p className="text-muted-foreground font-medium">{t('emptyState.noQuestions')}</p>
                                         </div>
                                     ) : (
                                         <div className="h-full w-full overflow-y-auto p-8">
-                                            <div className="mx-auto w-full max-w-5xl rounded-xl bg-background border shadow-sm min-h-[600px] p-10"> {/* design-lint-ignore: fixed editor canvas min-height, no spacing-scale token close to 600px */}
+                                            <div className="mx-auto w-full max-w-5xl rounded-xl bg-background border min-h-[600px] p-10"> {/* design-lint-ignore: fixed editor canvas min-height, no spacing-scale token close to 600px */}
                                                 <MainViewComponentFactory
                                                     key={currentQuestionIndex}
                                                     type={

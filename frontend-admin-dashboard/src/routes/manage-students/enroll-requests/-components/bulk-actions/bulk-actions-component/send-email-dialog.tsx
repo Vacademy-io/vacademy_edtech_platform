@@ -18,6 +18,7 @@ import { useEnrollRequestsDialogStore } from '../bulk-actions-store';
 import { EmailDeliveryFields } from '@/components/messaging/EmailDeliveryFields';
 import { copyOptions, DEFAULT_EMAIL_DELIVERY } from '@/lib/messaging/email-delivery';
 import { bulkEmailService, type BulkEmailResult } from '@/services/bulkEmailService';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 // Define email templates. The subject/content strings contain the app's own
 // {{placeholder}} tokens (resolved later by bulkEmailService's per-student
@@ -350,7 +351,7 @@ export const SendEmailDialog = () => {
                                 recipientCount === 0 ||
                                 isBulkEmailSending
                             }
-                            className="min-w-32 bg-blue-600 text-white hover:bg-blue-700"
+                            className="min-w-32 bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover"
                         >
                             {isBulkEmailSending ? (
                                 <>
@@ -381,7 +382,7 @@ export const SendEmailDialog = () => {
 
                     {/* Template Selection */}
                     <div>
-                        <label className="mb-2 block text-sm font-medium text-neutral-700">
+                        <label className="mb-2 block text-body font-medium text-neutral-800">
                             {t('templateLabel')}
                         </label>
                         <Select
@@ -397,7 +398,7 @@ export const SendEmailDialog = () => {
                             }}
                             disabled={isBulkEmailSending}
                         >
-                            <SelectTrigger className="w-full">
+                            <SelectTrigger aria-label={t('templateLabel')} className="w-full">
                                 <SelectValue placeholder={t('selectTemplatePlaceholder')} />
                             </SelectTrigger>
                             <SelectContent>
@@ -424,7 +425,7 @@ export const SendEmailDialog = () => {
                                 disabled={!emailSubject.trim() && !emailBody.trim()}
                                 className="text-xs"
                             >
-                                <Eye className="mr-1 size-3" />
+                                <Eye className="size-3" />
                                 {t('showPreview')}
                             </MyButton>
                         </div>
@@ -468,7 +469,7 @@ export const SendEmailDialog = () => {
                                     scale="small"
                                     onClick={() => insertPlaceholder(placeholder.value)}
                                     disabled={isBulkEmailSending}
-                                    className="px-2 py-1 text-xs hover:bg-blue-50 hover:text-blue-700"
+                                    className="px-2 py-1 text-xs"
                                 >
                                     {placeholder.label}
                                 </MyButton>
@@ -486,7 +487,7 @@ export const SendEmailDialog = () => {
 
                     {/* Custom Message Field */}
                     <div>
-                        <label className="mb-2 block text-sm font-medium text-neutral-700">
+                        <label className="mb-2 block text-body font-medium text-neutral-800">
                             {t('customMessageLabel')}
                         </label>
                         <MyInput
@@ -524,7 +525,7 @@ export const SendEmailDialog = () => {
                                             </span>
                                         )}
                                         {s.status === 'sending' && (
-                                            <Spinner className="size-3 animate-spin text-blue-500" />
+                                            <Spinner className="size-3 animate-spin text-primary-500" />
                                         )}
                                         {s.status === 'sent' && (
                                             <span className="font-medium text-green-600">
@@ -567,7 +568,7 @@ export const SendEmailDialog = () => {
             >
                 <div className="space-y-4">
                     <div className="mb-4 flex items-center gap-2 text-sm text-neutral-600">
-                        <Eye className="size-4 text-blue-600" />
+                        <Eye className="size-4 text-neutral-500" />
                         <span>{t('preview.usingFirstStudent')}</span>
                     </div>
 
@@ -594,10 +595,10 @@ export const SendEmailDialog = () => {
                     )}
 
                     {!generatePreview().subject && !generatePreview().body && (
-                        <div className="py-8 text-center text-neutral-500">
-                            <Eye className="mx-auto mb-2 size-8 opacity-50" />
-                            <p>{t('preview.emptyState')}</p>
-                        </div>
+                        <EmptyState
+                            compact
+                            title={t('preview.emptyState')}
+                        />
                     )}
                 </div>
             </MyDialog>

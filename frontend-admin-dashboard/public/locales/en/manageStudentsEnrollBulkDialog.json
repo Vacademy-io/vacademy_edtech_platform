@@ -6,11 +6,11 @@
         "enroll": "Enroll"
     },
     "toasts": {
-        "courseCreatedSuccess": "Course created successfully",
+        "courseCreatedSuccess": "Course created",
         "createBatchFailed": "Failed to create batch",
-        "itemAddedSuccess": "{{term}} added successfully",
+        "itemAddedSuccess": "{{term}} added",
         "addItemFailed": "Failed to add {{term}}",
-        "levelAddedSuccess": "Level added successfully",
+        "levelAddedSuccess": "Level added",
         "addLevelFailedFallback": "Failed to add course"
     }
 }

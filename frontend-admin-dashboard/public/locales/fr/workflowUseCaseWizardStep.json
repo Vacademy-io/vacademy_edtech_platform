@@ -38,8 +38,8 @@
     },
     "jsonPayload": {
         "invalidObject": "Le contenu doit être un objet JSON (pas un tableau ni une valeur primitive).",
-        "valid": "✓ JSON valide",
-        "errorPrefix": "⚠ {{error}}"
+        "valid": "JSON valide",
+        "errorPrefix": "{{error}}"
     },
     "picker": {
         "heading": "Comment souhaitez-vous construire ce workflow ?",

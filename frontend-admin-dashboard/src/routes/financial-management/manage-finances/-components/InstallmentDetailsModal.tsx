@@ -15,6 +15,7 @@ import {
     getInstallmentDetailsQueryKey,
 } from '@/services/manage-finances';
 import { InstallmentDetailDTO } from '@/types/manage-finances';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 interface InstallmentDetailsModalProps {
     open: boolean;
@@ -39,7 +40,7 @@ function StatusPill({ status }: { status: string }) {
     const style = STATUS_STYLES[status] || STATUS_STYLES['PENDING']!;
     return (
         <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${style.bg} ${style.text}`}
+            className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-caption font-medium capitalize ${style.bg} ${style.text}`}
         >
             <span className={`inline-block h-1.5 w-1.5 rounded-full ${style.dot}`} />
             {status}
@@ -68,7 +69,7 @@ export function InstallmentDetailsModal({
             <DialogContent className="w-[820px] max-w-[95vw] max-h-[85vh] overflow-hidden flex flex-col rounded-xl p-0">
                 {/* Header */}
                 <DialogHeader className="px-6 pt-6 pb-4 border-b border-gray-100">
-                    <DialogTitle className="text-lg font-bold text-gray-800">
+                    <DialogTitle>
                         {t('installmentDetails')}
                     </DialogTitle>
                     <DialogDescription className="mt-1 text-sm text-gray-500">
@@ -107,80 +108,77 @@ export function InstallmentDetailsModal({
                     )}
 
                     {data && data.length > 0 && (
-                        <div className="overflow-x-auto rounded-lg border border-gray-200">
-                            <table className="w-full text-left border-collapse min-w-[700px]">
-                                <thead>
-                                    <tr className="border-b-2 border-gray-200 bg-gray-50/80">
-                                        <th className="py-3 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                        <div className="overflow-x-auto rounded-xl border border-neutral-200">
+                            <Table className="min-w-[700px]">
+                                <TableHeader className="bg-neutral-50">
+                                    <TableRow>
+                                        <TableHead>
                                             {t('table.feeType')}
-                                        </th>
-                                        <th className="py-3 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                                        </TableHead>
+                                        <TableHead>
                                             {t('table.instNumber')}
-                                        </th>
-                                        <th className="py-3 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                                        </TableHead>
+                                        <TableHead>
                                             {t('table.expected')}
-                                        </th>
-                                        <th className="py-3 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                                        </TableHead>
+                                        <TableHead>
                                             {t('table.discount')}
-                                        </th>
-                                        <th className="py-3 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                                        </TableHead>
+                                        <TableHead>
                                             {t('table.paid')}
-                                        </th>
-                                        <th className="py-3 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                                        </TableHead>
+                                        <TableHead>
                                             {t('table.due')}
-                                        </th>
-                                        <th className="py-3 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                                        </TableHead>
+                                        <TableHead>
                                             {t('table.dueDate')}
-                                        </th>
-                                        <th className="py-3 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                                        </TableHead>
+                                        <TableHead>
                                             {t('table.status')}
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-gray-100 text-sm font-medium">
+                                        </TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
                                     {data.map((inst: InstallmentDetailDTO, i: number) => (
-                                        <tr
+                                        <TableRow
                                             key={i}
-                                            className="hover:bg-gray-50/60 transition-colors"
                                         >
-                                            <td className="py-3 px-4 text-gray-800 font-semibold">
+                                            <TableCell className="font-semibold">
                                                 {inst.fee_type_name}
-                                            </td>
-                                            <td className="py-3 px-4 text-gray-600">
-                                                <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">
-                                                    {inst.installment_number}
-                                                </span>
-                                            </td>
-                                            <td className="py-3 px-4 text-gray-700">
+                                            </TableCell>
+                                            <TableCell className="text-neutral-600">
+                                                <span className="text-body font-medium text-neutral-500 tabular-nums">{inst.installment_number}</span>
+                                            </TableCell>
+                                            <TableCell>
                                                 {formatCurrency(inst.amount_expected)}
-                                            </td>
-                                            <td className="py-3 px-4 text-gray-500">
+                                            </TableCell>
+                                            <TableCell className="text-neutral-600">
                                                 {inst.adjustment_amount > 0
                                                     ? `${inst.adjustment_type === 'PENALTY' ? '+' : '-'}${formatCurrency(inst.adjustment_amount)}`
                                                     : '—'}
-                                            </td>
-                                            <td className="py-3 px-4 text-emerald-700 font-semibold">
+                                            </TableCell>
+                                            <TableCell className="font-semibold">
                                                 {formatCurrency(inst.amount_paid)}
-                                            </td>
-                                            <td className="py-3 px-4 text-red-600 font-semibold">
+                                            </TableCell>
+                                            <TableCell className="font-semibold">
                                                 {inst.due_amount > 0
                                                     ? formatCurrency(inst.due_amount)
                                                     : '—'}
-                                            </td>
-                                            <td className="py-3 px-4 text-gray-600">
+                                            </TableCell>
+                                            <TableCell className="text-neutral-600">
                                                 {inst.due_date
                                                     ? dayjs(inst.due_date).format(
                                                           'D MMM YYYY, h:mm a'
                                                       )
                                                     : '—'}
-                                            </td>
-                                            <td className="py-3 px-4">
+                                            </TableCell>
+                                            <TableCell>
                                                 <StatusPill status={inst.status} />
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     ))}
-                                </tbody>
-                            </table>
+                                </TableBody>
+                            </Table>
                         </div>
                     )}
                 </div>

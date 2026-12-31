@@ -70,9 +70,7 @@ export const AssignmentAiCriteriaPanel = ({
         <div className={cn('flex flex-col gap-3 rounded-md border border-neutral-200 p-3', className)}>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
                 <div className="flex min-w-0 flex-1 items-start gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-50">
-                        <ListChecks size={20} className="text-primary-500" />
-                    </span>
+                    <ListChecks className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                     <div className="flex min-w-0 flex-1 flex-col">
                         <span className="text-body font-medium text-neutral-800">
                             AI marking criteria

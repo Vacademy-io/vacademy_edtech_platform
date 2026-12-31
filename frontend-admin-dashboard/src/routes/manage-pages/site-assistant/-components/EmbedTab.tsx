@@ -33,11 +33,9 @@ const SELECT_CLASS =
 
 const Step = ({ n, title, children }: { n: number; title: string; children: React.ReactNode }) => (
     <section className="flex gap-3">
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-50 text-body font-semibold text-primary-500">
-            {n}
-        </span>
+        <span className="w-5 shrink-0 text-title tabular-nums text-neutral-500">{n}</span>
         <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <h3 className="text-subtitle font-semibold text-neutral-800">{title}</h3>
+            <h3 className="text-title text-neutral-900">{title}</h3>
             {children}
         </div>
     </section>

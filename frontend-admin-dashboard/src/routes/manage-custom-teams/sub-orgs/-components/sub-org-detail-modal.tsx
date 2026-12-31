@@ -26,7 +26,7 @@ import {
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { BASE_URL, GET_SUB_ORG_ALL_ADMINS } from '@/constants/urls';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
-import { Copy, Link2, BookOpen, ShieldCheck, ExternalLink, UserPlus, Loader2, Wallet, GraduationCap } from 'lucide-react';
+import { Copy, ArrowSquareOut, UserPlus, CircleNotch, Wallet } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -53,6 +53,8 @@ import {
     fetchCentreFeePlanOptions,
     resolveFeePlanChoice,
 } from '@/services/centre-fee-plan-options';
+import { actionName } from '@/lib/action-names';
+import { formatDate } from '@/lib/formatters';
 
 interface SubOrgDetailModalProps {
     open: boolean;
@@ -111,8 +113,7 @@ export function SubOrgDetailModal({ open, onOpenChange, org }: SubOrgDetailModal
                         <div className="space-y-6 pb-2">
                             {/* Invite Link Section */}
                             <div className="space-y-2">
-                                <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                                    <Link2 className="h-4 w-4" />
+                                <h3 className="flex items-center gap-2 text-body font-semibold text-neutral-900">
                                     {t('inviteLink.heading')}
                                 </h3>
                                 {subscriptionStatus?.invite_code ? (
@@ -169,7 +170,7 @@ export function SubOrgDetailModal({ open, onOpenChange, org }: SubOrgDetailModal
                                                     )
                                                 }
                                             >
-                                                <ExternalLink className="h-3 w-3" />
+                                                <ArrowSquareOut className="h-3 w-3" />
                                                 {t('inviteLink.open')}
                                             </Button>
                                         </div>
@@ -179,7 +180,7 @@ export function SubOrgDetailModal({ open, onOpenChange, org }: SubOrgDetailModal
                                             <code className="rounded bg-white px-1.5 py-0.5 font-mono text-xs">
                                                 {subscriptionStatus.invite_code}
                                             </code>
-                                            <Button
+                                            <Button title={actionName('copy')}
                                                 type="button"
                                                 variant="ghost"
                                                 size="sm"
@@ -222,8 +223,7 @@ export function SubOrgDetailModal({ open, onOpenChange, org }: SubOrgDetailModal
                                 const psList = Array.from(psMap.values());
                                 return (
                                     <div className="space-y-2">
-                                        <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                                            <BookOpen className="h-4 w-4" />
+                                        <h3 className="flex items-center gap-2 text-body font-semibold text-neutral-900">
                                             {t('courses.heading', { count: psList.length })}
                                         </h3>
                                         {psList.length > 0 ? (
@@ -236,7 +236,7 @@ export function SubOrgDetailModal({ open, onOpenChange, org }: SubOrgDetailModal
                                                         <p className="text-sm font-medium">
                                                             {ps.label}
                                                         </p>
-                                                        <Badge variant="outline" className="text-[10px]">
+                                                        <Badge variant="outline" className="text-2xs">
                                                             {t('courses.psBadge')}
                                                         </Badge>
                                                     </div>
@@ -255,7 +255,7 @@ export function SubOrgDetailModal({ open, onOpenChange, org }: SubOrgDetailModal
                             {subscriptionStatus?.seat_usages &&
                                 subscriptionStatus.seat_usages.length > 0 && (
                                     <div className="space-y-2">
-                                        <h3 className="text-sm font-semibold text-gray-700">
+                                        <h3 className="text-body font-semibold text-neutral-900">
                                             {t('seatUsage.heading')}
                                         </h3>
                                         <div className="space-y-2">
@@ -684,8 +684,7 @@ export function AddUserToSubOrgSection({
 
     return (
         <div className="space-y-3 border-t pt-4">
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                <UserPlus className="h-4 w-4" />
+            <h3 className="flex items-center gap-2 text-body font-semibold text-neutral-900">
                 {t('addUser.heading')}
             </h3>
             {!showForm && (
@@ -695,7 +694,7 @@ export function AddUserToSubOrgSection({
                     size="sm"
                     onClick={() => setShowForm(true)}
                 >
-                    <UserPlus className="mr-1 h-3 w-3" />
+                    <UserPlus className="h-3 w-3" />
                     {t('addUser.toggleButton')}
                 </Button>
             )}
@@ -704,7 +703,7 @@ export function AddUserToSubOrgSection({
                 <div className="space-y-3 rounded-md border bg-muted/30 p-3">
                     <div className="grid gap-3 sm:grid-cols-2">
                         <div className="space-y-1">
-                            <Label className="text-xs">{t('addUser.fullNameLabel')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('addUser.fullNameLabel')}</Label>
                             <Input
                                 value={fullName}
                                 onChange={(e) => setFullName(e.target.value)}
@@ -712,7 +711,7 @@ export function AddUserToSubOrgSection({
                             />
                         </div>
                         <div className="space-y-1">
-                            <Label className="text-xs">{t('addUser.emailLabel')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('addUser.emailLabel')}</Label>
                             <Input
                                 type="email"
                                 value={email}
@@ -721,7 +720,7 @@ export function AddUserToSubOrgSection({
                             />
                         </div>
                         <div className="space-y-1">
-                            <Label className="text-xs">{t('addUser.phoneLabel')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('addUser.phoneLabel')}</Label>
                             <PhoneInput
                                 country={phoneDefaultCountry}
                                 preferredCountries={phonePreferredCountries}
@@ -729,7 +728,6 @@ export function AddUserToSubOrgSection({
                                 placeholder={t('addUser.phonePlaceholder')}
                                 value={mobileNumber}
                                 onChange={(value) => setMobileNumber(value)}
-                                inputClass="!w-full h-8"
                             />
                         </div>
                     </div>
@@ -762,7 +760,7 @@ export function AddUserToSubOrgSection({
                     <div className="space-y-3 rounded-md border bg-white p-3">
                         <div className="flex items-center gap-2">
                             <Wallet className="h-4 w-4 text-muted-foreground" />
-                            <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                            <Label className="text-caption font-medium text-muted-foreground">
                                 {t('addUser.adminPaymentLabel')}
                             </Label>
                         </div>
@@ -771,7 +769,7 @@ export function AddUserToSubOrgSection({
                             onValueChange={setSelectedPaymentOptionId}
                             disabled={feePlanChoice.blocked}
                         >
-                            <SelectTrigger>
+                            <SelectTrigger aria-label={t('addUser.pickPlanPlaceholder')}>
                                 <SelectValue placeholder={t('addUser.pickPlanPlaceholder')} />
                             </SelectTrigger>
                             <SelectContent>
@@ -795,7 +793,7 @@ export function AddUserToSubOrgSection({
                             </SelectContent>
                         </Select>
                         {scheduleValue !== 'FREE' && (
-                            <p className="text-[10px] text-muted-foreground">
+                            <p className="text-2xs text-muted-foreground">
                                 {t('addUser.cpoHelper')}
                             </p>
                         )}
@@ -811,7 +809,7 @@ export function AddUserToSubOrgSection({
                         Applied to the admin's own SFP rows via CpoEnrollmentConfigApplier. */}
                     {scheduleValue !== 'FREE' && (
                         <div className="space-y-3 rounded-md border bg-white p-3">
-                            <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                            <Label className="text-caption font-medium text-muted-foreground">
                                 {t('addUser.installmentsLabel')}
                             </Label>
                             {isLoadingCpoTemplate ? (
@@ -844,7 +842,7 @@ export function AddUserToSubOrgSection({
                                                 </p>
                                                 <div className="grid gap-2 sm:grid-cols-3">
                                                     <div>
-                                                        <Label className="text-[10px]">{t('addUser.amountLabel')}</Label>
+                                                        <Label className="text-caption text-neutral-600">{t('addUser.amountLabel')}</Label>
                                                         <Input
                                                             type="number"
                                                             step="0.01"
@@ -857,8 +855,8 @@ export function AddUserToSubOrgSection({
                                                         />
                                                     </div>
                                                     <div>
-                                                        <Label className="text-[10px]">{t('addUser.dueDateLabel')}</Label>
-                                                        <Input
+                                                        <Label className="text-caption text-neutral-600">{t('addUser.dueDateLabel')}</Label>
+                                                        <Input aria-label={t('addUser.dueDateLabel')}
                                                             type="date"
                                                             value={edit.dueDate ?? ''}
                                                             onChange={(e) =>
@@ -869,7 +867,7 @@ export function AddUserToSubOrgSection({
                                                     </div>
                                                     <div className="flex gap-1">
                                                         <div className="flex-1">
-                                                            <Label className="text-[10px]">{t('addUser.discountLabel')}</Label>
+                                                            <Label className="text-2xs">{t('addUser.discountLabel')}</Label>
                                                             <Input
                                                                 type="number"
                                                                 step="0.01"
@@ -884,7 +882,7 @@ export function AddUserToSubOrgSection({
                                                             />
                                                         </div>
                                                         <div className="w-[80px]">
-                                                            <Label className="text-[10px]">{t('addUser.typeLabel')}</Label>
+                                                            <Label className="text-caption text-neutral-600">{t('addUser.typeLabel')}</Label>
                                                             <Select
                                                                 value={edit.discountType || 'PERCENTAGE'}
                                                                 onValueChange={(v) =>
@@ -895,7 +893,7 @@ export function AddUserToSubOrgSection({
                                                                     })
                                                                 }
                                                             >
-                                                                <SelectTrigger className="h-7 text-xs">
+                                                                <SelectTrigger aria-label={t('addUser.typeLabel')} className="h-7 text-xs">
                                                                     <SelectValue />
                                                                 </SelectTrigger>
                                                                 <SelectContent>
@@ -911,7 +909,7 @@ export function AddUserToSubOrgSection({
                                                     </div>
                                                 </div>
                                                 {row.defaultDueDate && (
-                                                    <p className="text-[10px] text-muted-foreground">
+                                                    <p className="text-2xs text-muted-foreground">
                                                         {t('addUser.defaultDue', {
                                                             date: row.defaultDueDate,
                                                         })}
@@ -924,7 +922,7 @@ export function AddUserToSubOrgSection({
                                     {/* CPO-level discount applied proportionally across all installments */}
                                     <div className="space-y-1 rounded border bg-muted/10 p-2 text-xs">
                                         <p className="font-medium">{t('addUser.cpoDiscountHeading')}</p>
-                                        <p className="text-[10px] text-muted-foreground">
+                                        <p className="text-2xs text-muted-foreground">
                                             {t('addUser.cpoDiscountHelper')}
                                         </p>
                                         <div className="flex gap-2">
@@ -964,7 +962,7 @@ export function AddUserToSubOrgSection({
                     <div className="space-y-3 rounded-md border bg-white p-3">
                         <div className="flex items-center gap-2">
                             <Wallet className="h-4 w-4 text-muted-foreground" />
-                            <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                            <Label className="text-caption font-medium text-muted-foreground">
                                 {t('addUser.recordPaymentHeading')}
                             </Label>
                         </div>
@@ -993,7 +991,7 @@ export function AddUserToSubOrgSection({
                         {paymentMode === 'OFFLINE' && (
                             <div className="grid gap-3 sm:grid-cols-2">
                                 <div className="space-y-1">
-                                    <Label className="text-xs">{t('addUser.amountRequiredLabel')}</Label>
+                                    <Label className="text-caption text-neutral-600">{t('addUser.amountRequiredLabel')}</Label>
                                     <Input
                                         type="number"
                                         step="0.01"
@@ -1004,12 +1002,12 @@ export function AddUserToSubOrgSection({
                                     />
                                 </div>
                                 <div className="space-y-1">
-                                    <Label className="text-xs">{t('addUser.currencyLabel')}</Label>
+                                    <Label className="text-caption text-neutral-600">{t('addUser.currencyLabel')}</Label>
                                     <Select
                                         value={offlineCurrency}
                                         onValueChange={setOfflineCurrency}
                                     >
-                                        <SelectTrigger>
+                                        <SelectTrigger aria-label={t('addUser.currencyLabel')}>
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -1020,8 +1018,8 @@ export function AddUserToSubOrgSection({
                                     </Select>
                                 </div>
                                 <div className="space-y-1">
-                                    <Label className="text-xs">{t('addUser.paymentDateLabel')}</Label>
-                                    <Input
+                                    <Label className="text-caption text-neutral-600">{t('addUser.paymentDateLabel')}</Label>
+                                    <Input aria-label={t('addUser.paymentDateLabel')}
                                         type="date"
                                         value={offlineDate}
                                         onChange={(e) => setOfflineDate(e.target.value)}
@@ -1067,7 +1065,7 @@ export function AddUserToSubOrgSection({
                             disabled={mutation.isPending}
                         >
                             {mutation.isPending && (
-                                <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                                <CircleNotch className="h-3 w-3 animate-spin" />
                             )}
                             {t('addUser.submitButton')}
                         </Button>
@@ -1098,8 +1096,7 @@ function SubOrgFinanceSection({ subOrgId }: { subOrgId: string }) {
     if (isLoading) {
         return (
             <div className="space-y-2">
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                    <Wallet className="h-4 w-4" />
+                <h3 className="flex items-center gap-2 text-body font-semibold text-neutral-900">
                     {t('finance.heading')}
                 </h3>
                 <p className="text-sm text-muted-foreground">{t('finance.loading')}</p>
@@ -1110,8 +1107,7 @@ function SubOrgFinanceSection({ subOrgId }: { subOrgId: string }) {
     if (isError || !data) {
         return (
             <div className="space-y-2">
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                    <Wallet className="h-4 w-4" />
+                <h3 className="flex items-center gap-2 text-body font-semibold text-neutral-900">
                     {t('finance.heading')}
                 </h3>
                 <p className="text-sm text-muted-foreground">
@@ -1128,8 +1124,7 @@ function SubOrgFinanceSection({ subOrgId }: { subOrgId: string }) {
     return (
         <div className="space-y-3">
             <div className="flex items-center justify-between">
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                    <Wallet className="h-4 w-4" />
+                <h3 className="flex items-center gap-2 text-body font-semibold text-neutral-900">
                     {t('finance.heading')}
                 </h3>
                 {totals && (
@@ -1247,7 +1242,7 @@ function SubOrgFinanceSection({ subOrgId }: { subOrgId: string }) {
                                                                 ? 'default'
                                                                 : 'secondary'
                                                         }
-                                                        className="h-4 px-1.5 text-[10px]"
+                                                        className="h-4 px-1.5 text-2xs"
                                                     >
                                                         {inst.status}
                                                     </Badge>
@@ -1269,7 +1264,6 @@ function SubOrgFinanceSection({ subOrgId }: { subOrgId: string }) {
             {/* Learner roster */}
             <div className="space-y-2">
                 <h4 className="flex items-center gap-1.5 text-xs font-semibold text-gray-700">
-                    <GraduationCap className="h-3.5 w-3.5" />
                     {t('finance.learnersHeading', { count: learners.length })}
                 </h4>
                 {learners.length === 0 ? (
@@ -1298,7 +1292,7 @@ function SubOrgFinanceSection({ subOrgId }: { subOrgId: string }) {
                                             {l.full_name || l.user_id}
                                         </p>
                                         {l.enrolled_date && (
-                                            <p className="text-[10px] text-muted-foreground">
+                                            <p className="text-2xs text-muted-foreground">
                                                 {t('finance.enrolled', {
                                                     date: fmtDate(l.enrolled_date),
                                                 })}
@@ -1341,7 +1335,7 @@ function SubOrgFinanceSection({ subOrgId }: { subOrgId: string }) {
 function Metric({ label, value }: { label: string; value: string }) {
     return (
         <div className="rounded bg-white p-2">
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</p>
+            <p className="text-caption text-muted-foreground">{label}</p>
             <p className="text-sm font-medium">{value}</p>
         </div>
     );
@@ -1356,7 +1350,7 @@ function fmtDate(d: string | null | undefined): string {
     if (!d) return '—';
     const parsed = new Date(d);
     if (Number.isNaN(parsed.getTime())) return d;
-    return parsed.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    return formatDate(parsed);
 }
 
 function AllowedTeamRolesSection({
@@ -1403,8 +1397,7 @@ function AllowedTeamRolesSection({
     return (
         <div className="space-y-2">
             <div className="flex items-center justify-between">
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                    <ShieldCheck className="h-4 w-4" />
+                <h3 className="flex items-center gap-2 text-body font-semibold text-neutral-900">
                     {t('allowedTeamRoles.heading')}
                     {persistedRoles.length > 0 && (
                         <Badge variant="secondary">{persistedRoles.length}</Badge>
@@ -1490,7 +1483,7 @@ function AllowedTeamRolesSection({
                             disabled={mutation.isPending}
                         >
                             {mutation.isPending && (
-                                <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                                <CircleNotch className="h-3 w-3 animate-spin" />
                             )}
                             {t('common.save')}
                         </Button>
@@ -1520,8 +1513,7 @@ function SubOrgAdminsSection({ subOrgId }: { subOrgId: string }) {
 
     return (
         <div className="space-y-2">
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                <ShieldCheck className="h-4 w-4" />
+            <h3 className="flex items-center gap-2 text-body font-semibold text-neutral-900">
                 {t('admins.heading', { count: admins.length })}
             </h3>
             {isLoading ? (

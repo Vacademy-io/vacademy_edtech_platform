@@ -25,7 +25,7 @@
         "titleLabel": "Título",
         "selectSubject": "Seleccionar {{subject}}",
         "descriptionLabel": "Descripción",
-        "descriptionHint": "(Ofrece un breve resumen de tu clase en vivo. Puedes incluir texto, emojis, imágenes o carteles para dar a los participantes una idea rápida de la sesión)",
+        "descriptionHint": "Un breve resumen para los participantes. Puedes añadir texto, imágenes o un cartel.",
         "showToLearnersLabel": "Mostrar esta clase a los estudiantes",
         "showToLearnersOnHint": "Activado: los estudiantes ven esta clase y pueden unirse como a una clase en vivo normal.",
         "showToLearnersOffHint": "Desactivado: clase presencial. Los estudiantes no la verán ni recibirán notificaciones; solo se registra la asistencia."

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import {
@@ -17,7 +16,6 @@ import {
     ArrowCounterClockwise,
     FloppyDisk,
     Plus,
-    Sparkle,
     Trash,
     UploadSimple,
 } from '@phosphor-icons/react';
@@ -28,6 +26,8 @@ import { getInstituteId } from '@/constants/helper';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { getPublicUrl, UploadFileInS3 } from '@/services/upload_file';
 import { getUserId } from '@/utils/userDetails';
+import { SectionCard } from '@/components/design-system/section-card';
+import { actionName } from '@/lib/action-names';
 
 /**
  * Student AI (learner chatbot) configuration, persisted as the institute's
@@ -90,7 +90,12 @@ export interface TutorConfiguration {
     };
 }
 
-export const StudentAiSettingsSection = () => {
+export const StudentAiSettingsSection = ({
+    titled = true,
+}: {
+    /** Off where the page itself already carries this name. */
+    titled?: boolean;
+}) => {
     const { t } = useTranslation('settingsStudentAi');
     const instituteId = getInstituteId();
     const instituteDetails = useInstituteDetailsStore((state) => state.instituteDetails);
@@ -278,27 +283,17 @@ export const StudentAiSettingsSection = () => {
     return (
         <div className="space-y-6">
             {/* Student AI Configuration Card */}
-            <Card className="border-indigo-100 shadow-sm">
-                <CardHeader className="border-b border-indigo-50 bg-indigo-50/30">
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                            <div className="rounded-lg bg-indigo-500 p-2 text-white">
-                                <Sparkle className="size-5" />
-                            </div>
-                            <div>
-                                <CardTitle className="text-xl">{t('card.title')}</CardTitle>
-                                <CardDescription>{t('card.description')}</CardDescription>
-                            </div>
-                        </div>
-                    </div>
-                </CardHeader>
-                <CardContent className="space-y-6 pt-6">
+            <SectionCard
+                title={titled ? t('card.title') : undefined}
+                description={t('card.description')}
+                bodyClassName="space-y-6"
+            >
                     <div className="space-y-4">
                         <div className="flex items-center gap-2">
                             <Label htmlFor="role" className="text-sm font-medium">
                                 {t('fields.enable')}
                             </Label>
-                            <Switch
+                            <Switch aria-label={t('fields.enable')}
                                 id="enable"
                                 checked={tutorConfig.enable}
                                 onCheckedChange={(e) =>
@@ -311,7 +306,7 @@ export const StudentAiSettingsSection = () => {
                         </div>
                         <div className="grid gap-6 md:grid-cols-2">
                             <div className="space-y-2">
-                                <Label htmlFor="role" className="text-sm font-medium">
+                                <Label htmlFor="role">
                                     {t('fields.role')}
                                 </Label>
                                 <Input
@@ -324,11 +319,11 @@ export const StudentAiSettingsSection = () => {
                                         })
                                     }
                                     placeholder={t('fields.rolePlaceholder')}
-                                    className="border-indigo-100 focus:border-indigo-300"
+                                    className=""
                                 />
                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor="assistantName" className="text-sm font-medium">
+                                <Label htmlFor="assistantName">
                                     {t('fields.assistantName')}
                                 </Label>
                                 <Input
@@ -341,18 +336,18 @@ export const StudentAiSettingsSection = () => {
                                         })
                                     }
                                     placeholder={t('fields.assistantNamePlaceholder')}
-                                    className="border-indigo-100 focus:border-indigo-300"
+                                    className=""
                                 />
                             </div>
                         </div>
 
                         <div className="space-y-2">
                             <Label className="text-sm font-medium">{t('avatar.label')}</Label>
-                            <div className="flex flex-wrap items-center gap-4 rounded-lg border border-indigo-100 p-3">
+                            <div className="flex flex-wrap items-center gap-4 rounded-lg border border-neutral-200 p-3">
                                 <img
                                     src={avatarPreview}
                                     alt={t('avatar.previewAlt')}
-                                    className="size-14 shrink-0 rounded-full border border-indigo-100 bg-white object-cover"
+                                    className="size-14 shrink-0 rounded-full border border-neutral-200 bg-white object-cover"
                                     onError={(e) => {
                                         e.currentTarget.src = DEFAULT_CHATBOT_AVATAR_URL;
                                     }}
@@ -376,9 +371,9 @@ export const StudentAiSettingsSection = () => {
                                             variant="outline"
                                             disabled={isUploadingAvatar}
                                             onClick={() => avatarInputRef.current?.click()}
-                                            className="border-indigo-100 text-indigo-600 hover:bg-indigo-50"
+                                            className=""
                                         >
-                                            <UploadSimple className="me-1 size-4" />
+                                            <UploadSimple className="size-4" />
                                             {isUploadingAvatar
                                                 ? t('avatar.uploading')
                                                 : t('avatar.upload')}
@@ -397,9 +392,9 @@ export const StudentAiSettingsSection = () => {
                                                     avatarUrl: DEFAULT_CHATBOT_AVATAR_URL,
                                                 })
                                             }
-                                            className="border-indigo-100 text-neutral-600 hover:bg-indigo-50"
+                                            className=" text-neutral-600"
                                         >
-                                            <ArrowCounterClockwise className="me-1 size-4" />
+                                            <ArrowCounterClockwise className="size-4" />
                                             {t('avatar.reset')}
                                         </Button>
                                     </div>
@@ -408,7 +403,7 @@ export const StudentAiSettingsSection = () => {
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="instituteName" className="text-sm font-medium">
+                            <Label htmlFor="instituteName">
                                 {t('fields.instituteName')}
                             </Label>
                             <Input
@@ -420,12 +415,12 @@ export const StudentAiSettingsSection = () => {
                                         institute_name: e.target.value,
                                     })
                                 }
-                                className="border-indigo-100 focus:border-indigo-300"
+                                className=""
                             />
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="coreInstruction" className="text-sm font-medium">
+                            <Label htmlFor="coreInstruction">
                                 {t('fields.coreInstruction')}
                             </Label>
                             <textarea
@@ -439,7 +434,7 @@ export const StudentAiSettingsSection = () => {
                                 }
                                 placeholder={t('fields.coreInstructionPlaceholder')}
                                 rows={3}
-                                className="w-full rounded-md border border-indigo-100 px-3 py-2 text-sm focus:border-indigo-300 focus:outline-none focus:ring-1 focus:ring-indigo-100"
+                                className="w-full rounded-md border border-neutral-200 px-3 py-2 text-sm focus:border-primary-300 focus:outline-none focus:ring-1 focus:ring-primary-200"
                             />
                         </div>
 
@@ -458,9 +453,9 @@ export const StudentAiSettingsSection = () => {
                                                     hard_rules: newRules,
                                                 });
                                             }}
-                                            className="border-indigo-100 focus:border-indigo-300"
+                                            className=""
                                         />
-                                        <Button
+                                        <Button title={actionName('delete')}
                                             type="button"
                                             variant="outline"
                                             size="icon"
@@ -473,7 +468,7 @@ export const StudentAiSettingsSection = () => {
                                                     hard_rules: newRules,
                                                 });
                                             }}
-                                            className="border-red-200 text-red-600 hover:bg-red-50"
+                                            className="border-danger-200 text-danger-600 hover:bg-danger-50"
                                         >
                                             <Trash className="size-4" />
                                         </Button>
@@ -484,7 +479,7 @@ export const StudentAiSettingsSection = () => {
                                         value={newHardRule}
                                         onChange={(e) => setNewHardRule(e.target.value)}
                                         placeholder={t('hardRules.addPlaceholder')}
-                                        className="border-indigo-100 focus:border-indigo-300"
+                                        className=""
                                         onKeyPress={(e) => {
                                             if (e.key === 'Enter' && newHardRule.trim()) {
                                                 setTutorConfig({
@@ -513,9 +508,9 @@ export const StudentAiSettingsSection = () => {
                                                 setNewHardRule('');
                                             }
                                         }}
-                                        className="border-indigo-100 text-indigo-600 hover:bg-indigo-50"
+                                        className=""
                                     >
-                                        <Plus className="mr-1 size-4" />
+                                        <Plus className="size-4" />
                                         {t('hardRules.add')}
                                     </Button>
                                 </div>
@@ -524,7 +519,7 @@ export const StudentAiSettingsSection = () => {
 
                         <div className="grid gap-6 md:grid-cols-2">
                             <div className="space-y-2">
-                                <Label htmlFor="adherenceLevel" className="text-sm font-medium">
+                                <Label htmlFor="adherenceLevel">
                                     {t('adherence.label')}
                                 </Label>
                                 <Select
@@ -541,7 +536,7 @@ export const StudentAiSettingsSection = () => {
                                 >
                                     <SelectTrigger
                                         id="adherenceLevel"
-                                        className="border-indigo-100 focus:border-indigo-300"
+                                        className=""
                                     >
                                         <SelectValue />
                                     </SelectTrigger>
@@ -562,7 +557,7 @@ export const StudentAiSettingsSection = () => {
                                 </p>
                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor="temperature" className="text-sm font-medium">
+                                <Label htmlFor="temperature">
                                     {t('adherence.temperature', {
                                         value: tutorConfig.adherence_settings.temperature,
                                     })}
@@ -593,7 +588,7 @@ export const StudentAiSettingsSection = () => {
                     </div>
 
                     {/* Enabled Modes */}
-                    <div className="space-y-3 border-t border-indigo-100 pt-4">
+                    <div className="space-y-3 border-t border-neutral-200 pt-4">
                         <Label className="text-sm font-medium">{t('modes.label')}</Label>
                         <p className="text-xs text-muted-foreground">{t('modes.helpText')}</p>
                         <div className="grid grid-cols-2 gap-2">
@@ -631,7 +626,7 @@ export const StudentAiSettingsSection = () => {
                             ].map((mode) => (
                                 <label
                                     key={mode.key}
-                                    className="flex cursor-pointer items-start gap-2 rounded-lg border border-indigo-100 p-2 hover:border-indigo-200"
+                                    className="flex cursor-pointer items-start gap-2 rounded-lg border border-neutral-200 p-2 hover:border-primary-300"
                                 >
                                     <input
                                         type="checkbox"
@@ -647,7 +642,7 @@ export const StudentAiSettingsSection = () => {
                                                     : current.filter((m) => m !== mode.key),
                                             });
                                         }}
-                                        className="mt-0.5 rounded border-indigo-300"
+                                        className="mt-0.5 rounded border-neutral-200"
                                     />
                                     <div>
                                         <span className="text-sm font-medium">{mode.label}</span>
@@ -662,11 +657,11 @@ export const StudentAiSettingsSection = () => {
 
                     {/* Voice Settings */}
                     {tutorConfig.enabled_modes?.some((m) => m.startsWith('voice_')) && (
-                        <div className="space-y-3 border-t border-indigo-100 pt-4">
+                        <div className="space-y-3 border-t border-neutral-200 pt-4">
                             <Label className="text-sm font-medium">{t('voice.label')}</Label>
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
-                                    <Label className="text-xs text-muted-foreground">
+                                    <Label className="text-caption text-neutral-600">
                                         {t('voice.defaultLanguage')}
                                     </Label>
                                     <select
@@ -685,7 +680,7 @@ export const StudentAiSettingsSection = () => {
                                                 },
                                             })
                                         }
-                                        className="mt-1 w-full rounded-md border border-indigo-100 px-2 py-1.5 text-sm"
+                                        className="mt-1 w-full rounded-md border border-neutral-200 px-2 py-1.5 text-sm"
                                     >
                                         <option value="en-IN">{t('voice.languages.enIN')}</option>
                                         <option value="hi-IN">{t('voice.languages.hiIN')}</option>
@@ -701,7 +696,7 @@ export const StudentAiSettingsSection = () => {
                                     </select>
                                 </div>
                                 <div>
-                                    <Label className="text-xs text-muted-foreground">
+                                    <Label className="text-caption text-neutral-600">
                                         {t('voice.defaultVoice')}
                                     </Label>
                                     <select
@@ -718,7 +713,7 @@ export const StudentAiSettingsSection = () => {
                                                 },
                                             })
                                         }
-                                        className="mt-1 w-full rounded-md border border-indigo-100 px-2 py-1.5 text-sm"
+                                        className="mt-1 w-full rounded-md border border-neutral-200 px-2 py-1.5 text-sm"
                                     >
                                         <optgroup label={t('voice.male')}>
                                             <option value="shubh">{t('voice.voices.shubh')}</option>
@@ -747,7 +742,7 @@ export const StudentAiSettingsSection = () => {
                     )}
 
                     {/* Chatbot Page Visibility */}
-                    <div className="space-y-3 border-t border-indigo-100 pt-4">
+                    <div className="space-y-3 border-t border-neutral-200 pt-4">
                         <Label className="text-sm font-medium">{t('pageVisibility.label')}</Label>
                         <p className="text-xs text-muted-foreground">
                             {t('pageVisibility.helpText')}
@@ -790,7 +785,7 @@ export const StudentAiSettingsSection = () => {
                                 return (
                                     <label
                                         key={category.key}
-                                        className="flex cursor-pointer items-start gap-3 rounded-lg border border-indigo-100 p-2.5 hover:border-indigo-200"
+                                        className="flex cursor-pointer items-start gap-3 rounded-lg border border-neutral-200 p-2.5 hover:border-primary-300"
                                     >
                                         <input
                                             type="checkbox"
@@ -804,7 +799,7 @@ export const StudentAiSettingsSection = () => {
                                                         : current.filter((k) => k !== category.key),
                                                 });
                                             }}
-                                            className="mt-0.5 rounded border-indigo-300"
+                                            className="mt-0.5 rounded border-neutral-200"
                                         />
                                         <div>
                                             <span className="text-sm font-medium">
@@ -821,11 +816,11 @@ export const StudentAiSettingsSection = () => {
                     </div>
 
                     {/* Floating Launcher Behavior */}
-                    <div className="space-y-3 border-t border-indigo-100 pt-4">
+                    <div className="space-y-3 border-t border-neutral-200 pt-4">
                         <Label className="text-sm font-medium">{t('launcher.label')}</Label>
                         <p className="text-xs text-muted-foreground">{t('launcher.helpText')}</p>
 
-                        <div className="flex items-center justify-between gap-3 rounded-lg border border-indigo-100 p-2.5">
+                        <div className="flex items-center justify-between gap-3 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                             <div>
                                 <span className="text-sm font-medium">
                                     {t('launcher.draggable.label')}
@@ -834,7 +829,7 @@ export const StudentAiSettingsSection = () => {
                                     {t('launcher.draggable.description')}
                                 </p>
                             </div>
-                            <Switch
+                            <Switch aria-label={t('launcher.draggable.label')}
                                 checked={tutorConfig.launcher_settings?.draggable ?? true}
                                 onCheckedChange={(v) =>
                                     setTutorConfig({
@@ -848,7 +843,7 @@ export const StudentAiSettingsSection = () => {
                             />
                         </div>
 
-                        <div className="flex items-center justify-between gap-3 rounded-lg border border-indigo-100 p-2.5">
+                        <div className="flex items-center justify-between gap-3 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                             <div>
                                 <span className="text-sm font-medium">
                                     {t('launcher.nudge.label')}
@@ -857,7 +852,7 @@ export const StudentAiSettingsSection = () => {
                                     {t('launcher.nudge.description')}
                                 </p>
                             </div>
-                            <Switch
+                            <Switch aria-label={t('launcher.nudge.label')}
                                 checked={tutorConfig.launcher_settings?.nudge_enabled ?? true}
                                 onCheckedChange={(v) =>
                                     setTutorConfig({
@@ -874,10 +869,10 @@ export const StudentAiSettingsSection = () => {
                         {(tutorConfig.launcher_settings?.nudge_enabled ?? true) && (
                             <div className="grid gap-6 md:grid-cols-2">
                                 <div className="space-y-2">
-                                    <Label className="text-sm font-medium">
+                                    <Label>
                                         {t('launcher.showEvery')}
                                     </Label>
-                                    <Input
+                                    <Input aria-label={t('launcher.showEvery')}
                                         type="number"
                                         min={10}
                                         value={
@@ -893,14 +888,14 @@ export const StudentAiSettingsSection = () => {
                                                 },
                                             })
                                         }
-                                        className="border-indigo-100 focus:border-indigo-300"
+                                        className=""
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label className="text-sm font-medium">
+                                    <Label>
                                         {t('launcher.stayOpenFor')}
                                     </Label>
-                                    <Input
+                                    <Input aria-label={t('launcher.stayOpenFor')}
                                         type="number"
                                         min={1}
                                         value={
@@ -916,13 +911,13 @@ export const StudentAiSettingsSection = () => {
                                                 },
                                             })
                                         }
-                                        className="border-indigo-100 focus:border-indigo-300"
+                                        className=""
                                     />
                                 </div>
                             </div>
                         )}
 
-                        <div className="flex items-center justify-between gap-3 rounded-lg border border-indigo-100 p-2.5">
+                        <div className="flex items-center justify-between gap-3 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                             <div>
                                 <span className="text-sm font-medium">
                                     {t('launcher.bounce.label')}
@@ -931,7 +926,7 @@ export const StudentAiSettingsSection = () => {
                                     {t('launcher.bounce.description')}
                                 </p>
                             </div>
-                            <Switch
+                            <Switch aria-label={t('launcher.bounce.label')}
                                 checked={tutorConfig.launcher_settings?.bounce ?? true}
                                 onCheckedChange={(v) =>
                                     setTutorConfig({
@@ -947,11 +942,11 @@ export const StudentAiSettingsSection = () => {
                     </div>
 
                     {/* Chatbot header */}
-                    <div className="space-y-3 border-t border-indigo-100 pt-4">
+                    <div className="space-y-3 border-t border-neutral-200 pt-4">
                         <Label className="text-sm font-medium">{t('header.label')}</Label>
                         <p className="text-xs text-muted-foreground">{t('header.helpText')}</p>
 
-                        <div className="flex items-center justify-between gap-3 rounded-lg border border-indigo-100 p-2.5">
+                        <div className="flex items-center justify-between gap-3 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                             <div>
                                 <span className="text-sm font-medium">
                                     {t('header.aiSettingsShortcut.label')}
@@ -960,7 +955,7 @@ export const StudentAiSettingsSection = () => {
                                     {t('header.aiSettingsShortcut.description')}
                                 </p>
                             </div>
-                            <Switch
+                            <Switch aria-label={t('header.aiSettingsShortcut.label')}
                                 checked={tutorConfig.show_ai_settings_shortcut ?? false}
                                 onCheckedChange={(v) =>
                                     setTutorConfig({
@@ -976,11 +971,11 @@ export const StudentAiSettingsSection = () => {
                         <MyButton
                             disabled={isSavingTutor}
                             onClick={handleSaveTutorConfig}
-                            className="min-w-32 bg-indigo-600 text-white hover:bg-indigo-700"
+                            className="min-w-32 bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover"
                         >
                             {isSavingTutor ? (
                                 <>
-                                    <span className="mr-2 size-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
+                                    <span className="me-2 size-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent"></span>
                                     {t('actions.saving')}
                                 </>
                             ) : (
@@ -991,8 +986,7 @@ export const StudentAiSettingsSection = () => {
                             )}
                         </MyButton>
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
         </div>
     );
 };

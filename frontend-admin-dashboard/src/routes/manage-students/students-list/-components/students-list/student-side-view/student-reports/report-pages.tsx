@@ -49,7 +49,7 @@ export const ReportBand = ({
                 </div>
             ) : (
                 <div
-                    className="flex size-12 items-center justify-center rounded-lg bg-white text-lg font-bold"
+                    className="flex size-12 items-center justify-center rounded-lg bg-white text-lg font-semibold"
                     style={{ color: brand }}
                 >
                     {initials(instituteName)}
@@ -60,7 +60,7 @@ export const ReportBand = ({
                 <span className="text-xs opacity-90">{subtitle}</span>
             </div>
             <div className="flex flex-col items-end text-right">
-                <span className="text-lg font-bold">{learnerName}</span>
+                <span className="text-lg font-semibold">{learnerName}</span>
                 {learnerLine && <span className="text-xs opacity-90">{learnerLine}</span>}
             </div>
         </div>
@@ -75,7 +75,7 @@ export const ReportPage = ({ children, footer }: { children: ReactNode; footer: 
         style={{ width: PAGE_W, minHeight: PAGE_H }}
     >
         {children}
-        <div className="mt-auto flex justify-between px-10 pb-6 pt-4 text-2xs text-neutral-400">
+        <div className="mt-auto flex justify-between px-10 pb-6 pt-4 text-2xs text-neutral-500">
             <span>{footer}</span>
             <span>Generated {format(new Date(), 'd MMM yyyy')}</span>
         </div>

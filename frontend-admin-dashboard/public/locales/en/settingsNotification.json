@@ -9,7 +9,7 @@
     "header": {
         "title": "Notification Settings",
         "subtitle": "Configure institute-wide announcement permissions",
-        "saveSettings": "Save Settings"
+        "saveSettings": "Save changes"
     },
     "loading": "Loading...",
     "errors": {

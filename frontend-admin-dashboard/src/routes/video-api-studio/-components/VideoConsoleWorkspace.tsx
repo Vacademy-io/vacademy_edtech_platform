@@ -1,9 +1,8 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
-import { Video, CircleNotch, ClockCounterClockwise as HistoryIcon } from '@phosphor-icons/react';
+import { CircleNotch, ClockCounterClockwise as HistoryIcon } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { getInstituteId } from '@/constants/helper';
 import {
@@ -61,6 +60,9 @@ import { CenteredHero } from '../console/-components/CenteredHero';
 import { IntentChips } from '../console/-components/IntentChips';
 import { Composer } from '../console/-components/Composer';
 import { AttachmentItem } from '../console/-components/ContextTray';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { MyButton } from '@/components/design-system/button';
+import { formatDate } from '@/lib/formatters';
 
 interface VideoConsoleWorkspaceProps {
     /**
@@ -499,7 +501,7 @@ export function VideoConsoleWorkspace({
             const autoGenerate = async () => {
                 setIsAutoGenerating(true);
                 try {
-                    const newKeyName = `Console Key ${new Date().toLocaleDateString()}`;
+                    const newKeyName = `Console Key ${formatDate(new Date())}`;
                     const result = await generateApiKey(instituteId, newKeyName);
                     storeFullApiKey(result.id, result.key);
 
@@ -1415,9 +1417,7 @@ export function VideoConsoleWorkspace({
                                 // (so the diagram swaps even if the request body
                                 // didn't carry pipeline_version explicitly).
                                 updates.stage = 'SCRIPT';
-                                updates.message = event.message
-                                    ? `🎬 ${event.message}`
-                                    : `🎬 ${sub.replace(/_/g, ' ')}`;
+                                updates.message = event.message || sub.replace(/_/g, ' ');
                                 updates.shotPlannerSubStage = sub;
                                 updates.pipelineVersion = 'v3';
                                 if (event.shot_plan) {
@@ -1436,9 +1436,7 @@ export function VideoConsoleWorkspace({
                                 // (one of two stages that can update the plan
                                 // mid-run; the other is shot_planning_done).
                                 updates.stage = 'SCRIPT';
-                                updates.message = event.message
-                                    ? `✍️ ${event.message}`
-                                    : `✍️ ${sub.replace(/_/g, ' ')}`;
+                                updates.message = event.message || sub.replace(/_/g, ' ');
                                 updates.narrationWriterSubStage = sub;
                                 updates.pipelineVersion = 'v3';
                                 if (event.shot_plan) {
@@ -1453,9 +1451,7 @@ export function VideoConsoleWorkspace({
                                     prev.shotsCompleted,
                                     prev.shotsTotal
                                 );
-                                updates.message = event.message
-                                    ? `🎙️ ${event.message}`
-                                    : `🎙️ ${sub.replace(/_/g, ' ')}`;
+                                updates.message = event.message || sub.replace(/_/g, ' ');
                                 updates.hostSubStage = sub;
                                 if (typeof event.host_shot_count === 'number') {
                                     updates.hostShotCount = event.host_shot_count;
@@ -1472,9 +1468,7 @@ export function VideoConsoleWorkspace({
                                         prev.hostShotCompleted;
                                 }
                             } else if (isMusicSubStage) {
-                                updates.message = event.message
-                                    ? `🎼 ${event.message}`
-                                    : `🎼 ${sub.replace(/_/g, ' ')}`;
+                                updates.message = event.message || sub.replace(/_/g, ' ');
                                 updates.musicSubStage = sub;
                                 if (typeof event.segment_total === 'number') {
                                     updates.musicSegmentsTotal = event.segment_total;
@@ -2519,8 +2513,8 @@ export function VideoConsoleWorkspace({
     if (isAutoGenerating) {
         return (
             <div className="flex h-full min-h-[60vh] flex-col items-center justify-center gap-4" /* design-lint-ignore: viewport-relative floor for full-page empty/loading state, no token matches 60vh */>
-                <CircleNotch className="size-12 animate-spin text-violet-600" />
-                <p className="text-muted-foreground">{t('setupScreen.settingUp')}</p>
+                <CircleNotch className="size-8 animate-spin text-neutral-400" />
+                <p className="text-body text-neutral-600">{t('setupScreen.settingUp')}</p>
             </div>
         );
     }
@@ -2528,22 +2522,27 @@ export function VideoConsoleWorkspace({
     if (!isLoadingKeys && (!hasActiveKeys || !activeApiKey)) {
         return (
             <div className="flex h-full min-h-[60vh] flex-col items-center justify-center gap-4" /* design-lint-ignore: viewport-relative floor for full-page empty/loading state, no token matches 60vh */>
-                <div className="text-center">
-                    <Video className="mx-auto mb-4 size-16 text-muted-foreground" />
-                    <h1 className="mb-2 text-2xl font-bold">
-                        {!hasActiveKeys
+                <EmptyState
+                    title={
+                        !hasActiveKeys
                             ? t('noKeyScreen.noKeysTitle')
-                            : t('noKeyScreen.keyUnavailableTitle')}
-                    </h1>
-                    <p className="mb-6 text-muted-foreground">
-                        {!hasActiveKeys
+                            : t('noKeyScreen.keyUnavailableTitle')
+                    }
+                    description={
+                        !hasActiveKeys
                             ? t('noKeyScreen.noKeysDescription')
-                            : t('noKeyScreen.keyUnavailableDescription')}
-                    </p>
-                    <Button onClick={() => window.history.back()}>
-                        {t('noKeyScreen.goToApiStudio')}
-                    </Button>
-                </div>
+                            : t('noKeyScreen.keyUnavailableDescription')
+                    }
+                    action={
+                        <MyButton
+                            buttonType="secondary"
+                            scale="medium"
+                            onClick={() => window.history.back()}
+                        >
+                            {t('noKeyScreen.goToApiStudio')}
+                        </MyButton>
+                    }
+                />
             </div>
         );
     }
@@ -2686,10 +2685,8 @@ export function VideoConsoleWorkspace({
                     {isLoadingVideoUrls && (
                         <div className="flex h-full flex-col items-center justify-center gap-4 p-4 text-center duration-300 animate-in fade-in">
                             <div className="relative">
-                                <div className="absolute inset-0 rounded-full bg-violet-500/20 blur-2xl" />
-                                <div className="relative rounded-2xl border border-violet-100/50 bg-gradient-to-br from-violet-100 to-indigo-50 p-6 shadow-sm">
-                                    <CircleNotch className="size-12 animate-spin text-violet-600" />
-                                </div>
+                                
+                                <CircleNotch className="size-8 animate-spin text-neutral-400" aria-hidden />
                             </div>
                             <div className="space-y-1">
                                 <h2 className="text-lg font-semibold text-foreground">

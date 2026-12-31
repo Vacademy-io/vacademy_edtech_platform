@@ -45,7 +45,7 @@ export function PrivateLinkInfo() {
                         aria-label={t('privateLink.ariaLabel')}
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <Info size={16} weight="bold" />
+                        <Info size={16} />
                     </button>
                 </TooltipTrigger>
                 {/* Explicit surface: the shared TooltipContent paints bg-primary, which the

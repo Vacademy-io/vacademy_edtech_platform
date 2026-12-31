@@ -483,7 +483,7 @@ function TeachSession({
                 <MyButton
                     buttonType="secondary"
                     scale="medium"
-                    className="border-neutral-50/30 !text-neutral-50 hover:bg-neutral-50/10 sm:min-w-0"
+                    className="border-neutral-50/30 bg-transparent !text-neutral-50 hover:bg-neutral-50/10 sm:min-w-0"
                     onClick={endClass}
                 >
                     <SignOut size={18} />

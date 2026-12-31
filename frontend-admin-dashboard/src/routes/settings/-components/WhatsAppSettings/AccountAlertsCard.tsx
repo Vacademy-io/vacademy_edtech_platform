@@ -6,7 +6,6 @@ import { X } from '@phosphor-icons/react';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { BASE_URL } from '@/constants/urls';
 import { getInstituteId } from '@/constants/helper';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
@@ -16,6 +15,7 @@ import { MultiSelect } from '@/components/design-system/multi-select';
 import { getAllRoles } from '@/routes/manage-custom-teams/-services/custom-team-services';
 import { fetchInstituteDashboardUsers } from '@/routes/dashboard/-services/dashboard-services';
 import { roleDisplayName } from '@/utils/roleUtils';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /**
  * Who is told (bell + email) when Meta rejects every WhatsApp message of the institute: a
@@ -185,176 +185,163 @@ export function AccountAlertsCard() {
     };
 
     return (
-        <Card className="rounded-lg">
-            <CardHeader>
-                <div className="flex items-start justify-between gap-4">
-                    <div>
-                        <CardTitle className="text-base">{t('accountAlerts.title')}</CardTitle>
-                        <CardDescription>{t('accountAlerts.description')}</CardDescription>
-                    </div>
-                    {settingQuery.isSuccess && (
-                        <Switch
-                            checked={draft.enabled}
-                            onCheckedChange={(enabled) => setDraft((d) => ({ ...d, enabled }))}
-                            aria-label={t('accountAlerts.enabledAria')}
-                        />
-                    )}
-                </div>
-            </CardHeader>
-            <CardContent className="space-y-5">
-                {settingQuery.isLoading && <Skeleton className="h-24 w-full" />}
+        <SectionCard
+            title={t('accountAlerts.title')}
+            description={t('accountAlerts.description')}
+            actions={
+                settingQuery.isSuccess && (
+                    <Switch
+                        checked={draft.enabled}
+                        onCheckedChange={(enabled) => setDraft((d) => ({ ...d, enabled }))}
+                        aria-label={t('accountAlerts.enabledAria')}
+                    />
+                )
+            }
+            bodyClassName="space-y-5"
+        >
+            {settingQuery.isLoading && <Skeleton className="h-24 w-full" />}
 
-                {settingQuery.isError && (
-                    <Alert variant="destructive">
-                        <AlertDescription className="flex items-center justify-between gap-3">
-                            {t('accountAlerts.loadError')}
-                            <MyButton
-                                buttonType="secondary"
-                                scale="small"
-                                onClick={() => settingQuery.refetch()}
-                            >
-                                {t('accountAlerts.retry')}
-                            </MyButton>
-                        </AlertDescription>
-                    </Alert>
-                )}
-
-                {settingQuery.isSuccess && !draft.enabled && (
-                    <p className="text-sm text-muted-foreground">{t('accountAlerts.offHint')}</p>
-                )}
-
-                {settingQuery.isSuccess && draft.enabled && (
-                    <>
-                        <div className="space-y-1">
-                            <p className="text-sm font-medium">{t('accountAlerts.roles.label')}</p>
-                            <p className="text-xs text-muted-foreground">
-                                {t('accountAlerts.roles.description')}
-                            </p>
-                            <MultiSelect
-                                options={roleOptions}
-                                selected={draft.recipient_roles}
-                                onChange={(recipient_roles) =>
-                                    setDraft((d) => ({ ...d, recipient_roles }))
-                                }
-                                placeholder={t('accountAlerts.roles.placeholder')}
-                                disabled={rolesQuery.isLoading}
-                                className="w-full sm:w-96"
-                            />
-                        </div>
-
-                        <div className="space-y-1">
-                            <p className="text-sm font-medium">
-                                {t('accountAlerts.members.label')}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                                {t('accountAlerts.members.description')}
-                            </p>
-                            <MultiSelect
-                                options={memberOptions}
-                                selected={draft.recipient_user_ids}
-                                onChange={(recipient_user_ids) =>
-                                    setDraft((d) => ({ ...d, recipient_user_ids }))
-                                }
-                                placeholder={
-                                    membersQuery.isLoading
-                                        ? t('accountAlerts.members.loading')
-                                        : t('accountAlerts.members.placeholder')
-                                }
-                                disabled={membersQuery.isLoading}
-                                className="w-full sm:w-96"
-                            />
-                            {membersQuery.isError && (
-                                <p className="text-xs text-danger-600">
-                                    {t('accountAlerts.members.loadError')}
-                                </p>
-                            )}
-                        </div>
-
-                        <div className="space-y-1">
-                            <p className="text-sm font-medium">{t('accountAlerts.emails.label')}</p>
-                            <p className="text-xs text-muted-foreground">
-                                {t('accountAlerts.emails.description')}
-                            </p>
-                            <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-                                <MyInput
-                                    inputType="email"
-                                    input={emailInput}
-                                    inputPlaceholder={t('accountAlerts.emails.placeholder')}
-                                    onChangeFunction={(e) => {
-                                        setEmailInput(e.target.value);
-                                        setEmailError(null);
-                                    }}
-                                    onKeyDown={(e) => {
-                                        if (e.key === 'Enter') {
-                                            e.preventDefault();
-                                            addEmail();
-                                        }
-                                    }}
-                                    error={emailError}
-                                    size="medium"
-                                />
-                                <MyButton buttonType="secondary" scale="medium" onClick={addEmail}>
-                                    {t('accountAlerts.emails.add')}
-                                </MyButton>
-                            </div>
-                            {draft.recipient_emails.length > 0 && (
-                                <div className="flex flex-wrap gap-2 pt-1">
-                                    {draft.recipient_emails.map((email) => (
-                                        <span
-                                            key={email}
-                                            className="inline-flex items-center gap-1 rounded-full bg-primary-100 px-2.5 py-1 text-xs font-medium text-primary-600"
-                                        >
-                                            {email}
-                                            <button
-                                                type="button"
-                                                aria-label={t('accountAlerts.emails.removeAria', {
-                                                    email,
-                                                })}
-                                                onClick={() =>
-                                                    setDraft((d) => ({
-                                                        ...d,
-                                                        recipient_emails: d.recipient_emails.filter(
-                                                            (x) => x !== email
-                                                        ),
-                                                    }))
-                                                }
-                                                className="rounded-full p-0.5 hover:bg-primary-200"
-                                            >
-                                                <X className="size-3" />
-                                            </button>
-                                        </span>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-
-                        {nobodySelected && (
-                            <Alert>
-                                <AlertDescription>
-                                    {t('accountAlerts.nobodyWarning')}
-                                </AlertDescription>
-                            </Alert>
-                        )}
-
-                        <p className="text-xs text-muted-foreground">
-                            {t('accountAlerts.templatesHint')}
-                        </p>
-                    </>
-                )}
-
-                {settingQuery.isSuccess && (
-                    <div className="flex justify-end">
+            {settingQuery.isError && (
+                <Alert variant="destructive">
+                    <AlertDescription className="flex items-center justify-between gap-3">
+                        {t('accountAlerts.loadError')}
                         <MyButton
-                            buttonType="primary"
-                            scale="medium"
-                            onClick={save}
-                            disable={saving}
+                            buttonType="secondary"
+                            scale="small"
+                            onClick={() => settingQuery.refetch()}
                         >
-                            {saving ? t('accountAlerts.saving') : t('accountAlerts.save')}
+                            {t('accountAlerts.retry')}
                         </MyButton>
+                    </AlertDescription>
+                </Alert>
+            )}
+
+            {settingQuery.isSuccess && !draft.enabled && (
+                <p className="text-sm text-muted-foreground">{t('accountAlerts.offHint')}</p>
+            )}
+
+            {settingQuery.isSuccess && draft.enabled && (
+                <>
+                    <div className="space-y-1">
+                        <p className="text-sm font-medium">{t('accountAlerts.roles.label')}</p>
+                        <p className="text-xs text-muted-foreground">
+                            {t('accountAlerts.roles.description')}
+                        </p>
+                        <MultiSelect
+                            options={roleOptions}
+                            selected={draft.recipient_roles}
+                            onChange={(recipient_roles) =>
+                                setDraft((d) => ({ ...d, recipient_roles }))
+                            }
+                            placeholder={t('accountAlerts.roles.placeholder')}
+                            disabled={rolesQuery.isLoading}
+                            className="w-full sm:w-96"
+                        />
                     </div>
-                )}
-            </CardContent>
-        </Card>
+
+                    <div className="space-y-1">
+                        <p className="text-sm font-medium">{t('accountAlerts.members.label')}</p>
+                        <p className="text-xs text-muted-foreground">
+                            {t('accountAlerts.members.description')}
+                        </p>
+                        <MultiSelect
+                            options={memberOptions}
+                            selected={draft.recipient_user_ids}
+                            onChange={(recipient_user_ids) =>
+                                setDraft((d) => ({ ...d, recipient_user_ids }))
+                            }
+                            placeholder={
+                                membersQuery.isLoading
+                                    ? t('accountAlerts.members.loading')
+                                    : t('accountAlerts.members.placeholder')
+                            }
+                            disabled={membersQuery.isLoading}
+                            className="w-full sm:w-96"
+                        />
+                        {membersQuery.isError && (
+                            <p className="text-xs text-danger-600">
+                                {t('accountAlerts.members.loadError')}
+                            </p>
+                        )}
+                    </div>
+
+                    <div className="space-y-1">
+                        <p className="text-sm font-medium">{t('accountAlerts.emails.label')}</p>
+                        <p className="text-xs text-muted-foreground">
+                            {t('accountAlerts.emails.description')}
+                        </p>
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+                            <MyInput
+                                inputType="email"
+                                input={emailInput}
+                                inputPlaceholder={t('accountAlerts.emails.placeholder')}
+                                onChangeFunction={(e) => {
+                                    setEmailInput(e.target.value);
+                                    setEmailError(null);
+                                }}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        addEmail();
+                                    }
+                                }}
+                                error={emailError}
+                                size="medium"
+                            />
+                            <MyButton buttonType="secondary" scale="medium" onClick={addEmail}>
+                                {t('accountAlerts.emails.add')}
+                            </MyButton>
+                        </div>
+                        {draft.recipient_emails.length > 0 && (
+                            <div className="flex flex-wrap gap-2 pt-1">
+                                {draft.recipient_emails.map((email) => (
+                                    <span
+                                        key={email}
+                                        className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-700"
+                                    >
+                                        {email}
+                                        <button
+                                            type="button"
+                                            aria-label={t('accountAlerts.emails.removeAria', {
+                                                email,
+                                            })}
+                                            onClick={() =>
+                                                setDraft((d) => ({
+                                                    ...d,
+                                                    recipient_emails: d.recipient_emails.filter(
+                                                        (x) => x !== email
+                                                    ),
+                                                }))
+                                            }
+                                            className="rounded-full p-0.5 hover:bg-primary-200"
+                                        >
+                                            <X className="size-3" />
+                                        </button>
+                                    </span>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+
+                    {nobodySelected && (
+                        <Alert>
+                            <AlertDescription>{t('accountAlerts.nobodyWarning')}</AlertDescription>
+                        </Alert>
+                    )}
+
+                    <p className="text-xs text-muted-foreground">
+                        {t('accountAlerts.templatesHint')}
+                    </p>
+                </>
+            )}
+
+            {settingQuery.isSuccess && (
+                <div className="flex justify-end">
+                    <MyButton buttonType="primary" scale="medium" onClick={save} disable={saving}>
+                        {saving ? t('accountAlerts.saving') : t('accountAlerts.save')}
+                    </MyButton>
+                </div>
+            )}
+        </SectionCard>
     );
 }

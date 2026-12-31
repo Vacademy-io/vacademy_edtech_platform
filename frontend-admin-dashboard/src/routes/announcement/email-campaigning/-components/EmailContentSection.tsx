@@ -4,10 +4,8 @@ import {
     BracketsCurly,
     CaretDown,
     CircleNotch,
-    Code,
     Eye,
     Plus,
-    TextAa,
     X,
 } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
@@ -16,12 +14,12 @@ import { cn } from '@/lib/utils';
 import { MyButton } from '@/components/design-system/button';
 import { MyDropdown } from '@/components/design-system/dropdown';
 import { AsyncSearchableSelect } from '@/components/design-system/async-searchable-select';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { FieldError, LoadFailure, SectionCard } from '../../create/-components/primitives';
 import { EMAIL_VARIABLES, Field, StepBadge } from './primitives';
 import type { FieldErrors } from '../-types';
+import { Segmented } from '@/components/design-system/segmented';
 
 const TipTapEditor = lazy(() =>
     import('@/components/tiptap/TipTapEditor').then((module) => ({ default: module.TipTapEditor }))
@@ -108,7 +106,7 @@ export function EmailContentSection({
                     onClick={onOpenPreview}
                     disable={!htmlContent}
                 >
-                    <Eye className="me-1 size-4" />
+                    <Eye className="size-4" />
                     {t('content.previewEmail')}
                 </MyButton>
             }
@@ -129,7 +127,7 @@ export function EmailContentSection({
                         }
                     >
                         {t('content.template.manage')}
-                        <ArrowSquareOut className="ms-1 size-4" />
+                        <ArrowSquareOut className="size-4" />
                     </MyButton>
                 }
             >
@@ -197,21 +195,15 @@ export function EmailContentSection({
 
             <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Tabs
+                    <Segmented
+                        label={t('content.title')}
                         value={contentView}
-                        onValueChange={(value) => onContentViewChange(value as ContentView)}
-                    >
-                        <TabsList>
-                            <TabsTrigger value="editor" className="text-caption">
-                                <TextAa className="me-1 size-4" />
-                                {t('content.tabs.editor')}
-                            </TabsTrigger>
-                            <TabsTrigger value="source" className="text-caption">
-                                <Code className="me-1 size-4" />
-                                {t('content.tabs.source')}
-                            </TabsTrigger>
-                        </TabsList>
-                    </Tabs>
+                        onChange={onContentViewChange}
+                        options={[
+                            { value: 'editor', label: t('content.tabs.editor') },
+                            { value: 'source', label: t('content.tabs.source') },
+                        ]}
+                    />
 
                     <div className="flex items-center gap-2">
                         <MyDropdown

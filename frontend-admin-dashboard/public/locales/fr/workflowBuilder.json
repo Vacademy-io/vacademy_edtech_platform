@@ -158,7 +158,7 @@
         "connectionsUnit_other": "connexions",
         "emptyHint": "Cliquez sur un nœud pour le configurer, ou faites glisser des nœuds depuis la palette de gauche pour construire votre workflow.",
         "testRunResultsHeading": "Résultats du test (exécution à blanc)",
-        "testRunFailedAlert": "Le test a échoué. Consultez la console pour plus de détails."
+        "testRunFailedAlert": "L’essai a échoué. Réessayez."
     },
     "validation": {
         "nameRequired": "Le nom du workflow est requis",

@@ -43,6 +43,7 @@ import {
     type Icon as PhosphorIcon,
     Repeat,
 } from '@phosphor-icons/react';
+import { EmptyState as EmptyStateBase } from '@/components/design-system/empty-state';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -280,7 +281,7 @@ function StatusChangeMeta({ meta }: { meta: Record<string, unknown> }) {
             )}
             <ArrowRight weight="bold" className="size-3 shrink-0 text-muted-foreground" />
             {to && (
-                <span className="rounded-full border border-primary-200 bg-primary-50 px-2 py-0.5 text-xs font-semibold text-primary-600">
+                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                     {to}
                 </span>
             )}
@@ -312,7 +313,7 @@ function ScoreUpdateMeta({ meta }: { meta: Record<string, unknown> }) {
                 />
                 <span
                     className={cn(
-                        'text-xs font-bold tabular-nums',
+                        'text-xs font-semibold tabular-nums',
                         improved ? 'text-success-600' : 'text-danger-600'
                     )}
                 >
@@ -332,7 +333,7 @@ function ScoreUpdateMeta({ meta }: { meta: Record<string, unknown> }) {
             </div>
             {tier && (
                 <span
-                    className="rounded-full border px-1.5 py-0.5 text-xs font-semibold"
+                    className="rounded-full px-1.5 py-0.5 text-xs font-semibold"
                     // Inline style: tier colour is admin-picked hex (no design token).
                     style={tierChipStyle(tierCatalog.colorFor(tier))}
                 >
@@ -351,7 +352,7 @@ function CounselorMeta({ meta }: { meta: Record<string, unknown> }) {
     const initial = name?.[0]?.toUpperCase() ?? '?';
     return (
         <div className="mt-1.5 flex items-center gap-1.5">
-            <div className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary-100 text-xs font-bold text-primary-700">
+            <div className="flex size-5 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-xs font-semibold text-neutral-700">
                 {initial}
             </div>
             <span className="text-xs font-medium text-neutral-700">
@@ -382,17 +383,17 @@ function SourceMeta({ meta }: { meta: Record<string, unknown> }) {
         <div className="mt-1.5 space-y-1">
             <div className="flex flex-wrap items-center gap-1.5">
                 {source && (
-                    <span className="rounded-full border border-info-200 bg-info-50 px-2 py-0.5 text-xs font-medium text-info-600">
+                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                         {source.replace(/_/g, ' ')}
                     </span>
                 )}
                 {kind === 'SUPPORT' && (
-                    <span className="rounded-full border border-warning-200 bg-warning-50 px-2 py-0.5 text-xs font-medium text-warning-600">
+                    <span className="rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                         {t('sourceMeta.supportRequest')}
                     </span>
                 )}
                 {kind === 'SALES' && (
-                    <span className="rounded-full border border-success-200 bg-success-50 px-2 py-0.5 text-xs font-medium text-success-600">
+                    <span className="rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
                         {t('sourceMeta.salesEnquiry')}
                     </span>
                 )}
@@ -436,9 +437,9 @@ function FollowupMeta({ meta }: { meta: Record<string, unknown> }) {
     if (!isValid) return null;
     return (
         <div className="mt-1.5 flex items-center gap-1.5">
-            <CalendarCheck weight="fill" className="size-3.5 shrink-0 text-info-500" />
+            <CalendarCheck className="size-3.5 shrink-0 text-info-500" />
             <span className="text-xs font-medium text-neutral-700">
-                {format(d, 'MMM d, yyyy · h:mm a')}
+                {format(d, 'd MMM yyyy · h:mm a')}
             </span>
         </div>
     );
@@ -521,14 +522,14 @@ function CallRecordingMeta({
                 {status && (
                     <span
                         className={cn(
-                            'rounded-full px-1.5 py-0.5 text-2xs font-medium',
+                            'rounded-full px-2 py-0.5 text-caption font-medium',
                             status === 'COMPLETED'
                                 ? 'bg-success-50 text-success-700'
                                 : status === 'NO_ANSWER' || status === 'BUSY'
                                   ? 'bg-warning-50 text-warning-700'
                                   : status === 'FAILED' || status === 'CANCELLED'
                                     ? 'bg-danger-50 text-danger-700'
-                                    : 'bg-neutral-100 text-neutral-600'
+                                    : 'bg-neutral-100 text-neutral-700'
                         )}
                     >
                         {formatStatus(status, t)}
@@ -538,7 +539,7 @@ function CallRecordingMeta({
                     <span className="text-neutral-600">{formatDuration(durationSeconds, t)}</span>
                 )}
                 {callerId && (
-                    <span className="text-neutral-400">
+                    <span className="text-neutral-500">
                         {t('callRecording.from', { caller: callerId })}
                     </span>
                 )}
@@ -654,9 +655,9 @@ function LinkedCallNote({ note }: { note: TimelineEvent }) {
     return (
         <div className="rounded-md bg-neutral-50 px-2.5 py-1.5 text-xs">
             <div className="flex flex-wrap items-center gap-1.5">
-                <NotePencil weight="fill" className="size-3 shrink-0 text-primary-500" />
+                <NotePencil className="size-3 shrink-0 text-primary-500" />
                 {outcome && (
-                    <span className="rounded-full bg-primary-50 px-1.5 py-0.5 text-2xs font-medium text-primary-700">
+                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                         {formatCallOutcome(outcome, t)}
                     </span>
                 )}
@@ -664,7 +665,7 @@ function LinkedCallNote({ note }: { note: TimelineEvent }) {
                     <span className="text-2xs text-neutral-500">{note.actor_name}</span>
                 )}
                 {ts && !isNaN(ts.getTime()) && (
-                    <span className="text-2xs text-neutral-400">
+                    <span className="text-2xs text-neutral-500">
                         · {format(ts, 'MMM d, h:mm a')}
                     </span>
                 )}
@@ -954,13 +955,11 @@ function SkeletonRows() {
 function EmptyState() {
     const { t } = useTranslation('manageStudentsLeadJourneyTimeline');
     return (
-        <div className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-border bg-muted/30 py-8 text-center">
-            <Path weight="duotone" className="size-8 text-muted-foreground/50" />
-            <p className="text-sm font-medium text-muted-foreground">{t('emptyState.title')}</p>
-            <p className="max-w-xs text-xs text-muted-foreground/70">
-                {t('emptyState.description')}
-            </p>
-        </div>
+        <EmptyStateBase
+            compact
+            title={t('emptyState.title')}
+            description={t('emptyState.description')}
+        />
     );
 }
 
@@ -1032,14 +1031,14 @@ export function LeadJourneyTimeline({ userId, responseId }: LeadJourneyTimelineP
                 )}
                 aria-expanded={open}
             >
-                <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-50">
-                    <Path weight="fill" className="size-3.5 text-primary-500" />
+                <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-600">
+                    <Path className="size-3.5" />
                 </div>
                 <span className="flex-1 text-left text-sm font-semibold text-neutral-700">
                     {t('header.title')}
                 </span>
                 {totalCount !== undefined && totalCount > 0 && (
-                    <span className="rounded-full bg-primary-100 px-2 py-0.5 text-xs font-semibold text-primary-600">
+                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                         {totalCount}
                     </span>
                 )}
@@ -1066,12 +1065,7 @@ export function LeadJourneyTimeline({ userId, responseId }: LeadJourneyTimelineP
 
             {open && (
                 <div className="p-4">
-                    {!userId && (
-                        <div className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-border bg-muted/30 py-6 text-center">
-                            <Path weight="duotone" className="size-7 text-muted-foreground/40" />
-                            <p className="text-xs text-muted-foreground">{t('noProfileLinked')}</p>
-                        </div>
-                    )}
+                    {!userId && <EmptyStateBase compact title={t('noProfileLinked')} />}
 
                     {userId && isLoading && <SkeletonRows />}
 

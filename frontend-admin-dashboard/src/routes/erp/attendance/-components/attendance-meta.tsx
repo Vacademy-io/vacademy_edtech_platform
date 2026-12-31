@@ -159,20 +159,3 @@ export const toNumber = (value: number | string | null | undefined): number => {
     const numeric = typeof value === 'string' ? Number(value) : value ?? 0;
     return Number.isFinite(numeric) ? numeric : 0;
 };
-
-/** A small labelled figure, matching the compliance stat tiles. */
-export const AttendanceStat = ({
-    label,
-    value,
-    hint,
-}: {
-    label: string;
-    value: string | number;
-    hint?: string;
-}) => (
-    <div className="flex min-w-32 flex-1 flex-col gap-1 rounded-md border border-border px-4 py-3">
-        <span className="text-caption text-muted-foreground">{label}</span>
-        <span className="text-subtitle font-medium tabular-nums text-foreground">{value}</span>
-        {hint && <span className="text-caption text-muted-foreground">{hint}</span>}
-    </div>
-);

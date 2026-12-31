@@ -1,6 +1,6 @@
 {
     "header": {
-        "title": "إعادة استخدام أسئلة موجودة",
+        "title": "أسئلة من ورقة أسئلة موجودة",
         "subtitle": "أفلت ورقة أسئلة (PDF أو Word أو PowerPoint). سنستخرج الأسئلة ونحوّلها إلى مجموعة قابلة للتعديل."
     },
     "dropzone": {
@@ -34,7 +34,6 @@
         "emptyHint": "ستظهر عمليات الاستخراج هنا. أفلت ورقة أسئلة أعلاه للبدء.",
         "fallbackLabel": "استخراج بلا عنوان"
     },
-    "productName": "Vsmart Extract",
     "errors": {
         "unsupportedFormat": "لا يمكننا قراءة ملفات .{{ext}} حاليًا. جرّب PDF أو Word أو PowerPoint.",
         "uploadFailed": "لم يكتمل الرفع. هل تريد المحاولة مرة أخرى؟",

@@ -165,7 +165,7 @@ const DemoForm = ({
                             input={field.value ?? ''}
                             onChangeFunction={field.onChange}
                             error={form.formState.errors[name]?.message}
-                            className="w-full sm:w-full"
+                            className="h-10 w-full"
                         />
                     </FormControl>
                 </FormItem>
@@ -206,14 +206,14 @@ const DemoForm = ({
                         onChangeFunction={(e) =>
                             setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))
                         }
-                        className="w-full sm:w-full"
+                        className="h-10 w-full"
                     />
                     {errorLine}
                     <MyButton
                         type="submit"
                         buttonType="primary"
                         scale="large"
-                        className="w-full"
+                        className="h-10 w-full px-5"
                         disabled={(otp.trim().length < 4 && !signupToken) || start.isPending}
                     >
                         {start.isPending ? t('demo.starting') : t('demo.start')}
@@ -272,7 +272,7 @@ const DemoForm = ({
                         type="submit"
                         buttonType="primary"
                         scale="large"
-                        className="w-full"
+                        className="h-10 w-full px-5"
                         disabled={sendCode.isPending}
                     >
                         {sendCode.isPending ? t('signup.sending') : t('signup.sendCode')}

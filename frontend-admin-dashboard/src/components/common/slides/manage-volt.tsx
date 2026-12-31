@@ -4,26 +4,22 @@
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import React, { useEffect, useState, FormEvent, useRef } from 'react';
 import { Button as ShadButton } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import {
-    Edit,
-    FileText as FilePresentation,
-    Loader2,
+    PencilSimple,
+    CircleNotch,
     Plus,
-    Search,
-    Trash2,
-    Share2,
-    Tv2,
-    UploadCloud,
-    HelpCircle,
+    Trash,
+    ShareNetwork,
+    Television,
+    CloudArrowUp,
+    Question,
     Clock,
     Trophy,
     Users,
-} from 'lucide-react';
+    CaretDown,
+} from '@phosphor-icons/react';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { useRouter } from '@tanstack/react-router';
-import { cn } from '@/lib/utils';
 import { useGetPresntation } from './hooks/useGetPresntation';
 import { getInstituteId } from '@/constants/helper';
 import {
@@ -50,7 +46,6 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { ChevronDown } from 'lucide-react';
 import { useSlideStore } from '@/stores/Slides/useSlideStore';
 import { createNewSlide } from './utils/util';
 import { slideFromAiQuestion } from './utils/questionPayload';
@@ -72,6 +67,11 @@ import { GET_AVAILABLE_AI_MODELS } from '@/constants/urls';
 
 import type { PresentationData } from './types';
 import { SessionLeaderboardModal } from './components/SessionLeaderboardModal';
+import { PageHeader } from '@/components/design-system/page-header';
+import { SearchField } from '@/components/design-system/search-field';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { codeToWords, formatDate, formatDateTime } from '@/lib/formatters';
 
 const BACKEND_URL = BASE_URL;
 const IMPORT_PPT_API_URL = `${BACKEND_URL}/media-service/convert-presentations/import-ppt`;
@@ -221,7 +221,7 @@ export default function ManageVolt() {
             setSlides(finalSlides);
             setCurrentSlideId(finalSlides.length > 0 ? finalSlides[0].id : undefined);
 
-            toast.success('PPT imported successfully! Opening editor...');
+            toast.success('PPT imported. Opening editor...');
             setIsPptModalOpen(false);
 
             const fileNameWithoutExt =
@@ -311,7 +311,7 @@ export default function ManageVolt() {
             setSlides(finalSlides);
             setCurrentSlideId(finalSlides.length > 0 ? finalSlides[0].id : undefined);
 
-            toast.success('AI Presentation generated successfully! Opening editor...');
+            toast.success('AI Presentation generated. Opening editor...');
             setIsAiModalOpen(false);
 
             router.navigate({
@@ -421,7 +421,7 @@ export default function ManageVolt() {
             await refetch();
 
 
-            toast.success(`Volt "${presentationToDelete.title}" deleted successfully.`);
+            toast.success(`Volt "${presentationToDelete.title}" deleted.`);
         } catch (error: any) {
             console.error('[Delete] Error details:', error);
             console.error('[Delete] Response data:', error.response?.data);
@@ -492,220 +492,188 @@ export default function ManageVolt() {
         );
     });
 
-    const getStatusBadgeClass = (status: string = 'draft') => {
-        switch (status.toLowerCase()) {
-            case 'published':
-                return 'bg-green-100 text-green-800 border-green-300';
-            case 'draft':
-                return 'bg-yellow-100 text-yellow-800 border-yellow-300';
-            case 'archived':
-                return 'bg-gray-100 text-gray-700 border-gray-200';
-            default:
-                return 'bg-slate-100 text-slate-700 border-slate-200';
-        }
-    };
-
     if (isLoading) {
         return (
             <div className="flex h-screen items-center justify-center">
-                <Loader2 className="h-12 w-12 animate-spin text-orange-500" />
+                <CircleNotch className="size-8 animate-spin text-neutral-400" />
             </div>
         );
     }
 
     return (
-        <div className="container mx-auto p-4 text-neutral-800 sm:p-6 lg:p-8">
-            <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-center">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">My {PRODUCT_NAME}s</h1>
-                    <p className="text-md mt-1.5 text-neutral-500">
-                        Manage, create, and organize your {PRODUCT_NAME.toLowerCase()}s.
-                    </p>
-                </div>
-                <div className="flex items-center gap-2">
-                    <ShadButton
-                        variant="outline"
-                        className="text-slate-600"
-                        onClick={() => setIsHelpModalOpen(true)}
-                    >
-                        <HelpCircle className="mr-2 h-4 w-4" />
+        <div>
+            <PageHeader
+                title={`My ${PRODUCT_NAME}s`}
+                description={`Make a ${PRODUCT_NAME.toLowerCase()} from scratch, with AI or from a PowerPoint file.`}
+                actions={<><MyButton buttonType="secondary" scale="medium" onClick={() => setIsHelpModalOpen(true)}>
+                        <Question size={16} />
                         Help
-                    </ShadButton>
-                    <DropdownMenu>
+                    </MyButton><DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <MyButton size="lg" className="gap-2 px-5 py-2.5">
-                                <Plus className="h-5 w-5" /> New {PRODUCT_NAME}
-                                <ChevronDown className="h-4 w-4" />
+                            <MyButton scale="medium">
+                                <Plus size={16} /> New {PRODUCT_NAME}
+                                <CaretDown size={14} />
                             </MyButton>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent>
                             <DropdownMenuItem onSelect={() => setIsCreateModalOpen(true)}>
-                                From Scratch
+                                From scratch
                             </DropdownMenuItem>
                             <DropdownMenuItem onSelect={() => setIsAiModalOpen(true)}>
                                 Generate with AI
                             </DropdownMenuItem>
                             <DropdownMenuItem onSelect={() => setIsPptModalOpen(true)}>
-                                Import PPT/PPTX
+                                From PowerPoint
                             </DropdownMenuItem>
                         </DropdownMenuContent>
-                    </DropdownMenu>
-                </div>
-            </div>
+                    </DropdownMenu></>}
+                className="mb-5"
+            />
 
-            <div className="mb-6">
-                <div className="relative w-full max-w-md">
-                    <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-400" />
-                    <Input
-                        placeholder={`Search ${PRODUCT_NAME.toLowerCase()}s by title or description...`}
-                        className="w-full rounded-lg bg-white py-2.5 pl-10 pr-4 text-base shadow-sm"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                    />
-                </div>
-            </div>
+            <SearchField
+                className="mb-5"
+                placeholder={`Search ${PRODUCT_NAME.toLowerCase()}s`}
+                aria-label={`Search ${PRODUCT_NAME.toLowerCase()}s`}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onClear={() => setSearchQuery('')}
+            />
 
             {filteredPresentations.length > 0 ? (
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                    {filteredPresentations.map((p) => (
-                        <Card
-                            key={p.id}
-                            className="group flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm transition-all duration-300 hover:border-orange-300 hover:shadow-lg cursor-pointer"
-                            onClick={() => handleEditPresentationDetails(p)}
-                        >
-                            <CardHeader className="px-4 pb-3 pt-4">
-                                <CardTitle className="line-clamp-2 text-lg font-semibold leading-tight text-neutral-800 transition-colors hover:text-orange-600">
-                                    {p.title || 'Untitled Volt'}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="flex-grow px-4 pb-3">
-                                <p className="mb-3 line-clamp-3 min-h-[60px] text-sm text-neutral-600">
-                                    {p.description || 'No description available.'}
-                                </p>
-                                <div className="flex flex-wrap items-center gap-2 text-xs">
-                                    <Badge
-                                        variant="outline"
-                                        className={cn(
-                                            'border px-2 py-0.5 font-normal',
-                                            getStatusBadgeClass(p.status || 'draft')
-                                        )}
-                                    >
-                                        {p.status
-                                            ? p.status.charAt(0).toUpperCase() + p.status.slice(1)
-                                            : 'Draft'}
-                                    </Badge>
-                                    <Badge
-                                        variant="outline"
-                                        className="border-neutral-200 bg-neutral-50 px-2 py-0.5 font-normal"
-                                    >
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    {filteredPresentations.map((p) => {
+                        const status = (p.status || 'draft').toLowerCase();
+                        return (
+                            <div
+                                key={p.id}
+                                className="flex cursor-pointer flex-col rounded-xl border border-neutral-200 bg-card transition-colors hover:border-neutral-300"
+                                onClick={() => handleEditPresentationDetails(p)}
+                            >
+                                <div className="flex flex-1 flex-col gap-1 p-4">
+                                    <h2 className="line-clamp-2 text-title text-neutral-900">
+                                        {p.title || `Untitled ${PRODUCT_NAME.toLowerCase()}`}
+                                    </h2>
+                                    <p className="line-clamp-2 text-body text-neutral-600">
+                                        {p.description || 'No description'}
+                                    </p>
+                                    <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-3 text-caption text-neutral-600">
+                                        <StatusPill
+                                            tone={status === 'published' ? 'success' : 'neutral'}
+                                        >
+                                            {codeToWords(status)}
+                                        </StatusPill>
                                         {p.added_slides_count || p.added_slides?.length || 0} slides
-                                    </Badge>
+                                    </div>
                                 </div>
-                            </CardContent>
-                            <CardFooter className="flex items-center justify-between border-t border-neutral-100 bg-neutral-50/50 px-4 py-2.5">
-                                <span className="text-xs text-neutral-500">
-                                    Updated: {' '}
-                                    {p.updated_at
-                                        ? new Date(p.updated_at).toLocaleDateString()
-                                        : 'N/A'}
-                                </span>
-                                <div className="flex gap-0.5">
-                                    <ShadButton
-                                        variant="ghost"
-                                        size="icon"
-                                        className="h-8 w-8 rounded-md text-neutral-500 hover:bg-blue-100 hover:text-blue-600"
+                                <div className="flex items-center justify-between gap-2 border-t border-neutral-200 px-4 py-2">
+                                    <span className="text-caption text-neutral-600">
+                                        {p.updated_at ? formatDate(p.updated_at) : ''}
+                                    </span>
+                                    <div className="flex">
+                                    <MyButton
+                                        buttonType="text"
+                                        scale="small"
+                                        layoutVariant="icon"
+                                        title="Open the public link"
+                                        aria-label="Open the public link"
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             const shareUrl = `https://${import.meta.env.VITE_ENGAGE_DOMAIN || 'engage.vacademy.io'}/presentation/public/${p.id}`;
                                             window.open(shareUrl, '_blank');
-                                            toast.info(`Public ${PRODUCT_NAME.toLowerCase()} link opened!`);
+                                            toast.info(`Public ${PRODUCT_NAME.toLowerCase()} link opened`);
                                         }}
-                                        title={`Share ${PRODUCT_NAME}`}
                                     >
-                                        <Share2 className="h-4 w-4" />
-                                    </ShadButton>
-                                    <ShadButton
-                                        variant="ghost"
-                                        size="icon"
-                                        className="h-8 w-8 rounded-md text-neutral-500 hover:bg-green-100 hover:text-green-600"
+                                        <ShareNetwork size={16} />
+                                    </MyButton>
+                                    <MyButton
+                                        buttonType="text"
+                                        scale="small"
+                                        layoutVariant="icon"
+                                        title="Start a live session"
+                                        aria-label="Start a live session"
                                         onClick={(e) => {
                                             e.stopPropagation();
-                                            handleDirectStartLive(p)
+                                            handleDirectStartLive(p);
                                         }}
-                                        title="Start Live Session"
                                     >
-                                        <Tv2 className="h-4 w-4" />
-                                    </ShadButton>
-                                    <ShadButton
-                                        variant="ghost"
-                                        size="icon"
-                                        className="h-8 w-8 rounded-md text-neutral-500 hover:bg-purple-100 hover:text-purple-600"
+                                        <Television size={16} />
+                                    </MyButton>
+                                    <MyButton
+                                        buttonType="text"
+                                        scale="small"
+                                        layoutVariant="icon"
+                                        title="Past sessions"
+                                        aria-label="Past sessions"
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             openSessionHistory(p);
                                         }}
-                                        title="Session History"
                                     >
-                                        <Clock className="h-4 w-4" />
-                                    </ShadButton>
-                                    <ShadButton
-                                        variant="ghost"
-                                        size="icon"
-                                        className="h-8 w-8 rounded-md text-neutral-500 hover:bg-orange-100 hover:text-orange-600"
+                                        <Clock size={16} />
+                                    </MyButton>
+                                    <MyButton
+                                        buttonType="text"
+                                        scale="small"
+                                        layoutVariant="icon"
+                                        title="Edit"
+                                        aria-label="Edit"
                                         onClick={(e) => {
                                             e.stopPropagation();
-                                            handleEditPresentationDetails(p)
+                                            handleEditPresentationDetails(p);
                                         }}
-                                        title="Edit Volt"
                                     >
-                                        <Edit className="h-4 w-4" />
-                                    </ShadButton>
-                                    <ShadButton
-                                        variant="ghost"
-                                        size="icon"
-                                        className="h-8 w-8 rounded-md text-neutral-500 hover:bg-red-100 hover:text-red-600"
+                                        <PencilSimple size={16} />
+                                    </MyButton>
+                                    <MyButton
+                                        buttonType="text"
+                                        scale="small"
+                                        layoutVariant="icon"
+                                        title="Delete"
+                                        aria-label="Delete"
                                         onClick={(e) => {
                                             e.stopPropagation();
-                                            confirmDeletePresentation(p)
+                                            confirmDeletePresentation(p);
                                         }}
-                                        title="Delete Volt"
                                     >
-                                        <Trash2 className="h-4 w-4" />
-                                    </ShadButton>
+                                        <Trash size={16} />
+                                    </MyButton>
+                                    </div>
                                 </div>
-                            </CardFooter>
-                        </Card>
-                    ))}
+                            </div>
+                        );
+                    })}
                 </div>
             ) : (
-                <div className="flex min-h-[400px] flex-col items-center justify-center rounded-xl border-2 border-dashed border-neutral-200 bg-neutral-50/70 px-6 py-20 text-center">
-                    <FilePresentation className="mb-5 h-16 w-16 text-neutral-300" />
-                    <h3 className="text-xl font-semibold text-neutral-700">
-                        {searchQuery ? 'No Matching Volts' : 'No Volts Yet'}
-                    </h3>
-                    <p className="mt-2 max-w-sm text-neutral-500">
-                        {searchQuery
-                            ? `Your search for "${searchQuery}" did not return any results. Try a different term or clear the search.`
-                            : "It looks like you haven't created any volts. Get started by clicking the 'New Volts' button."}
-                    </p>
-                    {searchQuery && (
-                        <MyButton
-                            variant="outline"
-                            className="mt-6"
-                            onClick={() => setSearchQuery('')}
-                        >
-                            Clear Search
-                        </MyButton>
-                    )}
-                </div>
+                <EmptyState
+                    title={
+                        searchQuery
+                            ? `Nothing found for "${searchQuery}"`
+                            : `No ${PRODUCT_NAME.toLowerCase()}s yet`
+                    }
+                    description={
+                        searchQuery
+                            ? undefined
+                            : 'A set of slides you can present live, with questions students answer on their phones.'
+                    }
+                    action={
+                        searchQuery ? (
+                            <MyButton
+                                buttonType="secondary"
+                                scale="medium"
+                                onClick={() => setSearchQuery('')}
+                            >
+                                Clear search
+                            </MyButton>
+                        ) : undefined
+                    }
+                />
             )}
 
             {/* Session History Modal */}
             <Dialog open={isSessionHistoryOpen} onOpenChange={setIsSessionHistoryOpen}>
                 <DialogContent className="p-0 sm:max-w-2xl max-h-[85vh] flex flex-col">
                     <DialogHeader className="px-6 pt-6 pb-4 border-b">
-                        <DialogTitle className="flex items-center gap-2 text-lg font-semibold">
-                            <Clock className="size-5 text-purple-500" />
+                        <DialogTitle>
                             Session History — {historyPresentationTitle}
                         </DialogTitle>
                         <DialogDescription className="text-sm text-slate-500">
@@ -715,13 +683,10 @@ export default function ManageVolt() {
                     <div className="flex-1 overflow-y-auto px-6 py-4">
                         {isLoadingSessionHistory ? (
                             <div className="flex items-center justify-center py-12">
-                                <Loader2 className="size-8 animate-spin text-purple-500" />
+                                <CircleNotch className="size-8 animate-spin text-primary-500" />
                             </div>
                         ) : sessionHistorySessions.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center py-12 text-center">
-                                <Clock className="mb-3 size-12 text-slate-200" />
-                                <p className="text-sm text-slate-500">No sessions found for this presentation.</p>
-                            </div>
+                            <EmptyState compact title="No sessions of this presentation yet" />
                         ) : (
                             <div className="space-y-2">
                                 {sessionHistorySessions.map((s: any) => (
@@ -733,16 +698,16 @@ export default function ManageVolt() {
                                             <div className="flex items-center gap-2">
                                                 <span className={`inline-block h-2 w-2 rounded-full ${
                                                     s.status === 'FINISHED' ? 'bg-green-500' :
-                                                    s.status === 'LIVE' && isRecentSession(s) ? 'bg-blue-500 animate-pulse' :
+                                                    s.status === 'LIVE' && isRecentSession(s) ? 'bg-info-500 animate-pulse' :
                                                     'bg-slate-300'
                                                 }`} />
                                                 <span className="text-sm font-medium text-slate-700">
                                                     {s.started_at
-                                                        ? new Date(s.started_at).toLocaleString()
-                                                        : new Date(s.created_at).toLocaleString()}
+                                                        ? formatDateTime(s.started_at)
+                                                        : formatDateTime(s.created_at)}
                                                 </span>
                                             </div>
-                                            <div className="flex items-center gap-3 text-xs text-slate-400">
+                                            <div className="flex items-center gap-3 text-xs text-neutral-500">
                                                 <span className="flex items-center gap-1">
                                                     <Users className="size-3" />
                                                     {s.participant_count} participants
@@ -752,13 +717,13 @@ export default function ManageVolt() {
                                                         {Math.round((new Date(s.ended_at).getTime() - new Date(s.started_at).getTime()) / 60000)} min
                                                     </span>
                                                 )}
-                                                <span className="font-mono text-slate-300">#{s.invite_code}</span>
+                                                <span className="font-mono text-neutral-500">#{s.invite_code}</span>
                                             </div>
                                         </div>
                                         <ShadButton
                                             size="sm"
                                             variant="outline"
-                                            className="ml-4 shrink-0 gap-1.5 border-purple-300 text-purple-700 hover:bg-purple-50"
+                                            className="ms-4 shrink-0 gap-1.5 border-neutral-200 text-primary-600 hover:bg-primary-50"
                                             onClick={() => setLeaderboardSessionId(s.session_id)}
                                         >
                                             <Trophy className="size-3.5" />
@@ -790,7 +755,7 @@ export default function ManageVolt() {
             <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
                 <DialogContent className="p-6 sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle className="text-xl font-semibold text-red-600">
+                        <DialogTitle className="text-red-600">
                             Confirm Deletion
                         </DialogTitle>
                         <DialogDescription className="mt-2 text-neutral-600">
@@ -799,7 +764,7 @@ export default function ManageVolt() {
                             cannot be undone.
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter className="mt-6 !justify-stretch space-y-2 sm:flex sm:flex-row sm:space-x-3 sm:space-y-0">
+                    <DialogFooter className="mt-6">
                         <MyButton
                             type="button"
                             buttonType="secondary"
@@ -818,7 +783,7 @@ export default function ManageVolt() {
                         >
                             {isProcessingDelete ? (
                                 <>
-                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Deleting...
+                                    <CircleNotch className="me-2 h-4 w-4 animate-spin" /> Deleting...
                                 </>
                             ) : (
                                 'Yes, Delete Volt'
@@ -831,7 +796,7 @@ export default function ManageVolt() {
             <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
                 <DialogContent className="p-6 sm:max-w-lg">
                     <DialogHeader className="mb-4">
-                        <DialogTitle className="text-xl font-semibold">
+                        <DialogTitle>
                             Create New {PRODUCT_NAME}
                         </DialogTitle>
                         <DialogDescription className="text-sm text-neutral-500">
@@ -840,7 +805,7 @@ export default function ManageVolt() {
                     </DialogHeader>
                     <form onSubmit={handleCreatePresentation} className="space-y-5">
                         <div>
-                            <Label htmlFor="new-title" className="text-sm font-medium">
+                            <Label htmlFor="new-title">
                                 Title
                             </Label>
                             <Input
@@ -853,7 +818,7 @@ export default function ManageVolt() {
                             />
                         </div>
                         <div>
-                            <Label htmlFor="new-description" className="text-sm font-medium">
+                            <Label htmlFor="new-description">
                                 Description (Optional)
                             </Label>
                             <Textarea
@@ -865,7 +830,7 @@ export default function ManageVolt() {
                                 rows={3}
                             />
                         </div>
-                        <DialogFooter className="mt-6 !justify-stretch space-y-2 sm:flex sm:flex-row sm:space-x-3 sm:space-y-0">
+                        <DialogFooter className="mt-6">
                             <MyButton
                                 type="button"
                                 buttonType="secondary"
@@ -893,7 +858,7 @@ export default function ManageVolt() {
                     ) : (
                         <>
                             <DialogHeader className="mb-4">
-                                <DialogTitle className="text-xl font-semibold">
+                                <DialogTitle>
                                     Generate Volt with AI
                                 </DialogTitle>
                                 <DialogDescription className="text-sm text-neutral-500">
@@ -902,7 +867,7 @@ export default function ManageVolt() {
                             </DialogHeader>
                             <form onSubmit={handleAiGenerate} className="space-y-5">
                                 <div>
-                                    <Label htmlFor="ai-topic" className="text-sm font-medium">
+                                    <Label htmlFor="ai-topic">
                                         Topic
                                     </Label>
                                     <Textarea
@@ -916,7 +881,7 @@ export default function ManageVolt() {
                                     />
                                 </div>
                                 <div>
-                                    <Label htmlFor="ai-language" className="text-sm font-medium">
+                                    <Label htmlFor="ai-language">
                                         Language
                                     </Label>
                                     <Input
@@ -929,11 +894,11 @@ export default function ManageVolt() {
                                     />
                                 </div>
                                 <div>
-                                    <Label htmlFor="ai-model" className="text-sm font-medium">
+                                    <Label htmlFor="ai-model">
                                         AI Model
                                     </Label>
                                     <Select value={aiModel} onValueChange={setAiModel}>
-                                        <SelectTrigger className="mt-1.5 w-full">
+                                        <SelectTrigger aria-label="AI Model" className="mt-1.5 w-full">
                                             <SelectValue placeholder="Select a model" />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -946,7 +911,7 @@ export default function ManageVolt() {
                                         </SelectContent>
                                     </Select>
                                 </div>
-                                <DialogFooter className="mt-6 !justify-stretch space-y-2 sm:flex sm:flex-row sm:space-x-3 sm:space-y-0">
+                                <DialogFooter className="mt-6">
                                     <MyButton
                                         type="button"
                                         buttonType="secondary"
@@ -976,7 +941,7 @@ export default function ManageVolt() {
                     ) : (
                         <>
                             <DialogHeader className="mb-4">
-                                <DialogTitle className="text-xl font-semibold">
+                                <DialogTitle>
                                     Import from PPT/PPTX
                                 </DialogTitle>
                                 <DialogDescription className="text-sm text-neutral-500">
@@ -989,11 +954,11 @@ export default function ManageVolt() {
                                         Volt File
                                     </Label>
                                     <div
-                                        className="mt-1.5 flex justify-center w-full px-6 pt-5 pb-6 border-2 border-neutral-300 border-dashed rounded-md cursor-pointer hover:border-orange-400"
+                                        className="mt-1.5 flex justify-center w-full px-6 pt-5 pb-6 border border-neutral-300 border-dashed rounded-lg cursor-pointer hover:border-primary-400 bg-neutral-50"
                                         onClick={() => fileInputRef.current?.click()}
                                     >
                                         <div className="space-y-1 text-center">
-                                            <UploadCloud className="mx-auto h-12 w-12 text-neutral-400" />
+                                            <CloudArrowUp className="mx-auto h-12 w-12 text-neutral-400" />
                                             <div className="flex text-sm text-neutral-600">
                                                 <span className="relative font-medium text-orange-600 hover:text-orange-500">
                                                     {pptFile ? 'Replace file' : 'Upload a file'}
@@ -1015,7 +980,7 @@ export default function ManageVolt() {
                                         </div>
                                     </div>
                                 </div>
-                                <DialogFooter className="mt-6 !justify-stretch space-y-2 sm:flex sm:flex-row sm:space-x-3 sm:space-y-0">
+                                <DialogFooter className="mt-6">
                                     <MyButton
                                         type="button"
                                         buttonType="secondary"
@@ -1047,7 +1012,7 @@ export default function ManageVolt() {
                     onCloseAutoFocus={handleHelpModalClose}
                 >
                     <DialogHeader>
-                        <DialogTitle className="text-2xl font-bold text-center">
+                        <DialogTitle className="text-center">
                             Welcome to {PRODUCT_NAME}! Here's what you can do.
                         </DialogTitle>
                         <DialogDescription className="text-center">

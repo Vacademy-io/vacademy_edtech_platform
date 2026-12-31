@@ -171,9 +171,7 @@ export function ProcessTemplateDialog({
                                 onClick={() => choose(item.id)}
                                 className="flex items-start gap-3 rounded-lg border border-neutral-200 p-4 text-start transition-colors hover:border-primary-300 hover:bg-primary-50"
                             >
-                                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                                    <TemplateIcon size={22} weight="duotone" />
-                                </span>
+                                <TemplateIcon className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                                 <span className="min-w-0">
                                     <span className="block text-body font-medium text-neutral-900">
                                         {t(`templates.${item.id}.name`)}
@@ -193,9 +191,7 @@ export function ProcessTemplateDialog({
                         }}
                         className="flex items-start gap-3 rounded-lg border border-dashed border-neutral-300 p-4 text-start transition-colors hover:border-primary-300 hover:bg-primary-50"
                     >
-                        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-500">
-                            <PencilSimpleLine size={22} />
-                        </span>
+                        <PencilSimpleLine className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                         <span className="min-w-0">
                             <span className="block text-body font-medium text-neutral-900">
                                 {t('blank.name')}

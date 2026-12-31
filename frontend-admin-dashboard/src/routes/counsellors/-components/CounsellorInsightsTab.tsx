@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { format, subDays } from 'date-fns';
 import {
-    Sparkle,
     Star,
     Lightbulb,
     Warning,
@@ -12,11 +11,13 @@ import {
     ArrowsLeftRight,
     PhoneCall,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { cn } from '@/lib/utils';
 import { CallIntelligencePanel } from '@/components/shared/leads';
 import { fetchCounsellorCoaching } from '@/components/shared/leads/services/call-intelligence';
 import { fetchDispositions } from '@/routes/audience-manager/reports/-services/get-crm-reports';
 import { hasHierarchy, rollUpByStage, useLeadStatuses } from '@/hooks/use-lead-statuses';
+import { Stat, StatStrip, type StatTone } from '@/components/design-system/stat-strip';
 
 /**
  * CounsellorInsightsTab — the team-head coaching view for one counsellor. Two
@@ -39,23 +40,14 @@ const WINDOW_DAYS = 30;
 const fmt = (n?: number | null) => (n == null ? '—' : n.toFixed(1));
 
 /** 0–10 → tone for text/bar. */
-function scoreTone(v?: number | null): { text: string; bar: string } {
-    if (v == null) return { text: 'text-neutral-500', bar: 'bg-neutral-300' };
-    if (v >= 7) return { text: 'text-success-600', bar: 'bg-success-500' };
-    if (v >= 4) return { text: 'text-warning-600', bar: 'bg-warning-500' };
-    return { text: 'text-danger-600', bar: 'bg-danger-500' };
+function scoreTone(v?: number | null): { tone: StatTone; text: string; bar: string } {
+    if (v == null) return { tone: 'neutral', text: 'text-neutral-500', bar: 'bg-neutral-300' };
+    if (v >= 7) return { tone: 'success', text: 'text-success-600', bar: 'bg-success-500' };
+    if (v >= 4) return { tone: 'warning', text: 'text-warning-600', bar: 'bg-warning-500' };
+    return { tone: 'danger', text: 'text-danger-600', bar: 'bg-danger-500' };
 }
 
 const prettify = (s: string) => s.replace(/_/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase());
-
-function Metric({ label, value, tone }: { label: string; value: string; tone?: string }) {
-    return (
-        <div className="flex flex-col rounded-lg border border-neutral-200 bg-white px-4 py-3">
-            <span className={cn('text-h2 font-semibold', tone ?? 'text-neutral-900')}>{value}</span>
-            <span className="text-caption text-neutral-500">{label}</span>
-        </div>
-    );
-}
 
 export function CounsellorInsightsTab({ instituteId, counsellorUserId }: Props) {
     const { t } = useTranslation('counsellorsInsightsTab');
@@ -141,31 +133,23 @@ function WorkSummarySection({ instituteId, counsellorUserId, t }: Props & { t: T
             <div className="mb-3 flex items-center gap-1.5 text-body font-medium text-neutral-800">
                 <ArrowsLeftRight size={16} className="text-primary-500" />
                 {t('workSummary.title')}
-                <span className="text-caption font-normal text-neutral-400">
+                <span className="text-caption font-normal text-neutral-500">
                     {t('workSummary.lastDaysSuffix', { count: WINDOW_DAYS })}
                 </span>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Metric label={t('metric.statusChanges')} value={String(totalChanges)} />
-                <Metric label={t('metric.callsMade')} value={String(dials)} />
-                <Metric label={t('metric.connected')} value={String(connected)} />
-                <Metric
+            <StatStrip compact>
+                <Stat label={t('metric.statusChanges')} value={String(totalChanges)} />
+                <Stat label={t('metric.callsMade')} value={String(dials)} />
+                <Stat label={t('metric.connected')} value={String(connected)} />
+                <Stat
                     label={t('metric.reach')}
                     value={reach == null ? '—' : `${reach}%`}
-                    tone={
-                        reach == null
-                            ? undefined
-                            : reach >= 40
-                              ? 'text-success-600'
-                              : reach >= 20
-                                ? 'text-warning-600'
-                                : 'text-danger-600'
-                    }
+                    tone={reach == null ? 'neutral' : reach >= 40 ? 'success' : reach >= 20 ? 'warning' : 'danger'}
                 />
-            </div>
+            </StatStrip>
             {changeRows.length > 0 && (
                 <div className="mt-4">
-                    <p className="mb-2 flex items-center gap-1.5 text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                    <p className="mb-2 flex items-center gap-1.5 text-caption font-medium text-neutral-500">
                         <PhoneCall size={13} /> {t('workSummary.statusesMovedTo')}
                     </p>
                     <div className="space-y-2">
@@ -189,7 +173,7 @@ function WorkSummarySection({ instituteId, counsellorUserId, t }: Props & { t: T
                                     </span>
                                 </div>
                                 {subs.length > 0 && (
-                                    <p className="ms-4 truncate text-caption text-neutral-400">
+                                    <p className="ms-4 truncate text-caption text-neutral-500">
                                         {subs.map((sub) => `${sub.label} ${sub.count}`).join(' · ')}
                                     </p>
                                 )}
@@ -225,10 +209,10 @@ function CoachingInsights({ instituteId, counsellorUserId, t }: Props & { t: TFu
     }
     if (!data || data.totalAnalyzed === 0) {
         return (
-            <div className="flex flex-col items-center gap-2 rounded-md border border-dashed border-neutral-300 p-8 text-center text-subtitle text-neutral-500">
-                <Sparkle size={22} className="text-neutral-400" />
+            <div className="flex flex-col items-center gap-2 p-8 text-center text-subtitle text-neutral-500">
+                <AiMark size={22} className="text-neutral-400" />
                 {t('coaching.noAnalyzedCalls')}
-                <span className="text-caption text-neutral-400">
+                <span className="text-caption text-neutral-500">
                     {t('coaching.enableHint')}
                 </span>
             </div>
@@ -240,23 +224,26 @@ function CoachingInsights({ instituteId, counsellorUserId, t }: Props & { t: TFu
     return (
         <div className="flex flex-col gap-5">
             {/* Headline metrics */}
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Metric label={t('coaching.metric.callsAnalyzed')} value={String(data.totalAnalyzed)} />
-                <Metric
+            <StatStrip compact>
+                <Stat
+                    label={t('coaching.metric.callsAnalyzed')}
+                    value={String(data.totalAnalyzed)}
+                />
+                <Stat
                     label={t('coaching.metric.avgCallerRating')}
                     value={fmt(data.avgCallerSelfGoalRating)}
-                    tone={scoreTone(data.avgCallerSelfGoalRating).text}
+                    tone={scoreTone(data.avgCallerSelfGoalRating).tone}
                 />
-                <Metric
+                <Stat
                     label={t('coaching.metric.avgOutcomeRating')}
                     value={fmt(data.avgCallOutputRating)}
-                    tone={scoreTone(data.avgCallOutputRating).text}
+                    tone={scoreTone(data.avgCallOutputRating).tone}
                 />
-                <Metric
+                <Stat
                     label={t('coaching.metric.focusAreas')}
                     value={focusAreas.length ? String(focusAreas.length) : '—'}
                 />
-            </div>
+            </StatStrip>
 
             {/* Skill breakdown — weakest first */}
             {data.qualityAverages.length > 0 && (
@@ -264,7 +251,7 @@ function CoachingInsights({ instituteId, counsellorUserId, t }: Props & { t: TFu
                     <div className="mb-3 flex items-center gap-1.5 text-body font-medium text-neutral-800">
                         <ChartBar size={16} className="text-primary-500" />
                         {t('coaching.skillBreakdown.title')}
-                        <span className="text-caption font-normal text-neutral-400">
+                        <span className="text-caption font-normal text-neutral-500">
                             {t('coaching.skillBreakdown.weakestFirst')}
                         </span>
                     </div>
@@ -303,7 +290,7 @@ function CoachingInsights({ instituteId, counsellorUserId, t }: Props & { t: TFu
             {data.topCoachingTips.length > 0 && (
                 <section className="rounded-lg border border-primary-100 bg-primary-50/40 p-4">
                     <div className="mb-2 flex items-center gap-1.5 text-body font-medium text-primary-700">
-                        <Lightbulb size={16} weight="fill" />
+                        <Lightbulb size={16} />
                         {t('coaching.whatToImprove')}
                     </div>
                     <ul className="space-y-1.5">
@@ -392,7 +379,7 @@ function CoachingInsights({ instituteId, counsellorUserId, t }: Props & { t: TFu
                                             </span>
                                         )}
                                     </div>
-                                    <time className="text-caption text-neutral-400">
+                                    <time className="text-caption text-neutral-500">
                                         {c.callStartedAt
                                             ? format(new Date(c.callStartedAt), 'd MMM, h:mm a')
                                             : ''}

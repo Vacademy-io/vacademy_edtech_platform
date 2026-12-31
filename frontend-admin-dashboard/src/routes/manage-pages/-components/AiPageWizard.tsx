@@ -16,7 +16,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
-import { Sparkle, CircleNotch, Trash, ArrowLeft, ArrowsClockwise, Plus } from '@phosphor-icons/react';
+import { CircleNotch, Trash, ArrowLeft, ArrowsClockwise, Plus } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { useToast } from '@/hooks/use-toast';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
@@ -33,6 +34,8 @@ import {
     AiPageImage, GeneratePageResponse, GenerateSiteResponse, MAX_INSPIRATION_IMAGES,
 } from '../-services/ai-page-service';
 import { Component, Page } from '../-types/editor-types';
+import { Segmented } from '@/components/design-system/segmented';
+import { actionName } from '@/lib/action-names';
 
 // MUST cover every archetype the composer knows (_ARCHETYPE_RULES in
 // page_builder.py). 'courses' was missing: the intake assistant returns it, but
@@ -367,7 +370,6 @@ export const AiPageWizard = ({
             >
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <Sparkle className="size-4 text-primary-500" weight="duotone" />
                         {t('dialogTitle')}
                     </DialogTitle>
                 </DialogHeader>
@@ -398,25 +400,17 @@ export const AiPageWizard = ({
                             </p>
                         )}
                         <div>
-                            <Label className="text-xs">{t('brief.pageTypeQuestion')}</Label>
-                            <div className="mt-1.5 flex flex-wrap gap-1.5">
-                                {pageTypes.map((pt) => (
-                                    <button
-                                        key={pt.key}
-                                        onClick={() => setPageType(pt.key)}
-                                        className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                                            pageType === pt.key
-                                                ? 'border-primary-400 bg-primary-50 text-primary-500'
-                                                : 'border-gray-200 text-gray-600 hover:border-gray-300'
-                                        }`}
-                                    >
-                                        {pt.label}
-                                    </button>
-                                ))}
-                            </div>
+                            <Label className="text-caption text-neutral-600">{t('brief.pageTypeQuestion')}</Label>
+                            <Segmented
+                                size="small"
+                                className="mt-1.5"
+                                value={pageType}
+                                onChange={setPageType}
+                                options={pageTypes.map((pt) => ({ value: pt.key, label: pt.label }))}
+                            />
                         </div>
                         <div>
-                            <Label className="text-xs">{t('brief.briefLabel')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('brief.briefLabel')}</Label>
                             <Textarea
                                 value={brief}
                                 onChange={(e) => setBrief(e.target.value)}
@@ -424,13 +418,13 @@ export const AiPageWizard = ({
                                 placeholder={t('brief.briefPlaceholder')}
                                 className="mt-1.5"
                             />
-                            <p className="mt-1 text-caption text-gray-400">
+                            <p className="mt-1 text-caption text-neutral-500">
                                 {t('brief.anyLanguageHint')}
                             </p>
                             {/* The images step sits behind a Next button that is disabled until a
                                 brief exists, so uploading looked impossible from this route. Say
                                 where the uploads are, and why the button is greyed out. */}
-                            <p className="mt-1 text-caption text-gray-400">
+                            <p className="mt-1 text-caption text-neutral-500">
                                 {brief.trim()
                                     ? t('brief.nextHintReady')
                                     : t('brief.nextHintEmpty')}
@@ -440,30 +434,30 @@ export const AiPageWizard = ({
                             <div className="flex items-center justify-between rounded border bg-gray-50 p-3">
                                 <div>
                                     <Label className="text-xs">{t('brief.matchThemeLabel')}</Label>
-                                    <p className="text-caption text-gray-400">
+                                    <p className="text-caption text-neutral-500">
                                         {t('brief.matchThemeDescription')}
                                     </p>
                                 </div>
-                                <Switch checked={keepTheme} onCheckedChange={setKeepTheme} />
+                                <Switch aria-label={t('brief.matchThemeLabel')} checked={keepTheme} onCheckedChange={setKeepTheme} />
                             </div>
                         )}
                         <div className="flex items-center justify-between rounded border bg-gray-50 p-3">
                             <div>
                                 <Label className="text-xs">{t('brief.useRealDataLabel', { course: terminology.course.toLowerCase() })}</Label>
-                                <p className="text-caption text-gray-400">
+                                <p className="text-caption text-neutral-500">
                                     {t('brief.useRealDataDescription', { count: courseSnapshot.length })}
                                 </p>
                             </div>
-                            <Switch checked={useRealData} onCheckedChange={setUseRealData} />
+                            <Switch aria-label={t('brief.useRealDataLabel', { course: terminology.course.toLowerCase() })} checked={useRealData} onCheckedChange={setUseRealData} />
                         </div>
                         <div className="flex items-center justify-between rounded border bg-gray-50 p-3">
                             <div>
                                 <Label className="text-xs">{t('brief.wholeSiteLabel')}</Label>
-                                <p className="text-caption text-gray-400">
+                                <p className="text-caption text-neutral-500">
                                     {t('brief.wholeSiteDescription')}
                                 </p>
                             </div>
-                            <Switch checked={wholeSite} onCheckedChange={setWholeSite} />
+                            <Switch aria-label={t('brief.wholeSiteLabel')} checked={wholeSite} onCheckedChange={setWholeSite} />
                         </div>
                     </div>
                 )}
@@ -486,7 +480,7 @@ export const AiPageWizard = ({
                                         setImages(next);
                                     }}
                                 />
-                                <Button
+                                <Button title={actionName('delete')}
                                     variant="ghost"
                                     size="sm"
                                     className="size-8 p-0 text-red-500"
@@ -515,14 +509,14 @@ export const AiPageWizard = ({
                                             setPendingUrl('');
                                         }}
                                     >
-                                        <Plus className="me-1 size-4" /> {t('assets.addThisImage')}
+                                        <Plus className="size-4" /> {t('assets.addThisImage')}
                                     </Button>
                                 )}
                             </div>
                         )}
 
                         {/* Logo generator */}
-                        <div className="mt-4 space-y-2 rounded-lg border border-dashed border-gray-200 p-3">
+                        <div className="mt-4 space-y-2 rounded-lg border border-dashed border-neutral-300 p-3">
                             <p className="text-xs font-medium text-gray-700">{t('assets.logoHeading')}</p>
                             <Input
                                 value={logoPrompt}
@@ -537,7 +531,7 @@ export const AiPageWizard = ({
                             >
                                 {logoMutation.isPending
                                     ? <><CircleNotch className="me-1 size-4 animate-spin" /> {t('assets.generating')}</>
-                                    : <><Sparkle className="me-1 size-4" weight="duotone" /> {t('assets.generateLogoOptions')}</>}
+                                    : <><AiMark className="me-1 size-4" /> {t('assets.generateLogoOptions')}</>}
                             </Button>
                             {logoOptions.length > 0 && (
                                 <div className="flex flex-wrap gap-2 pt-1">
@@ -560,9 +554,9 @@ export const AiPageWizard = ({
                         </div>
 
                         {/* Rebuild from an existing website — import real copy */}
-                        <div className="mt-4 space-y-2 rounded-lg border border-dashed border-gray-200 p-3">
+                        <div className="mt-4 space-y-2 rounded-lg border border-dashed border-neutral-300 p-3">
                             <p className="text-xs font-medium text-gray-700">{t('assets.rebuildHeading')}</p>
-                            <p className="text-caption text-gray-400">
+                            <p className="text-caption text-neutral-500">
                                 {t('assets.rebuildDescription')}
                             </p>
                             <Input
@@ -575,9 +569,9 @@ export const AiPageWizard = ({
                         </div>
 
                         {/* Reference website — "make mine look like THAT": captured server-side */}
-                        <div className="mt-4 space-y-2 rounded-lg border border-dashed border-gray-200 p-3">
+                        <div className="mt-4 space-y-2 rounded-lg border border-dashed border-neutral-300 p-3">
                             <p className="text-xs font-medium text-gray-700">{t('assets.referenceHeading')}</p>
-                            <p className="text-caption text-gray-400">
+                            <p className="text-caption text-neutral-500">
                                 {keepTheme && siteTheme
                                     ? t('assets.referenceDescriptionLocked')
                                     : t('assets.referenceDescriptionFree')}
@@ -592,9 +586,9 @@ export const AiPageWizard = ({
                         </div>
 
                         {/* Inspiration screenshots — analysed for layout/mood only */}
-                        <div className="mt-4 space-y-2 rounded-lg border border-dashed border-gray-200 p-3">
+                        <div className="mt-4 space-y-2 rounded-lg border border-dashed border-neutral-300 p-3">
                             <p className="text-xs font-medium text-gray-700">{t('assets.inspirationHeading')}</p>
-                            <p className="text-caption text-gray-400">
+                            <p className="text-caption text-neutral-500">
                                 {t('assets.inspirationDescription')}
                             </p>
                             {inspiration.length > 0 && (
@@ -602,7 +596,7 @@ export const AiPageWizard = ({
                                     {inspiration.map((url, i) => (
                                         <div key={i} className="relative">
                                             <img src={url} alt="" className="size-16 rounded object-cover" />
-                                            <button
+                                            <button title={actionName('delete')}
                                                 onClick={() => setInspiration(inspiration.filter((_, j) => j !== i))}
                                                 className="absolute -right-1.5 -top-1.5 rounded-full bg-red-500 p-0.5 text-white"
                                             >
@@ -628,7 +622,7 @@ export const AiPageWizard = ({
                                                 setPendingInsp('');
                                             }}
                                         >
-                                            <Plus className="me-1 size-4" /> {t('assets.addThisScreenshot')}
+                                            <Plus className="size-4" /> {t('assets.addThisScreenshot')}
                                         </Button>
                                     )}
                                 </div>
@@ -652,11 +646,11 @@ export const AiPageWizard = ({
                         <div className="flex items-center justify-between rounded border bg-gray-50 p-3">
                             <div>
                                 <Label className="text-xs">{t('confirm.generateImagesLabel')}</Label>
-                                <p className="text-caption text-gray-400">
+                                <p className="text-caption text-neutral-500">
                                     {t('confirm.generateImagesDescription')}
                                 </p>
                             </div>
-                            <Switch checked={autoImages} onCheckedChange={setAutoImages} />
+                            <Switch aria-label={t('confirm.generateImagesLabel')} checked={autoImages} onCheckedChange={setAutoImages} />
                         </div>
                         {estimate && (
                             <p className="text-xs text-gray-500">
@@ -694,7 +688,7 @@ export const AiPageWizard = ({
                                     <span className="font-medium">
                                         {pageTypes.find((pt) => pt.key === sp.page_type)?.label ?? sp.page_type}
                                     </span>
-                                    <span className="text-caption text-gray-400">
+                                    <span className="text-caption text-neutral-500">
                                         {t('review.sectionsCount', { count: sp.page.components.length })}
                                     </span>
                                 </li>
@@ -711,10 +705,10 @@ export const AiPageWizard = ({
                                         })}
                                     </p>
                                 </div>
-                                <Switch checked={applyTheme} onCheckedChange={setApplyTheme} />
+                                <Switch aria-label={t('review.applyThemeLabel')} checked={applyTheme} onCheckedChange={setApplyTheme} />
                             </div>
                         )}
-                        <p className="text-caption text-gray-400">
+                        <p className="text-caption text-neutral-500">
                             {t('review.siteAddNote')}
                         </p>
                     </div>
@@ -731,7 +725,7 @@ export const AiPageWizard = ({
                                         onClick={() => setActiveVariant(i)}
                                         className={`rounded-full px-3 py-1 text-caption font-medium transition-colors ${
                                             i === activeVariant
-                                                ? 'bg-primary-500 text-white'
+                                                ? 'bg-primary-500 text-primary-foreground'
                                                 : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                                         }`}
                                     >
@@ -802,10 +796,10 @@ export const AiPageWizard = ({
                                         })}
                                     </p>
                                 </div>
-                                <Switch checked={applyTheme} onCheckedChange={setApplyTheme} />
+                                <Switch aria-label={t('review.applyThemeLabel')} checked={applyTheme} onCheckedChange={setApplyTheme} />
                             </div>
                         )}
-                        <p className="text-caption text-gray-400">
+                        <p className="text-caption text-neutral-500">
                             {t('review.pageAddNote')}
                         </p>
                     </div>
@@ -813,7 +807,7 @@ export const AiPageWizard = ({
 
                 </div>
 
-                <DialogFooter className="gap-2">
+                <DialogFooter>
                     {step === 'chat' && (
                         <Button variant="ghost" className="text-gray-500" onClick={() => setStep('brief')}>
                             {t('footer.preferForm')}
@@ -822,7 +816,7 @@ export const AiPageWizard = ({
                     {step === 'brief' && (
                         <>
                             <Button variant="ghost" onClick={() => setStep('chat')}>
-                                <ArrowLeft className="me-1 size-4" /> {t('footer.assistantBack')}
+                                <ArrowLeft className="size-4" /> {t('footer.assistantBack')}
                             </Button>
                             <Button onClick={() => setStep('assets')} disabled={!brief.trim()}>
                                 {t('footer.nextImages')}
@@ -832,7 +826,7 @@ export const AiPageWizard = ({
                     {step === 'assets' && (
                         <>
                             <Button variant="ghost" onClick={() => setStep('brief')}>
-                                <ArrowLeft className="me-1 size-4" /> {t('footer.back')}
+                                <ArrowLeft className="size-4" /> {t('footer.back')}
                             </Button>
                             <Button onClick={() => setStep('confirm')}>{t('footer.nextGenerate')}</Button>
                         </>
@@ -840,16 +834,16 @@ export const AiPageWizard = ({
                     {step === 'confirm' && (
                         <>
                             <Button variant="ghost" onClick={() => setStep('assets')} disabled={busy}>
-                                <ArrowLeft className="me-1 size-4" /> {t('footer.back')}
+                                <ArrowLeft className="size-4" /> {t('footer.back')}
                             </Button>
                             <Button
                                 onClick={() => (wholeSite ? siteMutation.mutate() : generateMutation.mutate(directionIdx >= 0 ? DIRECTIONS[directionIdx] : undefined))}
                                 disabled={busy || estimate?.sufficient === false}
                             >
                                 {busy ? (
-                                    <CircleNotch className="mr-1 size-4 animate-spin" />
+                                    <CircleNotch className="size-4 animate-spin" />
                                 ) : (
-                                    <Sparkle className="mr-1 size-4" />
+                                    <AiMark className="size-4" />
                                 )}
                                 {wholeSite ? t('footer.generateSite') : t('footer.generatePage')}
                             </Button>
@@ -857,21 +851,21 @@ export const AiPageWizard = ({
                     )}
                     {step === 'review' && siteResult && (
                         <Button onClick={acceptSite} disabled={siteMutation.isPending}>
-                            <Plus className="me-1 size-4" /> {t('footer.addPagesToSite', { count: siteResult.pages.length })}
+                            <Plus className="size-4" /> {t('footer.addPagesToSite', { count: siteResult.pages.length })}
                         </Button>
                     )}
                     {step === 'review' && !siteResult && (
                         <>
                             <Button variant="ghost" onClick={tryAnotherDirection} disabled={busy}>
                                 {busy ? (
-                                    <CircleNotch className="mr-1 size-4 animate-spin" />
+                                    <CircleNotch className="size-4 animate-spin" />
                                 ) : (
-                                    <ArrowsClockwise className="mr-1 size-4" />
+                                    <ArrowsClockwise className="size-4" />
                                 )}
                                 {t('footer.tryAnotherDirection')}
                             </Button>
                             <Button onClick={acceptPage} disabled={busy}>
-                                <Plus className="me-1 size-4" /> {t('footer.addToSite')}
+                                <Plus className="size-4" /> {t('footer.addToSite')}
                             </Button>
                         </>
                     )}

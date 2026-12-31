@@ -15,26 +15,8 @@ import {
     getTerminologyPlural,
 } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
-import {
-    Plus,
-    Trash as Trash2,
-    CaretDown as ChevronDown,
-    CaretUp as ChevronUp,
-    Gear as Settings,
-    Copy,
-    ArrowUp,
-    ArrowDown,
-    SquaresFour as LayoutGrid,
-    Clipboard,
-    ClipboardText as ClipboardPaste,
-    Anchor,
-    Sparkle,
-    Eye,
-    EyeSlash,
-    BracketsCurly,
-    LinkSimple,
-    ListChecks,
-} from '@phosphor-icons/react';
+import { Plus, Trash as Trash2, CaretDown as ChevronDown, CaretUp as ChevronUp, Copy, ArrowUp, ArrowDown, SquaresFour as LayoutGrid, Clipboard, ClipboardText as ClipboardPaste, Anchor, Eye, EyeSlash, BracketsCurly, LinkSimple, ListChecks } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { useId, useMemo, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -104,6 +86,9 @@ import { DragHandle, PositionInput, indexAfterMove, useRowDrag } from './row-reo
 import { moveItem as moveListItem } from '../-utils/block-summary';
 import { describeKeptSettings, mergeSectionVersion } from '../-utils/section-edits';
 import type { ComponentStyle } from '../-types/editor-types';
+import { Segmented } from '@/components/design-system/segmented';
+import { actionName } from '@/lib/action-names';
+import { SearchField } from '@/components/design-system/search-field';
 
 // Shared display labels for short enum-style tokens reused across many
 // sub-editors below (alignment, size, style pickers, ...). The stored value
@@ -258,7 +243,7 @@ export const PropertyPanel = () => {
                                         ? t('columnLayoutTitle', { count: component.props?.slots?.length ?? 2 })
                                         : component.type.replace(/([A-Z])/g, ' $1').trim()}
                                 </h3>
-                                <div className="text-xs text-gray-400">ID: {component.id}</div>
+                                <div className="text-xs text-neutral-500">ID: {component.id}</div>
                             </div>
                         </div>
                         {/* Actions */}
@@ -277,7 +262,7 @@ export const PropertyPanel = () => {
                                         : t('actions.tryAnotherVersion')
                                 }
                             >
-                                <Sparkle className="size-3.5" />
+                                <AiMark className="size-3.5" />
                             </Button>
                             <Button
                                 variant="ghost"
@@ -302,7 +287,7 @@ export const PropertyPanel = () => {
                             <Button
                                 variant="ghost"
                                 size="sm"
-                                className="size-7 p-0 text-gray-500 hover:text-blue-600"
+                                className="size-7 p-0 text-gray-500"
                                 disabled={isNested}
                                 onClick={() => duplicateComponent(pageId, component!.id)}
                                 title={isNested ? t('actions.cannotDuplicateNested') : t('actions.duplicate')}
@@ -371,7 +356,7 @@ export const PropertyPanel = () => {
 
                 {/* Anchor ID */}
                 <div className="space-y-1">
-                    <Label className="flex items-center gap-1 text-xs text-gray-500">
+                    <Label className="flex items-center gap-1 text-caption text-neutral-600">
                         <Anchor className="size-3" /> {t('anchorId.label')}
                     </Label>
                     <Input
@@ -381,7 +366,7 @@ export const PropertyPanel = () => {
                         className="h-7 text-xs"
                     />
                     {component.anchorId && (
-                        <p className="text-caption text-gray-400">{t('anchorId.linkToThis')} <code className="rounded bg-gray-100 px-1">#{component.anchorId}</code></p>
+                        <p className="text-caption text-neutral-500">{t('anchorId.linkToThis')} <code className="rounded bg-gray-100 px-1">#{component.anchorId}</code></p>
                     )}
                 </div>
 
@@ -401,7 +386,7 @@ export const PropertyPanel = () => {
                         className="flex-1 text-xs"
                         onClick={() => copyComponent(pageId, component!.id)}
                     >
-                        <Clipboard className="me-1.5 size-3" /> {t('actions.copyToClipboard')}
+                        <Clipboard className="size-3" /> {t('actions.copyToClipboard')}
                     </Button>
                     <SectionJsonButton
                         disabled={!!localized.locale}
@@ -439,7 +424,7 @@ export const PropertyPanel = () => {
         if (page) {
             return (
                 <div className="flex flex-col gap-5 p-4">
-                    <h3 className="text-base font-semibold">{t('pageSettings.title')}</h3>
+                    <h3 className="text-title text-neutral-900">{t('pageSettings.title')}</h3>
 
                     {/* Per-page publish toggle removed: the flag was never
                         enforced learner-side ("Hidden from visitors" was
@@ -453,11 +438,11 @@ export const PropertyPanel = () => {
                     <div className="space-y-3">
                         <div className="space-y-1.5">
                             <Label>{t('pageSettings.pageTitle')}</Label>
-                            <Input value={page.title || ''} readOnly disabled />
+                            <Input aria-label={t('pageSettings.pageTitle')} value={page.title || ''} readOnly disabled />
                         </div>
                         <div className="space-y-1.5">
                             <Label>{t('pageSettings.routeSlug')}</Label>
-                            <Input value={page.route} readOnly disabled />
+                            <Input aria-label={t('pageSettings.routeSlug')} value={page.route} readOnly disabled />
                         </div>
                     </div>
 
@@ -471,11 +456,11 @@ export const PropertyPanel = () => {
                     <div className="flex items-center justify-between rounded border bg-gray-50 p-3">
                         <div className="pr-3">
                             <Label className="text-xs">{t('pageSettings.hideSiteChrome.label')}</Label>
-                            <p className="text-caption text-gray-400">
+                            <p className="text-caption text-neutral-500">
                                 {t('pageSettings.hideSiteChrome.hint')}
                             </p>
                         </div>
-                        <Switch
+                        <Switch aria-label={t('pageSettings.hideSiteChrome.label')}
                             checked={!!(page as any).hideSiteChrome}
                             onCheckedChange={(v) => setPageHideSiteChrome(page.id, v)}
                         />
@@ -489,13 +474,13 @@ export const PropertyPanel = () => {
                             className="w-full text-xs"
                             onClick={() => pasteComponent(page.id)}
                         >
-                            <ClipboardPaste className="me-1.5 size-3" /> {t('pageSettings.pasteType', { type: clipboard.type.replace(/([A-Z])/g, ' $1').trim() })}
+                            <ClipboardPaste className="size-3" /> {t('pageSettings.pasteType', { type: clipboard.type.replace(/([A-Z])/g, ' $1').trim() })}
                         </Button>
                     )}
 
                     {/* SEO */}
                     <div className="space-y-3 rounded-lg border bg-gray-50 p-3">
-                        <h4 className="text-xs font-semibold text-gray-600 uppercase tracking-wide">{t('pageSettings.seo.heading')}</h4>
+                        <h4 className="text-caption font-medium text-neutral-600">{t('pageSettings.seo.heading')}</h4>
                         <div className="space-y-1.5">
                             <div className="flex items-center justify-between">
                                 <Label className="text-xs">{t('pageSettings.seo.metaTitle')}</Label>
@@ -522,11 +507,11 @@ export const PropertyPanel = () => {
                         {/* How the page reads in a Google result — the copy the admin is
                             actually writing for. Pure display, from the same three fields. */}
                         <div className="rounded border bg-white p-3">
-                            <p className="text-caption text-gray-400">{t('pageSettings.seo.previewHeading')}</p>
+                            <p className="text-caption text-neutral-500">{t('pageSettings.seo.previewHeading')}</p>
                             <p className="mt-1 truncate text-sm text-green-700">
                                 …/{(page.route || '').replace(/^\//, '') || 'home'}
                             </p>
-                            <p className="truncate text-base text-blue-700">
+                            <p className="truncate text-base text-neutral-700">
                                 {page.seo?.metaTitle || page.title || page.route}
                             </p>
                             <p className="line-clamp-2 text-xs text-gray-600">
@@ -545,7 +530,7 @@ export const PropertyPanel = () => {
         }
     }
 
-    return <div className="p-8 text-center text-gray-400">{t('selectItemToEdit')}</div>;
+    return <div className="p-8 text-center text-neutral-500">{t('selectItemToEdit')}</div>;
 };
 
 /**
@@ -567,7 +552,7 @@ const SectionJsonButton = ({ disabled, onClick }: { disabled: boolean; onClick: 
                 title={disabled ? undefined : t('sectionJson.buttonHint')}
                 aria-describedby={disabled ? reasonId : undefined}
             >
-                <BracketsCurly className="me-1.5 size-3" /> {t('sectionJson.button')}
+                <BracketsCurly className="size-3" /> {t('sectionJson.button')}
             </Button>
             {/* A disabled button gets no hover, so its tooltip never shows: say why here. */}
             {disabled && (
@@ -640,10 +625,10 @@ const GlobalLayoutEditor = ({
             <div className="border-b pb-3">
                 <div className="flex items-start justify-between">
                     <div>
-                        <h3 className="text-base font-semibold capitalize">
+                        <h3 className="capitalize text-title text-neutral-900">
                             {section === 'header' ? t('globalLayout.titleHeader') : t('globalLayout.titleFooter')}
                         </h3>
-                        <p className="mt-0.5 text-xs text-purple-600">
+                        <p className="mt-0.5 text-xs text-primary-600">
                             {t('globalLayout.appearsOnEveryPage')}
                         </p>
                     </div>
@@ -662,7 +647,7 @@ const GlobalLayoutEditor = ({
             {/* Enabled toggle */}
             <div className="flex items-center justify-between">
                 <Label>{t('enabled')}</Label>
-                <Switch checked={isEnabled} onCheckedChange={toggleEnabled} />
+                <Switch aria-label={t('enabled')} checked={isEnabled} onCheckedChange={toggleEnabled} />
             </div>
 
             <div className="flex">
@@ -791,14 +776,14 @@ const CourseFinderLevelGroups = ({
     };
 
     return (
-        <div className="space-y-2 rounded border border-dashed border-gray-200 p-2">
+        <div className="space-y-2 rounded-lg border border-dashed border-neutral-300 p-2">
             <div className="flex items-center justify-between gap-2">
                 <Label className="text-xs">Group the options</Label>
                 <Button variant="outline" size="sm" onClick={addGroup} className="h-7 gap-1 px-2">
                     <Plus className="size-3.5" /> Add group
                 </Button>
             </div>
-            <p className="text-2xs text-gray-400">
+            <p className="text-2xs text-neutral-500">
                 Optional. Ask &ldquo;Class 6&rdquo; once instead of listing every subject&apos;s own
                 level name. Visitors see the group names, in this order; picking one matches every
                 level inside it.
@@ -909,11 +894,13 @@ const CourseFinderLevelGroups = ({
                                     </Button>
                                 )}
 
-                                <Input
+                                <SearchField
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
+                                    onClear={() => setSearch('')}
                                     placeholder="Search levels"
-                                    className="h-7"
+                                    size="sm"
+                                    fill
                                 />
 
                                 {/* Escape hatch. An institute whose levels this
@@ -946,9 +933,9 @@ const CourseFinderLevelGroups = ({
                                 </div>
 
                                 <div className="max-h-48 space-y-1 overflow-y-auto pe-1">
-                                    {isLoading && <p className="text-2xs text-gray-400">Loading levels…</p>}
+                                    {isLoading && <p className="text-2xs text-neutral-500">Loading levels…</p>}
                                     {!isLoading && knownLevels.length === 0 && (
-                                        <p className="text-2xs text-gray-400">
+                                        <p className="text-2xs text-neutral-500">
                                             No levels found. They are read from this
                                             institute&apos;s courses and product pages — set one up
                                             first, or type the name into a group by hand.
@@ -1004,7 +991,7 @@ const CourseFinderLevelGroups = ({
 const SeoLengthCounter = ({ value, max }: { value: string; max: number }) => {
     const n = value.length;
     return (
-        <span className={`text-caption ${n > max ? 'text-amber-600' : 'text-gray-400'}`}>
+        <span className={`text-caption ${n > max ? 'text-amber-600' : 'text-neutral-500'}`}>
             {n}/{max}
         </span>
     );
@@ -1121,8 +1108,7 @@ const GlobalSettingsEditor = ({
     return (
         <div className="flex flex-col gap-6 overflow-auto p-4">
             <div className="flex items-center gap-2 border-b pb-4">
-                <Settings className="size-5 text-indigo-600" />
-                <h3 className="text-lg font-semibold">{t('global.title')}</h3>
+                <h3 className="text-title text-neutral-900">{t('global.title')}</h3>
             </div>
 
             {/* Catalogue Type */}
@@ -1201,7 +1187,7 @@ const GlobalSettingsEditor = ({
                             <button
                                 type="button"
                                 onClick={() => updateField('theme.primaryColor', undefined)}
-                                className="text-caption text-gray-400 hover:text-red-500"
+                                className="text-caption text-neutral-500 hover:text-red-500"
                             >
                                 {t('actions.clear')}
                             </button>
@@ -1218,7 +1204,7 @@ const GlobalSettingsEditor = ({
                             {gs.theme?.primaryColor || t('global.theme.usingPreset')}
                         </span>
                     </div>
-                    <p className="text-caption text-gray-400">
+                    <p className="text-caption text-neutral-500">
                         {t('global.theme.customColorHint')}
                     </p>
                 </div>
@@ -1395,7 +1381,7 @@ const GlobalSettingsEditor = ({
                 {/* Back to Top Button */}
                 <div className="flex items-center justify-between">
                     <Label className="text-xs text-gray-500">{t('global.theme.backToTopButton')}</Label>
-                    <Switch
+                    <Switch aria-label={t('global.theme.backToTopButton')}
                         checked={gs.backToTop || false}
                         onCheckedChange={(c) => updateField('backToTop', c)}
                     />
@@ -1446,14 +1432,14 @@ const GlobalSettingsEditor = ({
                 <h4 className="font-medium text-gray-700">{t('global.fonts.heading')}</h4>
                 <div className="flex items-center justify-between">
                     <Label>{t('global.fonts.customFonts')}</Label>
-                    <Switch
+                    <Switch aria-label={t('global.fonts.customFonts')}
                         checked={gs.fonts?.enabled || false}
                         onCheckedChange={(c) => updateField('fonts.enabled', c)}
                     />
                 </div>
                 {gs.fonts?.enabled && (
                     <div className="space-y-2">
-                        <Label className="text-xs">{t('global.fonts.bodyFont')}</Label>
+                        <Label className="text-caption text-neutral-600">{t('global.fonts.bodyFont')}</Label>
                         <select
                             className="w-full rounded border px-3 py-1.5 text-sm"
                             value={gs.fonts?.family || 'Inter, sans-serif'}
@@ -1463,7 +1449,7 @@ const GlobalSettingsEditor = ({
                                 <option key={f.label} value={f.stack}>{f.label}</option>
                             ))}
                         </select>
-                        <Label className="text-xs">{t('global.fonts.headingFont')}</Label>
+                        <Label className="text-caption text-neutral-600">{t('global.fonts.headingFont')}</Label>
                         <select
                             className="w-full rounded border px-3 py-1.5 text-sm"
                             value={gs.fonts?.headingFamily || ''}
@@ -1476,7 +1462,7 @@ const GlobalSettingsEditor = ({
                                 </option>
                             ))}
                         </select>
-                        <p className="text-caption text-gray-400">
+                        <p className="text-caption text-neutral-500">
                             {t('global.fonts.pairingHint')}
                         </p>
                     </div>
@@ -1495,14 +1481,14 @@ const GlobalSettingsEditor = ({
                 <h4 className="font-medium text-gray-700">{t('global.payment.heading')}</h4>
                 <div className="flex items-center justify-between">
                     <Label>{t('global.payment.enable')}</Label>
-                    <Switch
+                    <Switch aria-label={t('global.payment.enable')}
                         checked={gs.payment?.enabled || false}
                         onCheckedChange={(c) => updateField('payment.enabled', c)}
                     />
                 </div>
                 {gs.payment?.enabled && (
                     <div className="space-y-2">
-                        <Label className="text-xs">{t('global.payment.provider')}</Label>
+                        <Label className="text-caption text-neutral-600">{t('global.payment.provider')}</Label>
                         <select
                             className="w-full rounded border px-3 py-1.5 text-sm"
                             value={gs.payment?.provider || 'razorpay'}
@@ -1523,26 +1509,26 @@ const GlobalSettingsEditor = ({
             <div className="space-y-3 border-b pb-4">
                 <div className="flex items-center justify-between">
                     <h4 className="font-medium text-gray-700">{t('global.whatsapp.heading')}</h4>
-                    <Switch
+                    <Switch aria-label={t('global.whatsapp.heading')}
                         checked={gs.whatsapp?.enabled || false}
                         onCheckedChange={(c) => updateField('whatsapp.enabled', c)}
                     />
                 </div>
-                <p className="text-caption text-gray-400">
+                <p className="text-caption text-neutral-500">
                     {t('global.whatsapp.hint')}
                 </p>
                 {gs.whatsapp?.enabled && (
                     <>
                         <div>
-                            <Label className="text-xs">{t('global.whatsapp.numberLabel')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('global.whatsapp.numberLabel')}</Label>
                             <Input className="mt-1" placeholder="919895603342" value={gs.whatsapp?.phone || ''} onChange={(e) => updateField('whatsapp.phone', e.target.value)} />
                         </div>
                         <div>
-                            <Label className="text-xs">{t('global.whatsapp.prefilledMessage')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('global.whatsapp.prefilledMessage')}</Label>
                             <Input className="mt-1" placeholder={t('global.whatsapp.prefilledMessagePlaceholder')} value={gs.whatsapp?.message || ''} onChange={(e) => updateField('whatsapp.message', e.target.value)} />
                         </div>
                         <div>
-                            <Label className="text-xs">{t('global.whatsapp.buttonLabelOptional')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('global.whatsapp.buttonLabelOptional')}</Label>
                             <Input className="mt-1" placeholder={t('global.whatsapp.buttonLabelPlaceholder')} value={gs.whatsapp?.label || ''} onChange={(e) => updateField('whatsapp.label', e.target.value)} />
                         </div>
                         <div>
@@ -1550,7 +1536,7 @@ const GlobalSettingsEditor = ({
                             <div className="mt-1 flex gap-1">
                                 {(['right', 'left'] as const).map((pos) => (
                                     <button key={pos} onClick={() => updateField('whatsapp.position', pos)}
-                                        className={`rounded px-2.5 py-1 text-caption font-medium capitalize ${(gs.whatsapp?.position || 'right') === pos ? 'bg-primary-100 text-primary-500' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, pos)}</button>
+                                        className={`rounded px-2.5 py-1 text-caption font-medium capitalize ${(gs.whatsapp?.position || 'right') === pos ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, pos)}</button>
                                 ))}
                             </div>
                         </div>
@@ -1563,15 +1549,15 @@ const GlobalSettingsEditor = ({
                 routes only; lead submissions fire a standard Lead event. */}
             <div className="space-y-3 border-b pb-4">
                 <h4 className="font-medium text-gray-700">{t('global.tracking.heading')}</h4>
-                <p className="text-caption text-gray-400">
+                <p className="text-caption text-neutral-500">
                     {t('global.tracking.hint')}
                 </p>
                 <div>
-                    <Label className="text-xs">{t('global.tracking.ga4Label')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('global.tracking.ga4Label')}</Label>
                     <Input className="mt-1" placeholder="G-XXXXXXXXXX" value={gs.tracking?.ga4MeasurementId || ''} onChange={(e) => updateField('tracking.ga4MeasurementId', e.target.value.trim())} />
                 </div>
                 <div>
-                    <Label className="text-xs">{t('global.tracking.metaPixelLabel')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('global.tracking.metaPixelLabel')}</Label>
                     <Input className="mt-1" placeholder="1234567890" value={gs.tracking?.metaPixelId || ''} onChange={(e) => updateField('tracking.metaPixelId', e.target.value.trim())} />
                 </div>
                 {/* Meta advanced matching: off unless the site turns it on — it sends
@@ -1582,22 +1568,22 @@ const GlobalSettingsEditor = ({
                             <Label className="text-xs">
                                 {t('global.tracking.metaMatchingLabel')}
                             </Label>
-                            <Switch
+                            <Switch aria-label={t('global.tracking.metaMatchingLabel')}
                                 checked={gs.tracking?.metaAdvancedMatching === true}
                                 onCheckedChange={(c) =>
                                     updateField('tracking.metaAdvancedMatching', c)
                                 }
                             />
                         </div>
-                        <p className="mt-1 text-caption text-gray-400">
+                        <p className="mt-1 text-caption text-neutral-500">
                             {t('global.tracking.metaMatchingHint')}
                         </p>
                     </div>
                 )}
                 <div>
-                    <Label className="text-xs">{t('global.tracking.gtmLabel')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('global.tracking.gtmLabel')}</Label>
                     <Input className="mt-1" placeholder="GTM-XXXXXXX" value={gs.tracking?.gtmId || ''} onChange={(e) => updateField('tracking.gtmId', e.target.value.trim())} />
-                    <p className="mt-1 text-caption text-gray-400">{t('global.tracking.gtmHint')}</p>
+                    <p className="mt-1 text-caption text-neutral-500">{t('global.tracking.gtmHint')}</p>
                 </div>
             </div>
 
@@ -1606,7 +1592,7 @@ const GlobalSettingsEditor = ({
                 schema.org JSON-LD. Footer social links join sameAs on their own. */}
             <div className="space-y-3 border-b pb-4">
                 <h4 className="font-medium text-gray-700">{t('global.seo.heading')}</h4>
-                <p className="text-caption text-gray-400">{t('global.seo.hint')}</p>
+                <p className="text-caption text-neutral-500">{t('global.seo.hint')}</p>
                 <div>
                     <Label className="text-xs">{t('global.seo.keywordsLabel')}</Label>
                     <SeoListField
@@ -1616,50 +1602,50 @@ const GlobalSettingsEditor = ({
                         placeholder={t('global.seo.keywordsPlaceholder')}
                         onCommit={(list) => updateField('seo.keywords', list)}
                     />
-                    <p className="mt-1 text-caption text-gray-400">{t('global.seo.keywordsHint')}</p>
+                    <p className="mt-1 text-caption text-neutral-500">{t('global.seo.keywordsHint')}</p>
                 </div>
                 <div>
-                    <Label className="text-xs">{t('global.seo.verificationLabel')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('global.seo.verificationLabel')}</Label>
                     <Input
                         className="mt-1"
                         placeholder="abc123…"
                         value={gs.seo?.googleSiteVerification || ''}
                         onChange={(e) => updateField('seo.googleSiteVerification', e.target.value.trim())}
                     />
-                    <p className="mt-1 text-caption text-gray-400">{t('global.seo.verificationHint')}</p>
+                    <p className="mt-1 text-caption text-neutral-500">{t('global.seo.verificationHint')}</p>
                 </div>
                 <div className="space-y-2 rounded-lg border bg-gray-50 p-3">
                     <p className="text-xs font-semibold text-gray-600">{t('global.seo.organizationHeading')}</p>
-                    <p className="text-caption text-gray-400">{t('global.seo.organizationHint')}</p>
+                    <p className="text-caption text-neutral-500">{t('global.seo.organizationHint')}</p>
                     <div>
-                        <Label className="text-xs">{t('global.seo.orgName')}</Label>
-                        <Input className="mt-1" value={gs.seo?.organization?.name || ''} onChange={(e) => updateField('seo.organization.name', e.target.value)} />
+                        <Label className="text-caption text-neutral-600">{t('global.seo.orgName')}</Label>
+                        <Input aria-label={t('global.seo.orgName')} className="mt-1" value={gs.seo?.organization?.name || ''} onChange={(e) => updateField('seo.organization.name', e.target.value)} />
                     </div>
                     <div>
-                        <Label className="text-xs">{t('global.seo.orgDescription')}</Label>
-                        <Textarea className="mt-1" rows={2} value={gs.seo?.organization?.description || ''} onChange={(e) => updateField('seo.organization.description', e.target.value)} />
+                        <Label className="text-caption text-neutral-600">{t('global.seo.orgDescription')}</Label>
+                        <Textarea aria-label={t('global.seo.orgDescription')} className="mt-1" rows={2} value={gs.seo?.organization?.description || ''} onChange={(e) => updateField('seo.organization.description', e.target.value)} />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                         <div>
-                            <Label className="text-xs">{t('global.seo.orgFounder')}</Label>
-                            <Input className="mt-1" value={gs.seo?.organization?.founder || ''} onChange={(e) => updateField('seo.organization.founder', e.target.value)} />
+                            <Label className="text-caption text-neutral-600">{t('global.seo.orgFounder')}</Label>
+                            <Input aria-label={t('global.seo.orgFounder')} className="mt-1" value={gs.seo?.organization?.founder || ''} onChange={(e) => updateField('seo.organization.founder', e.target.value)} />
                         </div>
                         <div>
-                            <Label className="text-xs">{t('global.seo.orgFoundingDate')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('global.seo.orgFoundingDate')}</Label>
                             <Input className="mt-1" placeholder="2024" value={gs.seo?.organization?.foundingDate || ''} onChange={(e) => updateField('seo.organization.foundingDate', e.target.value.trim())} />
                         </div>
                         <div>
-                            <Label className="text-xs">{t('global.seo.orgEmail')}</Label>
-                            <Input className="mt-1" type="email" value={gs.seo?.organization?.email || ''} onChange={(e) => updateField('seo.organization.email', e.target.value.trim())} />
+                            <Label className="text-caption text-neutral-600">{t('global.seo.orgEmail')}</Label>
+                            <Input aria-label={t('global.seo.orgEmail')} className="mt-1" type="email" value={gs.seo?.organization?.email || ''} onChange={(e) => updateField('seo.organization.email', e.target.value.trim())} />
                         </div>
                         <div>
-                            <Label className="text-xs">{t('global.seo.orgTelephone')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('global.seo.orgTelephone')}</Label>
                             <Input className="mt-1" placeholder="+91 …" value={gs.seo?.organization?.telephone || ''} onChange={(e) => updateField('seo.organization.telephone', e.target.value.trim())} />
                         </div>
                     </div>
                     <div>
-                        <Label className="text-xs">{t('global.seo.orgAddress')}</Label>
-                        <Input className="mt-1" value={gs.seo?.organization?.address || ''} onChange={(e) => updateField('seo.organization.address', e.target.value)} />
+                        <Label className="text-caption text-neutral-600">{t('global.seo.orgAddress')}</Label>
+                        <Input aria-label={t('global.seo.orgAddress')} className="mt-1" value={gs.seo?.organization?.address || ''} onChange={(e) => updateField('seo.organization.address', e.target.value)} />
                     </div>
                     <ImageUploadField slot="logo"
                         label={t('global.seo.orgLogo')}
@@ -1667,7 +1653,7 @@ const GlobalSettingsEditor = ({
                         onChange={(url) => updateField('seo.organization.logo', url)}
                         placeholder="https://…/logo.png"
                     />
-                    <p className="text-caption text-gray-400">{t('global.seo.orgLogoHint')}</p>
+                    <p className="text-caption text-neutral-500">{t('global.seo.orgLogoHint')}</p>
                     <div>
                         <Label className="text-xs">{t('global.seo.sameAsLabel')}</Label>
                         <SeoListField
@@ -1677,11 +1663,11 @@ const GlobalSettingsEditor = ({
                             placeholder={'https://www.facebook.com/…\nhttps://www.instagram.com/…'}
                             onCommit={(list) => updateField('seo.organization.sameAs', list)}
                         />
-                        <p className="mt-1 text-caption text-gray-400">{t('global.seo.sameAsHint')}</p>
+                        <p className="mt-1 text-caption text-neutral-500">{t('global.seo.sameAsHint')}</p>
                     </div>
                 </div>
                 <div>
-                    <Label className="text-xs">{t('global.seo.llmsTxtLabel')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('global.seo.llmsTxtLabel')}</Label>
                     <Textarea
                         className="mt-1 font-mono text-xs"
                         rows={6}
@@ -1691,9 +1677,9 @@ const GlobalSettingsEditor = ({
                         value={gs.seo?.llmsTxt || ''}
                         onChange={(e) => updateField('seo.llmsTxt', e.target.value)}
                     />
-                    <p className="mt-1 text-caption text-gray-400">{t('global.seo.llmsTxtHint')}</p>
+                    <p className="mt-1 text-caption text-neutral-500">{t('global.seo.llmsTxtHint')}</p>
                 </div>
-                <p className="text-caption text-gray-400">{t('global.seo.sitemapHint')}</p>
+                <p className="text-caption text-neutral-500">{t('global.seo.sitemapHint')}</p>
             </div>
 
             {/* Lead Collection */}
@@ -1701,7 +1687,7 @@ const GlobalSettingsEditor = ({
                 <h4 className="font-medium text-gray-700">{t('global.leadCollection.heading')}</h4>
                 <div className="flex items-center justify-between">
                     <Label>{t('global.leadCollection.enable')}</Label>
-                    <Switch
+                    <Switch aria-label={t('global.leadCollection.enable')}
                         checked={gs.leadCollection?.enabled || false}
                         onCheckedChange={(c) => updateField('leadCollection.enabled', c)}
                     />
@@ -1710,7 +1696,7 @@ const GlobalSettingsEditor = ({
                     <>
                         <div className="flex items-center justify-between">
                             <Label className="text-xs">{t('global.leadCollection.mandatory')}</Label>
-                            <Switch
+                            <Switch aria-label={t('global.leadCollection.mandatory')}
                                 checked={gs.leadCollection?.mandatory || false}
                                 onCheckedChange={(c) => updateField('leadCollection.mandatory', c)}
                             />
@@ -1742,7 +1728,7 @@ const GlobalSettingsEditor = ({
                                     {t('global.leadCollection.courseButtonBesideBuy')}
                                 </option>
                             </select>
-                            <p className="text-caption text-gray-400">
+                            <p className="text-caption text-neutral-500">
                                 {t('global.leadCollection.courseButtonHint')}
                             </p>
                         </div>
@@ -1764,7 +1750,7 @@ const GlobalSettingsEditor = ({
                             </div>
                         )}
                         <div className="space-y-2">
-                            <Label className="text-xs">{t('global.leadCollection.inviteLink')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('global.leadCollection.inviteLink')}</Label>
                             <Input
                                 value={gs.leadCollection?.inviteLink || ''}
                                 onChange={(e) =>
@@ -1785,7 +1771,7 @@ const GlobalSettingsEditor = ({
                 </p>
                 <div className="flex items-center justify-between">
                     <Label>{t('global.courseFinder.enable')}</Label>
-                    <Switch
+                    <Switch aria-label={t('global.courseFinder.enable')}
                         checked={gs.courseFinder?.enabled || false}
                         onCheckedChange={(c) => updateField('courseFinder.enabled', c)}
                     />
@@ -1820,13 +1806,13 @@ const GlobalSettingsEditor = ({
                                     );
                                 })}
                             </div>
-                            <p className="text-2xs text-gray-400">
+                            <p className="text-2xs text-neutral-500">
                                 {t('global.courseFinder.stepsOrderHint')}
                             </p>
                         </div>
                         <div className="flex items-center justify-between">
                             <Label className="text-xs">{t('global.courseFinder.requireCompletion')}</Label>
-                            <Switch
+                            <Switch aria-label={t('global.courseFinder.requireCompletion')}
                                 checked={gs.courseFinder?.mandatory || false}
                                 onCheckedChange={(c) => updateField('courseFinder.mandatory', c)}
                             />
@@ -1859,7 +1845,7 @@ const GlobalSettingsEditor = ({
                                         />
                                     </div>
                                 ))}
-                            <p className="text-2xs text-gray-400">
+                            <p className="text-2xs text-neutral-500">
                                 Leave blank to use the platform wording. Only the steps you ticked
                                 above are asked, so only those are listed here.
                             </p>
@@ -1881,7 +1867,7 @@ const GlobalSettingsEditor = ({
                 <p className="text-caption text-gray-500">{t('global.coursePages.hint')}</p>
                 <div className="flex items-center justify-between">
                     <Label>{t('global.coursePages.enable')}</Label>
-                    <Switch
+                    <Switch aria-label={t('global.coursePages.enable')}
                         checked={gs.coursePages?.enabled || false}
                         onCheckedChange={(c) => updateField('coursePages.enabled', c)}
                     />
@@ -1939,7 +1925,7 @@ const GlobalSettingsEditor = ({
                 <h4 className="font-medium text-gray-700">{t('global.enquiry.heading')}</h4>
                 <div className="flex items-center justify-between">
                     <Label>{t('global.enquiry.enable')}</Label>
-                    <Switch
+                    <Switch aria-label={t('global.enquiry.enable')}
                         checked={gs.enrquiry?.enabled || false}
                         onCheckedChange={(c) => updateField('enrquiry.enabled', c)}
                     />
@@ -2025,7 +2011,7 @@ const TagFilterGroupsEditor = ({
     return (
         <div className="space-y-2">
             <Label className="text-xs">{t('columnLayout.groups')}</Label>
-            <p className="text-caption text-gray-400">{t('columnLayout.groupsHint')}</p>
+            <p className="text-caption text-neutral-500">{t('columnLayout.groupsHint')}</p>
             {groups.map((g, gi) => (
                 <div key={gi} className="space-y-2 rounded border border-gray-200 p-2">
                     <div className="flex items-center gap-1">
@@ -2053,7 +2039,7 @@ const TagFilterGroupsEditor = ({
                                     type="button"
                                     aria-pressed={o === gi}
                                     onClick={() => toggleTag(gi, tag)}
-                                    className={`rounded-full border px-2 py-0.5 text-caption transition-colors ${o === gi ? 'border-teal-500 bg-teal-50 text-teal-700' : o >= 0 ? 'border-gray-100 text-gray-300' : 'border-gray-200 text-gray-600 hover:border-gray-300'}`}
+                                    className={`rounded-full border px-2 py-0.5 text-caption transition-colors ${o === gi ? 'border-teal-500 bg-teal-50 text-teal-700' : o >= 0 ? 'border-gray-100 text-neutral-500' : 'border-gray-200 text-gray-600 hover:border-gray-300'}`}
                                 >
                                     {tag}
                                 </button>
@@ -2063,10 +2049,10 @@ const TagFilterGroupsEditor = ({
                 </div>
             ))}
             <Button type="button" variant="outline" size="sm" className="w-full text-xs" onClick={() => onChange([...groups, { label: '', tags: [] }])}>
-                <Plus className="me-1 size-3" /> {t('columnLayout.addGroup')}
+                <Plus className="size-3" /> {t('columnLayout.addGroup')}
             </Button>
             {ungrouped.length > 0 && (
-                <p className="text-caption text-gray-400">{t('columnLayout.ungroupedHint', { tags: ungrouped.join(', ') })}</p>
+                <p className="text-caption text-neutral-500">{t('columnLayout.ungroupedHint', { tags: ungrouped.join(', ') })}</p>
             )}
         </div>
     );
@@ -2082,7 +2068,7 @@ const ColumnTagsField = ({ id, value, onCommit }: { id: string; value: string[];
     };
     return (
         <div className="space-y-1">
-            <Label htmlFor={id} className="text-xs">{t('columnLayout.columnTags')}</Label>
+            <Label htmlFor={id} className="text-caption text-neutral-600">{t('columnLayout.columnTags')}</Label>
             <Input
                 id={id}
                 value={text ?? value.join(', ')}
@@ -2094,7 +2080,7 @@ const ColumnTagsField = ({ id, value, onCommit }: { id: string; value: string[];
                 placeholder={t('columnLayout.columnTagsPlaceholder')}
                 className="h-8 text-xs"
             />
-            <p className="text-caption text-gray-400">{t('columnLayout.columnTagsHint')}</p>
+            <p className="text-caption text-neutral-500">{t('columnLayout.columnTagsHint')}</p>
         </div>
     );
 };
@@ -2160,54 +2146,42 @@ const ColumnLayoutEditor = ({ component, pageId, updateComponent }: any) => {
         <div className="flex flex-col gap-5">
             {/* Layout Settings */}
             <div className="rounded-lg border p-3 space-y-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-teal-600">{t('columnLayout.layoutSettings')}</p>
+                <p className="text-caption font-medium text-neutral-600">{t('columnLayout.layoutSettings')}</p>
 
                 {/* Column count */}
                 <div>
-                    <Label className="text-xs">{t('columnLayout.columns')}</Label>
-                    <div className="mt-1 flex gap-1.5">
-                        {[2, 3, 4].map((n) => (
-                            <button
-                                key={n}
-                                onClick={() => changeColumnCount(n)}
-                                className={`flex-1 rounded border px-2 py-1 text-xs font-medium transition-colors ${slots.length === n ? 'border-teal-500 bg-teal-50 text-teal-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'}`}
-                            >
-                                {n}
-                            </button>
-                        ))}
-                    </div>
+                    <Label className="text-caption text-neutral-600">{t('columnLayout.columns')}</Label>
+                    <Segmented
+                        size="small"
+                        className="mt-1"
+                        value={slots.length}
+                        onChange={changeColumnCount}
+                        options={[2, 3, 4].map((n) => ({ value: n, label: n }))}
+                    />
                 </div>
 
                 {/* Gap */}
                 <div>
-                    <Label className="text-xs">{t('columnLayout.columnGap')}</Label>
-                    <div className="mt-1 flex gap-1.5">
-                        {(['none', 'sm', 'md', 'lg', 'xl', '2xl'] as const).map((g) => (
-                            <button
-                                key={g}
-                                onClick={() => updateProp('gap', g)}
-                                className={`flex-1 rounded border px-2 py-1 text-xs font-medium transition-colors ${gap === g ? 'border-teal-500 bg-teal-50 text-teal-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'}`}
-                            >
-                                {optionLabel(t, g)}
-                            </button>
-                        ))}
-                    </div>
+                    <Label className="text-caption text-neutral-600">{t('columnLayout.columnGap')}</Label>
+                    <Segmented
+                        size="small"
+                        className="mt-1"
+                        value={gap}
+                        onChange={(g) => updateProp('gap', g)}
+                        options={(['none', 'sm', 'md', 'lg', 'xl', '2xl'] as const).map((g) => ({ value: g, label: optionLabel(t, g) }))}
+                    />
                 </div>
 
                 {/* Align */}
                 <div>
-                    <Label className="text-xs">{t('columnLayout.verticalAlign')}</Label>
-                    <div className="mt-1 flex gap-1.5">
-                        {(['top', 'center', 'bottom', 'stretch'] as const).map((a) => (
-                            <button
-                                key={a}
-                                onClick={() => updateProp('align', a)}
-                                className={`flex-1 rounded border px-2 py-1 text-xs font-medium transition-colors ${align === a ? 'border-teal-500 bg-teal-50 text-teal-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'}`}
-                            >
-                                {optionLabel(t, a)}
-                            </button>
-                        ))}
-                    </div>
+                    <Label className="text-caption text-neutral-600">{t('columnLayout.verticalAlign')}</Label>
+                    <Segmented
+                        size="small"
+                        className="mt-1"
+                        value={align}
+                        onChange={(a) => updateProp('align', a)}
+                        options={(['top', 'center', 'bottom', 'stretch'] as const).map((a) => ({ value: a, label: optionLabel(t, a) }))}
+                    />
                 </div>
 
                 {/* Column widths */}
@@ -2216,7 +2190,7 @@ const ColumnLayoutEditor = ({ component, pageId, updateComponent }: any) => {
                     <div className="mt-1 flex gap-1.5">
                         {slots.map((_: any, i: number) => (
                             <div key={i} className="flex-1">
-                                <Label className="text-caption text-gray-400">{t('columnLayout.colN', { n: i + 1 })}</Label>
+                                <Label className="text-caption text-neutral-500">{t('columnLayout.colN', { n: i + 1 })}</Label>
                                 <select
                                     value={columnWidths[i] || defaultWidth}
                                     onChange={(e) => {
@@ -2275,7 +2249,7 @@ const ColumnLayoutEditor = ({ component, pageId, updateComponent }: any) => {
                 {/* Stack on mobile */}
                 <div className="flex items-center justify-between">
                     <Label className="text-xs">{t('columnLayout.stackOnMobile')}</Label>
-                    <Switch
+                    <Switch aria-label={t('columnLayout.stackOnMobile')}
                         checked={stackOnMobile}
                         onCheckedChange={(v) => updateProp('stackOnMobile', v)}
                     />
@@ -2283,7 +2257,7 @@ const ColumnLayoutEditor = ({ component, pageId, updateComponent }: any) => {
                 {stackOnMobile && (
                     <div className="flex items-center justify-between">
                         <Label className="text-xs">{t('columnLayout.reverseOrderOnMobile')}</Label>
-                        <Switch
+                        <Switch aria-label={t('columnLayout.reverseOrderOnMobile')}
                             checked={component.props.reverseOnMobile || false}
                             onCheckedChange={(v) => updateProp('reverseOnMobile', v || undefined)}
                         />
@@ -2294,10 +2268,10 @@ const ColumnLayoutEditor = ({ component, pageId, updateComponent }: any) => {
             {/* Tag filter — chips above this layout that filter every tagged
                 column on the page (one book per column on a Books page). */}
             <div className="space-y-3 rounded-lg border p-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-teal-600">{t('columnLayout.tagFilter')}</p>
+                <p className="text-caption font-medium text-neutral-600">{t('columnLayout.tagFilter')}</p>
                 <div className="flex items-center justify-between gap-2">
                     <Label htmlFor={`${component.id}-tag-filter`} className="text-xs">{t('columnLayout.showTagFilter')}</Label>
-                    <Switch
+                    <Switch aria-label={t('columnLayout.showTagFilter')}
                         id={`${component.id}-tag-filter`}
                         checked={!!component.props.showTagFilter}
                         onCheckedChange={(v) => updateProp('showTagFilter', v || undefined)}
@@ -2305,8 +2279,8 @@ const ColumnLayoutEditor = ({ component, pageId, updateComponent }: any) => {
                 </div>
                 {component.props.showTagFilter && (
                     <>
-                        <p className="text-caption text-gray-400">{t('columnLayout.tagFilterHint')}</p>
-                        <p className="text-caption text-gray-400">{t('columnLayout.mergedHint')}</p>
+                        <p className="text-caption text-neutral-500">{t('columnLayout.tagFilterHint')}</p>
+                        <p className="text-caption text-neutral-500">{t('columnLayout.mergedHint')}</p>
                         <div>
                             <Label className="text-xs">{t('columnLayout.filterStyle')}</Label>
                             <div className="mt-1 flex gap-1.5">
@@ -2351,7 +2325,7 @@ const ColumnLayoutEditor = ({ component, pageId, updateComponent }: any) => {
                         ) : (
                             <>
                                 <div className="space-y-1">
-                                    <Label htmlFor={`${component.id}-tag-all`} className="text-xs">{t('columnLayout.allLabel')}</Label>
+                                    <Label htmlFor={`${component.id}-tag-all`} className="text-caption text-neutral-600">{t('columnLayout.allLabel')}</Label>
                                     <Input
                                         id={`${component.id}-tag-all`}
                                         value={component.props.tagFilterAllLabel || ''}
@@ -2376,9 +2350,9 @@ const ColumnLayoutEditor = ({ component, pageId, updateComponent }: any) => {
             {/* Slot Contents */}
             {slots.map((slotComps: any[], slotIdx: number) => (
                 <div key={slotIdx} className="rounded-lg border p-3 space-y-2">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-teal-600">
+                    <p className="text-caption font-medium text-neutral-600">
                         {t('columnLayout.slotN', { n: slotIdx + 1 })}
-                        <span className="ml-2 normal-case font-normal text-gray-400">
+                        <span className="ms-2 normal-case font-normal text-neutral-500">
                             {t('columnLayout.componentCount', { count: slotComps.length })}
                         </span>
                     </p>
@@ -2388,7 +2362,7 @@ const ColumnLayoutEditor = ({ component, pageId, updateComponent }: any) => {
                         onCommit={(next) => setColumnTags(slotIdx, next)}
                     />
                     {slotComps.length === 0 ? (
-                        <p className="text-xs text-gray-300">{t('columnLayout.slotEmpty')}</p>
+                        <p className="text-xs text-neutral-500">{t('columnLayout.slotEmpty')}</p>
                     ) : (
                         slotComps.map((child: any) => (
                             <div
@@ -2396,7 +2370,7 @@ const ColumnLayoutEditor = ({ component, pageId, updateComponent }: any) => {
                                 className="flex items-center gap-2 rounded border bg-gray-50 px-2 py-1.5"
                             >
                                 <button
-                                    className="flex-1 text-left text-xs font-medium text-gray-700 hover:text-blue-600 truncate"
+                                    className="flex-1 text-start text-xs font-medium text-gray-700 hover:text-primary-700 truncate"
                                     onClick={() => selectComponent(child.id)}
                                     title={t('columnLayout.clickToEdit')}
                                 >
@@ -2687,7 +2661,7 @@ const MediaShowcaseEditor = ({ component, pageId, updateComponent }: any) => {
 
     return (
         <div className="space-y-4">
-            <h4 className="text-sm font-medium">{t('mediaShowcase.heading')}</h4>
+            <h4 className="text-body font-semibold text-neutral-900">{t('mediaShowcase.heading')}</h4>
 
             <VariantSwitcher
                 componentType="mediaShowcase"
@@ -2711,7 +2685,7 @@ const MediaShowcaseEditor = ({ component, pageId, updateComponent }: any) => {
             {isSliderMode && (
                 <div className="flex items-center justify-between">
                     <Label>{t('mediaShowcase.autoplay')}</Label>
-                    <Switch
+                    <Switch aria-label={t('mediaShowcase.autoplay')}
                         checked={props.autoplay || false}
                         onCheckedChange={(c) => updateProp('autoplay', c)}
                     />
@@ -2721,7 +2695,7 @@ const MediaShowcaseEditor = ({ component, pageId, updateComponent }: any) => {
             {isSliderMode && props.autoplay && (
                 <div className="space-y-2">
                     <Label>{t('mediaShowcase.autoplayInterval')}</Label>
-                    <Input
+                    <Input aria-label={t('mediaShowcase.autoplayInterval')}
                         type="number"
                         value={props.autoplayInterval || 3000}
                         onChange={(e) => updateProp('autoplayInterval', parseInt(e.target.value))}
@@ -2733,9 +2707,9 @@ const MediaShowcaseEditor = ({ component, pageId, updateComponent }: any) => {
             {isSliderMode && (
                 <div className="border-t pt-4">
                     <div className="mb-3 flex items-center justify-between">
-                        <h4 className="text-sm font-medium">{t('mediaShowcase.slidesCount', { count: props.slides?.length || 0 })}</h4>
+                        <h4 className="text-body font-semibold text-neutral-900">{t('mediaShowcase.slidesCount', { count: props.slides?.length || 0 })}</h4>
                         <Button size="sm" onClick={addSlide}>
-                            <Plus className="mr-1 size-4" />
+                            <Plus className="size-4" />
                             {t('mediaShowcase.addSlide')}
                         </Button>
                     </div>
@@ -2751,7 +2725,7 @@ const MediaShowcaseEditor = ({ component, pageId, updateComponent }: any) => {
                                         {expandedSlide === index ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
                                         {t('mediaShowcase.slideNTitle', { n: index + 1, heading: slide.heading })}
                                     </button>
-                                    <Button size="sm" variant="ghost" onClick={() => deleteSlide(index)}
+                                    <Button title={actionName('delete')} size="sm" variant="ghost" onClick={() => deleteSlide(index)}
                                         className="size-8 p-0 text-red-600 hover:text-red-700">
                                         <Trash2 className="size-4" />
                                     </Button>
@@ -2765,17 +2739,17 @@ const MediaShowcaseEditor = ({ component, pageId, updateComponent }: any) => {
                                             onChange={(url) => updateSlide(index, 'backgroundImage', url)}
                                         />
                                         <div className="space-y-2">
-                                            <Label className="text-xs">{t('mediaShowcase.headingLabel')}</Label>
-                                            <Input value={slide.heading} onChange={(e) => updateSlide(index, 'heading', e.target.value)} />
+                                            <Label className="text-caption text-neutral-600">{t('mediaShowcase.headingLabel')}</Label>
+                                            <Input aria-label={t('mediaShowcase.headingLabel')} value={slide.heading} onChange={(e) => updateSlide(index, 'heading', e.target.value)} />
                                         </div>
                                         <div className="space-y-2">
-                                            <Label className="text-xs">{t('mediaShowcase.description')}</Label>
-                                            <Textarea value={slide.description} onChange={(e) => updateSlide(index, 'description', e.target.value)} rows={2} />
+                                            <Label className="text-caption text-neutral-600">{t('mediaShowcase.description')}</Label>
+                                            <Textarea aria-label={t('mediaShowcase.description')} value={slide.description} onChange={(e) => updateSlide(index, 'description', e.target.value)} rows={2} />
                                         </div>
                                         <div className="space-y-2">
                                             <div className="flex items-center justify-between">
                                                 <Label className="text-xs">{t('mediaShowcase.button')}</Label>
-                                                <Switch checked={slide.button?.enabled || false} onCheckedChange={(c) => updateSlide(index, 'button.enabled', c)} />
+                                                <Switch aria-label={t('mediaShowcase.button')} checked={slide.button?.enabled || false} onCheckedChange={(c) => updateSlide(index, 'button.enabled', c)} />
                                             </div>
                                             {slide.button?.enabled && (
                                                 <div className="ml-4 space-y-2">
@@ -2800,9 +2774,9 @@ const MediaShowcaseEditor = ({ component, pageId, updateComponent }: any) => {
             {!isSliderMode && (
                 <div className="border-t pt-4">
                     <div className="mb-3 flex items-center justify-between">
-                        <h4 className="text-sm font-medium">{t('mediaShowcase.mediaItemsCount', { count: (props.media || []).length })}</h4>
+                        <h4 className="text-body font-semibold text-neutral-900">{t('mediaShowcase.mediaItemsCount', { count: (props.media || []).length })}</h4>
                         <Button size="sm" onClick={addMediaItem}>
-                            <Plus className="mr-1 size-4" />
+                            <Plus className="size-4" />
                             {t('mediaShowcase.addItem')}
                         </Button>
                     </div>
@@ -2819,7 +2793,7 @@ const MediaShowcaseEditor = ({ component, pageId, updateComponent }: any) => {
                                         <span className="capitalize text-gray-500">{item.type ? optionLabel(t, item.type) : optionLabel(t, 'media')}</span>
                                         <span className="truncate">{item.caption || t('mediaShowcase.itemN', { n: index + 1 })}</span>
                                     </button>
-                                    <Button size="sm" variant="ghost" onClick={() => deleteMediaItem(index)}
+                                    <Button title={actionName('delete')} size="sm" variant="ghost" onClick={() => deleteMediaItem(index)}
                                         className="size-8 p-0 text-red-600 hover:text-red-700">
                                         <Trash2 className="size-4" />
                                     </Button>
@@ -2828,7 +2802,7 @@ const MediaShowcaseEditor = ({ component, pageId, updateComponent }: any) => {
                                 {expandedMedia === index && (
                                     <div className="mt-3 space-y-3 border-t pt-3">
                                         <div className="space-y-2">
-                                            <Label className="text-xs">{t('mediaShowcase.typeLabel')}</Label>
+                                            <Label className="text-caption text-neutral-600">{t('mediaShowcase.typeLabel')}</Label>
                                             <select
                                                 className="w-full rounded border px-3 py-2 text-sm"
                                                 value={item.type || 'video'}
@@ -2839,7 +2813,7 @@ const MediaShowcaseEditor = ({ component, pageId, updateComponent }: any) => {
                                             </select>
                                         </div>
                                         <div className="space-y-2">
-                                            <Label className="text-xs">{t('mediaShowcase.urlLabel')}</Label>
+                                            <Label className="text-caption text-neutral-600">{t('mediaShowcase.urlLabel')}</Label>
                                             <Input
                                                 placeholder={item.type === 'image' ? t('mediaShowcase.imageUrlPlaceholder') : t('mediaShowcase.videoUrlPlaceholder')}
                                                 value={item.url || ''}
@@ -2847,8 +2821,8 @@ const MediaShowcaseEditor = ({ component, pageId, updateComponent }: any) => {
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <Label className="text-xs">{t('mediaShowcase.captionLabel')}</Label>
-                                            <Input
+                                            <Label className="text-caption text-neutral-600">{t('mediaShowcase.captionLabel')}</Label>
+                                            <Input aria-label={t('mediaShowcase.captionLabel')}
                                                 value={item.caption || ''}
                                                 onChange={(e) => updateMediaItem(index, 'caption', e.target.value)}
                                             />
@@ -2859,7 +2833,7 @@ const MediaShowcaseEditor = ({ component, pageId, updateComponent }: any) => {
                         ))}
 
                         {(props.media || []).length === 0 && (
-                            <p className="text-xs text-gray-400 text-center py-3">{t('mediaShowcase.noMediaItems')}</p>
+                            <p className="text-xs text-neutral-500 text-center py-3">{t('mediaShowcase.noMediaItems')}</p>
                         )}
                     </div>
                 </div>
@@ -2938,7 +2912,7 @@ const FilterOptionOrder = ({
         onChange(next);
     };
     return (
-        <div className="space-y-1 rounded border border-dashed border-gray-200 p-2">
+        <div className="space-y-1 rounded-lg border border-dashed border-neutral-300 p-2">
             <div className="flex items-center justify-between">
                 <p className="text-caption font-medium text-gray-500">{t('bookCatalogue.optionOrder', { group: label })}</p>
                 {saved.length > 0 && (
@@ -2947,7 +2921,7 @@ const FilterOptionOrder = ({
                     </button>
                 )}
             </div>
-            {saved.length === 0 && <p className="text-caption text-gray-400">{t('bookCatalogue.optionOrderHint')}</p>}
+            {saved.length === 0 && <p className="text-caption text-neutral-500">{t('bookCatalogue.optionOrderHint')}</p>}
             {effective.map((name, i) => (
                 <div key={name} className="flex items-center justify-between gap-2 text-xs">
                     <span className="truncate">{name}</span>
@@ -3064,7 +3038,7 @@ const BookCatalogueEditor = ({ component, pageId, updateComponent, siteConfig }:
 
     return (
         <div className="space-y-4">
-            <h4 className="text-sm font-medium">{t('bookCatalogue.heading')}</h4>
+            <h4 className="text-body font-semibold text-neutral-900">{t('bookCatalogue.heading')}</h4>
 
             <VariantSwitcher
                 componentType={component.type}
@@ -3085,7 +3059,7 @@ const BookCatalogueEditor = ({ component, pageId, updateComponent, siteConfig }:
 
             <div className="flex items-center justify-between">
                 <Label>{t('bookCatalogue.showFilters')}</Label>
-                <Switch
+                <Switch aria-label={t('bookCatalogue.showFilters')}
                     checked={props.showFilters || false}
                     onCheckedChange={(c) => updateProp('showFilters', c)}
                 />
@@ -3205,11 +3179,11 @@ const BuyRentEditor = ({ component, pageId, updateComponent }: any) => {
 
     return (
         <div className="space-y-4">
-            <h4 className="text-sm font-medium">{t('buyRent.heading')}</h4>
+            <h4 className="text-body font-semibold text-neutral-900">{t('buyRent.heading')}</h4>
 
             <div className="space-y-2">
                 <Label>{t('buyRent.headingField')}</Label>
-                <Input
+                <Input aria-label={t('buyRent.headingField')}
                     value={props.heading || ''}
                     onChange={(e) => updateProp('heading', e.target.value)}
                 />
@@ -3257,7 +3231,7 @@ const GenericEditor = ({ component, pageId, updateComponent }: any) => {
     const { t } = useTranslation('managePagesPropertyPanel');
     return (
         <div className="space-y-4">
-            <h4 className="text-sm font-medium">{t('generic.properties')}</h4>
+            <h4 className="text-body font-semibold text-neutral-900">{t('generic.properties')}</h4>
             <GenericPropsEditor
                 componentId={component.id}
                 blockType={component.type}
@@ -3345,7 +3319,7 @@ const HeaderEditor = ({ component, pageId, updateComponent }: any) => {
 
     return (
         <div className="space-y-4">
-            <h4 className="text-sm font-medium">{t('header.heading')}</h4>
+            <h4 className="text-body font-semibold text-neutral-900">{t('header.heading')}</h4>
 
             <VariantSwitcher
                 componentType="header"
@@ -3362,7 +3336,7 @@ const HeaderEditor = ({ component, pageId, updateComponent }: any) => {
 
             <div className="space-y-2">
                 <Label>{t('header.title')}</Label>
-                <Input
+                <Input aria-label={t('header.title')}
                     value={props.title || ''}
                     onChange={(e) => updateProp('title', e.target.value)}
                 />
@@ -3397,11 +3371,11 @@ const HeaderEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex items-center justify-between">
                     <Label>{t('header.navigationLinks')}</Label>
                     <div className="flex gap-1">
-                        <Button size="sm" variant="ghost" onClick={syncNavFromPages} title={t('header.syncPagesTitle')} className="text-xs text-blue-600">
+                        <Button size="sm" variant="ghost" onClick={syncNavFromPages} title={t('header.syncPagesTitle')} className="text-xs">
                             {t('header.syncPages')}
                         </Button>
                         <Button size="sm" variant="outline" onClick={addNavItem}>
-                            <Plus className="me-1 size-3" /> {t('actions.add')}
+                            <Plus className="size-3" /> {t('actions.add')}
                         </Button>
                     </div>
                 </div>
@@ -3422,17 +3396,17 @@ const HeaderEditor = ({ component, pageId, updateComponent }: any) => {
                                 {item.label}
                             </button>
                             {item.type === 'megaMenu' && (
-                                <span className="shrink-0 rounded bg-primary-100 px-1.5 py-0.5 text-caption text-primary-500">
+                                <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                     {t('header.megaMenuBadge', 'Mega menu')}
                                 </span>
                             )}
                             {item.type === 'dropdown' && (
-                                <span className="shrink-0 rounded bg-primary-100 px-1.5 py-0.5 text-caption text-primary-500">
+                                <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                     {t('header.dropdownBadge', 'Dropdown')}
                                 </span>
                             )}
                             {item.enabled === false && (
-                                <span className="shrink-0 rounded bg-gray-200 px-1.5 py-0.5 text-caption text-gray-600">
+                                <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                     {t('header.hiddenBadge')}
                                 </span>
                             )}
@@ -3484,7 +3458,7 @@ const HeaderEditor = ({ component, pageId, updateComponent }: any) => {
                                 />
                                 <div className="flex items-center justify-between">
                                     <Label className="text-xs">{t('header.openInSameTab')}</Label>
-                                    <Switch
+                                    <Switch aria-label={t('header.openInSameTab')}
                                         checked={!!item.openInSameTab}
                                         onCheckedChange={(c) =>
                                             updateNavItem(index, 'openInSameTab', c)
@@ -3507,17 +3481,17 @@ const HeaderEditor = ({ component, pageId, updateComponent }: any) => {
                     <Label>{t('header.authCtaButtons')}</Label>
                     <div className="flex items-center gap-1">
                         <Button size="sm" variant="outline" onClick={addGetStartedLink}>
-                            <Plus className="me-1 size-3" /> {t('header.defaults.getStarted')}
+                            <Plus className="size-3" /> {t('header.defaults.getStarted')}
                         </Button>
                         <Button size="sm" variant="outline" onClick={() => updateProp('authLinks', [...(props.authLinks || []), { label: t('header.defaults.enquireNow'), route: '', audienceId: ' ', formTitle: '' }])}>
-                            <Plus className="me-1 size-3" /> {t('header.enquireForm')}
+                            <Plus className="size-3" /> {t('header.enquireForm')}
                         </Button>
                         <Button size="sm" variant="outline" onClick={addAuthLink}>
-                            <Plus className="me-1 size-3" /> {t('actions.add')}
+                            <Plus className="size-3" /> {t('actions.add')}
                         </Button>
                     </div>
                 </div>
-                <p className="text-caption text-gray-400">
+                <p className="text-caption text-neutral-500">
                     {t('header.authCtaHint')}
                 </p>
                 {(props.authLinks || []).map((link: any, index: number) => (
@@ -3534,7 +3508,7 @@ const HeaderEditor = ({ component, pageId, updateComponent }: any) => {
                                 )}
                                 {link.label || t('header.buttonN', { n: index + 1 })}
                             </button>
-                            <Button
+                            <Button title={actionName('delete')}
                                 size="sm"
                                 variant="ghost"
                                 onClick={() => deleteAuthLink(index)}
@@ -3560,7 +3534,7 @@ const HeaderEditor = ({ component, pageId, updateComponent }: any) => {
                                         {([['route', t('options.openLink')], ['openForm', t('options.openFormPopup')]] as const).map(([v, l]) => (
                                             <button key={v}
                                                 onClick={() => updateAuthLink(index, 'audienceId', v === 'openForm' ? (link.audienceId || ' ') : '')}
-                                                className={`rounded px-2.5 py-1 text-caption font-medium ${(link.audienceId ? 'openForm' : 'route') === v ? 'bg-primary-100 text-primary-500' : 'bg-gray-100 text-gray-600'}`}>{l}</button>
+                                                className={`rounded px-2.5 py-1 text-caption font-medium ${(link.audienceId ? 'openForm' : 'route') === v ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{l}</button>
                                         ))}
                                     </div>
                                 </div>
@@ -3702,7 +3676,7 @@ const FooterEditor = ({ component, pageId, updateComponent }: any) => {
 
     return (
         <div className="space-y-4">
-            <h4 className="text-sm font-medium">{t('footer.heading')}</h4>
+            <h4 className="text-body font-semibold text-neutral-900">{t('footer.heading')}</h4>
 
             {isBrand ? (
                 <div className="space-y-2 rounded border bg-gray-50 p-3">
@@ -3745,10 +3719,10 @@ const FooterEditor = ({ component, pageId, updateComponent }: any) => {
 
             {/* Left Section */}
             <div className="space-y-3 rounded border bg-gray-50 p-3">
-                <h5 className="text-xs font-semibold uppercase tracking-wide text-gray-500">{t('footer.column1Brand')}</h5>
+                <h5 className="text-caption font-medium text-neutral-600">{t('footer.column1Brand')}</h5>
                 <div className="space-y-2">
-                    <Label className="text-xs">{t('footer.titleField')}</Label>
-                    <Input
+                    <Label className="text-caption text-neutral-600">{t('footer.titleField')}</Label>
+                    <Input aria-label={t('footer.titleField')}
                         value={props.leftSection?.title || ''}
                         onChange={(e) => updateLeftSection('title', e.target.value)}
                     />
@@ -3770,7 +3744,7 @@ const FooterEditor = ({ component, pageId, updateComponent }: any) => {
                             className="h-6 px-2 text-xs"
                             onClick={addSocial}
                         >
-                            <Plus className="me-1 size-3" /> {t('actions.add')}
+                            <Plus className="size-3" /> {t('actions.add')}
                         </Button>
                     </div>
                     {(props.leftSection?.socials || []).map((social: any, si: number) => (
@@ -3793,7 +3767,7 @@ const FooterEditor = ({ component, pageId, updateComponent }: any) => {
                                 value={social.url || ''}
                                 onChange={(e) => updateSocial(si, 'url', e.target.value)}
                             />
-                            <Button
+                            <Button title={actionName('delete')}
                                 size="sm"
                                 variant="ghost"
                                 className="size-7 shrink-0 p-0 text-red-500"
@@ -3804,7 +3778,7 @@ const FooterEditor = ({ component, pageId, updateComponent }: any) => {
                         </div>
                     ))}
                     {(props.leftSection?.socials || []).length === 0 && (
-                        <p className="text-xs text-gray-400">
+                        <p className="text-xs text-neutral-500">
                             {t('footer.noSocialLinks')}
                         </p>
                     )}
@@ -3816,11 +3790,11 @@ const FooterEditor = ({ component, pageId, updateComponent }: any) => {
                 const section = props[sectionKey] || { title: '', links: [] };
                 return (
                     <div key={sectionKey} className="space-y-3 rounded border bg-gray-50 p-3">
-                        <h5 className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                        <h5 className="text-caption font-medium text-neutral-600">
                             {sectionLabels[sectionKey]}
                         </h5>
                         <div className="space-y-2">
-                            <Label className="text-xs">{t('footer.sectionTitle')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('footer.sectionTitle')}</Label>
                             <Input
                                 value={section.title || ''}
                                 placeholder={t('footer.sectionTitlePlaceholder')}
@@ -3836,7 +3810,7 @@ const FooterEditor = ({ component, pageId, updateComponent }: any) => {
                                     className="h-6 px-2 text-xs"
                                     onClick={() => addRightSectionLink(sectionKey)}
                                 >
-                                    <Plus className="me-1 size-3" /> {t('actions.add')}
+                                    <Plus className="size-3" /> {t('actions.add')}
                                 </Button>
                             </div>
                             {(section.links || []).map((link: any, li: number) => {
@@ -3886,7 +3860,7 @@ const FooterEditor = ({ component, pageId, updateComponent }: any) => {
                                                     for external links; the editor never exposed it. */}
                                                 <div className="flex items-center justify-between">
                                                     <Label className="text-xs">{t('header.openInSameTab')}</Label>
-                                                    <Switch
+                                                    <Switch aria-label={t('header.openInSameTab')}
                                                         checked={!!link.openInSameTab}
                                                         onCheckedChange={(c) => updateRightSectionLink(sectionKey, li, 'openInSameTab', c)}
                                                     />
@@ -3936,7 +3910,7 @@ const HeroButtonActionFields = ({
     return (
         <div className="space-y-2">
             <div>
-                <Label className="text-xs">{t('hero.onClick')}</Label>
+                <Label className="text-caption text-neutral-600">{t('hero.onClick')}</Label>
                 <select
                     className="mt-1 w-full rounded border px-2 py-1.5 text-xs"
                     value={action}
@@ -4003,7 +3977,7 @@ const HeroSectionEditor = ({ component, pageId, updateComponent }: any) => {
 
     return (
         <div className="space-y-4">
-            <h4 className="text-sm font-medium">{t('hero.heading')}</h4>
+            <h4 className="text-body font-semibold text-neutral-900">{t('hero.heading')}</h4>
 
             <VariantSwitcher
                 componentType="heroSection"
@@ -4101,7 +4075,7 @@ const HeroSectionEditor = ({ component, pageId, updateComponent }: any) => {
                         + {t('actions.add')}
                     </Button>
                 </div>
-                <p className="text-caption text-gray-400">{t('hero.statChipsHint')}</p>
+                <p className="text-caption text-neutral-500">{t('hero.statChipsHint')}</p>
                 {(props.statChips || []).map((chip: any, i: number) => (
                     <div key={i} className="flex items-center gap-2">
                         <Input
@@ -4158,7 +4132,7 @@ const HeroSectionEditor = ({ component, pageId, updateComponent }: any) => {
                 />
                 <div className="flex items-center gap-2">
                     <Label className="text-xs">{t('hero.ratingLabel')}</Label>
-                    <Input
+                    <Input aria-label={t('hero.ratingLabel')}
                         type="number"
                         min={0}
                         max={5}
@@ -4195,7 +4169,7 @@ const HeroSectionEditor = ({ component, pageId, updateComponent }: any) => {
                         + {t('actions.add')}
                     </Button>
                 </div>
-                <p className="text-caption text-gray-400">
+                <p className="text-caption text-neutral-500">
                     {t('hero.ctaButtonsHint')}
                 </p>
                 {(props.left?.buttons || []).map((b: any, i: number) => (
@@ -4279,8 +4253,8 @@ const HeroSectionEditor = ({ component, pageId, updateComponent }: any) => {
             <div className="space-y-3 rounded border bg-gray-50 p-3">
                 <h5 className="text-xs font-semibold">{t('hero.leftContent')}</h5>
                 <div className="space-y-2">
-                    <Label className="text-xs">{t('hero.titleField')}</Label>
-                    <Input
+                    <Label className="text-caption text-neutral-600">{t('hero.titleField')}</Label>
+                    <Input aria-label={t('hero.titleField')}
                         value={props.left?.title || ''}
                         onChange={(e) => updateLeft('title', e.target.value)}
                     />
@@ -4308,8 +4282,8 @@ const HeroSectionEditor = ({ component, pageId, updateComponent }: any) => {
                     onChange={(url) => updateRight('image', url)}
                 />
                 <div className="space-y-2">
-                    <Label className="text-xs">{t('hero.altText')}</Label>
-                    <Input
+                    <Label className="text-caption text-neutral-600">{t('hero.altText')}</Label>
+                    <Input aria-label={t('hero.altText')}
                         value={props.right?.alt || ''}
                         onChange={(e) => updateRight('alt', e.target.value)}
                     />
@@ -4347,7 +4321,7 @@ const HeroSectionEditor = ({ component, pageId, updateComponent }: any) => {
                         className="h-6 px-2 text-xs"
                         onClick={addRightImage}
                     >
-                        <Plus className="me-1 size-3" /> {t('actions.add')}
+                        <Plus className="size-3" /> {t('actions.add')}
                     </Button>
                 </div>
                 <p className="text-xs text-gray-500">
@@ -4359,7 +4333,7 @@ const HeroSectionEditor = ({ component, pageId, updateComponent }: any) => {
                             <span className="text-xs font-medium text-gray-500">
                                 {t('hero.slideN', { n: i + 1 })}
                             </span>
-                            <Button
+                            <Button title={actionName('delete')}
                                 size="sm"
                                 variant="ghost"
                                 className="size-6 shrink-0 p-0 text-red-500"
@@ -4399,11 +4373,11 @@ const BookDetailsEditor = ({ component, pageId, updateComponent }: any) => {
 
     return (
         <div className="space-y-4">
-            <h4 className="text-sm font-medium">{t('bookDetails.heading')}</h4>
+            <h4 className="text-body font-semibold text-neutral-900">{t('bookDetails.heading')}</h4>
 
             <div className="flex items-center justify-between">
                 <Label>{t('bookDetails.showEnquiry')}</Label>
-                <Switch
+                <Switch aria-label={t('bookDetails.showEnquiry')}
                     checked={props.showEnquiry || false}
                     onCheckedChange={(c) => updateProp('showEnquiry', c)}
                 />
@@ -4411,7 +4385,7 @@ const BookDetailsEditor = ({ component, pageId, updateComponent }: any) => {
 
             <div className="flex items-center justify-between">
                 <Label>{t('bookDetails.showPayment')}</Label>
-                <Switch
+                <Switch aria-label={t('bookDetails.showPayment')}
                     checked={props.showPayment || false}
                     onCheckedChange={(c) => updateProp('showPayment', c)}
                 />
@@ -4419,7 +4393,7 @@ const BookDetailsEditor = ({ component, pageId, updateComponent }: any) => {
 
             <div className="flex items-center justify-between">
                 <Label>{t('bookDetails.showAddToCart')}</Label>
-                <Switch
+                <Switch aria-label={t('bookDetails.showAddToCart')}
                     checked={props.showAddToCart || false}
                     onCheckedChange={(c) => updateProp('showAddToCart', c)}
                 />
@@ -4441,11 +4415,11 @@ const CartComponentEditor = ({ component, pageId, updateComponent }: any) => {
 
     return (
         <div className="space-y-4">
-            <h4 className="text-sm font-medium">{t('cart.heading')}</h4>
+            <h4 className="text-body font-semibold text-neutral-900">{t('cart.heading')}</h4>
 
             <div className="flex items-center justify-between">
                 <Label>{t('cart.showItemImage')}</Label>
-                <Switch
+                <Switch aria-label={t('cart.showItemImage')}
                     checked={props.showItemImage ?? true}
                     onCheckedChange={(c) => updateProp('showItemImage', c)}
                 />
@@ -4453,7 +4427,7 @@ const CartComponentEditor = ({ component, pageId, updateComponent }: any) => {
 
             <div className="flex items-center justify-between">
                 <Label>{t('cart.showItemTitle')}</Label>
-                <Switch
+                <Switch aria-label={t('cart.showItemTitle')}
                     checked={props.showItemTitle ?? true}
                     onCheckedChange={(c) => updateProp('showItemTitle', c)}
                 />
@@ -4461,7 +4435,7 @@ const CartComponentEditor = ({ component, pageId, updateComponent }: any) => {
 
             <div className="flex items-center justify-between">
                 <Label>{t('cart.showQuantitySelector')}</Label>
-                <Switch
+                <Switch aria-label={t('cart.showQuantitySelector')}
                     checked={props.showQuantitySelector ?? true}
                     onCheckedChange={(c) => updateProp('showQuantitySelector', c)}
                 />
@@ -4469,7 +4443,7 @@ const CartComponentEditor = ({ component, pageId, updateComponent }: any) => {
 
             <div className="flex items-center justify-between">
                 <Label>{t('cart.showRemoveButton')}</Label>
-                <Switch
+                <Switch aria-label={t('cart.showRemoveButton')}
                     checked={props.showRemoveButton ?? true}
                     onCheckedChange={(c) => updateProp('showRemoveButton', c)}
                 />
@@ -4477,7 +4451,7 @@ const CartComponentEditor = ({ component, pageId, updateComponent }: any) => {
 
             <div className="flex items-center justify-between">
                 <Label>{t('cart.showPrice')}</Label>
-                <Switch
+                <Switch aria-label={t('cart.showPrice')}
                     checked={props.showPrice ?? true}
                     onCheckedChange={(c) => updateProp('showPrice', c)}
                 />
@@ -4485,7 +4459,7 @@ const CartComponentEditor = ({ component, pageId, updateComponent }: any) => {
 
             <div className="space-y-2">
                 <Label>{t('cart.emptyStateMessage')}</Label>
-                <Input
+                <Input aria-label={t('cart.emptyStateMessage')}
                     value={props.emptyStateMessage || ''}
                     onChange={(e) => updateProp('emptyStateMessage', e.target.value)}
                 />
@@ -4525,11 +4499,11 @@ const StatsHighlightsEditor = ({ component, pageId, updateComponent }: any) => {
 
     return (
         <div className="space-y-4">
-            <h4 className="text-sm font-medium">{t('stats.heading')}</h4>
+            <h4 className="text-body font-semibold text-neutral-900">{t('stats.heading')}</h4>
 
             <div className="space-y-2">
                 <Label>{t('stats.headerText')}</Label>
-                <Input
+                <Input aria-label={t('stats.headerText')}
                     value={props.headerText || ''}
                     onChange={(e) => updateProp('headerText', e.target.value)}
                 />
@@ -4552,7 +4526,7 @@ const StatsHighlightsEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex items-center justify-between">
                     <Label>{t('stats.stats')}</Label>
                     <Button size="sm" variant="outline" onClick={addStat}>
-                        <Plus className="me-1 size-3" /> {t('actions.add')}
+                        <Plus className="size-3" /> {t('actions.add')}
                     </Button>
                 </div>
                 {props.stats?.map((stat: any, index: number) => (
@@ -4572,7 +4546,7 @@ const StatsHighlightsEditor = ({ component, pageId, updateComponent }: any) => {
                             onChange={(e) => updateStat(index, 'value', e.target.value)}
                             className="w-24"
                         />
-                        <Button
+                        <Button title={actionName('delete')}
                             size="sm"
                             variant="ghost"
                             onClick={() => deleteStat(index)}
@@ -4625,11 +4599,11 @@ const TestimonialsEditor = ({ component, pageId, updateComponent }: any) => {
 
     return (
         <div className="space-y-4">
-            <h4 className="text-sm font-medium">{t('testimonials.heading')}</h4>
+            <h4 className="text-body font-semibold text-neutral-900">{t('testimonials.heading')}</h4>
 
             <div className="space-y-2">
                 <Label>{t('stats.headerText')}</Label>
-                <Input
+                <Input aria-label={t('stats.headerText')}
                     value={props.headerText || ''}
                     onChange={(e) => updateProp('headerText', e.target.value)}
                 />
@@ -4696,7 +4670,7 @@ const TestimonialsEditor = ({ component, pageId, updateComponent }: any) => {
                         </div>
                         <div className="flex items-center justify-between gap-3">
                             <Label className="text-xs">{t('testimonials.showAverageRating')}</Label>
-                            <Switch
+                            <Switch aria-label={t('testimonials.showAverageRating')}
                                 checked={props.showAverageRating === true}
                                 onCheckedChange={(c) => updateProp('showAverageRating', c)}
                             />
@@ -4729,7 +4703,7 @@ const TestimonialsEditor = ({ component, pageId, updateComponent }: any) => {
                     </div>
                     <div className="flex items-center justify-between">
                         <Label>{t('testimonials.autoplay')}</Label>
-                        <Switch
+                        <Switch aria-label={t('testimonials.autoplay')}
                             checked={!!props.autoplay}
                             onCheckedChange={(c) => updateProp('autoplay', c || undefined)}
                         />
@@ -4737,7 +4711,7 @@ const TestimonialsEditor = ({ component, pageId, updateComponent }: any) => {
                     {props.autoplay && (
                         <div className="space-y-2">
                             <Label>{t('testimonials.autoplaySeconds')}</Label>
-                            <Input
+                            <Input aria-label={t('testimonials.autoplaySeconds')}
                                 type="number"
                                 min={1.5}
                                 max={30}
@@ -4759,14 +4733,14 @@ const TestimonialsEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex items-center justify-between">
                     <Label>{t('testimonials.testimonials')}</Label>
                     <Button size="sm" variant="outline" onClick={addTestimonial}>
-                        <Plus className="me-1 size-3" /> {t('actions.add')}
+                        <Plus className="size-3" /> {t('actions.add')}
                     </Button>
                 </div>
                 {props.testimonials?.map((item: any, index: number) => (
                     <div key={index} className="space-y-2 rounded border bg-gray-50 p-3">
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-medium">{t('testimonials.testimonialN', { n: index + 1 })}</span>
-                            <Button
+                            <Button title={actionName('delete')}
                                 size="sm"
                                 variant="ghost"
                                 onClick={() => deleteTestimonial(index)}
@@ -4812,7 +4786,7 @@ const TestimonialsEditor = ({ component, pageId, updateComponent }: any) => {
                         />
                         <div className="flex items-center gap-3">
                             <Label className="text-xs">{t('hero.ratingLabel')}</Label>
-                            <Input
+                            <Input aria-label={t('hero.ratingLabel')}
                                 type="number"
                                 min={0}
                                 max={5}
@@ -4828,7 +4802,7 @@ const TestimonialsEditor = ({ component, pageId, updateComponent }: any) => {
                                 }}
                             />
                             <Label className="text-xs">{t('testimonials.featured')}</Label>
-                            <Switch
+                            <Switch aria-label={t('hero.ratingLabel')}
                                 checked={item.highlight || false}
                                 onCheckedChange={(c) => {
                                     const next = [...(props.testimonials || [])];
@@ -4881,27 +4855,27 @@ const PolicyRendererEditor = ({ component, pageId, updateComponent }: any) => {
 
     return (
         <div className="space-y-4">
-            <h4 className="text-sm font-medium">{t('policy.heading')}</h4>
+            <h4 className="text-body font-semibold text-neutral-900">{t('policy.heading')}</h4>
 
             <div className="flex items-center justify-between">
                 <Label>{t('policy.policies')}</Label>
                 <Button size="sm" variant="outline" onClick={addPolicy}>
-                    <Plus className="me-1 size-3" /> {t('actions.add')}
+                    <Plus className="size-3" /> {t('actions.add')}
                 </Button>
             </div>
 
             {Object.entries(props.policies || {}).map(([key, policy]: [string, any]) => (
                 <div key={key} className="space-y-2 rounded border bg-gray-50 p-3">
                     <div className="space-y-2">
-                        <Label className="text-xs">{t('header.title')}</Label>
-                        <Input
+                        <Label className="text-caption text-neutral-600">{t('header.title')}</Label>
+                        <Input aria-label={t('header.title')}
                             value={policy.title || ''}
                             onChange={(e) => updatePolicy(key, 'title', e.target.value)}
                         />
                     </div>
                     <div className="space-y-2">
-                        <Label className="text-xs">{t('policy.contentHtml')}</Label>
-                        <Textarea
+                        <Label className="text-caption text-neutral-600">{t('policy.contentHtml')}</Label>
+                        <Textarea aria-label={t('policy.contentHtml')}
                             rows={4}
                             value={policy.content || ''}
                             onChange={(e) => updatePolicy(key, 'content', e.target.value)}
@@ -4932,20 +4906,20 @@ const FaqSectionEditor = ({ component, pageId, updateComponent }: any) => {
 
     return (
         <div className="space-y-4">
-            <h4 className="text-sm font-medium">{t('faq.heading')}</h4>
+            <h4 className="text-body font-semibold text-neutral-900">{t('faq.heading')}</h4>
             <div className="space-y-2">
                 <Label>{t('stats.headerText')}</Label>
-                <Input value={props.headerText || ''} onChange={(e) => updateProp('headerText', e.target.value)} />
+                <Input aria-label={t('stats.headerText')} value={props.headerText || ''} onChange={(e) => updateProp('headerText', e.target.value)} />
             </div>
             <div className="space-y-2">
                 <Label>{t('faq.subheading')}</Label>
-                <Input value={props.subheading || ''} onChange={(e) => updateProp('subheading', e.target.value)} />
+                <Input aria-label={t('faq.subheading')} value={props.subheading || ''} onChange={(e) => updateProp('subheading', e.target.value)} />
             </div>
             <ColorPickerField label={t('faq.backgroundColor')} value={props.backgroundColor || '#F9FAFB' /* design-lint-ignore: page-builder default color */} onChange={(c) => updateProp('backgroundColor', c)} />
             <div className="border-t pt-4">
                 <div className="mb-3 flex items-center justify-between">
                     <Label>{t('faq.questionsCount', { count: props.faqs?.length || 0 })}</Label>
-                    <Button size="sm" onClick={addFaq}><Plus className="me-1 size-3" />{t('actions.add')}</Button>
+                    <Button size="sm" onClick={addFaq}><Plus className="size-3" />{t('actions.add')}</Button>
                 </div>
                 {props.faqs?.map((faq: any, i: number) => (
                     <div key={i} className="mb-2 rounded border bg-gray-50 p-3">
@@ -4954,7 +4928,7 @@ const FaqSectionEditor = ({ component, pageId, updateComponent }: any) => {
                                 {expandedFaq === i ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
                                 {faq.question}
                             </button>
-                            <Button size="sm" variant="ghost" onClick={() => deleteFaq(i)} className="size-7 p-0 text-red-600"><Trash2 className="size-3" /></Button>
+                            <Button title={actionName('delete')} size="sm" variant="ghost" onClick={() => deleteFaq(i)} className="size-7 p-0 text-red-600"><Trash2 className="size-3" /></Button>
                         </div>
                         {expandedFaq === i && (
                             <div className="mt-3 space-y-2 border-t pt-3">
@@ -4977,14 +4951,14 @@ const VideoEmbedEditor = ({ component, pageId, updateComponent }: any) => {
         updateComponent(pageId, component.id, { props: { ...props, [key]: value } });
     return (
         <div className="space-y-4">
-            <h4 className="text-sm font-medium">{t('videoEmbed.heading')}</h4>
+            <h4 className="text-body font-semibold text-neutral-900">{t('videoEmbed.heading')}</h4>
             <div className="space-y-2">
                 <Label>{t('videoEmbed.url')}</Label>
                 <Input value={props.url || ''} placeholder="https://youtu.be/..." onChange={(e) => updateProp('url', e.target.value)} />
             </div>
             <div className="space-y-2">
                 <Label>{t('header.title')}</Label>
-                <Input value={props.title || ''} onChange={(e) => updateProp('title', e.target.value)} />
+                <Input aria-label={t('header.title')} value={props.title || ''} onChange={(e) => updateProp('title', e.target.value)} />
             </div>
             <div className="space-y-2">
                 <Label>{t('videoEmbed.caption')}</Label>
@@ -5001,7 +4975,7 @@ const VideoEmbedEditor = ({ component, pageId, updateComponent }: any) => {
             </div>
             <div className="flex items-center justify-between">
                 <Label>{t('mediaShowcase.autoplay')}</Label>
-                <Switch checked={props.autoplay || false} onCheckedChange={(c) => updateProp('autoplay', c)} />
+                <Switch aria-label={t('mediaShowcase.autoplay')} checked={props.autoplay || false} onCheckedChange={(c) => updateProp('autoplay', c)} />
             </div>
         </div>
     );
@@ -5016,7 +4990,7 @@ const DocumentViewerEditor = ({ component, pageId, updateComponent }: any) => {
     const display = props.display || 'button';
     return (
         <div className="space-y-4">
-            <h4 className="text-sm font-medium">{t('documentViewer.heading')}</h4>
+            <h4 className="text-body font-semibold text-neutral-900">{t('documentViewer.heading')}</h4>
             <DocumentUploadField
                 label={t('documentViewer.file')}
                 value={props.documentUrl || ''}
@@ -5033,11 +5007,11 @@ const DocumentViewerEditor = ({ component, pageId, updateComponent }: any) => {
             </div>
             <div className="space-y-2">
                 <Label>{t('ctaBanner.headingField')}</Label>
-                <Input value={props.heading || ''} onChange={(e) => updateProp('heading', e.target.value)} />
+                <Input aria-label={t('ctaBanner.headingField')} value={props.heading || ''} onChange={(e) => updateProp('heading', e.target.value)} />
             </div>
             <div className="space-y-2">
                 <Label>{t('faq.subheading')}</Label>
-                <Textarea rows={2} value={props.subheading || ''} onChange={(e) => updateProp('subheading', e.target.value)} />
+                <Textarea aria-label={t('faq.subheading')} rows={2} value={props.subheading || ''} onChange={(e) => updateProp('subheading', e.target.value)} />
             </div>
             <div className="space-y-2">
                 <Label>{t('documentViewer.display')}</Label>
@@ -5073,7 +5047,7 @@ const DocumentViewerEditor = ({ component, pageId, updateComponent }: any) => {
             )}
             <div className="flex items-center justify-between">
                 <Label>{t('documentViewer.showDownload')}</Label>
-                <Switch checked={props.showDownload !== false} onCheckedChange={(c) => updateProp('showDownload', c)} />
+                <Switch aria-label={t('documentViewer.showDownload')} checked={props.showDownload !== false} onCheckedChange={(c) => updateProp('showDownload', c)} />
             </div>
             <ColorPickerField label={t('faq.backgroundColor')} value={props.backgroundColor || ''} onChange={(c) => updateProp('backgroundColor', c)} />
             <ColorPickerField label={t('header.textColor')} value={props.textColor || ''} onChange={(c) => updateProp('textColor', c)} />
@@ -5090,7 +5064,7 @@ const ScormViewerEditor = ({ component, pageId, updateComponent }: any) => {
         updateComponent(pageId, component.id, { props: { ...props, [key]: value } });
     return (
         <div className="space-y-4">
-            <h4 className="text-sm font-medium">{t('scormViewer.heading')}</h4>
+            <h4 className="text-body font-semibold text-neutral-900">{t('scormViewer.heading')}</h4>
             <ScormUploadField
                 label={t('scormViewer.package')}
                 value={props.launchUrl || ''}
@@ -5098,11 +5072,11 @@ const ScormViewerEditor = ({ component, pageId, updateComponent }: any) => {
             />
             <div className="space-y-2">
                 <Label>{t('ctaBanner.headingField')}</Label>
-                <Input value={props.heading || ''} onChange={(e) => updateProp('heading', e.target.value)} />
+                <Input aria-label={t('ctaBanner.headingField')} value={props.heading || ''} onChange={(e) => updateProp('heading', e.target.value)} />
             </div>
             <div className="space-y-2">
                 <Label>{t('faq.subheading')}</Label>
-                <Textarea rows={2} value={props.subheading || ''} onChange={(e) => updateProp('subheading', e.target.value)} />
+                <Textarea aria-label={t('faq.subheading')} rows={2} value={props.subheading || ''} onChange={(e) => updateProp('subheading', e.target.value)} />
             </div>
             <div className="space-y-2">
                 <Label>{t('scormViewer.barTitle')}</Label>
@@ -5134,14 +5108,14 @@ const ScormViewerEditor = ({ component, pageId, updateComponent }: any) => {
             </div>
             <div className="flex items-center justify-between">
                 <Label>{t('scormViewer.showFullScreen')}</Label>
-                <Switch checked={props.showFullScreen !== false} onCheckedChange={(c) => updateProp('showFullScreen', c)} />
+                <Switch aria-label={t('scormViewer.showFullScreen')} checked={props.showFullScreen !== false} onCheckedChange={(c) => updateProp('showFullScreen', c)} />
             </div>
             <div className="space-y-2 rounded-md border p-3">
                 <div className="flex items-center justify-between gap-2">
                     <Label htmlFor={`${component.id}-save-responses`}>
                         {t('scormViewer.saveResponses')}
                     </Label>
-                    <Switch
+                    <Switch aria-label={t('scormViewer.saveResponses')}
                         id={`${component.id}-save-responses`}
                         checked={props.saveResponses === true}
                         onCheckedChange={(c) => updateProp('saveResponses', c)}
@@ -5156,7 +5130,7 @@ const ScormViewerEditor = ({ component, pageId, updateComponent }: any) => {
                         className="w-full"
                         onClick={() => setResponsesOpen(true)}
                     >
-                        <ListChecks className="me-1.5 size-4" aria-hidden="true" />
+                        <ListChecks className="size-4" aria-hidden="true" />
                         {t('scormViewer.viewResponses')}
                     </Button>
                 )}
@@ -5188,14 +5162,14 @@ const CtaBannerEditor = ({ component, pageId, updateComponent }: any) => {
     const buttonShown = isBand ? bandButtonShown(props.button) : !!props.button?.enabled;
     return (
         <div className="space-y-4">
-            <h4 className="text-sm font-medium">{t('ctaBanner.heading')}</h4>
+            <h4 className="text-body font-semibold text-neutral-900">{t('ctaBanner.heading')}</h4>
             <div className="space-y-2">
                 <Label>{t('ctaBanner.headingField')}</Label>
-                <Input value={props.heading || ''} onChange={(e) => updateProp('heading', e.target.value)} />
+                <Input aria-label={t('ctaBanner.headingField')} value={props.heading || ''} onChange={(e) => updateProp('heading', e.target.value)} />
             </div>
             <div className="space-y-2">
                 <Label>{t('faq.subheading')}</Label>
-                <Textarea rows={2} value={props.subheading || ''} onChange={(e) => updateProp('subheading', e.target.value)} />
+                <Textarea aria-label={t('faq.subheading')} rows={2} value={props.subheading || ''} onChange={(e) => updateProp('subheading', e.target.value)} />
             </div>
             <div className="space-y-2">
                 <Label>{t('ctaBanner.layout')}</Label>
@@ -5229,7 +5203,7 @@ const CtaBannerEditor = ({ component, pageId, updateComponent }: any) => {
                             <div className="mt-1 flex gap-1">
                                 {([['navigate', t('options.openLink')], ['openForm', t('options.openFormPopup')]] as const).map(([v, l]) => (
                                     <button key={v} onClick={() => updateProp('button', { ...props.button, action: v })}
-                                        className={`rounded px-2.5 py-1 text-caption font-medium ${(props.button?.action || 'navigate') === v ? 'bg-primary-100 text-primary-500' : 'bg-gray-100 text-gray-600'}`}>{l}</button>
+                                        className={`rounded px-2.5 py-1 text-caption font-medium ${(props.button?.action || 'navigate') === v ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{l}</button>
                                 ))}
                             </div>
                         </div>
@@ -5284,13 +5258,13 @@ const PricingTableEditor = ({ component, pageId, updateComponent }: any) => {
 
     return (
         <div className="space-y-4">
-            <h4 className="text-sm font-medium">{t('pricingTable.heading')}</h4>
-            <div className="space-y-2"><Label>{t('stats.headerText')}</Label><Input value={props.headerText || ''} onChange={(e) => updateProp('headerText', e.target.value)} /></div>
-            <div className="space-y-2"><Label>{t('faq.subheading')}</Label><Input value={props.subheading || ''} onChange={(e) => updateProp('subheading', e.target.value)} /></div>
+            <h4 className="text-body font-semibold text-neutral-900">{t('pricingTable.heading')}</h4>
+            <div className="space-y-2"><Label>{t('stats.headerText')}</Label><Input aria-label={t('stats.headerText')} value={props.headerText || ''} onChange={(e) => updateProp('headerText', e.target.value)} /></div>
+            <div className="space-y-2"><Label>{t('faq.subheading')}</Label><Input aria-label={t('faq.subheading')} value={props.subheading || ''} onChange={(e) => updateProp('subheading', e.target.value)} /></div>
             <div className="border-t pt-4">
                 <div className="mb-3 flex items-center justify-between">
                     <Label>{t('pricingTable.plansCount', { count: props.plans?.length || 0 })}</Label>
-                    <Button size="sm" onClick={addPlan}><Plus className="me-1 size-3" />{t('pricingTable.addPlan')}</Button>
+                    <Button size="sm" onClick={addPlan}><Plus className="size-3" />{t('pricingTable.addPlan')}</Button>
                 </div>
                 {props.plans?.map((plan: any, i: number) => (
                     <div key={i} className="mb-2 rounded border bg-gray-50 p-3">
@@ -5299,7 +5273,7 @@ const PricingTableEditor = ({ component, pageId, updateComponent }: any) => {
                                 {expandedPlan === i ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
                                 {plan.name} — {plan.price}{plan.period}
                             </button>
-                            <Button size="sm" variant="ghost" onClick={() => deletePlan(i)} className="size-7 p-0 text-red-600"><Trash2 className="size-3" /></Button>
+                            <Button title={actionName('delete')} size="sm" variant="ghost" onClick={() => deletePlan(i)} className="size-7 p-0 text-red-600"><Trash2 className="size-3" /></Button>
                         </div>
                         {expandedPlan === i && (
                             <div className="mt-3 space-y-2 border-t pt-3">
@@ -5310,14 +5284,14 @@ const PricingTableEditor = ({ component, pageId, updateComponent }: any) => {
                                 </div>
                                 <Input placeholder={t('pricingTable.descriptionPlaceholder')} value={plan.description || ''} onChange={(e) => updatePlan(i, 'description', e.target.value)} />
                                 <div className="space-y-1">
-                                    <Label className="text-xs">{t('pricingTable.featuresOnePerLine')}</Label>
-                                    <Textarea rows={3} value={(plan.features || []).join('\n')} onChange={(e) => updatePlan(i, 'features', e.target.value.split('\n').filter(Boolean))} />
+                                    <Label className="text-caption text-neutral-600">{t('pricingTable.featuresOnePerLine')}</Label>
+                                    <Textarea aria-label={t('pricingTable.featuresOnePerLine')} rows={3} value={(plan.features || []).join('\n')} onChange={(e) => updatePlan(i, 'features', e.target.value.split('\n').filter(Boolean))} />
                                 </div>
                                 <Input placeholder={t('mediaShowcase.buttonTextPlaceholder')} value={plan.buttonText || ''} onChange={(e) => updatePlan(i, 'buttonText', e.target.value)} />
                                 <LinkPicker label={t('mediaShowcase.buttonLink')} value={plan.buttonTarget || ''} onChange={(v) => updatePlan(i, 'buttonTarget', v)} />
                                 <div className="flex items-center justify-between">
                                     <Label className="text-xs">{t('pricingTable.highlighted')}</Label>
-                                    <Switch checked={plan.highlighted || false} onCheckedChange={(c) => updatePlan(i, 'highlighted', c)} />
+                                    <Switch aria-label={t('pricingTable.highlighted')} checked={plan.highlighted || false} onCheckedChange={(c) => updatePlan(i, 'highlighted', c)} />
                                 </div>
                             </div>
                         )}
@@ -5336,11 +5310,11 @@ const ContactFormEditor = ({ component, pageId, updateComponent }: any) => {
         updateComponent(pageId, component.id, { props: { ...props, [key]: value } });
     return (
         <div className="space-y-4">
-            <h4 className="text-sm font-medium">{t('contactForm.heading')}</h4>
-            <div className="space-y-2"><Label>{t('ctaBanner.headingField')}</Label><Input value={props.heading || ''} onChange={(e) => updateProp('heading', e.target.value)} /></div>
-            <div className="space-y-2"><Label>{t('faq.subheading')}</Label><Input value={props.subheading || ''} onChange={(e) => updateProp('subheading', e.target.value)} /></div>
-            <div className="space-y-2"><Label>{t('contactForm.submitButtonLabel')}</Label><Input value={props.submitLabel || t('contactForm.defaultSubmitLabel')} onChange={(e) => updateProp('submitLabel', e.target.value)} /></div>
-            <div className="space-y-2"><Label>{t('contactForm.successMessage')}</Label><Input value={props.successMessage || ''} onChange={(e) => updateProp('successMessage', e.target.value)} /></div>
+            <h4 className="text-body font-semibold text-neutral-900">{t('contactForm.heading')}</h4>
+            <div className="space-y-2"><Label>{t('ctaBanner.headingField')}</Label><Input aria-label={t('ctaBanner.headingField')} value={props.heading || ''} onChange={(e) => updateProp('heading', e.target.value)} /></div>
+            <div className="space-y-2"><Label>{t('faq.subheading')}</Label><Input aria-label={t('faq.subheading')} value={props.subheading || ''} onChange={(e) => updateProp('subheading', e.target.value)} /></div>
+            <div className="space-y-2"><Label>{t('contactForm.submitButtonLabel')}</Label><Input aria-label={t('contactForm.submitButtonLabel')} value={props.submitLabel || t('contactForm.defaultSubmitLabel')} onChange={(e) => updateProp('submitLabel', e.target.value)} /></div>
+            <div className="space-y-2"><Label>{t('contactForm.successMessage')}</Label><Input aria-label={t('contactForm.successMessage')} value={props.successMessage || ''} onChange={(e) => updateProp('successMessage', e.target.value)} /></div>
             <ColorPickerField label={t('faq.backgroundColor')} value={props.backgroundColor || '#FFFFFF' /* design-lint-ignore: page-builder default color */} onChange={(c) => updateProp('backgroundColor', c)} />
             <CampaignPicker
                 value={props.audienceId || ''}
@@ -5371,9 +5345,9 @@ const TeamSectionEditor = ({ component, pageId, updateComponent }: any) => {
 
     return (
         <div className="space-y-4">
-            <h4 className="text-sm font-medium">{t('team.heading')}</h4>
-            <div className="space-y-2"><Label>{t('stats.headerText')}</Label><Input value={props.headerText || ''} onChange={(e) => updateProp('headerText', e.target.value)} /></div>
-            <div className="space-y-2"><Label>{t('faq.subheading')}</Label><Input value={props.subheading || ''} onChange={(e) => updateProp('subheading', e.target.value)} /></div>
+            <h4 className="text-body font-semibold text-neutral-900">{t('team.heading')}</h4>
+            <div className="space-y-2"><Label>{t('stats.headerText')}</Label><Input aria-label={t('stats.headerText')} value={props.headerText || ''} onChange={(e) => updateProp('headerText', e.target.value)} /></div>
+            <div className="space-y-2"><Label>{t('faq.subheading')}</Label><Input aria-label={t('faq.subheading')} value={props.subheading || ''} onChange={(e) => updateProp('subheading', e.target.value)} /></div>
             <div className="space-y-2">
                 <Label>{t('columnLayout.columns')}</Label>
                 <select className="w-full rounded border px-3 py-2 text-sm" value={props.columns || 3} onChange={(e) => updateProp('columns', parseInt(e.target.value))}>
@@ -5392,7 +5366,7 @@ const TeamSectionEditor = ({ component, pageId, updateComponent }: any) => {
             <div className="border-t pt-4">
                 <div className="mb-3 flex items-center justify-between">
                     <Label>{t('team.membersCount', { count: props.members?.length || 0 })}</Label>
-                    <Button size="sm" onClick={addMember}><Plus className="me-1 size-3" />{t('actions.add')}</Button>
+                    <Button size="sm" onClick={addMember}><Plus className="size-3" />{t('actions.add')}</Button>
                 </div>
                 {props.members?.map((m: any, i: number) => (
                     <div key={i} className="mb-2 rounded border bg-gray-50 p-3">
@@ -5401,7 +5375,7 @@ const TeamSectionEditor = ({ component, pageId, updateComponent }: any) => {
                                 {expandedMember === i ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
                                 {m.name} — {m.role}
                             </button>
-                            <Button size="sm" variant="ghost" onClick={() => deleteMember(i)} className="size-7 p-0 text-red-600"><Trash2 className="size-3" /></Button>
+                            <Button title={actionName('delete')} size="sm" variant="ghost" onClick={() => deleteMember(i)} className="size-7 p-0 text-red-600"><Trash2 className="size-3" /></Button>
                         </div>
                         {expandedMember === i && (
                             <div className="mt-3 space-y-2 border-t pt-3">
@@ -5423,10 +5397,10 @@ const TeamSectionEditor = ({ component, pageId, updateComponent }: any) => {
 const AutoScrollControls = ({ props, updateProp }: { props: any; updateProp: (key: string, value: any) => void }) => {
     const { t } = useTranslation('managePagesPropertyPanel');
     return (
-        <div className="space-y-2 rounded border border-dashed border-gray-200 p-2">
+        <div className="space-y-2 rounded-lg border border-dashed border-neutral-300 p-2">
             <div className="flex items-center justify-between">
                 <Label className="text-xs">{t('autoScroll.label')}</Label>
-                <Switch checked={!!props.autoScroll} onCheckedChange={(c) => updateProp('autoScroll', c || undefined)} />
+                <Switch aria-label={t('autoScroll.label')} checked={!!props.autoScroll} onCheckedChange={(c) => updateProp('autoScroll', c || undefined)} />
             </div>
             {props.autoScroll && (
                 <div className="flex items-center gap-2">
@@ -5449,10 +5423,10 @@ const AutoScrollControls = ({ props, updateProp }: { props: any; updateProp: (ke
             {props.autoScroll && (
                 <div className="flex items-center justify-between">
                     <Label className="text-xs">{t('autoScroll.loop')}</Label>
-                    <Switch checked={!!props.autoScrollLoop} onCheckedChange={(c) => updateProp('autoScrollLoop', c || undefined)} />
+                    <Switch aria-label={t('autoScroll.loop')} checked={!!props.autoScrollLoop} onCheckedChange={(c) => updateProp('autoScrollLoop', c || undefined)} />
                 </div>
             )}
-            <p className="text-caption text-gray-400">
+            <p className="text-caption text-neutral-500">
                 {t('autoScroll.hint')} {props.autoScroll && t(props.autoScrollLoop ? 'autoScroll.loopOnHint' : 'autoScroll.loopOffHint')}
             </p>
         </div>
@@ -5510,7 +5484,7 @@ const BlogEditor = ({ component, pageId, updateComponent }: any) => {
     ];
     return (
         <div className="space-y-4">
-            <h4 className="text-sm font-medium">{t('blog.heading')}</h4>
+            <h4 className="text-body font-semibold text-neutral-900">{t('blog.heading')}</h4>
             <div className="space-y-2 rounded border bg-gray-50 p-3">
                 <p className="text-xs text-gray-600">{t('blog.managePostsHint')}</p>
                 {publishedHint && <p className="text-xs text-gray-500">{publishedHint}</p>}
@@ -5526,11 +5500,11 @@ const BlogEditor = ({ component, pageId, updateComponent }: any) => {
             </div>
             <div className="space-y-2">
                 <Label>{t('ctaBanner.headingField')}</Label>
-                <Input value={props.heading || ''} onChange={(e) => updateProp('heading', e.target.value)} />
+                <Input aria-label={t('ctaBanner.headingField')} value={props.heading || ''} onChange={(e) => updateProp('heading', e.target.value)} />
             </div>
             <div className="space-y-2">
                 <Label>{t('faq.subheading')}</Label>
-                <Textarea rows={2} value={props.subheading || ''} onChange={(e) => updateProp('subheading', e.target.value)} />
+                <Textarea aria-label={t('faq.subheading')} rows={2} value={props.subheading || ''} onChange={(e) => updateProp('subheading', e.target.value)} />
             </div>
             <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
@@ -5552,7 +5526,7 @@ const BlogEditor = ({ component, pageId, updateComponent }: any) => {
             </div>
             <div className="space-y-2">
                 <Label>{t('blog.pageSize')}</Label>
-                <Input
+                <Input aria-label={t('blog.pageSize')}
                     type="number"
                     min={1}
                     max={50}
@@ -5598,7 +5572,7 @@ const BlogEditor = ({ component, pageId, updateComponent }: any) => {
                             return (
                                 <div key={c} className="flex items-center justify-between">
                                     <Label className="text-xs">{c}</Label>
-                                    <Switch
+                                    <Switch aria-label={t('blog.excludeCategories')}
                                         checked={excluded.includes(c)}
                                         onCheckedChange={(on) =>
                                             updateProp(
@@ -5620,7 +5594,7 @@ const BlogEditor = ({ component, pageId, updateComponent }: any) => {
                 {toggles.map(([key, label]) => (
                     <div key={key} className="flex items-center justify-between">
                         <Label className="text-xs">{label}</Label>
-                        <Switch checked={props[key] !== false} onCheckedChange={(c) => updateProp(key, c)} />
+                        <Switch aria-label={label} checked={props[key] !== false} onCheckedChange={(c) => updateProp(key, c)} />
                     </div>
                 ))}
             </div>
@@ -5629,7 +5603,7 @@ const BlogEditor = ({ component, pageId, updateComponent }: any) => {
             <div className="space-y-1">
                 <div className="flex items-center justify-between">
                     <Label className="text-xs">{t('blog.allowLikes')}</Label>
-                    <Switch
+                    <Switch aria-label={t('blog.allowLikes')}
                         checked={props.allowLikes === true}
                         onCheckedChange={(c) => updateProp('allowLikes', c)}
                     />
@@ -5655,17 +5629,17 @@ const BlogEditor = ({ component, pageId, updateComponent }: any) => {
             </div>
             <div className="space-y-2">
                 <Label>{t('blog.readMoreLabel')}</Label>
-                <Input value={props.readMoreLabel || ''} onChange={(e) => updateProp('readMoreLabel', e.target.value)} />
+                <Input aria-label={t('blog.readMoreLabel')} value={props.readMoreLabel || ''} onChange={(e) => updateProp('readMoreLabel', e.target.value)} />
             </div>
             <div className="space-y-2">
                 <Label>{t('blog.backLabel')}</Label>
-                <Input value={props.backLabel || ''} onChange={(e) => updateProp('backLabel', e.target.value)} />
+                <Input aria-label={t('blog.backLabel')} value={props.backLabel || ''} onChange={(e) => updateProp('backLabel', e.target.value)} />
             </div>
             <div className="space-y-2">
                 <Label>{t('blog.emptyMessage')}</Label>
-                <Input value={props.emptyMessage || ''} onChange={(e) => updateProp('emptyMessage', e.target.value)} />
+                <Input aria-label={t('blog.emptyMessage')} value={props.emptyMessage || ''} onChange={(e) => updateProp('emptyMessage', e.target.value)} />
             </div>
-            <div className="space-y-2 rounded border border-dashed border-gray-200 p-2">
+            <div className="space-y-2 rounded-lg border border-dashed border-neutral-300 p-2">
                 <p className="text-caption font-medium text-gray-500">{t('blog.gateHeading')}</p>
                 <CampaignPicker
                     label={t('featureGrid.gateList')}
@@ -5673,10 +5647,10 @@ const BlogEditor = ({ component, pageId, updateComponent }: any) => {
                     onChange={(id, name) => updateComponent(pageId, component.id, { props: { ...props, gateAudienceId: id, gateAudienceName: name } })}
                 />
                 <Input value={props.gateTitle || ''} onChange={(e) => updateProp('gateTitle', e.target.value)} placeholder={t('blog.gateTitlePlaceholder')} />
-                <p className="text-caption text-gray-400">{t('blog.gateHint')}</p>
+                <p className="text-caption text-neutral-500">{t('blog.gateHint')}</p>
             </div>
             {otherSections.length > 0 && (
-                <div className="space-y-2 rounded border border-dashed border-gray-200 p-2">
+                <div className="space-y-2 rounded-lg border border-dashed border-neutral-300 p-2">
                     <p className="text-caption font-medium text-gray-500">{t('blog.articleSectionsHeading')}</p>
                     {otherSections.map((c) => (
                         <label key={c.id} className="flex items-center gap-2 text-xs">
@@ -5687,7 +5661,7 @@ const BlogEditor = ({ component, pageId, updateComponent }: any) => {
                             <span className={c.enabled === false ? 'text-gray-400 line-through' : ''}>{sectionName(c)}</span>
                         </label>
                     ))}
-                    <p className="text-caption text-gray-400">{t('blog.articleSectionsHint')}</p>
+                    <p className="text-caption text-neutral-500">{t('blog.articleSectionsHint')}</p>
                 </div>
             )}
             <ColorPickerField label={t('faq.backgroundColor')} value={props.backgroundColor || ''} onChange={(c) => updateProp('backgroundColor', c)} />
@@ -5713,19 +5687,19 @@ const AnnouncementFeedEditor = ({ component, pageId, updateComponent }: any) => 
 
     return (
         <div className="space-y-4">
-            <h4 className="text-sm font-medium">{t('announcement.heading')}</h4>
-            <div className="space-y-2"><Label>{t('stats.headerText')}</Label><Input value={props.headerText || ''} onChange={(e) => updateProp('headerText', e.target.value)} /></div>
+            <h4 className="text-body font-semibold text-neutral-900">{t('announcement.heading')}</h4>
+            <div className="space-y-2"><Label>{t('stats.headerText')}</Label><Input aria-label={t('stats.headerText')} value={props.headerText || ''} onChange={(e) => updateProp('headerText', e.target.value)} /></div>
             <div className="space-y-2"><Label>{t('ctaBanner.layout')}</Label>
                 <select className="w-full rounded border px-3 py-2 text-sm" value={props.layout || 'list'} onChange={(e) => updateProp('layout', e.target.value)}>
                     <option value="list">{t('announcement.layoutList')}</option><option value="grid">{optionLabel(t, 'grid')}</option>
                 </select>
             </div>
-            <div className="flex items-center justify-between"><Label>{t('announcement.showDate')}</Label><Switch checked={props.showDate ?? true} onCheckedChange={(c) => updateProp('showDate', c)} /></div>
-            <div className="flex items-center justify-between"><Label>{t('announcement.showTag')}</Label><Switch checked={props.showTag ?? true} onCheckedChange={(c) => updateProp('showTag', c)} /></div>
+            <div className="flex items-center justify-between"><Label>{t('announcement.showDate')}</Label><Switch aria-label={t('announcement.showDate')} checked={props.showDate ?? true} onCheckedChange={(c) => updateProp('showDate', c)} /></div>
+            <div className="flex items-center justify-between"><Label>{t('announcement.showTag')}</Label><Switch aria-label={t('announcement.showTag')} checked={props.showTag ?? true} onCheckedChange={(c) => updateProp('showTag', c)} /></div>
             <div className="border-t pt-4">
                 <div className="mb-3 flex items-center justify-between">
                     <Label>{t('announcement.announcementsCount', { count: props.announcements?.length || 0 })}</Label>
-                    <Button size="sm" onClick={addAnnouncement}><Plus className="me-1 size-3" />{t('actions.add')}</Button>
+                    <Button size="sm" onClick={addAnnouncement}><Plus className="size-3" />{t('actions.add')}</Button>
                 </div>
                 {props.announcements?.map((a: any, i: number) => (
                     <div key={i} className="mb-2 rounded border bg-gray-50 p-3">
@@ -5734,7 +5708,7 @@ const AnnouncementFeedEditor = ({ component, pageId, updateComponent }: any) => 
                                 {expandedItem === i ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
                                 {a.title}
                             </button>
-                            <Button size="sm" variant="ghost" onClick={() => deleteAnnouncement(i)} className="size-7 p-0 text-red-600"><Trash2 className="size-3" /></Button>
+                            <Button title={actionName('delete')} size="sm" variant="ghost" onClick={() => deleteAnnouncement(i)} className="size-7 p-0 text-red-600"><Trash2 className="size-3" /></Button>
                         </div>
                         {expandedItem === i && (
                             <div className="mt-3 space-y-2 border-t pt-3">
@@ -5768,25 +5742,25 @@ const ImageGalleryEditor = ({ component, pageId, updateComponent }: any) => {
 
     return (
         <div className="space-y-4">
-            <h4 className="text-sm font-medium">{t('imageGallery.heading')}</h4>
-            <div className="space-y-2"><Label>{t('stats.headerText')}</Label><Input value={props.headerText || ''} onChange={(e) => updateProp('headerText', e.target.value)} /></div>
+            <h4 className="text-body font-semibold text-neutral-900">{t('imageGallery.heading')}</h4>
+            <div className="space-y-2"><Label>{t('stats.headerText')}</Label><Input aria-label={t('stats.headerText')} value={props.headerText || ''} onChange={(e) => updateProp('headerText', e.target.value)} /></div>
             <div className="space-y-2">
                 <Label>{t('columnLayout.columns')}</Label>
                 <select className="w-full rounded border px-3 py-2 text-sm" value={props.columns || 3} onChange={(e) => updateProp('columns', parseInt(e.target.value))}>
                     <option value={2}>2</option><option value={3}>3</option><option value={4}>4</option>
                 </select>
             </div>
-            <div className="flex items-center justify-between"><Label>{t('imageGallery.showCaptions')}</Label><Switch checked={props.showCaptions || false} onCheckedChange={(c) => updateProp('showCaptions', c)} /></div>
+            <div className="flex items-center justify-between"><Label>{t('imageGallery.showCaptions')}</Label><Switch aria-label={t('imageGallery.showCaptions')} checked={props.showCaptions || false} onCheckedChange={(c) => updateProp('showCaptions', c)} /></div>
             <div className="border-t pt-4">
                 <div className="mb-3 flex items-center justify-between">
                     <Label>{t('imageGallery.imagesCount', { count: props.images?.length || 0 })}</Label>
-                    <Button size="sm" onClick={addImage}><Plus className="me-1 size-3" />{t('imageGallery.addImage')}</Button>
+                    <Button size="sm" onClick={addImage}><Plus className="size-3" />{t('imageGallery.addImage')}</Button>
                 </div>
                 {props.images?.map((img: any, i: number) => (
                     <div key={i} className="mb-2 space-y-2 rounded border bg-gray-50 p-3">
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-medium">{t('imageGallery.imageN', { n: i + 1 })}</span>
-                            <Button size="sm" variant="ghost" onClick={() => deleteImage(i)} className="size-6 p-0 text-red-600"><Trash2 className="size-3" /></Button>
+                            <Button title={actionName('delete')} size="sm" variant="ghost" onClick={() => deleteImage(i)} className="size-6 p-0 text-red-600"><Trash2 className="size-3" /></Button>
                         </div>
                         <ImageUploadField slot="gallery" label={t('hero.imageField')} value={img.src || ''} onChange={(url) => updateImage(i, 'src', url)} aiKind="photo" />
                         <Input placeholder={t('hero.altTextPlaceholder')} value={img.alt || ''} onChange={(e) => updateImage(i, 'alt', e.target.value)} />
@@ -5876,19 +5850,19 @@ const LeadFormEditor = ({ component, pageId, updateComponent }: any) => {
                 onChange={(id, name) => updateComponent(pageId, component.id, { props: { ...props, audienceId: id, audienceName: name } })}
             />
             <div>
-                <Label className="text-xs">{t('header.title')}</Label>
+                <Label className="text-caption text-neutral-600">{t('header.title')}</Label>
                 <Input className="mt-1" value={props.title || ''} onChange={(e) => updateProp('title', e.target.value)} placeholder={t('leadForm.titlePlaceholder')} />
             </div>
             <div>
-                <Label className="text-xs">{t('leadForm.subtitle')}</Label>
-                <Textarea className="mt-1" rows={2} value={props.subtitle || ''} onChange={(e) => updateProp('subtitle', e.target.value)} />
+                <Label className="text-caption text-neutral-600">{t('leadForm.subtitle')}</Label>
+                <Textarea aria-label={t('leadForm.subtitle')} className="mt-1" rows={2} value={props.subtitle || ''} onChange={(e) => updateProp('subtitle', e.target.value)} />
             </div>
             <div>
-                <Label className="text-xs">{t('leadForm.submitButtonLabel')}</Label>
+                <Label className="text-caption text-neutral-600">{t('leadForm.submitButtonLabel')}</Label>
                 <Input className="mt-1" value={props.submitLabel || ''} onChange={(e) => updateProp('submitLabel', e.target.value)} placeholder={t('leadForm.submitPlaceholder')} />
             </div>
             <div>
-                <Label className="text-xs">{t('contactForm.successMessage')}</Label>
+                <Label className="text-caption text-neutral-600">{t('contactForm.successMessage')}</Label>
                 <Input className="mt-1" value={props.successMessage || ''} onChange={(e) => updateProp('successMessage', e.target.value)} placeholder={t('leadForm.successMessagePlaceholder')} />
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -5897,7 +5871,7 @@ const LeadFormEditor = ({ component, pageId, updateComponent }: any) => {
                     <div className="mt-1 flex gap-1">
                         {(['card', 'bare'] as const).map((v) => (
                             <button key={v} onClick={() => updateProp('layout', v)}
-                                className={`rounded px-2.5 py-1 text-caption font-medium capitalize ${(props.layout || 'card') === v ? 'bg-primary-100 text-primary-500' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, v)}</button>
+                                className={`rounded px-2.5 py-1 text-caption font-medium capitalize ${(props.layout || 'card') === v ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, v)}</button>
                         ))}
                     </div>
                 </div>
@@ -5906,7 +5880,7 @@ const LeadFormEditor = ({ component, pageId, updateComponent }: any) => {
                     <div className="mt-1 flex gap-1">
                         {(['center', 'left'] as const).map((v) => (
                             <button key={v} onClick={() => updateProp('align', v)}
-                                className={`rounded px-2.5 py-1 text-caption font-medium capitalize ${(props.align || 'center') === v ? 'bg-primary-100 text-primary-500' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, v)}</button>
+                                className={`rounded px-2.5 py-1 text-caption font-medium capitalize ${(props.align || 'center') === v ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, v)}</button>
                         ))}
                     </div>
                 </div>
@@ -5917,7 +5891,7 @@ const LeadFormEditor = ({ component, pageId, updateComponent }: any) => {
                     <div className="mt-1 flex gap-1">
                         {([1, 2] as const).map((v) => (
                             <button key={v} onClick={() => updateProp('columns', v)}
-                                className={`rounded px-2.5 py-1 text-caption font-medium ${(props.columns || 1) === v ? 'bg-primary-100 text-primary-500' : 'bg-gray-100 text-gray-600'}`}>{v}</button>
+                                className={`rounded px-2.5 py-1 text-caption font-medium ${(props.columns || 1) === v ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{v}</button>
                         ))}
                     </div>
                 </div>
@@ -5935,7 +5909,7 @@ const LeadFormEditor = ({ component, pageId, updateComponent }: any) => {
                     <div className="mt-1 flex gap-1">
                         {(['inline', 'popup'] as const).map((v) => (
                             <button key={v} onClick={() => updateProp('successDisplay', v)}
-                                className={`rounded px-2.5 py-1 text-caption font-medium capitalize ${(props.successDisplay || 'inline') === v ? 'bg-primary-100 text-primary-500' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, v)}</button>
+                                className={`rounded px-2.5 py-1 text-caption font-medium capitalize ${(props.successDisplay || 'inline') === v ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, v)}</button>
                         ))}
                     </div>
                 </div>
@@ -5972,7 +5946,7 @@ const ProductPageOfferEditor = ({ component, pageId, updateComponent }: any) => 
             </div>
 
             <div>
-                <Label className="text-xs">{t('productPageOffer.productPage')}</Label>
+                <Label className="text-caption text-neutral-600">{t('productPageOffer.productPage')}</Label>
                 <select
                     className="mt-1 w-full rounded border px-2 py-1.5 text-xs"
                     value={props.productPageCode || ''}
@@ -6000,41 +5974,41 @@ const ProductPageOfferEditor = ({ component, pageId, updateComponent }: any) => 
                     </p>
                 )}
                 {selected && (
-                    <p className="mt-1 text-caption text-gray-400">
+                    <p className="mt-1 text-caption text-neutral-500">
                         {t('productPageOffer.coursesWillRender', { count: selected.mappings?.filter((m: any) => (m.status ?? 'ACTIVE') === 'ACTIVE').length ?? 0 })}
                     </p>
                 )}
                 {!isLoading && (pages || []).length === 0 && (
-                    <p className="mt-1 text-caption text-gray-400">
+                    <p className="mt-1 text-caption text-neutral-500">
                         {t('productPageOffer.noProductPages')}
                     </p>
                 )}
             </div>
 
             <div>
-                <Label className="text-xs">{t('header.title')}</Label>
+                <Label className="text-caption text-neutral-600">{t('header.title')}</Label>
                 <Input className="mt-1" value={props.title || ''} onChange={(e) => updateProp('title', e.target.value)} placeholder={t('productPageOffer.titlePlaceholder')} />
             </div>
             <div>
-                <Label className="text-xs">{t('leadForm.subtitle')}</Label>
+                <Label className="text-caption text-neutral-600">{t('leadForm.subtitle')}</Label>
                 <Textarea className="mt-1" rows={2} value={props.subtitle || ''} onChange={(e) => updateProp('subtitle', e.target.value)} placeholder={t('productPageOffer.subtitlePlaceholder')} />
             </div>
             {/* Checkout mode. This is the one setting that changes what the
                 card's main button DOES, so it sits above the label fields that
                 depend on it rather than in the cosmetic groups further down. */}
-            <div className="space-y-3 rounded border border-dashed border-gray-200 p-2">
+            <div className="space-y-3 rounded-lg border border-dashed border-neutral-300 p-2">
                 <p className="text-caption font-medium text-gray-500">
                     {t('productPageOffer.checkoutModeSectionTitle')}
                 </p>
 
                 <div className="flex items-center justify-between gap-3">
                     <Label className="text-xs">{t('productPageOffer.checkoutModeToggleLabel')}</Label>
-                    <Switch
+                    <Switch aria-label={t('productPageOffer.checkoutModeToggleLabel')}
                         checked={!!props.enableCart}
                         onCheckedChange={(c) => updateProp('enableCart', c)}
                     />
                 </div>
-                <p className="-mt-1 text-caption text-gray-400">
+                <p className="-mt-1 text-caption text-neutral-500">
                     {props.enableCart
                         ? t('productPageOffer.checkoutModeCartHint')
                         : t('productPageOffer.checkoutModeSingleHint')}
@@ -6043,7 +6017,7 @@ const ProductPageOfferEditor = ({ component, pageId, updateComponent }: any) => 
                 {props.enableCart ? (
                     <>
                         <div>
-                            <Label className="text-xs">{t('productPageOffer.cartCtaLabelField')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('productPageOffer.cartCtaLabelField')}</Label>
                             <Input
                                 className="mt-1"
                                 value={props.cartCtaLabel || ''}
@@ -6052,21 +6026,21 @@ const ProductPageOfferEditor = ({ component, pageId, updateComponent }: any) => 
                             />
                         </div>
                         <div>
-                            <Label className="text-xs">{t('productPageOffer.checkoutCtaLabelField')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('productPageOffer.checkoutCtaLabelField')}</Label>
                             <Input
                                 className="mt-1"
                                 value={props.checkoutCtaLabel || ''}
                                 onChange={(e) => updateProp('checkoutCtaLabel', e.target.value)}
                                 placeholder={t('productPageOffer.checkoutCtaPlaceholder')}
                             />
-                            <p className="mt-1 text-caption text-gray-400">
+                            <p className="mt-1 text-caption text-neutral-500">
                                 {t('productPageOffer.checkoutCtaHint')}
                             </p>
                         </div>
                     </>
                 ) : (
                     <div>
-                        <Label className="text-xs">{t('productPageOffer.buttonLabel')}</Label>
+                        <Label className="text-caption text-neutral-600">{t('productPageOffer.buttonLabel')}</Label>
                         <Input
                             className="mt-1"
                             value={props.ctaLabel || ''}
@@ -6079,16 +6053,16 @@ const ProductPageOfferEditor = ({ component, pageId, updateComponent }: any) => 
 
             <div className="flex items-center justify-between">
                 <Label className="text-xs">{t('productPageOffer.viewCourseButtonToggle')}</Label>
-                <Switch
+                <Switch aria-label={t('productPageOffer.viewCourseButtonToggle')}
                     checked={props.showViewCourse !== false}
                     onCheckedChange={(c) => updateProp('showViewCourse', c)}
                 />
             </div>
             {props.showViewCourse !== false && (
                 <div>
-                    <Label className="text-xs">{t('productPageOffer.viewCourseLabelField')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('productPageOffer.viewCourseLabelField')}</Label>
                     <Input className="mt-1" value={props.viewCourseLabel || ''} onChange={(e) => updateProp('viewCourseLabel', e.target.value)} placeholder={t('productPageOffer.viewCoursePlaceholder')} />
-                    <p className="mt-1 text-caption text-gray-400">
+                    <p className="mt-1 text-caption text-neutral-500">
                         {t('productPageOffer.viewCourseHint')}
                     </p>
                 </div>
@@ -6102,7 +6076,7 @@ const ProductPageOfferEditor = ({ component, pageId, updateComponent }: any) => 
                             <button
                                 key={value}
                                 onClick={() => updateProp('align', value)}
-                                className={`rounded px-2.5 py-1 text-caption font-medium ${(props.align || 'center') === value ? 'bg-primary-100 text-primary-500' : 'bg-gray-100 text-gray-600'}`}
+                                className={`rounded px-2.5 py-1 text-caption font-medium ${(props.align || 'center') === value ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}
                             >
                                 {optionLabel(t, value)}
                             </button>
@@ -6119,7 +6093,7 @@ const ProductPageOfferEditor = ({ component, pageId, updateComponent }: any) => 
                             <button
                                 key={value}
                                 onClick={() => updateProp('headerScale', value)}
-                                className={`rounded px-2.5 py-1 text-caption font-medium ${(props.headerScale || 'lg') === value ? 'bg-primary-100 text-primary-500' : 'bg-gray-100 text-gray-600'}`}
+                                className={`rounded px-2.5 py-1 text-caption font-medium ${(props.headerScale || 'lg') === value ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}
                             >
                                 {label}
                             </button>
@@ -6130,11 +6104,11 @@ const ProductPageOfferEditor = ({ component, pageId, updateComponent }: any) => 
 
             <div className="flex items-center justify-between">
                 <Label className="text-xs">{t('productPageOffer.seeAllToggle')}</Label>
-                <Switch checked={!!props.showViewAll} onCheckedChange={(c) => updateProp('showViewAll', c)} />
+                <Switch aria-label={t('productPageOffer.seeAllToggle')} checked={!!props.showViewAll} onCheckedChange={(c) => updateProp('showViewAll', c)} />
             </div>
             {props.showViewAll && (
                 <div>
-                    <Label className="text-xs">{t('productPageOffer.linkLabel')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('productPageOffer.linkLabel')}</Label>
                     <Input className="mt-1" value={props.viewAllLabel || ''} onChange={(e) => updateProp('viewAllLabel', e.target.value)} placeholder={t('productPageOffer.seeAllPlaceholder')} />
                 </div>
             )}
@@ -6150,14 +6124,14 @@ const ProductPageOfferEditor = ({ component, pageId, updateComponent }: any) => 
                             key={value}
                             onClick={() => updateProp('layout', value)}
                             title={hint}
-                            className={`rounded px-2 py-1.5 text-caption font-medium ${(props.layout || 'grid') === value ? 'bg-primary-100 text-primary-500' : 'bg-gray-100 text-gray-600'}`}
+                            className={`rounded px-2 py-1.5 text-caption font-medium ${(props.layout || 'grid') === value ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}
                         >
                             {label}
                         </button>
                     ))}
                 </div>
                 {(props.layout || 'grid') === 'carousel' && (
-                    <p className="mt-1 text-caption text-gray-400">
+                    <p className="mt-1 text-caption text-neutral-500">
                         {t('productPageOffer.carouselDescription')}
                     </p>
                 )}
@@ -6168,12 +6142,12 @@ const ProductPageOfferEditor = ({ component, pageId, updateComponent }: any) => 
                 <div className="mt-1 flex gap-1">
                     {[2, 3, 4].map((c) => (
                         <button key={c} onClick={() => updateProp('columns', c)}
-                            className={`rounded px-3 py-1 text-caption font-medium ${(props.columns || 3) === c ? 'bg-primary-100 text-primary-500' : 'bg-gray-100 text-gray-600'}`}>{c}</button>
+                            className={`rounded px-3 py-1 text-caption font-medium ${(props.columns || 3) === c ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{c}</button>
                     ))}
                 </div>
             </div>
 
-            <div className="space-y-3 rounded border border-dashed border-gray-200 p-2">
+            <div className="space-y-3 rounded-lg border border-dashed border-neutral-300 p-2">
                 <p className="text-caption font-medium text-gray-500">{t('productPageOffer.browsing')}</p>
 
                 <div>
@@ -6183,13 +6157,13 @@ const ProductPageOfferEditor = ({ component, pageId, updateComponent }: any) => 
                             <button
                                 key={n}
                                 onClick={() => updateProp('pageSize', n)}
-                                className={`rounded px-2.5 py-1 text-caption font-medium ${(props.pageSize ?? 9) === n ? 'bg-primary-100 text-primary-500' : 'bg-gray-100 text-gray-600'}`}
+                                className={`rounded px-2.5 py-1 text-caption font-medium ${(props.pageSize ?? 9) === n ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}
                             >
                                 {n === 0 ? t('options.all') : n}
                             </button>
                         ))}
                     </div>
-                    <p className="mt-1 text-caption text-gray-400">
+                    <p className="mt-1 text-caption text-neutral-500">
                         {(props.pageSize ?? 9) === 0
                             ? t('productPageOffer.pageSizeAllHint')
                             : t('productPageOffer.pageSizePagedHint')}
@@ -6204,13 +6178,13 @@ const ProductPageOfferEditor = ({ component, pageId, updateComponent }: any) => 
                                 <button
                                     key={n}
                                     onClick={() => updateProp('railMaxCards', n)}
-                                    className={`rounded px-2.5 py-1 text-caption font-medium ${(props.railMaxCards ?? 12) === n ? 'bg-primary-100 text-primary-500' : 'bg-gray-100 text-gray-600'}`}
+                                    className={`rounded px-2.5 py-1 text-caption font-medium ${(props.railMaxCards ?? 12) === n ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}
                                 >
                                     {n === 0 ? t('options.all') : n}
                                 </button>
                             ))}
                         </div>
-                        <p className="mt-1 text-caption text-gray-400">
+                        <p className="mt-1 text-caption text-neutral-500">
                             {(props.railMaxCards ?? 12) === 0
                                 ? t('productPageOffer.railAllHint')
                                 : t('productPageOffer.railCappedHint')}
@@ -6222,9 +6196,9 @@ const ProductPageOfferEditor = ({ component, pageId, updateComponent }: any) => 
 
                 <div className="flex items-center justify-between">
                     <Label className="text-xs">{t('productPageOffer.searchBox')}</Label>
-                    <Switch checked={props.showSearch !== false} onCheckedChange={(c) => updateProp('showSearch', c)} />
+                    <Switch aria-label={t('productPageOffer.searchBox')} checked={props.showSearch !== false} onCheckedChange={(c) => updateProp('showSearch', c)} />
                 </div>
-                <p className="-mt-1 text-caption text-gray-400">
+                <p className="-mt-1 text-caption text-neutral-500">
                     {t('productPageOffer.searchBoxHint')}
                 </p>
 
@@ -6234,12 +6208,12 @@ const ProductPageOfferEditor = ({ component, pageId, updateComponent }: any) => 
                     <>
                         <div className="flex items-center justify-between">
                             <Label className="text-xs">{t('productPageOffer.scrollInsideSection')}</Label>
-                            <Switch checked={!!props.scrollable} onCheckedChange={(c) => updateProp('scrollable', c)} />
+                            <Switch aria-label={t('productPageOffer.scrollInsideSection')} checked={!!props.scrollable} onCheckedChange={(c) => updateProp('scrollable', c)} />
                         </div>
                         {props.scrollable && (
                             <div>
-                                <Label className="text-xs">{t('productPageOffer.maxHeightPx')}</Label>
-                                <Input
+                                <Label className="text-caption text-neutral-600">{t('productPageOffer.maxHeightPx')}</Label>
+                                <Input aria-label={t('productPageOffer.maxHeightPx')}
                                     className="mt-1"
                                     type="number"
                                     min={240}
@@ -6253,7 +6227,7 @@ const ProductPageOfferEditor = ({ component, pageId, updateComponent }: any) => 
                 )}
             </div>
 
-            <div className="space-y-2 rounded border border-dashed border-gray-200 p-2">
+            <div className="space-y-2 rounded-lg border border-dashed border-neutral-300 p-2">
                 <p className="text-caption font-medium text-gray-500">{t('productPageOffer.showOnEachCard')}</p>
                 {([
                     ['showImage', t('productPageOffer.previewImage')],
@@ -6264,7 +6238,7 @@ const ProductPageOfferEditor = ({ component, pageId, updateComponent }: any) => 
                 ] as const).map(([key, label]) => (
                     <div key={key} className="flex items-center justify-between">
                         <Label className="text-xs">{label}</Label>
-                        <Switch checked={props[key] !== false} onCheckedChange={(c) => updateProp(key, c)} />
+                        <Switch aria-label={label} checked={props[key] !== false} onCheckedChange={(c) => updateProp(key, c)} />
                     </div>
                 ))}
             </div>
@@ -6314,7 +6288,7 @@ const ProductCourseGridEditor = ({ component, pageId, updateComponent }: any) =>
             </Button>
 
             <div>
-                <Label className="text-xs">{t('header.title')}</Label>
+                <Label className="text-caption text-neutral-600">{t('header.title')}</Label>
                 <Input className="mt-1" value={props.title || ''} onChange={(e) => updateProp('title', e.target.value)} placeholder={t('productCourseGrid.titlePlaceholder')} />
             </div>
 
@@ -6323,12 +6297,12 @@ const ProductCourseGridEditor = ({ component, pageId, updateComponent }: any) =>
                 <div className="mt-1 flex gap-1">
                     {[2, 3, 4].map((c) => (
                         <button key={c} onClick={() => updateProp('columns', c)}
-                            className={`rounded px-3 py-1 text-caption font-medium ${(props.columns || 3) === c ? 'bg-primary-100 text-primary-500' : 'bg-gray-100 text-gray-600'}`}>{c}</button>
+                            className={`rounded px-3 py-1 text-caption font-medium ${(props.columns || 3) === c ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{c}</button>
                     ))}
                 </div>
             </div>
 
-            <div className="space-y-2 rounded border border-dashed border-gray-200 p-2">
+            <div className="space-y-2 rounded-lg border border-dashed border-neutral-300 p-2">
                 {([
                     ['showFilters', t('productCourseGrid.filtersSidebar')],
                     ['showPrice', t('productCourseGrid.price')],
@@ -6336,7 +6310,7 @@ const ProductCourseGridEditor = ({ component, pageId, updateComponent }: any) =>
                 ] as const).map(([key, label]) => (
                     <div key={key} className="flex items-center justify-between">
                         <Label className="text-xs">{label}</Label>
-                        <Switch checked={props[key] !== false} onCheckedChange={(c) => updateProp(key, c)} />
+                        <Switch aria-label={label} checked={props[key] !== false} onCheckedChange={(c) => updateProp(key, c)} />
                     </div>
                 ))}
             </div>
@@ -6388,7 +6362,7 @@ const InviteLinkPicker = ({ value, onChange }: { value: string; onChange: (v: st
         enabled: !!instituteId,
     });
 
-    if (isLoading) return <p className="text-caption text-gray-400">Loading invite links…</p>;
+    if (isLoading) return <p className="text-caption text-neutral-500">Loading invite links…</p>;
     if (isError) return <p className="text-caption text-danger-600">Could not load invite links.</p>;
     if (!data?.length) {
         return (
@@ -6408,12 +6382,12 @@ const InviteLinkPicker = ({ value, onChange }: { value: string; onChange: (v: st
                         onClick={() => onChange(url)}
                         className={`block w-full rounded border p-1.5 text-start text-caption ${
                             value === url
-                                ? 'border-primary-400 bg-primary-50 text-primary-500'
+                                ? 'border-primary-300 bg-primary-50 text-primary-700'
                                 : 'border-gray-200 text-gray-600 hover:border-gray-300'
                         }`}
                     >
                         <span className="block font-medium">{inv.name || inv.invite_code}</span>
-                        <span className="font-mono text-gray-400">{inv.invite_code}</span>
+                        <span className="font-mono text-neutral-500">{inv.invite_code}</span>
                     </button>
                 );
             })}
@@ -6527,7 +6501,7 @@ const HtmlLinkRowEditor = ({
             <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                     <p className="truncate text-caption font-medium text-gray-700">{row.label}</p>
-                    <p className="truncate text-caption text-gray-400">
+                    <p className="truncate text-caption text-neutral-500">
                         {summary}
                         {pageMissing && <span className="ms-1.5 text-warning-700">— page doesn&apos;t exist</span>}
                         {leadUnbound && <span className="ms-1.5 text-warning-700">— no campaign chosen</span>}
@@ -6539,48 +6513,27 @@ const HtmlLinkRowEditor = ({
             </div>
             {editing && (
                 <div className="mt-2 space-y-2 border-t pt-2">
-                    <div className="flex flex-wrap gap-1">
-                        {(Object.keys(HTML_LINK_KIND_LABELS) as HtmlLinkKind[]).map((k) => (
-                            <button
-                                key={k}
-                                onClick={() => { setKind(k); setValue(''); }}
-                                className={`rounded-full border px-2.5 py-0.5 text-caption ${
-                                    kind === k ? 'border-primary-400 bg-primary-50 text-primary-500' : 'border-gray-200 text-gray-600'
-                                }`}
-                            >
-                                {HTML_LINK_KIND_LABELS[k]}
-                            </button>
-                        ))}
-                    </div>
+                    <Segmented
+                        size="small"
+                        value={kind}
+                        onChange={(k) => { setKind(k); setValue(''); }}
+                        options={(Object.keys(HTML_LINK_KIND_LABELS) as HtmlLinkKind[]).map((k) => ({ value: k, label: HTML_LINK_KIND_LABELS[k] }))}
+                    />
                     {kind === 'page' && (
-                        <div className="flex flex-wrap gap-1">
-                            {pages.map((pg) => (
-                                <button
-                                    key={pg.route}
-                                    onClick={() => setValue(pg.route)}
-                                    className={`rounded border px-2 py-0.5 text-caption ${
-                                        value === pg.route ? 'border-primary-400 bg-primary-50 text-primary-500' : 'border-gray-200 text-gray-600'
-                                    }`}
-                                >
-                                    {pg.title || pg.route || 'home'}
-                                </button>
-                            ))}
-                        </div>
+                        <Segmented
+                            size="small"
+                            value={value}
+                            onChange={setValue}
+                            options={pages.map((pg) => ({ value: pg.route, label: pg.title || pg.route || 'home' }))}
+                        />
                     )}
                     {kind === 'section' && (
-                        <div className="flex flex-wrap gap-1">
-                            {sectionIds.map((sid) => (
-                                <button
-                                    key={sid}
-                                    onClick={() => setValue(sid)}
-                                    className={`rounded border px-2 py-0.5 font-mono text-caption ${
-                                        value === sid ? 'border-primary-400 bg-primary-50 text-primary-500' : 'border-gray-200 text-gray-600'
-                                    }`}
-                                >
-                                    #{sid}
-                                </button>
-                            ))}
-                        </div>
+                        <Segmented
+                            size="small"
+                            value={value}
+                            onChange={setValue}
+                            options={sectionIds.map((sid) => ({ value: sid, label: <>#{sid}</> }))}
+                        />
                     )}
                     {kind === 'url' && (
                         <Input
@@ -6718,14 +6671,14 @@ const HtmlPageEditor = ({ component, pageId, updateComponent }: any) => {
                         });
                     }}
                 >
-                    <Copy className="me-1.5 size-3.5" />
+                    <Copy className="size-3.5" />
                     {t('htmlPage.aiCopyPrompt')}
                 </Button>
-                <p className="mt-1.5 text-caption text-gray-400">{t('htmlPage.aiPromptHint')}</p>
+                <p className="mt-1.5 text-caption text-neutral-500">{t('htmlPage.aiPromptHint')}</p>
             </details>
 
             <div>
-                <Label className="text-xs">{t('htmlPage.html')}</Label>
+                <Label className="text-caption text-neutral-600">{t('htmlPage.html')}</Label>
                 <Textarea
                     value={props.html || ''}
                     onChange={(e) => updateProp('html', e.target.value)}
@@ -6735,7 +6688,7 @@ const HtmlPageEditor = ({ component, pageId, updateComponent }: any) => {
                 />
             </div>
             <div>
-                <Label className="text-xs">{t('htmlPage.css')}</Label>
+                <Label className="text-caption text-neutral-600">{t('htmlPage.css')}</Label>
                 <Textarea
                     value={props.css || ''}
                     onChange={(e) => updateProp('css', e.target.value)}
@@ -6743,14 +6696,14 @@ const HtmlPageEditor = ({ component, pageId, updateComponent }: any) => {
                     className="mt-1 font-mono text-caption"
                     placeholder=".hero { background: var(--catalogue-bg); }"
                 />
-                <p className="mt-1 text-caption text-gray-400">
+                <p className="mt-1 text-caption text-neutral-500">
                     {t('htmlPage.cssSharedHint')}
                 </p>
             </div>
             {linkRows.length > 0 && (
                 <div>
                     <Label className="text-xs">Buttons &amp; links on this page ({linkRows.length})</Label>
-                    <p className="mb-2 mt-0.5 text-caption text-gray-400">
+                    <p className="mb-2 mt-0.5 text-caption text-neutral-500">
                         Point each one at a page, a section, a lead form, or any web address — no
                         HTML editing needed.
                     </p>
@@ -6815,13 +6768,13 @@ const HtmlBlockEditor = ({ component, pageId, updateComponent }: any) => {
                     <p className="mt-1 rounded border border-gray-200 bg-white p-2 text-caption text-gray-600">
                         {props.prompt}
                     </p>
-                    <p className="mt-1 text-caption text-gray-400">
+                    <p className="mt-1 text-caption text-neutral-500">
                         {t('htmlBlock.aiSectionBriefTip')}
                     </p>
                 </div>
             )}
             <div>
-                <Label className="text-xs">{t('htmlPage.html')}</Label>
+                <Label className="text-caption text-neutral-600">{t('htmlPage.html')}</Label>
                 <Textarea
                     value={props.html || ''}
                     onChange={(e) => updateProp('html', e.target.value)}
@@ -6831,7 +6784,7 @@ const HtmlBlockEditor = ({ component, pageId, updateComponent }: any) => {
                 />
             </div>
             <div>
-                <Label className="text-xs">{t('htmlBlock.cssScoped')}</Label>
+                <Label className="text-caption text-neutral-600">{t('htmlBlock.cssScoped')}</Label>
                 <Textarea
                     value={props.css || ''}
                     onChange={(e) => updateProp('css', e.target.value)}
@@ -6884,37 +6837,36 @@ const CourseShowcaseEditor = ({ component, pageId, updateComponent }: any) => {
     return (
         <div className="space-y-4">
             <div className="space-y-2">
-                <Label className="text-xs">Title</Label>
+                <Label className="text-caption text-neutral-600">Title</Label>
                 <Input value={props.title || ''} placeholder="Hot right now"
                     onChange={(e) => updateProp('title', e.target.value)} />
             </div>
             <div className="space-y-2">
-                <Label className="text-xs">Subtitle</Label>
+                <Label className="text-caption text-neutral-600">Subtitle</Label>
                 <Input value={props.subtitle || ''} placeholder="Optional line under the title"
                     onChange={(e) => updateProp('subtitle', e.target.value)} />
             </div>
 
             <div>
-                <Label className="text-xs">Which {coursesLower}</Label>
-                <div className="mt-1 flex flex-wrap gap-1">
-                    {SOURCES.map((s) => (
-                        <button key={s.id} onClick={() => updateProp('source', s.id)}
-                            className={`rounded px-2.5 py-1 text-caption font-medium ${source === s.id ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
-                            {s.label}
-                        </button>
-                    ))}
-                </div>
-                <p className="mt-1 text-caption text-gray-400">
+                <Label className="text-caption text-neutral-600">Which {coursesLower}</Label>
+                <Segmented
+                    size="small"
+                    className="mt-1"
+                    value={source}
+                    onChange={(value) => updateProp('source', value)}
+                    options={SOURCES.map((s) => ({ value: s.id, label: s.label }))}
+                />
+                <p className="mt-1 text-caption text-neutral-500">
                     {SOURCES.find((s) => s.id === source)?.hint}
                 </p>
             </div>
 
             {source === 'tag' && (
                 <div className="space-y-2">
-                    <Label className="text-xs">Tag</Label>
+                    <Label className="text-caption text-neutral-600">Tag</Label>
                     <Input value={props.tag || ''} placeholder="e.g. 2 year old"
                         onChange={(e) => updateProp('tag', e.target.value)} />
-                    <p className="text-caption text-gray-400">
+                    <p className="text-caption text-neutral-500">
                         Must match the {courseLower}&apos;s tag exactly (capitalisation is ignored).
                     </p>
                 </div>
@@ -6988,7 +6940,7 @@ const CourseShowcaseEditor = ({ component, pageId, updateComponent }: any) => {
                                                 props: { ...props, courseIds: ids, courseBadges: nextBadges },
                                             });
                                         }}
-                                        className="rounded px-2 text-caption text-gray-400 hover:bg-gray-100 hover:text-gray-600">
+                                        className="rounded px-2 text-caption text-neutral-500 hover:bg-gray-100 hover:text-gray-600">
                                         Remove
                                     </button>
                                 </div>
@@ -7014,7 +6966,7 @@ const CourseShowcaseEditor = ({ component, pageId, updateComponent }: any) => {
                         onClick={() => updateProp('courseIds', [...(props.courseIds || []), ''])}>
                         Add a {courseLower}
                     </Button>
-                    <p className="text-caption text-gray-400">
+                    <p className="text-caption text-neutral-500">
                         Shown in this order. A per-{courseLower} ribbon overrides the section ribbon
                         below.
                     </p>
@@ -7026,7 +6978,7 @@ const CourseShowcaseEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="mt-1 flex flex-wrap gap-1">
                     {[2, 3, 4, 6, 8].map((n) => (
                         <button key={n} onClick={() => updateProp('limit', n)}
-                            className={`rounded px-2.5 py-1 text-caption font-medium ${(props.limit || 3) === n ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>{n}</button>
+                            className={`rounded px-2.5 py-1 text-caption font-medium ${(props.limit || 3) === n ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>{n}</button>
                     ))}
                 </div>
             </div>
@@ -7036,14 +6988,14 @@ const CourseShowcaseEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="mt-1 flex flex-wrap gap-1">
                     {[{ id: 'row', label: '3 across' }, { id: 'grid', label: '4 across' }].map((l) => (
                         <button key={l.id} onClick={() => updateProp('layout', l.id)}
-                            className={`rounded px-2.5 py-1 text-caption font-medium ${(props.layout || 'row') === l.id ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>{l.label}</button>
+                            className={`rounded px-2.5 py-1 text-caption font-medium ${(props.layout || 'row') === l.id ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>{l.label}</button>
                     ))}
                 </div>
             </div>
 
             <div className="border-t border-gray-100 pt-4">
                 <Label className="text-xs">Ribbon (optional)</Label>
-                <p className="mt-0.5 text-caption text-gray-400">
+                <p className="mt-0.5 text-caption text-neutral-500">
                     Shown on the top-right of every card, opposite the discount badge.
                 </p>
                 <div className="mt-1.5 flex flex-wrap gap-1">
@@ -7057,7 +7009,7 @@ const CourseShowcaseEditor = ({ component, pageId, updateComponent }: any) => {
                             onClick={() => updateComponent(pageId, component.id, {
                                 props: { ...props, badgeText: preset.text, badgeTone: preset.tone },
                             })}
-                            className={`rounded px-2.5 py-1 text-caption font-medium ${props.badgeText === preset.text ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
+                            className={`rounded px-2.5 py-1 text-caption font-medium ${props.badgeText === preset.text ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
                             {preset.text}
                         </button>
                     ))}
@@ -7082,7 +7034,7 @@ const CourseShowcaseEditor = ({ component, pageId, updateComponent }: any) => {
                                 { id: 'neutral', label: 'Dark' },
                             ].map((tone) => (
                                 <button key={tone.id} onClick={() => updateProp('badgeTone', tone.id)}
-                                    className={`rounded px-2.5 py-1 text-caption font-medium ${(props.badgeTone || 'hot') === tone.id ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
+                                    className={`rounded px-2.5 py-1 text-caption font-medium ${(props.badgeTone || 'hot') === tone.id ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
                                     {tone.label}
                                 </button>
                             ))}
@@ -7108,47 +7060,51 @@ const SpacerEditor = ({ component, pageId, updateComponent }: any) => {
     return (
         <div className="space-y-4">
             <div>
-                <Label className="text-xs">{t('spacer.height')}</Label>
-                <div className="flex flex-wrap gap-1 mt-1">
-                    {['16px', '24px', '32px', '48px', '64px', '80px', '120px'].map((v) => (
-                        <button key={v} onClick={() => updateProp('height', v)}
-                            className={`rounded px-2 py-1 text-caption font-medium ${props.height === v ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>{v}</button>
-                    ))}
-                </div>
+                <Label className="text-caption text-neutral-600">{t('spacer.height')}</Label>
+                <Segmented
+                    size="small"
+                    className="mt-1"
+                    value={props.height}
+                    onChange={(v) => updateProp('height', v)}
+                    options={['16px', '24px', '32px', '48px', '64px', '80px', '120px'].map((v) => ({ value: v, label: v }))}
+                />
             </div>
             <div className="flex items-center justify-between">
                 <Label className="text-xs">{t('spacer.showDivider')}</Label>
-                <Switch checked={props.showDivider || false} onCheckedChange={(c) => updateProp('showDivider', c)} />
+                <Switch aria-label={t('spacer.showDivider')} checked={props.showDivider || false} onCheckedChange={(c) => updateProp('showDivider', c)} />
             </div>
             {props.showDivider && (
                 <>
                     <div>
-                        <Label className="text-xs">{t('spacer.dividerStyle')}</Label>
-                        <div className="flex gap-1 mt-1">
-                            {['solid', 'dashed', 'dotted'].map((s) => (
-                                <button key={s} onClick={() => updateProp('dividerStyle', s)}
-                                    className={`rounded px-2 py-1 text-caption font-medium capitalize ${props.dividerStyle === s ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, s)}</button>
-                            ))}
-                        </div>
+                        <Label className="text-caption text-neutral-600">{t('spacer.dividerStyle')}</Label>
+                        <Segmented
+                            size="small"
+                            className="mt-1"
+                            value={props.dividerStyle}
+                            onChange={(s) => updateProp('dividerStyle', s)}
+                            options={['solid', 'dashed', 'dotted'].map((s) => ({ value: s, label: optionLabel(t, s) }))}
+                        />
                     </div>
                     <ColorPickerField label={t('spacer.dividerColor')} value={props.dividerColor || '#E5E7EB' /* design-lint-ignore: page-builder default color */} onChange={(c) => updateProp('dividerColor', c)} />
                     <div>
-                        <Label className="text-xs">{t('spacer.dividerWidth')}</Label>
-                        <div className="flex gap-1 mt-1">
-                            {['1px', '2px', '3px', '4px'].map((w) => (
-                                <button key={w} onClick={() => updateProp('dividerWidth', w)}
-                                    className={`rounded px-2 py-1 text-caption font-medium ${props.dividerWidth === w ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{w}</button>
-                            ))}
-                        </div>
+                        <Label className="text-caption text-neutral-600">{t('spacer.dividerWidth')}</Label>
+                        <Segmented
+                            size="small"
+                            className="mt-1"
+                            value={props.dividerWidth}
+                            onChange={(w) => updateProp('dividerWidth', w)}
+                            options={['1px', '2px', '3px', '4px'].map((w) => ({ value: w, label: w }))}
+                        />
                     </div>
                     <div>
-                        <Label className="text-xs">{t('spacer.maxWidth')}</Label>
-                        <div className="flex gap-1 mt-1">
-                            {['40%', '60%', '80%', '100%'].map((w) => (
-                                <button key={w} onClick={() => updateProp('maxWidth', w)}
-                                    className={`rounded px-2 py-1 text-caption font-medium ${props.maxWidth === w ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{w}</button>
-                            ))}
-                        </div>
+                        <Label className="text-caption text-neutral-600">{t('spacer.maxWidth')}</Label>
+                        <Segmented
+                            size="small"
+                            className="mt-1"
+                            value={props.maxWidth}
+                            onChange={(w) => updateProp('maxWidth', w)}
+                            options={['40%', '60%', '80%', '100%'].map((w) => ({ value: w, label: w }))}
+                        />
                     </div>
                 </>
             )}
@@ -7177,19 +7133,20 @@ const TabsAccordionEditor = ({ component, pageId, updateComponent }: any) => {
     return (
         <div className="space-y-4">
             <div>
-                <Label className="text-xs">{t('global.theme.mode')}</Label>
-                <div className="flex gap-1 mt-1">
-                    {['tabs', 'accordion'].map((m) => (
-                        <button key={m} onClick={() => updateProp('mode', m)}
-                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${props.mode === m ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, m)}</button>
-                    ))}
-                </div>
+                <Label className="text-caption text-neutral-600">{t('global.theme.mode')}</Label>
+                <Segmented
+                    size="small"
+                    className="mt-1"
+                    value={props.mode}
+                    onChange={(m) => updateProp('mode', m)}
+                    options={['tabs', 'accordion'].map((m) => ({ value: m, label: optionLabel(t, m) }))}
+                />
             </div>
             {props.mode === 'accordion' && (
                 <>
                     <div className="flex items-center justify-between">
                         <Label className="text-xs">{t('tabsAccordion.allowMultipleOpen')}</Label>
-                        <Switch checked={props.allowMultiple || false} onCheckedChange={(c) => updateProp('allowMultiple', c)} />
+                        <Switch aria-label={t('tabsAccordion.allowMultipleOpen')} checked={props.allowMultiple || false} onCheckedChange={(c) => updateProp('allowMultiple', c)} />
                     </div>
                     <div>
                         <Label className="text-xs">{t('tabsAccordion.accordionStyle')}</Label>
@@ -7200,11 +7157,11 @@ const TabsAccordionEditor = ({ component, pageId, updateComponent }: any) => {
                                 { key: 'split', label: t('tabsAccordion.styleSplitPanel') },
                             ].map((v) => (
                                 <button key={v.key} onClick={() => updateProp('variant', v.key)}
-                                    className={`rounded px-3 py-1 text-caption font-medium ${(props.variant || 'plain') === v.key ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{v.label}</button>
+                                    className={`rounded px-3 py-1 text-caption font-medium ${(props.variant || 'plain') === v.key ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{v.label}</button>
                             ))}
                         </div>
                         {(props.variant || 'plain') === 'split' && (
-                            <p className="mt-1 text-caption text-gray-400">
+                            <p className="mt-1 text-caption text-neutral-500">
                                 {t('tabsAccordion.splitHint')}
                             </p>
                         )}
@@ -7215,7 +7172,7 @@ const TabsAccordionEditor = ({ component, pageId, updateComponent }: any) => {
             <div>
                 <div className="flex items-center justify-between mb-2">
                     <Label className="text-xs font-medium">{t('tabsAccordion.itemsCount', { count: items.length })}</Label>
-                    <Button variant="ghost" size="sm" onClick={addItem} className="h-6 text-xs"><Plus className="size-3 me-1" /> {t('actions.add')}</Button>
+                    <Button variant="ghost" size="sm" onClick={addItem} className="h-6 text-xs"><Plus className="size-3" /> {t('actions.add')}</Button>
                 </div>
                 <div className="space-y-2">
                     {items.map((item: any, i: number) => (
@@ -7224,7 +7181,7 @@ const TabsAccordionEditor = ({ component, pageId, updateComponent }: any) => {
                                 <button onClick={() => setExpandedItem(expandedItem === i ? null : i)} className="text-xs font-medium text-left flex-1">
                                     {item.title || t('tabsAccordion.itemN', { n: i + 1 })}
                                 </button>
-                                <Button variant="ghost" size="sm" onClick={() => deleteItem(i)} className="size-6 p-0 text-red-600"><Trash2 className="size-3" /></Button>
+                                <Button title={actionName('delete')} variant="ghost" size="sm" onClick={() => deleteItem(i)} className="size-6 p-0 text-red-600"><Trash2 className="size-3" /></Button>
                             </div>
                             {expandedItem === i && (
                                 <div className="space-y-2">
@@ -7261,7 +7218,7 @@ const TrustChipEditor = ({ component, pageId, updateComponent }: any) => {
             />
             <div className="flex items-center gap-3">
                 <Label className="text-xs">{t('hero.ratingLabel')}</Label>
-                <Input
+                <Input aria-label={t('hero.ratingLabel')}
                     type="number"
                     min={0}
                     max={5}
@@ -7279,14 +7236,14 @@ const TrustChipEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex gap-1 mt-1">
                     {['left', 'center', 'right'].map((a) => (
                         <button key={a} onClick={() => updateProp('alignment', a)}
-                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${(props.alignment || 'center') === a ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, a)}</button>
+                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${(props.alignment || 'center') === a ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, a)}</button>
                     ))}
                 </div>
             </div>
             <div>
                 <div className="flex items-center justify-between mb-2">
                     <Label className="text-xs font-medium">{t('trustChip.avatarsCount', { count: avatars.length })}</Label>
-                    <Button variant="ghost" size="sm" disabled={avatars.length >= 4} onClick={() => updateProp('avatars', [...avatars, ''])} className="h-6 text-xs"><Plus className="size-3 me-1" /> {t('actions.add')}</Button>
+                    <Button variant="ghost" size="sm" disabled={avatars.length >= 4} onClick={() => updateProp('avatars', [...avatars, ''])} className="h-6 text-xs"><Plus className="size-3" /> {t('actions.add')}</Button>
                 </div>
                 <div className="space-y-2">
                     {avatars.map((src: string, i: number) => (
@@ -7298,7 +7255,7 @@ const TrustChipEditor = ({ component, pageId, updateComponent }: any) => {
                                     updateProp('avatars', next);
                                 }} />
                             </div>
-                            <Button variant="ghost" size="sm" onClick={() => updateProp('avatars', avatars.filter((_: string, j: number) => j !== i))} className="size-6 p-0 text-red-600"><Trash2 className="size-3" /></Button>
+                            <Button title={actionName('delete')} variant="ghost" size="sm" onClick={() => updateProp('avatars', avatars.filter((_: string, j: number) => j !== i))} className="size-6 p-0 text-red-600"><Trash2 className="size-3" /></Button>
                         </div>
                     ))}
                 </div>
@@ -7317,15 +7274,15 @@ const SectionHeadingEditor = ({ component, pageId, updateComponent }: any) => {
     return (
         <div className="space-y-4">
             <div>
-                <Label className="text-xs">{t('sectionHeading.eyebrow')}</Label>
+                <Label className="text-caption text-neutral-600">{t('sectionHeading.eyebrow')}</Label>
                 <Input value={props.eyebrow || ''} onChange={(e) => updateProp('eyebrow', e.target.value || undefined)} placeholder={t('sectionHeading.eyebrowPlaceholder')} />
             </div>
             <div>
-                <Label className="text-xs">{t('header.title')}</Label>
+                <Label className="text-caption text-neutral-600">{t('header.title')}</Label>
                 <Input value={props.title || ''} onChange={(e) => updateProp('title', e.target.value)} placeholder={t('sectionHeading.titlePlaceholder')} />
             </div>
             <div className="rounded border bg-gray-50 p-3 space-y-2">
-                <Label className="text-xs font-medium">{t('sectionHeading.highlightPhrase')}</Label>
+                <Label className="text-caption text-neutral-600">{t('sectionHeading.highlightPhrase')}</Label>
                 <Input
                     value={props.highlight?.text || ''}
                     onChange={(e) =>
@@ -7344,7 +7301,7 @@ const SectionHeadingEditor = ({ component, pageId, updateComponent }: any) => {
                             <button
                                 key={s}
                                 onClick={() => updateProp('highlight', { ...props.highlight, style: s })}
-                                className={`rounded px-3 py-1 text-caption font-medium capitalize ${(props.highlight?.style || 'gradient') === s ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}
+                                className={`rounded px-3 py-1 text-caption font-medium capitalize ${(props.highlight?.style || 'gradient') === s ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}
                             >
                                 {optionLabel(t, s)}
                             </button>
@@ -7356,7 +7313,7 @@ const SectionHeadingEditor = ({ component, pageId, updateComponent }: any) => {
                 )}
             </div>
             <div>
-                <Label className="text-xs">{t('sectionHeading.lead')}</Label>
+                <Label className="text-caption text-neutral-600">{t('sectionHeading.lead')}</Label>
                 <Textarea value={props.lead || ''} onChange={(e) => updateProp('lead', e.target.value || undefined)} rows={2} placeholder={t('sectionHeading.leadPlaceholder')} />
             </div>
             <div>
@@ -7364,7 +7321,7 @@ const SectionHeadingEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex gap-1 mt-1">
                     {['center', 'left'].map((a) => (
                         <button key={a} onClick={() => updateProp('align', a === 'center' ? undefined : a)}
-                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${(props.align || 'center') === a ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, a)}</button>
+                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${(props.align || 'center') === a ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, a)}</button>
                     ))}
                 </div>
             </div>
@@ -7373,7 +7330,7 @@ const SectionHeadingEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex gap-1 mt-1">
                     {['md', 'lg', 'xl'].map((s) => (
                         <button key={s} onClick={() => updateProp('size', s === 'lg' ? undefined : s)}
-                            className={`rounded px-3 py-1 text-caption font-medium uppercase ${(props.size || 'lg') === s ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, s)}</button>
+                            className={`rounded px-3 py-1 text-caption font-medium uppercase ${(props.size || 'lg') === s ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, s)}</button>
                     ))}
                 </div>
             </div>
@@ -7407,7 +7364,7 @@ const LogoCloudEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex gap-1 mt-1">
                     {['grid', 'marquee'].map((l) => (
                         <button key={l} onClick={() => updateProp('layout', l)}
-                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${props.layout === l ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, l)}</button>
+                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${props.layout === l ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, l)}</button>
                     ))}
                 </div>
             </div>
@@ -7416,13 +7373,13 @@ const LogoCloudEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex gap-1 mt-1">
                     {[3, 4, 5, 6].map((c) => (
                         <button key={c} onClick={() => updateProp('columns', c)}
-                            className={`rounded px-3 py-1 text-caption font-medium ${props.columns === c ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{c}</button>
+                            className={`rounded px-3 py-1 text-caption font-medium ${props.columns === c ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{c}</button>
                     ))}
                 </div>
             </div>
             <div className="flex items-center justify-between">
                 <Label className="text-xs">{t('logoCloud.grayscale')}</Label>
-                <Switch checked={props.grayscale !== false} onCheckedChange={(c) => updateProp('grayscale', c)} />
+                <Switch aria-label={t('logoCloud.grayscale')} checked={props.grayscale !== false} onCheckedChange={(c) => updateProp('grayscale', c)} />
             </div>
             <div>
                 <Label className="text-xs">{t('logoCloud.display')}</Label>
@@ -7433,7 +7390,7 @@ const LogoCloudEditor = ({ component, pageId, updateComponent }: any) => {
                         { key: 'label-pill', label: t('logoCloud.displayLabelPills') },
                     ].map((d) => (
                         <button key={d.key} onClick={() => updateProp('display', d.key)}
-                            className={`rounded px-3 py-1 text-caption font-medium ${(props.display || 'logo') === d.key ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{d.label}</button>
+                            className={`rounded px-3 py-1 text-caption font-medium ${(props.display || 'logo') === d.key ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{d.label}</button>
                     ))}
                 </div>
             </div>
@@ -7442,7 +7399,7 @@ const LogoCloudEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex gap-1 mt-1">
                     {['none', 'card', 'pill'].map((tl) => (
                         <button key={tl} onClick={() => updateProp('tile', tl)}
-                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${(props.tile || 'none') === tl ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, tl)}</button>
+                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${(props.tile || 'none') === tl ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, tl)}</button>
                     ))}
                 </div>
             </div>
@@ -7451,7 +7408,7 @@ const LogoCloudEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex gap-1 mt-1">
                     {['sm', 'md', 'lg'].map((h) => (
                         <button key={h} onClick={() => updateProp('logoHeight', h)}
-                            className={`rounded px-3 py-1 text-caption font-medium uppercase ${(props.logoHeight || 'md') === h ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, h)}</button>
+                            className={`rounded px-3 py-1 text-caption font-medium uppercase ${(props.logoHeight || 'md') === h ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, h)}</button>
                     ))}
                 </div>
             </div>
@@ -7461,7 +7418,7 @@ const LogoCloudEditor = ({ component, pageId, updateComponent }: any) => {
                     <div className="flex gap-1 mt-1">
                         {['slow', 'medium', 'fast'].map((sp) => (
                             <button key={sp} onClick={() => updateProp('marqueeSpeed', sp)}
-                                className={`rounded px-3 py-1 text-caption font-medium capitalize ${(props.marqueeSpeed || 'medium') === sp ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, sp)}</button>
+                                className={`rounded px-3 py-1 text-caption font-medium capitalize ${(props.marqueeSpeed || 'medium') === sp ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, sp)}</button>
                         ))}
                     </div>
                 </div>
@@ -7470,7 +7427,7 @@ const LogoCloudEditor = ({ component, pageId, updateComponent }: any) => {
                 // Text ticker (no images) — fast add/edit of sliding points.
                 <div>
                     <Label className="text-xs font-medium">{t('logoCloud.tickerItemsCount', { count: logos.length })}</Label>
-                    <p className="mb-1 text-caption text-gray-400">{t('logoCloud.tickerHint')}</p>
+                    <p className="mb-1 text-caption text-neutral-500">{t('logoCloud.tickerHint')}</p>
                     <ListField
                         value={logos.map((l: any) => l.label).filter((s: any) => s != null)}
                         onCommit={(items) => updateProp('logos', items.map((label: string) => ({ label })))}
@@ -7483,14 +7440,14 @@ const LogoCloudEditor = ({ component, pageId, updateComponent }: any) => {
                 <div>
                     <div className="flex items-center justify-between mb-2">
                         <Label className="text-xs font-medium">{t('logoCloud.logosCount', { count: logos.length })}</Label>
-                        <Button variant="ghost" size="sm" onClick={addLogo} className="h-6 text-xs"><Plus className="size-3 me-1" /> {t('actions.add')}</Button>
+                        <Button variant="ghost" size="sm" onClick={addLogo} className="h-6 text-xs"><Plus className="size-3" /> {t('actions.add')}</Button>
                     </div>
                     <div className="space-y-2">
                         {logos.map((logo: any, i: number) => (
                             <div key={i} className="rounded border bg-gray-50 p-2 space-y-2">
                                 <div className="flex items-center justify-between">
                                     <span className="text-xs font-medium">{t('logoCloud.logoN', { n: i + 1 })}</span>
-                                    <Button variant="ghost" size="sm" onClick={() => deleteLogo(i)} className="size-6 p-0 text-red-600"><Trash2 className="size-3" /></Button>
+                                    <Button title={actionName('delete')} variant="ghost" size="sm" onClick={() => deleteLogo(i)} className="size-6 p-0 text-red-600"><Trash2 className="size-3" /></Button>
                                 </div>
                                 <ImageUploadField slot="logo" label={t('hero.imageField')} value={logo.image || ''} onChange={(url) => updateLogo(i, 'image', url)} aiKind="logo" />
                                 <Input placeholder={t('hero.altTextPlaceholder')} value={logo.alt || ''} onChange={(e) => updateLogo(i, 'alt', e.target.value)} />
@@ -7515,11 +7472,11 @@ const MapEmbedEditor = ({ component, pageId, updateComponent }: any) => {
     return (
         <div className="space-y-4">
             <div>
-                <Label className="text-xs">{t('header.title')}</Label>
+                <Label className="text-caption text-neutral-600">{t('header.title')}</Label>
                 <Input value={props.title || ''} onChange={(e) => updateProp('title', e.target.value)} placeholder={t('mapEmbed.titlePlaceholder')} />
             </div>
             <div>
-                <Label className="text-xs">{t('mapEmbed.embedUrl')}</Label>
+                <Label className="text-caption text-neutral-600">{t('mapEmbed.embedUrl')}</Label>
                 <Textarea value={props.embedUrl || ''} onChange={(e) => updateProp('embedUrl', e.target.value)} placeholder="https://www.google.com/maps/embed?pb=..." rows={3} />
             </div>
             <div>
@@ -7527,7 +7484,7 @@ const MapEmbedEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex gap-1 mt-1">
                     {['300px', '400px', '500px', '600px'].map((h) => (
                         <button key={h} onClick={() => updateProp('height', h)}
-                            className={`rounded px-2 py-1 text-caption font-medium ${props.height === h ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{h}</button>
+                            className={`rounded px-2 py-1 text-caption font-medium ${props.height === h ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{h}</button>
                     ))}
                 </div>
             </div>
@@ -7536,7 +7493,7 @@ const MapEmbedEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex gap-1 mt-1">
                     {['0', '4px', '8px', '16px', '24px'].map((r) => (
                         <button key={r} onClick={() => updateProp('borderRadius', r)}
-                            className={`rounded px-2 py-1 text-caption font-medium ${props.borderRadius === r ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{r || '0'}</button>
+                            className={`rounded px-2 py-1 text-caption font-medium ${props.borderRadius === r ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{r || '0'}</button>
                     ))}
                 </div>
             </div>
@@ -7554,15 +7511,15 @@ const CountdownTimerEditor = ({ component, pageId, updateComponent }: any) => {
     return (
         <div className="space-y-4">
             <div>
-                <Label className="text-xs">{t('ctaBanner.headingField')}</Label>
+                <Label className="text-caption text-neutral-600">{t('ctaBanner.headingField')}</Label>
                 <Input value={props.heading || ''} onChange={(e) => updateProp('heading', e.target.value)} placeholder={t('countdown.headingPlaceholder')} />
             </div>
             <div>
-                <Label className="text-xs">{t('countdown.targetDate')}</Label>
-                <Input type="datetime-local" value={props.targetDate || ''} onChange={(e) => updateProp('targetDate', e.target.value)} />
+                <Label className="text-caption text-neutral-600">{t('countdown.targetDate')}</Label>
+                <Input aria-label={t('countdown.targetDate')} type="datetime-local" value={props.targetDate || ''} onChange={(e) => updateProp('targetDate', e.target.value)} />
             </div>
             <div>
-                <Label className="text-xs">{t('countdown.expiredMessage')}</Label>
+                <Label className="text-caption text-neutral-600">{t('countdown.expiredMessage')}</Label>
                 <Input value={props.expiredMessage || ''} onChange={(e) => updateProp('expiredMessage', e.target.value)} placeholder={t('countdown.expiredMessagePlaceholder')} />
             </div>
             <div>
@@ -7570,7 +7527,7 @@ const CountdownTimerEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex gap-1 mt-1">
                     {['cards', 'minimal'].map((s) => (
                         <button key={s} onClick={() => updateProp('style', s)}
-                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${props.style === s ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, s)}</button>
+                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${props.style === s ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, s)}</button>
                     ))}
                 </div>
             </div>
@@ -7599,7 +7556,7 @@ const TextBlockEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex gap-1 mt-1">
                     {['600px', '800px', '1000px', '100%'].map((w) => (
                         <button key={w} onClick={() => updateProp('maxWidth', w)}
-                            className={`rounded px-2 py-1 text-caption font-medium ${props.maxWidth === w ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>{w}</button>
+                            className={`rounded px-2 py-1 text-caption font-medium ${props.maxWidth === w ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>{w}</button>
                     ))}
                 </div>
             </div>
@@ -7608,7 +7565,7 @@ const TextBlockEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex gap-1 mt-1">
                     {['left', 'center', 'right'].map((a) => (
                         <button key={a} onClick={() => updateProp('alignment', a)}
-                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${props.alignment === a ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, a)}</button>
+                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${props.alignment === a ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, a)}</button>
                     ))}
                 </div>
             </div>
@@ -7734,11 +7691,11 @@ const DetailBlocksEditor = ({ component, pageId, updateComponent }: any) => {
             </div>
 
             <div>
-                <Label className="text-xs">{t('detailBlocks.sectionHeading')}</Label>
+                <Label className="text-caption text-neutral-600">{t('detailBlocks.sectionHeading')}</Label>
                 <Input className="mt-1" value={props.headerText || ''} onChange={(e) => updateProp('headerText', e.target.value)} placeholder={t('detailBlocks.optional')} />
             </div>
             <div>
-                <Label className="text-xs">{t('detailBlocks.sectionSubheading')}</Label>
+                <Label className="text-caption text-neutral-600">{t('detailBlocks.sectionSubheading')}</Label>
                 <Textarea className="mt-1" rows={2} value={props.subheading || ''} onChange={(e) => updateProp('subheading', e.target.value)} placeholder={t('detailBlocks.optional')} />
             </div>
 
@@ -7781,16 +7738,16 @@ const DetailBlocksEditor = ({ component, pageId, updateComponent }: any) => {
                         {expandedIdx === i && (
                             <div className="space-y-3 p-2">
                                 <div>
-                                    <Label className="text-xs">{t('header.title')}</Label>
-                                    <Input className="mt-1" value={b?.title || ''} onChange={(e) => updateBlock(i, 'title', e.target.value)} />
+                                    <Label className="text-caption text-neutral-600">{t('header.title')}</Label>
+                                    <Input aria-label={t('header.title')} className="mt-1" value={b?.title || ''} onChange={(e) => updateBlock(i, 'title', e.target.value)} />
                                 </div>
                                 <div>
-                                    <Label className="text-xs">{t('detailBlocks.tagEyebrow')}</Label>
+                                    <Label className="text-caption text-neutral-600">{t('detailBlocks.tagEyebrow')}</Label>
                                     <Input className="mt-1" value={b?.tag || ''} onChange={(e) => updateBlock(i, 'tag', e.target.value)} placeholder={t('detailBlocks.flagshipProgramPlaceholder')} />
                                 </div>
                                 <div>
-                                    <Label className="text-xs">{t('mediaShowcase.description')}</Label>
-                                    <Textarea className="mt-1" rows={3} value={b?.description || ''} onChange={(e) => updateBlock(i, 'description', e.target.value)} />
+                                    <Label className="text-caption text-neutral-600">{t('mediaShowcase.description')}</Label>
+                                    <Textarea aria-label={t('mediaShowcase.description')} className="mt-1" rows={3} value={b?.description || ''} onChange={(e) => updateBlock(i, 'description', e.target.value)} />
                                 </div>
 
                                 <div>
@@ -7800,11 +7757,11 @@ const DetailBlocksEditor = ({ component, pageId, updateComponent }: any) => {
                                             <button key={v} onClick={() => updateBlock(i, 'headerVariant', v)} className={pill((b?.headerVariant || 'subtle') === v)}>{optionLabel(t, v)}</button>
                                         ))}
                                     </div>
-                                    <p className="mt-1 text-caption text-gray-400">{t('detailBlocks.headerStyleHint')}</p>
+                                    <p className="mt-1 text-caption text-neutral-500">{t('detailBlocks.headerStyleHint')}</p>
                                 </div>
 
                                 <div>
-                                    <Label className="text-xs">{t('detailBlocks.detailItemsLabel')}</Label>
+                                    <Label className="text-caption text-neutral-600">{t('detailBlocks.detailItemsLabel')}</Label>
                                     <Textarea
                                         className="mt-1 font-mono text-caption"
                                         rows={6}
@@ -7815,7 +7772,7 @@ const DetailBlocksEditor = ({ component, pageId, updateComponent }: any) => {
                                 </div>
 
                                 <div>
-                                    <Label className="text-xs">{t('detailBlocks.specsLabel')}</Label>
+                                    <Label className="text-caption text-neutral-600">{t('detailBlocks.specsLabel')}</Label>
                                     <Textarea
                                         className="mt-1 font-mono text-caption"
                                         rows={4}
@@ -7826,7 +7783,7 @@ const DetailBlocksEditor = ({ component, pageId, updateComponent }: any) => {
                                 </div>
 
                                 <div>
-                                    <Label className="text-xs">{t('detailBlocks.noteStrip')}</Label>
+                                    <Label className="text-caption text-neutral-600">{t('detailBlocks.noteStrip')}</Label>
                                     <Textarea className="mt-1" rows={2} value={b?.note || ''} onChange={(e) => updateBlock(i, 'note', e.target.value)} placeholder={t('detailBlocks.optional')} />
                                     {b?.note && (
                                         <div className="mt-1 flex gap-1">
@@ -7838,7 +7795,7 @@ const DetailBlocksEditor = ({ component, pageId, updateComponent }: any) => {
                                 </div>
 
                                 <div>
-                                    <Label className="text-xs">{t('detailBlocks.deepLinkAnchor')}</Label>
+                                    <Label className="text-caption text-neutral-600">{t('detailBlocks.deepLinkAnchor')}</Label>
                                     <Input className="mt-1" value={b?.anchor || ''} onChange={(e) => updateBlock(i, 'anchor', e.target.value)} placeholder={t('detailBlocks.autoFromTitle')} />
                                 </div>
                             </div>
@@ -7929,7 +7886,7 @@ const FeatureGridEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex gap-1 mt-1">
                     {[2, 3, 4].map((c) => (
                         <button key={c} onClick={() => updateProp('columns', c)}
-                            className={`rounded px-3 py-1 text-caption font-medium ${props.columns === c ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{c}</button>
+                            className={`rounded px-3 py-1 text-caption font-medium ${props.columns === c ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{c}</button>
                     ))}
                 </div>
             </div>
@@ -7938,24 +7895,24 @@ const FeatureGridEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex flex-wrap gap-1 mt-1">
                     {['cards', 'minimal', 'bordered', 'glass', 'gradient-border', 'tinted', 'panel', 'photo', 'resource', 'categoryTiles'].map((s) => (
                         <button key={s} onClick={() => chooseStyle(s)}
-                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${props.style === s ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, s)}</button>
+                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${props.style === s ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, s)}</button>
                     ))}
                 </div>
                 {props.style === 'categoryTiles' && (
                     <div className="mt-1 space-y-1">
-                        <Label className="text-xs">{t('featureGrid.categoryParam')}</Label>
+                        <Label className="text-caption text-neutral-600">{t('featureGrid.categoryParam')}</Label>
                         <Input
                             value={props.filterParam || ''}
                             onChange={(e) => updateProp('filterParam', e.target.value.trim() || undefined)}
                             placeholder="cat"
                         />
-                        <p className="text-caption text-gray-400">{t('featureGrid.categoryParamHint')}</p>
+                        <p className="text-caption text-neutral-500">{t('featureGrid.categoryParamHint')}</p>
                     </div>
                 )}
                 {(props.style === 'photo' || props.style === 'resource') && (
                     <div className="mt-1 space-y-1">
                         {props.style === 'photo' && (
-                            <p className="text-caption text-gray-400">
+                            <p className="text-caption text-neutral-500">
                                 {t('featureGrid.photoStyleHint')}
                             </p>
                         )}
@@ -7971,18 +7928,18 @@ const FeatureGridEditor = ({ component, pageId, updateComponent }: any) => {
                     </div>
                 )}
                 {props.style === 'panel' && (
-                    <p className="mt-1 text-caption text-gray-400">
+                    <p className="mt-1 text-caption text-neutral-500">
                         {t('featureGrid.panelStyleHint')}
                     </p>
                 )}
                 {isResource && (
-                    <p className="mt-1 text-caption text-gray-400">
+                    <p className="mt-1 text-caption text-neutral-500">
                         {t('featureGrid.resourceStyleHint')}
                     </p>
                 )}
             </div>
             {isResource && (
-                <div className="space-y-2 rounded border border-dashed border-gray-200 p-2">
+                <div className="space-y-2 rounded-lg border border-dashed border-neutral-300 p-2">
                     <p className="text-caption font-medium text-gray-500">{t('featureGrid.gateHeading')}</p>
                     <CampaignPicker
                         label={t('featureGrid.gateList')}
@@ -8001,7 +7958,7 @@ const FeatureGridEditor = ({ component, pageId, updateComponent }: any) => {
                         />
                         {t('featureGrid.gateAll')}
                     </label>
-                    <p className="text-caption text-gray-400">{t('featureGrid.gateHint')}</p>
+                    <p className="text-caption text-neutral-500">{t('featureGrid.gateHint')}</p>
                 </div>
             )}
             <div>
@@ -8009,7 +7966,7 @@ const FeatureGridEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex gap-1 mt-1">
                     {['center', 'left'].map((a) => (
                         <button key={a} onClick={() => updateProp('align', a)}
-                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${(props.align || 'center') === a ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, a)}</button>
+                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${(props.align || 'center') === a ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, a)}</button>
                     ))}
                 </div>
             </div>
@@ -8018,7 +7975,7 @@ const FeatureGridEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex gap-1 mt-1">
                     {['small', 'medium', 'large'].map((s) => (
                         <button key={s} onClick={() => updateProp('iconSize', s)}
-                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${props.iconSize === s ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, s)}</button>
+                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${props.iconSize === s ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, s)}</button>
                     ))}
                 </div>
             </div>
@@ -8026,7 +7983,7 @@ const FeatureGridEditor = ({ component, pageId, updateComponent }: any) => {
             <div>
                 <div className="flex items-center justify-between mb-2">
                     <Label className="text-xs font-medium">{t('featureGrid.featuresCount', { count: features.length })}</Label>
-                    <Button variant="ghost" size="sm" onClick={addFeature} className="h-6 text-xs"><Plus className="size-3 me-1" /> {t('actions.add')}</Button>
+                    <Button variant="ghost" size="sm" onClick={addFeature} className="h-6 text-xs"><Plus className="size-3" /> {t('actions.add')}</Button>
                 </div>
                 <div className="space-y-2">
                     {features.map((f: any, i: number) => (
@@ -8070,13 +8027,13 @@ const FeatureGridEditor = ({ component, pageId, updateComponent }: any) => {
                                         <Input value={f.badge || ''} onChange={(e) => updateFeature(i, 'badge', e.target.value)} placeholder={t('featureGrid.resourceBadgePlaceholder')} />
                                     )}
                                     {props.style === 'panel' && (
-                                        <div className="space-y-2 rounded border border-dashed border-gray-200 p-2">
+                                        <div className="space-y-2 rounded-lg border border-dashed border-neutral-300 p-2">
                                             <p className="text-caption font-medium text-gray-500">{t('featureGrid.panelHeader')}</p>
                                             <Input value={f.badge || ''} onChange={(e) => updateFeature(i, 'badge', e.target.value)} placeholder={t('featureGrid.badgePlaceholder')} />
                                             <div className="flex gap-1">
                                                 {['tint', 'solid'].map((v) => (
                                                     <button key={v} onClick={() => updateFeature(i, 'headerVariant', v)}
-                                                        className={`rounded px-3 py-1 text-caption font-medium capitalize ${(f.headerVariant || 'tint') === v && !f.headerColor ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, v)}</button>
+                                                        className={`rounded px-3 py-1 text-caption font-medium capitalize ${(f.headerVariant || 'tint') === v && !f.headerColor ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, v)}</button>
                                                 ))}
                                             </div>
                                             <ColorPickerField label={t('featureGrid.headerColorOverride')} value={f.headerColor || ''} onChange={(c) => updateFeature(i, 'headerColor', c || undefined)} />
@@ -8169,7 +8126,7 @@ const ImageBlockEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex gap-1 mt-1">
                     {['left', 'center', 'right'].map((a) => (
                         <button key={a} onClick={() => updateProp('alignment', a)}
-                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${props.alignment === a ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, a)}</button>
+                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${props.alignment === a ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, a)}</button>
                     ))}
                 </div>
             </div>
@@ -8178,7 +8135,7 @@ const ImageBlockEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex gap-1 mt-1">
                     {['300px', '500px', '800px', '100%'].map((w) => (
                         <button key={w} onClick={() => updateProp('maxWidth', w)}
-                            className={`rounded px-2 py-1 text-caption font-medium ${props.maxWidth === w ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{w}</button>
+                            className={`rounded px-2 py-1 text-caption font-medium ${props.maxWidth === w ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{w}</button>
                     ))}
                 </div>
             </div>
@@ -8187,7 +8144,7 @@ const ImageBlockEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex gap-1 mt-1">
                     {['0', '4px', '8px', '16px', '9999px'].map((r) => (
                         <button key={r} onClick={() => updateProp('borderRadius', r)}
-                            className={`rounded px-2 py-1 text-caption font-medium ${props.borderRadius === r ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{r === '9999px' ? t('options.full') : r}</button>
+                            className={`rounded px-2 py-1 text-caption font-medium ${props.borderRadius === r ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{r === '9999px' ? t('options.full') : r}</button>
                     ))}
                 </div>
             </div>
@@ -8196,7 +8153,7 @@ const ImageBlockEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex gap-1 mt-1">
                     {['auto', '16/9', '4/3', '1/1', '3/4'].map((r) => (
                         <button key={r} onClick={() => updateProp('aspectRatio', r)}
-                            className={`rounded px-2 py-1 text-caption font-medium ${props.aspectRatio === r ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{r === 'auto' ? t('options.auto') : r}</button>
+                            className={`rounded px-2 py-1 text-caption font-medium ${props.aspectRatio === r ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{r === 'auto' ? t('options.auto') : r}</button>
                     ))}
                 </div>
             </div>
@@ -8219,19 +8176,19 @@ const ButtonBlockEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="mt-1 flex gap-1">
                     {([['link', t('options.openLink')], ['openForm', t('options.openFormPopup')], ['whatsapp', t('buttonBlock.whatsappChat')]] as const).map(([v, l]) => (
                         <button key={v} onClick={() => updateProp('action', v)}
-                            className={`rounded px-2.5 py-1 text-caption font-medium ${(props.action || 'link') === v ? 'bg-primary-100 text-primary-500' : 'bg-gray-100 text-gray-600'}`}>{l}</button>
+                            className={`rounded px-2.5 py-1 text-caption font-medium ${(props.action || 'link') === v ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{l}</button>
                     ))}
                 </div>
             </div>
             {(props.action || 'link') === 'whatsapp' ? (
                 <>
                     <div>
-                        <Label className="text-xs">{t('global.whatsapp.numberLabel')}</Label>
+                        <Label className="text-caption text-neutral-600">{t('global.whatsapp.numberLabel')}</Label>
                         <Input className="mt-1" value={props.whatsappPhone || ''} onChange={(e) => updateProp('whatsappPhone', e.target.value)} placeholder="919895603342" />
-                        <p className="mt-1 text-caption text-gray-400">{t('buttonBlock.whatsappNumberHint')}</p>
+                        <p className="mt-1 text-caption text-neutral-500">{t('buttonBlock.whatsappNumberHint')}</p>
                     </div>
                     <div>
-                        <Label className="text-xs">{t('global.whatsapp.prefilledMessage')}</Label>
+                        <Label className="text-caption text-neutral-600">{t('global.whatsapp.prefilledMessage')}</Label>
                         <Input className="mt-1" value={props.whatsappMessage || ''} onChange={(e) => updateProp('whatsappMessage', e.target.value)} placeholder={t('buttonBlock.whatsappMessagePlaceholder')} />
                     </div>
                 </>
@@ -8244,7 +8201,7 @@ const ButtonBlockEditor = ({ component, pageId, updateComponent }: any) => {
                         onChange={(id) => updateProp('audienceId', id)}
                     />
                     <div>
-                        <Label className="text-xs">{t('buttonBlock.popupTitle')}</Label>
+                        <Label className="text-caption text-neutral-600">{t('buttonBlock.popupTitle')}</Label>
                         <Input className="mt-1" value={props.formTitle || ''} onChange={(e) => updateProp('formTitle', e.target.value)} placeholder={t('buttonBlock.popupTitlePlaceholder')} />
                     </div>
                 </>
@@ -8263,7 +8220,7 @@ const ButtonBlockEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex gap-1 mt-1">
                     {['filled', 'outline', 'ghost'].map((v) => (
                         <button key={v} onClick={() => updateProp('variant', v)}
-                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${props.variant === v ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, v)}</button>
+                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${props.variant === v ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, v)}</button>
                     ))}
                 </div>
             </div>
@@ -8272,7 +8229,7 @@ const ButtonBlockEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex gap-1 mt-1">
                     {['small', 'medium', 'large'].map((s) => (
                         <button key={s} onClick={() => updateProp('size', s)}
-                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${props.size === s ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, s)}</button>
+                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${props.size === s ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, s)}</button>
                     ))}
                 </div>
             </div>
@@ -8281,7 +8238,7 @@ const ButtonBlockEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex gap-1 mt-1">
                     {['left', 'center', 'right'].map((a) => (
                         <button key={a} onClick={() => updateProp('alignment', a)}
-                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${props.alignment === a ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, a)}</button>
+                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${props.alignment === a ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, a)}</button>
                     ))}
                 </div>
             </div>
@@ -8292,13 +8249,13 @@ const ButtonBlockEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex gap-1 mt-1">
                     {['4px', '8px', '12px', '9999px'].map((r) => (
                         <button key={r} onClick={() => updateProp('borderRadius', r)}
-                            className={`rounded px-2 py-1 text-caption font-medium ${props.borderRadius === r ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{r === '9999px' ? t('options.pill') : r}</button>
+                            className={`rounded px-2 py-1 text-caption font-medium ${props.borderRadius === r ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{r === '9999px' ? t('options.pill') : r}</button>
                     ))}
                 </div>
             </div>
             <div className="flex items-center justify-between">
                 <Label className="text-xs">{t('buttonBlock.fullWidth')}</Label>
-                <Switch checked={props.fullWidth || false} onCheckedChange={(c) => updateProp('fullWidth', c)} />
+                <Switch aria-label={t('buttonBlock.fullWidth')} checked={props.fullWidth || false} onCheckedChange={(c) => updateProp('fullWidth', c)} />
             </div>
         </div>
     );
@@ -8327,7 +8284,7 @@ const NewsletterSignupEditor = ({ component, pageId, updateComponent }: any) => 
                 <div className="flex gap-1 mt-1">
                     {['inline', 'stacked'].map((l) => (
                         <button key={l} onClick={() => updateProp('layout', l)}
-                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${props.layout === l ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, l)}</button>
+                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${props.layout === l ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, l)}</button>
                     ))}
                 </div>
             </div>
@@ -8377,7 +8334,7 @@ const StepsProcessEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex gap-1 mt-1">
                     {['horizontal', 'vertical'].map((l) => (
                         <button key={l} onClick={() => updateProp('layout', l)}
-                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${props.layout === l ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, l)}</button>
+                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${props.layout === l ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, l)}</button>
                     ))}
                 </div>
             </div>
@@ -8386,7 +8343,7 @@ const StepsProcessEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="mt-1 flex flex-wrap gap-1">
                     {variants.map((v) => (
                         <button key={v.key} onClick={() => updateProp('variant', v.key)} aria-pressed={variant === v.key}
-                            className={`rounded px-2 py-1 text-caption font-medium ${variant === v.key ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{v.label}</button>
+                            className={`rounded px-2 py-1 text-caption font-medium ${variant === v.key ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{v.label}</button>
                     ))}
                 </div>
             </div>
@@ -8397,13 +8354,13 @@ const StepsProcessEditor = ({ component, pageId, updateComponent }: any) => {
                         <div className="flex gap-1 mt-1">
                             {['number', 'icon', 'dot'].map((n) => (
                                 <button key={n} onClick={() => updateProp('nodeStyle', n)}
-                                    className={`rounded px-2 py-1 text-caption font-medium capitalize ${(props.nodeStyle || 'number') === n ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, n)}</button>
+                                    className={`rounded px-2 py-1 text-caption font-medium capitalize ${(props.nodeStyle || 'number') === n ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, n)}</button>
                             ))}
                         </div>
                     </div>
                     <div className="flex items-center justify-between">
                         <Label className="text-xs">{t('steps.gradientRail')}</Label>
-                        <Switch checked={props.connectorGradient || false} onCheckedChange={(c) => updateProp('connectorGradient', c)} />
+                        <Switch aria-label={t('steps.gradientRail')} checked={props.connectorGradient || false} onCheckedChange={(c) => updateProp('connectorGradient', c)} />
                     </div>
                 </>
             )}
@@ -8413,7 +8370,7 @@ const StepsProcessEditor = ({ component, pageId, updateComponent }: any) => {
                     <div className="flex gap-1 mt-1">
                         {['line', 'dashed', 'dots', 'none'].map((s) => (
                             <button key={s} onClick={() => updateProp('connectorStyle', s)}
-                                className={`rounded px-2 py-1 text-caption font-medium capitalize ${props.connectorStyle === s ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, s)}</button>
+                                className={`rounded px-2 py-1 text-caption font-medium capitalize ${props.connectorStyle === s ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, s)}</button>
                         ))}
                     </div>
                 </div>
@@ -8423,7 +8380,7 @@ const StepsProcessEditor = ({ component, pageId, updateComponent }: any) => {
             <div>
                 <div className="flex items-center justify-between mb-2">
                     <Label className="text-xs font-medium">{t('steps.stepsCount', { count: steps.length })}</Label>
-                    <Button variant="ghost" size="sm" onClick={addStep} className="h-6 text-xs"><Plus className="size-3 me-1" /> {t('actions.add')}</Button>
+                    <Button variant="ghost" size="sm" onClick={addStep} className="h-6 text-xs"><Plus className="size-3" /> {t('actions.add')}</Button>
                 </div>
                 <div className="space-y-2">
                     {steps.map((step: any, i: number) => (
@@ -8432,7 +8389,7 @@ const StepsProcessEditor = ({ component, pageId, updateComponent }: any) => {
                                 <button onClick={() => setExpandedIdx(expandedIdx === i ? null : i)} className="text-xs font-medium text-left flex-1 truncate">
                                     {step.number || i + 1}. {step.title || t('steps.stepN', { n: i + 1 })}
                                 </button>
-                                <Button variant="ghost" size="sm" onClick={() => deleteStep(i)} className="size-6 p-0 text-red-600"><Trash2 className="size-3" /></Button>
+                                <Button title={actionName('delete')} variant="ghost" size="sm" onClick={() => deleteStep(i)} className="size-6 p-0 text-red-600"><Trash2 className="size-3" /></Button>
                             </div>
                             {expandedIdx === i && (
                                 <div className="space-y-2">
@@ -8448,7 +8405,7 @@ const StepsProcessEditor = ({ component, pageId, updateComponent }: any) => {
                                     />
                                     <div className="flex items-center justify-between">
                                         <Label className="text-xs">{t('steps.highlightThisStep')}</Label>
-                                        <Switch
+                                        <Switch aria-label={t('steps.highlightThisStep')}
                                             checked={step.state === 'highlight'}
                                             onCheckedChange={(c) => updateStep(i, 'state', c ? 'highlight' : undefined)}
                                         />
@@ -8499,7 +8456,7 @@ const MarqueeEditor = ({ component, pageId, updateComponent }: any) => {
             <div>
                 <div className="flex items-center justify-between mb-2">
                     <Label className="text-xs font-medium">{t('marquee.itemsCount', { count: items.length })}</Label>
-                    <Button variant="ghost" size="sm" onClick={addItem} className="h-6 text-xs"><Plus className="size-3 me-1" /> {t('actions.add')}</Button>
+                    <Button variant="ghost" size="sm" onClick={addItem} className="h-6 text-xs"><Plus className="size-3" /> {t('actions.add')}</Button>
                 </div>
                 <div className="space-y-2">
                     {items.map((item, i) => (
@@ -8522,7 +8479,7 @@ const MarqueeEditor = ({ component, pageId, updateComponent }: any) => {
                                     variant="ghost"
                                     size="sm"
                                     onClick={() => setLinkOpen(linkOpen === i ? null : i)}
-                                    className={`size-6 p-0 ${item.link ? 'text-blue-600' : ''}`}
+                                    className={`size-6 p-0 ${item.link ? 'text-primary-600' : ''}`}
                                     aria-label={t('marquee.itemLink')}
                                     aria-expanded={linkOpen === i}
                                     title={item.link ? t('marquee.linkedTo', { link: item.link }) : t('marquee.itemLink')}
@@ -8555,12 +8512,12 @@ const MarqueeEditor = ({ component, pageId, updateComponent }: any) => {
                 </div>
             </div>
             <div>
-                <Label className="text-xs">{t('marquee.defaultIcon')}</Label>
+                <Label className="text-caption text-neutral-600">{t('marquee.defaultIcon')}</Label>
                 <Input className="mt-1" value={props.defaultIcon ?? ''} onChange={(e) => updateProp('defaultIcon', e.target.value)} placeholder="⭐" />
                 <p className="mt-1 text-caption text-gray-500">{t('marquee.defaultIconHint')}</p>
             </div>
             <div>
-                <Label className="text-xs">{t('marquee.textSize')}</Label>
+                <Label className="text-caption text-neutral-600">{t('marquee.textSize')}</Label>
                 <select className="mt-1 w-full rounded border px-3 py-2 text-sm" value={props.fontSize || 'sm'} onChange={(e) => updateProp('fontSize', e.target.value)}>
                     {['xs', 'sm', 'base', 'lg', 'xl'].map((s) => (
                         <option key={s} value={s}>{t(`marquee.size.${s}`)}</option>
@@ -8575,7 +8532,7 @@ const MarqueeEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex gap-1 mt-1">
                     {['slow', 'medium', 'fast'].map((sp) => (
                         <button key={sp} onClick={() => updateProp('speed', sp)}
-                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${(props.speed || 'medium') === sp ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, sp)}</button>
+                            className={`rounded px-3 py-1 text-caption font-medium capitalize ${(props.speed || 'medium') === sp ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{optionLabel(t, sp)}</button>
                     ))}
                 </div>
             </div>
@@ -8584,13 +8541,13 @@ const MarqueeEditor = ({ component, pageId, updateComponent }: any) => {
                 <div className="flex gap-1 mt-1">
                     {['left', 'right'].map((d) => (
                         <button key={d} onClick={() => updateProp('direction', d)}
-                            className={`rounded px-3 py-1 text-caption font-medium ${(props.direction || 'left') === d ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{d === 'left' ? '← ' : '→ '}{optionLabel(t, d)}</button>
+                            className={`rounded px-3 py-1 text-caption font-medium ${(props.direction || 'left') === d ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>{d === 'left' ? '← ' : '→ '}{optionLabel(t, d)}</button>
                     ))}
                 </div>
             </div>
             <div className="flex items-center justify-between">
                 <Label className="text-xs">{t('marquee.pauseOnHover')}</Label>
-                <Switch checked={props.pauseOnHover !== false} onCheckedChange={(c) => updateProp('pauseOnHover', c)} />
+                <Switch aria-label={t('marquee.pauseOnHover')} checked={props.pauseOnHover !== false} onCheckedChange={(c) => updateProp('pauseOnHover', c)} />
             </div>
         </div>
     );

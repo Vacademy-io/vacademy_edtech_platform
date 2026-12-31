@@ -8,7 +8,6 @@ import type { ClassroomRoom, PanelDeviceRow, RoomListResponse } from '@/classroo
 import { MyButton } from '@/components/design-system/button';
 import { MyPagination } from '@/components/design-system/pagination';
 import { MyTable } from '@/components/design-system/table';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -20,6 +19,7 @@ import { compareNames, patchRoom, useDevicesQuery, useRefreshPanels } from './ap
 import { ConfirmActionDialog } from './ConfirmActionDialog';
 import { PasteRoomsDialog, RoomNameDialog } from './RoomDialogs';
 import { StaleNote, TableEmpty, TableError, TableSearch, useClientPage } from './TableParts';
+import { SectionCard } from '@/components/design-system/section-card';
 
 export function RoomsCard({
     instituteId,
@@ -140,14 +140,10 @@ export function RoomsCard({
     const hasData = !!rooms.data;
 
     return (
-        <Card>
-            <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-start sm:justify-between">
-                <div className="flex flex-col gap-1.5">
-                    <CardTitle>
-                        <h2 className="text-h3 font-medium">{t('rooms.title')}</h2>
-                    </CardTitle>
-                    <CardDescription>{t('rooms.description')}</CardDescription>
-                </div>
+        <SectionCard
+            title={t('rooms.title')}
+            description={t('rooms.description')}
+            actions={
                 <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
                     <MyButton
                         type="button"
@@ -168,81 +164,80 @@ export function RoomsCard({
                         {t('rooms.add.open')}
                     </MyButton>
                 </div>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-                {rooms.isPending && (
-                    <MyTable<ClassroomRoom>
-                        data={undefined}
-                        columns={columns}
-                        isLoading
-                        error={null}
-                        currentPage={0}
-                        enableColumnPinning={false}
-                    />
-                )}
-                {rooms.isError && !hasData && (
-                    <TableError
-                        message={t('rooms.loadError')}
-                        error={rooms.error}
-                        onRetry={() => void rooms.refetch()}
-                    />
-                )}
-                {hasData && (
-                    <>
-                        {rooms.isError && <StaleNote onRetry={() => void rooms.refetch()} />}
-                        {activeRooms.length > 0 && (
-                            <TableSearch
-                                label={t('rooms.search')}
-                                value={search}
-                                onChange={setSearch}
+            }
+            bodyClassName="flex flex-col gap-3"
+        >
+            {rooms.isPending && (
+                <MyTable<ClassroomRoom>
+                    data={undefined}
+                    columns={columns}
+                    isLoading
+                    error={null}
+                    currentPage={0}
+                    enableColumnPinning={false}
+                />
+            )}
+            {rooms.isError && !hasData && (
+                <TableError
+                    message={t('rooms.loadError')}
+                    error={rooms.error}
+                    onRetry={() => void rooms.refetch()}
+                />
+            )}
+            {hasData && (
+                <>
+                    {rooms.isError && <StaleNote onRetry={() => void rooms.refetch()} />}
+                    {activeRooms.length > 0 && (
+                        <TableSearch
+                            label={t('rooms.search')}
+                            value={search}
+                            onChange={setSearch}
+                        />
+                    )}
+                    {visibleRows.length === 0 ? (
+                        activeRooms.length === 0 ? (
+                            <TableEmpty
+                                title={t('rooms.empty.title')}
+                                body={t('rooms.empty.body')}
+                                action={
+                                    <MyButton
+                                        type="button"
+                                        buttonType="secondary"
+                                        onClick={() => setAdding(true)}
+                                    >
+                                        {t('rooms.add.open')}
+                                    </MyButton>
+                                }
                             />
-                        )}
-                        {visibleRows.length === 0 ? (
-                            activeRooms.length === 0 ? (
-                                <TableEmpty
-                                    title={t('rooms.empty.title')}
-                                    body={t('rooms.empty.body')}
-                                    action={
-                                        <MyButton
-                                            type="button"
-                                            buttonType="secondary"
-                                            onClick={() => setAdding(true)}
-                                        >
-                                            {t('rooms.add.open')}
-                                        </MyButton>
-                                    }
-                                />
-                            ) : (
-                                <TableEmpty
-                                    title={t('common.noMatchTitle')}
-                                    body={t('rooms.noMatch')}
-                                />
-                            )
                         ) : (
-                            <>
-                                <MyTable<ClassroomRoom>
-                                    data={tableData}
-                                    columns={columns}
-                                    isLoading={false}
-                                    error={null}
+                            <TableEmpty
+                                title={t('common.noMatchTitle')}
+                                body={t('rooms.noMatch')}
+                            />
+                        )
+                    ) : (
+                        <>
+                            <MyTable<ClassroomRoom>
+                                data={tableData}
+                                columns={columns}
+                                isLoading={false}
+                                error={null}
+                                currentPage={page}
+                                enableColumnPinning={false}
+                            />
+                            {totalPages > 1 && (
+                                <MyPagination
                                     currentPage={page}
-                                    enableColumnPinning={false}
+                                    totalPages={totalPages}
+                                    onPageChange={setPage}
+                                    totalElements={visibleRows.length}
+                                    pageSize={pageSize}
                                 />
-                                {totalPages > 1 && (
-                                    <MyPagination
-                                        currentPage={page}
-                                        totalPages={totalPages}
-                                        onPageChange={setPage}
-                                        totalElements={visibleRows.length}
-                                        pageSize={pageSize}
-                                    />
-                                )}
-                            </>
-                        )}
-                    </>
-                )}
-            </CardContent>
-
+                            )}
+                        </>
+                    )}
+                </>
+            )}
             <RoomNameDialog
                 open={adding || !!renameTarget}
                 instituteId={instituteId}
@@ -274,6 +269,6 @@ export function RoomsCard({
                     toast.success(t('rooms.archive.success', { room }));
                 }}
             />
-        </Card>
+        </SectionCard>
     );
 }

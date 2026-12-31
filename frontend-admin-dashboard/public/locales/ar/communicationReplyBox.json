@@ -5,10 +5,10 @@
         "uploadFailed": "فشل الرفع. حاول مرة أخرى.",
         "noPublicLink": "تعذر الحصول على رابط عام للملف الذي تم رفعه.",
         "downgradedToDocument": "لا يمكن لـ WhatsApp عرض {{fileType}} كـ {{asLabel}}، لذا سيتم إرساله كمستند.",
-        "voiceNotesUnavailable": "تحتاج الملاحظات الصوتية إلى خدمة الإشعارات المحدّثة. الميزة جاهزة لكنها لم تُنشر بعد.",
+        "voiceNotesUnavailable": "لا يمكن إرسال الملاحظات الصوتية من هنا بعد.",
         "unsupportedRecordingFormat": "لا يمكن لهذا المتصفح تسجيل سوى صوت WebM الذي يرفضه WhatsApp. جرّب Chrome 126+ أو Safari أو Firefox.",
         "micAccessDenied": "تعذر الوصول إلى الميكروفون. تحقق من إذن المتصفح.",
-        "attachmentsUnavailable": "تحتاج المرفقات إلى خدمة الإشعارات المحدّثة. الميزة جاهزة لكنها لم تُنشر بعد.",
+        "attachmentsUnavailable": "لا يمكن إرسال الملفات من هنا بعد.",
         "messageNotSent": "لم يتم إرسال الرسالة",
         "notDeliveredNote": "تم وضع علامة عليها بأنها لم تُسلَّم في المحادثة.",
         "templateSent": "تم إرسال القالب \"{{name}}\"",
@@ -55,7 +55,7 @@
     "captionPlaceholder": "أضف تعليقًا...",
     "messagePlaceholder": "اكتب رسالة...",
     "attachTooltip": "إرفاق صورة أو فيديو أو مستند",
-    "attachmentsUnavailableTooltip": "تحتاج المرفقات إلى خدمة الإشعارات المحدّثة — لم تُنشر بعد",
+    "attachmentsUnavailableTooltip": "لا يمكن إرسال الملفات من هنا بعد.",
     "stopRecordingTooltip": "إيقاف وإرفاق التسجيل",
     "recordVoiceNoteTooltip": "تسجيل ملاحظة صوتية",
     "templateDialog": {
@@ -77,5 +77,6 @@
         "cancel": "إلغاء",
         "send": "إرسال القالب",
         "sending": "جارٍ الإرسال…"
-    }
+    },
+    "sendMessage": "إرسال الرسالة"
 }

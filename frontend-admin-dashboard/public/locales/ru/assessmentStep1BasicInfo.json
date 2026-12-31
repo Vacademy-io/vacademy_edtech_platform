@@ -20,7 +20,7 @@
     },
     "basicInfoSection": {
         "titleSurvey": "Информация об опросе",
-        "titleAssessment": "Основная информация",
+        "titleAssessment": "Название и инструкции",
         "description": "Название, предмет и инструкции, которые видят участники.",
         "titlePlaceholder": "Добавьте заголовок",
         "nameLabelSurvey": "Название опроса",

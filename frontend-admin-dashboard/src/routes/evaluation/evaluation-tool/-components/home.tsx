@@ -13,7 +13,7 @@ export default function HeroSection() {
                 <div className="grid gap-6 lg:grid-cols-[1fr_400px] lg:gap-12 xl:grid-cols-[1fr_500px]">
                     <div className="flex flex-col justify-center space-y-4">
                         <div className="space-y-2">
-                            <h1 className="text-3xl font-bold tracking-tighter text-gray-900 sm:text-5xl xl:text-6xl/none">
+                            <h1 className="text-3xl font-semibold text-gray-900 sm:text-5xl xl:text-6xl/none">
                                 {t('heading')}{' '}
                                 <span className="text-primary-400">{t('headingHighlight')}</span>
                             </h1>
@@ -28,8 +28,8 @@ export default function HeroSection() {
                         </div>
                         <div className="flex flex-col gap-2 min-[400px]:flex-row">
                             <Link to="/evaluation/evaluation-tool">
-                                <Button className="bg-primary-400 text-white hover:bg-primary-500">
-                                    {t('getStarted')} <ArrowRight className="ms-2 size-4" />
+                                <Button className="bg-primary-400 text-primary-foreground hover:bg-primary-500">
+                                    {t('getStarted')} <ArrowRight className="size-4" />
                                 </Button>
                             </Link>
                             <Button className="border border-primary-400 bg-white text-primary-500 hover:bg-primary-50 hover:text-primary-500">
@@ -58,7 +58,6 @@ export default function HeroSection() {
                                 alt={t('imageAlt')}
                                 className="object-cover"
                             />
-                            <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-orange-500/20 to-transparent" />
                         </div>
                     </div>
                 </div>

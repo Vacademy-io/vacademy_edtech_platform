@@ -13,7 +13,7 @@
         "successCount_other": "{{count}} successful",
         "failedCount_one": "{{count}} failed",
         "failedCount_other": "{{count}} failed",
-        "warningMessage": "Some entries were not uploaded successfully. Please check the {{column}} column for details."
+        "warningMessage": "Some entries were not uploaded. Please check the {{column}} column for details."
     },
     "error": {
         "none": "No errors",

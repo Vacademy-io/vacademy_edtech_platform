@@ -90,7 +90,7 @@ export function LineChartComponent({ chartData }: { chartData: ChartDataType[] }
                     <ChartTooltip cursor={false} content={<ChartTooltipContent hideLabel />} />
                     <Line
                         dataKey="avg_daily_time_minutes"
-                        type="monotone"
+                        type="linear"
                         stroke="var(--color-avg_daily_time_minutes)"
                         strokeWidth={2}
                         dot={{
@@ -102,7 +102,7 @@ export function LineChartComponent({ chartData }: { chartData: ChartDataType[] }
                     />
                     <Line
                         dataKey="avg_daily_time_minutes_batch"
-                        type="monotone"
+                        type="linear"
                         stroke="var(--color-avg_daily_time_minutes_batch)"
                         strokeWidth={2}
                         dot={{

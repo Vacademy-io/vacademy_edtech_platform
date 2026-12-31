@@ -141,5 +141,6 @@
         "cancel": "Cancel",
         "saved": "Access saved.",
         "saveFailed": "Could not save: {{names}}"
-    }
+    },
+    "statusFilter": "Show students by payment status"
 }

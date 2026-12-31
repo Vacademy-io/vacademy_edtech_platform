@@ -50,7 +50,7 @@ export const SubOrgRemoveMemberDialog = ({
                 scale="small"
                 disable={isPending || softMissingDate}
                 onClick={() => onConfirm(mode, mode === 'SOFT' ? accessTillDate : null)}
-                className="!bg-red-500 hover:!bg-red-600"
+                className="!bg-red-500 text-white hover:!bg-red-600"
             >
                 {isPending ? t('removing') : t('remove')}
             </MyButton>
@@ -110,7 +110,7 @@ export const SubOrgRemoveMemberDialog = ({
 
                     {mode === 'SOFT' && (
                         <div className="ml-6 mt-1 flex flex-col gap-1.5">
-                            <p className="text-[11px] font-medium text-neutral-600">
+                            <p className="text-2xs font-medium text-neutral-600">
                                 {t('lastAccessDate.label')}
                             </p>
                             <input
@@ -121,7 +121,7 @@ export const SubOrgRemoveMemberDialog = ({
                                 className="w-fit rounded-md border border-neutral-200 bg-white px-2.5 py-1.5 text-xs text-neutral-800 focus:border-primary-300 focus:outline-none"
                             />
                             {softMissingDate && (
-                                <p className="text-[10px] text-red-500">
+                                <p className="text-2xs text-red-500">
                                     {t('lastAccessDate.missing')}
                                 </p>
                             )}

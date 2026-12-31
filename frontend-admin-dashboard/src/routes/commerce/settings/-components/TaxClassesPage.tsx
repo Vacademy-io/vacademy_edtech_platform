@@ -203,7 +203,7 @@ function TaxClassesContent({
         <>
             <CaBanner text={t('taxClasses.caBanner')} />
             {taxMode && taxMode !== 'REGULAR' && (
-                <p className="rounded-md bg-info-50 p-3 text-caption text-neutral-600">
+                <p className="rounded-md border border-neutral-200 bg-neutral-50 p-3 text-caption text-neutral-600">
                     {t('taxClasses.notRegular')}
                 </p>
             )}

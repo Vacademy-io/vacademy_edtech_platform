@@ -39,7 +39,7 @@ const Shell: React.FC<{ props: LearningPathProps; children: React.ReactNode }> =
 );
 
 const Note: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-    <div className="rounded-catalogue-lg border border-dashed border-catalogue-border p-8 text-center text-sm text-catalogue-text-muted">
+    <div className="border-catalogue-border p-8 text-center text-sm text-catalogue-text-muted">
         {children}
     </div>
 );
@@ -180,7 +180,7 @@ const PathList: React.FC<P> = ({ props }) => {
                             <p className="catalogue-eyebrow mb-1 truncate text-catalogue-text-muted">{nodeLabel(stream)}</p>
                         )}
                         <div className="mb-2 flex items-center gap-2">
-                            <Path className="size-4 shrink-0 text-catalogue-brand-ink" weight="bold" />
+                            <Path className="size-4 shrink-0 text-catalogue-brand-ink" />
                             <p className="line-clamp-2 text-base font-semibold text-catalogue-text-primary">
                                 {nodeLabel(node)}
                             </p>

@@ -50,7 +50,7 @@ export function TrainingSectionView({
                 <span className="font-semibold text-foreground">{section.name}</span>
             </nav>
 
-            <section className="flex flex-col gap-4 rounded-lg border border-primary-100 bg-gradient-to-br from-primary-50 to-card p-5 sm:flex-row sm:items-center">
+            <section className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-card p-5 sm:flex-row sm:items-center">
                 <SectionTile name={section.name} size="lg" />
                 <div className="min-w-0 flex-1">
                     <h3 className="text-h3 font-semibold text-foreground">{section.name}</h3>
@@ -85,7 +85,7 @@ export function TrainingSectionView({
                     return (
                         <Fragment key={item.video.id}>
                             {groupStart ? (
-                                <li className="px-3 pb-1 pt-4 text-caption font-semibold uppercase tracking-wide text-neutral-400">
+                                <li className="px-3 pb-1 pt-4 text-caption font-medium capitalize text-neutral-500">
                                     {item.group}
                                 </li>
                             ) : null}
@@ -106,7 +106,7 @@ export function TrainingSectionView({
                                                 isDone
                                                     ? 'border-success-500 bg-success-500 text-white'
                                                     : isNext
-                                                      ? 'border-primary-500 bg-card text-primary-600 ring-4 ring-primary-50'
+                                                      ? 'border-primary-500 bg-card text-primary-600 ring-1 ring-inset ring-primary-500'
                                                       : 'border-border bg-card text-neutral-600'
                                             )}
                                         >

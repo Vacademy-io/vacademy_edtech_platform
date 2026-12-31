@@ -52,8 +52,8 @@
         "whenReportGenerated": "When assessment reports are generated"
     },
     "toasts": {
-        "updateSuccess": "Step 3 data has been updated successfully!",
-        "saveSuccess": "Step 3 data has been saved successfully!"
+        "updateSuccess": "Step 3 saved",
+        "saveSuccess": "Step 3 saved"
     },
     "errors": {
         "saveFailed": "Failed to save participants."

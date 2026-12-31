@@ -27,8 +27,8 @@
         "notConfigured": "Не настроено"
     },
     "configValue": {
-        "yes": "✓ Да",
-        "no": "✗ Нет"
+        "yes": "Да",
+        "no": "Нет"
     },
     "imageUpload": {
         "uploadFailed": "Не удалось загрузить изображение",
@@ -126,8 +126,8 @@
         }
     },
     "notAvailable": {
-        "strong": "Недоступно в этом развёртывании.",
-        "description": "Учётные данные API Cloudflare не настроены. Обратитесь к администратору платформы."
+        "strong": "Пока недоступно.",
+        "description": "Собственные веб-адреса здесь не настроены. Обратитесь в поддержку."
     },
     "header": {
         "title": "Настройка домена White-Label",
@@ -145,13 +145,13 @@
         "titleUpdate": "Добавить / обновить домены",
         "titleNew": "Новая настройка",
         "descriptionPart1": "Добавьте записи доменов ниже. Нажмите",
-        "settingsLabel": "⚙ Настройки",
+        "settingsLabel": "Настройки",
         "descriptionPart2": "у каждой записи, чтобы настроить брендинг, аутентификацию, маршруты и ссылки.",
         "tip": {
             "label": "Совет:",
             "enterPrefix": "Введите",
             "vacademySuffix": "для поддоменов Vacademy или",
-            "customSuffix": "для собственных доменов. Отметьте по одному на роль как ⭐ Основной."
+            "customSuffix": "для собственных доменов. Отметьте по одному на роль как Основной."
         },
         "roleLabel": "Роль",
         "domainLabel": "Домен",
@@ -175,7 +175,7 @@
     "toast": {
         "noInstituteSelected": "Институт не выбран",
         "addAtLeastOneDomain": "Добавьте хотя бы одну запись домена",
-        "setupCompleted": "Настройка White-Label завершена! 🎉",
+        "setupCompleted": "Настройка White-Label завершена!",
         "setupFailed": "Не удалось выполнить настройку.",
         "portalUrlAdopted": "URL портала ({{roles}}) теперь действует и сохранён."
     },

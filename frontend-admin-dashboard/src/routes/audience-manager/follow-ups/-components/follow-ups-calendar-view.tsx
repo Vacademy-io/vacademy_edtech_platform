@@ -36,6 +36,7 @@ import {
     dominantBucket,
     groupByDay,
 } from './follow-up-calendar-helpers';
+import { formatDate } from '@/lib/formatters';
 
 /**
  * FollowUpsCalendarView — month-grid view of pending follow-ups.
@@ -220,7 +221,11 @@ export function FollowUpsCalendarView({
                                         key={day.toISOString()}
                                         role="button"
                                         tabIndex={0}
-                                        aria-label={format(day, 'EEEE, MMM d')}
+                                        aria-label={formatDate(day, {
+                                            weekday: 'long',
+                                            month: 'long',
+                                            year: undefined,
+                                        })}
                                         onClick={() => onDayClick(day)}
                                         onKeyDown={(e) => {
                                             if (e.key === 'Enter' || e.key === ' ') {
@@ -271,7 +276,7 @@ export function FollowUpsCalendarView({
                                                             actions.onOpenDetails(vm);
                                                         }}
                                                         className={cn(
-                                                            'truncate rounded-md border px-2 py-0.5 text-left text-caption transition-shadow hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                                                            'truncate rounded-md border px-2 py-0.5 text-start text-caption focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                                                             bucketPillClasses(bucket)
                                                         )}
                                                     >
@@ -332,7 +337,7 @@ export function FollowUpsCalendarView({
                                             </div>
                                             <span
                                                 className={cn(
-                                                    'rounded-md border px-2 py-0.5 text-caption',
+                                                    'rounded-full border px-2 py-0.5 text-caption font-medium',
                                                     bucketPillClasses(dom)
                                                 )}
                                             >
@@ -348,8 +353,12 @@ export function FollowUpsCalendarView({
                     {/* Selected day panel */}
                     <div ref={dayPanelRef} className="mt-2 flex scroll-mt-4 flex-col gap-3">
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
-                            <h3 className="text-subtitle font-semibold text-card-foreground">
-                                {format(selectedDate, 'EEEE, MMM d')}
+                            <h3 className="text-title text-neutral-900">
+                                {formatDate(selectedDate, {
+                                    weekday: 'long',
+                                    month: 'long',
+                                    year: undefined,
+                                })}
                             </h3>
                             <div className="flex items-center gap-2 text-caption">
                                 {dayCounts.overdue > 0 && (

@@ -137,7 +137,7 @@ export function EngagementToggle({
                             })}
                         </p>
                     </div>
-                    <Switch
+                    <Switch aria-label={t('engagement.title', { defaultValue: 'Count as engagement' })}
                         id={`engagement-${slideId}`}
                         checked={data.enabled}
                         disabled={save.isPending}
@@ -151,7 +151,7 @@ export function EngagementToggle({
                             <Label htmlFor={`engagement-points-${slideId}`} className="text-sm text-neutral-700">
                                 {t('engagement.points', { defaultValue: 'Points' })}
                             </Label>
-                            <Input
+                            <Input aria-label={t('engagement.points', { defaultValue: 'Points' })}
                                 id={`engagement-points-${slideId}`}
                                 type="number"
                                 inputMode="numeric"

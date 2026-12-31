@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { ArrowSquareOut, Copy, LinkSimple, Plus, WarningCircle } from '@phosphor-icons/react';
+import { ArrowSquareOut, Copy, Plus, WarningCircle } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getInstituteId } from '@/constants/helper';
@@ -57,7 +57,6 @@ export function MyBookingLinksCard({ onManage }: { onManage: () => void }) {
                 className="sm:min-w-0"
                 onClick={() => setRequested(true)}
             >
-                <LinkSimple className="mr-1 size-3.5" />
                 {t('linksCard.show')}
             </MyButton>
         );
@@ -78,7 +77,7 @@ export function MyBookingLinksCard({ onManage }: { onManage: () => void }) {
     } else if (list.length === 0) {
         body = (
             <div className="flex flex-col items-start gap-2">
-                <p className="text-caption text-neutral-500">{t('linksCard.empty')}</p>
+                <p className="text-body text-neutral-600">{t('linksCard.empty')}</p>
                 <MyButton
                     type="button"
                     buttonType="secondary"
@@ -86,23 +85,23 @@ export function MyBookingLinksCard({ onManage }: { onManage: () => void }) {
                     className="sm:min-w-0"
                     onClick={onManage}
                 >
-                    <Plus className="mr-1 size-3.5" />
+                    <Plus className="size-3.5" />
                     {t('linksCard.create')}
                 </MyButton>
             </div>
         );
     } else {
         body = (
-            <div className="flex flex-col gap-2">
+            <div className="-my-1 flex flex-col divide-y divide-neutral-100">
                 {shown.map((page) => {
                     const link = publicBookingLink(page.slug);
                     return (
                         <div
                             key={page.id ?? page.slug ?? page.title}
-                            className="flex items-center gap-2 rounded-lg border border-neutral-100 bg-neutral-50 px-3 py-2"
+                            className="flex items-center gap-2 py-2.5"
                         >
                             <div className="min-w-0 flex-1">
-                                <p className="truncate text-caption font-semibold text-neutral-700">
+                                <p className="truncate text-body font-semibold text-neutral-900">
                                     {page.title}
                                     {page.duration_minutes != null && (
                                         <span className="font-normal text-neutral-500">
@@ -152,7 +151,7 @@ export function MyBookingLinksCard({ onManage }: { onManage: () => void }) {
                     <button
                         type="button"
                         onClick={onManage}
-                        className="self-start text-caption font-medium text-primary-600 hover:underline"
+                        className="self-start pt-2.5 text-body font-medium text-primary-600 hover:underline"
                     >
                         {t('linksCard.more', { count: more })}
                     </button>
@@ -163,7 +162,6 @@ export function MyBookingLinksCard({ onManage }: { onManage: () => void }) {
 
     return (
         <SideCard
-            icon={LinkSimple}
             title={t('linksCard.title')}
             footer={t('linksCard.footer')}
             action={

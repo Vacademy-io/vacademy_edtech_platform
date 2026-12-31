@@ -35,7 +35,7 @@ export function LessonCard({
             type="button"
             onClick={onClick}
             className={cn(
-                'flex min-h-28 w-full items-start space-x-4 rounded-lg border border-border bg-card p-5 text-left shadow-sm transition-colors',
+                'flex min-h-28 w-full items-start space-x-4 rounded-lg border border-border bg-card p-5 text-left transition-colors',
                 'active:border-primary-500 active:bg-primary-50',
                 'focus:outline-none focus:ring-2 focus:ring-primary-300',
                 className

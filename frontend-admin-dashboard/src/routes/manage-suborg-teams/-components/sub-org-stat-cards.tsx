@@ -1,12 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle, Users, UsersThree, Wallet } from '@phosphor-icons/react';
 import {
     getScopedInvites,
     getSubOrgFinanceDetail,
     type SubOrgFinanceDetail,
 } from '@/routes/manage-custom-teams/-services/custom-team-services';
-import { StatCard } from '@/routes/manage-custom-teams/sub-orgs/-components/sub-org-summary-cards';
 import { humanizeStatus } from '@/routes/manage-custom-teams/-utils/status-display';
 import { getPaymentOptions } from '@/services/payment-options';
 import type { PaymentOptionApi } from '@/types/payment';
@@ -15,6 +13,7 @@ import { formatPlanPrice } from '@/utils/finance-utils';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { subOrgPermission } from '@/lib/display-settings/sub-org-module';
 import { fmtMoney } from './sub-org-analytics-panel';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
 
 /**
  * Only the two fields the plan label needs off the org-level invite; the endpoint returns
@@ -28,8 +27,8 @@ interface ScopedInviteRow {
 
 /**
  * The headline figures beside the title on /manage-suborg-teams — the single-sub-org
- * counterpart to `SubOrgSummaryCards` on the Manage <SubOrgs> list, and deliberately the
- * same `StatCard` component so the two page headers cannot drift apart.
+ * counterpart to `SubOrgPlanCounts` on the Manage <SubOrgs> list, and deliberately the same
+ * strip so the two pages cannot drift apart.
  *
  * Both queries reuse the exact query keys `SubOrgAnalyticsPanel` already mounts below,
  * so React Query serves them from one cache entry: the page still issues a single
@@ -136,33 +135,19 @@ export function SubOrgStatCards({
     const show = (value: string) => (isLoading ? '—' : value);
 
     return (
-        <div className="flex flex-wrap gap-3">
-            <StatCard
-                tone="success"
-                label={planCaption}
-                value={show(statusValue)}
-                icon={<CheckCircle className="size-5" />}
-            />
-            <StatCard
-                tone="warning"
+        <StatStrip compact>
+            <Stat label={planCaption} value={show(statusValue)} />
+            <Stat
                 label={t('totalLearners')}
                 value={show(String(finance?.totals?.learner_count ?? 0))}
-                icon={<UsersThree className="size-5" />}
             />
-            <StatCard
-                tone="info"
-                label={t('totalSeats')}
-                value={show(seatValue)}
-                icon={<Users className="size-5" />}
-            />
+            <Stat label={t('totalSeats')} value={show(seatValue)} />
             {canViewFinance && (
-                <StatCard
-                    tone="primary"
+                <Stat
                     label={t('adminOutstanding')}
                     value={show(fmtMoney(admin?.outstanding_amount))}
-                    icon={<Wallet className="size-5" />}
                 />
             )}
-        </div>
+        </StatStrip>
     );
 }

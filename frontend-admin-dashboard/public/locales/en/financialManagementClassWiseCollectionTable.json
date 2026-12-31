@@ -6,5 +6,6 @@
         "expected": "Expected",
         "collected": "Collected",
         "collectionRate": "Collection Rate"
-    }
+    },
+    "unlinkedNote": "Fee bills that belong to no class are counted under “Not linked to a class”."
 }

@@ -1,12 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-    CheckCircle,
-    Copy,
-    Desktop,
-    DownloadSimple,
-    PuzzlePiece,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { CheckCircle, Copy, Desktop, DownloadSimple, WarningCircle } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
@@ -28,6 +21,7 @@ import { EmptyState, ErrorState } from '@/routes/manage-pages/site-assistant/-co
 import type { LeadAgentWorker } from '../-types';
 import { usePairWorker, useRevokeWorker, useWorkers } from '../-hooks/use-lead-agent';
 import { apiErrorMessage } from '../-services/lead-agent-api';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /** Built from lead-agent-extension/ with every dashboard build (scripts/lead-agent-extension-zip.mjs). */
 const EXTENSION_ZIP_URL = '/downloads/lead-agent-extension.zip';
@@ -174,15 +168,11 @@ function PairPanel({ extensionInstalled }: { extensionInstalled: boolean | null 
     };
 
     return (
-        <section className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-card p-4 sm:p-6">
-            <div className="flex flex-col gap-1">
-                <h2 className="text-title font-semibold text-neutral-800">Connect this computer</h2>
-                <p className="text-body text-neutral-600">
-                    In Local mode the agent reads websites through the Chrome extension on your
-                    team’s computers. It works while Chrome is open, and only ever reads the pages
-                    the agent asks for.
-                </p>
-            </div>
+        <SectionCard
+            title="Connect this computer"
+            description="In Local mode the agent reads websites through the Chrome extension on your team’s computers. It works while Chrome is open, and only ever reads the pages the agent asks for."
+            bodyClassName="flex flex-col gap-4"
+        >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                 <div className="min-w-0 flex-1">
                     <MyInput
@@ -265,7 +255,7 @@ function PairPanel({ extensionInstalled }: { extensionInstalled: boolean | null 
                     </div>
                 </div>
             )}
-        </section>
+        </SectionCard>
     );
 }
 
@@ -277,11 +267,7 @@ function InstallPanel({
     version: string | null;
 }) {
     return (
-        <section className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-card p-4 sm:p-6">
-            <div className="flex items-center gap-2">
-                <PuzzlePiece className="size-5 text-primary-500" weight="fill" />
-                <h2 className="text-title font-semibold text-neutral-800">The extension</h2>
-            </div>
+        <SectionCard title="The extension" bodyClassName="flex flex-col gap-3">
             {installed === null ? (
                 <Skeleton className="h-5 w-48" />
             ) : installed ? (
@@ -322,7 +308,7 @@ function InstallPanel({
                     </p>
                 </div>
             )}
-        </section>
+        </SectionCard>
     );
 }
 
@@ -334,7 +320,7 @@ function WorkersList() {
 
     return (
         <section className="flex flex-col gap-3">
-            <h2 className="text-title font-semibold text-neutral-800">Connected computers</h2>
+            <h2 className="text-title text-neutral-900">Connected computers</h2>
             {workers.isLoading ? (
                 <Skeleton className="h-24 w-full" />
             ) : workers.isError ? (
@@ -346,10 +332,7 @@ function WorkersList() {
                     onRetry={() => void workers.refetch()}
                 />
             ) : list.length === 0 ? (
-                <EmptyState
-                    icon={<Desktop className="size-8 text-neutral-400" />}
-                    title="No computer connected"
-                >
+                <EmptyState title="No computer connected">
                     Connect one above to run agents in Local mode.
                 </EmptyState>
             ) : (
@@ -419,7 +402,7 @@ function WorkersList() {
                         <AlertDialogCancel disabled={revoke.isPending}>Cancel</AlertDialogCancel>
                         <AlertDialogAction
                             disabled={revoke.isPending}
-                            className="bg-danger-600 hover:bg-danger-500"
+                            className="bg-danger-600 text-white hover:bg-danger-500"
                             onClick={(e) => {
                                 e.preventDefault();
                                 if (!revoking) return;

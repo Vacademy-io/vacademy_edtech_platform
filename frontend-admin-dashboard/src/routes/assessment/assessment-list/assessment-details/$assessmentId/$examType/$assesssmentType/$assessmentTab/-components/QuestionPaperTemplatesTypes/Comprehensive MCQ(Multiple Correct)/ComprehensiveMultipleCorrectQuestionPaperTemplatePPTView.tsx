@@ -14,6 +14,7 @@ import 'react-quill/dist/quill.snow.css';
 import { PPTViewQuillEditor } from '@/components/quill/PPTViewQuillEditor';
 import { SectionQuestionPaperFormProps } from '../../../-utils/assessment-question-paper';
 import { formatStructure } from '@/routes/assessment/question-papers/-utils/helper';
+import { actionName } from '@/lib/action-names';
 
 interface ImageDetail {
     imageId: string;
@@ -252,13 +253,13 @@ export const ComprehensiveMultipleCorrectQuestionPaperTemplatePPTView = ({
                             if (!open) setIsDropdownVisible(false); // Reset visibility when closed
                         }}
                     >
-                        <DropdownMenuTrigger>
-                            <Button
+                        <DropdownMenuTrigger title={actionName('more')}>
+                            <Button title={actionName('more')}
                                 type="button"
                                 variant="outline"
-                                className="scale-[2] border-2 border-primary-300 px-3 font-bold"
+                                className="scale-[2] border-2 border-primary-300 px-3 font-semibold"
                             >
-                                <DotsThree size="32" className="font-bold" />
+                                <DotsThree size="32" className="font-semibold" />
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent className="mt-1">

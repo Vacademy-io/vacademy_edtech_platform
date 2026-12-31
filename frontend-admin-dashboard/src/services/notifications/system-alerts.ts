@@ -1,5 +1,6 @@
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { BASE_URL } from '@/constants/urls';
+import { formatDateTime } from '@/lib/formatters';
 
 export interface SystemAlertContentBody {
     id: string;
@@ -129,7 +130,7 @@ export function formatAlertTimestamp(value: string | null | undefined): string {
     const hasTimezone = /Z$|[+-]\d{2}:?\d{2}$/.test(value);
     const iso = hasTimezone ? value : `${value}Z`;
     const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? '' : d.toLocaleString();
+    return Number.isNaN(d.getTime()) ? '' : formatDateTime(d);
 }
 
 export function stripHtml(html: string): string {

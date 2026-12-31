@@ -7,8 +7,7 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { MyButton } from '../design-system/button';
-import { Export } from '@phosphor-icons/react';
-import { FileText, FileSpreadsheet, Loader2, Download } from 'lucide-react';
+import { Export, FileText, FileXls, CircleNotch, Download } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 
 interface ExportOptionCardProps {
@@ -39,18 +38,18 @@ const ExportOptionCard = ({
             disabled={loading || disabled}
             className={cn(
                 'group relative flex w-full items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 text-left transition-all',
-                'hover:-translate-y-0.5 hover:shadow-md',
+                'hover:shadow-md',
                 accentClass,
                 'disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-none'
             )}
         >
             <div
                 className={cn(
-                    'flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-transform group-hover:scale-110',
+                    'flex h-11 w-11 shrink-0 items-center justify-center rounded-lg',
                     iconTileClass
                 )}
             >
-                {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : icon}
+                {loading ? <CircleNotch className="h-5 w-5 animate-spin" /> : icon}
             </div>
             <div className="flex min-w-0 flex-1 flex-col">
                 <p className="text-sm font-semibold text-slate-900">{title}</p>
@@ -91,9 +90,7 @@ const ExportDialogPDFCSV = ({
             </DialogTrigger>
             <DialogContent className="w-[440px] gap-0 p-0">
                 <DialogHeader className="border-b border-slate-200 px-6 py-4">
-                    <DialogTitle className="text-lg font-semibold text-slate-900">
-                        Export Data
-                    </DialogTitle>
+                    <DialogTitle>Export Data</DialogTitle>
                     <DialogDescription className="text-sm text-slate-500">
                         Choose a format to download the report.
                     </DialogDescription>
@@ -112,7 +109,7 @@ const ExportDialogPDFCSV = ({
                     )}
                     {isEnableCSV && (
                         <ExportOptionCard
-                            icon={<FileSpreadsheet className="h-5 w-5" />}
+                            icon={<FileXls className="h-5 w-5" />}
                             title="Download as CSV"
                             description="Raw data, open in Excel or Sheets"
                             accentClass="hover:border-emerald-300 hover:bg-emerald-50/40"

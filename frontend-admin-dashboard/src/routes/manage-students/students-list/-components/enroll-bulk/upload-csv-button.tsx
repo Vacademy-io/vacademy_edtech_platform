@@ -7,7 +7,6 @@ import {
 } from '@/components/ui/dialog';
 import { DialogDescription } from '@radix-ui/react-dialog';
 import { MyButton } from '@/components/design-system/button';
-import ImportFileImage from '@/assets/svgs/import-file.svg';
 import { useBulkUploadInit } from '@/routes/manage-students/students-list/-hooks/enroll-student-bulk/useBulkUploadInit';
 import { useState, useCallback, Dispatch, SetStateAction, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -31,6 +30,7 @@ import { MyDialog } from '@/components/design-system/dialog';
 import { useBulkDialog } from '../../-context/bulk-dialog-context';
 import { RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { getTerminology, getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
+import { DropHint } from '@/components/design-system/drop-hint';
 
 interface FileState {
     file: File | null;
@@ -331,50 +331,40 @@ export const UploadCSVButton = ({
                     </MyButton>
                 </DialogTrigger>
 
-                <DialogContent className="overflow-y-scrolly max-h-dialog-tall w-dialog-lg p-0 font-normal">
+                <DialogContent className="overflow-y-auto max-h-dialog-tall w-dialog-lg p-0 font-normal">
                     {isUploading ? (
                         <div className="flex items-center justify-center">
                             <DashboardLoader />
                         </div>
                     ) : (
                         <DialogHeader>
-                            <div className="bg-primary-50 px-6 py-4 text-h3 font-semibold text-primary-500">
+                            <div className="border-b px-6 py-4 text-title text-neutral-900">
                                 {t('dialog.title')}
                             </div>
                             <DialogDescription className="flex flex-col items-center justify-center gap-6 p-6 text-neutral-600">
                                 <div
                                     {...getRootProps()}
-                                    className={`h-64 w-full cursor-pointer rounded-lg border-2 border-dashed border-primary-500 p-6 ${isDragActive ? 'bg-primary-50' : 'bg-white'
+                                    className={`w-full cursor-pointer rounded-lg border border-dashed border-neutral-300 p-6 ${isDragActive ? 'bg-primary-50' : 'bg-white'
                                         } transition-colors duration-200 ease-in-out`}
                                 >
                                     <input {...getInputProps()} />
-                                    <div className="flex flex-col items-center justify-center gap-4">
-                                        <ImportFileImage />
-                                        {!fileState.file && (
-                                            <p className="text-center text-neutral-600">
-                                                {t('dropzone.instructions')}
-                                            </p>
-                                        )}
-                                        {fileState.file && (
-                                            <div className="text-center">
-                                                <p className="font-medium text-primary-500">
-                                                    {fileState.file.name}
-                                                </p>
-                                                <p className="text-sm text-neutral-500">
-                                                    {t('dropzone.fileSizeKb', {
-                                                        size: (fileState.file.size / 1024).toFixed(
-                                                            2
-                                                        ),
-                                                    })}
-                                                </p>
-                                            </div>
-                                        )}
-                                        {fileState.error && (
-                                            <p className="text-sm text-danger-600">
-                                                {fileState.error}
-                                            </p>
-                                        )}
-                                    </div>
+                                    <DropHint
+                                        file={
+                                            fileState.file && {
+                                                name: fileState.file.name,
+                                                size: t('dropzone.fileSizeKb', {
+                                                    size: (fileState.file.size / 1024).toFixed(2),
+                                                }),
+                                            }
+                                        }
+                                    >
+                                        {t('dropzone.instructions')}
+                                    </DropHint>
+                                    {fileState.error && (
+                                        <p className="text-center text-body text-danger-600">
+                                            {fileState.error}
+                                        </p>
+                                    )}
                                 </div>
 
                                 <div className="flex flex-col items-center">

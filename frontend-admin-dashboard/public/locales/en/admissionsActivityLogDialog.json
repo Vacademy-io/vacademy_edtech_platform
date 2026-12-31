@@ -12,7 +12,7 @@
     "submit": "Add Activity",
     "submitting": "Saving…",
     "toast": {
-        "success": "Activity logged successfully",
+        "success": "Activity logged",
         "error": "Failed to add activity. Please try again.",
         "emptyWarning": "Please enter a note"
     }

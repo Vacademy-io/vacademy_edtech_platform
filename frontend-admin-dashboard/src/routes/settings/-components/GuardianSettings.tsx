@@ -10,8 +10,8 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { SpinnerGap, Sparkle } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { SpinnerGap } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
@@ -29,6 +29,9 @@ import {
     getCurrentInstituteId,
 } from '@/lib/auth/instituteUtils';
 import { useLearnerLoginAccess, useMayLinkGuardian } from '@/services/learner-login-rights';
+import { SectionCard } from '@/components/design-system/section-card';
+import { SettingsScreenHeader } from '@/components/settings/shell/settings-screen-header';
+import { Segmented } from '@/components/design-system/segmented';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -280,65 +283,45 @@ export default function GuardianSettings() {
     };
 
     return (
-        <div className="p-6">
+        <div>
             <div className="space-y-6">
+                <SettingsScreenHeader />
                 {/* ── Enable / Disable Guardian Linking ── */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle>{t('enableCard.title')}</CardTitle>
-                        <CardDescription>{t('enableCard.description')}</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        {isLoading ? (
-                            <div className="text-body text-neutral-500">{t('enableCard.loading')}</div>
-                        ) : (
-                            <div className="flex items-center gap-3">
-                                <Switch
-                                    id="guardian-enabled"
-                                    checked={settings.enabled}
-                                    onCheckedChange={(v) => update({ enabled: v })}
-                                />
-                                <Label htmlFor="guardian-enabled" className="cursor-pointer">
-                                    {settings.enabled
-                                        ? t('enableCard.enabledLabel')
-                                        : t('enableCard.disabledLabel')}
-                                </Label>
-                            </div>
-                        )}
-                    </CardContent>
-                </Card>
+                <SectionCard
+                    title={t('enableCard.title')}
+                    description={t('enableCard.description')}
+                    actions={
+                        <Switch
+                            id="guardian-enabled"
+                            aria-label={t('enableCard.title')}
+                            checked={settings.enabled}
+                            disabled={isLoading}
+                            onCheckedChange={(v) => update({ enabled: v })}
+                        />
+                    }
+                />
 
                 {/* ── Parent Portal ("My Child" monitoring) ── */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle>{t('parentPortal.title')}</CardTitle>
-                        <CardDescription>{t('parentPortal.description')}</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        {isLoading ? (
-                            <div className="text-body text-neutral-500">{t('parentPortal.loading')}</div>
-                        ) : (
-                            <div className="space-y-4">
-                                <div className="flex items-center gap-3">
-                                    <Switch
-                                        id="parent-portal-enabled"
-                                        checked={settings.parentPortal?.enabled ?? false}
-                                        onCheckedChange={(v) =>
-                                            update({
-                                                parentPortal: {
-                                                    ...(settings.parentPortal ?? DEFAULT_PARENT_PORTAL),
-                                                    enabled: v,
-                                                },
-                                            })
-                                        }
-                                    />
-                                    <Label htmlFor="parent-portal-enabled" className="cursor-pointer">
-                                        {settings.parentPortal?.enabled
-                                            ? t('parentPortal.enabledLabel')
-                                            : t('parentPortal.disabledLabel')}
-                                    </Label>
-                                </div>
-
+                <SectionCard
+                    title={t('parentPortal.title')}
+                    description={t('parentPortal.description')}
+                    actions={
+                        <Switch
+                            id="parent-portal-enabled"
+                            aria-label={t('parentPortal.title')}
+                            checked={settings.parentPortal?.enabled ?? false}
+                            disabled={isLoading}
+                            onCheckedChange={(v) =>
+                                update({
+                                    parentPortal: {
+                                        ...(settings.parentPortal ?? DEFAULT_PARENT_PORTAL),
+                                        enabled: v,
+                                    },
+                                })
+                            }
+                        />
+                    }
+                >
                                 {settings.parentPortal?.enabled && (
                                     <div className="space-y-3">
                                         <p className="text-body font-medium text-neutral-700">
@@ -353,9 +336,15 @@ export default function GuardianSettings() {
                                                 return (
                                                     <div
                                                         key={m.key}
-                                                        className="flex items-center gap-3"
+                                                        className="flex items-center justify-between gap-4"
                                                     >
-                                                        <Switch
+                                                        <Label
+                                                            htmlFor={`ppm-${m.key}`}
+                                                            className="cursor-pointer"
+                                                        >
+                                                            {m.label}
+                                                        </Label>
+                                                        <Switch aria-label={m.label}
                                                             id={`ppm-${m.key}`}
                                                             checked={visible}
                                                             onCheckedChange={(v) =>
@@ -370,12 +359,6 @@ export default function GuardianSettings() {
                                                                 })
                                                             }
                                                         />
-                                                        <Label
-                                                            htmlFor={`ppm-${m.key}`}
-                                                            className="cursor-pointer"
-                                                        >
-                                                            {m.label}
-                                                        </Label>
                                                     </div>
                                                 );
                                             })}
@@ -385,7 +368,13 @@ export default function GuardianSettings() {
                                             {t('parentPortal.viewSwitching')}
                                         </p>
                                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                            <div className="flex items-center gap-3">
+                                            <div className="flex items-center justify-between gap-4">
+                                                <Label
+                                                    htmlFor="pp-view-as-child"
+                                                    className="cursor-pointer"
+                                                >
+                                                    {t('parentPortal.viewAsChildLabel')}
+                                                </Label>
                                                 <Switch
                                                     id="pp-view-as-child"
                                                     checked={
@@ -401,14 +390,14 @@ export default function GuardianSettings() {
                                                         })
                                                     }
                                                 />
+                                            </div>
+                                            <div className="flex items-center justify-between gap-4">
                                                 <Label
-                                                    htmlFor="pp-view-as-child"
+                                                    htmlFor="pp-switch-to-parent"
                                                     className="cursor-pointer"
                                                 >
-                                                    {t('parentPortal.viewAsChildLabel')}
+                                                    {t('parentPortal.switchToParentLabel')}
                                                 </Label>
-                                            </div>
-                                            <div className="flex items-center gap-3">
                                                 <Switch
                                                     id="pp-switch-to-parent"
                                                     checked={
@@ -425,67 +414,50 @@ export default function GuardianSettings() {
                                                         })
                                                     }
                                                 />
-                                                <Label
-                                                    htmlFor="pp-switch-to-parent"
-                                                    className="cursor-pointer"
-                                                >
-                                                    {t('parentPortal.switchToParentLabel')}
-                                                </Label>
                                             </div>
                                         </div>
                                     </div>
                                 )}
-                            </div>
-                        )}
-                    </CardContent>
-                </Card>
+                    </SectionCard>
 
                 {/* ── Guardian credential email (link / link-new-guardian / backfill) ── */}
                 {settings.enabled && (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>{t('credentialEmail.title')}</CardTitle>
-                            <CardDescription>{t('credentialEmail.description')}</CardDescription>
-                        </CardHeader>
-                        <CardContent className="flex flex-col gap-4">
-                            <div className="flex items-center gap-3">
+                    <SectionCard
+                        title={t('credentialEmail.title')}
+                        description={t('credentialEmail.description')}
+                        bodyClassName="flex flex-col gap-4"
+                    >
+                            <div className="flex items-center justify-between gap-4">
+                                <Label htmlFor="guardian-send-credentials" className="cursor-pointer">
+                                    {t('credentialEmail.sendToggleLabel')}
+                                </Label>
                                 <Switch
                                     id="guardian-send-credentials"
                                     checked={settings.sendCredentialEmail}
                                     onCheckedChange={(v) => update({ sendCredentialEmail: v })}
                                 />
-                                <Label htmlFor="guardian-send-credentials" className="cursor-pointer">
-                                    {t('credentialEmail.sendToggleLabel')}
-                                </Label>
                             </div>
                             {settings.sendCredentialEmail && (
                                 <>
                                     <div className="flex flex-col gap-2">
                                         <Label>{t('credentialEmail.sendToLabel')}</Label>
-                                        <div className="flex items-center gap-2">
-                                            <MyButton
-                                                buttonType={
-                                                    settings.credentialRecipient === 'STUDENT'
-                                                        ? 'primary'
-                                                        : 'secondary'
-                                                }
-                                                scale="small"
-                                                onClick={() => update({ credentialRecipient: 'STUDENT' })}
-                                            >
-                                                {t('credentialEmail.studentButton')}
-                                            </MyButton>
-                                            <MyButton
-                                                buttonType={
-                                                    settings.credentialRecipient === 'GUARDIAN'
-                                                        ? 'primary'
-                                                        : 'secondary'
-                                                }
-                                                scale="small"
-                                                onClick={() => update({ credentialRecipient: 'GUARDIAN' })}
-                                            >
-                                                {t('credentialEmail.guardianButton')}
-                                            </MyButton>
-                                        </div>
+                                        <Segmented
+                                            label={t('credentialEmail.sendToLabel')}
+                                            value={settings.credentialRecipient}
+                                            onChange={(credentialRecipient) =>
+                                                update({ credentialRecipient })
+                                            }
+                                            options={[
+                                                {
+                                                    value: 'STUDENT',
+                                                    label: t('credentialEmail.studentButton'),
+                                                },
+                                                {
+                                                    value: 'GUARDIAN',
+                                                    label: t('credentialEmail.guardianButton'),
+                                                },
+                                            ]}
+                                        />
                                         <p className="text-caption text-neutral-500">
                                             {settings.credentialRecipient === 'STUDENT'
                                                 ? t('credentialEmail.studentHint')
@@ -495,8 +467,7 @@ export default function GuardianSettings() {
                                     <GuardianCredentialTemplateSelector />
                                 </>
                             )}
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                 )}
 
                 {!isLoading && (
@@ -614,12 +585,10 @@ function BackfillSection({
 
     return (
         <>
-            <Card>
-                <CardHeader>
-                    <CardTitle>{title}</CardTitle>
-                    <CardDescription>{description}</CardDescription>
-                </CardHeader>
-                <CardContent>
+            <SectionCard
+                title={title}
+                description={description}
+            >
                     {settingsEnabled && (
                         <div className="mb-4">
                             {pendingLoading ? (
@@ -675,15 +644,14 @@ function BackfillSection({
                         </div>
                     )}
                     <MyButton
-                        buttonType="primary"
+                        buttonType="secondary"
                         scale="medium"
                         onClick={() => setDialogOpen(true)}
                         disable={!settingsEnabled || backfilling || (pendingStudents?.length ?? 0) === 0}
                     >
                         {backfilling ? t('backfill.runningButton') : t('backfill.runButton')}
                     </MyButton>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             <GuardianBackfillConfirmDialog
                 open={dialogOpen}
@@ -740,12 +708,11 @@ function GuardianCredentialsExport() {
     }
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('export.title')}</CardTitle>
-                <CardDescription>{t('export.description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-2">
+        <SectionCard
+            title={t('export.title')}
+            description={t('export.description')}
+            bodyClassName="flex flex-col gap-2"
+        >
                 <p className="text-caption text-warning-600">{t('export.warning')}</p>
                 <div>
                     <MyButton
@@ -757,8 +724,7 @@ function GuardianCredentialsExport() {
                         {exporting ? t('export.exporting') : t('export.button')}
                     </MyButton>
                 </div>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }
 
@@ -839,9 +805,9 @@ function GuardianCredentialTemplateSelector() {
                     title={t('credentialTemplate.generateTitle')}
                 >
                     {isGenerating ? (
-                        <SpinnerGap className="mr-2 size-4 animate-spin" />
+                        <SpinnerGap className="size-4 animate-spin" />
                     ) : (
-                        <Sparkle className="mr-2 size-4 text-warning-500" />
+                        <AiMark className="size-4 text-neutral-500" />
                     )}
                     {isGenerating ? t('credentialTemplate.generating') : t('credentialTemplate.generateButton')}
                 </Button>

@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -12,6 +11,7 @@ import {
     type UsageRange,
     type UsageRangeChoice,
 } from './usageApi';
+import { Segmented } from '@/components/design-system/segmented';
 
 const PRESET_KEYS = {
     last7: 'usage.range.last7',
@@ -63,24 +63,15 @@ export function RangeControls({
     return (
         <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                <div
-                    role="group"
-                    aria-label={t('usage.range.label')}
-                    className="flex flex-wrap items-center gap-2"
-                >
-                    {choices.map((option) => (
-                        <MyButton
-                            key={option}
-                            type="button"
-                            scale="small"
-                            buttonType={option === choice ? 'primary' : 'secondary'}
-                            aria-pressed={option === choice}
-                            onClick={() => onPreset(option)}
-                        >
-                            {t(PRESET_KEYS[option], { days: USAGE_MAX_DAYS })}
-                        </MyButton>
-                    ))}
-                </div>
+                <Segmented
+                    label={t('usage.range.label')}
+                    value={choice}
+                    onChange={onPreset}
+                    options={choices.map((option) => ({
+                        value: option,
+                        label: t(PRESET_KEYS[option], { days: USAGE_MAX_DAYS }),
+                    }))}
+                />
                 {canCompare && (
                     <div className="flex items-center gap-2">
                         <Switch

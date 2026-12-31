@@ -5,6 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useGetStudentBatch } from '@/routes/manage-students/students-list/-hooks/useGetStudentBatch';
 import { MyDropdown } from '@/components/design-system/dropdown';
 import { StudentTable } from '@/types/student-table-types';
+import { actionName } from '@/lib/action-names';
 
 interface CustomTableMeta {
     onSort?: (columnId: string, direction: string) => void;
@@ -29,16 +30,16 @@ export const buildMyAssessmentColumns = (t: TFunction): ColumnDef<StudentTable>[
         id: 'checkbox',
         header: ({ table }) => (
             <Checkbox
+                aria-label={actionName('selectAll')}
                 checked={table.getIsAllRowsSelected()}
                 onCheckedChange={(value) => table.toggleAllRowsSelected(!!value)}
-                className="border-neutral-400 bg-white text-neutral-600"
             />
         ),
         cell: ({ row }) => (
             <Checkbox
+                aria-label={actionName('selectRow')}
                 checked={row.getIsSelected()}
                 onCheckedChange={(value) => row.toggleSelected(!!value)}
-                className="flex size-4 items-center justify-center border-neutral-400 text-neutral-600 shadow-none"
             />
         ),
     },

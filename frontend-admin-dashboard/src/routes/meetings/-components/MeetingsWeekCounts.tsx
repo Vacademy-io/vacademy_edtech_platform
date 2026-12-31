@@ -42,17 +42,24 @@ export function MeetingsWeekCounts({
     bookings,
     active,
     onSelect,
+    timeOnCalls,
 }: {
     bookings: BookingInstanceDTO[] | undefined;
     active?: string | null;
     onSelect?: (status: string | null) => void;
+    /** Time taken by the meetings that still stand, already in words: "2h 30m". */
+    timeOnCalls?: string;
 }) {
     const { t } = useTranslation('crmPages');
     if (!bookings) return null;
     const n = (s: string) => bookings.filter((b) => b.status === s).length;
     return (
         <QuickViews
-            caption={t('meetings.weekCaption')}
+            caption={
+                timeOnCalls
+                    ? t('meetings.weekCaptionCalls', { time: timeOnCalls })
+                    : t('meetings.weekCaption')
+            }
             views={CARDS.map((c) => ({
                 key: c.key,
                 label: t(c.labelKey),

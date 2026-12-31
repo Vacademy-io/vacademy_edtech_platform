@@ -20,24 +20,25 @@ import {
 } from '@/types/message-template-types';
 import {
     Info,
-    Edit,
+    PencilSimple,
     Plus,
     BookOpen,
     Users,
     Calendar,
     GraduationCap,
-    School,
-    Award,
+    Buildings,
+    Medal,
     Database,
     Video,
     Gift,
-    Menu,
+    List,
     X,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import { extractVariablesFromContent } from './TemplateEditorUtils';
 import { createMessageTemplate, updateMessageTemplate } from '@/services/message-template-service';
 import { templateCacheService } from '@/services/template-cache-service';
 import { toast } from 'sonner';
+import { actionName } from '@/lib/action-names';
 
 interface TemplateEditorDialogProps {
     isOpen: boolean;
@@ -174,14 +175,14 @@ export const TemplateEditorDialog: React.FC<TemplateEditorDialogProps> = ({
 
     const getCategoryIcon = (category: string) => {
         const iconMap: Record<string, React.ReactNode> = {
-            student: <GraduationCap className="size-4 text-blue-600" />,
+            student: <GraduationCap className="size-4 text-neutral-500" />,
             course: <BookOpen className="size-4 text-green-600" />,
-            batch: <Users className="size-4 text-purple-600" />,
-            institute: <School className="size-4 text-orange-600" />,
+            batch: <Users className="size-4 text-neutral-500" />,
+            institute: <Buildings className="size-4 text-orange-600" />,
             'live class': <Video className="size-4 text-red-600" />,
             referral: <Gift className="size-4 text-yellow-600" />,
-            attendance: <Award className="size-4 text-indigo-600" />,
-            custom: <Edit className="size-4 text-teal-600" />,
+            attendance: <Medal className="size-4 text-neutral-500" />,
+            custom: <PencilSimple className="size-4 text-teal-600" />,
             general: <Database className="size-4 text-gray-600" />,
         };
         return iconMap[category.toLowerCase()] || <Database className="size-4 text-gray-600" />;
@@ -279,11 +280,11 @@ export const TemplateEditorDialog: React.FC<TemplateEditorDialogProps> = ({
                     ...formData,
                 });
                 savedTemplate = updatedTemplate;
-                toast.success('Template updated successfully!');
+                toast.success('Template updated');
             } else {
                 // Create new template
                 savedTemplate = await createMessageTemplate(formData);
-                toast.success('Template created successfully!');
+                toast.success('Template created');
             }
 
             // Clear cache to ensure fresh data
@@ -334,10 +335,10 @@ export const TemplateEditorDialog: React.FC<TemplateEditorDialogProps> = ({
             <Dialog open={isOpen} onOpenChange={handleClose}>
                 <DialogContent className="max-h-[95vh] w-[95vw] max-w-7xl overflow-hidden p-0 sm:w-[90vw] md:w-[85vw] lg:w-[80vw] xl:w-[75vw] 2xl:max-w-7xl">
                     <DialogHeader className="border-b border-gray-200 px-4 py-4 sm:px-6">
-                        <DialogTitle className="flex items-center gap-2 text-lg sm:text-xl">
+                        <DialogTitle className="flex items-center gap-2">
                             {template ? (
                                 <>
-                                    <Edit className="size-4 sm:size-5" />
+                                    <PencilSimple className="size-4 sm:size-5" />
                                     Edit Template
                                 </>
                             ) : (
@@ -358,7 +359,7 @@ export const TemplateEditorDialog: React.FC<TemplateEditorDialogProps> = ({
                             <form onSubmit={handleSubmit} className="space-y-6">
                                 {/* Template Name */}
                                 <div className="space-y-2">
-                                    <Label htmlFor="name" className="text-sm font-medium">
+                                    <Label htmlFor="name">
                                         Template Name
                                     </Label>
                                     <Input
@@ -373,7 +374,7 @@ export const TemplateEditorDialog: React.FC<TemplateEditorDialogProps> = ({
                                 {/* Email Subject */}
                                 {formData.type === 'EMAIL' && (
                                     <div className="space-y-2">
-                                        <Label htmlFor="subject" className="text-sm font-medium">
+                                        <Label htmlFor="subject">
                                             Email Subject
                                         </Label>
                                         <Input
@@ -407,18 +408,18 @@ export const TemplateEditorDialog: React.FC<TemplateEditorDialogProps> = ({
                                 {/* Template Type and Status */}
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                                     <div className="space-y-2">
-                                        <Label className="text-sm font-medium">Email Type</Label>
+                                        <Label>Email Type</Label>
                                         <Select
                                             value={templateType}
                                             onValueChange={handleTemplateTypeChange}
                                         >
-                                            <SelectTrigger className="w-full">
+                                            <SelectTrigger aria-label="Email Type" className="w-full">
                                                 <SelectValue placeholder="Select email type" />
                                             </SelectTrigger>
                                             <SelectContent>
                                                 <SelectItem value="marketing">
                                                     <div className="flex items-center gap-2">
-                                                        <div className="size-3 rounded-full bg-blue-500"></div>
+                                                        <div className="size-3 rounded-full bg-primary-500"></div>
                                                         Marketing
                                                     </div>
                                                 </SelectItem>
@@ -430,7 +431,7 @@ export const TemplateEditorDialog: React.FC<TemplateEditorDialogProps> = ({
                                                 </SelectItem>
                                                 <SelectItem value="transactional">
                                                     <div className="flex items-center gap-2">
-                                                        <div className="size-3 rounded-full bg-purple-500"></div>
+                                                        <div className="size-3 rounded-full bg-primary-500"></div>
                                                         Transactional
                                                     </div>
                                                 </SelectItem>
@@ -467,7 +468,7 @@ export const TemplateEditorDialog: React.FC<TemplateEditorDialogProps> = ({
                                             !formData.name.trim() ||
                                             !formData.content.trim()
                                         }
-                                        className="hover:bg-primary-600 h-10 bg-primary-500 px-4 sm:px-6 text-white disabled:bg-gray-300 disabled:text-gray-500 order-1 sm:order-2"
+                                        className="hover:bg-primary-solid-hover h-10 bg-primary-500 px-4 sm:px-6 text-primary-foreground disabled:bg-gray-300 disabled:text-gray-500 order-1 sm:order-2"
                                     >
                                         {isSaving
                                             ? 'Saving...'
@@ -491,7 +492,7 @@ export const TemplateEditorDialog: React.FC<TemplateEditorDialogProps> = ({
                                             Click on any variable to insert it into your template
                                         </p>
                                     </div>
-                                    <Button
+                                    <Button title={actionName('close')}
                                         type="button"
                                         variant="ghost"
                                         size="sm"
@@ -518,7 +519,7 @@ export const TemplateEditorDialog: React.FC<TemplateEditorDialogProps> = ({
                                                 >
                                                     <div className="flex items-start gap-2 sm:gap-3">
                                                         <div className="shrink-0 mt-0.5">
-                                                            <Plus className="size-3 sm:size-4 text-gray-400 transition-all group-hover:scale-110 group-hover:text-primary-500" />
+                                                            <Plus className="size-3 sm:size-4 text-gray-400 transition-all group-hover:text-primary-500" />
                                                         </div>
                                                         <div className="flex-1 min-w-0">
                                                             <div className="text-primary-600 group-hover:text-primary-700 font-mono text-xs sm:text-sm break-all">
@@ -546,7 +547,7 @@ export const TemplateEditorDialog: React.FC<TemplateEditorDialogProps> = ({
                         onClick={() => setShowSidebar(true)}
                         className="fixed bottom-4 right-4 z-50 lg:hidden shadow-lg"
                     >
-                        <Menu className="size-4 mr-2" />
+                        <List className="size-4" />
                         Variables
                     </Button>
                 </DialogContent>

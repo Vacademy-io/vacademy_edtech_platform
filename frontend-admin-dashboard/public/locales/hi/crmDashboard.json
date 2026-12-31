@@ -34,11 +34,11 @@
     "hero": {
         "eyebrow": "लीड · पिछले {{days}} दिन",
         "unit": "नई लीड",
-        "sub": "{{converted}} कन्वर्ट · {{rate}} कन्वर्ज़न",
+        "sub": "{{converted}} कन्वर्ट के रूप में चिह्नित · {{rate}} कन्वर्ज़न",
         "compare": "पिछले {{days}} दिन: {{total}} लीड",
         "series": {
             "leads": "नई लीड",
-            "converted": "कन्वर्ट",
+            "converted": "कन्वर्ट के रूप में चिह्नित",
             "previous": "पिछली अवधि",
             "contacted": "संपर्क हुआ"
         }
@@ -61,7 +61,7 @@
         "newLeadsDetail": "रोज़ लगभग {{perDay}}",
         "firstResponse": "पहला जवाब (मीडियन)",
         "firstResponseDetail": "{{share}} नई लीड से संपर्क हो चुका",
-        "converted": "कन्वर्ट",
+        "converted": "कन्वर्ट के रूप में चिह्नित",
         "convertedDetail": "नई लीड का {{rate}}",
         "overdue": "बकाया फ़ॉलो-अप",
         "overdueDetail": "आज {{today}} और बाकी"
@@ -164,7 +164,9 @@
         "talk": "बातचीत का समय",
         "empty": "इस अवधि में कोई कॉल नहीं।",
         "cellTip": "{{hour}}:00 पर {{count}} कनेक्ट",
-        "bestWindow": "{{from}}:00 से {{to}}:00 के बीच कॉल सबसे अच्छी कनेक्ट होती हैं।"
+        "bestWindow": "{{from}}:00 से {{to}}:00 के बीच कॉल सबसे अच्छी कनेक्ट होती हैं।",
+        "hoursTitle": "कॉल कब जुड़ती हैं",
+        "hoursSubtitle": "सप्ताह के दिन और घंटे के अनुसार जुड़ी कॉल"
     },
     "weekday": {
         "mon": "सोम",

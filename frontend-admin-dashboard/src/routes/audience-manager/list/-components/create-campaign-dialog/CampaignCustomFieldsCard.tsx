@@ -1,4 +1,3 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFieldArray, UseFormReturn } from 'react-hook-form';
@@ -23,6 +22,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getCustomFieldUsages } from '@/services/custom-field-mappings';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { isDropdownFieldType, savedFieldKeyOf } from '../../-utils/campaignFormFields';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /**
  * Props interface for Campaign Custom Fields Card
@@ -183,14 +183,11 @@ const CampaignCustomFieldsCard = ({
     );
 
     return (
-        <Card className="mb-4">
-            <CardHeader>
-                <CardTitle className="flex flex-col text-lg font-semibold">
-                    <span className="text-2xl font-bold">{t('header.title')}</span>
-                    <span className="text-sm text-gray-600">{t('header.description')}</span>
-                </CardTitle>
-            </CardHeader>
-            <CardContent>
+        <SectionCard
+            title={<><span className="text-2xl font-semibold">{t('header.title')}</span>
+                <span className="text-sm text-gray-600">{t('header.description')}</span></>}
+            className="mb-4"
+        >
                 <div className="flex w-full flex-col gap-4">
                     {/* Sortable Fields List */}
                     <div className="flex flex-col gap-4">
@@ -357,9 +354,9 @@ const CampaignCustomFieldsCard = ({
                             </MyButton>
                         </DialogTrigger>
                         <DialogContent className="flex max-h-dialog-tall flex-col p-0">
-                            <h1 className="shrink-0 rounded-md bg-primary-50 p-4 font-semibold text-primary-500">
+                            <h2 className="shrink-0 text-title border-b p-4 text-neutral-900">
                                 {t('actions.previewForm')}
-                            </h1>
+                            </h2>
                             <div className="flex-1 flex-col gap-4 overflow-y-auto px-4 py-2">
                                 {previewFields?.map((testInputFields, idx) => {
                                     const fieldConfig = (testInputFields as unknown as { config?: { defaultValue?: string; allowedFileTypes?: string[]; maxSizeMB?: number } }).config;
@@ -367,14 +364,12 @@ const CampaignCustomFieldsCard = ({
                                     return (
                                         <div className="flex flex-col items-start gap-4" key={idx}>
                                             <div className="flex w-full flex-col gap-1.5">
-                                                <h1 className="mt-3 text-sm">
+                                                <p className="mt-3 text-sm">
                                                     {testInputFields.name}
                                                     {testInputFields.isRequired && (
-                                                        <span className="text-subtitle text-danger-600">
-                                                            *
-                                                        </span>
+                                                        <span className="ms-0.5 text-danger-600">*</span>
                                                     )}
-                                                </h1>
+                                                </p>
                                                 <CustomFieldRenderer
                                                     type={testInputFields.type}
                                                     name={testInputFields.name}
@@ -391,8 +386,7 @@ const CampaignCustomFieldsCard = ({
                         </DialogContent>
                     </Dialog>
                 </div>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };
 

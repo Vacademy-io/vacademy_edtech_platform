@@ -1,10 +1,11 @@
 import { memo } from 'react';
 import { Handle, Position, NodeProps } from 'reactflow';
-import { Badge } from '@/components/ui/badge';
 import { WORKFLOW_NODE_TYPES } from '@/types/workflow/workflow-types';
 import { Warning } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { Glyph } from '@/components/design-system/glyph';
+import { cn } from '@/lib/utils';
 
 interface WorkflowNodeData {
     name: string;
@@ -87,165 +88,48 @@ export function getNodeIssues(
     return issues;
 }
 
-const nodeColorMap: Record<string, { border: string; bg: string; badge: string }> = {
-    TRIGGER: {
-        border: 'border-green-400',
-        bg: 'bg-green-50',
-        badge: 'bg-green-100 text-green-800',
-    },
-    QUERY: {
-        border: 'border-cyan-400',
-        bg: 'bg-cyan-50',
-        badge: 'bg-cyan-100 text-cyan-800',
-    },
-    TRANSFORM: {
-        border: 'border-amber-400',
-        bg: 'bg-amber-50',
-        badge: 'bg-amber-100 text-amber-800',
-    },
-    ACTION: {
-        border: 'border-blue-400',
-        bg: 'bg-blue-50',
-        badge: 'bg-blue-100 text-blue-800',
-    },
-    SEND_EMAIL: {
-        border: 'border-purple-400',
-        bg: 'bg-purple-50',
-        badge: 'bg-purple-100 text-purple-800',
-    },
-    SEND_WHATSAPP: {
-        border: 'border-emerald-400',
-        bg: 'bg-emerald-50',
-        badge: 'bg-emerald-100 text-emerald-800',
-    },
-    HTTP_REQUEST: {
-        border: 'border-orange-400',
-        bg: 'bg-orange-50',
-        badge: 'bg-orange-100 text-orange-800',
-    },
-    COMBOT: {
-        border: 'border-indigo-400',
-        bg: 'bg-indigo-50',
-        badge: 'bg-indigo-100 text-indigo-800',
-    },
-    DELAY: {
-        border: 'border-slate-400',
-        bg: 'bg-slate-50',
-        badge: 'bg-slate-100 text-slate-800',
-    },
-    FILTER: {
-        border: 'border-teal-400',
-        bg: 'bg-teal-50',
-        badge: 'bg-teal-100 text-teal-800',
-    },
-    AGGREGATE: {
-        border: 'border-rose-400',
-        bg: 'bg-rose-50',
-        badge: 'bg-rose-100 text-rose-800',
-    },
-    CONDITION: {
-        border: 'border-yellow-400',
-        bg: 'bg-yellow-50',
-        badge: 'bg-yellow-100 text-yellow-800',
-    },
-    LOOP: {
-        border: 'border-violet-400',
-        bg: 'bg-violet-50',
-        badge: 'bg-violet-100 text-violet-800',
-    },
-    MERGE: {
-        border: 'border-pink-400',
-        bg: 'bg-pink-50',
-        badge: 'bg-pink-100 text-pink-800',
-    },
-    SCHEDULE_TASK: {
-        border: 'border-sky-400',
-        bg: 'bg-sky-50',
-        badge: 'bg-sky-100 text-sky-800',
-    },
-    UPDATE_RECORD: {
-        border: 'border-lime-400',
-        bg: 'bg-lime-50',
-        badge: 'bg-lime-100 text-lime-800',
-    },
-    SEND_PUSH_NOTIFICATION: {
-        border: 'border-fuchsia-400',
-        bg: 'bg-fuchsia-50',
-        badge: 'bg-fuchsia-100 text-fuchsia-800',
-    },
-    SET_LEAD_STATUS: {
-        border: 'border-purple-400',
-        bg: 'bg-purple-50',
-        badge: 'bg-purple-100 text-purple-800',
-    },
-    SET_LEAD_TIER: {
-        border: 'border-purple-400',
-        bg: 'bg-purple-50',
-        badge: 'bg-purple-100 text-purple-800',
-    },
-    ROUTER: {
-        border: 'border-yellow-400',
-        bg: 'bg-yellow-50',
-        badge: 'bg-yellow-100 text-yellow-800',
-    },
-};
-
 function WorkflowCustomNodeInner({ data, selected }: NodeProps<WorkflowNodeData>) {
     const { t } = useTranslation('workflowCustomNode');
     const nodeMeta = WORKFLOW_NODE_TYPES.find((n) => n.type === data.nodeType);
-    const colors = nodeColorMap[data.nodeType] ?? {
-        border: 'border-gray-400',
-        bg: 'bg-gray-50',
-        badge: 'bg-gray-100 text-gray-800',
-    };
-
     const issues = getNodeIssues(data.nodeType, data.config ?? {}, t);
     const isIncomplete = issues.length > 0;
 
     return (
         <div
-            className={`rounded-lg border-2 ${isIncomplete ? 'border-orange-400' : colors.border} ${colors.bg} min-w-[200px] px-4 py-3 shadow-sm transition-shadow ${
-                selected ? 'ring-2 ring-blue-500 shadow-md' : ''
-            }`}
+            className={cn(
+                'min-w-52 rounded-lg border bg-white px-4 py-3 shadow-sm transition-colors',
+                selected
+                    ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
+                    : isIncomplete
+                      ? 'border-warning-400'
+                      : data.isStartNode
+                        ? 'border-primary-300'
+                        : 'border-neutral-300'
+            )}
         >
-            <Handle
-                type="target"
-                position={Position.Top}
-                className="!bg-gray-400 !w-3 !h-3"
-            />
+            <Handle type="target" position={Position.Top} className="!size-3 !bg-neutral-400" />
 
-            <div className="flex items-center gap-2 mb-1">
-                <span className="text-lg">{nodeMeta?.icon ?? '?'}</span>
-                <span className="font-semibold text-sm truncate max-w-[140px]">
-                    {data.name}
-                </span>
-                {isIncomplete && (
-                    <Warning size={16} weight="fill" className="text-orange-500 shrink-0" />
-                )}
-            </div>
-
-            <div className="flex items-center gap-1.5">
-                <Badge className={`${colors.badge} text-[10px] px-1.5 py-0`}>
-                    {nodeMeta?.label ?? data.nodeType}
-                </Badge>
-                {isIncomplete && (
-                    <span className="text-[9px] text-orange-500">
-                        {t('issueCount', { count: issues.length })}
-                    </span>
-                )}
-            </div>
-
-            {data.isStartNode && (
-                <div className="mt-1 text-[10px] text-green-600 font-medium">
-                    {t('start')}
+            <div className="flex items-start gap-2.5">
+                <Glyph of={nodeMeta?.icon} className="mt-px" />
+                <div className="min-w-0">
+                    <p className="max-w-44 truncate text-body font-semibold text-neutral-900">
+                        {data.name}
+                    </p>
+                    <p className="text-caption text-neutral-600">
+                        {nodeMeta?.label ?? data.nodeType}
+                        {data.isStartNode && ` · ${t('start')}`}
+                    </p>
                 </div>
+            </div>
+
+            {isIncomplete && (
+                <p className="mt-2 flex items-center gap-1 text-caption text-warning-700">
+                    <Warning size={14} className="shrink-0" />
+                    {t('issueCount', { count: issues.length })}
+                </p>
             )}
 
-            <Handle
-                type="source"
-                position={Position.Bottom}
-                className="!bg-gray-400 !w-3 !h-3"
-            />
+            <Handle type="source" position={Position.Bottom} className="!size-3 !bg-neutral-400" />
         </div>
     );
 }

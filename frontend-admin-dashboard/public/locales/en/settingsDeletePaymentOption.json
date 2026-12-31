@@ -20,7 +20,7 @@
         "selectLabel": "Select New Payment Option",
         "selectPlaceholder": "Select payment option",
         "updateButton": "Update",
-        "updatedTo": "✓ Updated to: {{name}}",
+        "updatedTo": "Updated to: {{name}}",
         "errorPrefix": "Error: {{error}}",
         "continueButton": "All Updated - Continue to Delete"
     },
@@ -40,11 +40,11 @@
         "selectPaymentOption": "Please select a payment option",
         "paymentOptionNotFound": "Selected payment option not found",
         "inviteNotFound": "Invite with ID {{id}} not found in linked invites",
-        "updateSuccess": "Invite payment option updated successfully",
+        "updateSuccess": "Invite payment option updated",
         "updateFailed": "Failed to update invite",
         "updateAllRequired": "Please update all linked invites before deleting",
         "confirmTextRequired": "Please type \"delete\" to confirm",
-        "deleteSuccess": "Payment option deleted successfully",
+        "deleteSuccess": "Payment option deleted",
         "deleteFailed": "Failed to delete payment option"
     },
     "unknownPaymentOption": "Unknown"

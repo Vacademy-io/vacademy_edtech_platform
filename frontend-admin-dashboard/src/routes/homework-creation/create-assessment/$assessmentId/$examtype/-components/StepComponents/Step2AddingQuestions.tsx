@@ -479,7 +479,7 @@ const Step2AddingQuestions: React.FC<StepContentProps> = ({
                 {allSections.length > 0 && (
                     <>
                         <div className="m-0 flex items-center justify-between p-0">
-                            <h1>{t('heading')}</h1>
+                            <h2 className="text-title text-neutral-900">{t('heading')}</h2>
                             <MyButton
                                 type="button"
                                 scale="large"
@@ -583,7 +583,7 @@ const Step2AddingQuestions: React.FC<StepContentProps> = ({
                                                                     <FormControl>
                                                                         <RadioGroupItem value="ASSESSMENT" />
                                                                     </FormControl>
-                                                                    <FormLabel className="font-thin">
+                                                                    <FormLabel>
                                                                         {t(
                                                                             'durationDistribution.entireAssessmentLabel'
                                                                         )}
@@ -600,7 +600,7 @@ const Step2AddingQuestions: React.FC<StepContentProps> = ({
                                                                     <FormControl>
                                                                         <RadioGroupItem value="SECTION" />
                                                                     </FormControl>
-                                                                    <FormLabel className="font-thin">
+                                                                    <FormLabel>
                                                                         {t(
                                                                             'durationDistribution.sectionWiseLabel'
                                                                         )}
@@ -617,7 +617,7 @@ const Step2AddingQuestions: React.FC<StepContentProps> = ({
                                                                     <FormControl>
                                                                         <RadioGroupItem value="QUESTION" />
                                                                     </FormControl>
-                                                                    <FormLabel className="font-thin">
+                                                                    <FormLabel>
                                                                         {t(
                                                                             'durationDistribution.questionWiseLabel'
                                                                         )}
@@ -634,7 +634,7 @@ const Step2AddingQuestions: React.FC<StepContentProps> = ({
                                         <div className="mt-3 text-sm">
                                             <p>
                                                 {t('durationDistribution.entireAssessmentHeading')} –{' '}
-                                                <span className="font-light">
+                                                <span>
                                                     {t(
                                                         'durationDistribution.entireAssessmentDescription'
                                                     )}
@@ -646,7 +646,7 @@ const Step2AddingQuestions: React.FC<StepContentProps> = ({
                                         <div className="mt-3 text-sm">
                                             <p>
                                                 {t('durationDistribution.sectionWiseHeading')} –{' '}
-                                                <span className="font-light">
+                                                <span>
                                                     {t(
                                                         'durationDistribution.sectionWiseDescription'
                                                     )}
@@ -658,7 +658,7 @@ const Step2AddingQuestions: React.FC<StepContentProps> = ({
                                         <div className="mt-3 text-sm">
                                             <p>
                                                 {t('durationDistribution.questionWiseHeading')} –{' '}
-                                                <span className="font-light">
+                                                <span>
                                                     {t(
                                                         'durationDistribution.questionWiseDescription'
                                                     )}
@@ -672,19 +672,17 @@ const Step2AddingQuestions: React.FC<StepContentProps> = ({
                                             currentStep,
                                             key: 'duration',
                                         }) && (
-                                            <div className="mt-4 flex items-center gap-4 text-sm font-thin">
-                                                <h1>
+                                            <div className="mt-4 flex items-center gap-4 text-sm">
+                                                <p>
                                                     {t('durationDistribution.entireTestDurationLabel')}
                                                     {getStepKey({
                                                         assessmentDetails,
                                                         currentStep,
                                                         key: 'duration',
                                                     }) === 'REQUIRED' && (
-                                                        <span className="text-subtitle text-danger-600">
-                                                            *
-                                                        </span>
+                                                        <span className="ms-0.5 text-danger-600">*</span>
                                                     )}
-                                                </h1>
+                                                </p>
                                                 <FormField
                                                     control={control}
                                                     name="testDuration.entireTestDuration.testDuration.hrs"
@@ -720,7 +718,7 @@ const Step2AddingQuestions: React.FC<StepContentProps> = ({
                                                                     }
                                                                     size="large"
                                                                     {...field}
-                                                                    className="w-11"
+                                                                    className="w-16 text-center"
                                                                 />
                                                             </FormControl>
                                                         </FormItem>
@@ -763,7 +761,7 @@ const Step2AddingQuestions: React.FC<StepContentProps> = ({
                                                                     }
                                                                     size="large"
                                                                     {...field}
-                                                                    className="w-11"
+                                                                    className="w-16 text-center"
                                                                 />
                                                             </FormControl>
                                                         </FormItem>
@@ -795,7 +793,7 @@ const Step2AddingQuestions: React.FC<StepContentProps> = ({
                     scale="large"
                     buttonType="secondary"
                     id="add-section"
-                    className={`${allSections.length > 0 ? 'mt-8' : ''} font-thin`}
+                    className={`${allSections.length > 0 ? 'mt-8' : ''}`}
                     onClick={handleAddSection}
                 >
                     <Plus size={32} />

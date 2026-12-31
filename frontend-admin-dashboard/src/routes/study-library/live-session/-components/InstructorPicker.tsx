@@ -4,11 +4,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { MyInput } from '@/components/design-system/input';
 import {
     fetchEligibleOrgUsers,
     type InstituteUser,
 } from '@/routes/manage-institute/teams/-services/institute-users-service';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface InstructorPickerProps {
     instituteId: string;
@@ -131,12 +131,13 @@ export function InstructorPicker({
                     </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-80 p-3" align="start">
-                    <MyInput
-                        inputType="text"
-                        input={query}
-                        onChangeFunction={(e) => setQuery(e.target.value)}
-                        inputPlaceholder={'Search by name or email'}
-                        className="mb-2 w-full"
+                    <SearchField
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        onClear={() => setQuery('')}
+                        placeholder="Search by name or email"
+                        fill
+                        className="mb-2"
                     />
                     <div className="max-h-64 overflow-y-auto">
                         {loading ? (

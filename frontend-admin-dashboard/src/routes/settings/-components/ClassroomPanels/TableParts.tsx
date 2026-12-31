@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { MagnifyingGlass, WarningCircle } from '@phosphor-icons/react';
+import { WarningCircle } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
 import type { TableData } from '@/components/design-system/table';
 import { panelErrorMessage } from './api';
+import { SearchField } from '@/components/design-system/search-field';
 
 const PAGE_SIZE = 10;
 
@@ -109,19 +109,11 @@ export function TableSearch({
     onChange: (value: string) => void;
 }) {
     return (
-        <div className="relative w-full sm:w-64">
-            <MagnifyingGlass
-                size={16}
-                className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-neutral-400"
-            />
-            <MyInput
-                inputType="text"
-                inputPlaceholder={label}
-                aria-label={label}
-                input={value}
-                onChangeFunction={(event) => onChange(event.target.value)}
-                className="w-full ps-9 sm:w-full"
-            />
-        </div>
+        <SearchField
+            placeholder={label}
+            aria-label={label}
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+        />
     );
 }

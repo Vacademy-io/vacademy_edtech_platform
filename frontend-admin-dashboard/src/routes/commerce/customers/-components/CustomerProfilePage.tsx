@@ -235,7 +235,7 @@ function Addresses({ addresses }: { addresses: CustomerAddress[] }) {
                                 {address.label || address.name || t('customers.addresses.address')}
                             </span>
                             {address.is_default && (
-                                <span className="rounded-full bg-primary-50 px-2 text-caption text-primary-500">
+                                <span className="rounded-full bg-neutral-100 px-2 text-caption text-neutral-700">
                                     {t('customers.addresses.default')}
                                 </span>
                             )}

@@ -6,15 +6,13 @@ import {
     FileText,
     Video,
     Code,
-    FileQuestion,
-    Loader2,
+    CircleNotch,
     CheckCircle,
     Clock,
-    Sparkles,
     Play,
-    ChevronLeft,
-    ChevronRight,
-} from 'lucide-react';
+    CaretLeft,
+    CaretRight,
+} from '@phosphor-icons/react';
 import { SlideGeneration, SlideType, QuizQuestion } from '../../../shared/types';
 import { HtmlDocField } from '@/components/html-slide/html-doc-field';
 import { HtmlSlidePreview } from '@/components/html-slide/html-slide-preview';
@@ -24,6 +22,7 @@ import { Label } from '@/components/ui/label';
 
 import { isYouTubeUrl, getYouTubeEmbedUrl } from '../../../shared/utils/youtube';
 import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
+import { actionName } from '@/lib/action-names';
 
 /**
  * Extracts the user-facing text from video/ai-video slide content.
@@ -283,7 +282,7 @@ export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
     if (!slide) {
         return (
             <div className="flex h-full w-full min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-white shadow-md">
-                <div className="flex flex-1 items-center justify-center text-neutral-400">
+                <div className="flex flex-1 items-center justify-center text-neutral-500">
                     <div className="text-center">
                         <FileText className="mx-auto mb-3 size-10 opacity-50 sm:size-12" />
                         <p className="text-xs sm:text-sm">{t('emptyState.selectPage')}</p>
@@ -300,7 +299,7 @@ export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
                 {/* Header */}
                 <div className="shrink-0 border-b border-neutral-200 bg-neutral-50 px-4 py-3">
                     <div className="flex items-center justify-between">
-                        <h3 className="truncate text-sm font-semibold text-neutral-900">
+                        <h3 className="truncate text-body font-semibold text-neutral-900">
                             {slide.slideTitle}
                         </h3>
                         <span className="flex items-center gap-1 text-xs text-neutral-500">
@@ -313,16 +312,13 @@ export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
                 {/* Prompt Display */}
                 <div className="flex flex-1 items-center justify-center p-4 sm:p-6">
                     <div className="w-full max-w-2xl text-center">
-                        <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-amber-100">
-                            <Sparkles className="size-6 text-amber-600" />
-                        </div>
-                        <h4 className="mb-2 text-lg font-medium text-neutral-900">
+                        <h4 className="mb-2 text-title text-neutral-900">
                             {t('prompt.heading')}
                         </h4>
                         <p className="rounded-lg border border-neutral-200 bg-neutral-50 p-4 text-sm text-neutral-600">
                             {slide.prompt || t('prompt.noPromptAvailable')}
                         </p>
-                        <p className="mt-4 text-xs text-neutral-400">
+                        <p className="mt-4 text-xs text-neutral-500">
                             {t('prompt.contentWillGenerate')}
                         </p>
                     </div>
@@ -338,11 +334,11 @@ export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
                 {/* Header */}
                 <div className="shrink-0 border-b border-neutral-200 bg-neutral-50 px-4 py-3">
                     <div className="flex items-center justify-between">
-                        <h3 className="truncate text-sm font-semibold text-neutral-900">
+                        <h3 className="truncate text-body font-semibold text-neutral-900">
                             {slide.slideTitle}
                         </h3>
-                        <span className="flex items-center gap-1 text-xs text-indigo-600">
-                            <Loader2 className="size-3.5 animate-spin" />
+                        <span className="flex items-center gap-1 text-xs text-primary-600">
+                            <CircleNotch className="size-3.5 animate-spin" />
                             {t('status.generating')}
                         </span>
                     </div>
@@ -351,17 +347,17 @@ export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
                 {/* Loading Animation */}
                 <div className="flex flex-1 items-center justify-center p-4 sm:p-6">
                     <div className="text-center">
-                        <div className="mx-auto mb-4 flex size-16 animate-pulse items-center justify-center rounded-full bg-indigo-100">
-                            <Loader2 className="size-8 animate-spin text-indigo-600" />
+                        <div className="mx-auto mb-4 flex size-16 animate-pulse items-center justify-center rounded-full bg-neutral-100 text-neutral-600">
+                            <CircleNotch className="size-8 animate-spin" />
                         </div>
-                        <h4 className="mb-2 text-lg font-medium text-neutral-900">
+                        <h4 className="mb-2 text-title text-neutral-900">
                             {t('generating.heading')}
                         </h4>
                         <p className="text-sm text-neutral-500">
                             {t('generating.subtext')}
                         </p>
                         {slide.prompt && (
-                            <p className="mx-auto mt-4 max-w-sm text-xs text-neutral-400">
+                            <p className="mx-auto mt-4 max-w-sm text-xs text-neutral-500">
                                 {t('generating.promptPreview', { prompt: slide.prompt.substring(0, 100) })}
                             </p>
                         )}
@@ -379,7 +375,7 @@ export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
                 <div className="flex items-center justify-between">
                     <div className="flex min-w-0 items-center gap-2">
                         <CheckCircle className="size-4 shrink-0 text-green-500" />
-                        <h3 className="truncate text-sm font-semibold text-neutral-900">
+                        <h3 className="truncate text-body font-semibold text-neutral-900">
                             {slide.slideTitle}
                         </h3>
                     </div>
@@ -413,7 +409,7 @@ export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
                     const { label, html } = extractVideoDisplayContent(slide.content || '', slide.slideType, t);
                     return (
                         <div className="h-full overflow-y-auto px-6 py-4 sm:px-8 sm:py-6">
-                            <h4 className="mb-4 text-sm font-medium uppercase tracking-wide text-neutral-500">
+                            <h4 className="mb-4 text-body font-semibold text-neutral-900">
                                 {label}
                             </h4>
                             <div
@@ -467,7 +463,7 @@ export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
                                             })}
                                         </span>
                                         <div className="flex items-center gap-2">
-                                            <button
+                                            <button title={actionName('previous')}
                                                 onClick={() =>
                                                     setCurrentQuizIndex(
                                                         Math.max(0, currentQuizIndex - 1)
@@ -476,9 +472,9 @@ export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
                                                 disabled={currentQuizIndex === 0}
                                                 className="rounded p-1 hover:bg-neutral-100 disabled:opacity-50"
                                             >
-                                                <ChevronLeft className="size-5" />
+                                                <CaretLeft className="size-5" />
                                             </button>
-                                            <button
+                                            <button title={actionName('next')}
                                                 onClick={() =>
                                                     setCurrentQuizIndex(
                                                         Math.min(
@@ -490,14 +486,14 @@ export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
                                                 disabled={currentQuizIndex === quizQuestions.length - 1}
                                                 className="rounded p-1 hover:bg-neutral-100 disabled:opacity-50"
                                             >
-                                                <ChevronRight className="size-5" />
+                                                <CaretRight className="size-5" />
                                             </button>
                                         </div>
                                     </div>
 
                                     {/* Question */}
                                     <div className="mb-4 rounded-lg bg-neutral-50 p-4 sm:mb-6 sm:p-6">
-                                        <h4 className="mb-4 text-lg font-medium text-neutral-900">
+                                        <h4 className="mb-4 text-title text-neutral-900">
                                             {quizQuestions[currentQuizIndex]?.question}
                                         </h4>
                                         <RadioGroup
@@ -552,7 +548,7 @@ export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
                 {(slide.slideType === 'homework' || slide.slideType === 'assignment') && (
                     <div className="h-full overflow-y-auto px-6 py-4 sm:px-8 sm:py-6">
                         <div
-                            className="prose prose-base max-w-none prose-headings:text-neutral-900 prose-h1:text-2xl prose-h1:font-bold prose-h2:text-xl prose-h2:font-semibold prose-h3:text-lg prose-h3:font-semibold prose-p:text-neutral-700 prose-p:leading-relaxed"
+                            className="prose prose-base max-w-none prose-headings:text-neutral-900 prose-h1:text-2xl prose-h1:font-semibold prose-h2:text-xl prose-h2:font-semibold prose-h3:text-lg prose-h3:font-semibold prose-p:text-neutral-700 prose-p:leading-relaxed"
                             dangerouslySetInnerHTML={{
                                 __html: sanitizeContentHtml(
                                     slide.content || `<p>${t('assignment.noContent')}</p>`

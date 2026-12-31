@@ -1,5 +1,7 @@
+import type { StatusTone } from '@/components/design-system/status-chips';
 import type { TFunction } from 'i18next';
 import { AITaskIndividualListInterface } from '@/types/ai/generate-assessment/generate-complete-assessment';
+import { formatDate } from '@/lib/formatters';
 
 export type FileFamily = 'pdf' | 'audio' | 'image' | 'doc' | 'none';
 
@@ -93,13 +95,13 @@ export const relativeTime = (iso: string, t: TFunction): string => {
     if (diff < 3600) return t('relativeTime.minutesAgo', { count: Math.floor(diff / 60) });
     if (diff < 86400) return t('relativeTime.hoursAgo', { count: Math.floor(diff / 3600) });
     if (diff < 7 * 86400) return t('relativeTime.daysAgo', { count: Math.floor(diff / 86400) });
-    return new Date(iso).toLocaleDateString();
+    return formatDate(iso);
 };
 
-export const statusStyles = (status: string): string => {
-    if (status === 'COMPLETED') return 'bg-green-50 text-green-700 ring-green-600/20';
-    if (status === 'FAILED') return 'bg-red-50 text-red-700 ring-red-600/20';
-    return 'bg-blue-50 text-blue-700 ring-blue-600/20';
+export const statusTone = (status: string): StatusTone => {
+    if (status === 'COMPLETED') return 'success';
+    if (status === 'FAILED') return 'danger';
+    return 'info';
 };
 
 // The default branch reformats whatever raw enum value the backend sent
@@ -112,27 +114,35 @@ export const statusLabel = (status: string, t: TFunction): string => {
     return status.charAt(0) + status.slice(1).toLowerCase();
 };
 
-const FRIENDLY_HEADING_KEYS: Record<string, string> = {
-    'Vsmart Upload': 'friendlyHeading.vsmartUpload',
-    'Vsmart Extract': 'friendlyHeading.vsmartExtract',
-    'Vsmart Image': 'friendlyHeading.vsmartImage',
-    'Vsmart Audio': 'friendlyHeading.vsmartAudio',
-    'Vsmart Topics': 'friendlyHeading.vsmartTopics',
-    'Vsmart Chat': 'friendlyHeading.vsmartChat',
-    'Vsmart Organizer': 'friendlyHeading.vsmartOrganizer',
-    'Vsmart Sorter': 'friendlyHeading.vsmartSorter',
-    'Vsmart Lecturer': 'friendlyHeading.vsmartLecturer',
-    'Vsmart Feedback': 'friendlyHeading.vsmartFeedback',
+/** The ten AI tools, named after their address (/ai-center/ai-tools/vsmart-<tool>). Never shown. */
+export type AiTool =
+    | 'upload'
+    | 'extract'
+    | 'image'
+    | 'audio'
+    | 'prompt'
+    | 'chat'
+    | 'organizer'
+    | 'sorter'
+    | 'lecture'
+    | 'feedback';
+
+/** The AiTaskType the server keeps each tool's work under. */
+export const TASK_TYPE_BY_TOOL: Record<AiTool, string> = {
+    upload: 'PDF_TO_QUESTIONS',
+    extract: 'PDF_TO_QUESTIONS',
+    image: 'IMAGE_TO_QUESTIONS',
+    audio: 'AUDIO_TO_QUESTIONS',
+    prompt: 'TEXT_TO_QUESTIONS',
+    chat: 'CHAT_WITH_PDF',
+    organizer: 'PDF_TO_QUESTIONS_WITH_TOPIC',
+    sorter: 'SORT_QUESTIONS_TOPIC_WISE',
+    lecture: 'LECTURE_PLANNER',
+    feedback: 'LECTURE_FEEDBACK',
 };
 
-// rawHeading is the (untranslated, enum-like) tool heading used elsewhere for
-// routing/equality checks — see QUESTION_HEADING_BY_TYPE below and the
-// `heading === 'Vsmart Feedback'` style checks in AITasksList.tsx. Falls back
-// to the raw value unchanged for any heading this catalog doesn't recognize.
-export const friendlyHeading = (rawHeading: string, t: TFunction): string => {
-    const key = FRIENDLY_HEADING_KEYS[rawHeading];
-    return key ? t(key) : rawHeading;
-};
+/** Title of the list of a tool's earlier work, such as "Your recordings". */
+export const taskListTitle = (tool: AiTool, t: TFunction): string => t(`taskListTitle.${tool}`);
 
 // The task's AiTaskType. `input_type` is NOT it — that field only ever holds
 // PROMPT_ID/PDF_ID/IMAGE_ID/AUDIO_ID, which a topic-question task and a lecture
@@ -167,18 +177,6 @@ const HISTORY_TASK_TYPES = new Set<string>([
 // stay listed (they were listed before) rather than silently vanishing.
 export const isHistoryTask = (task: AITaskIndividualListInterface): boolean =>
     !task.type || HISTORY_TASK_TYPES.has(task.type);
-
-// Map task type → display heading for AIQuestionsPreview's export filename.
-const QUESTION_HEADING_BY_TYPE: Record<string, string> = {
-    PDF_TO_QUESTIONS: 'Vsmart Upload',
-    PDF_TO_QUESTIONS_WITH_TOPIC: 'Vsmart Organizer',
-    IMAGE_TO_QUESTIONS: 'Vsmart Image',
-    AUDIO_TO_QUESTIONS: 'Vsmart Audio',
-    TEXT_TO_QUESTIONS: 'Vsmart Topics',
-};
-
-export const headingForQuestionTask = (task: AITaskIndividualListInterface): string =>
-    QUESTION_HEADING_BY_TYPE[taskType(task)] ?? 'Vsmart';
 
 // Where a task that can't be previewed inline should send the user. Keyed by
 // task type first (the tool that made it); the file family is only a fallback

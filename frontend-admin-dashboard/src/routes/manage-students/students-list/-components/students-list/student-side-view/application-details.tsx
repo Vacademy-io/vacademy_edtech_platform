@@ -6,8 +6,6 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import {
     ClipboardText,
-    Student,
-    Users,
     CheckCircle,
     Clock,
     XCircle,
@@ -253,7 +251,6 @@ export const ApplicationDetails = ({ applicantId }: ApplicationDetailsProps) => 
     if (!applicantId) {
         return (
             <ProfileEmpty
-                icon={ClipboardText}
                 title={t('empty.title')}
                 hint={t('empty.hint')}
             />
@@ -291,26 +288,24 @@ export const ApplicationDetails = ({ applicantId }: ApplicationDetailsProps) => 
                 title={
                     <span
                         className={cn(
-                            'inline-flex items-center gap-2 rounded-full px-3 py-1 text-lg font-bold ring-1',
+                            'inline-flex items-center gap-2 rounded-full px-3 py-1 text-lg font-semibold ring-1',
                             cfg.pillBg,
                             cfg.pillText,
                             cfg.pillRing
                         )}
                     >
-                        <cfg.icon className="size-5" weight="duotone" />
+                        <cfg.icon className="size-5" />
                         {cfg.label}
                     </span>
                 }
                 subtitle={heroSubtitle || undefined}
-                icon={ClipboardText}
-                tone={cfg.tone}
             >
                 {/* Stage progress steps */}
                 <ApplicationStageProgress status={data.overall_status} />
             </ProfileHero>
 
             {/* Student Information */}
-            <ProfileSectionCard icon={Student} heading={t('sections.studentInformation')}>
+            <ProfileSectionCard heading={t('sections.studentInformation')}>
                 <dl className="divide-y divide-neutral-100">
                     <ProfileFieldRow
                         label={t('fields.fullName')}
@@ -356,7 +351,7 @@ export const ApplicationDetails = ({ applicantId }: ApplicationDetailsProps) => 
             </ProfileSectionCard>
 
             {/* Parent Information */}
-            <ProfileSectionCard icon={Users} heading={t('sections.parentInformation')}>
+            <ProfileSectionCard heading={t('sections.parentInformation')}>
                 <dl className="divide-y divide-neutral-100">
                     <ProfileFieldRow
                         label={t('fields.fullName')}
@@ -380,7 +375,7 @@ export const ApplicationDetails = ({ applicantId }: ApplicationDetailsProps) => 
             </ProfileSectionCard>
 
             {/* Application Timeline */}
-            <ProfileSectionCard icon={ClipboardText} heading={t('sections.applicationTimeline')}>
+            <ProfileSectionCard heading={t('sections.applicationTimeline')}>
                 <dl className="divide-y divide-neutral-100">
                     <ProfileFieldRow label={t('fields.trackingId')} value={data.tracking_id} />
                     <ProfileFieldRow

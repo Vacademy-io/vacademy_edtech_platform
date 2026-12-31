@@ -13,5 +13,28 @@
         "clear": "Сүзгілерді тазалау"
     },
     "loading": "{{packages}} жүктелуде…",
-    "showing": "{{total}} {{packages}} ішінен {{from}} – {{to}} көрсетілуде"
+    "showing": "{{total}} {{packages}} ішінен {{from}} – {{to}} көрсетілуде",
+    "table": {
+        "status": "Күйі",
+        "readTime": "Оқу уақыты",
+        "startDate": "Басталу күні",
+        "group": "Топ",
+        "depth": "Тереңдігі",
+        "tags": "Тегтер",
+        "published": "Жарияланған",
+        "yes": "Иә",
+        "no": "Жоқ",
+        "hours": "{{hours}} сағ {{minutes}} мин",
+        "minutes": "{{minutes}} мин"
+    },
+    "filters": {
+        "search": "Іздеу: {{packages}}",
+        "apply": "Қолдану",
+        "count": "{{batches}}: {{count, number}}",
+        "sort": "Сұрыптау: {{by}}",
+        "name": "Атауы: {{term}}",
+        "created": "Құрылған күні",
+        "smallest": "Алдымен кішісі",
+        "largest": "Алдымен үлкені"
+    }
 }

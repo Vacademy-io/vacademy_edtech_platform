@@ -6,7 +6,7 @@ export default function FeeManagementMain() {
     const [activeTab, setActiveTab] = useState('fee-types');
 
     return (
-        <div className="flex flex-col h-full bg-white rounded-lg shadow-sm border border-gray-100 p-6">
+        <div className="flex flex-col h-full bg-white rounded-lg border border-gray-100 p-6">
 
             {/* Tabs Header */}
             <div className="border-b border-gray-200 mb-6">
@@ -15,7 +15,7 @@ export default function FeeManagementMain() {
                         onClick={() => setActiveTab('fee-types')}
                         className={`whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                             activeTab === 'fee-types'
-                            ? 'border-blue-600 text-blue-600'
+                            ? 'border-primary-500 text-primary-700'
                             : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
                         }`}
                     >
@@ -25,7 +25,7 @@ export default function FeeManagementMain() {
                         onClick={() => setActiveTab('installments')}
                         className={`whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                             activeTab === 'installments'
-                            ? 'border-blue-600 text-blue-600'
+                            ? 'border-primary-500 text-primary-700'
                             : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
                         }`}
                     >

@@ -178,7 +178,7 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                         <CardContent className="p-6 sm:p-8">
                             {/* Course Name */}
                             <div className="mb-4 flex items-start gap-2 sm:gap-3">
-                                <BookOpen className="mt-0.5 size-5 shrink-0 text-blue-600 sm:size-6" />
+                                <BookOpen className="mt-0.5 size-5 shrink-0 text-neutral-500 sm:size-6" />
                                 <h2 className="text-lg font-semibold leading-tight text-gray-900 sm:text-xl md:text-2xl">
                                     {form.getValues('course')}
                                 </h2>
@@ -190,7 +190,7 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                                         <Badge
                                             key={index}
                                             variant="secondary"
-                                            className="bg-blue-100 px-3 py-1 text-sm font-medium text-blue-800 transition-colors hover:bg-blue-200"
+                                            className="bg-primary-50 px-3 py-1 text-sm font-medium text-primary-700 transition-colors hover:bg-primary-100"
                                         >
                                             {tag}
                                         </Badge>
@@ -255,7 +255,7 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                             {form.getValues('aboutCourse') && (
                                 <div className="mb-8">
                                     <div className="mb-4 flex items-start gap-2 sm:gap-3">
-                                        <Info className="mt-0.5 size-5 shrink-0 text-blue-600 sm:size-6" />
+                                        <Info className="mt-0.5 size-5 shrink-0 text-info-600 sm:size-6" />
                                         <h2 className="text-lg font-semibold leading-tight text-gray-900 sm:text-xl md:text-2xl">
                                             {t('aboutCourseHeading')}
                                         </h2>
@@ -356,12 +356,12 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                                                                 >
                                                                     <div className="flex flex-col gap-3">
                                                                         {/* Title */}
-                                                                        <h4 className="text-base font-bold text-gray-900">
+                                                                        <h4 className="text-base font-semibold text-gray-900">
                                                                             {payment.title}
                                                                         </h4>
 
                                                                         {/* Price with time period inline */}
-                                                                        <div className="text-xl font-bold text-primary-500">
+                                                                        <div className="text-xl font-semibold text-neutral-900">
                                                                             {getCurrencySymbol(
                                                                                 form.watch(
                                                                                     'selectedPlan'
@@ -444,12 +444,12 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                                                         >
                                                             <div className="flex flex-col gap-3">
                                                                 {/* Title */}
-                                                                <h4 className="text-xl font-bold text-gray-900">
+                                                                <h4 className="text-xl font-semibold text-gray-900">
                                                                     {payment.title}
                                                                 </h4>
 
                                                                 {/* Price with time period inline */}
-                                                                <div className="text-xl font-bold text-primary-500">
+                                                                <div className="text-xl font-semibold text-neutral-900">
                                                                     {getCurrencySymbol(
                                                                         form.watch('selectedPlan')
                                                                             ?.currency || ''
@@ -520,8 +520,8 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                     >
                         <CardContent className="p-6 sm:p-8">
                             <div className="mb-6 flex items-start gap-2 sm:gap-3">
-                                <div className="shrink-0 rounded-lg bg-blue-100 p-1.5 sm:p-2">
-                                    <GraduationCap className="size-5 text-blue-600 sm:size-6" />
+                                <div className="shrink-0 rounded-lg bg-neutral-100 p-1.5 sm:p-2 text-neutral-600">
+                                    <GraduationCap className="size-5 sm:size-6" />
                                 </div>
                                 <div>
                                     <h2 className="text-lg font-semibold leading-tight text-gray-900 sm:text-xl md:text-2xl">
@@ -641,9 +641,9 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                                                     buttonType="primary"
                                                     scale="large"
                                                     layoutVariant="default"
-                                                    className="w-full rounded-lg bg-gradient-to-r from-green-600 to-green-700 px-6 py-3 font-semibold text-white shadow-lg transition-all duration-200 hover:from-green-700 hover:to-green-800 hover:shadow-xl md:w-fit"
+                                                    className="w-full rounded-lg bg-success-500 hover:bg-success-600 px-6 py-3 font-semibold text-white shadow-lg transition-all duration-200 hover:shadow-md md:w-fit"
                                                 >
-                                                    <GraduationCap className="mr-2 size-5" />
+                                                    <GraduationCap className="size-5" />
                                                     {t('registerButton')}
                                                 </MyButton>
                                                 <button

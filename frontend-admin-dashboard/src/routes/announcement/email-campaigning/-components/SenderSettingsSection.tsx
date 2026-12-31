@@ -130,7 +130,7 @@ export function SenderSettingsSection(props: SenderSettingsSectionProps) {
             invalid={invalid}
             action={
                 selectedSender && !err('fromKey') ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-success-50 px-2.5 py-1 text-caption font-semibold text-success-600">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
                         <SealCheck className="size-4" weight="fill" />
                         {t('settings.sender.verified')}
                     </span>
@@ -179,6 +179,7 @@ export function SenderSettingsSection(props: SenderSettingsSectionProps) {
                         disabled={disabled}
                     >
                         <SelectTrigger
+                            aria-label={t('settings.sender.placeholder')}
                             aria-invalid={Boolean(err('fromKey'))}
                             className={cn(err('fromKey') && 'border-danger-400')}
                         >
@@ -214,7 +215,10 @@ export function SenderSettingsSection(props: SenderSettingsSectionProps) {
                         onValueChange={(value) => props.onPriorityChange(value as EmailPriority)}
                         disabled={disabled}
                     >
-                        <SelectTrigger className={cn(err('priority') && 'border-danger-400')}>
+                        <SelectTrigger
+                            aria-label={t('settings.priority.placeholder')}
+                            className={cn(err('priority') && 'border-danger-400')}
+                        >
                             <SelectValue placeholder={t('settings.priority.placeholder')} />
                         </SelectTrigger>
                         <SelectContent>
@@ -248,7 +252,7 @@ export function SenderSettingsSection(props: SenderSettingsSectionProps) {
             {/* Schedule */}
             <div className="space-y-4 border-t pt-4">
                 <div className="flex items-center gap-2">
-                    <CalendarBlank className="size-4 text-primary-500" weight="duotone" />
+                    <CalendarBlank className="size-4 text-primary-500" />
                     <p className="text-body font-semibold text-foreground">
                         {t('settings.schedule.label')}
                     </p>
@@ -270,7 +274,7 @@ export function SenderSettingsSection(props: SenderSettingsSectionProps) {
                                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                                     'disabled:cursor-not-allowed disabled:opacity-60',
                                     selected
-                                        ? 'border-primary-500 bg-primary-50/60'
+                                        ? 'border-primary-300 bg-primary-50'
                                         : 'border-border bg-card'
                                 )}
                             >
@@ -295,7 +299,7 @@ export function SenderSettingsSection(props: SenderSettingsSectionProps) {
                             onValueChange={props.onTimezoneChange}
                             disabled={disabled}
                         >
-                            <SelectTrigger>
+                            <SelectTrigger aria-label={t('settings.schedule.timezone.label')}>
                                 <span className="flex min-w-0 items-center gap-2">
                                     <Globe className="size-4 shrink-0 text-muted-foreground" />
                                     <SelectValue

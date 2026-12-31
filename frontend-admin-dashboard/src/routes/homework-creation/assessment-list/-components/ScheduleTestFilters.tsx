@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { FilterTrigger } from '@/components/design-system/filter-trigger';
 import {
     Command,
     CommandEmpty,
@@ -8,11 +8,9 @@ import {
     CommandList,
 } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Separator } from '@/components/ui/separator';
-import { cn } from '@/lib/utils';
 import { MyFilterOption, MyFilterProps } from '@/types/assessments/my-filter';
-import { Check, PlusCircle } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { OptionTick } from '@/components/design-system/option-tick';
 
 export const ScheduleTestFilters = ({
     label,
@@ -32,26 +30,9 @@ export const ScheduleTestFilters = ({
     return (
         <Popover>
             <PopoverTrigger asChild>
-                <Button
-                    variant={'outline'}
-                    className={`text-neutral-600 ${selectedItems.length > 0
-                            ? 'border-primary-500 bg-primary-100 hover:bg-primary-100'
-                            : ''
-                        }`}
-                >
-                    <PlusCircle size={32} />
-                    {label}
-                    {selectedItems.length > 0 && (
-                        <>
-                            <Separator orientation="vertical" className="mx-2 bg-black" />
-                            <span className="rounded-md bg-primary-200 px-3 py-1 text-xs">
-                                {t('selectedCount', { count: selectedItems.length })}
-                            </span>
-                        </>
-                    )}
-                </Button>
+                <FilterTrigger label={label} count={selectedItems.length} />
             </PopoverTrigger>
-            <PopoverContent className="w-52 p-0" align="start">
+            <PopoverContent className="w-56 p-0" align="start">
                 <Command>
                     <CommandInput placeholder={t('search.placeholder', { label })} />
                     <CommandList>
@@ -66,18 +47,7 @@ export const ScheduleTestFilters = ({
                                         key={index}
                                         onSelect={() => toggleSelection(option)}
                                     >
-                                        <div
-                                            className={cn(
-                                                'mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-gray-300',
-                                                isSelected
-                                                    ? 'border-none bg-primary-300 text-white'
-                                                    : 'opacity-70 [&_svg]:invisible'
-                                            )}
-                                        >
-                                            <Check
-                                                className={cn('h-4 w-4 rounded-sm bg-primary-500')}
-                                            />
-                                        </div>
+                                        <OptionTick checked={isSelected} className="me-2" />
                                         {option.name}
                                     </CommandItem>
                                 );

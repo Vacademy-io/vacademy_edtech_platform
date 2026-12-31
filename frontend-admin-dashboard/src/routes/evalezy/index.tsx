@@ -3,7 +3,6 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { CalendarBlank, CaretRight, ClipboardText, Plus, Users } from '@phosphor-icons/react';
-import { MyInput } from '@/components/design-system/input';
 import { MyButton } from '@/components/design-system/button';
 import { MyPagination } from '@/components/design-system/pagination';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
@@ -13,6 +12,7 @@ import { getAssessmentListWithFilters } from '@/routes/assessment/assessment-lis
 import type { TestContent } from '@/types/assessments/schedule-test-list';
 import { TutorialCard } from './-components/Tutorials';
 import { HOME_TUTORIALS_MAX_TESTS } from './-lib/tutorials';
+import { SearchField } from '@/components/design-system/search-field';
 
 export const Route = createFileRoute('/evalezy/')({
     component: EvalezyHome,
@@ -112,13 +112,13 @@ function EvalezyHome() {
                 </MyButton>
             </div>
 
-            <MyInput
-                inputType="search"
-                inputPlaceholder={t('home.search')}
-                input={search}
-                onChangeFunction={(e) => setSearch(e.target.value)}
-                // MyInput caps itself at sm:w-60; only a same-breakpoint class lifts it.
-                className="w-full text-body sm:w-full"
+            <SearchField
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                onClear={() => setSearch('')}
+                placeholder={t('home.search')}
+                fill
             />
 
             {query.isLoading ? (
@@ -136,7 +136,7 @@ function EvalezyHome() {
                     </MyButton>
                 </div>
             ) : assessments.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-300 bg-white p-8 text-center">
+                <div className="flex flex-col items-center gap-2 p-8 text-center">
                     <ClipboardText size={32} className="text-neutral-400" />
                     <p className="text-subtitle font-medium text-neutral-700">
                         {term ? t('home.noMatch') : t('home.empty')}
@@ -169,9 +169,7 @@ function EvalezyHome() {
                                 params={{ assessmentId: a.assessment_id }}
                                 className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:border-primary-300 hover:bg-primary-50"
                             >
-                                <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                                    <ClipboardText size={20} />
-                                </span>
+                                <ClipboardText className="size-5 shrink-0 text-neutral-500" />
                                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                                     <span className="truncate text-subtitle font-semibold text-neutral-800">
                                         {a.name}

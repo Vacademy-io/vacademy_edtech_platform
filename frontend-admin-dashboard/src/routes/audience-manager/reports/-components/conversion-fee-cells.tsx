@@ -5,7 +5,7 @@
  */
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import { fmtCurrency, fmtDay } from './report-shared';
+import { csvDay, fmtCurrency, fmtDay } from './report-shared';
 import type { CsvCell } from '../-utils/export-csv';
 
 /** The money side of one row (an enrolment, or a student's enrolments added up). */
@@ -44,7 +44,7 @@ export function PaidCell({ fee, currency }: { fee: FeeSummary; currency: string 
     const balance = Math.max(0, (fee.fee ?? 0) - (fee.paid ?? 0));
     return (
         <div className="tabular-nums">
-            <div className="font-medium text-success-700">
+            <div className="font-medium text-neutral-900">
                 {fmtCurrency(fee.paid ?? 0, currency)}
             </div>
             {balance > 0 && (
@@ -121,7 +121,7 @@ export function feeCsvValues(f: FeeSummary): CsvCell[] {
         f.installments_paid,
         f.installments,
         f.next_due_amount,
-        f.next_due_date ? fmtDay(f.next_due_date) : null,
+        csvDay(f.next_due_date) || null,
     ];
 }
 

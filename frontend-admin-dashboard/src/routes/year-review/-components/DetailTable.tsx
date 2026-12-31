@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { CaretDown, CaretUp } from '@phosphor-icons/react';
 import { clsx } from 'clsx';
 import { MyButton } from '@/components/design-system/button';
-import { Card } from '@/components/ui/card';
 import {
     Table,
     TableBody,
@@ -14,6 +13,7 @@ import {
 } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { formatCount, type ReviewTable } from '../-services/year-review';
+import { SectionCard } from '@/components/design-system/section-card';
 
 type Cell = string | number;
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
@@ -58,8 +58,7 @@ export function DetailTable({ table }: { table: ReviewTable }) {
     const align = (column: number) => (column > 0 && isNumber[column] ? 'text-end' : 'text-start');
 
     return (
-        <Card className="min-w-0 rounded-xl p-5 shadow-none">
-            <h3 className="text-subtitle font-semibold text-neutral-700">{table.title}</h3>
+        <SectionCard title={table.title} className="min-w-0">
             {table.note && <p className="text-caption text-neutral-500">{table.note}</p>}
             <div className="mt-3">
                 <Table>
@@ -145,6 +144,6 @@ export function DetailTable({ table }: { table: ReviewTable }) {
                     {t('detail.showAll', { total: rows.length })}
                 </MyButton>
             )}
-        </Card>
+        </SectionCard>
     );
 }

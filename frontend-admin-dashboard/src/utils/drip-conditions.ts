@@ -14,6 +14,7 @@ import {
     getTerminologyPlural,
 } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { formatDateTime } from '@/lib/formatters';
 
 /**
  * Rules that wait on the learner doing something, as opposed to the clock.
@@ -39,7 +40,7 @@ export const formatDripRule = (rule: DripConditionRule): string => {
         case 'date_based': {
             const params = rule.params as { unlock_date: string };
             const date = new Date(params.unlock_date);
-            return `Unlocks on ${date.toLocaleDateString()} at ${date.toLocaleTimeString()}`;
+            return `Unlocks on ${formatDateTime(date)}`;
         }
         case 'relative_date': {
             const params = rule.params as RelativeDateParams;
@@ -145,17 +146,17 @@ export const getLevelDisplayName = (level: DripConditionLevel): string => {
 export const getLevelColor = (level: DripConditionLevel): string => {
     switch (level) {
         case 'package':
-            return 'bg-purple-100 text-purple-800 border-purple-200';
+            return 'bg-neutral-100 text-neutral-700 border-neutral-200';
         case 'subject':
-            return 'bg-orange-100 text-orange-800 border-orange-200';
+            return 'bg-neutral-100 text-neutral-700 border-neutral-200';
         case 'module':
-            return 'bg-teal-100 text-teal-800 border-teal-200';
+            return 'bg-neutral-100 text-neutral-700 border-neutral-200';
         case 'chapter':
-            return 'bg-blue-100 text-blue-800 border-blue-200';
+            return 'bg-neutral-100 text-neutral-700 border-neutral-200';
         case 'slide':
-            return 'bg-green-100 text-green-800 border-green-200';
+            return 'bg-neutral-100 text-neutral-700 border-neutral-200';
         default:
-            return 'bg-gray-100 text-gray-800 border-gray-200';
+            return 'bg-neutral-100 text-neutral-700 border-neutral-200';
     }
 };
 

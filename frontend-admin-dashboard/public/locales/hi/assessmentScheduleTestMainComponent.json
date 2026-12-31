@@ -8,16 +8,20 @@
     },
     "tabs": {
         "liveTests": {
-            "emptyMessage": "फ़िलहाल कोई परीक्षण लाइव नहीं है।"
+            "emptyMessage": "अभी कोई टेस्ट लाइव नहीं है",
+            "see": "लाइव टेस्ट देखें ({{total, number}})"
         },
         "upcomingTests": {
-            "emptyMessage": "कोई आगामी परीक्षण शेड्यूल नहीं है।"
+            "emptyMessage": "कोई आगामी टेस्ट नहीं है",
+            "see": "आगामी टेस्ट देखें ({{total, number}})"
         },
         "previousTests": {
-            "emptyMessage": "कोई पिछला परीक्षण उपलब्ध नहीं है।"
+            "emptyMessage": "अभी कोई टेस्ट पूरा नहीं हुआ है",
+            "see": "पिछले टेस्ट देखें ({{total, number}})"
         },
         "draftTests": {
-            "emptyMessage": "कोई ड्राफ़्ट परीक्षण उपलब्ध नहीं है।"
+            "emptyMessage": "कोई ड्राफ्ट नहीं है",
+            "see": "ड्राफ्ट देखें ({{total, number}})"
         }
     },
     "filters": {

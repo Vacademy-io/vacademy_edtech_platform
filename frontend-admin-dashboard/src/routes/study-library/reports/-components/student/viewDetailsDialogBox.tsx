@@ -29,7 +29,7 @@ import { Export } from '@phosphor-icons/react';
 /** Small labelled pill for the report's course/session/level/date metadata. */
 const MetaChip = ({ label, value }: { label: string; value: string }) => (
     <span className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-caption">
-        <span className="font-medium uppercase tracking-wide text-neutral-400">{label}</span>
+        <span className="font-medium text-neutral-500">{label}</span>
         <span className="font-semibold text-neutral-700">{value || '—'}</span>
     </span>
 );
@@ -169,7 +169,7 @@ export const ViewDetails = ({ row }: { row: Row<SubjectOverviewColumnType> }) =>
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                             <div className="min-w-0 space-y-2.5">
                                 {!isDefaultLevel(row.getValue('module')) && (
-                                    <h3 className="break-words text-h3 font-semibold text-primary-500">
+                                    <h3 className="break-words text-h3 font-semibold text-neutral-900">
                                         {row.getValue('module') as string}
                                     </h3>
                                 )}
@@ -234,7 +234,7 @@ export const ViewDetails = ({ row }: { row: Row<SubjectOverviewColumnType> }) =>
                     {chapterReportData &&
                         chapterReportData.length === 0 &&
                         !(isChapterPending || isLearnerPending) && (
-                            <div className="rounded-lg border border-dashed border-neutral-200 p-8 text-center text-body text-neutral-400">
+                            <div className="text-center px-4 py-8 text-body text-neutral-600">
                                 {t('noActivity', {
                                     term: getTerminology(
                                         ContentTerms.Module,
@@ -247,10 +247,10 @@ export const ViewDetails = ({ row }: { row: Row<SubjectOverviewColumnType> }) =>
                     {chapterReportData?.map((chapter) => (
                         <div
                             key={chapter.chapter_id}
-                            className="overflow-hidden rounded-lg border border-neutral-200 shadow-sm [&_table]:!w-full [&_table]:!min-w-full"
+                            className="[&_table]:!w-full [&_table]:!min-w-full"
                         >
                             {!isDefaultLevel(chapter.chapter_name) && (
-                                <div className="flex items-center gap-2 border-b border-neutral-200 bg-primary-50 px-4 py-2.5">
+                                <div className="flex items-center gap-2 border-b border-neutral-200 bg-neutral-50 px-4 py-2.5">
                                     <span className="h-4 w-1 rounded-full bg-primary-500" />
                                     <span className="text-body font-semibold text-primary-600">
                                         {nameHasTermPrefix(

@@ -16,6 +16,7 @@ import type {
     PaperDifficulty,
     PaperQuestionType,
 } from '../../-types/paper';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 // Doubles as the type picker's option list (see Object.keys below), so adding an
 // entry here is all it takes to offer a new question type in the plan.
@@ -95,48 +96,47 @@ export const BlueprintTable = ({ blueprint, onChange, disabled }: BlueprintTable
                     {/* w-max lets the eight columns take the width they need instead
                         of crushing; min-w-full keeps it filling a wide container.
                         The wrapper scrolls horizontally on narrow screens. */}
-                    <table className="w-max min-w-full border-collapse">
-                        <thead>
-                            <tr className="border-b border-neutral-200 bg-neutral-50">
-                                <th className="px-3 py-2 text-start text-caption font-semibold text-neutral-600">
+                    <Table className="w-max min-w-full">
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>
                                     {t('columns.section')}
-                                </th>
-                                <th className="px-3 py-2 text-start text-caption font-semibold text-neutral-600">
+                                </TableHead>
+                                <TableHead>
                                     {t('columns.whatItTests')}
-                                </th>
-                                <th className="px-3 py-2 text-start text-caption font-semibold text-neutral-600">
+                                </TableHead>
+                                <TableHead>
                                     {t('columns.type')}
-                                </th>
-                                <th className="px-3 py-2 text-center text-caption font-semibold text-neutral-600">
+                                </TableHead>
+                                <TableHead className="text-center">
                                     {t('columns.questions')}
-                                </th>
-                                <th className="px-3 py-2 text-center text-caption font-semibold text-neutral-600">
+                                </TableHead>
+                                <TableHead className="text-center">
                                     {t('columns.marksEach')}
-                                </th>
-                                <th className="px-3 py-2 text-start text-caption font-semibold text-neutral-600">
+                                </TableHead>
+                                <TableHead>
                                     {t('columns.difficulty')}
-                                </th>
-                                <th className="px-3 py-2 text-end text-caption font-semibold text-neutral-600">
+                                </TableHead>
+                                <TableHead className="text-end">
                                     {t('columns.total')}
-                                </th>
-                                <th className="w-10 px-2" />
-                            </tr>
-                        </thead>
-                        <tbody>
+                                </TableHead>
+                                <TableHead className="w-10" />
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {blueprint.rows.map((row) => (
-                                <tr
+                                <TableRow
                                     key={row.id}
-                                    className="border-b border-neutral-100 last:border-b-0"
                                 >
-                                    <td className="px-3 py-2 text-body text-neutral-700">
+                                    <TableCell>
                                         {row.section}
-                                    </td>
-                                    <td className="px-3 py-2">
+                                    </TableCell>
+                                    <TableCell>
                                         <p className="max-w-xs break-words text-body text-neutral-700">
                                             {row.topic}
                                         </p>
                                         {row.page_start && (
-                                            <p className="text-caption text-neutral-400">
+                                            <p className="text-caption text-neutral-500">
                                                 {t('pageRange', {
                                                     range:
                                                         row.page_end &&
@@ -146,8 +146,8 @@ export const BlueprintTable = ({ blueprint, onChange, disabled }: BlueprintTable
                                                 })}
                                             </p>
                                         )}
-                                    </td>
-                                    <td className="px-3 py-2">
+                                    </TableCell>
+                                    <TableCell>
                                         <Select
                                             value={row.question_type}
                                             disabled={disabled}
@@ -170,8 +170,8 @@ export const BlueprintTable = ({ blueprint, onChange, disabled }: BlueprintTable
                                                 ))}
                                             </SelectContent>
                                         </Select>
-                                    </td>
-                                    <td className="px-3 py-2">
+                                    </TableCell>
+                                    <TableCell>
                                         <div className="flex items-center justify-center gap-1">
                                             <MyButton
                                                 buttonType="secondary"
@@ -203,8 +203,8 @@ export const BlueprintTable = ({ blueprint, onChange, disabled }: BlueprintTable
                                                 <Plus className="size-3" />
                                             </MyButton>
                                         </div>
-                                    </td>
-                                    <td className="px-3 py-2 text-center">
+                                    </TableCell>
+                                    <TableCell className="text-center">
                                         <input
                                             type="number"
                                             min={0}
@@ -219,8 +219,8 @@ export const BlueprintTable = ({ blueprint, onChange, disabled }: BlueprintTable
                                             }
                                             className="h-8 w-16 rounded-md border border-neutral-300 px-2 text-center text-body focus:border-primary-300 focus:outline-none"
                                         />
-                                    </td>
-                                    <td className="px-3 py-2">
+                                    </TableCell>
+                                    <TableCell>
                                         <Select
                                             value={row.difficulty}
                                             disabled={disabled}
@@ -245,11 +245,11 @@ export const BlueprintTable = ({ blueprint, onChange, disabled }: BlueprintTable
                                                 ))}
                                             </SelectContent>
                                         </Select>
-                                    </td>
-                                    <td className="px-3 py-2 text-end text-body text-neutral-600">
+                                    </TableCell>
+                                    <TableCell className="text-end text-neutral-600">
                                         {(row.count * row.marks_each).toLocaleString(i18n.language)}
-                                    </td>
-                                    <td className="p-2">
+                                    </TableCell>
+                                    <TableCell>
                                         <MyButton
                                             buttonType="secondary"
                                             layoutVariant="icon"
@@ -260,30 +260,30 @@ export const BlueprintTable = ({ blueprint, onChange, disabled }: BlueprintTable
                                         >
                                             <Trash className="size-3 text-danger-600" />
                                         </MyButton>
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             ))}
-                        </tbody>
-                        <tfoot>
-                            <tr className="border-t border-neutral-200 bg-neutral-50">
-                                <td
+                        </TableBody>
+                        <TableFooter>
+                            <TableRow className="bg-neutral-50">
+                                <TableCell
                                     colSpan={3}
-                                    className="px-3 py-2 text-body font-semibold text-neutral-700"
+                                    className="font-semibold"
                                 >
                                     {t('footer.total')}
-                                </td>
-                                <td className="px-3 py-2 text-center text-body font-semibold text-neutral-700">
+                                </TableCell>
+                                <TableCell className="text-center font-semibold">
                                     {blueprint.total_questions}
-                                </td>
-                                <td />
-                                <td />
-                                <td className="px-3 py-2 text-end text-body font-semibold text-neutral-700">
+                                </TableCell>
+                                <TableCell />
+                                <TableCell />
+                                <TableCell className="text-end font-semibold">
                                     {blueprint.total_marks.toLocaleString(i18n.language)}
-                                </td>
-                                <td />
-                            </tr>
-                        </tfoot>
-                    </table>
+                                </TableCell>
+                                <TableCell />
+                            </TableRow>
+                        </TableFooter>
+                    </Table>
                 </div>
             </Card>
         </div>

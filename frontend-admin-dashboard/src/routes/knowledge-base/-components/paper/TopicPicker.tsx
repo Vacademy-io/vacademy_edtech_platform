@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { CaretDown, CaretRight } from '@phosphor-icons/react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import type { KbTopic } from '../../-types/paper';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface TopicPickerProps {
     topics: KbTopic[];
@@ -135,13 +135,12 @@ export const TopicPicker = ({
     return (
         <div className="flex flex-col gap-2">
             {toolbar && (
-                <MyInput
-                    label=""
-                    inputType="text"
-                    input={query}
-                    onChangeFunction={(e) => setQuery(e.target.value)}
-                    inputPlaceholder={t('searchPlaceholder')}
-                    className="w-full sm:w-full"
+                <SearchField
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    onClear={() => setQuery('')}
+                    placeholder={t('searchPlaceholder')}
+                    fill
                 />
             )}
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -258,7 +257,7 @@ export const TopicPicker = ({
                                             </span>
                                         )}
                                         {hasSubs && (
-                                            <span className="mt-0.5 block text-caption text-neutral-400">
+                                            <span className="mt-0.5 block text-caption text-neutral-500">
                                                 {chosen.length > 0 && !fully
                                                     ? t('subtopicsPartial', {
                                                           count: chosen.length,
@@ -319,7 +318,7 @@ export const TopicPicker = ({
                                                     {sub.title}
                                                 </span>
                                                 {sub.keywords.length > 0 && (
-                                                    <span className="block break-words text-caption text-neutral-400">
+                                                    <span className="block break-words text-caption text-neutral-500">
                                                         {sub.keywords.slice(0, 6).join(' · ')}
                                                     </span>
                                                 )}

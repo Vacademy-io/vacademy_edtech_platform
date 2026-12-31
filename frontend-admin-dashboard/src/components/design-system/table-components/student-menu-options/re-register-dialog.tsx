@@ -123,7 +123,7 @@ export const ReRegisterDialog = ({ trigger, open, onOpenChange }: ReRegisterDial
         };
         try {
             await reRegisterMutation.mutateAsync({ request: request });
-            toast.success('Learner re-registered successfully');
+            toast.success('Learner re-registered');
             closeAllDialogs();
         } catch {
             toast.error('Failed to re-register learner');
@@ -186,10 +186,7 @@ export const ReRegisterDialog = ({ trigger, open, onOpenChange }: ReRegisterDial
             {
                 onSuccess: () => {
                     toast.success(
-                        ` ${getTerminology(
-                            ContentTerms.Session,
-                            SystemTerms.Session
-                        )} added successfully`
+                        ` ${getTerminology(ContentTerms.Session, SystemTerms.Session)} added`
                     );
                     setIsAddSessionDiaogOpen(false);
                 },

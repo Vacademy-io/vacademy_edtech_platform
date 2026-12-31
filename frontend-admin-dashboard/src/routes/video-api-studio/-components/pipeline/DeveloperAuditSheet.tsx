@@ -11,7 +11,6 @@ import {
     Code,
     Copy,
     ArrowSquareOut,
-    Terminal,
 } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import type { PipelineState, PipelineEventLogEntry } from './-utils/derive-pipeline-state';
@@ -23,6 +22,7 @@ import type {
 import type { TimelineJson, TimelineShotMeta } from './-utils/parse-timeline-thumbnails';
 import { useEffectiveCreditRatio } from '@/services/ai-credits/use-credit-rate';
 import { formatCredits, usdToCredits } from '../../-utils/credits';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 /**
  * Developer / Audit drawer — a right-side sheet that surfaces the full
@@ -133,8 +133,7 @@ export function DeveloperAuditSheet({
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-2xl">
                 <SheetHeader className="space-y-2 border-b pb-3">
-                    <SheetTitle className="flex items-center gap-2 text-base">
-                        <Terminal className="size-4" />
+                    <SheetTitle className="flex items-center gap-2">
                         {t('sheet.title')}
                         <Badge
                             variant="outline"
@@ -248,7 +247,7 @@ function Section({
             <button
                 type="button"
                 onClick={() => setOpen((v) => !v)}
-                className="flex w-full items-center gap-1.5 px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-foreground hover:bg-muted/40"
+                className="flex w-full items-center gap-1.5 px-3 py-2 text-start text-caption font-medium text-foreground hover:bg-muted/40"
             >
                 {open ? (
                     <CaretDown className="size-3.5 text-muted-foreground" />
@@ -333,7 +332,7 @@ function RoutingSection({ meta }: { meta: VideoStatusMetadata | null | undefined
             </div>
             {scrape && (
                 <div className="rounded border bg-muted/20 p-2">
-                    <div className="mb-1 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="mb-1 text-caption font-medium text-muted-foreground">
                         scrape_url
                     </div>
                     <KvGrid
@@ -350,7 +349,7 @@ function RoutingSection({ meta }: { meta: VideoStatusMetadata | null | undefined
             )}
             {search && (
                 <div className="rounded border bg-muted/20 p-2">
-                    <div className="mb-1 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="mb-1 text-caption font-medium text-muted-foreground">
                         web_search
                     </div>
                     <KvGrid
@@ -409,8 +408,8 @@ function ModelsSection({
                 ]}
             />
             {aiVideoTotals.shots > 0 && (
-                <div className="rounded border border-violet-200 bg-violet-50/40 p-2">
-                    <div className="mb-1 text-2xs font-semibold uppercase tracking-wider text-violet-700">
+                <div className="rounded border border-neutral-200 bg-neutral-50 p-2">
+                    <div className="mb-1 text-caption font-medium text-neutral-500">
                         {t('models.aiVideoHeading')}
                     </div>
                     <KvGrid
@@ -456,7 +455,7 @@ function PipelinePathSection({
                         {formatRelMs(e.tsMs)}
                     </span>
                     <span
-                        className={`shrink-0 rounded px-1 text-2xs font-medium uppercase tracking-wider ${eventTypeChip(
+                        className={`shrink-0 rounded px-1 text-2xs font-medium capitalize ${eventTypeChip(
                             e.eventType
                         )}`}
                     >
@@ -548,7 +547,7 @@ function SynthesizedPath({
                         </span>
                         <span className="text-foreground">{it.stage}</span>
                         <span
-                            className={`ml-auto rounded px-1 text-2xs font-medium uppercase tracking-wider ${statusChip(it.status)}`}
+                            className={`ml-auto rounded px-1 text-2xs font-medium capitalize ${statusChip(it.status)}`}
                         >
                             {it.status}
                         </span>
@@ -573,48 +572,47 @@ function PerShotLedger({ state }: { state: PipelineState }) {
         return <p className="text-xs text-muted-foreground">{t('shotLedger.empty')}</p>;
     }
     return (
-        <div className="overflow-x-auto">
-            <table className="w-full text-2xs">
-                <thead className="text-muted-foreground">
-                    <tr className="border-b">
-                        <th className="text-left font-medium">#</th>
-                        <th className="text-start font-medium">{t('shotLedger.header.type')}</th>
-                        <th className="text-start font-medium">{t('shotLedger.header.intent')}</th>
-                        <th className="text-start font-medium">
+        <Table compact flush>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>#</TableHead>
+                        <TableHead>{t('shotLedger.header.type')}</TableHead>
+                        <TableHead>{t('shotLedger.header.intent')}</TableHead>
+                        <TableHead>
                             {t('shotLedger.header.background')}
-                        </th>
-                        <th className="text-start font-medium">{t('shotLedger.header.audio')}</th>
-                        <th className="text-end font-medium">
+                        </TableHead>
+                        <TableHead>{t('shotLedger.header.audio')}</TableHead>
+                        <TableHead className="text-end">
                             {t('shotLedger.header.duration')}
-                        </th>
-                        <th className="text-end font-medium">{t('shotLedger.header.words')}</th>
-                        <th className="text-end font-medium">
+                        </TableHead>
+                        <TableHead className="text-end">{t('shotLedger.header.words')}</TableHead>
+                        <TableHead className="text-end">
                             {t('shotLedger.header.veoCredits')}
-                        </th>
-                        <th className="text-start font-medium">
+                        </TableHead>
+                        <TableHead>
                             {t('shotLedger.header.veoRequest')}
-                        </th>
-                    </tr>
-                </thead>
-                <tbody>
+                        </TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
                     {state.scenes.map((s) => {
                         const words = (s.narrationText ?? s.narrationExcerpt ?? '').trim();
                         const wc = words ? words.split(/\s+/).length : 0;
                         return (
-                            <tr key={s.index} className="border-b last:border-0">
-                                <td className="py-0.5 font-mono tabular-nums text-muted-foreground">
+                            <TableRow key={s.index}>
+                                <TableCell className="font-mono text-neutral-600">
                                     {String(s.index + 1).padStart(2, '0')}
-                                </td>
-                                <td className="py-0.5 text-foreground">
+                                </TableCell>
+                                <TableCell>
                                     {s.shotType.replace(/_/g, ' ')}
-                                </td>
-                                <td className="py-0.5 text-muted-foreground">
+                                </TableCell>
+                                <TableCell className="text-neutral-600">
                                     {s.intentRole ?? '—'}
-                                </td>
-                                <td className="py-0.5 text-muted-foreground">
+                                </TableCell>
+                                <TableCell className="text-neutral-600">
                                     {s.backgroundTreatment?.replace(/_/g, ' ') ?? '—'}
-                                </td>
-                                <td className="py-0.5">
+                                </TableCell>
+                                <TableCell>
                                     {s.audioPolicy === 'intrinsic_only' ? (
                                         <span className="text-amber-700">
                                             {t('shotLedger.audioPolicy.intrinsic')}
@@ -624,22 +622,22 @@ function PerShotLedger({ state }: { state: PipelineState }) {
                                             {t('shotLedger.audioPolicy.narrate')}
                                         </span>
                                     )}
-                                </td>
-                                <td className="py-0.5 text-right font-mono tabular-nums text-muted-foreground">
+                                </TableCell>
+                                <TableCell className="text-end text-neutral-600">
                                     {s.durationS.toFixed(1)}s
-                                </td>
-                                <td className="py-0.5 text-right font-mono tabular-nums text-muted-foreground">
+                                </TableCell>
+                                <TableCell className="text-end text-neutral-600">
                                     {wc || '—'}
-                                </td>
-                                <td className="py-0.5 text-right font-mono tabular-nums text-violet-700">
+                                </TableCell>
+                                <TableCell className="text-end">
                                     {s.aiVideoCostCredits != null
                                         ? formatCredits(s.aiVideoCostCredits, {
                                               precision: 0,
                                               suffix: '',
                                           })
                                         : '—'}
-                                </td>
-                                <td className="truncate py-0.5 font-mono text-2xs text-muted-foreground">
+                                </TableCell>
+                                <TableCell className="truncate font-mono text-neutral-600">
                                     {s.aiVideoRequestId ? (
                                         <CopyChip
                                             label={truncate(s.aiVideoRequestId, 12)}
@@ -650,13 +648,12 @@ function PerShotLedger({ state }: { state: PipelineState }) {
                                     ) : (
                                         '—'
                                     )}
-                                </td>
-                            </tr>
+                                </TableCell>
+                            </TableRow>
                         );
                     })}
-                </tbody>
-            </table>
-        </div>
+                </TableBody>
+            </Table>
     );
 }
 
@@ -699,12 +696,12 @@ function ArtifactsSection({
 
             <div className="mt-2 space-y-1.5 rounded border bg-slate-900 p-2 text-2xs text-slate-100">
                 <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-slate-400">curl /status</span>
+                    <span className="font-mono text-slate-300">curl /status</span>
                     <CopyButton value={curl(baseStatus)} />
                 </div>
                 <pre className="overflow-x-auto font-mono text-2xs">{curl(baseStatus)}</pre>
                 <div className="flex items-center justify-between gap-2 pt-1">
-                    <span className="font-mono text-slate-400">curl /urls</span>
+                    <span className="font-mono text-slate-300">curl /urls</span>
                     <CopyButton value={curl(baseUrls)} />
                 </div>
                 <pre className="overflow-x-auto font-mono text-2xs">{curl(baseUrls)}</pre>

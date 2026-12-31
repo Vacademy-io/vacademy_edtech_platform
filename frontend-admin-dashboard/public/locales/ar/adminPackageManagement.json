@@ -13,5 +13,28 @@
         "clear": "Clear filters"
     },
     "loading": "Loading {{packages}}…",
-    "showing": "Showing {{from}} – {{to}} of {{total}} {{packages}}"
+    "showing": "Showing {{from}} – {{to}} of {{total}} {{packages}}",
+    "table": {
+        "status": "الحالة",
+        "readTime": "وقت القراءة",
+        "startDate": "تاريخ البدء",
+        "group": "المجموعة",
+        "depth": "العمق",
+        "tags": "الوسوم",
+        "published": "منشور",
+        "yes": "نعم",
+        "no": "لا",
+        "hours": "{{hours}} س {{minutes}} د",
+        "minutes": "{{minutes}} د"
+    },
+    "filters": {
+        "search": "البحث في {{packages}}",
+        "apply": "تطبيق",
+        "count": "{{count, number}} {{batches}}",
+        "sort": "الترتيب: {{by}}",
+        "name": "اسم {{term}}",
+        "created": "تاريخ الإنشاء",
+        "smallest": "الأصغر أولاً",
+        "largest": "الأكبر أولاً"
+    }
 }

@@ -217,7 +217,7 @@ export function FeeAccessDialog({
                         )}
                     </div>
                 )}
-                <DialogFooter className="gap-2">
+                <DialogFooter>
                     <MyButton
                         buttonType="secondary"
                         scale="medium"

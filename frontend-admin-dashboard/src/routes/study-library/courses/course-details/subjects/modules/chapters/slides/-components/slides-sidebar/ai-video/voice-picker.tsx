@@ -304,7 +304,7 @@ function ProviderCard({
                 'flex min-w-0 flex-col items-start gap-0.5 rounded-md border px-3 py-2 text-start transition-colors',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300',
                 selected
-                    ? 'border-primary-500 bg-primary-50'
+                    ? 'border-primary-300 bg-primary-50'
                     : 'border-border bg-card hover:border-primary-200 hover:bg-muted',
                 !provider.available &&
                     'cursor-not-allowed opacity-50 hover:border-border hover:bg-card'
@@ -371,7 +371,7 @@ function VoiceRow({
                     </span>
                 )}
                 {isDefault && (
-                    <span className="shrink-0 rounded-sm bg-primary-100 px-1.5 text-xs font-medium text-primary-600">
+                    <span className="shrink-0 rounded-sm bg-neutral-100 px-1.5 text-xs font-medium text-neutral-700">
                         {t('format.voice.default.badge')}
                     </span>
                 )}

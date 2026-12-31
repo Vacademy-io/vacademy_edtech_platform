@@ -23,7 +23,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -41,6 +40,7 @@ import {
     type RoleAccessConfig,
 } from '@/hooks/use-audience-role-access';
 import { useCounselorPools } from '@/services/counselor-pool';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface AudienceAccessCardProps {
     /** Uppercase role name as stored in JWT authorities, e.g. "ADMIN", "TEACHER", "COUNSELOR". */
@@ -209,18 +209,13 @@ export const AudienceAccessCard = ({ roleName, roleLabel }: AudienceAccessCardPr
         audienceOptions.length === 0;
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="text-base">
-                    {t('title', { role: roleLabel ?? normalizedRole })}
-                </CardTitle>
-                <CardDescription>
-                    {t('description.part1')}{' '}
-                    <span className="font-medium">{normalizedRole}</span>{' '}
-                    {t('description.part2')}
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-5">
+        <SectionCard
+            title={t('title', { role: roleLabel ?? normalizedRole })}
+            description={<>{t('description.part1')}{' '}
+                <span className="font-medium">{normalizedRole}</span>{' '}
+                {t('description.part2')}</>}
+            bodyClassName="flex flex-col gap-5"
+        >
                 <RadioGroup
                     value={mode}
                     onValueChange={handleModeChange}
@@ -345,8 +340,7 @@ export const AudienceAccessCard = ({ roleName, roleLabel }: AudienceAccessCardPr
                         <span>{t('status.unsaved')}</span>
                     ) : null}
                 </div>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };
 

@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { MagnifyingGlass, Funnel } from '@phosphor-icons/react';
-import { MyInput } from '@/components/design-system/input';
+import { Funnel } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { SummaryStatusKey } from './PaymentKpiCards';
+import { SearchField } from '@/components/design-system/search-field';
 
 /**
  * What the switch below the KPI row selects. All but 'due' narrow the payment records; 'due' swaps
@@ -53,25 +53,19 @@ export function PaymentControlBar({
         <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
                 {/* Search — capped, so it never takes the whole row */}
-                <div className="relative w-full sm:w-auto sm:max-w-md sm:flex-1">
-                    <MagnifyingGlass className="pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-neutral-400" />
-                    <MyInput
-                        inputType="text"
-                        input={searchValue}
-                        onChangeFunction={(e) => onSearchChange(e.target.value)}
-                        inputPlaceholder="Search name, email, phone, amount, invoice no., plan or txn ID"
-                        className="pl-9 sm:w-full"
-                    />
-                </div>
+                <SearchField
+                    value={searchValue}
+                    onChange={(e) => onSearchChange(e.target.value)}
+                    placeholder="Search name, email, phone, amount, invoice no., plan or txn ID"
+                />
 
                 {/* Filters button */}
                 <Button
                     variant="outline"
-                    size="sm"
                     onClick={onOpenFilters}
                     className={cn(
                         'h-9 gap-2',
-                        filterCount > 0 && 'border-primary-500 bg-primary-50 text-primary-600'
+                        filterCount > 0 && 'border-primary-300 bg-primary-50 text-primary-700'
                     )}
                 >
                     <Funnel size={16} weight={filterCount > 0 ? 'fill' : 'regular'} />
@@ -109,12 +103,7 @@ export function PaymentControlBar({
                             )}
                         >
                             {seg.label}
-                            <span
-                                className={cn(
-                                    'tabular-nums',
-                                    isActive ? 'text-neutral-500' : 'text-neutral-400'
-                                )}
-                            >
+                            <span className="font-normal tabular-nums text-neutral-500">
                                 {seg.count ?? '–'}
                             </span>
                         </button>

@@ -4,11 +4,12 @@ import { Slide } from '../-hooks/use-slides';
 import { getPublicUrl } from '@/services/upload_file';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Trash, Package, ArrowSquareOut, Globe } from '@phosphor-icons/react';
+import { ArrowSquareOut } from '@phosphor-icons/react';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { BASE_URL } from '@/constants/urls';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { Route } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/index';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 // SCORM Tracking endpoints
 const SCORM_TRACKING_BASE = `${BASE_URL}/admin-core-service/scorm/tracking/v1`;
@@ -171,21 +172,16 @@ const ScormSlidePreview = ({ activeItem, isLearnerView = false }: ScormSlidePrev
         return (
             <div className="flex size-full flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
                 <div className="flex items-center justify-between border-b bg-red-50 px-6 py-4">
-                    <h2 className="text-lg font-semibold text-red-700">{t('header.title')}</h2>
-                    <span className="rounded-full bg-red-100 px-2 py-1 text-xs font-medium text-red-600">
+                    <h2 className="text-title text-neutral-900">{t('header.title')}</h2>
+                    <span className="rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
                         {t('deleted.badge')}
                     </span>
                 </div>
                 <div className="flex flex-1 flex-col items-center justify-center bg-white px-6 py-12">
-                    <div className="text-center">
-                        <div className="mb-4 flex size-16 items-center justify-center rounded-full bg-red-100">
-                            <Trash size={24} className="text-red-500" />
-                        </div>
-                        <h3 className="mb-2 text-lg font-medium text-slate-600">
-                            {t('deleted.heading')}
-                        </h3>
-                        <p className="text-sm text-slate-400">{t('deleted.description')}</p>
-                    </div>
+                    <EmptyState
+                        title={t('deleted.heading')}
+                        description={t('deleted.description')}
+                    />
                 </div>
             </div>
         );
@@ -218,13 +214,10 @@ const ScormSlidePreview = ({ activeItem, isLearnerView = false }: ScormSlidePrev
             className="flex size-full flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm"
         >
             {/* SCORM Info Header */}
-            <div className="flex items-center justify-between border-b border-neutral-100 bg-gradient-to-r from-teal-50 to-cyan-50 px-6 py-4">
+            <div className="flex items-center justify-between border-b border-neutral-100 bg-neutral-50 px-6 py-4">
                 <div className="flex items-center gap-3">
-                    <div className="flex size-10 items-center justify-center rounded-lg bg-teal-100">
-                        <Package size={24} className="text-teal-600" weight="duotone" />
-                    </div>
                     <div>
-                        <h3 className="text-lg font-semibold text-neutral-800">
+                        <h3 className="text-title text-neutral-900">
                             {activeItem.title || t('header.untitled')}
                         </h3>
                         {scormSlide?.scorm_version && (
@@ -236,7 +229,7 @@ const ScormSlidePreview = ({ activeItem, isLearnerView = false }: ScormSlidePrev
                 </div>
                 {!isLearnerView && (
                     <div className="flex items-center gap-2">
-                        <span className="rounded-full bg-teal-100 px-3 py-1 text-xs font-medium text-teal-700">
+                        <span className="rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
                             {t('header.interactiveBadge')}
                         </span>
                     </div>
@@ -285,7 +278,7 @@ const ScormSlidePreview = ({ activeItem, isLearnerView = false }: ScormSlidePrev
                                 href={launchUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 rounded-md bg-teal-500 px-3 py-1.5 text-xs font-medium text-white transition-all hover:bg-teal-600 active:scale-95"
+                                className="inline-flex items-center gap-1.5 rounded-md bg-primary-500 px-3 py-1.5 text-xs font-medium text-primary-foreground transition-all hover:bg-primary-solid-hover"
                             >
                                 <ArrowSquareOut size={14} />
                                 {t('infoBar.openInNewTab')}
@@ -329,17 +322,10 @@ const ScormSlidePreview = ({ activeItem, isLearnerView = false }: ScormSlidePrev
             ) : (
                 // No launch URL available
                 <div className="flex flex-1 flex-col items-center justify-center p-12">
-                    <div className="text-center">
-                        <div className="mx-auto mb-6 flex size-20 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-100 to-cyan-100 shadow-inner">
-                            <Globe size={40} className="text-teal-600" weight="duotone" />
-                        </div>
-                        <h3 className="mb-2 text-xl font-semibold text-neutral-800">
-                            {t('notReady.heading')}
-                        </h3>
-                        <p className="max-w-md text-sm text-neutral-500">
-                            {t('notReady.description')}
-                        </p>
-                    </div>
+                    <EmptyState
+                        title={t('notReady.heading')}
+                        description={t('notReady.description')}
+                    />
                 </div>
             )}
         </div>

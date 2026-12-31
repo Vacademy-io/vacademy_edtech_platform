@@ -154,9 +154,9 @@ export function ChapterDripConditionDialog({
         >
             <div className="space-y-4">
                 {hasPackageConflict && (
-                    <Alert className="border-blue-200 bg-blue-50">
-                        <Info className="size-4 text-blue-600" />
-                        <AlertDescription className="text-sm text-blue-900">
+                    <Alert className="border-neutral-200 bg-neutral-50">
+                        <Info className="size-4 text-neutral-500" />
+                        <AlertDescription className="text-sm text-neutral-700">
                             <div className="mb-2 font-semibold">{t('packageConflict.title')}</div>
                             <div className="space-y-2">
                                 {packageChapterConditions.map((condition) => {
@@ -170,18 +170,18 @@ export function ChapterDripConditionDialog({
                                     return chapterConfigs.map((config, configIdx) => (
                                         <div
                                             key={`${condition.id}-${configIdx}`}
-                                            className="rounded-md border border-blue-200 bg-white p-3"
+                                            className="rounded-md border border-neutral-200 bg-white p-3"
                                         >
                                             <div className="mb-2 flex items-start gap-2">
                                                 <Badge
                                                     variant="outline"
-                                                    className="bg-purple-100 text-purple-700"
+                                                    className="bg-neutral-50 text-neutral-700"
                                                 >
                                                     {t('packageConflict.courseLevel')}
                                                 </Badge>
                                                 <Badge
                                                     variant="outline"
-                                                    className="bg-blue-100 text-blue-700"
+                                                    className="bg-info-50 text-info-700"
                                                 >
                                                     {config.behavior}
                                                 </Badge>
@@ -195,7 +195,7 @@ export function ChapterDripConditionDialog({
                                     ));
                                 })}
                             </div>
-                            <div className="mt-3 text-xs text-blue-700">
+                            <div className="mt-3 text-xs text-neutral-700">
                                 {t('packageConflict.explanation')}
                             </div>
                         </AlertDescription>
@@ -205,7 +205,7 @@ export function ChapterDripConditionDialog({
                 {!hasPackageConflict && (
                     <>
                         <div className="flex items-center justify-between">
-                            <h3 className="text-sm font-semibold text-gray-900">
+                            <h3 className="text-body font-semibold text-neutral-900">
                                 {t('dialog.chapterDripConditions')}
                             </h3>
                             {!editingConditionId && (
@@ -215,14 +215,14 @@ export function ChapterDripConditionDialog({
                                     onClick={handleAddCondition}
                                     disabled={saving}
                                 >
-                                    <Plus size={16} weight="bold" />
+                                    <Plus size={16} />
                                     <span>{t('actions.addCondition')}</span>
                                 </MyButton>
                             )}
                         </div>
 
                         {chapterConditions.length === 0 && !editingConditionId && (
-                            <div className="rounded-lg border-2 border-dashed border-gray-200 p-8 text-center">
+                            <div className="text-center px-4 py-8 text-body text-neutral-600">
                                 <p className="text-sm text-gray-500">
                                     {t('dialog.emptyState')}
                                 </p>
@@ -246,7 +246,7 @@ export function ChapterDripConditionDialog({
                                             <div className="flex items-center gap-2">
                                                 <Badge
                                                     variant="outline"
-                                                    className="bg-blue-100 text-blue-700"
+                                                    className="bg-info-50 text-info-700"
                                                 >
                                                     {condition.drip_condition[0]?.behavior ||
                                                         t('behavior.lock')}
@@ -400,7 +400,7 @@ function ConditionForm({
                 return (
                     <div className="space-y-2">
                         <Label>{t('form.releaseDate')}</Label>
-                        <Input
+                        <Input aria-label={t('form.releaseDate')}
                             type="datetime-local"
                             value={
                                 params.unlock_date ? toLocalDateTimeString(params.unlock_date) : ''
@@ -431,7 +431,7 @@ function ConditionForm({
                                 value={params.metric}
                                 onValueChange={(value) => handleRuleChange(index, 'metric', value)}
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label={t('form.metric')}>
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -445,7 +445,7 @@ function ConditionForm({
                         {params.metric === 'average_of_last_n' && (
                             <div>
                                 <Label>{t('form.count')}</Label>
-                                <Input
+                                <Input aria-label={t('form.count')}
                                     type="number"
                                     min="0"
                                     value={params.count || 0}
@@ -457,7 +457,7 @@ function ConditionForm({
                         )}
                         <div>
                             <Label>{t('form.thresholdPercent')}</Label>
-                            <Input
+                            <Input aria-label={t('form.thresholdPercent')}
                                 type="number"
                                 min="0"
                                 max="100"
@@ -498,7 +498,7 @@ function ConditionForm({
                         </div>
                         <div>
                             <Label>{t('form.completionThresholdPercent')}</Label>
-                            <Input
+                            <Input aria-label={t('form.completionThresholdPercent')}
                                 type="number"
                                 min="0"
                                 max="100"
@@ -538,7 +538,7 @@ function ConditionForm({
                         </div>
                         <div>
                             <Label>{t('form.completionThresholdPercent')}</Label>
-                            <Input
+                            <Input aria-label={t('form.completionThresholdPercent')}
                                 type="number"
                                 min="0"
                                 max="100"
@@ -621,7 +621,7 @@ function ConditionForm({
             <div className="space-y-2">
                 <Label>{t('form.behavior')}</Label>
                 <Select value={behavior} onValueChange={(v) => setBehavior(v as any)}>
-                    <SelectTrigger>
+                    <SelectTrigger aria-label={t('form.behavior')}>
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -637,7 +637,7 @@ function ConditionForm({
                 </div>
 
                 {rules.length === 0 ? (
-                    <div className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
+                    <div className="text-center px-4 py-6 text-body text-neutral-600">
                         {t('form.noRuleConfigured')}
                     </div>
                 ) : (

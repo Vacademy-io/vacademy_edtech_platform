@@ -15,13 +15,17 @@ import {
 } from '../-services/input-video';
 import { UploadVideoDialog } from './UploadVideoDialog';
 import { toast } from 'sonner';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { actionName } from '@/lib/action-names';
+import { MyButton } from '@/components/design-system/button';
+import { formatDateTime } from '@/lib/formatters';
 
 const STATUS_COLORS: Record<InputVideoStatus, string> = {
-    PENDING: 'bg-gray-100 text-gray-700',
-    QUEUED: 'bg-blue-100 text-blue-700',
-    PROCESSING: 'bg-yellow-100 text-yellow-800',
-    COMPLETED: 'bg-green-100 text-green-700',
-    FAILED: 'bg-red-100 text-red-700',
+    PENDING: 'bg-neutral-100 text-neutral-700',
+    QUEUED: 'bg-info-50 text-info-700',
+    PROCESSING: 'bg-warning-50 text-warning-700',
+    COMPLETED: 'bg-success-50 text-success-700',
+    FAILED: 'bg-danger-50 text-danger-700',
 };
 
 const MODE_ICONS: Record<string, React.ReactNode> = {
@@ -50,13 +54,7 @@ function buildModeLabels(t: TFunction): Record<InputVideoMode, string> {
 
 function formatDate(iso: string | null): string | null {
     if (!iso) return null;
-    return new Date(iso).toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
+    return formatDateTime(iso);
 }
 
 export function InputVideosPage() {
@@ -186,32 +184,36 @@ export function InputVideosPage() {
             {/* Header */}
             <div className="flex items-center justify-between border-b px-6 py-4">
                 <div className="flex items-center gap-3">
-                    <button
+                    <button title={actionName('back')}
                         onClick={() => navigate({ to: '/video-api-studio/console' })}
                         className="text-muted-foreground hover:text-foreground"
                     >
                         <ArrowLeft className="size-5" />
                     </button>
                     <div>
-                        <h1 className="text-lg font-semibold">{t('header.title')}</h1>
+                        <h2 className="text-lg font-semibold">{t('header.title')}</h2>
                         <p className="text-sm text-muted-foreground">{t('header.subtitle')}</p>
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
-                    <button
+                    <MyButton
                         onClick={refreshList}
-                        className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm hover:bg-gray-50"
+                        buttonType="secondary"
+                        scale="medium"
+                        className="gap-1.5"
                     >
                         <ArrowsClockwise className="size-3.5" />
                         {t('header.refreshButton')}
-                    </button>
-                    <button
+                    </MyButton>
+                    <MyButton
                         onClick={() => setShowUpload(true)}
-                        className="bg-primary text-primary-foreground inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium"
+                        buttonType="primary"
+                        scale="medium"
+                        className="gap-1.5"
                     >
                         <Plus className="size-4" />
                         {t('uploadVideoButton')}
-                    </button>
+                    </MyButton>
                 </div>
             </div>
 
@@ -232,40 +234,42 @@ export function InputVideosPage() {
                         <p className="mb-4 text-sm text-muted-foreground">
                             {t('empty.subtitle')}
                         </p>
-                        <button
+                        <MyButton
                             onClick={() => setShowUpload(true)}
-                            className="bg-primary text-primary-foreground inline-flex items-center gap-1.5 rounded-md px-4 py-2 text-sm font-medium"
+                            buttonType="primary"
+                            scale="medium"
+                            className="gap-1.5"
                         >
                             <Plus className="size-4" />
                             {t('uploadVideoButton')}
-                        </button>
+                        </MyButton>
                     </div>
                 ) : (
-                    <table className="w-full text-sm">
-                        <thead>
-                            <tr className="border-b text-left">
-                                <th className="pb-2 font-medium">{t('table.columnName')}</th>
-                                <th className="pb-2 font-medium">{t('table.columnMode')}</th>
-                                <th className="pb-2 font-medium">{t('table.columnStatus')}</th>
-                                <th className="pb-2 font-medium">{t('table.columnDuration')}</th>
-                                <th className="pb-2 font-medium">{t('table.columnCreated')}</th>
-                                <th className="pb-2 font-medium">{t('table.columnOutputs')}</th>
-                                <th className="pb-2 font-medium"></th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>{t('table.columnName')}</TableHead>
+                                <TableHead>{t('table.columnMode')}</TableHead>
+                                <TableHead>{t('table.columnStatus')}</TableHead>
+                                <TableHead>{t('table.columnDuration')}</TableHead>
+                                <TableHead>{t('table.columnCreated')}</TableHead>
+                                <TableHead>{t('table.columnOutputs')}</TableHead>
+                                <TableHead></TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {videos.map((v) => (
-                                <tr key={v.id} className="border-b last:border-0">
-                                    <td className="py-3 pr-4 font-medium">{v.name}</td>
-                                    <td className="py-3 pr-4">
+                                <TableRow key={v.id}>
+                                    <TableCell className="font-medium">{v.name}</TableCell>
+                                    <TableCell>
                                         <span className="inline-flex items-center gap-1 capitalize">
                                             {MODE_ICONS[v.mode]}
                                             {modeLabels[v.mode]}
                                         </span>
-                                    </td>
-                                    <td className="py-3 pr-4">
+                                    </TableCell>
+                                    <TableCell>
                                         <span
-                                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_COLORS[v.status]}`}
+                                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium ${STATUS_COLORS[v.status]}`}
                                         >
                                             {statusLabels[v.status]}
                                             {v.status === 'PROCESSING' &&
@@ -276,18 +280,18 @@ export function InputVideosPage() {
                                                 {v.error_message}
                                             </p>
                                         )}
-                                    </td>
-                                    <td className="py-3 pr-4">
+                                    </TableCell>
+                                    <TableCell>
                                         {v.duration_seconds
                                             ? t('table.durationSeconds', {
                                                   count: Math.round(v.duration_seconds),
                                               })
                                             : t('table.noValue')}
-                                    </td>
-                                    <td className="py-3 pr-4 text-muted-foreground">
+                                    </TableCell>
+                                    <TableCell className="text-neutral-600">
                                         {formatDate(v.created_at) ?? t('table.noValue')}
-                                    </td>
-                                    <td className="py-3 pr-4">
+                                    </TableCell>
+                                    <TableCell>
                                         {v.status === 'COMPLETED' && v.context_json_url && (
                                             <a
                                                 href={v.context_json_url}
@@ -299,8 +303,8 @@ export function InputVideosPage() {
                                                 <ArrowSquareOut className="size-3" />
                                             </a>
                                         )}
-                                    </td>
-                                    <td className="py-3">
+                                    </TableCell>
+                                    <TableCell>
                                         <button
                                             onClick={() => handleDelete(v.id, v.name)}
                                             className="text-muted-foreground hover:text-red-600"
@@ -308,11 +312,11 @@ export function InputVideosPage() {
                                         >
                                             <Trash className="size-4" />
                                         </button>
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
                 )}
             </div>
 

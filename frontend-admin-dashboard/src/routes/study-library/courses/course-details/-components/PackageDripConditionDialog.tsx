@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Calendar, CheckCircle } from 'lucide-react';
+import { Calendar, CheckCircle } from '@phosphor-icons/react';
 import {
     DripCondition,
     DripConditionRule,
@@ -194,7 +194,7 @@ export const PackageDripConditionDialog: React.FC<PackageDripConditionDialogProp
                 return (
                     <div className="space-y-2">
                         <Label>{t('form.releaseDate')}</Label>
-                        <Input
+                        <Input aria-label={t('form.releaseDate')}
                             type="datetime-local"
                             value={
                                 params.unlock_date ? toLocalDateTimeString(params.unlock_date) : ''
@@ -232,7 +232,7 @@ export const PackageDripConditionDialog: React.FC<PackageDripConditionDialogProp
                                     })
                                 }
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label={t('form.metric')}>
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -246,7 +246,7 @@ export const PackageDripConditionDialog: React.FC<PackageDripConditionDialogProp
                         {params.metric === 'average_of_last_n' && (
                             <div>
                                 <Label>{t('form.count')}</Label>
-                                <Input
+                                <Input aria-label={t('form.count')}
                                     type="number"
                                     min="0"
                                     value={params.count || 0}
@@ -264,7 +264,7 @@ export const PackageDripConditionDialog: React.FC<PackageDripConditionDialogProp
                         )}
                         <div>
                             <Label>{t('form.thresholdPercent')}</Label>
-                            <Input
+                            <Input aria-label={t('form.thresholdPercent')}
                                 type="number"
                                 min="0"
                                 max="100"
@@ -297,8 +297,8 @@ export const PackageDripConditionDialog: React.FC<PackageDripConditionDialogProp
             content={
                 <div className="space-y-6">
                     {/* Package Info */}
-                    <div className="rounded-lg bg-blue-50 p-3">
-                        <p className="text-sm font-medium text-blue-900">
+                    <div className="border border-neutral-200 rounded-lg bg-neutral-50 p-3">
+                        <p className="text-sm font-medium text-neutral-900">
                             {t('dialog.course', { packageName })}
                         </p>
                     </div>
@@ -329,7 +329,7 @@ export const PackageDripConditionDialog: React.FC<PackageDripConditionDialogProp
                                 handleTargetChange(value)
                             }
                         >
-                            <SelectTrigger>
+                            <SelectTrigger aria-label={t('form.targetContent')}>
                                 <SelectValue placeholder={t('form.selectTarget')} />
                             </SelectTrigger>
                             <SelectContent>
@@ -358,7 +358,7 @@ export const PackageDripConditionDialog: React.FC<PackageDripConditionDialogProp
                                 })
                             }
                         >
-                            <SelectTrigger>
+                            <SelectTrigger aria-label={t('form.behavior')}>
                                 <SelectValue placeholder={t('form.selectBehavior')} />
                             </SelectTrigger>
                             <SelectContent>
@@ -375,7 +375,7 @@ export const PackageDripConditionDialog: React.FC<PackageDripConditionDialogProp
                         </div>
 
                         {currentConfig.rules.length === 0 ? (
-                            <div className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
+                            <div className="text-center px-4 py-6 text-body text-neutral-600">
                                 {t('form.noRuleConfigured')}
                             </div>
                         ) : (

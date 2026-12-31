@@ -1,19 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { VideoCamera, Info, LinkSimple, CircleNotch } from '@phosphor-icons/react';
+import { Info, LinkSimple, CircleNotch } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { Trans, useTranslation } from 'react-i18next';
 
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { listGoogleAccounts, initiateGoogleOAuth } from '@/services/google-accounts';
 import { GoogleAccountList } from './GoogleAccountList';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /**
  * Self-contained card for the Live Session Settings page that lets an institute admin connect a
@@ -80,39 +74,31 @@ export function GoogleMeetIntegrationCard() {
     };
 
     return (
-        <Card className="border-neutral-200 shadow-none">
-            <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
-                <div className="flex size-9 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                    <VideoCamera size={18} />
-                </div>
-                <div className="flex-1">
-                    <CardTitle className="text-base">{t('title')}</CardTitle>
-                    <CardDescription>{t('description')}</CardDescription>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
+        <SectionCard
+            title={t('title')}
+            description={t('description')}
+            actions={<div className="flex shrink-0 items-center gap-2">
                     <Button
                         size="sm"
                         onClick={handleConnect}
                         disabled={loading || connecting}
-                        className="bg-primary-500 hover:bg-primary-600"
+                        className="bg-primary-500 hover:bg-primary-solid-hover"
                     >
                         {connecting ? (
-                            <CircleNotch className="mr-1 size-3.5 animate-spin" />
+                            <CircleNotch className="size-3.5 animate-spin" />
                         ) : (
-                            <LinkSimple size={14} className="mr-1" />
+                            <LinkSimple size={14} />
                         )}
                         {t('connectButton')}
                     </Button>
-                </div>
-            </CardHeader>
-
-            <CardContent className="border-t border-neutral-100 p-5">
+                </div>}
+        >
                 {loading ? (
                     <div className="flex h-16 items-center justify-center text-neutral-400">
                         <CircleNotch className="size-5 animate-spin" />
                     </div>
                 ) : error ? (
-                    <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                    <div className="rounded-md border border-danger-200 bg-danger-50 p-3 text-sm text-danger-700">
                         {error}{' '}
                         <button
                             type="button"
@@ -130,14 +116,13 @@ export function GoogleMeetIntegrationCard() {
                         <RecordingNotice />
                     </>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }
 
 function RecordingNotice() {
     return (
-        <div className="mt-4 flex items-start gap-2 rounded-md border border-blue-200 bg-blue-50/60 p-3 text-xs text-blue-800">
+        <div className="mt-4 flex items-start gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-700">
             <Info size={14} className="mt-0.5 shrink-0" />
             <div className="leading-relaxed">
                 <Trans

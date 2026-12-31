@@ -146,7 +146,7 @@ export const LoadIntake = ({
                             className={cn(
                                 'flex cursor-pointer items-start gap-2 rounded-md border p-3 transition-colors',
                                 mode === m
-                                    ? 'border-primary-500 bg-primary-50'
+                                    ? 'border-primary-300 bg-primary-50'
                                     : 'border-neutral-200 hover:border-neutral-300'
                             )}
                         >
@@ -234,7 +234,7 @@ export const LoadIntake = ({
             )}
 
             {mode === 'ONE_FOLDER' && prepared?.split && prepared.errors.length === 0 && (
-                <div className="flex flex-wrap items-center gap-3 rounded-md border border-info-200 bg-info-50 p-3 text-caption text-info-700">
+                <div className="flex flex-wrap items-center gap-3 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-caption text-neutral-700">
                     <span className="flex-1">
                         {t('intake.splitAsk', {
                             first: prepared.split.first,

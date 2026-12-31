@@ -25,7 +25,7 @@ export const MaterialCard = ({
     const [broken, setBroken] = useState(false);
     const Icon = ICONS[material.kind];
     return (
-        <article className="flex items-start gap-3 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm">
+        <article className="flex items-start gap-3 rounded-lg border border-neutral-200 bg-white p-3">
             <button
                 type="button"
                 onClick={onPreview}

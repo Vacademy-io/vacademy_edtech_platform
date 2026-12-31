@@ -61,7 +61,7 @@
         "pdfDownloaded": "PDF descargado"
     },
     "loaded": {
-        "backToActions": "← Volver a las acciones",
+        "backToActions": "Volver a las acciones",
         "generated": "Generado {{timeAgo}}",
         "addToCourse": "Añadir al curso",
         "lectureNotes": "Apuntes de la clase",

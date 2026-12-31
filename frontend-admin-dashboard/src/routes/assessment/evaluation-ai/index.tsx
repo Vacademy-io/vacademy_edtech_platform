@@ -14,6 +14,8 @@ import {
     getEvaluationProcesses,
     triggerAIEvaluation,
 } from '@/routes/assessment/assessment-list/assessment-details/$assessmentId/$examType/$assesssmentType/$assessmentTab/-services/ai-evaluation-services';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 export const Route = createFileRoute('/assessment/evaluation-ai/')({
     validateSearch: (search: Record<string, unknown>) => ({
@@ -27,11 +29,11 @@ const TERMINAL = ['COMPLETED', 'FAILED', 'CANCELLED'];
 type ChipTone = 'info' | 'success' | 'warning' | 'danger' | 'neutral';
 
 const CHIP_CLASSES: Record<ChipTone, string> = {
-    info: 'bg-primary-50 text-primary-600',
-    success: 'bg-success-50 text-success-600',
-    warning: 'bg-warning-100 text-warning-700',
-    danger: 'bg-danger-50 text-danger-600',
-    neutral: 'bg-neutral-100 text-neutral-600',
+    info: 'bg-primary-50 text-primary-700',
+    success: 'bg-success-50 text-success-700',
+    warning: 'bg-warning-50 text-warning-700',
+    danger: 'bg-danger-50 text-danger-700',
+    neutral: 'bg-neutral-100 text-neutral-700',
 };
 
 function statusChip(status: string, needsReview: number): { label: string; tone: ChipTone } {
@@ -99,11 +101,8 @@ function RouteComponent() {
 
     return (
         <LayoutContainer>
-            <div className="flex flex-col gap-4 p-1">
-                <div>
-                    <h1 className="text-h3 font-semibold text-neutral-700">{t('header.title')}</h1>
-                    <p className="text-body text-neutral-500">{t('header.subtitle')}</p>
-                </div>
+            <div className="flex flex-col gap-4">
+                <PageHeader title={t('header.title')} description={t('header.subtitle')} />
 
                 {!assessmentId ? (
                     <Card>
@@ -126,38 +125,38 @@ function RouteComponent() {
                         </CardContent>
                     </Card>
                 ) : (
-                    <div className="overflow-hidden rounded-lg border border-neutral-200">
-                        <table className="w-full">
-                            <thead className="bg-neutral-50">
-                                <tr>
-                                    <th className="p-3 text-left text-caption font-semibold uppercase text-neutral-500">
+                    <div className="overflow-hidden rounded-xl border border-neutral-200">
+                        <Table>
+                            <TableHeader className="bg-neutral-50">
+                                <TableRow>
+                                    <TableHead>
                                         {t('table.columns.participant')}
-                                    </th>
-                                    <th className="p-3 text-left text-caption font-semibold uppercase text-neutral-500">
+                                    </TableHead>
+                                    <TableHead>
                                         {t('table.columns.status')}
-                                    </th>
-                                    <th className="p-3 text-left text-caption font-semibold uppercase text-neutral-500">
+                                    </TableHead>
+                                    <TableHead>
                                         {t('table.columns.progress')}
-                                    </th>
-                                    <th className="p-3 text-left text-caption font-semibold uppercase text-neutral-500">
+                                    </TableHead>
+                                    <TableHead>
                                         {t('table.columns.started')}
-                                    </th>
-                                    <th className="p-3 text-right text-caption font-semibold uppercase text-neutral-500">
+                                    </TableHead>
+                                    <TableHead className="text-end">
                                         {t('table.columns.actions')}
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-neutral-200 bg-white">
+                                    </TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {processes.map((row) => {
                                     const needsReview = row.needs_review_count ?? 0;
                                     const chip = statusChip(row.status, needsReview);
                                     const isFailed = row.status === 'FAILED';
                                     return (
-                                        <tr key={row.process_id} className="hover:bg-neutral-50">
-                                            <td className="p-3 text-body font-medium text-neutral-700">
+                                        <TableRow key={row.process_id}>
+                                            <TableCell className="font-medium">
                                                 {row.participant_name || t('table.unknownParticipant')}
-                                            </td>
-                                            <td className="p-3">
+                                            </TableCell>
+                                            <TableCell>
                                                 <span
                                                     className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium ${CHIP_CLASSES[chip.tone]}`}
                                                 >
@@ -166,20 +165,20 @@ function RouteComponent() {
                                                     )}
                                                     {chip.label}
                                                 </span>
-                                            </td>
-                                            <td className="p-3 text-body text-neutral-600">
+                                            </TableCell>
+                                            <TableCell className="text-neutral-600">
                                                 {row.questions_total
                                                     ? `${row.questions_completed ?? 0}/${row.questions_total}`
                                                     : t('table.notAvailable')}
-                                            </td>
-                                            <td className="p-3 text-body text-neutral-500">
+                                            </TableCell>
+                                            <TableCell className="text-neutral-600">
                                                 {row.started_at
                                                     ? formatDistanceToNow(new Date(row.started_at), {
                                                           addSuffix: true,
                                                       })
                                                     : t('table.notAvailable')}
-                                            </td>
-                                            <td className="p-3">
+                                            </TableCell>
+                                            <TableCell>
                                                 <div className="flex justify-end gap-2">
                                                     <MyButton
                                                         type="button"
@@ -187,7 +186,7 @@ function RouteComponent() {
                                                         scale="small"
                                                         onClick={() => openProcess(row)}
                                                     >
-                                                        <ArrowSquareOut size={14} className="mr-1" />
+                                                        <ArrowSquareOut size={14} />
                                                         {t('actions.open')}
                                                     </MyButton>
                                                     {isFailed && (
@@ -202,18 +201,17 @@ function RouteComponent() {
                                                         >
                                                             <ArrowClockwise
                                                                 size={14}
-                                                                className="mr-1"
                                                             />
                                                             {t('actions.retry')}
                                                         </MyButton>
                                                     )}
                                                 </div>
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     );
                                 })}
-                            </tbody>
-                        </table>
+                            </TableBody>
+                        </Table>
                     </div>
                 )}
             </div>

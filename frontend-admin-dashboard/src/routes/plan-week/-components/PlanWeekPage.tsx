@@ -2,10 +2,13 @@ import { useEffect, useId, useState } from 'react';
 import axios from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { CalendarBlank, CheckCircle, Sparkle, WarningCircle } from '@phosphor-icons/react';
+import { CalendarBlank, CheckCircle, WarningCircle } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { BASE_URL } from '@/constants/urls';
 import { MyButton } from '@/components/design-system/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { PageTitle } from '@/components/design-system/page-header';
+import { formatDate } from '@/lib/formatters';
 
 const OPEN = `${BASE_URL}/admin-core-service/open/engagement/planning/v1`;
 const TOPIC_MAX = 2000;
@@ -53,10 +56,7 @@ function getBackendErrorMessage(error: unknown, fallback: string): string {
 
 function formatDay(iso: string, lang: string): string {
     const [y, m, d] = iso.split('-').map(Number);
-    return new Date(y ?? 2000, (m ?? 1) - 1, d ?? 1).toLocaleDateString(lang, {
-        day: 'numeric',
-        month: 'short',
-    });
+    return formatDate(new Date(y ?? 2000, (m ?? 1) - 1, d ?? 1), { year: undefined });
 }
 
 /** The one-box page a teacher reaches from the weekly planning email. */
@@ -164,7 +164,7 @@ export function PlanWeekPage({ token }: { token?: string }) {
                 <div className="space-y-2">
                     <label
                         htmlFor={fieldId}
-                        className="block text-subtitle font-semibold text-neutral-900"
+                        className="block text-body font-medium text-neutral-800"
                     >
                         {t('planWeek.question', {
                             batch: data.batchLabel || t('list.unknownBatch'),
@@ -197,7 +197,7 @@ export function PlanWeekPage({ token }: { token?: string }) {
                     disable={tooShort || submit.isPending}
                     className="w-full sm:w-auto"
                 >
-                    <Sparkle size={18} aria-hidden />
+                    <AiMark size={18} aria-hidden />
                     {submit.isPending ? t('planWeek.sending') : t('planWeek.submit')}
                 </MyButton>
             </form>
@@ -205,18 +205,18 @@ export function PlanWeekPage({ token }: { token?: string }) {
     }
 
     return (
-        <main className="flex min-h-screen items-start justify-center bg-neutral-50 px-4 py-10 sm:py-16">
+        <main className="flex min-h-screen w-full items-start justify-center bg-neutral-50 px-4 py-10 sm:py-16">
             <div className="w-full max-w-xl space-y-6 rounded-lg border border-neutral-200 bg-white p-6 sm:p-8">
                 {data && (
                     <header className="space-y-1">
                         {data.instituteName && (
-                            <p className="text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                            <p className="text-caption font-medium text-neutral-500">
                                 {data.instituteName}
                             </p>
                         )}
-                        <h1 className="text-h3 font-semibold text-neutral-900">
+                        <PageTitle>
                             {t('planWeek.greeting', { name: data.teacherFirstName || '' })}
-                        </h1>
+                        </PageTitle>
                         <p className="flex flex-wrap items-center gap-1.5 text-body text-neutral-600">
                             <CalendarBlank size={16} aria-hidden />
                             {t('planWeek.week', {
@@ -228,7 +228,7 @@ export function PlanWeekPage({ token }: { token?: string }) {
                     </header>
                 )}
                 {body}
-                <p className="text-caption text-neutral-400">{t('planWeek.privacy')}</p>
+                <p className="text-caption text-neutral-500">{t('planWeek.privacy')}</p>
             </div>
         </main>
     );
@@ -247,7 +247,7 @@ function Notice({
     quote?: string | null;
     action?: { href: string; label: string };
 }) {
-    const Icon = tone === 'done' ? CheckCircle : tone === 'progress' ? Sparkle : WarningCircle;
+    const Icon = tone === 'done' ? CheckCircle : tone === 'progress' ? AiMark : WarningCircle;
     const color =
         tone === 'done'
             ? 'text-success-600'
@@ -256,7 +256,7 @@ function Notice({
               : 'text-warning-600';
     return (
         <div className="space-y-3" role={tone === 'warning' ? 'alert' : 'status'}>
-            <h2 className="flex items-center gap-2 text-subtitle font-semibold text-neutral-900">
+            <h2 className="flex items-center gap-2 text-title text-neutral-900">
                 <Icon
                     size={22}
                     weight="fill"

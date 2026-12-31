@@ -1,20 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { type ReactNode } from 'react';
-import { counsellorDisplayName } from './counsellor-display';
 import { format } from 'date-fns';
-import {
-    Phone,
-    Robot,
-    Clock,
-    Plus,
-    UserPlus,
-    ArrowsClockwise,
-    NotePencil,
-    CaretUp,
-    CaretDown,
-    CaretUpDown,
-    Repeat,
-} from '@phosphor-icons/react';
+import { Phone, Plus, NotePencil, CaretUp, CaretDown, CaretUpDown } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -44,6 +32,9 @@ import { CallPickerPopover } from './call-picker-popover';
 import { LeadActionsMenu } from './lead-actions-menu';
 import { LeadFieldCell } from './lead-field-cell';
 import type { LeadFieldColumn } from './lead-field-columns';
+import { LeadCounsellor } from './lead-counsellor';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { codeToWords, formatDate, formatDateTime } from '@/lib/formatters';
 
 /**
  * LeadTable — the premium Orbitra-style leads table: light sentence-case headers,
@@ -166,6 +157,7 @@ const relativeTime = (iso?: string | null) => {
 
 /** Compact, premium one-line activity cell (latest note + add affordance). */
 function ActivityCell({ summary, onAdd }: { summary?: LeadNotesSummary; onAdd: () => void }) {
+    const { t: tPages } = useTranslation('crmPages');
     const latest = summary?.recent?.[0];
     if (!latest) {
         return (
@@ -175,10 +167,10 @@ function ActivityCell({ summary, onAdd }: { summary?: LeadNotesSummary; onAdd: (
                     e.stopPropagation();
                     onAdd();
                 }}
-                className="inline-flex items-center gap-1 rounded-md border border-dashed border-neutral-300 px-2 py-1 text-xs text-neutral-500 transition-colors hover:border-primary-300 hover:text-primary-600"
+                className="inline-flex h-7 items-center gap-1.5 rounded-md text-body font-medium text-neutral-600 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-                <Plus className="size-3.5" />
-                Add note
+                <Plus className="size-4" />
+                {tPages('leadCard.noteTitle')}
             </button>
         );
     }
@@ -219,7 +211,7 @@ function ActivityCell({ summary, onAdd }: { summary?: LeadNotesSummary; onAdd: (
                             </p>
                             <p className="flex flex-wrap items-center gap-1.5 text-xs text-neutral-500">
                                 <span className="inline-flex items-center gap-1">
-                                    <NotePencil weight="fill" className="size-3 text-neutral-400" />
+                                    <NotePencil className="size-3 text-neutral-400" />
                                     {latest.title || 'Note'}
                                 </span>
                                 <span className="text-neutral-300">·</span>
@@ -236,7 +228,7 @@ function ActivityCell({ summary, onAdd }: { summary?: LeadNotesSummary; onAdd: (
                 </PopoverContent>
             </Popover>
             <div className="mt-0.5 flex items-center justify-between gap-2">
-                <span className="truncate text-xs text-neutral-400">
+                <span className="truncate text-caption text-neutral-600">
                     {relativeTime(latest.created_at)}
                 </span>
                 <button
@@ -245,10 +237,10 @@ function ActivityCell({ summary, onAdd }: { summary?: LeadNotesSummary; onAdd: (
                         e.stopPropagation();
                         onAdd();
                     }}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-md border border-dashed border-neutral-300 px-2 py-0.5 text-xs text-neutral-500 opacity-0 transition focus-within:opacity-100 hover:border-primary-300 hover:text-primary-600 group-hover/row:opacity-100"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md text-caption font-medium text-neutral-600 opacity-0 transition-opacity hover:text-neutral-900 focus-visible:opacity-100 group-hover/row:opacity-100"
                 >
-                    <Plus className="size-3" />
-                    Add note
+                    <Plus className="size-3.5" />
+                    {tPages('leadCard.noteTitle')}
                 </button>
             </div>
         </div>
@@ -311,12 +303,12 @@ export function LeadTable({
         const aiGateFn = actions.canAiCall ?? actions.canCall;
         const aiGate = actions.onAiCallLead && aiGateFn ? aiGateFn(vm) : null;
         const iconBtn =
-            'inline-flex size-6 shrink-0 items-center justify-center rounded-md border border-neutral-200 bg-white text-neutral-500 transition';
+            'inline-flex size-7 shrink-0 items-center justify-center rounded-md text-neutral-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
         return (
             <div className="min-w-0">
                 {showPhone && (
                     <div className="flex items-center gap-1.5">
-                        <span className="truncate font-semibold tabular-nums text-neutral-800">
+                        <span className="truncate text-body tabular-nums text-neutral-900">
                             {vm.phone}
                         </span>
                         {callGate && (
@@ -341,11 +333,11 @@ export function LeadTable({
                                         className={cn(
                                             iconBtn,
                                             callGate.allowed
-                                                ? 'hover:border-success-300 hover:text-success-600'
+                                                ? 'hover:bg-neutral-100 hover:text-neutral-900'
                                                 : 'cursor-not-allowed opacity-50'
                                         )}
                                     >
-                                        <Phone weight="fill" className="size-3.5" />
+                                        <Phone className="size-4" />
                                     </button>
                                 }
                             />
@@ -367,18 +359,18 @@ export function LeadTable({
                                 className={cn(
                                     iconBtn,
                                     aiGate.allowed
-                                        ? 'hover:border-primary-300 hover:text-primary-600'
+                                        ? 'hover:bg-neutral-100 hover:text-neutral-900'
                                         : 'cursor-not-allowed opacity-50'
                                 )}
                             >
-                                <Robot weight="fill" className="size-3.5" />
+                                <AiMark className="size-4" />
                             </button>
                         )}
                     </div>
                 )}
                 {showEmail && (
-                    <p className="mt-0.5 truncate text-neutral-500" title={vm.email}>
-                        <span className="text-caption">{vm.email}</span>
+                    <p className="truncate text-caption text-neutral-600" title={vm.email}>
+                        {vm.email}
                     </p>
                 )}
             </div>
@@ -419,7 +411,7 @@ export function LeadTable({
                                     e.stopPropagation();
                                     actions.onOpenDetails(vm);
                                 }}
-                                className="min-w-0 truncate text-left text-sm font-semibold text-neutral-900 hover:text-primary-600"
+                                className="min-w-0 truncate text-start text-body font-semibold text-neutral-900 hover:text-primary-500 hover:underline"
                                 title={vm.name}
                             >
                                 {truncateName(vm.name)}
@@ -434,19 +426,19 @@ export function LeadTable({
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5">
                             {vm.submittedIso && (
-                                <span className="flex items-center gap-1 text-xs text-neutral-400">
-                                    <Clock className="size-3 shrink-0" />
+                                <span className="whitespace-nowrap text-caption text-neutral-600">
                                     {relativeTime(vm.submittedIso)}
                                 </span>
                             )}
                             {/* The list places this lead at its latest enquiry, so say when it was. */}
                             {showDuplicateBadge && vm.lastEnquiryIso && (
                                 <span
-                                    className="flex items-center gap-1 text-xs font-medium text-warning-700"
-                                    title={format(new Date(vm.lastEnquiryIso), 'd MMM yyyy, h:mm a')}
+                                    className="text-caption font-medium text-warning-700"
+                                    title={formatDateTime(vm.lastEnquiryIso)}
                                 >
-                                    <Repeat className="size-3 shrink-0" />
-                                    Enquired again {relativeTime(vm.lastEnquiryIso)}
+                                    {tPages('leadCard.enquiredAgain', {
+                                        date: relativeTime(vm.lastEnquiryIso),
+                                    })}
                                 </span>
                             )}
                             <LeadConversionBadge conversionStatus={profile?.conversion_status} />
@@ -456,22 +448,20 @@ export function LeadTable({
                                 followUpOverdue={vm.followUpOverdue}
                             />
                             {vm.followUpPriority && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-warning-100 px-2 py-0.5 text-xs font-medium text-warning-700">
-                                    <Repeat className="size-3" />
-                                    Reattempt
-                                </span>
+                                <StatusPill tone="warning" dot={false}>
+                                    {tPages('leadCard.reattempt')}
+                                </StatusPill>
                             )}
                         </div>
                         {/* Leads an admin assigned or reassigned are listed at this time, so show it under the entry date. */}
                         {vm.reassignedIso && (
-                            <span className="flex items-center gap-1 whitespace-nowrap text-xs font-medium text-primary-600">
-                                {vm.firstAssignment ? (
-                                    <UserPlus className="size-3 shrink-0" />
-                                ) : (
-                                    <ArrowsClockwise className="size-3 shrink-0" />
+                            <span className="whitespace-nowrap text-caption text-neutral-600">
+                                {tPages(
+                                    vm.firstAssignment
+                                        ? 'leadCard.assignedOn'
+                                        : 'leadCard.reassignedOn',
+                                    { date: relativeTime(vm.reassignedIso) }
                                 )}
-                                {vm.firstAssignment ? 'Assigned' : 'Reassigned'}{' '}
-                                {relativeTime(vm.reassignedIso)}
                             </span>
                         )}
                     </div>
@@ -521,10 +511,7 @@ export function LeadTable({
             thClass: 'min-w-32',
             show: true,
             render: (vm) => (
-                <LeadSourcePill
-                    label={vm.campaignType}
-                    className="bg-primary-50 text-primary-500"
-                />
+                <LeadSourcePill label={codeToWords(vm.campaignType)} />
             ),
         },
         {
@@ -534,7 +521,7 @@ export function LeadTable({
             thClass: 'min-w-32',
             show: true,
             render: (vm) => (
-                <LeadSourcePill label={vm.utmSource} className="bg-neutral-50 text-neutral-500" />
+                <LeadSourcePill label={vm.utmSource} />
             ),
         },
         {
@@ -546,7 +533,7 @@ export function LeadTable({
             thClass: 'min-w-32',
             show: true,
             render: (vm) => (
-                <LeadSourcePill label={vm.utmCampaign} className="bg-neutral-50 text-neutral-500" />
+                <LeadSourcePill label={vm.utmCampaign} />
             ),
         },
         {
@@ -556,7 +543,7 @@ export function LeadTable({
             thClass: 'min-w-32',
             show: true,
             render: (vm) => (
-                <LeadSourcePill label={vm.utmContent} className="bg-neutral-50 text-neutral-500" />
+                <LeadSourcePill label={vm.utmContent} />
             ),
         },
         {
@@ -650,44 +637,16 @@ export function LeadTable({
             interactive: true,
             render: (vm, profile) => {
                 if (!vm.userId) return <span className="text-sm text-neutral-300">—</span>;
-                const owner = counsellorDisplayName(profile);
-                if (!owner) {
-                    return (
-                        <button
-                            type="button"
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                actions.onAssignCounsellor?.(vm.userId!, vm.name);
-                            }}
-                            className="inline-flex items-center gap-1 rounded-md border border-dashed border-neutral-300 px-2 py-1 text-xs text-neutral-500 transition-colors hover:border-primary-300 hover:text-primary-600"
-                        >
-                            <UserPlus className="size-3.5" />
-                            Assign
-                        </button>
-                    );
-                }
                 return (
-                    <div className="flex items-center gap-2">
-                        <LeadAvatar name={owner} size="sm" />
-                        <span
-                            className="min-w-0 flex-1 truncate text-sm text-neutral-800"
-                            title={owner}
-                        >
-                            {owner}
-                        </span>
-                        <button
-                            type="button"
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                actions.onAssignCounsellor?.(vm.userId!, vm.name);
-                            }}
-                            title="Reassign counsellor"
-                            aria-label="Reassign counsellor"
-                            className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-neutral-400 opacity-0 transition focus-within:opacity-100 hover:bg-primary-50 hover:text-primary-600 group-hover/row:opacity-100"
-                        >
-                            <ArrowsClockwise className="size-4" />
-                        </button>
-                    </div>
+                    <LeadCounsellor
+                        counsellorId={profile?.assigned_counselor_id}
+                        counsellorName={profile?.assigned_counselor_name}
+                        onAssign={
+                            actions.onAssignCounsellor
+                                ? () => actions.onAssignCounsellor!(vm.userId!, vm.name)
+                                : undefined
+                        }
+                    />
                 );
             },
         },
@@ -721,7 +680,7 @@ export function LeadTable({
             render: (vm) => (
                 <span className="whitespace-nowrap text-sm text-neutral-600">
                     {vm.submittedIso
-                        ? format(new Date(vm.submittedIso), 'MMM d, yyyy')
+                        ? formatDate(vm.submittedIso)
                         : vm.submittedDisplay}
                 </span>
             ),
@@ -773,7 +732,7 @@ export function LeadTable({
     }
 
     return (
-        <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
+        <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
             <table className="w-full border-collapse text-sm">
                 <thead>
                     <tr className={cn('border-b border-neutral-200 text-left', 'bg-neutral-50')}>
@@ -781,7 +740,7 @@ export function LeadTable({
                             <th
                                 key={c.id}
                                 className={cn(
-                                    'whitespace-nowrap px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-neutral-500',
+                                    'whitespace-nowrap px-3 py-2.5 text-xs font-medium text-neutral-500',
                                     c.id === 'select' &&
                                         cn('sticky left-0 z-20 !px-2', 'bg-neutral-50'),
                                     c.id === 'name' &&

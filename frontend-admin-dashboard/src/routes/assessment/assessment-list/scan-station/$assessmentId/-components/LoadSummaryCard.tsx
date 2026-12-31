@@ -14,9 +14,10 @@ import { actionsFor, collectIssues, leftOutOfLoad, type ScanIssue } from '../-li
 import type { DecideFn } from '../-hooks/useScanActions';
 import { FlagChip } from './FlagChip';
 import { BlankPagesGrid } from './BlankPagesGrid';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const STATUS_CLASS: Record<ScanLoadStatus, string> = {
-    PENDING: 'border-neutral-200 bg-neutral-50 text-neutral-600',
+    PENDING: 'border-neutral-200 bg-neutral-100 text-neutral-700',
     ANALYSING: 'border-info-200 bg-info-50 text-info-700',
     DONE: 'border-success-200 bg-success-50 text-success-700',
     FAILED: 'border-danger-200 bg-danger-50 text-danger-700',
@@ -59,26 +60,26 @@ export const LoadSummaryCard = ({
         : [];
 
     return (
-        <section
+        <SectionCard
             id={`scan-load-${load.load_no}`}
-            className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4"
-        >
-            <header className="flex flex-wrap items-center gap-2">
-                <h3 className="text-subtitle font-semibold text-neutral-800">
+            title={
+                <>
                     {t('load.title', { load: load.load_no })}
-                </h3>
-                <span
-                    className={cn(
-                        'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-caption',
-                        STATUS_CLASS[load.status]
-                    )}
-                >
-                    {reading && <CircleNotch size={12} className="animate-spin" />}
-                    {t(`load.status.${load.status}`)}
-                </span>
-                <span className="text-caption text-neutral-500">
-                    {t('load.files', { first: pages[0] ?? 0, second: pages[1] ?? 0 })}
-                </span>
+                    <span
+                        className={cn(
+                            'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium',
+                            STATUS_CLASS[load.status]
+                        )}
+                    >
+                        {reading && <CircleNotch size={12} className="animate-spin" />}
+                        {t(`load.status.${load.status}`)}
+                    </span>
+                    <span className="text-caption text-neutral-500">
+                        {t('load.files', { first: pages[0] ?? 0, second: pages[1] ?? 0 })}
+                    </span>
+                </>
+            }
+            actions={
                 <div className="ms-auto flex flex-wrap gap-2">
                     <MyButton
                         type="button"
@@ -103,8 +104,9 @@ export const LoadSummaryCard = ({
                         {t('load.remove')}
                     </MyButton>
                 </div>
-            </header>
-
+            }
+            bodyClassName="flex flex-col gap-3"
+        >
             {reading && <p className="text-caption text-neutral-600">{t('load.reading')}</p>}
             {load.status === 'FAILED' && (
                 <p className="text-caption text-danger-700">
@@ -220,7 +222,7 @@ export const LoadSummaryCard = ({
                     />
                 </div>
             )}
-        </section>
+        </SectionCard>
     );
 };
 

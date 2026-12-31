@@ -14,7 +14,6 @@ import {
 } from '@/components/common/students/enroll-manually/dropdownTypesForPackageItems';
 import { MyDropdown } from '@/components/common/students/enroll-manually/dropdownForPackageItems';
 import { MyButton } from '@/components/design-system/button';
-import { EmptyBatchImage } from '@/assets/svgs';
 import { ContentTerms, RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import {
     getTerminology,
@@ -30,6 +29,7 @@ import {
     getBatchDisplayStatus,
     hasActiveBatchFilters,
 } from '@/routes/manage-institute/batches/-utils/batch-filters';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 export const ManageBatches = () => {
     const { t } = useTranslation('manageInstituteManageBatches');
@@ -187,7 +187,7 @@ export const ManageBatches = () => {
     const hasCourses = sessionCourses.length > 0;
 
     return (
-        <div className="flex flex-col gap-5 p-2 text-neutral-700 sm:gap-6">
+        <div className="flex flex-col gap-5 text-neutral-700 sm:gap-6">
             <ScreenHeader
                 icon={Stack}
                 title={t('heading', { learner: learnerTerm })}
@@ -215,7 +215,7 @@ export const ManageBatches = () => {
                         )}
                         {hasCourses && (
                             <MyButton
-                                scale="large"
+                                scale="medium"
                                 buttonType="secondary"
                                 className="gap-2"
                                 onClick={exportBatches}
@@ -225,7 +225,7 @@ export const ManageBatches = () => {
                             </MyButton>
                         )}
                         <MyButton
-                            scale="large"
+                            scale="medium"
                             buttonType="primary"
                             className="gap-2"
                             onClick={() => openCreateBatch()}
@@ -289,47 +289,50 @@ export const ManageBatches = () => {
                             })}
                         </div>
                     ) : (
-                        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 px-4 py-12 text-center">
-                            <p className="text-subtitle font-medium text-neutral-600">
-                                {t('emptyState.noMatches', { term: batchTerm.toLocaleLowerCase() })}
-                            </p>
-                            {hasActiveBatchFilters(filters) && (
-                                <MyButton
-                                    buttonType="secondary"
-                                    scale="medium"
-                                    onClick={() =>
-                                        setFilters({
-                                            ...DEFAULT_BATCH_FILTERS,
-                                            sort: filters.sort,
-                                        })
-                                    }
-                                >
-                                    {t('emptyState.clearFilters')}
-                                </MyButton>
-                            )}
-                        </div>
+                        <EmptyState
+                            title={t('emptyState.noMatches', {
+                                term: batchTerm.toLocaleLowerCase(),
+                            })}
+                            action={
+                                hasActiveBatchFilters(filters) && (
+                                    <MyButton
+                                        buttonType="secondary"
+                                        scale="medium"
+                                        onClick={() =>
+                                            setFilters({
+                                                ...DEFAULT_BATCH_FILTERS,
+                                                sort: filters.sort,
+                                            })
+                                        }
+                                    >
+                                        {t('emptyState.clearFilters')}
+                                    </MyButton>
+                                )
+                            }
+                        />
                     )}
                 </>
             ) : (
-                <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 px-4 py-10 text-center sm:gap-5 sm:py-16">
-                    <EmptyBatchImage className="size-24 text-neutral-400 sm:size-32" />
-                    <p className="text-subtitle font-medium text-neutral-600">
-                        {currentSession
+                <EmptyState
+                    title={
+                        currentSession
                             ? t('emptyState.noBatchesForSession', { session: currentSession.name })
-                            : t('emptyState.noSessionsAvailable')}
-                    </p>
-                    <p className="max-w-md text-body text-neutral-500">
-                        {currentSession
+                            : t('emptyState.noSessionsAvailable')
+                    }
+                    description={
+                        currentSession
                             ? t('emptyState.createBatchHint')
-                            : t('emptyState.createSessionHint')}
-                    </p>
-                    {currentSession && (
-                        <MyButton buttonType="primary" onClick={() => openCreateBatch()}>
-                            <Plus size={18} className="me-1.5" />
-                            {t('createBatch', { term: batchTerm })}
-                        </MyButton>
-                    )}
-                </div>
+                            : t('emptyState.createSessionHint')
+                    }
+                    action={
+                        currentSession && (
+                            <MyButton buttonType="secondary" onClick={() => openCreateBatch()}>
+                                <Plus size={18} />
+                                {t('createBatch', { term: batchTerm })}
+                            </MyButton>
+                        )
+                    }
+                />
             )}
 
             <CreateBatchDialog

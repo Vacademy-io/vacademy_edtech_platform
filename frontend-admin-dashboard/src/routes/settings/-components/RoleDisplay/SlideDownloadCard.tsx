@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { MyButton } from '@/components/design-system/button';
@@ -15,6 +14,7 @@ import {
     getSlideDownloadPermission,
     saveSlideDownloadPermission,
 } from '../../-services/slide-download-permission-service';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface SlideDownloadCardProps {
     /** Canonical stored role key (e.g. ADMIN / TEACHER / LEARNER or a custom role name, uppercased). */
@@ -106,12 +106,11 @@ export default function SlideDownloadCard({ roleKey, roleLabel }: SlideDownloadC
     if (isLoading) return null;
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('header.title')}</CardTitle>
-                <CardDescription>{t('header.description', { roleLabel })}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+        <SectionCard
+            title={t('header.title')}
+            description={t('header.description', { roleLabel })}
+            bodyClassName="space-y-4"
+        >
                 {options.map((opt) => {
                     const id = `slide-dl-${roleKey}-${opt.key}`;
                     const labelKey = SLIDE_TYPE_LABEL_KEYS[opt.key];
@@ -137,7 +136,6 @@ export default function SlideDownloadCard({ roleKey, roleLabel }: SlideDownloadC
                         {saving ? t('footer.saving') : t('footer.save')}
                     </MyButton>
                 </div>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }

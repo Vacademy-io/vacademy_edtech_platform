@@ -4,6 +4,7 @@ import {
     formatDayLabel,
     groupMessagesByDay,
 } from '@/routes/communication/inbox/-utils/day-labels';
+import { formatDate } from '@/lib/formatters';
 
 /**
  * Every WhatsApp thread is read by date: an admin scrolling back needs to know whether a message
@@ -40,16 +41,12 @@ describe('day separators', () => {
     it('falls back to a date once the week is out, with the year only when it differs', () => {
         const thisYear = daysBefore(30);
         expect(formatDayLabel(thisYear.toISOString(), NOW)).toBe(
-            thisYear.toLocaleDateString(undefined, { day: 'numeric', month: 'long' })
+            formatDate(thisYear, { month: 'long', year: undefined })
         );
 
         const lastYear = new Date(2025, 7, 18, 10, 0);
         expect(formatDayLabel(lastYear.toISOString(), NOW)).toBe(
-            lastYear.toLocaleDateString(undefined, {
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-            })
+            formatDate(lastYear, { month: 'long' })
         );
     });
 
@@ -112,7 +109,7 @@ describe('conversation row timestamps', () => {
     it('shows a short date for anything older', () => {
         const old = daysBefore(40);
         expect(formatConversationTime(old.toISOString(), NOW)).toBe(
-            old.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+            formatDate(old, { year: undefined })
         );
     });
 

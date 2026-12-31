@@ -1,18 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from '@tanstack/react-router';
-import {
-    ArrowClockwise,
-    ArrowSquareOut,
-    CheckCircle,
-    CircleNotch,
-    MinusCircle,
-    PlugsConnected,
-    WarningCircle,
-    XCircle,
-} from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ArrowClockwise } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
+import { CardLink } from '@/components/design-system/card-link';
+import { SectionCard } from '@/components/design-system/section-card';
+import { StatusPill, type StatusTone } from '@/components/design-system/status-chips';
+import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { LMS_CONNECTION_HEALTH } from '@/constants/urls';
@@ -59,15 +52,10 @@ async function fetchLmsConnectionHealth(
 
 // ── Presentation ──────────────────────────────────────────────────────────────
 
-const statusIcon = (status: ConnectionStatus) => {
-    switch (status) {
-        case 'HEALTHY':
-            return <CheckCircle weight="fill" className="size-4 shrink-0 text-success-500" />;
-        case 'UNHEALTHY':
-            return <XCircle weight="fill" className="size-4 shrink-0 text-danger-500" />;
-        default:
-            return <MinusCircle weight="fill" className="size-4 shrink-0 text-neutral-400" />;
-    }
+const STATUS: Record<ConnectionStatus, { tone: StatusTone; label: string }> = {
+    HEALTHY: { tone: 'success', label: 'Reachable' },
+    UNHEALTHY: { tone: 'danger', label: 'Not reachable' },
+    NOT_APPLICABLE: { tone: 'neutral', label: 'Not checkable' },
 };
 
 /**
@@ -94,48 +82,40 @@ const relativeTime = (iso: string, now: number): string => {
 
 function ConnectionRow({ connection }: { connection: ConnectionHealth }) {
     const isDown = connection.status === 'UNHEALTHY';
+    const status = STATUS[connection.status] ?? STATUS.NOT_APPLICABLE;
     return (
-        <li
-            className={cn(
-                'flex items-start gap-2 rounded-md px-2 py-1.5',
-                isDown && 'bg-danger-50'
-            )}
-        >
-            {statusIcon(connection.status)}
-            <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                    <span className="truncate text-caption font-semibold text-neutral-700">
-                        {connection.name}
-                    </span>
+        <li className="flex items-start justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
+            <div className="min-w-0">
+                <p className="truncate text-body font-medium text-neutral-900">
+                    {connection.name}
                     {connection.is_default && (
-                        <span className="shrink-0 rounded bg-primary-50 px-1.5 py-0.5 text-2xs font-medium text-primary-700">
-                            default
-                        </span>
+                        <span className="font-normal text-neutral-500"> · default</span>
                     )}
-                </div>
+                </p>
                 {connection.target && (
-                    <span className="block truncate text-2xs text-neutral-400">
-                        {connection.target}
-                    </span>
+                    <p className="truncate text-caption text-neutral-500">{connection.target}</p>
                 )}
                 {/* The message is written for admins by the backend's connection test —
                     show it verbatim, it already says what to do about a failure. */}
                 {connection.message && (
-                    <span
+                    <p
                         className={cn(
-                            'mt-0.5 block text-2xs',
-                            isDown ? 'text-danger-600' : 'text-neutral-500'
+                            'text-pretty text-caption',
+                            isDown ? 'text-danger-600' : 'text-neutral-600'
                         )}
                     >
                         {connection.message}
-                    </span>
+                    </p>
                 )}
             </div>
-            {connection.latency_ms != null && !isDown && (
-                <span className="shrink-0 text-2xs tabular-nums text-neutral-400">
-                    {connection.latency_ms}ms
-                </span>
-            )}
+            <div className="flex shrink-0 items-center gap-3">
+                {connection.latency_ms != null && !isDown && (
+                    <span className="text-caption tabular-nums text-neutral-500">
+                        {connection.latency_ms} ms
+                    </span>
+                )}
+                <StatusPill tone={status.tone}>{status.label}</StatusPill>
+            </div>
         </li>
     );
 }
@@ -163,8 +143,6 @@ const POLL_INTERVAL_MS = 60_000;
  * customer's site every minute.
  */
 export const LmsConnectionHealthWidget = ({ instituteId }: LmsConnectionHealthWidgetProps) => {
-    const router = useRouter();
-
     const queryClient = useQueryClient();
     const QUERY_KEY = ['LMS_CONNECTION_HEALTH', instituteId];
     const [isRefreshing, setIsRefreshing] = useState(false);
@@ -216,41 +194,36 @@ export const LmsConnectionHealthWidget = ({ instituteId }: LmsConnectionHealthWi
 
     if (isLoading) {
         return (
-            <Card className="w-full shadow-none">
-                <CardHeader className="p-4">
-                    <CardTitle className="flex items-center gap-2 text-body font-semibold text-neutral-700">
-                        <CircleNotch className="size-4 animate-spin text-neutral-400" />
-                        Checking LMS connections…
-                    </CardTitle>
-                </CardHeader>
-            </Card>
+            <SectionCard title="LMS connections">
+                <Skeleton className="h-10 w-full" />
+            </SectionCard>
         );
     }
+
+    const recheck = (
+        <MyButton
+            buttonType="secondary"
+            scale="small"
+            onClick={refreshNow}
+            disable={isFetching || isRefreshing}
+        >
+            <ArrowClockwise
+                className={cn('size-4', (isFetching || isRefreshing) && 'animate-spin')}
+            />
+            Check again
+        </MyButton>
+    );
 
     // A failed health *request* is not the same as an unhealthy LMS — don't imply the customer's
     // LMS is down because our own endpoint errored. Offer a retry and say what actually happened.
     if (error) {
         return (
-            <Card className="w-full border-neutral-200 shadow-none">
-                <CardHeader className="p-4">
-                    <CardTitle className="flex items-center gap-2 text-body font-semibold text-neutral-700">
-                        <WarningCircle weight="duotone" className="size-4 text-warning-500" />
-                        LMS connection health
-                    </CardTitle>
-                    <CardDescription className="mt-1 text-caption text-neutral-600">
-                        Couldn&apos;t run the connection check just now. This doesn&apos;t mean your
-                        LMS is down.
-                    </CardDescription>
-                    <div className="mt-3">
-                        <MyButton buttonType="secondary" scale="small" onClick={refreshNow}>
-                            <span className="flex items-center gap-1.5">
-                                <ArrowClockwise className="size-3.5" weight="bold" />
-                                Try again
-                            </span>
-                        </MyButton>
-                    </div>
-                </CardHeader>
-            </Card>
+            <SectionCard title="LMS connections" actions={recheck}>
+                <p className="text-body text-neutral-600">
+                    Couldn&apos;t run the connection check just now. This doesn&apos;t mean your LMS
+                    is down.
+                </p>
+            </SectionCard>
         );
     }
 
@@ -261,99 +234,44 @@ export const LmsConnectionHealthWidget = ({ instituteId }: LmsConnectionHealthWi
     if (!data || tested === 0) return null;
 
     const allHealthy = data.unhealthy === 0;
+    const connections = `${tested} connection${tested === 1 ? '' : 's'}`;
 
     return (
-        <Card
-            className={cn(
-                'w-full shadow-none transition-all',
-                allHealthy ? 'border-neutral-200' : 'border-danger-200 bg-danger-50/40'
-            )}
+        <SectionCard
+            title="LMS connections"
+            invalid={!allHealthy}
+            description={
+                <>
+                    {/* Count only the connections actually probed. Saying "all N
+                        reachable" when some of the N have no automated test would
+                        be claiming a check that never ran. */}
+                    <span className={cn(!allHealthy && 'font-medium text-danger-600')}>
+                        {allHealthy
+                            ? `All ${connections} reachable`
+                            : `${data.unhealthy} of ${connections} not reachable`}
+                    </span>
+                    {data.not_applicable > 0 && ` · ${data.not_applicable} not checkable`}
+                    {data.checked_at && ` · checked ${relativeTime(data.checked_at, now)}`}
+                </>
+            }
+            actions={recheck}
+            footer={
+                // Straight to the LMS tab (SettingsTabs.Lms), not the settings root — the point
+                // of the link is the connection that broke.
+                !allHealthy && (
+                    <CardLink href="/settings?selectedTab=lms">Fix in LMS settings</CardLink>
+                )
+            }
         >
-            <CardHeader className="p-4 pb-2">
-                <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                        <CardTitle
-                            className={cn(
-                                'flex items-center gap-2 text-body font-semibold',
-                                allHealthy ? 'text-neutral-700' : 'text-danger-800'
-                            )}
-                        >
-                            <PlugsConnected
-                                size={18}
-                                weight={allHealthy ? 'duotone' : 'fill'}
-                                className={allHealthy ? 'text-neutral-500' : 'text-danger-600'}
-                            />
-                            LMS connection health
-                        </CardTitle>
-                        <CardDescription
-                            className={cn(
-                                'mt-1 text-caption',
-                                allHealthy ? 'text-neutral-600' : 'text-danger-700'
-                            )}
-                        >
-                            {/* Count only the connections actually probed. Saying "all N
-                                reachable" when some of the N have no automated test would
-                                be claiming a check that never ran. */}
-                            {allHealthy
-                                ? `All ${tested} connection${tested === 1 ? '' : 's'} reachable`
-                                : `${data.unhealthy} of ${tested} connection${
-                                      tested === 1 ? '' : 's'
-                                  } not reachable`}
-                            {data.not_applicable > 0 && (
-                                <span className="text-neutral-400">
-                                    {' '}
-                                    · {data.not_applicable} not checkable
-                                </span>
-                            )}
-                            {data.checked_at && (
-                                <span className="text-neutral-400">
-                                    {' '}
-                                    · checked {relativeTime(data.checked_at, now)}
-                                </span>
-                            )}
-                        </CardDescription>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={refreshNow}
-                        disabled={isFetching || isRefreshing}
-                        aria-label="Re-check LMS connections"
-                        className="shrink-0 rounded-md p-1.5 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-600 disabled:cursor-not-allowed"
-                    >
-                        <ArrowClockwise
-                            className={cn('size-4', (isFetching || isRefreshing) && 'animate-spin')}
-                            weight="bold"
-                        />
-                    </button>
-                </div>
-            </CardHeader>
-
-            <CardContent className="px-4 pb-4 pt-0">
-                <ul className="flex flex-col gap-0.5">
-                    {data.connections.map((connection, idx) => (
-                        <ConnectionRow
-                            key={connection.id ?? `${connection.type}:${idx}`}
-                            connection={connection}
-                        />
-                    ))}
-                </ul>
-
-                {!allHealthy && (
-                    <button
-                        type="button"
-                        // Deep-link straight to the LMS tab (SettingsTabs.Lms), not the
-                        // settings root — the point of the link is the connection that broke.
-                        onClick={() =>
-                            router.navigate({ to: '/settings', search: { selectedTab: 'lms' } })
-                        }
-                        className="mt-2 flex items-center gap-1 text-2xs font-semibold text-danger-700 hover:underline"
-                    >
-                        Fix in LMS settings
-                        <ArrowSquareOut className="size-3" />
-                    </button>
-                )}
-            </CardContent>
-        </Card>
+            <ul className="divide-y divide-neutral-100">
+                {data.connections.map((connection, idx) => (
+                    <ConnectionRow
+                        key={connection.id ?? `${connection.type}:${idx}`}
+                        connection={connection}
+                    />
+                ))}
+            </ul>
+        </SectionCard>
     );
 };
 

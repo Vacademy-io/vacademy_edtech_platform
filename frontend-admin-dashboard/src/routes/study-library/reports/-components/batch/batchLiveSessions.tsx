@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { format, parseISO, startOfMonth, startOfWeek } from 'date-fns';
-import { ChartLineUp, Clock, Star, UsersThree, VideoCamera } from '@phosphor-icons/react';
 import { ReportBlock, StatTile } from '@/components/common/report-visuals/blocks';
 import { PeriodChart } from '@/components/common/report-visuals/charts';
 import { minutesLabel, pct, scoreColor } from '@/components/common/report-visuals/palette';
 import { getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import type { LiveClassDashboardData } from '@/routes/study-library/live-session/-services/live-class-dashboard';
+import { StatStrip } from '@/components/design-system/stat-strip';
 
 const RECENT_CLASSES = 5;
 
@@ -77,37 +77,32 @@ export const BatchLiveSessionsBlock = ({
         >
             {s.completed_classes > 0 && (
                 <>
-                    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                    <StatStrip columns={4} compact>
                         <StatTile
                             value={s.completed_classes}
                             label="Held"
-                            icon={<VideoCamera className="size-3.5" />}
                         />
                         <StatTile
                             value={pct(asPct(s.attendance_rate))}
                             label="Attendance"
                             color={brand}
-                            icon={<ChartLineUp className="size-3.5" />}
                         />
                         {s.avg_attended_minutes != null ? (
                             <StatTile
                                 value={minutesLabel(s.avg_attended_minutes)}
                                 label="Average time in class"
-                                icon={<Clock className="size-3.5" />}
                             />
                         ) : (
                             <StatTile
                                 value={s.avg_joined_per_class != null ? Math.round(s.avg_joined_per_class) : '—'}
                                 label="Joined per class"
-                                icon={<UsersThree className="size-3.5" />}
                             />
                         )}
                         <StatTile
                             value={s.avg_rating != null ? s.avg_rating.toFixed(1) : pct(asPct(s.engagement_rate))}
                             label={s.avg_rating != null ? 'Average rating' : 'Engaged'}
-                            icon={<Star className="size-3.5" />}
                         />
-                    </div>
+                    </StatStrip>
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                         <div className="flex flex-col gap-2">
                             <span className="text-xs font-semibold text-neutral-600">Attendance</span>
@@ -144,7 +139,7 @@ export const BatchLiveSessionsBlock = ({
                                             </span>
                                         </div>
                                         <span
-                                            className="shrink-0 text-sm font-bold"
+                                            className="shrink-0 text-sm font-semibold"
                                             style={{ color: scoreColor(asPct(c.attendance_rate)) }}
                                         >
                                             {pct(asPct(c.attendance_rate))}

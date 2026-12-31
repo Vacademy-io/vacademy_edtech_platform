@@ -13,7 +13,8 @@
         "actions": "Әрекеттер"
     },
     "actions": {
-        "generate": "Жасау"
+        "generate": "Жасау",
+        "makeAgain": "Сертификатты қайта жасау"
     },
     "toast": {
         "regenerated": "Сертификат қайта жасалды",

@@ -17,8 +17,8 @@ import { formatDuration, LiveStatusLine, PulseMessage, slideIconFor } from './pu
 
 function HeadsBadge({ count }: { count: number }) {
     return (
-        <span className="flex items-center gap-1 rounded-full bg-primary-50 px-2 py-0.5 text-xs font-semibold text-primary-600">
-            <Users size={12} weight="fill" />
+        <span className="flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
+            <Users size={12} />
             {count}
         </span>
     );
@@ -41,11 +41,11 @@ function SlideRow({ slide, t }: { slide: ContentMapSlideNode; t: TFunction }) {
                 {slide.title ?? t('untitledSlide')}
             </span>
             {slide.friction && slide.baselineMedianSeconds != null && (
-                <span className="rounded-full bg-danger-50 px-2 py-0.5 text-xs font-semibold text-danger-600">
+                <span className="rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
                     {t('frictionUsually', { duration: formatDuration(slide.baselineMedianSeconds) })}
                 </span>
             )}
-            <span className="w-20 shrink-0 text-right text-xs tabular-nums text-neutral-400">
+            <span className="w-20 shrink-0 text-end text-xs tabular-nums text-neutral-500">
                 {t('avgDuration', { duration: formatDuration(slide.avgOnSlideSeconds) })}
             </span>
             <HeadsBadge count={slide.headsNow} />
@@ -132,7 +132,7 @@ function SubjectBlock({
     const key = `subj:${subject.id}`;
     const open = !collapsed.has(key);
     return (
-        <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
+        <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
             <button
                 type="button"
                 onClick={() => toggle(key)}
@@ -180,7 +180,7 @@ export default function ContentMapView({ batchId, active }: { batchId: string; a
 
     if (isError) {
         return (
-            <div className="rounded-lg border border-neutral-200 bg-white shadow-sm">
+            <div className="rounded-lg border border-neutral-200 bg-white">
                 <PulseMessage
                     tone="danger"
                     title={t('loadError')}
@@ -201,7 +201,7 @@ export default function ContentMapView({ batchId, active }: { batchId: string; a
             <div className="flex items-center justify-between">
                 <LiveStatusLine secondsSinceFetch={secondsSinceFetch} isFetching={isFetching} />
                 {data && data.totalHeads > 0 && (
-                    <p className="text-xs text-neutral-400">
+                    <p className="text-xs text-neutral-500">
                         {t('summary.across', {
                             learners: t('summary.learners', { count: data.totalHeads }),
                             subjects: t('summary.subjects', { count: subjects.length }),
@@ -211,7 +211,7 @@ export default function ContentMapView({ batchId, active }: { batchId: string; a
             </div>
 
             {subjects.length === 0 ? (
-                <div className="rounded-lg border border-neutral-200 bg-white shadow-sm">
+                <div className="rounded-lg border border-neutral-200 bg-white">
                     <PulseMessage title={t('emptyTitle')} subtitle={t('emptySubtitle')} />
                 </div>
             ) : (

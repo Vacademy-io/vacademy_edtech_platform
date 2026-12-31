@@ -30,7 +30,7 @@
         "duplicateEmail": "This email has already been added"
     },
     "toast": {
-        "batchCreateSuccess": "Batch created successfully",
+        "batchCreateSuccess": "Batch created",
         "batchCreateError": "Failed to create batch",
         "inviteError": "Error updating/creating invite",
         "formErrors": "Please fix the form errors before submitting"

@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRouterState } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
-import { Sparkle, X } from '@phosphor-icons/react';
+import { ChatCircleDots } from '@phosphor-icons/react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { getTokenDecodedData, getTokenFromCookie, isTokenExpired } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
@@ -15,6 +15,7 @@ import { AssistantTip } from '@/components/vacademy-assistant/AssistantTip';
 import { useAssistantWelcome } from '@/components/vacademy-assistant/useAssistantWelcome';
 import { AssistantHelpOffer } from '@/components/vacademy-assistant/AssistantHelpOffer';
 import { useHelpOffers } from '@/components/vacademy-assistant/help-offer';
+import { cn } from '@/lib/utils';
 import { useAssistDock } from './store';
 import { useAssistDockVisible } from './visibility';
 
@@ -40,7 +41,6 @@ const CAPABILITIES_STALE_MS = 5 * 60 * 1000;
 
 /** Last known on/off answer per institute and user, so a reload does not ask again. */
 const AVAILABILITY_KEY = 'assistantFabAvailability';
-const HINT_SEEN_KEY = 'assistantFabHintSeen';
 
 interface AvailabilitySnapshot {
     scope: string;
@@ -83,14 +83,6 @@ function writeAvailability(snapshot: AvailabilitySnapshot) {
     }
 }
 
-function readHintSeen(): boolean {
-    try {
-        return localStorage.getItem(HINT_SEEN_KEY) === '1';
-    } catch {
-        return false;
-    }
-}
-
 /**
  * Floating button, bottom right of every signed-in admin page, that opens the
  * assistant panel in one click.
@@ -102,9 +94,11 @@ function readHintSeen(): boolean {
  * while an element marked data-assistant-fab="avoid" (or "avoid-phone", below
  * md) is on the page; see index.css.
  *
- * On md+ it sits in the Assist Dock's reserved right gutter, below the rail's
- * buttons, so it never covers page content. Below md (no rail) it sits in the
- * corner, and LayoutContainer adds bottom padding so content scrolls clear of it.
+ * On md+ the open Assist Dock has the assistant's button at its foot, so this one
+ * is not drawn there; its tips still point at that spot. It is drawn while the rail
+ * is folded, and below md (no rail), where LayoutContainer adds bottom padding so
+ * content scrolls clear of it. It carries no words of its own over the page: its name
+ * shows on hover and on keyboard focus.
  */
 export function AssistantFab() {
     const { t } = useTranslation('assistDock');
@@ -116,7 +110,7 @@ export function AssistantFab() {
     const setPanel = useAssistDock((s) => s.setPanel);
     const setAssistantFabEnabled = useAssistDock((s) => s.setAssistantFabEnabled);
     const dockVisible = useAssistDockVisible();
-    const [hintSeen, setHintSeen] = useState(readHintSeen);
+    const railOpen = useAssistDock((s) => !s.minimized) && dockVisible;
 
     const token = getTokenFromCookie(TokenKey.accessToken);
     const isAuthed = !!token && !isTokenExpired(token);
@@ -158,48 +152,22 @@ export function AssistantFab() {
     // Opens the panel once for a new admin (see useAssistantWelcome).
     useAssistantWelcome(enabled, scope);
     useHelpOffers(enabled);
-    const tipShown = useAssistDock((s) => s.tipTopic !== null || s.helpOffer !== null);
 
     if (!enabled || panel !== 'none' || tutorialOpen) return null;
 
-    const dismissHint = () => {
-        setHintSeen(true);
-        try {
-            localStorage.setItem(HINT_SEEN_KEY, '1');
-        } catch {
-            // storage disabled: the hint may show again next session
-        }
-    };
-
-    const openAssistant = () => {
-        dismissHint();
-        setPanel('assistant');
-    };
+    const openAssistant = () => setPanel('assistant');
 
     return (
-        <div className="assistant-fab pointer-events-none fixed bottom-0 end-0 z-40">
+        <div
+            className={cn(
+                'assistant-fab pointer-events-none fixed bottom-0 end-0 z-40',
+                // With the rail folded the button stands over the page: see index.css.
+                !railOpen && 'assistant-fab-over-page'
+            )}
+        >
             <div className="relative me-4 flex items-center md:me-2">
                 <AssistantTip />
                 <AssistantHelpOffer />
-                {!hintSeen && !tipShown && (
-                    <div className="pointer-events-auto absolute end-full top-1/2 me-3 hidden -translate-y-1/2 items-center gap-1 whitespace-nowrap rounded-lg border border-neutral-200 bg-white py-1 pe-1 ps-3 shadow-lg md:flex">
-                        <button
-                            type="button"
-                            onClick={openAssistant}
-                            className="text-caption font-medium text-neutral-700 transition-colors hover:text-primary-500"
-                        >
-                            {t('assistantFab.hint')}
-                        </button>
-                        <button
-                            type="button"
-                            aria-label={t('assistantFab.dismissHint')}
-                            onClick={dismissHint}
-                            className="flex size-6 items-center justify-center rounded-md text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-600"
-                        >
-                            <X size={12} />
-                        </button>
-                    </div>
-                )}
                 <TooltipProvider delayDuration={300}>
                     <Tooltip>
                         <TooltipTrigger asChild>
@@ -207,9 +175,12 @@ export function AssistantFab() {
                                 type="button"
                                 aria-label={t('assistantFab.label', { chatbotName })}
                                 onClick={openAssistant}
-                                className="pointer-events-auto flex size-12 items-center justify-center rounded-full bg-primary-500 text-white shadow-lg transition-colors hover:bg-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300 focus-visible:ring-offset-2 md:size-10"
+                                className={cn(
+                                    'pointer-events-auto flex size-12 items-center justify-center rounded-full bg-neutral-800 text-white shadow-lg transition-colors hover:bg-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:size-10',
+                                    railOpen && 'md:invisible'
+                                )}
                             >
-                                <Sparkle size={22} weight="fill" />
+                                <ChatCircleDots size={24} />
                             </button>
                         </TooltipTrigger>
                         <TooltipContent side="left">

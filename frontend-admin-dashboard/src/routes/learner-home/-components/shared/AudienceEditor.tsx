@@ -182,7 +182,7 @@ export function AudienceEditor({
                                 setRules([...rules, emptyCondition('ENROLLED_IN_COURSE')])
                             }
                         >
-                            <Plus className="me-1 size-3.5" aria-hidden />
+                            <Plus className="size-3.5" aria-hidden />
                             {t('audience.addRule')}
                         </MyButton>
                     ) : (

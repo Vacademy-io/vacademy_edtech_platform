@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { CalendarBlank, Info } from '@phosphor-icons/react';
+import { Info } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
 import type { EngagementDailyReport } from '@/services/engagement-daily-report';
@@ -17,6 +17,7 @@ import { ReportErrorState } from './ReportErrorState';
 import { SectionError } from './ReportSection';
 import { ReportRangeContext } from './range-context';
 import { ReportRetryingContext } from './retry-context';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 /** True when nothing at all happened in the period, so the detail sections would all be empty. */
 const isQuietDay = (data: EngagementDailyReport): boolean => {
@@ -47,8 +48,8 @@ const isQuietDay = (data: EngagementDailyReport): boolean => {
 
 function Notice({ children }: { children: React.ReactNode }) {
     return (
-        <p className="flex items-start gap-2 rounded-lg border border-info-200 bg-info-50 p-3 text-info-700">
-            <Info size={16} weight="fill" className="mt-0.5 shrink-0" />
+        <p className="flex items-start gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-neutral-700">
+            <Info size={16} className="mt-0.5 shrink-0" />
             <span className="text-caption">{children}</span>
         </p>
     );
@@ -154,23 +155,20 @@ export function DailyReport({
 
                     {quiet ? (
                         <>
-                            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-neutral-200 bg-neutral-50 p-8 text-center">
-                                <CalendarBlank size={28} className="text-neutral-400" />
-                                <p className="font-semibold text-neutral-800">
-                                    <span className="text-subtitle">{t('emptyDay.title')}</span>
-                                </p>
-                                <p className="max-w-md text-neutral-500">
-                                    <span className="text-body">{t('emptyDay.text')}</span>
-                                </p>
-                                <MyButton
-                                    buttonType="secondary"
-                                    scale="medium"
-                                    disable={!canGoBack}
-                                    onClick={onPreviousPeriod}
-                                >
-                                    {t('emptyDay.previous')}
-                                </MyButton>
-                            </div>
+                            <EmptyState
+                                title={t('emptyDay.title')}
+                                description={t('emptyDay.text')}
+                                action={
+                                    <MyButton
+                                        buttonType="secondary"
+                                        scale="medium"
+                                        disable={!canGoBack}
+                                        onClick={onPreviousPeriod}
+                                    >
+                                        {t('emptyDay.previous')}
+                                    </MyButton>
+                                }
+                            />
                             <TrendCard {...chartProps} />
                         </>
                     ) : (

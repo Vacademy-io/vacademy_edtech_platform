@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button'; // Ensure path is correct
 import { SlideEditor } from '../SlideEditor'; // Ensure path is correct
-import { X, Save, Eraser, Loader2 } from 'lucide-react';
+import { X, FloppyDisk, Eraser, CircleNotch } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types';
 
@@ -176,7 +176,7 @@ export const SessionExcalidrawOverlay: React.FC<SessionExcalidrawOverlayProps> =
             localStorage.setItem(whiteboardStorageKey, JSON.stringify(dataToSave));
 
             await new Promise((resolve) => setTimeout(resolve, 500));
-            toast.success('Whiteboard saved!');
+            toast.success('Whiteboard saved');
         } catch (error: any) {
             toast.error(error.message || 'Error saving whiteboard.');
         } finally {
@@ -214,31 +214,29 @@ export const SessionExcalidrawOverlay: React.FC<SessionExcalidrawOverlayProps> =
     if (!isOpen) return null;
 
     return (
-        <div className="animate-fadeIn fixed inset-0 z-[1500] flex items-center justify-center bg-slate-900/70 p-2 backdrop-blur-sm sm:p-4">
-            <div className="scale-up-center flex size-full max-h-[calc(100vh-4rem)] max-w-7xl flex-col overflow-hidden rounded-xl border border-slate-300 bg-white shadow-2xl">
-                <div className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-slate-50 p-3.5">
-                    <h3 className="text-lg font-semibold text-slate-800">Session Whiteboard</h3>
+        <div className="fixed inset-0 z-[1500] flex items-center justify-center bg-neutral-900/50 p-2 sm:p-4">
+            <div className="flex size-full max-h-[calc(100vh-4rem)] max-w-7xl flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-lg">
+                <div className="flex shrink-0 items-center justify-between border-b border-neutral-200 px-5 py-3">
+                    <h3 className="text-h3 text-neutral-900">Session Whiteboard</h3>
                     <div className="flex items-center gap-2">
                         <Button
                             variant="outline"
                             size="sm"
                             onClick={handleClear}
                             disabled={isSaving || isLoading}
-                            className="border-slate-300 text-slate-700 hover:bg-slate-100"
                         >
-                            <Eraser size={15} className="mr-1.5" /> Clear
+                            <Eraser size={15} /> Clear
                         </Button>
                         <Button
                             variant="default"
                             size="sm"
                             onClick={handleSave}
                             disabled={isSaving || isLoading}
-                            className="bg-orange-500 px-4 text-white hover:bg-orange-600"
                         >
                             {isSaving ? (
-                                <Loader2 size={15} className="mr-1.5 animate-spin" />
+                                <CircleNotch size={15} className="animate-spin" />
                             ) : (
-                                <Save size={15} className="mr-1.5" />
+                                <FloppyDisk size={15} />
                             )}
                             {isSaving ? 'Saving...' : 'Save'}
                         </Button>
@@ -246,7 +244,7 @@ export const SessionExcalidrawOverlay: React.FC<SessionExcalidrawOverlayProps> =
                             variant="ghost"
                             size="icon"
                             onClick={onClose}
-                            className="ml-1 rounded-full text-slate-500 hover:bg-slate-200 hover:text-slate-700"
+                            className="ms-1 size-8 text-neutral-500"
                         >
                             <X size={20} />
                         </Button>
@@ -256,7 +254,7 @@ export const SessionExcalidrawOverlay: React.FC<SessionExcalidrawOverlayProps> =
                 <div className="relative size-full grow bg-white">
                     {isLoading ? (
                         <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/80">
-                            <Loader2 size={36} className="animate-spin text-orange-500" />
+                            <CircleNotch size={36} className="animate-spin text-neutral-500" />
                         </div>
                     ) : (
                         <SlideEditor
@@ -271,7 +269,7 @@ export const SessionExcalidrawOverlay: React.FC<SessionExcalidrawOverlayProps> =
             {/* Minimal inline styles for animations - consider moving to a CSS file */}
             <style>{`
                 .animate-fadeIn { animation: fadeIn 0.3s ease-out forwards; }
-                .scale-up-center { animation: scaleUpCenter 0.3s ease-out forwards; }
+                .{ animation: scaleUpCenter 0.3s ease-out forwards; }
                 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
                 @keyframes scaleUpCenter { 
                     from { opacity: 0.5; transform: scale(0.95); } 

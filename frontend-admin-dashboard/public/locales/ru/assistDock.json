@@ -20,8 +20,6 @@
     "noTutorialsForThisPage": "Для этой страницы пока нет уроков.",
     "assistantFab": {
         "label": "Открыть {{chatbotName}}",
-        "tooltip": "Спросить {{chatbotName}}",
-        "hint": "Спросите ассистента",
-        "dismissHint": "Скрыть подсказку"
+        "tooltip": "Спросить {{chatbotName}}"
     }
 }

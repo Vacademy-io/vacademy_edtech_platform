@@ -17,8 +17,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useNavigate } from '@tanstack/react-router';
-import { ArrowRight, Bell, CalendarBlank, Lightning, Receipt } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ArrowRight, Lightning } from '@phosphor-icons/react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -36,6 +35,8 @@ import {
     type FeeReminderMessagesResponse,
 } from './payment-reminders/fee-reminder-wording';
 import { FeeReminderWhatsAppTemplates, FeeReminderWording } from './payment-reminders/FeeReminderWording';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
 
 const REMINDER_KEY = 'FEE_REMINDER_SETTING';
 const PAYMENT_KEY = 'PAYMENT_SETTING';
@@ -270,7 +271,7 @@ export default function PaymentReminderSettings() {
 
     if (isLoading) {
         return (
-            <div className="space-y-4 p-6">
+            <div className="space-y-4">
                 <Skeleton className="h-40 w-full" />
                 <Skeleton className="h-28 w-full" />
             </div>
@@ -278,7 +279,7 @@ export default function PaymentReminderSettings() {
     }
     if (isError) {
         return (
-            <div className="flex items-center gap-3 p-6 text-body text-danger-600">
+            <div className="flex items-center gap-3 text-body text-danger-600">
                 {t('loadFailed')}
                 <MyButton type="button" buttonType="text" scale="small" onClick={() => refetch()}>
                     {t('retry')}
@@ -288,25 +289,18 @@ export default function PaymentReminderSettings() {
     }
 
     return (
-        <div className="space-y-6 p-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <Bell className="size-5 text-primary-500" />
-                        {t('reminders.title')}
-                    </CardTitle>
-                    <CardDescription>{t('reminders.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                    <div className="flex items-center gap-3">
+        <div className="space-y-6">
+            <PageHeader title={t('reminders.title')} description={t('reminders.description')} />
+<SectionCard bodyClassName="space-y-6">
+                    <div className="flex items-center justify-between gap-4">
+                        <Label htmlFor="fee-reminders-enabled" className="cursor-pointer">
+                            {t('reminders.toggle')}
+                        </Label>
                         <Switch
                             id="fee-reminders-enabled"
                             checked={r.enabled}
                             onCheckedChange={(v) => patch({ enabled: v })}
                         />
-                        <Label htmlFor="fee-reminders-enabled" className="cursor-pointer">
-                            {t('reminders.toggle')}
-                        </Label>
                     </div>
 
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -321,14 +315,14 @@ export default function PaymentReminderSettings() {
                             }}
                             disabled={!r.enabled}
                         />
-                        <div className="flex items-center gap-3 self-end pb-6">
+                        <div className="flex items-center self-end pb-6 justify-between gap-4">
+                            <Label htmlFor="fee-on-due">{t('reminders.onDueDate')}</Label>
                             <Switch
                                 id="fee-on-due"
                                 checked={r.on_due_date}
                                 disabled={!r.enabled}
                                 onCheckedChange={(v) => patch({ on_due_date: v })}
                             />
-                            <Label htmlFor="fee-on-due">{t('reminders.onDueDate')}</Label>
                         </div>
                         <NumberField
                             id="fee-every"
@@ -369,14 +363,14 @@ export default function PaymentReminderSettings() {
                         />
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center justify-between gap-4">
+                        <Label htmlFor="fee-autopay">{t('reminders.includeAutopay')}</Label>
                         <Switch
                             id="fee-autopay"
                             checked={r.include_autopay}
                             disabled={!r.enabled}
                             onCheckedChange={(v) => patch({ include_autopay: v })}
                         />
-                        <Label htmlFor="fee-autopay">{t('reminders.includeAutopay')}</Label>
                     </div>
 
                     {r.enabled && (
@@ -391,24 +385,22 @@ export default function PaymentReminderSettings() {
                         </div>
                     )}
 
-                    <div className="flex items-start gap-2 rounded-md bg-info-50 p-3 text-caption text-info-700 ring-1 ring-info-200">
+                    <div className="border border-neutral-200 flex items-start gap-2 rounded-md bg-neutral-50 p-3 text-caption text-neutral-700">
                         <Lightning className="mt-0.5 size-4 shrink-0" />
                         <span>{t('reminders.workflowNote')}</span>
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <Receipt className="size-5 text-primary-500" />
-                        {t('more.title')}
-                    </CardTitle>
-                    <CardDescription>{t('more.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
+            <SectionCard
+                title={t('more.title')}
+                description={t('more.description')}
+                bodyClassName="space-y-6"
+            >
                     <div className="space-y-3">
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center justify-between gap-4">
+                            <Label htmlFor="fee-invoices-ahead" className="cursor-pointer">
+                                {t('invoices.toggle')}
+                            </Label>
                             <Switch
                                 id="fee-invoices-ahead"
                                 checked={r.invoice_days_before != null}
@@ -426,9 +418,6 @@ export default function PaymentReminderSettings() {
                                     }
                                 }}
                             />
-                            <Label htmlFor="fee-invoices-ahead" className="cursor-pointer">
-                                {t('invoices.toggle')}
-                            </Label>
                         </div>
                         {r.invoice_days_before != null && (
                             <NumberField
@@ -482,18 +471,17 @@ export default function PaymentReminderSettings() {
                         )}
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center justify-between gap-4">
+                        <Label htmlFor="fee-student-popup" className="cursor-pointer">
+                            {t('popup.toggle')}
+                        </Label>
                         <Switch
                             id="fee-student-popup"
                             checked={r.student_popup}
                             onCheckedChange={(v) => patch({ student_popup: v })}
                         />
-                        <Label htmlFor="fee-student-popup" className="cursor-pointer">
-                            {t('popup.toggle')}
-                        </Label>
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             <FeeReminderWording
                 data={messagesQuery.data}
@@ -512,7 +500,7 @@ export default function PaymentReminderSettings() {
                 onRetry={() => messagesQuery.refetch()}
             />
 
-            <div className="flex flex-col gap-3 rounded-lg border border-primary-200 bg-primary-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-2 text-body text-neutral-700">
                     <Lightning className="mt-0.5 size-5 shrink-0 text-primary-500" />
                     <span>{t('automation.note')}</span>
@@ -531,16 +519,14 @@ export default function PaymentReminderSettings() {
                 </MyButton>
             </div>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <CalendarBlank className="size-5 text-primary-500" />
-                        {t('calendar.title')}
-                    </CardTitle>
-                    <CardDescription>{t('calendar.description')}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="flex items-center gap-3">
+            <SectionCard
+                title={t('calendar.title')}
+                description={t('calendar.description')}
+            >
+                    <div className="flex items-center justify-between gap-4">
+                        <Label htmlFor="calendar-billing" className="cursor-pointer">
+                            {t('calendar.toggle')}
+                        </Label>
                         <Switch
                             id="calendar-billing"
                             checked={calendar}
@@ -549,12 +535,8 @@ export default function PaymentReminderSettings() {
                                 setDirty(true);
                             }}
                         />
-                        <Label htmlFor="calendar-billing" className="cursor-pointer">
-                            {t('calendar.toggle')}
-                        </Label>
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             <div className="flex justify-end">
                 <MyButton

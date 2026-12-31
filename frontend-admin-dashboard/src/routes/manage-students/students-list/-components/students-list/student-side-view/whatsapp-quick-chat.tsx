@@ -153,7 +153,7 @@ export function WhatsAppQuickChat({
                         {checking ? (
                             <CircleNotch className="size-4 animate-spin" />
                         ) : (
-                            <WhatsappLogo className="size-4" weight="duotone" />
+                            <WhatsappLogo className="size-4" />
                         )}
                     </button>
                 </PopoverAnchor>

@@ -118,7 +118,7 @@ export function CopyCheckingCard({
                                         <span className="font-semibold tabular-nums text-neutral-800">
                                             {formatCount(value)}
                                         </span>
-                                        <span className="text-neutral-400">
+                                        <span className="text-neutral-500">
                                             {formatRate(value / total)}
                                         </span>
                                     </li>
@@ -128,7 +128,7 @@ export function CopyCheckingCard({
                     </div>
 
                     <div className="flex flex-col gap-2">
-                        <h4 className="text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                        <h4 className="text-caption font-medium text-neutral-500">
                             {t('copyCheck.teachersTitle')}
                         </h4>
                         {evaluators.length === 0 ? (

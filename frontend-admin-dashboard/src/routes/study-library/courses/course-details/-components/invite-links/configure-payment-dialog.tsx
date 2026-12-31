@@ -297,7 +297,7 @@ export const ConfigurePaymentDialog = ({
                         ) : (
                             // Nothing picked yet: the one thing to do here, so it
                             // sits centred and prominent rather than off to a side.
-                            <div className="flex flex-col items-center gap-2 rounded-lg border-2 border-dashed border-primary-200 px-4 py-6 text-center">
+                            <div className="flex flex-col items-center gap-2 px-4 py-6 text-center text-body text-neutral-600">
                                 <CurrencyCircleDollar className="size-8 text-primary-400" />
                                 <MyButton
                                     type="button"

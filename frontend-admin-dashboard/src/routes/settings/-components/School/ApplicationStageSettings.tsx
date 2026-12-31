@@ -2,16 +2,7 @@ import { useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import {
-    Plus,
-    FileText,
-    CreditCard,
-    GraduationCap,
-    ArrowRight,
-    UploadSimple,
-    X,
-} from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Plus, FileText, CreditCard, ArrowRight, UploadSimple, X } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { Badge } from '@/components/ui/badge';
 import { MyDialog } from '@/components/design-system/dialog';
@@ -33,6 +24,9 @@ import { getPaymentOptions } from '@/services/payment-options';
 import { UploadFileInS3 } from '@/services/upload_file';
 import { PaymentPlans } from '@/types/payment';
 import { getInstituteId } from '@/constants/helper';
+import { EmptyState as EmptyStateBase } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
+import { actionName } from '@/lib/action-names';
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -113,17 +107,15 @@ const addApplicationStage = async (payload: ApplicationStage): Promise<Applicati
 function EmptyState({ onAdd }: { onAdd: () => void }) {
     const { t } = useTranslation('settingsApplicationStage');
     return (
-        <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-200 py-10 text-center">
-            <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-primary-50">
-                <GraduationCap className="size-6 text-primary-500" />
-            </div>
-            <p className="mb-1 text-sm font-medium text-gray-700">{t('emptyState.title')}</p>
-            <p className="mb-4 text-xs text-gray-500">{t('emptyState.description')}</p>
-            <MyButton buttonType="primary" scale="small" onClick={onAdd}>
-                <Plus className="mr-1 size-3.5" />
-                {t('emptyState.addFirstStage')}
-            </MyButton>
-        </div>
+        <EmptyStateBase
+            compact
+            title={t('emptyState.title')}
+            description={t('emptyState.description')}
+            action={<MyButton buttonType="secondary" scale="small" onClick={onAdd}>
+                    <Plus className="size-3.5" />
+                    {t('emptyState.addFirstStage')}
+                </MyButton>}
+        />
     );
 }
 
@@ -143,11 +135,9 @@ function StageCard({ stage, index }: { stage: ApplicationStage; index: number })
     }
 
     return (
-        <div className="flex items-start gap-3 rounded-lg border border-gray-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
+        <div className="flex items-start gap-3 rounded-lg border border-gray-200 bg-white p-4">
             {/* Sequence bubble */}
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-100 text-sm font-semibold text-primary-700">
-                {index + 1}
-            </div>
+            <span className="w-5 shrink-0 text-body font-medium text-neutral-500 tabular-nums">{index + 1}</span>
 
             <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
@@ -156,8 +146,8 @@ function StageCard({ stage, index }: { stage: ApplicationStage; index: number })
                         variant="outline"
                         className={
                             isPayment
-                                ? 'border-amber-200 bg-amber-50 text-amber-700'
-                                : 'border-blue-200 bg-blue-50 text-blue-700'
+                                ? 'border-warning-200 bg-warning-50 text-warning-700'
+                                : 'border-info-200 bg-info-50 text-info-700'
                         }
                     >
                         {isPayment ? (
@@ -170,7 +160,7 @@ function StageCard({ stage, index }: { stage: ApplicationStage; index: number })
                     {stage.is_first && (
                         <Badge
                             variant="outline"
-                            className="border-green-200 bg-green-50 text-green-700"
+                            className="border-success-200 bg-success-50 text-success-700"
                         >
                             {t('stageCard.first')}
                         </Badge>
@@ -178,7 +168,7 @@ function StageCard({ stage, index }: { stage: ApplicationStage; index: number })
                     {stage.is_last && (
                         <Badge
                             variant="outline"
-                            className="border-purple-200 bg-purple-50 text-purple-700"
+                            className="border-neutral-200 bg-neutral-50 text-neutral-700"
                         >
                             {t('stageCard.last')}
                         </Badge>
@@ -369,7 +359,7 @@ function AddStageDialog({
                 {/* Stage Name */}
                 <div className="space-y-1.5">
                     <Label htmlFor="stage_name">
-                        {t('dialog.stageName.label')} <span className="text-red-500">*</span>
+                        {t('dialog.stageName.label')}<span className="ms-0.5 text-danger-600">*</span>
                     </Label>
                     <Input
                         id="stage_name"
@@ -383,7 +373,7 @@ function AddStageDialog({
                 <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-1.5">
                         <Label htmlFor="stage_type">
-                            {t('dialog.stageType.label')} <span className="text-red-500">*</span>
+                            {t('dialog.stageType.label')}<span className="ms-0.5 text-danger-600">*</span>
                         </Label>
                         <Select
                             value={form.type}
@@ -409,7 +399,7 @@ function AddStageDialog({
 
                     <div className="space-y-1.5">
                         <Label htmlFor="sequence">
-                            {t('dialog.sequence.label')} <span className="text-red-500">*</span>
+                            {t('dialog.sequence.label')}<span className="ms-0.5 text-danger-600">*</span>
                         </Label>
                         <Input
                             id="sequence"
@@ -426,7 +416,7 @@ function AddStageDialog({
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                     <div className="space-y-1.5">
                         <Label htmlFor="stage_type">
-                            {t('dialog.stageType.label')} <span className="text-red-500">*</span>
+                            {t('dialog.stageType.label')}<span className="ms-0.5 text-danger-600">*</span>
                         </Label>
                         <Select
                             value={form.type}
@@ -452,8 +442,8 @@ function AddStageDialog({
 
                     <div className="space-y-1.5">
                         <Label htmlFor="workflow_type">
-                            {t('dialog.workflowType.label')}{' '}
-                            <span className="text-red-500">*</span>
+                            {t('dialog.workflowType.label')}
+                            <span className="ms-0.5 text-danger-600">*</span>
                         </Label>
                         <Select
                             value={form.workflow_type}
@@ -465,15 +455,15 @@ function AddStageDialog({
                                 <SelectValue placeholder={t('dialog.workflowType.placeholder')} />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="APPLICATION">APPLICATION</SelectItem>
-                                <SelectItem value="ADMISSION">ADMISSION</SelectItem>
+                                <SelectItem value="APPLICATION">Application</SelectItem>
+                                <SelectItem value="ADMISSION">Admission</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
 
                     <div className="space-y-1.5">
                         <Label htmlFor="sequence">
-                            {t('dialog.sequence.label')} <span className="text-red-500">*</span>
+                            {t('dialog.sequence.label')}<span className="ms-0.5 text-danger-600">*</span>
                         </Label>
                         <Input
                             id="sequence"
@@ -485,32 +475,32 @@ function AddStageDialog({
                         />
                     </div>
                 </div>
-                <div className="flex items-center justify-between rounded-lg border border-gray-200 p-3">
+                <div className="flex items-center justify-between border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                     <span className="text-sm font-medium text-gray-700">
                         {t('dialog.lastStage')}
                     </span>
-                    <Switch checked={form.is_last} onCheckedChange={(v) => update('is_last', v)} />
+                    <Switch aria-label={t('dialog.lastStage')} checked={form.is_last} onCheckedChange={(v) => update('is_last', v)} />
                 </div>
 
                 {/* Payment-specific fields */}
                 {form.type === 'PAYMENT' && (
                     <div className="space-y-4 rounded-lg border p-4">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">
+                        <p className="text-caption font-medium text-warning-700">
                             {t('dialog.paymentSection.heading')}
                         </p>
 
                         {/* Payment Option */}
                         <div className="space-y-1.5">
                             <Label htmlFor="payment_option">
-                                {t('dialog.paymentSection.paymentOption.label')}{' '}
-                                <span className="text-red-500">*</span>
+                                {t('dialog.paymentSection.paymentOption.label')}
+                                <span className="ms-0.5 text-danger-600">*</span>
                             </Label>
                             {isLoadingPaymentOptions ? (
-                                <p className="text-sm text-gray-400">
+                                <p className="text-sm text-neutral-500">
                                     {t('dialog.paymentSection.paymentOption.loading')}
                                 </p>
                             ) : paymentOptions.length === 0 ? (
-                                <p className="text-sm text-amber-700">
+                                <p className="text-sm text-warning-700">
                                     {t('dialog.paymentSection.paymentOption.empty')}
                                 </p>
                             ) : (
@@ -568,15 +558,15 @@ function AddStageDialog({
                                     <img
                                         src={qrPreviewUrl}
                                         alt={t('dialog.paymentSection.qrCode.previewAlt')}
-                                        className="h-32 w-32 rounded-lg border border-amber-200 bg-white object-contain p-1"
+                                        className="h-32 w-32 rounded-lg border border-warning-200 bg-white object-contain p-1"
                                     />
                                     {isUploadingQr && (
                                         <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-white/70">
-                                            <span className="size-5 animate-spin rounded-full border-2 border-amber-500 border-t-transparent" />
+                                            <span className="size-5 animate-spin rounded-full border-2 border-warning-500 border-t-transparent" />
                                         </div>
                                     )}
                                     {!isUploadingQr && (
-                                        <button
+                                        <button title={actionName('clear')}
                                             type="button"
                                             onClick={() => {
                                                 setQrPreviewUrl('');
@@ -584,7 +574,7 @@ function AddStageDialog({
                                                 if (qrInputRef.current)
                                                     qrInputRef.current.value = '';
                                             }}
-                                            className="absolute -right-2 -top-2 flex size-5 items-center justify-center rounded-full bg-red-500 text-white shadow"
+                                            className="absolute -end-2 -top-2 flex size-5 items-center justify-center rounded-full bg-danger-500 text-white shadow"
                                         >
                                             <X className="size-3" />
                                         </button>
@@ -594,20 +584,19 @@ function AddStageDialog({
                                 <button
                                     type="button"
                                     onClick={() => qrInputRef.current?.click()}
-                                    className="flex w-full flex-col items-center gap-1.5 rounded-lg border-2 border-dashed border-amber-300 bg-white py-5 text-amber-600 transition hover:bg-amber-50"
+                                    className="flex w-full flex-col items-center gap-1.5 rounded-lg border border-dashed border-warning-300 bg-white py-5 text-warning-600 transition hover:bg-warning-50"
                                 >
                                     <UploadSimple className="size-6" />
                                     <span className="text-xs font-medium">
                                         {t('dialog.paymentSection.qrCode.uploadCta')}
                                     </span>
-                                    <span className="text-2xs text-amber-400">
+                                    <span className="text-2xs text-warning-400">
                                         {t('dialog.paymentSection.qrCode.uploadHint')}
                                     </span>
                                 </button>
                             )}
                             {form.payment_qr_code_file_id && (
-                                <p className="font-mono text-2xs text-green-600">
-                                    ✓{' '}
+                                <p className="font-mono text-2xs text-success-600">
                                     {t('dialog.paymentSection.qrCode.fileId', {
                                         fileId: form.payment_qr_code_file_id,
                                     })}
@@ -616,7 +605,7 @@ function AddStageDialog({
                         </div>
 
                         {/* UPI Details */}
-                        <div className="space-y-3 rounded-lg border border-amber-200 bg-white p-3">
+                        <div className="space-y-3 rounded-lg border border-warning-200 bg-white p-3">
                             <div className="space-y-1.5">
                                 <Label htmlFor="upi_vpa">
                                     {t('dialog.paymentSection.upi.vpaLabel')}
@@ -691,31 +680,19 @@ export default function ApplicationStageSettings() {
 
     return (
         <>
-            <Card>
-                <CardHeader>
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <CardTitle className="flex items-center gap-2 text-lg">
-                                <GraduationCap className="size-5 text-primary-500" />
-                                {t('main.title')}
-                            </CardTitle>
-                            <CardDescription className="mt-1">
-                                {t('main.description')}
-                            </CardDescription>
-                        </div>
-                        <MyButton
-                            buttonType="primary"
-                            scale="small"
-                            onClick={() => setDialogOpen(true)}
-                            disabled={isLoadingStages}
-                        >
-                            <Plus className="mr-1 size-3.5" />
-                            {t('main.addStage')}
-                        </MyButton>
-                    </div>
-                </CardHeader>
-
-                <CardContent>
+            <SectionCard
+                title={t('main.title')}
+                description={t('main.description')}
+                actions={<MyButton
+                        buttonType="primary"
+                        scale="small"
+                        onClick={() => setDialogOpen(true)}
+                        disabled={isLoadingStages}
+                    >
+                        <Plus className="size-3.5" />
+                        {t('main.addStage')}
+                    </MyButton>}
+            >
                     {isLoadingStages ? (
                         <div className="flex flex-col gap-3">
                             {[1, 2].map((i) => (
@@ -734,8 +711,7 @@ export default function ApplicationStageSettings() {
                             ))}
                         </div>
                     )}
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             <AddStageDialog
                 open={dialogOpen}

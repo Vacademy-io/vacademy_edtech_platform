@@ -34,7 +34,7 @@ export const AttendanceStatusCell = ({ status, t }: { status: string | null; t: 
         );
     }
     return (
-        <div className="flex items-center gap-2 text-gray-400">
+        <div className="flex items-center gap-2 text-neutral-500">
             <MinusCircle size={20} weight="fill" />
             <span>{t('unmarked')}</span>
         </div>

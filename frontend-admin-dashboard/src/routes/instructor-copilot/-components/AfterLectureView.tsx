@@ -17,8 +17,8 @@ export function AfterLectureView({ onBack, onViewLogs }: AfterLectureViewProps) 
             title: t('cards.logs.title'),
             description: t('cards.logs.description'),
             icon: ClockCounterClockwise,
-            color: 'text-blue-500',
-            bgColor: 'bg-blue-50 dark:bg-blue-900/20',
+            color: 'text-primary-600',
+            bgColor: 'bg-info-50',
             onClick: onViewLogs,
         },
         {
@@ -39,7 +39,7 @@ export function AfterLectureView({ onBack, onViewLogs }: AfterLectureViewProps) 
                     {t('backButton')}
                 </Button>
                 <div>
-                    <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
+                    <h2 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">
                         {t('heading')}
                     </h2>
                     <p className="text-sm text-slate-500">{t('subtitle')}</p>
@@ -49,7 +49,7 @@ export function AfterLectureView({ onBack, onViewLogs }: AfterLectureViewProps) 
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 {cards.map((card, index) => {
                     const Inner = (
-                        <Card className="h-full cursor-pointer transition-all hover:border-primary-500 hover:shadow-md">
+                        <Card className="h-full cursor-pointer transition-colors hover:border-primary-500">
                             <CardHeader>
                                 <div
                                     className={`mb-4 flex size-12 items-center justify-center rounded-lg ${card.bgColor}`}

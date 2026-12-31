@@ -128,7 +128,7 @@ export function OfflineAvailabilityDialog({
                                     <Label htmlFor="offline-inherit">
                                         {t('inheritDefault')}
                                     </Label>
-                                    <p className="text-caption text-neutral-400">
+                                    <p className="text-caption text-neutral-500">
                                         {t('inheritDescription')}
                                     </p>
                                 </div>
@@ -141,7 +141,7 @@ export function OfflineAvailabilityDialog({
                                 />
                                 <div>
                                     <Label htmlFor="offline-allow">{t('allow')}</Label>
-                                    <p className="text-caption text-neutral-400">
+                                    <p className="text-caption text-neutral-500">
                                         {t('allowDescription')}
                                     </p>
                                 </div>
@@ -154,7 +154,7 @@ export function OfflineAvailabilityDialog({
                                 />
                                 <div>
                                     <Label htmlFor="offline-block">{t('block')}</Label>
-                                    <p className="text-caption text-neutral-400">
+                                    <p className="text-caption text-neutral-500">
                                         {t('blockDescription')}
                                     </p>
                                 </div>

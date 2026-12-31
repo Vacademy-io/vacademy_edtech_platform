@@ -77,7 +77,7 @@ export function CampaignUsersPage() {
                     onClick={handleBack}
                     className="w-fit text-neutral-600 hover:text-neutral-900"
                 >
-                    <CaretLeft className="mr-1.5 size-4" />
+                    <CaretLeft className="size-4" />
                     {t('backButton', { audienceTermPlural })}
                 </Button>
                 {search.campaignId ? (

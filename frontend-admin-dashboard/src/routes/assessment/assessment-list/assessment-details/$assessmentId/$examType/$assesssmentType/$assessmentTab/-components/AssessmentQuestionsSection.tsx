@@ -9,18 +9,7 @@ import {
 import { AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import {
-    CheckCircle,
-    FileText,
-    Clock,
-    Gauge,
-    TrendDown,
-    Sigma,
-    Target,
-    Shuffle,
-    Medal,
-    ListChecks,
-} from '@phosphor-icons/react';
+import { CheckCircle, Clock, Target, Shuffle, Medal } from '@phosphor-icons/react';
 import { Section } from '@/types/assessments/assessment-data-type';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import {
@@ -63,6 +52,7 @@ import { AddEditCriteriaDialog } from '@/routes/assessment/create-assessment/$as
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { sanitizeRichHtml } from '@/lib/sanitize-html';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
 
 interface QuestionDuration {
     hrs: string;
@@ -110,44 +100,6 @@ const useAdaptiveMarking = (questionsForSection: QuestionData[]) => {
             };
         });
     }, [questionsForSection]);
-};
-
-const StatTile = ({
-    icon: Icon,
-    label,
-    value,
-    accent = 'primary',
-}: {
-    icon: React.ComponentType<{ className?: string }>;
-    label: string;
-    value: string | number;
-    accent?: 'primary' | 'rose' | 'amber' | 'emerald';
-}) => {
-    const accentMap = {
-        primary: 'bg-primary-50 text-primary-500',
-        rose: 'bg-rose-50 text-rose-500',
-        amber: 'bg-amber-50 text-amber-600',
-        emerald: 'bg-emerald-50 text-emerald-600',
-    } as const;
-    return (
-        <Card className="border-slate-200 shadow-sm">
-            <CardContent className="flex items-start gap-3 p-4">
-                <div
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${accentMap[accent]}`}
-                >
-                    <Icon className="h-4 w-4" />
-                </div>
-                <div className="flex min-w-0 flex-col">
-                    <p className="text-caption font-medium uppercase tracking-wider text-slate-500">
-                        {label}
-                    </p>
-                    <p className="truncate text-lg font-bold tabular-nums text-slate-900">
-                        {value}
-                    </p>
-                </div>
-            </CardContent>
-        </Card>
-    );
 };
 
 const FeatureBadge = ({
@@ -212,8 +164,7 @@ const SectionInfo = ({
                 <Card className="border-slate-200 shadow-sm">
                     <CardContent className="p-4">
                         <div className="mb-2 flex items-center gap-2">
-                            <FileText className="h-3.5 w-3.5 text-slate-500" />
-                            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                            <h4 className="text-caption font-medium text-slate-600">
                                 {t('sectionInfo.descriptionTitle')}
                             </h4>
                         </div>
@@ -228,40 +179,23 @@ const SectionInfo = ({
             )}
 
             {(showSectionDuration || examType !== 'SURVEY') && (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <StatStrip compact>
                     {showSectionDuration && (
-                        <StatTile
-                            icon={Clock}
+                        <Stat
                             label={t('stats.sectionDuration.label')}
                             value={t('stats.sectionDuration.value', { duration: section.duration })}
-                            accent="primary"
                         />
                     )}
                     {examType !== 'SURVEY' && (
-                        <StatTile
-                            icon={Gauge}
-                            label={t('stats.avgMarksPerQuestion')}
-                            value={avgMarks}
-                            accent="primary"
-                        />
+                        <Stat label={t('stats.avgMarksPerQuestion')} value={avgMarks} />
                     )}
                     {examType !== 'SURVEY' && (
-                        <StatTile
-                            icon={Sigma}
-                            label={t('stats.totalMarks')}
-                            value={totalMarks}
-                            accent="amber"
-                        />
+                        <Stat label={t('stats.totalMarks')} value={totalMarks} />
                     )}
                     {avgPenalty > 0 && (
-                        <StatTile
-                            icon={TrendDown}
-                            label={t('stats.negativeMarking')}
-                            value={avgPenalty}
-                            accent="rose"
-                        />
+                        <Stat label={t('stats.negativeMarking')} value={avgPenalty} />
                     )}
-                </div>
+                </StatStrip>
             )}
 
             {(section.partial_marking ||
@@ -390,8 +324,7 @@ const QuestionsTable = ({
     return (
         <div>
             <div className="mb-3 flex items-center gap-2">
-                <ListChecks className="h-4 w-4 text-slate-500" />
-                <h3 className="text-sm font-semibold text-slate-900">
+                <h3 className="text-body font-semibold text-neutral-900">
                     {examType === 'SURVEY'
                         ? t('table.heading.survey')
                         : t('table.heading.adaptiveMarking')}
@@ -408,33 +341,33 @@ const QuestionsTable = ({
                     <Table>
                         <TableHeader className="bg-slate-50">
                             <TableRow className="border-b border-slate-200 hover:bg-slate-50">
-                                <TableHead className="w-16 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                                <TableHead className="w-16 text-caption font-medium text-slate-600">
                                     {t('table.columns.index')}
                                 </TableHead>
-                                <TableHead className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                                <TableHead className="text-caption font-medium text-slate-600">
                                     {t('table.columns.question')}
                                 </TableHead>
-                                <TableHead className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                                <TableHead className="text-caption font-medium text-slate-600">
                                     {t('table.columns.type')}
                                 </TableHead>
                                 {examType !== 'SURVEY' && (
-                                    <TableHead className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                                    <TableHead className="text-caption font-medium text-slate-600">
                                         {t('table.columns.marks')}
                                     </TableHead>
                                 )}
                                 {examType !== 'SURVEY' && (
-                                    <TableHead className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                                    <TableHead className="text-caption font-medium text-slate-600">
                                         {t('table.columns.penalty')}
                                     </TableHead>
                                 )}
                                 {examType !== 'SURVEY' && (
-                                    <TableHead className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                                    <TableHead className="text-caption font-medium text-slate-600">
                                         {t('table.columns.criteria')}
                                     </TableHead>
                                 )}
                                 {assessmentDetails[1]?.saved_data?.duration_distribution ===
                                     'QUESTION' && (
-                                    <TableHead className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                                    <TableHead className="text-caption font-medium text-slate-600">
                                         {t('table.columns.time')}
                                     </TableHead>
                                 )}
@@ -448,9 +381,9 @@ const QuestionsTable = ({
                                         className="border-b border-slate-100 transition-colors hover:bg-primary-50/30"
                                     >
                                         <TableCell className="align-top">
-                                            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-50 text-xs font-semibold text-primary-600">
+                                            <span className="text-body font-medium tabular-nums text-neutral-500">
                                                 {index + 1}
-                                            </div>
+                                            </span>
                                         </TableCell>
                                         <TableCell className="max-w-md align-top text-sm text-slate-900">
                                             <TipTapEditor
@@ -516,7 +449,7 @@ const QuestionsTable = ({
                                                         }}
                                                     />
                                                 ) : (
-                                                    <span className="text-xs italic text-slate-400">
+                                                    <span className="text-xs italic text-neutral-500">
                                                         {t('table.criteriaNotSet')}
                                                     </span>
                                                 )}
@@ -602,18 +535,16 @@ const AssessmentQuestionsSection = ({ section, index }: { section: Section; inde
         <AccordionItem
             value={`section-${index}`}
             key={index}
-            className="mb-3 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm last:mb-0"
+            className="mb-3 overflow-hidden rounded-xl border border-slate-200 bg-white last:mb-0"
         >
             <AccordionTrigger className="px-5 py-4 hover:no-underline [&[data-state=open]]:border-b [&[data-state=open]]:border-slate-100">
                 <div className="flex w-full items-center justify-between gap-4">
                     <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-sm font-bold text-primary-600">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-sm font-semibold text-primary-600">
                             {index + 1}
                         </div>
                         <div className="flex min-w-0 flex-col items-start">
-                            <h3 className="truncate text-base font-semibold text-slate-900">
-                                {section.name}
-                            </h3>
+                            <h3 className="truncate text-title text-neutral-900">{section.name}</h3>
                             <p className="text-xs text-slate-500">
                                 {t('accordion.questionCount', { count: counts.totalQuestions })}
                             </p>
@@ -631,12 +562,12 @@ const AssessmentQuestionsSection = ({ section, index }: { section: Section; inde
                         {counts.MCQM > 0 && (
                             <Badge
                                 variant="secondary"
-                                className="bg-violet-50 font-medium text-violet-700 hover:bg-violet-50"
+                                className="bg-primary-50 font-medium text-primary-700 hover:bg-primary-50"
                             >
                                 {t('accordion.mcqMultiple', { count: counts.MCQM })}
                             </Badge>
                         )}
-                        <Badge className="bg-primary-500 font-semibold tabular-nums text-white hover:bg-primary-500">
+                        <Badge className="bg-primary-500 font-semibold tabular-nums text-primary-foreground hover:bg-primary-500">
                             {t('accordion.total', { count: counts.totalQuestions })}
                         </Badge>
                     </div>
@@ -656,12 +587,9 @@ const AssessmentQuestionsSection = ({ section, index }: { section: Section; inde
                 />
                 {adaptiveMarking.length > 0 && examType !== 'SURVEY' && (
                     <div className="flex items-center justify-end">
-                        <div className="flex items-center gap-2 rounded-lg border border-primary-200 bg-primary-50 px-4 py-2">
-                            <Sigma className="h-4 w-4 text-primary-600" />
-                            <span className="text-xs font-medium uppercase tracking-wider text-primary-700">
-                                {t('sectionTotal')}
-                            </span>
-                            <span className="text-lg font-bold tabular-nums text-primary-700">
+                        <div className="flex items-baseline gap-2">
+                            <span className="text-body text-neutral-600">{t('sectionTotal')}</span>
+                            <span className="text-title tabular-nums text-neutral-900">
                                 {calculateTotalMarks(adaptiveMarking)}
                             </span>
                         </div>

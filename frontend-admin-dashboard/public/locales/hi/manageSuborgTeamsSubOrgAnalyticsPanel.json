@@ -133,7 +133,8 @@
         "preview": "पूर्वावलोकन",
         "downloadTitle": "इनवॉइस PDF डाउनलोड करें",
         "save": "सहेजें",
-        "noPdf": "कोई PDF नहीं"
+        "noPdf": "कोई PDF नहीं",
+        "moreAria": "इनवॉइस {{number}} के और विकल्प"
     },
     "teamTab": {
         "heading": "टीम के सदस्य"

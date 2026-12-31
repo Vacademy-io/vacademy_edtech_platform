@@ -5,8 +5,8 @@
         "noCounsellorActivity": "No counsellor call activity in this range."
     },
     "deployPending": {
-        "title": "Calling reports aren't available on this server yet",
-        "description": "The reporting endpoints haven't been deployed to this environment. Check back after the next backend release."
+        "title": "Calling reports are not available yet",
+        "description": "They are not switched on for your institute yet. Please check again later."
     },
     "error": {
         "loadFailed": "Couldn't load this report.",

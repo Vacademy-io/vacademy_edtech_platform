@@ -28,6 +28,7 @@ import {
 import { InvitePickerDropdown } from '@/routes/manage-students/students-list/-components/enroll-bulk/components/InvitePickerDropdown';
 import { useResolvedInviteDetails } from '@/routes/manage-students/students-list/-hooks/useResolvedInviteDetails';
 import { cn } from '@/lib/utils';
+import { Segmented } from '@/components/design-system/segmented';
 
 // ─── Draft state ─────────────────────────────────────────────────────────────
 
@@ -375,34 +376,21 @@ export function InvoiceProductLinkField({
                 <p className="text-body font-semibold text-neutral-700">
                     {t('productLink.heading', { defaultValue: 'Product (optional)' })}
                 </p>
-                <div className="flex flex-wrap gap-1 rounded-lg bg-neutral-100 p-1">
-                    {modes.map((m) => (
-                        <button
-                            key={m.mode}
-                            type="button"
-                            onClick={() =>
-                                onChange({
-                                    ...EMPTY_PRODUCT_LINK,
-                                    mode: m.mode,
-                                })
-                            }
-                            className={cn(
-                                'rounded-md px-2.5 py-1 text-caption font-medium transition-colors',
-                                value.mode === m.mode
-                                    ? 'bg-white text-primary-600 shadow-sm'
-                                    : 'text-neutral-600 hover:text-neutral-800'
-                            )}
-                        >
-                            {m.label}
-                        </button>
-                    ))}
-                </div>
+                <Segmented
+                    size="small"
+                    value={value.mode}
+                    onChange={(value) => onChange({
+                        ...EMPTY_PRODUCT_LINK,
+                        mode: value,
+                    })}
+                    options={modes.map((m) => ({ value: m.mode, label: m.label }))}
+                />
             </div>
 
             {value.mode === 'RENEWAL' && (
                 <div className="space-y-3">
                     <div className="flex flex-col gap-1">
-                        <label className="text-caption text-neutral-600">
+                        <label className="text-caption font-medium text-neutral-600">
                             {t('productLink.membershipLabel', { defaultValue: 'Membership to renew' })}
                         </label>
                         <Select
@@ -410,7 +398,7 @@ export function InvoiceProductLinkField({
                             onValueChange={(id) => set({ userPlanId: id })}
                             disabled={plansLoading}
                         >
-                            <SelectTrigger>
+                            <SelectTrigger aria-label={t('productLink.membershipLabel', { defaultValue: 'Membership to renew' })}>
                                 <SelectValue
                                     placeholder={
                                         plansLoading
@@ -435,7 +423,7 @@ export function InvoiceProductLinkField({
                                     </SelectItem>
                                 ))}
                                 {!plansLoading && plans.length === 0 && (
-                                    <div className="px-3 py-2 text-xs text-neutral-400">
+                                    <div className="px-3 py-2 text-xs text-neutral-500">
                                         {t('productLink.noMemberships', {
                                             defaultValue: 'This learner has no membership to renew',
                                         })}
@@ -480,7 +468,7 @@ export function InvoiceProductLinkField({
             {value.mode === 'NEW_ENROLLMENT' && (
                 <div className="space-y-3">
                     <div className="flex flex-col gap-1">
-                        <label className="text-caption text-neutral-600">{courseTerm}</label>
+                        <label className="text-caption font-medium text-neutral-600">{courseTerm}</label>
                         <SearchableSelect
                             options={courseOptions.map((c) => ({
                                 value: c.id,
@@ -527,7 +515,7 @@ export function InvoiceProductLinkField({
                                 />
                             </div>
                             <div className="flex flex-col gap-1">
-                                <label className="text-caption text-neutral-600">
+                                <label className="text-caption font-medium text-neutral-600">
                                     {t('productLink.planLabel', { defaultValue: 'Plan' })}
                                 </label>
                                 <Select
@@ -535,7 +523,7 @@ export function InvoiceProductLinkField({
                                     onValueChange={(id) => set({ planId: id })}
                                     disabled={resolving || paymentPlans.length === 0}
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label={t('productLink.planLabel', { defaultValue: 'Plan' })}>
                                         <SelectValue
                                             placeholder={
                                                 resolving
@@ -771,7 +759,7 @@ export function InvoiceProductLinkStatus({
     return (
         <div className="mt-0.5 flex flex-col gap-0.5 text-xs">
             <div className="flex flex-wrap items-center gap-x-1.5">
-                <span className="inline-flex shrink-0 items-center rounded border border-primary-200 bg-primary-50 px-1.5 py-0.5 text-2xs font-medium text-primary-700">
+                <span className="inline-flex shrink-0 items-center rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                     {link.type === 'RENEWAL'
                         ? t('productLink.status.renewalChip', { defaultValue: 'Renewal' })
                         : t('productLink.status.enrolmentChip', { defaultValue: 'Enrolment' })}

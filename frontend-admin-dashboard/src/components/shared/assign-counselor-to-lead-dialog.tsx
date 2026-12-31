@@ -7,15 +7,16 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { MyButton } from '@/components/design-system/button';
 import { toast } from 'sonner';
 import { useLeadCounsellorOptions } from '@/hooks/use-lead-counsellor-options';
-import { X } from 'lucide-react';
+import { X } from '@phosphor-icons/react';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { ASSIGN_COUNSELOR_TO_LEAD } from '@/constants/urls';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { actionName } from '@/lib/action-names';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface AssignCounselorToLeadDialogProps {
     open: boolean;
@@ -92,7 +93,7 @@ export const AssignCounselorToLeadDialog = ({
         mutationFn: () =>
             assignCounselorToLead(userId, instituteId, selectedCounselor!.id, selectedCounselor!.full_name),
         onSuccess: () => {
-            toast.success('Counselor assigned successfully');
+            toast.success('Counselor assigned');
             invalidateAll();
             onSuccess?.(selectedCounselor!.id, selectedCounselor!.full_name);
             handleClose();
@@ -135,15 +136,17 @@ export const AssignCounselorToLeadDialog = ({
                     {!selectedCounselor ? (
                         <div>
                             <Label htmlFor="counselorSearch">Search Counselor</Label>
-                            <Input
+                            <SearchField
                                 id="counselorSearch"
+                                name="counselor-search-nofill"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
+                                onClear={() => setSearchQuery('')}
                                 placeholder="Type to search by name..."
-                                className="mt-1"
                                 autoComplete="new-password"
-                                name="counselor-search-nofill"
                                 autoFocus
+                                fill
+                                className="mt-1"
                             />
                             {isLoading && (
                                 <p className="mt-2 text-sm text-gray-500">Loading counsellors...</p>
@@ -174,7 +177,7 @@ export const AssignCounselorToLeadDialog = ({
                             <Label>Selected Counselor</Label>
                             <div className="mt-1 flex items-center justify-between rounded-md border bg-gray-50 p-3">
                                 <div className="font-medium">{selectedCounselor.full_name}</div>
-                                <button
+                                <button title={actionName('remove')}
                                     type="button"
                                     onClick={() => setSelectedCounselor(null)}
                                     className="text-gray-400 hover:text-gray-600"
@@ -186,7 +189,7 @@ export const AssignCounselorToLeadDialog = ({
                     )}
                 </div>
 
-                <DialogFooter className="flex-wrap gap-2 sm:justify-between">
+                <DialogFooter className="flex-wrap sm:justify-between">
                     <MyButton
                         buttonType="text"
                         className="text-danger-600 hover:bg-danger-50"

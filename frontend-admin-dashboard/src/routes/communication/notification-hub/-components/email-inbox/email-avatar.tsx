@@ -45,7 +45,7 @@ export function EmailAvatar({
             className={cn(
                 'flex shrink-0 select-none items-center justify-center rounded-full font-medium',
                 size === 'sm' ? 'size-8 text-xs' : 'size-10 text-sm',
-                outgoing ? 'bg-primary-100 text-primary-600' : toneFor(seed.toLowerCase())
+                outgoing ? 'bg-primary-50 text-primary-700' : toneFor(seed.toLowerCase())
             )}
         >
             {getInitials(label)}

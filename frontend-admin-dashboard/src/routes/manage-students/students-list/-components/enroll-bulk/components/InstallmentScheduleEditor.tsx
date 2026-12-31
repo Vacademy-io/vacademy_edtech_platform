@@ -15,6 +15,14 @@ import {
     type ScheduleError,
     type SchedulePart,
 } from '@/routes/manage-students/students-list/-utils/installment-schedule';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 interface Props {
     schedule: InstallmentSchedule;
@@ -131,10 +139,11 @@ export const InstallmentScheduleEditor = ({
         <div className="mb-3 rounded-md border border-neutral-200 bg-white p-2.5">
             <div className="mb-2 flex flex-wrap items-end gap-3">
                 <div>
-                    <label className="block text-2xs text-neutral-500">
+                    <label className="block text-caption font-medium text-neutral-600">
                         {t('schedule.countLabel')}
                     </label>
                     <input
+                        aria-label={t('schedule.countLabel')}
                         type="number"
                         min={1}
                         max={max}
@@ -153,6 +162,7 @@ export const InstallmentScheduleEditor = ({
                     </label>
                     <div className="flex items-center gap-1">
                         <input
+                            aria-label={t('schedule.everyLabel')}
                             type="number"
                             min={1}
                             value={value}
@@ -186,10 +196,11 @@ export const InstallmentScheduleEditor = ({
                     </div>
                 </div>
                 <div>
-                    <label className="block text-2xs text-neutral-500">
+                    <label className="block text-caption font-medium text-neutral-600">
                         {t('schedule.firstDueLabel')}
                     </label>
                     <input
+                        aria-label={t('schedule.firstDueLabel')}
                         type="date"
                         value={schedule.first_due_date ?? ''}
                         onChange={(e) => applyRule({ first_due_date: e.target.value || null })}
@@ -212,34 +223,32 @@ export const InstallmentScheduleEditor = ({
             )}
 
             {rows.length > 0 && (
-                <div className="max-h-64 overflow-y-auto rounded border border-neutral-100">
-                    <table className="w-full text-start text-2xs">
-                        <thead className="sticky top-0 bg-neutral-50 text-2xs uppercase text-neutral-500">
-                            <tr>
-                                <th className="px-2 py-1 font-medium">{t('table.index')}</th>
-                                <th className="px-2 py-1 font-medium">{t('table.dueDate')}</th>
-                                <th className="px-2 py-1 text-end font-medium">
-                                    {t('table.amount')}
-                                </th>
+                <div className="max-h-64 overflow-y-auto rounded-xl border border-neutral-200">
+                    <Table bare compact>
+                        <TableHeader className="sticky top-0 bg-neutral-50 shadow-baseline">
+                            <TableRow>
+                                <TableHead>{t('table.index')}</TableHead>
+                                <TableHead>{t('table.dueDate')}</TableHead>
+                                <TableHead className="text-end">{t('table.amount')}</TableHead>
                                 {discountActive && (
                                     <>
-                                        <th className="px-2 py-1 text-end font-medium">
+                                        <TableHead className="text-end">
                                             {t('schedule.discountColumn')}
-                                        </th>
-                                        <th className="px-2 py-1 text-end font-medium">
+                                        </TableHead>
+                                        <TableHead className="text-end">
                                             {t('schedule.toPay')}
-                                        </th>
+                                        </TableHead>
                                     </>
                                 )}
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-neutral-100">
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {rows.map((row, k) => {
                                 const gross = row.amount ?? generated[k]?.amount ?? 0;
                                 return (
-                                    <tr key={k}>
-                                        <td className="px-2 py-1 align-middle">{k + 1}</td>
-                                        <td className="px-2 py-1 align-middle">
+                                    <TableRow key={k}>
+                                        <TableCell>{k + 1}</TableCell>
+                                        <TableCell>
                                             <input
                                                 type="date"
                                                 value={row.due_date}
@@ -248,8 +257,8 @@ export const InstallmentScheduleEditor = ({
                                                 }
                                                 className={`${inputClass} w-32`}
                                             />
-                                        </td>
-                                        <td className="px-2 py-1 text-end align-middle">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             {amountsEditable ? (
                                                 <input
                                                     type="number"
@@ -271,10 +280,10 @@ export const InstallmentScheduleEditor = ({
                                                     {formatInr(gross)}
                                                 </span>
                                             )}
-                                        </td>
+                                        </TableCell>
                                         {discountActive && (
                                             <>
-                                                <td className="px-2 py-1 text-end align-middle tabular-nums">
+                                                <TableCell className="text-end">
                                                     {split === 'CUSTOM' ? (
                                                         <input
                                                             type="number"
@@ -305,8 +314,8 @@ export const InstallmentScheduleEditor = ({
                                                                 : '—'}
                                                         </span>
                                                     )}
-                                                </td>
-                                                <td className="px-2 py-1 text-end align-middle">
+                                                </TableCell>
+                                                <TableCell className="text-end">
                                                     {amountsEditable ? (
                                                         <input
                                                             key={`pay-${k}-${toPayOf(k)}`}
@@ -338,14 +347,14 @@ export const InstallmentScheduleEditor = ({
                                                             {formatInr(toPayOf(k))}
                                                         </span>
                                                     )}
-                                                </td>
+                                                </TableCell>
                                             </>
                                         )}
-                                    </tr>
+                                    </TableRow>
                                 );
                             })}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
                 </div>
             )}
 

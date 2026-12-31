@@ -146,7 +146,7 @@ export default function DraftSessionCard({
                                 layoutVariant="icon"
                                 aria-label={t('viewDetails')}
                             >
-                                <DotsThree size={20} weight="bold" />
+                                <DotsThree size={20} />
                             </MyButton>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-56">
@@ -206,25 +206,21 @@ export default function DraftSessionCard({
             <SessionMetaRow>
                 <SessionMetaItem
                     icon={<CalendarBlank size={16} />}
-                    tone="primary"
                     label={tCard('meta.date')}
                     value={displayDate ?? t('notAvailable')}
                 />
                 <SessionMetaItem
                     icon={<Clock size={16} />}
-                    tone="info"
                     label={tCard('meta.time')}
                     value={displayTime ?? t('notAvailable')}
                 />
                 <SessionMetaItem
                     icon={<SignIn size={16} />}
-                    tone="danger"
                     label={tCard('meta.lastEntry')}
                     value={displayLastEntry ?? t('notAvailable')}
                 />
                 <SessionMetaItem
                     icon={<VideoCamera size={16} />}
-                    tone="warning"
                     label={tCard('meta.meetingType')}
                     value={<span className="capitalize">{session.recurrence_type}</span>}
                 />
@@ -260,11 +256,11 @@ export default function DraftSessionCard({
                         <MyButton
                             type="button"
                             scale="medium"
-                            buttonType="primary"
+                            buttonType="secondary"
                             className="w-full sm:w-auto sm:!min-w-0 sm:px-5"
                             onClick={handleEditSession}
                         >
-                            <PencilSimple size={16} className="mr-2" />
+                            <PencilSimple size={16} />
                             {t('editLiveSession')}
                         </MyButton>
                     )}

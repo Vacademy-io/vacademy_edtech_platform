@@ -113,7 +113,7 @@ export function CompanionLessonsDialog({
                                                         })
                                                     }
                                                 >
-                                                    <Eye className="me-1 size-4" />
+                                                    <Eye className="size-4" />
                                                     {t('lessons.preview')}
                                                 </MyButton>
                                             </div>

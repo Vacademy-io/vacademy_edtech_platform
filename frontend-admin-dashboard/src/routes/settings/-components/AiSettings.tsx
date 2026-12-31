@@ -1,7 +1,6 @@
 import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import {
@@ -14,23 +13,13 @@ import {
 import { MyButton } from '@/components/design-system/button';
 
 import {
-    Sparkle,
+    CircleNotch,
     FloppyDisk,
-    ShieldCheck,
-    Trash,
-    Plus,
     Info,
-    FilmStrip,
-    ChartLineUp,
-    Palette,
+    Plus,
+    ShieldCheck,
     TextT,
-    BookOpen,
-    Student,
-    Books,
-    Article,
-    Gauge,
-    SealCheck,
-    Brain,
+    Trash,
 } from '@phosphor-icons/react';
 import {
     SettingsPageShell,
@@ -136,6 +125,11 @@ import { AiInsightsSettingsSection } from './AiInsightsSettingsSection';
 import { CourseKnowledgeSettingsSection } from './CourseKnowledgeSettingsSection';
 import { useCourseKnowledgeStatus } from '@/services/course-knowledge-settings';
 import { noAutofillProps } from '@/lib/no-autofill';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { Segmented } from '@/components/design-system/segmented';
+import { actionName } from '@/lib/action-names';
+import { formatDate } from '@/lib/formatters';
 
 const LIMITS_SECTION_ID = 'grp-limits';
 /**
@@ -168,29 +162,28 @@ const getAiSettingsSections = (
 ): SettingsSectionGroup[] => [
     {
         sections: [
-            { id: 'grp-providers', label: t('sections.providers'), icon: Sparkle },
-            { id: 'grp-course-ai', label: t('sections.courseAi'), icon: BookOpen },
+            { id: 'grp-providers', label: t('sections.providers') },
+            { id: 'grp-course-ai', label: t('sections.courseAi') },
             ...(showCourseKnowledge
                 ? [
                       {
                           id: COURSE_KNOWLEDGE_SECTION_ID,
                           label: t('sections.courseKnowledge'),
-                          icon: Brain,
                       },
                   ]
                 : []),
-            { id: 'grp-student-ai', label: t('sections.studentAi'), icon: Student },
-            { id: 'grp-learner-insights', label: t('sections.learnerInsights'), icon: ChartLineUp },
-            { id: 'grp-knowledge', label: t('sections.knowledgeBase'), icon: Books },
-            { id: 'grp-prompt', label: t('sections.coursePrompt'), icon: Article },
-            { id: 'grp-video', label: t('sections.video'), icon: FilmStrip },
-            { id: 'grp-usage', label: t('sections.usage'), icon: ChartLineUp },
+            { id: 'grp-student-ai', label: t('sections.studentAi') },
+            { id: 'grp-learner-insights', label: t('sections.learnerInsights') },
+            { id: 'grp-knowledge', label: t('sections.knowledgeBase') },
+            { id: 'grp-prompt', label: t('sections.coursePrompt') },
+            { id: 'grp-video', label: t('sections.video') },
+            { id: 'grp-usage', label: t('sections.usage') },
             // Usage limits are admin-only (the API re-checks the role).
             ...(showLimits
-                ? [{ id: LIMITS_SECTION_ID, label: t('sections.limits'), icon: Gauge }]
+                ? [{ id: LIMITS_SECTION_ID, label: t('sections.limits') }]
                 : []),
             ...(showPlan
-                ? [{ id: PLAN_SECTION_ID, label: planLabel ?? t('sections.plan'), icon: SealCheck }]
+                ? [{ id: PLAN_SECTION_ID, label: planLabel ?? t('sections.plan') }]
                 : []),
         ],
     },
@@ -652,10 +645,8 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
 
     if (isLoading) {
         return (
-            <div className={isTab ? 'p-0' : 'p-6'}>
-                <div className="flex h-64 items-center justify-center">
-                    <div className="size-8 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600"></div>
-                </div>
+            <div className="flex h-64 items-center justify-center">
+                <CircleNotch className="size-6 animate-spin text-neutral-400" />
             </div>
         );
     }
@@ -682,21 +673,11 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
             >
                 <section id="grp-providers" className="space-y-6">
                     {/* AI Configuration Card */}
-                    <Card className="border-indigo-100 shadow-sm">
-                        <CardHeader className="border-b border-indigo-50 bg-indigo-50/30">
-                            <div className="flex items-center gap-2">
-                                <div className="rounded-lg bg-indigo-500 p-2 text-white">
-                                    <Sparkle className="size-5" />
-                                </div>
-                                <div>
-                                    <CardTitle className="text-xl">
-                                        {t('providers.cardTitle')}
-                                    </CardTitle>
-                                    <CardDescription>{t('providers.cardDescription')}</CardDescription>
-                                </div>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="space-y-6 pt-6">
+                    <SectionCard
+                        title={t('providers.cardTitle')}
+                        description={t('providers.cardDescription')}
+                        bodyClassName="space-y-6"
+                    >
                             <div className="grid gap-6 md:grid-cols-2">
                                 <div className="space-y-2">
                                     <Label
@@ -704,11 +685,11 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                         className="flex items-center gap-2 text-sm font-medium"
                                     >
                                         {t('providers.openrouterLabel')}
-                                        <ShieldCheck className="size-3.5 text-green-500" />
-                                        <button
+                                        <ShieldCheck className="size-3.5 text-success-500" />
+                                        <button title={actionName('info')}
                                             type="button"
                                             onClick={() => setShowKeysInfo(true)}
-                                            className="text-indigo-500 hover:text-indigo-700"
+                                            className="text-primary-600 hover:text-primary-700"
                                         >
                                             <Info className="size-4" />
                                         </button>
@@ -721,7 +702,7 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                             value={openaiKey}
                                             onChange={(e) => setOpenaiKey(e.target.value)}
                                             placeholder={t('providers.openrouterPlaceholder')}
-                                            className="border-indigo-100 focus:border-indigo-300 focus:ring-indigo-100"
+                                            className=""
                                             disabled={keysStatus.hasOpenAI}
                                         />
                                         <Button
@@ -730,18 +711,18 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                             size="default"
                                             onClick={() => handlePartialSave('openai')}
                                             disabled={!openaiKey || keysStatus.hasOpenAI}
-                                            className="border-indigo-100 text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700"
+                                            className=""
                                         >
-                                            <Plus className="mr-1 size-4" />
+                                            <Plus className="size-4" />
                                             {t('providers.addButton')}
                                         </Button>
                                         {keysStatus.hasOpenAI && (
-                                            <Button
+                                            <Button title={actionName('delete')}
                                                 type="button"
                                                 variant="outline"
                                                 size="default"
                                                 onClick={() => handleDeleteKey('openai')}
-                                                className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
+                                                className="border-danger-200 text-danger-600 hover:bg-danger-50 hover:text-danger-700"
                                             >
                                                 <Trash className="size-4" />
                                             </Button>
@@ -759,7 +740,7 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                         className="flex items-center gap-2 text-sm font-medium"
                                     >
                                         {t('providers.geminiLabel')}
-                                        <ShieldCheck className="size-3.5 text-green-500" />
+                                        <ShieldCheck className="size-3.5 text-success-500" />
                                     </Label>
                                     <div className="flex gap-2">
                                         <Input
@@ -769,7 +750,7 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                             value={geminiKey}
                                             onChange={(e) => setGeminiKey(e.target.value)}
                                             placeholder={t('providers.geminiPlaceholder')}
-                                            className="border-indigo-100 focus:border-indigo-300 focus:ring-indigo-100"
+                                            className=""
                                             disabled={keysStatus.hasGemini}
                                         />
                                         <Button
@@ -778,18 +759,18 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                             size="default"
                                             onClick={() => handlePartialSave('gemini')}
                                             disabled={!geminiKey || keysStatus.hasGemini}
-                                            className="border-indigo-100 text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700"
+                                            className=""
                                         >
-                                            <Plus className="mr-1 size-4" />
+                                            <Plus className="size-4" />
                                             {t('providers.addButton')}
                                         </Button>
                                         {keysStatus.hasGemini && (
-                                            <Button
+                                            <Button title={actionName('delete')}
                                                 type="button"
                                                 variant="outline"
                                                 size="default"
                                                 onClick={() => handleDeleteKey('gemini')}
-                                                className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
+                                                className="border-danger-200 text-danger-600 hover:bg-danger-50 hover:text-danger-700"
                                             >
                                                 <Trash className="size-4" />
                                             </Button>
@@ -810,11 +791,11 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                         buttonType="secondary"
                                         onClick={handleDelete}
                                         disabled={isDeleting}
-                                        className="border-red-200 text-red-600 hover:bg-red-50"
+                                        className="border-danger-200 text-danger-600 hover:bg-danger-50"
                                     >
                                         {isDeleting ? (
                                             <>
-                                                <span className="mr-2 size-4 animate-spin rounded-full border-2 border-red-600 border-t-transparent"></span>
+                                                <span className="me-2 size-4 animate-spin rounded-full border-2 border-danger-600 border-t-transparent"></span>
                                                 {t('providers.deletingButton')}
                                             </>
                                         ) : (
@@ -829,13 +810,13 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
 
                             <div className="space-y-4">
                                 <div className="max-w-sm space-y-2">
-                                    <Label htmlFor="defaultModel" className="text-sm font-medium">
+                                    <Label htmlFor="defaultModel">
                                         {t('providers.defaultModelLabel')}
                                     </Label>
                                     <Select value={defaultModel} onValueChange={setDefaultModel}>
                                         <SelectTrigger
                                             id="defaultModel"
-                                            className="border-indigo-100 focus:border-indigo-300"
+                                            className=""
                                         >
                                             <SelectValue
                                                 placeholder={t('providers.defaultModelPlaceholder')}
@@ -877,38 +858,21 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
 
                             {/* Activity Logs Section */}
                             <div className="space-y-4">
-                                <div className="border-t border-indigo-100 pt-6">
-                                    <h3 className="mb-4 text-lg font-semibold text-neutral-900">
+                                <div className="border-t border-neutral-200 pt-6">
+                                    <h3 className="mb-4 text-title text-neutral-900">
                                         {t('providers.activityLogsHeading')}
                                     </h3>
 
-                                    {/* Summary Cards */}
-                                    <div className="mb-6 grid grid-cols-2 gap-4">
-                                        <Card className="border-indigo-100">
-                                            <CardContent className="pt-4">
-                                                <div className="flex flex-col">
-                                                    <span className="mb-1 text-2xs font-bold uppercase tracking-wider text-indigo-500">
-                                                        {t('providers.totalTokensLabel')}
-                                                    </span>
-                                                    <span className="text-2xl font-bold text-indigo-900">
-                                                        {totalTokens.toLocaleString()}
-                                                    </span>
-                                                </div>
-                                            </CardContent>
-                                        </Card>
-                                        <Card className="border-indigo-100">
-                                            <CardContent className="pt-4">
-                                                <div className="flex flex-col">
-                                                    <span className="mb-1 text-2xs font-bold uppercase tracking-wider text-indigo-500">
-                                                        {t('providers.totalPriceLabel')}
-                                                    </span>
-                                                    <span className="text-2xl font-bold text-indigo-900">
-                                                        ${totalPrice.toFixed(4)}
-                                                    </span>
-                                                </div>
-                                            </CardContent>
-                                        </Card>
-                                    </div>
+                                    <StatStrip columns={2} compact joined={false} className="mb-6">
+                                        <Stat
+                                            label={t('providers.totalTokensLabel')}
+                                            value={totalTokens}
+                                        />
+                                        <Stat
+                                            label={t('providers.totalPriceLabel')}
+                                            value={`$${totalPrice.toFixed(4)}`}
+                                        />
+                                    </StatStrip>
 
                                     {/* Models List */}
                                     {uniqueModels.length > 0 && (
@@ -924,7 +888,7 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                                     return (
                                                         <span
                                                             key={modelId}
-                                                            className="rounded-md bg-indigo-50 px-3 py-1 text-sm font-medium text-indigo-700"
+                                                            className="rounded-md bg-neutral-100 px-3 py-1 text-sm font-medium text-neutral-700"
                                                         >
                                                             {model?.name || modelId}
                                                         </span>
@@ -937,13 +901,13 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                     {/* Activity Logs Table */}
                                     {isLoadingLogs ? (
                                         <div className="flex h-32 items-center justify-center">
-                                            <div className="size-6 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600"></div>
+                                            <div className="size-6 animate-spin rounded-full border-2 border-primary-100 border-t-primary-500"></div>
                                         </div>
                                     ) : activityLogs && activityLogs.records.length > 0 ? (
-                                        <div className="overflow-hidden rounded-lg border border-indigo-100">
+                                        <div className="overflow-x-auto rounded-xl border border-neutral-200">
                                             <Table>
                                                 <TableHeader>
-                                                    <TableRow className="bg-indigo-50/50">
+                                                    <TableRow className="bg-neutral-50">
                                                         <TableHead className="text-xs font-semibold">
                                                             {t('providers.tableDate')}
                                                         </TableHead>
@@ -969,9 +933,7 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                                         return (
                                                             <TableRow key={record.id}>
                                                                 <TableCell className="text-xs">
-                                                                    {new Date(
-                                                                        record.created_at
-                                                                    ).toLocaleDateString()}
+                                                                    {formatDate(record.created_at)}
                                                                 </TableCell>
                                                                 <TableCell className="text-xs">
                                                                     {model?.name || record.model}
@@ -1113,16 +1075,14 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                 </div>
                             </div>
 
-                            <div className="rounded-lg border border-amber-100 bg-amber-50 p-4">
+                            <div className="rounded-lg border border-warning-100 bg-warning-50 p-4">
                                 <div className="flex items-start gap-3">
-                                    <div className="rounded-full bg-amber-100 p-1 text-amber-600">
-                                        <ShieldCheck className="size-4" />
-                                    </div>
+                                    <ShieldCheck className="mt-0.5 size-4 shrink-0 text-warning-600" aria-hidden />
                                     <div>
-                                        <h4 className="text-sm font-medium text-amber-900">
+                                        <h4 className="text-body font-semibold text-neutral-900">
                                             {t('providers.securityNoteHeading')}
                                         </h4>
-                                        <p className="mt-1 text-xs text-amber-700">
+                                        <p className="mt-1 text-xs text-warning-700">
                                             {t('providers.securityNoteText')}
                                         </p>
                                     </div>
@@ -1133,11 +1093,11 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                 <MyButton
                                     disabled={isSaving}
                                     onClick={handleSave}
-                                    className="min-w-32 bg-indigo-600 text-white hover:bg-indigo-700"
+                                    className="min-w-32 bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover"
                                 >
                                     {isSaving ? (
                                         <>
-                                            <span className="mr-2 size-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
+                                            <span className="me-2 size-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent"></span>
                                             {t('common.saving')}
                                         </>
                                     ) : (
@@ -1148,40 +1108,23 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                     )}
                                 </MyButton>
                             </div>
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                 </section>
 
                 <section id="grp-course-ai" className="space-y-6">
                     {/* AI Course Creator Configuration Card */}
-                    <Card className="border-indigo-100 shadow-sm">
-                        <CardHeader className="border-b border-indigo-50 bg-indigo-50/30">
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-2">
-                                    <div className="rounded-lg bg-indigo-500 p-2 text-white">
-                                        <Sparkle className="size-5" />
-                                    </div>
-                                    <div>
-                                        <CardTitle className="text-xl">
-                                            {t('courseAi.cardTitle')}
-                                        </CardTitle>
-                                        <CardDescription>
-                                            {t('courseAi.cardDescription')}
-                                        </CardDescription>
-                                    </div>
-                                </div>
-                                <MyButton
-                                    buttonType="primary"
-                                    scale="small"
-                                    onClick={handleSaveCopilotSettings}
-                                    disabled={isSavingCopilot}
-                                >
-                                    <FloppyDisk className="mr-1 size-4" />
-                                    {isSavingCopilot ? t('common.saving') : t('courseAi.saveButton')}
-                                </MyButton>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="space-y-4 pt-4">
+                    <SectionCard
+                        title={t('courseAi.cardTitle')}
+                        description={t('courseAi.cardDescription')}
+                        actions={<MyButton
+                                buttonType="primary"
+                                scale="small"
+                                onClick={handleSaveCopilotSettings}
+                                disabled={isSavingCopilot}
+                            >
+                                {isSavingCopilot ? t('common.saving') : t('courseAi.saveButton')}
+                            </MyButton>}
+                    >
                             <div className="space-y-1.5">
                                 <Label>{t('courseAi.productNameLabel')}</Label>
                                 <Input
@@ -1193,8 +1136,7 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                     {t('courseAi.productNameHint')}
                                 </p>
                             </div>
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                 </section>
 
                 {showCourseKnowledge && (
@@ -1221,33 +1163,20 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
 
                 <section id="grp-prompt" className="space-y-6">
                     {/* Institute AI Settings Card */}
-                    <Card className="border-indigo-100 shadow-sm">
-                        <CardHeader className="border-b border-indigo-50 bg-indigo-50/30">
-                            <div className="flex items-center gap-2">
-                                <div className="rounded-lg bg-indigo-500 p-2 text-white">
-                                    <Sparkle className="size-5" />
-                                </div>
-                                <div>
-                                    <CardTitle className="text-xl">
-                                        {t('coursePrompt.cardTitle')}
-                                    </CardTitle>
-                                    <CardDescription>
-                                        {t('coursePrompt.cardDescription')}
-                                    </CardDescription>
-                                </div>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="space-y-6 pt-6">
+                    <SectionCard
+                        title={t('coursePrompt.cardTitle')}
+                        description={t('coursePrompt.cardDescription')}
+                        bodyClassName="space-y-6"
+                    >
                             {isLoadingAiPrompt ? (
                                 <div className="flex h-32 items-center justify-center">
-                                    <div className="size-6 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600"></div>
+                                    <div className="size-6 animate-spin rounded-full border-2 border-primary-100 border-t-primary-500"></div>
                                 </div>
                             ) : (
                                 <>
                                     <div className="space-y-2">
                                         <Label
                                             htmlFor="aiCoursePrompt"
-                                            className="text-sm font-medium"
                                         >
                                             {t('coursePrompt.promptLabel')}
                                         </Label>
@@ -1257,31 +1186,29 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                             onChange={(e) => setAiCoursePrompt(e.target.value)}
                                             placeholder={t('coursePrompt.promptPlaceholder')}
                                             rows={6}
-                                            className="w-full rounded-md border border-indigo-100 px-3 py-2 text-sm focus:border-indigo-300 focus:outline-none focus:ring-1 focus:ring-indigo-100"
+                                            className="w-full rounded-md border border-neutral-200 px-3 py-2 text-sm focus:border-primary-300 focus:outline-none focus:ring-1 focus:ring-primary-200"
                                         />
                                         <p className="text-2xs text-gray-500">
                                             {t('coursePrompt.promptHint')}
                                         </p>
                                         {hasCustomPrompt && (
-                                            <div className="flex items-center gap-2 rounded-md bg-green-50 px-3 py-2">
-                                                <ShieldCheck className="size-4 text-green-600" />
-                                                <span className="text-xs text-green-700">
+                                            <div className="flex items-center gap-2 rounded-md bg-success-50 px-3 py-2">
+                                                <ShieldCheck className="size-4 text-success-600" />
+                                                <span className="text-xs text-success-700">
                                                     {t('coursePrompt.customPromptActive')}
                                                 </span>
                                             </div>
                                         )}
                                     </div>
 
-                                    <div className="rounded-lg border border-blue-100 bg-blue-50 p-4">
+                                    <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
                                         <div className="flex items-start gap-3">
-                                            <div className="rounded-full bg-blue-100 p-1 text-blue-600">
-                                                <Info className="size-4" />
-                                            </div>
+                                            <Info className="mt-0.5 size-4 shrink-0 text-neutral-500" aria-hidden />
                                             <div>
-                                                <h4 className="text-sm font-medium text-blue-900">
+                                                <h4 className="text-body font-semibold text-neutral-900">
                                                     {t('coursePrompt.bestPracticesHeading')}
                                                 </h4>
-                                                <ul className="mt-1 list-inside list-disc space-y-1 text-xs text-blue-700">
+                                                <ul className="mt-1 list-inside list-disc space-y-1 text-xs text-neutral-700">
                                                     <li>{t('coursePrompt.bestPractice1')}</li>
                                                     <li>{t('coursePrompt.bestPractice2')}</li>
                                                     <li>{t('coursePrompt.bestPractice3')}</li>
@@ -1295,11 +1222,11 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                         <MyButton
                                             disabled={isSavingAiPrompt}
                                             onClick={handleSaveAiPrompt}
-                                            className="min-w-32 bg-indigo-600 text-white hover:bg-indigo-700"
+                                            className="min-w-32 bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover"
                                         >
                                             {isSavingAiPrompt ? (
                                                 <>
-                                                    <span className="mr-2 size-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
+                                                    <span className="me-2 size-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent"></span>
                                                     {t('common.saving')}
                                                 </>
                                             ) : (
@@ -1312,34 +1239,21 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                     </div>
                                 </>
                             )}
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                 </section>
 
                 <section id="grp-video" className="space-y-6">
                     {/* ═══════════════════════════════════════════════════════════ */}
                     {/* VIDEO BRANDING CARD                                        */}
                     {/* ═══════════════════════════════════════════════════════════ */}
-                    <Card className="border-indigo-100 shadow-sm">
-                        <CardHeader className="border-b border-indigo-50 bg-indigo-50/30">
-                            <div className="flex items-center gap-2">
-                                <div className="rounded-lg bg-indigo-500 p-2 text-white">
-                                    <FilmStrip className="size-5" />
-                                </div>
-                                <div>
-                                    <CardTitle className="text-xl">
-                                        {t('videoBranding.cardTitle')}
-                                    </CardTitle>
-                                    <CardDescription>
-                                        {t('videoBranding.cardDescription')}
-                                    </CardDescription>
-                                </div>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="space-y-6 pt-6">
+                    <SectionCard
+                        title={t('videoBranding.cardTitle')}
+                        description={t('videoBranding.cardDescription')}
+                        bodyClassName="space-y-6"
+                    >
                             {isLoadingBranding ? (
                                 <div className="flex h-32 items-center justify-center">
-                                    <div className="size-6 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600" />
+                                    <div className="size-6 animate-spin rounded-full border-2 border-primary-100 border-t-primary-500" />
                                 </div>
                             ) : (
                                 <>
@@ -1355,7 +1269,7 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                                         ? t('common.enabled')
                                                         : t('common.disabled')}
                                                 </span>
-                                                <Switch
+                                                <Switch aria-label={t('videoBranding.introHeading')}
                                                     checked={videoBranding.intro.enabled}
                                                     onCheckedChange={(v) =>
                                                         setVideoBranding((b) => ({
@@ -1367,12 +1281,12 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                             </div>
                                         </div>
                                         {videoBranding.intro.enabled && (
-                                            <div className="space-y-3 rounded-lg border border-indigo-100 bg-indigo-50/20 p-4">
+                                            <div className="space-y-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
                                                 <div className="flex items-center gap-4">
                                                     <Label className="w-32 shrink-0 text-xs font-medium text-gray-600">
                                                         {t('videoBranding.durationLabel')}
                                                     </Label>
-                                                    <Input
+                                                    <Input aria-label={t('videoBranding.durationLabel')}
                                                         type="number"
                                                         min={1}
                                                         max={10}
@@ -1390,12 +1304,12 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                                                 },
                                                             }))
                                                         }
-                                                        className="w-24 border-indigo-100 text-sm"
+                                                        className="w-24 text-sm"
                                                     />
                                                 </div>
                                                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                                                     <div className="space-y-1">
-                                                        <Label className="text-xs font-medium text-gray-600">
+                                                        <Label className="text-caption text-neutral-600">
                                                             {t('videoBranding.htmlLabel')}
                                                         </Label>
                                                         <textarea
@@ -1418,10 +1332,10 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                                                     ),
                                                                 }
                                                             )}
-                                                            className="w-full rounded-md border border-indigo-100 px-3 py-2 font-mono text-xs focus:border-indigo-300 focus:outline-none focus:ring-1 focus:ring-indigo-100"
+                                                            className="w-full rounded-md border border-neutral-200 px-3 py-2 font-mono text-xs focus:border-primary-300 focus:outline-none focus:ring-1 focus:ring-primary-200"
                                                         />
                                                         <p
-                                                            className={`text-2xs ${videoBranding.intro.html.length > HTML_SIZE_WARN_BYTES ? 'text-amber-500' : 'text-gray-400'}`}
+                                                            className={`text-2xs ${videoBranding.intro.html.length > HTML_SIZE_WARN_BYTES ? 'text-warning-500' : 'text-neutral-500'}`}
                                                         >
                                                             {t('videoBranding.kbSize', {
                                                                 size: (
@@ -1474,7 +1388,7 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                         )}
                                     </div>
 
-                                    <div className="border-t border-indigo-50" />
+                                    <div className="border-t border-neutral-200" />
 
                                     {/* ── Outro ────────────────────────────────── */}
                                     <div className="space-y-3">
@@ -1488,7 +1402,7 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                                         ? t('common.enabled')
                                                         : t('common.disabled')}
                                                 </span>
-                                                <Switch
+                                                <Switch aria-label={t('videoBranding.outroHeading')}
                                                     checked={videoBranding.outro.enabled}
                                                     onCheckedChange={(v) =>
                                                         setVideoBranding((b) => ({
@@ -1500,12 +1414,12 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                             </div>
                                         </div>
                                         {videoBranding.outro.enabled && (
-                                            <div className="space-y-3 rounded-lg border border-indigo-100 bg-indigo-50/20 p-4">
+                                            <div className="space-y-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
                                                 <div className="flex items-center gap-4">
                                                     <Label className="w-32 shrink-0 text-xs font-medium text-gray-600">
                                                         {t('videoBranding.durationLabel')}
                                                     </Label>
-                                                    <Input
+                                                    <Input aria-label={t('videoBranding.durationLabel')}
                                                         type="number"
                                                         min={1}
                                                         max={10}
@@ -1523,12 +1437,12 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                                                 },
                                                             }))
                                                         }
-                                                        className="w-24 border-indigo-100 text-sm"
+                                                        className="w-24 text-sm"
                                                     />
                                                 </div>
                                                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                                                     <div className="space-y-1">
-                                                        <Label className="text-xs font-medium text-gray-600">
+                                                        <Label className="text-caption text-neutral-600">
                                                             {t('videoBranding.htmlLabel')}
                                                         </Label>
                                                         <textarea
@@ -1551,10 +1465,10 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                                                     ),
                                                                 }
                                                             )}
-                                                            className="w-full rounded-md border border-indigo-100 px-3 py-2 font-mono text-xs focus:border-indigo-300 focus:outline-none focus:ring-1 focus:ring-indigo-100"
+                                                            className="w-full rounded-md border border-neutral-200 px-3 py-2 font-mono text-xs focus:border-primary-300 focus:outline-none focus:ring-1 focus:ring-primary-200"
                                                         />
                                                         <p
-                                                            className={`text-2xs ${videoBranding.outro.html.length > HTML_SIZE_WARN_BYTES ? 'text-amber-500' : 'text-gray-400'}`}
+                                                            className={`text-2xs ${videoBranding.outro.html.length > HTML_SIZE_WARN_BYTES ? 'text-warning-500' : 'text-neutral-500'}`}
                                                         >
                                                             {t('videoBranding.kbSize', {
                                                                 size: (
@@ -1607,7 +1521,7 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                         )}
                                     </div>
 
-                                    <div className="border-t border-indigo-50" />
+                                    <div className="border-t border-neutral-200" />
 
                                     {/* ── Watermark ────────────────────────────── */}
                                     <div className="space-y-3">
@@ -1621,7 +1535,7 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                                         ? t('common.enabled')
                                                         : t('common.disabled')}
                                                 </span>
-                                                <Switch
+                                                <Switch aria-label={t('videoBranding.watermarkHeading')}
                                                     checked={videoBranding.watermark.enabled}
                                                     onCheckedChange={(v) =>
                                                         setVideoBranding((b) => ({
@@ -1636,40 +1550,27 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                             </div>
                                         </div>
                                         {videoBranding.watermark.enabled && (
-                                            <div className="space-y-4 rounded-lg border border-indigo-100 bg-indigo-50/20 p-4">
+                                            <div className="space-y-4 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
                                                 <div className="grid gap-4 md:grid-cols-2">
                                                     <div className="space-y-2">
-                                                        <Label className="text-xs font-medium text-gray-600">
+                                                        <Label className="text-caption text-neutral-600">
                                                             {t('videoBranding.positionLabel')}
                                                         </Label>
-                                                        <div className="grid grid-cols-2 gap-2">
-                                                            {watermarkPositions.map((pos) => (
-                                                                <button
-                                                                    key={pos.value}
-                                                                    type="button"
-                                                                    onClick={() =>
-                                                                        setVideoBranding((b) => ({
-                                                                            ...b,
-                                                                            watermark: {
-                                                                                ...b.watermark,
-                                                                                position: pos.value,
-                                                                            },
-                                                                        }))
-                                                                    }
-                                                                    className={`rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
-                                                                        videoBranding.watermark
-                                                                            .position === pos.value
-                                                                            ? 'border-indigo-400 bg-indigo-100 text-indigo-700'
-                                                                            : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
-                                                                    }`}
-                                                                >
-                                                                    {pos.label}
-                                                                </button>
-                                                            ))}
-                                                        </div>
+                                                        <Segmented
+                                                            size="small"
+                                                            value={videoBranding.watermark.position}
+                                                            onChange={(value) => setVideoBranding((b) => ({
+                                                                ...b,
+                                                                watermark: {
+                                                                    ...b.watermark,
+                                                                    position: value,
+                                                                },
+                                                            }))}
+                                                            options={watermarkPositions.map((pos) => ({ value: pos.value, label: pos.label }))}
+                                                        />
                                                     </div>
                                                     <div className="space-y-2">
-                                                        <Label className="text-xs font-medium text-gray-600">
+                                                        <Label className="text-caption text-neutral-600">
                                                             {t('videoBranding.opacityLabel', {
                                                                 value: videoBranding.watermark.opacity.toFixed(
                                                                     2
@@ -1695,14 +1596,14 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                                             }
                                                             className="w-full"
                                                         />
-                                                        <p className="text-2xs text-gray-400">
+                                                        <p className="text-2xs text-neutral-500">
                                                             {t('videoBranding.opacityHint')}
                                                         </p>
                                                     </div>
                                                 </div>
                                                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                                                     <div className="space-y-1">
-                                                        <Label className="text-xs font-medium text-gray-600">
+                                                        <Label className="text-caption text-neutral-600">
                                                             {t('videoBranding.watermarkHtmlLabel')}
                                                         </Label>
                                                         <textarea
@@ -1725,10 +1626,10 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                                                     ),
                                                                 }
                                                             )}
-                                                            className="w-full rounded-md border border-indigo-100 px-3 py-2 font-mono text-xs focus:border-indigo-300 focus:outline-none focus:ring-1 focus:ring-indigo-100"
+                                                            className="w-full rounded-md border border-neutral-200 px-3 py-2 font-mono text-xs focus:border-primary-300 focus:outline-none focus:ring-1 focus:ring-primary-200"
                                                         />
                                                         <p
-                                                            className={`text-2xs ${videoBranding.watermark.html.length > HTML_SIZE_WARN_BYTES ? 'text-amber-500' : 'text-gray-400'}`}
+                                                            className={`text-2xs ${videoBranding.watermark.html.length > HTML_SIZE_WARN_BYTES ? 'text-warning-500' : 'text-neutral-500'}`}
                                                         >
                                                             {t('videoBranding.kbSize', {
                                                                 size: (
@@ -1781,7 +1682,7 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                                                 }}
                                                             />
                                                             <span
-                                                                className="text-2xs text-gray-300"
+                                                                className="text-2xs text-neutral-500"
                                                                 style={{
                                                                     position: 'absolute',
                                                                     top: '50%',
@@ -1806,11 +1707,11 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                         <MyButton
                                             disabled={isSavingBranding}
                                             onClick={handleSaveVideoBranding}
-                                            className="min-w-36 bg-indigo-600 text-white hover:bg-indigo-700"
+                                            className="min-w-36 bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover"
                                         >
                                             {isSavingBranding ? (
                                                 <>
-                                                    <span className="mr-2 size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                                                    <span className="me-2 size-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
                                                     {t('common.saving')}
                                                 </>
                                             ) : (
@@ -1823,32 +1724,19 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                     </div>
                                 </>
                             )}
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
 
                     {/* ═══════════════════════════════════════════════════════════ */}
                     {/* VIDEO STYLE CARD                                            */}
                     {/* ═══════════════════════════════════════════════════════════ */}
-                    <Card className="border-indigo-100 shadow-sm">
-                        <CardHeader className="border-b border-indigo-50 bg-indigo-50/30">
-                            <div className="flex items-center gap-2">
-                                <div className="rounded-lg bg-indigo-500 p-2 text-white">
-                                    <Palette className="size-5" />
-                                </div>
-                                <div>
-                                    <CardTitle className="text-xl">
-                                        {t('videoStyle.cardTitle')}
-                                    </CardTitle>
-                                    <CardDescription>
-                                        {t('videoStyle.cardDescription')}
-                                    </CardDescription>
-                                </div>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="space-y-6 pt-6">
+                    <SectionCard
+                        title={t('videoStyle.cardTitle')}
+                        description={t('videoStyle.cardDescription')}
+                        bodyClassName="space-y-6"
+                    >
                             {isLoadingStyle ? (
                                 <div className="flex h-32 items-center justify-center">
-                                    <div className="size-6 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600" />
+                                    <div className="size-6 animate-spin rounded-full border-2 border-primary-100 border-t-primary-500" />
                                 </div>
                             ) : (
                                 <>
@@ -1868,7 +1756,7 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                                 }
                                                 className={`flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
                                                     videoStyle.background_type === 'white'
-                                                        ? 'border-indigo-400 bg-indigo-50 text-indigo-700'
+                                                        ? 'border-primary-300 bg-primary-50 text-primary-700'
                                                         : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
                                                 }`}
                                             >
@@ -1885,7 +1773,7 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                                 }
                                                 className={`flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
                                                     videoStyle.background_type === 'black'
-                                                        ? 'border-indigo-400 bg-indigo-50 text-indigo-700'
+                                                        ? 'border-primary-300 bg-primary-50 text-primary-700'
                                                         : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
                                                 }`}
                                             >
@@ -1904,11 +1792,11 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                             {t('videoStyle.templateGalleryHint')}
                                         </p>
                                         {isLoadingTemplates ? (
-                                            <p className="py-4 text-center text-sm text-gray-400">
+                                            <p className="py-4 text-center text-sm text-neutral-500">
                                                 {t('videoStyle.loadingTemplates')}
                                             </p>
                                         ) : videoTemplates.length === 0 ? (
-                                            <p className="py-4 text-center text-sm text-gray-400">
+                                            <p className="py-4 text-center text-sm text-neutral-500">
                                                 {t('videoStyle.noTemplates')}
                                             </p>
                                         ) : (
@@ -1929,7 +1817,7 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                                             }
                                                             className={`cursor-pointer overflow-hidden rounded-lg border-2 transition-all ${
                                                                 isSelected
-                                                                    ? 'border-indigo-500 ring-2 ring-indigo-200'
+                                                                    ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                                                                     : 'border-gray-200 hover:border-gray-300'
                                                             }`}
                                                         >
@@ -1961,13 +1849,13 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                                                 <p
                                                                     className={`text-xs font-semibold ${
                                                                         isSelected
-                                                                            ? 'text-indigo-700'
+                                                                            ? 'text-neutral-700'
                                                                             : 'text-gray-800'
                                                                     }`}
                                                                 >
                                                                     {template.name}
                                                                 </p>
-                                                                <p className="truncate text-2xs text-gray-400">
+                                                                <p className="truncate text-2xs text-neutral-500">
                                                                     {template.description}
                                                                 </p>
                                                             </div>
@@ -1994,7 +1882,7 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                                                 DEFAULT_VIDEO_STYLE.primary_color,
                                                         }))
                                                     }
-                                                    className="text-2xs text-indigo-500 hover:text-indigo-700 hover:underline"
+                                                    className="text-2xs text-primary-600 hover:text-primary-700 hover:underline"
                                                 >
                                                     {t('videoStyle.resetToDefault')}
                                                 </button>
@@ -2023,19 +1911,19 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                         </div>
                                     </div>
 
-                                    <div className="border-t border-indigo-50" />
+                                    <div className="border-t border-neutral-200" />
 
                                     {/* ── Typography ───────────────────────────── */}
                                     <div className="space-y-2">
                                         <div className="flex items-center gap-2">
-                                            <TextT className="size-4 text-indigo-500" />
+                                            <TextT className="size-4 text-neutral-500" />
                                             <Label className="text-sm font-semibold">
                                                 {t('videoStyle.typographyLabel')}
                                             </Label>
                                         </div>
                                         <div className="grid gap-4 md:grid-cols-2">
                                             <div className="space-y-1.5">
-                                                <Label className="text-xs font-medium text-gray-600">
+                                                <Label className="text-caption text-neutral-600">
                                                     {t('videoStyle.headingFontLabel')}
                                                 </Label>
                                                 <Select
@@ -2047,7 +1935,7 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                                         }))
                                                     }
                                                 >
-                                                    <SelectTrigger className="border-indigo-100 focus:border-indigo-300">
+                                                    <SelectTrigger aria-label={t('videoStyle.headingFontLabel')} className="">
                                                         <SelectValue />
                                                     </SelectTrigger>
                                                     <SelectContent>
@@ -2060,7 +1948,7 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                                 </Select>
                                             </div>
                                             <div className="space-y-1.5">
-                                                <Label className="text-xs font-medium text-gray-600">
+                                                <Label className="text-caption text-neutral-600">
                                                     {t('videoStyle.bodyFontLabel')}
                                                 </Label>
                                                 <Select
@@ -2072,7 +1960,7 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                                         }))
                                                     }
                                                 >
-                                                    <SelectTrigger className="border-indigo-100 focus:border-indigo-300">
+                                                    <SelectTrigger aria-label={t('videoStyle.bodyFontLabel')} className="">
                                                         <SelectValue />
                                                     </SelectTrigger>
                                                     <SelectContent>
@@ -2091,11 +1979,11 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                         <MyButton
                                             disabled={isSavingStyle}
                                             onClick={handleSaveVideoStyle}
-                                            className="min-w-36 bg-indigo-600 text-white hover:bg-indigo-700"
+                                            className="min-w-36 bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover"
                                         >
                                             {isSavingStyle ? (
                                                 <>
-                                                    <span className="mr-2 size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                                                    <span className="me-2 size-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
                                                     {t('common.saving')}
                                                 </>
                                             ) : (
@@ -2108,8 +1996,7 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                     </div>
                                 </>
                             )}
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                 </section>
 
                 <section id="grp-usage" className="space-y-6">
@@ -2133,15 +2020,14 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
             <Dialog open={showKeysInfo} onOpenChange={setShowKeysInfo}>
                 <DialogContent className="max-w-md">
                     <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2">
-                            <Info className="size-5 text-indigo-600" />
+                        <DialogTitle>
                             {t('keysInfoDialog.title')}
                         </DialogTitle>
                         <DialogDescription>{t('keysInfoDialog.description')}</DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4 py-4">
                         <div>
-                            <h4 className="mb-2 text-sm font-semibold">
+                            <h4 className="mb-2 text-body font-semibold text-neutral-900">
                                 {t('keysInfoDialog.openrouterHeading')}
                             </h4>
                             <ol className="list-inside list-decimal space-y-2 text-sm text-gray-600">
@@ -2151,7 +2037,7 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                         href="https://openrouter.ai"
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="text-indigo-600 hover:underline"
+                                        className="text-primary-600 hover:underline"
                                     >
                                         openrouter.ai
                                     </a>
@@ -2163,7 +2049,7 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                             </ol>
                         </div>
                         <div>
-                            <h4 className="mb-2 text-sm font-semibold">
+                            <h4 className="mb-2 text-body font-semibold text-neutral-900">
                                 {t('keysInfoDialog.geminiHeading')}
                             </h4>
                             <ol className="list-inside list-decimal space-y-2 text-sm text-gray-600">
@@ -2173,7 +2059,7 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                         href="https://aistudio.google.com/app/apikey"
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="text-indigo-600 hover:underline"
+                                        className="text-primary-600 hover:underline"
                                     >
                                         Google AI Studio
                                     </a>{' '}
@@ -2182,7 +2068,7 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                         href="https://console.cloud.google.com/apis/credentials"
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="text-indigo-600 hover:underline"
+                                        className="text-primary-600 hover:underline"
                                     >
                                         Google Cloud Console
                                     </a>
@@ -2193,8 +2079,8 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                 <li>{t('keysInfoDialog.step5CopyApiKey')}</li>
                             </ol>
                         </div>
-                        <div className="rounded-lg border border-indigo-100 bg-indigo-50 p-3">
-                            <p className="text-xs text-indigo-700">
+                        <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3">
+                            <p className="text-xs text-neutral-700">
                                 <strong>{t('keysInfoDialog.noteLabel')}</strong>{' '}
                                 {t('keysInfoDialog.noteText')}
                             </p>

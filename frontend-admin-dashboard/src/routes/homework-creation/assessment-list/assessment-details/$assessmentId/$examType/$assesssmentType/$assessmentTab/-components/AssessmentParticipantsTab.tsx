@@ -17,6 +17,7 @@ import { getBatchDetails } from '../-utils/helper';
 import { getAssessmentJoinUrl } from '@/lib/learner-portal-url';
 import { AssessmentParticipantsList } from './AssessmentParticipantsList';
 import { AssessmentParticipantsIndividualList } from './AssessmentParticipantsIndividualList';
+import { actionName } from '@/lib/action-names';
 
 const AssessmentParticipantsTab = () => {
     const { t } = useTranslation('homeworkCreationAssessmentParticipantsTab');
@@ -47,21 +48,21 @@ const AssessmentParticipantsTab = () => {
         <>
             <div className="mt-4 flex flex-col gap-8">
                 <div className="flex flex-col gap-2">
-                    <h1 className="font-semibold">{t('heading')}</h1>
+                    <h2 className="font-semibold">{t('heading')}</h2>
                     <div className="flex flex-col gap-4">
                         {(assessmentDetails[2]?.saved_data?.pre_user_registrations ?? 0) > 0 && (
-                            <div className="flex items-center justify-between rounded-md border border-primary-200 bg-primary-50 px-4 py-2">
-                                <h1 className="text-sm">
+                            <div className="flex items-center justify-between rounded-md border border-neutral-200 bg-neutral-50 px-4 py-2">
+                                <p className="text-sm">
                                     {t('participantsCountInternal', {
                                         count:
                                             assessmentDetails[2]?.saved_data
                                                 ?.pre_user_registrations ?? 0,
                                     })}
-                                </h1>
+                                </p>
                                 <AssessmentParticipantsIndividualList type="internal" />
                             </div>
                         )}
-                        {/* <div className="flex items-center justify-between rounded-md border border-primary-200 bg-primary-50 px-4 py-2">
+                        {/* <div className="flex items-center justify-between rounded-md border border-neutral-200 bg-neutral-50 px-4 py-2">
                             <h1 className="text-sm">
                                 {assessmentDetails[2]?.saved_data?.open_user_registrations}{" "}
                                 participants (External)
@@ -71,9 +72,9 @@ const AssessmentParticipantsTab = () => {
                         {assignedBatchDetails?.map((batch, index) => (
                             <div
                                 key={index}
-                                className="flex items-center justify-between rounded-md border border-primary-200 bg-primary-50 px-4 py-2"
+                                className="flex items-center justify-between rounded-md border border-neutral-200 bg-neutral-50 px-4 py-2"
                             >
-                                <h1 className="text-sm">{batch.name}</h1>
+                                <p className="text-sm">{batch.name}</p>
                                 <AssessmentParticipantsList batchId={batch.id} />
                             </div>
                         ))}
@@ -82,13 +83,13 @@ const AssessmentParticipantsTab = () => {
                 <Separator />
                 <div className="flex items-start justify-start gap-10">
                     <div className="flex flex-col gap-2">
-                        <h1 className="text-sm font-semibold">{t('joinLink')}</h1>
+                        <h2 className="text-sm font-semibold">{t('joinLink')}</h2>
                         <div className="flex items-center gap-8">
                             <div className="flex items-center gap-4">
                                 <span className="rounded-md border px-3 py-2 text-sm">
                                     {joinUrl}
                                 </span>
-                                <MyButton
+                                <MyButton title={actionName('copy')}
                                     type="button"
                                     scale="small"
                                     buttonType="secondary"
@@ -101,7 +102,7 @@ const AssessmentParticipantsTab = () => {
                         </div>
                     </div>
                     <div className="flex flex-col justify-start gap-2">
-                        <h1 className="text-sm font-semibold">{t('qrCode')}</h1>
+                        <h2 className="text-sm font-semibold">{t('qrCode')}</h2>
                         <div className="flex items-center gap-8">
                             <div className="flex items-start gap-4">
                                 <QRCode
@@ -109,7 +110,7 @@ const AssessmentParticipantsTab = () => {
                                     className="size-16"
                                     id={`qr-code-svg-participants`}
                                 />
-                                <MyButton
+                                <MyButton title={actionName('download')}
                                     type="button"
                                     scale="small"
                                     buttonType="secondary"

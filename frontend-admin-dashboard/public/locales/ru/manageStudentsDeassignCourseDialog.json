@@ -21,7 +21,7 @@
         "hardTerminate": {
             "label": "Принудительное прекращение",
             "description": "— Немедленный отзыв доступа. Статус → TERMINATED",
-            "cannotUndo": "⚠ Нельзя отменить"
+            "cannotUndo": "Нельзя отменить"
         },
         "reason": {
             "label": "Причина прекращения",
@@ -83,9 +83,9 @@
         "previewButton_few": "Предпросмотр ({{count}} курса)",
         "previewButton_many": "Предпросмотр ({{count}} курсов)",
         "previewButton_other": "Предпросмотр ({{count}} курса)",
-        "back": "← Назад",
+        "back": "Назад",
         "removing": "Удаление...",
-        "confirmRemoval": "✓ Подтвердить удаление",
+        "confirmRemoval": "Подтвердить удаление",
         "done": "Готово"
     },
     "toasts": {

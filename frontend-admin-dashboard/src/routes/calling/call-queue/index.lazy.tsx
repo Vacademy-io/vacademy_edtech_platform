@@ -14,11 +14,11 @@
 import { useEffect } from 'react';
 import { createLazyFileRoute } from '@tanstack/react-router';
 import { Helmet } from 'react-helmet';
-import { ListNumbers } from '@phosphor-icons/react';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import CallQueuePanel from './-components/CallQueuePanel';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/calling/call-queue/')({
     component: CallQueuePage,
@@ -37,25 +37,16 @@ function CallQueuePage() {
             <Helmet>
                 <title>Call Queue</title>
             </Helmet>
-            <div className="flex flex-col gap-5 p-1">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="flex items-start gap-3">
-                        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                            <ListNumbers size={20} weight="duotone" />
+            <div className="flex flex-col gap-5">
+                <PageHeader
+                    title="Call Queue"
+                    description="AI calls waiting to go out, and the ones on a call right now. Calls leave the queue automatically — cancel any you no longer want placed."
+                    actions={
+                        <span className="rounded-full border border-neutral-200 bg-white px-2.5 py-1 text-caption text-neutral-600">
+                            Refreshes every 10 s
                         </span>
-                        <div>
-                            <h1 className="text-h3 font-semibold text-neutral-900">Call Queue</h1>
-                            <p className="max-w-2xl text-body text-neutral-500">
-                                AI calls waiting to go out, and the ones on a call right now. Calls
-                                leave the queue automatically — cancel any you no longer want
-                                placed.
-                            </p>
-                        </div>
-                    </div>
-                    <span className="rounded-full border border-neutral-200 bg-white px-2.5 py-1 text-caption text-neutral-600">
-                        Refreshes every 10 s
-                    </span>
-                </div>
+                    }
+                />
 
                 {!instituteId ? (
                     <div className="rounded-xl border border-warning-200 bg-warning-50 p-4 text-sm text-warning-700">

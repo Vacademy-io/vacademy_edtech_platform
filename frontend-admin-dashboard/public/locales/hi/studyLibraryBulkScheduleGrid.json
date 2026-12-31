@@ -64,7 +64,7 @@
         "feedbackCompulsoryLabel": "फीडबैक को अनिवार्य बनाएं",
         "feedbackCompulsoryDescription": "शिक्षार्थी फ़ॉर्म को स्किप नहीं कर सकते — सभी आवश्यक प्रश्नों का उत्तर देना ज़रूरी है।",
         "questionsLabel": "प्रश्न",
-        "ratingSuffix": "⭐ रेटिंग",
+        "ratingSuffix": "रेटिंग",
         "textSuffix": "टेक्स्ट",
         "required": "अनिवार्य",
         "optional": "वैकल्पिक",

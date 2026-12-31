@@ -16,6 +16,7 @@ import { Session } from '@/components/common/study-library/add-course/add-course
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { DEFAULT_SESSION_ID } from '../-utils/batch-defaults';
+import { actionName } from '@/lib/action-names';
 
 export const CreateSessionStep = () => {
     const { t } = useTranslation('manageInstituteCreateSessionStep');
@@ -106,10 +107,10 @@ export const CreateSessionStep = () => {
     return (
         <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-1">
-                <p className="text-title font-semibold text-neutral-800">
+                <h3 className="text-title text-neutral-900">
                     {t('title', { session: sessionTerm })}
-                </p>
-                <p className="text-body text-neutral-500">
+                </h3>
+                <p className="text-body text-neutral-600">
                     {t('subtitle', { session: sessionLower })}
                 </p>
                 <p className="text-caption text-neutral-500">
@@ -124,7 +125,7 @@ export const CreateSessionStep = () => {
                     <FormItem>
                         <FormControl>
                             <RadioGroup
-                                className="grid gap-4 md:grid-cols-2"
+                                className="grid gap-3 sm:grid-cols-2"
                                 onValueChange={(value) => {
                                     field.onChange(value);
                                     form.setValue('selectedSession', null); // Reset dependent field
@@ -143,8 +144,7 @@ export const CreateSessionStep = () => {
                                     value="existing"
                                     selected={field.value === 'existing'}
                                     disabled={sessionList.length === 0}
-                                    icon={<CalendarCheck size={22} />}
-                                    iconClassName="bg-primary-50 text-primary-500"
+                                    icon={CalendarCheck}
                                     title={t('selectExisting', { session: sessionLower })}
                                     description={t('selectExistingHint', {
                                         session: sessionLower,
@@ -154,8 +154,7 @@ export const CreateSessionStep = () => {
                                     id="new-session"
                                     value="new"
                                     selected={field.value === 'new'}
-                                    icon={<Plus size={22} />}
-                                    iconClassName="bg-success-50 text-success-600"
+                                    icon={Plus}
                                     title={t('createNew', { session: sessionLower })}
                                     description={t('createNewHint', { session: sessionLower })}
                                 />
@@ -172,7 +171,7 @@ export const CreateSessionStep = () => {
                     name="selectedSession"
                     render={({ field }) => (
                         <FormItem className="flex flex-col gap-1.5">
-                            <FormLabel className="text-subtitle font-semibold text-neutral-700">
+                            <FormLabel>
                                 {getTerminology(ContentTerms.Session, SystemTerms.Session)}
                             </FormLabel>
                             <FormControl>
@@ -211,16 +210,17 @@ export const CreateSessionStep = () => {
 
             {form.watch('sessionCreationType') === 'new' &&
                 (addedSession ? (
-                    <div className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
+                    <div className="flex items-center gap-3 rounded-lg border border-neutral-200 p-3">
                         <div className="flex grow flex-col">
-                            <p className="text-sm font-medium text-neutral-700">
+                            <p className="text-body font-medium text-neutral-900">
                                 {addedSession.name}
                             </p>
-                            <p className="text-xs text-neutral-500">
+                            <p className="text-caption text-neutral-600">
                                 {t('startDate', { date: addedSession.startDate })}
                             </p>
                         </div>
                         <MyButton
+                            title={actionName('close')}
                             onClick={() => setAddedSession(null)}
                             layoutVariant="icon"
                             buttonType="text"

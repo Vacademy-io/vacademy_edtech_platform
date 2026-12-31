@@ -9,7 +9,6 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
@@ -32,7 +31,6 @@ import {
     Bell,
     WarningCircle,
     CaretRight,
-    CaretLeft,
     CircleNotch,
     PaperPlaneTilt,
     CheckCircle,
@@ -63,6 +61,10 @@ import { parseCustomFieldsFromJson } from '../../-utils/lead-bulk-import-utils';
 import { fetchCampaignLeads } from '../../-services/get-campaign-users';
 import { EmailCostEstimate } from '@/components/common/email-billing/EmailCostEstimate';
 import { INSUFFICIENT_EMAIL_CREDITS_MESSAGE } from '@/services/unified-send-service';
+import { Steps, stepStates } from '@/components/design-system/steps';
+import { ChoiceCard } from '@/components/design-system/choice-card';
+import { MyButton } from '@/components/design-system/button';
+import { cn } from '@/lib/utils';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -714,44 +716,6 @@ export function SendMessageDialog({
     // Render helpers
     // -----------------------------------------------------------------------
 
-    const renderStepIndicator = () => (
-        <div className="mb-6 flex w-full min-w-0 items-center gap-1 overflow-hidden">
-            {STEP_TITLES.map((title, i) => {
-                const stepNum = i + 1;
-                const isActive = stepNum === step;
-                const isDone = stepNum < step;
-                return (
-                    <div
-                        key={title}
-                        className={`flex min-w-0 items-center gap-1.5 ${isActive ? 'flex-1' : 'flex-none'}`}
-                    >
-                        {i > 0 && (
-                            <div
-                                className={`h-px flex-1 min-w-2 ${isDone ? 'bg-primary' : 'bg-muted-foreground/30'}`}
-                            />
-                        )}
-                        <div
-                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-medium ${
-                                isActive
-                                    ? 'bg-primary text-primary-foreground'
-                                    : isDone
-                                      ? 'bg-primary/20 text-primary'
-                                      : 'bg-muted text-muted-foreground'
-                            }`}
-                        >
-                            {isDone ? <CheckCircle className="h-3.5 w-3.5" /> : stepNum}
-                        </div>
-                        {isActive && (
-                            <span className="truncate text-xs font-semibold text-foreground">
-                                {title}
-                            </span>
-                        )}
-                    </div>
-                );
-            })}
-        </div>
-    );
-
     // Step 1 ------------------------------------------------------------------
     const handleChannelPick = (value: Channel) => {
         setChannel(value);
@@ -760,31 +724,17 @@ export function SendMessageDialog({
     };
 
     const renderChannelSelection = () => (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-            {CHANNELS.map((ch) => {
-                const Icon = ch.icon;
-                const isSelected = channel === ch.value;
-                return (
-                    <button
-                        key={ch.value}
-                        type="button"
-                        onClick={() => handleChannelPick(ch.value)}
-                        className={`flex min-w-0 flex-col items-center gap-2 rounded-lg border-2 p-4 text-center transition-colors hover:bg-muted/50 ${
-                            isSelected
-                                ? 'border-primary bg-primary/5'
-                                : 'border-muted-foreground/20'
-                        }`}
-                    >
-                        <Icon
-                            className={`h-7 w-7 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`}
-                        />
-                        <span className="text-sm font-semibold">{ch.label}</span>
-                        <span className="text-xs text-muted-foreground line-clamp-3">
-                            {ch.description}
-                        </span>
-                    </button>
-                );
-            })}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {CHANNELS.map((ch) => (
+                <ChoiceCard
+                    key={ch.value}
+                    title={ch.label}
+                    description={ch.description}
+                    icon={ch.icon}
+                    selected={channel === ch.value}
+                    onSelect={() => handleChannelPick(ch.value)}
+                />
+            ))}
         </div>
     );
 
@@ -797,7 +747,7 @@ export function SendMessageDialog({
                     <div className="space-y-2">
                         <Label>{t('whatsappStep.templateLabel')}</Label>
                         {loadingTemplates ? (
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <div className="flex items-center gap-2 text-sm text-neutral-600">
                                 <CircleNotch className="h-4 w-4 animate-spin" />
                                 {t('whatsappStep.loadingTemplates')}
                             </div>
@@ -826,7 +776,7 @@ export function SendMessageDialog({
                     {selectedTemplate && (
                         <div className="space-y-2">
                             <Label>{t('whatsappStep.templatePreviewLabel')}</Label>
-                            <div className="rounded-md border bg-muted/30 p-4 text-sm whitespace-pre-wrap">
+                            <div className="rounded-lg bg-neutral-50 p-4 text-sm whitespace-pre-wrap">
                                 {selectedTemplate.bodyText}
                             </div>
                         </div>
@@ -841,7 +791,7 @@ export function SendMessageDialog({
                     <div className="space-y-2">
                         <Label>{t('emailStep.templateLabel')}</Label>
                         {loadingEmailTemplates ? (
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <div className="flex items-center gap-2 text-sm text-neutral-600">
                                 <CircleNotch className="h-4 w-4 animate-spin" />
                                 {t('emailStep.loadingTemplates')}
                             </div>
@@ -861,7 +811,7 @@ export function SendMessageDialog({
                             />
                         )}
                         {loadingTemplateContent && (
-                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <div className="flex items-center gap-2 text-xs text-neutral-600">
                                 <CircleNotch className="h-3 w-3 animate-spin" />
                                 {t('emailStep.loadingTemplateContent')}
                             </div>
@@ -870,7 +820,7 @@ export function SendMessageDialog({
                     <div className="space-y-2">
                         <Label>{t('emailStep.emailTypeLabel')}</Label>
                         <Select value={emailType} onValueChange={setEmailType}>
-                            <SelectTrigger className="w-80">
+                            <SelectTrigger aria-label={t('emailStep.emailTypeLabel')} className="w-80">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -892,7 +842,7 @@ export function SendMessageDialog({
                                 )}
                             </SelectContent>
                         </Select>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-xs text-neutral-600">
                             {t('emailStep.emailTypeHint')}
                         </p>
                     </div>
@@ -924,7 +874,7 @@ export function SendMessageDialog({
                                         dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(body) }}
                                     />
                                 ) : (
-                                    <div className="flex min-h-64 items-center justify-center rounded-md border bg-muted/20 text-sm text-muted-foreground">
+                                    <div className="flex min-h-64 items-center justify-center rounded-md border bg-neutral-50 text-sm text-neutral-600">
                                         {t('emailStep.previewEmptyState')}
                                     </div>
                                 )}
@@ -940,7 +890,7 @@ export function SendMessageDialog({
                                 />
                             </TabsContent>
                         </Tabs>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-xs text-neutral-600">
                             {t('emailStep.placeholderHintPrefix')}{' '}
                             <code className="font-mono">{'{{name}}'}</code>{' '}
                             {t('emailStep.placeholderHintSuffix')}
@@ -981,17 +931,17 @@ export function SendMessageDialog({
         const url = headerMediaUrl.trim();
         const kindLabel = t(`headerMedia.kindLabels.${waHeaderKind}`);
         return (
-            <div className="mb-4 space-y-2 rounded-md border bg-muted/30 p-4">
+            <div className="mb-4 space-y-2 rounded-lg bg-neutral-50 p-4">
                 <Label>
-                    {t('headerMedia.label', { kind: kindLabel })}{' '}
-                    <span className="text-danger-600">*</span>
+                    {t('headerMedia.label', { kind: kindLabel })}
+                    <span className="ms-0.5 text-danger-600">*</span>
                 </Label>
                 <Input
                     value={headerMediaUrl}
                     onChange={(e) => setHeaderMediaUrl(e.target.value)}
                     placeholder="https://..."
                 />
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-neutral-600">
                     {t('headerMedia.hint', { kind: kindLabel })}
                 </p>
                 {waHeaderKind === 'image' && url && (
@@ -1011,10 +961,9 @@ export function SendMessageDialog({
             return (
                 <div>
                     {renderHeaderMediaField()}
-                    <div className="flex flex-col items-center justify-center gap-2 py-12 text-muted-foreground">
-                        <CheckCircle className="h-8 w-8" />
-                        <p className="text-sm">{t('variableMapping.noVariables')}</p>
-                    </div>
+                    <p className="py-6 text-body text-neutral-600">
+                        {t('variableMapping.noVariables')}
+                    </p>
                 </div>
             );
         }
@@ -1022,11 +971,11 @@ export function SendMessageDialog({
         return (
             <div className="space-y-1">
                 {renderHeaderMediaField()}
-                <p className="mb-3 text-sm text-muted-foreground">
+                <p className="mb-3 text-sm text-neutral-600">
                     {t('variableMapping.mapHint')}
                 </p>
                 <div className="rounded-md border">
-                    <div className="grid grid-cols-2 gap-4 border-b bg-muted/40 px-4 py-2 text-xs font-semibold text-muted-foreground">
+                    <div className="grid grid-cols-2 gap-4 border-b bg-neutral-50 px-4 py-2 text-xs font-semibold text-neutral-600">
                         <span>{t('variableMapping.columnVariable')}</span>
                         <span>{t('variableMapping.columnMappedField')}</span>
                     </div>
@@ -1041,7 +990,7 @@ export function SendMessageDialog({
                                 key={varKey}
                                 className="grid grid-cols-2 items-center gap-4 border-b px-4 py-2 last:border-b-0"
                             >
-                                <span className="rounded bg-muted px-2 py-1 font-mono text-sm">
+                                <span className="rounded bg-neutral-100 px-2 py-1 font-mono text-sm">
                                     {`{{${varKey}}}`}
                                 </span>
                                 <div className="flex flex-col gap-2">
@@ -1055,7 +1004,9 @@ export function SendMessageDialog({
                                             }
                                         }}
                                     >
-                                        <SelectTrigger>
+                                        <SelectTrigger aria-label={t(
+                                                    'variableMapping.selectFieldPlaceholder'
+                                                )}>
                                             <SelectValue
                                                 placeholder={t(
                                                     'variableMapping.selectFieldPlaceholder'
@@ -1100,69 +1051,88 @@ export function SendMessageDialog({
         if (sendResult) {
             const isSuccess = sendResult.status === 'SUCCESS' || sendResult.accepted > 0;
             return (
-                <div className="flex flex-col items-center gap-4 py-8">
-                    {isSuccess ? (
-                        <CheckCircle className="h-12 w-12 text-green-500" />
-                    ) : (
-                        <XCircle className="h-12 w-12 text-destructive" />
-                    )}
-                    <h3 className="text-lg font-semibold">
-                        {isSuccess ? t('review.messageSent') : t('review.sendCompleted')}
-                    </h3>
-                    {sendResult.status === 'INSUFFICIENT_CREDITS' && (
-                        <p className="max-w-sm text-center text-body text-danger-600">
-                            {INSUFFICIENT_EMAIL_CREDITS_MESSAGE}
-                        </p>
-                    )}
-                    <div className="w-full max-w-sm space-y-2 rounded-md border p-4 text-sm">
-                        <div className="flex justify-between">
-                            <span className="text-muted-foreground">{t('review.statusLabel')}</span>
-                            <span className="font-medium">
-                                {getStatusLabel(t, sendResult.status)}
-                            </span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span className="text-muted-foreground">
-                                {t('review.recipientsLabel')}
-                            </span>
-                            <span className="font-medium">{sendResult.recipient_count}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span className="text-muted-foreground">
-                                {t('review.acceptedLabel')}
-                            </span>
-                            <span className="font-medium text-green-600">
-                                {sendResult.accepted}
-                            </span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span className="text-muted-foreground">{t('review.failedLabel')}</span>
-                            <span className="font-medium text-destructive">
-                                {sendResult.failed}
-                            </span>
-                        </div>
-                        {(sendResult.skipped ?? 0) > 0 && (
-                            <div className="flex justify-between">
-                                <span className="text-muted-foreground">
-                                    {t('review.skippedLabel')}
-                                </span>
-                                <span className="font-medium">{sendResult.skipped}</span>
-                            </div>
+                <div className="flex flex-col gap-4 py-2">
+                    <div className="flex items-start gap-3">
+                        {isSuccess ? (
+                            <CheckCircle size={24} className="shrink-0 text-success-600" />
+                        ) : (
+                            <XCircle size={24} className="shrink-0 text-danger-600" />
                         )}
+                        <div>
+                            <h3 className="text-title text-neutral-900">
+                                {isSuccess ? t('review.messageSent') : t('review.sendCompleted')}
+                            </h3>
+                            {sendResult.status === 'INSUFFICIENT_CREDITS' && (
+                                <p className="text-body text-danger-700">
+                                    {INSUFFICIENT_EMAIL_CREDITS_MESSAGE}
+                                </p>
+                            )}
+                            {sendResult.batch_id && (
+                                <p className="text-body text-neutral-600">
+                                    {t('review.processingNotice', { batchId: sendResult.batch_id })}
+                                </p>
+                            )}
+                        </div>
                     </div>
-                    {sendResult.batch_id && (
-                        <p className="text-xs text-muted-foreground">
-                            {t('review.processingNotice', { batchId: sendResult.batch_id })}
-                        </p>
-                    )}
-                    <Button variant="outline" onClick={() => onOpenChange(false)} className="mt-2">
-                        {t('review.close')}
-                    </Button>
+                    <dl className="divide-y divide-neutral-100 border-y border-neutral-100 text-body">
+                        {[
+                            {
+                                key: 'status',
+                                label: t('review.statusLabel'),
+                                value: getStatusLabel(t, sendResult.status),
+                            },
+                            {
+                                key: 'recipients',
+                                label: t('review.recipientsLabel'),
+                                value: sendResult.recipient_count,
+                            },
+                            {
+                                key: 'accepted',
+                                label: t('review.acceptedLabel'),
+                                value: sendResult.accepted,
+                            },
+                            {
+                                key: 'failed',
+                                label: t('review.failedLabel'),
+                                value: sendResult.failed,
+                                bad: sendResult.failed > 0,
+                            },
+                            ...((sendResult.skipped ?? 0) > 0
+                                ? [
+                                      {
+                                          key: 'skipped',
+                                          label: t('review.skippedLabel'),
+                                          value: sendResult.skipped,
+                                      },
+                                  ]
+                                : []),
+                        ].map((row) => (
+                            <div key={row.key} className="flex justify-between gap-4 py-2">
+                                <dt className="text-neutral-600">{row.label}</dt>
+                                <dd
+                                    className={cn(
+                                        'font-medium tabular-nums text-neutral-900',
+                                        row.bad && 'text-danger-700'
+                                    )}
+                                >
+                                    {row.value}
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
+                    <div className="flex justify-end">
+                        <MyButton
+                            buttonType="secondary"
+                            scale="medium"
+                            onClick={() => onOpenChange(false)}
+                        >
+                            {t('review.close')}
+                        </MyButton>
+                    </div>
                 </div>
             );
         }
 
-        const ChannelIcon = channelMeta?.icon ?? ChatCircleDots;
         const contentLabel =
             channel === 'WHATSAPP'
                 ? selectedTemplate?.name
@@ -1172,71 +1142,66 @@ export function SendMessageDialog({
 
         return (
             <div className="space-y-4">
-                <div className="rounded-md border p-4 space-y-3">
-                    <div className="flex items-center gap-3">
-                        <ChannelIcon className="h-5 w-5 text-primary" />
-                        <div>
-                            <p className="text-sm font-semibold">{channelMeta?.label}</p>
-                            <p className="text-xs text-muted-foreground">
-                                {t('review.channelHeading')}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="border-t pt-3">
-                        <p className="text-xs text-muted-foreground">
-                            {channel === 'WHATSAPP'
-                                ? t('review.whatsappContentLabel')
-                                : t('review.otherContentLabel')}
-                        </p>
-                        <p className="text-sm font-medium">
-                            {contentLabel || t('review.contentFallback')}
-                        </p>
-                    </div>
-
-                    <div className="border-t pt-3">
-                        <p className="text-xs text-muted-foreground">
-                            {t('review.recipientsLabel')}
-                        </p>
-                        <p className="text-sm font-medium">
-                            {hasSelection
+                <dl className="divide-y divide-neutral-100 border-y border-neutral-100 text-body">
+                    {[
+                        {
+                            key: 'channel',
+                            label: t('review.channelHeading'),
+                            value: channelMeta?.label,
+                        },
+                        {
+                            key: 'content',
+                            label:
+                                channel === 'WHATSAPP'
+                                    ? t('review.whatsappContentLabel')
+                                    : t('review.otherContentLabel'),
+                            value: contentLabel || t('review.contentFallback'),
+                        },
+                        {
+                            key: 'recipients',
+                            label: t('review.recipientsLabel'),
+                            value: hasSelection
                                 ? t('review.recipientsSelected', { count: selectionCount })
                                 : resolvedLeadCount !== null
                                   ? t('review.recipientsAllKnown', { count: resolvedLeadCount })
-                                  : t('review.recipientsAllUnknown')}
-                        </p>
-                    </div>
-
+                                  : t('review.recipientsAllUnknown'),
+                        },
+                    ].map((row) => (
+                        <div key={row.key} className="grid gap-x-4 py-2.5 sm:grid-cols-3">
+                            <dt className="text-neutral-600">{row.label}</dt>
+                            <dd className="break-words font-medium text-neutral-900 sm:col-span-2">
+                                {row.value}
+                            </dd>
+                        </div>
+                    ))}
                     {Object.keys(variableMapping).length > 0 && (
-                        <div className="border-t pt-3">
-                            <p className="mb-2 text-xs text-muted-foreground">
-                                {t('review.variableMappingsLabel')}
-                            </p>
-                            <div className="space-y-1">
+                        <div className="grid gap-x-4 py-2.5 sm:grid-cols-3">
+                            <dt className="text-neutral-600">{t('review.variableMappingsLabel')}</dt>
+                            <dd className="space-y-1 sm:col-span-2">
                                 {Object.entries(variableMapping).map(([varKey, field]) => {
                                     const fieldLabel = field.startsWith('static:')
                                         ? t('review.staticValueLabel', {
                                               value: field.substring('static:'.length),
                                           })
-                                        : (mappingOptions.find((o) => o.value === field)?.label ??
-                                          field);
+                                        : mappingOptions.find((o) => o.value === field)?.label ??
+                                          field;
                                     return (
-                                        <div
-                                            key={varKey}
-                                            className="flex items-center gap-2 text-xs"
-                                        >
-                                            <span className="rounded bg-muted px-1.5 py-0.5 font-mono">
+                                        <div key={varKey} className="flex items-center gap-2">
+                                            <span className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-caption text-neutral-700">
                                                 {`{{${varKey}}}`}
                                             </span>
-                                            <CaretRight className="h-3 w-3 text-muted-foreground" />
-                                            <span>{fieldLabel}</span>
+                                            <CaretRight
+                                                size={12}
+                                                className="text-neutral-500 rtl:-scale-x-100"
+                                            />
+                                            <span className="text-neutral-900">{fieldLabel}</span>
                                         </div>
                                     );
                                 })}
-                            </div>
+                            </dd>
                         </div>
                     )}
-                </div>
+                </dl>
 
                 {/* A multi-recipient email the institute cannot pay for is refused whole. */}
                 <EmailCostEstimate
@@ -1245,26 +1210,6 @@ export function SendMessageDialog({
                     enabled={channel === 'EMAIL' && (targetCount ?? 0) > 1}
                     onAllowedChange={setEmailAllowed}
                 />
-
-                <Button
-                    className="w-full"
-                    onClick={handleSend}
-                    disabled={isSending || (channel === 'EMAIL' && !emailAllowed)}
-                >
-                    {isSending ? (
-                        <>
-                            <CircleNotch className="me-2 h-4 w-4 animate-spin" />
-                            {t('review.sending')}
-                        </>
-                    ) : (
-                        <>
-                            <PaperPlaneTilt className="me-2 h-4 w-4" />
-                            {targetCount !== null
-                                ? t('review.sendButtonKnown', { count: targetCount })
-                                : t('review.sendButtonUnknown')}
-                        </>
-                    )}
-                </Button>
             </div>
         );
     };
@@ -1284,7 +1229,14 @@ export function SendMessageDialog({
                     </DialogDescription>
                 </DialogHeader>
 
-                {renderStepIndicator()}
+                <Steps
+                    label={t('dialogTitle')}
+                    steps={stepStates(STEP_TITLES.length, step - 1).map((state, i) => ({
+                        key: String(i),
+                        label: STEP_TITLES[i],
+                        state,
+                    }))}
+                />
 
                 {step === 1 && renderChannelSelection()}
                 {step === 2 && renderContent()}
@@ -1293,23 +1245,42 @@ export function SendMessageDialog({
 
                 {/* Footer navigation (hidden after send result) */}
                 {!sendResult && (
-                    <div className="mt-6 flex items-center justify-between">
-                        <div>
-                            {step > 1 && (
-                                <Button variant="ghost" size="sm" onClick={handleBack}>
-                                    <CaretLeft className="me-1 h-4 w-4" />
-                                    {t('footer.back')}
-                                </Button>
-                            )}
-                        </div>
-                        <div>
-                            {step < 4 && (
-                                <Button size="sm" onClick={handleNext} disabled={!canProceed}>
-                                    {t('footer.next')}
-                                    <CaretRight className="ms-1 h-4 w-4" />
-                                </Button>
-                            )}
-                        </div>
+                    <div className="flex items-center justify-between gap-2 border-t border-neutral-200 pt-4">
+                        {step > 1 ? (
+                            <MyButton buttonType="text" scale="medium" onClick={handleBack}>
+                                {t('footer.back')}
+                            </MyButton>
+                        ) : (
+                            <span />
+                        )}
+                        {step < 4 ? (
+                            <MyButton
+                                buttonType="primary"
+                                scale="medium"
+                                onClick={handleNext}
+                                disable={!canProceed}
+                            >
+                                {t('footer.next')}
+                            </MyButton>
+                        ) : (
+                            <MyButton
+                                buttonType="primary"
+                                scale="medium"
+                                onClick={handleSend}
+                                disable={isSending || (channel === 'EMAIL' && !emailAllowed)}
+                            >
+                                {isSending ? (
+                                    <CircleNotch size={16} className="animate-spin" />
+                                ) : (
+                                    <PaperPlaneTilt size={16} />
+                                )}
+                                {isSending
+                                    ? t('review.sending')
+                                    : targetCount !== null
+                                      ? t('review.sendButtonKnown', { count: targetCount })
+                                      : t('review.sendButtonUnknown')}
+                            </MyButton>
+                        )}
                     </div>
                 )}
             </DialogContent>

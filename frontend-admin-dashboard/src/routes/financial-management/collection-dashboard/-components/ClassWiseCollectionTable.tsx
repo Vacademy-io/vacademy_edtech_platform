@@ -1,71 +1,78 @@
-import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { Meter } from '@/components/design-system/meter';
+import { SectionCard } from '@/components/design-system/section-card';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 import { formatCurrency } from '@/utils/finance-utils';
+import type { ClassCollection } from '../-hooks/useCollectionDashboard';
 
-interface TableProps {
-    classWiseDetails: Array<{
-        className: string;
-        projectedRevenue: number;
-        expectedToDate: number;
-        collectedToDate: number;
-        collectionRate: number;
-        totalOverdue: number;
-    }> | undefined;
-}
+/** Under half of what was expected is worth a colour; everything else is a plain number. */
+const isWeak = (row: ClassCollection) => row.expectedToDate > 0 && row.collectionRate < 50;
 
-export const ClassWiseCollectionTable: React.FC<TableProps> = ({ classWiseDetails }) => {
+export const ClassWiseCollectionTable = ({ rows }: { rows: ClassCollection[] }) => {
     const { t } = useTranslation('financialManagementClassWiseCollectionTable');
     return (
-        <div className="bg-white rounded-xl shadow-lg border border-gray-100 p-6 h-full overflow-hidden flex flex-col">
-            <h2 className="text-sm font-bold text-gray-800 mb-4 border-b border-gray-100 pb-3 flex items-center gap-2 uppercase tracking-wide">
-                {t('heading')}
-            </h2>
-            <div className="overflow-x-auto flex-1 custom-scrollbar">
-                <table className="w-full text-left border-collapse">
-                    <thead>
-                        <tr className="bg-gray-50/50">
-                            <th className="py-4 px-3 text-[11px] font-bold text-gray-400 uppercase tracking-widest border-b border-gray-100 whitespace-nowrap">{t('columns.className')}</th>
-                            <th className="py-4 px-3 text-[11px] font-bold text-gray-400 uppercase tracking-widest border-b border-gray-100 whitespace-nowrap text-end">{t('columns.projected')}</th>
-                            <th className="py-4 px-3 text-[11px] font-bold text-gray-400 uppercase tracking-widest border-b border-gray-100 whitespace-nowrap text-end">{t('columns.expected')}</th>
-                            <th className="py-4 px-3 text-[11px] font-bold text-gray-400 uppercase tracking-widest border-b border-gray-100 whitespace-nowrap text-end">{t('columns.collected')}</th>
-                            <th className="py-4 px-3 text-[11px] font-bold text-gray-400 uppercase tracking-widest border-b border-gray-100 whitespace-nowrap text-end">{t('columns.collectionRate')}</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-50 text-sm font-medium whitespace-nowrap">
-                        {classWiseDetails?.map((row, i) => (
-                            <tr key={i} className="hover:bg-blue-50/30 transition-colors group">
-                                <td className="py-4 px-3 text-gray-900 font-bold">{row.className}</td>
-                                <td className="py-4 px-3 text-gray-600 text-right">{formatCurrency(row.projectedRevenue)}</td>
-                                <td className="py-4 px-3 text-gray-600 text-right">{formatCurrency(row.expectedToDate)}</td>
-                                <td className="py-4 px-3 text-green-600 font-bold text-right">{formatCurrency(row.collectedToDate)}</td>
-                                <td className="py-4 px-3">
-                                    <div className="flex items-center justify-end gap-3">
-                                        <div className="w-16 h-2 bg-gray-100 rounded-full overflow-hidden shadow-inner hidden sm:flex">
-                                            <div 
-                                                className={`h-full transition-all duration-700 ease-out ${
-                                                    row.collectionRate >= 90 ? 'bg-emerald-500' : 
-                                                    row.collectionRate >= 75 ? 'bg-blue-500' : 
-                                                    row.collectionRate >= 50 ? 'bg-amber-500' : 
-                                                    'bg-rose-500'
-                                                }`} 
-                                                style={{ width: `${row.collectionRate}%` }}
-                                            />
-                                        </div>
-                                        <span className={`text-xs font-black min-w-[3rem] text-right whitespace-nowrap ${
-                                             row.collectionRate >= 90 ? 'text-emerald-600' : 
-                                             row.collectionRate >= 75 ? 'text-blue-600' : 
-                                             row.collectionRate >= 50 ? 'text-amber-600' : 
-                                             'text-rose-600'
-                                        }`}>
-                                            {row.collectionRate.toFixed(1)}%
-                                        </span>
-                                    </div>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-        </div>
+        <SectionCard
+            title={t('heading')}
+            description={rows.some((row) => row.unlinked) ? t('unlinkedNote') : undefined}
+            flush
+            className="h-full"
+        >
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead className="ps-4 md:ps-5">{t('columns.className')}</TableHead>
+                        <TableHead className="text-end">{t('columns.projected')}</TableHead>
+                        <TableHead className="text-end">{t('columns.expected')}</TableHead>
+                        <TableHead className="text-end">{t('columns.collected')}</TableHead>
+                        <TableHead className="pe-4 text-end md:pe-5">
+                            {t('columns.collectionRate')}
+                        </TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {rows.map((row, index) => (
+                        <TableRow key={`${row.className}-${index}`}>
+                            <TableCell className="ps-4 font-medium text-neutral-900 md:ps-5">
+                                {row.className}
+                            </TableCell>
+                            <TableCell className="text-end tabular-nums">
+                                {formatCurrency(row.projectedRevenue)}
+                            </TableCell>
+                            <TableCell className="text-end tabular-nums">
+                                {formatCurrency(row.expectedToDate)}
+                            </TableCell>
+                            <TableCell className="text-end font-medium tabular-nums">
+                                {formatCurrency(row.collectedToDate)}
+                            </TableCell>
+                            <TableCell className="pe-4 md:pe-5">
+                                <span className="flex items-center justify-end gap-3">
+                                    <Meter
+                                        value={row.collectionRate}
+                                        tone={isWeak(row) ? 'danger' : 'brand'}
+                                        className="hidden w-20 sm:block"
+                                    />
+                                    <span
+                                        className={cn(
+                                            'min-w-12 text-end font-medium tabular-nums',
+                                            isWeak(row) && 'text-danger-600'
+                                        )}
+                                    >
+                                        {row.collectionRate.toFixed(1)}%
+                                    </span>
+                                </span>
+                            </TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+        </SectionCard>
     );
 };

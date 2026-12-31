@@ -133,7 +133,7 @@ const PDFViewer: React.FC<PDFViewerProps> = ({ pdfUrl, readOnly = false }) => {
                         ]}
                     />
                 ) : (
-                    <div className="flex size-full items-center justify-center text-sm text-neutral-400">
+                    <div className="flex size-full items-center justify-center text-sm text-neutral-500">
                         {t('loadingEllipsis')}
                     </div>
                 )}

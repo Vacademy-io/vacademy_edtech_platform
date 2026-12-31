@@ -1,24 +1,17 @@
 import { useMemo, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import {
-    ArrowRight,
-    ChartLineUp,
-    CheckCircle,
-    DownloadSimple,
-    Lightning,
-    Receipt,
-    TrendUp,
-    UserPlus,
-    Users,
-    Wallet,
-    Warning,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { ArrowRight, DownloadSimple } from '@phosphor-icons/react';
 import { toast } from 'sonner';
-import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MyButton } from '@/components/design-system/button';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { InfoTip } from '@/components/design-system/info-tip';
+import { PageHeader } from '@/components/design-system/page-header';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Segmented } from '@/components/design-system/segmented';
+import { DeltaText, percentDelta, Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { CHART, ChartLegend } from '@/components/design-system/charts/chart-kit';
 import { SearchableSelect } from '@/components/design-system/searchable-select';
 import { cn } from '@/lib/utils';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
@@ -57,7 +50,7 @@ import {
     type DashboardPeriodKey,
     type Highlight,
 } from '../-utils/dashboardMath';
-import { BarList, DeltaPill, InfoTip, MiniStat, SectionCard, SegmentBar } from './DashboardParts';
+import { BarList, FEE_PART, SegmentBar } from './DashboardParts';
 import {
     CollectedTrend,
     CollectionCalendar,
@@ -67,6 +60,7 @@ import {
 } from './DashboardCharts';
 import { BatchesTable, CourseLeaderboard } from './DashboardTables';
 import { nudgeAssistant } from '@/components/vacademy-assistant/page-ask';
+import { formatDate } from '@/lib/formatters';
 
 const ALL = '__all__';
 /** Matches no batch — see packageSessionIds. */
@@ -76,11 +70,7 @@ const NO_BATCH = '__none__';
 const formatWindow = (start: string | null, end: string | null): string => {
     if (!end) return '';
     const fmt = (s: string, withYear: boolean) =>
-        new Date(`${s}Z`).toLocaleDateString('en-IN', {
-            day: 'numeric',
-            month: 'short',
-            ...(withYear ? { year: 'numeric' } : {}),
-        });
+        formatDate(`${s}Z`, { year: withYear ? 'numeric' : undefined });
     if (!start) return `All time to ${fmt(end, true)}`;
     const sameYear = start.slice(0, 4) === end.slice(0, 4);
     return `${fmt(start, !sameYear)} – ${fmt(end, true)}`;
@@ -91,11 +81,11 @@ const PERIOD_TABS: { key: DashboardPeriodKey; label: string }[] = [
     { key: 'custom', label: 'Custom' },
 ];
 
-const HIGHLIGHT_STYLES: Record<Highlight['tone'], { icon: typeof TrendUp; className: string }> = {
-    brand: { icon: TrendUp, className: 'bg-primary-50 text-primary-500' },
-    info: { icon: Lightning, className: 'bg-info-50 text-info-600' },
-    danger: { icon: Warning, className: 'bg-danger-50 text-danger-600' },
-    success: { icon: CheckCircle, className: 'bg-success-50 text-success-600' },
+const HIGHLIGHT_STROKE: Record<Highlight['tone'], string> = {
+    brand: 'bg-mark',
+    info: 'bg-neutral-300',
+    danger: 'bg-danger-500',
+    success: 'bg-success-500',
 };
 
 export function PaymentDashboardView() {
@@ -244,141 +234,96 @@ export function PaymentDashboardView() {
 
     return (
         <div className="space-y-5">
-            {/* Hero band: what the page covers, the period, and the filters that govern it */}
-            <div className="rounded-2xl border border-primary-100 bg-gradient-to-br from-primary-50 via-white to-white p-5 shadow-sm">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="flex min-w-0 items-start gap-3">
-                        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-500 text-white shadow-sm">
-                            <ChartLineUp size={22} weight="bold" />
-                        </span>
-                        <div className="min-w-0">
-                            <h2 className="text-h3 font-bold text-neutral-900">Payment overview</h2>
-                            <p className="mt-0.5 text-body text-neutral-600">
-                                {data ? (
-                                    <>
-                                        <span className="font-medium text-neutral-800">
-                                            {formatWindow(data.period_start, data.period_end)}
-                                        </span>
-                                        {data.previous_start && data.previous_end && (
-                                            <span className="text-neutral-500">
-                                                {' '}
-                                                · compared with{' '}
-                                                {formatWindow(
-                                                    data.previous_start,
-                                                    data.previous_end
-                                                )}
-                                            </span>
-                                        )}
-                                    </>
-                                ) : (
-                                    'Money collected, still owed and on its way'
-                                )}
-                            </p>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-2">
+            <PageHeader
+                title="Payment dashboard"
+                description={
+                    data ? (
+                        <>
+                            {formatWindow(data.period_start, data.period_end)}
+                            {data.previous_start &&
+                                data.previous_end &&
+                                `, compared with ${formatWindow(
+                                    data.previous_start,
+                                    data.previous_end
+                                )}`}
+                        </>
+                    ) : (
+                        'Money collected, still owed and on its way'
+                    )
+                }
+                actions={
+                    <>
                         {isFetching && !isLoading && (
-                            <span className="text-caption text-neutral-400">Updating…</span>
+                            <span className="text-caption text-neutral-500">Updating…</span>
                         )}
                         <MyButton
                             buttonType="secondary"
                             scale="medium"
-                            className="gap-2 bg-white"
                             onClick={handleExport}
                             disable={exporting}
                         >
                             <DownloadSimple size={16} />
                             {exporting ? 'Exporting…' : 'Export'}
                         </MyButton>
-                    </div>
-                </div>
+                    </>
+                }
+            />
 
-                <div className="mt-4 flex flex-wrap items-center gap-2">
-                    <div
-                        className="flex flex-wrap rounded-lg border border-neutral-200 bg-white p-0.5 shadow-sm"
-                        role="tablist"
-                    >
-                        {PERIOD_TABS.map((p) => (
-                            <button
-                                key={p.key}
-                                type="button"
-                                role="tab"
-                                aria-selected={period === p.key}
-                                onClick={() => setPeriod(p.key)}
-                                className={cn(
-                                    'rounded-md px-3 py-1.5 text-caption font-medium transition-colors',
-                                    period === p.key
-                                        ? 'bg-primary-500 text-white shadow-sm'
-                                        : 'text-neutral-600 hover:bg-neutral-100'
-                                )}
-                            >
-                                {p.label}
-                            </button>
-                        ))}
-                    </div>
-                    {/* Only a custom period has dates to pick; the presets are the tabs themselves. */}
-                    {period === 'custom' && (
-                        <DateRangeDropdown value={customRange} onChange={setCustomRange} />
+            <div className="flex flex-wrap items-center gap-2">
+                <Segmented
+                    label="Period"
+                    value={period}
+                    onChange={setPeriod}
+                    options={PERIOD_TABS.map((p) => ({ value: p.key, label: p.label }))}
+                />
+                {/* Only a custom period has dates to pick; the presets are the switch itself. */}
+                {period === 'custom' && (
+                    <DateRangeDropdown value={customRange} onChange={setCustomRange} />
+                )}
+                <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
+                    {(courseId !== ALL || batchId !== ALL) && (
+                        <MyButton buttonType="text" scale="small" onClick={() => selectCourse(ALL)}>
+                            Clear
+                        </MyButton>
                     )}
-                    <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
-                        <SearchableSelect
-                            options={courseOptions}
-                            value={courseId}
-                            onChange={(v) => selectCourse(v || ALL)}
-                            placeholder={`All ${courseTerm.toLowerCase()}s`}
-                            searchPlaceholder={`Search ${courseTerm.toLowerCase()}`}
-                            className="w-full sm:w-48"
-                        />
-                        <SearchableSelect
-                            options={batchOptions}
-                            value={batchId}
-                            onChange={(v) => setBatchId(v || ALL)}
-                            placeholder={`All ${batchTerm.toLowerCase()}es`}
-                            searchPlaceholder={`Search ${batchTerm.toLowerCase()}`}
-                            className="w-full sm:w-48"
-                        />
-                        {(courseId !== ALL || batchId !== ALL) && (
-                            <MyButton
-                                buttonType="text"
-                                scale="small"
-                                onClick={() => selectCourse(ALL)}
-                            >
-                                Clear
-                            </MyButton>
-                        )}
-                    </div>
+                    <SearchableSelect
+                        options={courseOptions}
+                        value={courseId}
+                        onChange={(v) => selectCourse(v || ALL)}
+                        placeholder={`All ${courseTerm.toLowerCase()}s`}
+                        searchPlaceholder={`Search ${courseTerm.toLowerCase()}`}
+                        className="w-full sm:w-48"
+                    />
+                    <SearchableSelect
+                        options={batchOptions}
+                        value={batchId}
+                        onChange={(v) => setBatchId(v || ALL)}
+                        placeholder={`All ${batchTerm.toLowerCase()}es`}
+                        searchPlaceholder={`Search ${batchTerm.toLowerCase()}`}
+                        className="w-full sm:w-48"
+                    />
                 </div>
             </div>
 
             {isLoading ? (
                 <DashboardSkeleton />
             ) : isError || !data ? (
-                <Card className="flex flex-col items-center gap-3 rounded-xl border-neutral-200 p-10 text-center">
-                    <WarningCircle size={32} className="text-danger-500" />
-                    <div>
-                        <p className="text-subtitle font-semibold text-neutral-800">
-                            The dashboard could not be loaded
-                        </p>
-                        <p className="text-body text-neutral-500">
-                            Check your connection and try again.
-                        </p>
-                    </div>
-                    <MyButton buttonType="secondary" scale="medium" onClick={() => refetch()}>
-                        Try again
-                    </MyButton>
-                </Card>
+                <ErrorState
+                    title="The dashboard could not be loaded"
+                    message="Check your connection and try again."
+                    onRetry={() => refetch()}
+                />
             ) : data.kpis.collected_all_time <= 0 &&
               data.kpis.outstanding <= 0 &&
               data.kpis.still_to_come <= 0 ? (
-                <Card className="flex flex-col items-center gap-2 rounded-xl border-neutral-200 p-10 text-center">
-                    <TrendUp size={32} className="text-neutral-400" />
-                    <p className="text-subtitle font-semibold text-neutral-800">No payments yet</p>
-                    <p className="max-w-md text-body text-neutral-500">
-                        {packageSessionIds
+                <EmptyState
+                    title="No payments yet"
+                    description={
+                        packageSessionIds
                             ? `No money has been collected or billed for this ${courseTerm.toLowerCase()} or ${batchTerm.toLowerCase()} yet.`
-                            : 'Once learners start paying, their payments, dues and trends will appear here.'}
-                    </p>
-                </Card>
+                            : 'Once learners start paying, their payments, dues and trends will appear here.'
+                    }
+                />
             ) : (
                 <DashboardBody
                     data={data}
@@ -418,7 +363,7 @@ function DashboardBody({
                     label: AGEING_LABELS[a.bucket] ?? a.bucket,
                     value: a.amount,
                     detail: `${a.learners} learner${a.learners === 1 ? '' : 's'}`,
-                    barClassName: a.bucket === 'D0_30' ? 'bg-warning-400' : 'bg-danger-500',
+                    tone: a.bucket === 'D0_30' ? ('warning' as const) : ('danger' as const),
                 })),
         [data.ageing]
     );
@@ -436,41 +381,35 @@ function DashboardBody({
                     className="xl:col-span-2"
                     title="Revenue by month"
                     info="Money collected each month over the last 12 months, with the same month a year earlier as a line for comparison. Switch the tab to see paying learners or new paying learners instead."
-                    subtitle="Last 12 months, with the same month a year earlier"
+                    description="Last 12 months, with the same month a year earlier"
                 >
                     <RevenueByMonth months={data.months} currency={cur} />
                 </SectionCard>
                 <SectionCard
                     title="Highlights"
                     info="Short takeaways worked out from the figures on this page."
-                    subtitle="What stands out right now"
+                    description="What stands out right now"
                 >
                     {highlights.length === 0 ? (
-                        <p className="py-6 text-center text-caption text-neutral-500">
+                        <p className="py-6 text-center text-body text-neutral-500">
                             Nothing stands out yet.
                         </p>
                     ) : (
-                        <ul className="space-y-3">
-                            {highlights.map((h) => {
-                                const style = HIGHLIGHT_STYLES[h.tone];
-                                const Icon = style.icon;
-                                return (
-                                    <li
-                                        key={h.text}
-                                        className="flex gap-3 rounded-xl border border-neutral-100 bg-neutral-50 p-3"
-                                    >
-                                        <span
-                                            className={cn(
-                                                'flex size-8 shrink-0 items-center justify-center rounded-lg',
-                                                style.className
-                                            )}
-                                        >
-                                            <Icon size={16} weight="bold" />
-                                        </span>
-                                        <p className="text-body text-neutral-700">{h.text}</p>
-                                    </li>
-                                );
-                            })}
+                        <ul className="flex flex-col gap-3.5">
+                            {highlights.map((h) => (
+                                <li key={h.text} className="flex gap-3">
+                                    <span
+                                        aria-hidden
+                                        className={cn(
+                                            'mt-0.5 h-4 w-1 shrink-0 -skew-x-12 rounded-full',
+                                            HIGHLIGHT_STROKE[h.tone]
+                                        )}
+                                    />
+                                    <p className="text-pretty text-body text-neutral-800">
+                                        {h.text}
+                                    </p>
+                                </li>
+                            ))}
                         </ul>
                     )}
                 </SectionCard>
@@ -481,7 +420,7 @@ function DashboardBody({
                     className="xl:col-span-2"
                     title={`${courseTerm}s`}
                     info={`Money collected in the selected period for each ${courseTerm.toLowerCase()}. The bar is its whole fee position on active enrolments: collected so far, overdue, and still to come. When one payment covers several ${batchTerm.toLowerCase()}es, it is split evenly between them.`}
-                    subtitle={`Ranked by money collected in this period · click one to filter the page`}
+                    description={`Most collected in this period first. Click one to filter the page.`}
                 >
                     <CourseLeaderboard
                         batches={data.batches}
@@ -493,14 +432,9 @@ function DashboardBody({
                 <SectionCard
                     title="Cash-flow forecast"
                     info="Unpaid instalments, invoices and renewals on active enrolments, grouped by the month they fall due. Overdue amounts are not included here."
-                    subtitle="Instalments and renewals falling due"
-                    action={
-                        <MyButton
-                            buttonType="text"
-                            scale="small"
-                            className="gap-1"
-                            onClick={onOpenManagePayments}
-                        >
+                    description="Instalments and renewals falling due"
+                    actions={
+                        <MyButton buttonType="text" scale="small" onClick={onOpenManagePayments}>
                             Learners <ArrowRight size={14} />
                         </MyButton>
                     }
@@ -513,7 +447,7 @@ function DashboardBody({
             <SectionCard
                 title={`${batchTerm}es`}
                 info={`Every ${batchTerm.toLowerCase()} with a payment in the period or money still owed, sorted by the money still to collect.`}
-                subtitle="Sorted by money still to collect"
+                description="Sorted by money still to collect"
             >
                 <BatchesTable
                     batches={data.batches}
@@ -527,7 +461,7 @@ function DashboardBody({
                 <SectionCard
                     title="Revenue by source"
                     info="Where the money in the selected period came from: online checkout (payment links, catalogue and invite pages), live class registration, payments recorded manually by an admin, or a sub-organisation."
-                    subtitle="How learners enrolled and paid"
+                    description="How learners enrolled and paid"
                 >
                     <BarList
                         rows={data.sources.map((s) => ({
@@ -543,7 +477,7 @@ function DashboardBody({
                 <SectionCard
                     title="Payment methods"
                     info="How the money in the selected period was paid: the payment gateway, or offline when an admin recorded the payment."
-                    subtitle="How the money was paid"
+                    description="How the money was paid"
                 >
                     <BarList
                         rows={methods.map((m) => ({
@@ -553,7 +487,6 @@ function DashboardBody({
                             detail: `${m.payments.toLocaleString('en-IN')} payment${m.payments === 1 ? '' : 's'}`,
                         }))}
                         formatValue={(v) => formatCompact(v, cur)}
-                        barClassName="bg-info-500"
                         emptyText="No payments in this period."
                     />
                 </SectionCard>
@@ -563,17 +496,16 @@ function DashboardBody({
                 <SectionCard
                     title="Overdue ageing"
                     info="Overdue money grouped by how long ago it fell due. The older the balance, the harder it usually is to collect."
-                    subtitle={
+                    description={
                         k.overdue > 0
                             ? `${formatCompact(k.overdue, cur)} overdue from ${k.learners_overdue} learner${k.learners_overdue === 1 ? '' : 's'}`
                             : 'Nothing is overdue'
                     }
-                    action={
+                    actions={
                         k.overdue > 0 ? (
                             <MyButton
                                 buttonType="text"
                                 scale="small"
-                                className="gap-1"
                                 onClick={onOpenManagePayments}
                             >
                                 Follow up <ArrowRight size={14} />
@@ -582,17 +514,11 @@ function DashboardBody({
                     }
                 >
                     {ageing.length === 0 ? (
-                        <div className="flex flex-col items-center gap-2 py-8 text-center">
-                            <span className="flex size-10 items-center justify-center rounded-full bg-success-50 text-success-600">
-                                <CheckCircle size={22} weight="fill" />
-                            </span>
-                            <p className="text-body font-medium text-neutral-700">
-                                Nothing is overdue right now
-                            </p>
-                            <p className="text-caption text-neutral-500">
-                                Every instalment and renewal due so far has been paid.
-                            </p>
-                        </div>
+                        <EmptyState
+                            compact
+                            title="Nothing is overdue right now"
+                            description="Every instalment and renewal due so far has been paid."
+                        />
                     ) : (
                         <BarList
                             rows={ageing}
@@ -604,7 +530,7 @@ function DashboardBody({
                 <SectionCard
                     title="Year over year"
                     info="Money collected in each financial year (April to March). Years before the first payment are left out."
-                    subtitle="Collected per financial year"
+                    description="Collected per financial year"
                 >
                     <YearChart years={data.years} currency={cur} />
                 </SectionCard>
@@ -613,7 +539,7 @@ function DashboardBody({
             <SectionCard
                 title="Collection calendar"
                 info="Money received on each day over the last 26 weeks. Darker squares are days with more money in."
-                subtitle="Money received per day, last 26 weeks"
+                description="Money received per day, last 26 weeks"
             >
                 <CollectionCalendar days={data.days} currency={cur} />
             </SectionCard>
@@ -633,27 +559,21 @@ function ForecastSummary({
     const next = months.find((m) => m.month && m.amount > 0);
     if (total <= 0) return null;
     return (
-        <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-neutral-100 pt-4">
-            <div className="rounded-lg bg-success-50 p-3">
-                <dt className="text-caption text-success-700">Expected in all</dt>
-                <dd className="text-subtitle font-bold tabular-nums text-neutral-900">
-                    {formatCompact(total, currency)}
-                </dd>
-            </div>
+        <StatStrip
+            columns={next?.month ? 2 : 1}
+            compact
+            joined
+            className="mt-4 border-t border-neutral-200"
+        >
+            <Stat label="Expected in all" value={formatCompact(total, currency)} />
             {next?.month && (
-                <div className="rounded-lg bg-neutral-50 p-3">
-                    <dt className="text-caption text-neutral-500">
-                        Next · {monthLabel(next.month, true)}
-                    </dt>
-                    <dd className="text-subtitle font-bold tabular-nums text-neutral-900">
-                        {formatCompact(next.amount, currency)}
-                    </dd>
-                    <dd className="text-caption text-neutral-500">
-                        {next.learners} learner{next.learners === 1 ? '' : 's'}
-                    </dd>
-                </div>
+                <Stat
+                    label={`Next, ${monthLabel(next.month, true)}`}
+                    value={formatCompact(next.amount, currency)}
+                    hint={`${next.learners} learner${next.learners === 1 ? '' : 's'}`}
+                />
             )}
-        </dl>
+        </StatStrip>
     );
 }
 
@@ -666,81 +586,70 @@ function CollectedHero({ data, className }: { data: PaymentDashboard; className?
     const cur = data.currency;
     const compared = k.previous_collected !== null;
     const change = percentChange(k.collected, k.previous_collected);
+    const delta = percentDelta(change);
+    const lastYear = data.months.slice(-24, -12).some((m) => m.collected > 0);
     return (
-        <Card className={cn('overflow-hidden rounded-xl border-neutral-200 shadow-sm', className)}>
-            <div className="p-5">
-                <div className="flex items-center gap-1.5 text-caption font-medium uppercase tracking-wide text-neutral-500">
-                    <Wallet size={14} weight="bold" className="text-primary-500" />
-                    Collected
-                    <InfoTip text="Money received in the selected period from successful payments. Failed or abandoned payment attempts are not counted." />
-                </div>
-                <div className="mt-1 flex flex-wrap items-baseline gap-3">
-                    <span className="text-h1 font-bold tabular-nums text-neutral-900">
+        <SectionCard
+            className={className}
+            title="Collected"
+            info="Money received in the selected period from successful payments. Failed or abandoned payment attempts are not counted."
+            flush
+        >
+            <div className="px-4 py-4 md:px-5">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <span className="text-display text-neutral-900">
                         {formatFull(k.collected, cur)}
                     </span>
-                    <DeltaPill change={change} />
+                    {delta && <DeltaText delta={delta} className="text-body" />}
                 </div>
-                <p className="mt-1 text-caption text-neutral-500">
+                <p className="mt-1 text-body text-neutral-600">
                     {!compared
                         ? 'All time'
                         : change === null
                           ? 'Nothing was collected in the same period a year earlier'
                           : `${formatCompact(k.previous_collected ?? 0, cur)} in the same period a year earlier`}
                 </p>
-                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <MiniStat
-                        icon={<Receipt size={18} weight="bold" />}
-                        label="Payments"
-                        value={k.payments.toLocaleString('en-IN')}
-                        delta={
-                            <DeltaPill change={percentChange(k.payments, k.previous_payments)} />
-                        }
-                    />
-                    <MiniStat
-                        icon={<Users size={18} weight="bold" />}
-                        label="Paying learners"
-                        info="Distinct learners who made at least one successful payment in the selected period."
-                        value={k.paying_learners.toLocaleString('en-IN')}
-                        delta={
-                            <DeltaPill
-                                change={percentChange(
-                                    k.paying_learners,
-                                    k.previous_paying_learners
-                                )}
-                            />
-                        }
-                    />
-                    <MiniStat
-                        icon={<UserPlus size={18} weight="bold" />}
-                        label="New payers"
-                        info="Learners whose first ever payment to your institute was in the selected period."
-                        value={k.new_paying_learners.toLocaleString('en-IN')}
-                        delta={
-                            <DeltaPill
-                                change={percentChange(
-                                    k.new_paying_learners,
-                                    k.previous_new_paying_learners
-                                )}
-                            />
-                        }
-                    />
-                </div>
             </div>
-            <div className="border-t border-neutral-100 px-3 pb-2 pt-3">
-                <div className="flex items-center justify-between px-2 text-caption text-neutral-500">
-                    <span>Collected per month, last 12 months</span>
-                    <span className="flex items-center gap-3">
-                        <span className="flex items-center gap-1.5">
-                            <span className="h-0.5 w-3 rounded bg-primary-500" /> This year
-                        </span>
-                        <span className="flex items-center gap-1.5">
-                            <span className="h-0.5 w-3 rounded bg-neutral-400" /> A year earlier
-                        </span>
+            <StatStrip columns={3} compact className="border-y border-neutral-200">
+                <Stat
+                    label="Payments"
+                    value={k.payments}
+                    delta={percentDelta(percentChange(k.payments, k.previous_payments))}
+                />
+                <Stat
+                    label="Paying learners"
+                    info="Distinct learners who made at least one successful payment in the selected period."
+                    value={k.paying_learners}
+                    delta={percentDelta(
+                        percentChange(k.paying_learners, k.previous_paying_learners)
+                    )}
+                />
+                <Stat
+                    label="New payers"
+                    info="Learners whose first ever payment to your institute was in the selected period."
+                    value={k.new_paying_learners}
+                    delta={percentDelta(
+                        percentChange(k.new_paying_learners, k.previous_new_paying_learners)
+                    )}
+                />
+            </StatStrip>
+            <div className="px-4 pb-3 pt-4 md:px-5">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-caption text-neutral-600">
+                        Collected per month, last 12 months
                     </span>
+                    {lastYear && (
+                        <ChartLegend
+                            items={[
+                                { key: 'now', label: 'This year', color: CHART.brand },
+                                { key: 'before', label: 'A year earlier', color: CHART.previous },
+                            ]}
+                        />
+                    )}
                 </div>
                 <CollectedTrend months={data.months} currency={cur} />
             </div>
-        </Card>
+        </SectionCard>
     );
 }
 
@@ -763,90 +672,89 @@ function FeePosition({
     const rows = [
         {
             key: 'overdue',
-            dot: 'bg-danger-500',
             label: 'Overdue',
             info: 'Instalments, renewals and invoices whose due date has passed and are still unpaid.',
             amount: k.overdue,
             detail: learners(k.learners_overdue),
-            tone: k.overdue > 0 ? 'text-danger-600' : 'text-neutral-900',
+            bad: k.overdue > 0,
         },
         {
             key: 'soon',
-            dot: 'bg-warning-500',
             label: `Due in next ${k.upcoming_days} days`,
             info: `Unpaid instalments, renewals and invoices falling due within the next ${k.upcoming_days} days.`,
             amount: k.due_soon,
             detail: learners(k.learners_due_soon),
-            tone: 'text-neutral-900',
+            bad: false,
         },
         {
             key: 'later',
-            dot: 'bg-success-500',
             label: 'Still to come',
             info: 'Everything scheduled that has not fallen due yet: future instalments and invoices, and renewals within the next 30 days.',
             amount: k.still_to_come,
             detail: learners(k.learners_still_to_come),
-            tone: 'text-neutral-900',
+            bad: false,
         },
     ];
     return (
-        <Card className="flex flex-col rounded-xl border-neutral-200 p-5 shadow-sm">
-            <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-caption font-medium uppercase tracking-wide text-neutral-500">
-                    Fee position
-                    <InfoTip text="Where the fees on your active enrolments stand today. This does not change with the period picked above." />
+        <SectionCard
+            title="Fee position"
+            info="Where the fees on your active enrolments stand today. This does not change with the period picked above."
+            actions={<span className="text-caption text-neutral-500">As of today</span>}
+            flush
+            footer={
+                <MyButton buttonType="text" scale="small" onClick={onOpenManagePayments}>
+                    Open Manage Payments <ArrowRight size={14} />
+                </MyButton>
+            }
+        >
+            <div className="px-4 py-4 md:px-5">
+                <div className="flex items-baseline gap-2">
+                    <span className="text-h1 text-neutral-900">
+                        {rate === null ? '—' : `${rate.toFixed(1)}%`}
+                    </span>
+                    <span className="flex items-center gap-1 text-body text-neutral-600">
+                        collected
+                        <InfoTip text="Everything collected so far, divided by that plus what is still owed (overdue amounts and unpaid instalments or invoices). Subscription renewals that have not fallen due yet are not counted." />
+                    </span>
                 </div>
-                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption text-neutral-600">
-                    As of today
-                </span>
+                <SegmentBar
+                    className="mt-3"
+                    segments={[
+                        { key: 'in', value: k.collected_all_time, className: FEE_PART.collected },
+                        { key: 'overdue', value: k.overdue, className: FEE_PART.overdue },
+                        { key: 'owed', value: notYetDue, className: FEE_PART.toCome },
+                    ]}
+                />
+                <p className="mt-2 text-caption text-neutral-600">
+                    {formatCompact(k.collected_all_time, cur)} collected,{' '}
+                    {formatCompact(k.outstanding, cur)} still owed
+                </p>
             </div>
-            <div className="mt-3 flex items-baseline gap-2">
-                <span className="text-h1 font-bold tabular-nums text-neutral-900">
-                    {rate === null ? '—' : `${rate.toFixed(1)}%`}
-                </span>
-                <span className="flex items-center gap-1 text-caption text-neutral-500">
-                    collected
-                    <InfoTip text="Everything collected so far, divided by that plus what is still owed (overdue amounts and unpaid instalments or invoices). Subscription renewals that have not fallen due yet are not counted." />
-                </span>
-            </div>
-            <SegmentBar
-                className="mt-3"
-                segments={[
-                    { key: 'in', value: k.collected_all_time, className: 'bg-primary-500' },
-                    { key: 'overdue', value: k.overdue, className: 'bg-danger-500' },
-                    { key: 'owed', value: notYetDue, className: 'bg-success-400' },
-                ]}
-            />
-            <p className="mt-2 text-caption text-neutral-500">
-                {formatCompact(k.collected_all_time, cur)} collected ·{' '}
-                {formatCompact(k.outstanding, cur)} still owed
-            </p>
-            <ul className="mt-4 flex-1 divide-y divide-neutral-100">
+            <dl className="divide-y divide-neutral-200 border-t border-neutral-200">
                 {rows.map((r) => (
-                    <li key={r.key} className="flex items-center justify-between gap-3 py-2.5">
-                        <div className="flex min-w-0 items-center gap-2">
-                            <span className={cn('size-2 shrink-0 rounded-full', r.dot)} />
-                            <span className="truncate text-body text-neutral-700">{r.label}</span>
-                            <InfoTip text={r.info} />
-                        </div>
-                        <div className="shrink-0 text-right">
-                            <div className={cn('text-body font-semibold tabular-nums', r.tone)}>
-                                {formatCompact(r.amount, cur)}
-                            </div>
-                            <div className="text-caption text-neutral-400">{r.detail}</div>
-                        </div>
-                    </li>
+                    <div
+                        key={r.key}
+                        className="flex items-center justify-between gap-3 px-4 py-3 md:px-5"
+                    >
+                        <dt className="min-w-0">
+                            <span className="flex items-center gap-1.5 text-body text-neutral-800">
+                                {r.label}
+                                <InfoTip text={r.info} />
+                            </span>
+                            <span className="text-caption text-neutral-500">{r.detail}</span>
+                        </dt>
+                        <dd
+                            className={cn(
+                                'shrink-0 text-subtitle font-semibold',
+                                r.bad ? 'text-danger-600' : 'text-neutral-900'
+                            )}
+                        >
+                            {formatCompact(r.amount, cur)}
+                        </dd>
+                    </div>
                 ))}
-            </ul>
-            <MyButton
-                buttonType="secondary"
-                scale="small"
-                className="mt-3 w-full gap-1"
-                onClick={onOpenManagePayments}
-            >
-                Open Manage Payments <ArrowRight size={14} />
-            </MyButton>
-        </Card>
+            </dl>
+        </SectionCard>
     );
 }
 

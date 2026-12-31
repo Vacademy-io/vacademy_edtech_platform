@@ -10,7 +10,9 @@
     "aria": {
         "goBack": "Volver",
         "openMenu": "Abrir menú",
-        "openProfileMenu": "Abrir menú de perfil"
+        "openProfileMenu": "Abrir menú de perfil",
+        "openApps": "Abrir aplicaciones",
+        "openNotifications": "Abrir notificaciones"
     },
     "appsMenu": {
         "instructorSection": "Sección de instructores",

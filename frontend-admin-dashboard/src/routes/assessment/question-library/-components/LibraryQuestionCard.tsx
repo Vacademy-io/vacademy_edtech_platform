@@ -93,7 +93,7 @@ export const LibraryQuestionCard = ({
         <article
             className={cn(
                 'flex gap-3 rounded-lg border bg-white p-4 transition-colors',
-                checked ? 'border-primary-400 bg-primary-50' : 'border-neutral-200'
+                checked ? 'border-primary-300 bg-primary-50' : 'border-neutral-200'
             )}
         >
             {onCheck && (
@@ -106,7 +106,7 @@ export const LibraryQuestionCard = ({
             )}
             <div className="flex min-w-0 flex-1 flex-col gap-3">
                 <div className="flex items-start gap-2">
-                    <span className="mt-0.5 text-caption font-semibold text-neutral-400">
+                    <span className="mt-0.5 text-caption font-semibold text-neutral-500">
                         Q{index}
                     </span>
                     <div
@@ -201,7 +201,7 @@ export const LibraryQuestionCard = ({
                         </span>
                     )}
                     {topics.length === 0 && !hideTopics && (
-                        <span className="text-neutral-400">{t('list.noTopic')}</span>
+                        <span className="text-neutral-500">{t('list.noTopic')}</span>
                     )}
                     {(item.tags ?? []).map((tag) => (
                         <span key={tag.tag_id} className="inline-flex items-center gap-0.5">

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Tag, WarningCircle } from '@phosphor-icons/react';
+import { WarningCircle } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { Switch } from '@/components/ui/switch';
@@ -23,6 +23,7 @@ import {
 } from '@/routes/settings/-components/NamingSettings';
 import { CouponFormDialog } from './CouponFormDialog';
 import { CouponList } from './CouponList';
+import { PageHeader } from '@/components/design-system/page-header';
 
 /**
  * Settings → Coupons orchestrator. Owns dialog open state + which coupon is
@@ -47,7 +48,7 @@ const CouponSettings = () => {
 
     if (!instituteId) {
         return (
-            <div className="p-6 text-body text-neutral-500">
+            <div className="text-body text-neutral-500">
                 {t('emptyState.selectInstitute')}
             </div>
         );
@@ -89,30 +90,18 @@ const CouponSettings = () => {
     const enableToggleLabel = t('toggle.label', { learner: learnerPlural.toLowerCase() });
 
     return (
-        <div className="space-y-6 px-2 py-1">
-            <header className="flex items-start gap-3">
-                <div className="rounded-md bg-primary-50 p-2 text-primary-700">
-                    <Tag size={20} weight="fill" />
-                </div>
-                <div>
-                    <h2 className="text-h3 font-semibold text-neutral-800">
-                        {t('header.title')}
-                    </h2>
-                    <p className="mt-1 text-body text-neutral-500">
-                        {t('header.subtitle', {
+        <div className="space-y-6">
+            <PageHeader title={t('header.title')} description={t('header.subtitle', {
                             learner: learnerPlural.toLowerCase(),
                             batch: batchPlural.toLowerCase(),
-                        })}
-                    </p>
-                </div>
-            </header>
+                        })} />
 
             {/* Institute-level enable toggle. Stored under COUPON_ENABLED_SETTING. */}
             <div
                 className={cn(
                     'flex items-start gap-4 rounded-lg border p-4',
                     isEnabled
-                        ? 'border-primary-100 bg-primary-50/40'
+                        ? 'border-primary-300 bg-primary-50'
                         : 'border-neutral-200 bg-white'
                 )}
             >

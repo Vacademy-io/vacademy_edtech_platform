@@ -37,7 +37,7 @@ import {
     GET_PARENT_LINK_CHILDREN,
     SHARE_GUARDIAN_CREDENTIALS,
 } from '@/constants/urls';
-import { Users, Plus, ArrowLeft, Key, PaperPlaneTilt } from '@phosphor-icons/react';
+import { Plus, ArrowLeft, PaperPlaneTilt } from '@phosphor-icons/react';
 import { useStudentCredentails } from '@/services/student-list-section/getStudentCredentails';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import {
@@ -346,7 +346,7 @@ export function StudentParentProfile({ userId }: StudentParentProfileProps) {
         !isAccessLoading && !canViewLogins ? (
             <p className="text-2xs text-muted-foreground">{t('ownLogin.passwordHidden')}</p>
         ) : (
-            <ProfileSectionCard icon={Key} heading={t('ownLogin.heading')}>
+            <ProfileSectionCard heading={t('ownLogin.heading')}>
                 <dl>
                     <ProfileFieldRow
                         label={t('fields.username')}
@@ -413,14 +413,11 @@ export function StudentParentProfile({ userId }: StudentParentProfileProps) {
             <div className="flex flex-col gap-3">
                 {backTrail}
                 <ProfileHero
-                    icon={Users}
-                    tone="info"
                     eyebrow={t('guardianHero.eyebrow')}
                     title={t('guardianHero.title')}
                     subtitle={t('guardianHero.linkedToChildren', { count: children.length })}
                 />
                 <ProfileSectionCard
-                    icon={Users}
                     heading={t('linkedChildren.heading')}
                     action={
                         guardianLinkingEnabled && !showLinkForm ? (
@@ -498,12 +495,11 @@ export function StudentParentProfile({ userId }: StudentParentProfileProps) {
                 {backTrail}
                 {ownCredentialsBlock}
                 <ProfileEmpty
-                    icon={Users}
                     title={t('noGuardian.title')}
                     hint={t('noGuardian.hint')}
                 />
                 {guardianLinkingEnabled && (
-                    <ProfileSectionCard icon={Users} heading={t('linkGuardianSection.heading')}>
+                    <ProfileSectionCard heading={t('linkGuardianSection.heading')}>
                         {showLinkForm ? (
                             <InlineLinkForm
                                 instituteId={instituteId}
@@ -533,7 +529,6 @@ export function StudentParentProfile({ userId }: StudentParentProfileProps) {
             {backTrail}
             {ownCredentialsBlock}
             <ProfileSectionCard
-                icon={Users}
                 heading={t('guardianSection.heading')}
                 action={
                     <div className="flex items-center gap-3">

@@ -1,0 +1,52 @@
+{
+    "table": {
+        "empty": "Nothing here yet",
+        "errorTitle": "This list didn't load",
+        "errorBody": "Check your connection, then refresh the page."
+    },
+    "pagination": {
+        "summary": "{{from}}–{{to}} of {{total}}",
+        "rowsPerPage": "Rows per page",
+        "perPage": "{{size}} per page",
+        "previous": "Previous",
+        "next": "Next",
+        "previousPage": "Go to previous page",
+        "nextPage": "Go to next page",
+        "morePages": "More pages",
+        "goTo": "Go to page",
+        "clear": "Clear page number"
+    },
+    "filter": {
+        "search": "Search",
+        "none": "No matches",
+        "clear": "Clear",
+        "selected": "selected",
+        "loading": "Loading…",
+        "pick": "Choose…"
+    },
+    "dateRange": {
+        "1 Day": "1 day",
+        "3 Days": "3 days",
+        "7 Days": "7 days",
+        "15 Days": "15 days",
+        "30 Days": "30 days",
+        "Custom": "Custom dates",
+        "start": "From",
+        "end": "To"
+    },
+    "pageHeader": {
+        "back": "Go back"
+    },
+    "error": {
+        "title": "This didn’t load",
+        "retry": "Try again",
+        "brokeTitle": "This part stopped working",
+        "brokeBody": "Our team has been told. Try again, or reload the page.",
+        "reload": "Reload page"
+    },
+    "search": {
+        "clear": "Clear search",
+        "apply": "Search",
+        "people": "Search by name or enrolment number"
+    }
+}

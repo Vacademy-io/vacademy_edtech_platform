@@ -2,7 +2,8 @@
     "loading": "Loading T&C settings...",
     "toggle": {
         "enabled": "Enabled",
-        "disabled": "Disabled"
+        "disabled": "Disabled",
+        "label": "Ask students to sign before they start"
     },
     "documentCard": {
         "title": "Student Terms & Conditions",
@@ -28,7 +29,7 @@
         "recipientEmailsHint": "Separate multiple email addresses with commas. Each address will receive the signed PDF link."
     },
     "actions": {
-        "save": "Save Settings",
+        "save": "Save changes",
         "saving": "Saving..."
     },
     "toasts": {
@@ -37,7 +38,7 @@
         "missingFile": "Please upload a PDF file to enable Terms & Conditions",
         "missingEmails": "Please enter at least one recipient email for notifications",
         "invalidFileType": "Only PDF files are supported",
-        "uploadSuccess": "PDF uploaded successfully",
+        "uploadSuccess": "PDF uploaded",
         "uploadError": "Failed to upload PDF file"
     }
 }

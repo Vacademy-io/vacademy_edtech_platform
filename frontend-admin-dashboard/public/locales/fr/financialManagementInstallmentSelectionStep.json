@@ -86,5 +86,6 @@
         "invoiceGenerateFailed": "Échec de la génération de la facture",
         "invoiceEmailed": "Facture envoyée par e-mail avec succès",
         "invoiceEmailFailed": "Échec de l'envoi de la facture par e-mail"
-    }
+    },
+    "selectPage": "Sélectionner toutes les échéances de cette page"
 }

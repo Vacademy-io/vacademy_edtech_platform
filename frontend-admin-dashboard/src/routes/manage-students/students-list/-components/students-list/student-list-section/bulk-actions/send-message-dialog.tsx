@@ -49,6 +49,8 @@ import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
 import { WhatsAppHeaderMediaField } from '@/components/messaging/WhatsAppHeaderMediaField';
 import { useDialogStore } from '../../../../-hooks/useDialogStore';
 import { useLoginsWithheld } from '@/services/learner-login-rights';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { Steps, wizardSteps } from '@/components/design-system/steps';
 
 // Multi-step compose flow modelled on the side-view IndividualSendDialog (WhatsApp
 // branch), but multi-recipient: variables are resolved per selected student and the
@@ -592,47 +594,6 @@ export const SendWhatsAppDialog = ({
     ]);
 
     // -----------------------------------------------------------------------
-    // Step indicator
-    // -----------------------------------------------------------------------
-    const renderStepIndicator = () => (
-        <div className="mb-6 flex w-full min-w-0 items-center gap-2 overflow-hidden">
-            {STEP_TITLES.map((title, i) => {
-                const stepNum = i + 1;
-                const isActive = stepNum === step;
-                const isDone = stepNum < step;
-                return (
-                    <div
-                        key={title}
-                        className={`flex min-w-0 items-center gap-1.5 ${isActive ? 'flex-1' : 'flex-none'}`}
-                    >
-                        {i > 0 && (
-                            <div
-                                className={`h-px min-w-2 flex-1 ${isDone ? 'bg-primary' : 'bg-muted-foreground/30'}`}
-                            />
-                        )}
-                        <div
-                            className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-medium ${
-                                isActive
-                                    ? 'bg-primary text-primary-foreground'
-                                    : isDone
-                                      ? 'bg-primary/20 text-primary'
-                                      : 'bg-muted text-muted-foreground'
-                            }`}
-                        >
-                            {isDone ? <CheckCircle className="size-3.5" /> : stepNum}
-                        </div>
-                        {isActive && (
-                            <span className="truncate text-xs font-semibold text-foreground">
-                                {title}
-                            </span>
-                        )}
-                    </div>
-                );
-            })}
-        </div>
-    );
-
-    // -----------------------------------------------------------------------
     // Step 1: template selection
     // -----------------------------------------------------------------------
     const renderTemplateStep = () => (
@@ -718,10 +679,7 @@ export const SendWhatsAppDialog = ({
             return (
                 <div className="space-y-4">
                     {renderHeaderMediaField()}
-                    <div className="flex flex-col items-center justify-center gap-2 py-12 text-muted-foreground">
-                        <CheckCircle className="size-8" />
-                        <p className="text-sm">{t('variableMappingStep.noVariables')}</p>
-                    </div>
+                    <EmptyState compact title={t('variableMappingStep.noVariables')} />
                 </div>
             );
         }
@@ -847,7 +805,7 @@ export const SendWhatsAppDialog = ({
                     ) : (
                         <XCircle className="size-12 text-danger-500" />
                     )}
-                    <h3 className="text-lg font-semibold">
+                    <h3 className="text-title text-neutral-900">
                         {isSuccess ? t('reviewStep.messagesSent') : t('reviewStep.sendCompleted')}
                     </h3>
                     <div className="w-full max-w-sm space-y-2 rounded-md border p-4 text-sm">
@@ -1010,7 +968,7 @@ export const SendWhatsAppDialog = ({
                     <DialogDescription>{t('dialogDescription')}</DialogDescription>
                 </DialogHeader>
 
-                {renderStepIndicator()}
+                <Steps steps={wizardSteps(STEP_TITLES, step - 1)} className="shrink-0" />
 
                 {step === 1 && renderTemplateStep()}
                 {step === 2 && renderVariableMapping()}
@@ -1027,7 +985,7 @@ export const SendWhatsAppDialog = ({
                                     onClick={() => setStep((s) => s - 1)}
                                     disabled={isSending}
                                 >
-                                    <CaretLeft className="mr-1 size-4" />
+                                    <CaretLeft className="size-4" />
                                     {t('footer.back')}
                                 </Button>
                             )}
@@ -1040,7 +998,7 @@ export const SendWhatsAppDialog = ({
                                     disabled={!canProceed}
                                 >
                                     {t('footer.next')}
-                                    <CaretRight className="ml-1 size-4" />
+                                    <CaretRight className="size-4" />
                                 </Button>
                             )}
                         </div>

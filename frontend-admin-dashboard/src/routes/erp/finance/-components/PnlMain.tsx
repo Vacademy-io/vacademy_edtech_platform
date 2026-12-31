@@ -23,6 +23,9 @@ import {
 } from '@/routes/erp/people/-components/HrStates';
 import { PnlKpiCards } from './PnlKpiCards';
 import { downloadBlobAsFile, monthFileStamp, usePnlSnapshot } from '../-hooks/use-finance';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 /**
  * P&L Snapshot — what the institute collected against what it paid its people,
@@ -32,7 +35,7 @@ import { downloadBlobAsFile, monthFileStamp, usePnlSnapshot } from '../-hooks/us
  * period), not billed or expected fees: the payroll side is also cash going out,
  * so comparing anything else would put two different bases on one line.
  */
-export const PnlMain = () => {
+export const PnlMain = ({ title }: { title: string }) => {
     const { t } = useTranslation('erpPnlMain');
     const { isHrAdmin, isHrStaff } = useHrRole();
     const [period, setPeriod] = useState<MonthValue>(() => previousMonthValue());
@@ -67,20 +70,12 @@ export const PnlMain = () => {
 
     return (
         <div className="flex flex-col gap-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-col gap-1">
-                    <p className="text-body text-neutral-500">
-                        {t('subtitle', { month: formatMonthValue(period) })}
-                    </p>
-                </div>
-                <div className="flex items-center gap-2">
-                    <MonthPicker
+            <PageHeader title={title} description={t('subtitle', { month: formatMonthValue(period) })} actions={<><MonthPicker
                         value={period}
                         onChange={setPeriod}
                         disableFuture
                         label={t('periodLabel')}
-                    />
-                    {isHrAdmin && (
+                    />{isHrAdmin && (
                         <MyButton
                             buttonType="secondary"
                             scale="medium"
@@ -91,9 +86,7 @@ export const PnlMain = () => {
                             <DownloadSimple size={16} />
                             {t('downloadCsv')}
                         </MyButton>
-                    )}
-                </div>
-            </div>
+                    )}</>} />
 
             {isError ? (
                 <HrErrorState
@@ -145,15 +138,11 @@ export const PnlMain = () => {
                         </Card>
                     ) : null}
 
-                    <Card className="flex flex-col gap-4 p-5">
-                        <div className="flex flex-col gap-1">
-                            <h3 className="text-subtitle font-semibold text-neutral-700">
-                                {t('costByDepartment')}
-                            </h3>
-                            <p className="text-caption text-neutral-500">
-                                {t('employerCostHint')}
-                            </p>
-                        </div>
+                    <SectionCard
+                        title={t('costByDepartment')}
+                        description={t('employerCostHint')}
+                        bodyClassName="flex flex-col gap-4"
+                    >
 
                         {isLoading ? (
                             <HrLoadingRows rows={4} />
@@ -162,72 +151,69 @@ export const PnlMain = () => {
                                 {t('noCostRecorded', { month: formatMonthValue(period) })}
                             </p>
                         ) : (
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-body">
-                                    <thead>
-                                        <tr className="border-b border-neutral-200 text-caption uppercase text-neutral-500">
-                                            <th className="py-2 text-start font-medium">
+                            <Table flush>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>
                                                 {t('columns.department')}
-                                            </th>
-                                            <th className="py-2 text-end font-medium">
+                                            </TableHead>
+                                            <TableHead className="text-end">
                                                 {t('columns.headcount')}
-                                            </th>
-                                            <th className="py-2 text-end font-medium">
+                                            </TableHead>
+                                            <TableHead className="text-end">
                                                 {t('columns.employerCost')}
-                                            </th>
-                                            <th className="py-2 text-end font-medium">
+                                            </TableHead>
+                                            <TableHead className="text-end">
                                                 {t('columns.share')}
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
+                                            </TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
                                         {departments.map((dept) => (
-                                            <tr
+                                            <TableRow
                                                 key={dept.key}
-                                                className="border-b border-neutral-100 last:border-0"
                                             >
-                                                <td className="py-2.5 text-neutral-700">
+                                                <TableCell>
                                                     {dept.name}
-                                                </td>
-                                                <td className="py-2.5 text-end tabular-nums text-neutral-600">
+                                                </TableCell>
+                                                <TableCell className="text-end text-neutral-600">
                                                     {dept.headcount ?? '—'}
-                                                </td>
-                                                <td className="py-2.5">
+                                                </TableCell>
+                                                <TableCell>
                                                     <MoneyCell
                                                         value={dept.employerCost ?? null}
                                                         currency={snapshot?.currency}
                                                         dashOnZero
                                                     />
-                                                </td>
-                                                <td className="py-2.5 text-end tabular-nums text-neutral-600">
+                                                </TableCell>
+                                                <TableCell className="text-end text-neutral-600">
                                                     {dept.sharePct === undefined
                                                         ? '—'
                                                         : `${dept.sharePct.toFixed(1)}%`}
-                                                </td>
-                                            </tr>
+                                                </TableCell>
+                                            </TableRow>
                                         ))}
-                                    </tbody>
+                                    </TableBody>
                                     {snapshot?.departmentTotal !== undefined && (
-                                        <tfoot>
-                                            <tr className="border-t border-neutral-200 font-medium">
-                                                <td className="py-2.5 text-neutral-700">
+                                        <TableFooter>
+                                            <TableRow className="font-medium">
+                                                <TableCell>
                                                     {t('total')}
-                                                </td>
-                                                <td />
-                                                <td className="py-2.5">
+                                                </TableCell>
+                                                <TableCell />
+                                                <TableCell>
                                                     <MoneyCell
                                                         value={snapshot.departmentTotal}
                                                         currency={snapshot.currency}
                                                     />
-                                                </td>
-                                                <td />
-                                            </tr>
-                                        </tfoot>
+                                                </TableCell>
+                                                <TableCell />
+                                            </TableRow>
+                                        </TableFooter>
                                     )}
-                                </table>
-                            </div>
+                                </Table>
                         )}
-                    </Card>
+                    </SectionCard>
                 </>
             )}
         </div>

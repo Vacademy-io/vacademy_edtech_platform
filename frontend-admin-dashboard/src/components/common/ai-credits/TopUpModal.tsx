@@ -9,8 +9,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Sparkle, CheckCircle, Warning, Check, DownloadSimple } from '@phosphor-icons/react';
-import { Loader2 } from 'lucide-react';
+import { CheckCircle, Warning, Check, DownloadSimple, CircleNotch } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
@@ -30,6 +29,7 @@ import {
     type CreditPack,
 } from '@/services/ai-credits/credit-pack-services';
 import { EMPTY_GST_BILLING, GstBillingFields } from './GstBillingFields';
+import { MyButton } from '@/components/design-system/button';
 
 interface TopUpModalProps {
     open: boolean;
@@ -227,13 +227,8 @@ export function TopUpModal({ open, onOpenChange, resumePaymentId }: TopUpModalPr
             <DialogContent className="flex max-h-[90vh] w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)] flex-col gap-0 overflow-hidden p-0 sm:w-full sm:max-w-2xl">
                 {/* ── Header ─────────────────────────────────────────── */}
                 <DialogHeader className="space-y-2 border-b border-neutral-100 px-5 py-4 sm:px-6">
-                    <DialogTitle className="flex items-center gap-2.5 text-base font-semibold text-neutral-900 sm:text-lg">
-                        <span className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-purple-500 to-indigo-500 text-white shadow-sm">
-                            <Sparkle className="size-4" weight="fill" />
-                        </span>
-                        Top up AI credits
-                    </DialogTitle>
-                    <DialogDescription className="text-xs text-neutral-500 sm:text-sm">
+                    <DialogTitle>Top up AI credits</DialogTitle>
+                    <DialogDescription>
                         Credits land in your balance the moment payment clears. Indian institutes
                         see GST inclusive in the total below.
                     </DialogDescription>
@@ -305,7 +300,7 @@ export function TopUpModal({ open, onOpenChange, resumePaymentId }: TopUpModalPr
                             )}
 
                             {/* Quiet trust line */}
-                            <p className="mt-4 text-center text-[11px] text-neutral-400">
+                            <p className="mt-4 text-center text-caption text-neutral-500">
                                 Secure payments by Razorpay · Cards, UPI, Netbanking
                             </p>
                         </>
@@ -313,14 +308,14 @@ export function TopUpModal({ open, onOpenChange, resumePaymentId }: TopUpModalPr
 
                     {phase === 'launching' && (
                         <div className="flex flex-col items-center gap-3 py-12">
-                            <Loader2 className="size-8 animate-spin text-purple-600" />
+                            <CircleNotch className="size-8 animate-spin text-primary-500" />
                             <p className="text-sm text-neutral-600">Opening Razorpay…</p>
                         </div>
                     )}
 
                     {phase === 'awaiting' && (
                         <div className="flex flex-col items-center gap-3 py-12">
-                            <Loader2 className="size-8 animate-spin text-purple-600" />
+                            <CircleNotch className="size-8 animate-spin text-primary-500" />
                             <p className="text-sm font-medium text-neutral-800">
                                 {inAppCheckout()
                                     ? 'Finish the payment in your browser'
@@ -336,9 +331,7 @@ export function TopUpModal({ open, onOpenChange, resumePaymentId }: TopUpModalPr
 
                     {phase === 'success' && (
                         <div className="flex flex-col items-center gap-3 py-12">
-                            <div className="flex size-16 items-center justify-center rounded-full bg-emerald-100">
-                                <CheckCircle className="size-10 text-emerald-500" weight="fill" />
-                            </div>
+                            <CheckCircle className="size-10 text-success-600" aria-hidden />
                             <p className="text-base font-semibold text-neutral-900">
                                 Payment received
                             </p>
@@ -370,16 +363,16 @@ export function TopUpModal({ open, onOpenChange, resumePaymentId }: TopUpModalPr
                                             setDownloading(false);
                                         }
                                     }}
-                                    className="mt-1 inline-flex items-center gap-2 rounded-md border border-neutral-200 bg-white px-3.5 py-2 text-sm font-medium text-neutral-800 shadow-sm transition-colors hover:bg-neutral-50 disabled:opacity-60"
+                                    className="mt-1 inline-flex items-center gap-2 rounded-md border border-neutral-200 bg-white px-3.5 py-2 text-sm font-medium text-neutral-800 transition-colors hover:bg-neutral-50 disabled:opacity-60"
                                 >
                                     {downloading ? (
-                                        <Loader2 className="size-4 animate-spin" />
+                                        <CircleNotch className="size-4 animate-spin" />
                                     ) : (
-                                        <DownloadSimple className="size-4" weight="bold" />
+                                        <DownloadSimple className="size-4" />
                                     )}
                                     Download GST invoice
                                     {statusQuery.data.invoice_number && (
-                                        <span className="font-mono text-xs text-neutral-400">
+                                        <span className="font-mono text-xs text-neutral-500">
                                             {statusQuery.data.invoice_number}
                                         </span>
                                     )}
@@ -395,9 +388,7 @@ export function TopUpModal({ open, onOpenChange, resumePaymentId }: TopUpModalPr
 
                     {phase === 'error' && (
                         <div className="flex flex-col items-center gap-3 py-12">
-                            <div className="flex size-16 items-center justify-center rounded-full bg-amber-100">
-                                <Warning className="size-10 text-amber-500" weight="fill" />
-                            </div>
+                            <Warning className="size-10 text-warning-600" aria-hidden />
                             <p className="text-base font-semibold text-neutral-900">
                                 Couldn&rsquo;t process payment
                             </p>
@@ -411,48 +402,56 @@ export function TopUpModal({ open, onOpenChange, resumePaymentId }: TopUpModalPr
                 </div>
 
                 {/* ── Footer ─────────────────────────────────────────── */}
-                <DialogFooter className="flex-col-reverse gap-2 border-t border-neutral-100 bg-neutral-50/60 px-5 py-3 sm:flex-row sm:justify-end sm:gap-3 sm:px-6">
+                <DialogFooter className="border-t border-neutral-100 bg-neutral-50/60 px-5 py-3 sm:px-6">
                     {phase === 'pick' && (
                         <>
-                            <button
+                            <MyButton
                                 type="button"
                                 onClick={() => onOpenChange(false)}
-                                className="w-full rounded-md border border-neutral-200 bg-white px-4 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50 sm:w-auto"
+                                buttonType="secondary"
+                                scale="medium"
+                                className="w-full sm:w-auto"
                             >
                                 Cancel
-                            </button>
-                            <button
+                            </MyButton>
+                            <MyButton
                                 type="button"
                                 onClick={handleBuy}
                                 disabled={!selectedPack || purchaseMutation.isPending}
-                                className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-gradient-to-r from-purple-600 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none sm:w-auto"
+                                buttonType="primary"
+                                scale="medium"
+                                className="w-full gap-2 sm:w-auto"
                             >
                                 {purchaseMutation.isPending && (
-                                    <Loader2 className="size-4 animate-spin" />
+                                    <CircleNotch className="size-4 animate-spin" />
                                 )}
                                 {selectedPack
                                     ? `Pay ${selectedPack.display_price_major}`
                                     : 'Pick a pack'}
-                            </button>
+                            </MyButton>
                         </>
                     )}
                     {phase === 'awaiting' && inAppCheckout() && (
-                        <button
+                        <MyButton
                             type="button"
                             onClick={() => onOpenChange(false)}
-                            className="w-full rounded-md border border-neutral-200 bg-white px-4 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50 sm:w-auto"
+                            buttonType="secondary"
+                            scale="medium"
+                            className="w-full sm:w-auto"
                         >
                             Close
-                        </button>
+                        </MyButton>
                     )}
                     {(phase === 'success' || phase === 'error') && (
-                        <button
+                        <MyButton
                             type="button"
                             onClick={() => onOpenChange(false)}
-                            className="w-full rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 sm:w-auto"
+                            buttonType="primary"
+                            scale="medium"
+                            className="w-full sm:w-auto"
                         >
                             Done
-                        </button>
+                        </MyButton>
                     )}
                 </DialogFooter>
             </DialogContent>
@@ -474,49 +473,47 @@ function PackCard({ pack, selected, onSelect }: PackCardProps) {
             aria-checked={selected}
             onClick={onSelect}
             className={cn(
-                'group relative flex flex-col rounded-xl border p-4 text-left outline-none transition-all',
-                'focus-visible:ring-2 focus-visible:ring-purple-400 focus-visible:ring-offset-2',
+                'group relative flex flex-col rounded-xl border p-4 text-start outline-none transition-colors',
+                'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                 selected
-                    ? 'border-purple-500 bg-gradient-to-br from-purple-50 via-white to-indigo-50/40 shadow-sm ring-2 ring-purple-200'
-                    : 'border-neutral-200 bg-white hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-sm'
+                    ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
+                    : 'border-neutral-200 bg-white hover:border-neutral-400'
             )}
         >
             {/* Badge — sits at top-right, inside the card so it never collides with the title */}
             {pack.badge && (
-                <span className="absolute right-3 top-3 rounded-full bg-purple-600 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white shadow-sm">
+                <span className="absolute end-3 top-3 rounded-full bg-neutral-800 px-2 py-0.5 text-2xs font-medium text-white">
                     {pack.badge}
                 </span>
             )}
 
             {/* Selected indicator — bottom-right small check */}
             {selected && (
-                <span className="absolute bottom-3 right-3 flex size-5 items-center justify-center rounded-full bg-purple-600 text-white shadow-sm">
+                <span className="absolute bottom-3 end-3 flex size-5 items-center justify-center rounded-full bg-primary-500 text-primary-foreground">
                     <Check className="size-3" weight="bold" />
                 </span>
             )}
 
             {/* Pack name (small label) */}
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-                {pack.name}
-            </span>
+            <span className="text-caption font-medium text-neutral-600">{pack.name}</span>
 
             {/* Credits — the headline, this is what they're buying */}
             <div className="mt-1 flex items-baseline gap-1.5">
-                <span className="text-2xl font-bold leading-none text-neutral-900">
+                <span className="text-h2 leading-none text-neutral-900">
                     {pack.credits.toLocaleString()}
                 </span>
                 <span className="text-xs font-medium text-neutral-500">credits</span>
             </div>
 
             {/* Total price — secondary but bold */}
-            <div className="mt-3 text-lg font-bold leading-none text-neutral-900">
+            <div className="mt-3 text-title leading-none text-neutral-900">
                 {pack.display_price_major}
             </div>
 
             {/* Tax breakdown */}
             <div
                 className={cn(
-                    'mt-3 border-t border-dashed border-neutral-200 pt-2.5 text-[11px] text-neutral-500',
+                    'mt-3 border-t border-neutral-200 pt-2.5 text-caption text-neutral-600',
                     isInEvalezyShell() && 'w-full'
                 )}
             >
@@ -530,7 +527,7 @@ function PackCard({ pack, selected, onSelect }: PackCardProps) {
                         <span className="tabular-nums">{pack.display_tax_major}</span>
                     </div>
                 )}
-                {pack.is_export && <div className="mt-1 text-neutral-400">No GST · export</div>}
+                {pack.is_export && <div className="mt-1 text-neutral-500">No GST · export</div>}
             </div>
         </button>
     );

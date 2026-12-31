@@ -2,14 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
     ArrowsClockwise,
-    ChalkboardTeacher,
     CircleNotch,
     Eye,
     FloppyDisk,
-    Sparkle,
     WarningCircle,
 } from '@phosphor-icons/react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -55,6 +53,8 @@ import { TutorInsightsCard } from '@/components/common/tutor/TutorInsightsCard';
 import { TeacherPresenceField } from '@/components/common/tutor/TeacherPresenceField';
 import { ModelPicker, VoicePicker } from '@/components/common/tutor/TutorPickers';
 import { useTranslation } from 'react-i18next';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const LANGUAGE_LABEL_KEYS: Record<TutorLanguage, string> = {
     en: 'settingsCard.languageEnglish',
@@ -113,7 +113,7 @@ const StatusBadge: React.FC<{ status: TutorPlanStatus | string }> = ({ status })
         },
         COMPILING: {
             label: t('statusLabel.compiling'),
-            tone: 'bg-primary-50 text-primary-600 border-primary-200',
+            tone: 'bg-primary-50 text-primary-700 border-primary-200',
         },
         NEEDS_DETAILS: {
             label: t('statusLabel.needsDetails'),
@@ -129,20 +129,20 @@ const StatusBadge: React.FC<{ status: TutorPlanStatus | string }> = ({ status })
         },
         NOT_COMPILED: {
             label: t('statusLabel.notCompiled'),
-            tone: 'bg-neutral-100 text-neutral-600 border-neutral-200',
+            tone: 'bg-neutral-100 text-neutral-700 border-neutral-200',
         },
         UNSUPPORTED: {
             label: t('statusLabel.unsupported'),
-            tone: 'bg-neutral-100 text-neutral-500 border-neutral-200',
+            tone: 'bg-neutral-100 text-neutral-700 border-neutral-200',
         },
         DELETED: {
             label: t('statusLabel.deleted'),
-            tone: 'bg-neutral-100 text-neutral-500 border-neutral-200',
+            tone: 'bg-neutral-100 text-neutral-700 border-neutral-200',
         },
     };
     const s = STATUS_LABEL[status] ?? {
         label: status,
-        tone: 'bg-neutral-100 text-neutral-600 border-neutral-200',
+        tone: 'bg-neutral-100 text-neutral-700 border-neutral-200',
     };
     return (
         <Badge variant="outline" className={s.tone}>
@@ -423,20 +423,14 @@ export const TutorModeTab: React.FC<TutorModeTabProps> = ({ packageId }) => {
     return (
         <div className="space-y-4 p-2">
             {/* ── settings ── */}
-            <Card>
-                <CardHeader className="pb-2">
-                    <CardTitle className="flex items-center gap-2 text-base">
-                        <ChalkboardTeacher className="size-5 text-primary-500" />
-                        {t('settingsCard.title')}
-                        {settingLoading && (
-                            <CircleNotch className="size-4 animate-spin text-neutral-400" />
-                        )}
-                    </CardTitle>
-                    <p className="text-sm text-neutral-500">
-                        {t('settingsCard.description')}
-                    </p>
-                </CardHeader>
-                <CardContent className="space-y-4">
+            <SectionCard
+                title={<>{t('settingsCard.title')}
+                {settingLoading && (
+                    <CircleNotch className="size-4 animate-spin text-neutral-400" />
+                )}</>}
+                description={t('settingsCard.description')}
+                bodyClassName="space-y-4"
+            >
                     <div className="flex flex-wrap gap-6">
                         <label className="flex items-center gap-2 text-sm">
                             <Switch
@@ -463,7 +457,7 @@ export const TutorModeTab: React.FC<TutorModeTabProps> = ({ packageId }) => {
                             />
                             {t('settingsCard.aiImagesLabel')}
                             {setting.generateImages === undefined && (
-                                <span className="text-xs text-neutral-400">
+                                <span className="text-xs text-neutral-500">
                                     {t('settingsCard.instituteDefaultTag')}
                                 </span>
                             )}
@@ -504,7 +498,7 @@ export const TutorModeTab: React.FC<TutorModeTabProps> = ({ packageId }) => {
                                     );
                                 }}
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label={t('settingsCard.courseLanguageLabel')}>
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -532,7 +526,7 @@ export const TutorModeTab: React.FC<TutorModeTabProps> = ({ packageId }) => {
                                     )
                                 }
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label={t('settingsCard.sessionLanguageLabel')}>
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -570,7 +564,7 @@ export const TutorModeTab: React.FC<TutorModeTabProps> = ({ packageId }) => {
                                         update('ttsVoice', '');
                                 }}
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label={t('settingsCard.voiceProviderLabel')}>
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -621,7 +615,7 @@ export const TutorModeTab: React.FC<TutorModeTabProps> = ({ packageId }) => {
                                     )
                                 }
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label={t('settingsCard.strictnessLabel')}>
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -654,7 +648,7 @@ export const TutorModeTab: React.FC<TutorModeTabProps> = ({ packageId }) => {
                                     update('voicePace', v === INHERIT ? undefined : Number(v))
                                 }
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label={t('settingsCard.voicePaceLabel')}>
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -747,35 +741,29 @@ export const TutorModeTab: React.FC<TutorModeTabProps> = ({ packageId }) => {
                             {t('settingsCard.saveSettings')}
                         </MyButton>
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             {/* ── plans ── */}
-            <Card>
-                <CardHeader className="pb-2">
-                    <CardTitle className="flex flex-wrap items-center gap-2 text-base">
-                        <Sparkle className="size-5 text-primary-500" />
-                        {t('plansCard.title')}
-                        {plansLoading && (
-                            <CircleNotch className="size-4 animate-spin text-neutral-400" />
-                        )}
-                        <span className="ms-auto flex flex-wrap gap-1">
-                            {Object.entries(counts).map(([k, v]) => (
-                                <span key={k} className="inline-flex items-center gap-1 text-xs">
-                                    <StatusBadge status={k} /> {v}
-                                </span>
-                            ))}
-                        </span>
-                    </CardTitle>
-                    <p className="text-sm text-neutral-500">
-                        {t('plansCard.readySummary', { ready, total: supported.length })}
-                        {pending > 0 &&
-                            t('plansCard.pendingSummary', { count: pending })}
-                        {needsDetails.length > 0 &&
-                            t('plansCard.needsDetailsSummary', { count: needsDetails.length })}
-                    </p>
-                </CardHeader>
-                <CardContent className="space-y-4">
+            <SectionCard
+                title={<><AiMark className="size-5 text-neutral-500" />
+                    {t('plansCard.title')}
+                    {plansLoading && (
+                        <CircleNotch className="size-4 animate-spin text-neutral-400" />
+                    )}
+                    <span className="ms-auto flex flex-wrap gap-1">
+                        {Object.entries(counts).map(([k, v]) => (
+                            <span key={k} className="inline-flex items-center gap-1 text-xs">
+                                <StatusBadge status={k} /> {v}
+                            </span>
+                        ))}
+                    </span></>}
+                description={<>{t('plansCard.readySummary', { ready, total: supported.length })}
+                    {pending > 0 &&
+                        t('plansCard.pendingSummary', { count: pending })}
+                    {needsDetails.length > 0 &&
+                        t('plansCard.needsDetailsSummary', { count: needsDetails.length })}</>}
+                bodyClassName="space-y-4"
+            >
                     <div className="flex flex-wrap items-center gap-2">
                         <MyButton
                             buttonType="primary"
@@ -787,7 +775,7 @@ export const TutorModeTab: React.FC<TutorModeTabProps> = ({ packageId }) => {
                             {compiling ? (
                                 <CircleNotch className="size-4 animate-spin" />
                             ) : (
-                                <Sparkle className="size-4" />
+                                <AiMark className="size-4" />
                             )}
                             {compiling ? t('plansCard.preparing') : t('plansCard.prepareForTeaching')}
                         </MyButton>
@@ -828,7 +816,9 @@ export const TutorModeTab: React.FC<TutorModeTabProps> = ({ packageId }) => {
                             <p className="text-xs text-neutral-600">
                                 {t('detailsPanel.helpText')}
                             </p>
-                            <Textarea
+                            <Textarea aria-label={t('detailsPanel.questionTitle', {
+                                    title: detailsFor.slide_title,
+                                })}
                                 value={detailsText}
                                 rows={5}
                                 maxLength={8000}
@@ -870,19 +860,18 @@ export const TutorModeTab: React.FC<TutorModeTabProps> = ({ packageId }) => {
                         </div>
                     )}
 
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
-                            <thead>
-                                <tr className="border-b border-neutral-200 text-start text-xs uppercase tracking-wide text-neutral-500">
-                                    <th className="py-2 pe-3">{t('plansCard.table.chapter')}</th>
-                                    <th className="py-2 pe-3">{t('plansCard.table.slide')}</th>
-                                    <th className="py-2 pe-3">{t('plansCard.table.type')}</th>
-                                    <th className="py-2 pe-3">{t('plansCard.table.status')}</th>
-                                    <th className="py-2 pe-3">{t('plansCard.table.plan')}</th>
-                                    <th className="py-2 pe-3 text-end">{t('plansCard.table.actions')}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
+                    <Table flush>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>{t('plansCard.table.chapter')}</TableHead>
+                                    <TableHead>{t('plansCard.table.slide')}</TableHead>
+                                    <TableHead>{t('plansCard.table.type')}</TableHead>
+                                    <TableHead>{t('plansCard.table.status')}</TableHead>
+                                    <TableHead>{t('plansCard.table.plan')}</TableHead>
+                                    <TableHead className="text-end">{t('plansCard.table.actions')}</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {(plans?.slides ?? []).map((s) => {
                                     const live = progress[s.slide_id];
                                     const liveStatus =
@@ -899,14 +888,14 @@ export const TutorModeTab: React.FC<TutorModeTabProps> = ({ packageId }) => {
                                     // stream is open; after Stop / Refresh the server is right.
                                     const status = compiling && liveStatus ? liveStatus : s.status;
                                     return (
-                                        <tr
+                                        <TableRow
                                             key={s.slide_id}
-                                            className="border-b border-neutral-100 align-top"
+                                            className="[&>td]:align-top"
                                         >
-                                            <td className="py-2 pe-3 text-neutral-600">
+                                            <TableCell className="text-neutral-600">
                                                 {s.chapter_name ?? '—'}
-                                            </td>
-                                            <td className="py-2 pe-3 font-medium text-neutral-800">
+                                            </TableCell>
+                                            <TableCell className="font-medium">
                                                 {s.slide_title ?? s.slide_id}
                                                 {(s.error || live?.error) && (
                                                     <p className="mt-0.5 flex items-start gap-1 text-xs font-normal text-danger-600">
@@ -933,16 +922,16 @@ export const TutorModeTab: React.FC<TutorModeTabProps> = ({ packageId }) => {
                                                         {live.reason}
                                                     </p>
                                                 )}
-                                            </td>
-                                            <td className="py-2 pe-3 text-neutral-600">
+                                            </TableCell>
+                                            <TableCell className="text-neutral-600">
                                                 {SOURCE_KIND_LABEL[s.source_kind ?? ''] ??
                                                     s.source_type ??
                                                     '—'}
-                                            </td>
-                                            <td className="py-2 pe-3">
+                                            </TableCell>
+                                            <TableCell>
                                                 <StatusBadge status={status} />
-                                            </td>
-                                            <td className="py-2 pe-3 text-neutral-600">
+                                            </TableCell>
+                                            <TableCell className="text-neutral-600">
                                                 {s.topics > 0
                                                     ? `${t('plansCard.boardsCount', {
                                                           count: s.topics,
@@ -951,13 +940,13 @@ export const TutorModeTab: React.FC<TutorModeTabProps> = ({ packageId }) => {
                                                       })}`
                                                     : '—'}
                                                 {s.version ? (
-                                                    <span className="text-neutral-400">
+                                                    <span className="text-neutral-500">
                                                         {' '}
                                                         · v{s.version}
                                                     </span>
                                                 ) : null}
                                                 {s.text_kind ? (
-                                                    <span className="block text-xs text-neutral-400">
+                                                    <span className="block text-xs text-neutral-500">
                                                         {t('plansCard.fromTextKind', {
                                                             kind:
                                                                 TEXT_KIND_LABEL[s.text_kind] ??
@@ -965,8 +954,8 @@ export const TutorModeTab: React.FC<TutorModeTabProps> = ({ packageId }) => {
                                                         })}
                                                     </span>
                                                 ) : null}
-                                            </td>
-                                            <td className="py-2 pe-0 text-end">
+                                            </TableCell>
+                                            <TableCell className="text-end">
                                                 <div className="flex justify-end gap-1">
                                                     {s.serving_plan_id && (
                                                         <button
@@ -1007,25 +996,23 @@ export const TutorModeTab: React.FC<TutorModeTabProps> = ({ packageId }) => {
                                                         </button>
                                                     )}
                                                 </div>
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     );
                                 })}
                                 {!plansLoading && (plans?.slides ?? []).length === 0 && (
-                                    <tr>
-                                        <td
+                                    <TableRow>
+                                        <TableCell
                                             colSpan={6}
-                                            className="py-6 text-center text-neutral-500"
+                                            className="py-6 text-center text-neutral-600"
                                         >
                                             {t('plansCard.noSlidesYet')}
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 )}
-                            </tbody>
-                        </table>
-                    </div>
-                </CardContent>
-            </Card>
+                            </TableBody>
+                        </Table>
+                </SectionCard>
 
             <TutorInsightsCard packageId={packageId} />
 

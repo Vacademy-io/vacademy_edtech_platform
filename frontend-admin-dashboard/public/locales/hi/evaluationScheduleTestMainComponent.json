@@ -1,8 +1,8 @@
 {
-    "noLiveTests": "फ़िलहाल कोई टेस्ट लाइव नहीं है।",
-    "noUpcomingTests": "कोई आगामी टेस्ट निर्धारित नहीं है।",
-    "noPreviousTests": "कोई पिछला टेस्ट उपलब्ध नहीं है।",
-    "noDraftTests": "कोई ड्राफ्ट टेस्ट उपलब्ध नहीं है।",
+    "noLiveTests": "अभी कोई टेस्ट लाइव नहीं है",
+    "noUpcomingTests": "कोई आगामी टेस्ट नहीं है",
+    "noPreviousTests": "अभी कोई टेस्ट पूरा नहीं हुआ है",
+    "noDraftTests": "कोई ड्राफ्ट नहीं है",
     "mode": "मोड",
     "type": "प्रकार",
     "assessmentsList": "मूल्यांकन सूची",

@@ -19,16 +19,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import {
-    DownloadSimple,
-    UploadSimple,
-    CheckCircle,
-    Warning,
-    ArrowRight,
-    ArrowLeft,
-    Plus,
-    X,
-} from '@phosphor-icons/react';
+import { DownloadSimple, UploadSimple, Warning, ArrowRight, ArrowLeft, Plus, X } from '@phosphor-icons/react';
 import Papa from 'papaparse';
 import { v4 as uuidv4 } from 'uuid';
 import { toast } from 'sonner';
@@ -45,6 +36,7 @@ import {
 } from '../-types/bulk-create-types';
 import { getTerminology, getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { actionName } from '@/lib/action-names';
 
 interface CsvImportDialogProps {
     open: boolean;
@@ -393,7 +385,7 @@ export function CsvImportDialog({
                             <div className="flex-1 space-y-1">
                                 <Label className="text-xs">{getTerminology(ContentTerms.Level, SystemTerms.Level)}</Label>
                                 <Select value={pendingLevelId} onValueChange={setPendingLevelId}>
-                                    <SelectTrigger className="h-9">
+                                    <SelectTrigger aria-label={getTerminology(ContentTerms.Level, SystemTerms.Level)} className="h-9">
                                         <SelectValue placeholder={`Select ${getTerminology(ContentTerms.Level, SystemTerms.Level)}`} />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -411,7 +403,7 @@ export function CsvImportDialog({
                                     value={pendingSessionId}
                                     onValueChange={setPendingSessionId}
                                 >
-                                    <SelectTrigger className="h-9">
+                                    <SelectTrigger aria-label={getTerminology(ContentTerms.Session, SystemTerms.Session)} className="h-9">
                                         <SelectValue placeholder={`Select ${getTerminology(ContentTerms.Session, SystemTerms.Session)}`} />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -423,7 +415,7 @@ export function CsvImportDialog({
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <Button
+                            <Button title={actionName('add')}
                                 size="sm"
                                 onClick={handleAddCombination}
                                 disabled={!pendingLevelId || !pendingSessionId}
@@ -439,7 +431,7 @@ export function CsvImportDialog({
                                 Selected Combinations ({selectedCombinations.length})
                             </Label>
                             {selectedCombinations.length === 0 ? (
-                                <div className="rounded-lg border-2 border-dashed border-neutral-200 p-4 text-center text-sm text-neutral-400">
+                                <div className="p-4 text-center text-sm text-neutral-500">
                                     No combinations added yet
                                 </div>
                             ) : (
@@ -454,15 +446,15 @@ export function CsvImportDialog({
                                                     <Badge variant="secondary" className="text-xs">
                                                         {combo.levelName}
                                                     </Badge>
-                                                    <span className="text-neutral-400">+</span>
+                                                    <span className="text-neutral-500">+</span>
                                                     <Badge variant="outline" className="text-xs">
                                                         {combo.sessionName}
                                                     </Badge>
-                                                    <span className="text-[10px] text-neutral-400">
+                                                    <span className="text-2xs text-neutral-500">
                                                         ({combo.columnKey}_*)
                                                     </span>
                                                 </div>
-                                                <Button
+                                                <Button title={actionName('remove')}
                                                     variant="ghost"
                                                     size="sm"
                                                     className="size-6 p-0 text-neutral-400 hover:text-red-500"
@@ -479,7 +471,7 @@ export function CsvImportDialog({
 
                         {/* Course Type */}
                         <div className="space-y-2">
-                            <Label className="text-xs">Default {getTerminology(ContentTerms.Course, SystemTerms.Course)} Type</Label>
+                            <Label className="text-caption text-neutral-600">Default {getTerminology(ContentTerms.Course, SystemTerms.Course)} Type</Label>
                             <Select
                                 value={selectedCourseType}
                                 onValueChange={(val) => setSelectedCourseType(val as CourseType)}
@@ -503,7 +495,7 @@ export function CsvImportDialog({
                 {step === 2 && (
                     <div className="space-y-4 py-4">
                         <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
-                            <h4 className="mb-2 text-sm font-medium text-neutral-800">
+                            <h4 className="mb-2 text-body font-semibold text-neutral-900">
                                 Template Summary
                             </h4>
                             <ul className="space-y-1 text-xs text-neutral-600">
@@ -533,7 +525,7 @@ export function CsvImportDialog({
                                             <Badge
                                                 key={`${combo.columnKey}_${field}`}
                                                 variant="outline"
-                                                className="text-[10px]"
+                                                className="text-2xs"
                                             >
                                                 {combo.columnKey}_{field}
                                             </Badge>
@@ -548,7 +540,7 @@ export function CsvImportDialog({
                             className="w-full"
                             onClick={handleDownloadTemplate}
                         >
-                            <DownloadSimple className="mr-2 size-4" />
+                            <DownloadSimple className="size-4" />
                             Download CSV Template
                         </Button>
                     </div>
@@ -558,7 +550,7 @@ export function CsvImportDialog({
                 {step === 3 && (
                     <div className="space-y-4 py-4">
                         {!importStats ? (
-                            <div className="relative flex flex-col items-center justify-center gap-4 rounded-lg border-2 border-dashed border-neutral-200 p-8">
+                            <div className="relative flex flex-col items-center justify-center gap-4 rounded-lg border border-dashed border-neutral-300 p-8">
                                 <UploadSimple className="size-10 text-neutral-400" />
                                 <div className="text-center text-sm text-neutral-500">
                                     <p className="font-medium text-neutral-900">
@@ -583,7 +575,6 @@ export function CsvImportDialog({
                         ) : (
                             <div className="rounded-lg bg-neutral-50 p-4">
                                 <div className="mb-2 flex items-center gap-2">
-                                    <CheckCircle className="size-5 text-green-600" weight="fill" />
                                     <h4 className="font-medium text-neutral-900">File Parsed</h4>
                                 </div>
                                 <ul className="space-y-1 text-sm text-neutral-600">
@@ -617,19 +608,19 @@ export function CsvImportDialog({
                             className="w-full sm:w-auto"
                         >
                             Next
-                            <ArrowRight className="ml-2 size-4" />
+                            <ArrowRight className="size-4" />
                         </Button>
                     )}
 
                     {step === 2 && (
                         <div className="flex w-full justify-between gap-2">
                             <Button variant="ghost" onClick={() => setStep(1)}>
-                                <ArrowLeft className="mr-2 size-4" />
+                                <ArrowLeft className="size-4" />
                                 Back
                             </Button>
                             <Button onClick={() => setStep(3)} disabled={!canProceedToUpload}>
                                 Next
-                                <ArrowRight className="ml-2 size-4" />
+                                <ArrowRight className="size-4" />
                             </Button>
                         </div>
                     )}
@@ -637,7 +628,7 @@ export function CsvImportDialog({
                     {step === 3 && (
                         <div className="flex w-full justify-between gap-2">
                             <Button variant="ghost" onClick={() => setStep(2)}>
-                                <ArrowLeft className="mr-2 size-4" />
+                                <ArrowLeft className="size-4" />
                                 Back
                             </Button>
                             <Button

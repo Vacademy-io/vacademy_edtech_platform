@@ -17,7 +17,7 @@ import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { StudentTable } from '@/types/student-table-types';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { Menu, Transition } from '@headlessui/react';
-import { Pencil, Upload, Trash2 } from 'lucide-react';
+import { Pencil, Upload, Trash } from '@phosphor-icons/react';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 
@@ -215,7 +215,7 @@ export const StepOneForm = ({
                                                                             : ''
                                                                         } group flex w-full items-center gap-2 rounded-md p-2 text-sm text-red-600`}
                                                                 >
-                                                                    <Trash2 className="size-4" />
+                                                                    <Trash className="size-4" />
                                                                     Remove Image
                                                                 </button>
                                                             )}

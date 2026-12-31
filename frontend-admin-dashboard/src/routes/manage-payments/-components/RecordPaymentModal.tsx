@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { useOfflinePaymentModes } from '@/services/offline-payment-modes';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface RecordPaymentModalProps {
     open: boolean;
@@ -44,7 +45,7 @@ function PillGroup({
                     className={cn(
                         'rounded-full border px-3 py-1 text-caption font-medium transition-colors',
                         value === opt
-                            ? 'border-primary-500 bg-primary-50 text-primary-600'
+                            ? 'border-primary-300 bg-primary-50 text-primary-700'
                             : 'border-neutral-300 text-neutral-600 hover:bg-neutral-50'
                     )}
                 >
@@ -148,11 +149,12 @@ export function RecordPaymentModal({ open, onOpenChange }: RecordPaymentModalPro
                 {step === 1 ? (
                     <>
                         <Field label="Student">
-                            <MyInput
-                                inputType="text"
-                                input={student}
-                                onChangeFunction={(e) => setStudent(e.target.value)}
-                                inputPlaceholder="Search by name, email or phone"
+                            <SearchField
+                                value={student}
+                                onChange={(e) => setStudent(e.target.value)}
+                                onClear={() => setStudent('')}
+                                placeholder="Search by name, email or phone"
+                                fill
                             />
                         </Field>
                         <Field label="Applies to">

@@ -1,6 +1,6 @@
 {
     "header": {
-        "title": "Auto-Sort by Topic",
+        "title": "Sort questions by topic",
         "subtitle": "Drop a question paper. We'll automatically group the questions by topic for you to reuse."
     },
     "prompt": {
@@ -24,7 +24,6 @@
     },
     "generate": {
         "ctaLabel": "Sort and draft",
-        "doneHeading": "Vsmart Sorter",
         "generatingTitle": "Grouping questions by topic",
         "generatingSubtitle": "Reading the paper and organizing by topic. Usually ~30 seconds."
     },
@@ -32,9 +31,6 @@
         "title": "Your recent sorts",
         "fallbackLabel": "Sorted question set",
         "emptyHint": "Your sorted question sets will appear here. Drop a file above to start."
-    },
-    "tasksList": {
-        "heading": "Vsmart Sorter"
     },
     "errors": {
         "unsupportedFormat": "We can't read .{{ext}} files. Try PDF, Word, or PowerPoint.",

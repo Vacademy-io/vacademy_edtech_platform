@@ -14,7 +14,7 @@ function RouteComponent() {
     const { t } = useTranslation('evaluationToolIndex');
     const { setNavHeading } = useNavHeadingStore();
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('navHeading')}</h1>);
+        setNavHeading(t('navHeading'));
     }, []);
     return (
         <LayoutContainer>

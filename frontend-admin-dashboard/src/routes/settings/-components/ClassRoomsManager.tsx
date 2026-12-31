@@ -109,7 +109,7 @@ export function ClassRoomsManager() {
                     buttonType="secondary"
                     onClick={() => setDraft(toDraft({ name: '' }))}
                 >
-                    <Plus className="me-1" /> {t('rooms.add')}
+                    <Plus /> {t('rooms.add')}
                 </MyButton>
             </div>
 
@@ -118,7 +118,7 @@ export function ClassRoomsManager() {
             ) : rooms.isError ? (
                 <p className="text-body text-danger-600">{t('rooms.loadFailed')}</p>
             ) : !rooms.data?.length ? (
-                <p className="rounded-md border border-dashed border-neutral-300 p-4 text-center text-body text-neutral-500">
+                <p className="px-4 py-6 text-center text-body text-neutral-600">
                     {t('rooms.empty')}
                 </p>
             ) : (

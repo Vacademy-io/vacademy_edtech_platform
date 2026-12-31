@@ -3,15 +3,17 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '../NamingSettings';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Warning, Eye, EyeSlash, GearSix } from '@phosphor-icons/react';
+import { Warning, GearSix } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import useLocalStorage from '@/hooks/use-local-storage';
 import { StorageKey } from '@/constants/storage/storage';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
+import { cn } from '@/lib/utils';
 
 interface TabItem {
     name: string;
@@ -199,22 +201,21 @@ export default function TabSettings({ isTab = false }: { isTab: boolean }) {
 
     return (
         <div className="space-y-6">
-            {/* Header */}
             {isTab && (
-                <div className="flex items-center justify-between">
-                    <div>
-                        <h2 className="text-xl font-bold ">{t('header.title')}</h2>
-                        <p className="text-sm text-gray-600">{t('header.subtitle')}</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <MyButton buttonType="secondary" onClick={handleResetToDefaults}>
-                            {t('header.reset')}
-                        </MyButton>
-                        <MyButton buttonType="primary" onClick={handleSaveSettings}>
-                            {t('header.save')}
-                        </MyButton>
-                    </div>
-                </div>
+                <PageHeader
+                    title={t('header.title')}
+                    description={t('header.subtitle')}
+                    actions={
+                        <>
+                            <MyButton buttonType="secondary" onClick={handleResetToDefaults}>
+                                {t('header.reset')}
+                            </MyButton>
+                            <MyButton buttonType="primary" onClick={handleSaveSettings}>
+                                {t('header.save')}
+                            </MyButton>
+                        </>
+                    }
+                />
             )}
 
             {/* Error Alert */}
@@ -227,130 +228,81 @@ export default function TabSettings({ isTab = false }: { isTab: boolean }) {
 
             {/* Success Alert */}
             {success && (
-                <Alert variant="default" className="border-green-200 bg-green-50 text-green-800">
+                <Alert
+                    variant="default"
+                    className="border-success-200 bg-success-50 text-success-700"
+                >
                     <GearSix className="size-4" />
                     <AlertDescription>{success}</AlertDescription>
                 </Alert>
             )}
 
-            {/* Tab Settings */}
-            <div className="grid gap-4">
+            <div className="flex flex-col gap-4">
                 {optionalTab.map((tab) => {
                     // Show all tabs regardless of module - removed sub_modules dependency
-                    const tabSetting = getTabSetting(tab.tabId);
-                    const isVisible = tabSetting?.isVisible ?? true;
-
+                    const isVisible = getTabSetting(tab.tabId)?.isVisible ?? true;
                     return (
-                        <Card key={tab.tabId} className="rounded-lg border-gray-200">
-                            <CardHeader className="py-3">
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-3">
-                                        {isVisible ? (
-                                            <Eye className="size-5 text-green-600" />
-                                        ) : (
-                                            <EyeSlash className="size-5 text-gray-400" />
-                                        )}
-                                        <CardTitle className="text-base">{tab.name}</CardTitle>
-                                    </div>
-                                    <div className="flex items-center space-x-2">
-                                        <Switch
-                                            checked={isVisible}
-                                            onCheckedChange={(checked) => {
-                                                console.log(tab.tabId, checked),
-                                                    handleTabToggle(tab.tabId, checked);
-                                            }}
-                                        />
-                                        <Label className="text-sm">
-                                            {isVisible ? t('status.visible') : t('status.hidden')}
-                                        </Label>
-                                    </div>
-                                </div>
-                            </CardHeader>
-
-                            {/* Sub-items */}
+                        <SectionCard
+                            key={tab.tabId}
+                            title={tab.name}
+                            actions={
+                                <Switch
+                                    aria-label={tab.name}
+                                    checked={isVisible}
+                                    onCheckedChange={(checked) =>
+                                        handleTabToggle(tab.tabId, checked)
+                                    }
+                                />
+                            }
+                        >
                             {tab.subItems && tab.subItems.length > 0 && (
-                                <CardContent className="pt-0">
-                                    <div className="ml-8 space-y-3">
-                                        <div className="mb-2 text-sm font-medium text-gray-700">
-                                            {t('subItems.label')}
-                                        </div>
+                                <div className="flex flex-col">
+                                    <p className="text-caption text-neutral-600">
+                                        {isVisible
+                                            ? t('subItems.hintVisible')
+                                            : t('subItems.hintHidden')}
+                                    </p>
+                                    <div className="mt-1 divide-y divide-neutral-100">
                                         {tab.subItems.map((subItem) => {
-                                            const subItemSetting = getSubItemSetting(
-                                                tab.tabId,
-                                                subItem.tabId
-                                            );
-                                            const subItemVisible =
-                                                subItemSetting?.isVisible ?? true;
-                                            const isParentVisible = isVisible;
-                                            const isSubItemDisabled = !isParentVisible;
-
+                                            const id = `tab-${tab.tabId}-${subItem.tabId}`;
                                             return (
                                                 <div
                                                     key={subItem.tabId}
-                                                    className={`flex items-center justify-between rounded-lg border p-3 ${
-                                                        isSubItemDisabled
-                                                            ? 'border-gray-200 bg-gray-100 opacity-60'
-                                                            : subItemVisible
-                                                              ? 'border-green-200 bg-green-50'
-                                                              : 'border-gray-200 bg-gray-50'
-                                                    }`}
+                                                    className="flex items-center justify-between gap-4 py-2.5"
                                                 >
-                                                    <div className="flex items-center gap-2">
-                                                        {isSubItemDisabled ? (
-                                                            <EyeSlash className="size-4 text-gray-400" />
-                                                        ) : subItemVisible ? (
-                                                            <Eye className="size-4 text-green-600" />
-                                                        ) : (
-                                                            <EyeSlash className="size-4 text-gray-400" />
+                                                    <Label
+                                                        htmlFor={id}
+                                                        className={cn(
+                                                            'text-body',
+                                                            !isVisible && 'text-neutral-500'
                                                         )}
-                                                        <span
-                                                            className={`text-sm font-medium ${
-                                                                isSubItemDisabled
-                                                                    ? 'text-gray-500'
-                                                                    : ''
-                                                            }`}
-                                                        >
-                                                            {subItem.name}
-                                                        </span>
-                                                    </div>
-                                                    <div className="flex items-center space-x-2">
-                                                        <Switch
-                                                            checked={subItemVisible}
-                                                            disabled={isSubItemDisabled}
-                                                            onCheckedChange={(checked) =>
-                                                                handleSubItemToggle(
-                                                                    tab.tabId,
-                                                                    subItem.tabId,
-                                                                    checked
-                                                                )
-                                                            }
-                                                        />
-                                                        <Label
-                                                            className={`text-xs ${
-                                                                isSubItemDisabled
-                                                                    ? 'text-gray-400'
-                                                                    : ''
-                                                            }`}
-                                                        >
-                                                            {isSubItemDisabled
-                                                                ? t('status.disabled')
-                                                                : subItemVisible
-                                                                  ? t('status.visible')
-                                                                  : t('status.hidden')}
-                                                        </Label>
-                                                    </div>
+                                                    >
+                                                        {subItem.name}
+                                                    </Label>
+                                                    <Switch
+                                                        id={id}
+                                                        checked={
+                                                            getSubItemSetting(
+                                                                tab.tabId,
+                                                                subItem.tabId
+                                                            )?.isVisible ?? true
+                                                        }
+                                                        disabled={!isVisible}
+                                                        onCheckedChange={(checked) =>
+                                                            handleSubItemToggle(
+                                                                tab.tabId,
+                                                                subItem.tabId,
+                                                                checked
+                                                            )
+                                                        }
+                                                    />
                                                 </div>
                                             );
                                         })}
-                                        <div className="mt-2 text-xs text-gray-500">
-                                            {isVisible
-                                                ? t('subItems.hintVisible')
-                                                : t('subItems.hintHidden')}
-                                        </div>
                                     </div>
-                                </CardContent>
+                                </div>
                             )}
-                        </Card>
+                        </SectionCard>
                     );
                 })}
             </div>

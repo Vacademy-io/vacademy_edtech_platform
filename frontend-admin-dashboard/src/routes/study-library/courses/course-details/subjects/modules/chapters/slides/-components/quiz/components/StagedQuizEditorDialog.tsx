@@ -195,7 +195,7 @@ const StagedQuizEditorDialog = ({
                 )}
 
                 {fields.length === 0 ? (
-                    <p className="rounded-md border border-dashed border-neutral-300 p-6 text-center text-body text-neutral-500">
+                    <p className="px-4 py-8 text-center text-body text-neutral-600">
                         {t('quiz.noQuestions')}
                     </p>
                 ) : (
@@ -238,11 +238,11 @@ const StagedQuizEditorDialog = ({
 
             <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
                 <DialogContent className="no-scrollbar !m-0 flex h-full !w-full !max-w-full flex-col overflow-y-auto !rounded-none !p-0">
-                    <h1 className="bg-primary-50 p-4 font-semibold text-primary-500">
+                    <h2 className="border-b p-4 text-title text-neutral-900">
                         {editing && editing.index !== null
                             ? tQuiz('editQuestionTitle', { number: editing.index + 1 })
                             : tQuiz('addNewQuestionTitle')}
-                    </h1>
+                    </h2>
                     {editing && (
                         <FormProvider {...editForm}>
                             <MainViewComponentFactory

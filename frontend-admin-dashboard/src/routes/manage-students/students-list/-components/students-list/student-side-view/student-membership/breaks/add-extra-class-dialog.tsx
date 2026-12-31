@@ -221,7 +221,7 @@ export const AddExtraClassDialog = ({
         >
             <Form {...form}>
                 <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
-                    <p className="rounded-md bg-info-50 p-3 text-caption text-info-700 ring-1 ring-info-200">
+                    <p className="border border-neutral-200 rounded-md bg-neutral-50 p-3 text-caption text-neutral-700">
                         {t('extra.noFeeNoMessage')}
                     </p>
                     <FormField

@@ -14,16 +14,12 @@ import { toast } from 'sonner';
 import { useNavigate } from '@tanstack/react-router';
 import {
     ArrowRight,
-    Bell,
     CalendarBlank,
     CheckCircle,
     Info,
     Lightning,
-    ListChecks,
-    UsersThree,
     WarningCircle,
 } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -53,6 +49,9 @@ import { AbsenceWhatsAppTemplates, AbsenceWording } from './absence-followup/Abs
 import { AbsencePreview } from './absence-followup/AbsencePreview';
 import { clampInt, settingsToSave, toggleStage } from './absence-followup/absence-settings-utils';
 import { useAbsenceStaffOptions } from './absence-followup/staff-options';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 /** yyyy-MM-dd → a local date for display (no UTC shift). */
 const dayLabel = (day: string) => {
@@ -160,7 +159,7 @@ export default function AbsenceFollowupSettings() {
 
     if (isLoading) {
         return (
-            <div className="space-y-4 p-6">
+            <div className="space-y-4">
                 <Skeleton className="h-40 w-full" />
                 <Skeleton className="h-28 w-full" />
             </div>
@@ -168,7 +167,7 @@ export default function AbsenceFollowupSettings() {
     }
     if (isError) {
         return (
-            <div className="flex items-center gap-3 p-6 text-body text-danger-600">
+            <div className="flex items-center gap-3 text-body text-danger-600">
                 {t('loadFailed')}
                 <MyButton type="button" buttonType="text" scale="small" onClick={() => refetch()}>
                     {t('retry')}
@@ -195,18 +194,14 @@ export default function AbsenceFollowupSettings() {
     const goTo = (tab: SettingsTabs) => navigate({ to: '/settings', search: { selectedTab: tab } });
 
     return (
-        <div className="space-y-6 p-6">
+        <div className="space-y-6">
             {/* ── Switch + how it works ─────────────────────────────────── */}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <Bell className="size-5 text-primary-500" />
-                        {t('main.title')}
-                    </CardTitle>
-                    <CardDescription>{t('main.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-5">
-                    <div className="flex items-center gap-3">
+            <PageHeader title={t('main.title')} description={t('main.description')} />
+<SectionCard bodyClassName="space-y-5">
+                    <div className="flex items-center justify-between gap-4">
+                        <Label htmlFor="absence-enabled" className="cursor-pointer">
+                            {t('main.toggle')}
+                        </Label>
                         <Switch
                             id="absence-enabled"
                             checked={s.enabled}
@@ -218,9 +213,6 @@ export default function AbsenceFollowupSettings() {
                                 )
                             }
                         />
-                        <Label htmlFor="absence-enabled" className="cursor-pointer">
-                            {t('main.toggle')}
-                        </Label>
                     </div>
 
                     <div className="space-y-2">
@@ -293,19 +285,14 @@ export default function AbsenceFollowupSettings() {
                             <li>{t('how.automation')}</li>
                         </ul>
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             {/* ── Stages ─────────────────────────────────────────────────── */}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <ListChecks className="size-5 text-primary-500" />
-                        {t('stages.title')}
-                    </CardTitle>
-                    <CardDescription>{t('stages.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-5">
+            <SectionCard
+                title={t('stages.title')}
+                description={t('stages.description')}
+                bodyClassName="space-y-5"
+            >
                     <div className="space-y-1">
                         <Label htmlFor="absence-max-stage">{t('stages.max')}</Label>
                         <MyInput
@@ -323,31 +310,30 @@ export default function AbsenceFollowupSettings() {
                         </p>
                     </div>
 
-                    <div className="overflow-x-auto">
-                        <table className="w-full min-w-max text-body">
-                            <thead>
-                                <tr className="border-b border-neutral-200">
-                                    <th className="py-2 pe-4 text-start font-medium text-neutral-600">
+                    <Table flush className="min-w-max">
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>
                                         {t('stages.what')}
-                                    </th>
+                                    </TableHead>
                                     {stageNumbers.map((n) => (
-                                        <th key={n} className="p-2 text-center">
+                                        <TableHead key={n} className="text-center">
                                             <AbsenceStageBadge stage={`UL${n}`} />
-                                        </th>
+                                        </TableHead>
                                     ))}
-                                </tr>
-                            </thead>
-                            <tbody>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {STAGE_ROWS.map((row) => (
-                                    <tr key={row} className="border-b border-neutral-100">
-                                        <td className="py-2 pe-4 text-neutral-700">
+                                    <TableRow key={row}>
+                                        <TableCell>
                                             <div>{t(`stages.rows.${row}`)}</div>
                                             <div className="text-caption text-neutral-500">
                                                 {t(`stages.rowHints.${row}`)}
                                             </div>
-                                        </td>
+                                        </TableCell>
                                         {stageNumbers.map((n) => (
-                                            <td key={n} className="p-2 text-center">
+                                            <TableCell key={n} className="text-center">
                                                 <Checkbox
                                                     aria-label={`${t(`stages.rows.${row}`)} · UL${n}`}
                                                     checked={s[row].includes(n)}
@@ -361,23 +347,22 @@ export default function AbsenceFollowupSettings() {
                                                         })
                                                     }
                                                 />
-                                            </td>
+                                            </TableCell>
                                         ))}
-                                    </tr>
+                                    </TableRow>
                                 ))}
-                            </tbody>
-                        </table>
-                    </div>
+                            </TableBody>
+                        </Table>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center justify-between gap-4">
+                        <Label htmlFor="absence-first-class" className="cursor-pointer">
+                            {t('stages.firstClass')}
+                        </Label>
                         <Switch
                             id="absence-first-class"
                             checked={s.first_class_alert}
                             onCheckedChange={(v) => patch({ first_class_alert: v })}
                         />
-                        <Label htmlFor="absence-first-class" className="cursor-pointer">
-                            {t('stages.firstClass')}
-                        </Label>
                     </div>
 
                     <div className="space-y-1">
@@ -394,19 +379,14 @@ export default function AbsenceFollowupSettings() {
                         />
                         <p className="text-caption text-neutral-500">{t('timing.hint')}</p>
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             {/* ── 14-day rule ───────────────────────────────────────────── */}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <WarningCircle className="size-5 text-primary-500" />
-                        {t('risk.title')}
-                    </CardTitle>
-                    <CardDescription>{t('risk.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
+            <SectionCard
+                title={t('risk.title')}
+                description={t('risk.description')}
+                bodyClassName="space-y-4"
+            >
                     <div className="space-y-1">
                         <Label htmlFor="absence-risk-days">{t('risk.days')}</Label>
                         <MyInput
@@ -462,20 +442,18 @@ export default function AbsenceFollowupSettings() {
                             </MyButton>
                         </div>
                     )}
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             {/* ── Who gets staff alerts + channels ──────────────────────── */}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <UsersThree className="size-5 text-primary-500" />
-                        {t('staff.title')}
-                    </CardTitle>
-                    <CardDescription>{t('staff.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-5">
-                    <div className="flex items-center gap-3">
+            <SectionCard
+                title={t('staff.title')}
+                description={t('staff.description')}
+                bodyClassName="space-y-5"
+            >
+                    <div className="flex items-center justify-between gap-4">
+                        <Label htmlFor="absence-batch-teachers" className="cursor-pointer">
+                            {t('staff.batchTeachers')}
+                        </Label>
                         <Switch
                             id="absence-batch-teachers"
                             checked={s.staff.batch_teachers}
@@ -483,9 +461,6 @@ export default function AbsenceFollowupSettings() {
                                 patch({ staff: { ...s.staff, batch_teachers: v } })
                             }
                         />
-                        <Label htmlFor="absence-batch-teachers" className="cursor-pointer">
-                            {t('staff.batchTeachers')}
-                        </Label>
                     </div>
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                         <div className="space-y-1">
@@ -525,7 +500,7 @@ export default function AbsenceFollowupSettings() {
                         <div className="flex flex-wrap gap-4">
                             {(['bell', 'push', 'email'] as const).map((ch) => (
                                 <div key={ch} className="flex items-center gap-2">
-                                    <Checkbox
+                                    <Checkbox aria-label={t(`channels.${ch}`)}
                                         id={`absence-channel-${ch}`}
                                         checked={s.channels[ch]}
                                         onCheckedChange={(v) =>
@@ -548,8 +523,7 @@ export default function AbsenceFollowupSettings() {
                             {t('channels.whatsappNote')}
                         </p>
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             <AbsenceWording
                 data={messagesQuery.data}
@@ -572,7 +546,7 @@ export default function AbsenceFollowupSettings() {
             />
 
             {/* ── Automations ───────────────────────────────────────────── */}
-            <div className="flex flex-col gap-3 rounded-lg border border-primary-200 bg-primary-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-2 text-body text-neutral-700">
                     <p className="flex items-start gap-2">
                         <Lightning className="mt-0.5 size-5 shrink-0 text-primary-500" />

@@ -4,7 +4,7 @@ import { createLazyFileRoute } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Check, Eye, Stamp, X } from '@phosphor-icons/react';
+import { Check, Eye, X } from '@phosphor-icons/react';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { MyButton } from '@/components/design-system/button';
@@ -27,6 +27,7 @@ import {
 } from '../history/-components/primitives';
 import { AnnouncementDetailsDialog } from '../history/-components/AnnouncementDetailsDialog';
 import { DeliveryStatsDialog } from '../history/-components/DeliveryStatsDialog';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/announcement/approval/')({
     component: () => (
@@ -146,17 +147,10 @@ function AnnouncementApprovalPage() {
 
     return (
         <div className="flex flex-col gap-5">
-            <div>
-                <h1 className="flex items-center gap-2 font-semibold text-neutral-900">
-                    <Stamp size={22} className="text-primary-500" />
-                    <span className="text-h2">{tPage('pageHeading')}</span>
-                </h1>
-                <p className="text-neutral-500">
-                    <span className="text-body">{t('approval.subtitle')}</span>
-                </p>
-            </div>
+            <PageHeader title={tPage('pageHeading')} description={t('approval.subtitle')} />
 
             <QuickViews
+                look="tabs"
                 views={[
                     {
                         key: 'pending',
@@ -215,9 +209,9 @@ function AnnouncementApprovalPage() {
                                 type="button"
                                 onClick={() => setSelectedId(a.id)}
                                 className={cn(
-                                    'flex flex-col gap-1.5 rounded-xl border bg-white p-3 text-left shadow-sm transition-colors',
+                                    'flex flex-col gap-1.5 rounded-xl border bg-white p-3 text-start transition-colors',
                                     selected?.id === a.id
-                                        ? 'border-primary-400 ring-2 ring-primary-100'
+                                        ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                                         : 'border-neutral-200 hover:border-primary-200'
                                 )}
                             >
@@ -337,7 +331,7 @@ function SelectedPanel({
     );
     const pending = a.status === 'PENDING_APPROVAL';
     return (
-        <div className="flex min-w-0 flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm lg:col-span-8">
+        <div className="flex min-w-0 flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-5 lg:col-span-8">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                     <h2 className="truncate font-semibold text-neutral-900">
@@ -400,7 +394,7 @@ function SelectedPanel({
                 </h3>
                 {html ? (
                     <div
-                        className="prose prose-sm max-h-72 max-w-none overflow-auto text-neutral-700"
+                        className="prose prose-plain-tables prose-sm max-h-72 max-w-none overflow-auto text-neutral-700"
                         dangerouslySetInnerHTML={{ __html: html }}
                     />
                 ) : raw ? (
@@ -408,7 +402,7 @@ function SelectedPanel({
                         {raw}
                     </p>
                 ) : (
-                    <p className="text-neutral-400">
+                    <p className="text-neutral-500">
                         <span className="text-caption">{t('approval.noContent')}</span>
                     </p>
                 )}

@@ -23,6 +23,7 @@ import { Input } from '@/components/ui/input';
 import { ImageSquare, X } from '@phosphor-icons/react';
 import { ImageCropperDialog } from '@/components/design-system/image-cropper-dialog';
 import type { TFunction } from 'i18next';
+import { actionName } from '@/lib/action-names';
 
 const buildFormSchema = (t: TFunction) =>
     z.object({
@@ -149,7 +150,7 @@ export const AddSubjectForm = ({ onSubmitSuccess, initialValues }: AddSubjectFor
                                             SystemTerms.Subjects
                                         ),
                                     })}
-                                    className="w-[352px]"
+                                    className="w-full"
                                     input={field.value}
                                     onChangeFunction={(e) => field.onChange(e.target.value)}
                                 />
@@ -180,13 +181,13 @@ export const AddSubjectForm = ({ onSubmitSuccess, initialValues }: AddSubjectFor
                         {!previewUrl ? (
                             <div
                                 onClick={() => fileInputRef.current?.click()}
-                                className="cursor-pointer rounded-lg border-2 border-dashed border-gray-300 p-6 text-center transition-colors hover:border-primary-400 hover:bg-primary-50"
+                                className="cursor-pointer rounded-lg border border-dashed border-neutral-300 p-6 text-center transition-colors hover:border-primary-400 hover:bg-primary-50"
                             >
                                 <ImageSquare size={32} className="mx-auto mb-2 text-gray-400" />
                                 <p className="mb-1 text-sm text-gray-600">
                                     {t('clickToUpload')}
                                 </p>
-                                <p className="text-xs text-gray-400">{t('uploadHint')}</p>
+                                <p className="text-xs text-neutral-500">{t('uploadHint')}</p>
                             </div>
                         ) : (
                             <div className="relative">
@@ -195,7 +196,7 @@ export const AddSubjectForm = ({ onSubmitSuccess, initialValues }: AddSubjectFor
                                     alt={t('previewAlt')}
                                     className="aspect-video w-full rounded-lg border object-cover"
                                 />
-                                <button
+                                <button title={actionName('clear')}
                                     type="button"
                                     onClick={clearSelectedFile}
                                     className="absolute right-2 top-2 rounded-full bg-red-100 p-1 transition-colors hover:bg-red-200"

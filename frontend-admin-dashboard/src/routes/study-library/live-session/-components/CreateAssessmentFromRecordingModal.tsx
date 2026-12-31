@@ -18,25 +18,19 @@ import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
 import { useMutation } from '@tanstack/react-query';
 import {
+    CaretDown,
+    CaretUp,
+    CheckCircle,
+    CircleNotch,
+    Faders,
     FileText,
-    Languages,
-    Loader2,
-    AlertTriangle,
-    Users,
-    CheckCircle2,
-    Sparkles,
-    Info,
-    CalendarClock,
-    Award,
-    Eye,
-    Type as TypeIcon,
-    ChevronDown,
-    ChevronUp,
-    Settings2,
-    RotateCcw,
     GraduationCap,
-} from 'lucide-react';
-import { PencilSimple } from '@phosphor-icons/react';
+    Info,
+    PencilSimple,
+    Users,
+    Warning,
+} from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import {
     Popover,
     PopoverContent,
@@ -55,6 +49,7 @@ import {
     buildQuestionTypes,
     type QuestionTypeCode,
 } from './questionTypePresets';
+import { Segmented } from '@/components/design-system/segmented';
 
 interface BatchSummary {
     package_session_id: string;
@@ -337,12 +332,6 @@ export function CreateAssessmentFromRecordingModal({
                 {/* Loading state */}
                 {isPending && (
                     <div className="flex flex-col items-center justify-center gap-3 py-12">
-                        <div className="relative">
-                            <div className="absolute inset-0 size-12 animate-ping rounded-full bg-primary-200/60" />
-                            <div className="relative flex size-12 items-center justify-center rounded-full bg-primary-50">
-                                <Sparkles className="size-5 text-primary-500" />
-                            </div>
-                        </div>
                         <div className="text-center">
                             <div className="text-sm font-medium text-neutral-800">
                                 {t('loading.generating', { count: numQuestions })}
@@ -354,7 +343,7 @@ export function CreateAssessmentFromRecordingModal({
                                     : t('loading.hintPlain')}
                             </div>
                         </div>
-                        <Loader2 className="size-4 animate-spin text-primary-500" />
+                        <CircleNotch className="size-4 animate-spin text-primary-500" />
                     </div>
                 )}
 
@@ -410,7 +399,7 @@ export function CreateAssessmentFromRecordingModal({
                 {/* Failure state */}
                 {isFailed && (
                     <Alert variant="destructive" className="border-red-200 bg-red-50">
-                        <AlertTriangle className="size-4 text-red-600" />
+                        <Warning className="size-4 text-red-600" />
                         <AlertDescription className="ms-2">
                             <div className="font-medium text-red-800">{t('failure.title')}</div>
                             <div className="mt-1 text-xs text-red-700">
@@ -448,7 +437,7 @@ export function CreateAssessmentFromRecordingModal({
                             }}
                             disable={questionTypes.length === 0 || isPending}
                         >
-                            <Sparkles className="size-3.5" />
+                            <AiMark className="size-3.5" />
                             {t('generate')}
                         </MyButton>
                     </>
@@ -464,58 +453,6 @@ export function CreateAssessmentFromRecordingModal({
 // -------------------------------------------------------------------------
 // Form fields
 // -------------------------------------------------------------------------
-
-/**
- * Tiny dotted step indicator used at the top of the wizard. Two-step
- * version covers the entire form flow we have today; if we add more
- * steps (Configure, Preview), this can grow without restructuring.
- */
-function StepIndicator({
-    steps,
-    current,
-}: {
-    steps: Array<{ id: string; label: string }>;
-    current: string;
-}) {
-    const currentIndex = steps.findIndex((s) => s.id === current);
-    return (
-        <div className="flex items-center gap-2 text-[11px] font-medium text-neutral-500">
-            {steps.map((step, idx) => {
-                const isActive = idx === currentIndex;
-                const isDone = idx < currentIndex;
-                return (
-                    <div key={step.id} className="flex items-center gap-2">
-                        <span
-                            className={`inline-flex size-5 items-center justify-center rounded-full text-[10px] ${
-                                isActive
-                                    ? 'bg-primary-500 text-white'
-                                    : isDone
-                                      ? 'bg-primary-100 text-primary-600'
-                                      : 'bg-neutral-200 text-neutral-500'
-                            }`}
-                        >
-                            {isDone ? '✓' : idx + 1}
-                        </span>
-                        <span
-                            className={
-                                isActive
-                                    ? 'text-neutral-800'
-                                    : isDone
-                                      ? 'text-neutral-500'
-                                      : 'text-neutral-400'
-                            }
-                        >
-                            {step.label}
-                        </span>
-                        {idx < steps.length - 1 && (
-                            <span className="h-px w-6 bg-neutral-200" />
-                        )}
-                    </div>
-                );
-            })}
-        </div>
-    );
-}
 
 /**
  * First step of the create-assessment wizard. Lets teachers pick a
@@ -557,11 +494,11 @@ function QuestionTypePickerStep({
         'sky' | 'violet' | 'emerald' | 'amber' | 'rose',
         { bg: string; ring: string; text: string }
     > = {
-        sky: { bg: 'bg-sky-50', ring: 'ring-sky-200', text: 'text-sky-700' },
-        violet: { bg: 'bg-violet-50', ring: 'ring-violet-200', text: 'text-violet-700' },
-        emerald: { bg: 'bg-emerald-50', ring: 'ring-emerald-200', text: 'text-emerald-700' },
-        amber: { bg: 'bg-amber-50', ring: 'ring-amber-200', text: 'text-amber-700' },
-        rose: { bg: 'bg-rose-50', ring: 'ring-rose-200', text: 'text-rose-700' },
+        sky: { bg: 'bg-primary-50', ring: 'ring-primary-300', text: 'text-primary-700' },
+        violet: { bg: 'bg-primary-50', ring: 'ring-primary-300', text: 'text-primary-700' },
+        emerald: { bg: 'bg-primary-50', ring: 'ring-primary-300', text: 'text-primary-700' },
+        amber: { bg: 'bg-primary-50', ring: 'ring-primary-300', text: 'text-primary-700' },
+        rose: { bg: 'bg-primary-50', ring: 'ring-primary-300', text: 'text-primary-700' },
     };
 
     return (
@@ -573,7 +510,7 @@ function QuestionTypePickerStep({
                     <div className="text-sm font-semibold text-neutral-800">
                         {t('picker.pickTypes')}
                     </div>
-                    <span className="text-[11px] text-neutral-500">
+                    <span className="text-2xs text-neutral-500">
                         {t('picker.selectedCount', { count: selected.length })}
                     </span>
                 </div>
@@ -602,12 +539,12 @@ function QuestionTypePickerStep({
                                             {qt.label}
                                         </span>
                                         <span
-                                            className={`rounded px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide ring-1 ring-inset ${a.bg} ${a.ring} ${a.text}`}
+                                            className={`rounded-full px-2 py-0.5 text-caption font-medium ring-1 ring-inset ${a.bg} ${a.ring} ${a.text}`}
                                         >
                                             {qt.code.replace('_', ' ')}
                                         </span>
                                     </div>
-                                    <div className="mt-0.5 text-[11px] leading-relaxed text-neutral-500">
+                                    <div className="mt-0.5 text-2xs leading-relaxed text-neutral-500">
                                         {qt.hint}
                                     </div>
                                 </div>
@@ -615,7 +552,7 @@ function QuestionTypePickerStep({
                         );
                     })}
                 </div>
-                <p className="text-[11px] text-neutral-500">{t('picker.note')}</p>
+                <p className="text-2xs text-neutral-500">{t('picker.note')}</p>
             </section>
 
             <Separator />
@@ -638,24 +575,14 @@ function QuestionTypePickerStep({
                         }
                         className="h-10 w-24"
                     />
-                    <div className="flex gap-1.5">
-                        {[5, 10, 20, 30, 50].map((n) => (
-                            <button
-                                key={n}
-                                type="button"
-                                onClick={() => setNumQuestions(n)}
-                                className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                                    numQuestions === n
-                                        ? 'bg-primary-500 text-white'
-                                        : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
-                                }`}
-                            >
-                                {n}
-                            </button>
-                        ))}
-                    </div>
+                    <Segmented
+                        size="small"
+                        value={numQuestions}
+                        onChange={setNumQuestions}
+                        options={[5, 10, 20, 30, 50].map((n) => ({ value: n, label: n }))}
+                    />
                 </div>
-                <p className="text-[11px] text-neutral-500">{t('picker.rangeHint')}</p>
+                <p className="text-2xs text-neutral-500">{t('picker.rangeHint')}</p>
             </section>
 
             {/* Image enrichment toggle. Same visual weight as a normal
@@ -705,7 +632,7 @@ function FormFields(props: {
         <div className="flex flex-col gap-4">
             {/* Section: Title — auto-suggested from transcript on open. Empty
                 value falls through to the Gemini-generated title server-side. */}
-            <FieldGroup label={t('form.titleGroup')} icon={<TypeIcon className="size-3" />}>
+            <FieldGroup label={t('form.titleGroup')}>
                 <Field id="title" label={t('form.titleLabel')}>
                     <Input
                         id="title"
@@ -723,7 +650,7 @@ function FormFields(props: {
             </FieldGroup>
 
             {/* Section: Schedule */}
-            <FieldGroup label={t('form.scheduleGroup')} icon={<CalendarClock className="size-3" />}>
+            <FieldGroup label={t('form.scheduleGroup')}>
                 <div className="grid grid-cols-2 gap-3">
                     <Field id="start-dt" label={t('form.startLabel')}>
                         <Input
@@ -745,7 +672,7 @@ function FormFields(props: {
                 {/* Timezone hint — schedule is interpreted in the user's
                     local timezone client-side, then sent to the backend as
                     a proper ISO string with offset so it's stored correctly. */}
-                <p className="text-[11px] text-neutral-500">
+                <p className="text-2xs text-neutral-500">
                     {t('form.timezoneHint')}{' '}
                     <span className="font-medium text-neutral-700">
                         {describeUserTimezone(t)}
@@ -754,7 +681,7 @@ function FormFields(props: {
             </FieldGroup>
 
             {/* Section: Marking */}
-            <FieldGroup label={t('form.markingGroup')} icon={<Award className="size-3" />}>
+            <FieldGroup label={t('form.markingGroup')}>
                 <div className="grid grid-cols-2 gap-3">
                     <Field id="marks" label={t('form.marksLabel')}>
                         <Input
@@ -819,7 +746,7 @@ function FormFields(props: {
                 publish; reattemptCount=0 means single-attempt, previewTime=0
                 means the timer starts immediately when a learner enters the
                 assessment (no cover/instructions screen). */}
-            <FieldGroup label={t('form.attemptsGroup')} icon={<RotateCcw className="size-3" />}>
+            <FieldGroup label={t('form.attemptsGroup')}>
                 <div className="grid grid-cols-2 gap-3">
                     <Field id="reattempt" label={t('form.reattemptLabel')}>
                         <Input
@@ -833,7 +760,7 @@ function FormFields(props: {
                                 )
                             }
                         />
-                        <p className="text-[11px] text-neutral-500">{t('form.reattemptHint')}</p>
+                        <p className="text-2xs text-neutral-500">{t('form.reattemptHint')}</p>
                     </Field>
                     <Field id="preview" label={t('form.previewTimeLabel')}>
                         <Input
@@ -847,7 +774,7 @@ function FormFields(props: {
                                 )
                             }
                         />
-                        <p className="text-[11px] text-neutral-500">
+                        <p className="text-2xs text-neutral-500">
                             {t('form.previewTimeHint')}
                         </p>
                     </Field>
@@ -859,7 +786,7 @@ function FormFields(props: {
                 is visible, questions are already produced, so we show the
                 count as a read-only chip rather than an editable input
                 that wouldn't actually do anything. */}
-            <FieldGroup label={t('form.contentGroup')} icon={<Eye className="size-3" />}>
+            <FieldGroup label={t('form.contentGroup')}>
                 <div className="grid grid-cols-2 gap-3">
                     <Field id="numq" label={t('form.numQuestionsLabel')}>
                         <div
@@ -869,13 +796,13 @@ function FormFields(props: {
                             <span className="font-medium text-neutral-800">
                                 {props.numQuestions}
                             </span>
-                            <span className="text-[11px] text-neutral-500">
+                            <span className="text-2xs text-neutral-500">
                                 {t('form.fixedAtGeneration')}
                             </span>
                         </div>
                     </Field>
                     <div className="flex flex-col gap-1.5">
-                        <Label className="text-xs font-medium text-neutral-700">
+                        <Label className="text-caption text-neutral-600">
                             {t('form.visibilityLabel')}
                         </Label>
                         <RadioGroup
@@ -905,21 +832,14 @@ function FormFields(props: {
 
 function FieldGroup({
     label,
-    icon,
     children,
 }: {
     label: string;
-    icon?: React.ReactNode;
     children: React.ReactNode;
 }) {
     return (
         <section className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-[0_1px_0_rgba(0,0,0,0.02)]">
-            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-                {icon && (
-                    <span className="flex size-5 items-center justify-center rounded-md bg-neutral-100 text-neutral-500">
-                        {icon}
-                    </span>
-                )}
+            <div className="flex items-center gap-2 text-caption font-medium text-neutral-500">
                 {label}
             </div>
             {children}
@@ -951,7 +871,7 @@ function ContextSummaryCard({
     if (!detectedLanguage && !hasBatches && !noBatches) return null;
 
     return (
-        <div className="rounded-xl border border-neutral-200 bg-gradient-to-br from-neutral-50 to-white p-3.5">
+        <div className="rounded-xl border border-neutral-200 bg-card p-3.5">
             {/* Single row by default — language + batch count + helper text.
                 Batch chips are tucked behind a "View" toggle so the dialog
                 doesn't open with a wall of pills. */}
@@ -966,20 +886,20 @@ function ContextSummaryCard({
                         <Users className="size-3" />
                         {t('context.assignedToBatches', { count: batches.length })}
                         {expanded ? (
-                            <ChevronUp className="size-3" />
+                            <CaretUp className="size-3" />
                         ) : (
-                            <ChevronDown className="size-3" />
+                            <CaretDown className="size-3" />
                         )}
                     </button>
                 )}
                 {noBatches && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">
-                        <AlertTriangle className="size-3" />
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
+                        <Warning className="size-3" />
                         {t('context.noBatches')}
                     </span>
                 )}
                 {detectedLanguage && (
-                    <span className="ms-auto text-[11px] text-neutral-500">
+                    <span className="ms-auto text-2xs text-neutral-500">
                         {t('context.languageHint', { language: detectedLanguage })}
                     </span>
                 )}
@@ -989,15 +909,15 @@ function ContextSummaryCard({
                 to expand. Scrollable past ~30 to keep the dialog short even
                 when expanded. */}
             {hasBatches && expanded && (
-                <div className="mt-3 flex max-h-32 flex-wrap items-center gap-1.5 overflow-y-auto rounded-md border border-dashed border-neutral-200 bg-white p-2">
+                <div className="mt-3 flex max-h-32 flex-wrap items-center gap-1.5 overflow-y-auto rounded-lg border border-dashed border-neutral-300 bg-white p-2">
                     {batches.map((b) => (
                         <span
                             key={b.package_session_id}
-                            className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-neutral-200 bg-neutral-50 px-2 py-0.5 text-[11px] font-normal text-neutral-700"
+                            className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                         >
                             {b.package_name}
                             {b.session_name && (
-                                <span className="text-neutral-400">· {b.session_name}</span>
+                                <span className="text-neutral-500">· {b.session_name}</span>
                             )}
                         </span>
                     ))}
@@ -1041,7 +961,7 @@ function DurationHrsMinInput({
     };
     const sanitize = (raw: string) => raw.replace(/[^0-9]/g, '');
     return (
-        <div className="inline-flex h-10 items-center gap-2 rounded-md border border-neutral-200 bg-white px-3 shadow-sm">
+        <div className="inline-flex h-10 items-center gap-2 rounded-md border border-neutral-200 bg-white px-3">
             <input
                 type="text"
                 inputMode="numeric"
@@ -1050,7 +970,7 @@ function DurationHrsMinInput({
                 aria-label={t('duration.hoursAria')}
                 className="w-10 border-none bg-transparent text-center text-sm font-medium text-neutral-800 focus:outline-none"
             />
-            <span className="text-[11px] font-medium uppercase text-neutral-500">
+            <span className="text-caption font-medium text-neutral-500">
                 {t('duration.hoursUnit')}
             </span>
             <span className="text-neutral-300">:</span>
@@ -1062,7 +982,7 @@ function DurationHrsMinInput({
                 aria-label={t('duration.minutesAria')}
                 className="w-10 border-none bg-transparent text-center text-sm font-medium text-neutral-800 focus:outline-none"
             />
-            <span className="text-[11px] font-medium uppercase text-neutral-500">
+            <span className="text-caption font-medium text-neutral-500">
                 {t('duration.minutesUnit')}
             </span>
         </div>
@@ -1105,7 +1025,7 @@ function VisibilityOption({
             <RadioGroupItem value={value} id={`vis-${value}`} />
             <div className="flex flex-col">
                 <span className="text-sm font-medium text-neutral-800">{label}</span>
-                <span className="text-[10px] text-neutral-500">{hint}</span>
+                <span className="text-2xs text-neutral-500">{hint}</span>
             </div>
         </Label>
     );
@@ -1215,16 +1135,15 @@ function PreviewPane({
                     />
                     <PencilSimple
                         aria-hidden
-                        weight="bold"
                         className="size-4 shrink-0 text-neutral-500 transition-colors group-focus-within:text-primary-500"
                     />
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-neutral-500">
+                <div className="flex flex-wrap items-center gap-1.5 text-2xs text-neutral-500">
                     <span className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-white px-2 py-0.5 font-medium text-neutral-600">
                         {t('preview.questionsCount', { count: result.numQuestions ?? 0 })}
                     </span>
                     {result.targetLanguage && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-white px-2 py-0.5 font-medium uppercase text-neutral-600">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-white px-2 py-0.5 font-medium capitalize text-neutral-600">
                             {result.targetLanguage}
                         </span>
                     )}
@@ -1245,14 +1164,14 @@ function PreviewPane({
                                 >
                                     <Users className="size-3" />
                                     {t('preview.batchesCount', { count: batches.length })}
-                                    <ChevronDown className="size-3" />
+                                    <CaretDown className="size-3" />
                                 </button>
                             </PopoverTrigger>
                             <PopoverContent
                                 align="start"
                                 className="w-72 p-0"
                             >
-                                <div className="border-b border-neutral-200 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                                <div className="border-b border-neutral-200 px-3 py-2 text-caption font-medium text-neutral-500">
                                     {t('preview.assignedBatchesHeader', { count: batches.length })}
                                 </div>
                                 <ul className="max-h-64 overflow-y-auto py-1">
@@ -1297,7 +1216,7 @@ function PreviewPane({
                 COMPLETED state, and a success banner once published. */}
             {isPublished ? (
                 <Alert className="border-green-200 bg-green-50">
-                    <CheckCircle2 className="size-4 text-green-600" />
+                    <CheckCircle className="size-4 text-green-600" />
                     <AlertDescription className="ms-2 flex items-center justify-between text-xs text-green-900">
                         <span>
                             {t('preview.publishedBanner', {
@@ -1305,14 +1224,14 @@ function PreviewPane({
                             })}
                         </span>
                         {result.assessmentId && (
-                            <Badge variant="outline" className="border-green-300 bg-white font-mono text-[10px] text-green-700">
+                            <Badge variant="outline" className="border-green-300 bg-white font-mono text-2xs text-green-700">
                                 {result.assessmentId.slice(0, 8)}…
                             </Badge>
                         )}
                     </AlertDescription>
                 </Alert>
             ) : (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-primary-200 bg-primary-50/40 px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-neutral-200 bg-neutral-50 px-4 py-3">
                     <div className="text-xs text-neutral-700">
                         {t('preview.reviewHintPrefix')}{' '}
                         <strong>{t('preview.createAssessment')}</strong>{' '}
@@ -1339,7 +1258,7 @@ function PreviewPane({
                             type="button"
                             onClick={() => setConfigDialogOpen(true)}
                         >
-                            <Settings2 className="size-3.5" />
+                            <Faders className="size-3.5" />
                             {t('preview.createAssessment')}
                         </MyButton>
                     </div>
@@ -1534,12 +1453,12 @@ function ConfigureAssessmentDialog({
                     >
                         {publishing ? (
                             <>
-                                <Loader2 className="size-3.5 animate-spin" />
+                                <CircleNotch className="size-3.5 animate-spin" />
                                 {t('config.publishing')}
                             </>
                         ) : (
                             <>
-                                <Sparkles className="size-3.5" />
+                                <AiMark className="size-3.5" />
                                 {t('config.publish')}
                             </>
                         )}
@@ -1575,25 +1494,25 @@ function RichQuestionsViewer({ questions }: { questions: GeneratedQuestion[] }) 
                                 onClick={() => setSelected(i)}
                                 className={`group flex flex-col gap-1 rounded-md border px-2.5 py-2 text-left transition-colors ${
                                     isActive
-                                        ? 'border-primary-400 bg-white shadow-sm ring-1 ring-primary-200'
+                                        ? 'border-primary-500 ring-1 ring-inset ring-primary-500 bg-white'
                                         : 'border-transparent bg-white/60 hover:border-neutral-200 hover:bg-white'
                                 }`}
                             >
                                 <div className="flex items-center gap-1.5">
                                     <span
-                                        className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${
+                                        className={`flex size-5 shrink-0 items-center justify-center rounded-full text-2xs font-semibold ${
                                             isActive
-                                                ? 'bg-primary-500 text-white'
+                                                ? 'bg-primary-500 text-primary-foreground'
                                                 : 'bg-neutral-200 text-neutral-600 group-hover:bg-neutral-300'
                                         }`}
                                     >
                                         {i + 1}
                                     </span>
-                                    <span className="text-[10px] font-medium uppercase tracking-wide text-neutral-500">
+                                    <span className="text-caption font-medium text-neutral-500">
                                         {t('questions.multipleChoice')}
                                     </span>
                                 </div>
-                                <div className="line-clamp-2 text-[11px] leading-snug text-neutral-700">
+                                <div className="line-clamp-2 text-2xs leading-snug text-neutral-700">
                                     {/* Sidebar thumbnail — strip HTML so any
                                         embedded <img> doesn't blow up the
                                         tiny preview card. Plain text is
@@ -1606,17 +1525,17 @@ function RichQuestionsViewer({ questions }: { questions: GeneratedQuestion[] }) 
                                         return (
                                             <div
                                                 key={idx}
-                                                className={`flex items-center gap-1 rounded-sm px-1 py-0.5 text-[9px] ${
+                                                className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium ${
                                                     correct
-                                                        ? 'bg-emerald-50 text-emerald-700'
-                                                        : 'bg-neutral-100 text-neutral-500'
+                                                        ? 'bg-success-50 text-success-700'
+                                                        : 'bg-neutral-100 text-neutral-700'
                                                 }`}
                                             >
                                                 <span className="font-mono opacity-80">
                                                     {String.fromCharCode(97 + idx)}.
                                                 </span>
                                                 {correct && (
-                                                    <CheckCircle2 className="ml-auto size-2.5 text-emerald-600" />
+                                                    <CheckCircle className="ml-auto size-2.5 text-emerald-600" />
                                                 )}
                                             </div>
                                         );
@@ -1638,12 +1557,12 @@ function RichQuestionsViewer({ questions }: { questions: GeneratedQuestion[] }) 
                         </span>
                         <Badge
                             variant="outline"
-                            className="border-amber-300 bg-amber-50 text-[10px] font-medium uppercase tracking-wide text-amber-700"
+                            className="border-amber-300 bg-amber-50 text-caption font-medium text-amber-700"
                         >
                             {t('questions.difficultyMedium')}
                         </Badge>
                     </div>
-                    <span className="text-[10px] text-neutral-400">
+                    <span className="text-2xs text-neutral-500">
                         {selected + 1} / {questions.length}
                     </span>
                 </div>
@@ -1678,7 +1597,7 @@ function RichQuestionsViewer({ questions }: { questions: GeneratedQuestion[] }) 
                                     }`}
                                 >
                                     <span
-                                        className={`mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${
+                                        className={`mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full text-2xs font-semibold ${
                                             correct
                                                 ? 'bg-emerald-500 text-white'
                                                 : 'bg-neutral-100 text-neutral-600'
@@ -1691,7 +1610,7 @@ function RichQuestionsViewer({ questions }: { questions: GeneratedQuestion[] }) 
                                         dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(opt || '') }}
                                     />
                                     {correct && (
-                                        <CheckCircle2 className="size-4 shrink-0 self-center text-emerald-500" />
+                                        <CheckCircle className="size-4 shrink-0 self-center text-emerald-500" />
                                     )}
                                 </div>
                             );
@@ -1700,7 +1619,7 @@ function RichQuestionsViewer({ questions }: { questions: GeneratedQuestion[] }) 
                 </div>
 
                 {active.explanation && (
-                    <div className="rounded-md border border-blue-100 bg-blue-50/50 px-3 py-2 text-xs leading-relaxed text-blue-900">
+                    <div className="rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs leading-relaxed text-neutral-700">
                         <span className="me-1 font-semibold">{t('questions.why')}</span>
                         {active.explanation}
                     </div>

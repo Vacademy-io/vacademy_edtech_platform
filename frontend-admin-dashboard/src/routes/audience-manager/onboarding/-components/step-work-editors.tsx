@@ -336,7 +336,7 @@ export function InterviewStepEditor({
                     value={missing ? '' : value.booking_page_id || BY_HAND}
                     onValueChange={(id) => set({ booking_page_id: id === BY_HAND ? '' : id })}
                 >
-                    <SelectTrigger id="interview-page">
+                    <SelectTrigger aria-label={t('interview.choose')} id="interview-page">
                         <SelectValue placeholder={t('interview.choose')} />
                     </SelectTrigger>
                     <SelectContent>

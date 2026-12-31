@@ -38,7 +38,7 @@ const Bubble = ({ message }: { message: TranscriptMessage }) => {
                     <CardsView cards={message.cards} />
                 </div>
             )}
-            <div className="flex items-center gap-2 text-caption text-neutral-400">
+            <div className="flex items-center gap-2 text-caption text-neutral-500">
                 {message.createdAt && <span>{formatDateTime(message.createdAt)}</span>}
                 {message.answered === false && (
                     <span className="flex items-center gap-1 text-warning-600">

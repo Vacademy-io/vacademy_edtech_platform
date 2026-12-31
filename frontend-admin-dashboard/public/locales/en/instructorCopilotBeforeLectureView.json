@@ -4,8 +4,8 @@
     "subtitle": "Preparation tools and planning",
     "cards": {
         "planner": {
-            "title": "AI Lecture Planner",
-            "description": "Generate comprehensive lesson plans with AI assistance."
+            "title": "Plan a lecture",
+            "description": "A timed plan for your class. You edit it before you teach."
         },
         "attendance": {
             "title": "Take Attendance",

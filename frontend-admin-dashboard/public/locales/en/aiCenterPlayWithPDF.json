@@ -1,7 +1,7 @@
 {
     "header": {
-        "title": "Chat with a Document",
-        "subtitle": "Drop a PDF, then ask anything about it — summaries, questions, or explanations."
+        "title": "Chat with a document",
+        "subtitle": "Drop a PDF, then ask for a summary, an explanation or questions."
     },
     "upload": {
         "dropTitle": "Drop your document here, or click to choose",
@@ -38,8 +38,5 @@
         "title": "Your recent chats",
         "fallbackLabel": "Document chat",
         "emptyHint": "Your chat sessions will appear here. Drop a document above to start one."
-    },
-    "tasksList": {
-        "heading": "Vsmart Chat"
     }
 }

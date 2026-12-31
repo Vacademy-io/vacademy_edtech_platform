@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { ArrowRight, Calculator, Sparkle, UserMinus } from '@phosphor-icons/react';
+import { ArrowRight, Calculator, UserMinus } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
 import { MoneyCell } from '@/components/design-system/money-cell';
@@ -27,6 +28,7 @@ import {
     type IncentiveTerms,
 } from '../-hooks/use-crm-incentives';
 import { NoProfileNote, VariablePayStat, formatCount } from './variable-pay-shared';
+import { StatStrip } from '@/components/design-system/stat-strip';
 
 /**
  * Variable Pay → Incentives.
@@ -289,7 +291,7 @@ export const IncentivesTab = () => {
                 />
             ) : (
                 <>
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <StatStrip compact>
                         <VariablePayStat
                             label={t('stats.counsellors')}
                             value={preview.counsellor_count ?? allRows.length}
@@ -308,7 +310,7 @@ export const IncentivesTab = () => {
                             value={preview.total_incentive}
                             isMoney
                         />
-                    </div>
+                    </StatStrip>
 
                     {linkedRows.length === 0 ? (
                         <HrEmptyState
@@ -395,7 +397,7 @@ export const IncentivesTab = () => {
                                     loadingText={t('creating')}
                                     disabled={linkedRows.length === 0}
                                 >
-                                    <Sparkle size={16} />
+                                    <AiMark size={16} />
                                     {t('materialize')}
                                 </MyButton>
                             </div>
@@ -412,7 +414,7 @@ export const IncentivesTab = () => {
                             </p>
 
                             {materializeResult && (
-                                <div className="grid gap-3 sm:grid-cols-3">
+                                <StatStrip columns={3} compact>
                                     <VariablePayStat
                                         label={t('stats.adjustmentsCreated')}
                                         value={materializeResult.created_count ?? 0}
@@ -426,7 +428,7 @@ export const IncentivesTab = () => {
                                         value={materializeResult.total_amount}
                                         isMoney
                                     />
-                                </div>
+                                </StatStrip>
                             )}
                         </Card>
                     )}

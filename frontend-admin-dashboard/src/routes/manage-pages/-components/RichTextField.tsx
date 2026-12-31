@@ -120,7 +120,7 @@ export const RichTextField = ({ label, value, onChange, placeholder }: RichTextF
                 {/* Editor area */}
                 <EditorContent editor={editor} />
                 {!value && placeholder && (
-                    <p className="pointer-events-none absolute p-2 text-sm text-gray-400">
+                    <p className="pointer-events-none absolute p-2 text-sm text-neutral-500">
                         {placeholder}
                     </p>
                 )}

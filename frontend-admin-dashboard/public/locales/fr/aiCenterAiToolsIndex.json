@@ -1,27 +1,12 @@
 {
-    "navHeading": "Assistant pédagogique",
-    "greetingMorning": "Bonjour.",
-    "greetingMorningNamed": "Bonjour, {{name}}.",
-    "greetingAfternoon": "Bon après-midi.",
-    "greetingAfternoonNamed": "Bon après-midi, {{name}}.",
-    "greetingEvening": "Bonsoir.",
-    "greetingEveningNamed": "Bonsoir, {{name}}.",
+    "navHeading": "Outils IA",
     "headerSubtitle": "Trouvons ensemble le bon outil en quelques clics.",
-    "step1Heading": "Qu'est-ce qui vous amène ici aujourd'hui ?",
-    "step1Subtitle": "Choisissez l'objectif général. Nous préciserons à l'étape suivante.",
-    "ctaOpen": "Ouvrir",
-    "ctaContinue": "Continuer",
-    "back": "Retour",
-    "step2HeadingFallback": "{{title}} — lequel ?",
-    "step2Subtitle": "Choisissez comment démarrer. L'écran suivant vous demandera les détails.",
     "recentWorkHeading": "Votre travail récent",
     "viewAll": "Tout afficher",
     "topicBasedQuestionsFallback": "Questions basées sur un sujet",
     "categories": {
         "assessment": {
-            "title": "Créer une évaluation",
-            "subtitle": "Un sujet d'examen, un quiz ou un test — à partir de n'importe quelle source.",
-            "step2Heading": "Comment souhaitez-vous générer les questions ?"
+            "title": "Créer une évaluation"
         },
         "lecture-plan": {
             "title": "Planifier un cours",
@@ -29,39 +14,44 @@
         },
         "lecture-review": {
             "title": "Évaluer mon enseignement",
-            "subtitle": "Obtenez un retour bienveillant et précis sur un cours enregistré."
+            "subtitle": "Ce qui a bien marché dans un cours enregistré, et ce qu'il faut changer."
         }
     },
     "subOptions": {
         "assessment": {
             "fromTopic": {
-                "title": "À partir d'un sujet",
-                "subtitle": "Saisissez un sujet, nous rédigeons les questions."
+                "title": "À partir d'un thème",
+                "subtitle": "Saisissez un thème et obtenez une première série de questions."
             },
             "fromDocument": {
-                "title": "À partir d'un document",
-                "subtitle": "PDF, Word ou PowerPoint — de nouvelles questions sur son contenu."
+                "title": "À partir d'un fichier",
+                "subtitle": "De nouvelles questions sur le contenu d'un fichier PDF, Word ou PowerPoint."
             },
             "fromAudio": {
-                "title": "À partir d'un enregistrement audio",
-                "subtitle": "Importez un enregistrement — des questions basées sur ce qui a été dit."
+                "title": "À partir d'un enregistrement",
+                "subtitle": "Des questions sur ce qui a été dit dans un cours ou un exposé enregistré."
             },
             "fromPhoto": {
-                "title": "À partir d'une photo d'un sujet papier",
-                "subtitle": "Photographiez un sujet imprimé — transformez-le en questions modifiables."
+                "title": "À partir d'une photo",
+                "subtitle": "Photographiez un sujet imprimé et obtenez des questions modifiables."
             },
             "fromExistingPaper": {
                 "title": "À partir d'un sujet d'examen existant",
-                "subtitle": "Numérisez un sujet d'examen que vous possédez déjà."
+                "subtitle": "Les questions d'un sujet que vous avez déjà, telles qu'elles sont imprimées."
             },
-            "fromQuestionBank": {
-                "title": "À partir de ma banque de questions",
-                "subtitle": "Tri automatique par sujet, ou sélection de questions précises."
+            "pickQuestions": {
+                "title": "Choisir des questions dans un sujet d'examen",
+                "subtitle": "Dites quelles questions vous voulez et obtenez seulement celles-là."
+            },
+            "sortQuestions": {
+                "title": "Trier les questions par thème",
+                "subtitle": "Les questions d'un sujet regroupées par thème, prêtes à être réutilisées."
             },
             "chatWithDocument": {
                 "title": "Discuter avec un document",
-                "subtitle": "Échangez à propos d'un PDF — demandez des questions ou des résumés."
+                "subtitle": "Demandez à un PDF un résumé, une explication ou des questions."
             }
         }
-    }
+    },
+    "classesHeading": "Vos cours"
 }

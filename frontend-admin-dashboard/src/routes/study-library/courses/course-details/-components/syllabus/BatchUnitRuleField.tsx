@@ -95,7 +95,7 @@ export function BatchUnitRuleField({
                         onChange({ unit_id: id, unit_title: o?.title });
                     }}
                 >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Unit the batch must complete">
                         <SelectValue placeholder="Choose a unit" />
                     </SelectTrigger>
                     <SelectContent className="max-h-80">

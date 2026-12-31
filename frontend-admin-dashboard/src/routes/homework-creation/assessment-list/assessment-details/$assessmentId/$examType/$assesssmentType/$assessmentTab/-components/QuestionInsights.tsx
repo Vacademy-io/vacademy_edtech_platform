@@ -24,6 +24,7 @@ import QuestionAssessmentStatus from './QuestionAssessmentStatus';
 import { toast } from 'sonner';
 import ExportDialogPDFCSV from '@/components/common/export-dialog-pdf-csv';
 import { useTranslation } from 'react-i18next';
+import { actionName } from '@/lib/action-names';
 
 export function QuestionInsightsComponent() {
     const { t } = useTranslation('homeworkCreationQuestionInsights');
@@ -126,21 +127,13 @@ export function QuestionInsightsComponent() {
     return (
         <Tabs value={selectedSection} onValueChange={setSelectedSection} className="px-8">
             <div className="sticky top-0 flex items-center justify-between">
-                <TabsList className="mb-2 mt-6 inline-flex h-auto justify-start gap-4 rounded-none border-b !bg-transparent p-0">
+                <TabsList variant="line" className="mb-2 mt-6">
                     {sectionsInfo?.map((section) => (
                         <TabsTrigger
                             key={section.id}
                             value={section.id}
-                            className={`flex gap-1.5 rounded-none px-12 py-2 !shadow-none ${
-                                selectedSection === section.id
-                                    ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                    : 'border-none bg-transparent'
-                            }`}
                         >
                             <span
-                                className={`${
-                                    selectedSection === section.id ? 'text-primary-500' : ''
-                                }`}
                             >
                                 {section.name}
                             </span>
@@ -156,7 +149,7 @@ export function QuestionInsightsComponent() {
                         isEnablePDF={true}
                         isEnableCSV={false}
                     />
-                    <MyButton
+                    <MyButton title={actionName('refresh')}
                         type="button"
                         scale="large"
                         buttonType="secondary"
@@ -189,7 +182,7 @@ export function QuestionInsightsComponent() {
                                     <p className="whitespace-nowrap font-normal">
                                         {t('question.correctAnswer')}
                                     </p>
-                                    <p className="flex w-full flex-col items-center gap-4 rounded-md bg-primary-50 p-4">
+                                    <p className="flex w-full flex-col items-center gap-4 rounded-md bg-neutral-50 p-4">
                                         {getCorrectOptionsForQuestion(
                                             question.assessment_question_preview_dto
                                                 .questionType === 'MCQM'
@@ -233,7 +226,7 @@ export function QuestionInsightsComponent() {
                                 {question.top3_correct_response_dto &&
                                     question.top3_correct_response_dto.length > 0 && (
                                         <div className="flex flex-col gap-2">
-                                            <h3 className="text-primary-500">
+                                            <h3 className="text-neutral-900">
                                                 {t('question.topCorrectResponses')}
                                             </h3>
                                             <div className="flex flex-wrap items-center gap-4">
@@ -244,13 +237,13 @@ export function QuestionInsightsComponent() {
                                                                 key={responseIdx}
                                                                 className="flex items-center whitespace-nowrap rounded-md border p-2 text-sm"
                                                             >
-                                                                <h1>{response.name}</h1>
+                                                                <p>{response.name}</p>
                                                                 &nbsp;:&nbsp;
-                                                                <h1>
+                                                                <p>
                                                                     {t('question.responseTime', {
                                                                         count: response.timeTakenInSeconds,
                                                                     })}
-                                                                </h1>
+                                                                </p>
                                                             </div>
                                                         );
                                                     }
@@ -265,11 +258,11 @@ export function QuestionInsightsComponent() {
                                     skipped={question.skipped}
                                 />
                                 <div className="flex flex-col justify-center">
-                                    <h1 className="text-center font-semibold text-neutral-500">
+                                    <h2 className="text-center font-semibold text-neutral-500">
                                         {t('stats.totalAttempts', {
                                             count: question.total_attempts,
                                         })}
-                                    </h1>
+                                    </h2>
                                     <div className="flex flex-col">
                                         <div className="-mb-8 flex items-center justify-between">
                                             <div className="flex items-center">
@@ -307,9 +300,9 @@ export function QuestionInsightsComponent() {
                                                         </p>
                                                     </DialogTrigger>
                                                     <DialogContent className="no-scrollbar !m-0 flex max-h-dialog-tall !w-dialog-xl flex-col items-start !gap-0 overflow-y-auto !p-0">
-                                                        <h1 className="h-14 w-full bg-primary-50 p-4 font-semibold text-primary-500">
+                                                        <h2 className="h-14 w-full border-b p-4 text-title text-neutral-900">
                                                             {t('dialog.correctRespondents')}
-                                                        </h1>
+                                                        </h2>
                                                         <QuestionAssessmentStatus
                                                             assessmentId={assessmentId}
                                                             sectionId={selectedSection}
@@ -366,9 +359,9 @@ export function QuestionInsightsComponent() {
                                                         </p>
                                                     </DialogTrigger>
                                                     <DialogContent className="no-scrollbar !m-0 flex max-h-dialog-tall !w-dialog-xl flex-col items-start !gap-0 overflow-y-auto !p-0">
-                                                        <h1 className="h-14 w-full bg-primary-50 p-4 font-semibold text-primary-500">
+                                                        <h2 className="h-14 w-full border-b p-4 text-title text-neutral-900">
                                                             {t('dialog.partiallyCorrectRespondents')}
-                                                        </h1>
+                                                        </h2>
                                                         <QuestionAssessmentStatus
                                                             assessmentId={assessmentId}
                                                             sectionId={selectedSection}
@@ -420,9 +413,9 @@ export function QuestionInsightsComponent() {
                                                         </p>
                                                     </DialogTrigger>
                                                     <DialogContent className="no-scrollbar !m-0 flex max-h-dialog-tall !w-dialog-xl flex-col items-start !gap-0 overflow-y-auto !p-0">
-                                                        <h1 className="h-14 w-full bg-primary-50 p-4 font-semibold text-primary-500">
+                                                        <h2 className="h-14 w-full border-b p-4 text-title text-neutral-900">
                                                             {t('dialog.wrongRespondents')}
-                                                        </h1>
+                                                        </h2>
                                                         <QuestionAssessmentStatus
                                                             assessmentId={assessmentId}
                                                             sectionId={selectedSection}
@@ -473,9 +466,9 @@ export function QuestionInsightsComponent() {
                                                         </p>
                                                     </DialogTrigger>
                                                     <DialogContent className="no-scrollbar !m-0 flex max-h-dialog-tall !w-dialog-xl flex-col items-start !gap-0 overflow-y-auto !p-0">
-                                                        <h1 className="h-14 w-full bg-primary-50 p-4 font-semibold text-primary-500">
+                                                        <h2 className="h-14 w-full border-b p-4 text-title text-neutral-900">
                                                             {t('dialog.skippedRespondents')}
-                                                        </h1>
+                                                        </h2>
                                                         <QuestionAssessmentStatus
                                                             assessmentId={assessmentId}
                                                             sectionId={selectedSection}

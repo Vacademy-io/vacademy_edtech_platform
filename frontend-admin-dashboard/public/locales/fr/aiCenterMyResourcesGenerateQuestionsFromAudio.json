@@ -22,8 +22,5 @@
             }
         },
         "submitButton": "Envoyer"
-    },
-    "tasksList": {
-        "heading": "Vsmart Audio"
     }
 }

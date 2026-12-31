@@ -320,7 +320,7 @@ export default function LiveSessionCard({
                                     layoutVariant="icon"
                                     aria-label={tCard('actions.viewDetails')}
                                 >
-                                    <DotsThree size={20} weight="bold" />
+                                    <DotsThree size={20} />
                                 </MyButton>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-56">
@@ -416,23 +416,16 @@ export default function LiveSessionCard({
                 <SessionMetaRow>
                     <SessionMetaItem
                         icon={<CalendarBlank size={16} />}
-                        tone="primary"
                         value={timeInfo.dateLabel}
                     />
-                    <SessionMetaItem
-                        icon={<Clock size={16} />}
-                        tone="info"
-                        value={timeInfo.timeRangeLabel}
-                    />
+                    <SessionMetaItem icon={<Clock size={16} />} value={timeInfo.timeRangeLabel} />
                     <SessionMetaItem
                         icon={<GlobeHemisphereWest size={16} />}
-                        tone="success"
                         value={timeInfo.sessionTimezone}
                     />
                     <SessionMetaDivider />
                     <SessionMetaItem
                         icon={<VideoCamera size={16} />}
-                        tone="warning"
                         label={tCard('meta.meetingType')}
                         value={<span className="capitalize">{session.recurrence_type}</span>}
                     />
@@ -468,23 +461,24 @@ export default function LiveSessionCard({
                             <MyButton
                                 type="button"
                                 scale="medium"
-                                buttonType="primary"
+                                // Filled only when it can start now, so it stands out in a long list.
+                                buttonType={hostWindowOpen ? 'primary' : 'secondary'}
                                 className="w-full sm:w-auto sm:!min-w-0 sm:px-5"
                                 onAsyncClick={runHostAction}
                             >
                                 {hostAction.kind === 'assist' ? (
                                     <>
-                                        <VideoCamera size={16} weight="fill" className="me-2" />
+                                        <VideoCamera size={16} />
                                         {tAi('run.action')}
                                     </>
                                 ) : hostAction.kind === 'host' ? (
                                     <>
-                                        <VideoCamera size={16} weight="fill" className="mr-2" />
+                                        <VideoCamera size={16} />
                                         {tCard('actions.startAsHost')}
                                     </>
                                 ) : (
                                     <>
-                                        <ArrowSquareOut size={16} className="mr-2" />
+                                        <ArrowSquareOut size={16} />
                                         {tCard('actions.openClassLink')}
                                     </>
                                 )}
@@ -502,7 +496,7 @@ export default function LiveSessionCard({
                                     });
                                 }}
                             >
-                                <ArrowSquareOut size={16} className="mr-2" />
+                                <ArrowSquareOut size={16} />
                                 {tCard('actions.openSession')}
                             </MyButton>
                         )}

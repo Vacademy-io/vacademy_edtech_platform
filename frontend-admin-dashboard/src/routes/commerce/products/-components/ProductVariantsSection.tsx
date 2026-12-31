@@ -66,7 +66,7 @@ function Cell({
     const { field, fieldState } = useController<ProductFormValues>({ name: path });
     return (
         <div className="flex min-w-0 flex-col gap-1">
-            <label htmlFor={path} className="text-caption text-muted-foreground">
+            <label htmlFor={path} className="text-caption font-medium text-neutral-600">
                 {label}
             </label>
             <MyInput
@@ -364,7 +364,7 @@ export function ProductVariantsSection({
                             <div key={cell} className="flex min-w-0 flex-col gap-1">
                                 <label
                                     htmlFor={`apply-all-${cell}`}
-                                    className="text-caption text-muted-foreground"
+                                    className="text-caption font-medium text-neutral-600"
                                 >
                                     {t(labelKey)}
                                 </label>

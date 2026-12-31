@@ -14,8 +14,8 @@ interface ProductPagePreviewProps {
 export const ProductPagePreview = ({ productPageCode, instituteId, learnerPortalBaseUrl, preselectedCourseIds, defaultStep }: ProductPagePreviewProps) => {
     if (!productPageCode) {
         return (
-            <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-200 bg-white py-20 text-center">
-                <p className="text-sm text-gray-400">Save the page first to preview it.</p>
+            <div className="flex flex-col items-center justify-center py-20 text-center">
+                <p className="text-sm text-neutral-500">Save the page first to preview it.</p>
             </div>
         );
     }

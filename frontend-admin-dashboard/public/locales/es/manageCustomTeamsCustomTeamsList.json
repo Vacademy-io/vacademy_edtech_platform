@@ -35,7 +35,8 @@
     "dues": {
         "pendingCount_one": "{{count}} pendiente",
         "pendingCount_many": "{{count}} pendientes",
-        "pendingCount_other": "{{count}} pendientes"
+        "pendingCount_other": "{{count}} pendientes",
+        "next": "próxima el {{date}}"
     },
     "actions": {
         "removeFrom": "Quitar de {{org}}"

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
-import { DownloadSimple, Eye, FilePdf, LinkSimple } from '@phosphor-icons/react';
+import { DownloadSimple, LinkSimple } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
+import { SectionCard } from '@/components/design-system/section-card';
 
 // Hosted on the public media CDN. A new version goes to a new dated key; the
 // "-download" copy is stored with Content-Disposition: attachment.
@@ -41,7 +41,7 @@ export function SetupGuideCard() {
                 <LinkSimple className="size-4" />
                 {t('setupGuide.copyLink')}
             </MyButton>
-            <MyButton buttonType="primary" scale="small" onClick={handleDownload}>
+            <MyButton buttonType="secondary" scale="small" onClick={handleDownload}>
                 <DownloadSimple className="size-4" />
                 {t('setupGuide.download')}
             </MyButton>
@@ -49,31 +49,23 @@ export function SetupGuideCard() {
     );
 
     return (
-        <Card className="rounded-lg">
-            <CardContent className="flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-start gap-3">
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-md bg-success-50">
-                        <FilePdf className="size-5 text-success-600" />
-                    </div>
-                    <div>
-                        <p className="text-subtitle font-semibold">{t('setupGuide.title')}</p>
-                        <p className="text-caption text-muted-foreground">
-                            {t('setupGuide.description')}
-                        </p>
-                    </div>
-                </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
-                    <MyButton
-                        buttonType="secondary"
-                        scale="small"
-                        onClick={() => setPreviewOpen(true)}
-                    >
-                        <Eye className="size-4" />
-                        {t('setupGuide.preview')}
-                    </MyButton>
-                    {shareActions}
-                </div>
-            </CardContent>
+        <>
+            <SectionCard
+                title={t('setupGuide.title')}
+                description={t('setupGuide.description')}
+                actions={
+                    <>
+                        <MyButton
+                            buttonType="text"
+                            scale="small"
+                            onClick={() => setPreviewOpen(true)}
+                        >
+                            {t('setupGuide.preview')}
+                        </MyButton>
+                        {shareActions}
+                    </>
+                }
+            />
 
             <MyDialog
                 heading={t('setupGuide.title')}
@@ -88,6 +80,6 @@ export function SetupGuideCard() {
                     className="aspect-[210/297] w-full rounded-md border"
                 />
             </MyDialog>
-        </Card>
+        </>
     );
 }

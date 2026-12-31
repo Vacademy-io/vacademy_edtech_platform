@@ -8,9 +8,6 @@ import {
     CircleNotch,
     Package,
     Calendar,
-    Book,
-    ShieldCheck,
-    IdentificationCard,
     type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 import { useStudentSidebar } from '@/routes/manage-students/students-list/-context/selected-student-sidebar-context';
@@ -41,17 +38,7 @@ import {
     ProfileEmpty,
     ProfileHero,
 } from '../profile-ui';
-
-// ── Tone for plan status ───────────────────────────────────────────────────────
-
-type PlanTone = 'success' | 'warning' | 'neutral';
-
-const deriveTone = (status: string): PlanTone => {
-    const s = status?.toUpperCase();
-    if (s === 'ACTIVE') return 'success';
-    if (s === 'PENDING') return 'warning';
-    return 'neutral';
-};
+import { formatDate } from '@/lib/formatters';
 
 // ── Action icon resolver (Phosphor only) ──────────────────────────────────────
 // NOTE: dispatches on the stable `actionType` enum, never on the (translated,
@@ -107,7 +94,7 @@ const PlanRow = ({
             </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-            <span className="inline-flex items-center rounded-full bg-success-50 px-2 py-0.5 text-xs font-semibold text-success-700 ring-1 ring-success-200">
+            <span className="inline-flex items-center rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
                 {t('planRow.activeBadge')}
             </span>
             <MyButton
@@ -129,7 +116,7 @@ const PlanRow = ({
 // ── Main component ────────────────────────────────────────────────────────────
 
 export const StudentEnrollDeroll = () => {
-    const { t, i18n } = useTranslation('manageStudentsEnrollDeroll');
+    const { t } = useTranslation('manageStudentsEnrollDeroll');
     const { selectedStudent } = useStudentSidebar();
     const queryClient = useQueryClient();
 
@@ -231,7 +218,6 @@ export const StudentEnrollDeroll = () => {
     // Determine hero content from the first active membership (or a fallback)
     const heroMembership = activeMemberships[0]?.plan ?? null;
     const heroName = activeMemberships[0]?.displayName ?? null;
-    const heroTone = heroMembership ? deriveTone(heroMembership.status ?? 'ACTIVE') : 'neutral';
 
     // Translate the raw backend status enum into a display label instead of
     // rendering it verbatim — an unrecognized status still falls back to the
@@ -251,7 +237,7 @@ export const StudentEnrollDeroll = () => {
             : t('hero.statusExpiry', {
                   status: getStatusLabel(heroMembership.status),
                   date: heroMembership.end_date
-                      ? new Date(heroMembership.end_date).toLocaleDateString(i18n.language)
+                      ? formatDate(heroMembership.end_date)
                       : t('hero.noExpiry'),
               })
         : undefined;
@@ -266,13 +252,11 @@ export const StudentEnrollDeroll = () => {
                     eyebrow={t('hero.eyebrow')}
                     title={heroName ?? t('hero.noActiveMembership')}
                     subtitle={heroSubtitle}
-                    icon={IdentificationCard}
-                    tone={heroTone}
                 />
             )}
 
             {/* ── New enrollment: compact button row instead of 3 big tiles ── */}
-            <ProfileSectionCard icon={CreditCard} heading={t('newEnrollment.heading')}>
+            <ProfileSectionCard heading={t('newEnrollment.heading')}>
                 <div className="flex flex-wrap gap-2">
                     <MyButton
                         buttonType="primary"
@@ -311,7 +295,7 @@ export const StudentEnrollDeroll = () => {
             </ProfileSectionCard>
 
             {/* ── BODY: Cancel active membership ── */}
-            <ProfileSectionCard icon={UserMinus} heading={t('cancelMembership.heading')}>
+            <ProfileSectionCard heading={t('cancelMembership.heading')}>
                 {isLoadingPlans ? (
                     <ProfileSkeleton blocks={1} />
                 ) : activeMemberships.length > 0 ? (
@@ -321,9 +305,7 @@ export const StudentEnrollDeroll = () => {
                                 key={plan.id}
                                 displayName={displayName}
                                 dateLabel={t('cancelMembership.dateLabel')}
-                                dateValue={new Date(
-                                    plan.start_date || plan.created_at
-                                ).toLocaleDateString()}
+                                dateValue={formatDate(plan.start_date || plan.created_at)}
                                 actionLabel={t('cancelMembership.actionLabel')}
                                 isActing={
                                     cancelMutation.isPending &&
@@ -343,7 +325,6 @@ export const StudentEnrollDeroll = () => {
                     </dl>
                 ) : (
                     <ProfileEmpty
-                        icon={Package}
                         title={t('cancelMembership.empty.title')}
                         hint={t('cancelMembership.empty.hint')}
                     />
@@ -351,7 +332,7 @@ export const StudentEnrollDeroll = () => {
             </ProfileSectionCard>
 
             {/* ── BODY: Return rented books ── */}
-            <ProfileSectionCard icon={Book} heading={t('returnBook.heading')}>
+            <ProfileSectionCard heading={t('returnBook.heading')}>
                 {isLoadingPlans ? (
                     <ProfileSkeleton blocks={1} />
                 ) : rentedBooks.length > 0 ? (
@@ -361,7 +342,7 @@ export const StudentEnrollDeroll = () => {
                                 key={plan.id}
                                 displayName={displayName}
                                 dateLabel={t('returnBook.dateLabel')}
-                                dateValue={new Date(plan.created_at).toLocaleDateString()}
+                                dateValue={formatDate(plan.created_at)}
                                 actionLabel={t('returnBook.actionLabel')}
                                 isActing={
                                     cancelMutation.isPending &&
@@ -381,7 +362,6 @@ export const StudentEnrollDeroll = () => {
                     </dl>
                 ) : (
                     <ProfileEmpty
-                        icon={BookOpen}
                         title={t('returnBook.empty.title')}
                         hint={t('returnBook.empty.hint')}
                     />
@@ -389,7 +369,7 @@ export const StudentEnrollDeroll = () => {
             </ProfileSectionCard>
 
             {/* ── Compliance note ── */}
-            <ProfileSectionCard icon={ShieldCheck} heading={t('compliance.heading')}>
+            <ProfileSectionCard heading={t('compliance.heading')}>
                 <p className="text-xs text-neutral-500 leading-relaxed">
                     {t('compliance.note')}
                 </p>
@@ -402,7 +382,7 @@ export const StudentEnrollDeroll = () => {
             <AlertDialog open={isActionModalOpen} onOpenChange={setIsActionModalOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle className="flex items-center gap-2 text-sm font-semibold text-neutral-800">
+                        <AlertDialogTitle className="flex items-center gap-2">
                             {resolveActionIcon(currentAction?.actionType)}
                             {currentAction?.label}
                         </AlertDialogTitle>

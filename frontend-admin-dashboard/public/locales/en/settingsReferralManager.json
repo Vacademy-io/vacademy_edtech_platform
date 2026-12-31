@@ -1,121 +1,94 @@
 {
     "header": {
-        "title": "Referral Programs",
-        "subtitle": "Manage multiple referral programs with different reward structures",
-        "createNewProgram": "Create New Program"
+        "createNewProgram": "New program"
     },
     "emptyState": {
-        "title": "No referral programs created",
-        "description": "Create your first referral program to start incentivizing referrals"
-    },
-    "rewardTypeLabels": {
-        "percentageDiscount": "Percentage Discount",
-        "fixedDiscount": "Fixed Discount",
-        "bonusContent": "Bonus Content",
-        "freeDays": "Free Days",
-        "pointsSystem": "Points System"
+        "title": "No referral program yet",
+        "description": "Set what a student gets for bringing a friend, and what the friend gets for joining."
     },
     "programCard": {
         "defaultBadge": "Default",
         "refereeBenefit": {
-            "title": "Referee Benefit",
-            "empty": "No referee benefit configured",
+            "title": "The new student gets",
+            "empty": "Nothing",
             "percentOff": "{{value}}% off",
-            "amountOff": "₹{{value}} off",
             "freeDays": "{{value}} free days",
             "points": "{{value}} points",
             "bonusContentFallback": "Bonus content",
-            "templateLabel": "Template: {{template}}"
+            "moneyOff": "{{amount}} off"
         },
         "referrerTiers": {
-            "title": "Referrer Tiers",
-            "empty": "No referrer tiers configured",
+            "title": "The student who referred gets",
+            "empty": "Nothing",
             "referralCount_one": "{{count}} referral",
             "referralCount_other": "{{count}} referrals",
-            "pointsValue": "+{{value}}pts",
-            "percentUnit": "%",
-            "daysUnit": "d",
-            "currencyUnit": "₹",
-            "moreTiers_one": "+{{count}} more tier",
-            "moreTiers_other": "+{{count}} more tiers"
+            "moreTiers_one": "and {{count}} more",
+            "moreTiers_other": "and {{count}} more"
         },
         "settings": {
-            "title": "Program Settings",
-            "vestingPeriod": "Vesting Period",
+            "vestingPeriod": "Reward given after",
             "days_one": "{{count}} day",
             "days_other": "{{count}} days",
-            "combineOffers": "Combine Offers",
+            "combineOffers": "Works with other offers",
             "yes": "Yes",
             "no": "No"
         },
         "actions": {
-            "view": "View"
+            "view": "See details",
+            "edit": "Edit",
+            "duplicate": "Make a copy",
+            "delete": "Delete"
         }
     },
     "modal": {
-        "subtitle": "Program Details & Configuration",
-        "defaultBadge": "Default",
-        "editProgram": "Edit Program",
+        "editProgram": "Edit",
         "close": "Close",
         "refereeBenefits": {
-            "title": "Referee Benefits (One-time)",
-            "percentUnit": "%",
-            "daysUnit": " days",
-            "pointsUnit": " points",
-            "empty": "No referee benefit configured for this program.",
-            "deliveryLabel": "Delivery:",
-            "emailBadge": "📧 Email",
-            "whatsappBadge": "💬 WhatsApp",
+            "title": "The new student gets",
+            "empty": "Nothing. Only the student who referred is rewarded.",
+            "deliveryLabel": "Sent by",
             "contentDetails": {
-                "title": "Content Details",
-                "contentType": "Content Type:",
-                "titleLabel": "Title:",
-                "template": "Template:",
+                "contentType": "Kind of file",
+                "template": "Template",
                 "templateValue": "Template {{number}}",
-                "file": "File:",
-                "uploadedBadge": "✓ Uploaded"
+                "file": "File",
+                "uploadedBadge": "Uploaded"
             }
         },
         "referrerRewards": {
-            "title": "Referrer Rewards (Tiered)",
             "referralCount_one": "{{count}} referral",
             "referralCount_other": "{{count}} referrals",
-            "deliveryLabel": "Delivery:",
-            "emailBadge": "📧 Email",
-            "whatsappBadge": "💬 WhatsApp",
             "pointsSystemDetails": {
-                "title": "Points System Details",
-                "perReferral": "Per Referral:",
-                "pointsEarnedValue": "+{{value}} points",
-                "rewardAt": "Reward at:",
+                "rewardAt": "Reward at",
                 "pointsValue": "{{value}} points",
-                "referralsNeeded": "Referrals needed:",
-                "reward": "Reward:",
+                "referralsNeeded": "Referrals needed",
+                "reward": "Reward for the points",
                 "percentOff": "{{value}}% off",
-                "daysOff": "{{value}} days",
-                "amountOff": "{{value}}₹ off"
-            },
-            "contentDetails": {
-                "title": "Content Details",
-                "contentType": "Content Type:",
-                "titleLabel": "Title:",
-                "template": "Template:",
-                "templateValue": "Template {{number}}",
-                "file": "File:",
-                "uploadedBadge": "✓ Uploaded"
+                "daysOff": "{{value}} days"
             }
         },
         "settings": {
-            "title": "Program Settings",
-            "vestingPeriod": "Vesting Period",
+            "title": "Rules",
+            "vestingPeriod": "Reward given after",
             "days_one": "{{count}} day",
             "days_other": "{{count}} days",
-            "combineWithOtherOffers": "Combine with Other Offers",
+            "combineWithOtherOffers": "Works with other offers",
             "yes": "Yes",
             "no": "No",
             "programStatus": "Program Status",
             "default": "Default",
             "available": "Available"
+        },
+        "reward": "Reward",
+        "channels": {
+            "email": "Email",
+            "whatsapp": "WhatsApp"
         }
+    },
+    "deleteDialog": {
+        "title": "Delete {{name}}?",
+        "description": "You can't undo this.",
+        "cancel": "Keep it",
+        "confirm": "Delete"
     }
 }

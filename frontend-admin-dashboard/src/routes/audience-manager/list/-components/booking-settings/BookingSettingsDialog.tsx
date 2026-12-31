@@ -158,7 +158,7 @@ export const BookingSettingsDialog = ({
                             disable={!link}
                             onClick={handleCopyLink}
                         >
-                            <Copy className="mr-1 size-3.5" />
+                            <Copy className="size-3.5" />
                             {t('active.copy')}
                         </MyButton>
                     </div>
@@ -224,7 +224,7 @@ export const BookingSettingsDialog = ({
                                 handleDelete();
                             }}
                             disabled={deletePage.isPending}
-                            className="bg-danger-600 hover:bg-danger-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                         >
                             {deletePage.isPending ? t('deleteDialog.deleting') : t('deleteDialog.confirm')}
                         </AlertDialogAction>

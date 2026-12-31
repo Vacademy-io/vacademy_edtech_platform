@@ -7,7 +7,7 @@
         "title": "Active Connectors",
         "description": "Each row links one ad platform form to one audience.",
         "loading": "Loading connectors...",
-        "loadError": "Could not load connectors. The integration API may not be deployed yet."
+        "loadError": "Your connections could not be loaded. Please try again later."
     },
     "addConnector": {
         "title": "Add New Connector",
@@ -26,7 +26,7 @@
             "webhook": "Webhook",
             "connectedOn": "Connected on"
         },
-        "statusActive": "ACTIVE",
+        "statusActive": "Active",
         "statusActionNeeded": "Action needed",
         "copyWebhookUrl": "Copy webhook URL",
         "autoLabel": "auto",

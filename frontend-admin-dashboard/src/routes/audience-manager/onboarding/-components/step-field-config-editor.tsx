@@ -26,6 +26,7 @@ import {
     type OnboardingAssignableRole,
     type OnboardingStepFieldConfig,
 } from '../-services/onboarding-service';
+import { actionName } from '@/lib/action-names';
 
 // Local editing row — carries an id (either the existing config id, or a
 // generated key for a brand-new one) so Sortable/React keys stay stable.
@@ -191,7 +192,7 @@ export function StepFieldConfigEditor({
                                         <span className="flex-1 truncate text-body font-medium text-neutral-800">
                                             {row._displayName}
                                             {row.new_field && (
-                                                <span className="ms-2 text-caption text-neutral-400">
+                                                <span className="ms-2 text-caption text-neutral-500">
                                                     {t('newFieldBadge')}
                                                 </span>
                                             )}
@@ -217,7 +218,7 @@ export function StepFieldConfigEditor({
                                         >
                                             {t('accessButton')} {expanded ? <CaretUp size={14} /> : <CaretDown size={14} />}
                                         </button>
-                                        <MyButton
+                                        <MyButton title={actionName('remove')}
                                             type="button"
                                             scale="small"
                                             buttonType="secondary"
@@ -242,7 +243,7 @@ export function StepFieldConfigEditor({
                         );
                     })}
                     {value.length === 0 && (
-                        <div className="rounded-lg border border-dashed border-neutral-300 p-4 text-center text-caption text-neutral-500">
+                        <div className="p-4 text-center text-caption text-neutral-500">
                             {t('emptyState')}
                         </div>
                     )}

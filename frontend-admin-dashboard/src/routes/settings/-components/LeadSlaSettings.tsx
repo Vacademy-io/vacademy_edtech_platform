@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -27,6 +27,7 @@ import {
 import { getInstituteId } from '@/constants/helper';
 import { roleDisplayName } from '@/utils/roleUtils';
 import { TriggerWorkflowDialog } from './pools/TriggerWorkflowDialog';
+import { SectionCard } from '@/components/design-system/section-card';
 
 // Multi-select of the institute's roles → saved with the SLA config and passed into the workflow
 // trigger (ctx.notifyRoles). The backend never notifies directly.
@@ -50,7 +51,7 @@ function NotifyRolesPicker({
                     {selected.map((name) => (
                         <span
                             key={name}
-                            className="inline-flex items-center gap-1 rounded-full bg-primary-100 px-2.5 py-1 text-xs font-medium text-primary-600"
+                            className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-700"
                         >
                             {roleDisplayName(name)}
                             <button
@@ -169,21 +170,20 @@ function WorkingHoursCard({
         });
     const endBeforeStart = draft.working_end_time <= draft.working_start_time;
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('workingHours.title')}</CardTitle>
-                <CardDescription>{t('workingHours.description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                <div className="flex items-center gap-3">
+        <SectionCard
+            title={t('workingHours.title')}
+            description={t('workingHours.description')}
+            bodyClassName="space-y-4"
+        >
+                <div className="flex items-center justify-between gap-4">
+                    <Label htmlFor="working-hours-enabled" className="cursor-pointer">
+                        {draft.working_hours_enabled ? t('common.onLabel') : t('common.offLabel')}
+                    </Label>
                     <Switch
                         id="working-hours-enabled"
                         checked={draft.working_hours_enabled}
                         onCheckedChange={(v) => patch({ working_hours_enabled: v })}
                     />
-                    <Label htmlFor="working-hours-enabled" className="cursor-pointer">
-                        {draft.working_hours_enabled ? t('common.onLabel') : t('common.offLabel')}
-                    </Label>
                 </div>
 
                 {draft.working_hours_enabled && (
@@ -201,8 +201,8 @@ function WorkingHoursCard({
                                             onClick={() => toggleDay(d)}
                                             className={
                                                 on
-                                                    ? 'rounded-full border border-primary-400 bg-primary-50 px-3 py-1 text-xs font-medium text-primary-600'
-                                                    : 'rounded-full border border-neutral-200 px-3 py-1 text-xs text-neutral-500'
+                                                    ? 'rounded-full border border-primary-300 bg-primary-50 px-3 py-1 text-caption text-primary-700 hover:bg-primary-100'
+                                                    : 'rounded-full border border-neutral-200 px-3 py-1 text-caption text-neutral-600 hover:border-primary-400'
                                             }
                                         >
                                             {t(`workingHours.dayShort.${d}`)}
@@ -245,8 +245,7 @@ function WorkingHoursCard({
                         )}
                     </>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }
 
@@ -358,28 +357,25 @@ export default function LeadSlaSettings() {
             <WorkingHoursCard draft={draft} patch={patch} />
 
             {/* ── New Lead Response Time ── */}
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('tat.title')}</CardTitle>
-                    <CardDescription>
-                        <Trans i18nKey="settingsLeadSla:tat.description">Make sure new leads get contacted quickly. If the assigned counsellor doesn&apos;t reach out in time, they&apos;ll be reminded. Choose how they&apos;re notified (email, WhatsApp, in-app) under <span className="font-medium">Settings → Automations</span>.</Trans>
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="flex items-center gap-3">
+            <SectionCard
+                title={t('tat.title')}
+                description={<><Trans i18nKey="settingsLeadSla:tat.description">Make sure new leads get contacted quickly. If the assigned counsellor doesn&apos;t reach out in time, they&apos;ll be reminded. Choose how they&apos;re notified (email, WhatsApp, in-app) under <span className="font-medium">Settings → Automations</span>.</Trans></>}
+                bodyClassName="space-y-4"
+            >
+                    <div className="flex items-center justify-between gap-4">
+                        <Label htmlFor="tat-enabled" className="cursor-pointer">
+                            {draft.tat_enabled ? t('common.onLabel') : t('common.offLabel')}
+                        </Label>
                         <Switch
                             id="tat-enabled"
                             checked={draft.tat_enabled}
                             onCheckedChange={(v) => patch({ tat_enabled: v })}
                         />
-                        <Label htmlFor="tat-enabled" className="cursor-pointer">
-                            {draft.tat_enabled ? t('common.onLabel') : t('common.offLabel')}
-                        </Label>
                     </div>
 
                     {draft.tat_enabled && (
                         <>
-                            <div className="rounded-md bg-blue-50 p-3 text-xs leading-relaxed text-blue-900">
+                            <div className="border border-neutral-200 rounded-md bg-neutral-50 p-3 text-xs leading-relaxed text-neutral-700">
                                 <span className="font-semibold">{t('common.inPlainWordsLabel')}</span>
                                 {beforeMinutes.length > 0 ? (
                                     <>
@@ -483,30 +479,28 @@ export default function LeadSlaSettings() {
                             />
                         </>
                     )}
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             {/* ── Follow-up Reminders ── */}
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('followup.title')}</CardTitle>
-                    <CardDescription>{t('followup.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="flex items-center gap-3">
+            <SectionCard
+                title={t('followup.title')}
+                description={t('followup.description')}
+                bodyClassName="space-y-4"
+            >
+                    <div className="flex items-center justify-between gap-4">
+                        <Label htmlFor="followup-enabled" className="cursor-pointer">
+                            {draft.followup_enabled ? t('common.onLabel') : t('common.offLabel')}
+                        </Label>
                         <Switch
                             id="followup-enabled"
                             checked={draft.followup_enabled}
                             onCheckedChange={(v) => patch({ followup_enabled: v })}
                         />
-                        <Label htmlFor="followup-enabled" className="cursor-pointer">
-                            {draft.followup_enabled ? t('common.onLabel') : t('common.offLabel')}
-                        </Label>
                     </div>
 
                     {draft.followup_enabled && (
                         <>
-                            <div className="rounded-md bg-blue-50 p-3 text-xs leading-relaxed text-blue-900">
+                            <div className="border border-neutral-200 rounded-md bg-neutral-50 p-3 text-xs leading-relaxed text-neutral-700">
                                 <span className="font-semibold">{t('common.inPlainWordsLabel')}</span>
                                 {t('followup.summaryPart1')}
                                 <span className="font-semibold">{formatDuration(draft.followup_sla_minutes)}</span>
@@ -593,8 +587,7 @@ export default function LeadSlaSettings() {
                             {saving ? t('footer.saving') : t('footer.save')}
                         </MyButton>
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             <TriggerWorkflowDialog
                 open={triggerOpen}

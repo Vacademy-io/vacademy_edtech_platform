@@ -8,18 +8,18 @@
         "preview": "Vista previa y confirmar"
     },
     "footer": {
-        "back": "← Atrás",
+        "back": "Atrás",
         "cancel": "Cancelar",
         "linkingGuardians": "Vinculando tutores…",
         "loading": "Cargando…",
-        "previewButton": "Vista previa →",
-        "next": "Siguiente →",
+        "previewButton": "Vista previa",
+        "next": "Siguiente",
         "enrolling": "Inscribiendo…",
-        "confirmEnrollment": "✓ Confirmar inscripción"
+        "confirmEnrollment": "Confirmar inscripción"
     },
     "toasts": {
         "previewFailed": "Error al generar la vista previa. Inténtalo de nuevo.",
-        "enrollmentComplete": "¡Inscripción completada! ✅ {{successful}} inscritos, ⏭ {{skipped}} omitidos, ❌ {{failed}} fallidos.",
+        "enrollmentComplete": "¡Inscripción completada! {{successful}} inscritos, {{skipped}} omitidos, {{failed}} fallidos.",
         "enrollmentFailed": "Error en la inscripción. Inténtalo de nuevo.",
         "guardianLinkFailed": "Error al vincular al tutor de {{name}}: {{message}}",
         "notEnrolled": "No inscrito — {{details}}"

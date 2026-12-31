@@ -77,7 +77,7 @@ function ColumnRowBody({
                     {column.label}
                 </span>
             </label>
-            {column.locked && <span className="shrink-0 text-2xs text-neutral-400">Always</span>}
+            {column.locked && <span className="shrink-0 text-2xs text-neutral-500">Always</span>}
         </>
     );
 }
@@ -199,7 +199,7 @@ export function ManageColumnsPopover({
             {sections.map((section) => (
                 <div key={section.name} className="space-y-1">
                     {section.name && (
-                        <p className="px-1.5 text-2xs font-semibold uppercase tracking-wide text-neutral-400">
+                        <p className="px-1.5 text-caption font-medium text-neutral-500">
                             {section.name}
                         </p>
                     )}
@@ -231,11 +231,10 @@ export function ManageColumnsPopover({
                     <TooltipTrigger asChild>
                         <Button
                             variant="outline"
-                            size="sm"
-                            className={cn('h-10', triggerClassName)}
+                            className={cn('h-9', triggerClassName)}
                             aria-label="Manage Column"
                         >
-                            <Columns className="mr-1.5 size-4" />
+                            <Columns className="size-4" />
                             {compact ? 'Columns' : 'Manage Column'}
                         </Button>
                     </TooltipTrigger>
@@ -246,9 +245,7 @@ export function ManageColumnsPopover({
             </Tooltip>
             <PopoverContent align="end" className={onReorder || sections ? 'w-64' : 'w-52'}>
                 <div className="mb-2 flex items-center justify-between">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
-                        Columns
-                    </p>
+                    <p className="text-caption font-medium text-neutral-500">Columns</p>
                     {onReset && (anyHidden || onReorder) && (
                         <button
                             type="button"
@@ -260,7 +257,7 @@ export function ManageColumnsPopover({
                     )}
                 </div>
                 {onReorder && (
-                    <p className="mb-2 text-2xs text-neutral-400">
+                    <p className="mb-2 text-2xs text-neutral-500">
                         Drag the handle to reorder columns.
                     </p>
                 )}

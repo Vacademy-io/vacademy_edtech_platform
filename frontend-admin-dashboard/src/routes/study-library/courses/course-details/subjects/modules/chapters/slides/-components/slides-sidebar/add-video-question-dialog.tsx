@@ -181,9 +181,9 @@ const AddVideoQuestionDialog = ({
                     {t('next')}
                 </MyButton>
                 <DialogContent className="size-[500px] p-0">
-                    <h1 className="rounded-t-lg bg-primary-50 p-4 font-semibold text-primary-500">
+                    <h2 className="rounded-t-lg border-b p-4 text-title text-neutral-900">
                         {t('addQuestion')}
-                    </h1>
+                    </h2>
                     <div className="overflow-auto p-4">
                         <div className="flex flex-col gap-4">
                             <div className="text-subtitle font-semibold">{t('quickAccess')}</div>

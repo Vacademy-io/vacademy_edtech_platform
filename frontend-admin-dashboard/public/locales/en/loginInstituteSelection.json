@@ -5,13 +5,15 @@
     "noInstituteAccess": "You do not have access to any institutes",
     "pleaseSelectAnInstitute": "Please select an institute",
     "selectedInstituteNotFound": "Selected institute not found",
-    "loadingInstitutes": "Loading institutes...",
-    "selectYourInstitute": "Select Your Institute",
-    "chooseInstituteToAccess": "Choose the institute you want to access",
-    "loadingInstituteDetails": "Loading institute details...",
-    "selectInstituteLabel": "Select Institute",
+    "loadingInstitutes": "Loading institutes…",
+    "selectYourInstitute": "Choose your institute",
+    "chooseInstituteToAccess": "Which one do you want to open?",
+    "loadingInstituteDetails": "Loading names…",
+    "selectInstituteLabel": "Institutes",
     "selectAnInstitute": "Select an institute",
     "pleaseSelectAnInstituteToContinue": "Please select an institute to continue",
-    "continueToDashboard": "Continue to Dashboard",
-    "backToLogin": "Back to Login"
+    "continueToDashboard": "Continue",
+    "backToLogin": "Back to sign in",
+    "searchByName": "Search by name",
+    "noMatch": "No institute with this name."
 }

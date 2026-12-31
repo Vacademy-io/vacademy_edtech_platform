@@ -188,16 +188,16 @@ export const QuestionTypesStep = ({
                                     <span className="block text-body font-medium text-neutral-700">
                                         {t(`categories.${cat.key}`)}
                                     </span>
-                                    <span className="block text-caption text-neutral-400">
+                                    <span className="block text-caption text-neutral-500">
                                         {t('subtypesCount', { count: cat.subtypes.length })}
                                     </span>
                                 </span>
                                 {picked.length > 0 && (
                                     <span className="flex shrink-0 items-center gap-1">
-                                        <span className="rounded-full bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-600">
+                                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                             {t('chips.questions', { count: catTotals.questions })}
                                         </span>
-                                        <span className="rounded-full bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-600">
+                                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                             {t('chips.marks', { count: catTotals.marks })}
                                         </span>
                                     </span>
@@ -230,18 +230,18 @@ export const QuestionTypesStep = ({
                                                         <span className="block text-body text-neutral-700">
                                                             {t(`subtypes.${sub.key}.label`)}
                                                         </span>
-                                                        <span className="block text-caption text-neutral-400">
+                                                        <span className="block text-caption text-neutral-500">
                                                             {t(`subtypes.${sub.key}.hint`)}
                                                         </span>
                                                     </span>
                                                     {on && entry && (
                                                         <span className="flex shrink-0 items-center gap-1">
-                                                            <span className="rounded-full bg-primary-50 px-2 py-0.5 text-caption text-primary-600">
+                                                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                                 {t('chips.questions', {
                                                                     count: entry.count,
                                                                 })}
                                                             </span>
-                                                            <span className="rounded-full bg-primary-50 px-2 py-0.5 text-caption text-primary-600">
+                                                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                                 {t('chips.marks', {
                                                                     count:
                                                                         entry.count *
@@ -277,7 +277,7 @@ export const QuestionTypesStep = ({
                                                                 className="w-20 rounded-md border border-neutral-200 px-2 py-1.5 text-body text-neutral-700 focus:border-primary-500 focus:outline-none"
                                                             />
                                                         </label>
-                                                        <span className="pb-2 text-neutral-400">
+                                                        <span className="pb-2 text-neutral-500">
                                                             ×
                                                         </span>
                                                         <label className="flex flex-col gap-1 text-caption text-neutral-500">

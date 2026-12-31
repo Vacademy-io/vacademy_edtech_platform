@@ -259,7 +259,7 @@ export function ReviewStep({
                         </p>
                     )}
                     {!meta.grounded && (
-                        <p className="flex items-start gap-2 rounded-md bg-info-50 px-3 py-2 text-body text-info-700">
+                        <p className="flex items-start gap-2 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-body text-neutral-700">
                             <Info size={16} className="mt-0.5 shrink-0" aria-hidden />
                             <span>{t('wizard.ungrounded')}</span>
                         </p>
@@ -307,7 +307,7 @@ export function ReviewStep({
                 )}
 
                 {dayCount === 0 ? (
-                    <div className="rounded-lg border border-dashed border-neutral-300 p-10 text-center">
+                    <div className="p-10 text-center">
                         <p className="text-subtitle font-semibold text-neutral-900">
                             {t('wizard.reviewStep.noDays')}
                         </p>
@@ -592,7 +592,6 @@ function RulesRow({
                             label={t('composer.ifMissed')}
                             options={policyOptions}
                             className="sm:w-full"
-                            labelStyle="text-body font-medium text-neutral-700"
                         />
                         {policy !== 'EXPIRES' && (
                             <FieldBlock
@@ -951,10 +950,7 @@ function DayTasks({
     return (
         <section aria-labelledby={`review-tasks-${dayIndex}`} className="space-y-3">
             <div className="flex items-center justify-between gap-3">
-                <h3
-                    id={`review-tasks-${dayIndex}`}
-                    className="text-subtitle font-semibold text-neutral-900"
-                >
+                <h3 id={`review-tasks-${dayIndex}`} className="text-title text-neutral-900">
                     {t('composer.tasks')}
                     <span className="ms-2 text-body font-regular text-neutral-500">
                         {t('composer.rail.tasks', { count: fields.length })}
@@ -1003,7 +999,7 @@ function DayTasks({
                             dropdownList={addMenu}
                             onSelect={(value) => addTask(value as EngagementItemType)}
                         >
-                            <span className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary-500 px-3 text-body font-semibold text-neutral-50 hover:bg-primary-400">
+                            <span className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary-500 px-3 text-body font-semibold text-neutral-50 hover:bg-primary-solid-hover">
                                 <Plus size={16} aria-hidden /> {t('composer.addTask')}
                             </span>
                         </MyDropdown>
@@ -1167,7 +1163,7 @@ function ReviewTaskCard({
                         <span
                             className={cn(
                                 'block truncate text-body font-semibold',
-                                item.title.trim() ? 'text-neutral-900' : 'text-neutral-400'
+                                item.title.trim() ? 'text-neutral-900' : 'text-neutral-500'
                             )}
                         >
                             {item.title.trim() || t('preview.untitled')}
@@ -1178,7 +1174,7 @@ function ReviewTaskCard({
                     </span>
                     {errorCount > 0 && (
                         <span
-                            className="inline-flex shrink-0 items-center gap-1 rounded-md bg-danger-50 px-2 py-0.5 text-caption font-semibold text-danger-600"
+                            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700"
                             aria-label={t('composer.rail.problems', { count: errorCount })}
                         >
                             <WarningCircle size={12} aria-hidden />

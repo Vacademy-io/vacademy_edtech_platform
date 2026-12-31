@@ -153,7 +153,7 @@ export const ReviewCollectorEditor = ({ component, pageId, updateComponent }: an
                                 aria-pressed={active}
                                 className={cn(
                                     'flex flex-col gap-1.5 rounded-lg border p-1.5 text-start transition-colors',
-                                    active ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-500' : 'border-gray-200 hover:border-blue-300'
+                                    active ? 'border-primary-500 ring-1 ring-inset ring-primary-500' : 'border-gray-200 hover:border-primary-300'
                                 )}
                             >
                                 <div className="h-14 w-full rounded bg-neutral-100 p-1.5">
@@ -193,7 +193,7 @@ export const ReviewCollectorEditor = ({ component, pageId, updateComponent }: an
                             )}
                         </div>
                         <div>
-                            <Label className="text-xs">{t('editor.fields.buttonLabel')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('editor.fields.buttonLabel')}</Label>
                             <Input
                                 className="mt-1"
                                 value={props.buttonLabel || ''}
@@ -275,7 +275,7 @@ export const ReviewCollectorEditor = ({ component, pageId, updateComponent }: an
                     )}
                     {trigger === 'exit' && <Note tone="info">{tp('hints.exit')}</Note>}
                     <div>
-                        <Label className="text-xs">{tp('fields.frequency')}</Label>
+                        <Label className="text-caption text-neutral-600">{tp('fields.frequency')}</Label>
                         <select
                             className="mt-1 w-full rounded border px-3 py-2 text-sm"
                             value={props.frequency || 'once'}
@@ -309,7 +309,7 @@ export const ReviewCollectorEditor = ({ component, pageId, updateComponent }: an
                     {hasLauncher && (
                         <div className="flex items-center justify-between gap-3">
                             <Label className="text-xs">{t('editor.fields.hideAfterSubmit')}</Label>
-                            <Switch checked={props.hideAfterSubmit !== false} onCheckedChange={(c) => updateProp('hideAfterSubmit', c)} />
+                            <Switch aria-label={t('editor.fields.hideAfterSubmit')} checked={props.hideAfterSubmit !== false} onCheckedChange={(c) => updateProp('hideAfterSubmit', c)} />
                         </div>
                     )}
                 </Section>

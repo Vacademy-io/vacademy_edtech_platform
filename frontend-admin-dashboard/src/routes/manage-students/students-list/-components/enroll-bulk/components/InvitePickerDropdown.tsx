@@ -41,7 +41,7 @@ export const InvitePickerDropdown = ({
 
     if (isLoading) {
         return (
-            <div className="flex h-9 items-center rounded-md border border-neutral-200 bg-neutral-50 px-3 text-xs text-neutral-400">
+            <div className="flex h-9 items-center rounded-md border border-neutral-200 bg-neutral-50 px-3 text-xs text-neutral-500">
                 {t('loading')}
             </div>
         );

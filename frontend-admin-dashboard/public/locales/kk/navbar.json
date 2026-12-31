@@ -10,7 +10,9 @@
     "aria": {
         "goBack": "Артқа қайту",
         "openMenu": "Мәзірді ашу",
-        "openProfileMenu": "Профиль мәзірін ашу"
+        "openProfileMenu": "Профиль мәзірін ашу",
+        "openApps": "Қолданбаларды ашу",
+        "openNotifications": "Хабарландыруларды ашу"
     },
     "appsMenu": {
         "instructorSection": "Оқытушы бөлімі",

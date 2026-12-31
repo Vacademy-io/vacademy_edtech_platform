@@ -61,7 +61,7 @@ export function ShiftsTodayCard({ counsellors }: { counsellors: WorkbenchCounsel
             }
         >
             <div className="space-y-2">
-                <div className="grid grid-cols-12 gap-3 text-neutral-400">
+                <div className="grid grid-cols-12 gap-3 text-neutral-500">
                     <span className="col-span-3" />
                     <span className="col-span-9 flex justify-between">
                         {TICKS.map((h) => (

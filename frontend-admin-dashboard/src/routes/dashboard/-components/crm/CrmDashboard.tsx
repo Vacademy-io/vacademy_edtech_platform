@@ -13,7 +13,9 @@ import {
     UsersThree,
 } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
-import { Card } from '@/components/ui/card';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Segmented } from '@/components/design-system/segmented';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
@@ -235,23 +237,14 @@ export function CrmDashboard({
     const blockFailed = (id: CrmBlockId) => !!errors[id];
 
     const rangeControl = (
-        <div className="flex rounded-lg border border-neutral-200 bg-white p-0.5">
-            {CRM_RANGE_OPTIONS.map((d) => (
-                <button
-                    key={d}
-                    type="button"
-                    onClick={() => setRangeDays(d)}
-                    className={cn(
-                        'rounded-md px-3 py-1 font-medium transition-colors',
-                        rangeDays === d
-                            ? 'bg-primary-500 text-white'
-                            : 'text-neutral-600 hover:bg-neutral-100'
-                    )}
-                >
-                    <span className="text-caption">{t('range.days', { count: d })}</span>
-                </button>
-            ))}
-        </div>
+        <Segmented
+            options={CRM_RANGE_OPTIONS.map((d) => ({
+                value: d,
+                label: t('range.days', { count: d }),
+            }))}
+            value={rangeDays}
+            onChange={setRangeDays}
+        />
     );
 
     // Only shortcuts this person's sidebar offers (unlocked), so none lands on a locked page.
@@ -282,19 +275,15 @@ export function CrmDashboard({
 
     const sections: Record<CrmDashboardWidgetId, React.ReactNode> = {
         quickActions: (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
+            <div className="flex flex-wrap gap-2">
                 {quickActions.map(([key, I, href]) => (
                     <CrmLink
                         key={key}
                         href={href}
-                        className="flex flex-col items-center gap-2 rounded-xl border border-neutral-200 bg-white p-3 text-center transition-shadow hover:border-primary-300 hover:shadow-md"
+                        className="inline-flex h-9 items-center gap-2 rounded-lg border border-neutral-200 bg-card px-3 text-body font-medium text-neutral-800 transition-colors hover:border-neutral-300 hover:bg-neutral-50"
                     >
-                        <span className="flex size-9 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                            <I size={18} weight="duotone" />
-                        </span>
-                        <span className="font-medium text-neutral-700">
-                            <span className="text-caption">{t(`quick.${key}`)}</span>
-                        </span>
+                        <I size={16} className="shrink-0 text-neutral-500" />
+                        {t(`quick.${key}`)}
                     </CrmLink>
                 ))}
             </div>
@@ -305,19 +294,21 @@ export function CrmDashboard({
                 window={window}
                 rangeDays={rangeDays}
                 rangeControl={rangeControl}
-                actions={
-                    <MyButton buttonType="secondary" scale="small" onClick={refresh}>
-                        <ArrowClockwise size={14} />
-                        {t('common.refresh')}
-                    </MyButton>
-                }
+                actions={null}
+                footer={<KpiRow summary={summary} followups={followups} window={window} joined />}
             />
         ) : first.isLoading ? (
             <CardSkeleton className="h-52" />
         ) : null,
         today: <TodayStrip followups={followups} summary={summary} calls={calls} window={window} />,
-        kpis: <KpiRow summary={summary} followups={followups} window={window} />,
-        insights: <InsightsRow insights={insights} />,
+        // The period's results are the foot of the hero card. On their own only when there is no hero.
+        kpis: summary ? null : <KpiRow followups={followups} window={window} />,
+        // Problems are listed under "Needs attention"; the strip is for what is going well.
+        insights: (
+            <InsightsRow
+                insights={insights.filter((x) => x.tone !== 'danger' && x.tone !== 'warning')}
+            />
+        ),
         pipeline: pipeline ? (
             <PipelineCard
                 stages={pipelineStages(pipeline, t('pipeline.noStatus'))}
@@ -331,8 +322,8 @@ export function CrmDashboard({
         ) : first.isLoading ? (
             <CardSkeleton />
         ) : null,
-        followups: followups ? (
-            <FollowupHealthCard followups={followups} counsellors={counsellors} />
+        followups: counsellors ? (
+            <FollowupHealthCard counsellors={counsellors} />
         ) : first.isLoading ? (
             <CardSkeleton />
         ) : null,
@@ -364,12 +355,11 @@ export function CrmDashboard({
             ) : null,
     };
 
-    // Cards that sit side by side. The pipeline list is the tallest card, so the middle
-    // of the page is two independent columns (each card keeps its own height) instead
-    // of rows, and the short sources card does not leave a gap next to it.
+    // Cards that sit side by side: two independent columns, what waits for someone first. The
+    // last card of each column fills up what is left, so both columns end on one line.
     const COLUMNS: { left: CrmDashboardWidgetId[]; right: CrmDashboardWidgetId[] } = {
-        left: ['pipeline', 'followups'],
-        right: ['sources', 'attention'],
+        left: ['attention', 'pipeline'],
+        right: ['sources', 'followups'],
     };
     const PAIRS: Array<[CrmDashboardWidgetId, CrmDashboardWidgetId]> = [['calls', 'quality']];
     const rendered = new Set<CrmDashboardWidgetId>();
@@ -384,31 +374,25 @@ export function CrmDashboard({
 
     return (
         <div className="flex flex-col gap-5">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                    <h1 className="font-semibold text-neutral-900">
-                        <span className="text-h2">
-                            {displayName
-                                ? t('header.greeting', { name: displayName })
-                                : t('header.title')}
-                        </span>
-                    </h1>
-                    <p className="text-neutral-500">
-                        <span className="text-body">
-                            {isAdmin ? t('header.subtitleAdmin') : t('header.subtitleScoped')}
-                        </span>
-                    </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                    {updated !== null && (
-                        <span className="text-neutral-500">
-                            <span className="text-caption">
+            <PageHeader
+                title={
+                    displayName ? t('header.greeting', { name: displayName }) : t('header.title')
+                }
+                description={isAdmin ? t('header.subtitleAdmin') : t('header.subtitleScoped')}
+                actions={
+                    <>
+                        {updated !== null && (
+                            <span className="text-caption text-neutral-500">
                                 {t('header.updated', { count: updated })}
                             </span>
-                        </span>
-                    )}
-                </div>
-            </div>
+                        )}
+                        <MyButton buttonType="secondary" scale="medium" onClick={refresh}>
+                            <ArrowClockwise size={16} />
+                            {t('common.refresh')}
+                        </MyButton>
+                    </>
+                }
+            />
 
             {widgetVisibility.visible('assistantLaunchBar') && <AssistantLaunchBar flush />}
 
@@ -418,18 +402,9 @@ export function CrmDashboard({
             {isAdmin && <YearReviewDashboardCard />}
 
             {first.isError && (
-                <Card className="rounded-xl border-danger-100 bg-danger-50 p-4 text-danger-600">
-                    <span className="text-body">{t('common.loadFailed')}</span>{' '}
-                    <MyButton buttonType="text" scale="small" onClick={() => first.refetch()}>
-                        {t('common.retry')}
-                    </MyButton>
-                </Card>
+                <ErrorState message={t('common.loadFailed')} onRetry={() => first.refetch()} />
             )}
-            {nothingVisible && (
-                <Card className="rounded-xl border-neutral-200 p-4 text-neutral-600">
-                    <span className="text-body">{t('common.noAccess')}</span>
-                </Card>
-            )}
+            {nothingVisible && <EmptyState title={t('common.noAccess')} />}
 
             {visible.map((id, i) => {
                 if (rendered.has(id)) return null;
@@ -438,12 +413,15 @@ export function CrmDashboard({
                     [...COLUMNS.left, ...COLUMNS.right].forEach((c) => rendered.add(c));
                     const column = (ids: CrmDashboardWidgetId[]) =>
                         ids.map((c) => (
-                            <div key={c} className="min-w-0">
+                            <div
+                                key={c}
+                                className="flex min-w-0 flex-col last:grow empty:hidden [&>*]:grow"
+                            >
                                 {sections[c]}
                             </div>
                         ));
                     return (
-                        <div key={id} className="grid items-start gap-4 xl:grid-cols-2">
+                        <div key={id} className="grid gap-4 xl:grid-cols-2">
                             <div className="flex min-w-0 flex-col gap-4">
                                 {column(COLUMNS.left)}
                             </div>
@@ -462,14 +440,14 @@ export function CrmDashboard({
                         <div key={id}>
                             {marker}
                             <div className="grid gap-4 xl:grid-cols-2">
-                                <div className="min-w-0">{sections[id]}</div>
-                                <div className="min-w-0">{sections[partner]}</div>
+                                <div className="min-w-0 empty:hidden">{sections[id]}</div>
+                                <div className="min-w-0 empty:hidden">{sections[partner]}</div>
                             </div>
                         </div>
                     );
                 }
                 return (
-                    <div key={id} className="min-w-0">
+                    <div key={id} className="min-w-0 empty:hidden">
                         {marker}
                         {sections[id]}
                     </div>

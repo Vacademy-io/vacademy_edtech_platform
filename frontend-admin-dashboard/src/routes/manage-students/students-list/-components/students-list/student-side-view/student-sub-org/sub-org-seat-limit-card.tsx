@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Armchair } from '@phosphor-icons/react';
 import { Input } from '@/components/ui/input';
 import { MyButton } from '@/components/design-system/button';
 import { cn } from '@/lib/utils';
@@ -102,7 +101,7 @@ export const SubOrgSeatLimitCard = ({
         ) : null;
 
     return (
-        <ProfileSectionCard icon={Armchair} heading={t('seats.heading')} action={action}>
+        <ProfileSectionCard heading={t('seats.heading')} action={action}>
             <div className="flex flex-col gap-2 pt-1">
                 <div className="flex items-baseline justify-between gap-2">
                     <p className="text-sm text-neutral-700">
@@ -126,10 +125,10 @@ export const SubOrgSeatLimitCard = ({
                     {hasLimit ? (
                         <span
                             className={cn(
-                                'inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1',
+                                'inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-caption font-medium',
                                 isFull
-                                    ? 'bg-danger-50 text-danger-700 ring-danger-200'
-                                    : 'bg-success-50 text-success-700 ring-success-200'
+                                    ? 'bg-danger-50 text-danger-700'
+                                    : 'bg-success-50 text-success-700'
                             )}
                         >
                             {isFull
@@ -137,7 +136,7 @@ export const SubOrgSeatLimitCard = ({
                                 : t('seats.left', { count: Math.max(0, total - used) })}
                         </span>
                     ) : (
-                        <span className="inline-flex shrink-0 items-center rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-600 ring-1 ring-neutral-200">
+                        <span className="inline-flex shrink-0 items-center rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                             {t('seats.noLimit')}
                         </span>
                     )}
@@ -165,7 +164,7 @@ export const SubOrgSeatLimitCard = ({
                             {t('seats.newLimitLabel')}
                         </label>
                         <div className="flex items-center gap-2">
-                            <Input
+                            <Input aria-label={t('seats.newLimitLabel')}
                                 type="number"
                                 min={hasLimit ? total + 1 : 1}
                                 step={1}
@@ -192,7 +191,7 @@ export const SubOrgSeatLimitCard = ({
                                 {t('seats.cancel')}
                             </MyButton>
                         </div>
-                        <p className="text-xs text-neutral-400">{t('seats.appliesToEachBatch', {
+                        <p className="text-xs text-neutral-500">{t('seats.appliesToEachBatch', {
                                 term: getTerminology(
                                     OtherTerms.SubOrg,
                                     SystemTerms.SubOrg

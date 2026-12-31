@@ -88,7 +88,7 @@ export function ImageBlockEditor({
 
     if (!payload.src) {
         if (readOnly)
-            return <div className="text-caption text-neutral-400">{t('noImage')}</div>;
+            return <div className="text-caption text-neutral-500">{t('noImage')}</div>;
         return (
             <UploadPlaceholder
                 label={t('uploadImage')}
@@ -137,7 +137,7 @@ export function VideoBlockEditor({
 
     if (!payload.src) {
         if (readOnly)
-            return <div className="text-caption text-neutral-400">{t('noVideo')}</div>;
+            return <div className="text-caption text-neutral-500">{t('noVideo')}</div>;
         return (
             <UploadPlaceholder
                 label={t('uploadVideo')}
@@ -169,7 +169,7 @@ export function FileBlockEditor({ payload, setPayload, readOnly }: BlockEditorPr
     const [uploading, setUploading] = useState(false);
 
     if (!payload.href) {
-        if (readOnly) return <div className="text-caption text-neutral-400">{t('noFile')}</div>;
+        if (readOnly) return <div className="text-caption text-neutral-500">{t('noFile')}</div>;
         return (
             <UploadPlaceholder
                 label={t('uploadFile')}
@@ -208,7 +208,7 @@ export function EmbedBlockEditor({
     const [draft, setDraft] = useState('');
 
     if (!payload.src) {
-        if (readOnly) return <div className="text-caption text-neutral-400">{t('noEmbed')}</div>;
+        if (readOnly) return <div className="text-caption text-neutral-500">{t('noEmbed')}</div>;
         return (
             <div className="my-2 flex items-center gap-2 rounded-lg border border-dashed border-neutral-300 bg-neutral-50 p-4">
                 <LinkIcon size={16} className="text-neutral-400" />

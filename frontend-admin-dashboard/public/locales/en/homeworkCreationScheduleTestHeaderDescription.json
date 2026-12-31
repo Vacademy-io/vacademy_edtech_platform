@@ -1,5 +1,9 @@
 {
-    "heading": "Comprehensive Test Management",
-    "description": "Effortlessly monitor and manage all homeworks with a comprehensive view of ongoing, upcoming, and past exams. Gain easy access to each test's details, schedule, and status, ensuring organized oversight of the entire testing process from start to finish.",
-    "createHomeworkButton": "Create Homework"
+    "heading": "Homework",
+    "description": "Homework that is open, coming up or closed, with dates and results.",
+    "createHomeworkButton": "Create Homework",
+    "page": {
+        "title": "Homework",
+        "description": "All the homework you have set: open now, coming up, finished and still in draft."
+    }
 }

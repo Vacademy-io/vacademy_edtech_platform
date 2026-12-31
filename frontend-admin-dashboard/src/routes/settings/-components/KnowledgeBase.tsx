@@ -32,19 +32,14 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import {
-    BookOpen,
-    Plus,
-    PencilSimple,
-    Trash,
-    MagnifyingGlass,
-    CaretDown,
-    CaretUp,
-} from '@phosphor-icons/react';
+import { Plus, PencilSimple, Trash, CaretDown, CaretUp } from '@phosphor-icons/react';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { AI_SERVICE_BASE_URL } from '@/constants/urls';
 import { getInstituteId } from '@/constants/helper';
 import { toast } from 'sonner';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
+import { actionName } from '@/lib/action-names';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -70,13 +65,13 @@ const buildCategories = (t: TFunction) => [
 ];
 
 const CATEGORY_COLORS: Record<string, string> = {
-    event: 'bg-blue-100 text-blue-800',
-    policy: 'bg-purple-100 text-purple-800',
-    process: 'bg-green-100 text-green-800',
-    faq: 'bg-amber-100 text-amber-800',
-    announcement: 'bg-red-100 text-red-800',
-    result: 'bg-teal-100 text-teal-800',
-    general: 'bg-gray-100 text-gray-800',
+    event: 'bg-neutral-100 text-neutral-700',
+    policy: 'bg-neutral-100 text-neutral-700',
+    process: 'bg-neutral-100 text-neutral-700',
+    faq: 'bg-neutral-100 text-neutral-700',
+    announcement: 'bg-neutral-100 text-neutral-700',
+    result: 'bg-neutral-100 text-neutral-700',
+    general: 'bg-neutral-100 text-neutral-700',
 };
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -260,23 +255,20 @@ const KnowledgeBase: React.FC = () => {
 
     return (
         <>
-            <Card className="border-indigo-100 shadow-sm">
+            <Card>
                 <CardHeader
-                    className="cursor-pointer border-b border-indigo-50 bg-indigo-50/30"
+                    className="cursor-pointer"
                     onClick={() => setIsCollapsed(!isCollapsed)}
                 >
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                            <div className="rounded-lg bg-indigo-500 p-2 text-white">
-                                <BookOpen className="size-5" />
-                            </div>
                             <div>
-                                <CardTitle className="text-xl">{t('header.title')}</CardTitle>
+                                <CardTitle className="text-title">{t('header.title')}</CardTitle>
                                 <CardDescription>{t('header.description')}</CardDescription>
                             </div>
                         </div>
                         <div className="flex items-center gap-2">
-                            <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-700">
+                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                 {t('header.itemCount', { count: items.length })}
                             </span>
                             {isCollapsed ? (
@@ -293,17 +285,13 @@ const KnowledgeBase: React.FC = () => {
                         {/* Toolbar: Search, Filter, Add */}
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                             <div className="flex flex-1 gap-2">
-                                <div className="relative flex-1 max-w-sm">
-                                    <MagnifyingGlass className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-gray-400" />
-                                    <Input
-                                        value={searchQuery}
-                                        onChange={(e) => setSearchQuery(e.target.value)}
-                                        placeholder={t('toolbar.searchPlaceholder')}
-                                        className="border-indigo-100 pl-9 focus:border-indigo-300"
-                                    />
-                                </div>
+                                <SearchField
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    placeholder={t('toolbar.searchPlaceholder')}
+                                />
                                 <Select value={filterCategory} onValueChange={setFilterCategory}>
-                                    <SelectTrigger className="w-36 border-indigo-100">
+                                    <SelectTrigger aria-label={t('toolbar.allCategories')} className="w-36">
                                         <SelectValue placeholder={t('toolbar.allCategories')} />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -318,9 +306,9 @@ const KnowledgeBase: React.FC = () => {
                             </div>
                             <Button
                                 onClick={openCreateForm}
-                                className="bg-indigo-600 text-white hover:bg-indigo-700"
+                                className="bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover"
                             >
-                                <Plus className="mr-1 size-4" />
+                                <Plus className="size-4" />
                                 {t('toolbar.addButton')}
                             </Button>
                         </div>
@@ -328,27 +316,24 @@ const KnowledgeBase: React.FC = () => {
                         {/* Items list */}
                         {isLoading ? (
                             <div className="flex h-32 items-center justify-center">
-                                <div className="size-6 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600" />
+                                <div className="size-6 animate-spin rounded-full border-2 border-primary-100 border-t-primary-500" />
                             </div>
                         ) : filteredItems.length === 0 ? (
-                            <div className="py-12 text-center">
-                                <BookOpen className="mx-auto mb-3 size-10 text-gray-300" />
-                                <p className="text-sm text-gray-500">
-                                    {items.length === 0
-                                        ? t('list.emptyNoItems')
-                                        : t('list.emptyNoMatch')}
-                                </p>
-                            </div>
+                            <EmptyState
+                                title={items.length === 0
+                                    ? t('list.emptyNoItems')
+                                    : t('list.emptyNoMatch')}
+                            />
                         ) : (
                             <div className="space-y-2">
                                 {filteredItems.map((item) => (
                                     <div
                                         key={item.id}
-                                        className="flex items-center justify-between rounded-lg border border-indigo-50 bg-white p-4 transition-colors hover:bg-indigo-50/30"
+                                        className="flex items-center justify-between rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:bg-primary-50"
                                     >
                                         <div className="min-w-0 flex-1">
                                             <div className="flex items-center gap-2">
-                                                <h4 className="truncate text-sm font-medium text-gray-900">
+                                                <h4 className="truncate text-body font-semibold text-neutral-900">
                                                     {item.title}
                                                 </h4>
                                                 <Badge
@@ -357,7 +342,7 @@ const KnowledgeBase: React.FC = () => {
                                                     {item.category}
                                                 </Badge>
                                                 {!item.is_active && (
-                                                    <Badge variant="outline" className="shrink-0 text-2xs text-gray-400">
+                                                    <Badge variant="outline" className="shrink-0 text-2xs text-neutral-500">
                                                         {t('list.inactiveBadge')}
                                                     </Badge>
                                                 )}
@@ -370,7 +355,7 @@ const KnowledgeBase: React.FC = () => {
                                                     {item.tags.map((tag, idx) => (
                                                         <span
                                                             key={idx}
-                                                            className="rounded bg-gray-100 px-1.5 py-0.5 text-2xs text-gray-600"
+                                                            className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                                         >
                                                             {tag}
                                                         </span>
@@ -379,22 +364,22 @@ const KnowledgeBase: React.FC = () => {
                                             )}
                                         </div>
                                         <div className="ml-4 flex shrink-0 items-center gap-2">
-                                            <Switch
+                                            <Switch aria-label={item.title}
                                                 checked={item.is_active}
                                                 onCheckedChange={() => handleToggleActive(item)}
                                             />
-                                            <Button
+                                            <Button title={actionName('edit')}
                                                 variant="outline"
                                                 size="icon"
-                                                className="size-8 border-indigo-100 text-indigo-600 hover:bg-indigo-50"
+                                                className="size-8"
                                                 onClick={() => openEditForm(item)}
                                             >
                                                 <PencilSimple className="size-3.5" />
                                             </Button>
-                                            <Button
+                                            <Button title={actionName('delete')}
                                                 variant="outline"
                                                 size="icon"
-                                                className="size-8 border-red-200 text-red-600 hover:bg-red-50"
+                                                className="size-8 border-danger-200 text-danger-600 hover:bg-danger-50"
                                                 onClick={() => setDeleteItemId(item.id)}
                                             >
                                                 <Trash className="size-3.5" />
@@ -424,26 +409,26 @@ const KnowledgeBase: React.FC = () => {
 
                     <div className="space-y-4 py-2">
                         <div className="space-y-2">
-                            <Label htmlFor="kb-title" className="text-sm font-medium">
-                                {t('form.titleLabel')} <span className="text-red-500">*</span>
+                            <Label htmlFor="kb-title">
+                                {t('form.titleLabel')}<span className="ms-0.5 text-danger-600">*</span>
                             </Label>
                             <Input
                                 id="kb-title"
                                 value={formTitle}
                                 onChange={(e) => setFormTitle(e.target.value)}
                                 placeholder={t('form.titlePlaceholder')}
-                                className="border-indigo-100 focus:border-indigo-300"
+                                className=""
                             />
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="kb-category" className="text-sm font-medium">
+                            <Label htmlFor="kb-category">
                                 {t('form.categoryLabel')}
                             </Label>
                             <Select value={formCategory} onValueChange={setFormCategory}>
                                 <SelectTrigger
                                     id="kb-category"
-                                    className="border-indigo-100 focus:border-indigo-300"
+                                    className=""
                                 >
                                     <SelectValue />
                                 </SelectTrigger>
@@ -458,8 +443,8 @@ const KnowledgeBase: React.FC = () => {
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="kb-content" className="text-sm font-medium">
-                                {t('form.contentLabel')} <span className="text-red-500">*</span>
+                            <Label htmlFor="kb-content">
+                                {t('form.contentLabel')}<span className="ms-0.5 text-danger-600">*</span>
                             </Label>
                             <textarea
                                 id="kb-content"
@@ -467,7 +452,7 @@ const KnowledgeBase: React.FC = () => {
                                 onChange={(e) => setFormContent(e.target.value)}
                                 placeholder={t('form.contentPlaceholder')}
                                 rows={6}
-                                className="w-full rounded-md border border-indigo-100 px-3 py-2 text-sm focus:border-indigo-300 focus:outline-none focus:ring-1 focus:ring-indigo-100"
+                                className="w-full rounded-md border border-neutral-200 px-3 py-2 text-sm focus:border-primary-300 focus:outline-none focus:ring-1 focus:ring-primary-200"
                             />
                             <p className="text-2xs text-gray-500">
                                 {t('form.contentHint')}
@@ -475,7 +460,7 @@ const KnowledgeBase: React.FC = () => {
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="kb-tags" className="text-sm font-medium">
+                            <Label htmlFor="kb-tags">
                                 {t('form.tagsLabel')}
                             </Label>
                             <Input
@@ -483,7 +468,7 @@ const KnowledgeBase: React.FC = () => {
                                 value={formTags}
                                 onChange={(e) => setFormTags(e.target.value)}
                                 placeholder={t('form.tagsPlaceholder')}
-                                className="border-indigo-100 focus:border-indigo-300"
+                                className=""
                             />
                             <p className="text-2xs text-gray-500">
                                 {t('form.tagsHint')}
@@ -502,11 +487,11 @@ const KnowledgeBase: React.FC = () => {
                         <Button
                             onClick={handleSave}
                             disabled={isSaving}
-                            className="bg-indigo-600 text-white hover:bg-indigo-700"
+                            className="bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover"
                         >
                             {isSaving ? (
                                 <>
-                                    <span className="mr-2 size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                                    <span className="me-2 size-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
                                     {t('form.saving')}
                                 </>
                             ) : editingItem ? (
@@ -533,7 +518,7 @@ const KnowledgeBase: React.FC = () => {
                         <AlertDialogAction
                             onClick={handleDelete}
                             disabled={isDeleting}
-                            className="bg-red-600 text-white hover:bg-red-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                         >
                             {isDeleting ? (
                                 <>

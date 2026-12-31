@@ -16,6 +16,14 @@ import { generateCurlCommand } from '../../-services/submit-audience-lead';
 import { SUBMIT_AUDIENCE_LEAD_URL } from '@/constants/urls';
 import { useGetCampaignById } from '../../-hooks/useGetCampaignById';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 interface ApiIntegrationDialogProps {
     isOpen: boolean;
@@ -152,7 +160,6 @@ ${customFields.map((f) => `| \`${f.id}\` | ${f.fieldName} | ${f.fieldType} | ${f
             <DialogContent className="max-h-dialog-tall w-dialog-xl overflow-hidden">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <Code className="size-5" />
                         {t('dialogTitle', { campaignName: campaign.campaign_name })}
                     </DialogTitle>
                     <DialogDescription>{t('dialogDescription')}</DialogDescription>
@@ -222,87 +229,89 @@ ${customFields.map((f) => `| \`${f.id}\` | ${f.fieldName} | ${f.fieldType} | ${f
                                 )}
                             </Button>
                             <div className="prose prose-sm max-h-96 max-w-none overflow-auto rounded-lg border bg-white p-4">
-                                <h2 className="text-lg font-semibold">{t('docsPanel.heading')}</h2>
+                                <h2 className="text-title text-neutral-900">
+                                    {t('docsPanel.heading')}
+                                </h2>
 
-                                <h3 className="mt-4 text-base font-medium">
+                                <h3 className="mt-4 text-title text-neutral-900">
                                     {t('docsPanel.endpointHeading')}
                                 </h3>
                                 <code className="block rounded bg-neutral-100 p-2 text-sm">
                                     POST {SUBMIT_AUDIENCE_LEAD_URL}
                                 </code>
 
-                                <h3 className="mt-4 text-base font-medium">
+                                <h3 className="mt-4 text-title text-neutral-900">
                                     {t('docsPanel.headersHeading')}
                                 </h3>
-                                <table className="min-w-full text-sm">
-                                    <thead>
-                                        <tr className="border-b">
-                                            <th className="py-2 text-start">
+                                <Table compact className="min-w-full">
+                                    <TableHeader className="bg-neutral-50">
+                                        <TableRow>
+                                            <TableHead>
                                                 {t('docsPanel.headersTable.header')}
-                                            </th>
-                                            <th className="py-2 text-start">
+                                            </TableHead>
+                                            <TableHead>
                                                 {t('docsPanel.headersTable.value')}
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td className="py-1">Content-Type</td>
-                                            <td className="py-1">application/json</td>
-                                        </tr>
-                                        <tr>
-                                            <td className="py-1">Accept</td>
-                                            <td className="py-1">application/json</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
+                                            </TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        <TableRow>
+                                            <TableCell>Content-Type</TableCell>
+                                            <TableCell>application/json</TableCell>
+                                        </TableRow>
+                                        <TableRow>
+                                            <TableCell>Accept</TableCell>
+                                            <TableCell>application/json</TableCell>
+                                        </TableRow>
+                                    </TableBody>
+                                </Table>
 
-                                <h3 className="mt-4 text-base font-medium">
+                                <h3 className="mt-4 text-title text-neutral-900">
                                     {t('docsPanel.customFieldsHeading')}
                                 </h3>
-                                <table className="min-w-full text-sm">
-                                    <thead>
-                                        <tr className="border-b">
-                                            <th className="py-2 text-start">
+                                <Table className="min-w-full">
+                                    <TableHeader className="bg-neutral-50">
+                                        <TableRow>
+                                            <TableHead>
                                                 {t('docsPanel.customFieldsTable.fieldId')}
-                                            </th>
-                                            <th className="py-2 text-start">
+                                            </TableHead>
+                                            <TableHead>
                                                 {t('docsPanel.customFieldsTable.name')}
-                                            </th>
-                                            <th className="py-2 text-start">
+                                            </TableHead>
+                                            <TableHead>
                                                 {t('docsPanel.customFieldsTable.type')}
-                                            </th>
-                                            <th className="py-2 text-start">
+                                            </TableHead>
+                                            <TableHead>
                                                 {t('docsPanel.customFieldsTable.required')}
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
+                                            </TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
                                         {customFields.map((field) => (
-                                            <tr key={field.id} className="border-b">
-                                                <td className="py-1">
+                                            <TableRow key={field.id}>
+                                                <TableCell>
                                                     <code className="text-xs">{field.id}</code>
-                                                </td>
-                                                <td className="py-1">{field.fieldName}</td>
-                                                <td className="py-1">{field.fieldType}</td>
-                                                <td className="py-1">
+                                                </TableCell>
+                                                <TableCell>{field.fieldName}</TableCell>
+                                                <TableCell>{field.fieldType}</TableCell>
+                                                <TableCell>
                                                     {field.isMandatory
                                                         ? t('common.yes')
                                                         : t('common.no')}
-                                                </td>
-                                            </tr>
+                                                </TableCell>
+                                            </TableRow>
                                         ))}
-                                    </tbody>
-                                </table>
+                                    </TableBody>
+                                </Table>
 
-                                <h3 className="mt-4 text-base font-medium">
+                                <h3 className="mt-4 text-title text-neutral-900">
                                     {t('docsPanel.integrationExamplesHeading')}
                                 </h3>
-                                <div className="rounded-lg bg-blue-50 p-3">
-                                    <p className="font-medium text-blue-800">
+                                <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3">
+                                    <p className="font-medium text-neutral-900">
                                         {t('docsPanel.zapierHeading')}
                                     </p>
-                                    <ol className="mt-2 list-decimal pl-4 text-blue-700">
+                                    <ol className="mt-2 list-decimal ps-4 text-neutral-700">
                                         <li>{t('docsPanel.zapierSteps.createZap')}</li>
                                         <li>{t('docsPanel.zapierSteps.chooseTrigger')}</li>
                                         <li>{t('docsPanel.zapierSteps.addWebhooks')}</li>

@@ -15,7 +15,7 @@
         "deleteQuestionFailed": "Сұрақты жою мүмкін болмады. Қайталап көріңіз."
     },
     "header": "Тест сұрақтары",
-    "deletedBadge": "ЖОЙЫЛҒАН",
+    "deletedBadge": "Жойылған",
     "quizDeletedTitle": "Бұл тест жойылған",
     "quizDeletedSubtitle": "Тест мазмұны енді қолжетімсіз",
     "unableToLoadTitle": "Тестті жүктеу мүмкін емес",

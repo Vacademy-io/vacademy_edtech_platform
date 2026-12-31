@@ -156,7 +156,7 @@ export const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
                     >
                         <span
                             aria-hidden
-                            className="flex size-5 items-center justify-center rounded-full bg-primary-500 text-[10px] font-semibold text-white"
+                            className="flex size-5 items-center justify-center rounded-full bg-primary-500 text-2xs font-semibold text-primary-foreground"
                         >
                             {getInitials(item.name)}
                         </span>
@@ -223,7 +223,7 @@ export const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
                             </div>
                             <div className="max-h-56 overflow-auto py-1">
                                 {availableOptions.length === 0 ? (
-                                    <div className="px-4 py-3 text-center text-xs text-neutral-400">
+                                    <div className="px-4 py-3 text-center text-xs text-neutral-500">
                                         {emptyLabel}
                                     </div>
                                 ) : (
@@ -236,14 +236,14 @@ export const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
                                         >
                                             <span
                                                 aria-hidden
-                                                className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-100 text-[11px] font-semibold text-primary-700"
+                                                className="flex size-6 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-2xs font-semibold text-neutral-700"
                                             >
                                                 {getInitials(option.name)}
                                             </span>
                                             <span className="flex min-w-0 flex-col leading-tight">
                                                 <span className="truncate">{option.name}</span>
                                                 {option.subtitle && (
-                                                    <span className="truncate text-[10px] font-medium uppercase tracking-wide text-neutral-400">
+                                                    <span className="truncate text-caption font-medium text-neutral-500">
                                                         {option.subtitle}
                                                     </span>
                                                 )}

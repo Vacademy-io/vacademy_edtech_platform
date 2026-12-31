@@ -24,9 +24,9 @@ export const GenerateAssessmentDialog = ({
     return (
         <Dialog open={open} onOpenChange={handleOpen}>
             <DialogContent className="p-0">
-                <h1 className="rounded-t-lg bg-primary-50 p-4 font-semibold text-primary-500">
+                <h2 className="rounded-t-lg border-b p-4 text-title text-neutral-900">
                     {t('title')}
-                </h1>
+                </h2>
                 <div className="my-4 flex flex-col items-center justify-center gap-4">
                     <MyButton
                         type="submit"

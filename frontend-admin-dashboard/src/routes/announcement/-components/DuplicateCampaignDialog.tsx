@@ -55,7 +55,7 @@ export function DuplicateCampaignDialog({
                         {t('duplicate.cancel')}
                     </MyButton>
                     <MyButton buttonType="primary" scale="medium" onClick={handleContinue}>
-                        <Copy className="me-1 size-4" />
+                        <Copy className="size-4" />
                         {t('duplicate.continue')}
                     </MyButton>
                 </>

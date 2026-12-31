@@ -1,12 +1,11 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MagnifyingGlass } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
 import { PlainSelect } from '@/routes/commerce/-components/CatalogueBits';
 import { todayIso } from '@/routes/commerce/orders/-shared/order-format';
 import { ORDER_CHANNELS, PAYMENT_METHODS } from '@/routes/commerce/orders/-shared/order-types';
 import { Field, inputClass } from './order-ui';
+import { SearchField } from '@/components/design-system/search-field';
 
 export const SEARCH_DELAY_MS = 300;
 export const SEARCH_MAX_LENGTH = 64;
@@ -60,21 +59,14 @@ export function OrderFilters({
     const today = todayIso();
     return (
         <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3">
-            <div className="relative">
-                <MagnifyingGlass
-                    size={16}
-                    className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-                />
-                <MyInput
-                    inputType="search"
-                    input={search}
-                    maxLength={SEARCH_MAX_LENGTH}
-                    onChangeFunction={(event) => setSearch(event.target.value)}
-                    inputPlaceholder={t('orders.list.searchPlaceholder')}
-                    aria-label={t('orders.list.searchPlaceholder')}
-                    className="ps-9 sm:w-full"
-                />
-            </div>
+            <SearchField
+                type="search"
+                value={search}
+                maxLength={SEARCH_MAX_LENGTH}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder={t('orders.list.searchPlaceholder')}
+                aria-label={t('orders.list.searchPlaceholder')}
+            />
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                 <Field label={t('orders.filters.from')} htmlFor="orders-from">
                     <input

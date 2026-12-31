@@ -10,12 +10,10 @@
     },
     "mappings": {
         "sectionTitle": "Map Dynamic Values",
-        "vacademyDataField": "Vacademy Data Field",
         "dataCategory": "Data Category",
         "selectCategoryPlaceholder": "Select data category...",
         "field": "Field",
-        "selectFieldPlaceholder": "Select field...",
-        "mappedTo": "Mapped to:"
+        "selectFieldPlaceholder": "Select field..."
     },
     "preview": {
         "title": "WhatsApp Message Preview",
@@ -25,11 +23,11 @@
         "title": "Completion Status",
         "mapped": "mapped",
         "pending": "pending",
-        "allComplete": "All mappings complete!"
+        "allComplete": "All mappings complete"
     },
     "footer": {
         "cancel": "Cancel",
         "saving": "Saving...",
-        "saveMapping": "Save Mapping"
+        "saveMapping": "Save mapping"
     }
 }

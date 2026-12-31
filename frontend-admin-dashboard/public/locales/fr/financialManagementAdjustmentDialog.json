@@ -46,6 +46,8 @@
         "loading": "Chargement de l'historique…",
         "empty": "Aucune activité d'ajustement pour le moment.",
         "by": "par {{actor}}",
-        "page": "Page {{current}} sur {{total}}"
+        "page": "Page {{current}} sur {{total}}",
+        "newer": "Plus récents",
+        "older": "Plus anciens"
     }
 }

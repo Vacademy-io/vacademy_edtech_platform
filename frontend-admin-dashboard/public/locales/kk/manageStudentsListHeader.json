@@ -17,7 +17,7 @@
     "inviteLinksDialog": {
         "invitePage": "Шақыру беті",
         "unknownSession": "Белгісіз сессия",
-        "dialogTitle": "📨 Шақыру сілтемелері - {{sessionName}}",
+        "dialogTitle": "Шақыру сілтемелері - {{sessionName}}",
         "unknownLevel": "Белгісіз деңгей",
         "courseLabel": "Курс:",
         "levelLabel": "Деңгей:",

@@ -180,11 +180,11 @@ function CancelledRow({
                 >
                     {parts ? (
                         <>
-                            <span className="text-caption font-medium uppercase">
+                            <span className="text-caption font-medium capitalize">
                                 {parts.weekday}
                             </span>
                             <span className="text-h3 font-semibold tabular-nums">{parts.day}</span>
-                            <span className="text-caption font-medium uppercase">
+                            <span className="text-caption font-medium capitalize">
                                 {parts.month}
                             </span>
                         </>
@@ -221,7 +221,7 @@ function CancelledRow({
                         </span>
                     )}
                     {when && (
-                        <span className="flex items-center gap-1 text-caption text-neutral-400">
+                        <span className="flex items-center gap-1 text-caption text-neutral-500">
                             <ClockCounterClockwise size={12} aria-hidden />
                             {t('cancelled.cancelledOn', { when })}
                         </span>

@@ -49,7 +49,7 @@ export const VsmartSorter = ({
         <MyDialog heading={t('dialog.heading')} open={open} onOpenChange={handleOpen}>
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                 <div className="flex flex-col gap-2">
-                    <label htmlFor="prompt" className="text-sm font-medium">
+                    <label htmlFor="prompt" className="text-body font-medium text-neutral-800">
                         {t('fields.prompt.label')}
                     </label>
                     <textarea

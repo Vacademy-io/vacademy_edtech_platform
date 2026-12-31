@@ -1,7 +1,7 @@
 import React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { AlertTriangle, XCircle } from 'lucide-react';
+import { XCircle } from '@phosphor-icons/react';
 
 interface ValidationFailureDialogProps {
     isOpen: boolean;
@@ -24,8 +24,7 @@ export const ValidationFailureDialog: React.FC<ValidationFailureDialogProps> = (
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent className="w-[95vw] max-w-7xl max-h-[95vh] overflow-hidden sm:w-[90vw] md:w-[85vw] lg:w-[80vw] xl:w-[75vw] 2xl:max-w-7xl">
                 <DialogHeader className="pb-4 sm:pb-6 px-4 sm:px-6">
-                    <DialogTitle className="flex items-center gap-2 sm:gap-3 text-lg sm:text-xl">
-                        <AlertTriangle className="h-5 w-5 sm:h-6 sm:w-6 text-red-500" />
+                    <DialogTitle className="flex items-center gap-2 sm:gap-3">
                         <span className="break-words">Cannot Send Email</span>
                     </DialogTitle>
                     <DialogDescription className="text-sm sm:text-base mt-2 sm:mt-3 break-words">
@@ -49,7 +48,7 @@ export const ValidationFailureDialog: React.FC<ValidationFailureDialogProps> = (
                             </p>
                             <div className="space-y-1">
                                 {missingVariables.map((variable, index) => (
-                                    <div key={index} className="text-xs sm:text-sm text-red-700 bg-red-100 px-2 py-1 rounded break-all">
+                                    <div key={index} className="text-caption font-medium sm:text-sm text-danger-700 bg-danger-50 px-2 py-0.5 rounded-full break-all">
                                         {variable}
                                     </div>
                                 ))}
@@ -64,7 +63,7 @@ export const ValidationFailureDialog: React.FC<ValidationFailureDialogProps> = (
                             </p>
                             <div className="space-y-1">
                                 {nullOrEmptyVariables.map((variable, index) => (
-                                    <div key={index} className="text-xs sm:text-sm text-orange-700 bg-orange-100 px-2 py-1 rounded break-all">
+                                    <div key={index} className="text-caption font-medium sm:text-sm text-warning-700 bg-warning-50 px-2 py-0.5 rounded-full break-all">
                                         {variable}
                                     </div>
                                 ))}
@@ -72,8 +71,8 @@ export const ValidationFailureDialog: React.FC<ValidationFailureDialogProps> = (
                         </div>
                     )}
 
-                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 sm:p-4">
-                        <p className="text-xs sm:text-sm text-blue-800 break-words">
+                    <div className="bg-neutral-50 border border-neutral-200 rounded-lg p-3 sm:p-4">
+                        <p className="text-xs sm:text-sm text-neutral-700 break-words">
                             <strong>Solution:</strong> Edit your template to remove the missing variables or ensure the required data is available in the current context.
                         </p>
                     </div>

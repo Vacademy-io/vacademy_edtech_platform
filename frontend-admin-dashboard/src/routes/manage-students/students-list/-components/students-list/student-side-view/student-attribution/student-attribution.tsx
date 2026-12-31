@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Megaphone } from '@phosphor-icons/react';
 import { ProfileSectionCard, ProfileFieldRow } from '../profile-ui';
 import {
     fetchUtmAttributionForUser,
@@ -8,6 +7,7 @@ import {
     type UtmAttributionRecord,
 } from '@/services/utm-attribution';
 import { cn } from '@/lib/utils';
+import { formatDate } from '@/lib/formatters';
 
 /**
  * "Where did this learner come from?" — the campaign that produced them.
@@ -51,12 +51,6 @@ export const StudentAttribution = ({
     const firstTouch = touches[0] as UtmAttributionRecord;
     const latestTouch = touches[touches.length - 1] as UtmAttributionRecord;
     const hasMultiple = touches.length > 1;
-
-    const formatDate = (raw: string | null) => {
-        if (!raw) return '';
-        const parsed = new Date(raw);
-        return Number.isNaN(parsed.getTime()) ? '' : parsed.toLocaleDateString();
-    };
 
     const renderTouch = (touch: UtmAttributionRecord, keyPrefix: string) => (
         <>
@@ -104,17 +98,17 @@ export const StudentAttribution = ({
             <ProfileFieldRow
                 key={`${keyPrefix}-date`}
                 label={t('fields.date')}
-                value={formatDate(touch.created_at)}
+                value={(touch.created_at ? formatDate(touch.created_at) : '')}
             />
         </>
     );
 
     return (
-        <ProfileSectionCard icon={Megaphone} heading={t('heading')}>
+        <ProfileSectionCard heading={t('heading')}>
             <div className="space-y-4">
                 <div>
                     {hasMultiple && (
-                        <p className="mb-1 text-caption font-semibold uppercase tracking-wide text-neutral-400">
+                        <p className="mb-1 text-caption font-medium text-neutral-500">
                             {t('labels.firstTouch')}
                         </p>
                     )}
@@ -123,7 +117,7 @@ export const StudentAttribution = ({
 
                 {hasMultiple && (
                     <div className={cn('border-t border-neutral-200 pt-4')}>
-                        <p className="mb-1 text-caption font-semibold uppercase tracking-wide text-neutral-400">
+                        <p className="mb-1 text-caption font-medium text-neutral-500">
                             {t('labels.latestTouch', { count: touches.length })}
                         </p>
                         <dl>{renderTouch(latestTouch, 'latest')}</dl>

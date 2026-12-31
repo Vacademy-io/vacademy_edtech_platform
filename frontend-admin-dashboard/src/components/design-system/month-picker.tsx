@@ -174,7 +174,7 @@ export const MonthPicker = ({
                                 className={cn(
                                     'rounded-md py-2 text-body transition-colors',
                                     isSelected
-                                        ? 'bg-primary-500 font-medium text-white'
+                                        ? 'bg-primary-500 font-medium text-primary-foreground'
                                         : 'text-neutral-600 hover:bg-neutral-100',
                                     isDisabled && 'cursor-not-allowed opacity-40 hover:bg-transparent'
                                 )}

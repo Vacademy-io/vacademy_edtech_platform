@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { CheckCircle, Warning, WhatsappLogo } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -17,6 +16,7 @@ import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { fetchAgents } from '@/routes/calling/ai-agents/-services/ai-agents';
 import { apiKeyErrorMessage } from '../-services/evaluation-api-keys';
 import { fetchWhatsAppCallReadiness, setWhatsAppCalling } from '../-services/whatsapp-calls';
+import { SectionCard } from '@/components/design-system/section-card';
 
 export interface WhatsAppCallsSettings {
     enabled: boolean;
@@ -80,15 +80,12 @@ export function WhatsAppCallsCard({ value, onChange }: Props) {
     }
 
     return (
-        <Card>
-            <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-base">
-                    <WhatsappLogo className="size-4 text-primary-500" />
-                    {t('whatsappCalls.title')}
-                </CardTitle>
-                <CardDescription>{t('whatsappCalls.description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-5">
+        <SectionCard
+            title={<><WhatsappLogo className="size-4 text-primary-500" />
+                {t('whatsappCalls.title')}</>}
+            description={t('whatsappCalls.description')}
+            bodyClassName="space-y-5"
+        >
                 {readinessQuery.isLoading && (
                     <p className="text-body text-neutral-500">{t('whatsappCalls.checking')}</p>
                 )}
@@ -101,15 +98,15 @@ export function WhatsAppCallsCard({ value, onChange }: Props) {
 
                 {number?.connected && (
                     <>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center justify-between gap-4">
+                            <Label htmlFor="whatsapp-calls-enabled" className="cursor-pointer">
+                                {t('whatsappCalls.answer')}
+                            </Label>
                             <Switch
                                 id="whatsapp-calls-enabled"
                                 checked={value.enabled}
                                 onCheckedChange={(enabled) => onChange({ ...value, enabled })}
                             />
-                            <Label htmlFor="whatsapp-calls-enabled" className="cursor-pointer">
-                                {t('whatsappCalls.answer')}
-                            </Label>
                         </div>
 
                         <div className="grid max-w-md gap-2">
@@ -135,15 +132,15 @@ export function WhatsAppCallsCard({ value, onChange }: Props) {
                         </div>
 
                         <div className="space-y-1">
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center justify-between gap-4">
+                                <Label htmlFor="whatsapp-calls-record" className="cursor-pointer">
+                                    {t('whatsappCalls.record')}
+                                </Label>
                                 <Switch
                                     id="whatsapp-calls-record"
                                     checked={value.record}
                                     onCheckedChange={(record) => onChange({ ...value, record })}
                                 />
-                                <Label htmlFor="whatsapp-calls-record" className="cursor-pointer">
-                                    {t('whatsappCalls.record')}
-                                </Label>
                             </div>
                             <p className="text-caption text-neutral-500">
                                 {t('whatsappCalls.recordHint')}
@@ -193,7 +190,6 @@ export function WhatsAppCallsCard({ value, onChange }: Props) {
                         </div>
                     </>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }

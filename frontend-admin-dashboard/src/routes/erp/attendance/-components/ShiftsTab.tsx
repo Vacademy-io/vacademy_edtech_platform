@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
-import { Clock, PencilSimple, Plus, UsersThree } from '@phosphor-icons/react';
+import { PencilSimple, Plus, UsersThree } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyTable } from '@/components/design-system/table';
 import { StatusChip } from '@/components/design-system/status-chips';
@@ -183,14 +183,13 @@ export const ShiftsTab = ({ isHrAdmin }: { isHrAdmin: boolean }) => {
                 />
             ) : rows.length === 0 ? (
                 <HrEmptyState
-                    icon={<Clock size={36} className="text-muted-foreground" />}
                     title={t('emptyTitle')}
                     description={t('emptyDescription')}
                 >
                     {isHrAdmin && (
                         <MyButton
                             type="button"
-                            buttonType="primary"
+                            buttonType="secondary"
                             scale="medium"
                             onClick={() => {
                                 setEditing(null);

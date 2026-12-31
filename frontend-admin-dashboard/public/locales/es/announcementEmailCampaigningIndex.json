@@ -55,9 +55,9 @@
         "loadCampaigns": "No se pudieron cargar las campañas."
     },
     "apiError": {
-        "fixHighlighted_one": "El servidor rechazó {{count}} campo: vea la sección resaltada.",
-        "fixHighlighted_many": "El servidor rechazó {{count}} de campos: vea las secciones resaltadas.",
-        "fixHighlighted_other": "El servidor rechazó {{count}} campos: vea las secciones resaltadas.",
+        "fixHighlighted_one": "Hay {{count}} campo por corregir. Vea la sección resaltada.",
+        "fixHighlighted_many": "Hay {{count}} de campos por corregir. Vea las secciones resaltadas.",
+        "fixHighlighted_other": "Hay {{count}} campos por corregir. Vea las secciones resaltadas.",
         "noPermission": "No tiene permiso para enviar campañas de correo en este instituto.",
         "notFound": "Esta campaña ya no existe.",
         "tooLarge": "El contenido del correo es demasiado grande. Redúzcalo o aloje las imágenes grandes externamente.",

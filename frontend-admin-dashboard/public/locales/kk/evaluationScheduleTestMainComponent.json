@@ -1,8 +1,8 @@
 {
-    "noLiveTests": "Қазір тікелей тестілер жоқ.",
-    "noUpcomingTests": "Жоспарланған алдағы тестілер жоқ.",
-    "noPreviousTests": "Алдыңғы тестілер жоқ.",
-    "noDraftTests": "Жоба тестілер жоқ.",
+    "noLiveTests": "Қазір өтіп жатқан тест жоқ",
+    "noUpcomingTests": "Алдағы тест жоқ",
+    "noPreviousTests": "Әзірге аяқталған тест жоқ",
+    "noDraftTests": "Жобалар жоқ",
     "mode": "Режим",
     "type": "Түрі",
     "assessmentsList": "Бағалаулар тізімі",

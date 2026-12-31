@@ -292,9 +292,7 @@ export const PaperQuestionsCard = ({
                 onClick={() => setOpen((o) => !o)}
                 className="flex w-full items-center gap-3 p-4 text-start"
             >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-50">
-                    <ListChecks size={20} className="text-primary-500" />
-                </span>
+                <ListChecks className="size-5 shrink-0 text-neutral-500" />
                 <span className="flex min-w-0 flex-1 flex-col">
                     <span className="text-subtitle font-semibold text-neutral-800">
                         {t('paper.title')}

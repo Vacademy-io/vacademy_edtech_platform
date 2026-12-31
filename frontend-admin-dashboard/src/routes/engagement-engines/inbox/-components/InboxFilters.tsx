@@ -1,21 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CalendarBlank, Check, X } from '@phosphor-icons/react';
+import { Check, X } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { DatePickerButton } from '@/components/shared/crm-enhance/date-picker-button';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { buildChannelMeta, CHANNEL_ORDER } from '../../-constants';
 import type { ChannelKey, EngagementEngine } from '../../-types';
 import { formatInboxPeriod, movePeriodEnd } from '../-utils/period';
 import { hasInboxFilters, type InboxSearch } from '../-utils/search';
-
-const ALL = 'all';
+import { FilterSelect } from '@/components/design-system/filter-select';
+import { FilterTrigger } from '@/components/design-system/filter-trigger';
 
 /** The kinds the select offers (NO_OP is the waited tab, not a choice). */
 const KINDS = ['TASK', 'REPLY', 'SEND', 'CRM'] as const;
@@ -65,65 +58,36 @@ export function InboxFilterControls({
 
     return (
         <>
-            <Select
-                value={search.engine ?? ALL}
-                onValueChange={(v) => onChange({ engine: v === ALL ? undefined : v })}
-            >
-                <SelectTrigger className="w-44" aria-label={t('toolbar.allEngines')}>
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value={ALL}>{t('toolbar.allEngines')}</SelectItem>
-                    {unknownEngine && search.engine && (
-                        <SelectItem value={search.engine}>{t('toolbar.selectedEngine')}</SelectItem>
-                    )}
-                    {engines.map((e) => (
-                        <SelectItem key={e.id} value={e.id}>
-                            {e.name}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-            <Select
-                value={search.channel ?? ALL}
-                onValueChange={(v) =>
-                    onChange({ channel: v === ALL ? undefined : (v as ChannelKey) })
-                }
-            >
-                <SelectTrigger className="w-36" aria-label={t('toolbar.allChannels')}>
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value={ALL}>{t('toolbar.allChannels')}</SelectItem>
-                    {CHANNEL_ORDER.map((c) => (
-                        <SelectItem key={c} value={c}>
-                            {channelMeta[c].label}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
+            <FilterSelect
+                label={t('toolbar.allEngines')}
+                value={search.engine ?? ''}
+                onChange={(v) => onChange({ engine: v || undefined })}
+                options={[
+                    ...(unknownEngine && search.engine
+                        ? [{ value: search.engine, label: t('toolbar.selectedEngine') }]
+                        : []),
+                    ...engines.map((e) => ({ value: e.id, label: e.name })),
+                ]}
+            />
+            <FilterSelect
+                label={t('toolbar.allChannels')}
+                value={search.channel ?? ''}
+                onChange={(v) => onChange({ channel: (v || undefined) as ChannelKey | undefined })}
+                options={CHANNEL_ORDER.map((c) => ({ value: c, label: channelMeta[c].label }))}
+            />
             {showKind && (
-                <Select
-                    value={search.kind ?? ALL}
-                    onValueChange={(v) =>
-                        onChange({ kind: v === ALL ? undefined : (v as InboxSearch['kind']) })
-                    }
-                >
-                    <SelectTrigger className="w-40" aria-label={t('toolbar.allKinds')}>
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value={ALL}>{t('toolbar.allKinds')}</SelectItem>
-                        {KINDS.map((k) => (
-                            <SelectItem key={k} value={k}>
-                                {k === 'CRM' ? tActions('inbox.kindFilter') : t(KIND_LABEL_KEY[k])}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
+                <FilterSelect
+                    label={t('toolbar.allKinds')}
+                    value={search.kind ?? ''}
+                    onChange={(v) => onChange({ kind: (v || undefined) as InboxSearch['kind'] })}
+                    options={KINDS.map((k) => ({
+                        value: k,
+                        label: k === 'CRM' ? tActions('inbox.kindFilter') : t(KIND_LABEL_KEY[k]),
+                    }))}
+                />
             )}
             {editingPeriod ? (
-                <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center gap-2">
                     <DatePickerButton
                         label={t('toolbar.from')}
                         value={search.from ?? ''}
@@ -152,7 +116,7 @@ export function InboxFilterControls({
                     </MyButton>
                 </div>
             ) : (
-                <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center gap-2">
                     {!(search.from && search.to) && (
                         <DatePickerButton
                             label={t('toolbar.day')}
@@ -173,9 +137,11 @@ export function InboxFilterControls({
                             <X size={14} />
                         </MyButton>
                     )}
-                    <MyButton buttonType="text" scale="medium" onClick={openPeriod}>
-                        <CalendarBlank className="me-1 size-4" /> {t('toolbar.dateRange')}
-                    </MyButton>
+                    <FilterTrigger
+                        label={t('toolbar.dateRange')}
+                        active={!!(search.from && search.to)}
+                        onClick={openPeriod}
+                    />
                 </div>
             )}
         </>
@@ -195,7 +161,7 @@ function RemovableChip({
     return (
         <span
             title={label}
-            className="inline-flex max-w-xs items-center gap-1 rounded-md bg-primary-50 py-0.5 pe-1 ps-2 font-medium text-primary-600"
+            className="inline-flex max-w-xs items-center gap-1 rounded-md bg-primary-50 py-0.5 pe-1 ps-2 font-medium text-primary-700"
         >
             <span className="truncate text-caption">{label}</span>
             <button

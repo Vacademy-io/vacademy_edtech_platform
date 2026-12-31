@@ -76,15 +76,15 @@ const TopicWiseQuestionsComponent = ({ fileId }: { fileId: string }) => {
                     </Badge>
                 </DialogTrigger>
                 <DialogContent className="p-0">
-                    <h1 className="rounded-t-lg bg-primary-50 p-4 font-semibold text-primary-500">
+                    <h2 className="rounded-t-lg border-b p-4 text-title text-neutral-900">
                         {t('dialog.title')}
-                    </h1>
+                    </h2>
                     <div className="flex flex-col gap-4 p-4">
                         <div className="flex flex-col gap-2">
-                            <h1>
+                            <p>
                                 {promptDummyData[selectedValue].heading}
-                                <span className="text-red-500">*</span>
-                            </h1>
+                                <span className="ms-0.5 text-danger-600">*</span>
+                            </p>
                             <Textarea
                                 placeholder={promptDummyData[selectedValue].description}
                                 className="h-24 w-full"
@@ -141,7 +141,7 @@ const TopicWiseQuestionsComponent = ({ fileId }: { fileId: string }) => {
             </Dialog>
             {enableDialog && (
                 <AITasksList
-                    heading={t('tasksList.heading')}
+                    tool="organizer"
                     enableDialog={enableDialog}
                     setEnableDialog={setEnableDialog}
                 />

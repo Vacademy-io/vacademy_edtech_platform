@@ -6,13 +6,13 @@ import {
     EnvelopeSimple,
     ListChecks,
     PhoneCall,
-    Robot,
     Target,
     UsersThree,
     WhatsappLogo,
     Gauge,
     ChartBar,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { useTranslation } from 'react-i18next';
 import { Skeleton } from '@/components/ui/skeleton';
 import type {
@@ -72,7 +72,7 @@ function LeadAgentLine({ agent }: { agent: DailyReportLeadAgent }) {
     return (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-neutral-600">
             <span className="flex items-center gap-1.5 font-semibold text-neutral-800">
-                <Robot size={14} />
+                <AiMark size={14} />
                 <span className="text-caption">{t('lists.agentLine', { name: agent.name })}</span>
             </span>
             {figures.map(([label, n]) => (

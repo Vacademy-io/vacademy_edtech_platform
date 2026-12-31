@@ -2,7 +2,8 @@
     "loading": "Chargement des paramètres CGU...",
     "toggle": {
         "enabled": "Activé",
-        "disabled": "Désactivé"
+        "disabled": "Désactivé",
+        "label": "Demander aux étudiants de signer avant de commencer"
     },
     "documentCard": {
         "title": "Conditions générales pour les étudiants",

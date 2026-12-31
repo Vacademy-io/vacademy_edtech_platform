@@ -31,7 +31,7 @@ export const formatAwardDate = (iso: string | null | undefined): string | null =
 export const BadgePill = ({ children, className }: { children: string; className?: string }) => (
     <span
         className={cn(
-            'inline-flex items-center rounded-full bg-primary-50 px-2 py-0.5 text-caption text-primary-700 ring-1 ring-primary-200',
+            'inline-flex items-center rounded-full bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-700',
             className
         )}
     >
@@ -116,7 +116,7 @@ export function BadgeAwardRow({ award, hidden, disabled, onRevoke }: BadgeAwardR
                     <AlertDialogFooter>
                         <AlertDialogCancel>{t('revoke.cancel')}</AlertDialogCancel>
                         <AlertDialogAction
-                            className="bg-danger-500 hover:bg-danger-600"
+                            className="bg-danger-500 text-white hover:bg-danger-600"
                             onClick={() => {
                                 setConfirmOpen(false);
                                 void onRevoke(award.badgeId);

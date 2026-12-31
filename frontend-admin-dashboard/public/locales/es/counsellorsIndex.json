@@ -36,7 +36,8 @@
         "cardTitle": "Vista de tarjetas",
         "cards": "Tarjetas",
         "listTitle": "Vista de lista",
-        "list": "Lista"
+        "list": "Lista",
+        "statusLabel": "Estado"
     },
     "list": {
         "loading": "Cargando asesores…",

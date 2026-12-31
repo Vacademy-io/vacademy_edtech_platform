@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, MagnifyingGlass, PencilSimple, Trash, DotsThreeVertical, ArrowSquareOut, Robot, Globe } from '@phosphor-icons/react';
+import { Plus, PencilSimple, Trash, DotsThreeVertical, ArrowSquareOut } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { MyButton } from '@/components/design-system/button';
 import { StatusChip } from '@/components/design-system/status-chips';
-import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import {
     AlertDialog,
@@ -34,6 +34,13 @@ import {
 } from '../../-services/blog-service';
 import { Link } from '@tanstack/react-router';
 import { useBlogManagerStore } from '../../-stores/blog-manager-store';
+import { SearchField } from '@/components/design-system/search-field';
+import { cn } from '@/lib/utils';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { MyPagination } from '@/components/design-system/pagination';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Segmented } from '@/components/design-system/segmented';
+import { formatDate as writeDate } from '@/lib/formatters';
 
 /**
  * Website Builder → Blog: every post of the institute, any status.
@@ -61,11 +68,11 @@ const statusChip = (status: BlogPostStatus) => {
 const formatDate = (iso?: string | null) => {
     if (!iso) return '—';
     const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    return Number.isNaN(d.getTime()) ? '—' : writeDate(d);
 };
 
 const RowSkeleton = () => (
-    <div className="animate-pulse grid grid-cols-[1fr_auto] items-center gap-4 rounded-xl border border-neutral-200 bg-white px-5 py-4">
+    <div className="grid animate-pulse grid-cols-[1fr_auto] items-center gap-4 px-5 py-4">
         <div className="space-y-2">
             <div className="h-4 w-1/2 rounded bg-neutral-100" />
             <div className="h-3 w-1/3 rounded bg-neutral-100" />
@@ -137,103 +144,93 @@ export const BlogPostsList = ({ onOpenPost }: BlogPostsListProps) => {
     const totalPages = data?.total_pages ?? 0;
 
     return (
-        <div className="animate-fadeIn flex flex-col gap-6 p-6 lg:p-8">
-            {/* The end padding keeps the actions clear of the dialog's close button. */}
-            <div className="flex flex-col gap-4 pe-10 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <h1 className="text-xl font-semibold text-neutral-800">Blog</h1>
-                    <p className="mt-0.5 text-sm text-neutral-500">
-                        Articles shown by the Blog section of your websites. Publishing a post never
-                        republishes the site.
-                    </p>
-                </div>
-                <div className="flex items-center gap-2">
-                    {canPublish && (
-                        <Link
-                            to="/manage-pages/blog-engine"
-                            onClick={() => useBlogManagerStore.getState().close()}
-                            className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-primary-600 hover:bg-primary-50"
-                        >
-                            <Globe className="size-4" /> Blog engine &amp; websites
-                        </Link>
-                    )}
-                    {canWrite && (
-                        <MyButton
-                            buttonType="primary"
-                            scale="medium"
-                            onClick={() => onOpenPost('new')}
-                        >
-                            <Plus className="size-4" /> New post
-                        </MyButton>
-                    )}
-                </div>
-            </div>
+        <div className="flex flex-col gap-6 p-6 lg:p-8">
+            <PageHeader
+                className="pe-10"
+                title="Blog"
+                description="Articles shown by the Blog section of your websites. Publishing a post never republishes the site."
+                actions={
+                    <>
+                        {canPublish && (
+                            <MyButton asChild buttonType="text" scale="medium">
+                                <Link
+                                    to="/manage-pages/blog-engine"
+                                    onClick={() => useBlogManagerStore.getState().close()}
+                                >
+                                    Blog engine and websites
+                                </Link>
+                            </MyButton>
+                        )}
+                        {canWrite && (
+                            <MyButton
+                                buttonType="primary"
+                                scale="medium"
+                                onClick={() => onOpenPost('new')}
+                            >
+                                <Plus className="size-4" /> New post
+                            </MyButton>
+                        )}
+                    </>
+                }
+            />
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-wrap gap-1 rounded-lg border border-neutral-200 bg-white p-1">
-                    {STATUS_FILTERS.map((f) => (
-                        <button
-                            key={f.key}
-                            type="button"
-                            onClick={() => {
-                                setStatus(f.key);
-                                setPage(0);
-                            }}
-                            className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
-                                status === f.key
-                                    ? 'bg-primary-500 text-white'
-                                    : 'text-neutral-600 hover:bg-neutral-100'
-                            }`}
-                        >
-                            {f.label}
-                        </button>
-                    ))}
-                </div>
-                <div className="relative w-full sm:w-72">
-                    <MagnifyingGlass className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                    <Input
-                        value={q}
-                        onChange={(e) => {
+                <Segmented
+                    size="small"
+                    value={status}
+                    onChange={(value) => {
+                        setStatus(value);
+                        setPage(0);
+                    }}
+                    options={STATUS_FILTERS.map((f) => ({ value: f.key, label: f.label }))}
+                />
+                <SearchField
+                    value={q}
+                    onChange={(e) => {
                             setQ(e.target.value);
                             setPage(0);
                         }}
-                        placeholder="Search title, slug or category"
-                        className="pl-9"
-                    />
-                </div>
+                    placeholder="Search title, slug or category"
+                />
             </div>
 
             {isLoading ? (
-                <div className="space-y-3">
+                <div className="divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
                     <RowSkeleton />
                     <RowSkeleton />
                     <RowSkeleton />
                 </div>
             ) : posts.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-14 text-center">
-                    <p className="text-sm font-medium text-neutral-700">
-                        {debouncedQ || status !== 'ALL' ? 'No posts match this filter' : 'No posts yet'}
-                    </p>
-                    <p className="mt-1 text-xs text-neutral-500">
-                        Write your first article, then drop a Blog section on any website page to show it.
-                    </p>
-                    {canWrite && !debouncedQ && status === 'ALL' && (
-                        <MyButton
-                            buttonType="secondary"
-                            scale="small"
-                            className="mt-4"
-                            onClick={() => onOpenPost('new')}
-                        >
-                            <Plus className="size-4" /> New post
-                        </MyButton>
-                    )}
-                </div>
+                <EmptyState
+                    title={
+                        debouncedQ || status !== 'ALL' ? 'No posts match this filter' : 'No posts yet'
+                    }
+                    description="Write your first article, then drop a Blog section on any website page to show it."
+                    action={
+                        canWrite &&
+                        !debouncedQ &&
+                        status === 'ALL' && (
+                            <MyButton
+                                buttonType="secondary"
+                                scale="medium"
+                                onClick={() => onOpenPost('new')}
+                            >
+                                <Plus className="size-4" /> New post
+                            </MyButton>
+                        )
+                    }
+                />
             ) : (
-                <div className={`space-y-3 ${isFetching ? 'opacity-70' : ''}`}>
+                <div
+                    className={cn(
+                        'divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white',
+                        isFetching && 'opacity-70'
+                    )}
+                >
                     {posts.map((post) => (
                         <div
                             key={post.id}
-                            className="grid grid-cols-[1fr_auto] items-center gap-4 rounded-xl border border-neutral-200 bg-white px-5 py-4 transition hover:border-neutral-300"
+                            className="grid grid-cols-[1fr_auto] items-center gap-4 px-5 py-4"
                         >
                             <button
                                 type="button"
@@ -247,10 +244,10 @@ export const BlogPostsList = ({ onOpenPost }: BlogPostsListProps) => {
                                     {statusChip(post.status)}
                                     {post.source === 'MCP' && (
                                         <span
-                                            className="inline-flex items-center gap-1 rounded-md bg-primary-50 px-1.5 py-0.5 text-caption font-medium text-primary-500"
+                                            className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                             title="Written by an AI app connected over MCP"
                                         >
-                                            <Robot className="size-3" /> AI app
+                                            <AiMark className="size-3" /> AI app
                                         </span>
                                     )}
                                 </div>
@@ -290,10 +287,10 @@ export const BlogPostsList = ({ onOpenPost }: BlogPostsListProps) => {
                                     <DropdownMenuTrigger asChild>
                                         <button
                                             type="button"
-                                            className="rounded-md p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+                                            className="flex size-8 items-center justify-center rounded-md text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
                                             aria-label="More actions"
                                         >
-                                            <DotsThreeVertical className="size-5" weight="bold" />
+                                            <DotsThreeVertical className="size-5" />
                                         </button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end">
@@ -302,13 +299,13 @@ export const BlogPostsList = ({ onOpenPost }: BlogPostsListProps) => {
                                                 onOpenPost(post.id)
                                             }
                                         >
-                                            <PencilSimple className="mr-2 size-4" /> Edit
+                                            <PencilSimple className="size-4" /> Edit
                                         </DropdownMenuItem>
                                         {canPublish && post.status !== 'ARCHIVED' && (
                                             <DropdownMenuItem
                                                 onClick={() => statusMutation.mutate({ id: post.id, action: 'archive' })}
                                             >
-                                                <ArrowSquareOut className="mr-2 size-4" /> Archive
+                                                <ArrowSquareOut className="size-4" /> Archive
                                             </DropdownMenuItem>
                                         )}
                                         {canDelete && (
@@ -316,7 +313,7 @@ export const BlogPostsList = ({ onOpenPost }: BlogPostsListProps) => {
                                                 className="text-danger-600 focus:text-danger-600"
                                                 onClick={() => setDeleteTarget(post)}
                                             >
-                                                <Trash className="mr-2 size-4" /> Delete
+                                                <Trash className="size-4" /> Delete
                                             </DropdownMenuItem>
                                         )}
                                     </DropdownMenuContent>
@@ -328,22 +325,7 @@ export const BlogPostsList = ({ onOpenPost }: BlogPostsListProps) => {
             )}
 
             {totalPages > 1 && (
-                <div className="flex items-center justify-center gap-3 text-xs text-neutral-500">
-                    <MyButton buttonType="secondary" scale="small" disable={page === 0} onClick={() => setPage((p) => p - 1)}>
-                        Previous
-                    </MyButton>
-                    <span>
-                        Page {page + 1} of {totalPages}
-                    </span>
-                    <MyButton
-                        buttonType="secondary"
-                        scale="small"
-                        disable={page >= totalPages - 1}
-                        onClick={() => setPage((p) => p + 1)}
-                    >
-                        Next
-                    </MyButton>
-                </div>
+                <MyPagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
             )}
 
             <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
@@ -357,7 +339,7 @@ export const BlogPostsList = ({ onOpenPost }: BlogPostsListProps) => {
                     <AlertDialogFooter>
                         <AlertDialogCancel>Cancel</AlertDialogCancel>
                         <AlertDialogAction
-                            className="bg-danger-600 hover:bg-danger-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                             onClick={() => {
                                 if (deleteTarget) deleteMutation.mutate(deleteTarget.id);
                                 setDeleteTarget(null);

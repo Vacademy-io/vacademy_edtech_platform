@@ -1,5 +1,4 @@
 import { MyButton } from '@/components/design-system/button';
-import { Funnel, X } from '@phosphor-icons/react';
 import { Filters } from '@/routes/manage-students/students-list/-components/students-list/student-list-section/myFilter';
 import { StudentSearchBox } from '@/components/common/student-search-box';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
@@ -96,123 +95,97 @@ export const ContactFilters = ({ filters }: ContactFiltersProps) => {
     const utmSelection = readUtmSelection(columnFilters);
 
     return (
-        <div className="animate-fadeIn space-y-4">
-            <div className="rounded-xl border border-neutral-200/50 bg-gradient-to-r from-white to-neutral-50/30 p-4 shadow-sm">
-                <div className="flex flex-col gap-4">
-                    <div className="w-full lg:max-w-md">
-                        <StudentSearchBox
-                            searchInput={searchInput}
-                            searchFilter={searchFilter}
-                            onSearchChange={handleSearchInputChange}
-                            onSearchEnter={handleSearchEnter}
-                            onClearSearch={handleClearSearch}
-                            placeholder="Search by name"
-                        />
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-3">
-                        {filterConfig.map((filter, index) => (
-                            <div
-                                key={filter.id}
-                                className="animate-slideInRight"
-                                style={{ animationDelay: `${index * 0.1}s` }}
-                            >
-                                <Filters
-                                    filterDetails={{
-                                        label: filter.title,
-                                        filters: filter.filterList,
-                                    }}
-                                    onFilterChange={(values) => handleFilterChange(filter.id, values)}
-                                    clearFilters={clearFilters}
-                                    filterId={filter.id}
-                                    columnFilters={columnFilters}
-                                />
-                            </div>
-                        ))}
-                        {customFieldFilterFields.map((field) =>
-                            isRangeFieldType(field.fieldType) ? (
-                                <CustomFieldRangeFilter
-                                    key={field.customFieldId}
-                                    fieldId={field.customFieldId}
-                                    fieldName={field.fieldName}
-                                    fieldType={field.fieldType}
-                                    selected={selectedCustomFieldValues(field.customFieldId)}
-                                    onChange={(values) =>
-                                        handleFilterChange(
-                                            `cf:${field.customFieldId}`,
-                                            values.map((v) => ({
-                                                id: v,
-                                                label: sentinelLabel(v) ?? v,
-                                            }))
-                                        )
-                                    }
-                                />
-                            ) : (
-                                <CustomFieldMultiSelectFilter
-                                    key={field.customFieldId}
-                                    instituteId={instituteId}
-                                    fieldId={field.customFieldId}
-                                    fieldName={field.fieldName}
-                                    selected={selectedCustomFieldValues(field.customFieldId)}
-                                    onChange={(values) =>
-                                        handleFilterChange(
-                                            `cf:${field.customFieldId}`,
-                                            values.map((v) => ({
-                                                id: v,
-                                                label: sentinelLabel(v) ?? v,
-                                            }))
-                                        )
-                                    }
-                                    fetchValues={fetchContactCustomFieldValues}
-                                    variant="pill"
-                                    cacheScope="contacts"
-                                />
-                            )
-                        )}
-                        <UtmFilterControls
-                            surface="CONTACTS"
-                            instituteId={instituteId}
-                            variant="pill"
-                            selection={utmSelection}
-                            onChange={(dimension, values) =>
+        <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+                <div className="w-full sm:w-64">
+                    <StudentSearchBox
+                        searchInput={searchInput}
+                        searchFilter={searchFilter}
+                        onSearchChange={handleSearchInputChange}
+                        onSearchEnter={handleSearchEnter}
+                        onClearSearch={handleClearSearch}
+                        placeholder="Search by name"
+                    />
+                </div>
+                {filterConfig.map((filter) => (
+                    <Filters
+                        key={filter.id}
+                        filterDetails={{
+                            label: filter.title,
+                            filters: filter.filterList,
+                        }}
+                        onFilterChange={(values) => handleFilterChange(filter.id, values)}
+                        clearFilters={clearFilters}
+                        filterId={filter.id}
+                        columnFilters={columnFilters}
+                    />
+                ))}
+                {customFieldFilterFields.map((field) =>
+                    isRangeFieldType(field.fieldType) ? (
+                        <CustomFieldRangeFilter
+                            key={field.customFieldId}
+                            fieldId={field.customFieldId}
+                            fieldName={field.fieldName}
+                            fieldType={field.fieldType}
+                            selected={selectedCustomFieldValues(field.customFieldId)}
+                            onChange={(values) =>
                                 handleFilterChange(
-                                    utmFilterId(dimension),
+                                    `cf:${field.customFieldId}`,
                                     values.map((v) => ({
                                         id: v,
-                                        label: utmValueLabel(v, tUtm('untagged')),
+                                        label: sentinelLabel(v) ?? v,
                                     }))
                                 )
                             }
                         />
-                        <ManageListFiltersLink surface="CONTACTS" />
-                    </div>
-
-                    {(columnFilters.length > 0 || getActiveFiltersState()) && (
-                        <div className="animate-scaleIn flex flex-wrap items-center gap-3 border-t border-neutral-200/50 pt-2">
-                            <MyButton
-                                buttonType="primary"
-                                scale="small"
-                                layoutVariant="default"
-                                className="hover:scale-102 to-primary-600 hover:from-primary-600 hover:to-primary-700 group flex h-8 items-center gap-2 bg-gradient-to-r from-primary-500 shadow-md transition-all duration-200"
-                                onClick={handleFilterClick}
-                            >
-                                <Funnel className="size-3.5 transition-transform duration-200 group-hover:scale-110" />
-                                Apply Filters
-                            </MyButton>
-                            <MyButton
-                                buttonType="secondary"
-                                scale="small"
-                                layoutVariant="default"
-                                className="hover:scale-102 group flex h-8 items-center gap-2 border border-neutral-300 bg-neutral-100 transition-all duration-200 hover:border-neutral-400 hover:bg-neutral-200 active:border-neutral-500 active:bg-neutral-300"
-                                onClick={handleClearFilters}
-                            >
-                                <X className="size-3.5 transition-transform duration-200 group-hover:scale-110" />
-                                Reset All
-                            </MyButton>
-                        </div>
-                    )}
-                </div>
+                    ) : (
+                        <CustomFieldMultiSelectFilter
+                            key={field.customFieldId}
+                            instituteId={instituteId}
+                            fieldId={field.customFieldId}
+                            fieldName={field.fieldName}
+                            selected={selectedCustomFieldValues(field.customFieldId)}
+                            onChange={(values) =>
+                                handleFilterChange(
+                                    `cf:${field.customFieldId}`,
+                                    values.map((v) => ({
+                                        id: v,
+                                        label: sentinelLabel(v) ?? v,
+                                    }))
+                                )
+                            }
+                            fetchValues={fetchContactCustomFieldValues}
+                            cacheScope="contacts"
+                        />
+                    )
+                )}
+                <UtmFilterControls
+                    surface="CONTACTS"
+                    instituteId={instituteId}
+                    selection={utmSelection}
+                    onChange={(dimension, values) =>
+                        handleFilterChange(
+                            utmFilterId(dimension),
+                            values.map((v) => ({
+                                id: v,
+                                label: utmValueLabel(v, tUtm('untagged')),
+                            }))
+                        )
+                    }
+                />
+                <ManageListFiltersLink surface="CONTACTS" />
             </div>
+
+            {(columnFilters.length > 0 || getActiveFiltersState()) && (
+                <div className="flex flex-wrap items-center gap-2">
+                    <MyButton buttonType="primary" scale="medium" onClick={handleFilterClick}>
+                        Apply filters
+                    </MyButton>
+                    <MyButton buttonType="text" scale="medium" onClick={handleClearFilters}>
+                        Reset
+                    </MyButton>
+                </div>
+            )}
         </div>
     );
 };
@@ -222,7 +195,8 @@ function buildFilterConfig(
     currentSessionId: string,
     campaigns?: { id?: string; campaign_id?: string; audience_id?: string; campaign_name: string }[]
 ) {
-    const filters: { id: string; title: string; filterList: { id: string; label: string }[] }[] = [];
+    const filters: { id: string; title: string; filterList: { id: string; label: string }[] }[] =
+        [];
 
     // Batch/Course filter
     const batches = (instituteDetails?.batches_for_sessions || [])

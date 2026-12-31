@@ -5,8 +5,8 @@
  * screens render the same logo/label for a vendor. Add a gateway once here and it flows through
  * everywhere.
  *
- * There are no licensed logo image assets, so — like the design mockups — a gateway "logo" is a
- * brand-tinted badge carrying its initial; offline / manual collection gets a cash glyph instead.
+ * There are no licensed logo image assets, so a gateway "logo" is a quiet badge carrying its
+ * initial; offline / manual collection gets a cash glyph instead.
  */
 
 export interface GatewayBranding {
@@ -22,38 +22,54 @@ export const GATEWAY_BRANDING: Record<string, GatewayBranding> = {
     RAZORPAY: {
         label: 'Razorpay',
         mark: 'R',
-        badgeClass: 'border-blue-200 bg-blue-50 text-blue-700',
+        badgeClass: 'border-neutral-200 bg-neutral-100 text-neutral-700',
     },
     STRIPE: {
         label: 'Stripe',
         mark: 'S',
-        badgeClass: 'border-violet-200 bg-violet-50 text-violet-700',
+        badgeClass: 'border-neutral-200 bg-neutral-100 text-neutral-700',
     },
     PHONEPE: {
         label: 'PhonePe',
         mark: 'P',
-        badgeClass: 'border-indigo-200 bg-indigo-50 text-indigo-700',
+        badgeClass: 'border-neutral-200 bg-neutral-100 text-neutral-700',
     },
     CASHFREE: {
         label: 'Cashfree',
         mark: 'C',
-        badgeClass: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+        badgeClass: 'border-neutral-200 bg-neutral-100 text-neutral-700',
     },
     EASEBUZZ: {
         label: 'Easebuzz',
         mark: 'E',
-        badgeClass: 'border-teal-200 bg-teal-50 text-teal-700',
+        badgeClass: 'border-neutral-200 bg-neutral-100 text-neutral-700',
     },
-    EWAY: { label: 'Eway', mark: 'E', badgeClass: 'border-amber-200 bg-amber-50 text-amber-700' },
-    PAYU: { label: 'PayU', mark: 'P', badgeClass: 'border-lime-200 bg-lime-50 text-lime-700' },
-    PAYPAL: { label: 'PayPal', mark: 'P', badgeClass: 'border-sky-200 bg-sky-50 text-sky-700' },
-    PAYTM: { label: 'Paytm', mark: 'P', badgeClass: 'border-cyan-200 bg-cyan-50 text-cyan-700' },
+    EWAY: {
+        label: 'Eway',
+        mark: 'E',
+        badgeClass: 'border-neutral-200 bg-neutral-100 text-neutral-700',
+    },
+    PAYU: {
+        label: 'PayU',
+        mark: 'P',
+        badgeClass: 'border-neutral-200 bg-neutral-100 text-neutral-700',
+    },
+    PAYPAL: {
+        label: 'PayPal',
+        mark: 'P',
+        badgeClass: 'border-neutral-200 bg-neutral-100 text-neutral-700',
+    },
+    PAYTM: {
+        label: 'Paytm',
+        mark: 'P',
+        badgeClass: 'border-neutral-200 bg-neutral-100 text-neutral-700',
+    },
 };
 
 export const OFFLINE_BRANDING: GatewayBranding = {
     label: 'Offline',
     mark: '',
-    badgeClass: 'border-slate-200 bg-slate-50 text-slate-600',
+    badgeClass: 'border-slate-200 bg-neutral-100 text-neutral-700',
 };
 
 /** Vendor codes that mean money collected outside a gateway (rendered with the cash glyph). */
@@ -88,6 +104,6 @@ export const resolveGatewayBranding = (vendor?: string | null): GatewayBranding 
     return {
         label: (vendor || '').trim() || 'Other',
         mark: key[0] || '?',
-        badgeClass: 'border-slate-200 bg-slate-50 text-slate-600',
+        badgeClass: 'border-slate-200 bg-neutral-100 text-neutral-700',
     };
 };

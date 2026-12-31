@@ -4,9 +4,9 @@ import {
 } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-types/get-doubts-type';
 import { UserBasicDetails } from '@/services/get_user_basic_details';
 import { MyPagination } from '@/components/design-system/pagination';
-import { ChatTeardropDots } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { InboxListItem } from './inbox-list-item';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 /** Left pane: scrollable doubt list + pagination. */
 export const InboxList = ({
@@ -43,17 +43,11 @@ export const InboxList = ({
                 ) : error ? (
                     <p className="p-6 text-center text-sm text-danger-600">{t('failedToLoad')}</p>
                 ) : list.length === 0 ? (
-                    <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-                        <div className="flex size-12 items-center justify-center rounded-full bg-primary-50">
-                            <ChatTeardropDots
-                                size={24}
-                                weight="duotone"
-                                className="text-primary-500"
-                            />
-                        </div>
-                        <p className="text-sm font-medium text-neutral-700">{t('emptyTitle')}</p>
-                        <p className="text-xs text-neutral-500">{t('emptyDescription')}</p>
-                    </div>
+                    <EmptyState
+                        title={t('emptyTitle')}
+                        description={t('emptyDescription')}
+                        className="h-full"
+                    />
                 ) : (
                     list.map((d) => (
                         <InboxListItem

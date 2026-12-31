@@ -20,8 +20,6 @@
     "noTutorialsForThisPage": "Бұл бетке арналған бейнесабақтар әзірге жоқ.",
     "assistantFab": {
         "label": "{{chatbotName}} ашу",
-        "tooltip": "{{chatbotName}} көмекшісінен сұрау",
-        "hint": "Көмекшіден сұраңыз",
-        "dismissHint": "Кеңесті жабу"
+        "tooltip": "{{chatbotName}} көмекшісінен сұрау"
     }
 }

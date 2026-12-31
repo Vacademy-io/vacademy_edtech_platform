@@ -36,7 +36,7 @@
         "copyLinkErrorToast": "No se pudo copiar al portapapeles",
         "emptyTitle": "Aún no hay facturas",
         "emptyHint": "Las facturas generadas para este estudiante aparecerán aquí.",
-        "proforma": "PROFORMA",
+        "proforma": "Proforma",
         "proformaTitle": "Proforma: se convierte en factura numerada al pagarse",
         "discountFallback": "Descuento",
         "sourceAdminInvoice": "Factura de administrador",

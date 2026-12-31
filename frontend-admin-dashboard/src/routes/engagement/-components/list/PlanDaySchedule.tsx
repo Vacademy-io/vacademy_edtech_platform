@@ -308,7 +308,7 @@ function DayBlock({
         <section
             className={cn(
                 'space-y-2 rounded-md',
-                isToday && 'border border-primary-200 bg-primary-50 p-3'
+                isToday && 'border border-primary-300 bg-primary-50 p-3'
             )}
         >
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

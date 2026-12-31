@@ -1,8 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CaretRight, CheckCircle, CurrencyDollar, Stamp, Bell } from '@phosphor-icons/react';
+import { Bell, CaretRight, Stamp, Wallet, type Icon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import {
@@ -17,6 +15,8 @@ import {
     useSystemAlertsPreview,
 } from '../-hooks/useDashboardSources';
 import SourceErrorNotice from './SourceErrorNotice';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface MyPendingActionsWidgetProps {
     instituteId: string;
@@ -30,22 +30,10 @@ interface MyPendingActionsWidgetProps {
 // the active locale. Not exported — nothing outside this file references the metadata.
 const buildTypeMeta = (
     t: TFunction
-): Record<PendingActionType, { Icon: typeof CurrencyDollar; iconClass: string; label: string }> => ({
-    OVERDUE_PAYMENT: {
-        Icon: CurrencyDollar,
-        iconClass: 'text-red-600',
-        label: t('actionType.overduePayment'),
-    },
-    PENDING_APPROVAL: {
-        Icon: Stamp,
-        iconClass: 'text-amber-600',
-        label: t('actionType.pendingApproval'),
-    },
-    UNREAD_ALERT: {
-        Icon: Bell,
-        iconClass: 'text-neutral-600',
-        label: t('actionType.unreadAlert'),
-    },
+): Record<PendingActionType, { Icon: Icon; label: string }> => ({
+    OVERDUE_PAYMENT: { Icon: Wallet, label: t('actionType.overduePayment') },
+    PENDING_APPROVAL: { Icon: Stamp, label: t('actionType.pendingApproval') },
+    UNREAD_ALERT: { Icon: Bell, label: t('actionType.unreadAlert') },
 });
 
 const buildFormatAge =
@@ -102,24 +90,18 @@ export default function MyPendingActionsWidget({
     };
 
     return (
-        <Card className="grow bg-white shadow-none">
-            <CardHeader className="p-4 pb-2">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        <CardTitle className="text-sm font-semibold">{t('heading.title')}</CardTitle>
-                        {!isLoading && data.length > 0 && (
-                            <Badge className="rounded-full border border-primary-200 bg-primary-50 px-1.5 py-0 text-2xs font-medium text-primary-700 shadow-none">
-                                {data.length}
-                            </Badge>
-                        )}
-                    </div>
-                </div>
-                <CardDescription className="mt-0.5 text-2xs text-neutral-500 sm:text-xs">
-                    {t('heading.description')}
-                </CardDescription>
-            </CardHeader>
-
-            <div className="px-2 pb-3">
+        <SectionCard
+            title={
+                <>
+                    {t('heading.title')}
+                    {!isLoading && data.length > 0 && (
+                        <span className="ms-2 font-normal text-neutral-500">{data.length}</span>
+                    )}
+                </>
+            }
+            description={t('heading.description')}
+            className="grow"
+        >
                 {isLoading && data.length === 0 ? (
                     <ul className="space-y-1">
                         {[0, 1, 2].map((i) => (
@@ -135,53 +117,48 @@ export default function MyPendingActionsWidget({
                 ) : data.length === 0 && hasFailedSource ? (
                     // Never "All clear" when a source failed: an empty list proves nothing.
                     <SourceErrorNotice
-                        className="px-2 py-3"
+                        className="py-3"
                         message={t('error')}
                         onRetry={retryFailed}
                     />
                 ) : data.length === 0 ? (
-                    <div className="flex flex-col items-center gap-1.5 py-6 text-center">
-                        <CheckCircle size={28} weight="duotone" className="text-emerald-500" />
-                        <div className="text-xs font-medium text-neutral-700">
-                            {t('empty.title')}
-                        </div>
-                        <div className="text-2xs text-neutral-500">
-                            {t('empty.description')}
-                        </div>
-                    </div>
+                    <EmptyState
+                        compact
+                        title={t('empty.title')}
+                        description={t('empty.description')}
+                    />
                 ) : (
-                    <ul className="space-y-0.5">
+                    <ul className="-mx-2">
                         {data.map((action) => {
-                            const meta = typeMeta[action.type];
-                            const Icon = meta.Icon;
+                            const { Icon, label } = typeMeta[action.type];
                             return (
                                 <li key={action.id}>
                                     <button
                                         type="button"
                                         onClick={() => handleClick(action)}
-                                        className="group flex w-full items-center gap-2.5 rounded-md p-2 text-left transition-colors hover:bg-neutral-50"
+                                        className="flex w-full items-center gap-3 rounded-md p-2 text-start transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                     >
-                                        <span
-                                            className={`flex size-7 shrink-0 items-center justify-center rounded-full bg-neutral-100 ${meta.iconClass}`}
-                                        >
-                                            <Icon size={14} weight="bold" />
-                                        </span>
-                                        <span className="flex flex-1 flex-col items-start overflow-hidden">
-                                            <span className="line-clamp-1 w-full text-xs font-medium text-neutral-800">
+                                        <Icon
+                                            size={18}
+                                            aria-label={label}
+                                            className="shrink-0 text-neutral-500"
+                                        />
+                                        <span className="min-w-0 flex-1">
+                                            <span className="line-clamp-1 text-body font-medium text-neutral-900">
                                                 {action.title}
                                             </span>
                                             {action.subtitle && (
-                                                <span className="line-clamp-1 w-full text-2xs text-neutral-500">
+                                                <span className="line-clamp-1 text-caption text-neutral-600">
                                                     {action.subtitle}
                                                 </span>
                                             )}
                                         </span>
-                                        <span className="shrink-0 text-2xs tabular-nums text-neutral-400">
+                                        <span className="shrink-0 text-caption tabular-nums text-neutral-500">
                                             {formatAge(action.ageHours)}
                                         </span>
                                         <CaretRight
-                                            size={12}
-                                            className="shrink-0 text-neutral-300 transition-colors group-hover:text-neutral-500"
+                                            size={14}
+                                            className="shrink-0 text-neutral-400 rtl:-scale-x-100"
                                         />
                                     </button>
                                 </li>
@@ -191,12 +168,11 @@ export default function MyPendingActionsWidget({
                 )}
                 {data.length > 0 && hasFailedSource && (
                     <SourceErrorNotice
-                        className="px-2 pt-2"
+                        className="pt-2"
                         message={t('partialError')}
                         onRetry={retryFailed}
                     />
                 )}
-            </div>
-        </Card>
+            </SectionCard>
     );
 }

@@ -2,11 +2,13 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { ArrowsClockwise, Copy, PencilSimple, Trash } from '@phosphor-icons/react';
+import { ArrowsClockwise, Check, Copy, PencilSimple, Trash } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { MultiSelect } from '@/components/design-system/multi-select';
+import { SectionCard } from '@/components/design-system/section-card';
+import { StatusPill } from '@/components/design-system/status-chips';
 import {
     ACCESS_PASS_QUERY_KEYS,
     addAccessPassItems,
@@ -23,13 +25,16 @@ import { useBatchOptions } from '../-hooks/use-batch-options';
 import { AccessPassEditorDialog } from './AccessPassEditorDialog';
 import { AccessPassStatusBadge } from './AccessPassStatusBadge';
 import { AccessPassSubOrgsPanel } from './AccessPassSubOrgsPanel';
+import { actionName } from '@/lib/action-names';
+import { codeWords } from '@/lib/code-words';
+import { formatDate } from '@/lib/formatters';
 
 const HOLDERS_PAGE_SIZE = 20;
 
 const apiError = (e: unknown, fallback: string) =>
     (e as { response?: { data?: { ex?: string } } })?.response?.data?.ex ?? fallback;
 
-const fmtDate = (iso?: string) => (iso ? new Date(iso).toLocaleDateString() : '—');
+const fmtDate = (iso?: string) => (iso ? formatDate(iso) : '—');
 
 export function AccessPassDetail({ passId, onDeleted }: { passId: string; onDeleted: () => void }) {
     const { t } = useTranslation('manageAccessPasses');
@@ -141,14 +146,14 @@ export function AccessPassDetail({ passId, onDeleted }: { passId: string; onDele
     return (
         <div className="flex flex-col gap-6">
             {/* Header */}
-            <div className="flex flex-col gap-3 rounded-lg border p-4 md:flex-row md:items-start md:justify-between">
+            <div className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-card p-5 md:flex-row md:items-start md:justify-between">
                 <div className="flex gap-4">
                     {pass.cover_image_url && (
                         <img src={pass.cover_image_url} alt="" className="h-20 w-32 rounded-md object-cover" />
                     )}
                     <div className="flex flex-col gap-1">
-                        <div className="flex items-center gap-2">
-                            <h2 className="text-lg font-semibold">{pass.name}</h2>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <h2 className="text-title text-neutral-900">{pass.name}</h2>
                             <AccessPassStatusBadge status={pass.status} />
                             <Badge variant="outline">{pass.audience_type === 'B2B' ? 'B2B' : 'B2C'}</Badge>
                             {pass.course_scope === 'ALL_COURSES' && (
@@ -156,9 +161,9 @@ export function AccessPassDetail({ passId, onDeleted }: { passId: string; onDele
                             )}
                         </div>
                         {pass.short_description && (
-                            <p className="text-sm text-neutral-600">{pass.short_description}</p>
+                            <p className="text-body text-neutral-600">{pass.short_description}</p>
                         )}
-                        <p className="text-sm">
+                        <p className="text-body tabular-nums text-neutral-900">
                             {formatPassPrice(pass.price)} · {pass.course_count ?? 0}{' '}
                             {t('common.courses', 'courses')} ·{' '}
                             {pass.audience_type === 'B2B'
@@ -178,7 +183,7 @@ export function AccessPassDetail({ passId, onDeleted }: { passId: string; onDele
                 </div>
                 <div className="flex flex-wrap gap-2">
                     <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
-                        <PencilSimple className="mr-1 size-4" />
+                        <PencilSimple className="size-4" />
                         {t('detail.edit', 'Edit')}
                     </Button>
                     {pass.status !== 'ACTIVE' && (
@@ -202,8 +207,9 @@ export function AccessPassDetail({ passId, onDeleted }: { passId: string; onDele
                     )}
                     {pass.status !== 'ACTIVE' && (
                         <Button
-                            variant="destructive"
+                            variant="outline"
                             size="sm"
+                            className="text-danger-600 hover:text-danger-700"
                             disabled={statusMutation.isPending}
                             onClick={() => {
                                 if (
@@ -231,25 +237,22 @@ export function AccessPassDetail({ passId, onDeleted }: { passId: string; onDele
                 is shown as closed instead of being handed out to learners. */}
             {pass.audience_type !== 'B2B' &&
                 (pass.status === 'ACTIVE' ? (
-                    <div className="flex flex-col gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
-                        <div className="flex items-center gap-2">
-                            <span className="size-2 rounded-full bg-emerald-500" />
-                            <h3 className="font-medium text-emerald-900">
-                                {t('detail.sellingTitle', 'Selling — share this link')}
-                            </h3>
-                        </div>
+                    <SectionCard
+                        title={t('detail.sellingTitle', 'Selling — share this link')}
+                        bodyClassName="flex flex-col gap-3"
+                    >
                         {shareLink && (
                             <div className="flex min-w-0 items-center gap-2">
-                                <code className="min-w-0 flex-1 truncate rounded-md border border-emerald-200 bg-white px-3 py-2 text-sm">
+                                <code className="min-w-0 flex-1 truncate rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-body">
                                     {shareLink}
                                 </code>
                                 <Button size="sm" onClick={() => copy(shareLink)}>
-                                    <Copy className="mr-1 size-4" />
+                                    <Copy className="size-4" />
                                     {t('detail.copy', 'Copy')}
                                 </Button>
                             </div>
                         )}
-                        <p className="text-xs text-emerald-800">
+                        <p className="text-caption text-neutral-600">
                             {t('detail.inviteCode', 'Invite code')}: <code>{pass.invite_code}</code> ·{' '}
                             {t('detail.slug', 'Catalogue key')}: <code>{pass.slug}</code> ·{' '}
                             {t(
@@ -257,16 +260,16 @@ export function AccessPassDetail({ passId, onDeleted }: { passId: string; onDele
                                 'To show passes on your website, add the "Access Passes" section in Manage Pages.'
                             )}
                         </p>
-                    </div>
+                    </SectionCard>
                 ) : (
-                    <div className="flex flex-col gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-5 sm:flex-row sm:items-center sm:justify-between">
                         <div className="min-w-0">
-                            <h3 className="font-medium text-amber-900">
+                            <h3 className="text-body font-semibold text-neutral-900">
                                 {pass.status === 'ARCHIVED'
                                     ? t('detail.closedArchived', 'Not selling — the link is closed')
                                     : t('detail.closedDraft', 'Draft — the link opens when you publish')}
                             </h3>
-                            <p className="mt-0.5 text-xs text-amber-800">
+                            <p className="mt-0.5 text-caption text-neutral-600">
                                 {t(
                                     'detail.closedHint',
                                     'Until then, learners opening the link see "Enrollment is currently closed".'
@@ -274,6 +277,7 @@ export function AccessPassDetail({ passId, onDeleted }: { passId: string; onDele
                             </p>
                         </div>
                         <Button
+                            variant="outline"
                             size="sm"
                             className="shrink-0"
                             disabled={statusMutation.isPending}
@@ -285,25 +289,27 @@ export function AccessPassDetail({ passId, onDeleted }: { passId: string; onDele
                 ))}
 
             {/* Courses */}
-            <div className="flex flex-col gap-3 rounded-lg border p-4">
-                <div className="flex items-center justify-between">
-                    <h3 className="font-medium">{t('detail.coursesTitle', 'Included courses')}</h3>
+            <SectionCard
+                title={t('detail.coursesTitle', 'Included courses')}
+                actions={
                     <Button
                         variant="outline"
                         size="sm"
                         disabled={syncMutation.isPending}
                         onClick={() => syncMutation.mutate()}
                     >
-                        <ArrowsClockwise className="mr-1 size-4" />
+                        <ArrowsClockwise className="size-4" />
                         {syncMutation.isPending ? t('detail.syncing', 'Syncing…') : t('detail.syncNow', 'Sync holders now')}
                     </Button>
-                </div>
+                }
+                bodyClassName="flex flex-col gap-3"
+            >
                 {pass.needs_sync && (
-                    <p className="text-xs text-amber-600">
+                    <p className="text-caption text-warning-700">
                         {t('detail.syncPending', 'Course changes are still being applied to current holders.')}
                     </p>
                 )}
-                <ul className="divide-y rounded-md border">
+                <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200">
                     {(pass.items ?? []).map((item) => (
                         <li key={item.package_session_id} className="flex items-center justify-between px-3 py-2">
                             <span className="text-sm">
@@ -311,7 +317,7 @@ export function AccessPassDetail({ passId, onDeleted }: { passId: string; onDele
                                     [item.package_name, item.level_name, item.session_name].filter(Boolean).join(' · ')}
                             </span>
                             {pass.course_scope !== 'ALL_COURSES' && (
-                            <Button
+                            <Button title={actionName('remove')}
                                 variant="ghost"
                                 size="sm"
                                 disabled={removeMutation.isPending}
@@ -360,6 +366,7 @@ export function AccessPassDetail({ passId, onDeleted }: { passId: string; onDele
                         />
                     </div>
                     <Button
+                        variant="outline"
                         size="sm"
                         disabled={toAdd.length === 0 || addMutation.isPending}
                         onClick={() => addMutation.mutate(toAdd)}
@@ -367,7 +374,7 @@ export function AccessPassDetail({ passId, onDeleted }: { passId: string; onDele
                         {t('detail.add', 'Add to pass')}
                     </Button>
                 </div>
-                <p className="text-xs text-neutral-500">
+                <p className="text-caption text-neutral-600">
                     {t(
                         'detail.addHint',
                         'Added courses are delivered to everyone who currently holds the pass, expiring with their plan.'
@@ -375,12 +382,14 @@ export function AccessPassDetail({ passId, onDeleted }: { passId: string; onDele
                 </p>
                 </>
                 )}
-            </div>
+            </SectionCard>
 
             {/* Holders (B2C only) */}
             {pass.audience_type !== 'B2B' && (
-            <div className="flex flex-col gap-3 rounded-lg border p-4">
-                <h3 className="font-medium">{t('detail.holdersTitle', 'Holders')}</h3>
+            <SectionCard
+                title={t('detail.holdersTitle', 'Holders')}
+                bodyClassName="flex flex-col gap-3"
+            >
                 {holdersLoading ? (
                     <p className="text-sm text-neutral-500">{t('common.loading', 'Loading…')}</p>
                 ) : (holders?.content ?? []).length === 0 ? (
@@ -410,11 +419,15 @@ export function AccessPassDetail({ passId, onDeleted }: { passId: string; onDele
                                             </div>
                                         </TableCell>
                                         <TableCell>
-                                            <Badge variant="outline">{h.plan_status}</Badge>
+                                            <StatusPill
+                                                tone={h.plan_status === 'ACTIVE' ? 'success' : 'neutral'}
+                                            >
+                                                {codeWords(h.plan_status)}
+                                            </StatusPill>
                                         </TableCell>
                                         <TableCell>{fmtDate(h.start_date)}</TableCell>
                                         <TableCell>{h.end_date ? fmtDate(h.end_date) : t('holders.noEnd', 'No end')}</TableCell>
-                                        <TableCell>{h.auto_renewal_enabled ? '✓' : '—'}</TableCell>
+                                        <TableCell>{h.auto_renewal_enabled ? <Check size={16} aria-label={t('common:yes', 'Yes')} /> : '—'}</TableCell>
                                         <TableCell>
                                             {h.granted_courses ?? 0} / {h.covered_courses ?? 0}
                                         </TableCell>
@@ -445,7 +458,7 @@ export function AccessPassDetail({ passId, onDeleted }: { passId: string; onDele
                         </div>
                     </>
                 )}
-            </div>
+            </SectionCard>
             )}
 
             <AccessPassEditorDialog open={editOpen} onOpenChange={setEditOpen} pass={pass} onSaved={(p) => refresh(p)} />

@@ -2,26 +2,8 @@ import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import {
-    VideoCamera,
-    ChatTeardrop,
-    ArrowsClockwise,
-    CursorClick,
-    Globe,
-    ClipboardText,
-    Article,
-    FileText,
-    Door,
-    Broadcast,
-    BellRinging,
-    MonitorPlay,
-    PlugsConnected,
-    UserCheck,
-    EyeSlash,
-    ChatCircleText,
-} from '@phosphor-icons/react';
+import { CursorClick } from '@phosphor-icons/react';
 
-import { Button } from '@/components/ui/button';
 import { MyInput } from '@/components/design-system/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
@@ -71,6 +53,9 @@ import { CameraBackgroundCard } from './CameraBackgroundCard';
 import { LiveClassWhatsAppTemplatesCard } from './LiveClassWhatsAppTemplatesCard';
 import { getInstituteId } from '@/constants/helper';
 import { isUserAdmin } from '@/utils/userDetails';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
+import { MyButton } from '@/components/design-system/button';
 
 // Maps each platform key to its translation-catalog key (the JSON key can't
 // hold a literal space, so 'google meet' -> 'googleMeet').
@@ -110,10 +95,10 @@ const SettingRow = ({
             <div className="text-sm font-medium text-neutral-800">{title}</div>
             <div className="mt-0.5 text-xs text-neutral-500">{description}</div>
             {disabled && disabledReason && (
-                <div className="mt-1 text-xs text-amber-600">{disabledReason}</div>
+                <div className="mt-1 text-xs text-warning-600">{disabledReason}</div>
             )}
         </div>
-        <Switch checked={checked} onCheckedChange={onChange} disabled={disabled} />
+        <Switch aria-label={title} checked={checked} onCheckedChange={onChange} disabled={disabled} />
     </div>
 );
 
@@ -277,36 +262,33 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
         (k) => settings.allowedPlatforms[k] !== false
     ).length;
 
+    const saveButtons = (
+        <>
+            <MyButton
+                buttonType="secondary"
+                scale="medium"
+                onClick={reset}
+                disable={!dirty || saving}
+            >
+                {t('header.reset')}
+            </MyButton>
+            <MyButton scale="medium" onClick={save} disable={!dirty || saving}>
+                {saving ? t('header.saving') : t('header.saveChanges')}
+            </MyButton>
+        </>
+    );
+
     return (
         <div className="flex flex-col gap-5">
-            <div
-                className={cn(
-                    'flex flex-wrap items-center gap-3',
-                    embedded ? 'justify-end' : 'justify-between'
-                )}
-            >
-                {!embedded && (
-                    <div>
-                        <h2 className="text-xl font-semibold text-neutral-800">
-                            {t('header.title')}
-                        </h2>
-                        <p className="text-sm text-neutral-500">{t('header.description')}</p>
-                    </div>
-                )}
-                <div className="flex gap-2">
-                    <Button variant="outline" size="sm" onClick={reset} disabled={!dirty || saving}>
-                        {t('header.reset')}
-                    </Button>
-                    <Button
-                        size="sm"
-                        onClick={save}
-                        disabled={!dirty || saving}
-                        className="bg-primary-500 hover:bg-primary-600"
-                    >
-                        {saving ? t('header.saving') : t('header.saveChanges')}
-                    </Button>
-                </div>
-            </div>
+            {embedded ? (
+                <div className="flex justify-end gap-2">{saveButtons}</div>
+            ) : (
+                <PageHeader
+                    title={t('header.title')}
+                    description={t('header.description')}
+                    actions={saveButtons}
+                />
+            )}
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
                 <TabsList
@@ -333,17 +315,10 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                         }
                     />
                     {/* Default timezone */}
-                    <Card className="border-neutral-200 shadow-none">
-                        <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
-                            <div className="flex size-9 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                                <Globe size={18} />
-                            </div>
-                            <div className="flex-1">
-                                <CardTitle className="text-base">{t('timezone.title')}</CardTitle>
-                                <CardDescription>{t('timezone.description')}</CardDescription>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="border-t border-neutral-100 p-5">
+                    <SectionCard
+                        title={t('timezone.title')}
+                        description={t('timezone.description')}
+                    >
                             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
                                 <Select
                                     value={settings.defaultTimeZone || '__browser__'}
@@ -354,7 +329,7 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                                         }))
                                     }
                                 >
-                                    <SelectTrigger className="h-9 w-full sm:w-80">
+                                    <SelectTrigger aria-label={t('timezone.selectPlaceholder')} className="h-9 w-full sm:w-80">
                                         <SelectValue
                                             placeholder={t('timezone.selectPlaceholder')}
                                         />
@@ -379,20 +354,12 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                                     </strong>
                                 </span>
                             </div>
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
 
-                    <Card className="border-neutral-200 shadow-none">
-                        <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
-                            <div className="flex size-9 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                                <ArrowsClockwise size={18} />
-                            </div>
-                            <div className="flex-1">
-                                <CardTitle className="text-base">{t('recurring.title')}</CardTitle>
-                                <CardDescription>{t('recurring.description')}</CardDescription>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="border-t border-neutral-100 p-5">
+                    <SectionCard
+                        title={t('recurring.title')}
+                        description={t('recurring.description')}
+                    >
                             <SettingRow
                                 title={t('recurring.weeklyScheduleTitle')}
                                 description={t('recurring.weeklyScheduleDescription')}
@@ -412,56 +379,33 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                                         : undefined
                                 }
                             />
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
 
                     {/* Description visibility */}
-                    <Card className="border-neutral-200 shadow-none">
-                        <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
-                            <div className="flex size-9 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                                <Article size={18} />
-                            </div>
-                            <div className="flex-1">
-                                <CardTitle className="text-base">
-                                    {t('description.title')}
-                                </CardTitle>
-                                <CardDescription>{t('description.description')}</CardDescription>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="border-t border-neutral-100 p-5">
+                    <SectionCard
+                        title={t('description.title')}
+                        description={t('description.description')}
+                    >
                             <SettingRow
                                 title={t('description.showFieldTitle')}
                                 description={t('description.showFieldDescription')}
                                 checked={settings.descriptionEnabled}
                                 onChange={(v) => togglePrimitive('descriptionEnabled', v)}
                             />
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
 
                     {/* Custom action button */}
-                    <Card className="border-neutral-200 shadow-none">
-                        <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
-                            <div className="flex size-9 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                                <CursorClick size={18} />
-                            </div>
-                            <div className="flex-1">
-                                <CardTitle className="text-base">
-                                    {t('customActionButton.title')}
-                                </CardTitle>
-                                <CardDescription>
-                                    {t('customActionButton.description')}
-                                </CardDescription>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="border-t border-neutral-100 p-5">
+                    <SectionCard
+                        title={t('customActionButton.title')}
+                        description={t('customActionButton.description')}
+                    >
                             <SettingRow
                                 title={t('customActionButton.cardTitle')}
                                 description={t('customActionButton.cardDescription')}
                                 checked={settings.customActionButtonEnabled}
                                 onChange={(v) => togglePrimitive('customActionButtonEnabled', v)}
                             />
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
 
                     {/* Look of the public registration page. `default` keeps today's page, so
                 nothing changes until an admin picks something else. */}
@@ -485,17 +429,10 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                     {/* Disclaimer video. Always available here — this is where an admin
                 turns the feature on. While it is off, the per-class disclaimer
                 control stays hidden on the live-class form. */}
-                    <Card className="border-neutral-200 shadow-none">
-                        <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
-                            <div className="flex size-9 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                                <ClipboardText size={18} />
-                            </div>
-                            <div className="flex-1">
-                                <CardTitle className="text-base">{t('disclaimer.title')}</CardTitle>
-                                <CardDescription>{t('disclaimer.description')}</CardDescription>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="border-t border-neutral-100 p-5">
+                    <SectionCard
+                        title={t('disclaimer.title')}
+                        description={t('disclaimer.description')}
+                    >
                             <SettingRow
                                 title={t('disclaimer.showBeforeJoinTitle')}
                                 description={t('disclaimer.showBeforeJoinDescription')}
@@ -530,22 +467,18 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                                         </div>
                                     )}
                             </div>
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                 </TabsContent>
 
                 <TabsContent value="platforms" className="mt-5 flex flex-col gap-5">
                     {/* Streaming platforms */}
                     <Card className="border-neutral-200 shadow-none">
                         <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
-                            <div className="flex size-9 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                                <VideoCamera size={18} />
-                            </div>
                             <div className="flex-1">
                                 <CardTitle className="text-base">{t('platforms.title')}</CardTitle>
                                 <CardDescription>{t('platforms.description')}</CardDescription>
                             </div>
-                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600">
+                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                 {t('platforms.allowedCount', {
                                     count: platformAllowedCount,
                                     total: PLATFORM_KEYS.length,
@@ -577,7 +510,7 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                                                     {key}
                                                 </div>
                                             </div>
-                                            <Switch
+                                            <Switch aria-label={t(`platformLabels.${PLATFORM_LABEL_KEYS[key]}`)}
                                                 checked={checked}
                                                 disabled={isLastAllowed}
                                                 onCheckedChange={(v) => togglePlatform(key, v)}
@@ -606,7 +539,7 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                                         }))
                                     }
                                 >
-                                    <SelectTrigger className="mt-1 h-9 w-full sm:w-80">
+                                    <SelectTrigger aria-label={t('platforms.selectDefaultPlaceholder')} className="mt-1 h-9 w-full sm:w-80">
                                         <SelectValue
                                             placeholder={t('platforms.selectDefaultPlaceholder')}
                                         />
@@ -636,19 +569,10 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
 
                 <TabsContent value="defaults" className="mt-5 flex flex-col gap-5">
                     {/* Waiting room defaults */}
-                    <Card className="border-neutral-200 shadow-none">
-                        <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
-                            <div className="flex size-9 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                                <Door size={18} />
-                            </div>
-                            <div className="flex-1">
-                                <CardTitle className="text-base">
-                                    {t('waitingRoom.title')}
-                                </CardTitle>
-                                <CardDescription>{t('waitingRoom.description')}</CardDescription>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="border-t border-neutral-100 p-5">
+                    <SectionCard
+                        title={t('waitingRoom.title')}
+                        description={t('waitingRoom.description')}
+                    >
                             <SettingRow
                                 title={t('waitingRoom.enableByDefaultTitle')}
                                 description={t('waitingRoom.enableByDefaultDescription')}
@@ -670,7 +594,7 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                                             }))
                                         }
                                     >
-                                        <SelectTrigger className="h-9 w-full">
+                                        <SelectTrigger aria-label={t('waitingRoom.typePlaceholder')} className="h-9 w-full">
                                             <SelectValue
                                                 placeholder={t('waitingRoom.typePlaceholder')}
                                             />
@@ -697,7 +621,7 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                                             }))
                                         }
                                     >
-                                        <SelectTrigger className="h-9 w-full">
+                                        <SelectTrigger aria-label={t('waitingRoom.durationPlaceholder')} className="h-9 w-full">
                                             <SelectValue
                                                 placeholder={t('waitingRoom.durationPlaceholder')}
                                             />
@@ -715,21 +639,13 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                             <p className="mt-3 text-xs text-neutral-500">
                                 {t('waitingRoom.footnote')}
                             </p>
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
 
                     {/* Vacademy Meet (BBB) recording & controls defaults */}
-                    <Card className="border-neutral-200 shadow-none">
-                        <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
-                            <div className="flex size-9 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                                <Broadcast size={18} />
-                            </div>
-                            <div className="flex-1">
-                                <CardTitle className="text-base">{t('bbb.title')}</CardTitle>
-                                <CardDescription>{t('bbb.description')}</CardDescription>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="border-t border-neutral-100 p-5">
+                    <SectionCard
+                        title={t('bbb.title')}
+                        description={t('bbb.description')}
+                    >
                             <SettingRow
                                 title={t('bbb.recordByDefaultTitle')}
                                 description={t('bbb.recordByDefaultDescription')}
@@ -884,7 +800,7 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                             {isUserAdmin() && (
                                 <>
                                     <Separator />
-                                    <div className="pt-4 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                                    <div className="pt-4 text-caption font-medium text-neutral-500">
                                         {t('bbb.hostViewGroup')}
                                     </div>
                                     <p className="mt-0.5 text-xs text-neutral-500">
@@ -909,22 +825,14 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                                     />
                                 </>
                             )}
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
 
                     {/* Zoom meeting control defaults (single-class Zoom sessions only) */}
-                    <Card className="border-neutral-200 shadow-none">
-                        <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
-                            <div className="flex size-9 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                                <MonitorPlay size={18} />
-                            </div>
-                            <div className="flex-1">
-                                <CardTitle className="text-base">{t('zoom.title')}</CardTitle>
-                                <CardDescription>{t('zoom.description')}</CardDescription>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="border-t border-neutral-100 p-5">
-                            <div className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                    <SectionCard
+                        title={t('zoom.title')}
+                        description={t('zoom.description')}
+                    >
+                            <div className="text-caption font-medium text-neutral-500">
                                 {t('zoom.entrySecurityGroup')}
                             </div>
                             <SettingRow
@@ -985,7 +893,7 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                                 </Select>
                             </div>
 
-                            <div className="mt-4 border-t border-neutral-100 pt-4 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                            <div className="mt-4 border-t border-neutral-100 pt-4 text-caption font-medium text-neutral-500">
                                 {t('zoom.audioVideoGroup')}
                             </div>
                             <SettingRow
@@ -1040,7 +948,7 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                                 </Select>
                             </div>
 
-                            <div className="mt-4 border-t border-neutral-100 pt-4 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                            <div className="mt-4 border-t border-neutral-100 pt-4 text-caption font-medium text-neutral-500">
                                 {t('zoom.inMeetingGroup')}
                             </div>
                             <SettingRow
@@ -1107,22 +1015,14 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                                     </SelectContent>
                                 </Select>
                             </div>
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
 
                     {/* Google Meet control defaults (single-class Meet sessions with a connected account) */}
-                    <Card className="border-neutral-200 shadow-none">
-                        <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
-                            <div className="flex size-9 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                                <VideoCamera size={18} />
-                            </div>
-                            <div className="flex-1">
-                                <CardTitle className="text-base">{t('googleMeet.title')}</CardTitle>
-                                <CardDescription>{t('googleMeet.description')}</CardDescription>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="border-t border-neutral-100 p-5">
-                            <div className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                    <SectionCard
+                        title={t('googleMeet.title')}
+                        description={t('googleMeet.description')}
+                    >
+                            <div className="text-caption font-medium text-neutral-500">
                                 {t('googleMeet.recordingGroup')}
                             </div>
                             {/* Load errors are shown by the Google Meet Integration card above. */}
@@ -1174,7 +1074,7 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                                 {t('googleMeet.planHint')}
                             </div>
 
-                            <div className="mt-4 border-t border-neutral-100 pt-4 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                            <div className="mt-4 border-t border-neutral-100 pt-4 text-caption font-medium text-neutral-500">
                                 {t('googleMeet.hostControlsGroup')}
                             </div>
                             <SettingRow
@@ -1229,8 +1129,7 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                                 disabled={!settings.defaultGoogleMeetHostManagement}
                                 disabledReason={t('googleMeet.disabledBecauseHostControlsOff')}
                             />
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
 
                     {/* One fixed camera background for Vacademy Meet. Saves on its own (upload / remove). */}
                     <CameraBackgroundCard instituteId={getInstituteId() ?? ''} />
@@ -1239,19 +1138,10 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                 <TabsContent value="attendance" className="mt-5 flex flex-col gap-5">
                     {/* Attendance-only mode: classes exist only to record offline
                 attendance, so learners see their attendance but no classes. */}
-                    <Card className="border-neutral-200 shadow-none">
-                        <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
-                            <div className="flex size-9 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                                <EyeSlash size={18} />
-                            </div>
-                            <div className="flex-1">
-                                <CardTitle className="text-base">
-                                    {t('attendanceOnly.title')}
-                                </CardTitle>
-                                <CardDescription>{t('attendanceOnly.description')}</CardDescription>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="border-t border-neutral-100 p-5">
+                    <SectionCard
+                        title={t('attendanceOnly.title')}
+                        description={t('attendanceOnly.description')}
+                    >
                             <SettingRow
                                 title={t('attendanceOnly.toggleTitle')}
                                 description={t('attendanceOnly.toggleDescription')}
@@ -1263,25 +1153,13 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                                     {t('attendanceOnly.onWarning')}
                                 </div>
                             )}
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
 
                     {/* Daily attendance default */}
-                    <Card className="border-neutral-200 shadow-none">
-                        <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
-                            <div className="flex size-9 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                                <ClipboardText size={18} />
-                            </div>
-                            <div className="flex-1">
-                                <CardTitle className="text-base">
-                                    {t('attendanceDefault.title')}
-                                </CardTitle>
-                                <CardDescription>
-                                    {t('attendanceDefault.description')}
-                                </CardDescription>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="border-t border-neutral-100 p-5">
+                    <SectionCard
+                        title={t('attendanceDefault.title')}
+                        description={t('attendanceDefault.description')}
+                    >
                             <SettingRow
                                 title={t('attendanceDefault.countByDefaultTitle')}
                                 description={t('attendanceDefault.countByDefaultDescription')}
@@ -1296,21 +1174,14 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                                         : undefined
                                 }
                             />
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
 
                     {/* Minimum Attendance — present only if actually in the class long enough */}
-                    <Card className="border-neutral-200 shadow-none">
-                        <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
-                            <div className="flex size-9 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                                <UserCheck size={18} />
-                            </div>
-                            <div className="flex-1">
-                                <CardTitle className="text-base">{t('attendance.title')}</CardTitle>
-                                <CardDescription>{t('attendance.description')}</CardDescription>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="space-y-4 border-t border-neutral-100 p-5">
+                    <SectionCard
+                        title={t('attendance.title')}
+                        description={t('attendance.description')}
+                        bodyClassName="space-y-4"
+                    >
                             <SettingRow
                                 title={t('attendance.requireTitle')}
                                 description={t('attendance.requireDescription')}
@@ -1366,44 +1237,26 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                                     </Select>
                                 </div>
                             )}
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
 
                     {/* Tutor feedback after live classes. */}
-                    <Card className="border-neutral-200 shadow-none">
-                        <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
-                            <div className="flex size-9 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                                <ChatCircleText size={18} />
-                            </div>
-                            <div className="flex-1">
-                                <CardTitle className="text-base">
-                                    {t('tutorFeedback.title')}
-                                </CardTitle>
-                                <CardDescription>{t('tutorFeedback.description')}</CardDescription>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="border-t border-neutral-100 p-5">
+                    <SectionCard
+                        title={t('tutorFeedback.title')}
+                        description={t('tutorFeedback.description')}
+                    >
                             <SettingRow
                                 title={t('tutorFeedback.toggleTitle')}
                                 description={t('tutorFeedback.toggleDescription')}
                                 checked={settings.tutorFeedbackEnabled}
                                 onChange={(v) => togglePrimitive('tutorFeedbackEnabled', v)}
                             />
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
 
                     {/* Feedback */}
-                    <Card className="border-neutral-200 shadow-none">
-                        <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
-                            <div className="flex size-9 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                                <ChatTeardrop size={18} />
-                            </div>
-                            <div className="flex-1">
-                                <CardTitle className="text-base">{t('feedback.title')}</CardTitle>
-                                <CardDescription>{t('feedback.description')}</CardDescription>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="border-t border-neutral-100 p-5">
+                    <SectionCard
+                        title={t('feedback.title')}
+                        description={t('feedback.description')}
+                    >
                             <SettingRow
                                 title={t('feedback.afterClassTitle')}
                                 description={t('feedback.afterClassDescription')}
@@ -1431,26 +1284,16 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                                     />
                                 </div>
                             )}
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                 </TabsContent>
 
                 <TabsContent value="notifications" className="mt-5 flex flex-col gap-5">
                     {/* Notification defaults (channels + triggers) */}
-                    <Card className="border-neutral-200 shadow-none">
-                        <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
-                            <div className="flex size-9 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                                <BellRinging size={18} />
-                            </div>
-                            <div className="flex-1">
-                                <CardTitle className="text-base">
-                                    {t('notifications.title')}
-                                </CardTitle>
-                                <CardDescription>{t('notifications.description')}</CardDescription>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="border-t border-neutral-100 p-5">
-                            <div className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                    <SectionCard
+                        title={t('notifications.title')}
+                        description={t('notifications.description')}
+                    >
+                            <div className="text-caption font-medium text-neutral-500">
                                 {t('notifications.channelsGroup')}
                             </div>
                             <SettingRow
@@ -1481,7 +1324,7 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                                 onChange={(v) => togglePrimitive('defaultNotifyBySystem', v)}
                             />
 
-                            <div className="mt-4 border-t border-neutral-100 pt-4 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                            <div className="mt-4 border-t border-neutral-100 pt-4 text-caption font-medium text-neutral-500">
                                 {t('notifications.triggersGroup')}
                             </div>
                             <SettingRow
@@ -1538,8 +1381,7 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                                     </SelectContent>
                                 </Select>
                             </div>
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
 
                     {/* WhatsApp template per live-class message (used when a class ticks WhatsApp). */}
                     <LiveClassWhatsAppTemplatesCard
@@ -1554,19 +1396,10 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
 
                 <TabsContent value="recordings" className="mt-5 flex flex-col gap-5">
                     {/* Recording transcription */}
-                    <Card className="border-neutral-200 shadow-none">
-                        <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
-                            <div className="flex size-9 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                                <FileText size={18} />
-                            </div>
-                            <div className="flex-1">
-                                <CardTitle className="text-base">
-                                    {t('transcription.title')}
-                                </CardTitle>
-                                <CardDescription>{t('transcription.description')}</CardDescription>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="border-t border-neutral-100 p-5">
+                    <SectionCard
+                        title={t('transcription.title')}
+                        description={t('transcription.description')}
+                    >
                             <SettingRow
                                 title={t('transcription.buttonTitle')}
                                 description={t('transcription.buttonDescription')}
@@ -1575,21 +1408,13 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                                     togglePrimitive('recordingTranscriptionEnabled', v)
                                 }
                             />
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
 
                     {/* LMS Connection — live class content → course chapters */}
-                    <Card className="border-neutral-200 shadow-none">
-                        <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
-                            <div className="flex size-9 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                                <PlugsConnected size={18} />
-                            </div>
-                            <div className="flex-1">
-                                <CardTitle className="text-base">{t('lms.title')}</CardTitle>
-                                <CardDescription>{t('lms.description')}</CardDescription>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="border-t border-neutral-100 p-5">
+                    <SectionCard
+                        title={t('lms.title')}
+                        description={t('lms.description')}
+                    >
                             <SettingRow
                                 title={t('lms.addRecordingsTitle')}
                                 description={t('lms.addRecordingsDescription')}
@@ -1642,8 +1467,7 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                                     />
                                 </div>
                             )}
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                 </TabsContent>
             </Tabs>
 

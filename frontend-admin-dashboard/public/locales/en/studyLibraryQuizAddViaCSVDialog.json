@@ -12,8 +12,8 @@
     "clickToSelectFile": "Click to select a file",
     "supportedFileTypes": ".csv, .xlsx, or .xls files are supported",
     "parseSummary": {
-        "added_one": "{{count}} question added successfully,",
-        "added_other": "{{count}} questions added successfully,",
+        "added_one": "{{count}} question added,",
+        "added_other": "{{count}} questions added,",
         "skipped_one": "{{count}} row skipped.",
         "skipped_other": "{{count}} rows skipped."
     },

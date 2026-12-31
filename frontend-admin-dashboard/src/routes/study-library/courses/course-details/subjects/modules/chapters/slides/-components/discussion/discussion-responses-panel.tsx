@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { ArrowClockwise, ChatsCircle, WarningCircle } from '@phosphor-icons/react';
+import { ArrowClockwise } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -27,6 +27,8 @@ import {
     type DiscussionPostView,
     type DiscussionThreadView,
 } from './discussion-types';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /** Select value standing for "no batch filter" / "post to every batch". */
 export const ALL_BATCHES = '__all__';
@@ -169,8 +171,7 @@ export function DiscussionResponsesPanel({
     return (
         <div className="flex flex-col gap-4">
             {/* Teacher post composer */}
-            <section className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
-                <h3 className="text-subtitle font-semibold text-neutral-700">Post as teacher</h3>
+            <SectionCard title="Post as teacher" bodyClassName="flex flex-col gap-2">
                 <Textarea
                     value={composerText}
                     maxLength={POST_CONTENT_MAX}
@@ -208,7 +209,7 @@ export function DiscussionResponsesPanel({
                         Post
                     </MyButton>
                 </div>
-            </section>
+            </SectionCard>
 
             {/* Filters */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -223,7 +224,7 @@ export function DiscussionResponsesPanel({
                             className={cn(
                                 'flex items-center gap-1.5 rounded-full border px-3 py-1 text-caption transition-colors',
                                 filter === chip.value
-                                    ? 'border-primary-300 bg-primary-50 text-primary-600'
+                                    ? 'border-primary-300 bg-primary-50 text-primary-700'
                                     : 'border-border text-neutral-600 hover:border-primary-200'
                             )}
                         >
@@ -272,31 +273,30 @@ export function DiscussionResponsesPanel({
                     ))}
                 </div>
             ) : threadQuery.isError ? (
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-danger-200 bg-danger-50 p-6 text-center">
-                    <WarningCircle className="size-8 text-danger-500" />
-                    <p className="text-body text-danger-600">
-                        {discussionErrorMessage(threadQuery.error, 'Could not load responses.')}
-                    </p>
-                    <MyButton
-                        buttonType="secondary"
-                        scale="small"
-                        onClick={() => threadQuery.refetch()}
-                    >
-                        <ArrowClockwise className="size-4" /> Try again
-                    </MyButton>
-                </div>
+                <EmptyState
+                    compact
+                    tone="danger"
+                    title={discussionErrorMessage(threadQuery.error, 'Could not load responses.')}
+                    action={
+                        <MyButton
+                            buttonType="secondary"
+                            scale="small"
+                            onClick={() => threadQuery.refetch()}
+                        >
+                            <ArrowClockwise className="size-4" /> Try again
+                        </MyButton>
+                    }
+                />
             ) : visiblePosts.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-10 text-center">
-                    <ChatsCircle className="size-10 text-neutral-300" />
-                    <p className="text-subtitle font-semibold text-neutral-600">
-                        {filter === 'ALL' ? 'No responses yet' : 'Nothing here'}
-                    </p>
-                    <p className="max-w-md text-caption text-neutral-500">
-                        {filter === 'ALL'
+                <EmptyState
+                    compact
+                    title={filter === 'ALL' ? 'No responses yet' : 'Nothing here'}
+                    description={
+                        filter === 'ALL'
                             ? 'When learners share their thoughts, they’ll appear here. You can start things off with a post of your own.'
-                            : 'No posts match this filter right now.'}
-                    </p>
-                </div>
+                            : 'No posts match this filter right now.'
+                    }
+                />
             ) : (
                 <div className="flex flex-col gap-3">
                     {visiblePosts.map((post) => (

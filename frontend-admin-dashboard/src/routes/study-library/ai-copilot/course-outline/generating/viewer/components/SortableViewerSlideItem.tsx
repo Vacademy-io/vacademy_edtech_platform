@@ -3,20 +3,20 @@ import { useTranslation } from 'react-i18next';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
-    GripVertical,
-    Edit2,
+    DotsSixVertical,
+    PencilSimple,
     X,
     CheckCircle,
-    Trash2,
-    Loader2,
+    Trash,
+    CircleNotch,
     FileText,
     Video,
     Code,
-    FileQuestion,
-    RefreshCw,
+    Exam,
+    ArrowsClockwise,
     Link,
     Upload,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -42,6 +42,7 @@ import { AIVideoPlayer } from '@/components/ai-video-player';
 import { cn } from '@/lib/utils';
 import { HtmlSlidePreview } from '@/components/html-slide/html-slide-preview';
 import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
+import { actionName } from '@/lib/action-names';
 
 
 // Read-only viewer for AI-generated document content. Content is now creative,
@@ -374,7 +375,7 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
             return (
                 <div className="mt-3 ml-8 bg-neutral-50 rounded-md border border-neutral-200 p-4">
                     <div className="flex items-center justify-center gap-3 py-8">
-                        <Loader2 className="h-5 w-5 animate-spin text-indigo-600" />
+                        <CircleNotch className="h-5 w-5 animate-spin text-primary-500" />
                         <span className="text-sm font-medium text-neutral-600">
                             {t('generating', {
                                 type:
@@ -649,10 +650,10 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                                     {onRegenerate && (
                                         <button
                                             onClick={() => onRegenerate(slide.id, 'code')}
-                                            className="rounded p-1.5 text-xs text-indigo-600 hover:bg-indigo-50 transition-colors flex items-center gap-1"
+                                            className="rounded p-1.5 text-xs text-primary-600 hover:bg-primary-50 transition-colors flex items-center gap-1"
                                             title={t('regenerateCode')}
                                         >
-                                            <RefreshCw className="h-3.5 w-3.5" />
+                                            <ArrowsClockwise className="h-3.5 w-3.5" />
                                             <span>{t('regenerate')}</span>
                                         </button>
                                     )}
@@ -675,7 +676,7 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                             </div>
                             <div
                                 ref={resizerRef}
-                                className="w-1 bg-neutral-300 hover:bg-indigo-500 cursor-col-resize flex-shrink-0 transition-colors"
+                                className="w-1 bg-neutral-300 hover:bg-primary-500 cursor-col-resize flex-shrink-0 transition-colors"
                                 onMouseDown={handleMouseDown}
                                 style={{ cursor: isResizing ? 'col-resize' : 'col-resize' }}
                             />
@@ -691,7 +692,7 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                                     <div className="flex items-center gap-2">
                                         <button
                                             onClick={handleUploadClick}
-                                            className="rounded p-1.5 text-xs text-indigo-600 hover:bg-indigo-50 transition-colors flex items-center gap-1"
+                                            className="rounded p-1.5 text-xs text-primary-600 hover:bg-primary-50 transition-colors flex items-center gap-1"
                                             title={t('uploadVideoFromDevice')}
                                         >
                                             <Upload className="h-3.5 w-3.5" />
@@ -705,7 +706,7 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                                         />
                                         <button
                                             onClick={handleOpenVideoUrlDialog}
-                                            className="rounded p-1.5 text-xs text-indigo-600 hover:bg-indigo-50 transition-colors flex items-center gap-1"
+                                            className="rounded p-1.5 text-xs text-primary-600 hover:bg-primary-50 transition-colors flex items-center gap-1"
                                             title={t('addVideoUrl')}
                                         >
                                             <Link className="h-3.5 w-3.5" />
@@ -713,10 +714,10 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                                         {onRegenerate && (
                                             <button
                                                 onClick={() => onRegenerate(slide.id, 'video')}
-                                                className="rounded p-1.5 text-xs text-indigo-600 hover:bg-indigo-50 transition-colors flex items-center gap-1"
+                                                className="rounded p-1.5 text-xs text-primary-600 hover:bg-primary-50 transition-colors flex items-center gap-1"
                                                 title={t('regenerateVideo')}
                                             >
-                                                <RefreshCw className="h-3.5 w-3.5" />
+                                                <ArrowsClockwise className="h-3.5 w-3.5" />
                                                 <span>{t('regenerate')}</span>
                                             </button>
                                         )}
@@ -766,7 +767,7 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                                 <DialogTitle>{t('addVideoUrl')}</DialogTitle>
                             </DialogHeader>
                             <div className="py-4">
-                                <Label className="text-sm font-medium mb-2 block">{t('videoUrlLabel')}</Label>
+                                <Label className="mb-2 block">{t('videoUrlLabel')}</Label>
                                 <Input
                                     type="url"
                                     value={tempVideoUrl}
@@ -823,7 +824,7 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                     <div className="mb-3">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                                <FileText className="h-4 w-4 text-blue-600" />
+                                <FileText className="h-4 w-4 text-neutral-500" />
                                 <span className="text-sm font-semibold text-neutral-900">
                                     {slideType === 'objectives' ? t('learningObjectives') : t('document')}
                                 </span>
@@ -831,10 +832,10 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                             {onRegenerate && (
                                 <button
                                     onClick={() => onRegenerate(slide.id)}
-                                    className="rounded p-1.5 text-xs text-indigo-600 hover:bg-indigo-50 transition-colors flex items-center gap-1"
+                                    className="rounded p-1.5 text-xs text-primary-600 hover:bg-primary-50 transition-colors flex items-center gap-1"
                                     title={t('regenerate')}
                                 >
-                                    <RefreshCw className="h-3.5 w-3.5" />
+                                    <ArrowsClockwise className="h-3.5 w-3.5" />
                                     <span>{t('regenerate')}</span>
                                 </button>
                             )}
@@ -862,7 +863,7 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                     <div className="mt-3 ml-8 bg-neutral-50 rounded-md border border-neutral-200 p-4">
                         <div className="flex items-center justify-between mb-3">
                             <div className="flex items-center gap-2">
-                                <Video className="h-4 w-4 text-purple-600" />
+                                <Video className="h-4 w-4 text-neutral-500" />
                                 <Label className="text-sm font-semibold text-neutral-900">{t('aiGeneratedVideo')}</Label>
                             </div>
                         </div>
@@ -882,7 +883,7 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                     <div className="mt-3 ml-8 bg-neutral-50 rounded-md border border-neutral-200 p-4">
                         <div className="flex items-center justify-between mb-3">
                             <div className="flex items-center gap-2">
-                                <Video className="h-4 w-4 text-purple-600" />
+                                <Video className="h-4 w-4 text-neutral-500" />
                                 <Label className="text-sm font-semibold text-neutral-900">
                                     {(slideStatus as string) === 'generating' ? t('generatingAiVideo') : t('aiVideoPrompt')}
                                 </Label>
@@ -892,7 +893,7 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                             <p className="text-sm text-neutral-700 whitespace-pre-wrap">{prompt}</p>
                             {(slideStatus as string) === 'generating' && (
                                 <div className="mt-4 flex items-center gap-2">
-                                    <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
+                                    <CircleNotch className="h-4 w-4 animate-spin text-primary-500" />
                                     <span className="text-sm text-neutral-600">{t('progress', { percent: slide.progress || 0 })}</span>
                                 </div>
                             )}
@@ -979,7 +980,7 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                                         rel="noopener noreferrer"
                                         className="absolute inset-0 flex items-center justify-center bg-black/40 group-hover:bg-black/60 transition-colors cursor-pointer"
                                     >
-                                        <div className="bg-red-600 rounded-full p-4 group-hover:scale-110 transition-transform">
+                                        <div className="bg-red-600 rounded-full p-4">
                                             <svg
                                                 className="w-8 h-8 text-white fill-current"
                                                 viewBox="0 0 24 24"
@@ -1004,7 +1005,7 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                         ) : videoUrl ? (
                             <div className="space-y-2">
                                 {/* Fallback for videos where we can't extract ID - just show link */}
-                                <div className="aspect-video w-full rounded-lg bg-gradient-to-br from-red-600 to-red-800 flex items-center justify-center">
+                                <div className="aspect-video w-full rounded-lg bg-danger-500 flex items-center justify-center">
                                     <div className="text-center text-white p-8">
                                         <Video className="h-16 w-16 mx-auto mb-4" />
                                         <p className="text-lg font-semibold mb-4">{t('youtubeVideoAvailable')}</p>
@@ -1037,10 +1038,10 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                                     {onRegenerate && (
                                         <button
                                             onClick={() => onRegenerate(slide.id)}
-                                            className="rounded p-1.5 text-xs text-indigo-600 hover:bg-indigo-50 transition-colors flex items-center gap-1"
+                                            className="rounded p-1.5 text-xs text-primary-600 hover:bg-primary-50 transition-colors flex items-center gap-1"
                                             title={t('regenerateVideoScript')}
                                         >
-                                            <RefreshCw className="h-3.5 w-3.5" />
+                                            <ArrowsClockwise className="h-3.5 w-3.5" />
                                             <span>{t('regenerate')}</span>
                                         </button>
                                     )}
@@ -1070,10 +1071,10 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                             {onRegenerate && (
                                 <button
                                     onClick={() => onRegenerate(slide.id)}
-                                    className="rounded p-1.5 text-xs text-indigo-600 hover:bg-indigo-50 transition-colors flex items-center gap-1"
+                                    className="rounded p-1.5 text-xs text-primary-600 hover:bg-primary-50 transition-colors flex items-center gap-1"
                                     title={t('regenerateCode')}
                                 >
-                                    <RefreshCw className="h-3.5 w-3.5" />
+                                    <ArrowsClockwise className="h-3.5 w-3.5" />
                                     <span>{t('regenerate')}</span>
                                 </button>
                             )}
@@ -1126,7 +1127,7 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                             </div>
                         </div>
                         <div
-                            className="w-1 bg-neutral-300 hover:bg-indigo-500 cursor-col-resize flex-shrink-0 transition-colors"
+                            className="w-1 bg-neutral-300 hover:bg-primary-500 cursor-col-resize flex-shrink-0 transition-colors"
                             onMouseDown={handleMouseDown}
                             style={{ cursor: isResizing ? 'col-resize' : 'col-resize' }}
                         />
@@ -1284,13 +1285,13 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                 <div className="mt-3 ml-8 bg-neutral-50 rounded-md border border-neutral-200 p-4">
                     <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center gap-2">
-                            <FileQuestion className="h-4 w-4 text-purple-600" />
+                            <Exam className="h-4 w-4 text-neutral-500" />
                             <Label className="text-sm font-semibold text-neutral-900">{t('quiz.content')}</Label>
                         </div>
                         <div className="flex items-center gap-2">
                             <button
                                 onClick={addQuestion}
-                                className="flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 transition-colors border border-indigo-200"
+                                className="flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium text-primary-600 hover:bg-primary-50 transition-colors border border-neutral-200"
                                 title={t('quiz.addQuestion')}
                             >
                                 <span>+</span>
@@ -1299,10 +1300,10 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                             {onRegenerate && (
                                 <button
                                     onClick={() => onRegenerate(slide.id)}
-                                    className="rounded p-1.5 text-xs text-indigo-600 hover:bg-indigo-50 transition-colors flex items-center gap-1"
+                                    className="rounded p-1.5 text-xs text-primary-600 hover:bg-primary-50 transition-colors flex items-center gap-1"
                                     title={t('regenerateQuiz')}
                                 >
-                                    <RefreshCw className="h-3.5 w-3.5" />
+                                    <ArrowsClockwise className="h-3.5 w-3.5" />
                                     <span>{t('regenerate')}</span>
                                 </button>
                             )}
@@ -1324,7 +1325,7 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                                         className="bg-white rounded-lg border border-neutral-200 p-4 space-y-4"
                                     >
                                         <div className="flex items-center justify-between">
-                                            <h4 className="text-sm font-semibold text-neutral-900">{t('quiz.question', { number: qIndex + 1 })}</h4>
+                                            <h4 className="text-body font-semibold text-neutral-900">{t('quiz.question', { number: qIndex + 1 })}</h4>
                                             <button
                                                 onClick={() => deleteQuestion(qIndex)}
                                                 className="text-xs text-red-600 hover:text-red-700 hover:bg-red-50 rounded px-2 py-1 transition-colors"
@@ -1335,7 +1336,7 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                                         </div>
 
                                         <div>
-                                            <Label className="text-xs text-neutral-700 mb-1 block">{t('quiz.questionText')}</Label>
+                                            <Label className="mb-1 block text-caption text-neutral-600">{t('quiz.questionText')}</Label>
                                             <Textarea
                                                 value={question.question || ''}
                                                 onChange={(e) => {
@@ -1360,7 +1361,7 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                                                                 updateQuestion(qIndex, 'correctAnswerIndex', optIndex);
                                                                 setTimeout(saveQuizQuestions, 100);
                                                             }}
-                                                            className="h-4 w-4 text-indigo-600"
+                                                            className="h-4 w-4 text-primary-600"
                                                         />
                                                         <Input
                                                             value={option || ''}
@@ -1392,7 +1393,7 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                                                         addOption(qIndex);
                                                         setTimeout(saveQuizQuestions, 100);
                                                     }}
-                                                    className="text-xs text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 rounded px-2 py-1 transition-colors"
+                                                    className="text-xs text-primary-600 hover:text-primary-700 hover:bg-primary-50 rounded px-2 py-1 transition-colors"
                                                 >
                                                     {t('quiz.addOption')}
                                                 </button>
@@ -1404,7 +1405,7 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                                 <div className="flex justify-center pt-2">
                                     <button
                                         onClick={addQuestion}
-                                        className="flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 transition-colors border border-indigo-200"
+                                        className="flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium text-primary-600 hover:bg-primary-50 transition-colors border border-neutral-200"
                                         title={t('quiz.addQuestion')}
                                     >
                                         <span>+</span>
@@ -1425,7 +1426,7 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                     <div className="mb-3">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                                <FileText className="h-4 w-4 text-purple-600" />
+                                <FileText className="h-4 w-4 text-neutral-500" />
                                 <span className="text-sm font-semibold text-neutral-900">
                                     {slideType === 'homework' ? t('homework') : t('assignment')}
                                 </span>
@@ -1433,10 +1434,10 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                             {onRegenerate && (
                                 <button
                                     onClick={() => onRegenerate(slide.id)}
-                                    className="rounded p-1.5 text-xs text-indigo-600 hover:bg-indigo-50 transition-colors flex items-center gap-1"
+                                    className="rounded p-1.5 text-xs text-primary-600 hover:bg-primary-50 transition-colors flex items-center gap-1"
                                     title={t('regenerateAssignment')}
                                 >
-                                    <RefreshCw className="h-3.5 w-3.5" />
+                                    <ArrowsClockwise className="h-3.5 w-3.5" />
                                     <span>{t('regenerate')}</span>
                                 </button>
                             )}
@@ -1460,10 +1461,10 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                         {onRegenerate && (
                             <button
                                 onClick={() => onRegenerate(slide.id)}
-                                className="rounded p-1.5 text-xs text-indigo-600 hover:bg-indigo-50 transition-colors flex items-center gap-1"
+                                className="rounded p-1.5 text-xs text-primary-600 hover:bg-primary-50 transition-colors flex items-center gap-1"
                                 title={t('regenerateSolution')}
                             >
-                                <RefreshCw className="h-3.5 w-3.5" />
+                                <ArrowsClockwise className="h-3.5 w-3.5" />
                                 <span>{t('regenerate')}</span>
                             </button>
                         )}
@@ -1495,9 +1496,10 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                 <button
                     {...attributes}
                     {...listeners}
+                    title={actionName('drag')}
                     className="cursor-grab active:cursor-grabbing text-neutral-400 hover:text-neutral-600 opacity-0 group-hover:opacity-100 transition-opacity"
                 >
-                    <GripVertical className="h-4 w-4" />
+                    <DotsSixVertical className="h-4 w-4" />
                 </button>
 
                 <div className="flex items-center gap-2 flex-1">
@@ -1523,7 +1525,7 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                         <>
                             <button
                                 onClick={handleSaveEdit}
-                                className="rounded p-1 text-xs text-indigo-600 hover:bg-indigo-50"
+                                className="rounded p-1 text-xs text-primary-600 hover:bg-primary-50"
                                 title={t('actions.save')}
                             >
                                 <CheckCircle className="h-3.5 w-3.5" />
@@ -1540,17 +1542,17 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                         <>
                             <button
                                 onClick={() => setIsEditing(true)}
-                                className="rounded p-1 text-xs text-indigo-600 hover:bg-indigo-50 opacity-0 group-hover:opacity-100 transition-opacity"
+                                className="rounded p-1 text-xs text-primary-600 hover:bg-primary-50 opacity-0 group-hover:opacity-100 transition-opacity"
                                 title={t('actions.edit')}
                             >
-                                <Edit2 className="h-3.5 w-3.5" />
+                                <PencilSimple className="h-3.5 w-3.5" />
                             </button>
                             <button
                                 onClick={() => onDelete(slide.id)}
                                 className="rounded p-1 text-xs text-red-600 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-opacity"
                                 title={t('actions.delete')}
                             >
-                                <Trash2 className="h-3.5 w-3.5" />
+                                <Trash className="h-3.5 w-3.5" />
                             </button>
                         </>
                     )}
@@ -1570,7 +1572,7 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                             <DialogTitle>{t('addVideoUrl')}</DialogTitle>
                         </DialogHeader>
                         <div className="py-4">
-                            <Label htmlFor="video-url-input" className="text-sm font-medium mb-2 block">{t('videoUrlLabel')}</Label>
+                            <Label htmlFor="video-url-input" className="mb-2 block">{t('videoUrlLabel')}</Label>
                             <Input
                                 id="video-url-input"
                                 type="url"

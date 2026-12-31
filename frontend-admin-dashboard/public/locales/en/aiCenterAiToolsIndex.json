@@ -1,27 +1,12 @@
 {
-    "navHeading": "Teaching Assistant",
-    "greetingMorning": "Good morning.",
-    "greetingMorningNamed": "Good morning, {{name}}.",
-    "greetingAfternoon": "Good afternoon.",
-    "greetingAfternoonNamed": "Good afternoon, {{name}}.",
-    "greetingEvening": "Good evening.",
-    "greetingEveningNamed": "Good evening, {{name}}.",
-    "headerSubtitle": "Let's get you to the right tool in a couple of clicks.",
-    "step1Heading": "What brings you here today?",
-    "step1Subtitle": "Pick the broad goal. We'll narrow down on the next step.",
-    "ctaOpen": "Open",
-    "ctaContinue": "Continue",
-    "back": "Back",
-    "step2HeadingFallback": "{{title}} — which one?",
-    "step2Subtitle": "Pick how you want to start. The next screen asks for the specifics.",
-    "recentWorkHeading": "Your recent work",
+    "navHeading": "AI tools",
+    "headerSubtitle": "Make question papers from what you already have, plan a class, or get feedback on one.",
+    "recentWorkHeading": "Recent work",
     "viewAll": "View all",
     "topicBasedQuestionsFallback": "Topic-based questions",
     "categories": {
         "assessment": {
-            "title": "Create an assessment",
-            "subtitle": "A question paper, quiz, or test — from any source you have.",
-            "step2Heading": "How would you like to generate the questions?"
+            "title": "Create an assessment"
         },
         "lecture-plan": {
             "title": "Plan a lecture",
@@ -29,39 +14,44 @@
         },
         "lecture-review": {
             "title": "Review my teaching",
-            "subtitle": "Get a kind, specific review of a class you recorded."
+            "subtitle": "What went well in a class you recorded, and what to change."
         }
     },
     "subOptions": {
         "assessment": {
             "fromTopic": {
                 "title": "From a topic",
-                "subtitle": "Type a topic, we draft the questions."
+                "subtitle": "Type a topic and get a first set of questions."
             },
             "fromDocument": {
-                "title": "From a document",
-                "subtitle": "PDF, Word, or PowerPoint — fresh questions about its content."
+                "title": "From a file",
+                "subtitle": "New questions about what a PDF, Word or PowerPoint file says."
             },
             "fromAudio": {
-                "title": "From an audio recording",
-                "subtitle": "Upload a recording — questions based on what was said."
+                "title": "From a recording",
+                "subtitle": "Questions about what was said in a recorded class or talk."
             },
             "fromPhoto": {
-                "title": "From a photo of a paper",
-                "subtitle": "Snap a printed paper — turn it into editable questions."
+                "title": "From a photo",
+                "subtitle": "Photograph a printed paper and get questions you can edit."
             },
             "fromExistingPaper": {
-                "title": "From an existing question paper",
-                "subtitle": "Digitize a question paper you already have."
+                "title": "From an existing paper",
+                "subtitle": "The questions of a paper you already have, as they are printed."
             },
-            "fromQuestionBank": {
-                "title": "From my question bank",
-                "subtitle": "Auto-sort by topic, or pull specific questions."
+            "pickQuestions": {
+                "title": "Pick questions from a paper",
+                "subtitle": "Say which questions you need and get only those."
+            },
+            "sortQuestions": {
+                "title": "Sort questions by topic",
+                "subtitle": "A paper's questions grouped by topic, ready to use again."
             },
             "chatWithDocument": {
                 "title": "Chat with a document",
-                "subtitle": "Have a back-and-forth about a PDF — ask for questions or summaries."
+                "subtitle": "Ask a PDF for a summary, an explanation or questions."
             }
         }
-    }
+    },
+    "classesHeading": "Your classes"
 }

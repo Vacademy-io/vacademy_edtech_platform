@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { Clock, MapPin, SignIn, SignOut, WarningCircle } from '@phosphor-icons/react';
+import { MapPin, SignIn, SignOut, WarningCircle } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
-import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { reportApiError } from '@/lib/report-api-error';
 import type { AttendanceRecordDTO } from '@/routes/erp/-shared/hr-types';
 import { formatClockTime } from '@/routes/erp/attendance/-components/attendance-meta';
 import { useCheckInOut } from '@/routes/erp/my-hr/-hooks/use-my-hr';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface CheckInOutCardProps {
     /** Today's attendance row, if one exists yet. */
@@ -72,14 +72,11 @@ export const CheckInOutCard = ({ today, employeeId, isLoading }: CheckInOutCardP
     };
 
     return (
-        <Card className="flex flex-col gap-4 p-4 sm:p-6">
-            <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-2">
-                    <Clock size={18} className="text-primary-500" />
-                    <h2 className="text-title text-foreground">{t('today')}</h2>
-                </div>
-                <p className="text-caption text-muted-foreground">{t('intro')}</p>
-            </div>
+        <SectionCard
+            title={t('today')}
+            description={t('intro')}
+            bodyClassName="flex flex-col gap-4"
+        >
 
             {isLoading ? (
                 <div className="flex flex-col gap-3">
@@ -157,6 +154,6 @@ export const CheckInOutCard = ({ today, employeeId, isLoading }: CheckInOutCardP
                     )}
                 </>
             )}
-        </Card>
+        </SectionCard>
     );
 };

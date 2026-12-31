@@ -15,7 +15,7 @@
         }
     },
     "hero": {
-        "eyebrow": "ТЕСТ НӘТИЖЕЛЕРІ",
+        "eyebrow": "Тест нәтижелері",
         "avgScore": "орташа балл: {{score}}",
         "noAttempts": "Әзірге әрекет жоқ",
         "testsRecorded_one": "{{count}} тест тіркелген",

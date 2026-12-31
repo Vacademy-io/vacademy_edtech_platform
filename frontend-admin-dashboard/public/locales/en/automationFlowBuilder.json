@@ -17,7 +17,7 @@
         "activate": "Activate"
     },
     "toast": {
-        "saveSuccess": "Flow saved successfully",
+        "saveSuccess": "Flow saved",
         "activeSaveBlocked": "Cannot save an active flow. Deactivate it first, then save.",
         "saveFailed": "Failed to save flow",
         "saveFlowFirst": "Save the flow first",

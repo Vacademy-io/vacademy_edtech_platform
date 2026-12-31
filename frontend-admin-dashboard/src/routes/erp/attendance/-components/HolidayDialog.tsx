@@ -172,7 +172,6 @@ export const HolidayDialog = ({ open, onOpenChange, holiday, year }: HolidayDial
                         name="type"
                         label={t('fields.type')}
                         className="w-full sm:w-full"
-                        labelStyle="text-body font-regular text-foreground"
                         options={HOLIDAY_TYPES.map((type, index) => ({
                             _id: index,
                             value: type,
@@ -185,7 +184,6 @@ export const HolidayDialog = ({ open, onOpenChange, holiday, year }: HolidayDial
                         name="applies_to"
                         label={t('fields.appliesTo')}
                         className="w-full sm:w-full"
-                        labelStyle="text-body font-regular text-foreground"
                         options={HOLIDAY_APPLIES_TO.map((value, index) => ({
                             _id: index,
                             value,

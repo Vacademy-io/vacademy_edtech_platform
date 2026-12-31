@@ -137,7 +137,7 @@ export const Filters = ({
     };
 
     return (
-        <div className="hover:scale-102 group transition-all duration-200">
+        <div className="group transition-all duration-200">
             <FilterChips
                 label={filterDetails.label}
                 filterList={dynamicFilterList}

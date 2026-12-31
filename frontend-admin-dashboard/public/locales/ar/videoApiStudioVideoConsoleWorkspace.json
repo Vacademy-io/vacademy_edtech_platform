@@ -20,7 +20,7 @@
     },
     "loadingVideoScreen": {
         "title": "جارٍ تحميل الفيديو",
-        "description": "جارٍ جلب تفاصيل الفيديو من الخادم..."
+        "description": "جارٍ تحميل الفيديو…"
     },
     "history": {
         "sheetTitle": "السجل",

@@ -9,7 +9,8 @@
     },
     "toggle": {
         "enabled": "Enabled",
-        "disabled": "Disabled"
+        "disabled": "Disabled",
+        "label": "Track visits on my public pages"
     },
     "containerId": {
         "label": "Container ID",
@@ -38,7 +39,7 @@
         "saveError": "Failed to save GTM settings"
     },
     "footer": {
-        "save": "Save GTM Settings",
+        "save": "Save changes",
         "saving": "Saving…"
     },
     "utm": {
@@ -81,8 +82,9 @@
             }
         },
         "footer": {
-            "save": "Save Campaign Link Settings"
-        }
+            "save": "Save changes"
+        },
+        "toggleLabel": "Offer campaign links when sharing"
     },
     "guide": {
         "trigger": "How to find this",

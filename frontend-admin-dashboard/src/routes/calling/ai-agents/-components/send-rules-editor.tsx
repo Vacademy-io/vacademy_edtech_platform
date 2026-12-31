@@ -300,7 +300,7 @@ export function SendRulesEditor({
             </div>
 
             {rules.length === 0 && (
-                <p className="rounded-md border border-dashed border-neutral-200 p-4 text-caption text-neutral-500">
+                <p className="py-2 text-caption text-neutral-500">
                     No rules yet — this agent sends nothing after a call.
                 </p>
             )}
@@ -316,6 +316,7 @@ export function SendRulesEditor({
                     >
                         <div className="flex items-center gap-2">
                             <Switch
+                                aria-label={rule.label || 'This rule is on'}
                                 checked={rule.enabled !== false}
                                 onCheckedChange={(v) => update(i, { enabled: v })}
                             />
@@ -346,7 +347,7 @@ export function SendRulesEditor({
                         </div>
 
                         <div className="space-y-1.5">
-                            <Label className="text-caption">What the agent asks on the call</Label>
+                            <Label className="text-caption text-neutral-600">What the agent asks on the call</Label>
                             <Input
                                 className="h-8"
                                 placeholder="Kya main aapko WhatsApp par details bhej doon?"
@@ -362,9 +363,9 @@ export function SendRulesEditor({
 
                         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                             <div className="space-y-1.5">
-                                <Label className="text-caption">When to do it</Label>
+                                <Label className="text-caption text-neutral-600">When to do it</Label>
                                 <Select value={kind} onValueChange={(v) => setTrigger(i, v as TriggerKind)}>
-                                    <SelectTrigger className="h-8">
+                                    <SelectTrigger aria-label="When to do it" className="h-8">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -412,7 +413,7 @@ export function SendRulesEditor({
                                         value={rule.when?.disposition || ''}
                                         onValueChange={(v) => update(i, { when: { disposition: v } })}
                                     >
-                                        <SelectTrigger className="h-8">
+                                        <SelectTrigger aria-label="Pick a disposition" className="h-8">
                                             <SelectValue placeholder="Pick a disposition" />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -431,7 +432,7 @@ export function SendRulesEditor({
                                             update(i, { when: { extracted: { [v]: 'present' } } })
                                         }
                                     >
-                                        <SelectTrigger className="h-8">
+                                        <SelectTrigger aria-label="Pick a question" className="h-8">
                                             <SelectValue placeholder="Pick a question" />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -456,7 +457,7 @@ export function SendRulesEditor({
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label className="text-caption">Do</Label>
+                                <Label className="text-caption text-neutral-600">Do</Label>
                                 <Select
                                     value={isMeeting ? 'BOOK_MEETING' : rule.channel || 'WHATSAPP'}
                                     onValueChange={(v) =>
@@ -476,7 +477,7 @@ export function SendRulesEditor({
                                         )
                                     }
                                 >
-                                    <SelectTrigger className="h-8">
+                                    <SelectTrigger aria-label="Do" className="h-8">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -523,7 +524,7 @@ export function SendRulesEditor({
                                     </Select>
                                 ) : isWhatsApp && templatesLoading ? (
                                     <Select disabled value="">
-                                        <SelectTrigger className="h-8">
+                                        <SelectTrigger aria-label="Loading templates..." className="h-8">
                                             <SelectValue placeholder="Loading templates..." />
                                         </SelectTrigger>
                                         <SelectContent />
@@ -581,7 +582,7 @@ export function SendRulesEditor({
                                             });
                                         }}
                                     >
-                                        <SelectTrigger className="h-8">
+                                        <SelectTrigger aria-label="Pick an approved template" className="h-8">
                                             <SelectValue placeholder="Pick an approved template" />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -631,7 +632,7 @@ export function SendRulesEditor({
                                                     });
                                                 }}
                                             >
-                                                <SelectTrigger className="h-8">
+                                                <SelectTrigger aria-label="Start from one of your email templates" className="h-8">
                                                     <SelectValue placeholder="Start from one of your email templates" />
                                                 </SelectTrigger>
                                                 <SelectContent>
@@ -681,7 +682,7 @@ Namaste {{name}}, ...`}
                                 }
                                 return (
                                     <div className="space-y-1.5">
-                                        <Label className="text-caption">
+                                        <Label className="text-caption text-neutral-600">
                                             Link to the {fmt === 'IMAGE' ? 'image' : 'document'}{' '}
                                             shown above the message
                                         </Label>
@@ -775,14 +776,14 @@ Namaste {{name}}, ...`}
 
                         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                             <div className="space-y-1.5">
-                                <Label className="text-caption">Send it</Label>
+                                <Label className="text-caption text-neutral-600">Send it</Label>
                                 <Select
                                     value={rule.timing || 'POST_CALL'}
                                     onValueChange={(v) =>
                                         update(i, { timing: v as 'POST_CALL' | 'MID_CALL' })
                                     }
                                 >
-                                    <SelectTrigger className="h-8">
+                                    <SelectTrigger aria-label="Send it" className="h-8">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -821,8 +822,8 @@ Namaste {{name}}, ...`}
                             </MyButton>
                             {advancedOpen[i] && (
                                 <div className="mt-2 space-y-1.5">
-                                    <Label className="text-caption">Reference name</Label>
-                                    <Input
+                                    <Label className="text-caption text-neutral-600">Reference name</Label>
+                                    <Input aria-label="Reference name"
                                         className="h-8 font-mono text-caption"
                                         value={rule.artefact || ''}
                                         onChange={(e) =>

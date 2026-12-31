@@ -1,11 +1,11 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { PuzzlePiece } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { readCurrentInstituteIdSafely } from '@/services/capabilities';
 import { useEntitlement, useNavSnapshotStore } from '@/lib/capabilities/use-entitlement';
 import { collectNavEntries, decideRouteAccess } from '@/lib/capabilities/nav-access';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 /**
  * Guards every page rendered inside LayoutContainer (INSTITUTE_MODULES spec §9):
@@ -52,25 +52,20 @@ export function NotInPlanPage() {
     const { t } = useTranslation('institutePlan');
     const navigate = useNavigate();
     return (
-        <div
-            role="status"
-            className="flex flex-1 flex-col items-center justify-center gap-4 px-4 py-16 text-center"
-        >
-            <div className="flex size-16 items-center justify-center rounded-full bg-neutral-100">
-                <PuzzlePiece size={32} weight="duotone" className="text-neutral-500" />
-            </div>
-            <div className="flex max-w-md flex-col gap-2">
-                <h1 className="text-h3-semibold text-neutral-800">{t('notInPlan.title')}</h1>
-                <p className="text-body text-neutral-600">{t('notInPlan.description')}</p>
-            </div>
-            <MyButton
-                type="button"
-                buttonType="primary"
-                scale="medium"
-                onClick={() => navigate({ to: '/dashboard' })}
-            >
-                {t('notInPlan.cta')}
-            </MyButton>
-        </div>
+        <EmptyState
+            title={t('notInPlan.title')}
+            description={t('notInPlan.description')}
+            action={
+                <MyButton
+                    type="button"
+                    buttonType="primary"
+                    scale="medium"
+                    onClick={() => navigate({ to: '/dashboard' })}
+                >
+                    {t('notInPlan.cta')}
+                </MyButton>
+            }
+            className="flex-1"
+        />
     );
 }

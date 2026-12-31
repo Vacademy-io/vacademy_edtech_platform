@@ -34,7 +34,7 @@ export function EndLoginsDialog({ open, onOpenChange, userId, learnerName }: End
     return (
         <AlertDialog open={open} onOpenChange={(next) => !isPending && onOpenChange(next)}>
             <AlertDialogContent className="max-w-md">
-                <AlertDialogTitle className="text-title font-semibold text-neutral-900">
+                <AlertDialogTitle>
                     {t('logoutEverywhere.title', { name: learnerName })}
                 </AlertDialogTitle>
                 <AlertDialogDescription className="text-body text-neutral-600">

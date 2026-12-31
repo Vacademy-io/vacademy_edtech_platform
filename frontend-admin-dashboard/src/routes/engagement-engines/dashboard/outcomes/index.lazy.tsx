@@ -1,5 +1,6 @@
 import { createLazyFileRoute, Link, useSearch } from '@tanstack/react-router';
 import { ArrowLeft } from '@phosphor-icons/react';
+import { MyButton } from '@/components/design-system/button';
 import { useTranslation } from 'react-i18next';
 import {
     GroupDashboardShell,
@@ -12,9 +13,6 @@ import type { OutcomesSearch } from './index';
 export const Route = createLazyFileRoute('/engagement-engines/dashboard/outcomes/')({
     component: LeadsAndOutcomesPage,
 });
-
-const LINK_BTN =
-    'inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-3 py-1.5 font-medium text-neutral-700 hover:border-primary-300 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /**
  * Leads & outcomes: the people behind the daily report's numbers (leads added, demos, status
@@ -36,14 +34,15 @@ function LeadsAndOutcomesPage() {
             isLoading={false}
             isError={false}
             actions={
-                <Link
-                    to="/engagement-engines/dashboard"
-                    search={{ engine, date, from, to, view: 'daily' }}
-                    className={LINK_BTN}
-                >
-                    <ArrowLeft size={14} />
-                    <span className="text-caption">{t('outcomesPage.back')}</span>
-                </Link>
+                <MyButton asChild buttonType="secondary" scale="medium">
+                    <Link
+                        to="/engagement-engines/dashboard"
+                        search={{ engine, date, from, to, view: 'daily' }}
+                    >
+                        <ArrowLeft size={16} />
+                        {t('outcomesPage.back')}
+                    </Link>
+                </MyButton>
             }
         >
             <OutcomesBody />

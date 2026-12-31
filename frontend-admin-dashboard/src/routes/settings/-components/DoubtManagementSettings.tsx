@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { SavedEmailTemplatePreview } from '@/components/messaging/EmailTemplatePreview';
@@ -21,6 +20,8 @@ import {
 } from '@/routes/dashboard/-hooks/useInstituteAssignees';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { SectionCard } from '@/components/design-system/section-card';
+import { SettingsScreenHeader } from '@/components/settings/shell/settings-screen-header';
 
 type DoubtAssigneeSource = 'SUBJECT_TEACHER' | 'BATCH_TEACHER' | 'BOTH' | 'NONE';
 
@@ -609,263 +610,238 @@ export default function DoubtManagementSettings() {
     };
 
     if (isLoading) {
-        return <div className="p-6 text-sm text-muted-foreground">{t('loading')}</div>;
+        return <div className="text-sm text-muted-foreground">{t('loading')}</div>;
     }
 
     return (
-        <div className="space-y-6 p-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('defaultAssignment.title')}</CardTitle>
-                    <CardDescription>{t('defaultAssignment.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                    {OPTIONS.map((opt) => {
-                        const selected = settings.default_assignee_source === opt.value;
-                        return (
-                            <button
-                                key={opt.value}
-                                type="button"
-                                onClick={() => update({ default_assignee_source: opt.value })}
-                                className={`w-full rounded-lg border p-4 text-left transition-colors ${
-                                    selected
-                                        ? 'border-primary-400 bg-primary-50'
-                                        : 'border-neutral-200 hover:border-neutral-300'
-                                }`}
-                            >
-                                <div className="flex items-start gap-3">
-                                    <span
-                                        aria-hidden
-                                        className={`mt-1 flex size-4 shrink-0 items-center justify-center rounded-full border ${
-                                            selected
-                                                ? 'border-primary-500 bg-primary-500'
-                                                : 'border-neutral-300 bg-white'
-                                        }`}
-                                    >
-                                        {selected && (
-                                            <span className="size-1.5 rounded-full bg-white" />
-                                        )}
-                                    </span>
-                                    <div>
-                                        <div className="text-sm font-medium text-neutral-800">
-                                            {t(`defaultAssignment.options.${opt.i18nKey}.title`)}
-                                        </div>
-                                        <p className="mt-0.5 text-xs text-neutral-600">
-                                            {t(
-                                                `defaultAssignment.options.${opt.i18nKey}.description`
-                                            )}
-                                        </p>
-                                    </div>
-                                </div>
-                            </button>
-                        );
-                    })}
-                </CardContent>
-            </Card>
-
-            {showFallbackToggle && (
-                <Card>
-                    <CardHeader>
-                        <CardTitle>{t('fallback.title')}</CardTitle>
-                        <CardDescription>{t('fallback.description')}</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="flex items-start gap-3">
-                            <Switch
-                                id="fallback-to-batch"
-                                checked={settings.fallback_to_batch_when_no_subject_teacher}
-                                onCheckedChange={(v) =>
-                                    update({ fallback_to_batch_when_no_subject_teacher: v })
-                                }
-                            />
-                            <div>
-                                <Label
-                                    htmlFor="fallback-to-batch"
-                                    className="cursor-pointer text-sm font-medium text-neutral-800"
-                                >
-                                    {t('fallback.label')}
-                                </Label>
-                                <p className="mt-0.5 text-xs text-neutral-600">
-                                    {t('fallback.hint')}
-                                </p>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
-            )}
-
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('subOrg.title', { label: subOrgLabel })}</CardTitle>
-                    <CardDescription>
-                        {t('subOrg.description', { labelLower: subOrgLabel.toLowerCase() })}
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="flex items-start gap-3">
-                        <Switch
-                            id="sub-org-notify"
-                            checked={settings.sub_org_notifications.enabled}
-                            onCheckedChange={(v) =>
-                                update({
-                                    sub_org_notifications: {
-                                        ...settings.sub_org_notifications,
-                                        enabled: v,
-                                    },
-                                })
-                            }
-                        />
-                        <div>
-                            <Label
-                                htmlFor="sub-org-notify"
-                                className="cursor-pointer text-sm font-medium text-neutral-800"
-                            >
-                                {t('subOrg.notifyLabel', { labelLower: subOrgLabel.toLowerCase() })}
-                            </Label>
-                            <p className="mt-0.5 text-xs text-neutral-600">
-                                {t('subOrg.notifyHint')}
-                            </p>
-                        </div>
-                    </div>
-
-                    {settings.sub_org_notifications.enabled && (
-                        <div className="space-y-2 border-t border-neutral-200 pt-4">
-                            <Label className="text-sm font-medium text-neutral-800">
-                                {t('subOrg.whoReceives')}
-                            </Label>
-                            {SUB_ORG_RECIPIENT_OPTIONS.map((opt) => {
-                                const selected =
-                                    settings.sub_org_notifications.recipients === opt.value;
-                                return (
-                                    <button
-                                        key={opt.value}
-                                        type="button"
-                                        onClick={() =>
-                                            update({
-                                                sub_org_notifications: {
-                                                    ...settings.sub_org_notifications,
-                                                    recipients: opt.value,
-                                                },
-                                            })
-                                        }
-                                        className={`w-full rounded-lg border p-3 text-left transition-colors ${
-                                            selected
-                                                ? 'border-primary-400 bg-primary-50'
-                                                : 'border-neutral-200 hover:border-neutral-300'
-                                        }`}
-                                    >
-                                        <div className="flex items-start gap-3">
-                                            <span
-                                                aria-hidden
-                                                className={`mt-1 flex size-4 shrink-0 items-center justify-center rounded-full border ${
-                                                    selected
-                                                        ? 'border-primary-500 bg-primary-500'
-                                                        : 'border-neutral-300 bg-white'
-                                                }`}
-                                            >
-                                                {selected && (
-                                                    <span className="size-1.5 rounded-full bg-white" />
-                                                )}
-                                            </span>
-                                            <div>
-                                                <div className="text-sm font-medium text-neutral-800">
-                                                    {t(`subOrg.recipients.${opt.i18nKey}.title`, {
-                                                        label: subOrgLabel,
-                                                    })}
-                                                </div>
-                                                <p className="mt-0.5 text-xs text-neutral-600">
-                                                    {t(
-                                                        `subOrg.recipients.${opt.i18nKey}.description`,
-                                                        { labelLower: subOrgLabel.toLowerCase() }
-                                                    )}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    )}
-
-                    {settings.sub_org_notifications.enabled && (
-                        <div className="space-y-3 border-t border-neutral-200 pt-4">
+        <div className="space-y-6">
+            <SettingsScreenHeader />
+            <SectionCard
+                title={t('defaultAssignment.title')}
+                description={t('defaultAssignment.description')}
+                bodyClassName="space-y-3"
+            >
+                {OPTIONS.map((opt) => {
+                    const selected = settings.default_assignee_source === opt.value;
+                    return (
+                        <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => update({ default_assignee_source: opt.value })}
+                            className={`w-full rounded-lg border p-4 text-start transition-colors ${
+                                selected
+                                    ? 'border-primary-300 bg-primary-50'
+                                    : 'border-neutral-200 hover:border-neutral-300'
+                            }`}
+                        >
                             <div className="flex items-start gap-3">
-                                <Switch
-                                    id="sub-org-notify-parent"
-                                    checked={settings.sub_org_notifications.notify_parent_staff}
-                                    onCheckedChange={(v) =>
-                                        update({
-                                            sub_org_notifications: {
-                                                ...settings.sub_org_notifications,
-                                                notify_parent_staff: v,
-                                            },
-                                        })
-                                    }
-                                />
+                                <span
+                                    aria-hidden
+                                    className={`mt-1 flex size-4 shrink-0 items-center justify-center rounded-full border ${
+                                        selected
+                                            ? 'border-primary-500 bg-primary-500'
+                                            : 'border-neutral-300 bg-white'
+                                    }`}
+                                >
+                                    {selected && (
+                                        <span className="size-1.5 rounded-full bg-white" />
+                                    )}
+                                </span>
                                 <div>
-                                    <Label
-                                        htmlFor="sub-org-notify-parent"
-                                        className="cursor-pointer text-sm font-medium text-neutral-800"
-                                    >
-                                        {t('subOrg.notifyParentLabel')}
-                                    </Label>
+                                    <div className="text-sm font-medium text-neutral-800">
+                                        {t(`defaultAssignment.options.${opt.i18nKey}.title`)}
+                                    </div>
                                     <p className="mt-0.5 text-xs text-neutral-600">
-                                        {settings.sub_org_notifications.notify_parent_staff
-                                            ? t('subOrg.notifyParentOn', {
-                                                  labelLower: subOrgLabel.toLowerCase(),
-                                              })
-                                            : t('subOrg.notifyParentOff', {
-                                                  labelLower: subOrgLabel.toLowerCase(),
-                                              })}
+                                        {t(`defaultAssignment.options.${opt.i18nKey}.description`)}
                                     </p>
                                 </div>
                             </div>
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
+                        </button>
+                    );
+                })}
+            </SectionCard>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('browserPush.title')}</CardTitle>
-                    <CardDescription>{t('browserPush.description')}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="text-sm">
-                            <div className="font-medium text-neutral-800">
-                                {browserPushStatus === 'granted'
-                                    ? t('browserPush.status.granted')
-                                    : browserPushStatus === 'denied'
-                                      ? t('browserPush.status.denied')
-                                      : browserPushStatus === 'unsupported'
-                                        ? t('browserPush.status.unsupported')
-                                        : t('browserPush.status.default')}
-                            </div>
-                            <p className="mt-0.5 text-xs text-neutral-600">
-                                {browserPushStatus === 'granted' && t('browserPush.hint.granted')}
-                                {browserPushStatus === 'denied' && t('browserPush.hint.denied')}
-                                {browserPushStatus === 'default' && t('browserPush.hint.default')}
-                                {browserPushStatus === 'unsupported' &&
-                                    t('browserPush.hint.unsupported')}
-                            </p>
+            {showFallbackToggle && (
+                <SectionCard title={t('fallback.title')} description={t('fallback.description')}>
+                    <div className="flex items-start justify-between gap-4">
+                        <div>
+                            <Label
+                                htmlFor="fallback-to-batch"
+                                className="cursor-pointer text-sm font-medium text-neutral-800"
+                            >
+                                {t('fallback.label')}
+                            </Label>
+                            <p className="mt-0.5 text-xs text-neutral-600">{t('fallback.hint')}</p>
                         </div>
-                        <MyButton
-                            buttonType="secondary"
-                            scale="medium"
-                            onClick={handleEnablePush}
-                            disable={
-                                browserPushStatus === 'granted' ||
-                                browserPushStatus === 'unsupported'
+                        <Switch
+                            id="fallback-to-batch"
+                            checked={settings.fallback_to_batch_when_no_subject_teacher}
+                            onCheckedChange={(v) =>
+                                update({ fallback_to_batch_when_no_subject_teacher: v })
                             }
-                        >
-                            {browserPushStatus === 'granted'
-                                ? t('browserPush.alreadyEnabled')
-                                : t('browserPush.enableButton')}
-                        </MyButton>
+                        />
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
+            )}
+
+            <SectionCard
+                title={t('subOrg.title', { label: subOrgLabel })}
+                description={t('subOrg.description', { labelLower: subOrgLabel.toLowerCase() })}
+                bodyClassName="space-y-4"
+            >
+                <div className="flex items-start justify-between gap-4">
+                    <div>
+                        <Label
+                            htmlFor="sub-org-notify"
+                            className="cursor-pointer text-sm font-medium text-neutral-800"
+                        >
+                            {t('subOrg.notifyLabel', { labelLower: subOrgLabel.toLowerCase() })}
+                        </Label>
+                        <p className="mt-0.5 text-xs text-neutral-600">{t('subOrg.notifyHint')}</p>
+                    </div>
+                    <Switch
+                        id="sub-org-notify"
+                        checked={settings.sub_org_notifications.enabled}
+                        onCheckedChange={(v) =>
+                            update({
+                                sub_org_notifications: {
+                                    ...settings.sub_org_notifications,
+                                    enabled: v,
+                                },
+                            })
+                        }
+                    />
+                </div>
+
+                {settings.sub_org_notifications.enabled && (
+                    <div className="space-y-2 border-t border-neutral-200 pt-4">
+                        <Label className="text-sm font-medium text-neutral-800">
+                            {t('subOrg.whoReceives')}
+                        </Label>
+                        {SUB_ORG_RECIPIENT_OPTIONS.map((opt) => {
+                            const selected =
+                                settings.sub_org_notifications.recipients === opt.value;
+                            return (
+                                <button
+                                    key={opt.value}
+                                    type="button"
+                                    onClick={() =>
+                                        update({
+                                            sub_org_notifications: {
+                                                ...settings.sub_org_notifications,
+                                                recipients: opt.value,
+                                            },
+                                        })
+                                    }
+                                    className={`w-full rounded-lg border p-3 text-start transition-colors ${
+                                        selected
+                                            ? 'border-primary-300 bg-primary-50'
+                                            : 'border-neutral-200 hover:border-neutral-300'
+                                    }`}
+                                >
+                                    <div className="flex items-start gap-3">
+                                        <span
+                                            aria-hidden
+                                            className={`mt-1 flex size-4 shrink-0 items-center justify-center rounded-full border ${
+                                                selected
+                                                    ? 'border-primary-500 bg-primary-500'
+                                                    : 'border-neutral-300 bg-white'
+                                            }`}
+                                        >
+                                            {selected && (
+                                                <span className="size-1.5 rounded-full bg-white" />
+                                            )}
+                                        </span>
+                                        <div>
+                                            <div className="text-sm font-medium text-neutral-800">
+                                                {t(`subOrg.recipients.${opt.i18nKey}.title`, {
+                                                    label: subOrgLabel,
+                                                })}
+                                            </div>
+                                            <p className="mt-0.5 text-xs text-neutral-600">
+                                                {t(`subOrg.recipients.${opt.i18nKey}.description`, {
+                                                    labelLower: subOrgLabel.toLowerCase(),
+                                                })}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </button>
+                            );
+                        })}
+                    </div>
+                )}
+
+                {settings.sub_org_notifications.enabled && (
+                    <div className="space-y-3 border-t border-neutral-200 pt-4">
+                        <div className="flex items-start justify-between gap-4">
+                            <div>
+                                <Label
+                                    htmlFor="sub-org-notify-parent"
+                                    className="cursor-pointer text-sm font-medium text-neutral-800"
+                                >
+                                    {t('subOrg.notifyParentLabel')}
+                                </Label>
+                                <p className="mt-0.5 text-xs text-neutral-600">
+                                    {settings.sub_org_notifications.notify_parent_staff
+                                        ? t('subOrg.notifyParentOn', {
+                                              labelLower: subOrgLabel.toLowerCase(),
+                                          })
+                                        : t('subOrg.notifyParentOff', {
+                                              labelLower: subOrgLabel.toLowerCase(),
+                                          })}
+                                </p>
+                            </div>
+                            <Switch
+                                id="sub-org-notify-parent"
+                                checked={settings.sub_org_notifications.notify_parent_staff}
+                                onCheckedChange={(v) =>
+                                    update({
+                                        sub_org_notifications: {
+                                            ...settings.sub_org_notifications,
+                                            notify_parent_staff: v,
+                                        },
+                                    })
+                                }
+                            />
+                        </div>
+                    </div>
+                )}
+            </SectionCard>
+
+            <SectionCard title={t('browserPush.title')} description={t('browserPush.description')}>
+                <div className="flex items-center justify-between gap-4">
+                    <div className="text-sm">
+                        <div className="font-medium text-neutral-800">
+                            {browserPushStatus === 'granted'
+                                ? t('browserPush.status.granted')
+                                : browserPushStatus === 'denied'
+                                  ? t('browserPush.status.denied')
+                                  : browserPushStatus === 'unsupported'
+                                    ? t('browserPush.status.unsupported')
+                                    : t('browserPush.status.default')}
+                        </div>
+                        <p className="mt-0.5 text-xs text-neutral-600">
+                            {browserPushStatus === 'granted' && t('browserPush.hint.granted')}
+                            {browserPushStatus === 'denied' && t('browserPush.hint.denied')}
+                            {browserPushStatus === 'default' && t('browserPush.hint.default')}
+                            {browserPushStatus === 'unsupported' &&
+                                t('browserPush.hint.unsupported')}
+                        </p>
+                    </div>
+                    <MyButton
+                        buttonType="secondary"
+                        scale="medium"
+                        onClick={handleEnablePush}
+                        disable={
+                            browserPushStatus === 'granted' || browserPushStatus === 'unsupported'
+                        }
+                    >
+                        {browserPushStatus === 'granted'
+                            ? t('browserPush.alreadyEnabled')
+                            : t('browserPush.enableButton')}
+                    </MyButton>
+                </div>
+            </SectionCard>
 
             <NotificationEventCard
                 title={t('events.raised.title')}
@@ -939,116 +915,109 @@ function NotificationEventCard({
     const templateId = `${idPrefix}-template`;
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{title}</CardTitle>
-                <CardDescription>{description}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                <div className="flex items-start gap-3">
-                    <Switch
-                        id={pushId}
-                        checked={prefs.push_enabled}
-                        onCheckedChange={(v) => onChange({ push_enabled: v })}
-                    />
-                    <div>
-                        <Label
-                            htmlFor={pushId}
-                            className="cursor-pointer text-sm font-medium text-neutral-800"
-                        >
-                            {t('notificationCard.push.label')}
-                        </Label>
-                        <p className="mt-0.5 text-xs text-neutral-600">
-                            {t('notificationCard.push.hint')}
-                        </p>
-                    </div>
+        <SectionCard title={title} description={description} bodyClassName="space-y-4">
+            <div className="flex items-start justify-between gap-4">
+                <div>
+                    <Label
+                        htmlFor={pushId}
+                        className="cursor-pointer text-sm font-medium text-neutral-800"
+                    >
+                        {t('notificationCard.push.label')}
+                    </Label>
+                    <p className="mt-0.5 text-xs text-neutral-600">
+                        {t('notificationCard.push.hint')}
+                    </p>
                 </div>
+                <Switch
+                    id={pushId}
+                    checked={prefs.push_enabled}
+                    onCheckedChange={(v) => onChange({ push_enabled: v })}
+                />
+            </div>
 
-                <div className="flex items-start gap-3">
-                    <Switch
-                        id={systemAlertId}
-                        checked={prefs.system_alert_enabled}
-                        onCheckedChange={(v) => onChange({ system_alert_enabled: v })}
-                    />
-                    <div>
-                        <Label
-                            htmlFor={systemAlertId}
-                            className="cursor-pointer text-sm font-medium text-neutral-800"
-                        >
-                            {t('notificationCard.bell.label')}
-                        </Label>
-                        <p className="mt-0.5 text-xs text-neutral-600">
-                            {t('notificationCard.bell.hint')}
-                        </p>
-                    </div>
+            <div className="flex items-start justify-between gap-4">
+                <div>
+                    <Label
+                        htmlFor={systemAlertId}
+                        className="cursor-pointer text-sm font-medium text-neutral-800"
+                    >
+                        {t('notificationCard.bell.label')}
+                    </Label>
+                    <p className="mt-0.5 text-xs text-neutral-600">
+                        {t('notificationCard.bell.hint')}
+                    </p>
                 </div>
+                <Switch
+                    id={systemAlertId}
+                    checked={prefs.system_alert_enabled}
+                    onCheckedChange={(v) => onChange({ system_alert_enabled: v })}
+                />
+            </div>
 
-                <div className="flex items-start gap-3">
-                    <Switch
-                        id={emailId}
-                        checked={prefs.email_enabled}
-                        onCheckedChange={(v) =>
-                            onChange({
-                                email_enabled: v,
-                                ...(v ? {} : { email_template_id: null }),
-                            })
-                        }
-                    />
-                    <div className="flex-1">
-                        <Label
-                            htmlFor={emailId}
-                            className="cursor-pointer text-sm font-medium text-neutral-800"
-                        >
-                            {t('notificationCard.email.label')}
-                        </Label>
-                        <p className="mt-0.5 text-xs text-neutral-600">
-                            {t('notificationCard.email.hint')}
-                        </p>
+            <div className="flex items-start justify-between gap-4">
+                <div className="flex-1">
+                    <Label
+                        htmlFor={emailId}
+                        className="cursor-pointer text-sm font-medium text-neutral-800"
+                    >
+                        {t('notificationCard.email.label')}
+                    </Label>
+                    <p className="mt-0.5 text-xs text-neutral-600">
+                        {t('notificationCard.email.hint')}
+                    </p>
 
-                        {prefs.email_enabled && (
-                            <div className="mt-2 space-y-1">
-                                <Label htmlFor={templateId} className="text-xs text-neutral-700">
-                                    {t('notificationCard.emailTemplate.label')}
-                                </Label>
-                                <select
-                                    id={templateId}
-                                    className="w-full max-w-md rounded-md border border-neutral-200 bg-white px-3 py-1.5 text-sm text-neutral-800 focus:border-primary-400 focus:outline-none"
-                                    value={prefs.email_template_id ?? ''}
-                                    onChange={(e) =>
-                                        onChange({
-                                            email_template_id: e.target.value || null,
-                                        })
-                                    }
-                                >
-                                    <option value="">
-                                        {t('notificationCard.emailTemplate.defaultOption')}
+                    {prefs.email_enabled && (
+                        <div className="mt-2 space-y-1">
+                            <Label htmlFor={templateId} className="text-caption text-neutral-600">
+                                {t('notificationCard.emailTemplate.label')}
+                            </Label>
+                            <select
+                                id={templateId}
+                                className="w-full max-w-md rounded-md border border-neutral-200 bg-white px-3 py-1.5 text-sm text-neutral-800 focus:border-primary-400 focus:outline-none"
+                                value={prefs.email_template_id ?? ''}
+                                onChange={(e) =>
+                                    onChange({
+                                        email_template_id: e.target.value || null,
+                                    })
+                                }
+                            >
+                                <option value="">
+                                    {t('notificationCard.emailTemplate.defaultOption')}
+                                </option>
+                                {templates.map((tpl) => (
+                                    <option key={tpl.id} value={tpl.id}>
+                                        {tpl.name}
                                     </option>
-                                    {templates.map((tpl) => (
-                                        <option key={tpl.id} value={tpl.id}>
-                                            {tpl.name}
-                                        </option>
-                                    ))}
-                                </select>
-                                <SavedEmailTemplatePreview id={prefs.email_template_id} collapsed />
-                                <p className="text-caption text-neutral-500">
-                                    {t('notificationCard.emailTemplate.helpPrefix')}{' '}
-                                    <em>{t('notificationCard.emailTemplate.helpEm')}</em>{' '}
-                                    {t('notificationCard.emailTemplate.helpSuffix')}
-                                </p>
-                                <p className="text-caption text-neutral-500">
-                                    {t('notificationCard.emailTemplate.placeholdersLabel')}{' '}
-                                    <code>{'{{institute_name}}'}</code>,{' '}
-                                    <code>{'{{institute_theme_color}}'}</code>,{' '}
-                                    <code>{'{{recipient_name}}'}</code>,{' '}
-                                    <code>{'{{doubt_text}}'}</code>, <code>{'{{doubt_id}}'}</code>,{' '}
-                                    <code>{'{{support_email}}'}</code>.
-                                </p>
-                            </div>
-                        )}
-                    </div>
+                                ))}
+                            </select>
+                            <SavedEmailTemplatePreview id={prefs.email_template_id} collapsed />
+                            <p className="text-caption text-neutral-500">
+                                {t('notificationCard.emailTemplate.helpPrefix')}{' '}
+                                <em>{t('notificationCard.emailTemplate.helpEm')}</em>{' '}
+                                {t('notificationCard.emailTemplate.helpSuffix')}
+                            </p>
+                            <p className="text-caption text-neutral-500">
+                                {t('notificationCard.emailTemplate.placeholdersLabel')}{' '}
+                                <code>{'{{institute_name}}'}</code>,{' '}
+                                <code>{'{{institute_theme_color}}'}</code>,{' '}
+                                <code>{'{{recipient_name}}'}</code>, <code>{'{{doubt_text}}'}</code>
+                                , <code>{'{{doubt_id}}'}</code>, <code>{'{{support_email}}'}</code>.
+                            </p>
+                        </div>
+                    )}
                 </div>
-            </CardContent>
-        </Card>
+                <Switch
+                    id={emailId}
+                    checked={prefs.email_enabled}
+                    onCheckedChange={(v) =>
+                        onChange({
+                            email_enabled: v,
+                            ...(v ? {} : { email_template_id: null }),
+                        })
+                    }
+                />
+            </div>
+        </SectionCard>
     );
 }
 
@@ -1078,169 +1047,237 @@ function QueryTypesCard({
     }));
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('queryTypes.title')}</CardTitle>
-                <CardDescription>{t('queryTypes.description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-                <div className="space-y-3">
-                    {types.map((qt, i) => {
-                        const source: RouteSelectValue = qt.assignee?.source ?? INHERIT_DEFAULT;
-                        const pickedStaff = qt.assignee?.user_ids ?? [];
-                        const alsoStaff = qt.assignee?.also_user_ids ?? [];
-                        const alsoRoles = qt.assignee?.also_roles ?? [];
-                        // With SPECIFIC_USERS the base list already IS a staff picker; a second one
-                        // would just be two lists doing the same job.
-                        const showAlsoStaff = source !== 'SPECIFIC_USERS';
-                        return (
-                            <div
-                                key={i}
-                                className="space-y-3 rounded-lg border border-neutral-200 bg-white p-3"
-                            >
-                                <div className="flex items-center gap-3">
-                                    <Input
-                                        placeholder={t('queryTypes.namePlaceholder')}
-                                        value={qt.label}
-                                        disabled={qt.is_system}
-                                        onChange={(e) => onUpdate(i, { label: e.target.value })}
-                                        className="h-9 flex-1"
-                                    />
-                                    {qt.is_system ? (
-                                        <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-500">
-                                            {t('queryTypes.builtIn')}
-                                        </span>
-                                    ) : (
-                                        <MyButton
-                                            buttonType="text"
-                                            layoutVariant="icon"
-                                            scale="small"
-                                            aria-label={t('queryTypes.removeType')}
-                                            onClick={() => onRemove(i)}
-                                            className="shrink-0 !text-neutral-400 hover:!text-danger-500"
-                                        >
-                                            <Trash className="size-4" />
-                                        </MyButton>
-                                    )}
-                                </div>
-
-                                <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-                                    <label className="flex items-center gap-2">
-                                        <Switch
-                                            checked={qt.enabled !== false}
-                                            onCheckedChange={(v) => onUpdate(i, { enabled: v })}
-                                        />
-                                        <span className="text-xs text-neutral-700">
-                                            {t('queryTypes.enabled')}
-                                        </span>
-                                    </label>
-                                    <label className="flex items-center gap-2">
-                                        <Switch
-                                            checked={qt.learner_selectable !== false}
-                                            onCheckedChange={(v) =>
-                                                onUpdate(i, { learner_selectable: v })
-                                            }
-                                        />
-                                        <span className="text-xs text-neutral-700">
-                                            {t('queryTypes.learnerCanPick')}
-                                        </span>
-                                    </label>
-                                </div>
-
-                                <div className="flex flex-wrap items-center gap-3">
-                                    <span className="text-xs font-semibold text-neutral-600">
-                                        {t('queryTypes.routeTo')}
+        <SectionCard
+            title={t('queryTypes.title')}
+            description={t('queryTypes.description')}
+            bodyClassName="space-y-3"
+        >
+            <div className="space-y-3">
+                {types.map((qt, i) => {
+                    const source: RouteSelectValue = qt.assignee?.source ?? INHERIT_DEFAULT;
+                    const pickedStaff = qt.assignee?.user_ids ?? [];
+                    const alsoStaff = qt.assignee?.also_user_ids ?? [];
+                    const alsoRoles = qt.assignee?.also_roles ?? [];
+                    // With SPECIFIC_USERS the base list already IS a staff picker; a second one
+                    // would just be two lists doing the same job.
+                    const showAlsoStaff = source !== 'SPECIFIC_USERS';
+                    return (
+                        <div
+                            key={i}
+                            className="space-y-3 rounded-lg border border-neutral-200 bg-white p-3"
+                        >
+                            <div className="flex items-center gap-3">
+                                <Input
+                                    placeholder={t('queryTypes.namePlaceholder')}
+                                    value={qt.label}
+                                    disabled={qt.is_system}
+                                    onChange={(e) => onUpdate(i, { label: e.target.value })}
+                                    className="h-9 flex-1"
+                                />
+                                {qt.is_system ? (
+                                    <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
+                                        {t('queryTypes.builtIn')}
                                     </span>
+                                ) : (
+                                    <MyButton
+                                        buttonType="text"
+                                        layoutVariant="icon"
+                                        scale="small"
+                                        aria-label={t('queryTypes.removeType')}
+                                        onClick={() => onRemove(i)}
+                                        className="shrink-0 !text-neutral-400 hover:!text-danger-500"
+                                    >
+                                        <Trash className="size-4" />
+                                    </MyButton>
+                                )}
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                                <label className="flex items-center gap-2">
+                                    <Switch
+                                        checked={qt.enabled !== false}
+                                        onCheckedChange={(v) => onUpdate(i, { enabled: v })}
+                                    />
+                                    <span className="text-xs text-neutral-700">
+                                        {t('queryTypes.enabled')}
+                                    </span>
+                                </label>
+                                <label className="flex items-center gap-2">
+                                    <Switch
+                                        checked={qt.learner_selectable !== false}
+                                        onCheckedChange={(v) =>
+                                            onUpdate(i, { learner_selectable: v })
+                                        }
+                                    />
+                                    <span className="text-xs text-neutral-700">
+                                        {t('queryTypes.learnerCanPick')}
+                                    </span>
+                                </label>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-3">
+                                <span className="text-xs font-semibold text-neutral-600">
+                                    {t('queryTypes.routeTo')}
+                                </span>
+                                <select
+                                    className="rounded-md border border-neutral-200 bg-white px-3 py-1.5 text-sm text-neutral-800 focus:border-primary-400 focus:outline-none"
+                                    value={source}
+                                    onChange={(e) => {
+                                        const next = e.target.value as RouteSelectValue;
+                                        // The sentinel isn't a source — clear the override so
+                                        // the type falls back to the global default again,
+                                        // keeping any additive handlers on top of it.
+                                        if (next === INHERIT_DEFAULT) {
+                                            const keep =
+                                                alsoRoles.length || alsoStaff.length
+                                                    ? {
+                                                          also_roles: alsoRoles,
+                                                          also_user_ids: alsoStaff,
+                                                      }
+                                                    : null;
+                                            onUpdate(i, { assignee: keep });
+                                            return;
+                                        }
+                                        onUpdate(i, {
+                                            assignee: { ...qt.assignee, source: next },
+                                        });
+                                    }}
+                                >
+                                    {ASSIGNEE_SOURCE_OPTIONS.map((o) => (
+                                        <option key={o.value} value={o.value}>
+                                            {t(`queryTypes.assigneeSource.${o.i18nKey}`)}
+                                        </option>
+                                    ))}
+                                </select>
+
+                                {source === 'ROLE' && (
                                     <select
                                         className="rounded-md border border-neutral-200 bg-white px-3 py-1.5 text-sm text-neutral-800 focus:border-primary-400 focus:outline-none"
-                                        value={source}
-                                        onChange={(e) => {
-                                            const next = e.target.value as RouteSelectValue;
-                                            // The sentinel isn't a source — clear the override so
-                                            // the type falls back to the global default again,
-                                            // keeping any additive handlers on top of it.
-                                            if (next === INHERIT_DEFAULT) {
-                                                const keep =
-                                                    alsoRoles.length || alsoStaff.length
-                                                        ? {
-                                                              also_roles: alsoRoles,
-                                                              also_user_ids: alsoStaff,
-                                                          }
-                                                        : null;
-                                                onUpdate(i, { assignee: keep });
-                                                return;
-                                            }
+                                        value={qt.assignee?.role ?? 'ADMIN'}
+                                        onChange={(e) =>
                                             onUpdate(i, {
-                                                assignee: { ...qt.assignee, source: next },
-                                            });
-                                        }}
+                                                assignee: {
+                                                    ...qt.assignee,
+                                                    source: 'ROLE',
+                                                    role: e.target.value,
+                                                },
+                                            })
+                                        }
                                     >
-                                        {ASSIGNEE_SOURCE_OPTIONS.map((o) => (
-                                            <option key={o.value} value={o.value}>
-                                                {t(`queryTypes.assigneeSource.${o.i18nKey}`)}
+                                        {ROLE_OPTIONS.map((r) => (
+                                            <option key={r} value={r}>
+                                                {t(`queryTypes.roles.${r}`)}
                                             </option>
                                         ))}
                                     </select>
-
-                                    {source === 'ROLE' && (
-                                        <select
-                                            className="rounded-md border border-neutral-200 bg-white px-3 py-1.5 text-sm text-neutral-800 focus:border-primary-400 focus:outline-none"
-                                            value={qt.assignee?.role ?? 'ADMIN'}
-                                            onChange={(e) =>
-                                                onUpdate(i, {
-                                                    assignee: {
-                                                        ...qt.assignee,
-                                                        source: 'ROLE',
-                                                        role: e.target.value,
-                                                    },
-                                                })
-                                            }
-                                        >
-                                            {ROLE_OPTIONS.map((r) => (
-                                                <option key={r} value={r}>
-                                                    {t(`queryTypes.roles.${r}`)}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    )}
-
-                                    {source === INHERIT_DEFAULT && (
-                                        <span className="text-xs italic text-neutral-500">
-                                            {t('queryTypes.followsDefault')}
-                                        </span>
-                                    )}
-                                </div>
-
-                                {qt.is_system && source !== INHERIT_DEFAULT && (
-                                    <p className="text-xs text-neutral-500">
-                                        {t('queryTypes.systemRoutingNote')}
-                                    </p>
                                 )}
 
-                                {source === 'SPECIFIC_USERS' && (
-                                    <div className="space-y-1">
-                                        <span className="text-xs font-semibold text-neutral-600">
-                                            {t('queryTypes.staffHandlers')}
-                                        </span>
+                                {source === INHERIT_DEFAULT && (
+                                    <span className="text-xs italic text-neutral-500">
+                                        {t('queryTypes.followsDefault')}
+                                    </span>
+                                )}
+                            </div>
+
+                            {qt.is_system && source !== INHERIT_DEFAULT && (
+                                <p className="text-xs text-neutral-500">
+                                    {t('queryTypes.systemRoutingNote')}
+                                </p>
+                            )}
+
+                            {source === 'SPECIFIC_USERS' && (
+                                <div className="space-y-1">
+                                    <span className="text-xs font-semibold text-neutral-600">
+                                        {t('queryTypes.staffHandlers')}
+                                    </span>
+                                    <SelectChips
+                                        options={assigneeOptions}
+                                        selected={assigneeOptions.filter((o) =>
+                                            pickedStaff.includes(o.value)
+                                        )}
+                                        onChange={(picked: { label: string; value: string }[]) =>
+                                            onUpdate(i, {
+                                                assignee: {
+                                                    ...qt.assignee,
+                                                    source: 'SPECIFIC_USERS',
+                                                    // Preserve already-saved ids that aren't in
+                                                    // the loaded staff page (beyond the first
+                                                    // 200, or now inactive) so they aren't
+                                                    // silently dropped on save.
+                                                    user_ids: [
+                                                        ...picked.map((p) => p.value),
+                                                        ...pickedStaff.filter(
+                                                            (id) =>
+                                                                !assigneeOptions.some(
+                                                                    (o) => o.value === id
+                                                                )
+                                                        ),
+                                                    ],
+                                                },
+                                            })
+                                        }
+                                        multiSelect={true}
+                                        hasClearFilter={false}
+                                        className="min-w-60"
+                                    />
+                                    {assigneesLoading ? (
+                                        <p className="text-xs text-neutral-500">
+                                            {t('queryTypes.loadingStaff')}
+                                        </p>
+                                    ) : assigneeOptions.length === 0 ? (
+                                        <p className="text-xs text-warning-600">
+                                            {t('queryTypes.noStaff')}
+                                        </p>
+                                    ) : pickedStaff.length === 0 ? (
+                                        <p className="text-xs text-neutral-500">
+                                            {t('queryTypes.nobodyPicked')}
+                                        </p>
+                                    ) : null}
+                                </div>
+                            )}
+
+                            <div className="space-y-2 rounded-md bg-neutral-50 p-2">
+                                <span className="text-xs font-semibold text-neutral-600">
+                                    {t('queryTypes.alsoAlwaysAssign')}
+                                </span>
+                                <p className="text-xs text-neutral-500">
+                                    {t('queryTypes.alsoAssignHint')}
+                                </p>
+                                <div className="flex flex-wrap items-center gap-3">
+                                    <SelectChips
+                                        placeholder={t('queryTypes.rolesPlaceholder')}
+                                        options={roleChipOptions}
+                                        selected={roleChipOptions.filter((o) =>
+                                            alsoRoles.includes(o.value)
+                                        )}
+                                        onChange={(picked) =>
+                                            onUpdate(i, {
+                                                assignee: {
+                                                    ...qt.assignee,
+                                                    also_roles: picked.map((p) => p.value),
+                                                },
+                                            })
+                                        }
+                                        multiSelect={true}
+                                        hasClearFilter={true}
+                                        className="min-w-44"
+                                    />
+                                    {showAlsoStaff && (
                                         <SelectChips
+                                            placeholder={t('queryTypes.staffPlaceholder')}
                                             options={assigneeOptions}
                                             selected={assigneeOptions.filter((o) =>
-                                                pickedStaff.includes(o.value)
+                                                alsoStaff.includes(o.value)
                                             )}
-                                            onChange={(
-                                                picked: { label: string; value: string }[]
-                                            ) =>
+                                            onChange={(picked) =>
                                                 onUpdate(i, {
                                                     assignee: {
                                                         ...qt.assignee,
-                                                        source: 'SPECIFIC_USERS',
-                                                        // Preserve already-saved ids that aren't in
-                                                        // the loaded staff page (beyond the first
-                                                        // 200, or now inactive) so they aren't
-                                                        // silently dropped on save.
-                                                        user_ids: [
+                                                        // Keep ids that aren't in the loaded
+                                                        // staff page so they aren't dropped.
+                                                        also_user_ids: [
                                                             ...picked.map((p) => p.value),
-                                                            ...pickedStaff.filter(
+                                                            ...alsoStaff.filter(
                                                                 (id) =>
                                                                     !assigneeOptions.some(
                                                                         (o) => o.value === id
@@ -1251,96 +1288,24 @@ function QueryTypesCard({
                                                 })
                                             }
                                             multiSelect={true}
-                                            hasClearFilter={false}
+                                            hasClearFilter={true}
                                             className="min-w-60"
                                         />
-                                        {assigneesLoading ? (
-                                            <p className="text-xs text-neutral-500">
-                                                {t('queryTypes.loadingStaff')}
-                                            </p>
-                                        ) : assigneeOptions.length === 0 ? (
-                                            <p className="text-xs text-warning-600">
-                                                {t('queryTypes.noStaff')}
-                                            </p>
-                                        ) : pickedStaff.length === 0 ? (
-                                            <p className="text-xs text-neutral-500">
-                                                {t('queryTypes.nobodyPicked')}
-                                            </p>
-                                        ) : null}
-                                    </div>
-                                )}
-
-                                <div className="space-y-2 rounded-md bg-neutral-50 p-2">
-                                    <span className="text-xs font-semibold text-neutral-600">
-                                        {t('queryTypes.alsoAlwaysAssign')}
-                                    </span>
-                                    <p className="text-xs text-neutral-500">
-                                        {t('queryTypes.alsoAssignHint')}
-                                    </p>
-                                    <div className="flex flex-wrap items-center gap-3">
-                                        <SelectChips
-                                            placeholder={t('queryTypes.rolesPlaceholder')}
-                                            options={roleChipOptions}
-                                            selected={roleChipOptions.filter((o) =>
-                                                alsoRoles.includes(o.value)
-                                            )}
-                                            onChange={(picked) =>
-                                                onUpdate(i, {
-                                                    assignee: {
-                                                        ...qt.assignee,
-                                                        also_roles: picked.map((p) => p.value),
-                                                    },
-                                                })
-                                            }
-                                            multiSelect={true}
-                                            hasClearFilter={true}
-                                            className="min-w-44"
-                                        />
-                                        {showAlsoStaff && (
-                                            <SelectChips
-                                                placeholder={t('queryTypes.staffPlaceholder')}
-                                                options={assigneeOptions}
-                                                selected={assigneeOptions.filter((o) =>
-                                                    alsoStaff.includes(o.value)
-                                                )}
-                                                onChange={(picked) =>
-                                                    onUpdate(i, {
-                                                        assignee: {
-                                                            ...qt.assignee,
-                                                            // Keep ids that aren't in the loaded
-                                                            // staff page so they aren't dropped.
-                                                            also_user_ids: [
-                                                                ...picked.map((p) => p.value),
-                                                                ...alsoStaff.filter(
-                                                                    (id) =>
-                                                                        !assigneeOptions.some(
-                                                                            (o) => o.value === id
-                                                                        )
-                                                                ),
-                                                            ],
-                                                        },
-                                                    })
-                                                }
-                                                multiSelect={true}
-                                                hasClearFilter={true}
-                                                className="min-w-60"
-                                            />
-                                        )}
-                                    </div>
+                                    )}
                                 </div>
                             </div>
-                        );
-                    })}
-                </div>
+                        </div>
+                    );
+                })}
+            </div>
 
-                <MyButton buttonType="secondary" onClick={onAdd} className="w-full border-dashed">
-                    <span className="flex items-center gap-2">
-                        <Plus className="size-4" />
-                        {t('queryTypes.addType')}
-                    </span>
-                </MyButton>
-            </CardContent>
-        </Card>
+            <MyButton buttonType="secondary" onClick={onAdd} className="w-full border-dashed">
+                <span className="flex items-center gap-2">
+                    <Plus className="size-4" />
+                    {t('queryTypes.addType')}
+                </span>
+            </MyButton>
+        </SectionCard>
     );
 }
 
@@ -1366,110 +1331,106 @@ function StatusesCard({
         'rounded-md border border-neutral-200 bg-white px-3 py-1.5 text-sm text-neutral-800 focus:border-primary-400 focus:outline-none disabled:bg-neutral-50 disabled:text-neutral-500';
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('statuses.title')}</CardTitle>
-                <CardDescription>{t('statuses.description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-                <div className="space-y-3">
-                    {statuses.map((st, i) => (
-                        <div
-                            key={st.is_system ? st.key : `custom-${i}`}
-                            className="space-y-3 rounded-lg border border-neutral-200 bg-white p-3"
-                        >
-                            <div className="flex items-center gap-3">
-                                <ColorPicker
-                                    value={st.color || ''}
-                                    onChange={(v) => onUpdate(i, { color: v })}
-                                    aria-label={t('statuses.color')}
-                                    className="size-9 shrink-0"
-                                />
-                                <Input
-                                    placeholder={t('statuses.namePlaceholder')}
-                                    value={st.label}
-                                    onChange={(e) => onUpdate(i, { label: e.target.value })}
-                                    className="h-9 flex-1"
-                                    aria-label={t('statuses.namePlaceholder')}
-                                />
-                                {st.is_system ? (
-                                    <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-500">
-                                        {t('statuses.builtIn')}
-                                    </span>
-                                ) : (
-                                    <MyButton
-                                        buttonType="text"
-                                        layoutVariant="icon"
-                                        scale="small"
-                                        aria-label={t('statuses.removeStatus')}
-                                        onClick={() => onRemove(i)}
-                                        className="shrink-0 !text-neutral-400 hover:!text-danger-500"
-                                    >
-                                        <Trash className="size-4" />
-                                    </MyButton>
-                                )}
-                            </div>
-
-                            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-                                <label className="flex items-center gap-2 text-xs text-neutral-700">
-                                    <span className="font-medium">{t('statuses.kind')}</span>
-                                    <select
-                                        className={selectCls}
-                                        value={st.kind}
-                                        disabled={st.is_system}
-                                        onChange={(e) =>
-                                            onUpdate(i, {
-                                                kind: e.target.value as WorkflowStatusKind,
-                                            })
-                                        }
-                                    >
-                                        {STATUS_KINDS.map((k) => (
-                                            <option key={k} value={k}>
-                                                {t(`statuses.kinds.${k}`)}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </label>
-                                <label className="flex min-w-60 flex-1 items-center gap-2 text-xs text-neutral-700">
-                                    <span className="shrink-0 font-medium">
-                                        {t('statuses.learnerLabel')}
-                                    </span>
-                                    <Input
-                                        placeholder={t('statuses.learnerLabelPlaceholder', {
-                                            label: st.label || t('statuses.thisStatus'),
-                                        })}
-                                        value={st.learner_label ?? ''}
-                                        onChange={(e) =>
-                                            onUpdate(i, { learner_label: e.target.value })
-                                        }
-                                        className="h-8 flex-1"
-                                    />
-                                </label>
-                                {!st.is_system && (
-                                    <label className="flex items-center gap-2">
-                                        <Switch
-                                            checked={st.enabled !== false}
-                                            onCheckedChange={(v) => onUpdate(i, { enabled: v })}
-                                        />
-                                        <span className="text-xs text-neutral-700">
-                                            {t('statuses.enabled')}
-                                        </span>
-                                    </label>
-                                )}
-                            </div>
-                            <p className="text-xs text-neutral-500">
-                                {t(`statuses.kindHint.${st.kind}`)}
-                            </p>
+        <SectionCard
+            title={t('statuses.title')}
+            description={t('statuses.description')}
+            bodyClassName="space-y-3"
+        >
+            <div className="space-y-3">
+                {statuses.map((st, i) => (
+                    <div
+                        key={st.is_system ? st.key : `custom-${i}`}
+                        className="space-y-3 rounded-lg border border-neutral-200 bg-white p-3"
+                    >
+                        <div className="flex items-center gap-3">
+                            <ColorPicker
+                                value={st.color || ''}
+                                onChange={(v) => onUpdate(i, { color: v })}
+                                aria-label={t('statuses.color')}
+                                className="size-9 shrink-0"
+                            />
+                            <Input
+                                placeholder={t('statuses.namePlaceholder')}
+                                value={st.label}
+                                onChange={(e) => onUpdate(i, { label: e.target.value })}
+                                className="h-9 flex-1"
+                                aria-label={t('statuses.namePlaceholder')}
+                            />
+                            {st.is_system ? (
+                                <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
+                                    {t('statuses.builtIn')}
+                                </span>
+                            ) : (
+                                <MyButton
+                                    buttonType="text"
+                                    layoutVariant="icon"
+                                    scale="small"
+                                    aria-label={t('statuses.removeStatus')}
+                                    onClick={() => onRemove(i)}
+                                    className="shrink-0 !text-neutral-400 hover:!text-danger-500"
+                                >
+                                    <Trash className="size-4" />
+                                </MyButton>
+                            )}
                         </div>
-                    ))}
-                </div>
-                <MyButton buttonType="secondary" scale="small" onClick={onAdd}>
-                    <Plus className="size-4" />
-                    {t('statuses.addStatus')}
-                </MyButton>
-                <p className="text-xs text-neutral-500">{t('statuses.trailNote')}</p>
-            </CardContent>
-        </Card>
+
+                        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                            <label className="flex items-center gap-2 text-xs text-neutral-700">
+                                <span className="font-medium">{t('statuses.kind')}</span>
+                                <select
+                                    className={selectCls}
+                                    value={st.kind}
+                                    disabled={st.is_system}
+                                    onChange={(e) =>
+                                        onUpdate(i, {
+                                            kind: e.target.value as WorkflowStatusKind,
+                                        })
+                                    }
+                                >
+                                    {STATUS_KINDS.map((k) => (
+                                        <option key={k} value={k}>
+                                            {t(`statuses.kinds.${k}`)}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label className="flex min-w-60 flex-1 items-center gap-2 text-xs text-neutral-700">
+                                <span className="shrink-0 font-medium">
+                                    {t('statuses.learnerLabel')}
+                                </span>
+                                <Input
+                                    placeholder={t('statuses.learnerLabelPlaceholder', {
+                                        label: st.label || t('statuses.thisStatus'),
+                                    })}
+                                    value={st.learner_label ?? ''}
+                                    onChange={(e) => onUpdate(i, { learner_label: e.target.value })}
+                                    className="h-8 flex-1"
+                                />
+                            </label>
+                            {!st.is_system && (
+                                <label className="flex items-center gap-2">
+                                    <Switch
+                                        checked={st.enabled !== false}
+                                        onCheckedChange={(v) => onUpdate(i, { enabled: v })}
+                                    />
+                                    <span className="text-xs text-neutral-700">
+                                        {t('statuses.enabled')}
+                                    </span>
+                                </label>
+                            )}
+                        </div>
+                        <p className="text-xs text-neutral-500">
+                            {t(`statuses.kindHint.${st.kind}`)}
+                        </p>
+                    </div>
+                ))}
+            </div>
+            <MyButton buttonType="secondary" scale="small" onClick={onAdd}>
+                <Plus className="size-4" />
+                {t('statuses.addStatus')}
+            </MyButton>
+            <p className="text-xs text-neutral-500">{t('statuses.trailNote')}</p>
+        </SectionCard>
     );
 }
 
@@ -1482,92 +1443,90 @@ function LearnerQueryCard({
 }) {
     const { t } = useTranslation('settingsDoubtManagement');
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('learnerQuery.title')}</CardTitle>
-                <CardDescription>{t('learnerQuery.description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                <div className="flex items-start gap-3">
-                    <Switch
-                        id="learner-query-enabled"
-                        checked={prefs.enabled}
-                        onCheckedChange={(v) => onChange({ enabled: v })}
-                    />
-                    <div>
-                        <Label
-                            htmlFor="learner-query-enabled"
-                            className="cursor-pointer text-sm font-medium text-neutral-800"
-                        >
-                            {t('learnerQuery.enableLabel')}
-                        </Label>
-                        <p className="mt-0.5 text-xs text-neutral-600">
-                            {t('learnerQuery.enableHint')}
-                        </p>
-                    </div>
+        <SectionCard
+            title={t('learnerQuery.title')}
+            description={t('learnerQuery.description')}
+            bodyClassName="space-y-4"
+        >
+            <div className="flex items-start justify-between gap-4">
+                <div>
+                    <Label
+                        htmlFor="learner-query-enabled"
+                        className="cursor-pointer text-sm font-medium text-neutral-800"
+                    >
+                        {t('learnerQuery.enableLabel')}
+                    </Label>
+                    <p className="mt-0.5 text-xs text-neutral-600">
+                        {t('learnerQuery.enableHint')}
+                    </p>
                 </div>
+                <Switch
+                    id="learner-query-enabled"
+                    checked={prefs.enabled}
+                    onCheckedChange={(v) => onChange({ enabled: v })}
+                />
+            </div>
 
-                {prefs.enabled && (
-                    <>
-                        <div className="flex items-start gap-3">
-                            <Switch
-                                id="learner-query-topbar"
-                                checked={prefs.show_topbar_icon}
-                                onCheckedChange={(v) => onChange({ show_topbar_icon: v })}
-                            />
-                            <div>
-                                <Label
-                                    htmlFor="learner-query-topbar"
-                                    className="cursor-pointer text-sm font-medium text-neutral-800"
-                                >
-                                    {t('learnerQuery.topbarLabel')}
-                                </Label>
-                                <p className="mt-0.5 text-xs text-neutral-600">
-                                    {t('learnerQuery.topbarHint')}
-                                </p>
-                            </div>
+            {prefs.enabled && (
+                <>
+                    <div className="flex items-start justify-between gap-4">
+                        <div>
+                            <Label
+                                htmlFor="learner-query-topbar"
+                                className="cursor-pointer text-sm font-medium text-neutral-800"
+                            >
+                                {t('learnerQuery.topbarLabel')}
+                            </Label>
+                            <p className="mt-0.5 text-xs text-neutral-600">
+                                {t('learnerQuery.topbarHint')}
+                            </p>
                         </div>
+                        <Switch
+                            id="learner-query-topbar"
+                            checked={prefs.show_topbar_icon}
+                            onCheckedChange={(v) => onChange({ show_topbar_icon: v })}
+                        />
+                    </div>
 
-                        <div className="flex items-start gap-3">
-                            <Switch
-                                id="learner-query-dashboard"
-                                checked={prefs.show_dashboard_card}
-                                onCheckedChange={(v) => onChange({ show_dashboard_card: v })}
-                            />
-                            <div>
-                                <Label
-                                    htmlFor="learner-query-dashboard"
-                                    className="cursor-pointer text-sm font-medium text-neutral-800"
-                                >
-                                    {t('learnerQuery.dashboardLabel')}
-                                </Label>
-                                <p className="mt-0.5 text-xs text-neutral-600">
-                                    {t('learnerQuery.dashboardHint')}
-                                </p>
-                            </div>
+                    <div className="flex items-start justify-between gap-4">
+                        <div>
+                            <Label
+                                htmlFor="learner-query-dashboard"
+                                className="cursor-pointer text-sm font-medium text-neutral-800"
+                            >
+                                {t('learnerQuery.dashboardLabel')}
+                            </Label>
+                            <p className="mt-0.5 text-xs text-neutral-600">
+                                {t('learnerQuery.dashboardHint')}
+                            </p>
                         </div>
+                        <Switch
+                            id="learner-query-dashboard"
+                            checked={prefs.show_dashboard_card}
+                            onCheckedChange={(v) => onChange({ show_dashboard_card: v })}
+                        />
+                    </div>
 
-                        <div className="flex items-start gap-3">
-                            <Switch
-                                id="learner-query-guest"
-                                checked={prefs.allow_guest}
-                                onCheckedChange={(v) => onChange({ allow_guest: v })}
-                            />
-                            <div>
-                                <Label
-                                    htmlFor="learner-query-guest"
-                                    className="cursor-pointer text-sm font-medium text-neutral-800"
-                                >
-                                    {t('learnerQuery.guestLabel')}
-                                </Label>
-                                <p className="mt-0.5 text-xs text-neutral-600">
-                                    {t('learnerQuery.guestHint')}
-                                </p>
-                            </div>
+                    <div className="flex items-start justify-between gap-4">
+                        <div>
+                            <Label
+                                htmlFor="learner-query-guest"
+                                className="cursor-pointer text-sm font-medium text-neutral-800"
+                            >
+                                {t('learnerQuery.guestLabel')}
+                            </Label>
+                            <p className="mt-0.5 text-xs text-neutral-600">
+                                {t('learnerQuery.guestHint')}
+                            </p>
                         </div>
-                    </>
-                )}
-            </CardContent>
-        </Card>
+                        <Switch
+                            id="learner-query-guest"
+                            checked={prefs.allow_guest}
+                            onCheckedChange={(v) => onChange({ allow_guest: v })}
+                        />
+                    </div>
+                </>
+            )}
+        </SectionCard>
     );
 }

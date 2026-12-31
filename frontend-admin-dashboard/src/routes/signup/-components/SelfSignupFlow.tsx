@@ -16,7 +16,6 @@ import { phoneSchema } from '@/lib/phone-validation';
 import { isNative } from '@/native/platform';
 import { INDIAN_GST_STATES } from '@/services/ai-credits/credit-pack-services';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
-import { cn } from '@/lib/utils';
 import { clearPlanBuyIntent, isPaidPlanKey, rememberPlanBuyIntent } from '@/lib/plan-buy-intent';
 import { markWelcomeTutorial } from '@/routes/evalezy/-lib/tutorials';
 import { countryNames, guessCountry, INDIA } from '../-lib/countries';
@@ -35,6 +34,7 @@ import {
     type SignupProductConfig,
     type SignupTokens,
 } from '../-services/self-signup';
+import { Steps, wizardSteps } from '@/components/design-system/steps';
 
 export const MAX_RESENDS = 3;
 export const RESEND_SECONDS = 30;
@@ -288,13 +288,13 @@ const SignupSteps = ({
                                 type="button"
                                 buttonType="secondary"
                                 scale="large"
-                                className="w-full"
+                                className="h-10 px-5 w-full"
                                 onClick={() => startGoogleSignup(context, buyPlan)}
                             >
-                                <GoogleLogo size={18} weight="bold" />
+                                <GoogleLogo size={18} />
                                 {t('signup.google')}
                             </MyButton>
-                            <div className="flex items-center gap-3 text-caption text-neutral-400">
+                            <div className="flex items-center gap-3 text-caption text-neutral-500">
                                 <span className="h-px flex-1 bg-neutral-200" />
                                 {t('signup.orWord')}
                                 <span className="h-px flex-1 bg-neutral-200" />
@@ -315,7 +315,7 @@ const SignupSteps = ({
                             autoComplete="name"
                             input={fullName}
                             onChangeFunction={(e) => setFullName(e.target.value)}
-                            className="w-full sm:w-full"
+                            className="h-10 w-full"
                         />
                         <MyInput
                             label={t('signup.phone')}
@@ -325,7 +325,7 @@ const SignupSteps = ({
                             inputPlaceholder="+91 98765 43210"
                             input={phone}
                             onChangeFunction={(e) => setPhone(e.target.value.replace(/[^\d+\s-]/g, ''))}
-                            className="w-full sm:w-full"
+                            className="h-10 w-full"
                         />
                         <MyInput
                             label={
@@ -338,7 +338,7 @@ const SignupSteps = ({
                             autoComplete="organization"
                             input={instituteName}
                             onChangeFunction={(e) => setInstituteName(e.target.value)}
-                            className="w-full sm:w-full"
+                            className="h-10 w-full"
                         />
                         <MyInput
                             label={t('signup.email')}
@@ -347,13 +347,13 @@ const SignupSteps = ({
                             inputPlaceholder={t('signup.emailPlaceholder')}
                             input={email}
                             onChangeFunction={(e) => setEmail(e.target.value)}
-                            className="w-full sm:w-full"
+                            className="h-10 w-full"
                         />
                         <MyButton
                             type="submit"
                             buttonType="primary"
                             scale="large"
-                            className="w-full"
+                            className="h-10 px-5 w-full"
                             disabled={!startValid || sendCode.isPending}
                         >
                             <EnvelopeSimple size={18} />
@@ -389,13 +389,13 @@ const SignupSteps = ({
                         onChangeFunction={(e) =>
                             setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))
                         }
-                        className="w-full sm:w-full"
+                        className="h-10 w-full"
                     />
                     <MyButton
                         type="submit"
                         buttonType="primary"
                         scale="large"
-                        className="w-full"
+                        className="h-10 px-5 w-full"
                         disabled={otp.trim().length < 4 || checkCode.isPending}
                     >
                         {checkCode.isPending ? t('signup.checking') : t('signup.verify')}
@@ -445,13 +445,13 @@ const SignupSteps = ({
                         inputPlaceholder="+91 98765 43210"
                         input={phone}
                         onChangeFunction={(e) => setPhone(e.target.value.replace(/[^\d+\s-]/g, ''))}
-                        className="w-full sm:w-full"
+                        className="h-10 w-full"
                     />
                     <MyButton
                         type="submit"
                         buttonType="primary"
                         scale="large"
-                        className="w-full"
+                        className="h-10 px-5 w-full"
                         disabled={!phoneValid || sendPhoneCode.isPending}
                     >
                         <WhatsappLogo size={18} />
@@ -485,13 +485,13 @@ const SignupSteps = ({
                         onChangeFunction={(e) =>
                             setPhoneOtp(e.target.value.replace(/\D/g, '').slice(0, 6))
                         }
-                        className="w-full sm:w-full"
+                        className="h-10 w-full"
                     />
                     <MyButton
                         type="submit"
                         buttonType="primary"
                         scale="large"
-                        className="w-full"
+                        className="h-10 px-5 w-full"
                         disabled={phoneOtp.trim().length < 4 || checkPhoneCode.isPending}
                     >
                         {checkPhoneCode.isPending
@@ -548,26 +548,13 @@ const SignupSteps = ({
 /** Choose plan (done) → Create account (here) → Pay, so a buyer expects the payment screen. */
 const BuySteps = () => {
     const { t } = useTranslation('evalezy');
-    const steps = [t('signup.steps.plan'), t('signup.steps.account'), t('signup.steps.pay')];
     return (
-        <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-neutral-500">
-            {steps.map((label, i) => (
-                <li key={label} className="flex items-center gap-2">
-                    <span
-                        className={cn(
-                            'flex size-5 items-center justify-center rounded-full text-caption font-semibold',
-                            i === 0 && 'bg-success-100 text-success-700',
-                            i === 1 && 'bg-primary-500 text-white',
-                            i === 2 && 'bg-neutral-100 text-neutral-500'
-                        )}
-                    >
-                        {i === 0 ? <CheckCircle size={12} weight="bold" /> : i + 1}
-                    </span>
-                    <span className={cn(i === 1 && 'font-semibold text-neutral-800')}>{label}</span>
-                    {i < steps.length - 1 && <span className="text-neutral-300">→</span>}
-                </li>
-            ))}
-        </ol>
+        <Steps
+            steps={wizardSteps(
+                [t('signup.steps.plan'), t('signup.steps.account'), t('signup.steps.pay')],
+                1
+            )}
+        />
     );
 };
 
@@ -591,7 +578,7 @@ export const Shell = ({
             )}
             {buySteps && <BuySteps />}
             <div className="flex flex-col gap-1">
-                <h1 className="text-h3 font-semibold text-neutral-800">{title}</h1>
+                <h2 className="text-h3 font-semibold text-neutral-800">{title}</h2>
                 {subtitle && <p className="text-body text-neutral-500">{subtitle}</p>}
             </div>
             {children}
@@ -731,7 +718,7 @@ const DetailsForm = ({
                             input={field.value ?? ''}
                             onChangeFunction={field.onChange}
                             error={form.formState.errors[name]?.message}
-                            className="w-full sm:w-full"
+                            className="h-10 w-full"
                         />
                     </FormControl>
                 </FormItem>
@@ -755,7 +742,7 @@ const DetailsForm = ({
                         input={email}
                         onChangeFunction={() => undefined}
                         disabled
-                        className="w-full sm:w-full"
+                        className="h-10 w-full"
                     />
                 )}
                 {!startName && textField('fullName', t('signup.fullName'))}
@@ -766,7 +753,7 @@ const DetailsForm = ({
                         input={`+${verifiedPhone}`}
                         onChangeFunction={() => undefined}
                         disabled
-                        className="w-full sm:w-full"
+                        className="h-10 w-full"
                     />
                 ) : (
                     <PhoneInputField
@@ -853,7 +840,7 @@ const DetailsForm = ({
                     type="submit"
                     buttonType="primary"
                     scale="large"
-                    className="w-full"
+                    className="h-10 px-5 w-full"
                     disabled={create.isPending}
                 >
                     {create.isPending

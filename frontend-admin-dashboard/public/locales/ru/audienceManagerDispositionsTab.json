@@ -22,7 +22,7 @@
         "total": "Всего",
         "totalLeads": "Всего лидов",
         "pending": "Ожидают",
-        "totalRowLabel": "ИТОГО",
+        "totalRowLabel": "Итого",
         "emptyStatusesHidden_one": "{{count}} столбец статуса, содержащий только нули, скрыт (в экспорте CSV есть все статусы).",
         "emptyStatusesHidden_few": "{{count}} столбца статусов, содержащих только нули, скрыты (в экспорте CSV есть все статусы).",
         "emptyStatusesHidden_many": "{{count}} столбцов статусов, содержащих только нули, скрыты (в экспорте CSV есть все статусы).",

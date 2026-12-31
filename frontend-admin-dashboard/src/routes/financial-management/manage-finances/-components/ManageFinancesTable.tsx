@@ -1,12 +1,12 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { ColumnDef } from '@tanstack/react-table';
 import { MyTable, TableData } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
-import { Eye, CaretDown, CaretRight, UsersThree } from '@phosphor-icons/react';
+import { Eye, CaretDown, CaretRight } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import {
     FinancalManagementPaginatedResponse,
@@ -22,6 +22,11 @@ import {
     getInstallmentDetailsQueryKey,
 } from '@/services/manage-finances';
 import { useInstituteCentres } from '../-hooks/useInstituteCentres';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { Meter } from '@/components/design-system/meter';
+import { SectionCard } from '@/components/design-system/section-card';
+import { FeeStatusPill, rupees } from '../../pay-installments/-components/parts';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 // ─── Props ──────────────────────────────────────────────────────────────────
 
@@ -36,13 +41,6 @@ interface ManageFinancesTableProps {
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
-const STATUS_STYLES: Record<string, { bg: string; text: string; dot: string }> = {
-    PAID: { bg: 'bg-success-50', text: 'text-success-700', dot: 'bg-success-500' },
-    OVERDUE: { bg: 'bg-danger-50', text: 'text-danger-700', dot: 'bg-danger-500' },
-    PARTIAL: { bg: 'bg-warning-50', text: 'text-warning-700', dot: 'bg-warning-500' },
-    PENDING: { bg: 'bg-neutral-100', text: 'text-neutral-600', dot: 'bg-neutral-400' },
-};
-
 function buildInstallmentStatusColors(
     t: TFunction
 ): Record<string, { bg: string; label: string }> {
@@ -54,21 +52,6 @@ function buildInstallmentStatusColors(
         WAIVED: { bg: 'bg-info-500', label: t('installmentStatus.waived') },
     };
 }
-
-function StatusPill({ status }: { status: string }) {
-    const style = STATUS_STYLES[status] || STATUS_STYLES['PENDING']!;
-    return (
-        <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-caption font-semibold uppercase tracking-wide ${style.bg} ${style.text}`}
-        >
-            <span className={`inline-block h-1.5 w-1.5 rounded-full ${style.dot}`} />
-            {status}
-        </span>
-    );
-}
-
-const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amount);
 
 // ─── Percentage Progress Bar (parent row) ──────────────────────────────────
 
@@ -86,38 +69,22 @@ function PercentageProgressBar({
     const { t } = useTranslation('financialManagementManageFinancesTable');
     if (total <= 0) return <span className="text-neutral-400">—</span>;
 
-    const paidPct = Math.round((paid / total) * 100);
-    const overduePct = Math.round((overdue / total) * 100);
-    const duePct = Math.max(0, 100 - paidPct - overduePct);
+    const share = (part: number) => Math.round((part / total) * 100);
+    const paidPct = share(paid);
 
     return (
-        <div className="flex min-w-24 max-w-44 flex-col gap-1">
-            <div className="flex h-3 w-full overflow-hidden rounded-full bg-neutral-100">
-                {paidPct > 0 && (
-                    <div
-                        className="h-full bg-success-500 transition-all"
-                        style={{ width: `${paidPct}%` }}
-                        title={t('progressBar.paidTooltip', { percent: paidPct })}
-                    />
-                )}
-                {overduePct > 0 && (
-                    <div
-                        className="h-full bg-danger-500 transition-all"
-                        style={{ width: `${overduePct}%` }}
-                        title={t('progressBar.overdueTooltip', { percent: overduePct })}
-                    />
-                )}
-                {duePct > 0 && (
-                    <div
-                        className="h-full bg-warning-400 transition-all"
-                        style={{ width: `${duePct}%` }}
-                        title={t('progressBar.dueTooltip', { percent: duePct })}
-                    />
-                )}
-            </div>
-            <div className="text-caption font-medium text-neutral-500">
-                {t('progressBar.paidLabel', { percent: paidPct })}
-            </div>
+        <div
+            className="flex items-center gap-2"
+            title={[
+                t('progressBar.paidTooltip', { percent: paidPct }),
+                t('progressBar.dueTooltip', { percent: share(due) }),
+                overdue > 0 && t('progressBar.overdueTooltip', { percent: share(overdue) }),
+            ]
+                .filter(Boolean)
+                .join(' · ')}
+        >
+            <Meter value={paidPct} tone="success" className="w-14 shrink-0" />
+            <span className="text-caption tabular-nums text-neutral-600">{paidPct}%</span>
         </div>
     );
 }
@@ -232,7 +199,7 @@ function ExpandedRowContent({ studentId, cpoId }: { studentId: string; cpoId: st
         <div className="px-6 py-3 space-y-2">
             {/* Legend */}
             <div className="mb-1 flex items-center gap-4">
-                <span className="text-caption font-semibold uppercase tracking-wider text-neutral-400">
+                <span className="text-caption font-medium text-neutral-500">
                     {t('legend.installmentStatus')}
                 </span>
                 {Object.entries(statusColors).map(([key, config]) => (
@@ -244,59 +211,59 @@ function ExpandedRowContent({ studentId, cpoId }: { studentId: string; cpoId: st
             </div>
 
             {/* Fee type rows */}
-            <div className="overflow-hidden rounded-lg border border-neutral-200">
-                <table className="w-full text-left text-sm">
-                    <thead>
-                        <tr className="border-b border-neutral-200 bg-neutral-100/80">
-                            <th className="px-4 py-2 text-caption font-semibold uppercase tracking-wider text-neutral-500">
+            <div className="overflow-hidden rounded-xl border border-neutral-200">
+                <Table>
+                    <TableHeader className="bg-neutral-50">
+                        <TableRow>
+                            <TableHead>
                                 {t('expandedRow.columns.feeType')}
-                            </th>
-                            <th className="px-4 py-2 text-caption font-semibold uppercase tracking-wider text-neutral-500">
+                            </TableHead>
+                            <TableHead>
                                 {t('expandedRow.columns.expected')}
-                            </th>
-                            <th className="px-4 py-2 text-caption font-semibold uppercase tracking-wider text-neutral-500">
+                            </TableHead>
+                            <TableHead>
                                 {t('expandedRow.columns.paid')}
-                            </th>
-                            <th className="px-4 py-2 text-caption font-semibold uppercase tracking-wider text-neutral-500">
+                            </TableHead>
+                            <TableHead>
                                 {t('expandedRow.columns.due')}
-                            </th>
-                            <th className="px-4 py-2 text-caption font-semibold uppercase tracking-wider text-neutral-500">
+                            </TableHead>
+                            <TableHead>
                                 {t('expandedRow.columns.overdue')}
-                            </th>
-                            <th className="min-w-36 px-4 py-2 text-caption font-semibold uppercase tracking-wider text-neutral-500">
+                            </TableHead>
+                            <TableHead className="min-w-36">
                                 {t('expandedRow.columns.installments')}
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-neutral-100">
+                            </TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
                         {feeTypeGroups.map((group) => (
-                            <tr key={group.feeTypeName} className="hover:bg-neutral-50/60">
-                                <td className="px-4 py-2 font-semibold text-neutral-800">
+                            <TableRow key={group.feeTypeName}>
+                                <TableCell className="font-semibold">
                                     {group.feeTypeName}
-                                </td>
-                                <td className="px-4 py-2 text-neutral-700">
-                                    {formatCurrency(group.totalExpected)}
-                                </td>
-                                <td className="px-4 py-2 font-semibold text-success-700">
-                                    {formatCurrency(group.totalPaid)}
-                                </td>
-                                <td className="px-4 py-2 font-semibold text-warning-600">
-                                    {group.totalDue > 0 ? formatCurrency(group.totalDue) : '—'}
-                                </td>
-                                <td className="px-4 py-2 font-semibold text-danger-600">
+                                </TableCell>
+                                <TableCell>
+                                    {rupees(group.totalExpected)}
+                                </TableCell>
+                                <TableCell className="font-semibold">
+                                    {rupees(group.totalPaid)}
+                                </TableCell>
+                                <TableCell className="font-semibold">
+                                    {group.totalDue > 0 ? rupees(group.totalDue) : '—'}
+                                </TableCell>
+                                <TableCell className="font-semibold">
                                     {group.totalOverdue > 0
-                                        ? formatCurrency(group.totalOverdue)
+                                        ? rupees(group.totalOverdue)
                                         : '—'}
-                                </td>
-                                <td className="py-2 px-4">
+                                </TableCell>
+                                <TableCell>
                                     <InstallmentProgressBar
                                         statuses={group.installmentStatuses}
                                     />
-                                </td>
-                            </tr>
+                                </TableCell>
+                            </TableRow>
                         ))}
-                    </tbody>
-                </table>
+                    </TableBody>
+                </Table>
             </div>
         </div>
     );
@@ -402,8 +369,8 @@ export function ManageFinancesTable({
                 return (
                     <div
                         className={cn(
-                            'max-w-48 truncate text-sm',
-                            name ? 'text-neutral-700' : 'text-neutral-400'
+                            'line-clamp-2 text-body',
+                            name ? 'text-neutral-800' : 'text-neutral-500'
                         )}
                         title={name || undefined}
                     >
@@ -426,7 +393,9 @@ export function ManageFinancesTable({
                                 e.stopPropagation();
                                 toggleExpand(r.student_id, r.cpo_id);
                             }}
-                            className="p-1 text-neutral-400 transition-colors hover:text-neutral-700"
+                            aria-expanded={expanded}
+                            aria-label={t('expandedRow.columns.installments')}
+                            className="rounded-md p-1 text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900"
                         >
                             {expanded ? (
                                 <CaretDown size={14} weight="bold" />
@@ -436,7 +405,7 @@ export function ManageFinancesTable({
                         </button>
                     );
                 },
-                size: 32,
+                size: 36,
             },
             {
                 id: 'student',
@@ -446,16 +415,16 @@ export function ManageFinancesTable({
                     const r = row.original;
                     return (
                         <div className="min-w-36 space-y-0.5">
-                            <div className="font-semibold text-neutral-800">
+                            <div className="font-medium text-neutral-900">
                                 {r.student_name || '—'}
                             </div>
                             {r.phone && (
-                                <div className="text-caption text-neutral-400">{r.phone}</div>
+                                <div className="text-caption text-neutral-600">{r.phone}</div>
                             )}
                         </div>
                     );
                 },
-                size: 140,
+                size: 150,
             },
             {
                 id: 'package',
@@ -469,45 +438,48 @@ export function ManageFinancesTable({
                     const names = ids.map((id) => getPackageName(id));
                     const display = names.length > 0 ? names.join(', ') : '—';
                     return (
-                        <div className="max-w-48 truncate text-sm text-neutral-700" title={display}>
+                        <div className="line-clamp-2 text-body text-neutral-800" title={display}>
                             {display}
                         </div>
                     );
                 },
-                size: 115,
+                size: 150,
             },
             {
                 id: 'cpoName',
                 header: t('columns.cpoName'),
                 accessorFn: (row) => row.cpo_name || '',
                 cell: ({ row }) => (
-                    <div className="text-sm font-medium text-neutral-700">
+                    <div
+                        className="line-clamp-2 text-body text-neutral-800"
+                        title={row.original.cpo_name || undefined}
+                    >
                         {row.original.cpo_name || '—'}
                     </div>
                 ),
-                size: 120,
+                size: 150,
             },
             {
                 id: 'totalExpected',
                 header: t('columns.expected'),
                 accessorFn: (row) => row.total_expected_amount ?? 0,
                 cell: ({ row }) => (
-                    <div className="font-semibold text-neutral-800">
-                        {formatCurrency(row.original.total_expected_amount ?? 0)}
+                    <div className="tabular-nums text-neutral-900">
+                        {rupees(row.original.total_expected_amount ?? 0)}
                     </div>
                 ),
-                size: 100,
+                size: 90,
             },
             {
                 id: 'totalPaid',
                 header: t('columns.paid'),
                 accessorFn: (row) => row.total_paid_amount ?? 0,
                 cell: ({ row }) => (
-                    <div className="font-semibold text-success-700">
-                        {formatCurrency(row.original.total_paid_amount ?? 0)}
+                    <div className="tabular-nums text-neutral-900">
+                        {rupees(row.original.total_paid_amount ?? 0)}
                     </div>
                 ),
-                size: 100,
+                size: 90,
             },
             {
                 id: 'dueAmount',
@@ -517,13 +489,13 @@ export function ManageFinancesTable({
                     const due = row.original.due_amount ?? 0;
                     return (
                         <div
-                            className={`font-semibold ${due > 0 ? 'text-warning-600' : 'text-neutral-400'}`}
+                            className={cn('tabular-nums', due > 0 ? 'text-neutral-900' : 'text-neutral-500')}
                         >
-                            {formatCurrency(due)}
+                            {rupees(due)}
                         </div>
                     );
                 },
-                size: 100,
+                size: 90,
             },
             {
                 id: 'overdueAmount',
@@ -533,20 +505,23 @@ export function ManageFinancesTable({
                     const od = row.original.overdue_amount ?? 0;
                     return (
                         <div
-                            className={`font-semibold ${od > 0 ? 'text-danger-600' : 'text-neutral-400'}`}
+                            className={cn(
+                                'tabular-nums',
+                                od > 0 ? 'font-medium text-danger-600' : 'text-neutral-500'
+                            )}
                         >
-                            {formatCurrency(od)}
+                            {rupees(od)}
                         </div>
                     );
                 },
-                size: 100,
+                size: 80,
             },
             {
                 id: 'status',
                 header: t('columns.status'),
                 accessorFn: (row) => row.status || '',
-                cell: ({ row }) => <StatusPill status={row.original.status} />,
-                size: 100,
+                cell: ({ row }) => <FeeStatusPill status={row.original.status} />,
+                size: 90,
             },
             {
                 id: 'progress',
@@ -569,7 +544,7 @@ export function ManageFinancesTable({
                         />
                     );
                 },
-                size: 125,
+                size: 110,
             },
             {
                 id: 'actions',
@@ -586,13 +561,14 @@ export function ManageFinancesTable({
                                 cpoName: r.cpo_name,
                             });
                         }}
-                        className="rounded-full p-1.5 text-neutral-400 transition-all hover:bg-primary-50 hover:text-primary-600"
+                        className="rounded-md p-1.5 text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900"
                         title={t('actions.viewInstallments')}
+                        aria-label={t('actions.viewInstallments')}
                     >
-                        <Eye size={18} weight="duotone" />
+                        <Eye size={18} />
                     </button>
                 ),
-                size: 50,
+                size: 44,
             },
         ];
         if (!hasCentres) return all;
@@ -624,7 +600,7 @@ export function ManageFinancesTable({
 
     if (isLoading) {
         return (
-            <div className="flex h-48 items-center justify-center font-semibold tracking-wide text-neutral-500">
+            <div className="flex h-48 items-center justify-center">
                 <DashboardLoader />
             </div>
         );
@@ -632,40 +608,28 @@ export function ManageFinancesTable({
 
     if (error) {
         return (
-            <div className="rounded-xl border border-danger-200 bg-danger-50 p-8 text-center shadow-sm">
-                <p className="font-semibold text-danger-700">{t('error.title')}</p>
-                <p className="mt-2 text-sm text-danger-600">
-                    {error instanceof Error ? error.message : t('error.genericMessage')}
-                </p>
-            </div>
+            <ErrorState
+                title={t('error.title')}
+                message={error instanceof Error ? error.message : t('error.genericMessage')}
+            />
         );
     }
 
     if (!tableData) return null;
 
     if (tableData.content.length === 0) {
-        return (
-            <div className="rounded-xl border border-neutral-200 bg-white p-12 text-center shadow-sm">
-                <p className="text-lg font-semibold text-neutral-600">{t('empty.title')}</p>
-                <p className="mt-2 text-sm text-neutral-400">{t('empty.subtitle')}</p>
-            </div>
-        );
+        return <EmptyState title={t('empty.title')} description={t('empty.subtitle')} />;
     }
 
     return (
         <>
             <div className="space-y-4">
                 {/* Table Card */}
-                <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
-                    <div className="flex flex-wrap items-center gap-2 border-b border-neutral-100 px-5 py-3">
-                        <UsersThree size={16} className="text-neutral-500" />
-                        <h3 className="text-subtitle font-semibold text-neutral-800">
-                            {t('redesign.rosterTitle')}
-                        </h3>
-                        <span className="text-caption text-neutral-500">
-                            {t('redesign.rosterHint')}
-                        </span>
-                    </div>
+                <SectionCard
+                    title={t('redesign.rosterTitle')}
+                    description={t('rosterHint')}
+                    flush
+                >
                     <MyTable
                         data={tableData}
                         columns={columns}
@@ -682,32 +646,15 @@ export function ManageFinancesTable({
                         }}
                         renderExpandedRow={renderExpandedRow}
                     />
-                </div>
+                </SectionCard>
 
-                {/* Pagination */}
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white px-5 py-3 shadow-sm">
-                    <div className="text-sm font-medium text-neutral-500">
-                        <Trans
-                            i18nKey="pagination.showingRange"
-                            ns="financialManagementManageFinancesTable"
-                            count={tableData.total_elements}
-                            values={{
-                                start: tableData.page_no * tableData.page_size + 1,
-                                end: Math.min(
-                                    (tableData.page_no + 1) * tableData.page_size,
-                                    tableData.total_elements
-                                ),
-                                count: tableData.total_elements,
-                            }}
-                            components={{ b: <span className="font-semibold text-neutral-800" /> }}
-                        />
-                    </div>
-                    <MyPagination
-                        currentPage={currentPage}
-                        totalPages={tableData.total_pages}
-                        onPageChange={onPageChange}
-                    />
-                </div>
+                <MyPagination
+                    currentPage={currentPage}
+                    totalPages={tableData.total_pages}
+                    onPageChange={onPageChange}
+                    totalElements={tableData.total_elements}
+                    pageSize={tableData.page_size}
+                />
             </div>
 
             {/* Installment Details Popup (eye button only) */}

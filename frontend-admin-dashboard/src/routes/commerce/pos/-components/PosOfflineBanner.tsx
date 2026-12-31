@@ -11,7 +11,7 @@ export function PosOfflineBanner({ online }: { online: boolean }) {
             data-testid="pos-offline"
             className="flex items-center gap-2 border-b border-warning-200 bg-warning-50 px-4 py-2 text-body text-warning-600"
         >
-            <WifiSlash size={20} weight="bold" className="shrink-0" />
+            <WifiSlash size={20} className="shrink-0" />
             <span>{t('pos.offline')}</span>
         </div>
     );

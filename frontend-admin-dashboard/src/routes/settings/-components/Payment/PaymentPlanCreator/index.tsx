@@ -9,7 +9,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { CreditCard } from '@phosphor-icons/react';
 import { SubscriptionPlanPreview } from '../SubscriptionPlanPreview';
 import { DonationPlanPreview } from '../DonationPlanPreview';
 import { PaymentPlanEditor } from '../PaymentPlanEditor';
@@ -472,7 +471,6 @@ export const PaymentPlanCreator: React.FC<PaymentPlanCreatorProps> = ({
                 <DialogContent className="max-h-[90vh] w-full max-w-4xl overflow-y-auto">{/* design-lint-ignore: vh-based dialog height matches MyDialog primitive */}
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
-                            <CreditCard className="size-5" />
                             {t('dialog.editTitle')}
                         </DialogTitle>
                     </DialogHeader>
@@ -507,7 +505,6 @@ export const PaymentPlanCreator: React.FC<PaymentPlanCreatorProps> = ({
                 <div>
                     <div className="flex items-center justify-between">
                         <DialogTitle className="flex items-center gap-2">
-                            <CreditCard className="size-5" />
                             {t('dialog.createTitle')}
                         </DialogTitle>
                     </div>
@@ -550,7 +547,6 @@ export const PaymentPlanCreator: React.FC<PaymentPlanCreatorProps> = ({
                                     <div className="mb-4">
                                         <Label
                                             htmlFor="planCurrency"
-                                            className="text-sm font-medium"
                                         >
                                             {t('step2.planCurrencyLabel')}
                                         </Label>
@@ -560,7 +556,7 @@ export const PaymentPlanCreator: React.FC<PaymentPlanCreatorProps> = ({
                                                 setPlanData({ ...planData, currency: value })
                                             }
                                         >
-                                            <SelectTrigger className="mt-1">
+                                            <SelectTrigger aria-label={t('step2.planCurrencyLabel')} className="mt-1">
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>

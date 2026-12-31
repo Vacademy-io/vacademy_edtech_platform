@@ -12,11 +12,11 @@
  * channel partner that isn't assigned to them.
  */
 import type { ReactNode } from 'react';
-import { Buildings } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { isSubOrgModuleDenied } from '@/lib/display-settings/sub-org-module';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 export function SubOrgModuleGate({ children }: { children: ReactNode }) {
     const { t } = useTranslation('manageCustomTeamsSubOrgModuleGate');
@@ -28,14 +28,6 @@ export function SubOrgModuleGate({ children }: { children: ReactNode }) {
     if (!isSubOrgModuleDenied()) return <>{children}</>;
 
     return (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-10 text-center">
-            <Buildings className="size-8 text-neutral-400" />
-            <div>
-                <p className="text-subtitle font-semibold text-neutral-700">
-                    {t('notEnabled', { term })}
-                </p>
-                <p className="text-caption text-neutral-500">{t('notEnabledHint', { term })}</p>
-            </div>
-        </div>
+        <EmptyState title={t('notEnabled', { term })} description={t('notEnabledHint', { term })} />
     );
 }

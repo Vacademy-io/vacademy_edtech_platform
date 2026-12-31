@@ -260,7 +260,7 @@ const getSlideTypeInfo = (sourceType: string | null | undefined) => {
     switch (safeType) {
         case 'HTML_VIDEO':
             return {
-                icon: <VideoCamera size={14} className="shrink-0 text-purple-600" />,
+                icon: <VideoCamera size={14} className="shrink-0 text-neutral-500" />,
                 name: tSlideType('aiContent'),
             };
         case 'VIDEO':
@@ -355,7 +355,7 @@ const getSlideTypeInfo = (sourceType: string | null | undefined) => {
 
 // Single compact metric in the course meta strip.
 const MetaChip = ({ icon, children }: { icon?: React.ReactNode; children: React.ReactNode }) => (
-    <span className="inline-flex items-center gap-1.5 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-700">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
         {icon}
         {children}
     </span>
@@ -415,7 +415,7 @@ const AdvancedIdsMenu = ({ items }: { items: AdvancedIdItem[] }) => {
                     scale="small"
                     aria-label={t('advancedIds.moreOptions')}
                 >
-                    <DotsThree size={18} weight="bold" />
+                    <DotsThree size={18} />
                 </MyButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-80">
@@ -433,7 +433,7 @@ const AdvancedIdsMenu = ({ items }: { items: AdvancedIdItem[] }) => {
                         className="flex cursor-pointer items-start gap-2"
                     >
                         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                            <span className="text-[11px] font-medium uppercase tracking-wide text-gray-500">
+                            <span className="text-caption font-medium text-gray-500">
                                 {item.label}
                             </span>
                             <span className="truncate font-mono text-xs text-gray-800">
@@ -1577,7 +1577,7 @@ export const CourseDetailsPage = () => {
     }
 
     return (
-        <div className="z-0 flex min-h-screen flex-col bg-gray-50">
+        <div className="z-0 flex flex-col">
             {/* Restriction Banner */}
             {shouldShowRestriction && (
                 <div className="border-b border-orange-200 bg-orange-50 px-4 py-3">
@@ -1639,7 +1639,7 @@ export const CourseDetailsPage = () => {
                                                 ?.tags?.map((tag, index) => (
                                                     <span
                                                         key={index}
-                                                        className="rounded-md border border-gray-200 bg-gray-50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-700 shadow-sm sm:text-xs"
+                                                        className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium capitalize text-neutral-700 sm:text-xs"
                                                     >
                                                         {tag}
                                                     </span>
@@ -1647,7 +1647,7 @@ export const CourseDetailsPage = () => {
                                         </div>
                                     )}
 
-                                    <h1 className="text-xl font-bold leading-tight tracking-tight text-gray-900 sm:text-2xl lg:text-3xl">
+                                    <h1 className="text-xl font-semibold leading-tight text-gray-900 sm:text-2xl lg:text-3xl">
                                         {form.getValues('courseData')?.title}
                                     </h1>
 
@@ -2000,7 +2000,7 @@ export const CourseDetailsPage = () => {
                                             )
                                         ) : (
                                             <div className="flex flex-col gap-1">
-                                                <label className="text-xs font-medium text-gray-700">
+                                                <label className="text-caption font-medium text-neutral-600">
                                                     {getTerminology(
                                                         ContentTerms.Level,
                                                         SystemTerms.Level
@@ -2039,7 +2039,7 @@ export const CourseDetailsPage = () => {
                                          */}
                                         {shouldShowBatchDropdown && (
                                             <div className="flex flex-col gap-1">
-                                                <label className="text-xs font-medium text-gray-700">
+                                                <label className="text-caption font-medium text-neutral-600">
                                                     {t('courseDetails:batchSubgroup')}
                                                 </label>
                                                 <Select
@@ -2052,7 +2052,7 @@ export const CourseDetailsPage = () => {
                                                         batchOptions.length === 0
                                                     }
                                                 >
-                                                    <SelectTrigger className="h-8 w-full rounded-md text-sm sm:w-56 lg:w-60">
+                                                    <SelectTrigger aria-label={t('courseDetails:batchSubgroup')} className="h-8 w-full rounded-md text-sm sm:w-56 lg:w-60">
                                                         <SelectValue
                                                             placeholder={t(
                                                                 'courseDetails:selectBatch'
@@ -2228,7 +2228,7 @@ export const CourseDetailsPage = () => {
                             >
                                 <AccordionItem
                                     value="course-highlights"
-                                    className="rounded-md border border-b-0 border-neutral-200 bg-white shadow-sm"
+                                    className="rounded-md border border-b-0 border-neutral-200 bg-white"
                                 >
                                     <AccordionTrigger className="px-3 text-base font-semibold text-gray-900 lg:px-4">
                                         {t('courseDetails:courseHighlights', {
@@ -2246,8 +2246,8 @@ export const CourseDetailsPage = () => {
                                             {htmlHasRenderableContent(
                                                 form.getValues('courseData').whatYoullLearn
                                             ) && (
-                                                <div className="rounded-md border-l-4 border-emerald-400 bg-white p-3 shadow-sm">
-                                                    <h2 className="mb-2 text-lg font-semibold text-gray-900 lg:mb-3">
+                                                <div className="rounded-lg border border-neutral-200 bg-card p-4">
+                                                    <h2 className="mb-2 lg:mb-3 text-title text-neutral-900">
                                                         {t('courseDetails:whatYoullLearn')}
                                                     </h2>
                                                     <div className="rounded-md">
@@ -2282,8 +2282,8 @@ export const CourseDetailsPage = () => {
                                             {htmlHasRenderableContent(
                                                 form.getValues('courseData').aboutTheCourse
                                             ) && (
-                                                <div className="rounded-md border-l-4 border-blue-400 bg-white p-3 shadow-sm">
-                                                    <h2 className="mb-2 text-lg font-semibold text-gray-900 lg:mb-3">
+                                                <div className="rounded-lg border border-neutral-200 bg-card p-4">
+                                                    <h2 className="mb-2 lg:mb-3 text-title text-neutral-900">
                                                         {t('courseDetails:aboutThis', {
                                                             course: getTerminology(
                                                                 ContentTerms.Course,
@@ -2328,8 +2328,8 @@ export const CourseDetailsPage = () => {
                                             {htmlHasRenderableContent(
                                                 form.getValues('courseData').whoShouldLearn
                                             ) && (
-                                                <div className="rounded-md border-l-4 border-purple-400 bg-white p-3 shadow-sm">
-                                                    <h2 className="mb-2 text-lg font-semibold text-gray-900 lg:mb-3">
+                                                <div className="rounded-lg border border-neutral-200 bg-card p-4">
+                                                    <h2 className="mb-2 lg:mb-3 text-title text-neutral-900">
                                                         {t('courseDetails:whoShouldJoin')}
                                                     </h2>
                                                     <div className="rounded-md">
@@ -2364,8 +2364,8 @@ export const CourseDetailsPage = () => {
                                             {instructors &&
                                                 instructors.length > 0 &&
                                                 isAdminOrTeacher && (
-                                                    <div className="flex flex-col gap-2 rounded-md border-l-4 border-orange-400 bg-white p-3 shadow-sm">
-                                                        <h2 className="text-lg font-semibold text-gray-900">
+                                                    <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 bg-card p-4">
+                                                        <h2 className="text-title text-neutral-900">
                                                             {t('courseDetails:authors')}
                                                         </h2>
                                                         {loadingInstructors ? (
@@ -2402,14 +2402,14 @@ export const CourseDetailsPage = () => {
                                                                                         }
                                                                                     />
                                                                                 ) : (
-                                                                                    <AvatarFallback className="bg-primary-500 text-xs font-medium text-white">
+                                                                                    <AvatarFallback className="bg-primary-500 text-xs font-medium text-primary-foreground">
                                                                                         {getInitials(
                                                                                             instructor.email
                                                                                         )}
                                                                                     </AvatarFallback>
                                                                                 )}
                                                                             </Avatar>
-                                                                            <h3 className="text-sm font-medium text-gray-800">
+                                                                            <h3 className="text-body font-semibold text-neutral-900">
                                                                                 {instructor.name}
                                                                             </h3>
                                                                         </div>
@@ -2441,7 +2441,7 @@ export const CourseDetailsPage = () => {
                             />
                         )}
                         {dripConditionsEnabled && (
-                            <div className="rounded-md border border-gray-200 bg-white p-3 shadow-sm lg:p-4">
+                            <div className="rounded-md border border-gray-200 bg-white p-3 lg:p-4">
                                 <PackageDripConditionsCard
                                     packageId={searchParams.courseId || ''}
                                     packageName={

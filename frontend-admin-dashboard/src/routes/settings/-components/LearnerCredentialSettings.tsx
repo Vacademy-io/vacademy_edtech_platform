@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { TemplateSelector } from '@/components/templates';
 import { MessageTemplate } from '@/types/message-template-types';
@@ -15,6 +14,8 @@ import {
     clearCredentialTemplateConfig,
     type CredentialChannel,
 } from '@/services/student-list-section/updateStudentCredentials';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
 
 /**
  * Picks the template used whenever a learner is sent their portal credentials —
@@ -127,17 +128,19 @@ export default function LearnerCredentialSettings() {
     const { t } = useTranslation('settingsLearnerCredential');
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('title')}</CardTitle>
-                <CardDescription>
-                    {t('description.intro')} <code>{'{{user_name}}'}</code>,{' '}
-                    <code>{'{{user_password}}'}</code>, <code>{'{{user_full_name}}'}</code>,{' '}
-                    <code>{'{{portal_url}}'}</code> {t('description.and')}{' '}
-                    <code>{'{{institute_name}}'}</code>.
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-6">
+        <div className="flex flex-col gap-6">
+            <PageHeader
+                title={t('title')}
+                description={
+                    <>
+                        {t('description.intro')} <code>{'{{user_name}}'}</code>,{' '}
+                        <code>{'{{user_password}}'}</code>, <code>{'{{user_full_name}}'}</code>,{' '}
+                        <code>{'{{portal_url}}'}</code> {t('description.and')}{' '}
+                        <code>{'{{institute_name}}'}</code>.
+                    </>
+                }
+            />
+            <SectionCard bodyClassName="flex flex-col gap-6">
                 <CredentialTemplateChannel
                     channel="EMAIL"
                     label={t('channels.email.label')}
@@ -148,7 +151,7 @@ export default function LearnerCredentialSettings() {
                     label={t('channels.whatsapp.label')}
                     description={t('channels.whatsapp.description')}
                 />
-            </CardContent>
-        </Card>
+            </SectionCard>
+        </div>
     );
 }

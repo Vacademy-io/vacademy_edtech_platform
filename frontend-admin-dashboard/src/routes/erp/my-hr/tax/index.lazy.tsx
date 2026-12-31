@@ -19,7 +19,7 @@ function MyTaxPage() {
     const { setNavHeading } = useNavHeadingStore();
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('title')}</h1>);
+        setNavHeading(t('title'));
     }, [setNavHeading, t]);
 
     return (
@@ -28,7 +28,7 @@ function MyTaxPage() {
                 <title>{t('title')}</title>
                 <meta name="description" content={t('description')} />
             </Helmet>
-            <MyTaxMain />
+            <MyTaxMain title={t('title')} />
         </>
     );
 }

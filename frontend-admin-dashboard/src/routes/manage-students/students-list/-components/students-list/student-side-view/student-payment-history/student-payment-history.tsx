@@ -16,8 +16,6 @@ import { downloadInvoicePdf as downloadNamedInvoicePdf } from '@/services/invoic
 import { InvoicePreviewDialog } from '@/components/common/invoice/invoice-preview-dialog';
 import type { InvoiceDTO, UserAccountSummaryDTO, UserAccountLedgerEntryDTO } from '@/services/invoice-service';
 import {
-    FileText,
-    Wallet,
     Plus,
     DownloadSimple,
     Eye,
@@ -25,10 +23,8 @@ import {
     CaretDown,
     CaretLeft,
     CaretRight,
-    Receipt,
     Copy,
     Check,
-    ClockCounterClockwise,
     ArrowCircleUp,
     ArrowCircleDown,
     XCircle,
@@ -84,17 +80,17 @@ import { getCurrencySymbol } from '@/constants/currencies';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { fallbackCurrency } from '@/utils/institute-currency';
+import { actionName } from '@/lib/action-names';
+import { codeToWords, formatDate as writeDate } from '@/lib/formatters';
+import { StatStrip, Stat } from '@/components/design-system/stat-strip';
+import { StatusPill, type StatusTone } from '@/components/design-system/status-chips';
 
 const INVOICES_PER_PAGE = 10;
 
 function formatDate(dateStr: string | null | undefined): string {
     if (!dateStr) return '—';
     try {
-        return new Date(dateStr).toLocaleDateString('en-IN', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-        });
+        return writeDate(dateStr);
     } catch {
         return dateStr;
     }
@@ -160,26 +156,29 @@ function buildInvoiceStatusLabels(t: TFunction): Record<string, string> {
     };
 }
 
+const INVOICE_STATUS_TONE: Record<string, StatusTone> = {
+    GENERATED: 'neutral',
+    SENT: 'info',
+    VIEWED: 'info',
+    PENDING_PAYMENT: 'warning',
+    PAID: 'success',
+    REJECTED: 'danger',
+};
+
+/** PENDING_PAYMENT becomes "Pending payment". */
+const sentenceCase = (code: string) => {
+    const words = code.replace(/_/g, ' ').toLowerCase();
+    return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
 function getStatusBadge(status: string, label: string) {
-    const styles: Record<string, string> = {
-        GENERATED: 'bg-blue-50 text-blue-700 border-blue-200',
-        SENT: 'bg-green-50 text-green-700 border-green-200',
-        VIEWED: 'bg-amber-50 text-amber-700 border-amber-200',
-        PENDING_PAYMENT: 'bg-warning-50 text-warning-700 border-warning-200',
-        PAID: 'bg-success-50 text-success-700 border-success-200',
-        REJECTED: 'bg-danger-50 text-danger-700 border-danger-200',
-    };
-    return (
-        <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${styles[status] || 'bg-gray-50 text-gray-600 border-gray-200'}`}>
-            {label}
-        </span>
-    );
+    return <StatusPill tone={INVOICE_STATUS_TONE[status] ?? 'neutral'}>{label}</StatusPill>;
 }
 
 /**
  * Read-only Fee Plan headline card — mirrors PaymentSection in the design
- * handoff: plan name + installment count on the left, "Outstanding" eyebrow
- * + danger-toned amount on the right, success-toned paid/net progress bar
+ * handoff: plan name + installment count on the left, the outstanding amount on
+ * the right, success-toned paid/net progress bar
  * along the bottom. One card per CPO UserPlan so multi-plan learners keep
  * plan identity (matches the per-plan card pattern in CpoInstallmentsEditor).
  */
@@ -190,10 +189,10 @@ const FeePlanSummaryCard = ({ summary }: { summary: CpoUserPlanSummary }) => {
     const pct = net > 0 ? Math.round((paid / net) * 100) : 0;
     const planLabel = summary.cpo_name || summary.payment_option_name || t('feePlan.planLabelFallback');
     return (
-        <ProfileSectionCard icon={Wallet} heading={t('feePlan.heading')}>
+        <ProfileSectionCard heading={t('feePlan.heading')}>
             <div className="flex flex-wrap items-center gap-4">
                 <div className="min-w-0 flex-1">
-                    <div className="text-subtitle font-bold text-card-foreground">
+                    <div className="text-subtitle font-semibold text-card-foreground">
                         {planLabel} · {t('feePlan.installments', { count: summary.installment_count })}
                     </div>
                     <div className="mt-0.5 text-caption text-muted-foreground">
@@ -204,10 +203,10 @@ const FeePlanSummaryCard = ({ summary }: { summary: CpoUserPlanSummary }) => {
                     </div>
                 </div>
                 <div className="text-right">
-                    <div className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="text-caption font-medium text-muted-foreground">
                         {t('feePlan.outstanding')}
                     </div>
-                    <div className="text-h2 font-bold leading-tight text-danger-600">
+                    <div className="text-h3 tabular-nums text-neutral-900">
                         {formatCurrency(summary.outstanding_total ?? 0, summary.currency ?? undefined)}
                     </div>
                 </div>
@@ -219,26 +218,21 @@ const FeePlanSummaryCard = ({ summary }: { summary: CpoUserPlanSummary }) => {
     );
 };
 
-/** Account summary grid — shows total accrued, paid and balance from the ledger. */
+/** Total accrued, paid and still due, from the ledger. */
 const AccountSummaryGrid = ({ summary }: { summary: UserAccountSummaryDTO }) => {
     const { t } = useTranslation('manageStudentsPaymentHistory');
     const sym = symbolFor(summary.currency);
     const fmt = (v: number) => `${sym}${formatAmount(v, summary.currency, 0)}`;
     return (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {[
-                { label: t('accountSummary.totalAccrued'), value: fmt(summary.total_accrued), tone: 'neutral' },
-                { label: t('accountSummary.totalPaid'), value: fmt(summary.total_paid), tone: 'success' },
-                { label: t('accountSummary.due'), value: fmt(summary.balance), tone: summary.balance > 0 ? 'danger' : 'neutral' },
-            ].map(({ label, value, tone }) => (
-                <div key={label} className="rounded-lg border border-neutral-200 bg-white p-3">
-                    <p className="text-2xs uppercase tracking-wider text-muted-foreground">{label}</p>
-                    <p className={`mt-0.5 text-sm font-bold ${tone === 'danger' ? 'text-danger-600' : tone === 'success' ? 'text-success-600' : 'text-neutral-900'}`}>
-                        {value}
-                    </p>
-                </div>
-            ))}
-        </div>
+        <StatStrip compact columns={3}>
+            <Stat label={t('accountSummary.totalAccrued')} value={fmt(summary.total_accrued)} />
+            <Stat label={t('accountSummary.totalPaid')} value={fmt(summary.total_paid)} />
+            <Stat
+                label={t('accountSummary.due')}
+                value={fmt(summary.balance)}
+                tone={summary.balance > 0 ? 'danger' : 'neutral'}
+            />
+        </StatStrip>
     );
 };
 
@@ -305,7 +299,7 @@ const StudentMarkPaidDialog = ({
                         <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('markPaidDialog.notesPlaceholder')} />
                     </div>
                 </div>
-                <DialogFooter className="gap-2">
+                <DialogFooter>
                     <MyButton type="button" buttonType="secondary" scale="small" onClick={() => onOpenChange(false)} disable={mutation.isPending}>
                         {t('markPaidDialog.cancel')}
                     </MyButton>
@@ -404,7 +398,6 @@ const InvoicesList = ({
     if (invoices.length === 0) {
         return (
             <ProfileEmpty
-                icon={FileText}
                 title={t('invoicesList.emptyTitle')}
                 hint={t('invoicesList.emptyHint')}
             />
@@ -467,14 +460,14 @@ const InvoicesList = ({
                                             >
                                                 {shortInvoiceLabel(inv.invoice_number, inv.id)}
                                             </span>
-                                            <span className="shrink-0">{getStatusBadge(inv.status, statusLabels[inv.status] ?? inv.status)}</span>
+                                            <span className="shrink-0">{getStatusBadge(inv.status, statusLabels[inv.status] ?? sentenceCase(inv.status))}</span>
                                             {/* A proforma is not a tax invoice yet — it holds a
                                                 number from the separate PRO- series and gets a real
                                                 invoice number only once it is paid. Worth calling
                                                 out on the row so admins don't quote it as one. */}
                                             {inv.proforma && (
                                                 <span
-                                                    className="inline-flex shrink-0 items-center rounded-full border border-neutral-300 bg-neutral-50 px-2 py-0.5 text-xs font-medium text-neutral-600"
+                                                    className="inline-flex shrink-0 items-center rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                                     title={t('invoicesList.proformaTitle')}
                                                 >
                                                     {t('invoicesList.proforma')}
@@ -523,7 +516,7 @@ const InvoicesList = ({
                                         <>
                                             <button
                                                 onClick={() => setPreviewTarget(inv)}
-                                                className="inline-flex shrink-0 items-center rounded-md border border-neutral-300 bg-white p-1.5 text-neutral-700 shadow-sm transition-colors hover:bg-neutral-50"
+                                                className="inline-flex shrink-0 items-center rounded-md border border-neutral-300 bg-white p-1.5 text-neutral-700 transition-colors hover:bg-neutral-50"
                                                 title={t('invoicesList.previewTitle')}
                                                 aria-label={t('invoicesList.preview')}
                                             >
@@ -531,7 +524,7 @@ const InvoicesList = ({
                                             </button>
                                             <button
                                                 onClick={() => void handleDownload(inv)}
-                                                className="inline-flex shrink-0 items-center rounded-md border border-neutral-300 bg-white p-1.5 text-neutral-700 shadow-sm transition-colors hover:bg-neutral-50"
+                                                className="inline-flex shrink-0 items-center rounded-md border border-neutral-300 bg-white p-1.5 text-neutral-700 transition-colors hover:bg-neutral-50"
                                                 title={t('invoicesList.downloadTitle')}
                                                 aria-label={t('invoicesList.download')}
                                             >
@@ -570,13 +563,13 @@ const InvoicesList = ({
                                             </span>
                                             {inv.source && (() => {
                                                 const srcMeta: Record<string, { label: string; cls: string }> = {
-                                                    ADMIN_MANUAL: { label: t('invoicesList.sourceAdminInvoice'), cls: 'bg-purple-50 text-purple-700 border-purple-200' },
-                                                    USER_PLAN: { label: t('invoicesList.sourceSubscription'), cls: 'bg-blue-50 text-blue-700 border-blue-200' },
-                                                    STUDENT_FEE_PAYMENT: { label: t('invoicesList.sourceFeePayment'), cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+                                                    ADMIN_MANUAL: { label: t('invoicesList.sourceAdminInvoice'), cls: 'bg-neutral-100 text-neutral-700 border-neutral-200' },
+                                                    USER_PLAN: { label: t('invoicesList.sourceSubscription'), cls: 'bg-neutral-100 text-neutral-700 border-neutral-200' },
+                                                    STUDENT_FEE_PAYMENT: { label: t('invoicesList.sourceFeePayment'), cls: 'bg-neutral-100 text-neutral-700 border-neutral-200' },
                                                 };
-                                                const m = srcMeta[inv.source] || { label: inv.source.replace(/_/g, ' '), cls: 'bg-gray-50 text-gray-600 border-gray-200' };
+                                                const m = srcMeta[inv.source] || { label: inv.source.replace(/_/g, ' '), cls: 'bg-neutral-100 text-neutral-700 border-gray-200' };
                                                 return (
-                                                    <span className={`inline-flex shrink-0 items-center rounded border px-1.5 py-0.5 text-2xs font-medium ${m.cls}`}>
+                                                    <span className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-caption font-medium ${m.cls}`}>
                                                         {m.label}
                                                     </span>
                                                 );
@@ -599,7 +592,7 @@ const InvoicesList = ({
                                             const longReason = reason.length > REASON_PREVIEW_CHARS;
                                             const showFullReason = expandedReasons.has(inv.id);
                                             return (
-                                                <div className="rounded border border-success-200 bg-success-50 px-2 py-1.5 text-success-800">
+                                                <div className="rounded border border-success-200 bg-success-50 px-2 py-1.5 text-success-700">
                                                     <div className="font-medium">
                                                         {label} −{formatCurrency(inv.discount_amount, inv.currency)}
                                                     </div>
@@ -643,7 +636,7 @@ const InvoicesList = ({
                                                 {paymentLink && (
                                                     <button
                                                         onClick={() => handleCopyLink(inv.id, paymentLink)}
-                                                        className="inline-flex items-center gap-1 rounded border border-neutral-300 bg-white px-2 py-1 text-2xs uppercase tracking-wide text-neutral-600 hover:bg-neutral-50"
+                                                        className="inline-flex items-center gap-1 rounded border border-neutral-300 bg-white px-2 py-1 text-2xs text-neutral-600 hover:bg-neutral-50"
                                                         title={t('invoicesList.copyPaymentLinkTitle')}
                                                     >
                                                         {copiedId === inv.id ? (
@@ -656,7 +649,7 @@ const InvoicesList = ({
                                                 {isAdminManual && isPending && onEdit && (
                                                     <button
                                                         onClick={() => onEdit(inv.id)}
-                                                        className="inline-flex items-center gap-1 rounded border border-neutral-300 bg-white px-2 py-1 text-2xs uppercase tracking-wide text-neutral-600 hover:bg-neutral-50"
+                                                        className="inline-flex items-center gap-1 rounded border border-neutral-300 bg-white px-2 py-1 text-2xs text-neutral-600 hover:bg-neutral-50"
                                                         title={t('invoicesList.editTitle')}
                                                     >
                                                         <PencilSimple className="size-3" />
@@ -666,7 +659,7 @@ const InvoicesList = ({
                                                 {isAdminManual && isPending && (
                                                     <button
                                                         onClick={() => setMarkPaidTarget({ id: inv.id, number: inv.invoice_number || inv.id })}
-                                                        className="inline-flex items-center gap-1 rounded border border-primary-300 bg-primary-50 px-2 py-1 text-2xs uppercase tracking-wide text-primary-700 hover:bg-primary-100"
+                                                        className="inline-flex items-center gap-1 rounded border border-primary-300 bg-primary-50 px-2 py-1 text-2xs text-primary-700 hover:bg-primary-100"
                                                         title={t('invoicesList.markPaidTitle')}
                                                     >
                                                         {t('invoicesList.markPaid')}
@@ -681,7 +674,7 @@ const InvoicesList = ({
                                                             })
                                                         }
                                                         disabled={cancellingId === inv.id}
-                                                        className="inline-flex items-center gap-1 rounded border border-danger-300 bg-danger-50 px-2 py-1 text-2xs uppercase tracking-wide text-danger-700 hover:bg-danger-100 disabled:opacity-50"
+                                                        className="inline-flex items-center gap-1 rounded border border-danger-300 bg-danger-50 px-2 py-1 text-2xs text-danger-700 hover:bg-danger-100 disabled:opacity-50"
                                                         title={t('invoicesList.cancelInvoiceTitle')}
                                                     >
                                                         <XCircle className="size-3" />
@@ -697,7 +690,7 @@ const InvoicesList = ({
                                                                 label: inv.invoice_number || inv.id,
                                                             })
                                                         }
-                                                        className="inline-flex items-center gap-1 rounded border border-danger-300 bg-white px-2 py-1 text-2xs uppercase tracking-wide text-danger-700 hover:bg-danger-50"
+                                                        className="inline-flex items-center gap-1 rounded border border-danger-300 bg-white px-2 py-1 text-2xs text-danger-700 hover:bg-danger-50"
                                                         title={t('permanentDelete.action')}
                                                     >
                                                         <Trash className="size-3" />
@@ -722,14 +715,14 @@ const InvoicesList = ({
                             })}
                         </span>
                         <div className="flex gap-1">
-                            <button
+                            <button title={actionName('previous')}
                                 onClick={() => setPage((p) => Math.max(0, p - 1))}
                                 disabled={page === 0}
                                 className="rounded p-1 text-neutral-500 hover:bg-neutral-200 disabled:opacity-40"
                             >
                                 <CaretLeft className="size-4" />
                             </button>
-                            <button
+                            <button title={actionName('next')}
                                 onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
                                 disabled={page >= totalPages - 1}
                                 className="rounded p-1 text-neutral-500 hover:bg-neutral-200 disabled:opacity-40"
@@ -767,7 +760,7 @@ const InvoicesList = ({
                                 if (cancelTarget) cancelMutation.mutate(cancelTarget.id);
                                 setCancelTarget(null);
                             }}
-                            className="bg-danger-600 hover:bg-danger-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                         >
                             {t('invoicesList.cancelDialog.confirm')}
                         </AlertDialogAction>
@@ -798,18 +791,42 @@ const InvoicesList = ({
  * `event_type` enum values used to look up the entry's meta — they MUST NOT
  * be translated, only the rendered `label` text changes per-locale.
  */
+const PLAIN = 'bg-neutral-100 text-neutral-700';
+
 function buildLedgerEventMeta(
     t: TFunction
 ): Record<string, { label: string; cls: string; isCredit: boolean; neutral?: boolean }> {
     return {
-        DEBIT_ACCRUAL:     { label: t('transactionHistory.event.debitAccrual'),     cls: 'bg-red-50 text-red-700 border-red-200',          isCredit: false },
-        CREDIT_PAYMENT:    { label: t('transactionHistory.event.creditPayment'),    cls: 'bg-green-50 text-green-700 border-green-200',    isCredit: true  },
-        CREDIT_WAIVER:     { label: t('transactionHistory.event.creditWaiver'),     cls: 'bg-blue-50 text-blue-700 border-blue-200',       isCredit: true  },
-        CREDIT_ADJUSTMENT: { label: t('transactionHistory.event.creditAdjustment'), cls: 'bg-amber-50 text-amber-700 border-amber-200',    isCredit: true  },
-        DEBIT_PENALTY:     { label: t('transactionHistory.event.debitPenalty'),     cls: 'bg-orange-50 text-orange-700 border-orange-200', isCredit: false },
-        DEBIT_REVERSAL:    { label: t('transactionHistory.event.debitReversal'),    cls: 'bg-gray-50 text-gray-600 border-gray-200',       isCredit: true, neutral: true },
+        DEBIT_ACCRUAL: { label: t('transactionHistory.event.debitAccrual'), cls: PLAIN, isCredit: false },
+        CREDIT_PAYMENT: {
+            label: t('transactionHistory.event.creditPayment'),
+            cls: 'bg-success-50 text-success-700',
+            isCredit: true,
+        },
+        CREDIT_WAIVER: { label: t('transactionHistory.event.creditWaiver'), cls: PLAIN, isCredit: true },
+        CREDIT_ADJUSTMENT: {
+            label: t('transactionHistory.event.creditAdjustment'),
+            cls: PLAIN,
+            isCredit: true,
+        },
+        DEBIT_PENALTY: {
+            label: t('transactionHistory.event.debitPenalty'),
+            cls: 'bg-warning-50 text-warning-700',
+            isCredit: false,
+        },
+        DEBIT_REVERSAL: {
+            label: t('transactionHistory.event.debitReversal'),
+            cls: PLAIN,
+            isCredit: true,
+            neutral: true,
+        },
         // A payment recorded by mistake and voided: takes it back out of Total Paid.
-        CREDIT_REVERSAL:   { label: t('transactionHistory.event.creditReversal'),   cls: 'bg-gray-50 text-gray-600 border-gray-200',       isCredit: false, neutral: true },
+        CREDIT_REVERSAL: {
+            label: t('transactionHistory.event.creditReversal'),
+            cls: PLAIN,
+            isCredit: false,
+            neutral: true,
+        },
     };
 }
 
@@ -862,8 +879,8 @@ const TransactionHistory = ({
             <ul className="divide-y divide-neutral-100 overflow-hidden rounded-lg border border-neutral-200">
                 {entries.map((entry) => {
                     const meta = ledgerEventMeta[entry.event_type] ?? {
-                        label: entry.event_type,
-                        cls: 'bg-gray-50 text-gray-600 border-gray-200',
+                        label: codeToWords(entry.event_type),
+                        cls: PLAIN,
                         isCredit: false,
                         neutral: false,
                     };
@@ -918,22 +935,22 @@ const TransactionHistory = ({
                         <li key={entry.id} className="flex items-start gap-2.5 px-3 py-2 hover:bg-neutral-50">
                             <span className="mt-0.5 shrink-0">
                                 {meta.isCredit
-                                    ? <ArrowCircleUp className={`size-4 ${meta.neutral ? 'text-neutral-400' : 'text-green-600'}`} weight="duotone" />
-                                    : <ArrowCircleDown className="size-4 text-red-500" weight="duotone" />
+                                    ? <ArrowCircleUp className={`size-4 ${meta.neutral ? 'text-neutral-400' : 'text-success-600'}`} />
+                                    : <ArrowCircleDown className="size-4 text-neutral-400" />
                                 }
                             </span>
                             <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-1.5">
-                                    <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-2xs font-medium ${meta.cls}`}>
+                                    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-caption font-medium ${meta.cls}`}>
                                         {label}
                                     </span>
                                     {isReturnedPayment && (
-                                        <span className="inline-flex items-center rounded border border-danger-200 bg-danger-50 px-1.5 py-0.5 text-2xs font-medium text-danger-700">
+                                        <span className="inline-flex items-center rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
                                             {tFee('history.returned')}
                                         </span>
                                     )}
                                     {isVoidedPayment && (
-                                        <span className="inline-flex items-center rounded border border-danger-200 bg-danger-50 px-1.5 py-0.5 text-2xs font-medium text-danger-700">
+                                        <span className="inline-flex items-center rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
                                             {t('voidPayment.voidedTag')}
                                         </span>
                                     )}
@@ -945,7 +962,7 @@ const TransactionHistory = ({
                                 </div>
                                 <p className="mt-0.5 text-2xs text-muted-foreground">
                                     {formatDate(entry.created_at)}
-                                    {entry.source_type && <> · {entry.source_type.replace(/_/g, ' ')}</>}
+                                    {entry.source_type && <> · {codeToWords(entry.source_type)}</>}
                                 </p>
                                 {/* "₹3,000 paid · ₹800 refunded · ₹2,200 net", once a refund is on it. */}
                                 {standing && standing.refund_state !== 'RETURNED' && (
@@ -958,7 +975,7 @@ const TransactionHistory = ({
                                         {grossStr}
                                     </span>
                                 )}
-                                <span className={`text-sm font-semibold tabular-nums ${isVoidedPayment || isReturnedPayment ? 'text-neutral-400 line-through' : meta.neutral ? 'text-neutral-500' : meta.isCredit ? 'text-green-700' : 'text-red-600'}`}>
+                                <span className={`text-sm font-semibold tabular-nums ${isVoidedPayment || isReturnedPayment ? 'text-neutral-400 line-through' : meta.neutral ? 'text-neutral-500' : meta.isCredit ? 'text-success-700' : 'text-neutral-900'}`}>
                                     {meta.isCredit ? '+' : '-'}{amtStr}
                                 </span>
                                 {canVoid && (
@@ -1012,14 +1029,14 @@ const TransactionHistory = ({
                         {t('transactionHistory.pageOf', { page: page + 1, total: totalPages })}
                     </span>
                     <div className="flex gap-1">
-                        <button
+                        <button title={actionName('previous')}
                             onClick={() => setPage((p) => Math.max(0, p - 1))}
                             disabled={page === 0}
                             className="rounded p-1 text-neutral-500 hover:bg-neutral-100 disabled:opacity-40"
                         >
                             <CaretLeft className="size-3.5" />
                         </button>
-                        <button
+                        <button title={actionName('next')}
                             onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
                             disabled={page >= totalPages - 1}
                             className="rounded p-1 text-neutral-500 hover:bg-neutral-100 disabled:opacity-40"
@@ -1122,7 +1139,6 @@ export const StudentPaymentHistory = () => {
     if (!selectedStudent?.user_id) {
         return (
             <ProfileEmpty
-                icon={Wallet}
                 title={t('main.noLearnerTitle')}
                 hint={t('main.noLearnerHint')}
             />
@@ -1137,9 +1153,9 @@ export const StudentPaymentHistory = () => {
                 before the migration writes ledger rows). Hidden only when there
                 are no invoices at all. */}
             {effectiveSummary && (
-                <ProfileSectionCard icon={Wallet} heading={t('accountSummary.heading')}>
+                <section aria-label={t('accountSummary.heading')}>
                     <AccountSummaryGrid summary={effectiveSummary} />
-                </ProfileSectionCard>
+                </section>
             )}
 
             {/* Fee Plan summary card(s) — read-only headline mirroring the
@@ -1154,7 +1170,7 @@ export const StudentPaymentHistory = () => {
                 Renamed from 'Fee Plan & Installments' so the new Fee Plan
                 summary card above owns plan-level identity, and given the
                 Receipt icon to differentiate from the wallet headline. */}
-            <ProfileSectionCard icon={Receipt} heading={t('main.installmentsHeading')}>
+            <ProfileSectionCard heading={t('main.installmentsHeading')}>
                 <CpoInstallmentsEditor userId={selectedStudent.user_id} />
             </ProfileSectionCard>
 
@@ -1175,7 +1191,6 @@ export const StudentPaymentHistory = () => {
             {/* Invoices — lifted into a SectionCard with Create Invoice in
                 the action slot, per handoff PaymentHistorySection layout. */}
             <ProfileSectionCard
-                icon={FileText}
                 heading={
                     invoicesData && invoicesData.length > 0
                         ? t('main.invoicesHeadingCount', { count: invoicesData.length })
@@ -1187,7 +1202,7 @@ export const StudentPaymentHistory = () => {
                         scale="small"
                         onClick={() => setCreateInvoiceOpen(true)}
                     >
-                        <Plus className="mr-1 size-3.5" />
+                        <Plus className="size-3.5" />
                         {t('main.createInvoice')}
                     </MyButton>
                 }
@@ -1225,7 +1240,7 @@ export const StudentPaymentHistory = () => {
                 Shows every debit (invoice raised, penalty) and credit (payment, waiver,
                 adjustment) with sign-coded colours. Newest-first, server-paginated. */}
             {selectedStudent?.user_id && instituteDetails?.id && (
-                <ProfileSectionCard icon={ClockCounterClockwise} heading={t('transactionHistory.heading')}>
+                <ProfileSectionCard heading={t('transactionHistory.heading')}>
                     {/* Payments recorded against instalments have no ledger line; shown only
                         while refunds are on, so a refund or a return of one can start here. */}
                     <LearnerInstalmentPayments userId={selectedStudent.user_id} className="mb-3" />

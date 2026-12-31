@@ -137,7 +137,7 @@ export const EntryBreakdown = ({ entry }: { entry: PayrollEntryDTO }) => {
                                     {group.label}
                                 </span>
                                 {group.rows.length === 0 ? (
-                                    <span className="px-3 py-1 text-caption text-neutral-400">
+                                    <span className="px-3 py-1 text-caption text-neutral-500">
                                         {t('none')}
                                     </span>
                                 ) : (

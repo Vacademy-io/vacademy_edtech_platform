@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Check, CircleNotch, Copy, LinkSimple, Plus, Warning } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Check, CircleNotch, Copy, Plus, Warning } from '@phosphor-icons/react';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -43,6 +42,15 @@ import {
     type IssuedLoginLinkKey,
     type LoginLinkKey,
 } from '../-services/login-links';
+import { SectionCard } from '@/components/design-system/section-card';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 const EMPTY_FORM: IssueLoginLinkKeyInput = { name: '', expiryDate: '' };
 
@@ -199,228 +207,212 @@ export function LoginLinksCard() {
     const now = new Date();
 
     return (
-        <Card>
-            <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-base">
-                    <LinkSimple className="size-4 text-primary-500" />
-                    {t('loginLinks.title')}
-                </CardTitle>
-                <CardDescription>{t('loginLinks.description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-6">
-                {/* ── Switch ── */}
-                <div className="flex items-start justify-between gap-4 rounded-lg border border-neutral-200 p-4">
-                    <div className="min-w-0">
-                        <label
-                            htmlFor="login-links-require-code"
-                            className="text-sm font-medium text-neutral-800"
-                        >
-                            {t('loginLinks.requireLabel')}
-                        </label>
-                        <p className="text-caption text-neutral-500">
-                            {t('loginLinks.requireHint')}
+        <SectionCard
+            title={t('loginLinks.title')}
+            description={t('loginLinks.description')}
+            bodyClassName="flex flex-col gap-6"
+        >
+            {/* ── Switch ── */}
+            <div className="flex items-start justify-between gap-4 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
+                <div className="min-w-0">
+                    <label
+                        htmlFor="login-links-require-code"
+                        className="text-sm font-medium text-neutral-800"
+                    >
+                        {t('loginLinks.requireLabel')}
+                    </label>
+                    <p className="text-caption text-neutral-500">{t('loginLinks.requireHint')}</p>
+                    {policyQuery.error && (
+                        <p className="mt-1 text-caption text-warning-700">
+                            {t('loginLinks.policyLoadError')}
                         </p>
-                        {policyQuery.error && (
-                            <p className="mt-1 text-caption text-warning-700">
-                                {t('loginLinks.policyLoadError')}
-                            </p>
-                        )}
+                    )}
+                </div>
+                {policyQuery.isLoading || policyMutation.isPending ? (
+                    <CircleNotch className="size-5 shrink-0 animate-spin text-primary-500" />
+                ) : (
+                    <Switch
+                        id="login-links-require-code"
+                        checked={requireLoginCode}
+                        disabled={Boolean(policyQuery.error)}
+                        onCheckedChange={onToggle}
+                    />
+                )}
+            </div>
+
+            {/* ── Routes that keep working without a code ── */}
+            {requireLoginCode && availableRoutes.length > 0 && (
+                <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-4">
+                    <div>
+                        <p className="text-sm font-medium text-neutral-800">
+                            {t('loginLinks.routes.title')}
+                        </p>
+                        <p className="text-caption text-neutral-500">
+                            {t('loginLinks.routes.hint')}
+                        </p>
                     </div>
-                    {policyQuery.isLoading || policyMutation.isPending ? (
-                        <CircleNotch className="size-5 shrink-0 animate-spin text-primary-500" />
-                    ) : (
-                        <Switch
-                            id="login-links-require-code"
-                            checked={requireLoginCode}
-                            disabled={Boolean(policyQuery.error)}
-                            onCheckedChange={onToggle}
-                        />
+                    <div className="flex flex-col gap-2">
+                        {availableRoutes.map((route) => {
+                            const id = `login-links-route-${route}`;
+                            return (
+                                <label
+                                    key={route}
+                                    htmlFor={id}
+                                    className="flex items-start gap-2 text-sm text-neutral-700"
+                                >
+                                    <Checkbox
+                                        id={id}
+                                        className="mt-0.5"
+                                        checked={codeFreeRoutes.includes(route)}
+                                        disabled={routesMutation.isPending}
+                                        onCheckedChange={(v) => toggleRoute(route, v === true)}
+                                    />
+                                    <span>
+                                        <span className="font-medium">
+                                            {t(`loginLinks.routes.names.${route}`, {
+                                                defaultValue: route,
+                                            })}
+                                        </span>
+                                        <span className="block text-caption text-neutral-500">
+                                            {t(`loginLinks.routes.paths.${route}`, {
+                                                defaultValue: '',
+                                            })}
+                                        </span>
+                                    </span>
+                                </label>
+                            );
+                        })}
+                    </div>
+                    {codeFreeRoutes.length > 0 && (
+                        <div className="flex items-start gap-2 rounded-md bg-warning-50 p-3 text-caption text-warning-700">
+                            <Warning className="mt-0.5 size-4 shrink-0" />
+                            <span>{t('loginLinks.routes.warning')}</span>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* ── Keys ── */}
+            <div className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                        <p className="text-sm font-medium text-neutral-800">
+                            {t('loginLinks.keysTitle')}
+                        </p>
+                        <p className="text-caption text-neutral-500">
+                            {t('loginLinks.keysDescription')}
+                        </p>
+                    </div>
+                    {!keysQuery.isLoading && !keysQuery.error && (
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="medium"
+                            onClick={() => {
+                                setForm(EMPTY_FORM);
+                                setFormError(null);
+                                setCreateOpen(true);
+                            }}
+                        >
+                            <Plus className="size-4" />
+                            {t('loginLinks.createButton')}
+                        </MyButton>
                     )}
                 </div>
 
-                {/* ── Routes that keep working without a code ── */}
-                {requireLoginCode && availableRoutes.length > 0 && (
-                    <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-4">
-                        <div>
-                            <p className="text-sm font-medium text-neutral-800">
-                                {t('loginLinks.routes.title')}
-                            </p>
-                            <p className="text-caption text-neutral-500">
-                                {t('loginLinks.routes.hint')}
-                            </p>
-                        </div>
-                        <div className="flex flex-col gap-2">
-                            {availableRoutes.map((route) => {
-                                const id = `login-links-route-${route}`;
+                {keysQuery.isLoading ? (
+                    <div className="flex items-center gap-2 py-2 text-sm text-neutral-500">
+                        <CircleNotch className="size-4 animate-spin text-primary-500" />
+                        {t('apiKeys.loading')}
+                    </div>
+                ) : keysQuery.error ? (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning-100 bg-warning-50 p-3 text-sm text-warning-700">
+                        <span>{apiKeyErrorMessage(keysQuery.error) ?? t('apiKeys.loadError')}</span>
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="small"
+                            onClick={() => void keysQuery.refetch()}
+                        >
+                            {t('apiKeys.retry')}
+                        </MyButton>
+                    </div>
+                ) : keys.length === 0 ? (
+                    <p className="px-4 py-6 text-center text-body text-neutral-600">
+                        {t('loginLinks.empty')}
+                    </p>
+                ) : (
+                    <Table flush>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>{t('apiKeys.table.name')}</TableHead>
+                                <TableHead>{t('apiKeys.table.prefix')}</TableHead>
+                                <TableHead>{t('apiKeys.table.lastUsed')}</TableHead>
+                                <TableHead>{t('apiKeys.table.status')}</TableHead>
+                                <TableHead />
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {keys.map((k) => {
+                                const status = apiKeyDisplayStatus(k, now);
+                                const isActive = status === 'ACTIVE';
                                 return (
-                                    <label
-                                        key={route}
-                                        htmlFor={id}
-                                        className="flex items-start gap-2 text-sm text-neutral-700"
-                                    >
-                                        <Checkbox
-                                            id={id}
-                                            className="mt-0.5"
-                                            checked={codeFreeRoutes.includes(route)}
-                                            disabled={routesMutation.isPending}
-                                            onCheckedChange={(v) => toggleRoute(route, v === true)}
-                                        />
-                                        <span>
-                                            <span className="font-medium">
-                                                {t(`loginLinks.routes.names.${route}`, {
-                                                    defaultValue: route,
-                                                })}
+                                    <TableRow key={k.id}>
+                                        <TableCell className="max-w-xs">
+                                            <div className="truncate font-medium" title={k.name}>
+                                                {k.name}
+                                            </div>
+                                            {k.expiresAt && (
+                                                <div className="text-caption text-neutral-500">
+                                                    {t('apiKeys.table.expires', {
+                                                        date: formatDate(k.expiresAt),
+                                                    })}
+                                                </div>
+                                            )}
+                                        </TableCell>
+                                        <TableCell className="whitespace-nowrap font-mono text-caption text-neutral-600">
+                                            {k.prefix ? `${k.prefix}…` : '-'}
+                                        </TableCell>
+                                        <TableCell
+                                            className="whitespace-nowrap text-caption text-neutral-600"
+                                            title={k.lastUsedAt ?? undefined}
+                                        >
+                                            {k.lastUsedAt
+                                                ? formatRelative(k.lastUsedAt)
+                                                : t('apiKeys.table.neverUsed')}
+                                        </TableCell>
+                                        <TableCell>
+                                            <span
+                                                className={cn(
+                                                    'text-xs font-medium',
+                                                    isActive
+                                                        ? 'text-success-600'
+                                                        : 'text-neutral-500'
+                                                )}
+                                            >
+                                                {t(STATUS_LABEL_KEYS[status])}
                                             </span>
-                                            <span className="block text-caption text-neutral-500">
-                                                {t(`loginLinks.routes.paths.${route}`, {
-                                                    defaultValue: '',
-                                                })}
-                                            </span>
-                                        </span>
-                                    </label>
+                                        </TableCell>
+                                        <TableCell className="text-end">
+                                            {isActive && (
+                                                <MyButton
+                                                    type="button"
+                                                    buttonType="text"
+                                                    scale="small"
+                                                    className="text-danger-600"
+                                                    onClick={() => setRevokeTarget(k)}
+                                                >
+                                                    {t('apiKeys.table.revoke')}
+                                                </MyButton>
+                                            )}
+                                        </TableCell>
+                                    </TableRow>
                                 );
                             })}
-                        </div>
-                        {codeFreeRoutes.length > 0 && (
-                            <div className="flex items-start gap-2 rounded-md bg-warning-50 p-3 text-caption text-warning-700">
-                                <Warning className="mt-0.5 size-4 shrink-0" />
-                                <span>{t('loginLinks.routes.warning')}</span>
-                            </div>
-                        )}
-                    </div>
+                        </TableBody>
+                    </Table>
                 )}
-
-                {/* ── Keys ── */}
-                <div className="flex flex-col gap-3">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="min-w-0">
-                            <p className="text-sm font-medium text-neutral-800">
-                                {t('loginLinks.keysTitle')}
-                            </p>
-                            <p className="text-caption text-neutral-500">
-                                {t('loginLinks.keysDescription')}
-                            </p>
-                        </div>
-                        {!keysQuery.isLoading && !keysQuery.error && (
-                            <MyButton
-                                type="button"
-                                buttonType="secondary"
-                                scale="medium"
-                                onClick={() => {
-                                    setForm(EMPTY_FORM);
-                                    setFormError(null);
-                                    setCreateOpen(true);
-                                }}
-                            >
-                                <Plus className="size-4" />
-                                {t('loginLinks.createButton')}
-                            </MyButton>
-                        )}
-                    </div>
-
-                    {keysQuery.isLoading ? (
-                        <div className="flex items-center gap-2 py-2 text-sm text-neutral-500">
-                            <CircleNotch className="size-4 animate-spin text-primary-500" />
-                            {t('apiKeys.loading')}
-                        </div>
-                    ) : keysQuery.error ? (
-                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning-100 bg-warning-50 p-3 text-sm text-warning-700">
-                            <span>
-                                {apiKeyErrorMessage(keysQuery.error) ?? t('apiKeys.loadError')}
-                            </span>
-                            <MyButton
-                                type="button"
-                                buttonType="secondary"
-                                scale="small"
-                                onClick={() => void keysQuery.refetch()}
-                            >
-                                {t('apiKeys.retry')}
-                            </MyButton>
-                        </div>
-                    ) : keys.length === 0 ? (
-                        <p className="rounded-lg border-2 border-dashed border-neutral-200 bg-neutral-50/50 py-5 text-center text-xs text-neutral-500">
-                            {t('loginLinks.empty')}
-                        </p>
-                    ) : (
-                        <div className="overflow-x-auto rounded-lg border">
-                            <table className="w-full text-start text-sm">
-                                <thead className="border-b bg-neutral-50 text-caption text-neutral-500">
-                                    <tr>
-                                        <th className="px-4 py-2">{t('apiKeys.table.name')}</th>
-                                        <th className="px-4 py-2">{t('apiKeys.table.prefix')}</th>
-                                        <th className="px-4 py-2">{t('apiKeys.table.lastUsed')}</th>
-                                        <th className="px-4 py-2">{t('apiKeys.table.status')}</th>
-                                        <th className="px-4 py-2" />
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {keys.map((k) => {
-                                        const status = apiKeyDisplayStatus(k, now);
-                                        const isActive = status === 'ACTIVE';
-                                        return (
-                                            <tr key={k.id} className="border-b last:border-0">
-                                                <td className="max-w-xs px-4 py-2.5">
-                                                    <div
-                                                        className="truncate font-medium"
-                                                        title={k.name}
-                                                    >
-                                                        {k.name}
-                                                    </div>
-                                                    {k.expiresAt && (
-                                                        <div className="text-caption text-neutral-400">
-                                                            {t('apiKeys.table.expires', {
-                                                                date: formatDate(k.expiresAt),
-                                                            })}
-                                                        </div>
-                                                    )}
-                                                </td>
-                                                <td className="whitespace-nowrap px-4 py-2.5 font-mono text-caption text-neutral-600">
-                                                    {k.prefix ? `${k.prefix}…` : '-'}
-                                                </td>
-                                                <td
-                                                    className="whitespace-nowrap px-4 py-2.5 text-xs text-neutral-500"
-                                                    title={k.lastUsedAt ?? undefined}
-                                                >
-                                                    {k.lastUsedAt
-                                                        ? formatRelative(k.lastUsedAt)
-                                                        : t('apiKeys.table.neverUsed')}
-                                                </td>
-                                                <td className="px-4 py-2.5">
-                                                    <span
-                                                        className={cn(
-                                                            'text-xs font-medium',
-                                                            isActive
-                                                                ? 'text-success-600'
-                                                                : 'text-neutral-500'
-                                                        )}
-                                                    >
-                                                        {t(STATUS_LABEL_KEYS[status])}
-                                                    </span>
-                                                </td>
-                                                <td className="px-4 py-2.5 text-end">
-                                                    {isActive && (
-                                                        <MyButton
-                                                            type="button"
-                                                            buttonType="text"
-                                                            scale="small"
-                                                            className="text-danger-600"
-                                                            onClick={() => setRevokeTarget(k)}
-                                                        >
-                                                            {t('apiKeys.table.revoke')}
-                                                        </MyButton>
-                                                    )}
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-                </div>
-            </CardContent>
-
-            {/* ── Confirm "require a code" ── */}
+            </div>
             <AlertDialog
                 open={confirmEnable}
                 onOpenChange={(open) => {
@@ -453,8 +445,6 @@ export function LoginLinksCard() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-
-            {/* ── Create key ── */}
             <MyDialog
                 heading={t('loginLinks.formHeading')}
                 open={createOpen}
@@ -515,8 +505,6 @@ export function LoginLinksCard() {
                     )}
                 </div>
             </MyDialog>
-
-            {/* ── Shown once ── */}
             <MyDialog
                 heading={t('apiKeys.issued.heading')}
                 open={Boolean(issuedKey)}
@@ -590,8 +578,6 @@ export function LoginLinksCard() {
                     </div>
                 )}
             </MyDialog>
-
-            {/* ── Revoke ── */}
             <AlertDialog
                 open={Boolean(revokeTarget)}
                 onOpenChange={(open) => {
@@ -615,7 +601,7 @@ export function LoginLinksCard() {
                                 e.preventDefault();
                                 if (revokeTarget) revokeMutation.mutate(revokeTarget.id);
                             }}
-                            className="bg-danger-600 hover:bg-danger-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                         >
                             {revokeMutation.isPending && (
                                 <CircleNotch className="me-2 size-4 animate-spin" />
@@ -625,6 +611,6 @@ export function LoginLinksCard() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </Card>
+        </SectionCard>
     );
 }

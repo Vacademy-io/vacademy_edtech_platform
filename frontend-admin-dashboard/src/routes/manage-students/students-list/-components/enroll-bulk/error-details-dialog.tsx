@@ -122,7 +122,7 @@ export const ErrorDetailsDialog = ({
                             </div>
 
                             <div className="mt-4">
-                                <h3 className="mb-2 text-lg font-medium">
+                                <h3 className="mb-2 text-title text-neutral-900">
                                     {t('apiError.rowDataHeading')}
                                 </h3>
                                 <Table className="border">

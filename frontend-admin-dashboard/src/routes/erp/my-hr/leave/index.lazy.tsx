@@ -19,7 +19,7 @@ function MyLeavePage() {
     const { setNavHeading } = useNavHeadingStore();
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('title')}</h1>);
+        setNavHeading(t('title'));
     }, [setNavHeading, t]);
 
     return (
@@ -28,7 +28,7 @@ function MyLeavePage() {
                 <title>{t('title')}</title>
                 <meta name="description" content={t('description')} />
             </Helmet>
-            <MyLeaveMain />
+            <MyLeaveMain title={t('title')} />
         </>
     );
 }

@@ -1,4 +1,4 @@
-import { hostProduct, loginLogo } from '@/lib/product-host';
+import { hostProduct } from '@/lib/product-host';
 import { cn } from '@/lib/utils';
 import { fetchSignupConfig, startGoogleSignup } from '@/routes/signup/-services/self-signup';
 import { getActiveRoleDisplaySettingsKey } from '@/lib/auth/instituteUtils';
@@ -9,14 +9,15 @@ import { MyButton } from '@/components/design-system/button';
 import { Link } from '@tanstack/react-router';
 import { loginSchema } from '@/schemas/login/login';
 import { useEffect } from 'react';
-// Removed split-screen splash layout to center the login component
 import { loginUser, SignInPausedError, SignInUpdateNeededError } from '@/hooks/login/login-button';
 import {
     isSecondStepChallenge,
     type SecondStepChallenge,
     type SignInAnswer,
 } from '@/lib/auth/sign-in-step';
-import { SecondStepCard } from './SecondStepCard';
+import { SignInFrame } from '../layout/sign-in-frame';
+import { OrLine, OtherWays, QuietLink, quietLink, Working } from '../ui/sign-in-parts';
+import { SecondStepPage } from './SecondStepPage';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAnimationStore } from '@/stores/login/animationStore';
 import { toast } from 'sonner';
@@ -48,7 +49,6 @@ import {
     resolveInstituteForDomain,
     type DomainResolveResponse,
 } from '@/services/domain-routing';
-import { getPortalType } from '@/lib/auth/portal-roles';
 import { getFlavor, isNative } from '@/native';
 import useInstituteLogoStore from '@/components/common/layout-container/sidebar/institutelogo-global-zustand';
 import {
@@ -91,7 +91,6 @@ export function LoginForm() {
     const queryClient = useQueryClient();
     const { hasSeenAnimation, setHasSeenAnimation } = useAnimationStore();
     const navigate = useNavigate();
-    const instituteLogo = loginLogo(useInstituteLogoStore().instituteLogo);
     // Branding must be STATE, not a bare localStorage read: logout wipes
     // localStorage (clearWebStorage) and the router then redirects to /login
     // CLIENT-SIDE, so index.tsx's bootstrap never re-runs and this read returns
@@ -101,12 +100,6 @@ export function LoginForm() {
     const [cachedBranding, setCachedBranding] = useState<
         ReturnType<typeof getCachedInstituteBranding>
     >(() => getCachedInstituteBranding());
-    const instituteName = cachedBranding?.instituteName;
-    const hasCustomLogoDims =
-        typeof cachedBranding?.logoWidthPx === 'number' ||
-        typeof cachedBranding?.logoHeightPx === 'number';
-    const portalRoleLabel = getPortalType(cachedBranding?.role) === 'TEACHER' ? 'Teacher' : 'Admin';
-    const portalInstitute = instituteName || 'Vacademy';
     const [authMethod, setAuthMethod] = useState<'EMAIL' | 'USERNAME' | 'PHONE'>('USERNAME');
     // Seed from cached branding so the first paint already reflects the institute's
     // configured providers (no flash of all buttons); the live re-resolve below
@@ -645,7 +638,7 @@ export function LoginForm() {
 
     if (secondStep) {
         return (
-            <SecondStepCard
+            <SecondStepPage
                 challenge={secondStep}
                 onBack={() => {
                     setSecondStep(null);
@@ -659,306 +652,229 @@ export function LoginForm() {
         );
     }
 
+    const links = 'font-medium transition-colors hover:text-neutral-900 hover:underline';
+    const legal = (
+        <>
+            {cachedBranding?.termsAndConditionUrl ? (
+                <a
+                    href={cachedBranding.termsAndConditionUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={links}
+                >
+                    {t('termsAndConditions')}
+                </a>
+            ) : null}
+            {cachedBranding?.privacyPolicyUrl ? (
+                <a
+                    href={cachedBranding.privacyPolicyUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={links}
+                >
+                    {t('privacyPolicy')}
+                </a>
+            ) : null}
+        </>
+    );
+    const hasLegal =
+        Boolean(cachedBranding?.termsAndConditionUrl) || Boolean(cachedBranding?.privacyPolicyUrl);
+
+    const {
+        allowEmailOtpAuth: allowEmail,
+        allowUsernamePasswordAuth: allowUserPass,
+        allowPhoneAuth: allowPhone,
+    } = providerFlags;
+    const hasOwnForm = allowEmail || allowUserPass || allowPhone;
+    const hasSocial = providerFlags.allowGoogleAuth || providerFlags.allowGithubAuth;
+
+    // The chosen way in, or the first one this institute offers.
+    let activeMethod = authMethod;
+    if (activeMethod === 'EMAIL' && !allowEmail) {
+        activeMethod = allowUserPass ? 'USERNAME' : allowPhone ? 'PHONE' : 'USERNAME';
+    } else if (activeMethod === 'USERNAME' && !allowUserPass) {
+        activeMethod = allowEmail ? 'EMAIL' : allowPhone ? 'PHONE' : 'EMAIL';
+    } else if (activeMethod === 'PHONE' && !allowPhone) {
+        activeMethod = allowEmail ? 'EMAIL' : allowUserPass ? 'USERNAME' : 'EMAIL';
+    }
+
     return (
-        <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-neutral-50 px-4 py-6 sm:px-6 sm:py-8">
-            {/* Decorative background elements - subtle bars, hidden on mobile */}
-            <div className="pointer-events-none absolute inset-0 hidden md:block">
-                <div className="absolute left-0 top-20 h-32 w-64 bg-primary-100/20"></div>
-                <div className="absolute right-0 top-1/3 h-48 w-72 bg-neutral-200/30"></div>
-                <div className="absolute bottom-32 left-1/4 h-24 w-96 bg-primary-50/15"></div>
-                <div className="absolute right-1/3 top-1/2 h-40 w-56 bg-neutral-300/20"></div>
-            </div>
-
-            <div className="relative z-10 w-full max-w-5xl">
-                <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-lg md:rounded-2xl md:shadow-2xl">
-                    <div className="grid grid-cols-1 md:grid-cols-2">
-                        {/* Left side - Branding */}
-                        <div className="flex flex-col items-center justify-center border-b border-neutral-200 bg-neutral-50/50 p-6 sm:p-8 md:border-b-0 md:border-r md:p-12">
-                            {instituteLogo ? (
-                                <img
-                                    src={instituteLogo}
-                                    alt={t('instituteLogoAlt')}
-                                    className={cn(
-                                        'object-contain',
-                                        hasCustomLogoDims
-                                            ? 'max-w-full'
-                                            : // Name hidden: the logo is the only branding, so it takes the room.
-                                              cachedBranding?.hideInstituteName === true
-                                              ? 'max-h-24 max-w-56 sm:max-h-32 sm:max-w-72'
-                                              : 'mb-4 max-h-16 max-w-40 sm:mb-6 sm:max-h-20 sm:max-w-52'
-                                    )}
-                                    // White Label logo width/height (px) win over the defaults,
-                                    // same as the sidebar and the learner login page.
-                                    style={
-                                        hasCustomLogoDims
-                                            ? {
-                                                  width: cachedBranding?.logoWidthPx ?? undefined,
-                                                  height: cachedBranding?.logoHeightPx ?? undefined,
-                                              }
-                                            : undefined
-                                    }
-                                />
-                            ) : null}
-                            {instituteName && cachedBranding?.hideInstituteName !== true ? (
-                                <div className="mb-2 text-center text-lg font-bold text-neutral-900 sm:mb-4 sm:text-xl">
-                                    {instituteName}
-                                </div>
-                            ) : null}
-                        </div>
-
-                        {/* Right side - Login form */}
-                        <div className="flex flex-col justify-center p-6 sm:p-8 md:p-12">
-                            <div className="flex w-full flex-col gap-4">
-                                {providerFlags.allowGoogleAuth && (
-                                    <button
-                                        className="flex w-full items-center justify-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-medium text-neutral-800 transition-all hover:border-neutral-400 hover:bg-neutral-50"
-                                        onClick={() => {
-                                            trackEvent('OAuth Login Initiated', {
-                                                provider: 'google',
-                                                action: 'login',
-                                                timestamp: new Date().toISOString(),
-                                            });
-                                            void continueWithGoogle();
-                                        }}
-                                        type="button"
-                                    >
-                                        <GoogleIcon size={20} />
-                                        {t('continueWithGoogle')}
-                                    </button>
-                                )}
-                                {providerFlags.allowGithubAuth && (
-                                    <button
-                                        className="flex w-full items-center justify-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-medium text-neutral-800 transition-all hover:border-neutral-400 hover:bg-neutral-50"
-                                        onClick={() => {
-                                            trackEvent('OAuth Login Initiated', {
-                                                provider: 'github',
-                                                action: 'login',
-                                                timestamp: new Date().toISOString(),
-                                            });
-                                            handleOAuthLogin('github', { isSignup: false });
-                                        }}
-                                        type="button"
-                                    >
-                                        <GitHubIcon className="size-5" />
-                                        {t('continueWithGithub')}
-                                    </button>
-                                )}
-
-                                {(providerFlags.allowGoogleAuth ||
-                                    providerFlags.allowGithubAuth) && (
-                                        <div className="relative my-1 flex items-center justify-center">
-                                            <div className="absolute inset-0 flex items-center">
-                                                <span className="w-full border-t border-neutral-300" />
-                                            </div>
-                                            <div className="relative bg-white px-3 text-xs font-medium text-neutral-600">
-                                                {t('orContinueWith')}
-                                            </div>
-                                        </div>
-                                    )}
-
-                                {(() => {
-                                    const allowEmail = providerFlags.allowEmailOtpAuth;
-                                    const allowUserPass = providerFlags.allowUsernamePasswordAuth;
-                                    const allowPhone = providerFlags.allowPhoneAuth;
-
-                                    let activeMethod = authMethod;
-                                    if (activeMethod === "EMAIL" && !allowEmail) {
-                                        activeMethod = allowUserPass ? "USERNAME" : (allowPhone ? "PHONE" : "USERNAME");
-                                    } else if (activeMethod === "USERNAME" && !allowUserPass) {
-                                        activeMethod = allowEmail ? "EMAIL" : (allowPhone ? "PHONE" : "EMAIL");
-                                    } else if (activeMethod === "PHONE" && !allowPhone) {
-                                        activeMethod = allowEmail ? "EMAIL" : (allowUserPass ? "USERNAME" : "EMAIL");
-                                    }
-
-                                    if (activeMethod === "PHONE" && allowPhone) {
-                                        return (
-                                            <PhoneLoginForm
-                                                onSwitchToUsername={handleSwitchToUsername}
-                                                onSwitchToEmail={handleSwitchToEmail}
-                                                allowUsernamePasswordAuth={allowUserPass}
-                                                allowEmailOtpAuth={allowEmail}
-                                                allowSignup={allowSignup || !!hostProduct()}
-                                                onSwitchToSignup={handleNavigateSignup}
-                                            />
-                                        );
-                                    }
-
-                                    if (activeMethod === "EMAIL" && allowEmail) {
-                                        return <EmailLogin
-                                            onSwitchToUsername={handleSwitchToUsername}
-                                            onSwitchToPhone={handleSwitchToPhone}
-                                            allowUsernamePasswordAuth={allowUserPass}
-                                            allowPhoneAuth={allowPhone}
-                                        />;
-                                    }
-
-                                    if (activeMethod === "USERNAME" && allowUserPass) {
-                                        return (
-                                            <Form {...form}>
-                                                <form
-                                                    onSubmit={form.handleSubmit(onSubmit)}
-                                                    className="w-full space-y-4"
-                                                >
-                                                    <FormField
-                                                        control={form.control}
-                                                        name="username"
-                                                        render={({
-                                                            field: { onChange, value, ...field },
-                                                        }) => (
-                                                            <FormItem>
-                                                                <FormControl>
-                                                                    <MyInput
-                                                                        inputType="text"
-                                                                        inputPlaceholder={t('usernamePlaceholder')}
-                                                                        input={value}
-                                                                        onChangeFunction={onChange}
-                                                                        error={
-                                                                            form.formState.errors.username
-                                                                                ?.message
-                                                                        }
-                                                                        required={true}
-                                                                        size="large"
-                                                                        label={t('usernameLabel')}
-                                                                        autoCapitalize="none"
-                                                                        autoCorrect="off"
-                                                                        spellCheck={false}
-                                                                        // This is the real login,
-                                                                        // so opt back in to the
-                                                                        // saved-credential fill
-                                                                        // MyInput suppresses by
-                                                                        // default everywhere else.
-                                                                        autoComplete="username"
-                                                                        {...field}
-                                                                        className="w-full sm:w-full"
-                                                                    />
-                                                                </FormControl>
-                                                            </FormItem>
-                                                        )}
-                                                    />
-                                                    <div className="space-y-1">
-                                                        <FormField
-                                                            control={form.control}
-                                                            name="password"
-                                                            render={({
-                                                                field: { onChange, value, ...field },
-                                                            }) => (
-                                                                <FormItem>
-                                                                    <FormControl>
-                                                                        <MyInput
-                                                                            inputType="password"
-                                                                            inputPlaceholder="••••••••"
-                                                                            input={value}
-                                                                            onChangeFunction={onChange}
-                                                                            error={
-                                                                                form.formState.errors
-                                                                                    .password?.message
-                                                                            }
-                                                                            required={true}
-                                                                            size="large"
-                                                                            label={t('passwordLabel')}
-                                                                            autoComplete="current-password"
-                                                                            {...field}
-                                                                            className="w-full sm:w-full"
-                                                                        />
-                                                                    </FormControl>
-                                                                </FormItem>
-                                                            )}
-                                                        />
-                                                        <div className="flex items-center justify-end">
-                                                            <Link to="/login/forgot-password">
-                                                                <div className="hover:text-primary-700 cursor-pointer text-xs font-medium text-primary-600 transition-colors">
-                                                                    {t('forgotPassword')}
-                                                                </div>
-                                                            </Link>
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="flex w-full items-center justify-center gap-4 pt-1">
-                                                        {allowEmail && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={handleSwitchToEmail}
-                                                                className="hover:text-primary-700 cursor-pointer text-xs font-medium text-primary-600 transition-colors"
-                                                            >
-                                                                {t('useEmailOtp')}
-                                                            </button>
-                                                        )}
-
-                                                        {allowPhone && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={handleSwitchToPhone}
-                                                                className="hover:text-primary-700 cursor-pointer text-xs font-medium text-primary-600 transition-colors"
-                                                            >
-                                                                {t('usePhoneOtp')}
-                                                            </button>
-                                                        )}
-                                                    </div>
-
-                                                    <div className="flex flex-col items-center gap-2 pt-2">
-                                                        <MyButton
-                                                            type="submit"
-                                                            scale="large"
-                                                            buttonType="primary"
-                                                            layoutVariant="default"
-                                                            disabled={mutation.isPending}
-                                                        >
-                                                            {mutation.isPending ? t('loggingIn') : t('login')}
-                                                        </MyButton>
-                                                        {(allowSignup || !!hostProduct()) && (
-                                                            <p className="text-xs text-neutral-700">
-                                                                {t('noAccount')}&nbsp;&nbsp;
-                                                                <span
-                                                                    className="hover:text-primary-700 cursor-pointer font-medium text-primary-600 transition-colors"
-                                                                    onClick={handleNavigateSignup}
-                                                                >
-                                                                    {t('createOne')}
-                                                                </span>
-                                                            </p>
-                                                        )}
-                                                    </div>
-                                                </form>
-                                            </Form>
-                                        );
-                                    }
-
-                                    return null;
-                                })()}
-                            </div>
-                        </div>
-                    </div>
+        <SignInFrame
+            branding={cachedBranding}
+            title={t('title')}
+            subtitle={t('whoFor')}
+            footer={hasLegal ? legal : undefined}
+        >
+            {hasSocial && (
+                <div className="flex flex-col gap-2.5">
+                    {providerFlags.allowGoogleAuth && (
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="large"
+                            className="h-10 w-full"
+                            onClick={() => {
+                                trackEvent('OAuth Login Initiated', {
+                                    provider: 'google',
+                                    action: 'login',
+                                    timestamp: new Date().toISOString(),
+                                });
+                                void continueWithGoogle();
+                            }}
+                        >
+                            <GoogleIcon size={18} />
+                            {t('continueWithGoogle')}
+                        </MyButton>
+                    )}
+                    {providerFlags.allowGithubAuth && (
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="large"
+                            className="h-10 w-full"
+                            onClick={() => {
+                                trackEvent('OAuth Login Initiated', {
+                                    provider: 'github',
+                                    action: 'login',
+                                    timestamp: new Date().toISOString(),
+                                });
+                                handleOAuthLogin('github', { isSignup: false });
+                            }}
+                        >
+                            <GitHubIcon className="size-4" />
+                            {t('continueWithGithub')}
+                        </MyButton>
+                    )}
                 </div>
+            )}
 
-                {Boolean(cachedBranding?.termsAndConditionUrl) ||
-                    Boolean(cachedBranding?.privacyPolicyUrl) ? (
-                    <div className="mt-4 text-center text-xs text-neutral-600">
-                        {cachedBranding?.termsAndConditionUrl ? (
-                            <a
-                                href={cachedBranding.termsAndConditionUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="font-medium transition-colors hover:text-primary-600"
-                            >
-                                {t('termsAndConditions')}
-                            </a>
-                        ) : null}
-                        {cachedBranding?.termsAndConditionUrl &&
-                            cachedBranding?.privacyPolicyUrl ? (
-                            <span className="mx-2 text-neutral-400">•</span>
-                        ) : null}
-                        {cachedBranding?.privacyPolicyUrl ? (
-                            <a
-                                href={cachedBranding.privacyPolicyUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="font-medium transition-colors hover:text-primary-600"
-                            >
-                                {t('privacyPolicy')}
-                            </a>
-                        ) : null}
-                    </div>
-                ) : null}
-            </div>
-        </div>
+            {hasSocial && hasOwnForm && <OrLine>{t('orContinueWith')}</OrLine>}
+
+            {activeMethod === 'PHONE' && allowPhone && (
+                <PhoneLoginForm
+                    onSwitchToUsername={handleSwitchToUsername}
+                    onSwitchToEmail={handleSwitchToEmail}
+                    allowUsernamePasswordAuth={allowUserPass}
+                    allowEmailOtpAuth={allowEmail}
+                    allowSignup={allowSignup || !!hostProduct()}
+                    onSwitchToSignup={handleNavigateSignup}
+                />
+            )}
+
+            {activeMethod === 'EMAIL' && allowEmail && (
+                <EmailLogin
+                    onSwitchToUsername={handleSwitchToUsername}
+                    onSwitchToPhone={handleSwitchToPhone}
+                    allowUsernamePasswordAuth={allowUserPass}
+                    allowPhoneAuth={allowPhone}
+                />
+            )}
+
+            {activeMethod === 'USERNAME' && allowUserPass && (
+                <Form {...form}>
+                    <form
+                        onSubmit={form.handleSubmit(onSubmit)}
+                        className="flex w-full flex-col gap-4"
+                    >
+                        <FormField
+                            control={form.control}
+                            name="username"
+                            render={({ field: { onChange, value, ...field } }) => (
+                                <FormItem>
+                                    <FormControl>
+                                        <MyInput
+                                            inputType="text"
+                                            inputPlaceholder={t('usernamePlaceholder')}
+                                            input={value}
+                                            onChangeFunction={onChange}
+                                            error={form.formState.errors.username?.message}
+                                            required={true}
+                                            size="large"
+                                            label={t('usernameLabel')}
+                                            autoCapitalize="none"
+                                            autoCorrect="off"
+                                            spellCheck={false}
+                                            // This is the real login, so opt back in to the
+                                            // saved-credential fill MyInput suppresses by
+                                            // default everywhere else.
+                                            autoComplete="username"
+                                            {...field}
+                                            className="h-10 w-full"
+                                        />
+                                    </FormControl>
+                                </FormItem>
+                            )}
+                        />
+                        <div className="flex flex-col gap-1">
+                            <FormField
+                                control={form.control}
+                                name="password"
+                                render={({ field: { onChange, value, ...field } }) => (
+                                    <FormItem>
+                                        <FormControl>
+                                            <MyInput
+                                                inputType="password"
+                                                inputPlaceholder="••••••••"
+                                                input={value}
+                                                onChangeFunction={onChange}
+                                                error={form.formState.errors.password?.message}
+                                                required={true}
+                                                size="large"
+                                                label={t('passwordLabel')}
+                                                autoComplete="current-password"
+                                                {...field}
+                                                className="h-10 w-full"
+                                            />
+                                        </FormControl>
+                                    </FormItem>
+                                )}
+                            />
+                            <Link to="/login/forgot-password" className={cn(quietLink, 'self-end')}>
+                                {t('forgotPassword')}
+                            </Link>
+                        </div>
+
+                        <MyButton
+                            type="submit"
+                            scale="large"
+                            className="h-10 w-full"
+                            buttonType="primary"
+                            layoutVariant="default"
+                            disabled={mutation.isPending}
+                        >
+                            {mutation.isPending ? (
+                                <Working>{t('loggingIn')}</Working>
+                            ) : (
+                                t('login')
+                            )}
+                        </MyButton>
+
+                        {(allowEmail || allowPhone) && (
+                            <OtherWays>
+                                {allowEmail && (
+                                    <QuietLink onClick={handleSwitchToEmail}>
+                                        {t('useEmailOtp')}
+                                    </QuietLink>
+                                )}
+                                {allowPhone && (
+                                    <QuietLink onClick={handleSwitchToPhone}>
+                                        {t('usePhoneOtp')}
+                                    </QuietLink>
+                                )}
+                            </OtherWays>
+                        )}
+
+                        {(allowSignup || !!hostProduct()) && (
+                            <p className="text-center text-body text-neutral-600">
+                                {t('noAccount')}{' '}
+                                <QuietLink onClick={handleNavigateSignup}>
+                                    {t('createOne')}
+                                </QuietLink>
+                            </p>
+                        )}
+                    </form>
+                </Form>
+            )}
+        </SignInFrame>
     );
 }

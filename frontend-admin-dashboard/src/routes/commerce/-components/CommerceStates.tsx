@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
-import { HourglassMedium, Lock, WarningCircle } from '@phosphor-icons/react';
+import { WarningCircle } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
 import { StatusChip } from '@/components/design-system/status-chips';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { type CommerceStatusKind, commerceStatusMeta } from '@/routes/commerce/-shared/status-maps';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 /**
  * The states every commerce screen renders: loading as skeleton
@@ -67,7 +68,7 @@ export const CommerceEmptyState = ({
     description?: ReactNode;
     children?: ReactNode;
 }) => (
-    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border p-8 text-center">
+    <div className="flex flex-col items-center gap-3 p-8 text-center">
         <div className="flex max-w-md flex-col gap-1">
             <p className="text-body font-medium text-foreground">{title}</p>
             {description && <p className="text-caption text-muted-foreground">{description}</p>}
@@ -83,11 +84,11 @@ export const CommerceNoAccessCard = ({ className }: { className?: string }) => {
     const { t } = useTranslation('commerce');
     return (
         <Card className={cn('mx-auto w-full max-w-lg', className)}>
-            <CardContent className="flex flex-col items-center gap-3 p-8 text-center">
-                <Lock size={32} className="text-muted-foreground" />
-                <p className="text-title text-foreground">{t('noAccess.title')}</p>
-                <p className="text-body text-muted-foreground">{t('noAccess.description')}</p>
-            </CardContent>
+            <EmptyState
+                compact
+                title={t('noAccess.title')}
+                description={t('noAccess.description')}
+            />
         </Card>
     );
 };
@@ -102,21 +103,18 @@ export const CommerceComingSoon = ({
 }) => {
     const { t } = useTranslation('commerce');
     return (
-        <Card className="mx-auto w-full max-w-lg">
-            <CardContent className="flex flex-col items-center gap-3 p-8 text-center">
-                <HourglassMedium size={32} className="text-muted-foreground" />
-                <p className="text-title text-foreground">{title}</p>
-                <p className="text-body text-muted-foreground">
-                    {description ?? t('comingSoon.description')}
-                </p>
+        <EmptyState
+            title={title}
+            description={description ?? t('comingSoon.description')}
+            action={
                 <StatusChip
                     text={t('comingSoon.badge')}
                     textSize="text-caption"
                     status="INFO"
                     showIcon={false}
                 />
-            </CardContent>
-        </Card>
+            }
+        />
     );
 };
 

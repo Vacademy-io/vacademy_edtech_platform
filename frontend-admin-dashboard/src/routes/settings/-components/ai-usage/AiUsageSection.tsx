@@ -2,12 +2,11 @@ import { useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useDebounce } from 'use-debounce';
 import * as XLSX from 'xlsx';
-import { Sparkle, Users, MagnifyingGlass, DownloadSimple, Eye } from '@phosphor-icons/react';
+import { Users, DownloadSimple, Eye } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import i18next from 'i18next';
 import { cn } from '@/lib/utils';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
 import { MyTable } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
 import { DateRangeFilter, type DateRangeResult } from '@/components/design-system/date-range-filter';
@@ -24,6 +23,8 @@ import {
     type UserUsageRow,
 } from '../../-services/ai-usage-service';
 import { LearnerActivityDialog, type SelectedLearner } from './LearnerActivityDialog';
+import { SearchField } from '@/components/design-system/search-field';
+import { formatDateTime } from '@/lib/formatters';
 
 const PAGE_SIZE = 20;
 // Per-user usage is bounded (one row per member who used AI), so one big page
@@ -62,7 +63,7 @@ const senderLabel = (mt: string | null): string => {
     }
 };
 
-const dateTime = (ms: number | null): string => (ms ? new Date(ms).toLocaleString() : '');
+const dateTime = (ms: number | null): string => (ms ? formatDateTime(ms) : '');
 
 const defaultRange = (): UsageDateRange => {
     const now = new Date();
@@ -80,7 +81,7 @@ function RoleChips({ roles }: { roles: string | null }) {
             {list.map((r) => (
                 <span
                     key={r}
-                    className="rounded-full border border-neutral-200 bg-neutral-50 px-2 py-0.5 text-caption text-neutral-600"
+                    className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                 >
                     {mapRoleToCustomName(r)}
                 </span>
@@ -316,7 +317,6 @@ export function AiUsageSection() {
         <div className="space-y-4">
             <div className="flex flex-col gap-1">
                 <div className="flex items-center gap-2">
-                    <Sparkle className="size-5 text-primary-500" weight="fill" />
                     <h3 className="text-h3 font-semibold text-neutral-700">{t('heading')}</h3>
                 </div>
                 <p className="text-body text-neutral-500">{t('description')}</p>
@@ -346,20 +346,14 @@ export function AiUsageSection() {
 
             {/* Name search + export */}
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="relative w-full sm:w-80">
-                    <MagnifyingGlass className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                    <MyInput
-                        inputType="text"
-                        inputPlaceholder={t('search.placeholder')}
-                        input={nameInput}
-                        onChangeFunction={(e) => {
+                <SearchField
+                    placeholder={t('search.placeholder')}
+                    value={nameInput}
+                    onChange={(e) => {
                             setNameInput(e.target.value);
                             setPage(0);
                         }}
-                        size="medium"
-                        className="w-full pl-9 sm:w-80"
-                    />
-                </div>
+                />
                 <MyButton
                     buttonType="secondary"
                     scale="medium"
@@ -413,7 +407,7 @@ function RoleTabButton({
             className={cn(
                 'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-body font-medium transition-colors',
                 active
-                    ? 'border-primary-500 bg-primary-50 text-primary-600'
+                    ? 'border-primary-300 bg-primary-50 text-primary-700'
                     : 'border-neutral-200 bg-white text-neutral-600 hover:border-primary-200'
             )}
         >

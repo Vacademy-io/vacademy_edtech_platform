@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isAxiosError } from 'axios';
-import { EnvelopeSimple, PlayCircle, SignOut } from '@phosphor-icons/react';
+import { EnvelopeSimple, SignOut } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
 import { TrainingViewer } from '@/components/assist-dock/TrainingViewer';
@@ -147,12 +147,9 @@ function EmailCodeGate({ onVerified }: { onVerified: (pass: TrainingPass) => voi
 
     return (
         <div className="flex min-h-dvh w-full items-center justify-center bg-muted/40 p-4">
-            <div className="w-full max-w-md rounded-lg border border-border bg-card p-6 shadow-sm sm:p-8">
+            <div className="w-full max-w-md rounded-lg border border-border bg-card p-6 sm:p-8">
                 <div className="mb-6 flex flex-col items-center gap-3 text-center">
-                    <span className="flex size-12 items-center justify-center rounded-full bg-primary-50">
-                        <PlayCircle size={28} weight="fill" className="text-primary-500" />
-                    </span>
-                    <h1 className="text-h3 font-semibold text-foreground">{t('gate.title')}</h1>
+                    <h2 className="text-h3 font-semibold text-foreground">{t('gate.title')}</h2>
                     <p className="text-body text-neutral-500">
                         {step === 'email' ? t('gate.subtitle') : t('gate.codeSent', { email })}
                     </p>
@@ -171,7 +168,7 @@ function EmailCodeGate({ onVerified }: { onVerified: (pass: TrainingPass) => voi
                             }}
                             autoComplete="email"
                             size="large"
-                            className="w-full sm:w-full"
+                            className="h-10 w-full"
                             error={error}
                             autoFocus
                         />
@@ -188,7 +185,7 @@ function EmailCodeGate({ onVerified }: { onVerified: (pass: TrainingPass) => voi
                             autoComplete="one-time-code"
                             inputMode="numeric"
                             size="large"
-                            className="w-full text-center tracking-widest sm:w-full"
+                            className="h-10 w-full text-center tracking-widest"
                             error={error}
                             autoFocus
                         />

@@ -16,6 +16,8 @@ import {
     HrLoadingRows,
 } from '@/routes/erp/people/-components/HrStates';
 import { ComplianceSkipped, ComplianceStat, ComplianceWarnings } from './compliance-shared';
+import { StatStrip } from '@/components/design-system/stat-strip';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 /** Shared frame: loading / error / empty, then the caller's summary + table. */
 const PreviewFrame = ({
@@ -49,22 +51,22 @@ const TableShell = ({
     headers: string[];
     children: React.ReactNode;
 }) => (
-    <div className="overflow-x-auto rounded-md border border-neutral-200">
-        <table className="w-full text-body">
-            <thead>
-                <tr className="border-b border-neutral-200 bg-neutral-50 text-caption uppercase text-neutral-500">
+    <div className="overflow-x-auto rounded-xl border border-neutral-200">
+        <Table>
+            <TableHeader className="bg-neutral-50">
+                <TableRow className="capitalize">
                     {headers.map((h, i) => (
-                        <th
+                        <TableHead
                             key={h}
-                            className={`px-3 py-2 font-medium ${i === 0 ? 'text-start' : 'text-end'}`}
+                            className={`${i === 0 ? '' : 'text-end'}`}
                         >
                             {h}
-                        </th>
+                        </TableHead>
                     ))}
-                </tr>
-            </thead>
-            <tbody>{children}</tbody>
-        </table>
+                </TableRow>
+            </TableHeader>
+            <TableBody>{children}</TableBody>
+        </Table>
     </div>
 );
 
@@ -89,7 +91,7 @@ export const EcrPreview = ({ period }: { period: MonthValue }) => {
         >
             <div className="flex flex-col gap-4">
                 <ComplianceWarnings warnings={data?.warnings} />
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <StatStrip compact>
                     <ComplianceStat
                         label={t('stats.members')}
                         value={data?.memberCount ?? rows.length}
@@ -105,7 +107,7 @@ export const EcrPreview = ({ period }: { period: MonthValue }) => {
                         value={data?.totalEpsContri}
                         isMoney
                     />
-                </div>
+                </StatStrip>
                 <ComplianceSkipped skipped={data?.skipped} />
                 <TableShell
                     headers={[
@@ -119,32 +121,31 @@ export const EcrPreview = ({ period }: { period: MonthValue }) => {
                     ]}
                 >
                     {rows.map((r, i) => (
-                        <tr
+                        <TableRow
                             key={`${r.uan ?? r.employeeCode ?? i}`}
-                            className="border-b border-neutral-100 last:border-0"
                         >
-                            <td className="px-3 py-2 text-neutral-700">
+                            <TableCell>
                                 {r.memberName || r.employeeCode || '—'}
-                            </td>
-                            <td className="px-3 py-2 text-end tabular-nums text-neutral-600">
+                            </TableCell>
+                            <TableCell className="text-end text-neutral-600">
                                 {r.uan || '—'}
-                            </td>
-                            <td className="px-3 py-2">
+                            </TableCell>
+                            <TableCell>
                                 <MoneyCell value={r.epfWages ?? null} />
-                            </td>
-                            <td className="px-3 py-2">
+                            </TableCell>
+                            <TableCell>
                                 <MoneyCell value={r.epfContriRemitted ?? null} />
-                            </td>
-                            <td className="px-3 py-2">
+                            </TableCell>
+                            <TableCell>
                                 <MoneyCell value={r.epsContriRemitted ?? null} />
-                            </td>
-                            <td className="px-3 py-2">
+                            </TableCell>
+                            <TableCell>
                                 <MoneyCell value={r.epfEpsDiffRemitted ?? null} />
-                            </td>
-                            <td className="px-3 py-2 text-end tabular-nums text-neutral-600">
+                            </TableCell>
+                            <TableCell className="text-end text-neutral-600">
                                 {r.ncpDays ?? 0}
-                            </td>
-                        </tr>
+                            </TableCell>
+                        </TableRow>
                     ))}
                 </TableShell>
             </div>
@@ -173,7 +174,7 @@ export const EsiPreview = ({ period }: { period: MonthValue }) => {
         >
             <div className="flex flex-col gap-4">
                 <ComplianceWarnings warnings={data?.warnings} />
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <StatStrip compact>
                     <ComplianceStat
                         label={t('stats.insuredPersons')}
                         value={data?.ipCount ?? rows.length}
@@ -189,7 +190,7 @@ export const EsiPreview = ({ period }: { period: MonthValue }) => {
                         value={data?.totalEmployerContribution}
                         isMoney
                     />
-                </div>
+                </StatStrip>
                 <ComplianceSkipped skipped={data?.skipped} />
                 <TableShell
                     headers={[
@@ -202,29 +203,28 @@ export const EsiPreview = ({ period }: { period: MonthValue }) => {
                     ]}
                 >
                     {rows.map((r, i) => (
-                        <tr
+                        <TableRow
                             key={`${r.ipNumber ?? r.employeeCode ?? i}`}
-                            className="border-b border-neutral-100 last:border-0"
                         >
-                            <td className="px-3 py-2 text-neutral-700">
+                            <TableCell>
                                 {r.name || r.employeeCode || '—'}
-                            </td>
-                            <td className="px-3 py-2 text-end tabular-nums text-neutral-600">
+                            </TableCell>
+                            <TableCell className="text-end text-neutral-600">
                                 {r.ipNumber || '—'}
-                            </td>
-                            <td className="px-3 py-2 text-end tabular-nums text-neutral-600">
+                            </TableCell>
+                            <TableCell className="text-end text-neutral-600">
                                 {r.daysWorked ?? '—'}
-                            </td>
-                            <td className="px-3 py-2">
+                            </TableCell>
+                            <TableCell>
                                 <MoneyCell value={r.monthlyWage ?? null} />
-                            </td>
-                            <td className="px-3 py-2">
+                            </TableCell>
+                            <TableCell>
                                 <MoneyCell value={r.ipContribution ?? null} />
-                            </td>
-                            <td className="px-3 py-2">
+                            </TableCell>
+                            <TableCell>
                                 <MoneyCell value={r.employerContribution ?? null} />
-                            </td>
-                        </tr>
+                            </TableCell>
+                        </TableRow>
                     ))}
                 </TableShell>
             </div>
@@ -253,35 +253,35 @@ export const PtPreview = ({ period }: { period: MonthValue }) => {
         >
             <div className="flex flex-col gap-4">
                 <ComplianceWarnings warnings={data?.warnings} />
-                <div className="grid gap-3 sm:grid-cols-3">
+                <StatStrip columns={3} compact>
                     <ComplianceStat label={t('stats.state')} value={data?.stateCode ?? '—'} />
                     <ComplianceStat
                         label={t('stats.employees')}
                         value={data?.employeeCount ?? rows.length}
                     />
                     <ComplianceStat label={t('stats.totalPt')} value={data?.grandTotalPt} isMoney />
-                </div>
+                </StatStrip>
 
                 {data?.slabs?.length ? (
                     <div className="flex flex-col gap-2">
-                        <span className="text-caption uppercase text-neutral-500">
+                        <span className="text-caption text-neutral-500">
                             {t('pt.slabSummary')}
                         </span>
                         <TableShell
                             headers={[t('table.slabAmount'), t('table.employees'), t('table.total')]}
                         >
                             {data.slabs.map((s, i) => (
-                                <tr key={i} className="border-b border-neutral-100 last:border-0">
-                                    <td className="px-3 py-2">
+                                <TableRow key={i}>
+                                    <TableCell>
                                         <MoneyCell value={s.ptAmount ?? null} className="text-start" />
-                                    </td>
-                                    <td className="px-3 py-2 text-end tabular-nums text-neutral-600">
+                                    </TableCell>
+                                    <TableCell className="text-end text-neutral-600">
                                         {s.employeeCount ?? '—'}
-                                    </td>
-                                    <td className="px-3 py-2">
+                                    </TableCell>
+                                    <TableCell>
                                         <MoneyCell value={s.totalAmount ?? null} />
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             ))}
                         </TableShell>
                     </div>
@@ -289,20 +289,19 @@ export const PtPreview = ({ period }: { period: MonthValue }) => {
 
                 <TableShell headers={[t('table.employee'), t('table.gross'), t('table.pt')]}>
                     {rows.map((r, i) => (
-                        <tr
+                        <TableRow
                             key={`${r.employeeCode ?? i}`}
-                            className="border-b border-neutral-100 last:border-0"
                         >
-                            <td className="px-3 py-2 text-neutral-700">
+                            <TableCell>
                                 {r.name || r.employeeCode || '—'}
-                            </td>
-                            <td className="px-3 py-2">
+                            </TableCell>
+                            <TableCell>
                                 <MoneyCell value={r.grossSalary ?? null} />
-                            </td>
-                            <td className="px-3 py-2">
+                            </TableCell>
+                            <TableCell>
                                 <MoneyCell value={r.ptAmount ?? null} />
-                            </td>
-                        </tr>
+                            </TableCell>
+                        </TableRow>
                     ))}
                 </TableShell>
             </div>
@@ -332,7 +331,7 @@ export const WpsPreview = ({ period }: { period: MonthValue }) => {
         >
             <div className="flex flex-col gap-4">
                 <ComplianceWarnings warnings={data?.warnings} />
-                <div className="grid gap-3 sm:grid-cols-3">
+                <StatStrip columns={3} compact>
                     <ComplianceStat
                         label={t('stats.employees')}
                         value={data?.employeeCount ?? rows.length}
@@ -347,7 +346,7 @@ export const WpsPreview = ({ period }: { period: MonthValue }) => {
                         label={t('stats.establishment')}
                         value={data?.establishmentId ?? '—'}
                     />
-                </div>
+                </StatStrip>
                 <ComplianceSkipped skipped={data?.skipped} />
 
                 {isSaudi ? (
@@ -362,29 +361,28 @@ export const WpsPreview = ({ period }: { period: MonthValue }) => {
                         ]}
                     >
                         {(data?.saudiRows ?? []).map((r, i) => (
-                            <tr
+                            <TableRow
                                 key={`${r.employeeCode ?? i}`}
-                                className="border-b border-neutral-100 last:border-0"
                             >
-                                <td className="px-3 py-2 text-neutral-700">
+                                <TableCell>
                                     {r.employeeName || r.employeeCode || '—'}
-                                </td>
-                                <td className="px-3 py-2 text-end tabular-nums text-neutral-600">
+                                </TableCell>
+                                <TableCell className="text-end text-neutral-600">
                                     {r.iban || '—'}
-                                </td>
-                                <td className="px-3 py-2">
+                                </TableCell>
+                                <TableCell>
                                     <MoneyCell value={r.basicSalary ?? null} currency={r.currency} />
-                                </td>
-                                <td className="px-3 py-2">
+                                </TableCell>
+                                <TableCell>
                                     <MoneyCell value={r.otherEarnings ?? null} currency={r.currency} />
-                                </td>
-                                <td className="px-3 py-2">
+                                </TableCell>
+                                <TableCell>
                                     <MoneyCell value={r.deductions ?? null} currency={r.currency} />
-                                </td>
-                                <td className="px-3 py-2">
+                                </TableCell>
+                                <TableCell>
                                     <MoneyCell value={r.netSalary ?? null} currency={r.currency} />
-                                </td>
-                            </tr>
+                                </TableCell>
+                            </TableRow>
                         ))}
                     </TableShell>
                 ) : (
@@ -399,32 +397,31 @@ export const WpsPreview = ({ period }: { period: MonthValue }) => {
                         ]}
                     >
                         {(data?.edrRows ?? []).map((r, i) => (
-                            <tr
+                            <TableRow
                                 key={`${r.employeeCode ?? i}`}
-                                className="border-b border-neutral-100 last:border-0"
                             >
-                                <td className="px-3 py-2 text-neutral-700">
+                                <TableCell>
                                     {r.employeeName || r.employeeCode || '—'}
-                                </td>
-                                <td className="px-3 py-2 text-end tabular-nums text-neutral-600">
+                                </TableCell>
+                                <TableCell className="text-end text-neutral-600">
                                     {r.iban || '—'}
-                                </td>
-                                <td className="px-3 py-2 text-end tabular-nums text-neutral-600">
+                                </TableCell>
+                                <TableCell className="text-end text-neutral-600">
                                     {r.daysInPeriod ?? '—'}
-                                </td>
-                                <td className="px-3 py-2">
+                                </TableCell>
+                                <TableCell>
                                     <MoneyCell value={r.fixedIncome ?? null} currency={r.currency} />
-                                </td>
-                                <td className="px-3 py-2">
+                                </TableCell>
+                                <TableCell>
                                     <MoneyCell
                                         value={r.variableIncome ?? null}
                                         currency={r.currency}
                                     />
-                                </td>
-                                <td className="px-3 py-2">
+                                </TableCell>
+                                <TableCell>
                                     <MoneyCell value={r.netPay ?? null} currency={r.currency} />
-                                </td>
-                            </tr>
+                                </TableCell>
+                            </TableRow>
                         ))}
                     </TableShell>
                 )}

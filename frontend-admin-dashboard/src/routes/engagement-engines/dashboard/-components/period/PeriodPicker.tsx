@@ -157,7 +157,7 @@ export function PeriodPicker({ value, onChange, min, max, className }: PeriodPic
                                         className={cn(
                                             'flex items-center justify-between gap-4 rounded-md px-2.5 py-1.5 text-start text-body transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                                             active
-                                                ? 'bg-primary-50 font-medium text-primary-600'
+                                                ? 'bg-primary-50 font-medium text-primary-700'
                                                 : 'text-neutral-700 hover:bg-neutral-50'
                                         )}
                                     >

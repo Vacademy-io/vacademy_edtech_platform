@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { roleDisplayName } from '@/utils/roleUtils';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import {
@@ -10,6 +9,7 @@ import {
     type CustomRole,
 } from '@/routes/manage-custom-teams/-services/custom-team-services';
 import { defaultReceivesResultNotification } from '@/types/assessment-settings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface Props {
     /** roleKey -> receives result notification. Absent role => resolved default. */
@@ -72,48 +72,42 @@ export default function ResultNotificationRecipientsCard({
     };
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="text-base">{t('title')}</CardTitle>
-                <CardDescription>{t('description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-                {roleList.map((role) => {
-                    const id = `result-notif-${role.key}`;
-                    return (
-                        <div
-                            key={role.key}
-                            className="flex items-center justify-between rounded-lg border p-4"
-                        >
-                            <Label htmlFor={id} className="cursor-pointer text-sm font-medium">
-                                {role.label}
-                            </Label>
-                            <Switch
-                                id={id}
-                                checked={isOn(role.key)}
-                                onCheckedChange={() => toggle(role.key)}
-                            />
-                        </div>
-                    );
-                })}
-                {/* Not a role: the father, mother and guardian on each learner's profile. */}
-                <div className="flex items-center justify-between gap-4 rounded-lg border p-4">
-                    <div className="flex flex-col gap-1">
-                        <Label
-                            htmlFor="result-notif-parents"
-                            className="cursor-pointer text-sm font-medium"
-                        >
-                            {t('parents.label')}
+        <SectionCard title={t('title')} description={t('description')} bodyClassName="space-y-3">
+            {roleList.map((role) => {
+                const id = `result-notif-${role.key}`;
+                return (
+                    <div
+                        key={role.key}
+                        className="flex items-center justify-between rounded-lg border p-4"
+                    >
+                        <Label htmlFor={id} className="cursor-pointer text-sm font-medium">
+                            {role.label}
                         </Label>
-                        <p className="text-caption text-neutral-500">{t('parents.description')}</p>
+                        <Switch
+                            id={id}
+                            checked={isOn(role.key)}
+                            onCheckedChange={() => toggle(role.key)}
+                        />
                     </div>
-                    <Switch
-                        id="result-notif-parents"
-                        checked={parents}
-                        onCheckedChange={(on) => onParentsChange(on === true)}
-                    />
+                );
+            })}
+            {/* Not a role: the father, mother and guardian on each learner's profile. */}
+            <div className="flex items-center justify-between gap-4 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
+                <div className="flex flex-col gap-1">
+                    <Label
+                        htmlFor="result-notif-parents"
+                        className="cursor-pointer text-sm font-medium"
+                    >
+                        {t('parents.label')}
+                    </Label>
+                    <p className="text-caption text-neutral-500">{t('parents.description')}</p>
                 </div>
-            </CardContent>
-        </Card>
+                <Switch
+                    id="result-notif-parents"
+                    checked={parents}
+                    onCheckedChange={(on) => onParentsChange(on === true)}
+                />
+            </div>
+        </SectionCard>
     );
 }

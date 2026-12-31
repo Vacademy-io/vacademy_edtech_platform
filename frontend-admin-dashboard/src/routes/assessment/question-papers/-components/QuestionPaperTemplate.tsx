@@ -459,7 +459,7 @@ export function QuestionPaperTemplate({
                     <DashboardLoader />
                 ) : (
                     <div className="flex h-screen flex-col">
-                        <div className="flex h-14 w-full shrink-0 items-center justify-between gap-4 border-b border-neutral-200 bg-primary-50 px-4">
+                        <div className="flex h-14 w-full shrink-0 items-center justify-between gap-4 border-b border-neutral-200 px-4">
                             <div className="flex min-w-0 items-center gap-3">
                                 {instituteLogo && (
                                     <img
@@ -469,9 +469,9 @@ export function QuestionPaperTemplate({
                                     />
                                 )}
                                 <div className="flex min-w-0 items-center gap-1">
-                                    <h1 className="truncate text-title font-semibold text-neutral-700">
+                                    <h2 className="truncate text-title font-semibold text-neutral-700">
                                         {title || t('header.untitled')}
-                                    </h1>
+                                    </h2>
                                     <QuestionPaperEditDialog form={form} />
                                 </div>
                                 <span className="hidden shrink-0 rounded-full bg-white px-2 py-0.5 text-caption text-neutral-600 sm:inline">
@@ -531,13 +531,13 @@ export function QuestionPaperTemplate({
                                         </MyButton>
                                     </AlertDialogTrigger>
                                     <AlertDialogContent className="h-4/5 overflow-y-auto p-0">
-                                        <div className="sticky top-0 flex items-center justify-between rounded-md bg-primary-50">
-                                            <h1 className="rounded-sm p-4 font-bold text-primary-500">
+                                        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-neutral-200 bg-background">
+                                            <h2 className="text-title p-4 text-neutral-900">
                                                 {t('dialogs.addQuestion.title')}
-                                            </h1>
+                                            </h2>
                                             <AlertDialogCancel
                                                 onClick={() => setAddQuestionDialogBox(false)}
-                                                className="border-none bg-primary-50 shadow-none hover:bg-primary-50"
+                                                className="border-none bg-transparent shadow-none hover:bg-neutral-100"
                                             >
                                                 <X className="text-neutral-600" />
                                             </AlertDialogCancel>
@@ -551,7 +551,7 @@ export function QuestionPaperTemplate({
                                         ></QuestionTypeSelection>
                                     </AlertDialogContent>
                                 </AlertDialog>
-                                <span className="px-1 text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                                <span className="px-1 text-caption font-medium text-neutral-500">
                                     {t('sidebar.questionsLabel')}
                                 </span>
                                 <div className="-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-1">
@@ -580,7 +580,7 @@ export function QuestionPaperTemplate({
                                                             className={cn(
                                                                 'group cursor-pointer rounded-lg border bg-white p-2 transition-colors',
                                                                 isActive
-                                                                    ? 'border-primary-500 ring-1 ring-primary-500'
+                                                                    ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                                                                     : 'border-neutral-200 hover:border-primary-200',
                                                                 hasError && !isActive
                                                                     ? 'border-danger-300'
@@ -592,7 +592,7 @@ export function QuestionPaperTemplate({
                                                                     className={cn(
                                                                         'flex size-5 shrink-0 items-center justify-center rounded-sm text-caption font-semibold',
                                                                         isActive
-                                                                            ? 'bg-primary-500 text-white'
+                                                                            ? 'bg-primary-500 text-primary-foreground'
                                                                             : 'bg-neutral-100 text-neutral-600'
                                                                     )}
                                                                 >

@@ -95,7 +95,7 @@ export function EmailChannelOptions({
                 )}
             </div>
             <div>
-                <label className="mb-1 block font-medium text-neutral-700">
+                <label className="mb-1 block text-body font-medium text-neutral-800">
                     <span className="text-body">{t('wizard.modeTitle')}</span>
                 </label>
                 <Select value={mode} onValueChange={(v) => onChange({ mode: v as EmailMode })}>

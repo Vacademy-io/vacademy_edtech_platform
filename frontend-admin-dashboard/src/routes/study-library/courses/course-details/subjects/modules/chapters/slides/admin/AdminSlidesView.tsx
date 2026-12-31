@@ -228,7 +228,7 @@ export function AdminSlidesView({
             // `sticky bottom-0` pin correctly whether the list is short or long.
             <div className="flex min-h-full w-full flex-col">
                 {/* Unified Header Section with Learner View Toggle and Breadcrumb */}
-                <div className="to-primary-25 sticky top-0 z-20 flex w-full flex-col border-b border-primary-100 bg-gradient-to-b from-primary-50 shadow-sm">
+                <div className="sticky top-0 z-20 flex w-full flex-col border-b border-neutral-200 bg-card shadow-sm">
                     {/* Learner View Toggle */}
                     <div className="flex w-full justify-center px-3 pb-2 pt-3">
                         <LearnerViewToggle />
@@ -322,7 +322,7 @@ export function AdminSlidesView({
                     307px panel and sat outside the flow, so it floated over the
                     last row on short lists. */}
                 {!isLearnerView && (
-                    <div className="sticky bottom-0 z-10 mt-auto flex w-full flex-col gap-2 border-t border-primary-100 bg-primary-50/95 px-2 py-3 backdrop-blur-sm">
+                    <div className="sticky bottom-0 z-10 mt-auto flex w-full flex-col gap-2 border-t border-primary-100 bg-primary-50/95 px-2 py-3">
                         <SharedChapterNotice
                             packageSessionId={packageSessionId}
                             chapterId={chapterId}

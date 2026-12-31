@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Exam, Fire, Medal, Star, VideoCamera, type Icon as PhosphorIcon } from '@phosphor-icons/react';
+import { Exam, Medal, VideoCamera, type Icon as PhosphorIcon } from '@phosphor-icons/react';
 import { ReportBlock, StatTile } from '@/components/common/report-visuals/blocks';
 import { DailyTimeChart } from '@/components/common/report-visuals/charts';
 import {
@@ -17,6 +17,8 @@ import {
     getLearnerDailyTimeQuery,
     type StudentReportSnapshot,
 } from '@/services/student-report-snapshot';
+import { StatStrip } from '@/components/design-system/stat-strip';
+import { formatDate } from '@/lib/formatters';
 
 interface JourneyRow {
     id: string;
@@ -35,7 +37,7 @@ const dateLabel = (iso: string) => {
     const d = new Date(iso.length === 10 ? `${iso}T00:00:00` : iso);
     return Number.isNaN(d.getTime())
         ? iso
-        : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+        : formatDate(d);
 };
 
 /** Assessments, classes attended and badges earned in the dates, latest first. */
@@ -130,7 +132,7 @@ export const LearnerJourneyBlock = ({
                                     </span>
                                 </div>
                                 {r.value && (
-                                    <span className="shrink-0 text-sm font-bold" style={{ color: r.valueColor }}>
+                                    <span className="shrink-0 text-sm font-semibold" style={{ color: r.valueColor }}>
                                         {r.value}
                                     </span>
                                 )}
@@ -238,15 +240,14 @@ export const LearnerPointsBlock = ({
             tag="Points and badges"
             title={`Level ${summary.data.level}, ${summary.data.totalPoints.toLocaleString()} points`}
         >
-            <div className="grid grid-cols-3 gap-2">
-                <StatTile value={summary.data.weekPoints} label="This week" color={brand} icon={<Star className="size-3.5" />} />
+            <StatStrip columns={3} compact>
+                <StatTile value={summary.data.weekPoints} label="This week" color={brand} />
                 <StatTile
                     value={summary.data.currentStreak ?? '—'}
                     label="Day streak"
-                    icon={<Fire className="size-3.5" />}
                 />
-                <StatTile value={held.length} label="Badges" icon={<Medal className="size-3.5" />} />
-            </div>
+                <StatTile value={held.length} label="Badges" />
+            </StatStrip>
             {held.length > 0 && (
                 <div className="flex flex-wrap gap-2">
                     {held.slice(0, 8).map((b) => (

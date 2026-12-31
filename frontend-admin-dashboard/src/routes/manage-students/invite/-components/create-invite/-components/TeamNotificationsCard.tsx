@@ -2,7 +2,6 @@ import { forwardRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { UseFormReturn } from 'react-hook-form';
-import { BellRinging } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import MultiEmailInput, {
     MultiEmailInputHandle,
@@ -32,8 +31,7 @@ const TeamNotificationsCard = forwardRef<MultiEmailInputHandle, TeamNotification
                     <div className="flex items-center gap-2">
                         <div>
                             <div className="flex items-center gap-2">
-                                <BellRinging size={22} />
-                                <CardTitle className="text-2xl font-bold">
+                                <CardTitle className="text-2xl font-semibold">
                                     {t('title')}
                                 </CardTitle>
                             </div>

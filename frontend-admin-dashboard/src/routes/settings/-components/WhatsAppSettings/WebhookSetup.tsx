@@ -169,10 +169,10 @@ export function WebhookSetup({ activeProvider, providers }: WebhookSetupProps) {
     if (!activeProvider || !isProviderReady) {
         return (
             <div className="mt-6 p-4 border rounded-lg bg-gray-50">
-                <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                    <Plugs size={18} /> {t('notReady.title')}
+                <h3 className="flex items-center gap-2 text-body font-semibold text-neutral-900">
+ {t('notReady.title')}
                 </h3>
-                <p className="text-xs text-gray-400 mt-2">
+                <p className="text-xs text-neutral-500 mt-2">
                     {t('notReady.description')}
                 </p>
             </div>
@@ -182,11 +182,11 @@ export function WebhookSetup({ activeProvider, providers }: WebhookSetupProps) {
     return (
         <div className="mt-6 border rounded-lg overflow-hidden">
             {/* Header */}
-            <div className="px-4 py-3 bg-blue-50 border-b border-blue-100">
-                <h3 className="text-sm font-semibold text-blue-800 flex items-center gap-2">
-                    <Plugs size={18} /> {t('header.title', { provider: activeProvider })}
+            <div className="px-4 py-3 bg-neutral-50 border-b border-neutral-200">
+                <h3 className="flex items-center gap-2 text-body font-semibold text-neutral-900">
+ {t('header.title', { provider: activeProvider })}
                 </h3>
-                <p className="text-xs text-blue-600 mt-0.5">
+                <p className="text-xs text-neutral-700 mt-0.5">
                     {t('header.subtitle')}
                 </p>
             </div>
@@ -197,15 +197,15 @@ export function WebhookSetup({ activeProvider, providers }: WebhookSetupProps) {
                     <div className="flex items-center gap-3">
                         <div>
                             <p className="text-xs font-semibold text-gray-600">{t('status.channelMapping')}</p>
-                            <p className="text-xs text-gray-400">{t('status.channelMappingHint')}</p>
+                            <p className="text-xs text-neutral-500">{t('status.channelMappingHint')}</p>
                         </div>
                     </div>
                     {hasMapping ? (
-                        <span className="text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-700 font-medium">
+                        <span className="text-caption px-2 py-0.5 rounded-full bg-success-50 text-success-700 font-medium">
                             {t('status.connected', { channelId })}
                         </span>
                     ) : (
-                        <span className="text-xs px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-700 font-medium">
+                        <span className="text-caption px-2 py-0.5 rounded-full bg-warning-50 text-warning-700 font-medium">
                             {t('status.notConnected')}
                         </span>
                     )}
@@ -218,7 +218,7 @@ export function WebhookSetup({ activeProvider, providers }: WebhookSetupProps) {
                     <p className="text-xs font-semibold text-gray-600">
                         {canAutoRegister ? t('setup.oneClickTitle') : t('setup.webhookUrlTitle')}
                     </p>
-                    <p className="text-xs text-gray-400 mb-2">
+                    <p className="text-xs text-neutral-500 mb-2">
                         {canAutoRegister
                             ? t('setup.autoDescription', { provider: activeProvider })
                             : t('setup.manualDescription', { provider: activeProvider })}
@@ -228,7 +228,7 @@ export function WebhookSetup({ activeProvider, providers }: WebhookSetupProps) {
                     <button
                         onClick={handleFullSetup}
                         disabled={registering}
-                        className="text-xs px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:opacity-50 flex items-center gap-2"
+                        className="text-xs px-4 py-2 bg-success-600 text-white rounded-md hover:bg-success-700 disabled:opacity-50 flex items-center gap-2"
                     >
                         {registering ? (
                             <ArrowClockwise size={14} className="animate-spin" />
@@ -261,13 +261,13 @@ export function WebhookSetup({ activeProvider, providers }: WebhookSetupProps) {
                             className="p-2 border rounded hover:bg-gray-50 shrink-0"
                             title={t('webhookUrl.copyButtonTitle')}
                         >
-                            {copied ? <Check size={16} className="text-green-600" /> : <Copy size={16} />}
+                            {copied ? <Check size={16} className="text-success-600" /> : <Copy size={16} />}
                         </button>
                     </div>
 
                     {/* COMBOT: show verify token for manual setup */}
                     {activeProvider === 'COMBOT' && (
-                        <div className="mt-2 p-2 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
+                        <div className="mt-2 p-2 bg-warning-50 border border-warning-200 rounded text-xs text-warning-700">
                             <p className="font-medium flex items-center gap-1">
                                 <Warning size={14} /> {t('combot.manualSetupTitle')}
                             </p>
@@ -275,7 +275,7 @@ export function WebhookSetup({ activeProvider, providers }: WebhookSetupProps) {
                                 {t('combot.instructions')}
                             </p>
                             <p className="mt-1">{t('combot.verifyTokenLabel')}</p>
-                            <code className="block mt-0.5 bg-yellow-100 px-2 py-1 rounded font-mono select-all">
+                            <code className="block mt-0.5 bg-warning-100 px-2 py-1 rounded font-mono select-all">
                                 vacademy_webhook_secret
                             </code>
                         </div>
@@ -287,7 +287,7 @@ export function WebhookSetup({ activeProvider, providers }: WebhookSetupProps) {
                 {/* Step 3: Verify */}
                 <div>
                     <p className="text-xs font-semibold text-gray-600">{t('verify.title')}</p>
-                    <p className="text-xs text-gray-400 mb-2">
+                    <p className="text-xs text-neutral-500 mb-2">
                         {t('verify.description')}
                     </p>
                     <div className="flex items-center gap-2">
@@ -306,10 +306,10 @@ export function WebhookSetup({ activeProvider, providers }: WebhookSetupProps) {
                         {verifyResult && (
                             <span
                                 className={`text-xs ${
-                                    verifyResult.success ? 'text-green-600' : 'text-red-500'
+                                    verifyResult.success ? 'text-success-600' : 'text-danger-500'
                                 }`}
                             >
-                                {verifyResult.success ? '✓ ' : '✗ '}
+                                
                                 {verifyResult.message}
                             </span>
                         )}

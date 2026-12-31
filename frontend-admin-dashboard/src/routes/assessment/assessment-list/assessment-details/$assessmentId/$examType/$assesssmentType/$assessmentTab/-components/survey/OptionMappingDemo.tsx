@@ -1,8 +1,8 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { SectionCard } from '@/components/design-system/section-card';
 
 // Example data showing the mapping process
 const exampleData = {
@@ -75,19 +75,15 @@ export const OptionMappingDemo: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="text-center">
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">{t('title')}</h2>
+        <h2 className="text-2xl font-semibold text-gray-900 mb-2">{t('title')}</h2>
         <p className="text-gray-600">{t('subtitle')}</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Before - Raw IDs */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg font-semibold text-red-700">
-              ❌ {t('before.title')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
+        <SectionCard
+            title={<>❌ {t('before.title')}</>}
+        >
             <div className="space-y-4">
               <div>
                 <div className="text-sm font-medium text-gray-700 mb-2">{t('common.questionLabel')}</div>
@@ -105,17 +101,12 @@ export const OptionMappingDemo: React.FC = () => {
                 </div>
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </SectionCard>
 
         {/* After - Mapped Content */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg font-semibold text-green-700">
-              ✅ {t('after.title')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
+        <SectionCard
+            title={<>✅ {t('after.title')}</>}
+        >
             <div className="space-y-4">
               <div>
                 <div className="text-sm font-medium text-gray-700 mb-2">{t('common.questionLabel')}</div>
@@ -133,23 +124,20 @@ export const OptionMappingDemo: React.FC = () => {
                 </div>
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </SectionCard>
       </div>
 
       {/* All Options Display */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg font-semibold">{t('allOptions.title')}</CardTitle>
-        </CardHeader>
-        <CardContent>
+      <SectionCard
+          title={t('allOptions.title')}
+      >
           <div className="space-y-2">
             {Array.from(questionData.optionsMap.entries()).map(([optionId, optionContent]) => (
               <div
                 key={optionId}
                 className={`p-3 rounded-lg border text-sm ${
                   selectedOptionIds.includes(optionId)
-                    ? 'bg-blue-100 border-blue-300 text-blue-800'
+                    ? 'bg-primary-50 border-primary-300 text-primary-700'
                     : 'bg-gray-50 border-gray-200 text-gray-700'
                 }`}
               >
@@ -167,13 +155,12 @@ export const OptionMappingDemo: React.FC = () => {
               </div>
             ))}
           </div>
-        </CardContent>
-      </Card>
+        </SectionCard>
 
       {/* Process Explanation */}
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-        <h3 className="font-semibold text-blue-900 mb-2">🔄 {t('process.title')}</h3>
-        <ol className="text-sm text-blue-800 space-y-1 list-decimal list-inside">
+      <div className="bg-neutral-50 border border-neutral-200 rounded-lg p-4">
+        <h3 className="font-semibold text-neutral-900 mb-2">🔄 {t('process.title')}</h3>
+        <ol className="text-sm text-neutral-700 space-y-1 list-decimal list-inside">
           {processSteps.map((step) => (
             <li key={step.key}>
               <strong>{step.label}</strong> {step.description}

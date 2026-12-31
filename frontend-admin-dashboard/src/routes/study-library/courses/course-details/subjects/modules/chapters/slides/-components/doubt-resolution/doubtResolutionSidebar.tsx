@@ -14,9 +14,6 @@ import { useRouter } from '@tanstack/react-router';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { useGetPackageSessionIdFromCourseInit } from '@/utils/helpers/study-library-helpers.ts/get-list-from-stores/getPackageSessionIdFromCourseInit';
 
-const TabsTriggerClass =
-    'flex-1 rounded-md px-3 py-1.5 text-sm font-medium text-neutral-600 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-primary-50 data-[state=active]:text-primary-600 data-[state=active]:shadow-sm';
-
 const DoubtResolutionSidebar = () => {
     const { t } = useTranslation('studyLibraryDoubtResolutionSidebar');
     const { open, setOpen } = useSidebar();
@@ -188,7 +185,7 @@ const DoubtResolutionSidebar = () => {
         >
             <SidebarHeader className="flex w-full items-center justify-between border-b border-neutral-200 p-4">
                 <div className="flex w-full items-center justify-between">
-                    <h1 className="text-lg font-semibold text-neutral-800">{t('doubtResolution')}</h1>
+                    <h2 className="text-lg font-semibold text-neutral-800">{t('doubtResolution')}</h2>
                     <X
                         size={20}
                         className="cursor-pointer text-neutral-500 hover:text-neutral-700"
@@ -198,14 +195,14 @@ const DoubtResolutionSidebar = () => {
             </SidebarHeader>
             <SidebarContent className="no-scrollbar flex flex-1 flex-col gap-4 overflow-y-auto p-4">
                 <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-                    <TabsList className="grid w-full grid-cols-3 gap-2 rounded-lg bg-neutral-100 p-1">
-                        <TabsTrigger value="ALL" className={TabsTriggerClass}>
+                    <TabsList className="grid w-full grid-cols-3 gap-2">
+                        <TabsTrigger value="ALL">
                             {t('tabs.all')}
                         </TabsTrigger>
-                        <TabsTrigger value="RESOLVED" className={TabsTriggerClass}>
+                        <TabsTrigger value="RESOLVED">
                             {t('tabs.resolved')}
                         </TabsTrigger>
-                        <TabsTrigger value="UNRESOLVED" className={TabsTriggerClass}>
+                        <TabsTrigger value="UNRESOLVED">
                             {t('tabs.unresolved')}
                         </TabsTrigger>
                     </TabsList>

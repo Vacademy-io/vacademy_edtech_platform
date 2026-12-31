@@ -168,7 +168,7 @@ export function HomePreviewFrame({
                                 className={cn(
                                     'flex items-center gap-1 rounded-sm px-2 py-1 text-caption font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                                     device === d
-                                        ? 'bg-primary-50 text-primary-500'
+                                        ? 'bg-primary-50 text-primary-700'
                                         : 'text-neutral-600 hover:bg-neutral-50'
                                 )}
                             >

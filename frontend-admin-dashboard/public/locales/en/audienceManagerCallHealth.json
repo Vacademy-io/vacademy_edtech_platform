@@ -149,7 +149,7 @@
         "email": "Email",
         "whatsapp": "WhatsApp",
         "queuedHint": "Queued sends go out within a couple of minutes. A failure here is the vendor’s own reason, verbatim.",
-        "checking": "CHECKING…",
+        "checking": "Checking…",
         "loadingDiagnostics": "Loading diagnostics…",
         "leadFallback": "Lead",
         "callIdLine": "{{lead}} · call {{id}}",

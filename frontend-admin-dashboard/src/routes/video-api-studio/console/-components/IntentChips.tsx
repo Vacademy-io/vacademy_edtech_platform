@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Sparkle as Sparkles, CaretDown as ChevronDown } from '@phosphor-icons/react';
+import { CaretDown as ChevronDown } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { buildContentTypes, ContentType } from '../../-services/video-generation';
@@ -191,7 +192,7 @@ export function IntentChips({ selected, onSelect, onSamplePromptSelect }: Intent
                             type="button"
                             className="group flex items-center gap-1.5 text-2xs text-muted-foreground transition-colors hover:text-violet-600"
                         >
-                            <Sparkles className="size-3 transition-colors group-hover:text-violet-600" />
+                            <AiMark className="size-3 transition-colors group-hover:text-neutral-500" />
                             <span>Try a sample prompt</span>
                             <ChevronDown className="size-3" />
                         </button>

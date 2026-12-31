@@ -49,7 +49,7 @@ export const InstructionsEditor = ({
                     disable={disabled}
                     onClick={() => onChange([...DEFAULT_INSTRUCTIONS])}
                 >
-                    <ArrowCounterClockwise className="mr-1 size-3.5" />
+                    <ArrowCounterClockwise className="size-3.5" />
                     {t('instructions.reset')}
                 </MyButton>
             </div>
@@ -61,7 +61,7 @@ export const InstructionsEditor = ({
                 disabled={disabled}
                 placeholder={DEFAULT_INSTRUCTIONS.join('\n')}
             />
-            <span className="text-caption text-neutral-400">{t('instructions.help')}</span>
+            <span className="text-caption text-neutral-500">{t('instructions.help')}</span>
         </div>
     );
 };

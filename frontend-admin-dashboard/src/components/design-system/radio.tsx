@@ -37,7 +37,7 @@ export function MyRadioButton({
                 const id = `${name}-${index}`;
                 const isDisabled = disabled || disabledOptions.includes(option.value);
                 return (
-                    <div key={id} className="flex items-center space-x-2">
+                    <div key={id} className="flex items-center gap-2">
                         <RadioGroupItem disabled={isDisabled} value={option.value} id={id} />
                         <Label
                             htmlFor={id}

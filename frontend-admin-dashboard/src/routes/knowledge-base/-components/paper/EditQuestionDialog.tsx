@@ -117,14 +117,14 @@ export const EditQuestionDialog = ({
                 <label className="flex flex-col gap-1">
                     <span className="text-subtitle text-neutral-600">{t('fields.question')}</span>
                     <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} />
-                    <span className="text-caption text-neutral-400">{t('fields.htmlHint')}</span>
+                    <span className="text-caption text-neutral-500">{t('fields.htmlHint')}</span>
                 </label>
 
                 {hasOptions && (
                     <div className="flex flex-col gap-2">
                         <span className="text-subtitle text-neutral-600">
                             {t('fields.options')}
-                            <span className="ml-2 text-caption text-neutral-400">
+                            <span className="ms-2 text-caption text-neutral-500">
                                 {single ? t('fields.tickOne') : t('fields.tickAll')}
                             </span>
                         </span>
@@ -199,7 +199,7 @@ export const EditQuestionDialog = ({
                                 ])
                             }
                         >
-                            <Plus className="mr-1 size-4" />
+                            <Plus className="size-4" />
                             {t('fields.addOption')}
                         </MyButton>
                     </div>
@@ -219,7 +219,7 @@ export const EditQuestionDialog = ({
                 <label className="flex flex-col gap-1">
                     <span className="text-subtitle text-neutral-600">{t('fields.scheme')}</span>
                     <Textarea value={scheme} onChange={(e) => setScheme(e.target.value)} rows={3} />
-                    <span className="text-caption text-neutral-400">{t('fields.schemeHint')}</span>
+                    <span className="text-caption text-neutral-500">{t('fields.schemeHint')}</span>
                 </label>
 
                 {error && <p className="text-caption text-danger-600">{error}</p>}
@@ -241,7 +241,7 @@ export const EditQuestionDialog = ({
                         onClick={() => void save()}
                         disable={saving}
                     >
-                        {saving && <Spinner className="mr-1 size-4 animate-spin" />}
+                        {saving && <Spinner className="size-4 animate-spin" />}
                         {saving ? t('actions.saving') : t('actions.save')}
                     </MyButton>
                 </div>

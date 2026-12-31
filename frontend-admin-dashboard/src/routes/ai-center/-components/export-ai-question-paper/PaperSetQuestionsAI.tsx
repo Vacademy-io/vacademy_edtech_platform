@@ -97,7 +97,13 @@ export function PaperSetQuestionsAI({ questionsData, settings }: PaperSetProps) 
                                         </div>
                                     )}
                                     {field.type === 'input' && (
-                                        <Input className="w-full" readOnly />
+                                        <Input
+                                            aria-label={t('customFieldLabel', {
+                                                label: field.label,
+                                            })}
+                                            className="w-full"
+                                            readOnly
+                                        />
                                     )}
                                     {field.type === 'checkbox' && (
                                         <div className="size-6 rounded-full border-2 border-gray-300" />
@@ -133,7 +139,7 @@ export function PaperSetQuestionsAI({ questionsData, settings }: PaperSetProps) 
         };
 
         const createPage = (content: JSX.Element[]) => (
-            <div key={`page-${pageNumber}`} className="page relative bg-white">
+            <div key={`page-${pageNumber}`} data-learner-true className="page relative bg-white">
                 <div className="flex h-full flex-col">
                     <div className="grow">{content}</div>
                     {settings.spaceForRoughWork !== 'none' && renderRoughWork()}

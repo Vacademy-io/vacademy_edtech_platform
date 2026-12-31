@@ -1,4 +1,3 @@
-import { ClipboardText } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { ApplicationDetails } from '../application-details';
 import { ProfileEmpty } from '../profile-ui';
@@ -13,7 +12,6 @@ export const StudentApplication = ({ applicantId }: StudentApplicationProps) => 
     if (!applicantId) {
         return (
             <ProfileEmpty
-                icon={ClipboardText}
                 title={t('empty.title')}
                 hint={t('empty.hint')}
             />

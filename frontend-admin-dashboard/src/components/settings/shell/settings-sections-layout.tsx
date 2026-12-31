@@ -6,15 +6,13 @@ import {
     type ReactElement,
     type ReactNode,
 } from 'react';
-import type { Icon } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 
 export interface SettingsSection {
     /** DOM id of the section block this tab reveals. */
     id: string;
     label: string;
-    /** Optional Phosphor icon shown beside the label. */
-    icon?: Icon;
+    /** Not drawn: tabs are words. Kept so callers can go on naming one for other uses. */
 }
 
 export interface SettingsSectionGroup {
@@ -91,14 +89,13 @@ export function SettingsSectionsLayout({
     return (
         <div className={cn('space-y-6', className)}>
             {/* Horizontal tab bar */}
-            <div className="flex items-end justify-between gap-4 border-b border-border">
+            <div className="flex items-end justify-between gap-4 shadow-baseline">
                 <nav
                     aria-label="Settings sections"
-                    className="-mb-px flex gap-1 overflow-x-auto"
+                    className="no-scrollbar flex gap-6 overflow-x-auto"
                 >
                     {allSections.map((s) => {
                         const isActive = resolvedActive === s.id;
-                        const SectionIcon = s.icon;
                         return (
                             <button
                                 key={s.id}
@@ -106,18 +103,12 @@ export function SettingsSectionsLayout({
                                 onClick={() => setActiveId(s.id)}
                                 aria-current={isActive ? 'page' : undefined}
                                 className={cn(
-                                    'flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm transition-colors',
+                                    'shrink-0 whitespace-nowrap border-b-2 pb-2.5 pt-1.5 text-body font-medium transition-colors hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
                                     isActive
-                                        ? 'border-primary-500 font-semibold text-neutral-900'
-                                        : 'border-transparent font-medium text-neutral-500 hover:border-neutral-300 hover:text-neutral-800'
+                                        ? 'border-primary-500 text-neutral-900'
+                                        : 'border-transparent text-neutral-600'
                                 )}
                             >
-                                {SectionIcon && (
-                                    <SectionIcon
-                                        className="size-4 shrink-0"
-                                        weight={isActive ? 'fill' : 'regular'}
-                                    />
-                                )}
                                 {s.label}
                             </button>
                         );

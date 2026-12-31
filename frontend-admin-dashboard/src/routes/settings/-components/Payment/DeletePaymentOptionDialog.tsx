@@ -245,8 +245,7 @@ export const DeletePaymentOptionDialog: React.FC<DeletePaymentOptionDialogProps>
         <Dialog open={isOpen} onOpenChange={handleClose}>
             <DialogContent className=" min-w-fit space-y-0 overflow-y-auto ">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <Warning className="size-5 text-red-600" />
+                    <DialogTitle>
                         {t('dialog.title', { name: paymentOption.name })}
                     </DialogTitle>
                 </DialogHeader>
@@ -306,14 +305,14 @@ export const DeletePaymentOptionDialog: React.FC<DeletePaymentOptionDialogProps>
                                                         {invite.name}
                                                     </span>
                                                     <span
-                                                        className={`rounded-full px-2 py-1 text-xs ${
+                                                        className={`rounded-full px-2 py-0.5 text-caption font-medium ${
                                                             update.status === 'completed'
-                                                                ? 'bg-green-100 text-green-800'
+                                                                ? 'bg-success-50 text-success-700'
                                                                 : update.status === 'failed'
-                                                                  ? 'bg-red-100 text-red-800'
+                                                                  ? 'bg-danger-50 text-danger-700'
                                                                   : update.status === 'updating'
-                                                                    ? 'bg-blue-100 text-blue-800'
-                                                                    : 'bg-gray-100 text-gray-800'
+                                                                    ? 'bg-neutral-100 text-neutral-700'
+                                                                    : 'bg-neutral-100 text-neutral-700'
                                                         }`}
                                                     >
                                                         {update.status === 'completed'
@@ -328,7 +327,7 @@ export const DeletePaymentOptionDialog: React.FC<DeletePaymentOptionDialogProps>
 
                                                 {update.status !== 'completed' && (
                                                     <div className="space-y-2">
-                                                        <Label className="text-sm">
+                                                        <Label>
                                                             {t('select.selectLabel')}
                                                         </Label>
                                                         <Select
@@ -341,7 +340,7 @@ export const DeletePaymentOptionDialog: React.FC<DeletePaymentOptionDialogProps>
                                                             }
                                                             disabled={update.status === 'updating'}
                                                         >
-                                                            <SelectTrigger>
+                                                            <SelectTrigger aria-label={t('select.selectLabel')}>
                                                                 <SelectValue
                                                                     placeholder={t(
                                                                         'select.selectPlaceholder'
@@ -387,7 +386,7 @@ export const DeletePaymentOptionDialog: React.FC<DeletePaymentOptionDialogProps>
                                                 )}
 
                                                 {update.status === 'completed' && (
-                                                    <div className="text-sm text-green-700">
+                                                    <div className="text-sm text-success-700">
                                                         {t('select.updatedTo', {
                                                             name: getPaymentOptionName(
                                                                 update.selectedPaymentOptionId
@@ -397,7 +396,7 @@ export const DeletePaymentOptionDialog: React.FC<DeletePaymentOptionDialogProps>
                                                 )}
 
                                                 {update.error && (
-                                                    <div className="text-sm text-red-700">
+                                                    <div className="text-sm text-danger-700">
                                                         {t('select.errorPrefix', {
                                                             error: update.error,
                                                         })}
@@ -429,15 +428,15 @@ export const DeletePaymentOptionDialog: React.FC<DeletePaymentOptionDialogProps>
                                 </Alert>
                             )}
 
-                            <Alert className="border-red-200 bg-red-50">
-                                <Warning className="size-4 text-red-600" />
-                                <AlertDescription className="text-red-800">
+                            <Alert className="border-danger-200 bg-danger-50">
+                                <Warning className="size-4 text-danger-600" />
+                                <AlertDescription className="text-danger-700">
                                     {t('confirm.warningAlert')}
                                 </AlertDescription>
                             </Alert>
 
                             <div className="space-y-2">
-                                <Label htmlFor="delete-confirm" className="text-sm">
+                                <Label htmlFor="delete-confirm">
                                     {t('confirm.inputLabel')}
                                 </Label>
                                 <Input
@@ -471,7 +470,7 @@ export const DeletePaymentOptionDialog: React.FC<DeletePaymentOptionDialogProps>
                                 isDeleting ||
                                 (linkedInvites.length > 0 && completedCount !== totalInvites)
                             }
-                            className="bg-red-600 hover:bg-red-700 disabled:bg-red-300"
+                            className="bg-danger-600 text-white hover:bg-danger-700 disabled:bg-danger-300"
                         >
                             {isDeleting ? (
                                 <>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowClockwise, PaperPlaneRight, Sparkle, WarningCircle } from '@phosphor-icons/react';
+import { ArrowClockwise, PaperPlaneRight, WarningCircle } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
@@ -190,7 +191,7 @@ export const PreviewTab = ({ siteTag }: { siteTag: string }) => {
                         />
                     ) : (
                         <span className="flex size-8 items-center justify-center rounded-full bg-primary-50">
-                            <Sparkle className="size-4 text-primary-500" weight="fill" />
+                            <AiMark className="size-4 text-primary-500" />
                         </span>
                     )}
                     <p className="text-subtitle font-medium text-neutral-800">
@@ -235,7 +236,7 @@ export const PreviewTab = ({ siteTag }: { siteTag: string }) => {
                                             : 'bg-neutral-100 text-neutral-800'
                                     )}
                                 >
-                                    {it.text || <span className="text-neutral-400">Typing…</span>}
+                                    {it.text || <span className="text-neutral-500">Typing…</span>}
                                 </div>
                             )}
                             {it.cards.length > 0 && (

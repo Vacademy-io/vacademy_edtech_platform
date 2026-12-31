@@ -63,7 +63,6 @@
     "actions": {
         "draftQuestions": "Составить мои вопросы"
     },
-    "taskListHeading": "Vsmart Topics",
     "recentDrafts": {
         "title": "Ваши последние черновики",
         "fallbackLabel": "Черновик по теме",

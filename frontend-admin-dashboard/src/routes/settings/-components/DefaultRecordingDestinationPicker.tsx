@@ -205,7 +205,7 @@ export function DefaultRecordingDestinationPicker({
                     scale="small"
                     onClick={() => setEditing(true)}
                 >
-                    <PencilSimple className="mr-1 size-3.5" />
+                    <PencilSimple className="size-3.5" />
                     {t('button.change')}
                 </MyButton>
             </div>
@@ -297,7 +297,7 @@ export function DefaultRecordingDestinationPicker({
                 />
             </div>
             {!value?.chapterId && (
-                <p className="flex items-center gap-1.5 text-caption text-amber-600">
+                <p className="flex items-center gap-1.5 text-caption text-warning-600">
                     <Info size={14} />
                     {t('noDefaultSet')}
                 </p>

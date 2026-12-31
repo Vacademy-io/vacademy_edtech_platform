@@ -1,10 +1,11 @@
 import { memo } from 'react';
 import { Handle, Position, type NodeProps } from 'reactflow';
 import { useTranslation } from 'react-i18next';
-import { PencilSimple, Trash, User } from '@phosphor-icons/react';
+import { PencilSimple, Trash } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { type OrgChartNode } from '../-services/org-team-services';
 import { type InstituteUser } from '../-services/institute-users-service';
+import { Initials } from '@/components/design-system/initials';
 
 export interface PersonNodeData {
     node: OrgChartNode;
@@ -32,7 +33,7 @@ function PersonFlowNode({ data, selected }: NodeProps<PersonNodeData>) {
             className={cn(
                 'group flex w-60 flex-col overflow-hidden rounded-xl border bg-white text-left shadow-sm transition-colors',
                 selected
-                    ? 'border-primary-500 ring-2 ring-primary-200'
+                    ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                     : 'border-neutral-200 hover:border-primary-200 hover:shadow-md'
             )}
         >
@@ -46,7 +47,7 @@ function PersonFlowNode({ data, selected }: NodeProps<PersonNodeData>) {
 
             <div className="h-1 bg-primary-500" />
             <div className="flex items-start gap-2.5 px-3 py-2.5">
-                <Avatar name={name} />
+                <Initials name={name} />
                 <div className="min-w-0 flex-1 leading-tight">
                     <div className="truncate text-body font-semibold text-neutral-900">{name}</div>
                     {node.role_label && (
@@ -96,18 +97,6 @@ function PersonFlowNode({ data, selected }: NodeProps<PersonNodeData>) {
                 className="!size-2 !border-2 !border-white !bg-primary-500"
                 isConnectable
             />
-        </div>
-    );
-}
-
-function Avatar({ name }: { name: string }) {
-    const initial = (name || '?').trim().slice(0, 1).toUpperCase();
-    return (
-        <div
-            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-100 text-h4 font-semibold text-primary-700"
-            aria-hidden="true"
-        >
-            {initial || <User size={16} />}
         </div>
     );
 }

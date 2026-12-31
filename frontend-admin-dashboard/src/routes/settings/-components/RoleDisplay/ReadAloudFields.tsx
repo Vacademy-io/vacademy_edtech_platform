@@ -54,19 +54,19 @@ export function ReadAloudFields({
     };
 
     return (
-        <div className="flex flex-col gap-3 rounded-md border p-3">
-            <div className="flex items-start gap-2">
-                <Switch
-                    id="read-aloud-enabled"
-                    checked={enabled}
-                    onCheckedChange={(v) => onChange({ ...value, enabled: v })}
-                />
+        <div className="flex flex-col gap-3 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
+            <div className="flex items-start justify-between gap-4">
                 <div>
                     <Label htmlFor="read-aloud-enabled" className="text-xs">
                         {t('readAloud.enabled')}
                     </Label>
                     <p className="text-xs text-muted-foreground">{t('readAloud.enabledHint')}</p>
                 </div>
+                <Switch
+                    id="read-aloud-enabled"
+                    checked={enabled}
+                    onCheckedChange={(v) => onChange({ ...value, enabled: v })}
+                />
             </div>
             {enabled && (
                 <>

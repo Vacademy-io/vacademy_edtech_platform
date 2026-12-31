@@ -14,6 +14,7 @@ import {
 import { UtmLinkMenuItem } from '@/components/common/utm/utm-link-menu-item';
 import { UtmBuilderDialog } from '@/components/common/utm/utm-builder-dialog';
 import { useUtmBuilderEnabled } from '@/hooks/use-utm-builder-enabled';
+import { actionName } from '@/lib/action-names';
 
 export const InviteLink = ({
     inviteCode,
@@ -69,6 +70,7 @@ export const InviteLink = ({
             </TooltipProvider>
             <div className="flex items-center gap-2">
                 <MyButton
+                    title={actionName('copy')}
                     buttonType="secondary"
                     scale="medium"
                     layoutVariant="icon"
@@ -84,7 +86,12 @@ export const InviteLink = ({
                 {utmEnabled && (
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <MyButton buttonType="secondary" scale="medium" layoutVariant="icon">
+                            <MyButton
+                                title={actionName('more')}
+                                buttonType="secondary"
+                                scale="medium"
+                                layoutVariant="icon"
+                            >
                                 <DotsThreeVertical />
                             </MyButton>
                         </DropdownMenuTrigger>

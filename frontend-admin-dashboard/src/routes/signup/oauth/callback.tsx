@@ -39,7 +39,7 @@ function OAuthCallbackPage() {
     }, [navigate]);
 
     return (
-        <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4 dark:bg-gray-900">
+        <div className="flex min-h-screen w-full items-center justify-center bg-gray-50 px-4 dark:bg-gray-900">
             {/* <div className="space-y-4 text-center">
                 <div className="relative flex justify-center">
                     <div className="size-12 animate-spin rounded-full border-4 border-primary-500 border-t-transparent"></div>

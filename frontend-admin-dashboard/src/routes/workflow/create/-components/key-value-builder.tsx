@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Plus, Trash } from '@phosphor-icons/react';
 import { VariablePicker } from './variable-picker';
+import { actionName } from '@/lib/action-names';
 
 interface KeyValueBuilderProps {
     value: Record<string, string>;
@@ -71,7 +72,7 @@ export function KeyValueBuilder({
                             placeholder={resolvedKeyPlaceholder}
                         />
                     </div>
-                    <span className="mt-1.5 text-xs text-gray-400">=</span>
+                    <span className="mt-1.5 text-xs text-neutral-500">=</span>
                     <div className="flex-1">
                         {valueMode === 'variable' ? (
                             <VariablePicker
@@ -98,14 +99,14 @@ export function KeyValueBuilder({
                         )}
                     </div>
                     {entries.length > 1 && (
-                        <Button variant="ghost" size="sm" onClick={() => removeEntry(i)} className="h-8 w-8 p-0 text-gray-400 hover:text-red-500 shrink-0">
+                        <Button title={actionName('remove')} variant="ghost" size="sm" onClick={() => removeEntry(i)} className="h-8 w-8 p-0 text-gray-400 hover:text-red-500 shrink-0">
                             <Trash size={12} />
                         </Button>
                     )}
                 </div>
             ))}
 
-            <Button variant="ghost" size="sm" onClick={addEntry} className="h-7 gap-1 text-xs text-gray-500 w-full justify-center border border-dashed border-gray-200">
+            <Button variant="ghost" size="sm" onClick={addEntry} className="h-7 gap-1 text-xs text-gray-500 w-full justify-center border border-dashed border-neutral-300">
                 <Plus size={12} /> {t('addField')}
             </Button>
         </div>

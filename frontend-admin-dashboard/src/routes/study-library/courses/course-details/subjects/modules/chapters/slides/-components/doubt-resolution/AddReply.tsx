@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dialog';
 import { MyButton as Button } from '@/components/design-system/button';
 import { useTranslation } from 'react-i18next';
+import { actionName } from '@/lib/action-names';
 
 export const AddReply = ({ parent, refetch }: { parent: DoubtType; refetch: () => void }) => {
     const { t } = useTranslation('studyLibraryHandleAddReply');
@@ -64,7 +65,7 @@ export const AddReply = ({ parent, refetch }: { parent: DoubtType; refetch: () =
             <MyButton
                 layoutVariant="icon"
                 buttonType="secondary"
-                className="absolute bottom-3 right-12 rounded-full p-1.5 shadow-md transition-shadow hover:shadow-lg"
+                className="absolute bottom-3 end-12 rounded-full p-1.5 shadow-md transition-shadow hover:shadow-md"
                 onClick={() => {
                     setComposerDraft(teacherReply);
                     setShowComposer(true);
@@ -74,13 +75,14 @@ export const AddReply = ({ parent, refetch }: { parent: DoubtType; refetch: () =
                 ↗
             </MyButton>
             <MyButton
+                title={actionName('send')}
                 layoutVariant="icon"
                 buttonType="primary"
-                className="absolute bottom-3 right-2 rounded-full p-1.5 shadow-md transition-shadow hover:shadow-lg"
+                className="absolute bottom-3 end-2 rounded-full p-1.5 shadow-md transition-shadow hover:shadow-md"
                 onClick={submitReply}
                 disabled={!teacherReply.trim()}
             >
-                <PaperPlaneTilt size={18} weight="fill" />
+                <PaperPlaneTilt size={18} />
             </MyButton>
 
             <Dialog open={showComposer} onOpenChange={setShowComposer}>
@@ -98,7 +100,7 @@ export const AddReply = ({ parent, refetch }: { parent: DoubtType; refetch: () =
                             className="h-[60vh]"
                         />
                     </div>
-                    <DialogFooter className="mt-3 flex justify-end gap-2">
+                    <DialogFooter className="mt-3">
                         <Button
                             type="button"
                             buttonType="secondary"

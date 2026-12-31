@@ -15,7 +15,7 @@ import type { LeadLookupFollowUp, LeadLookupResult } from '../-services/lead-loo
 const FOLLOW_UP_STATUS: Record<string, { label: string; className: string }> = {
     PENDING: { label: 'Pending', className: 'bg-info-50 text-info-700' },
     ONGOING: { label: 'Ongoing', className: 'bg-warning-50 text-warning-700' },
-    OVERDUE: { label: 'Overdue', className: 'bg-danger-50 text-danger-600' },
+    OVERDUE: { label: 'Overdue', className: 'bg-danger-50 text-danger-700' },
     COMPLETED: { label: 'Completed', className: 'bg-success-50 text-success-700' },
 };
 
@@ -107,7 +107,7 @@ function FollowUpItem({ followUp }: { followUp: LeadLookupFollowUp }) {
             <div className="flex flex-wrap items-center gap-2">
                 <span
                     className={cn(
-                        'rounded-full px-2 py-0.5 text-caption font-semibold',
+                        'rounded-full px-2 py-0.5 text-caption font-medium',
                         status.className
                     )}
                 >
@@ -115,7 +115,7 @@ function FollowUpItem({ followUp }: { followUp: LeadLookupFollowUp }) {
                 </span>
                 {followUp.schedule_time && (
                     <span className="flex items-center gap-1.5 text-caption text-neutral-500">
-                        <Clock weight="fill" className="size-3.5 shrink-0 text-neutral-400" />
+                        <Clock className="size-3.5 shrink-0 text-neutral-400" />
                         {formatDateTime(followUp.schedule_time)}
                     </span>
                 )}
@@ -142,7 +142,7 @@ function FollowUpItem({ followUp }: { followUp: LeadLookupFollowUp }) {
                 <p className="mt-2 whitespace-pre-line text-body text-neutral-600">{comments}</p>
             )}
             {followUp.closer_reason && (
-                <p className="mt-1.5 text-caption italic text-neutral-400">
+                <p className="mt-1.5 text-caption italic text-neutral-500">
                     Closing note: {followUp.closer_reason}
                 </p>
             )}

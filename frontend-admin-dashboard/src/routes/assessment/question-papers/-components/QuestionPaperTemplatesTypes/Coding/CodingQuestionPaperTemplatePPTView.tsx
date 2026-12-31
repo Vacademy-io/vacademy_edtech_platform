@@ -59,7 +59,7 @@ export const CodingQuestionPaperTemplatePPTView = ({
 
                 {visibleTests.length > 0 && (
                     <div className="space-y-2">
-                        <h4 className="text-sm font-semibold">{t('sampleTestCasesHeading')}</h4>
+                        <h4 className="text-body font-semibold text-neutral-900">{t('sampleTestCasesHeading')}</h4>
                         {visibleTests.map((tc, i) => (
                             <div key={tc.id} className="rounded border p-2 text-xs">
                                 <div className="font-medium">

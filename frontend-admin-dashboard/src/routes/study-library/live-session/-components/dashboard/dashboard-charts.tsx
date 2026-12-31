@@ -1,13 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Icon } from '@phosphor-icons/react';
-import {
-    Broadcast,
-    CalendarDots,
-    ChartBar,
-    ChatsCircle,
-    ChartDonut,
-    Star,
-} from '@phosphor-icons/react';
+import { Star } from '@phosphor-icons/react';
 import {
     Area,
     AreaChart,
@@ -25,9 +18,17 @@ import {
 } from 'recharts';
 import { format, parse } from 'date-fns';
 import { useTranslation } from 'react-i18next';
-import { Card } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+    CHART,
+    ChartLegend,
+    ChartTooltipBox,
+    chartActiveDot,
+    chartAxis,
+    chartGrid,
+} from '@/components/design-system/charts/chart-kit';
+import { Meter } from '@/components/design-system/meter';
+import { SectionCard as HouseSectionCard } from '@/components/design-system/section-card';
+import { Segmented } from '@/components/design-system/segmented';
 import {
     Tooltip as HoverTip,
     TooltipContent,
@@ -51,72 +52,49 @@ import {
 import { buildHeatmap, heatKey, heatLevel } from '../../-utils/dashboard-insights';
 import { Stars } from './dashboard-kpis';
 
-// Recharts takes SVG paint values, so tokens go in as hsl(var(--token)).
-const INK_MUTED = 'hsl(var(--muted-foreground))';
-const GRID = 'hsl(var(--border))';
-const SURFACE = 'hsl(var(--card))';
-const SERIES = 'hsl(var(--primary-500))';
-const SERIES_SOFT = 'hsl(var(--primary-200))';
-const AXIS_TICK = { fill: INK_MUTED, fontSize: 12 };
+const SURFACE = CHART.surface;
+const SERIES = CHART.brand;
+const SERIES_SOFT = CHART.brandSoft;
 
+/** The dashboards' titled block. The house SectionCard under the names these pages use. */
 export function SectionCard({
     title,
     subtitle,
-    icon: IconCmp,
     right,
     children,
     className,
 }: {
     title: string;
     subtitle?: string;
+    /** Kept so callers need no change; section titles are type only. */
     icon?: Icon;
     right?: React.ReactNode;
     children: React.ReactNode;
     className?: string;
 }) {
     return (
-        <Card
-            className={cn(
-                'flex min-w-0 flex-col rounded-xl border-neutral-200 p-4 shadow-sm sm:p-5',
-                className
-            )}
+        <HouseSectionCard
+            title={title}
+            description={subtitle}
+            actions={right}
+            className={className}
+            bodyClassName="flex flex-col"
         >
-            <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div className="flex min-w-0 items-start gap-3">
-                    {IconCmp && (
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-600">
-                            <IconCmp size={18} weight="duotone" />
-                        </span>
-                    )}
-                    <div className="min-w-0">
-                        <h3 className="text-subtitle font-semibold text-neutral-900">{title}</h3>
-                        {subtitle && <p className="text-caption text-neutral-500">{subtitle}</p>}
-                    </div>
-                </div>
-                {right}
-            </div>
             {children}
-        </Card>
+        </HouseSectionCard>
     );
 }
 
+/** Says why there is no chart, where the chart would be. */
 export function EmptyChart({ text, className }: { text: string; className?: string }) {
     return (
         <div
             className={cn(
-                'flex h-48 items-center justify-center rounded-lg border border-dashed border-neutral-200 bg-neutral-50 px-4 text-center text-caption text-neutral-500',
+                'flex h-48 items-center justify-center text-pretty px-4 text-center text-body text-neutral-500',
                 className
             )}
         >
             {text}
-        </div>
-    );
-}
-
-function TooltipBox({ children }: { children: React.ReactNode }) {
-    return (
-        <div className="min-w-36 rounded-lg border border-neutral-200 bg-popover px-3 py-2 shadow-lg">
-            {children}
         </div>
     );
 }
@@ -164,7 +142,7 @@ export function TrendCard({
         const point = payload[0]?.payload as (typeof data)[number] | undefined;
         if (!point) return null;
         return (
-            <TooltipBox>
+            <ChartTooltipBox>
                 <p className="mb-1 text-caption font-semibold text-neutral-800">{label}</p>
                 {metric === 'attendance' ? (
                     <div className="flex flex-col gap-0.5 text-caption text-neutral-600">
@@ -189,50 +167,40 @@ export function TrendCard({
                               : formatCount(point.classes)}
                     </p>
                 )}
-            </TooltipBox>
+            </ChartTooltipBox>
         );
     };
 
     const axes = (
         <>
-            <CartesianGrid stroke={GRID} strokeDasharray="4 4" vertical={false} />
-            <XAxis
-                dataKey="label"
-                tick={AXIS_TICK}
-                tickLine={false}
-                axisLine={false}
-                minTickGap={16}
-                dy={6}
-            />
+            <CartesianGrid {...chartGrid} />
+            <XAxis dataKey="label" minTickGap={16} dy={6} {...chartAxis} />
             <YAxis
-                tick={AXIS_TICK}
-                tickLine={false}
-                axisLine={false}
+                {...chartAxis}
                 width={44}
                 allowDecimals={metric === 'rating'}
                 domain={metric === 'rate' ? [0, 1] : metric === 'rating' ? [0, 5] : [0, 'auto']}
                 tickFormatter={(v: number) => (metric === 'rate' ? formatRate(v) : String(v))}
             />
-            <Tooltip cursor={{ fill: 'hsl(var(--primary-50))' }} content={renderTooltip} />
+            <Tooltip cursor={{ fill: CHART.hover }} content={renderTooltip} />
         </>
     );
 
     return (
         <SectionCard
-            icon={ChartBar}
             title={t('trend.title')}
             subtitle={t(`trend.subtitles.${metric}`)}
             className="xl:col-span-2"
             right={
-                <Tabs value={metric} onValueChange={(v) => setMetric(v as TrendMetric)}>
-                    <TabsList className="h-auto flex-wrap">
-                        {TREND_METRICS.map((m) => (
-                            <TabsTrigger key={m} value={m} className="text-caption">
-                                {t(`trend.metrics.${m}`, { term: classesTerm })}
-                            </TabsTrigger>
-                        ))}
-                    </TabsList>
-                </Tabs>
+                <Segmented
+                    size="small"
+                    options={TREND_METRICS.map((m) => ({
+                        value: m,
+                        label: t(`trend.metrics.${m}`, { term: classesTerm }),
+                    }))}
+                    value={metric}
+                    onChange={setMetric}
+                />
             }
         >
             {!hasData ? (
@@ -249,47 +217,18 @@ export function TrendCard({
                                     data={data}
                                     margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
                                 >
-                                    <defs>
-                                        <linearGradient
-                                            id="lcdTrendFill"
-                                            x1="0"
-                                            y1="0"
-                                            x2="0"
-                                            y2="1"
-                                        >
-                                            <stop
-                                                offset="0%"
-                                                stopColor={SERIES}
-                                                stopOpacity={0.28}
-                                            />
-                                            <stop
-                                                offset="100%"
-                                                stopColor={SERIES}
-                                                stopOpacity={0}
-                                            />
-                                        </linearGradient>
-                                    </defs>
                                     {axes}
                                     <Area
                                         isAnimationActive={false}
-                                        type="monotone"
+                                        type="linear"
                                         dataKey={metric}
                                         stroke={SERIES}
-                                        strokeWidth={2.5}
-                                        fill="url(#lcdTrendFill)"
+                                        strokeWidth={2}
+                                        fill={SERIES}
+                                        fillOpacity={0.1}
                                         connectNulls
-                                        dot={{
-                                            r: 3,
-                                            fill: SERIES,
-                                            stroke: SURFACE,
-                                            strokeWidth: 2,
-                                        }}
-                                        activeDot={{
-                                            r: 6,
-                                            fill: SERIES,
-                                            stroke: SURFACE,
-                                            strokeWidth: 2,
-                                        }}
+                                        dot={false}
+                                        activeDot={chartActiveDot(SERIES)}
                                     />
                                 </AreaChart>
                             ) : (
@@ -306,14 +245,14 @@ export function TrendCard({
                                                 dataKey="expected"
                                                 fill={SERIES_SOFT}
                                                 radius={[4, 4, 0, 0]}
-                                                maxBarSize={28}
+                                                maxBarSize={24}
                                             />
                                             <Bar
                                                 isAnimationActive={false}
                                                 dataKey="present"
                                                 fill={SERIES}
                                                 radius={[4, 4, 0, 0]}
-                                                maxBarSize={28}
+                                                maxBarSize={24}
                                             />
                                         </>
                                     ) : (
@@ -322,7 +261,7 @@ export function TrendCard({
                                             dataKey="classes"
                                             fill={SERIES}
                                             radius={[4, 4, 0, 0]}
-                                            maxBarSize={32}
+                                            maxBarSize={24}
                                         />
                                     )}
                                 </BarChart>
@@ -330,16 +269,17 @@ export function TrendCard({
                         </ResponsiveContainer>
                     </div>
                     {metric === 'attendance' && (
-                        <div className="mt-3 flex flex-wrap items-center gap-4 text-caption text-neutral-600">
-                            <span className="flex items-center gap-2">
-                                <span className="size-2.5 rounded-sm bg-primary-200" aria-hidden />
-                                {t('trend.expected')}
-                            </span>
-                            <span className="flex items-center gap-2">
-                                <span className="size-2.5 rounded-sm bg-primary-500" aria-hidden />
-                                {t('trend.present')}
-                            </span>
-                        </div>
+                        <ChartLegend
+                            className="mt-3"
+                            items={[
+                                {
+                                    key: 'expected',
+                                    label: t('trend.expected'),
+                                    color: SERIES_SOFT,
+                                },
+                                { key: 'present', label: t('trend.present'), color: SERIES },
+                            ]}
+                        />
                     )}
                 </>
             )}
@@ -368,7 +308,7 @@ export function AttendanceDonut({ summary }: { summary: DashboardSummary }) {
     ];
 
     return (
-        <SectionCard icon={ChartDonut} title={t('donut.title')} subtitle={t('donut.subtitle')}>
+        <SectionCard title={t('donut.title')} subtitle={t('donut.subtitle')}>
             {total === 0 ? (
                 <EmptyChart text={t('kpis.noCompleted')} />
             ) : (
@@ -384,9 +324,8 @@ export function AttendanceDonut({ summary }: { summary: DashboardSummary }) {
                                     innerRadius="72%"
                                     outerRadius="100%"
                                     stroke={SURFACE}
-                                    strokeWidth={3}
+                                    strokeWidth={2}
                                     cornerRadius={4}
-                                    paddingAngle={1}
                                     startAngle={90}
                                     endAngle={-270}
                                 >
@@ -400,7 +339,7 @@ export function AttendanceDonut({ summary }: { summary: DashboardSummary }) {
                                         if (!active || !p) return null;
                                         const value = Number(p.value ?? 0);
                                         return (
-                                            <TooltipBox>
+                                            <ChartTooltipBox>
                                                 <p className="text-body font-semibold text-neutral-800">
                                                     {t(`donut.${String(p.name)}`)}
                                                 </p>
@@ -408,7 +347,7 @@ export function AttendanceDonut({ summary }: { summary: DashboardSummary }) {
                                                     {formatCount(value)} ·{' '}
                                                     {formatRate(value / total)}
                                                 </p>
-                                            </TooltipBox>
+                                            </ChartTooltipBox>
                                         );
                                     }}
                                 />
@@ -438,7 +377,7 @@ export function AttendanceDonut({ summary }: { summary: DashboardSummary }) {
                                 </span>
                                 <span className="shrink-0 font-semibold tabular-nums text-neutral-800">
                                     {formatCount(s.value)}
-                                    <span className="ml-1 text-caption font-regular text-neutral-400">
+                                    <span className="ms-1 text-caption font-regular text-neutral-500">
                                         {formatRate(s.value / total)}
                                     </span>
                                 </span>
@@ -486,7 +425,6 @@ export function ScheduleHeatmap({
 
     return (
         <SectionCard
-            icon={CalendarDots}
             title={t('heatmap.title')}
             subtitle={t('heatmap.subtitle', { term: classesTerm.toLowerCase() })}
             className="xl:col-span-2"
@@ -527,12 +465,11 @@ export function ScheduleHeatmap({
                                             const box = (
                                                 <div
                                                     className={cn(
-                                                        'flex h-9 min-w-9 items-center justify-center rounded-md text-caption font-semibold tabular-nums transition-transform',
+                                                        'flex h-9 min-w-9 items-center justify-center rounded-md text-caption font-semibold tabular-nums',
                                                         HEAT_BG[level],
-                                                        level >= 4
+                                                        level >= 5
                                                             ? 'text-white'
-                                                            : 'text-neutral-700',
-                                                        cell && 'hover:scale-105'
+                                                            : 'text-neutral-900'
                                                     )}
                                                 >
                                                     {cell ? cell.classes : ''}
@@ -629,18 +566,14 @@ function RankedBars({
                             {base !== undefined
                                 ? formatRate(r.value / total)
                                 : formatCount(r.value)}
-                            <span className="ml-1 text-caption font-regular text-neutral-400">
+                            <span className="ms-1 text-caption font-regular text-neutral-500">
                                 {base !== undefined
                                     ? formatCount(r.value)
                                     : formatRate(r.value / total)}
                             </span>
                         </span>
                     </div>
-                    <Progress
-                        value={(r.value / max) * 100}
-                        className="h-2 !bg-neutral-100"
-                        aria-hidden
-                    />
+                    <Meter value={r.value} max={max} />
                 </li>
             ))}
         </ul>
@@ -656,9 +589,9 @@ export function RatingCard({
 }) {
     const { t } = useTranslation('studyLibraryLiveClassDashboard');
     return (
-        <SectionCard icon={Star} title={t('ratings.title')}>
+        <SectionCard title={t('ratings.title')}>
             {summary.feedback_count > 0 && (
-                <div className="mb-5 flex items-center gap-4 rounded-lg bg-warning-50 px-4 py-3">
+                <div className="mb-5 flex items-center gap-4">
                     <span className="text-h1 font-semibold tabular-nums text-neutral-900">
                         {formatRating(summary.avg_rating)}
                     </span>
@@ -703,7 +636,6 @@ export function EngagementCard({ summary }: { summary: DashboardSummary }) {
     ];
     return (
         <SectionCard
-            icon={ChatsCircle}
             title={t('engagement.title')}
             subtitle={
                 summary.engagement_tracked > 0
@@ -742,7 +674,6 @@ export function PlatformCard({
     const { t } = useTranslation('studyLibraryLiveClassDashboard');
     return (
         <SectionCard
-            icon={Broadcast}
             title={t('platforms.title')}
             subtitle={t('platforms.subtitle', { term: classesTerm })}
         >

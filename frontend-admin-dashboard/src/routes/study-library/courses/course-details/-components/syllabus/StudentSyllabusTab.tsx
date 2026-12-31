@@ -9,11 +9,7 @@ interface Props {
 export function StudentSyllabusTab({ userId, packageSessionIds }: Props) {
     const ids = [...new Set(packageSessionIds.filter(Boolean))];
     if (ids.length === 0) {
-        return (
-            <p className="rounded-md border border-dashed border-neutral-300 p-4 text-body text-neutral-500">
-                This student is not in a batch.
-            </p>
-        );
+        return <p className="py-2 text-body text-neutral-500">This student is not in a batch.</p>;
     }
     return (
         <div className="space-y-6 p-1">

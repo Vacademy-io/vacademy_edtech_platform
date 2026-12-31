@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle, CircleNotch, Circle, Lightbulb, Sparkle } from '@phosphor-icons/react';
+import { CheckCircle, CircleNotch, Circle } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import {
     Dialog,
     DialogContent,
@@ -64,7 +65,7 @@ const Steps = ({ job }: { job: FindJob }) => {
                         ) : (
                             <Circle className="size-5 text-neutral-300" />
                         )}
-                        <span className={i <= current ? 'text-neutral-800' : 'text-neutral-400'}>
+                        <span className={i <= current ? 'text-neutral-800' : 'text-neutral-500'}>
                             {STEP_LABELS[s]}
                         </span>
                     </li>
@@ -85,7 +86,7 @@ const Result = ({ job }: { job: FindJob }) => {
     return (
         <div className="space-y-4">
             <div className="rounded-xl border border-neutral-200 bg-white p-4">
-                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-600">
+                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                     {t.blog_type_label}
                 </span>
                 <p className="mt-2 text-lg font-semibold text-neutral-800">{t.title}</p>
@@ -265,9 +266,7 @@ export const FindTopicsDialog = ({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="flex max-h-[85vh] w-[94vw] max-w-xl flex-col gap-4 overflow-hidden">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <Lightbulb className="size-5 text-primary-500" /> Find a topic
-                    </DialogTitle>
+                    <DialogTitle className="flex items-center gap-2">Find a topic</DialogTitle>
                     <DialogDescription>
                         The topic your future learners are searching for now that is most likely to
                         bring enquiries.
@@ -280,12 +279,12 @@ export const FindTopicsDialog = ({
                         <p className="py-10 text-center text-sm text-neutral-500">Starting…</p>
                     )}
                     {failed && (
-                        <div className="rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-10 text-center">
+                        <div className="px-6 py-10 text-center">
                             <p className="text-sm font-medium text-neutral-700">{failed}</p>
                         </div>
                     )}
                     {done && !job?.topic && (
-                        <div className="rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-10 text-center">
+                        <div className="px-6 py-10 text-center">
                             <p className="text-sm font-medium text-neutral-700">
                                 {job?.shown ? 'No new topic this time' : 'No topic found this time'}
                             </p>
@@ -300,7 +299,7 @@ export const FindTopicsDialog = ({
                     {done && job?.topic && choosing && (
                         <div className="space-y-4">
                             <div>
-                                <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">
+                                <p className="text-caption font-medium text-neutral-600">
                                     How to write it
                                 </p>
                                 <p className="mt-1 font-semibold text-neutral-800">
@@ -393,7 +392,7 @@ export const FindTopicsDialog = ({
                                     scale="medium"
                                     onClick={findAnother}
                                 >
-                                    <Sparkle className="size-4" />{' '}
+                                    <AiMark className="size-4" />{' '}
                                     {failed ? 'Try again' : 'Find another'}
                                 </MyButton>
                                 {done && job?.topic && (

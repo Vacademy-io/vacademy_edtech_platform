@@ -76,7 +76,7 @@
         "feedbackCompulsoryLabel": "Сделать отзыв обязательным",
         "feedbackCompulsoryDescription": "Ученики не смогут пропустить форму — нужно ответить на все обязательные вопросы.",
         "questionsLabel": "Вопросы",
-        "ratingSuffix": "⭐ оценка",
+        "ratingSuffix": "оценка",
         "textSuffix": "текст",
         "required": "Обязательный",
         "optional": "Необязательный",

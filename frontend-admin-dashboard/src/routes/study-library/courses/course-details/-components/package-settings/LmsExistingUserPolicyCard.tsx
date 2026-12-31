@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { CircleNotch, UserGear } from '@phosphor-icons/react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { CircleNotch } from '@phosphor-icons/react';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { getPackageSettingData, savePackageSettingKey } from '@/services/package-settings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface LmsExistingUserPolicyCardProps {
     packageId: string;
@@ -90,14 +90,9 @@ export const LmsExistingUserPolicyCard: React.FC<LmsExistingUserPolicyCardProps>
     };
 
     return (
-        <Card className="shadow-none">
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-body font-semibold">
-                    <UserGear size={18} weight="duotone" className="text-neutral-500" />
-                    {t('existingLmsUsers')}
-                </CardTitle>
-            </CardHeader>
-            <CardContent>
+        <SectionCard
+            title={t('existingLmsUsers')}
+        >
                 <div className="flex items-start justify-between gap-4">
                     <div className="space-y-1">
                         <Label htmlFor="lms-edit-existing-user" className="text-sm">
@@ -106,7 +101,7 @@ export const LmsExistingUserPolicyCard: React.FC<LmsExistingUserPolicyCardProps>
                         <p className="max-w-2xl text-caption text-neutral-500">
                             {t('resetPasswordDescription')}
                         </p>
-                        <p className="max-w-2xl text-caption text-neutral-400">
+                        <p className="max-w-2xl text-caption text-neutral-500">
                             {t('emailUnchangedDescription')}
                         </p>
                     </div>
@@ -122,7 +117,6 @@ export const LmsExistingUserPolicyCard: React.FC<LmsExistingUserPolicyCardProps>
                         />
                     </div>
                 </div>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };

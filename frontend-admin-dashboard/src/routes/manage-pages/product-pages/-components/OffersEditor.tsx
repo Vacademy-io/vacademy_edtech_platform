@@ -149,7 +149,7 @@ export const OffersEditor = ({ value, currencySymbol = '₹', onChange }: Props)
                         </div>
                     )}
 
-                    <p className="text-2xs text-neutral-400">Visitors see: “{describe(rule)}”</p>
+                    <p className="text-2xs text-neutral-500">Visitors see: “{describe(rule)}”</p>
                 </div>
             ))}
 

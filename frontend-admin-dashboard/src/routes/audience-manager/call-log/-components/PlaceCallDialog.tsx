@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { MagnifyingGlass, Phone, PhoneOutgoing } from '@phosphor-icons/react';
+import { Phone, PhoneOutgoing } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
-import { MyInput } from '@/components/design-system/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { usePlaceCall } from '@/components/shared/leads';
 import { recentLeadToVM } from '@/components/shared/leads/lead-view-model';
 import { fetchRecentLeads } from '../../list/-services/get-recent-leads';
 import { fetchCallAvailability } from '@/components/shared/leads/services/call-options';
+import { SearchField } from '@/components/design-system/search-field';
 
 const MIN_CHARS = 3;
 /** Call Log queries to refresh when the call ends. */
@@ -91,20 +91,12 @@ export function PlaceCallDialog() {
                 <p className="text-neutral-600">
                     <span className="text-caption">{t('callLog.place.subtitle')}</span>
                 </p>
-                <div className="relative">
-                    <MagnifyingGlass
-                        size={14}
-                        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                    />
-                    <MyInput
-                        inputType="text"
-                        input={input}
-                        onChangeFunction={(e) => setInput(e.target.value)}
-                        inputPlaceholder={t('callLog.place.search')}
-                        className="w-full pl-8"
-                        size="large"
-                    />
-                </div>
+                <SearchField
+                    fill
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    placeholder={t('callLog.place.search')}
+                />
                 {query.length < MIN_CHARS ? (
                     <p className="py-6 text-center text-neutral-500">
                         <span className="text-caption">{t('callLog.place.hint')}</span>

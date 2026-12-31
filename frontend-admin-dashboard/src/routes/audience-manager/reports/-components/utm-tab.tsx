@@ -15,16 +15,7 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import {
-    CaretRight,
-    ChartLineUp,
-    GraduationCap,
-    Link as LinkIcon,
-    Megaphone,
-    Tag,
-    Target,
-    UsersThree,
-} from '@phosphor-icons/react';
+import { CaretRight, Link as LinkIcon, Megaphone, Tag, Target } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { useUtmBuilderEnabled } from '@/hooks/use-utm-builder-enabled';
 import {
@@ -40,7 +31,6 @@ import {
     BreakdownCard,
     EmptyHint,
     ExportWithColumnPickerButton,
-    KpiCard,
     ReportErrorState,
     ReportSection,
     ReportTabSkeleton,
@@ -52,6 +42,18 @@ import {
     fmtDay,
     fmtDayShort,
 } from './report-shared';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { TrendChart, TrendLegend } from '@/components/design-system/charts/trend-chart';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { MyButton } from '@/components/design-system/button';
 
 const RECENT_LEADS_ROUTE = '/audience-manager/recent-leads' as const;
 
@@ -82,6 +84,12 @@ export function UtmTab({ instituteId, fromDate, toDate }: ReportTabProps) {
         staleTime: 60_000,
         retry: false,
     });
+
+    const trend = query.data?.trend ?? [];
+    const trendSeries = [
+        { key: 'people' as const, label: t('trend.peopleLegend') },
+        { key: 'touches' as const, label: t('trend.touchesLegend') },
+    ];
 
     const [sortKey, setSortKey] = useState<SortKey>('people');
     const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
@@ -150,23 +158,26 @@ export function UtmTab({ instituteId, fromDate, toDate }: ReportTabProps) {
     if (!utm.isResolved) return <ReportTabSkeleton />;
     if (!utm.enabled) {
         return (
-            <ReportSection title={t('title')} icon={<Megaphone size={18} />}>
-                <div className="flex flex-col items-center gap-3 py-10 text-center">
-                    <LinkIcon size={32} className="text-neutral-300" />
-                    <p className="max-w-md text-sm text-neutral-600">{t('disabled.body')}</p>
-                    <button
-                        type="button"
-                        onClick={() =>
-                            navigate({
-                                to: '/settings',
-                                search: { selectedTab: 'utmSettings' },
-                            })
-                        }
-                        className="text-sm font-medium text-primary-500 hover:underline"
-                    >
-                        {t('disabled.cta')}
-                    </button>
-                </div>
+            <ReportSection title={t('title')}>
+                <EmptyState
+                    compact
+                    title={t('disabled.body')}
+                    action={
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="medium"
+                            onClick={() =>
+                                navigate({
+                                    to: '/settings',
+                                    search: { selectedTab: 'utmSettings' },
+                                })
+                            }
+                        >
+                            {t('disabled.cta')}
+                        </MyButton>
+                    }
+                />
             </ReportSection>
         );
     }
@@ -195,7 +206,7 @@ export function UtmTab({ instituteId, fromDate, toDate }: ReportTabProps) {
         const list = (buckets ?? []).filter((b) => b.key !== null).slice(0, 8);
         const total = Math.max(1, ...list.map((b) => b.people));
         return (
-            <BreakdownCard title={title} icon={icon}>
+            <BreakdownCard title={title}>
                 {list.length === 0 ? (
                     <EmptyHint message={t('breakdown.empty')} />
                 ) : (
@@ -217,80 +228,71 @@ export function UtmTab({ instituteId, fromDate, toDate }: ReportTabProps) {
     return (
         <div className="flex flex-col gap-6">
             {/* KPI strip */}
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
-                <KpiCard
+            <StatStrip columns={5}>
+                <Stat
                     label={t('kpis.people.label')}
                     value={fmtNumber(totals?.people ?? 0)}
-                    sub={t('kpis.people.sub', { touches: fmtNumber(totals?.touches ?? 0) })}
-                    icon={<UsersThree size={20} />}
-                    tone="primary"
+                    hint={t('kpis.people.sub', { touches: fmtNumber(totals?.touches ?? 0) })}
                 />
-                <KpiCard
+                <Stat
                     label={t('kpis.enrolled.label')}
                     value={fmtNumber(totals?.enrolled ?? 0)}
-                    sub={
+                    hint={
                         enrolRate == null
                             ? t('kpis.enrolled.subNone')
                             : t('kpis.enrolled.sub', { rate: fmtPct(enrolRate) })
                     }
-                    icon={<GraduationCap size={20} />}
-                    tone="success"
                 />
-                <KpiCard
+                <Stat
                     label={t('kpis.campaigns.label')}
                     value={fmtNumber(totals?.distinct_campaigns ?? 0)}
-                    sub={t('kpis.campaigns.sub', {
+                    hint={t('kpis.campaigns.sub', {
                         sources: fmtNumber(totals?.distinct_sources ?? 0),
                     })}
-                    icon={<Megaphone size={20} />}
-                    tone="info"
                 />
-                <KpiCard
+                <Stat
                     label={t('kpis.coverage.label')}
                     value={coverage == null ? '—' : fmtPct(coverage)}
-                    sub={t('kpis.coverage.sub', {
+                    hint={t('kpis.coverage.sub', {
                         attributed: fmtNumber(totals?.attributed_leads_in_window ?? 0),
                         total: fmtNumber(totals?.leads_in_window ?? 0),
                     })}
-                    icon={<Target size={20} />}
-                    tone={coverage != null && coverage < 25 ? 'warning' : 'default'}
+                    tone={coverage != null && coverage < 25 ? 'warning' : 'neutral'}
                 />
-                <KpiCard
+                <Stat
                     label={t('kpis.topCampaign.label')}
                     value={topCampaign?.key ?? '—'}
-                    sub={
+                    hint={
                         topCampaign
                             ? t('kpis.topCampaign.sub', { people: fmtNumber(topCampaign.people) })
                             : t('kpis.topCampaign.subNone')
                     }
-                    icon={<Tag size={20} />}
                     onClick={topCampaign ? () => openLeads('campaign', topCampaign.key) : undefined}
                 />
-            </div>
+            </StatStrip>
 
             {noData ? (
-                <ReportSection title={t('title')} icon={<Megaphone size={18} />}>
-                    <div className="flex flex-col items-center gap-2 py-10 text-center">
-                        <Megaphone size={32} className="text-neutral-300" />
-                        <p className="text-sm font-medium text-neutral-700">{t('empty.title')}</p>
-                        <p className="max-w-lg text-sm text-neutral-500">{t('empty.body')}</p>
-                    </div>
+                <ReportSection title={t('title')}>
+                    <EmptyState compact title={t('empty.title')} description={t('empty.body')} />
                 </ReportSection>
             ) : (
                 <>
                     {/* Trend */}
-                    <ReportSection title={t('trend.title')} icon={<ChartLineUp size={18} />}>
-                        <div className="flex items-center gap-4 text-xs text-neutral-500">
-                            <span className="flex items-center gap-1.5">
-                                <span className="inline-block size-2.5 rounded-full bg-blue-500" />
-                                {t('trend.peopleLegend')}
-                            </span>
-                            <span className="flex items-center gap-1.5">
-                                <span className="inline-block size-2.5 rounded-full bg-neutral-300" />
-                                {t('trend.touchesLegend')}
-                            </span>
-                        </div>
-                        <TrendChart points={data?.trend ?? []} />
+                    <ReportSection
+                        title={t('trend.title')}
+                        actions={<TrendLegend series={trendSeries} />}
+                    >
+                        {trend.length === 0 ? (
+                            <EmptyState compact title={t('trend.noData')} />
+                        ) : (
+                            <TrendChart
+                                data={trend}
+                                x="date"
+                                series={trendSeries}
+                                formatX={fmtDayShort}
+                                label={t('trend.ariaLabel')}
+                            />
+                        )}
                     </ReportSection>
 
                     {/* Breakdowns */}
@@ -339,7 +341,6 @@ export function UtmTab({ instituteId, fromDate, toDate }: ReportTabProps) {
                     {/* Campaign matrix */}
                     <ReportSection
                         title={t('table.title')}
-                        icon={<Tag size={18} />}
                         actions={
                             <ExportWithColumnPickerButton
                                 filename={`utm-campaigns_${fromDate}_${toDate}.csv`}
@@ -376,234 +377,114 @@ export function UtmTab({ instituteId, fromDate, toDate }: ReportTabProps) {
                         {rows.length === 0 ? (
                             <EmptyHint message={t('table.empty')} />
                         ) : (
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-sm">
-                                    <thead>
-                                        <tr className="whitespace-nowrap border-b border-neutral-200 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600">
-                                            <SortableHeader
-                                                label={t('table.columns.campaign')}
-                                                sortKey="utm_campaign"
-                                                current={sortKey}
-                                                dir={sortDir}
-                                                onClick={toggleSort}
-                                                align="left"
-                                            />
-                                            <SortableHeader
-                                                label={t('table.columns.source')}
-                                                sortKey="utm_source"
-                                                current={sortKey}
-                                                dir={sortDir}
-                                                onClick={toggleSort}
-                                                align="left"
-                                            />
-                                            <SortableHeader
-                                                label={t('table.columns.medium')}
-                                                sortKey="utm_medium"
-                                                current={sortKey}
-                                                dir={sortDir}
-                                                onClick={toggleSort}
-                                                align="left"
-                                            />
-                                            <th className="py-2 pr-3 text-left">
-                                                {t('table.columns.channel')}
-                                            </th>
-                                            <SortableHeader
-                                                label={t('table.columns.people')}
-                                                sortKey="people"
-                                                current={sortKey}
-                                                dir={sortDir}
-                                                onClick={toggleSort}
-                                            />
-                                            <SortableHeader
-                                                label={t('table.columns.enrolled')}
-                                                sortKey="enrolled"
-                                                current={sortKey}
-                                                dir={sortDir}
-                                                onClick={toggleSort}
-                                            />
-                                            <SortableHeader
-                                                label={t('table.columns.rate')}
-                                                sortKey="rate"
-                                                current={sortKey}
-                                                dir={sortDir}
-                                                onClick={toggleSort}
-                                            />
-                                            <th className="py-2 pr-3 text-right">
-                                                {t('table.columns.lastSeen')}
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {rows.map((r, i) => (
-                                            <tr
-                                                key={`${r.utm_campaign}|${r.utm_source}|${r.utm_medium}|${r.source_type}|${i}`}
-                                                className="group cursor-pointer border-b border-neutral-100 last:border-0 hover:bg-neutral-50"
-                                                onClick={() => openCampaignRow(r)}
-                                            >
-                                                <td className="py-3 pr-3">
-                                                    <span className="flex items-center gap-1 font-medium text-neutral-900">
-                                                        {r.utm_campaign ?? (
-                                                            <span className="italic text-neutral-400">
-                                                                {t('table.noValue')}
-                                                            </span>
-                                                        )}
-                                                        <CaretRight
-                                                            size={12}
-                                                            className="text-neutral-300 transition-colors group-hover:text-neutral-500"
-                                                        />
-                                                    </span>
-                                                </td>
-                                                <td className="py-3 pr-3 text-neutral-800">
-                                                    {r.utm_source ?? '—'}
-                                                </td>
-                                                <td className="py-3 pr-3 text-neutral-800">
-                                                    {r.utm_medium ?? '—'}
-                                                </td>
-                                                <td className="py-3 pr-3 text-neutral-600">
-                                                    {sourceTypeLabel(r.source_type) ?? '—'}
-                                                </td>
-                                                <td className="py-3 pr-3 text-right text-neutral-800">
-                                                    {fmtNumber(r.people)}
-                                                    {r.touches !== r.people && (
-                                                        <span className="ml-1 text-xs text-neutral-400">
-                                                            {t('table.touchesInline', {
-                                                                touches: fmtNumber(r.touches),
-                                                            })}
+                            <Table flush>
+                                <TableHeader>
+                                    <TableRow className="whitespace-nowrap">
+                                        <SortableHeader
+                                            label={t('table.columns.campaign')}
+                                            sortKey="utm_campaign"
+                                            current={sortKey}
+                                            dir={sortDir}
+                                            onClick={toggleSort}
+                                            align="left"
+                                        />
+                                        <SortableHeader
+                                            label={t('table.columns.source')}
+                                            sortKey="utm_source"
+                                            current={sortKey}
+                                            dir={sortDir}
+                                            onClick={toggleSort}
+                                            align="left"
+                                        />
+                                        <SortableHeader
+                                            label={t('table.columns.medium')}
+                                            sortKey="utm_medium"
+                                            current={sortKey}
+                                            dir={sortDir}
+                                            onClick={toggleSort}
+                                            align="left"
+                                        />
+                                        <TableHead>{t('table.columns.channel')}</TableHead>
+                                        <SortableHeader
+                                            label={t('table.columns.people')}
+                                            sortKey="people"
+                                            current={sortKey}
+                                            dir={sortDir}
+                                            onClick={toggleSort}
+                                        />
+                                        <SortableHeader
+                                            label={t('table.columns.enrolled')}
+                                            sortKey="enrolled"
+                                            current={sortKey}
+                                            dir={sortDir}
+                                            onClick={toggleSort}
+                                        />
+                                        <SortableHeader
+                                            label={t('table.columns.rate')}
+                                            sortKey="rate"
+                                            current={sortKey}
+                                            dir={sortDir}
+                                            onClick={toggleSort}
+                                        />
+                                        <TableHead className="text-end">
+                                            {t('table.columns.lastSeen')}
+                                        </TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {rows.map((r, i) => (
+                                        <TableRow
+                                            key={`${r.utm_campaign}|${r.utm_source}|${r.utm_medium}|${r.source_type}|${i}`}
+                                            className="group cursor-pointer"
+                                            onClick={() => openCampaignRow(r)}
+                                        >
+                                            <TableCell>
+                                                <span className="flex items-center gap-1 font-medium text-neutral-900">
+                                                    {r.utm_campaign ?? (
+                                                        <span className="italic text-neutral-500">
+                                                            {t('table.noValue')}
                                                         </span>
                                                     )}
-                                                </td>
-                                                <td className="py-3 pr-3 text-right font-medium text-green-700">
-                                                    {fmtNumber(r.enrolled)}
-                                                </td>
-                                                <td
-                                                    className={cn(
-                                                        'py-3 pr-3 text-right',
-                                                        convRateClass(rate(r))
-                                                    )}
-                                                >
-                                                    {fmtPct(rate(r))}
-                                                </td>
-                                                <td className="py-3 pr-3 text-right text-xs text-neutral-500">
-                                                    {r.last_seen ? fmtDay(r.last_seen) : '—'}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
+                                                    <CaretRight
+                                                        size={12}
+                                                        className="text-neutral-300 transition-colors group-hover:text-neutral-500"
+                                                    />
+                                                </span>
+                                            </TableCell>
+                                            <TableCell>{r.utm_source ?? '—'}</TableCell>
+                                            <TableCell>{r.utm_medium ?? '—'}</TableCell>
+                                            <TableCell className="text-neutral-600">
+                                                {sourceTypeLabel(r.source_type) ?? '—'}
+                                            </TableCell>
+                                            <TableCell className="text-end">
+                                                {fmtNumber(r.people)}
+                                                {r.touches !== r.people && (
+                                                    <span className="ms-1 text-caption text-neutral-500">
+                                                        {t('table.touchesInline', {
+                                                            touches: fmtNumber(r.touches),
+                                                        })}
+                                                    </span>
+                                                )}
+                                            </TableCell>
+                                            <TableCell className="text-end font-medium">
+                                                {fmtNumber(r.enrolled)}
+                                            </TableCell>
+                                            <TableCell
+                                                className={cn('text-end', convRateClass(rate(r)))}
+                                            >
+                                                {fmtPct(rate(r))}
+                                            </TableCell>
+                                            <TableCell className="text-end text-caption text-neutral-600">
+                                                {r.last_seen ? fmtDay(r.last_seen) : '—'}
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
                         )}
                     </ReportSection>
                 </>
             )}
-        </div>
-    );
-}
-
-// ── Daily trend (bars for touches, line for people) ────────────────────
-
-function TrendChart({
-    points,
-}: {
-    points: Array<{ date: string; touches: number; people: number }>;
-}) {
-    const { t } = useTranslation('audienceManagerUtmTab');
-    if (points.length === 0) {
-        return (
-            <div className="flex h-40 items-center justify-center text-sm text-neutral-400">
-                {t('trend.noData')}
-            </div>
-        );
-    }
-    const W = 700;
-    const H = 180;
-    const PAD = 32;
-    const maxY = Math.max(1, ...points.map((p) => Math.max(p.touches, p.people)));
-    const innerW = W - PAD * 2;
-    const slot = innerW / Math.max(1, points.length);
-    const barW = Math.max(2, Math.min(18, slot * 0.6));
-    const yFor = (v: number) => H - PAD - (v / maxY) * (H - PAD * 2);
-    const xFor = (i: number) => PAD + i * slot + slot / 2;
-    const line = points
-        .map((p, i) => `${i === 0 ? 'M' : 'L'} ${xFor(i)} ${yFor(p.people)}`)
-        .join(' ');
-    const ticks = Array.from(
-        new Set([0, Math.floor(points.length / 2), points.length - 1].filter((i) => i >= 0))
-    );
-
-    return (
-        <div className="overflow-x-auto">
-            <svg
-                viewBox={`0 0 ${W} ${H}`}
-                className="h-44 w-full"
-                preserveAspectRatio="none"
-                role="img"
-                aria-label={t('trend.ariaLabel')}
-            >
-                <line
-                    x1={PAD}
-                    y1={H - PAD}
-                    x2={W - PAD}
-                    y2={H - PAD}
-                    className="stroke-neutral-200"
-                />
-                <line x1={PAD} y1={PAD} x2={PAD} y2={H - PAD} className="stroke-neutral-200" />
-                {[0.25, 0.5, 0.75].map((f) => (
-                    <line
-                        key={f}
-                        x1={PAD}
-                        y1={PAD + f * (H - PAD * 2)}
-                        x2={W - PAD}
-                        y2={PAD + f * (H - PAD * 2)}
-                        className="stroke-neutral-100"
-                    />
-                ))}
-                {points.map((p, i) => (
-                    <rect
-                        key={p.date}
-                        x={xFor(i) - barW / 2}
-                        y={yFor(p.touches)}
-                        width={barW}
-                        height={Math.max(0, H - PAD - yFor(p.touches))}
-                        className="fill-neutral-200"
-                    />
-                ))}
-                <path d={line} strokeWidth="2" fill="none" className="stroke-blue-500" />
-                {points.map((p, i) =>
-                    p.people > 0 ? (
-                        <circle
-                            key={p.date}
-                            cx={xFor(i)}
-                            cy={yFor(p.people)}
-                            r={3}
-                            className="fill-blue-500"
-                        />
-                    ) : null
-                )}
-                <text
-                    x={PAD - 5}
-                    y={PAD + 5}
-                    fontSize="10"
-                    textAnchor="end"
-                    className="fill-neutral-400"
-                >
-                    {maxY}
-                </text>
-                <text
-                    x={PAD - 5}
-                    y={H - PAD}
-                    fontSize="10"
-                    textAnchor="end"
-                    className="fill-neutral-400"
-                >
-                    0
-                </text>
-            </svg>
-            {/* X axis as HTML text, so labels stay crisp when the SVG stretches. */}
-            <div className="flex justify-between px-6 text-xs text-neutral-500">
-                {ticks.map((i) => (
-                    <span key={i}>{fmtDayShort(points[i]?.date)}</span>
-                ))}
-            </div>
         </div>
     );
 }

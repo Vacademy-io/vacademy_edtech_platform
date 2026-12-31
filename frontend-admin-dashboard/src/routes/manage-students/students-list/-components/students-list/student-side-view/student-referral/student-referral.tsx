@@ -16,6 +16,7 @@ import {
     memberReferralQueryKey,
     type MemberReferral,
 } from '@/services/member-referral';
+import { formatDate } from '@/lib/formatters';
 
 /**
  * "Refer a friend" details for this member, rendered inside the Overview tab's existing
@@ -61,12 +62,6 @@ export const StudentReferral = ({
         }
     };
 
-    const formatDate = (raw: string | null) => {
-        if (!raw) return '';
-        const parsed = new Date(raw);
-        return Number.isNaN(parsed.getTime()) ? '' : parsed.toLocaleDateString();
-    };
-
     return (
         <div className={cn('mt-2 space-y-3 border-t border-neutral-200 pt-2', isFetching && 'opacity-60')}>
             {data.referral_code && (
@@ -109,7 +104,7 @@ export const StudentReferral = ({
             )}
 
             <div>
-                <p className="mb-1 text-caption font-semibold uppercase tracking-wide text-neutral-400">
+                <p className="mb-1 text-caption font-medium text-neutral-500">
                     {t('labels.rewards')}
                 </p>
                 <dl>
@@ -120,7 +115,7 @@ export const StudentReferral = ({
             </div>
 
             <div>
-                <p className="mb-1 text-caption font-semibold uppercase tracking-wide text-neutral-400">
+                <p className="mb-1 text-caption font-medium text-neutral-500">
                     {t('labels.referred', { count: data.referrals.length })}
                 </p>
                 {data.referrals.length === 0 ? (
@@ -142,14 +137,14 @@ export const StudentReferral = ({
                                                 t('unknownFriend')}
                                         </p>
                                         <p className="truncate text-2xs text-muted-foreground">
-                                            {[friend.email, formatDate(friend.referred_at)]
+                                            {[friend.email, (friend.referred_at ? formatDate(friend.referred_at) : '')]
                                                 .filter(Boolean)
                                                 .join(' · ')}
                                         </p>
                                     </div>
                                     <span
                                         className={cn(
-                                            'shrink-0 rounded-full px-2 py-0.5 text-2xs font-medium',
+                                            'shrink-0 rounded-full px-2 py-0.5 text-caption font-medium',
                                             converted
                                                 ? 'bg-success-50 text-success-700'
                                                 : 'bg-warning-50 text-warning-700'

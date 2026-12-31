@@ -18,7 +18,7 @@ function MentorDetailRoute() {
 
     const { setNavHeading } = useNavHeadingStore();
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('navHeading')}</h1>);
+        setNavHeading(t('navHeading'));
     }, [setNavHeading, t]);
 
     return (

@@ -56,16 +56,16 @@ export function AiClassTeacherFields({
                     </Select>
                 </div>
                 {teacher.face_available ? (
-                    <div className="flex items-start gap-3">
+                    <div className="flex items-start justify-between gap-4">
+                        <div>
+                            <Label htmlFor="ai-class-face">{t('form.face')}</Label>
+                            <p className="text-caption text-neutral-500">{t('form.faceHint')}</p>
+                        </div>
                         <Switch
                             id="ai-class-face"
                             checked={face}
                             onCheckedChange={(next) => onChange({ face: next })}
                         />
-                        <div>
-                            <Label htmlFor="ai-class-face">{t('form.face')}</Label>
-                            <p className="text-caption text-neutral-500">{t('form.faceHint')}</p>
-                        </div>
                     </div>
                 ) : null}
             </div>

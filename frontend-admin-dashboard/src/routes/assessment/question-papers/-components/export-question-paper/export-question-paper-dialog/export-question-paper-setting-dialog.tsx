@@ -33,6 +33,7 @@ import {
     useExportSettings,
 } from '@/components/common/export-offline/contexts/export-settings-context';
 import { AnswerSpacingQuestionPaperDialog } from './answer-spacing-question-paper-dialog';
+import { actionName } from '@/lib/action-names';
 
 interface ExportSettingsDialogProps {
     open: boolean;
@@ -128,7 +129,7 @@ export function ExportQuestionPaperSettingsDialog({
                                         <div className="flex w-1/2 items-center gap-2">
                                             <Label>{t('sections.layout.columnsPerPage')}</Label>
                                             <div className="flex items-center space-x-2">
-                                                <Button
+                                                <Button title={actionName('decrease')}
                                                     type="button"
                                                     variant="outline"
                                                     size="icon"
@@ -142,7 +143,7 @@ export function ExportQuestionPaperSettingsDialog({
                                                 >
                                                     <Minus className="size-4" />
                                                 </Button>
-                                                <Input
+                                                <Input aria-label={t('sections.layout.columnsPerPage')}
                                                     type="number"
                                                     min={1}
                                                     max={3}
@@ -158,7 +159,7 @@ export function ExportQuestionPaperSettingsDialog({
                                                         );
                                                     }}
                                                 />
-                                                <Button
+                                                <Button title={actionName('increase')}
                                                     type="button"
                                                     variant="outline"
                                                     size="icon"
@@ -316,7 +317,7 @@ export function ExportQuestionPaperSettingsDialog({
                                     <div className="space-y-2">
                                         <Label>{t('sections.layout.imageSize.label')}</Label>
                                         <div className="flex items-center space-x-2">
-                                            <Checkbox
+                                            <Checkbox aria-label={t('sections.layout.imageSize.maintainAspectRatio')}
                                                 id={'maintainImageAspectRatio'}
                                                 checked={settings.maintainImageAspectRatio}
                                                 onCheckedChange={(checked) =>
@@ -369,7 +370,7 @@ export function ExportQuestionPaperSettingsDialog({
                                     <div className="flex items-center gap-2">
                                         <Label>{t('sections.paper.questionPaperSets')}</Label>
                                         <div className="flex items-center space-x-2">
-                                            <Button
+                                            <Button title={actionName('decrease')}
                                                 type="button"
                                                 variant="outline"
                                                 size="icon"
@@ -383,7 +384,7 @@ export function ExportQuestionPaperSettingsDialog({
                                             >
                                                 <Minus className="size-4" />
                                             </Button>
-                                            <Input
+                                            <Input aria-label={t('sections.paper.questionPaperSets')}
                                                 type="number"
                                                 min={1}
                                                 max={3}
@@ -397,7 +398,7 @@ export function ExportQuestionPaperSettingsDialog({
                                                     );
                                                 }}
                                             />
-                                            <Button
+                                            <Button title={actionName('increase')}
                                                 type="button"
                                                 variant="outline"
                                                 size="icon"
@@ -486,7 +487,7 @@ export function ExportQuestionPaperSettingsDialog({
                                                     className="grid grid-cols-12 items-center gap-2"
                                                 >
                                                     <div className="col-span-1">
-                                                        <Checkbox
+                                                        <Checkbox aria-label={t('sections.customFields.includeCustomInputFields')}
                                                             checked={field.enabled}
                                                             onCheckedChange={(checked) =>
                                                                 handleCustomFieldChange(index, {
@@ -642,7 +643,7 @@ export function ExportQuestionPaperSettingsDialog({
                         {t('footer.cancel')}
                     </Button>
                     <Button
-                        className="bg-primary-500 text-white hover:bg-primary-400"
+                        className="bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover"
                         onClick={() => onOpenChange(false)}
                     >
                         {t('footer.save')}

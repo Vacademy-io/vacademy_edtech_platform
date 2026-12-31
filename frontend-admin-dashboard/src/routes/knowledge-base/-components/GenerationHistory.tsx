@@ -6,7 +6,6 @@ import type { TFunction } from 'i18next';
 import {
     ArrowClockwise,
     ArrowSquareOut,
-    ClockCounterClockwise,
     Exam,
     FilmSlate,
     GraduationCap,
@@ -29,6 +28,8 @@ import {
 import type { PaperPdfOptions } from '../-services/paper-service';
 import { PaperDownloadMenu } from './paper/PaperDownloadMenu';
 import type { ArtifactType, GenerationStatus, KbGeneration } from '../-types/paper';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { formatDate } from '@/lib/formatters';
 
 /**
  * Icon and label per artifact type. Adding a capability means one entry here —
@@ -66,7 +67,7 @@ const when = (iso: string | null, t: TFunction, locale: string): string => {
     if (mins < 60) return t('time.minutesAgo', { count: mins });
     const hours = Math.round(mins / 60);
     if (hours < 24) return t('time.hoursAgo', { count: hours });
-    return new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+    return formatDate(iso, { year: undefined });
 };
 
 interface GenerationHistoryProps {
@@ -144,11 +145,11 @@ export const GenerationHistory = ({ kbId, refreshKey = 0 }: GenerationHistoryPro
 
     if (rows.length === 0) {
         return (
-            <Card className="flex flex-col items-center gap-2 p-6 text-center">
-                <ClockCounterClockwise className="size-6 text-neutral-300" />
-                <p className="text-body text-neutral-500">{t('emptyState.title')}</p>
-                <p className="text-caption text-neutral-400">{t('emptyState.description')}</p>
-            </Card>
+            <EmptyState
+                compact
+                title={t('emptyState.title')}
+                description={t('emptyState.description')}
+            />
         );
     }
 
@@ -232,7 +233,7 @@ export const GenerationHistory = ({ kbId, refreshKey = 0 }: GenerationHistoryPro
                                         })
                                     }
                                 >
-                                    <ArrowClockwise className="mr-1 size-3.5" />
+                                    <ArrowClockwise className="size-3.5" />
                                     {row.status === 'FAILED'
                                         ? t('actions.tryAgain')
                                         : t('actions.open')}
@@ -257,7 +258,7 @@ export const GenerationHistory = ({ kbId, refreshKey = 0 }: GenerationHistoryPro
                                     scale="small"
                                     onClick={() => navigate({ to: '/assessment/question-papers' })}
                                 >
-                                    <ArrowSquareOut className="mr-1 size-3.5" />
+                                    <ArrowSquareOut className="size-3.5" />
                                     {t('actions.inQuestionBank')}
                                 </MyButton>
                             )}
@@ -268,7 +269,7 @@ export const GenerationHistory = ({ kbId, refreshKey = 0 }: GenerationHistoryPro
                                 onClick={() => remove(row)}
                                 className="text-danger-600"
                             >
-                                <Trash className="mr-1 size-3.5" />
+                                <Trash className="size-3.5" />
                                 {t('actions.remove')}
                             </MyButton>
                         </div>

@@ -395,7 +395,6 @@ export function FlashcardsImportDialog({
                             name="separator"
                             label={t(k('separator'))}
                             options={separatorOptions}
-                            labelStyle="text-body font-medium text-neutral-700"
                             className="sm:w-56"
                         />
                         {values.separator === 'custom' && (
@@ -404,9 +403,7 @@ export function FlashcardsImportDialog({
                                 name="custom"
                                 render={({ field, fieldState }) => (
                                     <FormItem className="sm:w-40">
-                                        <FormLabel className="text-body font-medium text-neutral-700">
-                                            {t(k('customLabel'))}
-                                        </FormLabel>
+                                        <FormLabel>{t(k('customLabel'))}</FormLabel>
                                         <FormControl>
                                             <MyInput
                                                 inputType="text"
@@ -479,7 +476,7 @@ export function FlashcardsImportDialog({
                                                         className={cn(
                                                             'flex items-start gap-2 rounded-lg border p-3 transition-colors',
                                                             field.value === option
-                                                                ? 'border-primary-400 bg-primary-50'
+                                                                ? 'border-primary-300 bg-primary-50'
                                                                 : 'border-neutral-200 hover:border-neutral-300'
                                                         )}
                                                     >
@@ -524,7 +521,7 @@ export function FlashcardsImportDialog({
                     )}
 
                     {parsed.notImported > 0 && (
-                        <p className="flex items-start gap-2 rounded-md border border-info-200 bg-info-50 px-3 py-2 text-caption text-info-700">
+                        <p className="flex items-start gap-2 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-caption text-neutral-700">
                             <Info size={16} className="shrink-0" aria-hidden />
                             <span>
                                 {t(k('tooMany'), {
@@ -560,7 +557,7 @@ export function FlashcardsImportDialog({
                                 )}
                             </div>
                         ) : (
-                            <div className="rounded-lg border border-dashed border-neutral-200 px-4 py-6 text-center text-caption text-neutral-500">
+                            <div className="px-4 py-6 text-center text-caption text-neutral-500">
                                 {t(k('previewEmpty'))}
                             </div>
                         )}

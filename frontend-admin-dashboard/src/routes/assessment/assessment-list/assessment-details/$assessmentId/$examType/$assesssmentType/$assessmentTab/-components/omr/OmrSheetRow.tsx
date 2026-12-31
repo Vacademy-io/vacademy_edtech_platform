@@ -111,7 +111,7 @@ export const OmrSheetRow = ({
                         />
                     </div>
                     {flagged && (
-                        <span className="rounded bg-warning-50 px-1.5 py-0.5 text-caption text-warning-700">
+                        <span className="rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                             {t('review.flaggedCount', { count: flagCount })}
                         </span>
                     )}

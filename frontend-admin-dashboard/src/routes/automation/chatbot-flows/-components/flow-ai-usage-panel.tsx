@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Lightning, Warning, ArrowClockwise } from '@phosphor-icons/react';
+import { Warning, ArrowClockwise } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import {
     fetchChatbotFlowAiUsage,
@@ -7,13 +7,19 @@ import {
     FlowAiUsageSummary,
     FlowAiUsageLogRow,
 } from '../-services/chatbot-flow-api';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { MyButton } from '@/components/design-system/button';
+import { ErrorState } from '@/components/design-system/empty-state';
+import { Segmented } from '@/components/design-system/segmented';
+import { Skeleton } from '@/components/ui/skeleton';
+import { formatDateTime } from '@/lib/formatters';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WINDOWS = [7, 30, 90];
 
 const fmtCredits = (n: number) => (Number.isFinite(n) ? n.toFixed(2) : '0.00');
-const fmtWhen = (ms: number | null, lang: string, fallback: string) =>
-    ms ? new Date(ms).toLocaleString(lang) : fallback;
+const fmtWhen = (ms: number | null, fallback: string) => (ms ? formatDateTime(ms) : fallback);
 
 /**
  * AI credit consumption of the chatbot flows' AI_RESPONSE nodes.
@@ -25,7 +31,7 @@ const fmtWhen = (ms: number | null, lang: string, fallback: string) =>
  * because from the admin's side the bot simply going quiet is otherwise a mystery.
  */
 export function FlowAiUsagePanel({ flowId }: { flowId?: string }) {
-    const { t, i18n } = useTranslation('automationFlowAiUsagePanel');
+    const { t } = useTranslation('automationFlowAiUsagePanel');
     const [days, setDays] = useState(30);
     const [summary, setSummary] = useState<FlowAiUsageSummary | null>(null);
     const [logs, setLogs] = useState<FlowAiUsageLogRow[]>([]);
@@ -57,171 +63,146 @@ export function FlowAiUsagePanel({ flowId }: { flowId?: string }) {
     }, [days, flowId]);
 
     if (loading && !summary) {
-        return <div className="py-8 text-center text-sm text-gray-400">{t('loading')}</div>;
+        return (
+            <div className="flex flex-col gap-3" role="status" aria-label={t('loading')}>
+                <Skeleton className="h-20 w-full" />
+                <Skeleton className="h-40 w-full" />
+            </div>
+        );
     }
 
     if (failed) {
-        return (
-            <div className="py-8 text-center text-sm text-gray-400">
-                {t('loadFailed')}
-                <button onClick={() => load(days)} className="ms-2 text-blue-600 hover:underline">
-                    {t('retry')}
-                </button>
-            </div>
-        );
+        return <ErrorState message={t('loadFailed')} onRetry={() => load(days)} />;
     }
 
     const rows = flowId ? (summary?.byFlow ?? []).filter((r) => r.flowId === flowId) : (summary?.byFlow ?? []);
 
     return (
         <div className="space-y-4">
-            <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
-                    <Lightning size={16} className="text-amber-500" />
-                    {t('heading')}
-                </div>
-                <div className="flex items-center gap-1">
-                    {WINDOWS.map((w) => (
-                        <button
-                            key={w}
-                            onClick={() => setDays(w)}
-                            className={`rounded px-2 py-1 text-xs ${
-                                days === w
-                                    ? 'bg-blue-50 font-medium text-blue-700'
-                                    : 'text-gray-500 hover:bg-gray-100'
-                            }`}
-                        >
-                            {t('windows.days', { count: w })}
-                        </button>
-                    ))}
-                    <button
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-title text-neutral-900">{t('heading')}</h2>
+                <div className="flex items-center gap-2">
+                    <Segmented
+                        label={t('windows.label')}
+                        value={days}
+                        onChange={setDays}
+                        options={WINDOWS.map((w) => ({
+                            value: w,
+                            label: t('windows.days', { count: w }),
+                        }))}
+                    />
+                    <MyButton
+                        buttonType="secondary"
+                        layoutVariant="icon"
                         onClick={() => load(days)}
-                        className="rounded p-1 text-gray-400 hover:bg-gray-100"
                         title={t('refresh')}
+                        aria-label={t('refresh')}
                     >
-                        <ArrowClockwise size={14} />
-                    </button>
+                        <ArrowClockwise size={16} />
+                    </MyButton>
                 </div>
             </div>
 
             {summary && !summary.aiEnabled && (
-                <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
-                    <Warning size={18} className="mt-0.5 shrink-0 text-amber-600" />
-                    <div className="text-sm text-amber-800">
-                        <p className="font-medium">{t('aiPaused.title')}</p>
-                        <p className="mt-0.5 text-amber-700">
-                            {t('aiPaused.body')}
-                        </p>
+                <div className="flex items-start gap-2 rounded-lg border border-warning-200 bg-warning-50 p-3 text-body text-neutral-700">
+                    <Warning size={18} className="mt-0.5 shrink-0 text-warning-600" />
+                    <div>
+                        <p className="font-medium text-neutral-900">{t('aiPaused.title')}</p>
+                        <p className="mt-0.5">{t('aiPaused.body')}</p>
                     </div>
                 </div>
             )}
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Stat label={t('stats.creditsUsed')} value={fmtCredits(summary?.totalCredits ?? 0)} />
+            <StatStrip compact>
+                <Stat
+                    label={t('stats.creditsUsed')}
+                    value={fmtCredits(summary?.totalCredits ?? 0)}
+                />
                 <Stat label={t('stats.aiReplies')} value={String(summary?.turnCount ?? 0)} />
                 <Stat label={t('stats.peopleRepliedTo')} value={String(summary?.userCount ?? 0)} />
-                <Stat
-                    label={t('stats.balance')}
-                    value={
+                <Stat label={t('stats.balance')} value={
                         summary?.currentBalance != null ? fmtCredits(summary.currentBalance) : t('notAvailable')
-                    }
-                    warn={summary != null && !summary.aiEnabled}
-                />
-            </div>
+                    } tone={summary != null && !summary.aiEnabled ? 'warning' : 'neutral'} />
+            </StatStrip>
 
             {!flowId && rows.length > 0 && (
-                <div className="overflow-hidden rounded-lg border">
-                    <table className="w-full text-sm">
-                        <thead className="bg-gray-50 text-xs uppercase text-gray-500">
-                            <tr>
-                                <th className="px-3 py-2 text-left font-medium">{t('table.flow')}</th>
-                                <th className="px-3 py-2 text-right font-medium">{t('table.credits')}</th>
-                                <th className="px-3 py-2 text-right font-medium">{t('table.replies')}</th>
-                                <th className="px-3 py-2 text-right font-medium">{t('table.people')}</th>
-                                <th className="px-3 py-2 text-right font-medium">{t('table.lastUsed')}</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y">
+                <div className="overflow-hidden rounded-xl border border-neutral-200">
+                    <Table>
+                        <TableHeader className="bg-neutral-50">
+                            <TableRow>
+                                <TableHead>{t('table.flow')}</TableHead>
+                                <TableHead className="text-end">{t('table.credits')}</TableHead>
+                                <TableHead className="text-end">{t('table.replies')}</TableHead>
+                                <TableHead className="text-end">{t('table.people')}</TableHead>
+                                <TableHead className="text-end">{t('table.lastUsed')}</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {rows.map((r) => (
-                                <tr key={r.flowId ?? 'unattributed'}>
-                                    <td className="px-3 py-2 text-gray-800">
+                                <TableRow key={r.flowId ?? 'unattributed'}>
+                                    <TableCell>
                                         {r.flowName ?? r.flowId ?? t('table.unattributed')}
-                                    </td>
-                                    <td className="px-3 py-2 text-right tabular-nums text-gray-800">
+                                    </TableCell>
+                                    <TableCell className="text-end">
                                         {fmtCredits(r.totalCredits)}
-                                    </td>
-                                    <td className="px-3 py-2 text-right tabular-nums text-gray-600">
+                                    </TableCell>
+                                    <TableCell className="text-end text-neutral-600">
                                         {r.turnCount}
-                                    </td>
-                                    <td className="px-3 py-2 text-right tabular-nums text-gray-600">
+                                    </TableCell>
+                                    <TableCell className="text-end text-neutral-600">
                                         {r.userCount}
-                                    </td>
-                                    <td className="px-3 py-2 text-right text-xs text-gray-500">
-                                        {fmtWhen(r.lastUsedAt, i18n.language, t('notAvailable'))}
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                    <TableCell className="text-end text-caption text-neutral-600">
+                                        {fmtWhen(r.lastUsedAt, t('notAvailable'))}
+                                    </TableCell>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
                 </div>
             )}
 
             <div>
-                <p className="mb-2 text-xs font-medium uppercase text-gray-500">{t('recentReplies.heading')}</p>
+                <h2 className="mb-2 text-title text-neutral-900">{t('recentReplies.heading')}</h2>
                 {logs.length === 0 ? (
-                    <p className="py-6 text-center text-sm text-gray-400">
+                    <p className="py-6 text-center text-body text-neutral-500">
                         {t('recentReplies.empty')}
                     </p>
                 ) : (
-                    <div className="overflow-hidden rounded-lg border">
-                        <table className="w-full text-sm">
-                            <thead className="bg-gray-50 text-xs uppercase text-gray-500">
-                                <tr>
-                                    <th className="px-3 py-2 text-left font-medium">{t('recentReplies.when')}</th>
-                                    <th className="px-3 py-2 text-left font-medium">{t('recentReplies.repliedTo')}</th>
-                                    <th className="px-3 py-2 text-left font-medium">{t('recentReplies.model')}</th>
-                                    <th className="px-3 py-2 text-right font-medium">{t('recentReplies.credits')}</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y">
+                    <div className="overflow-hidden rounded-xl border border-neutral-200">
+                        <Table>
+                            <TableHeader className="bg-neutral-50">
+                                <TableRow>
+                                    <TableHead>{t('recentReplies.when')}</TableHead>
+                                    <TableHead>{t('recentReplies.repliedTo')}</TableHead>
+                                    <TableHead>{t('recentReplies.model')}</TableHead>
+                                    <TableHead className="text-end">{t('recentReplies.credits')}</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {logs.map((l) => (
-                                    <tr key={l.id}>
-                                        <td className="whitespace-nowrap px-3 py-2 text-xs text-gray-500">
-                                            {fmtWhen(l.createdAt, i18n.language, t('notAvailable'))}
-                                        </td>
-                                        <td className="px-3 py-2 text-gray-800">
+                                    <TableRow key={l.id}>
+                                        <TableCell className="whitespace-nowrap text-caption text-neutral-600">
+                                            {fmtWhen(l.createdAt, t('notAvailable'))}
+                                        </TableCell>
+                                        <TableCell>
                                             {l.name ?? l.email ?? (
-                                                <span className="text-gray-400">{t('recentReplies.unidentifiedContact')}</span>
+                                                <span className="text-neutral-500">{t('recentReplies.unidentifiedContact')}</span>
                                             )}
-                                        </td>
-                                        <td className="px-3 py-2 text-xs text-gray-500">
+                                        </TableCell>
+                                        <TableCell className="text-caption text-neutral-600">
                                             {l.model ?? t('notAvailable')}
-                                        </td>
-                                        <td className="px-3 py-2 text-right tabular-nums text-gray-800">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             {fmtCredits(l.credits)}
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 ))}
-                            </tbody>
-                        </table>
+                            </TableBody>
+                        </Table>
                     </div>
                 )}
             </div>
-        </div>
-    );
-}
-
-function Stat({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
-    return (
-        <div className="rounded-lg border bg-white p-3">
-            <p className="text-xs text-gray-500">{label}</p>
-            <p
-                className={`mt-1 text-lg font-semibold tabular-nums ${
-                    warn ? 'text-amber-600' : 'text-gray-800'
-                }`}
-            >
-                {value}
-            </p>
         </div>
     );
 }

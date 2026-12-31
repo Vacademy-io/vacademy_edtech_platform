@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Buildings, Globe, Plus } from '@phosphor-icons/react';
+import { Plus } from '@phosphor-icons/react';
+import { MyButton } from '@/components/design-system/button';
+import { LINE_TABS } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { getInstituteId } from '@/constants/helper';
@@ -22,18 +24,18 @@ import { AddWebsiteDialog } from './AddWebsiteDialog';
  */
 
 const PILL: Record<WebsiteConnection['state'], string> = {
-    connected: 'bg-emerald-50 text-emerald-700',
-    updating: 'bg-amber-50 text-amber-700',
-    hook_failed: 'bg-rose-50 text-rose-700',
-    not_showing: 'bg-rose-50 text-rose-700',
-    no_hook: 'bg-amber-50 text-amber-700',
-    waiting: 'bg-neutral-100 text-neutral-600',
-    paused: 'bg-neutral-100 text-neutral-600',
+    connected: 'bg-success-50 text-success-700',
+    updating: 'bg-warning-50 text-warning-700',
+    hook_failed: 'bg-danger-50 text-danger-700',
+    not_showing: 'bg-danger-50 text-danger-700',
+    no_hook: 'bg-warning-50 text-warning-700',
+    waiting: 'bg-neutral-100 text-neutral-700',
+    paused: 'bg-neutral-100 text-neutral-700',
 };
 
 /** Whether the website really shows the posts, next to its tab (checked on the website itself). */
 const ConnectionPill = ({ c }: { c: WebsiteConnection }) => (
-    <span className={cn('rounded-full px-1.5 py-0.5 text-[11px] font-medium', PILL[c.state])} title={c.detail}>
+    <span className={cn('rounded-full px-2 py-0.5 text-caption font-medium', PILL[c.state])} title={c.detail}>
         {c.label}
     </span>
 );
@@ -114,60 +116,60 @@ export const BlogEnginesBar = ({ selectedId, onSelect }: BlogEnginesBarProps) =>
     if (!engines.data) return null;
 
     return (
-        <div className="flex flex-col gap-2 px-6 pt-6 lg:px-8 lg:pt-8">
-            <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Blogs">
-                {list.map((e) => {
-                    const active = e.destination_id ? e.id === selectedId : selectedId === null;
-                    return (
-                        <button
-                            key={e.id}
-                            type="button"
-                            role="tab"
-                            aria-selected={active}
-                            onClick={() => onSelect(e.destination_id ? e : null)}
-                            className={cn(
-                                'flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition',
-                                active
-                                    ? 'border-primary-500 bg-primary-50 text-primary-700'
-                                    : 'border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300'
-                            )}
-                        >
-                            {e.destination_id ? <Globe className="size-4" /> : <Buildings className="size-4" />}
-                            {engineLabel(e)}
-                            {e.connection && <ConnectionPill c={e.connection} />}
-                            <span
-                                className={cn('size-2 rounded-full', e.enabled ? 'bg-emerald-500' : 'bg-neutral-300')}
-                                aria-label={e.enabled ? 'Writing on schedule' : 'Off'}
-                            />
-                        </button>
-                    );
-                })}
-                {canManage &&
-                    withoutEngine.map((w) => (
-                        <button
-                            key={w.id}
-                            type="button"
-                            disabled={enable.isPending}
-                            onClick={() => enable.mutate(w.id)}
-                            className="flex items-center gap-2 rounded-lg border border-dashed border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-600 hover:border-neutral-400"
-                        >
-                            <Globe className="size-4" /> Set up {w.name}
-                        </button>
-                    ))}
+        <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+                <div className={cn(LINE_TABS.list, 'min-w-0 flex-1')} role="tablist" aria-label="Blogs">
+                    {list.map((e) => {
+                        const active = e.destination_id ? e.id === selectedId : selectedId === null;
+                        const state = e.enabled ? 'Writing on schedule' : 'Off';
+                        return (
+                            <button
+                                key={e.id}
+                                type="button"
+                                role="tab"
+                                aria-selected={active}
+                                data-state={active ? 'active' : 'inactive'}
+                                onClick={() => onSelect(e.destination_id ? e : null)}
+                                className={cn(LINE_TABS.trigger, 'gap-2')}
+                            >
+                                {engineLabel(e)}
+                                {e.connection && <ConnectionPill c={e.connection} />}
+                                <span
+                                    role="img"
+                                    className={cn(
+                                        'size-2 rounded-full',
+                                        e.enabled ? 'bg-success-500' : 'bg-neutral-300'
+                                    )}
+                                    aria-label={state}
+                                    title={state}
+                                />
+                            </button>
+                        );
+                    })}
+                </div>
                 {canManage && (
-                    <button
-                        type="button"
-                        onClick={() => setAdding(true)}
-                        className="flex items-center gap-1.5 rounded-lg border border-dashed border-primary-300 bg-white px-3 py-1.5 text-sm font-medium text-primary-600 hover:bg-primary-50"
-                    >
-                        <Plus className="size-4" /> Add website
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {withoutEngine.map((w) => (
+                            <MyButton
+                                key={w.id}
+                                buttonType="secondary"
+                                scale="medium"
+                                disable={enable.isPending}
+                                onClick={() => enable.mutate(w.id)}
+                            >
+                                Set up {w.name}
+                            </MyButton>
+                        ))}
+                        <MyButton buttonType="secondary" scale="medium" onClick={() => setAdding(true)}>
+                            <Plus className="size-4" /> Add website
+                        </MyButton>
+                    </div>
                 )}
             </div>
             {(() => {
                 const sel = list.find((e) => e.destination_id && e.id === selectedId);
                 return sel?.connection ? (
-                    <p className="text-xs text-neutral-500">
+                    <p className="text-caption text-neutral-600">
                         <span className="font-medium text-neutral-700">{sel.connection.label}:</span> {sel.connection.detail}
                         {sel.connection.post_url && (
                             <>
@@ -186,7 +188,7 @@ export const BlogEnginesBar = ({ selectedId, onSelect }: BlogEnginesBarProps) =>
                 ) : null;
             })()}
             {canManage && list.length === 1 && withoutEngine.length === 0 && (
-                <p className="text-xs text-neutral-500">
+                <p className="text-caption text-neutral-600">
                     Have a website for a product or brand? Add it: it gets its own posts about what it sells, published on
                     that website only.
                 </p>

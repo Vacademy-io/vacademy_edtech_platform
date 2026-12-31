@@ -38,6 +38,7 @@ import {
 } from '@/components/common/layout-container/sidebar/utils';
 import { ASSESSMENT_SOURCE_FILTERS } from '../-utils.ts/assessment-source';
 import type { FolderListFilter } from './folders/AssessmentFolderWorkspace';
+import { MyButton } from '@/components/design-system/button';
 
 export interface SelectedQuestionPaperFilters {
     name: string | { id: string; name: string }[];
@@ -567,6 +568,19 @@ export const ScheduleTestMainComponent = ({
         }
     }, [loadedTabs, fetchTabData]);
 
+    // An empty tab points to the first tab that has tests, so "no live tests" is not read as
+    // "no tests". The counts follow the search and the filters, as the tabs' own numbers do.
+    const fullerTab = TAB_VALUES.find((tab) => tab !== selectedTab && (tabCounts[tab] ?? 0) > 0);
+    const emptyAction = fullerTab ? (
+        <MyButton
+            buttonType="secondary"
+            scale="medium"
+            onClick={() => handleTabChange(fullerTab)}
+        >
+            {t(`tabs.${fullerTab}.see`, { total: tabCounts[fullerTab] })}
+        </MyButton>
+    ) : undefined;
+
     // Initial fetch - load the selected tab's full list (gates the page loader),
     // and fetch every tab's badge count in the background so all counts show up
     // front without waiting for each tab to be opened.
@@ -583,7 +597,7 @@ export const ScheduleTestMainComponent = ({
 
     useEffect(() => {
         if (!isCourseOutline)
-            setNavHeading(<h1 className="text-lg">{t('header.navHeading')}</h1>);
+            setNavHeading(t('header.navHeading'));
     }, []);
 
     useEffect(() => {
@@ -623,28 +637,21 @@ export const ScheduleTestMainComponent = ({
             <div className={cn('flex flex-col gap-4', hideList && 'hidden')}>
                 <Tabs value={selectedTab} onValueChange={handleTabChange}>
                     <ScheduleTestTabList
-                        selectedTab={selectedTab}
                         scheduleTestTabsData={scheduleTestTabsData}
                         tabCounts={tabCounts}
                     />
                     <div className="my-4 sm:my-6">
-                        {/* One bordered surface so the filters and the search read as a
-                            single control strip. Loose on white they looked like five
-                            unrelated "add" buttons floating above the results. */}
-                        <div className="rounded-xl border border-neutral-200 bg-neutral-50/60 p-3 sm:p-4">
-                            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-3">
-                                {/* One row from lg up (flex-nowrap + overflow-x-auto), wrapping
-                                    below it. Five chips on a phone are better stacked than
-                                    hidden behind a sideways scroll nobody discovers — at 440px
-                                    the desktop single-row version cut "Type" and "Evaluation"
-                                    off the edge. min-w-0 is what lets this shrink beside the
-                                    search box; without it the flex child refuses to go below
-                                    its content width and pushes the last chip onto a new line
-                                    even on a wide screen. */}
-                                <div className="no-scrollbar -mx-1 flex min-w-0 flex-1 flex-wrap items-center gap-2 px-1 lg:flex-nowrap lg:overflow-x-auto">
-                                    <span className="hidden shrink-0 pr-1 text-sm font-medium text-neutral-500 sm:inline">
-                                        {t('filters.filterBy')}
-                                    </span>
+                        <div>
+                            <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
+                                <div className="w-full lg:w-72 lg:shrink-0">
+                                    <ScheduleTestSearchComponent
+                                        onSearch={handleSearch}
+                                        searchText={searchText}
+                                        setSearchText={setSearchText}
+                                        clearSearch={clearSearch}
+                                    />
+                                </div>
+                                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                                     {/* Only show batch filter if not in course outline mode or explicitly enabled */}
                                     {(!isCourseOutline || showBatchFilter) && (
                                         <ScheduleTestFilters
@@ -715,9 +722,7 @@ export const ScheduleTestMainComponent = ({
                                         onSelectionChange={setSourceFilter}
                                     />
                                 </div>
-                                {/* Apply / Clear sit OUTSIDE the scrolling cluster. Inside it
-                                    they scrolled out of reach on a narrow window — the one
-                                    control the admin has to press to see any effect. */}
+                                {/* Beside the chips, not among them: nothing changes until this is pressed. */}
                                 <div className="shrink-0">
                                     <ScheduleTestFilterButtons
                                         selectedQuestionPaperFilters={selectedQuestionPaperFilters}
@@ -725,26 +730,13 @@ export const ScheduleTestMainComponent = ({
                                         handleResetFilters={handleResetFilters}
                                     />
                                 </div>
-                                {/* Search sits in the same strip, on the right. w-72 not w-56:
-                                    the input itself carries pl-8 pr-12, so 80px of that width
-                                    is padding and a narrower box truncates its own
-                                    "Search Question Paper" placeholder. The chip cluster
-                                    scrolls rather than shrinking this. */}
-                                <div className="w-full lg:w-72 lg:shrink-0">
-                                    <ScheduleTestSearchComponent
-                                        onSearch={handleSearch}
-                                        searchText={searchText}
-                                        setSearchText={setSearchText}
-                                        clearSearch={clearSearch}
-                                    />
-                                </div>
                             </div>
                             {/* Picking a filter only stores it — the list is refetched by a
                                 mutation on Apply, not by a query keyed on filter state. Say
                                 so, because otherwise ticking boxes looks broken. */}
                             {hasUnappliedFilters && (
-                                <p className="mt-3 flex items-center gap-1.5 border-t border-neutral-200 pt-3 text-xs text-neutral-500">
-                                    <Info className="size-3.5 shrink-0 text-primary-500" />
+                                <p className="mt-2 flex items-center gap-1.5 text-caption text-neutral-600">
+                                    <Info className="size-3.5 shrink-0" />
                                     <span>
                                         {t('filters.unapplied.countLabel', {
                                             count: activeFilterCount,
@@ -768,6 +760,7 @@ export const ScheduleTestMainComponent = ({
                             selectedTab={selectedTab}
                             handleRefetchData={handleRefetchData}
                             sourceFilter={sourceFilter.map((option) => option.id)}
+                            emptyAction={emptyAction}
                         />
                     ))}
                 </Tabs>

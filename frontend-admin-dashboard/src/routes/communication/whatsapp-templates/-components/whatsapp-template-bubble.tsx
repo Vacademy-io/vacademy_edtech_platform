@@ -88,8 +88,8 @@ export function WhatsAppTemplateBubble({
                 <p className={cn('whitespace-pre-wrap break-words text-body text-neutral-800', clampBody && 'line-clamp-6')}>
                     {bodyText ? <BodyWithPlaceholders text={bodyText} /> : t('preview.bodyFallback')}
                 </p>
-                {footerText && <p className="mt-1 text-caption text-neutral-400">{footerText}</p>}
-                {timestamp && <p className="text-right text-caption text-neutral-400">{timestamp}</p>}
+                {footerText && <p className="mt-1 text-caption text-neutral-500">{footerText}</p>}
+                {timestamp && <p className="text-end text-caption text-neutral-500">{timestamp}</p>}
             </div>
 
             {buttons && buttons.length > 0 && (

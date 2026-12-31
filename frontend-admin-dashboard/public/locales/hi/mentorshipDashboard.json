@@ -19,7 +19,8 @@
         },
         "sessionsAhead": {
             "label": "आगामी सत्र",
-            "hint": "अगले 7 दिन"
+            "hint": "अगले 7 दिन",
+            "today": "आज {{today}}"
         },
         "averageRating": {
             "label": "औसत रेटिंग",
@@ -32,6 +33,11 @@
         "requests": {
             "label": "प्रतीक्षारत अनुरोध",
             "detail": "आपके निर्णय की प्रतीक्षा में"
+        },
+        "held": {
+            "label": "हुए सत्र",
+            "attendance": "{{rate}}% उपस्थिति",
+            "allTime": "शुरुआत से अब तक"
         }
     },
     "outcomes": {
@@ -121,5 +127,10 @@
         "rating": "★ {{rating}}",
         "detail_one": "{{count}} रेटिंग · {{students}} {{learners}}",
         "detail_other": "{{count}} रेटिंग · {{students}} {{learners}}"
+    },
+    "none": {
+        "title": "अभी कोई मेंटर नहीं",
+        "text": "एक मेंटर जोड़ें और उन्हें कुछ {{learners}} दें। फिर उनके सत्र, रेटिंग और अनुरोध यहाँ दिखेंगे।",
+        "action": "मेंटर पेज खोलें"
     }
 }

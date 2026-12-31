@@ -140,7 +140,7 @@ export const ResultsStep = ({ onRetryFailed }: ResultsStepProps) => {
                             <li key={item.id} className="px-4 py-2">
                                 <p className="text-subtitle text-neutral-700">
                                     {item.title}
-                                    <span className="ml-2 text-caption text-neutral-400">
+                                    <span className="ms-2 text-caption text-neutral-500">
                                         in {chapterName(item.chapterNodeId)}
                                     </span>
                                 </p>

@@ -20,7 +20,7 @@
         "selectLabel": "नया भुगतान विकल्प चुनें",
         "selectPlaceholder": "भुगतान विकल्प चुनें",
         "updateButton": "अपडेट करें",
-        "updatedTo": "✓ इसमें अपडेट किया गया: {{name}}",
+        "updatedTo": "इसमें अपडेट किया गया: {{name}}",
         "errorPrefix": "त्रुटि: {{error}}",
         "continueButton": "सभी अपडेट किए गए - हटाने के लिए जारी रखें"
     },

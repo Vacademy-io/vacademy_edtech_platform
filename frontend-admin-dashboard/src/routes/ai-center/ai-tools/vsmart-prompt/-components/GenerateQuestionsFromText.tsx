@@ -13,12 +13,12 @@ import AITasksList from '@/routes/ai-center/-components/AITasksList';
 import { languageSupport } from '@/constants/dummy-data';
 import { SectionFormType } from '@/types/assessments/assessment-steps';
 import { getRandomTaskName } from '@/routes/ai-center/-utils/helper';
-import { ArrowRight, PencilSimple, Sparkle } from '@phosphor-icons/react';
+import { PencilSimple } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { AITaskIndividualListInterface } from '@/types/ai/generate-assessment/generate-complete-assessment';
 import {
     relativeTime,
     statusLabel,
-    statusStyles,
     taskDisplayName,
 } from '@/routes/ai-center/-utils/format';
 import { GeneratingState } from '@/routes/ai-center/-components/GeneratingState';
@@ -27,6 +27,9 @@ import { RecentFilesPanel } from '@/routes/ai-center/-components/RecentFilesPane
 import { ToolCostBadge } from '@/components/common/ai-credits/ToolCostBadge';
 import { ToolCostConfirmDialog } from '@/components/common/ai-credits/ToolCostConfirmDialog';
 import { useToolCostPreview } from '@/components/common/ai-credits/useToolCostPreview';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Segmented } from '@/components/design-system/segmented';
+import { MyButton } from '@/components/design-system/button';
 
 const QUESTION_TYPES = ['MCQ', 'True/False', 'Numeric', 'Short answer', 'Mixed'];
 
@@ -204,13 +207,8 @@ export const GenerateQuestionsFromText = ({
         (pendingTaskId !== null && readyTask === null);
 
     return (
-        <div className="flex w-full flex-col gap-10 px-4 pb-12 sm:px-8">
-            <header className="flex flex-col gap-1">
-                <h1 className="text-2xl font-semibold text-gray-900 sm:text-3xl">
-                    {t('header.title')}
-                </h1>
-                <p className="text-sm text-gray-500">{t('header.subtitle')}</p>
-            </header>
+        <div className="flex w-full flex-col gap-10 pb-12">
+            <PageHeader title={t('header.title')} description={t('header.subtitle')} />
 
             <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-8">
                 <Section step={1} title={t('sections.topic')}>
@@ -303,23 +301,12 @@ export const GenerateQuestionsFromText = ({
                             name="question_type"
                             render={({ field }) => (
                                 <Field label={t('fields.questionType.label')}>
-                                    <div className="flex flex-wrap gap-1.5">
-                                        {QUESTION_TYPES.map((q) => (
-                                            <button
-                                                key={q}
-                                                type="button"
-                                                onClick={() => field.onChange(q)}
-                                                disabled={isWorking}
-                                                className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-                                                    field.value === q
-                                                        ? 'border-primary-300 bg-primary-50 text-primary-600'
-                                                        : 'border-neutral-200 bg-white text-neutral-600 hover:border-primary-200'
-                                                } disabled:opacity-50`}
-                                            >
-                                                {t(`questionTypes.${QUESTION_TYPE_LABEL_KEYS[q] ?? q}`)}
-                                            </button>
-                                        ))}
-                                    </div>
+                                    <Segmented
+                                        size="small"
+                                        value={field.value}
+                                        onChange={(q) => field.onChange(q)}
+                                        options={QUESTION_TYPES.map((q) => ({ value: q, label: t(`questionTypes.${QUESTION_TYPE_LABEL_KEYS[q] ?? q}`), disabled: isWorking }))}
+                                    />
                                 </Field>
                             )}
                         />
@@ -359,19 +346,17 @@ export const GenerateQuestionsFromText = ({
                         subtitle={t('progress.subtitle')}
                     />
                 ) : readyTask ? (
-                    <div className="relative overflow-hidden rounded-2xl border border-primary-100 bg-gradient-to-br from-primary-50 via-white to-blue-50 p-6">
+                    <div className="relative overflow-hidden rounded-2xl border border-neutral-200 bg-card p-6">
                         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                             <div className="flex items-start gap-4">
-                                <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary-500 text-white shadow-lg shadow-primary-500/20">
-                                    <Sparkle size={22} weight="fill" />
-                                </div>
+                                <AiMark className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                                 <div className="flex flex-col gap-1">
                                     <div className="flex flex-wrap items-center gap-2">
                                         <p className="text-base font-semibold text-gray-900">
                                             {t('result.heading')}
                                         </p>
-                                        <span className="inline-flex items-center gap-1 rounded-md bg-primary-50 px-2 py-0.5 text-2xs font-medium text-primary-600 ring-1 ring-inset ring-primary-200">
-                                            <Sparkle size={10} weight="fill" />
+                                        <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
+                                            <AiMark size={10} />
                                             {t('result.aiGeneratedBadge')}
                                         </span>
                                     </div>
@@ -385,7 +370,6 @@ export const GenerateQuestionsFromText = ({
                                     task={readyTask}
                                     openQuestionsPreview={openPreviewDialog}
                                     setOpenQuestionsPreview={setOpenPreviewDialog}
-                                    heading={t('taskListHeading')}
                                     pollGenerateQuestionsFromText={
                                         pollGenerateQuestionsFromText
                                     }
@@ -418,13 +402,14 @@ export const GenerateQuestionsFromText = ({
                     </div>
                 ) : (
                     <div className="flex flex-wrap items-center gap-3">
-                        <button
+                        <MyButton
                             type="submit"
-                            className="inline-flex w-fit items-center gap-2 rounded-xl bg-primary-500 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-600"
+                            buttonType="primary"
+                            scale="large"
+                            className="w-fit"
                         >
                             {t('actions.draftQuestions')}
-                            <ArrowRight size={16} weight="bold" />
-                        </button>
+                        </MyButton>
                         <ToolCostBadge
                             credits={costPreview.credits}
                             sufficient={costPreview.sufficient}
@@ -456,12 +441,12 @@ export const GenerateQuestionsFromText = ({
                 emptyHint={t('recentDrafts.emptyHint')}
                 onOpenAll={() => setEnableTasksDialog(true)}
                 overrideIcon={
-                    <PencilSimple size={18} weight="fill" className="text-primary-500" />
+                    <PencilSimple size={18} className="text-primary-500" />
                 }
             />
 
             <AITasksList
-                heading={t('taskListHeading')}
+                tool="prompt"
                 enableDialog={enableTasksDialog}
                 setEnableDialog={setEnableTasksDialog}
                 sectionsForm={parentForm}
@@ -482,10 +467,8 @@ const Section = ({
 }) => (
     <section className="flex flex-col gap-3">
         <div className="flex items-baseline gap-3">
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-xs font-semibold text-primary-600">
-                {step}
-            </span>
-            <h2 className="text-base font-semibold text-gray-900">{title}</h2>
+            <span className="w-6 shrink-0 text-title text-neutral-500 tabular-nums">{step}</span>
+            <h2 className="text-title text-neutral-900">{title}</h2>
         </div>
         <div className="pl-9">{children}</div>
     </section>

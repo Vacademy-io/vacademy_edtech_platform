@@ -2,8 +2,6 @@ import { useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { ImageSquare } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
     CAMERA_BACKGROUND_QUERY_KEY,
@@ -11,6 +9,7 @@ import {
     removeCameraBackground,
     uploadCameraBackground,
 } from '@/services/bbb-camera-background';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const ACCEPT = 'image/jpeg,image/png';
@@ -74,17 +73,11 @@ export function CameraBackgroundCard({ instituteId }: CameraBackgroundCardProps)
     const busy = upload.isPending || remove.isPending;
 
     return (
-        <Card className="border-neutral-200 shadow-none">
-            <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
-                <div className="flex size-9 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                    <ImageSquare size={18} />
-                </div>
-                <div className="flex-1">
-                    <CardTitle className="text-base">{t('cameraBackground.title')}</CardTitle>
-                    <CardDescription>{t('cameraBackground.description')}</CardDescription>
-                </div>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4 border-t border-neutral-100 p-5">
+        <SectionCard
+            title={t('cameraBackground.title')}
+            description={t('cameraBackground.description')}
+            bodyClassName="flex flex-col gap-4"
+        >
                 {isLoading ? (
                     <p className="text-sm text-neutral-500">{t('cameraBackground.loading')}</p>
                 ) : data?.enabled && data.image_url ? (
@@ -136,7 +129,6 @@ export function CameraBackgroundCard({ instituteId }: CameraBackgroundCardProps)
                     <li>{t('cameraBackground.noteDevices')}</li>
                     <li>{t('cameraBackground.noteNewClasses')}</li>
                 </ul>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }

@@ -17,7 +17,7 @@
         "retry": "Try again",
         "viewAll": "View all",
         "vsPrevious": "Compared with the previous period of the same length",
-        "noLeads": "No leads in this period yet.",
+        "noLeads": "Aucun lead sur cette période pour l'instant.",
         "unavailable": "Not available for your role.",
         "loadFailed": "Couldn't load the dashboard numbers.",
         "noAccess": "You haven't been given access to any lead lists yet, so there is nothing to show. Ask an admin to grant you lists in Settings."
@@ -34,11 +34,11 @@
     "hero": {
         "eyebrow": "Leads · last {{days}} days",
         "unit": "new leads",
-        "sub": "{{converted}} converted · {{rate}} conversion",
+        "sub": "{{converted}} marqués convertis · {{rate}} de conversion",
         "compare": "Previous {{days}} days: {{total}} leads",
         "series": {
             "leads": "New leads",
-            "converted": "Converted",
+            "converted": "Marqués convertis",
             "previous": "Previous period",
             "contacted": "Contacted"
         }
@@ -61,7 +61,7 @@
         "newLeadsDetail": "about {{perDay}} a day",
         "firstResponse": "First response (median)",
         "firstResponseDetail": "{{share}} of new leads contacted so far",
-        "converted": "Converted",
+        "converted": "Marqués convertis",
         "convertedDetail": "{{rate}} of new leads",
         "overdue": "Follow-ups overdue",
         "overdueDetail": "{{today}} more due today"
@@ -164,7 +164,9 @@
         "talk": "Talk time",
         "empty": "No calls in this period.",
         "cellTip": "{{count}} connected at {{hour}}:00",
-        "bestWindow": "Calls connect best between {{from}}:00 and {{to}}:00."
+        "bestWindow": "Calls connect best between {{from}}:00 and {{to}}:00.",
+        "hoursTitle": "Quand les appels aboutissent",
+        "hoursSubtitle": "Appels aboutis par jour et par heure"
     },
     "weekday": {
         "mon": "Mon",

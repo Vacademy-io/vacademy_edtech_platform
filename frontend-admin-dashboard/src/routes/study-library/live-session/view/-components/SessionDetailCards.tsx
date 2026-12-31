@@ -6,18 +6,12 @@
  * no navigation decisions — except the single avatar lookup in
  * {@link AssignedTeacherCard}, which is one call for one person.
  */
-import { useEffect, useState } from 'react';
-import {
-    CalendarBlank,
-    CaretRight,
-    GlobeHemisphereWest,
-    LockSimple,
-    Users,
-    UsersThree,
-    VideoCamera,
-} from '@phosphor-icons/react';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Initials } from '@/components/design-system/initials';
+import { Meter } from '@/components/design-system/meter';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { StatusPill, type StatusTone } from '@/components/design-system/status-chips';
 import { cn } from '@/lib/utils';
 import { getPublicUrl } from '@/services/upload_file';
 
@@ -35,52 +29,118 @@ interface PackageSessionDetail {
     session_name: string;
 }
 
-/** Status / access / recurrence chips beside the page title. */
-export function SessionStatusChips({
-    timeStatus,
-    accessType,
-    isRecurring,
-}: {
-    /** 'Live' | 'Upcoming' | 'Past' — already resolved by the caller. */
-    timeStatus?: string | null;
-    accessType?: string | null;
-    isRecurring: boolean;
-}) {
-    const isPrivate = (accessType ?? '').toLowerCase() === 'private';
-    const chip = 'gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium shadow-none';
+const TIME_TONE: Record<string, StatusTone> = { Live: 'danger', Upcoming: 'brand' };
 
+/** 'Live' | 'Upcoming' | 'Past', already resolved by the caller. */
+export function SessionTimePill({ status }: { status?: string | null }) {
+    if (!status) return null;
+    return <StatusPill tone={TIME_TONE[status] ?? 'neutral'}>{status}</StatusPill>;
+}
+
+/** One fact about the class: what it is, and under it the answer. */
+export function Fact({
+    label,
+    className,
+    children,
+}: {
+    label: string;
+    className?: string;
+    children: ReactNode;
+}) {
     return (
-        <div className="flex flex-wrap items-center gap-2">
-            {timeStatus ? (
-                <Badge className={cn(chip, 'border-info-200 bg-info-50 text-info-600 hover:bg-info-50')}>
-                    <CalendarBlank size={13} weight="fill" />
-                    {timeStatus}
-                </Badge>
-            ) : null}
-            {accessType ? (
-                <Badge
-                    className={cn(
-                        chip,
-                        isPrivate
-                            ? 'border-neutral-200 bg-neutral-50 text-neutral-600 hover:bg-neutral-50'
-                            : 'border-primary-200 bg-primary-50 text-primary-500 hover:bg-primary-50'
-                    )}
-                >
-                    {isPrivate ? (
-                        <LockSimple size={13} weight="fill" />
-                    ) : (
-                        <GlobeHemisphereWest size={13} weight="fill" />
-                    )}
-                    <span className="capitalize">{accessType}</span>
-                </Badge>
-            ) : null}
-            <Badge
-                className={cn(chip, 'border-neutral-200 bg-neutral-50 text-neutral-600 hover:bg-neutral-50')}
-            >
-                <VideoCamera size={13} weight="fill" />
-                {isRecurring ? 'Recurring Session' : 'One-time Session'}
-            </Badge>
+        <div className={cn('min-w-0', className)}>
+            <dt className="text-caption text-neutral-600">{label}</dt>
+            <dd className="mt-0.5 break-words text-body font-medium text-neutral-900">{children}</dd>
         </div>
+    );
+}
+
+/** One class on the timetable: when it is, how long it runs, and the way in. */
+export function ClassTimeRow({
+    when,
+    minutes,
+    live = false,
+    action,
+}: {
+    when: ReactNode;
+    minutes?: string | number | null;
+    live?: boolean;
+    action?: ReactNode;
+}) {
+    return (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="text-body font-medium tabular-nums text-neutral-900">{when}</span>
+                {minutes ? (
+                    <span className="text-caption tabular-nums text-neutral-600">
+                        {minutes} mins
+                    </span>
+                ) : null}
+                {live && <SessionTimePill status="Live" />}
+            </div>
+            {action}
+        </div>
+    );
+}
+
+interface ClassDefaults {
+    default_class_link?: string | null;
+    defaultClassName?: string | null;
+    learner_button_config?: {
+        text: string;
+        url: string;
+        background_color: string;
+        text_color: string;
+        visible: boolean;
+    } | null;
+}
+
+/** What a day's classes share: the class they open and the button learners see. */
+export function DefaultClassFacts({
+    session,
+    labels,
+}: {
+    session?: ClassDefaults;
+    labels: { name: string; link: string; button: string };
+}) {
+    const link = session?.default_class_link;
+    const button = session?.learner_button_config;
+    if (!link && !button?.visible) return null;
+    return (
+        <dl className="grid gap-x-8 gap-y-3 rounded-lg bg-neutral-50 p-3 sm:grid-cols-2">
+            {session?.defaultClassName && <Fact label={labels.name}>{session.defaultClassName}</Fact>}
+            {link && (
+                <Fact label={labels.link}>
+                    <a
+                        href={link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="break-all text-primary-600 underline-offset-4 hover:underline"
+                    >
+                        {link}
+                    </a>
+                </Fact>
+            )}
+            {button?.visible && (
+                <Fact label={labels.button} className="sm:col-span-2">
+                    <span className="flex flex-wrap items-center gap-2">
+                        <span
+                            className="inline-block rounded-md px-2.5 py-1 text-caption font-medium"
+                            // design-lint-ignore: the institute picked these two colours
+                            style={{
+                                backgroundColor: button.background_color,
+                                color: button.text_color,
+                            }}
+                        >
+                            {button.text}
+                        </span>
+                        <span className="break-all text-caption font-normal text-neutral-600">
+                            {button.url}
+                        </span>
+                    </span>
+                </Fact>
+            )}
+        </dl>
     );
 }
 
@@ -101,17 +161,11 @@ export function SessionStatusChips({
 export function AssignedTeacherCard({
     instructors,
     label,
-    unassignedLabel,
     unknownLabel,
-    onClick,
 }: {
     instructors?: Instructor[] | null;
     label: string;
-    /** Unused now that the unassigned case renders nothing; kept so callers do
-     *  not all have to change, and so the decision is visible at the call site. */
-    unassignedLabel?: string;
     unknownLabel: string;
-    onClick?: () => void;
 }) {
     const assigned = instructors ?? [];
     const named = assigned.filter((i) => !!i?.full_name?.trim());
@@ -143,63 +197,38 @@ export function AssignedTeacherCard({
 
     if (!assigned.length) return null;
 
-    const displayName = leadName || unknownLabel;
-
     return (
-        <Card className="border-neutral-200 shadow-none">
-            <CardContent className="p-5">
-                <button
-                    type="button"
-                    onClick={onClick}
-                    disabled={!onClick}
-                    className="flex w-full items-center justify-between gap-2 text-left disabled:cursor-default"
-                >
-                    <span className="flex items-center gap-2 text-sm font-semibold text-neutral-800">
-                        <span className="flex size-7 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                            <Users size={15} weight="fill" />
-                        </span>
-                        {label}
-                    </span>
-                    {onClick ? <CaretRight size={16} className="text-neutral-400" /> : null}
-                </button>
-
-                <div className="mt-4 flex items-center gap-3">
-                    {avatarUrl ? (
-                        <img
-                            src={avatarUrl}
-                            alt={leadName}
-                            className="size-12 shrink-0 rounded-full object-cover"
-                        />
-                    ) : leadName ? (
-                        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary-50 text-lg font-semibold text-primary-500">
-                            {leadName.charAt(0).toUpperCase()}
-                        </span>
-                    ) : (
-                        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-400">
-                            <Users size={20} />
-                        </span>
-                    )}
-                    <div className="min-w-0">
-                        <div
-                            className={cn(
-                                'truncate font-semibold',
-                                leadName ? 'text-neutral-900' : 'pr-0.5 italic text-neutral-400'
-                            )}
-                        >
-                            {displayName}
-                            {extra > 0 ? (
-                                <span className="font-normal text-neutral-400"> +{extra}</span>
-                            ) : null}
-                        </div>
-                        {lead?.email ? (
-                            <div className="truncate text-sm text-neutral-500" title={lead.email}>
-                                {lead.email}
-                            </div>
+        <SectionCard title={label}>
+            <div className="flex items-center gap-3">
+                {avatarUrl ? (
+                    <img
+                        src={avatarUrl}
+                        alt=""
+                        className="size-10 shrink-0 rounded-full object-cover"
+                    />
+                ) : (
+                    <Initials name={leadName} className="size-10" />
+                )}
+                <div className="min-w-0">
+                    <div
+                        className={cn(
+                            'truncate text-body font-medium',
+                            leadName ? 'text-neutral-900' : 'text-neutral-600'
+                        )}
+                    >
+                        {leadName || unknownLabel}
+                        {extra > 0 ? (
+                            <span className="font-normal text-neutral-600"> +{extra}</span>
                         ) : null}
                     </div>
+                    {lead?.email ? (
+                        <div className="truncate text-caption text-neutral-600" title={lead.email}>
+                            {lead.email}
+                        </div>
+                    ) : null}
                 </div>
-            </CardContent>
-        </Card>
+            </div>
+        </SectionCard>
     );
 }
 
@@ -221,78 +250,50 @@ export function LinkedBatchesCard({
     label,
     linkedLabel,
     maxVisible = 3,
-    onClick,
 }: {
     batches: PackageSessionDetail[];
     label: string;
     /** e.g. "3 batches linked" — already pluralised by the caller. */
     linkedLabel: string;
     maxVisible?: number;
-    onClick?: () => void;
 }) {
     const [expanded, setExpanded] = useState(false);
     const visible = expanded ? batches : batches.slice(0, maxVisible);
     const hidden = batches.length - Math.min(maxVisible, batches.length);
     const toggle =
-        'rounded-lg border border-primary-200 bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-500 transition-colors hover:bg-primary-100 focus:outline-none focus:ring-2 focus:ring-primary-300';
+        'rounded-md px-1.5 py-0.5 text-caption font-medium text-primary-600 hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
     return (
-        <Card className="border-neutral-200 shadow-none">
-            <CardContent className="p-5">
-                <button
-                    type="button"
-                    onClick={onClick}
-                    disabled={!onClick}
-                    className="flex w-full items-center justify-between gap-2 text-left disabled:cursor-default"
-                >
-                    <span className="min-w-0">
-                        <span className="flex items-center gap-2 text-sm font-semibold text-neutral-800">
-                            <span className="flex size-7 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                                <UsersThree size={15} weight="fill" />
-                            </span>
-                            {label}
+        <SectionCard title={label} description={linkedLabel}>
+            {batches.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                    {visible.map((b) => (
+                        <span
+                            key={b.package_session_id}
+                            className="max-w-xs truncate rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
+                            title={`${b.level_name} ${b.package_name}`}
+                        >
+                            {`${b.level_name} ${b.package_name}`.trim()}
                         </span>
-                        <span className="mt-1 block text-sm text-neutral-500">{linkedLabel}</span>
-                    </span>
-                    {onClick ? (
-                        <CaretRight size={16} className="shrink-0 text-neutral-400" />
+                    ))}
+                    {!expanded && hidden > 0 ? (
+                        <button type="button" className={toggle} onClick={() => setExpanded(true)}>
+                            +{hidden} more
+                        </button>
                     ) : null}
-                </button>
-
-                <div className="mt-4">
-                    <div className="flex flex-wrap items-center gap-2">
-                        {visible.map((b) => (
-                            <span
-                                key={b.package_session_id}
-                                className="max-w-xs truncate rounded-lg bg-neutral-100 px-2.5 py-1 text-xs text-neutral-700"
-                                title={`${b.level_name} ${b.package_name}`}
-                            >
-                                {`${b.level_name} ${b.package_name}`.trim()}
-                            </span>
-                        ))}
-                        {!expanded && hidden > 0 ? (
-                            <button type="button" className={toggle} onClick={() => setExpanded(true)}>
-                                +{hidden} more
-                            </button>
-                        ) : null}
-                    </div>
+                    {expanded ? (
+                        <button type="button" className={toggle} onClick={() => setExpanded(false)}>
+                            Show less
+                        </button>
+                    ) : null}
                 </div>
-                {expanded ? (
-                    <button
-                        type="button"
-                        className={cn(toggle, 'mt-2')}
-                        onClick={() => setExpanded(false)}
-                    >
-                        Show less
-                    </button>
-                ) : null}
-            </CardContent>
-        </Card>
+            )}
+        </SectionCard>
     );
 }
 
 /**
- * Registered / Attended / Attendance-rate tiles.
+ * Registered / Attended / Attendance-rate.
  *
  * Rate is computed from the same rows the table below renders, so the headline
  * number and the list can never disagree. With nobody registered the rate is 0,
@@ -305,55 +306,16 @@ export function AttendanceStatTiles({
 }: {
     registered: number;
     attended: number;
-    labels: { registered: string; attended: string; rate: string; students: string };
+    labels: { registered: string; attended: string; rate: string };
 }) {
     const rate = registered > 0 ? Math.round((attended / registered) * 100) : 0;
-
-    // h-full + mt-auto bottom-aligns the figure, so a label that wraps to two
-    // lines (a long locale, a narrow window) cannot knock the three numbers out
-    // of line with each other. break-words is the backstop against a single
-    // unbreakable word; nothing here is ever allowed to truncate, because
-    // clipping "Attendance Rate" to "Atte…" is worse than an extra line.
-    const tile = 'flex h-full flex-col rounded-xl border border-neutral-200 bg-neutral-50/60 p-4';
-    const chip = 'flex size-8 shrink-0 items-center justify-center rounded-lg bg-white shadow-sm';
-    const caption = 'mt-3 break-words text-sm leading-tight text-neutral-500';
-    const figure = 'mt-auto pt-2 text-2xl font-semibold leading-none text-neutral-900';
-
     return (
-        <div className="grid gap-3 sm:grid-cols-3">
-            <div className={tile}>
-                <span className={cn(chip, 'text-neutral-500')}>
-                    <Users size={16} />
-                </span>
-                <div className={caption}>{labels.registered}</div>
-                <div className={figure}>{registered}</div>
-                <div className="mt-1 text-xs text-neutral-400">{labels.students}</div>
-            </div>
-
-            <div className={tile}>
-                <span className={cn(chip, 'text-success-600')}>
-                    <Users size={16} weight="fill" />
-                </span>
-                <div className={caption}>{labels.attended}</div>
-                <div className={figure}>{attended}</div>
-                <div className="mt-1 text-xs text-neutral-400">{labels.students}</div>
-            </div>
-
-            <div className={tile}>
-                <span className={cn(chip, 'text-primary-500')}>
-                    <UsersThree size={16} weight="fill" />
-                </span>
-                <div className={caption}>{labels.rate}</div>
-                <div className={figure}>{rate}%</div>
-                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-neutral-200">
-                    {/* design-lint-ignore: the bar's width IS the datum — a
-                        percentage computed at runtime cannot be a static class. */}
-                    <div
-                        className="h-full rounded-full bg-success-500 transition-all"
-                        style={{ width: `${rate}%` }}
-                    />
-                </div>
-            </div>
-        </div>
+        <StatStrip columns={3} compact>
+            <Stat label={labels.registered} value={registered} />
+            <Stat label={labels.attended} value={attended} />
+            <Stat label={labels.rate} value={`${rate}%`}>
+                <Meter value={rate} className="mt-2" />
+            </Stat>
+        </StatStrip>
     );
 }

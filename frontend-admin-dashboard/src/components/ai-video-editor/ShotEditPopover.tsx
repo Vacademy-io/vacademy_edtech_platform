@@ -139,7 +139,7 @@ export function ShotEditPopover({
             ref={containerRef}
             role="dialog"
             aria-label={isIntrinsic ? 'Shot uses intrinsic audio' : 'Edit shot script'}
-            className="fixed z-[1000] flex flex-col gap-2 rounded-lg border border-gray-200 bg-white p-3 shadow-xl"
+            className="fixed z-[1000] flex flex-col gap-2 rounded-lg border border-gray-200 bg-white p-3 shadow-lg"
             style={{
                 left,
                 bottom: window.innerHeight - anchorViewportTop + POPOVER_GAP_ABOVE_ANCHOR,

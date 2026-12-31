@@ -158,11 +158,11 @@ describe('RevenueTab daily chart', () => {
             .closest('section')!
             .querySelectorAll('[aria-label="dailyRevenue.barTooltip"]');
         expect(columns).toHaveLength(3);
-        expect(screen.queryByText('01/10/2026')).toBeNull();
+        expect(screen.queryByText('1 Oct 2026')).toBeNull();
         fireEvent.mouseEnter(columns[0]!);
-        expect(screen.getByText('01/10/2026')).toBeTruthy();
+        expect(screen.getByText('1 Oct 2026')).toBeTruthy();
         expect(screen.getByText('dailyRevenue.hoverAmount')).toBeTruthy();
         fireEvent.mouseEnter(columns[1]!);
-        expect(screen.getByText('02/10/2026')).toBeTruthy();
+        expect(screen.getByText('2 Oct 2026')).toBeTruthy();
     });
 });

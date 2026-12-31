@@ -29,9 +29,7 @@ export function LearnerInstalmentPayments({
     return (
         <section className={cn('flex flex-col gap-2', className)}>
             <div className="flex flex-col">
-                <h4 className="text-subtitle font-semibold text-neutral-800">
-                    {t('learnerPayments.title')}
-                </h4>
+                <h4 className="text-title text-neutral-900">{t('learnerPayments.title')}</h4>
                 <p className="text-caption text-neutral-500">{t('learnerPayments.description')}</p>
             </div>
             <ul className="divide-y divide-neutral-100 overflow-hidden rounded-lg border border-neutral-200">

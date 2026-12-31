@@ -381,7 +381,6 @@
         "helpOffer": {
             "title": "Hola {{name}}, ¿en qué puedo ayudarte?",
             "titleNoName": "¡Hola! ¿En qué puedo ayudarte?",
-            "dashboard": "Pregúntame lo que quieras sobre tu instituto: leads, cuotas, estudiantes o cómo hacer algo.",
             "stuck": "¿Buscas algo? Cuéntame qué intentas hacer y te ayudo.",
             "placeholder": "Escribe tu pregunta…",
             "inputLabel": "Tu pregunta",

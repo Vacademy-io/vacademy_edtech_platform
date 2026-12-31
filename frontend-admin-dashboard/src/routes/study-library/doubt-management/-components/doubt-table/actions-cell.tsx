@@ -1,7 +1,7 @@
 import { DeleteDoubt } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-components/doubt-resolution/DeleteDoubt';
 import { Doubt } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-types/get-doubts-type';
 import { isUserAdmin } from '@/utils/userDetails';
-import { BookOpen, ChatsCircle, Clock, Eye, GraduationCap, User } from '@phosphor-icons/react';
+import { Eye } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MyDialog } from '@/components/design-system/dialog';
@@ -53,11 +53,8 @@ const getInitials = (name?: string) => {
     return (first + last).toUpperCase();
 };
 
-const SectionHeading = ({ icon, title }: { icon: React.ReactNode; title: string }) => (
+const SectionHeading = ({ title }: { title: string }) => (
     <div className="flex items-center gap-2 text-sm font-semibold text-neutral-800">
-        <span className="flex size-7 items-center justify-center rounded-md bg-primary-50 text-primary-600">
-            {icon}
-        </span>
         <span>{title}</span>
     </div>
 );
@@ -118,9 +115,7 @@ export const DoubtDetailsDialog = ({ doubt, refetch }: { doubt: Doubt; refetch: 
                 <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.5fr_1fr]">
                     <div className="flex flex-col gap-5">
                         <section className="flex flex-col gap-2">
-                            <SectionHeading
-                                icon={<BookOpen size={16} weight="duotone" />}
-                                title={t('doubtDescription')}
+                            <SectionHeading title={t('doubtDescription')}
                             />
                             <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-800">
                                 <div dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(doubtHtml) }} />
@@ -128,13 +123,11 @@ export const DoubtDetailsDialog = ({ doubt, refetch }: { doubt: Doubt; refetch: 
                         </section>
 
                         <section className="flex flex-col gap-2">
-                            <SectionHeading
-                                icon={<BookOpen size={16} weight="duotone" />}
-                                title={t('contentInformation')}
+                            <SectionHeading title={t('contentInformation')}
                             />
                             <div className="grid grid-cols-1 gap-2 rounded-lg border border-neutral-200 bg-white p-3 text-sm sm:grid-cols-3">
                                 <div className="flex flex-col gap-1">
-                                    <span className="text-xs uppercase tracking-wide text-neutral-400">
+                                    <span className="text-caption text-neutral-500">
                                         {t('type')}
                                     </span>
                                     <Badge
@@ -145,7 +138,7 @@ export const DoubtDetailsDialog = ({ doubt, refetch }: { doubt: Doubt; refetch: 
                                     </Badge>
                                 </div>
                                 <div className="flex flex-col gap-1">
-                                    <span className="text-xs uppercase tracking-wide text-neutral-400">
+                                    <span className="text-caption text-neutral-500">
                                         {t('title')}
                                     </span>
                                     <span className="truncate font-medium text-neutral-800">
@@ -153,7 +146,7 @@ export const DoubtDetailsDialog = ({ doubt, refetch }: { doubt: Doubt; refetch: 
                                     </span>
                                 </div>
                                 <div className="flex flex-col gap-1">
-                                    <span className="text-xs uppercase tracking-wide text-neutral-400">
+                                    <span className="text-caption text-neutral-500">
                                         {t('location')}
                                     </span>
                                     <div className="flex items-center">
@@ -165,9 +158,7 @@ export const DoubtDetailsDialog = ({ doubt, refetch }: { doubt: Doubt; refetch: 
 
                         {isAdmin && (
                             <section className="flex flex-col gap-2">
-                                <SectionHeading
-                                    icon={<GraduationCap size={16} weight="duotone" />}
-                                    title={t('assignTeacher')}
+                                <SectionHeading title={t('assignTeacher')}
                                 />
                                 <div className="rounded-lg border border-neutral-200 bg-white p-3">
                                     <AssigneeCell doubt={doubt} />
@@ -176,9 +167,7 @@ export const DoubtDetailsDialog = ({ doubt, refetch }: { doubt: Doubt; refetch: 
                         )}
 
                         <section className="flex flex-col gap-2">
-                            <SectionHeading
-                                icon={<ChatsCircle size={16} weight="duotone" />}
-                                title={
+                            <SectionHeading title={
                                     doubt.replies && doubt.replies.length > 0
                                         ? t('conversationWithCount', {
                                               count: doubt.replies.length,
@@ -198,9 +187,7 @@ export const DoubtDetailsDialog = ({ doubt, refetch }: { doubt: Doubt; refetch: 
 
                     <div className="flex flex-col gap-5">
                         <section className="flex flex-col gap-2">
-                            <SectionHeading
-                                icon={<User size={16} weight="duotone" />}
-                                title={t('learner')}
+                            <SectionHeading title={t('learner')}
                             />
                             <div className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-white p-3">
                                 <Avatar className="size-11 bg-primary-50">
@@ -212,7 +199,7 @@ export const DoubtDetailsDialog = ({ doubt, refetch }: { doubt: Doubt; refetch: 
                                     <span className="flex items-center gap-1.5 truncate text-sm font-semibold text-neutral-800">
                                         {learnerName}
                                         {isGuest && (
-                                            <span className="shrink-0 rounded-full bg-neutral-100 px-1.5 py-0.5 text-caption font-semibold text-neutral-500">
+                                            <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                 {t('guest')}
                                             </span>
                                         )}
@@ -225,18 +212,16 @@ export const DoubtDetailsDialog = ({ doubt, refetch }: { doubt: Doubt; refetch: 
                         </section>
 
                         <section className="flex flex-col gap-2">
-                            <SectionHeading
-                                icon={<Clock size={16} weight="duotone" />}
-                                title={t('summary')}
+                            <SectionHeading title={t('summary')}
                             />
                             <div
                                 className={`flex flex-col gap-1 rounded-lg border p-3 ${
                                     isResolved
                                         ? 'border-green-200 bg-green-50'
-                                        : 'border-primary-200 bg-primary-50'
+                                        : 'border-primary-300 bg-primary-50'
                                 }`}
                             >
-                                <span className="text-xs uppercase tracking-wide text-neutral-500">
+                                <span className="text-caption text-neutral-500">
                                     {t('resolveTime')}
                                 </span>
                                 <span

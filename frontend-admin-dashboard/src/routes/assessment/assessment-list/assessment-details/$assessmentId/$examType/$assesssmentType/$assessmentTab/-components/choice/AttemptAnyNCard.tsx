@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ListChecks, WarningCircle } from '@phosphor-icons/react';
+import { WarningCircle } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -69,13 +69,8 @@ export const AttemptAnyNCard = ({ assessmentId, sections }: Props) => {
             <CardContent className="flex flex-col gap-3 p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-w-0 items-start gap-3">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                            <ListChecks size={18} />
-                        </div>
                         <div className="min-w-0">
-                            <h3 className="text-subtitle font-semibold text-neutral-700">
-                                {t('title')}
-                            </h3>
+                            <h3 className="text-title text-neutral-900">{t('title')}</h3>
                             <p className="text-caption text-neutral-500">{t('subtitle')}</p>
                         </div>
                     </div>

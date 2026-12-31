@@ -73,7 +73,7 @@ export function LineChartComponent({ chartData }: { chartData: DailyLearnerTimeS
                     <ChartTooltip cursor={false} content={<ChartTooltipContent hideLabel />} />
                     <Line
                         dataKey="avg_daily_time_minutes"
-                        type="monotone"
+                        type="linear"
                         stroke="var(--color-desktop)"
                         strokeWidth={2}
                         dot={{

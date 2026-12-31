@@ -17,9 +17,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { PlugsConnected, Warning } from '@phosphor-icons/react';
+import { Warning } from '@phosphor-icons/react';
 import axios from 'axios';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { MyButton } from '@/components/design-system/button';
 import { MyDropdown } from '@/components/design-system/dropdown';
@@ -29,6 +28,7 @@ import { TokenKey } from '@/constants/auth/tokens';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { isNullOrEmptyOrUndefined } from '@/lib/utils';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { SectionCard } from '@/components/design-system/section-card';
 
 export const Route = createFileRoute('/mcp/authorize')({
     component: McpAuthorizePage,
@@ -151,131 +151,120 @@ function McpAuthorizePage() {
     const appName = data?.client_name || data?.client_id || t('unknownApp');
 
     return (
-        <div className="flex min-h-screen items-center justify-center bg-neutral-50 p-4">
-            <Card className="w-full max-w-lg">
-                <CardHeader>
-                    <div className="flex items-center gap-2">
-                        <PlugsConnected size={20} weight="fill" className="text-primary-500" />
-                        <CardTitle>{t('title')}</CardTitle>
-                    </div>
-                    <CardDescription>
-                        {t('subtitle', { institute: instituteLabel })}
-                    </CardDescription>
-                </CardHeader>
+        <div className="flex min-h-screen w-full items-center justify-center bg-neutral-50 p-4">
+            <SectionCard
+                title={t('title')}
+                description={t('subtitle', { institute: instituteLabel })}
+                className="w-full max-w-lg"
+                bodyClassName="space-y-4"
+            >
+                {!txn && <p className="text-body text-neutral-600">{t('errors.noTxn')}</p>}
 
-                <CardContent className="space-y-4">
-                    {!txn && <p className="text-body text-neutral-600">{t('errors.noTxn')}</p>}
+                {txn && isLoading && <p className="text-body text-neutral-500">{t('loading')}</p>}
 
-                    {txn && isLoading && (
-                        <p className="text-body text-neutral-500">{t('loading')}</p>
-                    )}
+                {txn && isError && (
+                    <p className="text-body text-neutral-600">{t('errors.expired')}</p>
+                )}
 
-                    {txn && isError && (
-                        <p className="text-body text-neutral-600">{t('errors.expired')}</p>
-                    )}
-
-                    {txn && data && (
-                        <>
-                            <div className="rounded-lg border border-neutral-200 p-4">
-                                <p className="text-body text-neutral-800">
-                                    {t('request', { app: appName, institute: instituteLabel })}
+                {txn && data && (
+                    <>
+                        <div className="rounded-lg border border-neutral-200 p-4">
+                            <p className="text-body text-neutral-800">
+                                {t('request', { app: appName, institute: instituteLabel })}
+                            </p>
+                            {data.redirect_host && (
+                                <p className="mt-1 text-caption text-neutral-600">
+                                    {t('willReturnTo', { host: data.redirect_host })}
                                 </p>
-                                {data.redirect_host && (
-                                    <p className="mt-1 text-caption text-neutral-600">
-                                        {t('willReturnTo', { host: data.redirect_host })}
-                                    </p>
-                                )}
+                            )}
+                        </div>
+
+                        <div className="rounded-lg bg-neutral-50 p-4">
+                            <p className="text-caption font-medium text-neutral-700">
+                                {t('grants.title')}
+                            </p>
+                            <ul className="mt-2 list-disc space-y-1 ps-5 text-caption text-neutral-600">
+                                <li>{t('grants.readOnly')}</li>
+                                <li>{t('grants.sameAsYou')}</li>
+                                <li>{t('grants.revocable')}</li>
+                            </ul>
+                        </div>
+
+                        {pinnedInstitute && (
+                            <p className="text-caption text-neutral-700">
+                                {t('instituteLabel')}:{' '}
+                                <span className="font-medium text-neutral-800">
+                                    {data.institute_name || pinnedInstitute}
+                                </span>
+                            </p>
+                        )}
+
+                        {signedIn && pinnedInstitute && !memberOfPinned && (
+                            <div className="flex items-start gap-2 rounded-lg bg-warning-50 p-3">
+                                <Warning size={16} className="mt-0.5 text-warning-600" />
+                                <p className="text-caption text-warning-700">
+                                    {t('errors.wrongInstitute', {
+                                        institute: data.institute_name || pinnedInstitute,
+                                    })}
+                                </p>
                             </div>
+                        )}
 
-                            <div className="rounded-lg bg-neutral-50 p-4">
-                                <p className="text-caption font-medium text-neutral-700">
-                                    {t('grants.title')}
-                                </p>
-                                <ul className="mt-2 list-disc space-y-1 ps-5 text-caption text-neutral-600">
-                                    <li>{t('grants.readOnly')}</li>
-                                    <li>{t('grants.sameAsYou')}</li>
-                                    <li>{t('grants.revocable')}</li>
-                                </ul>
+                        {signedIn && !pinnedInstitute && institutes.length > 1 && (
+                            <div className="space-y-1">
+                                <Label className="text-caption text-neutral-600">
+                                    {t('instituteLabel')}
+                                </Label>
+                                <MyDropdown
+                                    currentValue={institute}
+                                    dropdownList={institutes}
+                                    handleChange={setInstitute}
+                                    placeholder={t('instituteLabel')}
+                                />
                             </div>
+                        )}
 
-                            {pinnedInstitute && (
-                                <p className="text-caption text-neutral-700">
-                                    {t('instituteLabel')}:{' '}
-                                    <span className="font-medium text-neutral-800">
-                                        {data.institute_name || pinnedInstitute}
-                                    </span>
-                                </p>
-                            )}
+                        {error && (
+                            <div className="flex items-start gap-2 rounded-lg bg-danger-50 p-3">
+                                <Warning size={16} className="mt-0.5 text-danger-600" />
+                                <p className="text-caption text-danger-700">{error}</p>
+                            </div>
+                        )}
 
-                            {signedIn && pinnedInstitute && !memberOfPinned && (
-                                <div className="flex items-start gap-2 rounded-lg bg-warning-50 p-3">
-                                    <Warning size={16} className="mt-0.5 text-warning-600" />
-                                    <p className="text-caption text-warning-700">
-                                        {t('errors.wrongInstitute', {
-                                            institute: data.institute_name || pinnedInstitute,
-                                        })}
-                                    </p>
-                                </div>
-                            )}
-
-                            {signedIn && !pinnedInstitute && institutes.length > 1 && (
-                                <div className="space-y-1">
-                                    <Label className="text-caption text-neutral-700">
-                                        {t('instituteLabel')}
-                                    </Label>
-                                    <MyDropdown
-                                        currentValue={institute}
-                                        dropdownList={institutes}
-                                        handleChange={setInstitute}
-                                        placeholder={t('instituteLabel')}
-                                    />
-                                </div>
-                            )}
-
-                            {error && (
-                                <div className="flex items-start gap-2 rounded-lg bg-danger-50 p-3">
-                                    <Warning size={16} className="mt-0.5 text-danger-600" />
-                                    <p className="text-caption text-danger-700">{error}</p>
-                                </div>
-                            )}
-
-                            {!signedIn ? (
+                        {!signedIn ? (
+                            <MyButton
+                                buttonType="primary"
+                                scale="medium"
+                                className="w-full"
+                                onClick={goToLogin}
+                            >
+                                {t('signIn')}
+                            </MyButton>
+                        ) : (
+                            <div className="flex gap-3">
+                                <MyButton
+                                    buttonType="secondary"
+                                    scale="medium"
+                                    className="flex-1"
+                                    onClick={() => respond(false)}
+                                    disable={submitting !== null}
+                                >
+                                    {submitting === 'deny' ? t('denying') : t('deny')}
+                                </MyButton>
                                 <MyButton
                                     buttonType="primary"
                                     scale="medium"
-                                    className="w-full"
-                                    onClick={goToLogin}
+                                    className="flex-1"
+                                    onClick={() => respond(true)}
+                                    disable={submitting !== null || !institute || !memberOfPinned}
                                 >
-                                    {t('signIn')}
+                                    {submitting === 'approve' ? t('approving') : t('approve')}
                                 </MyButton>
-                            ) : (
-                                <div className="flex gap-3">
-                                    <MyButton
-                                        buttonType="secondary"
-                                        scale="medium"
-                                        className="flex-1"
-                                        onClick={() => respond(false)}
-                                        disable={submitting !== null}
-                                    >
-                                        {submitting === 'deny' ? t('denying') : t('deny')}
-                                    </MyButton>
-                                    <MyButton
-                                        buttonType="primary"
-                                        scale="medium"
-                                        className="flex-1"
-                                        onClick={() => respond(true)}
-                                        disable={
-                                            submitting !== null || !institute || !memberOfPinned
-                                        }
-                                    >
-                                        {submitting === 'approve' ? t('approving') : t('approve')}
-                                    </MyButton>
-                                </div>
-                            )}
-                        </>
-                    )}
-                </CardContent>
-            </Card>
+                            </div>
+                        )}
+                    </>
+                )}
+            </SectionCard>
         </div>
     );
 }

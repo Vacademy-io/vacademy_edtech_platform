@@ -41,7 +41,7 @@
         "totalMarksInvalidSuffix": " (يجب أن يطابق درجات السؤال)"
     },
     "ai": {
-        "generatedBanner": "✓ تم توليد المعايير بنجاح!",
+        "generatedBanner": "تم توليد المعايير بنجاح!",
         "marksBadge_zero": "{{count}} درجة",
         "marksBadge_one": "{{count}} درجة واحدة",
         "marksBadge_two": "{{count}} درجتان",

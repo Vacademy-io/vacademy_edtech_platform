@@ -41,6 +41,7 @@ import {
     LayoutLoadWaiting,
     useShellDataMissing,
 } from './layout-data-boundary';
+import { PAGE_MARGIN } from './page-margin';
 
 /**
  * New sidebar dimensions (Gmail-style two-bar):
@@ -158,7 +159,7 @@ export const LayoutContainer = ({
     if (isEvalezyMode()) return <EvalezyPageShell>{children}</EvalezyPageShell>;
 
     return (
-        <div className="flex min-h-screen w-full">
+        <div className="flex min-h-screen w-full bg-desk">
             <PendingClassFeedbackHost />
             <ClassPopupBlockedHost />
             <ClassEndedHost />
@@ -208,7 +209,7 @@ export const LayoutContainer = ({
                 this role via Display Settings, the gutter collapses too. */}
             <div
                 className={cn(
-                    'flex w-full min-w-0 flex-1 flex-col text-neutral-600',
+                    'flex w-full min-w-0 flex-1 flex-col text-neutral-700',
                     showAssistDock && 'md:pr-14'
                 )}
                 style={assistantRoom ? { paddingInlineEnd: assistantRoom } : undefined} // design-lint-ignore: user-chosen panel width
@@ -221,47 +222,59 @@ export const LayoutContainer = ({
                 >
                     <Navbar showMobileBackButton={showMobileBackButton} />
                 </LayoutDataBoundary>
-                {/* Product sign-ups shown the four-page dashboard (Telleo): the platform trial
+                {/* The page is a sheet lying on the desk. Its rounded top edge belongs to the
+                    navbar, so the corner stays put while the page scrolls under it; here only
+                    the sides are drawn. */}
+                <div
+                    className={cn(
+                        'flex min-w-0 flex-1 flex-col bg-background md:border-s md:border-neutral-200',
+                        showAssistDock && 'md:border-e'
+                    )}
+                >
+                    {/* Product sign-ups shown the four-page dashboard (Telleo): the platform trial
                     banner, asked only for them. Upgrade opens Telleo's plan page. */}
-                <TrialBanner
-                    ns="telleoSetup"
-                    enabled={allowListOnly}
-                    renderUpgrade={(label) =>
-                        // Apple Guideline 3.1.1: no purchase link in the iPhone app.
-                        isIOS() ? null : (
-                            <a
-                                href={TELLEO_PLANS_PATH}
-                                className="shrink-0 font-semibold underline"
-                            >
-                                {label}
-                            </a>
-                        )
-                    }
-                />
-                {/* Staff only, and only once the server announces the sign-in code: a strip in the
+                    <TrialBanner
+                        ns="telleoSetup"
+                        enabled={allowListOnly}
+                        renderUpgrade={(label) =>
+                            // Apple Guideline 3.1.1: no purchase link in the iPhone app.
+                            isIOS() ? null : (
+                                <a
+                                    href={TELLEO_PLANS_PATH}
+                                    className="shrink-0 font-semibold underline"
+                                >
+                                    {label}
+                                </a>
+                            )
+                        }
+                    />
+                    {/* Staff only, and only once the server announces the sign-in code: a strip in the
                     page flow, so it pushes the page down instead of covering it. */}
-                <SecondStepNotice />
-                <YearReviewBar />
-                <StudentSidebarProvider>
-                    <div
-                        className={cn(
-                            intrnalMargin ? 'flex flex-1 flex-col p-2 sm:p-3 md:p-4 lg:m-7' : 'm-0',
-                            // Below md the floating assistant button sits over the
-                            // bottom-right corner; extra bottom room lets the last
-                            // actions on the page scroll clear of it.
-                            intrnalMargin && assistantFabEnabled && 'pb-20 sm:pb-20',
-                            'overflow-x-hidden',
-                            className
-                        )}
-                    >
-                        {/* Plan (MANAGED only) + locked-for-role guard for deep links. */}
-                        {shellDataMissing ? (
-                            <LayoutLoadWaiting />
-                        ) : (
-                            <RouteAccessGuard>{children}</RouteAccessGuard>
-                        )}
-                    </div>
-                </StudentSidebarProvider>
+                    <SecondStepNotice />
+                    <YearReviewBar />
+                    <StudentSidebarProvider>
+                        <div
+                            className={cn(
+                                intrnalMargin ? ['flex flex-1 flex-col', PAGE_MARGIN] : 'm-0',
+                                // The floating assistant button sits over the bottom-right
+                                // corner below md, and from md up while the rail is folded;
+                                // extra bottom room lets the last actions on the page scroll
+                                // clear of it.
+                                intrnalMargin && assistantFabEnabled && 'pb-20 sm:pb-20',
+                                intrnalMargin && assistantFabEnabled && dockMinimized && 'md:pb-20',
+                                'overflow-x-hidden',
+                                className
+                            )}
+                        >
+                            {/* Plan (MANAGED only) + locked-for-role guard for deep links. */}
+                            {shellDataMissing ? (
+                                <LayoutLoadWaiting />
+                            ) : (
+                                <RouteAccessGuard>{children}</RouteAccessGuard>
+                            )}
+                        </div>
+                    </StudentSidebarProvider>
+                </div>
             </div>
         </div>
     );

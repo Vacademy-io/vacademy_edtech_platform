@@ -1,8 +1,8 @@
 {
-    "noLiveTests": "لا توجد اختبارات مباشرة حاليًا.",
-    "noUpcomingTests": "لا توجد اختبارات قادمة مجدولة.",
-    "noPreviousTests": "لا توجد اختبارات سابقة متاحة.",
-    "noDraftTests": "لا توجد مسودات اختبارات متاحة.",
+    "noLiveTests": "لا توجد اختبارات مباشرة الآن",
+    "noUpcomingTests": "لا توجد اختبارات قادمة",
+    "noPreviousTests": "لا توجد اختبارات منتهية بعد",
+    "noDraftTests": "لا توجد مسودات",
     "mode": "الوضع",
     "type": "النوع",
     "assessmentsList": "قائمة التقييمات",

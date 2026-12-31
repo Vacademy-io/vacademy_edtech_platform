@@ -10,7 +10,7 @@
         "featureEnabled": "تم تفعيل تكامل يوتيوب",
         "featureDisabled": "تم إيقاف تكامل يوتيوب",
         "toggleFailed": "فشل تحديث المفتاح",
-        "oauthStartFailed": "فشل بدء تفويض يوتيوب — راجع وحدة التحكم.",
+        "oauthStartFailed": "تعذّر فتح تسجيل الدخول إلى YouTube. يرجى المحاولة مرة أخرى.",
         "disconnected": "تم فصل يوتيوب",
         "disconnectFailed": "فشل قطع الاتصال",
         "defaultsSaved": "تم حفظ إعدادات الرفع الافتراضية",

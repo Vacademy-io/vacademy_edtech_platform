@@ -4,7 +4,8 @@
     "loading": "Chargement des paramètres d'intégration…",
     "toggle": {
         "enabled": "Activer les parcours d'intégration",
-        "disabled": "Parcours d'intégration désactivés"
+        "disabled": "Parcours d'intégration désactivés",
+        "label": "Utiliser les parcours d'intégration"
     },
     "footer": {
         "save": "Enregistrer",

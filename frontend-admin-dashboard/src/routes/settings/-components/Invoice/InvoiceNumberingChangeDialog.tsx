@@ -99,7 +99,7 @@ export function InvoiceNumberingChangeDialog({
                         admin opened this dialog to check. */}
                     <div className="overflow-hidden rounded-md border border-neutral-200">
                         <div className="space-y-1 p-3">
-                            <p className="text-caption font-medium uppercase tracking-wider text-neutral-400">
+                            <p className="text-caption font-medium text-neutral-500">
                                 {t('before.label')}
                             </p>
                             {/* Deliberately NOT struck through — that would read as "this
@@ -108,10 +108,10 @@ export function InvoiceNumberingChangeDialog({
                                 {state?.lastIssuedNumber || state?.currentExample || '—'}
                             </code>
                         </div>
-                        <div className="flex items-center gap-2 border-t border-neutral-200 bg-primary-50 p-3">
+                        <div className="flex items-center gap-2 border-t border-neutral-200 bg-neutral-50 p-3">
                             <ArrowDown className="size-4 shrink-0 text-primary-500" />
                             <div className="min-w-0 flex-1 space-y-1">
-                                <p className="text-caption font-medium uppercase tracking-wider text-primary-600">
+                                <p className="text-caption font-medium text-neutral-500">
                                     {t('after.label')}
                                 </p>
                                 <code className="block break-all font-mono text-body font-medium text-primary-700">
@@ -150,7 +150,7 @@ export function InvoiceNumberingChangeDialog({
                         to click through. */}
                     {requiresTypedConfirmation ? (
                         <div className="space-y-1.5">
-                            <Label htmlFor="numbering-confirm" className="text-caption">
+                            <Label htmlFor="numbering-confirm" className="text-caption text-neutral-600">
                                 {t('confirm.instructionPrefix')}{' '}
                                 <span className="font-mono font-medium">{CONFIRM_WORD}</span>{' '}
                                 {t('confirm.instructionSuffix')}
@@ -180,7 +180,7 @@ export function InvoiceNumberingChangeDialog({
                     )}
                 </div>
 
-                <DialogFooter className="gap-2">
+                <DialogFooter>
                     <Button variant="outline" onClick={onCancel} disabled={saving}>
                         {t('footer.cancel')}
                     </Button>

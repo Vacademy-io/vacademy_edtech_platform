@@ -68,7 +68,7 @@ export function LiveNowPanel({
 
     if (classes.length === 0) {
         return (
-            <div className="flex items-center gap-3 rounded-xl border border-dashed border-neutral-200 bg-card px-4 py-3 text-body text-neutral-500">
+            <div className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-card px-4 py-3 text-body text-neutral-500">
                 <VideoCameraSlash size={20} className="shrink-0 text-neutral-400" />
                 {t('liveNow.none', { term: classesTerm.toLowerCase() })}
             </div>
@@ -77,13 +77,13 @@ export function LiveNowPanel({
 
     return (
         <section
-            className="flex flex-col gap-3 rounded-xl border border-danger-100 bg-gradient-to-br from-danger-50 via-white to-white p-4 sm:p-5"
+            className="flex flex-col gap-3 rounded-xl border border-danger-100 bg-card p-4 sm:p-5"
             aria-label={t('liveNow.title')}
         >
             <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                 <div className="flex items-center gap-2">
                     <LiveDot />
-                    <h2 className="whitespace-nowrap text-subtitle font-semibold text-neutral-900">
+                    <h2 className="whitespace-nowrap text-title text-neutral-900">
                         {t('liveNow.title')}
                     </h2>
                     <span className="rounded-full bg-danger-500 px-2 py-0.5 text-caption font-semibold text-white">
@@ -98,7 +98,7 @@ export function LiveNowPanel({
                     return (
                         <Card
                             key={row.schedule_id}
-                            className="flex flex-col gap-3 rounded-xl border-neutral-200 bg-card p-4 shadow-sm"
+                            className="flex flex-col gap-3 rounded-xl border-neutral-200 bg-card p-4"
                         >
                             <div className="flex items-start gap-3">
                                 <div className="flex min-w-0 flex-1 flex-col gap-1">

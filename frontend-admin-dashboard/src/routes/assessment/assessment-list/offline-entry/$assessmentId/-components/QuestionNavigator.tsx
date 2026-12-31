@@ -37,7 +37,7 @@ export const QuestionNavigator = ({
                         onClick={() => onSelectSection(section.id)}
                         className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
                             currentSectionId === section.id
-                                ? 'bg-primary-500 text-white'
+                                ? 'bg-primary-50 text-primary-700'
                                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                         }`}
                     >
@@ -62,7 +62,7 @@ export const QuestionNavigator = ({
                                 onClick={() => onSelectQuestion(currentSectionId, index)}
                                 className={`flex h-9 w-9 items-center justify-center rounded-md text-sm font-medium transition-colors ${
                                     isCurrent
-                                        ? 'bg-primary-500 text-white'
+                                        ? 'bg-primary-500 text-primary-foreground'
                                         : hasResponse
                                           ? 'bg-green-100 text-green-800 border border-green-300'
                                           : 'bg-gray-100 text-gray-600 hover:bg-gray-200'

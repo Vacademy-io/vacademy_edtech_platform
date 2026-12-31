@@ -33,81 +33,49 @@ import { derivePaymentTypeLabel } from '../-utils/exportPaymentLogsCsv';
 import { daysUntil, dueState, formatPlanDate } from '../-utils/planDates';
 import { paymentReceivedAt } from '../-utils/paymentReceivedAt';
 import { getPlanQuantity } from '../-utils/planQuantity';
+import { Initials } from '@/components/design-system/initials';
+import { formatDate as writeDate, formatDateTime as writeDateTime } from '@/lib/formatters';
 
 // ─── Redesign cell primitives ──────────────────────────────────────────────────
 
-/** Token-based avatar tints, picked deterministically from the name so a user keeps one colour. */
-const AVATAR_TINTS = [
-    'bg-primary-100 text-primary-600',
-    'bg-info-100 text-info-600',
-    'bg-success-100 text-success-600',
-    'bg-warning-100 text-warning-600',
-    'bg-danger-100 text-danger-600',
-];
-
-const avatarTint = (name: string): string =>
-    AVATAR_TINTS[(name.charCodeAt(0) || 0) % AVATAR_TINTS.length]!;
-
-const initialsOf = (name: string): string =>
-    (name || '?')
-        .split(' ')
-        .map((w) => w[0])
-        .filter(Boolean)
-        .slice(0, 2)
-        .join('')
-        .toUpperCase() || '?';
-
-function UserAvatar({ name }: { name: string }) {
-    return (
-        <span
-            className={cn(
-                'flex size-8 shrink-0 items-center justify-center rounded-full text-2xs font-bold',
-                avatarTint(name)
-            )}
-        >
-            {initialsOf(name)}
-        </span>
-    );
-}
-
 const PAYMENT_STATUS_PILL: Record<string, { label: string; cls: string; dot: string }> = {
-    PAID: { label: 'Paid', cls: 'bg-success-100 text-success-700', dot: 'bg-success-600' },
-    FAILED: { label: 'Failed', cls: 'bg-danger-100 text-danger-700', dot: 'bg-danger-600' },
+    PAID: { label: 'Paid', cls: 'bg-success-50 text-success-700', dot: 'bg-success-600' },
+    FAILED: { label: 'Failed', cls: 'bg-danger-50 text-danger-700', dot: 'bg-danger-600' },
     PAYMENT_PENDING: {
         label: 'Pending',
-        cls: 'bg-warning-100 text-warning-700',
+        cls: 'bg-warning-50 text-warning-700',
         dot: 'bg-warning-600',
     },
     NOT_INITIATED: {
         label: 'Not initiated',
-        cls: 'bg-neutral-100 text-neutral-600',
+        cls: 'bg-neutral-100 text-neutral-700',
         dot: 'bg-neutral-400',
     },
     // A checkout opened and never finished — the gateway order has long expired. Not money in
     // flight and not money owed; kept visible because it is a warm lead.
     ABANDONED: {
         label: 'Abandoned',
-        cls: 'bg-neutral-100 text-neutral-500',
+        cls: 'bg-neutral-100 text-neutral-700',
         dot: 'bg-neutral-400',
     },
     // Paid on the QR of a checkout that had already closed; the gateway refunded it by itself.
     // No money was kept, so it sits with the abandoned checkouts.
     GATEWAY_REFUNDED: {
         label: 'Auto-refunded',
-        cls: 'bg-info-100 text-info-700',
+        cls: 'bg-info-50 text-info-700',
         dot: 'bg-info-600',
     },
     // A failed attempt the learner then paid on a retry. The money is on the later PAID row, so
     // this one is in no total — counting it as paid counted that money twice.
     RETRIED: {
         label: 'Retried',
-        cls: 'bg-neutral-100 text-neutral-500',
+        cls: 'bg-neutral-100 text-neutral-700',
         dot: 'bg-neutral-300',
     },
     // A voided invoice. Visible for audit, excluded from every total.
     CANCELLED: {
         label: 'Cancelled',
-        cls: 'bg-neutral-100 text-neutral-500',
+        cls: 'bg-neutral-100 text-neutral-700',
         dot: 'bg-neutral-300',
     },
 };
@@ -116,13 +84,13 @@ function PaymentStatusPill({ status }: { status?: string }) {
     const key = (status || '').toUpperCase();
     const meta = PAYMENT_STATUS_PILL[key] ?? {
         label: status ? status.replace(/_/g, ' ') : '—',
-        cls: 'bg-neutral-100 text-neutral-600',
+        cls: 'bg-neutral-100 text-neutral-700',
         dot: 'bg-neutral-400',
     };
     return (
         <span
             className={cn(
-                'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-2xs font-bold',
+                'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-caption font-medium',
                 meta.cls
             )}
         >
@@ -147,11 +115,11 @@ const ORDER_STATUS_LABEL_MAP: Record<string, string> = Object.fromEntries(
 );
 
 const ORDER_STATUS_COLOR_MAP: Record<string, string> = {
-    ORDERED: 'bg-gray-100 text-neutral-600 border-gray-300',
-    PREPARING_TO_SHIP: 'bg-amber-50 text-amber-700 border-amber-300',
-    SHIPPED: 'bg-blue-50 text-blue-700 border-blue-300',
-    IN_TRANSIT: 'bg-orange-50 text-orange-700 border-orange-300',
-    DELIVERED: 'bg-green-50 text-green-700 border-green-300',
+    ORDERED: 'bg-neutral-100 text-neutral-700 border-gray-300',
+    PREPARING_TO_SHIP: 'bg-warning-50 text-warning-700 border-amber-300',
+    SHIPPED: 'bg-info-50 text-info-700 border-info-200',
+    IN_TRANSIT: 'bg-warning-50 text-warning-700 border-orange-300',
+    DELIVERED: 'bg-success-50 text-success-700 border-green-300',
 };
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -290,7 +258,7 @@ function OrderStatusCell({ entry }: { entry: PaymentLogEntry }) {
                 onValueChange={(val) => setEditing({ ...editing, orderStatus: val })}
                 disabled={editing.isSaving}
             >
-                <SelectTrigger className="h-8 text-xs">
+                <SelectTrigger aria-label="Select status" className="h-8 text-xs">
                     <SelectValue placeholder="Select status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -315,7 +283,7 @@ function OrderStatusCell({ entry }: { entry: PaymentLogEntry }) {
 
     return (
         <span
-            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${colorClasses}`}
+            className={`inline-flex items-center rounded-full px-2 py-0.5 text-caption font-medium ${colorClasses}`}
         >
             {label}
         </span>
@@ -342,7 +310,7 @@ function ActionsCell({ entry }: { entry: PaymentLogEntry }) {
                     disabled={editing.isSaving}
                     title="Save"
                 >
-                    <FloppyDisk size={16} weight="bold" />
+                    <FloppyDisk size={16} />
                 </Button>
                 <Button
                     variant="ghost"
@@ -352,7 +320,7 @@ function ActionsCell({ entry }: { entry: PaymentLogEntry }) {
                     disabled={editing.isSaving}
                     title="Cancel"
                 >
-                    <X size={16} weight="bold" />
+                    <X size={16} />
                 </Button>
             </div>
         );
@@ -392,7 +360,7 @@ const formatInvoiceDate = (value?: string | null) => {
     if (!value) return '';
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return '';
-    return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+    return writeDate(date);
 };
 
 function InvoiceCell({ entry }: { entry: PaymentLogEntry }) {
@@ -454,14 +422,9 @@ const formatDate = (dateString: string, hasTime: boolean) => {
     if (!dateString) return '-';
     const date = new Date(dateString);
     if (Number.isNaN(date.getTime())) return '-';
-    return date.toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        // Date-only fallback: pin to UTC so the UTC-midnight marker never renders as the
-        // previous day for admins west of UTC.
-        ...(hasTime ? { hour: '2-digit', minute: '2-digit' } : { timeZone: 'UTC' }),
-    });
+    // Date-only fallback: pin to UTC so the UTC-midnight marker never renders as the
+    // previous day for admins west of UTC.
+    return hasTime ? writeDateTime(date) : writeDate(date, { timeZone: 'UTC' });
 };
 
 const formatRelativeTime = (dateString: string) => {
@@ -636,7 +599,7 @@ export function PaymentLogsTable({
 
                         toast({
                             title: 'Success',
-                            description: 'Tracking info updated successfully.',
+                            description: 'Tracking info updated.',
                         });
 
                         setEditing(null);
@@ -724,7 +687,7 @@ export function PaymentLogsTable({
                               const name = user?.full_name || user?.email || '-';
                               return (
                                   <div className="flex items-center gap-2.5">
-                                      <UserAvatar name={name} />
+                                      <Initials name={name} className="size-8 text-2xs" />
                                       <div className="min-w-0">
                                           <div className="truncate font-medium text-neutral-700">
                                               {user?.full_name || '-'}
@@ -786,7 +749,7 @@ export function PaymentLogsTable({
                     const shares = paymentShares(row.original);
                     return (
                         <div>
-                            <div className="font-bold tabular-nums text-neutral-800">
+                            <div className="font-semibold tabular-nums text-neutral-800">
                                 {formatCurrency(amount, currency)}
                             </div>
                             <div className="text-xs text-neutral-500">
@@ -847,7 +810,7 @@ export function PaymentLogsTable({
                     const status = row.original?.user_plan?.status;
                     if (!status) return <span className="text-xs text-neutral-400">—</span>;
                     return (
-                        <span className="inline-flex items-center rounded-full bg-neutral-100 px-2.5 py-1 text-2xs font-semibold text-neutral-600">
+                        <span className="inline-flex items-center rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                             {status.replace(/_/g, ' ')}
                         </span>
                     );
@@ -873,7 +836,7 @@ export function PaymentLogsTable({
                             >
                                 {enrollInvite?.name || '-'}
                                 {moreCourses > 0 && (
-                                    <span className="ml-1 whitespace-nowrap rounded-full bg-primary-50 px-1.5 py-0.5 text-2xs font-semibold text-primary-600">
+                                    <span className="ms-1 whitespace-nowrap rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                         +{moreCourses} more
                                     </span>
                                 )}

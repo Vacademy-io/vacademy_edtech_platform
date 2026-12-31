@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import { ArrowArcRight, CheckCircle, Circle, CircleHalf, type Icon } from '@phosphor-icons/react';
 import type { SyllabusBlock, SyllabusStatus } from '@/services/syllabus-progress';
+import { formatDate as writeDate } from '@/lib/formatters';
 
 /** Colour + icon per status. Icons differ too, so status never relies on colour alone. */
 export const STATUS_META: Record<
@@ -55,5 +56,5 @@ export const formatDate = (iso: string | null | undefined, lang: string): string
     if (!iso) return null;
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return null;
-    return date.toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' });
+    return writeDate(date);
 };

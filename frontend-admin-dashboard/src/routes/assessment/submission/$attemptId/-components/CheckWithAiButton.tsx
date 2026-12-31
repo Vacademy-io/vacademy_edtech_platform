@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Sparkle } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { Dialog } from '@/components/ui/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { triggerAIEvaluation } from '@/routes/assessment/assessment-list/assessment-details/$assessmentId/$examType/$assesssmentType/$assessmentTab/-services/ai-evaluation-services';
@@ -94,7 +94,7 @@ export const CheckWithAiButton = ({
                 title={running ? t('ai.running') : undefined}
                 onClick={() => setConfirmOpen(true)}
             >
-                <Sparkle size={16} />
+                <AiMark size={16} />
                 {label}
             </MyButton>
             <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>

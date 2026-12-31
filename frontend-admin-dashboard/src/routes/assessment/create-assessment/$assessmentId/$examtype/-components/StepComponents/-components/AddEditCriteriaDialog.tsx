@@ -1,7 +1,8 @@
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Sparkle, PencilSimple, FileText, Plus, Minus } from '@phosphor-icons/react';
+import { PencilSimple, FileText, Plus, Minus } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { useLayoutEffect, useRef, useState, type ComponentProps } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +26,8 @@ import SelectField from '@/components/design-system/select-field';
 import { toast } from 'sonner';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { actionName } from '@/lib/action-names';
 
 /** A textarea as tall as its text, so a long criterion description reads in full without scrolling. */
 const AutoGrowTextarea = ({ value, className, ...props }: ComponentProps<typeof Textarea>) => {
@@ -251,21 +254,20 @@ export const AddEditCriteriaDialog = ({
                 onValueChange={(v) => setSelectedTab(v as any)}
                 className="flex flex-1 flex-col overflow-hidden"
             >
-                <TabsList className="grid w-full grid-cols-3 bg-neutral-100">
+                <TabsList className="grid w-full grid-cols-3">
                     <TabsTrigger value="manual" className="flex items-center gap-2 px-2 sm:px-3">
                         <PencilSimple
                             size={16}
-                            weight="bold"
                             className="hidden shrink-0 sm:block"
                         />
                         {t('tabs.manual')}
                     </TabsTrigger>
                     <TabsTrigger value="ai" className="flex items-center gap-2 px-2 sm:px-3">
-                        <Sparkle size={16} weight="fill" className="hidden shrink-0 sm:block" />
+                        <AiMark size={16} className="hidden shrink-0 sm:block" />
                         {t('tabs.ai')}
                     </TabsTrigger>
                     <TabsTrigger value="template" className="flex items-center gap-2 px-2 sm:px-3">
-                        <FileText size={16} weight="fill" className="hidden shrink-0 sm:block" />
+                        <FileText size={16} className="hidden shrink-0 sm:block" />
                         {t('tabs.template')}
                     </TabsTrigger>
                 </TabsList>
@@ -283,7 +285,7 @@ export const AddEditCriteriaDialog = ({
                                         {t('manual.criteriaHeading', { index: index + 1 })}
                                     </h4>
                                     {manualCriteria.length > 1 && (
-                                        <button
+                                        <button title={actionName('remove')}
                                             type="button"
                                             onClick={() => removeManualCriteriaRow(index)}
                                             className="rounded-md p-1 text-danger-500 hover:bg-danger-50 hover:text-danger-700"
@@ -350,12 +352,12 @@ export const AddEditCriteriaDialog = ({
                         buttonType="secondary"
                         onClick={addManualCriteriaRow}
                     >
-                        <Plus size={16} className="mr-2" />
+                        <Plus size={16} />
                         {t('manual.addCriteria')}
                     </MyButton>
 
                     {/* Save as Template Checkbox */}
-                    <div className="flex items-center gap-2 rounded-md border border-primary-200 bg-primary-50 p-3">
+                    <div className="flex items-center gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3">
                         <input
                             type="checkbox"
                             id="saveAsTemplate"
@@ -417,7 +419,7 @@ export const AddEditCriteriaDialog = ({
                                                     {item.description}
                                                 </p>
                                             </div>
-                                            <span className="ml-3 rounded-md bg-primary-50 px-2 py-1 text-sm font-semibold text-primary-600">
+                                            <span className="ms-3 rounded-md bg-neutral-100 px-2 py-1 text-sm font-semibold text-neutral-700">
                                                 {t('ai.marksBadge', { count: item.max_marks })}
                                             </span>
                                         </div>
@@ -438,7 +440,7 @@ export const AddEditCriteriaDialog = ({
                         </>
                     ) : (
                         <div className="flex flex-col items-center justify-center py-8">
-                            <Sparkle size={48} weight="fill" className="mb-4 text-primary-400" />
+                            <AiMark size={48} className="mb-4 text-neutral-500" />
                             <p className="mb-4 text-neutral-600">{t('ai.emptyPrompt')}</p>
                             <MyButton
                                 type="button"
@@ -446,7 +448,7 @@ export const AddEditCriteriaDialog = ({
                                 buttonType="primary"
                                 onClick={() => generateMutation.mutate()}
                             >
-                                <Sparkle size={16} weight="fill" className="mr-2" />
+                                <AiMark size={16} />
                                 {t('ai.generateButton')}
                             </MyButton>
                         </div>
@@ -458,10 +460,10 @@ export const AddEditCriteriaDialog = ({
                     {templatesLoading ? (
                         <DashboardLoader />
                     ) : templates.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center py-8">
-                            <FileText size={48} className="mb-4 text-neutral-300" />
-                            <p className="text-neutral-500">{t('template.emptyState')}</p>
-                        </div>
+                        <EmptyState
+                            compact
+                            title={t('template.emptyState')}
+                        />
                     ) : (
                         <>
                             <p className="text-sm text-neutral-600">
@@ -474,7 +476,7 @@ export const AddEditCriteriaDialog = ({
                                         onClick={() => setSelectedTemplate(template.id || null)}
                                         className={`cursor-pointer rounded-md border p-3 transition-colors ${
                                             selectedTemplate === template.id
-                                                ? 'border-primary-500 bg-primary-50'
+                                                ? 'border-primary-300 bg-primary-50'
                                                 : 'border-neutral-200 bg-white hover:border-primary-200'
                                         }`}
                                     >

@@ -48,7 +48,7 @@ export const OneWordQuestionPaperTemplateMainView = ({
     if (allQuestions.length === 0) {
         return (
             <div className="flex h-screen w-full items-center justify-center">
-                <h1>{t('emptyState.noQuestions')}</h1>
+                <p>{t('emptyState.noQuestions')}</p>
             </div>
         );
     }
@@ -134,7 +134,7 @@ export const OneWordQuestionPaperTemplateMainView = ({
                                         type="text"
                                         value={field.value || ''}
                                         onChange={(e) => field.onChange(e.target.value)}
-                                        className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none"
+                                        className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-primary-300 focus:outline-none"
                                         placeholder={t('placeholder.correctAnswer')}
                                     />
                                 </FormControl>

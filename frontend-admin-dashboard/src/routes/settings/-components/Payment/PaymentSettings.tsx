@@ -1,7 +1,4 @@
 import { getServerErrorMessage } from '@/routes/study-library/courses/course-details/-utils/server-error-message';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
 import {
     Select,
     SelectContent,
@@ -9,8 +6,9 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
-import { CreditCard, Globe, Plus, Eye, CircleNotch } from '@phosphor-icons/react';
+import { Skeleton } from '@/components/ui/skeleton';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Plus } from '@phosphor-icons/react';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { PaymentPlanList } from './PaymentPlanList';
 import { MyButton } from '@/components/design-system/button';
@@ -45,6 +43,7 @@ import {
     useSavePaymentSetting,
 } from '@/services/payment-setting';
 import { roundDiscountedPrice } from '@/utils/discounted-price';
+import { PageHeader } from '@/components/design-system/page-header';
 
 interface Interval {
     /** payment_plan.id — round-tripped so a save updates the plan instead of replacing it. */
@@ -756,114 +755,73 @@ const PaymentSettings = () => {
     };
 
     return (
-        <>
-            <Card>
-                <CardHeader>
-                    <div className="flex items-center justify-between">
-                        <CardTitle className="flex items-center gap-2 text-lg">
-                            <CreditCard className="size-5" />
-                            {t('cardTitle')}
-                        </CardTitle>
-                        <div className="flex items-center gap-2">
-                            <MyButton
-                                onClick={() => setShowPaymentPlanCreator(true)}
-                                className="flex items-center gap-2"
-                                disabled={isLoading || isSaving}
-                            >
-                                <Plus className="size-4" />
-                                {t('addPaymentPlan')}
-                            </MyButton>
-                        </div>
-                    </div>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label>{t('defaultCurrency')}</Label>
-                            <Select
-                                value={currency}
-                                onValueChange={handleCurrencyChange}
-                                disabled={isSavingCurrency}
-                            >
-                                <SelectTrigger>
-                                    <SelectValue placeholder={t('selectCurrencyPlaceholder')} />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {currencyOptions.map((currency) => (
-                                        <SelectItem key={currency.code} value={currency.code}>
-                                            {currency.symbol} {currency.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <p className="text-xs text-neutral-500">{t('defaultCurrencyHint')}</p>
-                        </div>
-                    </div>
+        <div className="flex flex-col gap-6">
+            <PageHeader
+                title={t('cardTitle')}
+                actions={
+                    <MyButton
+                        onClick={() => setShowPaymentPlanCreator(true)}
+                        disable={isLoading || isSaving}
+                    >
+                        <Plus className="size-4" />
+                        {t('addPaymentPlan')}
+                    </MyButton>
+                }
+            />
 
-                    <Separator />
+            <SectionCard
+                title={t('defaultCurrency')}
+                description={t('defaultCurrencyHint')}
+                actions={
+                    <Select
+                        value={currency}
+                        onValueChange={handleCurrencyChange}
+                        disabled={isSavingCurrency}
+                    >
+                        <SelectTrigger className="w-56" aria-label={t('defaultCurrency')}>
+                            <SelectValue placeholder={t('selectCurrencyPlaceholder')} />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {currencyOptions.map((currency) => (
+                                <SelectItem key={currency.code} value={currency.code}>
+                                    {currency.symbol} {currency.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                }
+            />
 
-                    <div className="space-y-4">
-                        <div className="flex items-center justify-between">
-                            <h3 className="flex items-center gap-2 text-lg font-medium text-gray-900">
-                                <Globe className="size-5 text-green-600" />
-                                {t('sections.freeOptions')}
-                            </h3>
-                            <Badge variant="outline" className="border-green-200 text-green-600">
-                                {t('planCount', { count: getFreePlans().length })}
-                            </Badge>
-                        </div>
-                        {isLoading ? (
-                            <div className="flex items-center justify-center py-8">
-                                <CircleNotch className="size-8 animate-spin text-primary-400" />
-                            </div>
-                        ) : (
-                            <PaymentPlanList
-                                plans={getFreePlans()}
-                                onEdit={handleEditPlan}
-                                onDelete={handleDeletePlan}
-                                onSetDefault={handleSetDefaultPlan}
-                                onPreview={handlePreviewPlan}
-                            />
-                        )}
-                    </div>
+            {isLoading ? (
+                <Skeleton className="h-40 w-full rounded-xl" />
+            ) : (
+                <PaymentPlanList
+                    title={t('sections.paidOptions')}
+                    plans={getPaidPlans()}
+                    onEdit={handleEditPlan}
+                    onDelete={handleDeletePlan}
+                    onSetDefault={handleSetDefaultPlan}
+                    onPreview={handlePreviewPlan}
+                    onRegionalPricing={setRegionalPricingPlan}
+                />
+            )}
 
-                    <Separator />
+            {isLoading ? (
+                <Skeleton className="h-40 w-full rounded-xl" />
+            ) : (
+                <PaymentPlanList
+                    title={t('sections.freeOptions')}
+                    plans={getFreePlans()}
+                    onEdit={handleEditPlan}
+                    onDelete={handleDeletePlan}
+                    onSetDefault={handleSetDefaultPlan}
+                    onPreview={handlePreviewPlan}
+                />
+            )}
 
-                    <div className="space-y-4">
-                        <div className="flex items-center justify-between">
-                            <h3 className="flex items-center gap-2 text-lg font-medium text-gray-900">
-                                <CreditCard className="size-5 text-blue-600" />
-                                {t('sections.paidOptions')}
-                            </h3>
-                            <Badge variant="outline" className="border-blue-200 text-blue-600">
-                                {t('planCount', { count: getPaidPlans().length })}
-                            </Badge>
-                        </div>
-                        {isLoading ? (
-                            <div className="flex items-center justify-center py-8">
-                                <CircleNotch className="size-8 animate-spin text-primary-400" />
-                            </div>
-                        ) : (
-                            <PaymentPlanList
-                                plans={getPaidPlans()}
-                                onEdit={handleEditPlan}
-                                onDelete={handleDeletePlan}
-                                onSetDefault={handleSetDefaultPlan}
-                                onPreview={handlePreviewPlan}
-                                onRegionalPricing={setRegionalPricingPlan}
-                            />
-                        )}
-                    </div>
-                </CardContent>
-            </Card>
+            <PackageSessionRenewalSettings />
 
-            <div className="mt-6">
-                <PackageSessionRenewalSettings />
-            </div>
-
-            <div className="mt-6">
-                <OfflinePaymentModesSettings />
-            </div>
+            <OfflinePaymentModesSettings />
 
             <PaymentPlanCreator
                 key={editingPlan?.id}
@@ -896,7 +854,6 @@ const PaymentSettings = () => {
                 >
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
-                            <Eye className="size-5" />
                             {t('planPreviewTitle', { name: previewingPlan?.name })}
                         </DialogTitle>
                     </DialogHeader>
@@ -930,7 +887,7 @@ const PaymentSettings = () => {
                     paymentOptionName={regionalPricingPlan.name}
                 />
             )}
-        </>
+        </div>
     );
 };
 

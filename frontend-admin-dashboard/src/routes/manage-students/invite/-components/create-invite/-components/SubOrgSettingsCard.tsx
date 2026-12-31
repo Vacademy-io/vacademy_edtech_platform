@@ -2,12 +2,12 @@ import { UseFormReturn } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { FormField, FormItem, FormLabel, FormControl } from '@/components/ui/form';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { getAllRoles } from '@/routes/manage-custom-teams/-services/custom-team-services';
 import { InviteLinkFormValues } from '../GenerateInviteLinkSchema';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface SubOrgSettingsCardProps {
     form: UseFormReturn<InviteLinkFormValues>;
@@ -51,13 +51,10 @@ const SubOrgSettingsCard = ({ form }: SubOrgSettingsCardProps) => {
     };
 
     return (
-        <Card className="rounded-sm bg-neutral-50/50 shadow-none">
-            <CardHeader className="border-b bg-neutral-100/50 p-4">
-                <CardTitle className="text-base font-semibold text-neutral-800">
-                    {t('title')}
-                </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6 p-4">
+        <SectionCard
+            title={t('title')}
+            bodyClassName="space-y-6"
+        >
                 <FormField
                     control={form.control}
                     name="subOrgSettings.enabled"
@@ -105,7 +102,7 @@ const SubOrgSettingsCard = ({ form }: SubOrgSettingsCardProps) => {
                                     </label>
                                 ))}
                                 {rolesList.length === 0 && (
-                                    <span className="text-xs text-neutral-400">
+                                    <span className="text-xs text-neutral-500">
                                         {t('common.noRolesFound')}
                                     </span>
                                 )}
@@ -141,7 +138,7 @@ const SubOrgSettingsCard = ({ form }: SubOrgSettingsCardProps) => {
                                     </label>
                                 ))}
                                 {rolesList.length === 0 && (
-                                    <span className="text-xs text-neutral-400">
+                                    <span className="text-xs text-neutral-500">
                                         {t('common.noRolesFound')}
                                     </span>
                                 )}
@@ -185,7 +182,7 @@ const SubOrgSettingsCard = ({ form }: SubOrgSettingsCardProps) => {
                             name="subOrgSettings.memberCount"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel className="text-sm font-semibold">
+                                    <FormLabel>
                                         {t('seatLimit.label')}
                                     </FormLabel>
                                     <FormControl>
@@ -211,8 +208,7 @@ const SubOrgSettingsCard = ({ form }: SubOrgSettingsCardProps) => {
                         />
                     </div>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };
 

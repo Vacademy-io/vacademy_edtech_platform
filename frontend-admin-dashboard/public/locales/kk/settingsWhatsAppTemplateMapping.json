@@ -10,12 +10,10 @@
     },
     "mappings": {
         "sectionTitle": "Динамикалық мәндерді сәйкестендіру",
-        "vacademyDataField": "Vacademy деректер өрісі",
         "dataCategory": "Деректер санаты",
         "selectCategoryPlaceholder": "Деректер санатын таңдаңыз...",
         "field": "Өріс",
-        "selectFieldPlaceholder": "Өрісті таңдаңыз...",
-        "mappedTo": "Сәйкестендірілген:"
+        "selectFieldPlaceholder": "Өрісті таңдаңыз..."
     },
     "preview": {
         "title": "WhatsApp хабарламасын алдын ала қарау",

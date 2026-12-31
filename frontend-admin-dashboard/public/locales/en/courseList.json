@@ -44,5 +44,11 @@
         "close": "Close",
         "success": "{{course}} duplicated as “{{name}}”",
         "failed": "Could not duplicate this {{courseLower}}. Please try again."
-    }
+    },
+    "view": {
+        "label": "View",
+        "grouped": "One card per {{course}}",
+        "separate": "One card per {{batch}}"
+    },
+    "open": "Open"
 }

@@ -21,5 +21,6 @@
     "redesign": {
         "findTitle": "{{learner}} खोजें",
         "findHint": "किस्तें देखने के लिए किसी {{learner}} पर क्लिक करें"
-    }
+    },
+    "pickHint": "किस्तें देखने के लिए {{learner}} चुनें।"
 }

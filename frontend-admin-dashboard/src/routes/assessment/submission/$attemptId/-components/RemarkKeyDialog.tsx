@@ -73,7 +73,7 @@ export const RemarkKeyDialog = ({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="flex w-dialog-md flex-col gap-0 p-0">
                 <DialogTitle asChild>
-                    <h2 className="rounded-t-lg bg-primary-50 p-4 text-subtitle font-semibold text-primary-500">
+                    <h2 className="rounded-t-lg border-b p-4 text-title text-neutral-900">
                         {t('remark.title', { number: row.question_number })}
                     </h2>
                 </DialogTitle>

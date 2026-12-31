@@ -74,7 +74,7 @@ export const ReviewFormFieldsEditor = ({
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <Button variant="outline" size="sm" className="h-7 shrink-0 text-xs">
-                            <Plus className="me-1 size-3" /> {t('editor.formFields.add')}
+                            <Plus className="size-3" /> {t('editor.formFields.add')}
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-56">
@@ -119,7 +119,7 @@ export const ReviewFormFieldsEditor = ({
                     const locked = isLockedKind(f.kind);
                     const expanded = open === f.id;
                     return (
-                        <li key={f.id} className={cn('rounded-lg border bg-white', expanded && 'border-blue-300')}>
+                        <li key={f.id} className={cn('rounded-lg border bg-white', expanded && 'border-primary-300')}>
                             <div className="flex items-center gap-1 p-2">
                                 <button
                                     type="button"
@@ -187,7 +187,7 @@ export const ReviewFormFieldsEditor = ({
                             {expanded && (
                                 <div className="space-y-3 border-t p-2">
                                     <div>
-                                        <Label className="text-xs">{t('editor.formFields.label')}</Label>
+                                        <Label className="text-caption text-neutral-600">{t('editor.formFields.label')}</Label>
                                         <Input
                                             className="mt-1"
                                             value={f.label || ''}
@@ -198,8 +198,8 @@ export const ReviewFormFieldsEditor = ({
                                     </div>
                                     {hasPlaceholder(f.kind) && (
                                         <div>
-                                            <Label className="text-xs">{t('editor.formFields.placeholder')}</Label>
-                                            <Input
+                                            <Label className="text-caption text-neutral-600">{t('editor.formFields.placeholder')}</Label>
+                                            <Input aria-label={t('editor.formFields.placeholder')}
                                                 className="mt-1"
                                                 value={f.placeholder || ''}
                                                 maxLength={160}
@@ -209,7 +209,7 @@ export const ReviewFormFieldsEditor = ({
                                     )}
                                     {hasOptions(f.kind) && (
                                         <div>
-                                            <Label className="text-xs">{t('editor.formFields.options')}</Label>
+                                            <Label className="text-caption text-neutral-600">{t('editor.formFields.options')}</Label>
                                             <Textarea
                                                 className="mt-1"
                                                 rows={3}
@@ -236,7 +236,7 @@ export const ReviewFormFieldsEditor = ({
                                     )}
                                     <div className="flex items-center justify-between gap-3">
                                         <Label className="text-xs">{t('editor.formFields.required')}</Label>
-                                        <Switch
+                                        <Switch aria-label={t('editor.formFields.required')}
                                             checked={!!f.required}
                                             disabled={locked}
                                             onCheckedChange={(c) => save(patchField(fields, i, { required: c }))}

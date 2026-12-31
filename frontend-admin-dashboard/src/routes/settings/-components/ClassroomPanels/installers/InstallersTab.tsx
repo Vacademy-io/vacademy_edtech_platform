@@ -8,13 +8,13 @@ import type { PanelPartnerLinkRow } from '@/classroom-shared/apiTypes';
 import { MyButton } from '@/components/design-system/button';
 import { MyPagination } from '@/components/design-system/pagination';
 import { MyTable } from '@/components/design-system/table';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDate, getActiveLocale } from '@/lib/formatters';
 import { compareNames } from '../api';
 import { ConfirmActionDialog } from '../ConfirmActionDialog';
 import { StaleNote, TableEmpty, TableError, useClientPage } from '../TableParts';
 import { partnersQueryKey, revokePartnerLink, usePartnersQuery } from './api';
 import { InviteDialog } from './InviteDialog';
+import { SectionCard } from '@/components/design-system/section-card';
 
 export interface InstallersTabProps {
     instituteId: string;
@@ -138,68 +138,61 @@ export function InstallersTab({ instituteId }: InstallersTabProps) {
     );
 
     return (
-        <Card>
-            <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-start sm:justify-between">
-                <div className="flex flex-col gap-1.5">
-                    <CardTitle>
-                        <h2 className="text-h3 font-medium">{t('installers.title')}</h2>
-                    </CardTitle>
-                    <CardDescription>{t('installers.description')}</CardDescription>
-                </div>
-                {inviteButton(true)}
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-                {partners.isPending && (
-                    <MyTable<PanelPartnerLinkRow>
-                        data={undefined}
-                        columns={columns}
-                        isLoading
-                        error={null}
-                        currentPage={0}
-                        enableColumnPinning={false}
-                    />
-                )}
-                {partners.isError && !partners.data && (
-                    <TableError
-                        message={t('installers.loadError')}
-                        error={partners.error}
-                        onRetry={() => void partners.refetch()}
-                    />
-                )}
-                {partners.data && (
-                    <>
-                        {partners.isError && <StaleNote onRetry={() => void partners.refetch()} />}
-                        {rows.length === 0 ? (
-                            <TableEmpty
-                                title={t('installers.empty.title')}
-                                body={t('installers.empty.body')}
-                                action={inviteButton(false)}
+        <SectionCard
+            title={t('installers.title')}
+            description={t('installers.description')}
+            actions={inviteButton(true)}
+            bodyClassName="flex flex-col gap-3"
+        >
+            {partners.isPending && (
+                <MyTable<PanelPartnerLinkRow>
+                    data={undefined}
+                    columns={columns}
+                    isLoading
+                    error={null}
+                    currentPage={0}
+                    enableColumnPinning={false}
+                />
+            )}
+            {partners.isError && !partners.data && (
+                <TableError
+                    message={t('installers.loadError')}
+                    error={partners.error}
+                    onRetry={() => void partners.refetch()}
+                />
+            )}
+            {partners.data && (
+                <>
+                    {partners.isError && <StaleNote onRetry={() => void partners.refetch()} />}
+                    {rows.length === 0 ? (
+                        <TableEmpty
+                            title={t('installers.empty.title')}
+                            body={t('installers.empty.body')}
+                            action={inviteButton(false)}
+                        />
+                    ) : (
+                        <>
+                            <MyTable<PanelPartnerLinkRow>
+                                data={tableData}
+                                columns={columns}
+                                isLoading={false}
+                                error={null}
+                                currentPage={page}
+                                enableColumnPinning={false}
                             />
-                        ) : (
-                            <>
-                                <MyTable<PanelPartnerLinkRow>
-                                    data={tableData}
-                                    columns={columns}
-                                    isLoading={false}
-                                    error={null}
+                            {totalPages > 1 && (
+                                <MyPagination
                                     currentPage={page}
-                                    enableColumnPinning={false}
+                                    totalPages={totalPages}
+                                    onPageChange={setPage}
+                                    totalElements={rows.length}
+                                    pageSize={pageSize}
                                 />
-                                {totalPages > 1 && (
-                                    <MyPagination
-                                        currentPage={page}
-                                        totalPages={totalPages}
-                                        onPageChange={setPage}
-                                        totalElements={rows.length}
-                                        pageSize={pageSize}
-                                    />
-                                )}
-                            </>
-                        )}
-                    </>
-                )}
-            </CardContent>
-
+                            )}
+                        </>
+                    )}
+                </>
+            )}
             <InviteDialog
                 open={inviting}
                 instituteId={instituteId}
@@ -222,6 +215,6 @@ export function InstallersTab({ instituteId }: InstallersTabProps) {
                     toast.success(t('installers.revoke.success', { name }));
                 }}
             />
-        </Card>
+        </SectionCard>
     );
 }

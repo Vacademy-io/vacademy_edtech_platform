@@ -56,6 +56,7 @@ import {
     ProductTaxSection,
 } from './ProductSideSections';
 import { ProductVariantsSection } from './ProductVariantsSection';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const PRODUCTS_ROUTE = '/commerce/products';
 
@@ -353,10 +354,10 @@ function ProductEditorForm({
                             onManageAttributes={() => setAttributesOpen(true)}
                         />
                         {product && (
-                            <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
-                                <h3 className="text-subtitle font-medium text-foreground">
-                                    {t('products.editor.statusTitle')}
-                                </h3>
+                            <SectionCard
+                                title={t('products.editor.statusTitle')}
+                                bodyClassName="flex flex-col gap-3"
+                            >
                                 <div className="flex items-center gap-2">
                                     <CommerceStatusChip kind="product" value={status} />
                                     <span className="text-caption text-muted-foreground">
@@ -387,7 +388,7 @@ function ProductEditorForm({
                                         </MyButton>
                                     )}
                                 </div>
-                            </section>
+                            </SectionCard>
                         )}
                     </div>
                 </div>

@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -15,6 +14,8 @@ import {
     type GtmSettingsData,
 } from '@/services/gtm-settings';
 import { TrackingIdGuide } from './TrackingIdGuide';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
 
 const GTM_ID_PATTERN = /^GTM-[A-Z0-9]+$/;
 const GA4_ID_PATTERN = /^G-[A-Z0-9]+$/;
@@ -91,30 +92,24 @@ export default function GtmSettings() {
     };
 
     if (isLoading) {
-        return <div className="p-6 text-sm text-muted-foreground">{t('loading')}</div>;
+        return <div className="text-sm text-muted-foreground">{t('loading')}</div>;
     }
 
     return (
-        <div className="space-y-6 p-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('card.title')}</CardTitle>
-                    <CardDescription>
-                        {t('card.description.part1')}
-                        <code>enrollment_success</code>
-                        {t('card.description.part2')}
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="flex items-center gap-3">
+        <div className="space-y-6">
+            <PageHeader title={t('card.title')} description={<>{t('card.description.part1')}
+                    <code>enrollment_success</code>
+                    {t('card.description.part2')}</>} />
+<SectionCard bodyClassName="space-y-4">
+                    <div className="flex items-center justify-between gap-4">
+                        <Label htmlFor="gtm-enabled" className="cursor-pointer">
+                            {t('toggle.label')}
+                        </Label>
                         <Switch
                             id="gtm-enabled"
                             checked={settings.enabled}
                             onCheckedChange={(v) => update({ enabled: v })}
                         />
-                        <Label htmlFor="gtm-enabled" className="cursor-pointer">
-                            {settings.enabled ? t('toggle.enabled') : t('toggle.disabled')}
-                        </Label>
                     </div>
 
                     <div className="space-y-1.5">
@@ -169,8 +164,7 @@ export default function GtmSettings() {
                     </div>
 
                     <p className="text-xs text-muted-foreground">{t('pagesHint')}</p>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             <div className="flex justify-end">
                 <MyButton

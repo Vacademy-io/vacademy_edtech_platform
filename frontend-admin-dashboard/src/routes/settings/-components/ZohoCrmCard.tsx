@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { CircleNotch, Phone, PlugsConnected, Warning, WhatsappLogo } from '@phosphor-icons/react';
+import { CircleNotch, Phone, Warning, WhatsappLogo } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -55,17 +54,18 @@ import {
     type ZohoSettings,
     type ZohoView,
 } from '../-services/zoho-crm';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /** Radix Select items cannot use an empty string. */
 const NONE = '__none__';
 
 const STATE_STYLE: Record<ZohoCallState, string> = {
-    NEW: 'bg-neutral-100 text-neutral-600',
-    CALLING: 'bg-primary-50 text-primary-500',
-    CHATTING: 'bg-primary-50 text-primary-500',
-    WRITTEN: 'bg-success-50 text-success-600',
-    SKIPPED: 'bg-warning-50 text-warning-600',
-    FAILED: 'bg-danger-50 text-danger-600',
+    NEW: 'bg-neutral-100 text-neutral-700',
+    CALLING: 'bg-primary-50 text-primary-700',
+    CHATTING: 'bg-primary-50 text-primary-700',
+    WRITTEN: 'bg-success-50 text-success-700',
+    SKIPPED: 'bg-warning-50 text-warning-700',
+    FAILED: 'bg-danger-50 text-danger-700',
 };
 
 interface PickProps {
@@ -194,65 +194,59 @@ export function ZohoCrmCard() {
     const connecting = connectMutation.isPending || completeMutation.isPending;
 
     return (
-        <Card>
-            <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-base">
-                    <PlugsConnected className="size-4 text-primary-500" />
-                    {t('zohoCard.title')}
-                </CardTitle>
-                <CardDescription>{t('zohoCard.description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-neutral-200 p-3">
-                    <p className="min-w-0 text-body text-neutral-700">
-                        {connected
-                            ? t('zohoCard.connectedTo', { name: view.org_name || 'Zoho CRM' })
-                            : view.status === 'RECONNECT'
-                              ? t('zohoCard.reconnectNeeded')
-                              : t('zohoCard.notConnected')}
-                    </p>
-                    <div className="flex gap-2">
-                        {!connected && (
-                            <MyButton
-                                type="button"
-                                scale="small"
-                                disable={connecting}
-                                onClick={() => connectMutation.mutate()}
-                            >
-                                {connecting && <CircleNotch className="size-3.5 animate-spin" />}
-                                {t(
-                                    view.status === 'RECONNECT'
-                                        ? 'zohoCard.reconnect'
-                                        : 'zohoCard.connect'
-                                )}
-                            </MyButton>
-                        )}
-                        {view.status !== 'NONE' && (
-                            <MyButton
-                                type="button"
-                                buttonType="secondary"
-                                scale="small"
-                                onClick={() => setConfirmDisconnect(true)}
-                            >
-                                {t('zohoCard.disconnect')}
-                            </MyButton>
-                        )}
-                    </div>
+        <SectionCard
+            title={t('zohoCard.title')}
+            description={t('zohoCard.description')}
+            bodyClassName="space-y-5"
+        >
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-neutral-200 p-3">
+                <p className="min-w-0 text-body text-neutral-700">
+                    {connected
+                        ? t('zohoCard.connectedTo', { name: view.org_name || 'Zoho CRM' })
+                        : view.status === 'RECONNECT'
+                          ? t('zohoCard.reconnectNeeded')
+                          : t('zohoCard.notConnected')}
+                </p>
+                <div className="flex gap-2">
+                    {!connected && (
+                        <MyButton
+                            type="button"
+                            scale="small"
+                            disable={connecting}
+                            onClick={() => connectMutation.mutate()}
+                        >
+                            {connecting && <CircleNotch className="size-3.5 animate-spin" />}
+                            {t(
+                                view.status === 'RECONNECT'
+                                    ? 'zohoCard.reconnect'
+                                    : 'zohoCard.connect'
+                            )}
+                        </MyButton>
+                    )}
+                    {view.status !== 'NONE' && (
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="small"
+                            onClick={() => setConfirmDisconnect(true)}
+                        >
+                            {t('zohoCard.disconnect')}
+                        </MyButton>
+                    )}
                 </div>
+            </div>
 
-                {view.last_error && (
-                    <p className="flex items-start gap-2 rounded-md bg-warning-50 p-3 text-body text-warning-600">
-                        <Warning className="mt-0.5 size-4 shrink-0" />
-                        {view.last_error}
-                    </p>
-                )}
+            {view.last_error && (
+                <p className="flex items-start gap-2 rounded-md bg-warning-50 p-3 text-body text-warning-600">
+                    <Warning className="mt-0.5 size-4 shrink-0" />
+                    {view.last_error}
+                </p>
+            )}
 
-                {connected && (
-                    <ZohoSettingsForm view={view} instituteId={instituteId} onSaved={onView} />
-                )}
-                {view.status !== 'NONE' && <RecentCalls view={view} />}
-            </CardContent>
-
+            {connected && (
+                <ZohoSettingsForm view={view} instituteId={instituteId} onSaved={onView} />
+            )}
+            {view.status !== 'NONE' && <RecentCalls view={view} />}
             <AlertDialog open={confirmDisconnect} onOpenChange={setConfirmDisconnect}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
@@ -275,7 +269,7 @@ export function ZohoCrmCard() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </Card>
+        </SectionCard>
     );
 }
 
@@ -463,7 +457,7 @@ function ZohoSettingsForm({
             {agent && agent.variables.length > 0 && (
                 <section className="space-y-3">
                     <div>
-                        <h4 className="text-body font-semibold text-neutral-700">
+                        <h4 className="text-body font-semibold text-neutral-900">
                             {t('zohoCard.variablesTitle')}
                         </h4>
                         <p className="text-caption text-neutral-500">
@@ -499,8 +493,7 @@ function ZohoSettingsForm({
 
             <section className="space-y-3">
                 <div>
-                    <h4 className="flex items-center gap-2 text-body font-semibold text-neutral-700">
-                        <WhatsappLogo className="size-4 text-success-600" />
+                    <h4 className="flex items-center gap-2 text-body font-semibold text-neutral-900">
                         {t('zohoCard.whatsappTitle')}
                     </h4>
                     <p className="text-caption text-neutral-500">{t('zohoCard.whatsappHint')}</p>
@@ -567,7 +560,7 @@ function ZohoSettingsForm({
             {questions.length > 0 && (
                 <section className="space-y-3">
                     <div>
-                        <h4 className="text-body font-semibold text-neutral-700">
+                        <h4 className="text-body font-semibold text-neutral-900">
                             {t('zohoCard.answersTitle')}
                         </h4>
                         <p className="text-caption text-neutral-500">{t('zohoCard.answersHint')}</p>
@@ -602,7 +595,7 @@ function ZohoSettingsForm({
             {(agent || whatsapp) && form.module === 'Leads' && (
                 <section className="space-y-3">
                     <div>
-                        <h4 className="text-body font-semibold text-neutral-700">
+                        <h4 className="text-body font-semibold text-neutral-900">
                             {t('zohoCard.statusTitle')}
                         </h4>
                         <p className="text-caption text-neutral-500">{t('zohoCard.statusHint')}</p>
@@ -707,7 +700,7 @@ function RecentCalls({ view }: { view: ZohoView }) {
     return (
         <section className="space-y-2">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h4 className="text-body font-semibold text-neutral-700">
+                <h4 className="text-body font-semibold text-neutral-900">
                     {t('zohoCard.recentTitle')}
                 </h4>
                 {view.last_polled_at && (
@@ -746,7 +739,7 @@ function RecentCalls({ view }: { view: ZohoView }) {
                             </div>
                             <span
                                 className={cn(
-                                    'shrink-0 rounded-full px-2 py-0.5 text-xs',
+                                    'shrink-0 rounded-full px-2 py-0.5 text-caption font-medium',
                                     STATE_STYLE[r.state]
                                 )}
                             >

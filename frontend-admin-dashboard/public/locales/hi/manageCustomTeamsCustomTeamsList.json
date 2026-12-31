@@ -33,7 +33,8 @@
     },
     "dues": {
         "pendingCount_one": "{{count}} बकाया",
-        "pendingCount_other": "{{count}} बकाया"
+        "pendingCount_other": "{{count}} बकाया",
+        "next": "अगली {{date}} को"
     },
     "actions": {
         "removeFrom": "{{org}} से हटाएं"

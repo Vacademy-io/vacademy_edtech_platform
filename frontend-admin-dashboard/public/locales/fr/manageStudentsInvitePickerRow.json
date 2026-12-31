@@ -9,7 +9,7 @@
     },
     "autoOption": {
         "title": "Auto (par défaut)",
-        "description": "Le backend utilisera/créera automatiquement l'invitation par défaut"
+        "description": "L’invitation par défaut est utilisée, ou créée si elle n’existe pas"
     },
     "divider": "ou sélectionner une invitation spécifique",
     "search": {

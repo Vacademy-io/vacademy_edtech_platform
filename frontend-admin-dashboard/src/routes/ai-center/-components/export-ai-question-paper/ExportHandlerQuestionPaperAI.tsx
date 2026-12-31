@@ -217,11 +217,11 @@ export function ExportHandlerQuestionPaperAI({
                 </div>
             </div>
             {isExporting && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/50">
                     <div className="flex w-full max-w-md flex-col items-center gap-4 rounded-lg bg-white p-4 shadow-xl">
                         <div className="flex w-full items-start justify-between">
                             <p>
-                                <h3 className="flex items-center gap-x-2 text-base font-semibold text-gray-800">
+                                <h3 className="flex items-center gap-x-2 text-title text-neutral-900">
                                     {t('dialog.generatingPdf')}{' '}
                                     <CircleNotch className="size-4 animate-spin text-primary-300" />
                                     {setNumber !== undefined &&

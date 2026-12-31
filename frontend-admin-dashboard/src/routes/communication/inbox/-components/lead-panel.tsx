@@ -2,15 +2,7 @@ import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import {
-    ArrowRight,
-    ArrowSquareOut,
-    ArrowsLeftRight,
-    CircleNotch,
-    UserCircle,
-    UserPlus,
-    X,
-} from '@phosphor-icons/react';
+import { ArrowRight, ArrowSquareOut, ArrowsLeftRight, CircleNotch, X } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { AssignCounselorToLeadDialog } from '@/components/shared/assign-counselor-to-lead-dialog';
 import { LeadStatusSelect } from '@/components/shared/lead-status-select';
@@ -27,6 +19,9 @@ import { handleFetchCampaignsList } from '@/routes/audience-manager/list/-servic
 import { AddLeadDialog } from '@/routes/audience-manager/recent-leads/-components/add-lead-dialog';
 import { refreshInboxLeads, showTier, useInboxLead } from '../-hooks/use-inbox-leads';
 import { leadsNotOffered, type InboxLead, type InboxLeadEntry } from '../-services/inbox-leads-api';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { formatDateTime } from '@/lib/formatters';
 
 const AddNoteForm = lazy(() =>
     import(
@@ -64,7 +59,7 @@ export function LeadPanel(props: LeadPanelProps) {
             className="absolute inset-y-0 end-0 z-10 flex w-full flex-col border-s bg-white shadow-lg sm:w-80 xl:static xl:z-auto xl:shrink-0 xl:shadow-none"
         >
             <div className="flex shrink-0 items-center justify-between border-b px-4 py-2.5">
-                <h3 className="text-body font-semibold text-neutral-700">{t('title')}</h3>
+                <h3 className="text-body font-semibold text-neutral-900">{t('title')}</h3>
                 <div className="flex items-center gap-1">
                     <button
                         type="button"
@@ -127,14 +122,14 @@ function LeadBody(props: LeadPanelProps & { lead: InboxLead; detailLoading: bool
 
     if (lead.state === 'ASSIGNED_ELSEWHERE') {
         return (
-            <div className="flex flex-col items-center gap-1 py-6 text-center">
-                <UserCircle size={32} className="text-neutral-300" />
-                <p className="text-body font-medium text-neutral-700">
-                    {lead.counsellor_name
+            <EmptyState
+                compact
+                title={
+                    lead.counsellor_name
                         ? t('assignedTo', { name: lead.counsellor_name })
-                        : t('notYours')}
-                </p>
-            </div>
+                        : t('notYours')
+                }
+            />
         );
     }
     const entries = lead.entries ?? [];
@@ -149,9 +144,9 @@ function LeadBody(props: LeadPanelProps & { lead: InboxLead; detailLoading: bool
                         {entry.lead_name || t('unnamed')}
                     </span>
                     {entry.opted_out && (
-                        <span className="shrink-0 rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-600">
+                        <StatusPill tone="danger" className="shrink-0">
                             {t('optedOut')}
-                        </span>
+                        </StatusPill>
                     )}
                 </p>
                 <p className="text-caption text-neutral-500">{phone}</p>
@@ -187,7 +182,7 @@ function LeadDetails({
     onOpenProfile,
     detailLoading,
 }: LeadPanelProps & { entry: InboxLeadEntry; detailLoading: boolean }) {
-    const { t, i18n } = useTranslation('communicationLeadPanel');
+    const { t } = useTranslation('communicationLeadPanel');
     const terms = useLeadTerminology();
     const queryClient = useQueryClient();
     const { statuses } = useLeadStatuses();
@@ -198,8 +193,7 @@ function LeadDetails({
         if (userId) invalidateLeadCaches(queryClient, userId);
         else void refreshInboxLeads(queryClient);
     };
-    const when = (at: string | number) =>
-        new Date(at).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' });
+    const when = (at: string | number) => formatDateTime(at);
     const note = entry.last_note ? parseHtmlToString(entry.last_note).trim() : '';
     const overdue =
         entry.next_follow_up_at !== undefined && new Date(entry.next_follow_up_at) < new Date();
@@ -258,14 +252,14 @@ function LeadDetails({
                         <p className="mt-0.5 line-clamp-4 whitespace-pre-line text-body text-neutral-700">
                             {note}
                         </p>
-                        <p className="mt-0.5 text-caption text-neutral-400">
+                        <p className="mt-0.5 text-caption text-neutral-500">
                             {[entry.last_note_by, entry.last_note_at && when(entry.last_note_at)]
                                 .filter(Boolean)
                                 .join(' · ')}
                         </p>
                     </>
                 ) : (
-                    <p className="mt-0.5 text-body text-neutral-400">
+                    <p className="mt-0.5 text-body text-neutral-500">
                         {detailLoading ? '…' : t('noNote')}
                     </p>
                 )}
@@ -402,15 +396,19 @@ function NotALead({ instituteId, phone }: { instituteId: string; phone: string }
     );
 
     return (
-        <div className="flex flex-col items-center gap-2 py-6 text-center">
-            <UserPlus size={32} className="text-neutral-300" />
-            <p className="text-body font-medium text-neutral-700">{t('notALead')}</p>
-            <p className="text-caption text-neutral-500">{t('notALeadHint')}</p>
-            {(canAddLead || isAdminForInstitute(instituteId)) && (
-                <MyButton buttonType="primary" scale="medium" onClick={() => setOpen(true)}>
-                    {t('addLead')}
-                </MyButton>
-            )}
+        <div>
+            <EmptyState
+                compact
+                title={t('notALead')}
+                description={t('notALeadHint')}
+                action={
+                    (canAddLead || isAdminForInstitute(instituteId)) && (
+                        <MyButton buttonType="primary" scale="medium" onClick={() => setOpen(true)}>
+                            {t('addLead')}
+                        </MyButton>
+                    )
+                }
+            />
             <AddLeadDialog
                 open={open}
                 onOpenChange={setOpen}

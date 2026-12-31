@@ -1,8 +1,5 @@
 {
     "trigger": {
         "label": "Évaluer le cours"
-    },
-    "tasksList": {
-        "heading": "Vsmart Feedback"
     }
 }

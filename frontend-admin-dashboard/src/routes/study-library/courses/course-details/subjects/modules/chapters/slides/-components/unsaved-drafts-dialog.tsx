@@ -206,9 +206,7 @@ export const UnsavedDraftsDialog = ({
         >
             <div className="flex flex-col gap-4">
                 <div className="flex items-start gap-3">
-                    <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-warning-100 text-warning-600">
-                        <Warning size={20} weight="fill" />
-                    </span>
+                    <Warning className="mt-0.5 size-5 shrink-0 text-warning-600" />
                     <p className="text-subtitle text-neutral-600">
                         {mode === 'leave'
                             ? t('unsavedEditsHintLeave', { slidesTermPlural })
@@ -220,7 +218,7 @@ export const UnsavedDraftsDialog = ({
                     {subjectGroups.map((subject) => (
                         <div key={subject.subjectId} className="flex flex-col gap-2">
                             {showSubjectHeaders && (
-                                <p className="text-caption font-semibold uppercase tracking-wide text-neutral-400">
+                                <p className="text-caption font-medium text-neutral-500">
                                     {subject.subjectName}
                                 </p>
                             )}
@@ -234,7 +232,7 @@ export const UnsavedDraftsDialog = ({
                                             key={chapter.chapterId}
                                             className="flex flex-col gap-1 pl-3"
                                         >
-                                            <p className="text-caption text-neutral-400">
+                                            <p className="text-caption text-neutral-500">
                                                 {chapter.chapterName}
                                             </p>
                                             {chapter.drafts.map((draft) => (
@@ -269,7 +267,7 @@ export const UnsavedDraftsDialog = ({
                         </div>
                     ))}
                     {drafts.length === 0 && (
-                        <p className="py-4 text-center text-body text-neutral-400">
+                        <p className="py-4 text-center text-body text-neutral-500">
                             {t('noUnsavedChanges')}
                         </p>
                     )}

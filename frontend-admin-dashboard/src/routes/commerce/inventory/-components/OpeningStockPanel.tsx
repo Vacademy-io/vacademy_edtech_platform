@@ -12,6 +12,7 @@ import { OrderNotice } from '@/routes/commerce/orders/-components/order-ui';
 import { useOpeningReadiness } from '../-shared/inventory-hooks';
 import type { InventoryTab, OpeningBlocker, OpeningReadiness, OpeningStatus } from '../-shared/inventory-types';
 import { InventoryErrorNotice, TOUCH } from './inventory-ui';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
 
 /** The tabs the panel links to; Receive opens with the source Opening stock chosen. */
 export type OpeningLink = Extract<InventoryTab, 'receive' | 'labels' | 'counts'>;
@@ -89,32 +90,27 @@ function OpeningBody({ data, onGo }: { data: OpeningReadiness; onGo: (tab: Openi
                 <p className="text-body text-muted-foreground">{tr(`statusHelp.${data.status}`)}</p>
             </div>
 
-            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <Figure
+            <StatStrip columns={6} compact>
+                <Stat
                     label={tr('figures.costs')}
                     value={tr('figures.costsValue', { withCost: n(data.items.with_cost), tracked: n(data.items.tracked) })}
                 />
-                <Figure
+                <Stat
                     label={tr('figures.receipts')}
                     value={tr('figures.receiptsValue', { receipts: n(data.receipts.count), units: n(data.receipts.units) })}
                 />
-                <Figure
-                    label={tr('figures.unitsCosted')}
-                    value={tr('figures.unitsCostedValue', {
+                <Stat label={tr('figures.unitsCosted')} value={tr('figures.unitsCostedValue', {
                         costed: n(data.receipts.units_costed),
                         units: n(data.receipts.units),
-                    })}
-                />
+                    })} />
                 {showValue && (
-                    <Figure
-                        testId="opening-value"
+                    <Stat
+                        data-testid="opening-value"
                         label={tr('figures.value')}
                         value={formatMoney(data.receipts.value, 'INR')}
                     />
                 )}
-                <Figure
-                    label={tr('figures.recount')}
-                    value={
+                <Stat label={tr('figures.recount')} value={
                         recount
                             ? tr('figures.recountValue', {
                                   compared: n(recount.compared),
@@ -122,15 +118,14 @@ function OpeningBody({ data, onGo }: { data: OpeningReadiness; onGo: (tab: Openi
                                   sample: n(recount.sample_percent),
                               })
                             : tr('figures.recountNone')
-                    }
-                />
+                    } />
                 {recount && (
-                    <Figure
+                    <Stat
                         label={tr('figures.agreement')}
                         value={tr('figures.agreementValue', { percent: n(recount.percent) })}
                     />
                 )}
-            </dl>
+            </StatStrip>
 
             {(data.items.institute_without_cost ?? 0) > data.items.without_cost && (
                 <p className="text-caption text-muted-foreground" data-testid="opening-other-without-cost">
@@ -178,15 +173,6 @@ function OpeningBody({ data, onGo }: { data: OpeningReadiness; onGo: (tab: Openi
                     {tr('actions.counts')}
                 </MyButton>
             </div>
-        </div>
-    );
-}
-
-function Figure({ label, value, testId }: { label: string; value: string; testId?: string }) {
-    return (
-        <div className="flex flex-col gap-1 rounded-md border border-border p-3" data-testid={testId}>
-            <dt className="text-caption text-muted-foreground">{label}</dt>
-            <dd className="text-subtitle font-medium">{value}</dd>
         </div>
     );
 }

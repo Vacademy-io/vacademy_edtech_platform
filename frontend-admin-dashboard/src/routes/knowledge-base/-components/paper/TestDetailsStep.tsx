@@ -40,7 +40,7 @@ export const TestDetailsStep = ({
         <div className="flex flex-col gap-1">
             <span className="text-subtitle font-regular text-neutral-600">{label}</span>
             {control}
-            <span className="text-caption text-neutral-400">{help}</span>
+            <span className="text-caption text-neutral-500">{help}</span>
         </div>
     );
 
@@ -55,7 +55,7 @@ export const TestDetailsStep = ({
                 className="w-full sm:w-full"
                 disabled={disabled}
             />
-            <p className="-mt-3 text-caption text-neutral-400">{t('title.help')}</p>
+            <p className="-mt-3 text-caption text-neutral-500">{t('title.help')}</p>
 
             <div className="grid gap-5 sm:grid-cols-2">
                 {field(

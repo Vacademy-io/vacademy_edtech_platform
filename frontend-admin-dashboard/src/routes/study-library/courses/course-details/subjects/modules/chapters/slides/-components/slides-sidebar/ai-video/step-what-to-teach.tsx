@@ -5,11 +5,11 @@ import {
     FilePdf,
     FileText,
     FilmSlate,
-    Sparkle,
     UploadSimple,
     VideoCamera,
     X,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
 import { SearchableSelect } from '@/components/design-system/searchable-select';
@@ -158,9 +158,7 @@ export function StepWhatToTeach({
             />
 
             <div className="flex flex-col gap-1">
-                <Label htmlFor="ai-video-objectives" className="text-subtitle font-regular">
-                    {t('teach.objectives.label')}
-                </Label>
+                <Label htmlFor="ai-video-objectives">{t('teach.objectives.label')}</Label>
                 <Textarea
                     id="ai-video-objectives"
                     rows={2}
@@ -186,9 +184,7 @@ export function StepWhatToTeach({
                     className="sm:w-full"
                 />
                 <div className="flex flex-col gap-1">
-                    <Label className="text-subtitle font-regular">
-                        {t('teach.language.label')}
-                    </Label>
+                    <Label>{t('teach.language.label')}</Label>
                     <SearchableSelect
                         options={languageOptions}
                         value={state.language}
@@ -207,7 +203,7 @@ export function StepWhatToTeach({
                     helper={t('teach.sources.helper')}
                     action={
                         state.sourceSlideIds.length > 0 ? (
-                            <span className="shrink-0 rounded-full bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-600">
+                            <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                 {t('teach.sources.selected', {
                                     count: state.sourceSlideIds.length,
                                 })}
@@ -216,7 +212,7 @@ export function StepWhatToTeach({
                     }
                 />
                 {sources.length === 0 ? (
-                    <p className="rounded-md border border-dashed border-border px-3 py-4 text-center text-xs text-muted-foreground">
+                    <p className="px-4 py-6 text-center text-body text-neutral-600">
                         {t('teach.sources.empty')}
                     </p>
                 ) : (
@@ -329,7 +325,7 @@ export function StepWhatToTeach({
                     <p className="text-xs text-danger-600">{errorText('notes')}</p>
                 )}
                 <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <Sparkle className="size-3.5 shrink-0 text-primary-500" />
+                    <AiMark className="size-3.5 shrink-0 text-neutral-500" />
                     {t('teach.notes.helper')}
                 </p>
             </div>

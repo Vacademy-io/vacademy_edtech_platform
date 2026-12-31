@@ -4,6 +4,7 @@ import mermaid from 'mermaid';
 import { useTranslation } from 'react-i18next';
 import { sanitizeMermaidCode } from '../utils/mermaidSanitizer';
 import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
+import { X } from '@phosphor-icons/react';
 
 // Use a window flag so all mermaid instances coordinate.
 // Always re-initialize if suppressErrorRendering wasn't applied yet.
@@ -94,7 +95,7 @@ function MermaidZoomModal({ svg, onClose }: { svg: string; onClose: () => void }
                 }}
                 title={t('closeEsc')}
             >
-                ✕
+                <X size={18} />
             </button>
 
             {/* Diagram card */}
@@ -243,7 +244,7 @@ export const MermaidDiagram: React.FC<MermaidDiagramProps> = ({
                         letterSpacing: '0.02em',
                     }}
                 >
-                    🔍 {t('clickToZoom')}
+                    {t('clickToZoom')}
                 </div>
 
                 <div

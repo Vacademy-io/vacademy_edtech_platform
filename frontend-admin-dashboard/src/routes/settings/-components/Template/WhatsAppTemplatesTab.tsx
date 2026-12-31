@@ -1,18 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import {
-    Warning,
-    CheckCircle,
-    CircleNotch,
-    ArrowsClockwise,
-    GearSix,
-    MagnifyingGlass,
-    ArrowSquareOut,
-} from '@phosphor-icons/react';
+import { Warning, CheckCircle, CircleNotch, ArrowsClockwise, GearSix } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
@@ -21,6 +12,9 @@ import {
 } from '@/types/message-template-types';
 import { whatsappTemplateService } from '@/services/whatsapp-template-service';
 import { WhatsAppTemplateMappingModal } from './WhatsAppTemplateMappingModal';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
+import { formatDate as writeDate } from '@/lib/formatters';
 
 export const WhatsAppTemplatesTab: React.FC = () => {
     const { t } = useTranslation('settingsWhatsAppTemplatesTab');
@@ -128,10 +122,10 @@ export const WhatsAppTemplatesTab: React.FC = () => {
 
     const getStatusBadge = (status: string) => {
         const statusConfig = {
-            APPROVED: 'bg-green-100 text-green-800 border-green-200',
-            PENDING: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-            REJECTED: 'bg-red-100 text-red-800 border-red-200',
-            DISABLED: 'bg-gray-100 text-gray-600 border-gray-200',
+            APPROVED: 'bg-success-50 text-success-700 border-success-200',
+            PENDING: 'bg-warning-50 text-warning-700 border-warning-200',
+            REJECTED: 'bg-danger-50 text-danger-700 border-danger-200',
+            DISABLED: 'bg-neutral-100 text-neutral-700 border-gray-200',
         } as const;
 
         const className = statusConfig[status as keyof typeof statusConfig] || statusConfig.PENDING;
@@ -147,7 +141,7 @@ export const WhatsAppTemplatesTab: React.FC = () => {
         const mapping = getTemplateMapping(templateId);
         if (mapping && mapping.mappings.length > 0) {
             return (
-                <Badge className="bg-blue-100 text-blue-800 border-blue-200">
+                <Badge className="bg-info-50 text-info-700 border-info-200">
                     {t('mappingStatus.configured')}
                 </Badge>
             );
@@ -161,9 +155,9 @@ export const WhatsAppTemplatesTab: React.FC = () => {
 
     const getCategoryBadge = (category: string) => {
         const categoryConfig = {
-            TRANSACTIONAL: 'bg-purple-100 text-purple-800 border-purple-200',
-            MARKETING: 'bg-blue-100 text-blue-800 border-blue-200',
-            UTILITY: 'bg-orange-100 text-orange-800 border-orange-200',
+            TRANSACTIONAL: 'bg-neutral-100 text-neutral-700 border-neutral-200',
+            MARKETING: 'bg-neutral-100 text-neutral-700 border-neutral-200',
+            UTILITY: 'bg-neutral-100 text-neutral-700 border-neutral-200',
         } as const;
 
         const className = categoryConfig[category as keyof typeof categoryConfig] || 'bg-gray-100 text-gray-600 border-gray-200';
@@ -177,11 +171,7 @@ export const WhatsAppTemplatesTab: React.FC = () => {
 
     const formatDate = (dateString: string) => {
         const date = new Date(dateString);
-        return date.toLocaleDateString('en-GB', {
-            day: '2-digit',
-            month: '2-digit',
-            year: 'numeric'
-        });
+        return writeDate(date);
     };
 
     // Clear success/error messages after timeout
@@ -215,7 +205,7 @@ export const WhatsAppTemplatesTab: React.FC = () => {
 
             {/* Success Alert */}
             {success && (
-                <Alert variant="default" className="border-green-200 bg-green-50 text-green-800 p-3 sm:p-4">
+                <Alert variant="default" className="border-success-200 bg-success-50 text-success-700 p-3 sm:p-4">
                     <CheckCircle className="size-4" />
                     <AlertDescription className="text-xs sm:text-sm break-words">{success}</AlertDescription>
                 </Alert>
@@ -230,24 +220,20 @@ export const WhatsAppTemplatesTab: React.FC = () => {
             </div>
 
             {/* WhatsApp Template Management Info */}
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 sm:p-4">
-                <h3 className="text-xs sm:text-sm font-medium text-blue-900 mb-2">{t('infoBox.title')}</h3>
-                <p className="text-xs sm:text-sm text-blue-700 break-words">
+            <div className="bg-neutral-50 border border-neutral-200 rounded-lg p-3 sm:p-4">
+                <h3 className="text-xs sm:text-sm font-medium text-neutral-900 mb-2">{t('infoBox.title')}</h3>
+                <p className="text-xs sm:text-sm text-neutral-700 break-words">
                     {t('infoBox.description')}
                 </p>
             </div>
 
             {/* Search and Actions */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-                <div className="relative w-full sm:w-80">
-                    <MagnifyingGlass className="absolute start-3 top-1/2 transform -translate-y-1/2 text-gray-400 size-3 sm:size-4" />
-                    <Input
-                        placeholder={t('search.placeholder')}
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="pl-8 sm:pl-10 text-xs sm:text-sm"
-                    />
-                </div>
+                <SearchField
+                    placeholder={t('search.placeholder')}
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                />
                 <MyButton
                     onClick={handleSyncTemplates}
                     disabled={syncing || loading}
@@ -270,21 +256,16 @@ export const WhatsAppTemplatesTab: React.FC = () => {
                     <p className="mt-4 text-xs sm:text-sm text-gray-600">{t('loading.templates')}</p>
                 </div>
             ) : approvedTemplates.length === 0 ? (
-                <div className="text-center py-8 sm:py-12">
-                    <div className="mx-auto w-16 h-16 sm:w-24 sm:h-24 bg-gray-100 rounded-full flex items-center justify-center mb-4">
-                        <ArrowSquareOut className="size-6 sm:size-8 text-gray-400" />
-                    </div>
-                    <h3 className="text-base sm:text-lg font-medium text-gray-900 mb-2">{t('emptyState.title')}</h3>
-                    <p className="text-xs sm:text-sm text-gray-600 mb-4 break-words">
-                        {t('emptyState.description')}
-                    </p>
-                    <MyButton onClick={handleSyncTemplates} disabled={syncing} className="w-full sm:w-auto text-xs sm:text-sm">
-                        <ArrowsClockwise className={`size-3 sm:size-4 me-2 ${syncing ? 'animate-spin' : ''}`} />
-                        {t('actions.syncTemplates')}
-                    </MyButton>
-                </div>
+                <EmptyState
+                    title={t('emptyState.title')}
+                    description={t('emptyState.description')}
+                    action={<MyButton buttonType="secondary" onClick={handleSyncTemplates} disabled={syncing} className="w-full sm:w-auto text-xs sm:text-sm">
+                            <ArrowsClockwise className={`size-3 sm:size-4 me-2 ${syncing ? 'animate-spin' : ''}`} />
+                            {t('actions.syncTemplates')}
+                        </MyButton>}
+                />
             ) : (
-                <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+                <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
                     <div className="overflow-x-auto">
                         <Table>
                             <TableHeader className="bg-gray-50/50">
@@ -336,7 +317,7 @@ export const WhatsAppTemplatesTab: React.FC = () => {
                                                         size="sm"
                                                         variant="outline"
                                                         onClick={() => handleMapDynamicValues(template)}
-                                                        className="flex items-center gap-1 sm:gap-2 px-2 sm:px-4 py-1 sm:py-2 hover:bg-blue-50 hover:border-blue-200 text-xs sm:text-sm"
+                                                        className="flex items-center gap-1 sm:gap-2 px-2 sm:px-4 py-1 sm:py-2 text-xs sm:text-sm"
                                                     >
                                                         <GearSix className="size-3 sm:size-4" />
                                                         <span className="hidden xs:inline text-xs sm:text-sm font-medium">

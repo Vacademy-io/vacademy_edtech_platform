@@ -7,6 +7,14 @@ import { MyButton } from '@/components/design-system/button';
 import { cn } from '@/lib/utils';
 import type { FeeGroup } from '../-services/student-fees';
 import { money, paidPercent } from '../-utils/fees';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 const SHOWN = 50;
 
@@ -42,33 +50,30 @@ export function FeeGroupsTable({
 
     return (
         <div className="space-y-3">
-            <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
-                <table className="w-full min-w-max text-start text-body text-neutral-700">
-                    <thead className="bg-neutral-50 text-caption text-neutral-500">
-                        <tr>
-                            <th className="p-3 text-start">{nameHeader}</th>
-                            <th className="p-3 text-end">{t('col.students')}</th>
-                            <th className="p-3 text-end">{t('col.total')}</th>
-                            <th className="p-3 text-start">{t('col.paid')}</th>
-                            <th className="p-3 text-end">{t('col.pending')}</th>
-                            <th className="p-3 text-end">{t('col.overdue')}</th>
-                            <th className="p-3 text-end">{t('col.dueSoon')}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
+            <div className="overflow-x-auto rounded-xl border border-neutral-200">
+                <Table className="min-w-max">
+                    <TableHeader className="bg-neutral-50">
+                        <TableRow>
+                            <TableHead>{nameHeader}</TableHead>
+                            <TableHead className="text-end">{t('col.students')}</TableHead>
+                            <TableHead className="text-end">{t('col.total')}</TableHead>
+                            <TableHead>{t('col.paid')}</TableHead>
+                            <TableHead className="text-end">{t('col.pending')}</TableHead>
+                            <TableHead className="text-end">{t('col.overdue')}</TableHead>
+                            <TableHead className="text-end">{t('col.dueSoon')}</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
                         {rows.map((g) => {
                             // Money of no batch has no list of its own to open.
                             const opens = g.id !== null || by === 'CENTRE';
                             return (
-                                <tr
+                                <TableRow
                                     key={`${g.id}|${g.currency}`}
-                                    className={cn(
-                                        'border-t border-neutral-100',
-                                        opens && 'cursor-pointer hover:bg-neutral-50'
-                                    )}
+                                    className={cn(opens && 'cursor-pointer')}
                                     onClick={opens ? () => onOpen(g) : undefined}
                                 >
-                                    <td className="max-w-md p-3 font-medium">
+                                    <TableCell className="max-w-md font-medium">
                                         {opens ? (
                                             <button
                                                 type="button"
@@ -80,19 +85,19 @@ export function FeeGroupsTable({
                                         ) : (
                                             nameOf(g)
                                         )}
-                                    </td>
-                                    <td className="p-3 text-end tabular-nums">
+                                    </TableCell>
+                                    <TableCell className="text-end">
                                         {g.learners.toLocaleString()}
                                         {g.learners_overdue > 0 && (
                                             <div className="text-caption text-danger-600">
                                                 {t('overdueCount', { count: g.learners_overdue })}
                                             </div>
                                         )}
-                                    </td>
-                                    <td className="p-3 text-end tabular-nums">
+                                    </TableCell>
+                                    <TableCell className="text-end">
                                         {money(g.total, g.currency, currency)}
-                                    </td>
-                                    <td className="p-3">
+                                    </TableCell>
+                                    <TableCell>
                                         <div className="w-36 space-y-1">
                                             <div className="flex justify-between tabular-nums">
                                                 <span>{money(g.paid, g.currency, currency)}</span>
@@ -105,26 +110,26 @@ export function FeeGroupsTable({
                                                 className="h-1.5 !bg-neutral-100"
                                             />
                                         </div>
-                                    </td>
-                                    <td className="p-3 text-end tabular-nums">
+                                    </TableCell>
+                                    <TableCell className="text-end">
                                         {money(g.pending, g.currency, currency)}
-                                    </td>
-                                    <td
+                                    </TableCell>
+                                    <TableCell
                                         className={cn(
-                                            'p-3 text-end tabular-nums',
+                                            'text-end',
                                             g.overdue > 0 && 'font-semibold text-danger-600'
                                         )}
                                     >
                                         {money(g.overdue, g.currency, currency)}
-                                    </td>
-                                    <td className="p-3 text-end tabular-nums">
+                                    </TableCell>
+                                    <TableCell className="text-end">
                                         {money(g.due_soon, g.currency, currency)}
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             );
                         })}
-                    </tbody>
-                </table>
+                    </TableBody>
+                </Table>
             </div>
             {groups.length > SHOWN && !showAll && (
                 <MyButton buttonType="secondary" scale="medium" onClick={() => setShowAll(true)}>

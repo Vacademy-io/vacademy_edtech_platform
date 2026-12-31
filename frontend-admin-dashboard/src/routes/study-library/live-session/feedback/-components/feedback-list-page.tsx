@@ -1,18 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ColumnDef } from '@tanstack/react-table';
 import dayjs from 'dayjs';
-import {
-    Star,
-    ChatText,
-    WarningCircle,
-    MagnifyingGlass,
-    X,
-    ChatCircleDots,
-    DownloadSimple,
-    Columns,
-    Rows,
-    UserCircle,
-} from '@phosphor-icons/react';
+import { Star, X, DownloadSimple, Columns, Rows, UserCircle } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
@@ -46,6 +35,11 @@ import { buildCsv, downloadCsv } from '../-utils/csv';
 import { MultiSelectPopover, type MultiSelectOption } from './multi-select-popover';
 import { FeedbackDetailDialog } from './feedback-detail-dialog';
 import { FeedbackAnswers } from './feedback-answers';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { PageHeader } from '@/components/design-system/page-header';
+import { SearchField } from '@/components/design-system/search-field';
+import { Segmented } from '@/components/design-system/segmented';
 
 const PAGE_SIZE = 10;
 const stripDefault = (s: string) => s.replace(/^default\s+/i, '');
@@ -307,7 +301,7 @@ export default function FeedbackListPage() {
                 size: 130,
                 cell: ({ row }) =>
                     row.original.subject ? (
-                        <span className="rounded-full bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-600">
+                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                             {row.original.subject}
                         </span>
                     ) : (
@@ -357,7 +351,7 @@ export default function FeedbackListPage() {
                                     <span className="flex items-center gap-1 text-sm font-medium text-neutral-800">
                                         <Star weight="fill" className="size-4 text-warning-500" />
                                         {num}
-                                        <span className="text-xs text-neutral-400">
+                                        <span className="text-xs text-neutral-500">
                                             /{maxStarsFor(q)}
                                         </span>
                                     </span>
@@ -588,21 +582,7 @@ export default function FeedbackListPage() {
     return (
         <div className="flex flex-col gap-5">
             {/* Header */}
-            <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-3">
-                    <span className="mt-0.5 inline-flex size-10 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                        <ChatCircleDots className="size-5" weight="fill" />
-                    </span>
-                    <div>
-                        <h1 className="text-lg font-semibold text-neutral-800">
-                            {t('header.title')}
-                        </h1>
-                        <p className="text-sm text-neutral-500">
-                            {t('header.description')}
-                        </p>
-                    </div>
-                </div>
-                <MyButton
+            <PageHeader title={t('header.title')} description={t('header.description')} actions={<MyButton
                     buttonType="secondary"
                     scale="small"
                     onAsyncClick={handleExport}
@@ -613,32 +593,18 @@ export default function FeedbackListPage() {
                         <DownloadSimple className="size-4" />
                         {t('exportCsv')}
                     </span>
-                </MyButton>
-            </div>
+                </MyButton>} />
 
             {/* Filters */}
             <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4">
                 <div className="flex flex-wrap items-center gap-3">
-                    <div className="relative min-w-60 flex-1">
-                        <MagnifyingGlass className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                        <input
-                            type="text"
-                            value={searchInput}
-                            onChange={(e) => setSearchInput(e.target.value)}
-                            placeholder={t('filters.searchPlaceholder')}
-                            className="h-9 w-full rounded-md border border-neutral-300 bg-white pl-9 pr-8 text-sm text-neutral-800 placeholder:text-neutral-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
-                        />
-                        {searchInput && (
-                            <button
-                                type="button"
-                                onClick={() => setSearchInput('')}
-                                className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"
-                                aria-label={t('filters.clearSearchAriaLabel')}
-                            >
-                                <X size={14} />
-                            </button>
-                        )}
-                    </div>
+                    <SearchField
+                        value={searchInput}
+                        onChange={(e) => setSearchInput(e.target.value)}
+                        placeholder={t('filters.searchPlaceholder')}
+                        onClear={() => setSearchInput('')}
+                        clearLabel={t('filters.clearSearchAriaLabel')}
+                    />
                     <MultiSelectPopover
                         label={t('filters.batch')}
                         options={batchOptions}
@@ -699,22 +665,18 @@ export default function FeedbackListPage() {
             </div>
 
             {/* Summary strip */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <SummaryCard
-                    icon={<ChatText weight="fill" className="size-5 text-primary-500" />}
+            <StatStrip columns={3} compact>
+                <Stat
                     label={t('summary.totalResponses')}
                     value={summary.isLoading ? '…' : summary.total.toLocaleString(i18n.language)}
                 />
-                <SummaryCard
-                    icon={<Star weight="fill" className="size-5 text-warning-500" />}
-                    label={t('summary.avgRating')}
-                    value={
+                <Stat label={t('summary.avgRating')} value={
                         summary.isLoading ? (
                             '…'
                         ) : summary.avg ? (
                             <>
                                 {summary.avg}
-                                <span className="text-sm font-normal text-neutral-400">
+                                <span className="text-sm font-normal text-neutral-500">
                                     {' '}
                                     / {summary.maxStars}
                                 </span>
@@ -722,57 +684,39 @@ export default function FeedbackListPage() {
                         ) : (
                             '—'
                         )
-                    }
-                />
-                <SummaryCard
-                    icon={<WarningCircle weight="fill" className="size-5 text-danger-500" />}
+                    } />
+                <Stat
                     label={t('summary.lowRatings')}
                     value={summary.isLoading ? '…' : `${summary.lowCount}`}
                     hint={t('summary.ratedBelow3')}
                 />
-            </div>
+            </StatStrip>
 
             {/* View toggle */}
             <div className="flex items-center justify-end">
-                <div className="inline-flex rounded-md border border-neutral-200 p-0.5">
-                    {(
+                <Segmented
+                    value={viewMode}
+                    onChange={setViewMode}
+                    options={(
                         [
                             { mode: 'detailed' as const, label: t('viewMode.detailed'), icon: Columns },
                             { mode: 'simple' as const, label: t('viewMode.simple'), icon: Rows },
                         ]
-                    ).map(({ mode, label, icon: Icon }) => (
-                        <button
-                            key={mode}
-                            type="button"
-                            onClick={() => setViewMode(mode)}
-                            className={cn(
-                                'flex items-center gap-1.5 rounded px-2.5 py-1 text-sm font-medium transition-colors',
-                                viewMode === mode
-                                    ? 'bg-primary-50 text-primary-700'
-                                    : 'text-neutral-600 hover:bg-neutral-50'
-                            )}
-                        >
-                            <Icon className="size-4" />
-                            {label}
-                        </button>
-                    ))}
-                </div>
+                    ).map(({ mode, label, icon: Icon }) => ({ value: mode, label: label, icon: Icon }))}
+                />
             </div>
 
             {/* Table / states */}
             {error ? (
-                <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-lg border border-neutral-200 bg-white text-center">
-                    <WarningCircle className="size-8 text-danger-500" />
-                    <p className="text-sm text-neutral-600">{t('states.loadError')}</p>
-                </div>
+                <EmptyState
+                    tone="danger"
+                    title={t('states.loadError')}
+                />
             ) : isEmpty ? (
-                <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-lg border border-neutral-200 bg-white text-center">
-                    <ChatCircleDots className="size-10 text-neutral-300" />
-                    <h2 className="text-base font-semibold text-neutral-600">{t('states.emptyTitle')}</h2>
-                    <p className="max-w-xs text-sm text-neutral-500">
-                        {t('states.emptyDescription')}
-                    </p>
-                </div>
+                <EmptyState
+                    title={t('states.emptyTitle')}
+                    description={t('states.emptyDescription')}
+                />
             ) : (
                 <>
                     <MyTable<LiveClassFeedbackRow>
@@ -824,7 +768,6 @@ function LearnerCell({ row, unknownLabel }: { row: LiveClassFeedbackRow; unknown
     return (
         <div className={cn('group flex items-center gap-2', clickable && 'cursor-pointer')}>
             <UserCircle
-                weight="duotone"
                 className={cn(
                     'size-6 shrink-0 text-neutral-300',
                     clickable && 'group-hover:text-primary-500'
@@ -842,33 +785,6 @@ function LearnerCell({ row, unknownLabel }: { row: LiveClassFeedbackRow; unknown
                 {row.learnerEmail && (
                     <span className="truncate text-xs text-neutral-500">{row.learnerEmail}</span>
                 )}
-            </div>
-        </div>
-    );
-}
-
-function SummaryCard({
-    icon,
-    label,
-    value,
-    hint,
-}: {
-    icon: React.ReactNode;
-    label: string;
-    value: React.ReactNode;
-    hint?: string;
-}) {
-    return (
-        <div className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-white p-4">
-            <span className="inline-flex size-10 items-center justify-center rounded-lg bg-neutral-50">
-                {icon}
-            </span>
-            <div>
-                <p className="text-xs text-neutral-500">{label}</p>
-                <p className="text-lg font-semibold text-neutral-800">
-                    {value}
-                    {hint && <span className="ml-1 text-xs font-normal text-neutral-400">{hint}</span>}
-                </p>
             </div>
         </div>
     );

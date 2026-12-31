@@ -10,7 +10,9 @@
     "aria": {
         "goBack": "Retour",
         "openMenu": "Ouvrir le menu",
-        "openProfileMenu": "Ouvrir le menu du profil"
+        "openProfileMenu": "Ouvrir le menu du profil",
+        "openApps": "Ouvrir les applications",
+        "openNotifications": "Ouvrir les notifications"
     },
     "appsMenu": {
         "instructorSection": "Section formateur",

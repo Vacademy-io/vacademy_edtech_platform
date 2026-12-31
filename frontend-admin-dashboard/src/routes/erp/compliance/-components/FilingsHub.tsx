@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { DownloadSimple, Eye, FileText } from '@phosphor-icons/react';
+import { DownloadSimple, Eye } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -30,6 +30,7 @@ import { HrNoAccessCard } from '@/routes/erp/people/-components/HrStates';
 import { FY_QUARTERS, financialYearOf, recentFinancialYears } from './compliance-shared';
 import { EcrPreview, EsiPreview, PtPreview, WpsPreview } from './MonthlyFilingPreviews';
 import { Form16Preview, Form24QPreview } from './TdsFilingPreviews';
+import { PageHeader } from '@/components/design-system/page-header';
 
 type FilingKey = 'ECR' | 'ESI' | 'PT' | 'WPS' | 'FORM16' | 'FORM24Q';
 
@@ -108,7 +109,7 @@ const buildFilings = (t: TFunction): FilingDef[] => [
  * country are not rendered — a disabled "PF ECR" on a Dubai institute is noise,
  * not information.
  */
-export const FilingsHub = () => {
+export const FilingsHub = ({ title }: { title: string }) => {
     const { t } = useTranslation('erpFilingsHub');
     const { isHrAdmin } = useHrRole();
     const [month, setMonth] = useState<MonthValue>(() => previousMonthValue());
@@ -177,9 +178,8 @@ export const FilingsHub = () => {
 
     return (
         <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-3">
-                <p className="text-body text-neutral-500">{t('intro')}</p>
-                <div className="flex flex-wrap items-center gap-3">
+<PageHeader title={title} description={t('intro')} />
+            <div className="flex flex-wrap items-center gap-3">
                     <MonthPicker
                         value={month}
                         onChange={setMonth}
@@ -206,15 +206,11 @@ export const FilingsHub = () => {
                         />
                     </div>
                 </div>
-            </div>
 
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {visibleFilings.map((filing) => (
                     <Card key={filing.key} className="flex flex-col gap-3 p-5">
                         <div className="flex items-start gap-3">
-                            <span className="rounded-md bg-primary-50 p-2 text-primary-500">
-                                <FileText size={20} />
-                            </span>
                             <div className="flex flex-col">
                                 <span className="text-subtitle font-semibold text-neutral-700">
                                     {filing.title}

@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { roleDisplayName } from '@/utils/roleUtils';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import {
@@ -13,6 +12,7 @@ import {
     defaultReceivesLearnerRequestNotification,
     type LearnerRequestNotificationSettings,
 } from '@/types/assessment-settings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface Props {
     value: LearnerRequestNotificationSettings;
@@ -68,12 +68,11 @@ export default function LearnerRequestNotificationCard({ value, onChange }: Prop
     const noChannel = !value.channels.inApp && !value.channels.email;
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="text-base">{t('title')}</CardTitle>
-                <CardDescription>{t('description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-5">
+        <SectionCard
+            title={t('title')}
+            description={t('description')}
+            bodyClassName="space-y-5"
+        >
                 <div className="space-y-3">
                     <p className="text-sm font-semibold text-neutral-700">{t('rolesHeading')}</p>
                     {roleList.map((role) => {
@@ -128,7 +127,6 @@ export default function LearnerRequestNotificationCard({ value, onChange }: Prop
                         {t('nobodyWarning')}
                     </p>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }

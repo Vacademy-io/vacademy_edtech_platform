@@ -108,7 +108,7 @@ export function ConnectProviderMenu({
                     disable={busy}
                     className={cn('gap-1.5', className)}
                 >
-                    <Plus size={16} weight="bold" />
+                    <Plus size={16} />
                     {busy ? t('connect.redirecting') : label ?? t('connect.addAccount')}
                     <CaretDown size={14} />
                 </MyButton>

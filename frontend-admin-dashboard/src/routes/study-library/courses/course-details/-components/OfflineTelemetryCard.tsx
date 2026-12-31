@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { StatusChips } from '@/components/design-system/chips';
-import { CloudArrowDown } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import {
     getOfflineDiscrepancies,
@@ -16,6 +14,9 @@ import type {
     OfflineLearnerDownloadDTO,
     OfflineSyncDiscrepancyDTO,
 } from '@/types/offline-access';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { formatDate as writeDate, formatDateTime } from '@/lib/formatters';
 
 interface OfflineTelemetryCardProps {
     packageSessionId: string;
@@ -23,7 +24,7 @@ interface OfflineTelemetryCardProps {
 
 /** Dates arrive as ISO strings (or null when a device has never checked in). */
 const formatDate = (value: string | null | undefined, locale: string): string =>
-    value ? new Date(value).toLocaleDateString(locale, { dateStyle: 'medium' }) : '—';
+    value ? writeDate(value) : '—';
 
 /**
  * Offline plan Part A4/A5: who is holding this batch offline.
@@ -82,21 +83,16 @@ export const OfflineTelemetryCard: React.FC<OfflineTelemetryCardProps> = ({ pack
     };
 
     return (
-        <Card>
-            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
-                <CardTitle className="flex items-center gap-2">
-                    <CloudArrowDown className="size-5 text-primary-500" />
-                    {t('header.title')}
-                </CardTitle>
-                <MyButton
+        <SectionCard
+            title={t('header.title')}
+            actions={<MyButton
                     buttonType="secondary"
                     scale="small"
                     onClick={() => setDiscrepancyDialogOpen(true)}
                 >
                     {t('header.reviewDiscrepancies')}
-                </MyButton>
-            </CardHeader>
-            <CardContent>
+                </MyButton>}
+        >
                 {loading ? (
                     <div className="py-8 text-center text-body text-neutral-500">
                         {t('states.loading')}
@@ -113,26 +109,24 @@ export const OfflineTelemetryCard: React.FC<OfflineTelemetryCardProps> = ({ pack
                         {t('states.noDownloads')}
                     </div>
                 ) : (
-                    <div className="overflow-x-auto rounded-lg border border-neutral-100">
-                        <table className="w-full text-left text-body">
-                            <thead className="bg-neutral-50 text-caption text-neutral-500">
-                                <tr>
-                                    <th className="p-3">{t('table.learner')}</th>
-                                    <th className="p-3">{t('table.username')}</th>
-                                    <th className="p-3">{t('table.email')}</th>
-                                    <th className="p-3">{t('table.device')}</th>
-                                    <th className="p-3">{t('table.downloaded')}</th>
-                                    <th className="p-3">{t('table.validTill')}</th>
-                                    <th className="p-3" />
-                                </tr>
-                            </thead>
-                            <tbody>
+                    <Table flush>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>{t('table.learner')}</TableHead>
+                                    <TableHead>{t('table.username')}</TableHead>
+                                    <TableHead>{t('table.email')}</TableHead>
+                                    <TableHead>{t('table.device')}</TableHead>
+                                    <TableHead>{t('table.downloaded')}</TableHead>
+                                    <TableHead>{t('table.validTill')}</TableHead>
+                                    <TableHead />
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {rows.map((row) => (
-                                    <tr
+                                    <TableRow
                                         key={`${row.user_id}-${row.device_id}`}
-                                        className="border-t border-neutral-100"
                                     >
-                                        <td className="p-3">
+                                        <TableCell>
                                             <div className="font-medium text-neutral-700">
                                                 {row.full_name || '—'}
                                             </div>
@@ -141,12 +135,12 @@ export const OfflineTelemetryCard: React.FC<OfflineTelemetryCardProps> = ({ pack
                                                     count: row.downloaded_slides,
                                                 })}
                                             </div>
-                                        </td>
-                                        <td className="p-3 text-neutral-600">
+                                        </TableCell>
+                                        <TableCell className="text-neutral-600">
                                             {row.username || '—'}
-                                        </td>
-                                        <td className="p-3 text-neutral-600">{row.email || '—'}</td>
-                                        <td className="p-3">
+                                        </TableCell>
+                                        <TableCell className="text-neutral-600">{row.email || '—'}</TableCell>
+                                        <TableCell>
                                             <div className="flex items-center gap-2">
                                                 <StatusChips
                                                     status={
@@ -166,14 +160,14 @@ export const OfflineTelemetryCard: React.FC<OfflineTelemetryCardProps> = ({ pack
                                                         t('table.deviceFallback')}
                                                 </span>
                                             </div>
-                                        </td>
-                                        <td className="p-3 text-neutral-600">
+                                        </TableCell>
+                                        <TableCell className="text-neutral-600">
                                             {formatDate(row.last_downloaded_at, i18n.language)}
-                                        </td>
-                                        <td className="p-3 text-neutral-600">
+                                        </TableCell>
+                                        <TableCell className="text-neutral-600">
                                             {formatDate(row.lease_expires_at, i18n.language)}
-                                        </td>
-                                        <td className="p-3 text-right">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             {row.device_status === 'ACTIVE' && (
                                                 <MyButton
                                                     buttonType="secondary"
@@ -183,24 +177,18 @@ export const OfflineTelemetryCard: React.FC<OfflineTelemetryCardProps> = ({ pack
                                                     {t('actions.revokeAccess')}
                                                 </MyButton>
                                             )}
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 ))}
-                            </tbody>
-                        </table>
-                    </div>
+                            </TableBody>
+                        </Table>
                 )}
-            </CardContent>
-
             <DiscrepancyReviewDialog
                 open={discrepancyDialogOpen}
                 onClose={() => setDiscrepancyDialogOpen(false)}
                 packageSessionId={packageSessionId}
             />
-
-            {/* Revoking wipes the learner's downloaded content on that device the
-                next time it connects, so it confirms first. */}
-            <MyDialog
+<MyDialog
                 open={pendingRevoke !== null}
                 onOpenChange={(open) => !open && setPendingRevoke(null)}
                 heading={t('revoke.dialogHeading')}
@@ -230,8 +218,7 @@ export const OfflineTelemetryCard: React.FC<OfflineTelemetryCardProps> = ({ pack
                         </MyButton>
                     </div>
                 </div>
-            </MyDialog>
-        </Card>
+            </MyDialog></SectionCard>
     );
 };
 
@@ -242,7 +229,7 @@ interface DiscrepancyReviewDialogProps {
 }
 
 function DiscrepancyReviewDialog({ open, onClose, packageSessionId }: DiscrepancyReviewDialogProps) {
-    const { t, i18n } = useTranslation('studyLibraryOfflineTelemetryCard');
+    const { t } = useTranslation('studyLibraryOfflineTelemetryCard');
     const [rows, setRows] = useState<OfflineSyncDiscrepancyDTO[]>([]);
     const [loading, setLoading] = useState(false);
 
@@ -287,29 +274,27 @@ function DiscrepancyReviewDialog({ open, onClose, packageSessionId }: Discrepanc
                         {t('discrepancy.noOpenDiscrepancies')}
                     </div>
                 ) : (
-                    <div className="overflow-x-auto rounded-lg border border-neutral-100">
-                        <table className="w-full text-left text-body">
-                            <thead className="bg-neutral-50 text-caption text-neutral-500">
-                                <tr>
-                                    <th className="p-3">{t('discrepancy.table.field')}</th>
-                                    <th className="p-3">{t('discrepancy.table.clientValue')}</th>
-                                    <th className="p-3">{t('discrepancy.table.serverValue')}</th>
-                                    <th className="p-3">{t('discrepancy.table.created')}</th>
-                                    <th className="p-3" />
-                                </tr>
-                            </thead>
-                            <tbody>
+                    <div className="overflow-x-auto rounded-xl border border-neutral-200">
+                        <Table>
+                            <TableHeader className="bg-neutral-50">
+                                <TableRow>
+                                    <TableHead>{t('discrepancy.table.field')}</TableHead>
+                                    <TableHead>{t('discrepancy.table.clientValue')}</TableHead>
+                                    <TableHead>{t('discrepancy.table.serverValue')}</TableHead>
+                                    <TableHead>{t('discrepancy.table.created')}</TableHead>
+                                    <TableHead />
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {rows.map((row) => (
-                                    <tr key={row.id} className="border-t border-neutral-100">
-                                        <td className="p-3">{row.field}</td>
-                                        <td className="p-3 text-danger-600">{row.client_value}</td>
-                                        <td className="p-3 text-success-600">{row.server_value}</td>
-                                        <td className="p-3 text-caption text-neutral-500">
-                                            {new Date(row.created_at).toLocaleString(
-                                                i18n.language
-                                            )}
-                                        </td>
-                                        <td className="p-3">
+                                    <TableRow key={row.id}>
+                                        <TableCell>{row.field}</TableCell>
+                                        <TableCell>{row.client_value}</TableCell>
+                                        <TableCell>{row.server_value}</TableCell>
+                                        <TableCell className="text-caption text-neutral-600">
+                                            {formatDateTime(row.created_at)}
+                                        </TableCell>
+                                        <TableCell>
                                             <MyButton
                                                 buttonType="secondary"
                                                 scale="small"
@@ -317,11 +302,11 @@ function DiscrepancyReviewDialog({ open, onClose, packageSessionId }: Discrepanc
                                             >
                                                 {t('discrepancy.markReviewed')}
                                             </MyButton>
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 ))}
-                            </tbody>
-                        </table>
+                            </TableBody>
+                        </Table>
                     </div>
                 )}
                 <div className="flex justify-end border-t pt-4">

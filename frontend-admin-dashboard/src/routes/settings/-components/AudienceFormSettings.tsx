@@ -14,7 +14,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import PostSubmitConfigurationEditor from '@/components/audience/PostSubmitConfigurationEditor';
@@ -26,6 +25,7 @@ import {
     saveAudienceFormSettings,
     validatePostSubmitConfiguration,
 } from '@/services/audience-post-submit-settings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 export const AUDIENCE_FORM_SETTINGS_QUERY_KEY = ['audience-form-settings'];
 
@@ -88,85 +88,70 @@ export default function AudienceFormSettings() {
 
     return (
         <div className="space-y-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('header.title')}</CardTitle>
-                    <CardDescription>{t('header.description')}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <PostSubmitConfigurationEditor
-                        value={config}
-                        withCard={false}
-                        onChange={(next) => {
-                            setSettings((prev) => ({ ...prev, postSubmit: next }));
-                            setHasChanges(true);
-                        }}
-                    />
-                </CardContent>
-            </Card>
+            <SectionCard title={t('header.title')} description={t('header.description')}>
+                <PostSubmitConfigurationEditor
+                    value={config}
+                    withCard={false}
+                    onChange={(next) => {
+                        setSettings((prev) => ({ ...prev, postSubmit: next }));
+                        setHasChanges(true);
+                    }}
+                />
+            </SectionCard>
 
             {/* Feature switch, not a default: this decides whether the Form
                 Appearance card appears in the campaign create/edit dialog at
                 all. Off means the dialog looks exactly as it always did. */}
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('formAppearance.title')}</CardTitle>
-                    <CardDescription>{t('formAppearance.description')}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="flex flex-row items-center justify-between gap-4 rounded-lg border border-neutral-200 p-4">
-                        <div className="space-y-0.5">
-                            <Label className="text-sm font-semibold">
-                                {t('formAppearance.toggleLabel')}
-                            </Label>
-                            <p className="text-xs text-neutral-500">
-                                {t('formAppearance.toggleHelp')}
-                            </p>
-                        </div>
-                        <Switch
-                            checked={settings.formAppearanceEnabled}
-                            onCheckedChange={(checked) => {
-                                setSettings((prev) => ({
-                                    ...prev,
-                                    formAppearanceEnabled: checked,
-                                }));
-                                setHasChanges(true);
-                            }}
-                        />
+            <SectionCard
+                title={t('formAppearance.title')}
+                description={t('formAppearance.description')}
+            >
+                <div className="flex flex-row items-center justify-between gap-4 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
+                    <div className="space-y-0.5">
+                        <Label className="text-sm font-semibold">
+                            {t('formAppearance.toggleLabel')}
+                        </Label>
+                        <p className="text-xs text-neutral-500">{t('formAppearance.toggleHelp')}</p>
                     </div>
-                </CardContent>
-            </Card>
+                    <Switch
+                        aria-label={t('formAppearance.toggleLabel')}
+                        checked={settings.formAppearanceEnabled}
+                        onCheckedChange={(checked) => {
+                            setSettings((prev) => ({
+                                ...prev,
+                                formAppearanceEnabled: checked,
+                            }));
+                            setHasChanges(true);
+                        }}
+                    />
+                </div>
+            </SectionCard>
 
             {/* Short links. Unlike the switch above this one ships ON — it adds a
                 convenience to a link the admin was already sharing rather than a
                 new respondent-facing surface — so the copy has to describe
                 turning it OFF, not on. */}
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('shortLinks.title')}</CardTitle>
-                    <CardDescription>{t('shortLinks.description')}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="flex flex-row items-center justify-between gap-4 rounded-lg border border-neutral-200 p-4">
-                        <div className="space-y-0.5">
-                            <Label className="text-sm font-semibold">
-                                {t('shortLinks.toggleLabel')}
-                            </Label>
-                            <p className="text-xs text-neutral-500">{t('shortLinks.toggleHelp')}</p>
-                        </div>
-                        <Switch
-                            checked={settings.shortLinksEnabled}
-                            onCheckedChange={(checked) => {
-                                setSettings((prev) => ({
-                                    ...prev,
-                                    shortLinksEnabled: checked,
-                                }));
-                                setHasChanges(true);
-                            }}
-                        />
+            <SectionCard title={t('shortLinks.title')} description={t('shortLinks.description')}>
+                <div className="flex flex-row items-center justify-between gap-4 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
+                    <div className="space-y-0.5">
+                        <Label className="text-sm font-semibold">
+                            {t('shortLinks.toggleLabel')}
+                        </Label>
+                        <p className="text-xs text-neutral-500">{t('shortLinks.toggleHelp')}</p>
                     </div>
-                </CardContent>
-            </Card>
+                    <Switch
+                        aria-label={t('shortLinks.toggleLabel')}
+                        checked={settings.shortLinksEnabled}
+                        onCheckedChange={(checked) => {
+                            setSettings((prev) => ({
+                                ...prev,
+                                shortLinksEnabled: checked,
+                            }));
+                            setHasChanges(true);
+                        }}
+                    />
+                </div>
+            </SectionCard>
 
             <div className="flex items-center justify-end gap-3">
                 <MyButton

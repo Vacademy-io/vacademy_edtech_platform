@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { GearSix, Lightning } from '@phosphor-icons/react';
+import { SlidersHorizontal, Lightning } from '@phosphor-icons/react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -171,7 +171,7 @@ export function KpiCardSettings({
                             layoutVariant="icon"
                             aria-label="Choose which cards to show"
                         >
-                            <GearSix size={18} />
+                            <SlidersHorizontal size={18} />
                         </MyButton>
                     </TooltipTrigger>
                 </PopoverTrigger>
@@ -182,9 +182,9 @@ export function KpiCardSettings({
                     <button
                         type="button"
                         onClick={onOpenAutomation}
-                        className="mb-3 flex w-full items-start gap-2 rounded-lg border border-primary-200 bg-primary-50 p-2.5 text-left hover:border-primary-400"
+                        className="mb-3 flex w-full items-start gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-2.5 text-start hover:border-neutral-300"
                     >
-                        <Lightning size={18} weight="fill" className="mt-0.5 shrink-0 text-primary-500" />
+                        <Lightning size={18} className="mt-0.5 shrink-0 text-primary-500" />
                         <span className="flex flex-col">
                             <span className="text-caption font-semibold text-primary-600">
                                 Automate payment reports
@@ -226,7 +226,7 @@ export function KpiCardSettings({
                                     <span className="text-caption text-neutral-700">
                                         {option.label}
                                     </span>
-                                    <span className="text-2xs text-neutral-400">
+                                    <span className="text-2xs text-neutral-500">
                                         {option.description}
                                     </span>
                                 </span>
@@ -245,7 +245,7 @@ export function KpiCardSettings({
                             />
                             <span className="flex flex-col">
                                 <span className="text-caption text-neutral-700">Payment Plan</span>
-                                <span className="text-2xs text-neutral-400">
+                                <span className="text-2xs text-neutral-500">
                                     Applies to every admin of this institute
                                 </span>
                             </span>

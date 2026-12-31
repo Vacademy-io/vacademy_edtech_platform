@@ -73,9 +73,9 @@ export const AnnouncementComponent = ({
                     </MyButton>
                 </DialogTrigger>
                 <DialogContent className="!max-w-[50vw] p-0"> {/* design-lint-ignore: viewport-relative dialog width, no fixed token preserves the intended half-viewport scaling */}
-                    <h1 className="h-14 rounded-lg bg-primary-50 p-4 font-semibold text-primary-500">
+                    <h2 className="h-14 text-title border-b p-4 text-neutral-900">
                         {t('dialog.heading')}
-                    </h1>
+                    </h2>
                     <FormProvider {...form}>
                         <form className="flex max-h-[40vh] flex-col gap-4 overflow-y-auto p-4 pt-0"> {/* design-lint-ignore: viewport-relative scroll cap, no fixed token matches this compact form's intent */}
                             <FormField
@@ -92,7 +92,6 @@ export const AnnouncementComponent = ({
                                                 required={true}
                                                 size="large"
                                                 label={t('dialog.titleLabel')}
-                                                labelStyle="!text-sm"
                                                 {...field}
                                                 className="w-full"
                                             />
@@ -101,7 +100,7 @@ export const AnnouncementComponent = ({
                                 )}
                             />
                             <div>
-                                <h1 className="mb-1 text-sm">{t('dialog.instructionsHeading')}</h1>
+                                <p className="mb-1 text-sm">{t('dialog.instructionsHeading')}</p>
                                 <FormField
                                     control={form.control}
                                     name="instructions"

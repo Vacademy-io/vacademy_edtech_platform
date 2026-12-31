@@ -1,14 +1,5 @@
 import { useState, useEffect } from 'react';
-import {
-    Key,
-    Copy,
-    Check,
-    Shield,
-    MonitorPlay,
-    Envelope,
-    PencilSimple,
-    SignOut,
-} from '@phosphor-icons/react';
+import { Copy, Check, Shield, MonitorPlay, Envelope, PencilSimple, SignOut } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
@@ -24,6 +15,8 @@ import { EndLoginsDialog } from './end-logins-dialog';
 import { SendResetPasswordDialog } from './send-reset-password-dialog';
 import { OfflineDevicesCard } from './offline-devices-card';
 import { useOfflineAccessEnabled } from '@/routes/settings/-hooks/use-offline-access-enabled';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { actionName } from '@/lib/action-names';
 
 export const StudentPortalAccess = ({ isSubmissionTab }: { isSubmissionTab?: boolean }) => {
     const { t } = useTranslation('manageStudentsPortalAccess');
@@ -177,12 +170,9 @@ export const StudentPortalAccess = ({ isSubmissionTab }: { isSubmissionTab?: boo
                 granted edit without view. The values below stay behind the view
                 flag; only the Edit action is behind the edit flag. */}
             {(canView || canEditCredentials || canShare) && (
-                <div className="group rounded-lg border border-neutral-200/50 bg-gradient-to-br from-white to-primary-50/30 p-3 transition-all duration-200 hover:scale-[1.01] hover:border-primary-200/50 hover:shadow-md">
+                <div className="group rounded-lg border border-neutral-200/50 bg-card p-3 transition-colors duration-200 hover:border-primary-200/50">
                     <div className="mb-2 space-y-2">
                         <div className="flex items-center gap-2">
-                            <div className="rounded-md bg-gradient-to-br from-primary-50 to-primary-100 p-1 transition-transform duration-200 group-hover:scale-105">
-                                <Key className="size-3.5 text-primary-600" />
-                            </div>
                             <h3 className="whitespace-nowrap text-xs font-semibold text-neutral-700 transition-colors duration-200 group-hover:text-primary-700">
                                 {t('credentials.title')}
                             </h3>
@@ -199,7 +189,7 @@ export const StudentPortalAccess = ({ isSubmissionTab }: { isSubmissionTab?: boo
                                     className="h-auto min-h-0 cursor-pointer px-2 py-1 text-2xs"
                                     style={{ pointerEvents: 'auto', zIndex: 10 }}
                                 >
-                                    <PencilSimple className="mr-1 size-2.5" />
+                                    <PencilSimple className="size-2.5" />
                                     {t('credentials.edit')}
                                 </MyButton>
                             )}
@@ -214,7 +204,7 @@ export const StudentPortalAccess = ({ isSubmissionTab }: { isSubmissionTab?: boo
                                     className="h-auto min-h-0 cursor-pointer px-2 py-1 text-2xs"
                                     style={{ pointerEvents: 'auto', zIndex: 10 }}
                                 >
-                                    <SignOut className="mr-1 size-2.5" />
+                                    <SignOut className="size-2.5" />
                                     {t('logoutEverywhere.button')}
                                 </MyButton>
                             )}
@@ -234,7 +224,7 @@ export const StudentPortalAccess = ({ isSubmissionTab }: { isSubmissionTab?: boo
                                     className="h-auto min-h-0 cursor-pointer px-2 py-1 text-2xs"
                                     style={{ pointerEvents: 'auto', zIndex: 10 }}
                                 >
-                                    <Shield className="mr-1 size-2.5" />
+                                    <Shield className="size-2.5" />
                                     {t('credentials.share')}
                                 </MyButton>
                             )}
@@ -253,7 +243,7 @@ export const StudentPortalAccess = ({ isSubmissionTab }: { isSubmissionTab?: boo
                                     <span className="group/value relative inline-flex items-center text-neutral-800">
                                         <span>{username || t('credentials.usernameNotFound')}</span>
                                         {username && (
-                                            <button
+                                            <button title={actionName('copy')}
                                                 type="button"
                                                 onClick={() => {
                                                     username && handleCopy(username, 'username');
@@ -284,7 +274,7 @@ export const StudentPortalAccess = ({ isSubmissionTab }: { isSubmissionTab?: boo
                                     <span className="group/value relative inline-flex items-center text-neutral-800">
                                         <span>{password}</span>
                                         {(hasPassword || isCredentialsLoading) && (
-                                            <button
+                                            <button title={actionName('copy')}
                                                 type="button"
                                                 onClick={() => handleCopy(password, 'password')}
                                                 className="ml-2 cursor-pointer rounded-md p-1 hover:bg-neutral-200"
@@ -308,11 +298,8 @@ export const StudentPortalAccess = ({ isSubmissionTab }: { isSubmissionTab?: boo
             {/* Action Buttons Section */}
             <div className="space-y-2">
                 {canOpenPortal && (
-                    <div className="rounded-lg border border-neutral-200/50 bg-gradient-to-br from-white to-blue-50/30 p-3 transition-all duration-200 hover:border-blue-200/50 hover:shadow-md">
+                    <div className="rounded-lg border border-neutral-200/50 bg-card p-3 transition-colors duration-200 hover:border-primary-300">
                         <div className="mb-2 flex items-center gap-2">
-                            <div className="rounded-md bg-gradient-to-br from-blue-50 to-blue-100 p-1.5">
-                                <MonitorPlay className="size-4 text-blue-600" />
-                            </div>
                             <div className="flex-1">
                                 <h4 className="text-xs font-medium text-neutral-700">
                                     {t('actions.learnerPortal.title')}
@@ -331,18 +318,15 @@ export const StudentPortalAccess = ({ isSubmissionTab }: { isSubmissionTab?: boo
                             className="w-full cursor-pointer text-xs"
                             style={{ pointerEvents: 'auto', zIndex: 10 }}
                         >
-                            <MonitorPlay className="mr-1.5 size-3.5" />
+                            <MonitorPlay className="size-3.5" />
                             {t('actions.learnerPortal.button')}
                         </MyButton>
                     </div>
                 )}
 
                 {learnerSettings?.allowSendResetPasswordMail && (
-                    <div className="rounded-lg border border-neutral-200/50 bg-gradient-to-br from-white to-green-50/30 p-3 transition-all duration-200 hover:border-green-200/50 hover:shadow-md">
+                    <div className="rounded-lg border border-neutral-200/50 bg-card p-3 transition-colors duration-200 hover:border-green-200/50">
                         <div className="mb-2 flex items-center gap-2">
-                            <div className="rounded-md bg-gradient-to-br from-green-50 to-green-100 p-1.5">
-                                <Envelope className="size-4 text-green-600" />
-                            </div>
                             <div className="flex-1">
                                 <h4 className="text-xs font-medium text-neutral-700">
                                     {t('actions.resetPassword.title')}
@@ -361,7 +345,7 @@ export const StudentPortalAccess = ({ isSubmissionTab }: { isSubmissionTab?: boo
                             className="w-full cursor-pointer border-green-200 text-xs text-green-700 hover:border-green-300 hover:bg-green-50"
                             style={{ pointerEvents: 'auto', zIndex: 10 }}
                         >
-                            <Envelope className="mr-1.5 size-3.5" />
+                            <Envelope className="size-3.5" />
                             {t('actions.resetPassword.button')}
                         </MyButton>
                     </div>
@@ -410,11 +394,10 @@ export const StudentPortalAccess = ({ isSubmissionTab }: { isSubmissionTab?: boo
                 !canShare &&
                 !canOpenPortal &&
                 !learnerSettings?.allowSendResetPasswordMail && (
-                    <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-neutral-200 bg-neutral-50/50 py-12">
-                        <Shield className="mb-2 size-8 text-neutral-400" />
-                        <p className="text-sm text-neutral-500">{t('emptyState.title')}</p>
-                        <p className="text-xs text-neutral-400">{t('emptyState.description')}</p>
-                    </div>
+                    <EmptyState
+                        title={t('emptyState.title')}
+                        description={t('emptyState.description')}
+                    />
                 )}
         </div>
     );

@@ -1,6 +1,6 @@
 {
     "hero": {
-        "eyebrow": "MEMBRESÍA ACTIVA",
+        "eyebrow": "Membresía activa",
         "noActiveMembership": "Sin membresía activa",
         "statusExpiry": "{{status}} · Caduca {{date}}",
         "statusNeverExpires": "{{status}} · No caduca",

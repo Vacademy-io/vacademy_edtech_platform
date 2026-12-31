@@ -13,7 +13,7 @@ import { TopicWhy } from './TopicWhy';
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
     <div>
-        <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">{title}</p>
+        <p className="text-caption font-medium text-neutral-600">{title}</p>
         <div className="mt-1">{children}</div>
     </div>
 );

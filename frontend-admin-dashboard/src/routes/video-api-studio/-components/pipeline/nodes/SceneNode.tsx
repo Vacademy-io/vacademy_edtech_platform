@@ -36,32 +36,32 @@ const STATE_VISUAL: Record<
     scheduled: {
         edge: 'border-l-gray-300',
         bg: 'bg-white',
-        iconBg: 'bg-gray-100 text-gray-500',
-        chipColor: 'bg-gray-100 text-gray-600',
+        iconBg: 'bg-neutral-100 text-neutral-700',
+        chipColor: 'bg-neutral-100 text-neutral-700',
     },
     in_production: {
         edge: 'border-l-blue-500',
         bg: 'bg-blue-50/40',
-        iconBg: 'bg-blue-100 text-blue-700',
-        chipColor: 'bg-blue-100 text-blue-700',
+        iconBg: 'bg-info-50 text-info-700',
+        chipColor: 'bg-info-50 text-info-700',
     },
     wrapped: {
         edge: 'border-l-green-500',
         bg: 'bg-white',
-        iconBg: 'bg-green-100 text-green-700',
-        chipColor: 'bg-green-100 text-green-700',
+        iconBg: 'bg-success-50 text-success-700',
+        chipColor: 'bg-success-50 text-success-700',
     },
     reshoot: {
         edge: 'border-l-amber-500',
         bg: 'bg-amber-50/40',
-        iconBg: 'bg-amber-100 text-amber-700',
-        chipColor: 'bg-amber-100 text-amber-700',
+        iconBg: 'bg-warning-50 text-warning-700',
+        chipColor: 'bg-warning-50 text-warning-700',
     },
     cut: {
         edge: 'border-l-red-500',
         bg: 'bg-red-50/40',
-        iconBg: 'bg-red-100 text-red-700',
-        chipColor: 'bg-red-100 text-red-700',
+        iconBg: 'bg-danger-50 text-danger-700',
+        chipColor: 'bg-danger-50 text-danger-700',
     },
 };
 
@@ -168,7 +168,7 @@ function SceneNodeInner({ data }: NodeProps<PipelineNodeData>) {
             // beyond 240px and adjacent scenes in the same rank would visibly
             // overlap each other.
             style={{ width: NODE_SIZES.scene.width, height: NODE_SIZES.scene.height }}
-            className={`group relative flex cursor-pointer flex-col overflow-hidden rounded-lg border border-l-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${visual.edge} ${visual.bg}`}
+            className={`group relative flex cursor-pointer flex-col overflow-hidden rounded-lg border border-l-4 shadow-sm transition-all hover:shadow-md ${visual.edge} ${visual.bg}`}
         >
             <Handle
                 type="target"
@@ -194,7 +194,7 @@ function SceneNodeInner({ data }: NodeProps<PipelineNodeData>) {
             {/* Header — scene number + state icon + shot type chip */}
             <div className="flex shrink-0 items-center gap-1.5 px-2 py-1.5">
                 <span
-                    className={`flex size-5 shrink-0 items-center justify-center rounded font-mono text-2xs font-bold tabular-nums ${visual.iconBg}`}
+                    className={`flex size-5 shrink-0 items-center justify-center rounded font-mono text-2xs font-semibold tabular-nums ${visual.iconBg}`}
                 >
                     {scene.state === 'in_production' ? (
                         <Loader2 className="size-3 animate-spin" />
@@ -203,30 +203,30 @@ function SceneNodeInner({ data }: NodeProps<PipelineNodeData>) {
                     )}
                 </span>
                 <span
-                    className={`shrink-0 rounded px-1 text-2xs font-medium uppercase tracking-wider ${visual.chipColor}`}
+                    className={`shrink-0 rounded px-1 text-2xs font-medium capitalize ${visual.chipColor}`}
                 >
                     {scene.shotType.replace(/_/g, ' ')}
                 </span>
                 {isAiVideo && (
                     <span
                         title={t('aiVideoTooltip')}
-                        className="shrink-0 rounded bg-violet-100 px-1 text-2xs font-semibold uppercase tracking-wider text-violet-700"
+                        className="shrink-0 rounded bg-neutral-100 px-1 text-2xs font-medium text-neutral-700"
                     >
-                        ✨ {t('aiBadge')}
+                        {t('aiBadge')}
                     </span>
                 )}
                 {isIntrinsic && (
                     <span
                         title={t('intrinsicTooltip', { field: 'audio_policy=intrinsic_only' })}
-                        className="shrink-0 rounded bg-amber-100 px-1 text-2xs font-semibold uppercase tracking-wider text-amber-700"
+                        className="shrink-0 rounded bg-neutral-100 px-1 text-2xs font-medium text-neutral-700"
                     >
-                        🔇 {t('intrinsicBadge')}
+                        {t('intrinsicBadge')}
                     </span>
                 )}
                 {regenCount > 0 && (
                     <span
                         title={t('regenTooltip', { count: regenCount })}
-                        className="ml-auto flex shrink-0 items-center gap-0.5 rounded bg-orange-100 px-1 text-2xs font-bold tabular-nums text-orange-700"
+                        className="ml-auto flex shrink-0 items-center gap-0.5 rounded bg-orange-100 px-1 text-2xs font-semibold tabular-nums text-orange-700"
                     >
                         <RefreshCw className="size-2.5" />
                         {regenCount}
@@ -247,7 +247,7 @@ function SceneNodeInner({ data }: NodeProps<PipelineNodeData>) {
                     {scene.intentRole && (
                         <span
                             title={t('intentRoleTooltip', { value: scene.intentRole })}
-                            className="rounded bg-sky-50 px-1 font-medium uppercase tracking-wider text-sky-700"
+                            className="rounded bg-sky-50 px-1 font-medium capitalize text-sky-700"
                         >
                             {scene.intentRole}
                         </span>
@@ -255,7 +255,7 @@ function SceneNodeInner({ data }: NodeProps<PipelineNodeData>) {
                     {scene.backgroundTreatment && (
                         <span
                             title={t('backgroundTreatmentTooltip', { value: scene.backgroundTreatment })}
-                            className="rounded bg-slate-100 px-1 font-medium uppercase tracking-wider text-slate-700"
+                            className="rounded bg-slate-100 px-1 font-medium capitalize text-slate-700"
                         >
                             {scene.backgroundTreatment.replace(/_/g, ' ')}
                         </span>
@@ -263,7 +263,7 @@ function SceneNodeInner({ data }: NodeProps<PipelineNodeData>) {
                     {scene.transitionIn && (
                         <span
                             title={t('transitionInTooltip', { value: scene.transitionIn })}
-                            className="rounded bg-fuchsia-50 px-1 font-medium uppercase tracking-wider text-fuchsia-700"
+                            className="rounded bg-fuchsia-50 px-1 font-medium capitalize text-fuchsia-700"
                         >
                             {scene.transitionIn.replace(/_/g, ' ')}
                         </span>

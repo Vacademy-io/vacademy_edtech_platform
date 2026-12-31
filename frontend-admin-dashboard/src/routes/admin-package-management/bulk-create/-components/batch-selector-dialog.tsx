@@ -26,6 +26,7 @@ import { currencyOptions } from '@/routes/settings/-constants/payments';
 import { getCurrencySymbol } from '@/routes/settings/-components/Payment/utils/utils';
 import { getTerminology, getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { actionName } from '@/lib/action-names';
 
 interface BatchSelectorDialogProps {
     open: boolean;
@@ -198,7 +199,7 @@ export function BatchSelectorDialog({
                             </TabsList>
                             <TabsContent value="existing" className="mt-2">
                                 <Select value={selectedLevel} onValueChange={setSelectedLevel}>
-                                    <SelectTrigger className="h-9 text-sm">
+                                    <SelectTrigger aria-label={getTerminology(ContentTerms.Level, SystemTerms.Level)} className="h-9 text-sm">
                                         <SelectValue placeholder={`Select ${getTerminology(ContentTerms.Level, SystemTerms.Level).toLowerCase()}`} />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -218,7 +219,7 @@ export function BatchSelectorDialog({
                                         onChange={(e) => setNewLevelName(e.target.value)}
                                         className="h-9 text-sm"
                                     />
-                                    <Button
+                                    <Button title={actionName('add')}
                                         size="sm"
                                         onClick={handleCreateLevel}
                                         disabled={isCreatingLevel}
@@ -244,7 +245,7 @@ export function BatchSelectorDialog({
                             </TabsList>
                             <TabsContent value="existing" className="mt-2">
                                 <Select value={selectedSession} onValueChange={setSelectedSession}>
-                                    <SelectTrigger className="h-9 text-sm">
+                                    <SelectTrigger aria-label={getTerminology(ContentTerms.Session, SystemTerms.Session)} className="h-9 text-sm">
                                         <SelectValue placeholder={`Select ${getTerminology(ContentTerms.Session, SystemTerms.Session).toLowerCase()}`} />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -264,7 +265,7 @@ export function BatchSelectorDialog({
                                         onChange={(e) => setNewSessionName(e.target.value)}
                                         className="h-9 text-sm"
                                     />
-                                    <Button
+                                    <Button title={actionName('add')}
                                         size="sm"
                                         onClick={handleCreateSession}
                                         disabled={isCreatingSession}
@@ -285,12 +286,12 @@ export function BatchSelectorDialog({
 
                     {/* Payment Type */}
                     <div className="space-y-2">
-                        <Label className="text-sm">Payment Type</Label>
+                        <Label>Payment Type</Label>
                         <Select
                             value={paymentType}
                             onValueChange={(val) => setPaymentType(val as PaymentType)}
                         >
-                            <SelectTrigger className="h-9 text-sm">
+                            <SelectTrigger aria-label="Payment Type" className="h-9 text-sm">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -308,9 +309,9 @@ export function BatchSelectorDialog({
                         <>
                             {/* Currency */}
                             <div className="space-y-2">
-                                <Label className="text-sm">Currency</Label>
+                                <Label>Currency</Label>
                                 <Select value={currency} onValueChange={setCurrency}>
-                                    <SelectTrigger className="h-9 text-sm">
+                                    <SelectTrigger aria-label="Currency" className="h-9 text-sm">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -324,7 +325,7 @@ export function BatchSelectorDialog({
                             </div>
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="space-y-2">
-                                    <Label className="text-sm">
+                                    <Label>
                                         Price ({getCurrencySymbol(currency)}) *
                                     </Label>
                                     <Input
@@ -337,7 +338,7 @@ export function BatchSelectorDialog({
                                 </div>
                                 {(paymentType === 'SUBSCRIPTION' || isValidityApplicable) && (
                                     <div className="space-y-2">
-                                        <Label className="text-sm">Validity (Days)</Label>
+                                        <Label>Validity (Days)</Label>
                                         <Input
                                             type="number"
                                             placeholder="e.g., 365"
@@ -358,7 +359,7 @@ export function BatchSelectorDialog({
                                             Turn off for one-time purchases that don&apos;t expire
                                         </p>
                                     </div>
-                                    <Switch
+                                    <Switch aria-label="Set validity"
                                         checked={isValidityApplicable}
                                         onCheckedChange={(checked) => {
                                             setIsValidityApplicable(checked);
@@ -372,7 +373,7 @@ export function BatchSelectorDialog({
 
                     {/* Max Slots */}
                     <div className="space-y-2">
-                        <Label className="text-sm">Max Seats (optional)</Label>
+                        <Label>Max Seats (optional)</Label>
                         <Input
                             type="number"
                             placeholder="Leave empty for unlimited"

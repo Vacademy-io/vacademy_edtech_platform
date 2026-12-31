@@ -127,7 +127,7 @@ export function LeadStatusSelect({
                                 hideDot
                             />
                         ) : (
-                            <span className="inline-flex items-center rounded-full border border-dashed border-neutral-300 px-2 py-0.5 text-xs text-neutral-400">
+                            <span className="inline-flex items-center rounded-full border border-dashed border-neutral-300 px-2 py-0.5 text-xs text-neutral-500">
                                 Set status
                             </span>
                         )}

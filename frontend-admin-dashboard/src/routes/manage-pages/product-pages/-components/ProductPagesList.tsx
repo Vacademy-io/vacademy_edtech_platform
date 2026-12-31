@@ -14,16 +14,14 @@ import {
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { CreateProductPageDialog } from './CreateProductPageDialog';
-import { Trash2, Pencil, Plus, ShoppingCart, Hash, Search, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { MyButton } from '@/components/design-system/button';
-import { StatusChip } from '@/components/design-system/status-chips';
+import { StatusPill } from '@/components/design-system/status-chips';
 import type {
     ProductPageListSort,
     ProductPageListStatus,
     ProductPageSummary,
 } from '../-types/product-page-types';
-import { Input } from '@/components/ui/input';
 import {
     Select,
     SelectContent,
@@ -33,7 +31,7 @@ import {
 } from '@/components/ui/select';
 import { MyPagination } from '@/components/design-system/pagination';
 import { cn } from '@/lib/utils';
-import { DotsThreeVertical } from '@phosphor-icons/react';
+import { DotsThreeVertical, Plus, Trash } from '@phosphor-icons/react';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -49,17 +47,11 @@ import {
     getTerminologyPlural,
 } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
-
-const GRADIENTS = [
-    'from-primary-400 to-primary-600',
-    'from-blue-400 to-blue-600',
-    'from-emerald-400 to-teal-600',
-    'from-orange-400 to-rose-500',
-    'from-pink-400 to-fuchsia-600',
-    'from-amber-400 to-orange-500',
-    'from-indigo-400 to-blue-600',
-    'from-teal-400 to-green-600',
-];
+import { EmptyState } from '@/components/design-system/empty-state';
+import { PageHeader } from '@/components/design-system/page-header';
+import { initialsOf } from '@/components/design-system/initials';
+import { Segmented } from '@/components/design-system/segmented';
+import { SearchField } from '@/components/design-system/search-field';
 
 const PAGE_SIZE = 12;
 
@@ -79,11 +71,8 @@ const useDebounced = <T,>(value: T, delayMs = 300): T => {
     return debounced;
 };
 
-const getGradient = (name: string) =>
-    GRADIENTS[name.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0) % GRADIENTS.length];
-
 const CardSkeleton = () => (
-    <div className="animate-pulse overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+    <div className="animate-pulse overflow-hidden rounded-xl border border-neutral-200 bg-white">
         <div className="h-24 bg-neutral-100" />
         <div className="space-y-2 p-4">
             <div className="h-4 w-2/3 rounded bg-neutral-100" />
@@ -163,14 +152,14 @@ export const ProductPagesList = () => {
     }, [data, pageIndex]);
 
     const changeStatus = (next: ProductPageListStatus) => {
-        setStatus((prev) => (prev === next && next !== 'ALL' ? 'ALL' : next));
+        setStatus(next);
         setPageIndex(0);
     };
 
     const deleteMutation = useMutation({
         mutationFn: (id: string) => deleteProductPage(id),
         onSuccess: () => {
-            toast({ title: 'Deleted', description: 'Product page deleted successfully' });
+            toast({ title: 'Deleted', description: 'The product page is gone.' });
             setDeletingId(null);
             refetch();
         },
@@ -187,101 +176,49 @@ export const ProductPagesList = () => {
         setDeleteConfirmPage(null);
     };
 
-    if (!instituteId) return <div className="p-6 text-neutral-500">No institute selected</div>;
-
-    const chipClass = (selected: boolean) =>
-        cn(
-            'flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-sm shadow-sm transition-colors',
-            selected
-                ? 'border-primary-400 ring-1 ring-primary-200'
-                : 'border-neutral-200 hover:border-neutral-300'
-        );
+    if (!instituteId) return <div className="text-neutral-500">No institute selected</div>;
 
     return (
-        <div className="animate-fadeIn flex flex-col gap-6 p-6 lg:p-8">
+        <div className="animate-fadeIn flex flex-col gap-6">
             {/* Page header */}
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <h1 className="text-xl font-semibold text-neutral-800">Product Pages</h1>
-                    <p className="mt-0.5 text-sm text-neutral-500">
-                        Multi-{courseLower} enrollment landing pages with a combined checkout
-                    </p>
-                </div>
-                <MyButton
+            <PageHeader title="Product pages" description={<>Sell several {coursesLower} together on one page, with one payment.</>} actions={<MyButton
                     buttonType="primary"
                     scale="medium"
                     onClick={() => setIsCreateDialogOpen(true)}
                 >
                     <Plus className="size-4" />
-                    New Product Page
-                </MyButton>
-            </div>
+                    New product page
+                </MyButton>} />
 
             {/* Status chips + search + sort */}
             {(isLoading || hasFilters || activeCount + draftCount > 0) && (
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                    <div className="flex flex-wrap gap-3">
-                        <button
-                            type="button"
-                            className={chipClass(status === 'ALL')}
-                            aria-pressed={status === 'ALL'}
-                            onClick={() => changeStatus('ALL')}
-                        >
-                            <ShoppingCart className="size-4 text-neutral-400" />
-                            <span className="font-semibold text-neutral-700">
-                                {activeCount + draftCount}
-                            </span>
-                            <span className="text-neutral-400">total</span>
-                        </button>
-                        <button
-                            type="button"
-                            className={chipClass(status === 'ACTIVE')}
-                            aria-pressed={status === 'ACTIVE'}
-                            onClick={() => changeStatus('ACTIVE')}
-                        >
-                            <span className="size-2 rounded-full bg-success-500" />
-                            <span className="font-semibold text-neutral-700">{activeCount}</span>
-                            <span className="text-neutral-400">active</span>
-                        </button>
-                        <button
-                            type="button"
-                            className={chipClass(status === 'DRAFT')}
-                            aria-pressed={status === 'DRAFT'}
-                            onClick={() => changeStatus('DRAFT')}
-                        >
-                            <span className="size-2 rounded-full bg-warning-400" />
-                            <span className="font-semibold text-neutral-700">{draftCount}</span>
-                            <span className="text-neutral-400">draft</span>
-                        </button>
-                    </div>
+                    <Segmented<ProductPageListStatus>
+                        label="Status"
+                        value={status}
+                        onChange={changeStatus}
+                        options={[
+                            { value: 'ALL', label: 'All', count: activeCount + draftCount },
+                            { value: 'ACTIVE', label: 'Active', count: activeCount },
+                            { value: 'DRAFT', label: 'Draft', count: draftCount },
+                        ]}
+                    />
 
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                        <div className="relative sm:w-72">
-                            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                            <Input
-                                value={search}
-                                onChange={(e) => {
+                        <SearchField
+                            value={search}
+                            onChange={(e) => {
                                     setSearch(e.target.value);
                                     setPageIndex(0);
                                 }}
-                                placeholder="Search by name or code"
-                                className="px-9"
-                                aria-label="Search product pages"
-                            />
-                            {search && (
-                                <button
-                                    type="button"
-                                    onClick={() => {
+                            placeholder="Search by name or code"
+                            aria-label="Search product pages"
+                            onClear={() => {
                                         setSearch('');
                                         setPageIndex(0);
                                     }}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"
-                                    aria-label="Clear search"
-                                >
-                                    <X className="size-4" />
-                                </button>
-                            )}
-                        </div>
+                            clearLabel="Clear search"
+                        />
                         <Select
                             value={sort}
                             onValueChange={(value) => {
@@ -312,43 +249,31 @@ export const ProductPagesList = () => {
                     ))}
                 </div>
             ) : pages.length === 0 && hasFilters ? (
-                <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-neutral-200 bg-white py-16 text-center">
-                    <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-neutral-50">
-                        <Search className="size-7 text-neutral-300" />
-                    </div>
-                    <h3 className="mb-1 text-base font-semibold text-neutral-700">
-                        No product pages match
-                    </h3>
-                    <p className="mb-6 max-w-xs text-sm text-neutral-400">
-                        Try a different search or status.
-                    </p>
-                    <MyButton
-                        buttonType="secondary"
-                        scale="medium"
-                        onClick={() => {
-                            setSearch('');
-                            setStatus('ALL');
-                            setPageIndex(0);
-                        }}
-                    >
-                        Clear filters
-                    </MyButton>
-                </div>
+                <EmptyState
+                    title="No product pages match"
+                    description="Try a different search or status."
+                    action={<MyButton
+                            buttonType="secondary"
+                            scale="medium"
+                            onClick={() => {
+                                setSearch('');
+                                setStatus('ALL');
+                                setPageIndex(0);
+                            }}
+                        >
+                            Clear filters
+                        </MyButton>}
+                />
             ) : pages.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-neutral-200 bg-white py-20 text-center">
-                    <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-primary-50">
-                        <ShoppingCart className="size-7 text-primary-400" />
-                    </div>
-                    <h3 className="mb-1 text-base font-semibold text-neutral-700">No product pages yet</h3>
-                    <p className="mb-6 max-w-xs text-sm text-neutral-400">
-                        Create a product page to let learners add multiple {coursesLower} to a cart
-                        and pay in one go.
-                    </p>
-                    <MyButton buttonType="primary" scale="medium" onClick={() => setIsCreateDialogOpen(true)}>
-                        <Plus className="size-4" />
-                        Create your first product page
-                    </MyButton>
-                </div>
+                <EmptyState
+                    title="No product pages yet"
+                    description={<>Create a product page to let learners add several {coursesLower} to a cart
+                        and pay in one go.</>}
+                    action={<MyButton buttonType="secondary" scale="medium" onClick={() => setIsCreateDialogOpen(true)}>
+                            <Plus className="size-4" />
+                            Create your first product page
+                        </MyButton>}
+                />
             ) : (
                 <div
                     className={cn(
@@ -358,54 +283,45 @@ export const ProductPagesList = () => {
                 >
                     {pages.map((page) => {
                         const isActive = page.status === 'ACTIVE';
-                        const gradient = getGradient(page.name);
-                        const initial = page.name[0]?.toUpperCase() ?? '?';
                         const isDeleting = deletingId === page.id;
 
                         return (
                             <div
                                 key={page.id}
-                                className="group flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+                                className="flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white transition-colors hover:border-neutral-300"
                             >
-                                <div
-                                    className={`relative flex h-24 items-center justify-center bg-gradient-to-br ${gradient}`}
-                                >
-                                    <span className="select-none text-5xl font-bold text-white/20">
-                                        {initial}
+                                <div className="relative flex h-24 items-center justify-center border-b border-neutral-200 bg-neutral-50">
+                                    <span
+                                        aria-hidden
+                                        className="select-none text-display text-neutral-500"
+                                    >
+                                        {initialsOf(page.name)}
                                     </span>
-                                    <div className="absolute right-3 top-3">
-                                        <StatusChip
-                                            text={isActive ? 'Active' : 'Draft'}
-                                            textSize="text-[10px]"
-                                            status={isActive ? 'SUCCESS' : 'WARNING'}
-                                            showIcon={false}
-                                        />
-                                    </div>
+                                    <StatusPill
+                                        tone={isActive ? 'success' : 'neutral'}
+                                        className="absolute end-3 top-3"
+                                    >
+                                        {isActive ? 'Active' : 'Draft'}
+                                    </StatusPill>
                                 </div>
 
                                 <div className="flex flex-1 flex-col p-4">
-                                    <h3 className="break-words text-sm font-semibold leading-snug text-neutral-800">
+                                    <h3 className="break-words text-body font-semibold text-neutral-900">
                                         {page.name}
                                     </h3>
 
-                                    <div className="mt-1 flex items-center gap-1 text-[11px] text-neutral-400">
-                                        <Hash className="size-3" />
-                                        <span className="font-mono">{page.code}</span>
-                                    </div>
-
-                                    {page.mapping_count > 0 && (
-                                        <div className="mt-0.5 text-[11px] text-neutral-400">
-                                            {page.mapping_count}{' '}
-                                            {page.mapping_count !== 1
-                                                ? coursesLower
-                                                : courseLower}
-                                        </div>
-                                    )}
+                                    <p className="mt-0.5 text-caption text-neutral-600">
+                                        {page.mapping_count > 0 &&
+                                            `${page.mapping_count} ${
+                                                page.mapping_count !== 1 ? coursesLower : courseLower
+                                            } · `}
+                                        Code {page.code}
+                                    </p>
 
                                     <div className="mt-auto flex items-center gap-2 pt-4">
                                         <MyButton
                                             scale="small"
-                                            buttonType="primary"
+                                            buttonType="secondary"
                                             className="flex-1"
                                             onClick={() =>
                                                 navigate({
@@ -414,7 +330,6 @@ export const ProductPagesList = () => {
                                                 })
                                             }
                                         >
-                                            <Pencil className="size-3" />
                                             Edit
                                         </MyButton>
 
@@ -450,7 +365,7 @@ export const ProductPagesList = () => {
                                             {isDeleting ? (
                                                 <span className="size-3.5 animate-spin rounded-full border-2 border-neutral-300 border-t-neutral-600" />
                                             ) : (
-                                                <Trash2 className="size-3.5 text-danger-500" />
+                                                <Trash className="size-3.5" />
                                             )}
                                         </MyButton>
                                     </div>
@@ -458,17 +373,6 @@ export const ProductPagesList = () => {
                             </div>
                         );
                     })}
-
-                    {/* Add new card */}
-                    <button
-                        onClick={() => setIsCreateDialogOpen(true)}
-                        className="flex h-full min-h-[180px] flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-neutral-200 bg-white text-neutral-400 transition-all hover:border-primary-300 hover:bg-primary-50/30 hover:text-primary-500"
-                    >
-                        <div className="flex size-10 items-center justify-center rounded-full bg-neutral-100 transition-colors group-hover:bg-primary-100">
-                            <Plus className="size-5" />
-                        </div>
-                        <span className="text-sm font-medium">New product page</span>
-                    </button>
                 </div>
             )}
 
@@ -515,7 +419,7 @@ export const ProductPagesList = () => {
                         <AlertDialogCancel>Cancel</AlertDialogCancel>
                         <AlertDialogAction
                             onClick={confirmDelete}
-                            className="bg-danger-600 hover:bg-danger-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                         >
                             Delete
                         </AlertDialogAction>

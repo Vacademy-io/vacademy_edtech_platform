@@ -1,32 +1,28 @@
 import { useTranslation } from 'react-i18next';
 import { NODE_TYPE_REGISTRY, ChatbotNodeType } from '@/types/chatbot-flow/chatbot-flow-types';
 import { useChatbotFlowStore } from '../-stores/chatbot-flow-store';
+import { Glyph } from '@/components/design-system/glyph';
 
 export function NodePalette() {
     const { t } = useTranslation('automationNodePalette');
     const addNode = useChatbotFlowStore((s) => s.addNode);
 
     return (
-        <div className="w-56 shrink-0 border-r bg-gray-50 p-3 overflow-y-auto">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-3">
+        <div className="w-60 shrink-0 overflow-y-auto border-e border-neutral-200 bg-white p-3">
+            <h3 className="mb-2 px-2 text-caption font-medium text-neutral-600">
                 {t('heading')}
             </h3>
-            <div className="space-y-2">
+            <div className="space-y-0.5">
                 {NODE_TYPE_REGISTRY.map((info) => (
                     <button
                         key={info.type}
                         onClick={() => addNode(info.type as ChatbotNodeType)}
-                        className="w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 transition-all text-left"
+                        className="flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-start transition-colors hover:bg-neutral-100"
                     >
-                        <span
-                            className="w-8 h-8 rounded-md flex items-center justify-center text-lg"
-                            style={{ backgroundColor: `${info.color}20` }}
-                        >
-                            {info.icon}
-                        </span>
+                        <Glyph of={info.icon} className="mt-px" />
                         <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium text-gray-800">{info.label}</p>
-                            <p className="text-xs text-gray-500 truncate">{info.description}</p>
+                            <p className="text-body font-medium text-neutral-900">{info.label}</p>
+                            <p className="text-caption text-neutral-600">{info.description}</p>
                         </div>
                     </button>
                 ))}

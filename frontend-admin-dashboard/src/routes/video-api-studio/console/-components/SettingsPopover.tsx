@@ -26,7 +26,6 @@ import {
     Globe,
     Microphone as Mic,
     SpeakerHigh as Volume2,
-    MagicWand as Wand2,
     ClosedCaptioning as Captions,
     FileText,
     Scissors,
@@ -37,7 +36,6 @@ import {
     Play,
     Pause,
     CircleNotch as Loader2,
-    Sparkle as SparklesIcon,
     FloppyDisk as Save,
     CaretDown as ChevronDown,
     User as UserIcon,
@@ -47,6 +45,7 @@ import {
     Cpu as CpuIcon,
     CaretRight as ChevronRightIcon,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { Textarea } from '@/components/ui/textarea';
 import { Slider } from '@/components/ui/slider';
 import { useFileUpload } from '@/hooks/use-file-upload';
@@ -113,6 +112,7 @@ import { useEffectiveCreditRatio } from '@/services/ai-credits/use-credit-rate';
 import { formatCredits, usdToCredits } from '../../-utils/credits';
 import { LessonModePanel } from './LessonModePanel';
 import type { AIModel } from '@/types/ai-models';
+import { Segmented } from '@/components/design-system/segmented';
 
 interface SettingsPopoverProps {
     options: Omit<GenerateVideoRequest, 'prompt'>;
@@ -409,7 +409,7 @@ function SettingsBody({
                     </Select>
                 </Field>
 
-                <Field icon={<SparklesIcon className="size-3.5" />} label={t('output.qualityTier.label')}>
+                <Field icon={<AiMark className="size-3.5" />} label={t('output.qualityTier.label')}>
                     <Select
                         value={options.quality_tier || 'ultra'}
                         onValueChange={(v) =>
@@ -456,7 +456,7 @@ function SettingsBody({
                     !vimMode so `options.model` doesn't ship as a ghost field. */}
                 {!vimMode && (
                     <Field
-                        icon={<Wand2 className="size-3.5" />}
+                        icon={<AiMark className="size-3.5" />}
                         label={t('output.modelOverride.label')}
                         helper={t('output.modelOverride.helper')}
                     >
@@ -464,7 +464,7 @@ function SettingsBody({
                             value={options.model || ''}
                             onValueChange={(v) => update('model', v)}
                         >
-                            <SelectTrigger className="h-8 text-xs">
+                            <SelectTrigger aria-label={t('output.modelOverride.placeholder')} className="h-8 text-xs">
                                 <SelectValue placeholder={t('output.modelOverride.placeholder')} />
                             </SelectTrigger>
                             <SelectContent className="max-h-60">
@@ -629,7 +629,7 @@ function SettingsBody({
                                             className={[
                                                 'size-7 shrink-0 rounded-full p-0 transition-colors',
                                                 isPlaying
-                                                    ? 'bg-violet-600 text-white shadow-sm hover:bg-violet-700 hover:text-white'
+                                                    ? 'bg-primary-500 text-primary-foreground shadow-sm hover:bg-primary-solid-hover hover:text-primary-foreground'
                                                     : 'text-muted-foreground hover:bg-violet-100 hover:text-violet-700 dark:hover:bg-violet-950/40',
                                             ].join(' ')}
                                             onClick={(e) => {
@@ -686,7 +686,7 @@ function SettingsBody({
             {/* VISUALS — HTML quality, Captions, Style, Branding            */}
             {/* ============================================================ */}
             <TabsContent value="visuals" className="mt-3 space-y-3">
-                <Field icon={<Wand2 className="size-3.5" />} label={t('visuals.visualQuality.label')}>
+                <Field icon={<AiMark className="size-3.5" />} label={t('visuals.visualQuality.label')}>
                     <Select
                         value={options.html_quality}
                         onValueChange={(v) => update('html_quality', v as 'classic' | 'advanced')}
@@ -710,7 +710,7 @@ function SettingsBody({
                         <Captions className="size-3.5 text-muted-foreground" />
                         {t('visuals.captions.label')}
                     </Label>
-                    <Switch
+                    <Switch aria-label={t('visuals.captions.label')}
                         checked={options.captions_enabled}
                         onCheckedChange={(v) => update('captions_enabled', v)}
                     />
@@ -757,37 +757,25 @@ function SettingsBody({
                             <div className="space-y-2.5 border-t p-2.5">
                                 {/* Background type */}
                                 <div className="space-y-1">
-                                    <Label className="text-2xs uppercase tracking-wide text-muted-foreground">
+                                    <Label className="text-caption text-neutral-600">
                                         {t('visuals.style.background.label')}
                                     </Label>
-                                    <div className="grid grid-cols-2 gap-1">
-                                        {(['white', 'black'] as const).map((v) => (
-                                            <button
-                                                key={v}
-                                                type="button"
-                                                onClick={() =>
-                                                    onVideoStyleChange((s) => ({
-                                                        ...s,
-                                                        background_type: v,
-                                                    }))
-                                                }
-                                                className={`rounded-md border px-2 py-1 text-xs capitalize transition-colors ${
-                                                    videoStyle.background_type === v
-                                                        ? 'border-violet-500 bg-violet-50 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300'
-                                                        : 'hover:bg-muted'
-                                                }`}
-                                            >
-                                                {v === 'white'
-                                                    ? t('visuals.style.background.light')
-                                                    : t('visuals.style.background.dark')}
-                                            </button>
-                                        ))}
-                                    </div>
+                                    <Segmented
+                                        size="small"
+                                        value={videoStyle.background_type}
+                                        onChange={(v) => onVideoStyleChange((s) => ({
+                                            ...s,
+                                            background_type: v,
+                                        }))}
+                                        options={(['white', 'black'] as const).map((v) => ({ value: v, label: v === 'white'
+                                            ? t('visuals.style.background.light')
+                                            : t('visuals.style.background.dark') }))}
+                                    />
                                 </div>
 
                                 {/* Layout theme — visual gallery */}
                                 <div className="space-y-1">
-                                    <Label className="text-2xs uppercase tracking-wide text-muted-foreground">
+                                    <Label className="text-caption text-muted-foreground">
                                         {t('visuals.style.layoutTheme.label')}
                                     </Label>
                                     <div className="grid grid-cols-2 gap-2">
@@ -826,7 +814,7 @@ function SettingsBody({
 
                                 {/* Primary color */}
                                 <div className="space-y-1">
-                                    <Label className="text-2xs uppercase tracking-wide text-muted-foreground">
+                                    <Label className="text-caption text-muted-foreground">
                                         {t('visuals.style.primaryColor')}
                                     </Label>
                                     <div className="flex items-center gap-2">
@@ -848,7 +836,7 @@ function SettingsBody({
                                 {/* Fonts */}
                                 <div className="grid grid-cols-2 gap-2">
                                     <div className="space-y-1">
-                                        <Label className="flex items-center gap-1 text-2xs uppercase tracking-wide text-muted-foreground">
+                                        <Label className="flex items-center gap-1 text-caption text-neutral-600">
                                             <TypeIcon className="size-3" />
                                             {t('visuals.style.heading')}
                                         </Label>
@@ -882,7 +870,7 @@ function SettingsBody({
                                         </Select>
                                     </div>
                                     <div className="space-y-1">
-                                        <Label className="flex items-center gap-1 text-2xs uppercase tracking-wide text-muted-foreground">
+                                        <Label className="flex items-center gap-1 text-caption text-neutral-600">
                                             <TypeIcon className="size-3" />
                                             {t('visuals.style.body')}
                                         </Label>
@@ -964,7 +952,7 @@ function SettingsBody({
                                         <Label className="text-xs font-medium">
                                             {t('visuals.branding.watermark')}
                                         </Label>
-                                        <Switch
+                                        <Switch aria-label={t('visuals.branding.watermark')}
                                             checked={videoBranding.watermark.enabled}
                                             onCheckedChange={(v) =>
                                                 onVideoBrandingChange((b) => ({
@@ -975,31 +963,19 @@ function SettingsBody({
                                         />
                                     </div>
                                     {videoBranding.watermark.enabled && (
-                                        <div className="grid grid-cols-2 gap-1 pl-1">
-                                            {watermarkPositions.map((p) => (
-                                                <button
-                                                    key={p.value}
-                                                    type="button"
-                                                    onClick={() =>
-                                                        onVideoBrandingChange((b) => ({
-                                                            ...b,
-                                                            watermark: {
-                                                                ...b.watermark,
-                                                                position:
-                                                                    p.value as WatermarkPosition,
-                                                            },
-                                                        }))
-                                                    }
-                                                    className={`rounded-md border px-2 py-1 text-2xs transition-colors ${
-                                                        videoBranding.watermark.position === p.value
-                                                            ? 'border-violet-500 bg-violet-50 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300'
-                                                            : 'hover:bg-muted'
-                                                    }`}
-                                                >
-                                                    {p.label}
-                                                </button>
-                                            ))}
-                                        </div>
+                                        <Segmented
+                                            size="small"
+                                            value={videoBranding.watermark.position}
+                                            onChange={(value) => onVideoBrandingChange((b) => ({
+                                                ...b,
+                                                watermark: {
+                                                    ...b.watermark,
+                                                    position:
+                                                        value as WatermarkPosition,
+                                                },
+                                            }))}
+                                            options={watermarkPositions.map((p) => ({ value: p.value, label: p.label }))}
+                                        />
                                     )}
                                 </div>
 
@@ -1060,7 +1036,7 @@ function SettingsBody({
                                 <FileText className="size-3.5 text-muted-foreground" />
                                 {t('advanced.reviewMode.label')}
                             </Label>
-                            <Switch
+                            <Switch aria-label={t('advanced.reviewMode.label')}
                                 checked={!!reviewModeEnabled}
                                 onCheckedChange={onReviewModeChange}
                             />
@@ -1078,12 +1054,12 @@ function SettingsBody({
                             {t('advanced.subShots.label')}
                             <Badge
                                 variant="outline"
-                                className="h-4 px-1 text-2xs uppercase tracking-wide"
+                                className="h-4 px-1 text-caption"
                             >
                                 {t('advanced.expBadge')}
                             </Badge>
                         </Label>
-                        <Switch
+                        <Switch aria-label={t('advanced.subShots.label')}
                             checked={!!options.sub_shots_enabled}
                             onCheckedChange={(v) => update('sub_shots_enabled', v)}
                         />
@@ -1100,12 +1076,12 @@ function SettingsBody({
                             {t('advanced.dialogueScenes.label')}
                             <Badge
                                 variant="outline"
-                                className="h-4 px-1 text-2xs uppercase tracking-wide"
+                                className="h-4 px-1 text-caption"
                             >
                                 {t('advanced.expBadge')}
                             </Badge>
                         </Label>
-                        <Switch
+                        <Switch aria-label={t('advanced.dialogueScenes.label')}
                             checked={!!options.dialogue_scenes_enabled}
                             onCheckedChange={(v) => update('dialogue_scenes_enabled', v)}
                         />
@@ -1325,14 +1301,14 @@ function AiVideoPanel({
             {enabled && tierEligible && (
                 <>
                     <div className="space-y-1.5 pl-5">
-                        <Label className="text-2xs text-muted-foreground">
+                        <Label className="text-caption text-neutral-600">
                             {t('aiVideo.modelLabel')}
                         </Label>
                         <Select
                             value={effectiveModel}
                             onValueChange={(v) => onChange({ model: v as AiVideoModel })}
                         >
-                            <SelectTrigger className="h-8 text-xs">
+                            <SelectTrigger aria-label={t('aiVideo.modelLabel')} className="h-8 text-xs">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -1540,7 +1516,7 @@ function VisualPreferencesPanel({
     }
 
     return (
-        <div className="mt-1 space-y-2 rounded-md border border-dashed border-muted-foreground/20 p-2.5">
+        <div className="mt-1 space-y-2 rounded-lg border border-dashed border-muted-foreground/20 p-2.5">
             <div className="flex items-center justify-between">
                 <Label className="flex items-center gap-1.5 text-xs">
                     <Palette className="size-3.5 text-muted-foreground" />
@@ -1548,7 +1524,7 @@ function VisualPreferencesPanel({
                     {isActive && (
                         <Badge
                             variant="outline"
-                            className="h-4 px-1 text-2xs uppercase tracking-wide"
+                            className="h-4 px-1 text-caption"
                         >
                             {t('visualPreferences.activeBadge')}
                         </Badge>
@@ -1582,25 +1558,12 @@ function VisualPreferencesPanel({
                     return (
                         <div key={key} className="flex items-center justify-between gap-2">
                             <span className="text-2xs text-muted-foreground">{label}</span>
-                            <div className="inline-flex rounded-md border bg-muted p-0.5">
-                                {familyBiasOptions.map((opt) => {
-                                    const active = value === opt.value;
-                                    return (
-                                        <button
-                                            key={opt.value}
-                                            type="button"
-                                            onClick={() => setBias(key, opt.value)}
-                                            className={`rounded-sm px-2 py-0.5 text-2xs uppercase tracking-wide transition-colors ${
-                                                active
-                                                    ? 'bg-background text-foreground shadow-sm'
-                                                    : 'text-muted-foreground hover:text-foreground'
-                                            }`}
-                                        >
-                                            {opt.label}
-                                        </button>
-                                    );
-                                })}
-                            </div>
+                            <Segmented
+                                size="small"
+                                value={value}
+                                onChange={(next) => setBias(key, next)}
+                                options={familyBiasOptions.map((opt) => ({ value: opt.value, label: opt.label }))}
+                            />
                         </div>
                     );
                 })}
@@ -1608,30 +1571,16 @@ function VisualPreferencesPanel({
 
             {/* Visual style — overall aesthetic for the whole video */}
             <div className="space-y-1 pt-1.5">
-                <Label className="flex items-center gap-1.5 text-2xs">
-                    <SparklesIcon className="size-3.5 text-muted-foreground" />
+                <Label className="flex items-center gap-1.5 text-caption text-neutral-600">
+                    <AiMark className="size-3.5 text-muted-foreground" />
                     {t('visualPreferences.visualStyleLabel')}
                 </Label>
-                <div className="flex w-full rounded-md border bg-muted p-0.5">
-                    {visualStyleOptions.map((opt) => {
-                        const active = styleMode === opt.value;
-                        return (
-                            <button
-                                key={opt.value}
-                                type="button"
-                                onClick={() => setStyleMode(opt.value)}
-                                title={opt.desc}
-                                className={`flex-1 rounded-sm px-2 py-1 text-2xs transition-colors ${
-                                    active
-                                        ? 'bg-background text-foreground shadow-sm'
-                                        : 'text-muted-foreground hover:text-foreground'
-                                }`}
-                            >
-                                {opt.label}
-                            </button>
-                        );
-                    })}
-                </div>
+                <Segmented
+                    size="small"
+                    value={styleMode}
+                    onChange={setStyleMode}
+                    options={visualStyleOptions.map((opt) => ({ value: opt.value, label: opt.label, title: opt.desc }))}
+                />
                 <p className="text-2xs text-muted-foreground">
                     {visualStyleOptions.find((o) => o.value === styleMode)?.desc}
                 </p>
@@ -1639,30 +1588,16 @@ function VisualPreferencesPanel({
 
             {/* Text density slider */}
             <div className="space-y-1 pt-1.5">
-                <Label className="flex items-center gap-1.5 text-2xs">
+                <Label className="flex items-center gap-1.5 text-caption text-neutral-600">
                     <TypeIcon className="size-3.5 text-muted-foreground" />
                     {t('visualPreferences.textDensityLabel')}
                 </Label>
-                <div className="flex w-full rounded-md border bg-muted p-0.5">
-                    {textDensityOptions.map((opt) => {
-                        const active = textDensity === opt.value;
-                        return (
-                            <button
-                                key={opt.value}
-                                type="button"
-                                onClick={() => setDensity(opt.value)}
-                                title={opt.desc}
-                                className={`flex-1 rounded-sm px-2 py-1 text-2xs transition-colors ${
-                                    active
-                                        ? 'bg-background text-foreground shadow-sm'
-                                        : 'text-muted-foreground hover:text-foreground'
-                                }`}
-                            >
-                                {opt.label}
-                            </button>
-                        );
-                    })}
-                </div>
+                <Segmented
+                    size="small"
+                    value={textDensity}
+                    onChange={setDensity}
+                    options={textDensityOptions.map((opt) => ({ value: opt.value, label: opt.label, title: opt.desc }))}
+                />
                 <p className="text-2xs text-muted-foreground">
                     {textDensityOptions.find((o) => o.value === textDensity)?.desc}
                 </p>
@@ -1828,7 +1763,7 @@ function HostTabBody({
                             <UserIcon className="size-3.5 text-muted-foreground" />
                             {t('host.enableToggle.label')}
                         </Label>
-                        <Switch checked={false} />
+                        <Switch aria-label={t('host.enableToggle.label')} checked={false} />
                     </div>
                 </div>
             </div>
@@ -1844,7 +1779,7 @@ function HostTabBody({
                         <UserIcon className="size-3.5 text-muted-foreground" />
                         {t('host.enableToggle.label')}
                     </Label>
-                    <Switch checked={hostEnabled} onCheckedChange={handleEnableToggle} />
+                    <Switch aria-label={t('host.enableToggle.label')} checked={hostEnabled} onCheckedChange={handleEnableToggle} />
                 </div>
                 <p className="ps-5 text-2xs text-muted-foreground">
                     {t('host.enableToggle.helper', {
@@ -1860,7 +1795,7 @@ function HostTabBody({
             {hostEnabled && host && (
                 <>
                     {/* Type selector: avatar | raw (raw is plumbed but disabled in v1) */}
-                    <Field icon={<Wand2 className="size-3.5" />} label={t('host.hostType.label')}>
+                    <Field icon={<AiMark className="size-3.5" />} label={t('host.hostType.label')}>
                         <div className="inline-flex w-full rounded-lg border bg-muted p-0.5">
                             {(
                                 [
@@ -1907,7 +1842,7 @@ function HostTabBody({
                                         {disabled && (
                                             <Badge
                                                 variant="outline"
-                                                className="h-4 px-1 text-2xs uppercase"
+                                                className="h-4 px-1 text-caption"
                                             >
                                                 {t('host.hostType.soonBadge')}
                                             </Badge>
@@ -1977,7 +1912,7 @@ function HostTabBody({
                                                     <Mic className="size-3.5 text-muted-foreground" />
                                                     {t('host.useSavedVoice.label')}
                                                 </Label>
-                                                <Switch
+                                                <Switch aria-label={t('host.useSavedVoice.label')}
                                                     checked={host.avatar.use_avatar_voice ?? true}
                                                     onCheckedChange={(v) =>
                                                         patchAvatar({ use_avatar_voice: v })
@@ -2381,7 +2316,7 @@ function IntroOutroEditor({
         <div className="space-y-1.5">
             <div className="flex items-center justify-between">
                 <Label className="text-xs font-medium">{label}</Label>
-                <Switch
+                <Switch aria-label={label}
                     checked={value.enabled}
                     onCheckedChange={(v) => onChange({ ...value, enabled: v })}
                 />
@@ -2391,7 +2326,7 @@ function IntroOutroEditor({
                     <Label className="text-2xs text-muted-foreground">
                         {t('introOutro.duration')}
                     </Label>
-                    <Input
+                    <Input aria-label={t('introOutro.duration')}
                         type="number"
                         min={1}
                         max={10}
@@ -2528,7 +2463,7 @@ function BrandKitOverridePanel({
         >
             <summary className="flex cursor-pointer list-none items-center justify-between px-2.5 py-2 text-xs font-medium">
                 <span className="flex items-center gap-1.5">
-                    <SparklesIcon className="size-3.5 text-muted-foreground" />
+                    <AiMark className="size-3.5 text-muted-foreground" />
                     {t('brandOverride.title')}
                     {active && <span className="size-1.5 rounded-full bg-violet-500" />}
                 </span>
@@ -2541,7 +2476,7 @@ function BrandKitOverridePanel({
 
                 {/* System prompt — replaces the kit's director instructions */}
                 <div className="space-y-1">
-                    <Label className="text-2xs uppercase tracking-wide text-muted-foreground">
+                    <Label className="text-caption text-neutral-600">
                         {t('brandOverride.directorInstructions.label')}
                     </Label>
                     <Textarea
@@ -2567,7 +2502,7 @@ function BrandKitOverridePanel({
                         <Label className="text-xs font-medium">
                             {t('brandOverride.colors.label')}
                         </Label>
-                        <Switch checked={colorsOn} onCheckedChange={toggleColors} />
+                        <Switch aria-label={t('brandOverride.colors.label')} checked={colorsOn} onCheckedChange={toggleColors} />
                     </div>
                     {colorsOn && (
                         <div className="grid grid-cols-2 gap-2 pl-1">
@@ -2580,7 +2515,7 @@ function BrandKitOverridePanel({
                                 ] as const
                             ).map(([key, label]) => (
                                 <div key={key} className="space-y-1">
-                                    <Label className="text-2xs uppercase tracking-wide text-muted-foreground">
+                                    <Label className="text-caption text-muted-foreground">
                                         {label}
                                     </Label>
                                     <div className="flex items-center gap-1.5">
@@ -2604,7 +2539,7 @@ function BrandKitOverridePanel({
                         <Label className="text-xs font-medium">
                             {t('brandOverride.overrideIntro')}
                         </Label>
-                        <Switch checked={introOn} onCheckedChange={toggleIntro} />
+                        <Switch aria-label={t('brandOverride.overrideIntro')} checked={introOn} onCheckedChange={toggleIntro} />
                     </div>
                     {introOn && ov.intro && (
                         <div className="space-y-1.5 pl-1">
@@ -2636,7 +2571,7 @@ function BrandKitOverridePanel({
                         <Label className="text-xs font-medium">
                             {t('brandOverride.overrideOutro')}
                         </Label>
-                        <Switch checked={outroOn} onCheckedChange={toggleOutro} />
+                        <Switch aria-label={t('brandOverride.overrideOutro')} checked={outroOn} onCheckedChange={toggleOutro} />
                     </div>
                     {outroOn && ov.outro && (
                         <div className="space-y-1.5 pl-1">
@@ -2668,7 +2603,7 @@ function BrandKitOverridePanel({
                         <Label className="text-xs font-medium">
                             {t('brandOverride.overrideWatermark')}
                         </Label>
-                        <Switch checked={watermarkOn} onCheckedChange={toggleWatermark} />
+                        <Switch aria-label={t('brandOverride.overrideWatermark')} checked={watermarkOn} onCheckedChange={toggleWatermark} />
                     </div>
                     {watermarkOn && ov.watermark && (
                         <div className="space-y-1.5 pl-1">
@@ -2676,36 +2611,24 @@ function BrandKitOverridePanel({
                                 <Label className="text-2xs text-muted-foreground">
                                     {t('brandOverride.show')}
                                 </Label>
-                                <Switch
+                                <Switch aria-label={t('brandOverride.show')}
                                     checked={ov.watermark.enabled ?? true}
                                     onCheckedChange={(v) =>
                                         set({ watermark: { ...ov.watermark, enabled: v } })
                                     }
                                 />
                             </div>
-                            <div className="grid grid-cols-2 gap-1">
-                                {watermarkPositions.map((p) => (
-                                    <button
-                                        key={p.value}
-                                        type="button"
-                                        onClick={() =>
-                                            set({
-                                                watermark: {
-                                                    ...ov.watermark,
-                                                    position: p.value as WatermarkPosition,
-                                                },
-                                            })
-                                        }
-                                        className={`rounded-md border px-2 py-1 text-2xs transition-colors ${
-                                            ov.watermark?.position === p.value
-                                                ? 'border-violet-500 bg-violet-50 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300'
-                                                : 'hover:bg-muted'
-                                        }`}
-                                    >
-                                        {p.label}
-                                    </button>
-                                ))}
-                            </div>
+                            <Segmented
+                                size="small"
+                                value={ov.watermark?.position}
+                                onChange={(value) => set({
+                                    watermark: {
+                                        ...ov.watermark,
+                                        position: value as WatermarkPosition,
+                                    },
+                                })}
+                                options={watermarkPositions.map((p) => ({ value: p.value, label: p.label }))}
+                            />
                             <Textarea
                                 rows={2}
                                 placeholder={t('brandOverride.watermarkPlaceholder')}
@@ -2829,7 +2752,7 @@ function ModelOverridesPanel({
                 {t('modelOverrides.description')}
             </p>
             <div className="space-y-1.5 pl-5">
-                <Label className="text-2xs text-muted-foreground">
+                <Label className="text-caption text-neutral-600">
                     {t('modelOverrides.defaultModelLabel')}
                 </Label>
                 <Select
@@ -2837,7 +2760,7 @@ function ModelOverridesPanel({
                     onValueChange={(v) => setDefault(v === SYSTEM_DEFAULT_VALUE ? undefined : v)}
                     disabled={isLoading}
                 >
-                    <SelectTrigger className="h-8 text-xs">
+                    <SelectTrigger aria-label={t('modelOverrides.defaultModelLabel')} className="h-8 text-xs">
                         <SelectValue placeholder={t('modelOverrides.systemDefault')} />
                     </SelectTrigger>
                     <SelectContent>
@@ -2891,7 +2814,7 @@ function ModelOverridesPanel({
                                     }
                                     disabled={isLoading}
                                 >
-                                    <SelectTrigger className="h-7 text-2xs">
+                                    <SelectTrigger aria-label={stage.label} className="h-7 text-2xs">
                                         <SelectValue
                                             placeholder={
                                                 defaultModel
@@ -2991,7 +2914,7 @@ export function SettingsPopover(props: SettingsPopoverProps) {
                 side="bottom"
                 className="flex max-h-dialog-tall flex-col gap-0 rounded-t-xl p-0"
             >
-                <SheetTitle className="flex items-center justify-between gap-3 border-b px-4 py-3 text-sm font-semibold">
+                <SheetTitle className="flex items-center justify-between gap-3 border-b px-4 py-3">
                     <span>{t('sheet.title')}</span>
                     {count > 0 && (
                         <button

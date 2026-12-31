@@ -7,9 +7,9 @@ import {
     ClockCounterClockwise,
     Coins,
     DownloadSimple,
-    Sparkle,
     WarningCircle,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
 import { DialogContent } from '@/components/ui/dialog';
@@ -19,6 +19,7 @@ import {
     GET_AI_ASSESSMENT_REPORT_STATUS_URL,
     GET_EXPORT_PDF_URL_AI_ASSESSMENT_REPORT,
 } from '@/constants/urls';
+import { formatDateTime } from '@/lib/formatters';
 
 /**
  * Makes the AI analyses a bulk AI check left waiting, so the class report covers those
@@ -74,15 +75,7 @@ const readErrorMessage = async (error: unknown): Promise<string | null> => {
 const fmtDateTime = (iso: string | null) => {
     if (!iso) return null;
     const d = new Date(iso);
-    return Number.isNaN(d.getTime())
-        ? null
-        : d.toLocaleString([], {
-              day: '2-digit',
-              month: 'short',
-              year: 'numeric',
-              hour: '2-digit',
-              minute: '2-digit',
-          });
+    return Number.isNaN(d.getTime()) ? null : formatDateTime(d);
 };
 
 interface AiAssessmentReportDialogProps {
@@ -233,10 +226,10 @@ export const AiAssessmentReportDialog = ({
 
     return (
         <DialogContent className="flex flex-col p-0">
-            <h1 className="flex items-center gap-2 rounded-md bg-primary-50 p-4 text-primary-500">
-                <Sparkle size={18} weight="fill" />
+            <h2 className="flex items-center gap-2 border-b p-4 text-title text-neutral-900">
+                <AiMark size={18} />
                 {t('aiReport.title')}
-            </h1>
+            </h2>
 
             <div className="flex flex-col gap-3 p-4">
                 <p className="text-body text-neutral-600">{t('aiReport.intro')}</p>
@@ -337,7 +330,7 @@ export const AiAssessmentReportDialog = ({
                             {analysing || analyse.isPending ? (
                                 <CircleNotch size={14} className="animate-spin" />
                             ) : (
-                                <Sparkle size={14} />
+                                <AiMark size={14} />
                             )}
                             {analysing
                                 ? t('aiReport.analysing', { count: copiesLeft })

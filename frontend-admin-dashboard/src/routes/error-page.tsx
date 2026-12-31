@@ -44,11 +44,9 @@ function ErrorPagePreview() {
 
     return (
         <div className="relative size-full">
-            <div className="fixed left-1/2 top-4 z-50 -translate-x-1/2 rounded-full border border-gray-200 bg-white/95 p-1 shadow-lg backdrop-blur">
+            <div className="fixed left-1/2 top-4 z-50 -translate-x-1/2 rounded-full border border-gray-200 bg-white p-1 shadow-lg">
                 <div className="flex items-center gap-1">
-                    <span className="px-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
-                        Preview
-                    </span>
+                    <span className="px-3 text-caption font-medium text-gray-500">Preview</span>
                     {VARIANTS.map((v) => (
                         <button
                             key={v.key}
@@ -60,7 +58,7 @@ function ErrorPagePreview() {
                             }
                             className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
                                 variant === v.key
-                                    ? 'bg-orange-600 text-white'
+                                    ? 'bg-primary-500 text-primary-foreground'
                                     : 'text-gray-600 hover:bg-gray-100'
                             }`}
                         >

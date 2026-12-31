@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { MagnifyingGlass, X } from '@phosphor-icons/react';
-import { Input } from '@/components/ui/input';
+import { SearchField } from '@/components/design-system/search-field';
 
 /** The one search box above the whole library. */
 export const LibrarySearchBox = ({
@@ -22,31 +21,17 @@ export const LibrarySearchBox = ({
                 onSubmit();
             }}
         >
-            <div className="relative">
-                <MagnifyingGlass
-                    size={20}
-                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500"
-                />
-                <Input
-                    value={value}
-                    maxLength={200}
-                    onChange={(event) => onChange(event.target.value)}
-                    onKeyDown={(event) => event.key === 'Escape' && onChange('')}
-                    placeholder={t('search.placeholder')}
-                    aria-label={t('search.label')}
-                    className="h-12 rounded-lg border-neutral-300 bg-white px-10 text-subtitle focus-visible:border-primary-400"
-                />
-                {value && (
-                    <button
-                        type="button"
-                        onClick={() => onChange('')}
-                        aria-label={t('search.clear')}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-neutral-500 hover:bg-neutral-100"
-                    >
-                        <X size={16} />
-                    </button>
-                )}
-            </div>
+            <SearchField
+                fill
+                value={value}
+                maxLength={200}
+                onChange={(event) => onChange(event.target.value)}
+                onKeyDown={(event) => event.key === 'Escape' && onChange('')}
+                placeholder={t('search.placeholder')}
+                aria-label={t('search.label')}
+                onClear={() => onChange('')}
+                clearLabel={t('search.clear')}
+            />
             {!value && <p className="text-caption text-neutral-500">{t('search.hint')}</p>}
         </form>
     );

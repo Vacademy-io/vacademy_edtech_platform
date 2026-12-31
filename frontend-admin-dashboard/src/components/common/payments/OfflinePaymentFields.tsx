@@ -136,7 +136,7 @@ export function OfflinePaymentFields({
     const today = new Date().toLocaleDateString('en-CA');
     const labelClass = cn('mb-1 block font-medium text-neutral-500', text);
     const triggerClass = cn('bg-white', compact ? 'h-8' : 'h-9', text);
-    const star = <span className="text-danger-600"> *</span>;
+    const star =<span className="ms-0.5 text-danger-600">*</span>;
 
     const uploadProof = async (file: File) => {
         const id = getCurrentInstituteId() ?? '';
@@ -261,7 +261,7 @@ export function OfflinePaymentFields({
                 {showDate && (
                     <div>
                         <Label className={labelClass}>{t('dateLabel')}</Label>
-                        <Input
+                        <Input aria-label={t('dateLabel')}
                             type="date"
                             max={today}
                             value={value.payment_date ?? ''}
@@ -276,7 +276,7 @@ export function OfflinePaymentFields({
                             {t(`extra.${f}`)}
                             {requiredExtras.includes(f) && star}
                         </Label>
-                        <Input
+                        <Input aria-label={t(`extra.${f}`)}
                             type={f === 'cheque_date' ? 'date' : 'text'}
                             value={value.extra?.[f] ?? ''}
                             onChange={(e) => setExtra(f, e.target.value)}
@@ -308,7 +308,7 @@ export function OfflinePaymentFields({
                                 </SelectContent>
                             </Select>
                         ) : (
-                            <Input
+                            <Input aria-label={f.label}
                                 type={f.type === 'DATE' ? 'date' : 'text'}
                                 inputMode={f.type === 'NUMBER' ? 'decimal' : undefined}
                                 value={value.custom?.[f.key!] ?? ''}
@@ -327,7 +327,7 @@ export function OfflinePaymentFields({
             {showNotes && (
                 <div>
                     <Label className={labelClass}>{t('notesLabel')}</Label>
-                    <Input value={value.notes ?? ''} onChange={(e) => set({ notes: e.target.value })} className={text} />
+                    <Input aria-label={t('notesLabel')} value={value.notes ?? ''} onChange={(e) => set({ notes: e.target.value })} className={text} />
                 </div>
             )}
 

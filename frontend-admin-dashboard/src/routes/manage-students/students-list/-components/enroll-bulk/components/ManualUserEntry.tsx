@@ -46,6 +46,7 @@ import {
     orderLocationFields,
     statesForCountry,
 } from '../utils/location-fields';
+import { actionName } from '@/lib/action-names';
 
 // field_type is stored as dropdown / DROPDOWN / select / radio / multi_select depending on
 // where the field was created, so an exact 'dropdown' check left most choice fields as text.
@@ -122,7 +123,7 @@ const UsernameCheckNote = ({ state, t }: { state: UsernameCheckState | null; t: 
         >
             {state === 'checking' && <CircleNotch size={12} className="animate-spin" />}
             {state === 'available' && <CheckCircle size={12} weight="fill" />}
-            {state === 'existing' && <Info size={12} weight="fill" />}
+            {state === 'existing' && <Info size={12} />}
             {state === 'taken' && <WarningCircle size={12} weight="fill" />}
             {state === 'checking' && t('core.usernameChecking')}
             {state === 'available' && t('core.usernameAvailable')}
@@ -664,7 +665,7 @@ export const ManualUserEntry = ({ onAdd, editingRow, onEditSave, onEditCancel }:
                                     </button>
                                 )}
                                 {!isEditMode && rows.length > 1 && (
-                                    <button
+                                    <button title={actionName('remove')}
                                         onClick={() => removeRow(idx)}
                                         className="text-neutral-400 hover:text-danger-500 transition-colors"
                                     >
@@ -677,9 +678,9 @@ export const ManualUserEntry = ({ onAdd, editingRow, onEditSave, onEditCancel }:
                         {/* Core fields — always visible */}
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <div>
-                                <Label className="mb-1 text-xs text-neutral-500">
+                                <Label className="mb-1 text-caption text-neutral-600">
                                     {emailLabel}
-                                    {!phoneRequired && <span className="text-danger-500"> *</span>}
+                                    {!phoneRequired && <span className="ms-0.5 text-danger-600">*</span>}
                                 </Label>
                                 <Input
                                     type="email"
@@ -696,9 +697,9 @@ export const ManualUserEntry = ({ onAdd, editingRow, onEditSave, onEditCancel }:
                             {splitNameOn ? (
                                 <>
                                     <div>
-                                        <Label className="mb-1 text-xs text-neutral-500">
-                                            {t('core.firstNameLabel', 'First Name')}{' '}
-                                            <span className="text-danger-500">*</span>
+                                        <Label className="mb-1 text-caption text-neutral-600">
+                                            {t('core.firstNameLabel', 'First Name')}
+                                            <span className="ms-0.5 text-danger-600">*</span>
                                         </Label>
                                         <Input
                                             placeholder={t('core.firstNamePlaceholder', 'First name')}
@@ -714,9 +715,9 @@ export const ManualUserEntry = ({ onAdd, editingRow, onEditSave, onEditCancel }:
                                         />
                                     </div>
                                     <div>
-                                        <Label className="mb-1 text-xs text-neutral-500">
-                                            {t('core.lastNameLabel', 'Last Name')}{' '}
-                                            <span className="text-danger-500">*</span>
+                                        <Label className="mb-1 text-caption text-neutral-600">
+                                            {t('core.lastNameLabel', 'Last Name')}
+                                            <span className="ms-0.5 text-danger-600">*</span>
                                         </Label>
                                         <Input
                                             placeholder={t('core.lastNamePlaceholder', 'Last name')}
@@ -734,8 +735,8 @@ export const ManualUserEntry = ({ onAdd, editingRow, onEditSave, onEditCancel }:
                                 </>
                             ) : (
                             <div>
-                                <Label className="mb-1 text-xs text-neutral-500">
-                                    {t('core.fullNameLabel')} <span className="text-danger-500">*</span>
+                                <Label className="mb-1 text-caption text-neutral-600">
+                                    {t('core.fullNameLabel')}<span className="ms-0.5 text-danger-600">*</span>
                                 </Label>
                                 <Input
                                     placeholder={t('core.fullNamePlaceholder')}
@@ -750,9 +751,9 @@ export const ManualUserEntry = ({ onAdd, editingRow, onEditSave, onEditCancel }:
                             </div>
                             )}
                             <div>
-                                <Label className="mb-1 text-xs text-neutral-500">
+                                <Label className="mb-1 text-caption text-neutral-600">
                                     {mobileLabel}
-                                    {phoneRequired && <span className="text-danger-500"> *</span>}
+                                    {phoneRequired && <span className="ms-0.5 text-danger-600">*</span>}
                                 </Label>
                                 <PhoneInput
                                     country={defaultCountry}
@@ -763,7 +764,7 @@ export const ManualUserEntry = ({ onAdd, editingRow, onEditSave, onEditCancel }:
                                     onChange={(value) =>
                                         update(idx, 'mobile_number', value)
                                     }
-                                    inputClass={`!w-full h-7 ${
+                                    inputClass={`${
                                         submitted &&
                                         ((phoneRequired && !isValidPhoneValue(row.mobile_number)) ||
                                             (!!row.mobile_number?.trim() &&
@@ -775,7 +776,7 @@ export const ManualUserEntry = ({ onAdd, editingRow, onEditSave, onEditCancel }:
                                 />
                             </div>
                             <div>
-                                <Label className="mb-1 text-xs text-neutral-500">
+                                <Label className="mb-1 text-caption text-neutral-600">
                                     {t('core.usernameLabel')}
                                 </Label>
                                 <Input
@@ -810,7 +811,7 @@ export const ManualUserEntry = ({ onAdd, editingRow, onEditSave, onEditCancel }:
                                 )}
                             </div>
                             <div>
-                                <Label className="mb-1 text-xs text-neutral-500">
+                                <Label className="mb-1 text-caption text-neutral-600">
                                     {t('core.passwordLabel')}
                                 </Label>
                                 <Input
@@ -851,7 +852,7 @@ export const ManualUserEntry = ({ onAdd, editingRow, onEditSave, onEditCancel }:
                                         <Label className="mb-1 text-xs text-neutral-500">
                                             {cf.name}
                                             {cf.required && (
-                                                <span className="ml-1 text-danger-500">*</span>
+                                                <span className="ms-0.5 text-danger-600">*</span>
                                             )}
                                         </Label>
                                         {kind === 'multi' ? (
@@ -911,14 +912,14 @@ export const ManualUserEntry = ({ onAdd, editingRow, onEditSave, onEditCancel }:
                         {/* Expandable extra fields */}
                         {row.expanded && hasExtraFields && (
                             <div className="mt-3 border-t border-neutral-100 pt-3">
-                                <p className="mb-2 text-xs font-semibold text-neutral-400 uppercase tracking-wide">
+                                <p className="mb-2 text-caption font-medium text-neutral-500">
                                     {t('extra.sectionTitle')}
                                 </p>
                                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                     {/* Dynamic system fields */}
                                     {visibleSystemFields.map((sf) => (
                                         <div key={sf.key}>
-                                            <Label className="mb-1 text-xs text-neutral-500">
+                                            <Label className="mb-1 text-caption text-neutral-600">
                                                 {sf.label}
                                             </Label>
                                             <Input
@@ -971,7 +972,7 @@ export const ManualUserEntry = ({ onAdd, editingRow, onEditSave, onEditCancel }:
                     </button>
                     <div className="flex-1" />
                     <MyButton
-                        buttonType="primary"
+                        buttonType="secondary"
                         scale="medium"
                         layoutVariant="default"
                         onClick={handleAdd}

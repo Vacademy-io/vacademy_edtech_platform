@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { ArrowsClockwise, Robot } from '@phosphor-icons/react';
+import { ArrowsClockwise } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
@@ -21,7 +22,7 @@ export function LeadAutomationToggle({ leadId }: { leadId?: string | null }) {
             <div className="flex items-center justify-between gap-3 rounded-lg border border-neutral-200 p-3">
                 <span className="text-body text-danger-600">{t('lead.loadFailed')}</span>
                 <MyButton buttonType="secondary" scale="small" onClick={() => refetch()}>
-                    <ArrowsClockwise className="me-1 size-4" aria-hidden /> {t('lead.retry')}
+                    <ArrowsClockwise className="size-4" aria-hidden /> {t('lead.retry')}
                 </MyButton>
             </div>
         );
@@ -29,7 +30,7 @@ export function LeadAutomationToggle({ leadId }: { leadId?: string | null }) {
     const on = !!data?.doNotAutomate;
     return (
         <label className="flex items-start gap-3 rounded-lg border border-neutral-200 p-3">
-            <Robot className="mt-0.5 size-4 shrink-0 text-neutral-500" aria-hidden />
+            <AiMark className="mt-0.5 size-4 shrink-0 text-neutral-500" aria-hidden />
             <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-body font-semibold text-neutral-900">{t('lead.title')}</span>
                 <span id={`lead-automation-hint-${leadId}`} className="text-caption text-neutral-500">

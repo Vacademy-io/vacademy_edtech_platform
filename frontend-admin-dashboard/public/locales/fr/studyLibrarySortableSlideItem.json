@@ -49,7 +49,7 @@
         "loadingPythonEnv": "Chargement de l'environnement Python (cela peut prendre quelques secondes lors du premier lancement)...",
         "noOutputYet": "Aucune sortie pour le moment. Cliquez sur « Exécuter le code » pour lancer l'exécution.",
         "failedToLoadScript": "Échec du chargement du script",
-        "mermaidSectionEmpty": "⚠️ La section Mermaid ne contient aucun contenu",
+        "mermaidSectionEmpty": "La section Mermaid ne contient aucun contenu",
         "youtubeVideoAvailable": "Vidéo YouTube disponible",
         "noVideoUrlFound": "Aucune URL vidéo trouvée",
         "checkContentForYoutubeLinks": "Veuillez vérifier les liens YouTube dans le contenu"

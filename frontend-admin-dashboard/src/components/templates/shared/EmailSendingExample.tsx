@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -7,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { EmailSendingService } from './EmailSendingService';
 import { EmailSendButton } from './EmailSendButton';
 import { Badge } from '@/components/ui/badge';
+import { SectionCard } from '@/components/design-system/section-card';
 
 // Mock student data for demonstration
 const mockStudents = [
@@ -57,15 +57,11 @@ Custom Message: {{custom_message_text}}`);
 
     return (
         <div className="space-y-6 p-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Email Sending with Template Validation</CardTitle>
-                    <CardDescription>
-                        This example demonstrates how to send emails with comprehensive template validation,
-                        error handling, and user feedback following best practices.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
+            <SectionCard
+                title="Email Sending with Template Validation"
+                description="This example demonstrates how to send emails with comprehensive template validation, error handling, and user feedback following best practices."
+                bodyClassName="space-y-4"
+            >
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <Label htmlFor="subject">Email Subject</Label>
@@ -80,7 +76,7 @@ Custom Message: {{custom_message_text}}`);
                         <div className="space-y-2">
                             <Label htmlFor="context">Context</Label>
                             <Select value={context} onValueChange={(value: any) => setContext(value)}>
-                                <SelectTrigger>
+                                <SelectTrigger aria-label="Context">
                                     <SelectValue placeholder="Select context" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -116,19 +112,14 @@ Custom Message: {{custom_message_text}}`);
                             Context: {context}
                         </Badge>
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             <EmailSendingService>
                 {({ sendEmail, isSending, validationResult, showValidationDialog, onCloseValidationDialog, onRetryValidation }) => (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Send Email</CardTitle>
-                            <CardDescription>
-                                Click the button below to send the email with template validation.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
+                    <SectionCard
+                        title="Send Email"
+                        description="Click the button below to send the email with template validation."
+                    >
                             <div className="flex items-center gap-4">
                                 <EmailSendButton
                                     onClick={() => sendEmail({
@@ -171,8 +162,7 @@ Custom Message: {{custom_message_text}}`);
                                     </div>
                                 </div>
                             )}
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                 )}
             </EmailSendingService>
         </div>

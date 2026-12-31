@@ -1,11 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { GraduationCap } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { GET_INSITITUTE_SETTINGS } from '@/constants/urls';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { PageTitle } from '@/components/design-system/page-header';
+import { Strokes } from '@/components/design-system/empty-state';
 
 const SAVE_URL = GET_INSITITUTE_SETTINGS.replace('/get', '/save-setting');
 
@@ -31,10 +32,8 @@ export function AdmissionsSwitchedOff({ canSwitchOn }: { canSwitchOn: boolean })
 
     return (
         <div className="mx-auto flex max-w-lg flex-col items-center gap-3 px-6 py-16 text-center">
-            <span className="flex size-14 items-center justify-center rounded-full bg-primary-50 text-primary-500">
-                <GraduationCap size={28} weight="duotone" />
-            </span>
-            <h1 className="text-h3 font-semibold text-neutral-900">{t('off.title')}</h1>
+            <Strokes tone="neutral" />
+            <PageTitle>{t('off.title')}</PageTitle>
             <p className="text-body text-neutral-600">{t('off.text')}</p>
             {canSwitchOn ? (
                 <MyButton

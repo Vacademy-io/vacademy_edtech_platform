@@ -22,7 +22,8 @@
         "clearSearch": "Borrar búsqueda",
         "itemCount_one": "{{count}} elemento",
         "itemCount_many": "{{count}} de elementos",
-        "itemCount_other": "{{count}} elementos"
+        "itemCount_other": "{{count}} elementos",
+        "statusLabel": "Estado"
     },
     "emptyState": {
         "nothingHereYet": "Aún no hay nada",

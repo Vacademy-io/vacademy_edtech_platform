@@ -254,7 +254,7 @@ export const BulkAiCheckDialog = ({
 
                 <button
                     type="button"
-                    className="flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-neutral-300 bg-neutral-50 px-4 py-8 text-center transition-colors hover:border-primary-400 hover:bg-primary-50"
+                    className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-300 bg-neutral-50 px-4 py-8 text-center transition-colors hover:border-primary-400 hover:bg-primary-50"
                     onClick={() => inputRef.current?.click()}
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={(e) => {

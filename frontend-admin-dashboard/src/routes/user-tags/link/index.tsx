@@ -2,9 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useEffect, useState } from 'react';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import {
     downloadCsvTemplate,
@@ -14,6 +12,11 @@ import {
     type BulkResult,
 } from '@/services/tag-management';
 import { toast } from 'sonner';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
+import { MyButton } from '@/components/design-system/button';
+import { X } from '@phosphor-icons/react';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
 
 export const Route = createFileRoute('/user-tags/link/')({
     component: () => (
@@ -30,6 +33,31 @@ function parseTokens(input: string): string[] {
         .filter(Boolean);
 }
 
+/** The picked ids or tags, each with a cross to take it out again. */
+function Tokens({ items, onRemove }: { items: string[]; onRemove: (index: number) => void }) {
+    if (items.length === 0) return null;
+    return (
+        <div className="flex flex-wrap gap-1.5 pt-1">
+            {items.map((item, index) => (
+                <span
+                    key={`${item}-${index}`}
+                    className="inline-flex items-center gap-1 rounded-md bg-neutral-100 py-0.5 pe-1 ps-2 text-caption text-neutral-800"
+                >
+                    {item}
+                    <button
+                        type="button"
+                        className="rounded p-0.5 text-neutral-500 transition-colors hover:bg-neutral-200 hover:text-neutral-800"
+                        onClick={() => onRemove(index)}
+                        aria-label={`Remove ${item}`}
+                    >
+                        <X size={12} />
+                    </button>
+                </span>
+            ))}
+        </div>
+    );
+}
+
 function RouteComponent() {
     const { setNavHeading } = useNavHeadingStore();
     const [userIds, setUserIds] = useState<string[]>([]);
@@ -42,7 +70,7 @@ function RouteComponent() {
     const [lastResult, setLastResult] = useState<BulkResult | null>(null);
 
     useEffect(() => {
-        setNavHeading('Manage User Tags • Link Tag');
+        setNavHeading('User tags');
     }, [setNavHeading]);
 
     const addUserTokensFromString = (value: string) => {
@@ -192,170 +220,144 @@ function RouteComponent() {
     };
 
     return (
-        <div className="space-y-6 p-2">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Link Tag to Users</CardTitle>
-                    <CardDescription>
-                        Add one or more tags to multiple users. Multi-select inputs are supported.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        <div>
-                            <Label>User IDs</Label>
-                            <Input
-                                placeholder="Type and press Enter to add multiple..."
-                                value={userInput}
-                                onChange={(e) => setUserInput(e.target.value)}
-                                onKeyDown={onUserKeyDown}
-                                onPaste={onUserPaste}
-                            />
-                            {userIds.length > 0 && (
-                                <div className="mt-2 flex flex-wrap gap-2">
-                                    {userIds.map((u, idx) => (
-                                        <div
-                                            key={`${u}-${idx}`}
-                                            className="flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-1 text-xs"
-                                        >
-                                            <span>{u}</span>
-                                            <button
-                                                type="button"
-                                                className="text-neutral-500 hover:text-neutral-700"
-                                                onClick={() => removeUserAt(idx)}
-                                                aria-label="Remove"
-                                            >
-                                                ×
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                            <div className="mt-1 text-xs text-muted-foreground">
-                                Paste list or comma-separated. We&apos;ll deduplicate automatically.
-                            </div>
-                            <div className="mt-2 text-xs">Count: {userIds.length}</div>
-                        </div>
-                        <div>
-                            <Label>Tag Names</Label>
-                            <Input
-                                placeholder="Type and press Enter to add multiple tags..."
-                                value={tagInput}
-                                onChange={(e) => setTagInput(e.target.value)}
-                                onKeyDown={onTagKeyDown}
-                                onPaste={onTagPaste}
-                            />
-                            {tagNames.length > 0 && (
-                                <div className="mt-2 flex flex-wrap gap-2">
-                                    {tagNames.map((t, idx) => (
-                                        <div
-                                            key={`${t}-${idx}`}
-                                            className="flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-1 text-xs"
-                                        >
-                                            <span>{t}</span>
-                                            <button
-                                                type="button"
-                                                className="text-neutral-500 hover:text-neutral-700"
-                                                onClick={() => removeTagAt(idx)}
-                                                aria-label="Remove"
-                                            >
-                                                ×
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                            <div className="mt-1 text-xs text-muted-foreground">
-                                Multiple tags supported. Auto-create enabled.
-                            </div>
-                            <div className="mt-2 text-xs">Count: {tagNames.length}</div>
-                        </div>
+        <div className="space-y-5">
+            <PageHeader
+                title="Tag people"
+                description="Put one or more tags on several people at once."
+            />
+            <SectionCard bodyClassName="space-y-5">
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                    <div className="space-y-1.5">
+                        <Label htmlFor="tag-people-users">User IDs</Label>
+                        <Input
+                            id="tag-people-users"
+                            placeholder="Type an ID and press Enter"
+                            value={userInput}
+                            onChange={(e) => setUserInput(e.target.value)}
+                            onKeyDown={onUserKeyDown}
+                            onPaste={onUserPaste}
+                        />
+                        <p className="text-caption text-neutral-500">
+                            You can paste a whole list. The same ID is only counted once.
+                        </p>
+                        <Tokens items={userIds} onRemove={removeUserAt} />
                     </div>
-                    <div>
-                        <Button disabled={isSubmitting} onClick={onSubmit}>
-                            {isSubmitting ? 'Linking...' : 'Link Tags'}
-                        </Button>
-                        <Button
-                            variant="outline"
-                            className="ml-2"
-                            onClick={() => {
-                                setUserIds([]);
-                                setUserInput('');
-                                setTagNames([]);
-                                setTagInput('');
-                                setLastResult(null);
-                            }}
-                        >
-                            Clear
-                        </Button>
+                    <div className="space-y-1.5">
+                        <Label htmlFor="tag-people-tags">Tags</Label>
+                        <Input
+                            id="tag-people-tags"
+                            placeholder="Type a tag and press Enter"
+                            value={tagInput}
+                            onChange={(e) => setTagInput(e.target.value)}
+                            onKeyDown={onTagKeyDown}
+                            onPaste={onTagPaste}
+                        />
+                        <p className="text-caption text-neutral-500">
+                            A tag that does not exist yet is created.
+                        </p>
+                        <Tokens items={tagNames} onRemove={removeTagAt} />
                     </div>
-                </CardContent>
-            </Card>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                    <MyButton type="button" disable={isSubmitting} onClick={onSubmit}>
+                        {isSubmitting
+                            ? 'Adding tags…'
+                            : userIds.length > 0
+                              ? `Tag ${userIds.length} ${userIds.length === 1 ? 'person' : 'people'}`
+                              : 'Add tags'}
+                    </MyButton>
+                    <MyButton
+                        type="button"
+                        buttonType="text"
+                        onClick={() => {
+                            setUserIds([]);
+                            setUserInput('');
+                            setTagNames([]);
+                            setTagInput('');
+                            setLastResult(null);
+                        }}
+                    >
+                        Clear
+                    </MyButton>
+                </div>
+            </SectionCard>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>CSV Upload</CardTitle>
-                    <CardDescription>
-                        Upload a CSV containing user_id to add a single tag to all listed users.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="flex flex-wrap items-end gap-3">
-                        <div className="w-64">
-                            <Label>Tag Name</Label>
-                            <Input
-                                value={csvTagName}
-                                onChange={(e) => setCsvTagName(e.target.value)}
-                            />
-                        </div>
-                        <div className="w-72">
-                            <Label>CSV File</Label>
-                            <Input
-                                type="file"
-                                accept=".csv"
-                                onChange={(e) => setCsvFile(e.target.files?.[0] || null)}
-                            />
-                        </div>
-                        <Button variant="secondary" onClick={onDownloadTemplate}>
-                            Download Template
-                        </Button>
-                        <Button disabled={isSubmitting} onClick={onUploadCsv}>
-                            {isSubmitting ? 'Uploading...' : 'Upload CSV'}
-                        </Button>
-                        <Button variant="outline" onClick={downloadFailedCases}>
-                            Download Failed Cases
-                        </Button>
+            <SectionCard
+                title="From a file"
+                description="Add one tag to everyone in a CSV file. The file needs a user_id column."
+                actions={
+                    <MyButton
+                        type="button"
+                        buttonType="text"
+                        scale="small"
+                        onClick={onDownloadTemplate}
+                    >
+                        Download a sample file
+                    </MyButton>
+                }
+            >
+                <div className="flex flex-wrap items-end gap-3">
+                    <div className="w-full space-y-1.5 sm:w-64">
+                        <Label htmlFor="tag-csv-name">Tag</Label>
+                        <Input
+                            id="tag-csv-name"
+                            value={csvTagName}
+                            onChange={(e) => setCsvTagName(e.target.value)}
+                        />
                     </div>
-                </CardContent>
-            </Card>
+                    <div className="w-full space-y-1.5 sm:w-72">
+                        <Label htmlFor="tag-csv-file">CSV file</Label>
+                        <Input
+                            id="tag-csv-file"
+                            type="file"
+                            accept=".csv"
+                            onChange={(e) => setCsvFile(e.target.files?.[0] || null)}
+                        />
+                    </div>
+                    <MyButton
+                        type="button"
+                        buttonType="secondary"
+                        disable={isSubmitting}
+                        onClick={onUploadCsv}
+                    >
+                        {isSubmitting ? 'Uploading…' : 'Upload'}
+                    </MyButton>
+                </div>
+            </SectionCard>
 
             {lastResult && (
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Operation Status</CardTitle>
-                        <CardDescription>Summary of the last operation</CardDescription>
-                    </CardHeader>
-                    <CardContent className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                        <div className="rounded border p-3 text-sm">
-                            Total Processed: {lastResult.totalProcessed}
-                        </div>
-                        <div className="rounded border p-3 text-sm">
-                            Success: {lastResult.successCount}
-                        </div>
-                        <div className="rounded border p-3 text-sm">
-                            Skipped: {lastResult.skipCount}
-                        </div>
-                        <div className="rounded border p-3 text-sm">
-                            Errors: {lastResult.errorCount}
-                        </div>
-                        {lastResult.autoCreatedTags && lastResult.autoCreatedTags.length > 0 && (
-                            <div className="col-span-2 rounded border p-3 text-sm md:col-span-4">
-                                Auto-created tags:{' '}
-                                {lastResult.autoCreatedTags.map((t) => t.tagName).join(', ')}
-                            </div>
-                        )}
-                    </CardContent>
-                </Card>
+                <SectionCard
+                    title="Result"
+                    actions={
+                        lastResult.errorCount > 0 && (
+                            <MyButton
+                                type="button"
+                                buttonType="secondary"
+                                scale="small"
+                                onClick={downloadFailedCases}
+                            >
+                                Download the failed rows
+                            </MyButton>
+                        )
+                    }
+                    bodyClassName="space-y-3"
+                >
+                    <StatStrip>
+                        <Stat label="Rows read" value={lastResult.totalProcessed} />
+                        <Stat label="Tagged" value={lastResult.successCount} />
+                        <Stat label="Already had the tag" value={lastResult.skipCount} />
+                        <Stat
+                            label="Failed"
+                            value={lastResult.errorCount}
+                            tone={lastResult.errorCount > 0 ? 'danger' : undefined}
+                        />
+                    </StatStrip>
+                    {lastResult.autoCreatedTags && lastResult.autoCreatedTags.length > 0 && (
+                        <p className="text-body text-neutral-600">
+                            New tags: {lastResult.autoCreatedTags.map((t) => t.tagName).join(', ')}
+                        </p>
+                    )}
+                </SectionCard>
             )}
         </div>
     );

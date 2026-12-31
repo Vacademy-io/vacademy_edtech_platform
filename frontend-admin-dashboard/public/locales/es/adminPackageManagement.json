@@ -14,5 +14,28 @@
         "clear": "Borrar filtros"
     },
     "loading": "Cargando {{packages}}…",
-    "showing": "Mostrando {{from}} – {{to}} de {{total}} {{packages}}"
+    "showing": "Mostrando {{from}} – {{to}} de {{total}} {{packages}}",
+    "table": {
+        "status": "Estado",
+        "readTime": "Tiempo de lectura",
+        "startDate": "Fecha de inicio",
+        "group": "Grupo",
+        "depth": "Profundidad",
+        "tags": "Etiquetas",
+        "published": "Publicado",
+        "yes": "Sí",
+        "no": "No",
+        "hours": "{{hours}} h {{minutes}} min",
+        "minutes": "{{minutes}} min"
+    },
+    "filters": {
+        "search": "Buscar: {{packages}}",
+        "apply": "Aplicar",
+        "count": "{{count, number}} {{batches}}",
+        "sort": "Ordenar: {{by}}",
+        "name": "Nombre: {{term}}",
+        "created": "Fecha de creación",
+        "smallest": "De menor a mayor",
+        "largest": "De mayor a menor"
+    }
 }

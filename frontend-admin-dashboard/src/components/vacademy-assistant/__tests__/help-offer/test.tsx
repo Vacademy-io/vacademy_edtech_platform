@@ -7,7 +7,6 @@ import copy from '../../../../../public/locales/en/dashboardIndex.json';
 import { useAssistDock } from '@/components/assist-dock/store';
 import { AssistantHelpOffer, HELP_OFFER_VISIBLE_MS } from '../../AssistantHelpOffer';
 import {
-    DASHBOARD_OFFER_DELAY_MS,
     HOP_PAGES,
     REPEAT_CLICKS,
     STUCK_GAP_MS,
@@ -63,12 +62,12 @@ if (typeof globalThis.localStorage === 'undefined' || !globalThis.localStorage) 
 
 beforeEach(() => {
     localStorage.clear();
-    pathname = '/dashboard';
+    pathname = '/manage-students/students-list';
     useAssistDock.setState({
         panel: 'none',
         assistantFabEnabled: true,
         tipTopic: null,
-        helpOffer: null,
+        helpOffer: false,
         welcome: false,
         activeTutorial: null,
         pendingPrompt: null,
@@ -102,20 +101,13 @@ describe('panel width', () => {
 });
 
 describe('help offer rules', () => {
-    it('greets on the dashboard once a day', () => {
-        expect(offerHelpIfIdle('dashboard')).toBe(true);
-        expect(useAssistDock.getState().helpOffer).toBe('dashboard');
-        useAssistDock.setState({ helpOffer: null });
-        expect(offerHelpIfIdle('dashboard')).toBe(false);
-        expect(canOffer('dashboard', Date.now() + 24 * 60 * 60 * 1000)).toBe(true);
-    });
-
     it('offers help when stuck at most once per gap', () => {
         const now = Date.now();
-        expect(offerHelpIfIdle('stuck', now)).toBe(true);
-        useAssistDock.setState({ helpOffer: null });
-        expect(offerHelpIfIdle('stuck', now + 1000)).toBe(false);
-        expect(offerHelpIfIdle('stuck', now + STUCK_GAP_MS)).toBe(true);
+        expect(offerHelpIfIdle(now)).toBe(true);
+        expect(useAssistDock.getState().helpOffer).toBe(true);
+        useAssistDock.setState({ helpOffer: false });
+        expect(offerHelpIfIdle(now + 1000)).toBe(false);
+        expect(offerHelpIfIdle(now + STUCK_GAP_MS)).toBe(true);
     });
 
     it('never shows over the panel, a tip, the welcome or when the assistant is unavailable', () => {
@@ -126,35 +118,52 @@ describe('help offer rules', () => {
             { assistantFabEnabled: false },
         ]) {
             useAssistDock.setState({ panel: 'none', tipTopic: null, welcome: false, assistantFabEnabled: true, ...state });
-            expect(offerHelpIfIdle('stuck')).toBe(false);
+            expect(offerHelpIfIdle()).toBe(false);
         }
-        expect(useAssistDock.getState().helpOffer).toBeNull();
+        expect(useAssistDock.getState().helpOffer).toBe(false);
     });
 
     it('opening the panel clears the offer', () => {
-        useAssistDock.setState({ helpOffer: 'stuck' });
+        useAssistDock.setState({ helpOffer: true });
         useAssistDock.getState().setPanel('assistant');
-        expect(useAssistDock.getState().helpOffer).toBeNull();
+        expect(useAssistDock.getState().helpOffer).toBe(false);
     });
 });
 
 describe('detecting a stuck user', () => {
-    it('greets a few seconds after the dashboard opens', () => {
+    it('stays quiet on the home page, however long it is open or often it is clicked', () => {
         vi.useFakeTimers();
+        pathname = '/dashboard';
         renderHook(() => useHelpOffers(true));
-        expect(useAssistDock.getState().helpOffer).toBeNull();
-        act(() => void vi.advanceTimersByTime(DASHBOARD_OFFER_DELAY_MS));
-        expect(useAssistDock.getState().helpOffer).toBe('dashboard');
+        const button = document.createElement('button');
+        document.body.append(button);
+        for (let i = 0; i < REPEAT_CLICKS; i++) fireEvent.click(button);
+        act(() => void vi.advanceTimersByTime(HELP_OFFER_VISIBLE_MS));
+        expect(useAssistDock.getState().helpOffer).toBe(false);
+        button.remove();
+    });
+
+    it('waits for the next page when the hopping ends on the home page', () => {
+        const { rerender } = renderHook(() => useHelpOffers(true));
+        for (let i = 1; i < HOP_PAGES - 1; i++) {
+            pathname = `/page-${i}`;
+            rerender();
+        }
+        pathname = '/dashboard';
+        rerender();
+        expect(useAssistDock.getState().helpOffer).toBe(false);
+        pathname = '/assessment/assessment-list';
+        rerender();
+        expect(useAssistDock.getState().helpOffer).toBe(true);
     });
 
     it('offers help after hopping between pages', () => {
-        pathname = '/manage-students/students-list';
         const { rerender } = renderHook(() => useHelpOffers(true));
         for (let i = 1; i < HOP_PAGES; i++) {
             pathname = `/page-${i}`;
             rerender();
         }
-        expect(useAssistDock.getState().helpOffer).toBe('stuck');
+        expect(useAssistDock.getState().helpOffer).toBe(true);
     });
 
     it('offers help after clicking the same thing again and again, but not in a text box', () => {
@@ -164,24 +173,26 @@ describe('detecting a stuck user', () => {
         const button = document.createElement('button');
         document.body.append(input, button);
         for (let i = 0; i < REPEAT_CLICKS; i++) fireEvent.click(input);
-        expect(useAssistDock.getState().helpOffer).toBeNull();
+        expect(useAssistDock.getState().helpOffer).toBe(false);
         for (let i = 0; i < REPEAT_CLICKS; i++) fireEvent.click(button);
-        expect(useAssistDock.getState().helpOffer).toBe('stuck');
+        expect(useAssistDock.getState().helpOffer).toBe(true);
         input.remove();
         button.remove();
     });
 
     it('does nothing while the assistant is not offered', () => {
-        vi.useFakeTimers();
-        renderHook(() => useHelpOffers(false));
-        act(() => void vi.advanceTimersByTime(DASHBOARD_OFFER_DELAY_MS));
-        expect(useAssistDock.getState().helpOffer).toBeNull();
+        const { rerender } = renderHook(() => useHelpOffers(false));
+        for (let i = 1; i <= HOP_PAGES; i++) {
+            pathname = `/page-${i}`;
+            rerender();
+        }
+        expect(useAssistDock.getState().helpOffer).toBe(false);
     });
 });
 
 describe('the offer card', () => {
     it('says how may I help by name and sends a typed question to the chat', () => {
-        useAssistDock.setState({ helpOffer: 'stuck' });
+        useAssistDock.setState({ helpOffer: true });
         render(<AssistantHelpOffer />, { wrapper: wrap });
         expect(screen.getByText('Hi Asha, how may I help?')).toBeInTheDocument();
         expect(screen.getByText(offer.stuck)).toBeInTheDocument();
@@ -192,28 +203,27 @@ describe('the offer card', () => {
         expect(useAssistDock.getState()).toMatchObject({
             panel: 'assistant',
             pendingPrompt: 'How do I add a counsellor?',
-            helpOffer: null,
+            helpOffer: false,
         });
     });
 
     it('opens the chat when sent empty, closes itself, and can be turned off', () => {
         vi.useFakeTimers();
-        useAssistDock.setState({ helpOffer: 'dashboard' });
+        useAssistDock.setState({ helpOffer: true });
         const { unmount } = render(<AssistantHelpOffer />, { wrapper: wrap });
-        expect(screen.getByText(offer.dashboard)).toBeInTheDocument();
+        expect(screen.getByText(offer.stuck)).toBeInTheDocument();
         act(() => void vi.advanceTimersByTime(HELP_OFFER_VISIBLE_MS));
-        expect(useAssistDock.getState().helpOffer).toBeNull();
+        expect(useAssistDock.getState().helpOffer).toBe(false);
         unmount();
 
-        act(() => useAssistDock.setState({ helpOffer: 'dashboard' }));
+        act(() => useAssistDock.setState({ helpOffer: true }));
         render(<AssistantHelpOffer />, { wrapper: wrap });
         fireEvent.click(screen.getByRole('button', { name: offer.send }));
         expect(useAssistDock.getState().panel).toBe('assistant');
 
-        act(() => useAssistDock.setState({ panel: 'none', helpOffer: 'stuck' }));
+        act(() => useAssistDock.setState({ panel: 'none', helpOffer: true }));
         fireEvent.click(screen.getByRole('button', { name: offer.stop }));
-        expect(useAssistDock.getState().helpOffer).toBeNull();
-        expect(canOffer('stuck', Date.now() + STUCK_GAP_MS)).toBe(false);
-        expect(canOffer('dashboard', Date.now() + 2 * 24 * 60 * 60 * 1000)).toBe(false);
+        expect(useAssistDock.getState().helpOffer).toBe(false);
+        expect(canOffer(Date.now() + STUCK_GAP_MS)).toBe(false);
     });
 });

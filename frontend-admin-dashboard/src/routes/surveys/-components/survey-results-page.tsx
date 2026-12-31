@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { ArrowLeft, DownloadSimple, EyeSlash, PencilSimple, WarningCircle } from '@phosphor-icons/react';
+import { DownloadSimple, PencilSimple, WarningCircle } from '@phosphor-icons/react';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { MyButton } from '@/components/design-system/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -26,6 +26,9 @@ import type {
 } from '../-types/survey-types';
 import { surveyErrorMessage } from '../-utils/survey-errors';
 import { SurveySplitTable } from './survey-split-table';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { PageHeader } from '@/components/design-system/page-header';
 
 const TEXTS_SHOWN = 20;
 
@@ -40,7 +43,7 @@ export function SurveyResultsPage({ surveyId }: { surveyId: string }) {
     const results = query.data;
 
     useEffect(() => {
-        setNavHeading(<h1 className="font-medium">{t('results.heading')}</h1>);
+        setNavHeading(t('results.heading'));
     }, [setNavHeading, t]);
 
     const exportCsv = async () => {
@@ -92,12 +95,11 @@ export function SurveyResultsPage({ surveyId }: { surveyId: string }) {
     return (
         <LayoutContainer>
             <div className="flex flex-col gap-5">
-                <div className="flex flex-wrap items-center gap-3">
-                    <MyButton buttonType="text" scale="medium" onClick={back}>
-                        <ArrowLeft className="me-1 size-4" />
-                        {t('builder.back')}
-                    </MyButton>
-                    <span className="flex-1" />
+                <PageHeader
+                    title={results.title}
+                    description={results.anonymous ? t('results.anonymous') : t('results.named')}
+                    onBack={back}
+                    actions={<>
                     <MyButton
                         buttonType="secondary"
                         scale="medium"
@@ -105,7 +107,7 @@ export function SurveyResultsPage({ surveyId }: { surveyId: string }) {
                             void navigate({ to: '/surveys/$surveyId', params: { surveyId } })
                         }
                     >
-                        <PencilSimple className="me-1 size-4" />
+                        <PencilSimple className="size-4" />
                         {t('list.edit')}
                     </MyButton>
                     <MyButton
@@ -115,37 +117,24 @@ export function SurveyResultsPage({ surveyId }: { surveyId: string }) {
                         onAsyncClick={exportCsv}
                         loadingText={t('results.exporting')}
                     >
-                        <DownloadSimple className="me-1 size-4" />
+                        <DownloadSimple className="size-4" />
                         {t('results.export')}
                     </MyButton>
-                </div>
-
-                <div>
-                    <h2 className="text-h3 font-semibold text-neutral-900">{results.title}</h2>
-                    <p className="text-body text-neutral-500">
-                        {results.anonymous ? t('results.anonymous') : t('results.named')}
-                    </p>
-                </div>
+                </>}
+                />
 
                 <Summary results={results} />
 
                 {!results.shown ? (
-                    <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-300 bg-white px-6 py-10 text-center">
-                        <EyeSlash size={36} className="text-neutral-400" />
-                        <p className="text-subtitle font-semibold text-neutral-900">
-                            {t('results.hiddenTitle')}
-                        </p>
-                        <p className="max-w-lg text-body text-neutral-500">
-                            {t('results.hiddenBody', {
-                                min: results.min_group_size,
-                                count: results.responses,
-                            })}
-                        </p>
-                    </div>
+                    <EmptyState
+                        title={t('results.hiddenTitle')}
+                        description={t('results.hiddenBody', {
+                            min: results.min_group_size,
+                            count: results.responses,
+                        })}
+                    />
                 ) : results.responses === 0 ? (
-                    <div className="rounded-lg border border-dashed border-neutral-300 bg-white px-6 py-10 text-center text-body text-neutral-500">
-                        {t('results.none')}
-                    </div>
+                    <EmptyState title={t('results.none')} />
                 ) : (
                     <>
                         <SectionScores sections={results.sections ?? []} />
@@ -166,16 +155,6 @@ export function SurveyResultsPage({ surveyId }: { surveyId: string }) {
     );
 }
 
-function Kpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
-    return (
-        <div className="flex flex-col gap-1 rounded-lg border border-neutral-200 bg-white p-4">
-            <span className="text-caption text-neutral-500">{label}</span>
-            <span className="text-h2 font-semibold tabular-nums text-neutral-900">{value}</span>
-            {hint ? <span className="text-caption text-neutral-500">{hint}</span> : null}
-        </div>
-    );
-}
-
 /** Response count, and the survey-wide average of the section scores. */
 function Summary({ results }: { results: SurveyResults }) {
     const { t } = useTranslation('survey');
@@ -185,19 +164,19 @@ function Summary({ results }: { results: SurveyResults }) {
         return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
     };
     return (
-        <div className="grid gap-3 sm:grid-cols-3">
-            <Kpi label={t('results.responses')} value={String(results.responses)} />
+        <StatStrip columns={results.shown && scored.length > 0 ? 3 : 1}>
+            <Stat label={t('results.responses')} value={String(results.responses)} />
             {results.shown && scored.length > 0 ? (
                 <>
-                    <Kpi
+                    <Stat
                         label={t('results.overallFavourable')}
                         value={pct(avg((s) => s.favourable_percent))}
                         hint={t('results.favourableHint')}
                     />
-                    <Kpi label={t('results.overallMean')} value={mean(avg((s) => s.mean))} />
+                    <Stat label={t('results.overallMean')} value={mean(avg((s) => s.mean))} />
                 </>
             ) : null}
-        </div>
+        </StatStrip>
     );
 }
 
@@ -207,7 +186,7 @@ function SectionScores({ sections }: { sections: SectionResult[] }) {
     if (scored.length === 0) return null;
     return (
         <section className="flex flex-col gap-3">
-            <h3 className="text-subtitle font-semibold text-neutral-900">{t('results.sectionScores')}</h3>
+            <h3 className="text-title text-neutral-900">{t('results.sectionScores')}</h3>
             <div className="grid gap-3 md:grid-cols-2">
                 {scored.map((s) => (
                     <div
@@ -248,7 +227,7 @@ function Breakdown({
     return (
         <section className="flex flex-col gap-3">
             <div>
-                <h3 className="text-subtitle font-semibold text-neutral-900">
+                <h3 className="text-title text-neutral-900">
                     {t('results.byGroup', { title: breakdown.title })}
                 </h3>
                 {anonymous ? (
@@ -265,7 +244,7 @@ function Details({ sections }: { sections: SectionResult[] }) {
     if (sections.length === 0) return null;
     return (
         <section className="flex flex-col gap-3">
-            <h3 className="text-subtitle font-semibold text-neutral-900">{t('results.byQuestion')}</h3>
+            <h3 className="text-title text-neutral-900">{t('results.byQuestion')}</h3>
             <Accordion type="multiple" className="rounded-lg border border-neutral-200 bg-white px-4">
                 {sections.map((s) => (
                     <AccordionItem key={s.section_id} value={s.section_id}>
@@ -338,7 +317,7 @@ function QuestionBlock({ q }: { q: QuestionResult }) {
                 </ul>
             ) : null}
             {q.answered > 0 && (q.options ?? []).length === 0 && texts.length === 0 && q.mean == null ? (
-                <p className="text-caption text-neutral-400">{t('results.noDetail')}</p>
+                <p className="text-caption text-neutral-500">{t('results.noDetail')}</p>
             ) : null}
         </div>
     );

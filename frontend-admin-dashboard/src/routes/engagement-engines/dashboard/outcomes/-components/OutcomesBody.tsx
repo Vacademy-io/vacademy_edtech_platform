@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { MagnifyingGlass, WarningCircle } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
 import { MyPagination } from '@/components/design-system/pagination';
 import type { SearchableSelectOption } from '@/components/design-system/searchable-select';
 import { useIsInstituteAdmin } from '@/components/shared/crm-enhance/group-dashboard-shell';
@@ -52,6 +50,8 @@ import {
 } from '../-utils/outcomes-columns';
 import { OutcomesFilters } from './OutcomesFilters';
 import { OutcomesTable } from './OutcomesTable';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
 
 const ROUTE = '/engagement-engines/dashboard/outcomes' as const;
 const PAGE_SIZES = [25, 50, 100, 200];
@@ -318,26 +318,12 @@ export function OutcomesBody() {
 
                                 <div className="flex flex-wrap items-center justify-between gap-3">
                                     {searchable && (
-                                        <div className="relative w-full sm:w-80">
-                                            <MagnifyingGlass
-                                                size={16}
-                                                aria-hidden="true"
-                                                className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                                            />
-                                            <MyInput
-                                                inputType="text"
-                                                size="medium"
-                                                inputPlaceholder={t(
-                                                    'outcomesPage.search.placeholder'
-                                                )}
-                                                input={searchInput}
-                                                onChangeFunction={(event) =>
-                                                    setSearchInput(event.target.value)
-                                                }
-                                                aria-label={t('outcomesPage.search.label')}
-                                                className="ps-9 sm:w-full"
-                                            />
-                                        </div>
+                                        <SearchField
+                                            placeholder={t('outcomesPage.search.placeholder')}
+                                            value={searchInput}
+                                            onChange={(event) => setSearchInput(event.target.value)}
+                                            aria-label={t('outcomesPage.search.label')}
+                                        />
                                     )}
                                     <p
                                         role="status"
@@ -377,7 +363,7 @@ export function OutcomesBody() {
                                         onOpenRow={searchable ? openLead : undefined}
                                     />
                                 ) : rows.length === 0 ? (
-                                    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-neutral-200 bg-neutral-50 p-8 text-center">
+                                    <div className="flex flex-col items-center gap-3 p-8 text-center">
                                         <p className="font-semibold text-neutral-800">
                                             <span className="text-subtitle">
                                                 {t('outcomesPage.empty.title')}
@@ -468,27 +454,22 @@ function ItemsError({ status, retrying, onRetry, onResetDate, onResetEngine }: I
                 ? { label: t('retry'), run: onRetry }
                 : null;
     return (
-        <div
-            role="alert"
-            className="flex flex-col items-center gap-3 rounded-xl border border-danger-200 bg-danger-50 p-8 text-center"
-        >
-            <WarningCircle size={28} weight="fill" className="text-danger-600" />
-            <p className="font-semibold text-neutral-900">
-                <span className="text-subtitle">{t(`error.${kind}.title`)}</span>
-            </p>
-            <p className="max-w-md text-neutral-600">
-                <span className="text-body">{t(`error.${kind}.text`)}</span>
-            </p>
-            {action && (
-                <MyButton
-                    buttonType="secondary"
-                    scale="medium"
-                    disable={retrying}
-                    onClick={action.run}
-                >
-                    {action.label}
-                </MyButton>
-            )}
-        </div>
+        <EmptyState
+            tone="danger"
+            title={t(`error.${kind}.title`)}
+            description={t(`error.${kind}.text`)}
+            action={
+                action && (
+                    <MyButton
+                        buttonType="secondary"
+                        scale="medium"
+                        disable={retrying}
+                        onClick={action.run}
+                    >
+                        {action.label}
+                    </MyButton>
+                )
+            }
+        />
     );
 }

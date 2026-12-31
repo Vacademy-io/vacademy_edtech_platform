@@ -1,8 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { MyButton } from '@/components/design-system/button';
-import { Plus, PencilSimpleLine, DownloadSimple, VideoCamera } from '@phosphor-icons/react';
+import { Plus, PencilSimpleLine, DownloadSimple } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import { useDashboardSessionsForRole } from '../-hooks/useDashboardSources';
 import { getRolesForCurrentInstitute } from '@/lib/auth/instituteUtils';
@@ -54,6 +53,10 @@ import { getTerminologyPlural } from '@/components/common/layout-container/sideb
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { useLiveClassActionVisibility } from '@/lib/display-settings/live-class-actions';
 import { useLiveSessionSettings } from '@/hooks/useLiveSessionSettings';
+import { CardLink } from '@/components/design-system/card-link';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
+import { formatDay } from '@/lib/formatters';
 
 interface LiveClassesWidgetProps {
     instituteId: string;
@@ -61,6 +64,7 @@ interface LiveClassesWidgetProps {
 
 const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) => {
     const { t } = useTranslation('dashboardLiveClassesWidget');
+    const { t: tEditLink } = useTranslation('dashboardEditLiveLinkDialog');
     // Column headers are translated, so the definitions are built from the
     // report-table namespace (same pattern as live-session-card).
     const { t: tReportTable } = useTranslation('studyLibraryLiveSessionReportTable');
@@ -180,6 +184,9 @@ const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) =>
     const sessions: LiveSession[] = upcomingData ? upcomingData.flatMap((day) => day.sessions) : [];
     const sessionsToShow = sessions.slice(0, 2);
     const remainingCount = sessions.length > 2 ? sessions.length - 2 : 0;
+    const liveTerm = getTerminologyPlural(ContentTerms.LiveSession, SystemTerms.LiveSession);
+    const iconButton =
+        'flex size-8 shrink-0 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
     const { clearSessionId, clearStep1Data } = useLiveSessionStore();
 
     // Delete confirmation state
@@ -283,149 +290,116 @@ const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) =>
     };
 
     return (
-        <Card className="w-full bg-white shadow-sm">
-            <CardHeader className="p-4 pb-2">
-                <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                        <span className="flex size-7 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
-                            <VideoCamera size={14} weight="duotone" />
-                        </span>
-                        <div className="min-w-0">
-                            <CardTitle className="text-sm font-semibold">
-                                {getTerminologyPlural(
-                                    ContentTerms.LiveSession,
-                                    SystemTerms.LiveSession
-                                )}
-                            </CardTitle>
-                            <CardDescription className="line-clamp-1 text-2xs text-neutral-500 sm:text-xs">
-                                {sessions.length > 0
-                                    ? t('header.upcomingSessionsCount', { count: sessions.length })
-                                    : t('header.noUpcomingSessions')}
-                            </CardDescription>
-                        </div>
-                    </div>
-                    {canSchedule && (
-                        <MyButton
-                            type="button"
-                            scale="medium"
-                            layoutVariant="default"
-                            buttonType="secondary"
-                            onClick={handleAdd}
-                            className="shrink-0 text-xs sm:text-sm"
-                        >
-                            <Plus size={14} className="mr-1" />
-                            {t('header.addButton')}
-                        </MyButton>
-                    )}
-                </div>
-            </CardHeader>
-            <div className="flex flex-col gap-2 p-4 pt-2">
-                <div className="flex flex-1 flex-col gap-2">
-                    {sessionsToShow.length === 0 && (
-                        <div className="flex flex-col items-center justify-center gap-2 rounded-md border border-dashed border-neutral-200 bg-neutral-50/50 py-6 text-center">
-                            <VideoCamera
-                                size={20}
-                                weight="duotone"
-                                className="text-neutral-300"
-                            />
-                            <div className="text-2xs text-neutral-500">
-                                {t('emptyState.noSessionsScheduledYet', {
-                                    term: getTerminologyPlural(
-                                        ContentTerms.LiveSession,
-                                        SystemTerms.LiveSession
-                                    ).toLowerCase(),
-                                })}
+        <SectionCard
+            title={liveTerm}
+            description={
+                sessions.length > 0
+                    ? t('header.upcomingSessionsCount', { count: sessions.length })
+                    : t('header.noUpcomingSessions')
+            }
+            actions={
+                canSchedule && (
+                    <MyButton
+                        type="button"
+                        scale="small"
+                        layoutVariant="default"
+                        buttonType="secondary"
+                        onClick={handleAdd}
+                    >
+                        <Plus size={14} />
+                        {t('header.addButton')}
+                    </MyButton>
+                )
+            }
+            className="w-full"
+        >
+            {sessionsToShow.length === 0 ? (
+                <EmptyState
+                    compact
+                    title={t('emptyState.noSessionsScheduledYet', { term: liveTerm.toLowerCase() })}
+                />
+            ) : (
+                <ul className="-my-3 flex flex-col divide-y divide-neutral-100">
+                    {sessionsToShow.map((session) => (
+                        <li key={session.session_id} className="flex items-start gap-3 py-3">
+                            <div className="flex w-20 shrink-0 flex-col">
+                                <span className="text-body font-semibold tabular-nums text-neutral-900">
+                                    {format(
+                                        new Date(`${session.meeting_date}T${session.start_time}`),
+                                        'h:mm a'
+                                    )}
+                                </span>
+                                <span className="text-caption text-neutral-500">
+                                    {formatDay(session.meeting_date, { short: true })}
+                                </span>
                             </div>
-                        </div>
-                    )}
-                    {sessionsToShow.map((session) => {
-                        const time = format(
-                            new Date(`${session.meeting_date}T${session.start_time}`),
-                            'h:mm a'
-                        );
-                        return (
-                            <div
-                                key={session.session_id}
-                                className="flex flex-col gap-2 rounded-lg border border-neutral-200 bg-white p-3 transition-colors hover:border-primary-200"
-                            >
-                                {/* Header row with time and dropdown */}
-                                <div className="flex items-start justify-between">
-                                    <div className="flex flex-col">
-                                        <span className="text-2xs uppercase tracking-wide text-neutral-500">
-                                            {t('sessionCard.upcomingLabel')}
-                                        </span>
-                                        <span className="text-base font-semibold text-primary-600">
-                                            {time}
-                                        </span>
-                                    </div>
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                            <button className="text-neutral-500 hover:text-neutral-700">
-                                                <DotsThreeVertical
-                                                    size={16}
-                                                    className="sm:size-5"
-                                                />
-                                            </button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align="end">
-                                            {canDeleteSessions && (
-                                                <DropdownMenuItem
-                                                    onClick={(e) => handleDeleteClick(session, e)}
-                                                >
-                                                    {t('sessionCard.deleteSession')}
-                                                </DropdownMenuItem>
-                                            )}
-                                            <DropdownMenuItem
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    handleViewRegistrations(session);
-                                                }}
-                                            >
-                                                {t('sessionCard.viewParticipantDetails')}
-                                            </DropdownMenuItem>
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
-                                </div>
-
-                                {/* Title */}
-                                <div className="mb-1">
-                                    <span className="text-xs font-medium sm:text-sm">
-                                        {session.title}
-                                    </span>
-                                </div>
-
-                                {/* Link input row. An AI class has no link to show or change. */}
+                            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                <span className="text-body font-medium text-neutral-900">
+                                    {session.title}
+                                </span>
+                                {/* An AI class has no link to show or change. */}
                                 {isAiClassLinkType(session.link_type) ? (
-                                    <div>
-                                        <AiClassBadge linkType={session.link_type} />
-                                    </div>
+                                    <AiClassBadge linkType={session.link_type} />
                                 ) : (
-                                    <div className="flex items-center gap-1 sm:gap-2">
-                                        <input
-                                            className="min-w-0 flex-1 rounded border bg-gray-50 px-2 py-1 text-xs sm:text-sm"
-                                            value={session.meeting_link}
-                                            readOnly
-                                        />
-                                        {canEditSessions && (
-                                            <button
-                                                onClick={() => handleEdit(session)}
-                                                className="shrink-0 text-neutral-500 hover:text-neutral-700"
-                                            >
-                                                <PencilSimpleLine size={14} className="sm:size-4" />
-                                            </button>
-                                        )}
-                                    </div>
+                                    <span
+                                        className="select-all truncate text-caption text-neutral-500"
+                                        title={session.meeting_link}
+                                    >
+                                        {session.meeting_link}
+                                    </span>
                                 )}
                             </div>
-                        );
-                    })}
+                            {canEditSessions && !isAiClassLinkType(session.link_type) && (
+                                <button
+                                    type="button"
+                                    onClick={() => handleEdit(session)}
+                                    aria-label={tEditLink('heading')}
+                                    title={tEditLink('heading')}
+                                    className={iconButton}
+                                >
+                                    <PencilSimpleLine size={16} />
+                                </button>
+                            )}
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <button
+                                        type="button"
+                                        aria-label={session.title}
+                                        className={iconButton}
+                                    >
+                                        <DotsThreeVertical size={18} />
+                                    </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuItem
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleViewRegistrations(session);
+                                        }}
+                                    >
+                                        {t('sessionCard.viewParticipantDetails')}
+                                    </DropdownMenuItem>
+                                    {canDeleteSessions && (
+                                        <DropdownMenuItem
+                                            className="text-danger-600 focus:text-danger-700"
+                                            onClick={(e) => handleDeleteClick(session, e)}
+                                        >
+                                            {t('sessionCard.deleteSession')}
+                                        </DropdownMenuItem>
+                                    )}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </li>
+                    ))}
                     {remainingCount > 0 && (
-                        <div className="self-start text-xs text-neutral-500">
-                            {t('moreCount', { count: remainingCount })}
-                        </div>
+                        <li className="py-3">
+                            <CardLink href="/study-library/live-session">
+                                {t('moreCount', { count: remainingCount })}
+                            </CardLink>
+                        </li>
                     )}
-                </div>
-            </div>
+                </ul>
+            )}
 
             {/* Participant details dialog */}
             <MyDialog
@@ -438,26 +412,16 @@ const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) =>
                     <div className="mt-2 h-full rounded-lg sm:mt-4">
                         <Tabs value={selectedTab} onValueChange={handleTabChange}>
                             <div className="flex flex-row justify-between">
-                                <TabsList className="inline-flex h-auto justify-start gap-2 rounded-none border-b !bg-transparent p-0 sm:gap-4">
+                                <TabsList variant="line">
                                     <TabsTrigger
                                         key={'Registration'}
-                                        value={'Registration'}
-                                        className={`flex gap-1 rounded-none px-4 py-2 text-xs !shadow-none sm:gap-1.5 sm:px-8 sm:text-sm lg:px-12 ${
-                                            selectedTab === 'Registration'
-                                                ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                                : 'border-none bg-transparent'
-                                        }`}
+                                        value={'Registration'} className="gap-1 sm:gap-1.5"
                                     >
                                         {t('participantDialog.tabs.registeredUsers')}
                                     </TabsTrigger>
                                     <TabsTrigger
                                         key={'Attendance'}
-                                        value={'Attendance'}
-                                        className={`flex gap-1 rounded-none px-4 py-2 text-xs !shadow-none sm:gap-1.5 sm:px-8 sm:text-sm lg:px-12 ${
-                                            selectedTab === 'Attendance'
-                                                ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                                : 'border-none bg-transparent'
-                                        }`}
+                                        value={'Attendance'} className="gap-1 sm:gap-1.5"
                                     >
                                         {t('participantDialog.tabs.attendance')}
                                     </TabsTrigger>
@@ -589,7 +553,7 @@ const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) =>
                 currentLink={sessionToEdit?.meeting_link || ''}
                 onUpdate={handleUpdateLink}
             />
-        </Card>
+        </SectionCard>
     );
 };
 

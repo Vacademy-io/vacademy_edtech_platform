@@ -4,7 +4,7 @@
     "subtitle": "Herramientas de preparación y planificación",
     "cards": {
         "planner": {
-            "title": "Planificador de clases con IA",
+            "title": "Planificar una clase",
             "description": "Genere planes de clase completos con ayuda de la IA."
         },
         "attendance": {

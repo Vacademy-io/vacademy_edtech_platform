@@ -102,7 +102,7 @@ function VerifyEmailWithOtpModal({ resolve }: { resolve: (verifiedEmail: string 
                 to: localEmail,
                 otp: finalOtp,
             });
-            toast.success('Email verified successfully');
+            toast.success('Email verified');
             setOpen(false);
             resolve(localEmail); // ✅ Return the email instead of true
             cleanup();
@@ -166,7 +166,6 @@ function VerifyEmailWithOtpModal({ resolve }: { resolve: (verifiedEmail: string 
             dialogWidth="max-w-md"
             isTour={false}
             dialogId="otp-verification-dialog"
-            className="rounded-xl bg-white shadow-xl dark:bg-gray-900"
         >
             <div className="space-y-4 p-6 text-center">
                 {step === 'email' ? (
@@ -174,7 +173,7 @@ function VerifyEmailWithOtpModal({ resolve }: { resolve: (verifiedEmail: string 
                         <div className="w-full text-left">
                             <label
                                 htmlFor="email-input"
-                                className="mb-1 block font-medium text-gray-700 dark:text-white"
+                                className="mb-1 block text-body font-medium text-neutral-800"
                             >
                                 Email
                             </label>
@@ -188,24 +187,24 @@ function VerifyEmailWithOtpModal({ resolve }: { resolve: (verifiedEmail: string 
                                 required
                                 autoFocus
                                 disabled={loading}
-                                className="w-full rounded border border-gray-300 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+                                className="h-10 w-full rounded-md border border-neutral-300 bg-white px-3 text-body text-neutral-900"
                             />
                         </div>
                         <div>
-                            <button
+                            <MyButton
                                 onClick={sendOtp}
                                 disabled={loading || !localEmail}
-                                className="h-10 min-w-20 self-end whitespace-nowrap rounded bg-primary-500 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-primary-400 active:bg-primary-400 disabled:cursor-not-allowed disabled:bg-primary-300"
+                                buttonType="primary"
+                                scale="large"
+                                className="whitespace-nowrap"
                             >
                                 {loading ? 'Sending...' : 'Send OTP'}
-                            </button>
+                            </MyButton>
                         </div>
                     </div>
                 ) : (
                     <>
-                        <h2 className="text-xl font-semibold text-gray-800 dark:text-white">
-                            Enter OTP
-                        </h2>
+                        <h2 className="text-h3 text-neutral-900">Enter OTP</h2>
                         <div className="flex justify-center gap-2">
                             {otpArr.map((val, idx) => (
                                 <input
@@ -217,16 +216,16 @@ function VerifyEmailWithOtpModal({ resolve }: { resolve: (verifiedEmail: string 
                                     onChange={(e) => handleOtpChange(e.target.value, idx)}
                                     onKeyDown={(e) => handleKeyDown(e, idx)}
                                     onPaste={handlePaste}
-                                    className="h-12 w-10 rounded border border-gray-300 bg-white text-center text-xl text-black dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+                                    className="h-12 w-10 rounded-md border border-neutral-300 bg-white text-center text-h3 text-neutral-900"
                                 />
                             ))}
                         </div>
-                        <div className="text-sm text-gray-500 dark:text-gray-400">
+                        <div className="text-body text-neutral-600">
                             {countdown > 0 ? (
                                 `Resend OTP in ${countdown}s`
                             ) : (
                                 <button
-                                    className="text-blue-500 underline"
+                                    className="font-medium text-primary-700 hover:underline"
                                     onClick={sendOtp}
                                     disabled={loading}
                                 >

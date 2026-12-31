@@ -4,8 +4,7 @@
  * for that wording. The parent owns the text and saves it with the rest of the setting.
  */
 import { useTranslation } from 'react-i18next';
-import { ChatText, WhatsappLogo, Warning } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { WhatsappLogo, Warning } from '@phosphor-icons/react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -17,6 +16,7 @@ import {
     type FeeReminderMessagesResponse,
 } from './fee-reminder-wording';
 import { MessageField, PlaceholderList as SharedPlaceholderList, WhatsAppTemplateCard } from '../message-wording/WordingParts';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface StateProps {
     isLoading: boolean;
@@ -69,15 +69,11 @@ interface WordingProps extends StateProps {
 export function FeeReminderWording({ data, wording, onChange, ...state }: WordingProps) {
     const { t } = useTranslation('settingsPaymentReminders');
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <ChatText className="size-5 text-primary-500" />
-                    {t('wording.title')}
-                </CardTitle>
-                <CardDescription>{t('wording.description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+        <SectionCard
+            title={t('wording.title')}
+            description={t('wording.description')}
+            bodyClassName="space-y-4"
+        >
                 <LoadState {...state} />
                 {data && (
                     <>
@@ -120,8 +116,7 @@ export function FeeReminderWording({ data, wording, onChange, ...state }: Wordin
                         </Accordion>
                     </>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }
 
@@ -145,15 +140,12 @@ export function FeeReminderWhatsAppTemplates({ data, unsaved, ...state }: Templa
     const done = t('whatsapp.copied');
     const failed = t('whatsapp.copyFailed');
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <WhatsappLogo className="size-5 text-success-600" />
-                    {t('whatsapp.title')}
-                </CardTitle>
-                <CardDescription>{t('whatsapp.description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+        <SectionCard
+            title={<><WhatsappLogo className="size-5 text-success-600" />
+                {t('whatsapp.title')}</>}
+            description={t('whatsapp.description')}
+            bodyClassName="space-y-4"
+        >
                 <ul className="list-disc space-y-1 pl-5 text-body text-neutral-700">
                     <li>{t('whatsapp.stepRegister')}</li>
                     <li>{t('whatsapp.stepExactName')}</li>
@@ -195,7 +187,6 @@ export function FeeReminderWhatsAppTemplates({ data, unsaved, ...state }: Templa
                         })}
                     </div>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }

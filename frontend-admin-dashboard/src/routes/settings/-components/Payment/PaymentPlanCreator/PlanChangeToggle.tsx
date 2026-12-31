@@ -54,11 +54,9 @@ export const PlanChangeToggle: React.FC<PlanChangeToggleProps> = ({
                     onCheckedChange={onPlanChangeAllowedChange}
                 />
             </div>
-            <div className="rounded-md bg-info-50 p-2">
-                <p className="text-xs text-info-700">
-                    {planChangeAllowed ? t('message.on', { learners: learnerTerm }) : t('message.off')}
-                </p>
-            </div>
+            <p className="text-caption text-neutral-600">
+                {planChangeAllowed ? t('message.on', { learners: learnerTerm }) : t('message.off')}
+            </p>
         </div>
     );
 };

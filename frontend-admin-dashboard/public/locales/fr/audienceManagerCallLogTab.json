@@ -62,7 +62,8 @@
             "scoresTooltip": "Note de l'appelant · note du résultat · sentiment du lead (Call Intelligence)",
             "update": "Mise à jour",
             "actions": "Actions pendant l'appel",
-            "actionsTooltip": "Envois WhatsApp, rappels et transferts effectués par l'agent"
+            "actionsTooltip": "Envois WhatsApp, rappels et transferts effectués par l'agent",
+            "call": "Appel"
         },
         "openLeadProfile": "Ouvrir le profil du prospect",
         "viewLead": "Voir le prospect",
@@ -130,8 +131,8 @@
         "pickInstitute": "Choisissez un établissement pour voir le journal des appels."
     },
     "deployPending": {
-        "title": "Le tableau de bord des appels n'est pas encore disponible sur ce serveur",
-        "description": "Les points de terminaison du tableau de bord de téléphonie n'ont pas encore été déployés dans cet environnement. Revenez après la prochaine publication du backend."
+        "title": "Le tableau de bord des appels n’est pas encore disponible",
+        "description": "Il n’est pas encore activé pour votre établissement. Revenez plus tard."
     },
     "error": {
         "loadFailed": "Impossible de charger le journal des appels."
@@ -194,5 +195,8 @@
     },
     "bulkDispositionDialog": {
         "heading": "Définir la disposition de {{count}} appels"
-    }
+    },
+    "count_one": "{{formatted}} appel",
+    "count_other": "{{formatted}} appels",
+    "count_many": "{{formatted}} appels"
 }

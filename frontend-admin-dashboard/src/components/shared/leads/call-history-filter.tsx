@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Minus, Phone, Plus } from '@phosphor-icons/react';
+import { Minus, Plus } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -85,8 +85,7 @@ export function CallHistoryFilter({
                 value={value || CALL_HISTORY_ANY}
                 onValueChange={(v) => onValueChange(v === CALL_HISTORY_ANY ? '' : v)}
             >
-                <SelectTrigger className="h-10 w-44">
-                    <Phone className="mr-1.5 size-4 shrink-0 text-neutral-400" />
+                <SelectTrigger className="h-9 w-auto gap-2">
                     <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -103,7 +102,7 @@ export function CallHistoryFilter({
                 </SelectContent>
             </Select>
             {showStepper && (
-                <div className="flex h-10 items-center gap-0.5 rounded-md border border-primary-300 bg-primary-50 px-1">
+                <div className="flex h-9 items-center gap-0.5 rounded-md border border-primary-300 bg-primary-50 px-1">
                     <Button
                         type="button"
                         variant="ghost"

@@ -3,7 +3,8 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { Helmet } from 'react-helmet';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, Sparkles, ArrowLeft, Image, Video, Clock } from 'lucide-react';
+import { CircleNotch, ArrowLeft, Image, Video, Clock } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { motion } from 'framer-motion';
 import { MyButton } from '@/components/design-system/button';
 import {
@@ -86,7 +87,7 @@ function RouteComponent() {
                 <meta name="description" content={t('pageDescription')} />
             </Helmet>
 
-            <div className="min-h-screen bg-gradient-to-b from-indigo-50 via-white to-purple-50 flex items-center justify-center">
+            <div className="min-h-screen bg-background flex items-center justify-center">
                 <div className="text-center px-4">
                     <motion.div
                         initial={{ opacity: 0, scale: 0.9 }}
@@ -104,8 +105,8 @@ function RouteComponent() {
                                 }}
                                 className="relative"
                             >
-                                <div className="w-24 h-24 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg">
-                                    <Sparkles className="h-12 w-12 text-white" />
+                                <div className="w-24 h-24 rounded-full bg-primary-500 flex items-center justify-center shadow-lg">
+                                    <AiMark className="h-12 w-12 text-primary-foreground" />
                                 </div>
                                 <motion.div
                                     animate={{ rotate: -360 }}
@@ -114,7 +115,7 @@ function RouteComponent() {
                                         repeat: Infinity,
                                         ease: 'linear',
                                     }}
-                                    className="absolute inset-0 border-4 border-transparent border-t-indigo-300 border-r-purple-300 rounded-full"
+                                    className="absolute inset-0 border-4 border-transparent border-t-neutral-200 border-r-neutral-200 rounded-full"
                                 />
                             </motion.div>
                         </div>
@@ -123,7 +124,7 @@ function RouteComponent() {
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.6, delay: 0.2 }}
-                            className="text-4xl md:text-5xl font-bold text-neutral-900 mb-4"
+                            className="text-4xl md:text-5xl font-semibold text-neutral-900 mb-4"
                         >
                             {t('heading')}
                         </motion.h1>
@@ -136,11 +137,11 @@ function RouteComponent() {
                         >
                             <p className="font-semibold">{t('generatingSubtitle')}</p>
                             <div className="flex items-center justify-center gap-6 mt-4">
-                                <div className="flex items-center gap-2 text-indigo-600">
+                                <div className="flex items-center gap-2 text-primary-600">
                                     <Image className="h-5 w-5" />
                                     <span className="text-lg">{t('images')}</span>
                                 </div>
-                                <div className="flex items-center gap-2 text-purple-600">
+                                <div className="flex items-center gap-2 text-primary-600">
                                     <Video className="h-5 w-5" />
                                     <span className="text-lg">{t('videos')}</span>
                                 </div>
@@ -153,8 +154,8 @@ function RouteComponent() {
                             transition={{ duration: 0.6, delay: 0.6 }}
                             className="flex flex-col items-center justify-center gap-3 mb-6"
                         >
-                            <div className="flex items-center justify-center gap-2 text-indigo-600">
-                                <Loader2 className="h-6 w-6 animate-spin" />
+                            <div className="flex items-center justify-center gap-2 text-primary-600">
+                                <CircleNotch className="h-6 w-6 animate-spin" />
                                 <span className="text-sm font-medium">{t('processingStatus')}</span>
                             </div>
 
@@ -163,10 +164,10 @@ function RouteComponent() {
                                 initial={{ opacity: 0, scale: 0.9 }}
                                 animate={{ opacity: 1, scale: 1 }}
                                 transition={{ duration: 0.4, delay: 0.8 }}
-                                className="flex items-center gap-2 bg-indigo-50 border border-indigo-200 rounded-lg px-4 py-2 mt-2"
+                                className="flex items-center gap-2 bg-neutral-50 border border-neutral-200 rounded-lg px-4 py-2 mt-2"
                             >
-                                <Clock className="h-4 w-4 text-indigo-600" />
-                                <span className="text-sm font-medium text-indigo-900">
+                                <Clock className="h-4 w-4 text-neutral-500" />
+                                <span className="text-sm font-medium text-neutral-700">
                                     {t('estimatedTimeRemaining')}{' '}
                                     {minutesRemaining > 0
                                         ? t('minutesShort', { count: minutesRemaining }) + ' '
@@ -196,7 +197,7 @@ function RouteComponent() {
                         {[0, 1, 2].map((index) => (
                             <motion.div
                                 key={index}
-                                className="w-3 h-3 rounded-full bg-indigo-500"
+                                className="w-3 h-3 rounded-full bg-primary-500"
                                 animate={{
                                     scale: [1, 1.2, 1],
                                     opacity: [0.5, 1, 0.5],

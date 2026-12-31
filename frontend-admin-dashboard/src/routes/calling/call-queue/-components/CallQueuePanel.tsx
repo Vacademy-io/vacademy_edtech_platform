@@ -19,15 +19,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
     ArrowsClockwise,
     HourglassMedium,
-    Info,
-    ListNumbers,
     Pause,
     PauseCircle,
     PhoneCall,
     Play,
     Prohibit,
     Timer,
-    UsersThree,
 } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
@@ -64,6 +61,10 @@ import {
     type QueueStatus,
     type QueueSummary,
 } from '../-services/ai-call-queue-service';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Segmented } from '@/components/design-system/segmented';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { formatDateTime, formatTime, formatDate } from '@/lib/formatters';
 
 /** Poll cadence. The drainer ticks every 2s server-side; this is a human-facing view. */
 const REFETCH_MS = 10_000;
@@ -243,38 +244,26 @@ export default function CallQueuePanel({ instituteId }: { instituteId: string })
                         disable={togglePause.isPending}
                         onClick={() => togglePause.mutate(false)}
                     >
-                        <Play size={12} className="mr-1" />
+                        <Play size={12} />
                         Resume queue
                     </MyButton>
                 </div>
             )}
 
             <div className="flex flex-wrap items-center gap-2">
-                <div className="flex flex-wrap items-center gap-1 rounded-lg border border-neutral-200 bg-white p-1">
-                    {STATUS_FILTERS.map((f) => (
-                        <button
-                            key={f.key}
-                            type="button"
-                            onClick={() => {
-                                setStatus(f.key);
-                                setPage(0);
-                            }}
-                            className={cn(
-                                'rounded-md px-2.5 py-1 text-caption font-medium transition-colors',
-                                status === f.key
-                                    ? 'bg-primary-500 text-white'
-                                    : 'text-neutral-600 hover:bg-neutral-50'
-                            )}
-                        >
-                            {f.label}
-                            {queueCount(f.key) !== undefined && (
-                                <span className="ml-1.5 tabular-nums opacity-80">
-                                    {queueCount(f.key)}
-                                </span>
-                            )}
-                        </button>
-                    ))}
-                </div>
+                <Segmented
+                    size="small"
+                    value={status}
+                    onChange={(value) => {
+                        setStatus(value);
+                        setPage(0);
+                    }}
+                    options={STATUS_FILTERS.map((f) => ({ value: f.key, label: <>{f.label}{queueCount(f.key) !== undefined && (
+                        <span className="ms-1.5 tabular-nums opacity-80">
+                            {queueCount(f.key)}
+                        </span>
+                    )}</> }))}
+                />
                 {/* Campaign filter. Without it a hundred-lead run is a hundred rows you
                     scan by eye, and there is no way back to the run whose progress
                     dialog you closed. */}
@@ -380,28 +369,20 @@ export default function CallQueuePanel({ instituteId }: { instituteId: string })
                                 ))
                             ) : rows.length === 0 ? (
                                 <TableRow>
-                                    <TableCell colSpan={7} className="py-12">
-                                        <div className="flex flex-col items-center gap-2 text-center">
-                                            <ListNumbers
-                                                size={32}
-                                                weight="duotone"
-                                                className="text-neutral-300"
-                                            />
-                                            <p className="text-body font-medium text-neutral-600">
-                                                {status === 'ACTIVE'
-                                                    ? 'Nothing in the queue — no AI calls are waiting or in progress.'
+                                    <TableCell colSpan={7}>
+                                        <EmptyState
+                                            compact
+                                            title={
+                                                status === 'ACTIVE'
+                                                    ? 'Nothing in the queue'
                                                     : status === 'QUEUED'
-                                                      ? 'Nothing is waiting — AI calls are going out as they are requested.'
+                                                      ? 'No call is waiting'
                                                       : status === 'LIVE'
-                                                        ? 'No AI calls are on a call right now.'
-                                                        : 'No calls in this state.'}
-                                            </p>
-                                            <p className="max-w-md text-caption text-neutral-500">
-                                                Calls enter the queue from a bulk AI call, a
-                                                workflow AI-call step, or a manual AI call when
-                                                every line is busy.
-                                            </p>
-                                        </div>
+                                                        ? 'No AI call is running right now'
+                                                        : 'No calls in this state'
+                                            }
+                                            description="Calls come here from a bulk AI call, a workflow, or a single AI call when every line is busy."
+                                        />
                                     </TableCell>
                                 </TableRow>
                             ) : (
@@ -446,14 +427,11 @@ export default function CallQueuePanel({ instituteId }: { instituteId: string })
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                 {/* The runs this page already loads for the source filter, as a list
                     you can jump back into. */}
-                <Card className="rounded-xl border-neutral-200 p-4 shadow-sm lg:col-span-2">
-                    <div className="mb-3 flex items-center gap-2">
-                        <UsersThree size={16} className="text-neutral-500" />
-                        <h3 className="text-subtitle font-semibold text-neutral-800">
-                            Campaign runs
-                        </h3>
-                        <span className="text-caption text-neutral-500">· latest bulk runs</span>
-                    </div>
+                <SectionCard
+                    title={<>Campaign runs
+                        <span className="text-caption text-neutral-500">· latest bulk runs</span></>}
+                    className="lg:col-span-2"
+                >
                     {runs.isLoading ? (
                         <div className="flex flex-col gap-2">
                             <Skeleton className="h-10 w-full" />
@@ -478,7 +456,7 @@ export default function CallQueuePanel({ instituteId }: { instituteId: string })
                                         <p className="text-caption text-neutral-500">
                                             {r.total} call{r.total === 1 ? '' : 's'} queued
                                             {r.startedAt
-                                                ? ` · started ${new Date(r.startedAt).toLocaleString()}`
+                                                ? ` · started ${formatDateTime(r.startedAt)}`
                                                 : ''}
                                         </p>
                                         {r.scheduledFor && (
@@ -501,15 +479,11 @@ export default function CallQueuePanel({ instituteId }: { instituteId: string })
                             ))}
                         </div>
                     )}
-                </Card>
+                </SectionCard>
 
-                <Card className="rounded-xl border-neutral-200 p-4 shadow-sm">
-                    <div className="mb-3 flex items-center gap-2">
-                        <Info size={16} className="text-neutral-500" />
-                        <h3 className="text-subtitle font-semibold text-neutral-800">
-                            How the queue works
-                        </h3>
-                    </div>
+                <SectionCard
+                    title="How the queue works"
+                >
                     <ul className="flex list-disc flex-col gap-1.5 pl-4 text-caption text-neutral-600">
                         <li>
                             <span className="font-semibold">Only AI calls</span> queue. A
@@ -526,7 +500,7 @@ export default function CallQueuePanel({ instituteId }: { instituteId: string })
                         </li>
                         <li>Calls outside the calling shift wait until the next shift.</li>
                     </ul>
-                </Card>
+                </SectionCard>
             </div>
         </div>
     );
@@ -627,12 +601,12 @@ function QueueRow({
 
 function StatusBadge({ status }: { status: QueueStatus }) {
     const tone: Record<QueueStatus, string> = {
-        QUEUED: 'bg-primary-50 text-primary-600',
-        DISPATCHING: 'bg-primary-50 text-primary-600',
-        DIALED: 'bg-success-50 text-success-600',
-        FAILED: 'bg-danger-50 text-danger-600',
+        QUEUED: 'bg-primary-50 text-primary-700',
+        DISPATCHING: 'bg-primary-50 text-primary-700',
+        DIALED: 'bg-success-50 text-success-700',
+        FAILED: 'bg-danger-50 text-danger-700',
         EXPIRED: 'bg-warning-50 text-warning-700',
-        CANCELLED: 'bg-neutral-100 text-neutral-600',
+        CANCELLED: 'bg-neutral-100 text-neutral-700',
     };
     const label: Record<QueueStatus, string> = {
         QUEUED: 'Waiting',
@@ -728,12 +702,12 @@ function scheduledCallbackTime(item: QueueItem): Date | null {
 
 /** "Today, 3:00 pm", "Tomorrow, 10:30 am", or "Tue 22 Dec, 3:58 pm", in the viewer's time. */
 function formatWhen(at: Date): string {
-    const time = at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    const time = formatTime(at);
     const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
     const days = Math.round((startOfDay(at) - startOfDay(new Date())) / 86_400_000);
     if (days === 0) return `Today, ${time}`;
     if (days === 1) return `Tomorrow, ${time}`;
-    const date = at.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    const date = formatDate(at, { weekday: 'short', year: undefined });
     return `${date}, ${time}`;
 }
 

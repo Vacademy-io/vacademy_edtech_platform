@@ -138,9 +138,7 @@ export function ApplicationDialog({
             <div className="flex flex-col gap-5 p-6">
                 {!application && !person && (
                     <div className="flex min-w-0 flex-col gap-2">
-                        <Label className="text-body font-medium text-neutral-700">
-                            {t('dialog.who')}
-                        </Label>
+                        <Label>{t('dialog.who')}</Label>
                         <AsyncSearchableSelect
                             value={who?.value ?? ''}
                             selectedLabel={who?.label}

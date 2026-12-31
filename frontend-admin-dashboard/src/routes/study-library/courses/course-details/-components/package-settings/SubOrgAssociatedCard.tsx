@@ -2,13 +2,13 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { Buildings, CircleNotch } from '@phosphor-icons/react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { CircleNotch } from '@phosphor-icons/react';
 import { Switch } from '@/components/ui/switch';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { BASE_URL } from '@/constants/urls';
 import { fetchCourseBatches } from '@/routes/admin-package-management/-services/package-service';
 import type { PackageSessionDTO } from '@/routes/admin-package-management/-types/package-types';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface SubOrgAssociatedCardProps {
     packageId: string;
@@ -58,34 +58,25 @@ export const SubOrgAssociatedCard: React.FC<SubOrgAssociatedCardProps> = ({ pack
     });
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <Buildings className="size-5 text-primary-500" weight="fill" />
-                    {t('cardTitle')}
-                </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                {isLoading ? (
-                    <div className="flex items-center justify-center py-8 text-neutral-500">
-                        <CircleNotch className="mr-2 size-5 animate-spin" /> {t('loading')}
+        <SectionCard title={t('cardTitle')} bodyClassName="space-y-4">
+            {isLoading ? (
+                <div className="flex items-center justify-center py-8 text-neutral-500">
+                    <CircleNotch className="me-2 size-5 animate-spin" /> {t('loading')}
+                </div>
+            ) : (
+                <div className="flex items-center justify-between gap-4 rounded-lg border p-4">
+                    <div className="space-y-0.5">
+                        <p className="text-sm font-semibold text-neutral-800">{t('fieldLabel')}</p>
+                        <p className="text-sm text-neutral-500">{t('description')}</p>
                     </div>
-                ) : (
-                    <div className="flex items-center justify-between gap-4 rounded-lg border p-4">
-                        <div className="space-y-0.5">
-                            <p className="text-sm font-semibold text-neutral-800">
-                                {t('fieldLabel')}
-                            </p>
-                            <p className="text-sm text-neutral-500">{t('description')}</p>
-                        </div>
-                        <Switch
-                            checked={enabled}
-                            disabled={mutation.isPending || packageSessionIds.length === 0}
-                            onCheckedChange={(next) => mutation.mutate(next)}
-                        />
-                    </div>
-                )}
-            </CardContent>
-        </Card>
+                    <Switch
+                        aria-label={t('fieldLabel')}
+                        checked={enabled}
+                        disabled={mutation.isPending || packageSessionIds.length === 0}
+                        onCheckedChange={(next) => mutation.mutate(next)}
+                    />
+                </div>
+            )}
+        </SectionCard>
     );
 };

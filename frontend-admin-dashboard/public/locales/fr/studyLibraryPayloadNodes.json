@@ -1,7 +1,7 @@
 {
     "flashcard": {
-        "front": "RECTO",
-        "back": "VERSO"
+        "front": "Recto",
+        "back": "Verso"
     },
     "quiz": {
         "label": "QUIZ"

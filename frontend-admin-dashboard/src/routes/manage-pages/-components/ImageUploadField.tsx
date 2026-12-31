@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { UploadSimple as Upload, CircleNotch as Loader2, Image as ImageIcon, Sparkle } from '@phosphor-icons/react';
+import { UploadSimple as Upload, CircleNotch as Loader2, Image as ImageIcon } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { useFileUpload } from '@/hooks/use-file-upload';
 import { getPublicUrl } from '@/services/upload_file';
 import { getUserId } from '@/utils/userDetails';
@@ -259,7 +260,7 @@ export const ImageUploadField = ({
             ))}
 
             {!value && (
-                <div className="flex h-16 w-full items-center justify-center rounded border border-dashed border-gray-300 bg-gray-50 text-gray-400">
+                <div className="flex h-16 w-full items-center justify-center rounded-lg border border-dashed border-neutral-300 bg-gray-50 text-gray-400">
                     <ImageIcon className="size-5" />
                 </div>
             )}
@@ -312,7 +313,7 @@ export const ImageUploadField = ({
                     onClick={() => setLibraryOpen(true)}
                     title="Pick an image you already uploaded"
                 >
-                    <ImageIcon className="mr-2 size-4" />
+                    <ImageIcon className="size-4" />
                     Library
                 </Button>
                 )}
@@ -324,7 +325,7 @@ export const ImageUploadField = ({
                         className="flex-1 text-primary-500"
                         onClick={() => setAiOpen((o) => !o)}
                     >
-                        <Sparkle className="mr-2 size-4" weight="duotone" />
+                        <AiMark className="size-4" />
                         Generate with AI
                     </Button>
                 )}
@@ -381,7 +382,7 @@ export const ImageUploadField = ({
                         autoFocus
                     />
                     <Button type="button" size="sm" className="w-full" onClick={handleGenerate} disabled={!aiPrompt.trim() || aiBusy}>
-                        {aiBusy ? <><Loader2 className="mr-2 size-4 animate-spin" /> Generating…</> : <><Sparkle className="mr-2 size-4" /> Generate</>}
+                        {aiBusy ? <><Loader2 className="me-2 size-4 animate-spin" /> Generating…</> : <><AiMark className="me-2 size-4" /> Generate</>}
                     </Button>
                 </div>
             )}

@@ -1,6 +1,6 @@
 {
     "header": {
-        "title": "ऑडियो से प्रश्न बनाएं",
+        "title": "रिकॉर्डिंग से प्रश्न",
         "subtitle": "एक रिकॉर्डिंग डालें। हम इसे लिपिबद्ध करेंगे, फिर पूछेंगे कि आपको किस तरह के प्रश्न चाहिए।"
     },
     "sections": {
@@ -62,7 +62,6 @@
     "actions": {
         "draftQuestions": "मेरे प्रश्न तैयार करें"
     },
-    "taskListHeading": "Vsmart Audio",
     "recentDrafts": {
         "title": "आपके हाल के मसौदे",
         "fallbackLabel": "ऑडियो-आधारित मसौदा",

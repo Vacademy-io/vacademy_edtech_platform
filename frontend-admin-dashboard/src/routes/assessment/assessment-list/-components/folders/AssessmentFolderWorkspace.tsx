@@ -583,7 +583,7 @@ export const AssessmentFolderWorkspace = ({
                             type="button"
                             buttonType="primary"
                             scale="medium"
-                            className="bg-danger-600 hover:bg-danger-500"
+                            className="bg-danger-600 text-white hover:bg-danger-500"
                             disable={deleting}
                             onClick={confirmDelete}
                         >

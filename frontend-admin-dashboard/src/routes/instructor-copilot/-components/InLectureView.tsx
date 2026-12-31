@@ -28,8 +28,8 @@ export function InLectureView({ onBack, onRecord, onUpload }: InLectureViewProps
             title: t('actions.upload.title'),
             description: t('actions.upload.description'),
             icon: UploadSimple,
-            color: 'text-blue-500',
-            bgColor: 'bg-blue-50 dark:bg-blue-900/20',
+            color: 'text-primary-600',
+            bgColor: 'bg-info-50',
             onClick: onUpload
         },
         {
@@ -51,7 +51,7 @@ export function InLectureView({ onBack, onRecord, onUpload }: InLectureViewProps
                     {t('backButton')}
                 </Button>
                 <div>
-                    <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{t('heading')}</h2>
+                    <h2 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">{t('heading')}</h2>
                     <p className="text-sm text-slate-500">{t('subtitle')}</p>
                 </div>
             </div>
@@ -59,7 +59,7 @@ export function InLectureView({ onBack, onRecord, onUpload }: InLectureViewProps
             <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
                 {actions.map((action) => {
                     const CardComponent = (
-                        <Card className="h-full cursor-pointer transition-all hover:border-primary-500 hover:shadow-md">
+                        <Card className="h-full cursor-pointer transition-colors hover:border-primary-500">
                             <CardHeader>
                                 <div className={`mb-4 flex size-12 items-center justify-center rounded-lg ${action.bgColor}`}>
                                     <action.icon size={24} className={action.color} />

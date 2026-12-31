@@ -13,7 +13,8 @@ import {
     getTerminology,
     getTerminologyPlural,
 } from '@/components/common/layout-container/sidebar/utils';
-import { BookOpen, Plus, PlusCircle } from '@phosphor-icons/react';
+import { BookOpen, Plus } from '@phosphor-icons/react';
+import { MyButton } from '@/components/design-system/button';
 import { getPublicUrls } from '@/services/upload_file';
 
 /** fileId → signed url, shared across openings of the dialog. */
@@ -102,23 +103,20 @@ export const CreateCourseStep = () => {
     const creationType = form.watch('courseCreationType');
 
     const createCourseTrigger = (
-        <button
-            type="button"
-            className="flex h-10 items-center gap-2 rounded-lg border border-primary-100 bg-primary-50 px-4 text-body font-semibold text-primary-500 transition-colors hover:bg-primary-100"
-        >
-            <PlusCircle size={18} />
+        <MyButton type="button" buttonType="secondary" scale="medium" className="shrink-0">
+            <Plus size={16} />
             {t('createNewButton', { course: courseTerm })}
-        </button>
+        </MyButton>
     );
 
     return (
         <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="flex flex-col gap-1">
-                    <p className="text-title font-semibold text-neutral-800">
+                    <h3 className="text-title text-neutral-900">
                         {t('title', { course: courseTerm })}
-                    </p>
-                    <p className="text-body text-neutral-500">
+                    </h3>
+                    <p className="text-body text-neutral-600">
                         {t('subtitle', { course: courseLower })}
                     </p>
                 </div>
@@ -132,7 +130,7 @@ export const CreateCourseStep = () => {
                     <FormItem>
                         <FormControl>
                             <RadioGroup
-                                className="grid gap-4 md:grid-cols-2"
+                                className="grid gap-3 sm:grid-cols-2"
                                 onValueChange={(value) => {
                                     field.onChange(value);
                                     form.setValue('selectedCourse', null); // Reset dependent field
@@ -144,8 +142,7 @@ export const CreateCourseStep = () => {
                                     value="existing"
                                     selected={field.value === 'existing'}
                                     disabled={courseList.length === 0}
-                                    icon={<BookOpen size={22} />}
-                                    iconClassName="bg-primary-50 text-primary-500"
+                                    icon={BookOpen}
                                     title={t('selectExisting', { course: courseLower })}
                                     description={t('selectExistingHint', {
                                         courses: getTerminologyPlural(
@@ -158,8 +155,7 @@ export const CreateCourseStep = () => {
                                     id="new-course"
                                     value="new"
                                     selected={field.value === 'new'}
-                                    icon={<Plus size={22} />}
-                                    iconClassName="bg-success-50 text-success-600"
+                                    icon={Plus}
                                     title={t('createNew', { course: courseLower })}
                                     description={t('createNewHint', {
                                         course: courseLower,
@@ -180,8 +176,9 @@ export const CreateCourseStep = () => {
                     rules={{ required: t('validation.selectCourse') }}
                     render={({ field }) => (
                         <FormItem className="flex flex-col gap-1.5">
-                            <FormLabel className="text-subtitle font-semibold text-neutral-700">
-                                {courseTerm} <span className="text-danger-500">*</span>
+                            <FormLabel>
+                                {courseTerm}
+                                <span className="ms-0.5 text-danger-600">*</span>
                             </FormLabel>
                             <FormControl>
                                 <BatchItemSelect
@@ -205,9 +202,7 @@ export const CreateCourseStep = () => {
                                                 className="size-10 shrink-0 rounded-md object-cover"
                                             />
                                         ) : (
-                                            <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                                                <BookOpen size={18} />
-                                            </span>
+                                            <BookOpen className="size-5 shrink-0 text-neutral-500" />
                                         );
                                     }}
                                     renderMeta={(course) =>
@@ -229,7 +224,7 @@ export const CreateCourseStep = () => {
             )}
 
             {creationType === 'new' && (
-                <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 px-4 py-6 text-center">
+                <div className="flex flex-col items-center gap-3 px-4 py-6 text-center text-body text-neutral-600">
                     <p className="max-w-md text-body text-neutral-600">
                         {t('newCourseHint', {
                             course: courseLower,

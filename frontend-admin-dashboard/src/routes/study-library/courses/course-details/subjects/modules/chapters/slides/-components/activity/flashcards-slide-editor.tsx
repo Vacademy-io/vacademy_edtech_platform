@@ -3,7 +3,6 @@ import { useForm, useWatch, type Control } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useTranslation } from 'react-i18next';
-import { Cards } from '@phosphor-icons/react';
 import { FlashcardsEditor } from '@/routes/engagement/-components/flashcards/FlashcardsEditor';
 import { FlashcardPreview } from '@/routes/engagement/-components/flashcards/FlashcardPreview';
 import {
@@ -71,8 +70,8 @@ export function FlashcardsSlideEditor({
     return (
         <div className="mx-auto w-full max-w-5xl space-y-4 p-4 sm:p-6">
             <header className="space-y-1">
-                <h2 className="flex items-center gap-2 text-subtitle font-semibold text-neutral-900">
-                    <Cards size={20} aria-hidden /> {t('flashcards.title')}
+                <h2 className="flex items-center gap-2 text-title text-neutral-900">
+                    {t('flashcards.title')}
                 </h2>
                 <p className="text-body text-neutral-600">{t('flashcards.hint')}</p>
                 {filled === 0 && (

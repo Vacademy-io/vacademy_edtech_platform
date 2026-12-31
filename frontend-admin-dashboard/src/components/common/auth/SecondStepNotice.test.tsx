@@ -39,6 +39,7 @@ vi.mock('@/services/student-list-section/getAdminDetails', () => ({
 vi.mock('@/utils/userDetails', () => ({ getUserId: () => 'user-1' }));
 
 import { SECOND_STEP_NOTICE_TEXT as TEXT, SecondStepNotice } from './SecondStepNotice';
+import { formatDate } from '@/lib/formatters';
 
 const NOW = new Date('2026-12-24T10:00:00Z');
 const HOUR = 60 * 60 * 1000;
@@ -109,11 +110,7 @@ afterEach(() => {
 describe('sign-in notice', () => {
     it('sends a code, confirms it and goes away once closed', async () => {
         const { container } = await show();
-        const day = new Date('2026-12-31T12:00:00Z').toLocaleDateString(undefined, {
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
-        });
+        const day = formatDate('2026-12-31T12:00:00Z', { month: 'long' });
         expect(screen.getByRole('region', { name: TEXT.title })).toBeInTheDocument();
         expect(screen.getByText(TEXT.before(day, 'EMAIL', HINT))).toBeInTheDocument();
 
@@ -239,11 +236,7 @@ describe('sign-in notice', () => {
     it('warns when mail to the address does not go out', async () => {
         answer = { ...answer, email_takes_mail: false };
         const view = await show();
-        const day = new Date('2026-12-31T12:00:00Z').toLocaleDateString(undefined, {
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
-        });
+        const day = formatDate('2026-12-31T12:00:00Z', { month: 'long' });
         expect(screen.getByRole('region', { name: TEXT.title })).toBeInTheDocument();
         expect(screen.getByText(TEXT.refused(day, HINT))).toBeInTheDocument();
         expect(screen.getByText(/^Please correct it: open the profile menu/)).toBeInTheDocument();

@@ -1,9 +1,8 @@
+import { PageHeader } from '@/components/design-system/page-header';
 import { useEffect, useState } from 'react';
 import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft } from '@phosphor-icons/react';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
-import { MyButton } from '@/components/design-system/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { useHrRole } from '@/hooks/use-hr-role';
@@ -35,7 +34,7 @@ function EmployeeDetailPage() {
 
     const { setNavHeading } = useNavHeadingStore();
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('navHeading')}</h1>);
+        setNavHeading(t('navHeading'));
     }, [setNavHeading, t]);
 
     const { isHrAdmin, isHrStaff } = useHrRole();
@@ -53,7 +52,7 @@ function EmployeeDetailPage() {
 
     if (!isHrStaff) {
         return (
-            <div className="p-4 sm:p-6">
+            <div>
                 <HrNoAccessCard />
             </div>
         );
@@ -62,17 +61,7 @@ function EmployeeDetailPage() {
     const employee = employeeQuery.data;
 
     return (
-        <div className="flex flex-col gap-6 p-4 sm:p-6">
-            <MyButton
-                type="button"
-                buttonType="text"
-                scale="small"
-                className="w-fit"
-                onClick={() => navigate({ to: '/erp/people' })}
-            >
-                <ArrowLeft size={16} /> {t('backButton')}
-            </MyButton>
-
+        <div className="flex flex-col gap-6">
             {employeeQuery.isLoading ? (
                 <HrLoadingRows rows={4} />
             ) : employeeQuery.isError ? (
@@ -87,20 +76,15 @@ function EmployeeDetailPage() {
                 />
             ) : (
                 <>
-                    <div className="flex flex-wrap items-center gap-3">
-                        <h2 className="text-h2-semibold text-foreground">
-                            {employee.full_name || employee.employee_code || t('fallbackName')}
-                        </h2>
-                        <EmploymentStatusChip status={employee.employment_status} />
-                        {employee.employee_code && (
-                            <span className="text-body text-muted-foreground">
-                                {employee.employee_code}
-                            </span>
-                        )}
-                    </div>
+                    <PageHeader
+                        title={employee.full_name || employee.employee_code || t('fallbackName')}
+                        meta={<EmploymentStatusChip status={employee.employment_status} />}
+                        description={employee.full_name ? employee.employee_code : undefined}
+                        onBack={() => navigate({ to: '/erp/people' })}
+                    />
 
                     <Tabs value={tab} onValueChange={(value) => setTab(value as EmployeeDetailTab)}>
-                        <TabsList className="w-full justify-start overflow-x-auto sm:w-fit">
+                        <TabsList variant="line">
                             <TabsTrigger value="profile">{t('tabs.profile')}</TabsTrigger>
                             <TabsTrigger value="salary">{t('tabs.salary')}</TabsTrigger>
                             <TabsTrigger value="employment">{t('tabs.employment')}</TabsTrigger>

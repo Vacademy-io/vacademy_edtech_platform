@@ -30,41 +30,41 @@ import type { BulkIssue, CourseSection } from '../types';
 const SectionBadge = ({ section }: { section: CourseSection }) => {
     if (section.status === 'skipped') {
         return (
-            <span className="rounded-sm bg-neutral-100 px-2 py-0.5 text-caption text-neutral-500">
+            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                 Skipped
             </span>
         );
     }
     if (section.status === 'blocked') {
         return (
-            <span className="rounded-sm bg-danger-50 px-2 py-0.5 text-caption text-danger-700">
+            <span className="rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
                 Blocked
             </span>
         );
     }
     if (section.status === 'unmatched') {
         return (
-            <span className="rounded-sm bg-warning-50 px-2 py-0.5 text-caption text-warning-700">
+            <span className="rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                 No match found
             </span>
         );
     }
     if (section.status === 'error') {
         return (
-            <span className="rounded-sm bg-danger-50 px-2 py-0.5 text-caption text-danger-700">
+            <span className="rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
                 Error
             </span>
         );
     }
     if (section.status === 'needs-batch') {
         return (
-            <span className="rounded-sm bg-warning-50 px-2 py-0.5 text-caption text-warning-700">
+            <span className="rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                 Select a batch
             </span>
         );
     }
     return (
-        <span className="rounded-sm bg-success-50 px-2 py-0.5 text-caption text-success-700">
+        <span className="rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
             Matched{section.courseName ? `: ${section.courseName}` : ''}
         </span>
     );
@@ -170,7 +170,7 @@ export const CourseSectionCard = ({ section, callbacks }: CourseSectionCardProps
             )}
         >
             <div className="flex flex-wrap items-center gap-2 border-b border-neutral-100 px-4 py-3">
-                <Folder className="size-5 shrink-0 text-primary-400" weight="fill" />
+                <Folder className="size-5 shrink-0 text-primary-400" />
                 <span
                     className={cn(
                         'text-subtitle font-semibold text-neutral-700',
@@ -181,7 +181,7 @@ export const CourseSectionCard = ({ section, callbacks }: CourseSectionCardProps
                     {section.batchHint ? ` (${section.batchHint})` : ''}
                 </span>
                 <SectionBadge section={section} />
-                <span className="text-caption text-neutral-400">
+                <span className="text-caption text-neutral-500">
                     {section.fileCount} file{section.fileCount === 1 ? '' : 's'}
                 </span>
                 <div className="ml-auto flex flex-wrap items-center gap-2">

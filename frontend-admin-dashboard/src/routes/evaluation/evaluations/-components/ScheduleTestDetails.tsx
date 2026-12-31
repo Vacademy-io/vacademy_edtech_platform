@@ -57,7 +57,7 @@ const ScheduleTestDetails = ({
         >
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                    <h1 className="font-semibold">{scheduleTestContent.name}</h1>
+                    <h2 className="font-semibold">{scheduleTestContent.name}</h2>
                     <Badge
                         className={`rounded-md border border-neutral-300 ${
                             scheduleTestContent.assessment_visibility === 'PRIVATE'
@@ -120,9 +120,9 @@ const ScheduleTestDetails = ({
                                 </span>
                             </DialogTrigger>
                             <DialogContent className="p-0">
-                                <h1 className="rounded-t-lg bg-primary-50 p-4 font-semibold text-primary-500">
+                                <h2 className="rounded-t-lg border-b p-4 text-title text-neutral-900">
                                     {t('assessmentBatches')}
-                                </h1>
+                                </h2>
                                 <ul className="flex list-disc flex-col gap-4 pb-4 pl-8 pr-4">
                                     {batchIdsList.map((batchId, idx) => {
                                         if (idx === 0) return null;

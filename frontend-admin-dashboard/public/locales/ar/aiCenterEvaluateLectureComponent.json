@@ -1,8 +1,5 @@
 {
     "trigger": {
         "label": "تقييم المحاضرة"
-    },
-    "tasksList": {
-        "heading": "Vsmart Feedback"
     }
 }

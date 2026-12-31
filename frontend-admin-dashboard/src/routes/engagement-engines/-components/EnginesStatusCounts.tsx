@@ -51,5 +51,5 @@ export function EnginesStatusCounts({
                 onSelect: onSelect ? () => onSelect(x.s) : undefined,
             })),
     ];
-    return <QuickViews views={views} />;
+    return <QuickViews look="tabs" views={views} />;
 }

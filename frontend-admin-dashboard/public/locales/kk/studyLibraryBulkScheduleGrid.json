@@ -64,7 +64,7 @@
         "feedbackCompulsoryLabel": "Пікірді міндетті ету",
         "feedbackCompulsoryDescription": "Білім алушылар форманы өткізіп жібере алмайды — барлық міндетті сұраққа жауап беру керек.",
         "questionsLabel": "Сұрақтар",
-        "ratingSuffix": "⭐ бағалау",
+        "ratingSuffix": "бағалау",
         "textSuffix": "мәтін",
         "required": "Міндетті",
         "optional": "Міндетті емес",

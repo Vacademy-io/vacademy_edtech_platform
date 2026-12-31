@@ -1,6 +1,6 @@
 {
     "header": {
-        "title": "Coach de clases",
+        "title": "Revisar mi enseñanza",
         "subtitle": "Suba la grabación de una clase que impartió. Le daremos una revisión clara y constructiva."
     },
     "dropzone": {
@@ -38,6 +38,5 @@
         "title": "Sus revisiones recientes",
         "fallbackLabel": "Revisión de clase",
         "emptyHint": "Sus revisiones de clases aparecerán aquí. Suba una grabación arriba para obtener una."
-    },
-    "productName": "Vsmart Feedback"
+    }
 }

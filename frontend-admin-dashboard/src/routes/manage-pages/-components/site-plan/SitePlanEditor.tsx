@@ -26,13 +26,13 @@ export const SitePlanEditor = ({ component, pageId, updateComponent }: SitePlanE
     const field = (key: string) => (
         <div className="space-y-1" key={key}>
             <Label htmlFor={`sp-${key}`}>{t(`editor.${key}`)}</Label>
-            <Input id={`sp-${key}`} value={props[key] ?? ''} onChange={(e) => set(key, e.target.value)} />
+            <Input aria-label={t(`editor.${key}`)} id={`sp-${key}`} value={props[key] ?? ''} onChange={(e) => set(key, e.target.value)} />
         </div>
     );
     const toggle = (key: string, on: boolean) => (
         <div className="flex items-center justify-between gap-3" key={key}>
             <Label htmlFor={`sp-${key}`}>{t(`editor.${key}`)}</Label>
-            <Switch id={`sp-${key}`} checked={on} onCheckedChange={(v) => set(key, v)} />
+            <Switch aria-label={t(`editor.${key}`)} id={`sp-${key}`} checked={on} onCheckedChange={(v) => set(key, v)} />
         </div>
     );
     return (

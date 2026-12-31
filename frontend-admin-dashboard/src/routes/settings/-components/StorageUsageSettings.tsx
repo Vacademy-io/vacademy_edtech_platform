@@ -1,8 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { Database, CloudArrowDown, Info } from '@phosphor-icons/react';
+import { Info } from '@phosphor-icons/react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { getInstituteId } from '@/constants/helper';
@@ -13,6 +11,16 @@ import {
     type CategoryUsage,
     type InstituteStorageUsage,
 } from '../-services/storage-usage';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
+import { CHART, chartAxis, chartGrid, chartMargin, ChartTooltip } from '@/components/design-system/charts/chart-kit';
+import { BarRow } from '@/components/design-system/bar-row';
+import { ErrorState } from '@/components/design-system/empty-state';
+import { Meter } from '@/components/design-system/meter';
+import { Stat, StatStrip, StatStripSkeleton } from '@/components/design-system/stat-strip';
+import { formatDate } from '@/lib/formatters';
+
+const GB = 1024 ** 3;
 
 const CATEGORY_LABELS: Record<string, string> = {
     RECORDING: 'Live class recordings',
@@ -34,6 +42,9 @@ function formatBytes(bytes: number, locale: string): string {
     return `${value.toLocaleString(locale, { maximumFractionDigits: unit >= 3 ? 2 : 0 })} ${units[unit]}`;
 }
 
+const dayText = (date: string, locale: string) =>
+    formatDate(`${date}T00:00:00`, { year: undefined });
+
 function CategoryBreakdown({ rows, total, locale, countLabel }: {
     rows: CategoryUsage[];
     total: number;
@@ -41,26 +52,24 @@ function CategoryBreakdown({ rows, total, locale, countLabel }: {
     countLabel: string;
 }) {
     if (rows.length === 0) {
-        return <p className="text-sm text-muted-foreground">Nothing measured yet.</p>;
+        return <p className="text-body text-neutral-600">Nothing measured yet.</p>;
     }
     return (
-        <div className="flex flex-col gap-3">
+        <div className="-my-1.5 flex flex-col">
             {rows.map((row) => (
-                <div key={row.category} className="flex flex-col gap-1">
-                    <div className="flex items-baseline justify-between gap-2 text-sm">
-                        <span className="font-medium">{CATEGORY_LABELS[row.category] ?? row.category}</span>
-                        <span className="text-muted-foreground">
-                            {formatBytes(row.bytes, locale)} · {row.count.toLocaleString(locale)} {countLabel}
-                        </span>
-                    </div>
-                    <Progress value={total > 0 ? (row.bytes / total) * 100 : 0} />
-                </div>
+                <BarRow
+                    key={row.category}
+                    stacked
+                    label={CATEGORY_LABELS[row.category] ?? row.category}
+                    value={row.bytes}
+                    max={total}
+                    display={formatBytes(row.bytes, locale)}
+                    hint={`${row.count.toLocaleString(locale)} ${countLabel}`}
+                />
             ))}
         </div>
     );
 }
-
-const GB = 1024 ** 3;
 
 function formatMoney(amount: number, currency: string, locale: string): string {
     if (currency === 'CREDITS') {
@@ -92,22 +101,28 @@ function AllowanceMeter({ label, usedBytes, includedGb, extraBytes, charge, rate
     locale: string;
 }) {
     const usedGb = usedBytes / GB;
-    const pct = includedGb > 0 ? Math.min(100, (usedGb / includedGb) * 100) : usedBytes > 0 ? 100 : 0;
     const over = extraBytes > 0;
     return (
         <div className="flex flex-col gap-1.5">
-            <div className="flex items-baseline justify-between gap-2 text-sm">
-                <span className="font-medium">{label}</span>
-                <span className="text-muted-foreground">
-                    {formatBytes(usedBytes, locale)} of {formatGb(includedGb, locale)} included
+            <div className="flex items-baseline justify-between gap-2 text-body">
+                <span className="text-neutral-800">{label}</span>
+                <span className="text-neutral-600">
+                    <span className="font-semibold tabular-nums text-neutral-900">
+                        {formatBytes(usedBytes, locale)}
+                    </span>{' '}
+                    of {formatGb(includedGb, locale)} included
                 </span>
             </div>
-            <Progress value={pct} className={over ? '[&>div]:bg-danger-500' : undefined} />
-            <p className={cn('text-xs', over ? 'text-danger-600' : 'text-muted-foreground')}>
+            <Meter
+                value={over ? 1 : usedGb}
+                max={over ? 1 : includedGb}
+                tone={over ? 'danger' : 'brand'}
+            />
+            <p className={cn('text-caption', over ? 'text-danger-600' : 'text-neutral-500')}>
                 {over
-                    ? `${formatBytes(extraBytes, locale)} over the plan · ${formatMoney(charge, currency, locale)} extra`
+                    ? `${formatBytes(extraBytes, locale)} over the plan, ${formatMoney(charge, currency, locale)} extra`
                     : `${formatGb(Math.max(0, includedGb - usedGb), locale)} left`}
-                {` · then ${rateText}`}
+                {`, then ${rateText}`}
             </p>
         </div>
     );
@@ -122,21 +137,18 @@ function AllowanceCard({ current, previous, previousCharge, locale }: {
 }) {
     const cur = current.currency;
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="text-base">Your plan, {monthName(current.month, locale)}</CardTitle>
-                <CardDescription>
-                    Your plan includes {formatGb(current.included_storage_gb + current.addon_storage_gb, locale)} of
-                    storage
-                    {current.addon_storage_gb > 0 &&
-                        ` (with a ${formatGb(current.addon_storage_gb, locale)} storage pack at ${formatMoney(current.addon_price, cur, locale)} a month)`}{' '}
-                    and {formatGb(current.included_bandwidth_gb, locale)} of bandwidth a month. Anything above that is
-                    charged per GB
-                    {cur === 'CREDITS' ? ' from your credits, once a month' : ''}. Videos and files never stop
-                    playing.
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-5">
+        <SectionCard
+            title={<>Your plan, {monthName(current.month, locale)}</>}
+            description={<>Your plan includes {formatGb(current.included_storage_gb + current.addon_storage_gb, locale)} of
+                storage
+                {current.addon_storage_gb > 0 &&
+                    ` (with a ${formatGb(current.addon_storage_gb, locale)} storage pack at ${formatMoney(current.addon_price, cur, locale)} a month)`}{' '}
+                and {formatGb(current.included_bandwidth_gb, locale)} of bandwidth a month. Anything above that is
+                charged per GB
+                {cur === 'CREDITS' ? ' from your credits, once a month' : ''}. Videos and files never stop
+                playing.</>}
+            bodyClassName="flex flex-col gap-5"
+        >
                 <AllowanceMeter
                     label="Storage (average this month)"
                     usedBytes={current.storage_average_bytes}
@@ -172,7 +184,9 @@ function AllowanceCard({ current, previous, previousCharge, locale }: {
                                   : ''}
                         </p>
                     </div>
-                    <p className="text-2xl font-semibold">{formatMoney(current.total_charge, cur, locale)}</p>
+                    <p className="text-h2 tabular-nums text-neutral-900">
+                        {formatMoney(current.total_charge, cur, locale)}
+                    </p>
                 </div>
                 {previousCharge && previousCharge.status === 'CHARGED' && (
                     <p className="text-sm text-muted-foreground">
@@ -191,8 +205,7 @@ function AllowanceCard({ current, previous, previousCharge, locale }: {
                         .
                     </p>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }
 
@@ -204,21 +217,32 @@ export default function StorageUsageSettings() {
     const { i18n } = useTranslation();
     const locale = i18n.language || 'en';
     const instituteId = getInstituteId();
-    const { data, isLoading, isError } = useInstituteStorageUsage(instituteId);
+    const { data, isLoading, isError, refetch } = useInstituteStorageUsage(instituteId);
+    const header = (
+        <PageHeader
+            title="Storage and bandwidth"
+            description="The files your institute stores with us, and how much your learners download or stream. Updated every night."
+        />
+    );
 
     if (isLoading) {
         return (
-            <div className="flex flex-col gap-4">
-                <Skeleton className="h-32 w-full" />
+            <div className="flex flex-col gap-5">
+                {header}
+                <StatStripSkeleton count={2} />
                 <Skeleton className="h-64 w-full" />
             </div>
         );
     }
     if (isError || !data) {
         return (
-            <Alert variant="destructive">
-                <AlertDescription>Could not load storage and bandwidth usage. Please try again later.</AlertDescription>
-            </Alert>
+            <div className="flex flex-col gap-5">
+                {header}
+                <ErrorState
+                    title="Storage and bandwidth did not load"
+                    onRetry={() => void refetch()}
+                />
+            </div>
         );
     }
 
@@ -228,14 +252,8 @@ export default function StorageUsageSettings() {
     });
 
     return (
-        <div className="flex flex-col gap-6">
-            <div>
-                <h2 className="text-lg font-semibold">Storage &amp; bandwidth</h2>
-                <p className="text-sm text-muted-foreground">
-                    The files your institute stores with us, and how much your learners download or stream.
-                    Updated every night.
-                </p>
-            </div>
+        <div className="flex flex-col gap-5">
+            {header}
 
             {!data.storage_as_of && !data.bandwidth_tracking_since && (
                 <Alert>
@@ -255,74 +273,93 @@ export default function StorageUsageSettings() {
                 />
             )}
 
-            <div className="grid gap-4 md:grid-cols-2">
-                <Card>
-                    <CardHeader className="pb-2">
-                        <CardDescription className="flex items-center gap-2">
-                            <Database className="size-4" /> Storage used
-                        </CardDescription>
-                        <CardTitle className="text-2xl">{formatBytes(data.storage_bytes, locale)}</CardTitle>
-                    </CardHeader>
-                    <CardContent className="text-sm text-muted-foreground">
-                        {data.storage_objects.toLocaleString(locale)} files
-                        {data.storage_as_of &&
-                            ` · as of ${new Date(`${data.storage_as_of}T00:00:00`).toLocaleDateString(locale)}`}
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardHeader className="pb-2">
-                        <CardDescription className="flex items-center gap-2">
-                            <CloudArrowDown className="size-4" /> Bandwidth in {monthLabel}
-                        </CardDescription>
-                        <CardTitle className="text-2xl">{formatBytes(data.bandwidth_month_bytes, locale)}</CardTitle>
-                    </CardHeader>
-                    <CardContent className="text-sm text-muted-foreground">
-                        {data.bandwidth_month_requests.toLocaleString(locale)} downloads and video plays
-                        {data.bandwidth_tracking_since &&
-                            ` · measured since ${new Date(`${data.bandwidth_tracking_since}T00:00:00`).toLocaleDateString(locale)}`}
-                    </CardContent>
-                </Card>
+            <StatStrip columns={2}>
+                <Stat
+                    label="Storage used"
+                    value={formatBytes(data.storage_bytes, locale)}
+                    hint={[
+                        `${data.storage_objects.toLocaleString(locale)} files`,
+                        data.storage_as_of && `counted on ${dayText(data.storage_as_of, locale)}`,
+                    ]
+                        .filter(Boolean)
+                        .join(', ')}
+                />
+                <Stat
+                    label={`Bandwidth in ${monthLabel}`}
+                    value={formatBytes(data.bandwidth_month_bytes, locale)}
+                    hint={[
+                        `${data.bandwidth_month_requests.toLocaleString(locale)} downloads and video plays`,
+                        data.bandwidth_tracking_since &&
+                            `measured since ${dayText(data.bandwidth_tracking_since, locale)}`,
+                    ]
+                        .filter(Boolean)
+                        .join(', ')}
+                />
+            </StatStrip>
+
+            <div className="grid gap-5 lg:grid-cols-2">
+                <SectionCard title="What takes up the space">
+                    <CategoryBreakdown
+                        rows={data.storage_by_category}
+                        total={data.storage_bytes}
+                        locale={locale}
+                        countLabel="files"
+                    />
+                </SectionCard>
+                <SectionCard title="What learners download or stream">
+                    <CategoryBreakdown
+                        rows={data.bandwidth_month_by_category}
+                        total={data.bandwidth_month_bytes}
+                        locale={locale}
+                        countLabel="requests"
+                    />
+                </SectionCard>
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-2">
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-base">What takes up the space</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <CategoryBreakdown rows={data.storage_by_category} total={data.storage_bytes} locale={locale} countLabel="files" />
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-base">What learners download or stream</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <CategoryBreakdown rows={data.bandwidth_month_by_category} total={data.bandwidth_month_bytes} locale={locale} countLabel="requests" />
-                    </CardContent>
-                </Card>
-            </div>
-
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-base">Daily bandwidth, last 30 days</CardTitle>
-                </CardHeader>
-                <CardContent className="h-64">
-                    {data.bandwidth_daily.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">Nothing measured yet.</p>
-                    ) : (
+            <SectionCard title="Daily bandwidth, last 30 days">
+                {data.bandwidth_daily.length === 0 ? (
+                    <p className="text-body text-neutral-600">Nothing measured yet.</p>
+                ) : (
+                    <div className="h-60">
                         <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={data.bandwidth_daily.map((d) => ({ ...d, gb: d.bytes / 1024 ** 3 }))}>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                                <XAxis dataKey="date" tickFormatter={(d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'short' })} fontSize={12} />
-                                <YAxis tickFormatter={(v: number) => `${v.toLocaleString(locale, { maximumFractionDigits: 1 })} GB`} fontSize={12} width={64} />
-                                <Tooltip formatter={(_v, _n, item) => formatBytes(item.payload.bytes, locale)} labelFormatter={(d) => new Date(`${d}T00:00:00`).toLocaleDateString(locale)} />
-                                <Bar dataKey="gb" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                            <BarChart
+                                data={data.bandwidth_daily.map((d) => ({ ...d, gb: d.bytes / GB }))}
+                                margin={chartMargin}
+                            >
+                                <CartesianGrid {...chartGrid} />
+                                <XAxis
+                                    {...chartAxis}
+                                    dataKey="date"
+                                    tickFormatter={(d: string) => dayText(d, locale)}
+                                />
+                                <YAxis
+                                    {...chartAxis}
+                                    tickFormatter={(v: number) =>
+                                        `${v.toLocaleString(locale, { maximumFractionDigits: 1 })} GB`
+                                    }
+                                    width={64}
+                                />
+                                <Tooltip
+                                    cursor={{ fill: CHART.hover }}
+                                    content={
+                                        <ChartTooltip
+                                            names={{ gb: 'Used' }}
+                                            format={(v) => formatBytes(Number(v) * GB, locale)}
+                                            formatLabel={(d) => dayText(d, locale)}
+                                        />
+                                    }
+                                />
+                                <Bar
+                                    dataKey="gb"
+                                    fill={CHART.brand}
+                                    maxBarSize={24}
+                                    radius={[4, 4, 0, 0]}
+                                />
                             </BarChart>
                         </ResponsiveContainer>
-                    )}
-                </CardContent>
-            </Card>
+                    </div>
+                )}
+            </SectionCard>
         </div>
     );
 }

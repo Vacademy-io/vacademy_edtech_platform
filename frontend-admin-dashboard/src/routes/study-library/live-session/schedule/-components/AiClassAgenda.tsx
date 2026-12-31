@@ -61,9 +61,7 @@ export function PickedLessons({
     const { t } = useAiClassText();
     if (lessons.length === 0) {
         return (
-            <p className="rounded-md border border-dashed border-neutral-300 p-4 text-body text-neutral-500">
-                {emptyNote ?? t('form.nothingYet')}
-            </p>
+            <p className="py-2 text-body text-neutral-500">{emptyNote ?? t('form.nothingYet')}</p>
         );
     }
     return (
@@ -76,7 +74,7 @@ export function PickedLessons({
                         key={lesson.slideId}
                         className="flex flex-wrap items-start gap-3 rounded-md border border-neutral-200 p-3"
                     >
-                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-caption text-primary-500">
+                        <span className="w-5 shrink-0 text-body font-medium tabular-nums text-neutral-500">
                             {index + 1}
                         </span>
                         <span className="min-w-0 flex-1 text-body text-neutral-700">
@@ -100,7 +98,7 @@ export function PickedLessons({
                                     disable={retryingId === itemId}
                                     onClick={() => onRetry(itemId)}
                                 >
-                                    <ArrowClockwise size={14} className="me-1.5" />
+                                    <ArrowClockwise size={14} />
                                     {t('form.tryAgain')}
                                 </MyButton>
                             ) : null}

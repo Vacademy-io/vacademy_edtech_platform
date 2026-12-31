@@ -19,7 +19,7 @@ function MyHrOverviewPage() {
     const { setNavHeading } = useNavHeadingStore();
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('title')}</h1>);
+        setNavHeading(t('title'));
     }, [setNavHeading, t]);
 
     return (
@@ -28,7 +28,7 @@ function MyHrOverviewPage() {
                 <title>{t('title')}</title>
                 <meta name="description" content={t('description')} />
             </Helmet>
-            <MyHrOverviewMain />
+            <MyHrOverviewMain title={t('title')} />
         </>
     );
 }

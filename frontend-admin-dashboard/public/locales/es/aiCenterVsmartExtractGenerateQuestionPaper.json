@@ -1,6 +1,6 @@
 {
     "header": {
-        "title": "Reutilizar preguntas existentes",
+        "title": "Preguntas de un examen existente",
         "subtitle": "Suelta una hoja de preguntas (PDF, Word o PowerPoint). Extraeremos las preguntas y las convertiremos en un conjunto editable."
     },
     "dropzone": {
@@ -34,7 +34,6 @@
         "emptyHint": "Tus extracciones aparecerán aquí. Suelta una hoja de preguntas arriba para empezar.",
         "fallbackLabel": "Extracción sin título"
     },
-    "productName": "Vsmart Extract",
     "errors": {
         "unsupportedFormat": "Todavía no podemos leer archivos .{{ext}}. Prueba con PDF, Word o PowerPoint.",
         "uploadFailed": "La subida no se completó. ¿Quieres intentarlo de nuevo?",

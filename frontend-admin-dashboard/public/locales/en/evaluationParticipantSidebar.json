@@ -1,8 +1,8 @@
 {
     "participantDetails": "Participant Details",
     "faceProfileAlt": "face profile",
-    "attemptUploadSuccess": "Attempt uploaded successfully",
-    "fileUploadSuccess": "File uploaded successfully",
+    "attemptUploadSuccess": "Attempt uploaded",
+    "fileUploadSuccess": "File uploaded",
     "uploadFailedRetry": "Upload failed. Please try again.",
     "uploading": "Uploading",
     "uploadAttempt": "Upload Attempt",

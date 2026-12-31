@@ -25,7 +25,15 @@ import {
 } from '../../-services/custom-team-services';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Loader2, UploadCloud, Check, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react'; // design-lint-ignore: existing icon set, not part of this change
+import {
+    CircleNotch,
+    CloudArrowUp,
+    Check,
+    CaretLeft,
+    CaretRight,
+    Plus,
+    X,
+} from '@phosphor-icons/react'; // design-lint-ignore: existing icon set, not part of this change
 import { useFileUpload } from '@/hooks/use-file-upload';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
@@ -50,6 +58,7 @@ import { getTerminology } from '@/components/common/layout-container/sidebar/uti
 import { OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { SubOrgLocationFields } from './sub-org-location-fields';
 import { locationCreatePayload } from '../../-utils/sub-org-location';
+import { actionName } from '@/lib/action-names';
 
 // Local sub-org helpers — kept inline so the rest of the dashboard's package-service
 // calls don't accidentally pick up the same lookup logic.
@@ -544,7 +553,7 @@ export function CreateSubOrgModal({ open, onOpenChange, onSuccess }: CreateSubOr
                                             />
                                         ) : (
                                             <span className="text-muted-foreground">
-                                                <UploadCloud size={36} />
+                                                <CloudArrowUp size={36} />
                                             </span>
                                         )}
                                     </div>
@@ -565,9 +574,9 @@ export function CreateSubOrgModal({ open, onOpenChange, onSuccess }: CreateSubOr
                                         onClick={() => fileInputRef.current?.click()}
                                     >
                                         {isUploading ? (
-                                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                            <CircleNotch className="h-4 w-4 animate-spin" />
                                         ) : (
-                                            <UploadCloud className="mr-2 h-4 w-4" />
+                                            <CloudArrowUp className="h-4 w-4" />
                                         )}
                                         {isUploading ? t('logo.uploading') : t('logo.upload')}
                                     </Button>
@@ -609,7 +618,7 @@ export function CreateSubOrgModal({ open, onOpenChange, onSuccess }: CreateSubOr
                                     />
                                 </div>
                             </div>
-                            <DialogFooter className="gap-2 sm:gap-0">
+                            <DialogFooter>
                                 <Button
                                     type="button"
                                     variant="outline"
@@ -619,7 +628,7 @@ export function CreateSubOrgModal({ open, onOpenChange, onSuccess }: CreateSubOr
                                 </Button>
                                 <Button type="submit" disabled={isUploading}>
                                     {t('common.next')}
-                                    <ChevronRight className="ml-1 h-4 w-4" />
+                                    <CaretRight className="h-4 w-4" />
                                 </Button>
                             </DialogFooter>
                         </form>
@@ -634,7 +643,7 @@ export function CreateSubOrgModal({ open, onOpenChange, onSuccess }: CreateSubOr
                         >
                             {isLoadingSessions && flatRows.length === 0 && (
                                 <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
-                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                    <CircleNotch className="h-4 w-4 animate-spin" />
                                     {t('step2.loading')}
                                 </div>
                             )}
@@ -651,7 +660,7 @@ export function CreateSubOrgModal({ open, onOpenChange, onSuccess }: CreateSubOr
                                     if (rows.length === 0) return null;
                                     return (
                                         <div key={pkg.id} className="mb-3">
-                                            <p className="px-1 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                            <p className="px-1 pb-1 text-caption font-medium text-muted-foreground">
                                                 {pkg.name}
                                             </p>
                                             <div className="space-y-1">
@@ -690,13 +699,13 @@ export function CreateSubOrgModal({ open, onOpenChange, onSuccess }: CreateSubOr
                             </p>
                         )}
 
-                        <DialogFooter className="gap-2 sm:gap-0">
+                        <DialogFooter>
                             <Button
                                 type="button"
                                 variant="outline"
                                 onClick={() => setStep(1)}
                             >
-                                <ChevronLeft className="mr-1 h-4 w-4" />
+                                <CaretLeft className="h-4 w-4" />
                                 {t('common.back')}
                             </Button>
                             <Button
@@ -706,13 +715,13 @@ export function CreateSubOrgModal({ open, onOpenChange, onSuccess }: CreateSubOr
                                 disabled={isPending}
                             >
                                 {simpleMutation.isPending && (
-                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                    <CircleNotch className="h-4 w-4 animate-spin" />
                                 )}
                                 {t('step2.skip')}
                             </Button>
                             <Button type="button" onClick={handleStep2Next}>
                                 {t('common.next')}
-                                <ChevronRight className="ml-1 h-4 w-4" />
+                                <CaretRight className="h-4 w-4" />
                             </Button>
                         </DialogFooter>
                     </div>
@@ -741,7 +750,7 @@ export function CreateSubOrgModal({ open, onOpenChange, onSuccess }: CreateSubOr
                                             step3Form.setValue('complexPaymentOptionId', undefined);
                                         }}
                                     >
-                                        <SelectTrigger>
+                                        <SelectTrigger aria-label={t('step3.paymentTypeLabel')}>
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -774,7 +783,7 @@ export function CreateSubOrgModal({ open, onOpenChange, onSuccess }: CreateSubOr
                                             }
                                             disabled={isLoadingCpos}
                                         >
-                                            <SelectTrigger>
+                                            <SelectTrigger aria-label={t('step3.cpoLabel')}>
                                                 <SelectValue
                                                     placeholder={
                                                         isLoadingCpos
@@ -816,7 +825,7 @@ export function CreateSubOrgModal({ open, onOpenChange, onSuccess }: CreateSubOr
                                             }}
                                             disabled={isLoadingPaymentOptions}
                                         >
-                                            <SelectTrigger>
+                                            <SelectTrigger aria-label={t('step3.paymentOptionLabel')}>
                                                 <SelectValue
                                                     placeholder={
                                                         isLoadingPaymentOptions
@@ -865,7 +874,7 @@ export function CreateSubOrgModal({ open, onOpenChange, onSuccess }: CreateSubOr
                                                     {t('step3.vendorNoneConfigured')}
                                                 </p>
                                             ) : vendorsList.length === 1 && vendorsList[0] ? (
-                                                <Input
+                                                <Input aria-label={t('step3.vendorLabel')}
                                                     value={vendorsList[0].vendor}
                                                     disabled
                                                     className="bg-muted"
@@ -879,7 +888,7 @@ export function CreateSubOrgModal({ open, onOpenChange, onSuccess }: CreateSubOr
                                                         step3Form.setValue('vendorId', selected?.vendor_id || v);
                                                     }}
                                                 >
-                                                    <SelectTrigger>
+                                                    <SelectTrigger aria-label={t('step3.vendorLabel')}>
                                                         <SelectValue placeholder={t('step3.vendorPlaceholder')} />
                                                     </SelectTrigger>
                                                     <SelectContent>
@@ -917,7 +926,7 @@ export function CreateSubOrgModal({ open, onOpenChange, onSuccess }: CreateSubOr
                                                 size="sm"
                                                 onClick={() => setShowNewRoleInput(true)}
                                             >
-                                                <Plus className="mr-1 h-3 w-3" />
+                                                <Plus className="h-3 w-3" />
                                                 {t('step3.addNewRole')}
                                             </Button>
                                         )}
@@ -944,12 +953,12 @@ export function CreateSubOrgModal({ open, onOpenChange, onSuccess }: CreateSubOr
                                                 disabled={createRoleMutation.isPending}
                                             >
                                                 {createRoleMutation.isPending ? (
-                                                    <Loader2 className="h-3 w-3 animate-spin" />
+                                                    <CircleNotch className="h-3 w-3 animate-spin" />
                                                 ) : (
                                                     t('step3.createRole')
                                                 )}
                                             </Button>
-                                            <Button
+                                            <Button title={actionName('close')}
                                                 type="button"
                                                 variant="ghost"
                                                 size="sm"
@@ -1123,19 +1132,19 @@ export function CreateSubOrgModal({ open, onOpenChange, onSuccess }: CreateSubOr
                                 </p>
                             </div>
 
-                            <DialogFooter className="gap-2 sm:gap-0">
+                            <DialogFooter>
                                 <Button
                                     type="button"
                                     variant="outline"
                                     onClick={() => setStep(2)}
                                     disabled={isPending}
                                 >
-                                    <ChevronLeft className="mr-1 h-4 w-4" />
+                                    <CaretLeft className="h-4 w-4" />
                                     {t('common.back')}
                                 </Button>
                                 <Button type="submit" disabled={isPending}>
                                     {isPending && (
-                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                        <CircleNotch className="h-4 w-4 animate-spin" />
                                     )}
                                     {t('step3.submit', { subOrgTerm })}
                                 </Button>

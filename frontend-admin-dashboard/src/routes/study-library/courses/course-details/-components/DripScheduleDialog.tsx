@@ -29,6 +29,7 @@ import {
     previewDripSchedule,
     type DripScheduleItem,
 } from '@/utils/drip-conditions';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 export interface DripScheduleDialogProps {
     open: boolean;
@@ -171,7 +172,7 @@ export function DripScheduleDialog({
                 )}
 
                 {availableLevels.length === 0 ? (
-                    <div className="rounded-lg border-2 border-dashed p-8 text-center text-sm text-muted-foreground">
+                    <div className="text-center px-4 py-8 text-body text-neutral-600">
                         {t('emptyState')}
                     </div>
                 ) : (
@@ -185,7 +186,7 @@ export function DripScheduleDialog({
                                         setLevel(v as DripConditionContentLevel)
                                     }
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label={t('form.releaseOne')}>
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -200,7 +201,7 @@ export function DripScheduleDialog({
                             </div>
                             <div className="space-y-1">
                                 <Label>{t('form.everyDays')}</Label>
-                                <Input
+                                <Input aria-label={t('form.everyDays')}
                                     type="number"
                                     min={1}
                                     value={intervalDays}
@@ -213,7 +214,7 @@ export function DripScheduleDialog({
                             </div>
                             <div className="space-y-1">
                                 <Label>{t('form.firstOneOpensOnDay')}</Label>
-                                <Input
+                                <Input aria-label={t('form.firstOneOpensOnDay')}
                                     type="number"
                                     min={1}
                                     value={startDay}
@@ -230,7 +231,7 @@ export function DripScheduleDialog({
                                         setAnchor(v as DripScheduleDefaults['anchor'])
                                     }
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label={t('form.countedFrom')}>
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -245,7 +246,7 @@ export function DripScheduleDialog({
                             </div>
                             <div className="space-y-1">
                                 <Label>{t('form.opensAt')}</Label>
-                                <Input
+                                <Input aria-label={t('form.opensAt')}
                                     type="time"
                                     value={unlockTime}
                                     onChange={(e) => setUnlockTime(e.target.value || '00:00')}
@@ -257,7 +258,7 @@ export function DripScheduleDialog({
                                     value={behavior}
                                     onValueChange={(v) => setBehavior(v as DripConditionBehavior)}
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label={t('form.untilThen')}>
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -268,9 +269,9 @@ export function DripScheduleDialog({
                             </div>
                         </div>
 
-                        <Alert className="border-blue-200 bg-blue-50">
-                            <Info className="size-4 text-blue-600" />
-                            <AlertDescription className="text-sm text-blue-900">
+                        <Alert className="border-neutral-200 bg-neutral-50">
+                            <Info className="size-4 text-neutral-500" />
+                            <AlertDescription className="text-sm text-neutral-700">
                                 {t('preview.summary', {
                                     count: lastDay,
                                     items: `${preview.length} ${getLevelDisplayName(level).toLowerCase()}${preview.length === 1 ? '' : 's'}`,
@@ -283,31 +284,31 @@ export function DripScheduleDialog({
                             </AlertDescription>
                         </Alert>
 
-                        <div className="max-h-64 overflow-y-auto rounded-lg border">
-                            <table className="w-full text-sm">
-                                <thead className="sticky top-0 bg-neutral-50 text-left">
-                                    <tr>
-                                        <th className="w-24 px-3 py-2 font-medium">{t('table.day')}</th>
-                                        <th className="px-3 py-2 font-medium">
+                        <div className="max-h-64 overflow-y-auto rounded-xl border border-neutral-200">
+                            <Table bare>
+                                <TableHeader className="bg-neutral-50 shadow-baseline sticky top-0">
+                                    <TableRow>
+                                        <TableHead className="w-24">{t('table.day')}</TableHead>
+                                        <TableHead>
                                             {getLevelDisplayName(level)}
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody>
+                                        </TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
                                     {preview.map((entry) => (
-                                        <tr key={entry.id} className="border-t">
-                                            <td className="px-3 py-1.5">
+                                        <TableRow key={entry.id}>
+                                            <TableCell>
                                                 <Badge variant="outline">
                                                     {t('table.dayLabel', { day: entry.day })}
                                                 </Badge>
-                                            </td>
-                                            <td className="px-3 py-1.5 text-neutral-700">
+                                            </TableCell>
+                                            <TableCell>
                                                 {entry.name}
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     ))}
-                                </tbody>
-                            </table>
+                                </TableBody>
+                            </Table>
                         </div>
 
                         <div className="flex items-center justify-between border-t pt-4">

@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 // @ts-nocheck
 
-import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,7 +18,7 @@ import { AssessmentDetailsSearchComponent } from './SearchComponent';
 import { MyFilterOption } from '@/types/assessments/my-filter';
 import { ScheduleTestFilters } from '@/routes/assessment/assessment-list/-components/ScheduleTestFilters';
 import { MyButton } from '@/components/design-system/button';
-import { UsersThree } from '@phosphor-icons/react';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 export interface AssessmentParticipantsInterface {
     name: string;
@@ -176,9 +176,7 @@ export const AssessmentParticipantsList = ({ batchId }: { batchId: string }) => 
                 </div>
             </DialogTrigger>
             <DialogContent className="no-scrollbar !m-0 flex h-[90vh] !w-full !max-w-[90vw] flex-col gap-6 overflow-y-auto !p-0">{/* design-lint-ignore: vh/vw dialog sizing matches MyDialog primitive */}
-                <h1 className="rounded-t-lg bg-primary-100 p-4 font-semibold text-primary-500">
-                    {t('dialog.title')}
-                </h1>
+                <DialogTitle className="border-b border-neutral-200 px-4 py-4 pe-12 sm:px-6">{t('dialog.title')}</DialogTitle>
                 {getParticipantsData.status === 'pending' ? (
                     <DashboardLoader />
                 ) : (
@@ -206,19 +204,18 @@ export const AssessmentParticipantsList = ({ batchId }: { batchId: string }) => 
                             />
                         </div>
                         {participantsData.content.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center gap-2 rounded-md border border-dashed border-neutral-300 px-4 py-12 text-center">
-                                <UsersThree size={32} className="text-neutral-400" />
-                                <p className="text-sm font-medium text-neutral-700">
-                                    {searchText || selectedFilter.gender.length > 0
+                            <EmptyState
+                                title={
+                                    searchText || selectedFilter.gender.length > 0
                                         ? t('empty.noMatch')
-                                        : t('empty.title')}
-                                </p>
-                                {!searchText && selectedFilter.gender.length === 0 && (
-                                    <p className="max-w-md text-sm text-neutral-500">
-                                        {t('empty.openTestHint')}
-                                    </p>
-                                )}
-                            </div>
+                                        : t('empty.title')
+                                }
+                                description={
+                                    !searchText && selectedFilter.gender.length === 0
+                                        ? t('empty.openTestHint')
+                                        : undefined
+                                }
+                            />
                         ) : (
                             <>
                                 <MyTable

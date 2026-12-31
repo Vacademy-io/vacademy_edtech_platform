@@ -113,19 +113,20 @@ const ReasonList = ({
                     </span>
                 </div>
                 {options.length > 0 ? (
-                    <div className="flex items-center gap-2">
-                        <Switch
-                            id={`journey-reason-required-${status.key}`}
-                            checked={reasons?.required ?? false}
-                            onCheckedChange={(v) => set(options, v)}
-                            disabled={disabled}
-                        />
+                    <div className="flex items-center justify-between gap-4">
                         <Label
                             htmlFor={`journey-reason-required-${status.key}`}
                             className="cursor-pointer text-caption"
                         >
                             {t('reasons.required')}
                         </Label>
+                        <Switch
+                            aria-label={t('reasons.required')}
+                            id={`journey-reason-required-${status.key}`}
+                            checked={reasons?.required ?? false}
+                            onCheckedChange={(v) => set(options, v)}
+                            disabled={disabled}
+                        />
                     </div>
                 ) : (
                     !open && (
@@ -323,10 +324,7 @@ export const StatusReasonsSection = ({
     return (
         <section className="space-y-3" aria-labelledby="journey-reasons-title">
             <div>
-                <h3
-                    id="journey-reasons-title"
-                    className="text-subtitle font-semibold text-neutral-800"
-                >
+                <h3 id="journey-reasons-title" className="text-title text-neutral-900">
                     {t('reasons.title')}
                 </h3>
                 <p className="text-caption text-neutral-500">{t('reasons.hint')}</p>

@@ -7,7 +7,6 @@ import { uploadQuestionPaperFormSchema } from '@/routes/assessment/question-pape
 import { UploadQuestionPaperFormType } from '@/routes/assessment/question-papers/-components/QuestionPaperUpload';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogClose } from '@/components/ui/dialog';
-import { Plus, Trash, Warning } from '@phosphor-icons/react';
 import { MainViewComponentFactory } from '@/routes/assessment/question-papers/-components/QuestionPaperTemplatesTypes/MainViewComponentFactory';
 import { QuestionType } from '@/constants/dummy-data';
 import { useContentStore } from '../-stores/chapter-sidebar-store';
@@ -45,6 +44,7 @@ import {
 import { CbeSlideSecretContext } from '@/routes/assessment/question-papers/-components/QuestionPaperTemplatesTypes/CbeResponse/cbe-slide-secret-context';
 import { fetchQuizQuestionCbeSecret } from '../-services/cbe-evaluation-secret';
 import { useCourseSettings } from '@/hooks/useCourseSettings';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
     const { t } = useTranslation('studyLibraryQuizPreview');
@@ -228,9 +228,9 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
             <div className="flex size-full flex-col overflow-hidden rounded border border-neutral-200 bg-white shadow-sm">
                 {/* Header */}
                 <div className="flex items-center justify-between border-b bg-red-50 px-6 py-4">
-                    <h2 className="text-lg font-semibold text-red-700">{t('studyLibraryQuizPreview:header')}</h2>
+                    <h2 className="text-title text-neutral-900">{t('studyLibraryQuizPreview:header')}</h2>
                     <div className="flex items-center gap-2">
-                        <span className="rounded-full bg-red-100 px-2 py-1 text-xs font-medium text-red-600">
+                        <span className="rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
                             {t('studyLibraryQuizPreview:deletedBadge')}
                         </span>
                     </div>
@@ -238,17 +238,10 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
 
                 {/* Deleted Content */}
                 <div className="flex flex-1 flex-col items-center justify-center bg-white px-6 py-12">
-                    <div className="text-center">
-                        <div className="mb-4 flex size-16 items-center justify-center rounded-full bg-red-100">
-                            <Trash size={24} className="text-red-500" />
-                        </div>
-                        <h3 className="mb-2 text-lg font-medium text-slate-600">
-                            {t('studyLibraryQuizPreview:quizDeletedTitle')}
-                        </h3>
-                        <p className="text-sm text-slate-400">
-                            {t('studyLibraryQuizPreview:quizDeletedSubtitle')}
-                        </p>
-                    </div>
+                    <EmptyState
+                        title={t('studyLibraryQuizPreview:quizDeletedTitle')}
+                        description={t('studyLibraryQuizPreview:quizDeletedSubtitle')}
+                    />
                 </div>
             </div>
         );
@@ -641,20 +634,14 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
         return (
             <div className="flex size-full flex-col overflow-hidden rounded border border-neutral-200 bg-white shadow-sm">
                 <div className="flex items-center justify-between border-b bg-red-50 px-6 py-4">
-                    <h2 className="text-lg font-semibold text-red-700">{t('studyLibraryQuizPreview:header')}</h2>
+                    <h2 className="text-title text-neutral-900">{t('studyLibraryQuizPreview:header')}</h2>
                 </div>
                 <div className="flex flex-1 flex-col items-center justify-center bg-white px-6 py-12">
-                    <div className="text-center">
-                        <div className="mb-4 flex size-16 items-center justify-center rounded-full bg-red-100">
-                            <Warning size={24} className="text-red-500" />
-                        </div>
-                        <h3 className="mb-2 text-lg font-medium text-slate-600">
-                            {t('studyLibraryQuizPreview:unableToLoadTitle')}
-                        </h3>
-                        <p className="text-sm text-slate-400">
-                            {t('studyLibraryQuizPreview:unableToLoadSubtitle')}
-                        </p>
-                    </div>
+                    <EmptyState
+                        tone="danger"
+                        title={t('studyLibraryQuizPreview:unableToLoadTitle')}
+                        description={t('studyLibraryQuizPreview:unableToLoadSubtitle')}
+                    />
                 </div>
             </div>
         );
@@ -664,8 +651,8 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
         <FormProvider {...form}>
             <div className="flex size-full flex-col overflow-hidden rounded border border-neutral-200 bg-white shadow-sm">
                 {/* Header */}
-                <div className="flex items-center justify-between border-b bg-primary-50 px-6 py-4">
-                    <h2 className="text-primary-700 text-lg font-semibold">{t('studyLibraryQuizPreview:header')}</h2>
+                <div className="flex items-center justify-between border-b border-neutral-200 px-6 py-4">
+                    <h2 className="text-title text-neutral-900">{t('studyLibraryQuizPreview:header')}</h2>
                     <QuizAddQuestionsDropdown
                         onManual={() => setIsQuestionTypeDialogOpen(true)}
                         onDocument={() => setIsDocDialogOpen(true)}
@@ -706,20 +693,16 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
                                 );
                             })
                     ) : (
-                        <div
-                            className="flex cursor-pointer flex-col items-center justify-center rounded-lg py-12 text-center transition-colors duration-200 hover:bg-slate-50"
+                        <button
+                            type="button"
+                            className="w-full rounded-lg transition-colors hover:bg-neutral-50"
                             onClick={() => setIsQuestionTypeDialogOpen(true)}
                         >
-                            <div className="mb-4 flex size-16 items-center justify-center rounded-full bg-slate-100 transition-colors duration-200 hover:bg-slate-200">
-                                <Plus size={24} className="text-slate-400" />
-                            </div>
-                            <h3 className="mb-2 text-lg font-medium text-slate-600">
-                                {t('studyLibraryQuizPreview:noQuestionsTitle')}
-                            </h3>
-                            <p className="text-sm text-slate-400">
-                                {t('studyLibraryQuizPreview:noQuestionsSubtitle')}
-                            </p>
-                        </div>
+                            <EmptyState
+                                title={t('studyLibraryQuizPreview:noQuestionsTitle')}
+                                description={t('studyLibraryQuizPreview:noQuestionsSubtitle')}
+                            />
+                        </button>
                     )}
                 </div>
 
@@ -733,9 +716,9 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
                 {/* Add Question Dialog */}
                 <Dialog open={isAddQuestionDialogOpen} onOpenChange={setIsAddQuestionDialogOpen}>
                     <DialogContent className="no-scrollbar !m-0 flex h-full !w-full !max-w-full flex-col overflow-y-auto !rounded-none !p-0">
-                        <h1 className="bg-primary-50 p-4 font-semibold text-primary-500">
+                        <h2 className="border-b p-4 text-title text-neutral-900">
                             {t('studyLibraryQuizPreview:addNewQuestionTitle')}
-                        </h1>
+                        </h2>
 
                         <FormProvider {...editForm}>
                             <MainViewComponentFactory
@@ -780,11 +763,11 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
                     onOpenChange={(open) => !open && setEditIndex(null)}
                 >
                     <DialogContent className="no-scrollbar !m-0 flex h-full !w-full !max-w-full flex-col overflow-y-auto !rounded-none !p-0">
-                        <h1 className="bg-primary-50 p-4 font-semibold text-primary-500">
+                        <h2 className="border-b p-4 text-title text-neutral-900">
                             {t('studyLibraryQuizPreview:editQuestionTitle', {
                                 number: editIndex !== null ? getDisplayNumber(editIndex) : '',
                             })}
-                        </h1>
+                        </h2>
 
                         <FormProvider {...editForm}>
                             {/* A CBE question's solution half is loaded apart from the quiz

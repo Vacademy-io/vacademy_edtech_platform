@@ -7,7 +7,6 @@ import { z } from 'zod';
 import testAccessSchema from '../../-utils/add-participants-schema';
 import { Separator } from '@/components/ui/separator';
 import { FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { MyInput } from '@/components/design-system/input';
 import {
     Copy,
@@ -16,18 +15,10 @@ import {
     PencilSimple,
     Plus,
     TrashSimple,
-    Users,
     Lock,
     Globe,
-    LinkSimple,
     QrCode,
-    ArrowRight,
-    Bell,
-    Student,
-    UsersFour,
 } from '@phosphor-icons/react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
 import QRCode from 'react-qr-code';
 import {
     copyToClipboard,
@@ -85,6 +76,9 @@ import {
     FormFieldRow,
     FormFieldRowHeader,
 } from '@/components/common/custom-fields/FormFieldRow';
+import { SectionCard } from '@/components/design-system/section-card';
+import { ChoiceCard } from '@/components/design-system/choice-card';
+import { StepHeader } from './StepHeader';
 type TestAccessFormType = z.infer<typeof testAccessSchema>;
 
 // Field ids double as React keys and drag identity, so they must be unique.
@@ -663,183 +657,86 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
 
     if (isLoading) return <DashboardLoader />;
 
+    const learnerTerm = getTerminology(RoleTerms.Learner, SystemTerms.Learner).toLocaleLowerCase();
+    const setWhoCanJoin = (value: 'CLOSE_TEST' | 'OPEN_TEST') => {
+        form.setValue('closed_test', value === 'CLOSE_TEST');
+        form.setValue('open_test.checked', value === 'OPEN_TEST');
+    };
+
     return (
         <FormProvider {...form}>
             <form className="flex flex-col gap-6">
-                <div className="flex items-start justify-between gap-4">
-                    <div className="flex items-start gap-3">
-                        <div className="flex size-11 items-center justify-center rounded-xl bg-gradient-to-br from-primary-500 to-primary-400 text-white shadow-sm">
-                            <Users size={22} weight="bold" />
-                        </div>
-                        <div>
-                            <h1 className="text-h2-semibold tracking-tight">{t('header.title')}</h1>
-                            <p className="mt-1 text-sm text-neutral-500">
-                                {t('header.description')}
-                            </p>
-                        </div>
-                    </div>
-                    <MyButton
-                        type="button"
-                        scale="large"
-                        buttonType="primary"
-                        className="group gap-2 shadow-sm hover:shadow-md"
-                        onClick={handleSubmit(onSubmit, onInvalid)}
-                    >
-                        {assessmentId !== 'defaultId' ? t('header.updateButton') : t('header.nextButton')}
-                        <ArrowRight
-                            size={18}
-                            weight="bold"
-                            className="transition-transform group-hover:translate-x-0.5"
-                        />
-                    </MyButton>
-                </div>
+                <StepHeader
+                    title={t('header.title')}
+                    description={t('header.description')}
+                    actions={
+                        <MyButton
+                            type="button"
+                            scale="medium"
+                            buttonType="primary"
+                            onClick={handleSubmit(onSubmit, onInvalid)}
+                        >
+                            {assessmentId !== 'defaultId'
+                                ? t('header.updateButton')
+                                : t('header.nextButton')}
+                        </MyButton>
+                    }
+                />
                 <div className="flex flex-col gap-6">
-                    <Card className="border-neutral-200/80 shadow-sm" id="open-assessment">
-                        <CardHeader className="flex flex-row items-start gap-3 space-y-0 pb-4">
-                            <div className="flex size-9 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                                <Lock size={18} weight="bold" />
-                            </div>
-                            <div>
-                                <CardTitle className="text-subtitle font-semibold">
-                                    {t('accessSettings.cardTitle')}
-                                </CardTitle>
-                                <CardDescription>
-                                    {t('accessSettings.cardDescription')}
-                                </CardDescription>
-                            </div>
-                        </CardHeader>
-                        <CardContent>
-                        <FormField
-                            control={form.control}
-                            name="closed_test" // Use the parent key to handle both fields
-                            render={() => (
-                                <FormItem className="space-y-3">
-                                    <FormControl>
-                                        <RadioGroup
-                                            onValueChange={(value) => {
-                                                form.setValue(
-                                                    'closed_test',
-                                                    value === 'CLOSE_TEST'
-                                                );
-                                                form.setValue(
-                                                    'open_test.checked',
-                                                    value === 'OPEN_TEST'
-                                                );
-                                            }}
-                                            defaultValue={
-                                                getValues('closed_test')
-                                                    ? 'CLOSE_TEST'
-                                                    : 'OPEN_TEST'
-                                            }
-                                            className="grid grid-cols-1 gap-3 md:grid-cols-2"
-                                        >
-                                            {getStepKey({
-                                                assessmentDetails,
-                                                currentStep,
-                                                key: 'closed_link',
-                                            }) === 'REQUIRED' && (
-                                                <FormItem className="space-y-0">
-                                                    <label
-                                                        className={cn(
-                                                            'flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-all hover:border-primary-300 hover:bg-primary-50/30',
-                                                            getValues('closed_test')
-                                                                ? 'border-primary-500 bg-primary-50/60 shadow-sm ring-1 ring-primary-200'
-                                                                : 'border-neutral-200'
-                                                        )}
-                                                    >
-                                                        <FormControl>
-                                                            <RadioGroupItem
-                                                                value="CLOSE_TEST"
-                                                                className="mt-1"
-                                                            />
-                                                        </FormControl>
-                                                        <div className="flex-1">
-                                                            <div className="flex items-center gap-2">
-                                                                <Lock
-                                                                    size={15}
-                                                                    weight="bold"
-                                                                    className="text-primary-500"
-                                                                />
-                                                                <FormLabel className="cursor-pointer text-sm font-semibold text-neutral-800">
-                                                                    {t('accessSettings.closedTest.label')}
-                                                                </FormLabel>
-                                                            </div>
-                                                            <p className="mt-1 text-xs text-neutral-500">
-                                                                {t(
-                                                                    examType === 'SURVEY'
-                                                                        ? 'accessSettings.closedTest.descriptionSurvey'
-                                                                        : 'accessSettings.closedTest.descriptionAssessment',
-                                                                    {
-                                                                        term: getTerminology(
-                                                                            RoleTerms.Learner,
-                                                                            SystemTerms.Learner
-                                                                        ).toLocaleLowerCase(),
-                                                                    }
-                                                                )}
-                                                            </p>
-                                                        </div>
-                                                    </label>
-                                                </FormItem>
-                                            )}
-                                            {getStepKey({
-                                                assessmentDetails,
-                                                currentStep,
-                                                key: 'open_link',
-                                            }) === 'REQUIRED' && (
-                                                <FormItem className="space-y-0">
-                                                    <label
-                                                        className={cn(
-                                                            'flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-all hover:border-primary-300 hover:bg-primary-50/30',
-                                                            watch('open_test.checked')
-                                                                ? 'border-primary-500 bg-primary-50/60 shadow-sm ring-1 ring-primary-200'
-                                                                : 'border-neutral-200'
-                                                        )}
-                                                    >
-                                                        <FormControl>
-                                                            <RadioGroupItem
-                                                                value="OPEN_TEST"
-                                                                className="mt-1"
-                                                            />
-                                                        </FormControl>
-                                                        <div className="flex-1">
-                                                            <div className="flex items-center gap-2">
-                                                                <Globe
-                                                                    size={15}
-                                                                    weight="bold"
-                                                                    className="text-primary-500"
-                                                                />
-                                                                <FormLabel className="cursor-pointer text-sm font-semibold text-neutral-800">
-                                                                    {t('accessSettings.openTest.label')}
-                                                                </FormLabel>
-                                                            </div>
-                                                            <p className="mt-1 text-xs text-neutral-500">
-                                                                {t(
-                                                                    examType === 'SURVEY'
-                                                                        ? 'accessSettings.openTest.descriptionSurvey'
-                                                                        : 'accessSettings.openTest.descriptionAssessment',
-                                                                    {
-                                                                        term: getTerminology(
-                                                                            RoleTerms.Learner,
-                                                                            SystemTerms.Learner
-                                                                        ).toLocaleLowerCase(),
-                                                                    }
-                                                                )}
-                                                            </p>
-                                                        </div>
-                                                    </label>
-                                                </FormItem>
-                                            )}
-                                        </RadioGroup>
-                                    </FormControl>
-                                </FormItem>
+                    <SectionCard
+                        id="open-assessment"
+                        title={t('accessSettings.cardTitle')}
+                        description={t('accessSettings.cardDescription')}
+                    >
+                        <div
+                            role="radiogroup"
+                            aria-label={t('accessSettings.cardTitle')}
+                            className="grid grid-cols-1 gap-3 md:grid-cols-2"
+                        >
+                            {getStepKey({
+                                assessmentDetails,
+                                currentStep,
+                                key: 'closed_link',
+                            }) === 'REQUIRED' && (
+                                <ChoiceCard
+                                    role="radio"
+                                    icon={Lock}
+                                    title={t('accessSettings.closedTest.label')}
+                                    description={t(
+                                            examType === 'SURVEY'
+                                                ? 'accessSettings.closedTest.descriptionSurvey'
+                                                : 'accessSettings.closedTest.descriptionAssessment',
+                                            { term: learnerTerm }
+                                        )}
+                                    selected={watch('closed_test')}
+                                    onSelect={() => setWhoCanJoin('CLOSE_TEST')}
+                                />
                             )}
-                        />
-                        </CardContent>
-                    </Card>
+                            {getStepKey({
+                                assessmentDetails,
+                                currentStep,
+                                key: 'open_link',
+                            }) === 'REQUIRED' && (
+                                <ChoiceCard
+                                    role="radio"
+                                    icon={Globe}
+                                    title={t('accessSettings.openTest.label')}
+                                    description={t(
+                                            examType === 'SURVEY'
+                                                ? 'accessSettings.openTest.descriptionSurvey'
+                                                : 'accessSettings.openTest.descriptionAssessment',
+                                            { term: learnerTerm }
+                                        )}
+                                    selected={watch('open_test.checked')}
+                                    onSelect={() => setWhoCanJoin('OPEN_TEST')}
+                                />
+                            )}
+                        </div>
+                        </SectionCard>
                     {watch('open_test.checked') && (
                         <>
                             <div className="mt-2 flex flex-col gap-4">
-                                <h1>{examType === 'SURVEY' ? t('registration.titleSurvey') : t('registration.titleAssessment')}</h1>
+                                <h2 className="text-title text-neutral-900">{examType === 'SURVEY' ? t('registration.titleSurvey') : t('registration.titleAssessment')}</h2>
                                 <div className="-mt-2 flex items-start gap-4">
                                     {getStepKey({
                                         assessmentDetails,
@@ -863,9 +760,8 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                                             required
                                                             size="large"
                                                             label={t('registration.startDateLabel')}
-                                                            labelStyle="font-thin"
+
                                                             {...field}
-                                                            className="w-full"
                                                         />
                                                     </FormControl>
                                                 </FormItem>
@@ -894,9 +790,8 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                                             required
                                                             size="large"
                                                             label={t('registration.endDateLabel')}
-                                                            labelStyle="font-thin"
+
                                                             {...field}
-                                                            className="w-full"
                                                         />
                                                     </FormControl>
                                                 </FormItem>
@@ -906,7 +801,7 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                 </div>
                             </div>
                             <div className="mt-2 flex flex-col gap-6">
-                                <h1 className="-mb-5">{examType === 'SURVEY' ? t('registration.aboutTitleSurvey') : t('registration.aboutTitleAssessment')}</h1>
+                                <h2 className="-mb-5 text-body text-neutral-700">{examType === 'SURVEY' ? t('registration.aboutTitleSurvey') : t('registration.aboutTitleAssessment')}</h2>
                                 <FormField
                                     control={control}
                                     name="open_test.instructions"
@@ -933,7 +828,7 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                 <div className="flex w-full flex-col gap-4">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <div className="flex flex-col">
-                                            <h1>{t('registration.formFieldsTitle')}</h1>
+                                            <h2 className="text-title text-neutral-900">{t('registration.formFieldsTitle')}</h2>
                                             <p className="text-caption text-neutral-500">
                                                 {t('registration.formFieldsSubtitle')}
                                             </p>
@@ -1000,7 +895,7 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                             </div>
                                         </Sortable>
                                     </div>
-                                    <div className="rounded-lg border border-dashed border-neutral-300 py-4 text-center text-caption text-neutral-500">
+                                    <div className="text-center px-4 py-6 text-body text-neutral-600">
                                         {t('registration.addFieldHint')}
                                     </div>
                                     <div className="mt-2 flex flex-wrap items-center gap-6">
@@ -1135,9 +1030,9 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                             </MyButton>
                                         </DialogTrigger>
                                         <DialogContent className="p-0">
-                                            <h1 className="rounded-md bg-primary-50 p-4 font-semibold text-primary-500">
+                                            <h2 className="text-title border-b p-4 text-neutral-900">
                                                 {t('registration.previewDialogTitle')}
-                                            </h1>
+                                            </h2>
                                             <div className="flex max-h-dialog-tall flex-col gap-4 overflow-y-auto px-4 py-2">
                                                 {customFields?.map((testInputFields, idx) => {
                                                     const fieldConfig = parseFieldConfig(
@@ -1148,14 +1043,12 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                                             className="flex w-full flex-col items-start gap-1.5"
                                                             key={idx}
                                                         >
-                                                            <h1 className="text-sm">
+                                                            <p className="text-sm">
                                                                 {testInputFields.name}
                                                                 {testInputFields.isRequired && (
-                                                                    <span className="text-subtitle text-danger-600">
-                                                                        *
-                                                                    </span>
+                                                                    <span className="ms-0.5 text-danger-600">*</span>
                                                                 )}
-                                                            </h1>
+                                                            </p>
                                                             <CustomFieldRenderer
                                                                 type={testInputFields.type}
                                                                 name={testInputFields.name}
@@ -1219,26 +1112,14 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                             {String(form.formState.errors.select_batch.batch_details.message)}
                         </div>
                     )}
-                    <Card
-                        className="border-neutral-200/80 shadow-sm"
+                    <SectionCard
                         id="join-link-qr-code"
+                        title={t('shareAccess.cardTitle')}
+                        description={t('shareAccess.cardDescription')}
+                        bodyClassName="flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between"
                     >
-                        <CardHeader className="flex flex-row items-start gap-3 space-y-0 pb-4">
-                            <div className="flex size-9 items-center justify-center rounded-lg bg-info-50 text-info-600">
-                                <LinkSimple size={18} weight="bold" />
-                            </div>
-                            <div>
-                                <CardTitle className="text-subtitle font-semibold">
-                                    {t('shareAccess.cardTitle')}
-                                </CardTitle>
-                                <CardDescription>
-                                    {t('shareAccess.cardDescription')}
-                                </CardDescription>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
                             <div className="flex flex-1 flex-col gap-2">
-                                <label className="text-xs font-medium uppercase tracking-wide text-neutral-500">
+                                <label className="text-caption font-medium text-neutral-500">
                                     {t('shareAccess.joinLinkLabel')}
                                 </label>
                                 <div className="flex items-center gap-2">
@@ -1270,13 +1151,13 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                         className="flex size-10 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-600 transition-all hover:border-primary-400 hover:bg-primary-50/30 hover:text-primary-600"
                                         aria-label={t('shareAccess.copyJoinLinkAriaLabel')}
                                     >
-                                        <Copy size={18} weight="bold" />
+                                        <Copy size={18} />
                                     </button>
                                 </div>
                             </div>
                             <div className="flex items-center gap-3">
                                 <div className="flex flex-col items-center gap-1">
-                                    <div className="flex items-center gap-1 text-xs font-medium uppercase tracking-wide text-neutral-500">
+                                    <div className="flex items-center gap-1 text-caption font-medium text-neutral-500">
                                         <QrCode size={12} weight="bold" />
                                         {t('shareAccess.qrCodeLabel')}
                                     </div>
@@ -1286,7 +1167,7 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                         render={({ field }) => (
                                             <FormItem>
                                                 <FormControl>
-                                                    <div className="rounded-lg border border-neutral-200 bg-white p-2 shadow-sm">
+                                                    <div className="rounded-lg border border-neutral-200 bg-white p-2">
                                                         <QRCode
                                                             value={field.value ?? ''}
                                                             className="size-20"
@@ -1304,11 +1185,10 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                     className="flex size-10 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-600 transition-all hover:border-primary-400 hover:bg-primary-50/30 hover:text-primary-600"
                                     aria-label={t('shareAccess.downloadQrAriaLabel')}
                                 >
-                                    <DownloadSimple size={18} weight="bold" />
+                                    <DownloadSimple size={18} />
                                 </button>
                             </div>
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                     {/* will be added later
                     <FormField
                         control={form.control}
@@ -1325,21 +1205,12 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                             </FormItem>
                         )}
                     /> */}
-                    <Card className="border-neutral-200/80 shadow-sm" id="notify-via-email">
-                        <CardHeader className="flex flex-row items-start gap-3 space-y-0 pb-4">
-                            <div className="flex size-9 items-center justify-center rounded-lg bg-warning-50 text-warning-600">
-                                <Bell size={18} weight="bold" />
-                            </div>
-                            <div>
-                                <CardTitle className="text-subtitle font-semibold">
-                                    {t('notifications.cardTitle')}
-                                </CardTitle>
-                                <CardDescription>
-                                    {t('notifications.cardDescription')}
-                                </CardDescription>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                    <SectionCard
+                        id="notify-via-email"
+                        title={t('notifications.cardTitle')}
+                        description={t('notifications.cardDescription')}
+                        bodyClassName="grid grid-cols-1 gap-6 md:grid-cols-2"
+                    >
                         {getStepKey({
                             assessmentDetails,
                             currentStep,
@@ -1347,10 +1218,7 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                         }) === 'REQUIRED' && (
                             <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-neutral-50/40 p-4">
                                 <div className="flex items-center gap-2 pb-1">
-                                    <div className="flex size-7 items-center justify-center rounded-md bg-primary-100 text-primary-600">
-                                        <Student size={15} weight="bold" />
-                                    </div>
-                                    <h3 className="text-sm font-semibold text-neutral-800">
+                                    <h3 className="text-body font-semibold text-neutral-900">
                                         {t('notifications.participants.sectionTitle')}
                                     </h3>
                                 </div>
@@ -1363,11 +1231,6 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                                 <Checkbox
                                                     checked={field.value}
                                                     onCheckedChange={field.onChange}
-                                                    className={`size-4 rounded-sm border-2 shadow-none ${
-                                                        field.value
-                                                            ? 'border-none bg-primary-500 text-white'
-                                                            : ''
-                                                    }`}
                                                 />
                                             </FormControl>
                                             <FormLabel className="!mt-0 cursor-pointer text-sm font-normal text-neutral-700">
@@ -1385,11 +1248,6 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                                 <Checkbox
                                                     checked={field.value}
                                                     onCheckedChange={field.onChange}
-                                                    className={`size-4 rounded-sm border-2 shadow-none ${
-                                                        field.value
-                                                            ? 'border-none bg-primary-500 text-white'
-                                                            : ''
-                                                    }`}
                                                 />
                                             </FormControl>
                                             <FormLabel className="!mt-0 cursor-pointer text-sm font-normal text-neutral-700">
@@ -1401,7 +1259,7 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                 {watch('notify_student.before_assessment_goes_live')?.checked && (
                                     <SelectField
                                         label={t('notifications.notifyBeforeLabel')}
-                                        labelStyle="font-thin"
+
                                         name="notify_student.before_assessment_goes_live.value"
                                         options={timeLimit.map((option, index) => ({
                                             value: option,
@@ -1422,11 +1280,6 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                                 <Checkbox
                                                     checked={field.value}
                                                     onCheckedChange={field.onChange}
-                                                    className={`size-4 rounded-sm border-2 shadow-none ${
-                                                        field.value
-                                                            ? 'border-none bg-primary-500 text-white'
-                                                            : ''
-                                                    }`}
                                                 />
                                             </FormControl>
                                             <FormLabel className="!mt-0 cursor-pointer text-sm font-normal text-neutral-700">
@@ -1444,11 +1297,6 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                                 <Checkbox
                                                     checked={field.value}
                                                     onCheckedChange={field.onChange}
-                                                    className={`size-4 rounded-sm border-2 shadow-none ${
-                                                        field.value
-                                                            ? 'border-none bg-primary-500 text-white'
-                                                            : ''
-                                                    }`}
                                                 />
                                             </FormControl>
                                             <FormLabel className="!mt-0 cursor-pointer text-sm font-normal text-neutral-700">
@@ -1471,10 +1319,7 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                             }) === 'REQUIRED' && (
                             <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-neutral-50/40 p-4">
                                 <div className="flex items-center gap-2 pb-1">
-                                    <div className="flex size-7 items-center justify-center rounded-md bg-info-100 text-info-600">
-                                        <UsersFour size={15} weight="bold" />
-                                    </div>
-                                    <h3 className="text-sm font-semibold text-neutral-800">
+                                    <h3 className="text-body font-semibold text-neutral-900">
                                         {t('notifications.parents.sectionTitleAssessment')}
                                     </h3>
                                 </div>
@@ -1487,11 +1332,6 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                                 <Checkbox
                                                     checked={field.value}
                                                     onCheckedChange={field.onChange}
-                                                    className={`size-4 rounded-sm border-2 shadow-none ${
-                                                        field.value
-                                                            ? 'border-none bg-primary-500 text-white'
-                                                            : ''
-                                                    }`}
                                                 />
                                             </FormControl>
                                             <FormLabel className="!mt-0 cursor-pointer text-sm font-normal text-neutral-700">
@@ -1505,8 +1345,7 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                 </p>
                             </div>
                         )}
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                 </div>
             </form>
         </FormProvider>

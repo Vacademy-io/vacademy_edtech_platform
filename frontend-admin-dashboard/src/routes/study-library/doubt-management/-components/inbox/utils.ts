@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next';
+import { formatDate } from '@/lib/formatters';
 
 /** Initials for an avatar fallback (first + last word). */
 export const getInitials = (name?: string): string => {
@@ -38,5 +39,5 @@ export const timeAgo = (
     if (days < 7) return t('daysAgo', { count: days });
     const weeks = Math.floor(days / 7);
     if (weeks < 5) return t('weeksAgo', { count: weeks });
-    return new Date(iso).toLocaleDateString(language, { day: '2-digit', month: 'short' });
+    return formatDate(iso, { year: undefined });
 };

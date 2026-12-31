@@ -205,7 +205,7 @@ export default function LoginScreen() {
                     </section>
 
                     <section
-                        className="order-first rounded-lg border border-border bg-card p-8 shadow-sm md:order-none"
+                        className="order-first rounded-lg border border-border bg-card p-8 md:order-none"
                         onFocus={onFieldFocus}
                         onBlur={onFieldBlur}
                     >

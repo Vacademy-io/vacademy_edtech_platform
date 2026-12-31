@@ -16,7 +16,6 @@ import { MyButton } from '@/components/design-system/button';
 import { MyPagination } from '@/components/design-system/pagination';
 import { MyTable } from '@/components/design-system/table';
 import { StatusChip, type StatusType } from '@/components/design-system/status-chips';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -51,6 +50,7 @@ import { useAlertsAvailability } from './alerts/probe';
 import { ApproveDialog, PendingApprovalBanner } from './installers/ApprovalParts';
 import { approveDevice, isPendingApproval, rejectDevice } from './installers/api';
 import { ROOM_LICENCE_CHIP, ROOM_LICENCE_LABEL, licenceQueryKey } from './licence/api';
+import { SectionCard } from '@/components/design-system/section-card';
 
 function statusChip(row: PanelDeviceRow): { key: string; status: StatusType } {
     // Phase 2: an installer's set-up waits for the school; a rejected one reads as such.
@@ -398,14 +398,10 @@ export function PanelsCard({
     }).length;
 
     return (
-        <Card>
-            <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-start sm:justify-between">
-                <div className="flex flex-col gap-1.5">
-                    <CardTitle>
-                        <h2 className="text-h3 font-medium">{t('panels.title')}</h2>
-                    </CardTitle>
-                    <CardDescription>{t('panels.description')}</CardDescription>
-                </div>
+        <SectionCard
+            title={t('panels.title')}
+            description={t('panels.description')}
+            actions={
                 <MyButton
                     type="button"
                     onClick={onAddPanel}
@@ -415,116 +411,115 @@ export function PanelsCard({
                     <Plus size={16} />
                     {t('panels.add')}
                 </MyButton>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-                {devices.isPending && (
-                    <MyTable<PanelDeviceRow>
-                        data={undefined}
-                        columns={columns}
-                        isLoading
-                        error={null}
-                        currentPage={0}
-                        enableColumnPinning={false}
-                    />
-                )}
-                {devices.isError && !hasData && (
-                    <TableError
-                        message={t('panels.loadError')}
-                        error={devices.error}
-                        onRetry={() => void devices.refetch()}
-                    />
-                )}
-                {hasData && (
-                    <>
-                        {devices.isError && <StaleNote onRetry={() => void devices.refetch()} />}
-                        <PendingApprovalBanner rows={allRows} />
-                        {needAttention > 0 && (
-                            <Alert role="status">
-                                <AlertDescription className="flex items-start gap-2 text-neutral-700">
-                                    <WarningCircle
-                                        size={18}
-                                        className="mt-0.5 shrink-0 text-warning-600"
-                                    />
-                                    <span>
-                                        {t('alerts.summary', { count: needAttention })}{' '}
-                                        <span className="text-neutral-500">
-                                            {t('alerts.summaryHelp')}
-                                        </span>
+            }
+            bodyClassName="flex flex-col gap-3"
+        >
+            {devices.isPending && (
+                <MyTable<PanelDeviceRow>
+                    data={undefined}
+                    columns={columns}
+                    isLoading
+                    error={null}
+                    currentPage={0}
+                    enableColumnPinning={false}
+                />
+            )}
+            {devices.isError && !hasData && (
+                <TableError
+                    message={t('panels.loadError')}
+                    error={devices.error}
+                    onRetry={() => void devices.refetch()}
+                />
+            )}
+            {hasData && (
+                <>
+                    {devices.isError && <StaleNote onRetry={() => void devices.refetch()} />}
+                    <PendingApprovalBanner rows={allRows} />
+                    {needAttention > 0 && (
+                        <Alert role="status">
+                            <AlertDescription className="flex items-start gap-2 text-neutral-700">
+                                <WarningCircle
+                                    size={18}
+                                    className="mt-0.5 shrink-0 text-warning-600"
+                                />
+                                <span>
+                                    {t('alerts.summary', { count: needAttention })}{' '}
+                                    <span className="text-neutral-500">
+                                        {t('alerts.summaryHelp')}
                                     </span>
-                                </AlertDescription>
-                            </Alert>
-                        )}
-                        {allRows.length > 0 && (
-                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                                <TableSearch
-                                    label={t('panels.search')}
-                                    value={search}
-                                    onChange={setSearch}
-                                />
-                                {removedCount > 0 && (
-                                    <div className="flex items-center gap-2">
-                                        <Switch
-                                            id="classroom-panels-show-removed"
-                                            checked={showRemoved}
-                                            onCheckedChange={setShowRemoved}
-                                        />
-                                        <Label
-                                            htmlFor="classroom-panels-show-removed"
-                                            className="text-body font-regular text-neutral-600"
-                                        >
-                                            {t('panels.showRemoved')}
-                                        </Label>
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                        {visibleRows.length === 0 ? (
-                            liveCount === 0 && !search.trim() ? (
-                                <TableEmpty
-                                    title={t('panels.empty.title')}
-                                    body={t('panels.empty.body')}
-                                    action={
-                                        <MyButton
-                                            type="button"
-                                            buttonType="secondary"
-                                            disable={roomsLoading}
-                                            onClick={onAddPanel}
-                                        >
-                                            {t('panels.add')}
-                                        </MyButton>
-                                    }
-                                />
-                            ) : (
-                                <TableEmpty
-                                    title={t('common.noMatchTitle')}
-                                    body={t('panels.noMatch')}
-                                />
-                            )
-                        ) : (
-                            <>
-                                <MyTable<PanelDeviceRow>
-                                    data={tableData}
-                                    columns={columns}
-                                    isLoading={false}
-                                    error={null}
-                                    currentPage={page}
-                                    enableColumnPinning={false}
-                                />
-                                {totalPages > 1 && (
-                                    <MyPagination
-                                        currentPage={page}
-                                        totalPages={totalPages}
-                                        onPageChange={setPage}
-                                        totalElements={visibleRows.length}
-                                        pageSize={pageSize}
+                                </span>
+                            </AlertDescription>
+                        </Alert>
+                    )}
+                    {allRows.length > 0 && (
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <TableSearch
+                                label={t('panels.search')}
+                                value={search}
+                                onChange={setSearch}
+                            />
+                            {removedCount > 0 && (
+                                <div className="flex items-center gap-2">
+                                    <Switch
+                                        id="classroom-panels-show-removed"
+                                        checked={showRemoved}
+                                        onCheckedChange={setShowRemoved}
                                     />
-                                )}
-                            </>
-                        )}
-                    </>
-                )}
-            </CardContent>
-
+                                    <Label
+                                        htmlFor="classroom-panels-show-removed"
+                                        className="text-body font-regular text-neutral-600"
+                                    >
+                                        {t('panels.showRemoved')}
+                                    </Label>
+                                </div>
+                            )}
+                        </div>
+                    )}
+                    {visibleRows.length === 0 ? (
+                        liveCount === 0 && !search.trim() ? (
+                            <TableEmpty
+                                title={t('panels.empty.title')}
+                                body={t('panels.empty.body')}
+                                action={
+                                    <MyButton
+                                        type="button"
+                                        buttonType="secondary"
+                                        disable={roomsLoading}
+                                        onClick={onAddPanel}
+                                    >
+                                        {t('panels.add')}
+                                    </MyButton>
+                                }
+                            />
+                        ) : (
+                            <TableEmpty
+                                title={t('common.noMatchTitle')}
+                                body={t('panels.noMatch')}
+                            />
+                        )
+                    ) : (
+                        <>
+                            <MyTable<PanelDeviceRow>
+                                data={tableData}
+                                columns={columns}
+                                isLoading={false}
+                                error={null}
+                                currentPage={page}
+                                enableColumnPinning={false}
+                            />
+                            {totalPages > 1 && (
+                                <MyPagination
+                                    currentPage={page}
+                                    totalPages={totalPages}
+                                    onPageChange={setPage}
+                                    totalElements={visibleRows.length}
+                                    pageSize={pageSize}
+                                />
+                            )}
+                        </>
+                    )}
+                </>
+            )}
             <MovePanelDialog
                 device={moveTarget}
                 rooms={rooms}
@@ -594,6 +589,6 @@ export function PanelsCard({
                     toast.success(t('endSession.success'));
                 }}
             />
-        </Card>
+        </SectionCard>
     );
 }

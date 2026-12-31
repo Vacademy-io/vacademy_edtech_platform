@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createLazyFileRoute } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { CalendarPlus, Handshake } from '@phosphor-icons/react';
+import { CalendarPlus } from '@phosphor-icons/react';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { MyButton } from '@/components/design-system/button';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
@@ -19,7 +19,7 @@ function MentorshipDashboardRoute() {
     const { t } = useTranslation('mentorshipDashboardIndex');
     const { setNavHeading } = useNavHeadingStore();
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('navHeading')}</h1>);
+        setNavHeading(t('navHeading'));
     }, [setNavHeading, t]);
 
     const instituteId = getInstituteId();
@@ -27,8 +27,8 @@ function MentorshipDashboardRoute() {
 
     return (
         <LayoutContainer>
-            <div className="flex flex-col gap-6 p-6">
-                <MentorshipPageHeader title={t('title')} subtitle={t('subtitle')} icon={Handshake}>
+            <div className="flex flex-col gap-5">
+                <MentorshipPageHeader title={t('title')} subtitle={t('subtitle')}>
                     <MyButton
                         type="button"
                         buttonType="primary"

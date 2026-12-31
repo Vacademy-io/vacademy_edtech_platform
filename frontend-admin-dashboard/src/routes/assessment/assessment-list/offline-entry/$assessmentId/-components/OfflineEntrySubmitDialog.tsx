@@ -7,6 +7,7 @@ import {
 } from '@/components/ui/dialog';
 import { useTranslation } from 'react-i18next';
 import { ScoringMode } from '../-utils/types';
+import { MyButton } from '@/components/design-system/button';
 
 interface OfflineEntrySubmitDialogProps {
     open: boolean;
@@ -76,20 +77,22 @@ export const OfflineEntrySubmitDialog = ({
                     )}
                 </div>
                 <DialogFooter>
-                    <button
+                    <MyButton
                         onClick={() => onOpenChange(false)}
-                        className="rounded-md border px-4 py-2 text-sm"
+                        buttonType="secondary"
+                        scale="medium"
                         disabled={isSubmitting}
                     >
                         {t('cancel')}
-                    </button>
-                    <button
+                    </MyButton>
+                    <MyButton
                         onClick={onConfirm}
                         disabled={isSubmitting}
-                        className="rounded-md bg-primary-500 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+                        buttonType="primary"
+                        scale="medium"
                     >
                         {isSubmitting ? t('submitting') : t('submit')}
-                    </button>
+                    </MyButton>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

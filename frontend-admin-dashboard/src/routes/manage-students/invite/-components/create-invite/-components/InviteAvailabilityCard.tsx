@@ -2,7 +2,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { UseFormReturn } from 'react-hook-form';
-import { CalendarBlank } from '@phosphor-icons/react';
 import { RichTextEditor } from '@/components/editor/RichTextEditor';
 import { InviteLinkFormValues } from '../GenerateInviteLinkSchema';
 import { useTranslation } from 'react-i18next';
@@ -25,8 +24,7 @@ const InviteAvailabilityCard = ({ form }: InviteAvailabilityCardProps) => {
                 <div className="flex items-center gap-2">
                     <div>
                         <div className="flex items-center gap-2">
-                            <CalendarBlank size={22} />
-                            <CardTitle className="text-2xl font-bold">
+                            <CardTitle className="text-2xl font-semibold">
                                 {t('title')}
                             </CardTitle>
                         </div>

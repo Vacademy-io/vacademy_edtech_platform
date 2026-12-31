@@ -1,4 +1,3 @@
-import { CalendarCheck } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 export const DAY_ORDER = [
@@ -24,7 +23,7 @@ export function AvailabilitySummary({ page }: { page?: AvailabilityPage | null }
     const { t } = useTranslation('mentorshipMentorAvailabilitySummary');
     const windows = page?.availability?.weekly_windows ?? [];
     if (windows.length === 0) {
-        return <p className="text-caption text-neutral-400">{t('noHoursSet')}</p>;
+        return <p className="text-body text-neutral-600">{t('noHoursSet')}</p>;
     }
     const byDay = DAY_ORDER.map((day) => ({
         day,
@@ -34,17 +33,16 @@ export function AvailabilitySummary({ page }: { page?: AvailabilityPage | null }
     return (
         <div className="flex flex-col gap-1">
             {byDay.map(({ day, ranges }) => (
-                <div key={day} className="flex items-center gap-2 text-caption">
-                    <span className="w-24 shrink-0 capitalize text-neutral-500">
+                <div key={day} className="flex items-baseline gap-2 text-body">
+                    <span className="w-24 shrink-0 capitalize text-neutral-600">
                         {t(`days.${day.toLowerCase()}`)}
                     </span>
-                    <span className="text-neutral-700">
+                    <span className="tabular-nums text-neutral-900">
                         {ranges.map((r) => `${r.start_time}–${r.end_time}`).join(', ')}
                     </span>
                 </div>
             ))}
-            <span className="mt-1 flex items-center gap-1.5 text-caption text-neutral-400">
-                <CalendarCheck size={12} />
+            <span className="mt-1 text-caption text-neutral-600">
                 {page?.duration_minutes
                     ? t('sessionDuration', { count: page.duration_minutes })
                     : t('defaultLength')}

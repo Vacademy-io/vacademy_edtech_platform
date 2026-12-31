@@ -52,7 +52,7 @@ function Card({
         <div
             className={cn(
                 'flex flex-col gap-3 rounded-lg border p-3',
-                on ? 'border-primary-200 bg-primary-50/40' : 'border-neutral-200'
+                on ? 'border-primary-300 bg-primary-50' : 'border-neutral-200'
             )}
         >
             <label className="flex items-start justify-between gap-3">

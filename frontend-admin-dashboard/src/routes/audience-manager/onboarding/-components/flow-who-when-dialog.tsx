@@ -99,9 +99,7 @@ export function FlowWhoWhenDialog({
             <div className="flex flex-col gap-8 p-6">
                 <section className="flex flex-col gap-4">
                     <div>
-                        <h3 className="text-subtitle font-semibold text-neutral-900">
-                            {t('who.title')}
-                        </h3>
+                        <h3 className="text-title text-neutral-900">{t('who.title')}</h3>
                         <p className="text-caption text-neutral-500">{t('who.help')}</p>
                     </div>
                     <RadioGroup
@@ -151,9 +149,7 @@ export function FlowWhoWhenDialog({
 
                 <section className="flex flex-col gap-4">
                     <div>
-                        <h3 className="text-subtitle font-semibold text-neutral-900">
-                            {t('when.title')}
-                        </h3>
+                        <h3 className="text-title text-neutral-900">{t('when.title')}</h3>
                         <p className="text-caption text-neutral-500">{t('when.help')}</p>
                     </div>
                     <RadioGroup

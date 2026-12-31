@@ -5,6 +5,7 @@ import { StatusChip } from '@/components/design-system/status-chips';
 import { cn } from '@/lib/utils';
 import i18n from '@/i18n';
 import type { QuizLearnerStatus, QuizQuestionDifficulty } from '../../-types/quiz-results-types';
+import { formatDateTime as writeDateTime } from '@/lib/formatters';
 
 const NAMESPACE = 'studyLibraryQuizResultsShared';
 
@@ -45,13 +46,7 @@ export const formatDuration = (totalSeconds: number | null | undefined): string 
 /** Absolute date + time in the admin's own zone; the API sends epoch millis. */
 export const formatDateTime = (epochMillis: number | null | undefined): string => {
     if (!epochMillis) return '—';
-    return new Date(epochMillis).toLocaleString(i18n.language, {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-    });
+    return writeDateTime(epochMillis);
 };
 
 /** "3 days ago" for the at-a-glance recency column; falls back to the absolute date. */
@@ -137,45 +132,6 @@ export const scoreTextClass = (tone: ScoreTone): string => TONE_TEXT[tone];
 /* -------------------------------------------------------------------------- */
 
 /**
- * A KPI tile: the headline number, what it counts, and the qualifier that stops it
- * being misread. Not a chart — a single value has no shape worth plotting.
- */
-export function StatTile({
-    label,
-    value,
-    hint,
-    accent = 'bg-primary-500',
-    icon: IconComponent,
-}: {
-    label: string;
-    value: string;
-    hint?: string;
-    accent?: string;
-    icon?: Icon;
-}) {
-    return (
-        <div className="relative overflow-hidden rounded-md border border-neutral-200 bg-white p-3 shadow-sm">
-            <span className={cn('absolute inset-y-0 left-0 w-1', accent)} aria-hidden="true" />
-            <div className="flex items-start justify-between gap-2 pl-1">
-                <div className="min-w-0">
-                    <p className="truncate text-caption font-semibold uppercase tracking-wide text-neutral-500">
-                        {label}
-                    </p>
-                    <p className="mt-1 text-h3-semibold tabular-nums text-neutral-700">{value}</p>
-                </div>
-                {IconComponent && (
-                    <IconComponent
-                        className="mt-0.5 size-5 shrink-0 text-neutral-300"
-                        aria-hidden="true"
-                    />
-                )}
-            </div>
-            {hint && <p className="mt-1 truncate pl-1 text-caption text-neutral-400">{hint}</p>}
-        </div>
-    );
-}
-
-/**
  * A labelled horizontal meter. The number is always rendered beside the bar, so the
  * fill colour is reinforcement rather than the only way to read the value.
  */
@@ -203,7 +159,7 @@ export function ScoreMeter({
                     {label ?? formatPercent(percent)}
                 </span>
                 {subLabel && (
-                    <span className="shrink-0 text-caption text-neutral-400">{subLabel}</span>
+                    <span className="shrink-0 text-caption text-neutral-500">{subLabel}</span>
                 )}
             </div>
             <div
@@ -260,8 +216,8 @@ const DIFFICULTY_KEY: Record<QuizQuestionDifficulty, string> = {
 const DIFFICULTY_CLASS: Record<QuizQuestionDifficulty, string> = {
     EASY: 'border-success-400 bg-success-50 text-success-700',
     MODERATE: 'border-warning-400 bg-warning-50 text-warning-700',
-    HARD: 'border-danger-400 bg-danger-50 text-danger-600',
-    CRITICAL: 'border-danger-400 bg-danger-100 text-danger-700',
+    HARD: 'border-danger-400 bg-danger-50 text-danger-700',
+    CRITICAL: 'border-danger-400 bg-danger-50 text-danger-700',
 };
 
 const DIFFICULTY_ICON: Record<QuizQuestionDifficulty, Icon> = {
@@ -287,7 +243,7 @@ export function DifficultyChip({ difficulty }: { difficulty: QuizQuestionDifficu
     const { t } = useTranslation('studyLibraryQuizResultsShared');
     if (!difficulty) {
         return (
-            <span className="inline-flex w-fit items-center gap-1 rounded-md border border-neutral-200 bg-neutral-50 px-2 py-0.5 text-caption text-neutral-500">
+            <span className="inline-flex w-fit items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                 <Question className="size-3.5" aria-hidden="true" />
                 {t('noResponses')}
             </span>
@@ -297,7 +253,7 @@ export function DifficultyChip({ difficulty }: { difficulty: QuizQuestionDifficu
     return (
         <span
             className={cn(
-                'inline-flex w-fit items-center gap-1 rounded-md border px-2 py-0.5 text-caption font-medium',
+                'inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium',
                 DIFFICULTY_CLASS[difficulty]
             )}
         >
@@ -320,7 +276,7 @@ export function QuizResultsMessage({
     action?: React.ReactNode;
 }) {
     return (
-        <div className="flex flex-col items-center gap-2 rounded-md border border-dashed border-neutral-200 bg-white px-4 py-12 text-center">
+        <div className="flex flex-col items-center gap-2 px-4 py-8 text-center text-body text-neutral-600">
             <p
                 className={cn(
                     'text-body font-medium',
@@ -329,7 +285,7 @@ export function QuizResultsMessage({
             >
                 {title}
             </p>
-            {subtitle && <p className="max-w-md text-caption text-neutral-400">{subtitle}</p>}
+            {subtitle && <p className="max-w-md text-caption text-neutral-500">{subtitle}</p>}
             {action}
         </div>
     );

@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { Info, Trophy, type Icon as PhosphorIcon } from '@phosphor-icons/react';
+import { Info } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -171,12 +171,12 @@ export const StudentBadges = ({ isSubmissionTab }: { isSubmissionTab?: boolean }
                     role="status"
                     className="flex items-start gap-2 rounded-lg border border-warning-200 bg-warning-50 p-3"
                 >
-                    <Info className="mt-0.5 size-4 shrink-0 text-warning-700" weight="fill" />
+                    <Info className="mt-0.5 size-4 shrink-0 text-warning-700" />
                     <p className="text-caption text-warning-700">{t('disabledBanner.text')}</p>
                 </div>
             )}
 
-            <ProfileSectionCard icon={Trophy as PhosphorIcon} heading={t('award.heading')}>
+            <ProfileSectionCard heading={t('award.heading')}>
                 <div className="flex flex-col gap-3">
                     {catalogue.length === 0 && (
                         <p className="text-caption italic text-muted-foreground">
@@ -196,10 +196,7 @@ export const StudentBadges = ({ isSubmissionTab }: { isSubmissionTab?: boolean }
                     {selected && <SelectedBadgePreview badge={selected} autoHeld={autoHeld} />}
 
                     <div className="flex flex-col gap-1.5">
-                        <Label
-                            htmlFor={noteId}
-                            className="text-caption font-semibold text-neutral-600"
-                        >
+                        <Label htmlFor={noteId} className="text-caption text-neutral-600">
                             {t('award.noteLabel')}
                         </Label>
                         <Textarea
@@ -232,7 +229,6 @@ export const StudentBadges = ({ isSubmissionTab }: { isSubmissionTab?: boolean }
             </ProfileSectionCard>
 
             <ProfileSectionCard
-                icon={Trophy as PhosphorIcon}
                 heading={t('awarded.heading')}
                 action={
                     awarded.length > 0 ? (
@@ -253,11 +249,7 @@ export const StudentBadges = ({ isSubmissionTab }: { isSubmissionTab?: boolean }
                         ))}
                     </div>
                 ) : (
-                    <ProfileEmpty
-                        icon={Trophy as PhosphorIcon}
-                        title={t('awarded.emptyTitle')}
-                        hint={t('awarded.emptyHint')}
-                    />
+                    <ProfileEmpty title={t('awarded.emptyTitle')} hint={t('awarded.emptyHint')} />
                 )}
             </ProfileSectionCard>
         </div>

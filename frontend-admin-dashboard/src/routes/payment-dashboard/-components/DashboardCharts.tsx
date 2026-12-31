@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
     Area,
-    AreaChart,
     Bar,
     BarChart,
     CartesianGrid,
@@ -10,11 +9,21 @@ import {
     LabelList,
     Line,
     ResponsiveContainer,
-    Tooltip as ChartTooltip,
+    Tooltip,
     XAxis,
     YAxis,
 } from 'recharts';
 import { cn } from '@/lib/utils';
+import {
+    CHART,
+    chartActiveDot,
+    chartAxis,
+    chartGrid,
+    ChartLegend,
+    ChartTooltipBox,
+} from '@/components/design-system/charts/chart-kit';
+import { DeltaText, percentDelta, Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type {
     DashboardForecastMonth,
     DashboardSeriesPoint,
@@ -28,15 +37,7 @@ import {
     percentChange,
     visibleYears,
 } from '../-utils/dashboardMath';
-
-// Theme tokens as CSS values, so charts follow the institute's own colours.
-const PRIMARY = 'hsl(var(--primary-500))';
-const PRIMARY_SOFT = 'hsl(var(--primary-200))';
-const SUCCESS = 'hsl(var(--success-500))';
-const MUTED = 'hsl(var(--muted-foreground))';
-const GRID = 'hsl(var(--border))';
-
-const axisTick = { fill: MUTED, fontSize: 11 };
+import { formatDate } from '@/lib/formatters';
 
 /**
  * The hero card's trend: money collected in each of the last 12 months as a filled area, with the
@@ -61,61 +62,52 @@ export function CollectedTrend({
     return (
         <div className="h-40">
             <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 4 }}>
-                    <defs>
-                        <linearGradient id="collected-fill" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor={PRIMARY} stopOpacity={0.35} />
-                            <stop offset="100%" stopColor={PRIMARY} stopOpacity={0.02} />
-                        </linearGradient>
-                    </defs>
-                    <XAxis
-                        dataKey="label"
-                        tick={axisTick}
-                        tickLine={false}
-                        axisLine={false}
-                        interval="preserveStartEnd"
-                    />
+                <ComposedChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 4 }}>
+                    <XAxis dataKey="label" {...chartAxis} interval="preserveStartEnd" />
                     <YAxis hide />
-                    <ChartTooltip
-                        cursor={{ stroke: GRID }}
+                    <Tooltip
+                        cursor={{ stroke: CHART.grid }}
                         content={({ active, payload }) => {
                             if (!active || !payload?.length) return null;
                             const p = payload[0]!.payload as (typeof data)[number];
                             return (
-                                <div className="rounded-lg bg-neutral-900 px-3 py-2 text-caption text-white shadow-lg">
-                                    <div className="font-semibold">{p.full}</div>
-                                    <div>{formatFull(p.current, currency)} collected</div>
+                                <ChartTooltipBox title={p.full}>
+                                    <div className="font-semibold text-neutral-900">
+                                        {formatFull(p.current, currency)} collected
+                                    </div>
                                     {hasPrevious && (
-                                        <div className="text-neutral-300">
+                                        <div className="text-neutral-600">
                                             A year earlier: {formatFull(p.previous, currency)}
                                         </div>
                                     )}
-                                </div>
+                                </ChartTooltipBox>
                             );
                         }}
                     />
                     {hasPrevious && (
-                        <Area
+                        <Line
                             dataKey="previous"
-                            type="monotone"
-                            stroke={MUTED}
+                            type="linear"
+                            stroke={CHART.previous}
                             strokeDasharray="4 4"
-                            strokeWidth={1.5}
-                            fill="none"
+                            strokeWidth={2}
+                            dot={false}
+                            activeDot={false}
                             isAnimationActive={false}
                         />
                     )}
                     <Area
                         dataKey="current"
-                        type="monotone"
-                        stroke={PRIMARY}
-                        strokeWidth={2.5}
-                        fill="url(#collected-fill)"
+                        type="linear"
+                        stroke={CHART.brand}
+                        strokeWidth={2}
+                        fill={CHART.brand}
+                        fillOpacity={0.1}
                         dot={false}
-                        activeDot={{ r: 4, fill: PRIMARY, strokeWidth: 0 }}
+                        activeDot={chartActiveDot(CHART.brand)}
                         isAnimationActive={false}
                     />
-                </AreaChart>
+                </ComposedChart>
             </ResponsiveContainer>
         </div>
     );
@@ -167,7 +159,9 @@ export function RevenueByMonth({
     const total = data.reduce((s, d) => s + d.current, 0) / (averaged ? data.length || 1 : 1);
     const previousTotal =
         data.reduce((s, d) => s + d.previous, 0) / (averaged ? data.length || 1 : 1);
-    const change = percentChange(total, previousTotal);
+    const delta = percentDelta(percentChange(total, previousTotal), {
+        title: 'Against the 12 months before',
+    });
     const best = data.reduce<(typeof data)[number] | null>(
         (b, d) => (d.current > (b?.current ?? 0) ? d : b),
         null
@@ -175,129 +169,86 @@ export function RevenueByMonth({
 
     return (
         <div>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100">
-                <div className="flex gap-5">
+            <Tabs value={metric} onValueChange={(v) => setMetric(v as Metric)}>
+                <TabsList>
                     {METRICS.map((m) => (
-                        <button
-                            key={m.key}
-                            type="button"
-                            onClick={() => setMetric(m.key)}
-                            className={cn(
-                                '-mb-px border-b-2 pb-2 text-body transition-colors',
-                                metric === m.key
-                                    ? 'border-primary-500 font-semibold text-neutral-900'
-                                    : 'border-transparent text-neutral-500 hover:text-neutral-700'
-                            )}
-                        >
+                        <TabsTrigger key={m.key} value={m.key}>
                             {m.label}
-                        </button>
+                        </TabsTrigger>
                     ))}
-                </div>
-                <div className="flex items-center gap-4 pb-2 text-caption text-neutral-600">
-                    <span className="flex items-center gap-1.5">
-                        <span className="size-2.5 rounded-sm bg-primary-500" /> Last 12 months
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                        <span className="h-0.5 w-3 rounded bg-neutral-400" /> A year earlier
-                    </span>
-                </div>
-            </div>
-            <div className="mt-4 flex flex-wrap gap-8">
+                </TabsList>
+            </Tabs>
+            <div className="mt-4 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
                 <div>
-                    <div className="text-h3 font-bold tabular-nums text-neutral-900">
-                        {fmt(averaged ? Math.round(total) : total)}
+                    <div className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="text-h2 text-neutral-900">
+                            {fmt(averaged ? Math.round(total) : total)}
+                        </span>
+                        {delta && <DeltaText delta={delta} />}
                     </div>
-                    <div className="text-caption text-neutral-500">
+                    <p className="text-caption text-neutral-600">
                         {averaged ? 'Average per month, last 12 months' : 'Last 12 months'}
-                    </div>
+                        {best && best.current > 0 && `. Best: ${best.full}, ${fmt(best.current)}`}
+                    </p>
                 </div>
-                {change !== null && (
-                    <div>
-                        <div
-                            className={cn(
-                                'text-h3 font-bold tabular-nums',
-                                change >= 0 ? 'text-success-600' : 'text-danger-600'
-                            )}
-                        >
-                            {change >= 0 ? '+' : '−'}
-                            {Math.abs(change).toFixed(1)}%
-                        </div>
-                        <div className="text-caption text-neutral-500">vs the 12 months before</div>
-                    </div>
-                )}
-                {best && best.current > 0 && (
-                    <div>
-                        <div className="text-h3 font-bold tabular-nums text-neutral-900">
-                            {fmt(best.current)}
-                        </div>
-                        <div className="text-caption text-neutral-500">
-                            Best month · {best.full}
-                        </div>
-                    </div>
-                )}
+                <ChartLegend
+                    items={[
+                        { key: 'current', label: 'Last 12 months', color: CHART.brand },
+                        { key: 'previous', label: 'A year earlier', color: CHART.previous },
+                    ]}
+                />
             </div>
             <div className="mt-3 h-64">
                 <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-                        <CartesianGrid vertical={false} stroke={GRID} />
-                        <XAxis
-                            dataKey="label"
-                            tick={axisTick}
-                            tickLine={false}
-                            axisLine={{ stroke: GRID }}
-                        />
-                        <YAxis
-                            tick={axisTick}
-                            tickLine={false}
-                            axisLine={false}
-                            width={56}
-                            tickFormatter={(v: number) => fmt(v)}
-                        />
-                        <ChartTooltip
-                            cursor={{ fill: 'hsl(var(--muted))' }}
+                        <CartesianGrid {...chartGrid} />
+                        <XAxis dataKey="label" {...chartAxis} />
+                        <YAxis {...chartAxis} width={56} tickFormatter={(v: number) => fmt(v)} />
+                        <Tooltip
+                            cursor={{ fill: CHART.hover }}
                             content={({ active, payload }) => {
                                 if (!active || !payload?.length) return null;
                                 const p = payload[0]!.payload as (typeof data)[number];
                                 const ch = percentChange(p.current, p.previous);
                                 return (
-                                    <div className="rounded-lg bg-neutral-900 px-3 py-2 text-caption text-white shadow-lg">
-                                        <div className="font-semibold">{p.full}</div>
-                                        <div>
+                                    <ChartTooltipBox title={p.full}>
+                                        <div className="font-semibold text-neutral-900">
                                             {metric === 'collected'
                                                 ? formatFull(p.current, currency)
                                                 : p.current}
                                         </div>
-                                        <div className="text-neutral-300">
+                                        <div className="text-neutral-600">
                                             A year earlier:{' '}
                                             {metric === 'collected'
                                                 ? formatFull(p.previous, currency)
                                                 : p.previous}
                                         </div>
                                         {ch !== null && p.previous > 0 && (
-                                            <div
-                                                className={
-                                                    ch >= 0 ? 'text-success-300' : 'text-danger-300'
-                                                }
-                                            >
-                                                {ch >= 0 ? '▲' : '▼'} {Math.abs(ch).toFixed(1)}%
-                                            </div>
+                                            <DeltaText
+                                                delta={{
+                                                    text: `${Math.abs(ch).toFixed(1)}%`,
+                                                    direction: ch >= 0 ? 'up' : 'down',
+                                                    good: ch >= 0,
+                                                }}
+                                            />
                                         )}
-                                    </div>
+                                    </ChartTooltipBox>
                                 );
                             }}
                         />
                         <Bar
                             dataKey="current"
-                            fill={PRIMARY}
+                            fill={CHART.brand}
                             radius={[4, 4, 0, 0]}
-                            maxBarSize={36}
+                            maxBarSize={24}
                             isAnimationActive={false}
                         />
                         <Line
                             dataKey="previous"
-                            stroke={MUTED}
+                            stroke={CHART.previous}
                             strokeWidth={2}
-                            dot={{ r: 3, fill: MUTED, strokeWidth: 0 }}
+                            dot={false}
+                            activeDot={chartActiveDot(CHART.previous)}
                             isAnimationActive={false}
                         />
                     </ComposedChart>
@@ -328,7 +279,7 @@ export function ForecastChart({
     }));
     if (data.length === 0) {
         return (
-            <p className="py-10 text-center text-caption text-neutral-500">
+            <p className="py-10 text-center text-body text-neutral-500">
                 Nothing scheduled to come in.
             </p>
         );
@@ -337,34 +288,30 @@ export function ForecastChart({
         <div className="h-60">
             <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data} margin={{ top: 22, right: 8, bottom: 0, left: 8 }}>
-                    <XAxis
-                        dataKey="label"
-                        tick={axisTick}
-                        tickLine={false}
-                        axisLine={{ stroke: GRID }}
-                    />
+                    <XAxis dataKey="label" {...chartAxis} />
                     <YAxis hide />
-                    <ChartTooltip
-                        cursor={{ fill: 'hsl(var(--muted))' }}
+                    <Tooltip
+                        cursor={{ fill: CHART.hover }}
                         content={({ active, payload }) => {
                             if (!active || !payload?.length) return null;
                             const p = payload[0]!.payload as (typeof data)[number];
                             return (
-                                <div className="rounded-lg bg-neutral-900 px-3 py-2 text-caption text-white shadow-lg">
-                                    <div className="font-semibold">{p.full}</div>
-                                    <div>{formatFull(p.amount, currency)} expected</div>
-                                    <div className="text-neutral-300">
+                                <ChartTooltipBox title={p.full}>
+                                    <div className="font-semibold text-neutral-900">
+                                        {formatFull(p.amount, currency)} expected
+                                    </div>
+                                    <div className="text-neutral-600">
                                         {p.learners} learner{p.learners === 1 ? '' : 's'}
                                     </div>
-                                </div>
+                                </ChartTooltipBox>
                             );
                         }}
                     />
                     <Bar
                         dataKey="amount"
-                        fill={SUCCESS}
+                        fill={CHART.brand}
                         radius={[4, 4, 0, 0]}
-                        maxBarSize={40}
+                        maxBarSize={32}
                         isAnimationActive={false}
                     >
                         <LabelList
@@ -396,7 +343,7 @@ export function YearChart({
     }));
     if (data.every((d) => d.amount === 0)) {
         return (
-            <p className="py-10 text-center text-caption text-neutral-500">
+            <p className="py-10 text-center text-body text-neutral-500">
                 No payments in these years.
             </p>
         );
@@ -406,26 +353,21 @@ export function YearChart({
             <div className="h-56">
                 <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={data} margin={{ top: 22, right: 8, bottom: 0, left: 8 }}>
-                        <XAxis
-                            dataKey="label"
-                            tick={axisTick}
-                            tickLine={false}
-                            axisLine={{ stroke: GRID }}
-                        />
+                        <XAxis dataKey="label" {...chartAxis} />
                         <YAxis hide />
-                        <ChartTooltip
-                            cursor={{ fill: 'hsl(var(--muted))' }}
+                        <Tooltip
+                            cursor={{ fill: CHART.hover }}
                             content={({ active, payload }) => {
                                 if (!active || !payload?.length) return null;
                                 const p = payload[0]!.payload as (typeof data)[number];
                                 return (
-                                    <div className="rounded-lg bg-neutral-900 px-3 py-2 text-caption text-white shadow-lg">
-                                        <div className="font-semibold">
-                                            {p.label}
-                                            {p.partial ? ' (so far)' : ''}
+                                    <ChartTooltipBox
+                                        title={`${p.label}${p.partial ? ' (so far)' : ''}`}
+                                    >
+                                        <div className="font-semibold text-neutral-900">
+                                            {formatFull(p.amount, currency)} collected
                                         </div>
-                                        <div>{formatFull(p.amount, currency)} collected</div>
-                                    </div>
+                                    </ChartTooltipBox>
                                 );
                             }}
                         />
@@ -436,7 +378,10 @@ export function YearChart({
                             isAnimationActive={false}
                         >
                             {data.map((d) => (
-                                <Cell key={d.label} fill={d.partial ? PRIMARY_SOFT : PRIMARY} />
+                                <Cell
+                                    key={d.label}
+                                    fill={d.partial ? CHART.brandSoft : CHART.brand}
+                                />
                             ))}
                             <LabelList
                                 dataKey="amount"
@@ -532,11 +477,7 @@ export function CollectionCalendar({
     const width = left + weeks * (size + gap);
     const height = top + 7 * (size + gap);
     const dayLabel = (bucket: string) =>
-        dayOf(bucket).toLocaleDateString('en-IN', {
-            weekday: 'short',
-            day: 'numeric',
-            month: 'short',
-        });
+        formatDate(dayOf(bucket), { weekday: 'short', year: undefined });
 
     return (
         <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
@@ -554,7 +495,7 @@ export function CollectionCalendar({
                                 key={`${m.week}-${m.label}`}
                                 x={left + m.week * (size + gap)}
                                 y={12}
-                                className="fill-neutral-400 text-caption"
+                                className="fill-neutral-600 text-caption"
                             >
                                 {m.label}
                             </text>
@@ -564,7 +505,7 @@ export function CollectionCalendar({
                                 key={d}
                                 x={0}
                                 y={top + i * 2 * (size + gap) + size - 4}
-                                className="fill-neutral-400 text-caption"
+                                className="fill-neutral-600 text-caption"
                             >
                                 {d}
                             </text>
@@ -604,37 +545,19 @@ export function CollectionCalendar({
                     </span>
                 </div>
             </div>
-            <dl className="grid flex-1 grid-cols-2 gap-x-6 gap-y-4 border-neutral-100 xl:border-l xl:pl-6">
-                <div>
-                    <dt className="text-caption text-neutral-500">Days with payments</dt>
-                    <dd className="text-subtitle font-semibold tabular-nums text-neutral-900">
-                        {stats.payingDays} of {days.length}
-                    </dd>
-                </div>
-                <div>
-                    <dt className="text-caption text-neutral-500">Average on those days</dt>
-                    <dd className="text-subtitle font-semibold tabular-nums text-neutral-900">
-                        {formatCompact(stats.average, currency)}
-                    </dd>
-                </div>
-                <div>
-                    <dt className="text-caption text-neutral-500">Busiest day</dt>
-                    <dd className="text-subtitle font-semibold tabular-nums text-neutral-900">
-                        {stats.busiest ? formatCompact(stats.busiest.collected, currency) : '—'}
-                    </dd>
-                    {stats.busiest && (
-                        <dd className="text-caption text-neutral-500">
-                            {dayLabel(stats.busiest.bucket)}
-                        </dd>
-                    )}
-                </div>
-                <div>
-                    <dt className="text-caption text-neutral-500">Strongest weekday</dt>
-                    <dd className="text-subtitle font-semibold text-neutral-900">
-                        {stats.topWeekday ?? '—'}
-                    </dd>
-                </div>
-            </dl>
+            <StatStrip columns={2} compact className="flex-1 auto-rows-[auto_1fr]">
+                <Stat label="Days with payments" value={`${stats.payingDays} of ${days.length}`} />
+                <Stat
+                    label="Average on those days"
+                    value={formatCompact(stats.average, currency)}
+                />
+                <Stat
+                    label="Busiest day"
+                    value={stats.busiest ? formatCompact(stats.busiest.collected, currency) : '—'}
+                    hint={stats.busiest ? dayLabel(stats.busiest.bucket) : undefined}
+                />
+                <Stat label="Strongest weekday" value={stats.topWeekday ?? '—'} />
+            </StatStrip>
         </div>
     );
 }

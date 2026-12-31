@@ -5,10 +5,10 @@
         "uploadFailed": "Не удалось загрузить. Повторите попытку.",
         "noPublicLink": "Не удалось получить публичную ссылку на загруженный файл.",
         "downgradedToDocument": "WhatsApp не может показать {{fileType}} как {{asLabel}}, поэтому файл будет отправлен как документ.",
-        "voiceNotesUnavailable": "Для голосовых сообщений нужна обновлённая служба уведомлений. Функция создана, но ещё не развёрнута.",
+        "voiceNotesUnavailable": "Отправлять голосовые сообщения отсюда пока нельзя.",
         "unsupportedRecordingFormat": "Этот браузер записывает только аудио WebM, которое WhatsApp отклоняет. Попробуйте Chrome 126+, Safari или Firefox.",
         "micAccessDenied": "Не удалось получить доступ к микрофону. Проверьте разрешение в браузере.",
-        "attachmentsUnavailable": "Для вложений нужна обновлённая служба уведомлений. Функция создана, но ещё не развёрнута.",
+        "attachmentsUnavailable": "Отправлять файлы отсюда пока нельзя.",
         "messageNotSent": "Сообщение не отправлено",
         "notDeliveredNote": "В чате оно отмечено как не доставленное.",
         "templateSent": "Шаблон «{{name}}» отправлен",
@@ -55,7 +55,7 @@
     "captionPlaceholder": "Добавьте подпись...",
     "messagePlaceholder": "Введите сообщение...",
     "attachTooltip": "Прикрепить фото, видео или документ",
-    "attachmentsUnavailableTooltip": "Для вложений нужна обновлённая служба уведомлений — ещё не развёрнута",
+    "attachmentsUnavailableTooltip": "Отправлять файлы отсюда пока нельзя.",
     "stopRecordingTooltip": "Остановить и прикрепить запись",
     "recordVoiceNoteTooltip": "Записать голосовое сообщение",
     "templateDialog": {
@@ -79,5 +79,6 @@
         "cancel": "Отмена",
         "send": "Отправить шаблон",
         "sending": "Отправка…"
-    }
+    },
+    "sendMessage": "Отправить сообщение"
 }

@@ -10,12 +10,10 @@
     },
     "mappings": {
         "sectionTitle": "Сопоставьте динамические значения",
-        "vacademyDataField": "Поле данных Vacademy",
         "dataCategory": "Категория данных",
         "selectCategoryPlaceholder": "Выберите категорию данных...",
         "field": "Поле",
-        "selectFieldPlaceholder": "Выберите поле...",
-        "mappedTo": "Сопоставлено с:"
+        "selectFieldPlaceholder": "Выберите поле..."
     },
     "preview": {
         "title": "Предпросмотр сообщения WhatsApp",

@@ -12,6 +12,7 @@ import {
     BATCH_REPORT_SECTION_META,
     type BatchReportSection,
 } from '@/services/batch-summary-report';
+import { PageHeader } from '@/components/design-system/page-header';
 
 /**
  * Settings → Batch reports: the template behind Learning Reports → Batch → Generate report —
@@ -83,17 +84,14 @@ export default function BatchReportSettings({ isTab }: { isTab?: boolean }) {
     if (isLoading) return <DashboardLoader />;
 
     return (
-        <div className={isTab ? 'flex flex-col gap-6' : 'flex flex-col gap-6 p-6'}>
-            <div>
-                <h2 className="text-lg font-semibold text-neutral-800">Batch reports</h2>
-                <p className="text-sm text-neutral-500">
-                    The template used when a batch report is generated, downloaded or sent from
-                    Learning Reports. Admins can still adjust the sections for a single report.
-                </p>
-            </div>
+        <div className={isTab ? 'flex flex-col gap-6' : 'flex flex-col gap-6'}>
+            <PageHeader
+                title="Batch reports"
+                description="The template used when a batch report is generated, downloaded or sent from Learning Reports. Admins can still adjust the sections for a single report."
+            />
 
             <section className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-4">
-                <h3 className="text-sm font-semibold text-neutral-700">Sections to include</h3>
+                <h3 className="text-body font-semibold text-neutral-900">Sections to include</h3>
                 {BATCH_REPORT_SECTIONS.map((key) => {
                     const meta = BATCH_REPORT_SECTION_META[key];
                     return (
@@ -115,7 +113,7 @@ export default function BatchReportSettings({ isTab }: { isTab?: boolean }) {
                 })}
             </section>
 
-            <div>
+            <div className="flex flex-col items-end gap-1">
                 <MyButton
                     onClick={() => save.mutate()}
                     disabled={sections.length === 0 || save.isPending}
@@ -123,7 +121,7 @@ export default function BatchReportSettings({ isTab }: { isTab?: boolean }) {
                     {save.isPending ? 'Saving…' : 'Save changes'}
                 </MyButton>
                 {sections.length === 0 && (
-                    <p className="mt-1 text-xs text-danger-600">Pick at least one section.</p>
+                    <p className="text-caption text-danger-600">Pick at least one section.</p>
                 )}
             </div>
         </div>

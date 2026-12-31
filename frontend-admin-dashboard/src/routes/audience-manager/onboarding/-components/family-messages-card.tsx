@@ -256,9 +256,7 @@ export function FamilyMessagesCard({
             <section className="flex flex-col gap-4">
                 <div className="flex items-start justify-between gap-4">
                     <div>
-                        <h3 className="text-subtitle font-semibold text-neutral-900">
-                            {t('invite.title')}
-                        </h3>
+                        <h3 className="text-title text-neutral-900">{t('invite.title')}</h3>
                         <p className="text-caption text-neutral-500">{t('invite.text')}</p>
                     </div>
                     <Switch
@@ -361,9 +359,7 @@ export function FamilyMessagesCard({
 
             <section className="flex flex-col gap-3">
                 <div>
-                    <h3 className="text-subtitle font-semibold text-neutral-900">
-                        {t('steps.title')}
-                    </h3>
+                    <h3 className="text-title text-neutral-900">{t('steps.title')}</h3>
                     <p className="text-caption text-neutral-500">{t('steps.text')}</p>
                 </div>
                 <div className="flex flex-col divide-y divide-neutral-100 rounded-lg border border-neutral-200">
@@ -500,9 +496,7 @@ function ChooseSet({
                                 set === suggested ? 'border-primary-300' : 'border-neutral-200'
                             )}
                         >
-                            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                                <SetIcon size={22} weight="duotone" />
-                            </span>
+                            <SetIcon className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                             <span className="min-w-0">
                                 <span className="block text-body font-medium text-neutral-900">
                                     {t(`choose.${set}.title`)}

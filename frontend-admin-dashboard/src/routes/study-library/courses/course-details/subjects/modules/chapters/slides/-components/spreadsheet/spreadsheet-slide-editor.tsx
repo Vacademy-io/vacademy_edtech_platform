@@ -217,9 +217,7 @@ export function SpreadsheetSlideEditor({
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 sm:p-6">
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                 <div className="flex min-w-0 items-center gap-2">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-success-50">
-                        <FileXls className="size-5 text-success-600" weight="duotone" />
-                    </span>
+                    <FileXls className="size-5 shrink-0 text-neutral-500" />
                     <div className="flex min-w-0 flex-col">
                         <span className="truncate text-subtitle font-semibold text-neutral-700">
                             {data?.file_name || t('editor.heading')}

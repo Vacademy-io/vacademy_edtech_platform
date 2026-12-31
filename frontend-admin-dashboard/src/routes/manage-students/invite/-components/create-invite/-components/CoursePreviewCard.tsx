@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UseFormReturn } from 'react-hook-form';
 import { InviteLinkFormValues } from '../GenerateInviteLinkSchema';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FormField, FormItem, FormControl, FormMessage, FormLabel } from '@/components/ui/form';
 import { ImageSquare, PencilSimpleLine, X } from '@phosphor-icons/react';
 import { MyInput } from '@/components/design-system/input';
@@ -15,6 +14,8 @@ import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { FileUploadComponent } from '@/components/design-system/file-upload';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { SectionCard } from '@/components/design-system/section-card';
+import { actionName } from '@/lib/action-names';
 
 // Renders a course image with a graceful placeholder when the URL is empty
 // or fails to load (e.g. the saved media file no longer exists).
@@ -78,19 +79,14 @@ const CoursePreviewCard = ({
 }: CoursePreviewCardProps) => {
     const { t } = useTranslation('manageStudentsCoursePreviewCard');
     return (
-        <Card className="pb-4">
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-2xl font-bold">
-                    <PencilSimpleLine size={22} />
-                    <span>{t('card.title')}</span>
-                    {isBundle && (
-                        <Badge variant="secondary" className="ml-2 bg-blue-100 text-blue-700">
-                            {t('card.bundleBadge', { count: totalBatches })}
-                        </Badge>
-                    )}
-                </CardTitle>
-            </CardHeader>
-            <CardContent>
+        <SectionCard
+            title={<><span>{t('card.title')}</span>
+            {isBundle && (
+                <Badge variant="secondary" className="ms-2 bg-info-50 text-info-700">
+                    {t('card.bundleBadge', { count: totalBatches })}
+                </Badge>
+            )}</>}
+        >
                 <div className="grid grid-cols-2 gap-8">
                     {/* Left Column - Form Fields */}
                     <div className="space-y-6">
@@ -320,7 +316,7 @@ const CoursePreviewCard = ({
                                     name="coursePreview"
                                     acceptedFileTypes={['image/jpeg', 'image/png', 'image/svg+xml']}
                                 />
-                                <MyButton
+                                <MyButton title={actionName('edit')}
                                     type="button"
                                     onClick={() => coursePreviewRef.current?.click()}
                                     disabled={form.watch('uploadingStates').coursePreview}
@@ -364,7 +360,7 @@ const CoursePreviewCard = ({
                                     name="courseBanner"
                                     acceptedFileTypes={['image/jpeg', 'image/png', 'image/svg+xml']}
                                 />
-                                <MyButton
+                                <MyButton title={actionName('edit')}
                                     type="button"
                                     onClick={() => courseBannerRef.current?.click()}
                                     disabled={form.watch('uploadingStates').courseBanner}
@@ -443,7 +439,7 @@ const CoursePreviewCard = ({
                                 )}
                                 {/* Pen icon and dropdown logic */}
                                 <div className="-mt-10 mr-2 flex flex-col items-end justify-end">
-                                    <MyButton
+                                    <MyButton title={actionName('edit')}
                                         type="button"
                                         disabled={form.watch('uploadingStates').courseMedia}
                                         buttonType="secondary"
@@ -565,8 +561,7 @@ const CoursePreviewCard = ({
                         </div>
                     </div>
                 </div>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };
 

@@ -227,7 +227,7 @@ export function UtmBuilderDialog({
                 onClick={handleReset}
                 className="mr-auto"
             >
-                <ArrowCounterClockwise size={16} className="mr-1" />
+                <ArrowCounterClockwise size={16} />
                 {t('actions.reset')}
             </MyButton>
             <MyButton
@@ -237,7 +237,7 @@ export function UtmBuilderDialog({
                 disable={!canGenerate}
                 onClick={() => setShowQr((prev) => !prev)}
             >
-                <QrCode size={16} className="mr-1" />
+                <QrCode size={16} />
                 {showQr ? t('actions.hideQr') : t('actions.showQr')}
             </MyButton>
             <MyButton
@@ -247,7 +247,7 @@ export function UtmBuilderDialog({
                 disable={!canGenerate}
                 onClick={() => window.open(generatedUrl, '_blank', 'noopener')}
             >
-                <ArrowSquareOut size={16} className="mr-1" />
+                <ArrowSquareOut size={16} />
                 {t('actions.open')}
             </MyButton>
             <MyButton
@@ -257,11 +257,7 @@ export function UtmBuilderDialog({
                 disable={!canGenerate}
                 onClick={handleCopy}
             >
-                {copied ? (
-                    <Check size={16} className="mr-1" />
-                ) : (
-                    <Copy size={16} className="mr-1" />
-                )}
+                {copied ? <Check size={16} /> : <Copy size={16} />}
                 {copied ? t('actions.copied') : t('actions.copy')}
             </MyButton>
         </>
@@ -332,7 +328,7 @@ export function UtmBuilderDialog({
                                         ))}
                                     </datalist>
                                 )}
-                                <p className="text-caption text-neutral-400">
+                                <p className="text-caption text-neutral-500">
                                     {t(`fields.${key}.hint`)}
                                 </p>
                             </div>
@@ -348,8 +344,8 @@ export function UtmBuilderDialog({
                         className={cn(
                             'max-h-24 overflow-y-auto break-all rounded-md border px-3 py-2 font-mono text-caption',
                             canGenerate
-                                ? 'border-primary-200 bg-primary-50 text-neutral-700'
-                                : 'border-neutral-200 bg-neutral-50 text-neutral-400'
+                                ? 'border-primary-300 bg-primary-50 text-neutral-700'
+                                : 'border-neutral-200 bg-neutral-50 text-neutral-500'
                         )}
                     >
                         {generatedUrl || t('preview.empty')}

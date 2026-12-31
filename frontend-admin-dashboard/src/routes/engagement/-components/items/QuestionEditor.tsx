@@ -394,7 +394,7 @@ export function QuestionEditor({
                                 className={cn(
                                     'flex items-start gap-2 rounded-lg border p-3 transition-colors',
                                     selected
-                                        ? 'border-primary-400 bg-primary-50'
+                                        ? 'border-primary-300 bg-primary-50'
                                         : 'border-neutral-200 hover:border-neutral-300'
                                 )}
                             >
@@ -455,14 +455,7 @@ export function QuestionEditor({
             </div>
 
             {format === 'MCQ' && (
-                <div className="flex items-start gap-3 rounded-lg border border-neutral-200 p-3">
-                    <Switch
-                        id={hideId}
-                        checked={Boolean(hideField.value)}
-                        onCheckedChange={hideField.onChange}
-                        aria-describedby={hideHintId}
-                        className="mt-0.5"
-                    />
+                <div className="flex items-start justify-between gap-4 rounded-lg border border-neutral-200 p-3">
                     <div className="min-w-0 space-y-0.5">
                         <Label htmlFor={hideId} className="text-body font-medium text-neutral-800">
                             {t('composer.hideResult')}
@@ -471,6 +464,13 @@ export function QuestionEditor({
                             {t('composer.hideResultHint')}
                         </p>
                     </div>
+                    <Switch
+                        id={hideId}
+                        checked={Boolean(hideField.value)}
+                        onCheckedChange={hideField.onChange}
+                        aria-describedby={hideHintId}
+                        className="mt-0.5"
+                    />
                 </div>
             )}
         </div>

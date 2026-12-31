@@ -29,7 +29,7 @@
         "subjectBodyRequired": "विषय और मुख्य भाग आवश्यक हैं।",
         "noValidRecipients": "ईमेल भेजने के लिए कोई मान्य प्राप्तकर्ता नहीं है।",
         "processingEmails": "ईमेल भेजे जा रहे हैं...",
-        "noPayloadPrepared": "किसी भी छात्र के लिए डेटा तैयार नहीं किया जा सका।",
+        "noPayloadPrepared": "किसी भी छात्र के लिए ईमेल तैयार नहीं हो सका।",
         "sendSuccess_one": "{{count}} ईमेल सफलतापूर्वक भेजा गया।",
         "sendSuccess_other": "{{count}} ईमेल सफलतापूर्वक भेजे गए।",
         "sendPartial": "{{sent}} भेजे गए, {{failed}} ईमेल विफल रहे।",

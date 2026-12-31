@@ -138,7 +138,7 @@ export const LearningPathFeaturedFields = ({
                     )}
 
                     <div className="space-y-2">
-                        <Label htmlFor={`${uid}-featured`} className="text-xs">
+                        <Label htmlFor={`${uid}-featured`} className="text-caption text-neutral-600">
                             {t('featured.path')}
                         </Label>
                         <select
@@ -209,7 +209,7 @@ export const LearningPathFeaturedFields = ({
                                                         onClick={() => toggleTag(index, tag)}
                                                         className={cn(
                                                             'rounded px-2 py-0.5 text-caption',
-                                                            on ? 'bg-primary-100 text-primary-500' : 'bg-neutral-100 text-neutral-600'
+                                                            on ? 'bg-primary-50 text-primary-700' : 'bg-neutral-100 text-neutral-600'
                                                         )}
                                                     >
                                                         {nodeLabel(s)}
@@ -222,7 +222,7 @@ export const LearningPathFeaturedFields = ({
                                                     type="button"
                                                     aria-pressed
                                                     onClick={() => toggleTag(index, tag)}
-                                                    className="rounded bg-primary-100 px-2 py-0.5 text-caption text-primary-500"
+                                                    className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700 hover:bg-neutral-200"
                                                 >
                                                     {/* "Custom" only once the library's streams are known. */}
                                                     {foldersState === 'ready' ? t('goals.customTag', { value: tag }) : tag}

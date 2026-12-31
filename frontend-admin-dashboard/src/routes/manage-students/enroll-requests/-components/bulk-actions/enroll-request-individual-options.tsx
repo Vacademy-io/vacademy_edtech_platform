@@ -7,6 +7,7 @@ import { DropdownItem } from '@/components/design-system/utils/types/dropdown-ty
 import { MyButton } from '@/components/design-system/button';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { actionName } from '@/lib/action-names';
 
 // Internal action-type constants used for dispatch logic. These must never be
 // swapped for translated display text — see handleMenuOptionsChange below.
@@ -57,8 +58,13 @@ export const EnrollRequestsStudentMenuOptions = ({ student }: { student: Student
     };
 
     return (
-        <MyDropdown dropdownList={buildMenuOptions(t)} onSelect={handleMenuOptionsChange}>
+        <MyDropdown
+            label={actionName('more')}
+            dropdownList={buildMenuOptions(t)}
+            onSelect={handleMenuOptionsChange}
+        >
             <MyButton
+                title={actionName('more')}
                 buttonType="secondary"
                 scale="small"
                 layoutVariant="icon"

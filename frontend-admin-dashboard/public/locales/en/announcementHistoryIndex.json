@@ -116,7 +116,7 @@
             "failedToSend": "Failed to send",
             "accepted": "Accepted by SES"
         },
-        "pendingNote": "Emails were dispatched but no SES events have come back yet. If you're running locally, ensure the SES → SNS → notification_service webhook is configured.",
+        "pendingNote": "The emails have been sent, but no delivery reports have come back yet. This can take a few minutes.",
         "noEmails": "No emails were sent for this announcement.",
         "recipientsSection": {
             "title": "Recipients",

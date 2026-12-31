@@ -45,7 +45,7 @@ export function CounsellorRatingSettings() {
     if (!draft) {
         return (
             <section className="rounded-lg border border-neutral-200 bg-white p-4">
-                <h3 className="text-h4 font-medium text-neutral-900">{t('header.title')}</h3>
+                <h3 className="text-title text-neutral-900">{t('header.title')}</h3>
                 <p className="text-subtitle text-neutral-500">{t('loading')}</p>
             </section>
         );
@@ -103,7 +103,7 @@ export function CounsellorRatingSettings() {
         <section className="rounded-lg border border-neutral-200 bg-white p-4">
             <div className="mb-3 flex items-start justify-between gap-3">
                 <div>
-                    <h3 className="text-h4 font-medium text-neutral-900">
+                    <h3 className="text-title text-neutral-900">
                         {t('header.title')}
                     </h3>
                     <p className="text-caption text-neutral-500">
@@ -314,7 +314,7 @@ function RadioRow({
             className={cn(
                 'flex w-full items-start gap-3 rounded-md border p-3 text-left transition-colors',
                 selected
-                    ? 'border-primary-500 bg-primary-50'
+                    ? 'border-primary-300 bg-primary-50'
                     : 'border-neutral-200 bg-white hover:border-primary-200 hover:bg-neutral-50'
             )}
         >
@@ -424,8 +424,8 @@ function AdvancedNum({
 }) {
     return (
         <div>
-            <label className="mb-1 block text-caption text-neutral-500">{label}</label>
-            <input
+            <label className="mb-1 block text-caption font-medium text-neutral-600">{label}</label>
+            <input aria-label={label}
                 type="number"
                 step={step}
                 value={value}

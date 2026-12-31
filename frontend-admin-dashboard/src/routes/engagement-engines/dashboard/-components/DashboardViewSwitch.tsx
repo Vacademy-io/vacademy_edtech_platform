@@ -26,7 +26,7 @@ export function DashboardViewSwitch({
             <TabsList aria-label={t('viewSwitch.label')}>
                 {VIEWS.map((view) => (
                     <TabsTrigger key={view} value={view}>
-                        <span className="text-caption">{t(`viewSwitch.${view}`)}</span>
+                        {t(`viewSwitch.${view}`)}
                     </TabsTrigger>
                 ))}
             </TabsList>

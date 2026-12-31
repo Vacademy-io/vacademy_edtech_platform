@@ -30,6 +30,7 @@ import { useOnline } from '../-shared/use-online';
 import { PosCashMovementDialog } from './PosCashMovementDialog';
 import { PosOfflineBanner } from './PosOfflineBanner';
 import { PosErrorNotice } from './pos-ui';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 export type PosScreen = 'sell' | 'bills' | 'returns' | 'billBook' | 'close';
 
@@ -98,7 +99,7 @@ export function PosShell({
                                 className={cn(
                                     'flex min-h-12 shrink-0 items-center gap-2 rounded-md px-3 text-body',
                                     active === item.id
-                                        ? 'bg-primary-50 font-medium text-primary-500'
+                                        ? 'bg-primary-50 font-medium text-primary-700'
                                         : 'text-neutral-600 hover:bg-neutral-100'
                                 )}
                             >
@@ -128,7 +129,7 @@ export function PosShell({
                             aria-label={t('pos.nav.more')}
                             className="flex size-12 shrink-0 items-center justify-center rounded-md text-neutral-600 hover:bg-neutral-100"
                         >
-                            <DotsThreeVertical size={24} weight="bold" />
+                            <DotsThreeVertical size={24} />
                         </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="min-w-56">
@@ -185,16 +186,15 @@ export function PosShell({
                     </div>
                 )}
                 {session && !isOpen && active !== 'close' && active !== 'bills' && (
-                    <div className="mx-auto flex w-full max-w-lg flex-col items-center gap-4 p-8 text-center">
-                        <Lock size={40} className="text-muted-foreground" />
-                        <p className="text-title text-foreground">{t('pos.closed.title')}</p>
-                        <p className="text-body text-muted-foreground">{t('pos.closed.description')}</p>
-                        <Link to="/commerce/pos">
-                            <MyButton type="button" buttonType="primary" scale="large" className="h-12">
-                                {t('pos.nav.counters')}
+                    <EmptyState
+                        title={t('pos.closed.title')}
+                        description={t('pos.closed.description')}
+                        action={
+                            <MyButton asChild buttonType="primary" scale="large" className="h-12">
+                                <Link to="/commerce/pos">{t('pos.nav.counters')}</Link>
                             </MyButton>
-                        </Link>
-                    </div>
+                        }
+                    />
                 )}
                 {session && (isOpen || active === 'close' || active === 'bills') && children(session, online)}
             </main>

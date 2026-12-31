@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 // @ts-nocheck
 
+import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
 import { MyPagination } from '@/components/design-system/pagination';
 import { MyTable } from '@/components/design-system/table';
@@ -39,6 +40,7 @@ import {
 } from '@/types/assessments/student-questionwise-status';
 import ExportDialogPDFCSV from '@/components/common/export-dialog-pdf-csv';
 import Papa from 'papaparse';
+import { actionName } from '@/lib/action-names';
 
 const QuestionAssessmentStatus = ({
     assessmentId,
@@ -284,7 +286,7 @@ const QuestionAssessmentStatus = ({
             link.click();
             link.remove();
             window.URL.revokeObjectURL(url);
-            toast.success('Student respondent list data for PDF exported successfully');
+            toast.success('PDF downloaded');
         },
         onError: (error: unknown) => {
             throw error;
@@ -337,7 +339,7 @@ const QuestionAssessmentStatus = ({
 
             // Clean up the created URL object
             URL.revokeObjectURL(url);
-            toast.success('Student respondent list data for CSV exported successfully');
+            toast.success('CSV downloaded');
         },
         onError: (error: unknown) => {
             throw error;
@@ -438,6 +440,7 @@ const QuestionAssessmentStatus = ({
                                 }
                             />
                             <MyButton
+                                title={actionName('refresh')}
                                 type="button"
                                 scale="large"
                                 buttonType="secondary"
@@ -449,15 +452,8 @@ const QuestionAssessmentStatus = ({
                         </div>
                     </div>
                     {assesssmentType === 'PUBLIC' && (
-                        <TabsList className="flex h-auto flex-wrap justify-start border border-gray-500 !bg-transparent p-0">
-                            <TabsTrigger
-                                value="internal"
-                                className={`flex gap-1.5 rounded-l-lg rounded-r-none p-2 px-4 ${
-                                    selectedParticipantsTab === 'internal'
-                                        ? '!bg-primary-100'
-                                        : 'bg-transparent'
-                                }`}
-                            >
+                        <TabsList className="flex h-auto flex-wrap justify-start">
+                            <TabsTrigger value="internal">
                                 <span
                                     className={`${
                                         selectedParticipantsTab === 'internal'
@@ -469,14 +465,7 @@ const QuestionAssessmentStatus = ({
                                 </span>
                             </TabsTrigger>
                             <Separator orientation="vertical" className="h-full bg-gray-500" />
-                            <TabsTrigger
-                                value="external"
-                                className={`flex gap-1.5 rounded-l-none rounded-r-lg p-2 px-4 ${
-                                    selectedParticipantsTab === 'external'
-                                        ? '!bg-primary-100'
-                                        : 'bg-transparent'
-                                }`}
-                            >
+                            <TabsTrigger value="external">
                                 <span
                                     className={`${
                                         selectedParticipantsTab === 'external'

@@ -7,7 +7,8 @@
         "onlineNow": "En ligne maintenant",
         "moreUsers_one": "+{{count}} utilisateur de plus en ligne",
         "moreUsers_many": "+{{count}} utilisateurs de plus en ligne",
-        "moreUsers_other": "+{{count}} utilisateurs de plus en ligne"
+        "moreUsers_other": "+{{count}} utilisateurs de plus en ligne",
+        "since": "depuis {{time}}"
     },
     "error": {
         "message": "Échec du chargement des utilisateurs actifs"

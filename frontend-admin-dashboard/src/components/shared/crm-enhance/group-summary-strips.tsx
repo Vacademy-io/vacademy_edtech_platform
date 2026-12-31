@@ -4,9 +4,9 @@ import {
     HourglassMedium,
     PaperPlaneTilt,
     Play,
-    Sparkle,
     WarningCircle,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { StatStrip } from '@/components/shared/crm-enhance';
 import { useIsInstituteAdmin } from '@/components/shared/crm-enhance/group-dashboard-shell';
 import { formatNumber, formatPercent, pctChange } from '@/routes/dashboard/-utils/crm-dashboard';
@@ -93,7 +93,7 @@ export function EngagementTasksStrip() {
             items={[
                 {
                     key: 'drafted',
-                    icon: Sparkle,
+                    icon: AiMark,
                     tint: 'info',
                     label: t('strips.engage.drafted'),
                     value: tot?.drafted,

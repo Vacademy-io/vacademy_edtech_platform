@@ -7,10 +7,11 @@ import { Helmet } from 'react-helmet';
 import { SettingsQuickAccessButton } from '@/components/settings/quick-access/SettingsQuickAccessButton';
 import { SettingsTabs } from '@/routes/settings/-constants/terms';
 import { TransactionsView } from './-components/TransactionsView';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/manage-payments/')({
     component: () => (
-        <LayoutContainer className="lg:mt-3">
+        <LayoutContainer>
             <ManagePaymentsLayoutPage />
         </LayoutContainer>
     ),
@@ -20,15 +21,7 @@ function ManagePaymentsLayoutPage() {
     const { setNavHeading } = useNavHeadingStore();
 
     useEffect(() => {
-        setNavHeading(
-            <div className="flex items-center gap-2">
-                <h1 className="text-lg">Manage Payments</h1>
-                <SettingsQuickAccessButton
-                    settingsKey={SettingsTabs.PaymentGateways}
-                    label="Payment settings"
-                />
-            </div>
-        );
+        setNavHeading('Manage Payments');
     }, [setNavHeading]);
 
     return (
@@ -38,7 +31,16 @@ function ManagePaymentsLayoutPage() {
                 <meta name="description" content="Manage payments and billing for your institute" />
             </Helmet>
 
-            <div className="space-y-4 px-6 pb-6 pt-2">
+            <div className="space-y-5 pb-6">
+                <PageHeader
+                    title="Manage Payments"
+                    actions={
+                        <SettingsQuickAccessButton
+                            settingsKey={SettingsTabs.PaymentGateways}
+                            label="Payment settings"
+                        />
+                    }
+                />
                 {/* Day close, refunds, approvals: only the ones the institute turned on. */}
                 <FeeControlsEntry />
                 <TransactionsView />

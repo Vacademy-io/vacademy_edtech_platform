@@ -12,6 +12,7 @@ import {
     type LearnerDepthGroup,
 } from './quiz-results-rollup';
 import { ScoreMeter, formatPercent, scoreToneOf } from './quiz-results-shared';
+import { Segmented } from '@/components/design-system/segmented';
 
 const NEXT_LEVEL: Record<DepthLevel, DepthLevel> = {
     SUBJECT: 'MODULE',
@@ -106,32 +107,13 @@ export default function LearnerDepthSection({
     return (
         <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-3">
-                <div
-                    className="inline-flex w-fit gap-1 rounded-lg border border-neutral-200 bg-neutral-50 p-1"
-                    role="group"
-                    aria-label={t('levelAriaLabel')}
-                >
-                    {availableLevels.map((option) => {
-                        const isActive = activeLevel === option;
-                        return (
-                            <button
-                                key={option}
-                                type="button"
-                                aria-pressed={isActive}
-                                onClick={() => chooseLevel(option)}
-                                className={cn(
-                                    'cursor-pointer rounded-md px-3 py-1 text-caption transition-colors duration-200',
-                                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300',
-                                    isActive
-                                        ? 'bg-white font-semibold text-neutral-800 shadow-sm'
-                                        : 'text-neutral-500 hover:text-neutral-700'
-                                )}
-                            >
-                                {levelLabel[option]}
-                            </button>
-                        );
-                    })}
-                </div>
+                <Segmented
+                    label={t('levelAriaLabel')}
+                    size="small"
+                    value={activeLevel}
+                    onChange={chooseLevel}
+                    options={availableLevels.map((option) => ({ value: option, label: levelLabel[option] }))}
+                />
 
                 {trail.length > 0 && (
                     <nav
@@ -195,7 +177,7 @@ export default function LearnerDepthSection({
                                         <p className="truncate text-body font-medium text-neutral-700">
                                             {group.name ?? t('notMapped')}
                                         </p>
-                                        <p className="truncate text-caption text-neutral-400">
+                                        <p className="truncate text-caption text-neutral-500">
                                             {group.parentPath.length > 0
                                                 ? group.parentPath.join(' › ')
                                                 : ' '}
@@ -220,14 +202,14 @@ export default function LearnerDepthSection({
                                         <p className="text-body text-neutral-700">
                                             {group.quizzesAttempted} / {group.quizCount}
                                         </p>
-                                        <p className="text-caption text-neutral-400">
+                                        <p className="text-caption text-neutral-500">
                                             {t('learnerDepth.header.quizzesDone')}
                                         </p>
                                     </div>
 
                                     <div className="w-32 shrink-0">
                                         {group.quizzesAttempted === 0 ? (
-                                            <span className="block text-end text-caption text-neutral-400">
+                                            <span className="block text-end text-caption text-neutral-500">
                                                 {t('learnerDepth.notAttempted')}
                                             </span>
                                         ) : (
@@ -248,7 +230,7 @@ export default function LearnerDepthSection({
                                                 <p className="text-body text-neutral-700">
                                                     {group.passed} / {group.passMarkQuizzes}
                                                 </p>
-                                                <p className="text-caption text-neutral-400">
+                                                <p className="text-caption text-neutral-500">
                                                     {t('learnerDepth.header.passed')}
                                                 </p>
                                             </>

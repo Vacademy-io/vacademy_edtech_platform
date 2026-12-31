@@ -37,8 +37,8 @@
         "no": "No"
     },
     "csvExport": {
-        "registrationsDownloaded": "Registrations downloaded successfully.",
-        "attendanceDownloaded": "Attendance report downloaded successfully.",
+        "registrationsDownloaded": "Registrations downloaded.",
+        "attendanceDownloaded": "Attendance report downloaded.",
         "attendanceStatus": {
             "present": "Present",
             "absent": "Absent",

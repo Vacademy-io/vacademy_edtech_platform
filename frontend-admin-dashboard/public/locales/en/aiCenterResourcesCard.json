@@ -2,8 +2,8 @@
     "emptyState": {
         "title": "Resources",
         "description": "Manage and view your uploaded files.",
-        "heading": "No files found.",
-        "body": "There are currently no resources available or associated files are missing details."
+        "heading": "No files yet",
+        "body": "Files you upload to the AI tools appear here, so you can download them again."
     },
     "title": "Resources",
     "description": "A list of unique files, ordered by the most recently created.",

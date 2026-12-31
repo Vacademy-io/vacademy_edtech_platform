@@ -24,9 +24,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { getTerminology, getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import {
-    BookOpen,
     CheckCircle,
-    ClockCounterClockwise,
     GraduationCap,
     CaretLeft,
     CaretRight,
@@ -42,6 +40,8 @@ import {
     ProfileMiniBar,
 } from '../profile-ui';
 import { EnrollmentWorkflowStatus } from '@/components/shared/workflow/enrollment-workflow-status';
+import { StatStrip } from '@/components/design-system/stat-strip';
+import { formatDate } from '@/lib/formatters';
 
 const ITEMS_PER_PAGE = 20;
 
@@ -127,7 +127,6 @@ export const StudentCourses = ({ isSubmissionTab, packageSessionId }: { isSubmis
     if (!selectedStudent || !instituteId) {
         return (
             <ProfileEmpty
-                icon={GraduationCap}
                 title={t('noStudentSelected.title')}
                 hint={t('noStudentSelected.hint')}
             />
@@ -243,13 +242,12 @@ export const StudentCourses = ({ isSubmissionTab, packageSessionId }: { isSubmis
         return (
             <div className="flex flex-col gap-3">
                 <ProfileEmpty
-                    icon={BookOpen}
                     title={t('emptyState.title', { term: courseTermPlural.toLowerCase() })}
                     hint={t('emptyState.hint')}
                     action={
                         <>
                             <MyButton
-                                buttonType="primary"
+                                buttonType="secondary"
                                 scale="small"
                                 onClick={() => setAssignOpen(true)}
                             >
@@ -273,26 +271,23 @@ export const StudentCourses = ({ isSubmissionTab, packageSessionId }: { isSubmis
             {/* Hero stat grid — passive counters per handoff CoursesSection.
                 Click-to-filter has been dropped: the 3 sections below always
                 render, so these tiles are purely orientation/status read-outs. */}
-            <div className="grid grid-cols-3 gap-2">
+            <StatStrip columns={3} compact className="grid-cols-3">
                 <ProfileHeroStat
                     label={t('heroStats.inProgress')}
                     value={progressCount}
                     tone="primary"
-                    icon={BookOpen}
                 />
                 <ProfileHeroStat
                     label={t('heroStats.completed')}
                     value={completedCount}
                     tone="success"
-                    icon={CheckCircle}
                 />
                 <ProfileHeroStat
                     label={t('heroStats.past')}
                     value={pastCount}
                     tone="neutral"
-                    icon={ClockCounterClockwise}
                 />
-            </div>
+            </StatStrip>
 
             {/* Combined action + filter row per handoff — Assign / Remove
                 buttons sit alongside the level filter chips so the controls
@@ -399,11 +394,11 @@ export const StudentCourses = ({ isSubmissionTab, packageSessionId }: { isSubmis
                 renderBadge={(course) => (
                     <div className="flex shrink-0 items-center gap-1.5">
                         {course.level_name && (
-                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium capitalize text-neutral-600">
+                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium capitalize text-neutral-700">
                                 {course.level_name}
                             </span>
                         )}
-                        <span className="rounded-full bg-success-50 px-2 py-0.5 text-xs font-medium text-success-700">
+                        <span className="rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
                             {t('sections.completedBadge')}
                         </span>
                     </div>
@@ -426,7 +421,7 @@ export const StudentCourses = ({ isSubmissionTab, packageSessionId }: { isSubmis
                 }}
                 renderBadge={(course) =>
                     course.level_name ? (
-                        <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium capitalize text-neutral-600">
+                        <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium capitalize text-neutral-700">
                             {course.level_name}
                         </span>
                     ) : null
@@ -476,7 +471,7 @@ export const StudentCourses = ({ isSubmissionTab, packageSessionId }: { isSubmis
  * when the date is missing or unreadable, so older rows never print "Invalid Date".
  */
 const EnrolledOnLabel = ({ enrolledDate }: { enrolledDate?: string | null }) => {
-    const { t, i18n } = useTranslation('manageStudentsCourses');
+    const { t } = useTranslation('manageStudentsCourses');
 
     if (!enrolledDate) return null;
     const enrolled = new Date(enrolledDate);
@@ -484,7 +479,7 @@ const EnrolledOnLabel = ({ enrolledDate }: { enrolledDate?: string | null }) => 
 
     return (
         <span className="text-xs text-neutral-500">
-            {t('enrolledOn', { date: enrolled.toLocaleDateString(i18n.language) })}
+            {t('enrolledOn', { date: formatDate(enrolled) })}
         </span>
     );
 };
@@ -495,7 +490,7 @@ const EnrolledOnLabel = ({ enrolledDate }: { enrolledDate?: string | null }) => 
  * as "not loaded yet".
  */
 const AccessWindowLabel = ({ expiryDate }: { expiryDate?: string | null }) => {
-    const { t, i18n } = useTranslation('manageStudentsCourses');
+    const { t } = useTranslation('manageStudentsCourses');
 
     if (!expiryDate) {
         return <span className="text-xs text-neutral-500">{t('accessWindow.unlimited')}</span>;
@@ -522,8 +517,8 @@ const AccessWindowLabel = ({ expiryDate }: { expiryDate?: string | null }) => {
             )}
         >
             {expired
-                ? t('accessWindow.expired', { date: expiry.toLocaleDateString(i18n.language) })
-                : t('accessWindow.daysLeft', { date: expiry.toLocaleDateString(i18n.language), count: daysLeft })}
+                ? t('accessWindow.expired', { date: formatDate(expiry) })
+                : t('accessWindow.daysLeft', { date: formatDate(expiry), count: daysLeft })}
         </span>
     );
 };
@@ -551,7 +546,7 @@ const InProgressSection = ({
     const sessionTermSingular = getTerminology(ContentTerms.Session, SystemTerms.Session);
 
     return (
-        <ProfileSectionCard icon={BookOpen} heading={t('sections.inProgressTitle', { term: courseTermPlural })}>
+        <ProfileSectionCard heading={t('sections.inProgressTitle', { term: courseTermPlural })}>
             {courses.length > 0 ? (
                 <div className="flex flex-col gap-2">
                     {courses.map((course) => {
@@ -562,7 +557,7 @@ const InProgressSection = ({
                                 type="button"
                                 key={course.id + (course.package_session_id || '')}
                                 onClick={() => onCourseClick(course)}
-                                className="flex w-full flex-col gap-2 rounded-lg border border-neutral-200 bg-white p-3 text-left transition-shadow hover:border-primary-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
+                                className="flex w-full flex-col gap-2 rounded-lg border border-neutral-200 bg-white p-3 text-start transition-colors hover:border-primary-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
                             >
                                 {/* Summary per handoff: name (flex-1, wraps so a long name
                                     is never cut off) + level badge + percentage chip. Per-row
@@ -576,7 +571,7 @@ const InProgressSection = ({
                                         {course.package_name || t('course.unnamed')}
                                     </p>
                                     {course.level_name && (
-                                        <span className="shrink-0 rounded-full bg-primary-50 px-2 py-0.5 text-xs font-medium capitalize text-primary-700">
+                                        <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium capitalize text-neutral-700">
                                             {course.level_name}
                                         </span>
                                     )}
@@ -627,7 +622,6 @@ const InProgressSection = ({
                 </div>
             ) : (
                 <ProfileEmpty
-                    icon={BookOpen}
                     title={t('sections.noneInProgress', { term: courseTermPlural.toLowerCase() })}
                 />
             )}
@@ -664,7 +658,7 @@ const CourseSection = ({
     const sessionTermSingular = getTerminology(ContentTerms.Session, SystemTerms.Session);
 
     return (
-        <ProfileSectionCard icon={icon} heading={title}>
+        <ProfileSectionCard heading={title}>
             {courses.length > 0 ? (
                 <div className="flex flex-col gap-2">
                     {courses.map((course) => {
@@ -675,7 +669,7 @@ const CourseSection = ({
                                 type="button"
                                 className={cn(
                                     'flex w-full flex-col rounded-lg border border-neutral-200 bg-white p-3 text-left transition-shadow',
-                                    onCourseClick && 'cursor-pointer hover:border-primary-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400'
+                                    onCourseClick && 'cursor-pointer hover:border-primary-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400'
                                 )}
                                 onClick={() => onCourseClick?.(course)}
                             >
@@ -730,7 +724,6 @@ const CourseSection = ({
                 </div>
             ) : (
                 <ProfileEmpty
-                    icon={icon}
                     title={emptyMessage}
                 />
             )}

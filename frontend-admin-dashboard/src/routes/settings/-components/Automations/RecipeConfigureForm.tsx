@@ -14,7 +14,7 @@
 
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Sparkle } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { Trans, useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Label } from '@/components/ui/label';
@@ -306,14 +306,14 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                 {templateError ? (
                     // Fetch failed — surface the error and give a retry button so
                     // the user isn't left wondering why the dropdown is blank.
-                    <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700">
+                    <div className="rounded-lg border border-danger-200 bg-danger-50 px-3 py-2.5 text-xs text-danger-700">
                         <div className="font-semibold">{t('templateDropdown.loadFailedTitle')}</div>
-                        <div className="mt-0.5 text-red-500">
+                        <div className="mt-0.5 text-danger-500">
                             {t('templateDropdown.loadFailedHint')}
                         </div>
                         <button
                             type="button"
-                            className="mt-2 rounded border border-red-300 bg-white px-2 py-1 text-2xs font-medium text-red-700 hover:bg-red-100"
+                            className="mt-2 rounded border border-danger-300 bg-white px-2 py-1 text-2xs font-medium text-danger-700 hover:bg-danger-100"
                             onClick={() => refetchTemplates()}
                         >
                             {t('templateDropdown.tryAgain')}
@@ -321,7 +321,7 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                     </div>
                 ) : (
                     <select
-                        className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 disabled:cursor-not-allowed disabled:bg-gray-50"
+                        className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 disabled:cursor-not-allowed disabled:bg-gray-50"
                         value={value}
                         onChange={(e) => onChange(e.target.value)}
                         disabled={templateLoading || isEmpty}
@@ -351,14 +351,14 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                     <button
                         type="button"
                         disabled={creatingSampleKey !== null}
-                        className={`flex w-full items-center gap-2 rounded-lg border-2 border-dashed px-3 py-2.5 text-left transition-all disabled:opacity-50 ${
+                        className={`flex w-full items-center gap-2 rounded-lg border border-dashed px-3 py-2.5 text-start transition-colors disabled:opacity-50 ${
                             isEmpty
-                                ? 'border-primary-400 bg-primary-50 hover:border-primary-500 hover:bg-primary-100'
-                                : 'border-primary-200 bg-primary-50/50 hover:border-primary-400 hover:bg-primary-50'
+                                ? 'border-primary-300 bg-primary-50 hover:border-primary-500 hover:bg-primary-100'
+                                : 'border-primary-300 bg-primary-50 hover:border-primary-400 hover:bg-primary-50'
                         }`}
                         onClick={() => handleUseSample(sampleKey!, targetKey)}
                     >
-                        <Sparkle size={16} weight="fill" className="shrink-0 text-primary-500" />
+                        <AiMark size={16} className="shrink-0 text-neutral-500" />
                         <div className="flex-1">
                             <div className="text-xs font-semibold text-primary-700">
                                 {creatingSampleKey === targetKey
@@ -377,7 +377,7 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                 {/* No sample available and no templates — tell the user where to
                     create one so they aren't stuck. */}
                 {isEmpty && !hasSample && (
-                    <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-2xs text-amber-700">
+                    <p className="rounded-lg border border-warning-200 bg-warning-50 px-3 py-2 text-2xs text-warning-700">
                         <Trans i18nKey="settingsRecipeConfigureForm:templateDropdown.noTemplatesNoSample">You have no email messages saved yet. Go to <a href="/settings?selectedTab=templates" className="font-semibold underline">Settings → Template Settings</a> to create one, then come back here.</Trans>
                     </p>
                 )}
@@ -386,7 +386,7 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
     };
 
     return (
-        <div className="rounded-lg border border-primary-200 bg-primary-50/40 p-4 space-y-4">
+        <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4 space-y-4">
             <div className="text-sm font-semibold text-gray-800">
                 {t('header.configureTitle', { label: recipe.label })}
             </div>
@@ -394,11 +394,11 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
             {/* Batch picker — only when the recipe actually needs a target */}
             {recipe.target === 'batch_single' && (
                 <div className="space-y-1.5">
-                    <Label className="text-xs font-medium text-gray-700">
+                    <Label className="text-caption text-neutral-600">
                         {t('batchPicker.singleLabel')}
                     </Label>
                     <select
-                        className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+                        className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                         value={selectedBatches[0] ?? ''}
                         onChange={(e) => setSelectedBatches(e.target.value ? [e.target.value] : [])}
                     >
@@ -417,9 +417,9 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                         {t('batchPicker.multiLabel')}
                     </Label>
                     <div className="max-h-40 overflow-y-auto rounded-lg border border-gray-300 bg-white p-2">
-                        {batchLoading && <p className="px-2 py-1 text-xs text-gray-400">{t('batchPicker.loading')}</p>}
+                        {batchLoading && <p className="px-2 py-1 text-xs text-neutral-500">{t('batchPicker.loading')}</p>}
                         {!batchLoading && batchOptions.length === 0 && (
-                            <p className="px-2 py-1 text-xs text-gray-400">{t('batchPicker.empty')}</p>
+                            <p className="px-2 py-1 text-xs text-neutral-500">{t('batchPicker.empty')}</p>
                         )}
                         {batchOptions.map((opt) => {
                             const checked = selectedBatches.includes(opt.value);
@@ -457,7 +457,7 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                     <div className="flex flex-wrap gap-4">
                         {channelOptions.map((channel) => (
                             <div key={channel} className="flex items-center gap-2">
-                                <Checkbox
+                                <Checkbox aria-label={t(`channels.${channel}`)}
                                     id={`recipe-channel-${channel}`}
                                     checked={channels[channel]}
                                     onCheckedChange={(v) =>
@@ -527,7 +527,7 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                         {t('daysAfter.label')}
                     </Label>
                     <div className="flex items-center gap-2">
-                        <Input
+                        <Input aria-label={t('daysAfter.label')}
                             type="number"
                             min={1}
                             max={365}
@@ -547,7 +547,7 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                         {t('daysBefore.label')}
                     </Label>
                     <div className="flex items-center gap-2">
-                        <Input
+                        <Input aria-label={t('daysBefore.label')}
                             type="number"
                             min={1}
                             max={90}
@@ -603,7 +603,7 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                     <div className="flex flex-wrap items-center gap-2 text-sm">
                         <span className="text-gray-600">{t('schedule.every')}</span>
                         <select
-                            className="rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm shadow-sm"
+                            className="rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm"
                             value={frequency}
                             onChange={(e) => setFrequency(e.target.value as ScheduleFrequency)}
                         >
@@ -614,7 +614,7 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                             <>
                                 <span className="text-gray-600">{t('schedule.on')}</span>
                                 <select
-                                    className="rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm shadow-sm"
+                                    className="rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm"
                                     value={dayOfWeek}
                                     onChange={(e) => setDayOfWeek(e.target.value)}
                                 >
@@ -626,7 +626,7 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                         )}
                         <span className="text-gray-600">{t('schedule.at')}</span>
                         <select
-                            className="rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm shadow-sm"
+                            className="rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm"
                             value={timeOfDay}
                             onChange={(e) => setTimeOfDay(e.target.value)}
                         >
@@ -635,7 +635,7 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                             ))}
                         </select>
                     </div>
-                    <p className="text-2xs text-gray-400">{t('schedule.timezoneNote')}</p>
+                    <p className="text-2xs text-neutral-500">{t('schedule.timezoneNote')}</p>
                 </div>
             )}
 

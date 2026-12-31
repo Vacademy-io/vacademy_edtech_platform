@@ -29,7 +29,7 @@
         "missingFields": "Please fill required fields: {{fields}}"
     },
     "toast": {
-        "success": "Response submitted successfully!",
+        "success": "Response submitted",
         "genericError": "Failed to submit response. Please try again."
     },
     "audienceFallbackName": "this {{audienceTerm}}",

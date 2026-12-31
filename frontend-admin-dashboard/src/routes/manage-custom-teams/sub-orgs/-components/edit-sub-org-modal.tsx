@@ -20,13 +20,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import {
-    ArrowCounterClockwise,
-    CircleNotch,
-    Lock as LockIcon,
-    MagnifyingGlass,
-    Trash,
-} from '@phosphor-icons/react';
+import { ArrowCounterClockwise, CircleNotch, Lock as LockIcon, Trash } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MyButton } from '@/components/design-system/button';
@@ -55,6 +49,7 @@ import type { PaymentOptionApi } from '@/types/payment';
 import { formatPlanPrice } from '@/utils/finance-utils';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { SearchField } from '@/components/design-system/search-field';
 
 // Local sub-org helpers mirroring create-sub-org-modal.tsx — kept inline so this
 // modal's lookups don't accidentally pick up the rest of the dashboard's
@@ -514,7 +509,7 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
                     <div className="-mx-2 flex-1 overflow-y-auto px-2">
                         <div className="space-y-6 pb-2">
                             <section className="space-y-2">
-                                <Label htmlFor="edit-sub-org-name" className="text-sm font-semibold">
+                                <Label htmlFor="edit-sub-org-name">
                                     {t('name.label', { term: subOrgTerm })}
                                 </Label>
                                 <Input
@@ -629,15 +624,12 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
                                                     ` (${visibleAddableRows.length})`}
                                             </button>
                                         </div>
-                                        <div className="relative">
-                                            <MagnifyingGlass className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                                            <Input
-                                                value={addCourseSearch}
-                                                onChange={(e) => setAddCourseSearch(e.target.value)}
-                                                placeholder={t('linkedCourses.searchPlaceholder')}
-                                                className="h-9 pl-8"
-                                            />
-                                        </div>
+                                        <SearchField
+                                            fill
+                                            value={addCourseSearch}
+                                            onChange={(e) => setAddCourseSearch(e.target.value)}
+                                            placeholder={t('linkedCourses.searchPlaceholder')}
+                                        />
                                         <div className="max-h-44 space-y-1 overflow-y-auto rounded-md border border-neutral-200 p-2">
                                             {visibleAddableRows.length === 0 ? (
                                                 <p className="px-2 py-3 text-center text-caption text-neutral-500">
@@ -813,7 +805,7 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
                                             onValueChange={setPaymentOptionId}
                                             disabled={isLoadingPaymentOptions}
                                         >
-                                            <SelectTrigger>
+                                            <SelectTrigger aria-label={t('paymentOption.heading')}>
                                                 <SelectValue
                                                     placeholder={
                                                         isLoadingPaymentOptions
@@ -845,7 +837,7 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
 
                             <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <div className="space-y-1">
-                                    <Label htmlFor="seat-cap" className="text-sm font-semibold">
+                                    <Label htmlFor="seat-cap">
                                         {t('seatCap.label')}
                                     </Label>
                                     <Input
@@ -858,7 +850,7 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
                                     />
                                 </div>
                                 <div className="space-y-1">
-                                    <Label htmlFor="validity-days" className="text-sm font-semibold">
+                                    <Label htmlFor="validity-days">
                                         {t('validity.label')}
                                     </Label>
                                     <Input
@@ -899,7 +891,7 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
                     </div>
                 )}
 
-                <DialogFooter className="shrink-0 gap-2">
+                <DialogFooter className="shrink-0">
                     <MyButton
                         type="button"
                         buttonType="secondary"

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useQueryClient } from '@tanstack/react-query';
-import { BookOpen, ChalkboardTeacher, ListChecks, Robot } from '@phosphor-icons/react';
+import { BookOpen, ChalkboardTeacher, ListChecks } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { toast } from 'sonner';
 import type { z } from 'zod';
 import { MyButton } from '@/components/design-system/button';
@@ -211,7 +212,7 @@ export function AiClassEditor({ batches, saveError, meeting }: AiClassEditorProp
                         aria-expanded={courseOpen}
                         onClick={() => setShowCourse(!courseOpen)}
                     >
-                        <BookOpen size={16} className="me-1.5" />
+                        <BookOpen size={16} />
                         {t('form.addLessons')}
                     </MyButton>
                     <MyButton
@@ -221,7 +222,7 @@ export function AiClassEditor({ batches, saveError, meeting }: AiClassEditorProp
                         disable={agendaFull}
                         onClick={() => setEditor({ kind: 'topic' })}
                     >
-                        <ChalkboardTeacher size={16} className="me-1.5" />
+                        <ChalkboardTeacher size={16} />
                         {t('form.addTopic')}
                     </MyButton>
                     <MyButton
@@ -231,7 +232,7 @@ export function AiClassEditor({ batches, saveError, meeting }: AiClassEditorProp
                         disable={agendaFull}
                         onClick={() => setEditor({ kind: 'quiz' })}
                     >
-                        <ListChecks size={16} className="me-1.5" />
+                        <ListChecks size={16} />
                         {t('form.addQuiz')}
                     </MyButton>
                 </div>
@@ -275,18 +276,18 @@ export function AiClassEditor({ batches, saveError, meeting }: AiClassEditorProp
             )}
             {/* A class a person teaches in a meeting is recorded by the meeting. */}
             {meeting === 'TEACHER' ? null : (
-                <div className="flex items-start gap-3 border-t border-neutral-100 pt-4">
-                    <Switch
-                        id="ai-class-record"
-                        checked={picks.record}
-                        onCheckedChange={(record) => update({ record })}
-                    />
+                <div className="flex items-start justify-between gap-4 border-t border-neutral-100 pt-4">
                     <div>
                         <Label htmlFor="ai-class-record">{t('form.record')}</Label>
                         <p className="text-caption text-neutral-500">
                             {t(meeting ? 'meeting.recordHint' : 'form.recordHint')}
                         </p>
                     </div>
+                    <Switch
+                        id="ai-class-record"
+                        checked={picks.record}
+                        onCheckedChange={(record) => update({ record })}
+                    />
                 </div>
             )}
             {estimate ? (
@@ -386,7 +387,7 @@ export function AiClassFields({ batches, saveError }: Omit<AiClassEditorProps, '
     const { t } = useAiClassText();
     return (
         <SectionCard
-            icon={<Robot size={18} />}
+            icon={<AiMark size={18} />}
             title={t('form.title')}
             description={t('form.description')}
         >

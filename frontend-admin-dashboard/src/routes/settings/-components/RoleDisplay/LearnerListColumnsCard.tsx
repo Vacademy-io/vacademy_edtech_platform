@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import type { LearnerListColumnSettings } from '@/types/display-settings';
@@ -12,6 +11,7 @@ import {
 } from '@/services/custom-field-settings';
 import { getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 // Membership columns shown only when the institute has org-associated batches.
 // They follow the opt-in pattern (hidden by default) — admin explicitly enables them.
@@ -161,7 +161,7 @@ export const LearnerListColumnsCard = ({ settings, onChange }: LearnerListColumn
                 className="flex items-center justify-between border-b border-neutral-100 py-2 last:border-b-0"
             >
                 <Label className="text-sm text-neutral-700">{label}</Label>
-                <Switch checked={visible} onCheckedChange={(v) => setSystemVisible(accessor, v)} />
+                <Switch aria-label={label} checked={visible} onCheckedChange={(v) => setSystemVisible(accessor, v)} />
             </div>
         );
     };
@@ -174,29 +174,26 @@ export const LearnerListColumnsCard = ({ settings, onChange }: LearnerListColumn
                 className="flex items-center justify-between border-b border-neutral-100 py-2 last:border-b-0"
             >
                 <Label className="text-sm text-neutral-700">{label}</Label>
-                <Switch checked={visible} onCheckedChange={(v) => setCustomVisible(accessor, v)} />
+                <Switch aria-label={label} checked={visible} onCheckedChange={(v) => setCustomVisible(accessor, v)} />
             </div>
         );
     };
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('header.title', { learnerLabel })}</CardTitle>
-                <CardDescription>
-                    {t('header.description', { learnerLabelLower: learnerLabel.toLowerCase() })}
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-6">
+        <SectionCard
+            title={t('header.title', { learnerLabel })}
+            description={t('header.description', { learnerLabelLower: learnerLabel.toLowerCase() })}
+            bodyClassName="flex flex-col gap-6"
+        >
                 <div>
-                    <h4 className="mb-2 text-sm font-semibold text-neutral-600">
+                    <h4 className="mb-2 text-body font-semibold text-neutral-900">
                         {t('headerSection.title')}
                     </h4>
                     <div className="flex items-center justify-between border-b border-neutral-100 py-2 last:border-b-0">
                         <Label className="text-sm text-neutral-700">
                             {t('headerSection.countBadges')}
                         </Label>
-                        <Switch
+                        <Switch aria-label={t('headerSection.countBadges')}
                             checked={showCountBadges}
                             onCheckedChange={(v) => setShowCountBadges(v)}
                         />
@@ -207,36 +204,38 @@ export const LearnerListColumnsCard = ({ settings, onChange }: LearnerListColumn
                                 learnerLabelLower: learnerLabel.toLowerCase(),
                             })}
                         </Label>
-                        <Switch
+                        <Switch aria-label={t('headerSection.activeOnlyByDefault', {
+                                learnerLabelLower: learnerLabel.toLowerCase(),
+                            })}
                             checked={settings?.activeOnlyByDefault === true}
                             onCheckedChange={setActiveOnlyByDefault}
                         />
                     </div>
                 </div>
                 <div>
-                    <h4 className="mb-2 text-sm font-semibold text-neutral-600">
+                    <h4 className="mb-2 text-body font-semibold text-neutral-900">
                         {t('systemColumns.title')}
                     </h4>
                     <div className="flex flex-col">{systemColumns.map(renderSystemRow)}</div>
                 </div>
                 <div>
-                    <h4 className="mb-2 text-sm font-semibold text-neutral-600">
+                    <h4 className="mb-2 text-body font-semibold text-neutral-900">
                         {t('membershipColumns.title')}
                     </h4>
-                    <p className="mb-2 text-xs text-neutral-400">
+                    <p className="mb-2 text-xs text-neutral-500">
                         {t('membershipColumns.description')}
                     </p>
                     <div className="flex flex-col">{membershipColumns.map(renderCustomRow)}</div>
                 </div>
                 <div>
-                    <h4 className="mb-2 text-sm font-semibold text-neutral-600">
+                    <h4 className="mb-2 text-body font-semibold text-neutral-900">
                         {t('customFieldColumns.title')}
                     </h4>
-                    <p className="mb-2 text-xs text-neutral-400">
+                    <p className="mb-2 text-xs text-neutral-500">
                         {t('customFieldColumns.description')}
                     </p>
                     {fieldData == null ? (
-                        <p className="text-xs text-neutral-400">
+                        <p className="text-xs text-neutral-500">
                             {t('customFieldColumns.loading')}
                         </p>
                     ) : customColumns.length > 0 ? (
@@ -247,7 +246,6 @@ export const LearnerListColumnsCard = ({ settings, onChange }: LearnerListColumn
                         </p>
                     )}
                 </div>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };

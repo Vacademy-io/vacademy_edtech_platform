@@ -15,7 +15,6 @@ import {
     Copy,
     DownloadSimple,
     Printer,
-    QrCode,
     ShieldCheck,
     SpinnerGap,
     Warning,
@@ -325,7 +324,6 @@ export const ShareQrDialog = ({ isOpen, onClose, campaign, isEnquiry }: ShareQrD
             <DialogContent className="max-h-dialog-tall w-dialog-md overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <QrCode className="size-5" />
                         {t('dialogTitle')}
                     </DialogTitle>
                     <DialogDescription>
@@ -334,14 +332,12 @@ export const ShareQrDialog = ({ isOpen, onClose, campaign, isEnquiry }: ShareQrD
                 </DialogHeader>
 
                 {!formUrl ? (
-                    <p className="rounded-lg border border-dashed border-neutral-200 bg-neutral-50 p-4 text-center text-sm text-neutral-500">
-                        {t('missingLink')}
-                    </p>
+                    <p className="p-4 text-center text-sm text-neutral-500">{t('missingLink')}</p>
                 ) : (
                     <div className="mt-2 flex flex-col gap-5">
                         {/* Preview */}
                         <div className="flex flex-col items-center gap-3 rounded-xl border border-neutral-200 bg-neutral-50/60 px-4 py-6">
-                            <div className="rounded-lg border border-neutral-200 bg-white p-3 shadow-sm">
+                            <div className="rounded-lg border border-neutral-200 bg-white p-3">
                                 <QRCodeSVG
                                     ref={previewSvgRef}
                                     value={qrValue}
@@ -396,7 +392,7 @@ export const ShareQrDialog = ({ isOpen, onClose, campaign, isEnquiry }: ShareQrD
                                     {t('shortLink.label')}
                                 </span>
                                 {shortLinkFailed ? (
-                                    <p className="rounded-lg border border-dashed border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-500">
+                                    <p className="py-2 text-xs text-neutral-500">
                                         {t('shortLink.unavailable')}
                                     </p>
                                 ) : (
@@ -452,7 +448,7 @@ export const ShareQrDialog = ({ isOpen, onClose, campaign, isEnquiry }: ShareQrD
                         <div className="flex flex-wrap gap-2">
                             <Button
                                 size="sm"
-                                className="h-9 gap-1.5 bg-primary-500 text-white shadow-sm hover:bg-primary-600"
+                                className="h-9 gap-1.5 bg-primary-500 text-primary-foreground shadow-sm hover:bg-primary-solid-hover"
                                 onClick={handleDownloadPng}
                             >
                                 <DownloadSimple className="size-4" />

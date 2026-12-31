@@ -8,5 +8,8 @@
     "schema": {
         "instituteNameRequired": "Le nom de l'établissement est requis",
         "instituteTypeRequired": "Veuillez sélectionner le type d'établissement"
-    }
+    },
+    "addLogo": "Importer un logo",
+    "changeLogo": "Changer le logo",
+    "logoHint": "Vous pourrez aussi l'ajouter plus tard."
 }

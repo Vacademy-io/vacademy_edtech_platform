@@ -65,11 +65,23 @@
             "past": "Past",
             "draft": "Draft"
         },
-        "emptyTitle": "No {{tab}} Sessions",
-        "emptyDraftBody": "No draft sessions found. Create a new session to get started.",
         "emptyDefaultBody": "Schedule your first live class to engage with learners in real time.",
         "emptyPage": "No {{tab}} sessions on this page.",
-        "showingRange": "Showing {{from}} to {{to}} of {{total}} {{term}}"
+        "showingRange": "Showing {{from}} to {{to}} of {{total}} {{term}}",
+        "empty": {
+            "live": "Nothing is live right now",
+            "upcoming": "Nothing is scheduled ahead",
+            "past": "Nothing has taken place yet",
+            "draft": "No drafts",
+            "filtered": "Nothing matches these filters",
+            "clear": "Clear filters",
+            "see": {
+                "live": "See live now ({{total, number}})",
+                "upcoming": "See upcoming ({{total, number}})",
+                "past": "See past ({{total, number}})",
+                "draft": "See drafts ({{total, number}})"
+            }
+        }
     },
     "settingsButtonLabel": "Live session settings",
     "scheduleButton": "Schedule"

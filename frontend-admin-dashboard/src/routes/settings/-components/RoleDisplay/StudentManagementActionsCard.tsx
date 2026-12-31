@@ -1,4 +1,3 @@
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import {
@@ -18,6 +17,8 @@ import type {
     StudentHeaderCustomButton,
     StudentHeaderButtonKind,
 } from '@/types/display-settings';
+import { SectionCard } from '@/components/design-system/section-card';
+import { actionName } from '@/lib/action-names';
 
 interface StudentManagementActionsCardProps {
     settings: StudentManagementActionSettings | undefined;
@@ -91,17 +92,16 @@ export const StudentManagementActionsCard = ({
         patch({ customButtons: customButtons.filter((b) => b.id !== id) });
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('header.title')}</CardTitle>
-                <CardDescription>{t('header.description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2">
+        <SectionCard
+            title={t('header.title')}
+            description={t('header.description')}
+            bodyClassName="space-y-2"
+        >
                 <div className="flex items-center justify-between gap-4 border-b border-border py-3.5">
                     <div className="text-sm font-medium text-neutral-800">
                         {t('showEnrollButton')}
                     </div>
-                    <Switch
+                    <Switch aria-label={t('showEnrollButton')}
                         checked={showEnrollButton}
                         onCheckedChange={(checked) => patch({ showEnrollButton: checked })}
                     />
@@ -110,7 +110,7 @@ export const StudentManagementActionsCard = ({
                     <div className="text-sm font-medium text-neutral-800">
                         {t('showInviteButton')}
                     </div>
-                    <Switch
+                    <Switch aria-label={t('showInviteButton')}
                         checked={showInviteButton}
                         onCheckedChange={(checked) => patch({ showInviteButton: checked })}
                     />
@@ -134,7 +134,7 @@ export const StudentManagementActionsCard = ({
                     </div>
 
                     {customButtons.length === 0 ? (
-                        <div className="rounded-md border border-dashed border-neutral-200 px-3 py-4 text-center text-xs text-neutral-500">
+                        <div className="text-center px-4 py-6 text-body text-neutral-600">
                             {t('customButtons.empty')}
                         </div>
                     ) : (
@@ -151,7 +151,7 @@ export const StudentManagementActionsCard = ({
                                     >
                                         <div className="flex items-end gap-2">
                                             <div className="flex flex-1 flex-col gap-1">
-                                                <Label className="text-subtitle font-regular">
+                                                <Label>
                                                     {t('customButtons.buttonType.label')}
                                                 </Label>
                                                 <Select
@@ -162,7 +162,7 @@ export const StudentManagementActionsCard = ({
                                                         })
                                                     }
                                                 >
-                                                    <SelectTrigger className="h-9">
+                                                    <SelectTrigger aria-label={t('customButtons.buttonType.label')} className="h-9">
                                                         <SelectValue />
                                                     </SelectTrigger>
                                                     <SelectContent>
@@ -174,7 +174,7 @@ export const StudentManagementActionsCard = ({
                                                     </SelectContent>
                                                 </Select>
                                             </div>
-                                            <MyButton
+                                            <MyButton title={actionName('remove')}
                                                 type="button"
                                                 layoutVariant="icon"
                                                 buttonType="secondary"
@@ -221,7 +221,6 @@ export const StudentManagementActionsCard = ({
                         </div>
                     )}
                 </div>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };

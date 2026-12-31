@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { type Control } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Eye } from '@phosphor-icons/react';
 import { FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
 import { Switch } from '@/components/ui/switch';
 import { type LiveSessionSettings } from '@/services/live-session-settings';
@@ -51,10 +50,11 @@ export function BbbHostViewFields({ control, liveSessionSettings }: BbbHostViewF
     if (!isAdmin) return null;
 
     return (
-        <div className="rounded-lg border border-primary-200 bg-primary-50/30 p-4">
+        <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
             <div className="flex items-center gap-2">
-                <Eye size={16} className="text-primary-500" />
-                <h4 className="text-sm font-semibold">{t('bbb.hostView.title')}</h4>
+                <h4 className="text-body font-semibold text-neutral-900">
+                    {t('bbb.hostView.title')}
+                </h4>
             </div>
             <p className="mb-3 mt-0.5 text-xs text-neutral-500">{t('bbb.hostView.hint')}</p>
             <div className="flex flex-col gap-2">

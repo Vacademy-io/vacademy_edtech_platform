@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useQuery } from '@tanstack/react-query';
 import { getWorkflowTemplatesQuery } from '@/services/workflow-service';
-import { MagicWand, ArrowRight, ArrowLeft } from '@phosphor-icons/react';
+import { ArrowRight, ArrowLeft } from '@phosphor-icons/react';
+import { Glyph } from '@/components/design-system/glyph';
 
 interface Props {
     open: boolean;
@@ -57,8 +58,7 @@ export function WorkflowWizard({ open, onOpenChange, instituteId, onApplyTemplat
         <Dialog open={open} onOpenChange={(v) => { onOpenChange(v); if (!v) reset(); }}>
             <DialogContent className="max-w-lg">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <MagicWand size={20} />
+                    <DialogTitle>
                         {step === 0 ? t('stepGoalTitle') : t('stepTemplateTitle')}
                     </DialogTitle>
                 </DialogHeader>
@@ -77,12 +77,12 @@ export function WorkflowWizard({ open, onOpenChange, instituteId, onApplyTemplat
                                         setStep(1);
                                     }
                                 }}
-                                className="w-full flex items-center gap-3 p-3 rounded-lg border hover:bg-muted/50 transition-colors text-start"
+                                className="flex w-full items-center gap-3 rounded-lg border border-neutral-200 p-3 text-start transition-colors hover:border-neutral-300 hover:bg-neutral-50"
                             >
-                                <span className="text-2xl">{goal.icon}</span>
+                                <Glyph of={goal.icon} />
                                 <div>
-                                    <div className="font-medium text-sm">{goal.label}</div>
-                                    <div className="text-xs text-muted-foreground">{goal.description}</div>
+                                    <div className="text-body font-medium text-neutral-900">{goal.label}</div>
+                                    <div className="text-body text-neutral-600">{goal.description}</div>
                                 </div>
                                 <ArrowRight size={16} className="ms-auto text-muted-foreground" />
                             </button>
@@ -119,7 +119,7 @@ export function WorkflowWizard({ open, onOpenChange, instituteId, onApplyTemplat
                                         <div className="font-medium text-sm">{tpl.name}</div>
                                         <div className="text-xs text-muted-foreground mt-0.5">{tpl.description}</div>
                                     </div>
-                                    <Badge variant="outline" className="text-[10px] shrink-0">{tpl.category}</Badge>
+                                    <Badge variant="outline" className="text-2xs shrink-0">{tpl.category}</Badge>
                                 </button>
                             ))
                         )}

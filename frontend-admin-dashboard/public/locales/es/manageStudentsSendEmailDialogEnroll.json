@@ -31,7 +31,7 @@
         "subjectBodyRequired": "El asunto y el cuerpo son obligatorios.",
         "noValidRecipients": "No hay destinatarios válidos a los que enviar el correo.",
         "processingEmails": "Procesando correos...",
-        "noPayloadPrepared": "No se pudo preparar el contenido para ningún estudiante.",
+        "noPayloadPrepared": "No se pudo preparar el correo para ningún estudiante.",
         "sendSuccess_one": "Se envió correctamente {{count}} correo.",
         "sendSuccess_many": "Se enviaron correctamente {{count}} correos.",
         "sendSuccess_other": "Se enviaron correctamente {{count}} correos.",

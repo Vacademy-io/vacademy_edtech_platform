@@ -19,6 +19,11 @@ import type { InboxLeadEntry } from '../-services/inbox-leads-api';
 import { describeApiError } from '../-utils/whatsapp-errors';
 import { ArrowClockwise } from '@phosphor-icons/react';
 import { shouldAdoptUrlPhone, urlSearchFor } from '../-utils/inbox-url-sync';
+import { MyButton } from '@/components/design-system/button';
+import { PageHeader } from '@/components/design-system/page-header';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { PAGE_MARGIN_X } from '@/components/common/layout-container/page-margin';
+import { cn } from '@/lib/utils';
 
 const StudentSidebar = lazy(() =>
     import(
@@ -295,6 +300,22 @@ export function InboxPage() {
     // and a page-scoped count of those would read like a total and be wrong.
     const waitingCount = useInboxStore((s) => s.conversations).filter((c) => c.escalationId).length;
 
+    const waiting = waitingCount > 0 && (
+        <StatusPill tone="warning">{t('waitingCount', { count: waitingCount })}</StatusPill>
+    );
+    const refreshButton = (
+        <MyButton
+            buttonType="secondary"
+            scale="medium"
+            layoutVariant="icon"
+            onClick={handleRefresh}
+            title={t('refresh')}
+            aria-label={t('refresh')}
+        >
+            <ArrowClockwise size={16} />
+        </MyButton>
+    );
+
     return (
         <SidebarProvider
             style={LEAD_SHEET_STYLE}
@@ -305,27 +326,24 @@ export function InboxPage() {
             onOpenChange={(open) => !open && setIsProfileOpen(false)}
         >
             <div className="flex h-full w-full shrink-0 flex-col">
-                {/* Header */}
-                <div className="flex shrink-0 items-center justify-between border-b bg-white px-4 py-2">
-                    <div>
-                        <h2 className="text-lg font-semibold text-gray-800">{t('title')}</h2>
-                        <p className="text-xs text-gray-400">
-                            {t('subtitle')}
-                            {waitingCount > 0 && (
-                                <span className="ms-2 rounded-full bg-amber-100 px-1.5 py-px font-medium text-amber-700">
-                                    {t('waitingCount', { count: waitingCount })}
-                                </span>
-                            )}
-                        </p>
+                {isInboxRoute ? (
+                    <PageHeader
+                        className={cn(
+                            'shrink-0 border-b border-neutral-200 pb-3 pt-3 md:pt-4 lg:pt-5',
+                            PAGE_MARGIN_X
+                        )}
+                        title={t('title')}
+                        description={t('subtitle')}
+                        meta={waiting}
+                        actions={refreshButton}
+                    />
+                ) : (
+                    // Inside the notification hub, which has the page's title.
+                    <div className="flex shrink-0 items-center justify-end gap-2 border-b border-neutral-200 px-3 py-1.5">
+                        {waiting}
+                        {refreshButton}
                     </div>
-                    <button
-                        onClick={handleRefresh}
-                        className="rounded p-2 text-gray-500 hover:bg-gray-100"
-                        title={t('refresh')}
-                    >
-                        <ArrowClockwise size={18} />
-                    </button>
-                </div>
+                )}
 
                 {/* Main content: conversation list + chat panel.
                 On mobile only one pane is visible at a time (driven by selectedPhone). */}

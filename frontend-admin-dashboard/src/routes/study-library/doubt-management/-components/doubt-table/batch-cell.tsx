@@ -16,16 +16,12 @@ export const BatchCell = ({ batch_id }: { batch_id: string }) => {
 
     return (
         <div className="flex items-start gap-2">
-            <GraduationCap
-                size={14}
-                weight="duotone"
-                className="mt-0.5 shrink-0 text-primary-500"
-            />
+            <GraduationCap size={14} className="mt-0.5 shrink-0 text-primary-500" />
             <div className="flex min-w-0 flex-col leading-tight">
                 <span className="truncate text-sm font-medium text-neutral-800">
                     {level} {pkg}
                 </span>
-                <span className="truncate text-[11px] text-neutral-500">{session}</span>
+                <span className="truncate text-2xs text-neutral-500">{session}</span>
             </div>
         </div>
     );

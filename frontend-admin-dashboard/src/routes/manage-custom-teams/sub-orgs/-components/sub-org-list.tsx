@@ -29,16 +29,7 @@ import {
     type LeadColumnToggle,
 } from '@/components/shared/leads/use-lead-column-prefs';
 import { ColumnResizeHandle } from '@/components/shared/leads/column-resize-handle';
-import {
-    Plus,
-    Buildings,
-    CaretDown,
-    CaretUp,
-    CaretUpDown,
-    DownloadSimple,
-    MagnifyingGlass,
-    X,
-} from '@phosphor-icons/react';
+import { CaretDown, CaretUp, CaretUpDown, DownloadSimple } from '@phosphor-icons/react';
 import { buildCsv, downloadCsv } from '../../-utils/list-export';
 import {
     buildSubOrgColumns,
@@ -63,21 +54,9 @@ import createInviteLink from '@/routes/manage-students/invite/-utils/createInvit
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { subOrgPermission } from '@/lib/display-settings/sub-org-module';
 import { cn } from '@/lib/utils';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
 
-/**
- * Table density. The shared ui/table defaults (px-2 header, p-2 cell) are tuned for dense
- * grids; this listing is a directory people read a row at a time, so it gets the roomier
- * padding the design calls for. `whitespace-nowrap` on the header stops "Institute Name"
- * breaking across two lines and shoving the header row taller than the data rows.
- *
- * The horizontal padding stays at px-3 rather than px-4: eleven columns already need more
- * width than a laptop gives once the sidebar is open, and the extra 8px a side pushed two
- * more columns off screen. Anything that still does not fit is reachable by scrolling the
- * table, or by switching a column off in Manage Column.
- */
-const HEAD_CLASS =
-    'h-10 whitespace-nowrap bg-neutral-50 px-3 text-xs font-semibold uppercase tracking-wide text-neutral-500';
-const CELL_CLASS = 'px-3 py-2.5 align-middle text-sm';
 
 /** Default rows-per-page; the footer's selector can change it. */
 const SUB_ORG_PAGE_SIZE = 10;
@@ -124,10 +103,16 @@ function SkeletonRows({ columns }: { columns: number }) {
     );
 }
 
-export function SubOrgList() {
+export function SubOrgList({
+    createOpen,
+    onCreateOpenChange,
+}: {
+    /** The page's header holds the button that opens the create dialog. */
+    createOpen: boolean;
+    onCreateOpenChange: (open: boolean) => void;
+}) {
     const { t } = useTranslation('manageCustomTeamsSubOrgList');
     const { t: tColumns } = useTranslation('manageCustomTeamsSubOrgColumns');
-    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     /** Row whose admin is about to be re-sent their login details; null = dialog closed. */
     const [credentialsTarget, setCredentialsTarget] = useState<SubOrgListItem | null>(null);
     const [statusTarget, setStatusTarget] = useState<SubOrgListItem | null>(null);
@@ -431,159 +416,103 @@ export function SubOrgList() {
     if (isError) {
         const status = (error as { response?: { status?: number } })?.response?.status;
         return (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-danger-200 bg-danger-50 p-8 text-center">
-                <Buildings className="size-8 text-danger-400" />
-                <p className="text-subtitle font-semibold text-danger-700">
-                    {t('error.title', {
-                        term: getTerminologyPlural(OtherTerms.SubOrg, SystemTerms.SubOrg).toLowerCase(),
-                    })}
-                </p>
-                <p className="text-caption text-danger-600">
-                    {status === 403 ? t('error.forbidden') : t('error.generic')}
-                </p>
-            </div>
+            <ErrorState
+                title={t('error.title', {
+                    term: getTerminologyPlural(OtherTerms.SubOrg, SystemTerms.SubOrg).toLowerCase(),
+                })}
+                message={status === 403 ? t('error.forbidden') : t('error.generic')}
+            />
         );
     }
 
     return (
         <div className="space-y-4">
-            {/* Plan-status counts over the loaded list; a click sets the Status filter. */}
             <SubOrgPlanCounts
                 rows={allSubOrgs}
+                loading={isLoading}
                 noPlanKey={NO_PLAN}
                 selected={statusFilter}
                 onSelect={setStatusFilter}
             />
-            {/*
-              One row: search, the four filters, then the actions pinned right.
-              The per-control <Label> stack this used to carry is gone — MultiSelectFilter
-              already captions itself ("Status", then "Status · 2" once something is picked),
-              so the labels were repeating the trigger text while adding a 20px band that
-              knocked the unlabelled search box off the shared baseline. Dropping them buys
-              back the width that was forcing the three action buttons onto a line of their
-              own beside a wide empty gap.
-            */}
-            <div className="rounded-xl border border-neutral-200 bg-white shadow-sm">
-                <div className="space-y-2 p-3">
-                    {/* Tier 1: the search — what people reach for first — sharing a line with
-                        the actions, whose width therefore never competes with a filter. */}
-                    <div className="flex items-center gap-2">
-                        {/*
-                          The search is the one elastic control: it takes the width the fixed
-                          filters and the action buttons leave over (min-w-40 so it never
-                          collapses to just its icon, max-w-64 so it does not sprawl on a wide
-                          screen).
-
-                          No visible label, so the box carries an aria-label — a placeholder
-                          alone leaves the field nameless to a screen reader.
-                        */}
-                        <div className="relative w-full min-w-40 sm:w-auto sm:max-w-56 sm:flex-1">
-                            <MagnifyingGlass className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                            <Input
-                                id={searchId}
-                                aria-label={t('filters.searchAriaLabel')}
-                                value={searchInput}
-                                onChange={(e) => setSearchInput(e.target.value)}
-                                placeholder={t('filters.searchPlaceholder')}
-                                className="h-10 px-8"
-                            />
-                            {searchInput && (
-                                <button
-                                    type="button"
-                                    onClick={() => setSearchInput('')}
-                                    aria-label={t('filters.clearSearchAriaLabel')}
-                                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
-                                >
-                                    <X className="size-3.5" weight="bold" />
-                                </button>
-                            )}
-                        </div>
-                        <div className="ml-auto flex shrink-0 items-center gap-2">
-                            {/* Compact labels ("Columns"/"Export", icons carrying the rest) buy
-                                back the ~90px that was tipping State and Pincode onto a second
-                                line at 1440 while these buttons kept the first one to themselves. */}
-                            <ManageColumnsPopover
-                                compact
-                                columns={columnToggles}
-                                hiddenColumns={hiddenColumns}
-                                onToggle={toggleColumn}
-                                onReset={handleResetColumns}
-                                onReorder={setColumnOrder}
-                            />
-                            {canExport && (
-                                <MyButton
-                                    buttonType="secondary"
-                                    onClick={handleExport}
-                                    disable={filteredSubOrgs.length === 0}
-                                >
-                                    <DownloadSimple className="mr-2 size-4" />
-                                    {t('actions.export')}
-                                </MyButton>
-                            )}
-                            {canCreate && (
-                                <MyButton onClick={() => setIsCreateModalOpen(true)}>
-                                    <Plus className="mr-2 size-4" />
-                                    {t('actions.create', {
-                                        term: getTerminology(OtherTerms.SubOrg, SystemTerms.SubOrg),
-                                    })}
-                                </MyButton>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Tier 2: the filters, on a line of their own. Giving them the full width is
-                        what stops the last one orphaning onto a row by itself beside a wide empty
-                        band, and it holds however long the institute's word for a sub-org is. */}
-                    <div className="flex flex-wrap items-center gap-2">
-                        {statusOptions.length > 0 && (
-                            <MultiSelectFilter
-                                label={t('filters.status')}
-                                options={statusOptions}
-                                selected={statusFilter}
-                                onChange={setStatusFilter}
-                                placeholder={t('filters.statusSearchPlaceholder')}
-                                widthClass="w-auto min-w-24"
-                            />
-                        )}
-                        {cityOptions.length > 0 && (
-                            <MultiSelectFilter
-                                label={t('filters.city')}
-                                options={cityOptions}
-                                selected={cityFilter}
-                                onChange={setCityFilter}
-                                placeholder={t('filters.citySearchPlaceholder')}
-                                widthClass="w-auto min-w-20"
-                            />
-                        )}
-                        {stateOptions.length > 0 && (
-                            <MultiSelectFilter
-                                label={t('filters.state')}
-                                options={stateOptions}
-                                selected={stateFilter}
-                                onChange={setStateFilter}
-                                placeholder={t('filters.stateSearchPlaceholder')}
-                                widthClass="w-auto min-w-24"
-                            />
-                        )}
-                        {/* Placeholder is the field name, not a sample value: "110001" read as a
-                            pincode that was already applied. */}
-                        <Input
-                            aria-label={t('filters.pincodeAriaLabel')}
-                            value={pincodeFilter}
-                            onChange={(e) => setPincodeFilter(e.target.value)}
-                            placeholder={t('filters.pincodePlaceholder')}
-                            inputMode="numeric"
-                            className={cn(
-                                'h-10 w-24',
-                                pincodeFilter.trim() && 'border-primary-300 bg-primary-50'
-                            )}
+            <div className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                    <SearchField
+                        id={searchId}
+                        aria-label={t('filters.searchAriaLabel')}
+                        value={searchInput}
+                        onChange={(e) => setSearchInput(e.target.value)}
+                        placeholder={t('filters.searchPlaceholder')}
+                        onClear={() => setSearchInput('')}
+                        clearLabel={t('filters.clearSearchAriaLabel')}
+                    />
+                    {statusOptions.length > 0 && (
+                        <MultiSelectFilter
+                            label={t('filters.status')}
+                            options={statusOptions}
+                            selected={statusFilter}
+                            onChange={setStatusFilter}
+                            placeholder={t('filters.statusSearchPlaceholder')}
+                            widthClass="w-auto"
                         />
+                    )}
+                    {cityOptions.length > 0 && (
+                        <MultiSelectFilter
+                            label={t('filters.city')}
+                            options={cityOptions}
+                            selected={cityFilter}
+                            onChange={setCityFilter}
+                            placeholder={t('filters.citySearchPlaceholder')}
+                            widthClass="w-auto"
+                        />
+                    )}
+                    {stateOptions.length > 0 && (
+                        <MultiSelectFilter
+                            label={t('filters.state')}
+                            options={stateOptions}
+                            selected={stateFilter}
+                            onChange={setStateFilter}
+                            placeholder={t('filters.stateSearchPlaceholder')}
+                            widthClass="w-auto"
+                        />
+                    )}
+                    {/* The placeholder is the field's name, not a sample value: "110001" read as a
+                        pincode that was already applied. */}
+                    <Input
+                        aria-label={t('filters.pincodeAriaLabel')}
+                        value={pincodeFilter}
+                        onChange={(e) => setPincodeFilter(e.target.value)}
+                        placeholder={t('filters.pincodePlaceholder')}
+                        inputMode="numeric"
+                        className={cn(
+                            'h-9 w-24',
+                            pincodeFilter.trim() && 'border-primary-300 bg-primary-50'
+                        )}
+                    />
+                    <div className="ms-auto flex shrink-0 items-center gap-2">
+                        <ManageColumnsPopover
+                            compact
+                            columns={columnToggles}
+                            hiddenColumns={hiddenColumns}
+                            onToggle={toggleColumn}
+                            onReset={handleResetColumns}
+                            onReorder={setColumnOrder}
+                        />
+                        {canExport && (
+                            <MyButton
+                                buttonType="secondary"
+                                onClick={handleExport}
+                                disable={filteredSubOrgs.length === 0}
+                            >
+                                <DownloadSimple className="size-4" />
+                                {t('actions.export')}
+                            </MyButton>
+                        )}
                     </div>
                 </div>
 
                 {hasActiveFilters && (
-                    <div className="flex flex-wrap items-center gap-2 border-t px-3 py-2">
-                        <span className="text-xs text-muted-foreground">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-caption text-neutral-600">
                             {t('summary.filteredCount', {
                                 filtered: filteredSubOrgs.length,
                                 total: allSubOrgs.length,
@@ -641,8 +570,9 @@ export function SubOrgList() {
                                 onRemove={() => setPincodeFilter('')}
                             />
                         )}
-                        <button
-                            type="button"
+                        <MyButton
+                            buttonType="text"
+                            scale="small"
                             onClick={() => {
                                 setSearchInput('');
                                 setStatusFilter([]);
@@ -650,20 +580,27 @@ export function SubOrgList() {
                                 setStateFilter([]);
                                 setPincodeFilter('');
                             }}
-                            className="rounded-sm text-xs font-medium text-neutral-500 underline-offset-2 transition-colors hover:text-neutral-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
                         >
                             {t('filters.clearAll')}
-                        </button>
+                        </MyButton>
                     </div>
                 )}
 
-                {/*
-                  Eleven columns need more width than a laptop gives, so the table scrolls
-                  inside its own box rather than pushing the page sideways. It used to be a
-                  plain <div>: the overflow columns were simply cut off at the card's edge
-                  with no scrollbar and no hint they existed.
-                */}
-                <div className="overflow-x-auto border-t">
+                {/* Eleven columns need more width than a laptop has: the table scrolls in its frame. */}
+                {!isLoading && (!subOrgs || subOrgs.length === 0) ? (
+<EmptyState
+                                            title={t(
+                                                hasActiveFilters ? 'empty.filtered' : 'empty.none',
+                                                {
+                                                    term: getTerminologyPlural(
+                                                        OtherTerms.SubOrg,
+                                                        SystemTerms.SubOrg
+                                                    ).toLowerCase(),
+                                                }
+                                            )}
+                                        />
+                ) : (
+                <div>
                     <Table>
                         <TableHeader>
                             <TableRow className="hover:bg-transparent">
@@ -676,11 +613,7 @@ export function SubOrgList() {
                                                 /* eslint-disable-next-line -- a dragged width is a per-user
                                                    pixel value; no design token can express it. */
                                                 style={widthStyle(c)}
-                                                className={cn(
-                                                    HEAD_CLASS,
-                                                    'relative',
-                                                    c.headClassName
-                                                )}
+                                                className={cn('relative', c.headClassName)}
                                             >
                                                 <span className="block truncate">{c.label}</span>
                                                 <ColumnResizeHandle
@@ -698,7 +631,7 @@ export function SubOrgList() {
                                             key={c.id}
                                             /* eslint-disable-next-line -- see above */
                                             style={widthStyle(c)}
-                                            className={cn(HEAD_CLASS, 'relative', c.headClassName)}
+                                            className={cn('relative', c.headClassName)}
                                             // Announces the direction to screen readers, which
                                             // otherwise get no hint that the order changed.
                                             aria-sort={
@@ -727,20 +660,20 @@ export function SubOrgList() {
                                                 {c.label}
                                                 {!active && (
                                                     <CaretUpDown
-                                                        className="size-3.5 text-neutral-400"
+                                                        className="size-3.5 text-neutral-500"
                                                         aria-hidden="true"
                                                     />
                                                 )}
                                                 {active && sort.direction === 'asc' && (
                                                     <CaretUp
-                                                        className="size-3.5 text-primary-500"
+                                                        className="size-3.5 text-neutral-900"
                                                         weight="bold"
                                                         aria-hidden="true"
                                                     />
                                                 )}
                                                 {active && sort.direction === 'desc' && (
                                                     <CaretDown
-                                                        className="size-3.5 text-primary-500"
+                                                        className="size-3.5 text-neutral-900"
                                                         weight="bold"
                                                         aria-hidden="true"
                                                     />
@@ -761,34 +694,8 @@ export function SubOrgList() {
                         <TableBody>
                             {isLoading ? (
                                 <SkeletonRows columns={visibleColumns.length} />
-                            ) : !subOrgs || subOrgs.length === 0 ? (
-                                <TableRow>
-                                    <TableCell
-                                        colSpan={visibleColumns.length}
-                                        className="h-24 text-center"
-                                    >
-                                        <div className="flex flex-col items-center justify-center gap-2 text-gray-500">
-                                            <Buildings className="h-8 w-8 opacity-50" />
-                                            <p>
-                                                {hasActiveFilters
-                                                    ? t('empty.filtered', {
-                                                          term: getTerminologyPlural(
-                                                              OtherTerms.SubOrg,
-                                                              SystemTerms.SubOrg
-                                                          ).toLowerCase(),
-                                                      })
-                                                    : t('empty.none', {
-                                                          term: getTerminologyPlural(
-                                                              OtherTerms.SubOrg,
-                                                              SystemTerms.SubOrg
-                                                          ).toLowerCase(),
-                                                      })}
-                                            </p>
-                                        </div>
-                                    </TableCell>
-                                </TableRow>
                             ) : (
-                                subOrgs.map((org) => (
+                                subOrgs?.map((org) => (
                                     <TableRow
                                         key={org.suborg_id || org.name || 'Unknown'}
                                         // Click-anywhere is a mouse affordance only; the row keeps
@@ -797,7 +704,7 @@ export function SubOrgList() {
                                         // <tr> with role="button" would buy keyboard access at the
                                         // cost of the row no longer being announced as a row.
                                         onClick={() => openSubOrg(org)}
-                                        className="cursor-pointer transition-colors focus-within:bg-primary-50 hover:bg-primary-50"
+                                        className="cursor-pointer focus-within:bg-neutral-50"
                                     >
                                         {visibleColumns.map((c) => (
                                             <TableCell
@@ -805,7 +712,6 @@ export function SubOrgList() {
                                                 /* eslint-disable-next-line -- matches the header width. */
                                                 style={widthStyle(c)}
                                                 className={cn(
-                                                    CELL_CLASS,
                                                     // Without this a long value re-widens the column
                                                     // and the drag looks like it was ignored.
                                                     widthStyle(c) && 'overflow-hidden',
@@ -821,6 +727,7 @@ export function SubOrgList() {
                         </TableBody>
                     </Table>
                 </div>
+                )}
 
                 {!isLoading && sortedSubOrgs.length > 0 && (
                     // MyPagination already renders "Showing 1 to 10 of 16 entries" plus the
@@ -842,7 +749,7 @@ export function SubOrgList() {
             </div>
 
             {canCreate && (
-                <CreateSubOrgModal open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen} />
+                <CreateSubOrgModal open={createOpen} onOpenChange={onCreateOpenChange} />
             )}
 
             <ShareAdminCredentialsDialog

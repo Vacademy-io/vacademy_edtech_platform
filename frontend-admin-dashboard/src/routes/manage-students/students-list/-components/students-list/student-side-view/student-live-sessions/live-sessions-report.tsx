@@ -21,6 +21,8 @@ import {
     ReportSectionPicker,
     type ReportSectionMeta,
 } from '../student-reports/report-pages';
+import { StatStrip } from '@/components/design-system/stat-strip';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const round1 = (v: number) => Math.round(v * 10) / 10;
 
@@ -139,7 +141,7 @@ const LiveSessionsReportDocument = ({
 
     const blocks: Record<Exclude<LiveReportSection, 'CLASSES'>, ReactNode> = {
         SUMMARY: (
-            <div className="grid grid-cols-4 gap-3">
+            <StatStrip columns={4} compact className="grid-cols-4">
                 <StatTile value={summary.total_classes} label="Classes" />
                 <StatTile
                     value={pct(summary.attendance_percentage)}
@@ -152,7 +154,7 @@ const LiveSessionsReportDocument = ({
                     color={brand}
                 />
                 <StatTile value={minutesLabel(summary.avg_duration_minutes)} label="Average time in class" />
-            </div>
+            </StatStrip>
         ),
         ATTENDANCE: (
             <ReportBlock brand={brand} tag="Attendance" title={`${pct(summary.attendance_percentage)} of classes attended`}>
@@ -263,42 +265,42 @@ const LiveSessionsReportDocument = ({
                                     : `${summary.total_classes} class${summary.total_classes === 1 ? '' : 'es'}`
                             }
                         >
-                            <table className="w-full text-left text-xs">
-                                <thead>
-                                    <tr className="border-b border-neutral-200 text-neutral-500">
-                                        <th className="py-1.5 pr-2 font-medium">Date</th>
-                                        <th className="py-1.5 pr-2 font-medium">Class</th>
-                                        <th className="py-1.5 pr-2 font-medium">Status</th>
-                                        <th className="py-1.5 pr-2 text-right font-medium">Time</th>
-                                        <th className="py-1.5 text-right font-medium">Concentration</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
+                            <Table compact flush>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Date</TableHead>
+                                        <TableHead>Class</TableHead>
+                                        <TableHead>Status</TableHead>
+                                        <TableHead className="text-end">Time</TableHead>
+                                        <TableHead className="text-end">Concentration</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
                                     {rows.map((c) => (
-                                        <tr key={`${c.schedule_id}:${c.session_id}`} className="border-b border-neutral-100">
-                                            <td className="whitespace-nowrap py-1.5 pr-2 text-neutral-600">
+                                        <TableRow key={`${c.schedule_id}:${c.session_id}`}>
+                                            <TableCell className="whitespace-nowrap text-neutral-600">
                                                 {day(c.meeting_date)}
-                                            </td>
-                                            <td className="py-1.5 pr-2 text-neutral-800">
+                                            </TableCell>
+                                            <TableCell>
                                                 {c.title || 'Live class'}
                                                 {c.subject ? <span className="text-neutral-500"> · {c.subject}</span> : null}
-                                            </td>
-                                            <td
-                                                className="whitespace-nowrap py-1.5 pr-2 font-semibold"
+                                            </TableCell>
+                                            <TableCell
+                                                className="whitespace-nowrap font-semibold"
                                                 style={{ color: STATUS_TEXT[c.attendance_status]?.color }}
                                             >
                                                 {STATUS_TEXT[c.attendance_status]?.label ?? 'Not marked'}
-                                            </td>
-                                            <td className="whitespace-nowrap py-1.5 pr-2 text-right text-neutral-700">
+                                            </TableCell>
+                                            <TableCell className="whitespace-nowrap text-end">
                                                 {c.duration_minutes != null ? minutesLabel(c.duration_minutes) : '—'}
-                                            </td>
-                                            <td className="whitespace-nowrap py-1.5 text-right text-neutral-700">
+                                            </TableCell>
+                                            <TableCell className="whitespace-nowrap text-end">
                                                 {c.concentration_score != null ? `${c.concentration_score}/100` : '—'}
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     ))}
-                                </tbody>
-                            </table>
+                                </TableBody>
+                            </Table>
                         </ReportBlock>
                     </div>
                 </ReportPage>

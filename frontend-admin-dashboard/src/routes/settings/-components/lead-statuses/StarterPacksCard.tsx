@@ -69,9 +69,7 @@ export default function StarterPacksCard({ defaultOpen, blockedReason }: Starter
                     type="button"
                     className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-start transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                        <SquaresFour className="size-4" />
-                    </span>
+                    <SquaresFour className="size-5 shrink-0 text-neutral-500" />
                     <span className="min-w-0 flex-1">
                         <span className="block text-sm font-medium text-neutral-800">
                             {t('packs.title', { defaultValue: 'Start from a template' })}
@@ -141,7 +139,7 @@ export default function StarterPacksCard({ defaultOpen, blockedReason }: Starter
                                                 {pack.labels.slice(0, PREVIEW_LIMIT).map((label) => (
                                                     <span
                                                         key={label}
-                                                        className="rounded-full border border-neutral-200 bg-neutral-50 px-2 py-0.5 text-xs text-neutral-600"
+                                                        className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                                     >
                                                         {label}
                                                     </span>

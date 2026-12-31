@@ -5,7 +5,7 @@
         "loadFailed": "Failed to load notebook. Please check the URL and try again."
     },
     "toast": {
-        "saveSuccess": "Notebook configuration saved successfully!"
+        "saveSuccess": "Notebook configuration saved"
     },
     "configureTitle": "Configure Jupyter Notebook",
     "configureDescription": "Enter your Jupyter notebook URL to embed it in this slide.",

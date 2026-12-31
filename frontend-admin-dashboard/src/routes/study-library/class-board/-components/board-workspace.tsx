@@ -1525,8 +1525,8 @@ export function BoardWorkspace({
 
                     {ready && isEmpty && (
                         <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 p-8 text-center">
-                            <p className="text-h3 text-neutral-400">{t('empty.title')}</p>
-                            <p className="text-body text-neutral-400">{t('empty.body')}</p>
+                            <p className="text-h3 text-neutral-500">{t('empty.title')}</p>
+                            <p className="text-body text-neutral-500">{t('empty.body')}</p>
                         </div>
                     )}
 
@@ -1691,7 +1691,7 @@ export function BoardWorkspace({
                             <AlertDialogTitle>{t('conflict.title')}</AlertDialogTitle>
                             <AlertDialogDescription>{t('conflict.body')}</AlertDialogDescription>
                         </AlertDialogHeader>
-                        <AlertDialogFooter className="gap-2">
+                        <AlertDialogFooter>
                             <MyButton
                                 type="button"
                                 buttonType="secondary"
@@ -1730,7 +1730,7 @@ export function BoardWorkspace({
                             <AlertDialogTitle>{t('leave.title')}</AlertDialogTitle>
                             <AlertDialogDescription>{t('leave.body')}</AlertDialogDescription>
                         </AlertDialogHeader>
-                        <AlertDialogFooter className="gap-2">
+                        <AlertDialogFooter>
                             <MyButton
                                 type="button"
                                 buttonType="secondary"

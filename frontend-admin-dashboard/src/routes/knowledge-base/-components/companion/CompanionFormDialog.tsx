@@ -78,7 +78,7 @@ function Chip({
     removeLabel: string;
 }) {
     return (
-        <span className="flex items-center gap-1 rounded-md bg-primary-50 px-2 py-1 text-caption text-primary-700">
+        <span className="flex items-center gap-1 rounded-full bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-700">
             {label}
             <button
                 type="button"
@@ -333,7 +333,7 @@ export function CompanionFormDialog({
                                             className={cn(
                                                 'flex size-9 items-center justify-center rounded-md border text-h3',
                                                 emoji === e
-                                                    ? 'border-primary-500 bg-primary-50'
+                                                    ? 'border-primary-300 bg-primary-50'
                                                     : 'border-neutral-200 hover:bg-neutral-50'
                                             )}
                                         >
@@ -361,12 +361,7 @@ export function CompanionFormDialog({
                                             // Dynamic user-chosen colour; no token can express it.
                                             style={{ backgroundColor: c }}
                                         >
-                                            {color === c && (
-                                                <Check
-                                                    weight="bold"
-                                                    className="size-4 text-white"
-                                                />
-                                            )}
+                                            {color === c && <Check className="size-4 text-white" />}
                                         </button>
                                     ))}
                                 </div>
@@ -486,7 +481,7 @@ export function CompanionFormDialog({
                                             scale="small"
                                             onClick={() => setBatchPickerOpen(true)}
                                         >
-                                            <Plus className="me-1 size-4" />
+                                            <Plus className="size-4" />
                                             {t('form.who.chooseBatches')}
                                         </MyButton>
                                     </div>
@@ -590,6 +585,7 @@ export function CompanionFormDialog({
                                     {t('form.display.cap')}
                                 </Label>
                                 <Input
+                                    aria-label={t('form.display.cap')}
                                     type="number"
                                     min={0}
                                     max={500}
@@ -606,6 +602,7 @@ export function CompanionFormDialog({
                                     {t('form.display.startsAt')}
                                 </Label>
                                 <Input
+                                    aria-label={t('form.display.startsAt')}
                                     type="date"
                                     value={startsAt}
                                     onChange={(e) => setStartsAt(e.target.value)}
@@ -616,6 +613,7 @@ export function CompanionFormDialog({
                                     {t('form.display.endsAt')}
                                 </Label>
                                 <Input
+                                    aria-label={t('form.display.endsAt')}
                                     type="date"
                                     value={endsAt}
                                     onChange={(e) => setEndsAt(e.target.value)}

@@ -9,7 +9,7 @@
     },
     "autoOption": {
         "title": "Auto (Default)",
-        "description": "Backend will use/create the default invite automatically"
+        "description": "The default invite is used, or made if there is none"
     },
     "divider": "or select specific invite",
     "search": {

@@ -8,18 +8,18 @@
         "preview": "पूर्वावलोकन और पुष्टि करें"
     },
     "footer": {
-        "back": "← वापस",
+        "back": "वापस",
         "cancel": "रद्द करें",
         "linkingGuardians": "अभिभावक जोड़े जा रहे हैं…",
         "loading": "लोड हो रहा है…",
-        "previewButton": "पूर्वावलोकन →",
-        "next": "अगला →",
+        "previewButton": "पूर्वावलोकन",
+        "next": "अगला",
         "enrolling": "नामांकन हो रहा है…",
-        "confirmEnrollment": "✓ नामांकन की पुष्टि करें"
+        "confirmEnrollment": "नामांकन की पुष्टि करें"
     },
     "toasts": {
         "previewFailed": "पूर्वावलोकन बनाने में विफल। कृपया पुनः प्रयास करें।",
-        "enrollmentComplete": "नामांकन पूर्ण! ✅ {{successful}} नामांकित, ⏭ {{skipped}} छोड़े गए, ❌ {{failed}} विफल।",
+        "enrollmentComplete": "नामांकन पूर्ण! {{successful}} नामांकित, {{skipped}} छोड़े गए, {{failed}} विफल।",
         "enrollmentFailed": "नामांकन विफल। कृपया पुनः प्रयास करें।",
         "guardianLinkFailed": "{{name}} के लिए अभिभावक लिंक विफल: {{message}}",
         "notEnrolled": "नामांकन नहीं हुआ — {{details}}"

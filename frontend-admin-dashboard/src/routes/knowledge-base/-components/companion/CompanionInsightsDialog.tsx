@@ -1,20 +1,20 @@
 import { useTranslation } from 'react-i18next';
-import { ChartLineUp, WarningCircle } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatNumber, formatRelative } from '@/lib/formatters';
 import { useCompanionInsights } from '../../-hooks/companion';
-
-function Kpi({ label, value }: { label: string; value: string }) {
-    return (
-        <div className="rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2">
-            <p className="text-caption text-neutral-500">{label}</p>
-            <p className="text-title font-semibold text-neutral-700">{value}</p>
-        </div>
-    );
-}
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { EmptyState } from '@/components/design-system/empty-state';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 function MasteryBar({ value }: { value: number | null }) {
     if (value == null) return <span className="text-caption text-neutral-400">—</span>;
@@ -54,34 +54,39 @@ export function CompanionInsightsDialog({
             <div className="flex flex-col gap-5">
                 {isLoading && <Skeleton className="h-48 w-full rounded-md" />}
                 {isError && (
-                    <div className="flex flex-col items-center gap-2 p-6 text-center">
-                        <WarningCircle className="size-6 text-danger-500" />
-                        <p className="text-body text-neutral-600">{t('insights.loadError')}</p>
-                        <MyButton buttonType="secondary" scale="medium" onClick={() => refetch()}>
-                            {t('actions.tryAgain')}
-                        </MyButton>
-                    </div>
+                    <EmptyState
+                        compact
+                        tone="danger"
+                        title={t('insights.loadError')}
+                        action={
+                            <MyButton
+                                buttonType="secondary"
+                                scale="medium"
+                                onClick={() => refetch()}
+                            >
+                                {t('actions.tryAgain')}
+                            </MyButton>
+                        }
+                    />
                 )}
 
                 {data && (
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                        <Kpi label={t('insights.kpi.started')} value={formatNumber(started)} />
-                        <Kpi
+                    <StatStrip columns={3} compact>
+                        <Stat label={t('insights.kpi.started')} value={formatNumber(started)} />
+                        <Stat
                             label={t('insights.kpi.questions')}
                             value={formatNumber(data.questions_asked)}
                         />
-                        <Kpi label={t('insights.kpi.completed')} value={formatNumber(completed)} />
-                    </div>
+                        <Stat label={t('insights.kpi.completed')} value={formatNumber(completed)} />
+                    </StatStrip>
                 )}
 
                 {data && started === 0 && data.questions_asked === 0 && (
-                    <div className="flex flex-col items-center gap-2 rounded-md border border-dashed border-neutral-300 p-8 text-center">
-                        <ChartLineUp className="size-7 text-neutral-400" />
-                        <p className="text-body font-medium text-neutral-700">
-                            {t('insights.emptyTitle')}
-                        </p>
-                        <p className="text-caption text-neutral-500">{t('insights.emptyBody')}</p>
-                    </div>
+                    <EmptyState
+                        compact
+                        title={t('insights.emptyTitle')}
+                        description={t('insights.emptyBody')}
+                    />
                 )}
 
                 {data && data.nodes.length > 0 && (
@@ -89,43 +94,39 @@ export function CompanionInsightsDialog({
                         <p className="text-subtitle font-semibold text-neutral-700">
                             {t('insights.topicsHeading')}
                         </p>
-                        <div className="overflow-x-auto rounded-md border border-neutral-200">
-                            <table className="w-full text-body">
-                                <thead className="bg-neutral-50 text-caption text-neutral-500">
-                                    <tr>
-                                        <th className="px-3 py-2 text-start font-medium">
-                                            {t('insights.cols.topic')}
-                                        </th>
-                                        <th className="px-3 py-2 text-end font-medium">
+                        <div className="overflow-x-auto rounded-xl border border-neutral-200">
+                            <Table>
+                                <TableHeader className="bg-neutral-50">
+                                    <TableRow>
+                                        <TableHead>{t('insights.cols.topic')}</TableHead>
+                                        <TableHead className="text-end">
                                             {t('insights.cols.started')}
-                                        </th>
-                                        <th className="px-3 py-2 text-end font-medium">
+                                        </TableHead>
+                                        <TableHead className="text-end">
                                             {t('insights.cols.completed')}
-                                        </th>
-                                        <th className="px-3 py-2 text-start font-medium">
-                                            {t('insights.cols.mastery')}
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-neutral-100">
+                                        </TableHead>
+                                        <TableHead>{t('insights.cols.mastery')}</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
                                     {data.nodes.map((n) => (
-                                        <tr key={n.node_id}>
-                                            <td className="px-3 py-2 text-neutral-700">
+                                        <TableRow key={n.node_id}>
+                                            <TableCell>
                                                 {n.title || t('insights.untitledTopic')}
-                                            </td>
-                                            <td className="px-3 py-2 text-end tabular-nums">
+                                            </TableCell>
+                                            <TableCell className="text-end">
                                                 {formatNumber(n.started)}
-                                            </td>
-                                            <td className="px-3 py-2 text-end tabular-nums">
+                                            </TableCell>
+                                            <TableCell className="text-end">
                                                 {formatNumber(n.completed)}
-                                            </td>
-                                            <td className="px-3 py-2">
+                                            </TableCell>
+                                            <TableCell>
                                                 <MasteryBar value={n.avg_mastery} />
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     ))}
-                                </tbody>
-                            </table>
+                                </TableBody>
+                            </Table>
                         </div>
                     </div>
                 )}
@@ -135,48 +136,44 @@ export function CompanionInsightsDialog({
                         <p className="text-subtitle font-semibold text-neutral-700">
                             {t('insights.learnersHeading')}
                         </p>
-                        <div className="overflow-x-auto rounded-md border border-neutral-200">
-                            <table className="w-full text-body">
-                                <thead className="bg-neutral-50 text-caption text-neutral-500">
-                                    <tr>
-                                        <th className="px-3 py-2 text-start font-medium">
-                                            {t('insights.cols.student')}
-                                        </th>
-                                        <th className="px-3 py-2 text-end font-medium">
+                        <div className="overflow-x-auto rounded-xl border border-neutral-200">
+                            <Table>
+                                <TableHeader className="bg-neutral-50">
+                                    <TableRow>
+                                        <TableHead>{t('insights.cols.student')}</TableHead>
+                                        <TableHead className="text-end">
                                             {t('insights.cols.topicsDone')}
-                                        </th>
-                                        <th className="px-3 py-2 text-start font-medium">
-                                            {t('insights.cols.mastery')}
-                                        </th>
-                                        <th className="px-3 py-2 text-end font-medium">
+                                        </TableHead>
+                                        <TableHead>{t('insights.cols.mastery')}</TableHead>
+                                        <TableHead className="text-end">
                                             {t('insights.cols.lastActive')}
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-neutral-100">
+                                        </TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
                                     {data.learners.map((l) => (
-                                        <tr key={l.user_id}>
-                                            <td className="px-3 py-2 text-neutral-700">
+                                        <TableRow key={l.user_id}>
+                                            <TableCell>
                                                 {l.name || t('insights.unnamedStudent')}
-                                            </td>
-                                            <td className="px-3 py-2 text-end tabular-nums">
+                                            </TableCell>
+                                            <TableCell className="text-end">
                                                 {t('insights.doneOf', {
                                                     done: formatNumber(l.completed),
                                                     total: formatNumber(total),
                                                 })}
-                                            </td>
-                                            <td className="px-3 py-2">
+                                            </TableCell>
+                                            <TableCell>
                                                 <MasteryBar value={l.avg_mastery} />
-                                            </td>
-                                            <td className="px-3 py-2 text-end text-caption text-neutral-500">
+                                            </TableCell>
+                                            <TableCell className="text-end text-caption text-neutral-600">
                                                 {l.last_active
                                                     ? formatRelative(l.last_active)
                                                     : '—'}
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     ))}
-                                </tbody>
-                            </table>
+                                </TableBody>
+                            </Table>
                         </div>
                     </div>
                 )}

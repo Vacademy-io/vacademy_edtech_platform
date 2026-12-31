@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { Files, MagnifyingGlass, Tag, WarningCircle } from '@phosphor-icons/react';
+import { Files, WarningCircle } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
-import { MyInput } from '@/components/design-system/input';
 import { MyPagination } from '@/components/design-system/pagination';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -16,6 +15,10 @@ import {
     type LibraryTreeNode,
 } from '../-services/question-library-services';
 import { TopicChooser } from './TopicChooser';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { actionName } from '@/lib/action-names';
+import { formatDate } from '@/lib/formatters';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface PaperRow {
     id: string;
@@ -107,14 +110,18 @@ export const AddPaperToTopicDialog = ({
                         />
                     )}
                 </div>
-                <div className="flex items-end gap-2">
-                    <MyInput
-                        label={t('importPaper.paper')}
-                        inputType="text"
-                        inputPlaceholder={t('importPaper.searchPapers')}
-                        input={search}
-                        onChangeFunction={(e) => setSearch(e.target.value)}
-                        className="w-full"
+                <div className="flex items-center gap-2">
+                    <SearchField
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        onClear={() => {
+                            setSearch('');
+                            setPage(0);
+                            setApplied('');
+                        }}
+                        placeholder={t('importPaper.searchPapers')}
+                        fill
+                        aria-label={t('importPaper.paper')}
                     />
                     <MyButton
                         buttonType="secondary"
@@ -124,7 +131,7 @@ export const AddPaperToTopicDialog = ({
                             setApplied(search.trim());
                         }}
                     >
-                        <MagnifyingGlass size={16} />
+                        {actionName('search')}
                     </MyButton>
                 </div>
                 {papers.isLoading ? (
@@ -148,7 +155,7 @@ export const AddPaperToTopicDialog = ({
                                 className={cn(
                                     'flex items-center gap-3 rounded-lg border p-3 text-left',
                                     paperId === paper.id
-                                        ? 'border-primary-400 bg-primary-50'
+                                        ? 'border-primary-300 bg-primary-50'
                                         : 'border-neutral-200 hover:border-primary-400'
                                 )}
                             >
@@ -158,7 +165,7 @@ export const AddPaperToTopicDialog = ({
                                 </span>
                                 {paper.created_on && (
                                     <span className="text-caption text-neutral-500">
-                                        {new Date(paper.created_on).toLocaleDateString()}
+                                        {formatDate(paper.created_on)}
                                     </span>
                                 )}
                             </button>
@@ -239,10 +246,7 @@ export const ImportTagsDialog = ({
                         {t('importTags.loadFailed')}
                     </div>
                 ) : list.length === 0 ? (
-                    <div className="flex flex-col items-center gap-2 py-6 text-center">
-                        <Tag size={24} className="text-neutral-300" />
-                        <p className="text-body text-neutral-500">{t('importTags.empty')}</p>
-                    </div>
+                    <EmptyState compact title={t('importTags.empty')} />
                 ) : (
                     <div className="flex flex-col gap-1">
                         <label className="flex cursor-pointer items-center gap-2 rounded-md p-2 text-body font-semibold text-neutral-600">
@@ -264,7 +268,7 @@ export const ImportTagsDialog = ({
                                 className={cn(
                                     'flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-body',
                                     picked.has(tag.tag_id)
-                                        ? 'bg-primary-50 text-primary-500'
+                                        ? 'bg-primary-50 text-primary-700'
                                         : 'text-neutral-600 hover:bg-neutral-50'
                                 )}
                             >

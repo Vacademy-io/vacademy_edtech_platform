@@ -7,11 +7,8 @@ import { useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import {
     CheckCircle,
-    ClockCounterClockwise,
     Copy,
     DotsThreeVertical,
-    MagnifyingGlass,
-    Megaphone,
     PaperPlaneRight,
     PencilSimple,
     Plus,
@@ -75,6 +72,9 @@ import { DeliveryStatsDialog } from './-components/DeliveryStatsDialog';
 import { DuplicateCampaignDialog } from '../-components/DuplicateCampaignDialog';
 import { RecipientPreviewDialog } from '../-components/RecipientPreviewDialog';
 import { isEditableBeforeSend, isEmailCampaign, isUndelivered } from '../-utils/campaign';
+import { PageHeader } from '@/components/design-system/page-header';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
 
 export const Route = createLazyFileRoute('/announcement/history/')({
     component: () => (
@@ -231,7 +231,7 @@ function AnnouncementHistoryPage() {
             {
                 id: 'title',
                 header: t('table.announcement'),
-                size: 280,
+                size: 240,
                 cell: ({ row }) => {
                     const a = row.original;
                     const recipients = a.recipients ?? [];
@@ -261,13 +261,13 @@ function AnnouncementHistoryPage() {
             {
                 id: 'status',
                 header: t('table.status'),
-                size: 130,
+                size: 100,
                 cell: ({ row }) => <AnnouncementStatusChip status={row.original.status} />,
             },
             {
                 id: 'channels',
                 header: t('table.appearsIn'),
-                size: 190,
+                size: 140,
                 cell: ({ row }) => {
                     const modes = (row.original.modes ?? []).map((m) => m.modeType);
                     const mediums = (row.original.mediums ?? []).map((m) => m.mediumType);
@@ -290,7 +290,7 @@ function AnnouncementHistoryPage() {
             {
                 id: 'schedule',
                 header: t('table.schedule'),
-                size: 160,
+                size: 115,
                 cell: ({ row }) => (
                     <div className="text-body text-neutral-700">
                         <ScheduleSummary scheduling={row.original.scheduling} />
@@ -368,10 +368,7 @@ function AnnouncementHistoryPage() {
                                             layoutVariant="icon"
                                             aria-label={t('actions.more')}
                                         >
-                                            <DotsThreeVertical
-                                                className="size-4 text-neutral-600"
-                                                weight="bold"
-                                            />
+                                            <DotsThreeVertical className="size-4 text-neutral-600" />
                                         </MyButton>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end">
@@ -384,19 +381,19 @@ function AnnouncementHistoryPage() {
                                                     })
                                                 }
                                             >
-                                                <PencilSimple className="mr-2 size-4" />
+                                                <PencilSimple className="size-4" />
                                                 {tTools('actions.edit')}
                                             </DropdownMenuItem>
                                         )}
                                         {emailCampaign && (
                                             <DropdownMenuItem onClick={() => setDuplicateFor(a)}>
-                                                <Copy className="mr-2 size-4" />
+                                                <Copy className="size-4" />
                                                 {tTools('actions.duplicate')}
                                             </DropdownMenuItem>
                                         )}
                                         {canPreviewRecipients && (
                                             <DropdownMenuItem onClick={() => setRecipientsFor(a)}>
-                                                <UsersThree className="mr-2 size-4" />
+                                                <UsersThree className="size-4" />
                                                 {tTools('actions.previewRecipients')}
                                             </DropdownMenuItem>
                                         )}
@@ -406,19 +403,19 @@ function AnnouncementHistoryPage() {
                                             )}
                                         {canReview && (
                                             <DropdownMenuItem onClick={() => onApprove(a)}>
-                                                <CheckCircle className="mr-2 size-4 text-success-600" />
+                                                <CheckCircle className="size-4 text-success-600" />
                                                 {t('actions.approve')}
                                             </DropdownMenuItem>
                                         )}
                                         {canReview && (
                                             <DropdownMenuItem onClick={() => setRejectFor(a)}>
-                                                <XCircle className="mr-2 size-4 text-danger-600" />
+                                                <XCircle className="size-4 text-danger-600" />
                                                 {t('actions.reject')}
                                             </DropdownMenuItem>
                                         )}
                                         {canDeliver && (
                                             <DropdownMenuItem onClick={() => onDeliverNow(a)}>
-                                                <PaperPlaneRight className="mr-2 size-4" />
+                                                <PaperPlaneRight className="size-4" />
                                                 {t('actions.deliverNow')}
                                             </DropdownMenuItem>
                                         )}
@@ -430,7 +427,7 @@ function AnnouncementHistoryPage() {
                                                 onClick={() => setDeleteFor(a)}
                                                 className="text-danger-600 focus:text-danger-600"
                                             >
-                                                <Trash className="mr-2 size-4" />
+                                                <Trash className="size-4" />
                                                 {t('actions.delete')}
                                             </DropdownMenuItem>
                                         )}
@@ -459,26 +456,21 @@ function AnnouncementHistoryPage() {
     };
 
     return (
-        <div className="flex flex-col gap-6 p-4 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="flex min-w-0 items-start gap-3">
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                        <ClockCounterClockwise className="size-6" weight="duotone" />
-                    </span>
-                    <div className="min-w-0">
-                        <h1 className="text-h2-semibold text-neutral-900">{t('heading')}</h1>
-                        <p className="mt-1 text-body text-neutral-500">{t('subheading')}</p>
-                    </div>
-                </div>
-                <MyButton
-                    buttonType="primary"
-                    scale="medium"
-                    onClick={() => navigate({ to: '/announcement/create' })}
-                >
-                    <Plus className="size-4" weight="bold" />
-                    {t('createAnnouncement')}
-                </MyButton>
-            </div>
+        <div className="flex flex-col gap-6">
+            <PageHeader
+                title={t('heading')}
+                description={t('subheading')}
+                actions={
+                    <MyButton
+                        buttonType="primary"
+                        scale="medium"
+                        onClick={() => navigate({ to: '/announcement/create' })}
+                    >
+                        <Plus className="size-4" />
+                        {t('createAnnouncement')}
+                    </MyButton>
+                }
+            />
 
             {/* Status counts. */}
             <AnnouncementCounts
@@ -490,8 +482,8 @@ function AnnouncementHistoryPage() {
                 }}
             />
 
-            <div className="flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 px-4 pt-4">
+            <div className="flex flex-col gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                     <Tabs
                         value={view}
                         onValueChange={(v: string) => {
@@ -499,40 +491,33 @@ function AnnouncementHistoryPage() {
                             setPage(0);
                         }}
                     >
-                        <TabsList className="h-auto gap-1 rounded-none bg-transparent p-0">
+                        <TabsList variant="line">
                             {(['all', 'planned', 'past'] as const).map((v) => (
-                                <TabsTrigger
-                                    key={v}
-                                    value={v}
-                                    className="rounded-none border-b-2 border-transparent px-3 pb-3 pt-1 text-body text-neutral-500 data-[state=active]:border-primary-500 data-[state=active]:bg-transparent data-[state=active]:text-primary-600 data-[state=active]:shadow-none"
-                                >
+                                <TabsTrigger key={v} value={v}>
                                     {t(`tabs.${v}`)}
                                 </TabsTrigger>
                             ))}
                         </TabsList>
                     </Tabs>
                     {!isLoading && !isError && (
-                        <span className="pb-3 text-caption text-neutral-500">
+                        <span className="text-caption text-neutral-500">
                             {t('results', { count: totalElements })}
                         </span>
                     )}
                 </div>
 
-                <div className="flex flex-wrap items-end gap-3 border-b border-neutral-100 bg-neutral-50 px-4 py-3">
+                <div className="flex flex-wrap items-end gap-2">
                     <div className="w-full sm:w-72">
                         <Label htmlFor="announcement-history-search" className="sr-only">
                             {t('toolbar.searchLabel')}
                         </Label>
-                        <div className="relative">
-                            <MagnifyingGlass className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                            <Input
-                                id="announcement-history-search"
-                                className="bg-white pl-9"
-                                placeholder={t('toolbar.searchPlaceholder')}
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                            />
-                        </div>
+                        <SearchField
+                            fill
+                            id="announcement-history-search"
+                            placeholder={t('toolbar.searchPlaceholder')}
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                        />
                     </div>
                     {view === 'all' ? (
                         <div className="w-full sm:w-56">
@@ -544,10 +529,7 @@ function AnnouncementHistoryPage() {
                                     setPage(0);
                                 }}
                             >
-                                <SelectTrigger
-                                    className="bg-white"
-                                    aria-label={t('toolbar.statusLabel')}
-                                >
+                                <SelectTrigger aria-label={t('toolbar.statusLabel')}>
                                     <SelectValue placeholder={t('toolbar.statusAll')} />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -574,7 +556,7 @@ function AnnouncementHistoryPage() {
                                 <Input
                                     id="announcement-history-from"
                                     type="datetime-local"
-                                    className="bg-white sm:w-56"
+                                    className="sm:w-56"
                                     value={from}
                                     onChange={(e) => {
                                         setFrom(e.target.value);
@@ -592,7 +574,7 @@ function AnnouncementHistoryPage() {
                                 <Input
                                     id="announcement-history-to"
                                     type="datetime-local"
-                                    className="bg-white sm:w-56"
+                                    className="sm:w-56"
                                     value={to}
                                     onChange={(e) => {
                                         setTo(e.target.value);
@@ -604,37 +586,25 @@ function AnnouncementHistoryPage() {
                     )}
                 </div>
 
-                <div className="flex flex-col gap-4 p-4">
+                <div className="flex flex-col gap-4">
                     {isError ? (
-                        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-danger-200 p-10 text-center">
-                            <p className="text-body text-danger-600">{t('table.loadFailed')}</p>
-                            <MyButton
-                                buttonType="secondary"
-                                scale="small"
-                                onClick={() => refetch()}
-                            >
-                                {t('retry')}
-                            </MyButton>
-                        </div>
+                        <ErrorState title={t('table.loadFailed')} onRetry={() => refetch()} />
                     ) : !isLoading && rows.length === 0 ? (
-                        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-neutral-200 p-10 text-center">
-                            <span className="flex size-12 items-center justify-center rounded-full bg-primary-50 text-primary-400">
-                                <Megaphone className="size-6" weight="duotone" />
-                            </span>
-                            <p className="text-body text-neutral-500">
-                                {search.trim() ? t('table.noMatch') : t('table.empty')}
-                            </p>
-                            {!search.trim() && (
-                                <MyButton
-                                    buttonType="secondary"
-                                    scale="small"
-                                    onClick={() => navigate({ to: '/announcement/create' })}
-                                >
-                                    <Plus className="size-4" weight="bold" />
-                                    {t('createAnnouncement')}
-                                </MyButton>
-                            )}
-                        </div>
+                        <EmptyState
+                            title={search.trim() ? t('table.noMatch') : t('table.empty')}
+                            action={
+                                !search.trim() && (
+                                    <MyButton
+                                        buttonType="secondary"
+                                        scale="small"
+                                        onClick={() => navigate({ to: '/announcement/create' })}
+                                    >
+                                        <Plus className="size-4" />
+                                        {t('createAnnouncement')}
+                                    </MyButton>
+                                )
+                            }
+                        />
                     ) : (
                         <MyTable<Announcement>
                             data={tableData}
@@ -718,7 +688,7 @@ function AnnouncementHistoryPage() {
                         <AlertDialogCancel>{t('rejectDialog.cancel')}</AlertDialogCancel>
                         <AlertDialogAction
                             onClick={onDelete}
-                            className="bg-danger-600 hover:bg-danger-500"
+                            className="bg-danger-600 text-white hover:bg-danger-500"
                         >
                             {t('actions.delete')}
                         </AlertDialogAction>

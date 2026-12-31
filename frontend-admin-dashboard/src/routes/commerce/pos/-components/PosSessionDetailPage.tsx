@@ -175,7 +175,7 @@ function SessionDetail({ sessionId }: { sessionId: string }) {
                             scale="medium"
                             onClick={() => printer.print(<PosZReport80 report={report} printable />)}
                         >
-                            <Printer size={18} className="me-2" />
+                            <Printer size={18} />
                             {t('pos.close.printZ')}
                         </MyButton>
                         <PosZReport80 report={report} />

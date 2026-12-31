@@ -56,9 +56,7 @@ export const ExamInterfaceSettingsCard = ({
             id="exam-interface-settings"
         >
             <div className="flex items-start gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                    <Monitor className="size-4" />
-                </div>
+                <Monitor className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                 <div className="flex flex-col">
                     <span className="text-sm font-semibold text-slate-900">
                         {t('examInterface.title')}
@@ -72,9 +70,7 @@ export const ExamInterfaceSettingsCard = ({
                 name="examInterface.choice"
                 render={({ field }) => (
                     <FormItem className="flex flex-col gap-2 space-y-0">
-                        <FormLabel className="text-sm text-slate-900">
-                            {t('examInterface.pickerLabel')}
-                        </FormLabel>
+                        <FormLabel>{t('examInterface.pickerLabel')}</FormLabel>
                         <Select
                             value={field.value}
                             onValueChange={field.onChange}

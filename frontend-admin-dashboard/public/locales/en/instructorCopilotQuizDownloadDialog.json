@@ -13,7 +13,7 @@
     "cancel": "Cancel",
     "downloadPdf": "Download PDF",
     "toast": {
-        "success": "Quiz PDF downloaded successfully!",
+        "success": "Quiz PDF downloaded",
         "error": "Failed to generate quiz PDF"
     }
 }

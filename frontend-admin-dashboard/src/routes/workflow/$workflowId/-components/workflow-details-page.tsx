@@ -15,12 +15,10 @@ import { ExecutionFlowViewer } from './execution-flow-viewer';
 import { WorkflowConfigTab } from './workflow-config-tab';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, PencilSimple, Pause, Eye, Play, Warning } from '@phosphor-icons/react';
+import { ArrowLeft, PencilSimple, Pause, Play } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { Badge } from '@/components/ui/badge';
 import { WorkflowStatusBadge } from '@/routes/workflow/-components/workflow-status-badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Calendar, Clock, Lightning } from '@phosphor-icons/react';
 import { AutomationDiagram } from '@/types/workflow/workflow-types';
 import { formatDistanceToNow } from 'date-fns';
 import { useTranslation } from 'react-i18next';
@@ -34,6 +32,8 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { PageHeader } from '@/components/design-system/page-header';
 
 interface WorkflowDetailsPageProps {
     workflowId: string;
@@ -133,7 +133,7 @@ export function WorkflowDetailsPage({ workflowId }: WorkflowDetailsPageProps) {
     }
 
     return (
-        <div className="container mx-auto p-6">
+        <div>
             {workflow.status?.toUpperCase() === 'DRAFT' && (
                 <div
                     role="status"
@@ -143,39 +143,13 @@ export function WorkflowDetailsPage({ workflowId }: WorkflowDetailsPageProps) {
                 </div>
             )}
             {/* Workflow Header */}
-            <div className="mb-8 rounded-lg border border-neutral-200 bg-white p-6">
-                <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                        <div className="flex flex-wrap items-center gap-3">
-                            <h1 className="text-3xl font-bold text-neutral-800">{workflow.name}</h1>
-                            <WorkflowStatusBadge status={workflow.status} />
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                className="gap-1.5"
-                                disabled={isDeactivating}
-                                onClick={() => navigate({ to: `/workflow/${workflowId}/edit` })}
-                            >
-                                <PencilSimple size={14} />
-                                {t('actions.edit')}
-                            </Button>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                className="gap-1.5 border-emerald-200 text-emerald-700 hover:bg-emerald-50"
-                                disabled={
-                                    isRunning ||
-                                    isDeactivating ||
-                                    workflow.status.toUpperCase() === 'INACTIVE'
-                                }
-                                onClick={() => {
-                                    setActionResult(null);
-                                    setShowRunConfirm(true);
-                                }}
-                            >
-                                <Play size={14} weight="fill" />
-                                {isRunning ? t('actions.running') : t('actions.runNow')}
-                            </Button>
+            <div className="mb-6 flex flex-col gap-3 border-b border-neutral-200 pb-5">
+                <PageHeader
+                    title={workflow.name}
+                    description={workflow.description}
+                    meta={<WorkflowStatusBadge status={workflow.status} />}
+                    actions={
+                        <>
                             <Button
                                 variant="outline"
                                 size="sm"
@@ -195,52 +169,64 @@ export function WorkflowDetailsPage({ workflowId }: WorkflowDetailsPageProps) {
                                     ? t('actions.deactivating')
                                     : t('actions.deactivate')}
                             </Button>
-                        </div>
-
-                        {/* Action feedback */}
-                        {actionResult && (
-                            <div
-                                role={actionResult.ok ? 'status' : 'alert'}
-                                className={`mt-3 rounded-lg border p-3 text-xs ${
-                                    actionResult.ok
-                                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                                        : 'border-red-200 bg-red-50 text-red-800'
-                                }`}
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                className="gap-1.5"
+                                disabled={isDeactivating}
+                                onClick={() => navigate({ to: `/workflow/${workflowId}/edit` })}
                             >
-                                {actionResult.message}
-                                <button
-                                    type="button"
-                                    className="ms-3 underline opacity-70 hover:opacity-100"
-                                    onClick={() => setActionResult(null)}
-                                >
-                                    {t('actions.dismiss')}
-                                </button>
-                            </div>
-                        )}
-                        <p className="mt-2 text-neutral-600">{workflow.description}</p>
-
-                        <div className="mt-4 flex flex-wrap items-center gap-6">
-                            <div className="flex items-center gap-2">
-                                <span className="text-sm text-neutral-500">{t('type')}</span>
-                                <Badge variant="outline" className="font-medium text-neutral-700">
-                                    {formatWorkflowType(workflow.workflow_type)}
-                                </Badge>
-                            </div>
-                            <TriggerHeadline diagram={diagram} />
-                            <div className="flex items-center gap-2 text-sm text-neutral-500">
-                                <Calendar size={16} weight="duotone" />
-                                <span>
-                                    {t('created', { time: formatDate(workflow.created_at) })}
-                                </span>
-                            </div>
-                            <div className="flex items-center gap-2 text-sm text-neutral-500">
-                                <Clock size={16} weight="duotone" />
-                                <span>
-                                    {t('updated', { time: formatDate(workflow.updated_at) })}
-                                </span>
-                            </div>
-                        </div>
+                                <PencilSimple size={14} />
+                                {t('actions.edit')}
+                            </Button>
+                            <Button
+                                size="sm"
+                                className="gap-1.5"
+                                disabled={
+                                    isRunning ||
+                                    isDeactivating ||
+                                    workflow.status.toUpperCase() === 'INACTIVE'
+                                }
+                                onClick={() => {
+                                    setActionResult(null);
+                                    setShowRunConfirm(true);
+                                }}
+                            >
+                                <Play size={14} />
+                                {isRunning ? t('actions.running') : t('actions.runNow')}
+                            </Button>
+                        </>
+                    }
+                />
+                {actionResult && (
+                    <div
+                        role={actionResult.ok ? 'status' : 'alert'}
+                        className={`mt-3 rounded-lg border p-3 text-xs ${
+                            actionResult.ok
+                                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                                : 'border-red-200 bg-red-50 text-red-800'
+                        }`}
+                    >
+                        {actionResult.message}
+                        <button
+                            type="button"
+                            className="ms-3 underline opacity-70 hover:opacity-100"
+                            onClick={() => setActionResult(null)}
+                        >
+                            {t('actions.dismiss')}
+                        </button>
                     </div>
+                )}
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-body text-neutral-600">
+                    <span>
+                        {t('type')}{' '}
+                        <span className="font-medium text-neutral-900">
+                            {formatWorkflowType(workflow.workflow_type)}
+                        </span>
+                    </span>
+                    <TriggerHeadline diagram={diagram} />
+                    <span>{t('created', { time: formatDate(workflow.created_at) })}</span>
+                    <span>{t('updated', { time: formatDate(workflow.updated_at) })}</span>
                 </div>
             </div>
 
@@ -248,10 +234,7 @@ export function WorkflowDetailsPage({ workflowId }: WorkflowDetailsPageProps) {
             <AlertDialog open={showRunConfirm} onOpenChange={setShowRunConfirm}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle className="flex items-center gap-2">
-                            <Warning size={20} className="text-emerald-600" weight="fill" />
-                            {t('runConfirm.title')}
-                        </AlertDialogTitle>
+                        <AlertDialogTitle>{t('runConfirm.title')}</AlertDialogTitle>
                         <AlertDialogDescription asChild>
                             <div className="space-y-2 text-sm text-neutral-600">
                                 <p>
@@ -320,10 +303,7 @@ export function WorkflowDetailsPage({ workflowId }: WorkflowDetailsPageProps) {
             >
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle className="flex items-center gap-2">
-                            <Warning size={20} className="text-red-600" weight="fill" />
-                            {t('deactivateConfirm.title')}
-                        </AlertDialogTitle>
+                        <AlertDialogTitle>{t('deactivateConfirm.title')}</AlertDialogTitle>
                         <AlertDialogDescription asChild>
                             <div className="space-y-2 text-sm text-neutral-600">
                                 <p>
@@ -401,13 +381,13 @@ export function WorkflowDetailsPage({ workflowId }: WorkflowDetailsPageProps) {
 
                 <TabsContent value="diagram">
                     {isDiagramLoading ? (
-                        <div className="flex items-center justify-center py-12 text-sm text-gray-400">
+                        <div className="flex items-center justify-center py-12 text-sm text-neutral-500">
                             {t('diagram.loading')}
                         </div>
                     ) : diagramError ? (
                         <div className="flex flex-col items-center justify-center gap-2 py-12">
                             <p className="text-sm text-red-500">{t('diagram.loadFailed')}</p>
-                            <p className="text-xs text-gray-400">
+                            <p className="text-xs text-neutral-500">
                                 {diagramError instanceof Error
                                     ? diagramError.message
                                     : t('unknownError')}
@@ -419,7 +399,7 @@ export function WorkflowDetailsPage({ workflowId }: WorkflowDetailsPageProps) {
                             instituteId={instituteDetails?.id}
                         />
                     ) : (
-                        <div className="flex items-center justify-center py-12 text-sm text-gray-400">
+                        <div className="flex items-center justify-center py-12 text-sm text-neutral-500">
                             {t('diagram.noData')}
                         </div>
                     )}
@@ -464,26 +444,19 @@ export function WorkflowDetailsPage({ workflowId }: WorkflowDetailsPageProps) {
                             />
                         </div>
                     ) : (
-                        <div className="flex flex-col items-center justify-center gap-4 py-16">
-                            <div className="rounded-full bg-gray-100 p-4">
-                                <Eye size={32} className="text-gray-400" />
-                            </div>
-                            <div className="text-center">
-                                <p className="text-sm font-medium text-gray-600">
-                                    {t('debug.noSelection')}
-                                </p>
-                                <p className="mt-1 max-w-sm text-xs text-gray-400">
-                                    {t('debug.hint')}
-                                </p>
-                            </div>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setActiveTab('executions')}
-                            >
-                                {t('debug.goToExecutions')}
-                            </Button>
-                        </div>
+                        <EmptyState
+                            title={t('debug.noSelection')}
+                            description={t('debug.hint')}
+                            action={
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setActiveTab('executions')}
+                                >
+                                    {t('debug.goToExecutions')}
+                                </Button>
+                            }
+                        />
                     )}
                 </TabsContent>
             </Tabs>
@@ -511,12 +484,11 @@ function TriggerHeadline({ diagram }: { diagram?: AutomationDiagram }) {
     if (!firesOn) return null;
     return (
         <div className="flex items-center gap-2 text-sm">
-            <Lightning size={16} weight="duotone" className="text-amber-500" />
-            <span className="text-neutral-500">{t('trigger.firesOn')}</span>
+            <span>{t('trigger.firesOn')}</span>
             <span className="font-medium text-neutral-700">{String(firesOn)}</span>
             {scopeText && (
                 <>
-                    <span className="text-neutral-400">{t('trigger.for')}</span>
+                    <span className="text-neutral-500">{t('trigger.for')}</span>
                     <span className="font-medium text-neutral-700" title={scopeText}>
                         {scopeText}
                     </span>

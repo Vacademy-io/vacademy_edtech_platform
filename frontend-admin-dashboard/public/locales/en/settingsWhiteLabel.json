@@ -27,8 +27,8 @@
         "notConfigured": "Not Configured"
     },
     "configValue": {
-        "yes": "✓ Yes",
-        "no": "✗ No"
+        "yes": "Yes",
+        "no": "No"
     },
     "imageUpload": {
         "uploadFailed": "Failed to upload image",
@@ -126,8 +126,8 @@
         }
     },
     "notAvailable": {
-        "strong": "Not available on this deployment.",
-        "description": "Cloudflare API credentials are not configured. Contact your platform administrator."
+        "strong": "Not available yet.",
+        "description": "Your own web addresses are not set up here. Please contact support."
     },
     "header": {
         "title": "White-Label Domain Setup",
@@ -145,13 +145,13 @@
         "titleUpdate": "Add / Update Domains",
         "titleNew": "New Setup",
         "descriptionPart1": "Add domain entries below. Click",
-        "settingsLabel": "⚙ Settings",
+        "settingsLabel": "Settings",
         "descriptionPart2": "on each entry to configure branding, authentication, routes, and links.",
         "tip": {
             "label": "Tip:",
             "enterPrefix": "Enter",
             "vacademySuffix": "for Vacademy subdomains, or",
-            "customSuffix": "for custom domains. Mark one per role as ⭐ Primary."
+            "customSuffix": "for custom domains. Mark one per role as Primary."
         },
         "roleLabel": "Role",
         "domainLabel": "Domain",
@@ -165,7 +165,7 @@
         "removeTooltip": "Remove",
         "addAnotherDomain": "Add another domain",
         "configuring": "Configuring…",
-        "updateButton": "Update White-Label Setup",
+        "updateButton": "Save changes",
         "applyButton": "Apply White-Label Setup",
         "preservedHint": "Existing entries are preserved. Only listed domains are created/updated.",
         "draftRestored": "Restored the domains you were adding before you left this tab. Nothing is live until you apply the setup.",
@@ -175,7 +175,7 @@
     "toast": {
         "noInstituteSelected": "No institute selected",
         "addAtLeastOneDomain": "Add at least one domain entry",
-        "setupCompleted": "White-label setup completed! 🎉",
+        "setupCompleted": "White-label setup completed",
         "setupFailed": "Setup failed.",
         "portalUrlAdopted": "{{roles}} portal URL is now live and saved."
     },

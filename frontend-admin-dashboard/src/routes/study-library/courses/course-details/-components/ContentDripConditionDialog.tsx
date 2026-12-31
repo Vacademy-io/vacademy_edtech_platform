@@ -216,7 +216,7 @@ export function ContentDripConditionDialog({
                     <div className="grid gap-3 sm:grid-cols-2">
                         <div className="space-y-1">
                             <Label>{t('relativeDate.unlocksOnDay')}</Label>
-                            <Input
+                            <Input aria-label={t('relativeDate.unlocksOnDay')}
                                 type="number"
                                 min={1}
                                 value={params.unlock_on_day ?? 1}
@@ -239,7 +239,7 @@ export function ContentDripConditionDialog({
                                 value={params.anchor ?? 'enrollment'}
                                 onValueChange={(v) => updateParams({ anchor: v })}
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label={t('relativeDate.countedFrom')}>
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -254,7 +254,7 @@ export function ContentDripConditionDialog({
                         </div>
                         <div className="space-y-1">
                             <Label>{t('relativeDate.opensAt')}</Label>
-                            <Input
+                            <Input aria-label={t('relativeDate.opensAt')}
                                 type="time"
                                 value={params.unlock_time || '00:00'}
                                 onChange={(e) =>
@@ -271,7 +271,7 @@ export function ContentDripConditionDialog({
                 return (
                     <div className="space-y-1">
                         <Label>{t('dateBased.releaseDate')}</Label>
-                        <Input
+                        <Input aria-label={t('dateBased.releaseDate')}
                             type="datetime-local"
                             value={params.unlock_date ? toLocalDateTimeString(params.unlock_date) : ''}
                             onChange={(e) =>
@@ -294,7 +294,9 @@ export function ContentDripConditionDialog({
                                 level: levelLabel.toLowerCase(),
                             })}
                         </Label>
-                        <Input
+                        <Input aria-label={t('sequential.completedAtLeastLabel', {
+                                level: levelLabel.toLowerCase(),
+                            })}
                             type="number"
                             min={0}
                             max={100}
@@ -321,7 +323,7 @@ export function ContentDripConditionDialog({
                                 value={params.metric}
                                 onValueChange={(v) => updateParams({ metric: v })}
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label={t('completionBased.metric')}>
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -337,7 +339,7 @@ export function ContentDripConditionDialog({
                         {params.metric === 'average_of_last_n' && (
                             <div className="space-y-1">
                                 <Label>{t('completionBased.howMany')}</Label>
-                                <Input
+                                <Input aria-label={t('completionBased.howMany')}
                                     type="number"
                                     min={1}
                                     value={params.count ?? 1}
@@ -351,7 +353,7 @@ export function ContentDripConditionDialog({
                         )}
                         <div className="space-y-1">
                             <Label>{t('completionBased.threshold')}</Label>
-                            <Input
+                            <Input aria-label={t('completionBased.threshold')}
                                 type="number"
                                 min={0}
                                 max={100}
@@ -385,7 +387,7 @@ export function ContentDripConditionDialog({
                         </div>
                         <div className="space-y-1">
                             <Label>{t('prerequisite.completionThreshold')}</Label>
-                            <Input
+                            <Input aria-label={t('prerequisite.completionThreshold')}
                                 type="number"
                                 min={0}
                                 max={100}
@@ -441,9 +443,9 @@ export function ContentDripConditionDialog({
                 )}
 
                 {courseWideConfigs.length > 0 && (
-                    <Alert className="border-blue-200 bg-blue-50">
-                        <Info className="size-4 text-blue-600" />
-                        <AlertDescription className="space-y-1 text-sm text-blue-900">
+                    <Alert className="border-neutral-200 bg-neutral-50">
+                        <Info className="size-4 text-neutral-500" />
+                        <AlertDescription className="space-y-1 text-sm text-neutral-700">
                             <div className="font-semibold">
                                 {t('alerts.courseWideHeading', {
                                     level: levelLabel.toLowerCase(),
@@ -469,7 +471,7 @@ export function ContentDripConditionDialog({
                         value={rule.type}
                         onValueChange={(v) => setRule(createDefaultRule(v as DripConditionRule['type']))}
                     >
-                        <SelectTrigger>
+                        <SelectTrigger aria-label={t('unlockWhen')}>
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -490,7 +492,7 @@ export function ContentDripConditionDialog({
                         value={behavior}
                         onValueChange={(v) => setBehavior(v as DripConditionBehavior)}
                     >
-                        <SelectTrigger>
+                        <SelectTrigger aria-label={t('untilThen')}>
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>

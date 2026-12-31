@@ -5,7 +5,6 @@ import { toast } from 'sonner';
 import { CheckCircle, MagnifyingGlass, WarningCircle } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
-import { MyInput } from '@/components/design-system/input';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { cn } from '@/lib/utils';
 import {
@@ -16,6 +15,7 @@ import {
     type OmrSheet,
 } from '../../-services/omr-services';
 import { OmrFileImage } from './omr-file';
+import { SearchField } from '@/components/design-system/search-field';
 
 /**
  * Whose sheet is this? Every participant of the assessment behind a search box
@@ -108,13 +108,12 @@ export const OmrAssignLearnerDialog = ({
                         )}
                     </div>
                 </div>
-                <MyInput
-                    inputType="text"
-                    inputPlaceholder={t('assign.search')}
-                    input={search}
-                    onChangeFunction={(e) => setSearch(e.target.value)}
-                    // MyInput caps itself at sm:w-60; only a same-breakpoint class lifts it.
-                    className="w-full text-body sm:w-full"
+                <SearchField
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    onClear={() => setSearch('')}
+                    placeholder={t('assign.search')}
+                    fill
                 />
                 <div className="max-h-list-md overflow-y-auto rounded-md border border-neutral-200">
                     {isLoading ? (

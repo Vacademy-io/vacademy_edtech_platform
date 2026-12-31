@@ -2,11 +2,11 @@
     "to": "—",
     "loading": "Жүктелуде...",
     "statusFilters": {
-        "all": "БАРЛЫҒЫ",
-        "completed": "АЯҚТАЛҒАН",
-        "failed": "СӘТСІЗ",
-        "processing": "ӨҢДЕЛУДЕ",
-        "pending": "КҮТУДЕ"
+        "all": "Барлығы",
+        "completed": "Аяқталған",
+        "failed": "Сәтсіз",
+        "processing": "Өңделуде",
+        "pending": "Күтуде"
     },
     "table": {
         "started": "Басталды",

@@ -108,7 +108,7 @@ export const DuplicateCourseDialog = ({
             <button
                 type="button"
                 aria-label={t('duplicate.action', terms)}
-                className="flex size-9 items-center justify-center rounded-md border border-neutral-200 bg-white text-neutral-600 transition-colors hover:border-primary-300 hover:bg-primary-50 hover:text-primary-500 active:scale-95"
+                className="flex size-8 shrink-0 items-center justify-center rounded-md text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900"
             >
                 <Copy size={18} />
             </button>
@@ -219,6 +219,7 @@ export const DuplicateCourseDialog = ({
                                 {t('duplicate.nameLabel', terms)}
                             </Label>
                             <Input
+                                aria-label={t('duplicate.nameLabel', terms)}
                                 id={`duplicate-name-${courseId}`}
                                 value={name}
                                 maxLength={DUPLICATE_NAME_MAX_LENGTH}

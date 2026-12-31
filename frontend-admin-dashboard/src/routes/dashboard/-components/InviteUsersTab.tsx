@@ -1,10 +1,10 @@
 import { Badge } from '@/components/ui/badge';
 import { TabsContent } from '@/components/ui/tabs';
-import { RoleTypeEmptyScreen } from '@/svgs';
 import InviteUsersOptions from './InviteUsersOptions';
 import { RolesDummyDataType, UserRolesDataEntry } from '@/types/dashboard/user-roles';
 import { mapRoleToCustomName } from '@/utils/roleUtils';
 import { useTranslation } from 'react-i18next';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 interface InviteUsersTabProps {
     selectedTab: keyof RolesDummyDataType;
@@ -21,10 +21,11 @@ const InviteUsersTab: React.FC<InviteUsersTabProps> = ({
     return (
         <>
             {selectedTab === 'invites' && selectedTabData.length === 0 ? (
-                <div className="flex h-[60vh] w-screen flex-col items-center justify-center">{/* design-lint-ignore: viewport-relative empty-state height, no fixed-height token fits a full-page empty state */}
-                    <RoleTypeEmptyScreen />
-                    <p>{t('emptyState.message')}</p>
-                </div>
+                <EmptyState
+                    compact
+                    title={t('emptyState.message')}
+                    className="w-screen"
+                />
             ) : (
                 <TabsContent key="invites" value="invites" className="mt-6 flex flex-col gap-6">
                     {selectedTabData?.map((item, idx) => {
@@ -41,7 +42,7 @@ const InviteUsersTab: React.FC<InviteUsersTabProps> = ({
                                                 return (
                                                     <Badge
                                                         key={index}
-                                                        className={`whitespace-nowrap rounded-lg border border-neutral-300 py-1.5 font-thin shadow-none ${
+                                                        className={`whitespace-nowrap rounded-lg border border-neutral-300 py-1.5 shadow-none ${
                                                             role.role_name === 'ADMIN'
                                                                 ? 'bg-info-50'
                                                                 : role.role_name ===
@@ -50,7 +51,7 @@ const InviteUsersTab: React.FC<InviteUsersTabProps> = ({
                                                                   : role.role_name ===
                                                                       'ASSESSMENT CREATOR'
                                                                     ? 'bg-danger-50'
-                                                                    : 'bg-violet-50'
+                                                                    : 'bg-neutral-100'
                                                         }`}
                                                     >
                                                         {customRoleName}

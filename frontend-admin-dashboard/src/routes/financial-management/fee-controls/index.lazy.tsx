@@ -9,7 +9,7 @@ import { Helmet } from 'react-helmet';
 import { useTranslation } from 'react-i18next';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger, TabCount } from '@/components/ui/tabs';
 import { FEE_CONTROLS_NS, NothingHere } from '@/components/fee-controls/parts';
 import {
     useFeeControlMe,
@@ -22,6 +22,7 @@ import { ApprovalsTab } from './-components/ApprovalsTab';
 import { DayCloseTab } from './-components/DayCloseTab';
 import { RefundsTab } from './-components/RefundsTab';
 import type { FeeControlsTabId } from './index';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/financial-management/fee-controls/')({
     component: () => (
@@ -50,7 +51,7 @@ function FeeControlsPage() {
     const mayCloseDays = canCloseSomewhere(me);
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('page.title')}</h1>);
+        setNavHeading(t('page.title'));
         // `ready` is here so the heading is set again once the wording has loaded: `t` itself
         // does not always change when it does, which left the raw key in the heading.
     }, [setNavHeading, t, ready]);
@@ -77,7 +78,8 @@ function FeeControlsPage() {
             <Helmet>
                 <title>{t('page.title')}</title>
             </Helmet>
-            <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 p-4 sm:p-6">
+            <div className="flex w-full flex-col gap-5">
+                <PageHeader title={t('page.title')} />
                 {isLoading && (!anyScreen || tabs.length === 0) && (
                     <div className="flex flex-col gap-4">
                         <Skeleton className="h-10 w-full sm:w-96" />
@@ -115,9 +117,9 @@ function FeeControlsPage() {
                                     <TabsTrigger key={tab} value={tab} className="gap-2">
                                         {labels[tab]}
                                         {tab === 'approvals' && approvals.count > 0 && (
-                                            <span className="rounded-full bg-danger-600 px-2 text-caption font-semibold text-white">
+                                            <TabCount className="text-danger-600">
                                                 {approvals.count > 99 ? '99+' : approvals.count}
-                                            </span>
+                                            </TabCount>
                                         )}
                                     </TabsTrigger>
                                 ))}

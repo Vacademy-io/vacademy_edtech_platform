@@ -2,15 +2,8 @@ import { createLazyFileRoute, getRouteApi, useNavigate } from '@tanstack/react-r
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import {
-    ArrowClockwise,
-    CalendarPlus,
-    GearSix,
-    MagnifyingGlass,
-    Plus,
-    Sparkle,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { ArrowClockwise, GearSix, Plus, WarningCircle } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
@@ -31,6 +24,8 @@ import {
     lifecycleStatuses,
     type LifecycleFilter,
 } from './-components/list/PlanListToolbar';
+import { PageHeader } from '@/components/design-system/page-header';
+import { EmptyState as EmptyStateBase } from '@/components/design-system/empty-state';
 
 const routeApi = getRouteApi('/engagement/');
 
@@ -145,48 +140,45 @@ function EngagementPlans() {
 
     return (
         <LayoutContainer>
-            <div className="space-y-6 p-4 sm:p-6">
-                <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                    <div className="min-w-0">
-                        <h1 className="text-h2-semibold text-neutral-900">{t('page.title')}</h1>
-                        <p className="mt-1 max-w-2xl text-body text-neutral-600">
-                            {t('page.subtitle')}
-                        </p>
-                    </div>
-                    <div className="flex shrink-0 flex-wrap items-center gap-2">
-                        {/* Icon-only on phones, so the three actions fit on one row. */}
-                        <MyButton
-                            type="button"
-                            buttonType="secondary"
-                            className="w-9 px-0 sm:w-auto sm:min-w-0 sm:px-3"
-                            aria-label={t('page.settings')}
-                            onClick={() =>
-                                void navigate({
-                                    to: '/settings',
-                                    search: { selectedTab: 'engagement' },
-                                })
-                            }
-                        >
-                            <GearSix size={16} aria-hidden />
-                            <span className="hidden sm:inline">{t('page.settings')}</span>
-                        </MyButton>
-                        <MyButton
-                            type="button"
-                            buttonType="secondary"
-                            className="sm:min-w-0"
-                            onClick={() => setAiOpen(true)}
-                        >
-                            <Sparkle size={16} aria-hidden /> {t('page.planWithAi')}
-                        </MyButton>
-                        <MyButton
-                            type="button"
-                            className="sm:min-w-0"
-                            onClick={() => openComposer()}
-                        >
-                            <Plus size={16} aria-hidden /> {t('page.newPlan')}
-                        </MyButton>
-                    </div>
-                </header>
+            <div className="space-y-6">
+                <PageHeader
+                    title={t('page.title')}
+                    description={t('page.subtitle')}
+                    actions={
+                        <>
+                            <MyButton
+                                type="button"
+                                buttonType="secondary"
+                                className="w-9 px-0 sm:w-auto sm:min-w-0 sm:px-3"
+                                aria-label={t('page.settings')}
+                                onClick={() =>
+                                    void navigate({
+                                        to: '/settings',
+                                        search: { selectedTab: 'engagement' },
+                                    })
+                                }
+                            >
+                                <GearSix size={16} aria-hidden />
+                                <span className="hidden sm:inline">{t('page.settings')}</span>
+                            </MyButton>
+                            <MyButton
+                                type="button"
+                                buttonType="secondary"
+                                className="sm:min-w-0"
+                                onClick={() => setAiOpen(true)}
+                            >
+                                <AiMark size={16} aria-hidden /> {t('page.planWithAi')}
+                            </MyButton>
+                            <MyButton
+                                type="button"
+                                className="sm:min-w-0"
+                                onClick={() => openComposer()}
+                            >
+                                <Plus size={16} aria-hidden /> {t('page.newPlan')}
+                            </MyButton>
+                        </>
+                    }
+                />
 
                 <Tabs
                     value={lifecycle}
@@ -322,37 +314,31 @@ function EmptyState({
     const { t } = useTranslation('engagement');
     if (filtered) {
         return (
-            <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-neutral-300 p-8 text-center sm:p-10">
-                <MagnifyingGlass size={28} aria-hidden className="text-neutral-400" />
-                <div>
-                    <p className="text-subtitle font-semibold text-neutral-900">
-                        {t('list.emptyFiltered')}
-                    </p>
-                    <p className="mt-1 text-body text-neutral-600">{t('list.emptyFilteredHint')}</p>
-                </div>
-                <MyButton type="button" buttonType="secondary" onClick={onClear}>
-                    {t('list.clearFilters')}
-                </MyButton>
-            </div>
+            <EmptyStateBase
+                title={t('list.emptyFiltered')}
+                description={t('list.emptyFilteredHint')}
+                action={
+                    <MyButton type="button" buttonType="secondary" onClick={onClear}>
+                        {t('list.clearFilters')}
+                    </MyButton>
+                }
+            />
         );
     }
     return (
-        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-neutral-300 p-8 text-center sm:p-10">
-            <CalendarPlus size={28} aria-hidden className="text-neutral-400" />
-            <div>
-                <p className="text-subtitle font-semibold text-neutral-900">
-                    {forBatch ? t('list.emptyBatch') : t('page.noPlans')}
-                </p>
-                <p className="mt-1 text-body text-neutral-600">{t('list.emptyHint')}</p>
-            </div>
-            <div className="flex flex-wrap justify-center gap-2">
-                <MyButton type="button" buttonType="secondary" onClick={onAi}>
-                    <Sparkle size={16} aria-hidden /> {t('page.planWithAi')}
-                </MyButton>
-                <MyButton type="button" onClick={onNew}>
-                    <Plus size={16} aria-hidden /> {t('page.newPlan')}
-                </MyButton>
-            </div>
-        </div>
+        <EmptyStateBase
+            title={forBatch ? t('list.emptyBatch') : t('page.noPlans')}
+            description={t('list.emptyHint')}
+            action={
+                <>
+                    <MyButton type="button" buttonType="secondary" onClick={onAi}>
+                        <AiMark size={16} aria-hidden /> {t('page.planWithAi')}
+                    </MyButton>
+                    <MyButton buttonType="secondary" type="button" onClick={onNew}>
+                        <Plus size={16} aria-hidden /> {t('page.newPlan')}
+                    </MyButton>
+                </>
+            }
+        />
     );
 }

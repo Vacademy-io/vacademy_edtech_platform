@@ -139,7 +139,7 @@ export default function LiveReportFilterForm({
     };
 
     return (
-        <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
+        <div className="rounded-lg border border-neutral-200 bg-white p-4">
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <BatchMultiSelect
@@ -153,9 +153,9 @@ export default function LiveReportFilterForm({
 
                     {withLearner && (
                         <div className="flex flex-col gap-1">
-                            <label className="text-caption font-medium text-neutral-700">
+                            <label className="text-caption font-medium text-neutral-600">
                                 {learnerTerm}
-                                <span className="ms-1 text-danger-600">*</span>
+                                <span className="ms-0.5 text-danger-600">*</span>
                             </label>
                             <SearchableSelect
                                 options={learners.map((l) => ({

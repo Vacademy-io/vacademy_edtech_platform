@@ -22,7 +22,8 @@
         "custom": "Реттелетін",
         "startDateLabel": "Басталу күні",
         "endDateLabel": "Аяқталу күні",
-        "to": "—"
+        "to": "—",
+        "label": "Кезең"
     },
     "months": {
         "jan": "Қаң",

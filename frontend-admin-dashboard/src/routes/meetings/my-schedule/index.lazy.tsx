@@ -14,18 +14,9 @@ import {
 } from 'date-fns';
 import { ar, enUS, fr, hi } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
-import {
-    ArrowRight,
-    Browsers,
-    CalendarBlank,
-    ChartBar,
-    ListBullets,
-    Plus,
-} from '@phosphor-icons/react';
-import { cn } from '@/lib/utils';
+import { Plus } from '@phosphor-icons/react';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { MyButton } from '@/components/design-system/button';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { getInstituteId } from '@/constants/helper';
 import { useMyCalendar } from '../-hooks/use-meetings';
@@ -41,12 +32,10 @@ import {
     ActiveFilterChip,
     MEETING_STATUS_KEY,
     MeetingsPageHeader,
-    SideCard,
-    StatTile,
     bookedMinutes,
-    isActiveBooking,
     splitMinutes,
 } from '../-components/meetings-page-parts';
+import { Segmented } from '@/components/design-system/segmented';
 
 const DATE_FNS_LOCALES: Record<string, Locale> = { en: enUS, ar, fr, hi };
 
@@ -70,7 +59,7 @@ function MySchedulePage() {
     const dateFnsLocale = DATE_FNS_LOCALES[i18n.language] ?? enUS;
     const { setNavHeading } = useNavHeadingStore();
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('navHeading')}</h1>);
+        setNavHeading(t('navHeading'));
     }, [setNavHeading, t]);
 
     const instituteId = getInstituteId();
@@ -123,20 +112,20 @@ function MySchedulePage() {
         return statusFilter ? all.filter((b) => b.status === statusFilter) : all;
     }, [bookings, statusFilter]);
 
-    // "This week" / "This month" tiles: the calendar window also carries the
-    // grid's leading/trailing days, so keep only the month being shown.
+    // The calendar window also carries the grid's leading and trailing days, so the time on
+    // calls counts only the month being shown.
     const summaryBookings = useMemo(() => {
         const all = bookings ?? [];
         return view === 'calendar'
             ? all.filter((b) => isSameMonth(parseUtc(b.scheduled_start_utc), monthAnchor))
             : all;
     }, [bookings, view, monthAnchor]);
-    const activeCount = summaryBookings.filter(isActiveBooking).length;
-    const pendingCount = summaryBookings.filter((b) => b.status === 'PENDING').length;
     const { hours, minutes } = splitMinutes(bookedMinutes(summaryBookings));
-    const onCallsLabel =
+    const timeOnCalls =
         hours === 0
-            ? t('durationMinutes', { minutes })
+            ? minutes === 0
+                ? undefined
+                : t('durationMinutes', { minutes })
             : minutes === 0
               ? t('durationHours', { hours })
               : t('durationHoursMinutes', { hours, minutes });
@@ -152,38 +141,20 @@ function MySchedulePage() {
     const filteredOut = filterActive && (bookings?.length ?? 0) > 0 && listBookings.length === 0;
 
     const viewToggle = (
-        <div className="flex items-center gap-0.5 rounded-md border border-neutral-200 bg-white p-0.5">
-            <button
-                type="button"
-                onClick={() => setView('list')}
-                className={cn(
-                    'flex items-center gap-1 rounded px-2.5 py-1 text-caption font-medium',
-                    view === 'list'
-                        ? 'bg-primary-50 text-primary-600'
-                        : 'text-neutral-500 hover:text-neutral-700'
-                )}
-            >
-                <ListBullets size={14} /> {t('viewList')}
-            </button>
-            <button
-                type="button"
-                onClick={() => setView('calendar')}
-                className={cn(
-                    'flex items-center gap-1 rounded px-2.5 py-1 text-caption font-medium',
-                    view === 'calendar'
-                        ? 'bg-primary-50 text-primary-600'
-                        : 'text-neutral-500 hover:text-neutral-700'
-                )}
-            >
-                <CalendarBlank size={14} /> {t('viewCalendar')}
-            </button>
-        </div>
+        <Segmented
+            label={t('viewLabel')}
+            options={[
+                { value: 'list', label: t('viewList') },
+                { value: 'calendar', label: t('viewCalendar') },
+            ]}
+            value={view}
+            onChange={setView}
+        />
     );
 
     return (
-        <div className="flex w-full flex-col gap-4">
+        <div className="flex w-full flex-col gap-5">
             <MeetingsPageHeader
-                icon={CalendarBlank}
                 title={t('heading')}
                 subtitle={t('subtitle')}
                 actions={
@@ -196,7 +167,6 @@ function MySchedulePage() {
                             title={t('bookingPagesTitle')}
                             onClick={() => setManagerOpen(true)}
                         >
-                            <Browsers className="mr-1.5 size-4" />
                             {t('bookingPages')}
                         </MyButton>
                         <MyButton
@@ -206,7 +176,7 @@ function MySchedulePage() {
                             className="sm:min-w-0"
                             onClick={() => setCreateOpen(true)}
                         >
-                            <Plus className="mr-1.5 size-4" />
+                            <Plus className="size-4" />
                             {t('newMeeting')}
                         </MyButton>
                     </>
@@ -218,9 +188,10 @@ function MySchedulePage() {
                     bookings={bookings}
                     active={statusFilter}
                     onSelect={(next) => setStatusFilter((prev) => (prev === next ? null : next))}
+                    timeOnCalls={timeOnCalls}
                 />
             ) : (
-                <MeetingsWeekCounts bookings={bookings} />
+                <MeetingsWeekCounts bookings={bookings} timeOnCalls={timeOnCalls} />
             )}
 
             {/* Toolbar: week navigator (list) + active filter on the left, view toggle on the right. */}
@@ -240,7 +211,7 @@ function MySchedulePage() {
                 {viewToggle}
             </div>
 
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
                 <div className="min-w-0 lg:col-span-2">
                     {view === 'list' ? (
                         <MeetingsList
@@ -261,38 +232,32 @@ function MySchedulePage() {
                                         type="button"
                                         buttonType="secondary"
                                         scale="small"
-                                        className="mt-2 sm:min-w-0"
                                         onClick={() => setStatusFilter(null)}
                                     >
                                         {t('showAllMeetings')}
                                     </MyButton>
                                 ) : nextUpcoming ? (
-                                    <button
+                                    <MyButton
                                         type="button"
+                                        buttonType="secondary"
+                                        scale="medium"
+                                        title={t('goToThatWeek')}
                                         onClick={() =>
                                             setWeekAnchor(
                                                 parseUtc(nextUpcoming.scheduled_start_utc)
                                             )
                                         }
-                                        className="mt-2 flex items-center gap-2 rounded-lg border border-primary-100 bg-primary-50 px-3 py-2 text-caption text-primary-700 transition-colors hover:bg-primary-100"
                                     >
-                                        <span>
-                                            {t('nextMeetingLabel')}{' '}
-                                            <span className="font-semibold">
-                                                {format(
-                                                    parseUtc(nextUpcoming.scheduled_start_utc),
-                                                    'EEE, d MMM · h:mm a',
-                                                    { locale: dateFnsLocale }
-                                                )}
-                                            </span>
-                                            {nextUpcoming.invitee_name
-                                                ? ` — ${nextUpcoming.invitee_name}`
-                                                : ''}
-                                        </span>
-                                        <span className="flex items-center gap-1 font-medium">
-                                            {t('goToThatWeek')} <ArrowRight size={14} />
-                                        </span>
-                                    </button>
+                                        {t('nextMeetingLabel')}{' '}
+                                        {format(
+                                            parseUtc(nextUpcoming.scheduled_start_utc),
+                                            'EEE, d MMM, h:mm a',
+                                            { locale: dateFnsLocale }
+                                        )}
+                                        {nextUpcoming.invitee_name
+                                            ? ` · ${nextUpcoming.invitee_name}`
+                                            : ''}
+                                    </MyButton>
                                 ) : undefined
                             }
                         />
@@ -309,32 +274,6 @@ function MySchedulePage() {
                 <div className="flex min-w-0 flex-col gap-4">
                     <MyGoogleCard />
                     <MyBookingLinksCard onManage={() => setManagerOpen(true)} />
-                    {!error && (
-                        <SideCard
-                            icon={ChartBar}
-                            title={
-                                view === 'calendar' ? t('summary.thisMonth') : t('summary.thisWeek')
-                            }
-                            footer={t('summary.footer')}
-                        >
-                            {isLoading ? (
-                                <div className="grid grid-cols-2 gap-2">
-                                    <Skeleton className="h-16 w-full" />
-                                    <Skeleton className="h-16 w-full" />
-                                </div>
-                            ) : (
-                                <div className="grid grid-cols-2 gap-2">
-                                    <StatTile value={activeCount} label={t('summary.meetings')} />
-                                    <StatTile value={onCallsLabel} label={t('summary.onCalls')} />
-                                    <StatTile
-                                        value={pendingCount}
-                                        label={t('summary.toApprove')}
-                                        tone={pendingCount > 0 ? 'warning' : 'neutral'}
-                                    />
-                                </div>
-                            )}
-                        </SideCard>
-                    )}
                 </div>
             </div>
 

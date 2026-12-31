@@ -32,7 +32,7 @@
     },
     "send": {
         "titleReady": "जनरेट करें (Enter)",
-        "titleAvatarMissing": "जनरेट करने से पहले ⚙ सेटिंग्स ← होस्ट में एक होस्ट चुनें",
+        "titleAvatarMissing": "जनरेट करने से पहले सेटिंग्स ← होस्ट में एक होस्ट चुनें",
         "ariaReady": "जनरेट करें",
         "ariaAvatarMissing": "जनरेट करने से पहले एक होस्ट चुनें"
     },
@@ -44,7 +44,7 @@
     "toasts": {
         "sampleAudioUnavailable": "नमूना ऑडियो अभी उपलब्ध नहीं है",
         "hostMissingTitle": "पहले एक होस्ट चुनें",
-        "hostMissingDescription": "⚙ सेटिंग्स ← होस्ट टैब खोलें और एक सहेजा हुआ अवतार चुनें, या अवतार टैब में एक सहेजें।",
+        "hostMissingDescription": "सेटिंग्स ← होस्ट टैब खोलें और एक सहेजा हुआ अवतार चुनें, या अवतार टैब में एक सहेजें।",
         "pdfExtractSuccess": "PDF सामग्री सफलतापूर्वक निकाली गई",
         "pdfExtractFailed": "PDF से सामग्री निकालने में विफल",
         "filesSkipped_one": "{{count}} फ़ाइल छोड़ी गई (केवल छवियां और PDF स्वीकार्य हैं)",

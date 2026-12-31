@@ -2,8 +2,8 @@
     "flashcard": {
         "title": "Flashcard",
         "flip": "Flip",
-        "front": "FRONT",
-        "back": "BACK",
+        "front": "Front",
+        "back": "Back",
         "frontPlaceholder": "Front of the card…",
         "backPlaceholder": "Back of the card…",
         "aspectRatio": "Aspect ratio:"

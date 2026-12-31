@@ -75,7 +75,7 @@ export const NewTicketDialog = () => {
             dialogWidth="max-w-lg"
             trigger={
                 <MyButton type="button" buttonType="secondary" scale="small">
-                    <Plus className="me-1 size-4" />
+                    <Plus className="size-4" />
                     {t('button')}
                 </MyButton>
             }

@@ -29,8 +29,8 @@
     "toast": {
         "reportDataNotAvailable": "Report data is not available yet",
         "loadDetailsFailed": "Failed to load report details",
-        "reportsCompleted_one": "{{count}} report completed successfully",
-        "reportsCompleted_other": "{{count}} reports completed successfully",
+        "reportsCompleted_one": "{{count}} report completed",
+        "reportsCompleted_other": "{{count}} reports completed",
         "reportsFailed_one": "{{count}} report failed",
         "reportsFailed_other": "{{count}} reports failed",
         "reportsPending_one": "{{count}} report is still processing",

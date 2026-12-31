@@ -13,10 +13,10 @@ import {
     PaperPlaneTilt,
     PencilSimple,
     Prohibit,
-    Robot,
     Trash,
     VideoCamera,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { StatusPill } from '@/components/shared/crm-enhance/screen-header';
 import {
@@ -133,14 +133,8 @@ export function PostRow({
     const detailsId = `post-details-${post.id}`;
 
     return (
-        <li
-            className={cn(
-                'rounded-lg border bg-white transition-colors',
-                expanded ? 'border-primary-200' : 'border-neutral-200 hover:border-neutral-300',
-                status === 'CANCELLED' && 'opacity-70'
-            )}
-        >
-            <div className="flex items-stretch gap-2 p-2 sm:gap-3 sm:p-3">
+        <li className={cn(status === 'CANCELLED' && 'opacity-70')}>
+            <div className="flex items-stretch gap-3 px-4 py-3 transition-colors hover:bg-neutral-50">
                 <button
                     type="button"
                     onClick={onToggle}
@@ -148,28 +142,24 @@ export function PostRow({
                     aria-controls={detailsId}
                     className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
                 >
-                    <span className="flex w-14 shrink-0 flex-col items-center rounded-md bg-neutral-50 px-1 py-1.5 text-center">
-                        <span className="text-caption uppercase text-neutral-500">
+                    <span className="flex w-10 shrink-0 flex-col items-center text-center">
+                        <span className="text-caption capitalize text-neutral-600">
                             {parts.weekday}
                         </span>
-                        <span className="text-h3 font-semibold leading-none text-neutral-900">
-                            {parts.day}
-                        </span>
-                        <span className="text-caption text-neutral-500">{parts.month}</span>
+                        <span className="text-h3 leading-none text-neutral-900">{parts.day}</span>
+                        <span className="text-caption text-neutral-600">{parts.month}</span>
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
                         <span className="truncate text-body font-medium text-neutral-900">
                             {post.title?.trim() || post.body?.trim() || t('calendar.untitled')}
                         </span>
-                        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption text-neutral-500">
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption text-neutral-600">
                             <span className="tabular-nums">
                                 {post.scheduled_at ? parts.time : t('calendar.notScheduled')}
                             </span>
                             <span aria-hidden>·</span>
                             <span className="inline-flex items-center gap-1">
-                                {post.source === 'AGENT' && (
-                                    <Robot size={12} className="text-primary-500" aria-hidden />
-                                )}
+                                {post.source === 'AGENT' && <AiMark size={12} aria-hidden />}
                                 {subline}
                             </span>
                         </span>
@@ -189,7 +179,7 @@ export function PostRow({
                     <CaretDown
                         size={16}
                         className={cn(
-                            'hidden shrink-0 text-neutral-400 transition-transform sm:block',
+                            'hidden shrink-0 text-neutral-500 transition-transform sm:block',
                             expanded && 'rotate-180'
                         )}
                         aria-hidden
@@ -239,14 +229,11 @@ export function PostRow({
             </div>
 
             {expanded && (
-                <div
-                    id={detailsId}
-                    className="flex flex-col gap-4 border-t border-neutral-100 px-3 pb-4 pt-3 sm:px-4"
-                >
+                <div id={detailsId} className="flex flex-col gap-4 px-4 pb-4 pt-1 sm:ps-16">
                     {post.body?.trim() && (
-                        <blockquote className="whitespace-pre-line border-l-2 border-primary-200 ps-3 text-body text-neutral-700">
-                            “{post.body.trim()}”
-                        </blockquote>
+                        <p className="max-w-prose whitespace-pre-line text-body text-neutral-800">
+                            {post.body.trim()}
+                        </p>
                     )}
 
                     {tailored.length > 0 && (
@@ -254,17 +241,14 @@ export function PostRow({
                             <p className="text-caption font-medium text-neutral-600">
                                 {t('calendar.tailored')}
                             </p>
-                            <div className="grid gap-2 sm:grid-cols-2">
+                            <div className="grid gap-x-5 gap-y-3 sm:grid-cols-2">
                                 {tailored.map(([platform, text]) => (
-                                    <div
-                                        key={platform}
-                                        className="flex flex-col gap-1 rounded-md bg-neutral-50 p-2"
-                                    >
+                                    <div key={platform} className="flex min-w-0 flex-col gap-1">
                                         <span className="flex items-center gap-1.5 text-caption font-medium text-neutral-700">
                                             <PlatformIcon platform={platform} size="sm" />
                                             {platformLabel(platform, t, 'social')}
                                         </span>
-                                        <p className="line-clamp-4 whitespace-pre-line text-caption text-neutral-600">
+                                        <p className="line-clamp-4 whitespace-pre-line text-body text-neutral-700">
                                             {text}
                                         </p>
                                     </div>
@@ -298,7 +282,7 @@ export function PostRow({
                                     ) : (
                                         <VideoCamera
                                             size={20}
-                                            className="text-neutral-400"
+                                            className="text-neutral-500"
                                             aria-hidden
                                         />
                                     )}
@@ -320,14 +304,14 @@ export function PostRow({
                     )}
 
                     {post.targets.length > 0 && (
-                        <ul className="flex flex-col divide-y divide-neutral-100 rounded-md border border-neutral-100">
+                        <ul className="flex flex-col divide-y divide-neutral-100 border-y border-neutral-100">
                             {post.targets.map((target) => (
                                 <li
                                     key={target.id}
-                                    className="flex flex-wrap items-center gap-2 px-3 py-2"
+                                    className="flex flex-wrap items-center gap-2 py-2"
                                 >
                                     <PlatformIcon platform={target.platform} size="sm" />
-                                    <span className="min-w-0 flex-1 truncate text-caption text-neutral-700">
+                                    <span className="min-w-0 flex-1 truncate text-body text-neutral-800">
                                         {target.account_name ??
                                             platformLabel(target.platform, t, 'social')}
                                     </span>
@@ -356,7 +340,7 @@ export function PostRow({
                     )}
 
                     {status === 'PUBLISHING' && (
-                        <p className="text-caption text-neutral-500">
+                        <p className="text-caption text-neutral-600">
                             {t('calendar.publishingHint')}
                         </p>
                     )}
@@ -366,7 +350,6 @@ export function PostRow({
                             <MyButton
                                 buttonType="primary"
                                 scale="small"
-                                className="gap-1.5"
                                 disable={busy}
                                 onClick={() => setConfirm('postNow')}
                             >
@@ -378,7 +361,6 @@ export function PostRow({
                             <MyButton
                                 buttonType="secondary"
                                 scale="small"
-                                className="gap-1.5"
                                 disable={busy}
                                 onClick={() => approve.mutate(post.id)}
                             >
@@ -390,7 +372,6 @@ export function PostRow({
                             <MyButton
                                 buttonType="secondary"
                                 scale="small"
-                                className="gap-1.5"
                                 disable={busy}
                                 onClick={() => onEdit(post)}
                             >
@@ -402,7 +383,6 @@ export function PostRow({
                             <MyButton
                                 buttonType="secondary"
                                 scale="small"
-                                className="gap-1.5"
                                 disable={busy}
                                 onClick={() => retry.mutate(post.id)}
                             >
@@ -414,7 +394,7 @@ export function PostRow({
                             <MyButton
                                 buttonType="text"
                                 scale="small"
-                                className="gap-1.5 text-neutral-600"
+                                className="text-neutral-700"
                                 disable={busy}
                                 onClick={() => setConfirm('cancel')}
                             >
@@ -426,7 +406,7 @@ export function PostRow({
                             <MyButton
                                 buttonType="text"
                                 scale="small"
-                                className="gap-1.5 text-danger-600"
+                                className="text-danger-600"
                                 disable={busy}
                                 onClick={() => setConfirm('delete')}
                             >
@@ -457,9 +437,8 @@ export function PostRow({
                         <AlertDialogCancel>{t('actions.keep')}</AlertDialogCancel>
                         <AlertDialogAction
                             className={cn(
-                                confirm === 'postNow'
-                                    ? 'bg-primary-500 text-white hover:bg-primary-400'
-                                    : 'bg-danger-600 text-white hover:bg-danger-700'
+                                confirm !== 'postNow' &&
+                                    'bg-danger-600 text-white hover:bg-danger-700'
                             )}
                             onClick={() => {
                                 if (confirm === 'postNow') postNow.mutate(post.id);

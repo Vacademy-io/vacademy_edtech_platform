@@ -12,7 +12,7 @@
         "saving": "Saving..."
     },
     "toasts": {
-        "saveSuccess": "Concurrent session limit updated successfully",
+        "saveSuccess": "Concurrent session limit updated",
         "saveFailed": "Failed to update session limit",
         "syncFailed": "Setting saved but sync to auth-service failed. It may take a moment to take effect."
     }

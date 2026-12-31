@@ -51,8 +51,8 @@
         "back": "Back",
         "cancel": "Cancel",
         "saving": "Saving...",
-        "updatePlan": "Update Plan",
+        "updatePlan": "Save plan",
         "next": "Next",
-        "updatePaymentPlan": "Update Payment Plan"
+        "updatePaymentPlan": "Save payment plan"
     }
 }

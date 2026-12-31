@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SavedEmailTemplatePreview } from '@/components/messaging/EmailTemplatePreview';
 import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
-import { ArrowLeft, Wrench, Lightning, CheckCircle, ArrowRight, Sparkle } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowRight, CaretRight, Lightning, Plus, Wrench } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
@@ -23,6 +23,10 @@ import { useWorkflowBuilderStore } from '../-stores/workflow-builder-store';
 import { declaredParamsKey, getTemplatesForTrigger, isQuestionApplicable, templateLanguageKey, whatsappSenderKey, type UseCaseTemplate, type WizardQuestion } from './use-case-templates';
 import { buildSampleTemplates } from './sample-email-templates';
 import { getInstituteId } from '@/constants/helper';
+import { Glyph } from '@/components/design-system/glyph';
+import { MyButton } from '@/components/design-system/button';
+import { codeToWords } from '@/lib/formatters';
+import { SearchField } from '@/components/design-system/search-field';
 
 // ─── Hooks for fetching dropdown options ───
 
@@ -194,7 +198,7 @@ function QuestionField({
         allowEmpty = false
     ) => (
         <select
-            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
+            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
             value={(value as string) ?? ''}
             onChange={(e) => onChange(e.target.value)}
         >
@@ -235,22 +239,24 @@ function QuestionField({
         return (
             <div className="space-y-2">
                 {options.length > SEARCHABLE_FROM && (
-                    <Input
+                    <SearchField
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
+                        onClear={() => setSearch('')}
                         placeholder={t('multiSelect.searchPlaceholder')}
-                        className="h-8 text-sm"
+                        size="sm"
+                        fill
                     />
                 )}
                 <div className="max-h-48 overflow-y-auto rounded-lg border border-gray-300 bg-white">
                     {loading && (
-                        <div className="px-3 py-2 text-xs text-gray-400">{t('dropdown.loading')}</div>
+                        <div className="px-3 py-2 text-xs text-neutral-500">{t('dropdown.loading')}</div>
                     )}
                     {!loading && options.length === 0 && (
-                        <div className="px-3 py-2 text-xs text-gray-400">{t('dropdown.noOptions')}</div>
+                        <div className="px-3 py-2 text-xs text-neutral-500">{t('dropdown.noOptions')}</div>
                     )}
                     {!loading && options.length > 0 && visible.length === 0 && (
-                        <div className="px-3 py-2 text-xs text-gray-400">
+                        <div className="px-3 py-2 text-xs text-neutral-500">
                             {t('multiSelect.noMatches', { search: search.trim() })}
                         </div>
                     )}
@@ -274,7 +280,7 @@ function QuestionField({
                         );
                     })}
                 </div>
-                <p className="text-[10px] text-gray-400">
+                <p className="text-2xs text-neutral-500">
                     {selected.length === 0
                         ? emptyLabel
                         : t('multiSelect.selectedCount', { count: selected.length })}
@@ -290,12 +296,12 @@ function QuestionField({
 
     return (
         <div className="space-y-1.5">
-            <Label className="text-sm font-medium text-gray-700">
+            <Label>
                 {question.label}
-                {question.required && <span className="text-red-400 ml-1">*</span>}
+                {question.required && <span className="ms-0.5 text-danger-600">*</span>}
             </Label>
             {question.helpText && (
-                <p className="text-xs text-gray-400">{question.helpText}</p>
+                <p className="text-caption text-neutral-600">{question.helpText}</p>
             )}
 
             {question.type === 'batch_select' && renderDropdown(batchOptions, batchLoading, t('batch.selectPlaceholder'), !question.required)}
@@ -330,7 +336,7 @@ function QuestionField({
                         <button
                             type="button"
                             disabled={creatingSample}
-                            className="flex items-center gap-2 w-full rounded-lg border-2 border-dashed border-primary-200 bg-primary-50/50 px-3 py-2.5 text-left transition-all hover:border-primary-400 hover:bg-primary-50 disabled:opacity-50"
+                            className="flex w-full items-start gap-2 rounded-lg border border-neutral-200 bg-card px-3 py-2.5 text-start transition-colors hover:border-neutral-300 hover:bg-neutral-50 disabled:opacity-50"
                             onClick={async () => {
                                 if (!sample) return;
                                 setCreatingSample(true);
@@ -409,12 +415,12 @@ function QuestionField({
                                 }
                             }}
                         >
-                            <Sparkle size={16} weight="fill" className="text-primary-500 shrink-0" />
+                            <Plus size={16} className="mt-0.5 shrink-0 text-neutral-500" />
                             <div className="flex-1">
-                                <div className="text-xs font-semibold text-primary-700">
+                                <div className="text-body font-medium text-neutral-900">
                                     {creatingSample ? t('template.creating') : t('template.useSample', { name: sample.name })}
                                 </div>
-                                <div className="text-[10px] text-primary-400 mt-0.5">
+                                <div className="text-caption text-neutral-600">
                                     {t('template.useSampleHint')}
                                 </div>
                             </div>
@@ -437,7 +443,7 @@ function QuestionField({
                         body placeholders it declares, which the generator needs
                         to keep Meta's parameter count exact. */}
                     <select
-                        className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
+                        className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
                         value={(value as string) ?? ''}
                         onChange={(e) => {
                             const opt = waTemplateOptions.find((o) => o.value === e.target.value);
@@ -454,7 +460,7 @@ function QuestionField({
                         ))}
                     </select>
                     {!waTemplateLoading && waTemplateOptions.length === 0 && (
-                        <p className="text-caption text-gray-400">
+                        <p className="text-caption text-neutral-600">
                             {t('template.noWhatsappTemplates')}
                         </p>
                     )}
@@ -464,7 +470,7 @@ function QuestionField({
                         // fills the ones it recognises by name; positional ones
                         // ({{1}}, {{2}}) it cannot guess without putting wrong
                         // text in front of a real person.
-                        <p className="text-caption text-amber-600">
+                        <p className="text-caption text-warning-700">
                             {t('template.whatsappVarsNeedMapping', {
                                 vars: selected.params.map((p) => `{{${p}}}`).join(', '),
                             })}
@@ -501,7 +507,7 @@ function QuestionField({
                 return (
                     <div className="space-y-1">
                         {question.jsonPayloadHint && (
-                            <p className="text-[11px] text-gray-500 leading-relaxed">{question.jsonPayloadHint}</p>
+                            <p className="text-caption text-neutral-600">{question.jsonPayloadHint}</p>
                         )}
                         <textarea
                             className={`w-full rounded-lg border bg-white px-3 py-2.5 text-xs font-mono shadow-sm focus:ring-1 ${
@@ -515,9 +521,9 @@ function QuestionField({
                             spellCheck={false}
                         />
                         {parseError ? (
-                            <p className="text-[11px] text-red-500">{t('jsonPayload.errorPrefix', { error: parseError })}</p>
+                            <p className="text-caption text-danger-600">{t('jsonPayload.errorPrefix', { error: parseError })}</p>
                         ) : raw.trim() ? (
-                            <p className="text-[11px] text-emerald-600">{t('jsonPayload.valid')}</p>
+                            <p className="text-caption text-success-700">{t('jsonPayload.valid')}</p>
                         ) : null}
                     </div>
                 );
@@ -525,7 +531,7 @@ function QuestionField({
 
             {question.type === 'select' && (
                 <select
-                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm shadow-sm"
+                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm"
                     value={(value as string) ?? (question.defaultValue as string) ?? ''}
                     onChange={(e) => onChange(e.target.value)}
                 >
@@ -536,7 +542,7 @@ function QuestionField({
             )}
 
             {question.type === 'number' && (
-                <Input
+                <Input aria-label={question.label}
                     type="number"
                     value={value ?? question.defaultValue ?? ''}
                     onChange={(e) => onChange(parseInt(e.target.value) || 0)}
@@ -546,7 +552,7 @@ function QuestionField({
             )}
 
             {question.type === 'text' && (
-                <Input
+                <Input aria-label={question.label}
                     value={(value as string) ?? ''}
                     onChange={(e) => onChange(e.target.value)}
                 />
@@ -694,25 +700,27 @@ export function UseCaseWizardStep({
                 {/* Template cards */}
                 {templates.length > 0 && (
                     <div className="space-y-3">
-                        <h3 className="text-sm font-semibold text-gray-600 uppercase tracking-wide">{t('picker.templatesForTrigger')}</h3>
+                        <h3 className="text-body font-semibold text-neutral-900">{t('picker.templatesForTrigger')}</h3>
                         <div className="grid grid-cols-1 gap-3">
                             {templates.map((tmpl) => (
                                 <button
                                     key={tmpl.id}
-                                    className="group rounded-xl border-2 border-gray-200 bg-white p-5 text-left transition-all hover:border-primary-400 hover:shadow-md"
+                                    className="rounded-xl border border-neutral-200 bg-white p-4 text-start transition-colors hover:border-neutral-300 hover:bg-neutral-50"
                                     onClick={() => setSelectedTemplate(tmpl)}
                                 >
-                                    <div className="flex items-start gap-4">
-                                        <span className="text-3xl">{tmpl.icon}</span>
+                                    <div className="flex items-start gap-3">
+                                        <Glyph of={tmpl.icon} className="mt-0.5" />
                                         <div className="flex-1">
-                                            <h4 className="text-base font-semibold text-gray-800 group-hover:text-primary-600 transition-colors">
+                                            <h4 className="text-title text-neutral-900">
                                                 {tmpl.name}
                                             </h4>
-                                            <p className="mt-1 text-sm text-gray-500">{tmpl.description}</p>
-                                            <div className="mt-2 flex items-center gap-1.5 text-xs text-primary-500 font-medium opacity-0 group-hover:opacity-100 transition-opacity">
-                                                {t('picker.useThisTemplate')} <ArrowRight size={12} />
-                                            </div>
+                                            <p className="mt-0.5 text-body text-neutral-600">{tmpl.description}</p>
                                         </div>
+                                        <ArrowRight
+                                            size={16}
+                                            aria-hidden
+                                            className="mt-1 shrink-0 text-neutral-400 rtl:rotate-180"
+                                        />
                                     </div>
                                 </button>
                             ))}
@@ -721,9 +729,9 @@ export function UseCaseWizardStep({
                 )}
 
                 {templates.length === 0 && (
-                    <div className="rounded-xl border-2 border-dashed border-gray-200 bg-gray-50 p-8 text-center">
+                    <div className="rounded-xl bg-neutral-50 p-8 text-center">
                         <p className="text-sm text-gray-500">{t('picker.noTemplates')}</p>
-                        <p className="mt-1 text-xs text-gray-400">{t('picker.noTemplatesHint')}</p>
+                        <p className="mt-1 text-xs text-neutral-500">{t('picker.noTemplatesHint')}</p>
                     </div>
                 )}
 
@@ -731,22 +739,20 @@ export function UseCaseWizardStep({
                 <div className="relative">
                     <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-200" /></div>
                     <div className="relative flex justify-center">
-                        <span className="bg-gray-50 px-4 text-xs text-gray-400 uppercase tracking-wider">{t('picker.or')}</span>
+                        <span className="bg-gray-50 px-4 text-xs text-neutral-500">{t('picker.or')}</span>
                     </div>
                 </div>
 
                 {/* Advanced mode button */}
                 <button
-                    className="w-full rounded-xl border-2 border-gray-200 bg-white p-5 text-left transition-all hover:border-gray-400 hover:shadow-sm"
+                    className="w-full rounded-xl border border-neutral-200 bg-white p-4 text-start transition-colors hover:border-neutral-300 hover:bg-neutral-50"
                     onClick={onAdvanced}
                 >
-                    <div className="flex items-center gap-4">
-                        <div className="rounded-lg bg-gray-100 p-3">
-                            <Wrench size={24} className="text-gray-500" />
-                        </div>
+                    <div className="flex items-start gap-3">
+                        <Wrench size={20} aria-hidden className="mt-0.5 shrink-0 text-neutral-500" />
                         <div>
-                            <h4 className="text-base font-semibold text-gray-800">{t('picker.buildFromScratch')}</h4>
-                            <p className="mt-0.5 text-sm text-gray-500">
+                            <h4 className="text-title text-neutral-900">{t('picker.buildFromScratch')}</h4>
+                            <p className="mt-0.5 text-body text-neutral-600">
                                 {t('picker.buildFromScratchHint')}
                             </p>
                         </div>
@@ -771,22 +777,18 @@ export function UseCaseWizardStep({
         <div className="space-y-6">
             <div>
                 <button
-                    className="flex items-center gap-1.5 text-sm text-primary-500 hover:text-primary-700 mb-3 transition-colors"
+                    type="button"
+                    className="mb-3 flex items-center gap-1.5 text-body font-medium text-neutral-600 transition-colors hover:text-neutral-900"
                     onClick={() => setSelectedTemplate(null)}
                 >
                     <ArrowLeft size={14} /> {t('wizard.backToTemplates')}
                 </button>
-                <div className="flex items-center gap-3">
-                    <span className="text-3xl">{selectedTemplate.icon}</span>
-                    <div>
-                        <h2 className="text-xl font-semibold text-gray-800">{selectedTemplate.name}</h2>
-                        <p className="text-sm text-gray-500">{selectedTemplate.description}</p>
-                    </div>
-                </div>
+                <h2 className="text-h3 text-neutral-900">{selectedTemplate.name}</h2>
+                <p className="text-body text-neutral-600">{selectedTemplate.description}</p>
             </div>
 
-            <div className="rounded-xl border bg-white p-6 space-y-5">
-                <h3 className="text-sm font-semibold text-gray-600 uppercase tracking-wide">{t('wizard.configureHeading')}</h3>
+            <div className="space-y-5 rounded-xl border border-neutral-200 bg-card p-5">
+                <h3 className="text-body font-semibold text-neutral-900">{t('wizard.configureHeading')}</h3>
 
                 {visibleQuestions.map((q) => (
                     <QuestionField
@@ -806,9 +808,9 @@ export function UseCaseWizardStep({
             </div>
 
             {/* Preview — auto-detect pipeline shape from template */}
-            <div className="rounded-xl border border-primary-100 bg-primary-50/50 p-4">
-                <h4 className="text-xs font-semibold text-primary-600 uppercase tracking-wide mb-2">{t('wizard.whatWillBeCreated')}</h4>
-                <div className="flex flex-wrap items-center gap-1.5 text-sm text-primary-700">
+            <div className="rounded-xl bg-neutral-50 p-4">
+                <h4 className="text-caption font-medium text-neutral-900 mb-2">{t('wizard.whatWillBeCreated')}</h4>
+                <div className="flex flex-wrap items-center gap-1.5 text-body text-neutral-800">
                     {(() => {
                         // Run the generator against what the user has actually
                         // answered, falling back to defaults/placeholders only
@@ -830,21 +832,17 @@ export function UseCaseWizardStep({
                         });
                         const preview = selectedTemplate.generateWorkflow(previewAnswers, triggerConfig.eventName || undefined);
 
-                        const nodeColors: Record<string, string> = {
-                            TRIGGER: 'bg-green-100 text-green-700',
-                            QUERY: 'bg-cyan-100 text-cyan-700',
-                            SEND_EMAIL: 'bg-purple-100 text-purple-700',
-                            SEND_WHATSAPP: 'bg-emerald-100 text-emerald-700',
-                            DELAY: 'bg-slate-100 text-slate-700',
-                            CONDITION: 'bg-yellow-100 text-yellow-700',
-                            FILTER: 'bg-teal-100 text-teal-700',
-                        };
-
                         return preview.nodes.map((n, i) => (
                             <span key={n.id} className="flex items-center gap-1.5">
-                                {i > 0 && <span className="text-gray-300">→</span>}
-                                <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${nodeColors[n.data.nodeType as string] ?? 'bg-blue-100 text-blue-700'}`}>
-                                    {(n.data.nodeType as string).replace(/_/g, ' ')}
+                                {i > 0 && (
+                                    <CaretRight
+                                        size={12}
+                                        aria-hidden
+                                        className="text-neutral-400 rtl:rotate-180"
+                                    />
+                                )}
+                                <span className="rounded border border-neutral-200 bg-card px-2 py-0.5 text-caption">
+                                    {codeToWords(n.data.nodeType as string)}
                                 </span>
                             </span>
                         ));
@@ -853,12 +851,12 @@ export function UseCaseWizardStep({
             </div>
 
             <div className="flex justify-between">
-                <Button variant="outline" size="lg" onClick={() => setSelectedTemplate(null)} className="gap-2">
-                    <ArrowLeft size={16} /> {t('wizard.back')}
-                </Button>
-                <Button size="lg" onClick={handleGenerate} disabled={!canGenerate} className="gap-2 px-8">
-                    <CheckCircle size={16} /> {t('wizard.generate')}
-                </Button>
+                <MyButton buttonType="secondary" onClick={() => setSelectedTemplate(null)}>
+                    <ArrowLeft size={16} className="rtl:rotate-180" /> {t('wizard.back')}
+                </MyButton>
+                <MyButton onClick={handleGenerate} disable={!canGenerate}>
+                    {t('wizard.generate')}
+                </MyButton>
             </div>
         </div>
     );

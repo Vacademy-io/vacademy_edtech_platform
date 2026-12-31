@@ -2,6 +2,7 @@ import { X } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MultipleInputProps } from '../../-types/types';
+import { actionName } from '@/lib/action-names';
 
 export const MultipleInput = ({
     itemsList,
@@ -75,7 +76,7 @@ export const MultipleInput = ({
                             {inputType === 'mobile' && '+91 '}
                             {item}
                         </div>
-                        <button
+                        <button title={actionName('remove')}
                             onClick={() => deleteItem(item)}
                             className="text-red-500 hover:text-red-700"
                         >

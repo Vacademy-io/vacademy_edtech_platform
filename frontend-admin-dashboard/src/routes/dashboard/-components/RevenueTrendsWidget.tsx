@@ -4,18 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-    CurrencyCny,
-    CurrencyDollar,
-    CurrencyEur,
-    CurrencyGbp,
-    CurrencyInr,
-    CurrencyJpy,
-    Money,
-    Receipt,
-    TrendUp,
-    type Icon,
-} from '@phosphor-icons/react';
+import { Receipt } from '@phosphor-icons/react';
 import {
     Area,
     AreaChart,
@@ -26,7 +15,6 @@ import {
     CartesianGrid,
 } from 'recharts';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
-import { cn } from '@/lib/utils';
 import { isRealCurrency } from '@/utils/payment-currency';
 import {
     fetchCollectionSummary,
@@ -34,6 +22,8 @@ import {
     COLLECTION_RANGES,
     type CollectionRangeKey,
 } from '../-services/collection-summary-service';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { Segmented } from '@/components/design-system/segmented';
 
 interface RevenueTrendsWidgetProps {
     /** When set, scope to one sub-org (sub-org admin view). Omit = institute-wide. */
@@ -65,22 +55,6 @@ const money = (n: number, currency: string | null): string => {
     }
     return new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0, notation }).format(n);
 };
-
-/** Header glyph follows the collected currency; codes without a dedicated icon get a banknote. */
-const CURRENCY_ICONS: Record<string, Icon> = {
-    INR: CurrencyInr,
-    USD: CurrencyDollar,
-    AUD: CurrencyDollar,
-    CAD: CurrencyDollar,
-    SGD: CurrencyDollar,
-    GBP: CurrencyGbp,
-    EUR: CurrencyEur,
-    JPY: CurrencyJpy,
-    CNY: CurrencyCny,
-};
-
-const currencyIcon = (currency: string | null): Icon =>
-    CURRENCY_ICONS[currency?.trim().toUpperCase() || ''] ?? Money;
 
 const nfmt = (n: number) => n.toLocaleString('en-IN');
 
@@ -146,15 +120,11 @@ export default function RevenueTrendsWidget({ subOrgId, title }: RevenueTrendsWi
     const count = data?.total_count ?? 0;
     const currency = data?.currency ?? null;
     const rangeLabel = t(`ranges.${range}`);
-    const CurrencyIcon = currencyIcon(currency);
 
     return (
         <Card className="p-4 shadow-sm">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-center gap-2">
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
-                        <CurrencyIcon size={14} weight="duotone" />
-                    </span>
                     <div className="min-w-0">
                         <h3 className="line-clamp-1 text-sm font-semibold text-neutral-900">
                             {title || t('heading')}
@@ -166,34 +136,20 @@ export default function RevenueTrendsWidget({ subOrgId, title }: RevenueTrendsWi
                 </div>
 
                 {/* Time-range segmented control */}
-                <div
-                    role="group"
-                    aria-label={t('rangeGroup')}
-                    className="flex shrink-0 items-center gap-0.5 rounded-lg border border-neutral-200 bg-neutral-50 p-0.5"
-                >
-                    {COLLECTION_RANGES.map((r) => (
-                        <button
-                            key={r.key}
-                            type="button"
-                            onClick={() => setRange(r.key)}
-                            aria-pressed={range === r.key}
-                            className={cn(
-                                'cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
-                                range === r.key
-                                    ? 'bg-primary-500 text-white shadow-sm'
-                                    : 'text-neutral-600 hover:bg-neutral-100'
-                            )}
-                        >
-                            {t(`ranges.${r.key}`)}
-                        </button>
-                    ))}
-                </div>
+                <Segmented
+                    label={t('rangeGroup')}
+                    size="small"
+                    className="shrink-0"
+                    value={range}
+                    onChange={setRange}
+                    options={COLLECTION_RANGES.map((r) => ({ value: r.key, label: t(`ranges.${r.key}`) }))}
+                />
             </div>
 
             {/* KPI row */}
             <div className="mt-4 flex flex-wrap items-end gap-x-6 gap-y-2">
                 <div>
-                    <div className="text-xs font-medium uppercase tracking-wide text-neutral-500">
+                    <div className="text-caption font-medium text-neutral-500">
                         {t('totalCollected')}
                     </div>
                     {isLoading ? (
@@ -205,7 +161,7 @@ export default function RevenueTrendsWidget({ subOrgId, title }: RevenueTrendsWi
                     )}
                 </div>
                 <div className="flex items-center gap-1.5 text-xs text-neutral-500">
-                    <Receipt size={14} weight="duotone" className="text-neutral-400" />
+                    <Receipt size={14} className="text-neutral-400" />
                     {isLoading ? (
                         <Skeleton className="h-3 w-16" />
                     ) : (
@@ -221,10 +177,10 @@ export default function RevenueTrendsWidget({ subOrgId, title }: RevenueTrendsWi
                 {isLoading ? (
                     <Skeleton className="h-full w-full rounded-md" />
                 ) : chartData.length === 0 ? (
-                    <div className="flex h-full flex-col items-center justify-center gap-1 text-neutral-400">
-                        <TrendUp size={22} weight="duotone" />
-                        <span className="text-xs">{t('emptyState')}</span>
-                    </div>
+                    <EmptyState
+                        title={t('emptyState')}
+                        className="h-full"
+                    />
                 ) : (
                     <ResponsiveContainer width="100%" height="100%">
                         <AreaChart data={chartData} margin={{ top: 6, right: 6, bottom: 0, left: -12 }}>
@@ -262,7 +218,7 @@ export default function RevenueTrendsWidget({ subOrgId, title }: RevenueTrendsWi
                                 formatter={(v: number) => [money(v, currency), t('tooltip.collected')]}
                             />
                             <Area
-                                type="monotone"
+                                type="linear"
                                 dataKey="amount"
                                 stroke="hsl(var(--success-500))"
                                 strokeWidth={2}

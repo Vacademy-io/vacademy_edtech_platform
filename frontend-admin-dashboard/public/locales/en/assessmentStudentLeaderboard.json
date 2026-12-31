@@ -3,8 +3,8 @@
         "title": "Leaderboard"
     },
     "toasts": {
-        "pdfExportSuccess": "Leaderboard data for PDF exported successfully",
-        "csvExportSuccess": "Leaderboard data for CSV exported successfully"
+        "pdfExportSuccess": "PDF downloaded",
+        "csvExportSuccess": "CSV downloaded"
     },
     "studentCard": {
         "duration": "{{minutes}} min {{seconds}} sec",

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
-import { ChatsCircle, ThumbsDown, ThumbsUp } from '@phosphor-icons/react';
+import { ThumbsDown, ThumbsUp } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyPagination } from '@/components/design-system/pagination';
 import { MyTable, type TableData } from '@/components/design-system/table';
@@ -16,6 +16,7 @@ import {
 import { LeadBadge } from './LeadBadge';
 import { EmptyState, ErrorState } from './TabStates';
 import { TranscriptDrawer } from './TranscriptDrawer';
+import { Segmented } from '@/components/design-system/segmented';
 
 const PAGE_SIZE = 20;
 
@@ -55,7 +56,7 @@ export const ConversationsTab = ({ siteTag }: { siteTag: string }) => {
                             {row.original.startedAt ? formatDateTime(row.original.startedAt) : '—'}
                         </span>
                         {row.original.channel !== 'HOSTED' && (
-                            <span className="text-caption text-neutral-400">
+                            <span className="text-caption text-neutral-500">
                                 {CHANNEL_LABEL[row.original.channel]}
                             </span>
                         )}
@@ -71,7 +72,7 @@ export const ConversationsTab = ({ siteTag }: { siteTag: string }) => {
                             {row.original.startedPage ?? '—'}
                         </span>
                         {row.original.preview && (
-                            <span className="line-clamp-1 text-caption text-neutral-400">
+                            <span className="line-clamp-1 text-caption text-neutral-500">
                                 &ldquo;{row.original.preview}&rdquo;
                             </span>
                         )}
@@ -149,22 +150,16 @@ export const ConversationsTab = ({ siteTag }: { siteTag: string }) => {
                 <p className="text-body text-neutral-600">
                     Every chat visitors had with the assistant. Open one to read it.
                 </p>
-                <div className="flex flex-wrap gap-1" role="group" aria-label="Show">
-                    {LEAD_FILTERS.map((f) => (
-                        <MyButton
-                            key={f.value}
-                            buttonType={f.value === lead ? 'primary' : 'secondary'}
-                            scale="small"
-                            aria-pressed={f.value === lead}
-                            onClick={() => {
-                                setLead(f.value);
-                                setPage(0);
-                            }}
-                        >
-                            {f.label}
-                        </MyButton>
-                    ))}
-                </div>
+                <Segmented
+                    label="Show"
+                    size="small"
+                    value={lead}
+                    onChange={(value) => {
+                        setLead(value);
+                        setPage(0);
+                    }}
+                    options={LEAD_FILTERS.map((f) => ({ value: f.value, label: f.label }))}
+                />
             </div>
 
             {query.isError && !data ? (
@@ -173,10 +168,7 @@ export const ConversationsTab = ({ siteTag }: { siteTag: string }) => {
                     onRetry={() => void query.refetch()}
                 />
             ) : data && data.items.length === 0 ? (
-                <EmptyState
-                    icon={<ChatsCircle className="size-8 text-neutral-400" />}
-                    title={lead === 'ALL' ? 'No conversations yet' : 'None of these yet'}
-                >
+                <EmptyState title={lead === 'ALL' ? 'No conversations yet' : 'None of these yet'}>
                     {lead === 'ALL'
                         ? 'When visitors chat with the assistant, their conversations show up here. Try it yourself in the “Try it” tab.'
                         : 'Try “All” to see every conversation.'}
@@ -202,7 +194,7 @@ export const ConversationsTab = ({ siteTag }: { siteTag: string }) => {
                         />
                     )}
                     {data && (
-                        <p className="text-caption text-neutral-400">
+                        <p className="text-caption text-neutral-500">
                             <Badge variant="outline" className="me-1 text-caption">
                                 {data.total}
                             </Badge>

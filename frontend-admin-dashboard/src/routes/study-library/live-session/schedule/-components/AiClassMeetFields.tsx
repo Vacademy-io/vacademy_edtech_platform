@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
-import { Robot } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import type { z } from 'zod';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -44,7 +44,7 @@ export function AiClassMeetFields({
 
     return (
         <SectionCard
-            icon={<Robot size={18} />}
+            icon={<AiMark size={18} />}
             title={t('meeting.title')}
             description={t('meeting.description')}
         >

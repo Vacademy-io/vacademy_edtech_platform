@@ -2,9 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
-import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Info, MagnifyingGlass } from '@phosphor-icons/react';
+import { Info } from '@phosphor-icons/react';
 import { useStudyLibraryStore } from '@/stores/study-library/use-study-library-store';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { useStudyLibraryQuery } from '@/routes/study-library/courses/-services/getStudyLibraryDetails';
@@ -13,6 +12,7 @@ import {
     getTerminologyPlural,
 } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { SearchField } from '@/components/design-system/search-field';
 
 export type CopyContentMode = 'VALUE' | 'REFERENCE';
 
@@ -236,7 +236,7 @@ export const CopyContentDialog = ({
             <div className="flex flex-col gap-3 px-6 py-4">
                 {/* Mode toggle */}
                 <div className="rounded-md border border-neutral-200 p-3">
-                    <div className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-500">
+                    <div className="mb-2 text-caption font-medium text-neutral-500">
                         How would you like to bring the content in?
                     </div>
                     <div className="flex flex-col gap-2">
@@ -311,21 +311,21 @@ export const CopyContentDialog = ({
                     className={
                         mode === 'REFERENCE'
                             ? 'border-amber-200 bg-amber-50'
-                            : 'border-blue-200 bg-blue-50'
+                            : 'border-info-200 bg-info-50'
                     }
                 >
                     <Info
                         className={
                             mode === 'REFERENCE'
                                 ? 'size-4 text-amber-600'
-                                : 'size-4 text-blue-600'
+                                : 'size-4 text-info-600'
                         }
                     />
                     <AlertDescription
                         className={
                             mode === 'REFERENCE'
                                 ? 'text-sm text-amber-900'
-                                : 'text-sm text-blue-900'
+                                : 'text-sm text-info-700'
                         }
                     >
                         {mode === 'VALUE' ? (
@@ -350,7 +350,7 @@ export const CopyContentDialog = ({
                             className={
                                 mode === 'REFERENCE'
                                     ? 'mt-1 text-xs text-amber-700'
-                                    : 'mt-1 text-xs text-blue-700'
+                                    : 'mt-1 text-xs text-info-700'
                             }
                         >
                             Only batches whose {courseLower} depth matches your new {courseLower}{' '}
@@ -359,19 +359,12 @@ export const CopyContentDialog = ({
                     </AlertDescription>
                 </Alert>
 
-                <div className="relative">
-                    <MagnifyingGlass
-                        size={16}
-                        className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-neutral-400"
-                    />
-                    <Input
-                        type="text"
-                        placeholder={`Search by ${courseLower}, session or level…`}
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        className="h-9 pl-7"
-                    />
-                </div>
+                <SearchField
+                    fill
+                    placeholder={`Search by ${courseLower}, session or level…`}
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                />
 
                 <div className="max-h-[40vh] overflow-y-auto rounded-md border border-neutral-200">
                     {filtered.length === 0 ? (
@@ -422,12 +415,12 @@ export const CopyContentDialog = ({
                                             </div>
                                             <span
                                                 className={[
-                                                    'shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium',
+                                                    'shrink-0 rounded-full px-2 py-0.5 text-caption font-medium',
                                                     option.isSameDepth
-                                                        ? 'bg-primary-100 text-primary-700'
+                                                        ? 'bg-primary-50 text-primary-700'
                                                         : option.isDepthUnknown
-                                                          ? 'bg-amber-100 text-amber-700'
-                                                          : 'bg-neutral-200 text-neutral-600',
+                                                          ? 'bg-warning-50 text-warning-700'
+                                                          : 'bg-neutral-100 text-neutral-700',
                                                 ].join(' ')}
                                             >
                                                 {option.isDepthUnknown

@@ -12,12 +12,12 @@ import { MyButton } from '@/components/design-system/button';
 import { MyPagination } from '@/components/design-system/pagination';
 import { StatusChip } from '@/components/design-system/status-chips';
 import { MyTable } from '@/components/design-system/table';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDateTime, formatNumber } from '@/lib/formatters';
 import { TableEmpty, useClientPage } from '../TableParts';
 import { dayLabel } from './RangeControls';
 import { formatHours } from './UsageKpis';
 import { durationLabel } from './usageApi';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /** What the session drawer lists: one room's or one teacher's sessions. */
 export type SessionsTarget = { kind: 'room' | 'teacher'; id: string; name: string };
@@ -63,41 +63,33 @@ function TableCard<T>({
 }) {
     const { page, setPage, totalPages, pageSize, tableData } = useClientPage(rows);
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>
-                    <h3 className="text-h3 font-medium">{title}</h3>
-                </CardTitle>
-                <CardDescription>{description}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-                {note}
-                {rows.length === 0 ? (
-                    <TableEmpty title={emptyTitle} body={emptyBody} />
-                ) : (
-                    <>
-                        <MyTable<T>
-                            data={tableData}
-                            columns={columns}
-                            isLoading={false}
-                            error={null}
+        <SectionCard title={title} description={description} bodyClassName="flex flex-col gap-3">
+            {note}
+            {rows.length === 0 ? (
+                <TableEmpty title={emptyTitle} body={emptyBody} />
+            ) : (
+                <>
+                    <MyTable<T>
+                        data={tableData}
+                        columns={columns}
+                        isLoading={false}
+                        error={null}
+                        currentPage={page}
+                        enableColumnPinning={false}
+                        onCellClick={onRowClick ? (row) => onRowClick(row) : undefined}
+                    />
+                    {totalPages > 1 && (
+                        <MyPagination
                             currentPage={page}
-                            enableColumnPinning={false}
-                            onCellClick={onRowClick ? (row) => onRowClick(row) : undefined}
+                            totalPages={totalPages}
+                            onPageChange={setPage}
+                            totalElements={rows.length}
+                            pageSize={pageSize}
                         />
-                        {totalPages > 1 && (
-                            <MyPagination
-                                currentPage={page}
-                                totalPages={totalPages}
-                                onPageChange={setPage}
-                                totalElements={rows.length}
-                                pageSize={pageSize}
-                            />
-                        )}
-                    </>
-                )}
-            </CardContent>
-        </Card>
+                    )}
+                </>
+            )}
+        </SectionCard>
     );
 }
 

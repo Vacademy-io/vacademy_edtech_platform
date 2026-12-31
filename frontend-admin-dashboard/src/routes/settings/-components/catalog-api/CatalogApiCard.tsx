@@ -1,12 +1,12 @@
 import { useTranslation } from 'react-i18next';
-import { ArrowSquareOut, Storefront } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ArrowSquareOut } from '@phosphor-icons/react';
 import { Separator } from '@/components/ui/separator';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { CATALOG_API_DOCS_URL } from '../../-services/catalog-api';
 import { WebsitesSection } from './WebsitesSection';
 import { PublishableKeysSection } from './PublishableKeysSection';
 import { CourseAddressSection } from './CourseAddressSection';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /**
  * Settings → Integrations → "Catalogue API & websites" (catalog-api-spec.md §1, §3, §4).
@@ -19,13 +19,10 @@ export function CatalogApiCard() {
     const instituteId = getCurrentInstituteId() ?? '';
 
     return (
-        <Card>
-            <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-base">
-                    <Storefront className="size-4 text-primary-500" />
-                    {t('catalogApi.title')}
-                </CardTitle>
-                <CardDescription>{t('catalogApi.description')}</CardDescription>
+        <SectionCard
+            title={t('catalogApi.title')}
+            description={t('catalogApi.description')}
+            actions={
                 <a
                     href={CATALOG_API_DOCS_URL}
                     target="_blank"
@@ -35,14 +32,14 @@ export function CatalogApiCard() {
                     {t('catalogApi.docs')}
                     <ArrowSquareOut className="size-3" />
                 </a>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-6">
-                <WebsitesSection instituteId={instituteId} />
-                <Separator />
-                <PublishableKeysSection instituteId={instituteId} />
-                <Separator />
-                <CourseAddressSection instituteId={instituteId} />
-            </CardContent>
-        </Card>
+            }
+            bodyClassName="flex flex-col gap-6"
+        >
+            <WebsitesSection instituteId={instituteId} />
+            <Separator />
+            <PublishableKeysSection instituteId={instituteId} />
+            <Separator />
+            <CourseAddressSection instituteId={instituteId} />
+        </SectionCard>
     );
 }

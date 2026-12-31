@@ -62,7 +62,8 @@
             "scoresTooltip": "Caller rating · Outcome rating · lead sentiment, from Call Intelligence",
             "update": "Update",
             "actions": "In-call actions",
-            "actionsTooltip": "WhatsApp sends, call-backs and transfers the agent made"
+            "actionsTooltip": "WhatsApp sends, call-backs and transfers the agent made",
+            "call": "Call"
         },
         "openLeadProfile": "Open lead profile",
         "viewLead": "View lead",
@@ -130,8 +131,8 @@
         "pickInstitute": "Pick an institute to view the call log."
     },
     "deployPending": {
-        "title": "The call dashboard isn't available on this server yet",
-        "description": "The telephony dashboard endpoints haven't been deployed to this environment. Check back after the next backend release."
+        "title": "The call dashboard is not available yet",
+        "description": "It is not switched on for your institute yet. Please check again later."
     },
     "error": {
         "loadFailed": "Couldn't load the call log."
@@ -211,5 +212,7 @@
         "follow": "Click a line to play from there.",
         "aligning": "Matching lines to the recording…",
         "open": "Transcript"
-    }
+    },
+    "count_one": "{{formatted}} call",
+    "count_other": "{{formatted}} calls"
 }

@@ -3,7 +3,7 @@
         "originalVideoDataNotFound": "Original video data not found",
         "currentSlideNotFound": "Current slide not found",
         "originalVideoSlideDataNotFound": "Original video slide data not found",
-        "convertSuccess": "Converted back to video slide successfully!",
+        "convertSuccess": "Converted back to video slide",
         "convertFailed": "Failed to convert back to video slide"
     },
     "trigger": {

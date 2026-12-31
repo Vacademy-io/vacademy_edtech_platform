@@ -35,7 +35,7 @@
         "totalMarksInvalidSuffix": " (doit correspondre aux points de la question)"
     },
     "ai": {
-        "generatedBanner": "✓ Critères générés avec succès !",
+        "generatedBanner": "Critères générés avec succès!",
         "marksBadge_one": "{{count}} point",
         "marksBadge_many": "{{count}} points",
         "marksBadge_other": "{{count}} points",

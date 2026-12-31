@@ -17,7 +17,7 @@
     "showingStatus": "Showing: {{status}}",
     "clearFilter": "Clear filter",
     "filteredEmptyTitle": "No {{status}} meetings this week",
-    "filteredEmptyDescription": "Pick another status card above, or show every meeting.",
+    "filteredEmptyDescription": "اختر حالة أخرى أعلاه أو اعرض كل الاجتماعات.",
     "showAllMeetings": "Show all meetings",
     "summary": {
         "thisWeek": "This week",
@@ -58,5 +58,6 @@
         "justConnected": "تم ربط حساب Google.",
         "connectFailed": "فشل اتصال Google. يرجى المحاولة مرة أخرى.",
         "disconnected": "تم قطع اتصال حساب Google."
-    }
+    },
+    "viewLabel": "العرض"
 }

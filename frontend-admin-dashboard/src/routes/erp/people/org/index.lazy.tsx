@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createLazyFileRoute } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
-import { Buildings, IdentificationBadge, PencilSimple, Plus, Trash } from '@phosphor-icons/react';
+import { PencilSimple, Plus, Trash } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
@@ -18,7 +18,6 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { useHrRole } from '@/hooks/use-hr-role';
 import { reportApiError } from '@/lib/report-api-error';
@@ -28,6 +27,8 @@ import { DepartmentFormDialog } from '../-components/DepartmentFormDialog';
 import { DesignationFormDialog } from '../-components/DesignationFormDialog';
 import { humanizeToken } from '../-components/EmployeeFields';
 import { HrEmptyState, HrErrorState, HrLoadingRows, HrNoAccessCard } from '../-components/HrStates';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/erp/people/org/')({
     component: OrgRoute,
@@ -54,16 +55,14 @@ function OrgSection({
     children: React.ReactNode;
 }) {
     return (
-        <Card className="flex flex-col">
-            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 pb-3">
-                <div className="flex flex-col gap-1">
-                    <CardTitle className="text-title">{title}</CardTitle>
-                    <p className="text-caption text-muted-foreground">{description}</p>
-                </div>
-                {action}
-            </CardHeader>
-            <CardContent className="flex-1">{children}</CardContent>
-        </Card>
+        <SectionCard
+            title={title}
+            description={description}
+            actions={action}
+            bodyClassName="flex-1"
+        >
+            {children}
+        </SectionCard>
     );
 }
 
@@ -71,7 +70,7 @@ function OrgPage() {
     const { t } = useTranslation('erpPeopleOrgIndex');
     const { setNavHeading } = useNavHeadingStore();
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('navHeading')}</h1>);
+        setNavHeading(t('navHeading'));
     }, [setNavHeading, t]);
 
     const { isHrAdmin, isHrStaff } = useHrRole();
@@ -307,18 +306,15 @@ function OrgPage() {
 
     if (!isHrStaff) {
         return (
-            <div className="p-4 sm:p-6">
+            <div>
                 <HrNoAccessCard />
             </div>
         );
     }
 
     return (
-        <div className="flex flex-col gap-6 p-4 sm:p-6">
-            <div className="flex flex-col gap-1">
-                <h2 className="text-h2-semibold text-foreground">{t('pageTitle')}</h2>
-                <p className="text-body text-muted-foreground">{t('pageDescription')}</p>
-            </div>
+        <div className="flex flex-col gap-6">
+            <PageHeader title={t('pageTitle')} description={t('pageDescription')} />
 
             <div className="grid gap-6 lg:grid-cols-2">
                 <OrgSection
@@ -346,7 +342,6 @@ function OrgPage() {
                         />
                     ) : departmentRows.length === 0 ? (
                         <HrEmptyState
-                            icon={<Buildings size={32} className="text-muted-foreground" />}
                             title={t('noDepartmentsTitle')}
                             description={t('noDepartmentsDescription')}
                         >
@@ -406,9 +401,6 @@ function OrgPage() {
                         />
                     ) : designationRows.length === 0 ? (
                         <HrEmptyState
-                            icon={
-                                <IdentificationBadge size={32} className="text-muted-foreground" />
-                            }
                             title={t('noDesignationsTitle')}
                             description={t('noDesignationsDescription')}
                         >
@@ -483,7 +475,7 @@ function OrgPage() {
                             <AlertDialogFooter>
                                 <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
                                 <AlertDialogAction
-                                    className="bg-danger-500 hover:bg-danger-600"
+                                    className="bg-danger-500 text-white hover:bg-danger-600"
                                     onClick={() => {
                                         if (confirmDeactivate)
                                             void runDeactivate(confirmDeactivate);

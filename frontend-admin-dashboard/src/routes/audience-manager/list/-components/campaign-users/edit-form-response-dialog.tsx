@@ -463,7 +463,7 @@ export const EditFormResponseDialog = ({
                         )
                     )}
                     {hasReadOnly && (
-                        <p className="text-caption text-neutral-400">{t('editDialog.readOnly')}</p>
+                        <p className="text-caption text-neutral-500">{t('editDialog.readOnly')}</p>
                     )}
                 </form>
             </Form>

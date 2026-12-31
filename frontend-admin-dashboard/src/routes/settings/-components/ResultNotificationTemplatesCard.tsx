@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
 import { TemplateSelector } from '@/components/templates';
@@ -23,6 +22,7 @@ import {
     type ResultAudience,
     type ResultChannel,
 } from '@/services/result-notification-templates';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /** i18n key prefix of one picker: the learner's own, or the parents' copy. */
 const keyPrefix = (channel: ResultChannel, audience: ResultAudience) =>
@@ -233,12 +233,11 @@ const RESULT_VARIABLES = [
 export default function ResultNotificationTemplatesCard() {
     const { t } = useTranslation('settingsResultNotification');
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('title')}</CardTitle>
-                <CardDescription>{t('description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-6">
+        <SectionCard
+            title={t('title')}
+            description={t('description')}
+            bodyClassName="flex flex-col gap-6"
+        >
                 <ResultTemplateChannel channel="EMAIL" />
                 <ResultWhatsAppChannel />
                 <div className="flex flex-col gap-4 border-t border-neutral-200 pt-4">
@@ -270,7 +269,6 @@ export default function ResultNotificationTemplatesCard() {
                         </code>
                     </span>
                 </div>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }

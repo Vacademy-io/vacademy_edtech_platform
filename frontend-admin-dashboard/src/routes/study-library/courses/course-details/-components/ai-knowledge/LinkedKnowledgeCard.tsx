@@ -7,14 +7,12 @@ import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
 import {
     ArrowsClockwise,
-    BookOpenText,
     LinkSimple,
     PencilSimple,
     Plus,
     Trash,
     WarningCircle,
 } from '@phosphor-icons/react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
     Form,
@@ -51,6 +49,7 @@ import {
     type CourseKbLinkRole,
     type CourseKbUseIn,
 } from '@/services/course-knowledge-links';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const NAMESPACE = 'courseAiKnowledge';
 
@@ -59,16 +58,16 @@ const MODES: CourseKbGroundingMode[] = ['STRICT', 'BLENDED'];
 const USE_IN: CourseKbUseIn[] = ['tutor', 'chatbot'];
 
 const PROVENANCE_TONE: Record<CourseKbLinkProvenance, string> = {
-    AI_COURSE_CREATOR: 'border-primary-200 bg-primary-50 text-primary-500',
-    ADMIN: 'border-neutral-200 bg-neutral-100 text-neutral-600',
+    AI_COURSE_CREATOR: 'border-primary-200 bg-primary-50 text-primary-700',
+    ADMIN: 'border-neutral-200 bg-neutral-100 text-neutral-700',
     LEGACY_TUTOR_SETTING: 'border-warning-200 bg-warning-50 text-warning-700',
 };
 
 const Chip = ({ className, children }: { className?: string; children: React.ReactNode }) => (
     <span
         className={cn(
-            'inline-flex items-center whitespace-nowrap rounded-md border px-2 py-0.5 text-caption font-medium',
-            className ?? 'border-neutral-200 bg-white text-neutral-600'
+            'inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-caption font-medium',
+            className ?? 'border-neutral-200 bg-white text-neutral-700'
         )}
     >
         {children}
@@ -137,10 +136,9 @@ export const LinkedKnowledgeCard = ({ packageId }: LinkedKnowledgeCardProps) => 
     };
 
     return (
-        <Card>
-            <CardHeader className="pb-2">
-                <CardTitle className="flex flex-wrap items-center gap-2 text-base">
-                    <BookOpenText className="size-5 text-primary-500" />
+        <SectionCard
+            title={
+                <>
                     {t('links.title')}
                     <MyButton
                         buttonType="secondary"
@@ -152,83 +150,82 @@ export const LinkedKnowledgeCard = ({ packageId }: LinkedKnowledgeCardProps) => 
                         <Plus className="size-4" />
                         {t('links.add')}
                     </MyButton>
-                </CardTitle>
-                <p className="text-body text-neutral-500">{t('links.subtitle')}</p>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-2">
-                {linksQuery.isLoading ? (
-                    <div className="flex flex-col gap-2" aria-busy="true">
-                        <Skeleton className="h-16 w-full rounded-md" />
-                        <Skeleton className="h-16 w-full rounded-md" />
-                    </div>
-                ) : linksQuery.isError ? (
-                    <div className="flex flex-wrap items-center gap-2 text-body text-danger-600">
-                        <WarningCircle className="size-4 shrink-0" />
-                        {courseKnowledgeErrorMessage(linksQuery.error) ?? t('links.errors.load')}
-                        <MyButton
-                            buttonType="text"
-                            scale="small"
-                            onClick={() => void linksQuery.refetch()}
-                        >
-                            <ArrowsClockwise className="size-4" />
-                            {t('errors.retry')}
-                        </MyButton>
-                    </div>
-                ) : links.length === 0 && !legacy ? (
-                    <p className="flex items-center gap-2 text-body text-neutral-500">
-                        <LinkSimple className="size-4 shrink-0 text-neutral-400" />
-                        {t('links.empty')}
-                    </p>
-                ) : (
-                    <ul className="flex flex-col gap-2">
-                        {links.map((link) => (
-                            <LinkRow
-                                key={link.id}
-                                entry={link}
-                                actions={
-                                    <>
-                                        <MyButton
-                                            buttonType="text"
-                                            scale="small"
-                                            onClick={() => setDialog({ kind: 'edit', link })}
-                                        >
-                                            <PencilSimple className="size-4" />
-                                            {t('links.edit')}
-                                        </MyButton>
-                                        <MyButton
-                                            buttonType="text"
-                                            scale="small"
-                                            className="text-danger-600"
-                                            onClick={() => setRemoveTarget(link)}
-                                        >
-                                            <Trash className="size-4" />
-                                            {t('links.remove')}
-                                        </MyButton>
-                                    </>
-                                }
-                            />
-                        ))}
-                        {legacy && (
-                            <LinkRow
-                                entry={legacy}
-                                note={t('links.legacyNote')}
-                                actions={
+                </>
+            }
+            description={t('links.subtitle')}
+            bodyClassName="flex flex-col gap-2"
+        >
+            {linksQuery.isLoading ? (
+                <div className="flex flex-col gap-2" aria-busy="true">
+                    <Skeleton className="h-16 w-full rounded-md" />
+                    <Skeleton className="h-16 w-full rounded-md" />
+                </div>
+            ) : linksQuery.isError ? (
+                <div className="flex flex-wrap items-center gap-2 text-body text-danger-600">
+                    <WarningCircle className="size-4 shrink-0" />
+                    {courseKnowledgeErrorMessage(linksQuery.error) ?? t('links.errors.load')}
+                    <MyButton
+                        buttonType="text"
+                        scale="small"
+                        onClick={() => void linksQuery.refetch()}
+                    >
+                        <ArrowsClockwise className="size-4" />
+                        {t('errors.retry')}
+                    </MyButton>
+                </div>
+            ) : links.length === 0 && !legacy ? (
+                <p className="flex items-center gap-2 text-body text-neutral-500">
+                    <LinkSimple className="size-4 shrink-0 text-neutral-400" />
+                    {t('links.empty')}
+                </p>
+            ) : (
+                <ul className="flex flex-col gap-2">
+                    {links.map((link) => (
+                        <LinkRow
+                            key={link.id}
+                            entry={link}
+                            actions={
+                                <>
                                     <MyButton
-                                        buttonType="secondary"
+                                        buttonType="text"
                                         scale="small"
-                                        onAsyncClick={() => keepLegacy(legacy)}
-                                        loadingText={t('links.keeping')}
+                                        onClick={() => setDialog({ kind: 'edit', link })}
                                     >
-                                        <LinkSimple className="size-4" />
-                                        {t('links.keep')}
+                                        <PencilSimple className="size-4" />
+                                        {t('links.edit')}
                                     </MyButton>
-                                }
-                            />
-                        )}
-                    </ul>
-                )}
-            </CardContent>
-
+                                    <MyButton
+                                        buttonType="text"
+                                        scale="small"
+                                        className="text-danger-600"
+                                        onClick={() => setRemoveTarget(link)}
+                                    >
+                                        <Trash className="size-4" />
+                                        {t('links.remove')}
+                                    </MyButton>
+                                </>
+                            }
+                        />
+                    ))}
+                    {legacy && (
+                        <LinkRow
+                            entry={legacy}
+                            note={t('links.legacyNote')}
+                            actions={
+                                <MyButton
+                                    buttonType="secondary"
+                                    scale="small"
+                                    onAsyncClick={() => keepLegacy(legacy)}
+                                    loadingText={t('links.keeping')}
+                                >
+                                    <LinkSimple className="size-4" />
+                                    {t('links.keep')}
+                                </MyButton>
+                            }
+                        />
+                    )}
+                </ul>
+            )}
             {dialog && (
                 <LinkDialog
                     packageId={packageId}
@@ -237,13 +234,12 @@ export const LinkedKnowledgeCard = ({ packageId }: LinkedKnowledgeCardProps) => 
                     onClose={() => setDialog(null)}
                 />
             )}
-
             <RemoveLinkDialog
                 packageId={packageId}
                 link={removeTarget}
                 onClose={() => setRemoveTarget(null)}
             />
-        </Card>
+        </SectionCard>
     );
 };
 

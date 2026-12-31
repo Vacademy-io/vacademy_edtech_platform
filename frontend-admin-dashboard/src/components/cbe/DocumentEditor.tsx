@@ -63,7 +63,7 @@ function DocToolbar({ editor }: { editor: Editor }) {
       </ToolButton>
       <ToolDivider />
       <ToolButton label={tools.bold} active={editor.isActive("bold")} onClick={() => chain().toggleBold().run()}>
-        <TextB size={16} weight="bold" />
+        <TextB size={16} />
       </ToolButton>
       <ToolButton label={tools.italic} active={editor.isActive("italic")} onClick={() => chain().toggleItalic().run()}>
         <TextItalic size={16} />

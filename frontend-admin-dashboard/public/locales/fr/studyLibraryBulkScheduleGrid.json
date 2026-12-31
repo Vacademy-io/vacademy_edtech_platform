@@ -70,7 +70,7 @@
         "feedbackCompulsoryLabel": "Rendre l'avis obligatoire",
         "feedbackCompulsoryDescription": "Les apprenants ne peuvent pas ignorer le formulaire — toutes les questions obligatoires doivent recevoir une réponse.",
         "questionsLabel": "Questions",
-        "ratingSuffix": "⭐ note",
+        "ratingSuffix": "note",
         "textSuffix": "texte",
         "required": "Obligatoire",
         "optional": "Facultatif",

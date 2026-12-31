@@ -8,18 +8,18 @@
         "preview": "Aperçu et confirmation"
     },
     "footer": {
-        "back": "← Retour",
+        "back": "Retour",
         "cancel": "Annuler",
         "linkingGuardians": "Association des tuteurs…",
         "loading": "Chargement…",
-        "previewButton": "Aperçu →",
-        "next": "Suivant →",
+        "previewButton": "Aperçu",
+        "next": "Suivant",
         "enrolling": "Inscription en cours…",
-        "confirmEnrollment": "✓ Confirmer l'inscription"
+        "confirmEnrollment": "Confirmer l'inscription"
     },
     "toasts": {
         "previewFailed": "Échec de la génération de l'aperçu. Veuillez réessayer.",
-        "enrollmentComplete": "Inscription terminée ! ✅ {{successful}} inscrit(s), ⏭ {{skipped}} ignoré(s), ❌ {{failed}} échoué(s).",
+        "enrollmentComplete": "Inscription terminée! {{successful}} inscrit(s), {{skipped}} ignoré(s), {{failed}} échoué(s).",
         "enrollmentFailed": "Échec de l'inscription. Veuillez réessayer.",
         "guardianLinkFailed": "Échec de l'association du tuteur pour {{name}} : {{message}}",
         "notEnrolled": "Non inscrit — {{details}}"

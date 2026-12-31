@@ -11,18 +11,6 @@
         "failed": "Ошибка",
         "inProgress": "В процессе"
     },
-    "friendlyHeading": {
-        "vsmartUpload": "Ваши экзаменационные работы",
-        "vsmartExtract": "Ваши извлечения",
-        "vsmartImage": "Ваши извлечения",
-        "vsmartAudio": "Ваши работы по аудио",
-        "vsmartTopics": "Ваши работы по темам",
-        "vsmartChat": "Ваши чаты",
-        "vsmartOrganizer": "Ваши отсортированные наборы",
-        "vsmartSorter": "Ваши отсортированные наборы",
-        "vsmartLecturer": "Ваши планы уроков",
-        "vsmartFeedback": "Ваши разборы лекций"
-    },
     "relativeTime": {
         "justNow": "только что",
         "minutesAgo_one": "{{count}} мин назад",
@@ -40,5 +28,17 @@
     },
     "taskDisplayName": {
         "untitledDraft": "Черновик без названия"
+    },
+    "taskListTitle": {
+        "upload": "Ваши работы с вопросами",
+        "extract": "Работы, прочитанные ИИ",
+        "image": "Ваши фото",
+        "audio": "Ваши записи",
+        "prompt": "Ваши темы",
+        "chat": "Ваши чаты",
+        "organizer": "Работы, из которых вы выбирали вопросы",
+        "sorter": "Работы, разложенные по темам",
+        "lecture": "Ваши планы лекций",
+        "feedback": "Ваши разборы лекций"
     }
 }

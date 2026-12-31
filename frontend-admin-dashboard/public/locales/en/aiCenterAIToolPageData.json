@@ -21,7 +21,9 @@
                 {
                     "stepHeading": "Customize the Output",
                     "stepSubHeading": "After selecting the content source, specify the following details:",
-                    "steps": ["Generate a set of questions by adding topics"]
+                    "steps": [
+                        "Generate a set of questions by adding topics"
+                    ]
                 },
                 {
                     "stepHeading": "Click Generate",
@@ -52,7 +54,10 @@
             "instructions": [
                 {
                     "stepHeading": "Upload Your Audio File",
-                    "steps": ["Click on Upload File", "Supported formats: WAV, FLAC, MP3, AAC, M4A"]
+                    "steps": [
+                        "Click on Upload File",
+                        "Supported formats: WAV, FLAC, MP3, AAC, M4A"
+                    ]
                 },
                 {
                     "stepHeading": "Set Your Preferences",
@@ -141,12 +146,15 @@
         },
         "chat": {
             "heading": "Vsmart Chat",
-            "instructionsHeading": "How to Use Vsmart Upload",
-            "instructionsSubHeading": "This tool allows you to upload educational files — like PDF, DOC, or PPT — and automatically generates questions from the content. Then, with a built-in chat interface, you can customize those questions using simple prompts.",
+            "instructionsHeading": "How to Use Vsmart Chat",
+            "instructionsSubHeading": "Upload an educational file such as a PDF, DOC or PPT, and questions are generated from its content. You can then change those questions in a chat, using simple prompts.",
             "instructions": [
                 {
                     "stepHeading": "Upload Your File",
-                    "steps": ["Click on upload file", "Supported formats: pdf, doc, docx, ppt, pptx"]
+                    "steps": [
+                        "Click on upload file",
+                        "Supported formats: pdf, doc, docx, ppt, pptx"
+                    ]
                 },
                 {
                     "stepHeading": "Let AI Generate Questions",
@@ -178,11 +186,14 @@
         "question": {
             "heading": "Vsmart Extract",
             "instructionsHeading": "How to Use Vsmart Extract",
-            "instructionsSubHeading": "This tool reads your uploaded content and automatically pulls out relevant questions — perfect for reusing material from notes, textbooks, or presentations.",
+            "instructionsSubHeading": "Reads the file you upload and pulls out the questions in it. Useful for reusing material from notes, textbooks or presentations.",
             "instructions": [
                 {
                     "stepHeading": "Upload Your File",
-                    "steps": ["Click on upload file", "Supported formats: pdf, doc, docx, ppt, pptx"]
+                    "steps": [
+                        "Click on upload file",
+                        "Supported formats: pdf, doc, docx, ppt, pptx"
+                    ]
                 },
                 {
                     "stepHeading": "Let the AI Do the Work",
@@ -216,11 +227,14 @@
         "image": {
             "heading": "Vsmart Image",
             "instructionsHeading": "How to Use Vsmart Image",
-            "instructionsSubHeading": "This tool lets you upload an image of content — handwritten notes, printed pages, textbook snapshots — and automatically extracts relevant questions from it.",
+            "instructionsSubHeading": "Upload a picture of handwritten notes, a printed page or a textbook, and the questions in it are pulled out for you.",
             "instructions": [
                 {
                     "stepHeading": "Upload Your Image",
-                    "steps": ["Click on Upload", "Supported formats: jpg, jpeg, png"]
+                    "steps": [
+                        "Click on Upload",
+                        "Supported formats: jpg, jpeg, png"
+                    ]
                 },
                 {
                     "stepHeading": "Let the AI Process It",
@@ -254,11 +268,14 @@
         "sortSplitPdf": {
             "heading": "Vsmart Organizer",
             "instructionsHeading": "How to Use Vsmart Organizer",
-            "instructionsSubHeading": "Upload a PDF, PPT, or DOC file to automatically generate and group questions by topic — perfect for chapter-wise tests or syllabus-aligned assessments.",
+            "instructionsSubHeading": "Upload a PDF, PPT or DOC file to get questions grouped by topic. Useful for chapter-wise tests and tests that follow the syllabus.",
             "instructions": [
                 {
                     "stepHeading": "Upload Your File",
-                    "steps": ["Click on Upload File", "Supported formats: pdf, doc, docx, ppt, pptx"]
+                    "steps": [
+                        "Click on Upload File",
+                        "Supported formats: pdf, doc, docx, ppt, pptx"
+                    ]
                 },
                 {
                     "stepHeading": "Let the AI Organize It",
@@ -291,11 +308,14 @@
         "sortTopicsPdf": {
             "heading": "Vsmart Sorter",
             "instructionsHeading": "How to Use Vsmart Sorter",
-            "instructionsSubHeading": "Organize your question paper with precision — sort by topics and define the exact order using simple prompts.",
+            "instructionsSubHeading": "Sort your question paper by topic and set the exact order, using simple prompts.",
             "instructions": [
                 {
                     "stepHeading": "Upload Your File",
-                    "steps": ["Click on Upload File", "Supported formats: pdf, doc, docx, ppt, pptx"]
+                    "steps": [
+                        "Click on Upload File",
+                        "Supported formats: pdf, doc, docx, ppt, pptx"
+                    ]
                 },
                 {
                     "stepHeading": "AI Generates & Sorts Questions",
@@ -328,8 +348,8 @@
         },
         "planLecture": {
             "heading": "Vsmart Lecturer",
-            "instructionsHeading": "How to Use Vsmart Sorter",
-            "instructionsSubHeading": "This tool helps you generate a complete lecture plan tailored to your teaching style, topics, language, and timeframe — including optional in-between questions and end-of-lecture assignments.",
+            "instructionsHeading": "How to Use Vsmart Lecturer",
+            "instructionsSubHeading": "Get a full plan for your lecture: topics, language and timing, with questions in between and homework at the end if you want them.",
             "instructions": [
                 {
                     "stepHeading": "Click Plan Lecture",
@@ -364,11 +384,14 @@
         "evaluateLecture": {
             "heading": "Vsmart Feedback",
             "instructionsHeading": "How to Use Vsmart Feedback",
-            "instructionsSubHeading": "This tool helps you upload an audio file of your lecture and automatically generates a detailed evaluation report — highlighting strengths, areas of improvement, and a performance score across multiple criteria.",
+            "instructionsSubHeading": "Upload an audio recording of your lecture and get a detailed evaluation report: strengths, areas to improve and a score on several criteria.",
             "instructions": [
                 {
                     "stepHeading": "Upload Your File",
-                    "steps": ["Click on Upload File", "Supported formats: WAV, FLAC, MP3, AAC, M4A"]
+                    "steps": [
+                        "Click on Upload File",
+                        "Supported formats: WAV, FLAC, MP3, AAC, M4A"
+                    ]
                 },
                 {
                     "stepHeading": "Let the AI Evaluate It",

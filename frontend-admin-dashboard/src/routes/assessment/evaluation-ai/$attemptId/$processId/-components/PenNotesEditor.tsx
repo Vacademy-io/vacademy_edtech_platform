@@ -132,7 +132,7 @@ export const PenNotesEditor = ({
                             >
                                 <div className="flex flex-wrap items-start justify-between gap-2">
                                     <div className="min-w-0 flex-1">
-                                        <p className="text-caption font-semibold uppercase text-neutral-500">
+                                        <p className="text-caption font-medium text-neutral-500">
                                             {label}
                                             {removed && ` · ${t('notes.removed')}`}
                                         </p>
@@ -166,7 +166,7 @@ export const PenNotesEditor = ({
                                                     )
                                                 }
                                             >
-                                                <PencilSimple size={14} className="mr-1" />
+                                                <PencilSimple size={14} />
                                                 {editing ? t('notes.undo') : t('notes.edit')}
                                             </MyButton>
                                         )}
@@ -185,9 +185,9 @@ export const PenNotesEditor = ({
                                             }
                                         >
                                             {removed ? (
-                                                <ArrowCounterClockwise size={14} className="mr-1" />
+                                                <ArrowCounterClockwise size={14} />
                                             ) : (
-                                                <Trash size={14} className="mr-1" />
+                                                <Trash size={14} />
                                             )}
                                             {removed ? t('notes.undo') : t('notes.remove')}
                                         </MyButton>

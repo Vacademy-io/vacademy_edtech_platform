@@ -27,6 +27,7 @@ import { useInstituteDashboardCounts } from '@/routes/dashboard/-hooks/useDashbo
 import { fetchInventoryStats } from '@/routes/manage-inventory/-services/inventory-service';
 import { getSubOrgsWithDetails } from '@/routes/manage-custom-teams/-services/custom-team-services';
 import { formatNumber, formatPercent } from '@/routes/dashboard/-utils/crm-dashboard';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/manage-institute/overview/')({
     component: InstituteOverviewPage,
@@ -44,7 +45,7 @@ function InstituteOverviewPage() {
     const ti = (key: string, opts?: Record<string, unknown>) => t(key, { ...terms, ...opts });
     const { setNavHeading } = useNavHeadingStore();
     useEffect(() => {
-        setNavHeading(<h1 className="font-medium">{t('institute.title')}</h1>);
+        setNavHeading(t('institute.title'));
     }, [setNavHeading, t]);
 
     const instituteId = getCurrentInstituteId();
@@ -122,14 +123,7 @@ function InstituteOverviewPage() {
     return (
         <LayoutContainer>
             <div className="flex flex-col gap-5">
-                <div>
-                    <h1 className="font-semibold text-neutral-900">
-                        <span className="text-h2">{ti('institute.title')}</span>
-                    </h1>
-                    <p className="text-neutral-500">
-                        <span className="text-body">{ti('institute.subtitle')}</span>
-                    </p>
-                </div>
+                <PageHeader title={ti('institute.title')} description={ti('institute.subtitle')} />
                 {!isAdmin ? (
                     <EmptyChart text={ti('institute.adminOnly')} className="h-32" />
                 ) : (
@@ -188,21 +182,15 @@ function InstituteOverviewPage() {
                             ]}
                         />
                         <InsightStrip insights={insights} />
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+                        <div className="flex flex-wrap gap-2">
                             {links.map(([key, I, href]) => (
                                 <CrmLink
                                     key={key}
                                     href={href}
-                                    className="flex items-center gap-2 rounded-xl border border-neutral-200 bg-white p-3 transition-shadow hover:border-primary-300 hover:shadow-md"
+                                    className="inline-flex h-9 items-center gap-2 rounded-lg border border-neutral-200 bg-card px-3 text-body font-medium text-neutral-800 hover:border-neutral-300 hover:bg-neutral-50"
                                 >
-                                    <span className="flex size-8 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                                        <I size={16} weight="duotone" />
-                                    </span>
-                                    <span className="font-medium text-neutral-800">
-                                        <span className="text-caption">
-                                            {ti(`institute.links.${key}`)}
-                                        </span>
-                                    </span>
+                                    <I size={16} className="text-neutral-600" />
+                                    {ti(`institute.links.${key}`)}
                                 </CrmLink>
                             ))}
                         </div>

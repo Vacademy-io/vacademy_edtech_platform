@@ -28,20 +28,13 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import {
     ArrowsClockwise,
-    ArrowBendUpRight,
     DownloadSimple,
     Info,
     PhoneIncoming,
     PhoneOutgoing,
-    Robot,
-    Sparkle,
-    User,
-    WarningCircle,
-    Waveform,
-    WhatsappLogo,
-    ClockCounterClockwise,
-    ChatsCircle,
+    Play,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { MyButton } from '@/components/design-system/button';
@@ -50,13 +43,6 @@ import { MyPagination } from '@/components/design-system/pagination';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { isAdminForInstitute } from '@/lib/auth/roleUtils';
 import { CallIntelligencePanel, useCallIntelligenceEnabled } from '@/components/shared/leads';
@@ -120,6 +106,13 @@ import { useLeadCounsellorOptions } from '@/hooks/use-lead-counsellor-options';
 import { BulkAssignCounsellorDialog } from '@/components/shared/leads/bulk-assign-counsellor-dialog';
 import { MigrateLeadsDialog } from '@/components/shared/leads/migrate-leads-dialog';
 import { useDataPrivacy } from '@/lib/privacy/data-privacy';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { FilterSelect } from '@/components/design-system/filter-select';
+import { Segmented } from '@/components/design-system/segmented';
+import { StatusPill, type StatusTone } from '@/components/design-system/status-chips';
+import { formatDateTime, formatNumber, formatPercent } from '@/lib/formatters';
 
 /** Scope passed in by the page (date window + RBAC narrowing), same shape the Reports tabs used. */
 export interface CallLogTabProps {
@@ -135,6 +128,8 @@ export interface CallLogTabProps {
 
 const PAGE_SIZE = 25;
 const ALL = '__ALL__';
+/** "All" is '' for the shared filter button. */
+const orNone = (value: string) => (value === ALL ? '' : value);
 
 /**
  * Provider vocabulary — every value `telephony_call_log.provider_type` can hold
@@ -190,10 +185,11 @@ function providerOptionsFor(t: TFunction, callType: string) {
 // ── Formatting ─────────────────────────────────────────────────────────────
 
 function fmtNumber(n: number | null | undefined): string {
-    return n == null || Number.isNaN(n) ? '—' : n.toLocaleString();
+    return n == null || Number.isNaN(n) ? '—' : formatNumber(n);
 }
+/** The API sends 45.3 for 45.3%. */
 function fmtPct(p: number | null | undefined): string {
-    return p == null || Number.isNaN(p) ? '—' : `${p.toFixed(1)}%`;
+    return p == null || Number.isNaN(p) ? '—' : formatPercent(p / 100);
 }
 function fmtTalkHm(seconds: number | null | undefined): string {
     if (seconds == null || Number.isNaN(seconds)) return '—';
@@ -211,25 +207,17 @@ function fmtDuration(s: number | null): string {
 function fmtDateTime(v: number | string | null): string {
     const ms = toMillis(v);
     if (ms == null) return '—';
-    return new Date(ms).toLocaleString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
+    return formatDateTime(ms, { year: undefined });
 }
 
-const STATUS_TONE: Record<string, string> = {
-    COMPLETED: 'bg-success-50 text-success-700',
-    NO_ANSWER: 'bg-warning-50 text-warning-700',
-    BUSY: 'bg-warning-50 text-warning-700',
-    FAILED: 'bg-danger-50 text-danger-600',
-    CANCELLED: 'bg-neutral-100 text-neutral-600',
-    IN_PROGRESS: 'bg-info-50 text-info-700',
-    COUNSELLOR_RINGING: 'bg-info-50 text-info-700',
-    COUNSELLOR_ANSWERED: 'bg-info-50 text-info-700',
-    QUEUED: 'bg-neutral-100 text-neutral-600',
-    INITIATED: 'bg-neutral-100 text-neutral-600',
+const STATUS_TONE: Record<string, StatusTone> = {
+    COMPLETED: 'success',
+    NO_ANSWER: 'warning',
+    BUSY: 'warning',
+    FAILED: 'danger',
+    IN_PROGRESS: 'info',
+    COUNSELLOR_RINGING: 'info',
+    COUNSELLOR_ANSWERED: 'info',
 };
 
 /**
@@ -583,84 +571,154 @@ export default function CallLogTab({
         >
             <div className="flex w-full min-w-0 flex-col gap-6">
                 {/* 1 — KPI strip */}
-                <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-                    <KpiStat
+                <StatStrip columns={5}>
+                    <Stat
                         label={t('kpi.totalCalls')}
                         value={fmtNumber(metrics?.total_calls)}
-                        tone="primary"
                         loading={metricsQuery.isLoading}
                     />
-                    <KpiStat
+                    <Stat
                         label={t('kpi.connected')}
                         value={fmtNumber(metrics?.connected_calls)}
-                        sub={fmtPct(metrics?.connect_rate)}
-                        tone="success"
+                        hint={fmtPct(metrics?.connect_rate)}
                         loading={metricsQuery.isLoading}
                     />
-                    <KpiStat
+                    <Stat
                         label={t('kpi.talkTime')}
                         value={fmtTalkHm(metrics?.total_talk_seconds)}
-                        sub={t('kpi.talkTimeUnit')}
-                        tone="warning"
+                        hint={t('kpi.talkTimeUnit')}
                         loading={metricsQuery.isLoading}
                     />
-                    <KpiStat
+                    <Stat
                         label={t('kpi.uniqueLeads')}
                         value={fmtNumber(metrics?.unique_leads)}
-                        tone="info"
                         loading={metricsQuery.isLoading}
                     />
-                    <KpiStat
+                    <Stat
                         label={t('kpi.aiVsHuman')}
                         value={`${fmtNumber(metrics?.ai_calls)} / ${fmtNumber(metrics?.human_calls)}`}
-                        sub={t('kpi.aiVsHumanUnit')}
-                        tone="default"
+                        hint={t('kpi.aiVsHumanUnit')}
                         loading={metricsQuery.isLoading}
                     />
-                </div>
+                </StatStrip>
 
-                {/* 2 — Worklist chips + filter bar */}
-                <section className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
+                {/* 2 — Which calls: the worklist, then the filters, then what came of them */}
+                <div className="flex flex-col gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <Segmented
+                            value={chip}
+                            onChange={setChip}
+                            options={[
+                                { value: 'NONE', label: t('chips.allCalls') },
+                                {
+                                    value: 'MISSED',
+                                    label: t('chips.missedInbound'),
+                                    count: metrics?.missed_inbound_due || null,
+                                },
+                                {
+                                    value: 'CALLBACKS',
+                                    label: t('chips.callbacksDue'),
+                                    count: metrics?.callbacks_due || null,
+                                },
+                            ]}
+                        />
+                        <ExportButton scope={scope} filters={filters} disabled={rows.length === 0} />
+                    </div>
                     <div className="flex flex-wrap items-center gap-2">
-                        <ChipToggle
-                            active={chip === 'NONE'}
-                            onClick={() => setChip('NONE')}
-                            label={t('chips.allCalls')}
+                        <Input
+                            value={leadName}
+                            onChange={(e) => setLeadName(e.target.value)}
+                            placeholder={t('filters.leadNamePlaceholder')}
+                            aria-label={t('filters.leadName')}
+                            className="w-full sm:w-56"
                         />
-                        <ChipToggle
-                            active={chip === 'MISSED'}
-                            onClick={() => setChip(chip === 'MISSED' ? 'NONE' : 'MISSED')}
-                            label={t('chips.missedInbound')}
-                            count={metrics?.missed_inbound_due}
-                            tone="danger"
+                        <Input
+                            value={toNumber}
+                            onChange={(e) => setToNumber(e.target.value)}
+                            placeholder={t('filters.numberPlaceholder')}
+                            aria-label={t('filters.number')}
+                            className="w-full sm:w-40"
                         />
-                        <ChipToggle
-                            active={chip === 'CALLBACKS'}
-                            onClick={() => setChip(chip === 'CALLBACKS' ? 'NONE' : 'CALLBACKS')}
-                            label={t('chips.callbacksDue')}
-                            count={metrics?.callbacks_due}
-                            tone="warning"
+                        <FilterSelect
+                            label={t('filters.direction')}
+                            allLabel={t('filters.all')}
+                            value={orNone(direction)}
+                            onChange={(v) => setDirection(v || ALL)}
+                            options={[
+                                { value: 'OUTBOUND', label: t('filters.directionOutbound') },
+                                { value: 'INBOUND', label: t('filters.directionInbound') },
+                            ]}
                         />
-                        <div className="ml-auto flex items-center gap-2">
-                            <ExportButton
-                                scope={scope}
-                                filters={filters}
-                                disabled={rows.length === 0}
-                            />
-                        </div>
+                        <FilterSelect
+                            label={t('filters.type')}
+                            allLabel={t('filters.all')}
+                            value={orNone(callType)}
+                            onChange={(picked) => {
+                                const v = picked || ALL;
+                                setCallType(v);
+                                // A provider from the other group can no longer match
+                                // anything — drop it rather than leave a filter that
+                                // silently returns an empty list.
+                                if (
+                                    providerType !== ALL &&
+                                    !providerOptionsFor(t, v).some((o) => o.value === providerType)
+                                ) {
+                                    setProviderType(ALL);
+                                }
+                            }}
+                            options={[
+                                { value: 'HUMAN', label: t('filters.typeHuman') },
+                                { value: 'AI', label: t('filters.typeAi') },
+                            ]}
+                        />
+                        <FilterSelect
+                            label={t('filters.provider')}
+                            allLabel={t('filters.all')}
+                            value={orNone(providerType)}
+                            onChange={(v) => setProviderType(v || ALL)}
+                            options={providerOptionsFor(t, callType).map((o) => ({
+                                value: o.value,
+                                label: o.label,
+                            }))}
+                        />
+                        <FilterSelect
+                            label={t('filters.status')}
+                            allLabel={t('filters.all')}
+                            value={orNone(status)}
+                            onChange={(v) => setStatus(v || ALL)}
+                            options={TELEPHONY_CALL_STATUSES.map((value) => ({
+                                value,
+                                label: humanizeCallStatus(value),
+                            }))}
+                        />
+                        <MultiSelectFilter
+                            label={t('filters.disposition')}
+                            selected={dispositionKeys}
+                            onChange={setDispositionKeys}
+                            options={dispositionOptions.map((d) => ({
+                                value: d.disposition_key,
+                                label: d.label,
+                            }))}
+                            placeholder={t('filters.searchPlaceholder', {
+                                label: t('filters.disposition').toLowerCase(),
+                            })}
+                            showSelectedLabel
+                        />
                     </div>
 
-                    {/* Disposition strip — every outcome in this window, click to filter */}
+                    {/* Every outcome in this window; click one to see only those calls */}
                     {(dispositionCountsQuery.data?.length ?? 0) > 0 && (
                         <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="me-1 text-xs font-medium uppercase tracking-wide text-neutral-500">
+                            <span className="me-1 text-caption text-neutral-600">
                                 {t('dispositionStrip.label')}
                             </span>
                             {(dispositionCountsQuery.data ?? []).map((d) => (
                                 <DispositionChip
                                     key={d.key || '__none__'}
                                     item={d}
-                                    active={dispositionKeys.length === 1 && dispositionKeys[0] === d.key}
+                                    active={
+                                        dispositionKeys.length === 1 && dispositionKeys[0] === d.key
+                                    }
                                     onClick={() => toggleDispositionChip(d.key)}
                                     notSetLabel={t('dispositionStrip.notSet')}
                                 />
@@ -676,91 +734,18 @@ export default function CallLogTab({
                             )}
                         </div>
                     )}
+                </div>
 
-                    <div className="flex flex-wrap items-end gap-3">
-                        <FilterText
-                            label={t('filters.leadName')}
-                            value={leadName}
-                            onChange={setLeadName}
-                            placeholder={t('filters.leadNamePlaceholder')}
-                        />
-                        <FilterText
-                            label={t('filters.number')}
-                            value={toNumber}
-                            onChange={setToNumber}
-                            placeholder={t('filters.numberPlaceholder')}
-                        />
-                        <FilterSelect
-                            label={t('filters.direction')}
-                            value={direction}
-                            onChange={setDirection}
-                            options={[
-                                { value: 'OUTBOUND', label: t('filters.directionOutbound') },
-                                { value: 'INBOUND', label: t('filters.directionInbound') },
-                            ]}
-                        />
-                        <FilterSelect
-                            label={t('filters.type')}
-                            value={callType}
-                            onChange={(v) => {
-                                setCallType(v);
-                                // A provider from the other group can no longer match
-                                // anything — drop it rather than leave a filter that
-                                // silently returns an empty list.
-                                if (
-                                    providerType !== ALL &&
-                                    !providerOptionsFor(t, v).some((p) => p.value === providerType)
-                                ) {
-                                    setProviderType(ALL);
-                                }
-                            }}
-                            options={[
-                                { value: 'HUMAN', label: t('filters.typeHuman') },
-                                { value: 'AI', label: t('filters.typeAi') },
-                            ]}
-                        />
-                        <FilterSelect
-                            label={t('filters.provider')}
-                            value={providerType}
-                            onChange={setProviderType}
-                            options={providerOptionsFor(t, callType).map((p) => ({
-                                value: p.value,
-                                label: p.label,
-                            }))}
-                        />
-                        <FilterSelect
-                            label={t('filters.status')}
-                            value={status}
-                            onChange={setStatus}
-                            options={TELEPHONY_CALL_STATUSES.map((s) => ({
-                                value: s,
-                                label: humanizeCallStatus(s),
-                            }))}
-                        />
-                        <FilterMultiSelect
-                            label={t('filters.disposition')}
-                            selected={dispositionKeys}
-                            onChange={setDispositionKeys}
-                            options={dispositionOptions.map((d) => ({
-                                value: d.disposition_key,
-                                label: d.label,
-                            }))}
-                        />
-                    </div>
-                </section>
-
-                {/* 3 — Call table */}
-                <section className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
-                    <div className="flex items-center justify-between">
-                        <h2 className="text-base font-semibold text-neutral-900">
-                            {t('table.heading')}
-                            {data && (
-                                <span className="ml-2 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-600">
-                                    {fmtNumber(data.total_elements)}
-                                </span>
-                            )}
-                        </h2>
-                    </div>
+                {/* 3 — The calls */}
+                <div className="flex flex-col gap-3">
+                    {data && selected.size === 0 && (
+                        <p className="text-body tabular-nums text-neutral-600">
+                            {t('count', {
+                                count: data.total_elements,
+                                formatted: fmtNumber(data.total_elements),
+                            })}
+                        </p>
+                    )}
 
                     {/* Bulk bar — appears once a row is ticked */}
                     {selected.size > 0 && (
@@ -809,7 +794,7 @@ export default function CallLogTab({
                                 onClick={() => analyzeMutation.mutate()}
                                 disabled={analyzeMutation.isPending}
                             >
-                                <Sparkle size={14} weight="fill" className="me-1" />
+                                <AiMark size={14} />
                                 {t('bulk.reanalyze')}
                             </MyButton>
                         </div>
@@ -823,11 +808,11 @@ export default function CallLogTab({
                         <EmptyBlock message={t('table.empty')} />
                     ) : (
                         <>
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-sm">
-                                    <thead>
-                                        <tr className="border-b border-neutral-200 text-left text-xs uppercase tracking-wide text-neutral-500">
-                                            <th className="w-8 py-2 pe-2">
+                            <div className="overflow-hidden rounded-xl border border-neutral-200">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow className="hover:bg-transparent">
+                                            <TableHead className="w-8 ps-4">
                                                 <Checkbox
                                                     checked={allOnPageSelected}
                                                     onCheckedChange={(c) =>
@@ -839,69 +824,59 @@ export default function CallLogTab({
                                                     }
                                                     aria-label={t('bulk.selectPage')}
                                                 />
-                                            </th>
-                                            <th className="py-2 pe-3">{t('table.columns.time')}</th>
-                                            <th className="py-2 pe-3">{t('table.columns.lead')}</th>
-                                            <th className="py-2 pe-3">{t('table.columns.leadStatus')}</th>
-                                            <th className="py-2 pe-3">{t('table.columns.direction')}</th>
-                                            <th className="py-2 pe-3">{t('table.columns.type')}</th>
-                                            <th className="py-2 pe-3">{t('table.columns.status')}</th>
+                                            </TableHead>
+                                            <TableHead>{t('table.columns.time')}</TableHead>
+                                            <TableHead>{t('table.columns.lead')}</TableHead>
+                                            <TableHead>{t('table.columns.leadStatus')}</TableHead>
+                                            <TableHead>{t('table.columns.call')}</TableHead>
+                                            <TableHead>{t('table.columns.status')}</TableHead>
                                             {canSeeCallHealth && (
-                                                <th
-                                                    className="py-2 pr-3"
-                                                    title={t('table.columns.healthTooltip')}
-                                                >
+                                                <TableHead title={t('table.columns.healthTooltip')}>
                                                     {t('table.columns.health')}
-                                                </th>
+                                                </TableHead>
                                             )}
-                                            <th className="py-2 pe-3 text-end">
+                                            <TableHead className="text-end">
                                                 {t('table.columns.duration')}
-                                            </th>
-                                            <th className="py-2 pe-3">
+                                            </TableHead>
+                                            <TableHead>
                                                 {t('table.columns.counsellor')}
-                                            </th>
-                                            <th className="py-2 pe-3">
+                                            </TableHead>
+                                            <TableHead>
                                                 {t('table.columns.disposition')}
-                                            </th>
-                                            <th className="py-2 pe-3" title={t('table.columns.scoresTooltip')}>
+                                            </TableHead>
+                                            <TableHead title={t('table.columns.scoresTooltip')}>
                                                 {t('table.columns.scores')}
-                                            </th>
-                                            <th className="min-w-64 py-2 pe-3">
+                                            </TableHead>
+                                            <TableHead className="min-w-64">
                                                 {t('table.columns.update')}
-                                            </th>
-                                            <th className="py-2 pe-3" title={t('table.columns.actionsTooltip')}>
+                                            </TableHead>
+                                            <TableHead title={t('table.columns.actionsTooltip')}>
                                                 {t('table.columns.actions')}
-                                            </th>
-                                            <th className="py-2 pe-3">
+                                            </TableHead>
+                                            <TableHead>
                                                 {t('table.columns.recording')}
-                                            </th>
+                                            </TableHead>
                                             {intelEnabled && (
-                                                <th className="py-2 pe-3">
+                                                <TableHead>
                                                     {t('table.columns.ai')}
-                                                </th>
+                                                </TableHead>
                                             )}
-                                        </tr>
-                                    </thead>
-                                    <tbody>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
                                         {rows.map((r) => (
-                                            <tr
-                                                key={r.id}
-                                                className={cn(
-                                                    'border-b border-neutral-100 last:border-0 hover:bg-neutral-50',
-                                                    selected.has(r.id) && 'bg-primary-50/40'
-                                                )}
-                                            >
-                                                <td className="py-2.5 pe-2 align-top">
+                                            <TableRow key={r.id} data-state={selected.has(r.id) ? 'selected' : undefined}>
+                                                <TableCell className="ps-4">
                                                     <Checkbox
                                                         checked={selected.has(r.id)}
                                                         onCheckedChange={() => toggleRow(r.id)}
                                                         aria-label={t('bulk.selectRow')}
                                                     />
-                                                </td>
-                                                <td className="whitespace-nowrap py-2.5 pr-3 text-neutral-600">
+                                                </TableCell>
+                                                <TableCell className="whitespace-nowrap text-neutral-600">
                                                     {fmtDateTime(r.start_time ?? r.created_at)}
-                                                </td>
-                                                <td className="py-2.5 pr-3">
+                                                </TableCell>
+                                                <TableCell>
                                                     <div className="flex flex-col">
                                                         {/* callRowLeadUserId, not `r.user_id`: unlinked
                                                         calls store the literal 'UNKNOWN', which is
@@ -911,7 +886,7 @@ export default function CallLogTab({
                                                             <button
                                                                 type="button"
                                                                 onClick={() => void openLead(r)}
-                                                                className="w-fit text-left font-medium text-primary-600 hover:underline"
+                                                                className="w-fit text-start font-medium text-neutral-900 hover:text-primary-600 hover:underline"
                                                                 title={t('table.openLeadProfile')}
                                                             >
                                                                 {r.lead_name || t('table.viewLead')}
@@ -921,20 +896,20 @@ export default function CallLogTab({
                                                                 {r.lead_name || '—'}
                                                             </span>
                                                         )}
-                                                        <span className="text-xs text-neutral-500">
+                                                        <span className="text-caption tabular-nums text-neutral-600">
                                                             {r.lead_number || '—'}
                                                         </span>
                                                         {r.ivr_selection && (
                                                             <span
-                                                                className="mt-1 inline-flex w-fit items-center rounded-sm bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-700"
-                                                                title={t('table.ivrOptionChosen')}
-                                                            >
+                                                            className="text-caption text-neutral-600"
+ title={t('table.ivrOptionChosen')}
+>
                                                                 {r.ivr_selection}
                                                             </span>
                                                         )}
                                                     </div>
-                                                </td>
-                                                <td className="py-2.5 pr-3">
+                                                </TableCell>
+                                                <TableCell>
                                                     {r.response_id ? (
                                                         <LeadStatusSelect
                                                             responseId={r.response_id}
@@ -946,48 +921,45 @@ export default function CallLogTab({
                                                     ) : (
                                                         <span className="text-xs text-neutral-400">—</span>
                                                     )}
-                                                </td>
-                                                <td className="py-2.5 pr-3">
-                                                    <DirectionBadge direction={r.direction} />
-                                                </td>
-                                                <td className="py-2.5 pr-3">
-                                                    <TypeBadge callType={r.call_type} />
-                                                </td>
-                                                <td className="py-2.5 pr-3">
+                                                </TableCell>
+                                                <TableCell>
+                                                    <CallKind row={r} />
+                                                </TableCell>
+                                                <TableCell>
                                                     <StatusCell instituteId={instituteId} row={r} />
-                                                </td>
+                                                </TableCell>
                                                 {canSeeCallHealth && (
-                                                    <td className="py-2.5 pr-3">
+                                                    <TableCell>
                                                         <CallHealthCell
                                                             instituteId={instituteId}
                                                             row={r}
                                                             onOpen={() => setHealthTarget(r)}
                                                         />
-                                                    </td>
+                                                    </TableCell>
                                                 )}
-                                                <td className="py-2.5 pr-3 text-right text-neutral-700">
+                                                <TableCell className="whitespace-nowrap text-end tabular-nums">
                                                     {fmtDuration(r.duration_seconds)}
-                                                </td>
-                                                <td className="py-2.5 pr-3 text-neutral-700">
+                                                </TableCell>
+                                                <TableCell>
                                                     {r.counsellor_name || '—'}
-                                                </td>
-                                                <td className="py-2.5 pr-3">
+                                                </TableCell>
+                                                <TableCell>
                                                     <DispositionCell
                                                         row={r}
                                                         labels={dispositionLabels}
                                                         onEdit={() => setDispositionTarget(r)}
                                                     />
-                                                </td>
-                                                <td className="py-2.5 pr-3">
+                                                </TableCell>
+                                                <TableCell>
                                                     <ScoresCell row={r} />
-                                                </td>
-                                                <td className="py-2.5 pr-3">
+                                                </TableCell>
+                                                <TableCell>
                                                     <UpdateCell row={r} onOpen={() => setIntelTarget(r)} />
-                                                </td>
-                                                <td className="py-2.5 pr-3">
+                                                </TableCell>
+                                                <TableCell>
                                                     <ActionsCell row={r} />
-                                                </td>
-                                                <td className="py-2.5 pr-3">
+                                                </TableCell>
+                                                <TableCell>
                                                     <div className="flex items-center gap-1.5">
                                                         <RecordingCell
                                                             instituteId={instituteId}
@@ -1002,44 +974,39 @@ export default function CallLogTab({
                                                                         setConversationTarget(r)
                                                                     }
                                                                 >
-                                                                    <span className="flex items-center gap-1.5">
-                                                                        <ChatsCircle size={14} />
-                                                                        {t('conversation.open', {
-                                                                            defaultValue: 'Transcript',
-                                                                        })}
-                                                                    </span>
+                                                                    {t('conversation.open', {
+                                                                        defaultValue: 'Transcript',
+                                                                    })}
                                                                 </MyButton>
                                                             )}
                                                     </div>
-                                                </td>
+                                                </TableCell>
                                                 {intelEnabled && (
-                                                    <td className="py-2.5 pr-3">
-                                                        <button
-                                                            type="button"
+                                                    <TableCell>
+                                                        <MyButton
+                                                            buttonType="secondary"
+                                                            scale="small"
                                                             onClick={() => setIntelTarget(r)}
-                                                            className="inline-flex items-center gap-1 rounded-md border border-primary-100 bg-primary-50 px-2 py-1 text-xs font-medium text-primary-700 hover:bg-primary-100"
                                                             title={t('intelligenceDialog.heading')}
                                                         >
-                                                            <Sparkle size={14} weight="fill" />
+                                                            <AiMark size={14} />
                                                             {t('table.columns.ai')}
-                                                        </button>
-                                                    </td>
+                                                        </MyButton>
+                                                    </TableCell>
                                                 )}
-                                            </tr>
+                                            </TableRow>
                                         ))}
-                                    </tbody>
-                                </table>
+                                    </TableBody>
+                                </Table>
                             </div>
-                            {data && data.total_pages > 1 && (
-                                <MyPagination
-                                    currentPage={page}
-                                    totalPages={data.total_pages}
-                                    onPageChange={setPage}
-                                />
-                            )}
+                            <MyPagination
+                                currentPage={page}
+                                totalPages={data?.total_pages ?? 0}
+                                onPageChange={setPage}
+                            />
                         </>
                     )}
-                </section>
+                </div>
 
                 {/* Quick-disposition dialog */}
                 <DispositionDialog
@@ -1168,12 +1135,12 @@ function DispositionChip({
             onClick={onClick}
             disabled={isNone}
             className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
+                'inline-flex h-7 items-center gap-1.5 rounded-full border px-3 text-caption font-medium transition-colors',
                 active
-                    ? 'border-primary-500 bg-primary-500 text-white'
-                    : isNone
-                      ? 'cursor-default border-neutral-200 bg-neutral-50 text-neutral-500'
-                      : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
+                    ? 'border-primary-300 bg-primary-50 text-primary-700'
+                    : 'border-neutral-200 text-neutral-700',
+                !active && !isNone && 'hover:border-neutral-300 hover:bg-neutral-50',
+                isNone && 'cursor-default text-neutral-600'
             )}
         >
             {item.color && !active && (
@@ -1185,24 +1152,16 @@ function DispositionChip({
                 />
             )}
             {label}
-            <span
-                className={cn(
-                    'rounded-full px-1.5 text-caption tabular-nums',
-                    active ? 'bg-white/20 text-white' : 'bg-neutral-100 text-neutral-600'
-                )}
-            >
-                {fmtNumber(item.count)}
-            </span>
+            <span className="tabular-nums text-neutral-600">{fmtNumber(item.count)}</span>
         </button>
     );
 }
 
 // ── Intelligence columns ───────────────────────────────────────────────────
 
-const SENTIMENT_TONE: Record<string, string> = {
-    POSITIVE: 'bg-success-50 text-success-700',
-    NEUTRAL: 'bg-neutral-100 text-neutral-600',
-    NEGATIVE: 'bg-danger-50 text-danger-700',
+const SENTIMENT_TEXT: Record<string, string> = {
+    POSITIVE: 'text-success-700',
+    NEGATIVE: 'text-danger-700',
 };
 
 /** Caller · Outcome · sentiment, compact — null when the call was never analysed. */
@@ -1214,20 +1173,22 @@ function ScoresCell({ row }: { row: CallRow }) {
     const num = (v: number | null | undefined) =>
         v === null || v === undefined ? '–' : Number(v).toFixed(1).replace(/\.0$/, '');
     return (
-        <div className="flex flex-col gap-0.5 text-xs">
-            <span className="whitespace-nowrap text-neutral-700" title={t('scores.callerTooltip')}>
-                {t('scores.caller')} <b className="tabular-nums">{num(row.ci_caller_rating)}</b>
+        <div className="whitespace-nowrap text-caption text-neutral-600">
+            <span title={t('scores.callerTooltip')}>
+                {t('scores.caller')}{' '}
+                <b className="font-semibold tabular-nums text-neutral-900">
+                    {num(row.ci_caller_rating)}
+                </b>
             </span>
-            <span className="whitespace-nowrap text-neutral-700" title={t('scores.outcomeTooltip')}>
-                {t('scores.outcome')} <b className="tabular-nums">{num(row.ci_outcome_rating)}</b>
+            {' · '}
+            <span title={t('scores.outcomeTooltip')}>
+                {t('scores.outcome')}{' '}
+                <b className="font-semibold tabular-nums text-neutral-900">
+                    {num(row.ci_outcome_rating)}
+                </b>
             </span>
             {row.ci_lead_sentiment && (
-                <span
-                    className={cn(
-                        'w-fit rounded-full px-1.5 py-0.5 text-caption font-medium',
-                        SENTIMENT_TONE[row.ci_lead_sentiment] ?? SENTIMENT_TONE.NEUTRAL
-                    )}
-                >
+                <span className={cn('block', SENTIMENT_TEXT[row.ci_lead_sentiment])}>
                     {t(`scores.sentiment.${row.ci_lead_sentiment.toLowerCase()}`)}
                 </span>
             )}
@@ -1244,7 +1205,7 @@ function UpdateCell({ row, onOpen }: { row: CallRow; onOpen: () => void }) {
             <button
                 type="button"
                 onClick={onOpen}
-                className="line-clamp-2 max-w-sm text-left text-xs leading-snug text-neutral-700 hover:text-primary-700"
+                className="line-clamp-2 max-w-sm text-start text-caption text-neutral-700 hover:text-primary-700"
                 title={t('update.openFull')}
             >
                 {row.ci_short_update}
@@ -1271,7 +1232,7 @@ function UpdateCell({ row, onOpen }: { row: CallRow; onOpen: () => void }) {
         return <span className="text-xs text-danger-600">{t('update.failed')}</span>;
     }
     if (status === 'SKIPPED') {
-        return <span className="text-xs text-neutral-400">{t('update.skipped')}</span>;
+        return <span className="text-xs text-neutral-500">{t('update.skipped')}</span>;
     }
     return <span className="text-xs text-neutral-400">—</span>;
 }
@@ -1279,49 +1240,32 @@ function UpdateCell({ row, onOpen }: { row: CallRow; onOpen: () => void }) {
 /** What happened in the call besides talking: sends, call-back, transfer. */
 function ActionsCell({ row }: { row: CallRow }) {
     const { t } = useTranslation('audienceManagerCallLogTab');
-    const items: { key: string; icon: React.ReactNode; label: string; tone: string }[] = [];
+    const items: { key: string; label: string; problem?: boolean }[] = [];
     if ((row.sends_total ?? 0) > 0) {
         const sent = row.sends_sent ?? 0;
         const total = row.sends_total ?? 0;
         items.push({
             key: 'wa',
-            icon: <WhatsappLogo size={14} weight="fill" />,
-            label: sent === total ? t('actions.sent', { count: sent }) : t('actions.sentOf', { sent, total }),
-            tone: sent === total ? 'bg-success-50 text-success-700' : 'bg-warning-50 text-warning-700',
+            label:
+                sent === total
+                    ? t('actions.sent', { count: sent })
+                    : t('actions.sentOf', { sent, total }),
+            problem: sent !== total,
         });
     }
     if (row.ai_callback || row.callback_at) {
-        items.push({
-            key: 'cb',
-            icon: <ClockCounterClockwise size={14} />,
-            label: t('actions.callback'),
-            tone: 'bg-primary-50 text-primary-700',
-        });
+        items.push({ key: 'cb', label: t('actions.callback') });
     }
-    if (row.transferred) {
-        items.push({
-            key: 'tr',
-            icon: <ArrowBendUpRight size={14} />,
-            label: t('actions.transferred'),
-            tone: 'bg-neutral-100 text-neutral-700',
-        });
-    }
-    if (items.length === 0) return <span className="text-xs text-neutral-400">—</span>;
+    if (row.transferred) items.push({ key: 'tr', label: t('actions.transferred') });
+    if (items.length === 0) return <span className="text-neutral-400">—</span>;
     return (
-        <div className="flex flex-wrap gap-1">
+        <ul className="whitespace-nowrap text-caption text-neutral-700">
             {items.map((i) => (
-                <span
-                    key={i.key}
-                    className={cn(
-                        'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-caption font-medium',
-                        i.tone
-                    )}
-                >
-                    {i.icon}
+                <li key={i.key} className={cn(i.problem && 'text-warning-700')}>
                     {i.label}
-                </span>
+                </li>
             ))}
-        </div>
+        </ul>
     );
 }
 
@@ -1401,7 +1345,7 @@ function BulkLeadStatusDialog({
                             className={cn(
                                 'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm',
                                 statusId === s.id
-                                    ? 'border-primary-500 bg-primary-50 text-primary-800'
+                                    ? 'border-primary-300 bg-primary-50 text-primary-700'
                                     : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
                             )}
                         >
@@ -1480,7 +1424,7 @@ function BulkDispositionDialog({
                             className={cn(
                                 'rounded-full border px-3 py-1 text-sm',
                                 key === o.disposition_key
-                                    ? 'border-primary-500 bg-primary-50 text-primary-800'
+                                    ? 'border-primary-300 bg-primary-50 text-primary-700'
                                     : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
                             )}
                         >
@@ -1491,7 +1435,7 @@ function BulkDispositionDialog({
                         <span className="text-xs text-neutral-500">{t('dispositionDialog.noOutcomes')}</span>
                     )}
                 </div>
-                <Label className="text-xs text-neutral-600">{t('dispositionDialog.notes')}</Label>
+                <Label className="text-caption text-neutral-600">{t('dispositionDialog.notes')}</Label>
                 <Input
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
@@ -1504,187 +1448,26 @@ function BulkDispositionDialog({
 
 // ── Worklist chip ──────────────────────────────────────────────────────────
 
-function ChipToggle({
-    active,
-    onClick,
-    label,
-    count,
-    tone = 'neutral',
-}: {
-    active: boolean;
-    onClick: () => void;
-    label: string;
-    count?: number;
-    tone?: 'neutral' | 'danger' | 'warning';
-}) {
-    const badgeTone =
-        tone === 'danger'
-            ? 'bg-danger-100 text-danger-700'
-            : tone === 'warning'
-              ? 'bg-warning-100 text-warning-700'
-              : 'bg-neutral-200 text-neutral-700';
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors',
-                active
-                    ? 'border-primary-500 bg-primary-50 text-primary-600'
-                    : 'border-neutral-200 text-neutral-600 hover:bg-neutral-50'
-            )}
-        >
-            {label}
-            {count != null && count > 0 && (
-                <span className={cn('rounded-full px-1.5 text-xs font-semibold', badgeTone)}>
-                    {count}
-                </span>
-            )}
-        </button>
-    );
-}
-
-// ── Filter controls ────────────────────────────────────────────────────────
-
-function FilterText({
-    label,
-    value,
-    onChange,
-    placeholder,
-}: {
-    label: string;
-    value: string;
-    onChange: (v: string) => void;
-    placeholder?: string;
-}) {
-    return (
-        <div className="flex flex-col gap-1">
-            <Label className="text-xs text-neutral-600">{label}</Label>
-            <Input
-                value={value}
-                onChange={(e) => onChange(e.target.value)}
-                placeholder={placeholder}
-                className="h-9 w-40"
-            />
-        </div>
-    );
-}
-
-function FilterSelect({
-    label,
-    value,
-    onChange,
-    options,
-}: {
-    label: string;
-    value: string;
-    onChange: (v: string) => void;
-    options: Array<{ value: string; label: string }>;
-}) {
-    const { t } = useTranslation('audienceManagerCallLogTab');
-    return (
-        <div className="flex flex-col gap-1">
-            <Label className="text-xs text-neutral-600">{label}</Label>
-            <Select value={value} onValueChange={onChange}>
-                <SelectTrigger className="h-9 w-40 bg-white">
-                    <SelectValue placeholder={t('filters.all')} />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value={ALL}>{t('filters.all')}</SelectItem>
-                    {options.map((o) => (
-                        <SelectItem key={o.value} value={o.value}>
-                            {o.label}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-        </div>
-    );
-}
-
-/**
- * Multi-select sibling of {@link FilterSelect} — same caption-above-control shape,
- * but the control is the shared CRM combobox: type-to-search plus as many outcomes
- * as the user wants in one query. Empty selection = no filter, exactly like `ALL`.
- */
-function FilterMultiSelect({
-    label,
-    selected,
-    onChange,
-    options,
-}: {
-    label: string;
-    selected: string[];
-    onChange: (v: string[]) => void;
-    options: Array<{ value: string; label: string }>;
-}) {
-    const { t } = useTranslation('audienceManagerCallLogTab');
-    return (
-        <div className="flex flex-col gap-1">
-            <Label className="text-xs text-neutral-600">{label}</Label>
-            <MultiSelectFilter
-                label={t('filters.all')}
-                options={options}
-                selected={selected}
-                onChange={onChange}
-                placeholder={t('filters.searchPlaceholder', { label: label.toLowerCase() })}
-                // twMerge lets these win over the component's default h-10 / w-44,
-                // so the trigger lines up with the FilterSelect boxes beside it.
-                widthClass="h-9 w-40"
-                showSelectedLabel
-            />
-        </div>
-    );
-}
-
 // ── Cell renderers ─────────────────────────────────────────────────────────
 
-function DirectionBadge({ direction }: { direction: string }) {
+/** Which way it went and who spoke: "Outbound · AI". */
+function CallKind({ row }: { row: CallRow }) {
     const { t } = useTranslation('audienceManagerCallLogTab');
-    const inbound = direction === 'INBOUND';
+    const inbound = row.direction === 'INBOUND';
+    const Arrow = inbound ? PhoneIncoming : PhoneOutgoing;
     return (
-        <span
-            className={cn(
-                'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
-                inbound ? 'bg-info-50 text-info-700' : 'bg-neutral-100 text-neutral-600'
-            )}
-        >
-            {inbound ? (
-                <PhoneIncoming size={12} weight="bold" />
-            ) : (
-                <PhoneOutgoing size={12} weight="bold" />
-            )}
-            {inbound ? t('directionBadge.in') : t('directionBadge.out')}
-        </span>
-    );
-}
-
-function TypeBadge({ callType }: { callType: 'AI' | 'HUMAN' }) {
-    const { t } = useTranslation('audienceManagerCallLogTab');
-    const ai = callType === 'AI';
-    return (
-        <span
-            className={cn(
-                'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
-                ai ? 'bg-primary-50 text-primary-600' : 'bg-neutral-100 text-neutral-600'
-            )}
-        >
-            {ai ? <Robot size={12} weight="bold" /> : <User size={12} weight="bold" />}
-            {ai ? t('typeBadge.ai') : t('typeBadge.human')}
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <Arrow size={16} className="shrink-0 text-neutral-500" />
+            {inbound ? t('filters.directionInbound') : t('filters.directionOutbound')}
+            {' · '}
+            {row.call_type === 'AI' ? t('typeBadge.ai') : t('typeBadge.human')}
         </span>
     );
 }
 
 function CallStatusPill({ status }: { status: string }) {
     return (
-        <span
-            className={cn(
-                'inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium',
-                STATUS_TONE[status] ?? 'bg-neutral-100 text-neutral-600'
-            )}
-        >
-            {humanizeCallStatus(status)}
-        </span>
+        <StatusPill tone={STATUS_TONE[status] ?? 'neutral'}>{humanizeCallStatus(status)}</StatusPill>
     );
 }
 
@@ -1819,9 +1602,7 @@ function DispositionCell({
         <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
                 {label ? (
-                    <span className="inline-flex whitespace-nowrap rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-700">
-                        {label}
-                    </span>
+                    <span className="whitespace-nowrap">{label}</span>
                 ) : (
                     <span className="text-xs text-neutral-400">—</span>
                 )}
@@ -1854,17 +1635,17 @@ function DispositionCell({
 const FOLLOW_UP_STYLE: Record<FollowUp, { dot: string; text: string; titleKey: string }> = {
     CALL: {
         dot: 'bg-success-500',
-        text: 'text-success-700',
+        text: 'text-neutral-700',
         titleKey: 'followUp.titleCall',
     },
     CALL_LATER: {
         dot: 'bg-warning-500',
-        text: 'text-warning-700',
+        text: 'text-neutral-700',
         titleKey: 'followUp.titleCallLater',
     },
     SKIP: {
         dot: 'bg-neutral-400',
-        text: 'text-neutral-500',
+        text: 'text-neutral-600',
         titleKey: 'followUp.titleSkip',
     },
 };
@@ -1919,10 +1700,8 @@ function RecordingCell({ instituteId, row }: { instituteId: string; row: CallRow
 
     return (
         <MyButton buttonType="secondary" scale="small" onClick={load} disable={loading}>
-            <span className="flex items-center gap-1.5">
-                <Waveform size={14} weight="fill" />
-                {loading ? t('recording.loading') : failed ? t('common.retry') : t('recording.play')}
-            </span>
+            <Play size={14} />
+            {loading ? t('recording.loading') : failed ? t('common.retry') : t('recording.play')}
         </MyButton>
     );
 }
@@ -1958,10 +1737,8 @@ function ExportButton({
                 onAsyncClick={() => run('csv')}
                 disable={disabled}
             >
-                <span className="flex items-center gap-1.5">
-                    <DownloadSimple size={14} />
-                    {t('export.csv')}
-                </span>
+                <DownloadSimple size={14} />
+                {t('export.csv')}
             </MyButton>
             <MyButton
                 buttonType="secondary"
@@ -1969,10 +1746,8 @@ function ExportButton({
                 onAsyncClick={() => run('xlsx')}
                 disable={disabled}
             >
-                <span className="flex items-center gap-1.5">
-                    <DownloadSimple size={14} />
-                    {t('export.excel')}
-                </span>
+                <DownloadSimple size={14} />
+                {t('export.excel')}
             </MyButton>
         </div>
     );
@@ -2063,20 +1838,20 @@ function DispositionDialog({
                                 className={cn(
                                     'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors',
                                     selected === o.disposition_key
-                                        ? 'border-primary-500 bg-primary-50 text-primary-600'
+                                        ? 'border-primary-300 bg-primary-50 text-primary-700'
                                         : 'border-neutral-200 text-neutral-600 hover:bg-neutral-50'
                                 )}
                             >
                                 {o.label}
                                 {o.maps_to_lead_status && (
-                                    <span className="text-xs text-neutral-400">
+                                    <span className="text-xs text-neutral-500">
                                         {t('dispositionDialog.mapsToStatus')}
                                     </span>
                                 )}
                             </button>
                         ))}
                         {options.length === 0 && (
-                            <span className="text-sm text-neutral-400">
+                            <span className="text-sm text-neutral-500">
                                 {t('dispositionDialog.noOutcomes')}
                             </span>
                         )}
@@ -2084,10 +1859,10 @@ function DispositionDialog({
                 </div>
                 {isCallback && (
                     <div className="flex flex-col gap-1.5">
-                        <Label className="text-xs text-neutral-600">
+                        <Label className="text-caption text-neutral-600">
                             {t('dispositionDialog.callbackAt')}
                         </Label>
-                        <Input
+                        <Input aria-label={t('dispositionDialog.callbackAt')}
                             type="datetime-local"
                             value={callbackAt}
                             onChange={(e) => setCallbackAt(e.target.value)}
@@ -2096,7 +1871,7 @@ function DispositionDialog({
                     </div>
                 )}
                 <div className="flex flex-col gap-1.5">
-                    <Label className="text-xs text-neutral-600">
+                    <Label className="text-caption text-neutral-600">
                         {t('dispositionDialog.notes')}
                     </Label>
                     <Input
@@ -2221,64 +1996,30 @@ function CallIntelligenceDialog({
     );
 }
 
-// ── Shared states / KPI ────────────────────────────────────────────────────
-
-interface KpiStatProps {
-    label: string;
-    value: string;
-    sub?: string;
-    tone: 'primary' | 'success' | 'info' | 'warning' | 'default';
-    loading?: boolean;
-}
-function KpiStat({ label, value, sub, tone, loading }: KpiStatProps) {
-    const toneClass: Record<KpiStatProps['tone'], string> = {
-        primary: 'text-primary-600',
-        success: 'text-success-700',
-        info: 'text-info-700',
-        warning: 'text-warning-700',
-        default: 'text-neutral-900',
-    };
-    return (
-        <div className="flex flex-col gap-2 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-            <span className="text-xs font-medium uppercase tracking-wide text-neutral-500">
-                {label}
-            </span>
-            {loading ? (
-                <span className="h-7 w-20 animate-pulse rounded bg-neutral-100" />
-            ) : (
-                <span className={cn('text-2xl font-bold tracking-tight', toneClass[tone])}>
-                    {value}
-                </span>
-            )}
-            {sub && <span className="text-xs text-neutral-500">{sub}</span>}
-        </div>
-    );
-}
-
 function DeployPendingNotice() {
     const { t } = useTranslation('audienceManagerCallLogTab');
     return (
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-10 text-center">
-            <WarningCircle size={28} className="text-neutral-400" />
-            <p className="text-sm font-medium text-neutral-700">{t('deployPending.title')}</p>
-            <p className="max-w-md text-xs text-neutral-500">{t('deployPending.description')}</p>
-        </div>
+        <EmptyState
+            tone="warning"
+            title={t('deployPending.title')}
+            description={t('deployPending.description')}
+        />
     );
 }
 
 function ErrorNotice({ onRetry }: { onRetry: () => void }) {
     const { t } = useTranslation('audienceManagerCallLogTab');
     return (
-        <div className="flex flex-col items-center gap-3 py-8 text-center">
-            <WarningCircle size={24} className="text-danger-500" />
-            <p className="text-sm text-neutral-600">{t('error.loadFailed')}</p>
-            <MyButton buttonType="secondary" scale="small" onClick={onRetry}>
-                <span className="flex items-center gap-2">
-                    <ArrowsClockwise size={14} />
-                    {t('common.retry')}
-                </span>
-            </MyButton>
-        </div>
+        <EmptyState
+            tone="danger"
+            title={t('error.loadFailed')}
+            action={<MyButton buttonType="secondary" scale="small" onClick={onRetry}>
+                    <span className="flex items-center gap-2">
+                        <ArrowsClockwise size={14} />
+                        {t('common.retry')}
+                    </span>
+                </MyButton>}
+        />
     );
 }
 
@@ -2288,8 +2029,6 @@ function LoadingBlock() {
 
 function EmptyBlock({ message }: { message: string }) {
     return (
-        <div className="flex h-32 items-center justify-center text-sm text-neutral-400">
-            {message}
-        </div>
+        <EmptyState title={message} />
     );
 }

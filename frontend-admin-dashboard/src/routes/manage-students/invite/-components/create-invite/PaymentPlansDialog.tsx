@@ -6,17 +6,7 @@ import {
     DialogDescription as ShadDialogDescription,
 } from '@/components/ui/dialog';
 import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import {
-    Calendar,
-    Clock,
-    CreditCard,
-    CurrencyDollar,
-    Globe,
-    MagnifyingGlass,
-    Receipt,
-    X,
-} from '@phosphor-icons/react';
+import { Calendar, Clock, CreditCard, CurrencyDollar, Globe, Receipt } from '@phosphor-icons/react';
 import { Badge } from '@/components/ui/badge';
 import { MyButton } from '@/components/design-system/button';
 import { ChipToggleGroup, type ChipToggleOption } from '@/components/design-system/chips';
@@ -40,6 +30,8 @@ import { useCPOFullDetails } from '@/routes/financial-management/fee-plans/-serv
 import type { CPOFeeType } from '@/routes/financial-management/fee-plans/-types/cpo-types';
 import { formatPlanPrice } from '@/utils/finance-utils';
 import { getCurrencySymbol } from '@/constants/currencies';
+import { SearchField } from '@/components/design-system/search-field';
+import { formatDate } from '@/lib/formatters';
 
 /**
  * Cards drawn per section before "Show more". One institute has ~6,700 plans;
@@ -100,7 +92,7 @@ const countCpoInstallments = (feeTypes: CPOFeeType[] | undefined): number => {
  * creator falls back to the raw user id when auth_service could not resolve it.
  */
 const PlanProvenanceLine = ({ plan }: { plan: PlanProvenance }) => {
-    const { t, i18n } = useTranslation('manageStudentsPaymentPlansDialog');
+    const { t } = useTranslation('manageStudentsPaymentPlansDialog');
     const parsed = plan.createdAt ? new Date(plan.createdAt) : null;
     const createdAt = parsed && !Number.isNaN(parsed.getTime()) ? parsed : null;
     const creator = plan.createdByName || plan.createdByUserId || null;
@@ -111,11 +103,7 @@ const PlanProvenanceLine = ({ plan }: { plan: PlanProvenance }) => {
             {createdAt && (
                 <span>
                     {t('meta.created', {
-                        date: createdAt.toLocaleDateString(i18n.language, {
-                            day: 'numeric',
-                            month: 'short',
-                            year: 'numeric',
-                        }),
+                        date: formatDate(createdAt),
                     })}
                 </span>
             )}
@@ -181,7 +169,7 @@ const CpoPlanCard = ({ plan, isSelected, onSelect }: CpoPlanCardProps) => {
                     <span>
                         {t('cpo.installmentsLabel')}:{' '}
                         {isLoading ? (
-                            <span className="text-neutral-400">
+                            <span className="text-neutral-500">
                                 {t('cpo.installmentsLoading')}
                             </span>
                         ) : installmentCount > 0 ? (
@@ -296,35 +284,21 @@ export function PaymentPlansDialog({ form, preserveSelection = false }: PaymentP
         >
             <ShadDialogContent className="flex max-h-dialog-tall w-dialog-md flex-col overflow-auto">
                 <ShadDialogHeader>
-                    <ShadDialogTitle className="font-bold">{t('dialog.title')}</ShadDialogTitle>
+                    <ShadDialogTitle className="font-semibold">{t('dialog.title')}</ShadDialogTitle>
                     <ShadDialogDescription className="mt-1">
                         {t('dialog.description')}
                     </ShadDialogDescription>
                 </ShadDialogHeader>
                 <div className="flex flex-col gap-2">
-                    <div className="relative">
-                        <MagnifyingGlass
-                            size={15}
-                            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                        />
-                        <Input
-                            value={query}
-                            onChange={(e) => setQuery(e.target.value)}
-                            placeholder={t('search.placeholder')}
-                            aria-label={t('search.placeholder')}
-                            className="h-9 w-full pl-9 pr-8 text-sm"
-                        />
-                        {query && (
-                            <button
-                                type="button"
-                                aria-label={t('search.clear')}
-                                onClick={() => setQuery('')}
-                                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-neutral-400 hover:text-neutral-600"
-                            >
-                                <X size={14} />
-                            </button>
-                        )}
-                    </div>
+                    <SearchField
+                        fill
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        placeholder={t('search.placeholder')}
+                        aria-label={t('search.placeholder')}
+                        onClear={() => setQuery('')}
+                        clearLabel={t('search.clear')}
+                    />
                     <ChipToggleGroup
                         value={typeFilter ?? 'ALL'}
                         onChange={(value) => setTypeFilter(value === 'ALL' ? null : value)}

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { ChalkboardTeacher, CircleNotch, FloppyDisk, Waveform } from '@phosphor-icons/react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { CircleNotch, FloppyDisk, Waveform } from '@phosphor-icons/react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -34,6 +33,7 @@ import {
     getTerminologyPlural,
 } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const DEFAULTS: TutorModeSetting = {
     enabled: true,
@@ -159,239 +159,233 @@ export const TutorModeDefaultsCard: React.FC = () => {
     };
 
     return (
-        <Card>
-            <CardHeader className="pb-2">
-                <CardTitle className="flex items-center gap-2 text-base">
-                    <ChalkboardTeacher className="size-5 text-primary-500" />
+        <SectionCard
+            title={
+                <>
                     Tutor Mode defaults
                     {loading && <CircleNotch className="size-4 animate-spin text-neutral-400" />}
-                </CardTitle>
-                <p className="text-sm text-neutral-500">
+                </>
+            }
+            description={
+                <>
                     Institute-wide defaults for the one-to-one AI teacher. Each {courseLower} can
                     override any of these from its Tutor Mode tab.
-                </p>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                <div className="flex flex-wrap gap-6">
-                    <label className="flex items-center gap-2 text-sm">
-                        <Switch
-                            checked={!!value.enabled}
-                            onCheckedChange={(v) => update('enabled', v)}
-                        />
-                        Tutor mode available to {coursesTerm.toLocaleLowerCase()}
-                    </label>
-                    <label className="flex items-center gap-2 text-sm">
-                        <Switch
-                            checked={!!value.defaultOn}
-                            onCheckedChange={(v) => update('defaultOn', v)}
-                        />
-                        Start learners in teaching mode by default
-                    </label>
-                    <label
-                        className="flex items-center gap-2 text-sm"
-                        title={`AI-generated pictures on whiteboards where a photo teaches better than a diagram. About 1 credit each, at most 4 per slide. ${coursesTerm} created by the copilot follow this default.`}
+                </>
+            }
+            bodyClassName="space-y-4"
+        >
+            <div className="flex flex-wrap gap-6">
+                <label className="flex items-center gap-2 text-sm">
+                    <Switch
+                        checked={!!value.enabled}
+                        onCheckedChange={(v) => update('enabled', v)}
+                    />
+                    Tutor mode available to {coursesTerm.toLocaleLowerCase()}
+                </label>
+                <label className="flex items-center gap-2 text-sm">
+                    <Switch
+                        checked={!!value.defaultOn}
+                        onCheckedChange={(v) => update('defaultOn', v)}
+                    />
+                    Start learners in teaching mode by default
+                </label>
+                <label
+                    className="flex items-center gap-2 text-sm"
+                    title={`AI-generated pictures on whiteboards where a photo teaches better than a diagram. About 1 credit each, at most 4 per slide. ${coursesTerm} created by the copilot follow this default.`}
+                >
+                    <Switch
+                        checked={value.generateImages !== false}
+                        onCheckedChange={(v) => update('generateImages', v)}
+                    />
+                    AI images on boards
+                </label>
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div className="space-y-1">
+                    <Label>Teacher name</Label>
+                    <Input
+                        aria-label="Teacher name"
+                        value={value.teacherName ?? ''}
+                        maxLength={60}
+                        onChange={(e) => update('teacherName', e.target.value)}
+                    />
+                </div>
+                <div className="space-y-1">
+                    <Label>Voice provider</Label>
+                    <Select
+                        value={provider}
+                        onValueChange={(v) => {
+                            update('ttsProvider', v as TutorModeSetting['ttsProvider']);
+                            if (!voiceFitsProvider(options, v, value.ttsVoice))
+                                update('ttsVoice', '');
+                        }}
                     >
-                        <Switch
-                            checked={value.generateImages !== false}
-                            onCheckedChange={(v) => update('generateImages', v)}
-                        />
-                        AI images on boards
-                    </label>
-                </div>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                    <div className="space-y-1">
-                        <Label>Teacher name</Label>
-                        <Input
-                            value={value.teacherName ?? ''}
-                            maxLength={60}
-                            onChange={(e) => update('teacherName', e.target.value)}
-                        />
-                    </div>
-                    <div className="space-y-1">
-                        <Label>Voice provider</Label>
-                        <Select
-                            value={provider}
-                            onValueChange={(v) => {
-                                update('ttsProvider', v as TutorModeSetting['ttsProvider']);
-                                if (!voiceFitsProvider(options, v, value.ttsVoice))
-                                    update('ttsVoice', '');
-                            }}
-                        >
-                            <SelectTrigger>
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {TUTOR_TTS_PROVIDERS.map((p) => (
-                                    <SelectItem key={p.value} value={p.value}>
-                                        {p.label}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
-                    <div className="space-y-1">
-                        <Label>Voice</Label>
-                        <VoicePicker
-                            value={value.ttsVoice || undefined}
-                            onChange={(v) => update('ttsVoice', v ?? '')}
-                            provider={provider}
-                            voices={options?.voices?.[provider] ?? []}
-                            inheritLabel="Provider default (female)"
-                        />
-                    </div>
-                    <div className="space-y-1">
-                        <Label>Session language</Label>
-                        <Select
-                            value={value.sessionLanguage ?? 'course'}
-                            onValueChange={(v) =>
-                                update('sessionLanguage', v as 'course' | 'learner')
-                            }
-                        >
-                            <SelectTrigger>
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="course">
-                                    Course language (learner may switch)
+                        <SelectTrigger aria-label="Voice provider">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {TUTOR_TTS_PROVIDERS.map((p) => (
+                                <SelectItem key={p.value} value={p.value}>
+                                    {p.label}
                                 </SelectItem>
-                                <SelectItem value="learner">Learner&apos;s preference</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="space-y-1">
+                    <Label>Voice</Label>
+                    <VoicePicker
+                        value={value.ttsVoice || undefined}
+                        onChange={(v) => update('ttsVoice', v ?? '')}
+                        provider={provider}
+                        voices={options?.voices?.[provider] ?? []}
+                        inheritLabel="Provider default (female)"
+                    />
+                </div>
+                <div className="space-y-1">
+                    <Label>Session language</Label>
+                    <Select
+                        value={value.sessionLanguage ?? 'course'}
+                        onValueChange={(v) => update('sessionLanguage', v as 'course' | 'learner')}
+                    >
+                        <SelectTrigger aria-label="Session language">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="course">
+                                Course language (learner may switch)
+                            </SelectItem>
+                            <SelectItem value="learner">Learner&apos;s preference</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="space-y-1">
+                    <Label>Voice pace</Label>
+                    <Select
+                        value={String(typeof value.voicePace === 'number' ? value.voicePace : 1)}
+                        onValueChange={(v) => update('voicePace', Number(v))}
+                    >
+                        <SelectTrigger aria-label="Voice pace">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {TUTOR_VOICE_PACES.map((p) => (
+                                <SelectItem key={p.value} value={String(p.value)}>
+                                    {p.label}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="space-y-1">
+                    <Label>Live model (LLM)</Label>
+                    <ModelPicker
+                        value={value.llmModel || undefined}
+                        onChange={(v) => update('llmModel', v ?? '')}
+                        models={options?.models ?? []}
+                        inheritLabel="Platform default"
+                    />
+                </div>
+                <div className="space-y-1">
+                    <Label>Compile model</Label>
+                    <ModelPicker
+                        value={value.compileModel || undefined}
+                        onChange={(v) => update('compileModel', v ?? '')}
+                        models={options?.models ?? []}
+                        inheritLabel="Platform default"
+                    />
+                </div>
+                <div className="space-y-1">
+                    <Label>Strictness</Label>
+                    <Select
+                        value={value.strictness ?? 'normal'}
+                        onValueChange={(v) =>
+                            update('strictness', v as TutorModeSetting['strictness'])
+                        }
+                    >
+                        <SelectTrigger aria-label="Strictness">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="gentle">Gentle</SelectItem>
+                            <SelectItem value="normal">Normal</SelectItem>
+                            <SelectItem value="strict">Strict</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+            </div>
+            <TeacherPresenceField
+                fileId={value.teacherAvatarFileId || undefined}
+                teacherName={value.teacherName}
+                provider={value.avatarProvider ?? 'none'}
+                avatarId={value.avatarId}
+                options={options}
+                onFaceChange={(id) => update('teacherAvatarFileId', id ?? '')}
+                onAvatarChange={(provider, avatarId) => {
+                    update('avatarProvider', provider ?? 'none');
+                    update('avatarId', avatarId);
+                }}
+            />
+            <div className="space-y-2 rounded-md border border-neutral-200 bg-neutral-50 p-3">
+                <p className="flex items-center gap-2 text-sm font-medium text-neutral-800">
+                    <Waveform className="size-4 text-primary-500" />
+                    Clone your teacher&apos;s voice (Smallest.ai)
+                </p>
+                <p className="text-xs text-neutral-600">
+                    Upload a clean 5–15 second recording of the teacher speaking (mp3, wav, mp4 or
+                    webm, under 5 MB). Only upload a voice you have the person&apos;s permission to
+                    use. The cloned voice is private to this institute and becomes the tutor voice
+                    for every {courseLower} that inherits these defaults.
+                    {options?.fees?.voice
+                        ? ` Charged once: ${options.fees.voice} credits per voice.`
+                        : ''}
+                </p>
+                <div className="flex flex-wrap items-end gap-2">
                     <div className="space-y-1">
-                        <Label>Voice pace</Label>
-                        <Select
-                            value={String(
-                                typeof value.voicePace === 'number' ? value.voicePace : 1
-                            )}
-                            onValueChange={(v) => update('voicePace', Number(v))}
-                        >
-                            <SelectTrigger>
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {TUTOR_VOICE_PACES.map((p) => (
-                                    <SelectItem key={p.value} value={String(p.value)}>
-                                        {p.label}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
-                    <div className="space-y-1">
-                        <Label>Live model (LLM)</Label>
-                        <ModelPicker
-                            value={value.llmModel || undefined}
-                            onChange={(v) => update('llmModel', v ?? '')}
-                            models={options?.models ?? []}
-                            inheritLabel="Platform default"
+                        <Label>Voice name</Label>
+                        <Input
+                            value={cloneName}
+                            maxLength={80}
+                            placeholder={value.teacherName || 'Teacher'}
+                            onChange={(e) => setCloneName(e.target.value)}
                         />
                     </div>
                     <div className="space-y-1">
-                        <Label>Compile model</Label>
-                        <ModelPicker
-                            value={value.compileModel || undefined}
-                            onChange={(v) => update('compileModel', v ?? '')}
-                            models={options?.models ?? []}
-                            inheritLabel="Platform default"
-                        />
+                        <Label>Sample</Label>
+                        <Input ref={fileRef} type="file" accept=".mp3,.wav,.mp4,.webm,audio/*" />
                     </div>
-                    <div className="space-y-1">
-                        <Label>Strictness</Label>
-                        <Select
-                            value={value.strictness ?? 'normal'}
-                            onValueChange={(v) =>
-                                update('strictness', v as TutorModeSetting['strictness'])
-                            }
-                        >
-                            <SelectTrigger>
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="gentle">Gentle</SelectItem>
-                                <SelectItem value="normal">Normal</SelectItem>
-                                <SelectItem value="strict">Strict</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-                </div>
-                <TeacherPresenceField
-                    fileId={value.teacherAvatarFileId || undefined}
-                    teacherName={value.teacherName}
-                    provider={value.avatarProvider ?? 'none'}
-                    avatarId={value.avatarId}
-                    options={options}
-                    onFaceChange={(id) => update('teacherAvatarFileId', id ?? '')}
-                    onAvatarChange={(provider, avatarId) => {
-                        update('avatarProvider', provider ?? 'none');
-                        update('avatarId', avatarId);
-                    }}
-                />
-                <div className="space-y-2 rounded-md border border-neutral-200 bg-neutral-50 p-3">
-                    <p className="flex items-center gap-2 text-sm font-medium text-neutral-800">
-                        <Waveform className="size-4 text-primary-500" />
-                        Clone your teacher&apos;s voice (Smallest.ai)
-                    </p>
-                    <p className="text-xs text-neutral-600">
-                        Upload a clean 5–15 second recording of the teacher speaking (mp3, wav, mp4
-                        or webm, under 5 MB). Only upload a voice you have the person&apos;s
-                        permission to use. The cloned voice is private to this institute and becomes
-                        the tutor voice for every {courseLower} that inherits these defaults.
-                        {options?.fees?.voice
-                            ? ` Charged once: ${options.fees.voice} credits per voice.`
-                            : ''}
-                    </p>
-                    <div className="flex flex-wrap items-end gap-2">
-                        <div className="space-y-1">
-                            <Label>Voice name</Label>
-                            <Input
-                                value={cloneName}
-                                maxLength={80}
-                                placeholder={value.teacherName || 'Teacher'}
-                                onChange={(e) => setCloneName(e.target.value)}
-                            />
-                        </div>
-                        <div className="space-y-1">
-                            <Label>Sample</Label>
-                            <Input
-                                ref={fileRef}
-                                type="file"
-                                accept=".mp3,.wav,.mp4,.webm,audio/*"
-                            />
-                        </div>
-                        <MyButton
-                            buttonType="secondary"
-                            scale="medium"
-                            layoutVariant="default"
-                            disable={cloning}
-                            onClick={() => void cloneVoice()}
-                        >
-                            {cloning ? (
-                                <CircleNotch className="size-4 animate-spin" />
-                            ) : (
-                                <Waveform className="size-4" />
-                            )}
-                            Clone voice
-                        </MyButton>
-                    </div>
-                </div>
-                <div className="flex justify-end">
                     <MyButton
-                        buttonType="primary"
+                        buttonType="secondary"
                         scale="medium"
                         layoutVariant="default"
-                        disable={!dirty || saving}
-                        onClick={() => void save()}
+                        disable={cloning}
+                        onClick={() => void cloneVoice()}
                     >
-                        {saving ? (
+                        {cloning ? (
                             <CircleNotch className="size-4 animate-spin" />
                         ) : (
-                            <FloppyDisk className="size-4" />
+                            <Waveform className="size-4" />
                         )}
-                        Save defaults
+                        Clone voice
                     </MyButton>
                 </div>
-            </CardContent>
-        </Card>
+            </div>
+            <div className="flex justify-end">
+                <MyButton
+                    buttonType="secondary"
+                    scale="medium"
+                    layoutVariant="default"
+                    disable={!dirty || saving}
+                    onClick={() => void save()}
+                >
+                    {saving ? (
+                        <CircleNotch className="size-4 animate-spin" />
+                    ) : (
+                        <FloppyDisk className="size-4" />
+                    )}
+                    Save defaults
+                </MyButton>
+            </div>
+        </SectionCard>
     );
 };

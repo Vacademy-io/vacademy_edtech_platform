@@ -45,7 +45,7 @@ export function ShortcutsEditor({
                 path="config.title"
             />
             <div className="flex items-baseline justify-between gap-2">
-                <h4 className="text-body font-semibold text-neutral-700">{t('shortcuts.tiles')}</h4>
+                <h4 className="text-body font-semibold text-neutral-900">{t('shortcuts.tiles')}</h4>
                 <span className="text-caption text-neutral-500">{t('shortcuts.maxTiles')}</span>
             </div>
             <FieldIssues issues={exact(issues, 'config.tiles')} />
@@ -187,7 +187,7 @@ export function ShortcutsEditor({
                     scale="small"
                     onClick={() => onChange({ ...config, tiles: [...config.tiles, emptyTile()] })}
                 >
-                    <Plus className="me-1 size-3.5" aria-hidden />
+                    <Plus className="size-3.5" aria-hidden />
                     {t('shortcuts.addTile')}
                 </MyButton>
             )}

@@ -3,6 +3,7 @@ import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import i18n from '@/i18n';
 import { BASE_URL } from '@/constants/urls';
 import type { TableData } from '@/components/design-system/table';
+import { formatDateTime as writeDateTime } from '@/lib/formatters';
 
 /** Namespace for this module's user-visible copy (see studyLibraryChatbotAnalytics.json).
  *  SESSION_MODE_LABELS / CONTEXT_TYPE_LABELS / DAY_RANGE_OPTIONS below are read
@@ -220,11 +221,4 @@ export const prettifyLabel = (value: string | null | undefined): string =>
     value ? value.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : '—';
 
 export const formatDateTime = (ms: number | null): string =>
-    ms
-        ? new Date(ms).toLocaleString(undefined, {
-              month: 'short',
-              day: 'numeric',
-              hour: '2-digit',
-              minute: '2-digit',
-          })
-        : '—';
+    ms ? writeDateTime(ms, { year: undefined }) : '—';

@@ -1,50 +1,7 @@
 import type { ReactNode } from 'react';
-import { Check, CheckCircle } from '@phosphor-icons/react';
+import { CheckCircle } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import type { LmsVideoLayout } from '@/services/lms-ai-video';
-
-/** "1 What to teach — 2 Format — 3 Review & create" with the current step highlighted. */
-export function StepIndicator({ steps, current }: { steps: string[]; current: number }) {
-    return (
-        <ol className="flex items-center gap-2" aria-label={steps[current]}>
-            {steps.map((label, index) => {
-                const done = index < current;
-                const active = index === current;
-                return (
-                    <li
-                        key={label}
-                        className="flex min-w-0 flex-1 items-center gap-2 last:flex-none"
-                        aria-current={active ? 'step' : undefined}
-                    >
-                        <span
-                            className={cn(
-                                'flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
-                                active && 'bg-primary-500 text-white',
-                                done && 'bg-primary-100 text-primary-600',
-                                !active && !done && 'bg-muted text-muted-foreground'
-                            )}
-                        >
-                            {done ? <Check className="size-3.5" weight="bold" /> : index + 1}
-                        </span>
-                        <span
-                            className={cn(
-                                'truncate text-sm',
-                                active
-                                    ? 'font-medium text-foreground'
-                                    : 'hidden text-muted-foreground sm:inline'
-                            )}
-                        >
-                            {label}
-                        </span>
-                        {index < steps.length - 1 && (
-                            <span className="h-px min-w-4 flex-1 bg-border" aria-hidden />
-                        )}
-                    </li>
-                );
-            })}
-        </ol>
-    );
-}
 
 /** Small section heading with an optional helper line. */
 export function SectionHeading({
@@ -59,7 +16,7 @@ export function SectionHeading({
     return (
         <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 space-y-0.5">
-                <h3 className="text-sm font-medium text-foreground">{title}</h3>
+                <h3 className="text-body font-semibold text-neutral-900">{title}</h3>
                 {helper && <p className="text-xs text-muted-foreground">{helper}</p>}
             </div>
             {action}
@@ -117,7 +74,7 @@ export function ChoiceGroup<T extends string>({
                             'flex min-w-0 flex-col items-start gap-0.5 rounded-md border px-3 py-2 text-start transition-colors',
                             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300',
                             selected
-                                ? 'border-primary-500 bg-primary-50'
+                                ? 'border-primary-300 bg-primary-50'
                                 : 'border-border bg-card hover:border-primary-200 hover:bg-muted',
                             option.disabled && 'cursor-not-allowed opacity-50 hover:bg-card'
                         )}
@@ -157,7 +114,7 @@ export function TeacherCard({
                 'flex items-center gap-3 rounded-md border p-2 text-start transition-colors',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300',
                 selected
-                    ? 'border-primary-500 bg-primary-50'
+                    ? 'border-primary-300 bg-primary-50'
                     : 'border-border bg-card hover:border-primary-200 hover:bg-muted'
             )}
         >
@@ -229,7 +186,7 @@ export function LayoutThumbnail({
                 'flex flex-col gap-1.5 rounded-md border p-1.5 text-start transition-colors',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300',
                 selected
-                    ? 'border-primary-500 bg-primary-50'
+                    ? 'border-primary-300 bg-primary-50'
                     : 'border-border bg-card hover:border-primary-200'
             )}
         >

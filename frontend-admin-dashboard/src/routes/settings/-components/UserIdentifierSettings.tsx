@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -12,6 +11,7 @@ import {
     useUserIdentifierSetting,
     userIdentifierQueryKey,
 } from '@/services/user-identifier-setting';
+import { SectionCard } from '@/components/design-system/section-card';
 
 export default function UserIdentifierSettings() {
     const { t } = useTranslation('settingsUserIdentifier');
@@ -39,12 +39,11 @@ export default function UserIdentifierSettings() {
     if (isLoading) return <div className="p-4">{t('loading')}</div>;
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="text-lg">{t('header.title')}</CardTitle>
-                <CardDescription>{t('header.description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
+        <SectionCard
+            title={t('header.title')}
+            description={t('header.description')}
+            bodyClassName="space-y-6"
+        >
                 <RadioGroup
                     value={selected}
                     onValueChange={(val) => setSelected(val as UserIdentifier)}
@@ -83,7 +82,6 @@ export default function UserIdentifierSettings() {
                         {mutation.isPending ? t('saveButton.saving') : t('saveButton.save')}
                     </MyButton>
                 </div>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }

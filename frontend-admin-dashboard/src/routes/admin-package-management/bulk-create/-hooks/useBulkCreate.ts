@@ -286,7 +286,7 @@ export const useBulkCreate = () => {
             } else {
                 setValidationErrors([]);
                 setShowPreview(true);
-                toast.success('Validation passed! Review and submit.');
+                toast.success('Validation passed. Review and submit.');
             }
         },
         onError: (error: unknown) => {
@@ -299,7 +299,7 @@ export const useBulkCreate = () => {
         onSuccess: (response) => {
             if (response.success_count > 0) {
                 toast.success(
-                    `Successfully created ${response.success_count} ${getTerminology(ContentTerms.Course, SystemTerms.Course).toLocaleLowerCase()}(s)`
+                    `Created ${response.success_count} ${getTerminology(ContentTerms.Course, SystemTerms.Course).toLocaleLowerCase()}(s)`
                 );
                 queryClient.invalidateQueries({ queryKey: ['package-sessions'] });
                 queryClient.invalidateQueries({ queryKey: ['batches-summary'] });

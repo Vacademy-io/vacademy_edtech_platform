@@ -13,7 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { MyButton } from '@/components/design-system/button';
 import { TagInput } from '@/components/ui/tag-input';
-import { Image as ImageIcon } from 'lucide-react';
+import { Image as ImageIcon } from '@phosphor-icons/react';
 
 interface CourseMetadata {
     courseName?: string;

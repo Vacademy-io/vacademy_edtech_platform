@@ -190,7 +190,7 @@ function AttachmentCard({
     const size = formatBytes(a.size, i18n.language);
 
     return (
-        <div className="group relative w-44 overflow-hidden rounded-md border border-neutral-200 bg-white transition-shadow hover:shadow-md">
+        <div className="group relative w-44 overflow-hidden rounded-md border border-neutral-200 bg-white transition-colors hover:border-neutral-300">
             <button
                 type="button"
                 onClick={onOpen}
@@ -201,11 +201,11 @@ function AttachmentCard({
                     {thumbnail ? (
                         <img src={thumbnail} alt="" className="size-full object-cover" />
                     ) : (
-                        <KindIcon size={40} weight="duotone" className={tone} />
+                        <KindIcon size={40} className={tone} />
                     )}
                 </div>
                 <div className="flex items-center gap-2 border-t border-neutral-200 px-2 py-1.5">
-                    <KindIcon size={16} weight="fill" className={cn('shrink-0', tone)} />
+                    <KindIcon size={16} className={cn('shrink-0', tone)} />
                     <div className="min-w-0">
                         <p className="truncate text-xs font-medium text-neutral-800">
                             {a.filename}
@@ -326,11 +326,9 @@ function AttachmentViewer({
         <Dialog open={!!attachment} onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="dialog-no-close-icon flex h-5/6 w-11/12 max-w-6xl flex-col gap-0 overflow-hidden rounded-lg p-0">
                 <header className="flex shrink-0 items-center gap-3 border-b border-neutral-200 px-4 py-2.5">
-                    <KindIcon size={20} weight="fill" className={cn('shrink-0', tone)} />
+                    <KindIcon size={20} className={cn('shrink-0', tone)} />
                     <div className="min-w-0 flex-1">
-                        <DialogTitle className="truncate text-sm font-medium text-neutral-900">
-                            {attachment?.filename}
-                        </DialogTitle>
+                        <DialogTitle className="truncate">{attachment?.filename}</DialogTitle>
                         <DialogDescription className="text-2xs text-neutral-500">
                             {attachment ? formatBytes(attachment.size, i18n.language) : ''}
                         </DialogDescription>
@@ -354,7 +352,7 @@ function AttachmentViewer({
                         aria-label={t('close')}
                         title={t('close')}
                     >
-                        <X size={16} weight="bold" />
+                        <X size={16} />
                     </MyButton>
                 </header>
                 <div className="flex min-h-0 flex-1 items-center justify-center bg-neutral-100">

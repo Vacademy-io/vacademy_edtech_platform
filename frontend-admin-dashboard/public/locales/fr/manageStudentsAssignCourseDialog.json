@@ -73,11 +73,11 @@
         "nextConfigure_one": "Suivant → Configurer ({{count}})",
         "nextConfigure_many": "Suivant → Configurer ({{count}})",
         "nextConfigure_other": "Suivant → Configurer ({{count}})",
-        "back": "← Retour",
+        "back": "Retour",
         "loading": "Chargement...",
-        "previewButton": "Aperçu →",
+        "previewButton": "Aperçu",
         "assigning": "Attribution en cours...",
-        "confirmAssignment": "✓ Confirmer l'attribution",
+        "confirmAssignment": "Confirmer l'attribution",
         "done": "Terminé"
     },
     "toasts": {

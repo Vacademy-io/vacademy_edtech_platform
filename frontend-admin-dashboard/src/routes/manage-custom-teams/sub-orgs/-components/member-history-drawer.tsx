@@ -24,10 +24,20 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Bell, Copy, Eye, Plus } from '@phosphor-icons/react';
-import { BookOpen, CircleCheck, Download, ExternalLink, FileText, Lock } from 'lucide-react';
+import {
+    Bell,
+    Copy,
+    Eye,
+    Plus,
+    BookOpen,
+    CheckCircle,
+    Download,
+    ArrowSquareOut,
+    Lock,
+} from '@phosphor-icons/react';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { formatDate } from '@/lib/formatters';
 
 /**
  * Resolve a working URL for the invoice. Mirrors manage-students payment-history:
@@ -95,7 +105,7 @@ export function MemberHistoryDrawer({
                 className="flex w-full flex-col gap-0 p-0 sm:max-w-[640px]"
             >
                 <SheetHeader className="border-b px-6 py-4">
-                    <SheetTitle className="text-lg">
+                    <SheetTitle>
                         {userName || t('defaultMemberName')}
                     </SheetTitle>
                     {subtitle && (
@@ -108,8 +118,7 @@ export function MemberHistoryDrawer({
                         <div className="space-y-6">
                             {courses && courses.length > 0 && (
                                 <section>
-                                    <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-gray-700">
-                                        <BookOpen className="h-4 w-4" />
+                                    <h3 className="mb-2 flex items-center gap-2 text-body font-semibold text-neutral-900">
                                         {t('enrolledCourses', { count: courses.length })}
                                     </h3>
                                     <ul className="space-y-1 rounded-md border">
@@ -172,7 +181,7 @@ export function MemberHistoryDrawer({
 
 /** The look of a row's View action: one link or one button, whichever the invoice needs. */
 const viewActionClass =
-    'inline-flex items-center gap-1 rounded border px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground hover:bg-muted hover:text-foreground';
+    'inline-flex items-center gap-1 rounded border px-2 py-1 text-2xs text-muted-foreground hover:bg-muted hover:text-foreground';
 
 function InvoicesSection({ userId, userName }: { userId: string; userName?: string | null }) {
     const { t } = useTranslation('manageCustomTeamsMemberHistoryDrawer');
@@ -249,8 +258,7 @@ function InvoicesSection({ userId, userName }: { userId: string; userName?: stri
     if (isLoading) {
         return (
             <section>
-                <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-gray-700">
-                    <FileText className="h-4 w-4" />
+                <h3 className="mb-2 flex items-center gap-2 text-body font-semibold text-neutral-900">
                     {t('invoices.heading')}
                 </h3>
                 <p className="text-xs text-muted-foreground">{t('invoices.loading')}</p>
@@ -264,15 +272,14 @@ function InvoicesSection({ userId, userName }: { userId: string; userName?: stri
     return (
         <section>
             <div className="mb-2 flex items-center justify-between gap-2">
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                    <FileText className="h-4 w-4" />
+                <h3 className="flex items-center gap-2 text-body font-semibold text-neutral-900">
                     {t('invoices.headingWithCount', { count: invoices.length })}
                 </h3>
                 {!!userId && !!instituteId && (
                     <button
                         type="button"
                         onClick={() => setCreateInvoiceOpen(true)}
-                        className="inline-flex items-center gap-1 rounded border border-primary-300 bg-primary-50 px-2 py-1 text-[11px] font-medium text-primary-700 hover:bg-primary-100"
+                        className="inline-flex items-center gap-1 rounded border border-primary-300 bg-primary-50 px-2 py-1 text-2xs font-medium text-primary-700 hover:bg-primary-100"
                     >
                         <Plus className="h-3 w-3" />
                         {t('invoices.createInvoice')}
@@ -315,7 +322,7 @@ function InvoicesSection({ userId, userName }: { userId: string; userName?: stri
                         >
                             <div className="min-w-0 flex-1">
                                 <p className="truncate font-medium">{number}</p>
-                                <p className="text-[10px] text-muted-foreground">
+                                <p className="text-2xs text-muted-foreground">
                                     {date ? fmtDate(date) : '—'}
                                     {inv.status ? ` · ${inv.status}` : ''}
                                 </p>
@@ -326,7 +333,7 @@ function InvoicesSection({ userId, userName }: { userId: string; userName?: stri
                                     type="button"
                                     onClick={() => remindMutation.mutate(sfpId)}
                                     disabled={remindingId === sfpId}
-                                    className="inline-flex shrink-0 items-center gap-1 rounded border px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
+                                    className="inline-flex shrink-0 items-center gap-1 rounded border px-2 py-1 text-2xs text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
                                     title={t('invoices.sendInstallmentReminderTitle')}
                                 >
                                     <Bell className="size-3" />
@@ -338,7 +345,7 @@ function InvoicesSection({ userId, userName }: { userId: string; userName?: stri
                                     type="button"
                                     onClick={() => invoiceReminderMutation.mutate(inv.id)}
                                     disabled={remindingId === inv.id}
-                                    className="inline-flex shrink-0 items-center gap-1 rounded border px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
+                                    className="inline-flex shrink-0 items-center gap-1 rounded border px-2 py-1 text-2xs text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
                                     title={t('invoices.resendPaymentReminderTitle')}
                                 >
                                     <Bell className="size-3" />
@@ -349,12 +356,12 @@ function InvoicesSection({ userId, userName }: { userId: string; userName?: stri
                                 <button
                                     type="button"
                                     onClick={() => handleCopyLink(inv.id, paymentLink)}
-                                    className="inline-flex shrink-0 items-center gap-1 rounded border px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground hover:bg-muted hover:text-foreground"
+                                    className="inline-flex shrink-0 items-center gap-1 rounded border px-2 py-1 text-2xs text-muted-foreground hover:bg-muted hover:text-foreground"
                                     title={t('invoices.copyPaymentLinkTitle')}
                                 >
                                     {copiedLinkId === inv.id ? (
                                         <>
-                                            <CircleCheck className="size-3" />
+                                            <CheckCircle className="size-3" />
                                             {t('invoices.copied')}
                                         </>
                                     ) : (
@@ -375,7 +382,7 @@ function InvoicesSection({ userId, userName }: { userId: string; userName?: stri
                                                 inv.invoice_number || inv.invoiceNumber || inv.id,
                                         })
                                     }
-                                    className="inline-flex shrink-0 items-center gap-1 rounded border border-primary-300 bg-primary-50 px-2 py-1 text-[10px] uppercase tracking-wide text-primary-700 hover:bg-primary-100"
+                                    className="inline-flex shrink-0 items-center gap-1 rounded border border-primary-300 bg-primary-50 px-2 py-1 text-2xs text-primary-700 hover:bg-primary-100"
                                     title={t('invoices.markPaidTitle')}
                                 >
                                     {t('invoices.markPaid')}
@@ -391,7 +398,7 @@ function InvoicesSection({ userId, userName }: { userId: string; userName?: stri
                                             className={viewActionClass}
                                             title={t('invoices.viewPdfTitle')}
                                         >
-                                            <ExternalLink className="h-3 w-3" />
+                                            <ArrowSquareOut className="h-3 w-3" />
                                             {t('invoices.view')}
                                         </a>
                                     ) : (
@@ -408,7 +415,7 @@ function InvoicesSection({ userId, userName }: { userId: string; userName?: stri
                                     <button
                                         type="button"
                                         onClick={() => void downloadInvoicePdf(inv)}
-                                        className="inline-flex items-center gap-1 rounded border px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground hover:bg-muted hover:text-foreground"
+                                        className="inline-flex items-center gap-1 rounded border px-2 py-1 text-2xs text-muted-foreground hover:bg-muted hover:text-foreground"
                                         title={t('invoices.downloadPdfTitle')}
                                     >
                                         <Download className="h-3 w-3" />
@@ -416,7 +423,7 @@ function InvoicesSection({ userId, userName }: { userId: string; userName?: stri
                                     </button>
                                 </div>
                             ) : (
-                                <span className="shrink-0 text-[10px] text-muted-foreground">
+                                <span className="shrink-0 text-2xs text-muted-foreground">
                                     {t('invoices.noPdf')}
                                 </span>
                             )}
@@ -465,9 +472,5 @@ function fmtDate(d: string | null | undefined): string {
     if (!d) return '—';
     const parsed = new Date(d);
     if (Number.isNaN(parsed.getTime())) return d;
-    return parsed.toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-    });
+    return formatDate(parsed);
 }

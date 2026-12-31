@@ -19,7 +19,7 @@
       "roleRequired": "At least one role type is required"
     },
     "toast": {
-      "success": "Invitation for this user has been updated successfully!"
+      "success": "Invitation updated"
     }
   },
   "resendInvite": {
@@ -29,7 +29,7 @@
     "confirmSuffix": "?",
     "confirmButton": "Yes",
     "toast": {
-      "success": "Invitation for this user has been resent successfully!"
+      "success": "Invitation sent again"
     }
   },
   "cancelInvite": {
@@ -39,7 +39,7 @@
     "confirmSuffix": "?",
     "confirmButton": "Yes",
     "toast": {
-      "success": "Invitation for this user has been cancelled successfully!"
+      "success": "Invitation cancelled"
     }
   }
 }

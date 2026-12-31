@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { UnsavedChangesBar } from '@/components/common/unsaved-changes-bar';
+import { PageHeader } from '@/components/design-system/page-header';
 
 interface SettingsPageShellProps {
     /** Page title — rendered as the single `h1` for the settings tab, or used
@@ -58,13 +59,7 @@ export function SettingsPageShell({
     embedded = false,
 }: SettingsPageShellProps) {
     return (
-        <div
-            className={cn(
-                'w-full px-4 pb-24 pt-2 sm:px-6',
-                maxWidth ? `mx-auto ${maxWidth}` : '',
-                className
-            )}
-        >
+        <div className={cn('w-full pb-24', maxWidth, className)}>
             {embedded ? (
                 actions && (
                     <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
@@ -72,15 +67,12 @@ export function SettingsPageShell({
                     </div>
                 )
             ) : (
-                <header className="mb-6 flex flex-col gap-4 border-b border-border pb-4 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="space-y-1">
-                        <h1 className="text-h3-semibold text-neutral-700">{title}</h1>
-                        {description && <p className="text-body text-neutral-500">{description}</p>}
-                    </div>
-                    {actions && (
-                        <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
-                    )}
-                </header>
+                <PageHeader
+                    className="mb-6"
+                    title={title}
+                    description={description}
+                    actions={actions}
+                />
             )}
 
             {children}

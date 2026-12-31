@@ -6,7 +6,7 @@
         },
         "conversionRate": {
             "label": "Conversion Rate",
-            "sub": "{{converted}} of {{total}} converted"
+            "sub": "{{converted}} admissions · {{total}} new leads"
         },
         "avgResponseTime": {
             "label": "Avg Response Time",
@@ -31,10 +31,11 @@
     },
     "trend": {
         "title": "Daily trend",
-        "submittedLegend": "Submitted",
-        "convertedLegend": "Converted (of these leads)",
+        "submittedLegend": "New leads",
+        "convertedLegend": "Admissions",
         "noData": "No data",
-        "ariaLabel": "Daily submitted and converted leads"
+        "ariaLabel": "New leads and admissions, by day",
+        "empty": "No new leads or admissions in these dates."
     },
     "breakdown": {
         "bySource": "By Source",

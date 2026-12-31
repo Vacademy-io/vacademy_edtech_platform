@@ -11,5 +11,7 @@
     "idLabel": "ID: {{idPrefix}}...",
     "continueToPortal": "Порталға өту",
     "selectASubOrg": "Ішкі ұйымды таңдаңыз",
-    "backToLogin": "Кіру бетіне оралу"
+    "backToLogin": "Кіру бетіне оралу",
+    "searchByName": "Атауы бойынша іздеу",
+    "noMatch": "Мұндай атаумен ішкі ұйым жоқ."
 }

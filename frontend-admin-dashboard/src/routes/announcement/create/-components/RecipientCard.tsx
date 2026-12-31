@@ -148,7 +148,7 @@ export function RecipientCard(props: RecipientCardProps) {
     return (
         <div
             className={cn(
-                'rounded-lg border bg-card p-4 shadow-sm transition-colors',
+                'rounded-lg border border-neutral-200 p-4',
                 showErrors &&
                     Object.keys(errors).some((k) => k.startsWith(`rule.${rule.key}.`)) &&
                     'border-danger-400'
@@ -156,7 +156,7 @@ export function RecipientCard(props: RecipientCardProps) {
         >
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-2">
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-50 text-caption font-semibold text-primary-600">
+                    <span className="w-4 shrink-0 text-body font-medium tabular-nums text-neutral-500">
                         {index + 1}
                     </span>
                     <Select
@@ -213,12 +213,12 @@ export function RecipientCard(props: RecipientCardProps) {
             <div className="mt-4 space-y-3">
                 {rule.type === 'ROLE' && (
                     <div className="space-y-1">
-                        <Label className="text-caption font-semibold">{t('role.label')}</Label>
+                        <Label className="text-caption text-neutral-600">{t('role.label')}</Label>
                         <Select
                             value={rule.roleId}
                             onValueChange={(value) => onChange({ roleId: value })}
                         >
-                            <SelectTrigger className={cn(err('role') && 'border-danger-400')}>
+                            <SelectTrigger aria-label={t('role.label')} className={cn(err('role') && 'border-danger-400')}>
                                 <SelectValue placeholder={t('role.placeholder')} />
                             </SelectTrigger>
                             <SelectContent>
@@ -259,7 +259,7 @@ export function RecipientCard(props: RecipientCardProps) {
                         </div>
                         {needsOrgRole && (
                             <div className="space-y-1">
-                                <Label className="text-caption font-semibold">
+                                <Label className="text-caption text-neutral-600">
                                     {t('packageSession.orgRoleLabel')}
                                 </Label>
                                 <Select
@@ -268,7 +268,7 @@ export function RecipientCard(props: RecipientCardProps) {
                                         onChange({ orgRole: value as 'ADMIN' | 'LEARNER' })
                                     }
                                 >
-                                    <SelectTrigger
+                                    <SelectTrigger aria-label={t('packageSession.orgRoleLabel')}
                                         className={cn(err('orgRole') && 'border-danger-400')}
                                     >
                                         <SelectValue
@@ -366,7 +366,7 @@ export function RecipientCard(props: RecipientCardProps) {
                                     })
                                 }
                             >
-                                <SelectTrigger className="h-8 w-40 text-caption">
+                                <SelectTrigger aria-label={t('tag.label')} className="h-8 w-40 text-caption">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -538,7 +538,7 @@ export function RecipientCard(props: RecipientCardProps) {
                                                         });
                                                     }}
                                                 >
-                                                    <SelectTrigger className="flex-1">
+                                                    <SelectTrigger aria-label={t('refine.chooseField')} className="flex-1">
                                                         <SelectValue
                                                             placeholder={t('refine.chooseField')}
                                                         />
@@ -726,7 +726,7 @@ export function RecipientCard(props: RecipientCardProps) {
                                                         })
                                                     }
                                                 >
-                                                    <SelectTrigger>
+                                                    <SelectTrigger aria-label={t('refine.selectRole')}>
                                                         <SelectValue
                                                             placeholder={t('refine.selectRole')}
                                                         />

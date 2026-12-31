@@ -49,7 +49,7 @@
         "loadingPythonEnv": "Loading Python environment (this may take a few seconds on first run)...",
         "noOutputYet": "No output yet. Click \"Run Code\" to execute.",
         "failedToLoadScript": "Failed to load script",
-        "mermaidSectionEmpty": "⚠️ Mermaid section has no content",
+        "mermaidSectionEmpty": "Mermaid section has no content",
         "youtubeVideoAvailable": "YouTube Video Available",
         "noVideoUrlFound": "No Video URL Found",
         "checkContentForYoutubeLinks": "Please check the content for YouTube links"

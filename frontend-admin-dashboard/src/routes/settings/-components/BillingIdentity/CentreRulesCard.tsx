@@ -7,7 +7,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     Form,
     FormControl,
@@ -26,6 +25,7 @@ import {
     saveCentreSettings,
     type CentreSettingsValues,
 } from '@/services/centre-settings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const NAMESPACE = 'settingsBillingIdentities';
 
@@ -157,98 +157,92 @@ export function CentreRulesCard({
     );
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('centreRules.title', terms)}</CardTitle>
-                <CardDescription>{t('centreRules.description', terms)}</CardDescription>
-            </CardHeader>
-            <CardContent>
-                {query.isPending && (
-                    <div className="flex flex-col gap-4">
-                        <Skeleton className="h-10 w-full" />
-                        <Skeleton className="h-10 w-full" />
-                        <Skeleton className="h-10 w-full" />
-                    </div>
-                )}
-                {query.isError && (
-                    <div className="flex flex-wrap items-center gap-3 text-body text-danger-600">
-                        {t('centreRules.loadFailed')}
-                        <MyButton
-                            type="button"
-                            buttonType="text"
-                            scale="small"
-                            onClick={() => void query.refetch()}
-                        >
-                            {t('retry')}
-                        </MyButton>
-                    </div>
-                )}
-                {query.isSuccess && (
-                    <Form {...form}>
-                        <form onSubmit={save} className="flex flex-col gap-5" noValidate>
-                            {switchRow(
-                                'scopeFinanceToCentre',
-                                t('centreRules.scope.label', terms),
-                                t('centreRules.scope.help', terms)
+        <SectionCard
+            title={t('centreRules.title', terms)}
+            description={t('centreRules.description', terms)}
+        >
+            {query.isPending && (
+                <div className="flex flex-col gap-4">
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                </div>
+            )}
+            {query.isError && (
+                <div className="flex flex-wrap items-center gap-3 text-body text-danger-600">
+                    {t('centreRules.loadFailed')}
+                    <MyButton
+                        type="button"
+                        buttonType="text"
+                        scale="small"
+                        onClick={() => void query.refetch()}
+                    >
+                        {t('retry')}
+                    </MyButton>
+                </div>
+            )}
+            {query.isSuccess && (
+                <Form {...form}>
+                    <form onSubmit={save} className="flex flex-col gap-5" noValidate>
+                        {switchRow(
+                            'scopeFinanceToCentre',
+                            t('centreRules.scope.label', terms),
+                            t('centreRules.scope.help', terms)
+                        )}
+                        {switchRow(
+                            'centreCollection',
+                            t('centreRules.collection.label', terms),
+                            t('centreRules.collection.help', terms)
+                        )}
+                        <FormField
+                            control={form.control}
+                            name="centreMaxDiscountPercent"
+                            render={({ field: { value, onChange, ...field } }) => (
+                                <FormItem>
+                                    <FormLabel className={cn(!collectionOn && 'text-neutral-400')}>
+                                        {t('centreRules.maxDiscount.label')}
+                                    </FormLabel>
+                                    <FormControl>
+                                        <MyInput
+                                            {...field}
+                                            inputType="number"
+                                            inputMode="decimal"
+                                            min={0}
+                                            max={100}
+                                            step="any"
+                                            input={value}
+                                            onChangeFunction={onChange}
+                                            disabled={!collectionOn}
+                                        />
+                                    </FormControl>
+                                    <FormDescription>
+                                        {t('centreRules.maxDiscount.help')}
+                                        {!collectionOn && ` ${t('centreRules.needsCollection')}`}
+                                    </FormDescription>
+                                    <FormMessage />
+                                </FormItem>
                             )}
-                            {switchRow(
-                                'centreCollection',
-                                t('centreRules.collection.label', terms),
-                                t('centreRules.collection.help', terms)
-                            )}
-                            <FormField
-                                control={form.control}
-                                name="centreMaxDiscountPercent"
-                                render={({ field: { value, onChange, ...field } }) => (
-                                    <FormItem>
-                                        <FormLabel
-                                            className={cn(!collectionOn && 'text-neutral-400')}
-                                        >
-                                            {t('centreRules.maxDiscount.label')}
-                                        </FormLabel>
-                                        <FormControl>
-                                            <MyInput
-                                                {...field}
-                                                inputType="number"
-                                                inputMode="decimal"
-                                                min={0}
-                                                max={100}
-                                                step="any"
-                                                input={value}
-                                                onChangeFunction={onChange}
-                                                disabled={!collectionOn}
-                                            />
-                                        </FormControl>
-                                        <FormDescription>
-                                            {t('centreRules.maxDiscount.help')}
-                                            {!collectionOn &&
-                                                ` ${t('centreRules.needsCollection')}`}
-                                        </FormDescription>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                            {switchRow(
-                                'centreFeePlanEnrolment',
-                                t('centreRules.feePlan.label', terms),
-                                t('centreRules.feePlan.help'),
-                                !collectionOn
-                            )}
-                            <div className="flex justify-end">
-                                <MyButton
-                                    type="submit"
-                                    buttonType="primary"
-                                    disable={!form.formState.isDirty || form.formState.isSubmitting}
-                                >
-                                    {form.formState.isSubmitting
-                                        ? t('centreRules.saving')
-                                        : t('centreRules.save')}
-                                </MyButton>
-                            </div>
-                        </form>
-                    </Form>
-                )}
-            </CardContent>
-        </Card>
+                        />
+                        {switchRow(
+                            'centreFeePlanEnrolment',
+                            t('centreRules.feePlan.label', terms),
+                            t('centreRules.feePlan.help'),
+                            !collectionOn
+                        )}
+                        <div className="flex justify-end">
+                            <MyButton
+                                type="submit"
+                                buttonType="primary"
+                                disable={!form.formState.isDirty || form.formState.isSubmitting}
+                            >
+                                {form.formState.isSubmitting
+                                    ? t('centreRules.saving')
+                                    : t('centreRules.save')}
+                            </MyButton>
+                        </div>
+                    </form>
+                </Form>
+            )}
+        </SectionCard>
     );
 }

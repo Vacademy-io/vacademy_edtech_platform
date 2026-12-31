@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
+import { formatDay } from '@/lib/formatters';
 
 interface DatePickerButtonProps {
     /** Shown before the date, e.g. "From" / "To". */
@@ -57,15 +58,14 @@ export function DatePickerButton({
             <PopoverTrigger asChild>
                 <Button
                     variant="outline"
-                    size="sm"
                     disabled={disabled}
-                    className={cn('h-9 gap-1.5', className)}
+                    className={cn('h-9 text-body font-normal shadow-none', className)}
                 >
-                    <CalendarBlank className="size-4 text-neutral-400" />
-                    <span className="text-neutral-500">{label}</span>
-                    <span className="font-medium text-neutral-800">
-                        {selected ? format(selected, 'dd/MM/yyyy') : placeholder}
+                    <span className="text-neutral-600">{label}</span>
+                    <span className="text-neutral-900">
+                        {value ? formatDay(value) : placeholder}
                     </span>
+                    <CalendarBlank size={16} className="text-neutral-500" />
                 </Button>
             </PopoverTrigger>
             <PopoverContent align="start" className="w-auto p-3">

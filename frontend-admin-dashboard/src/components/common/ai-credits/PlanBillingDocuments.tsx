@@ -84,7 +84,7 @@ export function BillingDocumentRow({
                         {description}
                     </span>
                     {isCreditNote && (
-                        <span className="shrink-0 rounded bg-warning-50 px-1 py-0.5 text-2xs font-semibold text-warning-700">
+                        <span className="shrink-0 rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                             {t('invoices.creditNoteBadge')}
                         </span>
                     )}
@@ -101,7 +101,7 @@ export function BillingDocumentRow({
                 )}
             </div>
             <div className="text-end">
-                <div className="text-xs font-bold tabular-nums text-neutral-800">
+                <div className="text-xs font-semibold tabular-nums text-neutral-800">
                     {isCreditNote ? '−' : ''}
                     {formatMinor(doc.total_minor, doc.currency)}
                 </div>
@@ -131,7 +131,7 @@ export function PlanBillingDocuments({ instituteId }: { instituteId: string }) {
 
     return (
         <section className="space-y-2">
-            <h4 className="text-subtitle font-semibold text-neutral-800">{t('invoices.title')}</h4>
+            <h4 className="text-title text-neutral-900">{t('invoices.title')}</h4>
             {isLoading && (
                 <div className="space-y-2">
                     {[0, 1].map((i) => (

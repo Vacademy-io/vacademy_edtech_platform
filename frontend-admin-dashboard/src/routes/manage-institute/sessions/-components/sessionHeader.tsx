@@ -92,7 +92,7 @@ export default function SessionHeader({ actions }: { actions?: ReactNode } = {})
     return (
         <ScreenHeader
             icon={CalendarDots}
-            title={t('manageYourSessions', { session: sessionTerm })}
+            title={getTerminologyPlural(ContentTerms.Session, SystemTerms.Session)}
             subtitle={t('subtitle', {
                 session: sessionTerm.toLocaleLowerCase(),
                 course: getTerminology(ContentTerms.Course, SystemTerms.Course).toLocaleLowerCase(),

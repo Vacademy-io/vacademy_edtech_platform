@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { cn } from '@/lib/utils';
+import { Segmented } from '@/components/design-system/segmented';
 
 /**
  * Small controls shared by the header editor's settings (same look as the
@@ -47,25 +47,14 @@ export const HeaderChoice = <T extends string>({
     hint?: string;
 }) => (
     <div role="group" aria-label={label}>
-        <Label className="text-xs">{label}</Label>
-        <div className="mt-1 flex flex-wrap gap-1">
-            {options.map((o) => (
-                <button
-                    key={o.value}
-                    type="button"
-                    aria-pressed={value === o.value}
-                    onClick={() => onChange(o.value)}
-                    className={cn(
-                        'rounded px-2.5 py-1 text-caption font-medium',
-                        value === o.value
-                            ? 'bg-primary-100 text-primary-500'
-                            : 'bg-neutral-100 text-neutral-600'
-                    )}
-                >
-                    {o.label}
-                </button>
-            ))}
-        </div>
+        <Label className="text-caption text-neutral-600">{label}</Label>
+        <Segmented
+            size="small"
+            className="mt-1"
+            value={value}
+            onChange={onChange}
+            options={options.map((o) => ({ value: o.value, label: o.label }))}
+        />
         {hint && <p className="mt-1 text-caption text-neutral-500">{hint}</p>}
     </div>
 );

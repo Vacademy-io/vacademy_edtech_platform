@@ -84,9 +84,7 @@ export const AttemptAnyNDialog = ({ questions, saved, isSaving, onClose, onSave 
                 <p className="text-body text-neutral-600">{t('dialog.intro')}</p>
 
                 {drafts.length === 0 && (
-                    <p className="rounded-md border border-dashed border-neutral-300 p-4 text-body text-neutral-500">
-                        {t('dialog.empty')}
-                    </p>
+                    <p className="py-2 text-body text-neutral-500">{t('dialog.empty')}</p>
                 )}
 
                 {drafts.map((draft, index) => {
@@ -104,7 +102,7 @@ export const AttemptAnyNDialog = ({ questions, saved, isSaving, onClose, onSave 
                             )}
                         >
                             <div className="flex items-center justify-between gap-2">
-                                <h4 className="text-subtitle font-semibold text-neutral-700">
+                                <h4 className="text-title text-neutral-900">
                                     {t('dialog.group', { number: index + 1 })}
                                 </h4>
                                 <MyButton

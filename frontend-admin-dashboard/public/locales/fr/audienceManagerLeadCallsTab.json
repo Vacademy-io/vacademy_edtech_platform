@@ -39,7 +39,7 @@
     },
     "empty": {
         "noCalls": "Aucun appel aux leads sur cette période.",
-        "allCalled": "Chaque nouveau lead de cette période a été appelé au moins une fois. 🎉"
+        "allCalled": "Chaque nouveau lead de cette période a été appelé au moins une fois."
     },
     "pager": {
         "summary_one": "{{formattedCount}} lead · page {{page}} sur {{pageCount}}",

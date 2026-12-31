@@ -1,145 +1,144 @@
-# 09 — Learner App Token Contract
+# 09. The learner app
 
-`frontend-learner-dashboard-app` shares the same **base** system as admin (same Open Sans, same
-`primary`/`danger`/`warning`/`success`/`info` semantics, same `react-hook-form`/`MyTable` patterns,
-same governance rules) **plus** the extras below. These extras are valid **only** in the learner app.
+`frontend-learner-dashboard-app` follows the same rules as the admin app: shared components, tokens
+instead of raw values, four states, one icon library, seven languages, works at 360px. It does not
+have the admin app's look. Its values are its own, and an institute can change many of them.
 
-> The `ui-design-guardian` agent is app-aware: it allows the tokens below in
-> `frontend-learner-dashboard-app/**` and flags them as violations in `frontend-admin-dashboard/**`.
+The revamp of December 2026 did not touch it.
 
-## Learner-only tokens
+> The checker and the `ui-design-guardian` agent know which app a file belongs to. What is listed here
+> is right in `frontend-learner-dashboard-app/**` and wrong in `frontend-admin-dashboard/**`.
 
-**Color**
-- `primary-50…500` (no `600` — don't use `primary-600` in learner).
-- `secondary-50…500` and `tertiary-50…500` (tertiary is a neutral support scale; admin has neither
-  as full scales).
-- Extra text/surface tokens: `--text-primary/secondary/muted`, `--surface`, `--surface-muted`.
+## Tokens that only the learner app has
 
-**Typography**
-- Font weights **300–700** available (admin only 400/500). Headings use 600 (`h1`/`h2` weight 600,
-  `h3` weight 500) per the learner config. Still no arbitrary font sizes — use the `h1…caption` tokens.
+**Colour**
 
-**Radius**
-- Adds `rounded-xl` and `rounded-2xl` on top of `sm/md/lg`.
-- The whole family (including bare `rounded` and `rounded-3xl`) derives from the single `--radius`
-  seed, which the corners axis below moves. `rounded-full` is deliberately exempt — avatars, pills
-  and badges stay circular at every setting. Don't reintroduce a literal radius.
+- `primary-50 … 500`. There is no `primary-600`: it draws nothing. The strongest is `primary-500`.
+- `secondary-50 … 500` and `tertiary-50 … 500` (tertiary is a grey support scale).
+- `--text-primary`, `--text-secondary`, `--text-muted`, `--surface`, `--surface-muted`.
+- Tailwind's own colour names are the stock ones here. `bg-emerald-50` is not a house green, so do not
+  use it.
+
+**Type**
+
+- Plus Jakarta Sans, unless the institute picked a font.
+- Its own sizes: `text-h1` 30/38, `text-h2` 24/32, `text-h3` 20/28, `text-title` 18/26,
+  `text-subtitle` 16/24, `text-body` 14/22. Titles are 600 or 500.
+- Weights from 300 to 700.
+
+**Corners**
+
+- Everything comes from one value, `--radius` (8px): `rounded-sm` is 4 less, `rounded-md` 2 less,
+  `rounded-lg` the value itself, `rounded-xl` 2 more, `rounded-2xl` 4 more, `rounded-3xl` 24 more.
+- `rounded-full` stays round at every setting: pictures of people, pills, badges.
+- Never write a fixed radius. The institute's setting for corners would pass it by.
 
 **Breakpoints**
-- Adds `xs` (350px) and `md-tablets` (769px) in addition to the Tailwind defaults. Use them for
-  fine-grained mobile/tablet handling. Don't use them in admin.
 
-**Spacing / z-index (catalogue system)** — `src/styles/catalogue-tokens.css`
-- `--space-0 … --space-24` scale, sizing tokens, a documented **z-index scale**
-  (`--catalogue-z-dropdown:10 … --catalogue-z-tooltip:70`), and transition tokens
-  (`--catalogue-transition-fast/base/slow`). Prefer these within catalogue/course-card surfaces.
+- `xs` (350px) and `md-tablets` (769px) on top of Tailwind's. Not in the admin app.
 
-## Themes (learner only)
+**The catalogue** (`src/styles/catalogue-tokens.css`)
 
-**Catalogue themes** — `src/styles/catalogue-themes.css`, applied via `data-catalogue-theme`:
-`default, ocean, forest, sunset, midnight, rose, violet, amber, slate`. Each overrides the primary
-scale + foreground. Also `data-catalogue-radius` = `sharp | rounded | pill`.
+- `--space-0 … --space-24`, sizes, the layers `--catalogue-z-dropdown` (10) to `--catalogue-z-tooltip`
+  (70), and `--catalogue-transition-fast`, `-base`, `-slow`. Use them on catalogue pages and course cards.
 
-- Build catalogue UI against the **primary tokens** so it themes automatically. Don't hardcode a
-  theme's color — let the active theme drive it.
+## Looks
 
-**Play theme (gamified)** — `src/styles/play-theme.css`: `--play-gold/fire/green/purple/blue/pink/dark`,
-`--play-radius-card/btn/badge`, and animations (`wiggle`, `bounce-in`, `xp-pop`, …).
+An institute picks a look in the admin app under **Settings → Appearance**. It is stored in
+`THEME_SETTING.roles.skin`. Always read it through `resolveUiSkin()`: institutes that chose before the
+move still have it in the old place, `STUDENT_DISPLAY_SETTINGS.ui.type`.
 
-- Use `play-*` tokens **only** inside the gamified ("Play") experience. Don't leak them into standard
-  learner screens, and never into admin.
-
-## What's intentional vs. drift
-
-| Difference | Status |
-|---|---|
-| `tertiary`, catalogue themes, play-theme | **Intentional** — learner product needs them |
-| Extra breakpoints (`xs`, `md-tablets`) | **Intentional** |
-| Primary `600` missing in learner | Minor drift — converge later |
-| Font-weight range (300–700 vs 400/500) | Minor drift — acceptable, learner needs lighter/bolder |
-| Radius offset differences (`md = --radius` vs `--radius − 2px`) | Drift — converge later |
-| Presentation axes (`data-ui-*`) | **Intentional** — learner-only; admin chrome must not ride them |
-| Hardcoded pastel palette (`#afd9e8`, …) | **Debt** — promote to tokens ([08-modernization.md](./08-modernization.md)) |
-
-Convergence work is tracked in [08-modernization.md](./08-modernization.md) (P4). Until then: in the
-learner app, use the extras above freely; everywhere, the [governance rules](./06-governance.md)
-(no raw hex, no arbitrary values, reuse components, one icon library) still apply.
-
----
-
-## Institute presentation axes (learner only)
-
-Three institute-controllable axes, set in the admin under **Settings → Appearance** and stored in
-`THEME_SETTING.roles`. They are applied as `data-ui-*` attributes on `<html>` by
-`applyInstituteUiAxes()` (`src/utils/institute-theme-roles.ts`); the token flips live in
-`src/styles/ui-axes.css`.
-
-| Axis | Attribute | Values (default **bold**) | Moves |
-|---|---|---|---|
-| Corners | `data-ui-corners` | `sharp`, **`rounded`**, `pill` | `--radius` seed |
-| Density | `data-ui-density` | `compact`, **`default`**, `comfortable` | `--ui-pad-card`, `--ui-pad-card-lg`, `--ui-pad-page`, `--ui-gap-stack`, `--ui-gap-section`, `--ui-control-h` |
-| Surface | `data-ui-gradient` | `flat`, `subtle`, **`full`** | `--ui-gradient-from` / `--ui-gradient-to` |
-
-**Every default reproduces the app's current look exactly.** An institute that never opens the
-Appearance tab must see no change — treat that as a hard invariant when adding an axis value.
-
-### Writing axis-aware UI
-
-- **Spacing:** prefer `p-card` / `p-card-lg` / `p-page` / `gap-stack` / `gap-section` / `h-control`
-  over the literals they replace (`p-4`, `p-6`, `p-4`, `gap-3`, `gap-6`, `h-9`). They are exact
-  equivalents at the default density, so swapping one in is never a visual change on its own.
-- **Do not** tokenize every spacing utility. Leaf-level `gap-2` between an icon and its label is not
-  density — it is layout. The axis is wired at the shared primitives (card, button, input, dialog,
-  modern-card) and page shells, which is where the perceived density actually lives.
-- **Gradients:** use `.bg-app-gradient` / `.bg-app-gradient-x` for brand surface gradients. These
-  follow both the institute's brand color and the surface axis. A hand-written
-  `bg-gradient-to-br from-blue-50 to-white` does neither.
-  The surface axis deliberately does **not** globally strip `bg-gradient-*`: roughly three quarters
-  of the app's gradient stops are fixed Tailwind palette families rather than brand tokens, and many
-  carry white text, so blanket removal would strand white-on-white. Collapsing the two stops of an
-  opted-in brand gradient cannot break legibility; that is why the axis is opt-in by utility.
-
-### Deliberately off the axes
-
-- `rounded-full` — avatars, pills, badges.
-- `--play-radius-badge` — same reasoning inside the Play skin.
-- `.vsr` (`src/components/common/my-reports/report-card.css`) — the printed-report stylesheet, which
-  declares its own `--radius: 14px` and must keep matching the generated PDF.
-- The **admin dashboard's own chrome**. The admin writes these settings; it never renders with them.
-
-### Skin
-
-Five skins, applied as a class on `<html>`:
-
-| Skin | Class | Character |
+| Look | On `<html>` | What it is |
 |---|---|---|
-| `default` | *(none)* | neutral product UI |
-| `vibrant` | `.ui-vibrant` | pastel, friendly accents |
-| `play` | `.ui-play` | gamified, bold, 3D press, 20px radii |
-| `cleanerPlay` | `.ui-cleaner-play` | warm felted-clay, illustrated, generous |
-| `corporate` | `.ui-corporate` | modern B2B product UI — layered off-white canvas, raised white surfaces, 10px geometry, soft shadows |
+| `default` | nothing | white cards, one button in the brand colour |
+| `vibrant` | `ui-vibrant` | the default with softly tinted cards |
+| `play` | `ui-play ui-play-vivid` | a mascot, a big banner, cards in many colours |
+| `cleanerPlay` | `ui-play` | the same screens, calmer |
+| `corporate` | `ui-corporate` | raised white cards on a light grey page |
+| `coaching` | `ui-corporate ui-coaching` | corporate pages with a dark header, an icon grid and plain lists |
+| `fun` | `ui-fun` | a colour for every course, big round buttons |
+| `neonCity` | `ui-fun ui-neon-city` | Fun at night |
+| `stage` | `ui-fun ui-stage` | dance and art |
+| `calm` | `ui-fun ui-calm` | yoga |
+| `pulse` | `ui-fun ui-pulse` | fitness, dark |
+| `clinic` | `ui-fun ui-clinic` | medical courses, in the brand colour |
 
-**Canvas vs surface.** `--canvas` is the page behind cards (painted only by `body` and the shell's
-`SidebarInset`); it defaults to `--background`. A skin that wants a tinted page must set `--canvas`,
-never `--background` — ~100 `bg-background` usages across 12 shared primitives (dialogs, sheets,
-toasts, active tabs, switch thumbs, outline buttons) mean "white surface" and would all go grey. An
-institute's page-background role writes both inline, so it still beats any skin's canvas tint.
+- A look changes how things look. It never hides a block or a function.
+- Three of them have their own prefix for a class that only they need: `corp:` (corporate and coaching),
+  `coach:`, `vivid:` (Play).
+- `play-*` tokens belong to Play. Do not use them elsewhere.
+- A test with its own exam look takes the skin off `<html>` while it is open (`lib/app-skin.ts`).
 
-**Skin vs axes.** A skin's token values are DEFAULTS; an explicitly-chosen axis
-overrides them. `applyInstituteUiAxes()` writes a `data-ui-*` attribute only when
-the institute actually picked that axis, and `styles/ui-axes.css` is imported
-after the skin stylesheets — both selectors are specificity (0,1,1), so the axis
-wins on the tie. A skin proposes, an explicit choice decides. When adding a skin,
-put its stylesheet's `@import` BEFORE `ui-axes.css` or it will stomp institute
-settings.
+**Page and surface.** `--canvas` is the page behind the cards, `--background` is the white of a surface.
+A look that wants a tinted page sets `--canvas`. If it set `--background`, dialogs, menus and switches
+would turn grey too. A page colour picked by the institute beats both.
 
-Adding a skin touches 13 places: the two type unions in each app, the
-`resolveUiSkin` allowlist, the class add/remove lists and DEBUG override
-allowlists in `__root.tsx` and `services/student-display-settings.ts`, the admin
-`SKIN_OPTIONS`, and i18n for four locales. The add and remove lists must stay
-symmetric or switching away from the skin leaves its class stuck on `<html>`.
+**Adding a look**
 
-`THEME_SETTING.roles.skin` replaces the old
-`STUDENT_DISPLAY_SETTINGS.ui.type`. Always read it through `resolveUiSkin()`, which falls back to the
-legacy field — there was no data migration, so institutes configured before the move still hold their
-skin only in the old location.
+| App | Where |
+|---|---|
+| learner | the type in `types/student-display-settings.ts` and `types/theme-role-settings.ts` |
+| learner | `resolveUiSkin` in `utils/institute-theme-roles.ts` |
+| learner | the class list and `uiSkinClasses` in `lib/app-skin.ts` |
+| learner | the debug switch in `routes/__root.tsx`, the name in `lib/perf/learner-rum.ts` |
+| learner | its style sheet, imported in `index.css` before `ui-axes.css` |
+| admin | the same two types, `legacy-skin.ts` and `skin-previews/` in Settings → Appearance |
+| admin | its name and description in `settingsThemeEditor.json`, in seven languages |
+
+## Three settings on top of a look
+
+Set by the institute in **Settings → Appearance**, written to `<html>` by `applyInstituteUiAxes()`
+(`src/utils/institute-theme-roles.ts`). The values are in `src/styles/ui-axes.css`.
+
+| Setting | Attribute | Values (**default**) | Moves |
+|---|---|---|---|
+| Corners | `data-ui-corners` | `sharp`, **`rounded`**, `pill` | `--radius` |
+| Density | `data-ui-density` | `compact`, **`default`**, `comfortable` | `--ui-pad-card`, `--ui-pad-card-lg`, `--ui-pad-page`, `--ui-gap-stack`, `--ui-gap-section`, `--ui-control-h` |
+| Surface | `data-ui-gradient` | `flat`, `subtle`, **`full`** | `--ui-gradient-from`, `--ui-gradient-to` |
+
+**The defaults change nothing.** An institute that never opens the page must not see a difference. Keep
+it that way when you add a value.
+
+**A look proposes, the institute decides.** The attribute is written only when the institute picked
+something, and `ui-axes.css` is imported after the looks, so its value wins. A style sheet imported
+after it would overrule the institute.
+
+**When you write a screen**
+
+- Space: `p-card`, `p-card-lg`, `p-page`, `gap-stack`, `gap-section`, `h-control` instead of `p-4`, `p-6`,
+  `p-4`, `gap-3`, `gap-6`, `h-9`. At the default density they are the same.
+- Not for every gap. The 8px between an icon and its word is not density. The setting works on cards,
+  buttons, inputs, dialogs and the frame of a page.
+- Washes in the brand colour: `bg-app-gradient` and `bg-app-gradient-x`. They follow the brand and the
+  setting; a gradient written by hand follows neither.
+- The setting does not strip gradients everywhere: many carry white text, which would then stand on
+  white.
+
+**Outside these settings**: `rounded-full`, `--play-radius-badge`, and the printed report
+(`.vsr` in `components/common/my-reports/report-card.css`), which has to match its PDF. The admin app
+writes the settings and never draws itself with them.
+
+## Catalogue themes
+
+`src/styles/catalogue-themes.css`, on `data-catalogue-theme`: `default`, `ocean`, `forest`, `sunset`,
+`midnight`, `rose`, `violet`, `amber`, `slate`. Corners on `data-catalogue-radius`: `sharp`, `rounded`,
+`pill`. Build catalogue pages from `primary-*` and the catalogue tokens, so the theme reaches them.
+
+## What the checker says here
+
+| Rule | |
+|---|---|
+| `raw-hex-color`, `arbitrary-tailwind-value`, `banned-icon-library` | an error, as in the admin app |
+| `raw-palette-family` | a warning: `bg-violet-500` and the like |
+| `learner-primary-out-of-scale` | `primary-600` and up draw nothing: an error in engagement, a warning elsewhere |
+| `catalogue-raw-gray` | a warning: greys and white in the catalogue keep the theme out |
+
+The look rules (`look-…`) are for the admin app only.
+
+## What differs, and why
+
+| | |
+|---|---|
+| `tertiary`, looks, catalogue themes, the three settings | on purpose: institutes shape this app |
+| `xs`, `md-tablets` | on purpose: it is used on phones more than on laptops |
+| Other type sizes, no `primary-600` | grew that way. Bring them together when both apps read one file of values ([08-modernization.md](./08-modernization.md)) |

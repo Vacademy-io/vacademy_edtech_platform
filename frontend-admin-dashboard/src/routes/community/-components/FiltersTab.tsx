@@ -5,21 +5,26 @@ import {
     FilterTypesDropdown,
 } from './FilterDropdown';
 import { Chip } from './Chips';
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import { useSelectedFilterStore } from '../-store/useSlectedFilterOption';
 import { useFilterStore } from '../-store/useFilterOptions';
 import { useTranslation } from 'react-i18next';
+import { MyButton } from '@/components/design-system/button';
+
+/** How many tags show before "See more". */
+const TAGS_AT_FIRST = 12;
 
 export function FiltersTab() {
     const { t } = useTranslation('communityFiltersTab');
     const { options } = useFilterStore();
     const [expanded, setExpanded] = useState(false);
-    const containerRef = useRef<HTMLDivElement>(null);
     const { selected } = useSelectedFilterStore();
 
+    const tags = (options?.tags ?? []).filter((tag) => tag.tagName?.trim());
+
     return (
-        <div className="mx-10 mb-10 flex flex-col gap-6 border-b pb-6">
-            <div className="flex flex-row flex-wrap justify-around gap-4 rounded bg-sidebar-background p-4">
+        <div className="flex flex-col gap-3 border-b border-neutral-200 pb-5">
+            <div className="flex flex-wrap items-center gap-2">
                 {selected.level && (
                     <FilterStreamDropdown
                         placeholder={t('selectStream')}
@@ -41,19 +46,23 @@ export function FiltersTab() {
                     placeholder={t('selectType')}
                 />
             </div>
-            <div
-                ref={containerRef}
-                className={`relative flex flex-wrap gap-4 pb-6 transition-all duration-300 ${
-                    expanded ? 'max-h-[1000px]' : 'max-h-[56px] overflow-hidden'
-                }`}
-            >
-                {options?.tags?.map((tag, index) => <Chip key={index} tag={tag} />)}
-                <div className="absolute -bottom-[6px] end-0">
-                    <button onClick={() => setExpanded(!expanded)} className="text-primary-500">
-                        {!expanded ? t('seeMore') : t('seeLess')}
-                    </button>
+            {tags.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                    {(expanded ? tags : tags.slice(0, TAGS_AT_FIRST)).map((tag) => (
+                        <Chip key={tag.tagId} tag={tag} />
+                    ))}
+                    {tags.length > TAGS_AT_FIRST && (
+                        <MyButton
+                            type="button"
+                            buttonType="text"
+                            scale="small"
+                            onClick={() => setExpanded(!expanded)}
+                        >
+                            {t(expanded ? 'seeLess' : 'seeMore')}
+                        </MyButton>
+                    )}
                 </div>
-            </div>
+            )}
         </div>
     );
 }

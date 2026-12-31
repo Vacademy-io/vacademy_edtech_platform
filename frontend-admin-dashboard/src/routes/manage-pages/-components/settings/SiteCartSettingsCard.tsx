@@ -69,7 +69,7 @@ export const SiteCartSettingsCard = ({ value, onChange }: SiteCartSettingsCardPr
             {enabled && (
                 <div className="space-y-3">
                     <div>
-                        <Label htmlFor="site-cart-store" className="text-xs">
+                        <Label htmlFor="site-cart-store" className="text-caption text-neutral-600">
                             Store product page
                         </Label>
                         <select
@@ -133,7 +133,7 @@ export const SiteCartSettingsCard = ({ value, onChange }: SiteCartSettingsCardPr
                                 (for example &ldquo;Store&rdquo;), then pick it here.
                             </p>
                         )}
-                        <p className="mt-1 text-caption text-neutral-400">
+                        <p className="mt-1 text-caption text-neutral-500">
                             Use a page made for this: the catalogue sync adds your catalogue courses
                             to it, each through its default invite link.
                         </p>
@@ -154,7 +154,7 @@ export const SiteCartSettingsCard = ({ value, onChange }: SiteCartSettingsCardPr
                                     />
                                     Keep the store in step with the catalogue
                                 </label>
-                                <p className="ms-6 text-caption text-neutral-400">
+                                <p className="ms-6 text-caption text-neutral-500">
                                     Every few minutes, new course versions are added to the store
                                     and ones that leave the catalogue are switched off. Turn off to
                                     manage the store by hand.
@@ -176,7 +176,7 @@ export const SiteCartSettingsCard = ({ value, onChange }: SiteCartSettingsCardPr
                             >
                                 Open the store page <ArrowSquareOut className="size-3.5" />
                             </a>
-                            <p className="text-caption text-neutral-400">
+                            <p className="text-caption text-neutral-500">
                                 {autoSync
                                     ? 'New courses reach the store within a few minutes. Sync now to add them straight away.'
                                     : 'Run the sync again whenever you publish new courses, so the store can sell them.'}

@@ -1,11 +1,8 @@
 import { useMemo } from 'react';
-import { useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowRight, Trophy } from '@phosphor-icons/react';
 import {
     getSubOrgsWithDetails,
     type SubOrgListItem,
@@ -13,38 +10,22 @@ import {
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
-import { cn } from '@/lib/utils';
+import { BarRow } from '@/components/design-system/bar-row';
+import { CardLink } from '@/components/design-system/card-link';
+import { SectionCard } from '@/components/design-system/section-card';
+import { StatusPill, type StatusTone } from '@/components/design-system/status-chips';
 
 const nfmt = (n: number) => n.toLocaleString('en-IN');
 
 const buildPlanChip =
     (t: TFunction) =>
-    (raw: string | null | undefined): { label: string; cls: string } => {
+    (raw: string | null | undefined): { label: string; tone: StatusTone } => {
         const k = (raw ?? '').toUpperCase().trim();
-        if (k === 'ACTIVE')
-            return {
-                label: t('planStatus.active'),
-                cls: 'bg-success-50 text-success-700 ring-success-200',
-            };
-        if (k === 'PENDING')
-            return {
-                label: t('planStatus.pending'),
-                cls: 'bg-warning-50 text-warning-700 ring-warning-200',
-            };
-        if (k === 'EXPIRED')
-            return {
-                label: t('planStatus.expired'),
-                cls: 'bg-danger-50 text-danger-700 ring-danger-200',
-            };
-        if (!k)
-            return {
-                label: t('planStatus.none'),
-                cls: 'bg-neutral-100 text-neutral-600 ring-neutral-200',
-            };
-        return {
-            label: k.charAt(0) + k.slice(1).toLowerCase(),
-            cls: 'bg-info-50 text-info-700 ring-info-200',
-        };
+        if (k === 'ACTIVE') return { label: t('planStatus.active'), tone: 'success' };
+        if (k === 'PENDING') return { label: t('planStatus.pending'), tone: 'warning' };
+        if (k === 'EXPIRED') return { label: t('planStatus.expired'), tone: 'danger' };
+        if (!k) return { label: t('planStatus.none'), tone: 'neutral' };
+        return { label: k.charAt(0) + k.slice(1).toLowerCase(), tone: 'neutral' };
     };
 
 /**
@@ -53,7 +34,6 @@ const buildPlanChip =
  * no VLEs (or none with any seat usage yet).
  */
 export default function TopVlesWidget() {
-    const navigate = useNavigate();
     const { t } = useTranslation('dashboardTopVlesWidget');
     const instituteId = getCurrentInstituteId();
 
@@ -87,75 +67,45 @@ export default function TopVlesWidget() {
     if (isError || (!isLoading && items.length === 0)) return null;
 
     return (
-        <Card className="p-4 shadow-sm">
-            <div className="mb-3 flex items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-2">
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
-                        <Trophy size={14} weight="duotone" />
-                    </span>
-                    <div className="min-w-0">
-                        <h3 className="line-clamp-1 text-sm font-semibold text-neutral-900">
-                            {t('heading', { plural })}
-                        </h3>
-                        <p className="line-clamp-1 text-xs text-neutral-500">{t('subtitle')}</p>
-                    </div>
-                </div>
-                <button
-                    type="button"
-                    onClick={() => navigate({ to: '/manage-custom-teams' })}
-                    className="flex shrink-0 items-center gap-1 text-xs font-medium text-primary-600 hover:text-primary-700"
-                >
-                    {t('viewAll')}
-                    <ArrowRight size={12} weight="bold" />
-                </button>
-            </div>
-
+        <SectionCard
+            title={t('heading', { plural })}
+            description={t('subtitle')}
+            actions={<CardLink href="/manage-custom-teams">{t('viewAll')}</CardLink>}
+        >
             {isLoading ? (
-                <div className="space-y-2">
+                <div className="flex flex-col gap-2">
                     {Array.from({ length: 4 }, (_, i) => (
                         <Skeleton key={i} className="h-9 w-full rounded-md" />
                     ))}
                 </div>
             ) : (
-                <div className="space-y-2.5">
+                <div className="-my-1.5">
                     {top.ranked.map((r, idx) => {
                         const chip = planChip(r.plan);
                         return (
-                            <div key={r.id || idx} className="flex items-center gap-2.5">
-                                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-xs font-semibold tabular-nums text-neutral-600">
-                                    {idx + 1}
-                                </span>
-                                <div className="min-w-0 flex-1">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <span className="line-clamp-1 text-xs font-medium text-neutral-800">
+                            <BarRow
+                                key={r.id || idx}
+                                stacked
+                                label={
+                                    <span className="flex items-center gap-2">
+                                        <span className="truncate" title={r.name}>
                                             {r.name}
                                         </span>
-                                        <span
-                                            className={cn(
-                                                'shrink-0 rounded-full px-1.5 py-0.5 text-xs font-medium ring-1',
-                                                chip.cls
-                                            )}
-                                        >
+                                        <StatusPill tone={chip.tone} className="shrink-0">
                                             {chip.label}
-                                        </span>
-                                    </div>
-                                    <div className="mt-1 flex items-center gap-2">
-                                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-neutral-100">
-                                            <div
-                                                className="h-full rounded-full bg-primary-400"
-                                                style={{ width: `${(r.used / top.maxUsed) * 100}%` }}
-                                            />
-                                        </div>
-                                        <span className="shrink-0 text-xs tabular-nums text-neutral-500">
-                                            {r.total > 0 ? `${nfmt(r.used)}/${nfmt(r.total)}` : nfmt(r.used)}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
+                                        </StatusPill>
+                                    </span>
+                                }
+                                value={r.used}
+                                max={top.maxUsed}
+                                display={
+                                    r.total > 0 ? `${nfmt(r.used)} / ${nfmt(r.total)}` : nfmt(r.used)
+                                }
+                            />
                         );
                     })}
                 </div>
             )}
-        </Card>
+        </SectionCard>
     );
 }

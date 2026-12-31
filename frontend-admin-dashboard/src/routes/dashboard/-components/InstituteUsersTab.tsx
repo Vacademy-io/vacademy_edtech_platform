@@ -1,6 +1,5 @@
 import { Badge } from '@/components/ui/badge';
 import { TabsContent } from '@/components/ui/tabs';
-import { RoleTypeEmptyScreen } from '@/svgs';
 import { CheckCircle, XCircle } from '@phosphor-icons/react';
 import InstituteUsersOptions from './InstituteUsersOptions';
 import { RolesDummyDataType, UserRolesDataEntry } from '@/types/dashboard/user-roles';
@@ -9,6 +8,7 @@ import { useEffect, useState } from 'react';
 import EnrollFormUploadImage from '@/assets/svgs/enroll-form-upload-image.svg';
 import { mapRoleToCustomName } from '@/utils/roleUtils';
 import { useTranslation } from 'react-i18next';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 interface InviteUsersTabProps {
     selectedTab: keyof RolesDummyDataType;
@@ -43,10 +43,11 @@ const InstituteUsersComponent: React.FC<InviteUsersTabProps> = ({
     return (
         <>
             {selectedTab === 'instituteUsers' && selectedTabData.length === 0 ? (
-                <div className="flex h-[60vh] w-screen flex-col items-center justify-center">{/* design-lint-ignore: viewport-relative empty-state height, no fixed-height token fits a full-page empty state */}
-                    <RoleTypeEmptyScreen />
-                    <p>{t('emptyState.message')}</p>
-                </div>
+                <EmptyState
+                    compact
+                    title={t('emptyState.message')}
+                    className="w-screen"
+                />
             ) : (
                 <TabsContent
                     key="instituteUsers"
@@ -78,7 +79,7 @@ const InstituteUsersComponent: React.FC<InviteUsersTabProps> = ({
                                                 return (
                                                     <Badge
                                                         key={index}
-                                                        className={`whitespace-nowrap rounded-lg border border-neutral-300 py-1.5 font-thin shadow-none ${role.role_name === 'ADMIN'
+                                                        className={`whitespace-nowrap rounded-lg border border-neutral-300 py-1.5 shadow-none ${role.role_name === 'ADMIN'
                                                                 ? 'bg-info-50'
                                                                 : role.role_name ===
                                                                     'CONTENT CREATOR'
@@ -86,7 +87,7 @@ const InstituteUsersComponent: React.FC<InviteUsersTabProps> = ({
                                                                     : role.role_name ===
                                                                         'ASSESSMENT CREATOR'
                                                                         ? 'bg-danger-50'
-                                                                        : 'bg-violet-50'
+                                                                        : 'bg-neutral-100'
                                                             }`}
                                                     >
                                                         {customRoleName}
@@ -100,7 +101,7 @@ const InstituteUsersComponent: React.FC<InviteUsersTabProps> = ({
                                 <div className="flex items-center gap-4">
                                     <Badge
                                         key={idx}
-                                        className={`flex items-center gap-1 whitespace-nowrap rounded-lg border border-neutral-300 py-1.5 font-thin shadow-none ${item.roles.some((role) => role.status === 'ACTIVE')
+                                        className={`flex items-center gap-1 whitespace-nowrap rounded-lg border border-neutral-300 py-1.5 shadow-none ${item.roles.some((role) => role.status === 'ACTIVE')
                                                 ? 'bg-success-50'
                                                 : 'bg-neutral-50'
                                             }`}

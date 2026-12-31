@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CaretDown, Coins, Info, Prohibit, Wallet, WarningCircle } from '@phosphor-icons/react';
+import { CaretDown, Info, Prohibit, Wallet, WarningCircle } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -102,7 +102,7 @@ export function StepReview({
             )}
 
             <section className="rounded-lg border border-border">
-                <h3 className="border-b border-border px-4 py-2.5 text-sm font-medium text-foreground">
+                <h3 className="border-b border-border px-4 py-2.5 text-body font-semibold text-neutral-900">
                     {t('review.summary.title')}
                 </h3>
                 <dl className="divide-y divide-border">
@@ -129,8 +129,7 @@ export function StepReview({
             </section>
 
             <section className="flex flex-col gap-3 rounded-lg border border-border p-4">
-                <h3 className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-                    <Coins className="size-4 text-primary-500" />
+                <h3 className="flex items-center gap-1.5 text-body font-semibold text-neutral-900">
                     {t('review.cost.title')}
                 </h3>
 

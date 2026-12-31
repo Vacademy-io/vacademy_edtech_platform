@@ -21,6 +21,14 @@ import type {
     StorefrontPlan,
 } from '@/services/ai-plans/storefront';
 import { ModeBadge } from './plan-ui';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 interface PlanCatalogProps {
     storefront: Storefront;
@@ -82,24 +90,22 @@ function PlanCard({
     return (
         <article
             className={cn(
-                'relative flex flex-col rounded-xl border bg-white p-4 shadow-sm',
+                'relative flex flex-col rounded-xl border bg-white p-4',
                 plan.is_current
-                    ? 'border-primary-400 ring-2 ring-primary-100'
+                    ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                     : 'border-neutral-200'
             )}
         >
             <div className="flex flex-wrap items-center gap-2">
-                <h4 className="text-subtitle font-semibold text-neutral-900">
-                    {brand.scrubText(plan.name)}
-                </h4>
+                <h4 className="text-title text-neutral-900">{brand.scrubText(plan.name)}</h4>
                 {plan.is_current && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2 py-0.5 text-2xs font-semibold text-primary-600">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-700">
                         <SealCheck className="size-3" weight="fill" />
                         {t('card.yourPlan')}
                     </span>
                 )}
                 {!plan.is_current && plan.badge && (
-                    <span className="rounded-full bg-primary-500 px-2 py-0.5 text-2xs font-semibold text-white">
+                    <span className="rounded-full bg-primary-500 px-2 py-0.5 text-2xs font-semibold text-primary-foreground">
                         {brand.scrubText(plan.badge)}
                     </span>
                 )}
@@ -109,7 +115,7 @@ function PlanCard({
                     {brand.scrubText(plan.tagline)}
                 </p>
             )}
-            <p className="mt-3 text-h3 font-bold text-neutral-900">{lines.headline}</p>
+            <p className="mt-3 text-h3 font-semibold text-neutral-900">{lines.headline}</p>
             <p className="text-caption text-neutral-500">{lines.inclusive}</p>
             {plan.allowance_credits > 0 && (
                 <p className="mt-3 rounded-md bg-primary-50 px-2.5 py-1.5 text-caption text-primary-600">
@@ -123,10 +129,7 @@ function PlanCard({
                 <ul className="mt-3 space-y-1.5">
                     {plan.highlights.map((h, i) => (
                         <li key={i} className="flex items-start gap-2 text-sm text-neutral-700">
-                            <Check
-                                className="mt-0.5 size-4 shrink-0 text-success-600"
-                                weight="bold"
-                            />
+                            <Check className="mt-0.5 size-4 shrink-0 text-success-600" />
                             <span>{brand.scrubText(h)}</span>
                         </li>
                     ))}
@@ -174,54 +177,48 @@ function CompareTable({ plans }: { plans: StorefrontPlan[] }) {
     const rows = useMemo(() => compareRows(plans), [plans]);
     if (plans.length === 0 || rows.length === 0) return null;
     return (
-        <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
-            <table className="w-full min-w-max border-collapse text-sm">
+        <div className="overflow-x-auto rounded-xl border border-neutral-200">
+            <Table className="min-w-max">
                 <caption className="sr-only">{t('compare.caption')}</caption>
-                <thead>
-                    <tr className="bg-neutral-50">
-                        <th
-                            scope="col"
-                            className="sticky start-0 z-10 bg-neutral-50 px-3 py-2 text-start text-caption font-semibold text-neutral-600"
-                        >
+                <TableHeader className="bg-neutral-50">
+                    <TableRow>
+                        <TableHead scope="col" className="sticky start-0 z-10 bg-neutral-50">
                             {t('compare.feature')}
-                        </th>
+                        </TableHead>
                         {plans.map((p) => (
-                            <th
+                            <TableHead
                                 key={p.plan_version_id}
                                 scope="col"
-                                className={cn(
-                                    'px-3 py-2 text-start text-caption font-semibold',
-                                    p.is_current ? 'text-primary-600' : 'text-neutral-700'
-                                )}
+                                className={cn(p.is_current ? 'text-primary-600' : '')}
                             >
                                 {brand.scrubText(p.name)}
-                            </th>
+                            </TableHead>
                         ))}
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr className="border-t border-neutral-100">
-                        <th
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    <TableRow>
+                        <TableHead
                             scope="row"
-                            className="sticky start-0 z-10 bg-white px-3 py-2 text-start font-medium text-neutral-700"
+                            className="sticky start-0 z-10 h-auto bg-white py-2.5 text-body text-neutral-900"
                         >
                             {t('compare.price')}
-                        </th>
+                        </TableHead>
                         {plans.map((p) => (
-                            <td key={p.plan_version_id} className="px-3 py-2 text-neutral-800">
+                            <TableCell key={p.plan_version_id}>
                                 {priceLines(p.price, p.period_months, t).headline}
-                            </td>
+                            </TableCell>
                         ))}
-                    </tr>
-                    <tr className="border-t border-neutral-100">
-                        <th
+                    </TableRow>
+                    <TableRow>
+                        <TableHead
                             scope="row"
-                            className="sticky start-0 z-10 bg-white px-3 py-2 text-start font-medium text-neutral-700"
+                            className="sticky start-0 z-10 h-auto bg-white py-2.5 text-body text-neutral-900"
                         >
                             {t('compare.allowance')}
-                        </th>
+                        </TableHead>
                         {plans.map((p) => (
-                            <td key={p.plan_version_id} className="px-3 py-2 text-neutral-800">
+                            <TableCell key={p.plan_version_id}>
                                 {p.allowance_credits > 0
                                     ? t('compare.allowanceValue', {
                                           credits: formatNumber(p.allowance_credits, {
@@ -229,35 +226,35 @@ function CompareTable({ plans }: { plans: StorefrontPlan[] }) {
                                           }),
                                       })
                                     : t('compare.none')}
-                            </td>
+                            </TableCell>
                         ))}
-                    </tr>
+                    </TableRow>
                     {rows.map((r) => (
-                        <tr key={r.key} className="border-t border-neutral-100">
-                            <th
+                        <TableRow key={r.key}>
+                            <TableHead
                                 scope="row"
-                                className="sticky start-0 z-10 bg-white px-3 py-2 text-start font-medium text-neutral-700"
+                                className="sticky start-0 z-10 h-auto bg-white py-2.5 text-body text-neutral-900"
                             >
                                 {brand.scrubText(r.label)}
-                            </th>
+                            </TableHead>
                             {plans.map((p) => {
                                 const f = featureOf(p, r.key);
                                 const mode: PlanFeatureMode = f?.mode ?? 'CHARGED';
                                 return (
-                                    <td key={p.plan_version_id} className="px-3 py-2 align-top">
+                                    <TableCell key={p.plan_version_id} className="align-top">
                                         <ModeBadge mode={mode} />
                                         {f?.display_cap_text && mode === 'INCLUDED' && (
                                             <p className="mt-1 max-w-48 text-2xs text-neutral-500">
                                                 {brand.scrubText(f.display_cap_text)}
                                             </p>
                                         )}
-                                    </td>
+                                    </TableCell>
                                 );
                             })}
-                        </tr>
+                        </TableRow>
                     ))}
-                </tbody>
-            </table>
+                </TableBody>
+            </Table>
         </div>
     );
 }
@@ -305,7 +302,7 @@ export function PlanDetailDialog({
                     <p className="text-body text-neutral-600">{brand.scrubText(plan.tagline)}</p>
                 )}
                 <div>
-                    <p className="text-h3 font-bold text-neutral-900">{lines.headline}</p>
+                    <p className="text-h3 font-semibold text-neutral-900">{lines.headline}</p>
                     <p className="text-caption text-neutral-500">{lines.inclusive}</p>
                 </div>
                 {plan.allowance_credits > 0 && (
@@ -361,7 +358,7 @@ export function PlanCatalog({ storefront, onChoose, busy }: PlanCatalogProps) {
 
     if (plans.length === 0) {
         return (
-            <div className="rounded-lg border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500">
+            <div className="px-4 py-8 text-center text-body text-neutral-600">
                 {t('catalog.empty')}
             </div>
         );

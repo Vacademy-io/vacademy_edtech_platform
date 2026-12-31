@@ -8,10 +8,9 @@
  * switched off.
  */
 import { useMemo, useState } from 'react';
-import { MagnifyingGlass } from '@phosphor-icons/react';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SearchField } from '@/components/design-system/search-field';
 
 export interface TeamMember {
     id: string;
@@ -35,7 +34,7 @@ interface Props {
     onToggleMany: (channel: Channel, on: boolean, ids: string[]) => void;
 }
 
-const SELECT_CLASS = 'rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-sm shadow-sm';
+const SELECT_CLASS = 'rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-sm';
 
 export function PaymentReportRecipients({
     team,
@@ -84,19 +83,14 @@ export function PaymentReportRecipients({
     return (
         <div className="flex flex-col gap-2">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <div className="relative flex-1">
-                    <MagnifyingGlass
-                        size={16}
-                        className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-400"
-                    />
-                    <Input
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                        placeholder="Search name, email or phone"
-                        className="pl-8"
-                        aria-label="Search team members"
-                    />
-                </div>
+                <SearchField
+                    fill
+                    className="flex-1"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Search name, email or phone"
+                    aria-label="Search team members"
+                />
                 <select
                     className={SELECT_CLASS}
                     value={role}
@@ -166,7 +160,7 @@ export function PaymentReportRecipients({
                                     <span className="truncate text-caption text-neutral-800">
                                         {m.name}
                                         {m.roles.length > 0 && (
-                                            <span className="ml-1.5 text-2xs text-neutral-400">
+                                            <span className="ms-1.5 text-2xs text-neutral-500">
                                                 {m.roles.join(', ')}
                                             </span>
                                         )}
@@ -196,7 +190,7 @@ export function PaymentReportRecipients({
                     )}
                 </div>
             </div>
-            <p className="text-2xs text-neutral-400">
+            <p className="text-2xs text-neutral-500">
                 {emailIds.size} by email, {whatsappIds.size} on WhatsApp. Admins are ticked for
                 email by default.
             </p>

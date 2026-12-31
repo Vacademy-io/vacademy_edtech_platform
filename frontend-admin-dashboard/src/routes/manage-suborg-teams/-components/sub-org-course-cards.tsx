@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, GraduationCap } from '@phosphor-icons/react';
-import { Badge } from '@/components/ui/badge';
+import { BookOpen } from '@phosphor-icons/react';
 import { getPublicUrl } from '@/services/upload_file';
 import { MyButton } from '@/components/design-system/button';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
@@ -78,8 +77,8 @@ function SubOrgCourseCard({
         : details?.session?.session_name;
 
     return (
-        <div className="flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card transition-shadow hover:shadow-md">
-            <div className="flex h-28 items-center justify-center bg-primary-50">
+        <div className="flex h-full flex-col overflow-hidden rounded-xl border border-neutral-200 bg-card">
+            <div className="flex h-28 items-center justify-center bg-neutral-50">
                 {thumbnailUrl ? (
                     <img
                         src={thumbnailUrl}
@@ -88,7 +87,7 @@ function SubOrgCourseCard({
                         className="size-full object-cover"
                     />
                 ) : (
-                    <BookOpen className="size-10 text-primary-300" />
+                    <BookOpen className="size-8 text-neutral-400" />
                 )}
             </div>
             <div className="flex flex-1 flex-col gap-2 p-3">
@@ -96,19 +95,17 @@ function SubOrgCourseCard({
                     {title}
                 </h4>
                 {(levelName || sessionName) && (
-                    <div className="flex flex-wrap gap-1">
-                        {levelName && <Badge variant="outline">{levelName}</Badge>}
-                        {sessionName && <Badge variant="outline">{sessionName}</Badge>}
-                    </div>
+                    <p className="text-caption text-neutral-600">
+                        {[levelName, sessionName].filter(Boolean).join(' · ')}
+                    </p>
                 )}
-                <p className="mt-auto flex items-center gap-1.5 text-caption text-muted-foreground">
-                    <GraduationCap className="size-3.5" />
+                <p className="mt-auto text-caption text-neutral-600">
                     {t('coursesTab.learnerCount', { count: learnerCount })}
                 </p>
                 {canOpenCourse && (
                     <MyButton
-                        buttonType="primary"
-                        className="w-full text-sm"
+                        buttonType="secondary"
+                        className="w-full"
                         onClick={() =>
                             navigate({
                                 to: '/study-library/courses/course-details',

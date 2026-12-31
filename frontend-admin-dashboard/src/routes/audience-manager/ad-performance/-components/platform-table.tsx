@@ -8,8 +8,10 @@
 import { Fragment, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { ArrowDown, ArrowUp, ArrowsDownUp, CaretRight } from '@phosphor-icons/react';
-import { Card } from '@/components/ui/card';
+import { CaretDown, CaretRight, CaretUp } from '@phosphor-icons/react';
+import { MyButton } from '@/components/design-system/button';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
 import { cn } from '@/lib/utils';
 import { PlatformIcon, platformLabel } from '../../-marketing/platform-meta';
 import type {
@@ -27,6 +29,14 @@ import {
     type SortKey,
     type SortState,
 } from './ad-performance-utils';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 /** Campaigns shown before "Show all" in an expanded row. */
 const CAMPAIGN_PREVIEW = 8;
@@ -82,29 +92,26 @@ function SortHeader({
     align?: 'left' | 'right';
 }) {
     const active = sort.key === sortKey;
-    const SortIcon = !active ? ArrowsDownUp : sort.direction === 'desc' ? ArrowDown : ArrowUp;
+    const SortIcon = sort.direction === 'desc' ? CaretDown : CaretUp;
     return (
-        <th
+        <TableHead
             scope="col"
             aria-sort={active ? (sort.direction === 'desc' ? 'descending' : 'ascending') : 'none'}
-            className={cn(
-                'whitespace-nowrap px-4 py-3 font-medium',
-                align === 'right' ? 'text-end' : 'text-start'
-            )}
+            className={cn('whitespace-nowrap', align === 'right' && 'text-end')}
         >
             <button
                 type="button"
                 onClick={() => onSort(sortKey)}
                 className={cn(
-                    'inline-flex items-center gap-1 rounded-sm text-caption transition-colors hover:text-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300',
+                    'inline-flex items-center gap-1 rounded-sm font-medium transition-colors hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     align === 'right' && 'flex-row-reverse',
-                    active ? 'font-semibold text-neutral-800' : 'text-neutral-500'
+                    active && 'text-neutral-900'
                 )}
             >
-                <SortIcon size={12} className={active ? 'text-primary-500' : 'text-neutral-300'} />
                 {label}
+                {active && <SortIcon size={10} aria-hidden />}
             </button>
-        </th>
+        </TableHead>
     );
 }
 
@@ -120,25 +127,16 @@ function MetricCells({
     currency: string;
     muted?: boolean;
 }) {
-    const cell = cn(
-        'whitespace-nowrap px-4 text-end tabular-nums',
-        muted ? 'py-2 text-caption text-neutral-600' : 'py-3 text-body text-neutral-800'
-    );
+    const cell = cn('whitespace-nowrap text-end', muted && 'text-neutral-600');
     return (
         <>
-            <td className={cell}>{formatMoney(row.spend, currency)}</td>
-            <td className={cell}>{formatCount(row.clicks)}</td>
-            <td className={cell}>{formatCount(row.enquiries)}</td>
-            <td className={cell}>{formatMoney(row.cost_per_enquiry, currency)}</td>
-            <td
-                className={cn(
-                    cell,
-                    'font-semibold',
-                    row.admissions > 0 ? 'text-success-600' : 'text-neutral-400'
-                )}
-            >
+            <TableCell className={cell}>{formatMoney(row.spend, currency)}</TableCell>
+            <TableCell className={cell}>{formatCount(row.clicks)}</TableCell>
+            <TableCell className={cell}>{formatCount(row.enquiries)}</TableCell>
+            <TableCell className={cell}>{formatMoney(row.cost_per_enquiry, currency)}</TableCell>
+            <TableCell className={cn(cell, !muted && 'font-semibold text-neutral-900')}>
                 {formatCount(row.admissions)}
-            </td>
+            </TableCell>
         </>
     );
 }
@@ -172,11 +170,11 @@ function CampaignRows({
 
     if (campaigns.length === 0) {
         return (
-            <tr className="bg-neutral-50">
-                <td colSpan={6} className="px-4 py-3 ps-16 text-caption text-neutral-500">
+            <TableRow className="bg-neutral-50">
+                <TableCell colSpan={6} className="ps-16 text-neutral-600">
                     {t('ads.table.noCampaigns')}
-                </td>
-            </tr>
+                </TableCell>
+            </TableRow>
         );
     }
 
@@ -187,46 +185,48 @@ function CampaignRows({
                     campaign.platform === 'META' ? null : channelLabel(campaign.channel, t);
                 const unmatched = campaign.campaign_id === null;
                 return (
-                    <tr
+                    <TableRow
                         key={`${campaign.platform}-${campaign.campaign_id ?? 'other'}`}
                         className="bg-neutral-50"
                     >
-                        <td className="max-w-md py-2 pe-4 ps-16">
+                        <TableCell className="max-w-md ps-16">
                             <div className="flex min-w-0 flex-col">
                                 <span
                                     className={cn(
-                                        'truncate text-caption font-medium',
-                                        unmatched ? 'italic text-neutral-500' : 'text-neutral-700'
+                                        'truncate',
+                                        unmatched ? 'text-neutral-600' : 'text-neutral-800'
                                     )}
                                     title={nameOf(campaign)}
                                 >
                                     {unmatched ? t('ads.table.otherCampaign') : nameOf(campaign)}
                                 </span>
                                 {(channel || unmatched) && (
-                                    <span className="truncate text-caption text-neutral-400">
+                                    <span className="truncate text-caption text-neutral-600">
                                         {unmatched ? t('ads.table.otherCampaignHint') : channel}
                                     </span>
                                 )}
                             </div>
-                        </td>
+                        </TableCell>
                         <MetricCells row={campaign} currency={currency} muted />
-                    </tr>
+                    </TableRow>
                 );
             })}
             {sorted.length > CAMPAIGN_PREVIEW && (
-                <tr className="bg-neutral-50">
-                    <td colSpan={6} className="px-4 py-2 ps-16">
-                        <button
+                <TableRow className="bg-neutral-50">
+                    <TableCell colSpan={6} className="ps-16">
+                        <MyButton
                             type="button"
+                            buttonType="text"
+                            scale="small"
+                            className="-ms-2.5"
                             onClick={() => setShowAll((v) => !v)}
-                            className="rounded-sm text-caption font-medium text-primary-500 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
                         >
                             {showAll
                                 ? t('ads.table.showFewer')
                                 : t('ads.table.showAll', { count: sorted.length })}
-                        </button>
-                    </td>
-                </tr>
+                        </MyButton>
+                    </TableCell>
+                </TableRow>
             )}
         </>
     );
@@ -284,117 +284,106 @@ export function PlatformTable({
         !!unattributed && (unattributed.enquiries > 0 || unattributed.admissions > 0);
 
     return (
-        <Card className="flex flex-col overflow-hidden shadow-none">
-            <div className="flex flex-col gap-0.5 px-5 pb-2 pt-5">
-                <h2 className="text-subtitle font-semibold text-neutral-800">
-                    {t('ads.table.title')}
-                </h2>
-                <p className="text-caption text-neutral-500">{t('ads.table.subtitleHint')}</p>
-            </div>
+        <SectionCard
+            title={t('ads.table.title')}
+            description={t('ads.table.subtitleHint')}
+            footer={
+                hasUnattributed &&
+                unattributed &&
+                t('ads.table.notFromAds', {
+                    enquiries: formatCount(unattributed.enquiries),
+                    admissions: formatCount(unattributed.admissions),
+                })
+            }
+            flush
+        >
             {sorted.length === 0 ? (
-                <p className="mx-5 mb-5 rounded-lg border border-dashed border-neutral-200 px-4 py-8 text-center text-body text-neutral-500">
-                    {t('ads.table.empty')}
-                </p>
+                <EmptyState compact title={t('ads.table.empty')} />
             ) : (
-                <div className="overflow-x-auto">
-                    <table className="w-full min-w-max border-collapse">
-                        <thead className="border-y border-neutral-100 bg-neutral-50">
-                            <tr>
+                <Table flush className="min-w-max">
+                    <TableHeader>
+                        <TableRow>
+                            <SortHeader
+                                label={t('ads.table.account')}
+                                sortKey="name"
+                                sort={sort}
+                                onSort={onSort}
+                                align="left"
+                            />
+                            {NUMERIC_COLUMNS.map((column) => (
                                 <SortHeader
-                                    label={t('ads.table.account')}
-                                    sortKey="name"
+                                    key={column.key}
+                                    label={t(column.labelKey)}
+                                    sortKey={column.key}
                                     sort={sort}
                                     onSort={onSort}
-                                    align="left"
                                 />
-                                {NUMERIC_COLUMNS.map((column) => (
-                                    <SortHeader
-                                        key={column.key}
-                                        label={t(column.labelKey)}
-                                        sortKey={column.key}
-                                        sort={sort}
-                                        onSort={onSort}
-                                    />
-                                ))}
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-neutral-100">
-                            {sorted.map((row) => {
-                                const open = expanded.has(row.platform);
-                                const label = platformLabel(row.platform, t, 'ads');
-                                return (
-                                    <Fragment key={row.platform}>
-                                        <tr
-                                            className={cn(
-                                                'cursor-pointer transition-colors hover:bg-neutral-50',
-                                                open && 'bg-neutral-50'
-                                            )}
-                                            onClick={() => toggle(row.platform)}
-                                        >
-                                            <td className="px-4 py-3">
-                                                <button
-                                                    type="button"
-                                                    aria-expanded={open}
-                                                    aria-label={t(
-                                                        open
-                                                            ? 'ads.table.collapseAria'
-                                                            : 'ads.table.expandAria',
-                                                        { platform: label }
+                            ))}
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {sorted.map((row) => {
+                            const open = expanded.has(row.platform);
+                            const label = platformLabel(row.platform, t, 'ads');
+                            return (
+                                <Fragment key={row.platform}>
+                                    <TableRow
+                                        className={cn('cursor-pointer', open && 'bg-neutral-50')}
+                                        onClick={() => toggle(row.platform)}
+                                    >
+                                        <TableCell>
+                                            <button
+                                                type="button"
+                                                aria-expanded={open}
+                                                aria-label={t(
+                                                    open
+                                                        ? 'ads.table.collapseAria'
+                                                        : 'ads.table.expandAria',
+                                                    { platform: label }
+                                                )}
+                                                onClick={(event) => {
+                                                    event.stopPropagation();
+                                                    toggle(row.platform);
+                                                }}
+                                                className="flex w-full items-center gap-3 rounded-md text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
+                                            >
+                                                <CaretRight
+                                                    size={14}
+                                                    className={cn(
+                                                        'shrink-0 text-neutral-500 transition-transform rtl:-scale-x-100',
+                                                        open && 'rotate-90 rtl:scale-x-100'
                                                     )}
-                                                    onClick={(event) => {
-                                                        event.stopPropagation();
-                                                        toggle(row.platform);
-                                                    }}
-                                                    className="flex w-full items-center gap-3 rounded-md text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
-                                                >
-                                                    <CaretRight
-                                                        size={14}
-                                                        className={cn(
-                                                            'shrink-0 text-neutral-400 transition-transform',
-                                                            open && 'rotate-90'
-                                                        )}
-                                                    />
-                                                    <PlatformIcon platform={row.platform} />
-                                                    <span className="flex min-w-0 flex-col">
-                                                        <span className="truncate text-body font-semibold text-neutral-800">
-                                                            {label}
-                                                        </span>
-                                                        <span className="truncate text-caption text-neutral-500">
-                                                            {platformSubtitle(
-                                                                row.platform,
-                                                                campaigns,
-                                                                t
-                                                            )}
-                                                        </span>
+                                                />
+                                                <PlatformIcon platform={row.platform} />
+                                                <span className="flex min-w-0 flex-col">
+                                                    <span className="truncate font-medium text-neutral-900">
+                                                        {label}
                                                     </span>
-                                                </button>
-                                            </td>
-                                            <MetricCells row={row} currency={currency} />
-                                        </tr>
-                                        {open && (
-                                            <CampaignRows
-                                                campaigns={
-                                                    campaignsByPlatform.get(row.platform) ?? []
-                                                }
-                                                currency={currency}
-                                                sort={sort}
-                                            />
-                                        )}
-                                    </Fragment>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                </div>
+                                                    <span className="truncate text-caption text-neutral-600">
+                                                        {platformSubtitle(
+                                                            row.platform,
+                                                            campaigns,
+                                                            t
+                                                        )}
+                                                    </span>
+                                                </span>
+                                            </button>
+                                        </TableCell>
+                                        <MetricCells row={row} currency={currency} />
+                                    </TableRow>
+                                    {open && (
+                                        <CampaignRows
+                                            campaigns={campaignsByPlatform.get(row.platform) ?? []}
+                                            currency={currency}
+                                            sort={sort}
+                                        />
+                                    )}
+                                </Fragment>
+                            );
+                        })}
+                    </TableBody>
+                </Table>
             )}
-            {hasUnattributed && unattributed && (
-                <p className="border-t border-neutral-100 px-5 py-3 text-caption text-neutral-500">
-                    {t('ads.table.notFromAds', {
-                        enquiries: formatCount(unattributed.enquiries),
-                        admissions: formatCount(unattributed.admissions),
-                    })}
-                </p>
-            )}
-        </Card>
+        </SectionCard>
     );
 }

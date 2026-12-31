@@ -4,9 +4,10 @@ import { MyButton } from '@/components/design-system/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { BookOpen, ExternalLink, AlertCircle } from 'lucide-react';
+import { ArrowSquareOut } from '@phosphor-icons/react';
 
 import { toast } from 'sonner';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 interface NotebookData {
     contentUrl?: string;
@@ -113,9 +114,6 @@ export const JupyterNotebookSlide: React.FC<JupyterNotebookSlideProps> = ({
             <div className="flex h-full items-center justify-center p-6">
                 <Card className="w-full max-w-2xl">
                     <CardHeader className="text-center">
-                        <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-violet-100">
-                            <BookOpen className="size-8 text-violet-600" />
-                        </div>
                         <CardTitle className="text-2xl">{t('configureTitle')}</CardTitle>
                         <CardDescription>{t('configureDescription')}</CardDescription>
                     </CardHeader>
@@ -161,14 +159,11 @@ export const JupyterNotebookSlide: React.FC<JupyterNotebookSlideProps> = ({
     if (!notebookUrl) {
         return (
             <div className="flex h-full items-center justify-center p-6">
-                <Card className="w-full max-w-md text-center">
-                    <CardContent className="p-6">
-                        <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-gray-100">
-                            <AlertCircle className="size-8 text-gray-600" />
-                        </div>
-                        <h3 className="mb-2 text-lg font-semibold">{t('notConfiguredTitle')}</h3>
-                        <p className="mb-4 text-gray-600">{t('notConfiguredDescription')}</p>
-                        {isEditable && (
+                <EmptyState
+                    title={t('notConfiguredTitle')}
+                    description={t('notConfiguredDescription')}
+                    action={
+                        isEditable && (
                             <MyButton
                                 buttonType="primary"
                                 scale="medium"
@@ -176,9 +171,9 @@ export const JupyterNotebookSlide: React.FC<JupyterNotebookSlideProps> = ({
                             >
                                 {t('configureNotebook')}
                             </MyButton>
-                        )}
-                    </CardContent>
-                </Card>
+                        )
+                    }
+                />
             </div>
         );
     }
@@ -188,9 +183,6 @@ export const JupyterNotebookSlide: React.FC<JupyterNotebookSlideProps> = ({
             {/* Header */}
             <div className="flex items-center justify-between border-b bg-white p-2 shadow-sm">
                 <div className="flex items-center gap-3">
-                    <div className="flex size-8 items-center justify-center rounded-lg bg-violet-100">
-                        <BookOpen className="size-4 text-violet-600" />
-                    </div>
                     <div>
                         <h3 className="font-semibold">{projectName || t('defaultProjectName')}</h3>
                         <p className="text-xs text-gray-500">{t('notebookLabel')}</p>
@@ -201,9 +193,9 @@ export const JupyterNotebookSlide: React.FC<JupyterNotebookSlideProps> = ({
                         href={notebookUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-1 text-sm text-blue-600 hover:text-blue-800"
+                        className="flex items-center gap-1 text-sm text-primary-600 hover:text-primary-700"
                     >
-                        <ExternalLink className="size-4" />
+                        <ArrowSquareOut className="size-4" />
                         {t('open')}
                     </a>
                     {isEditable && (

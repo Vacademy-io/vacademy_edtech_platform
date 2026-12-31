@@ -7,7 +7,6 @@ import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { ArrowClockwise, DownloadSimple, Eye, PaperPlaneTilt } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
 import { MyTable, type TableData } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
 import { MyDialog } from '@/components/design-system/dialog';
@@ -19,6 +18,9 @@ import {
     type CourseCertificateLearner,
 } from '../../-services/course-certificates';
 import { CertificateEligibilityDialog } from './CertificateEligibilityDialog';
+import { actionName } from '@/lib/action-names';
+import { formatDate } from '@/lib/formatters';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface CertificateStudentTableProps {
     instituteId: string;
@@ -213,7 +215,7 @@ export const CertificateStudentTable = ({
                                       total,
                                   })}
                         </span>
-                        <span className="text-caption text-neutral-400">
+                        <span className="text-caption text-neutral-500">
                             {awaiting > 0
                                 ? tCriteria('table.awaiting', { count: awaiting })
                                 : tCriteria('table.viewDetails')}
@@ -236,7 +238,7 @@ export const CertificateStudentTable = ({
                             {row.original.full_name || '—'}
                         </span>
                         {row.original.email && (
-                            <span className="text-caption text-neutral-400">
+                            <span className="text-caption text-neutral-500">
                                 {row.original.email}
                             </span>
                         )}
@@ -271,7 +273,7 @@ export const CertificateStudentTable = ({
                     const raw = row.original.issued_at;
                     return (
                         <span className="text-body text-neutral-600">
-                            {raw ? new Date(raw).toLocaleDateString() : '—'}
+                            {raw ? formatDate(raw) : '—'}
                         </span>
                     );
                 },
@@ -334,7 +336,7 @@ export const CertificateStudentTable = ({
 
                     return (
                         <div className="flex items-center gap-2">
-                            <MyButton
+                            <MyButton title={actionName('view')}
                                 buttonType="secondary"
                                 scale="small"
                                 layoutVariant="icon"
@@ -347,7 +349,7 @@ export const CertificateStudentTable = ({
                             >
                                 <Eye />
                             </MyButton>
-                            <MyButton
+                            <MyButton title={actionName('download')}
                                 buttonType="secondary"
                                 scale="small"
                                 layoutVariant="icon"
@@ -357,7 +359,7 @@ export const CertificateStudentTable = ({
                             >
                                 <DownloadSimple />
                             </MyButton>
-                            <MyButton
+                            <MyButton title={actionName('send')}
                                 buttonType="secondary"
                                 scale="small"
                                 layoutVariant="icon"
@@ -370,7 +372,7 @@ export const CertificateStudentTable = ({
                             >
                                 <PaperPlaneTilt />
                             </MyButton>
-                            <MyButton
+                            <MyButton title={t('actions.makeAgain')}
                                 buttonType="secondary"
                                 scale="small"
                                 layoutVariant="icon"
@@ -417,15 +419,17 @@ export const CertificateStudentTable = ({
     return (
         <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between gap-4">
-                <MyInput
-                    inputType="text"
-                    input={search}
-                    onChangeFunction={(e) => {
+                <SearchField
+                    value={search}
+                    onChange={(e) => {
                         setSearch(e.target.value);
                         setPage(0);
                     }}
-                    inputPlaceholder={t('searchPlaceholder')}
-                    className="sm:w-96"
+                    onClear={() => {
+                        setSearch('');
+                        setPage(0);
+                    }}
+                    placeholder={t('searchPlaceholder')}
                 />
                 {tableData && (
                     <span className="text-caption text-neutral-500">

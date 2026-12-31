@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/design-system/page-header';
 import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
 import { Helmet } from 'react-helmet';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -14,10 +15,10 @@ import {
     ListChecks,
     NotePencil,
     PaperPlaneTilt,
-    Sparkle,
     Spinner,
     WarningCircle,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { MyButton } from '@/components/design-system/button';
@@ -60,7 +61,7 @@ import {
 import { TestDetailsStep } from '../-components/paper/TestDetailsStep';
 import { TopicPicker, toSelectedNodeIds } from '../-components/paper/TopicPicker';
 import { ReviewBoard } from '../-components/paper/ReviewBoard';
-import { WizardStepper } from '../-components/paper/WizardStepper';
+import { Steps, stepStates } from '@/components/design-system/steps';
 import type {
     Blueprint,
     KbTopic,
@@ -71,6 +72,7 @@ import type {
     RawPaperQuestion,
     TypePlanEntry,
 } from '../-types/paper';
+import { formatDate } from '@/lib/formatters';
 
 /**
  * The date as it should read on the sheet: the field yields YYYY-MM-DD, the
@@ -81,9 +83,7 @@ const printableExamDate = (value: string | undefined): string | undefined => {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
     if (!match) return value;
     const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-    return Number.isNaN(date.getTime())
-        ? value
-        : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    return Number.isNaN(date.getTime()) ? value : formatDate(date);
 };
 
 export const Route = createLazyFileRoute('/knowledge-base/paper/$kbId')({
@@ -559,17 +559,11 @@ function PaperBuilderPage() {
             </Helmet>
 
             <div className="flex flex-col gap-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <MyButton
-                        buttonType="text"
-                        scale="medium"
-                        onClick={() => navigate({ to: '/knowledge-base/$kbId', params: { kbId } })}
-                        className="w-fit"
-                    >
-                        <ArrowLeft className="mr-1 size-4" />
-                        {kb?.name ?? t('fallbackKnowledgeBase')}
-                    </MyButton>
-                </div>
+                <PageHeader
+                    title={t('pageTitle')}
+                    description={kb?.name ?? t('fallbackKnowledgeBase')}
+                    onBack={() => navigate({ to: '/knowledge-base/$kbId', params: { kbId } })}
+                />
 
                 {/* A syllabus fixes what is examinable; the model supplies the
                     content. Say so up front, because there will be no page
@@ -597,10 +591,15 @@ function PaperBuilderPage() {
                             <p className="mb-5 text-h3 font-semibold text-neutral-700">
                                 {t('wizard.heading')}
                             </p>
-                            <WizardStepper
-                                steps={stepLabels}
-                                activeIndex={wizardIndex}
-                                onSelect={(i) => setStep(WIZARD[i]!)}
+                            <Steps
+                                vertical
+                                steps={stepLabels.map((item, i) => ({
+                                    ...item,
+                                    state: stepStates(stepLabels.length, wizardIndex)[i]!,
+                                    // Only what is behind them can be opened again.
+                                    onSelect:
+                                        i < wizardIndex ? () => setStep(WIZARD[i]!) : undefined,
+                                }))}
                             />
                         </Card>
 
@@ -648,7 +647,7 @@ function PaperBuilderPage() {
                                                     onWeightageChange={setWeightage}
                                                 />
                                                 <div className="flex items-center justify-between">
-                                                    <p className="text-caption text-neutral-400">
+                                                    <p className="text-caption text-neutral-500">
                                                         {t('syllabus.weightageHint')}
                                                     </p>
                                                     <MyButton
@@ -770,9 +769,9 @@ function PaperBuilderPage() {
                                                     disable={planning}
                                                 >
                                                     {planning ? (
-                                                        <Spinner className="mr-1 size-4 animate-spin" />
+                                                        <Spinner className="size-4 animate-spin" />
                                                     ) : (
-                                                        <PaperPlaneTilt className="mr-1 size-4" />
+                                                        <PaperPlaneTilt className="size-4" />
                                                     )}
                                                     {planning
                                                         ? t('scope.planningButton')
@@ -784,10 +783,10 @@ function PaperBuilderPage() {
                                                     onClick={() => void plan()}
                                                     disable={planning}
                                                 >
-                                                    <ListChecks className="mr-1 size-4" />
+                                                    <ListChecks className="size-4" />
                                                     {t('review.adjustPlanButton')}
                                                 </MyButton>
-                                                <p className="basis-full text-caption text-neutral-400">
+                                                <p className="basis-full text-caption text-neutral-500">
                                                     {t('review.generateHint')}
                                                 </p>
                                             </div>
@@ -829,7 +828,7 @@ function PaperBuilderPage() {
                                                             blueprint.total_questions === 0
                                                         }
                                                     >
-                                                        <PaperPlaneTilt className="mr-1 size-4" />
+                                                        <PaperPlaneTilt className="size-4" />
                                                         {t('blueprint.generateButton', {
                                                             count: blueprint.total_questions,
                                                         })}
@@ -851,7 +850,7 @@ function PaperBuilderPage() {
 
                                                 <Card className="flex flex-col gap-2 p-4">
                                                     <p className="flex items-center gap-2 text-caption font-semibold text-neutral-600">
-                                                        <Sparkle className="size-4 text-primary-500" />
+                                                        <AiMark className="size-4 text-neutral-500" />
                                                         {t('blueprint.askForChangeHeading')}
                                                     </p>
                                                     <div className="flex flex-wrap gap-2">
@@ -915,7 +914,7 @@ function PaperBuilderPage() {
                                     onClick={goBack}
                                     disable={wizardIndex === 0 || planning}
                                 >
-                                    <ArrowLeft className="mr-1 size-4" />
+                                    <ArrowLeft className="size-4" />
                                     {t('wizard.back')}
                                 </MyButton>
                                 {step !== 'review' ? (
@@ -926,10 +925,10 @@ function PaperBuilderPage() {
                                         disable={!canContinue}
                                     >
                                         {t('wizard.continue')}
-                                        <ArrowRight className="ml-1 size-4" />
+                                        <ArrowRight className="size-4" />
                                     </MyButton>
                                 ) : (
-                                    <span className="text-caption text-neutral-400">
+                                    <span className="text-caption text-neutral-500">
                                         {typePlan.length === 0 ? t('review.noMixHint') : ''}
                                     </span>
                                 )}
@@ -988,7 +987,7 @@ function PaperBuilderPage() {
                                     onClick={() => setInstructionsOpen(true)}
                                     disable={saving}
                                 >
-                                    <NotePencil className="mr-1 size-4" />
+                                    <NotePencil className="size-4" />
                                     {t('review.editInstructions')}
                                 </MyButton>
                                 {/* The sheet a teacher hands out — available before
@@ -1036,7 +1035,7 @@ function PaperBuilderPage() {
                                     onClick={() => void save('list')}
                                     disable={saving || result.questions.length === 0}
                                 >
-                                    <FloppyDisk className="mr-1 size-4" />
+                                    <FloppyDisk className="size-4" />
                                     {saving ? t('review.savingButton') : t('review.saveButton')}
                                 </MyButton>
                             </div>

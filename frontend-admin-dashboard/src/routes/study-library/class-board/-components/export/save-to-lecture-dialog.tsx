@@ -403,7 +403,7 @@ export function SaveToLectureDialog({
                             onClick={() => void start(quick)}
                             data-testid="save2-quick"
                         >
-                            <Lightning size={20} weight="fill" className="shrink-0" />
+                            <Lightning size={20} className="shrink-0" />
                             <span className="min-w-0 truncate">
                                 {t('save2.quick', {
                                     lecture: quick.name || t('save2.unnamedLecture'),
@@ -445,7 +445,11 @@ export function SaveToLectureDialog({
                                     setChapterId('');
                                 }}
                             >
-                                <SelectTrigger className={selectClass} data-testid="save2-module">
+                                <SelectTrigger
+                                    aria-label={t('save2.module')}
+                                    className={selectClass}
+                                    data-testid="save2-module"
+                                >
                                     <SelectValue placeholder={t('save2.module')} />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -468,6 +472,7 @@ export function SaveToLectureDialog({
                                     onValueChange={setChapterId}
                                 >
                                     <SelectTrigger
+                                        aria-label={t('save2.lecture')}
                                         className={selectClass}
                                         data-testid="save2-lecture"
                                     >

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { DownloadSimple, Sparkle } from '@phosphor-icons/react';
+import { DownloadSimple } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
@@ -40,6 +41,9 @@ import {
     HrNoAccessCard,
 } from '@/routes/erp/people/-components/HrStates';
 import { ComplianceStat, financialYearOf, recentFinancialYears } from './compliance-shared';
+import { StatStrip } from '@/components/design-system/stat-strip';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
@@ -50,7 +54,7 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
  * institute's configured country decides which tab exists — showing both would
  * imply an institute owes both, which no institute does.
  */
-export const ProvisionsMain = () => {
+export const ProvisionsMain = ({ title }: { title: string }) => {
     const { t } = useTranslation('erpProvisionsMain');
     const { isHrAdmin } = useHrRole();
     const [asOfDate, setAsOfDate] = useState<string>(todayIso());
@@ -69,10 +73,10 @@ export const ProvisionsMain = () => {
 
     return (
         <div className="flex flex-col gap-5">
-            <p className="text-body text-neutral-500">{t('description')}</p>
+            <PageHeader title={title} description={t('description')} />
 
             <Tabs defaultValue={isGulf ? 'eosb' : 'gratuity'} className="flex flex-col gap-4">
-                <TabsList className="w-fit">
+                <TabsList variant="line">
                     {isGulf ? (
                         <TabsTrigger value="eosb">{t('tabs.eosb')}</TabsTrigger>
                     ) : (
@@ -190,7 +194,7 @@ const GratuityTab = ({
                 />
             ) : (
                 <>
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <StatStrip compact>
                         <ComplianceStat
                             label={t('gratuity.stats.employees')}
                             value={data?.employee_count ?? rows.length}
@@ -213,62 +217,61 @@ const GratuityTab = ({
                             currency={data?.currency}
                             isMoney
                         />
-                    </div>
+                    </StatStrip>
                     <Card className="overflow-x-auto p-0">
-                        <table className="w-full text-body">
-                            <thead>
-                                <tr className="border-b border-neutral-200 bg-neutral-50 text-caption uppercase text-neutral-500">
-                                    <th className="px-4 py-2 text-start font-medium">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>
                                         {t('gratuity.table.employee')}
-                                    </th>
-                                    <th className="px-4 py-2 text-end font-medium">
+                                    </TableHead>
+                                    <TableHead className="text-end">
                                         {t('gratuity.table.years')}
-                                    </th>
-                                    <th className="px-4 py-2 text-end font-medium">
+                                    </TableHead>
+                                    <TableHead className="text-end">
                                         {t('gratuity.table.monthlyBasic')}
-                                    </th>
-                                    <th className="px-4 py-2 text-end font-medium">
+                                    </TableHead>
+                                    <TableHead className="text-end">
                                         {t('gratuity.table.liability')}
-                                    </th>
-                                    <th className="px-4 py-2 text-end font-medium">
+                                    </TableHead>
+                                    <TableHead className="text-end">
                                         {t('gratuity.table.runRate')}
-                                    </th>
-                                    <th className="px-4 py-2 text-end font-medium">
+                                    </TableHead>
+                                    <TableHead className="text-end">
                                         {t('gratuity.table.vested')}
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody>
+                                    </TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {rows.map((r) => (
-                                    <tr
+                                    <TableRow
                                         key={r.employee_id}
-                                        className="border-b border-neutral-100 last:border-0"
                                     >
-                                        <td className="px-4 py-2.5 text-neutral-700">
+                                        <TableCell>
                                             {r.employee_name || r.employee_code || '—'}
-                                        </td>
-                                        <td className="px-4 py-2.5 text-end tabular-nums text-neutral-600">
+                                        </TableCell>
+                                        <TableCell className="text-end text-neutral-600">
                                             {r.rounded_years ?? '—'}
-                                        </td>
-                                        <td className="px-4 py-2.5">
+                                        </TableCell>
+                                        <TableCell>
                                             <MoneyCell
                                                 value={r.monthly_basic ?? null}
                                                 currency={r.currency}
                                             />
-                                        </td>
-                                        <td className="px-4 py-2.5">
+                                        </TableCell>
+                                        <TableCell>
                                             <MoneyCell
                                                 value={r.accrued_liability ?? null}
                                                 currency={r.currency}
                                             />
-                                        </td>
-                                        <td className="px-4 py-2.5">
+                                        </TableCell>
+                                        <TableCell>
                                             <MoneyCell
                                                 value={r.monthly_run_rate ?? null}
                                                 currency={r.currency}
                                             />
-                                        </td>
-                                        <td className="px-4 py-2.5 text-end">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             <StatusChip
                                                 text={
                                                     r.vested
@@ -278,11 +281,11 @@ const GratuityTab = ({
                                                 textSize="text-caption"
                                                 status={r.vested ? 'SUCCESS' : 'INFO'}
                                             />
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 ))}
-                            </tbody>
-                        </table>
+                            </TableBody>
+                        </Table>
                     </Card>
                 </>
             )}
@@ -345,7 +348,7 @@ const EosbTab = ({
                 />
             ) : (
                 <>
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <StatStrip compact>
                         <ComplianceStat
                             label={t('eosb.stats.employees')}
                             value={data?.employee_count ?? rows.length}
@@ -368,62 +371,61 @@ const EosbTab = ({
                             currency={data?.currency}
                             isMoney
                         />
-                    </div>
+                    </StatStrip>
                     <Card className="overflow-x-auto p-0">
-                        <table className="w-full text-body">
-                            <thead>
-                                <tr className="border-b border-neutral-200 bg-neutral-50 text-caption uppercase text-neutral-500">
-                                    <th className="px-4 py-2 text-start font-medium">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>
                                         {t('eosb.table.employee')}
-                                    </th>
-                                    <th className="px-4 py-2 text-end font-medium">
+                                    </TableHead>
+                                    <TableHead className="text-end">
                                         {t('eosb.table.years')}
-                                    </th>
-                                    <th className="px-4 py-2 text-end font-medium">
+                                    </TableHead>
+                                    <TableHead className="text-end">
                                         {t('eosb.table.monthlyBasic')}
-                                    </th>
-                                    <th className="px-4 py-2 text-end font-medium">
+                                    </TableHead>
+                                    <TableHead className="text-end">
                                         {t('eosb.table.statutory')}
-                                    </th>
-                                    <th className="px-4 py-2 text-end font-medium">
+                                    </TableHead>
+                                    <TableHead className="text-end">
                                         {t('eosb.table.accrual')}
-                                    </th>
-                                    <th className="px-4 py-2 text-end font-medium">
+                                    </TableHead>
+                                    <TableHead className="text-end">
                                         {t('eosb.table.eligible')}
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody>
+                                    </TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {rows.map((r) => (
-                                    <tr
+                                    <TableRow
                                         key={r.employee_id}
-                                        className="border-b border-neutral-100 last:border-0"
                                     >
-                                        <td className="px-4 py-2.5 text-neutral-700">
+                                        <TableCell>
                                             {r.employee_name || r.employee_code || '—'}
-                                        </td>
-                                        <td className="px-4 py-2.5 text-end tabular-nums text-neutral-600">
+                                        </TableCell>
+                                        <TableCell className="text-end text-neutral-600">
                                             {r.service_years ?? '—'}
-                                        </td>
-                                        <td className="px-4 py-2.5">
+                                        </TableCell>
+                                        <TableCell>
                                             <MoneyCell
                                                 value={r.monthly_basic ?? null}
                                                 currency={r.currency}
                                             />
-                                        </td>
-                                        <td className="px-4 py-2.5">
+                                        </TableCell>
+                                        <TableCell>
                                             <MoneyCell
                                                 value={r.statutory_liability ?? null}
                                                 currency={r.currency}
                                             />
-                                        </td>
-                                        <td className="px-4 py-2.5">
+                                        </TableCell>
+                                        <TableCell>
                                             <MoneyCell
                                                 value={r.accounting_accrual ?? null}
                                                 currency={r.currency}
                                             />
-                                        </td>
-                                        <td className="px-4 py-2.5 text-end">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             <StatusChip
                                                 text={
                                                     r.statutory_eligible
@@ -433,11 +435,11 @@ const EosbTab = ({
                                                 textSize="text-caption"
                                                 status={r.statutory_eligible ? 'SUCCESS' : 'INFO'}
                                             />
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 ))}
-                            </tbody>
-                        </table>
+                            </TableBody>
+                        </Table>
                     </Card>
                 </>
             )}
@@ -532,7 +534,7 @@ const BonusTab = () => {
                 />
             ) : (
                 <>
-                    <div className="grid gap-3 sm:grid-cols-3">
+                    <StatStrip columns={3} compact>
                         <ComplianceStat
                             label={t('bonus.stats.eligibleEmployees')}
                             value={data?.eligible_count ?? eligibleRows.length}
@@ -547,7 +549,7 @@ const BonusTab = () => {
                             label={t('bonus.stats.appliedRate')}
                             value={`${data?.bonus_pct ?? pct}%`}
                         />
-                    </div>
+                    </StatStrip>
 
                     <Card className="flex flex-wrap items-end justify-between gap-3 p-4">
                         <div className="flex flex-col gap-1">
@@ -571,76 +573,76 @@ const BonusTab = () => {
                                 loadingText={t('bonus.materializing')}
                                 disabled={eligibleRows.length === 0}
                             >
-                                <Sparkle size={16} />
+                                <AiMark size={16} />
                                 {t('bonus.materialize')}
                             </MyButton>
                         </div>
                     </Card>
 
                     <Card className="overflow-x-auto p-0">
-                        <table className="w-full text-body">
-                            <thead>
-                                <tr className="border-b border-neutral-200 bg-neutral-50 text-caption uppercase text-neutral-500">
-                                    <th className="px-4 py-2 text-start font-medium">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>
                                         {t('bonus.table.employee')}
-                                    </th>
-                                    <th className="px-4 py-2 text-end font-medium">
+                                    </TableHead>
+                                    <TableHead className="text-end">
                                         {t('bonus.table.monthlyBasic')}
-                                    </th>
-                                    <th className="px-4 py-2 text-end font-medium">
+                                    </TableHead>
+                                    <TableHead className="text-end">
                                         {t('bonus.table.months')}
-                                    </th>
-                                    <th className="px-4 py-2 text-end font-medium">
+                                    </TableHead>
+                                    <TableHead className="text-end">
                                         {t('bonus.table.wageBase')}
-                                    </th>
-                                    <th className="px-4 py-2 text-end font-medium">
+                                    </TableHead>
+                                    <TableHead className="text-end">
                                         {t('bonus.table.bonus')}
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody>
+                                    </TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {rows.map((r) => (
-                                    <tr
+                                    <TableRow
                                         key={r.employee_id}
-                                        className={`border-b border-neutral-100 last:border-0 ${
+                                        className={`${
                                             r.eligible === false ? 'opacity-60' : ''
                                         }`}
                                     >
-                                        <td className="px-4 py-2.5 text-neutral-700">
+                                        <TableCell>
                                             {r.employee_name || r.employee_code || '—'}
                                             {r.eligible === false && r.ineligible_reason && (
                                                 <span className="ms-2 text-caption text-neutral-500">
                                                     {r.ineligible_reason}
                                                 </span>
                                             )}
-                                        </td>
-                                        <td className="px-4 py-2.5">
+                                        </TableCell>
+                                        <TableCell>
                                             <MoneyCell
                                                 value={r.monthly_basic ?? null}
                                                 currency={r.currency}
                                             />
-                                        </td>
-                                        <td className="px-4 py-2.5 text-end tabular-nums text-neutral-600">
+                                        </TableCell>
+                                        <TableCell className="text-end text-neutral-600">
                                             {r.eligible_months ?? '—'}
-                                        </td>
-                                        <td className="px-4 py-2.5">
+                                        </TableCell>
+                                        <TableCell>
                                             <MoneyCell
                                                 value={r.bonus_wage_base ?? null}
                                                 currency={r.currency}
                                                 dashOnZero
                                             />
-                                        </td>
-                                        <td className="px-4 py-2.5">
+                                        </TableCell>
+                                        <TableCell>
                                             <MoneyCell
                                                 value={r.computed_bonus ?? null}
                                                 currency={r.currency}
                                                 dashOnZero
                                             />
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 ))}
-                            </tbody>
-                        </table>
+                            </TableBody>
+                        </Table>
                     </Card>
                 </>
             )}

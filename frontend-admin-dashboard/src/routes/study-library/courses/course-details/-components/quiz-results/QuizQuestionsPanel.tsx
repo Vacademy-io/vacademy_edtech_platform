@@ -120,17 +120,15 @@ function QuestionCard({
     const width = Math.max(0, Math.min(100, accuracy ?? 0));
 
     return (
-        <li className="rounded-md border border-neutral-200 bg-white p-4 shadow-sm">
+        <li className="rounded-md border border-neutral-200 bg-white p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex min-w-0 flex-1 gap-3">
-                    <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-caption font-semibold text-neutral-600">
-                        {question.order}
-                    </span>
+                    <span className="w-5 shrink-0 text-body font-medium text-neutral-500 tabular-nums">{question.order}</span>
                     <div className="min-w-0">
                         <p className="text-body text-neutral-700">
                             {question.questionText || t('untitledQuestion')}
                         </p>
-                        <p className="mt-0.5 text-caption text-neutral-400">
+                        <p className="mt-0.5 text-caption text-neutral-500">
                             {t('marksCount', { count: question.marks })}
                             {question.questionType
                                 ? ` · ${questionTypeLabel(question.questionType)}`
@@ -173,12 +171,12 @@ function QuestionCard({
                     </span>
                 )}
                 {question.unansweredCount > 0 && (
-                    <span className="text-neutral-400">
+                    <span className="text-neutral-500">
                         {t('unansweredCount', { count: question.unansweredCount })}
                     </span>
                 )}
                 {question.ungradedCount > 0 && (
-                    <span className="inline-flex items-center gap-1 text-neutral-400">
+                    <span className="inline-flex items-center gap-1 text-neutral-500">
                         <Info className="size-3.5" aria-hidden="true" />
                         {t('ungradedCount', { count: question.ungradedCount })}
                     </span>
@@ -241,7 +239,7 @@ function QuestionCard({
             )}
 
             {attemptedLearners === 0 && (
-                <p className="mt-2 text-caption text-neutral-400">{t('noAttemptsYet')}</p>
+                <p className="mt-2 text-caption text-neutral-500">{t('noAttemptsYet')}</p>
             )}
         </li>
     );

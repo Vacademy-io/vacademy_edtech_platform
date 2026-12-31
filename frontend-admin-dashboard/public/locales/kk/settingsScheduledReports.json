@@ -60,9 +60,9 @@
         "FACULTY": "Әр оқытушы бойынша"
     },
     "roles": {
-        "ADMIN": "ӘКІМШІ",
-        "TEACHER": "ОҚЫТУШЫ",
-        "EVALUATOR": "ТЕКСЕРУШІ"
+        "ADMIN": "Әкімші",
+        "TEACHER": "Оқытушы",
+        "EVALUATOR": "Тексеруші"
     },
     "preview": {
         "reportsPerRun_one": "есеп (бір іске қосуда) ×",

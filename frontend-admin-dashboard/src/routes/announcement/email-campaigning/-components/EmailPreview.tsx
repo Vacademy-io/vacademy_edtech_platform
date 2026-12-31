@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { DeviceMobile, DeviceTablet, Envelope, Laptop } from '@phosphor-icons/react';
+import { Envelope } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { EmptyState } from '../../create/-components/primitives';
+import { Segmented } from '@/components/design-system/segmented';
 
 const isFullDocument = (html: string) =>
     /<html[\s\S]*<\/html>/i.test(html) ||
@@ -101,10 +101,10 @@ export function EmailPreviewDialog(props: EmailPreviewDialogProps) {
     const { t } = useTranslation('announcementEmailCampaigningIndex');
     const [device, setDevice] = useState<PreviewDevice>('desktop');
 
-    const devices: Array<{ value: PreviewDevice; label: string; Icon: typeof Laptop }> = [
-        { value: 'mobile', label: t('preview.device.mobile'), Icon: DeviceMobile },
-        { value: 'tablet', label: t('preview.device.tablet'), Icon: DeviceTablet },
-        { value: 'desktop', label: t('preview.device.desktop'), Icon: Laptop },
+    const devices: Array<{ value: PreviewDevice; label: string }> = [
+        { value: 'mobile', label: t('preview.device.mobile') },
+        { value: 'tablet', label: t('preview.device.tablet') },
+        { value: 'desktop', label: t('preview.device.desktop') },
     ];
 
     return (
@@ -119,20 +119,7 @@ export function EmailPreviewDialog(props: EmailPreviewDialogProps) {
                     <p className="text-caption text-muted-foreground">
                         {t('preview.dialogDescription')}
                     </p>
-                    <div className="flex items-center gap-1 rounded-md border p-0.5">
-                        {devices.map(({ value, label, Icon }) => (
-                            <MyButton
-                                key={value}
-                                buttonType={device === value ? 'primary' : 'text'}
-                                scale="small"
-                                onClick={() => setDevice(value)}
-                                aria-pressed={device === value}
-                            >
-                                <Icon className="me-1 size-4" />
-                                {label}
-                            </MyButton>
-                        ))}
-                    </div>
+                    <Segmented size="small" value={device} onChange={setDevice} options={devices} />
                 </div>
                 <div className="overflow-auto rounded-md bg-muted/40 p-3">
                     <EmailPreviewFrame

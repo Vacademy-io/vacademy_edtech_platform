@@ -5,6 +5,7 @@ import { useEnrollRequestsDialogStore } from '../bulk-actions-store';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
 import { getApproveEnrollmentRequestsData } from '../../../-services/get-enroll-requests';
+import { MyButton } from '@/components/design-system/button';
 
 // Interface to match the actual data structure from bulkActionInfo.selectedStudents
 interface EnrollRequestItem {
@@ -91,19 +92,21 @@ export const AcceptRequestDialog = () => {
             open={isAcceptRequestOpen}
             onOpenChange={closeAllDialogs}
             footer={
-                <div className="flex w-full justify-between gap-2">
-                    <button
-                        className="rounded-lg border border-neutral-300 px-4 py-2 text-neutral-600 hover:bg-neutral-100"
+                <div className="flex w-full justify-end gap-2">
+                    <MyButton
+                        buttonType="secondary"
+                        scale="medium"
                         onClick={closeAllDialogs}
                     >
                         {t('buttons.cancel')}
-                    </button>
-                    <button
-                        className="hover:bg-primary-600 rounded-lg bg-primary-500 px-4 py-2 text-white"
+                    </MyButton>
+                    <MyButton
+                        buttonType="primary"
+                        scale="medium"
                         onClick={selectedStudent ? handleAcceptRequest : handleAcceptRequestBulk}
                     >
                         {t('buttons.accept')}
-                    </button>
+                    </MyButton>
                 </div>
             }
         >

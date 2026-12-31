@@ -6,6 +6,7 @@ import { formatDateTime } from '@/lib/formatters';
 import { listScanSessions, SCAN_SESSIONS_KEY } from '../-services/scan-station-services';
 import { retryUnlessNotFound } from '../-lib/api-error';
 import { useOnScanNotFound } from '../-hooks/useScanActions';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /** This test's recent scan sessions (newest first), to pick one up again. */
 export const ScanSessionsPanel = ({
@@ -33,8 +34,7 @@ export const ScanSessionsPanel = ({
     });
 
     return (
-        <section className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4">
-            <h2 className="text-subtitle font-semibold text-neutral-800">{t('sessions.title')}</h2>
+        <SectionCard title={t('sessions.title')} bodyClassName="flex flex-col gap-3">
             {isLoading ? (
                 <p className="text-caption text-neutral-500">{t('loading')}</p>
             ) : sessions.length === 0 ? (
@@ -67,7 +67,7 @@ export const ScanSessionsPanel = ({
                     ))}
                 </ul>
             )}
-        </section>
+        </SectionCard>
     );
 };
 

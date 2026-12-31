@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, X, AlertCircle, ChevronDown, ChevronRight, RefreshCw } from 'lucide-react';
+import {
+    Check,
+    X,
+    WarningCircle,
+    CaretDown,
+    CaretRight,
+    ArrowsClockwise,
+} from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import i18n from '@/i18n';
 import {
     listSubmissionsForSlide,
     getSubmissionDetail,
@@ -12,28 +18,29 @@ import {
     type AdminSubmissionSummary,
     type Verdict,
 } from './submissions-api';
+import { formatDateTime } from '@/lib/formatters';
 
 interface Props {
     slideId: string;
 }
 
 const verdictStyles: Record<Verdict, string> = {
-    ACCEPTED: 'bg-green-100 text-green-700 border-green-200',
-    PARTIAL: 'bg-amber-100 text-amber-700 border-amber-200',
-    REJECTED: 'bg-red-100 text-red-700 border-red-200',
-    ERROR: 'bg-red-100 text-red-700 border-red-200',
-    TIMED_OUT: 'bg-red-100 text-red-700 border-red-200',
+    ACCEPTED: 'bg-success-50 text-success-700 border-green-200',
+    PARTIAL: 'bg-warning-50 text-warning-700 border-amber-200',
+    REJECTED: 'bg-danger-50 text-danger-700 border-red-200',
+    ERROR: 'bg-danger-50 text-danger-700 border-red-200',
+    TIMED_OUT: 'bg-danger-50 text-danger-700 border-red-200',
 };
 
 function fmtDate(v: string | number): string {
     const n = typeof v === 'number' ? v : Date.parse(v);
     if (!Number.isFinite(n)) return String(v);
-    return new Date(n).toLocaleString(i18n.language);
+    return formatDateTime(n);
 }
 
 function VerdictIcon({ verdict }: { verdict: Verdict }) {
     if (verdict === 'ACCEPTED') return <Check className="size-3" />;
-    if (verdict === 'PARTIAL') return <AlertCircle className="size-3" />;
+    if (verdict === 'PARTIAL') return <WarningCircle className="size-3" />;
     return <X className="size-3" />;
 }
 
@@ -115,7 +122,7 @@ export function SubmissionsReport({ slideId }: Props) {
                     />
                 </div>
                 <Button variant="outline" size="sm" onClick={() => load()} disabled={loading}>
-                    <RefreshCw className={`mr-1 size-3 ${loading ? 'animate-spin' : ''}`} />
+                    <ArrowsClockwise className={`me-1 size-3 ${loading ? 'animate-spin' : ''}`} />
                     {t('refresh')}
                 </Button>
                 <div className="ml-auto text-xs text-muted-foreground">
@@ -131,7 +138,7 @@ export function SubmissionsReport({ slideId }: Props) {
             )}
 
             {!loading && rows.length === 0 && !error && (
-                <div className="rounded border border-dashed p-6 text-center text-sm text-muted-foreground">
+                <div className="text-center px-4 py-8 text-body text-neutral-600">
                     {t('noSubmissions')}
                 </div>
             )}
@@ -149,9 +156,9 @@ export function SubmissionsReport({ slideId }: Props) {
                                 onClick={() => toggleOpen(s.id)}
                             >
                                 {open ? (
-                                    <ChevronDown className="size-3" />
+                                    <CaretDown className="size-3" />
                                 ) : (
-                                    <ChevronRight className="size-3" />
+                                    <CaretRight className="size-3" />
                                 )}
                                 <span
                                     className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-medium ${verdictStyles[s.verdict]}`}
@@ -159,7 +166,7 @@ export function SubmissionsReport({ slideId }: Props) {
                                     <VerdictIcon verdict={s.verdict} />
                                     {s.verdict}
                                 </span>
-                                <span className="font-mono text-[11px] text-gray-700">
+                                <span className="font-mono text-2xs text-gray-700">
                                     {s.learnerId.substring(0, 8)}…
                                 </span>
                                 <span className="font-medium">
@@ -168,7 +175,7 @@ export function SubmissionsReport({ slideId }: Props) {
                                 <span className="text-gray-500">
                                     {s.passedCount}/{s.totalCount} tests
                                 </span>
-                                <Badge variant="outline" className="text-[10px]">
+                                <Badge variant="outline" className="text-2xs">
                                     {s.language}
                                 </Badge>
                                 <span className="text-gray-500">{s.totalTimeMs} ms</span>
@@ -263,7 +270,7 @@ export function SubmissionsReport({ slideId }: Props) {
                                                         {!r.passed && (
                                                             <div className="mt-1 grid grid-cols-2 gap-2">
                                                                 <div>
-                                                                    <div className="text-[10px] font-semibold uppercase text-gray-500">
+                                                                    <div className="text-caption font-medium text-gray-500">
                                                                         {t('theirOutputLabel')}
                                                                     </div>
                                                                     <pre className="overflow-auto rounded bg-white p-1 font-mono">
@@ -272,7 +279,7 @@ export function SubmissionsReport({ slideId }: Props) {
                                                                     </pre>
                                                                 </div>
                                                                 <div>
-                                                                    <div className="text-[10px] font-semibold uppercase text-gray-500">
+                                                                    <div className="text-caption font-medium text-gray-500">
                                                                         {t('expectedLabel')}
                                                                     </div>
                                                                     <pre className="overflow-auto rounded bg-white p-1 font-mono">
@@ -297,7 +304,7 @@ export function SubmissionsReport({ slideId }: Props) {
                                                         count: visible.sourceCode.length,
                                                     })}
                                                 </summary>
-                                                <pre className="mt-2 max-h-72 overflow-auto rounded bg-gray-900 p-3 text-[11px] text-green-300">
+                                                <pre className="mt-2 max-h-72 overflow-auto rounded bg-gray-900 p-3 text-2xs text-green-300">
                                                     <code>{visible.sourceCode}</code>
                                                 </pre>
                                             </details>

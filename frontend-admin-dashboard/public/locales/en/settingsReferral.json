@@ -1,8 +1,8 @@
 {
     "loading": "Loading referral programs...",
     "toasts": {
-        "programUpdated": "Referral program updated successfully!",
-        "programCreated": "Referral program created successfully!"
+        "programUpdated": "Referral program updated",
+        "programCreated": "Referral program created"
     },
     "errors": {
         "loadPrograms": "Failed to load referral programs. Please try again.",
@@ -21,7 +21,7 @@
         "programLabel": "Program Label",
         "programLabelPlaceholder": "Enter a name for your referral program",
         "cancel": "Cancel",
-        "updateProgram": "Update Program",
+        "updateProgram": "Save program",
         "createProgram": "Create Program"
     },
     "refereeSection": {
@@ -94,7 +94,7 @@
         "uploadFile": "Upload File",
         "externalLink": "External Link",
         "uploadFileLabel": "Upload File",
-        "uploadedSuccess": "File uploaded successfully",
+        "uploadedSuccess": "File uploaded",
         "replaceFile": "Replace File",
         "selectTemplateLabel": "Select Template",
         "chooseTemplatePlaceholder": "Choose a template",
@@ -139,7 +139,7 @@
         "pointsRequiredHint": "Total points needed to claim the reward",
         "rewardValueLabel": "Reward Value",
         "cancel": "Cancel",
-        "updateTier": "Update Tier",
+        "updateTier": "Save tier",
         "createTier": "Create Tier"
     },
     "pointsSummary": {

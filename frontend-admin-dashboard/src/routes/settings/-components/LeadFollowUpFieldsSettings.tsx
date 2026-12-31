@@ -16,8 +16,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { ChatText, X } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { X } from '@phosphor-icons/react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -34,6 +33,7 @@ import {
     type FollowUpFieldsConfig,
 } from '@/hooks/use-lead-settings';
 import { useLeadTerminology, type LeadTerminology } from '@/hooks/use-lead-terminology';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const SETTING_KEY = 'LEAD_SETTING';
 const SAVE_URL = GET_INSITITUTE_SETTINGS.replace('/get', '/save-setting');
@@ -270,7 +270,7 @@ function OptionListEditor({
                     {options.map((option) => (
                         <span
                             key={option}
-                            className="inline-flex items-center gap-1 rounded-full bg-primary-100 px-2.5 py-1 text-xs font-medium text-primary-600"
+                            className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-700"
                         >
                             {option}
                             <button
@@ -395,141 +395,138 @@ export default function LeadFollowUpFieldsSettings() {
         draft.nextActions.length === 0;
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <ChatText size={18} className="text-primary-500" />
-                    Follow-up fields
-                </CardTitle>
-                <CardDescription>
+        <SectionCard
+            title="Follow-up fields"
+            description={
+                <>
                     What a counsellor has to fill in wherever a follow-up is logged — the lead
                     profile, the add-activity dialog, the post-call sheet and &ldquo;Schedule
                     next&rdquo;. Everything here is off unless you turn it on.
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-5">
-                {isLoading ? (
-                    <p className="text-sm text-muted-foreground">Loading…</p>
-                ) : (
-                    <>
-                        {/* Independent of the dropdowns below: an institute can insist on a
+                </>
+            }
+            bodyClassName="space-y-5"
+        >
+            {isLoading ? (
+                <p className="text-sm text-muted-foreground">Loading…</p>
+            ) : (
+                <>
+                    {/* Independent of the dropdowns below: an institute can insist on a
                             written note without adopting any of them. */}
-                        <div className="space-y-1.5">
-                            <div className="flex items-center gap-3">
-                                <Switch
-                                    id="followup-notes-required"
-                                    checked={draft.notesRequired}
-                                    onCheckedChange={(v) => update({ notesRequired: v })}
-                                />
-                                <Label htmlFor="followup-notes-required" className="cursor-pointer">
-                                    Require a note on every follow-up
-                                </Label>
-                            </div>
-                            <p className="text-xs text-muted-foreground">
-                                A follow-up cannot be saved with an empty note. Off by default — the
-                                note has always been optional.
-                            </p>
+                    <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-4">
+                            <Label htmlFor="followup-notes-required" className="cursor-pointer">
+                                Require a note on every follow-up
+                            </Label>
+                            <Switch
+                                id="followup-notes-required"
+                                checked={draft.notesRequired}
+                                onCheckedChange={(v) => update({ notesRequired: v })}
+                            />
                         </div>
+                        <p className="text-xs text-muted-foreground">
+                            A follow-up cannot be saved with an empty note. Off by default — the
+                            note has always been optional.
+                        </p>
+                    </div>
 
-                        <Separator />
+                    <Separator />
 
-                        {/* Behaviour switches — each off by default, and off keeps a
+                    {/* Behaviour switches — each off by default, and off keeps a
                             follow-up working exactly as it always has. */}
-                        {BEHAVIOUR_SWITCHES.map(({ key, label, hint }) => (
-                            <div key={key} className="space-y-1.5">
-                                <div className="flex items-center gap-3">
-                                    <Switch
-                                        id={`followup-${key}`}
-                                        checked={draft[key]}
-                                        onCheckedChange={(v) => update({ [key]: v })}
-                                    />
-                                    <Label htmlFor={`followup-${key}`} className="cursor-pointer">
-                                        {wording(label, terminology)}
-                                    </Label>
-                                </div>
-                                <p className="text-xs text-muted-foreground">
-                                    {wording(hint, terminology)}
-                                </p>
-                            </div>
-                        ))}
-
-                        <Separator />
-
-                        <div className="space-y-1.5">
-                            <div className="flex items-center gap-3">
-                                <Switch
-                                    id="followup-fields-enabled"
-                                    checked={draft.enabled}
-                                    onCheckedChange={(v) => update({ enabled: v })}
-                                />
-                                <Label htmlFor="followup-fields-enabled" className="cursor-pointer">
-                                    Extra dropdowns
+                    {BEHAVIOUR_SWITCHES.map(({ key, label, hint }) => (
+                        <div key={key} className="space-y-1.5">
+                            <div className="flex items-center justify-between gap-4">
+                                <Label htmlFor={`followup-${key}`} className="cursor-pointer">
+                                    {wording(label, terminology)}
                                 </Label>
+                                <Switch
+                                    id={`followup-${key}`}
+                                    checked={draft[key]}
+                                    onCheckedChange={(v) => update({ [key]: v })}
+                                />
                             </div>
                             <p className="text-xs text-muted-foreground">
-                                Interest level, student response, follow-up mode and next action,
-                                each from a list you write below.
+                                {wording(hint, terminology)}
                             </p>
                         </div>
+                    ))}
 
-                        {draft.enabled && (
-                            <div className="space-y-1.5 pl-12">
-                                <div className="flex items-center gap-3">
-                                    <Switch
-                                        id="followup-fields-required"
-                                        checked={draft.fieldsRequired}
-                                        onCheckedChange={(v) => update({ fieldsRequired: v })}
-                                    />
-                                    <Label
-                                        htmlFor="followup-fields-required"
-                                        className="cursor-pointer"
-                                    >
-                                        Make them mandatory
-                                    </Label>
-                                </div>
-                                <p className="text-xs text-muted-foreground">
-                                    Each dropdown gets a red * and a follow-up can&rsquo;t be saved
-                                    until they&rsquo;re answered. Only the dropdowns you actually
-                                    configured are required.
-                                </p>
-                            </div>
-                        )}
+                    <Separator />
 
-                        {draft.enabled && (
-                            <>
-                                {noOptions && (
-                                    <p className="rounded-md bg-warning-50 px-3 py-2 text-xs text-warning-700">
-                                        No options configured yet — nothing will show on the
-                                        follow-up forms until you add some below.
-                                    </p>
-                                )}
-                                {LISTS.map(({ key, title, hint }, index) => (
-                                    <div key={key} className="space-y-5">
-                                        {index > 0 && <Separator />}
-                                        <OptionListEditor
-                                            title={title}
-                                            hint={hint}
-                                            options={draft[key]}
-                                            onChange={(next) => update({ [key]: next })}
-                                        />
-                                    </div>
-                                ))}
-                            </>
-                        )}
-
-                        <div className="flex justify-end">
-                            <MyButton
-                                buttonType="primary"
-                                scale="medium"
-                                onClick={() => save(draft)}
-                                disable={saving || !hasChanges}
-                            >
-                                {saving ? 'Saving…' : 'Save'}
-                            </MyButton>
+                    <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-4">
+                            <Label htmlFor="followup-fields-enabled" className="cursor-pointer">
+                                Extra dropdowns
+                            </Label>
+                            <Switch
+                                id="followup-fields-enabled"
+                                checked={draft.enabled}
+                                onCheckedChange={(v) => update({ enabled: v })}
+                            />
                         </div>
-                    </>
-                )}
-            </CardContent>
-        </Card>
+                        <p className="text-xs text-muted-foreground">
+                            Interest level, student response, follow-up mode and next action, each
+                            from a list you write below.
+                        </p>
+                    </div>
+
+                    {draft.enabled && (
+                        <div className="space-y-1.5 ps-12">
+                            <div className="flex items-center justify-between gap-4">
+                                <Label
+                                    htmlFor="followup-fields-required"
+                                    className="cursor-pointer"
+                                >
+                                    Make them mandatory
+                                </Label>
+                                <Switch
+                                    id="followup-fields-required"
+                                    checked={draft.fieldsRequired}
+                                    onCheckedChange={(v) => update({ fieldsRequired: v })}
+                                />
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                                Each dropdown gets a red * and a follow-up can&rsquo;t be saved
+                                until they&rsquo;re answered. Only the dropdowns you actually
+                                configured are required.
+                            </p>
+                        </div>
+                    )}
+
+                    {draft.enabled && (
+                        <>
+                            {noOptions && (
+                                <p className="rounded-md bg-warning-50 px-3 py-2 text-xs text-warning-700">
+                                    No options configured yet — nothing will show on the follow-up
+                                    forms until you add some below.
+                                </p>
+                            )}
+                            {LISTS.map(({ key, title, hint }, index) => (
+                                <div key={key} className="space-y-5">
+                                    {index > 0 && <Separator />}
+                                    <OptionListEditor
+                                        title={title}
+                                        hint={hint}
+                                        options={draft[key]}
+                                        onChange={(next) => update({ [key]: next })}
+                                    />
+                                </div>
+                            ))}
+                        </>
+                    )}
+
+                    <div className="flex justify-end">
+                        <MyButton
+                            buttonType="primary"
+                            scale="medium"
+                            onClick={() => save(draft)}
+                            disable={saving || !hasChanges}
+                        >
+                            {saving ? 'Saving…' : 'Save'}
+                        </MyButton>
+                    </div>
+                </>
+            )}
+        </SectionCard>
     );
 }

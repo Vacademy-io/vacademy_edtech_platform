@@ -37,7 +37,7 @@ export const AddCourseButton = ({ open, onOpenChange, trigger }: AddCourseButton
                     </MyButton>
                 )
             }
-            heading={`Add ${getTerminology(ContentTerms.Course, SystemTerms.Course)}`}
+            heading={`Create ${getTerminology(ContentTerms.Course, SystemTerms.Course)}`}
             dialogWidth="w-[500px]" // design-lint-ignore: pre-existing width, untouched here
             open={isOpen}
             onOpenChange={handleOpenChange}

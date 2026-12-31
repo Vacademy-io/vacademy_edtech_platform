@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -19,6 +18,7 @@ import {
     saveContentOwnership,
     type ContentOwnershipValues,
 } from '@/services/content-ownership-settings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const NAMESPACE = 'settingsCourseSettings';
 
@@ -105,12 +105,10 @@ function BranchLecturesCardBody({ instituteId }: { instituteId: string }) {
     };
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('branchLectures.title')}</CardTitle>
-                <CardDescription>{t('branchLectures.description')}</CardDescription>
-            </CardHeader>
-            <CardContent>
+        <SectionCard
+            title={t('branchLectures.title')}
+            description={t('branchLectures.description')}
+        >
                 {query.isPending && (
                     <div className="flex flex-col gap-4">
                         <Skeleton className="h-10 w-full" />
@@ -201,7 +199,7 @@ function BranchLecturesCardBody({ instituteId }: { instituteId: string }) {
                         <div className="flex justify-end">
                             <MyButton
                                 type="button"
-                                buttonType="primary"
+                                buttonType="secondary"
                                 disable={!dirty || saving}
                                 onClick={() => void save()}
                             >
@@ -210,7 +208,6 @@ function BranchLecturesCardBody({ instituteId }: { instituteId: string }) {
                         </div>
                     </div>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }

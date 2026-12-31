@@ -48,7 +48,7 @@ export const LongAnswerQuestionPaperTemplateMainView = ({
     if (allQuestions.length === 0) {
         return (
             <div className="flex h-screen w-full items-center justify-center">
-                <h1>{t('emptyState.noQuestions')}</h1>
+                <p>{t('emptyState.noQuestions')}</p>
             </div>
         );
     }

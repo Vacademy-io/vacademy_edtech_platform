@@ -6,11 +6,11 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { BellSlash, CalendarPlus, PauseCircle, ClockCounterClockwise } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ClockCounterClockwise } from '@phosphor-icons/react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Explainer, Explainers } from '@/components/settings/shell/explainer';
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
 import {
@@ -21,28 +21,8 @@ import {
     saveEnrolmentBreakSettings,
     type EnrolmentBreakSettings as Settings,
 } from '@/services/enrolment-breaks';
-
-const Explainer = ({
-    icon,
-    title,
-    points,
-}: {
-    icon: React.ReactNode;
-    title: string;
-    points: string[];
-}) => (
-    <div className="rounded-lg border border-neutral-200 p-4">
-        <div className="mb-2 flex items-center gap-2 text-subtitle font-semibold text-neutral-800">
-            <span className="text-primary-500">{icon}</span>
-            {title}
-        </div>
-        <ul className="list-disc space-y-1 ps-5 text-body text-neutral-600">
-            {points.map((p) => (
-                <li key={p}>{p}</li>
-            ))}
-        </ul>
-    </div>
-);
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export default function EnrolmentBreakSettings() {
     const { t } = useTranslation('settingsBreaks');
@@ -74,13 +54,9 @@ export default function EnrolmentBreakSettings() {
     });
 
     return (
-        <div className="space-y-6 p-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('title')}</CardTitle>
-                    <CardDescription>{t('description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
+        <div className="space-y-6">
+            <PageHeader title={t('title')} description={t('description')} />
+<SectionCard bodyClassName="space-y-6">
                     {isLoading && <Skeleton className="h-6 w-48" />}
                     {isError && (
                         <div className="flex items-center gap-3 text-body text-danger-600">
@@ -96,7 +72,10 @@ export default function EnrolmentBreakSettings() {
                         </div>
                     )}
                     {!isLoading && !isError && (
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center justify-between gap-4">
+                            <Label htmlFor="enrolment-breaks-enabled" className="cursor-pointer">
+                                {t('toggleLabel')}
+                            </Label>
                             <Switch
                                 id="enrolment-breaks-enabled"
                                 checked={settings.enabled}
@@ -105,29 +84,23 @@ export default function EnrolmentBreakSettings() {
                                     setHasChanges(true);
                                 }}
                             />
-                            <Label htmlFor="enrolment-breaks-enabled" className="cursor-pointer">
-                                {t('toggleLabel')}
-                            </Label>
                         </div>
                     )}
 
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <Explainers>
                         <Explainer
-                            icon={<BellSlash className="size-5" />}
                             title={t('hold.title')}
                             points={[t('hold.point1'), t('hold.point2'), t('hold.point3')]}
                         />
                         <Explainer
-                            icon={<PauseCircle className="size-5" />}
                             title={t('pause.title')}
                             points={[t('pause.point1'), t('pause.point2'), t('pause.point3')]}
                         />
                         <Explainer
-                            icon={<CalendarPlus className="size-5" />}
                             title={t('extra.title')}
                             points={[t('extra.point1'), t('extra.point2'), t('extra.point3')]}
                         />
-                    </div>
+                    </Explainers>
 
                     {!isLoading && !isError && (
                         <div className="space-y-1">
@@ -176,8 +149,7 @@ export default function EnrolmentBreakSettings() {
                             {t('save')}
                         </MyButton>
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
         </div>
     );
 }

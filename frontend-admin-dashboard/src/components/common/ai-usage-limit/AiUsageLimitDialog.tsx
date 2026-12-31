@@ -9,14 +9,7 @@
 import { useEffect, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { useTranslation } from 'react-i18next';
-import {
-    ArrowSquareOut,
-    Clock,
-    Gauge,
-    HandPalm,
-    SealCheck,
-    ShieldCheck,
-} from '@phosphor-icons/react';
+import { ArrowSquareOut, Clock, Gauge, SealCheck, ShieldCheck } from '@phosphor-icons/react';
 import {
     Dialog,
     DialogContent,
@@ -132,10 +125,7 @@ function AiUsageLimitDialogHost() {
         <Dialog open onOpenChange={(open) => !open && close()}>
             <DialogContent className="max-w-md">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <HandPalm className="size-5 text-warning-600" weight="fill" />
-                        {t('title')}
-                    </DialogTitle>
+                    <DialogTitle className="flex items-center gap-2">{t('title')}</DialogTitle>
                     <DialogDescription>
                         {body.message || t('defaultMessage', { feature })}
                     </DialogDescription>
@@ -191,7 +181,7 @@ function AiUsageLimitDialogHost() {
                         : t('hint.member')}
                 </p>
 
-                <DialogFooter className="gap-2 sm:gap-2">
+                <DialogFooter>
                     {isAdmin && storefront && periodKey === 'PLAN_PERIOD' && (
                         <a
                             href={PLANS_SETTINGS_PATH}

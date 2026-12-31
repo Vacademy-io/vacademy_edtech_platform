@@ -6,7 +6,7 @@ describe('parsePlanDate', () => {
     it('reads a plain day as that calendar day, never shifted by the zone', () => {
         const d = parsePlanDate('2026-09-28')!;
         expect([d.getFullYear(), d.getMonth(), d.getDate()]).toEqual([2026, 8, 28]);
-        expect(formatPlanDate('2026-08-31')).toBe('Aug 31, 2026');
+        expect(formatPlanDate('2026-08-31')).toBe('31 Aug 2026');
     });
 
     it('reads an instant as the local day it falls on', () => {

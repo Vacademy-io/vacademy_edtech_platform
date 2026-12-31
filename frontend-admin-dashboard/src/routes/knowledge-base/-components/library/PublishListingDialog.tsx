@@ -209,9 +209,9 @@ export const PublishListingDialog = ({
                                     onClick={() => fileInput.current?.click()}
                                 >
                                     {uploading ? (
-                                        <Spinner className="mr-1 size-3.5 animate-spin" />
+                                        <Spinner className="size-3.5 animate-spin" />
                                     ) : (
-                                        <ImageIcon className="mr-1 size-3.5" />
+                                        <ImageIcon className="size-3.5" />
                                     )}
                                     {coverFileId ? t('cover.replace') : t('cover.add')}
                                 </MyButton>
@@ -222,7 +222,7 @@ export const PublishListingDialog = ({
                                         type="button"
                                         onClick={() => setCoverFileId(null)}
                                     >
-                                        <X className="mr-1 size-3.5" />
+                                        <X className="size-3.5" />
                                         {t('cover.remove')}
                                     </MyButton>
                                 )}
@@ -247,7 +247,7 @@ export const PublishListingDialog = ({
                                     </FormItem>
                                 )}
                             />
-                            <p className="text-caption text-neutral-400">{t('cover.altHint')}</p>
+                            <p className="text-caption text-neutral-500">{t('cover.altHint')}</p>
                         </div>
                     </div>
 

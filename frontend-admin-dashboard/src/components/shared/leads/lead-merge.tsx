@@ -2,14 +2,13 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
-import { GitMerge, ArrowCounterClockwise, MagnifyingGlass, Warning } from '@phosphor-icons/react';
+import { GitMerge, ArrowCounterClockwise, Warning } from '@phosphor-icons/react';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { LEAD_MERGE_BASE } from '@/constants/urls';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { isAdminForInstitute } from '@/lib/auth/roleUtils';
 import { invalidateLeadCaches } from '@/hooks/use-invalidate-lead-caches';
 import { MyButton } from '@/components/design-system/button';
-import { Input } from '@/components/ui/input';
 import {
     Dialog,
     DialogContent,
@@ -22,6 +21,7 @@ import {
     fetchRecentLeads,
     type RecentLeadDetail,
 } from '@/routes/audience-manager/list/-services/get-recent-leads';
+import { SearchField } from '@/components/design-system/search-field';
 
 // ── API ───────────────────────────────────────────────────────────────────────
 
@@ -156,7 +156,7 @@ export function LeadMergeSection({ userId, personName }: { userId: string; perso
         return (
             <div className="rounded-xl border border-warning-200 bg-warning-50 p-4">
                 <div className="flex items-start gap-2">
-                    <GitMerge weight="bold" className="mt-0.5 size-4 shrink-0 text-warning-700" />
+                    <GitMerge className="mt-0.5 size-4 shrink-0 text-warning-700" />
                     <div className="flex-1">
                         <p className="text-sm font-medium text-warning-700">
                             Merged into another person
@@ -188,7 +188,7 @@ export function LeadMergeSection({ userId, personName }: { userId: string; perso
         <div className="rounded-xl border border-neutral-100 bg-white p-4">
             <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                    <GitMerge weight="bold" className="size-4 text-neutral-500" />
+                    <GitMerge className="size-4 text-neutral-500" />
                     <p className="text-sm font-medium text-neutral-700">Duplicates</p>
                 </div>
                 {isAdmin && (
@@ -270,7 +270,7 @@ function PersonColumn({
                     : 'flex min-w-0 flex-1 flex-col gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3'
             }
         >
-            <p className="text-xs font-medium uppercase text-neutral-500">{title}</p>
+            <p className="text-caption font-medium text-neutral-500">{title}</p>
             <p className="truncate text-sm font-semibold text-neutral-800">
                 {person.name || 'Unnamed person'}
             </p>
@@ -290,7 +290,7 @@ function PersonColumn({
                         <p className="truncate text-neutral-500">
                             {[e.phone, e.email].filter(Boolean).join(' · ') || 'No contact'}
                         </p>
-                        <p className="text-neutral-400">
+                        <p className="text-neutral-500">
                             {day(e.submitted_at)}
                             {e.status_key ? ` · ${e.status_key}` : ''}
                         </p>
@@ -396,18 +396,14 @@ export function MergeDuplicateDialog({
 
                 {!duplicateUserId ? (
                     <div className="flex flex-col gap-2">
-                        <div className="relative">
-                            <MagnifyingGlass className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                            <Input
-                                autoFocus
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                placeholder="Search the duplicate by name, phone or email"
-                                className="ps-9"
-                                name="lead-merge-search-nofill"
-                                autoComplete="off"
-                            />
-                        </div>
+                        <SearchField
+                            fill
+                            autoFocus
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Search the duplicate by name, phone or email"
+                            name="lead-merge-search-nofill"
+                        />
                         {applied.length > 0 && applied.length < 3 && (
                             <p className="text-xs text-neutral-500">Type at least 3 characters.</p>
                         )}
@@ -457,7 +453,7 @@ export function MergeDuplicateDialog({
                         {plan && plan.refusals.length > 0 && (
                             <div className="rounded-lg border border-danger-200 bg-danger-50 p-3">
                                 <div className="flex items-center gap-2">
-                                    <Warning weight="bold" className="size-4 text-danger-600" />
+                                    <Warning className="size-4 text-danger-600" />
                                     <p className="text-sm font-medium text-danger-700">
                                         These two can’t be merged here
                                     </p>
@@ -489,7 +485,7 @@ export function MergeDuplicateDialog({
                     </div>
                 )}
 
-                <DialogFooter className="gap-2">
+                <DialogFooter>
                     {duplicateUserId && (
                         <MyButton
                             buttonType="text"

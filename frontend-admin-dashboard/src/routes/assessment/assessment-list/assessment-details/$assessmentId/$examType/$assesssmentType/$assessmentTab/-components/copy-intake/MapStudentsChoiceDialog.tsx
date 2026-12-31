@@ -108,7 +108,7 @@ export const MapStudentsChoiceDialog = ({
                                     'flex items-start gap-3 rounded-md border p-3 transition-colors',
                                     disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
                                     choice === value
-                                        ? 'border-primary-500 bg-primary-50'
+                                        ? 'border-primary-300 bg-primary-50'
                                         : 'border-neutral-200 hover:border-neutral-300'
                                 )}
                             >

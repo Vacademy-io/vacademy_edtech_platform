@@ -11,6 +11,7 @@ import {
 import { PencilSimple, Trash, Lock, Eye, Target, List } from '@phosphor-icons/react';
 import { Card } from '@/components/ui/card';
 import { useTranslation } from 'react-i18next';
+import { formatDate } from '@/lib/formatters';
 
 interface DripConditionItemProps {
     condition: DripCondition;
@@ -25,20 +26,20 @@ export const DripConditionItem: React.FC<DripConditionItemProps> = ({
     onDelete,
     onToggle,
 }) => {
-    const { t, i18n } = useTranslation('settingsDripConditionItem');
+    const { t } = useTranslation('settingsDripConditionItem');
 
     const getBehaviorIcon = () => {
         const behavior = condition.drip_condition[0]?.behavior;
         switch (behavior) {
             case 'lock':
-                return <Lock className="size-4 text-amber-600" />;
+                return <Lock className="size-4 text-warning-600" />;
             case 'hide':
-                return <Eye className="size-4 text-blue-600" />;
+                return <Eye className="size-4 text-neutral-500" />;
             case 'both':
                 return (
                     <div className="flex items-center gap-1">
-                        <Lock className="size-3 text-purple-600" />
-                        <Eye className="size-3 text-purple-600" />
+                        <Lock className="size-3 text-neutral-500" />
+                        <Eye className="size-3 text-neutral-500" />
                     </div>
                 );
             default:
@@ -99,12 +100,12 @@ export const DripConditionItem: React.FC<DripConditionItemProps> = ({
                     {condition.created_at && (
                         <div className="text-xs text-muted-foreground">
                             {t('metadata.created', {
-                                date: new Date(condition.created_at).toLocaleDateString(i18n.language),
+                                date: formatDate(condition.created_at),
                             })}
                             {condition.updated_at &&
                                 condition.updated_at !== condition.created_at &&
                                 t('metadata.updatedSuffix', {
-                                    date: new Date(condition.updated_at).toLocaleDateString(i18n.language),
+                                    date: formatDate(condition.updated_at),
                                 })}
                         </div>
                     )}
@@ -115,6 +116,7 @@ export const DripConditionItem: React.FC<DripConditionItemProps> = ({
                     <Switch
                         checked={condition.enabled}
                         onCheckedChange={(checked) => onToggle(condition.id, checked)}
+                        aria-label={condition.enabled ? t('actions.disable') : t('actions.enable')}
                         title={condition.enabled ? t('actions.disable') : t('actions.enable')}
                     />
                     <Button
@@ -130,7 +132,7 @@ export const DripConditionItem: React.FC<DripConditionItemProps> = ({
                         variant="ghost"
                         size="sm"
                         onClick={() => onDelete(condition.id)}
-                        className="size-8 p-0 text-red-600 hover:bg-red-50 hover:text-red-700"
+                        className="size-8 p-0 text-danger-600 hover:bg-danger-50 hover:text-danger-700"
                         title={t('actions.delete')}
                     >
                         <Trash className="size-4" />

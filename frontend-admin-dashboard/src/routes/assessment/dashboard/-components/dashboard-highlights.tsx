@@ -1,19 +1,10 @@
 import { useMemo, useState } from 'react';
-import type { Icon } from '@phosphor-icons/react';
-import {
-    ArrowRight,
-    CheckCircle,
-    HourglassMedium,
-    Medal,
-    Trophy,
-    UsersFour,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { ArrowRight } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
-import { Card } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Highlights } from '@/components/design-system/highlights';
+import { Meter } from '@/components/design-system/meter';
+import { Segmented } from '@/components/design-system/segmented';
 import { cn } from '@/lib/utils';
 import {
     EmptyChart,
@@ -51,71 +42,6 @@ export const TONE_TEXT: Record<RateTone, string> = {
 
 // ─── Insights strip ─────────────────────────────────────────────────────────
 
-type InsightTone = 'success' | 'danger' | 'warning' | 'info';
-
-const INSIGHT_TONE: Record<InsightTone, string> = {
-    success: 'bg-success-50 text-success-600',
-    danger: 'bg-danger-50 text-danger-600',
-    warning: 'bg-warning-50 text-warning-600',
-    info: 'bg-info-50 text-info-600',
-};
-
-function InsightCard({
-    icon: IconCmp,
-    tone,
-    label,
-    title,
-    meta,
-    onClick,
-}: {
-    icon: Icon;
-    tone: InsightTone;
-    label: string;
-    title: string;
-    meta: string;
-    onClick?: () => void;
-}) {
-    const body = (
-        <>
-            <span
-                className={cn(
-                    'flex size-10 shrink-0 items-center justify-center rounded-full',
-                    INSIGHT_TONE[tone]
-                )}
-            >
-                <IconCmp size={20} weight="duotone" />
-            </span>
-            <span className="flex min-w-0 flex-col text-left">
-                <span className="text-caption font-semibold uppercase tracking-wide text-neutral-500">
-                    {label}
-                </span>
-                <span className="truncate text-body font-semibold text-neutral-900" title={title}>
-                    {title}
-                </span>
-                <span className="truncate text-caption text-neutral-500">{meta}</span>
-            </span>
-        </>
-    );
-    const shell =
-        'flex min-w-0 items-center gap-3 rounded-xl border border-neutral-200 bg-card p-4 shadow-sm';
-    return onClick ? (
-        <Card
-            role="button"
-            tabIndex={0}
-            onClick={onClick}
-            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onClick()}
-            className={cn(
-                shell,
-                'cursor-pointer transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300'
-            )}
-        >
-            {body}
-        </Card>
-    ) : (
-        <Card className={shell}>{body}</Card>
-    );
-}
-
 export function InsightsStrip({
     rows,
     batches,
@@ -133,61 +59,67 @@ export function InsightsStrip({
     if (rows.length === 0) return null;
 
     return (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {bestTest && (
-                <InsightCard
-                    icon={Trophy}
-                    tone="success"
-                    label={t('insights.best')}
-                    title={bestTest.name || t('table.untitled')}
-                    meta={t('insights.bestMeta', {
-                        avg: formatRate(bestTest.avg_score),
-                        n: formatCount(bestTest.scored),
-                    })}
-                    onClick={() => onOpen(bestTest)}
-                />
-            )}
-            {lowestParticipation && (
-                <InsightCard
-                    icon={WarningCircle}
-                    tone="danger"
-                    label={t('insights.lowest')}
-                    title={lowestParticipation.name || t('table.untitled')}
-                    meta={t('insights.lowestMeta', {
-                        rate: formatRate(lowestParticipation.participation_rate),
-                        missed: formatCount(lowestParticipation.not_attempted),
-                    })}
-                    onClick={() => onOpen(lowestParticipation)}
-                />
-            )}
-            {topBatch && (
-                <InsightCard
-                    icon={Medal}
-                    tone="warning"
-                    label={t('insights.topBatch')}
-                    title={batchLabel(topBatch.package_session_id)}
-                    meta={t('insights.topBatchMeta', {
-                        avg: formatRate(topBatch.avg_score),
-                        rate: formatRate(topBatch.participation_rate),
-                    })}
-                />
-            )}
-            <InsightCard
-                icon={backlogTests > 0 ? HourglassMedium : CheckCircle}
-                tone={backlogTests > 0 ? 'warning' : 'success'}
-                label={t('insights.backlog')}
-                title={
-                    backlogTests > 0
-                        ? t('insights.backlogTitle', { n: formatCount(backlogSubmissions) })
-                        : t('insights.backlogNone')
-                }
-                meta={
-                    backlogTests > 0
-                        ? t('insights.backlogMeta', { count: backlogTests })
-                        : t('insights.backlogNoneMeta')
-                }
-            />
-        </div>
+        <Highlights
+            items={[
+                ...(bestTest
+                    ? [
+                          {
+                              key: 'best',
+                              tone: 'success' as const,
+                              label: t('insights.best'),
+                              title: bestTest.name || t('table.untitled'),
+                              text: t('insights.bestMeta', {
+                                  avg: formatRate(bestTest.avg_score),
+                                  n: formatCount(bestTest.scored),
+                              }),
+                              onSelect: () => onOpen(bestTest),
+                          },
+                      ]
+                    : []),
+                ...(lowestParticipation
+                    ? [
+                          {
+                              key: 'lowest',
+                              tone: 'danger' as const,
+                              label: t('insights.lowest'),
+                              title: lowestParticipation.name || t('table.untitled'),
+                              text: t('insights.lowestMeta', {
+                                  rate: formatRate(lowestParticipation.participation_rate),
+                                  missed: formatCount(lowestParticipation.not_attempted),
+                              }),
+                              onSelect: () => onOpen(lowestParticipation),
+                          },
+                      ]
+                    : []),
+                ...(topBatch
+                    ? [
+                          {
+                              key: 'topBatch',
+                              tone: 'success' as const,
+                              label: t('insights.topBatch'),
+                              title: batchLabel(topBatch.package_session_id),
+                              text: t('insights.topBatchMeta', {
+                                  avg: formatRate(topBatch.avg_score),
+                                  rate: formatRate(topBatch.participation_rate),
+                              }),
+                          },
+                      ]
+                    : []),
+                {
+                    key: 'backlog',
+                    tone: backlogTests > 0 ? 'warning' : 'neutral',
+                    label: t('insights.backlog'),
+                    title:
+                        backlogTests > 0
+                            ? t('insights.backlogTitle', { n: formatCount(backlogSubmissions) })
+                            : t('insights.backlogNone'),
+                    text:
+                        backlogTests > 0
+                            ? t('insights.backlogMeta', { count: backlogTests })
+                            : t('insights.backlogNoneMeta'),
+                },
+            ]}
+        />
     );
 }
 
@@ -223,19 +155,18 @@ export function BatchPerformanceCard({
 
     return (
         <SectionCard
-            icon={UsersFour}
             title={t('batches.title', { term: batchTerm })}
             subtitle={t('batches.subtitle')}
             right={
-                <Tabs value={sort} onValueChange={(v) => setSort(v as BatchSort)}>
-                    <TabsList className="h-auto">
-                        {BATCH_SORTS.map((s) => (
-                            <TabsTrigger key={s} value={s} className="text-caption">
-                                {t(`batches.sort.${s}`)}
-                            </TabsTrigger>
-                        ))}
-                    </TabsList>
-                </Tabs>
+                <Segmented
+                    size="small"
+                    options={BATCH_SORTS.map((s) => ({
+                        value: s,
+                        label: t(`batches.sort.${s}`),
+                    }))}
+                    value={sort}
+                    onChange={setSort}
+                />
             }
         >
             {rows.length === 0 ? (
@@ -263,11 +194,7 @@ export function BatchPerformanceCard({
                                         {formatRate(value)}
                                     </span>
                                 </div>
-                                <Progress
-                                    value={(value ?? 0) * 100}
-                                    className={cn('h-1.5 !bg-neutral-100', METER_TONE[tone])}
-                                    aria-hidden
-                                />
+                                <Meter value={(value ?? 0) * 100} tone={tone} />
                                 <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-caption text-neutral-500">
                                     <span>
                                         {t('batches.meta', {
@@ -315,11 +242,7 @@ export function TopLearnersCard({
 }) {
     const { t } = useTranslation('assessmentDashboard');
     return (
-        <SectionCard
-            icon={Trophy}
-            title={t('top.title', { term: learnersTerm })}
-            subtitle={t('top.subtitle')}
-        >
+        <SectionCard title={t('top.title', { term: learnersTerm })} subtitle={t('top.subtitle')}>
             {learners.length === 0 ? (
                 <EmptyChart text={t('kpis.noScores')} />
             ) : (
@@ -334,7 +257,7 @@ export function TopLearnersCard({
                                 <span
                                     className={cn(
                                         'w-6 shrink-0 text-center text-caption font-semibold tabular-nums',
-                                        idx < 3 ? 'text-primary-500' : 'text-neutral-400'
+                                        idx < 3 ? 'text-neutral-900' : 'text-neutral-500'
                                     )}
                                 >
                                     {idx + 1}
@@ -354,11 +277,7 @@ export function TopLearnersCard({
                                             {formatRate(l.avg_score)}
                                         </span>
                                     </div>
-                                    <Progress
-                                        value={Math.max(0, (l.avg_score ?? 0) * 100)}
-                                        className={cn('h-1.5 !bg-neutral-100', METER_TONE[tone])}
-                                        aria-hidden
-                                    />
+                                    <Meter value={(l.avg_score ?? 0) * 100} tone={tone} />
                                     <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-caption text-neutral-500">
                                         {l.package_session_id && (
                                             <span className="truncate">
@@ -396,17 +315,13 @@ export function EvaluationQueueCard({
     const queue = useMemo(() => evaluationQueue(rows), [rows]);
     return (
         <SectionCard
-            icon={HourglassMedium}
             title={t('queue.title')}
             subtitle={
                 queue.length > 0 ? t('queue.subtitle', { count: queue.length }) : t('queue.empty')
             }
         >
             {queue.length === 0 ? (
-                <div className="flex h-40 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-success-200 bg-success-50/40 text-center text-caption text-success-700">
-                    <CheckCircle size={28} weight="duotone" />
-                    {t('queue.allClear')}
-                </div>
+                <EmptyChart text={t('queue.allClear')} />
             ) : (
                 <ul className="-mx-2 flex max-h-96 flex-col overflow-y-auto">
                     {queue.map((r) => {
@@ -431,13 +346,9 @@ export function EvaluationQueueCard({
                                             })}
                                         </span>
                                     </div>
-                                    <Progress
+                                    <Meter
                                         value={done * 100}
-                                        className={cn(
-                                            'h-1.5 !bg-neutral-100',
-                                            METER_TONE[done >= 1 ? 'success' : 'warning']
-                                        )}
-                                        aria-hidden
+                                        tone={done >= 1 ? 'success' : 'warning'}
                                     />
                                     <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-caption">
                                         {r.awaiting_evaluation > 0 && (

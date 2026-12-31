@@ -8,16 +8,20 @@
     },
     "tabs": {
         "liveTests": {
-            "emptyMessage": "No tests are currently live."
+            "emptyMessage": "No tests are live right now",
+            "see": "See live tests ({{total, number}})"
         },
         "upcomingTests": {
-            "emptyMessage": "No upcoming tests scheduled."
+            "emptyMessage": "No upcoming tests",
+            "see": "See upcoming tests ({{total, number}})"
         },
         "previousTests": {
-            "emptyMessage": "No previous tests available."
+            "emptyMessage": "No finished tests yet",
+            "see": "See previous tests ({{total, number}})"
         },
         "draftTests": {
-            "emptyMessage": "No draft tests available."
+            "emptyMessage": "No drafts",
+            "see": "See drafts ({{total, number}})"
         }
     },
     "filters": {

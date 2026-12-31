@@ -27,6 +27,7 @@ import { ImageAnnotationEditor } from '../pdf-editor/pdf-annotation-editor';
 import { CertificatePreview } from '../certificate-preview/certificate-preview';
 import { certificateGenerationService } from '../../-services/pdf-generation-service';
 import { downloadManager } from '../../-services/download-manager';
+import { Segmented } from '@/components/design-system/segmented';
 
 interface PdfAnnotationStepProps {
     session: CertificateGenerationSession;
@@ -320,11 +321,11 @@ export const PdfAnnotationStep = ({
         <DndContext onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
             <div className="flex flex-col gap-6">
                 {/* Header Section */}
-                <div className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-gradient-to-br from-white to-neutral-50/30 p-6">
+                <div className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-card p-6">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="rounded-lg bg-purple-100 p-2">
-                                <Certificate className="size-5 text-purple-600" />
+                            <div className="rounded-lg bg-neutral-100 p-2 text-neutral-600">
+                                <Certificate className="size-5" />
                             </div>
                             <div>
                                 <h2 className="text-lg font-semibold text-neutral-700">
@@ -335,50 +336,34 @@ export const PdfAnnotationStep = ({
                         </div>
 
                         {/* View Toggle */}
-                        <div className="flex items-center gap-1 rounded-lg bg-neutral-100 p-1">
-                            {[
+                        <Segmented
+                            value={activeView}
+                            onChange={(key) => setActiveView(key as any)}
+                            options={[
                                 { key: 'upload', label: t('viewToggle.upload'), icon: Upload },
                                 { key: 'design', label: t('viewToggle.design'), icon: PaintBrush },
                                 { key: 'preview', label: t('viewToggle.preview'), icon: Eye },
-                            ].map(({ key, label, icon: Icon }) => (
-                                <button
-                                    key={key}
-                                    onClick={() => setActiveView(key as any)}
-                                    disabled={key === 'design' && !session.imageTemplate}
-                                    className={cn(
-                                        'flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-all',
-                                        activeView === key
-                                            ? 'bg-white text-purple-600 shadow-sm'
-                                            : 'text-neutral-600 hover:text-neutral-700',
-                                        key === 'design' &&
-                                            !session.imageTemplate &&
-                                            'cursor-not-allowed opacity-50'
-                                    )}
-                                >
-                                    <Icon className="size-4" />
-                                    {label}
-                                </button>
-                            ))}
-                        </div>
+                            ].map(({ key, label, icon: Icon }) => ({ value: key, label: label, icon: Icon, disabled: key === 'design' && !session.imageTemplate }))}
+                        />
                     </div>
 
                     {/* Progress Indicator */}
                     {isGenerating && (
-                        <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
+                        <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
                             <div className="flex items-center gap-3">
-                                <div className="size-5 animate-spin rounded-full border-2 border-blue-300 border-t-blue-600" />
+                                <div className="size-5 animate-spin rounded-full border-2 border-primary-100 border-t-primary-500" />
                                 <div className="flex-1">
-                                    <p className="text-sm font-medium text-blue-800">
+                                    <p className="text-sm font-medium text-neutral-900">
                                         {t('progress.generating')}
                                     </p>
-                                    <p className="text-xs text-blue-600">
+                                    <p className="text-xs text-neutral-700">
                                         {t('progress.status', {
                                             completed: generationProgress.completed,
                                             total: generationProgress.total,
                                         })}
                                     </p>
                                 </div>
-                                <div className="text-sm font-medium text-blue-700">
+                                <div className="text-sm font-medium text-neutral-900">
                                     {Math.round(
                                         (generationProgress.completed / generationProgress.total) *
                                             100
@@ -386,9 +371,9 @@ export const PdfAnnotationStep = ({
                                     %
                                 </div>
                             </div>
-                            <div className="mt-2 h-2 rounded-full bg-blue-200">
+                            <div className="mt-2 h-2 rounded-full bg-neutral-100">
                                 <div
-                                    className="h-2 rounded-full bg-blue-600 transition-all duration-300"
+                                    className="h-2 rounded-full bg-primary-500 transition-all duration-300"
                                     style={{
                                         width: `${(generationProgress.completed / generationProgress.total) * 100}%`,
                                     }}
@@ -445,7 +430,7 @@ export const PdfAnnotationStep = ({
                 </div>
 
                 {/* Action Footer */}
-                <div className="flex justify-between rounded-lg border border-neutral-200/50 bg-gradient-to-r from-neutral-50/50 to-white p-4">
+                <div className="flex justify-between rounded-lg border border-neutral-200/50 bg-card p-4">
                     <MyButton
                         buttonType="secondary"
                         scale="medium"
@@ -488,16 +473,16 @@ export const PdfAnnotationStep = ({
 
                 {/* Help Section */}
                 {!session.imageTemplate && (
-                    <div className="rounded-lg border border-blue-200 bg-blue-50 p-6">
+                    <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-6">
                         <div className="flex items-start gap-3">
-                            <div className="rounded-full bg-blue-100 p-2">
-                                <Star className="size-5 text-blue-600" />
+                            <div className="rounded-full bg-neutral-100 p-2 text-neutral-600">
+                                <Star className="size-5" />
                             </div>
                             <div>
-                                <h3 className="mb-2 text-sm font-medium text-blue-800">
+                                <h3 className="mb-2 text-sm font-medium text-neutral-900">
                                     {t('help.title')}
                                 </h3>
-                                <ol className="list-inside list-decimal space-y-1 text-xs text-blue-700">
+                                <ol className="list-inside list-decimal space-y-1 text-xs text-neutral-700">
                                     <li>{t('help.step1')}</li>
                                     <li>{t('help.step2')}</li>
                                     <li>{t('help.step3')}</li>
@@ -513,11 +498,11 @@ export const PdfAnnotationStep = ({
             {/* Drag Overlay */}
             <DragOverlay>
                 {activeDragField ? (
-                    <div className="rounded-lg border border-blue-200 bg-blue-50 p-2 shadow-lg">
-                        <div className="text-sm font-medium text-blue-800">
+                    <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-2 shadow-lg">
+                        <div className="text-sm font-medium text-neutral-900">
                             {activeDragField.displayName}
                         </div>
-                        <div className="text-xs text-blue-600">{activeDragField.sampleValue}</div>
+                        <div className="text-xs text-neutral-700">{activeDragField.sampleValue}</div>
                     </div>
                 ) : null}
             </DragOverlay>

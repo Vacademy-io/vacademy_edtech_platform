@@ -1,5 +1,4 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -10,22 +9,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Switch } from '@/components/ui/switch';
 import { useSlideDownloadAccess } from '@/hooks/useSlideDownloadAccess';
-import {
-    Code,
-    Play,
-    Moon,
-    Sun,
-    Copy,
-    Download,
-    Eye,
-    Edit,
-    Settings,
-    ChevronDown,
-    ChevronUp,
-    Maximize2,
-    Minimize2,
-    GripVertical,
-} from 'lucide-react';
 import Editor from '@monaco-editor/react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
@@ -56,7 +39,25 @@ import {
 } from '@/components/ui/select';
 import { QuestionEditor } from './coding-question/QuestionEditor';
 import { GenerateCodingQuestionDialog } from './coding-question/GenerateCodingQuestionDialog';
-import { X, Sparkle } from '@phosphor-icons/react';
+import {
+    X,
+    Play,
+    Moon,
+    Sun,
+    Copy,
+    Download,
+    Eye,
+    PencilSimple,
+    Gear,
+    CaretDown,
+    CaretUp,
+    ArrowsOut,
+    ArrowsIn,
+    DotsSixVertical,
+} from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
+import { SectionCard } from '@/components/design-system/section-card';
+import { actionName } from '@/lib/action-names';
 
 export const CodeEditorSlide: React.FC<CodeEditorSlideProps> = ({
     codeData,
@@ -469,315 +470,312 @@ export const CodeEditorSlide: React.FC<CodeEditorSlideProps> = ({
     };
 
     return (
-        <Card className="h-full">
-            <CardHeader className="pb-2">
-                <div className="flex flex-col items-center justify-between gap-2 lg:flex-row">
-                    <CardTitle className="flex items-center gap-2">
-                        <Code className="size-5" />
-                        {t('title')}
-                        {!isQuestionMode && (
-                            <span className="ml-2 rounded-full bg-gray-100 px-2 py-1 text-xs font-normal text-gray-600">
-                                {currentData.viewMode === 'edit' ? t('editMode') : t('viewMode')}
-                            </span>
-                        )}
-                        {isQuestionMode && (
-                            <span className="ml-1 rounded-full bg-amber-100 px-2 py-1 text-xs font-medium text-amber-800">
-                                {t('questionMode')}
-                            </span>
-                        )}
-                    </CardTitle>
-
-                    <div className="flex items-center gap-2">
-                        {/* Language picker + Run are sandbox-only; in Question Mode
+        <SectionCard
+            title={
+                <>
+                    {t('title')}
+                    {!isQuestionMode && (
+                        <span className="ms-2 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
+                            {currentData.viewMode === 'edit' ? t('editMode') : t('viewMode')}
+                        </span>
+                    )}
+                    {isQuestionMode && (
+                        <span className="ms-1 rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
+                            {t('questionMode')}
+                        </span>
+                    )}
+                </>
+            }
+            actions={
+                <div className="flex items-center gap-2">
+                    {/* Language picker + Run are sandbox-only; in Question Mode
                             the admin authors problems and doesn't need a top-level
                             sandbox — per-language starter code has its own editor
                             inside the Starter Code tab. */}
-                        {!isQuestionMode && (
-                            <>
-                                <Select
-                                    value={currentData.language}
-                                    onValueChange={(v) => handleLanguageChange(v as LangId)}
-                                    disabled={!isEditable}
-                                >
-                                    <SelectTrigger className="h-8 w-[170px]">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {availableLanguages.map((l) => (
-                                            <SelectItem key={l} value={l}>
-                                                {LANGUAGE_REGISTRY[l].label}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-
-                                <Button
-                                    onClick={runCode}
-                                    disabled={isRunning}
-                                    size="sm"
-                                    className="bg-green-600 text-white hover:bg-green-700"
-                                >
-                                    <Play className="mr-1 size-4" />
-                                    {isRunning
-                                        ? isPyodideLoading
-                                            ? t('loading')
-                                            : t('running')
-                                        : t('run')}
-                                </Button>
-                            </>
-                        )}
-
-                        {isQuestionMode && isEditable && (
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setAiDialogOpen(true)}
-                                className="border-purple-200 text-purple-700 hover:bg-purple-50"
+                    {!isQuestionMode && (
+                        <>
+                            <Select
+                                value={currentData.language}
+                                onValueChange={(v) => handleLanguageChange(v as LangId)}
+                                disabled={!isEditable}
                             >
-                                <Sparkle className="mr-1 size-4" weight="fill" />
-                                {t('generateWithAi')}
-                            </Button>
-                        )}
+                                <SelectTrigger className="h-8 w-[170px]">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {availableLanguages.map((l) => (
+                                        <SelectItem key={l} value={l}>
+                                            {LANGUAGE_REGISTRY[l].label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
 
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="outline" size="sm">
-                                    <Settings className="mr-1 size-4" />
-                                    {t('settings')}
-                                    <ChevronDown className="ml-1 size-3" />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-60">
-                                <DropdownMenuItem
-                                    className="flex items-center justify-between"
-                                    onSelect={(e) => e.preventDefault()}
-                                >
-                                    <span>{t('questionMode')}</span>
+                            <Button
+                                onClick={runCode}
+                                disabled={isRunning}
+                                size="sm"
+                                className="bg-green-600 text-white hover:bg-green-700"
+                            >
+                                <Play className="size-4" />
+                                {isRunning
+                                    ? isPyodideLoading
+                                        ? t('loading')
+                                        : t('running')
+                                    : t('run')}
+                            </Button>
+                        </>
+                    )}
+
+                    {isQuestionMode && isEditable && (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setAiDialogOpen(true)}
+                            className=""
+                        >
+                            <AiMark className="size-4" />
+                            {t('generateWithAi')}
+                        </Button>
+                    )}
+
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="outline" size="sm">
+                                <Gear className="size-4" />
+                                {t('settings')}
+                                <CaretDown className="size-3" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-60">
+                            <DropdownMenuItem
+                                className="flex items-center justify-between"
+                                onSelect={(e) => e.preventDefault()}
+                            >
+                                <span>{t('questionMode')}</span>
+                                <Switch
+                                    aria-label={t('questionMode')}
+                                    checked={isQuestionMode}
+                                    onCheckedChange={handleModeToggle}
+                                    disabled={!isEditable}
+                                />
+                            </DropdownMenuItem>
+
+                            <DropdownMenuSeparator />
+
+                            <DropdownMenuItem className="flex items-center justify-between">
+                                <span>{t('viewEditMode')}</span>
+                                <div className="flex items-center gap-1">
+                                    <Eye className="size-3" />
                                     <Switch
-                                        checked={isQuestionMode}
-                                        onCheckedChange={handleModeToggle}
+                                        aria-label={t('viewEditMode')}
+                                        checked={currentData.viewMode === 'edit'}
+                                        onCheckedChange={(checked) =>
+                                            handleViewModeChange(checked ? 'edit' : 'view')
+                                        }
                                         disabled={!isEditable}
                                     />
-                                </DropdownMenuItem>
+                                    <PencilSimple className="size-3" />
+                                </div>
+                            </DropdownMenuItem>
 
-                                <DropdownMenuSeparator />
+                            <DropdownMenuSeparator />
 
-                                <DropdownMenuItem className="flex items-center justify-between">
-                                    <span>{t('viewEditMode')}</span>
-                                    <div className="flex items-center gap-1">
-                                        <Eye className="size-3" />
-                                        <Switch
-                                            checked={currentData.viewMode === 'edit'}
-                                            onCheckedChange={(checked) =>
-                                                handleViewModeChange(checked ? 'edit' : 'view')
-                                            }
-                                            disabled={!isEditable}
-                                        />
-                                        <Edit className="size-3" />
-                                    </div>
-                                </DropdownMenuItem>
-
-                                <DropdownMenuSeparator />
-
-                                <DropdownMenuItem
-                                    onClick={handleThemeChange}
-                                    disabled={!isEditable}
-                                >
-                                    {currentData.theme === 'light' ? (
-                                        <>
-                                            <Moon className="mr-2 size-4" />
-                                            {t('switchToDarkTheme')}
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Sun className="mr-2 size-4" />
-                                            {t('switchToLightTheme')}
-                                        </>
-                                    )}
-                                </DropdownMenuItem>
-
-                                <DropdownMenuSeparator />
-
-                                <DropdownMenuItem onClick={handleCopyCode}>
-                                    <Copy className="mr-2 size-4" />
-                                    {t('copyCode')}
-                                </DropdownMenuItem>
-
-                                {allowCodeDownload && (
-                                    <DropdownMenuItem onClick={handleDownloadCode}>
-                                        <Download className="mr-2 size-4" />
-                                        {t('downloadCode')}
-                                    </DropdownMenuItem>
+                            <DropdownMenuItem onClick={handleThemeChange} disabled={!isEditable}>
+                                {currentData.theme === 'light' ? (
+                                    <>
+                                        <Moon className="me-2 size-4" />
+                                        {t('switchToDarkTheme')}
+                                    </>
+                                ) : (
+                                    <>
+                                        <Sun className="me-2 size-4" />
+                                        {t('switchToLightTheme')}
+                                    </>
                                 )}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    </div>
+                            </DropdownMenuItem>
+
+                            <DropdownMenuSeparator />
+
+                            <DropdownMenuItem onClick={handleCopyCode}>
+                                <Copy className="size-4" />
+                                {t('copyCode')}
+                            </DropdownMenuItem>
+
+                            {allowCodeDownload && (
+                                <DropdownMenuItem onClick={handleDownloadCode}>
+                                    <Download className="size-4" />
+                                    {t('downloadCode')}
+                                </DropdownMenuItem>
+                            )}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
-            </CardHeader>
-            <CardContent className="p-0">
-                {/* Sandbox editor + output panel — only rendered in Practice Mode.
+            }
+            flush
+            className="h-full"
+        >
+            {/* Sandbox editor + output panel — only rendered in Practice Mode.
                     In Question Mode, the QuestionEditor (rendered below) owns the
                     whole content area; the Starter Code tab has its own per-language
                     Monaco for previewing starter code. */}
-                {!isQuestionMode && (
-                    <div className="flex h-[550px] flex-col">
-                        {/* Code Editor Section */}
-                        <div className="flex-1 border-t" style={{ height: getEditorHeight() }}>
-                            <Editor
-                                height="100%"
-                                language={currentData.language}
-                                value={currentData.code}
-                                theme={currentData.theme === 'dark' ? 'vs-dark' : 'light'}
-                                onChange={handleCodeChange}
-                                onMount={handleEditorDidMount}
-                                options={{
-                                    readOnly: !isEditable || currentData.viewMode === 'view',
-                                    minimap: { enabled: false },
-                                    scrollBeyondLastLine: false,
-                                    automaticLayout: true,
-                                    fontSize: 14,
-                                    lineNumbers: 'on',
-                                    roundedSelection: false,
-                                    scrollbar: {
-                                        verticalScrollbarSize: 8,
-                                        horizontalScrollbarSize: 8,
-                                    },
-                                    padding: { top: 16 },
-                                    // Optimize for smooth language switching
-                                    quickSuggestions: true,
-                                    suggestOnTriggerCharacters: true,
-                                }}
-                            />
-                        </div>
+            {!isQuestionMode && (
+                <div className="flex h-[550px] flex-col">
+                    {/* Code Editor Section */}
+                    <div className="flex-1 border-t" style={{ height: getEditorHeight() }}>
+                        <Editor
+                            height="100%"
+                            language={currentData.language}
+                            value={currentData.code}
+                            theme={currentData.theme === 'dark' ? 'vs-dark' : 'light'}
+                            onChange={handleCodeChange}
+                            onMount={handleEditorDidMount}
+                            options={{
+                                readOnly: !isEditable || currentData.viewMode === 'view',
+                                minimap: { enabled: false },
+                                scrollBeyondLastLine: false,
+                                automaticLayout: true,
+                                fontSize: 14,
+                                lineNumbers: 'on',
+                                roundedSelection: false,
+                                scrollbar: {
+                                    verticalScrollbarSize: 8,
+                                    horizontalScrollbarSize: 8,
+                                },
+                                padding: { top: 16 },
+                                // Optimize for smooth language switching
+                                quickSuggestions: true,
+                                suggestOnTriggerCharacters: true,
+                            }}
+                        />
+                    </div>
 
-                        {/* Output Panel */}
-                        {isOutputExpanded && (
-                            <>
-                                {/* Resize Handle */}
-                                <div
-                                    ref={resizeRef}
-                                    className="flex h-1 cursor-ns-resize items-center justify-center bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600"
-                                    onMouseDown={handleResizeStart}
-                                >
-                                    <GripVertical className="size-4 text-gray-500" />
+                    {/* Output Panel */}
+                    {isOutputExpanded && (
+                        <>
+                            {/* Resize Handle */}
+                            <div
+                                ref={resizeRef}
+                                className="flex h-1 cursor-ns-resize items-center justify-center bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600"
+                                onMouseDown={handleResizeStart}
+                            >
+                                <DotsSixVertical className="size-4 text-gray-500" />
+                            </div>
+
+                            {/* Output Content */}
+                            <div
+                                className="flex flex-col overflow-y-scroll border-t"
+                                style={{
+                                    height: isOutputFullScreen ? '100vh' : `${outputHeight}px`,
+                                }}
+                            >
+                                {/* Output Header */}
+                                <div className="flex items-center justify-between border-b bg-gray-50 px-4 py-2 dark:bg-gray-800">
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-sm font-medium">{t('console')}</span>
+                                        {output && !isRunning && (
+                                            <span className="inline-flex size-2 rounded-full bg-green-500"></span>
+                                        )}
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <Button
+                                            title={actionName('fullScreen')}
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={toggleOutputFullScreen}
+                                            className="size-8 p-0"
+                                        >
+                                            {isOutputFullScreen ? (
+                                                <ArrowsIn className="size-4" />
+                                            ) : (
+                                                <ArrowsOut className="size-4" />
+                                            )}
+                                        </Button>
+                                        <Button
+                                            title={actionName('close')}
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={toggleOutputExpanded}
+                                            className="size-8 p-0"
+                                        >
+                                            <X className="size-4" />
+                                        </Button>
+                                    </div>
                                 </div>
 
                                 {/* Output Content */}
-                                <div
-                                    className="flex flex-col overflow-y-scroll border-t"
-                                    style={{
-                                        height: isOutputFullScreen ? '100vh' : `${outputHeight}px`,
-                                    }}
-                                >
-                                    {/* Output Header */}
-                                    <div className="flex items-center justify-between border-b bg-gray-50 px-4 py-2 dark:bg-gray-800">
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-sm font-medium">
-                                                {t('console')}
-                                            </span>
-                                            {output && !isRunning && (
-                                                <span className="inline-flex size-2 rounded-full bg-green-500"></span>
-                                            )}
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                onClick={toggleOutputFullScreen}
-                                                className="size-8 p-0"
-                                            >
-                                                {isOutputFullScreen ? (
-                                                    <Minimize2 className="size-4" />
-                                                ) : (
-                                                    <Maximize2 className="size-4" />
-                                                )}
-                                            </Button>
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                onClick={toggleOutputExpanded}
-                                                className="size-8 p-0"
-                                            >
-                                                <X className="size-4" />
-                                            </Button>
-                                        </div>
-                                    </div>
-
-                                    {/* Output Content */}
-                                    <div className="flex-1 overflow-auto bg-gray-900 p-4 font-mono text-sm text-green-400">
-                                        <pre className="whitespace-pre-wrap">
-                                            {isPyodideLoading && isRunning
-                                                ? t('loadingPythonEnvironment')
-                                                : output || t('clickRunToSeeOutput')}
-                                        </pre>
-                                        {waitingForInput && (
-                                            <div className="mt-2 flex items-center gap-2">
-                                                <span className="text-yellow-400">{'> '}</span>
-                                                <input
-                                                    type="text"
-                                                    value={inputValue}
-                                                    onChange={(e) => setInputValue(e.target.value)}
-                                                    onKeyDown={(e) => {
-                                                        if (e.key === 'Enter') {
-                                                            handleInputSubmit();
-                                                        }
-                                                    }}
-                                                    className="flex-1 border-none bg-transparent text-green-400 outline-none"
-                                                    placeholder={t('inputPlaceholder')}
-                                                    autoFocus
-                                                />
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* Input Controls */}
+                                <div className="flex-1 overflow-auto bg-gray-900 p-4 font-mono text-sm text-green-400">
+                                    <pre className="whitespace-pre-wrap">
+                                        {isPyodideLoading && isRunning
+                                            ? t('loadingPythonEnvironment')
+                                            : output || t('clickRunToSeeOutput')}
+                                    </pre>
                                     {waitingForInput && (
-                                        <div className="border-t border-gray-700 bg-gray-800 p-2">
-                                            <div className="flex gap-2">
-                                                <button
-                                                    onClick={handleInputSubmit}
-                                                    className="rounded bg-green-600 px-3 py-1 text-sm text-white hover:bg-green-700"
-                                                >
-                                                    {t('submit')}
-                                                </button>
-                                                <button
-                                                    onClick={() => {
-                                                        setWaitingForInput(false);
-                                                        setInputValue('');
-                                                    }}
-                                                    className="rounded bg-gray-600 px-3 py-1 text-sm text-white hover:bg-gray-700"
-                                                >
-                                                    {t('cancel')}
-                                                </button>
-                                            </div>
+                                        <div className="mt-2 flex items-center gap-2">
+                                            <span className="text-yellow-400">{'> '}</span>
+                                            <input
+                                                type="text"
+                                                value={inputValue}
+                                                onChange={(e) => setInputValue(e.target.value)}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === 'Enter') {
+                                                        handleInputSubmit();
+                                                    }
+                                                }}
+                                                className="flex-1 border-none bg-transparent text-green-400 outline-none"
+                                                placeholder={t('inputPlaceholder')}
+                                                autoFocus
+                                            />
                                         </div>
                                     )}
                                 </div>
-                            </>
-                        )}
 
-                        {/* Output Toggle Button (when collapsed) */}
-                        {!isOutputExpanded && (
-                            <div className="border-t p-2">
-                                <Button variant="outline" size="sm" onClick={toggleOutputExpanded}>
-                                    <ChevronUp className="mr-1 size-4" />
-                                    {t('showOutput')}
-                                </Button>
+                                {/* Input Controls */}
+                                {waitingForInput && (
+                                    <div className="border-t border-gray-700 bg-gray-800 p-2">
+                                        <div className="flex gap-2">
+                                            <button
+                                                onClick={handleInputSubmit}
+                                                className="rounded bg-green-600 px-3 py-1 text-sm text-white hover:bg-green-700"
+                                            >
+                                                {t('submit')}
+                                            </button>
+                                            <button
+                                                onClick={() => {
+                                                    setWaitingForInput(false);
+                                                    setInputValue('');
+                                                }}
+                                                className="rounded bg-gray-600 px-3 py-1 text-sm text-white hover:bg-gray-700"
+                                            >
+                                                {t('cancel')}
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
-                        )}
-                    </div>
-                )}
+                        </>
+                    )}
 
-                {isQuestionMode && currentData.question && (
-                    <QuestionEditor
-                        question={currentData.question}
-                        onChange={handleQuestionChange}
-                        disabled={!isEditable}
-                        slideId={slideId}
-                    />
-                )}
-            </CardContent>
+                    {/* Output Toggle Button (when collapsed) */}
+                    {!isOutputExpanded && (
+                        <div className="border-t p-2">
+                            <Button variant="outline" size="sm" onClick={toggleOutputExpanded}>
+                                <CaretUp className="size-4" />
+                                {t('showOutput')}
+                            </Button>
+                        </div>
+                    )}
+                </div>
+            )}
 
+            {isQuestionMode && currentData.question && (
+                <QuestionEditor
+                    question={currentData.question}
+                    onChange={handleQuestionChange}
+                    disabled={!isEditable}
+                    slideId={slideId}
+                />
+            )}
             {isQuestionMode && isEditable && (
                 <GenerateCodingQuestionDialog
                     open={aiDialogOpen}
@@ -786,6 +784,6 @@ export const CodeEditorSlide: React.FC<CodeEditorSlideProps> = ({
                     onApply={handleQuestionChange}
                 />
             )}
-        </Card>
+        </SectionCard>
     );
 };

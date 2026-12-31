@@ -41,7 +41,7 @@ export const TextField = ({
     const id = useId();
     return (
         <div>
-            <Label htmlFor={id} className="text-xs">
+            <Label htmlFor={id} className="text-caption text-neutral-600">
                 {label}
             </Label>
             <Input

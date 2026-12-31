@@ -206,9 +206,9 @@ export function FollowUpFields({
                 <div key={key} className="space-y-1.5">
                     {/* No htmlFor: SearchableSelect's trigger is a combobox button,
                         not a form control with an id to point at. */}
-                    <Label className="text-sm font-medium">
+                    <Label>
                         {label}
-                        {required && <span className="ml-0.5 text-danger-500">*</span>}
+                        {required && <span className="ms-0.5 text-danger-600">*</span>}
                     </Label>
                     <SearchableSelect
                         options={options.map((o) => ({ label: o, value: o }))}

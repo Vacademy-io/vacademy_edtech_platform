@@ -144,7 +144,7 @@ export const InviteQrDialog = ({
                 </p>
 
                 <div className="flex flex-col items-center gap-3 rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-6">
-                    <div className="rounded-md border border-neutral-200 bg-white p-3 shadow-sm">
+                    <div className="rounded-md border border-neutral-200 bg-white p-3">
                         <QRCodeSVG
                             value={qrValue}
                             size={QR_PREVIEW_PX}

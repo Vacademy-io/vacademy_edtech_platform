@@ -10,9 +10,12 @@
         "default": "Default"
     },
     "actions": {
-        "viewDetails": "View Details",
+        "viewDetails": "View details",
         "hide": "Hide",
-        "makeDefault": "Make Default"
+        "makeDefault": "Make default",
+        "edit": "Edit",
+        "preview": "Preview",
+        "delete": "Delete"
     },
     "currency": "Currency: {{currency}}",
     "priceDetails": {
@@ -27,8 +30,7 @@
         "feeTypeCount_other": "{{count}} fee types",
         "total": "Total: ₹{{total}}",
         "batchLinked_one": "{{count}} batch linked",
-        "batchLinked_other": "{{count}} batches linked",
-        "clickViewDetails": "Click \"View Details\" to see fee breakdown"
+        "batchLinked_other": "{{count}} batches linked"
     },
     "cpo": {
         "feeTypesTitle": "Fee Types",
@@ -42,5 +44,12 @@
         "columnAmount": "Amount",
         "totalLabel": "Total",
         "oneTimePayment": "One-time payment of ₹{{amount}}"
+    },
+    "types": {
+        "FREE": "Free",
+        "ONE_TIME": "One-time payment",
+        "SUBSCRIPTION": "Subscription",
+        "DONATION": "Donation",
+        "CPO": "Fee plan"
     }
 }

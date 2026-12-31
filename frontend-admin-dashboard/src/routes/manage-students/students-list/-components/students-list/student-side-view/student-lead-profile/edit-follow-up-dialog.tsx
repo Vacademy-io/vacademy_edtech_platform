@@ -135,7 +135,7 @@ export function EditFollowUpDialog({ followup, userId, onOpenChange }: EditFollo
                 <div className="flex-1 space-y-4 overflow-y-auto px-6 py-4">
                     {showInterest && (
                         <div className="space-y-1.5">
-                            <Label className="text-sm font-medium">{t('edit.interestLevel')}</Label>
+                            <Label>{t('edit.interestLevel')}</Label>
                             <SearchableSelect
                                 options={levelOptions.map((o) => ({ label: o, value: o }))}
                                 value={interestLevel}
@@ -152,7 +152,7 @@ export function EditFollowUpDialog({ followup, userId, onOpenChange }: EditFollo
                     <div className="space-y-1.5">
                         <Label className="text-sm font-medium">
                             {t('edit.comment')}
-                            {notesRequired && <span className="ml-0.5 text-danger-500">*</span>}
+                            {notesRequired && <span className="ms-0.5 text-danger-600">*</span>}
                         </Label>
                         <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white text-sm text-neutral-800 focus-within:border-primary-300 focus-within:ring-1 focus-within:ring-primary-300 [&_.ProseMirror]:px-3 [&_.ProseMirror]:py-2">
                             {followup && (
@@ -173,13 +173,10 @@ export function EditFollowUpDialog({ followup, userId, onOpenChange }: EditFollo
 
                     {isClosed && (
                         <div className="space-y-1.5">
-                            <Label
-                                htmlFor="edit-followup-closing-note"
-                                className="text-sm font-medium"
-                            >
+                            <Label htmlFor="edit-followup-closing-note">
                                 {t('edit.closingNote')}
                                 {followup?.closer_reason && (
-                                    <span className="ml-0.5 text-danger-500">*</span>
+                                    <span className="ms-0.5 text-danger-600">*</span>
                                 )}
                             </Label>
                             <Textarea
@@ -198,7 +195,7 @@ export function EditFollowUpDialog({ followup, userId, onOpenChange }: EditFollo
                     )}
                 </div>
 
-                <DialogFooter className="flex-row items-center justify-end gap-2 border-t border-neutral-100 px-6 py-4">
+                <DialogFooter className="flex-row items-center gap-2 border-t border-neutral-100 px-6 py-4 sm:gap-0">
                     <Button
                         variant="ghost"
                         onClick={() => onOpenChange(false)}

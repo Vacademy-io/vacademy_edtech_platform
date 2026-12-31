@@ -14,5 +14,6 @@
     "saveToCrm": {
         "setsStatus": "Statut → {{status}}",
         "keepsStatus": "Statut inchangé"
-    }
+    },
+    "remove": "Retirer l’étape"
 }

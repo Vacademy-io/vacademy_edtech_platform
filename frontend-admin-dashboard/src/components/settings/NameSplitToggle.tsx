@@ -56,7 +56,7 @@ export const NameSplitToggle: React.FC<NameSplitToggleProps> = ({ onChanged }) =
     };
 
     return (
-        <div className="mt-4 flex items-start justify-between gap-4 rounded-lg border border-gray-200 bg-gray-50 p-3">
+        <div className="mt-4 flex items-start justify-between gap-4 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
             <div className="space-y-1">
                 <p className="text-sm font-medium text-gray-900">Separate first and last name</p>
                 <p className="text-xs text-gray-600">

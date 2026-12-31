@@ -2,6 +2,14 @@ import { useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { TrendDown, TrendUp, X } from '@phosphor-icons/react';
 import type { CompetitionSummary } from '../../-services/blog-topics-api';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 /**
  * Blog engine → a website's tab → Competitors: the competitors' websites the
@@ -152,35 +160,30 @@ export const CompetitorsCard = ({
                             })}
                             . Read again every week.
                         </p>
-                        <table className="mt-2 w-full text-left text-sm">
-                            <thead className="text-xs text-neutral-500">
-                                <tr>
-                                    <th className="py-1 font-normal">Competitor</th>
-                                    <th className="py-1 text-right font-normal">Blog posts</th>
-                                    <th className="py-1 pl-3 font-normal">Buyer posts</th>
-                                    <th className="py-1 font-normal">Searched by name on Google</th>
-                                </tr>
-                            </thead>
-                            <tbody>
+                        <Table compact flush className="mt-2">
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Competitor</TableHead>
+                                    <TableHead className="text-end">Blog posts</TableHead>
+                                    <TableHead>Buyer posts</TableHead>
+                                    <TableHead>Searched by name on Google</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {read.competitors.map((c) => (
-                                    <tr
-                                        key={c.host}
-                                        className="border-t border-neutral-100 align-top text-neutral-700"
-                                    >
-                                        <td className="py-1.5 pr-2 font-medium text-neutral-800">
-                                            {c.host}
-                                        </td>
-                                        <td className="py-1.5 text-right">
+                                    <TableRow key={c.host} className="[&>td]:align-top">
+                                        <TableCell className="font-medium">{c.host}</TableCell>
+                                        <TableCell className="text-end">
                                             {c.ok ? c.posts.toLocaleString() : '—'}
-                                        </td>
-                                        <td className="py-1.5 pl-3 text-xs text-neutral-600">
+                                        </TableCell>
+                                        <TableCell className="text-neutral-600">
                                             {!c.ok
                                                 ? 'Could not read its website'
                                                 : Object.entries(c.types)
                                                       .map(([k, n]) => `${n} ${k}`)
                                                       .join(', ') || '—'}
-                                        </td>
-                                        <td className="py-1.5 text-xs">
+                                        </TableCell>
+                                        <TableCell>
                                             {c.search ? (
                                                 <span
                                                     className={
@@ -195,11 +198,11 @@ export const CompetitorsCard = ({
                                             ) : (
                                                 <span className="text-neutral-400">—</span>
                                             )}
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 ))}
-                            </tbody>
-                        </table>
+                            </TableBody>
+                        </Table>
                         {read.own_search && (
                             <p className="mt-1 text-xs text-neutral-500">
                                 {site}:{' '}

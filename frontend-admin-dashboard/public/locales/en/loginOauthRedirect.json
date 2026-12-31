@@ -1,5 +1,5 @@
 {
-    "oauthFailed": "OAuth failed. Redirecting to login...",
-    "oauthProcessingFailed": "OAuth processing failed. Redirecting to login...",
-    "handlingOauthRedirect": "Handling OAuth redirect..."
+    "oauthFailed": "Couldn't sign you in. Please try again.",
+    "oauthProcessingFailed": "Couldn't sign you in. Please try again.",
+    "handlingOauthRedirect": "Signing you in…"
 }

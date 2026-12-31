@@ -7,32 +7,21 @@ import type { TFunction } from 'i18next';
 import type { Icon } from '@phosphor-icons/react';
 import {
     Archive,
-    ArrowLeft,
     ArrowsClockwise,
-    CheckCircle,
-    Clock,
-    FileText,
-    FolderOpen,
     Flask,
-    GearSix,
     Lightning,
     Pause,
     PencilSimple,
-    PhoneCall,
     Trash,
     Play,
     Prohibit,
-    Repeat,
     Tray,
-    Users,
-    UsersThree,
     Warning,
 } from '@phosphor-icons/react';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
-import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
@@ -62,7 +51,7 @@ import { EngineUpdatesCard } from './-components/EngineUpdatesCard';
 import { CrmActionsPanel } from './-components/CrmActionsPanel';
 import { UpcomingAiCallsCard } from './-components/UpcomingAiCallsCard';
 import { useDeleteEngine } from './-hooks/engine-edit';
-import { ChannelChip, Chip, IconTile, KeyValue, SubHeading } from './-components/engine-ui';
+import { ChannelChip, Chip, KeyValue, SubHeading } from './-components/engine-ui';
 import { buildChannelMeta } from './-constants';
 import { buildEngineStatusMeta, buildLanguageOptions, NEXT_STATUSES } from './-constants';
 import {
@@ -98,6 +87,10 @@ import type {
     QuietHours,
 } from './-types';
 import type { EngineStatus } from './-types';
+import { PageHeader } from '@/components/design-system/page-header';
+import { StatStripSkeleton } from '@/components/design-system/stat-strip';
+import { ErrorState } from '@/components/design-system/empty-state';
+import { Highlights, type Highlight } from '@/components/design-system/highlights';
 
 export const Route = createLazyFileRoute('/engagement-engines/$engineId')({
     component: EngineDetailPage,
@@ -164,13 +157,9 @@ function EngineDetailPage() {
     if (isLoading) {
         return (
             <LayoutContainer>
-                <div className="flex flex-col gap-4 p-1">
+                <div className="flex flex-col gap-4">
                     <Skeleton className="h-8 w-64 rounded" />
-                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                        {[0, 1, 2, 3].map((i) => (
-                            <Skeleton key={i} className="h-28 rounded-xl" />
-                        ))}
-                    </div>
+                    <StatStripSkeleton />
                     <Skeleton className="h-40 w-full rounded-xl" />
                 </div>
             </LayoutContainer>
@@ -179,12 +168,7 @@ function EngineDetailPage() {
     if (isError || !data) {
         return (
             <LayoutContainer>
-                <Card className="m-1 flex flex-col items-center gap-3 p-6 text-center">
-                    <span className="text-body text-danger-600">{t('loadError')}</span>
-                    <MyButton buttonType="secondary" scale="small" onClick={() => refetch()}>
-                        <ArrowsClockwise className="me-1 size-4" /> {t('retry')}
-                    </MyButton>
-                </Card>
+                <ErrorState title={t('loadError')} onRetry={() => refetch()} />
             </LayoutContainer>
         );
     }
@@ -230,7 +214,6 @@ function EngineDetailPage() {
             href: leadListId
                 ? `/audience-manager/list/campaign-users?campaignId=${leadListId}`
                 : undefined,
-            icon: UsersThree,
             label: t('kpi.members'),
             value: activeMembers,
             detail:
@@ -243,8 +226,6 @@ function EngineDetailPage() {
                   {
                       key: 'approved',
                       href: inboxHref('sent'),
-                      icon: CheckCircle,
-                      tint: 'success' as const,
                       label: t('kpi.approved'),
                       value: approvedTotal,
                       detail: data.effectiveFirstN
@@ -255,8 +236,6 @@ function EngineDetailPage() {
             : []),
         {
             key: 'cadence',
-            icon: Repeat,
-            tint: 'info',
             label: t('kpi.cadence'),
             value: cadenceText(engine.cadenceHours, tConstants),
             // The send window when the engine has one ("11:00–12:00 · Mon–Sat"), else the quiet hours.
@@ -269,8 +248,6 @@ function EngineDetailPage() {
         },
         {
             key: 'next',
-            icon: Clock,
-            tint: 'warning',
             label: t('kpi.nextRun'),
             value: engine.nextDueAt ? formatDateTime(engine.nextDueAt) : t('kpi.notScheduled'),
             detail: engine.lastSweptAt
@@ -279,123 +256,80 @@ function EngineDetailPage() {
         },
     ];
 
+    const running = engine.status === 'ACTIVE' || engine.status === 'DRY_RUN';
+    const attention: Highlight[] = [
+        ...(data.decisionsPausedNoCredits && running
+            ? [
+                  {
+                      key: 'credits',
+                      tone: 'danger' as const,
+                      title: t('creditsPausedBanner'),
+                  },
+              ]
+            : []),
+        ...(waitingApprovals > 0
+            ? [
+                  {
+                      key: 'approvals',
+                      tone: 'warning' as const,
+                      title: t('approvalsWaiting.title', { count: waitingApprovals }),
+                      text:
+                          waitingAiCalls > 0
+                              ? t('approvalsWaiting.aiCalls', { count: waitingAiCalls })
+                              : t('approvalsWaiting.text'),
+                      href: inboxHref('approvals'),
+                  },
+              ]
+            : []),
+        ...(engine.status === 'TEMPLATES_PENDING' && hasWhatsApp
+            ? [
+                  {
+                      key: 'templates',
+                      tone: 'warning' as const,
+                      title: t('templatesPendingBanner'),
+                  },
+              ]
+            : []),
+        ...(canChange && activeMembers === 0
+            ? [
+                  {
+                      key: 'people',
+                      tone: 'info' as const,
+                      title: t('noPeople.title'),
+                      text: t('noPeople.text'),
+                  },
+              ]
+            : []),
+    ];
+
     return (
         <LayoutContainer>
             <Helmet>
                 <title>{engine.name}</title>
             </Helmet>
-            <div className="flex flex-col gap-5 p-1">
-                <button
-                    type="button"
-                    onClick={() => navigate({ to: '/engagement-engines' })}
-                    className="flex w-fit items-center gap-1 text-caption text-neutral-500 hover:text-primary-600"
-                >
-                    <ArrowLeft className="size-4" /> {t('backToAll')}
-                </button>
-
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-start gap-3">
-                        <IconTile status={engine.status} size="lg" />
-                        <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <h1 className="font-semibold text-neutral-900">
-                                    <span className="text-h2">{engine.name}</span>
-                                </h1>
-                                <ToneBadge label={meta.label} tone={meta.tone} />
-                            </div>
-                            {engine.objective && (
-                                <p className="mt-0.5 text-neutral-500">
-                                    <span className="text-body">{engine.objective}</span>
-                                </p>
-                            )}
-                        </div>
-                    </div>
-                    <MyButton
-                        buttonType="secondary"
-                        scale="medium"
-                        onClick={() =>
-                            navigate({
-                                to: '/engagement-engines/inbox',
-                                search: { engine: engine.id },
-                            })
-                        }
-                    >
-                        <Tray className="me-1 size-4" /> {t('viewTaskInbox')}
-                    </MyButton>
-                </div>
-
-                {canChange && activeMembers === 0 && (
-                    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-info-200 bg-info-50 p-3">
-                        <UsersThree size={20} className="shrink-0 text-info-600" />
-                        <span className="flex min-w-0 flex-1 flex-col">
-                            <span className="font-semibold text-neutral-800">
-                                <span className="text-body">{t('noPeople.title')}</span>
-                            </span>
-                            <span className="text-neutral-600">
-                                <span className="text-caption">{t('noPeople.text')}</span>
-                            </span>
-                        </span>
+            <div className="flex flex-col gap-5">
+                <PageHeader
+                    title={engine.name}
+                    meta={<ToneBadge label={meta.label} tone={meta.tone} />}
+                    description={engine.objective}
+                    onBack={() => navigate({ to: '/engagement-engines' })}
+                    actions={
                         <MyButton
-                            buttonType="primary"
-                            scale="small"
-                            disable={enroll.isPending}
-                            onClick={() => enroll.mutate(engine.id)}
-                        >
-                            <ArrowsClockwise className="me-1 size-4" />
-                            {enroll.isPending ? t('detail.resolving') : t('detail.resolveAudience')}
-                        </MyButton>
-                    </div>
-                )}
-
-                {data.decisionsPausedNoCredits &&
-                    (engine.status === 'ACTIVE' || engine.status === 'DRY_RUN') && (
-                        <div
-                            role="alert"
-                            className="flex items-start gap-2 rounded-xl border border-danger-200 bg-danger-50 p-3 text-danger-700"
-                        >
-                            <Warning size={18} className="mt-0.5 shrink-0" />
-                            <span className="text-body">{t('creditsPausedBanner')}</span>
-                        </div>
-                    )}
-
-                {engine.status === 'TEMPLATES_PENDING' && hasWhatsApp && (
-                    <div className="flex items-start gap-2 rounded-xl border border-warning-200 bg-warning-50 p-3 text-warning-700">
-                        <Warning size={18} className="mt-0.5 shrink-0" />
-                        <span className="text-body">{t('templatesPendingBanner')}</span>
-                    </div>
-                )}
-
-                {waitingApprovals > 0 && (
-                    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-warning-200 bg-warning-50 p-3">
-                        <PhoneCall size={20} className="shrink-0 text-warning-600" />
-                        <span className="flex min-w-0 flex-1 flex-col">
-                            <span className="font-semibold text-neutral-800">
-                                <span className="text-body">
-                                    {t('approvalsWaiting.title', { count: waitingApprovals })}
-                                </span>
-                            </span>
-                            <span className="text-neutral-600">
-                                <span className="text-caption">
-                                    {waitingAiCalls > 0
-                                        ? t('approvalsWaiting.aiCalls', { count: waitingAiCalls })
-                                        : t('approvalsWaiting.text')}
-                                </span>
-                            </span>
-                        </span>
-                        <MyButton
-                            buttonType="primary"
-                            scale="small"
+                            buttonType="secondary"
+                            scale="medium"
                             onClick={() =>
                                 navigate({
                                     to: '/engagement-engines/inbox',
-                                    search: { engine: engine.id, filter: 'approvals' },
+                                    search: { engine: engine.id },
                                 })
                             }
                         >
-                            <Tray className="me-1 size-4" /> {t('approvalsWaiting.open')}
+                            <Tray className="size-4" /> {t('viewTaskInbox')}
                         </MyButton>
-                    </div>
-                )}
+                    }
+                />
+
+                <Highlights items={attention} />
 
                 <StatStrip items={kpis} compact />
 
@@ -420,30 +354,26 @@ function EngineDetailPage() {
 
                 <div className="grid gap-5 lg:grid-cols-5">
                     {/* Status + audience controls */}
-                    <SectionCard title={t('status.title')} icon={Users} className="lg:col-span-2">
-                        <div className="flex flex-wrap items-end justify-between gap-3">
-                            <div>
-                                <span className="font-bold tabular-nums text-neutral-900">
-                                    <span className="text-h2">{activeMembers}</span>
-                                </span>{' '}
-                                <span className="text-neutral-500">
-                                    <span className="text-body">
-                                        {t('detail.activeMember', { count: activeMembers })}
-                                    </span>
-                                </span>
-                            </div>
+                    <SectionCard
+                        title={t('status.title')}
+                        className="lg:col-span-2"
+                        right={
                             <MyButton
-                                buttonType="secondary"
+                                // With nobody in the engine this is the page's next step.
+                                buttonType={
+                                    canChange && activeMembers === 0 ? 'primary' : 'secondary'
+                                }
                                 scale="small"
                                 disable={enroll.isPending}
                                 onClick={() => enroll.mutate(engine.id)}
                             >
-                                <ArrowsClockwise className="me-1 size-4" />
+                                <ArrowsClockwise className="size-4" />
                                 {enroll.isPending
                                     ? t('detail.resolving')
                                     : t('detail.resolveAudience')}
                             </MyButton>
-                        </div>
+                        }
+                    >
                         <KeyValue label={t('status.sources')}>
                             <EngineSources
                                 audience={audience}
@@ -485,7 +415,7 @@ function EngineDetailPage() {
                                                     })
                                         }
                                     >
-                                        {ActionIcon && <ActionIcon className="me-1 size-4" />}
+                                        {ActionIcon && <ActionIcon className="size-4" />}
                                         {STATUS_ACTION_LABEL[s] ?? s}
                                     </MyButton>
                                 );
@@ -504,8 +434,7 @@ function EngineDetailPage() {
                                             })
                                         }
                                     >
-                                        <PencilSimple className="me-1 size-4" />{' '}
-                                        {tEdit('editSettings')}
+                                        <PencilSimple className="size-4" /> {tEdit('editSettings')}
                                     </MyButton>
                                 )}
                                 {['DRAFT', 'TEMPLATES_PENDING', 'ARCHIVED'].includes(
@@ -517,15 +446,12 @@ function EngineDetailPage() {
                                         disable={deleteEngine.isPending}
                                         onClick={() => setConfirmDelete(true)}
                                     >
-                                        <Trash className="me-1 size-4" />{' '}
-                                        {tEdit('deletePermanently')}
+                                        <Trash className="size-4" /> {tEdit('deletePermanently')}
                                     </MyButton>
                                 )}
                             </div>
                         )}
-                        <p className="mt-4 border-t border-neutral-100 pt-3 text-neutral-500">
-                            <span className="text-caption">{t('status.footnote')}</span>
-                        </p>
+                        <p className="mt-4 text-caption text-neutral-600">{t('status.footnote')}</p>
                     </SectionCard>
 
                     {/* Brief */}
@@ -534,7 +460,6 @@ function EngineDetailPage() {
                         subtitle={
                             prompt ? t('brief.version', { version: prompt.version }) : undefined
                         }
-                        icon={FileText}
                         className="lg:col-span-3"
                         right={
                             <MyButton
@@ -545,7 +470,7 @@ function EngineDetailPage() {
                                     setAmendOpen(true);
                                 }}
                             >
-                                <PencilSimple className="me-1 size-4" /> {t('brief.amend')}
+                                <PencilSimple className="size-4" /> {t('brief.amend')}
                             </MyButton>
                         }
                     >
@@ -580,7 +505,7 @@ function EngineDetailPage() {
                             </AlertDialogCancel>
                             <AlertDialogAction
                                 disabled={transition.isPending}
-                                className="bg-danger-600 hover:bg-danger-700"
+                                className="bg-danger-600 text-white hover:bg-danger-700"
                                 onClick={(e) => {
                                     e.preventDefault();
                                     transition.mutate(
@@ -647,7 +572,7 @@ function EngineDetailPage() {
                             </AlertDialogCancel>
                             <AlertDialogAction
                                 disabled={deleteEngine.isPending}
-                                className="bg-danger-600 hover:bg-danger-700"
+                                className="bg-danger-600 text-white hover:bg-danger-700"
                                 onClick={(e) => {
                                     e.preventDefault();
                                     deleteEngine.mutate(
@@ -668,7 +593,7 @@ function EngineDetailPage() {
 
                 <div className={showAutonomy ? 'grid gap-5 lg:grid-cols-2' : 'grid gap-5'}>
                     {/* Config summary */}
-                    <SectionCard title={t('config.title')} icon={GearSix}>
+                    <SectionCard title={t('config.title')}>
                         <KeyValue label={t('config.channels')}>
                             {channels.length ? (
                                 <span className="flex flex-wrap gap-1.5">
@@ -765,11 +690,7 @@ function EngineDetailPage() {
                         emailMode={emailChannel?.mode}
                     />
                 )}
-                <SectionCard
-                    title={tAssets('heading')}
-                    subtitle={tAssets('subtitle')}
-                    icon={FolderOpen}
-                >
+                <SectionCard title={tAssets('heading')} subtitle={tAssets('subtitle')}>
                     <AssetsPanel engineId={engine.id} />
                 </SectionCard>
                 <CrmActionsPanel
@@ -888,7 +809,6 @@ function AutonomyPanel({
     return (
         <SectionCard
             title={t('autonomy.title')}
-            icon={Lightning}
             right={
                 autoChannels.length > 0 &&
                 (killed ? (
@@ -898,7 +818,7 @@ function AutonomyPanel({
                         disable={busy}
                         onClick={() => onToggleKill(false)}
                     >
-                        <Lightning className="me-1 size-4" /> {t('autonomy.allowAutoSend')}
+                        <Lightning className="size-4" /> {t('autonomy.allowAutoSend')}
                     </MyButton>
                 ) : (
                     <MyButton
@@ -907,13 +827,13 @@ function AutonomyPanel({
                         disable={busy}
                         onClick={() => onToggleKill(true)}
                     >
-                        <Prohibit className="me-1 size-4" /> {t('autonomy.keepAsCopilot')}
+                        <Prohibit className="size-4" /> {t('autonomy.keepAsCopilot')}
                     </MyButton>
                 ))
             }
         >
             {autoChannels.length > 0 ? (
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-col divide-y divide-neutral-100">
                     <SubHeading>{t('autonomy.autoSendChannels')}</SubHeading>
                     {autoChannels.map((channel) => {
                         const approved = approvedOn(channel);
@@ -925,7 +845,7 @@ function AutonomyPanel({
                                 key={channel}
                                 to="/engagement-engines/inbox"
                                 search={{ filter: 'sent', engine: engine.id, channel }}
-                                className="flex flex-col gap-1.5 rounded-lg border border-neutral-100 p-2.5 transition-colors hover:border-primary-300 hover:bg-primary-50"
+                                className="-mx-2 flex flex-col gap-1.5 rounded-md px-2 py-3 transition-colors hover:bg-neutral-50"
                             >
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <span className="flex items-center gap-2">

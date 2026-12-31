@@ -8,7 +8,10 @@ import { formatConversationTime } from '../-utils/day-labels';
 import { mainEntry, markedTier } from '../-utils/inbox-leads';
 import type { InboxLead, InboxLeads } from '../-services/inbox-leads-api';
 import { tierChipStyle, useLeadTiers } from '@/hooks/use-lead-tiers';
-import { MagnifyingGlass, WarningCircle, HandWaving, ArrowClockwise } from '@phosphor-icons/react';
+import { cn } from '@/lib/utils';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface Props {
     onLoadMore: () => void;
@@ -99,22 +102,19 @@ export function ConversationList({
 
     return (
         <div
-            className={`w-full md:w-80 shrink-0 border-r flex-col bg-white ${
+            className={cn(
+                'w-full shrink-0 flex-col border-e border-neutral-200 bg-card md:w-80',
                 selectedPhone ? 'hidden md:flex' : 'flex'
-            }`}
+            )}
         >
             {/* Search */}
-            <div className="p-3 border-b">
-                <div className="relative">
-                    <MagnifyingGlass size={14} className="absolute left-2.5 top-2.5 text-gray-400" />
-                    <input
-                        type="text"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder={t('searchPlaceholder')}
-                        className="w-full pl-8 pr-3 py-2 text-sm border rounded-lg bg-gray-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-green-400"
-                    />
-                </div>
+            <div className="border-b border-neutral-200 p-3">
+                <SearchField
+                    fill
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={t('searchPlaceholder')}
+                />
 
                 {/* Filters — hidden while searching, since search spans every conversation */}
                 {!searchQuery && (
@@ -122,13 +122,16 @@ export function ConversationList({
                         {filters.map((f) => (
                             <button
                                 key={f.key}
+                                type="button"
+                                aria-pressed={filter === f.key}
                                 onClick={() => setFilter(f.key)}
                                 title={f.title}
-                                className={`flex-auto whitespace-nowrap rounded-md px-1.5 py-1 text-caption font-medium transition ${
+                                className={cn(
+                                    'whitespace-nowrap rounded-full border px-2.5 py-0.5 text-caption font-medium transition-colors',
                                     filter === f.key
-                                        ? 'bg-green-100 text-green-700'
-                                        : 'text-gray-500 hover:bg-gray-100'
-                                }`}
+                                        ? 'border-primary-300 bg-primary-50 text-primary-700'
+                                        : 'border-neutral-200 text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50'
+                                )}
                             >
                                 {f.label}
                             </button>
@@ -143,56 +146,62 @@ export function ConversationList({
                 nothing on screen it replaces the "no conversations yet" line, which would otherwise
                 claim this institute has never sent a WhatsApp message. */}
             {error && (
-                <div className="border-b border-red-200 bg-red-50 px-3 py-2">
-                    <p className="flex items-center gap-1.5 text-xs font-medium text-red-700">
-                        <WarningCircle size={14} /> {error.title}
-                    </p>
-                    {error.detail && (
-                        <p className="mt-0.5 text-caption text-red-600">{error.detail}</p>
-                    )}
-                    <button
-                        onClick={onRetry}
-                        disabled={isLoading}
-                        className="mt-1.5 inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 text-caption font-medium text-red-700 shadow-sm hover:bg-red-100 disabled:opacity-60"
-                    >
-                        <ArrowClockwise size={12} />
-                        {isLoading ? t('retrying') : t('tryAgain')}
-                    </button>
-                </div>
+                <ErrorState
+                    className="m-3"
+                    title={error.title}
+                    message={error.detail}
+                    onRetry={onRetry}
+                    retrying={isLoading}
+                />
             )}
 
             {/* Conversation list */}
             <div className="flex-1 overflow-y-auto" onScroll={handleScroll}>
                 {conversations.length === 0 && !isLoading && !error ? (
-                    <p className="p-4 text-sm text-gray-400 text-center">
-                        {isLeadFiltered && !searchQuery
-                            ? t('empty.leadFilters')
-                            : emptyText(filter, t)}
-                    </p>
+                    <EmptyState
+                        compact
+                        title={
+                            isLeadFiltered && !searchQuery
+                                ? t('empty.leadFilters')
+                                : emptyText(filter, t)
+                        }
+                    />
                 ) : (
                     conversations.map((c) => (
                         <button
                             key={c.phone}
                             onClick={() => selectPhone(c.phone)}
-                            className={`w-full text-left px-4 py-3 border-b hover:bg-gray-50 transition ${
-                                selectedPhone === c.phone ? 'bg-green-50 border-l-2 border-l-green-500' : ''
-                            }`}
+                            type="button"
+                            aria-current={selectedPhone === c.phone ? 'true' : undefined}
+                            className={cn(
+                                'w-full border-b border-neutral-100 px-4 py-3 text-start transition-colors',
+                                selectedPhone === c.phone ? 'bg-primary-50' : 'hover:bg-neutral-50'
+                            )}
                         >
-                            <div className="flex justify-between items-start">
+                            <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0 flex-1">
-                                    <p className="text-sm font-medium text-gray-800 truncate">
+                                    <p
+                                        className={cn(
+                                            'truncate text-body text-neutral-900',
+                                            (c.unreadCount ?? 0) > 0
+                                                ? 'font-semibold'
+                                                : 'font-medium'
+                                        )}
+                                    >
                                         {personName(c, leads[c.phone]) || c.phone}
                                     </p>
                                     {personName(c, leads[c.phone]) && (
-                                        <p className="text-xs text-gray-400 truncate">{c.phone}</p>
+                                        <p className="truncate text-caption text-neutral-600">
+                                            {c.phone}
+                                        </p>
                                     )}
                                 </div>
-                                <div className="flex flex-col items-end ml-2 shrink-0">
-                                    <span className="text-[10px] text-gray-400">
+                                <div className="flex shrink-0 flex-col items-end gap-1">
+                                    <span className="text-caption text-neutral-600">
                                         {formatConversationTime(c.lastMessageTime)}
                                     </span>
                                     {(c.unreadCount ?? 0) > 0 && (
-                                        <span className="mt-1 bg-green-500 text-white text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                                        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-2xs font-semibold tabular-nums text-primary-foreground">
                                             {c.unreadCount}
                                         </span>
                                     )}
@@ -200,7 +209,7 @@ export function ConversationList({
                             </div>
 
                             {/* State badges: the bot handed over, or a message never landed.
-                                A plain unanswered chat gets no chip — its green unread count says
+                                A plain unanswered chat gets no chip — its unread count says
                                 the same thing, and on the Unanswered tab that would be every row. */}
                             {(!!c.escalationId ||
                                 (c.failedCount ?? 0) > 0 ||
@@ -208,28 +217,31 @@ export function ConversationList({
                                 <div className="mt-1 flex flex-wrap items-center gap-1">
                                     <LeadTags lead={leads[c.phone]} />
                                     {!!c.escalationId && (
-                                        <span
-                                            title={escalationTitle(c, t)}
-                                            className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-1.5 py-px text-caption font-medium text-amber-700"
-                                        >
-                                            <HandWaving size={10} /> {t('botHandedOver')}
+                                        <span title={escalationTitle(c, t)}>
+                                            <StatusPill tone="warning">
+                                                {t('botHandedOver')}
+                                            </StatusPill>
                                         </span>
                                     )}
                                     {(c.failedCount ?? 0) > 0 && (
                                         <span
-                                            title={t('notDeliveredCount', { count: c.failedCount ?? 0 })}
-                                            className="inline-flex items-center gap-1 rounded-full bg-red-100 px-1.5 py-px text-caption font-medium text-red-600"
+                                            title={t('notDeliveredCount', {
+                                                count: c.failedCount ?? 0,
+                                            })}
                                         >
-                                            <WarningCircle size={10} />
-                                            {c.failedCount === 1
-                                                ? t('notDelivered')
-                                                : t('notDeliveredCountShort', { count: c.failedCount ?? 0 })}
+                                            <StatusPill tone="danger">
+                                                {c.failedCount === 1
+                                                    ? t('notDelivered')
+                                                    : t('notDeliveredCountShort', {
+                                                          count: c.failedCount ?? 0,
+                                                      })}
+                                            </StatusPill>
                                         </span>
                                     )}
                                 </div>
                             )}
 
-                            <p className="text-xs text-gray-500 mt-1 truncate">
+                            <p className="mt-1 truncate text-caption text-neutral-600">
                                 {/* The real state of the last outgoing message. This used to be a
                                     hard-coded single tick, so a read message and a refused one
                                     looked identical here. */}
@@ -237,7 +249,7 @@ export function ConversationList({
                                     <DeliveryTicks
                                         state={deliveryState(c.lastMessageStatus)}
                                         size={12}
-                                        className="mr-1"
+                                        className="me-1"
                                     />
                                 )}
                                 {lastMessagePreview(c, t)}
@@ -246,7 +258,7 @@ export function ConversationList({
                     ))
                 )}
                 {isLoading && (
-                    <p className="p-3 text-xs text-gray-400 text-center">{t('loading')}</p>
+                    <p className="p-3 text-center text-caption text-neutral-600">{t('loading')}</p>
                 )}
             </div>
         </div>
@@ -268,15 +280,13 @@ function LeadTags({ lead }: { lead: InboxLead | undefined }) {
                 <span
                     // Tier colour is admin-picked hex: no design token for it.
                     style={tierChipStyle(colorFor(tier))}
-                    className="rounded-full border px-1.5 text-caption font-medium"
+                    className="rounded-full px-2 py-0.5 text-caption font-medium"
                 >
                     {labelFor(tier)}
                 </span>
             )}
             {list && (
-                <span className="max-w-40 truncate rounded-full bg-neutral-100 px-1.5 py-px text-caption text-neutral-600">
-                    {list}
-                </span>
+                <span className="max-w-48 truncate text-caption text-neutral-600">{list}</span>
             )}
         </>
     );

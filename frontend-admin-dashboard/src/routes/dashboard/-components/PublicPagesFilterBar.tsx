@@ -13,6 +13,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import type { PublicPagesLink, PublicPagesTypeFilter } from '../-services/public-pages-analytics';
+import { Segmented } from '@/components/design-system/segmented';
 
 export type TypeFilter = 'all' | PublicPagesTypeFilter;
 
@@ -52,31 +53,16 @@ export function PublicPagesFilterBar({ type, onType, entity, onEntity, entities 
 
     return (
         <div className="mt-3 flex flex-wrap items-center gap-2">
-            <div
-                role="group"
-                aria-label={t('filter.group')}
-                className="flex items-center gap-0.5 rounded-lg border border-neutral-200 bg-neutral-50 p-0.5"
-            >
-                {TYPE_FILTERS.map((f) => (
-                    <button
-                        key={f}
-                        type="button"
-                        onClick={() => {
-                            onType(f);
-                            onEntity(null);
-                        }}
-                        aria-pressed={type === f}
-                        className={cn(
-                            'cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
-                            type === f
-                                ? 'bg-white text-primary-500 shadow-sm'
-                                : 'text-neutral-600 hover:bg-neutral-100'
-                        )}
-                    >
-                        {t(`filter.types.${f}`)}
-                    </button>
-                ))}
-            </div>
+            <Segmented
+                label={t('filter.group')}
+                size="small"
+                value={type}
+                onChange={(f) => {
+                    onType(f);
+                    onEntity(null);
+                }}
+                options={TYPE_FILTERS.map((f) => ({ value: f, label: t(`filter.types.${f}`) }))}
+            />
 
             <Popover open={open} onOpenChange={setOpen}>
                 <PopoverTrigger asChild>
@@ -143,7 +129,7 @@ export function PublicPagesFilterBar({ type, onType, entity, onEntity, entities 
                                             />
                                             <span className="min-w-0 flex-1 truncate">{e.name || e.entityId}</span>
                                             {type === 'all' && (
-                                                <span className="ms-2 shrink-0 text-xs text-neutral-400">
+                                                <span className="ms-2 shrink-0 text-xs text-neutral-500">
                                                     {t(`pageTypes.${e.pageType}`, { defaultValue: e.pageType })}
                                                 </span>
                                             )}

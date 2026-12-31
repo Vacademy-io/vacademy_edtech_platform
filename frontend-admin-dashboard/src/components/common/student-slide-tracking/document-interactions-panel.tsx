@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { GET_SLIDE_INTERACTIONS_ADMIN } from '@/constants/urls';
+import { CheckSquare, Square } from '@phosphor-icons/react';
 
 /**
  * Shows a learner's responses to the interactive blocks inside a DOCUMENT slide
@@ -48,8 +49,8 @@ const safeParse = <T,>(raw?: string | null): T | null => {
 
 const ResultTag = ({ correct }: { correct?: boolean }) => (
     <span
-        className={`ml-2 rounded px-1.5 py-0.5 text-xs font-medium ${
-            correct ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+        className={`ms-2 rounded-full px-2 py-0.5 text-caption font-medium ${
+            correct ? 'bg-success-50 text-success-700' : 'bg-danger-50 text-danger-700'
         }`}
     >
         {correct ? 'Correct' : 'Incorrect'}
@@ -103,9 +104,11 @@ const DocumentInteractionsPanel = ({ slideId, userId }: { slideId: string; userI
                         <ul className="space-y-1">
                             {items.map((label, i) => (
                                 <li key={i} className="flex items-start gap-2 text-sm text-slate-800">
-                                    <span className={checked.has(i) ? 'text-green-600' : 'text-slate-400'}>
-                                        {checked.has(i) ? '☑' : '☐'}
-                                    </span>
+                                    {checked.has(i) ? (
+                                        <CheckSquare size={18} weight="fill" className="shrink-0 text-success-600" aria-label="Ticked" />
+                                    ) : (
+                                        <Square size={18} className="shrink-0 text-neutral-400" aria-label="Not ticked" />
+                                    )}
                                     <span>{label}</span>
                                 </li>
                             ))}
@@ -125,7 +128,7 @@ const DocumentInteractionsPanel = ({ slideId, userId }: { slideId: string; userI
                             {answers.map((a, i) => (
                                 <div key={i} className="text-sm text-slate-800">
                                     <span className="text-slate-500">Blank {i + 1}:</span>{' '}
-                                    <span className="font-medium">{a.value || <em className="text-slate-400">blank</em>}</span>
+                                    <span className="font-medium">{a.value || <em className="text-neutral-500">blank</em>}</span>
                                     {!a.correct && a.expected ? (
                                         <span className="text-slate-500"> (expected: {a.expected})</span>
                                     ) : null}
@@ -153,7 +156,7 @@ const DocumentInteractionsPanel = ({ slideId, userId }: { slideId: string; userI
                         <div className="text-sm text-slate-800">
                             <span className="text-slate-500">Answer:</span>{' '}
                             <span className="font-medium">
-                                {s.selectedText || <em className="text-slate-400">no answer</em>}
+                                {s.selectedText || <em className="text-neutral-500">no answer</em>}
                             </span>
                             <ResultTag correct={s.correct} />
                         </div>
@@ -178,7 +181,7 @@ const DocumentInteractionsPanel = ({ slideId, userId }: { slideId: string; userI
                                     viewed{s.flipCount ? ` (flipped ${s.flipCount}×)` : ''}
                                 </span>
                             ) : (
-                                <span className="text-slate-400">not viewed</span>
+                                <span className="text-neutral-500">not viewed</span>
                             )}
                         </div>
                         {s.front ? <div className="text-sm text-slate-800">{s.front}</div> : null}

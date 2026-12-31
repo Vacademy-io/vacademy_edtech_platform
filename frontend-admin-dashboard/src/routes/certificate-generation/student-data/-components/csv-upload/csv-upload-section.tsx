@@ -220,7 +220,7 @@ export const CsvUploadSection = ({ session, onSessionUpdate }: CsvUploadSectionP
                     className={cn(
                         'relative rounded-lg border-2 border-dashed p-6 text-center transition-all duration-200',
                         isDragging
-                            ? 'border-blue-400 bg-blue-50'
+                            ? 'border-primary-300 bg-primary-50'
                             : 'border-neutral-300 bg-neutral-50 hover:border-neutral-400 hover:bg-neutral-100'
                     )}
                     onDragOver={handleDragOver}
@@ -240,13 +240,13 @@ export const CsvUploadSection = ({ session, onSessionUpdate }: CsvUploadSectionP
                         <div
                             className={cn(
                                 'rounded-full p-3 transition-colors duration-200',
-                                isDragging ? 'bg-blue-100' : 'bg-neutral-200'
+                                isDragging ? 'bg-primary-50' : 'bg-neutral-200'
                             )}
                         >
                             <Upload
                                 className={cn(
                                     'size-6 transition-colors duration-200',
-                                    isDragging ? 'text-blue-600' : 'text-neutral-500'
+                                    isDragging ? 'text-info-600' : 'text-neutral-500'
                                 )}
                             />
                         </div>
@@ -325,13 +325,13 @@ export const CsvUploadSection = ({ session, onSessionUpdate }: CsvUploadSectionP
                                 className={cn(
                                     'rounded-md border px-3 py-2 text-xs font-medium',
                                     index < 3
-                                        ? 'border-blue-200 bg-blue-50 text-blue-700'
+                                        ? 'border-primary-300 bg-primary-50 text-primary-700'
                                         : 'border-neutral-200 bg-neutral-50 text-neutral-700'
                                 )}
                             >
                                 {header}
                                 {index < 3 && (
-                                    <span className="ms-1 text-blue-500">{t('required')}</span>
+                                    <span className="ms-1 text-info-700">{t('required')}</span>
                                 )}
                             </div>
                         ))}

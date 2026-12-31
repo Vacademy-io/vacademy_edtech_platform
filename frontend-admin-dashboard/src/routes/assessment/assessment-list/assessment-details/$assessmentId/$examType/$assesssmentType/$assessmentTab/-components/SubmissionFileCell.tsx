@@ -55,7 +55,7 @@ export const SubmissionFileCell = ({
     };
 
     if (fileQuery.isLoading) {
-        return <span className="text-caption text-neutral-400">{t('checking')}</span>;
+        return <span className="text-caption text-neutral-500">{t('checking')}</span>;
     }
 
     if (fileQuery.data) {

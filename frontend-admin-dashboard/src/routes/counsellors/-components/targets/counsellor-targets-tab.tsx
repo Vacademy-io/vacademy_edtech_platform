@@ -123,15 +123,15 @@ export function CounsellorTargetsTab({
 
             {/* Configured targets */}
             <div>
-                <div className="mb-2 text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                <div className="mb-2 text-caption font-medium text-neutral-500">
                     {t('configuredTargets.heading')}
                 </div>
                 {targetsQuery.isLoading ? (
-                    <div className="rounded-md border border-neutral-200 bg-white p-4 text-caption text-neutral-400">
+                    <div className="rounded-md border border-neutral-200 bg-white p-4 text-caption text-neutral-500">
                         {t('configuredTargets.loading')}
                     </div>
                 ) : targets.length === 0 ? (
-                    <div className="rounded-md border border-dashed border-neutral-300 bg-white p-4 text-caption text-neutral-400">
+                    <div className="rounded-lg border border-dashed border-neutral-300 bg-white p-4 text-caption text-neutral-500">
                         {t('configuredTargets.empty')}
                     </div>
                 ) : (
@@ -210,7 +210,7 @@ function AddTargetForm({
 
     return (
         <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3">
-            <div className="mb-2 text-caption font-semibold uppercase tracking-wide text-neutral-500">
+            <div className="mb-2 text-caption font-medium text-neutral-500">
                 {t('form.heading')}
             </div>
             <div className="flex flex-wrap items-end gap-2">
@@ -287,7 +287,7 @@ function AddTargetForm({
                     disabled={!canSave}
                     onClick={() => save.mutate()}
                 >
-                    <Plus size={14} className="mr-1" />
+                    <Plus size={14} />
                     {save.isPending ? t('form.saving') : t('form.save')}
                 </MyButton>
             </div>
@@ -309,7 +309,7 @@ function ProgressCard({
     return (
         <div className="rounded-lg border border-neutral-200 bg-white p-3">
             <div className="mb-2 flex items-center gap-1.5 text-caption font-medium text-neutral-600">
-                <span className="text-neutral-400">{icon}</span>
+                <span className="text-neutral-500">{icon}</span>
                 {title}
             </div>
             <TargetProgress items={items} loading={loading} />

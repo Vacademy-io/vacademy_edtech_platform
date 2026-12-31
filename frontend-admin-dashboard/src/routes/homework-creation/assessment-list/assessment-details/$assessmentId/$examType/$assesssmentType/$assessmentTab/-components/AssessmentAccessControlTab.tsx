@@ -82,7 +82,7 @@ const AssessmentAccessControlTab = () => {
     return (
         <div className="mt-4 flex flex-col gap-5">
             <div className="flex flex-col gap-3 rounded-xl border p-5">
-                <h1 className="font-semibold">{t('sections.creationAccessTitle')}</h1>
+                <h2 className="font-semibold">{t('sections.creationAccessTitle')}</h2>
                 <div className="flex flex-wrap items-center gap-4">
                     <div className="flex flex-wrap items-center gap-4">
                         {assessmentDetails[3]?.saved_data?.creation_access?.user_ids?.map(
@@ -118,8 +118,8 @@ const AssessmentAccessControlTab = () => {
                                                                                   : role.role_name ===
                                                                                       'ASSESSMENT CREATOR'
                                                                                     ? 'bg-danger-50'
-                                                                                    : 'bg-violet-50'
-                                                                        } py-1.5 font-thin shadow-none`}
+                                                                                    : 'bg-neutral-100'
+                                                                        } py-1.5 shadow-none`}
                                                                     >
                                                                         {getRoleDisplayName(
                                                                             t,
@@ -142,7 +142,7 @@ const AssessmentAccessControlTab = () => {
                 </div>
             </div>
             <div className="flex flex-col gap-3 rounded-xl border p-5">
-                <h1 className="font-semibold">{t('sections.liveNotificationsTitle')}</h1>
+                <h2 className="font-semibold">{t('sections.liveNotificationsTitle')}</h2>
                 <div className="flex items-center gap-4">
                     <div className="flex flex-wrap items-center gap-4">
                         {assessmentDetails[3]?.saved_data?.live_assessment_access?.user_ids?.map(
@@ -178,8 +178,8 @@ const AssessmentAccessControlTab = () => {
                                                                                   : role.role_name ===
                                                                                       'ASSESSMENT CREATOR'
                                                                                     ? 'bg-danger-50'
-                                                                                    : 'bg-violet-50'
-                                                                        } py-1.5 font-thin shadow-none`}
+                                                                                    : 'bg-neutral-100'
+                                                                        } py-1.5 shadow-none`}
                                                                     >
                                                                         {getRoleDisplayName(
                                                                             t,
@@ -202,7 +202,7 @@ const AssessmentAccessControlTab = () => {
                 </div>
             </div>
             <div className="flex flex-col gap-3 rounded-xl border p-5">
-                <h1 className="font-semibold">{t('sections.submissionReportsTitle')}</h1>
+                <h2 className="font-semibold">{t('sections.submissionReportsTitle')}</h2>
                 <div className="flex items-center gap-4">
                     <div className="flex flex-wrap items-center gap-4">
                         {assessmentDetails[3]?.saved_data?.report_and_submission_access?.user_ids?.map(
@@ -238,8 +238,8 @@ const AssessmentAccessControlTab = () => {
                                                                                   : role.role_name ===
                                                                                       'ASSESSMENT CREATOR'
                                                                                     ? 'bg-danger-50'
-                                                                                    : 'bg-violet-50'
-                                                                        } py-1.5 font-thin shadow-none`}
+                                                                                    : 'bg-neutral-100'
+                                                                        } py-1.5 shadow-none`}
                                                                     >
                                                                         {getRoleDisplayName(
                                                                             t,
@@ -262,7 +262,7 @@ const AssessmentAccessControlTab = () => {
                 </div>
             </div>
             <div className="flex flex-col gap-3 rounded-xl border p-5">
-                <h1 className="font-semibold">{t('sections.evaluationTitle')}</h1>
+                <h2 className="font-semibold">{t('sections.evaluationTitle')}</h2>
                 <div className="flex items-center gap-4">
                     <div className="flex flex-wrap items-center gap-4">
                         {assessmentDetails[3]?.saved_data?.evaluation_access?.user_ids?.map(
@@ -298,8 +298,8 @@ const AssessmentAccessControlTab = () => {
                                                                                   : role.role_name ===
                                                                                       'ASSESSMENT CREATOR'
                                                                                     ? 'bg-danger-50'
-                                                                                    : 'bg-violet-50'
-                                                                        } py-1.5 font-thin shadow-none`}
+                                                                                    : 'bg-neutral-100'
+                                                                        } py-1.5 shadow-none`}
                                                                     >
                                                                         {getRoleDisplayName(
                                                                             t,

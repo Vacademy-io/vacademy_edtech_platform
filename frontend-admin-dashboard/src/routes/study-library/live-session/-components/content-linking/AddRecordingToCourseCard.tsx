@@ -10,8 +10,8 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
-import { cn } from '@/lib/utils';
 
 import {
     useLinkSessionContent,
@@ -26,6 +26,7 @@ import {
 } from './SessionContentDestinationPicker';
 import { UnlinkContentLinkButton } from './UnlinkContentLinkButton';
 import type { MeetingRecording } from '../../-services/utils';
+import { formatDate } from '@/lib/formatters';
 
 interface Props {
     sessionId: string;
@@ -114,18 +115,11 @@ export function AddRecordingToCourseCard({
             <div className="flex flex-wrap items-center gap-2">
                 {showAddAction && (
                     <CollapsibleTrigger asChild>
-                        <button
-                            type="button"
-                            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border bg-white px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-                        >
-                            <FolderPlus className="size-3" />
+                        <MyButton type="button" buttonType="secondary" scale="small">
+                            <FolderPlus />
                             {t('addToCourse')}
-                            {open ? (
-                                <CaretUp className="size-3" />
-                            ) : (
-                                <CaretDown className="size-3" />
-                            )}
-                        </button>
+                            {open ? <CaretUp /> : <CaretDown />}
+                        </MyButton>
                     </CollapsibleTrigger>
                 )}
                 {linkedChapters.map((link) => (
@@ -145,7 +139,7 @@ export function AddRecordingToCourseCard({
             </div>
 
             <CollapsibleContent className="mt-3 w-full">
-                <div className={cn('flex flex-col gap-3 rounded-lg border bg-muted/20 p-3')}>
+                <div className="flex flex-col gap-3 rounded-lg bg-neutral-50 p-4">
                     <MyInput
                         inputType="text"
                         label={t('titleLabel')}
@@ -183,11 +177,7 @@ function buildDefaultTitle(
 ): string {
     const label = sessionTitle?.trim() || t('sessionFallback');
     try {
-        const formatted = new Date(date).toLocaleDateString(language, {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-        });
+        const formatted = formatDate(date);
         return t('defaultTitle', { label, formatted });
     } catch {
         return t('defaultTitleNoDate', { label });

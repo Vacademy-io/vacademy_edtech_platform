@@ -4,7 +4,7 @@
     "subtitle": "Outils de préparation et de planification",
     "cards": {
         "planner": {
-            "title": "Planificateur de cours IA",
+            "title": "Planifier un cours",
             "description": "Générez des plans de cours complets avec l'aide de l'IA."
         },
         "attendance": {

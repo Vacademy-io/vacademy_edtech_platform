@@ -3,7 +3,8 @@
         "vsPrevious": "Compared with the previous period of the same length",
         "scopeCaption": "Counts cover all the leads you can see. The table below follows your filters.",
         "days_one": "{{count}} day",
-        "days_other": "{{count}}d"
+        "days_other": "{{count}}d",
+        "nothingInDays": "Nothing was recorded in these {{days}} days."
     },
     "recentLeads": {
         "stats": {
@@ -41,7 +42,7 @@
             },
             "cold": {
                 "title": "{{name}} has no conversions",
-                "text": "{{total}} leads in 30 days and none joined yet — worth a look at the follow-up script."
+                "text": "{{total}} leads in 30 days and none has joined yet. The follow-up script is worth a look."
             },
             "unassigned": {
                 "title": "{{total}} leads have no counsellor",
@@ -68,7 +69,7 @@
             },
             "upcoming": {
                 "title": "{{total}} upcoming",
-                "text": "Scheduled after today — plan the week ahead."
+                "text": "Scheduled after today. Plan the week ahead."
             }
         },
         "byCounsellor": {
@@ -90,7 +91,12 @@
         "total": "{{total}} leads on the board",
         "biggest": "Most leads sit in {{name}} ({{share}})",
         "caption": "Adds up the columns below, with your filters.",
-        "scrollMore": "Scroll for more · {{left}} left"
+        "scrollMore": "Scroll for more · {{left}} left",
+        "emptyColumn": "No leads here",
+        "loadFailed": "Could not load these leads",
+        "sortRecent": "Newest first",
+        "sortName": "Name A–Z",
+        "sortedBy": "Order: {{name}}"
     },
     "counsellors": {
         "stats": {
@@ -107,7 +113,7 @@
             "inactive": {
                 "title_one": "1 inactive counsellor holds leads",
                 "title_other": "{{total}} inactive counsellors hold leads",
-                "text": "{{names}} — {{total}} open leads nobody is working. Reassign them from the card menu."
+                "text": "{{names}}: {{total}} open leads nobody is working. Reassign them from the card menu."
             },
             "heavy": {
                 "title": "{{name}} carries the most leads",
@@ -115,7 +121,7 @@
             },
             "top": {
                 "title": "{{name}} is rated highest",
-                "text": "Rating {{rating}} — worth sharing what works."
+                "text": "Rating {{rating}}. Worth sharing what works."
             }
         },
         "shifts": {
@@ -137,7 +143,7 @@
     },
     "calling": {
         "title": "Calling Dashboard",
-        "subtitle": "Dials, connects and talk time — the same calls you see in the Call Log.",
+        "subtitle": "Dials, connects and talk time, for the same calls you see in the Call Log.",
         "empty": "No calls in this period.",
         "stats": {
             "dials": "Dials",
@@ -169,13 +175,18 @@
         "outcomes": {
             "title": "Call outcomes",
             "subtitle": "By the outcome counsellors set",
-            "none": "No outcome set"
+            "none": "No outcome set",
+            "empty": "No outcomes set yet"
         },
         "byCounsellor": {
             "title": "Calls by counsellor",
             "subtitle": "Dials and connect rate",
-            "row": "{{dials}} dials · {{rate}}"
-        }
+            "row": "{{dials}} dials · {{rate}}",
+            "connected": "{{rate}} connected"
+        },
+        "period": "Period",
+        "emptyHint": "Calls to a lead, calls your AI agents make and calls that come in are counted here.",
+        "emptyAction": "Go to leads"
     },
     "aiAgents": {
         "stats": {
@@ -190,7 +201,7 @@
     },
     "meetings": {
         "title": "Meetings Dashboard",
-        "subtitle": "Booked, upcoming and cancelled meetings — the same ones you see in Team Meetings.",
+        "subtitle": "Booked, upcoming and cancelled meetings, the same ones you see in Team Meetings.",
         "empty": "No meetings in the last 30 days.",
         "noneUpcoming": "Nothing booked for the next 7 days.",
         "stats": {
@@ -230,11 +241,17 @@
             "pending": "Pending",
             "rescheduled": "Rescheduled",
             "cancelled": "Cancelled"
-        }
+        },
+        "none": {
+            "title": "No meetings yet",
+            "text": "Schedule a meeting or share a booking link from My Schedule. What people book shows up here.",
+            "action": "Go to My Schedule"
+        },
+        "weekCaptionCalls": "{{time}} booked on calls, without the cancelled and rescheduled ones."
     },
     "messaging": {
         "title": "Messaging Dashboard",
-        "subtitle": "Email delivery and engagement, and WhatsApp volume — the Notification Hub numbers at a glance.",
+        "subtitle": "How many emails were delivered and opened, and how many WhatsApp messages went out.",
         "adminOnly": "Messaging numbers cover the whole institute, so only admins can see this page.",
         "emptyEmail": "No emails sent in this period.",
         "stats": {
@@ -261,21 +278,22 @@
             "outgoing": "Messages sent",
             "incoming": "Replies received",
             "notConfigured": "WhatsApp is not connected for this institute.",
-            "hint": "Reply to people from the WhatsApp Inbox."
+            "hint": "Reply to people from the WhatsApp Inbox.",
+            "connect": "Connect WhatsApp"
         },
         "insights": {
             "open": {
                 "title": "{{rate}} of delivered emails were opened",
-                "good": "A healthy open rate — keep subject lines this clear.",
-                "low": "Low open rate — try shorter subject lines and a known sender name."
+                "good": "A healthy open rate. Keep subject lines this clear.",
+                "low": "Low open rate. Try shorter subject lines and a known sender name."
             },
             "bounce": {
                 "title": "{{rate}} of emails bounced",
-                "text": "Clean up wrong addresses — high bounces can get your sender blocked."
+                "text": "Clean up wrong addresses: many bounces can get your sender blocked."
             },
             "replies": {
                 "title": "{{total}} WhatsApp replies",
-                "text": "People wrote back — answer them from the WhatsApp Inbox."
+                "text": "People wrote back. Answer them from the WhatsApp Inbox."
             },
             "batches": {
                 "title": "{{total}} announcements still sending",
@@ -354,7 +372,7 @@
         "insights": {
             "critical": {
                 "title": "{{total}} {{batches}} are almost full",
-                "text": "10% or fewer seats left — open more seats or a new {{batch}}."
+                "text": "10% or fewer seats left. Open more seats or a new {{batch}}."
             },
             "low": {
                 "title": "{{total}} {{batches}} are filling up",
@@ -476,7 +494,8 @@
                 "leadCalls": "Counsellor = lead owner",
                 "followups": "live snapshot, dates don’t apply",
                 "forecast": "uses its own trailing history, not these dates"
-            }
+            },
+            "unused": "This report does not use: {{list}}"
         }
     },
     "sales": {
@@ -485,7 +504,7 @@
     "ai": {
         "radar": {
             "title": "Team skill profile",
-            "subtitle": "Average score per skill — this period vs the previous one",
+            "subtitle": "Average score per skill, this period against the previous one",
             "empty": "Not enough analyzed calls yet to draw the skill profile.",
             "current": "This period",
             "previous": "Previous period"
@@ -501,14 +520,14 @@
             "label": "Next best action",
             "closed": {
                 "title": "This lead is closed",
-                "text": "Converted or lost — it is off the follow-up clock."
+                "text": "Converted or lost, so it is off the follow-up clock."
             },
             "assign": {
                 "title": "Assign a counsellor",
                 "text": "Nobody will call this lead until it has an owner."
             },
             "followUpOverdue": {
-                "title": "Follow-up overdue — call now",
+                "title": "Follow-up overdue: call now",
                 "text": "It was due {{when}}."
             },
             "firstCall": {
@@ -541,7 +560,7 @@
     },
     "contactsDash": {
         "title": "Contacts Dashboard",
-        "subtitle": "Everyone you know — learners and lead respondents, counted once per person.",
+        "subtitle": "Everyone you know: learners and lead respondents, counted once per person.",
         "allContacts": "All contacts",
         "userTags": "User tags",
         "hero": {
@@ -636,7 +655,7 @@
             "idle": {
                 "title_one": "1 active workflow did not run",
                 "title_other": "{{total}} active workflows did not run",
-                "text": "Switched on but no run in the last {{days}} days — check the trigger."
+                "text": "Switched on but no run in the last {{days}} days. Check the trigger."
             },
             "busiest": {
                 "title": "{{name}} is the busiest",
@@ -674,7 +693,8 @@
             "sub": "{{drafted}} tasks drafted · {{rate}} completed · {{members}} people in engines",
             "compare": "Completed = sent or marked done. Previous {{days}} days: {{total}}",
             "drafted": "Drafted",
-            "completed": "Completed"
+            "completed": "Completed",
+            "subNone": "Nothing drafted in this period · {{members}} people in engines"
         },
         "stats": {
             "engines": "Active engines",
@@ -758,7 +778,7 @@
             },
             "overdue": {
                 "title": "{{name}} holds {{share}} of the overdue",
-                "text": "{{amount}} overdue — start reminders there first."
+                "text": "{{amount}} overdue. Start reminders there first."
             },
             "best": {
                 "title": "{{name}} collects best",
@@ -789,7 +809,7 @@
     },
     "savedViews": {
         "label": "Saved views",
-        "none": "none yet — set filters below, then save them",
+        "none": "none yet. Set filters below, then save them",
         "save": "Save current view",
         "remove": "Remove {{name}}",
         "dialogTitle": "Save as view",
@@ -823,16 +843,17 @@
         "approve": "Approve",
         "reject": "Reject",
         "cancel": "Cancel",
-        "approved": "Approved — {{title}}",
+        "approved": "Approved: {{title}}",
         "approveFailed": "Couldn’t approve. Try again.",
-        "rejected": "Rejected — {{title}}",
+        "rejected": "Rejected: {{title}}",
         "rejectFailed": "Couldn’t reject. Try again.",
         "rejectTitle": "Reject announcement",
         "rejectHint": "Add a reason so “{{title}}” can be fixed and sent again.",
         "reasonPlaceholder": "Reason (optional)"
     },
     "contactsList": {
-        "newDetail": "{{total}} new in the last 30 days"
+        "newDetail": "{{total}} new in the last 30 days",
+        "all": "All contacts"
     },
     "strips": {
         "auto": {
@@ -849,7 +870,13 @@
         "aiTitle": "AI call lead",
         "note": "Note",
         "noteTitle": "Add note",
-        "nextFollowUp": "Next follow-up"
+        "nextFollowUp": "Next follow-up",
+        "assign": "Assign",
+        "reassign": "Change counsellor",
+        "assignedOn": "Assigned {{date}}",
+        "reassignedOn": "Reassigned {{date}}",
+        "enquiredAgain": "Enquired again {{date}}",
+        "reattempt": "Call again"
     },
     "callIntelligenceSummary": {
         "title": "Call intelligence",
@@ -878,5 +905,18 @@
         "myTeamFallback": "My team",
         "myTeamSuffix": "{{name}} (my team)",
         "ariaLabel": "Filter by team"
+    },
+    "leadEmpty": {
+        "title": "No leads found",
+        "text": "Nothing matches these filters.",
+        "clear": "Clear filters"
+    },
+    "counsellorPicker": {
+        "ariaLabel": "Filter by counsellor",
+        "all": "All counsellors"
+    },
+    "listFilters": {
+        "manage": "Manage filters",
+        "manageHint": "Choose which of your own fields appear as filters on this list"
     }
 }

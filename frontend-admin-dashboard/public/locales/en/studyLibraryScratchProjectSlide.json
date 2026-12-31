@@ -1,7 +1,7 @@
 {
     "errorEnterIdOrUrl": "Please enter a Scratch project ID or URL",
     "errorInvalidId": "Please enter a valid Scratch project ID (numbers only)",
-    "successSaved": "Scratch project configuration saved successfully!",
+    "successSaved": "Scratch project configuration saved",
     "configureTitle": "Configure Scratch Project",
     "configureDescription": "Enter a Scratch project ID or URL to embed it in this slide.",
     "projectNameLabel": "Project Name (Optional)",

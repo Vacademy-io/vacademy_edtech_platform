@@ -215,7 +215,7 @@ export function OptionDistribution({
     return (
         <section className={cn('space-y-3', className)} aria-labelledby={headingId}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 id={headingId} className="text-subtitle font-semibold text-neutral-900">
+                <h3 id={headingId} className="text-title text-neutral-900">
                     {kind === 'poll'
                         ? t('tracking.distribution.pollTitle')
                         : t('tracking.distribution.mcqTitle')}
@@ -230,7 +230,7 @@ export function OptionDistribution({
             </div>
 
             {rows.length === 0 ? (
-                <p className="rounded-md border border-dashed border-neutral-300 p-4 text-center text-body text-neutral-500">
+                <p className="p-4 text-center text-body text-neutral-500">
                     {t('tracking.distribution.noOptions')}
                 </p>
             ) : (
@@ -331,7 +331,7 @@ export function OptionDistribution({
                                         className={cn(
                                             'group w-full rounded-md border px-3 py-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 disabled:cursor-default',
                                             selected
-                                                ? 'border-primary-500 bg-primary-50 ring-1 ring-primary-500'
+                                                ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                                                 : 'border-neutral-200 bg-white enabled:hover:border-primary-300 enabled:hover:bg-neutral-50'
                                         )}
                                     >

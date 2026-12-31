@@ -11,17 +11,13 @@ import type { ColumnDef } from '@tanstack/react-table';
 import {
     ArrowClockwise,
     ArrowRight,
-    BellSimpleSlash,
     DownloadSimple,
-    MagnifyingGlass,
     Phone,
     PhoneCall,
-    WarningCircle,
 } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyTable } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
-import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AbsenceStageBadge } from '@/components/shared/absence-stage-badge';
 import { cn } from '@/lib/utils';
@@ -45,6 +41,10 @@ import {
     type FollowupTab,
 } from '../-utils/absence-followups';
 import { LogCallDialog } from './LogCallDialog';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { PageHeader } from '@/components/design-system/page-header';
+import { SearchField } from '@/components/design-system/search-field';
+import { Segmented } from '@/components/design-system/segmented';
 
 const PAGE_SIZE = 50;
 
@@ -131,7 +131,7 @@ export function AbsenceFollowupsPage() {
                             {missedDatesText(r)}
                         </div>
                         {r.started_on && (
-                            <div className="text-caption text-neutral-400">
+                            <div className="text-caption text-neutral-500">
                                 {t('since', { date: formatDay(r.started_on), count: r.days })}
                             </div>
                         )}
@@ -259,37 +259,40 @@ export function AbsenceFollowupsPage() {
     };
 
     const header = (
-        <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-                <h2 className="text-h3 font-semibold text-neutral-700">{t('title')}</h2>
-                <p className="text-body text-neutral-500">{t('subtitle')}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-                <MyButton
-                    buttonType="secondary"
-                    scale="medium"
-                    disable={list.isFetching}
-                    onClick={() => void list.refetch()}
-                >
-                    <ArrowClockwise size={16} className={cn(list.isFetching && 'animate-spin')} />
-                    {t('refresh')}
-                </MyButton>
-                <MyButton
-                    buttonType="secondary"
-                    scale="medium"
-                    disable={!list.data?.enabled || rows.length === 0}
-                    onClick={exportCsv}
-                >
-                    <DownloadSimple size={16} />
-                    {t('export.button')}
-                </MyButton>
-            </div>
-        </div>
+        <PageHeader
+            title={t('title')}
+            description={t('subtitle')}
+            actions={
+                <>
+                    <MyButton
+                        buttonType="secondary"
+                        scale="medium"
+                        disable={list.isFetching}
+                        onClick={() => void list.refetch()}
+                    >
+                        <ArrowClockwise
+                            size={16}
+                            className={cn(list.isFetching && 'animate-spin')}
+                        />
+                        {t('refresh')}
+                    </MyButton>
+                    <MyButton
+                        buttonType="secondary"
+                        scale="medium"
+                        disable={!list.data?.enabled || rows.length === 0}
+                        onClick={exportCsv}
+                    >
+                        <DownloadSimple size={16} />
+                        {t('export.button')}
+                    </MyButton>
+                </>
+            }
+        />
     );
 
     if (list.isLoading) {
         return (
-            <div className="space-y-4 px-2 pb-6 pt-2 sm:px-6">
+            <div className="space-y-4 pb-6">
                 {header}
                 <Skeleton className="h-10 w-72 rounded-lg" />
                 <div className="space-y-2">
@@ -303,50 +306,51 @@ export function AbsenceFollowupsPage() {
 
     if (list.isError || !list.data) {
         return (
-            <div className="space-y-4 px-2 pb-6 pt-2 sm:px-6">
+            <div className="space-y-4 pb-6">
                 {header}
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-danger-200 bg-danger-50 px-4 py-12 text-center">
-                    <WarningCircle size={32} className="text-danger-600" />
-                    <p className="text-body text-danger-600">
-                        {serverErrorMessage(list.error) || t('loadFailed')}
-                    </p>
-                    <MyButton buttonType="secondary" onClick={() => void list.refetch()}>
-                        {t('retry')}
-                    </MyButton>
-                </div>
+                <EmptyState
+                    tone="danger"
+                    title={serverErrorMessage(list.error) || t('loadFailed')}
+                    action={
+                        <MyButton buttonType="secondary" onClick={() => void list.refetch()}>
+                            {t('retry')}
+                        </MyButton>
+                    }
+                />
             </div>
         );
     }
 
     if (!list.data.enabled) {
         return (
-            <div className="space-y-4 px-2 pb-6 pt-2 sm:px-6">
+            <div className="space-y-4 pb-6">
                 {header}
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-neutral-200 bg-card px-4 py-16 text-center">
-                    <BellSimpleSlash size={32} className="text-neutral-400" />
-                    <p className="text-body font-medium text-neutral-700">{t('off.title')}</p>
-                    <p className="max-w-md text-caption text-neutral-500">{t('off.text')}</p>
-                    {isUserAdmin() && (
-                        <MyButton
-                            buttonType="primary"
-                            onClick={() =>
-                                navigate({
-                                    to: '/settings',
-                                    search: { selectedTab: 'absenceFollowup' },
-                                })
-                            }
-                        >
-                            {t('off.open')}
-                            <ArrowRight size={16} />
-                        </MyButton>
-                    )}
-                </div>
+                <EmptyState
+                    title={t('off.title')}
+                    description={t('off.text')}
+                    action={
+                        isUserAdmin() && (
+                            <MyButton
+                                buttonType="secondary"
+                                onClick={() =>
+                                    navigate({
+                                        to: '/settings',
+                                        search: { selectedTab: 'absenceFollowup' },
+                                    })
+                                }
+                            >
+                                {t('off.open')}
+                                <ArrowRight size={16} />
+                            </MyButton>
+                        )
+                    }
+                />
             </div>
         );
     }
 
     return (
-        <div className="space-y-4 px-2 pb-6 pt-2 sm:px-6">
+        <div className="space-y-4 pb-6">
             {header}
             {list.data.count_from && (
                 <p className="text-caption text-neutral-500">
@@ -355,40 +359,27 @@ export function AbsenceFollowupsPage() {
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex gap-1 rounded-lg bg-neutral-100 p-1" role="tablist">
-                    {FOLLOWUP_TABS.map((key) => (
-                        <button
-                            key={key}
-                            type="button"
-                            role="tab"
-                            aria-selected={tab === key}
-                            onClick={() => setTab(key)}
-                            className={cn(
-                                'rounded-md px-3 py-1.5',
-                                tab === key
-                                    ? 'bg-white font-medium text-neutral-700 shadow-sm'
-                                    : 'text-neutral-500 hover:text-neutral-700'
-                            )}
-                        >
-                            <span className="text-body">
-                                {t(`tab.${key}`, { count: counts[key] })}
-                            </span>
-                        </button>
-                    ))}
-                </div>
-                <div className="relative w-full sm:w-96">
-                    <MagnifyingGlass
-                        size={16}
-                        className="absolute start-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                    />
-                    <Input
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder={t('search')}
-                        aria-label={t('search')}
-                        className="w-full ps-9"
-                    />
-                </div>
+                <Segmented
+                    asTabs
+                    value={tab}
+                    onChange={setTab}
+                    options={FOLLOWUP_TABS.map((key) => ({
+                        value: key,
+                        label: (
+                            <>
+                                <span className="text-body">
+                                    {t(`tab.${key}`, { count: counts[key] })}
+                                </span>
+                            </>
+                        ),
+                    }))}
+                />
+                <SearchField
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder={t('search')}
+                    aria-label={t('search')}
+                />
             </div>
 
             {chips.length > 1 && (
@@ -404,7 +395,7 @@ export function AbsenceFollowupsPage() {
                         className={cn(
                             'rounded-full px-3 py-1 text-caption ring-1',
                             stage === null
-                                ? 'bg-primary-50 font-semibold text-primary-600 ring-primary-300'
+                                ? 'bg-primary-50 font-semibold text-primary-700 ring-primary-300'
                                 : 'text-neutral-600 ring-neutral-200 hover:bg-neutral-50'
                         )}
                     >

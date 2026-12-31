@@ -56,11 +56,7 @@ export const ApprovalToggle: React.FC<ApprovalToggleProps> = ({
                     disabled={isDisabled}
                 />
             </div>
-            {message && (
-                <div className="rounded-md bg-blue-50 p-2">
-                    <p className="text-xs text-blue-800">{message}</p>
-                </div>
-            )}
+            {message && <p className="text-caption text-neutral-600">{message}</p>}
         </div>
     );
 };

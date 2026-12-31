@@ -156,7 +156,7 @@ export const SubmissionSideView = ({
             >
                 <SidebarHeader className="sticky top-0 z-10 !mt-0 !gap-2 border-b border-neutral-200 bg-white !px-4 !py-3 shadow-sm">
                     <div className="flex items-center justify-between gap-2">
-                        <span className="text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                        <span className="text-caption font-medium text-neutral-500">
                             {t('sideView.title')}
                         </span>
                         <div className="flex items-center gap-1">
@@ -181,7 +181,7 @@ export const SubmissionSideView = ({
                         className="group flex w-full items-center gap-3 rounded-lg border border-neutral-200 px-3 py-2 text-start transition-colors hover:border-primary-200 hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
                         data-testid="submission-side-view-student"
                     >
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-100 text-caption font-semibold text-primary-600">
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-caption font-semibold text-neutral-700">
                             {initialsOf(name)}
                         </span>
                         <span className="flex min-w-0 flex-1 flex-col leading-tight">
@@ -203,7 +203,7 @@ export const SubmissionSideView = ({
                             ))}
                         </div>
                     ) : outlineQuery.isError || !outline ? (
-                        <p className="rounded-lg border border-dashed border-neutral-200 p-6 text-center text-body text-neutral-500">
+                        <p className="text-center px-4 py-8 text-body text-neutral-600">
                             {httpStatusOf(outlineQuery.error) === 403
                                 ? t('assessmentSubmissionReview:page.forbidden')
                                 : httpStatusOf(outlineQuery.error) === 404
@@ -401,11 +401,11 @@ const SubmissionBody = ({
 
             {/* Every question */}
             <div className="flex flex-col gap-3">
-                <h3 className="text-subtitle font-semibold text-neutral-900">
+                <h3 className="text-title text-neutral-900">
                     {t('sideView.questions', { count: rows.length })}
                 </h3>
                 {rows.length === 0 ? (
-                    <p className="rounded-lg border border-dashed border-neutral-200 p-4 text-center text-caption text-neutral-500">
+                    <p className="text-center px-4 py-6 text-body text-neutral-600">
                         {t('assessmentSubmissionReview:page.noQuestions')}
                     </p>
                 ) : (

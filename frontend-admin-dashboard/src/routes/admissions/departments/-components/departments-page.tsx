@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Archive, PencilSimple, Plus, TreeStructure } from '@phosphor-icons/react';
+import { Archive, PencilSimple, Plus } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyInput } from '@/components/design-system/input';
@@ -27,6 +27,8 @@ import { refreshApplications } from '@/components/shared/applications/applicatio
 import { useFlowRuleOptions } from '@/routes/audience-manager/onboarding/-services/flow-rules';
 import { serverMessage } from '@/routes/audience-manager/onboarding/-services/step-types';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
+import { PageTitle } from '@/components/design-system/page-header';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 const NONE = 'none';
 const EMPTY: SaveDepartment = {
@@ -77,7 +79,7 @@ export function DepartmentsPage() {
         <div className="flex flex-col gap-4 p-2">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <h1 className="text-h2 font-semibold text-neutral-900">{t('title')}</h1>
+                    <PageTitle>{t('title')}</PageTitle>
                     <p className="max-w-3xl text-body text-neutral-500">
                         {t('subtitle', { courses: terms.courses.toLowerCase() })}
                     </p>
@@ -92,13 +94,7 @@ export function DepartmentsPage() {
             </div>
 
             {rows.length === 0 ? (
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-neutral-200 bg-white px-6 py-12 text-center">
-                    <TreeStructure size={32} weight="duotone" className="text-primary-500" />
-                    <h2 className="text-title font-semibold text-neutral-900">
-                        {t('empty.title')}
-                    </h2>
-                    <p className="max-w-md text-body text-neutral-500">{t('empty.hint')}</p>
-                </div>
+                <EmptyState title={t('empty.title')} description={t('empty.hint')} />
             ) : (
                 <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
                     {rows.map(({ department, depth }) => {

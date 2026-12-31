@@ -21,7 +21,7 @@
         "hardTerminate": {
             "label": "إنهاء فوري",
             "description": "— إلغاء فوري للوصول. الحالة ← منتهى",
-            "cannotUndo": "⚠ لا يمكن التراجع عن هذا الإجراء"
+            "cannotUndo": "لا يمكن التراجع عن هذا الإجراء"
         },
         "reason": {
             "label": "سبب الإنهاء",
@@ -97,9 +97,9 @@
         "previewButton_few": "معاينة ({{count}} دورات)",
         "previewButton_many": "معاينة ({{count}} دورة)",
         "previewButton_other": "معاينة ({{count}} دورة)",
-        "back": "← رجوع",
+        "back": "رجوع",
         "removing": "جارٍ الإزالة...",
-        "confirmRemoval": "✓ تأكيد الإزالة",
+        "confirmRemoval": "تأكيد الإزالة",
         "done": "تم"
     },
     "toasts": {

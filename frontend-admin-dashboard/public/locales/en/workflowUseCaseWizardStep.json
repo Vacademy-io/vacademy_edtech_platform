@@ -37,8 +37,8 @@
     },
     "jsonPayload": {
         "invalidObject": "Payload must be a JSON object (not an array or primitive).",
-        "valid": "✓ Valid JSON",
-        "errorPrefix": "⚠ {{error}}"
+        "valid": "Valid JSON",
+        "errorPrefix": "{{error}}"
     },
     "picker": {
         "heading": "How would you like to build this workflow?",

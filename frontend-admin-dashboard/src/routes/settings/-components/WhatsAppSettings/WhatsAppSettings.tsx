@@ -1,16 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Warning, Check, CircleNotch } from '@phosphor-icons/react';
+import { Warning, CircleNotch } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { Trans, useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { useTheme } from '@/providers/theme/theme-provider';
 import {
     getWhatsAppProviderStatus,
     switchWhatsAppProvider,
@@ -31,6 +29,8 @@ import { WebhookSetup } from './WebhookSetup';
 import { SetupGuideCard } from './SetupGuideCard';
 import { AccountAlertsCard } from './AccountAlertsCard';
 import { noAutofillProps } from '@/lib/no-autofill';
+import { PageHeader } from '@/components/design-system/page-header';
+import { StatusPill } from '@/components/design-system/status-chips';
 
 type Props = { isTab?: boolean };
 
@@ -56,8 +56,6 @@ function buildProviderConfig(t: TFunction): Record<string, { name: string; descr
 export default function WhatsAppSettings({ isTab = false }: Props) {
     const { t } = useTranslation('settingsWhatsApp');
     const PROVIDER_CONFIG = buildProviderConfig(t);
-    const { getPrimaryColorCode } = useTheme();
-    const primaryColor = getPrimaryColorCode();
     const [loading, setLoading] = useState(true);
     const [activeProvider, setActiveProvider] = useState<string>('');
     const [providers, setProviders] = useState<ProviderDetails[]>([]);
@@ -178,7 +176,7 @@ export default function WhatsAppSettings({ isTab = false }: Props) {
 
     if (loading) {
         return (
-            <div className="flex items-center justify-center p-8">
+            <div className="flex items-center justify-center">
                 <CircleNotch className="size-6 animate-spin text-gray-400" />
                 <span className="ms-2 text-gray-500">{t('loading')}</span>
             </div>
@@ -188,10 +186,7 @@ export default function WhatsAppSettings({ isTab = false }: Props) {
     return (
         <div className="space-y-6">
             {isTab && (
-                <div>
-                    <h2 className="text-xl font-bold">{t('header.title')}</h2>
-                    <p className="text-sm text-gray-600">{t('header.subtitle')}</p>
-                </div>
+                <PageHeader title={t('header.title')} description={t('header.subtitle')} />
             )}
 
             {connectStatus && (
@@ -207,22 +202,15 @@ export default function WhatsAppSettings({ isTab = false }: Props) {
                 </Alert>
             )}
 
-            {/* Active Provider Banner */}
             {activeProvider && (
-                <div className="flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 p-4">
-                    <Check className="size-5 text-green-600" />
-                    <div>
-                        <p className="text-sm font-medium text-gray-900">
-                            {t('banner.activeProviderLabel')}{' '}
-                            <span className="font-bold">
-                                {PROVIDER_CONFIG[activeProvider]?.name || activeProvider}
-                            </span>
-                        </p>
-                        <p className="text-xs text-gray-600">
-                            {t('banner.activeProviderDescription')}
-                        </p>
-                    </div>
-                </div>
+                <p className="text-body text-neutral-700">
+                    {t('banner.activeProviderLabel')}{' '}
+                    <span className="font-semibold text-neutral-900">
+                        {PROVIDER_CONFIG[activeProvider]?.name || activeProvider}
+                    </span>
+                    {'. '}
+                    {t('banner.activeProviderDescription')}
+                </p>
             )}
 
             {/* Provider Cards */}
@@ -242,14 +230,7 @@ export default function WhatsAppSettings({ isTab = false }: Props) {
                 return (
                     <Card
                         key={providerName}
-                        className={`rounded-lg border-2 transition-all ${
-                            isActive
-                                ? 'shadow-md'
-                                : isConfigured
-                                  ? 'border-gray-300'
-                                  : 'border-gray-200'
-                        }`}
-                        style={isActive ? { borderColor: primaryColor } : undefined}
+                        className={isActive ? 'border-primary-300' : undefined}
                     >
                         <CardHeader className="py-4">
                             <div className="flex items-center justify-between">
@@ -276,50 +257,32 @@ export default function WhatsAppSettings({ isTab = false }: Props) {
                                         }
                                         className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-all ${
                                             isActive
-                                                ? ''
+                                                ? 'border-primary-500'
                                                 : isConfigured
-                                                  ? 'border-gray-300 cursor-pointer'
-                                                  : 'border-gray-300 cursor-not-allowed opacity-40'
+                                                  ? 'cursor-pointer border-neutral-300'
+                                                  : 'cursor-not-allowed border-neutral-300 opacity-40'
                                         }`}
-                                        style={isActive ? { borderColor: primaryColor } : undefined}
                                     >
                                         {isActive && (
-                                            <div
-                                                className="h-2.5 w-2.5 rounded-full"
-                                                style={{ backgroundColor: primaryColor }}
-                                            />
+                                            <div className="size-2.5 rounded-full bg-primary-500" />
                                         )}
                                         {switching === providerName && (
-                                            <CircleNotch
-                                                className="h-3 w-3 animate-spin"
-                                                style={{ color: primaryColor }}
-                                            />
+                                            <CircleNotch className="size-3 animate-spin text-primary-500" />
                                         )}
                                     </button>
                                     <div>
                                         <CardTitle className="flex items-center gap-2 text-base">
                                             {config.name}
-                                            {isActive && (
-                                                <Badge className="bg-green-100 text-green-700 hover:bg-green-100">
-                                                    {t('card.badge.active')}
-                                                </Badge>
-                                            )}
-                                            {isConfigured && !isActive && (
-                                                <Badge
-                                                    variant="secondary"
-                                                    className="bg-gray-100 text-gray-600"
-                                                >
-                                                    {t('card.badge.configured')}
-                                                </Badge>
-                                            )}
-                                            {!isConfigured && (
-                                                <Badge
-                                                    variant="outline"
-                                                    className="text-gray-400"
-                                                >
-                                                    {t('card.badge.notConfigured')}
-                                                </Badge>
-                                            )}
+                                            <StatusPill
+                                                tone={isActive ? 'success' : 'neutral'}
+                                                dot={isActive}
+                                            >
+                                                {isActive
+                                                    ? t('card.badge.active')
+                                                    : isConfigured
+                                                      ? t('card.badge.configured')
+                                                      : t('card.badge.notConfigured')}
+                                            </StatusPill>
                                         </CardTitle>
                                         <p className="text-xs text-muted-foreground">
                                             {config.description}
@@ -330,6 +293,7 @@ export default function WhatsAppSettings({ isTab = false }: Props) {
                                     {!isEditing && !isConfigured && (
                                         <Button
                                             size="sm"
+                                            variant="outline"
                                             onClick={() => startEditing(providerName)}
                                         >
                                             {t('card.configure')}
@@ -372,7 +336,7 @@ export default function WhatsAppSettings({ isTab = false }: Props) {
                                                 <Label className="text-xs text-muted-foreground">
                                                     {field.label}
                                                 </Label>
-                                                <div className="rounded-md border bg-gray-50 px-3 py-2 text-sm font-mono text-gray-600">
+                                                <div className="break-all font-mono text-body text-neutral-800">
                                                     {displayVal}
                                                 </div>
                                             </div>
@@ -461,7 +425,7 @@ export default function WhatsAppSettings({ isTab = false }: Props) {
                                             disabled={saving}
                                         >
                                             {saving ? (
-                                                <CircleNotch className="me-1 size-3 animate-spin" />
+                                                <CircleNotch className="size-3 animate-spin" />
                                             ) : null}
                                             {t('editMode.saveCredentials')}
                                         </Button>
@@ -475,7 +439,7 @@ export default function WhatsAppSettings({ isTab = false }: Props) {
 
             {/* A number connected with Facebook has no Meta card; more Meta numbers go here. */}
             {isConnectedNumber && (
-                <Card className="rounded-lg border-2 border-gray-200">
+                <Card>
                     <CardHeader className="py-4">
                         <CardTitle className="text-base">{PROVIDER_CONFIG.META?.name}</CardTitle>
                         <p className="text-xs text-muted-foreground">
@@ -506,20 +470,15 @@ export default function WhatsAppSettings({ isTab = false }: Props) {
             {/* Who is told when Meta rejects the whole account (payment, restriction, number) */}
             <AccountAlertsCard />
 
-            {/* Info Card */}
-            <Card className="rounded-lg border-gray-200 bg-gray-50">
-                <CardContent className="py-4">
-                    <p className="text-xs text-muted-foreground">
-                        <Trans i18nKey="settingsWhatsApp:info.note">
-                            <strong>Note:</strong> Switching the active provider instantly routes
-                            all outgoing WhatsApp messages through the selected provider. Make sure
-                            the same message templates exist on the new provider before switching.
-                            Inbound messages (user replies) are handled automatically via the smart
-                            fallback system.
-                        </Trans>
-                    </p>
-                </CardContent>
-            </Card>
+            <p className="max-w-3xl text-body text-neutral-600">
+                <Trans i18nKey="settingsWhatsApp:info.note">
+                    <strong>Note:</strong> Switching the active provider instantly routes
+                    all outgoing WhatsApp messages through the selected provider. Make sure
+                    the same message templates exist on the new provider before switching.
+                    Inbound messages (user replies) are handled automatically via the smart
+                    fallback system.
+                </Trans>
+            </p>
         </div>
     );
 }

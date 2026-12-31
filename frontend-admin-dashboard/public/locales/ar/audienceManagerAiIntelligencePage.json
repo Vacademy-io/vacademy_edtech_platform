@@ -26,7 +26,8 @@
         "custom": "مخصّص",
         "startDateLabel": "تاريخ البداية",
         "endDateLabel": "تاريخ النهاية",
-        "to": "إلى"
+        "to": "إلى",
+        "label": "الفترة"
     },
     "months": {
         "jan": "يناير",

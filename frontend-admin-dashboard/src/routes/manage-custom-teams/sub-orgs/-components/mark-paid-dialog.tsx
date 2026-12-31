@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { Loader2 } from 'lucide-react';
+import { CircleNotch } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useMutation } from '@tanstack/react-query';
 import { MyButton } from '@/components/design-system/button';
@@ -95,7 +95,7 @@ export function MarkPaidDialog({
                         />
                     </div>
                 </div>
-                <DialogFooter className="gap-2">
+                <DialogFooter>
                     <MyButton
                         type="button"
                         buttonType="secondary"
@@ -114,7 +114,7 @@ export function MarkPaidDialog({
                     >
                         {mutation.isPending ? (
                             <>
-                                <Loader2 className="size-4 animate-spin" />
+                                <CircleNotch className="size-4 animate-spin" />
                                 {t('saving')}
                             </>
                         ) : (

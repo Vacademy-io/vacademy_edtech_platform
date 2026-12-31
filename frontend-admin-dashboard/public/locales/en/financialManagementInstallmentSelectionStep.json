@@ -76,10 +76,11 @@
         "selectedInstallments_other": "Selected {{count}} installments",
         "selectAllFailed": "Failed to select all",
         "noReceiptFound": "No receipt found for this installment",
-        "invoiceDownloaded": "Invoice downloaded successfully",
+        "invoiceDownloaded": "Invoice downloaded",
         "invoiceDownloadUrlMissing": "Invoice generated but download URL not available",
         "invoiceGenerateFailed": "Failed to generate invoice",
-        "invoiceEmailed": "Invoice sent to email successfully",
+        "invoiceEmailed": "Invoice sent to email",
         "invoiceEmailFailed": "Failed to send invoice email"
-    }
+    },
+    "selectPage": "Select every installment on this page"
 }

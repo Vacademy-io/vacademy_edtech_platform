@@ -322,7 +322,7 @@ const Step4AccessControl: React.FC<StepContentProps> = ({
         <FormProvider {...form}>
             <form>
                 <div className="m-0 flex items-center justify-between p-0">
-                    <h1>{t('page.title')}</h1>
+                    <h2 className="text-title text-neutral-900">{t('page.title')}</h2>
                     <div className="flex items-center gap-6">
                         <MyButton
                             type="button"
@@ -650,7 +650,7 @@ const AccessControlCards = ({
         <div className="flex flex-col gap-4 rounded-xl border p-4">
             <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between">
-                    <h1>{heading}</h1>
+                    <h2 className="text-title text-neutral-900">{heading}</h2>
                     <Dialog open={open} onOpenChange={setOpen}>
                         <DialogTrigger>
                             <MyButton type="button" scale="medium" buttonType="secondary">
@@ -660,9 +660,9 @@ const AccessControlCards = ({
                         </DialogTrigger>
                         <DialogContent className="no-scrollbar !m-0 flex max-h-dialog-tall w-dialog-xl flex-col overflow-hidden !p-0">
                             {/* Header */}
-                            <h1 className="sticky top-0 z-10 rounded-t-lg bg-primary-50 p-4 text-primary-500">
+                            <h2 className="sticky top-0 z-10 rounded-t-lg border-b p-4 text-title text-neutral-900">
                                 {t('addUserDialog.title')}
-                            </h1>
+                            </h2>
 
                             {/* Scrollable Middle Section */}
                             <div className="flex grow flex-col gap-6 overflow-y-auto px-6 pb-6 pt-0">
@@ -685,12 +685,11 @@ const AccessControlCards = ({
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <Checkbox
+                                            aria-label={t('addUserDialog.selectAllLabel')}
                                             checked={isSelectAllChecked}
                                             onCheckedChange={handleSelectAll}
                                         />
-                                        <span className="font-thin">
-                                            {t('addUserDialog.selectAllLabel')}
-                                        </span>
+                                        <span>{t('addUserDialog.selectAllLabel')}</span>
                                     </div>
                                 </div>
 
@@ -705,6 +704,7 @@ const AccessControlCards = ({
                                             >
                                                 <div className="flex items-center gap-4">
                                                     <Checkbox
+                                                        aria-label={user.name}
                                                         checked={isSelected}
                                                         onCheckedChange={() =>
                                                             handleUserSelect(user.userId)
@@ -730,8 +730,8 @@ const AccessControlCards = ({
                                                                                   : role.roleName ===
                                                                                       'ASSESSMENT CREATOR'
                                                                                     ? 'bg-danger-50'
-                                                                                    : 'bg-purple-50'
-                                                                        } py-1.5 font-thin shadow-none`}
+                                                                                    : 'bg-neutral-100'
+                                                                        } py-1.5 shadow-none`}
                                                                     >
                                                                         {role.roleName}
                                                                     </Badge>
@@ -749,9 +749,9 @@ const AccessControlCards = ({
                                                             {t('cancelInvitationDialog.trigger')}
                                                         </DialogTrigger>
                                                         <DialogContent className="flex w-dialog-md flex-col p-0">
-                                                            <h1 className="rounded-lg bg-primary-50 p-4 text-primary-500">
+                                                            <h2 className="border-b p-4 text-title text-neutral-900">
                                                                 {t('cancelInvitationDialog.title')}
-                                                            </h1>
+                                                            </h2>
                                                             <div className="flex flex-col gap-4 p-4 pt-3">
                                                                 <div className="flex items-center gap-1">
                                                                     <span className="text-danger-600">
@@ -764,7 +764,7 @@ const AccessControlCards = ({
                                                                         className="text-danger-600"
                                                                     />
                                                                 </div>
-                                                                <h1 className="-mt-2 font-thin">
+                                                                <p className="-mt-2">
                                                                     {t(
                                                                         'cancelInvitationDialog.confirmMessagePrefix'
                                                                     )}
@@ -774,7 +774,7 @@ const AccessControlCards = ({
                                                                     {t(
                                                                         'cancelInvitationDialog.confirmMessageSuffix'
                                                                     )}
-                                                                </h1>
+                                                                </p>
                                                                 <div className="mt-2 flex justify-end">
                                                                     <MyButton
                                                                         type="button"
@@ -845,8 +845,8 @@ const AccessControlCards = ({
                                                                           : role.roleName ===
                                                                               'ASSESSMENT CREATOR'
                                                                             ? 'bg-danger-50'
-                                                                            : 'bg-purple-50'
-                                                                } py-1.5 font-thin shadow-none`}
+                                                                            : 'bg-neutral-100'
+                                                                } py-1.5 shadow-none`}
                                                             >
                                                                 {role.roleName}
                                                             </Badge>

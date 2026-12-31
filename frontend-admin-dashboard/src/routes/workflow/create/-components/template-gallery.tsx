@@ -102,7 +102,7 @@ export function TemplateGallery({ instituteId }: TemplateGalleryProps) {
                     <div className="flex flex-col gap-6">
                         {Object.entries(grouped).map(([category, items]) => (
                             <div key={category}>
-                                <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                <h4 className="mb-2 text-caption font-medium capitalize text-gray-500">
                                     {category}
                                 </h4>
                                 <div className="grid grid-cols-2 gap-3">
@@ -110,12 +110,12 @@ export function TemplateGallery({ instituteId }: TemplateGalleryProps) {
                                         <button
                                             key={template.id}
                                             onClick={() => handleApplyTemplate(template)}
-                                            className="rounded-lg border bg-white p-3 text-start transition-colors hover:border-blue-300 hover:bg-blue-50"
+                                            className="rounded-lg border bg-white p-3 text-start transition-colors hover:border-primary-300 hover:bg-primary-50"
                                         >
                                             <div className="flex items-center gap-2 mb-1">
                                                 <span className="font-medium text-sm">{template.name}</span>
                                                 {template.is_system && (
-                                                    <Badge variant="secondary" className="text-[10px]">{t('systemBadge')}</Badge>
+                                                    <Badge variant="secondary" className="text-2xs">{t('systemBadge')}</Badge>
                                                 )}
                                             </div>
                                             <p className="text-xs text-gray-500 line-clamp-2">

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { Broadcast, Pause, Play, WarningCircle } from '@phosphor-icons/react';
+import { Pause, Play, WarningCircle } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
@@ -25,6 +25,7 @@ import {
     EnrolmentFunnel,
     LeadSources,
 } from './DashboardCharts';
+import { PageHeader } from '@/components/design-system/page-header';
 
 const ALL_TAB = 'ALL';
 
@@ -83,7 +84,7 @@ export function LiveActivityPage() {
     }, [eventCount, queryClient]);
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-subtitle font-medium">Live Activity</h1>);
+        setNavHeading('Live Activity');
     }, [setNavHeading]);
 
     // Seed once from the backfill, then let the stream take over. Ordering matters: the
@@ -142,19 +143,10 @@ export function LiveActivityPage() {
             </Helmet>
 
             <header className="mb-5 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-start gap-3">
-                    <span className="mt-0.5 inline-flex size-10 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                        <Broadcast className="size-5" weight="fill" />
-                    </span>
-                    <div>
-                        <h1 className="text-h3 font-semibold tracking-tight text-neutral-700">
-                            Live Activity
-                        </h1>
-                        <p className="mt-0.5 text-body text-neutral-600">
-                            Enrolments, leads, calls and payments as they happen.
-                        </p>
-                    </div>
-                </div>
+                <PageHeader
+                    title="Live Activity"
+                    description="Enrolments, leads, calls and payments as they happen."
+                />
                 <StreamStatusBadge status={status} />
             </header>
 
@@ -243,7 +235,7 @@ export function LiveActivityPage() {
             )}
 
             {activeTab === ALL_TAB && (
-                <h2 className="mt-6 text-body font-medium text-neutral-700">Recent activity</h2>
+                <h2 className="mt-6 text-body font-semibold text-neutral-900">Recent activity</h2>
             )}
 
             <div
@@ -283,7 +275,7 @@ function StreamStatusBadge({ status }: { status: string }) {
 
     return (
         <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-caption ${tone}`}
+            className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-caption font-medium ${tone}`}
         >
             <span className="size-1.5 rounded-full bg-current" />
             {label}
@@ -293,7 +285,7 @@ function StreamStatusBadge({ status }: { status: string }) {
 
 function EmptyState({ loading }: { loading: boolean }) {
     return (
-        <div className="rounded-lg border border-dashed border-neutral-200 px-4 py-10 text-center">
+        <div className="px-4 py-10 text-center">
             <p className="text-body text-neutral-600">
                 {loading ? 'Loading recent activity…' : 'Nothing yet.'}
             </p>

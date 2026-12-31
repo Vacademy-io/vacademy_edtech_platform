@@ -39,7 +39,7 @@
         "mcpDescription": "Turn the MCP server on, choose who may connect, and share the connection details."
     },
     "footer": {
-        "save": "Save settings",
+        "save": "Save changes",
         "saving": "Saving…",
         "unsaved": "You have unsaved changes."
     },

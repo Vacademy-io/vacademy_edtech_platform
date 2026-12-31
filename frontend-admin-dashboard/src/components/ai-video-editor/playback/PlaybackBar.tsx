@@ -76,11 +76,7 @@ export function PlaybackBar() {
                 <TotalDurationReadout />
             </div>
 
-            {isPlaying && (
-                <span className="ml-2 text-[10px] uppercase tracking-wide text-indigo-600">
-                    playing
-                </span>
-            )}
+            {isPlaying && <span className="ms-2 text-[10px] text-indigo-600">playing</span>}
         </div>
     );
 }

@@ -338,7 +338,7 @@ export function ClassicRankingBoard({
                                 key={`${row.rank}-${row.name}`}
                                 className={cn(
                                     'flex items-center space-x-4 rounded-md border px-4',
-                                    row.rank <= 3 ? 'border-primary-200 bg-primary-50 py-3' : 'border-border bg-card py-1'
+                                    row.rank <= 3 ? 'border-primary-300 bg-primary-50 py-3' : 'border-border bg-card py-1'
                                 )}
                             >
                                 <span className="flex w-10 shrink-0 justify-center">

@@ -37,8 +37,8 @@
     },
     "jsonPayload": {
         "invalidObject": "Payload JSON нысаны болуы керек (массив немесе қарапайым мән емес).",
-        "valid": "✓ Жарамды JSON",
-        "errorPrefix": "⚠ {{error}}"
+        "valid": "Жарамды JSON",
+        "errorPrefix": "{{error}}"
     },
     "picker": {
         "heading": "Бұл жұмыс процесін қалай құрғыңыз келеді?",

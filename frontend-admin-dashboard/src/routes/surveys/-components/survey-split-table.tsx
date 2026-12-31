@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import type { BreakdownResult, SectionResult } from '../-types/survey-types';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 /** A favourable share at or above this is a strength; below WEAK it is a concern. */
 export const STRONG_FROM = 70;
@@ -42,37 +43,35 @@ export function SurveySplitTable({
 
     return (
         <div className="flex flex-col gap-2">
-            <div className="rounded-lg border border-neutral-200 bg-white">
-                <div className="overflow-x-auto">
-                    <table className="w-max min-w-full border-collapse text-body">
-                        <thead>
-                            <tr className="bg-neutral-50">
-                                <th
+            <div className="rounded-xl border border-neutral-200">
+                <Table className="w-max min-w-full">
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead
                                     scope="col"
-                                    className="sticky start-0 z-10 min-w-52 border-b border-r border-neutral-200 bg-neutral-50 px-4 py-3 text-start text-caption font-semibold text-neutral-700"
+                                    className="sticky start-0 z-10 min-w-52 bg-neutral-50"
                                 >
                                     {breakdown.title}
-                                </th>
+                                </TableHead>
                                 {sections.map((s) => (
-                                    <th
+                                    <TableHead
                                         key={s.section_id}
                                         scope="col"
-                                        className="w-32 min-w-32 max-w-32 border-b border-neutral-200 px-3 py-3 text-end align-bottom text-caption font-semibold text-neutral-700"
+                                        className="w-32 min-w-32 max-w-32 text-end align-bottom"
                                     >
                                         {s.title}
-                                    </th>
+                                    </TableHead>
                                 ))}
-                            </tr>
-                        </thead>
-                        <tbody>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {breakdown.groups.map((g) => (
-                                <tr
+                                <TableRow
                                     key={g.option_id ?? g.label}
-                                    className="border-b border-neutral-100 last:border-b-0"
                                 >
-                                    <th
+                                    <TableHead
                                         scope="row"
-                                        className="sticky start-0 z-10 min-w-52 border-r border-neutral-200 bg-white px-4 py-3 text-start font-normal"
+                                        className="h-auto py-2.5 text-body text-neutral-900 sticky start-0 z-10 min-w-52 bg-white"
                                     >
                                         <span className="block text-body font-medium text-neutral-900">
                                             {g.label}
@@ -82,36 +81,35 @@ export function SurveySplitTable({
                                                 {t('results.groupResponses', { count: g.responses ?? 0 })}
                                             </span>
                                         ) : null}
-                                    </th>
+                                    </TableHead>
                                     {sections.map((s) => {
                                         if (!g.shown) {
                                             return (
-                                                <td
+                                                <TableCell
                                                     key={s.section_id}
-                                                    className="px-3 py-3 text-end text-caption text-neutral-400"
+                                                    className="text-end text-caption text-neutral-500"
                                                 >
                                                     {t('results.hiddenShort')}
-                                                </td>
+                                                </TableCell>
                                             );
                                         }
                                         const score = g.sections?.find((x) => x.section_id === s.section_id);
                                         return (
-                                            <td
+                                            <TableCell
                                                 key={s.section_id}
                                                 className={cn(
-                                                    'px-3 py-3 text-end text-body tabular-nums text-neutral-900',
+                                                    'text-end text-neutral-900',
                                                     TONE_CLASS[toneFor(score?.favourable_percent)]
                                                 )}
                                             >
                                                 {pct(score?.favourable_percent)}
-                                            </td>
+                                            </TableCell>
                                         );
                                     })}
-                                </tr>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
-                </div>
+                        </TableBody>
+                    </Table>
             </div>
             <p className="text-caption text-neutral-500">
                 {t('results.toneKey', { strong: STRONG_FROM, weak: WEAK_BELOW })}

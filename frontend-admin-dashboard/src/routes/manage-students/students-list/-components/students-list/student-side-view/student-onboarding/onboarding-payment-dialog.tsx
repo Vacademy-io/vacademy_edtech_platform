@@ -20,11 +20,11 @@ import {
 } from '@/routes/audience-manager/onboarding/-services/step-types';
 
 const TONE: Record<OnboardingPayment['status'], string> = {
-    PREPARING: 'bg-neutral-100 text-neutral-600',
+    PREPARING: 'bg-neutral-100 text-neutral-700',
     DUE: 'bg-warning-50 text-warning-700',
     PAID: 'bg-success-50 text-success-700',
-    WAIVED: 'bg-info-50 text-info-600',
-    CANCELLED: 'bg-neutral-100 text-neutral-600',
+    WAIVED: 'bg-info-50 text-info-700',
+    CANCELLED: 'bg-neutral-100 text-neutral-700',
 };
 
 export function OnboardingPaymentDialog({
@@ -122,7 +122,7 @@ export function OnboardingPaymentDialog({
                                 <p className="text-body text-neutral-600">{payment.title}</p>
                             </div>
                             <span
-                                className={`shrink-0 rounded-full px-2.5 py-1 text-caption font-medium ${TONE[payment.status]}`}
+                                className={`shrink-0 rounded-full px-2 py-0.5 text-caption font-medium ${TONE[payment.status]}`}
                             >
                                 {t(`paymentStatus.${payment.status}`)}
                             </span>

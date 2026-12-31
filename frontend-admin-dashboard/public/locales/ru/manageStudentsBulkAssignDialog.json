@@ -8,18 +8,18 @@
         "preview": "Просмотр и подтверждение"
     },
     "footer": {
-        "back": "← Назад",
+        "back": "Назад",
         "cancel": "Отмена",
         "linkingGuardians": "Привязка опекунов…",
         "loading": "Загрузка…",
-        "previewButton": "Просмотр →",
-        "next": "Далее →",
+        "previewButton": "Просмотр",
+        "next": "Далее",
         "enrolling": "Зачисление…",
-        "confirmEnrollment": "✓ Подтвердить зачисление"
+        "confirmEnrollment": "Подтвердить зачисление"
     },
     "toasts": {
         "previewFailed": "Не удалось сформировать предпросмотр. Повторите попытку.",
-        "enrollmentComplete": "Зачисление завершено! ✅ зачислено: {{successful}}, ⏭ пропущено: {{skipped}}, ❌ с ошибкой: {{failed}}.",
+        "enrollmentComplete": "Зачисление завершено! зачислено: {{successful}}, пропущено: {{skipped}}, с ошибкой: {{failed}}.",
         "enrollmentFailed": "Не удалось выполнить зачисление. Повторите попытку.",
         "guardianLinkFailed": "Не удалось привязать опекуна для {{name}}: {{message}}",
         "notEnrolled": "Не зачислены — {{details}}"

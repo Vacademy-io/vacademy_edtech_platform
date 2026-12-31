@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next';
+import { codeToWords } from '@/lib/formatters';
 
 export interface CampaignTypeOption {
     value: string;
@@ -33,10 +34,20 @@ export const buildCampaignTypeFilterOptions = (
         const value = raw?.trim();
         if (!value || seen.has(value.toUpperCase())) continue;
         seen.add(value.toUpperCase());
-        extra.push({ value, label: value });
+        extra.push({ value, label: codeToWords(value) });
     }
     extra.sort((a, b) => a.label.localeCompare(b.label));
     return [...defaults, ...extra];
+};
+
+/** The words for one list's type: the name the filter shows for it. */
+export const campaignTypeLabel = (
+    type: string | null | undefined,
+    options: CampaignTypeOption[]
+): string => {
+    const key = type?.trim().toUpperCase();
+    if (!key) return '';
+    return options.find((o) => o.value.toUpperCase() === key)?.label ?? codeToWords(type);
 };
 
 /**

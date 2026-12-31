@@ -5,10 +5,10 @@
         "uploadFailed": "अपलोड विफल हुआ। कृपया फिर से प्रयास करें।",
         "noPublicLink": "अपलोड की गई फ़ाइल के लिए सार्वजनिक लिंक नहीं मिल सका।",
         "downgradedToDocument": "WhatsApp {{fileType}} को {{asLabel}} के रूप में नहीं दिखा सकता, इसलिए इसे दस्तावेज़ के रूप में भेजा जाएगा।",
-        "voiceNotesUnavailable": "वॉइस नोट्स के लिए अपडेटेड नोटिफिकेशन सेवा चाहिए। यह सुविधा बन चुकी है पर अभी तैनात नहीं हुई है।",
+        "voiceNotesUnavailable": "यहाँ से वॉइस नोट अभी नहीं भेजे जा सकते।",
         "unsupportedRecordingFormat": "यह ब्राउज़र केवल WebM ऑडियो रिकॉर्ड कर सकता है, जिसे WhatsApp अस्वीकार करता है। Chrome 126+, Safari या Firefox आज़माएं।",
         "micAccessDenied": "माइक्रोफ़ोन तक पहुंच नहीं मिली। ब्राउज़र की अनुमति जांचें।",
-        "attachmentsUnavailable": "अटैचमेंट के लिए अपडेटेड नोटिफिकेशन सेवा चाहिए। यह सुविधा बन चुकी है पर अभी तैनात नहीं हुई है।",
+        "attachmentsUnavailable": "यहाँ से फ़ाइलें अभी नहीं भेजी जा सकतीं।",
         "messageNotSent": "संदेश नहीं भेजा गया",
         "notDeliveredNote": "इसे चैट में 'डिलीवर नहीं हुआ' के रूप में चिह्नित किया गया है।",
         "templateSent": "टेम्पलेट \"{{name}}\" भेजा गया",
@@ -55,7 +55,7 @@
     "captionPlaceholder": "कैप्शन जोड़ें...",
     "messagePlaceholder": "संदेश लिखें...",
     "attachTooltip": "फ़ोटो, वीडियो या दस्तावेज़ अटैच करें",
-    "attachmentsUnavailableTooltip": "अटैचमेंट के लिए अपडेटेड नोटिफिकेशन सेवा चाहिए — अभी तैनात नहीं हुई",
+    "attachmentsUnavailableTooltip": "यहाँ से फ़ाइलें अभी नहीं भेजी जा सकतीं।",
     "stopRecordingTooltip": "रोकें और रिकॉर्डिंग अटैच करें",
     "recordVoiceNoteTooltip": "वॉइस नोट रिकॉर्ड करें",
     "templateDialog": {
@@ -77,5 +77,6 @@
         "cancel": "रद्द करें",
         "send": "टेम्पलेट भेजें",
         "sending": "भेजा जा रहा है…"
-    }
+    },
+    "sendMessage": "संदेश भेजें"
 }

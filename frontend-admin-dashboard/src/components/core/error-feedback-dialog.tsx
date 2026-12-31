@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import * as Sentry from '@sentry/react';
 import { useLocation } from '@tanstack/react-router';
 import { toast } from 'sonner';
-import { Loader2, Send } from 'lucide-react';
+import { CircleNotch, PaperPlaneTilt } from '@phosphor-icons/react';
 import {
     Sheet,
     SheetContent,
@@ -259,7 +259,7 @@ export function ErrorFeedbackDialog({
                 });
             }
 
-            toast.success('Thank you! Your report has been sent.');
+            toast.success('Thank you. Your report has been sent.');
             setIsOpen(false);
             setDescription('');
             setFiles(null);
@@ -278,7 +278,7 @@ export function ErrorFeedbackDialog({
             </SheetTrigger>
             <SheetContent className="sm:max-w-md w-[90vw] overflow-y-auto bg-white border-l border-gray-200 p-6">
                 <SheetHeader className="mb-6">
-                    <SheetTitle className="text-xl font-bold text-gray-900">Report an Issue</SheetTitle>
+                    <SheetTitle>Report an Issue</SheetTitle>
                     <SheetDescription className="text-gray-500">
                         Help us improve by providing details. Context is automatically included.
                     </SheetDescription>
@@ -286,7 +286,7 @@ export function ErrorFeedbackDialog({
 
                 <form onSubmit={handleSubmit} className="flex flex-col gap-5">
                     <div className="grid gap-2">
-                        <Label htmlFor="name" className="text-sm font-medium text-gray-700">
+                        <Label htmlFor="name">
                             Name (Optional)
                         </Label>
                         <Input
@@ -299,7 +299,7 @@ export function ErrorFeedbackDialog({
                     </div>
 
                     <div className="grid gap-2">
-                        <Label htmlFor="email" className="text-sm font-medium text-gray-700">
+                        <Label htmlFor="email">
                             Email (Optional)
                         </Label>
                         <Input
@@ -313,8 +313,8 @@ export function ErrorFeedbackDialog({
                     </div>
 
                     <div className="grid gap-2">
-                        <Label htmlFor="description" className="text-sm font-medium text-gray-700">
-                            What went wrong? <span className="text-red-500">*</span>
+                        <Label htmlFor="description">
+                            What went wrong? <span className="ms-0.5 text-danger-600">*</span>
                         </Label>
                         <Textarea
                             id="description"
@@ -327,7 +327,7 @@ export function ErrorFeedbackDialog({
                     </div>
 
                     <div className="grid gap-2">
-                        <Label className="text-sm font-medium text-gray-700">
+                        <Label>
                             Attachments
                         </Label>
                         <Input
@@ -361,12 +361,12 @@ export function ErrorFeedbackDialog({
                         >
                             {isSubmitting ? (
                                 <>
-                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                    <CircleNotch className="me-2 h-4 w-4 animate-spin" />
                                     Sending...
                                 </>
                             ) : (
                                 <>
-                                    <Send className="mr-2 h-4 w-4" />
+                                    <PaperPlaneTilt className="me-2 h-4 w-4" />
                                     Send Report
                                 </>
                             )}

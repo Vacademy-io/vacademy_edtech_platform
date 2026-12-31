@@ -2,10 +2,9 @@ import { useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
-import { MapPin, Password } from '@phosphor-icons/react';
+import { MapPin } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyTable, type TableData } from '@/components/design-system/table';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { COMMERCE_FEATURE } from '@/lib/commerce/commerce-access';
 import { commerceRoleLabel } from '@/lib/commerce/commerce-role-viewer';
 import { useCommerceAccess } from '@/lib/commerce/use-commerce-access';
@@ -22,6 +21,7 @@ import { useCommerceStaff, useMyPinStatus } from '@/routes/commerce/-shared/comm
 import type { CommerceStaffMember } from '@/routes/commerce/-shared/commerce-types';
 import { StaffLocationsDialog } from './StaffLocationsDialog';
 import { settingsBackLink } from './settings-shared';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const asTableData = <T,>(rows: T[]): TableData<T> => ({
     content: rows,
@@ -61,40 +61,29 @@ function MyPinCard() {
     const hasPin = query.data?.has_pin === true;
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-title font-medium">
-                    <Password size={20} className="text-muted-foreground" />
-                    {t('staff.pin.title')}
-                </CardTitle>
-                <CardDescription className="text-body">
-                    {t('staff.pin.description')}
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                {query.isLoading && <CommerceLoadingRows rows={1} />}
-                {query.isError && (
-                    <CommerceErrorState
-                        message={readCommerceError(query.error, t('staff.pin.loadFailed')).message}
-                        onRetry={() => void query.refetch()}
-                    />
-                )}
-                {query.isSuccess && (
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <CommerceStatusChip kind="pin" value={hasPin ? 'SET' : 'NOT_SET'} />
-                        <MyButton
-                            buttonType="primary"
-                            scale="medium"
-                            type="button"
-                            onClick={() => setOpen(true)}
-                        >
-                            {hasPin ? t('staff.pin.change') : t('staff.pin.set')}
-                        </MyButton>
-                    </div>
-                )}
-                <SetPinDialog open={open} onOpenChange={setOpen} hasPin={hasPin} />
-            </CardContent>
-        </Card>
+        <SectionCard title={t('staff.pin.title')} description={t('staff.pin.description')}>
+            {query.isLoading && <CommerceLoadingRows rows={1} />}
+            {query.isError && (
+                <CommerceErrorState
+                    message={readCommerceError(query.error, t('staff.pin.loadFailed')).message}
+                    onRetry={() => void query.refetch()}
+                />
+            )}
+            {query.isSuccess && (
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <CommerceStatusChip kind="pin" value={hasPin ? 'SET' : 'NOT_SET'} />
+                    <MyButton
+                        buttonType="primary"
+                        scale="medium"
+                        type="button"
+                        onClick={() => setOpen(true)}
+                    >
+                        {hasPin ? t('staff.pin.change') : t('staff.pin.set')}
+                    </MyButton>
+                </div>
+            )}
+            <SetPinDialog open={open} onOpenChange={setOpen} hasPin={hasPin} />
+        </SectionCard>
     );
 }
 
@@ -174,12 +163,10 @@ function StaffContent() {
     return (
         <div className="flex flex-col gap-6">
             {canSetPin && <MyPinCard />}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-title font-medium">
-                        {t('staff.list.title')}
-                    </CardTitle>
-                    <CardDescription className="text-body">
+            <SectionCard
+                title={t('staff.list.title')}
+                description={
+                    <>
                         {t('staff.list.description')}{' '}
                         {access.isAdmin && (
                             <Link
@@ -189,40 +176,39 @@ function StaffContent() {
                                 {t('staff.list.openTeams')}
                             </Link>
                         )}
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-4">
-                    {staffQuery.isLoading && <CommerceLoadingRows rows={3} />}
-                    {staffQuery.isError && (
-                        <CommerceErrorState
-                            message={
-                                readCommerceError(staffQuery.error, t('staff.list.loadFailed'))
-                                    .message
-                            }
-                            onRetry={() => void staffQuery.refetch()}
-                        />
-                    )}
-                    {staffQuery.isSuccess && staff.length === 0 && (
-                        <CommerceEmptyState
-                            title={t('staff.list.emptyTitle')}
-                            description={t('staff.list.emptyDescription')}
-                        />
-                    )}
-                    {staffQuery.isSuccess && staff.length > 0 && (
-                        <MyTable<CommerceStaffMember>
-                            fillContainer
-                            enableColumnResizing={false}
-                            data={asTableData(staff)}
-                            columns={columns}
-                            isLoading={false}
-                            error={null}
-                            currentPage={0}
-                            scrollable
-                        />
-                    )}
-                    <p className="text-caption text-muted-foreground">{t('staff.limitsNote')}</p>
-                </CardContent>
-            </Card>
+                    </>
+                }
+                bodyClassName="flex flex-col gap-4"
+            >
+                {staffQuery.isLoading && <CommerceLoadingRows rows={3} />}
+                {staffQuery.isError && (
+                    <CommerceErrorState
+                        message={
+                            readCommerceError(staffQuery.error, t('staff.list.loadFailed')).message
+                        }
+                        onRetry={() => void staffQuery.refetch()}
+                    />
+                )}
+                {staffQuery.isSuccess && staff.length === 0 && (
+                    <CommerceEmptyState
+                        title={t('staff.list.emptyTitle')}
+                        description={t('staff.list.emptyDescription')}
+                    />
+                )}
+                {staffQuery.isSuccess && staff.length > 0 && (
+                    <MyTable<CommerceStaffMember>
+                        fillContainer
+                        enableColumnResizing={false}
+                        data={asTableData(staff)}
+                        columns={columns}
+                        isLoading={false}
+                        error={null}
+                        currentPage={0}
+                        scrollable
+                    />
+                )}
+                <p className="text-caption text-muted-foreground">{t('staff.limitsNote')}</p>
+            </SectionCard>
             <StaffLocationsDialog
                 open={member !== null}
                 onOpenChange={(open) => {

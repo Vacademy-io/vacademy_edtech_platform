@@ -12,11 +12,11 @@ import QuizQuestionsPanel from './QuizQuestionsPanel';
 import QuizScoreDistribution from './QuizScoreDistribution';
 import {
     QuizResultsMessage,
-    StatTile,
     formatDuration,
     formatNumber,
     formatPercent,
 } from './quiz-results-shared';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
 
 type DetailView = 'LEARNERS' | 'QUESTIONS';
 
@@ -79,7 +79,7 @@ export default function QuizDetailView({
                     <h2 className="mt-1 truncate text-h3-semibold text-neutral-700">
                         {quiz.title || t('untitledQuiz')}
                     </h2>
-                    <p className="truncate text-caption text-neutral-400">
+                    <p className="truncate text-caption text-neutral-500">
                         {path || t('notMappedToChapter')}
                         {quiz.timeLimitInMinutes
                             ? ` · ${t('timeLimitSuffix', { count: quiz.timeLimitInMinutes })}`
@@ -101,23 +101,21 @@ export default function QuizDetailView({
                 </MyButton>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <StatTile
+            <StatStrip compact>
+                <Stat
                     label={t('stats.attempted')}
                     value={`${quiz.attemptedLearners} / ${quiz.enrolledLearners}`}
                     hint={t('stats.attemptsInTotal', { count: quiz.totalAttempts })}
-                    accent="bg-info-500"
                 />
-                <StatTile
+                <Stat
                     label={t('stats.averageScore')}
                     value={formatPercent(quiz.avgScorePercent)}
                     hint={t('stats.medianOutOfMarks', {
                         median: formatPercent(quiz.medianScorePercent),
                         total: quiz.totalMarks,
                     })}
-                    accent="bg-primary-500"
                 />
-                <StatTile
+                <Stat
                     label={quiz.passPercentage != null ? t('stats.passed') : t('stats.scoreRange')}
                     value={
                         quiz.passPercentage != null
@@ -131,17 +129,15 @@ export default function QuizDetailView({
                             ? t('stats.passMark', { percent: quiz.passPercentage })
                             : t('stats.noPassMark')
                     }
-                    accent="bg-success-500"
                 />
-                <StatTile
+                <Stat
                     label={t('stats.averageTime')}
                     value={formatDuration(quiz.avgTimeSeconds)}
                     hint={t('stats.perLearnerLatestAttempt')}
-                    accent="bg-neutral-400"
                 />
-            </div>
+            </StatStrip>
 
-            <div className="rounded-md border border-neutral-200 bg-white p-4 shadow-sm">
+            <div className="rounded-md border border-neutral-200 bg-white p-4">
                 <QuizScoreDistribution
                     buckets={distribution?.buckets ?? []}
                     passPercentage={quiz.passPercentage}

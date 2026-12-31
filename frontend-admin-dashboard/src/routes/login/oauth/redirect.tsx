@@ -6,7 +6,9 @@ import {
     challengeFromAddress,
     type SignInTokens,
 } from '@/lib/auth/sign-in-step';
-import { SecondStepCard } from '../-components/LoginPages/sections/SecondStepCard';
+import { SignInFrame } from '../-components/LoginPages/layout/sign-in-frame';
+import { SecondStepPage } from '../-components/LoginPages/sections/SecondStepPage';
+import { Working } from '../-components/LoginPages/ui/sign-in-parts';
 import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { handleLoginOAuthCallback } from '@/hooks/login/oauth-login';
@@ -87,7 +89,7 @@ function OAuthRedirectHandler() {
 
     if (secondStep) {
         return (
-            <SecondStepCard
+            <SecondStepPage
                 challenge={secondStep}
                 onSignedIn={finishSecondStep}
                 onBack={() => navigate({ to: '/login' })}
@@ -96,8 +98,13 @@ function OAuthRedirectHandler() {
     }
 
     return (
-        <div className="flex min-h-screen items-center justify-center">
-            <p className="text-lg font-medium">{t('handlingOauthRedirect')}</p>
-        </div>
+        <SignInFrame>
+            <p
+                role="status"
+                className="flex items-center justify-center gap-2 text-body text-neutral-600"
+            >
+                <Working>{t('handlingOauthRedirect')}</Working>
+            </p>
+        </SignInFrame>
     );
 }

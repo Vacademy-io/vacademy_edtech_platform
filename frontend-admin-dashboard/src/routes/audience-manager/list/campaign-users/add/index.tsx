@@ -4,14 +4,11 @@ import { createFileRoute, useSearch, useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { z } from 'zod';
-import { Button } from '@/components/ui/button';
 import { MyButton } from '@/components/design-system/button';
 import {
-    ArrowLeft,
     Bank,
     CaretCircleDown,
     EnvelopeSimple,
-    FileText,
     GraduationCap,
     Hash,
     Info,
@@ -21,7 +18,6 @@ import {
     Spinner,
     TextAa,
     User,
-    UsersThree,
 } from '@phosphor-icons/react';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
@@ -75,6 +71,7 @@ import {
     type InterestChoice,
 } from '@/components/shared/intakes/intakes';
 import { useGetCampaignById } from '../../-hooks/useGetCampaignById';
+import { PageHeader } from '@/components/design-system/page-header';
 
 const NAMESPACE = 'audienceManagerCampaignUsersAdd';
 
@@ -162,8 +159,8 @@ function CounsellorPicker({
                     className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500"
                 />
             </div>
-            <div className="flex items-start gap-2 rounded-md border border-info-100 bg-info-50 px-3 py-2.5">
-                <Info size={18} weight="fill" className="mt-px shrink-0 text-info-500" />
+            <div className="flex items-start gap-2 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2.5">
+                <Info size={18} className="mt-px shrink-0 text-neutral-500" />
                 <p className="text-caption text-neutral-600">{t('assign.hint')}</p>
             </div>
         </div>
@@ -707,32 +704,22 @@ export function AddResponsePage() {
                 <title>{t('helmet.title', { name: search.campaignName || audienceTerm })}</title>
                 <meta name="description" content={t('helmet.description')} />
             </Helmet>
-            <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-2">
-                <div className="flex flex-col gap-3">
-                    <Button variant="ghost" size="sm" onClick={handleBack} className="-ml-3 w-fit">
-                        <ArrowLeft className="mr-2 size-4" />
-                        {t('backButton', { audienceTerm })}
-                    </Button>
-                    <div className="flex flex-col gap-1">
-                        <h1 className="text-h2 font-semibold text-neutral-900">
-                            {t('navHeading')}
-                        </h1>
-                        <p className="text-body text-neutral-600">{t('header.description')}</p>
-                    </div>
-                </div>
+            <div className="flex w-full max-w-5xl flex-col gap-6">
+                <PageHeader
+                    title={t('navHeading')}
+                    description={t('header.description')}
+                    onBack={handleBack}
+                />
 
                 <Card className="overflow-hidden border-neutral-200 shadow-sm">
                     <div className="p-4 sm:p-6">
-                        <div className="flex flex-col gap-4 rounded-lg bg-primary-50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                             <div className="flex items-start gap-4">
-                                <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-primary-100 text-primary-600">
-                                    <UsersThree size={24} weight="duotone" />
-                                </div>
                                 <div className="flex min-w-0 flex-col gap-1">
-                                    <p className="text-caption font-semibold uppercase tracking-wide text-primary-600">
+                                    <p className="text-caption font-medium capitalize text-neutral-500">
                                         {audienceTerm}
                                     </p>
-                                    <h2 className="break-words text-h3 font-semibold text-neutral-900">
+                                    <h2 className="break-words text-h3 text-neutral-900">
                                         {search.campaignName || audienceTerm}
                                     </h2>
                                     <p className="text-body text-neutral-600">
@@ -744,7 +731,6 @@ export function AddResponsePage() {
                             </div>
                             {mandatoryCount > 0 && (
                                 <div className="flex shrink-0 items-center gap-2 text-caption text-neutral-600">
-                                    <FileText size={20} className="text-neutral-500" />
                                     <span>
                                         <Trans
                                             t={t}
@@ -797,7 +783,7 @@ export function AddResponsePage() {
                                             >
                                                 {field.fieldName}
                                                 {field.isMandatory && (
-                                                    <span className="text-danger-600">*</span>
+                                                    <span className="ms-0.5 text-danger-600">*</span>
                                                 )}
                                             </Label>
                                             {instituteId &&

@@ -61,12 +61,10 @@ export function RelatedVideos({ videos }: { videos: AssistantVideo[] }) {
                                 FOCUS_RING
                             )}
                         >
-                            <span
-                                className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary-500"
+                            <PlayCircle
+                                className="size-5 shrink-0 text-neutral-500"
                                 aria-hidden="true"
-                            >
-                                <PlayCircle size={18} weight="fill" />
-                            </span>
+                            />
                             <span className="flex min-w-0 flex-1 flex-col">
                                 <span className="line-clamp-2 break-words text-caption font-medium text-neutral-800">
                                     {titleOf(video)}

@@ -15,7 +15,7 @@
     "batchLearningProgressReport": "Batch Learning Progress Report",
     "saveChanges": "Save Changes",
     "toast": {
-        "settingsUpdated": "Settings updated!",
+        "settingsUpdated": "Settings updated",
         "updateFailed": "Failed to update",
         "loadFailed": "Couldn't load the saved settings, so everything starts unticked."
     },

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Images, Check, MagicWand } from '@phosphor-icons/react';
+import { Images, Check } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import {
     Dialog,
     DialogContent,
@@ -39,7 +40,7 @@ export function BadgeLibraryPicker({
                     className={cn(
                         'flex size-9 shrink-0 items-center justify-center rounded-md border transition',
                         current
-                            ? 'border-primary-300 bg-primary-50 text-primary-500'
+                            ? 'border-primary-300 bg-primary-50 text-primary-700'
                             : 'border-neutral-200 text-neutral-500 hover:border-primary-300 hover:bg-primary-50'
                     )}
                 >
@@ -49,7 +50,7 @@ export function BadgeLibraryPicker({
             <DialogContent className="max-w-2xl gap-0 p-0">
                 <DialogHeader className="border-b border-neutral-100 px-6 py-4">
                     <DialogTitle className="flex items-center gap-2">
-                        <MagicWand className="size-5 text-primary-500" weight="fill" />
+                        <AiMark className="size-5 text-neutral-500" />
                         {t('dialog.title')}
                     </DialogTitle>
                     <p className="pt-1 text-sm text-neutral-500">{t('dialog.description')}</p>
@@ -78,7 +79,7 @@ export function BadgeLibraryPicker({
                                                 {group.themeLabel}
                                             </p>
                                             {hint && (
-                                                <p className="truncate text-xs text-neutral-400">
+                                                <p className="truncate text-xs text-neutral-500">
                                                     {hint}
                                                 </p>
                                             )}
@@ -103,8 +104,8 @@ export function BadgeLibraryPicker({
                                                     className={cn(
                                                         'group relative flex flex-col items-center gap-1.5 rounded-xl border p-2 transition',
                                                         selected
-                                                            ? 'border-primary-500 bg-primary-50 ring-2 ring-primary-100'
-                                                            : 'border-neutral-200 hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-sm'
+                                                            ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
+                                                            : 'border-neutral-200 hover:border-primary-300'
                                                     )}
                                                 >
                                                     <span
@@ -135,7 +136,7 @@ export function BadgeLibraryPicker({
                                                         {badge.tier}
                                                     </span>
                                                     {selected && (
-                                                        <span className="absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-primary-500 text-white">
+                                                        <span className="absolute end-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-primary-500 text-primary-foreground">
                                                             <Check className="size-3" weight="bold" />
                                                         </span>
                                                     )}

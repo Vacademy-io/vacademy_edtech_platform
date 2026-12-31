@@ -87,8 +87,8 @@ export function AnswerSpacingQuestionPaperDialog({
                 </DialogHeader>
 
                 <div className="py-4">
-                    <div className="mb-4 rounded-md border border-blue-100 bg-blue-50 p-3">
-                        <p className="text-sm text-blue-700">
+                    <div className="mb-4 rounded-md border border-neutral-200 bg-neutral-50 p-3">
+                        <p className="text-sm text-neutral-700">
                             {t('info.description')}{' '}
                             <strong>{t('info.value', { value: MIN_SPACING })}</strong>{' '}
                             {t('info.and')}{' '}
@@ -198,7 +198,7 @@ export function AnswerSpacingQuestionPaperDialog({
                         {t('actions.cancel')}
                     </Button>
                     <Button
-                        className="bg-primary-500 text-white hover:bg-primary-400"
+                        className="bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover"
                         onClick={handleSave}
                     >
                         {t('actions.save')}

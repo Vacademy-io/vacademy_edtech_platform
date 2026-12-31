@@ -199,7 +199,7 @@
         "continue": "Continue"
     },
     "toasts": {
-        "keySaved": "{{keyType}} key saved!",
+        "keySaved": "{{keyType}} key saved",
         "keySaveFailed": "Failed to save key",
         "deleteKeyConfirm": "Are you sure you want to delete the {{keyType}} key?",
         "keyDeleted": "{{keyType}} key deleted",
@@ -215,7 +215,7 @@
         "onlyPdfUsed": "Only PDF references are used to build the course; other files were ignored.",
         "somePdfUploadFailed": "Some reference PDFs could not be uploaded and were skipped.",
         "pdfUploadMissingUser": "Could not upload reference PDFs (missing user id); continuing without them.",
-        "urlAddedSuccess": "URL added and content fetched successfully",
+        "urlAddedSuccess": "URL added and content fetched",
         "urlFetchFailed": "Could not fetch URL content, but added as reference"
     },
     "keyTypes": {

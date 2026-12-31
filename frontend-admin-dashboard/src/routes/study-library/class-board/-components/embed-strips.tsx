@@ -371,7 +371,7 @@ const EmbedStrip = memo(function EmbedStrip({
                             disabled={!ready || !!status?.atStart}
                             onClick={() => controls()?.step(-1)}
                         >
-                            <CaretLeft size={22} weight="bold" />
+                            <CaretLeft size={22} />
                         </StripButton>
                         <span
                             className="min-w-24 px-1 text-center text-caption font-semibold tabular-nums"
@@ -394,7 +394,7 @@ const EmbedStrip = memo(function EmbedStrip({
                             disabled={!ready || !!status?.atEnd}
                             onClick={() => controls()?.step(1)}
                         >
-                            <CaretRight size={22} weight="bold" />
+                            <CaretRight size={22} />
                         </StripButton>
                     </>
                 )}
@@ -405,14 +405,14 @@ const EmbedStrip = memo(function EmbedStrip({
                             disabled={!ready || !status?.canScrollUp}
                             onClick={() => controls()?.step(-1)}
                         >
-                            <CaretUp size={22} weight="bold" />
+                            <CaretUp size={22} />
                         </StripButton>
                         <StripButton
                             label={t('strip.scrollDown')}
                             disabled={!ready || !status?.canScrollDown}
                             onClick={() => controls()?.step(1)}
                         >
-                            <CaretDown size={22} weight="bold" />
+                            <CaretDown size={22} />
                         </StripButton>
                     </>
                 )}
@@ -425,7 +425,7 @@ const EmbedStrip = memo(function EmbedStrip({
                                     disabled={!ready || !!status?.atStart}
                                     onClick={() => controls()?.step(-1)}
                                 >
-                                    <CaretLeft size={22} weight="bold" />
+                                    <CaretLeft size={22} />
                                 </StripButton>
                                 <span
                                     className="min-w-24 px-1 text-center text-caption font-semibold tabular-nums"
@@ -443,7 +443,7 @@ const EmbedStrip = memo(function EmbedStrip({
                                     disabled={!ready || !!status?.atEnd}
                                     onClick={() => controls()?.step(1)}
                                 >
-                                    <CaretRight size={22} weight="bold" />
+                                    <CaretRight size={22} />
                                 </StripButton>
                             </>
                         )}
@@ -514,7 +514,7 @@ const EmbedStrip = memo(function EmbedStrip({
                     <BookmarkSimple size={22} />
                 </StripButton>
                 <StripButton label={t('strip.remove')} onClick={() => onRemove(id)}>
-                    <X size={20} weight="bold" />
+                    <X size={20} />
                 </StripButton>
             </div>
         </div>

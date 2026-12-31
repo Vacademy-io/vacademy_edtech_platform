@@ -19,7 +19,8 @@
         },
         "sessionsAhead": {
             "label": "Алдағы сессиялар",
-            "hint": "Келесі 7 күн"
+            "hint": "Келесі 7 күн",
+            "today": "Бүгін: {{today}}"
         },
         "averageRating": {
             "label": "Орташа рейтинг",
@@ -32,6 +33,11 @@
         "requests": {
             "label": "Күтіп тұрған сұраулар",
             "detail": "Шешіміңізді күтуде"
+        },
+        "held": {
+            "label": "Өткен сессиялар",
+            "attendance": "Қатысу {{rate}}%",
+            "allTime": "Басынан бері"
         }
     },
     "outcomes": {
@@ -121,5 +127,10 @@
         "rating": "★ {{rating}}",
         "detail_one": "{{count}} баға · {{students}} {{learners}}",
         "detail_other": "{{count}} баға · {{students}} {{learners}}"
+    },
+    "none": {
+        "title": "Әзірге тәлімгер жоқ",
+        "text": "Тәлімгер қосып, оған бірнеше адам ({{learners}}) бекітіңіз. Сессиялары, бағалары мен сұраулары осында көрінеді.",
+        "action": "Тәлімгерлерге өту"
     }
 }

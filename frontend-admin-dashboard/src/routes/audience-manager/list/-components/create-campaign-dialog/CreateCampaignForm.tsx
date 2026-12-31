@@ -1191,8 +1191,8 @@ export const CreateCampaignForm: React.FC<CreateCampaignFormProps> = ({
             >
                 {/* Campaign Name */}
                 <div>
-                    <label className="block text-sm font-semibold text-neutral-700">
-                        {t('campaignName.label')} <span className="text-red-500">*</span>
+                    <label className="block text-body font-medium text-neutral-800">
+                        {t('campaignName.label')}<span className="ms-0.5 text-danger-600">*</span>
                     </label>
                     <input
                         type="text"
@@ -1213,8 +1213,8 @@ export const CreateCampaignForm: React.FC<CreateCampaignFormProps> = ({
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <label className="block text-sm font-semibold text-neutral-700">
-                            {t('campaignType.label', { term })}{' '}
-                            <span className="text-red-500">*</span>
+                            {t('campaignType.label', { term })}
+                            <span className="ms-0.5 text-danger-600">*</span>
                         </label>
                         <div className="mt-2">
                             <CampaignTypeDropdown
@@ -1231,7 +1231,7 @@ export const CreateCampaignForm: React.FC<CreateCampaignFormProps> = ({
                     </div>
                     {/* CampaignObjective */}
                     <div>
-                        <label className="block text-sm font-semibold text-neutral-700">
+                        <label className="block text-body font-medium text-neutral-800">
                             {t('campaignObjective.label')}
                             {/* <span className="text-red-500">*</span> */}
                         </label>
@@ -1270,7 +1270,7 @@ export const CreateCampaignForm: React.FC<CreateCampaignFormProps> = ({
 
                 {/* Description */}
                 <div>
-                    <label className="block text-sm font-semibold text-neutral-700">
+                    <label className="block text-body font-medium text-neutral-800">
                         {t('description.label')}
                     </label>
                     <textarea
@@ -1292,7 +1292,7 @@ export const CreateCampaignForm: React.FC<CreateCampaignFormProps> = ({
                     {/* Start Date */}
                     <div>
                         <label className="block text-sm font-semibold text-neutral-700">
-                            {t('startDate.label')} <span className="text-red-500">*</span>
+                            {t('startDate.label')}<span className="ms-0.5 text-danger-600">*</span>
                         </label>
                         <Controller
                             name="start_date_local"
@@ -1355,7 +1355,7 @@ export const CreateCampaignForm: React.FC<CreateCampaignFormProps> = ({
                     {/* End Date */}
                     <div>
                         <label className="block text-sm font-semibold text-neutral-700">
-                            {t('endDate.label')} <span className="text-red-500">*</span>
+                            {t('endDate.label')}<span className="ms-0.5 text-danger-600">*</span>
                         </label>
                         <Controller
                             name="end_date_local"
@@ -1447,7 +1447,7 @@ export const CreateCampaignForm: React.FC<CreateCampaignFormProps> = ({
                                         className="inline-flex items-center justify-center text-neutral-400 transition-colors hover:text-neutral-600 focus:outline-none"
                                         aria-label={t('status.infoAriaLabel')}
                                     >
-                                        <Info className="size-4" weight="bold" />
+                                        <Info className="size-4" />
                                     </button>
                                 </TooltipTrigger>
                                 <TooltipContent className="max-w-xs bg-neutral-800 text-xs text-white">
@@ -1502,7 +1502,7 @@ export const CreateCampaignForm: React.FC<CreateCampaignFormProps> = ({
                                         className="inline-flex items-center justify-center text-neutral-400 transition-colors hover:text-neutral-600 focus:outline-none"
                                         aria-label={t('teamNotifications.infoAriaLabel')}
                                     >
-                                        <Info className="size-4" weight="bold" />
+                                        <Info className="size-4" />
                                     </button>
                                 </TooltipTrigger>
                                 <TooltipContent className="max-w-xs bg-neutral-800 text-xs text-white">
@@ -1542,7 +1542,7 @@ export const CreateCampaignForm: React.FC<CreateCampaignFormProps> = ({
                                 </Tooltip>
                             </TooltipProvider>
                         </div>
-                        <Switch
+                        <Switch aria-label={t('shareAnalytics.label')}
                             checked={watch('send_respondent_email')}
                             onCheckedChange={(checked: boolean) =>
                                 setValue('send_respondent_email', checked)
@@ -1565,7 +1565,7 @@ export const CreateCampaignForm: React.FC<CreateCampaignFormProps> = ({
                                         className="inline-flex items-center justify-center text-neutral-400 transition-colors hover:text-neutral-600 focus:outline-none"
                                         aria-label={t('initialLeadScore.infoAriaLabel')}
                                     >
-                                        <Info className="size-4" weight="bold" />
+                                        <Info className="size-4" />
                                     </button>
                                 </TooltipTrigger>
                                 <TooltipContent className="max-w-xs bg-neutral-800 text-xs text-white">

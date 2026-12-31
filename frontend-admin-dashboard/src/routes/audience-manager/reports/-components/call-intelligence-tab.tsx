@@ -8,7 +8,6 @@
  */
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Sparkle, Star, ChartBar, Smiley, PhoneCall } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { cn } from '@/lib/utils';
@@ -18,18 +17,11 @@ import {
     fetchTeamCallIntelligence,
     type CallIntelligenceAnalyticsDto,
 } from '@/components/shared/leads/services/call-intelligence';
-import {
-    BreakdownBar,
-    BreakdownCard,
-    EmptyHint,
-    KpiCard,
-    ReportErrorState,
-    ReportSection,
-    ReportTabSkeleton,
-    avatarPalette,
-    fmtNumber,
-    type ReportTabProps,
-} from './report-shared';
+import { BreakdownBar, BreakdownCard, EmptyHint, ReportErrorState, ReportSection, ReportTabSkeleton, fmtNumber, type ReportTabProps } from './report-shared';
+import { Stat, StatStrip, type StatTone } from '@/components/design-system/stat-strip';
+import { Initials } from '@/components/design-system/initials';
+import type { MeterTone } from '@/components/design-system/meter';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const toMillis = (d: string, endOfDay = false): number | undefined => {
     const t = new Date(endOfDay ? `${d}T23:59:59` : d).getTime();
@@ -37,8 +29,8 @@ const toMillis = (d: string, endOfDay = false): number | undefined => {
 };
 
 const fmtRating = (n?: number | null) => (n == null ? '—' : `${n.toFixed(1)}/10`);
-const ratingTone = (n?: number | null): 'success' | 'warning' | 'danger' | 'default' => {
-    if (n == null) return 'default';
+const ratingTone = (n?: number | null): StatTone => {
+    if (n == null) return 'neutral';
     if (n >= 7) return 'success';
     if (n >= 4) return 'warning';
     return 'danger';
@@ -59,7 +51,7 @@ function buildStatusLabel(t: TFunction): Record<string, string> {
 }
 
 /**
- * Sentiment enum → display label. Kept separate from SENTIMENT_COLOR (CSS-only,
+ * Sentiment enum → display label. Kept separate from SENTIMENT_TONE (colour only,
  * never user-facing) so that map never needs a translator.
  */
 function buildSentimentLabel(t: TFunction): Record<string, string> {
@@ -70,21 +62,14 @@ function buildSentimentLabel(t: TFunction): Record<string, string> {
     };
 }
 
-const SENTIMENT_COLOR: Record<string, string> = {
-    POSITIVE: 'bg-green-600',
-    NEUTRAL: 'bg-neutral-400',
-    NEGATIVE: 'bg-red-500',
+const SENTIMENT_TONE: Record<string, MeterTone> = {
+    POSITIVE: 'success',
+    NEUTRAL: 'neutral',
+    NEGATIVE: 'danger',
 };
 
 /** Fallback for a sentiment key this dashboard doesn't have a translation for yet. */
 const cap = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
-const initials = (name: string) =>
-    name
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((p) => p[0]?.toUpperCase())
-        .join('') || '?';
 
 export default function CallIntelligenceTab({
     instituteId,
@@ -146,39 +131,31 @@ export default function CallIntelligenceTab({
     return (
         <div className="flex flex-col gap-4">
             {/* KPI strip */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <KpiCard
-                    label={t('kpi.callsAnalyzed.label')}
-                    value={fmtNumber(data.totalAnalyzed)}
-                    icon={<Sparkle size={18} weight="fill" />}
-                    tone="primary"
-                />
-                <KpiCard
+            <StatStrip>
+                <Stat label={t('kpi.callsAnalyzed.label')} value={fmtNumber(data.totalAnalyzed)} />
+                <Stat
                     label={t('kpi.avgCallerRating.label')}
                     value={fmtRating(data.avgCallerSelfGoalRating)}
-                    sub={t('kpi.avgCallerRating.sub')}
-                    icon={<Star size={18} weight="fill" />}
+                    hint={t('kpi.avgCallerRating.sub')}
                     tone={ratingTone(data.avgCallerSelfGoalRating)}
                 />
-                <KpiCard
+                <Stat
                     label={t('kpi.avgOutcomeRating.label')}
                     value={fmtRating(data.avgCallOutputRating)}
-                    sub={t('kpi.avgOutcomeRating.sub')}
-                    icon={<PhoneCall size={18} weight="fill" />}
+                    hint={t('kpi.avgOutcomeRating.sub')}
                     tone={ratingTone(data.avgCallOutputRating)}
                 />
-                <KpiCard
+                <Stat
                     label={t('kpi.positiveSentiment.label')}
                     value={positivePct == null ? '—' : `${positivePct}%`}
-                    sub={t('kpi.positiveSentiment.sub', { positive, count: sentimentTotal })}
-                    icon={<Smiley size={18} weight="fill" />}
-                    tone={positivePct != null && positivePct >= 50 ? 'success' : 'default'}
+                    hint={t('kpi.positiveSentiment.sub', { positive, count: sentimentTotal })}
+                    tone={positivePct != null && positivePct >= 50 ? 'success' : 'neutral'}
                 />
-            </div>
+            </StatStrip>
 
             {/* Distributions */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <BreakdownCard title={t('breakdown.callOutcomesTitle')} icon={<ChartBar size={16} />}>
+                <BreakdownCard title={t('breakdown.callOutcomesTitle')}>
                     {Object.entries(data.statusDistribution ?? {}).length === 0 ? (
                         <EmptyHint />
                     ) : (
@@ -195,7 +172,7 @@ export default function CallIntelligenceTab({
                     )}
                 </BreakdownCard>
 
-                <BreakdownCard title={t('breakdown.leadSentimentTitle')} icon={<Smiley size={16} />}>
+                <BreakdownCard title={t('breakdown.leadSentimentTitle')}>
                     {Object.entries(data.sentimentDistribution ?? {}).length === 0 ? (
                         <EmptyHint />
                     ) : (
@@ -207,7 +184,7 @@ export default function CallIntelligenceTab({
                                     label={sentimentLabel[k] ?? cap(k)}
                                     count={v}
                                     total={sentimentTotal}
-                                    colorClass={SENTIMENT_COLOR[k] ?? 'bg-primary-500'}
+                                    tone={SENTIMENT_TONE[k]}
                                 />
                             ))
                     )}
@@ -215,74 +192,64 @@ export default function CallIntelligenceTab({
             </div>
 
             {/* Team leaderboard */}
-            <ReportSection title={t('section.teamCallQualityTitle')} icon={<ChartBar size={16} />}>
+            <ReportSection title={t('section.teamCallQualityTitle')}>
                 {perCounsellor.length === 0 ? (
                     <EmptyHint message={t('emptyHint.noPerCounsellorData')} />
                 ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
-                            <thead>
-                                <tr className="border-b border-neutral-200 text-xs font-semibold uppercase tracking-wide text-neutral-600 whitespace-nowrap">
-                                    <th className="py-2 text-start">{t('table.counsellor')}</th>
-                                    <th className="py-2 text-end">{t('table.calls')}</th>
-                                    <th className="py-2 text-end">{t('table.avgCaller')}</th>
-                                    <th className="py-2 text-end">{t('table.avgOutcome')}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
+                    <Table flush>
+                            <TableHeader>
+                                <TableRow className="whitespace-nowrap">
+                                    <TableHead>{t('table.counsellor')}</TableHead>
+                                    <TableHead className="text-end">{t('table.calls')}</TableHead>
+                                    <TableHead className="text-end">{t('table.avgCaller')}</TableHead>
+                                    <TableHead className="text-end">{t('table.avgOutcome')}</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {perCounsellor.map((c) => {
                                     const name =
                                         nameById.get(c.counsellorUserId) ?? c.counsellorUserId;
                                     return (
-                                        <tr
+                                        <TableRow
                                             key={c.counsellorUserId}
-                                            className="border-b border-neutral-100 last:border-0"
                                         >
-                                            <td className="py-2">
+                                            <TableCell>
                                                 <div className="flex items-center gap-2">
-                                                    <span
-                                                        className={cn(
-                                                            'flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
-                                                            avatarPalette(name)
-                                                        )}
-                                                    >
-                                                        {initials(name)}
-                                                    </span>
+                                                    <Initials name={name} className="size-7" />
                                                     <span className="truncate text-neutral-800">
                                                         {name}
                                                     </span>
                                                 </div>
-                                            </td>
-                                            <td className="py-2 text-right text-neutral-700">
+                                            </TableCell>
+                                            <TableCell className="text-end">
                                                 {c.totalAnalyzed}
-                                            </td>
-                                            <td
+                                            </TableCell>
+                                            <TableCell
                                                 className={cn(
-                                                    'py-2 text-right font-medium',
+                                                    'text-end font-medium',
                                                     ratingTone(c.avgCallerSelfGoalRating) ===
                                                         'success'
-                                                        ? 'text-green-700'
+                                                        ? 'text-success-700'
                                                         : ratingTone(c.avgCallerSelfGoalRating) ===
                                                             'warning'
-                                                          ? 'text-amber-700'
+                                                          ? 'text-warning-700'
                                                           : ratingTone(
                                                                   c.avgCallerSelfGoalRating
                                                               ) === 'danger'
-                                                            ? 'text-red-600'
+                                                            ? 'text-danger-600'
                                                             : 'text-neutral-500'
                                                 )}
                                             >
                                                 {fmtRating(c.avgCallerSelfGoalRating)}
-                                            </td>
-                                            <td className="py-2 text-right text-neutral-700">
+                                            </TableCell>
+                                            <TableCell className="text-end">
                                                 {fmtRating(c.avgCallOutputRating)}
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     );
                                 })}
-                            </tbody>
-                        </table>
-                    </div>
+                            </TableBody>
+                        </Table>
                 )}
             </ReportSection>
         </div>

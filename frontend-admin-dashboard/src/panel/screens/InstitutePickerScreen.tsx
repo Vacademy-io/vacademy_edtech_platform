@@ -49,7 +49,7 @@ function InstituteCard({
             type="button"
             onClick={() => onSelect(institute.id)}
             className={cn(
-                'flex min-h-40 w-full items-center space-x-6 rounded-lg border bg-card p-6 text-left shadow-sm transition-colors',
+                'flex min-h-40 w-full items-center space-x-6 rounded-lg border bg-card p-6 text-left transition-colors',
                 'focus:outline-none focus:ring-2 focus:ring-primary-300 active:border-primary-500 active:bg-primary-50',
                 current ? 'border-primary-500' : 'border-border'
             )}

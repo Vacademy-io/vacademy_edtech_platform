@@ -11,8 +11,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Copy, Check, Key } from '@phosphor-icons/react';
+import { Copy, Check } from '@phosphor-icons/react';
 import { GenerateKeyResponse } from '../-services/api-keys';
+import { actionName } from '@/lib/action-names';
 
 interface CreateKeyDialogProps {
     open: boolean;
@@ -59,8 +60,7 @@ export function CreateKeyDialog({
         <Dialog open={open} onOpenChange={handleClose}>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <Key className="h-5 w-5" />
+                    <DialogTitle>
                         {generatedKey ? t('title.generated') : t('title.create')}
                     </DialogTitle>
                     <DialogDescription>
@@ -117,7 +117,7 @@ export function CreateKeyDialog({
                                     <code className="flex-1 text-sm bg-muted px-3 py-2 rounded font-mono break-all">
                                         {generatedKey.key}
                                     </code>
-                                    <Button
+                                    <Button title={actionName('copy')}
                                         variant="outline"
                                         size="icon"
                                         onClick={copyToClipboard}

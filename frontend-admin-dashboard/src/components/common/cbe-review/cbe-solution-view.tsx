@@ -21,7 +21,7 @@ export function CbeSchemeTable({ lines }: { lines: CbeMarkingLine[] }) {
         return <p className="text-body italic text-neutral-500">{t('solution.noScheme')}</p>;
     }
     return (
-        <div className="w-full overflow-x-auto rounded-md border border-neutral-200">
+        <div className="w-full overflow-x-auto rounded-xl border border-neutral-200">
             <Table>
                 <TableHeader>
                     <TableRow>
@@ -69,7 +69,7 @@ export function CbeSolutionView({ config, defaultOpen = false, className }: Prop
 
     return (
         <Collapsible open={open} onOpenChange={setOpen} className={cn('w-full', className)}>
-            <CollapsibleTrigger className="flex items-center gap-1 text-xs font-semibold uppercase text-neutral-500 hover:text-neutral-700">
+            <CollapsibleTrigger className="flex items-center gap-1 text-caption font-medium text-neutral-500 hover:text-neutral-700">
                 {open ? <CaretDown size={14} /> : <CaretRight size={14} />}
                 {t('solution.heading')}
             </CollapsibleTrigger>
@@ -79,7 +79,7 @@ export function CbeSolutionView({ config, defaultOpen = false, className }: Prop
                     const sol = part.solution;
                     return (
                         <section key={part.id} className="flex min-w-0 flex-col gap-2">
-                            <h5 className="text-body font-semibold text-neutral-700">
+                            <h5 className="text-body font-semibold text-neutral-900">
                                 {cbePartTabLabel(part)}
                             </h5>
                             {!sol ? (

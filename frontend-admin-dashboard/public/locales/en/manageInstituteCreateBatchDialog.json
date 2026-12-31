@@ -3,9 +3,9 @@
         "createBatch": "Create {{term}}"
     },
     "toast": {
-        "studyMaterialCopiedSuccess": "Study material copied successfully",
+        "studyMaterialCopiedSuccess": "Study material copied",
         "studyMaterialCopyFailed": "Failed to copy study material",
-        "batchCreatedSuccess": "Batch created successfully",
+        "batchCreatedSuccess": "Batch created",
         "batchCreateFailed": "Failed to create batch"
     },
     "button": {

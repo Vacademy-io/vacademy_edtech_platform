@@ -454,7 +454,7 @@ export function AiSessionSlideEditor({ slide, isEditable }: { slide: Slide; isEd
     return (
         <ActivityShell
             slideId={slide.id}
-            icon={<ChalkboardTeacher size={20} weight="duotone" aria-hidden />}
+            icon={<ChalkboardTeacher size={20} aria-hidden />}
             title={t('title')}
             json={json}
             userEdited={userEdited}
@@ -474,7 +474,7 @@ function withCurrent(choices: readonly number[], current: number): number[] {
 function Section({ title, children }: { title: string; children: ReactNode }) {
     return (
         <div className="space-y-3">
-            <h3 className="text-sm font-medium text-neutral-900">{title}</h3>
+            <h3 className="text-body font-semibold text-neutral-900">{title}</h3>
             {children}
         </div>
     );
@@ -504,7 +504,7 @@ function ChoiceCard({
             className={cn(
                 'flex items-start gap-3 rounded-lg border p-3 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300 disabled:cursor-not-allowed disabled:opacity-70',
                 selected
-                    ? 'border-primary-500 bg-primary-50'
+                    ? 'border-primary-300 bg-primary-50'
                     : 'border-neutral-200 bg-white hover:bg-neutral-50'
             )}
         >

@@ -37,6 +37,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useBulkContentUploadingStore } from '../use-bulk-content-uploading-store';
 import { CsvUploadHelp } from './csv-upload-help';
 import { CsvDirectUpload } from './csv-direct-upload';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface UploadStepProps {
     onZipSelected: (file: File) => void;
@@ -143,8 +144,7 @@ export const UploadStep = ({ onZipSelected, onManifestCsvSelected }: UploadStepP
     }));
 
     const renderOptions = () => (
-        <div className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-white p-4">
-            <h4 className="text-subtitle font-semibold text-neutral-700">Options</h4>
+        <SectionCard title="Options" bodyClassName="flex flex-col gap-4">
             <label className="flex items-center justify-between gap-4">
                 <span className="flex flex-col">
                     <span className="text-subtitle text-neutral-700">Publish immediately</span>
@@ -188,7 +188,7 @@ export const UploadStep = ({ onZipSelected, onManifestCsvSelected }: UploadStepP
                     onCheckedChange={(checked) => setOptions({ createMissing: checked })}
                 />
             </label>
-        </div>
+        </SectionCard>
     );
 
     return (
@@ -215,7 +215,7 @@ export const UploadStep = ({ onZipSelected, onManifestCsvSelected }: UploadStepP
                     <div
                         {...getRootProps()}
                         className={cn(
-                            'flex cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed px-6 py-10 transition-colors',
+                            'flex cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-6 py-10 transition-colors',
                             isDragActive
                                 ? 'border-primary-500 bg-primary-50'
                                 : 'border-neutral-300 bg-white hover:border-primary-300'
@@ -248,10 +248,7 @@ export const UploadStep = ({ onZipSelected, onManifestCsvSelected }: UploadStepP
                         {mode === 'csv' ? (
                             <CsvUploadHelp />
                         ) : (
-                            <div className="rounded-lg border border-neutral-200 bg-white p-4">
-                                <h4 className="text-subtitle font-semibold text-neutral-700">
-                                    Expected zip layout
-                                </h4>
+                            <SectionCard title="Expected zip layout">
                                 <pre className="mt-2 overflow-x-auto rounded-md bg-neutral-50 p-3 font-mono text-caption text-neutral-600">
                                     {layoutLines.join('\n')}
                                 </pre>
@@ -357,11 +354,11 @@ export const UploadStep = ({ onZipSelected, onManifestCsvSelected }: UploadStepP
                                             : 'Building template…'
                                         : 'Download sample zip'}
                                 </MyButton>
-                                <p className="mt-1 text-caption text-neutral-400">
+                                <p className="mt-1 text-caption text-neutral-500">
                                     Folders named after your existing structure — just drop files in
                                     and upload it back.
                                 </p>
-                            </div>
+                            </SectionCard>
                         )}
 
                         {renderOptions()}

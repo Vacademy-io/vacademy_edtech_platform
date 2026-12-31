@@ -1,5 +1,4 @@
 import { TabsContent } from '@/components/ui/tabs';
-import { EmptyScheduleTest } from '@/svgs';
 import { MyPagination } from '@/components/design-system/pagination';
 import { ScheduleTestListsProps } from '@/types/assessments/schedule-test-list';
 import ScheduleTestDetails from './ScheduleTestDetails';
@@ -11,6 +10,7 @@ import { filterBySource } from '../-utils.ts/assessment-source';
 import { useAssessmentFolderLinks } from '@/services/assessment-folders';
 import { useAssessmentFolderUi } from './folders/assessment-folder-context';
 import { DraggableAssessment } from './folders/DraggableAssessment';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 const ScheduleTestLists: React.FC<ScheduleTestListsProps> = ({
     tab,
@@ -19,6 +19,7 @@ const ScheduleTestLists: React.FC<ScheduleTestListsProps> = ({
     selectedTab,
     handleRefetchData,
     sourceFilter = [],
+    emptyAction,
 }) => {
     const { t } = useTranslation('assessmentScheduleTestMainComponent');
     // Resolved once for the whole page rather than per card: the institute list is
@@ -46,14 +47,11 @@ const ScheduleTestLists: React.FC<ScheduleTestListsProps> = ({
     return (
         <TabsContent key={tab.value} value={tab.value}>
             {tab.data.content.length === 0 ? (
-                <div className="flex h-screen flex-col items-center justify-center">
-                    <EmptyScheduleTest />
-                    <span className="text-neutral-600">{tab.message}</span>
-                </div>
+                <EmptyState title={tab.message} action={emptyAction} />
             ) : (
                 <div className="flex flex-col gap-4 pt-2">
                     {visibleContent.length === 0 && (
-                        <div className="rounded-xl border-2 border-dashed border-neutral-200 bg-neutral-50/50 py-8 text-center text-sm text-neutral-500">
+                        <div className="px-4 py-8 text-center text-body text-neutral-600">
                             {t('filters.source.emptyOnPage')}
                         </div>
                     )}

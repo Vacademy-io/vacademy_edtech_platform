@@ -210,7 +210,7 @@ function SentenceRow({
                             }
                         }}
                         disabled={disabled}
-                        className="w-full resize-none rounded-md border bg-background px-2 py-1 text-sm leading-relaxed outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20"
+                        className="w-full resize-none rounded-md border bg-background px-2 py-1 text-sm leading-relaxed outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-400/20"
                         rows={1}
                     />
                 ) : (
@@ -331,13 +331,11 @@ export function ScriptReview({
 
     return (
         <div className="mx-auto w-full max-w-3xl px-2 py-4 sm:px-4">
-            <div className="rounded-xl border bg-white shadow-sm dark:bg-card">
+            <div className="rounded-xl border bg-white dark:bg-card">
                 {/* Header */}
                 <div className="flex items-center justify-between gap-3 border-b px-5 py-4">
                     <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-violet-100 dark:bg-violet-900/30">
-                            <FileText className="size-5 text-violet-600" />
-                        </div>
+                        <FileText className="size-5 shrink-0 text-neutral-500" />
                         <div className="min-w-0">
                             <h2 className="text-base font-semibold text-foreground">
                                 {resolvedTitle}
@@ -419,7 +417,7 @@ export function ScriptReview({
                 {view === 'timeline' ? (
                     <div className="max-h-[60vh] overflow-y-auto px-3 py-3" /* design-lint-ignore: viewport-relative scroll panel (not a dialog), no named token matches 60vh */>
                         {sentences.length === 0 ? (
-                            <div className="rounded-md border border-dashed py-10 text-center text-sm text-muted-foreground">
+                            <div className="py-10 text-center text-sm text-muted-foreground">
                                 <Trans
                                     t={t}
                                     i18nKey="timeline.empty"
@@ -469,7 +467,7 @@ export function ScriptReview({
                     <Button
                         onClick={onResume}
                         disabled={isResuming || !script.trim()}
-                        className="gap-2 bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-700 hover:to-indigo-700"
+                        className="gap-2 bg-primary-500 hover:bg-primary-solid-hover text-primary-foreground"
                     >
                         <Play className="size-4" />
                         {isResuming ? t('resuming') : resolvedCtaLabel}

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Coins, FilePdf, ListChecks, Sparkle, Spinner, WarningCircle } from '@phosphor-icons/react';
+import { Coins, FilePdf, Spinner, WarningCircle } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
@@ -47,6 +48,7 @@ import {
     buildAppendReorderPayload,
     getNextSlideOrder,
 } from '../-helper/slide-naming-utils';
+import { SectionCard } from '@/components/design-system/section-card';
 
 // In-slide "create assessment" form — the assessment analog of a manual-upload
 // assignment. The admin writes a task description (and embeds the question PDF)
@@ -535,20 +537,12 @@ const AssessmentCreateForm = () => {
     })();
 
     return (
-        <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 rounded-lg border border-neutral-200 bg-white p-6 shadow-sm">
-            <div className="flex items-start gap-3">
-                <div className="rounded-md bg-rose-50 p-2 text-rose-500">
-                    <ListChecks className="size-5" />
-                </div>
-                <div className="flex flex-col">
-                    <h3 className="text-base font-semibold text-neutral-900">
-                        {t('header.heading')}
-                    </h3>
-                    <p className="text-sm text-neutral-500">
-                        {t('header.description')}
-                    </p>
-                </div>
-            </div>
+        <SectionCard
+            title={t('header.heading')}
+            description={t('header.description')}
+            className="mx-auto w-full max-w-2xl"
+            bodyClassName="flex flex-col gap-5"
+        >
 
             <MyInput
                 inputType="text"
@@ -646,20 +640,18 @@ const AssessmentCreateForm = () => {
             <div
                 className={cn(
                     'flex flex-col gap-3 rounded-lg border p-4',
-                    aiCheck ? 'border-primary-200 bg-primary-50/40' : 'border-neutral-200 bg-white'
+                    aiCheck ? 'border-primary-300 bg-primary-50' : 'border-neutral-200 bg-white'
                 )}
             >
                 <div className="flex items-start gap-3">
-                    <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                        <Sparkle className="size-4" weight="bold" />
-                    </div>
+                    <AiMark className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                     <div className="flex flex-1 flex-col gap-0.5">
                         <span className="text-sm font-semibold text-neutral-800">
                             {t('aiCheck.title')}
                         </span>
                         <span className="text-xs text-neutral-500">{t('aiCheck.description')}</span>
                     </div>
-                    <Switch
+                    <Switch aria-label={t('aiCheck.title')}
                         checked={aiCheck}
                         disabled={pdfAttachments.length === 0 || isCreating}
                         onCheckedChange={(checked) => {
@@ -713,7 +705,7 @@ const AssessmentCreateForm = () => {
                 {aiCheck && estimateData && (
                     <div className="flex flex-col gap-1 text-xs text-neutral-700">
                         <p className="flex items-center gap-2 font-medium">
-                            <Coins className="size-4 text-primary-500" weight="bold" />
+                            <Coins className="size-4 text-primary-500" />
                             {t('aiCheck.estimateLine', {
                                 credits: estimateData.estimate.estimated_credits,
                                 count: estimateData.pages,
@@ -741,7 +733,7 @@ const AssessmentCreateForm = () => {
                     <span className="text-sm font-semibold text-neutral-800">
                         {t('form.liveDateRangeHeading')}
                     </span>
-                    <Switch
+                    <Switch aria-label={t('form.liveDateRangeHeading')}
                         checked={hasDateRange}
                         onCheckedChange={(checked) => {
                             setHasDateRange(checked);
@@ -833,7 +825,7 @@ const AssessmentCreateForm = () => {
                 </MyButton>
             </div>
 
-        </div>
+        </SectionCard>
     );
 };
 

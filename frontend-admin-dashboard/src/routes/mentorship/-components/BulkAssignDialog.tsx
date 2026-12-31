@@ -169,7 +169,7 @@ export function BulkAssignDialog({
                         )}
                     </div>
                     {selectableMentors.length === 0 ? (
-                        <span className="text-caption text-neutral-400">
+                        <span className="text-caption text-neutral-500">
                             {mentors.length === 0
                                 ? t('noMentorsYet')
                                 : t('everyMentorAtLimit')}
@@ -187,14 +187,14 @@ export function BulkAssignDialog({
                                         className={cn(
                                             'flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-body',
                                             sel
-                                                ? 'border-primary-400 bg-primary-50 text-primary-600'
+                                                ? 'border-primary-300 bg-primary-50 text-primary-700'
                                                 : 'border-neutral-200 text-neutral-600 hover:bg-neutral-50'
                                         )}
                                     >
                                         {sel && <Check size={14} weight="bold" />}
                                         <span>{mentorName(m, t)}</span>
                                         {seatsLeft(m) !== null && (
-                                            <span className="text-caption text-neutral-400">
+                                            <span className="text-caption text-neutral-500">
                                                 {t('seatsFree', { count: seatsLeft(m) ?? 0 })}
                                             </span>
                                         )}
@@ -204,7 +204,7 @@ export function BulkAssignDialog({
                         </div>
                     )}
                     {fullMentors.length > 0 && (
-                        <span className="text-caption text-neutral-400">
+                        <span className="text-caption text-neutral-500">
                             {t('fullMentorsWarning', {
                                 count: fullMentors.length,
                                 names: fullMentors.map((m) => mentorName(m, t)).join(', '),

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Robot, WarningCircle } from '@phosphor-icons/react';
+import { WarningCircle } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { toast } from 'sonner';
 import { Trans, useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -32,6 +33,7 @@ import {
 } from '@/components/shared/leads/services/start-ai-campaign';
 import { CampaignProgressDialog } from './campaign-progress-dialog';
 import { buildTimezoneOptions } from '@/routes/study-library/live-session/schedule/-constants/options';
+import { formatDateTime, formatTime } from '@/lib/formatters';
 
 interface CallAllWithAiButtonProps {
     /**
@@ -133,12 +135,7 @@ export function CallAllWithAiButton({
     // Same moment on the admin's own clock, shown only when the zones differ.
     const browserEquivalent =
         scheduledLabel && !sameOffsetNow(timeZone, browserTimeZone)
-            ? new Date(zonedWallClockToEpoch(scheduleAt, timeZone)).toLocaleString(undefined, {
-                  day: 'numeric',
-                  month: 'short',
-                  hour: 'numeric',
-                  minute: '2-digit',
-              })
+            ? formatDateTime(zonedWallClockToEpoch(scheduleAt, timeZone), { year: undefined })
             : null;
     // Outside calling hours? Calling hours are always the institute's (in its AI
     // calling timezone), whichever zone the time was picked in. Mirrors the
@@ -338,18 +335,16 @@ export function CallAllWithAiButton({
                     disable={selectedCount === 0 || !instituteId}
                     onClick={() => setOpen(true)}
                 >
-                    <Robot className="me-1 size-4" />
+                    <AiMark className="size-4" />
                     {t('button.selectionLabel')}
                 </MyButton>
             ) : (
                 <Button
                     variant="outline"
-                    size="sm"
-                    className="h-10"
                     disabled={!totalElements || !instituteId}
                     onClick={() => setOpen(true)}
                 >
-                    <Robot className="me-1.5 size-4" />
+                    <AiMark className="size-4" />
                     {t('button.label')}
                 </Button>
             )}
@@ -359,8 +354,7 @@ export function CallAllWithAiButton({
             {runId && activeRun.data && !activeRun.data.runFinished && activeRun.data.total > 0 && (
                 <Button
                     variant="ghost"
-                    size="sm"
-                    className={selectionMode ? 'h-8' : 'h-10'}
+                    className={selectionMode ? 'h-8' : 'h-9'}
                     onClick={() =>
                         setProgress({
                             runId,
@@ -371,7 +365,7 @@ export function CallAllWithAiButton({
                         })
                     }
                 >
-                    <Robot className="mr-1.5 size-4 animate-pulse text-primary-500" />
+                    <AiMark className="size-4 animate-pulse text-neutral-500" />
                     {t('button.viewProgress', {
                         defaultValue: 'View AI call progress',
                     })}
@@ -543,7 +537,7 @@ export function CallAllWithAiButton({
                                 <div className="space-y-1.5">
                                     <Label>{t('body.parallel.label')}</Label>
                                     <Select value={parallel} onValueChange={setParallel}>
-                                        <SelectTrigger>
+                                        <SelectTrigger aria-label={t('body.parallel.label')}>
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -747,11 +741,7 @@ function shiftEndAfter(epoch: number, shifts: AiCallingShift[], timeZone: string
 function formatWallClockTime(value: string): string {
     const f = parseWallClock(value);
     if (!f) return value;
-    return new Date(Date.UTC(2000, 0, 1, f[3], f[4])).toLocaleTimeString(undefined, {
-        timeZone: 'UTC',
-        hour: 'numeric',
-        minute: '2-digit',
-    });
+    return formatTime(Date.UTC(2000, 0, 1, f[3], f[4]), { timeZone: 'UTC' });
 }
 
 /** "9:00 AM–9:00 PM, 10:00 PM–11:30 PM" for the warning. */
@@ -759,10 +749,7 @@ function formatShifts(shifts: AiCallingShift[]): string {
     const fmt = (hhmm: string) => {
         const m = shiftMinutes(hhmm);
         if (m === null) return hhmm;
-        return new Date(Date.UTC(2000, 0, 1, Math.floor(m / 60), m % 60)).toLocaleTimeString(
-            undefined,
-            { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' }
-        );
+        return formatTime(Date.UTC(2000, 0, 1, Math.floor(m / 60), m % 60), { timeZone: 'UTC' });
     };
     return shifts
         .filter((s) => shiftMinutes(s.start) !== null && shiftMinutes(s.end) !== null)
@@ -789,13 +776,7 @@ function validateSchedule(value: string, timeZone: string, t: TFunction): string
 function formatWallClock(value: string): string {
     const f = parseWallClock(value);
     if (!f) return value;
-    return new Date(Date.UTC(f[0], f[1] - 1, f[2], f[3], f[4])).toLocaleString(undefined, {
-        timeZone: 'UTC',
-        day: 'numeric',
-        month: 'short',
-        hour: 'numeric',
-        minute: '2-digit',
-    });
+    return formatDateTime(Date.UTC(f[0], f[1] - 1, f[2], f[3], f[4]), { timeZone: 'UTC', year: undefined });
 }
 
 function errMsg(err: unknown, t: TFunction): string {

@@ -43,8 +43,8 @@
     },
     "addSectionButton": "Add Section",
     "toasts": {
-        "updateSuccess": "Step 2 data has been updated successfully!",
-        "saveSuccess": "Step 2 data has been saved successfully!"
+        "updateSuccess": "Step 2 saved",
+        "saveSuccess": "Step 2 saved"
     },
     "errors": {
         "saveFailed": "Failed to save questions."

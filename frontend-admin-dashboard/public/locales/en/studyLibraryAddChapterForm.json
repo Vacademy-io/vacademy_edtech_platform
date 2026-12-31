@@ -5,13 +5,13 @@
     },
     "toast": {
         "invalidImageFile": "Please select a valid image file",
-        "thumbnailUploadSuccess": "Thumbnail uploaded successfully",
+        "thumbnailUploadSuccess": "Thumbnail uploaded",
         "thumbnailUploadFailed": "Failed to upload thumbnail",
         "selectPackageRequired": "Please select at least one package for visibility",
         "packageSessionNotFound": "Package session not found",
-        "chapterAddSuccess": "Chapter added successfully",
+        "chapterAddSuccess": "Chapter added",
         "noChapterToUpdate": "No chapter to update",
-        "chapterUpdateSuccess": "Chapter updated successfully",
+        "chapterUpdateSuccess": "Chapter updated",
         "chapterActionFailedCreate": "Failed to create chapter. Please try again.",
         "chapterActionFailedEdit": "Failed to edit chapter. Please try again."
     },

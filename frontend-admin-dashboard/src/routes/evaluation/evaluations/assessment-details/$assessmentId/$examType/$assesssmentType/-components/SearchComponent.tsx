@@ -1,6 +1,5 @@
-import { Input } from '@/components/ui/input';
-import { MagnifyingGlass, XCircle } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface AssessmentDetailsSearchComponentProps {
     onSearch: (searchValue: string) => void;
@@ -25,22 +24,12 @@ export const AssessmentDetailsSearchComponent = ({
     };
 
     return (
-        <div className="relative">
-            <MagnifyingGlass className="absolute left-2 top-1/2 -translate-y-1/2 cursor-pointer text-neutral-600" />
-            <Input
-                type="text"
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                onKeyDown={handleSearch}
-                placeholder={placeholderText ? placeholderText : t('searchByName')}
-                className="pl-8 pr-12"
-            />
-            {searchText && (
-                <XCircle
-                    className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer text-neutral-600"
-                    onClick={clearSearch}
-                />
-            )}
-        </div>
+        <SearchField
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            onKeyDown={handleSearch}
+            placeholder={placeholderText ? placeholderText : t('searchByName')}
+            onClear={clearSearch}
+        />
     );
 };

@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
-import { ArrowSquareOut, BellRinging, Info, Megaphone, Sparkle } from '@phosphor-icons/react';
+import { ArrowSquareOut, BellRinging, Info, Megaphone } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
@@ -64,7 +65,7 @@ export const ComingSoonButton: React.FC<ComingSoonButtonProps> = ({
                 onClick={() => setOpen(true)}
                 className={enabled ? 'border-primary-500 text-primary-500' : undefined}
             >
-                <Sparkle size={16} weight={enabled ? 'fill' : 'regular'} />
+                <AiMark size={16} weight={enabled ? 'fill' : 'regular'} />
                 {enabled ? t('buttonOn') : t('buttonOff')}
             </MyButton>
             {open && (
@@ -269,7 +270,7 @@ const ComingSoonDialog: React.FC<ComingSoonDialogProps> = ({
                                     htmlFor="course-coming-soon"
                                     className="flex items-center gap-2"
                                 >
-                                    <Sparkle className="size-4 text-primary-500" />
+                                    <AiMark className="size-4 text-neutral-500" />
                                     {t('switchLabel')}
                                 </Label>
                                 <p className="text-caption text-neutral-500">{t('switchHelp')}</p>

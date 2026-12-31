@@ -92,7 +92,7 @@ export function FilteredDataList() {
     if (isLoading) return <DashboardLoader />;
     return (
         <>
-            <div className="mx-10 mb-4 grid grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {questionPaperList?.map((entity) => renderDataCard(entity))}
             </div>
             <MyPagination

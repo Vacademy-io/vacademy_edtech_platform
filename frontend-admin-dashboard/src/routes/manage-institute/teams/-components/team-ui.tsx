@@ -3,13 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Check, Clock, SignIn } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { mapRoleToCustomName } from '@/utils/roleUtils';
-import {
-    avatarToneOf,
-    initialsOf,
-    roleTone,
-    type RoleTone,
-    type TeamRoleOption,
-} from '../-utils/team-helpers';
+import { roleTone, type RoleTone, type TeamRoleOption } from '../-utils/team-helpers';
+import { INITIALS_LOOK, initialsOf } from '@/components/design-system/initials';
 
 const ROLE_CHIP_TONES: Record<RoleTone, string> = {
     primary: 'bg-primary-50 text-primary-600 ring-primary-200',
@@ -22,11 +17,11 @@ const ROLE_CHIP_TONES: Record<RoleTone, string> = {
 
 /** Tinted icon tile used by role cards and summary cards. */
 export const TONE_TILE: Record<RoleTone, string> = {
-    primary: 'bg-primary-50 text-primary-600',
-    info: 'bg-info-50 text-info-600',
+    primary: 'bg-primary-50 text-primary-700',
+    info: 'bg-info-50 text-info-700',
     success: 'bg-success-50 text-success-700',
     warning: 'bg-warning-50 text-warning-700',
-    neutral: 'bg-neutral-100 text-neutral-600',
+    neutral: 'bg-neutral-100 text-neutral-700',
     custom: 'bg-neutral-100 text-neutral-700',
 };
 
@@ -57,13 +52,6 @@ export function RoleChip({ name, option }: { name: string; option?: TeamRoleOpti
     );
 }
 
-const AVATAR_TONES = {
-    primary: 'bg-primary-100 text-primary-600',
-    info: 'bg-info-50 text-info-600',
-    success: 'bg-success-50 text-success-700',
-    warning: 'bg-warning-50 text-warning-700',
-} as const;
-
 export function MemberAvatar({
     name,
     photoUrl,
@@ -89,7 +77,7 @@ export function MemberAvatar({
                 boxClass,
                 dashed
                     ? 'border border-dashed border-neutral-300 bg-white text-neutral-500'
-                    : AVATAR_TONES[avatarToneOf(name)],
+                    : INITIALS_LOOK,
                 muted && 'opacity-60 grayscale'
             )}`}
         >
@@ -152,7 +140,7 @@ export function CheckMark({ checked, round = false }: { checked: boolean; round?
                 'flex size-4 shrink-0 items-center justify-center border transition-colors',
                 round ? 'rounded-full' : 'rounded-sm',
                 checked
-                    ? 'border-primary-500 bg-primary-500 text-white'
+                    ? 'border-primary-500 bg-primary-500 text-primary-foreground'
                     : 'border-neutral-300 bg-white'
             )}
         >
@@ -186,7 +174,7 @@ export function FormStep({
                 {done ? <Check size={14} weight="bold" /> : index}
             </div>
             <div className="min-w-0 flex-1">
-                <h3 className="text-subtitle font-semibold text-neutral-900">{title}</h3>
+                <h3 className="text-title text-neutral-900">{title}</h3>
                 <p className="mb-4 text-caption text-neutral-500">{description}</p>
                 {children}
             </div>

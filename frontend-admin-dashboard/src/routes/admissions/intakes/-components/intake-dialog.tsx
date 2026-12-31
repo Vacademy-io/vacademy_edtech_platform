@@ -178,7 +178,7 @@ export function IntakeDialog({
         >
             <div className="grid gap-5 p-6 sm:grid-cols-2">
                 <div className="flex flex-col gap-2">
-                    <Label className="text-body font-medium text-neutral-700">{sessionTerm}</Label>
+                    <Label>{sessionTerm}</Label>
                     <SearchableSelect
                         options={[
                             {
@@ -193,9 +193,7 @@ export function IntakeDialog({
                     />
                 </div>
                 <div className="flex flex-col gap-2">
-                    <Label htmlFor="intake-name" className="text-body font-medium text-neutral-700">
-                        {t('form.name')}
-                    </Label>
+                    <Label htmlFor="intake-name">{t('form.name')}</Label>
                     <Input
                         id="intake-name"
                         value={form.name}
@@ -205,12 +203,7 @@ export function IntakeDialog({
                     />
                 </div>
                 <div className="flex flex-col gap-2">
-                    <Label
-                        htmlFor="intake-opens"
-                        className="text-body font-medium text-neutral-700"
-                    >
-                        {t('form.opens')}
-                    </Label>
+                    <Label htmlFor="intake-opens">{t('form.opens')}</Label>
                     <Input
                         id="intake-opens"
                         type="date"
@@ -219,12 +212,7 @@ export function IntakeDialog({
                     />
                 </div>
                 <div className="flex flex-col gap-2">
-                    <Label
-                        htmlFor="intake-closes"
-                        className="text-body font-medium text-neutral-700"
-                    >
-                        {t('form.closes')}
-                    </Label>
+                    <Label htmlFor="intake-closes">{t('form.closes')}</Label>
                     <Input
                         id="intake-closes"
                         type="date"
@@ -237,9 +225,7 @@ export function IntakeDialog({
                 </div>
                 {options.sub_org_ids.length > 0 && (
                     <div className="flex flex-col gap-2 sm:col-span-2">
-                        <Label className="text-body font-medium text-neutral-700">
-                            {audienceListTerm('sub_org_ids')}
-                        </Label>
+                        <Label>{audienceListTerm('sub_org_ids')}</Label>
                         <SearchableSelect
                             options={[
                                 { value: NONE, label: t('form.everywhere') },
@@ -329,9 +315,7 @@ export function IntakeDialog({
                 {((flows.data?.length ?? 0) > 0 || applications.flow_id) && (
                     <div className="flex flex-col gap-4 rounded-lg border border-neutral-200 p-4 sm:col-span-2">
                         <div className="flex flex-col gap-2">
-                            <Label className="text-body font-medium text-neutral-700">
-                                {t('applications.flow')}
-                            </Label>
+                            <Label>{t('applications.flow')}</Label>
                             <SearchableSelect
                                 options={[
                                     { value: NONE, label: t('applications.off') },

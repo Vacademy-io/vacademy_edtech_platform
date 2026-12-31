@@ -64,12 +64,6 @@ const DOT_CLASS: Record<Tone, string> = {
     idle: 'bg-white/40',
 };
 
-const RAIL_TEXT: Record<Tone, string> = {
-    good: 'text-white/70',
-    warn: 'text-amber-300',
-    idle: 'text-white/40',
-};
-
 /** Renders a measurement, or an honest dash when there is nothing to show. */
 function ms(value: number | null): string {
     return value === null ? '—' : `${Math.round(value)} ms`;
@@ -185,30 +179,21 @@ export function ConnectionStatusPill({ className }: { className?: string }) {
                     onClick={copyDiagnostics}
                     aria-label={ariaLabel}
                     className={cn(
-                        'relative flex w-14 flex-col items-center gap-0.5 rounded-xl px-1 py-2.5',
-                        'transition-all duration-200 hover:bg-white/10',
+                        'relative flex w-full flex-col items-center gap-1 rounded-lg px-1 py-2',
                         className
                     )}
                 >
                     <span className="relative z-10">
-                        <RailIcon
-                            size={22}
-                            className={cn('transition-colors duration-200', RAIL_TEXT[tone])}
-                        />
+                        <RailIcon size={22} />
                         {/* A colour cue that survives the label being read past. */}
                         <span
                             className={cn(
-                                'absolute -right-0.5 -top-0.5 size-2 rounded-full ring-2 ring-nav-surface',
+                                'absolute -end-0.5 -top-0.5 size-2 rounded-full ring-2 ring-nav-surface',
                                 DOT_CLASS[tone]
                             )}
                         />
                     </span>
-                    <span
-                        className={cn(
-                            'relative z-10 text-[10px] font-medium leading-tight transition-colors duration-200', // design-lint-ignore: label under a 22px icon in the 56px rail; the smallest token (2xs, 11px) wraps
-                            RAIL_TEXT[tone]
-                        )}
-                    >
+                    <span className="relative z-10 max-w-full truncate text-2xs font-medium leading-tight tracking-tight">
                         {label}
                     </span>
                 </button>

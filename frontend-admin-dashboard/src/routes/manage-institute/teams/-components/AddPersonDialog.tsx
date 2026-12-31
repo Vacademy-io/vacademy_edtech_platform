@@ -10,9 +10,10 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { MyButton } from '@/components/design-system/button';
-import { MagnifyingGlass, User } from '@phosphor-icons/react';
 import { addTeamMember } from '../-services/org-team-services';
 import { type InstituteUser } from '../-services/institute-users-service';
+import { Initials } from '@/components/design-system/initials';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface PersonInTeam {
     mappingId: string;
@@ -112,7 +113,7 @@ export function AddPersonDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-lg">
                 <DialogHeader>
-                    <DialogTitle className="text-h3">
+                    <DialogTitle>
                         {t('dialog.titleAddPersonTo', { teamName })}
                     </DialogTitle>
                     <p className="text-subtitle text-neutral-500">
@@ -122,19 +123,13 @@ export function AddPersonDialog({
 
                 {!picked ? (
                     <>
-                        <div className="relative">
-                            <MagnifyingGlass
-                                size={16}
-                                className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                            />
-                            <input
-                                autoFocus
-                                className="w-full rounded-md border border-neutral-300 py-2 pl-9 pr-3 text-body"
-                                placeholder={t('search.placeholder')}
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                            />
-                        </div>
+                        <SearchField
+                            fill
+                            autoFocus
+                            placeholder={t('search.placeholder')}
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                        />
                         <div className="max-h-72 overflow-auto rounded-md border border-neutral-200">
                             {filtered.length === 0 ? (
                                 <div className="p-6 text-center text-subtitle text-neutral-500">
@@ -151,7 +146,7 @@ export function AddPersonDialog({
                                                 onClick={() => setPicked(u)}
                                                 className="flex w-full items-center gap-3 border-b border-neutral-100 px-3 py-2.5 text-left hover:bg-neutral-50"
                                             >
-                                                <Avatar name={u.full_name} />
+                                                <Initials name={u.full_name} />
                                                 <div className="min-w-0 flex-1">
                                                     <div className="truncate text-body font-medium text-neutral-900">
                                                         {u.full_name || t('common.unnamed')}
@@ -170,7 +165,7 @@ export function AddPersonDialog({
                 ) : (
                     <div className="space-y-4">
                         <div className="flex items-center gap-3 rounded-md border border-neutral-200 bg-neutral-50 p-3">
-                            <Avatar name={picked.full_name} />
+                            <Initials name={picked.full_name} />
                             <div className="min-w-0 flex-1">
                                 <div className="truncate text-body font-medium text-neutral-900">
                                     {picked.full_name || t('common.unnamed')}
@@ -193,9 +188,9 @@ export function AddPersonDialog({
                         </div>
 
                         <div>
-                            <label className="mb-1 block text-caption font-medium text-neutral-700">
+                            <label className="mb-1 block text-caption font-medium text-neutral-600">
                                 {t('form.positionLabel')}{' '}
-                                <span className="text-neutral-400">
+                                <span className="text-neutral-500">
                                     {t('common.optionalSuffix')}
                                 </span>
                             </label>
@@ -212,9 +207,9 @@ export function AddPersonDialog({
                         </div>
 
                         <div>
-                            <label className="mb-1 block text-caption font-medium text-neutral-700">
+                            <label className="mb-1 block text-caption font-medium text-neutral-600">
                                 {t('form.reportsToLabel')}{' '}
-                                <span className="text-neutral-400">
+                                <span className="text-neutral-500">
                                     {t('common.optionalSuffix')}
                                 </span>
                             </label>
@@ -260,11 +255,3 @@ export function AddPersonDialog({
     );
 }
 
-function Avatar({ name }: { name: string }) {
-    const initial = (name || '?').trim().slice(0, 1).toUpperCase();
-    return (
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-100 text-h4 font-semibold text-primary-700">
-            {initial || <User size={16} />}
-        </div>
-    );
-}

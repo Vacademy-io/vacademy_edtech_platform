@@ -24,7 +24,8 @@
         "custom": "Свой период",
         "startDateLabel": "Дата начала",
         "endDateLabel": "Дата окончания",
-        "to": "до"
+        "to": "до",
+        "label": "Период"
     },
     "months": {
         "jan": "янв",

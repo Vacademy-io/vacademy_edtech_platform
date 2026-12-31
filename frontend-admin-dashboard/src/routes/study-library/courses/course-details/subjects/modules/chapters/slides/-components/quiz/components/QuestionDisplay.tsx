@@ -2,8 +2,10 @@ import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TransformedQuestion } from '../types';
-import { CaretDown, CaretUp } from '@phosphor-icons/react';
-import { isRichTextEmpty } from '@/lib/utils';
+import { CaretDown, CaretUp, PencilSimple, Trash } from '@phosphor-icons/react';
+import { cn, isRichTextEmpty } from '@/lib/utils';
+import { actionName } from '@/lib/action-names';
+import { codeToWords } from '@/lib/formatters';
 import { normaliseNumericTolerance } from '@/routes/assessment/question-papers/-utils/numeric-tolerance';
 import { useFormContext } from 'react-hook-form';
 import { isCbeQuestionType } from '@/routes/assessment/question-papers/-utils/cbe-question';
@@ -30,6 +32,7 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
     onDelete,
 }) => {
     const { t } = useTranslation('studyLibraryQuestionDisplay');
+    const { t: tKind } = useTranslation('assessmentSubmissionReview');
     // The quiz editor renders this inside its form; the CBE summary reads the question from it.
     const formContext = useFormContext();
     const isCbe = isCbeQuestionType(question.questionType);
@@ -38,41 +41,37 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
         const correctCount = options.filter((opt) => opt.isSelected).length;
         return (
             <div className="mt-3 space-y-2">
-                <div className="text-xs font-medium text-slate-600">{t('optionsLabel')}</div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="text-caption font-medium text-neutral-600">{t('optionsLabel')}</div>
+                <div role="list" className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
                     {options.map((option, optionIndex) => (
                         <div
                             key={optionIndex}
-                            className={`flex items-center gap-2 rounded-md p-2 text-xs ${
-                                option.isSelected
-                                    ? 'border border-green-200 bg-green-50'
-                                    : 'border border-slate-200 bg-slate-50'
-                            }`}
+                            role="listitem"
+                            className="flex items-start gap-2 py-1.5 text-body"
                         >
-                            <div
-                                className={`flex size-5 items-center justify-center rounded-full text-xs font-medium ${
-                                    option.isSelected
-                                        ? 'bg-green-500 text-white'
-                                        : 'bg-slate-300 text-slate-600'
-                                }`}
+                            <span
+                                className={cn(
+                                    'w-4 shrink-0 font-medium',
+                                    option.isSelected ? 'text-success-700' : 'text-neutral-500'
+                                )}
                             >
                                 {String.fromCharCode(65 + optionIndex)}
-                            </div>
+                            </span>
                             <div
-                                className="flex-1"
+                                className="min-w-0 flex-1 text-neutral-900"
                                 dangerouslySetInnerHTML={{
                                     __html: sanitizeContentHtml(option.name || ''),
                                 }}
                             />
                             {option.isSelected && (
-                                <div className="text-xs font-medium text-green-600">
-                                    ✓ {t('correct')}
-                                </div>
+                                <span className="shrink-0 text-caption font-medium text-success-700">
+                                    {t('correct')}
+                                </span>
                             )}
                         </div>
                     ))}
                 </div>
-                <div className="mt-2 text-xs text-slate-500">
+                <div className="text-caption text-neutral-600">
                     <span className="font-medium">
                         {t('correctAnswerLabel', { count: correctCount })}{' '}
                     </span>
@@ -95,11 +94,12 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
             answerText && answerText.trim() !== '' && answerText !== 'No answer provided';
         return (
             <div className="mt-3 space-y-2">
-                <div className="text-xs font-medium text-slate-600">{label}</div>
+                <div className="text-caption font-medium text-neutral-600">{label}</div>
                 <div
-                    className={`rounded-md border p-3 text-xs ${
-                        hasAnswer ? 'border-blue-200 bg-blue-50' : 'border-orange-200 bg-orange-50'
-                    }`}
+                    className={cn(
+                        'rounded-md border border-neutral-200 bg-neutral-50 p-3 text-body',
+                        hasAnswer ? 'text-neutral-900' : 'text-neutral-600'
+                    )}
                 >
                     <div
                         dangerouslySetInnerHTML={{
@@ -115,12 +115,12 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
         const tolerance = normaliseNumericTolerance(question.numericTolerance);
         return (
             <div className="mt-3 space-y-2">
-                <div className="text-xs font-medium text-slate-600">{t('correctAnswersLabel')}</div>
+                <div className="text-caption font-medium text-neutral-600">{t('correctAnswersLabel')}</div>
                 <div className="flex flex-wrap gap-2">
                     {validAnswers.map((answer, answerIndex) => (
                         <div
                             key={answerIndex}
-                            className="rounded-md border border-green-200 bg-green-50 px-3 py-1 text-xs font-medium text-green-700"
+                            className="rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700"
                         >
                             {answer}
                         </div>
@@ -140,12 +140,12 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
 
         return (
             <div className="mt-3 space-y-2">
-                <div className="text-xs font-medium text-slate-600">{t('correctAnswersLabel')}</div>
+                <div className="text-caption font-medium text-neutral-600">{t('correctAnswersLabel')}</div>
                 <div className="flex flex-wrap gap-2">
                     {validAnswers.map((answerIndex, index) => (
                         <div
                             key={index}
-                            className="rounded-md border border-green-200 bg-green-50 px-3 py-1 text-xs font-medium text-green-700"
+                            className="rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700"
                         >
                             {typeof answerIndex === 'number'
                                 ? t('optionWithIndex', {
@@ -165,8 +165,8 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
 
         return (
             <div className="mt-4 space-y-2">
-                <div className="text-xs font-medium text-slate-600">{t('explanationLabel')}</div>
-                <div className="rounded-md border border-purple-200 bg-purple-50 p-3 text-xs">
+                <div className="text-caption font-medium text-neutral-600">{t('explanationLabel')}</div>
+                <div className="rounded-md border border-neutral-200 bg-neutral-50 p-3 text-xs">
                     <div
                         className="text-slate-700"
                         dangerouslySetInnerHTML={{
@@ -223,72 +223,52 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
               : '';
 
     return (
-        <div className="relative flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
+        <div className="relative flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4">
             <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                    <div className="text-primary-700 flex size-8 items-center justify-center rounded-full bg-primary-100 text-sm font-semibold">
+                <div className="flex items-baseline gap-3">
+                    <div className="min-w-4 text-body font-semibold tabular-nums text-neutral-900">
                         {displayNumber}
                     </div>
                     {/* Inline label next to number */}
                     {question.questionType === 'CMCQS' ||
                     question.questionType === 'CMCQM' ||
                     question.questionType === 'CNUMERIC' ? (
-                        <span className="ml-2 text-xs font-bold uppercase tracking-wide text-blue-600">
+                        <span className="text-caption text-neutral-600">
                             {t('passageLabel')}
                         </span>
                     ) : (
-                        <span className="ml-2 text-xs font-bold uppercase tracking-wide text-slate-600">
+                        <span className="text-caption text-neutral-600">
                             {t('questionLabel')}
                         </span>
                     )}
                 </div>
 
                 <div className="flex items-center gap-2">
-                    <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600">
-                        {question.questionType}
+                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
+                        {tKind(`type.${question.questionType}`, {
+                            defaultValue: codeToWords(question.questionType),
+                        })}
                     </span>
                     {question.marks != null && (
-                        <span className="rounded-full bg-amber-100 px-2 py-1 text-xs font-medium text-amber-700">
+                        <span className="text-caption text-neutral-600">
                             {t('marksBadge', { count: question.marks })}
                         </span>
                     )}
                     <button
                         type="button"
-                        className="flex size-8 items-center justify-center rounded border border-slate-200 bg-white p-0 text-slate-600 hover:bg-slate-50"
+                        title={actionName('edit')}
+                        className="flex size-8 items-center justify-center rounded-md text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
                         onClick={() => onEdit(questionIndex)}
                     >
-                        <svg
-                            className="size-3.5"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                            />
-                        </svg>
+                        <PencilSimple className="size-4" />
                     </button>
                     <button
                         type="button"
-                        className="flex size-8 items-center justify-center rounded border border-slate-200 bg-white p-0 text-red-500 hover:bg-red-50 hover:text-red-600"
+                        title={actionName('delete')}
+                        className="flex size-8 items-center justify-center rounded-md text-neutral-600 hover:bg-danger-50 hover:text-danger-600"
                         onClick={() => onDelete(questionIndex)}
                     >
-                        <svg
-                            className="size-3.5"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                            />
-                        </svg>
+                        <Trash className="size-4" />
                     </button>
                 </div>
             </div>
@@ -296,7 +276,7 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
             {/* rich-text-content applies table/list/blockquote styling to read-only
                 rich-text HTML (questions, options, explanation, passage) so tables
                 render with borders here just like in the editor. */}
-            <div className="ml-11 rich-text-content">
+            <div className="rich-text-content ms-7">
                 {/* Show comprehension passage, question, and explanation for comprehension question types */}
                 {question.questionType === 'CMCQS' ||
                 question.questionType === 'CMCQM' ||
@@ -305,7 +285,7 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
                         {question.parentRichTextContent && (
                             <div className="mb-3">
                                 <div
-                                    className="text-sm text-blue-900"
+                                    className="text-sm text-neutral-700"
                                     style={{ whiteSpace: 'pre-line' }}
                                 >
                                     <div
@@ -316,7 +296,7 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
                                     {passageIsLong && (
                                         <button
                                             type="button"
-                                            className="ml-1 mt-1 flex items-center gap-1 text-xs text-blue-500 underline hover:text-blue-700 focus:outline-none"
+                                            className="ms-1 mt-1 flex items-center gap-1 text-xs text-primary-600 underline hover:text-primary-700 focus:outline-none"
                                             onClick={() => setShowFullPassage((prev) => !prev)}
                                         >
                                             {showFullPassage ? t('showLess') : t('showMore')}
@@ -331,11 +311,11 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
                             </div>
                         )}
                         {/* Add Question label above question card for comprehension types */}
-                        <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-600">
+                        <div className="mb-1 text-caption font-medium text-neutral-600">
                             {t('questionLabel')}
                         </div>
                         <div className="mb-3">
-                            <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-800 shadow-sm">
+                            <div className="text-body text-neutral-900">
                                 <div
                                     dangerouslySetInnerHTML={{
                                         __html: sanitizeContentHtml(question.questionName || ''),
@@ -355,7 +335,7 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
                 ) : (
                     <>
                         <div className="mb-3">
-                            <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-800 shadow-sm">
+                            <div className="text-body text-neutral-900">
                                 <div
                                     dangerouslySetInnerHTML={{
                                         __html: sanitizeContentHtml(question.questionName || t('untitledQuestion')),
@@ -388,7 +368,7 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
                     (!question.singleChoiceOptions ||
                         question.singleChoiceOptions.length === 0) && (
                         <div className="mt-3 space-y-2">
-                            <div className="text-xs text-orange-600">
+                            <div className="text-caption text-warning-700">
                                 <span className="font-medium">{t('noteLabel')} </span>
                                 {t('noOptionsFound', { type: question.questionType })}
                             </div>
@@ -404,7 +384,7 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
                     (!question.multipleChoiceOptions ||
                         question.multipleChoiceOptions.length === 0) && (
                         <div className="mt-3 space-y-2">
-                            <div className="text-xs text-orange-600">
+                            <div className="text-caption text-warning-700">
                                 <span className="font-medium">{t('noteLabel')} </span>
                                 {t('noOptionsFound', { type: question.questionType })}
                             </div>
@@ -419,7 +399,7 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
                 {question.questionType === 'TRUE_FALSE' &&
                     (!question.trueFalseOptions || question.trueFalseOptions.length === 0) && (
                         <div className="mt-3 space-y-2">
-                            <div className="text-xs text-orange-600">
+                            <div className="text-caption text-warning-700">
                                 <span className="font-medium">{t('noteLabel')} </span>
                                 {t('noTrueFalseOptionsFound')}
                             </div>

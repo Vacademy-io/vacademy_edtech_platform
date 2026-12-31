@@ -65,7 +65,9 @@ export const BatchPicker = ({
 
     return (
         <div className="mb-3 flex flex-col gap-1">
-            <Label className="text-xs text-neutral-500">{label ?? `Select ${batchTerm}`}</Label>
+            <Label className="text-caption text-neutral-600">
+                {label ?? `Select ${batchTerm}`}
+            </Label>
             <Select value={value} onValueChange={onChange}>
                 <SelectTrigger className="h-9 w-full text-sm">
                     <SelectValue />

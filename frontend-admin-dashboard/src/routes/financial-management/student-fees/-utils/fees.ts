@@ -4,6 +4,7 @@ import type { DisplaySettingsData } from '@/types/display-settings';
 import { withShown } from '@/lib/display-settings/menu-visibility';
 import type { StatusType } from '@/components/design-system/status-chips';
 import type { FeeLearner, FeeMoney, FeeStatus } from '../-services/student-fees';
+import { formatDate } from '@/lib/formatters';
 
 export const STATUS_CHIP: Record<FeeStatus, StatusType> = {
     OVERDUE: 'DANGER',
@@ -40,11 +41,7 @@ export const paidPercent = (paid: number, total: number): number =>
 export function formatDay(day?: string | null): string {
     const [y, m, d] = (day ?? '').split('-').map(Number);
     if (!y || !m || !d) return '';
-    return new Date(y, m - 1, d).toLocaleDateString(undefined, {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-    });
+    return formatDate(new Date(y, m - 1, d));
 }
 
 /**

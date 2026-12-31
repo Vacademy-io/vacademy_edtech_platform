@@ -64,7 +64,7 @@
         "pdfDownloaded": "تم تنزيل PDF"
     },
     "loaded": {
-        "backToActions": "← الرجوع إلى الإجراءات",
+        "backToActions": "الرجوع إلى الإجراءات",
         "generated": "أُنشئ {{timeAgo}}",
         "addToCourse": "إضافة إلى الدورة",
         "lectureNotes": "ملاحظات المحاضرة",

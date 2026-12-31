@@ -8,14 +8,12 @@ import {
     Envelope,
     Eye,
     HandPalm,
-    MagnifyingGlass,
     Microphone,
     WhatsappLogo,
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -44,6 +42,8 @@ import { EmptyChart } from './dashboard-charts';
 import { Avatar } from './dashboard-highlights';
 import { Stars } from './dashboard-kpis';
 import { instructorLabel } from './dashboard-tables';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { SearchField } from '@/components/design-system/search-field';
 
 type LearnerFilter = 'ALL' | LearnerAttendanceStatus;
 const FILTERS: LearnerFilter[] = ['ALL', 'PRESENT', 'BELOW_RULE', 'NOT_JOINED'];
@@ -51,7 +51,7 @@ const FILTERS: LearnerFilter[] = ['ALL', 'PRESENT', 'BELOW_RULE', 'NOT_JOINED'];
 const STATUS_PILL: Record<LearnerAttendanceStatus, string> = {
     PRESENT: 'bg-success-50 text-success-700',
     BELOW_RULE: 'bg-warning-50 text-warning-700',
-    NOT_JOINED: 'bg-neutral-100 text-neutral-600',
+    NOT_JOINED: 'bg-neutral-100 text-neutral-700',
 };
 
 const learnerName = (l: DashboardClassLearner, guestLabel: string) =>
@@ -104,17 +104,6 @@ function ActivenessChip({
             )}
             {detail && <span className="sr-only">{detail}</span>}
         </span>
-    );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-    return (
-        <div className="flex flex-col rounded-lg border border-neutral-200 bg-white px-3 py-2">
-            <span className="text-caption text-neutral-500">{label}</span>
-            <span className="text-subtitle font-semibold tabular-nums text-neutral-900">
-                {value}
-            </span>
-        </div>
     );
 }
 
@@ -325,9 +314,9 @@ export function ClassDetailSheet({
             <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-2xl">
                 {row && (
                     <>
-                        <div className="flex flex-col gap-4 border-b border-neutral-200 bg-gradient-to-br from-primary-50 via-white to-white p-5 pr-12">
+                        <div className="flex flex-col gap-4 border-b border-neutral-200 bg-card p-5 pe-12">
                             <div className="flex flex-col gap-1">
-                                <SheetTitle className="text-h3-semibold text-neutral-900">
+                                <SheetTitle>
                                     {row.title || t('table.untitled')}
                                 </SheetTitle>
                                 <SheetDescription className="text-body text-neutral-600">
@@ -358,15 +347,12 @@ export function ClassDetailSheet({
                                     </div>
                                 )}
                             </div>
-                            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                                <Stat
-                                    label={t('drilldown.joined')}
-                                    value={
+                            <StatStrip compact>
+                                <Stat label={t('drilldown.joined')} value={
                                         row.expected > 0
                                             ? `${formatCount(row.joined)} / ${formatCount(row.expected)}`
                                             : formatCount(row.joined)
-                                    }
-                                />
+                                    } />
                                 <Stat
                                     label={t('table.attendance')}
                                     value={formatRate(row.attendance_rate)}
@@ -375,15 +361,12 @@ export function ClassDetailSheet({
                                     label={t('table.avgTime')}
                                     value={formatDuration(row.avg_attended_minutes, units)}
                                 />
-                                <Stat
-                                    label={t('table.feedback')}
-                                    value={
+                                <Stat label={t('table.feedback')} value={
                                         row.avg_rating !== null
                                             ? `${formatRating(row.avg_rating)} ★`
                                             : EMPTY_VALUE
-                                    }
-                                />
-                            </div>
+                                    } />
+                            </StatStrip>
                             <div className="flex flex-wrap items-center gap-2">
                                 <MyButton
                                     type="button"
@@ -442,26 +425,19 @@ export function ClassDetailSheet({
                                             className="gap-1 text-caption"
                                         >
                                             {t(`drilldown.filters.${f}`)}
-                                            <span className="tabular-nums text-neutral-400">
+                                            <span className="tabular-nums text-neutral-500">
                                                 {counts[f]}
                                             </span>
                                         </TabsTrigger>
                                     ))}
                                 </TabsList>
                             </Tabs>
-                            <div className="relative">
-                                <MagnifyingGlass
-                                    size={16}
-                                    className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-neutral-400"
-                                />
-                                <MyInput
-                                    input={search}
-                                    inputPlaceholder={t('drilldown.search')}
-                                    onChangeFunction={(e) => setSearch(e.target.value)}
-                                    size="medium"
-                                    className="w-full pl-9"
-                                />
-                            </div>
+                            <SearchField
+                                fill
+                                value={search}
+                                placeholder={t('drilldown.search')}
+                                onChange={(e) => setSearch(e.target.value)}
+                            />
                         </div>
 
                         <div className="flex-1 overflow-y-auto px-5 py-3">
@@ -513,7 +489,7 @@ export function ClassDetailSheet({
                                                 </div>
                                                 <span
                                                     className={cn(
-                                                        'shrink-0 rounded-full px-2.5 py-1 text-caption font-semibold',
+                                                        'shrink-0 rounded-full px-2 py-0.5 text-caption font-medium',
                                                         STATUS_PILL[l.status]
                                                     )}
                                                 >

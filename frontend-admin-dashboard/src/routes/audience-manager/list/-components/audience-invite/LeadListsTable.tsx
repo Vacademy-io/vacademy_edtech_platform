@@ -12,11 +12,13 @@ import {
 import { useCrmDashboardBlocks } from '@/routes/dashboard/-services/use-crm-blocks';
 import type { CrmListStatsRow } from '@/routes/dashboard/-services/crm-dashboard';
 import type { ListScope } from '@/components/shared/intakes/list-scope';
+import { StatusPill, type StatusTone } from '@/components/design-system/status-chips';
+import { formatCount } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 import type { CampaignItem } from '../../-services/get-campaigns-list';
 import { LEAD_LIST_BLOCKS } from '../lead-list-blocks';
 import { AudienceCampaignCardMenuOptions } from './audience-campaign-card-menu-options';
-import { ListCourseChips, ListSessionChips } from './ListScopeChips';
+import { ListCourses, sessionText } from './ListScope';
 
 type NumberKey = 'leads' | 'new_today' | 'unassigned' | 'overdue' | 'converted';
 type SortKey = 'name' | NumberKey;
@@ -53,7 +55,8 @@ interface Props {
     pickedCourses: string[];
     sessionLabel: string;
     courseLabel: string;
-    statusLabel: (status: string | undefined) => { text: string; chip: string; dot: string };
+    typeLabel: (list: CampaignItem) => string;
+    statusLabel: (status: string | undefined) => { text: string; tone: StatusTone };
     onOpen: (list: CampaignItem) => void;
     onEdit: (list: CampaignItem) => void;
 }
@@ -67,6 +70,7 @@ export function LeadListsTable({
     pickedCourses,
     sessionLabel,
     courseLabel,
+    typeLabel,
     statusLabel,
     onOpen,
     onEdit,
@@ -90,7 +94,7 @@ export function LeadListsTable({
             s?.key !== key ? { key, desc: key !== 'name' } : s.desc === (key !== 'name') ? { key, desc: !s.desc } : null
         );
     const head = (key: SortKey, label: string, right = false) => (
-        <TableHead className={cn('whitespace-nowrap', right && 'text-right')}>
+        <TableHead className={cn('whitespace-nowrap', right && 'text-end')}>
             <button
                 type="button"
                 onClick={() => toggle(key)}
@@ -105,13 +109,13 @@ export function LeadListsTable({
             </button>
         </TableHead>
     );
-    const n = (v: number | undefined) => (v === undefined ? '—' : v.toLocaleString('en-IN'));
+    const n = (v: number | undefined) => (v === undefined ? '—' : formatCount(v));
 
     return (
-        <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
+        <div className="overflow-x-auto rounded-xl border border-neutral-200">
             <Table>
                 <TableHeader>
-                    <TableRow className="bg-neutral-50/60">
+                    <TableRow>
                         {head('name', t('table.list'))}
                         {showScope && <TableHead className="whitespace-nowrap">{sessionLabel}</TableHead>}
                         {showScope && <TableHead>{courseLabel}</TableHead>}
@@ -136,7 +140,7 @@ export function LeadListsTable({
                             <TableRow
                                 key={id}
                                 onClick={() => onOpen(list)}
-                                className="cursor-pointer hover:bg-primary-50/30"
+                                className="cursor-pointer"
                             >
                                 <TableCell className="min-w-44 max-w-64">
                                     <button
@@ -145,63 +149,55 @@ export function LeadListsTable({
                                             e.stopPropagation();
                                             onOpen(list);
                                         }}
-                                        className="block max-w-full truncate text-left font-medium text-neutral-900 hover:text-primary-700"
+                                        className="block max-w-full truncate text-start font-medium text-neutral-900 hover:text-primary-500 hover:underline"
                                         title={list.campaign_name}
                                     >
                                         {list.campaign_name}
                                     </button>
                                     {list.campaign_type && (
-                                        <span className="text-xs uppercase tracking-wide text-neutral-500">
-                                            {list.campaign_type}
+                                        <span className="text-caption text-neutral-600">
+                                            {typeLabel(list)}
                                         </span>
                                     )}
                                 </TableCell>
                                 {showScope && (
-                                    <TableCell>
-                                        <div className="flex flex-wrap gap-1">
-                                            <ListSessionChips scope={scope} />
-                                            {!scope?.sessions.length && (
-                                                <span className="text-neutral-400">—</span>
-                                            )}
-                                        </div>
+                                    <TableCell className="whitespace-nowrap">
+                                        {sessionText(scope) || '—'}
                                     </TableCell>
                                 )}
                                 {showScope && (
-                                    <TableCell className="min-w-56 max-w-80">
-                                        <div className="flex flex-wrap gap-1">
-                                            <ListCourseChips scope={scope} max={2} picked={pickedCourses} />
-                                            {!scope?.courses.length && !scope?.asks && (
-                                                <span className="text-neutral-400">—</span>
-                                            )}
-                                        </div>
+                                    <TableCell className="min-w-56 max-w-80 text-neutral-600">
+                                        {scope?.courses.length || scope?.asks ? (
+                                            <ListCourses
+                                                scope={scope}
+                                                max={2}
+                                                picked={pickedCourses}
+                                            />
+                                        ) : (
+                                            '—'
+                                        )}
                                     </TableCell>
                                 )}
-                                <TableCell className="text-right font-medium tabular-nums">{n(row?.leads)}</TableCell>
-                                <TableCell className="text-right tabular-nums">{n(row?.new_today)}</TableCell>
+                                <TableCell className="text-end font-medium tabular-nums">{n(row?.leads)}</TableCell>
+                                <TableCell className="text-end tabular-nums">{n(row?.new_today)}</TableCell>
                                 <TableCell
-                                    className={cn('text-right tabular-nums', row?.unassigned ? 'text-warning-700' : '')}
+                                    className={cn('text-end tabular-nums', row?.unassigned ? 'text-warning-700' : '')}
                                 >
                                     {n(row?.unassigned)}
                                 </TableCell>
                                 <TableCell
-                                    className={cn('text-right tabular-nums', row?.overdue ? 'text-danger-600' : '')}
+                                    className={cn('text-end tabular-nums', row?.overdue ? 'text-danger-600' : '')}
                                 >
                                     {n(row?.overdue)}
                                 </TableCell>
-                                <TableCell className="whitespace-nowrap text-right tabular-nums">
+                                <TableCell className="whitespace-nowrap text-end tabular-nums">
                                     {n(row?.converted)}
-                                    {rate !== null && <span className="ms-1.5 text-xs text-neutral-500">{rate}%</span>}
+                                    {rate !== null && <span className="ms-1.5 text-caption text-neutral-600">{rate}%</span>}
                                 </TableCell>
                                 <TableCell>
-                                    <span
-                                        className={cn(
-                                            'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium',
-                                            status.chip
-                                        )}
-                                    >
-                                        <span className={cn('size-1.5 rounded-full', status.dot)} />
+                                    <StatusPill tone={status.tone} className="whitespace-nowrap">
                                         {status.text}
-                                    </span>
+                                    </StatusPill>
                                 </TableCell>
                                 <TableCell onClick={(e) => e.stopPropagation()}>
                                     <AudienceCampaignCardMenuOptions campaign={list} onEdit={onEdit} />

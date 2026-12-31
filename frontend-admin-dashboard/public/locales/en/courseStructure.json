@@ -50,7 +50,7 @@
         "modeLinked": "Linked copy",
         "submit": "Copy",
         "busy": "Copying…",
-        "success": "Copied successfully",
+        "success": "Copied",
         "failed": "Copy failed",
         "partial": "Copied {{done}} of {{total}}. Retry the rest below.",
         "noChapters": "This module has no chapters to copy."

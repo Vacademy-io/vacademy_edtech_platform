@@ -10,14 +10,13 @@ import {
     DownloadSimple,
     Eye,
     MagnifyingGlass,
-    Sparkle,
     UserCircle,
     WarningCircle,
     X,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
-import { MyInput } from '@/components/design-system/input';
 import { StatusChip, type StatusType } from '@/components/design-system/status-chips';
 import {
     Select,
@@ -51,6 +50,11 @@ import { downloadCheckedCopies } from './download-checked-copies';
 import { Dialog } from '@/components/ui/dialog';
 import { AiAssessmentReportDialog } from '../AiAssessmentReportDialog';
 import { StudentAiReportDialog } from '../assessment-submissions-dropdown-individual/StudentAiReportDialog';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { formatDateTime } from '@/lib/formatters';
+import { SearchField } from '@/components/design-system/search-field';
 
 const ITEM_TONE: Record<CopyIntakeItemStatus, StatusType> = {
     PENDING: 'INFO',
@@ -89,12 +93,7 @@ const POLL_MS = 6000;
 
 /** "23 Oct, 12:43 pm" — short enough for a picker row and the summary line on a phone. */
 const shortWhen = (iso: string) =>
-    new Date(iso).toLocaleString(undefined, {
-        day: 'numeric',
-        month: 'short',
-        hour: 'numeric',
-        minute: '2-digit',
-    });
+    formatDateTime(iso, { year: undefined });
 
 /**
  * Where a bulk upload lives after "Start": one row per copy, what was read off
@@ -180,21 +179,14 @@ export const CopyIntakeBatchPanel = ({
     };
 
     return (
-        <section className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-5">
-            <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                    <h3 className="text-subtitle font-semibold text-neutral-800">
-                        {t('panel.title')}
-                    </h3>
-                    <p className="text-caption text-neutral-500">
-                        {t(
-                            batch?.source === 'CHECK_ONLY'
-                                ? 'panel.subtitleCheckOnly'
-                                : 'panel.subtitle'
-                        )}
-                    </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-1">
+        <SectionCard
+            title={t('panel.title')}
+            description={t(
+                batch?.source === 'CHECK_ONLY'
+                    ? 'panel.subtitleCheckOnly'
+                    : 'panel.subtitle'
+            )}
+            actions={<div className="flex shrink-0 items-center gap-1">
                     <MyButton
                         type="button"
                         buttonType="secondary"
@@ -216,8 +208,9 @@ export const CopyIntakeBatchPanel = ({
                     >
                         <X size={16} />
                     </MyButton>
-                </div>
-            </div>
+                </div>}
+            bodyClassName="flex flex-col gap-4"
+        >
 
             {/* One row per earlier check; a dropdown keeps a long history from eating the screen. */}
             {batches.length > 1 && (
@@ -277,19 +270,19 @@ export const CopyIntakeBatchPanel = ({
                     </ul>
 
                     <div className="hidden overflow-x-auto sm:block">
-                        <table className="w-full min-w-table-sm text-sm">
-                            <thead>
-                                <tr className="border-b border-neutral-200 text-left text-caption uppercase tracking-wide text-neutral-500">
-                                    <th className="py-2 pr-3">{t('table.file')}</th>
-                                    <th className="py-2 pr-3">{t('table.read')}</th>
+                        <Table className="min-w-table-sm">
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>{t('table.file')}</TableHead>
+                                    <TableHead>{t('table.read')}</TableHead>
                                     {batch.source !== 'CHECK_ONLY' && (
-                                        <th className="py-2 pr-3">{t('table.student')}</th>
+                                        <TableHead>{t('table.student')}</TableHead>
                                     )}
-                                    <th className="py-2 pr-3">{t('table.status')}</th>
-                                    <th className="py-2 text-right">{t('table.actions')}</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-neutral-100">
+                                    <TableHead>{t('table.status')}</TableHead>
+                                    <TableHead className="text-end">{t('table.actions')}</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {items.map((item) => (
                                     <ItemRow
                                         key={item.id}
@@ -304,12 +297,12 @@ export const CopyIntakeBatchPanel = ({
                                         onOpen={() => openResult(item)}
                                     />
                                 ))}
-                            </tbody>
-                        </table>
+                            </TableBody>
+                        </Table>
                     </div>
                 </>
             )}
-        </section>
+        </SectionCard>
     );
 };
 
@@ -399,25 +392,20 @@ const BatchSummary = ({
                     />
                 </div>
             )}
-            <div
-                className={cn(
-                    'grid divide-x divide-neutral-200 rounded-md border border-neutral-200 bg-neutral-50',
-                    checkOnly ? 'grid-cols-4' : 'grid-cols-5'
-                )}
-            >
+            <StatStrip columns={checkOnly ? 4 : 5} compact>
                 <Stat label={t('stats.total')} value={batch.total_items} />
-                <Stat label={t('stats.checked')} value={batch.evaluated} tone="text-success-600" />
+                <Stat label={t('stats.checked')} value={batch.evaluated} />
                 <Stat label={t('stats.inProgress')} value={batch.in_progress} />
                 {/* Nothing is matched in a check-only batch, so nothing waits for review. */}
                 {!checkOnly && (
                     <Stat
                         label={t('stats.needReview')}
                         value={batch.ambiguous + batch.unmatched}
-                        tone="text-warning-600"
+                        tone="warning"
                     />
                 )}
-                <Stat label={t('stats.failed')} value={batch.failed} tone="text-danger-600" />
-            </div>
+                <Stat label={t('stats.failed')} value={batch.failed} tone="danger" />
+            </StatStrip>
             {otherLanguage > 0 && (
                 <div className="rounded-md border border-warning-200 bg-warning-50 px-3 py-2 text-caption text-warning-700">
                     {t('stats.otherLanguage', { count: otherLanguage })}
@@ -461,7 +449,7 @@ const ClassReportButton = ({
                 className="w-full sm:w-auto"
                 onClick={() => setOpen(true)}
             >
-                <Sparkle size={14} />
+                <AiMark size={14} />
                 {t('actions.classReport')}
             </MyButton>
             <Dialog open={open} onOpenChange={setOpen}>
@@ -533,16 +521,6 @@ const DownloadCheckedCopiesButton = ({
     );
 };
 
-/** One cell of the stats strip; the colour only shows when there is something to count. */
-const Stat = ({ label, value, tone }: { label: string; value: number; tone?: string }) => (
-    <div className="flex min-w-0 flex-col items-center gap-0.5 px-1 py-2 text-center">
-        <div className={cn('text-lg font-semibold text-neutral-800', value > 0 && tone)}>
-            {value}
-        </div>
-        <div className="text-caption leading-tight text-neutral-500">{label}</div>
-    </div>
-);
-
 type ItemContext = {
     item: CopyIntakeItem;
     /** Batch built from the learners' own uploads: no header was read. */
@@ -590,7 +568,7 @@ const ReadCell = ({ item, submitted }: { item: CopyIntakeItem; submitted?: boole
     }
     if (!item.extracted_name) {
         return (
-            <span className="text-caption text-neutral-400">
+            <span className="text-caption text-neutral-500">
                 {item.status === 'PENDING' || item.status === 'IDENTIFYING'
                     ? t('table.reading')
                     : t('table.noName')}
@@ -826,7 +804,7 @@ const ItemActions = ({
                         scale="small"
                         onClick={() => setReportOpen(true)}
                     >
-                        <Sparkle size={14} />
+                        <AiMark size={14} />
                         {t('actions.aiReport')}
                     </MyButton>
                 )}
@@ -865,25 +843,25 @@ const ItemActions = ({
 const ItemRow = (ctx: ItemContext) => {
     const { item } = ctx;
     return (
-        <tr className={cn(needsTeacher(item) && 'bg-warning-50/40')}>
-            <td className="max-w-64 py-2 pr-3">
+        <TableRow className={cn(needsTeacher(item) && 'bg-warning-50')}>
+            <TableCell className="max-w-64">
                 <FileCell item={item} />
-            </td>
-            <td className="py-2 pr-3">
+            </TableCell>
+            <TableCell>
                 <ReadCell item={item} submitted={ctx.submitted} />
-            </td>
+            </TableCell>
             {!ctx.checkOnly && (
-                <td className="py-2 pr-3">
+                <TableCell>
                     <StudentCell item={item} />
-                </td>
+                </TableCell>
             )}
-            <td className="py-2 pr-3">
+            <TableCell>
                 <StatusCell item={item} />
-            </td>
-            <td className="py-2 text-right">
+            </TableCell>
+            <TableCell className="text-end">
                 <ItemActions {...ctx} className="flex-nowrap justify-end" />
-            </td>
-        </tr>
+            </TableCell>
+        </TableRow>
     );
 };
 
@@ -1103,7 +1081,7 @@ const StudentPicker = ({
                 </p>
                 {shortlist.length > 0 && (
                     <div>
-                        <div className="mb-1 text-caption font-semibold uppercase text-neutral-500">
+                        <div className="mb-1 text-caption font-medium text-neutral-500">
                             {t('picker.suggested')}
                         </div>
                         <ul className="rounded-md border border-neutral-200">
@@ -1114,16 +1092,15 @@ const StudentPicker = ({
                     </div>
                 )}
                 <div>
-                    <div className="mb-1 text-caption font-semibold uppercase text-neutral-500">
+                    <div className="mb-1 text-caption font-medium text-neutral-500">
                         {t('picker.all')}
                     </div>
-                    <MyInput
-                        inputType="text"
-                        inputPlaceholder={t('picker.search')}
-                        input={search}
-                        onChangeFunction={(e) => setSearch(e.target.value)}
-                        // MyInput caps itself at sm:w-60; only a same-breakpoint class lifts it.
-                        className="w-full text-body sm:w-full"
+                    <SearchField
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        onClear={() => setSearch('')}
+                        placeholder={t('picker.search')}
+                        fill
                     />
                     <div className="mt-2 max-h-list-md overflow-y-auto rounded-md border border-neutral-200">
                         {isLoading ? (

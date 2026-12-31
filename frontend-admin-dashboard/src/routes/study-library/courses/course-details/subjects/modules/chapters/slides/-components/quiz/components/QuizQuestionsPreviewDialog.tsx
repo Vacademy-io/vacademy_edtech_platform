@@ -6,6 +6,7 @@ import { X } from '@phosphor-icons/react';
 import { UploadQuestionPaperFormType } from '@/routes/assessment/question-papers/-components/QuestionPaperUpload';
 import QuestionDisplay from './QuestionDisplay';
 import { TransformedQuestion } from '../types';
+import { actionName } from '@/lib/action-names';
 
 type QuizQuestion = UploadQuestionPaperFormType['questions'][0];
 
@@ -86,11 +87,11 @@ const QuizQuestionsPreviewDialog = ({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="no-scrollbar !m-0 flex h-full !w-full !max-w-full flex-col !gap-0 overflow-y-auto !rounded-none !p-0">
                 {/* Header */}
-                <div className="flex items-center justify-between border-b border-neutral-200 bg-primary-50 px-6 py-4">
-                    <h1 className="font-semibold text-primary-500">
+                <div className="flex items-center justify-between border-b border-neutral-200 px-6 py-4">
+                    <h2 className="text-h3 text-neutral-900">
                         {t('previewQuestions', { count })}
-                    </h1>
-                    <button
+                    </h2>
+                    <button title={actionName('close')}
                         type="button"
                         className="text-neutral-500 hover:text-neutral-700"
                         onClick={() => onOpenChange(false)}

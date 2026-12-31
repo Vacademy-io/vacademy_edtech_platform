@@ -1,27 +1,12 @@
 {
-    "navHeading": "Asistente docente",
-    "greetingMorning": "Buenos días.",
-    "greetingMorningNamed": "Buenos días, {{name}}.",
-    "greetingAfternoon": "Buenas tardes.",
-    "greetingAfternoonNamed": "Buenas tardes, {{name}}.",
-    "greetingEvening": "Buenas noches.",
-    "greetingEveningNamed": "Buenas noches, {{name}}.",
+    "navHeading": "Herramientas de IA",
     "headerSubtitle": "Lleguemos a la herramienta adecuada en un par de clics.",
-    "step1Heading": "¿Qué lo trae por aquí hoy?",
-    "step1Subtitle": "Elija el objetivo general. Lo afinaremos en el siguiente paso.",
-    "ctaOpen": "Abrir",
-    "ctaContinue": "Continuar",
-    "back": "Atrás",
-    "step2HeadingFallback": "{{title}}: ¿cuál?",
-    "step2Subtitle": "Elija cómo desea comenzar. La siguiente pantalla pedirá los detalles.",
     "recentWorkHeading": "Su trabajo reciente",
     "viewAll": "Ver todo",
     "topicBasedQuestionsFallback": "Preguntas por tema",
     "categories": {
         "assessment": {
-            "title": "Crear una evaluación",
-            "subtitle": "Un examen, cuestionario o prueba, a partir de cualquier fuente que tenga.",
-            "step2Heading": "¿Cómo desea generar las preguntas?"
+            "title": "Crear una evaluación"
         },
         "lecture-plan": {
             "title": "Planificar una clase",
@@ -29,39 +14,44 @@
         },
         "lecture-review": {
             "title": "Revisar mi enseñanza",
-            "subtitle": "Reciba una revisión amable y específica de una clase grabada."
+            "subtitle": "Qué salió bien en una clase grabada y qué conviene cambiar."
         }
     },
     "subOptions": {
         "assessment": {
             "fromTopic": {
                 "title": "A partir de un tema",
-                "subtitle": "Escriba un tema y redactamos las preguntas."
+                "subtitle": "Escriba un tema y obtenga un primer conjunto de preguntas."
             },
             "fromDocument": {
-                "title": "A partir de un documento",
-                "subtitle": "PDF, Word o PowerPoint: preguntas nuevas sobre su contenido."
+                "title": "A partir de un archivo",
+                "subtitle": "Preguntas nuevas sobre el contenido de un archivo PDF, Word o PowerPoint."
             },
             "fromAudio": {
-                "title": "A partir de una grabación de audio",
-                "subtitle": "Suba una grabación: preguntas basadas en lo dicho."
+                "title": "A partir de una grabación",
+                "subtitle": "Preguntas sobre lo que se dijo en una clase o charla grabada."
             },
             "fromPhoto": {
-                "title": "A partir de una foto de un examen",
-                "subtitle": "Fotografíe un examen impreso y conviértalo en preguntas editables."
+                "title": "A partir de una foto",
+                "subtitle": "Fotografíe un examen impreso y obtenga preguntas que puede editar."
             },
             "fromExistingPaper": {
                 "title": "A partir de un examen existente",
-                "subtitle": "Digitalice un examen que ya tenga."
+                "subtitle": "Las preguntas de un examen que ya tiene, tal como están impresas."
             },
-            "fromQuestionBank": {
-                "title": "A partir de mi banco de preguntas",
-                "subtitle": "Ordenar automáticamente por tema o seleccionar preguntas específicas."
+            "pickQuestions": {
+                "title": "Elegir preguntas de un examen",
+                "subtitle": "Diga qué preguntas necesita y obtenga solo esas."
+            },
+            "sortQuestions": {
+                "title": "Ordenar las preguntas por tema",
+                "subtitle": "Las preguntas de un examen agrupadas por tema, listas para reutilizar."
             },
             "chatWithDocument": {
                 "title": "Chatear con un documento",
-                "subtitle": "Converse sobre un PDF: pida preguntas o resúmenes."
+                "subtitle": "Pida a un PDF un resumen, una explicación o preguntas."
             }
         }
-    }
+    },
+    "classesHeading": "Tus clases"
 }

@@ -1,17 +1,18 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ColumnDef } from '@tanstack/react-table';
-import { MagnifyingGlass, UsersThree, WarningCircle, X } from '@phosphor-icons/react';
+import { WarningCircle } from '@phosphor-icons/react';
 import { MyTable, type TableData } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
 import { MyButton } from '@/components/design-system/button';
 import { ChipToggleGroup } from '@/components/design-system/chips';
 import { StatusChip, type StatusType } from '@/components/design-system/status-chips';
-import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import type { LearnerClass, LearnerProgress } from '../../-types/types';
 import { formatDateTime, formatFraction, formatNumber, formatRelative } from '../../-utils/format';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
 
 /**
  * The plan overview's learner table: server-paged, searchable, most-at-risk first
@@ -206,7 +207,7 @@ export function LearnerTable({
                     const at = row.original.lastCompletedAt;
                     if (!at) {
                         return (
-                            <span className="text-neutral-400">{t('overview.table.never')}</span>
+                            <span className="text-neutral-500">{t('overview.table.never')}</span>
                         );
                     }
                     return (
@@ -239,10 +240,7 @@ export function LearnerTable({
         <section className="space-y-3" aria-labelledby="overview-learners-heading">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-wrap items-center gap-3">
-                    <h3
-                        id="overview-learners-heading"
-                        className="text-subtitle font-semibold text-neutral-900"
-                    >
+                    <h3 id="overview-learners-heading" className="text-title text-neutral-900">
                         {t('overview.table.title')}
                     </h3>
                     <ChipToggleGroup<LearnerFilter>
@@ -269,32 +267,16 @@ export function LearnerTable({
                         ]}
                     />
                 </div>
-                <div className="relative w-full sm:w-64">
-                    <MagnifyingGlass
-                        size={16}
-                        className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                        aria-hidden="true"
-                    />
-                    <Input
-                        type="search"
-                        value={search}
-                        onChange={(e) => onSearchChange(e.target.value)}
-                        placeholder={t('overview.table.search')}
-                        aria-label={t('overview.table.search')}
-                        disabled={enrolled === 0}
-                        className="pe-9 ps-9"
-                    />
-                    {search && (
-                        <button
-                            type="button"
-                            onClick={() => onSearchChange('')}
-                            aria-label={t('overview.table.clearSearch')}
-                            className="absolute end-2 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-                        >
-                            <X size={14} aria-hidden="true" />
-                        </button>
-                    )}
-                </div>
+                <SearchField
+                    type="search"
+                    value={search}
+                    onChange={(e) => onSearchChange(e.target.value)}
+                    placeholder={t('overview.table.search')}
+                    aria-label={t('overview.table.search')}
+                    disabled={enrolled === 0}
+                    onClear={() => onSearchChange('')}
+                    clearLabel={t('overview.table.clearSearch')}
+                />
             </div>
 
             {isError && (
@@ -367,12 +349,12 @@ function CountCell({
 }) {
     if (value == null) return <span className="text-neutral-400">–</span>;
     if (value <= 0) {
-        return <span className="tabular-nums text-neutral-400">{formatNumber(0, lang)}</span>;
+        return <span className="tabular-nums text-neutral-500">{formatNumber(0, lang)}</span>;
     }
     return (
         <span
             className={cn(
-                'inline-flex min-w-6 justify-center rounded-md px-1.5 py-0.5 text-caption font-semibold tabular-nums',
+                'inline-flex min-w-6 justify-center rounded-full px-2 py-0.5 text-caption font-medium tabular-nums',
                 tone === 'warning'
                     ? 'bg-warning-50 text-warning-700'
                     : 'bg-danger-50 text-danger-700'
@@ -413,19 +395,21 @@ function EmptyRows({
     }
 
     return (
-        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-neutral-300 px-4 py-10 text-center">
-            <UsersThree size={28} className="text-neutral-400" aria-hidden />
-            <p className="text-body text-neutral-600">{message}</p>
-            {action && (
-                <MyButton
-                    type="button"
-                    buttonType="secondary"
-                    scale="small"
-                    onClick={action.onClick}
-                >
-                    {action.label}
-                </MyButton>
-            )}
-        </div>
+        <EmptyState
+            compact
+            title={message}
+            action={
+                action && (
+                    <MyButton
+                        type="button"
+                        buttonType="secondary"
+                        scale="small"
+                        onClick={action.onClick}
+                    >
+                        {action.label}
+                    </MyButton>
+                )
+            }
+        />
     );
 }

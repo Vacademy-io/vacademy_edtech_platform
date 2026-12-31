@@ -9,6 +9,7 @@ import {
     AssessmentTypePicker,
     type AssessmentTypeKey,
 } from './assessment-list/-components/AssessmentTypePicker';
+import { PageHeader } from '@/components/design-system/page-header';
 
 // Route stub for TanStack Router - actual component loaded via index.lazy.tsx
 export const Route = createFileRoute('/assessment/')({});
@@ -42,7 +43,7 @@ function AssessmentPage() {
     };
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('pageHeading')}</h1>);
+        setNavHeading(t('pageHeading'));
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
     return (
@@ -51,9 +52,7 @@ function AssessmentPage() {
                 <title>{t('pageHeading')}</title>
                 <meta name="description" content={t('metaDescription')} />
             </Helmet>
-            <div className="pb-4 text-lg font-semibold sm:pb-6 sm:text-title">
-                {t('createAssessmentHeading')}
-            </div>
+            <PageHeader title={t('createAssessmentHeading')} className="mb-5" />
             <div className="max-w-4xl">
                 <AssessmentTypePicker onPick={handlePick} />
             </div>

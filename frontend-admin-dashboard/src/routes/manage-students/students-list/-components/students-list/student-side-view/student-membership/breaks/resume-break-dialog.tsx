@@ -209,7 +209,7 @@ export const ResumeBreakDialog = ({ onClose, brk, instituteId, today }: ResumeBr
                                                     className={cn(
                                                         'flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors',
                                                         field.value === mode
-                                                            ? 'border-primary-400 bg-primary-50'
+                                                            ? 'border-primary-300 bg-primary-50'
                                                             : 'border-neutral-200 hover:border-primary-200'
                                                     )}
                                                 >

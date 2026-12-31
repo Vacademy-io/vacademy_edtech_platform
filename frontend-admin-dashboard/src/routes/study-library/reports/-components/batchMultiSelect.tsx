@@ -112,7 +112,7 @@ export default function BatchMultiSelect({
             {!hideLabel && (
                 <label className="text-caption font-medium text-neutral-700">
                     {t('label', { term: batchTermPlural })}
-                    <span className="ms-1 text-danger-600">*</span>
+                    <span className="ms-0.5 text-danger-600">*</span>
                 </label>
             )}
             <MultiSelect

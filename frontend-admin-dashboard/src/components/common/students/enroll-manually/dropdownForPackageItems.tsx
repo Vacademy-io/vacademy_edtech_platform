@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CaretDown, CaretUp, CaretRight, MagnifyingGlass } from '@phosphor-icons/react';
+import { CaretDown, CaretUp, CaretRight, Plus } from '@phosphor-icons/react';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -14,7 +14,6 @@ import { myDropDownProps, DropdownItem, DropdownItemType } from './dropdownTypes
 import { AddCourseButton } from '@/components/common/study-library/add-course/add-course-button';
 import { AddSessionDialog } from '@/routes/manage-institute/sessions/-components/session-operations/add-session/add-session-dialog';
 import { MyButton } from '@/components/design-system/button';
-import { Plus } from 'lucide-react';
 import { CourseFormData } from '@/components/common/study-library/add-course/add-course-form';
 import { AddSessionDataType } from '@/routes/manage-institute/sessions/-components/session-operations/add-session/add-session-form';
 import { AddLevelData } from '@/routes/study-library/courses/course-details/-components/add-course-details-form';
@@ -25,6 +24,7 @@ import { toast } from 'sonner';
 import { AddCourseDetailsButton } from '@/routes/study-library/courses/course-details/-components/add-course-details-button';
 import { getTerminology } from '../../layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { SearchField } from '@/components/design-system/search-field';
 
 const isDropdownItem = (item: string | DropdownItem | DropdownItemType): item is DropdownItem => {
     return typeof item !== 'string' && 'label' in item;
@@ -204,10 +204,7 @@ export const MyDropdown = ({
                 {
                     onSuccess: () => {
                         toast.success(
-                            ` ${getTerminology(
-                                ContentTerms.Session,
-                                SystemTerms.Session
-                            )} added successfully`
+                            ` ${getTerminology(ContentTerms.Session, SystemTerms.Session)} added`
                         );
                         setIsAddSessionDialogOpen(false);
                     },
@@ -241,7 +238,7 @@ export const MyDropdown = ({
                 { requestData: requestData, packageId: pId || '', sessionId: sId || '' },
                 {
                     onSuccess: () => {
-                        toast.success('Level added successfully');
+                        toast.success('Level added');
                     },
                     onError: (error) => {
                         toast.error(error.message || 'Failed to add level');
@@ -338,7 +335,7 @@ export const MyDropdown = ({
                         }`}
                         disabled={disable}
                     >
-                        <div className={`truncate ${!currentValue ? 'text-neutral-400' : ''}`}>
+                        <div className={`truncate ${!currentValue ? 'text-neutral-500' : ''}`}>
                             {getDisplayText()}
                         </div>
                         <div className="ml-2 shrink-0">
@@ -355,21 +352,17 @@ export const MyDropdown = ({
                     >
                         {searchable && (
                             <div className="sticky top-0 z-10 -mt-2 mb-1 bg-white px-2 pb-2 pt-2">
-                                <div className="flex items-center gap-2 rounded-md border border-neutral-300 px-2 focus-within:border-primary-500">
-                                    <MagnifyingGlass className="size-4 shrink-0 text-neutral-400" />
-                                    <input
-                                        ref={searchInputRef}
-                                        type="text"
-                                        value={searchQuery}
-                                        onChange={(e) => setSearchQuery(e.target.value)}
-                                        // Stop Radix typeahead / arrow handling from stealing keystrokes
-                                        onKeyDown={(e) => {
-                                            if (e.key !== 'Escape') e.stopPropagation();
-                                        }}
-                                        placeholder="Search..."
-                                        className="h-8 w-full bg-transparent text-subtitle text-neutral-600 outline-none placeholder:text-neutral-400"
-                                    />
-                                </div>
+                                <SearchField
+                                    fill
+                                    size="sm"
+                                    ref={searchInputRef}
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    onKeyDown={(e) => {
+                                        if (e.key !== 'Escape') e.stopPropagation();
+                                    }}
+                                    placeholder="Search..."
+                                />
                             </div>
                         )}
                         {/* Add "Clear All Fields" option */}
@@ -385,7 +378,7 @@ export const MyDropdown = ({
                         )}
                         {visibleList.map((item) => renderMenuItem(item))}
                         {searchable && visibleList.length === 0 && (
-                            <div className="px-3 py-2 text-center text-subtitle text-neutral-400">
+                            <div className="px-3 py-2 text-center text-subtitle text-neutral-500">
                                 No results found
                             </div>
                         )}
@@ -404,7 +397,7 @@ export const MyDropdown = ({
                                                 scale="small"
                                                 className="w-full text-primary-500"
                                             >
-                                                <Plus className="mr-2" /> Create{' '}
+                                                <Plus size={24} /> Create{' '}
                                                 {getTerminology(
                                                     ContentTerms.Course,
                                                     SystemTerms.Course
@@ -428,7 +421,7 @@ export const MyDropdown = ({
                                                 scale="small"
                                                 className="w-full text-primary-500"
                                             >
-                                                <Plus className="mr-2" /> Create{' '}
+                                                <Plus size={24} /> Create{' '}
                                                 {getTerminology(
                                                     ContentTerms.Session,
                                                     SystemTerms.Session
@@ -469,6 +462,7 @@ export const MyDropdown = ({
                                                 >
                                                     <div className="flex items-center">
                                                         <Plus
+                                                            size={24}
                                                             className={`${
                                                                 disableAddLevelButton
                                                                     ? 'text-primary-300'

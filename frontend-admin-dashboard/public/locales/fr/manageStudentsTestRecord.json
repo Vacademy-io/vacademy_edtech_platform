@@ -15,7 +15,7 @@
         }
     },
     "hero": {
-        "eyebrow": "PERFORMANCE AUX TESTS",
+        "eyebrow": "Performance aux tests",
         "avgScore": "score moyen de {{score}}",
         "noAttempts": "Aucune tentative pour l'instant",
         "testsRecorded_one": "{{count}} test enregistré",

@@ -103,7 +103,7 @@
             "description": "Alignement horodaté au niveau des mots pour les sous-titres."
         },
         "html": {
-            "description": "✅ Point d'arrêt recommandé. Diapositives HTML synchronisées avec les horodatages audio."
+            "description": "Point d'arrêt recommandé. Diapositives HTML synchronisées avec les horodatages audio."
         },
         "render": {
             "description": "Rendu vidéo complet (lent, requis seulement pour le téléchargement/export)."

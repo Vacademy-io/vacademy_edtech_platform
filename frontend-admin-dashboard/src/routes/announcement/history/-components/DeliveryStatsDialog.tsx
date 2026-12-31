@@ -3,19 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { ColumnDef } from '@tanstack/react-table';
 import { toast } from 'sonner';
-import {
-    ChartBar,
-    CheckCircle,
-    DownloadSimple,
-    EnvelopeSimple,
-    Eye,
-    HourglassMedium,
-    PaperPlaneTilt,
-    UsersThree,
-    WarningCircle,
-    XCircle,
-    type Icon,
-} from '@phosphor-icons/react';
+import { ChartBar, DownloadSimple, EnvelopeSimple, UsersThree, type Icon } from '@phosphor-icons/react';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyTable } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
@@ -28,7 +16,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { ChartLegend, HorizontalBars } from '@/components/common/report-visuals/charts';
 import { REPORT_COLORS, useBrandColor } from '@/components/common/report-visuals/palette';
@@ -47,6 +34,8 @@ import {
     MessageStatusChip,
     NameAvatar,
 } from './primitives';
+import { Stat, StatStrip, StatStripSkeleton } from '@/components/design-system/stat-strip';
+import { SectionCard } from '@/components/design-system/section-card';
 
 type Section = 'overview' | 'email' | 'recipients';
 
@@ -89,7 +78,7 @@ export function DeliveryStatsDialog({
             {announcement && (
                 <div className="flex flex-col gap-4">
                     <div className="flex flex-wrap items-center gap-3">
-                        <h3 className="min-w-0 truncate text-title font-semibold text-neutral-900">
+                        <h3 className="min-w-0 truncate text-title text-neutral-900">
                             {announcement.title}
                         </h3>
                         <AnnouncementStatusChip status={announcement.status} />
@@ -147,13 +136,7 @@ function StatsState({
 }) {
     const { t } = useTranslation('announcementHistoryIndex');
     if (q.isLoading) {
-        return (
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                {[0, 1, 2, 3].map((i) => (
-                    <Skeleton key={i} className="h-24 w-full rounded-lg" />
-                ))}
-            </div>
-        );
+        return <StatStripSkeleton />;
     }
     if (q.isError || !q.data) {
         return <ErrorState message={t('toasts.statsLoadFailed')} onRetry={() => q.refetch()} />;
@@ -161,61 +144,15 @@ function StatsState({
     return <>{children(q.data)}</>;
 }
 
-// ── shared pieces ───────────────────────────────────────────────────────────
-
-type Tone = 'neutral' | 'success' | 'info' | 'warning' | 'danger';
-
-const TONE: Record<Tone, { icon: string; value: string }> = {
-    neutral: { icon: 'bg-neutral-100 text-neutral-600', value: 'text-neutral-900' },
-    success: { icon: 'bg-success-50 text-success-600', value: 'text-success-600' },
-    info: { icon: 'bg-info-50 text-info-600', value: 'text-info-600' },
-    warning: { icon: 'bg-warning-50 text-warning-600', value: 'text-warning-600' },
-    danger: { icon: 'bg-danger-50 text-danger-600', value: 'text-danger-600' },
-};
-
-function StatTile({
-    label,
-    value,
-    sub,
-    icon: TileIcon,
-    tone = 'neutral',
-}: {
-    label: string;
-    value: number | string | undefined;
-    sub?: string;
-    icon: Icon;
-    tone?: Tone;
-}) {
-    return (
-        <div className="flex items-start justify-between gap-3 rounded-lg border border-neutral-200 bg-white p-4">
-            <div className="min-w-0">
-                <p className="text-caption font-semibold text-neutral-500">{label}</p>
-                <p className={cn('mt-1 text-h2-semibold', TONE[tone].value)}>
-                    {typeof value === 'number' ? value.toLocaleString() : value ?? '-'}
-                </p>
-                {sub && <p className="text-caption text-neutral-500">{sub}</p>}
-            </div>
-            <span
-                className={cn(
-                    'flex size-9 shrink-0 items-center justify-center rounded-md',
-                    TONE[tone].icon
-                )}
-            >
-                <TileIcon className="size-5" />
-            </span>
-        </div>
-    );
-}
-
 function Card({ title, extra, children }: { title: string; extra?: React.ReactNode; children: React.ReactNode }) {
     return (
-        <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <h4 className="text-subtitle font-semibold text-neutral-800">{title}</h4>
-                {extra}
-            </div>
+        <SectionCard
+            title={title}
+            actions={extra}
+            bodyClassName="flex flex-col gap-3"
+        >
             {children}
-        </div>
+        </SectionCard>
     );
 }
 
@@ -251,54 +188,34 @@ function OverviewPanel({ stats: s }: { stats: AnnouncementStats }) {
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-                <StatTile
-                    label={t('statsDialog.tiles.recipients')}
-                    value={s.totalRecipients}
-                    sub={
+            <StatStrip columns={3} compact>
+                <Stat label={t('statsDialog.tiles.recipients')} value={s.totalRecipients} hint={
                         multiChannel
                             ? t('statsDialog.tiles.deliveriesSub', { count: s.totalMessages })
                             : undefined
-                    }
-                    icon={UsersThree}
-                />
-                <StatTile
+                    } />
+                <Stat
                     label={t('statsDialog.tiles.delivered')}
                     value={s.deliveredCount}
-                    sub={percent(s.deliveryRate)}
-                    icon={PaperPlaneTilt}
-                    tone="success"
+                    hint={percent(s.deliveryRate)}
                 />
-                <StatTile
+                <Stat
                     label={t('statsDialog.tiles.read')}
                     value={s.readCount}
-                    sub={percent(s.readRate)}
-                    icon={Eye}
-                    tone="info"
+                    hint={percent(s.readRate)}
                 />
-                <StatTile
-                    label={t('statsDialog.tiles.failed')}
-                    value={s.failedCount}
-                    icon={WarningCircle}
-                    tone="danger"
-                />
+                <Stat label={t('statsDialog.tiles.failed')} value={s.failedCount} tone="danger" />
                 {pending > 0 && (
-                    <StatTile
-                        label={t('statsDialog.tiles.pending')}
-                        value={pending}
-                        icon={HourglassMedium}
-                        tone="warning"
-                    />
+                    <Stat label={t('statsDialog.tiles.pending')} value={pending} />
                 )}
                 {(s.dismissedCount ?? 0) > 0 && (
-                    <StatTile
+                    <Stat
                         label={t('statsDialog.tiles.dismissed')}
                         value={s.dismissedCount}
-                        sub={percent(s.dismissRate)}
-                        icon={XCircle}
+                        hint={percent(s.dismissRate)}
                     />
                 )}
-            </div>
+            </StatStrip>
 
             {channels.length > 0 && (
                 <Card
@@ -396,46 +313,33 @@ function EmailPanel({ stats: s }: { stats: AnnouncementStats }) {
                     }))}
                 />
             </Card>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-                <StatTile
+            <StatStrip columns={3} compact>
+                <Stat
                     label={t('statsDialog.emailTiles.bounced')}
                     value={s.emailsBounced}
-                    sub={percent(s.emailBounceRate)}
-                    icon={WarningCircle}
+                    hint={percent(s.emailBounceRate)}
                     tone="warning"
                 />
-                <StatTile
+                <Stat
                     label={t('statsDialog.emailTiles.complained')}
                     value={s.emailsComplained}
-                    sub={percent(s.emailComplaintRate)}
-                    icon={WarningCircle}
+                    hint={percent(s.emailComplaintRate)}
                     tone="danger"
                 />
-                <StatTile
+                <Stat
                     label={t('statsDialog.emailTiles.rejected')}
                     value={s.emailsRejected}
-                    sub={percent(s.emailRejectRate)}
-                    icon={XCircle}
+                    hint={percent(s.emailRejectRate)}
                     tone="danger"
                 />
-                <StatTile
+                <Stat
                     label={t('statsDialog.emailTiles.failedToSend')}
                     value={failedToSend}
-                    icon={XCircle}
                     tone="danger"
                 />
-                <StatTile
-                    label={t('statsDialog.emailTiles.awaitingEvents')}
-                    value={s.emailsPending}
-                    icon={HourglassMedium}
-                />
-                <StatTile
-                    label={t('statsDialog.emailTiles.accepted')}
-                    value={s.emailsSend}
-                    icon={CheckCircle}
-                    tone="success"
-                />
-            </div>
+                <Stat label={t('statsDialog.emailTiles.awaitingEvents')} value={s.emailsPending} />
+                <Stat label={t('statsDialog.emailTiles.accepted')} value={s.emailsSend} />
+            </StatStrip>
         </div>
     );
 }
@@ -452,7 +356,7 @@ const EMAIL_TONE: Record<string, string> = {
     CLICKED: 'bg-info-50 text-info-700',
     OPENED: 'bg-info-50 text-info-700',
     DELIVERED: 'bg-success-50 text-success-700',
-    SENT: 'bg-neutral-100 text-neutral-600',
+    SENT: 'bg-neutral-100 text-neutral-700',
     BOUNCED: 'bg-warning-50 text-warning-700',
     COMPLAINED: 'bg-danger-50 text-danger-700',
     REJECTED: 'bg-danger-50 text-danger-700',
@@ -689,7 +593,7 @@ function RecipientsPanel({
     return (
         <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-end justify-between gap-3">
-                <h4 className="text-subtitle font-semibold text-neutral-800">
+                <h4 className="text-title text-neutral-900">
                     {typeof count === 'number'
                         ? t('statsDialog.recipientsSection.titleCount', { count })
                         : t('statsDialog.recipientsSection.title')}
@@ -737,7 +641,7 @@ function RecipientsPanel({
                         onClick={exportCsv}
                         disable={exporting || !count}
                     >
-                        <DownloadSimple className="mr-1 size-4" />
+                        <DownloadSimple className="size-4" />
                         {exporting ? t('statsDialog.csv.exporting') : t('statsDialog.csv.export')}
                     </MyButton>
                 </div>
@@ -813,7 +717,7 @@ function downloadCsv(filename: string, header: string[], rows: string[][]) {
 
 function EmptyState({ icon: EmptyIcon, message }: { icon: Icon; message: string }) {
     return (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-200 p-8 text-center">
+        <div className="flex flex-col items-center justify-center gap-2 p-8 text-center">
             <EmptyIcon className="size-8 text-neutral-300" />
             <p className="text-body text-neutral-500">{message}</p>
         </div>
@@ -823,7 +727,7 @@ function EmptyState({ icon: EmptyIcon, message }: { icon: Icon; message: string 
 function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
     const { t } = useTranslation('announcementHistoryIndex');
     return (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-danger-200 p-8 text-center">
+        <div className="flex flex-col items-center justify-center gap-3 border-danger-200 p-8 text-center">
             <p className="text-body text-danger-600">{message}</p>
             <MyButton buttonType="secondary" scale="small" onClick={onRetry}>
                 {t('retry')}

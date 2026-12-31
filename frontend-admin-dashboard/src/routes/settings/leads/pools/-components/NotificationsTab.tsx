@@ -6,7 +6,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -29,6 +28,7 @@ import {
     type PoolNotificationSettings,
 } from '@/services/counselor-pool';
 import { MESSAGE_FIELDS, bodyTokens, guessField, isUsableTemplate } from './notification-template';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const OFF: PoolNotificationSettings = { email: false, whatsapp: false };
 
@@ -96,17 +96,12 @@ export default function NotificationsTab({ pool }: { pool: CounselorPoolDTO }) {
 
     return (
         <div className="space-y-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Tell counsellors about new leads</CardTitle>
-                    <CardDescription>
-                        Counsellors always get an alert in the portal. Choose what else they get
-                        when a lead from this pool’s campaigns is assigned to them. Leads assigned
-                        together are sent as one message.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="flex items-start justify-between gap-4 rounded border border-neutral-200 p-3">
+            <SectionCard
+                title="Tell counsellors about new leads"
+                description="Counsellors always get an alert in the portal. Choose what else they get when a lead from this pool’s campaigns is assigned to them. Leads assigned together are sent as one message."
+                bodyClassName="space-y-4"
+            >
+                    <div className="flex items-start justify-between gap-4 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                         <div className="space-y-0.5">
                             <Label htmlFor="pool-notify-email">Email</Label>
                             <p className="text-xs text-muted-foreground">
@@ -189,7 +184,7 @@ export default function NotificationsTab({ pool }: { pool: CounselorPoolDTO }) {
                                         </p>
                                         {tokens.map((token) => (
                                             <div key={token} className="flex items-center gap-3">
-                                                <code className="w-40 shrink-0 truncate rounded bg-neutral-100 px-2 py-1 text-xs">
+                                                <code className="w-40 shrink-0 truncate rounded-sm bg-neutral-100 px-1 py-0.5 text-caption">
                                                     {`{{${token}}}`}
                                                 </code>
                                                 <Select
@@ -229,8 +224,7 @@ export default function NotificationsTab({ pool }: { pool: CounselorPoolDTO }) {
                             </>
                         )}
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             <div className="flex justify-end">
                 <MyButton
@@ -239,7 +233,7 @@ export default function NotificationsTab({ pool }: { pool: CounselorPoolDTO }) {
                     onClick={save}
                     disable={saving || !canSave}
                 >
-                    {saving ? 'Saving…' : 'Save Changes'}
+                    {saving ? 'Saving…' : 'Save changes'}
                 </MyButton>
             </div>
         </div>

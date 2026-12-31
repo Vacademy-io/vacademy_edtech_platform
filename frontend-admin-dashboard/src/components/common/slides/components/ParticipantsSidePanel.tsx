@@ -2,8 +2,12 @@
 import { isActiveParticipant, sortParticipantsActiveFirst } from '../utils/liveSession';
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { X, Users, Loader2, WifiOff, Wifi, Clock, UserCheck, UserX } from 'lucide-react';
+import { CircleNotch, Users, WifiHigh, WifiSlash, X } from '@phosphor-icons/react';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { actionName } from '@/lib/action-names';
+import { formatTime, formatDate } from '@/lib/formatters';
+import { cn } from '@/lib/utils';
+import { STAGE_ICON_BUTTON } from './stage';
 
 // Participant interface should ideally be imported from a shared types file if used elsewhere,
 // or defined in the parent component (ActualPresentationDisplay) that fetches the data.
@@ -40,17 +44,9 @@ const formatDateTime = (isoString?: string) => {
             date.getMonth() === today.getMonth() &&
             date.getDate() === today.getDate()
         ) {
-            return date.toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: true,
-            });
+            return formatTime(date);
         }
-        return (
-            date.toLocaleDateString([], { month: 'short', day: 'numeric' }) +
-            ' ' +
-            date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })
-        );
+        return formatDate(date, { year: undefined }) + ' ' + formatTime(date);
     } catch (e) {
         console.warn('Failed to format date:', isoString, e);
         return 'Invalid Date';
@@ -71,227 +67,137 @@ export const ParticipantsSidePanel: React.FC<ParticipantsSidePanelProps> = ({
 
     if (!isOpen) return null;
 
-    const StatusIndicator = () => {
-        // Uses sseStatus from props
-        if (sseStatus === 'connecting') {
-            return (
-                <div className="flex items-center gap-1.5 rounded-lg border border-yellow-400/30 bg-yellow-500/20 px-2 py-1 backdrop-blur-sm">
-                    <Loader2 size={14} className="animate-spin text-yellow-400" />
-                    <span className="hidden text-xs font-medium text-yellow-300 lg:inline">
-                        Connecting
-                    </span>
-                </div>
-            );
-        }
-        if (sseStatus === 'connected') {
-            return (
-                <div className="flex items-center gap-1.5 rounded-lg border border-green-400/30 bg-green-500/20 px-2 py-1 backdrop-blur-sm">
-                    <Wifi size={14} className="text-green-400" />
-                    <span className="hidden text-xs font-medium text-green-300 lg:inline">
-                        Live
-                    </span>
-                </div>
-            );
-        }
-        return (
-            <div className="flex items-center gap-1.5 rounded-lg border border-red-400/30 bg-red-500/20 px-2 py-1 backdrop-blur-sm">
-                <WifiOff size={14} className="text-red-400" />
-                <span className="hidden text-xs font-medium text-red-300 lg:inline">Offline</span>
-            </div>
-        );
-    };
+    const connection =
+        sseStatus === 'connected'
+            ? { Mark: WifiHigh, label: 'Live', tone: 'text-success-300' }
+            : sseStatus === 'connecting'
+              ? { Mark: CircleNotch, label: 'Connecting', tone: 'animate-spin text-warning-300' }
+              : { Mark: WifiSlash, label: 'Offline', tone: 'text-danger-300' };
 
     return (
         <div
-            className="fixed right-0 top-0 z-[1000] flex h-screen w-80 flex-col border-l border-white/20 bg-black/20 shadow-2xl backdrop-blur-xl transition-transform duration-500 ease-out sm:w-96"
+            className="fixed end-0 top-0 z-[1000] flex h-screen w-80 flex-col border-s border-white/10 bg-neutral-900 text-white shadow-lg sm:w-96"
             style={{
-                transform: isOpen ? 'translateX(0)' : 'translateX(100%)',
                 height: `calc(100vh - ${topOffset})`, // Adjusted to use topOffset correctly if header is outside
                 top: topOffset, // Position panel below any fixed header
             }}
         >
-            {/* Enhanced background effects */}
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-900/50 via-slate-800/30 to-slate-900/50" />
-            <div className="absolute right-0 top-1/4 h-64 w-32 bg-blue-500/5 blur-2xl" />
-            <div className="absolute bottom-1/4 left-0 h-64 w-32 bg-purple-500/5 blur-2xl" />
-
-            {/* Enhanced header */}
-            <div className="relative z-10 flex shrink-0 items-center justify-between border-b border-white/10 bg-white/10 p-4 shadow-lg backdrop-blur-sm">
-                <div className="flex items-center gap-3">
-                    <div className="rounded-xl bg-gradient-to-r from-blue-500 to-blue-600 p-2 shadow-lg">
-                        <Users size={20} className="text-white" />
-                    </div>
-                    <div>
-                        <h3 className="flex items-center gap-2 text-lg font-bold text-white">
-                            Participants
-                            <span className="rounded-lg bg-white/20 px-2 py-1 font-mono text-sm backdrop-blur-sm">
-                                {sseStatus === 'connected' ? (
-                                    participants.filter(isActiveParticipant).length
-                                ) : (
-                                    <span className="text-xs font-normal italic">...</span>
-                                )}
-                            </span>
-                        </h3>
-                        <div className="mt-1">
-                            <StatusIndicator />
-                        </div>
-                    </div>
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+                <div>
+                    <h3 className="text-subtitle font-semibold">
+                        Participants
+                        <span className="ms-2 font-normal tabular-nums text-white/70">
+                            {sseStatus === 'connected'
+                                ? participants.filter(isActiveParticipant).length
+                                : '...'}
+                        </span>
+                    </h3>
+                    <p className="mt-0.5 flex items-center gap-1.5 text-caption text-white/80">
+                        <connection.Mark size={14} className={connection.tone} aria-hidden />
+                        {connection.label}
+                    </p>
                 </div>
                 <Button
+                    title={actionName('close')}
                     variant="ghost"
                     size="icon"
                     onClick={onClose}
-                    className="rounded-xl text-white/70 transition-all duration-200 hover:scale-105 hover:bg-white/10 hover:text-white"
+                    className={cn(STAGE_ICON_BUTTON, 'size-9')}
                 >
-                    <X size={20} />
+                    <X size={18} />
                 </Button>
             </div>
 
-            <ScrollArea className="relative z-10 grow">
-                <div className="space-y-3 p-4">
-                    {/* Enhanced loading state */}
-                    {sseStatus === 'connecting' && participants.length === 0 && (
-                        <div className="flex flex-col items-center justify-center py-12 text-center">
-                            <div className="relative mb-4">
-                                <div className="flex size-12 items-center justify-center rounded-full bg-gradient-to-r from-blue-500 to-blue-600 shadow-lg">
-                                    <Loader2 className="animate-spin text-white" size={24} />
-                                </div>
-                                <div className="absolute inset-0 animate-pulse rounded-full bg-blue-500/20 blur-xl" />
-                            </div>
-                            <p className="mb-1 font-medium text-white">Loading participants...</p>
-                            <p className="text-sm text-white/60">Connecting to live session</p>
-                        </div>
-                    )}
+            <ScrollArea className="grow">
+                {sseStatus === 'connecting' && participants.length === 0 && (
+                    <div className="flex flex-col items-center px-6 py-12 text-center">
+                        <CircleNotch size={24} className="mb-3 animate-spin text-white/70" />
+                        <p className="text-body font-medium">Loading participants...</p>
+                        <p className="mt-1 text-caption text-white/70">
+                            Connecting to live session
+                        </p>
+                    </div>
+                )}
 
-                    {/* Enhanced disconnected state */}
-                    {sseStatus === 'disconnected' && participants.length === 0 && (
-                        <div className="flex flex-col items-center justify-center rounded-2xl border border-red-400/30 bg-red-500/10 p-6 text-center shadow-lg backdrop-blur-sm">
-                            <div className="relative mb-4">
-                                <div className="flex size-12 items-center justify-center rounded-full bg-gradient-to-r from-red-500 to-red-600 shadow-lg">
-                                    <WifiOff size={24} className="text-white" />
-                                </div>
-                                <div className="absolute inset-0 rounded-full bg-red-500/20 blur-xl" />
-                            </div>
-                            <p className="mb-2 font-semibold text-red-300">Connection Lost</p>
-                            <p className="text-sm leading-relaxed text-red-200/80">
-                                Attempting to reconnect to participant updates...
-                            </p>
-                        </div>
-                    )}
+                {sseStatus === 'disconnected' && participants.length === 0 && (
+                    <div className="flex flex-col items-center px-6 py-12 text-center">
+                        <WifiSlash size={24} className="mb-3 text-danger-300" aria-hidden />
+                        <p className="text-body font-medium">Connection Lost</p>
+                        <p className="mt-1 text-caption text-white/70">
+                            Attempting to reconnect to participant updates...
+                        </p>
+                    </div>
+                )}
 
-                    {/* Enhanced empty state */}
-                    {sseStatus === 'connected' && participants.length === 0 && (
-                        <div className="flex flex-col items-center justify-center py-12 text-center">
-                            <div className="relative mb-4">
-                                <div className="flex size-16 items-center justify-center rounded-2xl bg-gradient-to-r from-slate-600 to-slate-700 shadow-xl">
-                                    <Users size={32} className="text-white/80" />
-                                </div>
-                                <div className="absolute inset-0 rounded-2xl bg-slate-500/10 blur-xl" />
-                            </div>
-                            <p className="mb-2 font-medium text-white">Waiting for participants</p>
-                            <p className="max-w-xs text-sm leading-relaxed text-white/60">
-                                Share the session code for participants to join this live session.
-                            </p>
-                        </div>
-                    )}
+                {sseStatus === 'connected' && participants.length === 0 && (
+                    <div className="flex flex-col items-center px-6 py-12 text-center">
+                        <Users size={24} className="mb-3 text-white/70" aria-hidden />
+                        <p className="text-body font-medium">Waiting for participants</p>
+                        <p className="mt-1 max-w-xs text-caption text-white/70">
+                            Share the session code for participants to join this live session.
+                        </p>
+                    </div>
+                )}
 
-                    {/* Enhanced participant list */}
-                    {participants.length > 0 &&
-                        sortParticipantsActiveFirst(participants).map((p, index) => (
-                            <div
-                                key={p.user_id || p.username + index}
-                                className={`${isActiveParticipant(p) ? '' : 'opacity-60'} group relative rounded-2xl border border-white/10 bg-white/5 p-4 shadow-lg backdrop-blur-sm transition-all duration-300 hover:scale-[1.02] hover:border-white/20 hover:bg-white/10 hover:shadow-xl`}
-                            >
-                                {/* Subtle gradient overlay */}
-                                <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-blue-500/5 via-transparent to-purple-500/5 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-
-                                <div className="relative flex flex-col">
-                                    <div className="mb-2 flex items-center justify-between">
-                                        <div className="flex items-center gap-3">
-                                            {/* Avatar */}
-                                            <div
-                                                className={`flex size-10 items-center justify-center rounded-full font-bold text-white shadow-lg ${
-                                                    p.status?.toLowerCase() === 'active'
-                                                        ? 'bg-gradient-to-r from-green-500 to-green-600'
-                                                        : 'bg-gradient-to-r from-slate-500 to-slate-600'
-                                                }`}
-                                            >
-                                                {(p.name || p.username).charAt(0).toUpperCase()}
-                                            </div>
-
-                                            <div className="min-w-0 flex-1">
-                                                <span
-                                                    className="block truncate text-sm font-semibold text-white"
-                                                    title={p.username}
-                                                >
-                                                    {p.name || p.username}
-                                                </span>
-                                                {p.email && (
-                                                    <span className="block truncate text-xs text-white/60">
-                                                        {p.email}
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </div>
-
-                                        {/* Enhanced status badge */}
-                                        <div
-                                            className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold backdrop-blur-sm ${
-                                                p.status?.toLowerCase() === 'active'
-                                                    ? 'border-green-400/30 bg-green-500/20 text-green-300'
-                                                    : p.status?.toLowerCase() === 'inactive' ||
-                                                        p.status?.toLowerCase() ===
-                                                            'inactive_disconnected'
-                                                      ? 'border-yellow-400/30 bg-yellow-500/20 text-yellow-300'
-                                                      : 'border-slate-400/30 bg-slate-500/20 text-slate-300'
-                                            }`}
-                                        >
-                                            {p.status?.toLowerCase() === 'active' ? (
-                                                <UserCheck size={12} />
-                                            ) : (
-                                                <UserX size={12} />
-                                            )}
-                                            <span className="tracking-wide">
-                                                {isActiveParticipant(p) ? 'Active' : 'Left'}
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    {/* Enhanced time information */}
-                                    {(p.status?.toLowerCase() === 'inactive' ||
-                                        p.status?.toLowerCase() === 'inactive_disconnected') &&
-                                        p.last_active_at && (
-                                            <div className="mt-2 flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 backdrop-blur-sm">
-                                                <Clock
-                                                    size={12}
-                                                    className="shrink-0 text-yellow-400"
-                                                />
-                                                <span className="text-xs text-white/70">
-                                                    Last active:{' '}
-                                                    <span className="font-medium text-white/90">
-                                                        {formatDateTime(p.last_active_at)}
-                                                    </span>
-                                                </span>
-                                            </div>
-                                        )}
-                                    {p.status?.toLowerCase() === 'active' && p.joined_at && (
-                                        <div className="mt-2 flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 backdrop-blur-sm">
-                                            <UserCheck
-                                                size={12}
-                                                className="shrink-0 text-green-400"
-                                            />
-                                            <span className="text-xs text-white/70">
-                                                Joined:{' '}
-                                                <span className="font-medium text-white/90">
-                                                    {formatDateTime(p.joined_at)}
-                                                </span>
-                                            </span>
-                                        </div>
+                {participants.length > 0 && (
+                    <ul className="divide-y divide-white/10">
+                        {sortParticipantsActiveFirst(participants).map((p, index) => {
+                            const status = p.status?.toLowerCase();
+                            const here = isActiveParticipant(p);
+                            const seen =
+                                (status === 'inactive' || status === 'inactive_disconnected') &&
+                                p.last_active_at
+                                    ? `Last active: ${formatDateTime(p.last_active_at)}`
+                                    : status === 'active' && p.joined_at
+                                      ? `Joined: ${formatDateTime(p.joined_at)}`
+                                      : null;
+                            return (
+                                <li
+                                    key={p.user_id || p.username + index}
+                                    className={cn(
+                                        'flex items-start gap-3 px-4 py-3',
+                                        !here && 'text-white/70'
                                     )}
-                                </div>
-                            </div>
-                        ))}
-                </div>
+                                >
+                                    <span
+                                        className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/15 text-caption font-semibold"
+                                        aria-hidden
+                                    >
+                                        {(p.name || p.username).charAt(0).toUpperCase()}
+                                    </span>
+                                    <span className="min-w-0 flex-1">
+                                        <span
+                                            className="block truncate text-body font-medium"
+                                            title={p.username}
+                                        >
+                                            {p.name || p.username}
+                                        </span>
+                                        {p.email && (
+                                            <span className="block truncate text-caption text-white/70">
+                                                {p.email}
+                                            </span>
+                                        )}
+                                        {seen && (
+                                            <span className="block text-caption tabular-nums text-white/70">
+                                                {seen}
+                                            </span>
+                                        )}
+                                    </span>
+                                    <span className="mt-0.5 flex shrink-0 items-center gap-1.5 text-caption">
+                                        <span
+                                            className={cn(
+                                                'size-1.5 rounded-full',
+                                                here ? 'bg-success-400' : 'bg-white/40'
+                                            )}
+                                            aria-hidden
+                                        />
+                                        {here ? 'Active' : 'Left'}
+                                    </span>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
             </ScrollArea>
         </div>
     );

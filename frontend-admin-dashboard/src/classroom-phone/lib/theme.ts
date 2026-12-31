@@ -5,7 +5,7 @@
  */
 import convert from 'color-convert';
 import themeData from '@/constants/themes/theme.json';
-import { hslVar, rampFromHsl, SHADES } from '@/lib/theme-ramp';
+import { applyBrand, rampFromHsl, SHADES } from '@/lib/theme-ramp';
 
 type Triple = [number, number, number];
 
@@ -35,14 +35,7 @@ export function primaryRamp(code: string | null | undefined): Record<string, Tri
 }
 
 export function applyTheme(code: string | null | undefined): void {
-    const ramp = primaryRamp(code);
-    const base = ramp?.['500'];
-    if (!ramp || !base) return;
-    const style = document.documentElement.style;
-    style.setProperty('--primary', hslVar(base));
-    style.setProperty('--primary-foreground', base[2] > 60 ? '222.2 47.4% 11.2%' : '210 40% 98%');
-    for (const shade of SHADES) {
-        const value = ramp[shade];
-        if (value) style.setProperty(`--primary-${shade}`, hslVar(value));
-    }
+    const base = primaryRamp(code)?.['500'];
+    if (!base) return;
+    applyBrand(document.documentElement.style, base);
 }

@@ -12,6 +12,7 @@ import { QUESTION_TYPES } from '@/constants/dummy-data';
 import { SectionQuestionPaperFormProps } from '../../../-utils/assessment-question-paper';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { actionName } from '@/lib/action-names';
 
 interface ImageDetail {
     imageId: string;
@@ -78,7 +79,7 @@ export const MultipleCorrectQuestionPaperTemplateMainView = ({
     if (allQuestions.length === 0) {
         return (
             <div className="flex h-screen w-full items-center justify-center">
-                <h1>{t('emptyState')}</h1>
+                <p>{t('emptyState')}</p>
             </div>
         );
     }
@@ -87,15 +88,15 @@ export const MultipleCorrectQuestionPaperTemplateMainView = ({
         <div className={className}>
             <div className="-mb-8 flex justify-end">
                 <Popover>
-                    <PopoverTrigger>
-                        <Button variant="outline" type="button" className="cursor-pointer px-3">
+                    <PopoverTrigger title={actionName('options')}>
+                        <Button title={actionName('options')} variant="outline" type="button" className="cursor-pointer px-3">
                             <Sliders size={32} />
                         </Button>
                     </PopoverTrigger>
                     <PopoverContent>
                         <div className="mb-2 flex flex-col gap-4">
                             <div className="flex w-full items-center justify-between">
-                                <h1 className="text-primary-500">{t('settings.title')}</h1>
+                                <p className="text-neutral-900">{t('settings.title')}</p>
                                 <PopoverClose>
                                     <X size={16} />
                                 </PopoverClose>
@@ -128,7 +129,7 @@ export const MultipleCorrectQuestionPaperTemplateMainView = ({
                                 required
                             />
                             <div className="flex flex-col gap-2">
-                                <h1 className="text-sm font-semibold">{t('settings.timeLimit')}</h1>
+                                <h2 className="text-sm font-semibold">{t('settings.timeLimit')}</h2>
                                 <div className="flex items-center gap-4 text-sm">
                                     <CustomInput
                                         control={form.control}
@@ -240,7 +241,7 @@ export const MultipleCorrectQuestionPaperTemplateMainView = ({
                     })}
                 </div>
                 <Button type="button" variant="outline" size="sm" className="w-fit" onClick={handleAddOption}>
-                    <Plus size={16} className="mr-1" /> {t('addOption')}
+                    <Plus size={16} /> {t('addOption')}
                 </Button>
             </div>
 

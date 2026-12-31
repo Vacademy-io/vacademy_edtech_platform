@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Play, Pause, SpeakerHigh, SpeakerLow, SpeakerSlash } from '@phosphor-icons/react';
+import { actionName } from '@/lib/action-names';
 
 interface AudioPlayerProps {
     audioUrl: string;
@@ -109,12 +110,12 @@ export function AudioPlayer({ audioUrl, title }: AudioPlayerProps) {
     };
 
     return (
-        <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+        <div className="rounded-lg border border-gray-200 bg-white p-4 sm:p-6">
             <audio ref={audioRef} src={audioUrl} preload="metadata" />
 
             <div className="space-y-4">
                 <div>
-                    <h3 className="text-lg font-semibold text-gray-900">{displayTitle}</h3>
+                    <h3 className="text-title text-neutral-900">{displayTitle}</h3>
                     <p className="text-sm text-gray-500">
                         {t('duration', { time: formatTime(duration) })}
                     </p>
@@ -138,9 +139,10 @@ export function AudioPlayer({ audioUrl, title }: AudioPlayerProps) {
                 {/* Controls */}
                 <div className="flex items-center justify-between">
                     <Button
+                        title={actionName('playPause')}
                         onClick={togglePlay}
                         size="lg"
-                        className="bg-primary-500 hover:bg-primary-600"
+                        className="bg-primary-500 hover:bg-primary-solid-hover"
                     >
                         {isPlaying ? (
                             <Pause size={24} weight="fill" />

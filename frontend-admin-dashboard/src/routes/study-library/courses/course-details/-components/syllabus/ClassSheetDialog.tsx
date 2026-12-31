@@ -215,7 +215,7 @@ export function ClassSheetDialog({ open, onOpenChange, scheduleId }: Props) {
                     </div>
                 )}
                 {d && ready.length === 0 && (
-                    <p className="rounded-md border border-dashed border-neutral-300 p-4 text-body text-neutral-600">
+                    <p className="py-2 text-body text-neutral-600">
                         No batch in this class has a syllabus plan yet. Set one up from the course&apos;s Syllabus tab.
                     </p>
                 )}
@@ -244,7 +244,7 @@ export function ClassSheetDialog({ open, onOpenChange, scheduleId }: Props) {
                         ))}
                         {ready.length > 0 && (
                             <div className="space-y-1">
-                                <label htmlFor="class-sheet-note" className="text-subtitle text-neutral-700">
+                                <label htmlFor="class-sheet-note" className="text-body font-medium text-neutral-800">
                                     Class note (optional)
                                 </label>
                                 <Textarea
@@ -268,7 +268,7 @@ export function ClassSheetDialog({ open, onOpenChange, scheduleId }: Props) {
                         {studentBatches.map((b) => (
                             <section key={b.package_session_id} className="space-y-2">
                                 {studentBatches.length > 1 && (
-                                    <h3 className="text-subtitle font-semibold text-neutral-800">{batchLabel(b)}</h3>
+                                    <h3 className="text-title text-neutral-900">{batchLabel(b)}</h3>
                                 )}
                                 <ul className="divide-y divide-neutral-100 rounded-md border border-neutral-200">
                                     {(b.students ?? []).map((s) => (
@@ -320,9 +320,9 @@ function BatchPortions({
     ].filter((g) => g.items.length > 0);
     return (
         <div className="space-y-3">
-            {showTitle && <h3 className="text-title font-semibold text-neutral-800">{title}</h3>}
+            {showTitle && <h3 className="text-title text-neutral-900">{title}</h3>}
             {groups.length === 0 ? (
-                <p className="rounded-md border border-dashed border-neutral-300 p-4 text-center text-body text-neutral-500">
+                <p className="text-center px-4 py-6 text-body text-neutral-600">
                     Every portion of this syllabus is already marked taught.
                 </p>
             ) : (

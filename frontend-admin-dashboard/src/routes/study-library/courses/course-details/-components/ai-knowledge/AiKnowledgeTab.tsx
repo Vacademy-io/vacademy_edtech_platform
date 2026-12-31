@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { ArrowsClockwise, Brain, CircleNotch, Sparkle, WarningCircle } from '@phosphor-icons/react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ArrowsClockwise, CircleNotch } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
+import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MyButton } from '@/components/design-system/button';
@@ -32,6 +33,8 @@ import { MakeAiReadyDialog } from './MakeAiReadyDialog';
 import { CoverageLessonTable, LessonStateChip } from './CoverageLessonTable';
 import { SearchPreviewCard } from './SearchPreviewCard';
 import { LinkedKnowledgeCard } from './LinkedKnowledgeCard';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const NAMESPACE = 'courseAiKnowledge';
 
@@ -86,9 +89,6 @@ const TurnOnHero = ({ status }: { status: CourseKnowledgeStatus }) => {
     return (
         <Card>
             <CardContent className="flex flex-col items-start gap-4 p-6 sm:flex-row">
-                <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary-50">
-                    <Brain className="size-6 text-primary-500" />
-                </span>
                 <div className="flex flex-1 flex-col gap-2">
                     <h3 className="text-h3 font-semibold text-neutral-800">{t('hero.title')}</h3>
                     <p className="text-body text-neutral-600">{t('hero.body')}</p>
@@ -100,7 +100,7 @@ const TurnOnHero = ({ status }: { status: CourseKnowledgeStatus }) => {
                                 onAsyncClick={turnOn}
                                 loadingText={t('hero.turningOn')}
                             >
-                                <Sparkle className="size-4" />
+                                <AiMark className="size-4" />
                                 {t('hero.turnOn')}
                             </MyButton>
                         ) : (
@@ -168,20 +168,21 @@ const EnabledView = ({
     if (coverageQuery.isError || !coverage) {
         return (
             <Card>
-                <CardContent className="flex flex-col items-center gap-3 p-8 text-center">
-                    <WarningCircle className="size-8 text-danger-500" />
-                    <p className="text-body text-neutral-700">
-                        {courseKnowledgeErrorMessage(coverageQuery.error) ?? t('errors.load')}
-                    </p>
-                    <MyButton
-                        buttonType="secondary"
-                        scale="medium"
-                        onClick={() => void coverageQuery.refetch()}
-                    >
-                        <ArrowsClockwise className="size-4" />
-                        {t('errors.retry')}
-                    </MyButton>
-                </CardContent>
+                <EmptyState
+                    compact
+                    tone="danger"
+                    title={courseKnowledgeErrorMessage(coverageQuery.error) ?? t('errors.load')}
+                    action={
+                        <MyButton
+                            buttonType="secondary"
+                            scale="medium"
+                            onClick={() => void coverageQuery.refetch()}
+                        >
+                            <ArrowsClockwise className="size-4" />
+                            {t('errors.retry')}
+                        </MyButton>
+                    }
+                />
             </Card>
         );
     }
@@ -189,13 +190,7 @@ const EnabledView = ({
     if (coverage.totals.lessons === 0) {
         return (
             <Card>
-                <CardContent className="flex flex-col items-center gap-2 p-8 text-center">
-                    <Brain className="size-8 text-neutral-400" />
-                    <p className="text-subtitle font-semibold text-neutral-700">
-                        {t('empty.title')}
-                    </p>
-                    <p className="text-body text-neutral-500">{t('empty.body')}</p>
-                </CardContent>
+                <EmptyState compact title={t('empty.title')} description={t('empty.body')} />
             </Card>
         );
     }
@@ -297,10 +292,9 @@ const SummaryCard = ({
     };
 
     return (
-        <Card>
-            <CardHeader className="pb-2">
-                <CardTitle className="flex flex-wrap items-center gap-2 text-base">
-                    <Brain className="size-5 text-primary-500" />
+        <SectionCard
+            title={
+                <>
                     {t('summary.title')}
                     {refreshing && <CircleNotch className="size-4 animate-spin text-neutral-400" />}
                     <span className="ms-auto flex flex-wrap gap-1">
@@ -314,8 +308,10 @@ const SummaryCard = ({
                             </span>
                         ))}
                     </span>
-                </CardTitle>
-                <p className="text-body text-neutral-500">
+                </>
+            }
+            description={
+                <>
                     {t('summary.ready', {
                         ready: formatNumber(totals.ready),
                         count: readableLessons(coverage),
@@ -333,73 +329,73 @@ const SummaryCard = ({
                         <> {t('summary.cantRead', { count: totals.cant_read })}</>
                     )}
                     {totals.failed > 0 && <> {t('summary.failed', { count: totals.failed })}</>}
-                </p>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-                <div className="flex flex-wrap items-center gap-2">
-                    <MyButton
-                        buttonType="primary"
-                        scale="medium"
-                        disable={allSet && !runActive}
-                        onClick={onOpenDialog}
-                    >
-                        <Sparkle className="size-4" />
-                        {allSet && !runActive ? t('summary.allSet') : t('summary.makeReady')}
-                    </MyButton>
-                    <MyButton
-                        buttonType="secondary"
-                        scale="medium"
-                        disable={refreshing}
-                        onClick={onRefresh}
-                    >
-                        <ArrowsClockwise className="size-4" />
-                        {t('summary.refresh')}
-                    </MyButton>
-                </div>
+                </>
+            }
+            bodyClassName="flex flex-col gap-4"
+        >
+            <div className="flex flex-wrap items-center gap-2">
+                <MyButton
+                    buttonType="primary"
+                    scale="medium"
+                    disable={allSet && !runActive}
+                    onClick={onOpenDialog}
+                >
+                    <AiMark className="size-4" />
+                    {allSet && !runActive ? t('summary.allSet') : t('summary.makeReady')}
+                </MyButton>
+                <MyButton
+                    buttonType="secondary"
+                    scale="medium"
+                    disable={refreshing}
+                    onClick={onRefresh}
+                >
+                    <ArrowsClockwise className="size-4" />
+                    {t('summary.refresh')}
+                </MyButton>
+            </div>
 
-                {run && runActive && (
-                    <div className="flex flex-col gap-2 rounded-md border border-primary-100 bg-primary-50 p-3">
-                        <div className="flex flex-wrap items-center gap-2 text-body text-neutral-700">
-                            <CircleNotch className="size-4 animate-spin text-primary-500" />
-                            <span>
-                                {run.kind === 'PROCESS'
-                                    ? t('run.processing', {
-                                          done: formatNumber(run.done),
-                                          total: formatNumber(run.total),
-                                      })
-                                    : t('run.scanning', {
-                                          done: formatNumber(run.done),
-                                          total: formatNumber(run.total),
-                                      })}
+            {run && runActive && (
+                <div className="flex flex-col gap-2 rounded-md border border-primary-100 bg-primary-50 p-3">
+                    <div className="flex flex-wrap items-center gap-2 text-body text-neutral-700">
+                        <CircleNotch className="size-4 animate-spin text-primary-500" />
+                        <span>
+                            {run.kind === 'PROCESS'
+                                ? t('run.processing', {
+                                      done: formatNumber(run.done),
+                                      total: formatNumber(run.total),
+                                  })
+                                : t('run.scanning', {
+                                      done: formatNumber(run.done),
+                                      total: formatNumber(run.total),
+                                  })}
+                        </span>
+                        {'charged_credits' in run && run.kind === 'PROCESS' && (
+                            <span className="text-caption text-neutral-500">
+                                {t('run.credits', {
+                                    charged: formatCredits(run.charged_credits),
+                                    quoted: formatCredits(run.quoted_credits),
+                                })}
                             </span>
-                            {'charged_credits' in run && run.kind === 'PROCESS' && (
-                                <span className="text-caption text-neutral-500">
-                                    {t('run.credits', {
-                                        charged: formatCredits(run.charged_credits),
-                                        quoted: formatCredits(run.quoted_credits),
-                                    })}
-                                </span>
-                            )}
-                            {status.can_manage && (
-                                <MyButton
-                                    buttonType="text"
-                                    scale="small"
-                                    className="ms-auto"
-                                    onAsyncClick={stop}
-                                    loadingText={t('run.stop')}
-                                >
-                                    {t('run.stop')}
-                                </MyButton>
-                            )}
-                        </div>
-                        <Progress
-                            value={progressValue}
-                            aria-label={t('run.progressAria')}
-                            className="h-2 border border-primary-100"
-                        />
+                        )}
+                        {status.can_manage && (
+                            <MyButton
+                                buttonType="text"
+                                scale="small"
+                                className="ms-auto"
+                                onAsyncClick={stop}
+                                loadingText={t('run.stop')}
+                            >
+                                {t('run.stop')}
+                            </MyButton>
+                        )}
                     </div>
-                )}
-            </CardContent>
-        </Card>
+                    <Progress
+                        value={progressValue}
+                        aria-label={t('run.progressAria')}
+                        className="h-2 border border-primary-100"
+                    />
+                </div>
+            )}
+        </SectionCard>
     );
 };

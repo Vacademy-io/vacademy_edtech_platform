@@ -10,7 +10,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Info, Save, X, Loader2 } from 'lucide-react';
+import { Info, FloppyDisk, X, CircleNotch } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import {
@@ -39,6 +39,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { VariablesDialog } from './components/VariablesDialog';
+import { actionName } from '@/lib/action-names';
 
 interface TemplateEditorGrapesProps {
     templateId: string | null;
@@ -2999,12 +3000,12 @@ export const TemplateEditorGrapes: React.FC<TemplateEditorGrapesProps> = ({ temp
                 });
                 // Clear cache to force refresh
                 templateCacheService.clearCache(formData.type);
-                toast.success('Template updated successfully!');
+                toast.success('Template updated');
             } else {
                 await createMessageTemplate(templateData);
                 // Clear cache to force refresh
                 templateCacheService.clearCache(formData.type);
-                toast.success('Template created successfully!');
+                toast.success('Template created');
             }
 
             // Navigate back to settings
@@ -3042,7 +3043,7 @@ export const TemplateEditorGrapes: React.FC<TemplateEditorGrapesProps> = ({ temp
     if (isLoading) {
         return (
             <div className="flex items-center justify-center h-screen w-screen bg-background">
-                <Loader2 className="size-6 animate-spin" />
+                <CircleNotch className="size-6 animate-spin" />
                 <span className="ml-2">Loading template...</span>
             </div>
         );
@@ -3128,7 +3129,7 @@ export const TemplateEditorGrapes: React.FC<TemplateEditorGrapesProps> = ({ temp
                         <TooltipProvider>
                             <Tooltip>
                                 <TooltipTrigger asChild>
-                                    <Button
+                                    <Button title={actionName('info')}
                                         variant="ghost"
                                         size="sm"
                                         onMouseDown={(e) => {
@@ -3147,19 +3148,19 @@ export const TemplateEditorGrapes: React.FC<TemplateEditorGrapesProps> = ({ temp
                                 </TooltipContent>
                             </Tooltip>
                         </TooltipProvider>
-                        <Button
+                        <Button title={actionName('save')}
                             size="sm"
                             onClick={handleSave}
                             disabled={isSaving}
                             className="h-7 px-2 text-xs"
                         >
                             {isSaving ? (
-                                <Loader2 className="size-3.5 animate-spin" />
+                                <CircleNotch className="size-3.5 animate-spin" />
                             ) : (
-                                <Save className="size-3.5" />
+                                <FloppyDisk className="size-3.5" />
                             )}
                         </Button>
-                        <Button
+                        <Button title={actionName('close')}
                             variant="ghost"
                             size="sm"
                             onClick={handleCancel}

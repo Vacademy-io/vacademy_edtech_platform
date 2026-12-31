@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Sparkle, CheckCircle, WarningCircle, CircleNotch, ArrowLeft } from '@phosphor-icons/react';
+import { CheckCircle, WarningCircle, CircleNotch, ArrowLeft } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -14,6 +15,7 @@ import { ALL_LANG_IDS, LANGUAGE_REGISTRY, type LangId } from '../constants/code-
 import type { CodingQuestionConfig, CodingTestCase } from '../utils/code-editor-types';
 import { executeCode } from '../utils/code-editor-utils';
 import { generateCodingQuestion, type GeneratedCodingQuestion } from './ai-generate-api';
+import { Segmented } from '@/components/design-system/segmented';
 
 interface Props {
     open: boolean;
@@ -208,7 +210,7 @@ export function GenerateCodingQuestionDialog({
         footer = (
             <div className="flex w-full items-center justify-between gap-2">
                 <MyButton buttonType="secondary" scale="medium" onClick={reset}>
-                    <ArrowLeft className="mr-1 size-4" />
+                    <ArrowLeft className="size-4" />
                     {t('footer.startOver')}
                 </MyButton>
                 <MyButton buttonType="primary" scale="medium" onClick={handleApply}>
@@ -240,7 +242,7 @@ export function GenerateCodingQuestionDialog({
                     onClick={handleGenerate}
                     disable={!canGenerate}
                 >
-                    <Sparkle className="mr-1 size-4" weight="fill" />
+                    <AiMark className="size-4" />
                     {t('footer.generate')}
                 </MyButton>
             </div>
@@ -362,7 +364,7 @@ export function GenerateCodingQuestionDialog({
             ) : (
                 <div className="space-y-4">
                     <div>
-                        <Label className="text-sm">{t('input.describeLabel')}</Label>
+                        <Label>{t('input.describeLabel')}</Label>
                         <Textarea
                             value={idea}
                             onChange={(e) => setIdea(e.target.value)}
@@ -385,7 +387,7 @@ export function GenerateCodingQuestionDialog({
                                         className={cn(
                                             'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                                             active
-                                                ? 'border-primary-500 bg-primary-50 text-primary-600'
+                                                ? 'border-primary-300 bg-primary-50 text-primary-700'
                                                 : 'border-gray-200 text-gray-600 hover:bg-gray-50'
                                         )}
                                     >
@@ -398,28 +400,18 @@ export function GenerateCodingQuestionDialog({
 
                     <div className="flex flex-wrap gap-6">
                         <div>
-                            <Label className="text-sm">{t('input.difficultyLabel')}</Label>
-                            <div className="mt-1 flex gap-2">
-                                {DIFFICULTIES.map((d) => (
-                                    <button
-                                        key={d}
-                                        type="button"
-                                        onClick={() => setDifficulty(d)}
-                                        className={cn(
-                                            'rounded-full border px-3 py-1 text-xs font-medium capitalize transition-colors',
-                                            difficulty === d
-                                                ? 'border-primary-500 bg-primary-50 text-primary-600'
-                                                : 'border-gray-200 text-gray-600 hover:bg-gray-50'
-                                        )}
-                                    >
-                                        {t(`input.difficulties.${d}`)}
-                                    </button>
-                                ))}
-                            </div>
+                            <Label>{t('input.difficultyLabel')}</Label>
+                            <Segmented
+                                size="small"
+                                className="mt-1"
+                                value={difficulty}
+                                onChange={setDifficulty}
+                                options={DIFFICULTIES.map((d) => ({ value: d, label: t(`input.difficulties.${d}`) }))}
+                            />
                         </div>
                         <div>
-                            <Label className="text-sm">{t('input.testCasesLabel')}</Label>
-                            <Input
+                            <Label>{t('input.testCasesLabel')}</Label>
+                            <Input aria-label={t('input.testCasesLabel')}
                                 type="number"
                                 min={2}
                                 max={12}

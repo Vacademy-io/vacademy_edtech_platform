@@ -1,51 +1,49 @@
 import { useMemo, useState } from 'react';
-import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import type { Icon } from '@phosphor-icons/react';
-import {
-    ArrowDownRight,
-    ArrowRight,
-    ArrowUpRight,
-    CalendarCheck,
-    CaretDown,
-    CaretRight,
-    ChartPieSlice,
-    CheckCircle,
-    Clock,
-    Fire,
-    Funnel,
-    Lightbulb,
-    ListChecks,
-    Megaphone,
-    PhoneCall,
-    Siren,
-    Timer,
-    Trophy,
-    UserPlus,
-    Users,
-    UsersThree,
-    Warning,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { CaretDown } from '@phosphor-icons/react';
 import {
     Area,
-    AreaChart,
+    ComposedChart,
     CartesianGrid,
     Line,
     ResponsiveContainer,
     Tooltip,
     XAxis,
+    YAxis,
 } from 'recharts';
-import { Card } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
+import { BarRow } from '@/components/design-system/bar-row';
+import {
+    CHART,
+    ChartLegend,
+    ChartTooltip,
+    chartActiveDot,
+    chartAxis,
+    chartColor,
+    chartGrid,
+    axisWidthFor,
+    chartMargin,
+    nothingToDraw,
+} from '@/components/design-system/charts/chart-kit';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { Highlights } from '@/components/design-system/highlights';
+import { HrefLink } from '@/components/design-system/href-link';
+import { Initials } from '@/components/design-system/initials';
+import { Meter as HouseMeter, type MeterTone } from '@/components/design-system/meter';
+import { CardLink } from '@/components/design-system/card-link';
+import { SectionCard } from '@/components/design-system/section-card';
+import {
+    DeltaText,
+    percentDelta,
+    Stat,
+    statColumns,
+    StatStrip,
+    type StatProps,
+} from '@/components/design-system/stat-strip';
 import { MyTable, type TableData } from '@/components/design-system/table';
+import { formatDay, formatDayRange } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 import type { ColumnDef } from '@tanstack/react-table';
-import {
-    EmptyChart,
-    SectionCard,
-} from '@/routes/study-library/live-session/-components/dashboard/dashboard-charts';
-import { Avatar } from '@/routes/study-library/live-session/-components/dashboard/dashboard-highlights';
+import { EmptyChart } from '@/routes/study-library/live-session/-components/dashboard/dashboard-charts';
 import type {
     CrmCallsBlock,
     CrmCounsellorRow,
@@ -77,22 +75,6 @@ const NS = 'crmDashboard';
 
 export type Tint = 'primary' | 'info' | 'success' | 'warning' | 'danger';
 
-const ICON_TINT: Record<Tint, string> = {
-    primary: 'bg-primary-50 text-primary-500',
-    info: 'bg-info-50 text-info-600',
-    success: 'bg-success-50 text-success-600',
-    warning: 'bg-warning-50 text-warning-600',
-    danger: 'bg-danger-50 text-danger-600',
-};
-
-const SPARK: Record<Tint, string> = {
-    primary: 'hsl(var(--primary-500))',
-    info: 'hsl(var(--info-500))',
-    success: 'hsl(var(--success-500))',
-    warning: 'hsl(var(--warning-500))',
-    danger: 'hsl(var(--danger-500))',
-};
-
 /** Leads list links take calendar days for a custom range. */
 export const recentLeadsLink = (w: CrmWindow, extra: Record<string, string> = {}) => {
     // reassigned=0: these counts go by entry date, so the list they open must too.
@@ -108,29 +90,10 @@ export const recentLeadsLink = (w: CrmWindow, extra: Record<string, string> = {}
 
 // ─── small pieces ──────────────────────────────────────────────────────────
 
-/**
- * Link from a "path?query" href. The router does not read a query out of `to`,
- * so the query is split into `search` — the destination page then opens with
- * the same filter its own URL would carry.
- */
-export function CrmLink({
-    href,
-    className,
-    children,
-}: {
-    href: string;
-    className?: string;
-    children: React.ReactNode;
-}) {
-    const [path, qs] = href.split('?');
-    const search = Object.fromEntries(new URLSearchParams(qs ?? ''));
-    return (
-        <Link to={path as never} search={search as never} className={className}>
-            {children}
-        </Link>
-    );
-}
+/** Link from a "path?query" href. */
+export const CrmLink = HrefLink;
 
+/** The change against the period before. */
 export function DeltaChip({
     value,
     lowerIsBetter,
@@ -140,79 +103,40 @@ export function DeltaChip({
     lowerIsBetter?: boolean;
     title: string;
 }) {
-    if (value === null) return null;
-    const up = value > 0;
-    const flat = value === 0;
-    const good = flat ? null : lowerIsBetter ? !up : up;
-    const Arrow = flat ? ArrowRight : up ? ArrowUpRight : ArrowDownRight;
-    return (
-        <span
-            title={title}
-            className={cn(
-                'inline-flex shrink-0 items-center gap-0.5 rounded-full px-2 py-0.5 font-semibold tabular-nums',
-                good === true && 'bg-success-50 text-success-700',
-                good === false && 'bg-danger-50 text-danger-600',
-                good === null && 'bg-neutral-100 text-neutral-600'
-            )}
-        >
-            <Arrow size={12} weight="bold" />
-            <span className="text-caption">{Math.abs(value)}%</span>
-        </span>
-    );
+    const delta = percentDelta(value, { lowerIsBetter, title });
+    return delta ? <DeltaText delta={delta} /> : null;
 }
 
-export function Sparkline({ values, tint, id }: { values: number[]; tint: Tint; id: string }) {
-    if (values.length < 2) return null;
-    const data = values.map((v, i) => ({ i, v }));
-    const color = SPARK[tint];
-    return (
-        <div className="h-10 w-24 shrink-0" aria-hidden>
-            <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={data} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
-                    <defs>
-                        <linearGradient id={`crmSpark-${id}`} x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor={color} stopOpacity={0.3} />
-                            <stop offset="100%" stopColor={color} stopOpacity={0} />
-                        </linearGradient>
-                    </defs>
-                    <Area
-                        isAnimationActive={false}
-                        type="monotone"
-                        dataKey="v"
-                        stroke={color}
-                        strokeWidth={2}
-                        fill={`url(#crmSpark-${id})`}
-                        dot={false}
-                    />
-                </AreaChart>
-            </ResponsiveContainer>
-        </div>
-    );
-}
-
+/** One row against the biggest in its list. */
 export function Meter({ value, max, tone }: { value: number; max: number; tone: Tint }) {
-    const pct = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
-    const bar: Record<Tint, string> = {
-        primary: '[&>div]:bg-primary-400',
-        info: '[&>div]:bg-info-500',
-        success: '[&>div]:bg-success-500',
-        warning: '[&>div]:bg-warning-500',
-        danger: '[&>div]:bg-danger-500',
-    };
-    return <Progress value={pct} className={cn('h-2 bg-neutral-100', bar[tone])} />;
+    return <HouseMeter value={value} max={max} tone={tone === 'primary' ? 'brand' : tone} />;
 }
 
-function UnavailableCard({ title, icon }: { title: string; icon: Icon }) {
+/** "View all" beside a card's title. */
+function UnavailableCard({ title }: { title: string }) {
     const { t } = useTranslation(NS);
     return (
-        <SectionCard title={title} icon={icon}>
-            <EmptyChart text={t('common.unavailable')} className="h-32" />
+        <SectionCard title={title}>
+            <EmptyChart text={t('common.unavailable')} className="h-24" />
         </SectionCard>
     );
 }
 
 // ─── hero ──────────────────────────────────────────────────────────────────
 
+const HERO_COLOR = {
+    leads: CHART.brand,
+    contacted: CHART.previous,
+    converted: CHART.ink,
+    previous: CHART.previous,
+} as const;
+
+const shortDay = (day: string) => formatDay(day, { short: true });
+
+/**
+ * The leads of the period: one big number, what became of them, and the days behind it.
+ * `footer` is the row of numbers that belongs under it, on the same surface.
+ */
 export function CrmHero({
     summary,
     window,
@@ -220,6 +144,7 @@ export function CrmHero({
     rangeControl,
     actions,
     showContacted = false,
+    footer,
 }: {
     summary: CrmSummaryBlock;
     window: CrmWindow;
@@ -228,162 +153,173 @@ export function CrmHero({
     actions: React.ReactNode;
     /** Draw the "contacted" line (leads of that day already reached). */
     showContacted?: boolean;
+    footer?: React.ReactNode;
 }) {
     const { t } = useTranslation(NS);
     const growth = pctChange(summary.new_leads, summary.previous_new_leads);
     const rate = formatPercent(summary.converted, summary.new_leads);
+    const hasPrevious = (summary.previous_daily_leads ?? []).length > 0;
     const data = useMemo(() => {
         const prev = summary.previous_daily_leads ?? [];
         const offset = prev.length - summary.daily.length;
         return summary.daily.map((d, i) => ({
-            day: d.day.slice(5),
+            day: d.day,
             leads: d.leads,
             contacted: d.contacted ?? null,
             converted: d.converted,
             previous: prev.length ? prev[i + offset] ?? null : null,
         }));
     }, [summary]);
+    // Four lines are hard to follow, so the earlier period gives way to "contacted".
+    const series = (['leads', 'contacted', 'converted', 'previous'] as const).filter(
+        (k) =>
+            (k !== 'contacted' || showContacted) &&
+            (k !== 'previous' || (hasPrevious && !showContacted))
+    );
+    const empty = nothingToDraw(data, series);
 
     return (
-        <Card className="overflow-hidden rounded-xl border-primary-100 bg-gradient-to-br from-primary-50 via-white to-white p-5 shadow-sm">
-            <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
-                <div className="min-w-0 lg:col-span-4">
-                    <div className="flex items-center gap-1.5 font-semibold uppercase tracking-wide text-primary-600">
-                        <Fire size={14} weight="fill" />
-                        <span className="text-caption">
-                            {t('hero.eyebrow', { days: rangeDays })}
+        <SectionCard
+            title={t('hero.eyebrow', { days: rangeDays })}
+            actions={rangeControl}
+            // The strip at the foot runs to the edges.
+            className="overflow-hidden"
+            bodyClassName="p-0 md:px-0"
+        >
+            <div className="grid gap-x-8 gap-y-5 px-4 pb-4 pt-3 md:px-5 lg:grid-cols-12">
+                <div className="flex min-w-0 flex-col lg:col-span-4">
+                    <div className="flex flex-wrap items-baseline gap-x-2.5">
+                        <span className="text-display text-neutral-900">
+                            {formatNumber(summary.new_leads)}
                         </span>
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-baseline gap-2">
-                        <span className="font-bold tabular-nums text-neutral-900">
-                            <span className="text-h1">{formatNumber(summary.new_leads)}</span>
-                        </span>
-                        <span className="text-neutral-500">
-                            <span className="text-body">{t('hero.unit')}</span>
-                        </span>
+                        <span className="text-body text-neutral-600">{t('hero.unit')}</span>
                         <DeltaChip value={growth} title={t('common.vsPrevious')} />
                     </div>
-                    <p className="mt-2 text-neutral-600">
-                        <span className="text-body">
-                            {t('hero.sub', {
-                                converted: formatNumber(summary.converted),
-                                rate,
-                            })}
-                        </span>
+                    <p className="mt-1 text-body text-neutral-700">
+                        {t('hero.sub', { converted: formatNumber(summary.converted), rate })}
                     </p>
                     {summary.previous_new_leads !== undefined && (
-                        <p className="mt-1 text-neutral-500">
-                            <span className="text-caption">
-                                {t('hero.compare', {
-                                    days: rangeDays,
-                                    total: formatNumber(summary.previous_new_leads),
-                                })}
-                            </span>
+                        <p className="text-caption text-neutral-500">
+                            {t('hero.compare', {
+                                days: rangeDays,
+                                total: formatNumber(summary.previous_new_leads),
+                            })}
                         </p>
                     )}
-                    <div className="mt-4 flex flex-wrap gap-2">{actions}</div>
+                    {actions && (
+                        <div className="mt-3 flex flex-wrap items-center gap-2 text-caption text-neutral-600">
+                            {actions}
+                        </div>
+                    )}
                 </div>
-                <div className="h-36 min-w-0 lg:col-span-6">
-                    <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-                            <defs>
-                                <linearGradient id="crmHeroArea" x1="0" y1="0" x2="0" y2="1">
-                                    <stop
-                                        offset="0%"
-                                        stopColor={SPARK.primary}
-                                        stopOpacity={0.25}
+                <div className="min-w-0 lg:col-span-8">
+                    <div className="h-36">
+                        {empty ? (
+                            <EmptyState compact title={t('common.noLeads')} className="h-full" />
+                        ) : (
+                        <ResponsiveContainer width="100%" height="100%">
+                            <ComposedChart data={data} margin={{ ...chartMargin, left: 0 }}>
+                                <CartesianGrid {...chartGrid} />
+                                <XAxis
+                                    dataKey="day"
+                                    minTickGap={32}
+                                    tickFormatter={shortDay}
+                                    {...chartAxis}
+                                />
+                                <YAxis
+                                    {...chartAxis}
+                                    width={axisWidthFor(data, series, formatNumber)}
+                                    tickCount={4}
+                                    allowDecimals={false}
+                                    tickFormatter={(value) => formatNumber(Number(value))}
+                                />
+                                <Tooltip
+                                    cursor={{ stroke: CHART.previous }}
+                                    content={
+                                        <ChartTooltip
+                                            names={{
+                                                leads: t('hero.series.leads'),
+                                                contacted: t('hero.series.contacted'),
+                                                converted: t('hero.series.converted'),
+                                                previous: t('hero.series.previous'),
+                                            }}
+                                            format={(v) => formatNumber(Number(v))}
+                                            formatLabel={(day) => formatDay(day)}
+                                        />
+                                    }
+                                />
+                                {series.includes('previous') && (
+                                    <Line
+                                        isAnimationActive={false}
+                                        type="linear"
+                                        dataKey="previous"
+                                        stroke={HERO_COLOR.previous}
+                                        strokeWidth={1.5}
+                                        dot={false}
+                                        activeDot={false}
+                                        connectNulls
                                     />
-                                    <stop offset="100%" stopColor={SPARK.primary} stopOpacity={0} />
-                                </linearGradient>
-                            </defs>
-                            <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
-                            <XAxis
-                                dataKey="day"
-                                tickLine={false}
-                                axisLine={false}
-                                minTickGap={24}
-                                tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
-                            />
-                            <Tooltip
-                                formatter={(v: number, k: string) => [
-                                    formatNumber(v),
-                                    t(`hero.series.${k}`),
-                                ]}
-                            />
-                            <Line
-                                isAnimationActive={false}
-                                type="monotone"
-                                dataKey="previous"
-                                stroke="hsl(var(--neutral-400))"
-                                strokeDasharray="4 4"
-                                dot={false}
-                                connectNulls
-                            />
-                            <Area
-                                isAnimationActive={false}
-                                type="monotone"
-                                dataKey="leads"
-                                stroke={SPARK.primary}
-                                strokeWidth={2}
-                                fill="url(#crmHeroArea)"
-                                dot={false}
-                            />
-                            {showContacted && (
+                                )}
+                                <Area
+                                    isAnimationActive={false}
+                                    type="linear"
+                                    dataKey="leads"
+                                    stroke={HERO_COLOR.leads}
+                                    strokeWidth={2}
+                                    fill={HERO_COLOR.leads}
+                                    fillOpacity={0.1}
+                                    dot={false}
+                                    activeDot={chartActiveDot(HERO_COLOR.leads)}
+                                />
+                                {showContacted && (
+                                    <Line
+                                        isAnimationActive={false}
+                                        type="linear"
+                                        dataKey="contacted"
+                                        stroke={HERO_COLOR.contacted}
+                                        strokeWidth={2}
+                                        dot={false}
+                                        activeDot={chartActiveDot(HERO_COLOR.contacted)}
+                                        connectNulls
+                                    />
+                                )}
                                 <Line
                                     isAnimationActive={false}
-                                    type="monotone"
-                                    dataKey="contacted"
-                                    stroke={SPARK.info}
+                                    type="linear"
+                                    dataKey="converted"
+                                    stroke={HERO_COLOR.converted}
                                     strokeWidth={2}
                                     dot={false}
-                                    connectNulls
+                                    activeDot={chartActiveDot(HERO_COLOR.converted)}
                                 />
-                            )}
-                            <Line
-                                isAnimationActive={false}
-                                type="monotone"
-                                dataKey="converted"
-                                stroke={SPARK.success}
-                                strokeWidth={2}
-                                dot={false}
-                            />
-                        </AreaChart>
-                    </ResponsiveContainer>
-                    <div className="mt-1 flex flex-wrap gap-4 text-neutral-500">
-                        {(showContacted
-                            ? (['leads', 'contacted', 'converted', 'previous'] as const)
-                            : (['leads', 'converted', 'previous'] as const)
-                        ).map((k) => (
-                            <span key={k} className="flex items-center gap-1.5">
-                                <span
-                                    className={cn(
-                                        'size-2 rounded-full',
-                                        k === 'leads' && 'bg-primary-500',
-                                        k === 'contacted' && 'bg-info-500',
-                                        k === 'converted' && 'bg-success-500',
-                                        k === 'previous' && 'bg-neutral-400'
-                                    )}
-                                />
-                                <span className="text-caption">{t(`hero.series.${k}`)}</span>
-                            </span>
-                        ))}
+                            </ComposedChart>
+                        </ResponsiveContainer>
+                        )}
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                        {!empty && (
+                        <ChartLegend
+                            items={series.map((k) => ({
+                                key: k,
+                                label: t(`hero.series.${k}`),
+                                color: HERO_COLOR[k],
+                            }))}
+                        />
+                        )}
+                        <span className="ms-auto text-caption text-neutral-500">
+                            {formatDayRange(window.fromDay, window.toDay)}
+                        </span>
                     </div>
                 </div>
-                <div className="flex flex-col items-start gap-2 lg:col-span-2 lg:items-end">
-                    {rangeControl}
-                    <span className="text-neutral-500">
-                        <span className="text-caption">
-                            {window.fromDay} → {window.toDay}
-                        </span>
-                    </span>
-                </div>
             </div>
-        </Card>
+            {footer && <div className="border-t border-neutral-200">{footer}</div>}
+        </SectionCard>
     );
 }
 
 // ─── today strip ───────────────────────────────────────────────────────────
 
+/** What is waiting right now; each number opens its list. */
 export function TodayStrip({
     followups,
     summary,
@@ -396,282 +332,169 @@ export function TodayStrip({
     window: CrmWindow;
 }) {
     const { t } = useTranslation(NS);
-    const items: Array<{
-        key: string;
-        icon: Icon;
-        tone: 'danger' | 'warning' | 'neutral';
-        value: string;
-        detail: string;
-        to: string;
-    }> = [];
+    const items: Array<StatProps & { key: string }> = [];
     if (followups) {
         items.push({
             key: 'overdue',
-            icon: WarningCircle,
+            label: t('today.overdue'),
             tone: followups.overdue > 0 ? 'danger' : 'neutral',
             value: formatNumber(followups.overdue),
-            detail: t('today.overdueDetail'),
-            to: '/audience-manager/follow-ups?bucket=overdue',
+            hint: t('today.overdueDetail'),
+            href: '/audience-manager/follow-ups?bucket=overdue',
         });
         items.push({
             key: 'dueToday',
-            icon: CalendarCheck,
+            label: t('today.dueToday'),
             tone: followups.today > 0 ? 'warning' : 'neutral',
             value: formatNumber(followups.today),
-            detail:
+            hint:
                 followups.completed_today !== undefined
                     ? t('today.closedToday', { count: followups.completed_today })
                     : t('today.dueTodayDetail'),
-            to: '/audience-manager/follow-ups?bucket=today',
+            href: '/audience-manager/follow-ups?bucket=today',
         });
         items.push({
             key: 'upcoming',
-            icon: Clock,
-            tone: 'neutral',
+            label: t('today.upcoming'),
             value: formatNumber(followups.upcoming),
-            detail: t('today.upcomingDetail'),
-            to: '/audience-manager/follow-ups?bucket=upcoming',
+            hint: t('today.upcomingDetail'),
+            href: '/audience-manager/follow-ups?bucket=upcoming',
         });
     }
     if (summary) {
         items.push({
             key: 'notContacted',
-            icon: UserPlus,
-            tone: 'neutral',
+            label: t('today.notContacted'),
             value: formatNumber(Math.max(0, summary.new_leads - summary.contacted)),
-            detail: t('today.notContactedDetail', { days: window.fromDay }),
-            to: recentLeadsLink(window),
+            hint: t('today.notContactedDetail', { days: shortDay(window.fromDay) }),
+            href: recentLeadsLink(window),
         });
     }
     if (calls && !calls.restricted && calls.total !== undefined) {
         items.push({
             key: 'calls',
-            icon: PhoneCall,
-            tone: 'neutral',
+            label: t('today.calls'),
             value: formatNumber(calls.total),
-            detail: t('today.callsDetail', {
-                rate: formatPercent(calls.connected ?? 0, calls.total, 0),
-            }),
-            to: '/audience-manager/call-log',
+            hint:
+                calls.total > 0
+                    ? t('today.callsDetail', {
+                          rate: formatPercent(calls.connected ?? 0, calls.total, 0),
+                      })
+                    : undefined,
+            href: '/audience-manager/call-log',
         });
     }
     if (items.length === 0) return null;
     return (
-        <Card className="grid grid-cols-2 overflow-hidden rounded-xl border-neutral-200 shadow-sm sm:grid-cols-3 xl:grid-cols-5">
-            {items.map((it) => (
-                <CrmLink
-                    key={it.key}
-                    href={it.to}
-                    className="flex min-w-0 flex-col gap-1 border-b border-r border-neutral-100 p-4 transition-colors hover:bg-primary-50"
-                >
-                    <span className="flex items-center gap-1.5 text-neutral-500">
-                        <it.icon size={14} />
-                        <span className="text-caption">{t(`today.${it.key}`)}</span>
-                    </span>
-                    <span
-                        className={cn(
-                            'font-bold tabular-nums',
-                            it.tone === 'danger' && 'text-danger-600',
-                            it.tone === 'warning' && 'text-warning-700',
-                            it.tone === 'neutral' && 'text-neutral-900'
-                        )}
-                    >
-                        <span className="text-h2">{it.value}</span>
-                    </span>
-                    <span className="truncate text-neutral-500">
-                        <span className="text-caption">{it.detail}</span>
-                    </span>
-                </CrmLink>
+        <StatStrip columns={statColumns(items.length)}>
+            {items.map(({ key, ...item }) => (
+                <Stat key={key} {...item} />
             ))}
-        </Card>
+        </StatStrip>
     );
 }
 
 // ─── KPI row ───────────────────────────────────────────────────────────────
 
-interface KpiProps {
-    id: string;
-    icon: Icon;
-    tint: Tint;
-    label: string;
-    value: string;
-    detail: string;
-    delta?: number | null;
-    lowerIsBetter?: boolean;
-    spark?: number[];
-    to?: string;
-}
-
-function KpiCard(p: KpiProps) {
-    const { t } = useTranslation(NS);
-    const body = (
-        <Card className="flex h-full min-w-0 flex-col gap-3 rounded-xl border-neutral-200 p-4 shadow-sm transition-shadow hover:shadow-md">
-            <div className="flex items-center gap-2 text-neutral-600">
-                <span
-                    className={cn(
-                        'flex size-8 items-center justify-center rounded-lg',
-                        ICON_TINT[p.tint]
-                    )}
-                >
-                    <p.icon size={16} weight="duotone" />
-                </span>
-                <span className="truncate font-medium">
-                    <span className="text-caption">{p.label}</span>
-                </span>
-            </div>
-            <div className="flex items-end justify-between gap-2">
-                <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold tabular-nums text-neutral-900">
-                            <span className="text-h2">{p.value}</span>
-                        </span>
-                        {p.delta !== undefined && (
-                            <DeltaChip
-                                value={p.delta ?? null}
-                                lowerIsBetter={p.lowerIsBetter}
-                                title={t('common.vsPrevious')}
-                            />
-                        )}
-                    </div>
-                    <p className="mt-1 line-clamp-2 text-neutral-500">
-                        <span className="text-caption">{p.detail}</span>
-                    </p>
-                </div>
-                {p.spark && <Sparkline values={p.spark} tint={p.tint} id={p.id} />}
-            </div>
-        </Card>
-    );
-    return p.to ? (
-        <CrmLink href={p.to} className="block h-full">
-            {body}
-        </CrmLink>
-    ) : (
-        body
-    );
-}
-
+/**
+ * The period's results. `joined`: drawn as the foot of the hero card, which already shows the
+ * new leads; what is overdue stands in the strip above it.
+ */
 export function KpiRow({
     summary,
     followups,
     window,
+    joined = false,
 }: {
     summary?: CrmSummaryBlock;
     followups?: CrmFollowupsBlock;
     window: CrmWindow;
+    joined?: boolean;
 }) {
     const { t } = useTranslation(NS);
-    const cards: KpiProps[] = [];
+    const items: Array<StatProps & { key: string }> = [];
     if (summary) {
-        const leadsSpark = summary.daily.map((d) => d.leads);
-        cards.push({
-            id: 'newLeads',
-            icon: Users,
-            tint: 'primary',
-            label: t('kpi.newLeads'),
-            value: formatNumber(summary.new_leads),
-            delta: pctChange(summary.new_leads, summary.previous_new_leads),
-            detail: t('kpi.newLeadsDetail', {
-                perDay: formatNumber(summary.new_leads / Math.max(1, summary.daily.length)),
-            }),
-            spark: leadsSpark,
-            to: recentLeadsLink(window),
-        });
-        cards.push({
-            id: 'firstResponse',
-            icon: Timer,
-            tint: 'info',
+        const contactedShare = formatPercent(summary.contacted, summary.new_leads, 0);
+        items.push(
+            joined
+                ? {
+                      key: 'contacted',
+                      label: t('hero.series.contacted'),
+                      value: formatNumber(summary.contacted),
+                      hint: t('kpi.convertedDetail', { rate: contactedShare }),
+                      trend: summary.daily.map((d) => d.contacted ?? null),
+                  }
+                : {
+                      key: 'newLeads',
+                      label: t('kpi.newLeads'),
+                      value: formatNumber(summary.new_leads),
+                      delta: percentDelta(
+                          pctChange(summary.new_leads, summary.previous_new_leads),
+                          { title: t('common.vsPrevious') }
+                      ),
+                      hint: t('kpi.newLeadsDetail', {
+                          perDay: formatNumber(
+                              summary.new_leads / Math.max(1, summary.daily.length)
+                          ),
+                      }),
+                      trend: summary.daily.map((d) => d.leads),
+                      href: recentLeadsLink(window),
+                  }
+        );
+        items.push({
+            key: 'firstResponse',
             label: t('kpi.firstResponse'),
             value: formatMinutes(summary.median_first_response_minutes),
-            detail: t('kpi.firstResponseDetail', {
-                share: formatPercent(summary.contacted, summary.new_leads, 0),
-            }),
+            hint: joined ? undefined : t('kpi.firstResponseDetail', { share: contactedShare }),
         });
-        cards.push({
-            id: 'converted',
-            icon: CheckCircle,
-            tint: 'success',
+        items.push({
+            key: 'converted',
             label: t('kpi.converted'),
             value: formatNumber(summary.converted),
-            delta: pctChange(summary.converted, summary.previous_converted),
-            detail: t('kpi.convertedDetail', {
+            delta: percentDelta(pctChange(summary.converted, summary.previous_converted), {
+                title: t('common.vsPrevious'),
+            }),
+            hint: t('kpi.convertedDetail', {
                 rate: formatPercent(summary.converted, summary.new_leads),
             }),
-            spark: summary.daily.map((d) => d.converted),
-            to: recentLeadsLink(window, { status: '__CONVERTED__' }),
+            trend: summary.daily.map((d) => d.converted),
+            href: recentLeadsLink(window, { status: '__CONVERTED__' }),
         });
     }
-    if (followups) {
-        cards.push({
-            id: 'overdue',
-            icon: Warning,
-            tint: 'danger',
+    if (followups && !joined) {
+        items.push({
+            key: 'overdue',
             label: t('kpi.overdue'),
+            tone: followups.overdue > 0 ? 'danger' : 'neutral',
             value: formatNumber(followups.overdue),
-            detail: t('kpi.overdueDetail', { today: formatNumber(followups.today) }),
-            to: '/audience-manager/follow-ups?bucket=overdue',
+            hint: t('kpi.overdueDetail', { today: formatNumber(followups.today) }),
+            href: '/audience-manager/follow-ups?bucket=overdue',
         });
     }
-    if (cards.length === 0) return null;
+    if (items.length === 0) return null;
     return (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {cards.map((c) => (
-                <KpiCard key={c.id} {...c} />
+        <StatStrip columns={statColumns(items.length)} joined={joined}>
+            {items.map(({ key, ...item }) => (
+                <Stat key={key} {...item} />
             ))}
-        </div>
+        </StatStrip>
     );
 }
 
 // ─── insights ──────────────────────────────────────────────────────────────
 
-const INSIGHT_TONE: Record<CrmInsight['tone'], string> = {
-    success: 'border-success-100 bg-success-50',
-    danger: 'border-danger-100 bg-danger-50',
-    warning: 'border-warning-100 bg-warning-50',
-    info: 'border-info-100 bg-info-50',
-};
-const INSIGHT_ICON: Record<CrmInsight['tone'], Icon> = {
-    success: Trophy,
-    danger: Siren,
-    warning: Clock,
-    info: Lightbulb,
-};
-
 export function InsightsRow({ insights }: { insights: CrmInsight[] }) {
     const { t } = useTranslation(NS);
-    if (insights.length === 0) return null;
     return (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {insights.map((x) => {
-                const I = INSIGHT_ICON[x.tone];
-                return (
-                    <CrmLink
-                        key={x.id}
-                        href={x.link}
-                        className={cn(
-                            'flex gap-3 rounded-xl border p-4 transition-shadow hover:shadow-md',
-                            INSIGHT_TONE[x.tone]
-                        )}
-                    >
-                        <span
-                            className={cn(
-                                'flex size-8 shrink-0 items-center justify-center rounded-lg bg-white',
-                                ICON_TINT[x.tone === 'info' ? 'info' : x.tone]
-                            )}
-                        >
-                            <I size={16} weight="duotone" />
-                        </span>
-                        <span className="min-w-0">
-                            <span className="block font-semibold text-neutral-900">
-                                <span className="text-body">{t(x.titleKey, x.values)}</span>
-                            </span>
-                            <span className="mt-0.5 block text-neutral-600">
-                                <span className="text-caption">{t(x.textKey, x.values)}</span>
-                            </span>
-                        </span>
-                    </CrmLink>
-                );
-            })}
-        </div>
+        <Highlights
+            items={insights.map((x) => ({
+                key: x.id,
+                tone: x.tone,
+                title: t(x.titleKey, x.values),
+                text: t(x.textKey, x.values),
+                href: x.link,
+            }))}
+        />
     );
 }
 
@@ -727,40 +550,31 @@ export function PipelineCard({ stages, window }: { stages: PipelineStage[]; wind
     const hiddenLeads = hidden.reduce((sum, s) => sum + s.count, 0);
     const max = Math.max(1, ...nonZero.map((s) => s.count));
     return (
-        <SectionCard icon={Funnel} title={t('pipeline.title')} subtitle={t('pipeline.subtitle')}>
+        <SectionCard title={t('pipeline.title')} description={t('pipeline.subtitle')}>
             {nonZero.length === 0 ? (
-                <EmptyChart text={t('common.noLeads')} />
+                <EmptyChart text={t('common.noLeads')} className="h-32" />
             ) : (
-                <div className="space-y-0.5">
+                <div>
                     {shownStages.map((s) => {
-                        const link = (
-                            <CrmLink
-                                href={recentLeadsLink(
-                                    window,
-                                    s.key === '__NO_STATUS__' ? {} : { status: s.key }
-                                )}
-                                className={cn(
-                                    'grid grid-cols-12 items-center gap-3 rounded-lg px-2 py-1 hover:bg-neutral-50',
-                                    grouped && 'min-w-0 flex-1'
-                                )}
-                            >
-                                <span className="col-span-4 truncate text-neutral-700" title={s.label}>
-                                    <span className="text-caption">{s.label}</span>
-                                </span>
-                                <span className="col-span-6">
-                                    <Meter value={s.count} max={max} tone="primary" />
-                                </span>
-                                <span className="col-span-2 text-end font-semibold tabular-nums text-neutral-900">
-                                    <span className="text-caption">{formatNumber(s.count)}</span>
-                                </span>
-                            </CrmLink>
-                        );
-                        if (!grouped) return <div key={s.key}>{link}</div>;
                         const open = openStages.has(s.key);
                         return (
                             <div key={s.key}>
-                                <div className="flex items-center gap-0.5">
-                                    {s.children.length > 0 ? (
+                                <div className="flex items-center gap-1">
+                                    <div className="min-w-0 flex-1">
+                                        <BarRow
+                                            label={s.label}
+                                            value={s.count}
+                                            max={max}
+                                            href={recentLeadsLink(
+                                                window,
+                                                s.key === '__NO_STATUS__' ? {} : { status: s.key }
+                                            )}
+                                        />
+                                    </div>
+                                    {grouped && s.children.length === 0 && (
+                                        <span className="size-6 shrink-0" aria-hidden="true" />
+                                    )}
+                                    {grouped && s.children.length > 0 && (
                                         <button
                                             type="button"
                                             onClick={() => toggleStage(s.key)}
@@ -774,58 +588,42 @@ export function PipelineCard({ stages, window }: { stages: PipelineStage[]; wind
                                                           defaultValue: 'Show sub-statuses',
                                                       })
                                             }
-                                            className="flex size-6 shrink-0 items-center justify-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+                                            className="flex size-6 shrink-0 items-center justify-center rounded-md text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800"
                                         >
-                                            {open ? <CaretDown size={12} /> : <CaretRight size={12} />}
+                                            <CaretDown
+                                                size={14}
+                                                className={cn(
+                                                    'transition-transform',
+                                                    open && 'rotate-180'
+                                                )}
+                                            />
                                         </button>
-                                    ) : (
-                                        <span className="size-6 shrink-0" aria-hidden="true" />
                                     )}
-                                    {link}
                                 </div>
                                 {open && (
-                                    <div className="ms-6 border-s border-neutral-100 ps-1">
+                                    <div className="mb-1 me-7 ms-1 border-s border-neutral-200 ps-3">
                                         {s.children.map((c) => (
-                                            <CrmLink
+                                            <BarRow
                                                 key={c.key}
+                                                label={c.label}
+                                                value={c.count}
+                                                max={max}
+                                                tone="neutral"
                                                 href={recentLeadsLink(window, { status: c.key })}
-                                                className="grid grid-cols-12 items-center gap-3 rounded-lg px-2 py-0.5 hover:bg-neutral-50"
-                                            >
-                                                <span
-                                                    className="col-span-4 truncate text-neutral-500"
-                                                    title={c.label}
-                                                >
-                                                    <span className="text-caption">{c.label}</span>
-                                                </span>
-                                                <span className="col-span-6">
-                                                    <Meter value={c.count} max={max} tone="info" />
-                                                </span>
-                                                <span className="col-span-2 text-end tabular-nums text-neutral-700">
-                                                    <span className="text-caption">
-                                                        {formatNumber(c.count)}
-                                                    </span>
-                                                </span>
-                                            </CrmLink>
+                                                className="py-1"
+                                            />
                                         ))}
                                         {s.direct > 0 && (
-                                            <div className="grid grid-cols-12 items-center gap-3 px-2 py-0.5">
-                                                <span className="col-span-4 truncate italic text-neutral-400">
-                                                    <span className="text-caption">
-                                                        {t('pipeline.noSubStatus', {
-                                                            defaultValue: '{{stage}} (no sub-status)',
-                                                            stage: s.label,
-                                                        })}
-                                                    </span>
-                                                </span>
-                                                <span className="col-span-6">
-                                                    <Meter value={s.direct} max={max} tone="info" />
-                                                </span>
-                                                <span className="col-span-2 text-end tabular-nums text-neutral-700">
-                                                    <span className="text-caption">
-                                                        {formatNumber(s.direct)}
-                                                    </span>
-                                                </span>
-                                            </div>
+                                            <BarRow
+                                                label={t('pipeline.noSubStatus', {
+                                                    defaultValue: '{{stage}} (no sub-status)',
+                                                    stage: s.label,
+                                                })}
+                                                value={s.direct}
+                                                max={max}
+                                                tone="neutral"
+                                                className="py-1"
+                                            />
                                         )}
                                     </div>
                                 )}
@@ -833,27 +631,23 @@ export function PipelineCard({ stages, window }: { stages: PipelineStage[]; wind
                         );
                     })}
                     {collapsible && (
-                        <div className="flex items-center justify-between gap-3 px-2 pt-2">
-                            <span className="text-neutral-500">
-                                <span className="text-caption">
-                                    {expanded
-                                        ? ''
-                                        : t('pipeline.more', {
-                                              count: hidden.length,
-                                              leads: formatNumber(hiddenLeads),
-                                          })}
-                                </span>
+                        <div className="flex items-center justify-between gap-3 pt-2 text-caption text-neutral-500">
+                            <span>
+                                {expanded
+                                    ? ''
+                                    : t('pipeline.more', {
+                                          count: hidden.length,
+                                          leads: formatNumber(hiddenLeads),
+                                      })}
                             </span>
                             <button
                                 type="button"
                                 onClick={() => setExpanded((v) => !v)}
-                                className="shrink-0 font-medium text-primary-600 hover:text-primary-700"
+                                className="shrink-0 font-medium text-primary-600 underline-offset-4 hover:underline"
                             >
-                                <span className="text-caption">
-                                    {expanded
-                                        ? t('pipeline.showLess')
-                                        : t('pipeline.showAll', { count: nonZero.length })}
-                                </span>
+                                {expanded
+                                    ? t('pipeline.showLess')
+                                    : t('pipeline.showAll', { count: nonZero.length })}
                             </button>
                         </div>
                     )}
@@ -867,39 +661,26 @@ export function SourcesCard({ rows }: { rows: CrmSourceRow[] }) {
     const { t } = useTranslation(NS);
     const max = Math.max(1, ...rows.map((r) => r.leads));
     return (
-        <SectionCard
-            icon={ChartPieSlice}
-            title={t('sources.title')}
-            subtitle={t('sources.subtitle')}
-        >
+        <SectionCard title={t('sources.title')} description={t('sources.subtitle')}>
             {rows.length === 0 ? (
-                <EmptyChart text={t('common.noLeads')} />
+                <EmptyChart text={t('common.noLeads')} className="h-32" />
             ) : (
-                <div className="space-y-3">
-                    {rows.map((r) => {
-                        const rate = r.leads > 0 ? (r.converted / r.leads) * 100 : 0;
-                        return (
-                            <div key={r.source} className="space-y-1">
-                                <div className="flex items-center justify-between gap-2">
-                                    <span className="truncate font-medium text-neutral-800">
-                                        <span className="text-caption">
-                                            {humanizeKey(r.source)}
-                                        </span>
-                                    </span>
-                                    <span className="shrink-0 tabular-nums text-neutral-500">
-                                        <span className="text-caption">
-                                            {t('sources.row', {
-                                                leads: formatNumber(r.leads),
-                                                converted: formatNumber(r.converted),
-                                                rate: rate.toFixed(1),
-                                            })}
-                                        </span>
-                                    </span>
-                                </div>
-                                <Meter value={r.leads} max={max} tone="info" />
-                            </div>
-                        );
-                    })}
+                <div className="space-y-1.5">
+                    {rows.map((r) => (
+                        <BarRow
+                            key={r.source}
+                            stacked
+                            label={humanizeKey(r.source)}
+                            value={r.leads}
+                            max={max}
+                            part={r.converted}
+                            hint={
+                                r.converted > 0
+                                    ? `${t('leaderboard.joined', { count: r.converted })} · ${formatPercent(r.converted, r.leads)}`
+                                    : undefined
+                            }
+                        />
+                    ))}
                 </div>
             )}
         </SectionCard>
@@ -908,88 +689,28 @@ export function SourcesCard({ rows }: { rows: CrmSourceRow[] }) {
 
 // ─── follow-up health + needs attention ────────────────────────────────────
 
-export function FollowupHealthCard({
-    followups,
-    counsellors,
-}: {
-    followups: CrmFollowupsBlock;
-    counsellors?: CrmCounsellorRow[];
-}) {
+/** Whose follow-ups are late. The totals themselves are in the strip at the top of the page. */
+export function FollowupHealthCard({ counsellors }: { counsellors: CrmCounsellorRow[] }) {
     const { t } = useTranslation(NS);
-    const tiles: Array<{ key: string; value: number | undefined; tone: string; bucket: string }> = [
-        {
-            key: 'overdue',
-            value: followups.overdue,
-            tone: 'bg-danger-50 text-danger-600',
-            bucket: 'overdue',
-        },
-        {
-            key: 'today',
-            value: followups.today,
-            tone: 'bg-warning-50 text-warning-700',
-            bucket: 'today',
-        },
-        {
-            key: 'upcoming',
-            value: followups.upcoming,
-            tone: 'bg-info-50 text-info-600',
-            bucket: 'upcoming',
-        },
-        {
-            key: 'closedToday',
-            value: followups.completed_today,
-            tone: 'bg-success-50 text-success-700',
-            bucket: 'completed',
-        },
-    ];
-    const overdueRows = (counsellors ?? [])
+    const overdueRows = counsellors
         .filter((c) => c.overdue > 0)
         .sort((a, b) => b.overdue - a.overdue)
         .slice(0, 6);
     const max = Math.max(1, ...overdueRows.map((r) => r.overdue));
     return (
-        <SectionCard
-            icon={ListChecks}
-            title={t('followups.title')}
-            subtitle={t('followups.subtitle')}
-        >
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {tiles
-                    .filter((x) => x.value !== undefined)
-                    .map((x) => (
-                        <CrmLink
-                            key={x.key}
-                            href={`/audience-manager/follow-ups?bucket=${x.bucket}`}
-                            className={cn('flex flex-col rounded-lg p-3', x.tone)}
-                        >
-                            <span className="font-bold tabular-nums">
-                                <span className="text-h3">{formatNumber(x.value)}</span>
-                            </span>
-                            <span className="text-neutral-600">
-                                <span className="text-caption">{t(`followups.${x.key}`)}</span>
-                            </span>
-                        </CrmLink>
-                    ))}
-            </div>
-            {overdueRows.length > 0 && (
-                <div className="mt-4 space-y-2">
-                    <p className="text-neutral-500">
-                        <span className="text-caption">{t('followups.byCounsellor')}</span>
-                    </p>
-                    {overdueRows.map((r) => (
-                        <div key={r.owner_id} className="grid grid-cols-12 items-center gap-3">
-                            <span className="col-span-4 truncate text-neutral-700">
-                                <span className="text-caption">{r.name || '—'}</span>
-                            </span>
-                            <span className="col-span-7">
-                                <Meter value={r.overdue} max={max} tone="danger" />
-                            </span>
-                            <span className="col-span-1 text-right font-semibold tabular-nums text-neutral-900">
-                                <span className="text-caption">{r.overdue}</span>
-                            </span>
-                        </div>
-                    ))}
-                </div>
+        <SectionCard title={t('followups.title')} description={t('followups.byCounsellor')}>
+            {overdueRows.length === 0 ? (
+                <EmptyChart text={t('attention.allClear')} className="h-24" />
+            ) : (
+                overdueRows.map((r) => (
+                    <BarRow
+                        key={r.owner_id}
+                        label={r.name || '—'}
+                        value={r.overdue}
+                        max={max}
+                        tone="danger"
+                    />
+                ))
             )}
         </SectionCard>
     );
@@ -1004,37 +725,42 @@ export interface AttentionItem {
     cta: string;
 }
 
+const ATTENTION_STROKE: Record<AttentionItem['tone'], string> = {
+    danger: 'bg-danger-500',
+    warning: 'bg-warning-500',
+    info: 'bg-info-500',
+};
+
 export function AttentionCard({ items }: { items: AttentionItem[] }) {
     const { t } = useTranslation(NS);
     return (
-        <SectionCard icon={Siren} title={t('attention.title')} subtitle={t('attention.subtitle')}>
+        <SectionCard title={t('attention.title')} description={t('attention.subtitle')}>
             {items.length === 0 ? (
-                <EmptyChart text={t('attention.allClear')} className="h-32" />
+                <EmptyChart text={t('attention.allClear')} className="h-24" />
             ) : (
-                <div className="divide-y divide-neutral-100">
+                <div className="-my-1 divide-y divide-neutral-100">
                     {items.map((it) => (
                         <div key={it.key} className="flex items-center gap-3 py-2.5">
                             <span
+                                aria-hidden
                                 className={cn(
-                                    'flex size-8 shrink-0 items-center justify-center rounded-lg',
-                                    ICON_TINT[it.tone]
+                                    'h-4 w-1 shrink-0 -skew-x-12 rounded-full',
+                                    ATTENTION_STROKE[it.tone]
                                 )}
-                            >
-                                <WarningCircle size={16} weight="duotone" />
-                            </span>
+                            />
                             <span className="min-w-0 flex-1">
-                                <span className="block truncate font-semibold text-neutral-900">
-                                    <span className="text-caption">{it.title}</span>
+                                <span className="block truncate text-body font-semibold text-neutral-900">
+                                    {it.title}
                                 </span>
-                                <span className="block truncate text-neutral-500">
-                                    <span className="text-caption">{it.text}</span>
+                                <span className="block truncate text-caption text-neutral-500">
+                                    {it.text}
                                 </span>
                             </span>
                             <CrmLink
                                 href={it.to}
-                                className="shrink-0 rounded-md border border-neutral-200 px-2.5 py-1 font-medium text-neutral-700 hover:border-primary-300 hover:text-primary-600"
+                                className="shrink-0 rounded-md border border-neutral-300 bg-card px-2.5 py-1 text-caption font-medium text-neutral-800 transition-colors hover:border-neutral-400 hover:bg-neutral-50"
                             >
-                                <span className="text-caption">{it.cta}</span>
+                                {it.cta}
                             </CrmLink>
                         </div>
                     ))}
@@ -1065,11 +791,7 @@ export function CounsellorsCard({ rows }: { rows: CrmCounsellorRow[] }) {
                 size: 220,
                 cell: ({ row }) => (
                     <span className="flex items-center gap-2">
-                        <Avatar
-                            id={row.original.owner_id}
-                            name={row.original.name}
-                            className="size-7"
-                        />
+                        <Initials name={row.original.name} className="size-7" />
                         <span className="truncate font-medium text-neutral-900">
                             {row.original.name || '—'}
                         </span>
@@ -1103,7 +825,9 @@ export function CounsellorsCard({ rows }: { rows: CrmCounsellorRow[] }) {
                 size: 110,
                 cell: ({ row }) => (
                     <span className="tabular-nums">
-                        <b>{formatNumber(row.original.converted)}</b>
+                        <span className="font-semibold text-neutral-900">
+                            {formatNumber(row.original.converted)}
+                        </span>
                         <span className="block text-neutral-500">
                             <span className="text-caption">
                                 {formatPercent(row.original.converted, row.original.assigned)}
@@ -1122,10 +846,9 @@ export function CounsellorsCard({ rows }: { rows: CrmCounsellorRow[] }) {
                         <span
                             className={cn(
                                 'tabular-nums',
-                                m === null && 'text-neutral-400',
+                                m === null && 'text-neutral-500',
                                 m !== null && m > 120 && 'text-danger-600',
-                                m !== null && m > 45 && m <= 120 && 'text-warning-700',
-                                m !== null && m <= 45 && 'text-success-700'
+                                m !== null && m > 45 && m <= 120 && 'text-warning-700'
                             )}
                         >
                             {formatMinutes(m)}
@@ -1141,7 +864,7 @@ export function CounsellorsCard({ rows }: { rows: CrmCounsellorRow[] }) {
                     <span
                         className={cn(
                             'font-semibold tabular-nums',
-                            row.original.overdue > 0 ? 'text-danger-600' : 'text-neutral-400'
+                            row.original.overdue > 0 ? 'text-danger-600' : 'text-neutral-500'
                         )}
                     >
                         {formatNumber(row.original.overdue)}
@@ -1153,17 +876,10 @@ export function CounsellorsCard({ rows }: { rows: CrmCounsellorRow[] }) {
     );
     return (
         <SectionCard
-            icon={UsersThree}
             title={t('counsellors.title')}
-            subtitle={t('counsellors.subtitle')}
-            right={
-                <CrmLink
-                    href="/counsellors"
-                    className="font-medium text-primary-600 hover:underline"
-                >
-                    <span className="text-caption">{t('common.viewAll')}</span>
-                </CrmLink>
-            }
+            description={t('counsellors.subtitle')}
+            actions={<CardLink href="/counsellors">{t('common.viewAll')}</CardLink>}
+            flush
         >
             {rows.length === 0 ? (
                 <EmptyChart text={t('counsellors.empty')} />
@@ -1191,39 +907,28 @@ export function LeaderboardCard({ rows }: { rows: CrmCounsellorRow[] }) {
         .slice(0, 5);
     const max = Math.max(1, ...top.map((r) => r.converted));
     return (
-        <SectionCard
-            icon={Trophy}
-            title={t('leaderboard.title')}
-            subtitle={t('leaderboard.subtitle')}
-        >
+        <SectionCard title={t('leaderboard.title')} description={t('leaderboard.subtitle')}>
             {top.length === 0 ? (
                 <EmptyChart text={t('leaderboard.empty')} />
             ) : (
-                <div className="space-y-3">
+                <ol className="space-y-2.5">
                     {top.map((r, i) => (
-                        <div key={r.owner_id} className="flex items-center gap-3">
-                            <span className="w-5 text-center font-semibold text-neutral-500">
-                                <span className="text-caption">{i + 1}</span>
+                        <li key={r.owner_id} className="flex items-center gap-3">
+                            <span className="w-4 shrink-0 text-body tabular-nums text-neutral-500">
+                                {i + 1}
                             </span>
-                            <Avatar id={r.owner_id} name={r.name} className="size-8" />
-                            <span className="min-w-0 flex-1">
-                                <span className="block truncate font-medium text-neutral-900">
-                                    <span className="text-caption">{r.name || '—'}</span>
-                                </span>
-                                <Meter
-                                    value={r.converted}
-                                    max={max}
-                                    tone={i === 0 ? 'success' : 'primary'}
-                                />
-                            </span>
-                            <span className="shrink-0 font-semibold tabular-nums text-neutral-900">
-                                <span className="text-caption">
-                                    {t('leaderboard.joined', { count: r.converted })}
-                                </span>
-                            </span>
-                        </div>
+                            <Initials name={r.name} className="size-8" />
+                            <BarRow
+                                stacked
+                                label={r.name || '—'}
+                                value={r.converted}
+                                max={max}
+                                display={t('leaderboard.joined', { count: r.converted })}
+                                className="min-w-0 flex-1 py-0"
+                            />
+                        </li>
                     ))}
-                </div>
+                </ol>
             )}
         </SectionCard>
     );
@@ -1241,76 +946,72 @@ const HEAT = [
 ];
 const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
-export function CallsCard({ calls }: { calls: CrmCallsBlock }) {
+export function CallsCard({
+    calls,
+    hoursOnly = false,
+}: {
+    calls: CrmCallsBlock;
+    /** Only when calls connect, for a page that already shows the numbers. */
+    hoursOnly?: boolean;
+}) {
     const { t } = useTranslation(NS);
     const matrix = useMemo(() => callsMatrix(calls), [calls]);
     const max = Math.max(1, ...matrix.flat());
     const best = bestCallWindow(matrix);
-    if (calls.restricted) return <UnavailableCard title={t('calls.title')} icon={PhoneCall} />;
+    if (calls.restricted) return <UnavailableCard title={t('calls.title')} />;
     const total = calls.total ?? 0;
     return (
         <SectionCard
-            icon={PhoneCall}
-            title={t('calls.title')}
-            subtitle={t('calls.subtitle')}
-            right={
-                <CrmLink
-                    href="/audience-manager/call-log"
-                    className="font-medium text-primary-600 hover:underline"
-                >
-                    <span className="text-caption">{t('common.viewAll')}</span>
-                </CrmLink>
+            title={hoursOnly ? t('calls.hoursTitle') : t('calls.title')}
+            description={hoursOnly ? t('calls.hoursSubtitle') : t('calls.subtitle')}
+            actions={
+                !hoursOnly && (
+                    <CardLink href="/audience-manager/call-log">{t('common.viewAll')}</CardLink>
+                )
             }
+            flush
         >
-            <div className="mb-4 grid grid-cols-3 gap-2">
-                {[
-                    [t('calls.dials'), formatNumber(total)],
-                    [t('calls.connected'), formatPercent(calls.connected ?? 0, total, 0)],
-                    [t('calls.talk'), formatTalkTime(calls.talk_seconds)],
-                ].map(([label, value]) => (
-                    <div key={label} className="rounded-lg border border-neutral-100 p-3">
-                        <span className="block font-bold tabular-nums text-neutral-900">
-                            <span className="text-subtitle">{value}</span>
-                        </span>
-                        <span className="text-neutral-500">
-                            <span className="text-caption">{label}</span>
-                        </span>
-                    </div>
-                ))}
-            </div>
+            {!hoursOnly && (
+                <StatStrip columns={3} compact className="grid-cols-3 border-b border-neutral-200">
+                    <Stat label={t('calls.dials')} value={formatNumber(total)} />
+                    <Stat
+                        label={t('calls.connected')}
+                        value={formatPercent(calls.connected ?? 0, total, 0)}
+                    />
+                    <Stat label={t('calls.talk')} value={formatTalkTime(calls.talk_seconds)} />
+                </StatStrip>
+            )}
             {total === 0 ? (
                 <EmptyChart text={t('calls.empty')} className="h-32" />
             ) : (
-                <div className="overflow-x-auto">
-                    <div className="min-w-96 space-y-1">
-                        {matrix.map((row, d) => (
-                            <div key={d} className="flex items-center gap-1">
-                                <span className="w-9 shrink-0 text-neutral-500">
-                                    <span className="text-caption">
+                <div className="p-4 md:px-5">
+                    <div className="overflow-x-auto">
+                        <div className="min-w-96 space-y-1">
+                            {matrix.map((row, d) => (
+                                <div key={d} className="flex items-center gap-1">
+                                    <span className="w-9 shrink-0 text-caption text-neutral-500">
                                         {t(`weekday.${WEEKDAYS[d]}`)}
                                     </span>
-                                </span>
-                                {row.map((v, h) => (
-                                    <span
-                                        key={h}
-                                        title={t('calls.cellTip', { count: v, hour: h })}
-                                        className={cn(
-                                            'h-4 flex-1 rounded-sm',
-                                            HEAT[v === 0 ? 0 : Math.ceil((v / max) * 5)]
-                                        )}
-                                    />
-                                ))}
-                            </div>
-                        ))}
+                                    {row.map((v, h) => (
+                                        <span
+                                            key={h}
+                                            title={t('calls.cellTip', { count: v, hour: h })}
+                                            className={cn(
+                                                'h-4 flex-1 rounded-sm',
+                                                HEAT[v === 0 ? 0 : Math.ceil((v / max) * 5)]
+                                            )}
+                                        />
+                                    ))}
+                                </div>
+                            ))}
+                        </div>
                     </div>
+                    {best && (
+                        <p className="mt-3 text-body text-neutral-700">
+                            {t('calls.bestWindow', { from: best.from, to: best.to })}
+                        </p>
+                    )}
                 </div>
-            )}
-            {best && (
-                <p className="mt-3 text-neutral-600">
-                    <span className="text-caption">
-                        {t('calls.bestWindow', { from: best.from, to: best.to })}
-                    </span>
-                </p>
             )}
         </SectionCard>
     );
@@ -1363,7 +1064,9 @@ export function ListsCard({ rows }: { rows: CrmListRow[] }) {
                 size: 110,
                 cell: ({ row }) => (
                     <span className="tabular-nums">
-                        <b>{formatNumber(row.original.converted)}</b>{' '}
+                        <span className="font-semibold text-neutral-900">
+                            {formatNumber(row.original.converted)}
+                        </span>{' '}
                         <span className="text-neutral-500">
                             <span className="text-caption">
                                 {formatPercent(row.original.converted, row.original.leads)}
@@ -1377,17 +1080,10 @@ export function ListsCard({ rows }: { rows: CrmListRow[] }) {
     );
     return (
         <SectionCard
-            icon={Megaphone}
             title={t('lists.title')}
-            subtitle={t('lists.subtitle')}
-            right={
-                <CrmLink
-                    href="/audience-manager/list"
-                    className="font-medium text-primary-600 hover:underline"
-                >
-                    <span className="text-caption">{t('common.viewAll')}</span>
-                </CrmLink>
-            }
+            description={t('lists.subtitle')}
+            actions={<CardLink href="/audience-manager/list">{t('common.viewAll')}</CardLink>}
+            flush
         >
             {rows.length === 0 ? (
                 <EmptyChart text={t('common.noLeads')} />
@@ -1409,26 +1105,17 @@ export function ListsCard({ rows }: { rows: CrmListRow[] }) {
 
 // ─── lead quality ──────────────────────────────────────────────────────────
 
-const TIER_TONE: Record<string, string> = {
-    HOT: 'bg-danger-500',
-    WARM: 'bg-warning-500',
-    COLD: 'bg-info-500',
-    NONE: 'bg-neutral-300',
+/** Hot, warm and cold keep the colours people know them by; other tiers take the chart colours. */
+const TIER_COLOR: Record<string, string> = {
+    HOT: CHART.bad,
+    WARM: CHART.warning,
+    COLD: chartColor(0),
+    NONE: CHART.other,
 };
-const TIER_FALLBACK = [
-    'bg-primary-500',
-    'bg-success-500',
-    'bg-primary-300',
-    'bg-info-300',
-    'bg-warning-300',
-];
-const AGE_TONE: Record<string, Tint> = {
-    TODAY: 'success',
-    D1_3: 'success',
-    D4_7: 'warning',
-    D8_14: 'warning',
-    D15_PLUS: 'danger',
-};
+const tierColor = (key: string, index: number) => TIER_COLOR[key] ?? chartColor(index);
+
+/** Only leads left alone for too long are bad news. */
+const AGE_TONE: Record<string, MeterTone> = { D8_14: 'warning', D15_PLUS: 'danger' };
 
 export function QualityCard({ block }: { block: CrmQualityBlock }) {
     const { t } = useTranslation(NS);
@@ -1453,63 +1140,45 @@ export function QualityCard({ block }: { block: CrmQualityBlock }) {
             ? t('quality.notScored')
             : block.tiers.find((x) => x.tier_key === key)?.label || humanizeKey(key);
     return (
-        <SectionCard icon={Fire} title={t('quality.title')} subtitle={t('quality.subtitle')}>
+        <SectionCard title={t('quality.title')} description={t('quality.subtitle')}>
             {total === 0 ? (
-                <EmptyChart text={t('common.noLeads')} />
+                <EmptyChart text={t('common.noLeads')} className="h-32" />
             ) : (
                 <>
-                    <div className="flex h-3 overflow-hidden rounded-full bg-neutral-100">
+                    <div className="flex h-2 gap-0.5 overflow-hidden rounded-full">
                         {tierTotals.map(([k, n], i) => (
                             <span
                                 key={k}
                                 title={`${label(k)}: ${formatNumber(n)}`}
-                                className={cn(
-                                    'h-full',
-                                    TIER_TONE[k] ?? TIER_FALLBACK[i % TIER_FALLBACK.length]
-                                )}
-                                style={{ width: `${(n / total) * 100}%` }} // design-lint-ignore: data-driven share of the bar
+                                className="h-full"
+                                style={{
+                                    width: `${(n / total) * 100}%`,
+                                    backgroundColor: tierColor(k, i),
+                                }} // design-lint-ignore: the share and the tier's colour are data
                             />
                         ))}
                     </div>
-                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                        {tierTotals.map(([k, n], i) => (
-                            <span key={k} className="flex items-center gap-1.5 text-neutral-600">
-                                <span
-                                    className={cn(
-                                        'size-2 rounded-sm',
-                                        TIER_TONE[k] ?? TIER_FALLBACK[i % TIER_FALLBACK.length]
-                                    )}
-                                />
-                                <span className="text-caption">
-                                    {label(k)} <b className="tabular-nums">{formatNumber(n)}</b>
-                                </span>
-                            </span>
-                        ))}
-                    </div>
-                    <p className="mb-2 mt-4 text-neutral-500">
-                        <span className="text-caption">{t('quality.ageTitle')}</span>
+                    <ChartLegend
+                        className="mt-2.5"
+                        items={tierTotals.map(([k, n], i) => ({
+                            key: k,
+                            label: label(k),
+                            color: tierColor(k, i),
+                            value: formatNumber(n),
+                        }))}
+                    />
+                    <p className="mb-1 mt-5 text-body font-semibold text-neutral-900">
+                        {t('quality.ageTitle')}
                     </p>
-                    <div className="space-y-2">
-                        {ageTotals.map((a) => (
-                            <div key={a.key} className="grid grid-cols-12 items-center gap-3">
-                                <span className="col-span-3 text-neutral-700">
-                                    <span className="text-caption">
-                                        {t(`quality.age.${a.key}`)}
-                                    </span>
-                                </span>
-                                <span className="col-span-7">
-                                    <Meter
-                                        value={a.n}
-                                        max={maxAge}
-                                        tone={AGE_TONE[a.key] ?? 'primary'}
-                                    />
-                                </span>
-                                <span className="col-span-2 text-right font-semibold tabular-nums text-neutral-900">
-                                    <span className="text-caption">{formatNumber(a.n)}</span>
-                                </span>
-                            </div>
-                        ))}
-                    </div>
+                    {ageTotals.map((a) => (
+                        <BarRow
+                            key={a.key}
+                            label={t(`quality.age.${a.key}`)}
+                            value={a.n}
+                            max={maxAge}
+                            tone={AGE_TONE[a.key]}
+                        />
+                    ))}
                 </>
             )}
         </SectionCard>

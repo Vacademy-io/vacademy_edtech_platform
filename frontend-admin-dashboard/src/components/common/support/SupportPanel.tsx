@@ -47,6 +47,7 @@ import {
     type TicketStatus,
 } from '@/services/support';
 import { useSignedMediaUrl } from '@/components/common/private-media/PrivateMedia';
+import { formatDateTime } from '@/lib/formatters';
 
 const DISCORD_URL = 'https://discord.gg/6WAnpqbsU';
 const TRUSTPILOT_URL = 'https://www.trustpilot.com/review/vacademy.io';
@@ -59,11 +60,11 @@ const STATUS_META: Record<TicketStatus, { label: string; cls: string }> = {
         cls: 'bg-info-50 text-info-700 border-info-100',
     },
     RESOLVED: { label: 'Resolved', cls: 'bg-success-50 text-success-700 border-success-100' },
-    CLOSED: { label: 'Closed', cls: 'bg-neutral-100 text-neutral-500 border-neutral-200' },
+    CLOSED: { label: 'Closed', cls: 'bg-neutral-100 text-neutral-700 border-neutral-200' },
 };
 const PRIORITY_META: Record<TicketPriority, { label: string; cls: string }> = {
     MAJOR: { label: 'Major', cls: 'bg-danger-50 text-danger-700 border-danger-100' },
-    MINOR: { label: 'Minor', cls: 'bg-neutral-100 text-neutral-600 border-neutral-200' },
+    MINOR: { label: 'Minor', cls: 'bg-neutral-100 text-neutral-700 border-neutral-200' },
 };
 const CATEGORY_OPTIONS: { value: TicketCategory; label: string }[] = [
     { value: 'QUESTION', label: 'Question / how-to' },
@@ -75,19 +76,14 @@ const CATEGORY_OPTIONS: { value: TicketCategory; label: string }[] = [
 
 function fmt(date: string | null | undefined): string {
     if (!date) return '';
-    return new Date(date).toLocaleString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
+    return formatDateTime(date, { year: undefined });
 }
 
 function Chip({ label, cls }: { label: string; cls: string }) {
     return (
         <span
             className={cn(
-                'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium',
+                'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium',
                 cls
             )}
         >
@@ -159,7 +155,7 @@ function AttachmentInput({
                     {value.map((a, i) => (
                         <span
                             key={a.fileId || i}
-                            className="inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1 text-xs text-neutral-600"
+                            className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                         >
                             <Paperclip size={12} />
                             {a.fileName || 'attachment'}
@@ -175,7 +171,7 @@ function AttachmentInput({
                     ))}
                 </div>
             ) : null}
-            <p className="text-xs text-neutral-400">Images &amp; videos, up to 50 MB each.</p>
+            <p className="text-xs text-neutral-500">Images &amp; videos, up to 50 MB each.</p>
         </div>
     );
 }
@@ -188,10 +184,10 @@ function AttachmentView({ attachment }: { attachment: SupportAttachment }) {
     const { url: signedUrl, isLoading } = useSignedMediaUrl(rawUrl);
     const url = signedUrl ?? '';
     if (isLoading) {
-        return <span className="text-xs text-neutral-400">{name || 'attachment'}</span>;
+        return <span className="text-xs text-neutral-500">{name || 'attachment'}</span>;
     }
     if (!url) {
-        return name ? <span className="text-xs text-neutral-400">{name}</span> : null;
+        return name ? <span className="text-xs text-neutral-500">{name}</span> : null;
     }
     if (IMAGE_EXT.test(name)) {
         return (
@@ -241,7 +237,7 @@ export function SupportPanel({
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
                 <SheetHeader className="border-b border-neutral-200 px-4 py-3">
-                    <SheetTitle className="flex items-center gap-2 text-neutral-700">
+                    <SheetTitle className="flex items-center gap-2">
                         {view.name !== 'home' && (
                             <button
                                 type="button"
@@ -295,7 +291,7 @@ function HomeView({
     return (
         <div className="flex flex-col gap-4 p-4">
             {/* Plan card */}
-            <div className="rounded-lg border border-primary-100 bg-primary-50 p-3">
+            <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3">
                 <div className="flex items-center justify-between">
                     <span className="text-sm font-semibold text-neutral-700">
                         Your support plan
@@ -366,9 +362,9 @@ function HomeView({
                 </div>
                 <div className="flex flex-col gap-2">
                     {tickets.isLoading ? (
-                        <p className="py-4 text-center text-xs text-neutral-400">Loading…</p>
+                        <p className="py-4 text-center text-xs text-neutral-500">Loading…</p>
                     ) : (tickets.data?.content?.length ?? 0) === 0 ? (
-                        <p className="rounded-md border border-dashed border-neutral-200 py-6 text-center text-xs text-neutral-400">
+                        <p className="py-6 text-center text-xs text-neutral-500">
                             No issues yet. Raise one and we will help you out.
                         </p>
                     ) : (
@@ -414,7 +410,7 @@ function TicketRow({ ticket, onClick }: { ticket: SupportTicketDto; onClick: () 
                 <span className="truncate text-sm font-medium text-neutral-700">
                     {ticket.subject}
                 </span>
-                <span className="shrink-0 text-xs text-neutral-400">
+                <span className="shrink-0 text-xs text-neutral-500">
                     {fmt(ticket.lastMessageAt)}
                 </span>
             </div>
@@ -578,7 +574,7 @@ function ThreadView({ ticketId }: { ticketId: string }) {
         <div className="flex h-full flex-col">
             {/* Ticket header */}
             <div className="border-b border-neutral-200 p-4">
-                <h3 className="text-sm font-semibold text-neutral-700">{ticket.subject}</h3>
+                <h3 className="text-body font-semibold text-neutral-900">{ticket.subject}</h3>
                 <div className="mt-2 flex flex-wrap items-center gap-1">
                     <Chip
                         label={STATUS_META[ticket.status].label}
@@ -688,7 +684,7 @@ function Bubble({ message }: { message: SupportMessageDto }) {
     if (message.senderType === 'SYSTEM') {
         return (
             <div className="flex justify-center">
-                <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs text-neutral-500">
+                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                     {message.body}
                 </span>
             </div>
@@ -702,13 +698,13 @@ function Bubble({ message }: { message: SupportMessageDto }) {
                     'max-w-xs rounded-lg px-3 py-2 text-sm',
                     isSupport
                         ? 'border border-neutral-200 bg-white text-neutral-700'
-                        : 'bg-primary-500 text-white'
+                        : 'bg-primary-500 text-primary-foreground'
                 )}
             >
                 <div
                     className={cn(
                         'mb-0.5 text-xs',
-                        isSupport ? 'text-neutral-400' : 'text-primary-100'
+                        isSupport ? 'text-neutral-500' : 'text-primary-100'
                     )}
                 >
                     {isSupport ? message.senderName || 'Support' : 'You'} · {fmt(message.createdAt)}

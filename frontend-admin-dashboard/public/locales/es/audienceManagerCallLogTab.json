@@ -62,7 +62,8 @@
             "scoresTooltip": "Calificación del agente · Calificación del resultado · sentimiento del lead, de Call Intelligence",
             "update": "Actualización",
             "actions": "Acciones en la llamada",
-            "actionsTooltip": "Envíos de WhatsApp, devoluciones de llamada y transferencias realizadas por el agente"
+            "actionsTooltip": "Envíos de WhatsApp, devoluciones de llamada y transferencias realizadas por el agente",
+            "call": "Llamada"
         },
         "openLeadProfile": "Abrir perfil del lead",
         "viewLead": "Ver lead",
@@ -130,8 +131,8 @@
         "pickInstitute": "Seleccione un instituto para ver el registro de llamadas."
     },
     "deployPending": {
-        "title": "El panel de llamadas aún no está disponible en este servidor",
-        "description": "Los endpoints del panel de telefonía no se han desplegado en este entorno. Vuelva a consultar después de la próxima versión del backend."
+        "title": "El panel de llamadas aún no está disponible",
+        "description": "Todavía no está activado para su institución. Vuelva más tarde."
     },
     "error": {
         "loadFailed": "No se pudo cargar el registro de llamadas."
@@ -194,5 +195,8 @@
     },
     "bulkDispositionDialog": {
         "heading": "Asignar resultado a {{count}} llamadas"
-    }
+    },
+    "count_one": "{{formatted}} llamada",
+    "count_other": "{{formatted}} llamadas",
+    "count_many": "{{formatted}} llamadas"
 }

@@ -2,10 +2,9 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
-import { CaretDown, DownloadSimple, FileText, Users, X } from '@phosphor-icons/react';
+import { CaretDown, DownloadSimple, X } from '@phosphor-icons/react';
 import { MyTable } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
-import { MyInput } from '@/components/design-system/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
@@ -15,28 +14,14 @@ import {
     type FreebieResourceRow,
 } from './freebie-downloads-service';
 import { FreebieKindIcon } from './freebie-kind';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { Segmented } from '@/components/design-system/segmented';
+import { formatDateTime } from '@/lib/formatters';
+import { SearchField } from '@/components/design-system/search-field';
 
 const RANGES = [30, 90, 365];
 const PAGE_SIZE = 20;
 const CHIPS_SHOWN = 3;
-
-const Stat = ({
-    icon: Icon,
-    label,
-    value,
-}: {
-    icon: React.ComponentType<{ className?: string }>;
-    label: string;
-    value: string;
-}) => (
-    <div className="rounded-lg border border-neutral-200 p-3">
-        <div className="flex items-center gap-1.5 text-caption text-neutral-500">
-            <Icon className="size-3.5" />
-            {label}
-        </div>
-        <p className="mt-1 text-h3 font-semibold text-neutral-800">{value}</p>
-    </div>
-);
 
 const resourceName = (r: FreebieResourceRow) => r.title || r.url;
 
@@ -106,12 +91,7 @@ export const FreebieDownloadsPanel = ({
 
     const formatDate = (iso: string | null) =>
         iso
-            ? new Date(iso).toLocaleString(locale, {
-                  day: 'numeric',
-                  month: 'short',
-                  hour: 'numeric',
-                  minute: '2-digit',
-              })
+            ? formatDateTime(iso, { year: undefined })
             : '—';
 
     // Rebuilt with `t` in the deps — a memo that omits it freezes raw keys.
@@ -140,7 +120,7 @@ export const FreebieDownloadsPanel = ({
                 header: t('columns.freebies'),
                 size: 110,
                 cell: ({ row }) => (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2.5 py-0.5 text-caption font-semibold text-primary-500">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                         <DownloadSimple className="size-3" />
                         {row.original.resources.length}
                     </span>
@@ -158,7 +138,7 @@ export const FreebieDownloadsPanel = ({
                             {items.slice(0, CHIPS_SHOWN).map((name) => (
                                 <span
                                     key={name}
-                                    className="max-w-48 truncate rounded-md bg-neutral-100 px-2 py-0.5 text-caption text-neutral-700"
+                                    className="max-w-48 truncate rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                 >
                                     {name}
                                 </span>
@@ -227,65 +207,50 @@ export const FreebieDownloadsPanel = ({
                     aria-expanded={open}
                     className="flex items-center gap-2 text-start disabled:cursor-default"
                 >
-                    <DownloadSimple className="size-5 text-primary-500" />
-                    <h3 className="text-title font-semibold text-neutral-800">{t('title')}</h3>
+                    <h3 className="text-title text-neutral-900">{t('title')}</h3>
                     {collapsible && !open && <span className="text-caption text-neutral-500">{summary}</span>}
                     {collapsible && (
                         <CaretDown className={cn('size-4 text-neutral-500 transition-transform', open && 'rotate-180')} />
                     )}
                 </button>
                 {open && (
-                <div className="flex gap-1">
-                    {RANGES.map((d) => (
-                        <button
-                            key={d}
-                            type="button"
-                            onClick={() => {
-                                setDays(d);
-                                setPage(0);
-                            }}
-                            className={cn(
-                                'rounded-full border px-3 py-1 text-caption font-medium',
-                                days === d
-                                    ? 'border-primary-400 bg-primary-50 text-primary-500'
-                                    : 'border-neutral-200 text-neutral-600 hover:border-neutral-300'
-                            )}
-                        >
-                            {t('days', { count: d })}
-                        </button>
-                    ))}
-                </div>
+                <Segmented
+                    size="small"
+                    value={days}
+                    onChange={(d) => {
+                        setDays(d);
+                        setPage(0);
+                    }}
+                    options={RANGES.map((d) => ({ value: d, label: t('days', { count: d }) }))}
+                />
                 )}
             </div>
 
             {!open ? null : empty ? (
-                <div className="rounded-lg border border-dashed border-neutral-200 py-10 text-center">
+                <div className="py-10 text-center">
                     <p className="text-body text-neutral-600">{t('empty.title')}</p>
-                    <p className="mx-auto mt-1 max-w-md text-caption text-neutral-400">{t('empty.body')}</p>
+                    <p className="mx-auto mt-1 max-w-md text-caption text-neutral-500">{t('empty.body')}</p>
                 </div>
             ) : (
                 <>
-                    <div className={cn('grid', narrow ? 'grid-cols-3 gap-2' : 'grid-cols-2 gap-3 lg:grid-cols-3')}>
+                    <StatStrip columns={3} compact className="grid-cols-3">
                         <Stat
-                            icon={DownloadSimple}
                             label={t('stats.downloads')}
                             value={data.totalDownloads.toLocaleString(locale)}
                         />
                         <Stat
-                            icon={Users}
                             label={t('stats.leads')}
                             value={data.leadsWithDownloads.toLocaleString(locale)}
                         />
                         <Stat
-                            icon={FileText}
                             label={t('stats.files')}
                             value={data.resources.length.toLocaleString(locale)}
                         />
-                    </div>
+                    </StatStrip>
 
                     <div>
                         <Label className="text-xs">{t('top.title')}</Label>
-                        <p className="text-caption text-neutral-400">{t('top.hint')}</p>
+                        <p className="text-caption text-neutral-500">{t('top.hint')}</p>
                         <div className="mt-2 space-y-1.5">
                             {data.resources.slice(0, 10).map((r) => {
                                 const name = resourceName(r);
@@ -336,25 +301,28 @@ export const FreebieDownloadsPanel = ({
                                     <button
                                         type="button"
                                         onClick={() => setResourceFilter(null)}
-                                        className="ms-2 inline-flex items-center gap-1 rounded-full bg-primary-50 px-2 py-0.5 text-caption text-primary-500"
+                                        className="ms-2 inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700 hover:bg-neutral-200"
                                     >
                                         {t('leads.filteredBy', { name: resourceFilter })}
                                         <X className="size-3" />
                                     </button>
                                 )}
                             </div>
-                            <MyInput
-                                input={search}
-                                onChangeFunction={(e) => {
+                            <SearchField
+                                value={search}
+                                onChange={(e) => {
                                     setSearch(e.target.value);
                                     setPage(0);
                                 }}
-                                inputPlaceholder={t('leads.search')}
-                                size="medium"
+                                onClear={() => {
+                                    setSearch('');
+                                    setPage(0);
+                                }}
+                                placeholder={t('leads.search')}
                             />
                         </div>
                         {filteredLeads.length === 0 ? (
-                            <p className="rounded-lg border border-dashed border-neutral-200 py-6 text-center text-caption text-neutral-500">
+                            <p className="py-6 text-center text-caption text-neutral-500">
                                 {data.leads.length === 0 ? t('leads.noneYet') : t('leads.noMatch')}
                             </p>
                         ) : narrow ? (
@@ -370,7 +338,7 @@ export const FreebieDownloadsPanel = ({
                                                     {[l.mobileNumber, l.email].filter(Boolean).join(' · ')}
                                                 </p>
                                             </div>
-                                            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary-50 px-2 py-0.5 text-caption font-semibold text-primary-500">
+                                            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                 <DownloadSimple className="size-3" />
                                                 {l.resources.length}
                                             </span>
@@ -379,13 +347,13 @@ export const FreebieDownloadsPanel = ({
                                             {l.resources.map((name) => (
                                                 <span
                                                     key={name}
-                                                    className="max-w-full truncate rounded-md bg-neutral-100 px-2 py-0.5 text-caption text-neutral-700"
+                                                    className="max-w-full truncate rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                                 >
                                                     {name}
                                                 </span>
                                             ))}
                                         </div>
-                                        <p className="text-caption text-neutral-400">{formatDate(l.lastDownloadedAt)}</p>
+                                        <p className="text-caption text-neutral-500">{formatDate(l.lastDownloadedAt)}</p>
                                     </li>
                                 ))}
                             </ul>
@@ -413,7 +381,7 @@ export const FreebieDownloadsPanel = ({
                             </>
                         )}
                         {data.leads.length >= 500 && (
-                            <p className="text-caption text-neutral-400">{t('leads.capped')}</p>
+                            <p className="text-caption text-neutral-500">{t('leads.capped')}</p>
                         )}
                     </div>
                 </>

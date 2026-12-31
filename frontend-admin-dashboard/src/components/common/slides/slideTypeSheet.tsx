@@ -2,13 +2,20 @@
 
 import { useState } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { Input } from '@/components/ui/input';
-import { Search, Youtube, Link2, QrCode } from 'lucide-react';
+import {
+    YoutubeLogo,
+    LinkSimple,
+    QrCode,
+    Exam,
+    GraduationCap,
+    ChatText,
+    Presentation,
+} from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
-import { FileQuestion, GraduationCap, MessageSquare, Presentation } from 'lucide-react';
 import { SlideType } from './constant/slideType';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface SlideTypeSheetProps {
     open: boolean;
@@ -32,13 +39,13 @@ export function SlideTypeSheet({ open, onOpenChange, onSelectType }: SlideTypeSh
         {
             id: SlideType.FullscreenMedia,
             name: 'Fullscreen media',
-            icon: <Youtube className="size-6 text-gray-500" />,
+            icon: <YoutubeLogo className="size-6 text-gray-500" />,
             isNew: false,
         },
         {
             id: SlideType.WebLink,
             name: 'Web page link',
-            icon: <Link2 className="size-6 text-gray-500" />,
+            icon: <LinkSimple className="size-6 text-gray-500" />,
             isNew: false,
         },
     ];
@@ -47,14 +54,14 @@ export function SlideTypeSheet({ open, onOpenChange, onSelectType }: SlideTypeSh
         {
             id: SlideType.Quiz,
             name: 'Quiz',
-            icon: <FileQuestion className="mr-2 size-4" />,
+            icon: <Exam className="me-2 size-4" />,
             isNew: false,
         },
         // { id: SlideType.LMS, name: "LMS", icon: <GraduationCap className="mr-2 h-4 w-4" /> },
         {
             id: SlideType.Feedback,
             name: 'Feedback',
-            icon: <MessageSquare className="mr-2 size-4" />,
+            icon: <ChatText className="me-2 size-4" />,
             isNew: true,
         },
     ];
@@ -69,7 +76,7 @@ export function SlideTypeSheet({ open, onOpenChange, onSelectType }: SlideTypeSh
         {
             id: SlideType.InteractiveVideo,
             name: 'Interactive Video',
-            icon: <Youtube className="size-6 text-gray-500" />,
+            icon: <YoutubeLogo className="size-6 text-gray-500" />,
             isNew: true,
         },
     ];
@@ -134,7 +141,7 @@ export function SlideTypeSheet({ open, onOpenChange, onSelectType }: SlideTypeSh
                             </div>
                             <p className="mt-2 text-center text-sm">{type.name}</p>
                             {type.isNew && (
-                                <span className="absolute -left-2 -top-2 rounded-full bg-purple-500 px-2 py-0.5 text-xs text-white">
+                                <span className="absolute -start-2 -top-2 rounded-full bg-primary-500 px-2 py-0.5 text-xs text-primary-foreground">
                                     New
                                 </span>
                             )}
@@ -149,19 +156,16 @@ export function SlideTypeSheet({ open, onOpenChange, onSelectType }: SlideTypeSh
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent className="w-[350px] overflow-y-auto sm:w-[400px]" side="left">
                 <SheetHeader>
-                    <SheetTitle className="text-xl">{`Select ${getTerminology(ContentTerms.Slide, SystemTerms.Slide)}`}</SheetTitle>
+                    <SheetTitle>{`Select ${getTerminology(ContentTerms.Slide, SystemTerms.Slide)}`}</SheetTitle>
                 </SheetHeader>
 
                 <div className="mt-4">
-                    <div className="relative">
-                        <Search className="absolute left-3 top-2.5 size-4 text-gray-500" />
-                        <Input
-                            placeholder="Search..."
-                            className="pl-9 pr-4"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                        />
-                    </div>
+                    <SearchField
+                        fill
+                        placeholder="Search..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                    />
 
                     <div className="mt-6">
                         {searchQuery ? (
@@ -209,7 +213,7 @@ export function SlideTypeSheet({ open, onOpenChange, onSelectType }: SlideTypeSh
                                             <p className="mt-2 text-center text-sm">{type.name}</p>
 
                                             {type?.isNew && (
-                                                <span className="absolute -left-2 -top-2 rounded-full bg-purple-500 px-2 py-0.5 text-xs text-white">
+                                                <span className="absolute -start-2 -top-2 rounded-full bg-primary-500 px-2 py-0.5 text-xs text-primary-foreground">
                                                     New
                                                 </span>
                                             )}

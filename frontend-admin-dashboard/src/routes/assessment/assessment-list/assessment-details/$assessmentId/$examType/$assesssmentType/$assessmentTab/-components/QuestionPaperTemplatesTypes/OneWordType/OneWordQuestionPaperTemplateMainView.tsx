@@ -13,6 +13,7 @@ import { CollapsibleQuillEditor } from '@/routes/assessment/question-papers/-com
 import { formatStructure } from '@/routes/assessment/question-papers/-utils/helper';
 import { SectionQuestionPaperFormProps } from '../../../-utils/assessment-question-paper';
 import { useTranslation } from 'react-i18next';
+import { actionName } from '@/lib/action-names';
 
 export const OneWordQuestionPaperTemplateMainView = ({
     form,
@@ -41,15 +42,20 @@ export const OneWordQuestionPaperTemplateMainView = ({
         <div className={className}>
             <div className="-mb-8 flex justify-end">
                 <Popover>
-                    <PopoverTrigger>
-                        <Button variant="outline" type="button" className="cursor-pointer px-3">
+                    <PopoverTrigger title={actionName('options')}>
+                        <Button
+                            title={actionName('options')}
+                            variant="outline"
+                            type="button"
+                            className="cursor-pointer px-3"
+                        >
                             <Sliders size={32} />
                         </Button>
                     </PopoverTrigger>
                     <PopoverContent>
                         <div className="mb-2 flex flex-col gap-4">
                             <div className="flex w-full items-center justify-between">
-                                <h1 className="text-primary-500">{t('popover.title')}</h1>
+                                <p className="text-neutral-900">{t('popover.title')}</p>
                                 <PopoverClose>
                                     <X size={16} />
                                 </PopoverClose>

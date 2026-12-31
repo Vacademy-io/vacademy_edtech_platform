@@ -1,7 +1,8 @@
 import { useEditorStore } from '../-stores/editor-store';
 import { Button } from '@/components/ui/button';
 import { Settings, Plus, Copy, Trash2, MoreVertical } from 'lucide-react'; // design-lint-ignore: legacy icon set, migrated incrementally
-import { PencilSimple, Sparkle } from '@phosphor-icons/react';
+import { PencilSimple } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { AiPageWizard } from './AiPageWizard';
 import {
     DropdownMenu,
@@ -32,6 +33,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getComponentTemplate } from '../-utils/component-templates';
 import { HOME_ROUTES } from '../-utils/rename-page';
+import { actionName } from '@/lib/action-names';
 
 // Converts arbitrary text into a safe URL slug: lowercase, hyphens, no special chars
 const toSlug = (value: string) =>
@@ -160,7 +162,7 @@ export const PageTabs = () => {
                             {(labelCounts.get(pageLabel(page)) ?? 0) > 1 ? (
                                 <span className="flex flex-col items-start leading-tight">
                                     <span>{pageLabel(page)}</span>
-                                    <span className="font-mono text-2xs text-gray-400">
+                                    <span className="font-mono text-2xs text-neutral-500">
                                         /{(page.route ?? '').replace(/^\//, '')}
                                     </span>
                                 </span>
@@ -170,7 +172,7 @@ export const PageTabs = () => {
                         </Button>
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                <Button
+                                <Button title={actionName('more')}
                                     variant="ghost"
                                     size="sm"
                                     className="size-6 p-0 opacity-0 group-hover:opacity-100"
@@ -183,11 +185,11 @@ export const PageTabs = () => {
                                 Draft/Publish in the header is the single gate. */}
                             <DropdownMenuContent align="start">
                                 <DropdownMenuItem onClick={() => openRename(page.id)}>
-                                    <PencilSimple className="mr-2 size-4" />
+                                    <PencilSimple className="size-4" />
                                     Rename
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => duplicatePage(page.id)}>
-                                    <Copy className="mr-2 size-4" />
+                                    <Copy className="size-4" />
                                     Duplicate
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
@@ -195,7 +197,7 @@ export const PageTabs = () => {
                                     className="text-red-600"
                                     disabled={config.pages.length <= 1}
                                 >
-                                    <Trash2 className="mr-2 size-4" />
+                                    <Trash2 className="size-4" />
                                     Delete
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
@@ -217,7 +219,7 @@ export const PageTabs = () => {
                     onClick={() => setShowAiWizard(true)}
                     className="gap-1 text-primary-500 hover:text-primary-400"
                 >
-                    <Sparkle className="size-4" weight="duotone" />
+                    <AiMark className="size-4" />
                     AI Page
                 </Button>
             </div>
@@ -239,7 +241,7 @@ export const PageTabs = () => {
                         <AlertDialogCancel>Cancel</AlertDialogCancel>
                         <AlertDialogAction
                             onClick={confirmDelete}
-                            className="bg-red-600 hover:bg-red-700"
+                            className="bg-red-600 text-white hover:bg-red-700"
                         >
                             Delete
                         </AlertDialogAction>
@@ -277,7 +279,7 @@ export const PageTabs = () => {
                                 className={isRenameConflict ? 'border-red-400' : ''}
                             />
                             {renamingHome ? (
-                                <p className="text-xs text-gray-400">
+                                <p className="text-xs text-neutral-500">
                                     The home page&apos;s address can&apos;t change.
                                 </p>
                             ) : isRenameConflict ? (
@@ -285,7 +287,7 @@ export const PageTabs = () => {
                                     A page with this route already exists.
                                 </p>
                             ) : renameSlug && renameSlug !== renamingPage?.route ? (
-                                <p className="text-xs text-gray-400">
+                                <p className="text-xs text-neutral-500">
                                     New address: <span className="font-mono">/{renameSlug}</span>.
                                     Menu items and buttons linking to this page are updated too.
                                 </p>
@@ -320,7 +322,7 @@ export const PageTabs = () => {
                                 className={isRouteConflict ? 'border-red-400' : ''}
                             />
                             {slugPreview && slugPreview !== newPageRoute && (
-                                <p className="text-xs text-gray-400">
+                                <p className="text-xs text-neutral-500">
                                     Slug: <span className="font-mono">{slugPreview}</span>
                                 </p>
                             )}
@@ -347,7 +349,7 @@ export const PageTabs = () => {
                                     onClick={() => setNewPageIsHtml(false)}
                                     className={`flex-1 rounded border p-2 text-left text-caption ${
                                         !newPageIsHtml
-                                            ? 'border-primary-400 bg-primary-50 text-primary-500'
+                                            ? 'border-primary-300 bg-primary-50 text-primary-700'
                                             : 'border-gray-200 text-gray-600 hover:border-gray-300'
                                     }`}
                                 >
@@ -359,7 +361,7 @@ export const PageTabs = () => {
                                     onClick={() => setNewPageIsHtml(true)}
                                     className={`flex-1 rounded border p-2 text-left text-caption ${
                                         newPageIsHtml
-                                            ? 'border-primary-400 bg-primary-50 text-primary-500'
+                                            ? 'border-primary-300 bg-primary-50 text-primary-700'
                                             : 'border-gray-200 text-gray-600 hover:border-gray-300'
                                     }`}
                                 >

@@ -14,6 +14,7 @@ import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingS
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { useTranslation } from 'react-i18next';
 import { DEFAULT_LEVEL_ID, DEFAULT_SESSION_ID } from '../-utils/batch-defaults';
+import { actionName } from '@/lib/action-names';
 
 export const CreateLevelStep = () => {
     const { t } = useTranslation('manageInstituteCreateLevelStep');
@@ -107,10 +108,10 @@ export const CreateLevelStep = () => {
     return (
         <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-1">
-                <p className="text-title font-semibold text-neutral-800">
+                <h3 className="text-title text-neutral-900">
                     {t('form.title', { term: levelTerm })}
-                </p>
-                <p className="text-body text-neutral-500">
+                </h3>
+                <p className="text-body text-neutral-600">
                     {t('form.subtitle', { term: levelLower })}
                 </p>
                 <p className="text-caption text-neutral-500">
@@ -125,7 +126,7 @@ export const CreateLevelStep = () => {
                     <FormItem>
                         <FormControl>
                             <RadioGroup
-                                className="grid gap-4 md:grid-cols-2"
+                                className="grid gap-3 sm:grid-cols-2"
                                 onValueChange={(value) => {
                                     field.onChange(value);
                                     form.setValue('selectedLevel', null); // Reset dependent field
@@ -141,8 +142,7 @@ export const CreateLevelStep = () => {
                                     value="existing"
                                     selected={field.value === 'existing'}
                                     disabled={levelList.length === 0}
-                                    icon={<Stack size={22} />}
-                                    iconClassName="bg-primary-50 text-primary-500"
+                                    icon={Stack}
                                     title={t('form.selectExisting', { term: levelTerm })}
                                     description={t('form.selectExistingHint', { term: levelLower })}
                                 />
@@ -150,8 +150,7 @@ export const CreateLevelStep = () => {
                                     id="new-level"
                                     value="new"
                                     selected={field.value === 'new'}
-                                    icon={<Plus size={22} />}
-                                    iconClassName="bg-success-50 text-success-600"
+                                    icon={Plus}
                                     title={t('form.createNew', { term: levelTerm })}
                                     description={t('form.createNewHint', { term: levelLower })}
                                 />
@@ -168,7 +167,7 @@ export const CreateLevelStep = () => {
                     name="selectedLevel"
                     render={({ field }) => (
                         <FormItem className="flex flex-col gap-1.5">
-                            <FormLabel className="text-subtitle font-semibold text-neutral-700">
+                            <FormLabel>
                                 {getTerminology(ContentTerms.Level, SystemTerms.Level)}
                             </FormLabel>
                             <FormControl>
@@ -204,16 +203,17 @@ export const CreateLevelStep = () => {
 
             {form.watch('levelCreationType') === 'new' &&
                 (newLevelAdded ? (
-                    <div className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
+                    <div className="flex items-center gap-3 rounded-lg border border-neutral-200 p-3">
                         <div className="flex grow flex-col">
-                            <p className="text-sm font-medium text-neutral-700">{newLevelName}</p>
+                            <p className="text-body font-medium text-neutral-900">{newLevelName}</p>
                             {newLevelDuration && (
-                                <p className="text-xs text-neutral-500">
+                                <p className="text-caption text-neutral-600">
                                     {t('form.durationDays', { count: newLevelDuration })}
                                 </p>
                             )}
                         </div>
                         <MyButton
+                            title={actionName('clear')}
                             onClick={() => {
                                 setNewLevelName('');
                                 setNewLevelDuration(null);
@@ -241,7 +241,7 @@ export const CreateLevelStep = () => {
                 ))}
 
             {shouldShowDuplicateOption && (
-                <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4">
+                <div className="rounded-lg border border-neutral-200 p-4">
                     <FormField
                         control={form.control}
                         name="duplicateStudyMaterials"
@@ -261,7 +261,7 @@ export const CreateLevelStep = () => {
                                 </FormControl>
                                 <FormLabel
                                     htmlFor="duplicate-materials"
-                                    className="cursor-pointer text-sm font-normal text-neutral-700"
+                                    className="cursor-pointer font-normal"
                                 >
                                     {t('form.duplicateFromPreExisting', {
                                         term: getTerminology(
@@ -281,14 +281,14 @@ export const CreateLevelStep = () => {
                             rules={{ required: t('validation.pleaseSelectSessionToDuplicate') }}
                             render={({ field }) => (
                                 <FormItem className="mt-3 flex flex-col gap-1.5">
-                                    <FormLabel className="text-neutral-700">
+                                    <FormLabel>
                                         {t('form.duplicateFrom', {
                                             term: getTerminology(
                                                 ContentTerms.Session,
                                                 SystemTerms.Session
                                             ).toLocaleLowerCase(),
-                                        })}{' '}
-                                        <span className="text-danger-500">*</span>
+                                        })}
+                                        <span className="ms-0.5 text-danger-600">*</span>
                                     </FormLabel>
                                     <FormControl>
                                         <BatchItemSelect

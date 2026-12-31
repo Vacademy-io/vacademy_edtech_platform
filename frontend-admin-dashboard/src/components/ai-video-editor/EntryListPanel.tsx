@@ -82,9 +82,7 @@ export function EntryListPanel() {
         <div className="flex h-full flex-col border-r border-gray-200 bg-white">
             {/* Header */}
             <div className="shrink-0 border-b border-gray-200 px-3 py-2">
-                <span className="text-xs font-semibold uppercase tracking-widest text-gray-500">
-                    Entries
-                </span>
+                <span className="text-xs font-semibold text-gray-500">Entries</span>
                 <span className="ml-2 text-xs text-gray-400">({entries.length})</span>
             </div>
 

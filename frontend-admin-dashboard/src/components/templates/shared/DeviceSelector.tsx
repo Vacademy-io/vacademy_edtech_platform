@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { Monitor, Tablet, Smartphone } from 'lucide-react';
+import { Monitor, DeviceTablet, DeviceMobile } from '@phosphor-icons/react';
 
 interface DeviceSelectorProps {
   previewDevice: 'mobile' | 'tablet' | 'laptop';
@@ -14,8 +14,8 @@ export const DeviceSelector: React.FC<DeviceSelectorProps> = ({
   className = '',
 }) => {
   const devices = [
-    { key: 'mobile' as const, label: 'Mobile', icon: Smartphone },
-    { key: 'tablet' as const, label: 'Tablet', icon: Tablet },
+    { key: 'mobile' as const, label: 'Mobile', icon: DeviceMobile },
+    { key: 'tablet' as const, label: 'Tablet', icon: DeviceTablet },
     { key: 'laptop' as const, label: 'Laptop', icon: Monitor },
   ];
 
@@ -29,7 +29,7 @@ export const DeviceSelector: React.FC<DeviceSelectorProps> = ({
           onClick={() => onDeviceChange(key)}
           className={`flex items-center gap-1 sm:gap-2 transition-all rounded-none border-0 border-b-2 text-xs sm:text-sm ${
             previewDevice === key
-              ? 'border-primary-500 text-primary-600 bg-primary-50/50'
+              ? 'border-primary-300 text-primary-700 bg-primary-50'
               : 'border-transparent hover:border-gray-300 hover:bg-gray-50'
           }`}
         >

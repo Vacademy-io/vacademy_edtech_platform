@@ -94,17 +94,17 @@ export const PaperDownloadMenu = ({
                         aria-label={t('button')}
                     >
                         {busy ? (
-                            <Spinner className="mr-1 size-4 animate-spin" />
+                            <Spinner className="size-4 animate-spin" />
                         ) : (
-                            <DownloadSimple className="mr-1 size-4" />
+                            <DownloadSimple className="size-4" />
                         )}
                         {busy ? t('preparing') : t('button')}
-                        {!busy && <CaretDown className="ml-1 size-3.5" />}
+                        {!busy && <CaretDown className="size-3.5" />}
                     </MyButton>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                     <DropdownMenuItem disabled={busy} onClick={() => setPreviewOpen(true)}>
-                        <Eye className="me-2 size-4" />
+                        <Eye className="size-4" />
                         {t('preview.menuItem')}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
@@ -112,21 +112,21 @@ export const PaperDownloadMenu = ({
                         disabled={busy}
                         onClick={() => download({ includeAnswerKey: false })}
                     >
-                        <DownloadSimple className="me-2 size-4" />
+                        <DownloadSimple className="size-4" />
                         {t('questionPaper')}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                         disabled={busy}
                         onClick={() => download({ includeAnswerKey: true })}
                     >
-                        <Key className="me-2 size-4" />
+                        <Key className="size-4" />
                         {t('withAnswerKey')}
                     </DropdownMenuItem>
                     {onPublish && (
                         <>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem disabled={busy} onClick={() => setShareOpen(true)}>
-                                <LinkSimple className="me-2 size-4" />
+                                <LinkSimple className="size-4" />
                                 {t('shareLink')}
                             </DropdownMenuItem>
                         </>

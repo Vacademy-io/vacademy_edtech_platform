@@ -146,7 +146,7 @@ export function HtmlDocGenerationProgress({ progress, canLeave, onCancel }: Prop
                                 'flex items-center gap-2 text-caption',
                                 state === 'active' && 'font-medium text-primary-500',
                                 state === 'done' && 'text-neutral-600',
-                                state === 'todo' && 'text-neutral-400'
+                                state === 'todo' && 'text-neutral-500'
                             )}
                         >
                             {state === 'done' ? (

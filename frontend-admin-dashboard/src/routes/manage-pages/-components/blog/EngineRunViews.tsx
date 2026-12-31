@@ -4,6 +4,7 @@ import { MyButton } from '@/components/design-system/button';
 import { cn } from '@/lib/utils';
 import type { EngineRun, ResearchTrail } from '../../-services/blog-topics-api';
 import { TopicInsights } from './TopicInsights';
+import { formatDateTime } from '@/lib/formatters';
 
 /**
  * Blog engine page: the progress of the post being written now, and each past
@@ -88,7 +89,7 @@ export const RunProgress = ({ steps, post, posts, current, since, hasContext, is
                             key={s}
                             className={cn(
                                 'flex items-center gap-2 text-sm',
-                                doing ? 'font-medium text-neutral-800' : done ? 'text-neutral-600' : 'text-neutral-400'
+                                doing ? 'font-medium text-neutral-800' : done ? 'text-neutral-600' : 'text-neutral-500'
                             )}
                         >
                             {done ? (
@@ -118,7 +119,7 @@ export const ResearchTrailView = ({ trail }: { trail: ResearchTrail }) => {
                     {trail.sources.map((src) => (
                         <li key={src.key} className="flex justify-between gap-3 text-neutral-700">
                             <span>{src.label}</span>
-                            <span className={src.count ? 'text-neutral-800' : 'text-neutral-400'}>{src.count}</span>
+                            <span className={src.count ? 'text-neutral-800' : 'text-neutral-500'}>{src.count}</span>
                         </li>
                     ))}
                 </ul>
@@ -195,17 +196,17 @@ export const ResearchTrailView = ({ trail }: { trail: ResearchTrail }) => {
 };
 
 const LIVE: Record<NonNullable<EngineRun['post_status']>, { label: string; cls: string }> = {
-    published: { label: 'Published', cls: 'bg-emerald-50 text-emerald-700' },
-    drafted: { label: 'Draft to review', cls: 'bg-amber-50 text-amber-700' },
-    archived: { label: 'Taken down', cls: 'bg-neutral-100 text-neutral-600' },
-    deleted: { label: 'Deleted', cls: 'bg-neutral-100 text-neutral-500' },
+    published: { label: 'Published', cls: 'bg-success-50 text-success-700' },
+    drafted: { label: 'Draft to review', cls: 'bg-warning-50 text-warning-700' },
+    archived: { label: 'Taken down', cls: 'bg-neutral-100 text-neutral-700' },
+    deleted: { label: 'Deleted', cls: 'bg-neutral-100 text-neutral-700' },
 };
 
 const RUN: Record<EngineRun['status'], { label: string; cls: string }> = {
-    drafted: { label: 'Draft to review', cls: 'bg-amber-50 text-amber-700' },
-    published: { label: 'Published', cls: 'bg-emerald-50 text-emerald-700' },
-    skipped: { label: 'Skipped', cls: 'bg-neutral-100 text-neutral-600' },
-    failed: { label: 'Failed', cls: 'bg-rose-50 text-rose-700' },
+    drafted: { label: 'Draft to review', cls: 'bg-warning-50 text-warning-700' },
+    published: { label: 'Published', cls: 'bg-success-50 text-success-700' },
+    skipped: { label: 'Skipped', cls: 'bg-neutral-100 text-neutral-700' },
+    failed: { label: 'Failed', cls: 'bg-danger-50 text-danger-700' },
 };
 
 /** The label a run shows: its post as it is now, else what the run did. */
@@ -215,7 +216,7 @@ const when = (iso: string) => {
     const d = new Date(iso);
     return Number.isNaN(d.getTime())
         ? ''
-        : d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+        : formatDateTime(d, { year: undefined });
 };
 
 interface RunRowProps {
@@ -245,7 +246,7 @@ export const RunRow = ({ run: r, onOpenPost }: RunRowProps) => {
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
-                    <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', status.cls)}>{status.label}</span>
+                    <span className={cn('rounded-full px-2 py-0.5 text-caption font-medium', status.cls)}>{status.label}</span>
                     {r.post_url && (
                         <a
                             href={r.post_url}

@@ -27,11 +27,12 @@ import { useCreateNote, useMenteeCalls, useStudentTimeline } from '../-hooks/use
 import { MentorAvatar } from './MentorAvatar';
 import { ScheduleSessionDialog } from './ScheduleSessionDialog';
 import type { MenteeDTO, MentorDTO } from '../-types/mentorship-types';
+import { formatDateTime } from '@/lib/formatters';
 
 function fmt(v: string | number | null | undefined, locale: string): string {
     if (v == null) return '';
     const d = new Date(v);
-    return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(locale);
+    return Number.isNaN(d.getTime()) ? '' : formatDateTime(d);
 }
 
 interface MenteeDetailSheetProps {
@@ -148,7 +149,7 @@ export function MenteeDetailSheet({
                                         className="size-12 shrink-0 text-body"
                                     />
                                     <div className="flex min-w-0 flex-col gap-0.5">
-                                        <SheetTitle className="truncate text-title font-semibold text-neutral-700">
+                                        <SheetTitle className="truncate">
                                             {mentee.name || mentee.student_user_id}
                                         </SheetTitle>
                                         <SheetDescription className="flex flex-col gap-0.5">
@@ -213,7 +214,7 @@ export function MenteeDetailSheet({
                                     {learning.isLoading ? (
                                         <Skeleton className="h-12 w-full rounded-md" />
                                     ) : (learning.data?.content?.length ?? 0) === 0 ? (
-                                        <span className="text-caption text-neutral-400">
+                                        <span className="text-caption text-neutral-500">
                                             {t('learning.empty')}
                                         </span>
                                     ) : (
@@ -238,7 +239,7 @@ export function MenteeDetailSheet({
                                                         </div>
                                                         <Progress value={pct} className="h-1.5" />
                                                         {c.level_name && (
-                                                            <span className="text-caption text-neutral-400">
+                                                            <span className="text-caption text-neutral-500">
                                                                 {c.level_name}
                                                             </span>
                                                         )}
@@ -259,7 +260,7 @@ export function MenteeDetailSheet({
                                     {calls.isLoading ? (
                                         <Skeleton className="h-12 w-full rounded-md" />
                                     ) : (calls.data?.length ?? 0) === 0 ? (
-                                        <span className="text-caption text-neutral-400">
+                                        <span className="text-caption text-neutral-500">
                                             {t('calls.empty')}
                                         </span>
                                     ) : (
@@ -273,7 +274,7 @@ export function MenteeDetailSheet({
                                                         <span className="truncate text-body text-neutral-700">
                                                             {c.booking_page_title || t('calls.defaultTitle')}
                                                         </span>
-                                                        <span className="text-caption text-neutral-400">
+                                                        <span className="text-caption text-neutral-500">
                                                             {fmt(c.scheduled_start_utc, i18n.language)} ·{' '}
                                                             {c.status}
                                                         </span>
@@ -301,7 +302,7 @@ export function MenteeDetailSheet({
                                             {t('sections.notes')}
                                         </span>
                                     </div>
-                                    <p className="-mt-2 text-caption text-neutral-400">
+                                    <p className="-mt-2 text-caption text-neutral-500">
                                         {t('notes.sharedHint')}
                                     </p>
                                     <div className="flex items-end gap-2">
@@ -330,7 +331,7 @@ export function MenteeDetailSheet({
                                     {timeline.isLoading ? (
                                         <Skeleton className="h-12 w-full rounded-md" />
                                     ) : (timeline.data?.length ?? 0) === 0 ? (
-                                        <span className="text-caption text-neutral-400">
+                                        <span className="text-caption text-neutral-500">
                                             {t('notes.empty')}
                                         </span>
                                     ) : (
@@ -357,7 +358,7 @@ export function MenteeDetailSheet({
                                                             {ev.description}
                                                         </p>
                                                     )}
-                                                    <span className="text-caption text-neutral-400">
+                                                    <span className="text-caption text-neutral-500">
                                                         {ev.actor_name ? `${ev.actor_name} · ` : ''}
                                                         {fmt(ev.created_at, i18n.language)}
                                                     </span>

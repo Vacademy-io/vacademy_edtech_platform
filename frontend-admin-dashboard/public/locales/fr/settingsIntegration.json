@@ -7,7 +7,7 @@
         "title": "Connecteurs actifs",
         "description": "Chaque ligne relie un formulaire de plateforme publicitaire à une audience.",
         "loading": "Chargement des connecteurs...",
-        "loadError": "Impossible de charger les connecteurs. L'API d'intégration n'est peut-être pas encore déployée."
+        "loadError": "Vos connexions n’ont pas pu être chargées. Réessayez plus tard."
     },
     "addConnector": {
         "title": "Ajouter un connecteur",
@@ -26,7 +26,7 @@
             "webhook": "Webhook",
             "connectedOn": null
         },
-        "statusActive": "ACTIF",
+        "statusActive": "Actif",
         "statusActionNeeded": "Action requise",
         "copyWebhookUrl": "Copier l'URL du webhook",
         "autoLabel": "auto",

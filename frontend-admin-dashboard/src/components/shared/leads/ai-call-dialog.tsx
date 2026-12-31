@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Robot } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { AiCallChooserFields } from './ai-call-chooser';
@@ -54,7 +54,7 @@ export function AiCallDialog({ target, onClose, onConfirm, isPending }: AiCallDi
         >
             <div className="space-y-3 text-body">
                 <p className="flex items-center gap-1.5 text-neutral-600">
-                    <Robot className="size-4 shrink-0 text-primary-500" />
+                    <AiMark className="size-4 shrink-0 text-neutral-500" />
                     The agent calls this lead now; the outcome and counsellor assignment
                     land automatically after the call.
                 </p>

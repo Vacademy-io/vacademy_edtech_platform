@@ -45,16 +45,16 @@ export function AiClassLearnerFields({
             {camera !== 'off' && (
                 <p className="text-caption text-neutral-600">{t('learners.camera.seen')}</p>
             )}
-            <div className="flex items-start gap-3">
+            <div className="flex items-start justify-between gap-4">
+                <div>
+                    <Label htmlFor="ai-class-names">{t('learners.names')}</Label>
+                    <p className="text-caption text-neutral-500">{t('learners.namesHint')}</p>
+                </div>
                 <Switch
                     id="ai-class-names"
                     checked={showNames}
                     onCheckedChange={(next) => onChange({ showNames: next })}
                 />
-                <div>
-                    <Label htmlFor="ai-class-names">{t('learners.names')}</Label>
-                    <p className="text-caption text-neutral-500">{t('learners.namesHint')}</p>
-                </div>
             </div>
         </div>
     );

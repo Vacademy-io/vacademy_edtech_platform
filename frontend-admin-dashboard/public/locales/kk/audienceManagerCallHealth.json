@@ -149,7 +149,7 @@
         "email": "Email",
         "whatsapp": "WhatsApp",
         "queuedHint": "Кезектегі жіберулер бірнеше минут ішінде кетеді. Мұндағы сәтсіздік — жеткізушінің өз себебі, сөзбе-сөз.",
-        "checking": "ТЕКСЕРІЛУДЕ…",
+        "checking": "Тексерілуде…",
         "loadingDiagnostics": "Диагностика жүктелуде…",
         "leadFallback": "Лид",
         "callIdLine": "{{lead}} · қоңырау {{id}}",

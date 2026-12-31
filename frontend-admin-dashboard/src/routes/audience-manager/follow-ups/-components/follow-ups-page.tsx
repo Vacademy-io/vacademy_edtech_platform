@@ -3,23 +3,11 @@ import { FollowUpsAgenda } from './FollowUpsAgenda';
 import { FollowUpsEnhancedHeader } from './FollowUpsEnhancedHeader';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import {
-    CalendarBlank,
-    DownloadSimple,
-    Flame,
-    Folders,
-    ListBullets,
-    MagnifyingGlass,
-    Megaphone,
-    UserPlus,
-    X,
-} from '@phosphor-icons/react';
+import { DownloadSimple, UserPlus, X } from '@phosphor-icons/react';
 import { useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { cn } from '@/lib/utils';
 import { SidebarProvider } from '@/components/ui/sidebar';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { getCurrentInstituteId, getUserRoleForInstitute } from '@/lib/auth/instituteUtils';
@@ -114,6 +102,11 @@ import { useFollowUpsViewState } from './use-follow-ups-view-state';
 import { parseLockedParams } from '../../recent-leads/-components/pinned-filters';
 import { nudgeAssistant } from '@/components/vacademy-assistant/page-ask';
 import { useDataPrivacy } from '@/lib/privacy/data-privacy';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Segmented } from '@/components/design-system/segmented';
+import { ErrorState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
+import { formatNumber } from '@/lib/formatters';
 
 /**
  * Follow-ups — at-a-glance task list of leads needing counsellor action.
@@ -215,7 +208,7 @@ export const FollowUpsPage = () => {
     const { t } = useTranslation('audienceManagerFollowUpsPage');
     const { setNavHeading } = useNavHeadingStore();
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('navHeading')}</h1>);
+        setNavHeading(t('navHeading'));
     }, [setNavHeading, t]);
     return (
         <StudentSidebarProvider>
@@ -466,6 +459,13 @@ const FollowUpsContent = () => {
     // different endpoint. The lead filters above (Source, Label, UTM, interest
     // level) go with it too — they used to show on this tab without filtering it.
     const [completedRange, setCompletedRange] = useState(COMPLETED_DEFAULT_RANGE);
+    // The Completed number covers these dates only; its tile says which.
+    const completedRangeLabel =
+        completedRange === COMPLETED_CUSTOM_RANGE
+            ? t('completedRange.custom')
+            : completedRange === COMPLETED_ALL_TIME
+              ? t('completedRange.allTime')
+              : t('completedRange.preset', { count: Number(completedRange) });
     const [completedFrom, setCompletedFrom] = useState('');
     const [completedTo, setCompletedTo] = useState('');
     const [completedSearchInput, setCompletedSearchInput] = useState('');
@@ -820,9 +820,9 @@ const FollowUpsContent = () => {
     if (bucket === 'completed') {
         // Rows here are follow-ups, not leads, so none of LeadTable applies.
         viewBody = completedError ? (
-            <LeadEmptyState
+            <ErrorState
                 title={t('errors.loadFailedTitle')}
-                description={t('errors.loadFailedDescription')}
+                message={t('errors.loadFailedDescription')}
             />
         ) : (
             <CompletedFollowUpsTable
@@ -869,9 +869,9 @@ const FollowUpsContent = () => {
         );
     } else if (error) {
         viewBody = (
-            <LeadEmptyState
+            <ErrorState
                 title={t('errors.loadFailedTitle')}
-                description={t('errors.loadFailedDescription')}
+                message={t('errors.loadFailedDescription')}
             />
         );
     } else if (agenda) {
@@ -911,6 +911,24 @@ const FollowUpsContent = () => {
                             counts,
                             appliedSearch
                         )}
+                        action={
+                            !appliedSearch &&
+                            !bucketLocked &&
+                            bucket === 'today' &&
+                            (counts.overdue > 0 || counts.upcoming > 0) ? (
+                                <MyButton
+                                    buttonType="secondary"
+                                    scale="medium"
+                                    onClick={() =>
+                                        setBucket(counts.overdue > 0 ? 'overdue' : 'upcoming')
+                                    }
+                                >
+                                    {counts.overdue > 0
+                                        ? t('empty.showOverdue')
+                                        : t('empty.showUpcoming')}
+                                </MyButton>
+                            ) : undefined
+                        }
                     />
                 }
             />
@@ -1054,39 +1072,13 @@ const FollowUpsContent = () => {
         });
     };
 
-    // Subline copy (counts-aware so a counsellor sees workload immediately).
-    const subline =
-        counts.today === 0 && counts.overdue === 0
-            ? isAdmin
-                ? t('subline.teamAllCaughtUp')
-                : t('subline.selfAllCaughtUp')
-            : `${t('subline.tasksDueToday', {
-                  count: counts.today,
-                  context: isAdmin ? 'admin' : 'user',
-              })}${
-                  counts.overdue > 0 ? t('subline.overdueSuffix', { count: counts.overdue }) : ''
-              }`;
-
     return (
         <div className="flex w-full flex-col gap-4">
-            {/* Heading row: who/what on the left, the two things you can DO on the right. */}
-            <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                    <h1 className="text-h1 font-semibold text-card-foreground">
-                        {canFilterCounsellors ? t('heading.team') : t('heading.mine')}
-                    </h1>
-                    <p className="mt-0.5 text-body text-muted-foreground">{t('heading.blurb')}</p>
-                    <p
-                        className={cn(
-                            'mt-1 text-body',
-                            counts.overdue > 0 ? 'text-danger-600' : 'text-muted-foreground'
-                        )}
-                    >
-                        {subline} · {format(new Date(), 'EEEE, MMM d')}
-                    </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                    {!blockExport && (
+            <PageHeader
+                title={canFilterCounsellors ? t('heading.team') : t('heading.mine')}
+                description={t('heading.blurb')}
+                actions={
+                    !blockExport && (
                         <MyButton
                             buttonType="secondary"
                             scale="medium"
@@ -1096,15 +1088,16 @@ const FollowUpsContent = () => {
                             <DownloadSimple className="size-4" />
                             {isExporting ? t('export.running') : t('export.action')}
                         </MyButton>
-                    )}
-                </div>
-            </div>
+                    )
+                }
+            />
 
             {/* Bucket cards — the dominant element */}
             <FollowUpStatTiles
                 counts={counts}
                 active={bucket}
                 onChange={setBucket}
+                completedRange={completedRangeLabel}
                 locked={bucketLocked}
             />
 
@@ -1115,46 +1108,48 @@ const FollowUpsContent = () => {
                 leadStatusExcludeId={leadStatusExcludeId}
             />
 
-            {/* View toggle on the left, counsellor filter on the right — this row
-                renders in both views, which the search toolbar below does not. */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <Tabs
-                    value={agenda && view === 'list' ? 'agenda' : view}
-                    onValueChange={(v) => {
-                        setAgenda(v === 'agenda');
-                        setView(v === 'calendar' ? 'calendar' : 'list');
-                    }}
-                    className={bucket === 'completed' ? 'invisible' : undefined}
-                >
-                    <TabsList className="h-11 gap-1 rounded-xl border border-neutral-200 bg-card p-1">
-                        <TabsTrigger
-                            value="list"
-                            className="h-9 gap-1.5 rounded-lg px-4 text-body data-[state=active]:bg-primary-500 data-[state=active]:text-neutral-50 data-[state=active]:shadow-none"
-                        >
-                            <ListBullets className="size-4" />
-                            {t('tabs.list')}
-                        </TabsTrigger>
-                        <TabsTrigger
-                            value="calendar"
-                            className="h-9 gap-1.5 rounded-lg px-4 text-body data-[state=active]:bg-primary-500 data-[state=active]:text-neutral-50 data-[state=active]:shadow-none"
-                        >
-                            <CalendarBlank className="size-4" />
-                            {t('tabs.calendar')}
-                        </TabsTrigger>
-                        <TabsTrigger
-                            value="agenda"
-                            className="h-9 gap-1.5 rounded-lg px-4 text-body data-[state=active]:bg-primary-500 data-[state=active]:text-neutral-50 data-[state=active]:shadow-none"
-                        >
-                            <ListBullets className="size-4" />
-                            {tAgenda('followUps.agenda.tab')}
-                        </TabsTrigger>
-                    </TabsList>
-                </Tabs>
-            </div>
+            {/* Completed has its own list, so there is no view to pick there. */}
+            {bucket !== 'completed' && (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <Segmented
+                        asTabs
+                        options={[
+                            { value: 'list', label: t('tabs.list') },
+                            { value: 'calendar', label: t('tabs.calendar') },
+                            { value: 'agenda', label: tAgenda('followUps.agenda.tab') },
+                        ]}
+                        value={agenda && view === 'list' ? 'agenda' : view}
+                        onChange={(v) => {
+                            setAgenda(v === 'agenda');
+                            setView(v === 'calendar' ? 'calendar' : 'list');
+                        }}
+                    />
+                    {view === 'list' && (
+                        <p className="text-body text-muted-foreground">
+                            {t('showing.prefix')}{' '}
+                            <span className="font-semibold text-card-foreground">
+                                {countsLoading ? '…' : formatNumber(counts[bucket])}
+                            </span>{' '}
+                            {t('showing.suffix', {
+                                count: counts[bucket],
+                                context: bucket === 'all' ? undefined : bucket,
+                            })}
+                        </p>
+                    )}
+                </div>
+            )}
 
-            {/* Filters. On their own row rather than in the search toolbar below,
-                because that toolbar is list-view only and these apply to both. */}
+            {/* Search looks through the list, so it goes away with it; the filters apply to
+                every view. */}
             <div className="flex flex-wrap items-center gap-2">
+                {view === 'list' && bucket !== 'completed' && (
+                    <SearchField
+                        value={searchInput}
+                        onChange={(e) => setSearchInput(e.target.value)}
+                        placeholder={t('search.placeholder')}
+                        aria-label={t('search.placeholder')}
+                    />
+                )}
                 {canFilterCounsellors && filterVisible('counsellor') && (
                     <CounsellorFilter
                         values={counsellorFilters}
@@ -1166,7 +1161,6 @@ const FollowUpsContent = () => {
                 {filterVisible('campaignType') && (
                     <MultiSelectFilter
                         label={t('filters.campaignType', { term: terminology.campaignType })}
-                        icon={<Folders className="size-4 shrink-0 text-neutral-400" />}
                         options={campaignTypeOptions}
                         selected={campaignTypeFilters}
                         onChange={(vals) => {
@@ -1175,20 +1169,19 @@ const FollowUpsContent = () => {
                             // longer belong to a selected Source.
                             setAudienceFilters([]);
                         }}
-                        widthClass="w-48"
+                        widthClass="w-auto max-w-52"
                     />
                 )}
                 {filterVisible('audience') && (
                     <MultiSelectFilter
                         label={t('filters.audience', { term: terminology.leadSource })}
-                        icon={<Megaphone className="size-4 shrink-0 text-neutral-400" />}
                         options={typeAudienceOptions.map((opt) => ({
                             value: opt.id,
                             label: opt.name,
                         }))}
                         selected={audienceFilters}
                         onChange={setAudienceFilters}
-                        widthClass="w-48"
+                        widthClass="w-auto max-w-52"
                     />
                 )}
                 <UtmFilterControls
@@ -1200,44 +1193,41 @@ const FollowUpsContent = () => {
                 {interestOptions.length > 0 && (
                     <MultiSelectFilter
                         label={t('filters.interestLevel')}
-                        icon={<Flame className="size-4 shrink-0 text-neutral-400" />}
                         options={interestOptions.map((level) => ({ value: level, label: level }))}
                         selected={activeInterests}
                         onChange={setInterestFilters}
-                        widthClass="w-48"
+                        widthClass="w-auto max-w-52"
                     />
                 )}
                 {showTierFilter && (
                     <MultiSelectFilter
                         label={terminology.tier}
-                        icon={<Flame className="size-4 shrink-0 text-neutral-400" />}
                         options={tierOptions}
                         selected={tierFilters}
                         onChange={setTierFilters}
-                        widthClass="w-48"
+                        widthClass="w-auto max-w-52"
                     />
                 )}
                 {/* Completed has its own range below — it filters on when a follow-up
                     was closed, this one on when it is due. Today is one day already. */}
                 {bucket !== 'completed' && bucket !== 'today' && (
                     <div className="flex items-center gap-1.5">
-                        <CalendarBlank className="size-4 shrink-0 text-neutral-400" />
                         <Input
                             type="date"
                             value={dueFrom}
                             max={dueTo || undefined}
                             onChange={(e) => setDueFrom(e.target.value)}
-                            className="h-10 w-40"
+                            className="h-9 w-40"
                             aria-label={t('dueRange.from')}
                             title={t('dueRange.from')}
                         />
-                        <span className="text-caption text-muted-foreground">→</span>
+                        <span className="text-body text-neutral-600">–</span>
                         <Input
                             type="date"
                             value={dueTo}
                             min={dueFrom || undefined}
                             onChange={(e) => setDueTo(e.target.value)}
-                            className="h-10 w-40"
+                            className="h-9 w-40"
                             aria-label={t('dueRange.to')}
                             title={t('dueRange.to')}
                         />
@@ -1261,27 +1251,19 @@ const FollowUpsContent = () => {
                 <ManageListFiltersLink surface="LEADS" />
             </div>
 
-            {/* Search on the left, count + export on the right — list view only.
-                Same row shape as Recent Leads so the two queues read alike. */}
             {/* Completed has its own search and window — the lead filters above
                 query leads, and these rows are follow-up events. */}
             {bucket === 'completed' && (
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2">
-                        <div className="relative w-full sm:w-72">
-                            <MagnifyingGlass className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                            <Input
-                                type="text"
-                                value={completedSearchInput}
-                                onChange={(e) => setCompletedSearchInput(e.target.value)}
-                                placeholder={t('search.placeholder')}
-                                className="h-10 w-full pl-8"
-                                aria-label={t('search.placeholder')}
-                            />
-                        </div>
+                        <SearchField
+                            value={completedSearchInput}
+                            onChange={(e) => setCompletedSearchInput(e.target.value)}
+                            placeholder={t('search.placeholder')}
+                            aria-label={t('search.placeholder')}
+                        />
                         <Select value={completedRange} onValueChange={setCompletedRange}>
-                            <SelectTrigger className="h-10 w-44">
-                                <CalendarBlank className="mr-1.5 size-4 text-neutral-400" />
+                            <SelectTrigger className="h-9 w-auto gap-2">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -1304,15 +1286,15 @@ const FollowUpsContent = () => {
                                     type="date"
                                     value={completedFrom}
                                     onChange={(e) => setCompletedFrom(e.target.value)}
-                                    className="h-10 w-40"
+                                    className="h-9 w-40"
                                     aria-label={t('completedRange.from')}
                                 />
-                                <span className="text-caption text-muted-foreground">→</span>
+                                <span className="text-body text-neutral-600">–</span>
                                 <Input
                                     type="date"
                                     value={completedTo}
                                     onChange={(e) => setCompletedTo(e.target.value)}
-                                    className="h-10 w-40"
+                                    className="h-9 w-40"
                                     aria-label={t('completedRange.to')}
                                 />
                             </div>
@@ -1330,34 +1312,6 @@ const FollowUpsContent = () => {
                             context: 'completed',
                         })}
                     </p>
-                </div>
-            )}
-
-            {view === 'list' && bucket !== 'completed' && (
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="relative w-full sm:w-80">
-                        <MagnifyingGlass className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                        <Input
-                            type="text"
-                            value={searchInput}
-                            onChange={(e) => setSearchInput(e.target.value)}
-                            placeholder={t('search.placeholder')}
-                            className="h-10 w-full pl-8"
-                            aria-label={t('search.placeholder')}
-                        />
-                    </div>
-                    <div className="flex items-center gap-3">
-                        <p className="text-body text-muted-foreground">
-                            {t('showing.prefix')}{' '}
-                            <span className="font-semibold text-card-foreground">
-                                {countsLoading ? '…' : counts[bucket].toLocaleString()}
-                            </span>{' '}
-                            {t('showing.suffix', {
-                                count: counts[bucket],
-                                context: bucket === 'all' ? undefined : bucket,
-                            })}
-                        </p>
-                    </div>
                 </div>
             )}
 

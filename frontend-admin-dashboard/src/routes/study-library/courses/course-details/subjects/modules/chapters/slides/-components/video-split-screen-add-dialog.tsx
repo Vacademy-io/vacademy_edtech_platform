@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { MyButton } from '@/components/design-system/button';
-import { BookOpen, Gamepad2, Code, Split, PlayCircle } from 'lucide-react';
+import { BookOpen, GameController, Code, ArrowsSplit, PlayCircle } from '@phosphor-icons/react';
 import { useContentStore } from '../-stores/chapter-sidebar-store';
 import { toast } from 'sonner';
 import { useSlides } from '../-hooks/use-slides';
@@ -73,14 +73,14 @@ export const VideoSplitScreenAddDialog: React.FC<VideoSplitScreenAddDialogProps>
 
     const splitScreenOptions: SplitScreenOption[] = [
         {
-            icon: <BookOpen className="size-6 text-violet-600" />,
+            icon: <BookOpen className="size-6 text-neutral-500" />,
             text: t('jupyterNotebook'),
             type: 'JUPYTER',
             description: t('jupyterDescription'),
-            color: 'bg-violet-100 border-violet-200',
+            color: 'bg-neutral-100 border-neutral-200',
         },
         {
-            icon: <Gamepad2 className="size-6 text-orange-600" />,
+            icon: <GameController className="size-6 text-orange-600" />,
             text: t('scratchProject'),
             type: 'SCRATCH',
             description: t('scratchDescription'),
@@ -258,7 +258,7 @@ export const VideoSplitScreenAddDialog: React.FC<VideoSplitScreenAddDialogProps>
                     className="mt-4 w-full"
                     disabled={isCreating}
                 >
-                    <Split className="mr-2 size-4" />
+                    <ArrowsSplit className="size-4" />
                     {t('convertToSplitScreen')}
                 </MyButton>
             </DialogTrigger>
@@ -266,12 +266,7 @@ export const VideoSplitScreenAddDialog: React.FC<VideoSplitScreenAddDialogProps>
                 <div className="flex flex-col space-y-4">
                     {/* Header */}
                     <div className="text-center">
-                        <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-blue-100">
-                            <Split className="size-6 text-blue-600" />
-                        </div>
-                        <h2 className="text-lg font-semibold text-gray-900">
-                            {t('convertToSplitScreen')}
-                        </h2>
+                        <h2 className="text-title text-neutral-900">{t('convertToSplitScreen')}</h2>
                         <p className="mt-1 text-xs text-gray-600">{t('dialogSubtitle')}</p>
                     </div>
 
@@ -285,7 +280,7 @@ export const VideoSplitScreenAddDialog: React.FC<VideoSplitScreenAddDialogProps>
                                 className={`
                                     group w-full rounded-lg border-2 p-3 text-left transition-all duration-200
                                     ${option.color}
-                                    hover:scale-[1.01] hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-50
+                                    hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-50
                                 `}
                             >
                                 <div className="flex items-center space-x-3">
@@ -308,7 +303,7 @@ export const VideoSplitScreenAddDialog: React.FC<VideoSplitScreenAddDialogProps>
 
                     {isCreating && (
                         <div className="flex items-center justify-center space-x-2 text-xs text-gray-600">
-                            <div className="size-3 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+                            <div className="size-3 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" />
                             <span>{t('creatingSlide')}</span>
                         </div>
                     )}

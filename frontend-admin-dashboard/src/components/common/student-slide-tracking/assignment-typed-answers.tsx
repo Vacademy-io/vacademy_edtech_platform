@@ -9,7 +9,7 @@ export const AssignmentTypedAnswers = ({ answers }: { answers: AssignmentTypedAn
     if (answers.length === 0) return null;
     return (
         <div className="flex flex-col gap-2">
-            <span className="text-caption font-semibold uppercase tracking-wide text-neutral-500">
+            <span className="text-caption font-medium text-neutral-500">
                 Typed Answers ({answers.length})
             </span>
             <ol className="flex flex-col gap-2">
@@ -32,14 +32,14 @@ export const AssignmentTypedAnswers = ({ answers }: { answers: AssignmentTypedAn
                                     {chosen.map((option, i) => (
                                         <li
                                             key={`${answer.question_id}-${i}`}
-                                            className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs text-neutral-800"
+                                            className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                         >
                                             {option}
                                         </li>
                                     ))}
                                 </ul>
                             ) : (
-                                <p className="mt-1.5 flex items-center gap-1 text-xs text-neutral-400">
+                                <p className="mt-1.5 flex items-center gap-1 text-xs text-neutral-500">
                                     <TextAa size={12} /> No answer
                                 </p>
                             )}

@@ -60,5 +60,6 @@
     "redesign": {
         "rosterTitle": "Fee roster",
         "rosterHint": "· click a row for the fee-type breakdown, the eye icon for every installment"
-    }
+    },
+    "rosterHint": "انقر على صف لعرض أنواع الرسوم، أو على العين لعرض كل قسط."
 }

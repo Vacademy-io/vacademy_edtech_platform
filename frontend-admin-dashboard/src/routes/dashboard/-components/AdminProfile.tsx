@@ -199,11 +199,11 @@ const AdminProfile = ({ adminDetails }: { adminDetails: UserProfile }) => {
 
                             <Menu as="div" className="absolute bottom-0 right-0 z-10">
                                 <Menu.Button
-                                    className="flex size-9 items-center justify-center rounded-full border-2 border-white bg-primary-500 text-white shadow-md transition-colors hover:bg-primary-400 disabled:opacity-60"
+                                    className="flex size-9 items-center justify-center rounded-full border-2 border-white bg-primary-500 text-primary-foreground shadow-md transition-colors hover:bg-primary-solid-hover disabled:opacity-60"
                                     aria-label={t('menu.uploadNew')}
                                     disabled={isUploading}
                                 >
-                                    <Camera className="size-4" weight="bold" />
+                                    <Camera className="size-4" />
                                 </Menu.Button>
                                 <Transition>
                                     <Menu.Items className="absolute left-1/2 top-11 z-20 w-44 -translate-x-1/2 rounded-md bg-white p-1 shadow-lg ring-1 ring-black/5 focus:outline-none">
@@ -295,13 +295,13 @@ const AdminProfile = ({ adminDetails }: { adminDetails: UserProfile }) => {
                                     adminDetails.roles.map((role, idx) => (
                                         <span
                                             key={idx}
-                                            className="rounded-md border border-primary-200 bg-primary-50 px-2 py-0.5 text-caption font-semibold uppercase text-primary-500"
+                                            className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium capitalize text-neutral-700"
                                         >
                                             {role.role_name}
                                         </span>
                                     ))
                                 ) : (
-                                    <span className="text-body text-neutral-400">
+                                    <span className="text-body text-neutral-500">
                                         {t('roles.empty')}
                                     </span>
                                 )}
@@ -314,7 +314,7 @@ const AdminProfile = ({ adminDetails }: { adminDetails: UserProfile }) => {
                     </div>
 
                     <div className="flex flex-col gap-4 border-t border-neutral-200 pt-6">
-                        <h3 className="text-subtitle font-semibold text-neutral-700">
+                        <h3 className="text-title text-neutral-900">
                             {t('sections.contactInformation')}
                         </h3>
 
@@ -351,7 +351,6 @@ const AdminProfile = ({ adminDetails }: { adminDetails: UserProfile }) => {
                                             placeholder={t('fields.phone.placeholder')}
                                             name="phone"
                                             control={form.control}
-                                            labelStyle="text-subtitle font-regular"
                                             required={false}
                                         />
                                     </FormControl>

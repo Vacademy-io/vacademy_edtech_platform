@@ -34,11 +34,7 @@ interface CrmConfigProps {
 const INPUT_CLASS = 'w-full px-2 py-1.5 text-sm border rounded';
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
-    return (
-        <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500">
-            {children}
-        </label>
-    );
+    return <label className="block text-caption font-medium text-gray-500">{children}</label>;
 }
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
@@ -69,7 +65,7 @@ export function CrmLeadCheckConfig({ config, onChange, nodeId }: CrmConfigProps)
     return (
         <>
             <SectionLabel>{t('crmLeadCheck.sectionLabel')}</SectionLabel>
-            <p className="text-xs text-gray-400">{t('crmLeadCheck.hint')}</p>
+            <p className="text-xs text-neutral-500">{t('crmLeadCheck.hint')}</p>
 
             <FieldLabel>{t('crmLeadCheck.outputsLabel')}</FieldLabel>
             <div className="divide-y rounded border bg-white">
@@ -85,7 +81,7 @@ export function CrmLeadCheckConfig({ config, onChange, nodeId }: CrmConfigProps)
                                 {t('crmLeadCheck.connected')}
                             </span>
                         ) : (
-                            <span className="inline-flex items-center gap-1 text-gray-400">
+                            <span className="inline-flex items-center gap-1 text-neutral-500">
                                 <Circle size={12} /> {t('crmLeadCheck.notConnected')}
                             </span>
                         )}
@@ -310,7 +306,7 @@ export function AskFieldConfig({ config, onChange }: CrmConfigProps) {
     return (
         <>
             <SectionLabel>{t('askField.sectionLabel')}</SectionLabel>
-            <p className="text-xs text-gray-400">{t('askField.hint')}</p>
+            <p className="text-xs text-neutral-500">{t('askField.hint')}</p>
 
             <FieldLabel>{t('askField.fieldLabel')}</FieldLabel>
             <select
@@ -376,7 +372,7 @@ export function AskFieldConfig({ config, onChange }: CrmConfigProps) {
                 </div>
             )}
             {optionsOutdated && (
-                <div className="mt-1 rounded border border-info-200 bg-info-50 p-2 text-xs text-info-700">
+                <div className="mt-1 rounded border border-neutral-200 bg-neutral-50 p-2 text-xs text-neutral-700">
                     {t('askField.choicesChangedNotice')}{' '}
                     <button
                         type="button"
@@ -459,7 +455,7 @@ export function AskFieldConfig({ config, onChange }: CrmConfigProps) {
             )}
 
             {!flowHasSaveStep && (
-                <div className="mt-2 rounded border border-info-200 bg-info-50 p-2 text-xs text-info-700">
+                <div className="mt-2 rounded border border-neutral-200 bg-neutral-50 p-2 text-xs text-neutral-700">
                     {t('askField.noSaveStepNotice')}
                 </div>
             )}
@@ -499,7 +495,9 @@ function AskFieldPreview({
         <div className="rounded border bg-gray-100 p-2">
             <div className="whitespace-pre-wrap rounded-md border bg-white p-2 text-xs text-gray-700">
                 {question || (
-                    <span className="italic text-gray-400">{t('askField.preview.noQuestion')}</span>
+                    <span className="italic text-neutral-500">
+                        {t('askField.preview.noQuestion')}
+                    </span>
                 )}
                 {mode === 'numbered' && (
                     <>
@@ -542,7 +540,7 @@ function AskFieldPreview({
                             <li key={i} className="px-2 py-1">
                                 {truncateLikeEngine(c, LIST_ROW_TITLE_MAX)}
                                 {c.length > LIST_ROW_TITLE_MAX && (
-                                    <span className="block text-gray-400">
+                                    <span className="block text-neutral-500">
                                         {truncateLikeEngine(c, LIST_ROW_DESCRIPTION_MAX)}
                                     </span>
                                 )}
@@ -574,7 +572,7 @@ export function SaveToCrmConfig({ config, onChange }: CrmConfigProps) {
     return (
         <>
             <SectionLabel>{t('saveToCrm.sectionLabel')}</SectionLabel>
-            <p className="text-xs text-gray-400">{t('saveToCrm.hint')}</p>
+            <p className="text-xs text-neutral-500">{t('saveToCrm.hint')}</p>
 
             <FieldLabel>{t('saveToCrm.statusLabel')}</FieldLabel>
             <select

@@ -3,7 +3,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import i18next from 'i18next';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -14,6 +13,9 @@ import { toast } from 'sonner';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { BASE_URL } from '@/constants/urls';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
+import { actionName } from '@/lib/action-names';
 
 // ─── Types (mirror admin-core CrmIntelligenceSettingsPojo) ─────────────────────
 // Stored under the institute's CRM_INTELLIGENCE_SETTING JSON. Gates which call
@@ -305,43 +307,37 @@ export default function CrmIntelligenceSettings() {
     };
 
     return (
-        <div className="space-y-6 p-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('header.title')}</CardTitle>
-                    <CardDescription>{t('header.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="flex items-center gap-3">
+        <div className="space-y-6">
+            <PageHeader title={t('header.title')} description={t('header.description')} />
+<SectionCard>
+                    <div className="flex items-center justify-between gap-4">
+                        <Label htmlFor="crm-intel-enabled" className="cursor-pointer">
+                            {t('status.label')}
+                        </Label>
                         <Switch
                             id="crm-intel-enabled"
                             checked={settings.enabled}
                             onCheckedChange={(v) => update({ enabled: v })}
                         />
-                        <Label htmlFor="crm-intel-enabled" className="cursor-pointer">
-                            {settings.enabled ? t('status.enabled') : t('status.disabled')}
-                        </Label>
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             {settings.enabled && (
                 <>
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>{t('callAnalysis.title')}</CardTitle>
-                            <CardDescription>{t('callAnalysis.description')}</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="flex items-center gap-3">
+                    <SectionCard
+                        title={t('callAnalysis.title')}
+                        description={t('callAnalysis.description')}
+                        bodyClassName="space-y-4"
+                    >
+                            <div className="flex items-center justify-between gap-4">
+                                <Label htmlFor="calls-enabled" className="cursor-pointer">
+                                    {t('callAnalysis.analyzeRecordings')}
+                                </Label>
                                 <Switch
                                     id="calls-enabled"
                                     checked={settings.calls.enabled}
                                     onCheckedChange={(v) => updateCalls({ enabled: v })}
                                 />
-                                <Label htmlFor="calls-enabled" className="cursor-pointer">
-                                    {t('callAnalysis.analyzeRecordings')}
-                                </Label>
                             </div>
 
                             {settings.calls.enabled && (
@@ -350,12 +346,7 @@ export default function CrmIntelligenceSettings() {
                                     <div className="space-y-3">
                                         <Label>{t('callAnalysis.sourcesLabel')}</Label>
                                         {sourceLabels.map((s) => (
-                                            <div key={s.key} className="flex items-start gap-3">
-                                                <Switch
-                                                    id={`src-${s.key}`}
-                                                    checked={settings.calls.sources[s.key]}
-                                                    onCheckedChange={(v) => toggleSource(s.key, v)}
-                                                />
+                                            <div key={s.key} className="flex items-start justify-between gap-4">
                                                 <div className="grid gap-0.5">
                                                     <Label
                                                         htmlFor={`src-${s.key}`}
@@ -367,6 +358,11 @@ export default function CrmIntelligenceSettings() {
                                                         {s.help}
                                                     </p>
                                                 </div>
+                                                <Switch aria-label={s.label}
+                                                    id={`src-${s.key}`}
+                                                    checked={settings.calls.sources[s.key]}
+                                                    onCheckedChange={(v) => toggleSource(s.key, v)}
+                                                />
                                             </div>
                                         ))}
                                     </div>
@@ -398,7 +394,13 @@ export default function CrmIntelligenceSettings() {
                                         </div>
                                     </div>
 
-                                    <div className="flex items-center gap-3">
+                                    <div className="flex items-center justify-between gap-4">
+                                        <Label
+                                            htmlFor="analyze-not-connected"
+                                            className="cursor-pointer"
+                                        >
+                                            {t('callAnalysis.analyzeNotConnected')}
+                                        </Label>
                                         <Switch
                                             id="analyze-not-connected"
                                             checked={settings.calls.analyzeNotConnected}
@@ -406,25 +408,17 @@ export default function CrmIntelligenceSettings() {
                                                 updateCalls({ analyzeNotConnected: v })
                                             }
                                         />
-                                        <Label
-                                            htmlFor="analyze-not-connected"
-                                            className="cursor-pointer"
-                                        >
-                                            {t('callAnalysis.analyzeNotConnected')}
-                                        </Label>
                                     </div>
                                 </>
                             )}
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
 
                     {settings.calls.enabled && (
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>{t('rubric.title')}</CardTitle>
-                                <CardDescription>{t('rubric.description')}</CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
+                        <SectionCard
+                            title={t('rubric.title')}
+                            description={t('rubric.description')}
+                            bodyClassName="space-y-4"
+                        >
                                 <div className="grid max-w-xl gap-2">
                                     <Label htmlFor="objective-hint">
                                         {t('rubric.objectiveHint.label')}
@@ -460,7 +454,7 @@ export default function CrmIntelligenceSettings() {
                                                     }
                                                     className="max-w-md flex-1"
                                                 />
-                                                <MyButton
+                                                <MyButton title={actionName('remove')}
                                                     buttonType="secondary"
                                                     scale="medium"
                                                     onClick={() => removeQuality(i)}
@@ -489,8 +483,7 @@ export default function CrmIntelligenceSettings() {
                                         <Plus className="size-4" /> {t('rubric.addMetric')}
                                     </MyButton>
                                 </div>
-                            </CardContent>
-                        </Card>
+                            </SectionCard>
                     )}
                 </>
             )}

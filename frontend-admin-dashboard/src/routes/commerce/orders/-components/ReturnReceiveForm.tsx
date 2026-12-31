@@ -191,7 +191,7 @@ export function ReturnReceiveForm({
 
     return (
         <section className="flex flex-col gap-4 rounded-lg border border-primary-200 p-3">
-            <h4 className="text-subtitle font-medium text-foreground">{t('orders.returnSheet.receiveTitle')}</h4>
+            <h4 className="text-title text-neutral-900">{t('orders.returnSheet.receiveTitle')}</h4>
             <p className="text-caption text-muted-foreground">{t('orders.returnSheet.receiveHelp')}</p>
             {view.lines.map((line) => {
                 const orderLine = lineById.get(line.order_line_id);

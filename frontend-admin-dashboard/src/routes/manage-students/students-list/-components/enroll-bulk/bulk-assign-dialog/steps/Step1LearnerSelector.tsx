@@ -1,7 +1,6 @@
 import { useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { X, MagnifyingGlass, Upload, UserPlus, PencilSimple } from '@phosphor-icons/react';
 import { useAutosuggestUsers } from '../../../../-hooks/useAutosuggestUsers';
@@ -21,6 +20,7 @@ import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingS
 import { useParentSettings } from '@/hooks/use-parent-settings';
 import { useMayLinkGuardian } from '@/services/learner-login-rights';
 import { cn } from '@/lib/utils';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface Props {
     instituteId: string;
@@ -127,7 +127,7 @@ export const Step1LearnerSelector = ({
             {/* Selected learners chip list */}
             {selectedLearners.length > 0 && (
                 <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3">
-                    <p className="mb-2 text-xs font-semibold text-neutral-500 uppercase tracking-wide">
+                    <p className="mb-2 text-caption font-medium text-neutral-500">
                         {t('summary.learnersSelected', { count: selectedLearners.length })}
                     </p>
                     <div className={cn(showGuardianControls ? 'flex flex-col gap-2' : 'flex flex-wrap gap-2')}>
@@ -135,10 +135,10 @@ export const Step1LearnerSelector = ({
                             const isBeingEdited = editingIndex === idx;
                             const chipHeader = (
                                 <div
-                                    className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs ${
+                                    className={`flex items-center gap-1.5 rounded-full px-2 py-0.5 text-caption font-medium ${
                                         isBeingEdited
-                                            ? 'border-warning-400 bg-warning-50 text-warning-700'
-                                            : 'border-primary-200 bg-primary-50 text-primary-700'
+                                            ? 'bg-warning-50 text-warning-700'
+                                            : 'bg-primary-50 text-primary-700'
                                     } ${showGuardianControls ? 'w-fit' : ''}`}
                                 >
                                     <div>
@@ -205,7 +205,7 @@ export const Step1LearnerSelector = ({
                     setMode(next);
                 }}
             >
-                <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:flex sm:h-9 sm:gap-0">
+                <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:flex sm:gap-0">
                     <TabsTrigger value="search" className="min-w-0 justify-center text-xs sm:flex-1 sm:text-sm">
                         <MagnifyingGlass size={14} className="mr-1.5 shrink-0" />
                         <span className="truncate">{t('tabs.search')}</span>
@@ -230,24 +230,18 @@ export const Step1LearnerSelector = ({
 
                 {/* TAB: Search existing students */}
                 <TabsContent value="search" className="mt-4">
-                    <div className="relative">
-                        <MagnifyingGlass
-                            size={16}
-                            className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                        />
-                        <Input
-                            ref={searchRef}
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder={t('search.placeholder')}
-                            className="pl-9"
-                        />
-                    </div>
+                    <SearchField
+                        fill
+                        ref={searchRef}
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder={t('search.placeholder')}
+                    />
                     {isFetching && (
-                        <p className="mt-3 text-xs text-neutral-400">{t('search.searching')}</p>
+                        <p className="mt-3 text-xs text-neutral-500">{t('search.searching')}</p>
                     )}
                     {!isFetching && suggestedUsers && suggestedUsers.length > 0 && (
-                        <div className="mt-2 rounded-lg border border-neutral-200 bg-white shadow-sm">
+                        <div className="mt-2 rounded-lg border border-neutral-200 bg-white">
                             {suggestedUsers.map((u: AutosuggestUser) => {
                                 const alreadyAdded = selectedLearners.some(
                                     (l) => l.type === 'existing' && l.userId === u.id
@@ -263,7 +257,7 @@ export const Step1LearnerSelector = ({
                                             <p className="font-medium text-neutral-800">
                                                 {u.full_name || u.username}
                                             </p>
-                                            <p className="text-xs text-neutral-400">{u.email}</p>
+                                            <p className="text-xs text-neutral-500">{u.email}</p>
                                         </div>
                                         {alreadyAdded ? (
                                             <Badge variant="secondary">{t('search.added')}</Badge>
@@ -278,12 +272,12 @@ export const Step1LearnerSelector = ({
                         </div>
                     )}
                     {!isFetching && searchQuery.length >= 2 && (!suggestedUsers || suggestedUsers.length === 0) && (
-                        <p className="mt-4 text-center text-sm text-neutral-400">
+                        <p className="mt-4 text-center text-sm text-neutral-500">
                             {t('search.noResults', { query: searchQuery })}
                         </p>
                     )}
                     {searchQuery.length < 2 && (
-                        <p className="mt-4 text-center text-sm text-neutral-400">
+                        <p className="mt-4 text-center text-sm text-neutral-500">
                             {t('search.minChars')}
                         </p>
                     )}

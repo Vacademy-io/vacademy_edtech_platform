@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Flag, Robot, SpinnerGap, Trash, Warning } from '@phosphor-icons/react';
+import { Flag, SpinnerGap, Trash, Warning } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -14,6 +15,8 @@ import {
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { formatDateAndClockTime, toUtcDate } from './chatTime';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { Segmented } from '@/components/design-system/segmented';
 
 const STATUS_FILTERS: { label: string; value?: ReportStatus }[] = [
     { label: 'Open', value: 'OPEN' },
@@ -158,24 +161,12 @@ export function ReportsReviewQueue() {
         <div className="flex h-full flex-col bg-neutral-50">
             {/* Status quick views */}
             <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-neutral-200 bg-white px-4 py-3">
-                <div className="flex flex-wrap gap-1 rounded-lg border border-neutral-200 bg-neutral-50 p-0.5">
-                    {STATUS_FILTERS.map((f) => (
-                        <button
-                            key={f.label}
-                            type="button"
-                            onClick={() => handleStatusFilter(f.value)}
-                            aria-pressed={status === f.value}
-                            className={cn(
-                                'rounded-md px-3 py-1 text-xs font-medium transition-colors',
-                                status === f.value
-                                    ? 'bg-white text-primary-600 shadow-sm'
-                                    : 'text-neutral-500 hover:text-neutral-700'
-                            )}
-                        >
-                            {f.label}
-                        </button>
-                    ))}
-                </div>
+                <Segmented
+                    size="small"
+                    value={status}
+                    onChange={handleStatusFilter}
+                    options={STATUS_FILTERS.map((f) => ({ value: f.value, label: f.label }))}
+                />
                 <span className="text-caption text-neutral-500">
                     Reported and auto-flagged messages from groups, the community and direct
                     messages.
@@ -199,17 +190,10 @@ export function ReportsReviewQueue() {
                 )}
 
                 {!isLoading && !isError && reports.length === 0 && (
-                    <div className="flex flex-col items-center justify-center py-16 text-center">
-                        <span className="mb-3 flex size-12 items-center justify-center rounded-full bg-white text-neutral-300">
-                            <Flag size={28} weight="duotone" />
-                        </span>
-                        <p className="text-sm font-medium text-neutral-600">
-                            No reports in this view.
-                        </p>
-                        <p className="mt-1 text-xs text-neutral-400">
-                            Reported and auto-flagged messages appear here.
-                        </p>
-                    </div>
+                    <EmptyState
+                        title="No reports in this view."
+                        description="Reported and auto-flagged messages appear here."
+                    />
                 )}
 
                 {!isLoading &&
@@ -219,28 +203,27 @@ export function ReportsReviewQueue() {
                         return (
                             <div
                                 key={report.id}
-                                className="mx-auto mb-3 max-w-4xl rounded-xl border border-neutral-200 bg-white p-4 shadow-sm"
+                                className="mx-auto mb-3 max-w-4xl rounded-xl border border-neutral-200 bg-white p-4"
                             >
                                 <div className="mb-2 flex flex-wrap items-center gap-2">
-                                    <span
-                                        className={cn(
-                                            'flex size-8 shrink-0 items-center justify-center rounded-lg',
-                                            system
-                                                ? 'bg-info-50 text-info-600'
-                                                : 'bg-warning-50 text-warning-600'
-                                        )}
-                                    >
-                                        {system ? (
-                                            <Robot size={16} weight="duotone" />
-                                        ) : (
-                                            <Flag size={16} weight="duotone" />
-                                        )}
-                                    </span>
+                                    {system ? (
+                                        <AiMark
+                                            size={20}
+                                            className="shrink-0 text-neutral-500"
+                                            aria-hidden
+                                        />
+                                    ) : (
+                                        <Flag
+                                            size={20}
+                                            className="shrink-0 text-warning-600"
+                                            aria-hidden
+                                        />
+                                    )}
                                     <span className="text-sm font-semibold text-neutral-800">
                                         {reasonLabel(report.reason)}
                                     </span>
                                     {system && (
-                                        <span className="rounded-full bg-info-50 px-2 py-0.5 text-caption font-semibold text-info-600">
+                                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                             Auto
                                         </span>
                                     )}
@@ -257,7 +240,7 @@ export function ReportsReviewQueue() {
                                         </span>
                                     </span>
                                     {report.conversationType && (
-                                        <span className="ml-auto text-caption text-neutral-400">
+                                        <span className="ml-auto text-caption text-neutral-500">
                                             {conversationTypeLabel(report.conversationType)}
                                         </span>
                                     )}
@@ -298,7 +281,7 @@ export function ReportsReviewQueue() {
                                 )}
 
                                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-3">
-                                    <span className="text-caption text-neutral-400">
+                                    <span className="text-caption text-neutral-500">
                                         Reporter: {report.reporterId.slice(0, 8)}… ·{' '}
                                         {formatDate(report.createdAt)}
                                     </span>
@@ -345,7 +328,7 @@ export function ReportsReviewQueue() {
                                             size="sm"
                                             disabled={updatingId === report.id}
                                             onClick={() => handleReview(report, 'ACTIONED')}
-                                            className="h-7 bg-danger-500 px-2 text-xs hover:bg-danger-600"
+                                            className="h-7 bg-danger-500 text-white px-2 text-xs hover:bg-danger-600"
                                         >
                                             {updatingId === report.id ? (
                                                 <SpinnerGap size={13} className="animate-spin" />

@@ -8,16 +8,20 @@
     },
     "tabs": {
         "liveTests": {
-            "emptyMessage": "No hay pruebas en vivo actualmente."
+            "emptyMessage": "No hay pruebas en vivo ahora",
+            "see": "Ver pruebas en vivo ({{total, number}})"
         },
         "upcomingTests": {
-            "emptyMessage": "No hay pruebas próximas programadas."
+            "emptyMessage": "No hay pruebas próximas",
+            "see": "Ver pruebas próximas ({{total, number}})"
         },
         "previousTests": {
-            "emptyMessage": "No hay pruebas anteriores disponibles."
+            "emptyMessage": "Todavía no hay pruebas terminadas",
+            "see": "Ver pruebas anteriores ({{total, number}})"
         },
         "draftTests": {
-            "emptyMessage": "No hay pruebas en borrador disponibles."
+            "emptyMessage": "No hay borradores",
+            "see": "Ver borradores ({{total, number}})"
         }
     },
     "filters": {

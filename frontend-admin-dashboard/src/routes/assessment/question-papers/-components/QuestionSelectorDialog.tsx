@@ -3,11 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import { MyQuestion } from '@/types/assessments/question-paper-form';
 import { sanitizeRichHtml } from '@/lib/sanitize-html';
+import { actionName } from '@/lib/action-names';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface QuestionSelectorDialogProps {
     open: boolean;
@@ -145,12 +146,11 @@ const QuestionSelectorDialog: React.FC<QuestionSelectorDialogProps> = ({
             }
         >
             <div className="flex flex-col gap-3">
-                <MyInput
-                    inputType="text"
-                    inputPlaceholder={t('search.placeholder')}
-                    input={search}
-                    onChangeFunction={(e) => setSearch(e.target.value)}
-                    size="medium"
+                <SearchField
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    onClear={() => setSearch('')}
+                    placeholder={t('search.placeholder')}
                 />
 
                 {allTags.length > 0 && (
@@ -168,7 +168,7 @@ const QuestionSelectorDialog: React.FC<QuestionSelectorDialogProps> = ({
                                     className={cn(
                                         'rounded-full border px-3 py-1 text-caption transition-colors',
                                         isActive
-                                            ? 'border-primary-200 bg-primary-100 text-primary-600'
+                                            ? 'border-primary-300 bg-primary-50 text-primary-700'
                                             : 'border-neutral-200 bg-neutral-50 text-neutral-600 hover:bg-neutral-100'
                                     )}
                                 >
@@ -189,7 +189,7 @@ const QuestionSelectorDialog: React.FC<QuestionSelectorDialogProps> = ({
                             {t('list.selectAll', { count: filtered.length })}
                         </label>
                     </div>
-                    <span className="text-xs text-neutral-400">
+                    <span className="text-xs text-neutral-500">
                         {filtered.length !== questions.length &&
                             t('list.matchingCount', { count: filtered.length })}
                     </span>
@@ -201,7 +201,7 @@ const QuestionSelectorDialog: React.FC<QuestionSelectorDialogProps> = ({
                     className="h-96 overflow-y-auto rounded-lg border border-neutral-200"
                 >
                     {filtered.length === 0 ? (
-                        <div className="flex h-full items-center justify-center text-sm text-neutral-400">
+                        <div className="flex h-full items-center justify-center text-sm text-neutral-500">
                             {t('list.emptyState')}
                         </div>
                     ) : (
@@ -239,7 +239,7 @@ const QuestionSelectorDialog: React.FC<QuestionSelectorDialogProps> = ({
                                             question.questionId && toggleOne(question.questionId)
                                         }
                                     >
-                                        <Checkbox
+                                        <Checkbox aria-label={actionName('selectRow')}
                                             checked={isChecked}
                                             onCheckedChange={() =>
                                                 question.questionId &&
@@ -250,7 +250,7 @@ const QuestionSelectorDialog: React.FC<QuestionSelectorDialogProps> = ({
                                         />
                                         <div className="flex min-w-0 flex-col gap-1">
                                             <div className="flex items-start gap-2">
-                                                <span className="w-8 shrink-0 text-sm font-medium text-neutral-400">
+                                                <span className="w-8 shrink-0 text-sm font-medium text-neutral-500">
                                                     {virtualRow.index + 1}.
                                                 </span>
                                                 <div
@@ -267,7 +267,7 @@ const QuestionSelectorDialog: React.FC<QuestionSelectorDialogProps> = ({
                                                     {question.tags?.map((tag) => (
                                                         <span
                                                             key={tag}
-                                                            className="rounded-full bg-primary-50 px-2 py-0.5 text-caption text-primary-600"
+                                                            className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                                         >
                                                             {tag}
                                                         </span>

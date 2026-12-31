@@ -26,19 +26,19 @@ const TYPE_META: Record<
     string,
     { label: string; Icon: Icon; tint: string }
 > = {
-    textfield: { label: 'Short Text', Icon: TextT, tint: 'bg-info-50 text-info-600' },
-    text: { label: 'Short Text', Icon: TextT, tint: 'bg-info-50 text-info-600' },
-    textarea: { label: 'Paragraph', Icon: TextAlignLeft, tint: 'bg-info-50 text-info-600' },
-    number: { label: 'Number', Icon: Hash, tint: 'bg-info-50 text-info-600' },
-    email: { label: 'Email', Icon: Envelope, tint: 'bg-success-50 text-success-600' },
-    phone: { label: 'Phone Number', Icon: Phone, tint: 'bg-success-50 text-success-600' },
-    url: { label: 'URL', Icon: LinkIcon, tint: 'bg-info-50 text-info-600' },
-    date: { label: 'Date', Icon: CalendarBlank, tint: 'bg-primary-50 text-primary-600' },
-    dropdown: { label: 'Dropdown', Icon: DotsNine, tint: 'bg-warning-50 text-warning-600' },
-    radio: { label: 'Radio', Icon: RadioButton, tint: 'bg-warning-50 text-warning-600' },
-    multi_select: { label: 'Multi-Select', Icon: CheckSquare, tint: 'bg-warning-50 text-warning-600' },
-    checkbox: { label: 'Checkbox', Icon: CheckSquare, tint: 'bg-warning-50 text-warning-600' },
-    file: { label: 'File Upload', Icon: FileIcon, tint: 'bg-neutral-100 text-neutral-600' },
+    textfield: { label: 'Short Text', Icon: TextT, tint: 'bg-info-50 text-info-700' },
+    text: { label: 'Short Text', Icon: TextT, tint: 'bg-info-50 text-info-700' },
+    textarea: { label: 'Paragraph', Icon: TextAlignLeft, tint: 'bg-info-50 text-info-700' },
+    number: { label: 'Number', Icon: Hash, tint: 'bg-info-50 text-info-700' },
+    email: { label: 'Email', Icon: Envelope, tint: 'bg-success-50 text-success-700' },
+    phone: { label: 'Phone Number', Icon: Phone, tint: 'bg-success-50 text-success-700' },
+    url: { label: 'URL', Icon: LinkIcon, tint: 'bg-info-50 text-info-700' },
+    date: { label: 'Date', Icon: CalendarBlank, tint: 'bg-primary-50 text-primary-700' },
+    dropdown: { label: 'Dropdown', Icon: DotsNine, tint: 'bg-warning-50 text-warning-700' },
+    radio: { label: 'Radio', Icon: RadioButton, tint: 'bg-warning-50 text-warning-700' },
+    multi_select: { label: 'Multi-Select', Icon: CheckSquare, tint: 'bg-warning-50 text-warning-700' },
+    checkbox: { label: 'Checkbox', Icon: CheckSquare, tint: 'bg-warning-50 text-warning-700' },
+    file: { label: 'File Upload', Icon: FileIcon, tint: 'bg-neutral-100 text-neutral-700' },
 };
 
 /** Field names that read better with a specific icon than their bare type. */
@@ -53,7 +53,7 @@ const resolveTypeMeta = (type: string, name: string) => {
     const base = TYPE_META[(type ?? '').toLowerCase()] ?? {
         label: type || 'Short Text',
         Icon: TextT,
-        tint: 'bg-neutral-100 text-neutral-600',
+        tint: 'bg-neutral-100 text-neutral-700',
     };
     const override = NAME_ICON_OVERRIDES.find((o) => o.match.test(name));
     return override ? { ...base, Icon: override.Icon } : base;
@@ -111,11 +111,9 @@ export const FormFieldRow = ({
                     isEditing ? 'border-primary-300' : 'border-neutral-200'
                 )}
             >
-                <span className="shrink-0 text-neutral-400">{dragHandle}</span>
+                <span className="shrink-0 text-neutral-500">{dragHandle}</span>
 
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-info-50 text-caption font-semibold text-info-600">
-                    {position}
-                </span>
+                <span className="w-5 shrink-0 text-body font-medium text-neutral-500 tabular-nums">{position}</span>
 
                 <span
                     className={cn(
@@ -128,7 +126,7 @@ export const FormFieldRow = ({
 
                 <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-body font-semibold text-neutral-800">
-                        {name || <span className="text-neutral-400">Untitled field</span>}
+                        {name || <span className="text-neutral-500">Untitled field</span>}
                     </span>
                     <span className="truncate text-caption text-neutral-500">{label}</span>
                 </span>

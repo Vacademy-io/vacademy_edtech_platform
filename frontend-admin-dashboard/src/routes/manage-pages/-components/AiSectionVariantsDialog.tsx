@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Sparkle, ArrowClockwise, CheckCircle, WarningCircle } from '@phosphor-icons/react';
+import { ArrowClockwise, CheckCircle, WarningCircle } from '@phosphor-icons/react';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { useToast } from '@/hooks/use-toast';
 import { generateSectionVariants, SectionVariant } from '../-services/ai-page-service';
@@ -110,7 +110,6 @@ export const AiSectionVariantsDialog = ({
             <DialogContent className="flex max-h-dialog-tall w-dialog-xl flex-col">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <Sparkle className="size-5 text-primary-500" weight="fill" />
                         Try another version of this section
                     </DialogTitle>
                 </DialogHeader>
@@ -132,7 +131,7 @@ export const AiSectionVariantsDialog = ({
                         disabled={loading}
                     />
                     <Button onClick={run} disabled={loading || !component} className="shrink-0">
-                        <ArrowClockwise className="mr-1.5 size-4" />
+                        <ArrowClockwise className="size-4" />
                         {variants ? 'Try again' : 'Show me options'}
                     </Button>
                 </div>
@@ -148,12 +147,12 @@ export const AiSectionVariantsDialog = ({
                     )}
 
                     {!loading && !variants && (
-                        <div className="rounded-lg border border-dashed border-neutral-200 py-12 text-center">
+                        <div className="py-12 text-center">
                             <p className="text-sm text-gray-500">
                                 You&apos;ll get a few different treatments of this section to choose
                                 from.
                             </p>
-                            <p className="mt-1 text-caption text-gray-400">Costs 15 credits.</p>
+                            <p className="mt-1 text-caption text-neutral-500">Costs 15 credits.</p>
                         </div>
                     )}
 
@@ -183,7 +182,7 @@ export const AiSectionVariantsDialog = ({
                                         onClick={() => setSelected(i)}
                                         className={`block w-full rounded-lg border p-3 text-start transition-colors ${
                                             selected === i
-                                                ? 'border-primary-400 bg-primary-50'
+                                                ? 'border-primary-300 bg-primary-50'
                                                 : 'border-neutral-200 hover:border-neutral-300'
                                         }`}
                                     >
@@ -205,7 +204,10 @@ export const AiSectionVariantsDialog = ({
                                         </div>
                                         {/* Non-interactive preview: this is a picker, and a live
                                         component inside a radio row would swallow the click. */}
-                                        <div className="pointer-events-none overflow-hidden rounded border border-neutral-100 bg-white">
+                                        <div
+                                            data-learner-true
+                                            className="pointer-events-none overflow-hidden rounded border border-neutral-100 bg-white"
+                                        >
                                             {renderComponentPreview(
                                                 preview?.component ?? (v.component as Component)
                                             )}

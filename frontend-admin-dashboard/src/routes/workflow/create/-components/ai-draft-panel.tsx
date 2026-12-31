@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { Sparkle, CircleNotch, ArrowRight, Warning, CheckCircle } from '@phosphor-icons/react';
+import { CircleNotch, ArrowRight, Warning, CheckCircle } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/hooks/use-toast';
@@ -293,15 +293,11 @@ export function AiDraftPanel({
     };
 
     return (
-        <div className="rounded-lg border border-primary-100 bg-primary-50 p-4">
-            <div className="mb-2 flex items-center gap-2">
-                <Sparkle size={18} weight="fill" className="text-primary-500" />
-                <h3 className="text-subtitle font-semibold text-neutral-700">{t('heading')}</h3>
-                <span className="rounded-full bg-primary-100 px-2 py-0.5 text-caption text-primary-600">
-                    {t('aiBadge')}
-                </span>
-            </div>
-            <p className="mb-3 text-body text-neutral-500">{t('intro')}</p>
+        <div className="rounded-xl border border-neutral-200 bg-card p-5">
+            <h2 className="flex items-center gap-2 text-title text-neutral-900">
+                {t('heading')}
+            </h2>
+            <p className="mb-3 mt-1 text-body text-neutral-600">{t('intro')}</p>
 
             <Textarea
                 value={goal}
@@ -310,7 +306,7 @@ export function AiDraftPanel({
                     if (plan) resetFromGoal();
                 }}
                 placeholder={t('goalPlaceholder')}
-                className="min-h-20 bg-white text-body"
+                className="min-h-20"
                 disabled={planning}
             />
 
@@ -327,7 +323,6 @@ export function AiDraftPanel({
                         </span>
                     ) : (
                         <span className="flex items-center gap-2">
-                            <Sparkle size={16} weight="fill" />{' '}
                             {plan ? t('actions.replan') : t('actions.draftWithAi')}
                         </span>
                     )}
@@ -336,16 +331,14 @@ export function AiDraftPanel({
 
             {/* ── PLAN card ── */}
             {plan?.plan && (
-                <div className="mt-4 rounded-md border border-neutral-200 bg-white p-3">
-                    <p className="mb-1 text-body font-semibold text-neutral-700">
+                <div className="mt-4 border-t border-neutral-200 pt-4">
+                    <p className="mb-1 text-body font-semibold text-neutral-900">
                         {plan.plan.summary ?? t('plan.defaultSummary')}
                     </p>
                     <ol className="mb-2 flex flex-col gap-1">
                         {(plan.plan.steps ?? []).map((s, i) => (
                             <li key={s.stepId ?? i} className="flex items-start gap-2 text-body text-neutral-600">
-                                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary-100 text-caption text-primary-600">
-                                    {i + 1}
-                                </span>
+                                <span className="w-5 shrink-0 tabular-nums text-neutral-500">{i + 1}.</span>
                                 <span>
                                     <span className="font-medium text-neutral-700">{s.title}</span>
                                     <ChannelChip nodeType={s.nodeType} />
@@ -378,7 +371,7 @@ export function AiDraftPanel({
 
             {/* ── Decisions ── */}
             {stage === 'decisions' && decisions.length > 0 && (
-                <div className="mt-4 flex flex-col gap-4 rounded-md border border-neutral-200 bg-white p-3">
+                <div className="mt-4 flex flex-col gap-4 border-t border-neutral-200 pt-4">
                     <p className="text-body font-medium text-neutral-700">{t('decisions.heading')}</p>
                     {decisions.map((d) => (
                         <DecisionControl
@@ -392,7 +385,7 @@ export function AiDraftPanel({
                         />
                     ))}
                     <div className="flex items-center justify-between gap-3">
-                        <span className="text-caption text-neutral-400">
+                        <span className="text-caption text-neutral-600">
                             {missingRequired.length === 0
                                 ? t('decisions.allSet')
                                 : t('decisions.stillNeeded', { items: missingLabels.join(' • ') })}
@@ -485,7 +478,7 @@ function DecisionControl({
             return (
                 <div className="flex flex-col gap-1">
                     {label}
-                    <span className="text-caption text-neutral-400">
+                    <span className="text-caption text-neutral-600">
                         {t('decisions.chooseTemplateFirst')}
                     </span>
                 </div>
@@ -495,7 +488,7 @@ function DecisionControl({
             <div className="flex flex-col gap-2">
                 {label}
                 {keys.length === 0 && (
-                    <span className="text-caption text-neutral-400">
+                    <span className="text-caption text-neutral-600">
                         {t('decisions.noVariables')}
                     </span>
                 )}
@@ -537,21 +530,18 @@ function DecisionControl({
 /** Channel badge so the admin can see at a glance whether a step sends Email or WhatsApp. */
 function ChannelChip({ nodeType }: { nodeType?: string }) {
     const { t } = useTranslation('workflowAiDraftPanel');
-    if (nodeType === 'SEND_EMAIL') {
-        return (
-            <span className="ms-2 rounded-full bg-info-50 px-2 py-0.5 text-caption text-info-600">
-                {t('channels.email')}
-            </span>
-        );
-    }
-    if (nodeType === 'SEND_WHATSAPP' || nodeType === 'COMBOT') {
-        return (
-            <span className="ms-2 rounded-full bg-success-50 px-2 py-0.5 text-caption text-success-600">
-                {t('channels.whatsapp')}
-            </span>
-        );
-    }
-    return null;
+    const channel =
+        nodeType === 'SEND_EMAIL'
+            ? 'email'
+            : nodeType === 'SEND_WHATSAPP' || nodeType === 'COMBOT'
+              ? 'whatsapp'
+              : null;
+    if (!channel) return null;
+    return (
+        <span className="ms-2 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
+            {t(`channels.${channel}`)}
+        </span>
+    );
 }
 
 /** Searchable template picker — real institute templates only, never a typed-in name. */

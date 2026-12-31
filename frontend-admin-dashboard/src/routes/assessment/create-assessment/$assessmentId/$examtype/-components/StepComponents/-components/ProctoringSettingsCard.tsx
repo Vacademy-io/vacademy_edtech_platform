@@ -50,9 +50,7 @@ export const ProctoringSettingsCard = ({ control }: { control: Control<BasicSect
             id="proctoring-settings"
         >
             <div className="flex items-start gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                    <Camera className="size-4" />
-                </div>
+                <Camera className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                 <div className="flex flex-col">
                     <span className="text-sm font-semibold text-slate-900">
                         {t('proctoring.title')}
@@ -85,7 +83,7 @@ export const ProctoringSettingsCard = ({ control }: { control: Control<BasicSect
                                             className={cn(
                                                 'flex flex-col items-start gap-1 rounded-md border p-3 text-start transition-colors',
                                                 selected
-                                                    ? 'border-primary-400 bg-primary-50'
+                                                    ? 'border-primary-300 bg-primary-50'
                                                     : 'border-slate-200 bg-white hover:border-primary-200',
                                                 !option.available &&
                                                     'cursor-not-allowed opacity-60 hover:border-slate-200'
@@ -103,7 +101,7 @@ export const ProctoringSettingsCard = ({ control }: { control: Control<BasicSect
                                                     'mt-1 text-xs font-medium',
                                                     option.available
                                                         ? 'text-primary-500'
-                                                        : 'text-slate-400'
+                                                        : 'text-neutral-500'
                                                 )}
                                             >
                                                 {option.available

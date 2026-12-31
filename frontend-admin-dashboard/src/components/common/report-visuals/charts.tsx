@@ -20,6 +20,7 @@ import {
     YAxis,
 } from 'recharts';
 import { REPORT_COLORS, pct, scoreColor, tint } from './palette';
+import { formatDate } from '@/lib/formatters';
 
 /**
  * Report charts (recharts). Every chart takes {@code animate}: the on-screen views animate, the
@@ -143,9 +144,9 @@ export const DonutChart = ({
                     )}
                 </PieChart>
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-xl font-bold text-neutral-800">{centerValue}</span>
+                    <span className="text-xl font-semibold text-neutral-800">{centerValue}</span>
                     {centerLabel && (
-                        <span className="text-2xs uppercase tracking-wide text-neutral-500">
+                        <span className="text-caption text-neutral-500">
                             {centerLabel}
                         </span>
                     )}
@@ -352,7 +353,7 @@ export const TrendChart = ({
                             }}
                         />
                         <Area
-                            type="monotone"
+                            type="linear"
                             dataKey="you"
                             stroke={brand}
                             strokeWidth={2}
@@ -364,7 +365,7 @@ export const TrendChart = ({
                         />
                         {hasClass && (
                             <Line
-                                type="monotone"
+                                type="linear"
                                 dataKey="klass"
                                 stroke={REPORT_COLORS.classMark}
                                 strokeWidth={2}
@@ -584,7 +585,7 @@ const dayLabel = (iso: string) => {
     const d = new Date(`${iso}T00:00:00`);
     return Number.isNaN(d.getTime())
         ? iso
-        : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+        : formatDate(d, { year: undefined });
 };
 
 /** Minutes per day as bars, with an optional comparison line. */
@@ -638,7 +639,7 @@ export const DailyTimeChart = ({
                 <Bar dataKey="minutes" fill={brand} radius={[3, 3, 0, 0]} isAnimationActive={animate} />
                 {compareLabel && (
                     <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="compare"
                         stroke={REPORT_COLORS.neutral}
                         strokeWidth={2}
@@ -684,7 +685,7 @@ export const PeriodChart = ({
     if (data.every((d) => !d.value)) {
         return (
             <div
-                className="flex items-center justify-center text-xs text-neutral-400"
+                className="flex items-center justify-center text-xs text-neutral-500"
                 style={{ height }}
             >
                 Nothing yet
@@ -735,7 +736,7 @@ export const PeriodChart = ({
                         <Bar dataKey="value" fill={brand} radius={[3, 3, 0, 0]} isAnimationActive={animate} />
                     ) : (
                         <Line
-                            type="monotone"
+                            type="linear"
                             dataKey="value"
                             stroke={brand}
                             strokeWidth={2}

@@ -1,5 +1,6 @@
 import { useLectureReadOnly } from '@/components/study-library/lecture-scope/lecture-scope';
 import { useTranslation } from 'react-i18next';
+import { AiMark } from '@/components/design-system/ai-mark';
 import type { TFunction } from 'i18next';
 import { Sortable, SortableDragHandle, SortableItem } from '@/components/ui/sortable';
 import { truncateString } from '@/lib/reusable/truncateString';
@@ -18,7 +19,6 @@ import {
     ChalkboardTeacher,
     Strategy,
 } from '@phosphor-icons/react';
-import { Video, Sparkle } from '@phosphor-icons/react';
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import {
     Slide,
@@ -45,6 +45,7 @@ import { getTerminologyPlural } from '@/components/common/layout-container/sideb
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { getActiveRoleDisplaySettingsKey } from '@/lib/auth/instituteUtils';
 import { getDisplaySettingsFromCache } from '@/services/display-settings';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 interface FormValues {
     slides: Slide[];
@@ -92,32 +93,25 @@ export const getIcon = (
     slide?: any // Optional slide object to check for html_video_slide
 ): ReactNode => {
     const sizeClass = `size-${size ? size : '5'}`;
-    const iconClass = `${sizeClass} transition-all duration-200 ease-in-out group-hover:scale-105`;
+    const iconClass = `${sizeClass} text-neutral-500`;
 
     // Check if it's HTML_VIDEO by source_type or by html_video_slide property
     const isHtmlVideo = source_type === 'HTML_VIDEO' || (slide && (slide as any).html_video_slide);
 
     if (source_type === 'ASSIGNMENT') {
-        return <File className={`${iconClass} text-blue-500`} />;
+        return <File className={iconClass} />;
     }
 
     if (source_type === 'QUIZ') {
-        return <ClipboardText className={`${iconClass} text-orange-500`} />;
+        return <ClipboardText className={iconClass} />;
     }
 
     if (source_type === 'ASSESSMENT') {
-        return <ListChecks className={`${iconClass} text-rose-500`} />;
+        return <ListChecks className={iconClass} />;
     }
 
-    // HTML_VIDEO icon (blue video + sparkle)
     if (isHtmlVideo) {
-        const sparkleSize = size === '4' ? 'h-3 w-3' : size === '6' ? 'h-4 w-4' : 'h-3.5 w-3.5';
-        return (
-            <div className="relative inline-block">
-                <Video className={`${iconClass} text-blue-500`} />
-                <Sparkle className={`absolute -right-0.5 -top-0.5 ${sparkleSize} text-blue-400`} />
-            </div>
-        );
+        return <AiMark className={iconClass} />;
     }
 
     const type =
@@ -133,41 +127,41 @@ export const getIcon = (
 
     switch (type) {
         case 'PDF':
-            return <FilePdf className={`${iconClass} text-red-500`} />;
+            return <FilePdf className={iconClass} />;
         case 'VIDEO':
-            return <PlayCircle className={`${iconClass} text-green-500`} />;
+            return <PlayCircle className={iconClass} />;
         case 'DOC':
         case 'DOCX':
         case 'HTML':
-            return <FileDoc className={`${iconClass} text-blue-600`} />;
+            return <FileDoc className={iconClass} />;
         case 'QUESTION':
-            return <Question className={`${iconClass} text-purple-500`} />;
+            return <Question className={iconClass} />;
         case 'JUPYTER':
-            return <BookOpen className={`${iconClass} text-violet-500`} />;
+            return <BookOpen className={iconClass} />;
         case 'SCRATCH':
-            return <GameController className={`${iconClass} text-yellow-500`} />;
+            return <GameController className={iconClass} />;
         case 'CODE':
-            return <Code className={`${iconClass} text-green-500`} />;
+            return <Code className={iconClass} />;
         case 'DISCUSSION':
-            return <ChatsCircle className={`${iconClass} text-primary-500`} />;
+            return <ChatsCircle className={iconClass} />;
         case 'SPREADSHEET':
-            return <FileXls className={`${iconClass} text-success-600`} />;
+            return <FileXls className={iconClass} />;
         case 'FLASHCARDS':
-            return <Cards className={`${iconClass} text-primary-500`} />;
+            return <Cards className={iconClass} />;
         case 'POLL':
-            return <ChartBar className={`${iconClass} text-primary-500`} />;
+            return <ChartBar className={iconClass} />;
         case 'GAME':
-            return <GameController className={`${iconClass} text-primary-500`} />;
+            return <GameController className={iconClass} />;
         case 'SIMULATION':
-            return <Strategy className={`${iconClass} text-primary-500`} />;
+            return <Strategy className={iconClass} />;
         case 'AI_SESSION':
-            return <ChalkboardTeacher className={`${iconClass} text-primary-500`} />;
+            return <ChalkboardTeacher className={iconClass} />;
         case 'PRESENTATION':
-            return <FileDoc className={`${iconClass} text-orange-500`} />;
+            return <FileDoc className={iconClass} />;
         case 'AUDIO':
-            return <MusicNotes className={`${iconClass} text-indigo-500`} />;
+            return <MusicNotes className={iconClass} />;
         case 'SCORM':
-            return <Package className={`${iconClass} text-teal-500`} />;
+            return <Package className={iconClass} />;
         default:
             return <></>;
     }
@@ -234,7 +228,7 @@ const SlideItem = ({
         const status = slide.status;
         if (status === 'DRAFT') {
             return (
-                <div className="inline-flex items-center rounded-full border border-yellow-200 bg-yellow-50 px-1 py-0.5 text-xs font-medium text-yellow-600">
+                <div className="inline-flex items-center rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                     {t('statusBadge.draft')}
                 </div>
             );
@@ -243,21 +237,21 @@ const SlideItem = ({
             return (
                 <CheckCircle
                     weight="fill"
-                    className="text-green-500 transition-transform duration-200 group-hover:scale-110"
+                    className="text-green-500"
                     size={14}
                 />
             );
         }
         if (status === 'UNSYNC') {
             return (
-                <div className="inline-flex items-center rounded-full border border-orange-200 bg-orange-50 px-1 py-0.5 text-xs font-medium text-orange-600">
+                <div className="inline-flex items-center rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                     {t('statusBadge.unsync')}
                 </div>
             );
         }
         if (status === 'DELETED') {
             return (
-                <div className="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-1 py-0.5 text-xs font-medium text-red-600">
+                <div className="inline-flex items-center rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
                     {t('statusBadge.deleted')}
                 </div>
             );
@@ -277,18 +271,18 @@ const SlideItem = ({
                 <div
                     className={`
                         flex w-full items-center gap-2 overflow-hidden rounded-lg border
-                        px-2 py-2 backdrop-blur-sm transition-all
+                        px-2 py-2 transition-all
                         duration-300 ease-in-out
                         ${
                             slide.status === 'DELETED'
                                 ? 'cursor-not-allowed border-red-200 bg-red-50/30 text-red-600 opacity-50'
                                 : isActive
-                                  ? 'border-primary-300 bg-primary-50/80 text-primary-600 shadow-md shadow-primary-100/50'
+                                  ? 'border-primary-300 bg-primary-50 text-primary-700'
                                   : isDirty
-                                    ? 'border-warning-300 bg-warning-50/60 text-neutral-600 hover:border-warning-400 hover:shadow-sm'
-                                    : 'hover:bg-primary-25 border-neutral-100 bg-white/60 text-neutral-600 hover:border-primary-200 hover:text-primary-500 hover:shadow-sm'
+                                    ? 'border-warning-300 bg-warning-50/60 text-neutral-600 hover:border-warning-400'
+                                    : 'border-neutral-100 bg-white text-neutral-600 hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-900'
                         }
-                        ${slide.status !== 'DELETED' ? 'group-hover:shadow-md' : ''}
+                        ${slide.status !== 'DELETED'? 'group-hover:shadow-md': ''}
                     `}
                 >
                     <TooltipProvider>
@@ -300,13 +294,13 @@ const SlideItem = ({
                                     {showNumbering && (
                                         <div
                                             className={`
-                                        flex size-6 items-center justify-center rounded-md text-xs font-bold transition-all
-                                        duration-200 ease-in-out group-hover:scale-105
+                                        flex size-6 items-center justify-center rounded-md text-xs font-semibold transition-all
+                                        duration-200 ease-in-out
                                         ${
                                             slide.status === 'DELETED'
                                                 ? 'bg-red-200 text-red-600'
                                                 : isActive
-                                                  ? 'bg-primary-500 text-white shadow-sm'
+                                                  ? 'bg-primary-500 text-primary-foreground shadow-sm'
                                                   : 'bg-neutral-100 text-neutral-500 group-hover:bg-primary-100 group-hover:text-primary-600'
                                         }
                                     `}
@@ -336,7 +330,7 @@ const SlideItem = ({
                                         <p className="truncate text-sm font-medium leading-tight">
                                             {truncateString(getSlideTitle(), 25)}
                                         </p>
-                                        <p className="mt-0.5 text-xs capitalize leading-tight text-neutral-400">
+                                        <p className="mt-0.5 text-xs capitalize leading-tight text-neutral-500">
                                             {getSlideTypeDisplay(slide, t)}
                                         </p>
                                     </div>
@@ -357,7 +351,7 @@ const SlideItem = ({
                                 </div>
                             </TooltipTrigger>
                             <TooltipContent
-                                className="max-w-xs border border-neutral-300 bg-white/95 text-neutral-700 shadow-lg backdrop-blur-sm"
+                                className="max-w-xs border border-neutral-300 bg-white text-neutral-700 shadow-lg"
                                 side="right"
                             >
                                 <div className="space-y-1">
@@ -378,7 +372,7 @@ const SlideItem = ({
                             <SortableDragHandle
                                 variant="ghost"
                                 size="icon"
-                                className="size-6 cursor-grab rounded-md transition-all duration-200 hover:scale-105 hover:bg-neutral-100 active:scale-95 active:cursor-grabbing"
+                                className="size-6 cursor-grab rounded-md transition-all duration-200 hover:bg-neutral-100 active:cursor-grabbing"
                                 onClick={(e) => {
                                     // Prevent the slide click when clicking the drag handle
                                     e.stopPropagation();
@@ -556,21 +550,15 @@ export const ChapterSidebarSlides = ({
 
     if (!items || items.length === 0) {
         return (
-            <div className="flex flex-col items-center justify-center px-3 py-8 text-center duration-700 animate-in fade-in slide-in-from-bottom-4">
-                <div className="mb-3 flex size-12 animate-pulse items-center justify-center rounded-full bg-neutral-100">
-                    <File className="size-6 text-neutral-400" />
-                </div>
-                <h3 className="mb-1 text-base font-medium text-neutral-600">
-                    {t('empty.heading', {
-                        term: getTerminologyPlural(ContentTerms.Slide, SystemTerms.Slide).toLowerCase(),
-                    })}
-                </h3>
-                <p className="max-w-xs text-xs leading-relaxed text-neutral-400">
-                    {t('empty.description', {
-                        term: getTerminologyPlural(ContentTerms.Slide, SystemTerms.Slide).toLowerCase(),
-                    })}
-                </p>
-            </div>
+            <EmptyState
+                compact
+                title={t('empty.heading', {
+                    term: getTerminologyPlural(ContentTerms.Slide, SystemTerms.Slide).toLowerCase(),
+                })}
+                description={t('empty.description', {
+                    term: getTerminologyPlural(ContentTerms.Slide, SystemTerms.Slide).toLowerCase(),
+                })}
+            />
         );
     }
 

@@ -21,7 +21,7 @@ const money = (v: number, currency?: string | null) => {
 
 export const ValueBox = ({ value }: { value: FindValue }) => (
     <div className="rounded-xl border border-emerald-100 bg-emerald-50/50 p-4">
-        <p className="text-xs font-medium uppercase tracking-wide text-emerald-700">Worth to you</p>
+        <p className="text-caption font-medium text-neutral-600">Worth to you</p>
         {value.monthly != null ? (
             <>
                 <p className="mt-1 text-xl font-semibold text-neutral-800">

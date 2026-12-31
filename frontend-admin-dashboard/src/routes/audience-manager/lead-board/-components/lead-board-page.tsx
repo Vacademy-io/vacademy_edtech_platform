@@ -4,16 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import {
-    CalendarBlank,
-    CircleNotch,
-    Clock,
-    Flame,
-    MagnifyingGlass,
-    Megaphone,
-    Phone,
-    X,
-} from '@phosphor-icons/react';
+import { CircleNotch, X } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -88,6 +79,8 @@ import {
     CUSTOM_DATE_VALUE,
     DEFAULT_RANGE_DAYS,
 } from '../../recent-leads/-components/recent-leads-search';
+import { PageHeader } from '@/components/design-system/page-header';
+import { SearchField } from '@/components/design-system/search-field';
 
 /**
  * Lead Board — the Kanban twin of Recent Leads. Same URL-driven filters (they
@@ -153,7 +146,7 @@ export const LeadBoardPage = () => {
     const { t } = useTranslation('audienceManagerLeadBoardPage');
     const { setNavHeading } = useNavHeadingStore();
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('heading.title')}</h1>);
+        setNavHeading(t('heading.title'));
     }, [setNavHeading, t]);
     return (
         <StudentSidebarProvider>
@@ -618,194 +611,193 @@ const LeadBoardContent = () => {
 
     return (
         <div className="flex w-full flex-col gap-4">
-            <div>
-                <h1 className="text-2xl font-semibold text-neutral-900">{t('heading.title')}</h1>
-                <p className="mt-0.5 text-sm text-neutral-500">{t('heading.subtitle')}</p>
-            </div>
+            <PageHeader
+                title={t('heading.title')}
+                description={t('heading.subtitle')}
+                actions={
+                    <>
+                        <SettingsQuickAccessButton
+                            settingsKey={SettingsTabs.LeadSettings}
+                            label={t('toolbar.leadSettings')}
+                        />
+                        <ManageColumnsPopover
+                            columns={columnToggles}
+                            hiddenColumns={hiddenColumns}
+                            onToggle={toggleColumn}
+                            onReset={resetColumns}
+                        />
+                    </>
+                }
+            />
 
             {/* Toolbar — same filters as Recent Leads (minus the status dropdown:
                 columns ARE the statuses; the picker on the right owns visibility). */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                    {showOps && (
-                        <MultiSelectFilter
-                            label={terminology.tier}
-                            icon={<Flame className="size-4 shrink-0 text-neutral-400" />}
-                            options={tierCatalog.tiers.map((tier) => ({
-                                value: tier.tier_key,
-                                label: tier.label,
-                            }))}
-                            selected={tierFilters}
-                            onChange={setTierFilters}
-                            widthClass="w-36"
-                        />
-                    )}
-                    {showOps && (
-                        <MultiSelectFilter
-                            label={t('filters.sla.label')}
-                            icon={<Clock className="size-4 shrink-0 text-neutral-400" />}
-                            options={slaOptions}
-                            selected={slaFilters}
-                            onChange={setSlaFilters}
-                            widthClass="w-44"
-                        />
-                    )}
-                    {showOps && (
-                        <CounsellorFilter
-                            values={counsellorFilters}
-                            onChange={setCounsellorFilters}
-                            unassignedValue={UNASSIGNED_COUNSELLOR_VALUE}
-                            options={counsellorOptions}
-                            isLoading={counsellorOptionsLoading}
-                        />
-                    )}
+            <div className="flex flex-wrap items-center gap-2">
+                <SearchField
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                    placeholder={t('search.placeholder')}
+                    aria-label={t('search.ariaLabel')}
+                />
+                {showOps && (
                     <MultiSelectFilter
-                        label={t('filters.audience.label', { term: terminology.leadSource })}
-                        icon={<Megaphone className="size-4 shrink-0 text-neutral-400" />}
-                        options={audienceOptions.map((opt) => ({
-                            value: opt.id,
-                            label: opt.name,
+                        label={terminology.tier}
+                        options={tierCatalog.tiers.map((tier) => ({
+                            value: tier.tier_key,
+                            label: tier.label,
                         }))}
-                        selected={audienceFilters}
-                        onChange={setAudienceFilters}
-                        widthClass="w-44"
+                        selected={tierFilters}
+                        onChange={setTierFilters}
+                        widthClass="w-auto"
                     />
-                    <Select
-                        value={callHistoryFilter || 'ANY'}
-                        onValueChange={(v) => setCallHistoryFilter(v === 'ANY' ? '' : v)}
-                    >
-                        <SelectTrigger className="h-10 w-44">
-                            <Phone className="mr-1.5 size-4 shrink-0 text-neutral-400" />
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="ANY">{t('filters.callHistory.any')}</SelectItem>
-                            <SelectItem value="NOT_CALLED">
-                                {t('filters.callHistory.notCalled')}
-                            </SelectItem>
-                            <SelectItem value="CALLED">
-                                {t('filters.callHistory.calledAny')}
-                            </SelectItem>
-                            <SelectItem value="NOT_CONNECTED">
-                                {t('filters.callHistory.notConnected')}
-                            </SelectItem>
-                            <SelectItem value="CALLED_ONCE">
-                                {t('filters.callHistory.calledOnce')}
-                            </SelectItem>
-                            <SelectItem value="CALLED_TWICE_PLUS">
-                                {t('filters.callHistory.calledTwicePlus')}
-                            </SelectItem>
-                            <SelectItem value="AI_CALLED">
-                                {t('filters.callHistory.aiCalled')}
-                            </SelectItem>
-                            <SelectItem value="MANUAL_CALLED">
-                                {t('filters.callHistory.manualCalled')}
-                            </SelectItem>
-                        </SelectContent>
-                    </Select>
-                    {filterCustomFields.map((f) =>
-                        isRangeFieldType(f.fieldType) ? (
-                            <CustomFieldRangeFilter
-                                key={f.customFieldId}
-                                fieldId={f.customFieldId}
-                                fieldName={f.fieldName}
-                                fieldType={f.fieldType}
-                                selected={customFieldFilters[f.customFieldId] ?? []}
-                                onChange={(vals) => setCustomFieldFilter(f.customFieldId, vals)}
-                            />
-                        ) : (
-                            <CustomFieldMultiSelectFilter
-                                key={f.customFieldId}
-                                instituteId={instituteId ?? ''}
-                                fieldId={f.customFieldId}
-                                fieldName={f.fieldName}
-                                selected={customFieldFilters[f.customFieldId] ?? []}
-                                onChange={(vals) => setCustomFieldFilter(f.customFieldId, vals)}
-                            />
-                        )
-                    )}
-                    <UtmFilterControls
-                        surface="LEADS"
-                        instituteId={instituteId ?? ''}
-                        selection={utmFilters}
-                        onChange={setUtmFilter}
+                )}
+                {showOps && (
+                    <MultiSelectFilter
+                        label={t('filters.sla.label')}
+                        options={slaOptions}
+                        selected={slaFilters}
+                        onChange={setSlaFilters}
+                        widthClass="w-auto max-w-52"
                     />
-                    <ManageListFiltersLink surface="LEADS" />
-                    <Select value={rangeDays} onValueChange={setDateRange}>
-                        <SelectTrigger className="h-10 w-40">
-                            <CalendarBlank className="mr-1.5 size-4 text-neutral-400" />
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {dateRangeOptions.map((opt) => (
-                                <SelectItem key={opt.value} value={opt.value}>
-                                    {opt.label}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    {rangeDays === CUSTOM_DATE_VALUE && (
-                        <Popover open={customOpen} onOpenChange={setCustomOpen}>
-                            <PopoverTrigger asChild>
-                                <Button variant="outline" size="sm" className="h-10">
-                                    <CalendarBlank className="mr-1.5 size-4 text-neutral-400" />
-                                    {customFrom && customTo
-                                        ? t('filters.customDate.rangeDisplay', {
-                                              from: customFrom,
-                                              to: customTo,
-                                          })
-                                        : t('filters.customDate.setDates')}
-                                </Button>
-                            </PopoverTrigger>
-                            <PopoverContent align="start" className="w-72 space-y-3">
-                                <div className="grid grid-cols-2 gap-2">
-                                    <div className="space-y-1.5">
-                                        <Label className="text-xs text-neutral-600">
-                                            {t('filters.customDate.from')}
-                                        </Label>
-                                        <Input
-                                            type="date"
-                                            value={customFrom}
-                                            onChange={(e) => setCustomFrom(e.target.value)}
-                                            className="h-9"
-                                        />
-                                    </div>
-                                    <div className="space-y-1.5">
-                                        <Label className="text-xs text-neutral-600">
-                                            {t('filters.customDate.to')}
-                                        </Label>
-                                        <Input
-                                            type="date"
-                                            value={customTo}
-                                            onChange={(e) => setCustomTo(e.target.value)}
-                                            className="h-9"
-                                        />
-                                    </div>
+                )}
+                {showOps && (
+                    <CounsellorFilter
+                        values={counsellorFilters}
+                        onChange={setCounsellorFilters}
+                        unassignedValue={UNASSIGNED_COUNSELLOR_VALUE}
+                        options={counsellorOptions}
+                        isLoading={counsellorOptionsLoading}
+                    />
+                )}
+                <MultiSelectFilter
+                    label={t('filters.audience.label', { term: terminology.leadSource })}
+                    options={audienceOptions.map((opt) => ({
+                        value: opt.id,
+                        label: opt.name,
+                    }))}
+                    selected={audienceFilters}
+                    onChange={setAudienceFilters}
+                    widthClass="w-auto max-w-52"
+                />
+                <Select
+                    value={callHistoryFilter || 'ANY'}
+                    onValueChange={(v) => setCallHistoryFilter(v === 'ANY' ? '' : v)}
+                >
+                    <SelectTrigger className="h-9 w-auto gap-2">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="ANY">{t('filters.callHistory.any')}</SelectItem>
+                        <SelectItem value="NOT_CALLED">
+                            {t('filters.callHistory.notCalled')}
+                        </SelectItem>
+                        <SelectItem value="CALLED">{t('filters.callHistory.calledAny')}</SelectItem>
+                        <SelectItem value="NOT_CONNECTED">
+                            {t('filters.callHistory.notConnected')}
+                        </SelectItem>
+                        <SelectItem value="CALLED_ONCE">
+                            {t('filters.callHistory.calledOnce')}
+                        </SelectItem>
+                        <SelectItem value="CALLED_TWICE_PLUS">
+                            {t('filters.callHistory.calledTwicePlus')}
+                        </SelectItem>
+                        <SelectItem value="AI_CALLED">
+                            {t('filters.callHistory.aiCalled')}
+                        </SelectItem>
+                        <SelectItem value="MANUAL_CALLED">
+                            {t('filters.callHistory.manualCalled')}
+                        </SelectItem>
+                    </SelectContent>
+                </Select>
+                {filterCustomFields.map((f) =>
+                    isRangeFieldType(f.fieldType) ? (
+                        <CustomFieldRangeFilter
+                            key={f.customFieldId}
+                            fieldId={f.customFieldId}
+                            fieldName={f.fieldName}
+                            fieldType={f.fieldType}
+                            selected={customFieldFilters[f.customFieldId] ?? []}
+                            onChange={(vals) => setCustomFieldFilter(f.customFieldId, vals)}
+                        />
+                    ) : (
+                        <CustomFieldMultiSelectFilter
+                            key={f.customFieldId}
+                            instituteId={instituteId ?? ''}
+                            fieldId={f.customFieldId}
+                            fieldName={f.fieldName}
+                            selected={customFieldFilters[f.customFieldId] ?? []}
+                            onChange={(vals) => setCustomFieldFilter(f.customFieldId, vals)}
+                        />
+                    )
+                )}
+                <UtmFilterControls
+                    surface="LEADS"
+                    instituteId={instituteId ?? ''}
+                    selection={utmFilters}
+                    onChange={setUtmFilter}
+                />
+                <ManageListFiltersLink surface="LEADS" />
+                <Select value={rangeDays} onValueChange={setDateRange}>
+                    <SelectTrigger className="h-9 w-auto gap-2">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {dateRangeOptions.map((opt) => (
+                            <SelectItem key={opt.value} value={opt.value}>
+                                {opt.label}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+                {rangeDays === CUSTOM_DATE_VALUE && (
+                    <Popover open={customOpen} onOpenChange={setCustomOpen}>
+                        <PopoverTrigger asChild>
+                            <Button variant="outline">
+                                {customFrom && customTo
+                                    ? t('filters.customDate.rangeDisplay', {
+                                          from: customFrom,
+                                          to: customTo,
+                                      })
+                                    : t('filters.customDate.setDates')}
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent align="start" className="w-72 space-y-3">
+                            <div className="grid grid-cols-2 gap-2">
+                                <div className="space-y-1.5">
+                                    <Label className="text-caption text-neutral-600">
+                                        {t('filters.customDate.from')}
+                                    </Label>
+                                    <Input
+                                        aria-label={t('filters.customDate.from')}
+                                        type="date"
+                                        value={customFrom}
+                                        onChange={(e) => setCustomFrom(e.target.value)}
+                                        className="h-9"
+                                    />
                                 </div>
-                                <Button
-                                    size="sm"
-                                    className="w-full"
-                                    onClick={() => setCustomOpen(false)}
-                                >
-                                    {t('filters.customDate.done')}
-                                </Button>
-                            </PopoverContent>
-                        </Popover>
-                    )}
-                </div>
-
-                <div className="flex shrink-0 items-center gap-2">
-                    <SettingsQuickAccessButton
-                        settingsKey={SettingsTabs.LeadSettings}
-                        label={t('toolbar.leadSettings')}
-                    />
-                    <ManageColumnsPopover
-                        columns={columnToggles}
-                        hiddenColumns={hiddenColumns}
-                        onToggle={toggleColumn}
-                        onReset={resetColumns}
-                    />
-                </div>
+                                <div className="space-y-1.5">
+                                    <Label className="text-caption text-neutral-600">
+                                        {t('filters.customDate.to')}
+                                    </Label>
+                                    <Input
+                                        aria-label={t('filters.customDate.to')}
+                                        type="date"
+                                        value={customTo}
+                                        onChange={(e) => setCustomTo(e.target.value)}
+                                        className="h-9"
+                                    />
+                                </div>
+                            </div>
+                            <Button
+                                size="sm"
+                                className="w-full"
+                                onClick={() => setCustomOpen(false)}
+                            >
+                                {t('filters.customDate.done')}
+                            </Button>
+                        </PopoverContent>
+                    </Popover>
+                )}
             </div>
 
             {/* Active filter chips */}
@@ -836,19 +828,6 @@ const LeadBoardContent = () => {
                     </button>
                 </div>
             )}
-
-            {/* Search — filters every column at once */}
-            <div className="relative w-full sm:w-80">
-                <MagnifyingGlass className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                <Input
-                    type="text"
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                    placeholder={t('search.placeholder')}
-                    className="h-10 w-full pl-8"
-                    aria-label={t('search.ariaLabel')}
-                />
-            </div>
 
             {/* Board */}
             <SidebarProvider

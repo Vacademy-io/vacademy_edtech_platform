@@ -25,7 +25,6 @@ import {
     Key,
     ListChecks,
     PauseCircle,
-    Path,
     PlayCircle,
     SkipForward,
     UserCircle,
@@ -83,6 +82,7 @@ import { CustomFieldRenderer } from '@/components/common/custom-fields/CustomFie
 import { CustomFieldValueDisplay } from '@/components/common/custom-fields/CustomFieldValueDisplay';
 import { parseFieldOptions } from '@/routes/audience-manager/list/-utils/parseFieldOptions';
 import { configJsonToFullConfig } from '@/services/custom-field-settings';
+import { actionName } from '@/lib/action-names';
 
 /** True for an HTTP 403 — "your role has no onboarding access", distinct from a real failure. */
 function isForbidden(error: unknown): boolean {
@@ -158,7 +158,7 @@ export function StudentOnboardingProfile({
     // No grant anywhere: show the same "nothing here" state a subject with no instances gets,
     // minus the Start button they couldn't use — not a scary error about a load that worked.
     if (forbidden) {
-        return <ProfileEmpty icon={Path} title={t('empty.title')} hint={t('noAccess.hint')} />;
+        return <ProfileEmpty title={t('empty.title')} hint={t('noAccess.hint')} />;
     }
 
     if (instancesQuery.isError) {
@@ -178,7 +178,6 @@ export function StudentOnboardingProfile({
                 <ApplicationCard instituteId={instituteId} userId={userId} />
                 <ElectivesCard instituteId={instituteId} userId={userId} />
                 <ProfileEmpty
-                    icon={Path}
                     title={t('empty.title')}
                     hint={t('empty.hint')}
                 />
@@ -319,7 +318,7 @@ function StartOnboardingDialog({
                     <>
                         <Label>{t('startOnboarding.flowLabel')}</Label>
                         <Select value={flowId} onValueChange={setFlowId}>
-                            <SelectTrigger>
+                            <SelectTrigger aria-label={t('startOnboarding.pickFlowPlaceholder')}>
                                 <SelectValue placeholder={t('startOnboarding.pickFlowPlaceholder')} />
                             </SelectTrigger>
                             <SelectContent>
@@ -385,7 +384,7 @@ function ResolvedSubjectCredentials({ userId }: { userId: string }) {
                 <span className="font-medium">{t('credentials.usernameLabel')}</span>
                 <span>{credentials?.username || t('credentials.notAvailable')}</span>
                 {credentials?.username && (
-                    <button
+                    <button title={actionName('copy')}
                         type="button"
                         onClick={() => handleCopy(credentials.username, t('credentials.usernameFieldName'))}
                         className="rounded p-0.5 hover:bg-neutral-100"
@@ -399,7 +398,7 @@ function ResolvedSubjectCredentials({ userId }: { userId: string }) {
                 <span className="font-medium">{t('credentials.passwordLabel')}</span>
                 <span>{credentials?.password || t('credentials.notFound')}</span>
                 {credentials?.password && (
-                    <button
+                    <button title={actionName('copy')}
                         type="button"
                         onClick={() => handleCopy(credentials.password, t('credentials.passwordFieldName'))}
                         className="rounded p-0.5 hover:bg-neutral-100"
@@ -473,7 +472,6 @@ function OnboardingInstanceCard({
 
     return (
         <ProfileSectionCard
-            icon={Path}
             heading={
                 instance.flow_name ||
                 t('instance.heading', { status: statusLabels[instance.status] ?? instance.status })
@@ -482,7 +480,7 @@ function OnboardingInstanceCard({
         >
             {instance.resolved_subject_user_id && (
                 <div className="mb-3 flex items-start gap-2 rounded-lg border border-success-200 bg-success-50 p-3">
-                    <UserCircle size={18} className="mt-0.5 shrink-0 text-success-600" weight="fill" />
+                    <UserCircle size={18} className="mt-0.5 shrink-0 text-success-600" />
                     <div className="text-caption text-success-700">
                         {t('instance.resolvedSubjectPrefix')}{' '}
                         <span className="font-medium">
@@ -675,7 +673,7 @@ function InstanceStatusBadge({ status }: { status: string }) {
               ? 'bg-neutral-100 text-neutral-500'
               : 'bg-info-50 text-info-600';
     return (
-        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-medium ${toneClass}`}>
+        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-caption font-medium ${toneClass}`}>
             {statusLabels[status] ?? status}
         </span>
     );
@@ -880,9 +878,7 @@ function CompleteFormStepDialog({
                 {touchesIdentity && (
                     <div className="flex items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-neutral-50/60 px-3.5 py-3">
                         <div className="flex items-center gap-2.5">
-                            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
-                                <Users size={16} weight="fill" />
-                            </span>
+                            <Users className="size-5 shrink-0 text-neutral-500" />
                             <Label htmlFor="complete-step-is-parent" className="cursor-pointer text-body text-neutral-700">
                                 {t('completeStepDialog.parentToggleLabel')}
                             </Label>
@@ -892,9 +888,7 @@ function CompleteFormStepDialog({
                 )}
                 {touchesIdentity && !isParent && (
                     <div className="flex items-start gap-2.5 rounded-xl border border-neutral-200 bg-neutral-50/60 p-3.5">
-                        <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-500">
-                            <UserCircle size={16} weight="fill" />
-                        </span>
+                        <UserCircle className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                         <div className="flex flex-col gap-0.5">
                             <p className="text-caption text-neutral-500">
                                 {t('completeStepDialog.existingDetailsHint')}
@@ -912,9 +906,7 @@ function CompleteFormStepDialog({
                 {touchesIdentity && isParent && (
                     <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-neutral-50/60 p-3.5">
                         <div className="flex items-start gap-2.5">
-                            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
-                                <UserCircle size={16} weight="fill" />
-                            </span>
+                            <UserCircle className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                             <p className="text-caption text-neutral-500">
                                 {t('completeStepDialog.studentDetailsHint')}
                             </p>
@@ -949,9 +941,7 @@ function CompleteFormStepDialog({
                 {createsStudent && (
                     <div className="flex flex-col gap-2 rounded-xl border border-neutral-200 bg-neutral-50/60 p-3.5">
                         <div className="flex items-center gap-2.5">
-                            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-success-50 text-success-600">
-                                <GraduationCap size={16} weight="fill" />
-                            </span>
+                            <GraduationCap className="size-5 shrink-0 text-neutral-500" />
                             <Label className="text-neutral-700">
                                 {t('completeStepDialog.enrollLabel')}{' '}
                                 {skipCourseIfEnrolled ? (
@@ -959,7 +949,7 @@ function CompleteFormStepDialog({
                                         {t('completeStepDialog.optionalIfEnrolled')}
                                     </span>
                                 ) : (
-                                    <span className="text-danger-600">*</span>
+                                    <span className="ms-0.5 text-danger-600">*</span>
                                 )}
                             </Label>
                         </div>
@@ -970,7 +960,7 @@ function CompleteFormStepDialog({
                         )}
                         {hasPool ? (
                             <Select value={packageSessionId} onValueChange={setPackageSessionId}>
-                                <SelectTrigger>
+                                <SelectTrigger aria-label={t('completeStepDialog.pickCoursePlaceholder')}>
                                     <SelectValue placeholder={t('completeStepDialog.pickCoursePlaceholder')} />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -1016,9 +1006,7 @@ function CompleteFormStepDialog({
                 ) : (
                     <div className="flex flex-col gap-2.5 rounded-xl border border-neutral-200 p-3.5">
                         <div className="flex items-center gap-2.5">
-                            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-info-50 text-info-600">
-                                <ListChecks size={16} weight="fill" />
-                            </span>
+                            <ListChecks className="size-5 shrink-0 text-neutral-500" />
                             <Label className="text-neutral-700">{t('completeStepDialog.formFieldsLabel')}</Label>
                         </div>
                         <div className="flex flex-col gap-3.5 ps-10">
@@ -1033,7 +1021,7 @@ function CompleteFormStepDialog({
                                         <Label className="text-body text-neutral-700">
                                             {label}
                                             {f.is_mandatory && (
-                                                <span className="text-danger-600"> *</span>
+                                                <span className="ms-0.5 text-danger-600">*</span>
                                             )}
                                         </Label>
                                         <CustomFieldRenderer

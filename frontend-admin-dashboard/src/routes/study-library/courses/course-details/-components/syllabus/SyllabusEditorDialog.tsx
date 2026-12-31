@@ -294,7 +294,7 @@ export function SyllabusEditorDialog({ open, onOpenChange, syllabusId, packageId
                             onChangeFunction={(e) => setName(e.target.value)}
                         />
                         <div className="space-y-2">
-                            <Label className="text-subtitle font-regular">Lengths are counted in</Label>
+                            <Label>Lengths are counted in</Label>
                             <RadioGroup
                                 value={pacing}
                                 onValueChange={(v) => setPacing(v as Pacing)}
@@ -312,7 +312,7 @@ export function SyllabusEditorDialog({ open, onOpenChange, syllabusId, packageId
                             </p>
                         </div>
                         <div className="space-y-2 sm:col-span-2">
-                            <Label className="text-subtitle font-regular">A student covers a portion when</Label>
+                            <Label>A student covers a portion when</Label>
                             <RadioGroup
                                 value={coverage}
                                 onValueChange={(v) => setCoverage(v as CoverageMode)}
@@ -366,7 +366,7 @@ export function SyllabusEditorDialog({ open, onOpenChange, syllabusId, packageId
                     )}
                     <section className="space-y-3">
                         <div className="flex items-center justify-between">
-                            <h3 className="text-subtitle font-semibold text-neutral-800">Units</h3>
+                            <h3 className="text-title text-neutral-900">Units</h3>
                             <MyButton
                                 buttonType="secondary"
                                 scale="small"
@@ -376,7 +376,7 @@ export function SyllabusEditorDialog({ open, onOpenChange, syllabusId, packageId
                             </MyButton>
                         </div>
                         {units.length === 0 ? (
-                            <p className="rounded-md border border-dashed border-neutral-300 p-4 text-center text-body text-neutral-500">
+                            <p className="text-center px-4 py-6 text-body text-neutral-600">
                                 No units yet. Add the first {labels[0]?.toLowerCase()}.
                             </p>
                         ) : (

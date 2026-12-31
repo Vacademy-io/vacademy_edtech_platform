@@ -1,14 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import {
-    CaretRight,
-    Check,
-    ClockCounterClockwise,
-    Flag,
-    FolderSimple,
-    MagnifyingGlass,
-    Play,
-    Sparkle,
-} from '@phosphor-icons/react';
+import { CaretRight, Check, Flag, MagnifyingGlass, Play } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
@@ -43,7 +35,7 @@ function VideoCard({
             type="button"
             onClick={() => actions.play(video.id, sectionKey)}
             title={video.title}
-            className="group flex min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-card text-start transition-all hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="group flex min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-card text-start transition-colors hover:border-primary-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
             <VideoThumb
                 video={video}
@@ -81,9 +73,9 @@ function StartHere({ section, actions }: { section: Section; actions: TrainingAc
     const start = Math.min(Math.max(0, nextIdx - 1), Math.max(0, n - 5));
     const visible = items.slice(start, start + 5);
     return (
-        <section className="grid grid-cols-1 gap-6 rounded-lg border border-primary-100 bg-gradient-to-br from-primary-50 to-card p-5 sm:p-6 lg:grid-cols-2">
+        <section className="grid grid-cols-1 gap-6 rounded-lg border border-neutral-200 bg-card p-5 sm:p-6 lg:grid-cols-2">
             <div className="flex flex-col items-start gap-3">
-                <span className="inline-flex items-center gap-1.5 text-caption font-semibold uppercase tracking-wide text-primary-600">
+                <span className="inline-flex items-center gap-1.5 text-caption font-medium text-neutral-500">
                     <Flag size={14} weight="fill" /> {t('startHere')}
                 </span>
                 <h3 className="text-h3 font-semibold text-foreground">
@@ -145,7 +137,7 @@ function StartHere({ section, actions }: { section: Section; actions: TrainingAc
                                         isDone
                                             ? 'bg-success-100 text-success-600'
                                             : isNext
-                                              ? 'bg-primary-500 text-white'
+                                              ? 'bg-primary-500 text-primary-foreground'
                                               : 'bg-muted text-neutral-600'
                                     )}
                                 >
@@ -170,7 +162,7 @@ function StartHere({ section, actions }: { section: Section; actions: TrainingAc
                                         {t('upNext')}
                                     </span>
                                 ) : d ? (
-                                    <span className="text-caption tabular-nums text-neutral-400">
+                                    <span className="text-caption tabular-nums text-neutral-500">
                                         {d}
                                     </span>
                                 ) : null}
@@ -185,7 +177,7 @@ function StartHere({ section, actions }: { section: Section; actions: TrainingAc
                             onClick={() => actions.openSection(section.key)}
                             className="flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-start text-body text-neutral-500 hover:bg-muted"
                         >
-                            <span className="w-6 text-center text-caption font-semibold text-neutral-400">
+                            <span className="w-6 text-center text-caption font-semibold text-neutral-500">
                                 +{n - 5}
                             </span>
                             {t('moreSteps')}
@@ -276,12 +268,7 @@ export function TrainingHome({
             {continueWatching.length ? (
                 <section className="flex flex-col gap-3">
                     <div className="flex items-center gap-3">
-                        <span className="flex size-9 items-center justify-center rounded-md border border-primary-100 bg-primary-50 text-primary-600">
-                            <ClockCounterClockwise size={18} />
-                        </span>
-                        <h3 className="text-subtitle font-semibold text-foreground">
-                            {t('continueWatching')}
-                        </h3>
+                        <h3 className="text-title text-neutral-900">{t('continueWatching')}</h3>
                     </div>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                         {continueWatching.map((v) => {
@@ -305,8 +292,7 @@ export function TrainingHome({
             {popular.length ? (
                 <section className="flex flex-col gap-3 rounded-lg border border-dashed border-neutral-300 bg-muted/40 p-4">
                     <span className="flex items-center gap-1.5 text-body font-semibold text-neutral-700">
-                        <Sparkle size={16} weight="fill" className="text-primary-400" />{' '}
-                        {t('peopleAsk')}
+                        <AiMark size={16} className="text-neutral-500" /> {t('peopleAsk')}
                     </span>
                     <PopularQuestions questions={popular} onAsk={actions.ask} />
                 </section>
@@ -319,7 +305,7 @@ export function TrainingHome({
                         <div className="flex items-center gap-3">
                             <SectionTile name={section.name} />
                             <div className="min-w-0 flex-1">
-                                <h3 className="truncate text-subtitle font-semibold text-foreground">
+                                <h3 className="truncate text-title text-neutral-900">
                                     {section.name}
                                 </h3>
                                 <p className="text-caption text-neutral-500">
@@ -358,13 +344,8 @@ export function TrainingHome({
             {small.length ? (
                 <section className="flex flex-col gap-3">
                     <div className="flex items-center gap-3">
-                        <span className="flex size-9 items-center justify-center rounded-md border border-primary-100 bg-primary-50 text-primary-600">
-                            <FolderSimple size={18} />
-                        </span>
                         <div>
-                            <h3 className="text-subtitle font-semibold text-foreground">
-                                {t('moreTopics')}
-                            </h3>
+                            <h3 className="text-title text-neutral-900">{t('moreTopics')}</h3>
                             <p className="text-caption text-neutral-500">
                                 {t('videosCount', { count: small.length })}
                             </p>

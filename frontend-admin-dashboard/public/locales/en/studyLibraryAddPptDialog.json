@@ -1,9 +1,9 @@
 {
     "toast": {
         "reorderFailed": "Slide created but reordering failed",
-        "fileSelected": "PPT file selected successfully",
+        "fileSelected": "PPT file selected",
         "selectFileFirst": "Please select a file first",
-        "uploadSuccess": "PPT uploaded successfully!",
+        "uploadSuccess": "PPT uploaded",
         "uploadedAsPdf": "Uploaded as a PDF. Animations couldn't be preserved for this presentation."
     },
     "errors": {

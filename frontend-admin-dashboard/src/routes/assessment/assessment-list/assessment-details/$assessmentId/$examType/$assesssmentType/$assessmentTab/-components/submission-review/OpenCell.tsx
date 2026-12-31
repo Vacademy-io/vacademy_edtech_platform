@@ -58,7 +58,7 @@ export const OpenScoreCell = ({ row, table }: { row: Row<StudentTable>; table: T
                 <span className={parseFloat(raw) > 0 ? 'font-semibold text-primary-500' : 'font-semibold text-neutral-700'}>
                     {raw.slice(0, separator)}
                 </span>
-                <span className="text-neutral-400">{raw.slice(separator)}</span>
+                <span className="text-neutral-500">{raw.slice(separator)}</span>
             </>
         );
     if (!attemptId) return <span className="whitespace-nowrap">{content}</span>;

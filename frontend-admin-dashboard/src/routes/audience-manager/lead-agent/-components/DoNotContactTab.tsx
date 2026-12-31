@@ -17,6 +17,7 @@ import {
     type SuppressionKind,
     type SuppressionReason,
 } from '../-services/lead-agent-api';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const KINDS: { value: SuppressionKind; label: string; placeholder: string }[] = [
     { value: 'DOMAIN', label: 'Website', placeholder: 'e.g. example.com' },
@@ -77,7 +78,7 @@ export function DoNotContactTab() {
             </p>
 
             <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-card p-4">
-                <Label className="text-subtitle font-semibold text-neutral-800">Add to the list</Label>
+                <Label>Add to the list</Label>
                 <RadioGroup
                     value={kind}
                     onValueChange={(v) => setKind(v as SuppressionKind)}
@@ -129,35 +130,35 @@ export function DoNotContactTab() {
             ) : rows.length === 0 ? (
                 <p className="text-caption text-neutral-500">Nobody is on the list yet.</p>
             ) : (
-                <div className="overflow-x-auto rounded-lg border border-neutral-200">
-                    <table className="w-full text-left text-body">
-                        <thead className="bg-neutral-50 text-caption text-neutral-600">
-                            <tr>
-                                <th className="px-3 py-2 font-medium">Contact</th>
-                                <th className="px-3 py-2 font-medium">Why</th>
-                                <th className="px-3 py-2 font-medium">Added</th>
-                                <th className="px-3 py-2" />
-                            </tr>
-                        </thead>
-                        <tbody>
+                <div className="overflow-x-auto rounded-xl border border-neutral-200">
+                    <Table>
+                        <TableHeader className="bg-neutral-50">
+                            <TableRow>
+                                <TableHead>Contact</TableHead>
+                                <TableHead>Why</TableHead>
+                                <TableHead>Added</TableHead>
+                                <TableHead />
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {rows.map((r) => (
-                                <tr key={r.id} className="border-t border-neutral-100">
-                                    <td className="px-3 py-2">
+                                <TableRow key={r.id}>
+                                    <TableCell>
                                         <span className="text-caption text-neutral-500">
                                             {KINDS.find((k) => k.value === r.kind)?.label ?? r.kind}
                                         </span>
                                         <div className="break-all text-neutral-800">{r.value}</div>
-                                    </td>
-                                    <td className="px-3 py-2 text-neutral-700">
+                                    </TableCell>
+                                    <TableCell>
                                         {REASON_LABEL[r.reason] ?? r.reason}
                                         {r.note ? (
                                             <div className="text-caption text-neutral-500">{r.note}</div>
                                         ) : null}
-                                    </td>
-                                    <td className="px-3 py-2 text-caption text-neutral-500">
+                                    </TableCell>
+                                    <TableCell className="text-caption text-neutral-600">
                                         {r.created_at ? formatRelative(r.created_at) : ''}
-                                    </td>
-                                    <td className="px-3 py-2 text-right">
+                                    </TableCell>
+                                    <TableCell className="text-end">
                                         <MyButton
                                             type="button"
                                             buttonType="text"
@@ -167,11 +168,11 @@ export function DoNotContactTab() {
                                         >
                                             <Trash className="size-4" />
                                         </MyButton>
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
                 </div>
             )}
         </div>

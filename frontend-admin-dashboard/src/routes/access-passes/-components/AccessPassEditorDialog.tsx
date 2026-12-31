@@ -2,23 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import {
-    BookOpen,
-    Buildings,
-    CheckCircle,
-    CurrencyCircleDollar,
-    ImageSquare,
-    Info,
-    MagnifyingGlass,
-    Plus,
-    ShieldCheck,
-    Sparkle,
-    Storefront,
-    Ticket,
-    Trash,
-    UploadSimple,
-    Warning,
-} from '@phosphor-icons/react';
+import { ImageSquare, Plus, Trash, UploadSimple } from '@phosphor-icons/react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,6 +10,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { TagInput } from '@/components/ui/tag-input';
+import { ChoiceCard } from '@/components/design-system/choice-card';
+import { codeWords } from '@/lib/code-words';
 import { cn } from '@/lib/utils';
 import {
     handleGetPaymentDetails,
@@ -44,6 +30,8 @@ import {
 } from '@/services/access-pass';
 import { useBatchOptions } from '../-hooks/use-batch-options';
 import { CreatePassPricingDialog, type CreatedPricing } from './CreatePassPricingDialog';
+import { SearchField } from '@/components/design-system/search-field';
+import { actionName } from '@/lib/action-names';
 
 interface PaymentPlanLite {
     actual_price?: number;
@@ -68,15 +56,7 @@ interface Props {
     onSaved: (pass: AccessPass) => void;
 }
 
-/** Colour per payment option type, so a list of options reads at a glance. */
-const TYPE_STYLE: Record<string, string> = {
-    FREE: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-    ONE_TIME: 'bg-sky-50 text-sky-700 ring-sky-200',
-    SUBSCRIPTION: 'bg-violet-50 text-violet-700 ring-violet-200',
-    DONATION: 'bg-pink-50 text-pink-700 ring-pink-200',
-    CPO: 'bg-amber-50 text-amber-800 ring-amber-200',
-};
-
+/** Payment option types share one quiet chip: the type is written on it. */
 const formatMoney = (value?: number, currency?: string) => {
     if (value == null) return null;
     if (!currency) return String(value);
@@ -102,92 +82,29 @@ const optionSummary = (o: PaymentOptionLite): string | null => {
     return price ? `${plans.length > 1 ? 'From ' : ''}${price}${days}` : null;
 };
 
-/** A numbered, colour-accented section of the form. */
+/** A part of the form: its number and name, a hint, its fields. */
 function Section({
     step,
-    icon,
     title,
     subtitle,
-    accent,
     children,
 }: {
     step: number;
-    icon: ReactNode;
     title: string;
     subtitle?: string;
-    accent: string;
     children: ReactNode;
 }) {
     return (
-        <section className="rounded-xl border border-neutral-200 bg-white shadow-sm">
-            <header className="flex items-start gap-3 border-b border-neutral-100 px-4 py-3 sm:px-5">
-                <span
-                    className={cn(
-                        'flex size-8 shrink-0 items-center justify-center rounded-lg text-sm font-semibold',
-                        accent
-                    )}
-                >
-                    {icon}
-                </span>
-                <div className="min-w-0">
-                    <h3 className="text-sm font-semibold text-neutral-900">
-                        <span className="mr-1.5 text-neutral-400">{step}.</span>
-                        {title}
-                    </h3>
-                    {subtitle && <p className="mt-0.5 text-xs text-neutral-500">{subtitle}</p>}
-                </div>
+        <section className="flex flex-col gap-4 border-b border-neutral-200 py-6 first:pt-0 last:border-b-0 last:pb-0">
+            <header>
+                <h3 className="text-subtitle font-semibold text-neutral-900">
+                    <span className="me-1.5 tabular-nums text-neutral-500">{step}</span>
+                    {title}
+                </h3>
+                {subtitle && <p className="mt-0.5 text-caption text-neutral-600">{subtitle}</p>}
             </header>
-            <div className="flex flex-col gap-4 p-4 sm:p-5">{children}</div>
+            {children}
         </section>
-    );
-}
-
-/** A large selectable card (radio behaviour). */
-function ChoiceCard({
-    selected,
-    disabled,
-    onSelect,
-    icon,
-    title,
-    description,
-    tone,
-}: {
-    selected: boolean;
-    disabled?: boolean;
-    onSelect: () => void;
-    icon: ReactNode;
-    title: string;
-    description: string;
-    tone: 'primary' | 'emerald' | 'amber' | 'violet';
-}) {
-    const tones = {
-        primary: { ring: 'border-primary-500 bg-primary-50 ring-2 ring-primary-200', icon: 'bg-primary-100 text-primary-600' },
-        emerald: { ring: 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-200', icon: 'bg-emerald-100 text-emerald-700' },
-        amber: { ring: 'border-amber-500 bg-amber-50 ring-2 ring-amber-200', icon: 'bg-amber-100 text-amber-700' },
-        violet: { ring: 'border-violet-500 bg-violet-50 ring-2 ring-violet-200', icon: 'bg-violet-100 text-violet-700' },
-    }[tone];
-    return (
-        <button
-            type="button"
-            disabled={disabled}
-            onClick={onSelect}
-            aria-pressed={selected}
-            className={cn(
-                'relative flex w-full items-start gap-3 rounded-xl border p-4 text-left transition-all',
-                selected ? tones.ring : 'border-neutral-200 bg-white hover:border-neutral-300 hover:bg-neutral-50',
-                disabled && !selected && 'cursor-not-allowed opacity-50',
-                disabled && selected && 'cursor-default'
-            )}
-        >
-            <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-lg', tones.icon)}>
-                {icon}
-            </span>
-            <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-neutral-900">{title}</span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-neutral-600">{description}</span>
-            </span>
-            {selected && <CheckCircle weight="fill" className="size-5 shrink-0 text-primary-500" />}
-        </button>
     );
 }
 
@@ -347,15 +264,12 @@ export function AccessPassEditorDialog({ open, onOpenChange, pass, onSaved }: Pr
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="flex max-h-[92vh] w-[min(980px,95vw)] max-w-[95vw] flex-col gap-0 overflow-hidden p-0">
                 {/* Header */}
-                <div className="flex items-start gap-3 bg-gradient-to-r from-primary-500 to-primary-400 px-5 py-4 text-white sm:px-6">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/20">
-                        <Ticket weight="duotone" className="size-6" />
-                    </span>
-                    <div className="min-w-0 pr-6">
-                        <DialogTitle className="text-lg font-semibold text-white">
+                <div className="border-b border-neutral-200 px-5 py-4 sm:px-6">
+                    <div className="min-w-0 pe-6">
+                        <DialogTitle>
                             {isEdit ? t('editor.editTitle', 'Edit access pass') : t('editor.createTitle', 'New access pass')}
                         </DialogTitle>
-                        <DialogDescription className="text-sm text-white/85">
+                        <DialogDescription className="mt-1">
                             {t(
                                 'editor.headerHint',
                                 'One purchase that unlocks a set of courses. Saved as a draft — publish it when it is ready.'
@@ -365,12 +279,10 @@ export function AccessPassEditorDialog({ open, onOpenChange, pass, onSaved }: Pr
                 </div>
 
                 {/* Body */}
-                <div className="flex-1 space-y-5 overflow-y-auto overflow-x-hidden bg-neutral-50 px-4 py-5 sm:px-6">
+                <div className="flex-1 overflow-y-auto overflow-x-hidden px-5 py-5 sm:px-6">
                     {/* 1. Type */}
                     <Section
                         step={1}
-                        icon={<Sparkle weight="bold" className="size-4" />}
-                        accent="bg-primary-100 text-primary-600"
                         title={t('editor.audience', 'Who is this pass for?')}
                         subtitle={
                             isEdit
@@ -378,13 +290,12 @@ export function AccessPassEditorDialog({ open, onOpenChange, pass, onSaved }: Pr
                                 : undefined
                         }
                     >
-                        <div className="grid gap-3 md:grid-cols-2">
+                        <div role="radiogroup" className="grid gap-3 md:grid-cols-2">
                             <ChoiceCard
-                                tone="primary"
+                                role="radio"
                                 selected={audience === 'B2C'}
                                 disabled={isEdit}
                                 onSelect={() => setAudience('B2C')}
-                                icon={<Storefront weight="duotone" className="size-5" />}
                                 title={t('editor.audienceB2CTitle', 'Learners (B2C)')}
                                 description={t(
                                     'editor.audienceB2CDesc',
@@ -392,11 +303,10 @@ export function AccessPassEditorDialog({ open, onOpenChange, pass, onSaved }: Pr
                                 )}
                             />
                             <ChoiceCard
-                                tone="emerald"
+                                role="radio"
                                 selected={audience === 'B2B'}
                                 disabled={isEdit}
                                 onSelect={() => setAudience('B2B')}
-                                icon={<Buildings weight="duotone" className="size-5" />}
                                 title={t('editor.audienceB2BTitle', 'Organisations (B2B)')}
                                 description={t(
                                     'editor.audienceB2BDesc',
@@ -409,15 +319,13 @@ export function AccessPassEditorDialog({ open, onOpenChange, pass, onSaved }: Pr
                     {/* 2. Basics */}
                     <Section
                         step={2}
-                        icon={<Info weight="bold" className="size-4" />}
-                        accent="bg-sky-100 text-sky-700"
                         title={t('editor.basics', 'Pass details')}
                         subtitle={t('editor.basicsHint', 'What learners see on the catalogue card and details page.')}
                     >
                         <div className="grid gap-4 md:grid-cols-2">
                             <div className="grid gap-1.5">
                                 <Label>
-                                    {t('editor.name', 'Name')} <span className="text-red-500">*</span>
+                                    {t('editor.name', 'Name')}<span className="ms-0.5 text-danger-600">*</span>
                                 </Label>
                                 <Input
                                     value={name}
@@ -471,7 +379,7 @@ export function AccessPassEditorDialog({ open, onOpenChange, pass, onSaved }: Pr
                                             >
                                                 {t('editor.replaceCover', 'Replace')}
                                             </Button>
-                                            <Button
+                                            <Button title={actionName('delete')}
                                                 type="button"
                                                 size="sm"
                                                 variant="destructive"
@@ -497,7 +405,7 @@ export function AccessPassEditorDialog({ open, onOpenChange, pass, onSaved }: Pr
                                         }}
                                         disabled={uploading}
                                         className={cn(
-                                            'flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed text-sm transition-colors',
+                                            'flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed text-sm transition-colors',
                                             dragOver
                                                 ? 'border-primary-500 bg-primary-50 text-primary-600'
                                                 : 'border-neutral-300 bg-white text-neutral-500 hover:border-primary-400 hover:bg-primary-50/50'
@@ -506,14 +414,14 @@ export function AccessPassEditorDialog({ open, onOpenChange, pass, onSaved }: Pr
                                         {uploading ? (
                                             <UploadSimple className="size-7 animate-bounce text-primary-500" />
                                         ) : (
-                                            <ImageSquare weight="duotone" className="size-8 text-primary-400" />
+                                            <ImageSquare className="size-8 text-primary-400" />
                                         )}
                                         <span className="font-medium text-neutral-700">
                                             {uploading
                                                 ? t('editor.uploading', 'Uploading…')
                                                 : t('editor.coverDrop', 'Drop an image or click to upload')}
                                         </span>
-                                        <span className="text-xs text-neutral-400">
+                                        <span className="text-xs text-neutral-500">
                                             {t('editor.coverHint', '16:9 works best')}
                                         </span>
                                     </button>
@@ -545,8 +453,6 @@ export function AccessPassEditorDialog({ open, onOpenChange, pass, onSaved }: Pr
                     {/* 3. Courses */}
                     <Section
                         step={3}
-                        icon={<BookOpen weight="bold" className="size-4" />}
-                        accent="bg-violet-100 text-violet-700"
                         title={t('editor.courses', 'Included courses')}
                         subtitle={
                             isEdit && scope === 'SELECTED'
@@ -557,20 +463,18 @@ export function AccessPassEditorDialog({ open, onOpenChange, pass, onSaved }: Pr
                                 : undefined
                         }
                     >
-                        <div className="grid gap-3 md:grid-cols-2">
+                        <div role="radiogroup" className="grid gap-3 md:grid-cols-2">
                             <ChoiceCard
-                                tone="violet"
+                                role="radio"
                                 selected={scope === 'SELECTED'}
                                 onSelect={() => setScope('SELECTED')}
-                                icon={<CheckCircle weight="duotone" className="size-5" />}
                                 title={t('editor.scopeSelected', 'Selected courses')}
                                 description={t('editor.scopeSelectedDesc', 'Pick exactly which course batches the pass unlocks.')}
                             />
                             <ChoiceCard
-                                tone="violet"
+                                role="radio"
                                 selected={scope === 'ALL_COURSES'}
                                 onSelect={() => setScope('ALL_COURSES')}
-                                icon={<BookOpen weight="duotone" className="size-5" />}
                                 title={t('editor.scopeAllTitle', 'All courses')}
                                 description={t(
                                     'editor.scopeAllDesc',
@@ -582,17 +486,15 @@ export function AccessPassEditorDialog({ open, onOpenChange, pass, onSaved }: Pr
                         {scope === 'SELECTED' && !isEdit && (
                             <div className="overflow-hidden rounded-lg border border-neutral-200">
                                 <div className="flex flex-col gap-2 border-b bg-neutral-50 p-3 sm:flex-row sm:items-center">
-                                    <div className="relative flex-1">
-                                        <MagnifyingGlass className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                                        <Input
-                                            value={courseSearch}
-                                            onChange={(e) => setCourseSearch(e.target.value)}
-                                            placeholder={t('editor.searchCourses', 'Search courses')}
-                                            className="bg-white pl-8"
-                                        />
-                                    </div>
+                                    <SearchField
+                                        fill
+                                        className="flex-1"
+                                        value={courseSearch}
+                                        onChange={(e) => setCourseSearch(e.target.value)}
+                                        placeholder={t('editor.searchCourses', 'Search courses')}
+                                    />
                                     <div className="flex items-center gap-2">
-                                        <span className="whitespace-nowrap rounded-full bg-violet-100 px-2.5 py-1 text-xs font-medium text-violet-700">
+                                        <span className="whitespace-nowrap rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                             {t('editor.selectedCount', {
                                                 defaultValue: '{{count}} of {{total}} selected',
                                                 count: packageSessionIds.length,
@@ -620,7 +522,7 @@ export function AccessPassEditorDialog({ open, onOpenChange, pass, onSaved }: Pr
                                                 <label
                                                     className={cn(
                                                         'flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm transition-colors',
-                                                        checked ? 'bg-violet-50/60' : 'hover:bg-neutral-50'
+                                                        checked ? 'bg-primary-50' : 'hover:bg-neutral-50'
                                                     )}
                                                 >
                                                     <Checkbox
@@ -643,7 +545,7 @@ export function AccessPassEditorDialog({ open, onOpenChange, pass, onSaved }: Pr
                             </div>
                         )}
                         {scope === 'SELECTED' && isEdit && pass?.course_scope === 'ALL_COURSES' && (
-                            <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                            <p className="text-caption text-neutral-600">
                                 {t(
                                     'editor.scopeToSelectedHint',
                                     "The pass keeps today's courses as its selection; new courses stop joining automatically."
@@ -655,8 +557,6 @@ export function AccessPassEditorDialog({ open, onOpenChange, pass, onSaved }: Pr
                     {/* 4. Pricing */}
                     <Section
                         step={4}
-                        icon={<CurrencyCircleDollar weight="bold" className="size-4" />}
-                        accent="bg-emerald-100 text-emerald-700"
                         title={t('editor.paymentOption', 'Pricing')}
                         subtitle={
                             isEdit
@@ -668,22 +568,19 @@ export function AccessPassEditorDialog({ open, onOpenChange, pass, onSaved }: Pr
                         }
                     >
                         <div className="flex flex-col gap-2 sm:flex-row">
-                            <div className="relative flex-1">
-                                <MagnifyingGlass className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                                <Input
-                                    value={paymentSearch}
-                                    onChange={(e) => setPaymentSearch(e.target.value)}
-                                    placeholder={t('editor.searchPayment', 'Search payment options')}
-                                    className="pl-8"
-                                />
-                            </div>
+                            <SearchField
+                                fill
+                                className="flex-1"
+                                value={paymentSearch}
+                                onChange={(e) => setPaymentSearch(e.target.value)}
+                                placeholder={t('editor.searchPayment', 'Search payment options')}
+                            />
                             <Button
                                 type="button"
                                 variant="outline"
-                                className="border-emerald-300 text-emerald-700 hover:bg-emerald-50"
                                 onClick={() => setPricingOpen(true)}
                             >
-                                <Plus className="mr-1 size-4" />
+                                <Plus className="size-4" />
                                 {t('editor.newPricing', 'Create pricing')}
                             </Button>
                         </div>
@@ -697,7 +594,7 @@ export function AccessPassEditorDialog({ open, onOpenChange, pass, onSaved }: Pr
                                     {t('editor.noPayment', 'No payment options found. Create one for this pass.')}
                                 </p>
                             ) : (
-                                <ul className="divide-y">
+                                <ul className="divide-y divide-neutral-100">
                                     {paymentOptions.map((p) => {
                                         const active = p.id === paymentOptionId;
                                         const summary = optionSummary(p);
@@ -708,16 +605,16 @@ export function AccessPassEditorDialog({ open, onOpenChange, pass, onSaved }: Pr
                                                     onClick={() => setPaymentOptionId(p.id)}
                                                     className={cn(
                                                         'flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm transition-colors',
-                                                        active ? 'bg-emerald-50' : 'hover:bg-neutral-50'
+                                                        active ? 'bg-primary-50' : 'hover:bg-neutral-50'
                                                     )}
                                                 >
                                                     <span
                                                         className={cn(
                                                             'flex size-4 shrink-0 items-center justify-center rounded-full border',
-                                                            active ? 'border-emerald-600' : 'border-neutral-300'
+                                                            active ? 'border-primary bg-primary' : 'border-neutral-300'
                                                         )}
                                                     >
-                                                        {active && <span className="size-2 rounded-full bg-emerald-600" />}
+                                                        {active && <span className="size-1.5 rounded-full bg-primary-foreground" />}
                                                     </span>
                                                     <span className="min-w-0 flex-1">
                                                         <span className="block truncate font-medium text-neutral-800">
@@ -728,13 +625,8 @@ export function AccessPassEditorDialog({ open, onOpenChange, pass, onSaved }: Pr
                                                         )}
                                                     </span>
                                                     {p.type && (
-                                                        <span
-                                                            className={cn(
-                                                                'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1',
-                                                                TYPE_STYLE[p.type] ?? 'bg-neutral-100 text-neutral-700 ring-neutral-200'
-                                                            )}
-                                                        >
-                                                            {p.type.replace('_', ' ')}
+                                                        <span className="shrink-0 text-caption text-neutral-500">
+                                                            {codeWords(p.type)}
                                                         </span>
                                                     )}
                                                 </button>
@@ -749,16 +641,13 @@ export function AccessPassEditorDialog({ open, onOpenChange, pass, onSaved }: Pr
                     {/* 5. Removal policy */}
                     <Section
                         step={5}
-                        icon={<ShieldCheck weight="bold" className="size-4" />}
-                        accent="bg-amber-100 text-amber-700"
                         title={t('editor.policy', 'When a course is removed from the pass')}
                     >
-                        <div className="grid gap-3 md:grid-cols-2">
+                        <div role="radiogroup" className="grid gap-3 md:grid-cols-2">
                             <ChoiceCard
-                                tone="primary"
+                                role="radio"
                                 selected={policy === 'KEEP_FOR_EXISTING'}
                                 onSelect={() => setPolicy('KEEP_FOR_EXISTING')}
-                                icon={<ShieldCheck weight="duotone" className="size-5" />}
                                 title={t('editor.policyKeepTitle', 'Keep for current holders')}
                                 description={t(
                                     'editor.policyKeep',
@@ -766,10 +655,9 @@ export function AccessPassEditorDialog({ open, onOpenChange, pass, onSaved }: Pr
                                 )}
                             />
                             <ChoiceCard
-                                tone="amber"
+                                role="radio"
                                 selected={policy === 'REVOKE'}
                                 onSelect={() => setPolicy('REVOKE')}
-                                icon={<Warning weight="duotone" className="size-5" />}
                                 title={t('editor.policyRevokeTitle', 'Remove from everyone')}
                                 description={t(
                                     'editor.policyRevoke',
@@ -781,28 +669,10 @@ export function AccessPassEditorDialog({ open, onOpenChange, pass, onSaved }: Pr
                 </div>
 
                 {/* Footer */}
-                <div className="flex flex-col gap-3 border-t bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                        <span
-                            className={cn(
-                                'rounded-full px-2.5 py-1 font-medium',
-                                audience === 'B2B' ? 'bg-emerald-100 text-emerald-700' : 'bg-primary-100 text-primary-700'
-                            )}
-                        >
-                            {audience}
-                        </span>
-                        <span className="rounded-full bg-violet-100 px-2.5 py-1 font-medium text-violet-700">
-                            {courseSummary}
-                        </span>
-                        <span
-                            className={cn(
-                                'rounded-full px-2.5 py-1 font-medium',
-                                selectedOption ? 'bg-emerald-100 text-emerald-700' : 'bg-neutral-100 text-neutral-500'
-                            )}
-                        >
-                            {selectedOption ? selectedOption.name : t('editor.noPricingYet', 'No pricing chosen')}
-                        </span>
-                    </div>
+                <div className="flex flex-col gap-3 border-t border-neutral-200 bg-white px-5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                    <p className="min-w-0 truncate text-caption text-neutral-600">
+                        {[audience, courseSummary, selectedOption ? selectedOption.name : t('editor.noPricingYet', 'No pricing chosen')].join(' · ')}
+                    </p>
                     <div className="flex gap-2 sm:shrink-0">
                         <Button
                             variant="outline"

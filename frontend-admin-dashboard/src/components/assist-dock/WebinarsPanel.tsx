@@ -8,7 +8,6 @@ import {
     Clock,
     PlayCircle,
     VideoCamera,
-    WarningCircle,
     X,
 } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
@@ -18,6 +17,8 @@ import { cn } from '@/lib/utils';
 import { joinLiveClass, safeLink, webinarPhase, type WebinarDto } from '@/services/webinars';
 import { LiveDot } from './LiveDot';
 import { WebinarDetailsDialog } from './WebinarDetailsDialog';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { formatDate, formatTime } from '@/lib/formatters';
 
 // AssistDock reads the dot from here.
 export { LiveDot };
@@ -56,7 +57,7 @@ export function WebinarsPanel({
     /** From useWebinarClock, shared with the rail so both flip to LIVE together. */
     now: number;
 }) {
-    const { t, i18n } = useTranslation('webinarsPanel');
+    const { t } = useTranslation('webinarsPanel');
     const [playing, setPlaying] = useState<WebinarDto | null>(null);
     /**
      * The webinar whose countdown / cover / Join dialog is open, by id: it is read from the
@@ -68,15 +69,10 @@ export function WebinarsPanel({
         if (!open) setDetailsId(null);
     }, [open]);
 
-    const locale = i18n.language;
     const day = (iso: string) =>
-        new Date(iso).toLocaleDateString(locale, {
-            weekday: 'short',
-            day: 'numeric',
-            month: 'short',
-        });
+        formatDate(iso, { weekday: 'short', year: undefined });
     const time = (iso: string) =>
-        new Date(iso).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+        formatTime(iso);
 
     const rows = webinars ?? [];
     const live = rows.filter((w) => webinarPhase(w, now) === 'live');
@@ -115,12 +111,11 @@ export function WebinarsPanel({
         <>
             {/* Slides out left of the rail, like the other dock panels. z-50 so sticky page
                 toolbars don't cover its header. */}
-            <div className="fixed bottom-4 right-16 top-20 z-50 flex w-80 flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-xl">
+            <div className="fixed bottom-4 end-16 top-20 z-50 flex w-80 flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-lg">
                 <div className="flex shrink-0 items-start justify-between gap-2 border-b border-neutral-200 px-4 py-3">
                     <div className="flex min-w-0 items-start gap-2">
                         <VideoCamera
                             size={18}
-                            weight="duotone"
                             className="mt-0.5 shrink-0 text-primary-500"
                         />
                         <div className="min-w-0">
@@ -146,29 +141,28 @@ export function WebinarsPanel({
                             <Skeleton className="h-12 w-full rounded-lg" />
                         </div>
                     ) : error && !webinars ? (
-                        <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-                            <WarningCircle size={26} className="text-danger-500" />
-                            <p className="text-caption text-neutral-600">{t('loadError')}</p>
-                            <MyButton buttonType="secondary" scale="small" onClick={onRetry}>
-                                {t('retry')}
-                            </MyButton>
-                        </div>
+                        <EmptyState
+                            compact
+                            tone="danger"
+                            title={t('loadError')}
+                            action={<MyButton buttonType="secondary" scale="small" onClick={onRetry}>
+                                    {t('retry')}
+                                </MyButton>}
+                        />
                     ) : rows.length === 0 ? (
-                        <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
-                            <VideoCamera size={26} className="text-neutral-300" />
-                            <p className="text-caption font-medium text-neutral-600">
-                                {t('empty')}
-                            </p>
-                            <p className="text-caption text-neutral-500">{t('emptyHint')}</p>
-                        </div>
+                        <EmptyState
+                            compact
+                            title={t('empty')}
+                            description={t('emptyHint')}
+                        />
                     ) : (
                         <div className="flex flex-col gap-4">
                             {live.map((w) => (
                                 <section
                                     key={w.id}
-                                    className="flex flex-col gap-2 rounded-lg border border-danger-200 bg-gradient-to-br from-danger-50 via-white to-white p-3"
+                                    className="flex flex-col gap-2 rounded-lg border border-danger-200 bg-card p-3"
                                 >
-                                    <span className="flex items-center gap-2 text-caption font-semibold uppercase tracking-wide text-danger-600">
+                                    <span className="flex items-center gap-2 text-caption font-medium text-danger-600">
                                         <LiveDot />
                                         {t('liveNow')}
                                     </span>
@@ -198,7 +192,7 @@ export function WebinarsPanel({
                                     {canJoin(w) ? (
                                         <MyButton
                                             scale="medium"
-                                            className="w-full bg-danger-500 hover:bg-danger-600 active:bg-danger-600"
+                                            className="w-full bg-danger-500 text-white hover:bg-danger-600 active:bg-danger-600"
                                             onAsyncClick={() => join(w)}
                                         >
                                             <span className="flex items-center gap-2">
@@ -216,7 +210,7 @@ export function WebinarsPanel({
 
                             {upcoming.length ? (
                                 <section className="flex flex-col gap-2">
-                                    <p className="text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                                    <p className="text-caption font-medium text-neutral-500">
                                         {t('upcoming')}
                                     </p>
                                     {upcoming.map((w) => {
@@ -228,7 +222,7 @@ export function WebinarsPanel({
                                                 className={cn(
                                                     'flex flex-col gap-2 rounded-lg border p-3',
                                                     soon
-                                                        ? 'border-primary-200 bg-primary-50'
+                                                        ? 'border-primary-300 bg-primary-50'
                                                         : 'border-neutral-200 bg-white'
                                                 )}
                                             >
@@ -290,7 +284,7 @@ export function WebinarsPanel({
 
                             {past.length ? (
                                 <section className="flex flex-col gap-1">
-                                    <p className="text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                                    <p className="text-caption font-medium text-neutral-500">
                                         {t('past')}
                                     </p>
                                     <ul className="flex flex-col">
@@ -304,19 +298,15 @@ export function WebinarsPanel({
                                                         onClick={() => watch(w)}
                                                         className="group flex w-full items-center gap-2 rounded-md p-2 text-left transition-colors hover:bg-primary-50 disabled:cursor-default disabled:hover:bg-transparent"
                                                     >
-                                                        <span
+                                                        <PlayCircle
+                                                            size={20}
                                                             className={cn(
-                                                                'flex size-8 shrink-0 items-center justify-center rounded-md',
+                                                                'shrink-0',
                                                                 hasRecording
-                                                                    ? 'bg-primary-50 text-primary-500 group-hover:bg-primary-100'
-                                                                    : 'bg-neutral-100 text-neutral-400'
+                                                                    ? 'text-primary-600'
+                                                                    : 'text-neutral-400'
                                                             )}
-                                                        >
-                                                            <PlayCircle
-                                                                size={17}
-                                                                weight="duotone"
-                                                            />
-                                                        </span>
+                                                        />
                                                         <span className="min-w-0 flex-1">
                                                             <span className="block truncate text-caption font-medium text-neutral-700">
                                                                 {w.title}

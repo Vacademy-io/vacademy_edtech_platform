@@ -1,22 +1,8 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { format, formatDistanceToNowStrict, subDays } from 'date-fns';
-import {
-    BookOpenText,
-    Books,
-    CalendarDots,
-    CaretDown,
-    ChartBar,
-    ChatsCircle,
-    Exam,
-    FilePdf,
-    Lightning,
-    Question,
-    Robot,
-    UserCircle,
-    VideoCamera,
-    type Icon as PhosphorIcon,
-} from '@phosphor-icons/react';
+import { BookOpenText, CaretDown, ChatsCircle, FilePdf, Question, UserCircle, VideoCamera, type Icon as PhosphorIcon } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { BASE_URL } from '@/constants/urls';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
@@ -37,6 +23,7 @@ import {
 import { ALL_BATCHES, BatchPicker } from '../BatchPicker';
 import { ProfileEmpty, ProfileSectionCard, ProfileSkeleton } from '../profile-ui';
 import { StudentGamification } from '../student-gamification/student-gamification';
+import { percentDelta, Stat, StatStrip } from '@/components/design-system/stat-strip';
 
 /**
  * Academic Activity: what the learner is doing right now (live pulse), what they read lately,
@@ -155,7 +142,7 @@ const LivePulse = ({ pulse }: { pulse: LearnerPulse }) => {
     const meta = STATE_META[pulse.state];
     const live = pulse.state === 'ACTIVE';
     return (
-        <ProfileSectionCard icon={Lightning} heading="Live pulse">
+        <ProfileSectionCard heading="Live pulse">
             <div className="flex items-start gap-3">
                 <span className="relative mt-1 flex size-3 shrink-0">
                     {live && (
@@ -187,10 +174,9 @@ const LivePulse = ({ pulse }: { pulse: LearnerPulse }) => {
 };
 
 const RecentlyRead = ({ pulse }: { pulse: LearnerPulse }) => (
-    <ProfileSectionCard icon={BookOpenText} heading="What they read lately">
+    <ProfileSectionCard heading="What they read lately">
         {pulse.recent.length === 0 ? (
             <ProfileEmpty
-                icon={BookOpenText}
                 title="Nothing read yet"
                 hint={`No course content opened in ${DAYS} days.`}
             />
@@ -200,7 +186,7 @@ const RecentlyRead = ({ pulse }: { pulse: LearnerPulse }) => (
                     const Icon = slideIcon(s.type);
                     return (
                         <li key={s.slide_id} className="flex items-center gap-2 py-2">
-                            <Icon className="size-4 shrink-0 text-primary-500" weight="duotone" />
+                            <Icon className="size-4 shrink-0 text-primary-500" />
                             <div className="flex min-w-0 flex-1 flex-col">
                                 <span className="truncate text-sm text-neutral-800" title={s.title ?? ''}>
                                     {s.title ?? 'Untitled'}
@@ -228,26 +214,22 @@ const ThisMonth = ({ data }: { data: LearnerInsights }) => {
     const previous = data.previous_week_minutes ?? 0;
     const change = previous > 0 ? Math.round(((week - previous) / previous) * 100) : null;
     return (
-        <ProfileSectionCard icon={ChartBar} heading={`Last ${DAYS} days`}>
-            <div className="grid grid-cols-2 gap-2 text-center md:grid-cols-4">
-                {[
-                    { v: minutesLabel(data.total_minutes ?? 0), l: 'Time learning' },
-                    { v: `${data.active_days ?? 0}`, l: 'Active days' },
-                    { v: `${data.slides_opened ?? 0}`, l: 'Slides opened' },
-                    {
-                        v: minutesLabel(week),
-                        l:
-                            change == null
-                                ? 'Last 7 days'
-                                : `Last 7 days, ${change >= 0 ? '+' : ''}${change}%`,
-                    },
-                ].map((x) => (
-                    <div key={x.l} className="rounded-lg bg-neutral-50 px-2 py-2">
-                        <div className="text-base font-bold text-neutral-800">{x.v}</div>
-                        <div className="text-2xs text-neutral-500">{x.l}</div>
-                    </div>
-                ))}
-            </div>
+        <ProfileSectionCard heading={`Last ${DAYS} days`}>
+            <StatStrip
+                joined
+                compact
+                columns={4}
+                className="-mx-3 -mb-3 rounded-b-lg border-t border-neutral-100"
+            >
+                <Stat label="Time learning" value={minutesLabel(data.total_minutes ?? 0)} />
+                <Stat label="Active days" value={data.active_days ?? 0} />
+                <Stat label="Slides opened" value={data.slides_opened ?? 0} />
+                <Stat
+                    label="Last 7 days"
+                    value={minutesLabel(week)}
+                    delta={percentDelta(change, { title: 'Compared with the 7 days before' })}
+                />
+            </StatStrip>
         </ProfileSectionCard>
     );
 };
@@ -272,11 +254,11 @@ const DailyTime = ({
         compare: d.avg_time_spent_by_batch_millis != null ? d.avg_time_spent_by_batch_millis / 60000 : null,
     }));
     return (
-        <ProfileSectionCard icon={CalendarDots} heading="Time spent each day">
+        <ProfileSectionCard heading="Time spent each day">
             {isLoading ? (
                 <ProfileSkeleton blocks={1} />
             ) : points.every((p) => p.minutes === 0) ? (
-                <ProfileEmpty icon={CalendarDots} title="No learning time in this period" />
+                <ProfileEmpty title="No learning time in this period" />
             ) : (
                 <DailyTimeChart
                     data={points}
@@ -293,9 +275,9 @@ const DailyTime = ({
 const ContentMix = ({ data, brand }: { data: LearnerInsights; brand: string }) => {
     const max = Math.max(1, ...data.content_mix.map((m) => m.minutes));
     return (
-        <ProfileSectionCard icon={BookOpenText} heading="What they spend time on">
+        <ProfileSectionCard heading="What they spend time on">
             {data.content_mix.length === 0 ? (
-                <ProfileEmpty icon={BookOpenText} title="No content opened in this period" />
+                <ProfileEmpty title="No content opened in this period" />
             ) : (
                 <HorizontalBars
                     color={brand}
@@ -331,9 +313,9 @@ const StudyRhythm = ({ data, brand }: { data: LearnerInsights; brand: string }) 
     });
     const best = peak as { weekday: number; band: number; minutes: number } | null;
     return (
-        <ProfileSectionCard icon={CalendarDots} heading="When they study">
+        <ProfileSectionCard heading="When they study">
             {cells.size === 0 ? (
-                <ProfileEmpty icon={CalendarDots} title="No study time in this period" />
+                <ProfileEmpty title="No study time in this period" />
             ) : (
                 <div className="flex flex-col gap-2">
                     {best && (
@@ -392,11 +374,11 @@ const RecentTests = ({
         .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
         .slice(0, 6);
     return (
-        <ProfileSectionCard icon={Exam} heading={`Assessments, last ${DAYS} days`}>
+        <ProfileSectionCard heading={`Assessments, last ${DAYS} days`}>
             {isLoading ? (
                 <ProfileSkeleton blocks={2} />
             ) : tests.length === 0 ? (
-                <ProfileEmpty icon={Exam} title="No assessments in this period" />
+                <ProfileEmpty title="No assessments in this period" />
             ) : (
                 <ul className="flex flex-col divide-y divide-neutral-100">
                     {tests.map((t) => (
@@ -410,7 +392,7 @@ const RecentTests = ({
                                 </span>
                             </div>
                             <span
-                                className="shrink-0 text-sm font-bold"
+                                className="shrink-0 text-sm font-semibold"
                                 style={{ color: scoreColor(t.percentage) }}
                             >
                                 {pct(t.percentage)}
@@ -440,11 +422,11 @@ const CourseProgress = ({
     });
     const courses = (data?.content ?? []).filter((c) => !batchId || c.package_session_id === batchId);
     return (
-        <ProfileSectionCard icon={Books} heading="Course progress">
+        <ProfileSectionCard heading="Course progress">
             {isLoading ? (
                 <ProfileSkeleton blocks={2} />
             ) : courses.length === 0 ? (
-                <ProfileEmpty icon={Books} title="No courses in progress" />
+                <ProfileEmpty title="No courses in progress" />
             ) : (
                 <ul className="flex flex-col gap-2.5">
                     {courses.map((c) => (
@@ -475,31 +457,36 @@ const LiveClasses = ({ userId }: { userId: string }) => {
     const { data, isLoading } = useQuery(getLearnerLiveSessionsQuery(userId, start, end));
     const classes = (data?.classes ?? []).slice(0, 5);
     return (
-        <ProfileSectionCard icon={VideoCamera} heading={`Live classes, last ${DAYS} days`}>
+        <ProfileSectionCard heading={`Live classes, last ${DAYS} days`}>
             {isLoading ? (
                 <ProfileSkeleton blocks={2} />
             ) : !data || data.total_classes === 0 ? (
-                <ProfileEmpty icon={VideoCamera} title="No live classes in this period" />
+                <ProfileEmpty title="No live classes in this period" />
             ) : (
                 <div className="flex flex-col gap-2">
-                    <div className="grid grid-cols-3 gap-2 text-center">
-                        {[
-                            { v: `${Math.round(data.attendance_percentage ?? 0)}%`, l: 'Attended' },
-                            { v: `${data.present_count}/${data.total_classes}`, l: 'Classes' },
-                            {
-                                v:
-                                    data.avg_concentration_score != null
-                                        ? `${Math.round(data.avg_concentration_score)}`
-                                        : '—',
-                                l: 'Focus score',
-                            },
-                        ].map((x) => (
-                            <div key={x.l} className="rounded-lg bg-neutral-50 px-2 py-2">
-                                <div className="text-base font-bold text-neutral-800">{x.v}</div>
-                                <div className="text-2xs text-neutral-500">{x.l}</div>
-                            </div>
-                        ))}
-                    </div>
+                    <StatStrip
+                        joined
+                        compact
+                        columns={3}
+                        className="-mx-3 border-y border-neutral-100"
+                    >
+                        <Stat
+                            label="Attended"
+                            value={`${Math.round(data.attendance_percentage ?? 0)}%`}
+                        />
+                        <Stat
+                            label="Classes"
+                            value={`${data.present_count}/${data.total_classes}`}
+                        />
+                        <Stat
+                            label="Focus score"
+                            value={
+                                data.avg_concentration_score != null
+                                    ? Math.round(data.avg_concentration_score)
+                                    : '—'
+                            }
+                        />
+                    </StatStrip>
                     <ul className="flex flex-col divide-y divide-neutral-100">
                         {classes.map((c) => (
                             <li key={c.schedule_id} className="flex items-center gap-2 py-1.5 text-sm">
@@ -509,12 +496,12 @@ const LiveClasses = ({ userId }: { userId: string }) => {
                                 </span>
                                 <span
                                     className={cn(
-                                        'shrink-0 rounded-full px-1.5 py-0.5 text-2xs font-semibold',
+                                        'shrink-0 rounded-full px-2 py-0.5 text-caption font-medium',
                                         c.attendance_status === 'PRESENT'
                                             ? 'bg-success-50 text-success-700'
                                             : c.attendance_status === 'ABSENT'
                                               ? 'bg-danger-50 text-danger-700'
-                                              : 'bg-neutral-100 text-neutral-500'
+                                              : 'bg-neutral-100 text-neutral-700'
                                     )}
                                 >
                                     {c.attendance_status === 'PRESENT'
@@ -545,16 +532,16 @@ const Transcript = ({ sessionId }: { sessionId: string }) => {
                 const mine = m.type === 'user';
                 return (
                     <div key={m.id} className={cn('flex gap-1.5', mine ? 'justify-end' : 'justify-start')}>
-                        {!mine && <Robot className="mt-1 size-4 shrink-0 text-primary-500" weight="duotone" />}
+                        {!mine && <AiMark className="mt-1 size-4 shrink-0 text-neutral-500" />}
                         <div
                             className={cn(
                                 'max-w-[85%] whitespace-pre-wrap rounded-xl px-2.5 py-1.5 text-xs',
-                                mine ? 'bg-primary-500 text-white' : 'bg-white text-neutral-700 shadow-sm'
+                                mine ? 'bg-primary-500 text-primary-foreground' : 'bg-white text-neutral-700 shadow-sm'
                             )}
                         >
                             {m.content}
                         </div>
-                        {mine && <UserCircle className="mt-1 size-4 shrink-0 text-neutral-400" weight="duotone" />}
+                        {mine && <UserCircle className="mt-1 size-4 shrink-0 text-neutral-400" />}
                     </div>
                 );
             })}
@@ -571,18 +558,16 @@ const AiChats = ({ userId }: { userId: string }) => {
     const { data, isLoading, isError } = useUserConversationsQuery(userId, 0, 10, filters);
     const rows = data?.content ?? [];
     return (
-        <ProfileSectionCard icon={ChatsCircle} heading={`AI tutor chats, last ${DAYS} days`}>
+        <ProfileSectionCard heading={`AI tutor chats, last ${DAYS} days`}>
             {isLoading ? (
                 <ProfileSkeleton blocks={2} />
             ) : isError ? (
                 <ProfileEmpty
-                    icon={ChatsCircle}
                     title="Chats are not available"
                     hint="Only staff of this institute can view them."
                 />
             ) : rows.length === 0 ? (
                 <ProfileEmpty
-                    icon={ChatsCircle}
                     title="No AI tutor chats"
                     hint="Prompts and answers show up here."
                 />
@@ -595,7 +580,7 @@ const AiChats = ({ userId }: { userId: string }) => {
                                 onClick={() => setOpen(open === c.sessionId ? null : c.sessionId)}
                                 className="flex w-full items-start gap-2 text-left"
                             >
-                                <ChatsCircle className="mt-0.5 size-4 shrink-0 text-primary-500" weight="duotone" />
+                                <ChatsCircle className="mt-0.5 size-4 shrink-0 text-primary-500" />
                                 <div className="flex min-w-0 flex-1 flex-col">
                                     <span className="truncate text-sm text-neutral-800">
                                         {c.preview ?? 'Chat'}
@@ -665,7 +650,7 @@ export const StudentAcademicActivity = ({
                     <RecentlyRead pulse={pulse.data} />
                 </>
             ) : (
-                <ProfileEmpty icon={Lightning} title="Live pulse is not available" />
+                <ProfileEmpty title="Live pulse is not available" />
             )}
             {insights.data && <ThisMonth data={insights.data} />}
             {packageSessionIds.length > 0 && (

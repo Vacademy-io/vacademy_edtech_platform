@@ -3,29 +3,8 @@ import { Helmet } from 'react-helmet';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { fetchBookingPages } from '@/routes/meetings/-services/meetings-services';
-import type { Icon } from '@phosphor-icons/react';
-import {
-    ArrowSquareOut,
-    BellRinging,
-    CalendarBlank,
-    CaretDown,
-    Check,
-    CheckCircle,
-    Clock,
-    FlagCheckered,
-    FilePlus,
-    FileText,
-    Flask,
-    GraduationCap,
-    Info,
-    Lightning,
-    ListBullets,
-    Robot,
-    ShieldCheck,
-    Sparkle,
-    UsersThree,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { ArrowSquareOut, CaretDown, WarningCircle } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { toast } from 'sonner';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
@@ -33,7 +12,6 @@ import { getInstituteId } from '@/constants/helper';
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
 import { SearchableSelect } from '@/components/design-system/searchable-select';
-import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -61,7 +39,6 @@ import {
 import { cn } from '@/lib/utils';
 import { buildTimezoneOptions } from '@/routes/study-library/live-session/schedule/-constants/options';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
 import { useCampaignsList } from '@/routes/audience-manager/list/-hooks/useCampaignsList';
 import { getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import {
@@ -108,14 +85,7 @@ import { AiCallAgentPool } from '../-components/AiCallAgentPool';
 import { CrmActionsPicker } from '../-components/CrmActionsPicker';
 import { toAssetRequest, type AssetDraftItem } from '../-types/assets';
 import { EnginePlanPreview } from '../-components/EnginePlanPreview';
-import {
-    CHANNEL_ICON,
-    CHANNEL_TINT,
-    ChannelChip,
-    Chip,
-    IconTile,
-    KeyValue,
-} from '../-components/engine-ui';
+import { CHANNEL_ICON, ChannelChip, Chip, KindIcon, KeyValue } from '../-components/engine-ui';
 import type {
     AudienceSelector,
     ChannelKey,
@@ -123,11 +93,15 @@ import type {
     ChannelsExtras,
     CrmActionEntry,
     CreateEngineRequest,
-    DataPointSpec,
     EngineLanguage,
     QuietHours,
 } from '../-types';
 import { DEFAULT_EMAIL_TYPE } from '../-types';
+import { PageHeader } from '@/components/design-system/page-header';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Steps, stepStates, type StepItem } from '@/components/design-system/steps';
+import { ChoiceCard } from '@/components/design-system/choice-card';
+import { ToneBadge } from '../-components/ToneBadge';
 
 export const Route = createLazyFileRoute('/engagement-engines/create/')({
     component: CreateEnginePage,
@@ -213,113 +187,20 @@ function batchOption(b: {
     return { value: b.id, ...batchNameParts(b) };
 }
 
-function StepRail({
-    keys,
-    current,
-    t,
-    onGoTo,
-    freeJump,
-}: {
-    keys: readonly StepKey[];
-    current: number;
-    t: TFunction;
-    onGoTo: (step: number) => void;
-    /** Editing a saved engine: every step is already filled, so any step can be opened. */
-    freeJump: boolean;
-}) {
-    return (
-        <nav className="flex shrink-0 flex-row gap-1 overflow-x-auto border-b border-neutral-100 bg-neutral-50 p-3 lg:w-64 lg:flex-col lg:border-b-0 lg:border-e lg:p-4">
-            {keys.map((key, i) => {
-                const label = t(`steps.${key}`);
-                const done = i < current;
-                const active = i === current;
-                const reachable = (done || freeJump) && !active;
-                return (
-                    <button
-                        key={key}
-                        type="button"
-                        // When creating, only steps already passed can be revisited, so step
-                        // validation still gates every forward move.
-                        disabled={!reachable}
-                        onClick={() => onGoTo(i)}
-                        aria-current={active ? 'step' : undefined}
-                        className={cn(
-                            'flex shrink-0 items-start gap-3 rounded-lg px-3 py-2 text-left transition-colors',
-                            active && 'bg-white shadow-sm',
-                            reachable && 'hover:bg-white',
-                            !reachable && 'cursor-default'
-                        )}
-                    >
-                        <span
-                            className={cn(
-                                'mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border font-medium',
-                                done && 'border-primary-500 bg-primary-500 text-white',
-                                active && 'border-primary-500 text-primary-600',
-                                !done && !active && 'border-neutral-300 text-neutral-400'
-                            )}
-                        >
-                            {done ? (
-                                <Check className="size-3.5" />
-                            ) : (
-                                <span className="text-caption">{i + 1}</span>
-                            )}
-                        </span>
-                        <span className="flex min-w-0 flex-col">
-                            <span
-                                className={
-                                    active ? 'font-semibold text-neutral-900' : 'text-neutral-600'
-                                }
-                            >
-                                <span className="text-body">{label}</span>
-                            </span>
-                            <span className="hidden text-neutral-500 lg:block">
-                                <span className="text-caption">{t(`stepHints.${key}`)}</span>
-                            </span>
-                        </span>
-                    </button>
-                );
-            })}
-        </nav>
-    );
-}
-
-/** A titled block inside a step, with an icon tile. */
+/** A titled block of a step. */
 function StepSection({
-    icon,
     title,
     hint,
     children,
 }: {
-    icon: Icon;
     title: string;
-    hint?: string;
+    hint?: React.ReactNode;
     children: React.ReactNode;
 }) {
     return (
-        <section className="flex flex-col gap-3 rounded-xl border border-neutral-200 p-4">
-            <div className="flex items-start gap-3">
-                <IconTile icon={icon} size="sm" tint="bg-neutral-100 text-neutral-600" />
-                <div className="min-w-0">
-                    <p className="font-semibold text-neutral-800">
-                        <span className="text-subtitle">{title}</span>
-                    </p>
-                    {hint && (
-                        <p className="text-neutral-500">
-                            <span className="text-caption">{hint}</span>
-                        </p>
-                    )}
-                </div>
-            </div>
+        <SectionCard title={title} description={hint} bodyClassName="flex flex-col gap-4">
             {children}
-        </section>
-    );
-}
-
-function StepLead({ children }: { children: React.ReactNode }) {
-    return (
-        <p className="text-neutral-600">
-            <span className="text-body">{children}</span>
-        </p>
+        </SectionCard>
     );
 }
 
@@ -351,12 +232,6 @@ function ChannelOption({
         </label>
     );
 }
-
-const SENSITIVITY_TINT: Record<NonNullable<DataPointSpec['sensitivity']>, string> = {
-    LOW: 'bg-neutral-100 text-neutral-600',
-    MEDIUM: 'bg-warning-50 text-warning-700',
-    HIGH: 'bg-danger-50 text-danger-700',
-};
 
 function CreateEnginePage() {
     const navigate = useNavigate();
@@ -914,17 +789,15 @@ function CreateEnginePage() {
         (catalog ?? []).find((d) => d.key === key)?.label ?? key;
     const autoSendKeys = CHANNEL_ORDER.filter((c) => channels[c]?.enabled && channels[c]?.auto);
 
-    const nextSteps: { icon: Icon; tint: string; key: string }[] = [
-        { icon: FilePlus, tint: 'bg-neutral-100 text-neutral-600', key: 'draft' },
-        { icon: UsersThree, tint: 'bg-info-50 text-info-600', key: 'enroll' },
-        ...(channels.WHATSAPP?.enabled
-            ? [{ icon: FileText, tint: 'bg-warning-50 text-warning-600', key: 'templates' }]
-            : []),
-        { icon: Flask, tint: 'bg-primary-50 text-primary-500', key: 'activate' },
+    const nextSteps = [
+        'draft',
+        'enroll',
+        ...(channels.WHATSAPP?.enabled ? ['templates'] : []),
+        'activate',
     ];
 
     const basicsStep = (
-        <div className="flex flex-col gap-4">
+        <StepSection title={t('steps.basics')} hint={t('stepHints.basics')}>
             <div className="grid gap-4 md:grid-cols-2">
                 <MyInput
                     label={t('basics.name')}
@@ -1004,9 +877,9 @@ function CreateEnginePage() {
                 )}
             </div>
             {!isEdit && (
-                <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-4">
-                    <div className="flex items-start gap-3">
-                        <IconTile icon={Sparkle} size="sm" tint="bg-primary-50 text-primary-500" />
+                <div className="flex flex-col gap-3 rounded-lg bg-neutral-50 p-4">
+                    <div className="flex items-start gap-2">
+                        <AiMark size={18} className="mt-0.5 shrink-0 text-neutral-500" />
                         <span className="flex flex-col">
                             <span className="font-semibold text-neutral-800">
                                 <span className="text-body">
@@ -1065,7 +938,7 @@ function CreateEnginePage() {
                             disable={!canDraftBrief || draftBrief.isPending}
                             onClick={runDraftBrief}
                         >
-                            <Sparkle className="me-1 size-4" />
+                            <AiMark className="size-4" />
                             {draftBrief.isPending
                                 ? t('basics.ai.generating')
                                 : brief.trim() && brief !== autoBrief
@@ -1085,7 +958,7 @@ function CreateEnginePage() {
                 </div>
             )}
             <div className="w-full sm:w-80">
-                <label className="mb-1 block text-subtitle font-regular">
+                <label className="mb-1 block text-body font-medium text-neutral-800">
                     {t('basics.language')}
                 </label>
                 <SearchableSelect
@@ -1094,12 +967,11 @@ function CreateEnginePage() {
                     onChange={(v) => setLanguage(v as EngineLanguage)}
                 />
             </div>
-        </div>
+        </StepSection>
     );
 
     const dataPointsStep = (
-        <div className="flex flex-col gap-4">
-            <StepLead>{t('dataPoints.intro')}</StepLead>
+        <StepSection title={t('steps.dataPoints')} hint={t('dataPoints.intro')}>
             <div className="grid gap-3 md:grid-cols-2">
                 {!catalog &&
                     [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
@@ -1107,74 +979,48 @@ function CreateEnginePage() {
                     const alwaysOn = d.alwaysOn === true;
                     const selected = alwaysOn || dataPoints.includes(d.key);
                     return (
-                        <button
+                        <ChoiceCard
                             key={d.key}
-                            type="button"
+                            multiple
+                            title={d.label}
+                            description={d.description}
+                            selected={selected}
                             disabled={alwaysOn}
-                            aria-pressed={selected}
-                            onClick={() =>
+                            onSelect={() =>
                                 setDataPoints((prev) =>
                                     selected ? prev.filter((k) => k !== d.key) : [...prev, d.key]
                                 )
                             }
-                            className={cn(
-                                'flex items-start gap-3 rounded-xl border p-4 text-left transition-colors',
-                                selected
-                                    ? 'border-primary-300 bg-primary-50'
-                                    : 'border-neutral-200 hover:border-primary-200',
-                                alwaysOn && 'cursor-default'
-                            )}
-                        >
-                            <span
-                                className={cn(
-                                    'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-sm border',
-                                    selected
-                                        ? 'border-primary-500 bg-primary-500 text-white'
-                                        : 'border-neutral-300 bg-white'
-                                )}
-                            >
-                                {selected && <Check size={12} weight="bold" />}
-                            </span>
-                            <span className="flex min-w-0 flex-col gap-1">
-                                <span className="font-semibold text-neutral-800">
-                                    <span className="text-subtitle">{d.label}</span>
-                                </span>
-                                {d.description && (
-                                    <span className="text-neutral-500">
-                                        <span className="text-caption">{d.description}</span>
-                                    </span>
-                                )}
-                                <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                            meta={
+                                <>
                                     {alwaysOn && <Chip label={t('dataPoints.alwaysOn')} />}
-                                    {d.sensitivity && (
-                                        <Chip
+                                    {d.sensitivity && d.sensitivity !== 'LOW' && (
+                                        <ToneBadge
                                             label={t(`dataPoints.sensitivity.${d.sensitivity}`)}
-                                            className={SENSITIVITY_TINT[d.sensitivity]}
+                                            tone={d.sensitivity === 'HIGH' ? 'danger' : 'warning'}
                                         />
                                     )}
-                                </span>
-                            </span>
-                        </button>
+                                </>
+                            }
+                        />
                     );
                 })}
             </div>
             {highSelected && (
-                <label className="flex items-start gap-3 rounded-xl border border-warning-200 bg-warning-50 p-4">
-                    <ShieldCheck size={20} className="mt-0.5 shrink-0 text-warning-600" />
+                <label className="flex items-start gap-3 rounded-lg bg-warning-50 p-4">
                     <Checkbox
                         checked={consentHigh}
                         onCheckedChange={(v) => setConsentHigh(v === true)}
                         className="mt-0.5"
                     />
-                    <span className="text-caption text-neutral-700">{t('dataPoints.consent')}</span>
+                    <span className="text-body text-neutral-900">{t('dataPoints.consent')}</span>
                 </label>
             )}
-        </div>
+        </StepSection>
     );
 
     const channelsStep = (
         <div className="flex flex-col gap-4">
-            <StepLead>{t('channels.intro')}</StepLead>
             <AutopilotChoice
                 autopilot={autopilot}
                 onChange={(on) => {
@@ -1190,193 +1036,197 @@ function CreateEnginePage() {
                     }
                 }}
             />
-            <div className="grid gap-3 md:grid-cols-2">
-                {CHANNEL_ORDER.map((c) => {
-                    const meta = channelMeta[c];
-                    const cfg = channels[c] ?? {};
-                    const missing = notReady(c);
-                    const ready = readiness?.[c]?.ready === true && c !== 'IN_APP';
-                    const setupTab = CHANNEL_SETUP_TAB[c];
-                    return (
-                        <div
-                            key={c}
-                            className={cn(
-                                'flex flex-col gap-3 rounded-xl border p-4 transition-colors',
-                                cfg.enabled && missing
-                                    ? 'border-danger-300 bg-danger-50'
-                                    : cfg.enabled
-                                      ? 'border-primary-300 bg-primary-50'
-                                      : 'border-neutral-200'
-                            )}
-                        >
-                            <div className="flex items-center gap-3">
-                                <IconTile icon={CHANNEL_ICON[c]} size="sm" tint={CHANNEL_TINT[c]} />
-                                <span className="flex flex-1 flex-wrap items-center gap-2 font-semibold text-neutral-800">
-                                    <span className="text-subtitle">{meta.label}</span>
-                                    {ready && (
-                                        <Chip
-                                            icon={CheckCircle}
-                                            label={tConstants('readiness.ready')}
-                                            className="bg-success-50 text-success-600"
-                                        />
-                                    )}
-                                </span>
-                                <Switch
-                                    aria-label={t('channels.enableAria', { channel: meta.label })}
-                                    checked={!!cfg.enabled}
-                                    // Not set up: it can't be turned on (one already on can be turned off).
-                                    // A missing or unverified email sender can: another one is picked below.
-                                    disabled={
-                                        !cfg.enabled && readiness?.[c]?.reason === 'NOT_SET_UP'
-                                    }
-                                    onCheckedChange={(v) => toggleChannel(c, { enabled: v })}
-                                />
-                            </div>
-                            {missing && (
-                                <div
-                                    role="alert"
-                                    className="flex flex-col gap-2 rounded-lg bg-danger-50 p-3 text-danger-700"
-                                >
-                                    <span className="flex items-start gap-2">
-                                        <WarningCircle size={16} className="mt-0.5 shrink-0" />
-                                        <span className="text-caption">
-                                            {readiness?.[c]?.reason === 'SENDER_MISSING'
-                                                ? tConstants('readiness.senderMissing')
-                                                : readiness?.[c]?.reason === 'SENDER_NOT_VERIFIED'
-                                                  ? tConstants('readiness.senderNotVerified')
-                                                  : tConstants(`readiness.${c}`)}
-                                        </span>
-                                    </span>
-                                    <span className="flex flex-wrap gap-2">
-                                        {setupTab && (
-                                            <MyButton
-                                                buttonType="secondary"
-                                                scale="small"
-                                                // A new tab keeps this unsaved engine; the card re-checks on return.
-                                                onClick={() =>
-                                                    window.open(
-                                                        `/settings?selectedTab=${setupTab}`,
-                                                        '_blank',
-                                                        'noopener'
-                                                    )
-                                                }
-                                            >
-                                                {tConstants('readiness.setUp')}
-                                                <ArrowSquareOut size={14} />
-                                            </MyButton>
+            <StepSection title={t('steps.channels')} hint={t('channels.intro')}>
+                <div className="grid gap-3 md:grid-cols-2">
+                    {CHANNEL_ORDER.map((c) => {
+                        const meta = channelMeta[c];
+                        const cfg = channels[c] ?? {};
+                        const missing = notReady(c);
+                        const ready = readiness?.[c]?.ready === true && c !== 'IN_APP';
+                        const setupTab = CHANNEL_SETUP_TAB[c];
+                        return (
+                            <div
+                                key={c}
+                                className={cn(
+                                    'flex flex-col gap-3 rounded-lg border p-4 transition-colors',
+                                    cfg.enabled && missing
+                                        ? 'border-danger-400'
+                                        : cfg.enabled
+                                          ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
+                                          : 'border-neutral-200'
+                                )}
+                            >
+                                <div className="flex items-center gap-3">
+                                    <KindIcon icon={CHANNEL_ICON[c]} />
+                                    <span className="flex flex-1 flex-wrap items-center gap-2 font-semibold text-neutral-800">
+                                        <span className="text-subtitle">{meta.label}</span>
+                                        {ready && (
+                                            <ToneBadge
+                                                label={tConstants('readiness.ready')}
+                                                tone="success"
+                                            />
                                         )}
-                                        <MyButton
-                                            buttonType="text"
-                                            scale="small"
-                                            disable={readinessChecking}
-                                            onClick={() => recheckReadiness()}
-                                        >
-                                            {readinessChecking
-                                                ? tConstants('readiness.checking')
-                                                : tConstants('readiness.checkAgain')}
-                                        </MyButton>
                                     </span>
+                                    <Switch
+                                        aria-label={t('channels.enableAria', {
+                                            channel: meta.label,
+                                        })}
+                                        checked={!!cfg.enabled}
+                                        // Not set up: it can't be turned on (one already on can be turned off).
+                                        // A missing or unverified email sender can: another one is picked below.
+                                        disabled={
+                                            !cfg.enabled && readiness?.[c]?.reason === 'NOT_SET_UP'
+                                        }
+                                        onCheckedChange={(v) => toggleChannel(c, { enabled: v })}
+                                    />
                                 </div>
-                            )}
-                            {cfg.enabled && meta.supportsAuto && !autopilot && (
-                                <ChannelOption
-                                    title={t('channels.autoTitle')}
-                                    hint={t('channels.autoHint')}
-                                    ariaLabel={t('channels.autoAria', { channel: meta.label })}
-                                    checked={!!cfg.auto}
-                                    onChange={(v) => toggleChannel(c, { auto: v })}
-                                />
-                            )}
-                            {cfg.enabled && meta.supportsAutoReply && (
-                                <ReplyModeChoice
-                                    channel={c}
-                                    value={cfg}
-                                    handsOver={handsOverOn}
-                                    onChange={(patch) => toggleChannel(c, patch)}
-                                />
-                            )}
-                            {c === 'AI_CALL' && cfg.enabled && (
-                                <AiCallAgentPool
-                                    instituteId={instituteId}
-                                    selected={cfg.agentPool ?? []}
-                                    onChange={(agentPool) => toggleChannel(c, { agentPool })}
-                                />
-                            )}
-                            {c === 'AI_CALL' && cfg.enabled && (
-                                <ChannelOption
-                                    title={t('channels.firstTouchCallTitle')}
-                                    hint={t('channels.firstTouchCallHint')}
-                                    ariaLabel={t('channels.firstTouchCallTitle')}
-                                    checked={cfg.firstTouchCall !== false}
-                                    onChange={(v) => toggleChannel(c, { firstTouchCall: v })}
-                                />
-                            )}
-                            {c === 'AI_CALL' && !cfg.enabled && (
-                                <p className="text-neutral-500">
-                                    <span className="text-caption">{t('channels.callNote')}</span>
-                                </p>
-                            )}
-                            {c === 'EMAIL' && cfg.enabled && (
-                                <EmailChannelOptions
-                                    value={cfg}
-                                    onChange={(patch) => toggleChannel(c, patch)}
-                                />
-                            )}
-                            {c === 'WHATSAPP' && cfg.enabled && (
-                                <p className="flex items-start gap-2 rounded-lg bg-warning-50 p-2 text-warning-700">
-                                    <FileText size={14} className="mt-0.5 shrink-0" />
-                                    <span className="text-caption">
+                                {missing && (
+                                    <div
+                                        role="alert"
+                                        className="flex flex-col gap-2 rounded-lg bg-danger-50 p-3 text-danger-700"
+                                    >
+                                        <span className="flex items-start gap-2">
+                                            <WarningCircle size={16} className="mt-0.5 shrink-0" />
+                                            <span className="text-caption">
+                                                {readiness?.[c]?.reason === 'SENDER_MISSING'
+                                                    ? tConstants('readiness.senderMissing')
+                                                    : readiness?.[c]?.reason ===
+                                                        'SENDER_NOT_VERIFIED'
+                                                      ? tConstants('readiness.senderNotVerified')
+                                                      : tConstants(`readiness.${c}`)}
+                                            </span>
+                                        </span>
+                                        <span className="flex flex-wrap gap-2">
+                                            {setupTab && (
+                                                <MyButton
+                                                    buttonType="secondary"
+                                                    scale="small"
+                                                    // A new tab keeps this unsaved engine; the card re-checks on return.
+                                                    onClick={() =>
+                                                        window.open(
+                                                            `/settings?selectedTab=${setupTab}`,
+                                                            '_blank',
+                                                            'noopener'
+                                                        )
+                                                    }
+                                                >
+                                                    {tConstants('readiness.setUp')}
+                                                    <ArrowSquareOut size={14} />
+                                                </MyButton>
+                                            )}
+                                            <MyButton
+                                                buttonType="text"
+                                                scale="small"
+                                                disable={readinessChecking}
+                                                onClick={() => recheckReadiness()}
+                                            >
+                                                {readinessChecking
+                                                    ? tConstants('readiness.checking')
+                                                    : tConstants('readiness.checkAgain')}
+                                            </MyButton>
+                                        </span>
+                                    </div>
+                                )}
+                                {cfg.enabled && meta.supportsAuto && !autopilot && (
+                                    <ChannelOption
+                                        title={t('channels.autoTitle')}
+                                        hint={t('channels.autoHint')}
+                                        ariaLabel={t('channels.autoAria', { channel: meta.label })}
+                                        checked={!!cfg.auto}
+                                        onChange={(v) => toggleChannel(c, { auto: v })}
+                                    />
+                                )}
+                                {cfg.enabled && meta.supportsAutoReply && (
+                                    <ReplyModeChoice
+                                        channel={c}
+                                        value={cfg}
+                                        handsOver={handsOverOn}
+                                        onChange={(patch) => toggleChannel(c, patch)}
+                                    />
+                                )}
+                                {c === 'AI_CALL' && cfg.enabled && (
+                                    <AiCallAgentPool
+                                        instituteId={instituteId}
+                                        selected={cfg.agentPool ?? []}
+                                        onChange={(agentPool) => toggleChannel(c, { agentPool })}
+                                    />
+                                )}
+                                {c === 'AI_CALL' && cfg.enabled && (
+                                    <ChannelOption
+                                        title={t('channels.firstTouchCallTitle')}
+                                        hint={t('channels.firstTouchCallHint')}
+                                        ariaLabel={t('channels.firstTouchCallTitle')}
+                                        checked={cfg.firstTouchCall !== false}
+                                        onChange={(v) => toggleChannel(c, { firstTouchCall: v })}
+                                    />
+                                )}
+                                {c === 'AI_CALL' && !cfg.enabled && (
+                                    <p className="text-neutral-500">
+                                        <span className="text-caption">
+                                            {t('channels.callNote')}
+                                        </span>
+                                    </p>
+                                )}
+                                {c === 'EMAIL' && cfg.enabled && (
+                                    <EmailChannelOptions
+                                        value={cfg}
+                                        onChange={(patch) => toggleChannel(c, patch)}
+                                    />
+                                )}
+                                {c === 'WHATSAPP' && cfg.enabled && (
+                                    <p className="text-caption text-neutral-600">
                                         {t('channels.whatsappNote')}
-                                    </span>
-                                </p>
-                            )}
-                        </div>
-                    );
-                })}
-            </div>
-            <StepSection icon={Lightning} title={t('crmActions.title')} hint={t('crmActions.hint')}>
+                                    </p>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+            </StepSection>
+            <StepSection title={t('crmActions.title')} hint={t('crmActions.hint')}>
                 <CrmActionsPicker
                     value={crmActions}
                     onChange={setCrmActions}
                     implicit={channels.AI_CALL?.enabled ? ['SCHEDULE_AI_CALL'] : []}
                 />
             </StepSection>
-            <StepSection icon={BellRinging} title={t('team.title')} hint={t('team.hint')}>
+            <StepSection title={t('team.title')} hint={t('team.hint')}>
                 <TeamContactsPicker
                     instituteId={instituteId}
                     selected={notifyUserIds}
                     onChange={setNotifyUserIds}
                 />
             </StepSection>
-            <StepSection icon={Robot} title={t('automations.title')} hint={t('automations.hint')}>
+            <StepSection title={t('automations.title')} hint={t('automations.hint')}>
                 <AutomationsSettings value={automations} onChange={setAutomations} />
             </StepSection>
         </div>
     );
 
     const assetsStep = (
-        <div className="flex flex-col gap-4">
-            <StepLead>{isEdit ? t('assetsStep.editLead') : t('assetsStep.lead')}</StepLead>
+        <StepSection
+            title={t('steps.assets')}
+            hint={isEdit ? t('assetsStep.editLead') : t('assetsStep.lead')}
+        >
             {isEdit && editId ? (
                 <AssetsPanel engineId={editId} />
             ) : (
                 <AssetsPanel items={assets} onItemsChange={setAssets} />
             )}
-        </div>
+        </StepSection>
     );
 
     const audienceStep = (
         <div className="flex flex-col gap-4">
             {!isEdit && <StartingPointPicker value={useCase} onChange={pickUseCase} />}
-            <StepLead>
+            <p className="text-body text-neutral-600">
                 {t('audience.intro', {
                     batches: batchesLabel.toLowerCase(),
                     audiences: audiencesLabel.toLowerCase(),
                 })}
-            </StepLead>
+            </p>
             <div className="grid gap-4 xl:grid-cols-2">
                 <StepSection
-                    icon={GraduationCap}
                     title={batchesLabel}
                     hint={t('audience.batchesHint', { learners: learnersLower })}
                 >
@@ -1394,11 +1244,7 @@ function CreateEnginePage() {
                         loading={!instituteDetails}
                     />
                 </StepSection>
-                <StepSection
-                    icon={ListBullets}
-                    title={audiencesLabel}
-                    hint={t('audience.audiencesHint')}
-                >
+                <StepSection title={audiencesLabel} hint={t('audience.audiencesHint')}>
                     <CheckList
                         options={campaignOptions}
                         selected={audienceIds}
@@ -1424,26 +1270,17 @@ function CreateEnginePage() {
                     />
                 </StepSection>
             </div>
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-4">
-                <IconTile icon={UsersThree} size="sm" tint="bg-info-50 text-info-600" />
-                <span className="flex flex-col">
-                    <span className="font-semibold text-neutral-800">
-                        <span className="text-body">
-                            {audienceCount === 0
-                                ? t('audience.summaryNone')
-                                : t('audience.summary', {
-                                      batchCount: batchIds.length,
-                                      batches: batchesLabel,
-                                      listCount: audienceIds.length,
-                                      audiences: audiencesLabel,
-                                  })}
-                        </span>
-                    </span>
-                    <span className="text-neutral-500">
-                        <span className="text-caption">{t('audience.dedupNote')}</span>
-                    </span>
-                </span>
-            </div>
+            <p className="text-body text-neutral-900">
+                {audienceCount === 0
+                    ? t('audience.summaryNone')
+                    : t('audience.summary', {
+                          batchCount: batchIds.length,
+                          batches: batchesLabel,
+                          listCount: audienceIds.length,
+                          audiences: audiencesLabel,
+                      })}{' '}
+                <span className="text-neutral-600">{t('audience.dedupNote')}</span>
+            </p>
         </div>
     );
 
@@ -1458,14 +1295,10 @@ function CreateEnginePage() {
 
     const cadenceStep = (
         <div className="flex flex-col gap-4">
-            <StepSection
-                icon={Clock}
-                title={t('cadence.rhythmTitle')}
-                hint={t('cadence.rhythmHint')}
-            >
+            <StepSection title={t('cadence.rhythmTitle')} hint={t('cadence.rhythmHint')}>
                 <div className="grid gap-4 md:grid-cols-2">
                     <div className="flex flex-col gap-1">
-                        <label className="mb-1 block text-subtitle font-regular">
+                        <label className="mb-1 block text-body font-medium text-neutral-800">
                             {t('cadence.recheck')}
                         </label>
                         <Select
@@ -1491,7 +1324,7 @@ function CreateEnginePage() {
                         <p className="text-caption text-neutral-500">{t('cadence.recheckHint')}</p>
                     </div>
                     <div className="flex flex-col gap-1">
-                        <label className="mb-1 block text-subtitle font-regular">
+                        <label className="mb-1 block text-body font-medium text-neutral-800">
                             {t('cadence.sendTime')}
                         </label>
                         <Select value={sendTime} onValueChange={setSendTime}>
@@ -1531,10 +1364,10 @@ function CreateEnginePage() {
                                     aria-label={t('cadence.dayAria', { day: label })}
                                     onClick={() => toggleDay(d)}
                                     className={cn(
-                                        'min-w-12 rounded-lg border px-3 py-1.5 font-medium transition-colors',
+                                        'h-9 min-w-12 rounded-md border px-3 font-medium transition-colors',
                                         on
-                                            ? 'border-primary-400 bg-primary-50 text-primary-600'
-                                            : 'border-neutral-200 text-neutral-500 hover:bg-neutral-50'
+                                            ? 'border-primary-300 bg-primary-50 text-primary-700'
+                                            : 'border-neutral-200 text-neutral-700 hover:bg-neutral-50'
                                     )}
                                 >
                                     <span className="text-caption">{label}</span>
@@ -1550,47 +1383,25 @@ function CreateEnginePage() {
                 </div>
                 <div className="flex flex-col gap-2">
                     <span className="text-subtitle font-regular">{t('cadence.firstTouch')}</span>
-                    <div className="grid gap-2 md:grid-cols-2" role="radiogroup">
+                    <div className="grid gap-3 md:grid-cols-2">
                         {(
                             [
-                                ['IMMEDIATE', Lightning, 'firstTouchNow'],
-                                ['SCHEDULED', CalendarBlank, 'firstTouchWait'],
+                                ['IMMEDIATE', 'firstTouchNow'],
+                                ['SCHEDULED', 'firstTouchWait'],
                             ] as const
-                        ).map(([value, I, key]) => (
-                            <button
+                        ).map(([value, key]) => (
+                            <ChoiceCard
                                 key={value}
-                                type="button"
-                                role="radio"
-                                aria-checked={firstTouch === value}
-                                onClick={() => setFirstTouch(value)}
-                                className={cn(
-                                    'flex items-start gap-3 rounded-lg border p-3 text-left transition-colors',
-                                    firstTouch === value
-                                        ? 'border-primary-400 bg-primary-50'
-                                        : 'border-neutral-200 hover:bg-neutral-50'
-                                )}
-                            >
-                                <I
-                                    size={18}
-                                    weight="duotone"
-                                    className="mt-0.5 shrink-0 text-primary-500"
-                                />
-                                <span className="flex flex-col">
-                                    <span className="font-medium text-neutral-800">
-                                        <span className="text-body">{t(`cadence.${key}`)}</span>
-                                    </span>
-                                    <span className="text-neutral-500">
-                                        <span className="text-caption">
-                                            {t(`cadence.${key}Hint`)}
-                                        </span>
-                                    </span>
-                                </span>
-                            </button>
+                                title={t(`cadence.${key}`)}
+                                description={t(`cadence.${key}Hint`)}
+                                selected={firstTouch === value}
+                                onSelect={() => setFirstTouch(value)}
+                            />
                         ))}
                     </div>
                 </div>
                 <div className="md:w-1/2">
-                    <label className="mb-1 block text-subtitle font-regular">
+                    <label className="mb-1 block text-body font-medium text-neutral-800">
                         {t('cadence.timezone')}
                     </label>
                     <SearchableSelect
@@ -1603,7 +1414,7 @@ function CreateEnginePage() {
                     />
                 </div>
             </StepSection>
-            <StepSection icon={FlagCheckered} title={t('cadence.goalTitle')}>
+            <StepSection title={t('cadence.goalTitle')}>
                 <label className="flex items-start justify-between gap-3">
                     <span className="flex flex-col">
                         <span className="font-medium text-neutral-700">
@@ -1620,7 +1431,7 @@ function CreateEnginePage() {
                     />
                 </label>
                 <div className="flex flex-col gap-1 border-t border-neutral-200 pt-3 md:w-2/3">
-                    <label className="mb-1 block text-subtitle font-regular">
+                    <label className="mb-1 block text-body font-medium text-neutral-800">
                         {t('cadence.bookingPage')}
                     </label>
                     <Select
@@ -1648,7 +1459,7 @@ function CreateEnginePage() {
                     </p>
                 </div>
                 <div className="flex flex-col gap-1 border-t border-neutral-200 pt-3 md:w-2/3">
-                    <label className="mb-1 block text-subtitle font-regular">
+                    <label className="mb-1 block text-body font-medium text-neutral-800">
                         {t('cadence.interestedList')}
                     </label>
                     <Select
@@ -1715,7 +1526,7 @@ function CreateEnginePage() {
                     )}
                     {handsOverOn && (
                         <div className="mt-2 flex flex-col gap-1 md:w-1/2">
-                            <label className="mb-1 block text-subtitle font-regular">
+                            <label className="mb-1 block text-body font-medium text-neutral-800">
                                 {t('cadence.contactWithin')}
                             </label>
                             <Select value={contactMinutes} onValueChange={setContactMinutes}>
@@ -1757,10 +1568,9 @@ function CreateEnginePage() {
             <Collapsible
                 open={advancedOpen}
                 onOpenChange={setAdvancedOpen}
-                className="rounded-xl border border-neutral-200"
+                className="rounded-xl border border-neutral-200 bg-card"
             >
-                <CollapsibleTrigger className="flex w-full items-center gap-3 p-4 text-left">
-                    <IconTile icon={ShieldCheck} size="sm" tint="bg-neutral-100 text-neutral-600" />
+                <CollapsibleTrigger className="flex w-full items-center gap-3 p-4 text-start md:px-5">
                     <span className="flex min-w-0 flex-1 flex-col">
                         <span className="font-semibold text-neutral-800">
                             <span className="text-subtitle">{t('autonomy.title')}</span>
@@ -1776,7 +1586,7 @@ function CreateEnginePage() {
                         )}
                     />
                 </CollapsibleTrigger>
-                <CollapsibleContent className="border-t border-neutral-100 p-4">
+                <CollapsibleContent className="border-t border-neutral-100 p-4 md:px-5">
                     <div className="grid gap-4 md:grid-cols-2">
                         <div className="flex flex-col gap-1">
                             <MyInput
@@ -1881,7 +1691,10 @@ function CreateEnginePage() {
         ...audienceIds.map((id) => listNames[id] ?? t('audience.picker.unknown')),
     ];
     const reviewStep = (
-        <div className="flex flex-col gap-4">
+        <StepSection
+            title={t('steps.review')}
+            hint={isEdit ? t('stepHints.review') : t('review.draftNote')}
+        >
             <div className="grid gap-6 lg:grid-cols-5">
                 <div className="lg:col-span-3">
                     <KeyValue label={t('review.name')}>
@@ -1899,11 +1712,7 @@ function CreateEnginePage() {
                                     : t('review.dataPointsNone')}
                             </span>
                             {highSelected && consentHigh && (
-                                <Chip
-                                    icon={ShieldCheck}
-                                    label={t('review.consentGiven')}
-                                    className={SENSITIVITY_TINT.HIGH}
-                                />
+                                <ToneBadge label={t('review.consentGiven')} tone="danger" />
                             )}
                         </span>
                     </KeyValue>
@@ -1968,28 +1777,21 @@ function CreateEnginePage() {
                     )}
                 </div>
                 <div className={cn('lg:col-span-2', isEdit && 'hidden')}>
-                    <p className="mb-3 font-semibold uppercase tracking-wide text-neutral-500">
-                        <span className="text-caption">{t('review.whatNext')}</span>
-                    </p>
-                    <ol className="flex flex-col">
-                        {nextSteps.map((s, i) => (
-                            <li key={s.key} className="flex gap-3">
-                                <span className="flex flex-col items-center">
-                                    <IconTile icon={s.icon} size="sm" tint={s.tint} />
-                                    {i < nextSteps.length - 1 && (
-                                        <span className="my-1 w-px flex-1 bg-neutral-200" />
-                                    )}
+                    <h3 className="mb-3 text-body font-semibold text-neutral-900">
+                        {t('review.whatNext')}
+                    </h3>
+                    <ol className="flex flex-col gap-4">
+                        {nextSteps.map((key, i) => (
+                            <li key={key} className="flex gap-3">
+                                <span className="w-4 shrink-0 text-body font-semibold tabular-nums text-neutral-500">
+                                    {i + 1}
                                 </span>
-                                <span className="flex min-w-0 flex-col pb-4">
-                                    <span className="font-semibold text-neutral-800">
-                                        <span className="text-body">
-                                            {t(`review.next.${s.key}.title`)}
-                                        </span>
+                                <span className="min-w-0">
+                                    <span className="block text-body font-semibold text-neutral-900">
+                                        {t(`review.next.${key}.title`)}
                                     </span>
-                                    <span className="text-neutral-500">
-                                        <span className="text-caption">
-                                            {t(`review.next.${s.key}.text`)}
-                                        </span>
+                                    <span className="block text-caption text-neutral-600">
+                                        {t(`review.next.${key}.text`)}
                                     </span>
                                 </span>
                             </li>
@@ -1997,13 +1799,7 @@ function CreateEnginePage() {
                     </ol>
                 </div>
             </div>
-            {!isEdit && (
-                <div className="flex items-start gap-2 rounded-xl border border-info-200 bg-info-50 p-3">
-                    <Info className="mt-0.5 size-4 shrink-0 text-info-600" />
-                    <p className="text-caption text-neutral-600">{t('review.draftNote')}</p>
-                </div>
-            )}
-        </div>
+        </StepSection>
     );
 
     const stepBodyByKey: Record<StepKey, JSX.Element> = {
@@ -2016,110 +1812,97 @@ function CreateEnginePage() {
         review: reviewStep,
     };
     const stepBodies = stepKeys.map((k) => stepBodyByKey[k]);
+    const states = stepStates(stepKeys.length, step);
+    const steps: StepItem[] = stepKeys.map((key, i) => ({
+        key,
+        label: t(`steps.${key}`),
+        state: states[i] ?? 'todo',
+        // When creating, only steps already passed can be opened again, so every step is still
+        // checked on the way. A saved engine has every step filled: any of them can be opened.
+        onSelect: i !== step && (i < step || isEdit) ? () => setStep(i) : undefined,
+    }));
 
     return (
         <LayoutContainer>
             <Helmet>
                 <title>{isEdit ? tEdit('heading') : t('pageTitle')}</title>
             </Helmet>
-            <div className="flex flex-col gap-5 p-1">
-                <div className="flex items-start gap-3">
-                    <IconTile icon={Robot} size="lg" />
-                    <div>
-                        <h1 className="font-semibold text-neutral-900">
-                            <span className="text-h2">
-                                {isEdit
-                                    ? editData?.engine.name || tEdit('heading')
-                                    : t('pageTitle')}
+            <div className="flex flex-col gap-5">
+                <PageHeader
+                    title={isEdit ? editData?.engine.name || tEdit('heading') : t('pageTitle')}
+                    description={isEdit ? tEdit('subtitle') : t('subtitle')}
+                    onBack={() => (dirty ? setConfirmLeave(true) : leave())}
+                />
+                <Steps label={isEdit ? tEdit('heading') : t('pageTitle')} steps={steps} />
+                {stepBodies[step]}
+                <div className="flex flex-wrap items-center gap-2 border-t border-neutral-200 pt-4">
+                    <span className="me-auto flex min-w-0 flex-col">
+                        <span className="text-neutral-500">
+                            <span className="text-caption">
+                                {t('footer.step', {
+                                    n: step + 1,
+                                    total: stepKeys.length,
+                                    label: t(`steps.${stepKeys[step]}`),
+                                })}
                             </span>
-                        </h1>
-                        <p className="text-neutral-500">
-                            <span className="text-body">
-                                {isEdit ? tEdit('subtitle') : t('subtitle')}
+                        </span>
+                        {blockReason(step) && (
+                            <span
+                                role="status"
+                                className="flex items-center gap-1 text-warning-700"
+                            >
+                                <WarningCircle className="size-3.5 shrink-0" />
+                                <span className="text-caption">{blockReason(step)}</span>
                             </span>
-                        </p>
-                    </div>
+                        )}
+                    </span>
+                    <MyButton
+                        buttonType="text"
+                        scale="medium"
+                        onClick={() => (dirty ? setConfirmLeave(true) : leave())}
+                    >
+                        {t('actions.cancel')}
+                    </MyButton>
+                    <MyButton
+                        buttonType="secondary"
+                        scale="medium"
+                        disable={step === 0}
+                        onClick={() => setStep((s) => Math.max(0, s - 1))}
+                    >
+                        {t('actions.back')}
+                    </MyButton>
+                    {step < stepKeys.length - 1 && (
+                        <MyButton
+                            buttonType={isEdit ? 'secondary' : 'primary'}
+                            scale="medium"
+                            disable={!canProceed(step)}
+                            onClick={() => setStep((s) => s + 1)}
+                        >
+                            {t('actions.continue')}
+                        </MyButton>
+                    )}
+                    {/* Editing: save from any step; creating: only from the review. */}
+                    {(isEdit || step === stepKeys.length - 1) && (
+                        <MyButton
+                            buttonType="primary"
+                            scale="medium"
+                            disable={
+                                createEngine.isPending ||
+                                updateEngine.isPending ||
+                                (isEdit && prefilledFor !== editId)
+                            }
+                            onClick={submit}
+                        >
+                            {isEdit
+                                ? updateEngine.isPending
+                                    ? tEdit('saving')
+                                    : tEdit('save')
+                                : createEngine.isPending
+                                  ? t('actions.creating')
+                                  : t('actions.create')}
+                        </MyButton>
+                    )}
                 </div>
-                <Card className="flex flex-col overflow-hidden rounded-xl border-neutral-200 shadow-sm lg:flex-row">
-                    <StepRail
-                        keys={stepKeys}
-                        current={step}
-                        t={t}
-                        onGoTo={setStep}
-                        freeJump={isEdit}
-                    />
-                    <div className="flex min-w-0 flex-1 flex-col">
-                        <div className="flex-1 p-5">{stepBodies[step]}</div>
-                        <div className="flex flex-wrap items-center gap-2 border-t border-neutral-100 bg-neutral-50 px-5 py-3">
-                            <span className="me-auto flex min-w-0 flex-col">
-                                <span className="text-neutral-500">
-                                    <span className="text-caption">
-                                        {t('footer.step', {
-                                            n: step + 1,
-                                            total: stepKeys.length,
-                                            label: t(`steps.${stepKeys[step]}`),
-                                        })}
-                                    </span>
-                                </span>
-                                {blockReason(step) && (
-                                    <span
-                                        role="status"
-                                        className="flex items-center gap-1 text-warning-700"
-                                    >
-                                        <WarningCircle className="size-3.5 shrink-0" />
-                                        <span className="text-caption">{blockReason(step)}</span>
-                                    </span>
-                                )}
-                            </span>
-                            <MyButton
-                                buttonType="text"
-                                scale="medium"
-                                onClick={() => (dirty ? setConfirmLeave(true) : leave())}
-                            >
-                                {t('actions.cancel')}
-                            </MyButton>
-                            <MyButton
-                                buttonType="secondary"
-                                scale="medium"
-                                disable={step === 0}
-                                onClick={() => setStep((s) => Math.max(0, s - 1))}
-                            >
-                                {t('actions.back')}
-                            </MyButton>
-                            {step < stepKeys.length - 1 && (
-                                <MyButton
-                                    buttonType={isEdit ? 'secondary' : 'primary'}
-                                    scale="medium"
-                                    disable={!canProceed(step)}
-                                    onClick={() => setStep((s) => s + 1)}
-                                >
-                                    {t('actions.continue')}
-                                </MyButton>
-                            )}
-                            {/* Editing: save from any step; creating: only from the review. */}
-                            {(isEdit || step === stepKeys.length - 1) && (
-                                <MyButton
-                                    buttonType="primary"
-                                    scale="medium"
-                                    disable={
-                                        createEngine.isPending ||
-                                        updateEngine.isPending ||
-                                        (isEdit && prefilledFor !== editId)
-                                    }
-                                    onClick={submit}
-                                >
-                                    {isEdit
-                                        ? updateEngine.isPending
-                                            ? tEdit('saving')
-                                            : tEdit('save')
-                                        : createEngine.isPending
-                                          ? t('actions.creating')
-                                          : t('actions.create')}
-                                </MyButton>
-                            )}
-                        </div>
-                    </div>
-                </Card>
             </div>
             <AlertDialog open={confirmLeave} onOpenChange={setConfirmLeave}>
                 <AlertDialogContent>
@@ -2134,7 +1917,7 @@ function CreateEnginePage() {
                     <AlertDialogFooter>
                         <AlertDialogCancel>{t('leaveDialog.stay')}</AlertDialogCancel>
                         <AlertDialogAction
-                            className="bg-danger-600 hover:bg-danger-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                             onClick={() => leave()}
                         >
                             {t('leaveDialog.leave')}

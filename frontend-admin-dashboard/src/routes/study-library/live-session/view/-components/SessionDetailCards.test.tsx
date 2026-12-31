@@ -15,7 +15,6 @@ const labels = {
     registered: 'Registered',
     attended: 'Attended',
     rate: 'Attendance Rate',
-    students: 'students',
 };
 
 const renderTiles = (registered: number, attended: number) =>
@@ -106,7 +105,6 @@ describe('LinkedBatchesCard', () => {
     it('offers no toggle when everything already fits', () => {
         renderBatches(2);
 
-        // The card heading is itself a button, so scope this to the overflow one.
         expect(screen.queryByRole('button', { name: /more$/ })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Show less' })).not.toBeInTheDocument();
     });

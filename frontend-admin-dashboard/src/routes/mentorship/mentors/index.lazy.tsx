@@ -7,15 +7,12 @@ import {
     Copy,
     DotsThreeVertical,
     Eye,
-    Info,
-    MagnifyingGlass,
     NotePencil,
     Plus,
     Star,
     Trash,
     UserPlus,
     UsersThree,
-    WarningCircle,
 } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
@@ -80,8 +77,7 @@ import { MentorAvatar } from '../-components/MentorAvatar';
 import { EditMentorDialog } from '../-components/EditMentorDialog';
 import { MentorFeedbackDialog } from '../-components/MentorFeedbackDialog';
 import { MentorshipPageHeader } from '../-components/MentorshipPageHeader';
-import { CapacityChip, CapacityMeter, RatingChip } from '../-components/MentorChips';
-import { MyInput } from '@/components/design-system/input';
+import { CapacityChip, RatingChip } from '../-components/MentorChips';
 import { MultiSelectFilter } from '@/components/shared/leads/multi-select-filter';
 import { QuickViews, type QuickView } from '@/components/shared/crm-enhance';
 import { instituteTerms } from '@/components/shared/crm-enhance/institute-terms';
@@ -92,6 +88,8 @@ import {
     type MentorFilters,
 } from '../-utils/filter-mentors';
 import { ScheduleSessionDialog } from '../-components/ScheduleSessionDialog';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
 
 export const Route = createLazyFileRoute('/mentorship/mentors/')({
     component: MentorsRoute,
@@ -109,7 +107,7 @@ function MentorsPage() {
     const { t } = useTranslation('mentorshipMentorsIndex');
     const { setNavHeading } = useNavHeadingStore();
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('navHeading')}</h1>);
+        setNavHeading(t('navHeading'));
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [setNavHeading]);
 
@@ -302,13 +300,13 @@ function MentorsPage() {
                                 <button
                                     type="button"
                                     onClick={() => openMentor(m)}
-                                    className="truncate text-left text-body font-medium text-neutral-700 hover:text-primary-600 hover:underline"
+                                    className="truncate text-start text-body font-medium text-neutral-900 hover:text-primary-600 hover:underline"
                                     title={t('openMentorProfileTitle')}
                                 >
                                     {m.display_name || m.name || t('mentorFallback')}
                                 </button>
                                 <span className="flex min-w-0 items-center gap-1.5">
-                                    <span className="truncate text-caption text-neutral-400">
+                                    <span className="truncate text-caption text-neutral-600">
                                         {m.title || m.email || ''}
                                     </span>
                                     <RatingChip mentor={m} onClick={() => setFeedbackMentor(m)} />
@@ -325,11 +323,11 @@ function MentorsPage() {
                 cell: ({ row }) => {
                     const tags = row.original.expertise_tags ?? [];
                     if (tags.length === 0) {
-                        return <span className="text-caption text-neutral-300">—</span>;
+                        return <span className="text-neutral-500">—</span>;
                     }
                     return (
                         <span
-                            className="line-clamp-2 text-caption text-neutral-600"
+                            className="line-clamp-2 text-body text-neutral-700"
                             title={tags.join(', ')}
                         >
                             {tags.join(', ')}
@@ -340,7 +338,7 @@ function MentorsPage() {
             {
                 id: 'assigned',
                 header: t('columnAssignedStudents'),
-                size: 130,
+                size: 170,
                 cell: ({ row }) => <CapacityChip mentor={row.original} />,
             },
             {
@@ -352,12 +350,6 @@ function MentorsPage() {
                         {upcomingByMentor[row.original.id] ?? 0}
                     </span>
                 ),
-            },
-            {
-                id: 'capacity',
-                header: t('columnCapacity'),
-                size: 130,
-                cell: ({ row }) => <CapacityMeter mentor={row.original} />,
             },
             {
                 id: 'status',
@@ -372,12 +364,14 @@ function MentorsPage() {
                                     : 'INACTIVE'
                             }
                         >
-                            {(row.original.status || 'ACTIVE').toLowerCase()}
+                            {(row.original.status || 'ACTIVE').toUpperCase() === 'ACTIVE'
+                                ? t('statusOptionActive')
+                                : t('statusOptionInactive')}
                         </StatusChips>
-                        <span className="text-caption text-neutral-400">
+                        <span className="text-caption text-neutral-600">
                             {row.original.is_discoverable ? t('statusListed') : t('statusHidden')}
                             {!row.original.booking_page_slug && (
-                                <span className="text-warning-600">
+                                <span className="text-warning-700">
                                     {' · '}
                                     {t('statusNoBookingPage')}
                                 </span>
@@ -395,17 +389,6 @@ function MentorsPage() {
                     const label = m.display_name || m.name || t('mentorFallbackLower');
                     return (
                         <div className="flex items-center gap-1">
-                            <MyButton
-                                type="button"
-                                buttonType="text"
-                                scale="small"
-                                layoutVariant="icon"
-                                onClick={() => openMentor(m)}
-                                aria-label={t('viewMentorAriaLabel', { name: label })}
-                                title={t('viewMentorTitle')}
-                            >
-                                <Eye size={18} />
-                            </MyButton>
                             <MyButton
                                 type="button"
                                 buttonType="text"
@@ -443,33 +426,26 @@ function MentorsPage() {
                                         layoutVariant="icon"
                                         aria-label={t('moreActionsAriaLabel', { name: label })}
                                     >
-                                        <DotsThreeVertical size={18} weight="bold" />
+                                        <DotsThreeVertical size={18} />
                                     </MyButton>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" className="w-56">
-                                    <DropdownMenuItem
-                                        className="gap-2"
-                                        onClick={() => setEditMentor(m)}
-                                    >
+                                    <DropdownMenuItem onClick={() => openMentor(m)}>
+                                        <Eye size={16} /> {t('viewMentorTitle')}
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => setEditMentor(m)}>
                                         <NotePencil size={16} /> {t('editProfileMenuItem')}
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                        className="gap-2"
-                                        onClick={() => setFeedbackMentor(m)}
-                                    >
+                                    <DropdownMenuItem onClick={() => setFeedbackMentor(m)}>
                                         <Star size={16} /> {t('sessionFeedbackMenuItem')}
                                     </DropdownMenuItem>
                                     <DropdownMenuSeparator />
                                     {m.booking_page_slug ? (
                                         <>
-                                            <DropdownMenuItem
-                                                className="gap-2"
-                                                onClick={() => copyBookingLink(m)}
-                                            >
+                                            <DropdownMenuItem onClick={() => copyBookingLink(m)}>
                                                 <Copy size={16} /> {t('copyBookingLinkMenuItem')}
                                             </DropdownMenuItem>
                                             <DropdownMenuItem
-                                                className="gap-2"
                                                 onClick={() =>
                                                     window.open(
                                                         bookingUrl(m),
@@ -484,7 +460,6 @@ function MentorsPage() {
                                         </>
                                     ) : (
                                         <DropdownMenuItem
-                                            className="gap-2"
                                             disabled={bookingId === m.id}
                                             onClick={() => enableBooking(m)}
                                         >
@@ -493,7 +468,7 @@ function MentorsPage() {
                                     )}
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem
-                                        className="gap-2 text-danger-600 focus:text-danger-600"
+                                        className="text-danger-600 focus:text-danger-600"
                                         onClick={() => setConfirmRemove(m)}
                                     >
                                         <Trash size={16} /> {t('removeMentorMenuItem')}
@@ -512,19 +487,17 @@ function MentorsPage() {
     );
 
     return (
-        <div className="flex flex-col gap-6 p-6">
-            <MentorshipPageHeader
-                title={t('pageTitle')}
-                subtitle={t('pageSubtitle')}
-                icon={UsersThree}
-            >
+        <div className="flex flex-col gap-5">
+            <MentorshipPageHeader title={t('pageTitle')} subtitle={t('pageSubtitle')}>
                 <MyButton
                     type="button"
                     buttonType="secondary"
                     scale="medium"
                     onClick={() => setBulkOpen(true)}
                     disable={mentors.length === 0}
-                    title={mentors.length === 0 ? t('bulkAssignDisabledTitle') : t('bulkAssignTitle')}
+                    title={
+                        mentors.length === 0 ? t('bulkAssignDisabledTitle') : t('bulkAssignTitle')
+                    }
                 >
                     <UsersThree size={18} /> {t('bulkAssignButton')}
                 </MyButton>
@@ -555,26 +528,18 @@ function MentorsPage() {
                 </MyButton>
             </MentorshipPageHeader>
 
-            {!isLoading && !isError && mentors.length > 0 && <QuickViews views={quickViews} />}
+            {!isLoading && !isError && mentors.length > 0 && <QuickViews look="tabs" views={quickViews} />}
 
-            <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-                <div className="flex flex-wrap items-center gap-3">
-                    <div className="relative w-full sm:w-80">
-                        <MagnifyingGlass
-                            size={16}
-                            className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-neutral-400"
-                        />
-                        <MyInput
-                            input={search}
-                            onChangeFunction={(e: React.ChangeEvent<HTMLInputElement>) => {
-                                setFilter('search', e.target.value);
-                                setPage(0);
-                            }}
-                            inputType="text"
-                            inputPlaceholder={t('searchPlaceholder')}
-                            className="pl-9 sm:w-full"
-                        />
-                    </div>
+            <div className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                    <SearchField
+                        value={search}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                            setFilter('search', e.target.value);
+                            setPage(0);
+                        }}
+                        placeholder={t('searchPlaceholder')}
+                    />
                     <MultiSelectFilter
                         label={t('statusFilterLabel')}
                         options={statusOptions}
@@ -604,7 +569,7 @@ function MentorsPage() {
                     />
                 </div>
                 {searching && (
-                    <span className="text-caption text-neutral-500">
+                    <span className="text-body text-neutral-600">
                         {t('filterMatchCount', {
                             visible: visibleMentors.length,
                             count: mentors.length,
@@ -612,7 +577,7 @@ function MentorsPage() {
                         {' · '}
                         <button
                             type="button"
-                            className="font-medium text-primary-500 hover:text-primary-600"
+                            className="font-medium text-primary-600 hover:underline"
                             onClick={() => setFilters(DEFAULT_MENTOR_FILTERS)}
                         >
                             {t('clearFiltersButton')}
@@ -621,54 +586,39 @@ function MentorsPage() {
                 )}
 
                 {isLoading || mentorsPage.isLoading ? (
-                    <div className="flex flex-col gap-3">
-                        {[1, 2, 3].map((i) => (
-                            <div
-                                key={i}
-                                className="flex items-center justify-between gap-4 rounded-lg border border-neutral-200 bg-white p-4"
-                            >
-                                <div className="flex items-center gap-3">
-                                    <Skeleton className="size-10 rounded-full" />
-                                    <div className="flex flex-col gap-1.5">
-                                        <Skeleton className="h-3.5 w-32" />
-                                        <Skeleton className="h-3 w-20" />
-                                    </div>
+                    <div className="divide-y divide-neutral-100 rounded-xl border border-neutral-200">
+                        {[1, 2, 3, 4].map((i) => (
+                            <div key={i} className="flex items-center gap-3 px-4 py-3">
+                                <Skeleton className="size-9 rounded-full" />
+                                <div className="flex flex-1 flex-col gap-1.5">
+                                    <Skeleton className="h-3.5 w-40" />
+                                    <Skeleton className="h-3 w-24" />
                                 </div>
-                                <Skeleton className="h-8 w-24" />
+                                <Skeleton className="h-3.5 w-24" />
                             </div>
                         ))}
                     </div>
                 ) : isError || mentorsPage.isError ? (
-                    <div className="flex flex-col items-start gap-3 rounded-lg border border-danger-100 bg-danger-50 p-4">
-                        <div className="flex items-center gap-2">
-                            <WarningCircle size={18} weight="fill" className="text-danger-600" />
-                            <p className="text-body text-danger-600">{t('errorLoadMentors')}</p>
-                        </div>
-                        <MyButton
-                            type="button"
-                            buttonType="secondary"
-                            scale="small"
-                            onClick={() => {
-                                refetch();
-                                mentorsPage.refetch();
-                            }}
-                        >
-                            {t('retryButton')}
-                        </MyButton>
-                    </div>
+                    <ErrorState
+                        title={t('errorLoadMentors')}
+                        onRetry={() => {
+                            refetch();
+                            mentorsPage.refetch();
+                        }}
+                    />
                 ) : pagedMentors.length === 0 && mentors.length === 0 ? (
-                    <EmptyMentors t={t} onAdd={() => setAddOpen(true)} />
+                    <EmptyState
+                        title={t('emptyMentorsHeading')}
+                        description={t('emptyMentorsSubheading')}
+                    />
                 ) : visibleMentors.length === 0 ? (
-                    <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-200 p-10 text-center">
-                        <MagnifyingGlass size={32} className="text-neutral-300" />
-                        <p className="text-body font-medium text-neutral-700">
-                            {t('noMentorsMatchSearch', { search: search.trim() })}
-                        </p>
-                        <p className="text-caption text-neutral-500">{t('noMentorsMatchHint')}</p>
-                    </div>
+                    <EmptyState
+                        title={t('noMentorsMatchSearch', { search: search.trim() })}
+                        description={t('noMentorsMatchHint')}
+                    />
                 ) : (
                     <div className="flex flex-col gap-3">
-                        <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
+                        <div>
                             <MyTable<MentorDTO>
                                 data={{
                                     content: visibleMentors,
@@ -686,7 +636,7 @@ function MentorsPage() {
                             />
                         </div>
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                            <span className="text-caption text-neutral-500">
+                            <span className="text-caption text-neutral-600">
                                 {t('resultsSummary', {
                                     start: rangeStart,
                                     end: rangeEnd,
@@ -705,10 +655,11 @@ function MentorsPage() {
                 )}
             </div>
 
-            <p className="flex items-start gap-2 rounded-lg border border-info-100 bg-info-50 px-3 py-2 text-caption text-neutral-600">
-                <Info size={16} className="mt-0.5 shrink-0 text-info-600" />
-                {t('listNote', { learners: instituteTerms().learners.toLowerCase() })}
-            </p>
+            {mentors.length > 0 && (
+                <p className="text-caption text-neutral-600">
+                    {t('listNote', { learners: instituteTerms().learners.toLowerCase() })}
+                </p>
+            )}
 
             {instituteId && (
                 <AddMentorDialog
@@ -792,7 +743,7 @@ function MentorsPage() {
                     <AlertDialogFooter>
                         <AlertDialogCancel>{t('cancelButton')}</AlertDialogCancel>
                         <AlertDialogAction
-                            className="bg-danger-500 hover:bg-danger-600"
+                            className="bg-danger-500 text-white hover:bg-danger-600"
                             onClick={() => {
                                 if (confirmRemove) void remove(confirmRemove);
                                 setConfirmRemove(null);
@@ -803,21 +754,6 @@ function MentorsPage() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </div>
-    );
-}
-
-function EmptyMentors({ t, onAdd }: { t: TFunction; onAdd: () => void }) {
-    return (
-        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-neutral-200 p-10 text-center">
-            <UsersThree size={40} className="text-neutral-300" />
-            <div className="flex flex-col gap-1">
-                <p className="text-body font-medium text-neutral-700">{t('emptyMentorsHeading')}</p>
-                <p className="text-caption text-neutral-500">{t('emptyMentorsSubheading')}</p>
-            </div>
-            <MyButton type="button" buttonType="primary" scale="medium" onClick={onAdd}>
-                <Plus size={18} /> {t('addFirstMentorButton')}
-            </MyButton>
         </div>
     );
 }

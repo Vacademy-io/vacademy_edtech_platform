@@ -31,6 +31,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useSubmissionsBulkActionsDialogStoreAttempted } from '../bulk-actions-zustand-store/useSubmissionsBulkActionsDialogStoreAttempted';
 import { toast } from 'sonner';
+import { actionName } from '@/lib/action-names';
 
 interface ProvideDialogDialogProps {
     trigger: ReactNode;
@@ -159,21 +160,13 @@ export const ProvideRevaluateQuestionWiseDialogContent = () => {
         <>
             <Tabs value={selectedSection} onValueChange={setSelectedSection} className="px-8">
                 <div className="sticky top-0 flex items-center justify-between">
-                    <TabsList className="mb-2 mt-6 inline-flex h-auto justify-start gap-4 rounded-none border-b !bg-transparent p-0">
+                    <TabsList variant="line" className="mb-2 mt-6">
                         {sectionsInfo?.map((section) => (
                             <TabsTrigger
                                 key={section.id}
                                 value={section.id}
-                                className={`flex gap-1.5 rounded-none px-12 py-2 !shadow-none ${
-                                    selectedSection === section.id
-                                        ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                        : 'border-none bg-transparent'
-                                }`}
                             >
                                 <span
-                                    className={
-                                        selectedSection === section.id ? 'text-primary-500' : ''
-                                    }
                                 >
                                     {section.name}
                                 </span>
@@ -191,7 +184,7 @@ export const ProvideRevaluateQuestionWiseDialogContent = () => {
                                 <TableHead>{t('table.questionNo')}</TableHead>
                                 <TableHead>{t('table.question')}</TableHead>
                                 <TableHead>
-                                    <Checkbox
+                                    <Checkbox aria-label={actionName('selectAll')}
                                         checked={
                                             selectedQuestions[selectedSection!]?.length ===
                                                 selectedSectionData.length &&
@@ -219,7 +212,7 @@ export const ProvideRevaluateQuestionWiseDialogContent = () => {
                                         }}
                                     />
                                     <TableCell>
-                                        <Checkbox
+                                        <Checkbox aria-label={actionName('selectRow')}
                                             checked={
                                                 selectedQuestions[selectedSection!]?.includes(
                                                     question.assessment_question_preview_dto

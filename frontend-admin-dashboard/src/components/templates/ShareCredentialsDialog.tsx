@@ -72,7 +72,7 @@ export const ShareCredentialsDialog = ({
             // send can legitimately deliver nothing (no template bound, no email on file).
             // Reporting a blanket success would hide both.
             if (result.sent > 0 && result.failed === 0) {
-                toast.success('Credentials shared successfully');
+                toast.success('Credentials shared');
                 onOpenChange(false);
             } else if (result.sent > 0) {
                 toast.warning(`Sent to ${result.sent}. ${result.failed} could not be sent.`);

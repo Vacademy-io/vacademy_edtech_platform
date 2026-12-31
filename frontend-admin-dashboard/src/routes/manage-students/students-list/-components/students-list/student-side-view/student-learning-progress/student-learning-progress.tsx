@@ -14,14 +14,7 @@ import calculateLearningPercentage from '@/routes/manage-students/students-list/
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { useForm, FormProvider } from 'react-hook-form';
-import {
-    GraduationCap,
-    Stack,
-    CaretDown,
-    CaretRight,
-    VideoCamera,
-    FileText,
-} from '@phosphor-icons/react';
+import { CaretDown, CaretRight, VideoCamera, FileText } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import {
     ProfileSectionCard,
@@ -149,7 +142,7 @@ export const StudentLearningProgress = ({ isSubmissionTab }: { isSubmissionTab?:
     };
 
     if (selectedStudent == null)
-        return <ProfileEmpty icon={GraduationCap} title={t('emptyState.learnerUnavailable')} />;
+        return <ProfileEmpty title={t('emptyState.learnerUnavailable')} />;
 
     // Picker stays visible across loading/error/empty so admin can still switch batches.
     const picker = !isSubmissionTab && (
@@ -189,7 +182,6 @@ export const StudentLearningProgress = ({ isSubmissionTab }: { isSubmissionTab?:
             <div className="flex flex-col gap-3">
                 {picker}
                 <ProfileEmpty
-                    icon={Stack}
                     title={t('emptyState.noCourseContent')}
                     hint={t('emptyState.noCourseContentHint')}
                 />
@@ -197,13 +189,6 @@ export const StudentLearningProgress = ({ isSubmissionTab }: { isSubmissionTab?:
         );
 
     // ── Hero derived values ──────────────────────────────────────────────────
-    const heroTone =
-        percentageCompleted >= 75
-            ? 'success'
-            : percentageCompleted >= 40
-              ? 'primary'
-              : 'warning';
-
     // Count subjects where per-subject completion is below 25%
     const behindCount = subjectsWithChapters.filter(
         (s) => calcSubjectPercentage(s) < 25
@@ -232,8 +217,6 @@ export const StudentLearningProgress = ({ isSubmissionTab }: { isSubmissionTab?:
                             ? `${batch.session.session_name} · ${batch.level.level_name}`
                             : undefined
                     }
-                    icon={GraduationCap}
-                    tone={heroTone}
                 >
                     <div className="flex items-center gap-4">
                         <ProfileRing value={percentageCompleted} />
@@ -253,7 +236,6 @@ export const StudentLearningProgress = ({ isSubmissionTab }: { isSubmissionTab?:
                 {/* ── Course content — Subject dropdown selects which subject's
                        modules to show; modules are an accordion stack. ─────── */}
                 <ProfileSectionCard
-                    icon={Stack}
                     heading={t('courseContent.heading')}
                     action={
                         subjectsWithChapters.length > 1 ? (
@@ -318,12 +300,10 @@ export const StudentLearningProgress = ({ isSubmissionTab }: { isSubmissionTab?:
                                                 {isOpen ? (
                                                     <CaretDown
                                                         className="size-4"
-                                                        weight="bold"
                                                     />
                                                 ) : (
                                                     <CaretRight
                                                         className="size-4"
-                                                        weight="bold"
                                                     />
                                                 )}
                                             </span>
@@ -409,7 +389,6 @@ export const StudentLearningProgress = ({ isSubmissionTab }: { isSubmissionTab?:
                                                                     >
                                                                         <TypeIcon
                                                                             className="size-4"
-                                                                            weight="duotone"
                                                                         />
                                                                     </span>
                                                                     <span className="min-w-0 flex-1 truncate text-body text-card-foreground">

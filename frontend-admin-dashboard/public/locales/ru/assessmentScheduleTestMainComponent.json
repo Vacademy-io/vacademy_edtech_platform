@@ -8,16 +8,20 @@
     },
     "tabs": {
         "liveTests": {
-            "emptyMessage": "Сейчас нет идущих тестов."
+            "emptyMessage": "Сейчас тесты не проводятся",
+            "see": "Показать идущие тесты ({{total, number}})"
         },
         "upcomingTests": {
-            "emptyMessage": "Нет запланированных предстоящих тестов."
+            "emptyMessage": "Предстоящих тестов нет",
+            "see": "Показать предстоящие тесты ({{total, number}})"
         },
         "previousTests": {
-            "emptyMessage": "Нет прошедших тестов."
+            "emptyMessage": "Завершённых тестов пока нет",
+            "see": "Показать прошедшие тесты ({{total, number}})"
         },
         "draftTests": {
-            "emptyMessage": "Нет черновиков тестов."
+            "emptyMessage": "Черновиков нет",
+            "see": "Показать черновики ({{total, number}})"
         }
     },
     "filters": {

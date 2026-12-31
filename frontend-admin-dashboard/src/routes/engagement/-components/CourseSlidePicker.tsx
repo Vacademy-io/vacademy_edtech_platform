@@ -50,6 +50,7 @@ import { useInstituteDetailsStore } from '@/stores/students/students-list/useIns
 import { useStudyLibraryQuery } from '@/routes/study-library/courses/-services/getStudyLibraryDetails';
 import { handleFetchModulesWithChapters } from '@/routes/study-library/courses/-services/getModulesWithChapters';
 import { handleFetchSlides } from '@/routes/study-library/courses/-services/getAllSlides';
+import { EmptyState as EmptyStateBase } from '@/components/design-system/empty-state';
 
 /** What the composer stores (as the task's payloadJson) when a slide is chosen. */
 export interface PickedSlide {
@@ -489,16 +490,15 @@ export function CourseSlidePicker({
                                                     'bg-primary-50 data-[selected=true]:bg-primary-50'
                                             )}
                                         >
-                                            <span
+                                            <KindIcon
                                                 className={cn(
-                                                    'flex size-8 shrink-0 items-center justify-center rounded-md',
+                                                    'size-5 shrink-0',
                                                     isChosen
-                                                        ? 'bg-primary-100 text-primary-600'
-                                                        : 'bg-neutral-100 text-neutral-600'
+                                                        ? 'text-primary-600'
+                                                        : 'text-neutral-500'
                                                 )}
-                                            >
-                                                <KindIcon aria-hidden />
-                                            </span>
+                                                aria-hidden
+                                            />
                                             <span className="flex min-w-0 flex-1 flex-col">
                                                 <span className="line-clamp-2 break-words text-body text-neutral-900">
                                                     {title}
@@ -633,10 +633,5 @@ export function CourseSlidePicker({
 }
 
 function EmptyState({ text }: { text: string }) {
-    return (
-        <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-200 px-4 py-8 text-center">
-            <GraduationCap size={28} className="text-neutral-400" aria-hidden />
-            <p className="max-w-xs text-body text-neutral-600">{text}</p>
-        </div>
-    );
+    return <EmptyStateBase compact title={text} />;
 }

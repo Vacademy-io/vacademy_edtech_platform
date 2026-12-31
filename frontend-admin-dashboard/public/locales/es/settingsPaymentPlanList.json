@@ -12,7 +12,10 @@
     "actions": {
         "viewDetails": "Ver detalles",
         "hide": "Ocultar",
-        "makeDefault": "Hacer predeterminada"
+        "makeDefault": "Hacer predeterminada",
+        "edit": "Editar",
+        "preview": "Vista previa",
+        "delete": "Eliminar"
     },
     "currency": "Moneda: {{currency}}",
     "priceDetails": {
@@ -29,8 +32,7 @@
         "total": "Total: ₹{{total}}",
         "batchLinked_one": "{{count}} lote vinculado",
         "batchLinked_many": "{{count}} lotes vinculados",
-        "batchLinked_other": "{{count}} lotes vinculados",
-        "clickViewDetails": "Haz clic en \"Ver detalles\" para ver el desglose de tarifas"
+        "batchLinked_other": "{{count}} lotes vinculados"
     },
     "cpo": {
         "feeTypesTitle": "Tipos de tarifa",
@@ -45,5 +47,12 @@
         "columnAmount": "Monto",
         "totalLabel": "Total",
         "oneTimePayment": "Pago único de ₹{{amount}}"
+    },
+    "types": {
+        "FREE": "Gratis",
+        "ONE_TIME": "Pago único",
+        "SUBSCRIPTION": "Suscripción",
+        "DONATION": "Donación",
+        "CPO": "Plan de cuotas"
     }
 }

@@ -1,4 +1,3 @@
-import { ClipboardText } from '@phosphor-icons/react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
@@ -65,13 +64,7 @@ export const StudentEnquiry = ({ enquiryId, userId }: StudentEnquiryProps) => {
     }
 
     if (!id) {
-        return (
-            <ProfileEmpty
-                icon={ClipboardText}
-                title={t('noEnquiryFound.title')}
-                hint={t('noEnquiryFound.hint')}
-            />
-        );
+        return <ProfileEmpty title={t('noEnquiryFound.title')} hint={t('noEnquiryFound.hint')} />;
     }
 
     return <EnquiryDetails enquiryId={id} />;

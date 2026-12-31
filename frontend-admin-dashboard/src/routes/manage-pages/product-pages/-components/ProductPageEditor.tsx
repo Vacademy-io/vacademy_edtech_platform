@@ -1,7 +1,7 @@
 import { useParams, useNavigate } from '@tanstack/react-router';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Save, AlertCircle, Copy, Check, Link, Activity, Link2 } from 'lucide-react';
+import { ArrowLeft, Save, Copy, Check, Link, Activity, Link2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { BASE_URL_LEARNER_DASHBOARD } from '@/constants/urls';
@@ -21,6 +21,7 @@ import { StorePageNotice } from './StorePageNotice';
 import { distinctInviteCount } from '../-utils/store-page';
 import { getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 const TABS = [
     { id: 'design', label: 'Page Design' },
@@ -77,7 +78,7 @@ export const ProductPageEditor = () => {
     const handleSave = () => {
         save(undefined, {
             onSuccess: () =>
-                toast({ title: 'Saved', description: 'Product page saved successfully' }),
+                toast({ title: 'Saved', description: 'Product page saved' }),
             onError: () =>
                 toast({ title: 'Error', description: 'Failed to save', variant: 'destructive' }),
         });
@@ -126,17 +127,18 @@ export const ProductPageEditor = () => {
 
     if (!page && !isLoading) {
         return (
-            <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4">
-                <AlertCircle className="size-10 text-neutral-400" />
-                <p className="text-neutral-500">Product page not found.</p>
-                <MyButton
-                    buttonType="secondary"
-                    scale="medium"
-                    onClick={() => navigate({ to: '/manage-pages/product-pages' })}
-                >
-                    Back to list
-                </MyButton>
-            </div>
+            <EmptyState
+                tone="warning"
+                title="Product page not found."
+                action={<MyButton
+                        buttonType="secondary"
+                        scale="medium"
+                        onClick={() => navigate({ to: '/manage-pages/product-pages' })}
+                    >
+                        Back to list
+                    </MyButton>}
+                className="min-h-[60vh]"
+            />
         );
     }
 
@@ -188,7 +190,7 @@ export const ProductPageEditor = () => {
                 {page?.code && (
                     <button
                         onClick={() => setUtmOpen(true)}
-                        className="flex items-center gap-1.5 rounded-md border border-neutral-200 bg-neutral-50 px-2.5 py-1 text-[11px] text-neutral-500 transition-colors hover:bg-violet-50 hover:border-violet-300 hover:text-violet-600"
+                        className="flex items-center gap-1.5 rounded-md border border-neutral-200 bg-neutral-50 px-2.5 py-1 text-[11px] text-neutral-500 transition-colors hover:bg-primary-50 hover:border-primary-300 hover:text-primary-700"
                         title="Generate UTM tracking link"
                     >
                         <Link2 className="size-3" />
@@ -210,7 +212,7 @@ export const ProductPageEditor = () => {
                 <select
                     value={status}
                     onChange={(e) => updateStatus(e.target.value as 'DRAFT' | 'ACTIVE')}
-                    className="rounded-md border border-neutral-200 bg-white px-2 py-1 text-xs text-neutral-600 shadow-sm focus:border-primary-400 focus:outline-none focus:ring-1 focus:ring-primary-300"
+                    className="rounded-md border border-neutral-200 bg-white px-2 py-1 text-xs text-neutral-600 focus:border-primary-400 focus:outline-none focus:ring-1 focus:ring-primary-300"
                 >
                     <option value="DRAFT">Draft</option>
                     <option value="ACTIVE">Active</option>
@@ -264,7 +266,7 @@ export const ProductPageEditor = () => {
                     {activeTab === 'courses' && (
                         <div className="mx-auto max-w-3xl">
                             <div className="mb-4">
-                                <h2 className="text-sm font-semibold text-neutral-800">
+                                <h2 className="text-body font-semibold text-neutral-900">
                                     {getTerminologyPlural(ContentTerms.Course, SystemTerms.Course)}
                                 </h2>
                                 <p className="mt-0.5 text-xs text-neutral-500">
@@ -357,10 +359,9 @@ export const ProductPageEditor = () => {
             <DialogContent className="w-[90vw] max-w-lg">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <Link2 className="size-4 text-violet-500" />
                         UTM Link Generator
                     </DialogTitle>
-                    <p className="text-xs text-neutral-400 mt-0.5">Build a trackable link for this product page.</p>
+                    <p className="text-xs text-neutral-500 mt-0.5">Build a trackable link for this product page.</p>
                 </DialogHeader>
 
                 <div className="space-y-3">
@@ -372,8 +373,8 @@ export const ProductPageEditor = () => {
                         { key: 'content',  label: 'Content',  placeholder: 'banner_v1 (optional)',          required: false },
                     ] as const).map(({ key, label, placeholder, required }) => (
                         <div key={key} className="grid grid-cols-[80px_1fr] items-center gap-3">
-                            <Label className="text-xs font-medium text-neutral-600 text-right">
-                                {label}{required && <span className="ml-0.5 text-danger-500">*</span>}
+                            <Label className="text-end text-caption text-neutral-600">
+                                {label}{required && <span className="ms-0.5 text-danger-600">*</span>}
                             </Label>
                             <Input
                                 placeholder={placeholder}
@@ -387,9 +388,9 @@ export const ProductPageEditor = () => {
 
                 {/* Generated URL preview */}
                 <div className="mt-1 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
-                    <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">Generated URL</p>
+                    <p className="mb-1.5 text-caption font-medium text-neutral-600">Link</p>
                     <p className="break-all font-mono text-[11px] text-neutral-600 leading-relaxed">
-                        {utmLink || <span className="text-neutral-300">Fill in the fields above…</span>}
+                        {utmLink || <span className="text-neutral-500">Fill in the fields above…</span>}
                     </p>
                 </div>
 
@@ -402,8 +403,8 @@ export const ProductPageEditor = () => {
                     }}
                     className={`flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                         utmLinkCopied
-                            ? 'bg-success-500 text-white'
-                            : 'bg-violet-600 text-white hover:bg-violet-700'
+                            ? 'bg-neutral-100 text-neutral-900'
+                            : 'bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover'
                     }`}
                 >
                     {utmLinkCopied ? <><Check className="size-4" /> Copied!</> : <><Copy className="size-4" /> Copy UTM Link</>}
@@ -416,10 +417,9 @@ export const ProductPageEditor = () => {
             <DialogContent className="w-[90vw] max-w-5xl">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <Activity className="size-4 text-emerald-500" />
                         GTM Tracking Events
                     </DialogTitle>
-                    <p className="text-xs text-neutral-400 mt-1">
+                    <p className="text-xs text-neutral-500 mt-1">
                         These events are pushed to <code className="rounded bg-neutral-100 px-1">window.dataLayer</code> automatically.
                         GTM container ID is configured in <strong>Settings → GTM Settings</strong>.
                     </p>
@@ -441,7 +441,7 @@ export const ProductPageEditor = () => {
                                 <code className="block rounded bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-medium text-emerald-700 w-fit">
                                     {event}
                                 </code>
-                                <p className="mt-1.5 font-mono text-[10px] text-neutral-400">{params}</p>
+                                <p className="mt-1.5 font-mono text-[10px] text-neutral-500">{params}</p>
                             </div>
                             <span className="shrink-0 text-xs text-neutral-500">{trigger}</span>
                         </div>

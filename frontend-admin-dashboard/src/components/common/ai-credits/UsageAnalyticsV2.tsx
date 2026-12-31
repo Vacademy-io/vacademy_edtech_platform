@@ -6,7 +6,6 @@
  */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChartBar } from '@phosphor-icons/react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import {
@@ -17,6 +16,9 @@ import {
     type UsageSummaryRow,
 } from '@/services/ai-credits/usage-v2';
 import { lastIstDays } from './usageV2Format';
+import { Segmented } from '@/components/design-system/segmented';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { formatDate } from '@/lib/formatters';
 
 const DAY_CHIPS = [7, 14, 30];
 const TOP_USERS = 10;
@@ -28,10 +30,8 @@ interface UsageAnalyticsV2Props {
 
 function CardShell({ title, children }: { title: string; children: React.ReactNode }) {
     return (
-        <div className="rounded-xl border bg-white p-3">
-            <h4 className="mb-2 text-2xs font-semibold uppercase tracking-wider text-neutral-500">
-                {title}
-            </h4>
+        <div className="rounded-xl border border-neutral-200 bg-card p-4">
+            <h4 className="mb-2 text-body font-semibold text-neutral-900">{title}</h4>
             {children}
         </div>
     );
@@ -78,12 +78,12 @@ function ShareBars({
                         </div>
                         <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-neutral-100">
                             <div
-                                className="h-full rounded-full bg-gradient-to-r from-purple-400 to-purple-600 transition-all duration-500"
+                                className="h-full rounded-full bg-primary-500 transition-all duration-500"
                                 // Dynamic data-driven width; no token can express it.
                                 style={{ width: `${share}%` }}
                             />
                         </div>
-                        <div className="mt-0.5 flex justify-between text-2xs text-neutral-400">
+                        <div className="mt-0.5 flex justify-between text-2xs text-neutral-500">
                             <span>{t('analytics.events', { count: row.events })}</span>
                             <span>{fmt.format(share)}%</span>
                         </div>
@@ -122,7 +122,7 @@ function SummaryCard({
             ) : isError ? (
                 <p className="text-xs text-danger-600">{t('analytics.error')}</p>
             ) : !data || data.rows.length === 0 ? (
-                <p className="text-xs text-neutral-400">{t('analytics.empty')}</p>
+                <p className="text-xs text-neutral-500">{t('analytics.empty')}</p>
             ) : (
                 <ShareBars rows={data.rows} labelFor={labelFor} limit={limit} fmt={fmt} />
             )}
@@ -162,10 +162,10 @@ function DailyTrendCard({
                 <div className="flex h-12 items-end gap-0.5">
                     {series.map((day) => {
                         const h = Math.max((day.credits / max) * 100, 4);
-                        const dateLabel = new Date(`${day.date}T00:00:00Z`).toLocaleDateString(
-                            locale,
-                            { month: 'short', day: 'numeric', timeZone: 'UTC' }
-                        );
+                        const dateLabel = formatDate(`${day.date}T00:00:00Z`, {
+                            timeZone: 'UTC',
+                            year: undefined,
+                        });
                         const tip = t('analytics.dayTooltip', {
                             date: dateLabel,
                             credits: fmt.format(day.credits),
@@ -181,7 +181,7 @@ function DailyTrendCard({
                                     className={cn(
                                         'w-full rounded-t transition-all',
                                         day.credits > 0
-                                            ? 'bg-gradient-to-t from-purple-400 to-purple-300 group-hover:from-purple-500 group-hover:to-purple-400'
+                                            ? 'bg-primary-300 group-hover:bg-primary-500'
                                             : 'bg-neutral-100'
                                     )}
                                     // Dynamic data-driven height; no token can express it.
@@ -216,40 +216,21 @@ export function UsageAnalyticsV2({ instituteId, isAdmin }: UsageAnalyticsV2Props
         <div className="space-y-3">
             {/* Period + metric */}
             <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                    {DAY_CHIPS.map((d) => (
-                        <button
-                            key={d}
-                            type="button"
-                            onClick={() => setDays(d)}
-                            className={cn(
-                                'rounded-full px-2.5 py-1 text-2xs font-medium transition-all',
-                                days === d
-                                    ? 'bg-purple-600 text-white shadow-sm'
-                                    : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
-                            )}
-                        >
-                            {d}d
-                        </button>
-                    ))}
-                </div>
-                <div className="flex items-center rounded-full bg-neutral-100 p-0.5">
-                    {(['charged', 'list'] as UsageMetric[]).map((m) => (
-                        <button
-                            key={m}
-                            type="button"
-                            onClick={() => setMetric(m)}
-                            className={cn(
-                                'rounded-full px-2 py-0.5 text-2xs font-medium transition-all',
-                                metric === m
-                                    ? 'bg-white text-purple-700 shadow-sm'
-                                    : 'text-neutral-500 hover:text-neutral-700'
-                            )}
-                        >
-                            {m === 'charged' ? t('analytics.charged') : t('analytics.list')}
-                        </button>
-                    ))}
-                </div>
+                <Segmented
+                    size="small"
+                    value={days}
+                    onChange={setDays}
+                    options={DAY_CHIPS.map((d) => ({ value: d, label: `${d}d` }))}
+                />
+                <Segmented
+                    size="small"
+                    value={metric}
+                    onChange={setMetric}
+                    options={(['charged', 'list'] as UsageMetric[]).map((m) => ({
+                        value: m,
+                        label: m === 'charged' ? t('analytics.charged') : t('analytics.list'),
+                    }))}
+                />
             </div>
 
             {totals && (
@@ -262,10 +243,7 @@ export function UsageAnalyticsV2({ instituteId, isAdmin }: UsageAnalyticsV2Props
             )}
 
             {totals && totals.rows.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-8 text-center text-xs text-neutral-400">
-                    <ChartBar className="mb-2 size-8 text-neutral-300" />
-                    {t('analytics.empty')}
-                </div>
+                <EmptyState compact title={t('analytics.empty')} />
             ) : (
                 <>
                     <SummaryCard

@@ -162,6 +162,7 @@ import { getNotificationSettings } from '@/services/notification-settings';
 import { useOfflineAccessEnabled } from '@/routes/settings/-hooks/use-offline-access-enabled';
 import { useCourseKnowledgeStatus } from '@/services/course-knowledge-settings';
 import { applyOpenOverrides, readOpenOverrides, writeOpenOverrides } from './outline-open-state';
+import { actionName } from '@/lib/action-names';
 
 // Map between DisplaySettings ids and UI tab values
 const mapDisplayIdToUiValue = (id: CourseDetailsTabId): string => {
@@ -1868,7 +1869,7 @@ export const CourseStructureDetails = ({
                 <div className="sticky top-0 z-10 mb-3 border-b border-gray-200 bg-white px-6 py-3">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-1">
-                            <h3 className="text-sm font-medium text-gray-700">
+                            <h3 className="text-body font-semibold text-neutral-900">
                                 {t('courseStructureHeading')}
                             </h3>
                             <CopyContentLineageBadge packageSessionId={batchPackageSessionId} />
@@ -2002,19 +2003,16 @@ export const CourseStructureDetails = ({
                                                             {isSubjectOpen ? (
                                                                 <CaretDown
                                                                     size={18}
-                                                                    weight="bold"
                                                                     className="shrink-0 text-gray-500"
                                                                 />
                                                             ) : (
                                                                 <CaretRight
                                                                     size={18}
-                                                                    weight="bold"
                                                                     className="shrink-0 text-gray-500"
                                                                 />
                                                             )}
                                                             <Folder
                                                                 size={20}
-                                                                weight="duotone"
                                                                 className="shrink-0 text-primary-500"
                                                             />
                                                             {roleDisplay?.coursePage
@@ -2039,7 +2037,7 @@ export const CourseStructureDetails = ({
                                                                     <DotsSixVertical size={14} />
                                                                 </SortableDragHandle>
                                                                 {canEditAllowed && (
-                                                                <MyButton
+                                                                <MyButton title={actionName('edit')}
                                                                     buttonType="secondary"
                                                                     layoutVariant="icon"
                                                                     scale="small"
@@ -2050,13 +2048,13 @@ export const CourseStructureDetails = ({
                                                                             subject
                                                                         );
                                                                     }}
-                                                                    className="opacity-0 transition-opacity hover:bg-blue-100 hover:text-blue-600 group-hover/subject-trigger:opacity-100"
+                                                                    className="opacity-0 transition-opacity group-hover/subject-trigger:opacity-100"
                                                                 >
                                                                     <PencilSimple size={16} />
                                                                 </MyButton>
                                                                 )}
                                                                 {canDeleteAllowed && (
-                                                                <MyButton
+                                                                <MyButton title={actionName('delete')}
                                                                     buttonType="secondary"
                                                                     layoutVariant="icon"
                                                                     scale="small"
@@ -2167,8 +2165,7 @@ export const CourseStructureDetails = ({
                                                                                                 size={
                                                                                                     18
                                                                                                 }
-                                                                                                weight="duotone"
-                                                                                                className="shrink-0 text-blue-600"
+                                                                                                className="shrink-0 text-neutral-500"
                                                                                             />
                                                                                             {roleDisplay
                                                                                                 ?.coursePage
@@ -2205,7 +2202,7 @@ export const CourseStructureDetails = ({
                                                                                                     />
                                                                                                 </SortableDragHandle>
                                                                                                 {canEditAllowed && (
-                                                                                                <MyButton
+                                                                                                <MyButton title={actionName('edit')}
                                                                                                     buttonType="secondary"
                                                                                                     layoutVariant="icon"
                                                                                                     scale="small"
@@ -2222,7 +2219,7 @@ export const CourseStructureDetails = ({
                                                                                                             }
                                                                                                         );
                                                                                                     }}
-                                                                                                    className="opacity-0 transition-opacity hover:bg-blue-100 hover:text-blue-600 group-hover/module-trigger:opacity-100"
+                                                                                                    className="opacity-0 transition-opacity group-hover/module-trigger:opacity-100"
                                                                                                 >
                                                                                                     <PencilSimple
                                                                                                         size={
@@ -2232,7 +2229,7 @@ export const CourseStructureDetails = ({
                                                                                                 </MyButton>
                                                                                                 )}
                                                                                                 {canDeleteAllowed && (
-                                                                                                <MyButton
+                                                                                                <MyButton title={actionName('delete')}
                                                                                                     buttonType="secondary"
                                                                                                     layoutVariant="icon"
                                                                                                     scale="small"
@@ -2396,7 +2393,6 @@ export const CourseStructureDetails = ({
                                                                                                                                     size={
                                                                                                                                         16
                                                                                                                                     }
-                                                                                                                                    weight="duotone"
                                                                                                                                     className="shrink-0 text-green-600"
                                                                                                                                 />
                                                                                                                                 {roleDisplay
@@ -2445,7 +2441,7 @@ export const CourseStructureDetails = ({
                                                                                                                                         <DropdownMenuTrigger
                                                                                                                                             asChild
                                                                                                                                         >
-                                                                                                                                            <MyButton
+                                                                                                                                            <MyButton title={actionName('more')}
                                                                                                                                                 buttonType="secondary"
                                                                                                                                                 layoutVariant="icon"
                                                                                                                                                 scale="small"
@@ -2497,7 +2493,6 @@ export const CourseStructureDetails = ({
                                                                                                                                                     size={
                                                                                                                                                         16
                                                                                                                                                     }
-                                                                                                                                                    className="mr-2"
                                                                                                                                                 />
                                                                                                                                                 {t('actions.edit')}
                                                                                                                                             </DropdownMenuItem>
@@ -2513,7 +2508,7 @@ export const CourseStructureDetails = ({
         });
     }}
 >
-    <Copy size={14} className="me-2 text-primary-500" />
+    <Copy size={14} className="text-primary-500" />
     {t('actions.copyTo')}
 </DropdownMenuItem>
                                                                                                                                             {canDeleteAllowed && (
@@ -2546,7 +2541,6 @@ export const CourseStructureDetails = ({
                                                                                                                                                     size={
                                                                                                                                                         16
                                                                                                                                                     }
-                                                                                                                                                    className="mr-2"
                                                                                                                                                 />
                                                                                                                                                 {t('actions.delete')}
                                                                                                                                             </DropdownMenuItem>
@@ -2572,7 +2566,7 @@ export const CourseStructureDetails = ({
                                                                                                                                                         size={
                                                                                                                                                             16
                                                                                                                                                         }
-                                                                                                                                                        className="mr-2 text-purple-600"
+                                                                                                                                                        className="text-neutral-500"
                                                                                                                                                     />
                                                                                                                                                     {t('actions.unlockRule')}
                                                                                                                                                 </DropdownMenuItem>
@@ -2584,7 +2578,7 @@ export const CourseStructureDetails = ({
                                                                                                                                                         setFreePreviewDialog({ chapterId: ch.chapter.id });
                                                                                                                                                     }}
                                                                                                                                                 >
-                                                                                                                                                    <Eye size={14} className="mr-2 text-success-600" />
+                                                                                                                                                    <Eye size={14} className="text-success-600" />
                                                                                                                                                     {t('freePreview.button')}
                                                                                                                                                 </DropdownMenuItem>
                                                                                                                                             )}
@@ -2598,7 +2592,7 @@ export const CourseStructureDetails = ({
                                                                                                                                                         );
                                                                                                                                                     }}
                                                                                                                                                 >
-                                                                                                                                                    <WifiSlash size={14} className="mr-2 text-primary-500" />
+                                                                                                                                                    <WifiSlash size={14} className="text-primary-500" />
                                                                                                                                                     {t('actions.offlineAvailability')}
                                                                                                                                                 </DropdownMenuItem>
                                                                                                                                             )}
@@ -2658,7 +2652,7 @@ export const CourseStructureDetails = ({
                                                                                                                                 )
                                                                                                                                     .length ===
                                                                                                                                     0 ? (
-                                                                                                                                    <div className="px-2 py-1 text-xs text-gray-400">
+                                                                                                                                    <div className="px-2 py-1 text-xs text-neutral-500">
                                                                                                                                         {t('noSlidesInChapter', {
                                                                                                                                             term: getTerminology(ContentTerms.Slides, SystemTerms.Slides),
                                                                                                                                         })}
@@ -2702,7 +2696,7 @@ export const CourseStructureDetails = ({
                                                                                                                                                     ?.coursePage
                                                                                                                                                     ?.viewContentNumbering !==
                                                                                                                                                     false && (
-                                                                                                                                                        <span className="w-7 shrink-0 text-center font-mono text-xs text-gray-400">
+                                                                                                                                                        <span className="w-7 shrink-0 text-center font-mono text-xs text-neutral-500">
                                                                                                                                                             S
                                                                                                                                                             {sIdx +
                                                                                                                                                                 1}
@@ -2866,8 +2860,7 @@ export const CourseStructureDetails = ({
                                                                                                 size={
                                                                                                     18
                                                                                                 }
-                                                                                                weight="duotone"
-                                                                                                className="shrink-0 text-blue-600"
+                                                                                                className="shrink-0 text-neutral-500"
                                                                                             />
                                                                                             {roleDisplay
                                                                                                 ?.coursePage
@@ -2904,7 +2897,7 @@ export const CourseStructureDetails = ({
                                                                                                     />
                                                                                                 </SortableDragHandle>
                                                                                                 {canEditAllowed && (
-                                                                                                <MyButton
+                                                                                                <MyButton title={actionName('edit')}
                                                                                                     buttonType="secondary"
                                                                                                     layoutVariant="icon"
                                                                                                     scale="small"
@@ -2921,7 +2914,7 @@ export const CourseStructureDetails = ({
                                                                                                             }
                                                                                                         );
                                                                                                     }}
-                                                                                                    className="opacity-0 transition-opacity hover:bg-blue-100 hover:text-blue-600 group-hover/module-trigger:opacity-100"
+                                                                                                    className="opacity-0 transition-opacity group-hover/module-trigger:opacity-100"
                                                                                                 >
                                                                                                     <PencilSimple
                                                                                                         size={
@@ -2931,7 +2924,7 @@ export const CourseStructureDetails = ({
                                                                                                 </MyButton>
                                                                                                 )}
                                                                                                 {canDeleteAllowed && (
-                                                                                                <MyButton
+                                                                                                <MyButton title={actionName('delete')}
                                                                                                     buttonType="secondary"
                                                                                                     layoutVariant="icon"
                                                                                                     scale="small"
@@ -3096,7 +3089,6 @@ export const CourseStructureDetails = ({
                                                                                                                                     size={
                                                                                                                                         16
                                                                                                                                     }
-                                                                                                                                    weight="duotone"
                                                                                                                                     className="shrink-0 text-green-600"
                                                                                                                                 />
                                                                                                                                 {roleDisplay
@@ -3147,7 +3139,7 @@ export const CourseStructureDetails = ({
                                                                                                                                             <DropdownMenuTrigger
                                                                                                                                                 asChild
                                                                                                                                             >
-                                                                                                                                                <MyButton
+                                                                                                                                                <MyButton title={actionName('more')}
                                                                                                                                                 buttonType="secondary"
                                                                                                                                                 layoutVariant="icon"
                                                                                                                                                 scale="small"
@@ -3199,7 +3191,6 @@ export const CourseStructureDetails = ({
                                                                                                                                                     size={
                                                                                                                                                         16
                                                                                                                                                     }
-                                                                                                                                                    className="mr-2"
                                                                                                                                                 />
                                                                                                                                                 {t('actions.edit')}
                                                                                                                                             </DropdownMenuItem>
@@ -3215,7 +3206,7 @@ export const CourseStructureDetails = ({
         });
     }}
 >
-    <Copy size={14} className="me-2 text-primary-500" />
+    <Copy size={14} className="text-primary-500" />
     {t('actions.copyTo')}
 </DropdownMenuItem>
                                                                                                                                             {canDeleteAllowed && (
@@ -3248,7 +3239,6 @@ export const CourseStructureDetails = ({
                                                                                                                                                     size={
                                                                                                                                                         16
                                                                                                                                                     }
-                                                                                                                                                    className="mr-2"
                                                                                                                                                 />
                                                                                                                                                 {t('actions.delete')}
                                                                                                                                             </DropdownMenuItem>
@@ -3274,7 +3264,7 @@ export const CourseStructureDetails = ({
                                                                                                                                                         size={
                                                                                                                                                             16
                                                                                                                                                         }
-                                                                                                                                                        className="mr-2 text-purple-600"
+                                                                                                                                                        className="text-neutral-500"
                                                                                                                                                     />
                                                                                                                                                     {t('actions.unlockRule')}
                                                                                                                                                 </DropdownMenuItem>
@@ -3286,7 +3276,7 @@ export const CourseStructureDetails = ({
                                                                                                                                                         setFreePreviewDialog({ chapterId: ch.chapter.id });
                                                                                                                                                     }}
                                                                                                                                                 >
-                                                                                                                                                    <Eye size={14} className="mr-2 text-success-600" />
+                                                                                                                                                    <Eye size={14} className="text-success-600" />
                                                                                                                                                     {t('freePreview.button')}
                                                                                                                                                 </DropdownMenuItem>
                                                                                                                                             )}
@@ -3300,7 +3290,7 @@ export const CourseStructureDetails = ({
                                                                                                                                                         );
                                                                                                                                                     }}
                                                                                                                                                 >
-                                                                                                                                                    <WifiSlash size={14} className="mr-2 text-primary-500" />
+                                                                                                                                                    <WifiSlash size={14} className="text-primary-500" />
                                                                                                                                                     {t('actions.offlineAvailability')}
                                                                                                                                                 </DropdownMenuItem>
                                                                                                                                             )}
@@ -3360,7 +3350,7 @@ export const CourseStructureDetails = ({
                                                                                                                                 )
                                                                                                                                     .length ===
                                                                                                                                     0 ? (
-                                                                                                                                    <div className="px-2 py-1 text-xs text-gray-400">
+                                                                                                                                    <div className="px-2 py-1 text-xs text-neutral-500">
                                                                                                                                         {t('noSlidesInChapter', {
                                                                                                                                             term: getTerminology(ContentTerms.Slides, SystemTerms.Slides),
                                                                                                                                         })}
@@ -3404,7 +3394,7 @@ export const CourseStructureDetails = ({
                                                                                                                                                     ?.coursePage
                                                                                                                                                     ?.viewContentNumbering !==
                                                                                                                                                     false && (
-                                                                                                                                                        <span className="w-7 shrink-0 text-center font-mono text-xs text-gray-400">
+                                                                                                                                                        <span className="w-7 shrink-0 text-center font-mono text-xs text-neutral-500">
                                                                                                                                                             S
                                                                                                                                                             {sIdx +
                                                                                                                                                                 1}
@@ -3668,7 +3658,6 @@ export const CourseStructureDetails = ({
                                                                                                                                     size={
                                                                                                                                         16
                                                                                                                                     }
-                                                                                                                                    weight="duotone"
                                                                                                                                     className="shrink-0 text-green-600"
                                                                                                                                 />
                                                                                                                                 {roleDisplay
@@ -3719,7 +3708,7 @@ export const CourseStructureDetails = ({
                                                                                                                                             <DropdownMenuTrigger
                                                                                                                                                 asChild
                                                                                                                                             >
-                                                                                                                                                <MyButton
+                                                                                                                                                <MyButton title={actionName('more')}
                                                                                                                                                 buttonType="secondary"
                                                                                                                                                 layoutVariant="icon"
                                                                                                                                                 scale="small"
@@ -3771,7 +3760,6 @@ export const CourseStructureDetails = ({
                                                                                                                                                     size={
                                                                                                                                                         16
                                                                                                                                                     }
-                                                                                                                                                    className="mr-2"
                                                                                                                                                 />
                                                                                                                                                 {t('actions.edit')}
                                                                                                                                             </DropdownMenuItem>
@@ -3787,7 +3775,7 @@ export const CourseStructureDetails = ({
         });
     }}
 >
-    <Copy size={14} className="me-2 text-primary-500" />
+    <Copy size={14} className="text-primary-500" />
     {t('actions.copyTo')}
 </DropdownMenuItem>
                                                                                                                                             {canDeleteAllowed && (
@@ -3820,7 +3808,6 @@ export const CourseStructureDetails = ({
                                                                                                                                                     size={
                                                                                                                                                         16
                                                                                                                                                     }
-                                                                                                                                                    className="mr-2"
                                                                                                                                                 />
                                                                                                                                                 {t('actions.delete')}
                                                                                                                                             </DropdownMenuItem>
@@ -3846,7 +3833,7 @@ export const CourseStructureDetails = ({
                                                                                                                                                         size={
                                                                                                                                                             16
                                                                                                                                                         }
-                                                                                                                                                        className="mr-2 text-purple-600"
+                                                                                                                                                        className="text-neutral-500"
                                                                                                                                                     />
                                                                                                                                                     {t('actions.unlockRule')}
                                                                                                                                                 </DropdownMenuItem>
@@ -3858,7 +3845,7 @@ export const CourseStructureDetails = ({
                                                                                                                                                         setFreePreviewDialog({ chapterId: ch.chapter.id });
                                                                                                                                                     }}
                                                                                                                                                 >
-                                                                                                                                                    <Eye size={14} className="mr-2 text-success-600" />
+                                                                                                                                                    <Eye size={14} className="text-success-600" />
                                                                                                                                                     {t('freePreview.button')}
                                                                                                                                                 </DropdownMenuItem>
                                                                                                                                             )}
@@ -3872,7 +3859,7 @@ export const CourseStructureDetails = ({
                                                                                                                                                         );
                                                                                                                                                     }}
                                                                                                                                                 >
-                                                                                                                                                    <WifiSlash size={14} className="mr-2 text-primary-500" />
+                                                                                                                                                    <WifiSlash size={14} className="text-primary-500" />
                                                                                                                                                     {t('actions.offlineAvailability')}
                                                                                                                                                 </DropdownMenuItem>
                                                                                                                                             )}
@@ -3931,7 +3918,7 @@ export const CourseStructureDetails = ({
                                                                                                                                 )
                                                                                                                                     .length ===
                                                                                                                                     0 ? (
-                                                                                                                                    <div className="px-2 py-1 text-xs text-gray-400">
+                                                                                                                                    <div className="px-2 py-1 text-xs text-neutral-500">
                                                                                                                                         {t('noSlidesInChapter', {
                                                                                                                                             term: getTerminology(ContentTerms.Slides, SystemTerms.Slides),
                                                                                                                                         })}
@@ -3975,7 +3962,7 @@ export const CourseStructureDetails = ({
                                                                                                                                                     ?.coursePage
                                                                                                                                                     ?.viewContentNumbering !==
                                                                                                                                                     false && (
-                                                                                                                                                        <span className="w-7 shrink-0 text-center font-mono text-xs text-gray-400">
+                                                                                                                                                        <span className="w-7 shrink-0 text-center font-mono text-xs text-neutral-500">
                                                                                                                                                             S
                                                                                                                                                             {sIdx +
                                                                                                                                                                 1}
@@ -4085,7 +4072,7 @@ export const CourseStructureDetails = ({
                                                     >
                                                         {roleDisplay?.coursePage
                                                             ?.viewContentNumbering !== false && (
-                                                                <span className="w-7 shrink-0 text-center font-mono text-xs text-gray-400">
+                                                                <span className="w-7 shrink-0 text-center font-mono text-xs text-neutral-500">
                                                                     S{sIdx + 1}
                                                                 </span>
                                                             )}
@@ -4130,7 +4117,7 @@ export const CourseStructureDetails = ({
             <div className="p-6 py-2">
                 <div className="flex flex-col items-start justify-between gap-2 md:flex-row md:items-center">
                     <div className="flex-1">
-                        <h2 className="text-base font-semibold text-gray-800">
+                        <h2 className="text-title text-neutral-900">
                             {t('manageTeachers', {
                                 teacher: getTerminologyPlural(
                                     RoleTerms.Teacher,
@@ -4204,7 +4191,7 @@ export const CourseStructureDetails = ({
                     <div className="flex items-start justify-between">
                         <div>
                             <div className="flex items-center gap-1">
-                                <h3 className="mb-2 text-lg font-semibold text-gray-800">
+                                <h3 className="mb-2 text-title text-neutral-900">
                                     {t('contentStructureHeading')}
                                 </h3>
                                 <CopyContentLineageBadge
@@ -4235,7 +4222,7 @@ export const CourseStructureDetails = ({
                         <div className="mt-3 flex items-center space-x-2 text-sm">
                             <button
                                 onClick={() => navigateToLevel(-1)}
-                                className="text-blue-600 hover:text-blue-800"
+                                className="text-primary-600 hover:text-primary-700"
                             >
                                 {getTerminology(ContentTerms.Course, SystemTerms.Course)}
                             </button>
@@ -4244,7 +4231,7 @@ export const CourseStructureDetails = ({
                                     <span className="text-gray-400">/</span>
                                     <button
                                         onClick={() => navigateToLevel(index)}
-                                        className="text-blue-600 hover:text-blue-800"
+                                        className="text-primary-600 hover:text-primary-700"
                                     >
                                         {crumb.name}
                                     </button>
@@ -4273,7 +4260,7 @@ export const CourseStructureDetails = ({
                                         onClick={() =>
                                             handleSubjectClick(subject.id, subject.subject_name)
                                         }
-                                        className="cursor-pointer rounded-lg border border-gray-200 bg-white p-2 transition-shadow duration-200 hover:shadow-md"
+                                        className="cursor-pointer rounded-lg border border-gray-200 bg-white p-2 transition-colors duration-200 hover:border-neutral-300"
                                     >
                                         {/* Folder Icon/Image */}
                                         <ThumbnailImage
@@ -4281,16 +4268,15 @@ export const CourseStructureDetails = ({
                                             fallbackIcon={
                                                 <Folder
                                                     size={96}
-                                                    weight="duotone"
-                                                    className="text-blue-600"
+                                                    className="text-neutral-500"
                                                 />
                                             }
-                                            fallbackColor="bg-gradient-to-br from-blue-50 to-blue-100"
+                                            fallbackColor="bg-neutral-50"
                                         />
 
                                         {/* Folder Title */}
                                         <h4
-                                            className="mb-1 truncate text-sm font-medium text-gray-800"
+                                            className="mb-1 truncate text-body font-semibold text-neutral-900"
                                             title={subject.subject_name}
                                         >
                                             {convertCapitalToTitleCase(subject.subject_name)}
@@ -4309,8 +4295,8 @@ export const CourseStructureDetails = ({
                                             <div className="absolute right-2 top-2 flex gap-1">
                                                 <DropdownMenu>
                                                     <DropdownMenuTrigger asChild>
-                                                        <button className="rounded-full p-1 opacity-0 transition-opacity hover:bg-gray-100 group-hover:opacity-100">
-                                                            <DotsThree size={16} weight="bold" />
+                                                        <button title={actionName('more')} className="rounded-full p-1 opacity-0 transition-opacity hover:bg-gray-100 group-hover:opacity-100">
+                                                            <DotsThree size={16} />
                                                         </button>
                                                     </DropdownMenuTrigger>
                                                     <DropdownMenuContent align="end">
@@ -4323,7 +4309,7 @@ export const CourseStructureDetails = ({
                                                         >
                                                             <PencilSimple
                                                                 size={14}
-                                                                className="mr-2 text-blue-600"
+                                                                className="text-neutral-500"
                                                             />
                                                             {t('actions.edit')}
                                                         </DropdownMenuItem>
@@ -4339,7 +4325,7 @@ export const CourseStructureDetails = ({
                                                             }}
                                                             className="text-red-600"
                                                         >
-                                                            <Trash size={14} className="mr-2" />
+                                                            <Trash size={14} />
                                                             {t('actions.delete')}
                                                         </DropdownMenuItem>
                                                         )}
@@ -4356,7 +4342,7 @@ export const CourseStructureDetails = ({
                                                             >
                                                                 <LockSimple
                                                                     size={14}
-                                                                    className="mr-2 text-purple-600"
+                                                                    className="text-neutral-500"
                                                                 />
                                                                 {t('actions.unlockRule')}
                                                             </DropdownMenuItem>
@@ -4378,7 +4364,7 @@ export const CourseStructureDetails = ({
                                                             >
                                                                 <WifiSlash
                                                                     size={14}
-                                                                    className="mr-2 text-primary-500"
+                                                                    className="text-primary-500"
                                                                 />
                                                                 {t('actions.offlineAvailability')}
                                                             </DropdownMenuItem>
@@ -4425,7 +4411,7 @@ export const CourseStructureDetails = ({
                                                         mod.module.module_name
                                                     )
                                                 }
-                                                className="rounded-lg border border-gray-200 bg-white p-2 transition-shadow duration-200 hover:shadow-md"
+                                                className="rounded-lg border border-gray-200 bg-white p-2 duration-200"
                                             >
                                                 {/* Folder Icon/Image */}
                                                 <ThumbnailImage
@@ -4433,16 +4419,15 @@ export const CourseStructureDetails = ({
                                                     fallbackIcon={
                                                         <FileText
                                                             size={96}
-                                                            weight="duotone"
                                                             className="text-green-600"
                                                         />
                                                     }
-                                                    fallbackColor="bg-gradient-to-br from-green-50 to-green-100"
+                                                    fallbackColor="bg-success-50"
                                                 />
 
                                                 {/* Folder Title */}
                                                 <h4
-                                                    className="mb-1 truncate text-sm font-medium text-gray-800"
+                                                    className="mb-1 truncate text-body font-semibold text-neutral-900"
                                                     title={mod.module.module_name}
                                                 >
                                                     {convertCapitalToTitleCase(
@@ -4470,10 +4455,9 @@ export const CourseStructureDetails = ({
                                                     <div className="absolute right-2 top-2 flex gap-1">
                                                         <DropdownMenu>
                                                             <DropdownMenuTrigger asChild>
-                                                                <button className="rounded-full p-1 opacity-0 transition-opacity hover:bg-gray-100 group-hover:opacity-100">
+                                                                <button title={actionName('more')} className="rounded-full p-1 opacity-0 transition-opacity hover:bg-gray-100 group-hover:opacity-100">
                                                                     <DotsThree
                                                                         size={16}
-                                                                        weight="bold"
                                                                     />
                                                                 </button>
                                                             </DropdownMenuTrigger>
@@ -4491,7 +4475,7 @@ export const CourseStructureDetails = ({
                                                                 >
                                                                     <PencilSimple
                                                                         size={14}
-                                                                        className="mr-2 text-blue-600"
+                                                                        className="text-neutral-500"
                                                                     />
                                                                     {t('actions.edit')}
                                                                 </DropdownMenuItem>
@@ -4507,7 +4491,7 @@ export const CourseStructureDetails = ({
         });
     }}
 >
-    <Copy size={14} className="me-2 text-primary-500" />
+    <Copy size={14} className="text-primary-500" />
     {t('actions.copyTo')}
 </DropdownMenuItem>
                                                                 {canDeleteAllowed && (
@@ -4529,7 +4513,6 @@ export const CourseStructureDetails = ({
                                                                 >
                                                                     <Trash
                                                                         size={14}
-                                                                        className="mr-2"
                                                                     />
                                                                     {t('actions.delete')}
                                                                 </DropdownMenuItem>
@@ -4547,7 +4530,7 @@ export const CourseStructureDetails = ({
                                                                     >
                                                                         <LockSimple
                                                                             size={14}
-                                                                            className="mr-2 text-purple-600"
+                                                                            className="text-neutral-500"
                                                                         />
                                                                         {t('actions.unlockRule')}
                                                                     </DropdownMenuItem>
@@ -4567,7 +4550,7 @@ export const CourseStructureDetails = ({
                                                                     >
                                                                         <WifiSlash
                                                                             size={14}
-                                                                            className="mr-2 text-primary-500"
+                                                                            className="text-primary-500"
                                                                         />
                                                                         {t('actions.offlineAvailability')}
                                                                     </DropdownMenuItem>
@@ -4616,7 +4599,7 @@ export const CourseStructureDetails = ({
                                                         navModuleId: mod.module.id,
                                                     });
                                                 }}
-                                                className="cursor-pointer rounded-lg border border-gray-200 bg-white p-2 transition-shadow duration-200 hover:shadow-md"
+                                                className="cursor-pointer rounded-lg border border-gray-200 bg-white p-2 transition-colors duration-200 hover:border-neutral-300"
                                             >
                                                 {/* Folder Icon/Image */}
                                                 <ThumbnailImage
@@ -4624,16 +4607,15 @@ export const CourseStructureDetails = ({
                                                     fallbackIcon={
                                                         <FileText
                                                             size={96}
-                                                            weight="duotone"
                                                             className="text-green-600"
                                                         />
                                                     }
-                                                    fallbackColor="bg-gradient-to-br from-green-50 to-green-100"
+                                                    fallbackColor="bg-success-50"
                                                 />
 
                                                 {/* Folder Title */}
                                                 <h4
-                                                    className="mb-1 truncate text-sm font-medium text-gray-800"
+                                                    className="mb-1 truncate text-body font-semibold text-neutral-900"
                                                     title={mod.module.module_name}
                                                 >
                                                     {convertCapitalToTitleCase(
@@ -4661,10 +4643,9 @@ export const CourseStructureDetails = ({
                                                     <div className="absolute right-2 top-2 flex gap-1">
                                                         <DropdownMenu>
                                                             <DropdownMenuTrigger asChild>
-                                                                <button className="rounded-full p-1 opacity-0 transition-opacity hover:bg-gray-100 group-hover:opacity-100">
+                                                                <button title={actionName('more')} className="rounded-full p-1 opacity-0 transition-opacity hover:bg-gray-100 group-hover:opacity-100">
                                                                     <DotsThree
                                                                         size={16}
-                                                                        weight="bold"
                                                                     />
                                                                 </button>
                                                             </DropdownMenuTrigger>
@@ -4682,7 +4663,7 @@ export const CourseStructureDetails = ({
                                                                 >
                                                                     <PencilSimple
                                                                         size={14}
-                                                                        className="mr-2 text-blue-600"
+                                                                        className="text-neutral-500"
                                                                     />
                                                                     {t('actions.edit')}
                                                                 </DropdownMenuItem>
@@ -4698,7 +4679,7 @@ export const CourseStructureDetails = ({
         });
     }}
 >
-    <Copy size={14} className="me-2 text-primary-500" />
+    <Copy size={14} className="text-primary-500" />
     {t('actions.copyTo')}
 </DropdownMenuItem>
                                                                 {canDeleteAllowed && (
@@ -4720,7 +4701,6 @@ export const CourseStructureDetails = ({
                                                                 >
                                                                     <Trash
                                                                         size={14}
-                                                                        className="mr-2"
                                                                     />
                                                                     {t('actions.delete')}
                                                                 </DropdownMenuItem>
@@ -4738,7 +4718,7 @@ export const CourseStructureDetails = ({
                                                                     >
                                                                         <LockSimple
                                                                             size={14}
-                                                                            className="mr-2 text-purple-600"
+                                                                            className="text-neutral-500"
                                                                         />
                                                                         {t('actions.unlockRule')}
                                                                     </DropdownMenuItem>
@@ -4758,7 +4738,7 @@ export const CourseStructureDetails = ({
                                                                     >
                                                                         <WifiSlash
                                                                             size={14}
-                                                                            className="mr-2 text-primary-500"
+                                                                            className="text-primary-500"
                                                                         />
                                                                         {t('actions.offlineAvailability')}
                                                                     </DropdownMenuItem>
@@ -4814,7 +4794,7 @@ export const CourseStructureDetails = ({
                                                     ch.chapter.id
                                                 );
                                             }}
-                                            className="rounded-lg border border-gray-200 bg-white p-2 transition-shadow duration-200 hover:shadow-md"
+                                            className="rounded-lg border border-gray-200 bg-white p-2 duration-200"
                                         >
                                             {/* Folder Icon/Image */}
                                             <ThumbnailImage
@@ -4822,16 +4802,15 @@ export const CourseStructureDetails = ({
                                                 fallbackIcon={
                                                     <PresentationChart
                                                         size={96}
-                                                        weight="duotone"
-                                                        className="text-purple-600"
+                                                        className="text-neutral-500"
                                                     />
                                                 }
-                                                fallbackColor="bg-gradient-to-br from-purple-50 to-purple-100"
+                                                fallbackColor="bg-neutral-50"
                                             />
 
                                             {/* Folder Title */}
                                             <h4
-                                                className="mb-1 truncate text-sm font-medium text-gray-800"
+                                                className="mb-1 truncate text-body font-semibold text-neutral-900"
                                                 title={ch.chapter.chapter_name}
                                             >
                                                 {convertCapitalToTitleCase(ch.chapter.chapter_name)}
@@ -4864,10 +4843,9 @@ export const CourseStructureDetails = ({
                                                 <div className="absolute right-2 top-2 flex gap-1">
                                                     <DropdownMenu>
                                                         <DropdownMenuTrigger asChild>
-                                                            <button className="rounded-full p-1 opacity-0 transition-opacity hover:bg-gray-100 group-hover:opacity-100">
+                                                            <button title={actionName('more')} className="rounded-full p-1 opacity-0 transition-opacity hover:bg-gray-100 group-hover:opacity-100">
                                                                 <DotsThree
                                                                     size={16}
-                                                                    weight="bold"
                                                                 />
                                                             </button>
                                                         </DropdownMenuTrigger>
@@ -4887,7 +4865,7 @@ export const CourseStructureDetails = ({
                                                             >
                                                                 <PencilSimple
                                                                     size={14}
-                                                                    className="mr-2 text-blue-600"
+                                                                    className="text-neutral-500"
                                                                 />
                                                                 {t('actions.edit')}
                                                             </DropdownMenuItem>
@@ -4903,7 +4881,7 @@ export const CourseStructureDetails = ({
         });
     }}
 >
-    <Copy size={14} className="me-2 text-primary-500" />
+    <Copy size={14} className="text-primary-500" />
     {t('actions.copyTo')}
 </DropdownMenuItem>
                                                             {dripConditionsEnabled && (
@@ -4919,7 +4897,7 @@ export const CourseStructureDetails = ({
                                                                 >
                                                                     <LockSimple
                                                                         size={14}
-                                                                        className="mr-2 text-purple-600"
+                                                                        className="text-neutral-500"
                                                                     />
                                                                     {t('actions.unlockRule')}
                                                                 </DropdownMenuItem>
@@ -4931,7 +4909,7 @@ export const CourseStructureDetails = ({
                                                                         setFreePreviewDialog({ chapterId: ch.chapter.id });
                                                                     }}
                                                                 >
-                                                                    <Eye size={14} className="mr-2 text-success-600" />
+                                                                    <Eye size={14} className="text-success-600" />
                                                                     {t('freePreview.button')}
                                                                 </DropdownMenuItem>
                                                             )}
@@ -4945,7 +4923,7 @@ export const CourseStructureDetails = ({
                                                                         );
                                                                     }}
                                                                 >
-                                                                    <WifiSlash size={14} className="mr-2 text-primary-500" />
+                                                                    <WifiSlash size={14} className="text-primary-500" />
                                                                     {t('actions.offlineAvailability')}
                                                                 </DropdownMenuItem>
                                                             )}
@@ -4968,7 +4946,7 @@ export const CourseStructureDetails = ({
                                                                 }}
                                                                 className="text-red-600"
                                                             >
-                                                                <Trash size={14} className="mr-2" />
+                                                                <Trash size={14} />
                                                                 {t('actions.delete')}
                                                             </DropdownMenuItem>
                                                             )}
@@ -5022,7 +5000,7 @@ export const CourseStructureDetails = ({
                                                     ch.chapter.id
                                                 );
                                             }}
-                                            className="rounded-lg border border-gray-200 bg-white p-2 transition-shadow duration-200 hover:shadow-md"
+                                            className="rounded-lg border border-gray-200 bg-white p-2 duration-200"
                                         >
                                             {/* Folder Icon/Image */}
                                             <ThumbnailImage
@@ -5030,16 +5008,15 @@ export const CourseStructureDetails = ({
                                                 fallbackIcon={
                                                     <PresentationChart
                                                         size={96}
-                                                        weight="duotone"
-                                                        className="text-purple-600"
+                                                        className="text-neutral-500"
                                                     />
                                                 }
-                                                fallbackColor="bg-gradient-to-br from-purple-50 to-purple-100"
+                                                fallbackColor="bg-neutral-50"
                                             />
 
                                             {/* Folder Title */}
                                             <h4
-                                                className="mb-1 truncate text-sm font-medium text-gray-800"
+                                                className="mb-1 truncate text-body font-semibold text-neutral-900"
                                                 title={ch.chapter.chapter_name}
                                             >
                                                 {convertCapitalToTitleCase(ch.chapter.chapter_name)}
@@ -5072,10 +5049,9 @@ export const CourseStructureDetails = ({
                                                 <div className="absolute right-2 top-2 flex gap-1">
                                                     <DropdownMenu>
                                                         <DropdownMenuTrigger asChild>
-                                                            <button className="rounded-full p-1 opacity-0 transition-opacity hover:bg-gray-100 group-hover:opacity-100">
+                                                            <button title={actionName('more')} className="rounded-full p-1 opacity-0 transition-opacity hover:bg-gray-100 group-hover:opacity-100">
                                                                 <DotsThree
                                                                     size={16}
-                                                                    weight="bold"
                                                                 />
                                                             </button>
                                                         </DropdownMenuTrigger>
@@ -5095,7 +5071,7 @@ export const CourseStructureDetails = ({
                                                             >
                                                                 <PencilSimple
                                                                     size={14}
-                                                                    className="mr-2 text-blue-600"
+                                                                    className="text-neutral-500"
                                                                 />
                                                                 {t('actions.edit')}
                                                             </DropdownMenuItem>
@@ -5111,7 +5087,7 @@ export const CourseStructureDetails = ({
         });
     }}
 >
-    <Copy size={14} className="me-2 text-primary-500" />
+    <Copy size={14} className="text-primary-500" />
     {t('actions.copyTo')}
 </DropdownMenuItem>
                                                             {dripConditionsEnabled && (
@@ -5127,7 +5103,7 @@ export const CourseStructureDetails = ({
                                                                 >
                                                                     <LockSimple
                                                                         size={14}
-                                                                        className="mr-2 text-purple-600"
+                                                                        className="text-neutral-500"
                                                                     />
                                                                     {t('actions.unlockRule')}
                                                                 </DropdownMenuItem>
@@ -5139,7 +5115,7 @@ export const CourseStructureDetails = ({
                                                                         setFreePreviewDialog({ chapterId: ch.chapter.id });
                                                                     }}
                                                                 >
-                                                                    <Eye size={14} className="mr-2 text-success-600" />
+                                                                    <Eye size={14} className="text-success-600" />
                                                                     {t('freePreview.button')}
                                                                 </DropdownMenuItem>
                                                             )}
@@ -5153,7 +5129,7 @@ export const CourseStructureDetails = ({
                                                                         );
                                                                     }}
                                                                 >
-                                                                    <WifiSlash size={14} className="mr-2 text-primary-500" />
+                                                                    <WifiSlash size={14} className="text-primary-500" />
                                                                     {t('actions.offlineAvailability')}
                                                                 </DropdownMenuItem>
                                                             )}
@@ -5177,7 +5153,7 @@ export const CourseStructureDetails = ({
                                                                 }}
                                                                 className="text-red-600"
                                                             >
-                                                                <Trash size={14} className="mr-2" />
+                                                                <Trash size={14} />
                                                                 {t('actions.delete')}
                                                             </DropdownMenuItem>
                                                             )}
@@ -5229,7 +5205,7 @@ export const CourseStructureDetails = ({
                                                         ch.chapter.id
                                                     );
                                                 }}
-                                                className="rounded-lg border border-gray-200 bg-white p-2 transition-shadow duration-200 hover:shadow-md"
+                                                className="rounded-lg border border-gray-200 bg-white p-2 duration-200"
                                             >
                                                 {/* Folder Icon/Image */}
                                                 <ThumbnailImage
@@ -5237,16 +5213,15 @@ export const CourseStructureDetails = ({
                                                     fallbackIcon={
                                                         <PresentationChart
                                                             size={96}
-                                                            weight="duotone"
-                                                            className="text-purple-600"
+                                                            className="text-neutral-500"
                                                         />
                                                     }
-                                                    fallbackColor="bg-gradient-to-br from-purple-50 to-purple-100"
+                                                    fallbackColor="bg-neutral-50"
                                                 />
 
                                                 {/* Folder Title */}
                                                 <h4
-                                                    className="mb-1 truncate text-sm font-medium text-gray-800"
+                                                    className="mb-1 truncate text-body font-semibold text-neutral-900"
                                                     title={ch.chapter.chapter_name}
                                                 >
                                                     {convertCapitalToTitleCase(
@@ -5279,10 +5254,9 @@ export const CourseStructureDetails = ({
                                                     <div className="absolute right-2 top-2 flex gap-1">
                                                         <DropdownMenu>
                                                             <DropdownMenuTrigger asChild>
-                                                                <button className="rounded-full p-1 opacity-0 transition-opacity hover:bg-gray-100 group-hover:opacity-100">
+                                                                <button title={actionName('more')} className="rounded-full p-1 opacity-0 transition-opacity hover:bg-gray-100 group-hover:opacity-100">
                                                                     <DotsThree
                                                                         size={16}
-                                                                        weight="bold"
                                                                     />
                                                                 </button>
                                                             </DropdownMenuTrigger>
@@ -5310,7 +5284,7 @@ export const CourseStructureDetails = ({
                                                                 >
                                                                     <PencilSimple
                                                                         size={14}
-                                                                        className="mr-2 text-blue-600"
+                                                                        className="text-neutral-500"
                                                                     />
                                                                     {t('actions.edit')}
                                                                 </DropdownMenuItem>
@@ -5326,7 +5300,7 @@ export const CourseStructureDetails = ({
         });
     }}
 >
-    <Copy size={14} className="me-2 text-primary-500" />
+    <Copy size={14} className="text-primary-500" />
     {t('actions.copyTo')}
 </DropdownMenuItem>
                                                                 {dripConditionsEnabled && (
@@ -5343,7 +5317,7 @@ export const CourseStructureDetails = ({
                                                                     >
                                                                         <LockSimple
                                                                             size={14}
-                                                                            className="mr-2 text-purple-600"
+                                                                            className="text-neutral-500"
                                                                         />
                                                                         {t('actions.unlockRule')}
                                                                     </DropdownMenuItem>
@@ -5355,7 +5329,7 @@ export const CourseStructureDetails = ({
                                                                             setFreePreviewDialog({ chapterId: ch.chapter.id });
                                                                         }}
                                                                     >
-                                                                        <Eye size={14} className="mr-2 text-success-600" />
+                                                                        <Eye size={14} className="text-success-600" />
                                                                         {t('freePreview.button')}
                                                                     </DropdownMenuItem>
                                                                 )}
@@ -5369,7 +5343,7 @@ export const CourseStructureDetails = ({
                                                                             );
                                                                         }}
                                                                     >
-                                                                        <WifiSlash size={14} className="mr-2 text-primary-500" />
+                                                                        <WifiSlash size={14} className="text-primary-500" />
                                                                         {t('actions.offlineAvailability')}
                                                                     </DropdownMenuItem>
                                                                 )}
@@ -5403,7 +5377,6 @@ export const CourseStructureDetails = ({
                                                                 >
                                                                     <Trash
                                                                         size={14}
-                                                                        className="mr-2"
                                                                     />
                                                                     {t('actions.delete')}
                                                                 </DropdownMenuItem>
@@ -5428,10 +5401,10 @@ export const CourseStructureDetails = ({
                                     onClick={() => {
                                         handleDirectSlideNavigation(slide.id);
                                     }}
-                                    className="cursor-pointer rounded-lg border border-gray-200 bg-white p-2 transition-shadow duration-200 hover:shadow-md"
+                                    className="cursor-pointer rounded-lg border border-gray-200 bg-white p-2 transition-colors duration-200 hover:border-neutral-300"
                                 >
                                     {/* Slide Icon */}
-                                    <div className="mb-3 flex aspect-square items-center justify-center rounded-lg bg-gradient-to-br from-blue-50 to-blue-100">
+                                    <div className="mb-3 flex aspect-square items-center justify-center rounded-lg bg-neutral-100">
                                         {getIcon(
                                             (slide as any).html_video_slide
                                                 ? 'HTML_VIDEO'
@@ -5444,7 +5417,7 @@ export const CourseStructureDetails = ({
 
                                     {/* Slide Title */}
                                     <h4
-                                        className="mb-1 truncate text-sm font-medium text-gray-800"
+                                        className="mb-1 truncate text-body font-semibold text-neutral-900"
                                         title={slide.title}
                                     >
                                         {slide.title || t('numbering.slide', { number: sIdx + 1 })}
@@ -5462,7 +5435,7 @@ export const CourseStructureDetails = ({
                     {courseStructure === 5 &&
                         currentNavigationLevel === 'subjects' &&
                         showAddSubject && (
-                        <div className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 p-4 transition-colors duration-200 hover:border-primary-400 hover:bg-primary-50">
+                        <div className="flex cursor-pointer flex-col items-center justify-center transition-colors duration-200 hover:border-primary-400 hover:bg-primary-50 px-4 py-6 text-body text-neutral-600">
                             <AddSubjectButton
                                 isTextButton={false}
                                 onAddSubject={handleAddSubject}
@@ -5474,7 +5447,7 @@ export const CourseStructureDetails = ({
                         currentNavigationLevel === 'modules' &&
                         selectedSubjectId &&
                         showAddModule && (
-                            <div className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 p-4 transition-colors duration-200 hover:border-primary-400 hover:bg-primary-50">
+                            <div className="flex cursor-pointer flex-col items-center justify-center transition-colors duration-200 hover:border-primary-400 hover:bg-primary-50 px-4 py-6 text-body text-neutral-600">
                                 <AddModulesButton
                                     isTextButton={false}
                                     subjectId={selectedSubjectId}
@@ -5490,7 +5463,7 @@ export const CourseStructureDetails = ({
                         currentNavigationLevel === 'subjects' &&
                         subjects[0] &&
                         showAddModule && (
-                            <div className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 p-4 transition-colors duration-200 hover:border-primary-400 hover:bg-primary-50">
+                            <div className="flex cursor-pointer flex-col items-center justify-center transition-colors duration-200 hover:border-primary-400 hover:bg-primary-50 px-4 py-6 text-body text-neutral-600">
                                 <AddModulesButton
                                     isTextButton={false}
                                     subjectId={subjects[0].id}
@@ -5514,7 +5487,7 @@ export const CourseStructureDetails = ({
                             currentNavigationLevel === 'subjects' &&
                             subjects[0])) &&
                         showAddChapter && (
-                        <div className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 p-4 transition-colors duration-200 hover:border-primary-400 hover:bg-primary-50">
+                        <div className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-neutral-300 bg-gray-50 p-4 transition-colors hover:border-primary-400 hover:bg-primary-50">
                             <AddChapterButton
                                 moduleId={
                                     courseStructure === 5
@@ -5544,7 +5517,7 @@ export const CourseStructureDetails = ({
                         currentNavigationLevel === 'subjects' &&
                         !readOnly &&
                         showAddSlide && (
-                            <div className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 p-4 transition-colors duration-200 hover:border-primary-400 hover:bg-primary-50">
+                            <div className="flex cursor-pointer flex-col items-center justify-center transition-colors duration-200 hover:border-primary-400 hover:bg-primary-50 px-4 py-6 text-body text-neutral-600">
                                 <div
                                     onClick={() => handleDirectSlideNavigation()}
                                     className="flex flex-col items-center gap-2 text-center"
@@ -5766,15 +5739,13 @@ export const CourseStructureDetails = ({
             <Tabs value={selectedTab} onValueChange={handleTabChange} className="w-full">
                 {finalTabs.length > 1 && (
                     <div className="overflow-x-auto border-b border-gray-200">
-                        <TabsList
-                            className="h-auto min-w-max flex-nowrap bg-transparent p-0"
+                        <TabsList variant="line" className="min-w-max"
                             style={{ display: 'flex', justifyContent: 'left' }}
                         >
                             {finalTabs.map((tab) => (
                                 <TabsTrigger
                                     key={tab.value}
-                                    value={tab.value}
-                                    className={`relative flex rounded-none border-b-2 border-transparent px-4 py-2 text-sm font-medium !shadow-none transition-colors duration-200 hover:bg-gray-100 data-[state=active]:border-primary-500 data-[state=active]:bg-primary-50 data-[state=active]:text-primary-600`}
+                                    value={tab.value} className="relative"
                                 >
                                     {tab.label}
                                 </TabsTrigger>
@@ -5790,7 +5761,7 @@ export const CourseStructureDetails = ({
                     <div className="relative">
                         {/* Loading overlay */}
                         {isInitLoading && (
-                            <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/80 backdrop-blur-sm">
+                            <div className="absolute inset-0 z-20 flex items-center justify-center bg-white">
                                 <div className="flex flex-col items-center gap-3">
                                     <DashboardLoader size={24} />
                                     <div className="text-sm font-medium text-gray-600">
@@ -5945,7 +5916,7 @@ export const CourseStructureDetails = ({
                         <AlertDialogCancel>{t('confirmDeletion.cancel')}</AlertDialogCancel>
                         <AlertDialogAction
                             onClick={handleConfirmDelete}
-                            className="bg-red-600 hover:bg-red-700"
+                            className="bg-red-600 text-white hover:bg-red-700"
                         >
                             {t('actions.delete')}
                         </AlertDialogAction>

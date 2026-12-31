@@ -17,7 +17,7 @@ import { toast } from 'sonner';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { Translate, Warning } from '@phosphor-icons/react';
+import { Warning } from '@phosphor-icons/react';
 import { isAxiosError } from 'axios';
 
 import { MyButton } from '@/components/design-system/button';
@@ -41,6 +41,7 @@ import {
     getEnabledTranslationTargetOptions,
     getTranslationTargetOptions,
 } from '@/services/translation/translation-languages';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 const formSchema = z.object({
     targetLocale: z.string().min(1),
@@ -229,12 +230,7 @@ export function TranslateCourseDialog({
             >
                 <div className="flex flex-col gap-6 p-6">
                     {targetOptions.length === 0 ? (
-                        <div className="flex flex-col items-center gap-2 py-6 text-center">
-                            <Translate size={32} className="text-neutral-400" />
-                            <p className="text-body text-neutral-600">
-                                {t('translation.dialog.noLanguages')}
-                            </p>
-                        </div>
+                        <EmptyState compact title={t('translation.dialog.noLanguages')} />
                     ) : (
                         <>
                             <Form {...form}>

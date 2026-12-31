@@ -132,7 +132,7 @@ export const UploadResultsTable = ({
                                         weight="fill"
                                     />
                                 ) : (
-                                    <X className="size-6 text-danger-500" weight="bold" />
+                                    <X className="size-6 text-danger-500" />
                                 )}
                             </div>
                         );
@@ -185,10 +185,8 @@ export const UploadResultsTable = ({
                                 </div>
                             </TooltipTrigger>
                             <TooltipContent className="max-w-md whitespace-pre-wrap p-3">
-                                <p className="text-sm font-medium text-danger-700">
-                                    {t('error.detailsLabel')}
-                                </p>
-                                <p className="text-xs text-neutral-600">{error}</p>
+                                <p className="text-sm font-medium">{t('error.detailsLabel')}</p>
+                                <p className="text-xs text-neutral-200">{error}</p>
                             </TooltipContent>
                         </Tooltip>
                     </TooltipProvider>

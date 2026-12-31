@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { MyButton } from '@/components/design-system/button';
 import { Label } from '@/components/ui/label';
 import {
@@ -9,7 +8,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
     AiTeacherPicture,
@@ -27,6 +25,7 @@ import {
 import { isBareMeetingClass, picksFromSetup, refusalSentence } from '../../../-utils/ai-class';
 import { AiClassSummary } from '../../../-components/ai-class/AiClassSummary';
 import { AiClassReport, useClassTime } from './AiClassReport';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface AiClassSectionProps {
     sessionId: string;
@@ -159,14 +158,13 @@ function HeldClasses({
 function SectionFrame({ children }: { children: ReactNode }) {
     const { t } = useAiClassText();
     return (
-        <Card className="overflow-hidden border-border/60 shadow-sm">
-            <CardHeader className="bg-muted/40 px-6 py-4">
-                <CardTitle className="text-lg font-semibold">{t('view.title')}</CardTitle>
-                <CardDescription>{t('view.description')}</CardDescription>
-            </CardHeader>
-            <Separator />
-            <CardContent className="flex flex-col gap-6 p-4 sm:p-6">{children}</CardContent>
-        </Card>
+        <SectionCard
+            title={t('view.title')}
+            description={t('view.description')}
+            bodyClassName="flex flex-col gap-6"
+        >
+            {children}
+        </SectionCard>
     );
 }
 
@@ -206,7 +204,7 @@ function WhatItTeaches({ setup }: { setup: AiClassSetup | null }) {
     const { teacher, estimate } = setup;
     return (
         <section className="flex flex-col gap-3">
-            <h3 className="text-subtitle font-semibold text-neutral-700">{t('view.teaches')}</h3>
+            <h3 className="text-title text-neutral-900">{t('view.teaches')}</h3>
             {setup.enabled === false ? (
                 <WarningNote>
                     {t(setup.host ? 'meeting.featureOff' : 'view.featureOff')}

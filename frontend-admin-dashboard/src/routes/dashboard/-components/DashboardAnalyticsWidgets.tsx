@@ -6,7 +6,7 @@ import { Suspense } from 'react';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { MyButton } from '@/components/design-system/button';
 import { useRouter } from '@tanstack/react-router';
-import { ArrowSquareOut, ChartBar } from '@phosphor-icons/react';
+import { ArrowSquareOut } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 // Import key analytics widgets
@@ -44,8 +44,7 @@ export default function DashboardAnalyticsWidgets() {
                 className="flex items-center justify-between"
             >
                 <div>
-                    <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-800">
-                        <ChartBar size={20} className="text-primary-500" />
+                    <h2 className="flex items-center gap-2 text-title text-neutral-900">
                         {t('header.title')}
                     </h2>
                     <p className="text-sm text-gray-600">{t('header.subtitle')}</p>

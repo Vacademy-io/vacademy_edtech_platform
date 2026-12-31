@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import {
-    Robot,
     CheckCircle,
     XCircle,
     WarningCircle,
@@ -105,7 +104,7 @@ function StepRow({ step }: { step: UserWorkflowRunStep }) {
                 {stepIcon(step.status)}
                 <span className="min-w-0 flex-1 truncate">{step.node_name || step.node_type}</span>
                 {step.execution_time_ms != null && (
-                    <span className="shrink-0 text-2xs tabular-nums text-neutral-400">
+                    <span className="shrink-0 text-2xs tabular-nums text-neutral-500">
                         {step.execution_time_ms}ms
                     </span>
                 )}
@@ -151,7 +150,7 @@ function RunCard({
     const failedCount = run.steps.filter((s) => isStepFailed(s.status)).length;
 
     return (
-        <div className="rounded-lg border border-neutral-200 bg-white p-3 shadow-sm">
+        <div className="rounded-lg border border-neutral-200 bg-white p-3">
             <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -160,13 +159,13 @@ function RunCard({
                         </span>
                         <StatusChip text={chip.text} textSize="text-caption" status={chip.status} />
                     </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-2xs text-neutral-400">
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-2xs text-neutral-500">
                         {event && <span className="truncate">{event}</span>}
                         {event && when && <span aria-hidden>·</span>}
                         {when && <span>{when}</span>}
                     </div>
                     {run.retry_of_execution_id && (
-                        <div className="mt-1 inline-flex items-center gap-1 rounded bg-neutral-100 px-1.5 py-0.5 text-2xs text-neutral-500">
+                        <div className="mt-1 inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                             <ArrowUUpLeft className="size-3" />
                             Re-run of an earlier attempt
                         </div>
@@ -202,7 +201,7 @@ function RunCard({
             )}
 
             {!run.retryable && run.retry_blocked_reason && (
-                <p className="mt-2 text-2xs italic text-neutral-400">{run.retry_blocked_reason}</p>
+                <p className="mt-2 text-2xs italic text-neutral-500">{run.retry_blocked_reason}</p>
             )}
 
             {run.steps.length > 0 ? (
@@ -210,7 +209,7 @@ function RunCard({
                     <button
                         type="button"
                         onClick={() => setStepsOpen((v) => !v)}
-                        className="flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wide text-neutral-400 hover:text-neutral-600"
+                        className="flex items-center gap-1.5 text-caption font-medium text-neutral-500 hover:text-neutral-600"
                     >
                         <CaretRight
                             className={cn('size-3 transition-transform', stepsOpen && 'rotate-90')}
@@ -232,7 +231,7 @@ function RunCard({
                     )}
                 </div>
             ) : (
-                <p className="mt-2 border-t border-neutral-100 pt-2 text-2xs text-neutral-400">
+                <p className="mt-2 border-t border-neutral-100 pt-2 text-2xs text-neutral-500">
                     No steps were recorded for this run.
                 </p>
             )}
@@ -317,7 +316,6 @@ export const StudentWorkflows = ({ userId, instituteId }: StudentWorkflowsProps)
     if (runs.length === 0) {
         return (
             <ProfileEmpty
-                icon={Robot}
                 title="No automations have run for this person"
                 hint="Workflows triggered for this learner — enrollment emails, follow-up reminders, drip messages — will be listed here once they fire."
             />
@@ -334,8 +332,6 @@ export const StudentWorkflows = ({ userId, instituteId }: StudentWorkflowsProps)
                         ? `${failedRuns} of the runs on this page failed`
                         : 'Every run on this page completed or is still going'
                 }
-                icon={Robot}
-                tone={failedRuns > 0 ? 'danger' : 'primary'}
             />
 
             <div className="flex flex-col gap-2">
@@ -353,7 +349,7 @@ export const StudentWorkflows = ({ userId, instituteId }: StudentWorkflowsProps)
 
             {totalPages > 1 && (
                 <div className="flex items-center justify-between border-t border-neutral-100 pt-3">
-                    <span className="text-caption text-neutral-400">
+                    <span className="text-caption text-neutral-500">
                         Page {page + 1} of {totalPages}
                     </span>
                     <div className="flex gap-1.5">

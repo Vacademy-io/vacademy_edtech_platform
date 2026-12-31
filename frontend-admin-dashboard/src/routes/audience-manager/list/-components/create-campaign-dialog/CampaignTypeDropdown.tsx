@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CaretDown, CaretUp, Check, MagnifyingGlass, Plus } from '@phosphor-icons/react';
+import { CaretDown, CaretUp, Check, Plus } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -10,6 +10,7 @@ import {
 import { handleFetchCampaignsList } from '../../-services/get-campaigns-list';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useLeadTerminology } from '@/hooks/use-lead-terminology';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface CampaignTypeDropdownProps {
     value?: string;
@@ -149,7 +150,7 @@ const CampaignTypeDropdown: React.FC<CampaignTypeDropdownProps> = ({
                 }}
                 className={`flex w-full items-center justify-between rounded-lg border px-4 py-2.5 text-sm transition-all focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 ${
                     error ? 'border-danger-600' : 'border-neutral-300 hover:border-primary-200'
-                } ${value ? 'text-neutral-600' : 'text-neutral-400'}`}
+                } ${value ? 'text-neutral-600' : 'text-neutral-500'}`}
             >
                 <span className="truncate text-left">{displayLabel}</span>
                 <div className="ml-2 shrink-0">
@@ -164,14 +165,12 @@ const CampaignTypeDropdown: React.FC<CampaignTypeDropdownProps> = ({
             {isOpen && (
                 <div className="absolute z-30 mt-2 w-full rounded-lg border border-neutral-200 bg-white shadow-lg">
                     <div className="relative border-b border-neutral-100 p-2">
-                        <MagnifyingGlass className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                        <input
-                            type="text"
+                        <SearchField
+                            fill
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder={t('searchPlaceholder')}
                             aria-label={t('searchPlaceholder')}
-                            className="w-full rounded-md border border-neutral-200 py-1.5 pl-8 pr-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
                         />
                     </div>
                     <div className="max-h-60 overflow-y-auto py-1">

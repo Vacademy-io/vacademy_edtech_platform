@@ -6,6 +6,7 @@ import { FileAudio, FileDoc } from '@phosphor-icons/react';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import { renderLatexDelimiters } from '@/lib/latex-delimiters';
+import { formatDateTime } from '@/lib/formatters';
 
 // Namespace: aiCenterHelper. `t` is threaded through (rather than a fixed
 // Record) so the strings baked into the returned question HTML/labels are
@@ -39,7 +40,7 @@ export const transformQuestionsToGenerateAssessmentAI = (
             questionName: convertSVGsToBase64(item.text?.content, t) || '',
             explanation: convertSVGsToBase64(item.explanation_text?.content, t) || '',
             questionType: item.question_type,
-            // A digitised paper's own marks and negative marks (Vsmart Extract);
+            // A digitised paper's own marks and negative marks (vsmart-extract);
             // generated questions have none and keep the section's default.
             questionMark: item.marks != null && item.marks > 0 ? String(item.marks) : '0',
             questionPenalty:
@@ -268,15 +269,7 @@ export function getScoreFromString(input: string): number {
 
 export const AIFormatDate = (dateString: string, t: TFunction): string => {
     try {
-        return new Date(dateString).toLocaleDateString(undefined, {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-            hour12: true, // Common preference, can be set to false
-        });
+        return formatDateTime(dateString, { second: '2-digit', month: 'long' });
     } catch (error) {
         console.error('Error formatting date:', dateString, error);
         return t('invalidDate');

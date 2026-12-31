@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { format, formatDistanceToNow } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { CalendarCheck, CaretDown, Clock, PencilSimple } from '@phosphor-icons/react';
+import { CaretDown, Clock, PencilSimple } from '@phosphor-icons/react';
 import {
     CompleteFollowUpPopover,
     fetchLeadFollowups,
@@ -13,6 +13,7 @@ import { parseHtmlToString } from '@/lib/utils';
 import { cn } from '@/lib/utils';
 import { useFollowUpFeatures } from '@/components/shared/leads/follow-up-fields';
 import { EditFollowUpDialog } from './edit-follow-up-dialog';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 // Close flow (CompleteFollowUpPopover) lives in the shared leads layer now —
 // the Follow-ups page reuses the same component for its inline row action.
@@ -20,10 +21,10 @@ export type { LeadFollowup };
 
 function buildStatusConfig(t: TFunction): Record<string, { label: string; className: string }> {
     return {
-        PENDING: { label: t('status.pending'), className: 'bg-blue-100 text-blue-700' },
-        ONGOING: { label: t('status.ongoing'), className: 'bg-amber-100 text-amber-700' },
-        OVERDUE: { label: t('status.overdue'), className: 'bg-red-100 text-red-700' },
-        COMPLETED: { label: t('status.completed'), className: 'bg-emerald-100 text-emerald-700' },
+        PENDING: { label: t('status.pending'), className: 'bg-info-50 text-info-700' },
+        ONGOING: { label: t('status.ongoing'), className: 'bg-warning-50 text-warning-700' },
+        OVERDUE: { label: t('status.overdue'), className: 'bg-danger-50 text-danger-700' },
+        COMPLETED: { label: t('status.completed'), className: 'bg-success-50 text-success-700' },
     };
 }
 
@@ -86,11 +87,11 @@ function FollowUpCard({
     })();
 
     return (
-        <div className="rounded-xl border border-neutral-100 bg-white p-3 shadow-sm">
+        <div className="rounded-xl border border-neutral-100 bg-white p-3">
             <div className="flex items-start justify-between gap-2">
                 <span
                     className={cn(
-                        'shrink-0 rounded-full px-2 py-0.5 text-caption font-semibold',
+                        'shrink-0 rounded-full px-2 py-0.5 text-caption font-medium',
                         config.className
                     )}
                 >
@@ -110,20 +111,20 @@ function FollowUpCard({
 
             {formattedTime && (
                 <div className="mt-2 flex items-center gap-1.5 text-xs text-neutral-500">
-                    <Clock weight="fill" className="size-3.5 shrink-0 text-neutral-400" />
+                    <Clock className="size-3.5 shrink-0 text-neutral-400" />
                     <span>{formattedTime}</span>
-                    {relativeTime && <span className="text-neutral-400">· {relativeTime}</span>}
+                    {relativeTime && <span className="text-neutral-500">· {relativeTime}</span>}
                 </div>
             )}
 
             {createdAt && (
-                <p className="mt-1 text-caption text-neutral-400">
+                <p className="mt-1 text-caption text-neutral-500">
                     {t('card.created', { date: createdAt })}
                 </p>
             )}
 
             {followup.interest_level && (
-                <span className="mt-1.5 inline-block rounded-full bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-700">
+                <span className="mt-1.5 inline-block rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                     {followup.interest_level}
                 </span>
             )}
@@ -133,7 +134,7 @@ function FollowUpCard({
             )}
 
             {followup.is_closed && followup.closer_reason && (
-                <p className="mt-1.5 text-xs italic text-neutral-400">
+                <p className="mt-1.5 text-xs italic text-neutral-500">
                     {t('card.closedReason', { reason: followup.closer_reason })}
                 </p>
             )}
@@ -184,8 +185,8 @@ function FollowUpHistory({
         <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2">
                 <div className="h-3.5 w-1 rounded-full bg-neutral-300" />
-                <h4 className="text-sm font-semibold text-neutral-700">{t('history.title')}</h4>
-                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-semibold text-neutral-500">
+                <h4 className="text-body font-semibold text-neutral-900">{t('history.title')}</h4>
+                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                     {sorted.length}
                 </span>
             </div>
@@ -200,14 +201,14 @@ function FollowUpHistory({
                                 <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                                     <span
                                         className={cn(
-                                            'shrink-0 rounded-full px-2 py-0.5 text-caption font-semibold',
+                                            'shrink-0 rounded-full px-2 py-0.5 text-caption font-medium',
                                             config.className
                                         )}
                                     >
                                         {config.label}
                                     </span>
                                     {f.interest_level && (
-                                        <span className="rounded-full bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-700">
+                                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                             {f.interest_level}
                                         </span>
                                     )}
@@ -224,7 +225,7 @@ function FollowUpHistory({
                             />
                             <p className="whitespace-pre-line text-sm leading-relaxed text-neutral-700">
                                 {comment || (
-                                    <span className="text-xs italic text-neutral-400">
+                                    <span className="text-xs italic text-neutral-500">
                                         {t('history.noComment')}
                                     </span>
                                 )}
@@ -286,9 +287,9 @@ export function FollowUpsWidget({ audienceResponseId, userId }: FollowUpsWidgetP
         <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2">
                 <div className="h-3.5 w-1 rounded-full bg-primary-500" />
-                <h4 className="text-sm font-semibold text-neutral-700">{t('widget.title')}</h4>
+                <h4 className="text-body font-semibold text-neutral-900">{t('widget.title')}</h4>
                 {open.length > 0 && (
-                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-semibold text-neutral-500">
+                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                         {t('widget.openCount', { count: open.length })}
                     </span>
                 )}
@@ -297,13 +298,11 @@ export function FollowUpsWidget({ audienceResponseId, userId }: FollowUpsWidgetP
             {isLoading && <div className="h-16 animate-pulse rounded-xl bg-neutral-100" />}
 
             {!isLoading && open.length === 0 && (
-                <div className="flex flex-col items-center gap-1.5 rounded-xl border-2 border-dashed border-neutral-200 bg-neutral-50/50 py-5 text-center">
-                    <CalendarCheck weight="fill" className="size-7 text-neutral-300" />
-                    <p className="text-xs font-medium text-neutral-500">{t('emptyState.title')}</p>
-                    <p className="text-caption text-neutral-400">
-                        {t('emptyState.description')}
-                    </p>
-                </div>
+                <EmptyState
+                    compact
+                    title={t('emptyState.title')}
+                    description={t('emptyState.description')}
+                />
             )}
 
             {!isLoading && open.length > 0 && (

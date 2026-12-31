@@ -66,9 +66,9 @@ const PhoneCountryGeoModeField = ({
 
     return (
         <div className="space-y-1.5">
-            <Label className="text-xs text-slate-500">{t('configForm.phone.geoModeLabel')}</Label>
+            <Label className="text-caption text-neutral-600">{t('configForm.phone.geoModeLabel')}</Label>
             <Select value={mode} onValueChange={(next) => onChange(next as PhoneCountryGeoMode)}>
-                <SelectTrigger className="h-9">
+                <SelectTrigger aria-label={t('configForm.phone.geoModeLabel')} className="h-9">
                     <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -79,10 +79,10 @@ const PhoneCountryGeoModeField = ({
                     ))}
                 </SelectContent>
             </Select>
-            <p className="text-2xs text-slate-400">
+            <p className="text-2xs text-neutral-500">
                 {t(`configForm.phone.geoModes.${mode}.hint`)}
             </p>
-            <p className="text-2xs text-slate-500">
+            <p className="text-2xs text-neutral-500">
                 {detected
                     ? t('configForm.phone.geoModePreview', {
                           detected: flagged(detected),

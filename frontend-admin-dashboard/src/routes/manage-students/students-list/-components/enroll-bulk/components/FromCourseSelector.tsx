@@ -153,11 +153,11 @@ export const FromCourseSelector = ({ instituteId, selectedLearners, onAdd }: Pro
             {/* Source course picker */}
             <div className="grid grid-cols-2 gap-3">
                 <div>
-                    <Label className="mb-1 text-xs text-neutral-500">
+                    <Label className="mb-1 text-caption text-neutral-600">
                         {t('labels.sourceCourse', { courseTerm })}
                     </Label>
                     <Select value={selectedCourseId} onValueChange={selectCourse}>
-                        <SelectTrigger>
+                        <SelectTrigger aria-label={t('labels.sourceCourse', { courseTerm })}>
                             <SelectValue
                                 placeholder={t('placeholders.select', {
                                     term: courseTerm.toLowerCase(),
@@ -174,7 +174,7 @@ export const FromCourseSelector = ({ instituteId, selectedLearners, onAdd }: Pro
                     </Select>
                 </div>
                 <div>
-                    <Label className="mb-1 text-xs text-neutral-500">{levelTerm}</Label>
+                    <Label className="mb-1 text-caption text-neutral-600">{levelTerm}</Label>
                     <Select
                         value={selectedPackageSessionId}
                         onValueChange={(v) => {
@@ -183,7 +183,7 @@ export const FromCourseSelector = ({ instituteId, selectedLearners, onAdd }: Pro
                         }}
                         disabled={!selectedCourseId}
                     >
-                        <SelectTrigger>
+                        <SelectTrigger aria-label={levelTerm}>
                             <SelectValue
                                 placeholder={t('placeholders.select', {
                                     term: levelTerm.toLowerCase(),
@@ -200,11 +200,11 @@ export const FromCourseSelector = ({ instituteId, selectedLearners, onAdd }: Pro
                     </Select>
                 </div>
                 <div>
-                    <Label className="mb-1 text-xs text-neutral-500">
+                    <Label className="mb-1 text-caption text-neutral-600">
                         {t('labels.statusFilter')}
                     </Label>
                     <Select value={statusFilter} onValueChange={setStatusFilter}>
-                        <SelectTrigger>
+                        <SelectTrigger aria-label={t('labels.statusFilter')}>
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="z-popover-above-modal">
@@ -231,7 +231,10 @@ export const FromCourseSelector = ({ instituteId, selectedLearners, onAdd }: Pro
             {students.length > 0 && (
                 <div className="rounded-lg border border-neutral-200 bg-white">
                     <div className="flex items-center gap-3 border-b border-neutral-100 px-4 py-2">
-                        <Checkbox
+                        <Checkbox aria-label={t('list.selectedCount', {
+                                checked: checkedIds.size,
+                                total: students.length,
+                            })}
                             checked={checkedIds.size === students.length}
                             onCheckedChange={toggleAll}
                         />
@@ -265,7 +268,10 @@ export const FromCourseSelector = ({ instituteId, selectedLearners, onAdd }: Pro
                                 onClick={() => toggleCheck(s.user_id)}
                                 className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-neutral-50"
                             >
-                                <Checkbox
+                                <Checkbox aria-label={t('list.selectedCount', {
+                                checked: checkedIds.size,
+                                total: students.length,
+                            })}
                                     checked={checkedIds.has(s.user_id)}
                                     onCheckedChange={() => toggleCheck(s.user_id)}
                                     className="pointer-events-none"
@@ -274,7 +280,7 @@ export const FromCourseSelector = ({ instituteId, selectedLearners, onAdd }: Pro
                                     <p className="font-medium text-neutral-800">
                                         {s.name || s.username}
                                     </p>
-                                    <p className="text-xs text-neutral-400">{s.email}</p>
+                                    <p className="text-xs text-neutral-500">{s.email}</p>
                                 </div>
                             </button>
                         ))}
@@ -282,7 +288,7 @@ export const FromCourseSelector = ({ instituteId, selectedLearners, onAdd }: Pro
                 </div>
             )}
             {students.length === 0 && !loading && selectedPackageSessionId && (
-                <p className="text-center text-sm text-neutral-400 py-6">
+                <p className="text-center text-sm text-neutral-500 py-6">
                     {t('list.empty', {
                         learnersTerm: learnersTerm.toLowerCase(),
                         loadLabel: t('actions.load', { learnersTerm }),

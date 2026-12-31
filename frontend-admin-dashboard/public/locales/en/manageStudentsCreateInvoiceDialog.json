@@ -9,8 +9,8 @@
     },
     "success": {
         "copyFailed": "Could not copy to clipboard",
-        "invoiceUpdatedTitle": "Invoice Updated!",
-        "invoiceCreatedTitle": "Invoice Created!",
+        "invoiceUpdatedTitle": "Invoice Updated",
+        "invoiceCreatedTitle": "Invoice Created",
         "totalLabel": "Total:",
         "paymentLinkLabel": "Payment Link",
         "copyPaymentLinkTitle": "Copy payment link",

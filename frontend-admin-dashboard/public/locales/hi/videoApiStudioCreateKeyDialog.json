@@ -12,7 +12,7 @@
     "cancelButton": "रद्द करें",
     "generatingButton": "जनरेट हो रहा है...",
     "generateButton": "कुंजी जनरेट करें",
-    "saveKeyWarningTitle": "⚠️ यह कुंजी अभी सहेजें!",
+    "saveKeyWarningTitle": "यह कुंजी अभी सहेजें!",
     "saveKeyWarningDescription": "यह एकमात्र मौका है जब आप पूरी कुंजी देख पाएंगे। इसे सुरक्षित रूप से सहेजें।",
     "yourApiKeyLabel": "आपकी API कुंजी",
     "doneButton": "हो गया"

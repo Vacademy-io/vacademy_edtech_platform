@@ -178,9 +178,9 @@ const GenerateQuestionsComponent = ({ fileId }: { fileId: string }) => {
                     </Badge>
                 </DialogTrigger>
                 <DialogContent className="p-0">
-                    <h1 className="rounded-t-lg bg-primary-50 p-4 font-semibold text-primary-500">
+                    <h2 className="rounded-t-lg border-b p-4 text-title text-neutral-900">
                         {t('dialog.title')}
-                    </h1>
+                    </h2>
                     <div className="flex flex-col gap-4 p-4">
                         <MyInput
                             inputType="text"
@@ -233,7 +233,7 @@ const GenerateQuestionsComponent = ({ fileId }: { fileId: string }) => {
             />
             {enableDialog && (
                 <AITasksList
-                    heading={t('tasksList.heading')}
+                    tool="upload"
                     enableDialog={enableDialog}
                     setEnableDialog={setEnableDialog}
                 />

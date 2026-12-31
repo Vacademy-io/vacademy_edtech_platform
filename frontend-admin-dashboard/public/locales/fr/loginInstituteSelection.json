@@ -13,5 +13,7 @@
     "selectAnInstitute": "Sélectionnez un établissement",
     "pleaseSelectAnInstituteToContinue": "Veuillez sélectionner un établissement pour continuer",
     "continueToDashboard": "Continuer vers le tableau de bord",
-    "backToLogin": "Retour à la connexion"
+    "backToLogin": "Retour à la connexion",
+    "searchByName": "Rechercher par nom",
+    "noMatch": "Aucun établissement de ce nom."
 }

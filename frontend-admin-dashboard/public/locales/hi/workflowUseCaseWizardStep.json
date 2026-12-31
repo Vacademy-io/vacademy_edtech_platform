@@ -37,8 +37,8 @@
     },
     "jsonPayload": {
         "invalidObject": "पेलोड एक JSON ऑब्जेक्ट होना चाहिए (कोई ऐरे या प्रिमिटिव नहीं)।",
-        "valid": "✓ मान्य JSON",
-        "errorPrefix": "⚠ {{error}}"
+        "valid": "मान्य JSON",
+        "errorPrefix": "{{error}}"
     },
     "picker": {
         "heading": "आप इस वर्कफ़्लो को कैसे बनाना चाहेंगे?",

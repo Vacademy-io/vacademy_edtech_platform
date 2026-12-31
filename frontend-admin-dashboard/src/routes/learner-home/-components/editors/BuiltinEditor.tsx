@@ -54,6 +54,7 @@ export function BuiltinEditor({
                         {STATS_CARDS.map((c) => (
                             <div key={c} className="flex items-center gap-2">
                                 <Checkbox
+                                    aria-label={t(`builtin.cardNames.${c}`)}
                                     id={`${blockKey}-card-${c}`}
                                     checked={cards.includes(c)}
                                     onCheckedChange={(v) => toggle(c, v === true)}

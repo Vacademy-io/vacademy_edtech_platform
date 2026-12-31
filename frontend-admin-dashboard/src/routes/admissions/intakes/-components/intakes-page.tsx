@@ -30,6 +30,17 @@ import { useFlowRuleOptions } from '@/routes/audience-manager/onboarding/-servic
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { EMPTY_INTAKE, IntakeDialog } from './intake-dialog';
+import { PageTitle } from '@/components/design-system/page-header';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 const TONE: Record<IntakeState, StatusType> = {
     open: 'SUCCESS',
@@ -68,7 +79,7 @@ function LeadsLink({ interest, people }: { interest: string; people: number | nu
 }
 
 export function IntakesPage() {
-    const { t, i18n } = useTranslation('intakes');
+    const { t } = useTranslation('intakes');
     const terms = instituteTerms();
     const setNavHeading = useNavHeadingStore((s) => s.setNavHeading);
     useEffect(() => setNavHeading(t('title')), [setNavHeading, t]);
@@ -104,12 +115,7 @@ export function IntakesPage() {
         onError: () => toast.error(t('form.saveError')),
     });
 
-    const day = (date: string) =>
-        new Date(`${date}T00:00:00`).toLocaleDateString(i18n.language, {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-        });
+    const day = (date: string) => formatDate(`${date}T00:00:00`);
     const dates = (i: Intake) => {
         if (i.opens_on && i.closes_on)
             return t('dates.both', { from: day(i.opens_on), to: day(i.closes_on) });
@@ -137,7 +143,7 @@ export function IntakesPage() {
         <div className="flex flex-col gap-4 p-2">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex max-w-2xl flex-col gap-1">
-                    <h1 className="text-h2 font-semibold text-neutral-900">{t('title')}</h1>
+                    <PageTitle>{t('title')}</PageTitle>
                     <p className="text-body text-neutral-500">
                         {t('subtitle', { courses: terms.courses.toLowerCase() })}
                     </p>
@@ -191,49 +197,40 @@ export function IntakesPage() {
                     </MyButton>
                 </div>
             ) : intakes.length === 0 ? (
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-neutral-200 bg-white px-6 py-12 text-center">
-                    <CalendarPlus size={32} weight="duotone" className="text-primary-500" />
-                    <h2 className="text-title font-semibold text-neutral-900">
-                        {t('empty.title')}
-                    </h2>
-                    <p className="max-w-md text-body text-neutral-500">
-                        {t('empty.hint', { courses: terms.courses.toLowerCase() })}
-                    </p>
-                    {isAdmin && (
-                        <MyButton buttonType="primary" scale="medium" onClick={startNew}>
-                            <Plus size={16} /> {t('form.new')}
-                        </MyButton>
-                    )}
-                </div>
+                <EmptyState
+                    title={t('empty.title')}
+                    description={t('empty.hint', { courses: terms.courses.toLowerCase() })}
+                    action={
+                        isAdmin && (
+                            <MyButton buttonType="secondary" scale="medium" onClick={startNew}>
+                                <Plus size={16} /> {t('form.new')}
+                            </MyButton>
+                        )
+                    }
+                />
             ) : (
                 shown.map(({ intake, state }) => {
                     const centre = lists.sub_org_ids.find((o) => o.value === intake.sub_org_id);
                     return (
-                        <section
+                        <SectionCard
                             key={intake.id}
                             aria-label={intake.name}
-                            className="rounded-lg border border-neutral-200 bg-white"
-                        >
-                            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-neutral-100 p-4">
-                                <div className="min-w-0">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <h2 className="text-title font-semibold text-neutral-900">
-                                            {intake.name}
-                                        </h2>
-                                        <StatusChip
-                                            text={t(`state.${state}`)}
-                                            textSize="text-caption"
-                                            status={TONE[state]}
-                                            showIcon={false}
-                                        />
-                                    </div>
-                                    <p className="mt-1 text-caption text-neutral-500">
-                                        {[dates(intake), intake.session_name, centre?.label]
-                                            .filter(Boolean)
-                                            .join(' · ')}
-                                    </p>
-                                </div>
-                                {isAdmin && (
+                            title={
+                                <>
+                                    {intake.name}
+                                    <StatusChip
+                                        text={t(`state.${state}`)}
+                                        textSize="text-caption"
+                                        status={TONE[state]}
+                                        showIcon={false}
+                                    />
+                                </>
+                            }
+                            description={[dates(intake), intake.session_name, centre?.label]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            actions={
+                                isAdmin && (
                                     <div className="flex flex-wrap gap-2">
                                         <MyButton
                                             buttonType="secondary"
@@ -272,74 +269,69 @@ export function IntakesPage() {
                                             {state === 'archived' ? t('restore') : t('archive')}
                                         </MyButton>
                                     </div>
-                                )}
-                            </div>
-
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-body">
-                                    <thead>
-                                        <tr className="text-left text-caption text-neutral-500">
-                                            <th className="px-4 py-2 font-medium">
-                                                {terms.course}
-                                            </th>
-                                            <th className="w-28 px-4 py-2 text-right font-medium">
-                                                {t('form.seats')}
-                                            </th>
-                                            <th className="w-40 px-4 py-2 text-right font-medium">
-                                                {t('peopleInterested')}
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-neutral-100">
-                                        {intake.programmes.map((p) => (
-                                            <tr key={p.id}>
-                                                <td className="px-4 py-2 text-neutral-800">
-                                                    {programmeName(p)}
-                                                </td>
-                                                <td className="px-4 py-2 text-right tabular-nums text-neutral-700">
-                                                    {p.seats ?? '—'}
-                                                </td>
-                                                <td className="px-4 py-2 text-right">
-                                                    <LeadsLink interest={p.id} people={p.people} />
-                                                </td>
-                                            </tr>
-                                        ))}
-                                        {(intake.undecided ?? 0) > 0 && (
-                                            <tr>
-                                                <td className="px-4 py-2 text-neutral-500">
-                                                    {t('undecided')}
-                                                </td>
-                                                <td />
-                                                <td className="px-4 py-2 text-right">
-                                                    <LeadsLink
-                                                        interest={undecidedValue(intake.id)}
-                                                        people={intake.undecided}
-                                                    />
-                                                </td>
-                                            </tr>
-                                        )}
-                                        <tr className="font-medium">
-                                            <td className="px-4 py-2 text-neutral-900">
-                                                {t('everyone')}
-                                            </td>
-                                            <td className="px-4 py-2 text-right tabular-nums">
-                                                {intake.programmes.some((p) => p.seats !== null)
-                                                    ? intake.programmes.reduce(
-                                                          (sum, p) => sum + (p.seats ?? 0),
-                                                          0
-                                                      )
-                                                    : '—'}
-                                            </td>
-                                            <td className="px-4 py-2 text-right">
+                                )
+                            }
+                            flush
+                        >
+                            <Table flush>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>{terms.course}</TableHead>
+                                        <TableHead className="w-28 text-end">
+                                            {t('form.seats')}
+                                        </TableHead>
+                                        <TableHead className="w-40 text-end">
+                                            {t('peopleInterested')}
+                                        </TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {intake.programmes.map((p) => (
+                                        <TableRow key={p.id}>
+                                            <TableCell>{programmeName(p)}</TableCell>
+                                            <TableCell className="text-end">
+                                                {p.seats ?? '—'}
+                                            </TableCell>
+                                            <TableCell className="text-end">
+                                                <LeadsLink interest={p.id} people={p.people} />
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                    {(intake.undecided ?? 0) > 0 && (
+                                        <TableRow>
+                                            <TableCell className="text-neutral-600">
+                                                {t('undecided')}
+                                            </TableCell>
+                                            <TableCell />
+                                            <TableCell className="text-end">
                                                 <LeadsLink
-                                                    interest={intake.id}
-                                                    people={intake.people}
+                                                    interest={undecidedValue(intake.id)}
+                                                    people={intake.undecided}
                                                 />
-                                            </td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
+                                            </TableCell>
+                                        </TableRow>
+                                    )}
+                                    <TableRow className="font-medium">
+                                        <TableCell className="text-neutral-900">
+                                            {t('everyone')}
+                                        </TableCell>
+                                        <TableCell className="text-end">
+                                            {intake.programmes.some((p) => p.seats !== null)
+                                                ? intake.programmes.reduce(
+                                                      (sum, p) => sum + (p.seats ?? 0),
+                                                      0
+                                                  )
+                                                : '—'}
+                                        </TableCell>
+                                        <TableCell className="text-end">
+                                            <LeadsLink
+                                                interest={intake.id}
+                                                people={intake.people}
+                                            />
+                                        </TableCell>
+                                    </TableRow>
+                                </TableBody>
+                            </Table>
 
                             <div className="flex flex-wrap items-center gap-2 border-t border-neutral-100 p-4 text-caption text-neutral-600">
                                 <span className="font-medium">{t('leadLists')}</span>
@@ -378,7 +370,7 @@ export function IntakesPage() {
                                     </Link>
                                 </div>
                             )}
-                        </section>
+                        </SectionCard>
                     );
                 })
             )}

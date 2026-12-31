@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Megaphone } from '@phosphor-icons/react';
 import type { ListCustomFieldSurface } from '@/types/display-settings';
 import type { UtmFilterDimension, UtmFilterSelection } from '@/services/utm-list-filters';
 import { MultiSelectFilter, type MultiSelectOption } from './multi-select-filter';
@@ -15,9 +14,7 @@ interface UtmFilterControlsProps {
     selection: UtmFilterSelection;
     /** Fired with the full new value list for ONE dimension. */
     onChange: (dimension: UtmFilterDimension, values: string[]) => void;
-    /** Trigger look — 'pill' on Manage Students, 'button' on the leads bars. */
-    variant?: 'button' | 'pill';
-    /** Width class for the button variant. */
+    /** Width of each button. */
     widthClass?: string;
 }
 
@@ -52,8 +49,7 @@ export function UtmFilterControls({
     instituteId,
     selection,
     onChange,
-    variant = 'button',
-    widthClass = 'w-44',
+    widthClass = 'w-auto max-w-52',
 }: UtmFilterControlsProps) {
     const { t } = useTranslation('utmListFilters');
     const { enabled, dimensions } = useUtmListFilters(surface, instituteId || undefined);
@@ -114,12 +110,10 @@ export function UtmFilterControls({
                 <MultiSelectFilter
                     key={dimension}
                     label={labels[dimension]}
-                    icon={<Megaphone className="size-4 shrink-0 text-neutral-400" />}
                     options={optionsFor(dimension, options)}
                     selected={selection[dimension] ?? []}
                     onChange={(values) => handleChange(dimension, values)}
                     placeholder={t('searchPlaceholder', { dimension: labels[dimension] })}
-                    variant={variant}
                     widthClass={widthClass}
                 />
             ))}

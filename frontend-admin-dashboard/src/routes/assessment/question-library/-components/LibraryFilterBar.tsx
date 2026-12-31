@@ -1,10 +1,10 @@
 import { type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MagnifyingGlass, X } from '@phosphor-icons/react';
+import { X } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyDropdown } from '@/components/design-system/dropdown';
-import { MyInput } from '@/components/design-system/input';
 import { DIFFICULTIES, QUESTION_TYPES } from './library-constants';
+import { SearchField } from '@/components/design-system/search-field';
 
 /** Dropdown value for "no filter": an empty value would read as nothing selected. */
 const ANY = '__any__';
@@ -36,11 +36,10 @@ export const LibraryFilterBar = ({
             {onSearchChange && (
                 <div className="flex min-w-0 flex-1 items-center gap-2 sm:min-w-60">
                     <div className="min-w-0 flex-1">
-                        <MyInput
-                            inputType="text"
-                            inputPlaceholder={t('filters.search')}
-                            input={search ?? ''}
-                            onChangeFunction={(e) => onSearchChange(e.target.value)}
+                        <SearchField
+                            value={search ?? ''}
+                            onChange={(e) => onSearchChange(e.target.value)}
+                            placeholder={t('filters.search')}
                             onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
                                 if (e.key === 'Enter') {
                                     // Enter would otherwise submit the test form around this dialog.
@@ -48,18 +47,16 @@ export const LibraryFilterBar = ({
                                     onSearchApply?.();
                                 }
                             }}
-                            className="sm:w-full"
+                            fill
                         />
                     </div>
                     <MyButton
                         type="button"
                         buttonType="secondary"
                         scale="medium"
-                        layoutVariant="icon"
-                        aria-label={t('filters.searchButton')}
                         onClick={() => onSearchApply?.()}
                     >
-                        <MagnifyingGlass size={16} />
+                        {t('filters.searchButton')}
                     </MyButton>
                 </div>
             )}

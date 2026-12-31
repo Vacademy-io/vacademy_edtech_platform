@@ -21,6 +21,7 @@ import useInstituteLogoStore from '@/components/common/layout-container/sidebar/
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { mapGeneratedQuestionsForExport } from '../-utils/map-generated-question';
 import type { GeneratedQuestion } from '../-services/utils';
+import { formatDate } from '@/lib/formatters';
 
 interface RecordingAssessmentExportButtonsProps {
     questions: GeneratedQuestion[];
@@ -35,11 +36,7 @@ const slugify = (s: string): string =>
         .slice(0, 60) || 'assessment';
 
 const formatToday = (): string =>
-    new Date().toLocaleDateString('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-    });
+    formatDate(new Date());
 
 /**
  * Builds two PDF variants (Student + Answer Key) of an AI-generated
@@ -165,11 +162,11 @@ export function RecordingAssessmentExportButtons({
                             className="max-h-12 max-w-32 object-contain"
                         />
                     ) : null}
-                    <div className="font-serif text-base font-semibold tracking-wide text-neutral-900">
+                    <div className="font-serif text-base font-semibold text-neutral-900">
                         {instituteName || t('header.instituteFallback')}
                     </div>
                 </div>
-                <div className="text-xs font-medium uppercase tracking-widest text-neutral-600">
+                <div className="text-caption font-medium text-neutral-600">
                     {variant === 'answers' ? t('header.answerKey') : t('header.questionPaper')}
                 </div>
             </div>
@@ -177,7 +174,7 @@ export function RecordingAssessmentExportButtons({
             {/* Centred title block + (optional) info pills */}
             <div className="mt-4 text-center">
                 {showTitle && (
-                    <div className="font-serif text-2xl font-bold leading-tight tracking-tight text-neutral-900">
+                    <div className="font-serif text-2xl font-semibold leading-tight text-neutral-900">
                         {safeTitle}
                     </div>
                 )}
@@ -195,7 +192,7 @@ export function RecordingAssessmentExportButtons({
                         <span aria-hidden className="text-neutral-300">
                             ·
                         </span>
-                        <span className="uppercase tracking-wider">
+                        <span className="capitalize">
                             {todayFormatted}
                         </span>
                     </div>
@@ -283,7 +280,7 @@ export function RecordingAssessmentExportButtons({
                         }}
                         disabled={isBusy}
                     >
-                        <DownloadSimple className="mr-2 size-3.5" />
+                        <DownloadSimple className="size-3.5" />
                         {t('dropdown.studentVersion')}
                     </DropdownMenuItem>
                     <DropdownMenuItem
@@ -293,7 +290,7 @@ export function RecordingAssessmentExportButtons({
                         }}
                         disabled={isBusy}
                     >
-                        <DownloadSimple className="mr-2 size-3.5" />
+                        <DownloadSimple className="size-3.5" />
                         {t('dropdown.answerKey')}
                     </DropdownMenuItem>
                 </DropdownMenuContent>

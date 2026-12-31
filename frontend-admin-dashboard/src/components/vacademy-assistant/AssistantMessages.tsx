@@ -11,12 +11,12 @@ import {
     Clock,
     Copy,
     ShieldCheck,
-    Sparkle,
     SpinnerGap,
     Warning,
     XCircle,
     FileCsv,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { cn } from '@/lib/utils';
 import { formatMessageTime } from './assistant-format';
@@ -137,7 +137,7 @@ function CopyButton({ text }: { text: string }) {
             }
             title={t('assistant.panel.actions.copy')}
             className={cn(
-                'flex size-6 items-center justify-center rounded-md text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700 motion-reduce:transition-none',
+                'flex size-6 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-700 motion-reduce:transition-none',
                 FOCUS_RING
             )}
         >
@@ -167,7 +167,7 @@ export function MessageBubble({
     if (isUser) {
         return (
             <div className="flex flex-col items-end gap-1 ps-10">
-                <div className="w-fit max-w-full whitespace-pre-wrap break-words rounded-lg rounded-ee-sm bg-primary-500 px-3 py-2 text-body text-white">
+                <div className="w-fit max-w-full whitespace-pre-wrap break-words rounded-lg rounded-ee-sm bg-primary-500 px-3 py-2 text-body text-primary-foreground">
                     {message.content}
                 </div>
                 {message.attachments?.map((a) => (
@@ -179,7 +179,7 @@ export function MessageBubble({
                         <span className="truncate">{a.filename}</span>
                     </span>
                 ))}
-                {time && <span className="px-1 text-2xs text-neutral-400">{time}</span>}
+                {time && <span className="px-1 text-2xs text-neutral-500">{time}</span>}
             </div>
         );
     }
@@ -187,10 +187,10 @@ export function MessageBubble({
     return (
         <div className="flex items-start gap-2 pe-4">
             <span
-                className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-500"
+                className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-600"
                 aria-hidden="true"
             >
-                <Sparkle size={13} weight="fill" />
+                <AiMark size={13} />
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <div className="min-w-0 break-words rounded-lg rounded-ss-sm border border-neutral-200 bg-neutral-50 px-3 py-2 text-body text-neutral-800">
@@ -207,7 +207,7 @@ export function MessageBubble({
                 ) : null}
                 {!message.streaming && message.content && (
                     <div className="flex items-center gap-1 px-1">
-                        {time && <span className="text-2xs text-neutral-400">{time}</span>}
+                        {time && <span className="text-2xs text-neutral-500">{time}</span>}
                         <CopyButton text={message.content} />
                     </div>
                 )}
@@ -280,9 +280,9 @@ export function ActivityLine({ label }: { label: string }) {
 
 const CARD_OUTCOME: Record<string, { key: string; Icon: typeof CheckCircle; tone: string }> = {
     executed: { key: 'executed', Icon: CheckCircle, tone: 'bg-success-50 text-success-700' },
-    cancelled: { key: 'cancelled', Icon: XCircle, tone: 'bg-neutral-100 text-neutral-600' },
+    cancelled: { key: 'cancelled', Icon: XCircle, tone: 'bg-neutral-100 text-neutral-700' },
     applying: { key: 'applying', Icon: SpinnerGap, tone: 'bg-info-50 text-info-700' },
-    expired: { key: 'expired', Icon: Clock, tone: 'bg-neutral-100 text-neutral-600' },
+    expired: { key: 'expired', Icon: Clock, tone: 'bg-neutral-100 text-neutral-700' },
     failed: { key: 'failed', Icon: XCircle, tone: 'bg-danger-50 text-danger-700' },
 };
 
@@ -308,12 +308,11 @@ export function ActionCard({
             <div className="flex items-start gap-2">
                 <ShieldCheck
                     size={18}
-                    weight="fill"
                     className="mt-0.5 shrink-0 text-warning-600"
                     aria-hidden="true"
                 />
                 <div className="min-w-0 flex-1">
-                    <p className="text-caption font-semibold uppercase tracking-wide text-warning-700">
+                    <p className="text-caption font-medium text-warning-700">
                         {t('assistant.panel.card.title')}
                     </p>
                     <p className="mt-1 whitespace-pre-wrap break-words text-body text-neutral-800">
@@ -352,7 +351,7 @@ export function ActionCard({
             ) : (
                 <p
                     className={cn(
-                        'mt-3 flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-caption font-medium',
+                        'mt-3 flex w-fit items-center gap-1.5 rounded-full px-2 py-0.5 text-caption font-medium',
                         outcome.tone
                     )}
                 >

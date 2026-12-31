@@ -19,7 +19,6 @@ import {
     User,
     X,
     Spinner,
-    FolderOpen,
     Eye,
     Gear,
     ArrowClockwise,
@@ -77,6 +76,9 @@ import {
     ProfileHeroStat,
     ProfileActionBar,
 } from '../profile-ui';
+import { StatStrip } from '@/components/design-system/stat-strip';
+import { actionName } from '@/lib/action-names';
+import { formatDate as formatDateLocale } from '@/lib/formatters';
 
 // ── Media type config ─────────────────────────────────────────────────────────
 
@@ -129,7 +131,7 @@ const buildMediaTypes = (t: TFunction): MediaTypeConfig[] => [
         value: 'unknown',
         label: t('mediaTypes.other'),
         icon: File,
-        chipClass: 'bg-neutral-100 border-neutral-200 text-neutral-600',
+        chipClass: 'bg-neutral-100 border-neutral-200 text-neutral-700',
     },
 ];
 
@@ -179,7 +181,7 @@ const MediaIcon = ({
 
 const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
+    return formatDateLocale(date, {
         year: 'numeric',
         month: 'short',
         day: 'numeric',
@@ -222,7 +224,7 @@ const FileRow = ({
     const cfg = mediaTypeMap[file.media_type] ?? mediaTypeMap.unknown;
 
     return (
-        <div className="group flex items-center gap-3 rounded-lg border border-neutral-200 bg-white p-3 transition-shadow hover:shadow-sm">
+        <div className="group flex items-center gap-3 rounded-lg border border-neutral-200 bg-white p-3 transition-colors hover:border-neutral-300">
             {/* Type chip */}
             <span
                 className={cn(
@@ -717,7 +719,6 @@ export const StudentFiles = () => {
     } else if (files.length === 0) {
         body = (
             <ProfileEmpty
-                icon={File}
                 title={t('empty.title')}
                 hint={t('empty.hint')}
                 action={
@@ -746,7 +747,6 @@ export const StudentFiles = () => {
                     return (
                         <ProfileSectionCard
                             key={folderKey}
-                            icon={FolderOpen}
                             heading={displayFolderName}
                             action={
                                 <MyButton
@@ -792,26 +792,23 @@ export const StudentFiles = () => {
         <div className="flex flex-col gap-4 p-4">
             {/* ── Hero stats row (hidden when all-zero per Phase 0.5b) ───────── */}
             {(totalFiles > 0 || totalFolders > 0 || recentCount > 0) && (
-                <div className="flex gap-3">
+                <StatStrip columns={3} compact>
                     <ProfileHeroStat
                         label={t('heroStats.totalFiles')}
                         value={totalFiles}
                         tone="primary"
-                        icon={File}
                     />
                     <ProfileHeroStat
                         label={t('heroStats.folders')}
                         value={totalFolders}
                         tone="neutral"
-                        icon={FolderOpen}
                     />
                     <ProfileHeroStat
                         label={t('heroStats.recent')}
                         value={recentCount}
                         tone={recentCount > 0 ? 'success' : 'neutral'}
-                        icon={CalendarBlank}
                     />
-                </div>
+                </StatStrip>
             )}
 
             {/* ── Primary action bar ─────────────────────────────────────────── */}
@@ -866,7 +863,7 @@ export const StudentFiles = () => {
             <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
                 <DialogContent className="overflow-y-auto">
                     <DialogHeader>
-                        <DialogTitle className="text-sm font-semibold">
+                        <DialogTitle>
                             {t('addDialog.titleFor', {
                                 term: getTerminology(RoleTerms.Learner, SystemTerms.Learner),
                             })}
@@ -916,7 +913,7 @@ export const StudentFiles = () => {
                                             className="flex-1"
                                         />
                                         {selectedFile && (
-                                            <MyButton
+                                            <MyButton title={actionName('remove')}
                                                 buttonType="text"
                                                 scale="small"
                                                 onClick={() => {
@@ -939,7 +936,7 @@ export const StudentFiles = () => {
                                 </div>
 
                                 <div className="flex flex-col gap-1.5">
-                                    <Label htmlFor="media-type" className="text-xs font-medium text-neutral-700">
+                                    <Label htmlFor="media-type" className="text-caption text-neutral-600">
                                         {t('addDialog.mediaTypeLabel')}
                                     </Label>
                                     <Select
@@ -969,7 +966,7 @@ export const StudentFiles = () => {
                             {/* URL Tab */}
                             <TabsContent value="Url" className="flex flex-col gap-3">
                                 <div className="flex flex-col gap-1.5">
-                                    <Label htmlFor="file-url" className="text-xs font-medium text-neutral-700">
+                                    <Label htmlFor="file-url" className="text-caption text-neutral-600">
                                         {t('addDialog.urlLabel')}
                                     </Label>
                                     <Input
@@ -985,7 +982,7 @@ export const StudentFiles = () => {
                                 </div>
 
                                 <div className="flex flex-col gap-1.5">
-                                    <Label htmlFor="url-media-type" className="text-xs font-medium text-neutral-700">
+                                    <Label htmlFor="url-media-type" className="text-caption text-neutral-600">
                                         {t('addDialog.mediaTypeLabel')}
                                     </Label>
                                     <Select
@@ -1035,7 +1032,7 @@ export const StudentFiles = () => {
                         {/* Common Fields */}
                         <div className="flex flex-col gap-3 border-t border-neutral-200 pt-4">
                             <div className="flex flex-col gap-1.5">
-                                <Label htmlFor="file-name" className="text-xs font-medium text-neutral-700">
+                                <Label htmlFor="file-name" className="text-caption text-neutral-600">
                                     {t('addDialog.fileNameLabel')}
                                 </Label>
                                 <Input
@@ -1048,7 +1045,7 @@ export const StudentFiles = () => {
                             </div>
 
                             <div className="flex flex-col gap-1.5">
-                                <Label htmlFor="folder-name" className="text-xs font-medium text-neutral-700">
+                                <Label htmlFor="folder-name" className="text-caption text-neutral-600">
                                     {t('addDialog.folderNameLabel')}
                                     {isFolderNameReadonly && (
                                         <Badge variant="secondary" className="ml-2 text-xs">
@@ -1094,7 +1091,7 @@ export const StudentFiles = () => {
                         </div>
                     </div>
 
-                    <DialogFooter className="gap-2">
+                    <DialogFooter>
                         <MyButton
                             buttonType="secondary"
                             onClick={(e) => {
@@ -1143,8 +1140,7 @@ export const StudentFiles = () => {
             <Dialog open={showViewNoteDialog} onOpenChange={setShowViewNoteDialog}>
                 <DialogContent className="overflow-y-auto">
                     <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2 text-sm font-semibold">
-                            <Note className="size-4" />
+                        <DialogTitle className="flex items-center gap-2">
                             {viewingNote?.name || t('viewNoteDialog.titleFallback')}
                         </DialogTitle>
                         <DialogDescription>
@@ -1184,8 +1180,7 @@ export const StudentFiles = () => {
             <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2 text-sm font-semibold">
-                            <Trash className="size-4 text-danger-600" />
+                        <DialogTitle className="flex items-center gap-2">
                             {t('deleteDialog.title')}
                         </DialogTitle>
                         <DialogDescription>
@@ -1193,7 +1188,7 @@ export const StudentFiles = () => {
                         </DialogDescription>
                     </DialogHeader>
 
-                    <DialogFooter className="gap-2">
+                    <DialogFooter>
                         <MyButton
                             buttonType="secondary"
                             onClick={(e) => {
@@ -1211,7 +1206,7 @@ export const StudentFiles = () => {
                                 fileToDelete && handleDeleteFile(fileToDelete);
                             }}
                         >
-                            <Trash className="mr-2 size-4" />
+                            <Trash className="size-4" />
                             {t('deleteDialog.confirm')}
                         </MyButton>
                     </DialogFooter>
@@ -1222,8 +1217,7 @@ export const StudentFiles = () => {
             <Dialog open={showAccessDialog} onOpenChange={setShowAccessDialog}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2 text-sm font-semibold">
-                            <Gear className="size-4 text-primary-600" />
+                        <DialogTitle className="flex items-center gap-2">
                             {t('accessDialog.titleFor', {
                                 term: getTerminology(RoleTerms.Learner, SystemTerms.Learner),
                             })}

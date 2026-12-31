@@ -4,7 +4,7 @@
     "failedToPlayAudio": "Не удалось воспроизвести аудио",
     "playbackError": "Ошибка воспроизведения аудио",
     "audioLabel": "Аудио",
-    "deletedTag": "УДАЛЕНО",
+    "deletedTag": "Удалено",
     "audioDeletedTitle": "Это аудио удалено",
     "audioDeletedSubtitle": "Аудиоматериал больше недоступен",
     "loadingAudio": "Загрузка аудио...",

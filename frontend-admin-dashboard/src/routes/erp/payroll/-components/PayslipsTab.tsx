@@ -6,7 +6,6 @@ import {
     EnvelopeSimple,
     FileText,
     Info,
-    Prohibit,
 } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +24,7 @@ import type {
 } from '@/routes/erp/-shared/hr-types';
 import { HrEmptyState, HrErrorState } from '@/routes/erp/people/-components/HrStates';
 import { usePayslips, type PayslipRow } from '@/routes/erp/payroll/-hooks/use-payslips';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
 
 const buildEmailStatusLabels = (t: TFunction): Record<string, string> => ({
     SENT: t('emailStatusSent'),
@@ -152,7 +152,7 @@ export const PayslipsTab = ({
                                 showIcon={false}
                             />
                             {row.original.emailed_at && (
-                                <span className="text-caption text-neutral-400">
+                                <span className="text-caption text-neutral-500">
                                     {formatDateTime(row.original.emailed_at)}
                                 </span>
                             )}
@@ -197,7 +197,6 @@ export const PayslipsTab = ({
     if (blockedReason) {
         return (
             <HrEmptyState
-                icon={<Prohibit size={32} className="text-neutral-300" />}
                 title={t('blockedTitle')}
                 description={blockedReason}
             />
@@ -214,13 +213,12 @@ export const PayslipsTab = ({
     if (!isLoading && payslips.length === 0) {
         return (
             <HrEmptyState
-                icon={<FileText size={32} className="text-neutral-300" />}
                 title={t('emptyTitle')}
                 description={<>{t('emptyDescription', { period })}</>}
             >
                 {canGenerate && isHrAdmin ? (
                     <MyButton
-                        buttonType="primary"
+                        buttonType="secondary"
                         scale="medium"
                         onAsyncClick={runGenerate}
                         loadingText={t('generatingLoading')}
@@ -423,11 +421,11 @@ const EmailResultDialog = ({
             }
         >
             <div className="flex flex-col gap-4">
-                <div className="flex flex-wrap gap-3">
-                    <SummaryTile label={t('tileAttempted')} value={result.total} />
-                    <SummaryTile label={t('tileSent')} value={result.sent} tone="success" />
-                    <SummaryTile label={t('tileFailed')} value={result.failed} tone="danger" />
-                </div>
+                <StatStrip columns={3} compact>
+                    <Stat label={t('tileAttempted')} value={result.total} />
+                    <Stat label={t('tileSent')} value={result.sent} />
+                    <Stat label={t('tileFailed')} value={result.failed} tone="danger" />
+                </StatStrip>
 
                 {result.failed > 0 ? (
                     <div className="flex items-start gap-2 rounded-md border border-warning-200 bg-warning-50 p-3">
@@ -454,28 +452,3 @@ const EmailResultDialog = ({
         </MyDialog>
     );
 };
-
-const SummaryTile = ({
-    label,
-    value,
-    tone = 'default',
-}: {
-    label: string;
-    value: number;
-    tone?: 'default' | 'success' | 'danger';
-}) => (
-    <div className="flex min-w-24 flex-col gap-1 rounded-md border border-border bg-card p-3">
-        <span className="text-caption text-neutral-500">{label}</span>
-        <span
-            className={
-                tone === 'success'
-                    ? 'text-title font-semibold text-success-600'
-                    : tone === 'danger'
-                      ? 'text-title font-semibold text-danger-600'
-                      : 'text-title font-semibold text-neutral-700'
-            }
-        >
-            {value}
-        </span>
-    </div>
-);

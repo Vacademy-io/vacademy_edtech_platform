@@ -32,7 +32,7 @@ export function ToolButton({ label, children, onClick, active, disabled }: ToolB
       disable={disabled}
       onMouseDown={keepFocus}
       onClick={() => onClick()}
-      className={cn("size-8 text-neutral-600 hover:bg-neutral-100", active && "bg-primary-50 text-primary-500")}
+      className={cn("size-8 text-neutral-600 hover:bg-neutral-100", active && "bg-primary-50 text-primary-700")}
     >
       {children}
     </MyButton>

@@ -224,7 +224,7 @@ export default function DeleteRecurringDialog({
                                         );
                                     })()}
                                     <label htmlFor={occ.id} className="cursor-pointer">
-                                        {format(occ.date, 'eeee, MMMM dd, yyyy')}
+                                        {format(occ.date, 'eeee, d MMMM yyyy')}
                                     </label>
                                 </div>
                             ))}
@@ -237,9 +237,7 @@ export default function DeleteRecurringDialog({
                         checked={notifyStudents}
                         onCheckedChange={(v) => setNotifyStudents(!!v)}
                         disabled={loading}
-                        className={`mt-0.5 size-4 rounded-sm border-2 shadow-none ${
-                            notifyStudents ? 'border-none bg-primary-500 text-white' : ''
-                        }`}
+                        className="mt-0.5"
                     />
                     <span>
                         <span className="font-medium text-neutral-800">

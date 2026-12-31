@@ -39,8 +39,8 @@
     },
     "jsonPayload": {
         "invalidObject": "Полезная нагрузка должна быть объектом JSON (не массивом и не примитивом).",
-        "valid": "✓ Корректный JSON",
-        "errorPrefix": "⚠ {{error}}"
+        "valid": "Корректный JSON",
+        "errorPrefix": "{{error}}"
     },
     "picker": {
         "heading": "Как вы хотите создать этот сценарий?",

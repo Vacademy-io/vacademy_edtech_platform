@@ -65,7 +65,7 @@ export function WeekStep({ input, onChange }: InputsProps) {
                                 className={cn(
                                     'rounded-md border px-3 py-1 text-body',
                                     on
-                                        ? 'border-primary-500 bg-primary-50 text-primary-600'
+                                        ? 'border-primary-300 bg-primary-50 text-primary-700'
                                         : 'border-neutral-300 text-neutral-600'
                                 )}
                             >

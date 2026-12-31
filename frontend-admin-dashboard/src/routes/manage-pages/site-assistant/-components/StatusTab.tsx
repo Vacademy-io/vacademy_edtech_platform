@@ -4,7 +4,6 @@ import { ArrowsClockwise, Coins, WarningCircle } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { StatusChip, type StatusType } from '@/components/design-system/status-chips';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDateTime, formatNumber } from '@/lib/formatters';
@@ -15,6 +14,7 @@ import {
     type IndexStatus,
 } from '../-services/site-assistant-service';
 import { ErrorState } from './TabStates';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const INDEX_LABEL: Record<IndexStatus, { text: string; status: StatusType; hint: string }> = {
     READY: {
@@ -110,74 +110,60 @@ export const StatusTab = ({ siteTag }: { siteTag: string }) => {
             )}
 
             <div className="grid gap-4 md:grid-cols-2">
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-subtitle">Your pages</CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex flex-col gap-3">
-                        <StatusChip
-                            text={label.text}
-                            status={label.status}
-                            textSize="text-caption"
-                        />
-                        <p className="text-body text-neutral-600">{label.hint}</p>
-                        {s.index.chunks !== null && s.index.status === 'READY' && (
-                            <p className="text-caption text-neutral-500">
-                                {formatNumber(s.index.chunks)} pieces of text
-                                {s.index.updatedAt
-                                    ? ` · read ${formatDateTime(s.index.updatedAt)}`
-                                    : ''}
-                            </p>
-                        )}
-                        {s.index.status === 'FAILED' && s.index.error && (
-                            <p className="text-caption text-danger-600">{s.index.error}</p>
-                        )}
-                        <div>
-                            <MyButton
-                                buttonType="secondary"
-                                scale="small"
-                                onAsyncClick={reindex}
-                                loadingText="Starting…"
-                                disable={s.index.status === 'INDEXING'}
-                            >
-                                <ArrowsClockwise className="size-4" />
-                                Read pages again
-                            </MyButton>
-                        </div>
-                        <p className="text-caption text-neutral-400">
-                            Pages are read again by themselves after you publish changes.
+                <SectionCard title="Your pages" bodyClassName="flex flex-col gap-3">
+                    <StatusChip text={label.text} status={label.status} textSize="text-caption" />
+                    <p className="text-body text-neutral-600">{label.hint}</p>
+                    {s.index.chunks !== null && s.index.status === 'READY' && (
+                        <p className="text-caption text-neutral-500">
+                            {formatNumber(s.index.chunks)} pieces of text
+                            {s.index.updatedAt
+                                ? ` · read ${formatDateTime(s.index.updatedAt)}`
+                                : ''}
                         </p>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-subtitle">Answers today</CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex flex-col gap-3">
-                        <p className="text-h3 font-semibold text-neutral-800">
-                            {formatNumber(s.answersToday)}
-                            {cap ? (
-                                <span className="text-body font-normal text-neutral-500">
-                                    {' '}
-                                    of {formatNumber(cap)}
-                                </span>
-                            ) : null}
-                        </p>
-                        {cap ? <Progress value={pct} aria-label="Answers used today" /> : null}
-                        <p
-                            className={
-                                capReached
-                                    ? 'text-caption text-danger-600'
-                                    : 'text-caption text-neutral-500'
-                            }
+                    )}
+                    {s.index.status === 'FAILED' && s.index.error && (
+                        <p className="text-caption text-danger-600">{s.index.error}</p>
+                    )}
+                    <div>
+                        <MyButton
+                            buttonType="secondary"
+                            scale="small"
+                            onAsyncClick={reindex}
+                            loadingText="Starting…"
+                            disable={s.index.status === 'INDEXING'}
                         >
-                            {capReached
-                                ? 'Today’s limit is reached: visitors now see your contact details. It resets at midnight, or raise it in Global Settings → Site Assistant.'
-                                : 'Each answer uses 1 AI credit. Change the daily limit in Global Settings → Site Assistant.'}
-                        </p>
-                    </CardContent>
-                </Card>
+                            <ArrowsClockwise className="size-4" />
+                            Read pages again
+                        </MyButton>
+                    </div>
+                    <p className="text-caption text-neutral-500">
+                        Pages are read again by themselves after you publish changes.
+                    </p>
+                </SectionCard>
+
+                <SectionCard title="Answers today" bodyClassName="flex flex-col gap-3">
+                    <p className="text-h3 font-semibold text-neutral-800">
+                        {formatNumber(s.answersToday)}
+                        {cap ? (
+                            <span className="text-body font-normal text-neutral-500">
+                                {' '}
+                                of {formatNumber(cap)}
+                            </span>
+                        ) : null}
+                    </p>
+                    {cap ? <Progress value={pct} aria-label="Answers used today" /> : null}
+                    <p
+                        className={
+                            capReached
+                                ? 'text-caption text-danger-600'
+                                : 'text-caption text-neutral-500'
+                        }
+                    >
+                        {capReached
+                            ? 'Today’s limit is reached: visitors now see your contact details. It resets at midnight, or raise it in Global Settings → Site Assistant.'
+                            : 'Each answer uses 1 AI credit. Change the daily limit in Global Settings → Site Assistant.'}
+                    </p>
+                </SectionCard>
             </div>
         </div>
     );

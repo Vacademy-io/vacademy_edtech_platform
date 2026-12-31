@@ -57,7 +57,7 @@ interface Props {
     generating: boolean;
 }
 
-const SELECT_CLASS = 'rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-sm shadow-sm';
+const SELECT_CLASS = 'rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-sm';
 
 export function PaymentReportWhatsApp({
     suggestion,

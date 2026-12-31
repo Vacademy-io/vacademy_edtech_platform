@@ -17,7 +17,7 @@
     "inviteLinksDialog": {
         "invitePage": "Page d'invitation",
         "unknownSession": "Session inconnue",
-        "dialogTitle": "📨 Liens d'invitation - {{sessionName}}",
+        "dialogTitle": "Liens d'invitation - {{sessionName}}",
         "unknownLevel": "Niveau inconnu",
         "courseLabel": "Cours :",
         "levelLabel": "Niveau :",

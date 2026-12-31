@@ -7,7 +7,6 @@ import { Link } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { MyButton } from '@/components/design-system/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form } from '@/components/ui/form';
 import { COMMERCE_FEATURE } from '@/lib/commerce/commerce-access';
 import {
@@ -30,6 +29,7 @@ import type {
 } from '@/routes/commerce/-shared/commerce-types';
 import { gstinProblem, normalizeGstin } from '@/routes/commerce/-shared/gstin';
 import { CaBanner, settingsBackLink, stateOptions } from './settings-shared';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const TAX_MODES: readonly TaxMode[] = ['REGULAR', 'COMPOSITION', 'UNREGISTERED'];
 const SLAB_BASES: readonly SlabBasis[] = ['NET_UNIT_PRICE', 'LIST_UNIT_PRICE'];
@@ -161,104 +161,92 @@ function BusinessTaxForm() {
         <Form {...form}>
             <form className="flex flex-col gap-6" noValidate>
                 <CaBanner text={t('business.caBanner')} />
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-title font-medium">
-                            {t('business.sections.seller.title')}
-                        </CardTitle>
-                        <CardDescription className="text-body">
-                            {t('business.sections.seller.description')}
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <CommerceTextField
-                            control={form.control}
-                            name="seller_legal_name"
-                            label={t('business.fields.legalName')}
-                            placeholder={t('business.fields.legalNamePlaceholder')}
-                            maxLength={200}
-                        />
-                        <CommerceSelectField
-                            control={form.control}
-                            name="seller_state_code"
-                            label={t('business.fields.state')}
-                            placeholder={t('business.fields.statePlaceholder')}
-                            options={stateOptions(t)}
-                            required
-                        />
-                        <CommerceTextField
-                            control={form.control}
-                            name="seller_address"
-                            label={t('business.fields.address')}
-                            placeholder={t('business.fields.addressPlaceholder')}
-                            maxLength={500}
-                            className="sm:col-span-2"
-                        />
-                    </CardContent>
-                </Card>
+                <SectionCard
+                    title={t('business.sections.seller.title')}
+                    description={t('business.sections.seller.description')}
+                    bodyClassName="grid grid-cols-1 gap-4 sm:grid-cols-2"
+                >
+                    <CommerceTextField
+                        control={form.control}
+                        name="seller_legal_name"
+                        label={t('business.fields.legalName')}
+                        placeholder={t('business.fields.legalNamePlaceholder')}
+                        maxLength={200}
+                    />
+                    <CommerceSelectField
+                        control={form.control}
+                        name="seller_state_code"
+                        label={t('business.fields.state')}
+                        placeholder={t('business.fields.statePlaceholder')}
+                        options={stateOptions(t)}
+                        required
+                    />
+                    <CommerceTextField
+                        control={form.control}
+                        name="seller_address"
+                        label={t('business.fields.address')}
+                        placeholder={t('business.fields.addressPlaceholder')}
+                        maxLength={500}
+                        className="sm:col-span-2"
+                    />
+                </SectionCard>
 
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-title font-medium">
-                            {t('business.sections.tax.title')}
-                        </CardTitle>
-                        <CardDescription className="text-body">
-                            {t('business.sections.tax.description')}
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <CommerceSelectField
-                            control={form.control}
-                            name="tax_mode"
-                            label={t('business.fields.taxMode')}
-                            placeholder={t('business.fields.taxModePlaceholder')}
-                            description={taxMode ? t(`business.taxModeHelp.${taxMode}`) : undefined}
-                            options={TAX_MODES.map(option('status.taxMode'))}
-                            required
-                        />
-                        <CommerceTextField
-                            control={form.control}
-                            name="seller_gstin"
-                            label={t('business.fields.gstin')}
-                            placeholder={t('business.fields.gstinPlaceholder')}
-                            description={
-                                isRegular
-                                    ? t('business.fields.gstinHintRegular')
-                                    : t('business.fields.gstinHintOptional')
-                            }
-                            maxLength={15}
-                            transform={normalizeGstin}
-                            required={isRegular}
-                        />
-                        {isRegular && (
-                            <>
-                                <CommerceSelectField
-                                    control={form.control}
-                                    name="slab_basis"
-                                    label={t('business.fields.slabBasis')}
-                                    placeholder={t('business.fields.choose')}
-                                    description={t('business.fields.slabBasisHint')}
-                                    options={SLAB_BASES.map(option('business.slabBasis'))}
-                                />
-                                <CommerceSelectField
-                                    control={form.control}
-                                    name="slab_compare"
-                                    label={t('business.fields.slabCompare')}
-                                    placeholder={t('business.fields.choose')}
-                                    description={t('business.fields.slabCompareHint')}
-                                    options={SLAB_COMPARES.map(option('business.slabCompare'))}
-                                />
-                            </>
-                        )}
-                        <CommerceSelectField
-                            control={form.control}
-                            name="round_total_to"
-                            label={t('business.fields.roundTotalTo')}
-                            placeholder={t('business.fields.choose')}
-                            options={ROUNDINGS.map(option('business.roundTotalTo'))}
-                        />
-                    </CardContent>
-                </Card>
+                <SectionCard
+                    title={t('business.sections.tax.title')}
+                    description={t('business.sections.tax.description')}
+                    bodyClassName="grid grid-cols-1 gap-4 sm:grid-cols-2"
+                >
+                    <CommerceSelectField
+                        control={form.control}
+                        name="tax_mode"
+                        label={t('business.fields.taxMode')}
+                        placeholder={t('business.fields.taxModePlaceholder')}
+                        description={taxMode ? t(`business.taxModeHelp.${taxMode}`) : undefined}
+                        options={TAX_MODES.map(option('status.taxMode'))}
+                        required
+                    />
+                    <CommerceTextField
+                        control={form.control}
+                        name="seller_gstin"
+                        label={t('business.fields.gstin')}
+                        placeholder={t('business.fields.gstinPlaceholder')}
+                        description={
+                            isRegular
+                                ? t('business.fields.gstinHintRegular')
+                                : t('business.fields.gstinHintOptional')
+                        }
+                        maxLength={15}
+                        transform={normalizeGstin}
+                        required={isRegular}
+                    />
+                    {isRegular && (
+                        <>
+                            <CommerceSelectField
+                                control={form.control}
+                                name="slab_basis"
+                                label={t('business.fields.slabBasis')}
+                                placeholder={t('business.fields.choose')}
+                                description={t('business.fields.slabBasisHint')}
+                                options={SLAB_BASES.map(option('business.slabBasis'))}
+                            />
+                            <CommerceSelectField
+                                control={form.control}
+                                name="slab_compare"
+                                label={t('business.fields.slabCompare')}
+                                placeholder={t('business.fields.choose')}
+                                description={t('business.fields.slabCompareHint')}
+                                options={SLAB_COMPARES.map(option('business.slabCompare'))}
+                            />
+                        </>
+                    )}
+                    <CommerceSelectField
+                        control={form.control}
+                        name="round_total_to"
+                        label={t('business.fields.roundTotalTo')}
+                        placeholder={t('business.fields.choose')}
+                        options={ROUNDINGS.map(option('business.roundTotalTo'))}
+                    />
+                </SectionCard>
 
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     {isRegular ? (

@@ -7,15 +7,12 @@ import {
     BookOpen,
     CircleNotch,
     Info,
-    MagnifyingGlass,
-    UsersThree,
     WarningCircle,
     X,
 } from '@phosphor-icons/react';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { MyPagination } from '@/components/design-system/pagination';
-import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -23,6 +20,8 @@ import { fetchPaginatedBatches } from '@/routes/admin-package-management/-servic
 import type { PackageSessionDTO } from '@/routes/admin-package-management/-types/package-types';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
 
 const PAGE_SIZE = 20;
 /** "Select all in course" reads a course's batches in pages of this size… */
@@ -279,20 +278,13 @@ export function BatchPickerDialog({
             }
         >
             <div className="space-y-3">
-                <div className="relative">
-                    <MagnifyingGlass
-                        size={16}
-                        className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                        aria-hidden="true"
-                    />
-                    <Input
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder={t('batchPicker.search')}
-                        aria-label={t('batchPicker.search')}
-                        className="ps-9"
-                    />
-                </div>
+                <SearchField
+                    fill
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder={t('batchPicker.search')}
+                    aria-label={t('batchPicker.search')}
+                />
 
                 {courseId && (
                     <p className="flex items-start gap-1.5 text-caption text-neutral-600">
@@ -392,16 +384,16 @@ export function BatchPickerDialog({
                         ))}
                     </div>
                 ) : rows.length === 0 && !isError ? (
-                    <div className="flex flex-col items-center gap-2 rounded-md border border-dashed border-neutral-300 px-4 py-8 text-center">
-                        <UsersThree size={28} className="text-neutral-400" aria-hidden="true" />
-                        <p className="text-body text-neutral-600">
-                            {debounced
+                    <EmptyState
+                        compact
+                        title={
+                            debounced
                                 ? t('batchPicker.noMatch')
                                 : courseId
                                   ? t('batchPicker.emptyCourse')
-                                  : t('batchPicker.empty')}
-                        </p>
-                    </div>
+                                  : t('batchPicker.empty')
+                        }
+                    />
                 ) : rows.length > 0 ? (
                     <div
                         aria-busy={refreshing}

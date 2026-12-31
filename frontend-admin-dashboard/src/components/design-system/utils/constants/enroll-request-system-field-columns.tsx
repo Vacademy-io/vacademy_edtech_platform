@@ -103,8 +103,15 @@ export const getEnrollRequestSystemFieldCustomNames = (): Record<string, string>
     systemFields.forEach((field) => {
         const accessorKey = ENROLL_REQUEST_SYSTEM_FIELD_KEY_TO_ACCESSOR[field.key];
         if (accessorKey) {
-            // Use customValue if it differs from defaultValue, otherwise use defaultValue
-            customNames[accessorKey] = field.customValue || field.defaultValue;
+            // Some institutes have the field's own key saved as its name ("mobileNumber"):
+            // that is not a name anyone chose, so the column keeps its own heading.
+            const name = (field.customValue || field.defaultValue || '').trim();
+            const isKey =
+                name === field.key ||
+                name === accessorKey ||
+                /^[a-z0-9]+([A-Z_][A-Za-z0-9]*)+$/.test(name);
+            if (name && !isKey)
+                customNames[accessorKey] = name.charAt(0).toUpperCase() + name.slice(1);
         }
     });
 

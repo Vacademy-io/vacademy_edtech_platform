@@ -29,7 +29,7 @@
         "emptyState": "Select a custom role above to view or edit its display settings."
     },
     "toasts": {
-        "roleCreated": "Role created successfully",
+        "roleCreated": "Role created",
         "roleCreateFailed": "Failed to create role",
         "roleNameRequired": "Role name is required"
     },

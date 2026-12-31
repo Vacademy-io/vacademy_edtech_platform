@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import { SessionStatsCounts } from './-components/SessionStatsCounts';
 import { createLazyFileRoute } from '@tanstack/react-router';
-import { CalendarDots, CalendarPlus } from '@phosphor-icons/react';
+import { CalendarPlus } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { MyButton } from '@/components/design-system/button';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { getInstituteId } from '@/constants/helper';
 import { MentorSessionsPanel } from '../-components/MentorSessionsPanel';
+import { useSessionStats } from '../-hooks/use-session-stats';
 import { MentorshipPageHeader } from '../-components/MentorshipPageHeader';
 import { ScheduleSessionDialog } from '../-components/ScheduleSessionDialog';
 
@@ -19,20 +19,17 @@ function MentorSessionsRoute() {
     const { t } = useTranslation('mentorshipSessionsIndex');
     const { setNavHeading } = useNavHeadingStore();
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('navHeading')}</h1>);
+        setNavHeading(t('navHeading'));
     }, [setNavHeading, t]);
 
     const instituteId = getInstituteId();
     const [scheduleOpen, setScheduleOpen] = useState(false);
+    const counts = useSessionStats(instituteId);
 
     return (
         <LayoutContainer>
-            <div className="flex flex-col gap-6 p-6">
-                <MentorshipPageHeader
-                    title={t('title')}
-                    subtitle={t('subtitle')}
-                    icon={CalendarDots}
-                >
+            <div className="flex flex-col gap-5">
+                <MentorshipPageHeader title={t('title')} subtitle={t('subtitle')}>
                     <MyButton
                         type="button"
                         buttonType="primary"
@@ -43,8 +40,7 @@ function MentorSessionsRoute() {
                         <CalendarPlus size={18} /> {t('scheduleButtonLabel')}
                     </MyButton>
                 </MentorshipPageHeader>
-                <SessionStatsCounts instituteId={instituteId} />
-                <MentorSessionsPanel instituteId={instituteId} />
+                <MentorSessionsPanel instituteId={instituteId} counts={counts} />
 
                 <ScheduleSessionDialog
                     instituteId={instituteId}

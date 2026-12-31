@@ -1,6 +1,5 @@
 import { useState, useMemo, useRef } from 'react';
 import {
-    ArrowLeft,
     CircleNotch,
     Plus,
     Trash,
@@ -36,6 +35,10 @@ import {
     validateForSubmit,
     type TemplateProblem,
 } from '../-utils/template-validation';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
+import { actionName } from '@/lib/action-names';
+import { formatTime } from '@/lib/formatters';
 
 interface Props {
     template: WhatsAppTemplateDTO | null; // null = creating new
@@ -81,21 +84,13 @@ function FormSection({
     children: React.ReactNode;
 }) {
     return (
-        <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-            <div className="mb-3 flex items-start justify-between gap-3">
-                <div className="flex min-w-0 items-start gap-3">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                        <IconCmp size={16} weight="duotone" />
-                    </span>
-                    <div className="min-w-0">
-                        <h3 className="text-subtitle font-semibold text-neutral-900">{title}</h3>
-                        <p className="text-caption text-neutral-500">{description}</p>
-                    </div>
-                </div>
-                {right}
-            </div>
+        <SectionCard
+            title={title}
+            description={description}
+            actions={right}
+        >
             {children}
-        </section>
+        </SectionCard>
     );
 }
 /** Applied to whichever input the local check or the server pointed at. */
@@ -378,28 +373,9 @@ export function TemplateBuilder({ template, onClose, senderChannelId }: Props) {
     return (
         <div className="flex h-full flex-col">
             {/* Header */}
-            <div className="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-neutral-200 bg-white px-4 py-3 sm:px-6">
-                <div className="flex min-w-0 items-start gap-3">
-                    <button
-                        onClick={onClose}
-                        aria-label={t('header.back')}
-                        className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800"
-                    >
-                        <ArrowLeft size={20} />
-                    </button>
-                    <div className="min-w-0">
-                        <h2 className="truncate text-h3 font-semibold text-neutral-900">
-                            {isEditing ? t('header.edit') : t('header.create')}
-                        </h2>
-                        <p className="text-caption text-neutral-500">
-                            {isEditing
+            <PageHeader title={isEditing ? t('header.edit') : t('header.create')} description={isEditing
                                 ? t('header.subtitleEdit', { name: template?.name ?? '' })
-                                : t('header.subtitleCreate')}
-                        </p>
-                    </div>
-                </div>
-                <div className="flex shrink-0 gap-2">
-                    <MyButton
+                                : t('header.subtitleCreate')} onBack={onClose} actions={<><MyButton
                         buttonType="secondary"
                         scale="medium"
                         onClick={handleSaveDraft}
@@ -416,9 +392,7 @@ export function TemplateBuilder({ template, onClose, senderChannelId }: Props) {
                         className="sm:min-w-0"
                     >
                         {saving ? t('header.submitting') : t('header.submitForApproval')}
-                    </MyButton>
-                </div>
-            </div>
+                    </MyButton></>} />
 
             {/* Builder + Preview split. Stacks vertically below lg. */}
             <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-neutral-50 lg:flex-row lg:overflow-hidden">
@@ -806,7 +780,7 @@ export function TemplateBuilder({ template, onClose, senderChannelId }: Props) {
                                             />
                                         )}
                                     </div>
-                                    <button
+                                    <button title={actionName('delete')}
                                         onClick={() =>
                                             setButtons(buttons.filter((_, j) => j !== i))
                                         }
@@ -843,9 +817,7 @@ export function TemplateBuilder({ template, onClose, senderChannelId }: Props) {
                 <div className="w-full shrink-0 border-t border-neutral-200 bg-white p-4 sm:p-6 lg:w-96 lg:overflow-y-auto lg:border-l lg:border-t-0">
                     <div className="mx-auto w-full max-w-sm">
                         <div className="mb-3 flex items-center gap-2">
-                            <span className="flex size-8 items-center justify-center rounded-lg bg-success-50 text-success-600">
-                                <DeviceMobile size={16} weight="duotone" />
-                            </span>
+                            <DeviceMobile className="size-5 shrink-0 text-neutral-500" />
                             <p className="text-subtitle font-semibold text-neutral-900">
                                 {t('preview.title')}
                             </p>
@@ -853,7 +825,7 @@ export function TemplateBuilder({ template, onClose, senderChannelId }: Props) {
                         {/* Phone frame */}
                         <div className="mx-auto w-72 max-w-full overflow-hidden rounded-xl border-8 border-neutral-800 bg-neutral-100">
                             <div className="flex items-center gap-2 bg-success-700 px-3 py-2 text-white">
-                                <WhatsappLogo size={16} weight="fill" />
+                                <WhatsappLogo size={16} />
                                 <span className="truncate text-caption font-semibold">
                                     {t('preview.title')}
                                 </span>
@@ -866,7 +838,7 @@ export function TemplateBuilder({ template, onClose, senderChannelId }: Props) {
                                     bodyText={previewBody}
                                     footerText={footerText}
                                     buttons={buttons}
-                                    timestamp={`${new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })} ✓✓`}
+                                    timestamp={`${formatTime(new Date())} ✓✓`}
                                 />
                             </div>
                         </div>

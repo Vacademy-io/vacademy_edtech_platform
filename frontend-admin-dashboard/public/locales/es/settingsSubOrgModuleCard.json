@@ -16,12 +16,12 @@
         "chipUnresolvedTitle": "No se encontró este {{one}} (id: {{id}}); puede que se haya eliminado.",
         "unknownOne": "{{one}} desconocido",
         "removeAriaLabel": "Quitar {{name}}",
-        "scopeNote": "Cada solicitud de {{many}} (búsqueda, filtros, paginación y totales) se limita en el servidor a esta lista, más cualquier {{one}} asignado directamente a un miembro del equipo."
+        "scopeNote": "Las listas, búsquedas y totales de {{many}} se limitan a esta lista, más cualquier {{one}} dado directamente a un miembro del equipo."
     },
     "permissions": {
         "title": "Permisos",
         "description": "Ajusta lo que este rol puede hacer con los {{term}} que puede ver.",
-        "screenOnlyTooltip": "Esto solo oculta la acción en la interfaz; el servidor no lo aplica por separado.",
+        "screenOnlyTooltip": "Esto solo oculta la acción en pantalla.",
         "screenOnlyBadge": "Solo pantalla",
         "items": {
             "canCreate": {

@@ -1,6 +1,6 @@
 {
     "toast": {
-        "uploadSuccess": "CSV uploaded successfully",
+        "uploadSuccess": "CSV uploaded",
         "uploadFailed": "Failed to upload students",
         "unexpectedError": "An unexpected error occurred"
     }

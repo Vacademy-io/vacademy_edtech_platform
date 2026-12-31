@@ -7,14 +7,12 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import {
     ArrowsClockwise,
-    CalendarDots,
     CaretLeft,
     CaretRight,
     Copy,
     Check,
     PencilSimple,
     Plus,
-    Stamp,
     Trash,
     UsersThree,
     X,
@@ -40,6 +38,11 @@ import { AnnouncementStatusChip, EnumChips, modeTone } from '../history/-compone
 import { DuplicateCampaignDialog } from '../-components/DuplicateCampaignDialog';
 import { RecipientPreviewDialog } from '../-components/RecipientPreviewDialog';
 import { isEmailCampaign } from '../-utils/campaign';
+import { PageHeader } from '@/components/design-system/page-header';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Segmented } from '@/components/design-system/segmented';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { formatDayRange, formatDateTime, formatTime, formatDate } from '@/lib/formatters';
 
 type Announcement = {
     id: string;
@@ -278,26 +281,21 @@ function AnnouncementSchedulePage() {
         .slice(0, 8);
 
     return (
-        <div className="flex flex-col gap-5 p-4 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="flex min-w-0 items-start gap-3">
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                        <CalendarDots className="size-6" weight="duotone" />
-                    </span>
-                    <div className="min-w-0">
-                        <h1 className="text-h2-semibold text-neutral-900">{t('pageHeading')}</h1>
-                        <p className="mt-1 text-body text-neutral-500">{t('subheading')}</p>
-                    </div>
-                </div>
-                <MyButton
-                    buttonType="primary"
-                    scale="medium"
-                    onClick={() => goToCreateAt(new Date())}
-                >
-                    <Plus className="size-4" weight="bold" />
-                    {t('scheduleNew')}
-                </MyButton>
-            </div>
+        <div className="flex flex-col gap-5">
+            <PageHeader
+                title={t('pageHeading')}
+                description={t('subheading')}
+                actions={
+                    <MyButton
+                        buttonType="primary"
+                        scale="medium"
+                        onClick={() => goToCreateAt(new Date())}
+                    >
+                        <Plus className="size-4" />
+                        {t('scheduleNew')}
+                    </MyButton>
+                }
+            />
 
             <div className="flex flex-wrap items-center gap-3">
                 <span className="text-h3-semibold text-neutral-900">
@@ -328,29 +326,14 @@ function AnnouncementSchedulePage() {
                         <CaretRight className="size-4" />
                     </MyButton>
                 </div>
-                <div
-                    role="tablist"
-                    aria-label={t('viewLabel')}
-                    className="flex rounded-lg border border-neutral-200 bg-white p-0.5"
-                >
-                    {VIEWS.map((v) => (
-                        <button
-                            key={v.value}
-                            type="button"
-                            role="tab"
-                            aria-selected={view === v.value}
-                            onClick={() => setView(v.value)}
-                            className={cn(
-                                'rounded-md px-3 py-1 text-caption font-medium transition-colors',
-                                view === v.value
-                                    ? 'bg-primary-500 text-white'
-                                    : 'text-neutral-600 hover:bg-neutral-100'
-                            )}
-                        >
-                            {t(v.key)}
-                        </button>
-                    ))}
-                </div>
+                <Segmented
+                    asTabs
+                    label={t('viewLabel')}
+                    size="small"
+                    value={view}
+                    onChange={setView}
+                    options={VIEWS.map((v) => ({ value: v.value, label: t(v.key) }))}
+                />
                 <div className="ml-auto w-full sm:w-56">
                     <Select
                         value={modeFilter}
@@ -434,18 +417,12 @@ function AnnouncementSchedulePage() {
             />
 
             <p className="text-caption text-neutral-500">
-                {t('showingRange', { range: formatRange(range.from, range.to) })}
+                {t('showingRange', { range: formatDayRange(range.from, range.to) })}
                 {!isLoading && ` · ${t('countInView', { count: planned.length })}`}
             </p>
 
             <div className="grid gap-4 lg:grid-cols-2">
-                <section className="flex flex-col rounded-xl border border-neutral-200 bg-white shadow-sm">
-                    <div className="flex items-center gap-2 border-b border-neutral-100 px-4 py-3">
-                        <CalendarDots className="size-5 text-primary-500" weight="duotone" />
-                        <h2 className="text-subtitle font-semibold text-neutral-900">
-                            {t('lists.upNext.title')}
-                        </h2>
-                    </div>
+                <SectionCard title={t('lists.upNext.title')} flush bodyClassName="flex flex-col">
                     {isLoading ? (
                         <div className="flex flex-col gap-2 p-4">
                             {[0, 1, 2].map((i) => (
@@ -477,16 +454,11 @@ function AnnouncementSchedulePage() {
                             ))}
                         </ul>
                     )}
-                </section>
+                </SectionCard>
 
-                <section className="flex flex-col rounded-xl border border-neutral-200 bg-white shadow-sm">
-                    <div className="flex items-center justify-between gap-2 border-b border-neutral-100 px-4 py-3">
-                        <div className="flex items-center gap-2">
-                            <Stamp className="size-5 text-warning-500" weight="duotone" />
-                            <h2 className="text-subtitle font-semibold text-neutral-900">
-                                {t('lists.pending.title')}
-                            </h2>
-                        </div>
+                <SectionCard
+                    title={t('lists.pending.title')}
+                    actions={
                         <MyButton
                             buttonType="secondary"
                             scale="small"
@@ -494,7 +466,10 @@ function AnnouncementSchedulePage() {
                         >
                             {t('lists.pending.openQueue')}
                         </MyButton>
-                    </div>
+                    }
+                    flush
+                    bodyClassName="flex flex-col"
+                >
                     {isLoading ? (
                         <div className="flex flex-col gap-2 p-4">
                             {[0, 1].map((i) => (
@@ -545,7 +520,7 @@ function AnnouncementSchedulePage() {
                             ))}
                         </ul>
                     )}
-                </section>
+                </SectionCard>
             </div>
 
             <Dialog open={!!rejectFor} onOpenChange={(open) => !open && setRejectFor(null)}>
@@ -661,24 +636,20 @@ function Agenda(props: {
 
     if (grouped.length === 0) {
         return (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-neutral-200 bg-white py-12 text-center">
-                <span className="flex size-12 items-center justify-center rounded-full bg-primary-50 text-primary-400">
-                    <CalendarDots className="size-6" weight="duotone" />
-                </span>
-                <div className="text-body font-semibold text-neutral-700">
-                    {t('emptyState.title')}
-                </div>
-                <div className="text-caption text-neutral-500">{t('emptyState.description')}</div>
-                <MyButton
-                    buttonType="secondary"
-                    scale="small"
-                    className="mt-2"
-                    onClick={() => onCreate(atMidday(start))}
-                >
-                    <Plus className="size-3.5" />
-                    {t('scheduleNew')}
-                </MyButton>
-            </div>
+            <EmptyState
+                title={t('emptyState.title')}
+                description={t('emptyState.description')}
+                action={
+                    <MyButton
+                        buttonType="secondary"
+                        scale="medium"
+                        onClick={() => onCreate(atMidday(start))}
+                    >
+                        <Plus size={16} />
+                        {t('scheduleNew')}
+                    </MyButton>
+                }
+            />
         );
     }
 
@@ -692,7 +663,7 @@ function Agenda(props: {
                     <div
                         key={date.toISOString()}
                         className={cn(
-                            'flex min-w-0 flex-col rounded-xl border bg-white shadow-sm',
+                            'flex min-w-0 flex-col rounded-xl border bg-white',
                             isToday ? 'border-primary-300' : 'border-neutral-200'
                         )}
                     >
@@ -700,7 +671,7 @@ function Agenda(props: {
                             className={cn(
                                 'flex items-center justify-between gap-2 rounded-t-xl border-b px-3 py-2',
                                 isToday
-                                    ? 'border-primary-100 bg-primary-50'
+                                    ? 'border-primary-300 bg-primary-50'
                                     : 'border-neutral-100 bg-neutral-50'
                             )}
                         >
@@ -720,12 +691,12 @@ function Agenda(props: {
                                 aria-label={t('scheduleHere')}
                                 title={t('scheduleHere')}
                             >
-                                <Plus className="size-4" weight="bold" />
+                                <Plus className="size-4" />
                             </MyButton>
                         </div>
                         <div className="flex flex-col gap-2 p-2">
                             {items.length === 0 ? (
-                                <p className="py-6 text-center text-caption text-neutral-400">
+                                <p className="py-6 text-center text-caption text-neutral-500">
                                     {t('nothingScheduled')}
                                 </p>
                             ) : (
@@ -782,7 +753,7 @@ function MonthGrid(props: {
     ];
     const today = new Date();
     return (
-        <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+        <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
             <div className="grid grid-cols-7 border-b border-neutral-200 bg-neutral-50">
                 {weekdayLabels.map((d) => (
                     <div
@@ -1023,12 +994,7 @@ function formatScheduleTime(t: TFunction, s?: Announcement['scheduling']): strin
     // ONE_TIME — prefer just the local-formatted time, no awkward "→ -" tail
     if (!s.startDate) return '';
     try {
-        return new Date(s.startDate).toLocaleString(undefined, {
-            month: 'short',
-            day: 'numeric',
-            hour: 'numeric',
-            minute: '2-digit',
-        });
+        return formatDateTime(s.startDate, { year: undefined });
     } catch {
         return s.startDate;
     }
@@ -1057,16 +1023,12 @@ function shortTime(v?: string) {
     if (!v) return '';
     const d = new Date(v);
     if (Number.isNaN(d.getTime())) return '';
-    return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    return formatTime(d);
 }
 
 function formatDayLabel(d: Date) {
     try {
-        return d.toLocaleDateString(undefined, {
-            weekday: 'short',
-            day: 'numeric',
-            month: 'short',
-        });
+        return formatDate(d, { weekday: 'short', year: undefined });
     } catch {
         return d.toDateString();
     }
@@ -1101,13 +1063,6 @@ function groupByDay(items: Announcement[], from: Date, to: Date) {
     return days.filter((g) => g.items.length > 0);
 }
 
-function formatRange(from: Date, to: Date) {
-    const f = from.toDateString();
-    const t = to.toDateString();
-    if (f === t) return f;
-    return `${f} → ${t}`;
-}
-
 function renderSchedule(t: TFunction, s?: Announcement['scheduling']) {
     if (!s) return '-';
     const tzSuffix = s.timezone ? ` · ${s.timezone}` : '';
@@ -1128,7 +1083,7 @@ function renderSchedule(t: TFunction, s?: Announcement['scheduling']) {
 }
 
 function fmt(v?: string) {
-    return v ? new Date(v).toLocaleString() : '-';
+    return v ? formatDateTime(v) : '-';
 }
 function startOfDay(d: Date) {
     const x = new Date(d);

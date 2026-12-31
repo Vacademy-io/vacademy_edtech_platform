@@ -104,13 +104,13 @@ export function EditPersonDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-md">
                 <DialogHeader>
-                    <DialogTitle className="text-h3">{t('title', { name })}</DialogTitle>
+                    <DialogTitle>{t('title', { name })}</DialogTitle>
                     <p className="text-subtitle text-neutral-500">{t('subtitle')}</p>
                 </DialogHeader>
 
                 <div className="space-y-4">
                     <div>
-                        <label className="mb-1 block text-caption font-medium text-neutral-700">
+                        <label className="mb-1 block text-caption font-medium text-neutral-600">
                             {t('reportsTo')}
                         </label>
                         <select
@@ -133,9 +133,9 @@ export function EditPersonDialog({
                     </div>
 
                     <div>
-                        <label className="mb-1 block text-caption font-medium text-neutral-700">
+                        <label className="mb-1 block text-caption font-medium text-neutral-600">
                             {t('positionLabel')}{' '}
-                            <span className="text-neutral-400">{t('optional')}</span>
+                            <span className="text-neutral-500">{t('optional')}</span>
                         </label>
                         <input
                             className="w-full rounded-md border border-neutral-300 px-3 py-2 text-body"

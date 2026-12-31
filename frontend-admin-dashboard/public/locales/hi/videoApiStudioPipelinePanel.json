@@ -74,8 +74,8 @@
     "counters": {
         "sources_one": "{{count}} स्रोत",
         "sources_other": "{{count}} स्रोत",
-        "screenshots_one": "{{count}} 📸",
-        "screenshots_other": "{{count}} 📸",
+        "screenshots_one": "स्क्रीनशॉट: {{count}}",
+        "screenshots_other": "स्क्रीनशॉट: {{count}}",
         "urls_one": "{{count}} URL",
         "urls_other": "{{count}} URL",
         "shots_one": "{{count}} शॉट",

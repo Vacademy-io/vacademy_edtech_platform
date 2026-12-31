@@ -121,10 +121,10 @@ export function DeviceFrame({ device, scale, appName, addressText, children }: D
             <div
                 className={cn(
                     'flex origin-top-left flex-col overflow-hidden',
-                    size.chrome === 'phone' && 'rounded-3xl bg-neutral-900 p-3 shadow-xl',
-                    size.chrome === 'tablet' && 'rounded-3xl bg-neutral-800 p-4 shadow-xl',
+                    size.chrome === 'phone' && 'rounded-3xl bg-neutral-900 p-3 shadow-sm',
+                    size.chrome === 'tablet' && 'rounded-3xl bg-neutral-800 p-4 shadow-sm',
                     (size.chrome === 'window' || size.chrome === 'browser') &&
-                        'rounded-md border border-neutral-300 bg-white shadow-xl'
+                        'rounded-md border border-neutral-300 bg-white shadow-sm'
                 )}
                 style={{ width: frameW, height: frameH, transform: `scale(${scale})` }} // design-lint-ignore: real device size, scaled to fit
             >

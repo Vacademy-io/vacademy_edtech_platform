@@ -20,7 +20,7 @@
     },
     "basicInfoSection": {
         "titleSurvey": "सर्वेक्षण जानकारी",
-        "titleAssessment": "बुनियादी जानकारी",
+        "titleAssessment": "नाम और निर्देश",
         "description": "नाम, विषय, और प्रतिभागियों को दिखाए जाने वाले निर्देश।",
         "titlePlaceholder": "शीर्षक जोड़ें",
         "nameLabelSurvey": "सर्वेक्षण का नाम",

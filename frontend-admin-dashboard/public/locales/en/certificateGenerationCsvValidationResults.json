@@ -5,7 +5,7 @@
     "errorsCount_other": "{{count}} errors",
     "warningsCount_one": "{{count}} warning",
     "warningsCount_other": "{{count}} warnings",
-    "allChecksPassed": "All checks passed successfully",
+    "allChecksPassed": "All checks passed",
     "hideDetails": "Hide Details",
     "showDetails": "Show Details",
     "errorsHeading": "Errors ({{count}})",

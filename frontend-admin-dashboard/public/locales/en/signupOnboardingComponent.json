@@ -1,8 +1,8 @@
 {
-    "fastTrackTagline": "Fast-track your access in 3 steps—explore the tool now!",
+    "fastTrackTagline": "Three steps and you are in.",
     "steps": {
-        "organizationSetup": "Organization Setup",
-        "organizationTheme": "Organization Theme",
-        "addYourDetails": "Add Your Details"
+        "organizationSetup": "Organization",
+        "organizationTheme": "Color",
+        "addYourDetails": "Your details"
     }
 }

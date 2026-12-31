@@ -14,5 +14,6 @@
     "saveToCrm": {
         "setsStatus": "स्टेटस → {{status}}",
         "keepsStatus": "स्टेटस अपरिवर्तित"
-    }
+    },
+    "remove": "यह चरण हटाएँ"
 }

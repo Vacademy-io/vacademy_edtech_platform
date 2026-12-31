@@ -4,14 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import {
-    ArrowLeft,
-    Eye,
-    EyeSlash,
-    NotePencil,
-    ShieldWarning,
-    UploadSimple,
-} from '@phosphor-icons/react';
+import { Eye, EyeSlash, NotePencil } from '@phosphor-icons/react';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { MyButton } from '@/components/design-system/button';
@@ -23,6 +16,8 @@ import { getPublisherListings, setListingStatus } from './-services/library-serv
 import type { ListingStatus, PublisherListingRow } from './-types/library';
 import { LibraryCover } from './-components/library/LibraryCover';
 import { PublishListingDialog } from './-components/library/PublishListingDialog';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/knowledge-base/publish')({
     component: PublishConsolePage,
@@ -91,20 +86,17 @@ function PublishConsolePage() {
     if (forbidden) {
         return (
             <LayoutContainer>
-                <Card className="flex flex-col items-center gap-3 p-10 text-center">
-                    <ShieldWarning className="size-7 text-warning-500" />
-                    <p className="text-body text-neutral-600">{t('forbidden.title')}</p>
-                    <p className="max-w-md text-caption text-neutral-500">
-                        {t('forbidden.description')}
-                    </p>
-                    <MyButton
-                        buttonType="secondary"
-                        scale="medium"
-                        onClick={() => navigate({ to: '/knowledge-base' })}
-                    >
-                        {t('actions.backToKnowledgeBase')}
-                    </MyButton>
-                </Card>
+                <EmptyState
+                    title={t('forbidden.title')}
+                    description={t('forbidden.description')}
+                    action={<MyButton
+                            buttonType="secondary"
+                            scale="medium"
+                            onClick={() => navigate({ to: '/knowledge-base' })}
+                        >
+                            {t('actions.backToKnowledgeBase')}
+                        </MyButton>}
+                />
             </LayoutContainer>
         );
     }
@@ -116,33 +108,19 @@ function PublishConsolePage() {
             </Helmet>
 
             <div className="flex flex-col gap-5">
-                <MyButton
-                    buttonType="text"
-                    scale="small"
-                    className="self-start"
-                    onClick={() => navigate({ to: '/knowledge-base' })}
-                >
-                    <ArrowLeft className="mr-1 size-4" />
-                    {t('actions.knowledgeBase')}
-                </MyButton>
-
-                <div>
-                    <p className="text-title font-semibold text-neutral-700">{t('heading')}</p>
-                    <p className="mt-1 max-w-2xl text-body text-neutral-500">
-                        {t('description')}
-                    </p>
-                </div>
+                <PageHeader
+                    title={t('heading')}
+                    description={t('description')}
+                    onBack={() => navigate({ to: '/knowledge-base' })}
+                />
 
                 {rows === null && <Skeleton className="h-56 w-full rounded-xl" />}
 
                 {rows?.length === 0 && !forbidden && (
-                    <Card className="flex flex-col items-center gap-2 p-10 text-center">
-                        <UploadSimple className="size-7 text-neutral-300" />
-                        <p className="text-body text-neutral-600">{t('emptyState.title')}</p>
-                        <p className="text-caption text-neutral-400">
-                            {t('emptyState.description')}
-                        </p>
-                    </Card>
+                    <EmptyState
+                        title={t('emptyState.title')}
+                        description={t('emptyState.description')}
+                    />
                 )}
 
                 {rows && rows.length > 0 && (
@@ -170,12 +148,12 @@ function PublishConsolePage() {
                                         </p>
                                         <p className="break-words text-caption text-neutral-500">
                                             {row.summary || (
-                                                <span className="text-neutral-400">
+                                                <span className="text-neutral-500">
                                                     {t('notDescribedYet')}
                                                 </span>
                                             )}
                                         </p>
-                                        <p className="mt-1 flex flex-wrap gap-x-2 text-caption text-neutral-400">
+                                        <p className="mt-1 flex flex-wrap gap-x-2 text-caption text-neutral-500">
                                             {[row.subject, row.level, row.board]
                                                 .filter(Boolean)
                                                 .map((chip) => (
@@ -199,7 +177,7 @@ function PublishConsolePage() {
                                             disable={busy}
                                             onClick={() => setEditing(row)}
                                         >
-                                            <NotePencil className="mr-1 size-3.5" />
+                                            <NotePencil className="size-3.5" />
                                             {described ? t('actions.edit') : t('actions.describe')}
                                         </MyButton>
 
@@ -210,7 +188,7 @@ function PublishConsolePage() {
                                                 disable={busy}
                                                 onClick={() => changeStatus(row, 'PUBLISHED')}
                                             >
-                                                <Eye className="mr-1 size-3.5" />
+                                                <Eye className="size-3.5" />
                                                 {t('actions.publish')}
                                             </MyButton>
                                         )}
@@ -221,7 +199,7 @@ function PublishConsolePage() {
                                                 disable={busy}
                                                 onClick={() => changeStatus(row, 'UNLISTED')}
                                             >
-                                                <EyeSlash className="mr-1 size-3.5" />
+                                                <EyeSlash className="size-3.5" />
                                                 {t('actions.withdraw')}
                                             </MyButton>
                                         )}
@@ -233,7 +211,7 @@ function PublishConsolePage() {
                 )}
 
                 {rows && rows.length > 0 && (
-                    <p className="text-caption text-neutral-400">{t('withdrawNotice')}</p>
+                    <p className="text-caption text-neutral-500">{t('withdrawNotice')}</p>
                 )}
             </div>
 

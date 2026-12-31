@@ -302,7 +302,7 @@ export function AddLearnersToSubOrgDialog({
                                 {t('allBatchesHint', { term: subOrgTerm })}
                             </p>
                         )}
-                        <div className="flex items-start gap-2 rounded-md bg-primary-50 p-3 text-caption text-neutral-600">
+                        <div className="flex items-start gap-2 rounded-md bg-neutral-50 p-3 text-caption text-neutral-600">
                             <Info className="mt-0.5 size-4 shrink-0 text-primary-500" />
                             <span>{t('hint', { term: subOrgTerm })}</span>
                         </div>

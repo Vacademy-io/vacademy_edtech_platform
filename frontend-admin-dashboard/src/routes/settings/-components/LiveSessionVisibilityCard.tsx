@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Eye } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     Select,
     SelectContent,
@@ -20,6 +18,7 @@ import type {
     LiveSessionRoleVisibilityRule,
     LiveSessionVisibilityMode,
 } from '@/services/live-session-settings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface RoleCount {
     role_name: string;
@@ -109,115 +108,100 @@ export function LiveSessionVisibilityCard({
     };
 
     return (
-        <Card className="border-neutral-200 shadow-none">
-            <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
-                <div className="flex size-9 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                    <Eye size={18} />
-                </div>
-                <div className="flex-1">
-                    <CardTitle className="text-base">{t('visibility.title')}</CardTitle>
-                    <CardDescription>{t('visibility.description')}</CardDescription>
-                </div>
-            </CardHeader>
-            <CardContent className="border-t border-neutral-100 p-5">
-                {loadFailed ? (
-                    <p className="text-sm text-danger-600">{t('visibility.loadFailed')}</p>
-                ) : roles.length === 0 ? (
-                    <p className="text-sm text-neutral-500">{t('visibility.empty')}</p>
-                ) : (
-                    <div className="flex flex-col">
-                        {roles.map((role, index) => {
-                            const rule = ruleFor(role);
-                            const selectedCount = rule.roles?.length ?? 0;
-                            return (
-                                <div key={role}>
-                                    {index > 0 && <Separator />}
-                                    <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
-                                        <div className="text-sm font-medium text-neutral-800">
-                                            {mapRoleToCustomName(role)}
-                                        </div>
-                                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                                            <Select
-                                                value={rule.mode}
-                                                onValueChange={(v) =>
-                                                    setMode(role, v as LiveSessionVisibilityMode)
-                                                }
-                                            >
-                                                <SelectTrigger className="w-full sm:w-72">
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {MODES.map((mode) => (
-                                                        <SelectItem key={mode} value={mode}>
-                                                            {mode === 'ALL'
-                                                                ? t('visibility.modeAll')
-                                                                : mode === 'OWN'
-                                                                  ? t('visibility.modeOwn')
-                                                                  : t(
-                                                                        'visibility.modeSpecificRoles'
-                                                                    )}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-
-                                            {rule.mode === 'SPECIFIC_ROLES' && (
-                                                <Popover>
-                                                    <PopoverTrigger asChild>
-                                                        <Button
-                                                            type="button"
-                                                            variant="outline"
-                                                            className="w-full sm:w-56"
-                                                        >
-                                                            {selectedCount === 0
-                                                                ? t('visibility.selectRoles')
-                                                                : t('visibility.selectedRoles', {
-                                                                      count: selectedCount,
-                                                                  })}
-                                                        </Button>
-                                                    </PopoverTrigger>
-                                                    <PopoverContent className="w-64 p-3">
-                                                        <div className="flex flex-col gap-2">
-                                                            {selectableRoles.map((target) => (
-                                                                <label
-                                                                    key={target}
-                                                                    className="flex cursor-pointer items-center gap-2 text-sm text-neutral-700"
-                                                                >
-                                                                    <Checkbox
-                                                                        checked={(
-                                                                            rule.roles ?? []
-                                                                        ).includes(target)}
-                                                                        onCheckedChange={(c) =>
-                                                                            toggleVisibleRole(
-                                                                                role,
-                                                                                target,
-                                                                                c === true
-                                                                            )
-                                                                        }
-                                                                    />
-                                                                    {mapRoleToCustomName(target)}
-                                                                </label>
-                                                            ))}
-                                                        </div>
-                                                    </PopoverContent>
-                                                </Popover>
-                                            )}
-                                        </div>
+        <SectionCard title={t('visibility.title')} description={t('visibility.description')}>
+            {loadFailed ? (
+                <p className="text-sm text-danger-600">{t('visibility.loadFailed')}</p>
+            ) : roles.length === 0 ? (
+                <p className="text-sm text-neutral-500">{t('visibility.empty')}</p>
+            ) : (
+                <div className="flex flex-col">
+                    {roles.map((role, index) => {
+                        const rule = ruleFor(role);
+                        const selectedCount = rule.roles?.length ?? 0;
+                        return (
+                            <div key={role}>
+                                {index > 0 && <Separator />}
+                                <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+                                    <div className="text-sm font-medium text-neutral-800">
+                                        {mapRoleToCustomName(role)}
                                     </div>
-                                    {rule.mode === 'SPECIFIC_ROLES' && selectedCount === 0 && (
-                                        <p className="pb-3 text-xs text-warning-600">
-                                            {t('visibility.noRolesSelected')}
-                                        </p>
-                                    )}
+                                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                                        <Select
+                                            value={rule.mode}
+                                            onValueChange={(v) =>
+                                                setMode(role, v as LiveSessionVisibilityMode)
+                                            }
+                                        >
+                                            <SelectTrigger className="w-full sm:w-72">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {MODES.map((mode) => (
+                                                    <SelectItem key={mode} value={mode}>
+                                                        {mode === 'ALL'
+                                                            ? t('visibility.modeAll')
+                                                            : mode === 'OWN'
+                                                              ? t('visibility.modeOwn')
+                                                              : t('visibility.modeSpecificRoles')}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+
+                                        {rule.mode === 'SPECIFIC_ROLES' && (
+                                            <Popover>
+                                                <PopoverTrigger asChild>
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        className="w-full sm:w-56"
+                                                    >
+                                                        {selectedCount === 0
+                                                            ? t('visibility.selectRoles')
+                                                            : t('visibility.selectedRoles', {
+                                                                  count: selectedCount,
+                                                              })}
+                                                    </Button>
+                                                </PopoverTrigger>
+                                                <PopoverContent className="w-64 p-3">
+                                                    <div className="flex flex-col gap-2">
+                                                        {selectableRoles.map((target) => (
+                                                            <label
+                                                                key={target}
+                                                                className="flex cursor-pointer items-center gap-2 text-sm text-neutral-700"
+                                                            >
+                                                                <Checkbox
+                                                                    checked={(
+                                                                        rule.roles ?? []
+                                                                    ).includes(target)}
+                                                                    onCheckedChange={(c) =>
+                                                                        toggleVisibleRole(
+                                                                            role,
+                                                                            target,
+                                                                            c === true
+                                                                        )
+                                                                    }
+                                                                />
+                                                                {mapRoleToCustomName(target)}
+                                                            </label>
+                                                        ))}
+                                                    </div>
+                                                </PopoverContent>
+                                            </Popover>
+                                        )}
+                                    </div>
                                 </div>
-                            );
-                        })}
-                        <p className="pt-2 text-xs text-neutral-500">
-                            {t('visibility.multiRoleNote')}
-                        </p>
-                    </div>
-                )}
-            </CardContent>
-        </Card>
+                                {rule.mode === 'SPECIFIC_ROLES' && selectedCount === 0 && (
+                                    <p className="pb-3 text-xs text-warning-600">
+                                        {t('visibility.noRolesSelected')}
+                                    </p>
+                                )}
+                            </div>
+                        );
+                    })}
+                    <p className="pt-2 text-xs text-neutral-500">{t('visibility.multiRoleNote')}</p>
+                </div>
+            )}
+        </SectionCard>
     );
 }

@@ -74,7 +74,7 @@ const buildHeading = (t: TFunction) => (
             }}
             className="cursor-pointer"
         />
-        <h1 className="text-lg">{t('heading.createHomework')}</h1>
+        <h2 className="text-lg">{t('heading.createHomework')}</h2>
     </div>
 );
 
@@ -90,7 +90,7 @@ const buildHeadingUpdate = (t: TFunction) => (
             }}
             className="cursor-pointer"
         />
-        <h1 className="text-lg">{t('heading.updateHomework')}</h1>
+        <h2 className="text-lg">{t('heading.updateHomework')}</h2>
     </div>
 );
 
@@ -343,7 +343,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
         <FormProvider {...form}>
             <form>
                 <div className="m-0 flex items-center justify-between p-0">
-                    <h1>{t('page.title')}</h1>
+                    <h2 className="text-title text-neutral-900">{t('page.title')}</h2>
                     <MyButton
                         type="button"
                         scale="large"
@@ -367,7 +367,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                                             inputType="text"
                                             inputPlaceholder={t('fields.assessmentName.placeholder')}
                                             input={field.value}
-                                            labelStyle="font-thin"
+
                                             onChangeFunction={field.onChange}
                                             error={
                                                 form.formState.errors.testCreation?.assessmentName
@@ -390,10 +390,10 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                             <SelectField
                                 label={getTerminology(ContentTerms.Subjects, SystemTerms.Subjects)}
                                 name="testCreation.subject"
-                                labelStyle="font-thin"
+
                                 options={subjectOptions}
                                 control={form.control}
-                                className="mt-2 w-56 font-thin"
+                                className="w-56"
                                 required={
                                     getStepKey({
                                         assessmentDetails,
@@ -405,9 +405,9 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                         )}
                     </div>
                     <div className="flex flex-col gap-6" id="assessment-instructions">
-                        <h1 className="-mb-5 font-thin">
+                        <p className="-mb-5">
                             {t('fields.assessmentInstructions.sectionTitle')}
-                        </h1>
+                        </p>
                         <FormField
                             control={control}
                             name="testCreation.assessmentInstructions"
@@ -436,7 +436,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                             assessmentDetails,
                             currentStep,
                             key: 'boundation_end_date',
-                        }) && <h1>{t('fields.liveDateRange.sectionTitle')}</h1>}
+                        }) && <h2 className="text-title text-neutral-900">{t('fields.liveDateRange.sectionTitle')}</h2>}
                     <div className="-mt-2 flex items-start gap-4" id="date-range">
                         {getStepKey({
                             assessmentDetails,
@@ -466,9 +466,8 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                                                 }
                                                 size="large"
                                                 label={t('fields.liveDateRange.startDateLabel')}
-                                                labelStyle="font-thin"
+
                                                 {...field}
-                                                className="w-full"
                                             />
                                         </FormControl>
                                     </FormItem>
@@ -503,9 +502,8 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                                                 }
                                                 size="large"
                                                 label={t('fields.liveDateRange.endDateLabel')}
-                                                labelStyle="font-thin"
+
                                                 {...field}
-                                                className="w-full"
                                             />
                                         </FormControl>
                                     </FormItem>
@@ -514,7 +512,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                         )}
                     </div>
                     <Separator />
-                    <h1>{t('fields.attemptSettings.sectionTitle')}</h1>
+                    <h2 className="text-title text-neutral-900">{t('fields.attemptSettings.sectionTitle')}</h2>
                     {(examType === 'EXAM' || examType === 'SURVEY') && (
                         <FormField
                             control={control}
@@ -528,7 +526,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                                                 'fields.attemptSettings.reattemptCountPlaceholder'
                                             )}
                                             input={field.value}
-                                            labelStyle="text-caption"
+                                            labelStyle="text-caption text-neutral-600"
                                             onChangeFunction={field.onChange}
                                             error={form.formState.errors?.reattemptCount?.message}
                                             required={true}
@@ -568,7 +566,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                                     ) || [] // Fallback to an empty array if undefined
                                 }
                                 control={form.control}
-                                className="w-56 font-thin"
+                                className="w-56"
                                 required={
                                     getStepKey({
                                         assessmentDetails,
@@ -599,7 +597,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                                         ) || [] // Fallback to an empty array if undefined
                                     }
                                     control={form.control}
-                                    className="w-56 font-thin"
+                                    className="w-56"
                                     required={
                                         getStepKey({
                                             assessmentDetails,
@@ -629,9 +627,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                                                 currentStep,
                                                 key: 'assessment_preview',
                                             }) === 'REQUIRED' && (
-                                                <span className="text-subtitle text-danger-600">
-                                                    *
-                                                </span>
+                                                <span className="ms-0.5 text-danger-600">*</span>
                                             )}
                                         </FormLabel>
                                         <FormControl>
@@ -647,7 +643,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                         {watch('assessmentPreview.checked') && (
                             <SelectField
                                 label={t('fields.assessmentPreview.previewTimeLimitLabel')}
-                                labelStyle="font-thin"
+
                                 name="assessmentPreview.previewTimeLimit"
                                 options={timeLimit.map((option, index) => ({
                                     value: option,
@@ -656,7 +652,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                                 }))}
                                 control={form.control}
                                 required
-                                className="w-56 font-thin"
+                                className="w-56"
                             />
                         )}
                         {getStepKey({
@@ -681,9 +677,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                                                 currentStep,
                                                 key: 'can_switch_section',
                                             }) === 'REQUIRED' && (
-                                                <span className="text-subtitle text-danger-600">
-                                                    *
-                                                </span>
+                                                <span className="ms-0.5 text-danger-600">*</span>
                                             )}
                                         </FormLabel>
                                         <FormControl>

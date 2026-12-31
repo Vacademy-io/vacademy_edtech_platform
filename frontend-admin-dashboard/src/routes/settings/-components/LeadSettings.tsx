@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -24,6 +23,8 @@ import AudienceFormSettings from './AudienceFormSettings';
 // LOCAL ONLY — these power the Workbench tab where admins pick the leads team
 // and configure the counsellor rating strategy.
 import { CounsellorRatingSettings } from './CounsellorRatingSettings';
+import { SectionCard } from '@/components/design-system/section-card';
+import { SettingsScreenHeader } from '@/components/settings/shell/settings-screen-header';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 // NOTE: Lead statuses and TAT/Follow-up SLA config now live in dedicated DB tables
@@ -194,7 +195,8 @@ export default function LeadSettings() {
     const weightError = settings.autoScoring && weightTotal !== 100;
 
     return (
-        <div className="p-6">
+        <div className="flex flex-col gap-4">
+            <SettingsScreenHeader />
             <Tabs defaultValue="config" className="w-full">
                 <TabsList className="mb-4">
                     <TabsTrigger value="config">{t('tabs.config')}</TabsTrigger>
@@ -267,34 +269,27 @@ function ConfigSection({
     return (
         <div className="space-y-6">
             {/* ── Enable / Disable Lead System ── */}
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('enableCard.title')}</CardTitle>
-                    <CardDescription>{t('enableCard.description')}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="flex items-center gap-3">
-                        <Switch
-                            id="lead-enabled"
-                            checked={settings.enabled}
-                            onCheckedChange={(v) => update({ enabled: v })}
-                        />
-                        <Label htmlFor="lead-enabled" className="cursor-pointer">
-                            {settings.enabled ? t('enableCard.enabled') : t('enableCard.disabled')}
-                        </Label>
-                    </div>
-                </CardContent>
-            </Card>
+            <SectionCard
+                title={t('enableCard.title')}
+                description={t('enableCard.description')}
+                actions={
+                    <Switch
+                        id="lead-enabled"
+                        aria-label={t('enableCard.title')}
+                        checked={settings.enabled}
+                        onCheckedChange={(v) => update({ enabled: v })}
+                    />
+                }
+            />
 
             {settings.enabled && (
                 <>
                     {/* ── Score Badge Visibility ── */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>{t('visibilityCard.title')}</CardTitle>
-                            <CardDescription>{t('visibilityCard.description')}</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
+                    <SectionCard
+                        title={t('visibilityCard.title')}
+                        description={t('visibilityCard.description')}
+                        bodyClassName="space-y-4"
+                    >
                             {(
                                 [
                                     [
@@ -311,38 +306,42 @@ function ConfigSection({
                                     ],
                                 ] as [keyof LeadSettingsData, string][]
                             ).map(([key, label]) => (
-                                <div key={key} className="flex items-center gap-3">
+                                <div key={key} className="flex items-center justify-between gap-4">
+                                    <Label htmlFor={key} className="cursor-pointer">
+                                        {label}
+                                    </Label>
                                     <Switch
                                         id={key}
                                         checked={settings[key] as boolean}
                                         onCheckedChange={(v) => update({ [key]: v })}
                                     />
-                                    <Label htmlFor={key} className="cursor-pointer">
-                                        {label}
-                                    </Label>
                                 </div>
                             ))}
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
 
                     {/* ── All leads view: hide converted leads from the unfiltered list ── */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>{t('allLeadsCard.title')}</CardTitle>
-                            <CardDescription>{t('allLeadsCard.description')}</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="flex items-center gap-3">
+                    <SectionCard
+                        title={t('allLeadsCard.title')}
+                        description={t('allLeadsCard.description')}
+                        bodyClassName="space-y-4"
+                    >
+                            <div className="flex items-center justify-between gap-4">
+                                <Label htmlFor="hideConvertedInAllLeads" className="cursor-pointer">
+                                    {t('allLeadsCard.hideConverted')}
+                                </Label>
                                 <Switch
                                     id="hideConvertedInAllLeads"
                                     checked={settings.hideConvertedInAllLeads}
                                     onCheckedChange={(v) => update({ hideConvertedInAllLeads: v })}
                                 />
-                                <Label htmlFor="hideConvertedInAllLeads" className="cursor-pointer">
-                                    {t('allLeadsCard.hideConverted')}
-                                </Label>
                             </div>
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center justify-between gap-4">
+                                <Label
+                                    htmlFor="showConvertedFilterOption"
+                                    className="cursor-pointer"
+                                >
+                                    {t('allLeadsCard.showConvertedFilter')}
+                                </Label>
                                 <Switch
                                     id="showConvertedFilterOption"
                                     checked={settings.showConvertedFilterOption}
@@ -350,27 +349,21 @@ function ConfigSection({
                                         update({ showConvertedFilterOption: v })
                                     }
                                 />
-                                <Label
-                                    htmlFor="showConvertedFilterOption"
-                                    className="cursor-pointer"
-                                >
-                                    {t('allLeadsCard.showConvertedFilter')}
-                                </Label>
                             </div>
                             <p className="text-xs text-muted-foreground">
                                 {t('allLeadsCard.showConvertedFilterHint')}
                             </p>
-                            <div className="flex items-center gap-3">
-                                <Switch
-                                    id="campaignEditAdminOnly"
-                                    checked={settings.campaignEditAdminOnly}
-                                    onCheckedChange={(v) => update({ campaignEditAdminOnly: v })}
-                                />
+                            <div className="flex items-center justify-between gap-4">
                                 <Label htmlFor="campaignEditAdminOnly" className="cursor-pointer">
                                     {t('allLeadsCard.campaignEditAdminOnly', {
                                         defaultValue: 'Only admins can edit or delete lead lists',
                                     })}
                                 </Label>
+                                <Switch
+                                    id="campaignEditAdminOnly"
+                                    checked={settings.campaignEditAdminOnly}
+                                    onCheckedChange={(v) => update({ campaignEditAdminOnly: v })}
+                                />
                             </div>
                             <p className="text-xs text-muted-foreground">
                                 {t('allLeadsCard.campaignEditAdminOnlyHint', {
@@ -378,48 +371,44 @@ function ConfigSection({
                                         'A lead list sets the source and the label of every lead in it, so editing one changes them all. Moving leads to another list is always admin only.',
                                 })}
                             </p>
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
 
                     {/* ── Follow-ups: keep lost leads out of every bucket ── */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>{t('followUpsCard.title')}</CardTitle>
-                            <CardDescription>{t('followUpsCard.description')}</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="flex items-center gap-3">
+                    <SectionCard
+                        title={t('followUpsCard.title')}
+                        description={t('followUpsCard.description')}
+                        bodyClassName="space-y-4"
+                    >
+                            <div className="flex items-center justify-between gap-4">
+                                <Label htmlFor="hideLostInFollowUps" className="cursor-pointer">
+                                    {t('followUpsCard.hideLost')}
+                                </Label>
                                 <Switch
                                     id="hideLostInFollowUps"
                                     checked={settings.hideLostInFollowUps}
                                     onCheckedChange={(v) => update({ hideLostInFollowUps: v })}
                                 />
-                                <Label htmlFor="hideLostInFollowUps" className="cursor-pointer">
-                                    {t('followUpsCard.hideLost')}
-                                </Label>
                             </div>
                             <p className="text-xs text-muted-foreground">
                                 {t('followUpsCard.hideLostHint')}
                             </p>
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
 
                     {/* ── Scoring Weights ── */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>{t('weightsCard.title')}</CardTitle>
-                            <CardDescription>{t('weightsCard.description')}</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="flex items-center gap-3">
+                    <SectionCard
+                        title={t('weightsCard.title')}
+                        description={t('weightsCard.description')}
+                        bodyClassName="space-y-4"
+                    >
+                            <div className="flex items-center justify-between gap-4">
+                                <Label htmlFor="autoScoring" className="cursor-pointer">
+                                    {t('weightsCard.autoScoring')}
+                                </Label>
                                 <Switch
                                     id="autoScoring"
                                     checked={settings.autoScoring}
                                     onCheckedChange={(v) => update({ autoScoring: v })}
                                 />
-                                <Label htmlFor="autoScoring" className="cursor-pointer">
-                                    {t('weightsCard.autoScoring')}
-                                </Label>
                             </div>
                             {!settings.autoScoring && (
                                 <p className="text-xs text-muted-foreground">
@@ -483,8 +472,8 @@ function ConfigSection({
                                 <span
                                     className={
                                         weightError
-                                            ? 'font-bold text-danger-600'
-                                            : 'font-bold text-success-600'
+                                            ? 'font-semibold text-danger-600'
+                                            : 'font-semibold text-success-600'
                                     }
                                 >
                                     {weightTotal} / 100
@@ -493,21 +482,16 @@ function ConfigSection({
                             </div>
                                 </>
                             )}
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
 
                     {/* ── Recency Decay (only used by automatic scoring) ── */}
                     {settings.autoScoring && (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>{t('recencyCard.title')}</CardTitle>
-                            <CardDescription>
-                                {t('recencyCard.description', {
-                                    days: settings.recencyDecayDays,
-                                })}
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
+                    <SectionCard
+                        title={t('recencyCard.title')}
+                        description={t('recencyCard.description', {
+                            days: settings.recencyDecayDays,
+                        })}
+                    >
                             <div className="flex items-center gap-3">
                                 <Input
                                     type="number"
@@ -525,17 +509,15 @@ function ConfigSection({
                                     {t('recencyCard.unit')}
                                 </span>
                             </div>
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                     )}
 
                     {/* ── Terminology: what this institute calls Tier / Lead status / Campaign type ── */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>{t('terminologyCard.title')}</CardTitle>
-                            <CardDescription>{t('terminologyCard.description')}</CardDescription>
-                        </CardHeader>
-                        <CardContent className="grid gap-4 sm:grid-cols-2">
+                    <SectionCard
+                        title={t('terminologyCard.title')}
+                        description={t('terminologyCard.description')}
+                        bodyClassName="grid gap-4 sm:grid-cols-2"
+                    >
                             <div className="space-y-1.5">
                                 <Label htmlFor="lead-label-tier">
                                     {t('terminologyCard.tierLabel')}
@@ -575,8 +557,7 @@ function ConfigSection({
                             <p className="text-xs text-muted-foreground sm:col-span-2">
                                 {t('terminologyCard.hint')}
                             </p>
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
 
                     {/* ── Score / visibility save (its own action; statuses + reminders save separately) ── */}
                     <div className="flex items-center justify-end">

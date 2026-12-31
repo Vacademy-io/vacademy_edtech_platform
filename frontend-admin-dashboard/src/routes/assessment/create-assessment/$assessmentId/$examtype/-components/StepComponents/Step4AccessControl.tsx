@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { AccessControlFormSchema } from '../../-utils/access-control-form-schema';
 import { MyButton } from '@/components/design-system/button';
-import { Separator } from '@/components/ui/separator';
 import { Info, Plus, X } from '@phosphor-icons/react';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
@@ -42,6 +41,7 @@ import { RoleTypeSelectedFilter } from '@/routes/dashboard/-components/RoleTypeC
 import { UserRolesDataEntry } from '@/types/dashboard/user-roles';
 import Step4InviteUsers from './-components/Step4InviteUsers';
 import { usePendingFolderPrompt } from '@/components/common/assessment-folders/pending-folder-prompt';
+import { StepHeader } from './StepHeader';
 
 interface Role {
     roleId: string;
@@ -364,34 +364,33 @@ const Step4AccessControl: React.FC<StepContentProps> = ({
 
     return (
         <FormProvider {...form}>
-            <form>
-                <div className="m-0 flex items-center justify-between p-0">
-                    <div>
-                        <h1>{t('header.title')}</h1>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            {t('header.description')}
-                        </p>
-                    </div>
-                    <div className="flex items-center gap-6">
-                        <MyButton
-                            type="button"
-                            scale="large"
-                            buttonType="secondary"
-                            onClick={handleSubmit(onSubmit, onInvalid)}
-                        >
-                            {assessmentId !== 'defaultId' ? t('header.update') : t('header.save')}
-                        </MyButton>
-                        <MyButton
-                            type="button"
-                            scale="large"
-                            buttonType="primary"
-                            onClick={handlePublishAssessment}
-                        >
-                            {t('header.publish')}
-                        </MyButton>
-                    </div>
-                </div>
-                <Separator className="my-4" />
+            <form className="flex flex-col gap-5">
+                <StepHeader
+                    title={t('header.title')}
+                    description={t('header.description')}
+                    actions={
+                        <>
+                            <MyButton
+                                type="button"
+                                scale="medium"
+                                buttonType="secondary"
+                                onClick={handleSubmit(onSubmit, onInvalid)}
+                            >
+                                {assessmentId !== 'defaultId'
+                                    ? t('header.update')
+                                    : t('header.save')}
+                            </MyButton>
+                            <MyButton
+                                type="button"
+                                scale="medium"
+                                buttonType="primary"
+                                onClick={handlePublishAssessment}
+                            >
+                                {t('header.publish')}
+                            </MyButton>
+                        </>
+                    }
+                />
                 <div className="flex flex-col gap-4" id="access-users">
                     {getStepKey({
                         assessmentDetails,
@@ -709,7 +708,7 @@ const AccessControlCards = ({
         <div className="flex flex-col gap-4 rounded-xl border p-4">
             <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between">
-                    <h1>{heading}</h1>
+                    <h2 className="text-title text-neutral-900">{heading}</h2>
                     <Dialog open={open} onOpenChange={setOpen}>
                         <DialogTrigger>
                             <MyButton type="button" scale="medium" buttonType="secondary">
@@ -719,9 +718,9 @@ const AccessControlCards = ({
                         </DialogTrigger>
                         <DialogContent className="no-scrollbar !m-0 flex max-h-dialog-tall w-dialog-xl flex-col overflow-hidden !p-0">
                             {/* Header */}
-                            <h1 className="sticky top-0 z-10 rounded-t-lg bg-primary-50 p-4 text-primary-500">
+                            <h2 className="sticky top-0 z-10 rounded-t-lg border-b p-4 text-title text-neutral-900">
                                 {t('card.addUserTitle')}
-                            </h1>
+                            </h2>
 
                             {/* Scrollable Middle Section */}
                             <div className="flex grow flex-col gap-6 overflow-y-auto px-6 pb-6 pt-0">
@@ -744,10 +743,11 @@ const AccessControlCards = ({
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <Checkbox
+                                            aria-label={t('card.selectAll')}
                                             checked={isSelectAllChecked}
                                             onCheckedChange={handleSelectAll}
                                         />
-                                        <span className="font-thin">{t('card.selectAll')}</span>
+                                        <span>{t('card.selectAll')}</span>
                                     </div>
                                 </div>
 
@@ -762,6 +762,7 @@ const AccessControlCards = ({
                                             >
                                                 <div className="flex items-center gap-4">
                                                     <Checkbox
+                                                        aria-label={user.name}
                                                         checked={isSelected}
                                                         onCheckedChange={() =>
                                                             handleUserSelect(user.userId)
@@ -787,8 +788,8 @@ const AccessControlCards = ({
                                                                                   : role.roleName ===
                                                                                       'ASSESSMENT CREATOR'
                                                                                     ? 'bg-danger-50'
-                                                                                    : 'bg-purple-50'
-                                                                        } py-1.5 font-thin shadow-none`}
+                                                                                    : 'bg-neutral-100'
+                                                                        } py-1.5 shadow-none`}
                                                                     >
                                                                         {role.roleName}
                                                                     </Badge>
@@ -806,9 +807,9 @@ const AccessControlCards = ({
                                                             {t('card.cancelInvitation')}
                                                         </DialogTrigger>
                                                         <DialogContent className="flex w-dialog-md flex-col p-0">
-                                                            <h1 className="rounded-lg bg-primary-50 p-4 text-primary-500">
+                                                            <h2 className="border-b p-4 text-title text-neutral-900">
                                                                 {t('card.cancelInvitation')}
-                                                            </h1>
+                                                            </h2>
                                                             <div className="flex flex-col gap-4 p-4 pt-3">
                                                                 <div className="flex items-center gap-1">
                                                                     <span className="text-danger-600">
@@ -819,13 +820,13 @@ const AccessControlCards = ({
                                                                         className="text-danger-600"
                                                                     />
                                                                 </div>
-                                                                <h1 className="-mt-2 font-thin">
+                                                                <p className="-mt-2">
                                                                     {t('card.confirmCancel.prefix')}
                                                                     <span className="text-primary-500">
                                                                         &nbsp;{user.name}
                                                                     </span>
                                                                     {t('card.confirmCancel.suffix')}
-                                                                </h1>
+                                                                </p>
                                                                 <div className="mt-2 flex justify-end">
                                                                     <MyButton
                                                                         type="button"
@@ -894,8 +895,8 @@ const AccessControlCards = ({
                                                                           : role.roleName ===
                                                                               'ASSESSMENT CREATOR'
                                                                             ? 'bg-danger-50'
-                                                                            : 'bg-purple-50'
-                                                                } py-1.5 font-thin shadow-none`}
+                                                                            : 'bg-neutral-100'
+                                                                } py-1.5 shadow-none`}
                                                             >
                                                                 {role.roleName}
                                                             </Badge>

@@ -1,14 +1,14 @@
 {
-    "cardTitle": "Payment Configuration",
-    "addPaymentPlan": "Add Payment Plan",
-    "defaultCurrency": "Default Currency",
+    "cardTitle": "Payment settings",
+    "addPaymentPlan": "Add payment plan",
+    "defaultCurrency": "Default currency",
     "selectCurrencyPlaceholder": "Select currency",
     "defaultCurrencyHint": "Used for invoices, payment history and manual renewals wherever a payment plan has no currency of its own. Saved as soon as you pick it.",
     "defaultCurrencySaved": "Default currency set to {{currency}}",
     "defaultCurrencySaveError": "Could not save the default currency",
     "sections": {
-        "freeOptions": "Free Options",
-        "paidOptions": "Paid Options"
+        "freeOptions": "Free options",
+        "paidOptions": "Paid options"
     },
     "planCount_one": "{{count}} plan",
     "planCount_other": "{{count}} plans",
@@ -20,12 +20,12 @@
         "nameWithInterval": "{{discountLabel}} - {{intervalTitle}}"
     },
     "toasts": {
-        "noPaymentOptions": "No payment options found. Create your first payment plan!",
+        "noPaymentOptions": "No payment options found. Create your first payment plan.",
         "loadFailed": "Failed to load payment options",
-        "defaultUpdated": "Default payment plan updated successfully",
-        "feePlanCreated": "Fee plan created successfully",
-        "planUpdated": "Payment plan updated successfully",
-        "planCreated": "Payment plan created successfully"
+        "defaultUpdated": "Default payment plan updated",
+        "feePlanCreated": "Fee plan created",
+        "planUpdated": "Payment plan updated",
+        "planCreated": "Payment plan created"
     },
     "errors": {
         "generic": "Error in {{operation}}"

@@ -13,8 +13,9 @@
     },
     "loading": "Cargando...",
     "empty": {
-        "message": "Aún no hay flujos. ¡Cree su primer flujo de chatbot!",
-        "cta": "Crear flujo"
+        "message": "Aún no hay flujos",
+        "cta": "Crear flujo",
+        "hint": "Un flujo responde los mensajes de WhatsApp por sí solo, paso a paso, y pasa la conversación a una persona cuando hace falta."
     },
     "toast": {
         "loadFailed": "No se pudieron cargar los flujos",

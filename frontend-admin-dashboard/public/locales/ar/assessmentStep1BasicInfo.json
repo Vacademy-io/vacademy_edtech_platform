@@ -20,7 +20,7 @@
     },
     "basicInfoSection": {
         "titleSurvey": "معلومات الاستبيان",
-        "titleAssessment": "المعلومات الأساسية",
+        "titleAssessment": "الاسم والتعليمات",
         "description": "الاسم والمادة والتعليمات المعروضة للمشاركين.",
         "titlePlaceholder": "أضف عنوانًا",
         "nameLabelSurvey": "اسم الاستبيان",

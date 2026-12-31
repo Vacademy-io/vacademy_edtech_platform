@@ -7,7 +7,7 @@
     },
     "selectDatesToRemove": "Select dates to remove:",
     "loadingSchedule": "Loading schedule...",
-    "manualDeletionNotImplemented": "Manual deletion API is not yet implemented. Check the console for selected dates.",
+    "manualDeletionNotImplemented": "Deleting single dates is not possible yet. Nothing was deleted.",
     "notifyLearners": "Notify learners about the cancellation",
     "notifyLearnersHint": "When unchecked, no cancellation email is sent to enrolled learners.",
     "cancel": "Cancel",

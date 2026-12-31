@@ -4,10 +4,8 @@
  */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChartBar } from '@phosphor-icons/react';
 import { Bar, BarChart, CartesianGrid, Rectangle, XAxis, YAxis } from 'recharts';
 import type { TooltipProps } from 'recharts';
-import { Card } from '@/components/ui/card';
 import {
     ChartContainer,
     ChartLegend,
@@ -33,6 +31,9 @@ import {
     windowDays,
     type ChartRow,
 } from './ad-performance-utils';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
+import { chartAxis, chartGrid, chartMargin } from '@/components/design-system/charts/chart-kit';
 
 const TOP_RADIUS: [number, number, number, number] = [4, 4, 0, 0];
 
@@ -142,31 +143,30 @@ export function DailyChartCard({
     const hasData = platforms.length > 0;
 
     return (
-        <Card className="flex flex-col gap-4 p-5 shadow-none lg:col-span-2">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <h2 className="text-subtitle font-semibold text-neutral-800">
-                    {weekly ? t(`ads.chart.titleWeekly.${metric}`) : t(`ads.chart.title.${metric}`)}
-                </h2>
+        <SectionCard
+            title={weekly ? t(`ads.chart.titleWeekly.${metric}`) : t(`ads.chart.title.${metric}`)}
+            actions={
                 <PillTabs
                     tabs={AD_METRICS.map((key) => ({ key, label: t(`ads.chart.metric.${key}`) }))}
                     value={metric}
                     onChange={(key) => onMetricChange(key as AdMetric)}
                 />
-            </div>
+            }
+            className="lg:col-span-2"
+            bodyClassName="flex flex-col gap-4"
+        >
             {hasData ? (
                 <ChartContainer config={config} className="aspect-auto h-72 w-full">
-                    <BarChart data={rows} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
-                        <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                    <BarChart data={rows} margin={{ ...chartMargin, left: 0 }}>
+                        <CartesianGrid {...chartGrid} />
                         <XAxis
                             dataKey="label"
-                            tickLine={false}
-                            axisLine={false}
+                            {...chartAxis}
                             tickMargin={8}
                             interval={tickInterval}
                         />
                         <YAxis
-                            tickLine={false}
-                            axisLine={false}
+                            {...chartAxis}
                             width={metric === 'spend' ? 56 : 36}
                             allowDecimals={false}
                             tickFormatter={(value: number) =>
@@ -200,16 +200,17 @@ export function DailyChartCard({
                     </BarChart>
                 </ChartContainer>
             ) : (
-                <div className="flex h-72 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-200 px-6 text-center">
-                    <ChartBar size={28} className="text-neutral-300" />
-                    <p className="text-body font-medium text-neutral-700">
-                        {firstSyncPending ? t('ads.chart.syncingTitle') : t('ads.chart.emptyTitle')}
-                    </p>
-                    <p className="max-w-sm text-caption text-neutral-500">
-                        {firstSyncPending ? t('ads.chart.syncingHint') : t('ads.chart.emptyHint')}
-                    </p>
-                </div>
+                <EmptyState
+                    compact
+                    title={
+                        firstSyncPending ? t('ads.chart.syncingTitle') : t('ads.chart.emptyTitle')
+                    }
+                    description={
+                        firstSyncPending ? t('ads.chart.syncingHint') : t('ads.chart.emptyHint')
+                    }
+                    className="h-72"
+                />
             )}
-        </Card>
+        </SectionCard>
     );
 }

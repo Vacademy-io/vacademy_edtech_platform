@@ -1,4 +1,4 @@
-import { cloneElement, useEffect, useMemo, useState, type ReactElement } from 'react';
+import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -61,6 +61,7 @@ import {
     type TrackingKind,
     type TrackingRow,
 } from './tracking/tracking-columns';
+import { StatStrip, statColumns } from '@/components/design-system/stat-strip';
 
 const PAGE_SIZE = 20;
 /** The server's page cap: the option filter and the score summary read this many completions. */
@@ -537,7 +538,7 @@ export function ItemTrackingDialog({
                   })
                 : t('tracking.footer.done', { count: done, n: formatNumber(done, lang) })}
             {trackingQuery.isFetching && (
-                <span className="text-neutral-400"> · {t('tracking.loading')}</span>
+                <span className="text-neutral-500"> · {t('tracking.loading')}</span>
             )}
         </p>
     ) : (
@@ -854,7 +855,7 @@ export function ItemTrackingDialog({
                         ) : (
                             <section className="space-y-3" aria-label={t('tracking.learnersTitle')}>
                                 {kind === 'poll' && (
-                                    <h3 className="text-subtitle font-semibold text-neutral-900">
+                                    <h3 className="text-title text-neutral-900">
                                         {t('tracking.whoVoted')}
                                     </h3>
                                 )}
@@ -945,11 +946,7 @@ function EmptyRows({
                 everyoneDone ? 'border-success-200 bg-success-50' : 'border-neutral-300'
             )}
         >
-            {everyoneDone && (
-                <span className="flex size-8 items-center justify-center rounded-full bg-success-100 text-success-700">
-                    <Check size={16} weight="bold" aria-hidden="true" />
-                </span>
-            )}
+            {everyoneDone && <Check size={20} className="text-success-600" aria-hidden="true" />}
             <p className={cn('text-body', everyoneDone ? 'text-success-700' : 'text-neutral-500')}>
                 {t(key)}
             </p>
@@ -1118,24 +1115,10 @@ function StatTiles({
         );
     }
 
-    // Two across even on a phone, so four tiles don't push the table off screen; an odd
-    // last tile spans the row until the wide layout fits them all on one line.
     return (
-        <div
-            className={cn(
-                'grid gap-3',
-                tiles.length === 1 ? 'grid-cols-1' : 'grid-cols-2',
-                tiles.length >= 4 ? 'lg:grid-cols-4' : tiles.length === 3 && 'lg:grid-cols-3'
-            )}
-        >
-            {tiles.length > 1 && tiles.length % 2 === 1
-                ? tiles.map((tile, index) =>
-                      index === tiles.length - 1
-                          ? cloneElement(tile, { className: 'col-span-2 lg:col-span-1' })
-                          : tile
-                  )
-                : tiles}
-        </div>
+        <StatStrip columns={statColumns(tiles.length)} compact>
+            {tiles}
+        </StatStrip>
     );
 }
 
@@ -1204,7 +1187,7 @@ function AnswerKey({
                     <ol className="max-h-72 space-y-2 overflow-y-auto">
                         {deck.map((card, index) => (
                             <li key={card.id} className="flex gap-3 text-body">
-                                <span className="w-6 shrink-0 text-end tabular-nums text-neutral-400">
+                                <span className="w-6 shrink-0 text-end tabular-nums text-neutral-500">
                                     {formatNumber(index + 1, lang)}
                                 </span>
                                 <span className="min-w-0 flex-1">
@@ -1263,7 +1246,7 @@ function AnswerKey({
                         )}
                         {question.explanation && (
                             <div className="space-y-0.5">
-                                <p className="text-caption font-medium uppercase tracking-wide text-neutral-500">
+                                <p className="text-caption font-medium text-neutral-500">
                                     {t('tracking.key.explanation')}
                                 </p>
                                 <p className="whitespace-pre-wrap break-words text-body text-neutral-700">

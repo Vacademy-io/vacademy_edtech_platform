@@ -150,7 +150,7 @@ export function GameSlideEditor({ slide, isEditable }: { slide: Slide; isEditabl
     return (
         <ActivityShell
             slideId={slide.id}
-            icon={<GameController size={20} weight="duotone" aria-hidden />}
+            icon={<GameController size={20} aria-hidden />}
             title={t('game.title')}
             json={json}
             userEdited={userEdited}

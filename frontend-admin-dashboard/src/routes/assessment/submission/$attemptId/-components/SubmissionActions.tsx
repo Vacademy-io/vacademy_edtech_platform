@@ -159,7 +159,7 @@ export const SubmissionActions = ({
                         className="gap-1.5 sm:min-w-0"
                         onClick={() => setReleaseOpen(true)}
                     >
-                        <PaperPlaneTilt size={16} weight="fill" />
+                        <PaperPlaneTilt size={16} />
                         {t('actions.releaseResult')}
                     </MyButton>
                 ))}

@@ -354,8 +354,7 @@ export function ResendMessageDialog({
                 being pushed past the fold. */}
             <DialogContent className="flex max-h-dialog-tall w-dialog-md flex-col overflow-hidden">
                 <DialogHeader className="shrink-0">
-                    <DialogTitle className="flex items-center gap-2 text-sm">
-                        <ArrowClockwise className="size-4 text-primary-500" />
+                    <DialogTitle>
                         {t('resend.title', { channel: channelLabel })}
                     </DialogTitle>
                     <DialogDescription className="text-xs">
@@ -407,7 +406,7 @@ export function ResendMessageDialog({
                         rendered, so that HTML is shown as-is. */}
                     {(isWhatsApp ? !!template : !!item.fullBody) && (
                         <div>
-                            <p className="mb-1 text-2xs font-medium uppercase tracking-wide text-neutral-500">
+                            <p className="mb-1 text-caption font-medium text-neutral-500">
                                 {t('resend.previewHeading')}
                             </p>
                             {/* Scrolls itself. A long template body (the UnlockX one runs to nine
@@ -489,7 +488,7 @@ export function ResendMessageDialog({
                                                 className="h-8 text-xs"
                                             />
                                         ) : (
-                                            <p className="break-words rounded bg-neutral-50 px-2 py-1 text-xs text-neutral-800">
+                                            <p className="break-words rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                 {initialVariables[key]?.trim() ||
                                                     t('resend.variableEmpty')}
                                             </p>
@@ -513,7 +512,7 @@ export function ResendMessageDialog({
                     </p>
                 </div>
 
-                <DialogFooter className="shrink-0 gap-2 border-t border-neutral-100 pt-4 sm:justify-end">
+                <DialogFooter className="shrink-0 border-t border-neutral-100 pt-4">
                     <MyButton
                         type="button"
                         buttonType="secondary"
@@ -568,7 +567,7 @@ function ModeButton({
             className={cn(
                 'flex items-start gap-2 rounded-md border p-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 disabled:cursor-not-allowed disabled:opacity-60',
                 active
-                    ? 'border-primary-500 bg-primary-50 ring-1 ring-primary-500'
+                    ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                     : 'border-neutral-200 bg-white hover:border-neutral-300'
             )}
         >

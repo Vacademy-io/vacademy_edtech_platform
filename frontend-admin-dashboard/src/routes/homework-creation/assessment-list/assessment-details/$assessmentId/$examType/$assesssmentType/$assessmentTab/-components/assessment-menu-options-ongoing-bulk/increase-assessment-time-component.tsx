@@ -42,10 +42,10 @@ const IncreaseAssessmentTimeDialogContent = ({
         <div className="flex max-h-[60vh] flex-col gap-6 overflow-y-auto text-neutral-600"> {/* design-lint-ignore: viewport-relative scrollable dialog body, no vh token exists */}
             {durationDistribution === 'ASSESSMENT' && (
                 <div className="flex flex-col gap-2 p-4">
-                    <h1>{t('assessment.title')}</h1>
+                    <p>{t('assessment.title')}</p>
                     <h3>{t('assessment.increaseByLabel')}</h3>
                     <Select value={selectedSection} onValueChange={setSelectedSection}>
-                        <SelectTrigger className="w-44">
+                        <SelectTrigger aria-label={t('assessment.selectSectionPlaceholder')} className="w-44">
                             <SelectValue placeholder={t('assessment.selectSectionPlaceholder')} />
                         </SelectTrigger>
                         <SelectContent>
@@ -70,10 +70,10 @@ const IncreaseAssessmentTimeDialogContent = ({
             )}
             {durationDistribution === 'SECTION' && (
                 <div className="flex flex-col gap-2 p-4">
-                    <h1>{t('section.title', { index: 1 })}</h1>
+                    <p>{t('section.title', { index: 1 })}</p>
                     <h3>{t('section.increaseByLabel')}</h3>
                     <Select value={selectedSection} onValueChange={setSelectedSection}>
-                        <SelectTrigger className="w-44">
+                        <SelectTrigger aria-label={t('section.selectSectionPlaceholder')} className="w-44">
                             <SelectValue placeholder={t('section.selectSectionPlaceholder')} />
                         </SelectTrigger>
                         <SelectContent>
@@ -84,10 +84,10 @@ const IncreaseAssessmentTimeDialogContent = ({
                             ))}
                         </SelectContent>
                     </Select>
-                    <h1>{t('section.title', { index: 2 })}</h1>
+                    <p>{t('section.title', { index: 2 })}</p>
                     <h3>{t('section.increaseByLabel')}</h3>
                     <Select value={selectedSection} onValueChange={setSelectedSection}>
-                        <SelectTrigger className="w-44">
+                        <SelectTrigger aria-label={t('section.selectSectionPlaceholder')} className="w-44">
                             <SelectValue placeholder={t('section.selectSectionPlaceholder')} />
                         </SelectTrigger>
                         <SelectContent>
@@ -112,10 +112,10 @@ const IncreaseAssessmentTimeDialogContent = ({
             )}
             {durationDistribution === 'QUESTION' && (
                 <div className="flex flex-col gap-2 p-4">
-                    <h1>{t('question.title', { index: 1 })}</h1>
+                    <p>{t('question.title', { index: 1 })}</p>
                     <h3>{t('question.increaseByLabel')}</h3>
                     <Select value={selectedSection} onValueChange={setSelectedSection}>
-                        <SelectTrigger className="w-44">
+                        <SelectTrigger aria-label={t('question.selectSectionPlaceholder')} className="w-44">
                             <SelectValue placeholder={t('question.selectSectionPlaceholder')} />
                         </SelectTrigger>
                         <SelectContent>
@@ -126,10 +126,10 @@ const IncreaseAssessmentTimeDialogContent = ({
                             ))}
                         </SelectContent>
                     </Select>
-                    <h1>{t('question.title', { index: 2 })}</h1>
+                    <p>{t('question.title', { index: 2 })}</p>
                     <h3>{t('question.increaseByLabel')}</h3>
                     <Select value={selectedSection} onValueChange={setSelectedSection}>
-                        <SelectTrigger className="w-44">
+                        <SelectTrigger aria-label={t('question.selectSectionPlaceholder')} className="w-44">
                             <SelectValue placeholder={t('question.selectSectionPlaceholder')} />
                         </SelectTrigger>
                         <SelectContent>

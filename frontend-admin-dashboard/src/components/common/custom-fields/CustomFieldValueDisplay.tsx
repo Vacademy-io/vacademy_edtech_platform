@@ -54,7 +54,7 @@ export const CustomFieldValueDisplay = ({
     const { url: fileUrl } = useSignedMediaUrl(isHttpUrl(trimmed) ? trimmed : null);
 
     if (!trimmed) {
-        return <span className={`text-neutral-400 ${className ?? ''}`}>{emptyLabel}</span>;
+        return <span className={`text-neutral-500 ${className ?? ''}`}>{emptyLabel}</span>;
     }
 
     const type = String(fieldType ?? '')

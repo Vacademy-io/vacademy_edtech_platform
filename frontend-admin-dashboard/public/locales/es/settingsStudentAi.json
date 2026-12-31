@@ -55,15 +55,15 @@
             "description": "Práctica de opción múltiple"
         },
         "voiceInterview": {
-            "label": "🎤 Entrevista simulada",
+            "label": "Entrevista simulada",
             "description": "Práctica de entrevista por voz"
         },
         "voiceDoubt": {
-            "label": "🎤 Duda por voz",
+            "label": "Duda por voz",
             "description": "Resuelve dudas por voz"
         },
         "voiceOralTest": {
-            "label": "🎤 Prueba oral",
+            "label": "Prueba oral",
             "description": "Evaluación por voz"
         }
     },

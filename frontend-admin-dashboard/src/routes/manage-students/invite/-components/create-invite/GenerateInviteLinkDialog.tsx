@@ -796,7 +796,7 @@ const GenerateInviteLinkDialog = ({
             <DialogContent className="animate-fadeIn flex h-full w-full max-w-5xl flex-col">
                 <DialogHeader>
                     <div className="flex items-center justify-between">
-                        <DialogTitle className="font-bold">
+                        <DialogTitle>
                             {isEditInviteLink
                                 ? t('dialogTitle.update', {
                                       term: getTerminology(OtherTerms.Invite, SystemTerms.Invite),

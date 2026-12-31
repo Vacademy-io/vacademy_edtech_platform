@@ -91,7 +91,7 @@
         "proofLabel": "Comprobante de pago",
         "proofHintCheque": "imagen del cheque",
         "proofHintReceipt": "recibo / captura de pantalla",
-        "uploadProofButton": "📎 Subir recibo / captura de pantalla",
+        "uploadProofButton": "Subir recibo / captura de pantalla",
         "txnLabelCheque": "Número de cheque / giro",
         "txnLabelReceipt": "ID de transacción / recibo",
         "placeholderCheque": "Número de cheque / giro",

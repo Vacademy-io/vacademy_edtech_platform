@@ -122,7 +122,7 @@ export const VerificationPageSection = ({
                             className={cn(
                                 'rounded-md border p-3 text-left transition',
                                 config.mode === option.value
-                                    ? 'border-primary-500 bg-primary-50'
+                                    ? 'border-primary-300 bg-primary-50'
                                     : 'border-neutral-200 bg-white hover:border-neutral-300'
                             )}
                         >
@@ -219,7 +219,7 @@ export const VerificationPageSection = ({
                     </div>
 
                     {customUrl && (
-                        <div className="flex flex-wrap items-center gap-2 rounded border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+                        <div className="flex flex-wrap items-center gap-2 rounded border border-warning-300 bg-warning-50 p-3 text-xs text-warning-700">
                             <span>
                                 {t('customUrl.part1')}{' '}
                                 <span className="font-mono">{customUrl}</span>
@@ -305,7 +305,7 @@ export const VerificationPageSection = ({
                     The institute never sees this page in the course of its own
                     work — only the people it is trying to convince do. */}
                 <div className="rounded-lg border bg-muted/20 p-4">
-                    <div className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    <div className="mb-2 text-caption font-medium text-muted-foreground">
                         {t('preview.sectionTitle')}
                     </div>
                     <div className="overflow-hidden rounded-lg border bg-white">
@@ -329,7 +329,7 @@ export const VerificationPageSection = ({
                                     {displayName.charAt(0).toUpperCase()}
                                 </div>
                             )}
-                            <div className="text-caption uppercase tracking-widest text-neutral-400">
+                            <div className="text-caption text-neutral-500">
                                 {t('preview.verifiedBy')}
                             </div>
                             <div className="text-sm font-semibold text-neutral-700">
@@ -403,7 +403,7 @@ const DetailToggle = ({
 
 const PreviewRow = ({ label, value }: { label: string; value: string }) => (
     <div className="flex items-baseline justify-between gap-3">
-        <dt className="shrink-0 text-neutral-400">{label}</dt>
+        <dt className="shrink-0 text-neutral-500">{label}</dt>
         <dd className="truncate text-right font-medium text-neutral-700">{value}</dd>
     </div>
 );

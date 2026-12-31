@@ -65,11 +65,11 @@
         "cancel": "Бас тарту",
         "nextConfigure_one": "Келесі → Баптау ({{count}})",
         "nextConfigure_other": "Келесі → Баптау ({{count}})",
-        "back": "← Артқа",
+        "back": "Артқа",
         "loading": "Жүктелуде...",
-        "previewButton": "Алдын ала қарау →",
+        "previewButton": "Алдын ала қарау",
         "assigning": "Тағайындалуда...",
-        "confirmAssignment": "✓ Тағайындауды растау",
+        "confirmAssignment": "Тағайындауды растау",
         "done": "Дайын"
     },
     "toasts": {

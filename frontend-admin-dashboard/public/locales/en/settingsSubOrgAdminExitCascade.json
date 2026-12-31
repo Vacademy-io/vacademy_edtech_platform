@@ -10,7 +10,7 @@
     },
     "saveButton": {
         "saving": "Saving...",
-        "save": "Save Changes"
+        "save": "Save changes"
     },
     "toasts": {
         "saveSuccess": "Setting saved",

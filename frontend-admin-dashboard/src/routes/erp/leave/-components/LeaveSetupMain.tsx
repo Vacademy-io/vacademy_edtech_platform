@@ -20,6 +20,7 @@ import { useLeavePolicies, useLeaveTypes } from '@/routes/erp/leave/-hooks/use-l
 import { LeavePolicyDialog } from './LeavePolicyDialog';
 import { LeaveTypeDialog } from './LeaveTypeDialog';
 import { ACCRUAL_TYPE_LABELS, GENDER_LABELS, formatDays, humanizeToken } from './leave-meta';
+import { PageHeader } from '@/components/design-system/page-header';
 
 const BoolCell = ({ value, t }: { value: boolean | undefined; t: TFunction }) =>
     value ? (
@@ -55,7 +56,7 @@ const asTableData = <T,>(rows: T[]): TableData<T> => ({
  * employee gets and how it arrives. The tabs are that sequence — a policy can't
  * reference a leave type that doesn't exist yet.
  */
-export const LeaveSetupMain = () => {
+export const LeaveSetupMain = ({ title }: { title: string }) => {
     const { t } = useTranslation('erpLeaveSetupMain');
     const { isHrAdmin, isHrStaff } = useHrRole();
     const [typeDialogOpen, setTypeDialogOpen] = useState(false);
@@ -348,10 +349,10 @@ export const LeaveSetupMain = () => {
 
     return (
         <div className="flex flex-col gap-4">
-            <p className="max-w-3xl text-body text-muted-foreground">{t('intro')}</p>
+            <PageHeader title={title} description={t('intro')} />
 
             <Tabs defaultValue="types" className="flex flex-col gap-2">
-                <TabsList className="h-auto w-full flex-wrap justify-start sm:w-fit">
+                <TabsList variant="line">
                     <TabsTrigger value="types">{t('tabs.types')}</TabsTrigger>
                     <TabsTrigger value="policies">{t('tabs.policies')}</TabsTrigger>
                 </TabsList>
@@ -387,7 +388,7 @@ export const LeaveSetupMain = () => {
                         >
                             {isHrAdmin && (
                                 <MyButton
-                                    buttonType="primary"
+                                    buttonType="secondary"
                                     scale="medium"
                                     type="button"
                                     onClick={openCreateType}
@@ -443,7 +444,7 @@ export const LeaveSetupMain = () => {
                         >
                             {isHrAdmin && types.length > 0 && (
                                 <MyButton
-                                    buttonType="primary"
+                                    buttonType="secondary"
                                     scale="medium"
                                     type="button"
                                     onClick={openCreatePolicy}

@@ -28,16 +28,16 @@ export default function QuizScoreDistribution({
     const passLeft = passPercentage != null ? Math.max(0, Math.min(100, passPercentage)) : null;
 
     if (totalLearners === 0) {
-        return <p className="text-caption text-neutral-400">{t('noAttemptsYet')}</p>;
+        return <p className="text-caption text-neutral-500">{t('noAttemptsYet')}</p>;
     }
 
     return (
         <figure className="flex flex-col gap-2">
             <figcaption className="flex items-baseline justify-between gap-2">
-                <span className="text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                <span className="text-caption font-medium text-neutral-500">
                     {t('scoreSpread')}
                 </span>
-                <span className="text-caption text-neutral-400">
+                <span className="text-caption text-neutral-500">
                     {t('learnersCount', { count: totalLearners })}
                 </span>
             </figcaption>
@@ -108,7 +108,7 @@ export default function QuizScoreDistribution({
                 )}
             </div>
 
-            <div className="flex gap-1 text-caption text-neutral-400" aria-hidden="true">
+            <div className="flex gap-1 text-caption text-neutral-500" aria-hidden="true">
                 {buckets.map((bucket) => (
                     <span key={bucket.from} className="flex-1 text-center tabular-nums">
                         {bucket.from}
@@ -117,7 +117,7 @@ export default function QuizScoreDistribution({
             </div>
             {/* Ticks label each band's START, so no trailing 100 — adding one would
                 shrink the flex columns and pull every tick off its bar. */}
-            <p className="text-caption text-neutral-400">{t('axisCaption')}</p>
+            <p className="text-caption text-neutral-500">{t('axisCaption')}</p>
         </figure>
     );
 }

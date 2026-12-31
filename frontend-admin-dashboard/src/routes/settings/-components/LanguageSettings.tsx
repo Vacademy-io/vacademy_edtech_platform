@@ -24,8 +24,6 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Translate } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import {
     Select,
@@ -55,6 +53,8 @@ import {
     type LanguageSetting,
 } from '@/services/language-settings';
 import { REPORT_TIMEZONES } from './LeadReportSettings';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
 
 const SETTING_KEY = 'LANGUAGE_SETTING';
 // Mirrors LeadReportSettings.tsx — the generic institute-settings save endpoint.
@@ -168,15 +168,8 @@ export default function LanguageSettings() {
     };
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <Translate size={18} className="text-neutral-500" />
-                    {t('settings.language.title')}
-                </CardTitle>
-                <CardDescription>{t('settings.language.description')}</CardDescription>
-            </CardHeader>
-            <CardContent>
+        <div className="flex flex-col gap-6"><PageHeader title={t('settings.language.title')} description={t('settings.language.description')} />
+<SectionCard>
                 {isLoading ? (
                     <div className="text-sm text-muted-foreground">
                         {t('settings.language.loading')}
@@ -342,7 +335,6 @@ export default function LanguageSettings() {
                         </div>
                     </div>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard></div>
     );
 }

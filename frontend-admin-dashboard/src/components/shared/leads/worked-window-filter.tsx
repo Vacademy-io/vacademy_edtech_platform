@@ -1,4 +1,3 @@
-import { Phone, ClockCounterClockwise } from '@phosphor-icons/react';
 import {
     Select,
     SelectContent,
@@ -94,7 +93,6 @@ export function WorkedWindowFilter({
     labels,
     custom,
 }: WorkedWindowFilterProps) {
-    const Icon = kind === 'CALLED' ? Phone : ClockCounterClockwise;
     // Which calendar is open. Picking "Custom range" opens From; picking a From day
     // opens To, so a range is two clicks, the same as the submitted-date filter.
     const [openSide, setOpenSide] = useState<'from' | 'to' | null>(null);
@@ -110,8 +108,7 @@ export function WorkedWindowFilter({
                     if (v === WORKED_WINDOW_CUSTOM && custom && !custom.from) setOpenSide('from');
                 }}
             >
-                <SelectTrigger className="h-10 w-44">
-                    <Icon className="mr-1.5 size-4 shrink-0 text-neutral-400" />
+                <SelectTrigger className="w-auto max-w-52">
                     <SelectValue placeholder={labels.placeholder} />
                 </SelectTrigger>
                 <SelectContent>
@@ -141,7 +138,7 @@ export function WorkedWindowFilter({
                         placeholder={custom.labels.setDates}
                         open={openSide === 'from'}
                         onOpenChange={(open) => setOpenSide(open ? 'from' : null)}
-                        className="h-10 min-w-0 flex-1"
+                        className="h-9 min-w-0 flex-1"
                     />
                     <DatePickerButton
                         label={custom.labels.to}
@@ -152,7 +149,7 @@ export function WorkedWindowFilter({
                         placeholder={custom.labels.setDates}
                         open={openSide === 'to'}
                         onOpenChange={(open) => setOpenSide(open ? 'to' : null)}
-                        className="h-10 min-w-0 flex-1"
+                        className="h-9 min-w-0 flex-1"
                     />
                 </div>
             )}

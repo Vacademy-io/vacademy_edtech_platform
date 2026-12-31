@@ -9,22 +9,16 @@ import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
 import {
     ArrowCounterClockwise,
-    ArrowLeft,
-    ArrowsClockwise,
     Check,
     CheckCircle,
     Info,
-    MagnifyingGlass,
     PaperPlaneTilt,
     Paperclip,
-    Robot,
-    Sparkle,
-    Tray,
-    User,
     Warning,
     X,
     XCircle,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { MyButton } from '@/components/design-system/button';
@@ -32,7 +26,6 @@ import { MyDialog } from '@/components/design-system/dialog';
 import { MyPagination } from '@/components/design-system/pagination';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -67,10 +60,9 @@ import { CrmTaskSection } from '../-components/CrmTaskSection';
 import { isCrmAction } from '../-types/actions';
 import {
     CHANNEL_ICON,
-    CHANNEL_TINT,
     ChannelChip,
     Chip,
-    IconTile,
+    KindIcon,
     KeyValue,
     SubHeading,
 } from '../-components/engine-ui';
@@ -81,6 +73,9 @@ import { useAssets } from '../-hooks/assets';
 import { listBulkActionableTasks } from '../-services/actions';
 import { formatDateTime, safeParse } from '../-utils';
 import type { EngagementAction, TaskListFilters, TaskOutcome, TaskPerson } from '../-types';
+import { PageHeader } from '@/components/design-system/page-header';
+import { SearchField } from '@/components/design-system/search-field';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
 
 export const Route = createLazyFileRoute('/engagement-engines/inbox/')({
     component: TaskInboxPage,
@@ -413,45 +408,23 @@ function TaskInboxPage() {
             <Helmet>
                 <title>{t('helmetTitle')}</title>
             </Helmet>
-            <div className="flex flex-col gap-5 p-1">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="flex items-start gap-3">
-                        <IconTile icon={Tray} size="lg" />
-                        <div>
-                            <h1 className="font-semibold text-neutral-900">
-                                <span className="text-h2">{t('heading')}</span>
-                            </h1>
-                            <p className="text-neutral-500">
-                                <span className="text-body">{t('subheading')}</span>
-                            </p>
-                        </div>
-                    </div>
-                    <MyButton
-                        buttonType="secondary"
-                        scale="medium"
-                        onClick={() => navigate({ to: '/engagement-engines' })}
-                    >
-                        <ArrowLeft className="me-1 size-4" /> {t('allEngines')}
-                    </MyButton>
-                </div>
+            <div className="flex flex-col gap-5">
+                <PageHeader
+                    title={t('heading')}
+                    description={t('subheading')}
+                    onBack={() => navigate({ to: '/engagement-engines' })}
+                />
 
-                <QuickViews views={views} />
+                <QuickViews look="tabs" views={views} />
 
                 <div className="flex flex-col gap-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                        <div className="relative w-full sm:w-72">
-                            <MagnifyingGlass
-                                size={16}
-                                className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                            />
-                            <Input
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                placeholder={t('toolbar.search')}
-                                aria-label={t('toolbar.search')}
-                                className="ps-9"
-                            />
-                        </div>
+                        <SearchField
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder={t('toolbar.search')}
+                            aria-label={t('toolbar.search')}
+                        />
                         <InboxFilterControls
                             search={filters}
                             engines={engines ?? []}
@@ -499,63 +472,30 @@ function TaskInboxPage() {
                     </div>
                 )}
                 {isError && (
-                    <Card className="flex flex-col items-center gap-3 p-6 text-center">
-                        <span className="text-body text-danger-600">
-                            {badFilters ? t('errors.badFilters') : t('errors.loadFailed')}
-                        </span>
-                        {badFilters ? (
-                            <MyButton buttonType="secondary" scale="small" onClick={clearFilters}>
-                                {t('chips.clear')}
-                            </MyButton>
-                        ) : (
-                            <MyButton
-                                buttonType="secondary"
-                                scale="small"
-                                onClick={() => refetch()}
-                            >
-                                <ArrowsClockwise className="me-1 size-4" /> {t('retry')}
-                            </MyButton>
-                        )}
-                    </Card>
+                    <ErrorState
+                        title={badFilters ? t('errors.badFilters') : t('errors.loadFailed')}
+                        onRetry={badFilters ? undefined : () => refetch()}
+                    />
                 )}
                 {!isLoading && !isError && tasks.length === 0 && (
-                    <Card className="flex flex-col items-center gap-2 p-10 text-center">
-                        <Tray className="size-10 text-neutral-300" />
-                        <p className="text-subtitle font-medium text-neutral-700">
-                            {filtersActive
+                    <EmptyState
+                        title={
+                            filtersActive
                                 ? t('empty.filtered.title')
-                                : t(`empty.${activeKey}.title`)}
-                        </p>
-                        <p className="max-w-md text-body text-neutral-500">
-                            {filtersActive
-                                ? t('empty.filtered.text')
-                                : t(`empty.${activeKey}.text`)}
-                        </p>
-                        {filtersActive && (
-                            <MyButton buttonType="secondary" scale="small" onClick={clearFilters}>
-                                {t('chips.clear')}
-                            </MyButton>
-                        )}
-                        {!filtersActive && activeKey === 'needsAction' && (
-                            <MyButton
-                                buttonType="secondary"
-                                scale="small"
-                                onClick={() => navigate({ to: '/engagement-engines' })}
-                            >
-                                {t('empty.goToEngines')}
-                            </MyButton>
-                        )}
-                    </Card>
+                                : t(`empty.${activeKey}.title`)
+                        }
+                        description={
+                            filtersActive ? t('empty.filtered.text') : t(`empty.${activeKey}.text`)
+                        }
+                    />
                 )}
                 {!isLoading && !isError && tasks.length > 0 && visible.length === 0 && (
-                    <Card className="p-8 text-center text-body text-neutral-500">
-                        {t('filteredEmpty')}
-                    </Card>
+                    <EmptyState title={t('filteredEmpty')} />
                 )}
 
                 {!isLoading && !isError && visible.length > 0 && (
                     <div className="grid items-start gap-4 lg:grid-cols-5">
-                        <Card className="flex flex-col overflow-hidden rounded-xl border-neutral-200 shadow-sm lg:col-span-2">
+                        <Card className="flex flex-col overflow-hidden rounded-xl border-neutral-200 shadow-none lg:col-span-2">
                             {showBulkBar && (
                                 <BulkApproveBar
                                     selectedCount={selectedIds.size}
@@ -645,10 +585,7 @@ function TaskInboxPage() {
                     />
                 )}
 
-                <p className="flex items-start gap-2 text-neutral-500">
-                    <Info size={16} className="mt-0.5 shrink-0" />
-                    <span className="text-caption">{t('footnote')}</span>
-                </p>
+                <p className="text-caption text-neutral-600">{t('footnote')}</p>
             </div>
 
             {sending && (
@@ -670,10 +607,8 @@ function TaskInboxPage() {
 
 function KindChip({ kind }: { kind: EngagementAction['kind'] }) {
     const { t } = useTranslation('engagementEnginesInboxIndex');
-    if (kind === 'REPLY')
-        return <Chip label={t('kind.reply')} className="bg-info-50 text-info-700" />;
-    if (kind === 'SEND')
-        return <Chip label={t('kind.autoSend')} className="bg-warning-50 text-warning-700" />;
+    if (kind === 'REPLY') return <Chip label={t('kind.reply')} />;
+    if (kind === 'SEND') return <Chip label={t('kind.autoSend')} />;
     if (kind === 'NO_OP') return <Chip label={t('kind.waited')} />;
     return <Chip label={t('kind.task')} />;
 }
@@ -704,7 +639,7 @@ function TaskRow({
         label: task.status,
         tone: 'neutral' as const,
     };
-    const ChannelIcon = task.channel ? CHANNEL_ICON[task.channel] : Robot;
+    const ChannelIcon = task.channel ? CHANNEL_ICON[task.channel] : AiMark;
     const waited = task.kind === 'NO_OP';
     const level =
         !waited && typeof task.priority === 'number' ? priorityLevel(task.priority) : null;
@@ -712,15 +647,13 @@ function TaskRow({
     return (
         <div
             className={cn(
-                'flex w-full items-start border-s-2 transition-colors',
-                active
-                    ? 'border-s-primary-500 bg-primary-50'
-                    : 'border-s-transparent hover:bg-neutral-50'
+                'flex w-full items-start transition-colors',
+                active ? 'bg-primary-50' : 'hover:bg-neutral-50'
             )}
         >
             {/* Beside the row's button, not in it: a checkbox is a button too, and they can't nest. */}
             {selection && (
-                <span className="flex shrink-0 ps-3 pt-5">
+                <span className="flex shrink-0 ps-4 pt-3.5">
                     <Checkbox
                         checked={selection.checked}
                         disabled={selection.disabled}
@@ -736,13 +669,9 @@ function TaskRow({
                 type="button"
                 onClick={onSelect}
                 aria-current={active ? 'true' : undefined}
-                className="flex min-w-0 flex-1 items-start gap-3 p-3 text-left"
+                className="flex min-w-0 flex-1 items-start gap-3 px-4 py-3 text-start"
             >
-                <IconTile
-                    icon={ChannelIcon}
-                    size="sm"
-                    tint={task.channel ? CHANNEL_TINT[task.channel] : undefined}
-                />
+                <KindIcon icon={ChannelIcon} />
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                     <span className="flex items-center gap-2">
                         <span className="min-w-0 flex-1 truncate font-semibold text-neutral-900">
@@ -751,13 +680,11 @@ function TaskRow({
                         {level && level !== 'low' && (
                             <span
                                 className={cn(
-                                    'shrink-0 rounded-full px-1.5 py-0.5 font-semibold',
-                                    level === 'high'
-                                        ? 'bg-danger-50 text-danger-600'
-                                        : 'bg-warning-50 text-warning-700'
+                                    'shrink-0 text-caption font-medium',
+                                    level === 'high' ? 'text-danger-600' : 'text-warning-700'
                                 )}
                             >
-                                <span className="text-caption">{t(`priorityLevel.${level}`)}</span>
+                                {t(`priorityLevel.${level}`)}
                             </span>
                         )}
                     </span>
@@ -778,7 +705,7 @@ function TaskRow({
                         )}
                         {/* A waited decision is "Done" only in the database; it is not a status to show. */}
                         {!waited && <ToneBadge label={statusMeta.label} tone={statusMeta.tone} />}
-                        <span className="ms-auto text-neutral-400">
+                        <span className="ms-auto text-neutral-500">
                             <span className="text-caption">{ageText(task.createdAt, t)}</span>
                         </span>
                     </span>
@@ -849,7 +776,7 @@ function TaskDetail({
     // B8: a CRM action (follow-up, note, status, AI call) is approved, not sent.
     const crmType = isCrmAction(task.actionType) ? task.actionType : null;
     const vars = crmType ? {} : safeParse<Record<string, string>>(task.variablesJson, {});
-    const ChannelIcon = task.channel ? CHANNEL_ICON[task.channel] : Robot;
+    const ChannelIcon = task.channel ? CHANNEL_ICON[task.channel] : AiMark;
     const priority =
         !waited && typeof task.priority === 'number' ? Math.round(task.priority) : null;
     const who = personTitle(person);
@@ -869,19 +796,11 @@ function TaskDetail({
     ].filter((x) => !!x.v);
 
     return (
-        <Card className="flex flex-col gap-4 rounded-xl border-neutral-200 p-4 shadow-sm sm:p-5 lg:col-span-3">
+        <Card className="flex flex-col gap-4 rounded-xl border-neutral-200 p-4 shadow-none sm:p-5 lg:col-span-3">
             <div className="flex flex-wrap items-start gap-3">
-                <IconTile
-                    icon={ChannelIcon}
-                    tint={task.channel ? CHANNEL_TINT[task.channel] : undefined}
-                />
+                <KindIcon icon={ChannelIcon} />
                 <div className="min-w-0 flex-1">
-                    {who && (
-                        <p className="flex items-center gap-1.5 font-semibold text-neutral-900">
-                            <User className="size-4 shrink-0 text-neutral-500" />
-                            <span className="truncate text-subtitle">{who}</span>
-                        </p>
-                    )}
+                    {who && <p className="truncate text-title text-neutral-900">{who}</p>}
                     {contact && (
                         <p className="truncate text-neutral-600">
                             <span className="text-caption">{contact}</span>
@@ -927,47 +846,23 @@ function TaskDetail({
                         label={t('priorityChip', {
                             level: t(`priorityLevel.${priorityLevel(priority)}`),
                         })}
-                        className={
-                            priority >= 80
-                                ? 'bg-danger-50 text-danger-600'
-                                : priority >= 60
-                                  ? 'bg-warning-50 text-warning-700'
-                                  : undefined
-                        }
                     />
                 )}
                 {task.templateName && (
                     <Chip label={t('detail.template', { name: task.templateName })} />
                 )}
-                {task.status === 'SIMULATED' && (
-                    <Chip label={t('detail.simulated')} className="bg-info-50 text-info-700" />
-                )}
+                {task.status === 'SIMULATED' && <Chip label={t('detail.simulated')} />}
             </div>
 
             {(task.rationale || waited) && (
-                <div className="flex items-start gap-3 rounded-xl border border-primary-100 bg-primary-50 p-3">
-                    <Sparkle
-                        size={18}
-                        weight="duotone"
-                        className="mt-0.5 shrink-0 text-primary-500"
-                    />
-                    <div className="min-w-0">
-                        <p className="font-semibold text-neutral-800">
-                            <span className="text-body">
-                                {waited ? t('detail.whyWaited') : t('detail.why')}
-                            </span>
-                        </p>
-                        {/* The engine's own reasoning is the point of a waited decision: full size. */}
-                        <p
-                            className={
-                                waited ? 'whitespace-pre-wrap text-neutral-800' : 'text-neutral-600'
-                            }
-                        >
-                            <span className={waited ? 'text-body' : 'text-caption'}>
-                                {task.rationale || t('detail.noReason')}
-                            </span>
-                        </p>
-                    </div>
+                <div className="border-t border-neutral-100 pt-4">
+                    <p className="flex items-center gap-1.5 text-body font-semibold text-neutral-900">
+                        <AiMark size={16} className="shrink-0 text-neutral-500" />
+                        {waited ? t('detail.whyWaited') : t('detail.why')}
+                    </p>
+                    <p className="mt-1 whitespace-pre-wrap text-body text-neutral-700">
+                        {task.rationale || t('detail.noReason')}
+                    </p>
                 </div>
             )}
 
@@ -995,14 +890,7 @@ function TaskDetail({
             {!crmType && !waited && (
                 <div>
                     <SubHeading>{bodyHeading}</SubHeading>
-                    <p
-                        className={cn(
-                            'whitespace-pre-wrap rounded-lg border p-3 text-neutral-800',
-                            task.channel === 'WHATSAPP'
-                                ? 'border-success-100 bg-success-50'
-                                : 'border-neutral-100 bg-neutral-50'
-                        )}
-                    >
+                    <p className="whitespace-pre-wrap rounded-lg bg-neutral-50 p-3 text-neutral-800">
                         <span className="text-body">
                             {task.sentBody || task.draftBody || t('noDraft')}
                         </span>
@@ -1026,12 +914,12 @@ function TaskDetail({
             <div className="flex flex-wrap items-center gap-2">
                 {canSend && (
                     <MyButton buttonType="primary" scale="small" disable={busy} onClick={onSend}>
-                        <PaperPlaneTilt className="me-1 size-3.5" /> {t('actions.reviewAndSend')}
+                        <PaperPlaneTilt className="size-3.5" /> {t('actions.reviewAndSend')}
                     </MyButton>
                 )}
                 {canHandle && task.status === 'OPEN' && (
                     <MyButton buttonType="secondary" scale="small" disable={busy} onClick={onAck}>
-                        <Check className="me-1 size-3.5" /> {t('actions.acknowledge')}
+                        <Check className="size-3.5" /> {t('actions.acknowledge')}
                     </MyButton>
                 )}
                 {canHandle && (
@@ -1043,8 +931,7 @@ function TaskDetail({
                                 disable={busy}
                                 onClick={onDone}
                             >
-                                <CheckCircle className="me-1 size-3.5" />{' '}
-                                {t('actions.handledElsewhere')}
+                                <CheckCircle className="size-3.5" /> {t('actions.handledElsewhere')}
                             </MyButton>
                         )}
                         <MyButton
@@ -1053,7 +940,7 @@ function TaskDetail({
                             disable={busy}
                             onClick={onDismiss}
                         >
-                            <X className="me-1 size-3.5" /> {t('actions.dismiss')}
+                            <X className="size-3.5" /> {t('actions.dismiss')}
                         </MyButton>
                     </>
                 )}
@@ -1064,7 +951,7 @@ function TaskDetail({
                         disable={busy}
                         onClick={onReopen}
                     >
-                        <ArrowCounterClockwise className="me-1 size-3.5" /> {t('actions.reopen')}
+                        <ArrowCounterClockwise className="size-3.5" /> {t('actions.reopen')}
                     </MyButton>
                 )}
                 {(task.status === 'DONE' || task.status === 'DISMISSED') &&
@@ -1078,8 +965,7 @@ function TaskDetail({
                             disable={busy}
                             onClick={onRestore}
                         >
-                            <ArrowCounterClockwise className="me-1 size-3.5" />{' '}
-                            {t('actions.restore')}
+                            <ArrowCounterClockwise className="size-3.5" /> {t('actions.restore')}
                         </MyButton>
                     )}
             </div>
@@ -1144,7 +1030,7 @@ function SendDialog({
             <div className="flex flex-col gap-3 p-1">
                 {isFixedTemplate ? (
                     <>
-                        <p className="rounded bg-info-50 p-2 text-caption text-info-600">
+                        <p className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-caption text-neutral-700">
                             {t('sendDialog.fixedTemplateNotice')}
                         </p>
                         <p className="whitespace-pre-wrap rounded-lg bg-neutral-50 p-3 text-body text-neutral-700">
@@ -1160,7 +1046,7 @@ function SendDialog({
                                         key={k}
                                         className="flex justify-between text-caption text-neutral-600"
                                     >
-                                        <span className="text-neutral-400">
+                                        <span className="text-neutral-500">
                                             {variableLabel(k, t)}
                                         </span>
                                         <span>{v}</span>

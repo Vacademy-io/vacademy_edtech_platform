@@ -1,12 +1,8 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowRight, MapPin, MapTrifold, Buildings, Signpost } from '@phosphor-icons/react';
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, CartesianGrid, Cell } from 'recharts';
 import {
     getSubOrgsWithDetails,
     type SubOrgListItem,
@@ -14,8 +10,14 @@ import {
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
-import { cn } from '@/lib/utils';
 import IndiaStateMap, { normalizeState } from './IndiaStateMap';
+import { BarRow } from '@/components/design-system/bar-row';
+import { CardLink } from '@/components/design-system/card-link';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Segmented } from '@/components/design-system/segmented';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { Input } from '@/components/ui/input';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 type GeoDim = 'state' | 'city' | 'pincode';
 
@@ -81,24 +83,9 @@ function aggregate(items: SubOrgListItem[], dim: GeoDim, t: TFunction): GeoGroup
     });
 }
 
-// Categorical palette from the design-system semantic scales (theme-aware).
-const BAR_COLORS = [
-    'hsl(var(--primary-500))',
-    'hsl(var(--info-500))',
-    'hsl(var(--success-500))',
-    'hsl(var(--warning-500))',
-    'hsl(var(--danger-500))',
-    'hsl(var(--primary-400))',
-    'hsl(var(--info-400))',
-    'hsl(var(--success-400))',
-];
-
 interface MiniStat {
     label: string;
     value: string;
-    Icon: typeof MapPin;
-    iconBg: string;
-    iconColor: string;
 }
 
 /**
@@ -111,7 +98,6 @@ interface MiniStat {
  */
 export default function SubOrgGeographyWidget() {
     const { t } = useTranslation('dashboardSubOrgGeographyWidget');
-    const navigate = useNavigate();
     const instituteId = getCurrentInstituteId();
     const [dim, setDim] = useState<GeoDim>('state');
     const [range, setRange] = useState<GeoRange>('all');
@@ -175,10 +161,10 @@ export default function SubOrgGeographyWidget() {
             (i) => pick(i, 'state') || pick(i, 'city') || pick(i, 'pincode')
         ).length;
         return [
-            { label: t('stats.states'), value: nfmt(distinct('state')), Icon: MapTrifold, iconBg: 'bg-indigo-100', iconColor: 'text-indigo-600' },
-            { label: t('stats.cities'), value: nfmt(distinct('city')), Icon: Buildings, iconBg: 'bg-blue-100', iconColor: 'text-blue-600' },
-            { label: t('stats.pincodes'), value: nfmt(distinct('pincode')), Icon: Signpost, iconBg: 'bg-emerald-100', iconColor: 'text-emerald-600' },
-            { label: t('stats.located'), value: `${nfmt(located)}/${nfmt(filteredItems.length)}`, Icon: MapPin, iconBg: 'bg-amber-100', iconColor: 'text-amber-600' },
+            { label: t('stats.states'), value: nfmt(distinct('state')) },
+            { label: t('stats.cities'), value: nfmt(distinct('city')) },
+            { label: t('stats.pincodes'), value: nfmt(distinct('pincode')) },
+            { label: t('stats.located'), value: `${nfmt(located)}/${nfmt(filteredItems.length)}` },
         ];
     }, [filteredItems, t]);
 
@@ -187,209 +173,121 @@ export default function SubOrgGeographyWidget() {
     // Hide entirely when there are no sub-orgs (matches SubOrgOverviewWidget).
     if (isError || (!isLoading && items.length === 0)) return null;
 
-    const chartData = groups.slice(0, 8).map((g) => ({ label: g.label, count: g.count }));
+    const top = groups.slice(0, 8);
+    const biggest = Math.max(1, ...top.map((g) => g.count));
 
     return (
-        <Card className="p-4 shadow-sm">
-            {/* Header */}
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex min-w-0 items-center gap-2">
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
-                        <MapPin size={14} weight="duotone" />
-                    </span>
-                    <div className="min-w-0">
-                        <h3 className="line-clamp-1 text-sm font-semibold text-neutral-900">
-                            {t('header.title', { term: subOrgPlural })}
-                        </h3>
-                        <p className="line-clamp-1 text-xs text-neutral-500">
-                            {t('header.subtitle', { term: subOrgPlural })}
-                        </p>
-                    </div>
-                </div>
-                <div className="flex items-center gap-2">
-                    <div
-                        role="group"
-                        aria-label={t('groupBy.ariaLabel')}
-                        className="flex shrink-0 items-center gap-0.5 rounded-lg border border-neutral-200 bg-neutral-50 p-0.5"
-                    >
-                        {DIMS.map((d) => (
-                            <button
-                                key={d.key}
-                                type="button"
-                                onClick={() => setDim(d.key)}
-                                aria-pressed={dim === d.key}
-                                className={cn(
-                                    'cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
-                                    dim === d.key
-                                        ? 'bg-primary-500 text-white shadow-sm'
-                                        : 'text-neutral-600 hover:bg-neutral-100'
-                                )}
-                            >
-                                {d.label}
-                            </button>
-                        ))}
-                    </div>
-                    <button
-                        type="button"
-                        onClick={() => navigate({ to: '/manage-custom-teams' })}
-                        className="hidden shrink-0 items-center gap-1 text-xs font-medium text-primary-600 hover:text-primary-700 sm:flex"
-                    >
-                        {t('manage')}
-                        <ArrowRight size={12} weight="bold" />
-                    </button>
+        <SectionCard
+            title={t('header.title', { term: subOrgPlural })}
+            description={t('header.subtitle', { term: subOrgPlural })}
+            actions={<CardLink href="/manage-custom-teams">{t('manage')}</CardLink>}
+            bodyClassName="flex flex-col gap-4"
+        >
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <Segmented
+                    label={t('groupBy.ariaLabel')}
+                    options={DIMS.map((d) => ({ value: d.key, label: d.label }))}
+                    value={dim}
+                    onChange={setDim}
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-body text-neutral-600">{t('registered')}</span>
+                    <Segmented
+                        label={t('dateRange.ariaLabel')}
+                        options={GEO_RANGES.map((r) => ({ value: r.key, label: r.label }))}
+                        value={range}
+                        onChange={setRange}
+                    />
+                    {range === 'custom' && (
+                        <>
+                            <Input
+                                type="date"
+                                value={customFrom}
+                                max={customTo || undefined}
+                                onChange={(e) => setCustomFrom(e.target.value)}
+                                aria-label={t('dateRange.fromDate')}
+                                className="h-9 w-40"
+                            />
+                            <span className="text-body text-neutral-600">{t('dateRange.to')}</span>
+                            <Input
+                                type="date"
+                                value={customTo}
+                                min={customFrom || undefined}
+                                onChange={(e) => setCustomTo(e.target.value)}
+                                aria-label={t('dateRange.toDate')}
+                                className="h-9 w-40"
+                            />
+                        </>
+                    )}
                 </div>
             </div>
 
-            {/* Registration-date filter */}
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span className="text-xs font-medium text-neutral-500">{t('registered')}</span>
-                <div
-                    role="group"
-                    aria-label={t('dateRange.ariaLabel')}
-                    className="flex shrink-0 items-center gap-0.5 rounded-lg border border-neutral-200 bg-neutral-50 p-0.5"
-                >
-                    {GEO_RANGES.map((r) => (
-                        <button
-                            key={r.key}
-                            type="button"
-                            onClick={() => setRange(r.key)}
-                            aria-pressed={range === r.key}
-                            className={cn(
-                                'cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
-                                range === r.key
-                                    ? 'bg-primary-500 text-white shadow-sm'
-                                    : 'text-neutral-600 hover:bg-neutral-100'
-                            )}
-                        >
-                            {r.label}
-                        </button>
-                    ))}
-                </div>
-                {range === 'custom' && (
-                    <div className="flex items-center gap-1.5">
-                        <input
-                            type="date"
-                            value={customFrom}
-                            max={customTo || undefined}
-                            onChange={(e) => setCustomFrom(e.target.value)}
-                            aria-label={t('dateRange.fromDate')}
-                            className="rounded-md border border-neutral-200 px-2 py-1 text-xs text-neutral-700 focus:border-primary-400 focus:outline-none"
-                        />
-                        <span className="text-xs text-neutral-400">{t('dateRange.to')}</span>
-                        <input
-                            type="date"
-                            value={customTo}
-                            min={customFrom || undefined}
-                            onChange={(e) => setCustomTo(e.target.value)}
-                            aria-label={t('dateRange.toDate')}
-                            className="rounded-md border border-neutral-200 px-2 py-1 text-xs text-neutral-700 focus:border-primary-400 focus:outline-none"
-                        />
-                    </div>
-                )}
-            </div>
+            <StatStrip compact>
+                {stats.map((s) => (
+                    <Stat key={s.label} label={s.label} value={s.value} loading={isLoading} />
+                ))}
+            </StatStrip>
 
-            {/* KPI mini-stats */}
-            <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
-                {stats.map((s) => {
-                    const Icon = s.Icon;
-                    return (
-                        <div
-                            key={s.label}
-                            className="flex items-center gap-2.5 rounded-lg border border-neutral-200 p-2.5"
-                        >
-                            <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg', s.iconBg)}>
-                                <Icon size={16} weight="duotone" className={s.iconColor} />
-                            </span>
-                            <div className="min-w-0">
-                                <div className="text-xs font-medium uppercase tracking-wide text-neutral-500">
-                                    {s.label}
-                                </div>
-                                {isLoading ? (
-                                    <Skeleton className="mt-0.5 h-4 w-10" />
-                                ) : (
-                                    <div className="text-base font-semibold tabular-nums text-neutral-900">
-                                        {s.value}
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    );
-                })}
-            </div>
-
-            {/* Chart + table */}
             {isLoading ? (
-                <Skeleton className="mt-4 h-56 w-full rounded-md" />
+                <Skeleton className="h-56 w-full rounded-md" />
             ) : (
-                <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-                    {/* State view → India choropleth; City/Pincode → top-locations bar */}
-                    <div className="h-56 w-full">
-                        {dim === 'state' ? (
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    {/* State view → India choropleth; City/Pincode → the biggest places */}
+                    {dim === 'state' ? (
+                        <div className="h-56 w-full">
                             <IndiaStateMap counts={stateCounts} subOrgPlural={subOrgPlural} />
-                        ) : (
-                            <>
-                        <div className="mb-1 text-xs font-medium text-neutral-500">
-                            {topLocationsLabels[dim]}
                         </div>
-                        <ResponsiveContainer width="100%" height="90%">
-                            <BarChart data={chartData} layout="vertical" margin={{ top: 4, right: 12, bottom: 0, left: 4 }}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
-                                <XAxis type="number" tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} tickLine={false} axisLine={false} allowDecimals={false} />
-                                <YAxis
-                                    type="category"
-                                    dataKey="label"
-                                    width={92}
-                                    tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
-                                    tickLine={false}
-                                    axisLine={false}
-                                />
-                                <Tooltip
-                                    cursor={{ fill: 'hsl(var(--muted-foreground) / 0.08)' }}
-                                    contentStyle={{ borderRadius: 8, border: '1px solid hsl(var(--border))', fontSize: 12 }}
-                                    formatter={(v: number) => [nfmt(v), subOrgPlural]}
-                                />
-                                <Bar dataKey="count" radius={[0, 4, 4, 0]} maxBarSize={22}>
-                                    {chartData.map((entry, i) => (
-                                        <Cell key={entry.label} fill={BAR_COLORS[i % BAR_COLORS.length]} />
-                                    ))}
-                                </Bar>
-                            </BarChart>
-                        </ResponsiveContainer>
-                            </>
-                        )}
-                    </div>
+                    ) : (
+                        <div>
+                            <h3 className="mb-1 text-body font-semibold text-neutral-900">
+                                {topLocationsLabels[dim]}
+                            </h3>
+                            {top.map((g) => (
+                                <BarRow key={g.key} label={g.label} value={g.count} max={biggest} />
+                            ))}
+                        </div>
+                    )}
 
-                    {/* Breakdown table */}
-                    <div className="max-h-56 overflow-y-auto rounded-lg border border-neutral-200">
-                        <table className="w-full text-left text-xs">
-                            <thead className="sticky top-0 bg-neutral-50 text-neutral-500">
-                                <tr>
-                                    <th className="px-3 py-2 font-medium">
+                    <div className="max-h-56 overflow-y-auto">
+                        <Table bare>
+                            <TableHeader className="bg-neutral-50 shadow-baseline sticky top-0">
+                                <TableRow>
+                                    <TableHead>
                                         {DIMS.find((d) => d.key === dim)?.label}
-                                    </th>
-                                    <th className="px-3 py-2 text-right font-medium">{subOrgPlural}</th>
-                                    <th className="px-3 py-2 text-end font-medium">{t('table.active')}</th>
-                                    <th className="px-3 py-2 text-end font-medium">{t('table.seats')}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
+                                    </TableHead>
+                                    <TableHead className="text-end">{subOrgPlural}</TableHead>
+                                    <TableHead className="text-end">
+                                        {t('table.active')}
+                                    </TableHead>
+                                    <TableHead className="text-end">
+                                        {t('table.seats')}
+                                    </TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {groups.map((g) => (
-                                    <tr key={g.key} className="border-t border-neutral-100">
-                                        <td className="px-3 py-2 text-neutral-800">
+                                    <TableRow key={g.key}>
+                                        <TableCell className="text-neutral-900">
                                             <span className="line-clamp-1">{g.label}</span>
-                                        </td>
-                                        <td className="px-3 py-2 text-right tabular-nums text-neutral-900">{nfmt(g.count)}</td>
-                                        <td className="px-3 py-2 text-right tabular-nums text-success-600">{nfmt(g.active)}</td>
-                                        <td className="px-3 py-2 text-right tabular-nums text-neutral-600">
-                                            {g.totalSeats > 0 ? `${nfmt(g.usedSeats)}/${nfmt(g.totalSeats)}` : nfmt(g.usedSeats)}
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                        <TableCell className="text-end text-neutral-900">
+                                            {nfmt(g.count)}
+                                        </TableCell>
+                                        <TableCell className="text-end">
+                                            {nfmt(g.active)}
+                                        </TableCell>
+                                        <TableCell className="text-end">
+                                            {g.totalSeats > 0
+                                                ? `${nfmt(g.usedSeats)} / ${nfmt(g.totalSeats)}`
+                                                : nfmt(g.usedSeats)}
+                                        </TableCell>
+                                    </TableRow>
                                 ))}
-                            </tbody>
-                        </table>
+                            </TableBody>
+                        </Table>
                     </div>
                 </div>
             )}
-        </Card>
+        </SectionCard>
     );
 }

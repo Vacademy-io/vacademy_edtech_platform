@@ -26,15 +26,13 @@ export function SettingToggleRow({
     return (
         <div
             className={cn(
-                'flex items-center justify-between gap-4 rounded-md border border-border p-3',
+                'flex items-center justify-between gap-4 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0',
                 className
             )}
         >
             <div className="min-w-0 space-y-0.5">
-                <div className="text-sm text-neutral-700">{label}</div>
-                {description && (
-                    <p className="text-caption text-neutral-500">{description}</p>
-                )}
+                <div className="text-body text-neutral-900">{label}</div>
+                {description && <p className="text-caption text-neutral-600">{description}</p>}
             </div>
             <div className="shrink-0">{control}</div>
         </div>

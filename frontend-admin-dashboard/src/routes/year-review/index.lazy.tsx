@@ -46,9 +46,7 @@ function YearReviewContent() {
         const message = isError ? 'failed' : 'empty';
         return (
             <div className="flex flex-col items-center gap-2 py-20 text-center">
-                <h2 className="text-title font-semibold text-neutral-700">
-                    {t(`${message}.title`)}
-                </h2>
+                <h2 className="text-title text-neutral-900">{t(`${message}.title`)}</h2>
                 <p className="text-body text-neutral-500">{t(`${message}.text`)}</p>
                 {isError && (
                     <MyButton

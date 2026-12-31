@@ -55,15 +55,15 @@
             "description": "MCQ practice"
         },
         "voiceInterview": {
-            "label": "🎤 Mock Interview",
+            "label": "Mock Interview",
             "description": "Voice interview practice"
         },
         "voiceDoubt": {
-            "label": "🎤 Voice Doubt",
+            "label": "Voice Doubt",
             "description": "Discuss doubts via voice"
         },
         "voiceOralTest": {
-            "label": "🎤 Oral Test",
+            "label": "Oral Test",
             "description": "Voice-based testing"
         }
     },
@@ -153,10 +153,10 @@
     },
     "actions": {
         "saving": "Saving...",
-        "save": "Save Settings"
+        "save": "Save changes"
     },
     "toast": {
-        "saveSuccess": "Student AI configuration saved successfully!",
+        "saveSuccess": "Student AI configuration saved",
         "saveFailed": "Failed to save Student AI configuration"
     }
 }

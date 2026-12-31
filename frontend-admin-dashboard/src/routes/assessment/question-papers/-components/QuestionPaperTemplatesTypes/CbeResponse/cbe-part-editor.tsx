@@ -351,10 +351,9 @@ export function CbePartEditor({
                 <div className="flex flex-col gap-4 border-t border-neutral-200 p-4">
                     <div className="flex flex-wrap items-end gap-4">
                         <div className="flex flex-col gap-1">
-                            <Label htmlFor={`cbe-part-label-${part.id}`} className="text-body">
-                                {t('part.label')}
-                            </Label>
+                            <Label htmlFor={`cbe-part-label-${part.id}`}>{t('part.label')}</Label>
                             <Input
+                                aria-label={t('part.label')}
                                 id={`cbe-part-label-${part.id}`}
                                 value={part.label}
                                 className="h-9 w-28 text-body"
@@ -552,7 +551,7 @@ export function CbePartEditor({
                     <AlertDialogFooter>
                         <AlertDialogCancel>{t('part.deleteCancel')}</AlertDialogCancel>
                         <AlertDialogAction
-                            className="bg-danger-600 hover:bg-danger-500"
+                            className="bg-danger-600 text-white hover:bg-danger-500"
                             onClick={() => {
                                 setConfirmDelete(false);
                                 onDelete();

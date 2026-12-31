@@ -100,9 +100,9 @@ export const CoursePagesEditor = ({
     };
 
     return (
-        <div className="space-y-2 rounded-md border border-dashed border-neutral-200 p-2">
+        <div className="space-y-2 rounded-lg border border-dashed border-neutral-300 p-2">
             {entries.length === 0 && (
-                <p className="text-caption text-neutral-400">{t('global.coursePages.empty')}</p>
+                <p className="text-caption text-neutral-500">{t('global.coursePages.empty')}</p>
             )}
             {entries.map(([courseId, setting], index) => {
                 const mode: CourseViewMode = setting?.mode ?? (setting?.route ? 'PAGE' : 'DETAILS');
@@ -145,7 +145,7 @@ export const CoursePagesEditor = ({
                             placeholder={t('global.coursePages.modeLabel')}
                             className="w-full"
                         />
-                        <p className="text-caption text-neutral-400">
+                        <p className="text-caption text-neutral-500">
                             {t(`global.coursePages.modeHint.${mode}`)}
                         </p>
 
@@ -192,10 +192,10 @@ export const CoursePagesEditor = ({
                 <Plus className="size-4" /> {t('global.coursePages.add')}
             </MyButton>
             {courses.length === 0 && (
-                <p className="text-caption text-neutral-400">{t('global.coursePages.noCourses')}</p>
+                <p className="text-caption text-neutral-500">{t('global.coursePages.noCourses')}</p>
             )}
             {allSet && (
-                <p className="text-caption text-neutral-400">{t('global.coursePages.allMapped')}</p>
+                <p className="text-caption text-neutral-500">{t('global.coursePages.allMapped')}</p>
             )}
         </div>
     );

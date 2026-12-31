@@ -28,7 +28,7 @@
         "noQuestionsInSection": "No questions in this section."
     },
     "toasts": {
-        "submitSuccess": "Offline responses submitted successfully"
+        "submitSuccess": "Offline responses submitted"
     },
     "errors": {
         "uploadFailed": "Could not upload \"{{fileName}}\"",

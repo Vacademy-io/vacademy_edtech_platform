@@ -22,6 +22,7 @@ import type {
 } from '@/types/student-analysis';
 import themeData from '@/constants/themes/theme.json';
 import './report-card.css';
+import { formatDate } from '@/lib/formatters';
 
 const PLACEHOLDER_SUBJECTS = new Set([
     'unknown',
@@ -77,7 +78,7 @@ function InlineMd({ text }: { text?: string | null }) {
 const fmtDate = (iso?: string) => {
     if (!iso) return '';
     try {
-        return new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+        return formatDate(iso);
     } catch {
         return iso;
     }
@@ -435,7 +436,7 @@ export function StudentReportCard({ data, fallbackLogoUrl }: { data: V2ReportDat
                 <section className="verdict" style={{ '--status-color': status.color, '--status-soft': status.soft } as React.CSSProperties}>
                     <div className="verdict-top">
                         <div>
-                            <h1 className="student-name">{student?.name ?? t('verdict.studentFallback')}</h1>
+                            <p className="student-name">{student?.name ?? t('verdict.studentFallback')}</p>
                             <div className="student-meta">
                                 {[
                                     student?.roll_no && student.roll_no !== student.enrollment_no && t('verdict.rollLabel', { roll: student.roll_no }),

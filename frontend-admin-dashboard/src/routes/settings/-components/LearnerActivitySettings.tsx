@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -12,6 +11,8 @@ import { GET_INSITITUTE_SETTINGS } from '@/constants/urls';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { SectionCard } from '@/components/design-system/section-card';
+import { SettingsScreenHeader } from '@/components/settings/shell/settings-screen-header';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 // Mirrors frontend-learner-dashboard-app/src/services/learner-tracking-settings.ts.
@@ -231,28 +232,25 @@ export default function LearnerActivitySettings() {
 
     if (isLoading) {
         return (
-            <div className="p-6 text-sm text-muted-foreground">{t('states.loading')}</div>
+            <div className="text-sm text-muted-foreground">{t('states.loading')}</div>
         );
     }
     if (isError) {
         return (
-            <div className="p-6 text-sm text-muted-foreground">{t('states.error')}</div>
+            <div className="text-sm text-muted-foreground">{t('states.error')}</div>
         );
     }
 
     return (
-        <div className="space-y-6 p-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('completion.title')}</CardTitle>
-                    <CardDescription>
-                        {t('completion.description', {
-                            slide: slideLabel.toLowerCase(),
-                            learner: learnerLabel.toLowerCase(),
-                        })}
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
+        <div className="space-y-6">
+            <SettingsScreenHeader />
+            <SectionCard
+                title={t('completion.title')}
+                description={t('completion.description', {
+                    slide: slideLabel.toLowerCase(),
+                    learner: learnerLabel.toLowerCase(),
+                })}
+            >
                     <NumberField
                         id="completion-threshold"
                         label={t('completion.thresholdField.label')}
@@ -268,17 +266,13 @@ export default function LearnerActivitySettings() {
                             }))
                         }
                     />
-                </CardContent>
-            </Card>
+                </SectionCard>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('reading.title')}</CardTitle>
-                    <CardDescription>
-                        {t('reading.description', { learner: learnerLabel.toLowerCase() })}
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
+            <SectionCard
+                title={t('reading.title')}
+                description={t('reading.description', { learner: learnerLabel.toLowerCase() })}
+                bodyClassName="space-y-6"
+            >
                     <NumberField
                         id="page-dwell"
                         label={t('reading.pageDwell.label')}
@@ -310,8 +304,16 @@ export default function LearnerActivitySettings() {
                         }
                     />
 
-                    <div className="space-y-4 rounded-lg border p-4">
-                        <div className="flex items-center gap-3">
+                    <div className="space-y-4 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
+                        <div className="flex items-center justify-between gap-4">
+                            <div>
+                                <Label htmlFor="reading-time-enabled" className="cursor-pointer">
+                                    {t('reading.readingTimeToggle.label')}
+                                </Label>
+                                <p className="text-xs text-muted-foreground">
+                                    {t('reading.readingTimeToggle.help')}
+                                </p>
+                            </div>
                             <Switch
                                 id="reading-time-enabled"
                                 checked={settings.documents.readingTime.enabled}
@@ -325,14 +327,6 @@ export default function LearnerActivitySettings() {
                                     }))
                                 }
                             />
-                            <div>
-                                <Label htmlFor="reading-time-enabled" className="cursor-pointer">
-                                    {t('reading.readingTimeToggle.label')}
-                                </Label>
-                                <p className="text-xs text-muted-foreground">
-                                    {t('reading.readingTimeToggle.help')}
-                                </p>
-                            </div>
                         </div>
                         <div className="grid gap-4 sm:grid-cols-3">
                             <NumberField
@@ -403,16 +397,22 @@ export default function LearnerActivitySettings() {
                             />
                         </div>
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('focus.title')}</CardTitle>
-                    <CardDescription>{t('focus.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                    <div className="flex items-center gap-3">
+            <SectionCard
+                title={t('focus.title')}
+                description={t('focus.description')}
+                bodyClassName="space-y-6"
+            >
+                    <div className="flex items-center justify-between gap-4">
+                        <div>
+                            <Label htmlFor="idle-popup-enabled" className="cursor-pointer">
+                                {t('focus.idlePopupToggle.label')}
+                            </Label>
+                            <p className="text-xs text-muted-foreground">
+                                {t('focus.idlePopupToggle.help')}
+                            </p>
+                        </div>
                         <Switch
                             id="idle-popup-enabled"
                             checked={settings.focus.idlePopupEnabled}
@@ -423,14 +423,6 @@ export default function LearnerActivitySettings() {
                                 }))
                             }
                         />
-                        <div>
-                            <Label htmlFor="idle-popup-enabled" className="cursor-pointer">
-                                {t('focus.idlePopupToggle.label')}
-                            </Label>
-                            <p className="text-xs text-muted-foreground">
-                                {t('focus.idlePopupToggle.help')}
-                            </p>
-                        </div>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                         <NumberField
@@ -465,8 +457,7 @@ export default function LearnerActivitySettings() {
                             }
                         />
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             <div className="flex justify-end">
                 <MyButton

@@ -2,11 +2,11 @@
     "to": "à",
     "loading": "Chargement...",
     "statusFilters": {
-        "all": "TOUS",
-        "completed": "TERMINÉ",
-        "failed": "ÉCHOUÉ",
-        "processing": "EN COURS",
-        "pending": "EN ATTENTE"
+        "all": "Tous",
+        "completed": "Terminé",
+        "failed": "Échoué",
+        "processing": "En cours",
+        "pending": "En attente"
     },
     "table": {
         "started": "Démarré",

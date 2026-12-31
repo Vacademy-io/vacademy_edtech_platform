@@ -38,6 +38,7 @@ import {
     type ReportRunRecipient,
     type ScopePreview,
 } from '../-services/scheduled-reports-service';
+import { formatDateTime } from '@/lib/formatters';
 
 /** Names this screen generates itself, and may therefore replace. */
 function defaultNames(t: TFunction) {
@@ -120,7 +121,7 @@ const makeRunColumns = (
     {
         accessorKey: 'createdAt',
         header: t('history.columns.when'),
-        cell: ({ row }) => new Date(row.original.createdAt).toLocaleString(),
+        cell: ({ row }) => formatDateTime(row.original.createdAt),
     },
     { accessorKey: 'scopeLabel', header: t('history.columns.report') },
     {
@@ -317,6 +318,7 @@ export default function ScheduledReportsSettings() {
                     description={t('toggles.enable.description')}
                     control={
                         <Switch
+                            aria-label={t('toggles.enable.label')}
                             checked={config.enabled}
                             onCheckedChange={(v) => setConfig((c) => ({ ...c, enabled: v }))}
                         />
@@ -353,6 +355,7 @@ export default function ScheduledReportsSettings() {
                                 />
                                 <div className="flex items-center gap-3">
                                     <Switch
+                                        aria-label={s.name}
                                         checked={s.enabled}
                                         onCheckedChange={(v) => patchSchedule(s.id, { enabled: v })}
                                     />
@@ -686,6 +689,7 @@ export default function ScheduledReportsSettings() {
                                 description={t('toggles.skip.description')}
                                 control={
                                     <Switch
+                                        aria-label={t('toggles.skip.label')}
                                         checked={s.skipIfNoData}
                                         onCheckedChange={(v) =>
                                             patchSchedule(s.id, { skipIfNoData: v })
@@ -742,7 +746,7 @@ export default function ScheduledReportsSettings() {
                     <div className="flex flex-col gap-3">
                         <p className="text-caption text-neutral-500">
                             {inspecting.scopeLabel || t('whoReceivedDialog.instituteReportFallback')}{' '}
-                            · {new Date(inspecting.createdAt).toLocaleString()}
+                            · {formatDateTime(inspecting.createdAt)}
                             {inspecting.skipReason ? ` · ${inspecting.skipReason}` : ''}
                         </p>
                         {recipientsError && (

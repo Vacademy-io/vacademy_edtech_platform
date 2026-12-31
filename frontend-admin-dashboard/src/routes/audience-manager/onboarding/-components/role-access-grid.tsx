@@ -169,7 +169,7 @@ export function RoleAccessGrid({
             {addableRoles.length > 0 && (
                 <div className="flex items-center gap-2">
                     <Select value={pendingRole} onValueChange={setPendingRole}>
-                        <SelectTrigger className="h-8 w-56 text-caption">
+                        <SelectTrigger aria-label={t('addRolePlaceholder')} className="h-8 w-56 text-caption">
                             <SelectValue placeholder={t('addRolePlaceholder')} />
                         </SelectTrigger>
                         <SelectContent>

@@ -16,7 +16,7 @@ function QuestionPaperLayout() {
 
   const { setNavHeading } = useNavHeadingStore();
   useEffect(() => {
-    setNavHeading(<h1 className="text-lg">{t('community')}</h1>);
+    setNavHeading(t('community'));
   }, [t]);
 
   return (

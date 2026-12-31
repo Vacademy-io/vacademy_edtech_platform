@@ -11,18 +11,6 @@
         "failed": "Сәтсіз",
         "inProgress": "Орындалуда"
     },
-    "friendlyHeading": {
-        "vsmartUpload": "Сұрақ қағаздарыңыз",
-        "vsmartExtract": "Алынған сұрақтарыңыз",
-        "vsmartImage": "Алынған сұрақтарыңыз",
-        "vsmartAudio": "Аудио негізіндегі қағаздарыңыз",
-        "vsmartTopics": "Тақырып негізіндегі қағаздарыңыз",
-        "vsmartChat": "Чат сеанстарыңыз",
-        "vsmartOrganizer": "Сұрыпталған жиынтықтарыңыз",
-        "vsmartSorter": "Сұрыпталған жиынтықтарыңыз",
-        "vsmartLecturer": "Сабақ жоспарларыңыз",
-        "vsmartFeedback": "Дәріс талдауларыңыз"
-    },
     "relativeTime": {
         "justNow": "жаңа ғана",
         "minutesAgo_one": "{{count}} мин бұрын",
@@ -34,5 +22,17 @@
     },
     "taskDisplayName": {
         "untitledDraft": "Атаусыз жоба"
+    },
+    "taskListTitle": {
+        "upload": "Сұрақ қағаздарыңыз",
+        "extract": "AI оқыған қағаздар",
+        "image": "Фотоларыңыз",
+        "audio": "Аудиожазбаларыңыз",
+        "prompt": "Тақырыптарыңыз",
+        "chat": "Чаттарыңыз",
+        "organizer": "Сұрақ таңдаған қағаздарыңыз",
+        "sorter": "Тақырып бойынша сұрыпталған қағаздар",
+        "lecture": "Дәріс жоспарларыңыз",
+        "feedback": "Дәріс талдауларыңыз"
     }
 }

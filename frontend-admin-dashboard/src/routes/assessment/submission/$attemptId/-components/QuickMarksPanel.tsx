@@ -34,6 +34,7 @@ import { useSubmissionNavStore } from '@/services/submission-review/nav-store';
 import type { QuestionRow, SubmissionOutline } from '@/services/submission-review/types';
 import { useTypeLabel } from './MarkedByLabel';
 import { StateBadge } from './StateBadge';
+import { SectionCard } from '@/components/design-system/section-card';
 
 type SaveIntent = 'save' | 'next';
 
@@ -202,15 +203,14 @@ export const QuickMarksPanel = ({
     };
 
     return (
-        <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-3 sm:p-4" data-testid="quick-marks">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-subtitle font-semibold text-neutral-800">
-                    {t('quick.title', { name: outline.learner.name })}
-                </h2>
-                <span className="text-body font-semibold tabular-nums text-neutral-800" data-testid="quick-total">
+        <SectionCard
+            data-testid="quick-marks"
+            title={t('quick.title', { name: outline.learner.name })}
+            actions={<span className="text-body font-semibold tabular-nums text-neutral-800" data-testid="quick-total">
                     {t('quick.total', { score: formatMarkOutOf(total, outline.max_total) })}
-                </span>
-            </div>
+                </span>}
+            bodyClassName="flex flex-col gap-3"
+        >
             <ol className="flex flex-col divide-y divide-neutral-100">
                 {rows.map((row) => {
                     const d = drafts[row.key];
@@ -238,7 +238,7 @@ export const QuickMarksPanel = ({
                                 </span>
                             ) : d.notAnswered ? (
                                 <span className="flex items-center gap-2">
-                                    <span className="rounded-full border border-neutral-200 bg-neutral-50 px-2 py-0.5 text-caption font-medium text-neutral-600">
+                                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                         {t('state.notAnswered')} · {formatMarkOutOf(0, row.max_marks)}
                                     </span>
                                     <MyButton
@@ -367,7 +367,7 @@ export const QuickMarksPanel = ({
             <Dialog open={askRelease !== null} onOpenChange={(o) => !o && setAskRelease(null)}>
                 <DialogContent className="flex w-dialog-md flex-col gap-0 p-0">
                     <DialogTitle asChild>
-                        <h2 className="rounded-t-lg bg-primary-50 p-4 text-subtitle font-semibold text-primary-500">
+                        <h2 className="rounded-t-lg border-b p-4 text-title text-neutral-900">
                             {t('quick.releasedTitle')}
                         </h2>
                     </DialogTitle>
@@ -412,6 +412,6 @@ export const QuickMarksPanel = ({
                     </div>
                 </DialogContent>
             </Dialog>
-        </div>
+        </SectionCard>
     );
 };

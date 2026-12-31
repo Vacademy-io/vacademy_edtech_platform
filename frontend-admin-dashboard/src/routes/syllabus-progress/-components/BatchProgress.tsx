@@ -5,11 +5,8 @@ import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
 import {
     ArrowClockwise,
-    BookOpenText,
     ChatCenteredText,
     CheckSquare,
-    MagnifyingGlass,
-    UsersThree,
     WarningCircle,
     X,
 } from '@phosphor-icons/react';
@@ -18,7 +15,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
 import { cn } from '@/lib/utils';
 import {
     SYLLABUS_STATUSES,
@@ -34,6 +30,8 @@ import { STATUS_META, blockLongLabel, blockShortLabel } from './status-meta';
 import { CellDialog, type MarkPayload } from './CellDialog';
 import { BulkMarkDialog } from './BulkMarkDialog';
 import { EmptyState } from './EmptyState';
+import { TableCell, TableHead, TableRow } from '@/components/ui/table';
+import { SearchField } from '@/components/design-system/search-field';
 
 type ProgressByBlock = Map<string, SyllabusProgressEntry>;
 
@@ -157,23 +155,11 @@ export function BatchProgress({
     }
 
     if (blocks.length === 0) {
-        return (
-            <EmptyState
-                icon={<BookOpenText className="size-8" aria-hidden />}
-                title={t('batch.noSyllabusTitle')}
-                body={t('batch.noSyllabusBody')}
-            />
-        );
+        return <EmptyState title={t('batch.noSyllabusTitle')} body={t('batch.noSyllabusBody')} />;
     }
 
     if (learners.length === 0) {
-        return (
-            <EmptyState
-                icon={<UsersThree className="size-8" aria-hidden />}
-                title={t('batch.noLearnersTitle')}
-                body={t('batch.noLearnersBody')}
-            />
-        );
+        return <EmptyState title={t('batch.noLearnersTitle')} body={t('batch.noLearnersBody')} />;
     }
 
     const allVisibleSelected =
@@ -190,21 +176,12 @@ export function BatchProgress({
         <div className="space-y-4">
             {/* Toolbar: search + bulk action bar */}
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                <div className="relative w-full md:max-w-xs">
-                    <MagnifyingGlass
-                        className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400"
-                        aria-hidden
-                    />
-                    <MyInput
-                        inputType="text"
-                        input={search}
-                        onChangeFunction={(e) => setSearch(e.target.value)}
-                        inputPlaceholder={t('grid.searchPlaceholder')}
-                        aria-label={t('grid.searchPlaceholder')}
-                        className="w-full ps-9 sm:w-full"
-                        size="large"
-                    />
-                </div>
+                <SearchField
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder={t('grid.searchPlaceholder')}
+                    aria-label={t('grid.searchPlaceholder')}
+                />
                 <div className="flex flex-wrap items-center gap-2">
                     {hasSelection && (
                         <span className="text-body text-neutral-600" aria-live="polite">
@@ -241,11 +218,7 @@ export function BatchProgress({
             <Legend t={t} />
 
             {visibleLearners.length === 0 ? (
-                <EmptyState
-                    icon={<MagnifyingGlass className="size-8" aria-hidden />}
-                    title={t('grid.noMatchTitle')}
-                    body={t('grid.noMatchBody')}
-                />
+                <EmptyState title={t('grid.noMatchTitle')} body={t('grid.noMatchBody')} />
             ) : (
                 // The grid card scrolls on its own (both ways); the page never scrolls sideways.
                 <div
@@ -377,7 +350,7 @@ function Legend({ t }: { t: TFunction }) {
                 );
             })}
             <li className="flex items-center gap-1">
-                <ChatCenteredText className="size-4 text-primary-500" weight="fill" aria-hidden />
+                <ChatCenteredText className="size-4 text-primary-500" aria-hidden />
                 {t('legend.note')}
             </li>
         </ul>
@@ -399,12 +372,12 @@ const BlockHeader = memo(function BlockHeader({
 }) {
     const longLabel = blockLongLabel(block, t);
     return (
-        <th
+        <TableHead
             scope="col"
             className={cn(
-                'sticky top-0 z-20 border-b border-border bg-card px-1 py-2 align-bottom font-regular',
+                'sticky top-0 z-20 bg-white align-bottom',
                 groupStart && 'border-s border-s-neutral-300',
-                selected && 'bg-primary-50'
+                selected && ''
             )}
         >
             <div className="flex min-w-14 flex-col items-center gap-1">
@@ -451,7 +424,7 @@ const BlockHeader = memo(function BlockHeader({
                     onCheckedChange={(v) => onToggle(block.id, v === true)}
                 />
             </div>
-        </th>
+        </TableHead>
     );
 });
 
@@ -478,12 +451,12 @@ const LearnerRow = memo(function LearnerRow({
     });
     const checkboxId = `learner-${learner.user_id}`;
     return (
-        <tr className={cn('group', selected && 'bg-primary-50')}>
-            <th
+        <TableRow className={cn('group', selected && 'bg-primary-50')}>
+            <TableHead
                 scope="row"
                 className={cn(
-                    'sticky start-0 z-10 border-b border-e border-border px-3 py-2 text-start font-regular',
-                    selected ? 'bg-primary-50' : 'bg-card group-hover:bg-neutral-50'
+                    'sticky start-0 z-10',
+                    selected ? '' : 'bg-white group-hover:bg-neutral-50'
                 )}
             >
                 <div className="flex items-center gap-3">
@@ -503,12 +476,12 @@ const LearnerRow = memo(function LearnerRow({
                         </p>
                     </div>
                 </div>
-            </th>
+            </TableHead>
             {blocks.map((block, i) => (
-                <td
+                <TableCell
                     key={block.id}
                     className={cn(
-                        'border-b border-border p-1 text-center group-hover:bg-neutral-50',
+                        'text-center',
                         (i === 0 || blocks[i - 1]?.trimester !== block.trimester) &&
                             'border-s border-s-neutral-300'
                     )}
@@ -520,9 +493,9 @@ const LearnerRow = memo(function LearnerRow({
                         onOpen={() => onOpenCell(learner.user_id, block.id)}
                         t={t}
                     />
-                </td>
+                </TableCell>
             ))}
-        </tr>
+        </TableRow>
     );
 });
 
@@ -581,7 +554,6 @@ function StatusCell({
             {hasNote && (
                 <ChatCenteredText
                     className="absolute -end-1 -top-1 size-3.5 rounded-full bg-card text-primary-500"
-                    weight="fill"
                     aria-hidden
                 />
             )}

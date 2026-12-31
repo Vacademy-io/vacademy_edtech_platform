@@ -92,7 +92,7 @@
         "connectedBy": "Connected by"
     },
     "footer": {
-        "save": "Save settings",
+        "save": "Save changes",
         "saving": "Saving…"
     },
     "toasts": {
@@ -100,6 +100,6 @@
         "saveFailed": "Could not save the settings"
     },
     "errors": {
-        "infoUnavailable": "Couldn't load the MCP server details. The server may not be enabled on this deployment yet, or ai-service may be unavailable. Tool options stay hidden until it loads — your saved settings are unaffected."
+        "infoUnavailable": "The connection details could not be loaded. Please try again later. The tool choices stay hidden until then; your saved settings are safe."
     }
 }

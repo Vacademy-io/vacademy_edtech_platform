@@ -3,14 +3,12 @@ import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle, Chalkboard, MagnifyingGlass, Plus, UsersThree } from '@phosphor-icons/react';
+import { CheckCircle, Chalkboard, Plus, UsersThree } from '@phosphor-icons/react';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
 import { MyPagination } from '@/components/design-system/pagination';
 import { MyTable } from '@/components/design-system/table';
 import { InputChips } from '@/components/design-system/chips';
-import { Card, CardContent } from '@/components/ui/card';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { useHrRole } from '@/hooks/use-hr-role';
 import type { StaffBridgeRow } from '@/routes/erp/-shared/hr-types';
@@ -20,6 +18,9 @@ import { humanizeToken } from '../-components/EmployeeFields';
 import { HrEmptyState, HrErrorState, HrLoadingRows, HrNoAccessCard } from '../-components/HrStates';
 import { SingleFilterChip } from '../-components/SingleFilterChip';
 import { StaffProfileDialog } from '../-components/StaffProfileDialog';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { PageHeader } from '@/components/design-system/page-header';
+import { SearchField } from '@/components/design-system/search-field';
 
 export const Route = createLazyFileRoute('/erp/people/staff-bridge/')({
     component: StaffBridgeRoute,
@@ -44,36 +45,11 @@ function StaffBridgeRoute() {
     );
 }
 
-function StatCard({
-    label,
-    value,
-    hint,
-    icon,
-}: {
-    label: string;
-    value: number;
-    hint?: string;
-    icon: React.ReactNode;
-}) {
-    return (
-        <Card>
-            <CardContent className="flex items-start gap-3 p-4">
-                <div className="rounded-md bg-muted p-2">{icon}</div>
-                <div className="flex flex-col gap-0.5">
-                    <span className="text-caption text-muted-foreground">{label}</span>
-                    <span className="text-h2-semibold tabular-nums text-foreground">{value}</span>
-                    {hint && <span className="text-caption text-muted-foreground">{hint}</span>}
-                </div>
-            </CardContent>
-        </Card>
-    );
-}
-
 function StaffBridgePage() {
     const { t } = useTranslation('erpStaffBridgeIndex');
     const { setNavHeading } = useNavHeadingStore();
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('navHeading')}</h1>);
+        setNavHeading(t('navHeading'));
     }, [setNavHeading, t]);
 
     const navigate = useNavigate();
@@ -223,7 +199,7 @@ function StaffBridgePage() {
 
     if (!isHrStaff) {
         return (
-            <div className="p-4 sm:p-6">
+            <div>
                 <HrNoAccessCard />
             </div>
         );
@@ -234,29 +210,25 @@ function StaffBridgePage() {
     const teachingWithout = bridge.data?.teaching_without_profile ?? 0;
 
     return (
-        <div className="flex flex-col gap-6 p-4 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex flex-col gap-1">
-                    <h2 className="text-h2-semibold text-foreground">{t('heading')}</h2>
-                    <p className="text-body text-muted-foreground">{t('subheading')}</p>
-                </div>
-                <MyButton
-                    type="button"
-                    buttonType="secondary"
-                    scale="medium"
-                    onClick={() => navigate({ to: '/erp/people' })}
-                >
-                    <UsersThree size={18} /> {t('allEmployees')}
-                </MyButton>
-            </div>
+        <div className="flex flex-col gap-6">
+            <PageHeader
+                title={t('heading')}
+                description={t('subheading')}
+                actions={
+                    <MyButton
+                        type="button"
+                        buttonType="secondary"
+                        scale="medium"
+                        onClick={() => navigate({ to: '/erp/people' })}
+                    >
+                        <UsersThree size={18} /> {t('allEmployees')}
+                    </MyButton>
+                }
+            />
 
-            <div className="grid gap-4 sm:grid-cols-3">
-                <StatCard
-                    label={t('stats.teamMembers')}
-                    value={totalStaff}
-                    icon={<UsersThree size={20} className="text-primary-500" />}
-                />
-                <StatCard
+            <StatStrip columns={3}>
+                <Stat label={t('stats.teamMembers')} value={totalStaff} />
+                <Stat
                     label={t('stats.withHrProfile')}
                     value={withProfile}
                     hint={
@@ -266,9 +238,8 @@ function StaffBridgePage() {
                               })
                             : undefined
                     }
-                    icon={<CheckCircle size={20} className="text-success-600" />}
                 />
-                <StatCard
+                <Stat
                     label={t('stats.teachingNoProfile')}
                     value={teachingWithout}
                     hint={
@@ -276,26 +247,17 @@ function StaffBridgePage() {
                             ? t('stats.paidButInvisible')
                             : t('stats.everyTeacherCovered')
                     }
-                    icon={<Chalkboard size={20} className="text-warning-600" />}
                 />
-            </div>
+            </StatStrip>
 
             <div className="flex flex-wrap items-center gap-3">
-                <div className="relative w-full sm:w-80">
-                    <MagnifyingGlass
-                        size={16}
-                        className="pointer-events-none absolute start-3 top-1/2 z-10 -translate-y-1/2 text-muted-foreground"
-                    />
-                    <MyInput
-                        input={searchInput}
-                        onChangeFunction={(event: React.ChangeEvent<HTMLInputElement>) =>
-                            setSearchInput(event.target.value)
-                        }
-                        inputType="text"
-                        inputPlaceholder={t('searchPlaceholder')}
-                        className="ps-9 sm:w-full"
-                    />
-                </div>
+                <SearchField
+                    value={searchInput}
+                    onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                        setSearchInput(event.target.value)
+                    }
+                    placeholder={t('searchPlaceholder')}
+                />
                 <SingleFilterChip
                     label={t('table.role')}
                     options={roleOptions}
@@ -322,7 +284,6 @@ function StaffBridgePage() {
                 <HrErrorState message={t('errors.load')} onRetry={() => bridge.refetch()} />
             ) : rows.length === 0 ? (
                 <HrEmptyState
-                    icon={<UsersThree size={40} className="text-muted-foreground" />}
                     title={anyFilter ? t('empty.noMatchTitle') : t('empty.noneTitle')}
                     description={
                         anyFilter ? t('empty.noMatchDescription') : t('empty.noneDescription')

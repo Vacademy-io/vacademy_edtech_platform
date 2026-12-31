@@ -12,7 +12,7 @@ import { CompetitorsCard } from './CompetitorsCard';
 import { NextTopicsCard } from './NextTopicsCard';
 import { TrafficCard } from './TrafficCard';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CircleNotch, Robot } from '@phosphor-icons/react';
+import { ArrowLeft, CircleNotch } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -36,6 +36,10 @@ import {
     type EngineSettings,
     type EngineState,
 } from '../../-services/blog-topics-api';
+import { actionName } from '@/lib/action-names';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { Segmented } from '@/components/design-system/segmented';
+import { formatDateTime } from '@/lib/formatters';
 
 /**
  * Website → Blog engine (a page of its own): autopilot (blog generator spec,
@@ -94,17 +98,12 @@ const when = (iso: string) => {
     const d = new Date(iso);
     return Number.isNaN(d.getTime())
         ? iso
-        : d.toLocaleString(undefined, {
-              day: 'numeric',
-              month: 'short',
-              hour: 'numeric',
-              minute: '2-digit',
-          });
+        : formatDateTime(d, { year: undefined });
 };
 
 const Card = ({ title, children }: { title: string; children: ReactNode }) => (
     <section className="rounded-xl border border-neutral-200 bg-white p-5">
-        <h2 className="text-sm font-semibold text-neutral-800">{title}</h2>
+        <h2 className="text-body font-semibold text-neutral-900">{title}</h2>
         <div className="mt-4 space-y-4">{children}</div>
     </section>
 );
@@ -269,7 +268,7 @@ export const BlogEnginePanel = ({
 
     if (engine.isError) {
         return (
-            <div className="p-6 text-sm text-neutral-500">
+            <div className="text-sm text-neutral-500">
                 {isNotAvailable(engine.error)
                     ? 'The blog engine is not available for your institute.'
                     : 'The blog engine could not be loaded. Please try again.'}
@@ -277,7 +276,7 @@ export const BlogEnginePanel = ({
         );
     }
     if (engine.isLoading || !engine.data || !draft) {
-        return <div className="p-6 text-sm text-neutral-500">Loading…</div>;
+        return <div className="text-sm text-neutral-500">Loading…</div>;
     }
     const state = engine.data;
     const set = <K extends keyof EngineSettings>(k: K, v: EngineSettings[K]) =>
@@ -321,34 +320,31 @@ export const BlogEnginePanel = ({
         });
 
     return (
-        <div className="animate-fadeIn flex flex-col gap-6 p-6 lg:p-8">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                    {onBack && (
-                        <button
-                            type="button"
-                            onClick={onBack}
-                            className="flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-700"
-                        >
-                            <ArrowLeft className="size-4" /> Blog
-                        </button>
-                    )}
-                    <h1 className="mt-1 flex items-center gap-2 text-xl font-semibold text-neutral-800">
-                        <Robot className="size-6 text-primary-500" /> Blog engine
-                        <span
-                            className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                                state.settings.enabled
-                                    ? 'bg-emerald-50 text-emerald-700'
-                                    : 'bg-neutral-100 text-neutral-600'
-                            }`}
-                        >
+        <div className="animate-fadeIn flex flex-col gap-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex min-w-0 max-w-3xl flex-col gap-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                        {onBack && (
+                            <MyButton
+                                buttonType="text"
+                                layoutVariant="icon"
+                                title={actionName('back')}
+                                onClick={onBack}
+                            >
+                                <ArrowLeft size={16} className="rtl:rotate-180" />
+                            </MyButton>
+                        )}
+                        <h2 className="text-title text-neutral-900">
+                            {engineId ? websiteName || 'This website' : 'Your institute'}
+                        </h2>
+                        <StatusPill tone={state.settings.enabled ? 'success' : 'neutral'} dot>
                             {state.settings.enabled ? 'On' : 'Off'}
-                        </span>
-                    </h1>
-                    <p className="mt-0.5 max-w-2xl text-sm text-neutral-500">
+                        </StatusPill>
+                    </div>
+                    <p className="text-body text-neutral-600">
                         {engineId
-                            ? `For ${websiteName || 'this website'}: on a schedule it finds what this website's buyers search for, writes an SEO post about its product from the website's own pages and the context below, and the post goes to this website only. Each post uses AI credits.`
-                            : 'On a schedule it finds the topic most likely to bring you paying students, writes the post and saves it as a draft for you to approve. Each post uses AI credits.'}
+                            ? "Finds what this website's buyers search for and writes a post about its product from the website's own pages and the context below. The post goes to this website only."
+                            : 'Finds the topic most likely to bring you paying students, writes the post and saves it as a draft for you to approve.'}
                     </p>
                 </div>
                 {canManage && (
@@ -436,26 +432,13 @@ export const BlogEnginePanel = ({
                     </div>
                     <div className="space-y-1.5">
                         <span className="text-sm font-medium text-neutral-800">Repeat</span>
-                        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Repeat">
-                            {REPEATS.map((r) => (
-                                <button
-                                    key={r.key}
-                                    type="button"
-                                    role="radio"
-                                    aria-checked={sched.repeat === r.key}
-                                    disabled={!canManage}
-                                    onClick={() => setSched({ repeat: r.key })}
-                                    className={cn(
-                                        'rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-60',
-                                        sched.repeat === r.key
-                                            ? 'border-primary-400 bg-primary-50 text-primary-600'
-                                            : 'border-neutral-200 text-neutral-600 hover:bg-neutral-50'
-                                    )}
-                                >
-                                    {r.label}
-                                </button>
-                            ))}
-                        </div>
+                        <Segmented
+                            asRadio
+                            label="Repeat"
+                            value={sched.repeat}
+                            onChange={(value) => setSched({ repeat: value })}
+                            options={REPEATS.map((r) => ({ value: r.key, label: r.label, disabled: !canManage }))}
+                        />
                     </div>
                     {sched.repeat === 'CUSTOM' && (
                         <div className="flex flex-wrap items-center gap-2 text-sm text-neutral-700">
@@ -504,7 +487,7 @@ export const BlogEnginePanel = ({
                                             className={cn(
                                                 'min-w-12 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-60',
                                                 on
-                                                    ? 'border-primary-400 bg-primary-50 text-primary-600'
+                                                    ? 'border-primary-300 bg-primary-50 text-primary-700'
                                                     : 'border-neutral-200 text-neutral-500 hover:bg-neutral-50'
                                             )}
                                         >
@@ -577,13 +560,7 @@ export const BlogEnginePanel = ({
                     )}
                     <p className="text-xs text-neutral-600">
                         {state.next_run_at
-                            ? `Next post: ${new Date(state.next_run_at).toLocaleString(undefined, {
-                                  weekday: 'short',
-                                  day: 'numeric',
-                                  month: 'short',
-                                  hour: 'numeric',
-                                  minute: '2-digit',
-                              })} (saved schedule).`
+                            ? `Next post: ${formatDateTime(state.next_run_at, { weekday: 'short', year: undefined })} (saved schedule).`
                             : 'Turn it on and save to schedule the next post.'}
                     </p>
                 </Card>
@@ -614,7 +591,7 @@ export const BlogEnginePanel = ({
                                     className={cn(
                                         'rounded-lg border px-4 py-1.5 text-sm',
                                         !showCustom && postsPerRun === n
-                                            ? 'border-primary-500 bg-primary-50 text-primary-700'
+                                            ? 'border-primary-300 bg-primary-50 text-primary-700'
                                             : 'border-neutral-200 text-neutral-700 hover:border-neutral-300'
                                     )}
                                 >
@@ -633,7 +610,7 @@ export const BlogEnginePanel = ({
                                 className={cn(
                                     'rounded-lg border px-4 py-1.5 text-sm',
                                     showCustom
-                                        ? 'border-primary-500 bg-primary-50 text-primary-700'
+                                        ? 'border-primary-300 bg-primary-50 text-primary-700'
                                         : 'border-neutral-200 text-neutral-700 hover:border-neutral-300'
                                 )}
                             >
@@ -683,7 +660,7 @@ export const BlogEnginePanel = ({
                     {engineId && websiteHome && canManage && !draft.context_sources.some((c) => c.kind === 'URL' && c.value.replace(/\/+$/, '') === websiteHome) && (
                         <button
                             type="button"
-                            className="self-start rounded-lg border border-dashed border-primary-300 px-3 py-1.5 text-sm font-medium text-primary-600 hover:bg-primary-50"
+                            className="self-start rounded-lg border border-dashed border-neutral-300 px-3 py-1.5 text-sm font-medium text-primary-600 hover:bg-primary-50"
                             onClick={() =>
                                 setDraft((d) =>
                                     d
@@ -780,7 +757,7 @@ export const BlogEnginePanel = ({
                                 className={cn(
                                     'rounded-lg border p-2.5 text-left',
                                     (draft.mix_mode ?? 'MIX') === key
-                                        ? 'border-primary-400 bg-primary-50'
+                                        ? 'border-primary-300 bg-primary-50'
                                         : 'border-neutral-200 hover:bg-neutral-50'
                                 )}
                             >
@@ -928,7 +905,7 @@ export const BlogEnginePanel = ({
             )}
 
             <section>
-                <h2 className="text-sm font-semibold text-neutral-800">Recent runs</h2>
+                <h2 className="text-body font-semibold text-neutral-900">Recent runs</h2>
                 {state.runs.length === 0 ? (
                     <p className="mt-2 text-sm text-neutral-500">
                         No runs yet. Turn the engine on, or press Run now to write the first post.

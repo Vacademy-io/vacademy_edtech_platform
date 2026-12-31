@@ -2,9 +2,9 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Input } from '@/components/ui/input';
-import { MagnifyingGlass, X } from '@phosphor-icons/react';
+import { MyButton } from '@/components/design-system/button';
 import { FilterChips } from '@/components/design-system/chips';
+import { SearchField } from '@/components/design-system/search-field';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { FeeSearchFilterDTO } from '@/types/manage-finances';
 import {
@@ -274,21 +274,14 @@ export function ManageFinancesFilters({
         selectedFeeTypes.length > 0;
 
     return (
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm px-4 py-3">
-            <div className="flex items-center gap-3">
-                {/* Search input */}
-                <div className="relative w-64 flex-shrink-0">
-                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                        <MagnifyingGlass className="h-4 w-4 text-gray-400" />
-                    </div>
-                    <Input
-                        type="search"
-                        placeholder={t('searchPlaceholder')}
-                        className="pl-9 h-8 rounded-lg border-gray-300 bg-gray-50 text-sm font-medium text-gray-700 focus:border-blue-500 hover:bg-white"
-                        value={searchInput}
-                        onChange={(e) => setSearchInput(e.target.value)}
-                    />
-                </div>
+        <div className="flex flex-wrap items-center gap-2">
+                <SearchField
+                    placeholder={t('searchPlaceholder')}
+                    aria-label={t('searchPlaceholder')}
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                    onClear={() => setSearchInput('')}
+                />
 
                 {/* Package filter */}
                 <FilterChips
@@ -353,10 +346,11 @@ export function ManageFinancesFilters({
                     />
                 )}
 
-                {/* Spacer + Clear all */}
-                <div className="flex-1" />
                 {hasActiveFilters && (
-                    <button
+                    <MyButton
+                        type="button"
+                        buttonType="text"
+                        scale="small"
                         onClick={() => {
                             setSelectedPackages([]);
                             setSelectedLevels([]);
@@ -366,13 +360,10 @@ export function ManageFinancesFilters({
                             setSearchInput('');
                             onClearFilters();
                         }}
-                        className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-red-600 bg-red-50 border border-red-200 hover:bg-red-100 transition flex-shrink-0"
                     >
-                        <X size={12} weight="bold" />
                         {t('clearAll')}
-                    </button>
+                    </MyButton>
                 )}
-            </div>
         </div>
     );
 }

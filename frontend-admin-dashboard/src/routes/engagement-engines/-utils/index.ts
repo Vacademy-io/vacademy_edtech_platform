@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next';
 import i18n from '@/i18n';
 import { buildChannelMeta, CHANNEL_ORDER } from '../-constants';
 import type { ChannelKey, ChannelsConfig, EngagementEngine, QuietHours } from '../-types';
+import { formatDateTime as writeDateTime } from '@/lib/formatters';
 
 export function safeParse<T>(raw: string | undefined | null, fallback: T): T {
     if (!raw) return fallback;
@@ -109,10 +110,5 @@ export function formatDateTime(iso?: string): string {
     if (!iso) return i18n.t('engagementEnginesUtils:noDate');
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return i18n.t('engagementEnginesUtils:noDate');
-    return d.toLocaleString(i18n.language, {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
+    return writeDateTime(d, { year: undefined });
 }

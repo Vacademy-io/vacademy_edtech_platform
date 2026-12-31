@@ -10,7 +10,7 @@
         "connectionStartFailed": "Could not start the Google connection. Please try again."
     },
     "toasts": {
-        "connected": "Google Workspace connected successfully."
+        "connected": "Google Workspace connected."
     },
     "recordingNotice": {
         "text": "This needs a <strong>Google Workspace</strong> account — connecting, creating meetings, and learners/host joining all work on <strong>any Workspace plan</strong> (a free personal @gmail.com account can’t use the Meet API). <strong>Auto-recording</strong> is the only paid-tier feature: it needs Business Standard+, Enterprise, or Education Plus, plus a teacher signed into the Workspace present. If you enable it on a plan that can’t record, we still create the meeting (without recording) and turn the toggle back off. Recordings land in the connected account’s Google Drive (admin-facing)."

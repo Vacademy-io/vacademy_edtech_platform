@@ -87,7 +87,7 @@ export function PosCloseBody({ session, online }: { session: SessionView; online
                             scale="large" className="h-12"
                             onClick={() => printer.print(<PosZReport80 report={report} printable />)}
                         >
-                            <Printer size={20} className="me-2" />
+                            <Printer size={20} />
                             {t('pos.close.printZ')}
                         </MyButton>
                     )}
@@ -236,7 +236,7 @@ export function PosCloseBody({ session, online }: { session: SessionView; online
                 <PosErrorNotice error={error} />
                 {access.isManager && session.next_actions.includes('CASH_MOVEMENT') && (
                     <MyButton type="button" buttonType="secondary" scale="large" className="h-12 w-full" onClick={() => setCashOpen(true)}>
-                        <Wallet size={20} className="me-2" />
+                        <Wallet size={20} />
                         {t('pos.cash.heading')}
                     </MyButton>
                 )}
@@ -249,7 +249,7 @@ export function PosCloseBody({ session, online }: { session: SessionView; online
                     disable={!online || !canClose}
                     onAsyncClick={submit}
                 >
-                    <Lock size={20} className="me-2" />
+                    <Lock size={20} />
                     {t('pos.close.title')}
                 </MyButton>
             </aside>

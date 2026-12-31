@@ -96,7 +96,7 @@ export function GoogleMeetConfigField({
 
     if (isLoading) {
         return (
-            <div className="rounded-lg border border-neutral-200 p-4 text-sm text-neutral-400">
+            <div className="rounded-lg border border-neutral-200 p-4 text-sm text-neutral-500">
                 {t('loadingGoogleAccounts')}
             </div>
         );
@@ -120,8 +120,8 @@ export function GoogleMeetConfigField({
     const selected = activeAccounts.find((a) => a.id === selectedAccountId);
 
     return (
-        <div className="rounded-lg border border-primary-200 bg-primary-50/30 p-4">
-            <h4 className="mb-3 text-sm font-semibold">{t('googleMeetSettings')}</h4>
+        <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
+            <h4 className="mb-3 text-body font-semibold text-neutral-900">{t('googleMeetSettings')}</h4>
 
             {/* Account picker */}
             <FormField
@@ -129,12 +129,12 @@ export function GoogleMeetConfigField({
                 name="googleMeetAccountId"
                 render={({ field }) => (
                     <FormItem className="mb-3">
-                        <FormLabel className="text-sm font-normal">{t('googleAccountOrganizer')}</FormLabel>
+                        <FormLabel>{t('googleAccountOrganizer')}</FormLabel>
                         <FormControl>
                             <select
                                 value={field.value ?? ''}
                                 onChange={field.onChange}
-                                className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:w-72"
+                                className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:w-72"
                             >
                                 {activeAccounts.map((a) => (
                                     <option key={a.id} value={a.id}>
@@ -148,7 +148,7 @@ export function GoogleMeetConfigField({
                 )}
             />
 
-            <div className="flex items-start gap-2 rounded-md border border-blue-200 bg-blue-50/60 p-3 text-xs text-blue-800">
+            <div className="flex items-start gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-700">
                 <Info size={14} className="mt-0.5 shrink-0" />
                 <div className="leading-relaxed">
                     {t('linkCreatedOnAccount')} {t('settingsApplyToNewLinks')}
@@ -161,14 +161,14 @@ export function GoogleMeetConfigField({
                     name="googleAccessType"
                     render={({ field }) => (
                         <FormItem>
-                            <FormLabel className="text-sm font-normal">
+                            <FormLabel>
                                 {t('field.whoCanJoin')}
                             </FormLabel>
                             <FormControl>
                                 <select
                                     value={field.value ?? 'OPEN'}
                                     onChange={field.onChange}
-                                    className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:w-72"
+                                    className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:w-72"
                                 >
                                     <option value="OPEN">{t('access.open')}</option>
                                     <option value="TRUSTED">{t('access.trusted')}</option>

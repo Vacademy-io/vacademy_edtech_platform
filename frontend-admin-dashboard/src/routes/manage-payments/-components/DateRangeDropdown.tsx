@@ -119,10 +119,9 @@ export function DateRangeDropdown({
             <PopoverTrigger asChild>
                 <Button
                     variant="outline"
-                    size="sm"
                     className={cn(
                         'h-9 gap-2 font-medium',
-                        active && 'border-primary-500 bg-primary-50 text-primary-600',
+                        active && 'border-primary-300 bg-primary-50 text-primary-700',
                         className
                     )}
                 >
@@ -153,7 +152,7 @@ export function DateRangeDropdown({
                                     className={cn(
                                         'flex items-center justify-between gap-6 rounded-md px-2.5 py-1.5 text-left text-body transition-colors',
                                         isActive
-                                            ? 'bg-primary-50 font-medium text-primary-600'
+                                            ? 'bg-primary-50 font-medium text-primary-700'
                                             : 'text-neutral-700 hover:bg-neutral-50'
                                     )}
                                 >
@@ -171,7 +170,7 @@ export function DateRangeDropdown({
                             className={cn(
                                 'flex items-center justify-between gap-6 rounded-md px-2.5 py-1.5 text-left text-body transition-colors',
                                 value.preset === 'custom' || showCustom
-                                    ? 'bg-primary-50 font-medium text-primary-600'
+                                    ? 'bg-primary-50 font-medium text-primary-700'
                                     : 'text-neutral-700 hover:bg-neutral-50'
                             )}
                             aria-expanded={showCustom}
@@ -211,7 +210,7 @@ export function DateRangeDropdown({
                                                 className={cn(
                                                     'rounded-md border px-2.5 py-1 text-caption font-medium transition-colors',
                                                     isYear
-                                                        ? 'border-primary-500 bg-primary-50 text-primary-600'
+                                                        ? 'border-primary-300 bg-primary-50 text-primary-700'
                                                         : 'border-neutral-200 text-neutral-700 hover:border-primary-200 hover:bg-neutral-50'
                                                 )}
                                             >

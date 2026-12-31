@@ -309,9 +309,7 @@ export default function RescheduleDateDialog({
                             checked={form.notify}
                             onCheckedChange={(v) => setForm({ ...form, notify: !!v })}
                             disabled={saving}
-                            className={`mt-0.5 size-4 rounded-sm border-2 shadow-none ${
-                                form.notify ? 'border-none bg-primary-500 text-white' : ''
-                            }`}
+                            className="mt-0.5"
                         />
                         <span>
                             <span className="font-medium text-neutral-800">

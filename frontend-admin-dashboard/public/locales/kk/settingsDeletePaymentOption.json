@@ -20,7 +20,7 @@
         "selectLabel": "Жаңа төлем нұсқасын таңдаңыз",
         "selectPlaceholder": "Төлем нұсқасын таңдаңыз",
         "updateButton": "Жаңарту",
-        "updatedTo": "✓ Жаңартылды: {{name}}",
+        "updatedTo": "Жаңартылды: {{name}}",
         "errorPrefix": "Қате: {{error}}",
         "continueButton": "Барлығы жаңартылды - Жоюды жалғастыру"
     },

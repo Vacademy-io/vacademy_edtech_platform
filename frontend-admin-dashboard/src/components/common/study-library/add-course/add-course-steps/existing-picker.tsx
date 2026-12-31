@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
-import { MagnifyingGlass } from '@phosphor-icons/react';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
+import { SearchField } from '@/components/design-system/search-field';
 
 export type PickMode = 'existing' | 'new';
 
@@ -71,11 +70,7 @@ export const ExistingPicker = ({
     }, [items, query]);
 
     if (items.length === 0) {
-        return (
-            <p className="rounded-md border border-dashed bg-muted/40 p-4 text-center text-body text-muted-foreground">
-                {emptyText}
-            </p>
-        );
+        return <p className="p-4 text-center text-body text-muted-foreground">{emptyText}</p>;
     }
 
     const visibleIds = visibleItems.map((item) => item.id);
@@ -119,24 +114,17 @@ export const ExistingPicker = ({
     return (
         <div className="space-y-2">
             {items.length > 6 && (
-                <div className="relative">
-                    <MagnifyingGlass className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                        placeholder={searchPlaceholder}
-                        className="pl-9"
-                    />
-                </div>
+                <SearchField
+                    fill
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={searchPlaceholder}
+                />
             )}
 
             {!single && visibleItems.length > 1 && (
                 <label className="flex cursor-pointer items-center gap-3 px-1 text-body font-semibold text-foreground">
-                    <Checkbox
-                        checked={allVisibleSelected}
-                        onCheckedChange={toggleAllVisible}
-                        className="size-4"
-                    />
+                    <Checkbox checked={allVisibleSelected} onCheckedChange={toggleAllVisible} />
                     {query.trim() ? 'Select all matching' : 'Select all'}
                     <span className="text-caption font-regular text-muted-foreground">
                         {selectedIds.length} of {items.length} selected
@@ -177,7 +165,6 @@ export const ExistingPicker = ({
                                 id={`${idPrefix}-${item.id}`}
                                 checked={selectedIds.includes(item.id)}
                                 onCheckedChange={() => toggle(item.id)}
-                                className="size-4"
                             />
                             {rowContent(item)}
                         </label>

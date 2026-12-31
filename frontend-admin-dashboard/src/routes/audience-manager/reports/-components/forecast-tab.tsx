@@ -9,7 +9,6 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ChartLineUp, Info, TrendUp } from '@phosphor-icons/react';
 import { fetchRevenueForecast, forecastQueryKey } from '../-services/get-revenue-reports';
 import {
     EmptyHint,
@@ -21,6 +20,7 @@ import {
     fmtPct,
     type ReportTabProps,
 } from './report-shared';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
 
 export function ForecastTab({
     instituteId,
@@ -50,52 +50,33 @@ export function ForecastTab({
 
     return (
         <div className="flex flex-col gap-6">
-            <ReportSection title={t('title')} icon={<TrendUp size={18} />}>
-                {horizons.length === 0 ? (
+            {horizons.length === 0 ? (
+                <ReportSection title={t('title')}>
                     <EmptyHint message={t('empty.noHistory')} />
-                ) : (
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                        {horizons.map((h) => (
-                            <div
-                                key={h.days}
-                                className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm"
-                            >
-                                <span className="text-xs font-medium uppercase tracking-wide text-neutral-500">
-                                    {t('horizon.label', { count: h.days })}
-                                </span>
-                                <span className="text-3xl font-bold tracking-tight text-green-700">
-                                    {fmtCurrency(h.blended_revenue, currency)}
-                                </span>
-                                <span className="text-xs text-neutral-500">
-                                    {t('horizon.blendedEstimate')}
-                                </span>
-                                <div className="mt-1 flex flex-col gap-1.5 border-t border-neutral-100 pt-3 text-xs">
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-neutral-500">
-                                            {t('horizon.runRate')}
-                                        </span>
-                                        <span className="font-medium text-neutral-800">
-                                            {fmtCurrency(h.run_rate_revenue, currency)}
-                                        </span>
-                                    </div>
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-neutral-500">
-                                            {t('horizon.pipelineWeighted')}
-                                        </span>
-                                        <span className="font-medium text-neutral-800">
-                                            {fmtCurrency(h.pipeline_revenue, currency)}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
-            </ReportSection>
+                </ReportSection>
+            ) : (
+                <StatStrip columns={3}>
+                    {horizons.map((h) => (
+                        <Stat
+                            key={h.days}
+                            label={`${t('horizon.label', { count: h.days })} · ${t('horizon.blendedEstimate')}`}
+                            value={fmtCurrency(h.blended_revenue, currency)}
+                            hint={
+                                <>
+                                    {t('horizon.runRate')}{' '}
+                                    {fmtCurrency(h.run_rate_revenue, currency)} ·{' '}
+                                    {t('horizon.pipelineWeighted')}{' '}
+                                    {fmtCurrency(h.pipeline_revenue, currency)}
+                                </>
+                            }
+                        />
+                    ))}
+                </StatStrip>
+            )}
 
             {a && (
-                <ReportSection title={t('calculationTitle')} icon={<Info size={18} />}>
-                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                <ReportSection title={t('calculationTitle')}>
+                    <dl className="grid gap-x-10 sm:grid-cols-2">
                         <Assumption
                             label={t('assumptions.revenueLastDays', { days: a.trailing_days })}
                             value={fmtCurrency(a.trailing_revenue, currency)}
@@ -126,9 +107,8 @@ export function ForecastTab({
                             label={t('assumptions.openPipelineLeads')}
                             value={fmtNumber(a.open_pipeline_leads)}
                         />
-                    </div>
-                    <p className="flex items-start gap-1.5 text-xs text-neutral-400">
-                        <ChartLineUp size={13} className="mt-0.5 shrink-0" />
+                    </dl>
+                    <p className="max-w-3xl text-caption text-neutral-500">
                         {t('assumptions.footnote')}
                     </p>
                 </ReportSection>
@@ -139,9 +119,9 @@ export function ForecastTab({
 
 function Assumption({ label, value }: { label: string; value: string }) {
     return (
-        <div className="flex flex-col gap-1 rounded-lg border border-neutral-100 bg-neutral-50/60 p-3">
-            <span className="text-xs text-neutral-500">{label}</span>
-            <span className="text-sm font-semibold text-neutral-900">{value}</span>
+        <div className="flex items-baseline justify-between gap-4 border-b border-neutral-100 py-2.5">
+            <dt className="text-body text-neutral-600">{label}</dt>
+            <dd className="text-body font-medium tabular-nums text-neutral-900">{value}</dd>
         </div>
     );
 }

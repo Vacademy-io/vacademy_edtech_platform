@@ -28,6 +28,14 @@ import {
     type IssuedEvaluationApiKey,
 } from '../../-services/evaluation-api-keys';
 import { CopyField } from './CopyField';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 const FORM_ERROR_KEYS: Record<string, string> = {
     name_required: 'catalogApi.keys.form.errors.nameRequired',
@@ -198,55 +206,53 @@ export function ApiKeysSection({
                     </MyButton>
                 </div>
             ) : keys.length === 0 ? (
-                <p className="rounded-lg border-2 border-dashed border-neutral-200 bg-neutral-50/50 px-4 py-5 text-center text-caption text-neutral-500">
-                    {text.empty}
-                </p>
+                <p className="px-4 py-6 text-center text-body text-neutral-600">{text.empty}</p>
             ) : (
-                <div className="overflow-x-auto rounded-lg border">
-                    <table className="w-full text-start text-sm">
-                        <thead className="border-b bg-neutral-50 text-caption text-neutral-500">
-                            <tr>
-                                <th className="px-4 py-2">{t('catalogApi.keys.name')}</th>
-                                <th className="px-4 py-2">{t('catalogApi.keys.prefix')}</th>
-                                <th className="px-4 py-2">{t('catalogApi.keys.created')}</th>
-                                <th className="px-4 py-2">{t('catalogApi.keys.lastUsed')}</th>
-                                <th className="px-4 py-2">{t('catalogApi.keys.status')}</th>
-                                <th className="px-4 py-2" />
-                            </tr>
-                        </thead>
-                        <tbody>
+                <div className="overflow-x-auto rounded-xl border border-neutral-200">
+                    <Table>
+                        <TableHeader className="bg-neutral-50">
+                            <TableRow>
+                                <TableHead>{t('catalogApi.keys.name')}</TableHead>
+                                <TableHead>{t('catalogApi.keys.prefix')}</TableHead>
+                                <TableHead>{t('catalogApi.keys.created')}</TableHead>
+                                <TableHead>{t('catalogApi.keys.lastUsed')}</TableHead>
+                                <TableHead>{t('catalogApi.keys.status')}</TableHead>
+                                <TableHead />
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {keys.map((k) => {
                                 const status = apiKeyDisplayStatus(k, now);
                                 return (
-                                    <tr key={k.id} className="border-b last:border-0">
-                                        <td className="max-w-xs px-4 py-2.5">
+                                    <TableRow key={k.id}>
+                                        <TableCell className="max-w-xs">
                                             <div className="truncate font-medium" title={k.name}>
                                                 {k.name}
                                             </div>
-                                        </td>
-                                        <td className="whitespace-nowrap px-4 py-2.5 font-mono text-caption text-neutral-600">
+                                        </TableCell>
+                                        <TableCell className="whitespace-nowrap font-mono text-caption text-neutral-600">
                                             {k.prefix ? `${k.prefix}…` : '-'}
-                                        </td>
-                                        <td className="whitespace-nowrap px-4 py-2.5 text-xs text-neutral-500">
+                                        </TableCell>
+                                        <TableCell className="whitespace-nowrap text-caption text-neutral-600">
                                             {k.createdAt ? formatDate(k.createdAt) : '-'}
-                                        </td>
-                                        <td
-                                            className="whitespace-nowrap px-4 py-2.5 text-xs text-neutral-500"
+                                        </TableCell>
+                                        <TableCell
+                                            className="whitespace-nowrap text-caption text-neutral-600"
                                             title={k.lastUsedAt ?? undefined}
                                         >
                                             {k.lastUsedAt
                                                 ? formatRelative(k.lastUsedAt)
                                                 : t('catalogApi.keys.neverUsed')}
-                                        </td>
-                                        <td className="px-4 py-2.5">
+                                        </TableCell>
+                                        <TableCell>
                                             <StatusChip
                                                 text={t(STATUS_LABEL_KEYS[status])}
                                                 textSize="text-caption"
                                                 status={STATUS_CHIP[status]}
                                                 showIcon={false}
                                             />
-                                        </td>
-                                        <td className="px-4 py-2.5 text-end">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             {status === 'ACTIVE' && (
                                                 <MyButton
                                                     type="button"
@@ -258,12 +264,12 @@ export function ApiKeysSection({
                                                     {t('catalogApi.keys.revoke')}
                                                 </MyButton>
                                             )}
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 );
                             })}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
                 </div>
             )}
 
@@ -397,7 +403,7 @@ export function ApiKeysSection({
                                 e.preventDefault();
                                 if (revokeTarget) revokeMutation.mutate(revokeTarget.id);
                             }}
-                            className="bg-danger-600 hover:bg-danger-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                         >
                             {revokeMutation.isPending && (
                                 <CircleNotch className="me-2 size-4 animate-spin" />

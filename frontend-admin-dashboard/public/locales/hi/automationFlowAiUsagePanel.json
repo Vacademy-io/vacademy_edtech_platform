@@ -1,7 +1,8 @@
 {
     "windows": {
         "days_one": "{{count}} दिन",
-        "days_other": "{{count}} दिन"
+        "days_other": "{{count}} दिन",
+        "label": "अवधि"
     },
     "loading": "एआई उपयोग लोड हो रहा है…",
     "loadFailed": "अभी एआई उपयोग लोड नहीं हो सका।",

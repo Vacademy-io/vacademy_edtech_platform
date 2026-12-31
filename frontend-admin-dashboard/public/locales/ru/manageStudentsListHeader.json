@@ -17,7 +17,7 @@
     "inviteLinksDialog": {
         "invitePage": "Страница приглашения",
         "unknownSession": "Неизвестный поток",
-        "dialogTitle": "📨 Пригласительные ссылки - {{sessionName}}",
+        "dialogTitle": "Пригласительные ссылки - {{sessionName}}",
         "unknownLevel": "Неизвестный уровень",
         "courseLabel": "Курс:",
         "levelLabel": "Уровень:",

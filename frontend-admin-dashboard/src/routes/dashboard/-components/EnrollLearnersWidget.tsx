@@ -1,4 +1,3 @@
-import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { MyButton } from '@/components/design-system/button';
 import { Badge } from '@/components/ui/badge';
 import { Plus, Users, UserPlus } from '@phosphor-icons/react';
@@ -9,6 +8,7 @@ import {
     getTerminology,
     getTerminologyPlural,
 } from '@/components/common/layout-container/sidebar/utils';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface EnrollLearnersWidgetProps {
     batchCount?: number;
@@ -35,44 +35,32 @@ export default function EnrollLearnersWidget({
     };
 
     return (
-        <Card className="flex h-full grow flex-col bg-neutral-50 shadow-none">
-            <CardHeader className="p-4">
-                <div className="flex flex-col items-start justify-between gap-y-2">
-                    <div className="flex items-center gap-2">
-                        <UserPlus size={18} className="text-primary-500" weight="duotone" />
-                        <div>
-                            <CardTitle className="text-sm font-semibold">
-                                {t('header.title', {
-                                    term: getTerminologyPlural(RoleTerms.Learner, SystemTerms.Learner),
-                                })}
-                            </CardTitle>
-                            <CardDescription className="mt-1 text-xs text-neutral-600">
-                                {t('header.description', {
-                                    term: getTerminology(
-                                        RoleTerms.Learner,
-                                        SystemTerms.Learner
-                                    ).toLocaleLowerCase(),
-                                })}
-                            </CardDescription>
-                        </div>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        <Badge variant="secondary" className="text-xs">
-                            {t('badges.learnerCount', {
-                                count: learnerCount,
-                                term: getTerminologyPlural(RoleTerms.Learner, SystemTerms.Learner),
-                            })}
-                        </Badge>
-                        <Badge variant="secondary" className="text-xs">
-                            {t('badges.batchCount', {
-                                count: batchCount,
-                                term: getTerminologyPlural(ContentTerms.Batch, SystemTerms.Batch),
-                            })}
-                        </Badge>
-                    </div>
-                </div>
-            </CardHeader>
-            <div className="flex-1 space-y-3 px-4 pb-4">
+        <SectionCard
+            title={t('header.title', {
+                term: getTerminologyPlural(RoleTerms.Learner, SystemTerms.Learner),
+            })}
+            description={t('header.description', {
+                term: getTerminology(
+                    RoleTerms.Learner,
+                    SystemTerms.Learner
+                ).toLocaleLowerCase(),
+            })}
+            actions={<div className="flex flex-wrap gap-2">
+                    <Badge variant="secondary" className="text-xs">
+                        {t('badges.learnerCount', {
+                            count: learnerCount,
+                            term: getTerminologyPlural(RoleTerms.Learner, SystemTerms.Learner),
+                        })}
+                    </Badge>
+                    <Badge variant="secondary" className="text-xs">
+                        {t('badges.batchCount', {
+                            count: batchCount,
+                            term: getTerminologyPlural(ContentTerms.Batch, SystemTerms.Batch),
+                        })}
+                    </Badge>
+                </div>}
+            className="h-full grow"
+        >
                 <div className="grid grid-cols-1 gap-3">
                     <MyButton
                         type="button"
@@ -114,7 +102,6 @@ export default function EnrollLearnersWidget({
                         {t('actions.enrollmentRequests')}
                     </MyButton>
                 </div>
-            </div>
-        </Card>
+            </SectionCard>
     );
 }

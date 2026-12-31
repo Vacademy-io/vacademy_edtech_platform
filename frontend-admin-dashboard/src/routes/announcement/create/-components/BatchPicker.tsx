@@ -91,7 +91,7 @@ export function BatchPicker({
 
     if (batches.length === 0) {
         return (
-            <p className="rounded-md border border-dashed border-border bg-muted/40 px-3 py-4 text-caption text-muted-foreground">
+            <p className="py-4 text-caption text-muted-foreground">
                 {t('emptyState', { nounPlural })}
             </p>
         );
@@ -120,7 +120,7 @@ export function BatchPicker({
                         )}
                     >
                         <span className="truncate">{triggerLabel}</span>
-                        <CaretUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+                        <CaretUpDown className="size-4 shrink-0 opacity-50" />
                     </Button>
                 </PopoverTrigger>
                 <PopoverContent className={cn(POPOVER_WIDTH, 'p-0')} align="start">
@@ -173,7 +173,7 @@ export function BatchPicker({
                                                                 isSelected && 'bg-primary-50'
                                                             )}
                                                         >
-                                                            <Checkbox
+                                                            <Checkbox aria-label={batch.levelName}
                                                                 checked={isSelected}
                                                                 className="mt-0.5 shrink-0"
                                                                 tabIndex={-1}
@@ -191,7 +191,6 @@ export function BatchPicker({
                                                             </span>
                                                             {isSelected && (
                                                                 <Check
-                                                                    weight="bold"
                                                                     className="mt-0.5 size-4 shrink-0 text-primary-500"
                                                                 />
                                                             )}

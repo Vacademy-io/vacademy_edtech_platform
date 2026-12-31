@@ -19,6 +19,7 @@ import { SessionData } from '@/types/study-library/session-types';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { useTranslation } from 'react-i18next';
+import { actionName } from '@/lib/action-names';
 
 const formSchema = z.object({
     id: z.string().nullable(),
@@ -416,7 +417,7 @@ export const AddSessionForm = ({
                                                             </div>
                                                         </div>
                                                         <div className="flex items-center gap-2">
-                                                            <MyButton
+                                                            <MyButton title={actionName('more')}
                                                                 buttonType="secondary"
                                                                 layoutVariant="icon"
                                                                 scale="small"
@@ -445,8 +446,9 @@ export const AddSessionForm = ({
                                                                               }
                                                                               className="flex cursor-pointer items-center gap-2 rounded-md p-2"
                                                                           >
-                                                                              <Checkbox
-                                                                                  className="data-[state=checked]:bg-primary-500 data-[state=checked]:text-white"
+                                                                              <Checkbox aria-label={level
+                                                                                          .level_dto
+                                                                                          .level_name}
                                                                                   checked={selected}
                                                                                   onCheckedChange={() =>
                                                                                       handleSelectLevel(
@@ -483,8 +485,9 @@ export const AddSessionForm = ({
                                                                               }
                                                                               className="flex cursor-pointer items-center gap-2 rounded-md p-2"
                                                                           >
-                                                                              <Checkbox
-                                                                                  className="data-[state=checked]:bg-primary-500 data-[state=checked]:text-white"
+                                                                              <Checkbox aria-label={level
+                                                                                          .level_dto
+                                                                                          .level_name}
                                                                                   checked={selected}
                                                                                   onCheckedChange={() =>
                                                                                       handleSelectLevel(

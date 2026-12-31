@@ -1,14 +1,14 @@
 import { useTranslation } from 'react-i18next';
-import type { Icon } from '@phosphor-icons/react';
-import { CheckCircle, FilePlus, GraduationCap } from '@phosphor-icons/react';
-import { cn } from '@/lib/utils';
+import { CheckCircle } from '@phosphor-icons/react';
+import { SectionCard } from '@/components/design-system/section-card';
+import { ChoiceCard } from '@/components/design-system/choice-card';
 
 /** What a new engine is for. It only chooses the starting settings and the brief writer. */
 export type EngineUseCase = 'GENERAL' | 'ADMISSIONS';
 
-const OPTIONS: { value: EngineUseCase; icon: Icon; key: string }[] = [
-    { value: 'ADMISSIONS', icon: GraduationCap, key: 'admissions' },
-    { value: 'GENERAL', icon: FilePlus, key: 'general' },
+const OPTIONS: { value: EngineUseCase; key: string }[] = [
+    { value: 'ADMISSIONS', key: 'admissions' },
+    { value: 'GENERAL', key: 'general' },
 ];
 
 /**
@@ -25,63 +25,33 @@ export function StartingPointPicker({
 }) {
     const { t } = useTranslation('engagementEnginesCreateIndex');
     return (
-        <section className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-4">
-            <div>
-                <p id="engine-starting-point" className="font-semibold text-neutral-800">
-                    <span className="text-subtitle">{t('startingPoint.title')}</span>
-                </p>
-                <p className="text-neutral-500">
-                    <span className="text-caption">{t('startingPoint.hint')}</span>
-                </p>
-            </div>
+        <SectionCard
+            title={<span id="engine-starting-point">{t('startingPoint.title')}</span>}
+            description={t('startingPoint.hint')}
+            bodyClassName="flex flex-col gap-3"
+        >
             <div
-                className="grid gap-2 md:grid-cols-2"
+                className="grid gap-3 md:grid-cols-2"
                 role="radiogroup"
                 aria-labelledby="engine-starting-point"
             >
-                {OPTIONS.map(({ value: option, icon: I, key }) => {
-                    const on = value === option;
-                    return (
-                        <button
-                            key={option}
-                            type="button"
-                            role="radio"
-                            aria-checked={on}
-                            onClick={() => onChange(option)}
-                            className={cn(
-                                'flex items-start gap-3 rounded-lg border bg-white p-3 text-start transition-colors',
-                                on
-                                    ? 'border-primary-400 bg-primary-50'
-                                    : 'border-neutral-200 hover:bg-neutral-50'
-                            )}
-                        >
-                            <I
-                                size={20}
-                                weight="duotone"
-                                className="mt-0.5 shrink-0 text-primary-500"
-                            />
-                            <span className="flex flex-col">
-                                <span className="font-medium text-neutral-800">
-                                    <span className="text-body">
-                                        {t(`startingPoint.${key}.title`)}
-                                    </span>
-                                </span>
-                                <span className="text-neutral-500">
-                                    <span className="text-caption">
-                                        {t(`startingPoint.${key}.text`)}
-                                    </span>
-                                </span>
-                            </span>
-                        </button>
-                    );
-                })}
+                {OPTIONS.map(({ value: option, key }) => (
+                    <ChoiceCard
+                        key={option}
+                        role="radio"
+                        title={t(`startingPoint.${key}.title`)}
+                        description={t(`startingPoint.${key}.text`)}
+                        selected={value === option}
+                        onSelect={() => onChange(option)}
+                    />
+                ))}
             </div>
             {value === 'ADMISSIONS' && (
-                <p role="status" className="flex items-start gap-2 text-success-600">
+                <p role="status" className="flex items-start gap-2 text-success-700">
                     <CheckCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
                     <span className="text-caption">{t('startingPoint.applied')}</span>
                 </p>
             )}
-        </section>
+        </SectionCard>
     );
 }

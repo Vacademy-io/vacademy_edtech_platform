@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { CalendarCheck, CalendarX, CaretRight } from '@phosphor-icons/react';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getPlanningCoverage } from '@/routes/engagement/-services/engagement-service';
 import SourceErrorNotice from './SourceErrorNotice';
+import { CardLink } from '@/components/design-system/card-link';
+import { Highlights } from '@/components/design-system/highlights';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /**
  * Daily engagement on the dashboard: which batches have no published tasks in the next
@@ -25,82 +25,56 @@ export function EngagementPlanningWidget({ mine }: { mine: boolean }) {
     const missing = data?.unplannedCount ?? 0;
     const attention = !isPending && !isError && missing > 0;
 
+    if (!attention) {
+        return (
+            <Highlights
+                items={[
+                    {
+                        key: 'coverage',
+                        tone: 'neutral',
+                        title: t('coverage.heading'),
+                        text: isPending ? (
+                            <Skeleton className="mt-1 h-3.5 w-64" />
+                        ) : isError ? (
+                            <SourceErrorNotice onRetry={() => void refetch()} />
+                        ) : (
+                            t('coverage.allPlanned')
+                        ),
+                    },
+                ]}
+            />
+        );
+    }
+
     return (
-        <Card
-            className={`grow shadow-none ${
-                attention ? 'border-warning-200 bg-warning-50' : 'border-neutral-200 bg-neutral-50'
-            }`}
+        <SectionCard
+            title={t('coverage.heading')}
+            description={t('coverage.missing', { count: missing, total: data?.batchCount ?? 0 })}
+            actions={
+                missing > (data?.unplanned.length ?? 0) && (
+                    <CardLink href="/engagement">{t('coverage.seeAll')}</CardLink>
+                )
+            }
         >
-            <CardHeader className="p-4">
-                <CardTitle
-                    className={`flex items-center gap-2 text-sm font-semibold ${
-                        attention ? 'text-neutral-900' : 'text-neutral-700'
-                    }`}
-                >
-                    {attention ? (
-                        <CalendarX
-                            size={18}
-                            weight="fill"
-                            className="text-warning-600"
+            <ul className="-my-2 flex flex-col divide-y divide-neutral-100">
+                {data?.unplanned.map((batch) => (
+                    <li key={batch.packageSessionId} className="flex items-center gap-3 py-2">
+                        <span
                             aria-hidden
+                            className="h-4 w-1 shrink-0 -skew-x-12 rounded-full bg-warning-500"
                         />
-                    ) : (
-                        <CalendarCheck
-                            size={18}
-                            weight="duotone"
-                            className="text-neutral-500"
-                            aria-hidden
-                        />
-                    )}
-                    {t('coverage.heading')}
-                </CardTitle>
-                <CardDescription
-                    className={`mt-1 text-xs ${attention ? 'text-warning-700' : 'text-neutral-600'}`}
-                >
-                    {isPending ? (
-                        <Skeleton className="h-3 w-3/4" />
-                    ) : isError ? (
-                        <SourceErrorNotice onRetry={() => void refetch()} />
-                    ) : missing > 0 ? (
-                        t('coverage.missing', { count: missing, total: data?.batchCount ?? 0 })
-                    ) : (
-                        t('coverage.allPlanned')
-                    )}
-                </CardDescription>
-                {attention && data && (
-                    <ul className="mt-3 space-y-1">
-                        {data.unplanned.map((batch) => (
-                            <li key={batch.packageSessionId}>
-                                <Link
-                                    to="/engagement"
-                                    search={{ packageSessionId: batch.packageSessionId }}
-                                    className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs text-neutral-800 hover:bg-warning-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
-                                >
-                                    <span className="min-w-0 truncate">
-                                        {batch.label || t('list.unknownBatch')}
-                                        <span className="ms-1 text-neutral-500">
-                                            {t('coverage.learners', { count: batch.learnerCount })}
-                                        </span>
-                                    </span>
-                                    <span className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-primary-500">
-                                        {t('coverage.plan')}
-                                        <CaretRight size={12} aria-hidden />
-                                    </span>
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-                {attention && missing > (data?.unplanned.length ?? 0) && (
-                    <Link
-                        to="/engagement"
-                        search={{ packageSessionId: undefined }}
-                        className="mt-2 inline-block text-xs font-semibold text-primary-500 hover:underline"
-                    >
-                        {t('coverage.seeAll')}
-                    </Link>
-                )}
-            </CardHeader>
-        </Card>
+                        <span className="min-w-0 flex-1 truncate text-body text-neutral-900">
+                            {batch.label || t('list.unknownBatch')}
+                            <span className="ms-2 text-caption text-neutral-500">
+                                {t('coverage.learners', { count: batch.learnerCount })}
+                            </span>
+                        </span>
+                        <CardLink href={`/engagement?packageSessionId=${batch.packageSessionId}`}>
+                            {t('coverage.plan')}
+                        </CardLink>
+                    </li>
+                ))}
+            </ul>
+        </SectionCard>
     );
 }

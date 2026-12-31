@@ -18,9 +18,7 @@ function PitchNodeInner({ data }: NodeProps<PipelineNodeData>) {
             headerMeta={refCount > 0 ? t('headerRefs', { count: refCount }) : undefined}
         >
             <div className="space-y-1.5">
-                <div className="text-2xs uppercase tracking-wider text-muted-foreground">
-                    {t('briefLabel')}
-                </div>
+                <div className="text-caption text-muted-foreground">{t('briefLabel')}</div>
                 {/* break-words guards against long unbroken URLs / fashion brand
                     names from forcing the node wider than NODE_SIZES allows. */}
                 <p className="line-clamp-3 break-words text-xs leading-relaxed text-foreground">

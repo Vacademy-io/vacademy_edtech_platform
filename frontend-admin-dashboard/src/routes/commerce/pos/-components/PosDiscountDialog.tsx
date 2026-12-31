@@ -103,7 +103,7 @@ export function PosDiscountDialog({
                                 className={cn(
                                     'min-h-12 rounded-md border text-subtitle',
                                     kind === k
-                                        ? 'border-primary-500 bg-primary-50 text-primary-500'
+                                        ? 'border-primary-300 bg-primary-50 text-primary-700'
                                         : 'border-neutral-300 text-neutral-600'
                                 )}
                             >

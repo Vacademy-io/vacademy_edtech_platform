@@ -32,11 +32,25 @@ function remFontSize(entry) {
     return toRem(entry);
 }
 
+// The admin pages are read at a desk and use smaller headings since the new look. From across a
+// room the panel keeps the larger steps.
+const PANEL_STEPS = {
+    h1: ['30px', '38px'],
+    h2: ['24px', '32px'],
+    h3: ['20px', '28px'],
+    title: ['18px', '26px'],
+    subtitle: ['16px', '24px'],
+};
+function panelStep(name, entry) {
+    const step = PANEL_STEPS[name.replace('-semibold', '')];
+    return step ? [step[0], { ...entry[1], lineHeight: step[1] }] : entry;
+}
+
 const baseTheme = base.theme || {};
 const baseExtend = baseTheme.extend || {};
 const baseFontSize = baseExtend.fontSize || {};
 const panelFontSize = Object.fromEntries(
-    Object.entries(baseFontSize).map(([name, entry]) => [name, remFontSize(entry)])
+    Object.entries(baseFontSize).map(([name, entry]) => [name, remFontSize(panelStep(name, entry))])
 );
 
 /** @type {import('tailwindcss').Config} */
@@ -53,7 +67,7 @@ module.exports = {
     content: [
         './src/panel/**/*.{ts,tsx}',
         './src/components/ui/**/*.{ts,tsx}',
-        './src/components/design-system/{button,input,dialog,dropdown,select-field,status-chips,my-label}.tsx',
+        './src/components/design-system/{button,input,dialog,dropdown,select-field,status-chips,my-label,meter,empty-state,segmented}.tsx',
         './src/components/common/slides/components/{ResponseOverlay,LeaderboardModal,ResponseDistributionModal,WordCloudModal,SessionLeaderboardModal,ClassicRanking}.tsx',
         './src/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-components/{deck-player,file-video-player}.tsx',
         './src/providers/theme/**/*.tsx',

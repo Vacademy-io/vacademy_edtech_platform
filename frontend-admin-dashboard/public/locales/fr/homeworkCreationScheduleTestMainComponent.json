@@ -5,10 +5,10 @@
     },
     "navHeading": "Liste de création des devoirs",
     "tabs": {
-        "liveEmpty": "Aucun test n'est actuellement en direct.",
-        "upcomingEmpty": "Aucun test à venir n'est planifié.",
-        "previousEmpty": "Aucun test précédent disponible.",
-        "draftEmpty": "Aucun brouillon de test disponible."
+        "liveEmpty": "Aucun devoir en direct pour le moment",
+        "upcomingEmpty": "Aucun devoir à venir",
+        "previousEmpty": "Aucun devoir terminé pour l’instant",
+        "draftEmpty": "Aucun brouillon"
     },
     "filters": {
         "mode": "Mode",

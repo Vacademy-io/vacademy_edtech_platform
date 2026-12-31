@@ -59,7 +59,7 @@
     },
     "browserPush": {
         "title": "Notificaciones push en este dispositivo",
-        "description": "Cada administrador o profesor habilita las notificaciones push en su propio navegador. Sin este paso, los interruptores de push de abajo no hacen nada para este usuario: el backend envía, pero el navegador las descarta en silencio.",
+        "description": "Cada administrador o profesor activa las notificaciones en su propio navegador. Sin eso, los interruptores de abajo no tienen efecto para esa persona.",
         "status": {
             "granted": "Habilitadas",
             "denied": "Bloqueadas por el navegador",

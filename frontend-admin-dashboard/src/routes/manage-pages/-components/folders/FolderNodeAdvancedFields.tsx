@@ -340,7 +340,7 @@ export const FolderNodeAdvancedFields = ({
                             </div>
                             {draft.comingSoon && (
                                 <div>
-                                    <Label htmlFor={fieldId('campaign')} className="text-xs">
+                                    <Label htmlFor={fieldId('campaign')} className="text-caption text-neutral-600">
                                         Collect “notify me” sign-ups in
                                     </Label>
                                     <select

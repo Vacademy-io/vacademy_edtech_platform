@@ -7,7 +7,7 @@
     },
     "selectDatesToRemove": "Selecciona las fechas que quieres quitar:",
     "loadingSchedule": "Cargando programación...",
-    "manualDeletionNotImplemented": "La API de eliminación manual aún no está implementada. Revisa la consola para ver las fechas seleccionadas.",
+    "manualDeletionNotImplemented": "Todavía no es posible eliminar fechas sueltas. No se ha eliminado nada.",
     "notifyLearners": "Notificar a los estudiantes la cancelación",
     "notifyLearnersHint": "Si no está marcada, no se envía ningún correo de cancelación a los estudiantes inscritos.",
     "cancel": "Cancelar",

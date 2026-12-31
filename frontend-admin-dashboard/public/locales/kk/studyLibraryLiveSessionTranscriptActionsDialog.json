@@ -60,7 +60,7 @@
         "pdfDownloaded": "PDF жүктелді"
     },
     "loaded": {
-        "backToActions": "← Әрекеттерге оралу",
+        "backToActions": "Әрекеттерге оралу",
         "generated": "Жасалған уақыты: {{timeAgo}}",
         "addToCourse": "Курсқа қосу",
         "lectureNotes": "Дәріс конспектісі",

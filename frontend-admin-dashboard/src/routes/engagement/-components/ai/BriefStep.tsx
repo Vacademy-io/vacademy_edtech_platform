@@ -7,11 +7,11 @@ import {
     BookOpenText,
     ClockCounterClockwise,
     Info,
-    Sparkle,
     UsersThree,
     Warning,
     WarningCircle,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
 import SelectField from '@/components/design-system/select-field';
@@ -236,7 +236,7 @@ export function BriefCostLine({ cost, className }: { cost: DraftCost; className?
     return (
         <div className={cn('min-w-0 space-y-0.5', className)}>
             <p className="flex items-center gap-1.5 text-caption text-neutral-600">
-                <Sparkle size={14} className="shrink-0 text-primary-500" aria-hidden />
+                <AiMark size={14} className="shrink-0 text-neutral-500" aria-hidden />
                 <span className="font-semibold text-neutral-800">
                     {t('wizard.costLine.credits', { count: cost.credits })}
                 </span>
@@ -340,7 +340,7 @@ function Section({
                 <div className="flex min-w-0 items-start gap-2">
                     {icon}
                     <div className="min-w-0">
-                        <h3 className="text-subtitle font-semibold text-neutral-900">{title}</h3>
+                        <h3 className="text-title text-neutral-900">{title}</h3>
                         {hint && <p className="mt-0.5 text-caption text-neutral-500">{hint}</p>}
                     </div>
                 </div>
@@ -759,7 +759,7 @@ export function BriefStep({
                                         <div className="flex flex-col gap-1.5">
                                             <label
                                                 htmlFor="ai-subject"
-                                                className="text-body font-medium text-neutral-700"
+                                                className="text-body font-medium text-neutral-800"
                                             >
                                                 {t('wizard.subject')}
                                             </label>
@@ -850,7 +850,7 @@ export function BriefStep({
                                                             return (
                                                                 <li key={module.id} className="p-2">
                                                                     <div className="flex items-center justify-between gap-2 px-1">
-                                                                        <span className="truncate text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                                                                        <span className="truncate text-caption font-medium text-neutral-500">
                                                                             {module.name}
                                                                         </span>
                                                                         <MyButton
@@ -1101,7 +1101,6 @@ export function BriefStep({
                             label={t('wizard.difficulty')}
                             options={difficultyOptions}
                             className="sm:w-full"
-                            labelStyle="text-body font-medium text-neutral-700"
                         />
                     </div>
 
@@ -1207,7 +1206,6 @@ export function BriefStep({
                         label={t('wizard.language')}
                         options={languageOptions}
                         className="sm:w-60"
-                        labelStyle="text-body font-medium text-neutral-700"
                     />
                 </Section>
             </div>

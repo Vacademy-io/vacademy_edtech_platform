@@ -57,7 +57,7 @@ export const PassDropZone = ({
             <p className="text-body font-medium text-neutral-800">{label}</p>
             <div
                 className={cn(
-                    'flex flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed px-4 py-6 text-center transition-colors',
+                    'flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-4 py-6 text-center transition-colors',
                     over ? 'border-primary-400 bg-primary-50' : 'border-neutral-300 bg-neutral-50',
                     disabled && 'pointer-events-none opacity-60'
                 )}

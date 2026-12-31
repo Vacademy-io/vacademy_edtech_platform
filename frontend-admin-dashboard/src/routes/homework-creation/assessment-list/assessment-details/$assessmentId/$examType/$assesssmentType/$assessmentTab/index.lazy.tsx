@@ -1,7 +1,6 @@
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { MyButton } from '@/components/design-system/button';
-import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import {
@@ -12,13 +11,7 @@ import { useInstituteQuery } from '@/services/student-list-section/getInstituteD
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
-import {
-    CaretLeft,
-    CheckCircle,
-    LockSimple,
-    PauseCircle,
-    PencilSimpleLine,
-} from '@phosphor-icons/react';
+import { CaretLeft, PencilSimpleLine } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { toast } from 'sonner';
@@ -32,6 +25,9 @@ import { AssessmentQuestionsTab } from './-components/AssessmentQuestionsTab';
 import AssessmentSubmissionsTab from './-components/AssessmentSubmissionsTab';
 import AssessmentParticipantsTab from './-components/AssessmentParticipantsTab';
 import AssessmentAccessControlTab from './-components/AssessmentAccessControlTab';
+import { PageHeader } from '@/components/design-system/page-header';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { actionName } from '@/lib/action-names';
 
 export const Route = createLazyFileRoute(
     '/homework-creation/assessment-list/assessment-details/$assessmentId/$examType/$assesssmentType/$assessmentTab/'
@@ -46,7 +42,7 @@ export const Route = createLazyFileRoute(
 const buildHeading = (t: TFunction) => (
     <div className="flex items-center gap-4">
         <CaretLeft onClick={() => window.history.back()} className="cursor-pointer" />
-        <h1 className="text-lg">{t('heading.title')}</h1>
+        <h2 className="text-lg">{t('heading.title')}</h2>
     </div>
 );
 
@@ -131,53 +127,19 @@ const AssessmentDetailsComponent = () => {
                 <meta name="description" content={t('helmet.description')} />
             </Helmet>
             <div>
-                <div className="flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-4">
-                        <h1 className="font-semibold">{assessmentDetails[0]?.saved_data.name}</h1>
-                        <Badge
-                            className={`rounded-md border border-neutral-300 ${
-                                assessmentDetails[0]?.saved_data.assessment_visibility === 'PRIVATE'
-                                    ? 'bg-primary-50'
-                                    : 'bg-info-50'
-                            } py-1.5 shadow-none`}
-                        >
-                            <LockSimple size={16} className="mr-2" />
-                            {t(
-                                `badge.visibility.${assessmentDetails[0]?.saved_data.assessment_visibility}`,
-                                {
-                                    defaultValue: assessmentDetails[0]?.saved_data
-                                        .assessment_visibility,
-                                }
-                            )}
-                        </Badge>
-                        <Separator orientation="vertical" className="h-8 w-px bg-neutral-300" />
-                        <Badge
-                            className={`rounded-md border ${
-                                assessmentDetails?.[0]?.status === 'COMPLETED'
-                                    ? 'bg-success-50'
-                                    : 'bg-neutral-100'
-                            } border-neutral-300 py-1.5 shadow-none`}
-                        >
-                            {assessmentDetails?.[0]?.status === 'COMPLETED' ? (
-                                <CheckCircle
-                                    size={16}
-                                    weight="fill"
-                                    className="mr-2 text-success-600"
-                                />
-                            ) : (
-                                <PauseCircle
-                                    size={16}
-                                    weight="fill"
-                                    className="mr-2 text-neutral-400"
-                                />
-                            )}
-                            {t(`badge.status.${assessmentDetails?.[0]?.status}`, {
-                                defaultValue: assessmentDetails?.[0]?.status,
-                            })}
-                        </Badge>
-                    </div>
-                    <div className="flex flex-col items-center gap-y-2">
-                        <Dialog
+                <PageHeader title={assessmentDetails[0]?.saved_data.name} description={t(
+                    `badge.visibility.${assessmentDetails[0]?.saved_data.assessment_visibility}`,
+                    { defaultValue: assessmentDetails[0]?.saved_data.assessment_visibility }
+                )} meta={
+                    <StatusPill
+                        tone={assessmentDetails?.[0]?.status === 'COMPLETED' ? 'success' : 'neutral'}
+                        dot
+                    >
+                        {t(`badge.status.${assessmentDetails?.[0]?.status}`, {
+                            defaultValue: assessmentDetails?.[0]?.status,
+                        })}
+                    </StatusPill>
+                } actions={<><Dialog
                             open={isPreviewAssessmentDialogOpen}
                             onOpenChange={setIsPreviewAssessmentDialogOpen}
                         >
@@ -199,25 +161,15 @@ const AssessmentDetailsComponent = () => {
                         </Dialog>
                         <MyButton scale="large" onClick={handleExportAssessment} className="py-4">
                             {t('actions.exportOffline')}
-                        </MyButton>
-                    </div>
-                </div>
+                        </MyButton></>} />
                 <Separator className="mt-4" />
                 <Tabs value={selectedTab} onValueChange={setSelectedTab}>
                     <div className="flex items-center justify-between gap-2">
-                        <TabsList className="mb-2 mt-6 inline-flex h-auto justify-start gap-0 rounded-none border-b !bg-transparent p-0">
+                        <TabsList variant="line" className="mb-2 mt-6">
                             <TabsTrigger
                                 value="overview"
-                                className={`flex gap-1.5 rounded-none px-12 py-2 !shadow-none ${
-                                    selectedTab === 'overview'
-                                        ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                        : 'border-none bg-transparent'
-                                }`}
                             >
                                 <span
-                                    className={`${
-                                        selectedTab === 'overview' ? 'text-primary-500' : ''
-                                    }`}
                                 >
                                     {t('tabs.overview')}
                                 </span>
@@ -225,16 +177,8 @@ const AssessmentDetailsComponent = () => {
                             {assessmentTab !== 'upcomingTests' && (
                                 <TabsTrigger
                                     value="submissions"
-                                    className={`flex gap-1.5 rounded-none px-12 py-2 !shadow-none ${
-                                        selectedTab === 'submissions'
-                                            ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                            : 'border-none bg-transparent'
-                                    }`}
                                 >
                                     <span
-                                        className={`${
-                                            selectedTab === 'submissions' ? 'text-primary-500' : ''
-                                        }`}
                                     >
                                         {t('tabs.submissions')}
                                     </span>
@@ -242,71 +186,39 @@ const AssessmentDetailsComponent = () => {
                             )}
                             <TabsTrigger
                                 value="basicInfo"
-                                className={`flex gap-1.5 rounded-none px-12 py-2 !shadow-none ${
-                                    selectedTab === 'basicInfo'
-                                        ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                        : 'border-none bg-transparent'
-                                }`}
                             >
                                 <span
-                                    className={`${
-                                        selectedTab === 'basicInfo' ? 'text-primary-500' : ''
-                                    }`}
                                 >
                                     {t('tabs.basicInfo')}
                                 </span>
                             </TabsTrigger>
                             <TabsTrigger
                                 value="questions"
-                                className={`flex gap-1.5 rounded-none px-12 py-2 !shadow-none ${
-                                    selectedTab === 'questions'
-                                        ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                        : 'border-none bg-transparent'
-                                }`}
                             >
                                 <span
-                                    className={`${
-                                        selectedTab === 'questions' ? 'text-primary-500' : ''
-                                    }`}
                                 >
                                     {t('tabs.questions')}
                                 </span>
                             </TabsTrigger>
                             <TabsTrigger
                                 value="participants"
-                                className={`flex gap-1.5 rounded-none px-12 py-2 !shadow-none ${
-                                    selectedTab === 'participants'
-                                        ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                        : 'border-none bg-transparent'
-                                }`}
                             >
                                 <span
-                                    className={`${
-                                        selectedTab === 'participants' ? 'text-primary-500' : ''
-                                    }`}
                                 >
                                     {t('tabs.participants')}
                                 </span>
                             </TabsTrigger>
                             <TabsTrigger
                                 value="accessControl"
-                                className={`flex gap-1.5 rounded-none px-12 py-2 !shadow-none ${
-                                    selectedTab === 'accessControl'
-                                        ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                        : 'border-none bg-transparent'
-                                }`}
                             >
                                 <span
-                                    className={`${
-                                        selectedTab === 'accessControl' ? 'text-primary-500' : ''
-                                    }`}
                                 >
                                     {t('tabs.accessControl')}
                                 </span>
                             </TabsTrigger>
                         </TabsList>
                         {selectedTab !== 'overview' && selectedTab !== 'submissions' && (
-                            <MyButton
+                            <MyButton title={actionName('edit')}
                                 type="button"
                                 scale="large"
                                 buttonType="secondary"

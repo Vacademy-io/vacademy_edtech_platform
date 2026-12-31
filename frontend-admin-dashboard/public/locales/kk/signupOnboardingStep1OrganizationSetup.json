@@ -8,5 +8,8 @@
     "schema": {
         "instituteNameRequired": "Институт атауы міндетті",
         "instituteTypeRequired": "Институт түрін таңдаңыз"
-    }
+    },
+    "addLogo": "Логотипті жүктеу",
+    "changeLogo": "Логотипті ауыстыру",
+    "logoHint": "Оны кейін де қосуға болады."
 }

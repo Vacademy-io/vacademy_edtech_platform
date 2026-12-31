@@ -26,6 +26,8 @@ import type { UploadMode } from '@/components/common/study-library/bulk-content-
 import { BulkContentUploadingWizard } from '@/components/common/study-library/bulk-content-uploading/bulk-content-uploading-wizard';
 import { useBulkContentUploadingStore } from '@/components/common/study-library/bulk-content-uploading/use-bulk-content-uploading-store';
 import type { BulkUploadContext } from '@/components/common/study-library/bulk-content-uploading/types';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/study-library/bulk-content-uploading/')({
     component: RouteComponent,
@@ -160,9 +162,10 @@ function BulkContentUploadingPage() {
     };
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
+            <PageHeader title={t('pageTitle')} description={t('pageDescription')} />
             <Tabs value={mode} onValueChange={handleModeChange}>
-                <TabsList>
+                <TabsList variant="line">
                     <TabsTrigger value="single" disabled={pickersLocked}>
                         {t('tabs.single', { term: courseLabel.toLowerCase() })}
                     </TabsTrigger>
@@ -185,7 +188,7 @@ function BulkContentUploadingPage() {
             ) : mode === 'multi' ? (
                 <>
                     <div className="rounded-lg border border-neutral-200 bg-white p-4">
-                        <h3 className="text-subtitle font-semibold text-neutral-700">
+                        <h3 className="text-title text-neutral-900">
                             {t('multi.heading', {
                                 term: getTerminologyPlural(
                                     ContentTerms.Course,
@@ -205,13 +208,10 @@ function BulkContentUploadingPage() {
                 </>
             ) : (
                 <>
-                    <div className="rounded-lg border border-neutral-200 bg-white p-4">
-                        <h3 className="text-subtitle font-semibold text-neutral-700">
-                            {t('single.heading')}
-                        </h3>
-                        <p className="mt-1 text-caption text-neutral-500">
-                            {t('single.description', { term: courseLabel.toLowerCase() })}
-                        </p>
+                    <SectionCard
+                        title={t('single.heading')}
+                        description={t('single.description', { term: courseLabel.toLowerCase() })}
+                    >
                         <div className="mt-4 grid gap-4 sm:grid-cols-3">
                             <div className="flex flex-col gap-1">
                                 <span className="text-caption font-medium text-neutral-600">
@@ -277,7 +277,7 @@ function BulkContentUploadingPage() {
                                 />
                             </div>
                         </div>
-                    </div>
+                    </SectionCard>
 
                     {context ? (
                         <BulkContentUploadingWizard
@@ -285,7 +285,7 @@ function BulkContentUploadingPage() {
                             context={context}
                         />
                     ) : (
-                        <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed border-neutral-300 bg-neutral-50">
+                        <div className="flex min-h-40 items-center justify-center px-4 py-6 text-body text-neutral-600">
                             <p className="text-subtitle text-neutral-500">
                                 {t('pickersEmptyState', {
                                     course: courseLabel.toLowerCase(),

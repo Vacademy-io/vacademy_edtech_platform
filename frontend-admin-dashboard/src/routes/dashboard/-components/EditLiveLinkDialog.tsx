@@ -29,8 +29,8 @@ const EditLiveLinkDialog: React.FC<EditLiveLinkDialogProps> = ({
         <MyDialog open={open} onOpenChange={onOpenChange} heading={t('heading')}>
             <div className="flex flex-col gap-4 p-4">
                 <div>
-                    <label className="text-sm font-medium mb-1">{t('currentLinkLabel')}</label>
-                    <input
+                    <label className="mb-1 text-body font-medium text-neutral-800">{t('currentLinkLabel')}</label>
+                    <input aria-label={t('currentLinkLabel')}
                         type="text"
                         className="rounded border bg-gray-50 px-2 py-1 text-sm w-full"
                         value={currentLink}
@@ -38,7 +38,7 @@ const EditLiveLinkDialog: React.FC<EditLiveLinkDialogProps> = ({
                     />
                 </div>
                 <div>
-                    <label className="text-sm font-medium mb-1">{t('newLinkLabel')}</label>
+                    <label className="mb-1 text-body font-medium text-neutral-800">{t('newLinkLabel')}</label>
                     <input
                         type="text"
                         className="rounded border bg-gray-50 px-2 py-1 text-sm w-full"

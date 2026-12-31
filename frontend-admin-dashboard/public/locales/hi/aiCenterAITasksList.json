@@ -21,7 +21,8 @@
         "searchPlaceholder": "नाम या फ़ाइल नाम से खोजें…",
         "clearSearch": "खोज हटाएं",
         "itemCount_one": "{{count}} आइटम",
-        "itemCount_other": "{{count}} आइटम"
+        "itemCount_other": "{{count}} आइटम",
+        "statusLabel": "स्थिति"
     },
     "emptyState": {
         "nothingHereYet": "यहाँ अभी कुछ नहीं है",

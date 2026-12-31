@@ -41,7 +41,7 @@ const ConfirmShell = ({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="flex w-dialog-md flex-col gap-0 p-0">
                 <DialogTitle asChild>
-                    <h2 className="rounded-t-lg bg-primary-50 p-4 text-subtitle font-semibold text-primary-500">{title}</h2>
+                    <h2 className="rounded-t-lg border-b p-4 text-title text-neutral-900">{title}</h2>
                 </DialogTitle>
                 <div className="flex flex-col gap-4 p-4">
                     <p className="text-body text-neutral-700">{message}</p>
@@ -53,7 +53,7 @@ const ConfirmShell = ({
                             type="button"
                             buttonType="primary"
                             scale="medium"
-                            className={danger ? 'bg-danger-600 hover:bg-danger-500' : undefined}
+                            className={danger ? 'bg-danger-600 text-white hover:bg-danger-500' : undefined}
                             disabled={busy}
                             onClick={onConfirm}
                         >

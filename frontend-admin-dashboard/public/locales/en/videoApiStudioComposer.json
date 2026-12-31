@@ -32,7 +32,7 @@
     },
     "send": {
         "titleReady": "Generate (Enter)",
-        "titleAvatarMissing": "Pick a host in ⚙ Settings → Host before generating",
+        "titleAvatarMissing": "Pick a host in Settings → Host before generating",
         "ariaReady": "Generate",
         "ariaAvatarMissing": "Pick a host before generating"
     },
@@ -44,8 +44,8 @@
     "toasts": {
         "sampleAudioUnavailable": "Sample audio not available yet",
         "hostMissingTitle": "Pick a host first",
-        "hostMissingDescription": "Open the ⚙ Settings → Host tab and pick a saved avatar, or save one in the Avatars tab.",
-        "pdfExtractSuccess": "PDF content extracted successfully",
+        "hostMissingDescription": "Open the Settings → Host tab and pick a saved avatar, or save one in the Avatars tab.",
+        "pdfExtractSuccess": "PDF content extracted",
         "pdfExtractFailed": "Failed to extract content from PDF",
         "filesSkipped_one": "{{count}} file skipped (only images and PDFs accepted)",
         "filesSkipped_other": "{{count}} files skipped (only images and PDFs accepted)",

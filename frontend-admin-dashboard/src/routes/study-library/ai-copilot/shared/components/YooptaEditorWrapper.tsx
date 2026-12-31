@@ -6,6 +6,7 @@ import { plugins, TOOLS, MARKS } from '@/constants/study-library/yoopta-editor-p
 import YooptaEditor from '@yoopta/editor';
 import { markdownToHtml } from '../utils/markdownToHtml';
 import { DocumentWithMermaidSimple } from './DocumentWithMermaid';
+import { MyButton } from '@/components/design-system/button';
 
 interface YooptaEditorWrapperProps {
     value: string; // HTML string from API
@@ -452,17 +453,18 @@ export function YooptaEditorWrapper({
             >
                 <p className="text-lg font-semibold">{t('errors.loadingContentPrefix')}</p>
                 <p className="text-sm">{error}</p>
-                <button
+                <MyButton
                     onClick={() => {
                         setError(null);
                         setIsEditorReady(false);
                         setHasRenderedEditor(false);
                         previousValueRef.current = '';
                     }}
-                    className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors"
+                    buttonType="secondary"
+                    scale="medium"
                 >
                     {t('actions.retry')}
-                </button>
+                </MyButton>
             </div>
         );
     }

@@ -1,6 +1,6 @@
 {
     "header": {
-        "title": "Créer un sujet d'examen",
+        "title": "Questions à partir d'un fichier",
         "subtitle": "Déposez un fichier PDF, Word ou PowerPoint. Nous rédigerons des questions que vous pourrez modifier avant l'envoi."
     },
     "dropzone": {
@@ -30,7 +30,6 @@
         "generateFailed": "Nous n'avons pas pu rédiger de questions à partir de ce fichier. Voulez-vous réessayer ?",
         "taskFailed": "Nous n'avons pas pu terminer votre sujet. Voulez-vous réessayer ?"
     },
-    "toolName": "Vsmart Upload",
     "generatingState": {
         "draftingTitle": "Rédaction de votre sujet",
         "draftingSubtitle": "Lecture de votre document et rédaction des questions. Cela prend généralement environ 30 secondes.",

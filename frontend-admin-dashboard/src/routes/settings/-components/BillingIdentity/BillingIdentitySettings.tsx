@@ -29,7 +29,6 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -54,6 +53,7 @@ import { useClientPage } from '../ClassroomPanels/TableParts';
 import { BillingIdentityFormDialog } from './BillingIdentityFormDialog';
 import { CentreRulesCard } from './CentreRulesCard';
 import { BranchAccessCard } from './BranchAccessCard';
+import { PageHeader } from '@/components/design-system/page-header';
 
 const NAMESPACE = 'settingsBillingIdentities';
 
@@ -269,13 +269,11 @@ export default function BillingIdentitySettings() {
     const { page, setPage, totalPages, pageSize, tableData } = useClientPage(profiles);
 
     return (
-        <div className="flex flex-col gap-6 p-4 sm:p-6">
-            <Card>
-                <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="flex min-w-0 flex-col gap-1">
-                        <CardTitle>{t('title')}</CardTitle>
-                        <CardDescription>{t('description')}</CardDescription>
-                    </div>
+        <div className="flex flex-col gap-6">
+            <PageHeader
+                title={t('title')}
+                description={t('description')}
+                actions={
                     <MyButton
                         type="button"
                         buttonType="primary"
@@ -287,111 +285,111 @@ export default function BillingIdentitySettings() {
                         <Plus />
                         {t('add')}
                     </MyButton>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-4">
-                    <Alert>
-                        <Info className="size-4" />
-                        <AlertDescription className="flex flex-col gap-1">
-                            <span>
-                                {hasCentres
-                                    ? t('rule.withCentres', { centre: centreTerm })
-                                    : t('rule.withoutCentres')}
-                            </span>
-                            <span>{t('gatewayNote')}</span>
-                            <span>{t('historyNote')}</span>
-                        </AlertDescription>
-                    </Alert>
+                }
+            />
+            <div className="flex flex-col gap-4">
+                <Alert>
+                    <Info className="size-4" />
+                    <AlertDescription className="flex flex-col gap-1">
+                        <span>
+                            {hasCentres
+                                ? t('rule.withCentres', { centre: centreTerm })
+                                : t('rule.withoutCentres')}
+                        </span>
+                        <span>{t('gatewayNote')}</span>
+                        <span>{t('historyNote')}</span>
+                    </AlertDescription>
+                </Alert>
 
-                    {profilesQuery.isPending && (
-                        <MyTable<BillingProfile>
-                            data={undefined}
-                            columns={columns}
-                            isLoading
-                            error={null}
-                            currentPage={0}
-                            enableColumnPinning={false}
-                        />
-                    )}
+                {profilesQuery.isPending && (
+                    <MyTable<BillingProfile>
+                        data={undefined}
+                        columns={columns}
+                        isLoading
+                        error={null}
+                        currentPage={0}
+                        enableColumnPinning={false}
+                    />
+                )}
 
-                    {profilesQuery.isError && !hasData && (
-                        <Alert variant="destructive" role="alert">
-                            <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                                <span>{t('loadFailed')}</span>
-                                <MyButton
-                                    type="button"
-                                    buttonType="secondary"
-                                    scale="medium"
-                                    className="shrink-0"
-                                    onClick={() => void profilesQuery.refetch()}
-                                >
-                                    {t('retry')}
-                                </MyButton>
-                            </AlertDescription>
-                        </Alert>
-                    )}
-
-                    {hasData && profilesQuery.isError && (
-                        <div
-                            role="status"
-                            className="flex flex-wrap items-center gap-2 text-caption text-warning-600"
-                        >
-                            <WarningCircle className="size-4 shrink-0" />
-                            <span>{t('staleNote')}</span>
-                            <MyButton
-                                type="button"
-                                buttonType="text"
-                                scale="small"
-                                onClick={() => void profilesQuery.refetch()}
-                            >
-                                {t('retry')}
-                            </MyButton>
-                        </div>
-                    )}
-
-                    {hasData && profiles.length === 0 && (
-                        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-neutral-300 p-6 text-center sm:p-8">
-                            <p className="text-subtitle font-semibold text-neutral-800">
-                                {t('empty.title')}
-                            </p>
-                            <p className="max-w-xl text-body text-neutral-600">{t('empty.body')}</p>
+                {profilesQuery.isError && !hasData && (
+                    <Alert variant="destructive" role="alert">
+                        <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <span>{t('loadFailed')}</span>
                             <MyButton
                                 type="button"
                                 buttonType="secondary"
                                 scale="medium"
-                                onClick={() => setFormTarget({ profile: null })}
+                                className="shrink-0"
+                                onClick={() => void profilesQuery.refetch()}
                             >
-                                <Plus />
-                                {t('add')}
+                                {t('retry')}
                             </MyButton>
-                        </div>
-                    )}
+                        </AlertDescription>
+                    </Alert>
+                )}
 
-                    {hasData && profiles.length > 0 && (
-                        <>
-                            <div className="overflow-x-auto">
-                                <MyTable<BillingProfile>
-                                    data={tableData}
-                                    columns={columns}
-                                    isLoading={false}
-                                    error={null}
-                                    currentPage={page}
-                                    enableColumnPinning={false}
-                                    fillContainer
-                                />
-                            </div>
-                            {totalPages > 1 && (
-                                <MyPagination
-                                    currentPage={page}
-                                    totalPages={totalPages}
-                                    onPageChange={setPage}
-                                    totalElements={profiles.length}
-                                    pageSize={pageSize}
-                                />
-                            )}
-                        </>
-                    )}
-                </CardContent>
-            </Card>
+                {hasData && profilesQuery.isError && (
+                    <div
+                        role="status"
+                        className="flex flex-wrap items-center gap-2 text-caption text-warning-600"
+                    >
+                        <WarningCircle className="size-4 shrink-0" />
+                        <span>{t('staleNote')}</span>
+                        <MyButton
+                            type="button"
+                            buttonType="text"
+                            scale="small"
+                            onClick={() => void profilesQuery.refetch()}
+                        >
+                            {t('retry')}
+                        </MyButton>
+                    </div>
+                )}
+
+                {hasData && profiles.length === 0 && (
+                    <div className="flex flex-col items-center gap-3 px-4 py-8 text-center text-body text-neutral-600 sm:p-8">
+                        <p className="text-subtitle font-semibold text-neutral-800">
+                            {t('empty.title')}
+                        </p>
+                        <p className="max-w-xl text-body text-neutral-600">{t('empty.body')}</p>
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="medium"
+                            onClick={() => setFormTarget({ profile: null })}
+                        >
+                            <Plus />
+                            {t('add')}
+                        </MyButton>
+                    </div>
+                )}
+
+                {hasData && profiles.length > 0 && (
+                    <>
+                        <div className="overflow-x-auto">
+                            <MyTable<BillingProfile>
+                                data={tableData}
+                                columns={columns}
+                                isLoading={false}
+                                error={null}
+                                currentPage={page}
+                                enableColumnPinning={false}
+                                fillContainer
+                            />
+                        </div>
+                        {totalPages > 1 && (
+                            <MyPagination
+                                currentPage={page}
+                                totalPages={totalPages}
+                                onPageChange={setPage}
+                                totalElements={profiles.length}
+                                pageSize={pageSize}
+                            />
+                        )}
+                    </>
+                )}
+            </div>
 
             {hasCentres && instituteId && (
                 <CentreRulesCard instituteId={instituteId} centreTerm={centreTerm} />

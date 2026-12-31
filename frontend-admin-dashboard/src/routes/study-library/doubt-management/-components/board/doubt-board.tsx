@@ -307,7 +307,7 @@ export const DoubtBoard = () => {
     return (
         <div
             className={cn(
-                'flex min-h-0 flex-col gap-3 overflow-hidden rounded-xl border border-neutral-200 bg-white p-3 shadow-sm',
+                'flex min-h-0 flex-col gap-3 overflow-hidden rounded-xl border border-neutral-200 bg-white p-3',
                 'h-[calc(100dvh-13rem)]' // design-lint-ignore: viewport-relative board height has no spacing token
             )}
         >
@@ -317,7 +317,7 @@ export const DoubtBoard = () => {
                         ? t('loading')
                         : t('showingCount', { shown: doubts.length, total: totalElements })}
                     {isAdmin && !isLoading && (
-                        <span className="text-neutral-400"> · {t('dragHint')}</span>
+                        <span className="text-neutral-500"> · {t('dragHint')}</span>
                     )}
                 </p>
                 <div className="flex items-center gap-2">
@@ -369,9 +369,9 @@ export const DoubtBoard = () => {
                             <button
                                 type="button"
                                 onClick={() => setAddStatusOpen(true)}
-                                className="flex h-full w-56 shrink-0 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-neutral-300 bg-neutral-50/40 text-sm font-medium text-neutral-500 transition-colors hover:border-primary-300 hover:bg-primary-50/40 hover:text-primary-600"
+                                className="flex h-full w-56 shrink-0 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-300 bg-neutral-50/40 text-sm font-medium text-neutral-500 transition-colors hover:border-primary-300 hover:bg-primary-50/40 hover:text-primary-600"
                             >
-                                <Plus size={20} weight="bold" aria-hidden />
+                                <Plus size={20} aria-hidden />
                                 {t('addStatusColumn')}
                             </button>
                         )}
@@ -412,9 +412,7 @@ export const DoubtBoard = () => {
             >
                 <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-2xl">
                     <SheetHeader className="shrink-0 border-b border-neutral-200 px-4 py-3 pr-12 text-left">
-                        <SheetTitle className="text-sm font-semibold text-neutral-700">
-                            {t('doubtDetails')}
-                        </SheetTitle>
+                        <SheetTitle>{t('doubtDetails')}</SheetTitle>
                         <SheetDescription className="sr-only">
                             {t('doubtDetailsDescription')}
                         </SheetDescription>

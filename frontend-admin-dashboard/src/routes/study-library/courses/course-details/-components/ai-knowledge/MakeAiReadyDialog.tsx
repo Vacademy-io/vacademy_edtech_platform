@@ -9,10 +9,10 @@ import {
     FilePdf,
     Info,
     Presentation,
-    Sparkle,
     VideoCamera,
     WarningCircle,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { Progress } from '@/components/ui/progress';
@@ -272,7 +272,7 @@ export const MakeAiReadyDialog = ({
                     onAsyncClick={startProcess}
                     loadingText={t('dialog.step2.starting')}
                 >
-                    <Sparkle className="size-4" />
+                    <AiMark className="size-4" />
                     {t('dialog.step2.process', { credits: formatCredits(quoteCredits) })}
                 </MyButton>
             )}
@@ -292,9 +292,7 @@ export const MakeAiReadyDialog = ({
             <div className="flex flex-col gap-5 p-4">
                 {showStep1 && (
                     <section className="flex flex-col gap-2">
-                        <h4 className="text-subtitle font-semibold text-neutral-800">
-                            {t('dialog.step1.title')}
-                        </h4>
+                        <h4 className="text-title text-neutral-900">{t('dialog.step1.title')}</h4>
                         <p className="text-body text-neutral-600">{t('dialog.step1.body')}</p>
                         {scanRunning && run ? (
                             <div className="flex flex-col gap-1.5">
@@ -351,9 +349,7 @@ export const MakeAiReadyDialog = ({
                 )}
 
                 <section className="flex flex-col gap-3">
-                    <h4 className="text-subtitle font-semibold text-neutral-800">
-                        {t('dialog.step2.title')}
-                    </h4>
+                    <h4 className="text-title text-neutral-900">{t('dialog.step2.title')}</h4>
 
                     {scanRunning ? (
                         <p className="text-body text-neutral-500">{t('dialog.step2.waiting')}</p>
@@ -480,7 +476,7 @@ const QuoteDetails = ({
 );
 
 const NOTICE_TONE = {
-    info: 'border-neutral-200 bg-neutral-50 text-neutral-600',
+    info: 'border-neutral-200 bg-neutral-100 text-neutral-700',
     warning: 'border-warning-200 bg-warning-50 text-warning-700',
     danger: 'border-danger-200 bg-danger-50 text-danger-700',
 } as const;

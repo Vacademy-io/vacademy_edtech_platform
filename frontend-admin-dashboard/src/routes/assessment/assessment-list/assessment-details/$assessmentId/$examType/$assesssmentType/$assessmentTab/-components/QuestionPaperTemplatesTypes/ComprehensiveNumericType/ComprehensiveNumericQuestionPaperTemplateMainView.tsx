@@ -17,6 +17,7 @@ import {
     NumericAnswerInput,
     answerSlots,
 } from '@/routes/assessment/question-papers/-components/NumericAnswerInput';
+import { actionName } from '@/lib/action-names';
 
 export const ComprehensiveNumericQuestionPaperTemplateMainView = ({
     form,
@@ -67,7 +68,7 @@ export const ComprehensiveNumericQuestionPaperTemplateMainView = ({
                             {value && value.replace(/<[^>]+>/g, '')}
                         </div>
                         <button
-                            className="text-body text-blue-500"
+                            className="text-body text-primary-600"
                             onClick={() => setIsExpanded(true)}
                         >
                             {t('editor.showMore')}
@@ -78,7 +79,7 @@ export const ComprehensiveNumericQuestionPaperTemplateMainView = ({
                     <div className="border bg-primary-100 p-2">
                         <MainViewQuillEditor value={value} onChange={onChange} onBlur={onBlur} />
                         <button
-                            className="mt-2 text-body text-blue-500"
+                            className="mt-2 text-body text-primary-600"
                             onClick={() => setIsExpanded(false)}
                         >
                             {t('editor.showLess')}
@@ -92,7 +93,7 @@ export const ComprehensiveNumericQuestionPaperTemplateMainView = ({
     if (allQuestions.length === 0) {
         return (
             <div className="flex h-screen w-full items-center justify-center">
-                <h1>{t('emptyState.message')}</h1>
+                <p>{t('emptyState.message')}</p>
             </div>
         );
     }
@@ -101,15 +102,15 @@ export const ComprehensiveNumericQuestionPaperTemplateMainView = ({
         <div className={className}>
             <div className="-mb-8 flex justify-end">
                 <Popover>
-                    <PopoverTrigger>
-                        <Button variant="outline" type="button" className="cursor-pointer px-3">
+                    <PopoverTrigger title={actionName('options')}>
+                        <Button title={actionName('options')} variant="outline" type="button" className="cursor-pointer px-3">
                             <Sliders size={32} />
                         </Button>
                     </PopoverTrigger>
                     <PopoverContent>
                         <div className="mb-2 flex flex-col gap-4">
                             <div className="flex w-full items-center justify-between">
-                                <h1 className="text-primary-500">{t('header.questionsSettings')}</h1>
+                                <p className="text-neutral-900">{t('header.questionsSettings')}</p>
                                 <PopoverClose>
                                     <X size={16} />
                                 </PopoverClose>
@@ -139,7 +140,7 @@ export const ComprehensiveNumericQuestionPaperTemplateMainView = ({
                                 required
                             />
                             <div className="flex flex-col gap-2">
-                                <h1 className="text-sm font-semibold">{t('timeLimit.title')}</h1>
+                                <h2 className="text-sm font-semibold">{t('timeLimit.title')}</h2>
                                 <div className="flex items-center gap-4 text-sm">
                                     <CustomInput
                                         control={form.control}
@@ -241,7 +242,7 @@ export const ComprehensiveNumericQuestionPaperTemplateMainView = ({
                                                 }}
                                             />
                                             {/* Remove button for each answer */}
-                                            <button
+                                            <button title={actionName('remove')}
                                                 type="button"
                                                 onClick={() => {
                                                     field.onChange(
@@ -254,7 +255,7 @@ export const ComprehensiveNumericQuestionPaperTemplateMainView = ({
                                         </div>
                                     ))}
                                     {/* Add new answer */}
-                                    <Button
+                                    <Button title={actionName('add')}
                                         variant="outline"
                                         type="button"
                                         className="cursor-pointer"

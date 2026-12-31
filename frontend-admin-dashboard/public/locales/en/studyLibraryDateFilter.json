@@ -4,9 +4,9 @@
     },
     "options": {
         "today": "Today",
-        "thisWeek": "This Week",
-        "thisMonth": "This Month",
-        "thisYear": "This Year",
+        "thisWeek": "This week",
+        "thisMonth": "This month",
+        "thisYear": "This year",
         "custom": "Custom"
     },
     "customRange": {

@@ -11,8 +11,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Plus, Trash, TreeStructure } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Plus, Trash } from '@phosphor-icons/react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -20,6 +19,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { getCustomFieldSettings } from '@/services/custom-field-settings';
 import type { InvoiceNumberingSeries, InvoiceNumberingSeriesPolicy } from './invoice-settings-service';
+import { SectionCard } from '@/components/design-system/section-card';
 
 export interface SeriesValue {
     series: InvoiceNumberingSeries[];
@@ -128,31 +128,27 @@ export const InvoiceSeriesSection = ({ value, onChange, defaultFormat }: Props) 
     const errors = seriesErrors(value, t);
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg">
-                    <TreeStructure className="size-5" />
-                    {t('title')}
-                </CardTitle>
-                <CardDescription>{t('description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-5">
-                <div className="flex items-start gap-3">
-                    <Switch id="invoice-series-enabled" checked={enabled} onCheckedChange={toggle} />
+        <SectionCard
+            title={t('title')}
+            description={t('description')}
+            bodyClassName="space-y-5"
+        >
+                <div className="flex items-start justify-between gap-4">
                     <div>
                         <Label htmlFor="invoice-series-enabled" className="cursor-pointer">
                             {t('enable.label')}
                         </Label>
                         <p className="mt-0.5 text-xs text-neutral-500">{t('enable.hint')}</p>
                     </div>
+                    <Switch id="invoice-series-enabled" checked={enabled} onCheckedChange={toggle} />
                 </div>
 
                 {enabled && (
                     <>
                         <div className="max-w-sm">
-                            <Label className="mb-1 block text-xs text-neutral-500">{t('field.label')}</Label>
+                            <Label className="mb-1 block text-caption text-neutral-600">{t('field.label')}</Label>
                             <Select value={value.policy.fieldId ?? ''} onValueChange={(v) => v && pickField(v)}>
-                                <SelectTrigger className="bg-white">
+                                <SelectTrigger aria-label={t('field.label')} className="bg-white">
                                     <SelectValue placeholder={isLoading ? t('field.loading') : t('field.placeholder')} />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -212,10 +208,10 @@ export const InvoiceSeriesSection = ({ value, onChange, defaultFormat }: Props) 
                                                 />
                                             </div>
                                             <div className="w-36">
-                                                <Label className="mb-1 block text-xs text-neutral-500">
+                                                <Label className="mb-1 block text-caption text-neutral-600">
                                                     {t('series.startFrom')}
                                                 </Label>
-                                                <Input
+                                                <Input aria-label={t('series.startFrom')}
                                                     type="number"
                                                     min={1}
                                                     value={s.startFrom || ''}
@@ -278,7 +274,6 @@ export const InvoiceSeriesSection = ({ value, onChange, defaultFormat }: Props) 
                         )}
                     </>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };

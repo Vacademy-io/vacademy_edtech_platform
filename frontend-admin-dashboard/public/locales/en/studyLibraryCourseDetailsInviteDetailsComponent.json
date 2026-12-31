@@ -1,7 +1,7 @@
 {
     "inviteLinks": "Invite Links",
     "add": "Add",
-    "defaultTag": "DEFAULT",
+    "defaultTag": "Default",
     "makeDefault": "Make default",
     "madeDefault": "Invite link set as default",
     "noInviteLinksAvailable": "No invite links yet. Use Add to create one for a batch.",

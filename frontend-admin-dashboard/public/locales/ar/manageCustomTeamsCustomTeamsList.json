@@ -41,7 +41,8 @@
         "pendingCount_two": "مستحقان معلقان",
         "pendingCount_few": "{{count}} مستحقات معلقة",
         "pendingCount_many": "{{count}} مستحقًا معلقًا",
-        "pendingCount_other": "{{count}} مستحق معلق"
+        "pendingCount_other": "{{count}} مستحق معلق",
+        "next": "التالية في {{date}}"
     },
     "actions": {
         "removeFrom": "إزالة من {{org}}"

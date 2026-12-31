@@ -112,7 +112,7 @@ export const MegaMenuEditor = ({
 
             {/* Library */}
             <div className="space-y-2">
-                <Label className="text-xs" htmlFor={libraryFieldId}>
+                <Label className="text-caption text-neutral-600" htmlFor={libraryFieldId}>
                     Folder library
                 </Label>
                 <select

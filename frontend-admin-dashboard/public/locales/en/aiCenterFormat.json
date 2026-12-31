@@ -11,18 +11,6 @@
         "failed": "Failed",
         "inProgress": "In progress"
     },
-    "friendlyHeading": {
-        "vsmartUpload": "Your question papers",
-        "vsmartExtract": "Your extractions",
-        "vsmartImage": "Your extractions",
-        "vsmartAudio": "Your audio-based papers",
-        "vsmartTopics": "Your topic-based papers",
-        "vsmartChat": "Your chat sessions",
-        "vsmartOrganizer": "Your sorted sets",
-        "vsmartSorter": "Your sorted sets",
-        "vsmartLecturer": "Your lesson plans",
-        "vsmartFeedback": "Your lecture reviews"
-    },
     "relativeTime": {
         "justNow": "just now",
         "minutesAgo_one": "{{count}} min ago",
@@ -34,5 +22,17 @@
     },
     "taskDisplayName": {
         "untitledDraft": "Untitled draft"
+    },
+    "taskListTitle": {
+        "upload": "Your question papers",
+        "extract": "Papers the AI has read",
+        "image": "Your photos",
+        "audio": "Your recordings",
+        "prompt": "Your topics",
+        "chat": "Your chats",
+        "organizer": "Papers you picked from",
+        "sorter": "Papers sorted by topic",
+        "lecture": "Your lecture plans",
+        "feedback": "Your lecture reviews"
     }
 }

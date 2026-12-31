@@ -11,18 +11,6 @@
         "failed": "فشل",
         "inProgress": "قيد التنفيذ"
     },
-    "friendlyHeading": {
-        "vsmartUpload": "أوراق الأسئلة الخاصة بك",
-        "vsmartExtract": "المقتطفات الخاصة بك",
-        "vsmartImage": "المقتطفات الخاصة بك",
-        "vsmartAudio": "أوراق الأسئلة الصوتية الخاصة بك",
-        "vsmartTopics": "أوراق الأسئلة حسب الموضوع الخاصة بك",
-        "vsmartChat": "جلسات الدردشة الخاصة بك",
-        "vsmartOrganizer": "المجموعات المصنّفة الخاصة بك",
-        "vsmartSorter": "المجموعات المصنّفة الخاصة بك",
-        "vsmartLecturer": "خطط الدروس الخاصة بك",
-        "vsmartFeedback": "مراجعات المحاضرات الخاصة بك"
-    },
     "relativeTime": {
         "justNow": "الآن",
         "minutesAgo_zero": "قبل {{count}} دقيقة",
@@ -46,5 +34,17 @@
     },
     "taskDisplayName": {
         "untitledDraft": "مسودة بدون عنوان"
+    },
+    "taskListTitle": {
+        "upload": "أوراق الأسئلة الخاصة بك",
+        "extract": "أوراق قرأها الذكاء الاصطناعي",
+        "image": "صورك",
+        "audio": "تسجيلاتك",
+        "prompt": "مواضيعك",
+        "chat": "محادثاتك",
+        "organizer": "أوراق اخترت منها أسئلة",
+        "sorter": "أوراق مفروزة حسب الموضوع",
+        "lecture": "خطط محاضراتك",
+        "feedback": "مراجعات المحاضرات الخاصة بك"
     }
 }

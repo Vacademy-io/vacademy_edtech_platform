@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { TrendUp, Gear, Plus, CheckCircle, Clock } from '@phosphor-icons/react';
 import { getAllPlanIdsFromSelectedPlan, getPlanDisplayName } from '../-utils/helper';
+import { actionName } from '@/lib/action-names';
 
 interface PlanReferralMappingCardProps {
     form: UseFormReturn<InviteLinkFormValues>;
@@ -159,13 +160,14 @@ const PlanReferralMappingCard = ({ form, referralListRefused }: PlanReferralMapp
                                                         })}
                                                     </div>
                                                 ) : (
-                                                    <div className="text-sm text-gray-400">
+                                                    <div className="text-sm text-neutral-500">
                                                         {t('planList.noReferralConfigured')}
                                                     </div>
                                                 )}
                                             </div>
                                         </div>
                                         <MyButton
+                                            title={actionName('add')}
                                             type="button"
                                             scale="small"
                                             buttonType={isConfigured ? 'secondary' : 'primary'}

@@ -36,9 +36,9 @@ export const InternalSidebarComponent = ({
                     <Button
                         variant="default"
                         size="sm"
-                        className="fixed bottom-6 start-4 z-50 rounded-full bg-primary-500 px-4 py-2 text-white shadow-xl hover:bg-primary-600 md:bottom-8 md:start-6"
+                        className="fixed bottom-6 start-4 z-50 rounded-full bg-primary-500 px-4 py-2 text-primary-foreground shadow-lg hover:bg-primary-solid-hover md:bottom-8 md:start-6"
                     >
-                        <List className="mr-2 size-4" />
+                        <List className="size-4" />
                         {resolvedMobileButtonText}
                     </Button>
                 </SheetTrigger>

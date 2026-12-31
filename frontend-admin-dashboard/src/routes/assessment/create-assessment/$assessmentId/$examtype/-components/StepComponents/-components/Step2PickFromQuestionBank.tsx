@@ -2,11 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { Archive, MagnifyingGlass, WarningCircle } from '@phosphor-icons/react';
+import { Archive, WarningCircle } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyDropdown } from '@/components/design-system/dropdown';
-import { MyInput } from '@/components/design-system/input';
 import { MyPagination } from '@/components/design-system/pagination';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -24,6 +23,9 @@ import {
 } from '@/routes/assessment/question-papers/-utils/merge-section-questions';
 import sectionDetailsSchema from '../../../-utils/section-details-schema';
 import { calculateTotalMarks } from '../../../-utils/helper';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { StartCard } from '@/components/design-system/start-card';
+import { SearchField } from '@/components/design-system/search-field';
 
 type SectionFormType = z.infer<typeof sectionDetailsSchema>;
 
@@ -210,7 +212,7 @@ const Step2PickFromQuestionBank = ({
             onClick={onClick}
             className={
                 active
-                    ? 'rounded-full border border-primary-400 bg-primary-50 px-3 py-1 text-caption text-primary-500'
+                    ? 'rounded-full border border-primary-300 bg-primary-50 px-3 py-1 text-caption text-primary-700 hover:bg-primary-100'
                     : 'rounded-full border border-neutral-200 px-3 py-1 text-caption text-neutral-600 hover:border-primary-400'
             }
         >
@@ -220,23 +222,12 @@ const Step2PickFromQuestionBank = ({
 
     return (
         <>
-            <button
-                type="button"
+            <StartCard
+                icon={Archive}
+                title="Pick From Question Bank"
+                description="Reuse questions you already have — no AI credits"
                 onClick={() => setOpen(true)}
-                className="group flex items-center gap-3 rounded-xl border border-neutral-200 bg-white p-4 text-left transition-all hover:-translate-y-0.5 hover:border-primary-400 hover:shadow-md"
-            >
-                <div className="flex size-10 items-center justify-center rounded-lg bg-info-50 text-info-600 transition-colors group-hover:bg-info-500 group-hover:text-white">
-                    <Archive size={20} weight="bold" />
-                </div>
-                <div className="flex-1">
-                    <div className="text-sm font-semibold text-neutral-800">
-                        Pick From Question Bank
-                    </div>
-                    <div className="text-xs text-neutral-500">
-                        Reuse questions you already have — no AI credits
-                    </div>
-                </div>
-            </button>
+            />
 
             <MyDialog
                 heading={`Pick questions — ${sectionName}`}
@@ -266,14 +257,17 @@ const Step2PickFromQuestionBank = ({
                 }
             >
                 <div className="flex flex-col gap-4 p-6">
-                    <div className="flex items-end gap-3">
-                        <MyInput
-                            label="Search"
-                            inputType="text"
-                            inputPlaceholder="Search question text"
-                            input={search}
-                            onChangeFunction={(e) => setSearch(e.target.value)}
-                            className="w-full"
+                    <div className="flex items-center gap-3">
+                        <SearchField
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            onClear={() => {
+                                setSearch('');
+                                setPage(0);
+                                setAppliedSearch('');
+                            }}
+                            placeholder="Search question text"
+                            fill
                         />
                         <MyButton
                             buttonType="secondary"
@@ -283,7 +277,6 @@ const Step2PickFromQuestionBank = ({
                                 setAppliedSearch(search.trim());
                             }}
                         >
-                            <MagnifyingGlass className="mr-1 size-4" />
                             Search
                         </MyButton>
                     </div>
@@ -371,16 +364,11 @@ const Step2PickFromQuestionBank = ({
                     )}
 
                     {!loading && !error && questions.length === 0 && (
-                        <div className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 p-8 text-center">
-                            <Archive className="size-6 text-neutral-300" />
-                            <p className="text-body text-neutral-600">
-                                No questions match these filters
-                            </p>
-                            <p className="text-caption text-neutral-500">
-                                Questions appear here once they have been saved to this
-                                institute&apos;s bank.
-                            </p>
-                        </div>
+                        <EmptyState
+                            compact
+                            title="No questions match these filters"
+                            description="Questions appear here once they have been saved to this institute's bank."
+                        />
                     )}
 
                     {!loading && !error && questions.length > 0 && (
@@ -395,7 +383,7 @@ const Step2PickFromQuestionBank = ({
                                         onClick={() => toggle(question)}
                                         className={
                                             isSelected
-                                                ? 'flex items-start gap-3 rounded-lg border border-primary-400 bg-primary-50 p-4 text-left'
+                                                ? 'flex items-start gap-3 rounded-lg border border-primary-300 bg-primary-50 p-4 text-start'
                                                 : 'flex items-start gap-3 rounded-lg border border-neutral-200 p-4 text-left hover:border-primary-400'
                                         }
                                     >

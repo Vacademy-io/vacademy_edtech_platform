@@ -78,7 +78,7 @@ const LabelledField = ({ form, name, label }: { form: Form; name: Name; label: s
         name={name}
         render={({ field }) => (
             <FormItem className="space-y-1">
-                <FormLabel className="text-xs font-normal text-neutral-600">{label}</FormLabel>
+                <FormLabel className="text-caption text-neutral-600">{label}</FormLabel>
                 <FormControl>
                     <Input
                         {...field}
@@ -539,7 +539,7 @@ export const CoursePageTemplateFields = ({ form, courseTerm }: { form: Form; cou
                     </div>
                     <div className="flex shrink-0 items-center gap-3">
                         {filled > 0 && (
-                            <span className="rounded-full bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-500">
+                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                 {filled} filled
                             </span>
                         )}

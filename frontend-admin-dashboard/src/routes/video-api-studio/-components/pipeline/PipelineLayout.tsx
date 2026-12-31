@@ -62,7 +62,7 @@ export function PipelineLayout({
             <div className="flex min-h-[320px] flex-1 flex-col rounded-xl border bg-card shadow-sm sm:min-h-[400px] xl:min-h-[480px] xl:basis-2/3">{/* design-lint-ignore: no minHeight token in tailwind.config for these px values */}
                 <header className="flex items-start justify-between gap-2 border-b px-4 py-3">
                     <div className="min-w-0 flex-1">
-                        <p className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        <p className="text-caption font-medium text-muted-foreground">
                             {t('productionLabel')}
                         </p>
                         <h2 className="line-clamp-1 text-sm font-semibold text-foreground">

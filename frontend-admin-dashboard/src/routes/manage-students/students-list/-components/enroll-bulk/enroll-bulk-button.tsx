@@ -18,7 +18,7 @@ export const EnrollBulkButton = ({ onSuccess }: Props) => {
                 layoutVariant="default"
                 onClick={() => setOpen(true)}
             >
-                <UsersThree size={16} className="mr-1.5" />
+                <UsersThree size={16} />
                 Enroll in Bulk
             </MyButton>
 

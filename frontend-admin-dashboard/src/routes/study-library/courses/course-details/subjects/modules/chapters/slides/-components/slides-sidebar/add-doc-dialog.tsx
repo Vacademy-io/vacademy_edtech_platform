@@ -1,4 +1,3 @@
-import { ImportFileImage } from '@/assets/svgs';
 import { MyButton } from '@/components/design-system/button';
 import { DialogFooter } from '@/components/ui/dialog';
 import { useEffect, useRef, useState } from 'react';
@@ -20,6 +19,7 @@ import { useInstituteDetailsStore } from '@/stores/students/students-list/useIns
 import { useSlidesMutations } from '../../-hooks/use-slides';
 import { getSlideStatusForUser } from '../../non-admin/hooks/useNonAdminSlides';
 import { buildAppendReorderPayload, getNextSlideOrder } from '../../-helper/slide-naming-utils';
+import { DropHint } from '@/components/design-system/drop-hint';
 
 interface FormData {
     docFile: FileList | null;
@@ -269,33 +269,26 @@ export const AddDocDialog = ({
                     isUploading={isUploading}
                     error={error}
                     disableClick={false}
-                    className="flex flex-col items-center rounded-lg border-2 border-dashed border-primary-500 px-5 pb-6 focus:outline-none"
+                    className="flex flex-col items-center rounded-lg border border-dashed border-neutral-300 px-5 pb-6 focus:outline-none"
                 >
-                    <div className="pointer-events-none flex flex-col items-center gap-6">
-                        <ImportFileImage />
-                        <div className="text-center">
-                            {file ? (
-                                <>
-                                    <p className="font-medium text-primary-600">{file.name}</p>
-                                    <p className="text-sm text-gray-500">
-                                        {(file.size / (1024 * 1024)).toFixed(2)} MB
-                                    </p>
-                                </>
-                            ) : (
-                                <div className="flex flex-col gap-2">
-                                    <p className="text-neutral-600">{t('dropzoneHint')}</p>
-                                    <p className="text-xs text-neutral-500">{t('dropzoneFormats')}</p>
-                                </div>
-                            )}
-                        </div>
-                    </div>
+                    <DropHint
+                        hint={t('dropzoneFormats')}
+                        file={
+                            file && {
+                                name: file.name,
+                                size: `${(file.size / (1024 * 1024)).toFixed(2)} MB`,
+                            }
+                        }
+                    >
+                        {t('dropzoneHint')}
+                    </DropHint>
                 </FileUploadComponent>
 
                 {isUploading && (
                     <div className="space-y-3 duration-300 animate-in fade-in slide-in-from-bottom-2">
                         <Progress
                             value={uploadProgress}
-                            className="h-2 bg-neutral-200 [&>div]:bg-gradient-to-r [&>div]:from-primary-500 [&>div]:to-primary-600"
+                            className="h-2 bg-neutral-200 [&>div]:bg-primary-500"
                         />
                         <div className="text-sm text-neutral-600">
                             {uploadStage || t('processingHint')}
@@ -316,7 +309,7 @@ export const AddDocDialog = ({
               ${
                   !file || isUploading
                       ? 'cursor-not-allowed opacity-50'
-                      : 'shadow-lg hover:scale-105 hover:shadow-xl active:scale-95'
+                      : 'shadow-lg hover:shadow-md'
               }
             `}
                     >

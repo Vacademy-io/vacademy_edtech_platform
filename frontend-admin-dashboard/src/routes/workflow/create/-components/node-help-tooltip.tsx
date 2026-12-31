@@ -39,7 +39,7 @@ export function NodeHelpTooltip({ nodeType }: Props) {
             <div className="invisible group-hover:visible absolute start-6 top-0 z-50 w-64 bg-white border rounded-lg shadow-lg p-3 text-xs">
                 <div className="font-medium mb-1">{nodeType.replace(/_/g, ' ')}</div>
                 <p className="text-muted-foreground mb-2">{help.description}</p>
-                <div className="bg-blue-50 rounded p-1.5 mb-2 text-blue-700">
+                <div className="bg-info-50 rounded p-1.5 mb-2 text-info-700">
                     <span className="font-medium">{t('exampleLabel')}</span>
                     {help.example}
                 </div>

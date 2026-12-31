@@ -1,8 +1,11 @@
 import { Trans, useTranslation } from 'react-i18next';
-import { Lock } from '@phosphor-icons/react';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { PageHeader } from '@/components/design-system/page-header';
 
 interface Props {
+    /** The page's own name, as in the menu. */
+    pageTitle: string;
     title: string;
     settingsLabel: string;
 }
@@ -13,24 +16,22 @@ interface Props {
  * a direct URL hit (deep link, browser refresh, bookmark) cannot expose a
  * feature the institute hasn't opted into.
  */
-export function FeatureDisabledNotice({ title, settingsLabel }: Props) {
+export function FeatureDisabledNotice({ pageTitle, title, settingsLabel }: Props) {
     const { t } = useTranslation('counsellorsFeatureDisabledNotice');
     return (
         <LayoutContainer>
-            <div className="mx-auto flex max-w-md flex-col items-center justify-center gap-3 p-12 text-center">
-                <div className="flex size-14 items-center justify-center rounded-full bg-neutral-100">
-                    <Lock size={24} className="text-neutral-500" />
-                </div>
-                <h2 className="text-h3 font-medium text-neutral-900">{title}</h2>
-                <p className="text-subtitle text-neutral-500">
+            <PageHeader title={pageTitle} />
+            <EmptyState
+                title={title}
+                description={
                     <Trans
                         t={t}
                         i18nKey="disabledMessage"
                         values={{ settingsLabel }}
                         components={{ bold: <span className="font-medium" /> }}
                     />
-                </p>
-            </div>
+                }
+            />
         </LayoutContainer>
     );
 }

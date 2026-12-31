@@ -8,6 +8,7 @@ import { getDisplaySettingsFromCache } from '@/services/display-settings';
 import { ADMIN_DISPLAY_SETTINGS_KEY } from '@/types/display-settings';
 import { MyDropdown } from '../../dropdown';
 import { PrivateMediaLink } from '@/components/common/private-media/PrivateMedia';
+import { formatDate } from '@/lib/formatters';
 
 // Custom-field ids the institute marked sortable for the Students list
 // (Settings → Display Settings → "List Filters & Sorting — Custom Fields").
@@ -51,7 +52,7 @@ export const formatCustomFieldValue = (value: string, fieldType?: string): strin
             return value === 'true' ? 'Yes' : 'No';
         case 'date':
             try {
-                return new Date(value).toLocaleDateString();
+                return formatDate(value);
             } catch {
                 return value;
             }

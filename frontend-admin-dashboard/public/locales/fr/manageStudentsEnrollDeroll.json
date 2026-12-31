@@ -1,6 +1,6 @@
 {
     "hero": {
-        "eyebrow": "ADHÉSION ACTIVE",
+        "eyebrow": "Adhésion active",
         "noActiveMembership": "Aucune adhésion active",
         "statusExpiry": "{{status}} · Expire le {{date}}",
         "statusNeverExpires": "{{status}} · N'expire jamais",

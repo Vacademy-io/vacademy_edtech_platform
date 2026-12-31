@@ -172,7 +172,7 @@ export function coverText(
 }
 
 const SELECT_CLASS =
-    'w-full rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-sm shadow-sm';
+    'w-full rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-sm';
 
 /** A small caption above a control, so every field in the grid reads the same way. */
 function Field({

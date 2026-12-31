@@ -1,9 +1,9 @@
 {
     "header": {
-        "title": "Vista previa de clase de VSmart"
+        "title": "Plan de clase"
     },
     "labels": {
-        "lectureTitle": "📘 Título de la clase: {{title}}",
+        "lectureTitle": "Título de la clase: {{title}}",
         "level": "Nivel:",
         "modeOfTeaching": "Modalidad de enseñanza:",
         "lectureLanguage": "Idioma de la clase:",

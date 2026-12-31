@@ -11,7 +11,7 @@
     "actions": {
         "restoreDefaults": "Restore Defaults",
         "saving": "Saving…",
-        "saveChanges": "Save Changes"
+        "saveChanges": "Save changes"
     },
     "formAppearance": {
         "title": "Form Appearance",

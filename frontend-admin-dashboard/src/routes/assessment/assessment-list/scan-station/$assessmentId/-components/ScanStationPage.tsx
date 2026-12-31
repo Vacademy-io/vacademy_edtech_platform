@@ -44,6 +44,8 @@ import { StartedBatchPanel } from './StartedBatchPanel';
 import { LiveCheckBoard } from './LiveCheckBoard';
 import { readHandsFree, saveHandsFree, type HandsFreeSettings } from '../-lib/hands-free';
 import { useHandsFreeRun } from '../-hooks/useHandsFreeRun';
+import { PageTitle } from '@/components/design-system/page-header';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const POLL_MS = 4000;
 const USE_FOLDERS_KEY = 'scanStation.useFolders';
@@ -188,9 +190,8 @@ const EmptyState = ({
     body?: string;
     children?: React.ReactNode;
 }) => (
-    <div className="mx-auto flex max-w-xl flex-col items-center gap-3 p-8 text-center">
-        <Scan size={40} className="text-neutral-400" />
-        <h1 className="text-h3 font-semibold text-neutral-800">{title}</h1>
+    <div className="mx-auto flex max-w-xl flex-col items-center gap-4 p-8 text-center">
+        <PageTitle>{title}</PageTitle>
         {body && <p className="text-body text-neutral-600">{body}</p>}
         {children}
     </div>
@@ -226,15 +227,14 @@ const StartScreen = ({
 
     return (
         <div className="flex flex-col gap-4">
-            <section className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4">
-                <h2 className="text-subtitle font-semibold text-neutral-800">{t('steps.title')}</h2>
+            <SectionCard title={t('steps.title')} bodyClassName="flex flex-col gap-3">
                 <ol className="grid grid-cols-1 gap-3 md:grid-cols-3">
                     {steps.map((step, i) => (
                         <li
                             key={step}
                             className="flex gap-3 rounded-md border border-neutral-100 bg-neutral-50 p-3"
                         >
-                            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-100 text-body font-semibold text-primary-600">
+                            <span className="w-5 shrink-0 text-body font-medium tabular-nums text-neutral-500">
                                 {i + 1}
                             </span>
                             <span className="flex flex-col gap-1">
@@ -262,7 +262,7 @@ const StartScreen = ({
                         {create.isPending ? t('sessions.creating') : t('sessions.new')}
                     </MyButton>
                 </div>
-            </section>
+            </SectionCard>
             <ScanSessionsPanel
                 assessmentId={assessmentId}
                 instituteId={instituteId}
@@ -483,9 +483,7 @@ const SessionView = ({
 
             {session.loads.length > 0 && (
                 <section className="flex flex-col gap-3">
-                    <h2 className="text-subtitle font-semibold text-neutral-800">
-                        {t('loads.title')}
-                    </h2>
+                    <h2 className="text-title text-neutral-900">{t('loads.title')}</h2>
                     {session.loads.map((load) => (
                         <LoadSummaryCard
                             key={load.load_no}

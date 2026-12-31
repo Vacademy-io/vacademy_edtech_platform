@@ -1,11 +1,11 @@
 import { UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FormField, FormItem, FormControl } from '@/components/ui/form';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { ArrowsClockwise } from '@phosphor-icons/react';
 import { InviteLinkFormValues } from '../GenerateInviteLinkSchema';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface AutopaySettingsCardProps {
     form: UseFormReturn<InviteLinkFormValues>;
@@ -31,14 +31,10 @@ const AutopaySettingsCard = ({ form }: AutopaySettingsCardProps) => {
     }
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-2xl font-bold">
-                    <ArrowsClockwise size={22} />
-                    {t('title')}
-                </CardTitle>
-            </CardHeader>
-            <CardContent>
+        <SectionCard
+            title={<><ArrowsClockwise size={22} />
+                {t('title')}</>}
+        >
                 <FormField
                     control={form.control}
                     name="autopaySettings.enabled"
@@ -284,8 +280,7 @@ const AutopaySettingsCard = ({ form }: AutopaySettingsCardProps) => {
                         </div>
                     </div>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };
 

@@ -5,7 +5,7 @@
         "busyLabel": "Copying…"
     },
     "toast": {
-        "copiedSuccess": "Slide copied successfully!",
+        "copiedSuccess": "Slide copied",
         "copiedToLocations_one": "Slide copied to {{count}} location",
         "copiedToLocations_other": "Slide copied to {{count}} locations",
         "copyFailed": "Failed to copy slide",

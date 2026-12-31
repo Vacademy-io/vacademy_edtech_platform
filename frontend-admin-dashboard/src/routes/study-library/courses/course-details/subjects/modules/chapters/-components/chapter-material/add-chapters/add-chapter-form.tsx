@@ -24,7 +24,7 @@ import { levelsWithPackageDetails } from '@/schemas/student/student-list/institu
 import { ImageCropperDialog } from '@/components/design-system/image-cropper-dialog';
 import { useFileUpload } from '@/hooks/use-file-upload';
 import { getUserId, isUserAdmin } from '@/utils/userDetails';
-import { Upload, X } from 'lucide-react';
+import { Upload, X } from '@phosphor-icons/react';
 import { getDisplaySettingsWithFallback } from '@/services/display-settings';
 import {
     CONTENT_DESCRIPTION_MAX_LENGTH,
@@ -37,6 +37,7 @@ import { MyRadioButton } from '@/components/design-system/radio';
 import { useContentScope, wasContentScopeRefusal } from '@/services/content-scope';
 import { editChapterBatchIds } from './utils/edit-chapter-batch-ids';
 import { keepLectureBatchIds, lectureBatchOptions } from '@/lib/content-scope';
+import { actionName } from '@/lib/action-names';
 
 const buildFormSchema = (t: TFunction) =>
     z.object({
@@ -664,8 +665,8 @@ export const AddChapterForm = ({
             >
                 {/* Loading indicator for complete data fetch */}
                 {isLoadingCompleteData && mode === 'edit' && (
-                    <div className="flex items-center gap-2 rounded-lg bg-blue-50 p-3 text-blue-700">
-                        <div className="size-4 animate-spin rounded-full border-2 border-blue-300 border-t-blue-700"></div>
+                    <div className="border border-neutral-200 flex items-center gap-2 rounded-lg bg-neutral-50 p-3 text-neutral-700">
+                        <div className="size-4 animate-spin rounded-full border-2 border-primary-100 border-t-primary-500"></div>
                         <span className="text-sm">
                             {t('studyLibraryAddChapterForm:loadingVisibilityData')}
                         </span>
@@ -723,7 +724,7 @@ export const AddChapterForm = ({
                                     maxLength={CONTENT_DESCRIPTION_MAX_LENGTH}
                                 />
                             </FormControl>
-                            <p className="text-caption text-neutral-400">
+                            <p className="text-caption text-neutral-500">
                                 {t('studyLibraryAddChapterForm:descriptionCharCount', {
                                     term: getTerminology(
                                         ContentTerms.Chapters,
@@ -766,7 +767,7 @@ export const AddChapterForm = ({
                                             alt={t('studyLibraryAddChapterForm:thumbnailPreviewAlt')}
                                             className="size-full object-cover"
                                         />
-                                        <button
+                                        <button title={actionName('remove')}
                                             type="button"
                                             onClick={handleRemoveThumbnail}
                                             className="absolute right-1 top-1 rounded-full bg-red-500 p-1 text-white transition-colors hover:bg-red-600"
@@ -945,7 +946,6 @@ export const AddChapterForm = ({
                                                     >
                                                         <div className="flex items-center gap-2">
                                                             <Checkbox
-                                                                className="bg-white"
                                                                 checked={allSelected}
                                                                 onCheckedChange={() => {
                                                                     handleSelectAllForCourse(

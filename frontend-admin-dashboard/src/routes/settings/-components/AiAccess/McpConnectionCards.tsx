@@ -3,7 +3,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Check, Copy, Plus, Trash, WarningCircle } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -15,6 +14,8 @@ import {
     revokeMcpConnection,
 } from '../../-services/mcp-server-service';
 import type { McpConnectionInfo } from '../../-constants/mcp-server';
+import { SectionCard } from '@/components/design-system/section-card';
+import { formatDateTime } from '@/lib/formatters';
 
 /**
  * The MCP server's own parts of Settings → AI access: the on/off switch, who may
@@ -40,31 +41,25 @@ interface McpEnableCardProps {
 export function McpEnableCard({ enabled, onToggle, disabled }: McpEnableCardProps) {
     const { t } = useTranslation('settingsMcpServer');
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('enable.title')}</CardTitle>
-                <CardDescription>{t('enable.description')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <div className="flex items-start gap-3">
-                    <Switch
-                        id="mcp-enabled"
-                        checked={enabled}
-                        disabled={disabled}
-                        onCheckedChange={onToggle}
-                    />
-                    <div>
-                        <Label
-                            htmlFor="mcp-enabled"
-                            className="cursor-pointer text-body font-medium text-neutral-800"
-                        >
-                            {t('enable.label')}
-                        </Label>
-                        <p className="mt-0.5 text-caption text-neutral-600">{t('enable.hint')}</p>
-                    </div>
+        <SectionCard title={t('enable.title')} description={t('enable.description')}>
+            <div className="flex items-start justify-between gap-4">
+                <div>
+                    <Label
+                        htmlFor="mcp-enabled"
+                        className="cursor-pointer text-body font-medium text-neutral-800"
+                    >
+                        {t('enable.label')}
+                    </Label>
+                    <p className="mt-0.5 text-caption text-neutral-600">{t('enable.hint')}</p>
                 </div>
-            </CardContent>
-        </Card>
+                <Switch
+                    id="mcp-enabled"
+                    checked={enabled}
+                    disabled={disabled}
+                    onCheckedChange={onToggle}
+                />
+            </div>
+        </SectionCard>
     );
 }
 
@@ -91,57 +86,55 @@ export function McpRolesCard({
     const allowed = roleNames.filter((role) => allowedRoles.includes(role));
     const addable = roleNames.filter((role) => !allowedRoles.includes(role));
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('roles.title')}</CardTitle>
-                <CardDescription>{t('roles.description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-                {allowed.length === 0 ? (
-                    <p className="text-body text-neutral-500">{t('roles.empty')}</p>
-                ) : (
-                    <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200">
-                        {allowed.map((role) => (
-                            <li
-                                key={role}
-                                className="flex items-center justify-between gap-3 px-3 py-2"
+        <SectionCard
+            title={t('roles.title')}
+            description={t('roles.description')}
+            bodyClassName="space-y-3"
+        >
+            {allowed.length === 0 ? (
+                <p className="text-body text-neutral-500">{t('roles.empty')}</p>
+            ) : (
+                <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200">
+                    {allowed.map((role) => (
+                        <li
+                            key={role}
+                            className="flex items-center justify-between gap-3 px-3 py-2"
+                        >
+                            <span className="min-w-0 truncate text-body text-neutral-800">
+                                {formatRoleName(role)}
+                            </span>
+                            <MyButton
+                                buttonType="text"
+                                scale="small"
+                                className="shrink-0 !text-danger-600"
+                                disable={disabled}
+                                onClick={() => onToggleRole(role, false)}
                             >
-                                <span className="min-w-0 truncate text-body text-neutral-800">
-                                    {formatRoleName(role)}
+                                <span className="flex items-center gap-1">
+                                    <Trash size={14} />
+                                    {t('roles.remove')}
                                 </span>
-                                <MyButton
-                                    buttonType="text"
-                                    scale="small"
-                                    className="shrink-0 !text-danger-600"
-                                    disable={disabled}
-                                    onClick={() => onToggleRole(role, false)}
-                                >
-                                    <span className="flex items-center gap-1">
-                                        <Trash size={14} />
-                                        {t('roles.remove')}
-                                    </span>
-                                </MyButton>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-                {addable.length > 0 && (
-                    <div className="max-w-sm">
-                        <MyDropdown
-                            key={`add-role-${allowed.length}`}
-                            dropdownList={addable.map((role) => ({
-                                label: formatRoleName(role),
-                                value: role,
-                            }))}
-                            placeholder={t('roles.addPlaceholder')}
-                            disable={disabled}
-                            handleChange={(role) => onToggleRole(role, true)}
-                        />
-                    </div>
-                )}
-                <p className="text-caption text-neutral-500">{t('roles.learnerNote')}</p>
-            </CardContent>
-        </Card>
+                            </MyButton>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {addable.length > 0 && (
+                <div className="max-w-sm">
+                    <MyDropdown
+                        key={`add-role-${allowed.length}`}
+                        dropdownList={addable.map((role) => ({
+                            label: formatRoleName(role),
+                            value: role,
+                        }))}
+                        placeholder={t('roles.addPlaceholder')}
+                        disable={disabled}
+                        handleChange={(role) => onToggleRole(role, true)}
+                    />
+                </div>
+            )}
+            <p className="text-caption text-neutral-500">{t('roles.learnerNote')}</p>
+        </SectionCard>
     );
 }
 
@@ -214,37 +207,67 @@ export function McpConnectCard({ info, infoLoading, infoError }: McpConnectCardP
     };
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('connect.title')}</CardTitle>
-                <CardDescription>{t('connect.description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-5">
-                {infoError ? (
-                    <p className="flex items-center gap-2 text-body text-danger-600">
-                        <WarningCircle size={18} />
-                        {t('errors.infoUnavailable')}
-                    </p>
-                ) : infoLoading ? (
-                    <div className="text-body text-neutral-500">{t('loading')}</div>
-                ) : (
-                    <>
+        <SectionCard
+            title={t('connect.title')}
+            description={t('connect.description')}
+            bodyClassName="space-y-5"
+        >
+            {infoError ? (
+                <p className="flex items-center gap-2 text-body text-danger-600">
+                    <WarningCircle size={18} />
+                    {t('errors.infoUnavailable')}
+                </p>
+            ) : infoLoading ? (
+                <div className="text-body text-neutral-500">{t('loading')}</div>
+            ) : (
+                <>
+                    <div className="space-y-1.5">
+                        <Label className="text-caption font-medium text-neutral-600">
+                            {t('connect.serverUrlLabel')}
+                        </Label>
+                        <div className="flex items-center gap-2">
+                            <div className="flex-1 truncate rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 font-mono text-body text-neutral-800">
+                                {info?.server_url}
+                            </div>
+                            <MyButton
+                                buttonType="secondary"
+                                scale="small"
+                                onClick={() =>
+                                    copyToClipboard('server-url', info?.server_url ?? '')
+                                }
+                            >
+                                {copiedKey === 'server-url' ? (
+                                    <span className="flex items-center gap-1">
+                                        <Check size={14} />
+                                        {t('connect.copied')}
+                                    </span>
+                                ) : (
+                                    <span className="flex items-center gap-1">
+                                        <Copy size={14} />
+                                        {t('connect.copy')}
+                                    </span>
+                                )}
+                            </MyButton>
+                        </div>
+                    </div>
+
+                    {primaryClient && (
                         <div className="space-y-1.5">
                             <Label className="text-caption font-medium text-neutral-600">
-                                {t('connect.serverUrlLabel')}
+                                {t('connect.clientIdLabel')}
                             </Label>
                             <div className="flex items-center gap-2">
-                                <div className="flex-1 truncate rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 font-mono text-body text-neutral-800">
-                                    {info?.server_url}
+                                <div className="flex-1 break-all rounded-md border border-neutral-200 bg-neutral-50 px-4 py-3 font-mono text-subtitle font-medium text-neutral-800">
+                                    {primaryClient.client_id}
                                 </div>
                                 <MyButton
                                     buttonType="secondary"
                                     scale="small"
                                     onClick={() =>
-                                        copyToClipboard('server-url', info?.server_url ?? '')
+                                        copyToClipboard('primary-client', primaryClient.client_id)
                                     }
                                 >
-                                    {copiedKey === 'server-url' ? (
+                                    {copiedKey === 'primary-client' ? (
                                         <span className="flex items-center gap-1">
                                             <Check size={14} />
                                             {t('connect.copied')}
@@ -257,191 +280,148 @@ export function McpConnectCard({ info, infoLoading, infoError }: McpConnectCardP
                                     )}
                                 </MyButton>
                             </div>
-                        </div>
-
-                        {primaryClient && (
-                            <div className="space-y-1.5">
-                                <Label className="text-caption font-medium text-neutral-600">
-                                    {t('connect.clientIdLabel')}
-                                </Label>
-                                <div className="flex items-center gap-2">
-                                    <div className="flex-1 break-all rounded-md border border-primary-200 bg-primary-50 px-4 py-3 font-mono text-subtitle font-medium text-neutral-800">
-                                        {primaryClient.client_id}
-                                    </div>
-                                    <MyButton
-                                        buttonType="secondary"
-                                        scale="small"
-                                        onClick={() =>
-                                            copyToClipboard(
-                                                'primary-client',
-                                                primaryClient.client_id
-                                            )
-                                        }
-                                    >
-                                        {copiedKey === 'primary-client' ? (
-                                            <span className="flex items-center gap-1">
-                                                <Check size={14} />
-                                                {t('connect.copied')}
-                                            </span>
-                                        ) : (
-                                            <span className="flex items-center gap-1">
-                                                <Copy size={14} />
-                                                {t('connect.copy')}
-                                            </span>
-                                        )}
-                                    </MyButton>
-                                </div>
-                                <p className="text-caption text-neutral-500">
-                                    {t('connect.clientIdHint')}
-                                </p>
-                            </div>
-                        )}
-
-                        <div className="space-y-1.5 rounded-lg bg-neutral-50 p-3">
-                            <p className="text-caption font-medium text-neutral-700">
-                                {t('connect.howToTitle')}
-                            </p>
-                            <p className="text-caption text-neutral-600">
-                                {t('connect.howToClaude')}
-                            </p>
-                            <p className="text-caption text-neutral-600">
-                                {t('connect.howToCursor')}
-                            </p>
-                            <p className="text-caption text-neutral-600">
-                                {t('connect.howToManual')}
+                            <p className="text-caption text-neutral-500">
+                                {t('connect.clientIdHint')}
                             </p>
                         </div>
+                    )}
 
-                        {(customClients.length > 0 || showClientForm) && (
-                            <div className="space-y-2 border-t border-neutral-200 pt-4">
-                                <p className="text-body font-medium text-neutral-800">
-                                    {t('clients.title')}
-                                </p>
-                                {customClients.map((client) => (
-                                    <div
-                                        key={client.client_id}
-                                        className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-3 sm:flex-row sm:items-center sm:justify-between"
-                                    >
-                                        <div className="min-w-0 space-y-1">
-                                            <p className="text-body font-medium text-neutral-800">
-                                                {client.client_name || client.client_id}
-                                            </p>
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-caption font-medium text-neutral-500">
-                                                    {t('connect.clientIdLabel')}
-                                                </span>
-                                                <span className="truncate font-mono text-body text-neutral-600">
-                                                    {client.client_id}
-                                                </span>
-                                                <MyButton
-                                                    buttonType="text"
-                                                    layoutVariant="icon"
-                                                    scale="small"
-                                                    aria-label={t('connect.copy')}
-                                                    onClick={() =>
-                                                        copyToClipboard(
-                                                            `client-${client.client_id}`,
-                                                            client.client_id
-                                                        )
-                                                    }
-                                                >
-                                                    {copiedKey === `client-${client.client_id}` ? (
-                                                        <Check size={14} />
-                                                    ) : (
-                                                        <Copy size={14} />
-                                                    )}
-                                                </MyButton>
-                                            </div>
+                    <div className="space-y-1.5 rounded-lg bg-neutral-50 p-3">
+                        <p className="text-caption font-medium text-neutral-700">
+                            {t('connect.howToTitle')}
+                        </p>
+                        <p className="text-caption text-neutral-600">{t('connect.howToClaude')}</p>
+                        <p className="text-caption text-neutral-600">{t('connect.howToCursor')}</p>
+                        <p className="text-caption text-neutral-600">{t('connect.howToManual')}</p>
+                    </div>
+
+                    {(customClients.length > 0 || showClientForm) && (
+                        <div className="space-y-2 border-t border-neutral-200 pt-4">
+                            <p className="text-body font-medium text-neutral-800">
+                                {t('clients.title')}
+                            </p>
+                            {customClients.map((client) => (
+                                <div
+                                    key={client.client_id}
+                                    className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-3 sm:flex-row sm:items-center sm:justify-between"
+                                >
+                                    <div className="min-w-0 space-y-1">
+                                        <p className="text-body font-medium text-neutral-800">
+                                            {client.client_name || client.client_id}
+                                        </p>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-caption font-medium text-neutral-500">
+                                                {t('connect.clientIdLabel')}
+                                            </span>
+                                            <span className="truncate font-mono text-body text-neutral-600">
+                                                {client.client_id}
+                                            </span>
+                                            <MyButton
+                                                buttonType="text"
+                                                layoutVariant="icon"
+                                                scale="small"
+                                                aria-label={t('connect.copy')}
+                                                onClick={() =>
+                                                    copyToClipboard(
+                                                        `client-${client.client_id}`,
+                                                        client.client_id
+                                                    )
+                                                }
+                                            >
+                                                {copiedKey === `client-${client.client_id}` ? (
+                                                    <Check size={14} />
+                                                ) : (
+                                                    <Copy size={14} />
+                                                )}
+                                            </MyButton>
                                         </div>
-                                        <MyButton
-                                            buttonType="text"
-                                            scale="small"
-                                            className="shrink-0 !text-danger-600"
-                                            onClick={() => removeClient(client.client_id)}
-                                        >
-                                            <span className="flex items-center gap-1">
-                                                <Trash size={14} />
-                                                {t('clients.remove')}
-                                            </span>
-                                        </MyButton>
                                     </div>
-                                ))}
-                            </div>
-                        )}
+                                    <MyButton
+                                        buttonType="text"
+                                        scale="small"
+                                        className="shrink-0 !text-danger-600"
+                                        onClick={() => removeClient(client.client_id)}
+                                    >
+                                        <span className="flex items-center gap-1">
+                                            <Trash size={14} />
+                                            {t('clients.remove')}
+                                        </span>
+                                    </MyButton>
+                                </div>
+                            ))}
+                        </div>
+                    )}
 
-                        {showClientForm ? (
-                            <div className="grid gap-3 rounded-lg border border-dashed border-neutral-300 p-3 sm:grid-cols-2">
-                                <div className="space-y-1.5">
-                                    <Label
-                                        htmlFor="mcp-new-client-name"
-                                        className="text-caption font-medium text-neutral-600"
-                                    >
-                                        {t('clients.nameLabel')}
-                                    </Label>
-                                    <Input
-                                        id="mcp-new-client-name"
-                                        value={newClientName}
-                                        placeholder={t('clients.namePlaceholder')}
-                                        onChange={(e) => setNewClientName(e.target.value)}
-                                    />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label
-                                        htmlFor="mcp-new-client-redirects"
-                                        className="text-caption font-medium text-neutral-600"
-                                    >
-                                        {t('clients.redirectLabel')}
-                                    </Label>
-                                    <Input
-                                        id="mcp-new-client-redirects"
-                                        value={newClientRedirects}
-                                        placeholder={t('clients.redirectPlaceholder')}
-                                        onChange={(e) => setNewClientRedirects(e.target.value)}
-                                    />
-                                    <p className="text-caption text-neutral-500">
-                                        {t('clients.redirectHint')}
-                                    </p>
-                                </div>
-                                <div className="flex justify-end gap-2 sm:col-span-2">
-                                    <MyButton
-                                        buttonType="secondary"
-                                        scale="small"
-                                        onClick={() => setShowClientForm(false)}
-                                    >
-                                        {t('clients.cancel')}
-                                    </MyButton>
-                                    <MyButton
-                                        buttonType="primary"
-                                        scale="small"
-                                        disable={
-                                            creatingClient ||
-                                            !newClientName.trim() ||
-                                            !newClientRedirects.trim()
-                                        }
-                                        onClick={handleCreateClient}
-                                    >
-                                        {creatingClient
-                                            ? t('clients.creating')
-                                            : t('clients.create')}
-                                    </MyButton>
-                                </div>
+                    {showClientForm ? (
+                        <div className="grid gap-3 rounded-lg border border-dashed border-neutral-300 p-3 sm:grid-cols-2">
+                            <div className="space-y-1.5">
+                                <Label
+                                    htmlFor="mcp-new-client-name"
+                                    className="text-caption text-neutral-600"
+                                >
+                                    {t('clients.nameLabel')}
+                                </Label>
+                                <Input
+                                    id="mcp-new-client-name"
+                                    value={newClientName}
+                                    placeholder={t('clients.namePlaceholder')}
+                                    onChange={(e) => setNewClientName(e.target.value)}
+                                />
                             </div>
-                        ) : (
-                            <MyButton
-                                buttonType="secondary"
-                                scale="small"
-                                onClick={() => setShowClientForm(true)}
-                            >
-                                <span className="flex items-center gap-1">
-                                    <Plus size={14} />
-                                    {t('clients.addCustom')}
-                                </span>
-                            </MyButton>
-                        )}
-                    </>
-                )}
-            </CardContent>
-        </Card>
+                            <div className="space-y-1.5">
+                                <Label
+                                    htmlFor="mcp-new-client-redirects"
+                                    className="text-caption text-neutral-600"
+                                >
+                                    {t('clients.redirectLabel')}
+                                </Label>
+                                <Input
+                                    id="mcp-new-client-redirects"
+                                    value={newClientRedirects}
+                                    placeholder={t('clients.redirectPlaceholder')}
+                                    onChange={(e) => setNewClientRedirects(e.target.value)}
+                                />
+                                <p className="text-caption text-neutral-500">
+                                    {t('clients.redirectHint')}
+                                </p>
+                            </div>
+                            <div className="flex justify-end gap-2 sm:col-span-2">
+                                <MyButton
+                                    buttonType="secondary"
+                                    scale="small"
+                                    onClick={() => setShowClientForm(false)}
+                                >
+                                    {t('clients.cancel')}
+                                </MyButton>
+                                <MyButton
+                                    buttonType="primary"
+                                    scale="small"
+                                    disable={
+                                        creatingClient ||
+                                        !newClientName.trim() ||
+                                        !newClientRedirects.trim()
+                                    }
+                                    onClick={handleCreateClient}
+                                >
+                                    {creatingClient ? t('clients.creating') : t('clients.create')}
+                                </MyButton>
+                            </div>
+                        </div>
+                    ) : (
+                        <MyButton
+                            buttonType="secondary"
+                            scale="small"
+                            onClick={() => setShowClientForm(true)}
+                        >
+                            <span className="flex items-center gap-1">
+                                <Plus size={14} />
+                                {t('clients.addCustom')}
+                            </span>
+                        </MyButton>
+                    )}
+                </>
+            )}
+        </SectionCard>
     );
 }
 
@@ -451,7 +431,7 @@ interface McpConnectionsCardProps {
 
 /** AI apps connected right now; revoking one takes effect on its next request. */
 export function McpConnectionsCard({ info }: McpConnectionsCardProps) {
-    const { t, i18n } = useTranslation('settingsMcpServer');
+    const { t } = useTranslation('settingsMcpServer');
     const queryClient = useQueryClient();
     const { mutate: revokeConnection } = useMutation({
         mutationFn: revokeMcpConnection,
@@ -464,46 +444,44 @@ export function McpConnectionsCard({ info }: McpConnectionsCardProps) {
     const connections = info?.connections ?? [];
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('connections.title')}</CardTitle>
-                <CardDescription>{t('connections.description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2">
-                {connections.length === 0 ? (
-                    <p className="text-body text-neutral-500">{t('connections.empty')}</p>
-                ) : (
-                    connections.map((conn) => (
-                        <div
-                            key={conn.pair_id}
-                            className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-3 sm:flex-row sm:items-center sm:justify-between"
-                        >
-                            <div className="min-w-0 space-y-0.5">
-                                <p className="truncate text-body font-medium text-neutral-800">
-                                    {conn.client_name || conn.client_id}
-                                </p>
-                                <p className="text-caption text-neutral-600">
-                                    {t('connections.connectedBy')} {conn.username || conn.user_id}
-                                </p>
-                                <p className="text-caption text-neutral-500">
-                                    {t('connections.lastUsed')}{' '}
-                                    {conn.last_used_at
-                                        ? new Date(conn.last_used_at).toLocaleString(i18n.language)
-                                        : t('connections.never')}
-                                </p>
-                            </div>
-                            <MyButton
-                                buttonType="text"
-                                scale="small"
-                                className="shrink-0 !text-danger-600"
-                                onClick={() => revokeConnection(conn.pair_id)}
-                            >
-                                {t('connections.revoke')}
-                            </MyButton>
+        <SectionCard
+            title={t('connections.title')}
+            description={t('connections.description')}
+            bodyClassName="space-y-2"
+        >
+            {connections.length === 0 ? (
+                <p className="text-body text-neutral-500">{t('connections.empty')}</p>
+            ) : (
+                connections.map((conn) => (
+                    <div
+                        key={conn.pair_id}
+                        className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-3 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                        <div className="min-w-0 space-y-0.5">
+                            <p className="truncate text-body font-medium text-neutral-800">
+                                {conn.client_name || conn.client_id}
+                            </p>
+                            <p className="text-caption text-neutral-600">
+                                {t('connections.connectedBy')} {conn.username || conn.user_id}
+                            </p>
+                            <p className="text-caption text-neutral-500">
+                                {t('connections.lastUsed')}{' '}
+                                {conn.last_used_at
+                                    ? formatDateTime(conn.last_used_at)
+                                    : t('connections.never')}
+                            </p>
                         </div>
-                    ))
-                )}
-            </CardContent>
-        </Card>
+                        <MyButton
+                            buttonType="text"
+                            scale="small"
+                            className="shrink-0 !text-danger-600"
+                            onClick={() => revokeConnection(conn.pair_id)}
+                        >
+                            {t('connections.revoke')}
+                        </MyButton>
+                    </div>
+                ))
+            )}
+        </SectionCard>
     );
 }

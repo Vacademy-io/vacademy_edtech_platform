@@ -1113,7 +1113,7 @@
     "leadsReceivedWithLast_one": "{{count}} lead received · last {{date}}",
     "leadsReceivedWithLast_other": "{{count}} leads received · last {{date}}",
     "sending": "Sending…",
-    "testLeadDelivered": "✓ Test lead delivered",
+    "testLeadDelivered": "Test lead delivered",
     "failedRetry": "Failed — retry?",
     "sendTestLead": "Send test lead"
   },
@@ -1562,14 +1562,14 @@
     "linkedTo": "Opens {{link}}",
     "removeLink": "Remove link"
   },
-    "autoScroll": {
-        "label": "Auto-scroll",
-        "seconds": "seconds per card",
-        "hint": "Moves one card at a time and pauses while the visitor hovers, taps or tabs into the row.",
-        "loop": "Endless loop",
-        "loopOnHint": "The row keeps going round: after the last card comes the first again.",
-        "loopOffHint": "At the last card the row scrolls back to the first."
-    },
+  "autoScroll": {
+    "label": "Auto-scroll",
+    "seconds": "seconds per card",
+    "hint": "Moves one card at a time and pauses while the visitor hovers, taps or tabs into the row.",
+    "loop": "Endless loop",
+    "loopOnHint": "The row keeps going round: after the last card comes the first again.",
+    "loopOffHint": "At the last card the row scrolls back to the first."
+  },
   "jobOpenings": {
     "hint": "A card per job; each job opens as its own page under this page (for example /careers/teacher) with an Apply button to your form. Untitled or switched-off jobs are hidden.",
     "template": "Template",

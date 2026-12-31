@@ -229,7 +229,7 @@ export const CustomFieldRenderer = ({
                             {value ? (
                                 format(new Date(value), 'PPP')
                             ) : (
-                                <span className="text-neutral-400">Pick a date</span>
+                                <span className="text-neutral-500">Pick a date</span>
                             )}
                         </button>
                     </PopoverTrigger>
@@ -269,7 +269,7 @@ export const CustomFieldRenderer = ({
             return (
                 <div className="flex flex-col gap-2">
                     {heading && (
-                        <h3 className="text-base font-semibold text-neutral-800">{heading}</h3>
+                        <h3 className="text-title text-neutral-900">{heading}</h3>
                     )}
                     {description && (
                         <div className="max-h-72 overflow-y-auto whitespace-pre-line rounded-md border border-neutral-200 bg-neutral-50 p-4 text-sm text-neutral-700">
@@ -277,7 +277,7 @@ export const CustomFieldRenderer = ({
                         </div>
                     )}
                     <div className="flex items-center gap-2">
-                        <Checkbox
+                        <Checkbox aria-label="*"
                             checked={value === 'true'}
                             onCheckedChange={(checked) =>
                                 handleChange(checked === true ? 'true' : 'false')
@@ -286,7 +286,7 @@ export const CustomFieldRenderer = ({
                         />
                         <Label className="text-sm">
                             {name}
-                            {required && <span className="text-danger-600"> *</span>}
+                            {required && <span className="ms-0.5 text-danger-600">*</span>}
                         </Label>
                     </div>
                 </div>

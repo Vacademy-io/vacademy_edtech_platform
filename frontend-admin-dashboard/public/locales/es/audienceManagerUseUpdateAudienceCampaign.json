@@ -1,6 +1,6 @@
 {
     "success": {
-        "updateCampaign": "Actualizado correctamente"
+        "updateCampaign": "Lista de clientes potenciales actualizada"
     },
     "errors": {
         "updateCampaign": "No se pudo actualizar la campaña"

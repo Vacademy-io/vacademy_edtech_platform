@@ -36,7 +36,7 @@
     "toasts": {
         "pdfTemplateNotReady": "PDF template not ready. Please try again.",
         "generatingPdf": "Generating PDF...",
-        "pdfDownloaded": "PDF downloaded!",
+        "pdfDownloaded": "PDF downloaded",
         "pdfGenerationFailed": "Failed to generate PDF. Please try again.",
         "popupBlocked": "Pop-up blocked. Please allow pop-ups to print.",
         "submitFailed": "Failed to submit application. Please try again."

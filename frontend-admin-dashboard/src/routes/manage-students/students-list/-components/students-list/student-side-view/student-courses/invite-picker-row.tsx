@@ -15,6 +15,8 @@ import type {
 import { CpoEnrollmentConfigPanel } from '@/routes/manage-students/students-list/-components/enroll-bulk/components/CpoEnrollmentConfigPanel';
 import { useResolvedInviteDetails } from '@/routes/manage-students/students-list/-hooks/useResolvedInviteDetails';
 import { formatPlanPrice } from '@/utils/finance-utils';
+import { Check } from '@phosphor-icons/react';
+import { formatDate } from '@/lib/formatters';
 
 // ── Per-PS config state (exposed to parent) ──
 export interface PackageSessionConfig {
@@ -45,7 +47,7 @@ interface InvitePickerRowProps {
 
 /** A collapsible card that lets the admin optionally pick an invite for one package session. */
 export const InvitePickerRow = ({ config, onChange }: InvitePickerRowProps) => {
-    const { t, i18n } = useTranslation('manageStudentsInvitePickerRow');
+    const { t } = useTranslation('manageStudentsInvitePickerRow');
     const instituteId = getInstituteId() || '';
     const [expanded, setExpanded] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
@@ -188,7 +190,7 @@ export const InvitePickerRow = ({ config, onChange }: InvitePickerRowProps) => {
     }, [searchQuery, expanded]);
 
     return (
-        <div className="rounded-xl border border-neutral-200 bg-white transition-shadow hover:shadow-sm">
+        <div className="rounded-xl border border-neutral-200 bg-white">
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3">
                 <div className="min-w-0 flex-1">
@@ -197,16 +199,16 @@ export const InvitePickerRow = ({ config, onChange }: InvitePickerRowProps) => {
                     </p>
                     <div className="mt-1 flex items-center gap-2">
                         {config.isAutoMode ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-2xs font-medium text-blue-700">
-                                🔄 {t('badge.auto')}
+                            <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
+                                {t('badge.auto')}
                             </span>
                         ) : (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-purple-50 px-2.5 py-0.5 text-2xs font-medium text-purple-700">
-                                ✦ {config.selectedInvite?.name || t('badge.selectedFallback')}
+                            <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
+                                {config.selectedInvite?.name || t('badge.selectedFallback')}
                             </span>
                         )}
                         {config.resolvedPaymentOption && !config.isAutoMode && (
-                            <span className="text-2xs text-neutral-400">
+                            <span className="text-2xs text-neutral-500">
                                 · {config.resolvedPaymentOption.name}
                                 {config.resolvedPaymentPlan
                                     ? ` → ₹${formatPlanPrice(config.resolvedPaymentPlan.actual_price)}`
@@ -233,11 +235,10 @@ export const InvitePickerRow = ({ config, onChange }: InvitePickerRowProps) => {
                         onClick={resetToAuto}
                         className={`mb-2 flex w-full items-center gap-2 rounded-lg border p-2.5 text-left text-xs transition-all ${
                             config.isAutoMode
-                                ? 'border-blue-300 bg-blue-50/60'
-                                : 'border-neutral-200 hover:border-blue-200'
+                                ? 'border-primary-300 bg-primary-50'
+                                : 'border-neutral-200 hover:border-primary-300'
                         }`}
                     >
-                        <span className="text-base">🔄</span>
                         <div>
                             <p className="font-medium text-neutral-800">{t('autoOption.title')}</p>
                             <p className="text-2xs text-neutral-500">
@@ -249,7 +250,7 @@ export const InvitePickerRow = ({ config, onChange }: InvitePickerRowProps) => {
                     {/* Divider */}
                     <div className="my-2 flex items-center gap-2">
                         <div className="h-px flex-1 bg-neutral-200" />
-                        <span className="text-2xs font-medium uppercase text-neutral-400">
+                        <span className="text-caption font-medium text-neutral-500">
                             {t('divider')}
                         </span>
                         <div className="h-px flex-1 bg-neutral-200" />
@@ -270,7 +271,7 @@ export const InvitePickerRow = ({ config, onChange }: InvitePickerRowProps) => {
                             <DashboardLoader />
                         </div>
                     ) : invites.length === 0 ? (
-                        <p className="py-3 text-center text-xs text-neutral-400">
+                        <p className="py-3 text-center text-xs text-neutral-500">
                             {t('list.empty')}
                         </p>
                     ) : (
@@ -281,10 +282,10 @@ export const InvitePickerRow = ({ config, onChange }: InvitePickerRowProps) => {
                                     config.selectedInvite?.id === inv.id;
                                 const dateRange = [
                                     inv.start_date
-                                        ? new Date(inv.start_date).toLocaleDateString()
+                                        ? formatDate(inv.start_date)
                                         : null,
                                     inv.end_date
-                                        ? new Date(inv.end_date).toLocaleDateString()
+                                        ? formatDate(inv.end_date)
                                         : null,
                                 ]
                                     .filter(Boolean)
@@ -297,8 +298,8 @@ export const InvitePickerRow = ({ config, onChange }: InvitePickerRowProps) => {
                                         onClick={() => selectSpecificInvite(inv)}
                                         className={`flex w-full items-center gap-2 rounded-lg border p-2.5 text-left text-xs transition-all ${
                                             isSelected
-                                                ? 'border-purple-300 bg-purple-50/60'
-                                                : 'border-neutral-200 hover:border-purple-200 hover:bg-purple-50/20'
+                                                ? 'border-primary-300 bg-primary-50'
+                                                : 'border-neutral-200 hover:border-primary-300 hover:bg-primary-50'
                                         } ${isLoadingDetail ? 'cursor-wait opacity-50' : ''}`}
                                     >
                                         <div className="min-w-0 flex-1">
@@ -308,20 +309,20 @@ export const InvitePickerRow = ({ config, onChange }: InvitePickerRowProps) => {
                                                 </p>
                                                 {inv.tag && (
                                                     <span
-                                                        className={`shrink-0 rounded px-1.5 py-0.5 text-2xs font-bold ${
+                                                        className={`shrink-0 rounded-full px-2 py-0.5 text-caption font-medium ${
                                                             inv.tag === 'DEFAULT'
-                                                                ? 'bg-amber-100 text-amber-700'
-                                                                : 'bg-slate-100 text-slate-600'
+                                                                ? 'bg-warning-50 text-warning-700'
+                                                                : 'bg-neutral-100 text-neutral-700'
                                                         }`}
                                                     >
                                                         {inv.tag}
                                                     </span>
                                                 )}
                                                 <span
-                                                    className={`shrink-0 rounded-full px-1.5 py-0.5 text-2xs font-medium ${
+                                                    className={`shrink-0 rounded-full px-2 py-0.5 text-caption font-medium ${
                                                         inv.status === 'ACTIVE'
-                                                            ? 'bg-green-100 text-green-700'
-                                                            : 'bg-neutral-100 text-neutral-500'
+                                                            ? 'bg-success-50 text-success-700'
+                                                            : 'bg-neutral-100 text-neutral-700'
                                                     }`}
                                                 >
                                                     {inv.status}
@@ -331,7 +332,7 @@ export const InvitePickerRow = ({ config, onChange }: InvitePickerRowProps) => {
                                                 <span>{t('codeLabel', { code: inv.invite_code })}</span>
                                                 {dateRange && <span>· {dateRange}</span>}
                                                 {inv.package_session_ids?.length > 1 && (
-                                                    <span className="text-indigo-500">
+                                                    <span className="text-primary-600">
                                                         ·{' '}
                                                         {t('list.bundled', {
                                                             count: inv.package_session_ids.length,
@@ -341,7 +342,7 @@ export const InvitePickerRow = ({ config, onChange }: InvitePickerRowProps) => {
                                             </div>
                                         </div>
                                         {isSelected && (
-                                            <span className="shrink-0 text-purple-600">✓</span>
+                                            <Check size={16} className="shrink-0 text-neutral-900" aria-hidden />
                                         )}
                                     </button>
                                 );
@@ -358,7 +359,7 @@ export const InvitePickerRow = ({ config, onChange }: InvitePickerRowProps) => {
                     <div className="mb-2 grid grid-cols-1 gap-x-4 gap-y-2 text-2xs sm:grid-cols-2">
                         {/* Invite info */}
                         <div>
-                            <span className="text-2xs font-semibold uppercase tracking-wide text-neutral-400">
+                            <span className="text-caption font-medium text-neutral-500">
                                 {t('summary.invite.label')}
                             </span>
                             <div className="mt-0.5 flex flex-wrap items-center gap-1">
@@ -367,10 +368,10 @@ export const InvitePickerRow = ({ config, onChange }: InvitePickerRowProps) => {
                                 </span>
                                 {config.selectedInvite.tag && (
                                     <span
-                                        className={`rounded px-1.5 py-0.5 text-2xs font-bold ${
+                                        className={`rounded-full px-2 py-0.5 text-caption font-medium ${
                                             config.selectedInvite.tag === 'DEFAULT'
-                                                ? 'bg-amber-100 text-amber-700'
-                                                : 'bg-slate-100 text-slate-600'
+                                                ? 'bg-warning-50 text-warning-700'
+                                                : 'bg-neutral-100 text-neutral-700'
                                         }`}
                                     >
                                         {config.selectedInvite.tag}
@@ -381,10 +382,10 @@ export const InvitePickerRow = ({ config, onChange }: InvitePickerRowProps) => {
                                 {t('codeLabel', { code: config.selectedInvite.invite_code })}
                                 {config.selectedInvite.status && (
                                     <span
-                                        className={`ms-1 inline-block rounded-full px-1.5 py-0.5 text-2xs font-medium ${
+                                        className={`ms-1 inline-block rounded-full px-2 py-0.5 text-caption font-medium ${
                                             config.selectedInvite.status === 'ACTIVE'
-                                                ? 'bg-green-100 text-green-700'
-                                                : 'bg-neutral-100 text-neutral-500'
+                                                ? 'bg-success-50 text-success-700'
+                                                : 'bg-neutral-100 text-neutral-700'
                                         }`}
                                     >
                                         {config.selectedInvite.status}
@@ -392,15 +393,15 @@ export const InvitePickerRow = ({ config, onChange }: InvitePickerRowProps) => {
                                 )}
                             </p>
                             {config.selectedInvite.is_bundled && (
-                                <p className="mt-0.5 text-2xs text-indigo-500">
-                                    📦 {t('summary.invite.bundled')}
+                                <p className="mt-0.5 text-2xs text-primary-600">
+                                    {t('summary.invite.bundled')}
                                 </p>
                             )}
                         </div>
 
                         {/* Payment option info */}
                         <div>
-                            <span className="text-2xs font-semibold uppercase tracking-wide text-neutral-400">
+                            <span className="text-caption font-medium text-neutral-500">
                                 {t('summary.paymentOption.label')}
                             </span>
                             {config.resolvedPaymentOption ? (
@@ -410,25 +411,25 @@ export const InvitePickerRow = ({ config, onChange }: InvitePickerRowProps) => {
                                     </p>
                                     <div className="mt-0.5 flex flex-wrap items-center gap-1">
                                         <span
-                                            className={`rounded-full px-1.5 py-0.5 text-2xs font-bold ${
+                                            className={`rounded-full px-2 py-0.5 text-caption font-medium ${
                                                 config.resolvedPaymentOption.type === 'FREE'
-                                                    ? 'bg-emerald-100 text-emerald-700'
+                                                    ? 'bg-success-50 text-success-700'
                                                     : config.resolvedPaymentOption.type === 'CPO'
-                                                      ? 'bg-amber-100 text-amber-800'
-                                                      : 'bg-orange-100 text-orange-700'
+                                                      ? 'bg-warning-50 text-warning-700'
+                                                      : 'bg-warning-50 text-warning-700'
                                             }`}
                                         >
                                             {config.resolvedPaymentOption.type}
                                         </span>
                                         {config.resolvedPaymentOption.require_approval && (
-                                            <span className="rounded-full bg-yellow-100 px-1.5 py-0.5 text-2xs font-medium text-yellow-700">
+                                            <span className="rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                                                 {t('summary.paymentOption.approvalRequired')}
                                             </span>
                                         )}
                                     </div>
                                 </>
                             ) : (
-                                <p className="mt-0.5 text-2xs text-neutral-400">
+                                <p className="mt-0.5 text-2xs text-neutral-500">
                                     {t('summary.paymentOption.none')}
                                 </p>
                             )}
@@ -438,7 +439,7 @@ export const InvitePickerRow = ({ config, onChange }: InvitePickerRowProps) => {
                     {/* Plan details row */}
                     <div className="grid grid-cols-1 gap-x-4 gap-y-2 text-2xs sm:grid-cols-2">
                         <div>
-                            <span className="text-2xs font-semibold uppercase tracking-wide text-neutral-400">
+                            <span className="text-caption font-medium text-neutral-500">
                                 {t('summary.plan.label')}
                             </span>
                             {config.resolvedPaymentPlan ? (
@@ -477,7 +478,7 @@ export const InvitePickerRow = ({ config, onChange }: InvitePickerRowProps) => {
                         </div>
 
                         <div>
-                            <span className="text-2xs font-semibold uppercase tracking-wide text-neutral-400">
+                            <span className="text-caption font-medium text-neutral-500">
                                 {t('summary.access.label')}
                             </span>
                             <p className="mt-0.5 text-neutral-700">
@@ -490,11 +491,11 @@ export const InvitePickerRow = ({ config, onChange }: InvitePickerRowProps) => {
                             {config.selectedInvite.start_date && (
                                 <p className="mt-0.5 text-2xs text-neutral-500">
                                     {t('summary.access.from', {
-                                        date: new Date(config.selectedInvite.start_date).toLocaleDateString(i18n.language),
+                                        date: formatDate(config.selectedInvite.start_date),
                                     })}
                                     {config.selectedInvite.end_date &&
                                         ` ${t('summary.access.to', {
-                                            date: new Date(config.selectedInvite.end_date).toLocaleDateString(i18n.language),
+                                            date: formatDate(config.selectedInvite.end_date),
                                         })}`}
                                 </p>
                             )}

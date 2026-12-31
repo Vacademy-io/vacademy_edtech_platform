@@ -378,14 +378,7 @@ export function ItemEditor({
                     </p>
                 )}
 
-                <div className="flex items-start gap-3">
-                    <Switch
-                        id={requiredId}
-                        checked={Boolean(requiredField.value)}
-                        onCheckedChange={requiredField.onChange}
-                        aria-describedby={requiredHintId}
-                        className="mt-0.5"
-                    />
+                <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0 space-y-0.5">
                         <Label
                             htmlFor={requiredId}
@@ -397,6 +390,13 @@ export function ItemEditor({
                             {t('items.requiredHint')}
                         </p>
                     </div>
+                    <Switch
+                        id={requiredId}
+                        checked={Boolean(requiredField.value)}
+                        onCheckedChange={requiredField.onChange}
+                        aria-describedby={requiredHintId}
+                        className="mt-0.5"
+                    />
                 </div>
             </fieldset>
         </div>

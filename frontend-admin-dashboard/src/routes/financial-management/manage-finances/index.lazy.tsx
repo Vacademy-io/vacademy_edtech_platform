@@ -6,7 +6,7 @@ import { FeeControlsEntry } from '@/components/fee-controls/FeeControlsEntry';
 import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet';
 import { useQuery } from '@tanstack/react-query';
-import { HandCoins, Percent, Wallet } from '@phosphor-icons/react';
+import { HandCoins, Percent } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyDropdown } from '@/components/design-system/dropdown';
 import { instituteTerms } from '@/components/shared/crm-enhance/institute-terms';
@@ -15,6 +15,7 @@ import { ManageFinancesFilters } from './-components/ManageFinancesFilters';
 import { ManageFinancesTable } from './-components/ManageFinancesTable';
 import { fetchManageFinancesLogs, getManageFinancesQueryKey } from '@/services/manage-finances';
 import { FeeSearchFilterDTO } from '@/types/manage-finances';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/financial-management/manage-finances/')({
     component: () => (
@@ -41,7 +42,7 @@ function ManageFinancesLayoutPage() {
     });
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('pageTitle')}</h1>);
+        setNavHeading(t('pageTitle'));
     }, [setNavHeading, t]);
 
     // Build session dropdown list
@@ -100,25 +101,9 @@ function ManageFinancesLayoutPage() {
                 />
             </Helmet>
 
-            <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 p-6 duration-300 animate-in fade-in">
+            <div className="flex w-full flex-col gap-4 duration-300 animate-in fade-in">
                 {/* Page header: title + session + quick actions */}
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="flex items-start gap-3">
-                        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                            <Wallet size={20} weight="duotone" />
-                        </span>
-                        <div>
-                            <h2 className="text-h3 font-semibold text-neutral-900">
-                                {t('pageTitle')}
-                            </h2>
-                            <p className="mt-0.5 text-body text-neutral-500">
-                                {t('redesign.subtitle', { learner: terms.learner.toLowerCase() })}
-                            </p>
-                        </div>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        {/* Day close, refunds, approvals: only the ones the institute turned on. */}
-                        <FeeControlsEntry />
+                <PageHeader title={t('pageTitle')} description={t('redesign.subtitle', { learner: terms.learner.toLowerCase() })} actions={<><FeeControlsEntry />
                         <div className="flex items-center gap-2">
                             <span className="text-body font-medium text-neutral-500">
                                 {t('sessionLabel')}
@@ -132,18 +117,16 @@ function ManageFinancesLayoutPage() {
                         </div>
                         <Link to="/financial-management/adjustment-approvals">
                             <MyButton buttonType="secondary" scale="medium">
-                                <Percent className="mr-1 size-4" />
+                                <Percent className="size-4" />
                                 {t('redesign.adjustments')}
                             </MyButton>
                         </Link>
                         <Link to="/financial-management/pay-installments">
                             <MyButton buttonType="primary" scale="medium">
-                                <HandCoins className="mr-1 size-4" />
+                                <HandCoins className="size-4" />
                                 {t('redesign.collectPayment')}
                             </MyButton>
-                        </Link>
-                    </div>
-                </div>
+                        </Link></>} />
 
                 {/* Filters */}
                 <ManageFinancesFilters

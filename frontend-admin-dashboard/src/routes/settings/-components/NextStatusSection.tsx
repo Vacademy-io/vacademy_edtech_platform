@@ -71,10 +71,7 @@ export const NextStatusSection = ({
     return (
         <section className="space-y-4" aria-labelledby="journey-next-title">
             <div>
-                <h3
-                    id="journey-next-title"
-                    className="text-subtitle font-semibold text-neutral-800"
-                >
+                <h3 id="journey-next-title" className="text-title text-neutral-900">
                     {t('next.title')}
                 </h3>
                 <p className="text-caption text-neutral-500">{t('next.hint')}</p>

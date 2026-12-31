@@ -69,6 +69,7 @@ export function OnboardingTaskDialog({
                     {task!.checklist.map((item) => (
                         <li key={item.key} className="flex items-center gap-3 p-2">
                             <Checkbox
+                                aria-label={item.label}
                                 id={`task-${item.key}`}
                                 checked={done.includes(item.key)}
                                 disabled={!open}

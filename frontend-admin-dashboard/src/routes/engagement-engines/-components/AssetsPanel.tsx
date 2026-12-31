@@ -10,7 +10,6 @@ import {
     UploadSimple,
     VideoCamera,
     Warning,
-    FolderOpen,
     Plus,
 } from '@phosphor-icons/react';
 import type { Icon } from '@phosphor-icons/react';
@@ -24,7 +23,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { getInstituteId } from '@/constants/helper';
 import { getChatUser } from '@/services/chat/getChatUser';
 import { getPublicUrl, UploadFileInS3 } from '@/services/upload_file';
-import { IconTile } from './engine-ui';
+import { KindIcon } from './engine-ui';
 import { ConfirmDialog } from './ConfirmDialog';
 import { useAssets, useAssetsMutations } from '../-hooks/assets';
 import {
@@ -39,6 +38,7 @@ import {
     type AssetDraftItem,
     type AssetMediaType,
 } from '../-types/assets';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
 
 const MEDIA_ICON: Record<AssetMediaType, Icon> = {
     document: FileText,
@@ -46,14 +46,6 @@ const MEDIA_ICON: Record<AssetMediaType, Icon> = {
     video: VideoCamera,
     audio: MusicNotes,
     link: LinkSimple,
-};
-
-const MEDIA_TINT: Record<AssetMediaType, string> = {
-    document: 'bg-info-50 text-info-600',
-    image: 'bg-success-50 text-success-600',
-    video: 'bg-warning-50 text-warning-600',
-    audio: 'bg-primary-50 text-primary-500',
-    link: 'bg-neutral-100 text-neutral-600',
 };
 
 const ACCEPT_ATTR =
@@ -186,27 +178,11 @@ export function AssetsPanel({ engineId, items, onItemsChange }: AssetsPanelProps
                     <Skeleton className="h-16 w-full" />
                 </div>
             ) : live && query.isError ? (
-                <div className="flex flex-col items-start gap-2 rounded-lg border border-danger-200 bg-danger-50 p-3">
-                    <p className="text-body text-danger-700">{t('loadFailed')}</p>
-                    <MyButton
-                        type="button"
-                        buttonType="secondary"
-                        scale="small"
-                        onClick={() => query.refetch()}
-                    >
-                        {t('actions.retry')}
-                    </MyButton>
-                </div>
+                <ErrorState title={t('loadFailed')} onRetry={() => query.refetch()} />
             ) : list.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-300 p-6 text-center">
-                    <IconTile icon={FolderOpen} tint="bg-neutral-100 text-neutral-600" />
-                    <p className="text-subtitle font-semibold text-neutral-800">
-                        {t('empty.title')}
-                    </p>
-                    <p className="max-w-lg text-body text-neutral-500">{t('empty.text')}</p>
-                </div>
+                <EmptyState compact title={t('empty.title')} description={t('empty.text')} />
             ) : (
-                <ul className="flex flex-col gap-2">
+                <ul className="flex flex-col divide-y divide-neutral-100 rounded-lg border border-neutral-200">
                     {list.map((item) => (
                         <AssetsRow
                             key={item.key}
@@ -256,12 +232,8 @@ function AssetsRow({
 }) {
     const meta = [item.filename, formatBytes(item.sizeBytes)].filter(Boolean).join(' · ');
     return (
-        <li className="flex items-start gap-3 rounded-lg border border-neutral-200 bg-white p-3">
-            <IconTile
-                icon={MEDIA_ICON[item.mediaType]}
-                size="sm"
-                tint={MEDIA_TINT[item.mediaType]}
-            />
+        <li className="flex items-start gap-3 px-4 py-3">
+            <KindIcon icon={MEDIA_ICON[item.mediaType]} />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <p className="truncate text-body font-semibold text-neutral-800">{item.title}</p>
                 {meta && <p className="truncate text-caption text-neutral-500">{meta}</p>}

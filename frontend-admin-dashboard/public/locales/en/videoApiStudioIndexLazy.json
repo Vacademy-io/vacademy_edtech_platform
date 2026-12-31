@@ -1,8 +1,8 @@
 {
     "header": {
-        "title": "AI Content API Studio",
-        "subtitle": "Manage your API keys and access video generation APIs",
-        "consoleButton": "Content AI Console"
+        "title": "Video API",
+        "subtitle": "Make videos from your own software. Create a key here and use it in your code.",
+        "consoleButton": "Open the video studio"
     },
     "tabs": {
         "keys": "API Keys",
@@ -10,31 +10,31 @@
     },
     "keysTab": {
         "empty": {
-            "title": "No API Keys Found",
-            "description": "Create your first API key to start using the Vacademy AI Video Generation API. Your key will allow you to generate AI-powered videos programmatically.",
-            "createButton": "Create Your First Key"
+            "title": "No API keys yet",
+            "description": "Create a key to make videos from your own code.",
+            "createButton": "Create a key"
         },
         "list": {
-            "title": "Your API Keys",
+            "title": "Your API keys",
             "activeKeys_one": "{{count}} active key",
             "activeKeys_other": "{{count}} active keys",
-            "createButton": "Create New Key"
+            "createButton": "Create a key"
         },
         "securityTip": {
             "title": "Security Tip",
-            "description": "Keep your API keys secure and never expose them in client-side code. Use environment variables or secrets management for production applications."
+            "description": "Keep a key secret: anyone who has it can spend your credits. Never put it in a web page."
         }
     },
     "docsTab": {
         "cardTitle": "Vacademy AI Content Generation API",
-        "cardDescription": "Generate high-quality AI videos from text prompts programmatically"
+        "cardDescription": "How to turn a text into a video, step by step."
     },
     "toasts": {
         "fetchKeysFailed": "Failed to fetch API keys",
         "instituteIdMissing": "Institute ID not found",
-        "generateSuccess": "API key generated successfully",
+        "generateSuccess": "API key generated",
         "generateFailed": "Failed to generate API key",
-        "revokeSuccess": "API key revoked successfully",
+        "revokeSuccess": "API key revoked",
         "revokeFailed": "Failed to revoke API key"
     }
 }

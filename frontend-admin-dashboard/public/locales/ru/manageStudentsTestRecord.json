@@ -15,7 +15,7 @@
         }
     },
     "hero": {
-        "eyebrow": "РЕЗУЛЬТАТЫ ТЕСТОВ",
+        "eyebrow": "Результаты тестов",
         "avgScore": "Средний балл: {{score}}",
         "noAttempts": "Попыток пока нет",
         "testsRecorded_one": "Записан {{count}} тест",

@@ -113,7 +113,7 @@ export const ChangeEndDateDialog = ({
                 </DialogHeader>
 
                 <div className="space-y-4 py-1">
-                    <div className="flex items-start gap-2 rounded-md bg-info-50 p-3 text-xs text-info-700 ring-1 ring-info-200">
+                    <div className="flex items-start gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-700">
                         <Info className="mt-0.5 size-4 shrink-0" />
                         <span>
                             {t('endDate.explainer', {
@@ -137,7 +137,8 @@ export const ChangeEndDateDialog = ({
 
                     <div className="space-y-1">
                         <Label htmlFor="ced-remarks">
-                            {t('endDate.remarks')} <span className="text-danger-600">*</span>
+                            {t('endDate.remarks')}
+                            <span className="ms-0.5 text-danger-600">*</span>
                         </Label>
                         <Textarea
                             id="ced-remarks"
@@ -152,7 +153,7 @@ export const ChangeEndDateDialog = ({
 
                     {userPlanId && (
                         <div className="space-y-2 border-t border-neutral-100 pt-3">
-                            <h4 className="text-xs font-semibold uppercase text-neutral-500">
+                            <h4 className="text-caption font-medium text-neutral-500">
                                 {t('remarks.history')}
                             </h4>
                             <PlanRemarksPanel
@@ -164,7 +165,7 @@ export const ChangeEndDateDialog = ({
                     )}
                 </div>
 
-                <DialogFooter className="gap-2">
+                <DialogFooter>
                     <MyButton
                         type="button"
                         buttonType="secondary"

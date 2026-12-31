@@ -10,7 +10,7 @@
         "featureEnabled": "Intégration YouTube activée",
         "featureDisabled": "Intégration YouTube désactivée",
         "toggleFailed": "Échec de la mise à jour de l'interrupteur",
-        "oauthStartFailed": "Échec du démarrage de l'authentification YouTube — consultez la console.",
+        "oauthStartFailed": "La connexion à YouTube n’a pas pu s’ouvrir. Réessayez.",
         "disconnected": "YouTube déconnecté",
         "disconnectFailed": "Échec de la déconnexion",
         "defaultsSaved": "Paramètres de publication enregistrés",

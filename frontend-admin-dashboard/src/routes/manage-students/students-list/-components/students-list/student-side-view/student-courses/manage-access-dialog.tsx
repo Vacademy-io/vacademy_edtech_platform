@@ -187,7 +187,7 @@ export const ManageAccessDialog = ({
 
             <div className="flex max-h-56 flex-col gap-2 overflow-y-auto pr-1">
                 {courses.length === 0 ? (
-                    <p className="py-4 text-center text-sm text-neutral-400">
+                    <p className="py-4 text-center text-sm text-neutral-500">
                         {t('config.noEnrollments')}
                     </p>
                 ) : (
@@ -201,7 +201,7 @@ export const ManageAccessDialog = ({
                                 key={c.id}
                                 className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-all ${
                                     checked
-                                        ? 'border-primary-300 bg-primary-50/40'
+                                        ? 'border-primary-300 bg-primary-50'
                                         : 'border-neutral-200 hover:border-neutral-300'
                                 }`}
                             >
@@ -258,7 +258,7 @@ export const ManageAccessDialog = ({
                     <div className="ml-6 mt-1 flex flex-col gap-1">
                         <label
                             htmlFor="access-days"
-                            className="text-2xs font-medium text-neutral-600"
+                            className="text-caption font-medium text-neutral-600"
                         >
                             {mode === 'extend'
                                 ? t('config.daysToAdd')
@@ -282,7 +282,7 @@ export const ManageAccessDialog = ({
                     <div className="ml-6 mt-1 flex flex-col gap-1">
                         <label
                             htmlFor="access-expiry"
-                            className="text-2xs font-medium text-neutral-600"
+                            className="text-caption font-medium text-neutral-600"
                         >
                             {t('config.newExpiryDate')}
                         </label>
@@ -298,7 +298,7 @@ export const ManageAccessDialog = ({
             </div>
 
             <div className="flex flex-col gap-1">
-                <label htmlFor="access-reason" className="text-xs font-medium text-neutral-600">
+                <label htmlFor="access-reason" className="text-caption font-medium text-neutral-600">
                     {t('config.reasonLabel')}
                 </label>
                 <Textarea
@@ -331,12 +331,12 @@ export const ManageAccessDialog = ({
                                     t('resultList.enrollmentFallback')}
                             </p>
                             <span
-                                className={`shrink-0 rounded-full px-2 py-0.5 text-2xs font-medium ${
+                                className={`shrink-0 rounded-full px-2 py-0.5 text-caption font-medium ${
                                     r.status === 'UPDATED'
-                                        ? 'bg-success-50 text-success-600'
+                                        ? 'bg-success-50 text-success-700'
                                         : r.status === 'SKIPPED'
-                                          ? 'bg-neutral-100 text-neutral-500'
-                                          : 'bg-danger-50 text-danger-600'
+                                          ? 'bg-neutral-100 text-neutral-700'
+                                          : 'bg-danger-50 text-danger-700'
                                 }`}
                             >
                                 {r.status}
@@ -392,13 +392,13 @@ export const ManageAccessDialog = ({
     const renderHistory = () => {
         if (isHistoryLoading) {
             return (
-                <p className="py-6 text-center text-sm text-neutral-400">{t('history.loading')}</p>
+                <p className="py-6 text-center text-sm text-neutral-500">{t('history.loading')}</p>
             );
         }
         const entries = history?.content ?? [];
         if (entries.length === 0) {
             return (
-                <p className="py-6 text-center text-sm text-neutral-400">{t('history.empty')}</p>
+                <p className="py-6 text-center text-sm text-neutral-500">{t('history.empty')}</p>
             );
         }
         return (
@@ -415,7 +415,7 @@ export const ManageAccessDialog = ({
                                         entry.package_session_id ||
                                         t('resultList.enrollmentFallback')}
                                 </p>
-                                <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-2xs font-medium text-neutral-600">
+                                <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                     {entry.action}
                                 </span>
                             </div>

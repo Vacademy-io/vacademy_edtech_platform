@@ -59,7 +59,7 @@ export const ChapterCard = ({ chapter, onDelete }: ChapterCardProps) => {
 
     return (
         <div onClick={handleCardClick} className="w-full cursor-pointer">
-            <div className="flex w-full flex-col justify-center gap-4 rounded-lg border border-neutral-300 bg-neutral-50 p-6 shadow-md">
+            <div className="flex w-full flex-col justify-center gap-4 rounded-lg border border-neutral-300 bg-neutral-50 p-6">
                 <div className="flex items-center justify-between text-subtitle font-semibold">
                     <div className="flex items-center gap-2">
                         {chapter.chapter.chapter_name}

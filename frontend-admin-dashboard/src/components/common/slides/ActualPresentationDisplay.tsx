@@ -8,7 +8,9 @@ import { LiveSessionActionBar } from './components/LiveSessionActionBar';
 import { useSlideStore } from '@/stores/Slides/useSlideStore'; // For participants count, total slides (optional)
 import type { Slide as AppSlide } from './utils/types';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, ChevronRight, Maximize, Minimize, X, Tv2 } from 'lucide-react';
+import { CaretLeft, CaretRight, CornersOut, CornersIn, X } from '@phosphor-icons/react';
+import { cn } from '@/lib/utils';
+import { STAGE_BAR, STAGE_ICON_BUTTON, STAGE_TOP } from './components/stage';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance'; // For API calls
 import { toast } from 'sonner'; // For notifications
 import { ParticipantsSidePanel } from '../slides/components/ParticipantsSidePanel'; // Implied import for ParticipantsSidePanel component
@@ -28,6 +30,7 @@ import { isActiveParticipant } from './utils/liveSession';
 import { GameShowLiveView, type GameShowLiveViewHandle, type GameSyncFact } from './components/GameShowLiveView';
 import type { GameAnswerCount } from './game-show/types';
 import { classicRankingSeconds } from './game-show/gameShowModel';
+import { actionName } from '@/lib/action-names';
 
 // Define Participant interface (copied from ParticipantsSidePanel)
 interface Participant {
@@ -419,27 +422,15 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
 
     if (!currentSlideData) {
         return (
-            <div className="flex h-screen w-screen flex-col items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white relative overflow-hidden">
-                {/* Ambient background effects */}
-                <div className="absolute inset-0 bg-gradient-to-r from-blue-900/10 via-transparent to-purple-900/10 pointer-events-none" />
-                <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-500/5 rounded-full blur-3xl animate-pulse" />
-                <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-500/5 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }} />
+            <div className="flex h-screen w-screen flex-col items-center justify-center bg-neutral-900 text-white relative overflow-hidden">
 
                 <div className="relative z-10 text-center">
-                    <div className="mb-6 p-4 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 w-fit mx-auto">
-                        <Tv2 size={48} className="text-orange-400" />
-                    </div>
-                    <h2 className="text-2xl font-bold mb-2 bg-gradient-to-r from-white to-white/80 bg-clip-text text-transparent">
-                        No Slide Available
-                    </h2>
-                    <p className="text-white/60 mb-8 max-w-md">
+                    <h2 className="mb-2 text-h2 text-white">No Slide Available</h2>
+                    <p className="mb-8 max-w-md text-body text-white/70">
                         No slide to display or slide not found. Please check your presentation content.
                     </p>
-                    <Button
-                        onClick={() => onVoltExit()}
-                        className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 border border-red-400/30 text-white font-semibold backdrop-blur-sm transition-all duration-300 ease-out hover:scale-105 shadow-lg shadow-red-500/25 px-6 py-3 rounded-xl"
-                    >
-                        <X size={16} className="mr-2" />
+                    <Button variant="destructive" onClick={() => onVoltExit()}>
+                        <X size={16} />
                         Exit Session
                     </Button>
                 </div>
@@ -448,11 +439,7 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
     }
 
     return (
-        <div data-assistant-fab="avoid" ref={presentationContainerRef} className="flex h-screen w-screen flex-col bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 outline-none relative overflow-hidden">
-            {/* Ambient background effects */}
-            <div className="absolute inset-0 bg-gradient-to-r from-blue-900/10 via-transparent to-purple-900/10 pointer-events-none" />
-            <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500/5 rounded-full blur-3xl animate-pulse" />
-            <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-500/5 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }} />
+        <div data-assistant-fab="avoid" ref={presentationContainerRef} className="flex h-screen w-screen flex-col bg-neutral-900 outline-none relative overflow-hidden">
 
             <LiveSessionActionBar
                 inviteCode={liveSessionData?.invite_code || ''}
@@ -505,13 +492,13 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
 
             {/* Main content area for the slide */}
             {!isGameShow && (
-            <div className="flex-grow overflow-hidden relative transition-all duration-300 ease-in-out" style={{ paddingTop: '4rem' }}>
+            <div className="flex-grow overflow-hidden relative transition-all duration-300 ease-in-out" style={{ paddingTop: STAGE_TOP }}>
                 <div className="h-full w-full relative">
                     {/* Slide container with modern styling */}
                     <div className="absolute inset-4 md:inset-8 lg:inset-12 xl:inset-16 2xl:inset-20">
-                        <div className="h-full w-full bg-white/95 backdrop-blur-sm rounded-2xl lg:rounded-3xl shadow-2xl border border-white/20 overflow-hidden transition-all duration-500 ease-out transform hover:shadow-3xl">
-                            {/* Subtle border glow */}
-                            <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 via-transparent to-purple-500/10 rounded-2xl lg:rounded-3xl opacity-50" />
+                        <div className="h-full w-full overflow-hidden rounded-xl bg-white">
+                            
+                            
 
                             {/* Slide content */}
                             <div className="relative h-full w-full p-1">
@@ -548,51 +535,43 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
             {/* Modern Bottom Navigation Controls */}
             {!isGameShow && (
             <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-[1002] transition-all duration-300 ease-in-out">
-                <div className="flex items-center gap-3 bg-black/20 backdrop-blur-xl border border-white/10 rounded-2xl px-4 py-3 shadow-2xl">
-                    {/* Previous button */}
-                <Button
-                    onClick={goToPreviousSlide}
-                    disabled={currentSlideIndex === 0}
-                    variant="ghost"
-                    size="icon"
-                        className="h-12 w-12 rounded-xl bg-white/10 hover:bg-white/20 disabled:bg-white/5 border border-white/10 text-white hover:text-white disabled:text-white/30 transition-all duration-200 ease-out hover:scale-105 disabled:scale-100 disabled:cursor-not-allowed shadow-lg"
-                 >
-                        <ChevronLeft size={24} className="transition-transform duration-200 group-hover:-translate-x-0.5" />
-                </Button>
+                <div className={cn(STAGE_BAR, 'flex items-center gap-1 px-2 py-1.5')}>
+                    <Button
+                        title={actionName('previous')}
+                        onClick={goToPreviousSlide}
+                        disabled={currentSlideIndex === 0}
+                        variant="ghost"
+                        size="icon"
+                        className={STAGE_ICON_BUTTON}
+                    >
+                        <CaretLeft size={20} />
+                    </Button>
 
-                    {/* Slide counter with modern styling */}
-                    <div className="px-6 py-2 bg-white/10 backdrop-blur-sm rounded-xl border border-white/10">
-                        <span className="text-white font-medium text-sm lg:text-base tracking-wide">
-                            <span className="font-mono text-blue-300">{currentSlideIndex + 1}</span>
-                            <span className="text-white/60 mx-2">/</span>
-                            <span className="font-mono text-white/80">{slides.length}</span>
-                        </span>
-                    </div>
+                    <p className="min-w-16 text-center text-body tabular-nums text-white/70">
+                        <span className="font-semibold text-white">{currentSlideIndex + 1}</span> /{' '}
+                        {slides.length}
+                    </p>
 
-                    {/* Fullscreen toggle */}
-                <Button
-                    onClick={toggleFullscreen}
-                    variant="ghost"
-                    size="icon"
-                        className="h-12 w-12 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-white hover:text-white transition-all duration-200 ease-out hover:scale-105 shadow-lg"
-                    title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
-                >
-                        {isFullscreen ?
-                            <Minimize size={20} className="transition-transform duration-200" /> :
-                            <Maximize size={20} className="transition-transform duration-200" />
-                        }
-                </Button>
+                    <Button
+                        onClick={toggleFullscreen}
+                        variant="ghost"
+                        size="icon"
+                        className={STAGE_ICON_BUTTON}
+                        title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+                    >
+                        {isFullscreen ? <CornersIn size={20} /> : <CornersOut size={20} />}
+                    </Button>
 
-                    {/* Next button */}
-                <Button
-                    onClick={goToNextSlide}
-                    disabled={currentSlideIndex === slides.length - 1}
-                    variant="ghost"
-                    size="icon"
-                        className="h-12 w-12 rounded-xl bg-white/10 hover:bg-white/20 disabled:bg-white/5 border border-white/10 text-white hover:text-white disabled:text-white/30 transition-all duration-200 ease-out hover:scale-105 disabled:scale-100 disabled:cursor-not-allowed shadow-lg"
-                >
-                        <ChevronRight size={24} className="transition-transform duration-200 group-hover:translate-x-0.5" />
-                </Button>
+                    <Button
+                        title={actionName('next')}
+                        onClick={goToNextSlide}
+                        disabled={currentSlideIndex === slides.length - 1}
+                        variant="ghost"
+                        size="icon"
+                        className={STAGE_ICON_BUTTON}
+                    >
+                        <CaretRight size={20} />
+                    </Button>
                 </div>
             </div>
             )}
@@ -608,7 +587,7 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
             {liveSessionData?.session_id && (
                 <div className={`fixed inset-0 z-[1004] transition-all duration-300 ease-in-out ${isParticipantsPanelOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}>
                     {/* Backdrop */}
-                    <div className={`absolute inset-0 bg-black/20 backdrop-blur-sm transition-opacity duration-300 ${isParticipantsPanelOpen ? 'opacity-100' : 'opacity-0'}`} />
+                    <div className={`absolute inset-0 bg-black/20 transition-opacity duration-300 ${isParticipantsPanelOpen ? 'opacity-100' : 'opacity-0'}`} />
 
                 <ParticipantsSidePanel
                     sessionId={liveSessionData.session_id}
@@ -616,7 +595,7 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
                         onClose={() => onToggleParticipantsPanel && onToggleParticipantsPanel()}
                         participants={participantsList}
                         sseStatus={sseStatus}
-                        topOffset="4rem" // Height of the enhanced LiveSessionActionBar
+                        topOffset={STAGE_TOP}
                 />
                 </div>
             )}
@@ -625,7 +604,7 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
             {isWhiteboardOpen && liveSessionData?.session_id && (
                 <div className={`fixed inset-0 z-[1005] transition-all duration-300 ease-in-out ${isWhiteboardOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}>
                     {/* Backdrop */}
-                    <div className={`absolute inset-0 bg-black/30 backdrop-blur-sm transition-opacity duration-300 ${isWhiteboardOpen ? 'opacity-100' : 'opacity-0'}`} />
+                    <div className={`absolute inset-0 bg-black/30 transition-opacity duration-300 ${isWhiteboardOpen ? 'opacity-100' : 'opacity-0'}`} />
 
                 <SessionExcalidrawOverlay
                     sessionId={liveSessionData.session_id}
@@ -638,13 +617,13 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
             {/* Enhanced Recommendations Side Panel */}
             <div className={`fixed inset-0 z-[1007] transition-all duration-300 ease-in-out ${isRecommendationsPanelOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}>
                 {/* Backdrop */}
-                <div className={`absolute inset-0 bg-black/20 backdrop-blur-sm transition-opacity duration-300 ${isRecommendationsPanelOpen ? 'opacity-100' : 'opacity-0'}`} />
+                <div className={`absolute inset-0 bg-black/20 transition-opacity duration-300 ${isRecommendationsPanelOpen ? 'opacity-100' : 'opacity-0'}`} />
 
                 <RecommendationsSidePanel
                     isOpen={isRecommendationsPanelOpen}
                     onClose={() => setIsRecommendationsPanelOpen(false)}
                     onAddSlide={onAddQuickQuestion}
-                    topOffset="4rem" // Height of the LiveSessionActionBar
+                    topOffset={STAGE_TOP}
                 />
             </div>
         </div>

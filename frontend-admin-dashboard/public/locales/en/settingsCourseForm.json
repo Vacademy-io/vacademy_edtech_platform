@@ -2,9 +2,9 @@
     "actions": {
         "resetAll": "Reset All",
         "saving": "Saving...",
-        "saveChanges": "Save Changes"
+        "saveChanges": "Save changes"
     },
-    "unsavedChanges": "You have unsaved changes. Don't forget to save your updates.",
+    "unsavedChanges": "Unsaved changes",
     "courseInformation": {
         "heading": "Course Information Requirements",
         "descriptionRequired": "Description Required",

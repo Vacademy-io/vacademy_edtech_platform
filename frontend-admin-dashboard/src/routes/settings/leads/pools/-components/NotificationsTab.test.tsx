@@ -26,7 +26,7 @@ const show = (notifications?: PoolNotificationSettings) =>
             />
         </QueryClientProvider>
     );
-const save = () => screen.getByRole('button', { name: 'Save Changes' }) as HTMLButtonElement;
+const save = () => screen.getByRole('button', { name: 'Save changes' }) as HTMLButtonElement;
 
 describe('NotificationsTab', () => {
     beforeEach(() => {

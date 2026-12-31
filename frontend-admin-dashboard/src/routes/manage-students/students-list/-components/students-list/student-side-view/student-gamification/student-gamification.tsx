@@ -1,19 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { addDays, format, parseISO, startOfWeek } from 'date-fns';
-import {
-    CalendarDots,
-    ChartLineUp,
-    Coins,
-    Crown,
-    Fire,
-    LockKey,
-    Medal,
-    Ranking,
-    Sparkle,
-    Star,
-    Trophy,
-} from '@phosphor-icons/react';
+import { CalendarDots, Fire, LockKey, Medal } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { HorizontalBars, PeriodChart } from '@/components/common/report-visuals/charts';
 import { REPORT_COLORS, minutesLabel, useBrandColor } from '@/components/common/report-visuals/palette';
@@ -35,6 +23,7 @@ import {
 } from '@/services/student-gamification';
 import { ALL_BATCHES, BatchPicker } from '../BatchPicker';
 import { ProfileEmpty, ProfileError, ProfileSectionCard, ProfileSkeleton } from '../profile-ui';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
 
 /**
  * The learner's level, points, streak, active days, badges and where they stand on the
@@ -51,26 +40,6 @@ const niceDate = (iso?: string | null) => {
     return Number.isNaN(d.getTime()) ? '' : format(d, 'd MMM yyyy');
 };
 
-const Tile = ({
-    value,
-    label,
-    icon: Icon,
-    tone = 'text-neutral-800',
-}: {
-    value: string | number;
-    label: string;
-    icon: typeof Star;
-    tone?: string;
-}) => (
-    <div className="flex flex-col gap-1 rounded-lg bg-neutral-50 px-2.5 py-2">
-        <span className={cn('text-lg font-bold leading-none', tone)}>{value}</span>
-        <span className="flex items-center gap-1 text-2xs text-neutral-500">
-            <Icon className="size-3" weight="duotone" />
-            {label}
-        </span>
-    </div>
-);
-
 const LevelCard = ({
     summary,
     badges,
@@ -84,15 +53,15 @@ const LevelCard = ({
 }) => {
     const into = POINTS_PER_LEVEL - summary.pointsToNextLevel;
     return (
-        <ProfileSectionCard icon={Star} heading="Level and points">
+        <ProfileSectionCard heading="Level and points">
             <div className="flex flex-col gap-3">
                 <div className="flex items-center gap-3">
                     <span className="flex size-14 shrink-0 flex-col items-center justify-center rounded-full bg-primary-50 text-primary-600">
                         <span className="text-2xs font-medium leading-none">Level</span>
-                        <span className="text-xl font-bold leading-tight">{summary.level}</span>
+                        <span className="text-xl font-semibold leading-tight">{summary.level}</span>
                     </span>
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        <span className="text-lg font-bold text-neutral-800">
+                        <span className="text-lg font-semibold text-neutral-800">
                             {summary.totalPoints.toLocaleString()} points
                         </span>
                         <div className="h-2 w-full rounded-full bg-neutral-100">
@@ -106,19 +75,14 @@ const LevelCard = ({
                         </span>
                     </div>
                 </div>
-                <div className="grid grid-cols-3 gap-2">
-                    <Tile value={summary.todayPoints} label="Today" icon={Sparkle} />
-                    <Tile value={summary.weekPoints} label="This week" icon={ChartLineUp} />
-                    <Tile value={badges} label="Badges" icon={Medal} tone="text-warning-600" />
-                    <Tile value={rankLabel} label="Rank" icon={Ranking} tone="text-primary-600" />
-                    <Tile
-                        value={summary.currentStreak ?? '—'}
-                        label="Day streak"
-                        icon={Fire}
-                        tone="text-danger-600"
-                    />
-                    <Tile value={summary.longestStreak ?? '—'} label="Longest streak" icon={Crown} />
-                </div>
+                <StatStrip columns={3} compact className="grid-cols-3">
+                    <Stat value={summary.todayPoints} label="Today" />
+                    <Stat value={summary.weekPoints} label="This week" />
+                    <Stat value={badges} label="Badges" />
+                    <Stat value={rankLabel} label="Rank" />
+                    <Stat value={summary.currentStreak ?? '—'} label="Day streak" />
+                    <Stat value={summary.longestStreak ?? '—'} label="Longest streak" />
+                </StatStrip>
                 {!enabled && (
                     <p className="text-xs text-neutral-500">
                         Points and badges are switched off for this institute.
@@ -158,7 +122,7 @@ const StreakCard = ({
         return out;
     }, [activeDays, today]);
     return (
-        <ProfileSectionCard icon={Fire} heading="Streak and active days">
+        <ProfileSectionCard heading="Streak and active days">
             <div className="flex flex-col gap-3">
                 {summary.last7Days && (
                     <div className="grid grid-cols-7 gap-1">
@@ -184,7 +148,7 @@ const StreakCard = ({
                 )}
                 <div className="flex flex-col gap-1">
                     <span className="flex items-center gap-1 text-xs font-medium text-neutral-600">
-                        <CalendarDots className="size-3.5" weight="duotone" />
+                        <CalendarDots className="size-3.5" />
                         {activeDays.length} active day{activeDays.length === 1 ? '' : 's'} in six months
                     </span>
                     <div className="flex gap-[3px] overflow-x-auto pb-1">
@@ -224,7 +188,7 @@ const PointsCard = ({
 }) => {
     const max = Math.max(1, ...summary.breakdown.map((b) => b.points));
     return (
-        <ProfileSectionCard icon={Coins} heading="Points over time">
+        <ProfileSectionCard heading="Points over time">
             <div className="flex flex-col gap-3">
                 <PeriodChart
                     brand={brand}
@@ -270,7 +234,7 @@ const BadgeTile = ({ award }: { award: LearnerBadgeAward }) => (
                 <span className="text-xs text-neutral-500">{award.badgeDescription}</span>
             )}
             {award.reason && <span className="text-xs italic text-neutral-600">{award.reason}</span>}
-            <span className="text-2xs text-neutral-400">
+            <span className="text-2xs text-neutral-500">
                 {[awardSource(award) === 'AUTO' ? 'Earned' : 'Awarded by staff', niceDate(award.awardedAt)]
                     .filter(Boolean)
                     .join(' · ')}
@@ -306,13 +270,13 @@ const BadgesCard = ({
         return { current: Math.min(current, threshold), threshold };
     };
     return (
-        <ProfileSectionCard icon={Medal} heading={`Badges, ${awards.length} earned`}>
+        <ProfileSectionCard heading={`Badges, ${awards.length} earned`}>
             {loading ? (
                 <ProfileSkeleton blocks={2} />
             ) : (
                 <div className="flex flex-col gap-3">
                     {awards.length === 0 ? (
-                        <ProfileEmpty icon={Medal} title="No badges earned yet" />
+                        <ProfileEmpty title="No badges earned yet" />
                     ) : (
                         <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
                             {awards.map((a) => (
@@ -323,7 +287,7 @@ const BadgesCard = ({
                     {locked.length > 0 && (
                         <div className="flex flex-col gap-1.5">
                             <span className="flex items-center gap-1 text-xs font-medium text-neutral-600">
-                                <LockKey className="size-3.5" weight="duotone" />
+                                <LockKey className="size-3.5" />
                                 Still to earn
                             </span>
                             <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
@@ -384,7 +348,7 @@ const Pill = ({
         onClick={onClick}
         className={cn(
             'rounded-full px-2.5 py-1 text-xs font-medium',
-            active ? 'bg-primary-500 text-white' : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
+            active ? 'bg-primary-50 text-primary-700' : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
         )}
     >
         {children}
@@ -392,8 +356,8 @@ const Pill = ({
 );
 
 const PLACE_TONE: Record<number, string> = {
-    1: 'bg-warning-100 text-warning-700',
-    2: 'bg-neutral-200 text-neutral-700',
+    1: 'bg-warning-50 text-warning-700',
+    2: 'bg-neutral-100 text-neutral-700',
     3: 'bg-warning-50 text-warning-700',
 };
 
@@ -414,7 +378,7 @@ const LeaderRow = ({
     >
         <span
             className={cn(
-                'flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold',
+                'flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
                 PLACE_TONE[entry.rank ?? 0] ?? 'bg-neutral-100 text-neutral-600'
             )}
         >
@@ -467,7 +431,7 @@ const LeaderboardCard = ({
         onRank(rankLabel);
     }, [rankLabel, onRank]);
     return (
-        <ProfileSectionCard icon={Trophy} heading="Leaderboard">
+        <ProfileSectionCard heading="Leaderboard">
             <div className="flex flex-col gap-2">
                 <BatchPicker
                     packageSessionIds={packageSessionIds}
@@ -501,7 +465,7 @@ const LeaderboardCard = ({
                 ) : isError ? (
                     <ProfileError title="Couldn't load the leaderboard" onRetry={() => refetch()} />
                 ) : entries.length === 0 ? (
-                    <ProfileEmpty icon={Trophy} title="Nobody on this leaderboard yet" />
+                    <ProfileEmpty title="Nobody on this leaderboard yet" />
                 ) : (
                     <>
                         <p className="text-sm font-semibold text-neutral-800">
@@ -537,9 +501,9 @@ const HistoryCard = ({
 }: {
     recent: { id: string; label: string; points: number; reason: string | null; awardedAt: string | null }[];
 }) => (
-    <ProfileSectionCard icon={Coins} heading="Points history">
+    <ProfileSectionCard heading="Points history">
         {recent.length === 0 ? (
-            <ProfileEmpty icon={Coins} title="No points earned yet" />
+            <ProfileEmpty title="No points earned yet" />
         ) : (
             <ul className="flex max-h-80 flex-col divide-y divide-neutral-100 overflow-y-auto">
                 {recent.map((a) => (

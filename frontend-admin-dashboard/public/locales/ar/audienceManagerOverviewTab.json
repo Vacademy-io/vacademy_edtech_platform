@@ -6,7 +6,7 @@
         },
         "conversionRate": {
             "label": "معدل التحويل",
-            "sub": "{{converted}} من أصل {{total}} تم تحويلهم"
+            "sub": "{{converted}} قبولات · {{total}} عملاء محتملون جدد"
         },
         "avgResponseTime": {
             "label": "متوسط وقت الاستجابة",
@@ -32,10 +32,11 @@
     },
     "trend": {
         "title": "الاتجاه اليومي",
-        "submittedLegend": "مُرسَل",
-        "convertedLegend": "محوَّل (من هؤلاء العملاء)",
+        "submittedLegend": "العملاء المحتملون الجدد",
+        "convertedLegend": "القبولات",
         "noData": "لا توجد بيانات",
-        "ariaLabel": "العملاء المحتملون المُرسَلون والمحوَّلون يوميًا"
+        "ariaLabel": "العملاء المحتملون الجدد والقبولات يوميًا",
+        "empty": "لا عملاء محتملون جدد ولا قبولات في هذه التواريخ."
     },
     "breakdown": {
         "bySource": "حسب المصدر",

@@ -80,9 +80,7 @@ export function ReportMessageDialog({ target, conversationId, onClose }: ReportM
         >
             <DialogContent className="w-full max-w-md">
                 <DialogHeader>
-                    <DialogTitle className="text-base font-semibold text-neutral-700">
-                        Report message
-                    </DialogTitle>
+                    <DialogTitle>Report message</DialogTitle>
                 </DialogHeader>
 
                 {target && (
@@ -115,10 +113,7 @@ export function ReportMessageDialog({ target, conversationId, onClose }: ReportM
                     </RadioGroup>
 
                     <div className="space-y-1">
-                        <Label
-                            htmlFor="chat-report-details"
-                            className="text-sm font-medium text-neutral-600"
-                        >
+                        <Label htmlFor="chat-report-details">
                             Details {reason === 'OTHER' ? '' : '(optional)'}
                         </Label>
                         <Textarea

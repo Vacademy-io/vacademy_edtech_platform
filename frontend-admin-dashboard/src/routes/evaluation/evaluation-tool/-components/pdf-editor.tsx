@@ -36,7 +36,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { MagnifyingGlassMinus, MagnifyingGlassPlus, X, SidebarSimple, ListNumbers, ArrowUUpLeft, ArrowUUpRight, Info, PaperPlaneTilt, Sparkle } from "@phosphor-icons/react";
+import { MagnifyingGlassMinus, MagnifyingGlassPlus, X, SidebarSimple, ListNumbers, ArrowUUpLeft, ArrowUUpRight, Info, PaperPlaneTilt } from "@phosphor-icons/react";
+import { AiMark } from '@/components/design-system/ai-mark';
 import { PDFDocument } from "pdf-lib";
 // Lazy-load heavy libs where used
 import Calculator from "./calculator";
@@ -48,7 +49,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import useCanvasTools from "../-hooks/tools";
 import useFabric from "../-hooks/canvas";
 import Dropzone, { useDropzone } from "react-dropzone";
-import ImportFileImage from '@/assets/svgs/import-file.svg';
 import { DashboardLoader } from "@/components/core/dashboard-loader";
 import { toast } from "sonner";
 import { ProgressBar } from "@/components/design-system/progress-bar";
@@ -82,6 +82,9 @@ import {
 import { runEvaluationSubmit } from "../-utils/submit-evaluation";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
+import { SectionCard } from '@/components/design-system/section-card';
+import { DropHint } from '@/components/design-system/drop-hint';
+import { formatTime } from '@/lib/formatters';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.8.69/pdf.worker.mjs`;
 
@@ -966,7 +969,7 @@ const PDFEvaluator = ({
     // Short, local "last saved" label for the draft hint.
     const formatSavedAt = (iso: string) => {
         try {
-            return new Date(iso).toLocaleTimeString(i18nInstance.language, { hour: "2-digit", minute: "2-digit" });
+            return formatTime(iso);
         } catch {
             return "";
         }
@@ -1521,27 +1524,18 @@ const PDFEvaluator = ({
     if (!pdfFile && !pdfUrl) {
         return (
             <div className="flex h-full flex-col items-center justify-center gap-y-4 p-4">
-                <Card className="w-full max-w-lg">
-                    <CardHeader>
-                        <CardTitle className="text-lg font-semibold">
-                            {t("upload.heading")}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent>
+                <SectionCard
+                    title={t("upload.heading")}
+                    className="w-full max-w-lg"
+                >
                         <div className="flex w-full flex-col items-center gap-2">
                             <div
                                 {...getRootProps()}
-                                className={`w-full cursor-pointer rounded-lg border-2 border-dashed border-primary-500 p-6 ${isDragActive ? "bg-primary-50" : "bg-white"
+                                className={`w-full cursor-pointer rounded-lg border border-dashed border-neutral-300 p-6 ${isDragActive ? "bg-primary-50" : "bg-white"
                                     } transition-colors duration-200 ease-in-out`}
                             >
                                 <input {...getInputProps()} />
-                                <div className="flex flex-col items-center justify-center gap-4">
-                                    <ImportFileImage />
-
-                                    <p className="text-center text-base text-neutral-600">
-                                        {t("upload.dropzone")}
-                                    </p>
-                                </div>
+                                <DropHint>{t("upload.dropzone")}</DropHint>
                             </div>
 
                             {error && (
@@ -1553,8 +1547,7 @@ const PDFEvaluator = ({
                                 </AlertDialog>
                             )}
                         </div>
-                    </CardContent>
-                </Card>
+                    </SectionCard>
             </div>
         );
     }
@@ -1646,7 +1639,7 @@ const PDFEvaluator = ({
                                                                 <span className="text-xs font-medium text-neutral-600">
                                                                     {t("toolbar.thickness")}
                                                                 </span>
-                                                                <span className="text-xs tabular-nums text-neutral-400">
+                                                                <span className="text-xs tabular-nums text-neutral-500">
                                                                     {canvasUtils.strokeWidth}px
                                                                 </span>
                                                             </div>
@@ -1679,7 +1672,7 @@ const PDFEvaluator = ({
                                                                             );
                                                                         }}
                                                                         className={cn(
-                                                                            "size-6 shrink-0 rounded-full border-2 transition-transform hover:scale-110",
+                                                                            "size-6 shrink-0 rounded-full border-2",
                                                                             canvasUtils.penColor === swatch.value
                                                                                 ? "border-primary-500"
                                                                                 : "border-transparent",
@@ -1867,7 +1860,7 @@ const PDFEvaluator = ({
                                             <AlertDialogCancel>{t("submitDialog.cancel")}</AlertDialogCancel>
                                             <AlertDialogAction
                                                 onClick={handleSubmit}
-                                                className="bg-primary-500 text-white hover:bg-primary-400"
+                                                className="bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover"
                                             >
                                                 {(isUploading || isUploadingFile) && (
                                                     <Loader2 className="size-6 animate-spin text-primary-500" />
@@ -1900,7 +1893,7 @@ const PDFEvaluator = ({
                 >
                     <div className="max-h-96 space-y-5 overflow-y-auto pr-1">
                         <div>
-                            <p className="mb-2 text-2xs font-medium uppercase tracking-wide text-neutral-500">
+                            <p className="mb-2 text-caption font-medium text-neutral-500">
                                 {t("helpDialog.annotationTools")}
                             </p>
                             <ul className="space-y-3">
@@ -1928,7 +1921,7 @@ const PDFEvaluator = ({
                             </ul>
                         </div>
                         <div>
-                            <p className="mb-2 text-2xs font-medium uppercase tracking-wide text-neutral-500">
+                            <p className="mb-2 text-caption font-medium text-neutral-500">
                                 {t("helpDialog.controls")}
                             </p>
                             <ul className="space-y-3">
@@ -1968,7 +1961,7 @@ const PDFEvaluator = ({
                                         {t("header.title")}
                                     </CardTitle>
                                     {(pageRotations[pageNumber] ?? 0) !== 0 && (
-                                        <span className="inline-flex items-center gap-1 rounded-full bg-info-50 px-2.5 py-1 text-2xs font-medium text-info-600">
+                                        <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                             <RotateCw className="size-3" aria-hidden="true" />
                                             {t("header.rotatedBadge", { degrees: pageRotations[pageNumber] })}
                                         </span>
@@ -1987,7 +1980,7 @@ const PDFEvaluator = ({
                                             aria-label={tReview("aiImport.hint")}
                                             title={tReview("aiImport.hint")}
                                         >
-                                            <Sparkle className="size-4" aria-hidden="true" />
+                                            <AiMark className="size-4" aria-hidden="true" />
                                             {isImportingAi ? tReview("aiImport.working") : tReview("aiImport.button")}
                                         </MyButton>
                                     )}
@@ -2119,10 +2112,10 @@ const PDFEvaluator = ({
                     <div className="fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-neutral-200 bg-white sm:static sm:z-auto sm:w-96 sm:shrink-0 lg:w-1/4">
                         <div className="flex shrink-0 items-center justify-between border-b border-neutral-200 px-4 py-3">
                             <div className="flex flex-col">
-                                <span className="text-2xs font-medium uppercase tracking-wide text-neutral-500">
+                                <span className="text-caption font-medium text-neutral-500">
                                     {t("gradingPanel.gradingLabel")}
                                 </span>
-                                <h2 className="text-base font-semibold text-neutral-900">
+                                <h2 className="text-title text-neutral-900">
                                     {t("gradingPanel.heading")}
                                 </h2>
                             </div>
@@ -2170,7 +2163,7 @@ const PDFEvaluator = ({
                                     {isSavingDraft ? t("footer.savingDraft") : t("footer.saveDraft")}
                                 </MyButton>
                                 {(draftSavedAt || !canSubmit) && (
-                                    <p className="text-center text-xs text-neutral-400">
+                                    <p className="text-center text-xs text-neutral-500">
                                         {draftSavedAt
                                             ? t("footer.draftSavedHint", { time: formatSavedAt(draftSavedAt) })
                                             : t("footer.awardMarksHint")}
@@ -2279,7 +2272,7 @@ const PDFEvaluator = ({
                         aria-pressed={isFullscreen}
                         className={cn(
                             "cursor-pointer rounded-full p-2 transition-colors hover:bg-neutral-100",
-                            isFullscreen ? "bg-primary-100 text-primary-600" : "text-neutral-700",
+                            isFullscreen ? "bg-primary-50 text-primary-700" : "text-neutral-700",
                         )}
                     >
                         {isFullscreen ? (

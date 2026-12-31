@@ -13,7 +13,8 @@
         "actions": "Acciones"
     },
     "actions": {
-        "generate": "Generar"
+        "generate": "Generar",
+        "makeAgain": "Volver a crear el certificado"
     },
     "toast": {
         "regenerated": "Certificado regenerado",

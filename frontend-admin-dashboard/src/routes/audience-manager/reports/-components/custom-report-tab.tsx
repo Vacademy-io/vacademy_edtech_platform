@@ -14,7 +14,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ArrowClockwise, FunnelSimple, Play, Table as TableIcon } from '@phosphor-icons/react';
+import { ArrowClockwise, Play } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import {
@@ -31,6 +31,15 @@ import {
     ReportTabSkeleton,
     type ReportTabProps,
 } from './report-shared';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { codeToWords } from '@/lib/formatters';
 
 export function CustomReportTab({
     instituteId,
@@ -128,7 +137,7 @@ export function CustomReportTab({
 
     return (
         <div className="flex flex-col gap-6">
-            <ReportSection title={t('buildSection.title')} icon={<TableIcon size={18} />}>
+            <ReportSection title={t('buildSection.title')}>
                 <FieldPicker
                     label={t('buildSection.groupByLabel')}
                     fields={data?.dimensions ?? []}
@@ -140,26 +149,25 @@ export function CustomReportTab({
                     fields={data?.measures ?? []}
                     selected={measures}
                     onToggle={(k) => toggle(measures, setMeasures, k)}
-                    tone="primary"
                 />
 
                 {(data?.filters ?? []).some((f) => f.options.length > 0) && (
                     <div className="flex flex-col gap-3 border-t border-neutral-100 pt-4">
-                        <span className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-neutral-500">
-                            <FunnelSimple size={13} /> {t('buildSection.filtersHeading')}
-                        </span>
+                        <h3 className="text-body font-medium text-neutral-900">
+                            {t('buildSection.filtersHeading')}
+                        </h3>
                         {(data?.filters ?? [])
                             .filter((f) => f.options.length > 0)
                             .map((f) => (
                                 <div key={f.key} className="flex flex-col gap-1.5">
-                                    <span className="text-xs text-neutral-600">{f.label}</span>
+                                    <span className="text-caption text-neutral-600">{f.label}</span>
                                     <div className="flex flex-wrap gap-1.5">
                                         {f.options.map((o) => {
                                             const active = (filters[f.key] ?? []).includes(o.value);
                                             return (
                                                 <Chip
                                                     key={o.value}
-                                                    label={o.label}
+                                                    label={onScreen(f.key, o.label)}
                                                     active={active}
                                                     onClick={() =>
                                                         toggleFilterValue(f.key, o.value)
@@ -188,7 +196,7 @@ export function CustomReportTab({
                         {t('buildSection.runButton')}
                     </Button>
                     {!canRun && (
-                        <span className="text-xs text-neutral-400">
+                        <span className="text-caption text-neutral-500">
                             {t('buildSection.pickHint')}
                         </span>
                     )}
@@ -200,14 +208,12 @@ export function CustomReportTab({
             {result && (
                 <ReportSection
                     title={t('resultSection.title')}
-                    icon={<TableIcon size={18} />}
                     actions={
                         <div className="flex items-center gap-2">
                             {pivot && (
                                 <Chip
                                     label={t('resultSection.matrixViewLabel')}
                                     active={matrixView}
-                                    tone="primary"
                                     onClick={() => setMatrixView((v) => !v)}
                                 />
                             )}
@@ -247,57 +253,52 @@ export function CustomReportTab({
                         <EmptyHint message={t('resultSection.emptyHint')} />
                     ) : showMatrix && pivot ? (
                         <>
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-sm">
-                                    <thead>
-                                        <tr className="whitespace-nowrap border-b border-neutral-200 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600">
-                                            <th className="sticky left-0 z-10 bg-white py-2 pr-3 text-left">
-                                                {pivot.rowDim.label}
-                                            </th>
-                                            {pivot.colKeys.map((k) => (
-                                                <th key={k} className="py-2 pl-3 text-right">
-                                                    {k}
-                                                </th>
-                                            ))}
-                                            <th className="py-2 ps-3 text-end">
-                                                {t('resultSection.totalColumn')}
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {pivot.rows.map((r) => (
-                                            <tr
-                                                key={r.key}
-                                                className="border-b border-neutral-100 last:border-0 hover:bg-neutral-50"
-                                            >
-                                                <td className="sticky left-0 z-10 min-w-48 bg-white py-3 pr-3 font-medium text-neutral-900">
-                                                    {r.key}
-                                                </td>
-                                                {pivot.colKeys.map((k) => {
-                                                    const v = r.values[k];
-                                                    return (
-                                                        <td
-                                                            key={k}
-                                                            className={cn(
-                                                                'py-3 pl-3 text-right tabular-nums',
-                                                                v != null && v !== 0
-                                                                    ? 'text-neutral-800'
-                                                                    : 'text-neutral-300'
-                                                            )}
-                                                        >
-                                                            {formatCell(v ?? 0, 'number')}
-                                                        </td>
-                                                    );
-                                                })}
-                                                <td className="py-3 pl-3 text-right font-semibold text-neutral-900">
-                                                    {formatCell(pivotRowTotal(r.values), 'number')}
-                                                </td>
-                                            </tr>
+                            <Table flush>
+                                <TableHeader>
+                                    <TableRow className="whitespace-nowrap">
+                                        <TableHead className="sticky start-0 z-10 bg-white">
+                                            {pivot.rowDim.label}
+                                        </TableHead>
+                                        {pivot.colKeys.map((k) => (
+                                            <TableHead key={k} className="text-end">
+                                                {onScreen(pivot.colDim.key, k)}
+                                            </TableHead>
                                         ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                            <p className="text-xs text-neutral-400">
+                                        <TableHead className="text-end">
+                                            {t('resultSection.totalColumn')}
+                                        </TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {pivot.rows.map((r) => (
+                                        <TableRow key={r.key}>
+                                            <TableCell className="sticky start-0 z-10 min-w-48 bg-white font-medium text-neutral-900 group-hover/row:bg-neutral-50">
+                                                {onScreen(pivot.rowDim.key, r.key)}
+                                            </TableCell>
+                                            {pivot.colKeys.map((k) => {
+                                                const v = r.values[k];
+                                                return (
+                                                    <TableCell
+                                                        key={k}
+                                                        className={cn(
+                                                            'text-end',
+                                                            v != null && v !== 0
+                                                                ? 'text-neutral-800'
+                                                                : 'text-neutral-500'
+                                                        )}
+                                                    >
+                                                        {formatCell(v ?? 0, 'number')}
+                                                    </TableCell>
+                                                );
+                                            })}
+                                            <TableCell className="text-end font-semibold text-neutral-900">
+                                                {formatCell(pivotRowTotal(r.values), 'number')}
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                            <p className="text-caption text-neutral-500">
                                 {t('resultSection.matrixCaption', {
                                     measure: pivot.measure.label,
                                     rowDim: pivot.rowDim.label.toLowerCase(),
@@ -305,7 +306,7 @@ export function CustomReportTab({
                                 })}
                             </p>
                             {result.truncated && (
-                                <p className="text-xs text-amber-600">
+                                <p className="text-caption text-warning-700">
                                     {t('resultSection.truncatedMatrix', {
                                         count: result.row_count,
                                     })}
@@ -314,54 +315,47 @@ export function CustomReportTab({
                         </>
                     ) : (
                         <>
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-sm">
-                                    <thead>
-                                        <tr className="whitespace-nowrap border-b border-neutral-200 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600">
-                                            {result.columns.map((c) => (
-                                                <th
-                                                    key={c.key}
-                                                    className={cn(
-                                                        'py-2 pr-3',
-                                                        c.kind === 'measure'
-                                                            ? 'text-right'
-                                                            : 'text-left'
-                                                    )}
-                                                >
-                                                    {c.label}
-                                                </th>
-                                            ))}
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {result.rows.map((row, ri) => (
-                                            <tr
-                                                key={ri}
-                                                className="border-b border-neutral-100 last:border-0 hover:bg-neutral-50"
+                            <Table flush>
+                                <TableHeader>
+                                    <TableRow className="whitespace-nowrap">
+                                        {result.columns.map((c) => (
+                                            <TableHead
+                                                key={c.key}
+                                                className={cn(
+                                                    c.kind === 'measure' ? 'text-end' : ''
+                                                )}
                                             >
-                                                {row.map((cell, ci) => {
-                                                    const col = result.columns[ci];
-                                                    return (
-                                                        <td
-                                                            key={ci}
-                                                            className={cn(
-                                                                'py-3 pr-3',
-                                                                col?.kind === 'measure'
-                                                                    ? 'text-right text-neutral-800'
-                                                                    : 'font-medium text-neutral-900'
-                                                            )}
-                                                        >
-                                                            {formatCell(cell, col?.type)}
-                                                        </td>
-                                                    );
-                                                })}
-                                            </tr>
+                                                {c.label}
+                                            </TableHead>
                                         ))}
-                                    </tbody>
-                                </table>
-                            </div>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {result.rows.map((row, ri) => (
+                                        <TableRow key={ri}>
+                                            {row.map((cell, ci) => {
+                                                const col = result.columns[ci];
+                                                return (
+                                                    <TableCell
+                                                        key={ci}
+                                                        className={cn(
+                                                            col?.kind === 'measure'
+                                                                ? 'text-end'
+                                                                : 'font-medium text-neutral-900'
+                                                        )}
+                                                    >
+                                                        {col?.kind === 'dimension' && cell != null
+                                                            ? onScreen(col.key, String(cell))
+                                                            : formatCell(cell, col?.type)}
+                                                    </TableCell>
+                                                );
+                                            })}
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
                             {result.truncated && (
-                                <p className="text-xs text-amber-600">
+                                <p className="text-caption text-warning-700">
                                     {t('resultSection.truncatedTable', {
                                         count: result.row_count,
                                     })}
@@ -380,26 +374,21 @@ function FieldPicker({
     fields,
     selected,
     onToggle,
-    tone = 'default',
 }: {
     label: string;
     fields: { key: string; label: string }[];
     selected: string[];
     onToggle: (key: string) => void;
-    tone?: 'default' | 'primary';
 }) {
     return (
         <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium uppercase tracking-wide text-neutral-500">
-                {label}
-            </span>
+            <span className="text-body font-medium text-neutral-900">{label}</span>
             <div className="flex flex-wrap gap-1.5">
                 {fields.map((f) => (
                     <Chip
                         key={f.key}
                         label={f.label}
                         active={selected.includes(f.key)}
-                        tone={tone}
                         onClick={() => onToggle(f.key)}
                     />
                 ))}
@@ -408,36 +397,44 @@ function FieldPicker({
     );
 }
 
-function Chip({
-    label,
-    active,
-    onClick,
-    tone = 'default',
-}: {
-    label: string;
-    active: boolean;
-    onClick: () => void;
-    tone?: 'default' | 'primary';
-}) {
-    const activeClass =
-        tone === 'primary'
-            ? 'border-primary-500 bg-primary-50 text-primary-700'
-            : 'border-green-500 bg-green-50 text-green-700';
+function Chip({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
     return (
         <button
             type="button"
             onClick={onClick}
+            aria-pressed={active}
             className={cn(
-                'rounded-full border px-3 py-1 text-xs transition-colors',
+                'rounded-full border px-3 py-1 text-caption transition-colors',
                 active
-                    ? activeClass
-                    : 'border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50'
+                    ? 'border-primary-300 bg-primary-50 font-medium text-primary-700'
+                    : 'border-neutral-200 text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50'
             )}
         >
             {label}
         </button>
     );
 }
+
+/** Fields whose values are system codes. The rest hold names, months and labels people typed. */
+const CODE_FIELDS = new Set(['source_type', 'lead_tier']);
+
+/** What the server sends where a lead has no value. */
+const EMPTY_CODES = new Set(['NO_RESPONSE', 'UNKNOWN']);
+
+/**
+ * A status the institute has not named arrives as its key (CONVERTED, NOT_INTERESTED). A name
+ * people typed stays as typed, capitals and all: "DNP" is not a code.
+ */
+const isStatusKey = (value: string) =>
+    ['LEAD', 'CONVERTED', 'LOST'].includes(value) || /^[A-Z0-9]+(_[A-Z0-9]+)+$/.test(value);
+
+/** A value in the table or on a filter. Files keep the stored value, so they match other exports. */
+const onScreen = (field: string, value: string) =>
+    CODE_FIELDS.has(field) ||
+    EMPTY_CODES.has(value) ||
+    (field === 'conversion_status' && isStatusKey(value))
+        ? codeToWords(value)
+        : value;
 
 /** Sum of a pivot row's cell values (nulls skipped) for the trailing Total column. */
 function pivotRowTotal(values: Record<string, number | null>): number {

@@ -16,11 +16,12 @@ import {
 } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyDropdown } from '@/components/design-system/dropdown';
-import { MyInput } from '@/components/design-system/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { useTopicSearch, type LibraryTreeNode } from '../-services/question-library-services';
 import { ALL_QUESTIONS, UNSORTED } from './library-constants';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
 
 /** Indent per tree level (depth 1..5). */
 const INDENT = ['pl-0', 'pl-4', 'pl-8', 'pl-12', 'pl-16'];
@@ -87,7 +88,7 @@ export const TopicTree = ({
             className={cn(
                 'flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-body',
                 selected === id
-                    ? 'bg-primary-50 font-semibold text-primary-500'
+                    ? 'bg-primary-50 font-semibold text-primary-700'
                     : 'text-neutral-600 hover:bg-neutral-50'
             )}
         >
@@ -159,7 +160,7 @@ export const TopicTree = ({
                                 'ml-auto rounded-full px-2 text-caption',
                                 node.question_count > 0
                                     ? 'bg-neutral-100 text-neutral-600'
-                                    : 'text-neutral-400'
+                                    : 'text-neutral-500'
                             )}
                         >
                             {node.question_count}
@@ -167,6 +168,7 @@ export const TopicTree = ({
                     </button>
                     {!readOnly && (
                         <MyDropdown
+                            label={t('tree.actions')}
                             dropdownList={actions}
                             handleChange={(value) => onAction(value as TopicAction, node, siblings)}
                         >
@@ -174,7 +176,7 @@ export const TopicTree = ({
                                 className="flex size-7 items-center justify-center rounded-sm text-neutral-500 hover:bg-neutral-100"
                                 aria-label={t('tree.actions')}
                             >
-                                <DotsThreeVertical size={18} weight="bold" />
+                                <DotsThreeVertical size={18} />
                             </span>
                         </MyDropdown>
                     )}
@@ -214,12 +216,12 @@ export const TopicTree = ({
                 )}
             </div>
             {searchable && roots.length > 0 && (
-                <MyInput
-                    inputType="text"
-                    inputPlaceholder={t('picker.search')}
-                    input={query}
-                    onChangeFunction={(e) => setQuery(e.target.value)}
-                    className="sm:w-full"
+                <SearchField
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    onClear={() => setQuery('')}
+                    placeholder={t('picker.search')}
+                    fill
                 />
             )}
             <div className="flex flex-col gap-1">
@@ -235,13 +237,11 @@ export const TopicTree = ({
                     ))}
                 </div>
             ) : roots.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 px-3 py-6 text-center">
-                    <FolderSimple size={28} className="text-neutral-300" />
-                    <p className="text-body text-neutral-600">{t('tree.emptyTitle')}</p>
-                    <p className="text-caption text-neutral-500">
-                        {readOnly ? t('readOnly.emptyHint') : t('tree.emptyHint')}
-                    </p>
-                </div>
+                <EmptyState
+                    compact
+                    title={t('tree.emptyTitle')}
+                    description={readOnly ? t('readOnly.emptyHint') : t('tree.emptyHint')}
+                />
             ) : searching && found.isLoading ? (
                 <Skeleton className="h-8 w-full rounded-md" />
             ) : searching && !found.data?.length ? (
@@ -263,7 +263,7 @@ export const TopicTree = ({
                                       className={cn(
                                           'flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-body',
                                           selected === node.id
-                                              ? 'bg-primary-50 font-semibold text-primary-500'
+                                              ? 'bg-primary-50 font-semibold text-primary-700'
                                               : 'text-neutral-600 hover:bg-neutral-50'
                                       )}
                                   >

@@ -487,9 +487,7 @@ export function PlanPreview(props: PlanPreviewProps) {
     return (
         <section aria-label={t('preview.heading')} className={cn('min-w-0 space-y-3', className)}>
             <div>
-                <p className="text-caption font-semibold uppercase tracking-wide text-neutral-500">
-                    {t('preview.heading')}
-                </p>
+                <p className="text-caption font-medium text-neutral-500">{t('preview.heading')}</p>
                 {hasWindow && (
                     <p className="mt-0.5 text-caption text-neutral-500">
                         {t('preview.open', {
@@ -657,7 +655,7 @@ function TypeTile({ type, size = 'md' }: { type: EngagementItemType; size?: 'md'
                 meta.accent.soft
             )}
         >
-            <Icon size={size === 'lg' ? 20 : 18} weight="duotone" />
+            <Icon size={size === 'lg' ? 20 : 18} />
         </span>
     );
 }
@@ -710,7 +708,7 @@ function TaskRow({
             <TypeTile type={task.itemType} />
             <span className="min-w-0 flex-1">
                 {upNext && (
-                    <span className="block text-2xs font-semibold uppercase tracking-wide text-primary-500">
+                    <span className="block text-caption font-medium text-neutral-500">
                         {t('preview.upNext')}
                     </span>
                 )}
@@ -718,7 +716,7 @@ function TaskRow({
                     dir="auto"
                     className={clsx(
                         'line-clamp-2 break-words text-body font-medium',
-                        task.title.trim() ? 'text-neutral-900' : 'italic text-neutral-400'
+                        task.title.trim() ? 'text-neutral-900' : 'italic text-neutral-500'
                     )}
                 >
                     {title}
@@ -780,7 +778,7 @@ const TaskRunnerMock = forwardRef<HTMLElement, TaskRunnerMockProps>(function Tas
                             dir="auto"
                             className={clsx(
                                 'line-clamp-2 break-words text-subtitle font-semibold',
-                                task.title.trim() ? 'text-neutral-900' : 'italic text-neutral-400'
+                                task.title.trim() ? 'text-neutral-900' : 'italic text-neutral-500'
                             )}
                         >
                             {title}
@@ -805,7 +803,7 @@ const TaskRunnerMock = forwardRef<HTMLElement, TaskRunnerMockProps>(function Tas
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                     {completion > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-neutral-50 px-2 py-0.5 text-caption font-medium tabular-nums text-neutral-700">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium tabular-nums text-neutral-700">
                             <Star
                                 size={12}
                                 weight="fill"
@@ -817,7 +815,7 @@ const TaskRunnerMock = forwardRef<HTMLElement, TaskRunnerMockProps>(function Tas
                     )}
                     {task.isRequired && <MustDoBadge />}
                     {resultLater && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption text-neutral-600">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                             <LockSimple size={12} aria-hidden="true" />
                             {t('preview.resultAt', { time: revealLabel })}
                         </span>
@@ -958,7 +956,7 @@ function RunnerBody({
                             dir="auto"
                             className={clsx(
                                 'line-clamp-2 break-words text-body font-medium',
-                                task.lessonTitle ? 'text-neutral-900' : 'italic text-neutral-400'
+                                task.lessonTitle ? 'text-neutral-900' : 'italic text-neutral-500'
                             )}
                         >
                             {task.lessonTitle || t('preview.lessonCard.pick')}
@@ -991,7 +989,7 @@ function QuestionBody({ task }: { task: PreviewTask }) {
                     dangerouslySetInnerHTML={{ __html: sanitize(task.prompt ?? '') }}
                 />
             ) : (
-                <p className="text-body italic text-neutral-400">
+                <p className="text-body italic text-neutral-500">
                     {t('preview.question.noPrompt')}
                 </p>
             )}
@@ -1007,7 +1005,7 @@ function QuestionBody({ task }: { task: PreviewTask }) {
             )}
 
             {format === 'UPLOAD' && (
-                <div className="flex flex-col items-center gap-1.5 rounded-lg border-2 border-dashed border-neutral-300 bg-neutral-50 px-4 py-6 text-center">
+                <div className="flex flex-col items-center gap-1.5 rounded-lg border border-dashed border-neutral-300 bg-neutral-50 px-4 py-6 text-center">
                     <UploadSimple size={24} className="text-neutral-500" aria-hidden="true" />
                     <p className="text-body font-medium text-neutral-700">
                         {t('preview.question.uploadTitle')}

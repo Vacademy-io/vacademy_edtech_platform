@@ -126,16 +126,14 @@ const TopicCard = ({
     const institutes = node.hidden_count ?? 0;
 
     return (
-        <article className="flex items-start gap-1 rounded-lg border border-neutral-200 bg-white shadow-sm transition-colors hover:border-primary-300">
+        <article className="flex items-start gap-1 rounded-lg border border-neutral-200 bg-white transition-colors hover:border-primary-300">
             <button
                 type="button"
                 onClick={onOpen}
                 className="flex min-w-0 flex-1 flex-col gap-3 p-4 text-left"
             >
                 <div className="flex items-start gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                        <FolderSimple size={18} />
-                    </span>
+                    <FolderSimple className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                         <span className="truncate text-subtitle font-semibold text-neutral-700">
                             {node.name}
@@ -158,10 +156,10 @@ const TopicCard = ({
                 {!readOnly && (
                     <span
                         className={cn(
-                            'flex items-center gap-1 self-start rounded-full px-2 py-0.5 text-caption',
+                            'flex items-center gap-1 self-start rounded-full px-2 py-0.5 text-caption font-medium',
                             institutes > 0
-                                ? 'bg-warning-50 text-warning-600'
-                                : 'bg-neutral-100 text-neutral-500'
+                                ? 'bg-warning-50 text-warning-700'
+                                : 'bg-neutral-100 text-neutral-700'
                         )}
                     >
                         <EyeSlash size={12} />
@@ -174,6 +172,7 @@ const TopicCard = ({
             {!readOnly && (
                 <div className="p-2">
                     <MyDropdown
+                        label={t('tree.actions')}
                         dropdownList={actions}
                         handleChange={(value) => onAction(value as CardAction)}
                     >
@@ -181,7 +180,7 @@ const TopicCard = ({
                             className="flex size-8 items-center justify-center rounded-md text-neutral-500 hover:bg-neutral-100"
                             aria-label={t('tree.actions')}
                         >
-                            <DotsThreeVertical size={18} weight="bold" />
+                            <DotsThreeVertical size={18} />
                         </span>
                     </MyDropdown>
                 </div>
@@ -249,7 +248,7 @@ export const CourseCards = ({
 
     return (
         <section className="flex flex-col gap-3">
-            <span className="text-caption font-semibold uppercase text-neutral-500">
+            <span className="text-caption font-medium text-neutral-500">
                 {current ? t('browse.insideTopic', { name: current.name }) : t('browse.courses')}
             </span>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -272,9 +271,7 @@ export const CourseCards = ({
                         onClick={onOpenUnsorted}
                         className="flex items-center gap-3 rounded-lg border border-warning-200 bg-warning-50 p-4 text-left hover:border-warning-400"
                     >
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-white text-warning-600">
-                            <Tray size={18} />
-                        </span>
+                        <Tray className="size-5 shrink-0 text-warning-600" />
                         <span className="flex min-w-0 flex-col gap-1">
                             <span className="text-subtitle font-semibold text-neutral-700">
                                 {t('scope.unsorted')}

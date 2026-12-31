@@ -81,38 +81,31 @@ function AccountChip({ account }: { account: AdAccount }) {
                     <button
                         type="button"
                         className={cn(
-                            'group inline-flex h-9 max-w-full items-center gap-2 rounded-full border bg-white py-1 pe-3 ps-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300',
+                            'inline-flex h-9 max-w-full items-center gap-2 rounded-lg border bg-card pe-3 ps-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                             attention
                                 ? 'border-warning-300 bg-warning-50 hover:border-warning-400'
                                 : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50'
                         )}
                         aria-label={t('ads.accounts.chipAria', { name })}
                     >
-                        <PlatformIcon
-                            platform={account.platform}
-                            size="sm"
-                            className="rounded-full"
-                        />
+                        <PlatformIcon platform={account.platform} size="sm" />
                         <span className="max-w-48 truncate text-body font-medium text-neutral-800">
                             {name}
                         </span>
                         {attention ? (
                             <span className="inline-flex items-center gap-1 text-caption font-medium text-warning-700">
-                                <WarningCircle size={14} weight="fill" />
+                                <WarningCircle size={14} />
                                 {needsReconnect
                                     ? t('ads.accounts.reconnectBadge')
                                     : t('ads.accounts.syncErrorBadge')}
                             </span>
                         ) : firstSync || syncing ? (
-                            <span className="inline-flex items-center gap-1 text-caption text-neutral-500">
+                            <span className="inline-flex items-center gap-1 text-caption text-neutral-600">
                                 <CircleNotch size={14} className="animate-spin" />
                                 {firstSync ? t('ads.accounts.firstSync') : t('ads.sync.syncing')}
                             </span>
                         ) : null}
-                        <CaretDown
-                            size={12}
-                            className="shrink-0 text-neutral-400 group-hover:text-neutral-600"
-                        />
+                        <CaretDown size={12} className="shrink-0 text-neutral-500" />
                     </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="w-72">

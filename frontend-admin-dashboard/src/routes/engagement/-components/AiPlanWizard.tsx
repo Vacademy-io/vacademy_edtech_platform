@@ -4,13 +4,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import {
-    ArrowLeft,
-    DotsThreeVertical,
-    NotePencil,
-    Sparkle,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { ArrowLeft, DotsThreeVertical, NotePencil, WarningCircle } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { MyDropdown } from '@/components/design-system/dropdown';
@@ -458,7 +453,7 @@ export function AiPlanWizard({
                 disable={cost.sufficient === false}
                 onClick={() => void submitBrief()}
             >
-                <Sparkle size={16} aria-hidden /> {t('wizard.draft')}
+                <AiMark size={16} aria-hidden /> {t('wizard.draft')}
             </MyButton>
         ) : step === 'generating' ? (
             job?.status === 'RUNNING' ? (
@@ -610,7 +605,7 @@ export function AiPlanWizard({
                                 })}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
-                    <AlertDialogFooter className="gap-2 sm:space-x-0">
+                    <AlertDialogFooter>
                         {confirm === 'close' && (
                             <>
                                 <AlertDialogCancel className="mt-0">

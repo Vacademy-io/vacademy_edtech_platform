@@ -6,11 +6,11 @@ import {
     SelectContent,
     SelectItem,
 } from '@/components/ui/select';
-import { Input } from '@/components/ui/input';
 import { Level, Stream, Subject } from '@/types/community/types';
 import { useEffect } from 'react';
 import { useSelectedFilterStore } from '../-store/useSlectedFilterOption';
 import { useTranslation } from 'react-i18next';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface FilterLevelDropdownProps {
     placeholder?: string;
@@ -50,7 +50,7 @@ export const FilterStreamDropdown = ({
 
     return (
         <Select value={selectedValue} onValueChange={setSelectedValue}>
-            <SelectTrigger className="w-[250px] !outline-none">
+            <SelectTrigger className="w-full sm:w-52">
                 <SelectValue placeholder={placeholder ?? t('selectOption')} />
             </SelectTrigger>
             <SelectContent>
@@ -84,7 +84,7 @@ export const FilterLevelDropdown = ({
     }, [selectedValue, FilterList, setSelected]);
     return (
         <Select value={selectedValue} onValueChange={setSelectedValue}>
-            <SelectTrigger className="w-[240px] !outline-none">
+            <SelectTrigger className="w-full sm:w-52">
                 <SelectValue placeholder={placeholder ?? t('selectOption')} />
             </SelectTrigger>
             <SelectContent>
@@ -119,7 +119,7 @@ export const FilterSubjectDropdown = ({
 
     return (
         <Select value={selectedValue} onValueChange={setSelectedValue}>
-            <SelectTrigger className="w-[250px] !outline-none">
+            <SelectTrigger className="w-full sm:w-52">
                 <SelectValue placeholder={placeholder ?? t('selectOption')} />
             </SelectTrigger>
             <SelectContent>
@@ -147,7 +147,7 @@ export const FilterDifficultiesDropdown = ({
 
     return (
         <Select value={selectedValue} onValueChange={setSelectedValue}>
-            <SelectTrigger className="w-[250px] !outline-none">
+            <SelectTrigger className="w-full sm:w-52">
                 <SelectValue placeholder={placeholder ?? t('selectOption')} />
             </SelectTrigger>
             <SelectContent>
@@ -175,7 +175,7 @@ export const FilterTypesDropdown = ({
 
     return (
         <Select value={selectedValue} onValueChange={setSelectedValue}>
-            <SelectTrigger className="w-[250px] !outline-none">
+            <SelectTrigger className="w-full sm:w-52">
                 <SelectValue placeholder={placeholder ?? t('selectOption')} />
             </SelectTrigger>
             <SelectContent>
@@ -204,17 +204,18 @@ export const SearchableFilterDropdown = () => {
 
     return (
         <Select>
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger aria-label={t('theme')} className="w-[180px]">
                 <SelectValue placeholder={t('theme')} />
             </SelectTrigger>
             <SelectContent>
                 {/* Search Input */}
                 <div className="p-2">
-                    <Input
-                        placeholder={t('searchPlaceholder')}
+                    <SearchField
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        className="w-full"
+                        onClear={() => setSearch('')}
+                        placeholder={t('searchPlaceholder')}
+                        fill
                     />
                 </div>
 

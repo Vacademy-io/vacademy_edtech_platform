@@ -87,7 +87,7 @@ export function MultiSelectPopover({
                     className={cn(
                         'flex h-9 min-w-48 items-center justify-between gap-2 rounded-md border px-3 text-sm transition-colors focus:outline-none focus:ring-1 focus:ring-primary-500',
                         selected.length > 0
-                            ? 'border-primary-500 bg-primary-50 text-primary-600'
+                            ? 'border-primary-300 bg-primary-50 text-primary-700'
                             : 'border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50'
                     )}
                 >
@@ -143,7 +143,7 @@ export function MultiSelectPopover({
                 </div>
                 <div className={cn('max-h-60 overflow-y-auto py-1', listClassName)}>
                     {filtered.length === 0 ? (
-                        <div className="px-3 py-6 text-center text-xs text-neutral-400">
+                        <div className="px-3 py-6 text-center text-xs text-neutral-500">
                             {resolvedEmptyText}
                         </div>
                     ) : (

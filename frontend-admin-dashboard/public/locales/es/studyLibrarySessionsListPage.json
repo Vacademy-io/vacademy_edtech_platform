@@ -67,11 +67,23 @@
             "past": "Pasadas",
             "draft": "Borradores"
         },
-        "emptyTitle": "No hay sesiones: {{tab}}",
-        "emptyDraftBody": "No se encontraron sesiones en borrador. Crea una sesión nueva para empezar.",
         "emptyDefaultBody": "Programa tu primera clase en vivo para interactuar con los estudiantes en tiempo real.",
         "emptyPage": "No hay sesiones ({{tab}}) en esta página.",
-        "showingRange": "Mostrando {{from}} a {{to}} de {{total}} {{term}}"
+        "showingRange": "Mostrando {{from}} a {{to}} de {{total}} {{term}}",
+        "empty": {
+            "live": "No hay nada en vivo ahora",
+            "upcoming": "No hay nada programado",
+            "past": "Todavía no se ha celebrado nada",
+            "draft": "No hay borradores",
+            "filtered": "Nada coincide con estos filtros",
+            "clear": "Borrar filtros",
+            "see": {
+                "live": "Ver en vivo ({{total, number}})",
+                "upcoming": "Ver próximas ({{total, number}})",
+                "past": "Ver pasadas ({{total, number}})",
+                "draft": "Ver borradores ({{total, number}})"
+            }
+        }
     },
     "settingsButtonLabel": "Configuración de sesiones en vivo",
     "scheduleButton": "Programar"

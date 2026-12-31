@@ -17,6 +17,7 @@ import {
     engineUpdateState,
     listEngineUpdates,
 } from '../-services/updates';
+import { formatDateTime } from '@/lib/formatters';
 
 const MESSAGE_MAX = 1000;
 const APPROVED_TEMPLATE = new Set(['META_APPROVED', 'META_RECATEGORISED']);
@@ -102,7 +103,7 @@ export function EngineUpdatesCard({
             right={
                 canEdit && (
                     <MyButton buttonType="secondary" scale="small" onClick={() => setOpen(true)}>
-                        <Plus className="me-1 size-4" /> {t('updates.add')}
+                        <Plus className="size-4" /> {t('updates.add')}
                     </MyButton>
                 )
             }
@@ -130,8 +131,8 @@ export function EngineUpdatesCard({
                                         <span className="text-caption">
                                             {t(`updates.state.${state}`)} ·{' '}
                                             {t('updates.dates', {
-                                                start: new Date(u.startsAt).toLocaleString(),
-                                                end: new Date(u.endsAt).toLocaleString(),
+                                                start: formatDateTime(u.startsAt),
+                                                end: formatDateTime(u.endsAt),
                                             })}
                                             {u.templateName
                                                 ? ` · ${t('updates.templateLabel', { name: u.templateName })}`

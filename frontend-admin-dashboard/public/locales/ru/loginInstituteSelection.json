@@ -13,5 +13,7 @@
     "selectAnInstitute": "Выберите учреждение",
     "pleaseSelectAnInstituteToContinue": "Выберите учреждение, чтобы продолжить",
     "continueToDashboard": "Перейти на панель",
-    "backToLogin": "Назад ко входу"
+    "backToLogin": "Назад ко входу",
+    "searchByName": "Поиск по названию",
+    "noMatch": "Нет учреждения с таким названием."
 }

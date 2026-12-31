@@ -22,7 +22,7 @@
         "gstInvoiceCreated": "GST tax invoice layout created — opening editor…",
         "sampleCreated": "Sample template created — opening editor…",
         "generateSampleFailed": "Failed to generate sample template. Please try again.",
-        "deleteSuccess": "Template deleted successfully!",
+        "deleteSuccess": "Template deleted",
         "deleteFailed": "Failed to delete template. Please try again.",
         "defaultSet": "Default template updated",
         "defaultSetFailed": "Could not set the default template. Please try again."

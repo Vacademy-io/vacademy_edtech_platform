@@ -34,7 +34,6 @@
         "emptyHint": "Sus conjuntos de preguntas extraídos aparecerán aquí. Suelte una foto arriba para empezar.",
         "fallbackLabel": "Extracción sin título"
     },
-    "productName": "Vsmart Image",
     "errors": {
         "unsupportedFormat": "No podemos leer archivos .{{ext}}. Pruebe con JPG o PNG.",
         "uploadFailed": "La carga no se completó. ¿Desea intentarlo de nuevo?",

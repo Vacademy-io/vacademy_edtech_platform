@@ -102,7 +102,10 @@ const ConfirmDialog = ({
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel>{t('draft.cancel')}</AlertDialogCancel>
-                    <AlertDialogAction onClick={onConfirm} className="bg-red-600 hover:bg-red-700">
+                    <AlertDialogAction
+                        onClick={onConfirm}
+                        className="bg-red-600 text-white hover:bg-red-700"
+                    >
                         {confirmLabel}
                     </AlertDialogAction>
                 </AlertDialogFooter>

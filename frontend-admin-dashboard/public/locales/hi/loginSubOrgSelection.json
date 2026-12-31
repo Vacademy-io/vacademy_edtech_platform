@@ -11,5 +11,7 @@
     "idLabel": "आईडी: {{idPrefix}}...",
     "continueToPortal": "पोर्टल पर जारी रखें",
     "selectASubOrg": "एक उप-संगठन चुनें",
-    "backToLogin": "लॉगिन पर वापस जाएँ"
+    "backToLogin": "लॉगिन पर वापस जाएँ",
+    "searchByName": "नाम से खोजें",
+    "noMatch": "इस नाम का कोई उप-संगठन नहीं है।"
 }

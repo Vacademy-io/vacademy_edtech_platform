@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { DownloadSimple, FileText } from '@phosphor-icons/react';
+import { DownloadSimple } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyDropdown } from '@/components/design-system/dropdown';
 import { MoneyCell } from '@/components/design-system/money-cell';
@@ -18,6 +18,7 @@ import {
 } from '@/routes/erp/people/-components/HrStates';
 import { useMyHrIdentity, useMyPayslips } from '@/routes/erp/my-hr/-hooks/use-my-hr';
 import { MyHrNoProfileState, MyHrStatusChip } from './my-hr-shared';
+import { PageHeader } from '@/components/design-system/page-header';
 
 /**
  * A payslip as the API might one day return it.
@@ -48,7 +49,7 @@ const payslipYears = (): number[] => {
  * file is not on a public URL, so there is nothing to link to and the bytes have
  * to be fetched with the session's token before they can be saved.
  */
-export const MyPayslipsMain = () => {
+export const MyPayslipsMain = ({ title }: { title: string }) => {
     const { t } = useTranslation('erpMyPayslipsMain');
     const { employeeId, isProfileLoading, hasNoProfile } = useMyHrIdentity();
     const [year, setYear] = useState<number>(() => new Date().getFullYear());
@@ -90,11 +91,11 @@ export const MyPayslipsMain = () => {
     };
 
     if (isProfileLoading) return <HrLoadingRows rows={4} />;
-    if (hasNoProfile) return <MyHrNoProfileState />;
+    if (hasNoProfile) return <MyHrNoProfileState pageTitle={title} />;
 
     return (
         <div className="flex flex-col gap-5">
-            <p className="max-w-3xl text-body text-muted-foreground">{t('intro')}</p>
+            <PageHeader title={title} description={t('intro')} />
 
             <div className="flex flex-wrap items-center gap-3">
                 <span className="text-caption text-muted-foreground">{t('yearLabel')}</span>
@@ -116,7 +117,6 @@ export const MyPayslipsMain = () => {
                 <HrErrorState message={t('errors.loadFailed')} onRetry={() => void query.refetch()} />
             ) : payslips.length === 0 ? (
                 <HrEmptyState
-                    icon={<FileText size={40} className="text-muted-foreground" />}
                     title={t('emptyState.title', { year })}
                     description={t('emptyState.description')}
                 />

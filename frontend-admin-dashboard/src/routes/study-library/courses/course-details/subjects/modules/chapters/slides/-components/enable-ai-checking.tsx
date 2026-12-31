@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { CheckCircle, Coins, FilePdf, Sparkle, Spinner, WarningCircle } from '@phosphor-icons/react';
+import { CheckCircle, Coins, FilePdf, Spinner, WarningCircle } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyDropdown } from '@/components/design-system/dropdown';
@@ -368,9 +369,9 @@ export const EnableAiChecking = ({
                     {reading ? (
                         <Spinner className="mt-0.5 size-4 shrink-0 animate-spin text-primary-500" />
                     ) : ready ? (
-                        <CheckCircle className="mt-0.5 size-4 shrink-0 text-success-600" weight="bold" />
+                        <CheckCircle className="mt-0.5 size-4 shrink-0 text-success-600" />
                     ) : (
-                        <Sparkle className="mt-0.5 size-4 shrink-0 text-primary-500" weight="bold" />
+                        <AiMark className="mt-0.5 size-4 shrink-0 text-neutral-500" />
                     )}
                     <div className="flex min-w-0 flex-1 flex-col">
                         <span className="text-xs font-semibold text-neutral-800">
@@ -497,7 +498,7 @@ export const EnableAiChecking = ({
                         {estimateData && (
                             <>
                                 <p className="flex items-center gap-2 font-medium">
-                                    <Coins className="size-4 text-primary-500" weight="bold" />
+                                    <Coins className="size-4 text-primary-500" />
                                     {t('aiCheck.estimateLine', {
                                         credits: estimateData.estimate.estimated_credits,
                                         count: estimateData.pages,

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Check, PencilSimple, Sparkle, Trash, WarningCircle, X } from '@phosphor-icons/react';
+import { Check, PencilSimple, Trash, WarningCircle, X } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyInput } from '@/components/design-system/input';
@@ -17,6 +18,7 @@ import {
     type LibraryTag,
 } from '../-services/question-library-services';
 import { LibraryTagChip } from './LibraryQuestionFilters';
+import { SearchField } from '@/components/design-system/search-field';
 
 type RunState = 'counting' | 'ready' | 'running' | 'finished' | 'stopped' | 'failed';
 
@@ -140,7 +142,7 @@ export const AutoTagDialog = ({
                                 className="gap-2"
                                 onClick={() => void start()}
                             >
-                                <Sparkle size={16} />
+                                <AiMark size={16} />
                                 {state === 'ready' ? t('autoTag.start') : t('autoTag.resume')}
                             </MyButton>
                         )}
@@ -187,7 +189,7 @@ export const AutoTagDialog = ({
                 )}
                 {names.length > 0 && (
                     <div className="flex flex-col gap-2">
-                        <span className="text-caption font-semibold uppercase text-neutral-500">
+                        <span className="text-caption font-medium text-neutral-500">
                             {t('autoTag.tagsUsed')}
                         </span>
                         <div className="flex flex-wrap gap-2">
@@ -389,12 +391,12 @@ export const ManageTagsDialog = ({
         >
             <div className="flex flex-col gap-3 p-4 md:p-6">
                 <p className="text-caption text-neutral-500">{t('manageTags.hint')}</p>
-                <MyInput
-                    inputType="text"
-                    inputPlaceholder={t('manageTags.search')}
-                    input={query}
-                    onChangeFunction={(e) => setQuery(e.target.value)}
-                    className="sm:w-full"
+                <SearchField
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    onClear={() => setQuery('')}
+                    placeholder={t('manageTags.search')}
+                    fill
                 />
                 {tags.isLoading ? (
                     <div className="flex flex-col gap-2">
@@ -416,7 +418,7 @@ export const ManageTagsDialog = ({
                         </MyButton>
                     </div>
                 ) : rows.length === 0 ? (
-                    <p className="rounded-lg border border-dashed border-neutral-300 p-6 text-center text-caption text-neutral-500">
+                    <p className="px-4 py-8 text-center text-body text-neutral-600">
                         {t('manageTags.empty')}
                     </p>
                 ) : (

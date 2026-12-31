@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { CaretDown, Check, Layout } from '@phosphor-icons/react';
+import { CaretDown, Check } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -17,6 +16,7 @@ import {
     type PublicPageMode,
     type PublicPageSettings,
 } from '@/services/live-session-settings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface Props {
     value: PublicPageSettings;
@@ -62,17 +62,11 @@ export function PublicPageTemplateCard({ value, onChange }: Props) {
     };
 
     return (
-        <Card className="border-neutral-200 shadow-none">
-            <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
-                <div className="flex size-9 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                    <Layout size={18} />
-                </div>
-                <div className="flex-1">
-                    <CardTitle className="text-base">{t('publicPage.title')}</CardTitle>
-                    <CardDescription>{t('publicPage.description')}</CardDescription>
-                </div>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-6 border-t border-neutral-100 p-5">
+        <SectionCard
+            title={t('publicPage.title')}
+            description={t('publicPage.description')}
+            bodyClassName="flex flex-col gap-6"
+        >
                 <RadioGroup
                     value={value.mode}
                     onValueChange={(mode) => patch({ mode: mode as PublicPageMode })}
@@ -113,7 +107,7 @@ export function PublicPageTemplateCard({ value, onChange }: Props) {
                                             'group relative flex cursor-pointer flex-col overflow-hidden rounded-lg border bg-white transition-colors',
                                             'hover:border-primary-300 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-300',
                                             selected
-                                                ? 'border-primary-500 ring-1 ring-primary-500'
+                                                ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                                                 : 'border-neutral-200'
                                         )}
                                     >
@@ -142,7 +136,7 @@ export function PublicPageTemplateCard({ value, onChange }: Props) {
                                             </span>
                                         </span>
                                         {selected && (
-                                            <span className="absolute end-2 top-2 flex size-6 items-center justify-center rounded-full bg-primary-500 text-white">
+                                            <span className="absolute end-2 top-2 flex size-6 items-center justify-center rounded-full bg-primary-500 text-primary-foreground">
                                                 <Check size={14} weight="bold" />
                                                 <span className="sr-only">
                                                     {t('publicPage.builtin.selected')}
@@ -172,7 +166,7 @@ export function PublicPageTemplateCard({ value, onChange }: Props) {
                             <p className="mt-1 break-words font-mono">{SLOTS.join('  ')}</p>
                         </div>
                         <div className="flex flex-col gap-1">
-                            <Label htmlFor="public-page-html" className="text-subtitle text-neutral-700">
+                            <Label htmlFor="public-page-html">
                                 {t('publicPage.custom.htmlLabel')}
                             </Label>
                             <Textarea
@@ -186,7 +180,7 @@ export function PublicPageTemplateCard({ value, onChange }: Props) {
                             />
                         </div>
                         <div className="flex flex-col gap-1">
-                            <Label htmlFor="public-page-css" className="text-subtitle text-neutral-700">
+                            <Label htmlFor="public-page-css">
                                 {t('publicPage.custom.cssLabel')}
                             </Label>
                             <Textarea
@@ -262,7 +256,6 @@ export function PublicPageTemplateCard({ value, onChange }: Props) {
                         </CollapsibleContent>
                     </Collapsible>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }

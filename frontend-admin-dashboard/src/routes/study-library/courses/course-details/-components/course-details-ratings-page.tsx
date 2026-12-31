@@ -119,7 +119,7 @@ export function CourseDetailsRatingsComponent({
     if (ratingError || overallRatingError) {
         return (
             <div className="flex flex-col gap-5 bg-white p-8">
-                <h1 className="mb-2 text-2xl font-bold text-neutral-600">{t('title')}</h1>
+                <h1 className="mb-2 text-2xl font-semibold text-neutral-600">{t('title')}</h1>
                 <div className="text-center text-neutral-500">
                     {!packageSessionId ? t('errorMissingCourse') : t('errorGeneric')}
                 </div>
@@ -136,10 +136,10 @@ export function CourseDetailsRatingsComponent({
                 overallRatingData?.average_rating !== undefined && (
                     <div className="flex w-full flex-col items-center justify-center gap-8 rounded-xl bg-neutral-50 p-6 md:flex-row">
                         <div className="flex w-full flex-col items-center justify-center gap-2 text-left">
-                            <h1 className="mb-3 w-full text-center text-3xl font-bold text-neutral-700">
+                            <h1 className="mb-3 w-full text-center text-3xl font-semibold text-neutral-700">
                                 {t('title')}
                             </h1>
-                            <h1 className="text-4xl font-bold text-neutral-800">
+                            <h1 className="text-4xl font-semibold text-neutral-800">
                                 {overallRatingData?.average_rating !== null &&
                                 overallRatingData?.average_rating !== undefined
                                     ? Number(overallRatingData.average_rating).toFixed(1)

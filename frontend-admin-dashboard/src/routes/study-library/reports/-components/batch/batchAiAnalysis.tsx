@@ -25,13 +25,13 @@ import {
     XCircle,
     CircleNotch,
     Clock,
-    Sparkle,
     Eye,
     ArrowClockwise,
     CalendarBlank,
     CaretDown,
     FileCsv,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { cn } from '@/lib/utils';
 import { AiEstimateNote } from '@/components/common/report-visuals/ai-estimate';
 import { getInstituteId } from '@/constants/helper';
@@ -400,9 +400,9 @@ export default function BatchAiAnalysis({ fixedPackageSessionId }: BatchAiAnalys
     return (
         <div className="space-y-6">
             {/* Filter card */}
-            <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
+            <div className="rounded-lg border border-neutral-200 bg-white p-4">
                 <div className="mb-3 flex items-center gap-2">
-                    <Sparkle size={18} className="text-primary-500" weight="fill" />
+                    <AiMark size={18} className="text-neutral-500" />
                     <p className="text-sm font-medium text-neutral-700">{t('description')}</p>
                 </div>
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -518,7 +518,7 @@ export default function BatchAiAnalysis({ fixedPackageSessionId }: BatchAiAnalys
 
             {/* Progress + results */}
             {rows.length > 0 && (
-                <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
+                <div className="rounded-lg border border-neutral-200 bg-white p-4">
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
                             <span className="text-sm font-semibold text-neutral-800">
@@ -543,7 +543,7 @@ export default function BatchAiAnalysis({ fixedPackageSessionId }: BatchAiAnalys
                                     className="h-8 px-3 text-caption"
                                     onClick={handleExportCsv}
                                 >
-                                    <FileCsv size={14} className="me-1" />
+                                    <FileCsv size={14} />
                                     {t('actions.exportCsv')}
                                 </MyButton>
                             )}
@@ -564,7 +564,7 @@ export default function BatchAiAnalysis({ fixedPackageSessionId }: BatchAiAnalys
                                     className="h-8 px-3 text-xs"
                                     onClick={handleRetryFailed}
                                 >
-                                    <ArrowClockwise size={14} className="mr-1" />
+                                    <ArrowClockwise size={14} />
                                     {t('actions.retryFailed')}
                                 </MyButton>
                             )}
@@ -590,7 +590,7 @@ export default function BatchAiAnalysis({ fixedPackageSessionId }: BatchAiAnalys
                                     <p className="truncate text-sm font-medium text-neutral-800">
                                         {row.name}
                                     </p>
-                                    <p className="truncate text-xs text-neutral-400">
+                                    <p className="truncate text-xs text-neutral-500">
                                         {[row.email, isMulti ? row.batchLabel : '']
                                             .filter(Boolean)
                                             .join(' · ')}
@@ -605,7 +605,7 @@ export default function BatchAiAnalysis({ fixedPackageSessionId }: BatchAiAnalys
                                             className="h-7 px-2 text-xs"
                                             onClick={() => handleView(row)}
                                         >
-                                            <Eye size={14} className="mr-1" />
+                                            <Eye size={14} />
                                             {t('actions.view')}
                                         </MyButton>
                                     )}
@@ -631,12 +631,12 @@ function StatusBadge({ status, t }: { status: RowStatus; t: TFunction }) {
     const map: Record<RowStatus, { label: string; cls: string; icon: JSX.Element }> = {
         queued: {
             label: t('status.queued'),
-            cls: 'bg-neutral-100 text-neutral-500',
+            cls: 'bg-neutral-100 text-neutral-700',
             icon: <Clock size={12} />,
         },
         generating: {
             label: t('status.generating'),
-            cls: 'bg-primary-50 text-primary-600',
+            cls: 'bg-primary-50 text-primary-700',
             icon: <CircleNotch size={12} className="animate-spin" />,
         },
         completed: {
@@ -654,7 +654,7 @@ function StatusBadge({ status, t }: { status: RowStatus; t: TFunction }) {
     return (
         <span
             className={cn(
-                'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
+                'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium',
                 s.cls
             )}
         >

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Flag, ChatCircleDots, ArrowClockwise, Trash, PencilSimple } from '@phosphor-icons/react';
+import { Flag, ArrowClockwise, Trash, PencilSimple } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { isAdminForInstitute } from '@/lib/auth/roleUtils';
 import { MyButton } from '@/components/design-system/button';
@@ -17,6 +17,8 @@ import type {
 } from '@/services/chat/chatApi';
 import { formatClockTime, toUtcDate } from './chatTime';
 import { MessageText } from './MessageText';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { formatDate } from '@/lib/formatters';
 
 export interface ThreadMessage extends ChatMessageResponse {
     /** Local-only dedup key threaded through the optimistic send for reconciliation/retry. */
@@ -53,7 +55,7 @@ const dayLabel = (iso: string): string => {
     const diffDays = Math.round((startOf(now) - startOf(d)) / 86400000);
     if (diffDays === 0) return 'Today';
     if (diffDays === 1) return 'Yesterday';
-    return d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+    return formatDate(d, { month: 'long' });
 };
 
 const dayKey = (iso: string): string => {
@@ -129,12 +131,10 @@ export function ChatThread({
             )}
 
             {!isLoading && messages.length === 0 && (
-                <div className="flex h-full flex-col items-center justify-center text-center">
-                    <ChatCircleDots size={40} weight="duotone" className="mb-3 text-neutral-300" />
-                    <p className="text-sm text-neutral-500">
-                        No messages yet. Say hello to start the conversation.
-                    </p>
-                </div>
+                <EmptyState
+                    title="No messages yet. Say hello to start the conversation."
+                    className="h-full"
+                />
             )}
 
             <div
@@ -190,7 +190,7 @@ export function ChatThread({
                                             ? 'max-w-[calc(100%-4.5rem)] md:max-w-[78%]' // design-lint-ignore: percentage bubble width has no spacing token
                                             : 'max-w-[78%]', // design-lint-ignore: percentage bubble width has no spacing token
                                         isOwn
-                                            ? 'rounded-br-sm bg-primary-500 text-white'
+                                            ? 'rounded-br-sm bg-primary-500 text-primary-foreground'
                                             : 'rounded-bl-sm border border-neutral-200 bg-white text-neutral-700'
                                     )}
                                 >
@@ -234,7 +234,7 @@ export function ChatThread({
                                     <div
                                         className={cn(
                                             'mt-0.5 flex items-center justify-end gap-1 text-caption',
-                                            isOwn ? 'text-white/70' : 'text-neutral-400'
+                                            isOwn ? 'text-primary-foreground/80' : 'text-neutral-500'
                                         )}
                                     >
                                         {m.isFlagged && <Flag size={11} weight="fill" />}
@@ -283,7 +283,7 @@ export function ChatThread({
                                                         setEditTarget(m);
                                                         setEditText(m.content ?? '');
                                                     }}
-                                                    className="flex size-7 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-400 shadow-sm hover:border-primary-200 hover:text-primary-500"
+                                                    className="flex size-7 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-400 hover:border-primary-200 hover:text-primary-500"
                                                     aria-label="Edit message"
                                                     title="Edit message"
                                                 >
@@ -295,7 +295,7 @@ export function ChatThread({
                                                 <button
                                                     type="button"
                                                     onClick={() => onReport?.(m)}
-                                                    className="flex size-7 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-400 shadow-sm hover:border-danger-200 hover:text-danger-500"
+                                                    className="flex size-7 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-400 hover:border-danger-200 hover:text-danger-500"
                                                     aria-label="Report message"
                                                     title="Report message"
                                                 >
@@ -307,7 +307,7 @@ export function ChatThread({
                                                 <button
                                                     type="button"
                                                     onClick={() => setDeleteTarget(m)}
-                                                    className="flex size-7 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-400 shadow-sm hover:border-danger-200 hover:text-danger-500"
+                                                    className="flex size-7 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-400 hover:border-danger-200 hover:text-danger-500"
                                                     aria-label="Delete message"
                                                     title={
                                                         isOwn
@@ -336,7 +336,7 @@ export function ChatThread({
             >
                 <DialogContent className="w-full max-w-md">
                     <DialogHeader>
-                        <DialogTitle className="text-base font-semibold text-neutral-700">
+                        <DialogTitle>
                             Edit message
                         </DialogTitle>
                     </DialogHeader>
@@ -348,7 +348,7 @@ export function ChatThread({
                         maxLength={8000}
                         placeholder="Message"
                     />
-                    <p className="text-xs text-neutral-400">
+                    <p className="text-xs text-neutral-500">
                         Everyone in the conversation sees the change, marked as edited.
                     </p>
                     <DialogFooter>
@@ -389,7 +389,7 @@ export function ChatThread({
             >
                 <DialogContent className="w-full max-w-md">
                     <DialogHeader>
-                        <DialogTitle className="text-base font-semibold text-neutral-700">
+                        <DialogTitle>
                             Delete message
                         </DialogTitle>
                     </DialogHeader>

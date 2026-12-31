@@ -1,6 +1,6 @@
 {
     "header": {
-        "title": "Lecture Coach",
+        "title": "Review my teaching",
         "subtitle": "Drop a recording of a lecture you taught. We'll give you a clear, constructive review."
     },
     "dropzone": {
@@ -38,6 +38,5 @@
         "title": "Your recent reviews",
         "fallbackLabel": "Lecture review",
         "emptyHint": "Your lecture reviews will appear here. Drop a recording above to get one."
-    },
-    "productName": "Vsmart Feedback"
+    }
 }

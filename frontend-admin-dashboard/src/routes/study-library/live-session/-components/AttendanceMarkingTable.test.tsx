@@ -1,4 +1,3 @@
-import { createRef } from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import Papa from 'papaparse';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -159,7 +158,7 @@ describe('AttendanceMarkingTable — existing behaviour', () => {
         await screen.findByText('Guest School');
         const asha = screen.getByText('Asha Learner').closest('tr')!;
         fireEvent.click(within(asha).getByRole('button', { name: /P/ }));
-        expect(asha.className).toContain('bg-yellow-50');
+        expect(asha.className).toContain('bg-warning-50');
 
         const gopal = screen.getByText('Gopal Guest').closest('tr')!;
         fireEvent.click(within(gopal).getByRole('button', { name: /A/ }));
@@ -282,12 +281,10 @@ describe('AttendanceMarkingTable — Manage Column + CSV', () => {
         expect(await screen.findByText('Second Reg School')).toBeInTheDocument();
     });
 
-    it('hands its CSV export to exportCsvRef (the dialog CSV button)', async () => {
-        const ref = createRef<(() => void) | null>() as { current: (() => void) | null };
-        renderTable(undefined, { exportCsvRef: ref });
+    it('downloads the CSV from its own button', async () => {
+        renderTable();
         await screen.findByText('Guest School');
-        expect(typeof ref.current).toBe('function');
-        ref.current!();
+        exportCsv();
         expect(Papa.unparse).toHaveBeenCalledTimes(1);
     });
 
@@ -336,15 +333,19 @@ describe('AttendanceMarkingTable — class is over (unmarkedAsAbsent)', () => {
 
         exportCsv();
         const rows = lastCsvRows();
-        expect(rows.find((r) => r['csv.name'] === 'Asha Learner')!['csv.status']).toBe('status.absent');
-        expect(rows.find((r) => r['csv.name'] === 'Gopal Guest')!['csv.status']).toBe('status.present');
+        expect(rows.find((r) => r['csv.name'] === 'Asha Learner')!['csv.status']).toBe(
+            'status.absent'
+        );
+        expect(rows.find((r) => r['csv.name'] === 'Gopal Guest')!['csv.status']).toBe(
+            'status.present'
+        );
     });
 
     it('P / A is a two-way choice: A on an absent row changes nothing, P marks present and saves', async () => {
         renderTable(undefined, { unmarkedAsAbsent: true });
         await screen.findByText('Guest School');
         const asha = screen.getByText('Asha Learner').closest('tr')!;
-        fireEvent.click(within(asha).getByRole('button', { name: /A/ }));
+        fireEvent.click(within(asha).getByRole('button', { name: 'A' }));
         expect(screen.queryByRole('button', { name: 'saveAttendance' })).toBeNull();
 
         fireEvent.click(within(asha).getByRole('button', { name: /P/ }));

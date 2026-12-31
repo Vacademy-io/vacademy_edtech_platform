@@ -1,6 +1,6 @@
 {
     "header": {
-        "title": "Questions à partir d'un sujet",
+        "title": "Questions à partir d'un thème",
         "subtitle": "Indiquez-nous le sujet et ce que les élèves doivent apprendre. Nous préparerons une série de questions que vous pourrez modifier avant de les envoyer."
     },
     "sections": {
@@ -63,7 +63,6 @@
     "actions": {
         "draftQuestions": "Rédiger mes questions"
     },
-    "taskListHeading": "Vsmart Topics",
     "recentDrafts": {
         "title": "Vos brouillons récents",
         "fallbackLabel": "Brouillon basé sur un sujet",

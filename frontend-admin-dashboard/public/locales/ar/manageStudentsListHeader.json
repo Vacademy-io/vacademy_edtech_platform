@@ -17,7 +17,7 @@
     "inviteLinksDialog": {
         "invitePage": "صفحة الدعوة",
         "unknownSession": "جلسة غير معروفة",
-        "dialogTitle": "📨 روابط الدعوة - {{sessionName}}",
+        "dialogTitle": "روابط الدعوة - {{sessionName}}",
         "unknownLevel": "مستوى غير معروف",
         "courseLabel": "الدورة:",
         "levelLabel": "المستوى:",

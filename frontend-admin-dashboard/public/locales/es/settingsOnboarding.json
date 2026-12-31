@@ -4,7 +4,8 @@
     "loading": "Cargando configuración de incorporación…",
     "toggle": {
         "enabled": "Activar flujos de incorporación",
-        "disabled": "Flujos de incorporación desactivados"
+        "disabled": "Flujos de incorporación desactivados",
+        "label": "Usar flujos de incorporación"
     },
     "footer": {
         "save": "Guardar",

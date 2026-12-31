@@ -2,7 +2,7 @@
     "navHeading": "Manage Batches",
     "fetchError": "Unable to fetch batches. Please try again later.",
     "heading": "{{learner}} Batches",
-    "subheading": "Manage and organize your {{learner}} batches by {{session}}.",
+    "subheading": "Your {{learner}} batches, one {{session}} at a time.",
     "selectSessionPlaceholder": "Select {{session}}",
     "emptyState": {
         "noBatchesForSession": "No batches found for {{session}}",

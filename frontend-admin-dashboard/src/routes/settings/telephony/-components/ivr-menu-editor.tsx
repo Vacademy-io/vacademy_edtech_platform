@@ -1,19 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import {
-    Plus,
-    Trash,
-    ArrowRight,
-    GearSix,
-    GitBranch,
-    GridNine,
-    PhoneIncoming,
-    PhoneTransfer,
-    PhoneX,
-    Robot,
-    SpeakerHigh,
-    Voicemail,
-    type Icon,
-} from '@phosphor-icons/react';
+import { Plus, Trash, ArrowRight, GridNine, PhoneIncoming, PhoneTransfer, PhoneX, SpeakerHigh, Voicemail, type Icon } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
@@ -32,6 +19,9 @@ import {
     type IvrNodeType,
     IVR_NODE_TYPE_LABELS,
 } from '../-services/ivr-admin';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
+import { actionName } from '@/lib/action-names';
 
 interface IvrMenuEditorProps {
     open: boolean;
@@ -63,7 +53,7 @@ const NODE_TYPE_ICON: Record<IvrNodeType, Icon> = {
     DIAL: PhoneTransfer,
     VOICEMAIL: Voicemail,
     HANGUP: PhoneX,
-    AI_AGENT: Robot,
+    AI_AGENT: AiMark,
 };
 
 function blankMenu(instituteId: string): IvrMenuDTO {
@@ -247,11 +237,10 @@ export function IvrMenuEditor({
             <div className="grid gap-6 lg:grid-cols-5">
                 <div className="flex min-w-0 flex-col gap-5 lg:col-span-3">
                     {/* Menu-level fields */}
-                    <section className="flex flex-col gap-4 rounded-lg border border-neutral-200 p-4">
-                        <h3 className="flex items-center gap-2 text-subtitle font-semibold text-neutral-700">
-                            <GearSix className="text-primary-500" />
-                            Menu
-                        </h3>
+                    <SectionCard
+                        title="Menu"
+                        bodyClassName="flex flex-col gap-4"
+                    >
                         <div className="grid gap-4 sm:grid-cols-2">
                             <MyInput
                                 label="Menu name"
@@ -284,7 +273,7 @@ export function IvrMenuEditor({
                         {/* Start step */}
                         {nodes.length > 0 && (
                             <div className="flex flex-col gap-1">
-                                <Label className="text-subtitle font-regular">Call starts at</Label>
+                                <Label>Call starts at</Label>
                                 <MyDropdown
                                     placeholder="Pick the first step"
                                     currentValue={displayFor(draft.rootNodeId)}
@@ -295,25 +284,25 @@ export function IvrMenuEditor({
                             </div>
                         )}
 
-                        <div className="flex items-center gap-3">
-                            <Switch
-                                id="ivr-menu-enabled"
-                                checked={draft.enabled ?? true}
-                                onCheckedChange={(v) => setDraft((d) => ({ ...d, enabled: v }))}
-                            />
+                        <div className="flex items-center justify-between gap-4">
                             <Label
                                 htmlFor="ivr-menu-enabled"
                                 className="cursor-pointer text-subtitle font-regular"
                             >
                                 Enabled
                             </Label>
+                            <Switch
+                                id="ivr-menu-enabled"
+                                checked={draft.enabled ?? true}
+                                onCheckedChange={(v) => setDraft((d) => ({ ...d, enabled: v }))}
+                            />
                         </div>
-                    </section>
+                    </SectionCard>
 
                     {/* Steps */}
                     <div className="flex flex-col gap-3">
                         <div className="flex items-center justify-between gap-3">
-                            <h3 className="text-subtitle font-semibold text-neutral-700">Steps</h3>
+                            <h3 className="text-title text-neutral-900">Steps</h3>
                             <MyDropdown
                                 placeholder="Add step"
                                 currentValue=""
@@ -324,7 +313,7 @@ export function IvrMenuEditor({
                         </div>
 
                         {nodes.length === 0 && (
-                            <div className="rounded-lg border border-dashed border-neutral-300 p-6 text-center text-body text-neutral-500">
+                            <div className="text-center px-4 py-8 text-body text-neutral-600">
                                 No steps yet. Add a step (e.g. a Menu that asks the caller to press
                                 1 or 2) to start building your call flow.
                             </div>
@@ -345,9 +334,7 @@ export function IvrMenuEditor({
                                 >
                                     <div className="flex items-center justify-between gap-2">
                                         <div className="flex min-w-0 items-center gap-2">
-                                            <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary-100 text-primary-500">
-                                                <TypeIcon className="size-4" />
-                                            </span>
+                                            <TypeIcon className="size-4 shrink-0 text-neutral-500" aria-hidden />
                                             <span className="truncate text-subtitle font-semibold text-neutral-700">
                                                 Step {index + 1}
                                                 {node.label?.trim()
@@ -355,7 +342,7 @@ export function IvrMenuEditor({
                                                     : ''}
                                             </span>
                                             {isStart && (
-                                                <span className="shrink-0 rounded-sm bg-primary-100 px-2 py-0.5 text-caption font-semibold text-primary-500">
+                                                <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                     start
                                                 </span>
                                             )}
@@ -373,7 +360,7 @@ export function IvrMenuEditor({
 
                                     <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
                                         <div className="flex flex-col gap-1">
-                                            <Label className="text-subtitle font-regular">
+                                            <Label>
                                                 Type
                                             </Label>
                                             <MyDropdown
@@ -399,7 +386,7 @@ export function IvrMenuEditor({
                                     </div>
 
                                     <div className="flex flex-col gap-1">
-                                        <Label className="text-subtitle font-regular">
+                                        <Label>
                                             {PROMPT_LABEL[node.nodeType]}
                                         </Label>
                                         <Textarea
@@ -460,7 +447,7 @@ export function IvrMenuEditor({
                                                             }
                                                             className="w-56"
                                                         />
-                                                        <MyButton
+                                                        <MyButton title={actionName('delete')}
                                                             buttonType="secondary"
                                                             layoutVariant="icon"
                                                             scale="small"
@@ -507,7 +494,7 @@ export function IvrMenuEditor({
                                                     });
                                                 }}
                                             >
-                                                <Plus className="mr-1" /> Add key press
+                                                <Plus /> Add key press
                                             </MyButton>
                                         </div>
                                     )}
@@ -534,7 +521,7 @@ export function IvrMenuEditor({
                                                             });
                                                         }}
                                                     />
-                                                    <MyButton
+                                                    <MyButton title={actionName('delete')}
                                                         buttonType="secondary"
                                                         layoutVariant="icon"
                                                         scale="small"
@@ -564,10 +551,10 @@ export function IvrMenuEditor({
                                                     })
                                                 }
                                             >
-                                                <Plus className="mr-1" /> Add number
+                                                <Plus /> Add number
                                             </MyButton>
 
-                                            <Label className="text-subtitle font-regular">
+                                            <Label>
                                                 Or ring team members
                                             </Label>
                                             <MultiSelect
@@ -579,7 +566,7 @@ export function IvrMenuEditor({
                                                 placeholder="Pick team members to ring"
                                             />
 
-                                            <Label className="text-subtitle font-regular">
+                                            <Label>
                                                 Ring for (seconds)
                                             </Label>
                                             <MyInput
@@ -604,7 +591,7 @@ export function IvrMenuEditor({
                                                 className="w-32"
                                             />
 
-                                            <Label className="text-subtitle font-regular">
+                                            <Label>
                                                 If no one answers, go to
                                             </Label>
                                             <MyDropdown
@@ -630,7 +617,7 @@ export function IvrMenuEditor({
                                     {/* AI_AGENT: which agent takes the call */}
                                     {node.nodeType === 'AI_AGENT' && (
                                         <div className="flex flex-col gap-1">
-                                            <Label className="text-subtitle font-regular">
+                                            <Label>
                                                 AI agent
                                             </Label>
                                             <MyDropdown
@@ -679,7 +666,7 @@ export function IvrMenuEditor({
                                     {/* PLAY: where to go next */}
                                     {node.nodeType === 'PLAY' && (
                                         <div className="flex flex-col gap-1">
-                                            <Label className="text-subtitle font-regular">
+                                            <Label>
                                                 After the message, go to
                                             </Label>
                                             <MyDropdown
@@ -781,7 +768,7 @@ function IvrFlowPreview({
                 {target && index !== undefined ? (
                     renderNode(target, index)
                 ) : (
-                    <span className="text-caption text-neutral-400">Pick a step</span>
+                    <span className="text-caption text-neutral-500">Pick a step</span>
                 )}
             </li>
         );
@@ -836,23 +823,18 @@ function IvrFlowPreview({
     const unreached = nodes.filter((n) => !drawn.has(n.id)).length;
 
     return (
-        <div className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
-            <div className="flex items-center gap-2">
-                <GitBranch className="text-primary-500" />
-                <h3 className="text-subtitle font-semibold text-neutral-700">Call flow</h3>
-                <span className="text-caption text-neutral-400">updates as you edit</span>
-            </div>
+        <SectionCard
+            title={<>Call flow
+                <span className="text-caption text-neutral-500">updates as you edit</span></>}
+            bodyClassName="flex flex-col gap-4"
+        >
 
             {nodes.length === 0 ? (
-                <div className="flex flex-col items-center gap-1 rounded-lg border border-dashed border-neutral-300 bg-white p-6 text-center">
-                    <GitBranch className="size-6 text-neutral-400" />
-                    <span className="text-body font-semibold text-neutral-600">
-                        Your flow appears here
-                    </span>
-                    <span className="text-caption text-neutral-500">
-                        Add the first step on the left.
-                    </span>
-                </div>
+                <EmptyState
+                    compact
+                    title="Your flow appears here"
+                    description="Add the first step on the left."
+                />
             ) : (
                 <div className="flex flex-col gap-2">
                     <FlowNode
@@ -878,6 +860,6 @@ function IvrFlowPreview({
                     )}
                 </div>
             )}
-        </div>
+        </SectionCard>
     );
 }

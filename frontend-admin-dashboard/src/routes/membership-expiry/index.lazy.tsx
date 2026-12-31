@@ -21,6 +21,7 @@ import { useInstituteDetailsStore } from '@/stores/students/students-list/useIns
 import { useMemo } from 'react';
 
 import { keepPreviousData } from '@tanstack/react-query';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/membership-expiry/')({
   component: MembershipExpiryPage,
@@ -166,14 +167,7 @@ function MembershipExpiryPage() {
   return (
     <LayoutContainer>
       <div className="space-y-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
-            <p className="text-muted-foreground">
-              {t('subtitle')}
-            </p>
-          </div>
-          <Button
+        <PageHeader title={t('title')} description={t('subtitle')} actions={<Button
             variant="outline"
             size="sm"
             className="gap-2"
@@ -186,8 +180,7 @@ function MembershipExpiryPage() {
               <DownloadSimple size={16} />
             )}
             {isExporting ? t('exporting') : t('exportCsv')}
-          </Button>
-        </div>
+          </Button>} />
 
         <MembershipExpiryAnalytics
           packageSessionIds={requestFilters.package_session_ids}
@@ -215,7 +208,6 @@ function MembershipExpiryPage() {
             onPackageSessionFilterChange={handlePackageSessionFilterChange}
             batchesForSessions={batchesForSessions}
             onQuickFilterSelect={handleQuickFilter}
-            onClearFilters={handleClearFilters}
           />
 
           <ActiveFiltersDisplay

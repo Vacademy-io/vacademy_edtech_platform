@@ -100,11 +100,7 @@ export function BlockList({
     };
 
     if (blocks.length === 0) {
-        return (
-            <p className="rounded-md border border-dashed border-neutral-300 p-4 text-center text-caption text-neutral-500">
-                {t('list.empty')}
-            </p>
-        );
+        return <p className="p-4 text-center text-caption text-neutral-500">{t('list.empty')}</p>;
     }
 
     return (
@@ -209,7 +205,9 @@ function BlockRow({
             style={{ transform: CSS.Translate.toString(transform), transition }} // design-lint-ignore: drag offset is computed
             className={cn(
                 'rounded-md border bg-card p-2 transition-shadow',
-                selected ? 'border-primary-300 ring-1 ring-primary-200' : 'border-neutral-200',
+                selected
+                    ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
+                    : 'border-neutral-200',
                 isDragging && 'z-10 shadow-lg',
                 !block.enabled && 'bg-neutral-50'
             )}
@@ -222,7 +220,7 @@ function BlockRow({
                     {...attributes}
                     {...listeners}
                 >
-                    <DotsSixVertical className="size-4" weight="bold" />
+                    <DotsSixVertical className="size-4" />
                 </button>
                 <button
                     type="button"
@@ -288,7 +286,7 @@ function BlockRow({
                             scale="small"
                             aria-label={t('list.more', { name })}
                         >
-                            <DotsThreeVertical className="size-4" weight="bold" />
+                            <DotsThreeVertical className="size-4" />
                         </MyButton>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
@@ -296,25 +294,25 @@ function BlockRow({
                             disabled={index === 0}
                             onSelect={() => onMove(index, index - 1)}
                         >
-                            <ArrowUp className="me-2 size-4" aria-hidden />
+                            <ArrowUp className="size-4" aria-hidden />
                             {t('list.moveUp')}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                             disabled={index === count - 1}
                             onSelect={() => onMove(index, index + 1)}
                         >
-                            <ArrowDown className="me-2 size-4" aria-hidden />
+                            <ArrowDown className="size-4" aria-hidden />
                             {t('list.moveDown')}
                         </DropdownMenuItem>
                         {block.type !== 'BUILTIN' && (
                             <DropdownMenuItem onSelect={onDuplicate}>
-                                <Copy className="me-2 size-4" aria-hidden />
+                                <Copy className="size-4" aria-hidden />
                                 {t('list.duplicate')}
                             </DropdownMenuItem>
                         )}
                         {removable && (
                             <DropdownMenuItem onSelect={onDelete} className="text-danger-600">
-                                <Trash className="me-2 size-4" aria-hidden />
+                                <Trash className="size-4" aria-hidden />
                                 {t('list.delete')}
                             </DropdownMenuItem>
                         )}

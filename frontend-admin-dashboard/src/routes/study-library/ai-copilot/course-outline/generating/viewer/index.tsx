@@ -7,27 +7,25 @@ import { useSidebar } from '@/components/ui/sidebar';
 import { MyButton } from '@/components/design-system/button';
 import {
     ArrowLeft,
-    RefreshCw,
-    Trash2,
+    Trash,
     FileText,
     Video,
     Code,
-    FileQuestion,
-    ClipboardList,
+    Exam,
+    ClipboardText,
     FileCode,
     CheckCircle,
-    Loader2,
-    Layers,
+    Stack,
     BookOpen,
     File,
     Notebook,
-    Puzzle,
-    GripVertical,
-    Edit2,
+    PuzzlePiece,
+    DotsSixVertical,
+    PencilSimple,
     X,
     Link,
     Upload,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import { motion } from 'framer-motion';
 import {
     Accordion,
@@ -81,6 +79,8 @@ import type {
 } from '../../../shared/types';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { PageTitle } from '@/components/design-system/page-header';
+import { actionName } from '@/lib/action-names';
 
 // Route definition only - component is lazy loaded from index.lazy.tsx
 export const Route = createFileRoute('/study-library/ai-copilot/course-outline/generating/viewer/')({
@@ -114,12 +114,12 @@ const CircularProgress = ({ value, size = 24, strokeWidth = 3, className = '' }:
                     fill="none"
                     strokeDasharray={circumference}
                     strokeDashoffset={offset}
-                    className="text-indigo-600 transition-all duration-300"
+                    className="text-primary-600 transition-all duration-300"
                     strokeLinecap="round"
                 />
             </svg>
             {value < 100 && (
-                <span className="absolute inset-0 flex items-center justify-center text-[10px] font-medium text-neutral-600">
+                <span className="absolute inset-0 flex items-center justify-center text-2xs font-medium text-neutral-600">
                     {Math.round(value)}%
                 </span>
             )}
@@ -178,10 +178,11 @@ const SortableSessionItem = ({
                             <button
                                 {...attributes}
                                 {...listeners}
+                                title={actionName('drag')}
                                 className="cursor-grab active:cursor-grabbing text-neutral-400 hover:text-neutral-600 opacity-0 group-hover:opacity-100 transition-opacity"
                                 onClick={(e) => e.stopPropagation()}
                             >
-                                <GripVertical className="h-4 w-4" />
+                                <DotsSixVertical className="h-4 w-4" />
                             </button>
                             {isEditing ? (
                                 <Input
@@ -196,7 +197,7 @@ const SortableSessionItem = ({
                                     autoFocus
                                 />
                             ) : (
-                                <h3 className="text-base font-semibold text-neutral-900">
+                                <h3 className="text-title text-neutral-900">
                                     {getTerminology(ContentTerms.Chapters, SystemTerms.Chapters)} {sessionIndex + 1}: {session.sessionTitle}
                                 </h3>
                             )}
@@ -209,10 +210,10 @@ const SortableSessionItem = ({
                                             e.stopPropagation();
                                             onStartEdit(session.sessionId, session.sessionTitle);
                                         }}
-                                        className="rounded p-1 text-xs text-indigo-600 hover:bg-indigo-50 opacity-0 group-hover:opacity-100 transition-opacity"
+                                        className="rounded p-1 text-xs text-primary-600 hover:bg-primary-50 opacity-0 group-hover:opacity-100 transition-opacity"
                                         title={t('actions.edit')}
                                     >
-                                        <Edit2 className="h-3.5 w-3.5" />
+                                        <PencilSimple className="h-3.5 w-3.5" />
                                     </button>
                                     <button
                                         onClick={(e) => {
@@ -222,7 +223,7 @@ const SortableSessionItem = ({
                                         className="rounded p-1 text-xs text-red-600 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-opacity"
                                         title={t('actions.delete')}
                                     >
-                                        <Trash2 className="h-3.5 w-3.5" />
+                                        <Trash className="h-3.5 w-3.5" />
                                     </button>
                                 </div>
                             )}
@@ -233,7 +234,7 @@ const SortableSessionItem = ({
                                             e.stopPropagation();
                                             handleSaveEdit();
                                         }}
-                                        className="rounded p-1 text-xs text-indigo-600 hover:bg-indigo-50"
+                                        className="rounded p-1 text-xs text-primary-600 hover:bg-primary-50"
                                         title={t('actions.save')}
                                     >
                                         <CheckCircle className="h-3.5 w-3.5" />
@@ -443,7 +444,7 @@ function RouteComponent() {
     const getSlideIcon = (slideType: SlideType): React.ReactNode => {
         switch (slideType) {
             case 'objectives':
-                return <FileText className="h-4 w-4 text-blue-600" />;
+                return <FileText className="h-4 w-4 text-neutral-500" />;
             case 'topic':
                 return (
                     <div className="flex items-center gap-1">
@@ -454,22 +455,22 @@ function RouteComponent() {
             case 'quiz':
             case 'assessment':
             case 'ASSESSMENT':
-                return <FileQuestion className="h-4 w-4 text-purple-600" />;
+                return <Exam className="h-4 w-4 text-neutral-500" />;
             case 'homework':
             case 'assignment':
-                return <ClipboardList className="h-4 w-4 text-orange-600" />;
+                return <ClipboardText className="h-4 w-4 text-orange-600" />;
             case 'solution':
-                return <FileCode className="h-4 w-4 text-indigo-600" />;
+                return <FileCode className="h-4 w-4 text-neutral-500" />;
             case 'doc':
-                return <FileText className="h-4 w-4 text-blue-600" />;
+                return <FileText className="h-4 w-4 text-neutral-500" />;
             case 'pdf':
                 return <File className="h-4 w-4 text-red-600" />;
             case 'video':
                 return <Video className="h-4 w-4 text-red-600" />;
             case 'ai-video':
-                return <Video className="h-4 w-4 text-purple-600" />;
+                return <Video className="h-4 w-4 text-neutral-500" />;
             case 'ai-slides':
-                return <Layers className="h-4 w-4 text-teal-600" />;
+                return <Stack className="h-4 w-4 text-teal-600" />;
             case 'ai-storybook':
                 return <BookOpen className="h-4 w-4 text-rose-600" />;
             case 'video-code':
@@ -485,7 +486,7 @@ function RouteComponent() {
             case 'code-editor':
                 return <Code className="h-4 w-4 text-green-600" />;
             case 'scratch':
-                return <Puzzle className="h-4 w-4 text-purple-600" />;
+                return <PuzzlePiece className="h-4 w-4 text-neutral-500" />;
             case 'video-jupyter':
                 return (
                     <div className="flex items-center gap-1">
@@ -504,7 +505,7 @@ function RouteComponent() {
                 return (
                     <div className="flex items-center gap-1">
                         <Video className="h-4 w-4 text-red-600" />
-                        <Puzzle className="h-4 w-4 text-purple-600" />
+                        <PuzzlePiece className="h-4 w-4 text-neutral-500" />
                     </div>
                 );
             default:
@@ -764,7 +765,7 @@ function RouteComponent() {
                 <meta name="description" content={t('pageDescription')} />
             </Helmet>
 
-            <div className="min-h-screen bg-gradient-to-b from-indigo-50 via-white to-purple-50">
+            <div className="min-h-screen bg-background">
                 <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
                     {/* Header */}
                     <motion.div
@@ -776,7 +777,7 @@ function RouteComponent() {
                         <div className="mb-4 flex items-center justify-between">
                             <button
                                 onClick={() => setBackToLibraryDialogOpen(true)}
-                                className="flex items-center gap-2 text-sm font-medium text-neutral-600 transition-colors hover:text-indigo-600"
+                                className="flex items-center gap-2 text-sm font-medium text-neutral-600 transition-colors hover:text-primary-700"
                             >
                                 <ArrowLeft className="h-4 w-4" />
                                 {t('backToLibrary')}
@@ -795,9 +796,9 @@ function RouteComponent() {
                         </div>
 
                         <div>
-                            <h1 className="mb-2 text-3xl font-semibold text-neutral-900">
+                            <PageTitle className="mb-2">
                                 {t('finalStepHeading')}
-                            </h1>
+                            </PageTitle>
                             <p className="text-base text-gray-600">
                                 {t('finalStepSubtitle')}
                             </p>
@@ -806,7 +807,7 @@ function RouteComponent() {
 
                     {/* Sessions List */}
                     {sessionsWithProgress.length === 0 ? (
-                        <div className="rounded-xl bg-white p-6 shadow-md">
+                        <div className="rounded-xl bg-white p-6 shadow-sm">
                             <div className="text-center py-12">
                                 <p className="text-neutral-600 mb-4">{t('noContentAvailable')}</p>
                                 <p className="text-sm text-neutral-500">
@@ -815,7 +816,7 @@ function RouteComponent() {
                             </div>
                         </div>
                     ) : (
-                        <div className="rounded-xl bg-white p-6 shadow-md">
+                        <div className="rounded-xl bg-white p-6 shadow-sm">
                             <DndContext
                                 sensors={sensors}
                                 collisionDetection={closestCenter}
@@ -964,7 +965,7 @@ function RouteComponent() {
                                                 </svg>
                                             </div>
                                             <div className="flex-1">
-                                                <h4 className="text-sm font-semibold text-amber-800 mb-1">
+                                                <h4 className="mb-1 text-body font-semibold text-neutral-900">
                                                     {t('regenerationLimitWarningTitle')}
                                                 </h4>
                                                 <p className="text-sm text-amber-700">

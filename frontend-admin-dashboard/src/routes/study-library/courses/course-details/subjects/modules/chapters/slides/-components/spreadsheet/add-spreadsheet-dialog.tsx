@@ -217,7 +217,7 @@ export const AddSpreadsheetDialog = ({
                 <div
                     {...getRootProps()}
                     className={cn(
-                        'flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors',
+                        'flex cursor-pointer flex-col items-center gap-3 rounded-lg border border-dashed px-6 py-8 text-center transition-colors',
                         picked
                             ? 'border-success-300 bg-success-50'
                             : 'border-primary-300 bg-primary-50 hover:border-primary-400',

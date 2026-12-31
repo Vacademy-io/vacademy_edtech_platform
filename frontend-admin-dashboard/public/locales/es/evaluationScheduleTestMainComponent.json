@@ -1,8 +1,8 @@
 {
-    "noLiveTests": "No hay pruebas en vivo actualmente.",
-    "noUpcomingTests": "No hay pruebas próximas programadas.",
-    "noPreviousTests": "No hay pruebas anteriores disponibles.",
-    "noDraftTests": "No hay pruebas en borrador disponibles.",
+    "noLiveTests": "No hay pruebas en vivo ahora",
+    "noUpcomingTests": "No hay pruebas próximas",
+    "noPreviousTests": "Todavía no hay pruebas terminadas",
+    "noDraftTests": "No hay borradores",
     "mode": "Modo",
     "type": "Tipo",
     "assessmentsList": "Lista de evaluaciones",

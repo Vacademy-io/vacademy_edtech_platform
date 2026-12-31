@@ -2,31 +2,37 @@ import { useMemo } from 'react';
 import type { Icon } from '@phosphor-icons/react';
 import {
     Area,
-    AreaChart,
     CartesianGrid,
+    ComposedChart,
     Line,
     ResponsiveContainer,
     Tooltip,
     XAxis,
+    YAxis,
 } from 'recharts';
-import { Card } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
+import {
+    CHART,
+    ChartLegend,
+    ChartTooltip,
+    chartActiveDot,
+    chartAxis,
+    chartGrid,
+    axisWidthFor,
+    chartMargin,
+    nothingToDraw,
+} from '@/components/design-system/charts/chart-kit';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Segmented } from '@/components/design-system/segmented';
+import { formatCount, formatDay, formatDayRange } from '@/lib/formatters';
 import { DeltaChip, type Tint } from '@/routes/dashboard/-components/crm/crm-cards';
 import { GROUP_RANGE_OPTIONS, type GroupRangeDays } from '@/services/group-dashboard';
 
-const STROKE: Record<Tint, string> = {
-    primary: 'hsl(var(--primary-500))',
-    info: 'hsl(var(--info-500))',
-    success: 'hsl(var(--success-500))',
-    warning: 'hsl(var(--warning-500))',
-    danger: 'hsl(var(--danger-500))',
-};
-const DOT: Record<Tint, string> = {
-    primary: 'bg-primary-500',
-    info: 'bg-info-500',
-    success: 'bg-success-500',
-    warning: 'bg-warning-500',
-    danger: 'bg-danger-500',
+/** The main series is the institute's colour, a bad result red, any other line ink. */
+const lineColor = (series: HeroSeries, index: number): string => {
+    if (index === 0) return CHART.brand;
+    if (series.tint === 'danger') return CHART.bad;
+    return index === 1 ? CHART.ink : CHART.previous;
 };
 
 export interface HeroSeries {
@@ -39,11 +45,10 @@ export interface HeroSeries {
 }
 
 /**
- * The trend hero used by the group dashboards (Contacts, Automations, Engagement):
- * a headline number with its change, a short explanation and a per-day chart.
+ * The trend block at the top of the group dashboards (Contacts, Automations, Engagement):
+ * one big number with its change, a short explanation and a per-day chart.
  */
 export function GroupHero({
-    icon: HeroIcon,
     eyebrow,
     value,
     unit,
@@ -57,8 +62,11 @@ export function GroupHero({
     onRange,
     fromDay,
     toDay,
+    emptyText,
+    footer,
 }: {
-    icon: Icon;
+    /** No longer drawn: the title says what the block is about. */
+    icon?: Icon;
     eyebrow: string;
     value: string;
     unit: string;
@@ -72,11 +80,15 @@ export function GroupHero({
     onRange: (d: GroupRangeDays) => void;
     fromDay?: string;
     toDay?: string;
+    /** Said in place of the chart when every day is 0. */
+    emptyText: string;
+    /** The rest of the numbers, joined to the foot of the block. */
+    footer?: React.ReactNode;
 }) {
     const data = useMemo(
         () =>
             days.map((d, i) => {
-                const row: Record<string, string | number> = { day: d.slice(5) };
+                const row: Record<string, string | number> = { day: d };
                 series.forEach((s) => {
                     row[s.key] = s.values[i] ?? 0;
                 });
@@ -84,110 +96,114 @@ export function GroupHero({
             }),
         [days, series]
     );
-    const labels = useMemo(() => Object.fromEntries(series.map((s) => [s.key, s.label])), [series]);
+    const names = useMemo(() => Object.fromEntries(series.map((s) => [s.key, s.label])), [series]);
     const [first, ...rest] = series;
+    const empty = nothingToDraw(
+        data,
+        series.map((s) => s.key)
+    );
     return (
-        <Card className="overflow-hidden rounded-xl border-primary-100 bg-gradient-to-br from-primary-50 via-white to-white p-5 shadow-sm">
-            <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
-                <div className="min-w-0 lg:col-span-4">
-                    <div className="flex items-center gap-1.5 font-semibold uppercase tracking-wide text-primary-600">
-                        <HeroIcon size={14} weight="fill" />
-                        <span className="text-caption">{eyebrow}</span>
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-baseline gap-2">
-                        <span className="font-bold tabular-nums text-neutral-900">
-                            <span className="text-h1">{value}</span>
-                        </span>
-                        <span className="text-neutral-500">
-                            <span className="text-body">{unit}</span>
-                        </span>
+        <SectionCard
+            title={eyebrow}
+            actions={<RangeSegment value={range} onChange={onRange} />}
+            // The strip at the foot runs to the edges.
+            className="overflow-hidden"
+            bodyClassName="p-0 md:px-0"
+        >
+            <div className="grid gap-x-8 gap-y-5 px-4 pb-4 pt-3 md:px-5 lg:grid-cols-12">
+                <div className="flex min-w-0 flex-col lg:col-span-4">
+                    <div className="flex flex-wrap items-baseline gap-x-2.5">
+                        <span className="text-display text-neutral-900">{value}</span>
+                        <span className="text-body text-neutral-600">{unit}</span>
                         <DeltaChip value={delta} title={deltaTitle} />
                     </div>
-                    <p className="mt-2 text-neutral-600">
-                        <span className="text-body">{sub}</span>
-                    </p>
-                    {compare && (
-                        <p className="mt-1 text-neutral-500">
-                            <span className="text-caption">{compare}</span>
-                        </p>
-                    )}
+                    <p className="mt-1 text-pretty text-body text-neutral-700">{sub}</p>
+                    {compare && <p className="text-caption text-neutral-500">{compare}</p>}
                 </div>
-                <div className="h-36 min-w-0 lg:col-span-6">
-                    <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-                            <defs>
-                                <linearGradient id="groupHeroArea" x1="0" y1="0" x2="0" y2="1">
-                                    <stop
-                                        offset="0%"
-                                        stopColor={STROKE[first?.tint ?? 'primary']}
-                                        stopOpacity={0.25}
+                <div className="min-w-0 lg:col-span-8">
+                    <div className="h-36">
+                        {empty ? (
+                            <EmptyState compact title={emptyText} className="h-full" />
+                        ) : (
+                            <ResponsiveContainer width="100%" height="100%">
+                                <ComposedChart data={data} margin={{ ...chartMargin, left: 0 }}>
+                                    <CartesianGrid {...chartGrid} />
+                                    <XAxis
+                                        dataKey="day"
+                                        minTickGap={32}
+                                        tickFormatter={(day) => formatDay(day, { short: true })}
+                                        {...chartAxis}
                                     />
-                                    <stop
-                                        offset="100%"
-                                        stopColor={STROKE[first?.tint ?? 'primary']}
-                                        stopOpacity={0}
+                                    <YAxis
+                                        {...chartAxis}
+                                        width={axisWidthFor(
+                                            data,
+                                            series.map((s) => s.key),
+                                            formatCount
+                                        )}
+                                        tickCount={4}
+                                        allowDecimals={false}
+                                        tickFormatter={(value) => formatCount(Number(value))}
                                     />
-                                </linearGradient>
-                            </defs>
-                            <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
-                            <XAxis
-                                dataKey="day"
-                                tickLine={false}
-                                axisLine={false}
-                                minTickGap={24}
-                                tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
+                                    <Tooltip
+                                        cursor={{ stroke: CHART.previous }}
+                                        content={
+                                            <ChartTooltip
+                                                names={names}
+                                                format={(v) => formatCount(Math.round(Number(v)))}
+                                                formatLabel={(day) => formatDay(day)}
+                                            />
+                                        }
+                                    />
+                                    {first && (
+                                        <Area
+                                            isAnimationActive={false}
+                                            type="linear"
+                                            dataKey={first.key}
+                                            stroke={CHART.brand}
+                                            strokeWidth={2}
+                                            fill={CHART.brand}
+                                            fillOpacity={0.1}
+                                            dot={false}
+                                            activeDot={chartActiveDot(CHART.brand)}
+                                        />
+                                    )}
+                                    {rest.map((s, i) => (
+                                        <Line
+                                            key={s.key}
+                                            isAnimationActive={false}
+                                            type="linear"
+                                            dataKey={s.key}
+                                            stroke={lineColor(s, i + 1)}
+                                            strokeWidth={2}
+                                            dot={false}
+                                            activeDot={chartActiveDot(lineColor(s, i + 1))}
+                                        />
+                                    ))}
+                                </ComposedChart>
+                            </ResponsiveContainer>
+                        )}
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                        {!empty && (
+                            <ChartLegend
+                                items={series.map((s, i) => ({
+                                    key: s.key,
+                                    label: s.label,
+                                    color: lineColor(s, i),
+                                }))}
                             />
-                            <Tooltip
-                                formatter={(v: number, k: string) => [
-                                    Math.round(v).toLocaleString('en-IN'),
-                                    labels[k] ?? k,
-                                ]}
-                            />
-                            {first && (
-                                <Area
-                                    isAnimationActive={false}
-                                    type="monotone"
-                                    dataKey={first.key}
-                                    stroke={STROKE[first.tint]}
-                                    strokeWidth={2}
-                                    fill="url(#groupHeroArea)"
-                                    dot={false}
-                                />
-                            )}
-                            {rest.map((s) => (
-                                <Line
-                                    key={s.key}
-                                    isAnimationActive={false}
-                                    type="monotone"
-                                    dataKey={s.key}
-                                    stroke={STROKE[s.tint]}
-                                    strokeWidth={2}
-                                    dot={false}
-                                />
-                            ))}
-                        </AreaChart>
-                    </ResponsiveContainer>
-                    <div className="mt-1 flex flex-wrap gap-4 text-neutral-500">
-                        {series.map((s) => (
-                            <span key={s.key} className="flex items-center gap-1.5">
-                                <span className={cn('size-2 rounded-full', DOT[s.tint])} />
-                                <span className="text-caption">{s.label}</span>
+                        )}
+                        {fromDay && toDay && (
+                            <span className="ms-auto text-caption text-neutral-500">
+                                {formatDayRange(fromDay, toDay)}
                             </span>
-                        ))}
+                        )}
                     </div>
                 </div>
-                <div className="flex flex-col items-start gap-2 lg:col-span-2 lg:items-end">
-                    <RangeSegment value={range} onChange={onRange} />
-                    {fromDay && toDay && (
-                        <span className="text-neutral-500">
-                            <span className="text-caption">
-                                {fromDay} → {toDay}
-                            </span>
-                        </span>
-                    )}
-                </div>
             </div>
-        </Card>
+            {footer && <div className="border-t border-neutral-200">{footer}</div>}
+        </SectionCard>
     );
 }
 
@@ -199,22 +215,10 @@ export function RangeSegment({
     onChange: (d: GroupRangeDays) => void;
 }) {
     return (
-        <div className="flex rounded-lg border border-neutral-200 bg-white p-0.5">
-            {GROUP_RANGE_OPTIONS.map((d) => (
-                <button
-                    key={d}
-                    type="button"
-                    onClick={() => onChange(d)}
-                    className={cn(
-                        'rounded-md px-3 py-1 font-medium transition-colors',
-                        value === d
-                            ? 'bg-primary-500 text-white'
-                            : 'text-neutral-600 hover:bg-neutral-100'
-                    )}
-                >
-                    <span className="text-caption">{d}d</span>
-                </button>
-            ))}
-        </div>
+        <Segmented
+            options={GROUP_RANGE_OPTIONS.map((d) => ({ value: d, label: `${d}d` }))}
+            value={value}
+            onChange={onChange}
+        />
     );
 }

@@ -1,11 +1,9 @@
 import { useMemo } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { CurrencyCircleDollar } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { MoneyCell } from '@/components/design-system/money-cell';
 import { MyTable } from '@/components/design-system/table';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDate } from '@/lib/formatters';
 import type {
     ComponentType,
@@ -15,6 +13,7 @@ import type {
 import { useSalaryStructures } from '../-hooks/use-hr-people';
 import { DetailField, humanizeToken } from './EmployeeFields';
 import { HrEmptyState, HrErrorState, HrLoadingRows } from './HrStates';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /**
  * What this employee is paid, as of now, plus every superseded revision.
@@ -127,8 +126,8 @@ function ComponentGroupTable({
 
     return (
         <div className="flex flex-col gap-2">
-            <h4 className="text-body font-semibold text-foreground">{label}</h4>
-            <div className="overflow-hidden rounded-lg border border-border">
+            <h4 className="text-body font-semibold text-neutral-900">{label}</h4>
+            <div>
                 <MyTable<EmployeeSalaryComponentDTO>
                     data={{
                         content: rows,
@@ -180,7 +179,6 @@ export function EmployeeSalaryTab({ employeeId }: { employeeId: string }) {
     if (!current) {
         return (
             <HrEmptyState
-                icon={<CurrencyCircleDollar size={36} className="text-muted-foreground" />}
                 title={t('empty.noStructure.title')}
                 description={t('empty.noStructure.description')}
             />
@@ -192,13 +190,9 @@ export function EmployeeSalaryTab({ employeeId }: { employeeId: string }) {
 
     return (
         <div className="flex flex-col gap-6">
-            <Card>
-                <CardHeader className="pb-2">
-                    <CardTitle className="text-title">
-                        {current.template_name || t('card.defaultStructureName')}
-                    </CardTitle>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-4">
+            <SectionCard
+                title={current.template_name || t('card.defaultStructureName')}
+            >
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <DetailField
                             label={t('fields.ctcAnnual')}
@@ -252,14 +246,12 @@ export function EmployeeSalaryTab({ employeeId }: { employeeId: string }) {
                             className="sm:col-span-2 lg:col-span-1"
                         />
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
-            <Card>
-                <CardHeader className="pb-2">
-                    <CardTitle className="text-title">{t('card.componentBreakdown')}</CardTitle>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-6">
+            <SectionCard
+                title={t('card.componentBreakdown')}
+                bodyClassName="flex flex-col gap-6"
+            >
                     {components.length === 0 ? (
                         <HrEmptyState
                             title={t('empty.noComponents.title')}
@@ -276,14 +268,11 @@ export function EmployeeSalaryTab({ employeeId }: { employeeId: string }) {
                             />
                         ))
                     )}
-                </CardContent>
-            </Card>
+                </SectionCard>
 
-            <Card>
-                <CardHeader className="pb-2">
-                    <CardTitle className="text-title">{t('card.revisionHistory')}</CardTitle>
-                </CardHeader>
-                <CardContent>
+            <SectionCard
+                title={t('card.revisionHistory')}
+            >
                     {history.length === 0 ? (
                         <p className="text-body text-muted-foreground">
                             {t('card.noEarlierStructures')}
@@ -321,8 +310,7 @@ export function EmployeeSalaryTab({ employeeId }: { employeeId: string }) {
                             ))}
                         </ul>
                     )}
-                </CardContent>
-            </Card>
+                </SectionCard>
         </div>
     );
 }

@@ -16,6 +16,7 @@ import { QuestionPapersTabs } from '@/routes/assessment/question-papers/-compone
 import QuestionSelectorDialog from '@/routes/assessment/question-papers/-components/QuestionSelectorDialog';
 import { UploadQuestionPaperFormType } from '@/routes/assessment/question-papers/-components/QuestionPaperUpload';
 import { isCbeQuestionType } from '@/routes/assessment/question-papers/-utils/cbe-question';
+import { actionName } from '@/lib/action-names';
 
 type QuizQuestion = UploadQuestionPaperFormType['questions'][number];
 
@@ -114,9 +115,12 @@ const QuizAddViaQuestionPaperDialog = ({
                 <DialogContent className="no-scrollbar !m-0 flex max-h-dialog-tall w-dialog-xl flex-col items-start !gap-0 overflow-y-auto !p-0 [&>button]:hidden">
                     <DialogTitle className="sr-only">{t('title')}</DialogTitle>
                     <DialogDescription className="sr-only">{t('description')}</DialogDescription>
-                    <div className="flex h-14 w-full items-center justify-between rounded-md bg-primary-50">
-                        <h1 className="rounded-sm p-4 font-bold text-primary-500">{t('title')}</h1>
-                        <DialogClose className="mr-4 !border-none bg-primary-50 shadow-none hover:bg-primary-50">
+                    <div className="flex h-14 w-full items-center justify-between border-b border-neutral-200">
+                        <h2 className="p-4 text-title text-neutral-900">{t('title')}</h2>
+                        <DialogClose
+                            title={actionName('close')}
+                            className="me-4 !border-none bg-transparent shadow-none hover:bg-neutral-100"
+                        >
                             <X className="text-neutral-600" />
                         </DialogClose>
                     </div>

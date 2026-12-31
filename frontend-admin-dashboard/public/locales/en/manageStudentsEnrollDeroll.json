@@ -1,6 +1,6 @@
 {
     "hero": {
-        "eyebrow": "ACTIVE MEMBERSHIP",
+        "eyebrow": "Active membership",
         "noActiveMembership": "No active membership",
         "statusExpiry": "{{status}} · Expires {{date}}",
         "statusNeverExpires": "{{status}} · Never expires",
@@ -53,7 +53,7 @@
         "processing": "Processing…"
     },
     "toasts": {
-        "actionSuccess": "Action completed successfully",
+        "actionSuccess": "Action completed",
         "cancelFailed": "Failed to cancel plan",
         "noStudentSelected": "No student selected"
     }

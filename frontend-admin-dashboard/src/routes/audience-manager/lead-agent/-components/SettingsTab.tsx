@@ -36,12 +36,12 @@ import {
     PacingSection,
 } from './AgentFormSections';
 import { TurnOnDialog } from './AgentStatusControls';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const Panel = ({ title, children }: { title: string; children: React.ReactNode }) => (
-    <section className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-card p-4 sm:p-6">
-        <h2 className="text-title font-semibold text-neutral-800">{title}</h2>
+    <SectionCard title={title} bodyClassName="flex flex-col gap-4">
         {children}
-    </section>
+    </SectionCard>
 );
 
 /** Edit the agent, pause / resume it, run it now or archive it. */
@@ -187,7 +187,7 @@ export function SettingsTab({ agent }: { agent: LeadAgent }) {
                         <AlertDialogCancel disabled={setStatus.isPending}>Cancel</AlertDialogCancel>
                         <AlertDialogAction
                             disabled={setStatus.isPending}
-                            className="bg-danger-600 hover:bg-danger-500"
+                            className="bg-danger-600 text-white hover:bg-danger-500"
                             onClick={(e) => {
                                 e.preventDefault();
                                 setStatus.mutate(

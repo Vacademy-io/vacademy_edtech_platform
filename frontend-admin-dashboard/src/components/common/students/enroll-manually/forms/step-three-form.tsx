@@ -22,8 +22,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CalendarBlank as CalendarIcon } from '@phosphor-icons/react';
-import { format, parseISO } from 'date-fns';
+import { parseISO } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { formatDate } from '@/lib/formatters';
 
 interface InviteItem {
     id: string;
@@ -227,7 +228,7 @@ export const StepThreeForm = ({
                                 name="invite"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel className="text-subtitle font-semibold">
+                                        <FormLabel>
                                             Enrollment Invite *
                                         </FormLabel>
                                         <FormControl>
@@ -251,7 +252,7 @@ export const StepThreeForm = ({
                                             />
                                         </FormControl>
                                         {isLoadingInviteDetails && (
-                                            <p className="text-sm text-blue-600">
+                                            <p className="text-sm text-primary-600">
                                                 Loading invite details...
                                             </p>
                                         )}
@@ -286,7 +287,7 @@ export const StepThreeForm = ({
                                 name="enrollment_number"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel className="text-subtitle font-semibold">
+                                        <FormLabel>
                                             Enrollment Number
                                         </FormLabel>
                                         <FormControl>
@@ -319,7 +320,7 @@ export const StepThreeForm = ({
 
                                     return (
                                         <FormItem>
-                                            <FormLabel className="text-subtitle font-semibold">
+                                            <FormLabel>
                                                 Enrollment Start Date
                                             </FormLabel>
                                             <FormControl>
@@ -332,9 +333,9 @@ export const StepThreeForm = ({
                                                                 !field.value && 'text-muted-foreground'
                                                             )}
                                                         >
-                                                            <CalendarIcon className="mr-2 h-4 w-4" />
+                                                            <CalendarIcon className="h-4 w-4" />
                                                             {field.value ? (
-                                                                format(selectedDate, 'PPP')
+                                                                formatDate(selectedDate)
                                                             ) : (
                                                                 <span>Select start date</span>
                                                             )}
@@ -368,7 +369,7 @@ export const StepThreeForm = ({
                                 name="access_days"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel className="text-subtitle font-semibold">
+                                        <FormLabel>
                                             Access Days
                                         </FormLabel>
                                         <FormControl>

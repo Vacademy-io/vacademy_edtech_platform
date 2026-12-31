@@ -1,7 +1,8 @@
 {
     "windows": {
         "days_one": "{{count}} күн",
-        "days_other": "{{count}} күн"
+        "days_other": "{{count}} күн",
+        "label": "Кезең"
     },
     "loading": "AI пайдалануы жүктелуде…",
     "loadFailed": "AI пайдалануын қазір жүктеу мүмкін болмады.",

@@ -24,7 +24,7 @@
         "selectLabel": "اختر خيار دفع جديد",
         "selectPlaceholder": "اختر خيار الدفع",
         "updateButton": "تحديث",
-        "updatedTo": "✓ تم التحديث إلى: {{name}}",
+        "updatedTo": "تم التحديث إلى: {{name}}",
         "errorPrefix": "خطأ: {{error}}",
         "continueButton": "تم تحديث الكل - المتابعة للحذف"
     },

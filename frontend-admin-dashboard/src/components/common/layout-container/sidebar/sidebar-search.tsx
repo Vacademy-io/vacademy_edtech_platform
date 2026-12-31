@@ -20,8 +20,6 @@ import {
     CommandSeparator,
 } from '@/components/ui/command';
 import { useNavigate } from '@tanstack/react-router';
-import { cn } from '@/lib/utils';
-import { getCategoryColors } from './sidebar-colors';
 import { groupSearchWords, RAIL_GROUPS, resolveGroup } from '@/lib/capabilities/rail-groups';
 import { useRailGroupLabel } from '@/hooks/useRailGroupLabel';
 import { SidebarItemsType, SidebarCategory } from '@/types/layout-container/layout-container-types';
@@ -33,7 +31,7 @@ import {
     AddressBook,
     BookOpen,
     UserCircle,
-    Sparkle,
+    ChatCircleText,
     ClockCounterClockwise,
     CircleNotch,
 } from '@phosphor-icons/react';
@@ -236,7 +234,6 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
     );
 
     const renderItem = (item: SidebarItemsType) => {
-        const colors = getCategoryColors(item.category);
         const Icon = item.icon;
         const results: React.ReactNode[] = [];
 
@@ -251,13 +248,13 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
                     className="gap-3 px-3 py-2.5"
                 >
                     {item.locked ? (
-                        <LockKey size={18} weight="duotone" className="text-neutral-400" />
+                        <LockKey size={18} className="text-neutral-500" />
                     ) : (
-                        <Icon size={18} weight="regular" className={cn(colors.text, 'shrink-0')} />
+                        <Icon size={18} className="shrink-0 text-neutral-500" />
                     )}
                     <span className="flex-1 truncate">{item.title}</span>
                     {item.locked && (
-                        <span className="text-2xs font-medium text-neutral-400">{t('locked')}</span>
+                        <span className="text-2xs font-medium text-neutral-500">{t('locked')}</span>
                     )}
                 </CommandItem>
             );
@@ -285,17 +282,12 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
                         {/* Indent for sub-items — w-4 matches the 16px sibling icons */}
                         <div className="w-4 shrink-0" />
                         {sub.locked ? (
-                            <LockKey size={16} weight="duotone" className="text-neutral-400" />
+                            <LockKey size={16} className="text-neutral-500" />
                         ) : (
-                            <div
-                                className={cn(
-                                    'h-1.5 w-1.5 shrink-0 rounded-full',
-                                    colors.text.replace('text-', 'bg-')
-                                )}
-                            />
+                            <span className="size-1 shrink-0 rounded-full bg-neutral-400" />
                         )}
                         <span className="flex-1 truncate text-neutral-600">{sub.subItem}</span>
-                        <span className="text-2xs text-neutral-400">{item.title}</span>
+                        <span className="text-2xs text-neutral-500">{item.title}</span>
                     </CommandItem>
                 );
             });
@@ -401,9 +393,9 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
                 onSelect={ask}
                 className="gap-3 px-3 py-2.5"
             >
-                <Sparkle size={18} weight="duotone" className="shrink-0 text-primary-500" />
+                <ChatCircleText size={18} className="shrink-0 text-primary-600" />
                 <span className="flex-1 truncate">{t('askAssistant', { query: trimmed })}</span>
-                <span className="text-2xs text-neutral-400">{t('askHint')}</span>
+                <span className="text-2xs text-neutral-500">{t('askHint')}</span>
             </CommandItem>
         </CommandGroup>
     ) : null;
@@ -435,7 +427,7 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
                     {/* Only shows when nothing matched and no assistant row (empty box). */}
                     <div className="flex flex-col items-center gap-1 py-4">
                         <span className="text-sm text-neutral-500">{t('noResultsFound')}</span>
-                        <span className="text-xs text-neutral-400">
+                        <span className="text-xs text-neutral-500">
                             {t('tryDifferentSearchTerm')}
                         </span>
                     </div>
@@ -461,11 +453,11 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
                             >
                                 <ClockCounterClockwise
                                     size={18}
-                                    className="shrink-0 text-neutral-400"
+                                    className="shrink-0 text-neutral-500"
                                 />
                                 <span className="flex-1 truncate">{entry.label}</span>
                                 {entry.parentLabel && (
-                                    <span className="text-2xs text-neutral-400">
+                                    <span className="text-2xs text-neutral-500">
                                         {entry.parentLabel}
                                     </span>
                                 )}
@@ -478,7 +470,7 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
 
                 {/* People and courses, looked up as you type */}
                 {trimmed.length >= MIN_RECORD_QUERY && records.loading && (
-                    <div className="flex items-center gap-2 px-4 py-2 text-xs text-neutral-400">
+                    <div className="flex items-center gap-2 px-4 py-2 text-xs text-neutral-500">
                         <CircleNotch size={14} className="animate-spin" />
                         {t('searchingRecords')}
                     </div>
@@ -499,7 +491,7 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
                                         <Icon size={18} className="shrink-0 text-neutral-500" />
                                         <span className="truncate">{hit.title}</span>
                                         {hit.detail && (
-                                            <span className="ml-auto truncate text-2xs text-neutral-400">
+                                            <span className="ml-auto truncate text-2xs text-neutral-500">
                                                 {hit.detail}
                                             </span>
                                         )}
@@ -512,18 +504,10 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
 
                 {Object.entries(groupedItems).map(([category, items], idx) => {
                     if (items.length === 0) return null;
-                    const colors = getCategoryColors(category as SidebarCategory);
-
                     return (
                         <React.Fragment key={category}>
                             {idx > 0 && <CommandSeparator />}
-                            <CommandGroup
-                                heading={
-                                    <span className={cn('font-semibold', colors.text)}>
-                                        {categoryLabels[category] || category}
-                                    </span>
-                                }
-                            >
+                            <CommandGroup heading={categoryLabels[category] || category}>
                                 {items.flatMap(renderItem)}
                             </CommandGroup>
                         </React.Fragment>
@@ -538,13 +522,7 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
                         return (
                             <React.Fragment key={`settings-${domain}`}>
                                 <CommandSeparator />
-                                <CommandGroup
-                                    heading={
-                                        <span className="font-semibold text-neutral-500">
-                                            {t('settingsDomainHeading', { domain })}
-                                        </span>
-                                    }
-                                >
+                                <CommandGroup heading={t('settingsDomainHeading', { domain })}>
                                     {entries.map((entry) => {
                                         const Icon = SETTINGS_TAB_ICONS[entry.tab] || GearSix;
                                         return (
@@ -557,12 +535,12 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
                                                 <Icon
                                                     size={18}
                                                     weight="regular"
-                                                    className="shrink-0 text-neutral-400"
+                                                    className="shrink-0 text-neutral-500"
                                                 />
                                                 <span className="flex-1 truncate">
                                                     {entry.value}
                                                 </span>
-                                                <span className="text-caption text-neutral-400">
+                                                <span className="text-caption text-neutral-500">
                                                     {entry.group}
                                                 </span>
                                             </CommandItem>

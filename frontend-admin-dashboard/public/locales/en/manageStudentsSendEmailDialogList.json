@@ -32,7 +32,7 @@
         "loadTemplatesFailed": "Failed to load email templates",
         "templateContentFailed": "Failed to load template content",
         "noValidRecipients": "No valid recipients to send email to.",
-        "sendSuccess": "Email sent successfully",
+        "sendSuccess": "Email sent",
         "sendFailed": "Failed to send email. Please try again.",
         "unexpectedError": "An unexpected error occurred. Please try again."
     },

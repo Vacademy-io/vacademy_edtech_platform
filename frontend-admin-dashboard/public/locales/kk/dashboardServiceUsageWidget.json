@@ -16,7 +16,8 @@
     },
     "list": {
         "users_one": "{{count}} пайдаланушы",
-        "users_other": "{{count}} пайдаланушы"
+        "users_other": "{{count}} пайдаланушы",
+        "responseTime": "{{value}} мс ішінде жауап береді"
     },
     "footer": {
         "avgResponseTime": "Орташа жауап уақыты:",

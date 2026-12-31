@@ -21,5 +21,11 @@
     "cancel": "रद्द करें",
     "deleting": "हटाया जा रहा है...",
     "confirm": "पुष्टि करें",
-    "noCoursesFound": "कोई {{courses}} नहीं मिला।"
+    "noCoursesFound": "कोई {{courses}} नहीं मिला।",
+    "view": {
+        "label": "दृश्य",
+        "grouped": "हर {{course}} का एक कार्ड",
+        "separate": "हर {{batch}} का एक कार्ड"
+    },
+    "open": "खोलें"
 }

@@ -8,9 +8,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { MyButton } from '@/components/design-system/button';
 import {
-    CheckCircle,
-    Clock,
-    Brain,
     ChartLineUp,
     Trophy,
     Export,
@@ -21,7 +18,7 @@ import {
     Warning,
 } from '@phosphor-icons/react';
 import { buildMetricInfo } from '../metricInfo';
-import { ReportHeader, MetricCard, SectionCard } from '../reportUi';
+import { ReportHeader, SectionCard } from '../reportUi';
 import { LineChartComponent } from './lineChart';
 import { MyTable } from '@/components/design-system/table';
 import { useQueries } from '@tanstack/react-query';
@@ -47,6 +44,7 @@ import { cn } from '@/lib/utils';
 import DateRangeFilter from '@/components/design-system/date-range-filter';
 import BatchMultiSelect, { useBatchLookup, type BatchOption } from '../batchMultiSelect';
 import { buildReportCsv, csvFileName, downloadCsv, num, csvDate } from '../../-utils/reportCsv';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
 
 const LEADERBOARD_PAGE_SIZE = 10;
 /** One page big enough for a whole batch — the CSV carries the full leaderboard. */
@@ -488,7 +486,7 @@ export default function TimelineReports({
             disable={isExportingPdf === result.batchId}
             className="h-9 px-4 text-body"
         >
-            <Export className="me-1.5 size-4" />
+            <Export className="size-4" />
             {isExportingPdf === result.batchId ? t('actions.exporting') : t('actions.exportPdf')}
         </MyButton>
     );
@@ -500,7 +498,7 @@ export default function TimelineReports({
             disable={isExportingCsv}
             className="h-9 px-4 text-body"
         >
-            <FileCsv className="me-1.5 size-4" />
+            <FileCsv className="size-4" />
             {isExportingCsv ? t('actions.exporting') : t('actions.exportCsv')}
         </MyButton>
     );
@@ -508,7 +506,7 @@ export default function TimelineReports({
     return (
         <div className="space-y-6">
             {/* Filter card */}
-            <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
+            <div className="rounded-lg border border-neutral-200 bg-white p-4">
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                     {/* Batch picker — hidden when the parent already scopes the batch */}
                     {!isBatchFixed && (
@@ -625,11 +623,11 @@ export default function TimelineReports({
                                 <span className="text-caption text-neutral-500">
                                     {t('report.duration')}
                                 </span>
-                                <span className="rounded-md bg-primary-50 px-2 py-1 text-caption font-medium text-neutral-700">
+                                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                     {dayjs(applied.startDate).format('DD MMM YYYY')}
                                 </span>
                                 <span className="text-neutral-400">—</span>
-                                <span className="rounded-md bg-primary-50 px-2 py-1 text-caption font-medium text-neutral-700">
+                                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                     {dayjs(applied.endDate).format('DD MMM YYYY')}
                                 </span>
                             </>
@@ -668,10 +666,10 @@ export default function TimelineReports({
                             {isMulti && (
                                 <div className="flex flex-col gap-3 border-b border-neutral-200 pb-3 sm:flex-row sm:items-center sm:justify-between">
                                     <div className="flex items-center gap-2">
-                                        <span className="rounded-md bg-primary-50 px-2 py-1 text-caption font-semibold uppercase tracking-wide text-primary-500">
+                                        <span className="text-caption capitalize text-neutral-600">
                                             {batchTerm}
                                         </span>
-                                        <h3 className="text-subtitle font-semibold text-neutral-700">
+                                        <h3 className="text-title text-neutral-900">
                                             {blockTitle(result)}
                                         </h3>
                                     </div>
@@ -687,36 +685,28 @@ export default function TimelineReports({
                             ) : (
                                 <>
                                     {/* KPI cards */}
-                                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                                        <MetricCard
-                                            tone="success"
+                                    <StatStrip columns={3}>
+                                        <Stat
                                             label={t('report.courseCompletedLabel', {
                                                 term: courseTerm,
                                             })}
                                             value={`${formatToTwoDecimalPlaces(result.report.percentage_course_completed)}%`}
-                                            sub={t('report.acrossBatch')}
+                                            hint={t('report.acrossBatch')}
                                             info={METRIC_INFO.courseCompleted}
-                                            icon={
-                                                <CheckCircle className="size-5" weight="duotone" />
-                                            }
                                         />
-                                        <MetricCard
-                                            tone="primary"
+                                        <Stat
                                             label={t('report.dailyTimeSpentAvg')}
                                             value={convertMinutesToTimeFormat(
                                                 result.report.avg_time_spent_in_minutes ?? 0
                                             )}
                                             info={METRIC_INFO.timeSpentAvg}
-                                            icon={<Clock className="size-5" weight="duotone" />}
                                         />
-                                        <MetricCard
-                                            tone="warning"
+                                        <Stat
                                             label={t('report.concentrationScoreAvg')}
                                             value={`${formatToTwoDecimalPlaces(result.report.percentage_concentration_score || 0)}%`}
                                             info={METRIC_INFO.concentration}
-                                            icon={<Brain className="size-5" weight="duotone" />}
                                         />
-                                    </div>
+                                    </StatStrip>
 
                                     {/* Daily learning performance */}
                                     <SectionCard
@@ -738,7 +728,7 @@ export default function TimelineReports({
                                             </div>
                                             <div className="lg:col-span-1">
                                                 <div className="rounded-lg bg-neutral-50 p-4">
-                                                    <h4 className="mb-4 text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                                                    <h4 className="mb-4 text-caption font-medium text-neutral-500">
                                                         {t('report.activitySummary')}
                                                     </h4>
                                                     <div className="h-96 overflow-auto">

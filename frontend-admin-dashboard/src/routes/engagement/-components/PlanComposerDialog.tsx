@@ -814,7 +814,7 @@ export function PlanComposerDialog({
                     {!ready && !(isEdit && editQuery.isError) && <ComposerSkeleton />}
 
                     {ready && !selectedField && (
-                        <div className="rounded-lg border border-dashed border-neutral-300 p-10 text-center">
+                        <div className="p-10 text-center">
                             <p className="text-subtitle font-semibold text-neutral-900">
                                 {t('composer.noDays.title')}
                             </p>
@@ -1054,7 +1054,7 @@ export function PlanComposerDialog({
                     <AlertDialogFooter>
                         <AlertDialogCancel>{t('composer.discard.keep')}</AlertDialogCancel>
                         <AlertDialogAction
-                            className="bg-danger-600 hover:bg-danger-500"
+                            className="bg-danger-600 text-white hover:bg-danger-500"
                             onClick={confirmDeleteDay}
                         >
                             {t('composer.deleteDay.confirm')}
@@ -1076,7 +1076,7 @@ export function PlanComposerDialog({
                     <AlertDialogFooter>
                         <AlertDialogCancel>{t('composer.discard.keep')}</AlertDialogCancel>
                         <AlertDialogAction
-                            className="bg-danger-600 hover:bg-danger-500"
+                            className="bg-danger-600 text-white hover:bg-danger-500"
                             onClick={() => {
                                 setConfirmDiscard(false);
                                 onOpenChange(false);

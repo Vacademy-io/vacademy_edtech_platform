@@ -1,14 +1,14 @@
 {
     "presentation": {
         "autoPublished": "Presentation auto-published for review",
-        "publishedSuccess": "Presentation published successfully!",
+        "publishedSuccess": "Presentation published",
         "publishFailed": "Failed to publish presentation",
         "uploadFailed": "Failed to upload presentation data",
         "noContentToPublish": "No content to publish. Please add some content first.",
         "editorNotReady": "Editor not ready. Please try again.",
         "saveError": "Error saving presentation",
-        "savedSuccess": "Presentation saved successfully!",
-        "savedUnsync": "Presentation saved as draft (unsync from published version)!",
+        "savedSuccess": "Presentation saved",
+        "savedUnsync": "Presentation saved as draft (unsync from published version)",
         "publishedLocked": "This presentation is published, so it is view-only. Click Save Draft to edit it — the published version stays live until you publish again.",
         "publishedLockedUnpublish": "This presentation is published, so it is view-only. Click Unpublish to make changes, then publish it again."
     },
@@ -25,16 +25,16 @@
     },
     "images": {
         "someFailedToUpload": "Warning: {{count}} images failed to upload",
-        "savedWithImages": "Slide saved with {{count}} images uploaded!"
+        "savedWithImages": "Slide saved with {{count}} images uploaded"
     },
     "slide": {
-        "savedDraft": "slide saved in draft successfully!",
+        "savedDraft": "Slide saved as a draft",
         "saveErrorGeneric": "Error in saving the slide",
         "publishErrorGeneric": "Error in publishing the slide",
         "genericSaveErrorLower": "error saving slide",
-        "typeSavedSuccess": "{{type}} saved successfully!",
-        "typeUpToDate": "{{type}} is already up to date!",
-        "typeUpToDateAutoSaved": "{{type}} is up to date! Changes are auto-saved.",
+        "typeSavedSuccess": "{{type}} saved",
+        "typeUpToDate": "{{type}} is already up to date",
+        "typeUpToDateAutoSaved": "{{type}} is up to date. Changes are auto-saved.",
         "typeSaveError": "Error saving {{type}} slide",
         "forcedOverride": "Slide saved (forced override).",
         "discardedRestored": "Changes discarded — restored to the last saved version.",
@@ -73,9 +73,9 @@
         "incomplete": "This slide did not load completely ({{missing}} missing). To protect your content it was NOT {{action}}. Please reload the page and try again."
     },
     "splitScreen": {
-        "savedSuccess": "Split screen project saved successfully!",
+        "savedSuccess": "Split screen project saved",
         "autoSaveFailed": "Failed to save split screen data automatically",
-        "slideSavedSuccess": "Split screen slide saved successfully!",
+        "slideSavedSuccess": "Split screen slide saved",
         "slideSaveError": "Error saving split screen slide: {{error}}",
         "saveFailed": "Failed to save split screen data"
     },
@@ -89,22 +89,22 @@
         "saveFailed": "Failed to save code changes"
     },
     "quiz": {
-        "savedDraft": "Quiz saved in draft successfully!",
+        "savedDraft": "Quiz saved as a draft",
         "saveError": "Error saving quiz slide"
     },
     "audio": {
         "missingData": "Audio slide data is missing",
-        "savedSuccess": "Audio slide saved successfully!",
+        "savedSuccess": "Audio slide saved",
         "saveError": "Error saving audio slide"
     },
     "scorm": {
         "missingData": "SCORM slide data is missing",
-        "savedSuccess": "SCORM slide saved successfully!",
+        "savedSuccess": "SCORM slide saved",
         "saveError": "Error saving SCORM slide"
     },
     "assessment": {
         "missingData": "Assessment slide data is missing",
-        "savedSuccess": "Assessment slide saved successfully!",
+        "savedSuccess": "Assessment slide saved",
         "saveError": "Error saving assessment slide"
     }
 }

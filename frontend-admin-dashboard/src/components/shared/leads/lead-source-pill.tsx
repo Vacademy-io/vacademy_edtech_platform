@@ -1,9 +1,6 @@
 import { cn } from '@/lib/utils';
 
-/**
- * LeadSourcePill — the neutral gray pill used for a lead's source/audience
- * (mirrors the "Lead source" column in the reference CRM).
- */
+/** Where a lead came from (its list, its channel, an ad tag): plain words, cut to the column. */
 export function LeadSourcePill({
     label,
     className,
@@ -11,15 +8,9 @@ export function LeadSourcePill({
     label?: string | null;
     className?: string;
 }) {
-    if (!label || label === '-') return <span className="text-sm text-neutral-400">—</span>;
+    if (!label || label === '-') return <span className="text-body text-neutral-400">—</span>;
     return (
-        <span
-            className={cn(
-                'inline-flex max-w-full items-center truncate rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-600',
-                className
-            )}
-            title={label}
-        >
+        <span className={cn('line-clamp-2 text-body text-neutral-700', className)} title={label}>
             {label}
         </span>
     );

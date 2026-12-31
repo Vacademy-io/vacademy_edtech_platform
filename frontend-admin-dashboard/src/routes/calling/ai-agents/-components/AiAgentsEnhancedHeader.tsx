@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ChartBar, PhoneCall, Robot, Timer } from '@phosphor-icons/react';
 import { StatStrip } from '@/components/shared/crm-enhance';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import {
@@ -65,15 +64,12 @@ export function AiAgentsEnhancedHeader({ total, active }: { total: number; activ
             items={[
                 {
                     key: 'agents',
-                    icon: Robot,
                     label: t('aiAgents.stats.agents'),
                     value: total,
-                    detail: t('aiAgents.stats.agentsDetail', { total: active }),
+                    detail: total ? t('aiAgents.stats.agentsDetail', { total: active }) : undefined,
                 },
                 {
                     key: 'calls',
-                    icon: PhoneCall,
-                    tint: 'info',
                     label: t('aiAgents.stats.calls'),
                     value: m?.total_calls,
                     delta:
@@ -85,11 +81,9 @@ export function AiAgentsEnhancedHeader({ total, active }: { total: number; activ
                 },
                 {
                     key: 'connect',
-                    icon: ChartBar,
-                    tint: 'success',
                     label: t('aiAgents.stats.connect'),
                     value: m ? formatPercent(m.connected_calls, m.total_calls, 0) : undefined,
-                    detail: m
+                    detail: m?.total_calls
                         ? t('aiAgents.stats.connectDetail', {
                               total: formatNumber(m.connected_calls),
                           })
@@ -98,11 +92,9 @@ export function AiAgentsEnhancedHeader({ total, active }: { total: number; activ
                 },
                 {
                     key: 'talk',
-                    icon: Timer,
-                    tint: 'warning',
                     label: t('aiAgents.stats.talk'),
                     value: m ? formatTalkTime(m.total_talk_seconds) : undefined,
-                    detail: m
+                    detail: m?.connected_calls
                         ? t('aiAgents.stats.talkDetail', {
                               avg: formatTalkTime(m.avg_talk_seconds),
                           })

@@ -60,9 +60,9 @@
         "FACULTY": "Per faculty"
     },
     "roles": {
-        "ADMIN": "ADMIN",
-        "TEACHER": "TEACHER",
-        "EVALUATOR": "EVALUATOR"
+        "ADMIN": "Admin",
+        "TEACHER": "Teacher",
+        "EVALUATOR": "Evaluator"
     },
     "preview": {
         "reportsPerRun_one": "report per run ×",

@@ -74,7 +74,7 @@ export function PrintSlipsPage({ ids }: { ids?: string }) {
             </Helmet>
             <div className="flex items-center justify-between gap-3 border-b border-border p-4 print:hidden">
                 <div className="flex flex-col">
-                    <h1 className="text-title font-medium text-foreground">{t('orders.print.title')}</h1>
+                    <h2 className="text-title font-medium text-foreground">{t('orders.print.title')}</h2>
                     <p className="text-caption text-muted-foreground">
                         {allSettled
                             ? t('orders.print.ready', { count: orderIds.length })

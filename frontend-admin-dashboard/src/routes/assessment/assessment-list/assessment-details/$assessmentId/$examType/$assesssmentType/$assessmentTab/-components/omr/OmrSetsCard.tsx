@@ -22,6 +22,14 @@ import {
     type OmrSet,
 } from '../../-services/omr-services';
 import { OmrCard } from './OmrCard';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 /**
  * Generate the paper sets and, per set, the three things to print: the
@@ -127,83 +135,78 @@ export const OmrSetsCard = ({
             {!hasSets ? (
                 <p className="text-sm text-neutral-500">{t('sets.empty')}</p>
             ) : (
-                <div className="overflow-x-auto">
-                    <table className="w-full min-w-table-sm text-sm">
-                        <thead>
-                            <tr className="border-b border-neutral-200 text-start text-caption uppercase tracking-wide text-neutral-500">
-                                <th className="py-2 pe-3">{t('sets.table.set')}</th>
-                                <th className="py-2 pe-3">{t('sets.table.questions')}</th>
-                                <th className="py-2 pe-3">{t('sets.table.size')}</th>
-                                <th className="py-2 text-end">{t('sets.table.actions')}</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-neutral-100">
-                            {overview.sets.map((set) => (
-                                <tr key={set.id}>
-                                    <td className="py-2 pe-3 font-semibold text-neutral-800">
-                                        {t('sets.setLabel', { code: set.set_code })}
-                                    </td>
-                                    <td className="py-2 pe-3">{set.question_count}</td>
-                                    <td className="py-2 pe-3">
-                                        {set.density
-                                            ? t(`sets.density.${set.density}`, {
-                                                  defaultValue: set.density,
-                                              })
-                                            : '—'}
-                                    </td>
-                                    <td className="py-2">
-                                        <div className="flex flex-wrap justify-end gap-1.5">
-                                            <MyButton
-                                                type="button"
-                                                buttonType="secondary"
-                                                scale="small"
-                                                onClick={() => openPaper(set, false)}
-                                            >
-                                                <FileText size={14} />
-                                                {t('sets.questionPaper')}
-                                            </MyButton>
-                                            <MyButton
-                                                type="button"
-                                                buttonType="secondary"
-                                                scale="small"
-                                                onClick={() => openPaper(set, true)}
-                                            >
-                                                <Key size={14} />
-                                                {t('sets.answerKey')}
-                                            </MyButton>
-                                            <MyButton
-                                                type="button"
-                                                buttonType="secondary"
-                                                scale="small"
-                                                disabled={!rollOk || download.isPending}
-                                                onClick={() => download.mutate(set)}
-                                            >
-                                                {downloadingSetId === set.id ? (
-                                                    <CircleNotch
-                                                        size={14}
-                                                        className="animate-spin"
-                                                    />
-                                                ) : (
-                                                    <DownloadSimple size={14} />
-                                                )}
-                                                {t('sets.omrSheet')}
-                                            </MyButton>
-                                            <MyButton
-                                                type="button"
-                                                buttonType="primary"
-                                                scale="small"
-                                                onClick={() => onUpload(set)}
-                                            >
-                                                <UploadSimple size={14} />
-                                                {t('sets.upload')}
-                                            </MyButton>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                <Table flush className="min-w-table-sm">
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>{t('sets.table.set')}</TableHead>
+                            <TableHead>{t('sets.table.questions')}</TableHead>
+                            <TableHead>{t('sets.table.size')}</TableHead>
+                            <TableHead className="text-end">{t('sets.table.actions')}</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {overview.sets.map((set) => (
+                            <TableRow key={set.id}>
+                                <TableCell className="font-semibold">
+                                    {t('sets.setLabel', { code: set.set_code })}
+                                </TableCell>
+                                <TableCell>{set.question_count}</TableCell>
+                                <TableCell>
+                                    {set.density
+                                        ? t(`sets.density.${set.density}`, {
+                                              defaultValue: set.density,
+                                          })
+                                        : '—'}
+                                </TableCell>
+                                <TableCell>
+                                    <div className="flex flex-wrap justify-end gap-1.5">
+                                        <MyButton
+                                            type="button"
+                                            buttonType="secondary"
+                                            scale="small"
+                                            onClick={() => openPaper(set, false)}
+                                        >
+                                            <FileText size={14} />
+                                            {t('sets.questionPaper')}
+                                        </MyButton>
+                                        <MyButton
+                                            type="button"
+                                            buttonType="secondary"
+                                            scale="small"
+                                            onClick={() => openPaper(set, true)}
+                                        >
+                                            <Key size={14} />
+                                            {t('sets.answerKey')}
+                                        </MyButton>
+                                        <MyButton
+                                            type="button"
+                                            buttonType="secondary"
+                                            scale="small"
+                                            disabled={!rollOk || download.isPending}
+                                            onClick={() => download.mutate(set)}
+                                        >
+                                            {downloadingSetId === set.id ? (
+                                                <CircleNotch size={14} className="animate-spin" />
+                                            ) : (
+                                                <DownloadSimple size={14} />
+                                            )}
+                                            {t('sets.omrSheet')}
+                                        </MyButton>
+                                        <MyButton
+                                            type="button"
+                                            buttonType="primary"
+                                            scale="small"
+                                            onClick={() => onUpload(set)}
+                                        >
+                                            <UploadSimple size={14} />
+                                            {t('sets.upload')}
+                                        </MyButton>
+                                    </div>
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
             )}
 
             {confirmOpen && (

@@ -92,7 +92,7 @@ const passIsLive = (record: SupportRecord | null): boolean =>
 const inputClass =
     'w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-base text-neutral-900 outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 disabled:bg-neutral-50';
 const mainButtonClass =
-    'w-full rounded-lg bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-60';
+    'w-full rounded-lg bg-primary-500 px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary-solid-hover disabled:cursor-not-allowed disabled:opacity-60';
 const linkClass =
     'text-start text-sm font-medium text-primary-500 hover:underline disabled:cursor-not-allowed disabled:text-neutral-400 disabled:no-underline';
 const quietLinkClass =
@@ -293,9 +293,7 @@ export function SupportSignInForm({
             data-state="support-sign-in"
         >
             <header className="flex flex-col gap-1">
-                <h2 className="text-lg font-semibold text-neutral-900">
-                    {SUPPORT_SIGN_IN_TEXT.title}
-                </h2>
+                <h2 className="text-title text-neutral-900">{SUPPORT_SIGN_IN_TEXT.title}</h2>
                 <p className="text-sm text-neutral-600">{SUPPORT_SIGN_IN_TEXT.intro}</p>
             </header>
 

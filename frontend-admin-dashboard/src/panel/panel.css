@@ -76,6 +76,13 @@ html.panel-root textarea {
     touch-action: none;
 }
 
+/* MyButton's words are 14 px, made for a 36 px button. The buttons here are 56 px and more. */
+html.panel-root button.h-14:not(.text-h3),
+html.panel-root button.h-16:not(.text-h3) {
+    font-size: 1rem;
+    line-height: 1.5rem;
+}
+
 /*
  * ui/button's base class forces `[&_svg]:size-4`, so every phosphor icon inside a
  * MyButton rendered at 1rem whatever its size prop. On the panel, honour the

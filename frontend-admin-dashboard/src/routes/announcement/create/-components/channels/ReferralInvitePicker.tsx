@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { GET_INVITE_LINKS } from '@/constants/urls';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
     Select,
@@ -14,6 +13,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { FieldHint } from '../primitives';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface InviteOption {
     id: string;
@@ -66,16 +66,21 @@ export function ReferralInvitePicker({
 
     return (
         <div className="space-y-1">
-            <Label className="text-caption font-semibold">
+            <Label className="text-caption text-neutral-600">
                 {t('referralInvite.label', { defaultValue: 'Referral links open' })}
             </Label>
-            <Input
+            <SearchField
                 value={search}
                 onChange={(e) => {
                     setTouched(true);
                     setSearch(e.target.value);
                 }}
+                onClear={() => {
+                    setTouched(true);
+                    setSearch('');
+                }}
                 placeholder={t('referralInvite.search', { defaultValue: 'Search invites by name' })}
+                fill
             />
             <Select
                 value={value || MEMBER_OWN_INVITE}

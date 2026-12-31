@@ -8,16 +8,20 @@ import {
 } from '@/services/workflow-service';
 import { useInstituteQuery } from '@/services/student-list-section/getInstituteDetails';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
-import { WorkflowCard } from './workflow-card';
+import { WorkflowRow } from './workflow-card';
 import { Workflow } from '@/types/workflow/workflow-types';
-import { Input } from '@/components/ui/input';
-import { MagnifyingGlass } from '@phosphor-icons/react';
-import { Button } from '@/components/ui/button';
 import { Plus } from '@phosphor-icons/react';
+import { MyButton } from '@/components/design-system/button';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { FilterSelect } from '@/components/design-system/filter-select';
+import { Segmented } from '@/components/design-system/segmented';
+import { codeToWords } from '@/lib/formatters';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
-import { useNavigate } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { PageHeader } from '@/components/design-system/page-header';
+import { SearchField } from '@/components/design-system/search-field';
 
 /** `null` = no status filter, i.e. show every lifecycle status. */
 type StatusFilter = WorkflowStatus | null;
@@ -43,7 +47,6 @@ function buildStatusLabels(t: TFunction): Record<WorkflowStatus, string> {
 export function WorkflowListPage() {
     const { t } = useTranslation('workflowListPage');
     const STATUS_LABELS = buildStatusLabels(t);
-    const navigate = useNavigate();
     const { setNavHeading } = useNavHeadingStore();
     const { data: instituteDetails } = useSuspenseQuery(useInstituteQuery());
 
@@ -57,7 +60,9 @@ export function WorkflowListPage() {
     const {
         data: workflows,
         isLoading,
+        isFetching,
         error,
+        refetch,
     } = useQuery(
         getWorkflowsByStatusQuery(
             instituteDetails?.id || '',
@@ -74,16 +79,11 @@ export function WorkflowListPage() {
     const statusCount = (status: StatusFilter) => {
         if (!allWorkflows.data) return null;
         const list = allWorkflows.data as Workflow[];
-        const n = status ? list.filter((w) => w.status === status).length : list.length;
-        return <span className="ml-1.5 tabular-nums opacity-80">{n}</span>;
+        return status ? list.filter((w) => w.status === status).length : list.length;
     };
 
     useEffect(() => {
-        setNavHeading(
-            <div className="flex w-full items-center justify-between">
-                <h1 className="text-2xl font-semibold">{t('heading')}</h1>
-            </div>
-        );
+        setNavHeading(t('heading'));
     }, [setNavHeading, t]);
 
     // Only take over the whole page on the first load — switching the status filter refetches,
@@ -94,15 +94,12 @@ export function WorkflowListPage() {
 
     if (error) {
         return (
-            <div className="flex min-h-96 flex-col items-center justify-center gap-4">
-                <div className="text-center">
-                    <p className="text-lg font-medium text-red-600">{t('loadFailed.title')}</p>
-                    <p className="mt-2 text-sm text-neutral-500">
-                        {t('loadFailed.hint')}
-                    </p>
-                </div>
-                <Button onClick={() => window.location.reload()}>{t('retry')}</Button>
-            </div>
+            <ErrorState
+                title={t('loadFailed.title')}
+                message={t('loadFailed.hint')}
+                onRetry={() => void refetch()}
+                retrying={isFetching}
+            />
         );
     }
 
@@ -128,139 +125,72 @@ export function WorkflowListPage() {
         new Set(workflows?.map((w: Workflow) => w.workflow_type) || [])
     );
 
-    const formatWorkflowType = (type: string) => {
-        // Convert EVENT_DRIVEN to "Event Driven", SCHEDULED to "Scheduled", etc.
-        return type
-            .split('_')
-            .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-            .join(' ');
-    };
-
     return (
-        <div className="container mx-auto p-6">
+        <div className="flex flex-col gap-5">
+            <PageHeader
+                title={t('heading')}
+                description={t('description')}
+                actions={
+                    <MyButton asChild buttonType="primary" scale="medium">
+                        <Link to="/workflow/create">
+                            <Plus className="size-4" />
+                            {t('createWorkflow')}
+                        </Link>
+                    </MyButton>
+                }
+            />
             {/* Admins: last 30 days of runs, from the Automation Dashboard. */}
-            <AutomationRunsStrip className="mb-6" />
-            {/* Header Section */}
-            <div className="mb-8 flex flex-col gap-6">
-                <div className="flex items-center justify-between">
-                    <div>
-                        <h1 className="text-3xl font-bold text-neutral-800">
-                            {selectedStatus ? t('statusHeading', { status: STATUS_LABELS[selectedStatus] }) : t('heading')}
-                        </h1>
-                        <p className="mt-1 text-neutral-600">
-                            {t('foundCount', { count: filteredWorkflows?.length || 0 })}
-                        </p>
-                    </div>
-                    <Button
-                        onClick={() => {
-                            navigate({ to: '/workflow/create' });
-                        }}
-                        className="flex items-center gap-2"
-                    >
-                        <Plus size={20} weight="bold" />
-                        {t('createWorkflow')}
-                    </Button>
-                </div>
+            <AutomationRunsStrip />
 
-                {/* Search and Filter Section */}
-                <div className="flex flex-wrap items-center gap-4">
-                    <div className="relative max-w-md flex-1">
-                        <MagnifyingGlass
-                            className="absolute start-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                            size={20}
+            {!hasNoWorkflowsAtAll && (
+                <div className="flex flex-wrap items-center gap-2">
+                    <SearchField
+                        placeholder={t('searchPlaceholder')}
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                    <Segmented
+                        label={t('status')}
+                        options={[
+                            ...WORKFLOW_STATUSES.map((status) => ({
+                                value: status as string,
+                                label: STATUS_LABELS[status],
+                                count: statusCount(status),
+                            })),
+                            { value: '', label: t('all'), count: statusCount(null) },
+                        ]}
+                        value={selectedStatus ?? ''}
+                        onChange={(value) => setSelectedStatus((value || null) as StatusFilter)}
+                    />
+                    {(workflowTypes.length > 1 || selectedType) && (
+                        <FilterSelect
+                            label={t('typeLabel')}
+                            allLabel={t('allTypes')}
+                            value={selectedType ?? ''}
+                            onChange={(value) => setSelectedType(value || null)}
+                            options={workflowTypes.map((type) => ({
+                                value: type,
+                                label: codeToWords(type),
+                            }))}
                         />
-                        <Input
-                            type="text"
-                            placeholder={t('searchPlaceholder')}
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            className="ps-10"
-                        />
-                    </div>
-
-                    {/* Status Filter */}
-                    <div className="flex items-center gap-2">
-                        <span className="text-sm text-neutral-600">{t('status')}</span>
-                        <div className="flex gap-2">
-                            <Button
-                                variant={selectedStatus === null ? 'default' : 'outline'}
-                                size="sm"
-                                onClick={() => setSelectedStatus(null)}
-                            >
-                                {t('all')}
-                                {statusCount(null)}
-                            </Button>
-                            {WORKFLOW_STATUSES.map((status) => (
-                                <Button
-                                    key={status}
-                                    variant={selectedStatus === status ? 'default' : 'outline'}
-                                    size="sm"
-                                    onClick={() => setSelectedStatus(status)}
-                                >
-                                    {STATUS_LABELS[status]}
-                                    {statusCount(status)}
-                                </Button>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* Type Filter */}
-                    {workflowTypes.length > 0 && (
-                        <div className="flex items-center gap-2">
-                            <span className="text-sm text-neutral-600">{t('filterByType')}</span>
-                            <div className="flex gap-2">
-                                <Button
-                                    variant={selectedType === null ? 'default' : 'outline'}
-                                    size="sm"
-                                    onClick={() => setSelectedType(null)}
-                                >
-                                    {t('all')}
-                                </Button>
-                                {workflowTypes.map((type) => (
-                                    <Button
-                                        key={type}
-                                        variant={selectedType === type ? 'default' : 'outline'}
-                                        size="sm"
-                                        onClick={() => setSelectedType(type)}
-                                    >
-                                        {formatWorkflowType(type)}
-                                    </Button>
-                                ))}
-                            </div>
-                        </div>
                     )}
+                    <span className="ms-auto text-body text-neutral-600">
+                        {t('foundCount', { count: filteredWorkflows?.length || 0 })}
+                    </span>
                 </div>
-            </div>
+            )}
 
-            {/* Workflows Grid */}
             {!filteredWorkflows || filteredWorkflows.length === 0 ? (
-                <div className="flex min-h-96 flex-col items-center justify-center rounded-lg border-2 border-dashed border-neutral-300 bg-neutral-50">
-                    <div className="max-w-md text-center">
-                        <p className="mb-2 text-lg font-medium text-neutral-500">
-                            {isFiltered ? t('empty.filteredTitle') : t('empty.noneTitle')}
-                        </p>
-                        <p className="text-sm text-neutral-400">
-                            {isFiltered ? t('empty.filteredHint') : t('empty.noneHint')}
-                        </p>
-                        {!isFiltered && (
-                            <Button
-                                onClick={() => {
-                                    navigate({ to: '/workflow/create' });
-                                }}
-                                className="mt-4"
-                            >
-                                <Plus size={20} weight="bold" className="me-2" />
-                                {t('createFirstWorkflow')}
-                            </Button>
-                        )}
-                    </div>
-                </div>
+                <EmptyState
+                    title={isFiltered ? t('empty.filteredTitle') : t('empty.noneTitle')}
+                    description={isFiltered ? t('empty.filteredHint') : t('empty.noneHint')}
+                />
             ) : (
-                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                <ul className="divide-y divide-neutral-100 overflow-hidden rounded-xl border border-neutral-200 bg-card">
                     {filteredWorkflows.map((workflow: Workflow) => (
-                        <WorkflowCard key={workflow.id} workflow={workflow} />
+                        <WorkflowRow key={workflow.id} workflow={workflow} />
                     ))}
-                </div>
+                </ul>
             )}
         </div>
     );

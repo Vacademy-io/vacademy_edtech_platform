@@ -48,6 +48,7 @@ import { ContentTerms, OtherTerms, SystemTerms } from '@/routes/settings/-compon
 import { getPaymentOptions } from '@/services/payment-options';
 import type { PaymentOptionApi } from '@/types/payment';
 import { formatPlanPrice } from '@/utils/finance-utils';
+import { actionName } from '@/lib/action-names';
 
 // Local package-session lookups — same inline pattern as create-sub-org-modal so this
 // picker can't accidentally couple to the dashboard-wide package service call sites.
@@ -812,7 +813,7 @@ export function RegistrationLinkCreateModal({
                                 if (rows.length === 0) return null;
                                 return (
                                     <div key={pkg.id} className="mb-3">
-                                        <p className="px-1 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                        <p className="px-1 pb-1 text-caption font-medium text-muted-foreground">
                                             {pkg.name}
                                         </p>
                                         <div className="space-y-1">
@@ -1022,7 +1023,7 @@ export function RegistrationLinkCreateModal({
                                     {t('payment.vendor.noneFound')}
                                 </p>
                             ) : vendorsList.length === 1 && vendorsList[0] ? (
-                                <Input
+                                <Input aria-label={t('payment.vendor.label')}
                                     value={vendorsList[0].vendor}
                                     disabled
                                     className="bg-muted"
@@ -1036,7 +1037,7 @@ export function RegistrationLinkCreateModal({
                                         form.setValue('vendorId', selected?.vendor_id || v);
                                     }}
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label={t('payment.vendor.label')}>
                                         <SelectValue placeholder={t('payment.vendor.placeholder')} />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -1175,12 +1176,12 @@ export function RegistrationLinkCreateModal({
                             scale="small"
                             onClick={addCustomField}
                         >
-                            <Plus className="mr-1 size-3" />
+                            <Plus className="size-3" />
                             {t('customFields.addField')}
                         </MyButton>
                     </div>
                     {customFields.length === 0 ? (
-                        <p className="rounded-md border border-dashed p-3 text-center text-sm text-muted-foreground">
+                        <p className="py-2 text-center text-sm text-muted-foreground">
                             {t('customFields.empty')}
                         </p>
                     ) : (
@@ -1369,7 +1370,7 @@ export function RegistrationLinkCreateModal({
                                         maxLength={1000}
                                         className="flex-1 text-sm"
                                     />
-                                    <MyButton
+                                    <MyButton title={actionName('delete')}
                                         type="button"
                                         buttonType="secondary"
                                         scale="small"
@@ -1390,7 +1391,7 @@ export function RegistrationLinkCreateModal({
                                 onClick={() => setTncConsentItems((prev) => [...prev, ''])}
                                 disable={tncConsentItems.length >= 10}
                             >
-                                <Plus className="mr-1 size-4" />
+                                <Plus className="size-4" />
                                 {t('tnc.consent.addStatement')}
                             </MyButton>
                         </div>
@@ -1603,7 +1604,7 @@ export function RegistrationLinkCreateModal({
                         buttonType="primary"
                         disable={isPending || isUploadingTnc}
                     >
-                        {isPending && <CircleNotch className="mr-2 size-4 animate-spin" />}
+                        {isPending && <CircleNotch className="size-4 animate-spin" />}
                         {isEditMode ? t('actions.save') : t('title.create')}
                     </MyButton>
                 </div>

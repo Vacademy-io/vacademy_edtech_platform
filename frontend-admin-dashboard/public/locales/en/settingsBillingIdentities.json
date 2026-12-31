@@ -90,23 +90,41 @@
             "label": "Legal name",
             "help": "The registered name of the business that issues the invoice."
         },
-        "contactPhone": { "label": "Phone" },
-        "contactEmail": { "label": "Email" },
-        "website": { "label": "Website" },
-        "addressLine": { "label": "Address" },
-        "city": { "label": "City" },
-        "state": { "label": "State" },
+        "contactPhone": {
+            "label": "Phone"
+        },
+        "contactEmail": {
+            "label": "Email"
+        },
+        "website": {
+            "label": "Website"
+        },
+        "addressLine": {
+            "label": "Address"
+        },
+        "city": {
+            "label": "City"
+        },
+        "state": {
+            "label": "State"
+        },
         "stateCode": {
             "label": "State code",
             "help": "The tax state code, if your invoices show one."
         },
-        "pinCode": { "label": "PIN / postal code" },
-        "country": { "label": "Country" },
+        "pinCode": {
+            "label": "PIN / postal code"
+        },
+        "country": {
+            "label": "Country"
+        },
         "taxIdLabel": {
             "label": "Tax number name",
             "placeholder": "e.g. GSTIN, VAT number"
         },
-        "taxId": { "label": "Tax number" },
+        "taxId": {
+            "label": "Tax number"
+        },
         "numberPrefix": {
             "label": "Number prefix",
             "placeholder": "e.g. NB-",
@@ -122,7 +140,9 @@
             "label": "Footer note",
             "help": "Printed at the bottom of the invoice or receipt."
         },
-        "termsText": { "label": "Terms and conditions" },
+        "termsText": {
+            "label": "Terms and conditions"
+        },
         "bankDetails": {
             "label": "Bank details",
             "help": "Account name, number, bank and branch code, as you want them printed."

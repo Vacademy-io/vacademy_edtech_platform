@@ -1,126 +1,99 @@
 {
     "header": {
-        "title": "Programas de referidos",
-        "subtitle": "Gestiona varios programas de referidos con distintas estructuras de recompensa",
-        "createNewProgram": "Crear nuevo programa"
+        "createNewProgram": "Nuevo programa"
     },
     "emptyState": {
-        "title": "No hay programas de referidos creados",
-        "description": "Crea tu primer programa de referidos para empezar a incentivar las recomendaciones"
-    },
-    "rewardTypeLabels": {
-        "percentageDiscount": "Descuento porcentual",
-        "fixedDiscount": "Descuento fijo",
-        "bonusContent": "Contenido extra",
-        "freeDays": "Días gratis",
-        "pointsSystem": "Sistema de puntos"
+        "title": "Todavía no hay ningún programa de referidos",
+        "description": "Define qué recibe un estudiante por traer a un amigo y qué recibe el amigo al inscribirse."
     },
     "programCard": {
         "defaultBadge": "Predeterminado",
         "refereeBenefit": {
-            "title": "Beneficio para el referido",
-            "empty": "No hay beneficio para el referido configurado",
+            "title": "El estudiante nuevo recibe",
+            "empty": "Nada",
             "percentOff": "{{value}}% de descuento",
-            "amountOff": "₹{{value}} de descuento",
             "freeDays": "{{value}} días gratis",
             "points": "{{value}} puntos",
             "bonusContentFallback": "Contenido extra",
-            "templateLabel": "Plantilla: {{template}}"
+            "moneyOff": "{{amount}} de descuento"
         },
         "referrerTiers": {
-            "title": "Niveles del referidor",
-            "empty": "No hay niveles de referidor configurados",
+            "title": "El estudiante que refiere recibe",
+            "empty": "Nada",
             "referralCount_one": "{{count}} referido",
             "referralCount_many": "{{count}} referidos",
             "referralCount_other": "{{count}} referidos",
-            "pointsValue": "+{{value}}pts",
-            "percentUnit": "%",
-            "daysUnit": "d",
-            "currencyUnit": "₹",
-            "moreTiers_one": "+{{count}} nivel más",
+            "moreTiers_one": "y {{count}} más",
             "moreTiers_many": "+{{count}} niveles más",
-            "moreTiers_other": "+{{count}} niveles más"
+            "moreTiers_other": "y {{count}} más"
         },
         "settings": {
-            "title": "Configuración del programa",
-            "vestingPeriod": "Periodo de consolidación",
+            "vestingPeriod": "La recompensa se entrega tras",
             "days_one": "{{count}} día",
             "days_many": "{{count}} días",
             "days_other": "{{count}} días",
-            "combineOffers": "Combinar ofertas",
+            "combineOffers": "Combinable con otras ofertas",
             "yes": "Sí",
             "no": "No"
         },
         "actions": {
-            "view": "Ver"
+            "view": "Ver detalles",
+            "edit": "Editar",
+            "duplicate": "Hacer una copia",
+            "delete": "Eliminar"
         }
     },
     "modal": {
-        "subtitle": "Detalles y configuración del programa",
-        "defaultBadge": "Predeterminado",
-        "editProgram": "Editar programa",
+        "editProgram": "Editar",
         "close": "Cerrar",
         "refereeBenefits": {
-            "title": "Beneficios para el referido (única vez)",
-            "percentUnit": "%",
-            "daysUnit": " días",
-            "pointsUnit": " puntos",
-            "empty": "No hay beneficio para el referido configurado en este programa.",
-            "deliveryLabel": "Entrega:",
-            "emailBadge": "📧 Correo",
-            "whatsappBadge": "💬 WhatsApp",
+            "title": "El estudiante nuevo recibe",
+            "empty": "Nada. Solo se recompensa al estudiante que refiere.",
+            "deliveryLabel": "Se envía por",
             "contentDetails": {
-                "title": "Detalles del contenido",
-                "contentType": "Tipo de contenido:",
-                "titleLabel": "Título:",
-                "template": "Plantilla:",
+                "contentType": "Tipo de archivo",
+                "template": "Plantilla",
                 "templateValue": "Plantilla {{number}}",
-                "file": "Archivo:",
-                "uploadedBadge": "✓ Subido"
+                "file": "Archivo",
+                "uploadedBadge": "Subido"
             }
         },
         "referrerRewards": {
-            "title": "Recompensas para el referidor (por niveles)",
             "referralCount_one": "{{count}} referido",
             "referralCount_many": "{{count}} referidos",
             "referralCount_other": "{{count}} referidos",
-            "deliveryLabel": "Entrega:",
-            "emailBadge": "📧 Correo",
-            "whatsappBadge": "💬 WhatsApp",
             "pointsSystemDetails": {
-                "title": "Detalles del sistema de puntos",
-                "perReferral": "Por referido:",
-                "pointsEarnedValue": "+{{value}} puntos",
-                "rewardAt": "Recompensa a los:",
+                "rewardAt": "Recompensa a los",
                 "pointsValue": "{{value}} puntos",
-                "referralsNeeded": "Referidos necesarios:",
-                "reward": "Recompensa:",
+                "referralsNeeded": "Referidos necesarios",
+                "reward": "Recompensa por los puntos",
                 "percentOff": "{{value}}% de descuento",
-                "daysOff": "{{value}} días",
-                "amountOff": "{{value}}₹ de descuento"
-            },
-            "contentDetails": {
-                "title": "Detalles del contenido",
-                "contentType": "Tipo de contenido:",
-                "titleLabel": "Título:",
-                "template": "Plantilla:",
-                "templateValue": "Plantilla {{number}}",
-                "file": "Archivo:",
-                "uploadedBadge": "✓ Subido"
+                "daysOff": "{{value}} días"
             }
         },
         "settings": {
-            "title": "Configuración del programa",
-            "vestingPeriod": "Periodo de consolidación",
+            "title": "Reglas",
+            "vestingPeriod": "La recompensa se entrega tras",
             "days_one": "{{count}} día",
             "days_many": "{{count}} días",
             "days_other": "{{count}} días",
-            "combineWithOtherOffers": "Combinar con otras ofertas",
+            "combineWithOtherOffers": "Combinable con otras ofertas",
             "yes": "Sí",
             "no": "No",
             "programStatus": "Estado del programa",
             "default": "Predeterminado",
             "available": "Disponible"
+        },
+        "reward": "Recompensa",
+        "channels": {
+            "email": "Correo",
+            "whatsapp": "WhatsApp"
         }
+    },
+    "deleteDialog": {
+        "title": "¿Eliminar {{name}}?",
+        "description": "Esta acción no se puede deshacer.",
+        "cancel": "Conservar",
+        "confirm": "Eliminar"
     }
 }

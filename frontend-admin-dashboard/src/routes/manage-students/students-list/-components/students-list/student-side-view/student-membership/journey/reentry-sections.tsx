@@ -28,6 +28,7 @@ import {
 } from '@/routes/manage-institute/teams/-services/institute-users-service';
 import { formatDay, formatInstant, lengthInDays } from '../breaks/break-utils';
 import type { ReentryFormValues } from './start-reentry-dialog';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /**
  * The extra payment for a one-on-one class is a one-off charge (one-off dues service). The fields
@@ -46,13 +47,13 @@ export const nowHm = (): string => {
 type FormControlT = Control<ReentryFormValues>;
 
 const Section = ({ title, hint, children }: { title: string; hint?: string; children?: ReactNode }) => (
-    <section className="space-y-3 rounded-md border border-neutral-200 p-3">
-        <div className="space-y-0.5">
-            <h3 className="text-subtitle font-semibold text-neutral-800">{title}</h3>
-            {hint && <p className="text-caption text-neutral-500">{hint}</p>}
-        </div>
+    <SectionCard
+        title={title}
+        description={hint}
+        bodyClassName="space-y-3"
+    >
         {children}
-    </section>
+    </SectionCard>
 );
 
 // ── Staff (teacher) list ─────────────────────────────────────────────────────
@@ -209,7 +210,7 @@ export const FeesSection = ({
             </ul>
             {restart && preview.isLoading && <Skeleton className="h-5 w-2/3" />}
             {restart && p && (
-                <div className="space-y-1 rounded-md bg-info-50 p-3 text-caption text-info-700 ring-1 ring-info-200">
+                <div className="border border-neutral-200 space-y-1 rounded-md bg-neutral-50 p-3 text-caption text-neutral-700">
                     {next && <p>{t('reentry.fees.nextCharge', { date: next })}</p>}
                     {planEnd && <p>{t('reentry.fees.planEnd', { date: planEnd })}</p>}
                     {p.unpaid_instalments_moved > 0 && (
@@ -796,7 +797,7 @@ export const ReentrySummary = ({
             : t('reentry.summary.noReturn', { status: statusLabel })
     );
     return (
-        <div className="space-y-2 rounded-md bg-info-50 p-3 text-caption text-info-700 ring-1 ring-info-200">
+        <div className="border border-neutral-200 space-y-2 rounded-md bg-neutral-50 p-3 text-caption text-neutral-700">
             <p className="font-semibold">{t('reentry.summary.title')}</p>
             <ul className="list-disc space-y-1 ps-5">
                 {lines.map((l) => (

@@ -4,6 +4,14 @@ import { getTerminology } from '@/components/common/layout-container/sidebar/uti
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { convertCapitalToTitleCase } from '@/lib/utils';
 import { StatusPill } from '@/components/shared/crm-enhance/screen-header';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 /**
  * Course × level rows against session columns — every filled cell is a batch.
@@ -35,61 +43,50 @@ export function SessionsMatrix({ sessions }: { sessions: SessionsResponse }) {
     );
 
     return (
-        <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
-            <div className="overflow-x-auto">
-                <table className="w-full text-start text-body text-neutral-600">
-                    <thead className="bg-neutral-50 text-caption font-medium uppercase text-neutral-500">
-                        <tr>
-                            <th className="px-4 py-2 text-start">{courseTerm}</th>
-                            <th className="px-4 py-2 text-start">{levelTerm}</th>
-                            {sessions.map((s) => (
-                                <th
-                                    key={s.session.id}
-                                    className="whitespace-nowrap px-4 py-2 text-end"
-                                >
-                                    {convertCapitalToTitleCase(s.session.session_name)}
-                                </th>
-                            ))}
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-neutral-100">
-                        {sorted.map((row) => (
-                            <tr key={`${row.course}-${row.level}`}>
-                                <td className="px-4 py-2.5 font-medium text-neutral-800">
-                                    {convertCapitalToTitleCase(row.course)}
-                                </td>
-                                <td className="px-4 py-2.5">
-                                    {convertCapitalToTitleCase(row.level)}
-                                </td>
-                                {sessions.map((s) => {
-                                    const cell = row.cells.get(s.session.id);
-                                    return (
-                                        <td key={s.session.id} className="px-4 py-2.5 text-end">
-                                            {!cell ? (
-                                                <span className="text-neutral-400">—</span>
-                                            ) : (
-                                                <span className="inline-flex justify-end">
-                                                    <StatusPill
-                                                        tone={
-                                                            cell === 'ACTIVE'
-                                                                ? 'success'
-                                                                : 'neutral'
-                                                        }
-                                                    >
-                                                        {cell === 'ACTIVE'
-                                                            ? t('matrix.active')
-                                                            : t('matrix.hidden')}
-                                                    </StatusPill>
-                                                </span>
-                                            )}
-                                        </td>
-                                    );
-                                })}
-                            </tr>
+        <div className="overflow-hidden rounded-xl border border-neutral-200">
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>{courseTerm}</TableHead>
+                        <TableHead>{levelTerm}</TableHead>
+                        {sessions.map((s) => (
+                            <TableHead key={s.session.id} className="whitespace-nowrap text-end">
+                                {convertCapitalToTitleCase(s.session.session_name)}
+                            </TableHead>
                         ))}
-                    </tbody>
-                </table>
-            </div>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {sorted.map((row) => (
+                        <TableRow key={`${row.course}-${row.level}`}>
+                            <TableCell className="font-medium">
+                                {convertCapitalToTitleCase(row.course)}
+                            </TableCell>
+                            <TableCell>{convertCapitalToTitleCase(row.level)}</TableCell>
+                            {sessions.map((s) => {
+                                const cell = row.cells.get(s.session.id);
+                                return (
+                                    <TableCell key={s.session.id} className="text-end">
+                                        {!cell ? (
+                                            <span className="text-neutral-400">—</span>
+                                        ) : (
+                                            <span className="inline-flex justify-end">
+                                                <StatusPill
+                                                    tone={cell === 'ACTIVE' ? 'success' : 'neutral'}
+                                                >
+                                                    {cell === 'ACTIVE'
+                                                        ? t('matrix.active')
+                                                        : t('matrix.hidden')}
+                                                </StatusPill>
+                                            </span>
+                                        )}
+                                    </TableCell>
+                                );
+                            })}
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
             <p className="border-t border-neutral-100 px-4 py-2 text-neutral-500">
                 <span className="text-caption">{t('matrix.foot')}</span>
             </p>

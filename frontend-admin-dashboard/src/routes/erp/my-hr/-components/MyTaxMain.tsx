@@ -26,6 +26,7 @@ import {
     useSaveTaxDeclaration,
 } from '@/routes/erp/my-hr/-hooks/use-my-hr';
 import { MyHrNoProfileState, MyHrStatusChip } from './my-hr-shared';
+import { PageHeader } from '@/components/design-system/page-header';
 
 /**
  * The chapter VI-A heads the payroll tax engine reads out of `declarations`.
@@ -114,7 +115,7 @@ const LOCKED_STATUSES = new Set(['VERIFIED', 'LOCKED']);
  * verified or locked can no longer be edited here. That is stated on the page
  * rather than discovered by a failed save.
  */
-export const MyTaxMain = () => {
+export const MyTaxMain = ({ title }: { title: string }) => {
     const { t } = useTranslation('erpMyTaxMain');
     const { employeeId, isProfileLoading, hasNoProfile } = useMyHrIdentity();
     const [financialYear, setFinancialYear] = useState(() => financialYearOf());
@@ -214,11 +215,11 @@ export const MyTaxMain = () => {
     );
 
     if (isProfileLoading) return <HrLoadingRows rows={4} />;
-    if (hasNoProfile) return <MyHrNoProfileState />;
+    if (hasNoProfile) return <MyHrNoProfileState pageTitle={title} />;
 
     return (
         <div className="flex flex-col gap-5">
-            <p className="max-w-3xl text-body text-muted-foreground">{t('intro')}</p>
+            <PageHeader title={title} description={t('intro')} />
 
             <div className="flex flex-wrap items-center gap-3">
                 <span className="text-caption text-muted-foreground">
@@ -242,8 +243,8 @@ export const MyTaxMain = () => {
             ) : (
                 <>
                     {isLocked && (
-                        <div className="flex items-start gap-2 rounded-md border border-info-200 bg-info-50 p-3">
-                            <Lock size={16} className="mt-0.5 shrink-0 text-info-600" />
+                        <div className="flex items-start gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3">
+                            <Lock size={16} className="mt-0.5 shrink-0 text-neutral-500" />
                             <p className="text-body text-neutral-600">
                                 {status === 'VERIFIED'
                                     ? t('lockedNotice.verified')
@@ -253,7 +254,7 @@ export const MyTaxMain = () => {
                     )}
 
                     <section className="flex flex-col gap-3">
-                        <h2 className="text-title text-foreground">{t('whichRegime')}</h2>
+                        <h2 className="text-title text-neutral-900">{t('whichRegime')}</h2>
                         <div className="grid gap-3 sm:grid-cols-2">
                             {regimeCards.map((card) => {
                                 const selected = regime === card.value;
@@ -267,7 +268,7 @@ export const MyTaxMain = () => {
                                         className={cn(
                                             'flex flex-col gap-2 rounded-lg border p-4 text-start transition-colors',
                                             selected
-                                                ? 'border-primary-500 bg-primary-50'
+                                                ? 'border-primary-300 bg-primary-50'
                                                 : 'border-border bg-card hover:border-primary-200',
                                             isLocked && 'cursor-not-allowed opacity-60'
                                         )}
@@ -338,8 +339,8 @@ export const MyTaxMain = () => {
                                     </span>
                                 </label>
 
-                                <div className="flex items-start gap-2 rounded-md bg-info-50 p-3 text-caption text-neutral-600">
-                                    <Info size={16} className="mt-0.5 shrink-0 text-info-600" />
+                                <div className="border border-neutral-200 flex items-start gap-2 rounded-md bg-neutral-50 p-3 text-caption text-neutral-600">
+                                    <Info size={16} className="mt-0.5 shrink-0 text-neutral-500" />
                                     <span>{t('hraNote')}</span>
                                 </div>
                             </form>

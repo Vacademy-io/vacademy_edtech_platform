@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { MyButton } from '@/components/design-system/button';
 import {
@@ -20,7 +19,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { CircleNotch, Lightning, FloppyDisk, Plus, Trash } from '@phosphor-icons/react';
+import { CircleNotch, FloppyDisk, Plus, Trash } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import {
     fetchInstituteWorkflows,
@@ -30,6 +29,7 @@ import {
     type InstituteWorkflowOption,
     type TriggerEventOption,
 } from '@/services/package-settings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface CourseWorkflowTriggersCardProps {
     packageId: string;
@@ -121,14 +121,10 @@ export const CourseWorkflowTriggersCard: React.FC<CourseWorkflowTriggersCardProp
     };
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <Lightning className="size-5 text-primary-500" weight="fill" />
-                    {t('title')}
-                </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+        <SectionCard
+            title={t('title')}
+            bodyClassName="space-y-4"
+        >
                 {loading ? (
                     <div className="flex items-center justify-center py-8 text-neutral-500">
                         <CircleNotch className="me-2 size-5 animate-spin" /> {t('loading')}
@@ -138,11 +134,11 @@ export const CourseWorkflowTriggersCard: React.FC<CourseWorkflowTriggersCardProp
                         <p className="text-sm text-neutral-500">{t('description')}</p>
 
                         {workflows.length === 0 && (
-                            <p className="text-sm text-neutral-400">{t('noWorkflows')}</p>
+                            <p className="text-sm text-neutral-500">{t('noWorkflows')}</p>
                         )}
 
                         {rows.length === 0 ? (
-                            <p className="text-sm text-neutral-400">{t('noTriggersYet')}</p>
+                            <p className="text-sm text-neutral-500">{t('noTriggersYet')}</p>
                         ) : (
                             rows.map((row, i) => (
                                 <div
@@ -153,7 +149,7 @@ export const CourseWorkflowTriggersCard: React.FC<CourseWorkflowTriggersCardProp
                                         value={row.triggerEventName}
                                         onValueChange={(v) => updateRow(i, 'triggerEventName', v)}
                                     >
-                                        <SelectTrigger>
+                                        <SelectTrigger aria-label={t('whenEventPlaceholder')}>
                                             <SelectValue placeholder={t('whenEventPlaceholder')} />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -168,7 +164,7 @@ export const CourseWorkflowTriggersCard: React.FC<CourseWorkflowTriggersCardProp
                                         value={row.workflowId}
                                         onValueChange={(v) => updateRow(i, 'workflowId', v)}
                                     >
-                                        <SelectTrigger>
+                                        <SelectTrigger aria-label={t('runWorkflowPlaceholder')}>
                                             <SelectValue placeholder={t('runWorkflowPlaceholder')} />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -211,8 +207,6 @@ export const CourseWorkflowTriggersCard: React.FC<CourseWorkflowTriggersCardProp
                         </div>
                     </>
                 )}
-            </CardContent>
-
             <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
@@ -235,7 +229,6 @@ export const CourseWorkflowTriggersCard: React.FC<CourseWorkflowTriggersCardProp
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
-            </AlertDialog>
-        </Card>
+            </AlertDialog></SectionCard>
     );
 };

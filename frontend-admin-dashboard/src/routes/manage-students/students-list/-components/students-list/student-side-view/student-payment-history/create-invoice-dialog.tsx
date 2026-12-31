@@ -254,7 +254,7 @@ function SuccessView({
                     onAsyncClick={handleWhatsAppShare}
                     loadingText={t('manageStudentsCreateInvoiceDialog:success.preparingWhatsapp')}
                 >
-                    <WhatsappLogo className="mr-1.5 size-4" />
+                    <WhatsappLogo className="size-4" />
                     {t('manageStudentsCreateInvoiceDialog:success.shareOnWhatsapp')}
                 </MyButton>
                 {result.pdf_url && (
@@ -264,7 +264,7 @@ function SuccessView({
                         onAsyncClick={() => downloadInvoicePdf(pdfSource)}
                         loadingText={t('manageStudentsCreateInvoiceDialog:success.downloadingPdf')}
                     >
-                        <DownloadSimple className="mr-1.5 size-4" />
+                        <DownloadSimple className="size-4" />
                         {t('manageStudentsCreateInvoiceDialog:success.downloadPdf')}
                     </MyButton>
                 )}
@@ -328,7 +328,7 @@ function ReviewStep({
 
                 {grouped.map(({ group, items }) => (
                     <div key={group} className="space-y-3">
-                        <p className="text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                        <p className="text-caption font-medium text-neutral-500">
                             {GROUP_LABELS[group] ?? group}
                         </p>
                         <div className="space-y-3">
@@ -359,10 +359,10 @@ function ReviewStep({
                                 if (field.input_type === 'textarea') {
                                     return (
                                         <div key={field.key} className="flex flex-col gap-1">
-                                            <label className="text-subtitle font-regular text-neutral-700">
+                                            <label className="text-body font-medium text-neutral-800">
                                                 {field.label}
                                             </label>
-                                            <Textarea
+                                            <Textarea aria-label={field.label}
                                                 value={overrides[field.key] ?? field.value ?? ''}
                                                 onChange={(e) => onOverrideChange(field.key, e.target.value)}
                                                 className="text-body"
@@ -403,7 +403,7 @@ function ReviewStep({
                         <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
                             <p className="text-body text-danger-600">{previewError}</p>
                             <MyButton buttonType="secondary" scale="small" onClick={onRetry}>
-                                <ArrowsClockwise className="mr-1.5 size-4" />
+                                <ArrowsClockwise className="size-4" />
                                 {t('manageStudentsCreateInvoiceDialog:review.retry')}
                             </MyButton>
                         </div>
@@ -953,7 +953,7 @@ export function CreateInvoiceDialog({
                                 append({ description: '', quantity: 1, unit_price: 0, item_type: 'SERVICE' })
                             }
                         >
-                            <Plus className="mr-1 size-3.5" />
+                            <Plus className="size-3.5" />
                             {t('manageStudentsCreateInvoiceDialog:items.addItem')}
                         </MyButton>
                     </div>
@@ -1044,7 +1044,7 @@ export function CreateInvoiceDialog({
                                                 }
                                                 onChangeFunction={(e) => setTaxRatePercentText(e.target.value)}
                                                 size="small"
-                                                className="w-14 text-right tabular-nums"
+                                                className="w-16 text-end tabular-nums"
                                                 aria-label={t(
                                                     'manageStudentsCreateInvoiceDialog:summary.taxRateAriaLabel',
                                                     { taxLabel }
@@ -1081,9 +1081,9 @@ export function CreateInvoiceDialog({
 
                     {/* Email auto-send notice */}
                     {invoiceSettings?.sendInvoiceEmail && (
-                        <div className="flex items-center gap-2 rounded-md border border-info-200 bg-info-50 px-3 py-2">
-                            <EnvelopeSimple size={14} className="shrink-0 text-info-600" weight="fill" />
-                            <p className="text-caption text-info-700">
+                        <div className="flex items-center gap-2 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2">
+                            <EnvelopeSimple size={14} className="shrink-0 text-neutral-500" />
+                            <p className="text-caption text-neutral-700">
                                 {t('manageStudentsCreateInvoiceDialog:emailNotice')}
                             </p>
                         </div>
@@ -1097,8 +1097,8 @@ export function CreateInvoiceDialog({
                             render={({ field: f }) => (
                                 <FormItem>
                                     <FormLabel className="text-caption text-neutral-600">
-                                        {t('manageStudentsCreateInvoiceDialog:form.dueDateLabel')}{' '}
-                                        <span className="text-danger-500">*</span>
+                                        {t('manageStudentsCreateInvoiceDialog:form.dueDateLabel')}
+                                        <span className="ms-0.5 text-danger-600">*</span>
                                     </FormLabel>
                                     <FormControl>
                                         <MyInput
@@ -1155,7 +1155,7 @@ export function CreateInvoiceDialog({
                     />
                     <div className="flex items-center justify-between gap-3 border-t border-neutral-200 px-6 py-4">
                         <MyButton buttonType="secondary" scale="medium" onClick={() => setStep('items')}>
-                            <CaretLeft className="mr-1 size-4" />
+                            <CaretLeft className="size-4" />
                             {t('manageStudentsCreateInvoiceDialog:actions.back')}
                         </MyButton>
                         <MyButton

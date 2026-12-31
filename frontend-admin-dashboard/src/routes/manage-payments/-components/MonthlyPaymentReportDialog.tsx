@@ -75,6 +75,7 @@ import {
 } from './PaymentReportWhatsApp';
 import { EmailDeliveryFields } from '@/components/messaging/EmailDeliveryFields';
 import { DEFAULT_EMAIL_DELIVERY, withEmailDelivery } from '@/lib/messaging/email-delivery';
+import { formatDateTime } from '@/lib/formatters';
 
 /** Roles whose members can be offered as recipients. */
 const TEAM_ROLES = ['ADMIN', 'TEACHER', 'COUNSELLOR'];
@@ -154,10 +155,8 @@ function initialSchedule(recipe: AutomationRecipe | undefined, timezone: string)
 function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
     return (
         <section className="flex flex-col gap-2">
-            <h3 className="flex items-center gap-2 text-subtitle font-semibold text-neutral-800">
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-500 text-2xs font-semibold text-white">
-                    {n}
-                </span>
+            <h3 className="flex items-center gap-2 text-title text-neutral-900">
+                <span className="w-6 shrink-0 text-title text-neutral-500 tabular-nums">{n}</span>
                 {title}
             </h3>
             <div className="flex flex-col gap-3 sm:pl-8">{children}</div>
@@ -534,7 +533,7 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
                                             {sch?.next_run_at && (
                                                 <p className="text-2xs text-success-700">
                                                     Next send:{' '}
-                                                    {new Date(sch.next_run_at).toLocaleString()}
+                                                    {formatDateTime(sch.next_run_at)}
                                                 </p>
                                             )}
                                             {confirmRemove === r.id ? (
@@ -591,7 +590,7 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
                                 })
                             )}
                             {running.length > 0 && (
-                                <p className="text-2xs text-neutral-400">
+                                <p className="text-2xs text-neutral-500">
                                     To change who gets a report or when, remove it and set it up
                                     again. These are also listed under Settings → Automations →
                                     Payment Reports.
@@ -606,7 +605,7 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
                         <div className="flex flex-col gap-6">
                             <Step n={1} title="Which report?">
                                 <select
-                                    className="w-full rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-sm shadow-sm"
+                                    className="w-full rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-sm"
                                     value={recipe.id}
                                     onChange={(e) => setChosenId(e.target.value)}
                                     aria-label="Report"

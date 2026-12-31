@@ -20,7 +20,7 @@
     },
     "loadingVideoScreen": {
         "title": "Chargement de la vidéo",
-        "description": "Récupération des détails de la vidéo depuis le serveur..."
+        "description": "Chargement de la vidéo…"
     },
     "history": {
         "sheetTitle": "Historique",

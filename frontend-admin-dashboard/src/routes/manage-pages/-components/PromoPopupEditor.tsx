@@ -76,7 +76,7 @@ const Thumb = ({ template }: { template: Template }) => {
                     </div>
                     <div className="mx-1 border-t border-dashed border-neutral-300" />
                     <div className="flex flex-1 items-center justify-center px-1.5">
-                        <div className="h-2.5 w-full rounded-sm border border-dashed border-primary-400" />
+                        <div className="h-2.5 w-full rounded-sm border border-dashed border-neutral-300" />
                     </div>
                 </div>
             );
@@ -102,7 +102,7 @@ const Thumb = ({ template }: { template: Template }) => {
         case 'custom':
             return (
                 <div className="mx-auto flex h-full w-3/5 items-center justify-center rounded-md bg-neutral-800 shadow">
-                    <Code weight="bold" className="size-5 text-primary-300" />
+                    <Code className="size-5 text-primary-300" />
                 </div>
             );
     }
@@ -125,7 +125,7 @@ export const Pills = <T extends string>({
                 type="button"
                 onClick={() => onChange(o.value)}
                 aria-pressed={value === o.value}
-                className={`rounded px-2.5 py-1 text-caption font-medium ${value === o.value ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}
+                className={`rounded px-2.5 py-1 text-caption font-medium ${value === o.value ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'}`}
             >
                 {o.label}
             </button>
@@ -135,7 +135,7 @@ export const Pills = <T extends string>({
 
 export const Section = ({ title, children }: { title: string; children: ReactNode }) => (
     <div className="space-y-3 rounded-lg border p-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-teal-600">{title}</p>
+        <p className="text-caption font-medium text-neutral-600">{title}</p>
         {children}
     </div>
 );
@@ -144,7 +144,7 @@ export const Note = ({ tone, children }: { tone: 'info' | 'warn'; children: Reac
     // Plain string, not cn(): tailwind-merge reads text-caption as a colour and drops it.
     <p
         className={`flex items-start gap-1.5 rounded px-2 py-1.5 text-caption ${
-            tone === 'warn' ? 'bg-warning-50 text-warning-700' : 'bg-blue-50 text-blue-700'
+            tone === 'warn' ? 'bg-warning-50 text-warning-700' : 'bg-info-50 text-info-700'
         }`}
     >
         {tone === 'warn' ? (
@@ -205,7 +205,7 @@ const CustomHtmlSection = ({
                             key={kind}
                             type="button"
                             onClick={() => (html.trim() ? setPending(kind) : applyStarter(kind))}
-                            className="rounded border border-gray-200 px-2.5 py-1 text-caption font-medium text-gray-700 hover:border-blue-300 hover:bg-blue-50"
+                            className="rounded border border-gray-200 px-2.5 py-1 text-caption font-medium text-gray-700 hover:border-primary-300 hover:bg-primary-50"
                         >
                             {t(`starters.${kind}`)}
                         </button>
@@ -235,7 +235,7 @@ const CustomHtmlSection = ({
                 )}
             </div>
             <div>
-                <Label className="text-xs">{t('fields.customHtml')}</Label>
+                <Label className="text-caption text-neutral-600">{t('fields.customHtml')}</Label>
                 <Textarea
                     value={html}
                     onChange={(e) => updateProp('html', e.target.value)}
@@ -261,7 +261,7 @@ const CustomHtmlSection = ({
                                 <button
                                     type="button"
                                     onClick={() => copySnippet(key, snippets[key])}
-                                    className="flex items-center gap-1 text-caption font-medium text-blue-600 hover:underline"
+                                    className="flex items-center gap-1 text-caption font-medium text-primary-600 hover:underline"
                                 >
                                     {copied === key ? <Check className="size-3" /> : <Copy className="size-3" />}
                                     {copied === key ? t('hooks.copied') : t('hooks.copyAction')}
@@ -336,8 +336,8 @@ export const PromoPopupEditor = ({ component, pageId, updateComponent }: any) =>
                             className={cn(
                                 'flex flex-col gap-1.5 rounded-lg border p-1.5 text-start transition-colors',
                                 template === key
-                                    ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-500'
-                                    : 'border-gray-200 hover:border-blue-300'
+                                    ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
+                                    : 'border-gray-200 hover:border-primary-300'
                             )}
                         >
                             <div className="h-16 w-full rounded bg-neutral-100 p-1.5">
@@ -356,8 +356,8 @@ export const PromoPopupEditor = ({ component, pageId, updateComponent }: any) =>
             {isCustom && (
                 <Section title={t('sections.offer')}>
                     <div>
-                        <Label className="text-xs">{t('fields.endDate')}</Label>
-                        <Input className="mt-1" type="datetime-local" value={props.endDate || ''} onChange={(e) => updateProp('endDate', e.target.value)} />
+                        <Label className="text-caption text-neutral-600">{t('fields.endDate')}</Label>
+                        <Input aria-label={t('fields.endDate')} className="mt-1" type="datetime-local" value={props.endDate || ''} onChange={(e) => updateProp('endDate', e.target.value)} />
                         <p className="mt-1 text-caption text-gray-500">{t('hints.endDateCustom')}</p>
                     </div>
                 </Section>
@@ -367,20 +367,20 @@ export const PromoPopupEditor = ({ component, pageId, updateComponent }: any) =>
             {!isCustom && (<>
             <Section title={t('sections.content')}>
                 <div>
-                    <Label className="text-xs">{t('fields.badge')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('fields.badge')}</Label>
                     <Input className="mt-1" value={props.badge || ''} onChange={(e) => updateProp('badge', e.target.value)} placeholder={t('placeholders.badge')} />
                 </div>
                 <div>
-                    <Label className="text-xs">{t('fields.highlight')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('fields.highlight')}</Label>
                     <Input className="mt-1" value={props.highlight || ''} onChange={(e) => updateProp('highlight', e.target.value)} placeholder={t('placeholders.highlight')} />
                     <p className="mt-1 text-caption text-gray-500">{t('hints.highlight')}</p>
                 </div>
                 <div>
-                    <Label className="text-xs">{t('fields.heading')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('fields.heading')}</Label>
                     <Input className="mt-1" value={props.heading || ''} onChange={(e) => updateProp('heading', e.target.value)} placeholder={t('placeholders.heading')} />
                 </div>
                 <div>
-                    <Label className="text-xs">{t('fields.body')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('fields.body')}</Label>
                     <Textarea className="mt-1" rows={3} value={props.body || ''} onChange={(e) => updateProp('body', e.target.value)} placeholder={t('placeholders.body')} />
                 </div>
                 <ImageUploadField label={t('fields.image')} value={props.image || ''} onChange={(url) => updateProp('image', url)} aiKind="image" />
@@ -389,11 +389,11 @@ export const PromoPopupEditor = ({ component, pageId, updateComponent }: any) =>
                 )}
                 {template === 'bar' && props.image && <Note tone="info">{t('hints.barNoImage')}</Note>}
                 <div>
-                    <Label className="text-xs">{t('fields.dismissText')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('fields.dismissText')}</Label>
                     <Input className="mt-1" value={props.dismissText || ''} onChange={(e) => updateProp('dismissText', e.target.value)} placeholder={t('placeholders.dismissText')} />
                 </div>
                 <div>
-                    <Label className="text-xs">{t('fields.footnote')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('fields.footnote')}</Label>
                     <Input className="mt-1" value={props.footnote || ''} onChange={(e) => updateProp('footnote', e.target.value)} placeholder={t('placeholders.footnote')} />
                 </div>
             </Section>
@@ -401,7 +401,7 @@ export const PromoPopupEditor = ({ component, pageId, updateComponent }: any) =>
             {/* ── Offer: coupon + countdown ───────────────────────── */}
             <Section title={t('sections.offer')}>
                 <div>
-                    <Label className="text-xs">{t('fields.couponCode')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('fields.couponCode')}</Label>
                     <Input
                         className="mt-1 font-mono uppercase"
                         value={props.couponCode || ''}
@@ -412,11 +412,11 @@ export const PromoPopupEditor = ({ component, pageId, updateComponent }: any) =>
                 </div>
                 <div className="flex items-center justify-between">
                     <Label className="text-xs">{t('fields.showCountdown')}</Label>
-                    <Switch checked={props.showCountdown !== false} onCheckedChange={(c) => updateProp('showCountdown', c)} />
+                    <Switch aria-label={t('fields.showCountdown')} checked={props.showCountdown !== false} onCheckedChange={(c) => updateProp('showCountdown', c)} />
                 </div>
                 <div>
-                    <Label className="text-xs">{t('fields.endDate')}</Label>
-                    <Input className="mt-1" type="datetime-local" value={props.endDate || ''} onChange={(e) => updateProp('endDate', e.target.value)} />
+                    <Label className="text-caption text-neutral-600">{t('fields.endDate')}</Label>
+                    <Input aria-label={t('fields.endDate')} className="mt-1" type="datetime-local" value={props.endDate || ''} onChange={(e) => updateProp('endDate', e.target.value)} />
                     <p className="mt-1 text-caption text-gray-500">{t('hints.endDate')}</p>
                 </div>
                 {props.showCountdown !== false && end === null && <Note tone="info">{t('hints.countdownNeedsEnd')}</Note>}
@@ -425,7 +425,7 @@ export const PromoPopupEditor = ({ component, pageId, updateComponent }: any) =>
             {/* ── Button ───────────────────────────────────────────── */}
             <Section title={t('sections.button')}>
                 <div>
-                    <Label className="text-xs">{t('fields.buttonText')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('fields.buttonText')}</Label>
                     <Input className="mt-1" value={button.text || ''} onChange={(e) => updateButton({ text: e.target.value })} placeholder={t('placeholders.buttonText')} />
                     {!String(button.text || '').trim() && <p className="mt-1 text-caption text-gray-500">{t('hints.noButton')}</p>}
                 </div>
@@ -451,19 +451,19 @@ export const PromoPopupEditor = ({ component, pageId, updateComponent }: any) =>
                         />
                         {!button.audienceId && <Note tone="warn">{t('hints.pickForm')}</Note>}
                         <div>
-                            <Label className="text-xs">{t('fields.formTitle')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('fields.formTitle')}</Label>
                             <Input className="mt-1" value={button.formTitle || ''} onChange={(e) => updateButton({ formTitle: e.target.value })} placeholder={t('placeholders.formTitle')} />
                         </div>
                     </>
                 ) : action === 'whatsapp' ? (
                     <>
                         <div>
-                            <Label className="text-xs">{t('fields.whatsappPhone')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('fields.whatsappPhone')}</Label>
                             <Input className="mt-1" inputMode="tel" value={button.whatsappPhone || ''} onChange={(e) => updateButton({ whatsappPhone: e.target.value })} placeholder={t('placeholders.whatsappPhone')} />
                             <p className="mt-1 text-caption text-gray-500">{t('hints.whatsappPhone')}</p>
                         </div>
                         <div>
-                            <Label className="text-xs">{t('fields.whatsappMessage')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('fields.whatsappMessage')}</Label>
                             <Input className="mt-1" value={button.whatsappMessage || ''} onChange={(e) => updateButton({ whatsappMessage: e.target.value })} placeholder={t('placeholders.whatsappMessage')} />
                         </div>
                     </>
@@ -520,7 +520,7 @@ export const PromoPopupEditor = ({ component, pageId, updateComponent }: any) =>
                 )}
                 {trigger === 'exit' && <Note tone="info">{t('hints.exit')}</Note>}
                 <div>
-                    <Label className="text-xs">{t('fields.frequency')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('fields.frequency')}</Label>
                     <select
                         className="mt-1 w-full rounded border px-3 py-2 text-sm"
                         value={props.frequency || 'session'}
@@ -547,8 +547,8 @@ export const PromoPopupEditor = ({ component, pageId, updateComponent }: any) =>
                     />
                 </div>
                 <div>
-                    <Label className="text-xs">{t('fields.startDate')}</Label>
-                    <Input className="mt-1" type="datetime-local" value={props.startDate || ''} onChange={(e) => updateProp('startDate', e.target.value)} />
+                    <Label className="text-caption text-neutral-600">{t('fields.startDate')}</Label>
+                    <Input aria-label={t('fields.startDate')} className="mt-1" type="datetime-local" value={props.startDate || ''} onChange={(e) => updateProp('startDate', e.target.value)} />
                     <p className="mt-1 text-caption text-gray-500">{t('hints.startDate')}</p>
                 </div>
                 {start !== null && end !== null && start >= end && <Note tone="warn">{t('hints.startAfterEnd')}</Note>}
@@ -556,7 +556,7 @@ export const PromoPopupEditor = ({ component, pageId, updateComponent }: any) =>
                 {['spotlight', 'split', 'poster', 'ticket', 'custom'].includes(template) && (
                     <div className="flex items-center justify-between">
                         <Label className="text-xs">{t('fields.closeOnBackdrop')}</Label>
-                        <Switch checked={props.closeOnBackdrop !== false} onCheckedChange={(c) => updateProp('closeOnBackdrop', c)} />
+                        <Switch aria-label={t('fields.closeOnBackdrop')} checked={props.closeOnBackdrop !== false} onCheckedChange={(c) => updateProp('closeOnBackdrop', c)} />
                     </div>
                 )}
             </Section>
@@ -575,7 +575,7 @@ export const PromoPopupEditor = ({ component, pageId, updateComponent }: any) =>
                 {(props.accentColor || props.backgroundColor || props.textColor) && (
                     <button
                         type="button"
-                        className="text-caption font-medium text-blue-600 hover:underline"
+                        className="text-caption font-medium text-primary-600 hover:underline"
                         onClick={() =>
                             updateComponent(pageId, component.id, {
                                 props: { ...props, accentColor: '', backgroundColor: '', textColor: '' },

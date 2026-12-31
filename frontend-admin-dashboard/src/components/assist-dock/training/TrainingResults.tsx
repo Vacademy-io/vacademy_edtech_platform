@@ -1,11 +1,13 @@
 import { useTranslation } from 'react-i18next';
-import { Check, MagnifyingGlass, Play, Sparkle } from '@phosphor-icons/react';
+import { Check, Play } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { ChipToggleGroup } from '@/components/design-system/chips';
 import type { Library, LibraryVideo, SearchOutcome, SearchResult } from './search';
 import { Highlight, TopicChips, VideoMeta, VideoThumb, WhyLine } from './parts';
 import { PopularQuestions, type TrainingActions } from './TrainingHome';
 import { sectionIcon } from './meta';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 const ALL = '__all__';
 
@@ -36,7 +38,7 @@ function BestMatch({
     const p = placementFor(library, v, filter);
     const play = () => actions.play(v.id, p.key);
     return (
-        <section className="grid grid-cols-1 gap-5 rounded-lg border border-primary-200 bg-gradient-to-bl from-primary-50 to-card p-4 shadow-sm md:grid-cols-5">
+        <section className="grid grid-cols-1 gap-5 rounded-lg border border-neutral-200 bg-card p-4 md:grid-cols-5">
             <button
                 type="button"
                 onClick={play}
@@ -46,8 +48,8 @@ function BestMatch({
                 <VideoThumb video={v} sectionName={p.section.name} step={p.step} />
             </button>
             <div className="flex min-w-0 flex-col items-start gap-2.5 md:col-span-3">
-                <span className="inline-flex items-center gap-1.5 text-caption font-semibold uppercase tracking-wide text-primary-600">
-                    <Sparkle size={13} weight="fill" /> {t('bestMatch')}
+                <span className="inline-flex items-center gap-1.5 text-caption font-medium text-neutral-500">
+                    <AiMark size={13} /> {t('bestMatch')}
                 </span>
                 <button
                     type="button"
@@ -60,7 +62,7 @@ function BestMatch({
                 <WhyLine result={result} />
                 {v.topics.length ? (
                     <>
-                        <span className="pt-1 text-caption font-semibold uppercase tracking-wide text-neutral-400">
+                        <span className="pt-1 text-caption font-medium text-neutral-500">
                             {t('inThisVideo')}
                         </span>
                         <ul className="grid w-full gap-x-5 gap-y-1.5 sm:grid-cols-2">
@@ -78,7 +80,7 @@ function BestMatch({
                             ))}
                         </ul>
                         {v.topics.length > 6 ? (
-                            <span className="text-caption text-neutral-400">
+                            <span className="text-caption text-neutral-500">
                                 {t('moreCount', { count: v.topics.length - 6 })}
                             </span>
                         ) : null}
@@ -206,7 +208,7 @@ export function TrainingResults({
                 ) : null}
                 {results.length && labels.length ? (
                     <div className="flex flex-wrap items-center gap-1.5 text-body text-neutral-500">
-                        <Sparkle size={14} weight="fill" className="text-primary-400" />
+                        <AiMark size={14} className="text-neutral-500" />
                         <span>{t('lookingFor')}</span>
                         {labels.map((l) => (
                             <span
@@ -216,7 +218,7 @@ export function TrainingResults({
                                 {l}
                             </span>
                         ))}
-                        <span className="text-neutral-400">
+                        <span className="text-neutral-500">
                             · {t('videosCount', { count: results.length })}
                         </span>
                     </div>
@@ -247,20 +249,16 @@ export function TrainingResults({
             </div>
 
             {!results.length ? (
-                <div className="mx-auto flex max-w-xl flex-col items-center gap-3 py-10 text-center">
-                    <span className="flex size-16 items-center justify-center rounded-lg bg-muted text-neutral-400">
-                        <MagnifyingGlass size={28} />
-                    </span>
-                    <h3 className="text-title font-semibold text-foreground">
-                        {t('noResultsTitle', { query: query.trim() })}
-                    </h3>
-                    <p className="text-body text-neutral-500">{t('noResultsBody')}</p>
+                <EmptyState
+                    title={t('noResultsTitle', { query: query.trim() })}
+                    description={t('noResultsBody')}
+                >
                     <PopularQuestions
                         questions={popular.slice(0, 6)}
                         onAsk={actions.ask}
-                        className="justify-center"
+                        className="max-w-xl justify-center"
                     />
-                </div>
+                </EmptyState>
             ) : (
                 <>
                     {showBest ? (
@@ -272,7 +270,7 @@ export function TrainingResults({
                         />
                     ) : null}
                     {showBest && rest.length ? (
-                        <span className="px-3 pt-1 text-caption font-semibold uppercase tracking-wide text-neutral-400">
+                        <span className="px-3 pt-1 text-caption font-medium text-neutral-500">
                             {t('otherMatches')}
                         </span>
                     ) : null}

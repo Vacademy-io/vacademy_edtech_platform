@@ -51,7 +51,7 @@ export function ReferralProgramDialog({ form }: ReferralProgramDialogProps) {
                     {form.watch('referralPrograms')?.map((program) => (
                         <Card
                             key={program.id}
-                            className={`cursor-pointer flex-col gap-1 border-2 p-4 ${form.watch('selectedReferralId') === program.id ? 'border-blue-500' : 'border-gray-200'} transition-all`}
+                            className={`cursor-pointer flex-col gap-1 border-2 p-4 ${form.watch('selectedReferralId') === program.id ? 'border-primary-300' : 'border-gray-200'} transition-all`}
                             onClick={() => {
                                 form.setValue('selectedReferralId', program.id);
                                 form.setValue('selectedReferral', program);

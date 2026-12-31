@@ -221,9 +221,9 @@ const EditDashboardProfileComponent = ({ isEdit }: { isEdit: boolean }) => {
                                 onClick={() => fileInputRef.current?.click()}
                                 disabled={isUploading}
                                 aria-label={t('logoAlt')}
-                                className="absolute -bottom-2 -right-2 flex size-9 items-center justify-center rounded-full border-2 border-white bg-primary-500 text-white shadow-md transition-colors hover:bg-primary-400 disabled:opacity-60"
+                                className="absolute -bottom-2 -end-2 flex size-9 items-center justify-center rounded-full border-2 border-white bg-primary-500 text-primary-foreground shadow-md transition-colors hover:bg-primary-solid-hover disabled:opacity-60"
                             >
-                                <Camera className="size-4" weight="bold" />
+                                <Camera className="size-4" />
                             </button>
                             <FileUploadComponent
                                 fileInputRef={fileInputRef}
@@ -267,7 +267,6 @@ const EditDashboardProfileComponent = ({ isEdit }: { isEdit: boolean }) => {
                                 label: option,
                                 _id: index,
                             }))}
-                            labelStyle="text-subtitle font-regular"
                             control={form.control}
                             className="sm:w-full"
                             required
@@ -311,7 +310,6 @@ const EditDashboardProfileComponent = ({ isEdit }: { isEdit: boolean }) => {
                                             )}
                                             name="institutePhoneNumber"
                                             control={form.control}
-                                            labelStyle="text-subtitle font-regular"
                                             required={false}
                                         />
                                     </FormControl>
@@ -513,7 +511,7 @@ const EDIT_INSTITUTE_FORM_ID = 'edit-institute-form';
 function FormSection({ title, children }: { title: string; children: React.ReactNode }) {
     return (
         <section className="flex flex-col gap-4 border-t border-neutral-200 pt-6">
-            <h3 className="text-subtitle font-semibold text-neutral-700">{title}</h3>
+            <h3 className="text-title text-neutral-900">{title}</h3>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{children}</div>
         </section>
     );

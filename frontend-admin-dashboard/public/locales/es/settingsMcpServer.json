@@ -100,6 +100,6 @@
         "saveFailed": "No se pudo guardar la configuración"
     },
     "errors": {
-        "infoUnavailable": "No se pudieron cargar los detalles del servidor MCP. Puede que el servidor aún no esté habilitado en este despliegue, o que ai-service no esté disponible. Las opciones de herramientas permanecen ocultas hasta que cargue; su configuración guardada no se ve afectada."
+        "infoUnavailable": "No se pudieron cargar los datos de conexión. Vuelva a intentarlo más tarde. Hasta entonces las opciones de herramientas quedan ocultas; su configuración guardada está a salvo."
     }
 }

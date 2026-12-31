@@ -12,8 +12,6 @@ import {
     FileImage,
     FilePdf,
     FileText,
-    MagnifyingGlass,
-    Sparkle,
     X,
 } from '@phosphor-icons/react';
 import {
@@ -24,16 +22,21 @@ import {
     relativeTime,
     routeForTask,
     statusLabel,
-    statusStyles,
+    statusTone,
     taskDisplayName,
 } from '../-utils/format';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { SearchField } from '@/components/design-system/search-field';
+import { Segmented } from '@/components/design-system/segmented';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { MyButton } from '@/components/design-system/button';
 
 const FamilyIcon = ({ family }: { family: FileFamily }) => {
     const cls = 'text-primary-500';
-    if (family === 'pdf') return <FilePdf size={20} weight="fill" className={cls} />;
-    if (family === 'audio') return <FileAudio size={20} weight="fill" className={cls} />;
-    if (family === 'image') return <FileImage size={20} weight="fill" className={cls} />;
-    return <FileText size={20} weight="fill" className={cls} />;
+    if (family === 'pdf') return <FilePdf size={20} className={cls} />;
+    if (family === 'audio') return <FileAudio size={20} className={cls} />;
+    if (family === 'image') return <FileImage size={20} className={cls} />;
+    return <FileText size={20} className={cls} />;
 };
 
 type SourceFilter = 'all' | FileFamily;
@@ -198,7 +201,7 @@ export const RecentWorkDialog = ({ open, onOpenChange, tasks, onPreviewTask }: P
                             {/* Radix requires a Title (and warns without a
                                 Description) on every DialogContent — these are
                                 the same two lines, just as the primitives. */}
-                            <DialogTitle className="text-lg font-semibold text-gray-900">
+                            <DialogTitle>
                                 {t('dialog.title')}
                             </DialogTitle>
                             <DialogDescription className="text-xs text-neutral-500">
@@ -218,94 +221,57 @@ export const RecentWorkDialog = ({ open, onOpenChange, tasks, onPreviewTask }: P
                     </div>
                     {hasAny && (
                         <>
-                            <div className="relative">
-                                <MagnifyingGlass
-                                    size={14}
-                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                                />
-                                <input
-                                    value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
-                                    placeholder={t('dialog.searchPlaceholder')}
-                                    className="w-full rounded-lg border border-neutral-200 bg-white py-2 pl-9 pr-9 text-sm placeholder:text-neutral-400 focus:border-primary-300 focus:outline-none focus:ring-2 focus:ring-primary-100"
-                                />
-                                {search && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setSearch('')}
-                                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600"
-                                        aria-label={t('dialog.clearSearch')}
-                                    >
-                                        <X size={12} />
-                                    </button>
-                                )}
-                            </div>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                                {SOURCE_FILTERS.map((f) => {
-                                    const active = sourceFilter === f.value;
-                                    const count = sourceCounts[f.value];
-                                    if (count === 0 && f.value !== 'all') return null;
-                                    return (
-                                        <button
-                                            key={f.value}
-                                            type="button"
-                                            onClick={() => setSourceFilter(f.value)}
-                                            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-medium transition-colors ${
-                                                active
-                                                    ? 'border-primary-300 bg-primary-50 text-primary-600'
-                                                    : 'border-neutral-200 bg-white text-neutral-600 hover:border-primary-200'
-                                            }`}
-                                        >
-                                            {f.label}
-                                            <span
-                                                className={`inline-flex min-w-5 items-center justify-center rounded px-1 text-2xs ${
-                                                    active
-                                                        ? 'bg-primary-100 text-primary-700'
-                                                        : 'bg-neutral-100 text-neutral-500'
-                                                }`}
-                                            >
-                                                {count}
-                                            </span>
-                                        </button>
-                                    );
-                                })}
-                            </div>
+                            <SearchField
+                                fill
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                placeholder={t('dialog.searchPlaceholder')}
+                                onClear={() => setSearch('')}
+                                clearLabel={t('dialog.clearSearch')}
+                            />
+                            <Segmented
+                                value={sourceFilter}
+                                onChange={setSourceFilter}
+                                label={t('dialog.title')}
+                                options={SOURCE_FILTERS.filter(
+                                    (f) => f.value === 'all' || sourceCounts[f.value] > 0
+                                ).map((f) => ({
+                                    value: f.value,
+                                    label: f.label,
+                                    count: sourceCounts[f.value],
+                                }))}
+                            />
                         </>
                     )}
                 </div>
 
                 {!hasAny ? (
-                    <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-                        <Sparkle size={28} weight="fill" className="text-primary-300" />
-                        <p className="text-sm font-medium text-gray-900">
-                            {t('emptyState.nothingHereYet')}
-                        </p>
-                        <p className="max-w-xs text-xs text-neutral-500">
-                            {t('emptyState.nothingHereYetDescription')}
-                        </p>
-                    </div>
+                    <EmptyState
+                        className="flex-1"
+                        title={t('emptyState.nothingHereYet')}
+                        description={t('emptyState.nothingHereYetDescription')}
+                    />
                 ) : !hasResults ? (
-                    <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-                        <MagnifyingGlass size={24} className="text-neutral-300" />
-                        <p className="text-sm font-medium text-gray-900">
-                            {t('emptyState.noMatches')}
-                        </p>
-                        <p className="max-w-xs text-xs text-neutral-500">
-                            {t('emptyState.noMatchesDescription')}
-                        </p>
-                        {(search || sourceFilter !== 'all') && (
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setSearch('');
+                    <EmptyState
+                        className="flex-1"
+                        title={t('emptyState.noMatches')}
+                        description={t('emptyState.noMatchesDescription')}
+                        action={
+                            (search || sourceFilter !== 'all') && (
+                                <MyButton
+                                    type="button"
+                                    buttonType="secondary"
+                                    scale="medium"
+                                    onClick={() => {
+                                        setSearch('');
                                     setSourceFilter('all');
-                                }}
-                                className="mt-1 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-50"
-                            >
-                                {t('emptyState.clearFilters')}
-                            </button>
-                        )}
-                    </div>
+                                    }}
+                                >
+                                    {t('emptyState.clearFilters')}
+                                </MyButton>
+                            )
+                        }
+                    />
                 ) : (
                     <div className="flex flex-col gap-6 overflow-y-auto bg-neutral-50 p-5">
                         {DATE_BUCKETS.map((bucket) => {
@@ -314,10 +280,10 @@ export const RecentWorkDialog = ({ open, onOpenChange, tasks, onPreviewTask }: P
                             return (
                                 <section key={bucket} className="flex flex-col gap-3">
                                     <div className="flex items-baseline gap-2">
-                                        <h3 className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                                        <h3 className="text-caption font-medium text-neutral-500">
                                             {t(DATE_BUCKET_LABEL_KEYS[bucket])}
                                         </h3>
-                                        <span className="text-2xs text-neutral-400">
+                                        <span className="text-2xs text-neutral-500">
                                             {items.length}
                                         </span>
                                     </div>
@@ -336,11 +302,11 @@ export const RecentWorkDialog = ({ open, onOpenChange, tasks, onPreviewTask }: P
                                                     key={task.id}
                                                     type="button"
                                                     onClick={() => handleOpenTask(task)}
-                                                    className="group flex items-start gap-3 rounded-xl border border-neutral-200 bg-white p-4 text-left transition-all hover:border-primary-200 hover:shadow-sm"
+                                                    className="group flex items-start gap-3 rounded-xl border border-neutral-200 bg-white p-4 text-start transition-colors hover:border-primary-200"
                                                 >
-                                                    <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-50">
+                                                    <span className="mt-0.5 flex shrink-0 text-neutral-500">
                                                         <FamilyIcon family={family} />
-                                                    </div>
+                                                    </span>
                                                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                                                         <span className="break-words text-sm font-medium text-gray-900">
                                                             {display}
@@ -350,13 +316,9 @@ export const RecentWorkDialog = ({ open, onOpenChange, tasks, onPreviewTask }: P
                                                             {relativeTime(task.updated_at, tFormat)}
                                                         </span>
                                                     </div>
-                                                    <span
-                                                        className={`inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-2xs font-medium ring-1 ring-inset ${statusStyles(
-                                                            task.status
-                                                        )}`}
-                                                    >
+                                                    <StatusPill tone={statusTone(task.status)} className="shrink-0">
                                                         {statusLabel(task.status, tFormat)}
-                                                    </span>
+                                                    </StatusPill>
                                                     <ArrowRight
                                                         size={14}
                                                         weight="bold"

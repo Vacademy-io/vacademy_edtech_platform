@@ -47,10 +47,9 @@ import { DashboardLoader, ErrorBoundary } from '@/components/core/dashboard-load
 import { SmartErrorPage } from '@/components/core/SmartErrorPage';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { StudentSidebar } from '../student-side-view/student-side-view';
-import EmptyStudentListImage from '@/assets/svgs/empty-students-image.svg';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { NoCourseDialog } from '@/components/common/students/no-course-dialog';
-import { useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Route } from '@/routes/manage-students/students-list';
 import { DropdownItemType } from '@/components/common/students/enroll-manually/dropdownTypesForPackageItems';
 import { ShareCredentialsDialog } from './bulk-actions/share-credentials-dialog';
@@ -60,7 +59,7 @@ import { SendEmailDialog } from './bulk-actions/send-email-dialog';
 import { AcceptRequestDialog } from '@/routes/manage-students/enroll-requests/-components/bulk-actions/bulk-actions-component/accept-request-dialog';
 import { DeclineRequestDialog } from '@/routes/manage-students/enroll-requests/-components/bulk-actions/bulk-actions-component/decline-request-dialog';
 import { InviteFormProvider } from '@/routes/manage-students/invite/-context/useInviteFormContext';
-import { Users, FileMagnifyingGlass } from '@phosphor-icons/react';
+import { EmptyState } from '@/components/design-system/empty-state';
 import { getTerminology, getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { useListCustomFieldControls } from '@/components/shared/leads/use-list-custom-field-controls';
 import {
@@ -76,6 +75,7 @@ const ENROLLED_STATUSES: string[] = ['ACTIVE', 'INACTIVE', 'TERMINATED'];
 
 export const StudentsListSection = () => {
     const { t } = useTranslation('manageStudentsListSection');
+    const navigate = useNavigate();
     const hideLogin = useLoginsWithheld();
     const { t: tAllFilters } = useTranslation('manageStudentsAllFilters');
     const { setNavHeading } = useNavHeadingStore();
@@ -124,7 +124,7 @@ export const StudentsListSection = () => {
 
     useEffect(() => {
         setNavHeading(
-            <h1 className="text-lg">{getTerminologyPlural(RoleTerms.Learner, SystemTerms.Learner)}</h1>
+            getTerminologyPlural(RoleTerms.Learner, SystemTerms.Learner)
         );
     }, []);
 
@@ -479,43 +479,27 @@ export const StudentsListSection = () => {
     if (isLoading) return <DashboardLoader />;
     if (isError) return <SmartErrorPage />;
 
-    // Enhanced empty state component
-    const EmptyState = () => (
-        <div className="animate-fadeIn flex flex-col items-center justify-center px-3 py-8 text-center">
-            <div className="mb-3 rounded-full bg-gradient-to-br from-neutral-100 to-neutral-200 p-3 shadow-inner">
-                <EmptyStudentListImage className="size-12 opacity-50" />
-            </div>
-            <h3 className="mb-2 text-base font-semibold text-neutral-700">
-                {t('emptyState.title', {
-                    term: getTerminology(RoleTerms.Learner, SystemTerms.Learner),
-                })}
-            </h3>
-            <p className="mb-4 max-w-md text-xs leading-relaxed text-neutral-500">
-                {t('emptyState.description', {
-                    termLower: getTerminology(
-                        RoleTerms.Learner,
-                        SystemTerms.Learner
-                    ).toLocaleLowerCase(),
-                })}
-            </p>
-            <div className="flex flex-col items-center gap-2 sm:flex-row">
-                <InviteFormProvider>
-                    <button className="group flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-primary-500 to-primary-600 px-3 py-1.5 text-sm text-white shadow-md transition-all duration-200 hover:scale-105 hover:from-primary-600 hover:to-primary-700">
-                        <Users className="size-3.5 transition-transform duration-200 group-hover:scale-110" />
-                        {t('emptyState.inviteButton', {
-                            term: getTerminology(RoleTerms.Learner, SystemTerms.Learner),
-                        })}
-                    </button>
-                </InviteFormProvider>
-                <button
-                    onClick={handleClearFilters}
-                    className="group flex items-center gap-1.5 rounded-lg bg-neutral-100 px-3 py-1.5 text-sm text-neutral-700 transition-all duration-200 hover:scale-105 hover:bg-neutral-200"
-                >
-                    <FileMagnifyingGlass className="size-3.5 transition-transform duration-200 group-hover:scale-110" />
-                    {t('emptyState.clearFiltersButton')}
-                </button>
-            </div>
-        </div>
+    const learnerTerm = getTerminology(RoleTerms.Learner, SystemTerms.Learner);
+    const nobodyFound = (
+        <EmptyState
+            title={t('emptyState.title', { term: learnerTerm })}
+            description={t('emptyState.description', {
+                termLower: learnerTerm.toLocaleLowerCase(),
+            })}
+            action={
+                <div className="flex flex-wrap justify-center gap-2">
+                    <MyButton buttonType="secondary" onClick={handleClearFilters}>
+                        {t('emptyState.clearFiltersButton')}
+                    </MyButton>
+                    <MyButton
+                        buttonType="secondary"
+                        onClick={() => navigate({ to: '/manage-students/invite' })}
+                    >
+                        {t('emptyState.inviteButton', { term: learnerTerm })}
+                    </MyButton>
+                </div>
+            }
+        />
     );
 
     const handleResetAll = () => {
@@ -574,7 +558,7 @@ export const StudentsListSection = () => {
                             </p>
                         </div>
                     ) : !studentTableData || studentTableData.content.length == 0 ? (
-                        <EmptyState />
+                        nobodyFound
                     ) : (
                         <div className="animate-slideInRight flex flex-col gap-2">
                             {/* The bulk-action bar sits above the table, where the eye already is
@@ -623,7 +607,7 @@ export const StudentsListSection = () => {
                             )}
 
                             {/* Modern table container */}
-                            <div className="overflow-hidden rounded-lg border border-neutral-200/50 bg-gradient-to-br from-white to-neutral-50/30 shadow-sm">
+                            <div>
                                 <div className="max-w-full" ref={tableRef}>
                                     <SidebarProvider
                                         style={{ ['--sidebar-width' as string]: '565px' }}
@@ -854,18 +838,12 @@ export const StudentsListSection = () => {
                                 </div>
                             </div>
 
-                            {/* Enhanced footer with bulk actions and pagination */}
-                            <div className="flex flex-col justify-between gap-2 rounded-lg border border-neutral-200/50 bg-gradient-to-r from-neutral-50/50 to-white px-3 py-2 lg:flex-row lg:items-center">
-                                {/* Bulk actions moved to the bar above the table; this row is now
-                                    just pagination. */}
-                                <div className="flex justify-center lg:justify-end">
-                                    <MyPagination
-                                        currentPage={page}
-                                        totalPages={studentTableData?.total_pages || 1}
-                                        onPageChange={handlePageChange}
-                                    />
-                                </div>
-                            </div>
+                            {/* Bulk actions sit in the bar above the table. */}
+                            <MyPagination
+                                currentPage={page}
+                                totalPages={studentTableData?.total_pages || 1}
+                                onPageChange={handlePageChange}
+                            />
                         </div>
                     )}
                 </div>

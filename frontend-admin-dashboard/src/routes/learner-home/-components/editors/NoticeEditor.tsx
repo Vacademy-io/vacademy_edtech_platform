@@ -73,7 +73,11 @@ export function NoticeEditor({
                     value={config.tone}
                     onValueChange={(tone) => onChange({ ...config, tone: tone as NoticeTone })}
                 >
-                    <SelectTrigger id={`${blockKey}-tone`} className="w-56">
+                    <SelectTrigger
+                        aria-label={t('notice.tone')}
+                        id={`${blockKey}-tone`}
+                        className="w-56"
+                    >
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

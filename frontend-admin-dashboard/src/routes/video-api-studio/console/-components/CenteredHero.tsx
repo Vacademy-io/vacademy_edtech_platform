@@ -27,7 +27,7 @@ export function CenteredHero({
                             href="https://vimotion.co"
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="font-medium text-violet-600 hover:underline"
+                            className="font-medium text-primary-500 hover:underline"
                         />
                     ),
                 }}
@@ -40,11 +40,11 @@ export function CenteredHero({
         <div className="flex size-full flex-col items-center justify-center px-4 py-6 sm:px-6 sm:py-10">
             <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-6">
                 <div className="text-center">
-                    <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl md:text-5xl">
+                    <h1 className="text-balance text-h1 text-foreground sm:text-display">
                         {resolvedHeadline}
                     </h1>
                     {resolvedTagline && (
-                        <p className="mt-3 text-sm text-muted-foreground sm:text-base">
+                        <p className="mt-2 text-pretty text-body text-muted-foreground sm:text-subtitle">
                             {resolvedTagline}
                         </p>
                     )}

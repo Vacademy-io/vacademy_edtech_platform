@@ -33,16 +33,16 @@ export function LiveSessionsEditor({ component, pageId, updateComponent }: LiveS
     return (
         <div className="flex flex-col gap-4">
             <div className="grid gap-1.5">
-                <Label className="text-xs">Title</Label>
-                <Input value={props.title ?? ''} onChange={(e) => updateProp('title', e.target.value)} />
+                <Label className="text-caption text-neutral-600">Title</Label>
+                <Input aria-label="Title" value={props.title ?? ''} onChange={(e) => updateProp('title', e.target.value)} />
             </div>
             <div className="grid gap-1.5">
-                <Label className="text-xs">Subtitle</Label>
-                <Input value={props.subtitle ?? ''} onChange={(e) => updateProp('subtitle', e.target.value)} />
+                <Label className="text-caption text-neutral-600">Subtitle</Label>
+                <Input aria-label="Subtitle" value={props.subtitle ?? ''} onChange={(e) => updateProp('subtitle', e.target.value)} />
             </div>
             <div className="grid gap-1.5">
-                <Label className="text-xs">Columns (desktop)</Label>
-                <Input
+                <Label className="text-caption text-neutral-600">Columns (desktop)</Label>
+                <Input aria-label="Columns (desktop)"
                     type="number"
                     min={2}
                     max={4}
@@ -51,8 +51,8 @@ export function LiveSessionsEditor({ component, pageId, updateComponent }: LiveS
                 />
             </div>
             <div className="grid gap-1.5">
-                <Label className="text-xs">Most classes to show</Label>
-                <Input
+                <Label className="text-caption text-neutral-600">Most classes to show</Label>
+                <Input aria-label="Most classes to show"
                     type="number"
                     min={1}
                     max={24}
@@ -61,8 +61,8 @@ export function LiveSessionsEditor({ component, pageId, updateComponent }: LiveS
                 />
             </div>
             <div className="grid gap-1.5">
-                <Label className="text-xs">Look ahead (days)</Label>
-                <Input
+                <Label className="text-caption text-neutral-600">Look ahead (days)</Label>
+                <Input aria-label="Look ahead (days)"
                     type="number"
                     min={1}
                     max={90}
@@ -71,7 +71,7 @@ export function LiveSessionsEditor({ component, pageId, updateComponent }: LiveS
                 />
             </div>
             <div className="grid gap-1.5">
-                <Label className="text-xs">When a card is clicked</Label>
+                <Label className="text-caption text-neutral-600">When a card is clicked</Label>
                 <Select
                     value={opensPage ? 'page' : 'popup'}
                     onValueChange={(v) => updateProp('openMode', v)}
@@ -101,7 +101,7 @@ export function LiveSessionsEditor({ component, pageId, updateComponent }: LiveS
                 </div>
             )}
             <div className="grid gap-1.5">
-                <Label className="text-xs">Card link text</Label>
+                <Label className="text-caption text-neutral-600">Card link text</Label>
                 <Input
                     value={props.cardLabel ?? ''}
                     placeholder="View details"
@@ -110,7 +110,7 @@ export function LiveSessionsEditor({ component, pageId, updateComponent }: LiveS
             </div>
             {!opensPage && (
                 <div className="grid gap-1.5">
-                    <Label className="text-xs">Popup button label</Label>
+                    <Label className="text-caption text-neutral-600">Popup button label</Label>
                     <Input
                         value={props.registerLabel ?? ''}
                         placeholder="Register"
@@ -120,7 +120,7 @@ export function LiveSessionsEditor({ component, pageId, updateComponent }: LiveS
             )}
             <div className="flex items-center justify-between">
                 <Label className="text-xs">Show price</Label>
-                <Switch checked={props.showPrice !== false} onCheckedChange={(v) => updateProp('showPrice', v)} />
+                <Switch aria-label="Show price" checked={props.showPrice !== false} onCheckedChange={(v) => updateProp('showPrice', v)} />
             </div>
             <p className="text-2xs text-neutral-500">
                 To list a class here, schedule it as a <b>Public Class</b> and tick{' '}

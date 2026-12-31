@@ -4,7 +4,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useTranslation } from 'react-i18next';
 import { FileText, Info, MagnifyingGlass, PlayCircle, WarningCircle } from '@phosphor-icons/react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MyButton } from '@/components/design-system/button';
@@ -15,6 +14,7 @@ import {
     usePreviewCourseSearch,
     type CoursePreviewHit,
 } from '@/services/course-knowledge';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const NAMESPACE = 'courseAiKnowledge';
 
@@ -76,89 +76,86 @@ export const SearchPreviewCard = ({ packageId }: SearchPreviewCardProps) => {
     const result = preview.data;
 
     return (
-        <Card>
-            <CardHeader className="pb-2">
-                <CardTitle className="flex items-center gap-2 text-base">
-                    <MagnifyingGlass className="size-5 text-primary-500" />
-                    {t('search.title')}
-                </CardTitle>
-                <p className="flex items-center gap-1.5 text-caption text-neutral-500">
+        <SectionCard
+            title={t('search.title')}
+            description={
+                <>
                     <Info className="size-3.5 shrink-0" />
                     {t('search.note')}
-                </p>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-                <Form {...form}>
-                    <form
-                        onSubmit={form.handleSubmit(onSubmit)}
-                        className="flex flex-col gap-2 sm:flex-row sm:items-end"
+                </>
+            }
+            bodyClassName="flex flex-col gap-4"
+        >
+            <Form {...form}>
+                <form
+                    onSubmit={form.handleSubmit(onSubmit)}
+                    className="flex flex-col gap-2 sm:flex-row sm:items-end"
+                >
+                    <FormField
+                        control={form.control}
+                        name="query"
+                        render={({ field }) => (
+                            <FormItem className="flex-1">
+                                <FormControl>
+                                    <MyInput
+                                        label={t('search.label')}
+                                        inputType="text"
+                                        size="medium"
+                                        className="sm:w-full"
+                                        inputPlaceholder={t('search.placeholder')}
+                                        input={field.value}
+                                        onChangeFunction={field.onChange}
+                                        onBlur={field.onBlur}
+                                        name={field.name}
+                                        ref={field.ref}
+                                        maxLength={coursePreviewMaxChars}
+                                    />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <MyButton
+                        type="submit"
+                        buttonType="secondary"
+                        scale="medium"
+                        disable={preview.isPending ? true : undefined}
                     >
-                        <FormField
-                            control={form.control}
-                            name="query"
-                            render={({ field }) => (
-                                <FormItem className="flex-1">
-                                    <FormControl>
-                                        <MyInput
-                                            label={t('search.label')}
-                                            inputType="text"
-                                            size="medium"
-                                            className="sm:w-full"
-                                            inputPlaceholder={t('search.placeholder')}
-                                            input={field.value}
-                                            onChangeFunction={field.onChange}
-                                            onBlur={field.onBlur}
-                                            name={field.name}
-                                            ref={field.ref}
-                                            maxLength={coursePreviewMaxChars}
-                                        />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                        <MyButton
-                            type="submit"
-                            buttonType="secondary"
-                            scale="medium"
-                            disable={preview.isPending ? true : undefined}
-                        >
-                            <MagnifyingGlass className="size-4" />
-                            {preview.isPending ? t('search.searching') : t('search.submit')}
-                        </MyButton>
-                    </form>
-                </Form>
+                        <MagnifyingGlass className="size-4" />
+                        {preview.isPending ? t('search.searching') : t('search.submit')}
+                    </MyButton>
+                </form>
+            </Form>
 
-                {preview.isPending ? (
-                    <div className="flex flex-col gap-2" aria-busy="true">
-                        <Skeleton className="h-16 w-full rounded-md" />
-                        <Skeleton className="h-16 w-full rounded-md" />
-                    </div>
-                ) : preview.isError ? (
-                    <p className="flex items-center gap-2 text-body text-danger-600">
-                        <WarningCircle className="size-4 shrink-0" />
-                        {courseKnowledgeErrorMessage(preview.error) ?? t('search.error')}
+            {preview.isPending ? (
+                <div className="flex flex-col gap-2" aria-busy="true">
+                    <Skeleton className="h-16 w-full rounded-md" />
+                    <Skeleton className="h-16 w-full rounded-md" />
+                </div>
+            ) : preview.isError ? (
+                <p className="flex items-center gap-2 text-body text-danger-600">
+                    <WarningCircle className="size-4 shrink-0" />
+                    {courseKnowledgeErrorMessage(preview.error) ?? t('search.error')}
+                </p>
+            ) : result ? (
+                result.hits.length === 0 ? (
+                    <p className="rounded-md border border-neutral-200 bg-neutral-50 p-4 text-center text-body text-neutral-500">
+                        {t('search.empty')}
                     </p>
-                ) : result ? (
-                    result.hits.length === 0 ? (
-                        <p className="rounded-md border border-neutral-200 bg-neutral-50 p-4 text-center text-body text-neutral-500">
-                            {t('search.empty')}
+                ) : (
+                    <div className="flex flex-col gap-2">
+                        <p className="text-caption text-neutral-500">
+                            {t('search.results', { count: result.hits.length })}
                         </p>
-                    ) : (
-                        <div className="flex flex-col gap-2">
-                            <p className="text-caption text-neutral-500">
-                                {t('search.results', { count: result.hits.length })}
-                            </p>
-                            <ul className="flex flex-col gap-2">
-                                {result.hits.map((hit, index) => (
-                                    <PreviewHitRow key={`${hit.slide_id}-${index}`} hit={hit} />
-                                ))}
-                            </ul>
-                        </div>
-                    )
-                ) : null}
-            </CardContent>
-        </Card>
+                        <ul className="flex flex-col gap-2">
+                            {result.hits.map((hit, index) => (
+                                <PreviewHitRow key={`${hit.slide_id}-${index}`} hit={hit} />
+                            ))}
+                        </ul>
+                    </div>
+                )
+            ) : null}
+        </SectionCard>
     );
 };
 
@@ -183,7 +180,7 @@ const PreviewHitRow = ({ hit }: { hit: CoursePreviewHit }) => {
                     <span className="text-caption text-neutral-500">· {hit.chapter_name}</span>
                 )}
                 {badge && (
-                    <span className="ms-auto rounded-md border border-primary-100 bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-500">
+                    <span className="ms-auto rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                         {badge}
                     </span>
                 )}

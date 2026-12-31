@@ -16,10 +16,10 @@
     },
     "saveButton": {
         "saving": "Saving...",
-        "save": "Save Changes"
+        "save": "Save changes"
     },
     "toasts": {
-        "saveSuccess": "User identifier setting saved successfully",
+        "saveSuccess": "User identifier setting saved",
         "saveError": "Failed to save setting"
     }
 }

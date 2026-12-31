@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
@@ -66,8 +66,7 @@ describe('the emails that can be copied', () => {
             expect(screen.getByText(trigger.label)).toBeTruthy();
         }
 
-        const certificate = screen.getByText('Certificate issued').closest('.rounded-md');
-        fireEvent.click(within(certificate as HTMLElement).getByRole('switch'));
+        fireEvent.click(screen.getByRole('switch', { name: 'Certificate issued' }));
         fireEvent.click(screen.getAllByText('header.saveSettings')[0] as HTMLElement);
 
         await waitFor(() => expect(post).toHaveBeenCalledTimes(1));

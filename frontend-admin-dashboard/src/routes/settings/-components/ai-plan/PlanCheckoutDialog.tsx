@@ -14,13 +14,7 @@ import {
     PurchaseQuoteSummary,
 } from '@/components/common/ai-credits/PurchaseQuoteSummary';
 import { useTranslation } from 'react-i18next';
-import {
-    CheckCircle,
-    CircleNotch,
-    DownloadSimple,
-    Lightning,
-    Warning,
-} from '@phosphor-icons/react';
+import { CheckCircle, CircleNotch, DownloadSimple, Lightning } from '@phosphor-icons/react';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { Switch } from '@/components/ui/switch';
@@ -60,6 +54,7 @@ import {
 } from '@/services/ai-plans/format';
 import { errorMessageKey } from './plan-ui';
 import { pollDelayMs, rememberPendingPlanPayment } from './plan-payment-return';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 export type CheckoutKind = 'NEW' | 'UPGRADE';
 
@@ -483,7 +478,6 @@ export function PlanCheckoutDialog({
                                         <p className="flex items-center gap-1.5 text-sm font-semibold text-neutral-900">
                                             <Lightning
                                                 className="size-4 text-primary-500"
-                                                weight="fill"
                                             />
                                             {t('autopay.title')}
                                         </p>
@@ -566,17 +560,12 @@ export function PlanCheckoutDialog({
                 )}
 
                 {phase === 'error' && (
-                    <div className="flex flex-col items-center gap-3 py-10 text-center">
-                        <div className="flex size-14 items-center justify-center rounded-full bg-warning-50">
-                            <Warning className="size-8 text-warning-600" weight="fill" />
-                        </div>
-                        <p className="text-base font-semibold text-neutral-900">
-                            {t('checkout.errorTitle')}
-                        </p>
-                        <p className="max-w-sm text-sm text-neutral-600">
-                            {t(errorKey ?? 'errors.generic', brand.vars)}
-                        </p>
-                    </div>
+                    <EmptyState
+                        compact
+                        tone="warning"
+                        title={t('checkout.errorTitle')}
+                        description={t(errorKey ?? 'errors.generic', brand.vars)}
+                    />
                 )}
             </div>
         </MyDialog>
@@ -633,9 +622,7 @@ function SuccessView({
     const [failed, setFailed] = useState(false);
     return (
         <div className="flex flex-col items-center gap-3 py-10 text-center">
-            <div className="flex size-14 items-center justify-center rounded-full bg-success-50">
-                <CheckCircle className="size-9 text-success-600" weight="fill" />
-            </div>
+            <CheckCircle className="size-10 text-success-600" aria-hidden />
             <p className="text-base font-semibold text-neutral-900">{t('checkout.successTitle')}</p>
             <p className="max-w-sm text-sm text-neutral-600">{t('checkout.successBody')}</p>
             {invoice && (
@@ -659,7 +646,7 @@ function SuccessView({
                         }
                     }}
                 >
-                    <DownloadSimple className="me-1.5 size-4" weight="bold" />
+                    <DownloadSimple className="size-4" />
                     {t('invoices.downloadInvoice')}
                 </MyButton>
             )}

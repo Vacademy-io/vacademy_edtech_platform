@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { MyButton } from '@/components/design-system/button';
-import { FloppyDisk, ChartBar } from '@phosphor-icons/react';
+import { FloppyDisk } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import {
     getAiInsightsSettings,
@@ -13,6 +12,7 @@ import {
     DEFAULT_AI_INSIGHTS_SETTINGS,
     type AiInsightsSettingsData,
 } from '@/services/ai-insights-settings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /**
  * Who may see the per-attempt AI insight reports the LLM-analytics pipeline already
@@ -52,16 +52,12 @@ export const AiInsightsSettingsSection = () => {
     };
 
     return (
-        <Card className="border-violet-100 shadow-sm">
-            <CardHeader className="border-b border-violet-50 bg-violet-50/30">
-                <div className="flex items-center gap-2">
-                    <ChartBar size={18} className="text-violet-500" />
-                    <CardTitle className="text-base">{t('title')}</CardTitle>
-                </div>
-                <CardDescription>{t('description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4 pt-6">
-                <div className="flex items-start justify-between gap-6 rounded-lg border border-neutral-200 p-4">
+        <SectionCard
+            title={t('title')}
+            description={t('description')}
+            bodyClassName="space-y-4"
+        >
+                <div className="flex items-start justify-between gap-6 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                     <div className="space-y-1">
                         <Label htmlFor="admin-activity-insights" className="text-sm font-medium">
                             {t('adminActivityToggle.label')}
@@ -93,7 +89,6 @@ export const AiInsightsSettingsSection = () => {
                         {isSaving ? t('saving') : t('save')}
                     </MyButton>
                 </div>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };

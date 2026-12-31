@@ -8,9 +8,9 @@ import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/formatters';
-import { cn } from '@/lib/utils';
 import { feeRefusal, localDay, serverInstant, serverMessage } from '@/services/fee-controls';
 import { fallbackCurrency } from '@/utils/institute-currency';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 export const FEE_CONTROLS_NS = 'feeControls';
 
@@ -116,48 +116,18 @@ export function LoadFailed({
 export function NothingHere({
     title,
     body,
+    compact,
     children,
 }: {
     title: string;
     body?: string;
+    /** Inside a card. */
+    compact?: boolean;
     children?: ReactNode;
 }) {
     return (
-        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-neutral-300 p-6 text-center sm:p-8">
-            <p className="text-subtitle font-semibold text-neutral-800">{title}</p>
-            {body && <p className="max-w-xl text-body text-neutral-600">{body}</p>}
+        <EmptyState compact={compact} title={title} description={body}>
             {children}
-        </div>
-    );
-}
-
-/** One labelled figure. `tone` colours the value only; the label stays neutral. */
-export function Figure({
-    label,
-    value,
-    hint,
-    tone = 'neutral',
-}: {
-    label: string;
-    value: string;
-    hint?: string;
-    tone?: 'neutral' | 'success' | 'danger' | 'warning';
-}) {
-    return (
-        <div className="flex min-w-0 flex-col gap-1 rounded-lg border border-neutral-200 bg-white p-4">
-            <span className="text-caption text-neutral-600">{label}</span>
-            <span
-                className={cn(
-                    'truncate text-h3 font-semibold tabular-nums',
-                    tone === 'neutral' && 'text-neutral-800',
-                    tone === 'success' && 'text-success-600',
-                    tone === 'danger' && 'text-danger-600',
-                    tone === 'warning' && 'text-warning-600'
-                )}
-            >
-                {value}
-            </span>
-            {hint && <span className="text-caption text-neutral-500">{hint}</span>}
-        </div>
+        </EmptyState>
     );
 }

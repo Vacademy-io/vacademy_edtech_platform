@@ -64,7 +64,7 @@ export function CbeAnswerView({ answer, config, className }: Props) {
         <div className={cn('flex w-full flex-col gap-4', className)}>
             {rows.map((row) => (
                 <section key={row.id} className="flex w-full min-w-0 flex-col gap-2">
-                    <h5 className="flex items-center gap-2 text-body font-semibold text-neutral-700">
+                    <h5 className="flex items-center gap-2 text-body font-semibold text-neutral-900">
                         {row.kind === 'SPREADSHEET' ? (
                             <GridFour size={16} className="text-success-600" />
                         ) : (

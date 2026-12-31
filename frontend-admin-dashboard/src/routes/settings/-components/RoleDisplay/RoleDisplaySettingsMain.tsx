@@ -21,7 +21,6 @@ import {
 import type { CustomRole } from '@/routes/manage-custom-teams/-services/custom-team-services';
 import { MyButton } from '@/components/design-system/button';
 import { Input } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
 import { SettingsPageShell } from '@/components/settings/shell';
 import CopyToRolesDialog from './CopyToRolesDialog';
 import { usePlanRowFilter } from './plan-rows';
@@ -31,6 +30,7 @@ import {
     CUSTOM_ROLE_DISPLAY_SETTINGS_KEY,
     TEACHER_DISPLAY_SETTINGS_KEY,
 } from '@/types/display-settings';
+import { Segmented } from '@/components/design-system/segmented';
 
 // System roles already have dedicated panels (Admin / Teacher) or are not
 // configurable here (Student lives under "Student Display"). Filter them out so
@@ -189,38 +189,22 @@ export default function RoleDisplaySettingsMain() {
                             {t('copyToRoles.button')}
                         </span>
                     </MyButton>
-                    <div
-                        role="tablist"
-                        aria-label={t('tabs.ariaLabel')}
-                        className="inline-flex items-center gap-1 rounded-lg border border-border bg-muted p-1"
-                    >
-                        {ROLE_OPTIONS.map((opt) => {
-                            const active = selectedRole === opt.value;
-                            return (
-                                <button
-                                    key={opt.value}
-                                    type="button"
-                                    role="tab"
-                                    aria-selected={active}
-                                    onClick={() => {
-                                        setSelectedRole(opt.value);
-                                        // The outgoing panel unmounts without reporting
-                                        // clean, so clear it here rather than letting a
-                                        // stale dirty flag disable copy on the new tab.
-                                        setPanelDirty(false);
-                                    }}
-                                    className={cn(
-                                        'cursor-pointer rounded-md px-3 py-1.5 text-sm font-semibold transition-colors',
-                                        active
-                                            ? 'bg-white text-neutral-900 shadow-sm'
-                                            : 'text-neutral-600 hover:text-neutral-800'
-                                    )}
-                                >
-                                    {opt.label}
-                                </button>
-                            );
-                        })}
-                    </div>
+                    <Segmented
+                        asTabs
+                        label={t('tabs.ariaLabel')}
+                        value={selectedRole}
+                        onChange={(value) => {
+                            setSelectedRole(value);
+                            // The outgoing panel unmounts without reporting
+                            // clean, so clear it here rather than letting a
+                            // stale dirty flag disable copy on the new tab.
+                            setPanelDirty(false);
+                        }}
+                        options={ROLE_OPTIONS.map((opt) => ({
+                            value: opt.value,
+                            label: opt.label,
+                        }))}
+                    />
                 </div>
             }
         >
@@ -302,7 +286,10 @@ export default function RoleDisplaySettingsMain() {
                                         setPanelDirty(false);
                                     }}
                                 >
-                                    <SelectTrigger className="h-9 w-72">
+                                    <SelectTrigger
+                                        aria-label={t('customRole.select.placeholder')}
+                                        className="h-9 w-72"
+                                    >
                                         <SelectValue
                                             placeholder={t('customRole.select.placeholder')}
                                         />
@@ -343,7 +330,7 @@ export default function RoleDisplaySettingsMain() {
                             onDirtyChange={handleDirtyChange}
                         />
                     ) : (
-                        <div className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-neutral-500">
+                        <div className="px-4 py-8 text-center text-body text-neutral-600">
                             {t('customRole.emptyState')}
                         </div>
                     )}

@@ -9,7 +9,6 @@ import {
     CaretDown,
     FunnelSimple,
     ListBullets,
-    MagnifyingGlass,
     SquaresFour,
 } from '@phosphor-icons/react';
 import dayjs from 'dayjs';
@@ -20,6 +19,7 @@ import {
     BatchSort,
     BatchStatusFilter,
 } from '@/routes/manage-institute/batches/-utils/batch-filters';
+import { SearchField } from '@/components/design-system/search-field';
 
 export type BatchView = 'grid' | 'list';
 
@@ -67,20 +67,11 @@ export const BatchesToolbar = ({ filters, onChange, view, onViewChange }: Batche
 
     return (
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-            <div className="relative grow">
-                <MagnifyingGlass
-                    size={18}
-                    className="pointer-events-none absolute start-3 top-1/2 z-10 -translate-y-1/2 text-neutral-400"
-                />
-                <MyInput
-                    inputType="text"
-                    input={filters.search}
-                    onChangeFunction={(e) => set({ search: e.target.value })}
-                    inputPlaceholder={t('toolbar.searchPlaceholder')}
-                    size="large"
-                    className="w-full rounded-lg border-neutral-200 ps-10 sm:w-full"
-                />
-            </div>
+            <SearchField
+                value={filters.search}
+                onChange={(e) => set({ search: e.target.value })}
+                placeholder={t('toolbar.searchPlaceholder')}
+            />
 
             <div className="flex flex-wrap items-center gap-2">
                 <MyDropdown
@@ -151,7 +142,7 @@ export const BatchesToolbar = ({ filters, onChange, view, onViewChange }: Batche
                     </PopoverContent>
                 </Popover>
 
-                <div className="flex items-center gap-1 rounded-lg border border-neutral-200 bg-white p-1">
+                <div className="flex w-fit items-center gap-0.5 rounded-lg bg-neutral-100 p-1">
                     {(
                         [
                             ['grid', SquaresFour, t('toolbar.gridView')],
@@ -167,8 +158,8 @@ export const BatchesToolbar = ({ filters, onChange, view, onViewChange }: Batche
                             className={cn(
                                 'flex size-8 items-center justify-center rounded-md transition-colors',
                                 view === value
-                                    ? 'bg-primary-500 text-white'
-                                    : 'text-neutral-500 hover:bg-neutral-100'
+                                    ? 'bg-card text-neutral-900 shadow-button'
+                                    : 'text-neutral-600 hover:text-neutral-900'
                             )}
                         >
                             <Icon size={18} />

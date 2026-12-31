@@ -11,62 +11,47 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-    Warning,
     ArrowClockwise,
     Copy,
     Check,
     Envelope,
     Phone,
     Circle,
-    CaretUp,
-    CaretDown,
-    Minus,
     type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
+import { Stat } from '@/components/design-system/stat-strip';
 import { isMaskedContact } from '@/lib/privacy/data-privacy';
 import { WhatsAppQuickChat } from './whatsapp-quick-chat';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { Meter } from '@/components/design-system/meter';
 
 export type Tone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'info';
 
 // ── Section card ──────────────────────────────────────────────────────────────
 
 export const ProfileSectionCard = ({
-    icon: Icon,
     heading,
     action,
     className,
     bodyClassName,
     children,
 }: {
-    icon?: PhosphorIcon;
     heading?: string;
     action?: React.ReactNode;
     className?: string;
     bodyClassName?: string;
     children: React.ReactNode;
 }) => (
-    <section
-        className={cn(
-            'rounded-lg border border-border bg-card p-2.5 shadow-sm',
-            className
-        )}
-    >
+    <section className={cn('rounded-lg border border-neutral-200 bg-card p-3', className)}>
         {(heading || action) && (
-            <div className="mb-1 flex items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-1.5">
-                    {Icon && (
-                        <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary-600">
-                            <Icon className="size-3.5" weight="duotone" />
-                        </span>
-                    )}
-                    {heading && (
-                        <h3 className="truncate text-caption font-semibold text-card-foreground">
-                            {heading}
-                        </h3>
-                    )}
-                </div>
-                {action && <div className="shrink-0">{action}</div>}
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+                {heading && (
+                    <h3 className="min-w-0 truncate text-body font-semibold text-neutral-900">
+                        {heading}
+                    </h3>
+                )}
+                {action && <div className="ms-auto shrink-0">{action}</div>}
             </div>
         )}
         <div className={bodyClassName}>{children}</div>
@@ -149,25 +134,14 @@ export const ProfileSkeleton = ({ blocks = 3 }: { blocks?: number }) => (
 // ── Empty state ───────────────────────────────────────────────────────────────
 
 export const ProfileEmpty = ({
-    icon: Icon,
     title,
     hint,
     action,
 }: {
-    icon: PhosphorIcon;
     title: string;
     hint?: string;
     action?: React.ReactNode;
-}) => (
-    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-4 py-10 text-center">
-        <Icon className="size-8 text-muted-foreground" />
-        <div>
-            <p className="text-body font-semibold text-card-foreground">{title}</p>
-            {hint && <p className="mt-0.5 text-caption text-muted-foreground">{hint}</p>}
-        </div>
-        {action}
-    </div>
-);
+}) => <EmptyState compact title={title} description={hint} action={action} />;
 
 // ── Error state ───────────────────────────────────────────────────────────────
 
@@ -184,19 +158,18 @@ export const ProfileError = ({
     const resolvedTitle = title ?? t('error.defaultTitle');
     const resolvedHint = hint ?? t('error.defaultHint');
     return (
-        <div className="flex flex-col items-center gap-3 rounded-lg border border-danger-200 bg-danger-50 px-4 py-8 text-center">
-            <Warning className="size-8 text-danger-500" weight="fill" />
-            <div>
-                <p className="text-sm font-semibold text-neutral-800">{resolvedTitle}</p>
-                <p className="mt-0.5 text-xs text-neutral-500">{resolvedHint}</p>
-            </div>
-            {onRetry && (
+        <EmptyState
+            compact
+            tone="danger"
+            title={resolvedTitle}
+            description={resolvedHint}
+            action={onRetry && (
                 <MyButton buttonType="secondary" scale="small" onClick={onRetry}>
                     <ArrowClockwise className="size-4" />
                     {t('error.retry')}
                 </MyButton>
             )}
-        </div>
+        />
     );
 };
 
@@ -239,40 +212,9 @@ export const ProfileRing = ({ value }: { value: number }) => {
                     className={cn('transition-all duration-500', tone)}
                 />
             </svg>
-            <div className="absolute inset-0 flex items-center justify-center text-sm font-bold text-neutral-800">
+            <div className="absolute inset-0 flex items-center justify-center text-sm font-semibold text-neutral-800">
                 {Math.round(clamped)}%
             </div>
-        </div>
-    );
-};
-
-// ── Stat tile (compact metric) ────────────────────────────────────────────────
-
-export const ProfileStat = ({
-    label,
-    value,
-    tone = 'neutral',
-}: {
-    label: string;
-    value: React.ReactNode;
-    tone?: 'neutral' | 'success' | 'warning' | 'danger' | 'primary';
-}) => {
-    const toneText =
-        tone === 'success'
-            ? 'text-success-600'
-            : tone === 'warning'
-              ? 'text-warning-600'
-              : tone === 'danger'
-                ? 'text-danger-600'
-                : tone === 'primary'
-                  ? 'text-primary-600'
-                  : 'text-neutral-800';
-    return (
-        <div className="flex flex-1 flex-col gap-1 rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
-            <span className={cn('text-xl font-bold leading-none', toneText)}>{value}</span>
-            <span className="text-xs font-medium uppercase tracking-wide text-neutral-400">
-                {label}
-            </span>
         </div>
     );
 };
@@ -287,43 +229,16 @@ const TONE_TEXT: Record<Tone, string> = {
     danger: 'text-danger-600',
     info: 'text-info-600',
 };
-const TONE_BG: Record<Tone, string> = {
-    neutral: 'bg-neutral-100',
-    primary: 'bg-primary-50',
-    success: 'bg-success-50',
-    warning: 'bg-warning-50',
-    danger: 'bg-danger-50',
-    info: 'bg-info-50',
-};
-const TONE_ACCENT: Record<Tone, string> = {
-    neutral: 'bg-neutral-400',
-    primary: 'bg-primary-500',
-    success: 'bg-success-500',
-    warning: 'bg-warning-500',
-    danger: 'bg-danger-500',
-    info: 'bg-info-500',
-};
-const TONE_RING: Record<Tone, string> = {
-    neutral: 'ring-neutral-200',
-    primary: 'ring-primary-200',
-    success: 'ring-success-200',
-    warning: 'ring-warning-200',
-    danger: 'ring-danger-200',
-    info: 'ring-info-200',
-};
 
 // ── Hero zone (per-tab headline metric / status) ──────────────────────────────
 //
-// One per tab, at the top. Visually distinct from regular ProfileSectionCards via
-// a left tone accent + tinted icon chip + larger title. The right slot holds the
-// tab's primary action (e.g. "Create Invoice", "Open Portal").
+// One per tab, at the top: the same card as the others with a larger title. The slot at the
+// end holds the tab's primary action (e.g. "Create Invoice", "Open Portal").
 
 export const ProfileHero = ({
     eyebrow,
     title,
     subtitle,
-    icon: Icon,
-    tone = 'primary',
     action,
     children,
     className,
@@ -331,51 +246,18 @@ export const ProfileHero = ({
     eyebrow?: string;
     title: React.ReactNode;
     subtitle?: React.ReactNode;
-    icon?: PhosphorIcon;
-    tone?: Tone;
     action?: React.ReactNode;
     children?: React.ReactNode;
     className?: string;
 }) => (
-    <section
-        className={cn(
-            'overflow-hidden rounded-lg border border-border bg-card p-3 shadow-sm',
-            className
-        )}
-    >
+    <section className={cn('rounded-lg border border-neutral-200 bg-card p-3', className)}>
         <div className="flex items-start justify-between gap-3">
-            <div className="flex min-w-0 flex-1 items-start gap-2">
-                {Icon && (
-                    <span
-                        className={cn(
-                            'flex size-6 shrink-0 items-center justify-center rounded-md',
-                            TONE_BG[tone],
-                            TONE_TEXT[tone]
-                        )}
-                    >
-                        <Icon className="size-3.5" weight="duotone" />
-                    </span>
+            <div className="min-w-0 flex-1">
+                {eyebrow && <p className="text-caption text-neutral-600">{eyebrow}</p>}
+                <div className="text-title text-neutral-900">{title}</div>
+                {subtitle && (
+                    <div className="mt-0.5 text-caption text-neutral-600">{subtitle}</div>
                 )}
-                <div className="min-w-0 flex-1">
-                    {eyebrow && (
-                        <span
-                            className={cn(
-                                'text-2xs font-semibold',
-                                TONE_TEXT[tone]
-                            )}
-                        >
-                            {eyebrow}
-                        </span>
-                    )}
-                    <div className="text-body font-semibold leading-tight text-card-foreground">
-                        {title}
-                    </div>
-                    {subtitle && (
-                        <div className="mt-0.5 text-2xs text-muted-foreground">
-                            {subtitle}
-                        </div>
-                    )}
-                </div>
             </div>
             {action && <div className="shrink-0">{action}</div>}
         </div>
@@ -383,89 +265,29 @@ export const ProfileHero = ({
     </section>
 );
 
-// ── Hero stat tile (large number with caption, optional trend, optional click) ──
+// ── One number in the strip at the top of a tab ───────────────────────────────
 
 export const ProfileHeroStat = ({
     label,
     value,
     tone = 'neutral',
-    icon: Icon,
-    trend,
     onClick,
     selected,
 }: {
     label: string;
     value: React.ReactNode;
     tone?: Tone;
-    icon?: PhosphorIcon;
-    trend?: { direction: 'up' | 'down' | 'flat'; label?: string };
     onClick?: () => void;
     selected?: boolean;
-}) => {
-    const isInteractive = !!onClick;
-    const content = (
-        <>
-            <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
-                    {label}
-                </span>
-                {Icon && (
-                    <span
-                        className={cn(
-                            'flex size-8 shrink-0 items-center justify-center rounded-md',
-                            TONE_BG[tone],
-                            TONE_TEXT[tone]
-                        )}
-                    >
-                        <Icon className="size-4" weight="duotone" />
-                    </span>
-                )}
-            </div>
-            <div className={cn('text-xl font-semibold leading-none', TONE_TEXT[tone])}>{value}</div>
-            {trend && (
-                <span
-                    className={cn(
-                        'mt-0.5 inline-flex items-center gap-0.5 text-xs font-medium',
-                        trend.direction === 'up'
-                            ? 'text-success-600'
-                            : trend.direction === 'down'
-                              ? 'text-danger-600'
-                              : 'text-neutral-500'
-                    )}
-                >
-                    {trend.direction === 'up' ? (
-                        <CaretUp className="size-3" weight="fill" />
-                    ) : trend.direction === 'down' ? (
-                        <CaretDown className="size-3" weight="fill" />
-                    ) : (
-                        <Minus className="size-3" />
-                    )}
-                    {trend.label}
-                </span>
-            )}
-        </>
-    );
-    const baseClasses = cn(
-        'flex flex-1 flex-col gap-1.5 rounded-lg border bg-white p-4 text-left shadow-sm transition',
-        selected ? 'border-primary-400 ring-2 ring-primary-100' : 'border-neutral-200'
-    );
-    if (isInteractive) {
-        return (
-            <button
-                type="button"
-                onClick={onClick}
-                aria-pressed={selected}
-                className={cn(
-                    baseClasses,
-                    'hover:border-primary-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400'
-                )}
-            >
-                {content}
-            </button>
-        );
-    }
-    return <div className={baseClasses}>{content}</div>;
-};
+}) => (
+    <Stat
+        label={label}
+        value={value}
+        tone={tone === 'primary' || tone === 'info' ? 'neutral' : tone}
+        onClick={onClick}
+        active={selected}
+    />
+);
 
 // ── Action bar (row of primary/secondary buttons under a hero) ────────────────
 
@@ -547,7 +369,7 @@ export const ProfileQuickContact = ({
                     aria-label={`${it.label} ${it.title}`}
                     className={QUICK_CHIP}
                 >
-                    <it.Icon className="size-4" weight="duotone" />
+                    <it.Icon className="size-4" />
                 </a>
             ))}
             {waNumber && <WhatsAppQuickChat phone={waNumber} name={name} className={QUICK_CHIP} />}
@@ -578,13 +400,13 @@ export const ProfileContextStrip = ({
         // as an at-a-glance ID/Joined/Email/Phone row instead of fading out.
         <div
             className={cn(
-                'flex flex-wrap items-center gap-x-6 gap-y-1.5 rounded-md bg-neutral-100 px-4 py-2.5',
+                'flex flex-wrap items-center gap-x-6 gap-y-1.5 rounded-md bg-neutral-50 px-4 py-2.5',
                 className
             )}
         >
             {visible.map((it, i) => (
                 <div key={i} className="flex min-w-0 items-baseline gap-2">
-                    <span className="shrink-0 text-caption font-semibold uppercase tracking-wide text-muted-foreground">
+                    <span className="shrink-0 text-caption font-medium text-muted-foreground">
                         {it.label}
                     </span>
                     <span
@@ -621,8 +443,8 @@ export const ProfileTimeline = ({
 }) => {
     if (!items.length) return null;
     return (
-        <ol className={cn('relative space-y-4 pl-6', className)}>
-            <span aria-hidden className="absolute left-2 bottom-2 top-2 w-px bg-neutral-200" />
+        <ol className={cn('relative space-y-4 ps-7', className)}>
+            <span aria-hidden className="absolute inset-y-2 start-2 w-px bg-neutral-200" />
             {items.map((it) => {
                 const Icon = it.icon ?? Circle;
                 const tone = it.tone ?? 'neutral';
@@ -630,31 +452,27 @@ export const ProfileTimeline = ({
                     <li key={it.id} className="relative">
                         <span
                             className={cn(
-                                'absolute -left-6 top-0.5 flex size-4 items-center justify-center rounded-full ring-2',
-                                TONE_BG[tone],
-                                TONE_RING[tone]
+                                'absolute -start-7 top-0.5 bg-card py-0.5',
+                                tone === 'primary' ? 'text-neutral-500' : TONE_TEXT[tone]
                             )}
                         >
-                            <Icon
-                                className={cn('size-2.5', TONE_TEXT[tone])}
-                                weight="fill"
-                            />
+                            <Icon size={16} />
                         </span>
                         <div className="flex items-start justify-between gap-3">
                             {/* truncate so a long title (e.g. an email subject) is
                                 clipped to one line instead of overflowing on top of
                                 the meta/timestamp on the right. */}
-                            <div className="min-w-0 flex-1 truncate text-sm font-medium text-neutral-800">
+                            <div className="min-w-0 flex-1 truncate text-body font-medium text-neutral-900">
                                 {it.title}
                             </div>
                             {it.meta && (
-                                <div className="shrink-0 text-xs text-neutral-400">{it.meta}</div>
+                                <div className="shrink-0 text-caption text-neutral-500">{it.meta}</div>
                             )}
                         </div>
                         {/* Body sits BELOW the title+meta row so it spans the full
                             width — the meta no longer reserves space beside it. */}
                         {it.body && (
-                            <div className="mt-1.5 text-xs text-neutral-500">{it.body}</div>
+                            <div className="mt-1.5 text-caption text-neutral-600">{it.body}</div>
                         )}
                     </li>
                 );
@@ -672,26 +490,19 @@ export const ProfileMiniBar = ({
     className,
 }: {
     value: number;
-    tone?: Exclude<Tone, 'neutral' | 'info'>;
+    /** Only when the share itself is good or bad news. */
+    tone?: 'success' | 'warning' | 'danger';
     /** Defaults to `${pct}%`; pass empty string to suppress. */
     label?: string;
     className?: string;
 }) => {
-    const clamped = Math.min(100, Math.max(0, value));
-    const auto: Exclude<Tone, 'neutral' | 'info'> =
-        tone ?? (clamped >= 75 ? 'success' : clamped >= 30 ? 'primary' : 'warning');
+    const share = Math.min(100, Math.max(0, value));
     return (
         <div className={cn('flex min-w-0 items-center gap-2', className)}>
-            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-neutral-100">
-                {/* Width is data-driven (completion %). */}
-                <div
-                    className={cn('h-full rounded-full transition-all duration-500', TONE_ACCENT[auto])}
-                    style={{ width: `${clamped}%` }}
-                />
-            </div>
+            <Meter value={share} tone={tone} className="flex-1" />
             {label !== '' && (
-                <span className="shrink-0 text-xs font-semibold text-neutral-600">
-                    {label ?? `${Math.round(clamped)}%`}
+                <span className="shrink-0 text-caption tabular-nums text-neutral-700">
+                    {label ?? `${Math.round(share)}%`}
                 </span>
             )}
         </div>

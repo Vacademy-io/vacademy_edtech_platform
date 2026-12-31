@@ -33,7 +33,7 @@
         "totalMarksInvalidSuffix": " (must match question marks)"
     },
     "ai": {
-        "generatedBanner": "✓ Criteria generated successfully!",
+        "generatedBanner": "Criteria generated",
         "marksBadge_one": "{{count}} mark",
         "marksBadge_other": "{{count}} marks",
         "regenerate": "Regenerate",
@@ -49,12 +49,12 @@
         "marksCount_other": "{{count}} marks"
     },
     "toasts": {
-        "criteriaGenerated": "Criteria generated successfully!",
+        "criteriaGenerated": "Criteria generated",
         "generateFailed": "Failed to generate criteria. Please try again.",
-        "templateSaved": "Criteria saved as template!",
+        "templateSaved": "Criteria saved as template",
         "templateSaveFailed": "Failed to save template",
         "invalidMarksDistribution": "Invalid marks distribution",
-        "criteriaSaved": "Criteria saved successfully!",
+        "criteriaSaved": "Criteria saved",
         "incompleteCriteria": "Please complete the criteria before saving"
     }
 }

@@ -197,7 +197,7 @@
             "VISUAL_NOTE": "ملاحظة مرئية",
             "VISUAL_NOTE_hint": "شرح مرئي",
             "QUESTION_OF_DAY": "سؤال اليوم",
-            "QUESTION_OF_DAY_hint": "يصحّحه الخادم",
+            "QUESTION_OF_DAY_hint": "يُصحَّح تلقائيًا",
             "GAME": "لعبة",
             "GAME_hint": "صفحة HTML الخاصة بك، في بيئة معزولة",
             "POLL": "استطلاع",
@@ -213,7 +213,7 @@
         },
         "formats": {
             "MCQ": "اختيار من متعدد",
-            "MCQ_hint": "يصحّحه الخادم",
+            "MCQ_hint": "يُصحَّح تلقائيًا",
             "TEXT": "إجابة مكتوبة",
             "TEXT_hint": "أنت تقرأ الردود",
             "UPLOAD": "رفع ملف",

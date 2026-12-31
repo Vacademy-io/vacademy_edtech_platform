@@ -2,18 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import {
-    ChatCircleDots,
-    ChatsCircle,
-    Lightning,
-    Question,
-    Student,
-    Target,
-    Users,
-} from '@phosphor-icons/react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
 import { MyDropdown } from '@/components/design-system/dropdown';
 import { MyPagination } from '@/components/design-system/pagination';
 import { MyTable } from '@/components/design-system/table';
@@ -32,6 +21,10 @@ import {
     type CountByValue,
     type DailyActivityRow,
 } from '../-services/chatbot-analytics';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
+import { SearchField } from '@/components/design-system/search-field';
 
 const PAGE_SIZE = 10;
 const SEARCH_DEBOUNCE_MS = 400;
@@ -74,31 +67,6 @@ function buildModeOptions(t: TFunction): { label: string; value: string | undefi
     ];
 }
 
-// ── summary pieces ─────────────────────────────────────────────────────────
-
-function StatTile({
-    icon: Icon,
-    label,
-    value,
-    hint,
-}: {
-    icon: typeof ChatCircleDots;
-    label: string;
-    value: string | number;
-    hint?: string;
-}) {
-    return (
-        <div className="flex flex-col gap-1 rounded-lg border border-neutral-200 bg-card p-4">
-            <span className="flex items-center gap-1.5 text-caption text-neutral-500">
-                <Icon className="size-4 text-primary-500" />
-                {label}
-            </span>
-            <span className="text-h2-semibold text-neutral-700">{value}</span>
-            {hint && <span className="text-caption text-neutral-400">{hint}</span>}
-        </div>
-    );
-}
-
 /**
  * Single-series proportion bars: one hue, share-of-total width, value read from
  * the direct label rather than the axis. No legend — the row label is the name.
@@ -106,7 +74,7 @@ function StatTile({
 function ProportionBars({ rows, emptyText }: { rows: CountByValue[]; emptyText: string }) {
     const total = rows.reduce((sum, r) => sum + r.count, 0);
     if (!rows.length || total === 0) {
-        return <p className="text-caption text-neutral-400">{emptyText}</p>;
+        return <p className="text-caption text-neutral-500">{emptyText}</p>;
     }
     return (
         <div className="flex flex-col gap-3">
@@ -146,7 +114,7 @@ function ActivityStrip({ rows, t }: { rows: DailyActivityRow[]; t: TFunction }) 
     );
 
     if (!rows.length || peak === 0) {
-        return <p className="text-caption text-neutral-400">{t('activity.empty')}</p>;
+        return <p className="text-caption text-neutral-500">{t('activity.empty')}</p>;
     }
 
     return (
@@ -174,7 +142,7 @@ function ActivityStrip({ rows, t }: { rows: DailyActivityRow[]; t: TFunction }) 
                     );
                 })}
             </div>
-            <div className="flex justify-between text-caption text-neutral-400">
+            <div className="flex justify-between text-caption text-neutral-500">
                 <span>{rows[0]?.date}</span>
                 <span>{t('activity.peak', { count: peak })}</span>
                 <span>{rows[rows.length - 1]?.date}</span>
@@ -250,7 +218,7 @@ export const ChatbotAnalysis = () => {
                             {row.original.studentName}
                         </span>
                         {row.original.studentEmail && (
-                            <span className="truncate text-caption text-neutral-400">
+                            <span className="truncate text-caption text-neutral-500">
                                 {row.original.studentEmail}
                             </span>
                         )}
@@ -267,7 +235,7 @@ export const ChatbotAnalysis = () => {
                                 CONTEXT_TYPE_LABELS[row.original.contextType ?? ''] ||
                                 prettifyLabel(row.original.contextType)}
                         </span>
-                        <span className="line-clamp-1 text-caption text-neutral-400">
+                        <span className="line-clamp-1 text-caption text-neutral-500">
                             {row.original.lastStudentMessage || t('table.noStudentMessage')}
                         </span>
                     </div>
@@ -291,7 +259,7 @@ export const ChatbotAnalysis = () => {
                         <span className="text-body text-neutral-700">
                             {row.original.messageCount}
                         </span>
-                        <span className="block text-caption text-neutral-400">
+                        <span className="block text-caption text-neutral-500">
                             {t('table.fromStudent', { count: row.original.studentMessageCount })}
                         </span>
                     </div>
@@ -361,7 +329,7 @@ export const ChatbotAnalysis = () => {
 
             {/* Summary data points */}
             {summaryQuery.isLoading && (
-                <p className="animate-pulse text-body text-neutral-400">
+                <p className="animate-pulse text-body text-neutral-500">
                     {t('summary.loading')}
                 </p>
             )}
@@ -379,34 +347,26 @@ export const ChatbotAnalysis = () => {
             )}
             {summary && (
                 <>
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        <StatTile
-                            icon={ChatsCircle}
+                    <StatStrip compact>
+                        <Stat
                             label={t('summary.chats')}
                             value={summary.sessions}
                             hint={t('summary.allTime', { count: summary.sessionsAllTime })}
                         />
-                        <StatTile
-                            icon={Users}
+                        <Stat
                             label={t('summary.studentsReached')}
                             value={summary.uniqueStudents}
                             hint={t('summary.allTime', { count: summary.uniqueStudentsAllTime })}
                         />
-                        <StatTile
-                            icon={ChatCircleDots}
+                        <Stat
                             label={t('summary.studentMessages')}
                             value={summary.studentMessages}
                             hint={t('summary.messagesPerChat', {
                                 count: summary.avgMessagesPerSession,
                             })}
                         />
-                        <StatTile
-                            icon={Question}
-                            label={t('summary.doubtsAsked')}
-                            value={summary.doubtsAsked}
-                        />
-                        <StatTile
-                            icon={Target}
+                        <Stat label={t('summary.doubtsAsked')} value={summary.doubtsAsked} />
+                        <Stat
                             label={t('summary.practiceQuizzesTaken')}
                             value={summary.quizzesTaken}
                             hint={
@@ -417,63 +377,46 @@ export const ChatbotAnalysis = () => {
                                     : t('summary.noQuizSubmittedYet')
                             }
                         />
-                        <StatTile
-                            icon={Lightning}
+                        <Stat
                             label={t('summary.aiReplies')}
                             value={summary.aiMessages}
                             hint={t('summary.toolLookups', { count: summary.toolCalls })}
                         />
-                        <StatTile
-                            icon={ChatsCircle}
+                        <Stat
                             label={t('summary.activeChats')}
                             value={summary.activeSessions}
                             hint={t('summary.notYetClosed')}
                         />
-                        <StatTile
-                            icon={Student}
+                        <Stat
                             label={t('summary.quizzesGenerated')}
                             value={summary.quizzesGenerated}
                             hint={t('summary.submittedCount', { count: summary.quizzesSubmitted })}
                         />
-                    </div>
+                    </StatStrip>
 
                     {/* General analysis */}
                     <div className="grid gap-4 lg:grid-cols-3">
-                        <Card className="border-neutral-200">
-                            <CardHeader className="pb-2">
-                                <CardTitle className="text-title">
-                                    {t('summary.chatModes')}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
+                        <SectionCard
+                            title={t('summary.chatModes')}
+                        >
                                 <ProportionBars
                                     rows={summary.modeBreakdown}
                                     emptyText={t('summary.noChatsYet')}
                                 />
-                            </CardContent>
-                        </Card>
-                        <Card className="border-neutral-200">
-                            <CardHeader className="pb-2">
-                                <CardTitle className="text-title">
-                                    {t('summary.whereStudentsChat')}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
+                            </SectionCard>
+                        <SectionCard
+                            title={t('summary.whereStudentsChat')}
+                        >
                                 <ProportionBars
                                     rows={summary.contextBreakdown}
                                     emptyText={t('summary.noChatsYet')}
                                 />
-                            </CardContent>
-                        </Card>
-                        <Card className="border-neutral-200">
-                            <CardHeader className="pb-2">
-                                <CardTitle className="text-title">
-                                    {t('summary.mostAskedTopics')}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
+                            </SectionCard>
+                        <SectionCard
+                            title={t('summary.mostAskedTopics')}
+                        >
                                 {summary.topTopics.length === 0 ? (
-                                    <p className="text-caption text-neutral-400">
+                                    <p className="text-caption text-neutral-500">
                                         {t('summary.noTopicsYet')}
                                     </p>
                                 ) : (
@@ -486,7 +429,7 @@ export const ChatbotAnalysis = () => {
                                                 <span className="truncate text-body text-neutral-600">
                                                     {topic.topic}
                                                 </span>
-                                                <span className="shrink-0 text-caption text-neutral-400">
+                                                <span className="shrink-0 text-caption text-neutral-500">
                                                     {topic.eventType === 'quiz_score'
                                                         ? t('summary.topicQuiz')
                                                         : t('summary.topicDoubt')}{' '}
@@ -496,35 +439,28 @@ export const ChatbotAnalysis = () => {
                                         ))}
                                     </ul>
                                 )}
-                            </CardContent>
-                        </Card>
+                            </SectionCard>
                     </div>
 
-                    <Card className="border-neutral-200">
-                        <CardHeader className="pb-2">
-                            <CardTitle className="text-title">
-                                {t('summary.dailyActivity')}
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
+                    <SectionCard
+                        title={t('summary.dailyActivity')}
+                    >
                             <ActivityStrip rows={summary.dailyActivity} t={t} />
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                 </>
             )}
 
             {/* Recent chats */}
-            <Card className="border-neutral-200">
-                <CardHeader className="flex flex-col gap-3 pb-3 sm:flex-row sm:items-center sm:justify-between">
-                    <CardTitle className="text-title">{t('recentChats.title')}</CardTitle>
-                    <div className="flex flex-wrap items-center gap-2">
+            <SectionCard
+                title={t('recentChats.title')}
+                actions={<div className="flex flex-wrap items-center gap-2">
                         <div className="w-56">
-                            <MyInput
-                                inputType="text"
-                                input={search}
-                                onChangeFunction={(e) => setSearch(e.target.value)}
-                                inputPlaceholder={t('filters.searchPlaceholder')}
-                                size="small"
+                            <SearchField
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                onClear={() => setSearch('')}
+                                placeholder={t('filters.searchPlaceholder')}
+                                fill
                             />
                         </div>
                         <MyDropdown
@@ -543,9 +479,9 @@ export const ChatbotAnalysis = () => {
                                 setPage(0);
                             }}
                         />
-                    </div>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-4">
+                    </div>}
+                bodyClassName="flex flex-col gap-4"
+            >
                     {sessionsQuery.error ? (
                         <div className="flex items-center gap-3 rounded-lg border border-danger-200 bg-danger-50 p-4">
                             <p className="text-body text-danger-600">{t('recentChats.error')}</p>
@@ -558,17 +494,13 @@ export const ChatbotAnalysis = () => {
                             </MyButton>
                         </div>
                     ) : sessionsQuery.data && sessionsQuery.data.content.length === 0 ? (
-                        <div className="flex flex-col items-center gap-2 py-10 text-center">
-                            <ChatsCircle className="size-8 text-neutral-300" />
-                            <p className="text-body text-neutral-500">
-                                {t('recentChats.emptyTitle')}
-                            </p>
-                            <p className="text-caption text-neutral-400">
-                                {hasFilters
-                                    ? t('recentChats.emptyFiltered')
-                                    : t('recentChats.emptyUnfiltered')}
-                            </p>
-                        </div>
+                        <EmptyState
+                            compact
+                            title={t('recentChats.emptyTitle')}
+                            description={hasFilters
+                                ? t('recentChats.emptyFiltered')
+                                : t('recentChats.emptyUnfiltered')}
+                        />
                     ) : (
                         <>
                             <MyTable<ChatbotSessionRow>
@@ -590,8 +522,7 @@ export const ChatbotAnalysis = () => {
                             )}
                         </>
                     )}
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             <ChatTranscriptDialog session={openSession} onClose={() => setOpenSession(null)} />
         </div>

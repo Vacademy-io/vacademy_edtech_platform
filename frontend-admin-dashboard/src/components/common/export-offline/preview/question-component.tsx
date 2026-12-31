@@ -9,6 +9,7 @@ import { Resizable } from 're-resizable';
 import { RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { parseCbeConfig, type CbePart } from '@/components/cbe/types';
+import { actionName } from '@/lib/action-names';
 
 // Add answerSpacing parameter to your props
 interface QuestionComponentProps {
@@ -323,7 +324,7 @@ export function QuestionComponent({
                     {/* Reset button and size indicator - will be excluded from screenshots */}
                     {isSelected && (
                         <>
-                            <button
+                            <button title={actionName('reset')}
                                 className="absolute right-0 top-0 z-10 rounded-full bg-white p-1 shadow-md hover:bg-gray-100"
                                 onClick={(e) => resetImage(e, imageUrl)}
                             >
@@ -407,21 +408,21 @@ export function QuestionComponent({
                                 // lost, so the answer key still reads
                                 // correctly after printing.
                                 isCorrect &&
-                                    'bg-success-50 font-semibold text-success-800 ring-2 ring-success-500'
+                                    'bg-success-50 font-semibold text-success-700 ring-2 ring-success-500'
                             )}
                         >
                             {showCheckboxes && (
                                 <span
                                     aria-hidden
                                     className={cn(
-                                        'mt-1 inline-flex size-4 shrink-0 items-center justify-center rounded-sm border-2 border-black text-xs leading-none',
+                                        'mt-1 inline-flex size-4 shrink-0 items-center justify-center rounded-xs border-2 border-black text-xs leading-none',
                                         // Print-safe inline checkbox — using
                                         // Radix Checkbox here would lose its
                                         // checked state through html2canvas
                                         // capture. A styled <span> always
                                         // renders predictably.
                                         isCorrect &&
-                                            'border-primary-500 bg-primary-500 text-white'
+                                            'border-primary-500 bg-primary-500 text-primary-foreground'
                                     )}
                                 >
                                     {isCorrect ? '✓' : ''}
@@ -606,7 +607,7 @@ export function QuestionComponent({
             )}
 
             {showAnswers && (correctOptionLetters || textAnswer) && (
-                <div className="text-success-800 flex gap-x-2 pl-4 font-semibold">
+                <div className="text-success-700 flex gap-x-2 ps-4 font-semibold">
                     <span className="min-w-fit">Ans:</span>
                     {correctOptionLetters ? (
                         <span>{correctOptionLetters}</span>
@@ -617,7 +618,7 @@ export function QuestionComponent({
             )}
 
             {showAnswers && question.explanation_text && (
-                <div className="rounded-sm border-l-4 border-success-300 bg-success-50/60 px-3 py-2 text-sm italic text-success-900">
+                <div className="rounded-sm border-l-4 border-success-300 bg-success-50/60 px-3 py-2 text-sm italic text-success-700">
                     <span className="font-semibold not-italic">Explanation: </span>
                     <span dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(question.explanation_text) }} />
                 </div>

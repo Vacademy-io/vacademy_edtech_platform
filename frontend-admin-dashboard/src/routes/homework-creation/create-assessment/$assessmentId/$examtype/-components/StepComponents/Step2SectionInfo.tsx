@@ -42,6 +42,7 @@ import { useQuestionsForSection } from '../../-hooks/getQuestionsDataForSection'
 import { useBasicInfoStore } from '../../-utils/zustand-global-states/step1-basic-info';
 import { calculateAveragePenalty } from '@/routes/assessment/assessment-list/assessment-details/$assessmentId/$examType/$assesssmentType/$assessmentTab/-utils/helper';
 import Step2GenerateQuestionsFromAIHomework from './-components/Step2GenerateQuestionsFromAIHomework';
+import { actionName } from '@/lib/action-names';
 
 type SectionFormType = z.infer<typeof sectionDetailsSchema>;
 
@@ -226,7 +227,7 @@ export const Step2SectionInfo = ({
                                                 onChangeFunction={field.onChange}
                                                 size="large"
                                                 {...field}
-                                                className="!ml-0 w-20 border-none !pl-0 text-primary-500"
+                                                className="!ms-0 w-60 border-none !ps-0 text-primary-600"
                                                 disabled={enableSectionName}
                                             />
                                         </FormControl>
@@ -235,7 +236,7 @@ export const Step2SectionInfo = ({
                             />
                             {allSections?.[index]!.adaptive_marking_for_each_question.length >
                                 0 && (
-                                <span className="font-thin !text-neutral-600">
+                                <span className="!text-neutral-600">
                                     ({t('header.mcqSingleCorrect')}&nbsp;
                                     {allSections?.[index]?.adaptive_marking_for_each_question
                                         ? getQuestionTypeCounts(
@@ -272,7 +273,7 @@ export const Step2SectionInfo = ({
                                             onChangeFunction={field.onChange}
                                             size="large"
                                             {...field}
-                                            className="!ml-0 w-20 border-none !pl-0 text-primary-500"
+                                            className="!ms-0 w-60 border-none !ps-0 text-primary-600"
                                             disabled={enableSectionName}
                                         />
                                     </FormControl>
@@ -309,18 +310,18 @@ export const Step2SectionInfo = ({
                                 type="button"
                                 scale="large"
                                 buttonType="secondary"
-                                className="font-thin"
+
                             >
                                 {t('uploadSection.uploadFromDevice')}
                             </MyButton>
                         </AlertDialogTrigger>
                         <AlertDialogContent className="p-0">
-                            <div className="flex items-center justify-between rounded-md bg-primary-50">
-                                <h1 className="rounded-sm p-4 font-bold text-primary-500">
+                            <div className="flex items-center justify-between border-b border-neutral-200">
+                                <h2 className="text-title p-4 text-neutral-900">
                                     {t('uploadSection.uploadFromDeviceDialogTitle')}
-                                </h1>
+                                </h2>
                                 <AlertDialogCancel
-                                    className="border-none bg-primary-50 shadow-none hover:bg-primary-50"
+                                    className="border-none bg-transparent shadow-none hover:bg-neutral-100"
                                     onClick={() => setIsUploadFromDeviceDialogOpen(false)}
                                 >
                                     <X className="text-neutral-600" />
@@ -346,18 +347,18 @@ export const Step2SectionInfo = ({
                                 type="button"
                                 scale="large"
                                 buttonType="secondary"
-                                className="font-thin"
+
                             >
                                 {t('uploadSection.createManually')}
                             </MyButton>
                         </AlertDialogTrigger>
                         <AlertDialogContent className="p-0">
-                            <div className="flex items-center justify-between rounded-md bg-primary-50">
-                                <h1 className="rounded-sm p-4 font-bold text-primary-500">
+                            <div className="flex items-center justify-between border-b border-neutral-200">
+                                <h2 className="text-title p-4 text-neutral-900">
                                     {t('uploadSection.createManuallyDialogTitle')}
-                                </h1>
+                                </h2>
                                 <AlertDialogCancel
-                                    className="border-none bg-primary-50 shadow-none hover:bg-primary-50"
+                                    className="border-none bg-transparent shadow-none hover:bg-neutral-100"
                                     onClick={() => setIsManualQuestionPaperDialogOpen(false)}
                                 >
                                     <X className="text-neutral-600" />
@@ -383,18 +384,18 @@ export const Step2SectionInfo = ({
                                 type="button"
                                 scale="large"
                                 buttonType="secondary"
-                                className="font-thin"
+
                             >
                                 {t('uploadSection.chooseSavedPaper')}
                             </MyButton>
                         </DialogTrigger>
                         <DialogContent className="no-scrollbar !m-0 flex max-h-dialog-tall w-dialog-xl flex-col items-start !gap-0 overflow-y-auto !p-0 [&>button]:hidden">
-                            <div className="flex h-14 w-full items-center justify-between rounded-md bg-primary-50">
-                                <h1 className="rounded-sm p-4 font-bold text-primary-500">
+                            <div className="flex h-14 w-full items-center justify-between border-b border-neutral-200">
+                                <h2 className="text-title p-4 text-neutral-900">
                                     {t('uploadSection.chooseSavedDialogTitle')}
-                                </h1>
-                                <DialogClose
-                                    className="mr-4 !border-none bg-primary-50 shadow-none hover:bg-primary-50"
+                                </h2>
+                                <DialogClose title={actionName('close')}
+                                    className="me-4 !border-none bg-transparent shadow-none hover:bg-neutral-100"
                                     onClick={() => setIsSavedQuestionPaperDialogOpen(false)}
                                 >
                                     <X className="text-neutral-600" />
@@ -414,7 +415,7 @@ export const Step2SectionInfo = ({
                     <Step2GenerateQuestionsFromAIHomework form={form} index={index} />
                 </div>
                 <div className="flex flex-col gap-2" id="section-instructions">
-                    <h1 className="font-thin">{t('sectionDescription.title')}</h1>
+                    <p>{t('sectionDescription.title')}</p>
                     <FormField
                         control={control}
                         name={`section.${index}.section_description`}
@@ -434,17 +435,17 @@ export const Step2SectionInfo = ({
                     />
                 </div>
                 {watch(`testDuration.questionWiseDuration`) && (
-                    <div className="flex w-96 items-center justify-between text-sm font-thin">
-                        <h1 className="font-normal">
+                    <div className="flex w-full max-w-md items-center justify-between gap-4 text-sm">
+                        <p className="font-normal">
                             {t('duration.questionDuration')}{' '}
                             {getStepKey({
                                 assessmentDetails,
                                 currentStep,
                                 key: 'section_duration',
                             }) === 'REQUIRED' && (
-                                <span className="text-subtitle text-danger-600">*</span>
+                                <span className="ms-0.5 text-danger-600">*</span>
                             )}
-                        </h1>
+                        </p>
                         <div className="flex items-center gap-4">
                             <FormField
                                 control={control}
@@ -471,7 +472,7 @@ export const Step2SectionInfo = ({
                                                 }}
                                                 size="large"
                                                 {...field}
-                                                className="w-11"
+                                                className="w-16 text-center"
                                             />
                                         </FormControl>
                                     </FormItem>
@@ -504,7 +505,7 @@ export const Step2SectionInfo = ({
                                                 }}
                                                 size="large"
                                                 {...field}
-                                                className="w-11"
+                                                className="w-16 text-center"
                                             />
                                         </FormControl>
                                     </FormItem>
@@ -515,17 +516,17 @@ export const Step2SectionInfo = ({
                     </div>
                 )}
                 {watch(`testDuration.sectionWiseDuration`) && (
-                    <div className="flex w-96 items-center justify-between text-sm font-thin">
-                        <h1 className="font-normal">
+                    <div className="flex w-full max-w-md items-center justify-between gap-4 text-sm">
+                        <p className="font-normal">
                             {t('duration.sectionDuration')}{' '}
                             {getStepKey({
                                 assessmentDetails,
                                 currentStep,
                                 key: 'section_duration',
                             }) === 'REQUIRED' && (
-                                <span className="text-subtitle text-danger-600">*</span>
+                                <span className="ms-0.5 text-danger-600">*</span>
                             )}
-                        </h1>
+                        </p>
                         <div className="flex items-center gap-4">
                             <FormField
                                 control={control}
@@ -552,7 +553,7 @@ export const Step2SectionInfo = ({
                                                 }}
                                                 size="large"
                                                 {...field}
-                                                className="w-11"
+                                                className="w-16 text-center"
                                             />
                                         </FormControl>
                                     </FormItem>
@@ -585,7 +586,7 @@ export const Step2SectionInfo = ({
                                                 }}
                                                 size="large"
                                                 {...field}
-                                                className="w-11"
+                                                className="w-16 text-center"
                                             />
                                         </FormControl>
                                     </FormItem>
@@ -598,21 +599,21 @@ export const Step2SectionInfo = ({
                 {examtype !== 'SURVEY' && (
                     <div id="marking-scheme" className="flex flex-col gap-8">
                         <div
-                            className="flex items-center gap-4 text-sm font-thin"
+                            className="flex items-center gap-4 text-sm"
                             id="marking-scheme"
                         >
                             <div className="flex flex-col font-normal">
-                                <h1>
+                                <p>
                                     {t('markingScheme.marksPerQuestion.title')}
                                     {getStepKey({
                                         assessmentDetails,
                                         currentStep,
                                         key: 'marks_per_question',
                                     }) === 'REQUIRED' && (
-                                        <span className="text-subtitle text-danger-600">*</span>
+                                        <span className="ms-0.5 text-danger-600">*</span>
                                     )}
-                                </h1>
-                                <h1>{t('markingScheme.marksPerQuestion.default')}</h1>
+                                </p>
+                                <p>{t('markingScheme.marksPerQuestion.default')}</p>
                             </div>
                             <FormField
                                 control={control}
@@ -644,7 +645,7 @@ export const Step2SectionInfo = ({
                                                 }}
                                                 size="large"
                                                 {...field}
-                                                className="ml-3 w-11"
+                                                className="ms-3 w-16 text-center"
                                             />
                                         </FormControl>
                                     </FormItem>
@@ -653,16 +654,16 @@ export const Step2SectionInfo = ({
                         </div>
                         <div className="flex w-1/2 items-center justify-between">
                             <div className="flex w-52 items-center justify-between gap-4">
-                                <h1>
+                                <p>
                                     {t('markingScheme.negativeMarking')}
                                     {getStepKey({
                                         assessmentDetails,
                                         currentStep,
                                         key: 'negative_marking',
                                     }) === 'REQUIRED' && (
-                                        <span className="text-subtitle text-danger-600">*</span>
+                                        <span className="ms-0.5 text-danger-600">*</span>
                                     )}
-                                </h1>
+                                </p>
                                 <FormField
                                     control={control}
                                     name={`section.${index}.negative_marking.value`}
@@ -701,7 +702,7 @@ export const Step2SectionInfo = ({
                                                     }}
                                                     size="large"
                                                     {...field}
-                                                    className="mr-2 w-11"
+                                                    className="me-2 w-16 text-center"
                                                 />
                                             </FormControl>
                                         </FormItem>
@@ -735,7 +736,7 @@ export const Step2SectionInfo = ({
                                             currentStep,
                                             key: 'partial_marking',
                                         }) === 'REQUIRED' && (
-                                            <span className="text-subtitle text-danger-600">*</span>
+                                            <span className="ms-0.5 text-danger-600">*</span>
                                         )}
                                     </FormLabel>
                                     <FormControl>
@@ -789,7 +790,7 @@ export const Step2SectionInfo = ({
                                                     input={field.value}
                                                     size="large"
                                                     {...field}
-                                                    className="mr-2 w-11"
+                                                    className="me-2 w-16 text-center"
                                                 />
                                             </FormControl>
                                         </FormItem>
@@ -826,7 +827,7 @@ export const Step2SectionInfo = ({
                                         currentStep,
                                         key: 'problem_randomization',
                                     }) === 'REQUIRED' && (
-                                        <span className="text-subtitle text-danger-600">*</span>
+                                        <span className="ms-0.5 text-danger-600">*</span>
                                     )}
                                 </FormLabel>
                                 <FormControl>
@@ -841,7 +842,7 @@ export const Step2SectionInfo = ({
                 )}
                 {Boolean(allSections?.[index]?.adaptive_marking_for_each_question?.length) && (
                     <div>
-                        <h1 className="mb-4 text-primary-500">{t('table.adaptiveMarkingRulesTitle')}</h1>
+                        <p className="mb-4 text-neutral-900">{t('table.adaptiveMarkingRulesTitle')}</p>
                         <Table>
                             <TableHeader className="bg-primary-200">
                                 <TableRow>
@@ -882,7 +883,7 @@ export const Step2SectionInfo = ({
                                                                         <Input
                                                                             type="text"
                                                                             placeholder="00"
-                                                                            className="w-11"
+                                                                            className="w-16 text-center"
                                                                             value={field.value}
                                                                             onChange={
                                                                                 field.onChange
@@ -910,7 +911,7 @@ export const Step2SectionInfo = ({
                                                                             }
                                                                             type="text"
                                                                             placeholder="00"
-                                                                            className="w-11"
+                                                                            className="w-16 text-center"
                                                                             value={field.value}
                                                                             onChange={
                                                                                 field.onChange
@@ -935,7 +936,7 @@ export const Step2SectionInfo = ({
                                                                                 <Input
                                                                                     type="text"
                                                                                     placeholder="00"
-                                                                                    className="w-11"
+                                                                                    className="w-16 text-center"
                                                                                     value={
                                                                                         field.value
                                                                                     }
@@ -959,7 +960,7 @@ export const Step2SectionInfo = ({
                                                                                 <Input
                                                                                     type="text"
                                                                                     placeholder="00"
-                                                                                    className="w-11"
+                                                                                    className="w-16 text-center"
                                                                                     value={
                                                                                         field.value
                                                                                     }
@@ -988,11 +989,11 @@ export const Step2SectionInfo = ({
                         <div className="flex items-center justify-end gap-1">
                             <span>{t('totalMarks.label')}</span>
                             <span>:</span>
-                            <h1>
+                            <p>
                                 {calculateTotalMarks(
                                     getValues(`section.${index}.adaptive_marking_for_each_question`)
                                 )}
-                            </h1>
+                            </p>
                         </div>
                     )}
             </AccordionContent>

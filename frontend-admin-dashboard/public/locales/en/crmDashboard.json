@@ -34,11 +34,11 @@
     "hero": {
         "eyebrow": "Leads · last {{days}} days",
         "unit": "new leads",
-        "sub": "{{converted}} converted · {{rate}} conversion",
+        "sub": "{{converted}} marked converted · {{rate}} conversion",
         "compare": "Previous {{days}} days: {{total}} leads",
         "series": {
             "leads": "New leads",
-            "converted": "Converted",
+            "converted": "Marked converted",
             "previous": "Previous period",
             "contacted": "Contacted"
         }
@@ -61,7 +61,7 @@
         "newLeadsDetail": "about {{perDay}} a day",
         "firstResponse": "First response (median)",
         "firstResponseDetail": "{{share}} of new leads contacted so far",
-        "converted": "Converted",
+        "converted": "Marked converted",
         "convertedDetail": "{{rate}} of new leads",
         "overdue": "Follow-ups overdue",
         "overdueDetail": "{{today}} more due today"
@@ -167,7 +167,9 @@
         "talk": "Talk time",
         "empty": "No calls in this period.",
         "cellTip": "{{count}} connected at {{hour}}:00",
-        "bestWindow": "Calls connect best between {{from}}:00 and {{to}}:00."
+        "bestWindow": "Calls connect best between {{from}}:00 and {{to}}:00.",
+        "hoursTitle": "When calls connect",
+        "hoursSubtitle": "Connected calls by weekday and hour"
     },
     "weekday": {
         "mon": "Mon",

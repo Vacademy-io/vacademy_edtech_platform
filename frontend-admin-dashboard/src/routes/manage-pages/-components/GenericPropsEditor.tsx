@@ -263,14 +263,14 @@ const LeafField = ({ blockType, name, value, onChange, path }: FieldProps) => {
         body = (
             <div className="flex items-center justify-between gap-3">
                 <Label>{label}</Label>
-                <Switch checked={value} onCheckedChange={(c) => onChange(c)} />
+                <Switch aria-label={label} checked={value} onCheckedChange={(c) => onChange(c)} />
             </div>
         );
     } else if (typeof value === 'number') {
         body = (
             <div className="space-y-1.5">
                 <Label>{label}</Label>
-                <Input
+                <Input aria-label={label}
                     type="number"
                     value={Number.isFinite(value) ? value : ''}
                     onChange={(e) => onChange(e.target.value === '' ? 0 : Number(e.target.value))}
@@ -437,7 +437,7 @@ const ListField = ({
                     {label} <span className="font-normal text-neutral-500">({items.length})</span>
                 </Label>
                 <Button type="button" size="sm" variant="outline" onClick={add}>
-                    <Plus className="me-1 size-3" />
+                    <Plus className="size-3" />
                     Add
                 </Button>
             </div>

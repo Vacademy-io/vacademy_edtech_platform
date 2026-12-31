@@ -103,9 +103,7 @@ export function BaseNodeShell({
             className={`group relative flex flex-col overflow-hidden rounded-xl shadow-sm transition-all ${
                 visual.ring
             } ${visual.bg} ${emphasized ? 'shadow-md' : ''} ${
-                clickable
-                    ? 'cursor-pointer hover:-translate-y-0.5 hover:shadow-md'
-                    : 'cursor-default'
+                clickable ? 'cursor-pointer hover:shadow-md' : 'cursor-default'
             }`}
         >
             {/* Handles on all four sides — dagre `applyDagreLayout` writes the
@@ -136,7 +134,7 @@ export function BaseNodeShell({
             <div className="flex shrink-0 items-center gap-2 border-b border-black/5 px-3 py-2">
                 <span className={visual.iconColor}>{visual.icon}</span>
                 <span className="truncate text-sm font-semibold text-foreground">{title}</span>
-                <span className="ml-auto shrink-0 text-2xs font-medium uppercase tracking-wider text-muted-foreground">
+                <span className="ml-auto shrink-0 text-caption font-medium text-muted-foreground">
                     {headerMeta ?? visual.label}
                 </span>
             </div>

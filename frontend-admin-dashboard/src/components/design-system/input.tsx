@@ -6,20 +6,26 @@ import { InputErrorProps } from './utils/types/input-types';
 import { Label } from '../ui/label';
 import { EyeSlash, WarningCircle, Eye } from '@phosphor-icons/react';
 import { isAutofillSuppressed, passwordManagerIgnoreAttrs } from '@/lib/no-autofill';
+import { actionName } from '@/lib/action-names';
 
+/* 36 px, as high as a select box, a search field and a normal button, so fields side by side
+   line up. `large` is the same; sign-in and public pages ask for `h-10` themselves. */
 const inputSizeVariants = {
-    large: 'w-full sm:w-60 h-10 py-2 px-3 text-subtitle',
-    medium: 'w-full sm:w-60 h-9 py-2 px-3 text-body',
-    small: 'w-full sm:w-60 h-6 p-2 text-caption',
+    large: 'h-9 py-2 px-3 text-body',
+    medium: 'h-9 py-2 px-3 text-body',
+    small: 'h-7 py-1 px-2 text-caption',
 } as const;
+
+/* 240 px from a tablet up, unless the caller names a width. */
+const DEFAULT_WIDTH = 'w-full sm:w-60';
+const namesWidth = (className?: string) => /(^|\s)!?w-/.test(className ?? '');
+const isFullWidth = (className?: string) => /(^|\s)!?w-full(\s|$)/.test(className ?? '');
 
 const InputError = ({ errorMessage }: InputErrorProps) => {
     return (
-        <div className="flex items-center gap-1 pl-1 text-body font-regular text-danger-600">
-            <span>
-                <WarningCircle />
-            </span>
-            <span className="mt-0.5">{errorMessage}</span>
+        <div className="flex items-start gap-1 text-caption text-danger-600">
+            <WarningCircle className="mt-0.5 size-3.5 shrink-0" weight="fill" />
+            <span>{errorMessage}</span>
         </div>
     );
 };
@@ -59,12 +65,12 @@ export const MyInput = React.forwardRef<HTMLInputElement, FormInputProps>(
         };
 
         return (
-            <div className="flex flex-col gap-1">
-                <div className="flex flex-col gap-1">
+            <div className={cn('flex flex-col gap-1', isFullWidth(className) && 'w-full min-w-0')}>
+                <div className="flex flex-col gap-2">
                     {label && (
-                        <Label className={`text-subtitle font-regular ${labelStyle}`}>
+                        <Label className={labelStyle}>
                             {label}
-                            {required && <span className="text-subtitle text-danger-600">*</span>}
+                            {required && <span className="ms-0.5 text-danger-600">*</span>}
                         </Label>
                     )}
                     <div className="relative">
@@ -80,10 +86,10 @@ export const MyInput = React.forwardRef<HTMLInputElement, FormInputProps>(
                             }
                             placeholder={inputPlaceholder}
                             className={cn(
+                                !namesWidth(className) && DEFAULT_WIDTH,
                                 inputSizeVariants[size],
-                                error ? 'border-danger-600' : 'border-neutral-300',
-                                inputType === 'password' ? 'pr-10' : '',
-                                'text-subtitle text-neutral-600 shadow-none placeholder:text-body placeholder:font-regular hover:border-primary-200 focus:border-primary-500 focus-visible:ring-0',
+                                error && 'border-danger-500 focus-visible:border-danger-500',
+                                inputType === 'password' ? 'pe-10' : '',
                                 className
                             )}
                             value={input}
@@ -97,14 +103,15 @@ export const MyInput = React.forwardRef<HTMLInputElement, FormInputProps>(
                         />
                         {inputType === 'password' && (
                             <button
+                                title={actionName('showHide')}
                                 type="button"
                                 onClick={togglePasswordVisibility}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 focus:outline-none"
+                                className="absolute end-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-800 focus:outline-none"
                             >
                                 {showPassword ? (
-                                    <Eye className="size-4 text-neutral-600" />
+                                    <Eye className="size-4" />
                                 ) : (
-                                    <EyeSlash className="size-4 text-neutral-600" />
+                                    <EyeSlash className="size-4" />
                                 )}
                             </button>
                         )}

@@ -24,6 +24,6 @@
         "skippedRespondents": "Skipped Respondents"
     },
     "toasts": {
-        "exportPdfSuccess": "Student question insights data for PDF exported successfully"
+        "exportPdfSuccess": "PDF downloaded"
     }
 }

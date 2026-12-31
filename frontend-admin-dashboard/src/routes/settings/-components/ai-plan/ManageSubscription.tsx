@@ -60,6 +60,7 @@ import {
 import { AutopayFields } from './AutopayFields';
 import { StatusChip, errorMessageKey, subscriptionStatusKey } from './plan-ui';
 import { rememberPendingPlanPayment } from './plan-payment-return';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface ManageSubscriptionProps {
     instituteId: string;
@@ -152,19 +153,19 @@ export function ManageSubscription({
 
     return (
         <section className="space-y-3">
-            <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <h4 className="text-subtitle font-semibold text-neutral-900">
-                            {brand.scrubText(sub.plan_name || currentPlan?.name || '')}
-                        </h4>
+            <SectionCard
+                title={
+                    <>
+                        {brand.scrubText(sub.plan_name || currentPlan?.name || '')}
                         <StatusChip status={status} date={periodEnd} />
-                    </div>
-                    {lines && (
+                    </>
+                }
+                actions={
+                    lines && (
                         <p className="text-sm font-medium text-neutral-700">{lines.headline}</p>
-                    )}
-                </div>
-
+                    )
+                }
+            >
                 <dl className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
                     {sub.period_start && sub.period_end && (
                         <div>
@@ -289,7 +290,7 @@ export function ManageSubscription({
                         {t('manage.linkRenewalNote')}
                     </p>
                 )}
-                <p className="mt-1 text-2xs text-neutral-400">{t('manage.anchorNote')}</p>
+                <p className="mt-1 text-2xs text-neutral-500">{t('manage.anchorNote')}</p>
 
                 <div className="mt-4 flex flex-wrap gap-2">
                     <MyButton
@@ -339,7 +340,7 @@ export function ManageSubscription({
                             disable={busy}
                             onClick={() => setAutopayDialog(true)}
                         >
-                            <CreditCard className="me-1.5 size-4" />
+                            <CreditCard className="size-4" />
                             {t('autopay.setUp')}
                         </MyButton>
                     )}
@@ -349,11 +350,11 @@ export function ManageSubscription({
                         disable={busy}
                         onClick={() => setEditBilling(true)}
                     >
-                        <PencilSimple className="me-1.5 size-4" />
+                        <PencilSimple className="size-4" />
                         {t('actions.editBilling')}
                     </MyButton>
                 </div>
-            </div>
+            </SectionCard>
 
             <AlertDialog
                 open={confirm !== null}
@@ -489,15 +490,17 @@ function PayNowButton({
     };
 
     return (
-        <button
+        <MyButton
             type="button"
             onClick={pay}
             disabled={busy}
-            className="inline-flex items-center gap-1 rounded-md bg-primary-500 px-3 py-1.5 text-caption font-semibold text-white hover:bg-primary-400 disabled:opacity-60"
+            buttonType="primary"
+            scale="small"
+            className="gap-1"
         >
             {t('actions.payNow')}
             <ArrowSquareOut className="size-3.5 rtl:-scale-x-100" />
-        </button>
+        </MyButton>
     );
 }
 

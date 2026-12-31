@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MagnifyingGlass, Plus, Spinner } from '@phosphor-icons/react';
-import { Input } from '@/components/ui/input';
+import { Plus, Spinner } from '@phosphor-icons/react';
 import { getInstituteId } from '@/constants/helper';
 import { useAutosuggestUsers } from '@/routes/manage-students/students-list/-hooks/useAutosuggestUsers';
+import { SearchField } from '@/components/design-system/search-field';
 
 export interface LearnerOption {
     id: string;
@@ -41,21 +41,15 @@ export function LearnerSearchPicker({
 
     return (
         <div className="flex flex-col gap-2">
-            <div className="relative">
-                <MagnifyingGlass
-                    size={16}
-                    className="absolute start-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                />
-                <Input
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder={t('form.who.studentSearch')}
-                    className="ps-9"
-                />
-                {isFetching && (
-                    <Spinner className="absolute end-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-neutral-400" />
-                )}
-            </div>
+            <SearchField
+                fill
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t('form.who.studentSearch')}
+                trailing={
+                    isFetching && <Spinner className="size-4 animate-spin text-neutral-500" />
+                }
+            />
             {debounced.length >= 2 && (
                 <div className="max-h-48 divide-y divide-neutral-100 overflow-y-auto rounded-md border border-neutral-200">
                     {!isFetching && rows.length === 0 && (

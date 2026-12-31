@@ -23,6 +23,18 @@ import type {
     AdmissionPackageSummary,
 } from '@/routes/manage-students/students-list/-types/cpo-side-view-types';
 import { fallbackCurrency } from '@/utils/institute-currency';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { MyButton } from '@/components/design-system/button';
+import { formatDate } from '@/lib/formatters';
+import { cn } from '@/lib/utils';
+import { CaretDown } from '@phosphor-icons/react';
 
 /** Money in the package's currency (en-IN grouping only for INR), as the course cards show it. */
 const fmt = (n: number | null | undefined, currency?: string | null) => {
@@ -38,11 +50,7 @@ const fmt = (n: number | null | undefined, currency?: string | null) => {
 const shortDate = (iso: string | null | undefined, locale: string) => {
     if (!iso) return '—';
     const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
-    return new Date(y!, (m ?? 1) - 1, d ?? 1).toLocaleDateString(locale, {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-    });
+    return formatDate(new Date(y!, (m ?? 1) - 1, d ?? 1));
 };
 
 /** Today as YYYY-MM-DD in the admin's own zone. */
@@ -74,7 +82,7 @@ const statusPill = (status: AdmissionPackageInstallment['status'], t: TFunction)
                   ? 'bg-info-50 text-info-700'
                   : 'bg-warning-50 text-warning-700';
     return (
-        <span className={`inline-block rounded-full px-2 py-0.5 text-2xs font-medium ${tone}`}>
+        <span className={`inline-block rounded-full px-2 py-0.5 text-caption font-medium ${tone}`}>
             {t(`side.status.${status}`)}
         </span>
     );
@@ -163,16 +171,17 @@ const PackagePaymentPanel = ({
 
     return (
         <div className="rounded-lg border border-primary-200 bg-primary-50/40 p-3">
-            <p className="text-2xs font-semibold uppercase tracking-wide text-primary-700">
+            <p className="text-caption font-medium text-neutral-500">
                 {heading ?? t('side.pay.heading')}
             </p>
             <p className="mt-0.5 text-2xs text-neutral-500">{note ?? t('side.pay.note')}</p>
             <div className="mt-2 flex flex-wrap items-start gap-2">
                 <div>
-                    <label className="block text-2xs text-neutral-500">
+                    <label className="block text-caption font-medium text-neutral-600">
                         {t('side.pay.amount')}
                     </label>
                     <input
+                        aria-label={t('side.pay.amount')}
                         type="number"
                         step="any"
                         min={0}
@@ -183,8 +192,11 @@ const PackagePaymentPanel = ({
                     />
                 </div>
                 <div>
-                    <label className="block text-2xs text-neutral-500">{t('side.pay.date')}</label>
+                    <label className="block text-caption font-medium text-neutral-600">
+                        {t('side.pay.date')}
+                    </label>
                     <input
+                        aria-label={t('side.pay.date')}
                         type="date"
                         value={paymentDate}
                         max={todayIso()}
@@ -255,25 +267,22 @@ const PackagePaymentPanel = ({
                     {t('side.pay.receipt')}
                 </label>
                 <div className="flex items-center gap-2">
-                    <button
-                        type="button"
-                        onClick={onDone}
-                        className="rounded border border-neutral-200 bg-white px-3 py-1 text-2xs text-neutral-600 hover:bg-neutral-50"
-                    >
+                    <MyButton type="button" onClick={onDone} buttonType="secondary" scale="small">
                         {t('side.pay.cancel')}
-                    </button>
-                    <button
+                    </MyButton>
+                    <MyButton
                         type="button"
                         disabled={isPending || !validAmount || tooMuch || !!detailsError}
                         onClick={submit}
-                        className="rounded bg-primary-500 px-3 py-1 text-2xs font-semibold text-white hover:bg-primary-600 disabled:opacity-50"
+                        buttonType="primary"
+                        scale="small"
                     >
                         {isPending
                             ? t('side.pay.saving')
                             : t('side.pay.submit', {
                                   amount: validAmount ? fmt(amt, pkg.currency) : '',
                               })}
-                    </button>
+                    </MyButton>
                 </div>
             </div>
         </div>
@@ -366,7 +375,7 @@ const InstallmentChangeForm = ({ pkg, userId, row, mode, onDone }: ChangeFormPro
 
     return (
         <div className="rounded border border-primary-200 bg-primary-50/40 p-2.5">
-            <p className="text-2xs font-semibold uppercase tracking-wide text-primary-700">
+            <p className="text-caption font-medium text-neutral-500">
                 {mode === 'split'
                     ? t('side.change.splitHeading', { amount: money(unpaid) })
                     : mode === 'amount'
@@ -383,7 +392,7 @@ const InstallmentChangeForm = ({ pkg, userId, row, mode, onDone }: ChangeFormPro
             <div className="flex flex-wrap items-end gap-2">
                 {mode !== 'move' && (
                     <div>
-                        <label className="block text-2xs text-neutral-500">
+                        <label className="block text-caption font-medium text-neutral-600">
                             {mode === 'split'
                                 ? t('side.change.amount')
                                 : t('side.change.newAmount')}
@@ -402,7 +411,7 @@ const InstallmentChangeForm = ({ pkg, userId, row, mode, onDone }: ChangeFormPro
                 )}
                 {mode !== 'amount' && (
                     <div>
-                        <label className="block text-2xs text-neutral-500">
+                        <label className="block text-caption font-medium text-neutral-600">
                             {mode === 'split'
                                 ? t('side.change.newDueDate')
                                 : t('side.change.dueDate')}
@@ -415,21 +424,18 @@ const InstallmentChangeForm = ({ pkg, userId, row, mode, onDone }: ChangeFormPro
                         />
                     </div>
                 )}
-                <button
+                <MyButton
                     type="button"
                     disabled={isPending || !amountOk || !dateOk}
                     onClick={submit}
-                    className="rounded bg-primary-500 px-3 py-1 text-2xs font-medium text-white hover:bg-primary-600 disabled:opacity-50"
+                    buttonType="primary"
+                    scale="small"
                 >
                     {isPending ? t('side.pay.saving') : t('side.change.save')}
-                </button>
-                <button
-                    type="button"
-                    onClick={onDone}
-                    className="rounded border border-neutral-200 bg-white px-3 py-1 text-2xs text-neutral-600 hover:bg-neutral-50"
-                >
+                </MyButton>
+                <MyButton type="button" onClick={onDone} buttonType="secondary" scale="small">
                     {t('side.pay.cancel')}
-                </button>
+                </MyButton>
             </div>
         </div>
     );
@@ -502,8 +508,8 @@ const PackageInstallmentItem = ({ pkg, userId, index }: ItemProps) => {
                         onClick={() => toggle('pay')}
                         className={
                             panel === 'pay'
-                                ? 'rounded bg-primary-600 px-2.5 py-0.5 text-2xs font-semibold text-white'
-                                : 'rounded bg-primary-500 px-2.5 py-0.5 text-2xs font-semibold text-white hover:bg-primary-600'
+                                ? 'rounded bg-primary-solid-hover px-2.5 py-0.5 text-2xs font-semibold text-primary-foreground'
+                                : 'rounded bg-primary-500 px-2.5 py-0.5 text-2xs font-semibold text-primary-foreground hover:bg-primary-solid-hover'
                         }
                     >
                         {t('side.item.pay')}
@@ -596,7 +602,7 @@ const AdmissionPackageCard = ({ pkg, userId }: CardProps) => {
                 className="flex w-full items-center justify-between px-4 py-3 text-start hover:bg-neutral-50"
             >
                 <div className="min-w-0 flex-1">
-                    <p className="text-2xs font-semibold uppercase tracking-wide text-primary-700">
+                    <p className="text-caption font-medium text-neutral-500">
                         {t('side.heading', { count: pkg.courses.length })}
                     </p>
                     <p className="truncate text-sm font-medium text-neutral-800">{names}</p>
@@ -624,76 +630,76 @@ const AdmissionPackageCard = ({ pkg, userId }: CardProps) => {
                         </p>
                     )}
                 </div>
-                <span className="ms-2 text-xs text-neutral-400">{expanded ? '▲' : '▼'}</span>
+                <CaretDown
+                    aria-hidden
+                    className={cn(
+                        'ms-2 size-4 shrink-0 text-neutral-500 transition-transform',
+                        expanded && 'rotate-180'
+                    )}
+                />
             </button>
 
             {expanded && (
                 <div className="space-y-3 border-t border-neutral-100 px-4 py-3">
-                    <div className="overflow-x-auto rounded-lg border border-neutral-200">
-                        <table className="w-full text-2xs">
-                            <thead className="bg-neutral-50 text-neutral-500">
-                                <tr>
-                                    <th className="px-2 py-1 text-start font-medium">
-                                        {t('side.courses.course')}
-                                    </th>
-                                    <th className="px-2 py-1 text-end font-medium">
+                    <div className="overflow-x-auto rounded-xl border border-neutral-200">
+                        <Table compact>
+                            <TableHeader className="bg-neutral-50">
+                                <TableRow>
+                                    <TableHead>{t('side.courses.course')}</TableHead>
+                                    <TableHead className="text-end">
                                         {t('side.courses.fee')}
-                                    </th>
-                                    <th className="px-2 py-1 text-end font-medium">
+                                    </TableHead>
+                                    <TableHead className="text-end">
                                         {t('side.courses.discount')}
-                                    </th>
-                                    <th className="px-2 py-1 text-end font-medium">
+                                    </TableHead>
+                                    <TableHead className="text-end">
                                         {t('side.courses.paid')}
-                                    </th>
-                                    <th className="px-2 py-1 text-end font-medium">
+                                    </TableHead>
+                                    <TableHead className="text-end">
                                         {t('side.courses.left')}
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-neutral-100 text-neutral-700">
+                                    </TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {pkg.courses.map((c) => (
-                                    <tr key={c.user_plan_id}>
-                                        <td className="px-2 py-1">
+                                    <TableRow key={c.user_plan_id}>
+                                        <TableCell>
                                             {c.course_name || '—'}
                                             {c.plan_status && c.plan_status !== 'ACTIVE' && (
-                                                <span className="ms-1 text-neutral-400">
+                                                <span className="ms-1 text-neutral-500">
                                                     ({c.plan_status.toLowerCase()})
                                                 </span>
                                             )}
-                                        </td>
-                                        <td className="px-2 py-1 text-end tabular-nums">
-                                            {money(c.fee)}
-                                        </td>
-                                        <td className="px-2 py-1 text-end tabular-nums">
+                                        </TableCell>
+                                        <TableCell className="text-end">{money(c.fee)}</TableCell>
+                                        <TableCell className="text-end">
                                             {Number(c.discount) > 0 ? `−${money(c.discount)}` : '—'}
-                                        </td>
-                                        <td className="px-2 py-1 text-end tabular-nums">
-                                            {money(c.paid)}
-                                        </td>
-                                        <td className="px-2 py-1 text-end tabular-nums">
+                                        </TableCell>
+                                        <TableCell className="text-end">{money(c.paid)}</TableCell>
+                                        <TableCell className="text-end">
                                             {money(c.outstanding)}
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 ))}
-                                <tr className="bg-neutral-50 font-medium">
-                                    <td className="px-2 py-1">{t('side.courses.total')}</td>
-                                    <td className="px-2 py-1 text-end tabular-nums">
+                                <TableRow className="bg-neutral-50 font-medium">
+                                    <TableCell>{t('side.courses.total')}</TableCell>
+                                    <TableCell className="text-end">
                                         {money(pkg.fee_total)}
-                                    </td>
-                                    <td className="px-2 py-1 text-end tabular-nums">
+                                    </TableCell>
+                                    <TableCell className="text-end">
                                         {Number(pkg.discount_total) > 0
                                             ? `−${money(pkg.discount_total)}`
                                             : '—'}
-                                    </td>
-                                    <td className="px-2 py-1 text-end tabular-nums">
+                                    </TableCell>
+                                    <TableCell className="text-end">
                                         {money(pkg.paid_total)}
-                                    </td>
-                                    <td className="px-2 py-1 text-end tabular-nums">
+                                    </TableCell>
+                                    <TableCell className="text-end">
                                         {money(pkg.outstanding_total)}
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
+                                    </TableCell>
+                                </TableRow>
+                            </TableBody>
+                        </Table>
                     </div>
                     {pkg.discount_reason && (
                         <p className="text-2xs text-neutral-500">
@@ -703,7 +709,7 @@ const AdmissionPackageCard = ({ pkg, userId }: CardProps) => {
 
                     {pkg.installments.length > 0 && (
                         <div>
-                            <p className="mb-1 text-2xs font-semibold uppercase tracking-wide text-neutral-500">
+                            <p className="mb-1 text-caption font-medium text-neutral-500">
                                 {t('side.installments')}
                             </p>
                             <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200">

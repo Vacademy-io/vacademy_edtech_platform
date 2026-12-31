@@ -2,6 +2,7 @@ import React from 'react';
 import { X } from '@phosphor-icons/react';
 import { Input } from './input';
 import { Button } from './button';
+import { actionName } from '@/lib/action-names';
 
 interface TagInputProps {
     tags: string[];
@@ -30,13 +31,14 @@ export const TagInput: React.FC<TagInputProps> = ({ tags, onChange, placeholder 
                 {tags.map((tag, index) => (
                     <span
                         key={index}
-                        className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-3 py-1 text-sm text-blue-900"
+                        className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-3 py-1 text-sm text-neutral-700"
                     >
                         {tag}
                         <Button
+                            title={actionName('remove')}
                             variant="ghost"
                             size="sm"
-                            className="size-4 p-0 hover:bg-blue-200"
+                            className="size-4 p-0"
                             onClick={() => removeTag(index)}
                         >
                             <X className="size-3" />

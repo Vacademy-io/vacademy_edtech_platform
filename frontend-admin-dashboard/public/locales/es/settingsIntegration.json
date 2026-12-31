@@ -7,7 +7,7 @@
         "title": "Conectores activos",
         "description": "Cada fila vincula un formulario de una plataforma publicitaria con una audiencia.",
         "loading": "Cargando conectores...",
-        "loadError": "No se pudieron cargar los conectores. Puede que la API de integración aún no esté desplegada."
+        "loadError": "No se pudieron cargar sus conexiones. Vuelva a intentarlo más tarde."
     },
     "addConnector": {
         "title": "Añadir nuevo conector",
@@ -26,7 +26,7 @@
             "webhook": "Webhook",
             "connectedOn": "Conectado el"
         },
-        "statusActive": "ACTIVO",
+        "statusActive": "Activo",
         "statusActionNeeded": "Se requiere acción",
         "copyWebhookUrl": "Copiar URL del webhook",
         "autoLabel": "auto",

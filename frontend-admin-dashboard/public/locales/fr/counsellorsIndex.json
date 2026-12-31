@@ -36,7 +36,8 @@
         "cardTitle": "Vue en cartes",
         "cards": "Cartes",
         "listTitle": "Vue en liste",
-        "list": "Liste"
+        "list": "Liste",
+        "statusLabel": "Statut"
     },
     "list": {
         "loading": "Chargement des conseillers…",

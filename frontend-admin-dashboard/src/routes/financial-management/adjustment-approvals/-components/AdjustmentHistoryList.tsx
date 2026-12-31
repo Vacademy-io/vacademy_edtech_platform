@@ -1,7 +1,6 @@
 import { useMemo, useState, useEffect, useRef } from 'react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import dayjs from 'dayjs';
-import { CaretLeft, CaretRight, MagnifyingGlass, X } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import {
@@ -12,17 +11,25 @@ import {
     EnrichedAdjustmentHistoryDTO,
     InstituteAdjustmentHistoryFilter,
 } from '@/types/manage-finances';
-import { cn } from '@/lib/utils';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { StatusPill, type StatusTone } from '@/components/design-system/status-chips';
+import { Segmented } from '@/components/design-system/segmented';
+import { MyButton } from '@/components/design-system/button';
+import { MyPagination } from '@/components/design-system/pagination';
+import { Input } from '@/components/ui/input';
+import { SearchField } from '@/components/design-system/search-field';
+import { rupees } from '@/routes/financial-management/pay-installments/-components/parts';
 
-const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amount);
-
-const EVENT_STYLES: Record<string, { bg: string; text: string }> = {
-    SUBMITTED: { bg: 'bg-blue-100', text: 'text-blue-700' },
-    APPROVED: { bg: 'bg-emerald-100', text: 'text-emerald-700' },
-    REJECTED: { bg: 'bg-red-100', text: 'text-red-700' },
-    RETRACTED: { bg: 'bg-gray-200', text: 'text-gray-700' },
+const EVENT_TONE: Record<string, StatusTone> = {
+    SUBMITTED: 'info',
+    APPROVED: 'success',
+    REJECTED: 'danger',
+    RETRACTED: 'neutral',
 };
+
+/** SUBMITTED -> "Submitted" */
+const inWords = (code: string) => code.charAt(0) + code.slice(1).toLowerCase();
 
 const PAGE_SIZE = 20;
 
@@ -92,7 +99,7 @@ export function AdjustmentHistoryList({
         ]
     );
 
-    const { data, isLoading, isFetching, error } = useQuery({
+    const { data, isLoading, error } = useQuery({
         queryKey: getInstituteAdjustmentHistoryQueryKey(filter),
         queryFn: () => fetchInstituteAdjustmentHistory(filter),
         placeholderData: keepPreviousData,
@@ -114,77 +121,46 @@ export function AdjustmentHistoryList({
 
     return (
         <div className="space-y-4">
-            {/* Filter bar */}
-            <div className="bg-white rounded-xl border border-gray-100 p-4">
-                <div className="flex flex-wrap items-center gap-3">
-                    <div className="relative min-w-[220px]">
-                        <MagnifyingGlass
-                            size={16}
-                            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                        />
-                        <input
-                            type="text"
-                            placeholder={t('searchPlaceholder')}
-                            value={studentSearchInput}
-                            onChange={(e) => setStudentSearchInput(e.target.value)}
-                            className="w-full rounded-lg border border-gray-200 pl-9 pr-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        />
-                    </div>
-
-                    <div className="flex items-center gap-1">
-                        {(['ALL', 'CONCESSION', 'PENALTY'] as AdjustmentTypeFilter[]).map((typeOption) => (
-                            <button
-                                key={typeOption}
-                                type="button"
-                                onClick={() => setAdjustmentTypeFilter(typeOption)}
-                                className={cn(
-                                    'rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
-                                    adjustmentTypeFilter === typeOption
-                                        ? typeOption === 'CONCESSION'
-                                            ? 'bg-emerald-100 text-emerald-700 border-emerald-300'
-                                            : typeOption === 'PENALTY'
-                                              ? 'bg-red-100 text-red-700 border-red-300'
-                                              : 'bg-blue-100 text-blue-700 border-blue-300'
-                                        : 'bg-white text-gray-500 border-gray-200 hover:bg-gray-50'
-                                )}
-                            >
-                                {typeOption === 'ALL'
-                                    ? t('filters.allTypes')
-                                    : typeOption === 'CONCESSION'
-                                      ? t('adjustmentType.concession')
-                                      : t('adjustmentType.penalty')}
-                            </button>
-                        ))}
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                        <label className="text-xs font-medium text-gray-500">{t('filters.from')}</label>
-                        <input
-                            type="date"
-                            value={startDate}
-                            onChange={(e) => setStartDate(e.target.value)}
-                            className="rounded-lg border border-gray-200 px-2 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-                        />
-                        <label className="text-xs font-medium text-gray-500">{t('filters.to')}</label>
-                        <input
-                            type="date"
-                            value={endDate}
-                            onChange={(e) => setEndDate(e.target.value)}
-                            className="rounded-lg border border-gray-200 px-2 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-                        />
-                    </div>
-
-                    {hasActiveFilters && (
-                        <button
-                            type="button"
-                            onClick={clearFilters}
-                            className="flex items-center gap-1 text-xs font-medium text-gray-500 hover:text-red-600 transition-colors"
-                        >
-                            <X size={14} />
-                            {t('clear')}
-                        </button>
-                    )}
-                </div>
+            <div className="flex flex-wrap items-center gap-2">
+                <SearchField
+                    placeholder={t('searchPlaceholder')}
+                    aria-label={t('searchPlaceholder')}
+                    value={studentSearchInput}
+                    onChange={(e) => setStudentSearchInput(e.target.value)}
+                />
+                <Segmented<AdjustmentTypeFilter>
+                    label={t('table.type')}
+                    value={adjustmentTypeFilter}
+                    onChange={setAdjustmentTypeFilter}
+                    options={[
+                        { value: 'ALL', label: t('filters.allTypes') },
+                        { value: 'CONCESSION', label: t('adjustmentType.concession') },
+                        { value: 'PENALTY', label: t('adjustmentType.penalty') },
+                    ]}
+                />
+                <label className="flex items-center gap-1.5 text-caption text-neutral-600">
+                    {t('filters.from')}
+                    <Input
+                        type="date"
+                        value={startDate}
+                        onChange={(e) => setStartDate(e.target.value)}
+                        className="w-auto"
+                    />
+                </label>
+                <label className="flex items-center gap-1.5 text-caption text-neutral-600">
+                    {t('filters.to')}
+                    <Input
+                        type="date"
+                        value={endDate}
+                        onChange={(e) => setEndDate(e.target.value)}
+                        className="w-auto"
+                    />
+                </label>
+                {hasActiveFilters && (
+                    <MyButton buttonType="text" onClick={clearFilters}>
+                        {t('clear')}
+                    </MyButton>
+                )}
             </div>
 
             {/* List */}
@@ -195,164 +171,116 @@ export function AdjustmentHistoryList({
             )}
 
             {error && (
-                <div className="rounded-xl border border-red-200 bg-red-50 p-8 text-center">
-                    <p className="font-semibold text-red-800">{t('errors.unableToLoad')}</p>
-                    <p className="mt-2 text-sm text-red-600">
-                        {error instanceof Error ? error.message : t('errors.tryAgain')}
-                    </p>
-                </div>
+                <ErrorState
+                    title={t('errors.unableToLoad')}
+                    message={error instanceof Error ? error.message : t('errors.tryAgain')}
+                />
             )}
 
             {data && data.content.length === 0 && (
-                <div className="rounded-xl border border-gray-200 bg-white p-12 text-center">
-                    <p className="text-lg font-semibold text-gray-600">{t('empty.noActivity')}</p>
-                    <p className="mt-2 text-sm text-gray-400">
-                        {hasActiveFilters
-                            ? t('empty.tryClearingFilters')
-                            : t('empty.noActivityYet')}
-                    </p>
-                </div>
+                <EmptyState
+                    title={t('empty.noActivity')}
+                    description={
+                        hasActiveFilters ? t('empty.tryClearingFilters') : t('empty.noActivityYet')
+                    }
+                />
             )}
 
             {data && data.content.length > 0 && (
-                <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
-                    <div className="overflow-auto">
-                        <table className="w-full text-left border-collapse min-w-[900px]">
-                            <thead>
-                                <tr className="border-b-2 border-gray-200 bg-gray-50/95">
-                                    <th className="py-3 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                <div className="overflow-hidden rounded-xl border border-neutral-200">
+                    <Table className="min-w-[900px]">
+                            <TableHeader>
+                                <TableRow className="hover:bg-transparent">
+                                    <TableHead>
                                         {t('table.date')}
-                                    </th>
-                                    <th className="py-3 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                                    </TableHead>
+                                    <TableHead>
                                         {t('table.student')}
-                                    </th>
-                                    <th className="py-3 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                                    </TableHead>
+                                    <TableHead>
                                         {t('table.feeType')}
-                                    </th>
-                                    <th className="py-3 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                                    </TableHead>
+                                    <TableHead>
                                         {t('table.type')}
-                                    </th>
-                                    <th className="py-3 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                                    </TableHead>
+                                    <TableHead className="text-end">
                                         {t('table.amount')}
-                                    </th>
-                                    <th className="py-3 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                                    </TableHead>
+                                    <TableHead>
                                         {t('table.event')}
-                                    </th>
-                                    <th className="py-3 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                                    </TableHead>
+                                    <TableHead>
                                         {t('table.by')}
-                                    </th>
-                                    <th className="py-3 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                                    </TableHead>
+                                    <TableHead>
                                         {t('table.reason')}
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-gray-100 text-sm">
+                                    </TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {data.content.map((evt: EnrichedAdjustmentHistoryDTO) => {
                                     const isPenalty = evt.adjustment_type === 'PENALTY';
-                                    const eventStyle =
-                                        EVENT_STYLES[evt.event_type] ?? EVENT_STYLES.SUBMITTED!;
                                     return (
-                                        <tr
+                                        <TableRow
                                             key={evt.id}
-                                            className="hover:bg-gray-50/40 transition-colors"
                                         >
-                                            <td className="py-3 px-4 text-gray-700 whitespace-nowrap">
+                                            <TableCell className="whitespace-nowrap">
                                                 {dayjs(evt.created_at).format('D MMM YYYY, HH:mm')}
-                                            </td>
-                                            <td className="py-3 px-4 text-gray-800 font-semibold">
+                                            </TableCell>
+                                            <TableCell className="font-medium text-neutral-900">
                                                 <div>{evt.student_name || evt.student_user_id || '\u2014'}</div>
                                                 {evt.student_phone && (
-                                                    <div className="text-[11px] text-gray-400 font-normal">
+                                                    <div className="text-caption font-normal text-neutral-600">
                                                         {evt.student_phone}
                                                     </div>
                                                 )}
-                                            </td>
-                                            <td className="py-3 px-4 text-gray-600">
+                                            </TableCell>
+                                            <TableCell>
                                                 {evt.fee_type_name || '\u2014'}
                                                 {evt.cpo_name && (
-                                                    <div className="text-[11px] text-gray-400">
+                                                    <div className="text-caption text-neutral-600">
                                                         {evt.cpo_name}
                                                     </div>
                                                 )}
-                                            </td>
-                                            <td className="py-3 px-4">
-                                                <span
-                                                    className={cn(
-                                                        'inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase',
-                                                        isPenalty
-                                                            ? 'bg-red-100 text-red-700'
-                                                            : 'bg-emerald-100 text-emerald-700'
-                                                    )}
-                                                >
+                                            </TableCell>
+                                            <TableCell>
+                                                <StatusPill tone={isPenalty ? 'danger' : 'success'} dot={false}>
                                                     {isPenalty ? t('adjustmentType.penalty') : t('adjustmentType.concession')}
-                                                </span>
-                                            </td>
-                                            <td
-                                                className={cn(
-                                                    'py-3 px-4 font-semibold',
-                                                    isPenalty ? 'text-red-700' : 'text-emerald-700'
-                                                )}
-                                            >
+                                                </StatusPill>
+                                            </TableCell>
+                                            <TableCell className="text-end font-medium tabular-nums">
                                                 {isPenalty ? '+' : '-'}
-                                                {formatCurrency(evt.amount)}
-                                            </td>
-                                            <td className="py-3 px-4">
-                                                <span
-                                                    className={cn(
-                                                        'inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase',
-                                                        eventStyle.bg,
-                                                        eventStyle.text
-                                                    )}
-                                                >
-                                                    {evt.event_type}
-                                                </span>
-                                            </td>
-                                            <td className="py-3 px-4 text-gray-700">
+                                                {rupees(evt.amount)}
+                                            </TableCell>
+                                            <TableCell>
+                                                <StatusPill tone={EVENT_TONE[evt.event_type] ?? 'neutral'}>
+                                                    {inWords(evt.event_type)}
+                                                </StatusPill>
+                                            </TableCell>
+                                            <TableCell>
                                                 {evt.actor_name || evt.actor_user_id}
-                                            </td>
-                                            <td
-                                                className="py-3 px-4 text-gray-500 max-w-[260px] truncate"
+                                            </TableCell>
+                                            <TableCell
+                                                className="max-w-64 truncate"
                                                 title={evt.reason ?? ''}
                                             >
                                                 {evt.reason || '\u2014'}
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     );
                                 })}
-                            </tbody>
-                        </table>
-                    </div>
+                            </TableBody>
+                        </Table>
 
-                    {/* Pagination */}
                     {totalPages > 1 && (
-                        <div className="flex items-center justify-between border-t border-gray-100 px-4 py-3">
-                            <div className="text-xs text-gray-500">
-                                {t('pagination.pageOf', { page: page + 1, totalPages })}
-                                {' \u00b7 '}
-                                <span className="font-semibold text-gray-700">
-                                    {totalElements}
-                                </span>{' '}
-                                {t('pagination.total')}
-                                {isFetching && data ? ` \u00b7 ${t('pagination.updating')}` : ''}
-                            </div>
-                            <div className="flex items-center gap-1">
-                                <button
-                                    type="button"
-                                    onClick={() => setPage((p) => Math.max(0, p - 1))}
-                                    disabled={page === 0}
-                                    className="rounded border border-gray-200 p-1.5 disabled:opacity-40 hover:bg-gray-50"
-                                >
-                                    <CaretLeft size={14} />
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setPage((p) => p + 1)}
-                                    disabled={!!data?.last}
-                                    className="rounded border border-gray-200 p-1.5 disabled:opacity-40 hover:bg-gray-50"
-                                >
-                                    <CaretRight size={14} />
-                                </button>
-                            </div>
+                        <div className="border-t border-neutral-200 px-4 py-3">
+                            <MyPagination
+                                currentPage={page}
+                                totalPages={totalPages}
+                                totalElements={totalElements}
+                                pageSize={PAGE_SIZE}
+                                onPageChange={setPage}
+                            />
                         </div>
                     )}
                 </div>

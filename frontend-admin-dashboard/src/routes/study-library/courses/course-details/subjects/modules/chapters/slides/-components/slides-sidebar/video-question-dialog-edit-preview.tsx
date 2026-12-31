@@ -22,6 +22,7 @@ import { useInstituteDetailsStore } from '@/stores/students/students-list/useIns
 import { Route } from '../..';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
+import { actionName } from '@/lib/action-names';
 
 const VideoQuestionDialogEditPreview = ({
     formRefData,
@@ -150,7 +151,7 @@ const VideoQuestionDialogEditPreview = ({
     return (
         <Dialog>
             <DialogTrigger>
-                <MyButton
+                <MyButton title={actionName('edit')}
                     buttonType="secondary"
                     scale="small"
                     layoutVariant="default"
@@ -160,8 +161,8 @@ const VideoQuestionDialogEditPreview = ({
                 </MyButton>
             </DialogTrigger>
             <DialogContent className="no-scrollbar !m-0 flex h-full !w-full !max-w-full flex-col !gap-0 overflow-y-auto !rounded-none !p-0">
-                <div className="sticky top-0 z-10 flex w-full items-center justify-between bg-primary-50">
-                    <h1 className="p-4 font-semibold text-primary-500">{t('question')}</h1>
+                <div className="sticky top-0 z-10 flex w-full items-center justify-between border-b border-neutral-200 bg-card">
+                    <h2 className="p-4 text-title text-neutral-900">{t('question')}</h2>
                     <MyButton
                         type="button"
                         buttonType="primary"

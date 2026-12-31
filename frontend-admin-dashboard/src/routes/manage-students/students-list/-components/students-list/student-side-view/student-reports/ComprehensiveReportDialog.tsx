@@ -5,7 +5,6 @@ import { AreaChart, Area, BarChart, Bar, CartesianGrid, XAxis, YAxis } from 'rec
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import {
     ChartConfig,
@@ -13,23 +12,7 @@ import {
     ChartTooltip,
     ChartTooltipContent,
 } from '@/components/ui/chart';
-import {
-    DownloadSimple,
-    X,
-    CalendarBlank,
-    ChartBar,
-    ClockCountdown,
-    BookOpen,
-    Video,
-    Certificate,
-    ClipboardText,
-    ChatTeardropDots,
-    SignIn,
-    Lightbulb,
-    Trophy,
-    Info,
-    type Icon as PhosphorIcon,
-} from '@phosphor-icons/react';
+import { DownloadSimple, X, Trophy, Info } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
@@ -54,6 +37,7 @@ import type {
 import { ProfileSectionCard } from '../profile-ui';
 import { StudentReportCard } from './StudentReportCard';
 import useInstituteLogoStore from '@/components/common/layout-container/sidebar/institutelogo-global-zustand';
+import { SectionCard } from '@/components/design-system/section-card';
 
 // ── V2 type alias for admin use ───────────────────────────────────────────────
 // V2AdminReportData is V2ReportData from student-analysis.ts
@@ -100,7 +84,7 @@ const buildAcademicsChartConfig = (t: TFunction) =>
 
 const fmtDate = (iso: string) => {
     try {
-        return format(new Date(iso), 'MMM d, yyyy');
+        return format(new Date(iso), 'd MMM yyyy');
     } catch {
         return iso;
     }
@@ -190,7 +174,7 @@ const OverviewTab = ({ report }: OverviewTabProps) => {
                 <dl className="grid grid-cols-2 gap-x-6 gap-y-2 pt-1">
                     {stats.map((s) => (
                         <div key={s.label} className="flex flex-col gap-0.5">
-                            <dt className="text-xs text-neutral-400">{s.label}</dt>
+                            <dt className="text-xs text-neutral-500">{s.label}</dt>
                             <dd className="text-sm font-medium text-neutral-800">{s.value}</dd>
                         </div>
                     ))}
@@ -200,7 +184,6 @@ const OverviewTab = ({ report }: OverviewTabProps) => {
             {login?.available ? (
                 <ProfileSectionCard
                     heading={t('overview.loginActivityHeading')}
-                    icon={SignIn as PhosphorIcon}
                 >
                     <div className="grid grid-cols-2 gap-3 pt-1 sm:grid-cols-4">
                         {loginStats.map((s) => (
@@ -208,7 +191,7 @@ const OverviewTab = ({ report }: OverviewTabProps) => {
                                 key={s.label}
                                 className="flex flex-col gap-0.5 rounded-md bg-neutral-50 px-3 py-2"
                             >
-                                <span className="text-xs text-neutral-400">{s.label}</span>
+                                <span className="text-xs text-neutral-500">{s.label}</span>
                                 <span className="text-sm font-semibold text-neutral-800">
                                     {s.value}
                                 </span>
@@ -219,7 +202,6 @@ const OverviewTab = ({ report }: OverviewTabProps) => {
             ) : (
                 <ProfileSectionCard
                     heading={t('overview.loginActivityHeading')}
-                    icon={SignIn as PhosphorIcon}
                 >
                     <UnavailableCard />
                 </ProfileSectionCard>
@@ -250,7 +232,6 @@ const AttendanceTab = ({ report }: { report: ComprehensiveStudentReport }) => {
         <div className="flex flex-col gap-4">
             <ProfileSectionCard
                 heading={t('attendance.overallHeading')}
-                icon={CalendarBlank as PhosphorIcon}
             >
                 <div className="flex flex-col gap-3 pt-1">
                     <div className="flex items-center justify-between text-sm">
@@ -270,8 +251,8 @@ const AttendanceTab = ({ report }: { report: ComprehensiveStudentReport }) => {
                                 key={s.label}
                                 className="flex flex-col items-center rounded-md bg-neutral-50 py-2"
                             >
-                                <span className={cn('text-xl font-bold', s.cls)}>{s.value}</span>
-                                <span className="text-xs text-neutral-400">{s.label}</span>
+                                <span className={cn('text-xl font-semibold', s.cls)}>{s.value}</span>
+                                <span className="text-xs text-neutral-500">{s.label}</span>
                             </div>
                         ))}
                     </div>
@@ -287,18 +268,18 @@ const AttendanceTab = ({ report }: { report: ComprehensiveStudentReport }) => {
                                     <p className="truncate text-sm font-medium text-neutral-800">
                                         {s.title || t('attendance.sessionFallbackTitle')}
                                     </p>
-                                    <p className="text-xs text-neutral-400">
+                                    <p className="text-xs text-neutral-500">
                                         {s.subject} · {fmtDate(s.date)}
                                     </p>
                                 </div>
                                 <span
                                     className={cn(
-                                        'shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ring-1',
+                                        'shrink-0 rounded-full px-2 py-0.5 text-caption font-medium',
                                         s.status?.toLowerCase() === 'present'
-                                            ? 'bg-success-50 text-success-700 ring-success-200'
+                                            ? 'bg-success-50 text-success-700'
                                             : s.status?.toLowerCase() === 'absent'
-                                              ? 'bg-danger-50 text-danger-700 ring-danger-200'
-                                              : 'bg-neutral-100 text-neutral-600 ring-neutral-200'
+                                              ? 'bg-danger-50 text-danger-700'
+                                              : 'bg-neutral-100 text-neutral-700'
                                     )}
                                 >
                                     {s.status}
@@ -346,9 +327,9 @@ const AcademicsTab = ({ report }: { report: ComprehensiveStudentReport }) => {
                 ].map((s) => (
                     <div
                         key={s.label}
-                        className="flex flex-col gap-0.5 rounded-lg border border-neutral-200 bg-white px-3 py-2.5 shadow-sm"
+                        className="flex flex-col gap-0.5 rounded-lg border border-neutral-200 bg-white px-3 py-2.5"
                     >
-                        <span className="text-xs text-neutral-400">{s.label}</span>
+                        <span className="text-xs text-neutral-500">{s.label}</span>
                         <span className="truncate text-sm font-semibold text-neutral-800">
                             {s.value}
                         </span>
@@ -360,7 +341,6 @@ const AcademicsTab = ({ report }: { report: ComprehensiveStudentReport }) => {
             {chartData.length > 0 && (
                 <ProfileSectionCard
                     heading={t('academics.assessmentScoresHeading')}
-                    icon={ChartBar as PhosphorIcon}
                 >
                     <ChartContainer
                         config={academicsChartConfig}
@@ -410,7 +390,7 @@ const AcademicsTab = ({ report }: { report: ComprehensiveStudentReport }) => {
                                 <p className="truncate text-sm font-medium text-neutral-800">
                                     {a.assessment_name}
                                 </p>
-                                <p className="text-xs text-neutral-400">
+                                <p className="text-xs text-neutral-500">
                                     {fmtDate(a.attempt_date)}
                                 </p>
                             </div>
@@ -461,10 +441,10 @@ const ActivityTab = ({ report }: { report: ComprehensiveStudentReport }) => {
                 ].map((s) => (
                     <div
                         key={s.label}
-                        className="flex flex-col gap-0.5 rounded-lg border border-neutral-200 bg-white px-3 py-2.5 shadow-sm"
+                        className="flex flex-col gap-0.5 rounded-lg border border-neutral-200 bg-white px-3 py-2.5"
                     >
-                        <span className="text-xs text-neutral-400">{s.label}</span>
-                        <span className="text-lg font-bold text-neutral-800">{s.value}</span>
+                        <span className="text-xs text-neutral-500">{s.label}</span>
+                        <span className="text-lg font-semibold text-neutral-800">{s.value}</span>
                     </div>
                 ))}
             </div>
@@ -472,7 +452,6 @@ const ActivityTab = ({ report }: { report: ComprehensiveStudentReport }) => {
             {chartData.length > 0 && (
                 <ProfileSectionCard
                     heading={t('activity.dailyActivityHeading')}
-                    icon={ClockCountdown as PhosphorIcon}
                 >
                     <ChartContainer
                         config={activityChartConfig}
@@ -520,7 +499,7 @@ const ActivityTab = ({ report }: { report: ComprehensiveStudentReport }) => {
                             <ChartTooltip content={<ChartTooltipContent hideLabel />} />
                             <Area
                                 dataKey="minutes"
-                                type="monotone"
+                                type="linear"
                                 stroke="var(--color-minutes)"
                                 strokeWidth={2}
                                 fill="url(#activityGrad)"
@@ -572,7 +551,6 @@ const ProgressTab = ({ report }: { report: ComprehensiveStudentReport }) => {
         <div className="flex flex-col gap-4">
             <ProfileSectionCard
                 heading={t('progress.courseCompletionHeading')}
-                icon={BookOpen as PhosphorIcon}
             >
                 <div className="flex flex-col gap-2 pt-1">
                     <div className="flex justify-between text-sm">
@@ -621,7 +599,7 @@ const LiveClassesTab = ({ report }: { report: ComprehensiveStudentReport }) => {
 
     return (
         <div className="flex flex-col gap-4">
-            <ProfileSectionCard heading={t('liveClasses.summaryHeading')} icon={Video as PhosphorIcon}>
+            <ProfileSectionCard heading={t('liveClasses.summaryHeading')}>
                 <div className="mb-3 flex items-baseline justify-between rounded-md bg-neutral-50 px-4 py-3">
                     <span className="text-xs text-neutral-500">
                         {t('liveClasses.totalClasses')}{' '}
@@ -643,8 +621,8 @@ const LiveClassesTab = ({ report }: { report: ComprehensiveStudentReport }) => {
                             key={s.label}
                             className="flex flex-col items-center rounded-md bg-neutral-50 py-3"
                         >
-                            <span className={cn('text-2xl font-bold', s.cls)}>{s.value}</span>
-                            <span className="text-xs text-neutral-400">{s.label}</span>
+                            <span className={cn('text-2xl font-semibold', s.cls)}>{s.value}</span>
+                            <span className="text-xs text-neutral-500">{s.label}</span>
                         </div>
                     ))}
                 </div>
@@ -665,7 +643,6 @@ const CertificatesTab = ({ report }: { report: ComprehensiveStudentReport }) => 
             {certs.map((c) => (
                 <ProfileSectionCard
                     key={c.certificate_id}
-                    icon={Certificate as PhosphorIcon}
                     heading={c.course_name}
                 >
                     <div className="flex items-center gap-4 pt-1">
@@ -679,7 +656,7 @@ const CertificatesTab = ({ report }: { report: ComprehensiveStudentReport }) => 
                                 className="h-1.5 !bg-neutral-100 [&>div]:bg-success-500"
                             />
                         </div>
-                        <span className="shrink-0 text-xs text-neutral-400">
+                        <span className="shrink-0 text-xs text-neutral-500">
                             {fmtDate(c.issued_at)}
                         </span>
                     </div>
@@ -707,16 +684,16 @@ const AssignmentsTab = ({ report }: { report: ComprehensiveStudentReport }) => {
                 ].map((s) => (
                     <div
                         key={s.label}
-                        className="flex flex-col items-center rounded-lg border border-neutral-200 bg-white py-3 shadow-sm"
+                        className="flex flex-col items-center rounded-lg border border-neutral-200 bg-white py-3"
                     >
-                        <span className={cn('text-2xl font-bold', s.cls)}>{s.value}</span>
-                        <span className="text-xs text-neutral-400">{s.label}</span>
+                        <span className={cn('text-2xl font-semibold', s.cls)}>{s.value}</span>
+                        <span className="text-xs text-neutral-500">{s.label}</span>
                     </div>
                 ))}
             </div>
 
             {items.length > 0 && (
-                <ProfileSectionCard heading={t('common.headings.assignments')} icon={ClipboardText as PhosphorIcon}>
+                <ProfileSectionCard heading={t('common.headings.assignments')}>
                     <div className="mt-1 flex flex-col divide-y divide-border">
                         {items.map((item) => (
                             <div
@@ -728,7 +705,7 @@ const AssignmentsTab = ({ report }: { report: ComprehensiveStudentReport }) => {
                                         {item.title}
                                     </p>
                                     {item.feedback && (
-                                        <p className="truncate text-xs text-neutral-400">
+                                        <p className="truncate text-xs text-neutral-500">
                                             {item.feedback}
                                         </p>
                                     )}
@@ -742,7 +719,7 @@ const AssignmentsTab = ({ report }: { report: ComprehensiveStudentReport }) => {
                                               : t('assignments.notGraded')}
                                     </span>
                                     {item.late && (
-                                        <span className="rounded-full bg-warning-50 px-1.5 py-0.5 text-xs font-medium text-warning-700 ring-1 ring-warning-200">
+                                        <span className="rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                                             {t('assignments.lateBadge')}
                                         </span>
                                     )}
@@ -754,7 +731,7 @@ const AssignmentsTab = ({ report }: { report: ComprehensiveStudentReport }) => {
             )}
 
             {report.doubts?.available && (
-                <ProfileSectionCard heading={t('assignments.doubtsHeading')} icon={ChatTeardropDots as PhosphorIcon}>
+                <ProfileSectionCard heading={t('assignments.doubtsHeading')}>
                     <div className="grid grid-cols-3 gap-3 pt-1">
                         {[
                             { label: t('assignments.doubtsStats.raised'), value: report.doubts.raised },
@@ -768,10 +745,10 @@ const AssignmentsTab = ({ report }: { report: ComprehensiveStudentReport }) => {
                                 key={s.label}
                                 className="flex flex-col items-center rounded-md bg-neutral-50 py-2"
                             >
-                                <span className="text-lg font-bold text-neutral-800">
+                                <span className="text-lg font-semibold text-neutral-800">
                                     {s.value}
                                 </span>
-                                <span className="text-xs text-neutral-400">{s.label}</span>
+                                <span className="text-xs text-neutral-500">{s.label}</span>
                             </div>
                         ))}
                     </div>
@@ -791,7 +768,7 @@ const InsightsTab = ({ report }: { report: ComprehensiveStudentReport }) => {
     return (
         <div className="flex flex-col gap-4">
             {ins.summary && (
-                <ProfileSectionCard heading={t('insights.summaryHeading')} icon={Lightbulb as PhosphorIcon}>
+                <ProfileSectionCard heading={t('insights.summaryHeading')}>
                     <p className="pt-1 text-sm leading-relaxed text-neutral-700">{ins.summary}</p>
                 </ProfileSectionCard>
             )}
@@ -811,13 +788,10 @@ const InsightsTab = ({ report }: { report: ComprehensiveStudentReport }) => {
 
             <div className="grid gap-4 sm:grid-cols-2">
                 {Object.keys(ins.strengths ?? {}).length > 0 && (
-                    <Card>
-                        <CardHeader className="pb-2">
-                            <CardTitle className="text-sm font-semibold text-neutral-800">
-                                {t('common.headings.strengths')}
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent className="flex flex-col gap-3">
+                    <SectionCard
+                        title={t('common.headings.strengths')}
+                        bodyClassName="flex flex-col gap-3"
+                    >
                             {Object.entries(ins.strengths).map(([topic, score]) => (
                                 <div key={topic} className="flex flex-col gap-1">
                                     <div className="flex justify-between text-xs">
@@ -832,18 +806,14 @@ const InsightsTab = ({ report }: { report: ComprehensiveStudentReport }) => {
                                     />
                                 </div>
                             ))}
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                 )}
 
                 {Object.keys(ins.weaknesses ?? {}).length > 0 && (
-                    <Card>
-                        <CardHeader className="pb-2">
-                            <CardTitle className="text-sm font-semibold text-neutral-800">
-                                {t('common.headings.areasToImprove')}
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent className="flex flex-col gap-3">
+                    <SectionCard
+                        title={t('common.headings.areasToImprove')}
+                        bodyClassName="flex flex-col gap-3"
+                    >
                             {Object.entries(ins.weaknesses).map(([topic, score]) => (
                                 <div key={topic} className="flex flex-col gap-1">
                                     <div className="flex justify-between text-xs">
@@ -858,8 +828,7 @@ const InsightsTab = ({ report }: { report: ComprehensiveStudentReport }) => {
                                     />
                                 </div>
                             ))}
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                 )}
             </div>
 
@@ -873,7 +842,7 @@ const InsightsTab = ({ report }: { report: ComprehensiveStudentReport }) => {
                             >
                                 <span
                                     className={cn(
-                                        'mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ring-1',
+                                        'mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-caption font-medium ring-1',
                                         priorityTone(rec.priority)
                                     )}
                                 >
@@ -904,7 +873,7 @@ const InsightsTab = ({ report }: { report: ComprehensiveStudentReport }) => {
 
 function AdminSectionHeading({ children }: { children: React.ReactNode }) {
     return (
-        <h3 className="border-l-4 border-primary-500 pl-3 text-base font-semibold text-neutral-800 mb-4">
+        <h3 className="mb-4 text-title text-neutral-900">
             {children}
         </h3>
     );
@@ -1021,9 +990,9 @@ function StudentReportCardAdmin({ data }: { data: V2AdminReportData }) {
                             return (
                                 <div
                                     key={m.key}
-                                    className="flex flex-col gap-0.5 rounded-lg border border-neutral-200 bg-white px-3 py-2.5 shadow-sm"
+                                    className="flex flex-col gap-0.5 rounded-lg border border-neutral-200 bg-white px-3 py-2.5"
                                 >
-                                    <span className="text-xs text-neutral-400">{m.label}</span>
+                                    <span className="text-xs text-neutral-500">{m.label}</span>
                                     <span className="text-xl font-semibold text-neutral-800">{displayValue}</span>
                                     {m.trend && (
                                         <span className={cn('text-xs font-semibold', trendClass)}>
@@ -1040,7 +1009,7 @@ function StudentReportCardAdmin({ data }: { data: V2AdminReportData }) {
             {/* Parent summary */}
             {data.parent_summary && (
                 <ProfileSectionCard>
-                    <div className="flex items-start gap-2 p-3 rounded-lg border-l-4 border-primary-500 bg-primary-50">
+                    <div className="flex items-start gap-2 p-3 rounded-lg bg-neutral-50">
                         <Info size={16} className="text-primary-500 mt-0.5 shrink-0" />
                         <div>
                             <p className="text-sm font-semibold text-neutral-800 mb-1">
@@ -1078,7 +1047,7 @@ function StudentReportCardAdmin({ data }: { data: V2AdminReportData }) {
                                         )}
                                     />
                                 </svg>
-                                <div className="absolute inset-0 flex items-center justify-center text-sm font-bold text-neutral-800">
+                                <div className="absolute inset-0 flex items-center justify-center text-sm font-semibold text-neutral-800">
                                     {data.attendance.overall_percentage}%
                                 </div>
                             </div>
@@ -1091,7 +1060,7 @@ function StudentReportCardAdmin({ data }: { data: V2AdminReportData }) {
                             ].map((s) => (
                                 <div key={s.label} className="flex flex-col items-center rounded-md bg-neutral-50 py-2">
                                     <span className={cn('text-xl font-semibold', s.cls)}>{s.value}</span>
-                                    <span className="text-xs text-neutral-400">{s.label}</span>
+                                    <span className="text-xs text-neutral-500">{s.label}</span>
                                 </div>
                             ))}
                         </div>
@@ -1146,14 +1115,14 @@ function StudentReportCardAdmin({ data }: { data: V2AdminReportData }) {
                                 <div key={i} className="flex items-center justify-between gap-3 py-2">
                                     <div className="min-w-0 flex-1">
                                         <p className="truncate text-sm font-medium text-neutral-800">{a.name}</p>
-                                        <p className="text-xs text-neutral-400">{a.subject} · {fmtDate(a.date)}</p>
+                                        <p className="text-xs text-neutral-500">{a.subject} · {fmtDate(a.date)}</p>
                                     </div>
                                     <div className="flex shrink-0 flex-col items-end gap-0.5">
                                         <span className="text-sm font-semibold text-neutral-800">
                                             {a.marks}/{a.total_marks} · {a.percentage}%
                                         </span>
                                         <span className={cn(
-                                            'text-xs rounded-full px-1.5 py-0.5 font-medium',
+                                            'text-caption rounded-full px-2 py-0.5 font-medium',
                                             a.status === 'NEEDS_WORK'
                                                 ? 'bg-danger-50 text-danger-700'
                                                 : 'bg-success-50 text-success-700',
@@ -1200,7 +1169,7 @@ function StudentReportCardAdmin({ data }: { data: V2AdminReportData }) {
                             return (
                                 <div
                                     key={sm.subject}
-                                    className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-3 shadow-sm"
+                                    className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-3"
                                 >
                                     <div className="relative size-16">
                                         <svg viewBox="0 0 64 64" className="size-full -rotate-90">
@@ -1223,12 +1192,12 @@ function StudentReportCardAdmin({ data }: { data: V2AdminReportData }) {
                                             />
                                         </svg>
                                         <div className="absolute inset-0 flex flex-col items-center justify-center">
-                                            <span className="text-xs font-bold text-neutral-800">{pct}%</span>
+                                            <span className="text-xs font-semibold text-neutral-800">{pct}%</span>
                                         </div>
                                     </div>
                                     <div className="text-center">
                                         <p className="truncate text-sm font-medium text-neutral-800 max-w-24">{sm.subject}</p>
-                                        <p className="text-xs text-neutral-400">
+                                        <p className="text-xs text-neutral-500">
                                             {sm.marks_obtained}/{sm.total_marks}
                                         </p>
                                     </div>
@@ -1300,8 +1269,8 @@ function StudentReportCardAdmin({ data }: { data: V2AdminReportData }) {
                             { label: t('adminReport.studyHabitsStats.focusScore'), value: data.study_habits.focus_score != null ? `${data.study_habits.focus_score}%` : '—' },
                             { label: t('adminReport.studyHabitsStats.mostActive'), value: data.study_habits.most_active_time ?? '—' },
                         ].map((s) => (
-                            <div key={s.label} className="flex flex-col gap-0.5 rounded-lg border border-neutral-200 bg-white px-3 py-2.5 shadow-sm">
-                                <span className="text-xs text-neutral-400">{s.label}</span>
+                            <div key={s.label} className="flex flex-col gap-0.5 rounded-lg border border-neutral-200 bg-white px-3 py-2.5">
+                                <span className="text-xs text-neutral-500">{s.label}</span>
                                 <span className="text-base font-semibold text-neutral-800">{s.value}</span>
                             </div>
                         ))}
@@ -1337,7 +1306,7 @@ function StudentReportCardAdmin({ data }: { data: V2AdminReportData }) {
                                         );
                                     })}
                                 </div>
-                                <div className="flex justify-between text-xs text-neutral-400 mb-3">
+                                <div className="flex justify-between text-xs text-neutral-500 mb-3">
                                     <span>{t('adminReport.dayLabel', { count: 1 })}</span>
                                     <span>
                                         {t('adminReport.dayLabel', {
@@ -1390,7 +1359,7 @@ function StudentReportCardAdmin({ data }: { data: V2AdminReportData }) {
             {(data.live_classes?.available || data.assignments?.available) && (
                 <div className="grid gap-4 sm:grid-cols-2">
                     {data.live_classes?.available && (
-                        <ProfileSectionCard heading={t('common.headings.liveClasses')} icon={Video as PhosphorIcon}>
+                        <ProfileSectionCard heading={t('common.headings.liveClasses')}>
                             <div className="mt-1 flex flex-col divide-y divide-border">
                                 {[
                                     { label: t('adminReport.liveClassesStats.totalClasses'), value: data.live_classes.total ?? 0, cls: undefined },
@@ -1408,7 +1377,7 @@ function StudentReportCardAdmin({ data }: { data: V2AdminReportData }) {
                         </ProfileSectionCard>
                     )}
                     {data.assignments?.available && (
-                        <ProfileSectionCard heading={t('common.headings.assignments')} icon={ClipboardText as PhosphorIcon}>
+                        <ProfileSectionCard heading={t('common.headings.assignments')}>
                             <div className="mt-1 flex flex-col divide-y divide-border">
                                 {[
                                     { label: t('adminReport.assignmentsStats.assigned'), value: data.assignments.assigned ?? '—', cls: undefined },
@@ -1431,12 +1400,12 @@ function StudentReportCardAdmin({ data }: { data: V2AdminReportData }) {
 
             {/* Achievements */}
             {data.achievements && data.achievements.length > 0 && (
-                <ProfileSectionCard heading={t('adminReport.achievementsHeading')} icon={Trophy as PhosphorIcon}>
+                <ProfileSectionCard heading={t('adminReport.achievementsHeading')}>
                     <div className="mt-1 flex flex-wrap gap-2">
                         {data.achievements.map((a: V2Achievement, i) => (
                             <span
                                 key={i}
-                                className="inline-flex items-center gap-1.5 rounded-full bg-success-50 px-3 py-1 text-xs font-semibold text-success-700 ring-1 ring-success-200"
+                                className="inline-flex items-center gap-1.5 rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700"
                             >
                                 <Trophy size={12} className="text-success-600 shrink-0" />
                                 {a.title}
@@ -1451,7 +1420,7 @@ function StudentReportCardAdmin({ data }: { data: V2AdminReportData }) {
             {data.ai_insights && (
                 <>
                     {aiCrossDomainInsights.length > 0 && (
-                        <ProfileSectionCard heading={t('adminReport.whatWeNoticedHeading')} icon={Lightbulb as PhosphorIcon}>
+                        <ProfileSectionCard heading={t('adminReport.whatWeNoticedHeading')}>
                             <ul className="mt-1 flex flex-col gap-2">
                                 {aiCrossDomainInsights.map((insight, i) => (
                                     <li key={i} className="flex items-start gap-2 text-sm text-neutral-700">
@@ -1473,7 +1442,7 @@ function StudentReportCardAdmin({ data }: { data: V2AdminReportData }) {
                                     >
                                         <span
                                             className={cn(
-                                                'mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ring-1',
+                                                'mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-caption font-medium ring-1',
                                                 priorityTone(rec.priority),
                                             )}
                                         >
@@ -1492,7 +1461,7 @@ function StudentReportCardAdmin({ data }: { data: V2AdminReportData }) {
             )}
 
             {/* Footer */}
-            <div className="text-center text-xs text-neutral-400 py-2">
+            <div className="text-center text-xs text-neutral-500 py-2">
                 {t('adminReport.footer', {
                     instituteName: institute.name,
                     date: fmtDate(meta.generated_at),

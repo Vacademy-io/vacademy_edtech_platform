@@ -105,7 +105,7 @@ export function DiscussionSettingsPanel({
     return (
         <div className="flex flex-col gap-6">
             <section className="flex flex-col gap-2">
-                <h3 className="text-subtitle font-semibold text-neutral-700">Question</h3>
+                <h3 className="text-title text-neutral-900">Question</h3>
                 <p className="text-caption text-neutral-500">
                     Ask something learners can answer in their own words. A gentle, open question
                     works best.
@@ -127,10 +127,7 @@ export function DiscussionSettingsPanel({
 
             <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
                 <div className="flex flex-col gap-1">
-                    <h3
-                        id={visibilityGroupId}
-                        className="text-subtitle font-semibold text-neutral-700"
-                    >
+                    <h3 id={visibilityGroupId} className="text-title text-neutral-900">
                         Who can see replies
                     </h3>
                 </div>
@@ -208,7 +205,7 @@ export function DiscussionSettingsPanel({
                                                 'flex items-center gap-1.5 rounded-full border px-3 py-1 text-caption transition-colors disabled:cursor-not-allowed disabled:opacity-60',
                                                 on
                                                     ? 'border-primary-300 bg-primary-50 text-neutral-700'
-                                                    : 'border-border text-neutral-400 hover:border-primary-200'
+                                                    : 'border-border text-neutral-500 hover:border-primary-200'
                                             )}
                                         >
                                             <span aria-hidden>{r.emoji}</span>
@@ -277,13 +274,13 @@ export function DiscussionSettingsPanel({
                         onSettingsChange({ care_note: e.target.value.slice(0, CARE_NOTE_MAX) })
                     }
                 />
-                <p className="self-end text-caption text-neutral-400">
+                <p className="self-end text-caption text-neutral-500">
                     {settings.care_note.length}/{CARE_NOTE_MAX}
                 </p>
             </section>
 
             {isEditable && (
-                <p className="flex items-start gap-2 rounded-md bg-info-50 p-3 text-caption text-info-700">
+                <p className="flex items-start gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-caption text-neutral-700">
                     <Info className="mt-0.5 size-4 shrink-0" />
                     Save Draft keeps your changes. Learners get the new question and settings only
                     after you Publish.

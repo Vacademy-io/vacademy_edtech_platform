@@ -34,7 +34,7 @@ const Pane = ({
     emptyLabel: string;
 }) => (
     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <p className={`text-caption font-semibold uppercase tracking-wide ${accent}`}>{label}</p>
+        <p className={`text-caption font-medium ${accent}`}>{label}</p>
         {html ? (
             <iframe
                 title={label}
@@ -44,7 +44,7 @@ const Pane = ({
             />
         ) : (
             <div className="flex h-96 w-full items-center justify-center rounded-md border border-neutral-200 bg-neutral-50">
-                <p className="text-body text-neutral-400">{emptyLabel}</p>
+                <p className="text-body text-neutral-500">{emptyLabel}</p>
             </div>
         )}
     </div>

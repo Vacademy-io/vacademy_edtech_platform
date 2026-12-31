@@ -1060,7 +1060,7 @@ export function TransactionsView() {
 
     return (
         <StudentSidebarProvider>
-            <div className="space-y-4">
+            <div className="space-y-5">
                 {/* Toolbar: date window (one click, no filter panel) + live subline + actions */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-3">

@@ -21,7 +21,7 @@ const BOARD_PAGE_SIZE = 20;
 const ACCENT_DOT: Record<StageAccent, string> = {
     red: 'bg-red-500',
     amber: 'bg-amber-500',
-    blue: 'bg-blue-500',
+    blue: 'bg-info-500',
     emerald: 'bg-emerald-500',
     neutral: 'bg-neutral-400',
 };
@@ -119,7 +119,7 @@ export function LeadBoardColumn({
                 ) : isError ? (
                     <p className="px-1 py-6 text-center text-xs text-red-500">Failed to load.</p>
                 ) : vms.length === 0 ? (
-                    <p className="px-1 py-6 text-center text-xs text-neutral-400">No leads here.</p>
+                    <p className="px-1 py-6 text-center text-xs text-neutral-500">No leads here.</p>
                 ) : (
                     vms.map((vm) => (
                         <LeadCard

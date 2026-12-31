@@ -3,24 +3,21 @@ import React, { useState, useEffect, useRef } from 'react'; // Added useEffect, 
 import { Button } from '@/components/ui/button';
 import {
     Users,
-    Tv2,
     X,
-    Edit3,
+    PencilSimpleLine,
     Copy,
-    Loader2,
-    Wifi,
-    WifiOff,
-    Mic,
-    MicOff,
+    CircleNotch,
+    WifiHigh,
+    WifiSlash,
+    Microphone,
     PauseCircle,
     PlayCircle as PlayIcon,
     Download,
-    Settings2,
-    ChevronDown,
-    MessageSquareText,
+    Faders,
+    ChatText,
     FileText,
     Lightbulb,
-} from 'lucide-react'; // Removed QrCodeIcon since we won't need it
+} from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import {
     DropdownMenu,
@@ -29,6 +26,8 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import QRCodeStyling from 'qr-code-styling'; // Import QRCodeStyling
+import { cn } from '@/lib/utils';
+import { STAGE_BUTTON, STAGE_BUTTON_ON, STAGE_ICON_BUTTON, STAGE_TOP } from './stage';
 import { PRODUCT_NAME } from '@/config/branding';
 
 // QR Code instance (similar to SessionWaitingRoom)
@@ -149,112 +148,82 @@ export const LiveSessionActionBar: React.FC<LiveSessionActionBarProps> = ({
         if (navigator.clipboard) {
             navigator.clipboard
                 .writeText(invitationLink)
-                .then(() => toast.success('Invite link copied!'))
+                .then(() => toast.success('Invite link copied'))
                 .catch(() => toast.error('Failed to copy link.'));
         } else {
             toast.error('Clipboard not available.');
         }
     };
 
-    const SseStatusIndicator = () => {
-        if (sseStatus === 'connected') {
-            return (
-                <div className="flex items-center gap-1.5 rounded-lg border border-green-400/30 bg-green-500/20 px-2 py-1 backdrop-blur-sm">
-                    <Wifi size={14} className="text-green-400" />
-                    <span className="hidden text-xs font-medium text-green-300 lg:inline">
-                        Connected
-                    </span>
-                </div>
-            );
-        }
-        if (sseStatus === 'connecting') {
-            return (
-                <div className="flex items-center gap-1.5 rounded-lg border border-yellow-400/30 bg-yellow-500/20 px-2 py-1 backdrop-blur-sm">
-                    <Loader2 size={14} className="animate-spin text-yellow-400" />
-                    <span className="hidden text-xs font-medium text-yellow-300 lg:inline">
-                        Connecting
-                    </span>
-                </div>
-            );
-        }
-        return (
-            <div className="flex items-center gap-1.5 rounded-lg border border-red-400/30 bg-red-500/20 px-2 py-1 backdrop-blur-sm">
-                <WifiOff size={14} className="text-red-400" />
-                <span className="hidden text-xs font-medium text-red-300 lg:inline">
-                    Disconnected
-                </span>
-            </div>
-        );
-    };
+    const connection =
+        sseStatus === 'connected'
+            ? { Mark: WifiHigh, label: 'Connected', tone: 'text-success-300' }
+            : sseStatus === 'connecting'
+              ? { Mark: CircleNotch, label: 'Connecting', tone: 'animate-spin text-warning-300' }
+              : { Mark: WifiSlash, label: 'Disconnected', tone: 'text-danger-300' };
+    const transcriptLabel = isTranscribing
+        ? 'Transcribing...'
+        : hasTranscript
+          ? 'View Transcript'
+          : 'Generate Transcript';
+    const TranscriptMark = isTranscribing ? CircleNotch : hasTranscript ? FileText : ChatText;
 
     return (
-        <div className="fixed inset-x-0 top-0 z-[1001] flex h-16 items-center justify-between border-b border-white/10 bg-black/30 px-4 text-white shadow-2xl backdrop-blur-xl transition-all duration-300 ease-in-out lg:px-6">
-            {/* Subtle gradient overlay */}
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-blue-900/20 via-transparent to-purple-900/20" />
-
-            {/* Left Section: Session Info & QR Code */}
-            <div className="relative flex items-center gap-3 lg:gap-4">
-                {/* Live indicator with pulsing animation */}
-                <div className="flex items-center gap-2">
-                    <div className="relative">
-                        <Tv2
-                            size={22}
-                            className="shrink-0 text-orange-400 transition-transform duration-200 hover:scale-110"
-                        />
-                        <div className="absolute -right-1 -top-1 size-3 animate-pulse rounded-full bg-red-500 shadow-lg shadow-red-500/50" />
-                    </div>
-                    <span className="hidden bg-gradient-to-r from-orange-400 to-red-400 bg-clip-text text-sm font-semibold tracking-wide text-transparent sm:text-base md:inline">
+        <div
+            style={{ height: STAGE_TOP }}
+            className="fixed inset-x-0 top-0 z-[1001] flex items-center justify-between gap-x-4 border-b border-white/10 bg-neutral-900 px-4 text-white max-md:flex-wrap max-md:content-center lg:px-6"
+        >
+            {/* The session: live mark, connection, recording, how to join */}
+            <div className="flex min-w-0 items-center gap-4 max-md:w-full">
+                <span className="flex items-center gap-2">
+                    <span className="size-2 shrink-0 rounded-full bg-danger-500" aria-hidden />
+                    <span className="whitespace-nowrap text-body font-semibold max-lg:hidden">
                         Live {PRODUCT_NAME}
                     </span>
-                </div>
+                </span>
 
-                {/* Connection status with enhanced styling */}
-                <div className="flex items-center gap-2">
-                    <div className="transition-all duration-200">
-                        <SseStatusIndicator />
-                    </div>
-                </div>
+                <span
+                    className="flex items-center gap-1.5 text-caption text-white/80"
+                    title={connection.label}
+                >
+                    <connection.Mark size={16} className={connection.tone} aria-hidden />
+                    {/* Only worth words when something is wrong; the mark is enough otherwise. */}
+                    <span
+                        className={
+                            sseStatus === 'connected' ? 'hidden 2xl:inline' : 'max-md:sr-only'
+                        }
+                    >
+                        {connection.label}
+                    </span>
+                </span>
 
-                {/* Recording indicator with modern styling */}
                 {isAudioRecording && (
-                    <div className="flex animate-pulse items-center gap-2 rounded-xl border border-red-400/30 bg-gradient-to-r from-red-500 to-red-600 px-3 py-1.5 text-xs font-bold shadow-lg shadow-red-500/25 backdrop-blur-sm transition-all duration-300 ease-in-out">
-                        <div className="relative">
-                            <Mic size={14} className="animate-pulse" />
-                            <div className="absolute inset-0 rounded-full bg-white/20 blur-sm" />
-                        </div>
-                        <span className="tracking-wider">REC</span>
-                        <span className="ml-1 rounded-md bg-black/20 px-2 py-0.5 font-mono tabular-nums">
-                            {formatDuration(recordingDuration)}
-                        </span>
-                        {isAudioPaused && (
-                            <span className="ml-1 font-medium text-yellow-200">(Paused)</span>
-                        )}
-                    </div>
+                    <span className="flex items-center gap-1.5 whitespace-nowrap rounded-md bg-danger-600 px-2 py-1 text-caption font-medium">
+                        <Microphone size={14} aria-hidden />
+                        REC
+                        <span className="tabular-nums">{formatDuration(recordingDuration)}</span>
+                        {isAudioPaused && <span>(Paused)</span>}
+                    </span>
                 )}
 
-                {/* QR Code with invite code (live sessions only) */}
+                {/* QR code with the invite code (live sessions only). Pointing at it enlarges it. */}
                 {inviteCode && (
-                <div className="flex items-center gap-4 group relative rounded-xl border border-white/20 bg-white/10 px-4 py-2 shadow-lg backdrop-blur-sm cursor-help hover:z-50 transition-all duration-300">
-                    {/* QR Code - Centered and Bigger */}
-                    <div className="relative flex items-center justify-center transition-transform duration-300 group-hover:scale-[3] group-hover:translate-y-12 group-hover:translate-x-12 origin-top-left z-50">
-                        <div
-                            ref={qrRef}
-                            className="flex size-14 items-center justify-center overflow-hidden rounded-lg border border-orange-400/50 bg-white p-1 shadow-lg transition-transform duration-300 group-hover:border-orange-500"
-                            style={{
-                                width: '56px',
-                                height: '56px',
-                            }}
-                        />
-                        <div className="pointer-events-none absolute inset-0 rounded-lg bg-gradient-to-r from-orange-400/10 to-orange-600/10 transition-opacity duration-300 group-hover:opacity-0" />
-                    </div>
-
-                    {/* Invite code and copy button */}
-                    <div className="flex items-center gap-3">
+                    <div className="group relative flex cursor-help items-center gap-3 hover:z-50 max-md:ms-auto">
+                        <div className="relative z-50 origin-top-left transition-transform duration-300 group-hover:translate-x-12 group-hover:translate-y-12 group-hover:scale-[3] motion-reduce:transition-none">
+                            <div
+                                ref={qrRef}
+                                className="flex items-center justify-center overflow-hidden rounded-md bg-white p-1 group-hover:shadow-lg"
+                                style={{
+                                    width: '56px',
+                                    height: '56px',
+                                }}
+                            />
+                        </div>
                         <div className="flex flex-col">
-                            <span className="hidden text-xs font-medium text-white/60 sm:block">
+                            <span className="whitespace-nowrap text-caption text-white/70 max-lg:hidden">
                                 Scan to Join
                             </span>
-                            <span className="font-mono text-sm font-bold tracking-wider text-orange-300">
+                            <span className="text-body font-semibold tracking-wider">
                                 {inviteCode}
                             </span>
                         </div>
@@ -262,33 +231,22 @@ export const LiveSessionActionBar: React.FC<LiveSessionActionBarProps> = ({
                             variant="ghost"
                             size="icon"
                             onClick={handleCopyInvite}
-                            className="size-8 rounded-lg border border-white/20 bg-white/10 text-white/60 shadow-sm backdrop-blur-sm transition-all duration-200 hover:scale-105 hover:border-orange-400/50 hover:bg-white/20 hover:text-orange-300"
+                            className={cn(STAGE_ICON_BUTTON, 'size-8')}
                             title="Copy Invite Link"
                         >
-                            <Copy size={14} />
+                            <Copy size={16} />
                         </Button>
                     </div>
-                </div>
                 )}
             </div>
 
-            {/* Center Section: Modern Slide Counter */}
-            <div className="relative flex items-center">
-                <div className="rounded-xl border border-white/20 bg-white/10 px-4 py-2 shadow-lg backdrop-blur-sm">
-                    <span className="text-sm font-medium text-white/90 lg:text-base">
-                        <span className="mr-2 hidden text-white/60 sm:inline">Slide</span>
-                        <span className="font-mono font-bold text-blue-300">
-                            {currentSlideIndex + 1}
-                        </span>
-                        <span className="mx-2 text-white/40">/</span>
-                        <span className="font-mono text-white/80">{totalSlides}</span>
-                    </span>
-                </div>
-            </div>
+            <p className="shrink-0 whitespace-nowrap text-body tabular-nums text-white/70">
+                <span className="max-lg:hidden">Slide </span>
+                <span className="font-semibold text-white">{currentSlideIndex + 1}</span> /{' '}
+                {totalSlides}
+            </p>
 
-            {/* Right Section: Modern Action Buttons */}
-            <div className="relative flex items-center gap-2 lg:gap-3">
-                {/* Audio Controls Menu */}
+            <div className="relative flex shrink-0 items-center gap-1">
                 {isAudioRecording &&
                     (onPauseAudio || onResumeAudio || (audioBlobUrl && onDownloadAudio)) && (
                         <DropdownMenu open={isAudioMenuOpen} onOpenChange={setIsAudioMenuOpen}>
@@ -296,53 +254,35 @@ export const LiveSessionActionBar: React.FC<LiveSessionActionBarProps> = ({
                                 <Button
                                     variant="ghost"
                                     size="icon"
-                                    className="size-10 rounded-xl border border-sky-400/30 bg-sky-500/20 text-sky-300 shadow-lg backdrop-blur-sm transition-all duration-300 ease-out hover:scale-105 hover:bg-sky-500/30 hover:text-sky-200"
+                                    className={cn(STAGE_ICON_BUTTON, 'size-9')}
                                     title="Audio Options"
                                 >
-                                    <Settings2
-                                        size={18}
-                                        className="transition-transform duration-200 hover:rotate-90"
-                                    />
+                                    <Faders size={18} />
                                 </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent
-                                align="end"
-                                className="rounded-xl border-white/20 bg-black/50 text-white shadow-2xl backdrop-blur-xl"
-                            >
+                            <DropdownMenuContent align="end" className="z-[1002]">
                                 {isAudioRecording && !isAudioPaused && onPauseAudio && (
-                                    <DropdownMenuItem
-                                        onClick={onPauseAudio}
-                                        className="mx-1 cursor-pointer rounded-lg transition-all duration-200 hover:!bg-white/10 focus:!bg-white/10"
-                                    >
-                                        <PauseCircle size={16} className="mr-3 text-yellow-400" />
-                                        <span className="font-medium">Pause Recording</span>
+                                    <DropdownMenuItem onClick={onPauseAudio}>
+                                        <PauseCircle size={16} />
+                                        Pause Recording
                                     </DropdownMenuItem>
                                 )}
                                 {isAudioRecording && isAudioPaused && onResumeAudio && (
-                                    <DropdownMenuItem
-                                        onClick={onResumeAudio}
-                                        className="mx-1 cursor-pointer rounded-lg transition-all duration-200 hover:!bg-white/10 focus:!bg-white/10"
-                                    >
-                                        <PlayIcon size={16} className="mr-3 text-green-400" />
-                                        <span className="font-medium">Resume Recording</span>
+                                    <DropdownMenuItem onClick={onResumeAudio}>
+                                        <PlayIcon size={16} />
+                                        Resume Recording
                                     </DropdownMenuItem>
                                 )}
                                 {/* Show download if a download function is provided and recording is active/has been active */}
                                 {isAudioRecording && onDownloadAudio && (
                                     <>
-                                        <DropdownMenuItem
-                                            onClick={() => onDownloadAudio('webm')}
-                                            className="mx-1 cursor-pointer rounded-lg transition-all duration-200 hover:!bg-white/10 focus:!bg-white/10"
-                                        >
-                                            <Download size={16} className="mr-3 text-blue-400" />
-                                            <span className="font-medium">Download as WebM</span>
+                                        <DropdownMenuItem onClick={() => onDownloadAudio('webm')}>
+                                            <Download size={16} />
+                                            Download as WebM
                                         </DropdownMenuItem>
-                                        <DropdownMenuItem
-                                            onClick={() => onDownloadAudio('mp3')}
-                                            className="mx-1 cursor-pointer rounded-lg transition-all duration-200 hover:!bg-white/10 focus:!bg-white/10"
-                                        >
-                                            <Download size={16} className="mr-3 text-purple-400" />
-                                            <span className="font-medium">Download as MP3</span>
+                                        <DropdownMenuItem onClick={() => onDownloadAudio('mp3')}>
+                                            <Download size={16} />
+                                            Download as MP3
                                         </DropdownMenuItem>
                                     </>
                                 )}
@@ -350,210 +290,135 @@ export const LiveSessionActionBar: React.FC<LiveSessionActionBarProps> = ({
                                     <DropdownMenuItem
                                         onClick={onGenerateTranscript}
                                         disabled={isTranscribing}
-                                        className="mx-1 cursor-pointer rounded-lg transition-all duration-200 hover:!bg-white/10 focus:!bg-white/10 disabled:hover:!bg-transparent"
                                     >
-                                        {isTranscribing ? (
-                                            <Loader2
-                                                size={16}
-                                                className="mr-3 animate-spin text-teal-400"
-                                            />
-                                        ) : hasTranscript ? (
-                                            <FileText size={16} className="mr-3 text-green-400" />
-                                        ) : (
-                                            <MessageSquareText
-                                                size={16}
-                                                className="mr-3 text-teal-400"
-                                            />
-                                        )}
-                                        <span className="font-medium">
-                                            {isTranscribing
-                                                ? 'Transcribing...'
-                                                : hasTranscript
-                                                  ? 'View Transcript'
-                                                  : 'Generate Transcript'}
-                                        </span>
+                                        <TranscriptMark
+                                            size={16}
+                                            className={cn(isTranscribing && 'animate-spin')}
+                                        />
+                                        {transcriptLabel}
                                     </DropdownMenuItem>
                                 )}
                             </DropdownMenuContent>
                         </DropdownMenu>
                     )}
 
-                {/* Modern Action Buttons */}
                 <Button
                     variant="ghost"
-                    size="sm"
                     onClick={onToggleParticipantsView}
-                    className={`h-10 rounded-xl border border-white/20 bg-white/10 px-3 text-white shadow-lg backdrop-blur-sm transition-all duration-300 ease-out hover:scale-105 hover:bg-white/20 lg:px-4 ${
-                        isParticipantsPanelOpen
-                            ? 'border-blue-400/50 bg-blue-500/30 text-blue-200 shadow-blue-500/25'
-                            : 'hover:border-blue-400/30'
-                    }`}
+                    aria-pressed={isParticipantsPanelOpen}
+                    className={cn(STAGE_BUTTON, isParticipantsPanelOpen && STAGE_BUTTON_ON)}
                     title="Toggle Participants Panel"
                 >
-                    <Users
-                        size={16}
-                        className="mr-0 transition-transform duration-200 group-hover:scale-110 sm:mr-2"
-                    />
-                    <span className="hidden font-medium sm:inline">
-                        <span className="font-bold text-blue-300">({participantsCount})</span>
+                    <Users size={18} />
+                    <span className="hidden tabular-nums sm:inline">
+                        {participantsCount}
                         {leftParticipantsCount > 0 && (
-                            <span className="ml-1 text-xs text-white/50">
+                            <span className="ms-1 font-normal text-white/70 max-lg:hidden">
                                 · {leftParticipantsCount} left
                             </span>
                         )}
                     </span>
                 </Button>
 
-                {/* Recommendations Button */}
                 {onToggleRecommendations && (
                     <Button
                         variant="ghost"
-                        size="sm"
                         onClick={onToggleRecommendations}
-                        className={`h-10 rounded-xl border border-white/20 bg-white/10 px-3 text-white shadow-lg backdrop-blur-sm transition-all duration-300 ease-out hover:scale-105 hover:bg-white/20 lg:px-4 ${
-                            isRecommendationsPanelOpen
-                                ? 'border-orange-400/50 bg-orange-500/30 text-orange-200 shadow-orange-500/25'
-                                : 'hover:border-orange-400/30'
-                        }`}
+                        aria-pressed={isRecommendationsPanelOpen}
+                        className={cn(STAGE_BUTTON, isRecommendationsPanelOpen && STAGE_BUTTON_ON)}
                         title="Toggle AI Recommendations"
                     >
-                        <Lightbulb
-                            size={16}
-                            className="mr-0 transition-transform duration-200 group-hover:scale-110 sm:mr-2"
-                        />
-                        <span className="hidden font-medium sm:inline">
+                        <Lightbulb size={18} />
+                        <span className="hidden sm:inline">
                             {recommendationsCount !== undefined && recommendationsCount > 0 && (
-                                <span className="font-bold text-orange-300">
-                                    ({recommendationsCount})
-                                </span>
+                                <span className="tabular-nums">{recommendationsCount} </span>
                             )}
-                            <span className="ml-1 hidden lg:inline">AI Ideas</span>
+                            <span className="hidden xl:inline">AI Ideas</span>
                         </span>
                     </Button>
                 )}
 
                 <Button
                     variant="ghost"
-                    size="sm"
                     onClick={onToggleWhiteboard}
-                    className={`h-10 rounded-xl border border-white/20 bg-white/10 px-3 text-white shadow-lg backdrop-blur-sm transition-all duration-300 ease-out hover:scale-105 hover:bg-white/20 lg:px-4 ${
-                        isWhiteboardOpen
-                            ? 'border-purple-400/50 bg-purple-500/30 text-purple-200 shadow-purple-500/25'
-                            : 'hover:border-purple-400/30'
-                    }`}
+                    aria-pressed={isWhiteboardOpen}
+                    className={cn(STAGE_BUTTON, isWhiteboardOpen && STAGE_BUTTON_ON)}
                     title="Toggle Whiteboard"
                 >
-                    <Edit3
-                        size={16}
-                        className="mr-0 transition-transform duration-200 group-hover:rotate-12 sm:mr-2"
-                    />
-                    <span className="hidden font-medium sm:inline">Whiteboard</span>
+                    <PencilSimpleLine size={18} />
+                    <span className="hidden xl:inline">Whiteboard</span>
                 </Button>
 
                 {onGenerateTranscript && (
                     <Button
                         variant="ghost"
-                        size="sm"
                         onClick={onGenerateTranscript}
                         disabled={isTranscribing}
-                        className="h-10 rounded-xl border border-white/20 bg-white/10 px-3 text-white shadow-lg backdrop-blur-sm transition-all duration-300 ease-out hover:scale-105 hover:border-teal-400/30 hover:bg-white/20 hover:text-teal-200 disabled:scale-100 disabled:bg-white/5 disabled:text-white/30 lg:px-4"
-                        title={
-                            isTranscribing
-                                ? 'Transcribing...'
-                                : hasTranscript
-                                  ? 'View Transcript'
-                                  : 'Generate Transcript'
-                        }
+                        className={STAGE_BUTTON}
+                        title={transcriptLabel}
                     >
-                        {isTranscribing ? (
-                            <Loader2
-                                size={16}
-                                className="mr-0 animate-spin text-teal-400 sm:mr-2"
-                            />
-                        ) : hasTranscript ? (
-                            <FileText
-                                size={16}
-                                className="mr-0 text-green-400 transition-transform duration-200 group-hover:scale-110 sm:mr-2"
-                            />
-                        ) : (
-                            <MessageSquareText
-                                size={16}
-                                className="mr-0 text-teal-400 transition-transform duration-200 group-hover:scale-110 sm:mr-2"
-                            />
-                        )}
-                        <span className="hidden font-medium sm:inline">
-                            {isTranscribing
-                                ? 'Transcribing...'
-                                : hasTranscript
-                                  ? 'Transcript'
-                                  : 'Transcript'}
+                        <TranscriptMark
+                            size={18}
+                            className={cn(isTranscribing && 'animate-spin')}
+                        />
+                        <span className="hidden xl:inline">
+                            {isTranscribing ? 'Transcribing...' : 'Transcript'}
                         </span>
                     </Button>
                 )}
 
-                {/* Modern End Session Button */}
-                <div className="relative">
-                <Button
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => (isLiveSession ? setIsEndConfirmOpen((open) => !open) : onEndSession())}
-                    disabled={isEndingSession}
-                    className="h-10 min-w-[80px] rounded-xl border border-red-400/30 bg-gradient-to-r from-red-500 to-red-600 px-4 font-semibold text-white shadow-lg shadow-red-500/25 backdrop-blur-sm transition-all duration-300 ease-out hover:scale-105 hover:from-red-600 hover:to-red-700 disabled:scale-100 lg:min-w-[100px]"
-                    title="End Session"
-                >
-                    {isEndingSession ? (
-                        <Loader2 size={16} className="mr-0 animate-spin sm:mr-2" />
-                    ) : (
-                        <>
-                            <X
-                                size={16}
-                                className="mr-0 transition-transform duration-200 group-hover:rotate-90 sm:mr-2"
-                            />
-                            <span className="hidden sm:inline">
-                                {isLiveSession ? 'End Session' : 'Exit Preview'}
-                            </span>
-                        </>
-                    )}
-                </Button>
-                {isEndConfirmOpen && isLiveSession && (
-                    <div
-                        role="alertdialog"
-                        aria-label="End the live session"
-                        className="absolute right-0 top-12 z-50 w-72 space-y-3 rounded-xl border border-white/20 bg-slate-900/95 p-4 text-white shadow-2xl backdrop-blur-xl"
+                <div className="relative ms-2">
+                    <Button
+                        variant="destructive"
+                        onClick={() =>
+                            isLiveSession ? setIsEndConfirmOpen((open) => !open) : onEndSession()
+                        }
+                        disabled={isEndingSession}
+                        title="End Session"
                     >
-                        <p className="text-sm font-semibold">End the session for everyone?</p>
-                        <p className="text-xs text-white/70">
-                            Participants can no longer answer. You can email each participant who
-                            joined with an email address their results.
-                        </p>
-                        <div className="flex flex-col gap-2">
-                            <Button
-                                size="sm"
-                                variant="destructive"
-                                disabled={isEndingSession}
-                                onClick={() => endSession(false)}
-                            >
-                                End session
-                            </Button>
-                            <Button
-                                size="sm"
-                                variant="secondary"
-                                disabled={isEndingSession}
-                                onClick={() => endSession(true)}
-                            >
-                                End and email results
-                            </Button>
-                            <Button
-                                size="sm"
-                                variant="ghost"
-                                className="text-white/80 hover:bg-white/10 hover:text-white"
-                                onClick={() => setIsEndConfirmOpen(false)}
-                            >
-                                Keep presenting
-                            </Button>
+                        {isEndingSession ? (
+                            <CircleNotch size={16} className="animate-spin" />
+                        ) : (
+                            <>
+                                <X size={16} />
+                                <span className="hidden sm:inline">
+                                    {isLiveSession ? 'End Session' : 'Exit Preview'}
+                                </span>
+                            </>
+                        )}
+                    </Button>
+                    {isEndConfirmOpen && isLiveSession && (
+                        <div
+                            role="alertdialog"
+                            aria-label="End the live session"
+                            className="absolute end-0 top-12 z-50 w-72 space-y-3 rounded-xl border border-neutral-200 bg-white p-4 text-neutral-900 shadow-lg"
+                        >
+                            <p className="text-body font-semibold">End the session for everyone?</p>
+                            <p className="text-caption text-neutral-600">
+                                Participants can no longer answer. You can email each participant who
+                                joined with an email address their results.
+                            </p>
+                            <div className="flex flex-col gap-2">
+                                <Button
+                                    variant="destructive"
+                                    disabled={isEndingSession}
+                                    onClick={() => endSession(false)}
+                                >
+                                    End session
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    disabled={isEndingSession}
+                                    onClick={() => endSession(true)}
+                                >
+                                    End and email results
+                                </Button>
+                                <Button variant="ghost" onClick={() => setIsEndConfirmOpen(false)}>
+                                    Keep presenting
+                                </Button>
+                            </div>
                         </div>
-                    </div>
-                )}
+                    )}
                 </div>
             </div>
         </div>

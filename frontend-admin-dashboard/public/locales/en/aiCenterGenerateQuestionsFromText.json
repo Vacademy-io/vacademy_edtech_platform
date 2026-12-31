@@ -1,6 +1,6 @@
 {
     "header": {
-        "title": "Questions from a Topic",
+        "title": "Questions from a topic",
         "subtitle": "Tell us the topic and what students should learn. We'll draft a set of questions you can edit before sending."
     },
     "sections": {
@@ -63,7 +63,6 @@
     "actions": {
         "draftQuestions": "Draft my questions"
     },
-    "taskListHeading": "Vsmart Topics",
     "recentDrafts": {
         "title": "Your recent drafts",
         "fallbackLabel": "Topic-based draft",

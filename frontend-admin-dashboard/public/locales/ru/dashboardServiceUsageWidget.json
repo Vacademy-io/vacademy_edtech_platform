@@ -18,7 +18,8 @@
         "users_one": "{{count}} пользователь",
         "users_few": "{{count}} пользователя",
         "users_many": "{{count}} пользователей",
-        "users_other": "{{count}} пользователя"
+        "users_other": "{{count}} пользователя",
+        "responseTime": "отвечает за {{value}} мс"
     },
     "footer": {
         "avgResponseTime": "Среднее время ответа:",

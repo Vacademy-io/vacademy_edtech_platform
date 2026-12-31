@@ -5,11 +5,11 @@
         "description": "Configure school-wide settings for enquiry management and operations"
     },
     "actions": {
-        "save": "Save Changes",
+        "save": "Save changes",
         "saving": "Saving..."
     },
     "toasts": {
-        "updateSuccess": "School settings updated successfully",
+        "updateSuccess": "School settings updated",
         "updateFailed": "Failed to update settings"
     }
 }

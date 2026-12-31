@@ -5,7 +5,8 @@
     },
     "status": {
         "enabled": "مُفعّل",
-        "disabled": "غير مُفعّل"
+        "disabled": "غير مُفعّل",
+        "label": "تفريغ المكالمات وتحليلها"
     },
     "callAnalysis": {
         "title": "تحليل المكالمات",

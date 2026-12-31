@@ -117,7 +117,7 @@ export function AssetRequestDecision({ decision, isSubmitting, onSubmit }: Asset
     };
 
     return (
-        <div className="rounded-xl border bg-white shadow-sm dark:bg-card">
+        <div className="rounded-xl border bg-white dark:bg-card">
             <input
                 ref={fileInputRef}
                 type="file"
@@ -126,9 +126,6 @@ export function AssetRequestDecision({ decision, isSubmitting, onSubmit }: Asset
                 onChange={(e) => onFilePicked(e.target.files?.[0] ?? null)}
             />
             <div className="flex items-center gap-2 border-b px-4 py-3 text-sm font-semibold text-foreground">
-                <span className="flex size-7 items-center justify-center rounded-md bg-violet-100 dark:bg-violet-900/30">
-                    <UploadSimple className="size-4 text-violet-600" />
-                </span>
                 {t('header.title')}
             </div>
 
@@ -140,9 +137,7 @@ export function AssetRequestDecision({ decision, isSubmitting, onSubmit }: Asset
                     return (
                         <div key={r.index} className={cn('space-y-2 px-4 py-3', resp.skipped && 'opacity-50')}>
                             <div className="flex items-start gap-2.5">
-                                <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-muted">
-                                    <Icon className="size-3.5 text-muted-foreground" />
-                                </span>
+                                <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
                                 <div className="min-w-0 flex-1">
                                     <p className="text-sm text-foreground">
                                         {r.ask}
@@ -251,7 +246,7 @@ export function AssetRequestDecision({ decision, isSubmitting, onSubmit }: Asset
                     size="sm"
                     disabled={isSubmitting || uploadingIdx !== null}
                     onClick={submit}
-                    className="gap-1.5 bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-700 hover:to-indigo-700"
+                    className="gap-1.5 bg-primary-500 hover:bg-primary-solid-hover text-primary-foreground"
                 >
                     <Check className="size-4" />
                     {t('actions.continue')}

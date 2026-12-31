@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatters';
 /**
  * The Enrollment Date / Next Due Date columns on the payment list.
  *
@@ -20,12 +21,10 @@ export const parsePlanDate = (value: string | null | undefined): Date | null => 
     return new Date(instant.getFullYear(), instant.getMonth(), instant.getDate());
 };
 
-/** "Sep 28, 2026" — the same style as the Date & Time column. */
+/** "28 Sept 2026" — the same style as the Date & Time column. */
 export const formatPlanDate = (value: string | null | undefined): string | null => {
     const date = parsePlanDate(value);
-    return date
-        ? date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
-        : null;
+    return date ? formatDate(date) : null;
 };
 
 export type DueState = 'overdue' | 'today' | 'upcoming';

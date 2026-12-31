@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { ArrowCounterClockwise, CheckCircle, Clock, Robot } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, CheckCircle, Clock } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { Chip, KeyValue, SubHeading } from './engine-ui';
 import { useCrmTaskAction } from '../-hooks/actions';
@@ -31,7 +32,7 @@ export function CrmTaskSection({ task, disabled }: { task: EngagementAction; dis
         <div className="flex flex-col gap-3">
             <div>
                 <SubHeading>{task.status === 'DONE' ? t('inbox.whatHappened') : t('inbox.whatWillHappen')}</SubHeading>
-                <p className="whitespace-pre-wrap rounded-lg border border-neutral-100 bg-neutral-50 p-3 text-neutral-800">
+                <p className="whitespace-pre-wrap rounded-lg bg-neutral-50 p-3 text-neutral-800">
                     <span className="text-body">{task.sentBody || task.draftBody || t('inbox.noDescription')}</span>
                 </p>
                 {FIELD_KEYS.some((k) => fields[k]) && (
@@ -47,7 +48,7 @@ export function CrmTaskSection({ task, disabled }: { task: EngagementAction; dis
 
             <div className="flex flex-wrap items-center gap-1.5">
                 {task.outcome === 'AUTO' && (
-                    <Chip icon={Robot} label={t('inbox.doneAuto')} className="bg-info-50 text-info-700" />
+                    <Chip icon={AiMark} label={t('inbox.doneAuto')} />
                 )}
                 {task.outcome === 'ACCEPTED' && task.status === 'DONE' && (
                     <Chip
@@ -74,12 +75,12 @@ export function CrmTaskSection({ task, disabled }: { task: EngagementAction; dis
                 <div className="flex flex-wrap items-center gap-2">
                     {canApprove && (
                         <MyButton buttonType="primary" scale="small" disable={busy} onClick={() => run('approve')}>
-                            <CheckCircle className="me-1 size-3.5" /> {t('inbox.approve')}
+                            <CheckCircle className="size-3.5" /> {t('inbox.approve')}
                         </MyButton>
                     )}
                     {(canUndo || waiting) && (
                         <MyButton buttonType="secondary" scale="small" disable={busy} onClick={() => run('undo')}>
-                            <ArrowCounterClockwise className="me-1 size-3.5" />{' '}
+                            <ArrowCounterClockwise className="size-3.5" />{' '}
                             {waiting ? t('inbox.cancelCall') : t('inbox.undo')}
                         </MyButton>
                     )}

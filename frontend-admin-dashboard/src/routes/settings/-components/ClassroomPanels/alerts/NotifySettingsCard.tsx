@@ -8,7 +8,6 @@ import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
 import SelectField from '@/components/design-system/select-field';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
@@ -20,6 +19,7 @@ import {
     useNotifySettingQuery,
     type ClassroomNotifySetting,
 } from './api';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 
@@ -49,30 +49,22 @@ export function NotifySettingsCard({ instituteId }: { instituteId: string }) {
     const setting = useNotifySettingQuery(instituteId);
 
     return (
-        <Card>
-            <CardHeader className="flex flex-col gap-1.5 space-y-0">
-                <CardTitle>
-                    <h2 className="text-h3 font-medium">{t('alerts.notify.title')}</h2>
-                </CardTitle>
-                <CardDescription>{t('alerts.notify.description')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-                {setting.isPending && (
-                    <div aria-busy="true" className="flex flex-col gap-3">
-                        <Skeleton className="h-6 w-56" />
-                        <Skeleton className="h-10 w-44" />
-                    </div>
-                )}
-                {setting.isError && (
-                    <TableError
-                        message={t('alerts.notify.loadError')}
-                        error={setting.error}
-                        onRetry={() => void setting.refetch()}
-                    />
-                )}
-                {setting.data && <NotifyForm instituteId={instituteId} stored={setting.data} />}
-            </CardContent>
-        </Card>
+        <SectionCard title={t('alerts.notify.title')} description={t('alerts.notify.description')}>
+            {setting.isPending && (
+                <div aria-busy="true" className="flex flex-col gap-3">
+                    <Skeleton className="h-6 w-56" />
+                    <Skeleton className="h-10 w-44" />
+                </div>
+            )}
+            {setting.isError && (
+                <TableError
+                    message={t('alerts.notify.loadError')}
+                    error={setting.error}
+                    onRetry={() => void setting.refetch()}
+                />
+            )}
+            {setting.data && <NotifyForm instituteId={instituteId} stored={setting.data} />}
+        </SectionCard>
     );
 }
 
@@ -131,7 +123,6 @@ function NotifyForm({
                 <div className="flex flex-col gap-1">
                     <SelectField
                         label={t('alerts.notify.hour')}
-                        labelStyle="text-body font-medium text-neutral-700"
                         name="hour"
                         control={form.control}
                         disabled={!form.watch('alerts_email')}

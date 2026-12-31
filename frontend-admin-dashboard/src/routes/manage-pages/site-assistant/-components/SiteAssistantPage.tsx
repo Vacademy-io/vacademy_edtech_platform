@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { GearSix, Globe, Sparkle } from '@phosphor-icons/react';
+import { GearSix } from '@phosphor-icons/react';
 import { StatusChip } from '@/components/design-system/status-chips';
 import {
     Select,
@@ -25,6 +25,7 @@ import { PreviewTab } from './PreviewTab';
 import { StatusTab } from './StatusTab';
 import { EmptyState, ErrorState } from './TabStates';
 import { UnansweredTab } from './UnansweredTab';
+import { PageHeader } from '@/components/design-system/page-header';
 
 /** globalSettings.siteAssistant of a site's live (published) JSON; {} when unreadable. */
 export const publishedSiteAssistant = (site: CatalogueTag | undefined): SiteAssistantSettings => {
@@ -85,7 +86,7 @@ export const SiteAssistantPage = () => {
 
     if (sitesQuery.isLoading) {
         return (
-            <div className="flex flex-col gap-4 p-4">
+            <div className="flex flex-col gap-4">
                 <Skeleton className="h-8 w-60" />
                 <Skeleton className="h-9 w-full" />
                 <Skeleton className="h-40 w-full" />
@@ -102,7 +103,7 @@ export const SiteAssistantPage = () => {
     }
     if (!site) {
         return (
-            <EmptyState icon={<Globe className="size-8 text-neutral-400" />} title="No site yet">
+            <EmptyState title="No site yet">
                 The assistant lives on a website made in Manage Pages.{' '}
                 <Link to="/manage-pages" className="font-medium text-primary-500 hover:underline">
                     Create your first site
@@ -117,51 +118,45 @@ export const SiteAssistantPage = () => {
 
     return (
         <div className="flex flex-col gap-6">
-            <header className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                <div className="flex min-w-0 flex-col gap-1">
-                    <h1 className="flex items-center gap-2 text-h3 font-semibold text-neutral-800">
-                        <Sparkle className="size-6 text-primary-500" weight="fill" />
-                        Site Assistant
-                    </h1>
-                    <p className="max-w-2xl text-body text-neutral-600">
-                        The AI helper on your website. It answers visitors from your pages, courses,
-                        FAQs and notices, and passes interested visitors to your team.
-                    </p>
-                </div>
-                <div className="flex flex-col gap-2 md:items-end">
-                    <Select
-                        value={site.tagName}
-                        onValueChange={(tagName) => setSearch({ site: tagName })}
-                    >
-                        <SelectTrigger className="w-full md:w-64" aria-label="Site">
-                            <SelectValue placeholder="Pick a site" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {sites.map((s) => (
-                                <SelectItem key={s.tagName} value={s.tagName}>
-                                    {s.tagName}
-                                    {s.status !== 'ACTIVE' ? ' (draft)' : ''}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <div className="flex flex-wrap items-center gap-3">
-                        <StatusChip
-                            text={on ? 'On for visitors' : 'Off for visitors'}
-                            status={on ? 'SUCCESS' : 'INFO'}
-                            textSize="text-caption"
-                        />
-                        <Link
-                            to="/manage-pages/editor/$tagName"
-                            params={{ tagName: site.tagName }}
-                            className="inline-flex items-center gap-1 text-caption font-medium text-primary-500 hover:underline"
+            <PageHeader
+                title="Site Assistant"
+                description="The AI helper on your website. It answers visitors from your pages, courses, FAQs and notices, and passes interested visitors to your team."
+                actions={
+                    <>
+                        <Select
+                            value={site.tagName}
+                            onValueChange={(tagName) => setSearch({ site: tagName })}
                         >
-                            <GearSix className="size-3.5" />
-                            Settings (in Global Settings)
-                        </Link>
-                    </div>
-                </div>
-            </header>
+                            <SelectTrigger className="w-full md:w-64" aria-label="Site">
+                                <SelectValue placeholder="Pick a site" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {sites.map((s) => (
+                                    <SelectItem key={s.tagName} value={s.tagName}>
+                                        {s.tagName}
+                                        {s.status !== 'ACTIVE' ? ' (draft)' : ''}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <div className="flex flex-wrap items-center gap-3">
+                            <StatusChip
+                                text={on ? 'On for visitors' : 'Off for visitors'}
+                                status={on ? 'SUCCESS' : 'INFO'}
+                                textSize="text-caption"
+                            />
+                            <Link
+                                to="/manage-pages/editor/$tagName"
+                                params={{ tagName: site.tagName }}
+                                className="inline-flex items-center gap-1 text-caption font-medium text-primary-500 hover:underline"
+                            >
+                                <GearSix className="size-3.5" />
+                                Settings (in Global Settings)
+                            </Link>
+                        </div>
+                    </>
+                }
+            />
 
             <Tabs value={tab} onValueChange={(v) => setSearch({ tab: v as SiteAssistantTab })}>
                 <div className="overflow-x-auto">

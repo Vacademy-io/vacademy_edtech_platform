@@ -34,9 +34,7 @@ export function SettingsCardGrid() {
                         )}
                     >
                         <div className="flex items-start justify-between gap-3">
-                            <span className="flex size-10 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                                <Icon size={20} />
-                            </span>
+                            <Icon className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                             {state === 'comingSoon' && (
                                 <StatusChip
                                     text={t('comingSoon.badge')}

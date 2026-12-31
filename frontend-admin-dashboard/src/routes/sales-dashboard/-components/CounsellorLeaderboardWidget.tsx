@@ -15,7 +15,7 @@ export function CounsellorLeaderboardWidget({ instituteId, teamId }: Props) {
     return (
         <section className="rounded-lg border border-neutral-200 bg-white p-4">
             <div className="mb-3">
-                <h3 className="text-h4 font-medium text-neutral-900">Top counsellors</h3>
+                <h3 className="text-title text-neutral-900">Top counsellors</h3>
                 <p className="text-caption text-neutral-500">Ranked by rating</p>
             </div>
             {isLoading ? (
@@ -37,7 +37,7 @@ export function CounsellorLeaderboardWidget({ instituteId, teamId }: Props) {
                                 }
                                 className="group flex w-full cursor-pointer items-center gap-3 rounded-md border border-neutral-100 px-2 py-1.5 text-left hover:bg-neutral-50"
                             >
-                                <span className="w-6 text-center text-h4 font-medium text-neutral-500">
+                                <span className="w-6 text-center text-body font-medium tabular-nums text-neutral-500">
                                     {c.rank}
                                 </span>
                                 <div className="min-w-0 flex-1 truncate text-body text-neutral-900">

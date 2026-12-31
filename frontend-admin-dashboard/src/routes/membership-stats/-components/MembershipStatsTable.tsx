@@ -6,10 +6,11 @@ import { MyPagination } from '@/components/design-system/pagination';
 import { Badge } from '@/components/ui/badge';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { format } from 'date-fns';
-import { User, Users } from '@phosphor-icons/react';
+import { Users } from '@phosphor-icons/react';
 import type { AllStudentStatsResponse, StudentStatsDTO } from '@/types/membership-stats';
 import { getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { Initials } from '@/components/design-system/initials';
 
 interface MembershipStatsTableProps {
     data: AllStudentStatsResponse | undefined;
@@ -50,9 +51,7 @@ export function MembershipStatsTable({
                 accessorFn: (row) => row.user_dto.full_name,
                 cell: ({ row }) => (
                     <div className="flex items-center gap-3">
-                        <div className="flex size-10 items-center justify-center rounded-full bg-primary-100 text-primary-700">
-                            <User size={20} weight="bold" />
-                        </div>
+                        <Initials name={row.original.user_dto.full_name} />
                         <div>
                             <p className="font-medium text-gray-900">
                                 {row.original.user_dto.full_name}
@@ -75,7 +74,6 @@ export function MembershipStatsTable({
                 cell: ({ row }) => (
                     <Badge
                         variant={row.original.user_type === 'NEW_USER' ? 'default' : 'secondary'}
-                        className="uppercase"
                     >
                         {row.original.user_type === 'NEW_USER' ? t('newUser') : t('retainer')}
                     </Badge>
@@ -92,14 +90,14 @@ export function MembershipStatsTable({
                             row.original.package_session_ids.map((id) => (
                                 <span
                                     key={id}
-                                    className="inline-flex max-w-52 truncate rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-700"
+                                    className="inline-flex max-w-52 truncate rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                     title={packageSessions[id] || id}
                                 >
                                     {packageSessions[id] || 'Unknown Session'}
                                 </span>
                             ))
                         ) : (
-                            <span className="text-gray-400 italic">{t('noPackages')}</span>
+                            <span className="text-neutral-500 italic">{t('noPackages')}</span>
                         )}
                     </div>
                 ),
@@ -180,7 +178,7 @@ export function MembershipStatsTable({
 
     return (
         <div className="space-y-4">
-            <div className="rounded-lg border border-gray-200 bg-white shadow-sm">
+            <div>
                 <MyTable
                     data={tableData}
                     columns={columns}

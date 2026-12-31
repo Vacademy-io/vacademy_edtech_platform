@@ -21,7 +21,8 @@
         },
         "sessionsAhead": {
             "label": "Próximas sesiones",
-            "hint": "Próximos 7 días"
+            "hint": "Próximos 7 días",
+            "today": "{{today}} hoy"
         },
         "averageRating": {
             "label": "Valoración media",
@@ -36,6 +37,11 @@
         "requests": {
             "label": "Solicitudes en espera",
             "detail": "Esperando tu decisión"
+        },
+        "held": {
+            "label": "Sesiones realizadas",
+            "attendance": "{{rate}}% de asistencia",
+            "allTime": "Desde el inicio"
         }
     },
     "outcomes": {
@@ -136,5 +142,10 @@
         "detail_one": "{{count}} valoración · {{students}} {{learners}}",
         "detail_many": "{{count}} valoraciones · {{students}} {{learners}}",
         "detail_other": "{{count}} valoraciones · {{students}} {{learners}}"
+    },
+    "none": {
+        "title": "Aún no hay mentores",
+        "text": "Añada un mentor y asígnele algunos {{learners}}. Sus sesiones, valoraciones y solicitudes aparecerán aquí.",
+        "action": "Ir a Mentores"
     }
 }

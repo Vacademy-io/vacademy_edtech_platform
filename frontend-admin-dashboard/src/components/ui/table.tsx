@@ -2,16 +2,37 @@ import * as React from 'react';
 
 import { cn } from '@/lib/utils';
 
-const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
-    ({ className, ...props }, ref) => (
-        <div className="relative z-0 w-full overflow-auto">
+interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
+    /** Smaller text and rows, for dialogs and side panels. */
+    compact?: boolean;
+    /** Inside a card: the first column lines up with the card's title. */
+    flush?: boolean;
+    /** No scroll box of its own: the parent scrolls, so a sticky heading row stays in view. */
+    bare?: boolean;
+}
+
+const Table = React.forwardRef<HTMLTableElement, TableProps>(
+    ({ className, compact, flush, bare, ...props }, ref) => {
+        const table = (
             <table
                 ref={ref}
-                className={cn('w-full caption-bottom text-sm', className)}
+                className={cn(
+                    'w-full caption-bottom text-sm',
+                    compact &&
+                        'text-caption [&_td]:px-2 [&_td]:py-1.5 [&_th]:h-8 [&_th]:px-2 [&_th]:py-1',
+                    compact && flush && '[&_tr>*:first-child]:ps-3 [&_tr>*:last-child]:pe-3',
+                    className
+                )}
                 {...props}
             />
-        </div>
-    )
+        );
+        if (bare) return table;
+        return (
+            <div className={cn('relative z-0 overflow-auto', flush ? '-mx-3' : 'w-full')}>
+                {table}
+            </div>
+        );
+    }
 );
 Table.displayName = 'Table';
 
@@ -19,7 +40,11 @@ const TableHeader = React.forwardRef<
     HTMLTableSectionElement,
     React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className, ...props }, ref) => (
-    <thead ref={ref} className={cn('[&_tr]:border-b', className)} {...props} />
+    <thead
+        ref={ref}
+        className={cn('[&_tr:hover]:bg-transparent [&_tr]:border-b', className)}
+        {...props}
+    />
 ));
 TableHeader.displayName = 'TableHeader';
 
@@ -37,7 +62,7 @@ const TableFooter = React.forwardRef<
 >(({ className, ...props }, ref) => (
     <tfoot
         ref={ref}
-        className={cn('border-t bg-muted/50 font-medium [&>tr]:last:border-b-0', className)}
+        className={cn('border-t bg-neutral-50 font-semibold [&>tr]:last:border-b-0', className)}
         {...props}
     />
 ));
@@ -48,7 +73,7 @@ const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttributes<HTML
         <tr
             ref={ref}
             className={cn(
-                'border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted',
+                'group/row border-b transition-colors hover:bg-neutral-50 data-[state=selected]:bg-primary-50',
                 className
             )}
             {...props}
@@ -64,7 +89,7 @@ const TableHead = React.forwardRef<
     <th
         ref={ref}
         className={cn(
-            'h-10 px-2 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
+            'h-10 px-3 text-start align-middle text-caption font-medium text-neutral-600 [&:has([role=checkbox])]:pe-0 [&>[role=checkbox]]:translate-y-[2px]',
             className
         )}
         {...props}
@@ -79,7 +104,7 @@ const TableCell = React.forwardRef<
     <td
         ref={ref}
         className={cn(
-            'p-2 align-middle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
+            'px-3 py-2.5 align-middle tabular-nums text-neutral-800 [&:has([role=checkbox])]:pe-0 [&>[role=checkbox]]:translate-y-[2px]',
             className
         )}
         {...props}

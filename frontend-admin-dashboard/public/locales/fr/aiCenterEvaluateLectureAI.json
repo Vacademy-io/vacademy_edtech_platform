@@ -1,6 +1,6 @@
 {
     "header": {
-        "title": "Coach de cours",
+        "title": "Évaluer mon enseignement",
         "subtitle": "Déposez l'enregistrement d'un cours que vous avez donné. Nous vous fournirons une évaluation claire et constructive."
     },
     "dropzone": {
@@ -38,6 +38,5 @@
         "title": "Vos évaluations récentes",
         "fallbackLabel": "Évaluation de cours",
         "emptyHint": "Vos évaluations de cours apparaîtront ici. Déposez un enregistrement ci-dessus pour en obtenir une."
-    },
-    "productName": "Vsmart Feedback"
+    }
 }

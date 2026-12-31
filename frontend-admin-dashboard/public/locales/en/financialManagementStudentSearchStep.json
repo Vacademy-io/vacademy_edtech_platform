@@ -21,5 +21,6 @@
     "redesign": {
         "findTitle": "Find the {{learner}}",
         "findHint": "click a {{learner}} to see their installments"
-    }
+    },
+    "pickHint": "Pick a {{learner}} to see their installments."
 }

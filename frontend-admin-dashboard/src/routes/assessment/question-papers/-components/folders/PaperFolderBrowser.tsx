@@ -28,6 +28,7 @@ import { cn } from '@/lib/utils';
 import { FolderThumb } from '@/components/common/assessment-folders/FolderThumb';
 import type { QuestionPaperFolder } from '@/services/question-paper-folders';
 import { DRAG_TYPE_PAPER, DRAG_TYPE_PAPER_FOLDER } from './paper-folder-context';
+import { Segmented } from '@/components/design-system/segmented';
 
 export type PaperFolderViewMode = 'folders' | 'list';
 
@@ -56,30 +57,22 @@ export const PaperFolderViewSwitch = ({
         { mode: 'list', label: t('view.list'), icon: <ListBullets size={14} /> },
     ];
     return (
-        <div
-            role="radiogroup"
-            aria-label={t('view.label')}
-            className="inline-flex shrink-0 rounded-lg border border-neutral-200 bg-neutral-50 p-0.5"
-        >
-            {options.map((option) => (
-                <button
-                    key={option.mode}
-                    type="button"
-                    role="radio"
-                    aria-checked={value === option.mode}
-                    onClick={() => onChange(option.mode)}
-                    className={cn(
-                        'flex items-center gap-1.5 rounded-md px-3 py-1 text-sm transition-colors',
-                        value === option.mode
-                            ? 'bg-white font-medium text-primary-500 shadow-sm'
-                            : 'text-neutral-600 hover:text-neutral-800'
-                    )}
-                >
-                    {option.icon}
-                    {option.label}
-                </button>
-            ))}
-        </div>
+        <Segmented
+            asRadio
+            label={t('view.label')}
+            className="shrink-0"
+            value={value}
+            onChange={onChange}
+            options={options.map((option) => ({
+                value: option.mode,
+                label: (
+                    <>
+                        {option.icon}
+                        {option.label}
+                    </>
+                ),
+            }))}
+        />
     );
 };
 
@@ -115,7 +108,7 @@ export const PaperFolderGrid = ({
     return (
         <section aria-label={t('grid.title')}>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-base font-semibold text-neutral-800">{t('grid.title')}</h2>
+                <h2 className="text-title text-neutral-900">{t('grid.title')}</h2>
                 <PaperFolderViewSwitch value={view} onChange={onViewChange} />
             </div>
             {failed ? (
@@ -160,7 +153,7 @@ export const PaperFolderGrid = ({
                         <button
                             type="button"
                             onClick={onCreate}
-                            className="flex min-h-16 items-center justify-center gap-2 rounded-xl border border-dashed border-neutral-300 p-3 text-sm text-neutral-600 transition-colors hover:border-primary-400 hover:text-primary-500"
+                            className="flex min-h-16 items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-300 p-3 text-sm text-neutral-600 transition-colors hover:border-primary-400 hover:text-primary-500"
                         >
                             <Plus size={16} />
                             {t('grid.newFolder')}
@@ -175,9 +168,7 @@ export const PaperFolderGrid = ({
             )}
             {showUnfiledHeading ? (
                 <div className="mt-6 flex flex-wrap items-baseline gap-x-2">
-                    <h2 className="text-base font-semibold text-neutral-800">
-                        {t('grid.unfiledTitle')}
-                    </h2>
+                    <h2 className="text-title text-neutral-900">{t('grid.unfiledTitle')}</h2>
                     <p className="text-caption text-neutral-500">{t('grid.unfiledHint')}</p>
                 </div>
             ) : null}
@@ -332,9 +323,7 @@ export const PaperFolderBreadcrumb = ({
             </MyButton>
             <div className="flex min-w-0 flex-1 items-center gap-3">
                 {unfiled ? (
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-500">
-                        <FolderMinus size={20} />
-                    </span>
+                    <FolderMinus className="size-5 shrink-0 text-neutral-500" />
                 ) : (
                     <FolderThumb
                         imageUrl={folder?.image_url}
@@ -343,7 +332,7 @@ export const PaperFolderBreadcrumb = ({
                     />
                 )}
                 <div className="min-w-0">
-                    <h2 className="truncate text-base font-semibold text-neutral-900">
+                    <h2 className="truncate text-title text-neutral-900">
                         {unfiled ? t('grid.unfiledTitle') : folder?.name}
                     </h2>
                     {folder ? (

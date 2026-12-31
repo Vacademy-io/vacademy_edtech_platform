@@ -67,11 +67,23 @@
             "past": "Passées",
             "draft": "Brouillon"
         },
-        "emptyTitle": "Aucune session {{tab}}",
-        "emptyDraftBody": "Aucune session brouillon trouvée. Créez une nouvelle session pour commencer.",
         "emptyDefaultBody": "Planifiez votre premier cours en direct pour interagir avec les apprenants en temps réel.",
         "emptyPage": "Aucune session {{tab}} sur cette page.",
-        "showingRange": "Affichage de {{from}} à {{to}} sur {{total}} {{term}}"
+        "showingRange": "Affichage de {{from}} à {{to}} sur {{total}} {{term}}",
+        "empty": {
+            "live": "Rien n'est en direct pour le moment",
+            "upcoming": "Rien n'est prévu pour la suite",
+            "past": "Rien n'a encore eu lieu",
+            "draft": "Aucun brouillon",
+            "filtered": "Rien ne correspond à ces filtres",
+            "clear": "Effacer les filtres",
+            "see": {
+                "live": "Voir les sessions en direct ({{total, number}})",
+                "upcoming": "Voir les sessions à venir ({{total, number}})",
+                "past": "Voir les sessions passées ({{total, number}})",
+                "draft": "Voir les brouillons ({{total, number}})"
+            }
+        }
     },
     "settingsButtonLabel": "Paramètres des sessions en direct",
     "scheduleButton": "Planifier"

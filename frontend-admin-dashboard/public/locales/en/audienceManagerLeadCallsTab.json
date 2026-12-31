@@ -39,7 +39,7 @@
     },
     "empty": {
         "noCalls": "No calls to leads in this range.",
-        "allCalled": "Every new lead in this range has been called at least once. 🎉"
+        "allCalled": "Every new lead in this range has been called at least once."
     },
     "pager": {
         "summary_one": "{{formattedCount}} lead · page {{page}} of {{pageCount}}",

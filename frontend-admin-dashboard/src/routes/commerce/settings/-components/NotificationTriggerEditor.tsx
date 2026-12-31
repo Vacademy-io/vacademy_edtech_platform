@@ -152,7 +152,7 @@ export function NotificationTriggerEditor({
                     {NOTIFICATION_LOCALES.map((l) => (
                         <TabsContent key={l} value={l} className="mt-4 flex flex-col gap-5">
                             <section className="flex flex-col gap-3">
-                                <h3 className="text-subtitle font-medium text-foreground">{t('notifications.whatsapp')}</h3>
+                                <h3 className="text-title text-neutral-900">{t('notifications.whatsapp')}</h3>
                                 <WhatsAppSenderLine
                                     value={draft.whatsapp_sender}
                                     onChange={
@@ -207,7 +207,7 @@ export function NotificationTriggerEditor({
 
                             <section className="flex flex-col gap-3">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <h3 className="text-subtitle font-medium text-foreground">{t('notifications.email')}</h3>
+                                    <h3 className="text-title text-neutral-900">{t('notifications.email')}</h3>
                                     {isDefault(l) ? (
                                         <span className="text-caption text-muted-foreground">
                                             {t('notifications.editor.usingDefault')}

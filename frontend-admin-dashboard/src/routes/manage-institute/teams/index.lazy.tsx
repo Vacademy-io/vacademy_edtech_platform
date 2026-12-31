@@ -10,15 +10,12 @@ import {
     Clock,
     Copy,
     CursorClick,
-    MagnifyingGlass,
-    PaperPlaneTilt,
     Prohibit,
     UserPlus,
     UploadSimple,
     DownloadSimple,
     CircleNotch,
     Users,
-    WarningCircle,
     X,
     type Icon,
 } from '@phosphor-icons/react';
@@ -34,7 +31,6 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { MyPagination } from '@/components/design-system/pagination';
 import { FilterChips } from '@/components/design-system/chips';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
 import { cn } from '@/lib/utils';
 import {
     getAllRoles,
@@ -93,6 +89,9 @@ import {
 } from './-services/team-member-services';
 import { buildTeamExportCsv, teamExportFileName, triggerCsvDownload } from './-utils/team-csv';
 import { TeamImportDialog } from './-components/TeamImportDialog';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { PageHeader } from '@/components/design-system/page-header';
+import { SearchField } from '@/components/design-system/search-field';
 
 type TabKey = 'members' | 'invites' | 'orgChart';
 
@@ -635,7 +634,7 @@ function RouteComponent() {
                             className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-md border border-dashed border-neutral-300 bg-white px-2 text-caption text-neutral-600"
                         >
                             {so.name}
-                            <span className="text-neutral-400">{t('subOrgColumn.viaRole')}</span>
+                            <span className="text-neutral-500">{t('subOrgColumn.viaRole')}</span>
                         </span>
                     ) : (
                         <span
@@ -823,7 +822,7 @@ function RouteComponent() {
                     className={`text-caption ${cn(
                         'rounded-full px-2 font-semibold',
                         tab === key
-                            ? 'bg-primary-100 text-primary-600'
+                            ? 'bg-primary-50 text-primary-700'
                             : 'bg-neutral-100 text-neutral-600'
                     )}`}
                 >
@@ -836,7 +835,6 @@ function RouteComponent() {
     const emptyState = (() => {
         if (filtersActive) {
             return {
-                icon: MagnifyingGlass,
                 title: t('emptyState.filteredTitle'),
                 body: t('emptyState.filteredBody'),
                 action: (
@@ -848,7 +846,6 @@ function RouteComponent() {
             };
         }
         return {
-            icon: tab === 'invites' ? PaperPlaneTilt : Users,
             title:
                 tab === 'invites' ? t('emptyState.invitesTitle') : t('emptyState.noMembersTitle'),
             body: tab === 'invites' ? t('emptyState.invitesBody') : t('emptyState.noMembersBody'),
@@ -860,7 +857,6 @@ function RouteComponent() {
             ),
         };
     })();
-    const EmptyIcon = emptyState.icon;
 
     const listLoading =
         (listQuery.isLoading && !data) || (rolesQuery.isLoading && tab !== 'orgChart');
@@ -869,12 +865,7 @@ function RouteComponent() {
     return (
         <LayoutContainer>
             <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                <div className="min-w-0">
-                    <h2 className="text-h2 font-semibold text-neutral-900">{t('header.title')}</h2>
-                    <p className="mt-1 max-w-3xl text-body text-neutral-500">
-                        {t('header.subtitle')}
-                    </p>
-                </div>
+                <PageHeader title={t('header.title')} description={t('header.subtitle')} />
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
                     <MyButton
                         buttonType="secondary"
@@ -918,9 +909,9 @@ function RouteComponent() {
                             type="button"
                             onClick={() => openStat(card.key)}
                             className={cn(
-                                'flex items-center gap-3.5 rounded-lg border bg-white p-4 text-left shadow-sm transition-all hover:border-neutral-300 hover:shadow-md',
+                                'flex items-center gap-3.5 rounded-lg border bg-white p-4 text-start transition-colors hover:border-neutral-300',
                                 card.active
-                                    ? 'border-primary-300 ring-2 ring-primary-50'
+                                    ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                                     : 'border-neutral-200'
                             )}
                         >
@@ -936,10 +927,10 @@ function RouteComponent() {
                                 <span className="block text-caption font-semibold text-neutral-500">
                                     {card.label}
                                 </span>
-                                <span className="block text-h2 font-bold text-neutral-900">
+                                <span className="block text-h2 font-semibold text-neutral-900">
                                     {card.value ?? '—'}
                                 </span>
-                                <span className="block truncate text-caption text-neutral-400">
+                                <span className="block truncate text-caption text-neutral-500">
                                     {card.caption}
                                 </span>
                             </span>
@@ -948,9 +939,9 @@ function RouteComponent() {
                 })}
             </div>
 
-            <div className="rounded-lg border border-neutral-200 bg-white shadow-sm">
+            <div className="rounded-lg border border-neutral-200 bg-white">
                 <Tabs value={tab} onValueChange={changeTab}>
-                    <TabsList className="flex h-auto w-full justify-start gap-1 rounded-none border-b border-neutral-200 bg-transparent px-4 py-0">
+                    <TabsList variant="line" className="px-4">
                         {tabTrigger('members', t('tabs.members'), memberTotal)}
                         {tabTrigger('invites', t('tabs.invites'), counts?.invited)}
                         {orgChartTabVisible && tabTrigger('orgChart', t('tabs.orgChart'))}
@@ -964,32 +955,16 @@ function RouteComponent() {
                 ) : (
                     <>
                         <div className="flex flex-wrap items-center gap-2 p-4">
-                            <div className="relative w-full sm:w-80">
-                                <MagnifyingGlass
-                                    size={16}
-                                    className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-neutral-400"
-                                />
-                                <MyInput
-                                    inputType="text"
-                                    input={searchInput}
-                                    onChangeFunction={(event) => {
-                                        setSearchInput(event.target.value);
-                                        setPage(0);
-                                    }}
-                                    inputPlaceholder={t('search.placeholder')}
-                                    className="px-9 sm:w-80"
-                                />
-                                {searchInput && (
-                                    <button
-                                        type="button"
-                                        aria-label={t('search.clear')}
-                                        onClick={() => setSearchInput('')}
-                                        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
-                                    >
-                                        <X size={14} />
-                                    </button>
-                                )}
-                            </div>
+                            <SearchField
+                                value={searchInput}
+                                onChange={(event) => {
+                                    setSearchInput(event.target.value);
+                                    setPage(0);
+                                }}
+                                placeholder={t('search.placeholder')}
+                                onClear={() => setSearchInput('')}
+                                clearLabel={t('search.clear')}
+                            />
                             <FilterChips
                                 label={t('filters.roleType')}
                                 filterList={roleFilterOptions}
@@ -1029,40 +1004,36 @@ function RouteComponent() {
                                     {t('filters.clearAll')}
                                 </MyButton>
                             )}
-                            <span className="ms-auto hidden items-center gap-1.5 text-caption text-neutral-400 lg:flex">
+                            <span className="ms-auto hidden items-center gap-1.5 text-caption text-neutral-500 lg:flex">
                                 <CursorClick size={14} />
                                 {tab === 'invites' ? t('hint.invites') : t('hint.members')}
                             </span>
                         </div>
 
                         {listError ? (
-                            <div className="flex flex-col items-center gap-3 border-t border-neutral-200 px-6 py-14 text-center">
-                                <WarningCircle size={32} className="text-danger-600" />
-                                <p className="text-body text-neutral-600">{t('error.body')}</p>
-                                <MyButton
-                                    buttonType="secondary"
-                                    onClick={() => {
-                                        void rolesQuery.refetch();
-                                        void listQuery.refetch();
-                                    }}
-                                >
-                                    <ArrowCounterClockwise size={16} />
-                                    {t('error.retry')}
-                                </MyButton>
-                            </div>
+                            <EmptyState
+                                tone="danger"
+                                title={t('error.body')}
+                                action={
+                                    <MyButton
+                                        buttonType="secondary"
+                                        onClick={() => {
+                                            void rolesQuery.refetch();
+                                            void listQuery.refetch();
+                                        }}
+                                    >
+                                        <ArrowCounterClockwise size={16} />
+                                        {t('error.retry')}
+                                    </MyButton>
+                                }
+                            />
                         ) : !listLoading && data && data.content.length === 0 ? (
-                            <div className="flex flex-col items-center border-t border-neutral-200 px-6 py-14 text-center">
-                                <div className="mb-5 flex size-16 items-center justify-center rounded-full bg-primary-50 text-primary-500 ring-8 ring-primary-50">
-                                    <EmptyIcon size={28} />
-                                </div>
-                                <h3 className="mb-1.5 text-subtitle font-semibold text-neutral-900">
-                                    {emptyState.title}
-                                </h3>
-                                <p className="mb-5 max-w-md text-body text-neutral-500">
-                                    {emptyState.body}
-                                </p>
-                                {emptyState.action}
-                            </div>
+                            <EmptyState
+                                className="border-t border-neutral-200"
+                                title={emptyState.title}
+                                description={emptyState.body}
+                                action={emptyState.action}
+                            />
                         ) : (
                             <>
                                 <div className="border-t border-neutral-200">

@@ -20,7 +20,7 @@
     },
     "loadingVideoScreen": {
         "title": "Бейне жүктелуде",
-        "description": "Бейне деректері серверден алынуда..."
+        "description": "Бейне жүктелуде…"
     },
     "history": {
         "sheetTitle": "Тарих",

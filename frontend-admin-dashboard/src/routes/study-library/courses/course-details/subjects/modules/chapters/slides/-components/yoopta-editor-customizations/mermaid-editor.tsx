@@ -274,7 +274,7 @@ export function MermaidBlock({ element, attributes, children, blockId }: PluginE
                         opacity: 0.85,
                     }}
                 >
-                    🔍 {t('block.clickToZoom')}
+                    {t('block.clickToZoom')}
                 </div>
                 <div
                     dangerouslySetInnerHTML={{ __html: svg }}

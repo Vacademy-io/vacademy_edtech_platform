@@ -257,12 +257,12 @@ export const TeacherSelection = ({
         >
             <span
                 aria-hidden
-                className="flex size-5 items-center justify-center rounded-full bg-neutral-300 text-[10px] font-semibold text-neutral-700"
+                className="flex size-5 items-center justify-center rounded-full bg-neutral-300 text-2xs font-semibold text-neutral-700"
             >
                 {getInitials(teacher.name)}
             </span>
             <span>{teacher.name}</span>
-            <span className="rounded-full bg-white px-1.5 py-[1px] text-[9px] font-semibold uppercase tracking-wide text-neutral-500">
+            <span className="rounded-full bg-white px-1.5 py-[1px] text-2xs font-medium text-neutral-500">
                 Default
             </span>
             {canChange && (
@@ -286,7 +286,7 @@ export const TeacherSelection = ({
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
             {showCanAssign && (
                 <div className="flex items-center gap-1 text-neutral-500">
-                    <Tag size={14} weight="duotone" />
+                    <Tag size={14} />
                     <span className="font-medium">Assigned:</span>
                 </div>
             )}
@@ -304,7 +304,7 @@ export const TeacherSelection = ({
                     {selectedTeachers.map((teacher) => (
                         <span
                             key={teacher.id}
-                            className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-medium text-neutral-700"
+                            className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                         >
                             {teacher.name}
                         </span>

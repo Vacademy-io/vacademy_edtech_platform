@@ -20,7 +20,8 @@
         "users_two": "{{count}} مستخدمان",
         "users_few": "{{count}} مستخدمين",
         "users_many": "{{count}} مستخدمًا",
-        "users_other": "{{count}} مستخدم"
+        "users_other": "{{count}} مستخدم",
+        "responseTime": "يستجيب خلال {{value}} مللي ثانية"
     },
     "footer": {
         "avgResponseTime": "متوسط زمن الاستجابة:",

@@ -2,8 +2,8 @@
     "flashcard": {
         "title": "Флэш-карта",
         "flip": "Аудару",
-        "front": "АЛДЫ",
-        "back": "АРТЫ",
+        "front": "Алды",
+        "back": "Арты",
         "frontPlaceholder": "Картаның алдыңғы жағы…",
         "backPlaceholder": "Картаның артқы жағы…",
         "aspectRatio": "Арақатынасы:"

@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -21,6 +20,7 @@ import {
     VISIBILITY_KEY_TO_TAB_ID,
     STUDENT_SIDE_VIEW_TAB_LABELS,
 } from '@/constants/display-settings/student-side-view-tabs';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface SideViewOption {
     key: StudentSideViewVisibilityKey;
@@ -138,100 +138,89 @@ export const StudentSideViewSettingsCard = ({
               : undefined;
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('title')}</CardTitle>
-                <CardDescription>{t('description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-                {sortedOptions.map(({ key, label }, idx) => {
-                    const visible = settings[key];
-                    const checked =
-                        typeof visible === 'boolean' ? visible : (defaults[key] as boolean);
-                    return (
-                        <div
-                            key={key}
-                            className="flex items-center justify-between gap-3 rounded border p-3"
-                        >
-                            <div className="flex items-center gap-1">
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="size-6"
-                                    onClick={() => move(idx, -1)}
-                                    disabled={idx === 0}
-                                    aria-label={t('ariaLabel.moveUp', { label })}
-                                >
-                                    <ArrowUp className="size-3.5" />
-                                </Button>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="size-6"
-                                    onClick={() => move(idx, 1)}
-                                    disabled={idx === sortedOptions.length - 1}
-                                    aria-label={t('ariaLabel.moveDown', { label })}
-                                >
-                                    <ArrowDown className="size-3.5" />
-                                </Button>
-                                <span className="ml-2 text-sm">{label}</span>
-                            </div>
-                            <Switch
-                                checked={checked}
-                                onCheckedChange={(v) => setVisibility(key, v)}
-                            />
-                        </div>
-                    );
-                })}
-
-                {/* Not a tab — a control INSIDE the Notifications tab, so it is shown only
-                    when that tab is on. Hiding it with the tab keeps the card from offering a
-                    switch for something the role cannot reach. */}
-                {notificationTabVisible && (
-                    <div className="mt-4 flex items-center justify-between gap-3 rounded border bg-neutral-50/50 p-3">
-                        <div>
-                            <Label className="text-sm font-medium">
-                                {t('resendMessage.label')}
-                            </Label>
-                            <p className="text-xs text-muted-foreground">
-                                {t('resendMessage.hint')}
-                            </p>
+        <SectionCard title={t('title')} description={t('description')} bodyClassName="space-y-3">
+            {sortedOptions.map(({ key, label }, idx) => {
+                const visible = settings[key];
+                const checked = typeof visible === 'boolean' ? visible : (defaults[key] as boolean);
+                return (
+                    <div
+                        key={key}
+                        className="flex items-center justify-between gap-3 rounded border p-3"
+                    >
+                        <div className="flex items-center gap-1">
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="size-6"
+                                onClick={() => move(idx, -1)}
+                                disabled={idx === 0}
+                                aria-label={t('ariaLabel.moveUp', { label })}
+                            >
+                                <ArrowUp className="size-3.5" />
+                            </Button>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="size-6"
+                                onClick={() => move(idx, 1)}
+                                disabled={idx === sortedOptions.length - 1}
+                                aria-label={t('ariaLabel.moveDown', { label })}
+                            >
+                                <ArrowDown className="size-3.5" />
+                            </Button>
+                            <span className="ms-2 text-sm">{label}</span>
                         </div>
                         <Switch
-                            checked={resendAllowed}
-                            onCheckedChange={(v) =>
-                                onChange({ ...settings, allowResendMessage: v })
-                            }
+                            aria-label={label}
+                            checked={checked}
+                            onCheckedChange={(v) => setVisibility(key, v)}
                         />
                     </div>
-                )}
+                );
+            })}
 
-                <div className="mt-4 flex items-center justify-between gap-3 rounded border bg-neutral-50/50 p-3">
+            {/* Not a tab — a control INSIDE the Notifications tab, so it is shown only
+                    when that tab is on. Hiding it with the tab keeps the card from offering a
+                    switch for something the role cannot reach. */}
+            {notificationTabVisible && (
+                <div className="mt-4 flex items-center justify-between gap-3 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                     <div>
-                        <Label className="text-sm font-medium">{t('defaultTab.label')}</Label>
-                        <p className="text-xs text-muted-foreground">{t('defaultTab.hint')}</p>
+                        <Label className="text-sm font-medium">{t('resendMessage.label')}</Label>
+                        <p className="text-xs text-muted-foreground">{t('resendMessage.hint')}</p>
                     </div>
-                    <Select
-                        value={currentDefault ?? ''}
-                        onValueChange={(v) => setDefaultTab(v as StudentSideViewTabId)}
-                        disabled={visibleTabs.length === 0}
-                    >
-                        <SelectTrigger className="w-56">
-                            <SelectValue placeholder={t('defaultTab.placeholder')} />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {visibleTabs.map((opt) => {
-                                const tabId = VISIBILITY_KEY_TO_TAB_ID[opt.key];
-                                return (
-                                    <SelectItem key={tabId} value={tabId}>
-                                        {STUDENT_SIDE_VIEW_TAB_LABELS[tabId] ?? opt.label}
-                                    </SelectItem>
-                                );
-                            })}
-                        </SelectContent>
-                    </Select>
+                    <Switch
+                        aria-label={t('resendMessage.label')}
+                        checked={resendAllowed}
+                        onCheckedChange={(v) => onChange({ ...settings, allowResendMessage: v })}
+                    />
                 </div>
-            </CardContent>
-        </Card>
+            )}
+
+            <div className="mt-4 flex items-center justify-between gap-3 rounded border bg-neutral-50/50 p-3">
+                <div>
+                    <Label className="text-sm font-medium">{t('defaultTab.label')}</Label>
+                    <p className="text-xs text-muted-foreground">{t('defaultTab.hint')}</p>
+                </div>
+                <Select
+                    value={currentDefault ?? ''}
+                    onValueChange={(v) => setDefaultTab(v as StudentSideViewTabId)}
+                    disabled={visibleTabs.length === 0}
+                >
+                    <SelectTrigger aria-label={t('defaultTab.placeholder')} className="w-56">
+                        <SelectValue placeholder={t('defaultTab.placeholder')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {visibleTabs.map((opt) => {
+                            const tabId = VISIBILITY_KEY_TO_TAB_ID[opt.key];
+                            return (
+                                <SelectItem key={tabId} value={tabId}>
+                                    {STUDENT_SIDE_VIEW_TAB_LABELS[tabId] ?? opt.label}
+                                </SelectItem>
+                            );
+                        })}
+                    </SelectContent>
+                </Select>
+            </div>
+        </SectionCard>
     );
 };

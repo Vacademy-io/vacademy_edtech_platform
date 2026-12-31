@@ -15,8 +15,6 @@ import {
     UserPlus,
 } from '@phosphor-icons/react';
 
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { Input } from '@/components/ui/input';
@@ -30,7 +28,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { cn } from '@/lib/utils';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 
 import {
@@ -50,6 +47,9 @@ import {
     TemplateSearchableSelect,
     toTemplateOptions,
 } from '@/components/templates/TemplateSearchableSelect';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
+import { MyButton } from '@/components/design-system/button';
 
 /** Mentorship fields an admin can map a WhatsApp template variable to. '' = auto-match by name. */
 const getWaFieldOptions = (t: TFunction): { value: string; label: string }[] => [
@@ -74,12 +74,12 @@ const PlaceholderHint = () => {
     const { t } = useTranslation('settingsMentorship');
     return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        <span className="text-xs text-neutral-400">{t('placeholderHint.label')}</span>
+        <span className="text-xs text-neutral-500">{t('placeholderHint.label')}</span>
         {MENTORSHIP_PLACEHOLDERS.map((p) => (
             <code
                 key={p.token}
                 title={p.label}
-                className="rounded bg-neutral-100 px-1.5 py-0.5 text-xs text-neutral-600"
+                className="rounded-sm bg-neutral-100 px-1 py-0.5 text-caption text-neutral-700"
             >
                 {p.token}
             </code>
@@ -140,11 +140,11 @@ const InlineTemplateBlock = ({
                         )}
                     </div>
                 </div>
-                <Switch checked={enabled} onCheckedChange={onToggle} />
+                <Switch aria-label={label} checked={enabled} onCheckedChange={onToggle} />
             </div>
             {enabled && !showEditors && (
                 <div className="ml-9 mt-2 flex items-center gap-2">
-                    <span className="text-xs text-neutral-400">
+                    <span className="text-xs text-neutral-500">
                         {t('channel.usesDefault')}
                     </span>
                     <button
@@ -159,10 +159,10 @@ const InlineTemplateBlock = ({
             {showEditors && (
                 <div className="ml-9 mt-3 space-y-2">
                     <div>
-                        <Label htmlFor={`${idPrefix}-primary`} className="text-xs text-neutral-600">
+                        <Label htmlFor={`${idPrefix}-primary`} className="text-caption text-neutral-600">
                             {primaryLabel}
                         </Label>
-                        <Input
+                        <Input aria-label={primaryLabel}
                             id={`${idPrefix}-primary`}
                             value={primaryValue}
                             onChange={(e) => onPrimaryChange(e.target.value)}
@@ -170,10 +170,10 @@ const InlineTemplateBlock = ({
                         />
                     </div>
                     <div>
-                        <Label htmlFor={`${idPrefix}-body`} className="text-xs text-neutral-600">
+                        <Label htmlFor={`${idPrefix}-body`} className="text-caption text-neutral-600">
                             {t('channel.messageLabel')}
                         </Label>
-                        <Textarea
+                        <Textarea aria-label={t('channel.messageLabel')}
                             id={`${idPrefix}-body`}
                             value={bodyValue}
                             onChange={(e) => onBodyChange(e.target.value)}
@@ -240,7 +240,7 @@ const WhatsappBlock = ({
                         </div>
                     </div>
                 </div>
-                <Switch checked={value.enabled} onCheckedChange={(v) => onChange({ enabled: v })} />
+                <Switch aria-label={t('whatsapp.label')} checked={value.enabled} onCheckedChange={(v) => onChange({ enabled: v })} />
             </div>
             {value.enabled && (
                 <div className="ml-9 mt-3 space-y-3">
@@ -283,13 +283,13 @@ const WhatsappBlock = ({
                             <div className="text-xs font-medium text-neutral-600">
                                 {t('whatsapp.mapVariables')}
                             </div>
-                            <div className="mt-0.5 text-xs text-neutral-400">
+                            <div className="mt-0.5 text-xs text-neutral-500">
                                 {t('whatsapp.mapVariablesHint')}
                             </div>
                             <div className="mt-2 space-y-2">
                                 {tokens.map((token) => (
                                     <div key={token} className="flex items-center gap-2">
-                                        <code className="w-40 shrink-0 rounded bg-neutral-100 px-1.5 py-0.5 text-xs text-neutral-600">
+                                        <code className="w-40 shrink-0 truncate rounded-sm bg-neutral-100 px-1 py-0.5 text-caption">
                                             {`{{${token}}}`}
                                         </code>
                                         <Select
@@ -348,15 +348,10 @@ const TriggerCard = ({
 }) => {
     const { t } = useTranslation('settingsMentorship');
     return (
-    <Card>
-        <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-2">
-            <div className="mt-0.5 rounded-md bg-primary-50 p-2 text-primary-500">{icon}</div>
-            <div>
-                <CardTitle className="text-base">{title}</CardTitle>
-                <CardDescription>{description}</CardDescription>
-            </div>
-        </CardHeader>
-        <CardContent className="px-5 pb-4 pt-0">
+    <SectionCard
+        title={title}
+        description={description}
+    >
             {children}
             <InlineTemplateBlock
                 icon={<EnvelopeSimple size={18} />}
@@ -410,8 +405,7 @@ const TriggerCard = ({
                 loading={waLoading}
             />
             <PlaceholderHint />
-        </CardContent>
-    </Card>
+        </SectionCard>
     );
 };
 
@@ -521,38 +515,33 @@ export default function MentorshipSettings({ embedded = false }: MentorshipSetti
         );
     }
 
+    const saveButtons = (
+        <>
+            <MyButton
+                buttonType="secondary"
+                scale="medium"
+                onClick={reset}
+                disable={!dirty || saving}
+            >
+                {t('actions.reset')}
+            </MyButton>
+            <MyButton scale="medium" onClick={save} disable={!dirty || saving}>
+                {saving ? t('actions.saving') : t('actions.save')}
+            </MyButton>
+        </>
+    );
+
     return (
         <div className="flex flex-col gap-5">
-            <div
-                className={cn(
-                    'flex flex-wrap items-center gap-3',
-                    embedded ? 'justify-end' : 'justify-between'
-                )}
-            >
-                {!embedded && (
-                    <div>
-                        <h2 className="text-xl font-semibold text-neutral-800">
-                            {t('header.title')}
-                        </h2>
-                        <p className="text-sm text-neutral-500">
-                            {t('header.subtitle')}
-                        </p>
-                    </div>
-                )}
-                <div className="flex gap-2">
-                    <Button variant="outline" size="sm" onClick={reset} disabled={!dirty || saving}>
-                        {t('actions.reset')}
-                    </Button>
-                    <Button
-                        size="sm"
-                        onClick={save}
-                        disabled={!dirty || saving}
-                        className="bg-primary-500 hover:bg-primary-600"
-                    >
-                        {saving ? t('actions.saving') : t('actions.save')}
-                    </Button>
-                </div>
-            </div>
+            {embedded ? (
+                <div className="flex justify-end gap-2">{saveButtons}</div>
+            ) : (
+                <PageHeader
+                    title={t('header.title')}
+                    description={t('header.subtitle')}
+                    actions={saveButtons}
+                />
+            )}
 
             <TriggerCard
                 icon={<UsersThree size={20} />}
@@ -566,25 +555,25 @@ export default function MentorshipSettings({ embedded = false }: MentorshipSetti
                 waLoading={waLoading}
             >
                 <div className="pb-1">
-                    <div className="text-xs font-medium uppercase tracking-wide text-neutral-400">
+                    <div className="text-caption font-medium text-neutral-500">
                         {t('whoToNotify')}
                     </div>
                     <div className="flex items-center justify-between py-2">
                         <span className="text-sm text-neutral-700">{t('assignment.notifyStudent')}</span>
-                        <Switch
+                        <Switch aria-label={t('assignment.notifyStudent')}
                             checked={settings.assignment.notify_student}
                             onCheckedChange={(v) => setAssignmentFlag('notify_student', v)}
                         />
                     </div>
                     <div className="flex items-center justify-between py-2">
                         <span className="text-sm text-neutral-700">{t('assignment.notifyMentor')}</span>
-                        <Switch
+                        <Switch aria-label={t('assignment.notifyMentor')}
                             checked={settings.assignment.notify_mentor}
                             onCheckedChange={(v) => setAssignmentFlag('notify_mentor', v)}
                         />
                     </div>
                     <Separator />
-                    <div className="mt-3 text-xs font-medium uppercase tracking-wide text-neutral-400">
+                    <div className="mt-3 text-caption font-medium text-neutral-500">
                         {t('learnerMessageAndChannels')}
                     </div>
                 </div>
@@ -602,14 +591,14 @@ export default function MentorshipSettings({ embedded = false }: MentorshipSetti
                 waLoading={waLoading}
             >
                 <div className="pb-1">
-                    <div className="text-xs font-medium uppercase tracking-wide text-neutral-400">
+                    <div className="text-caption font-medium text-neutral-500">
                         {t('whoToNotify')}
                     </div>
                     <div className="flex items-center justify-between py-2">
                         <span className="text-sm text-neutral-700">
                             {t('request.notifyMentorRequested')}
                         </span>
-                        <Switch
+                        <Switch aria-label={t('request.notifyMentorRequested')}
                             checked={settings.request.notify_mentor}
                             onCheckedChange={(v) => setRequestFlag('notify_mentor', v)}
                         />
@@ -618,16 +607,16 @@ export default function MentorshipSettings({ embedded = false }: MentorshipSetti
                         <span className="text-sm text-neutral-700">
                             {t('request.notifyStudentDeclined')}
                         </span>
-                        <Switch
+                        <Switch aria-label={t('request.notifyStudentDeclined')}
                             checked={settings.request.notify_student}
                             onCheckedChange={(v) => setRequestFlag('notify_student', v)}
                         />
                     </div>
-                    <p className="pb-1 text-xs text-neutral-400">
+                    <p className="pb-1 text-xs text-neutral-500">
                         {t('request.approvalNote')}
                     </p>
                     <Separator />
-                    <div className="mt-3 text-xs font-medium uppercase tracking-wide text-neutral-400">
+                    <div className="mt-3 text-caption font-medium text-neutral-500">
                         {t('request.declineMessageAndChannels')}
                     </div>
                 </div>
@@ -673,7 +662,7 @@ export default function MentorshipSettings({ embedded = false }: MentorshipSetti
                 <div className="pb-1">
                     <div className="flex items-center justify-between py-2">
                         <span className="text-sm text-neutral-700">{t('sessionReminder.sendReminders')}</span>
-                        <Switch
+                        <Switch aria-label={t('sessionReminder.sendReminders')}
                             checked={settings.session_reminder.enabled}
                             onCheckedChange={(v) => setReminderField('enabled', v)}
                         />
@@ -705,7 +694,7 @@ export default function MentorshipSettings({ embedded = false }: MentorshipSetti
                         </div>
                     )}
                     <Separator />
-                    <div className="mt-3 text-xs font-medium uppercase tracking-wide text-neutral-400">
+                    <div className="mt-3 text-caption font-medium text-neutral-500">
                         {t('learnerMessageAndChannels')}
                     </div>
                 </div>
@@ -727,7 +716,7 @@ export default function MentorshipSettings({ embedded = false }: MentorshipSetti
                 <div className="pb-1">
                     <div className="flex items-center justify-between py-2">
                         <span className="text-sm text-neutral-700">{t('checkinReminder.sendNudges')}</span>
-                        <Switch
+                        <Switch aria-label={t('checkinReminder.sendNudges')}
                             checked={settings.checkin_reminder.enabled}
                             onCheckedChange={(v) => setCheckinField('enabled', v)}
                         />
@@ -758,7 +747,7 @@ export default function MentorshipSettings({ embedded = false }: MentorshipSetti
                         </div>
                     )}
                     <Separator />
-                    <div className="mt-3 text-xs font-medium uppercase tracking-wide text-neutral-400">
+                    <div className="mt-3 text-caption font-medium text-neutral-500">
                         {t('learnerMessageAndChannels')}
                     </div>
                 </div>

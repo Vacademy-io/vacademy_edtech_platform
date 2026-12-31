@@ -1,11 +1,10 @@
 import { useMemo, useState } from 'react';
-import { CalendarX, ListPlus, PencilSimple, Plus, Trash } from '@phosphor-icons/react';
+import { ListPlus, PencilSimple, Plus, Trash } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
 import { MyDropdown } from '@/components/design-system/dropdown';
 import { StatusChip } from '@/components/design-system/status-chips';
-import { Card } from '@/components/ui/card';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -29,6 +28,7 @@ import { useDeleteHoliday, useHolidays } from '../-hooks/use-attendance';
 import { monthOf } from './attendance-meta';
 import { BulkHolidaysDialog } from './BulkHolidaysDialog';
 import { HolidayDialog } from './HolidayDialog';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const MONTH_KEYS = [
     'january',
@@ -158,14 +158,13 @@ export const HolidaysTab = ({ isHrAdmin }: { isHrAdmin: boolean }) => {
                 />
             ) : grouped.length === 0 ? (
                 <HrEmptyState
-                    icon={<CalendarX size={36} className="text-muted-foreground" />}
                     title={t('empty.title', { year })}
                     description={t('empty.description')}
                 >
                     {isHrAdmin && (
                         <MyButton
                             type="button"
-                            buttonType="primary"
+                            buttonType="secondary"
                             scale="medium"
                             onClick={() => setBulkOpen(true)}
                         >
@@ -176,12 +175,12 @@ export const HolidaysTab = ({ isHrAdmin }: { isHrAdmin: boolean }) => {
             ) : (
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                     {grouped.map((group) => (
-                        <Card key={group.month} className="flex flex-col gap-3 p-4">
-                            <h3 className="text-subtitle font-medium text-foreground">
-                                {MONTH_KEYS[group.month - 1]
-                                    ? t(`months.${MONTH_KEYS[group.month - 1]}`)
-                                    : t('months.unknown', { month: group.month })}
-                            </h3>
+                        <SectionCard
+                            key={group.month}
+                            title={MONTH_KEYS[group.month - 1]
+                                ? t(`months.${MONTH_KEYS[group.month - 1]}`)
+                                : t('months.unknown', { month: group.month })}
+                        >
                             <ul className="flex flex-col gap-3">
                                 {group.holidays.map((holiday) => (
                                     <li
@@ -264,7 +263,7 @@ export const HolidaysTab = ({ isHrAdmin }: { isHrAdmin: boolean }) => {
                                     </li>
                                 ))}
                             </ul>
-                        </Card>
+                        </SectionCard>
                     ))}
                 </div>
             )}

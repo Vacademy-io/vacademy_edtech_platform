@@ -17,7 +17,7 @@ export function DuplicateBadge({ isDuplicate, duplicateCount, className }: Dupli
     return (
         <span
             className={cn(
-                'inline-flex items-center rounded-full bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-600',
+                'inline-flex items-center rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700',
                 className
             )}
             title={

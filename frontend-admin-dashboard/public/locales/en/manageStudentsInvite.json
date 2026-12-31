@@ -11,7 +11,7 @@
     },
     "state": {
         "error": "Error fetching invitation links",
-        "empty": "No invite link has been created yet!"
+        "empty": "No invite link has been created yet"
     },
     "card": {
         "createdOn": "Created on: {{date}}",

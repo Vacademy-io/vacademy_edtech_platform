@@ -54,7 +54,7 @@
         "instituteIdNotFound": "Institute ID not found"
     },
     "toast": {
-        "paymentSubmitted": "Payment submitted successfully",
+        "paymentSubmitted": "Payment submitted",
         "paymentFailed": "Payment failed"
     }
 }

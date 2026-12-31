@@ -246,18 +246,18 @@ export const PdfUploadSection = ({
         });
 
         return (
-            <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+            <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
                 {/* Header row: status + actions, wraps cleanly when narrow */}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 bg-neutral-50/50 px-4 py-3">
                     <div className="flex min-w-0 items-center gap-2.5">
-                        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-emerald-50 ring-1 ring-emerald-100">
-                            <Check className="size-4 text-emerald-600" weight="bold" />
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-success-50 text-success-600">
+                            <Check className="size-4" />
                         </span>
                         <div className="min-w-0">
                             <div className="truncate text-sm font-semibold text-neutral-800">
                                 {t('readyCard.title')}
                             </div>
-                            <div className="truncate text-[11px] text-neutral-500">
+                            <div className="truncate text-2xs text-neutral-500">
                                 {uploadedTemplate.originalFileName}
                             </div>
                         </div>
@@ -265,7 +265,7 @@ export const PdfUploadSection = ({
                     <div className="flex shrink-0 items-center gap-1.5">
                         <button
                             type="button"
-                            className="inline-flex h-7 items-center gap-1 rounded-md border border-neutral-200 bg-white px-2.5 text-[11px] font-medium text-neutral-700 transition hover:bg-neutral-50"
+                            className="inline-flex h-7 items-center gap-1 rounded-md border border-neutral-200 bg-white px-2.5 text-2xs font-medium text-neutral-700 transition hover:bg-neutral-50"
                         >
                             <Eye className="size-3" />
                             {t('readyCard.preview')}
@@ -274,7 +274,7 @@ export const PdfUploadSection = ({
                             type="button"
                             onClick={removeTemplate}
                             disabled={isRemoving}
-                            className="inline-flex h-7 items-center gap-1 rounded-md border border-neutral-200 bg-white px-2.5 text-[11px] font-medium text-neutral-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="inline-flex h-7 items-center gap-1 rounded-md border border-neutral-200 bg-white px-2.5 text-2xs font-medium text-neutral-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             {isRemoving ? (
                                 <>
@@ -303,9 +303,9 @@ export const PdfUploadSection = ({
                 </div>
 
                 {/* Compact metadata strip */}
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-2 px-4 py-3 text-[11px] sm:grid-cols-4">
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-2 px-4 py-3 text-2xs sm:grid-cols-4">
                     <div className="min-w-0">
-                        <dt className="font-medium uppercase tracking-wide text-neutral-400">
+                        <dt className="font-medium text-neutral-500">
                             {t('readyCard.typeLabel')}
                         </dt>
                         <dd className="mt-0.5 truncate text-neutral-700">
@@ -315,13 +315,13 @@ export const PdfUploadSection = ({
                         </dd>
                     </div>
                     <div className="min-w-0">
-                        <dt className="font-medium uppercase tracking-wide text-neutral-400">
+                        <dt className="font-medium text-neutral-500">
                             {t('readyCard.formatLabel')}
                         </dt>
                         <dd className="mt-0.5 truncate text-neutral-700">{fileExtension}</dd>
                     </div>
                     <div className="min-w-0">
-                        <dt className="font-medium uppercase tracking-wide text-neutral-400">
+                        <dt className="font-medium text-neutral-500">
                             {t('readyCard.dimensionsLabel')}
                         </dt>
                         <dd className="mt-0.5 truncate text-neutral-700">
@@ -329,12 +329,12 @@ export const PdfUploadSection = ({
                         </dd>
                     </div>
                     <div className="min-w-0">
-                        <dt className="font-medium uppercase tracking-wide text-neutral-400">
+                        <dt className="font-medium text-neutral-500">
                             {t('readyCard.uploadedLabel')}
                         </dt>
                         <dd className="mt-0.5 truncate text-neutral-700">
                             {uploadedDateLabel}
-                            <span className="text-neutral-400"> · {uploadedTimeLabel}</span>
+                            <span className="text-neutral-500"> · {uploadedTimeLabel}</span>
                         </dd>
                     </div>
                 </dl>
@@ -350,7 +350,7 @@ export const PdfUploadSection = ({
                 className={cn(
                     'relative cursor-pointer rounded-xl border-2 border-dashed p-8 text-center transition-all duration-200',
                     isDragActive && !isDragReject
-                        ? 'border-blue-400 bg-blue-50'
+                        ? 'border-info-200 bg-info-50'
                         : isDragReject
                           ? 'border-red-400 bg-red-50'
                           : 'border-neutral-300 bg-neutral-50 hover:border-neutral-400 hover:bg-neutral-100',
@@ -364,20 +364,20 @@ export const PdfUploadSection = ({
                         className={cn(
                             'rounded-full p-4',
                             isDragActive && !isDragReject
-                                ? 'bg-blue-100'
+                                ? 'bg-info-50'
                                 : isDragReject
                                   ? 'bg-red-100'
                                   : 'bg-neutral-100'
                         )}
                     >
                         {isProcessing ? (
-                            <div className="size-8 animate-spin rounded-full border-2 border-neutral-300 border-t-blue-600" />
+                            <div className="size-8 animate-spin rounded-full border-2 border-neutral-300 border-t-primary-500" />
                         ) : (
                             <Upload
                                 className={cn(
                                     'size-8',
                                     isDragActive && !isDragReject
-                                        ? 'text-blue-600'
+                                        ? 'text-info-600'
                                         : isDragReject
                                           ? 'text-red-600'
                                           : 'text-neutral-600'
@@ -409,7 +409,7 @@ export const PdfUploadSection = ({
                             scale="medium"
                             className="pointer-events-none"
                         >
-                            <Image className="me-2 size-4" />
+                            <Image className="size-4" />
                             {t('dropzone.chooseFile')}
                         </MyButton>
                     )}
@@ -434,8 +434,8 @@ export const PdfUploadSection = ({
             {error && (
                 <div className="rounded-lg border border-red-200 bg-red-50 p-4">
                     <div className="flex items-start gap-3">
-                        <div className="rounded-full bg-red-100 p-1.5">
-                            <X className="size-4 text-red-600" />
+                        <div className="rounded-full bg-danger-50 p-1.5 text-danger-600">
+                            <X className="size-4" />
                         </div>
                         <div>
                             <h3 className="text-sm font-medium text-red-800">

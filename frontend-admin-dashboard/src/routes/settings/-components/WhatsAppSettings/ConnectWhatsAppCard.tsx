@@ -3,7 +3,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { FacebookLogo } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
@@ -19,6 +18,7 @@ import {
     type WhatsAppConnectStatus,
 } from '@/services/whatsapp-connect-service';
 import { loadFacebookSdk, openEmbeddedSignup } from './embedded-signup';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const PIN_PATTERN = /^\d{6}$/;
 
@@ -139,100 +139,96 @@ function ConnectNumber({ status, onChanged }: Props) {
     };
 
     return (
-        <Card className="rounded-lg">
-            <CardHeader>
-                <CardTitle className="text-base">{t('connect.title')}</CardTitle>
-                <CardDescription>{t('connect.description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                <ul className="list-disc space-y-1 ps-5 text-sm text-muted-foreground">
-                    <li>{t('connect.needs.facebook')}</li>
-                    <li>{t('connect.needs.payment')}</li>
-                </ul>
+        <SectionCard
+            title={t('connect.title')}
+            description={t('connect.description')}
+            bodyClassName="space-y-4"
+        >
+            <ul className="list-disc space-y-1 ps-5 text-sm text-muted-foreground">
+                <li>{t('connect.needs.facebook')}</li>
+                <li>{t('connect.needs.payment')}</li>
+            </ul>
 
-                {problem && (
-                    <Alert variant="destructive">
-                        <AlertDescription>{problem}</AlertDescription>
-                    </Alert>
-                )}
+            {problem && (
+                <Alert variant="destructive">
+                    <AlertDescription>{problem}</AlertDescription>
+                </Alert>
+            )}
 
-                {!originAllowed && (
-                    <p className="text-sm text-muted-foreground">
-                        {t('connect.otherAddress', { address: origins[0] ?? '' })}
-                    </p>
-                )}
+            {!originAllowed && (
+                <p className="text-sm text-muted-foreground">
+                    {t('connect.otherAddress', { address: origins[0] ?? '' })}
+                </p>
+            )}
 
-                {originAllowed && sdkFailed && (
-                    <div className="flex flex-wrap items-center gap-3">
-                        <p className="text-sm text-danger-600">{t('connect.scriptBlocked')}</p>
+            {originAllowed && sdkFailed && (
+                <div className="flex flex-wrap items-center gap-3">
+                    <p className="text-sm text-danger-600">{t('connect.scriptBlocked')}</p>
+                    <MyButton
+                        buttonType="secondary"
+                        scale="small"
+                        onClick={() => setAttempt((n) => n + 1)}
+                    >
+                        {t('connect.retry')}
+                    </MyButton>
+                </div>
+            )}
+
+            {originAllowed && !sdkFailed && !pinSession && (
+                <div className="grid gap-4 md:grid-cols-2">
+                    <NumberChoice
+                        title={t('connect.phoneApp.title')}
+                        description={t('connect.phoneApp.description')}
+                        warning={t('connect.phoneApp.warning')}
+                        button={busy ? t('connect.connecting') : t('connect.phoneApp.button')}
+                        disabled={!sdk || busy}
+                        onClick={() => start(true)}
+                    />
+                    <NumberChoice
+                        title={t('connect.newNumber.title')}
+                        description={t('connect.newNumber.description')}
+                        button={busy ? t('connect.connecting') : t('connect.newNumber.button')}
+                        disabled={!sdk || busy}
+                        onClick={() => start(false)}
+                    />
+                </div>
+            )}
+
+            {windowOpen && (
+                <div className="flex flex-wrap items-center gap-3">
+                    <p className="text-sm text-muted-foreground">{t('connect.windowHint')}</p>
+                    <MyButton buttonType="secondary" scale="small" onClick={giveUpOnWindow}>
+                        {t('connect.retry')}
+                    </MyButton>
+                </div>
+            )}
+
+            {pinSession && (
+                <div className="space-y-2">
+                    <p className="text-sm font-medium">{t('connect.pin.title')}</p>
+                    <p className="text-xs text-muted-foreground">{t('connect.pin.description')}</p>
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+                        <MyInput
+                            inputType="text"
+                            input={pin}
+                            inputPlaceholder={t('connect.pin.placeholder')}
+                            onChangeFunction={(e) =>
+                                setPin(e.target.value.replace(/\D/g, '').slice(0, 6))
+                            }
+                            size="medium"
+                        />
                         <MyButton
-                            buttonType="secondary"
-                            scale="small"
-                            onClick={() => setAttempt((n) => n + 1)}
+                            buttonType="primary"
+                            scale="medium"
+                            onClick={sendPin}
+                            disable={busy}
                         >
-                            {t('connect.retry')}
+                            {busy ? t('connect.connecting') : t('connect.pin.submit')}
                         </MyButton>
                     </div>
-                )}
-
-                {originAllowed && !sdkFailed && !pinSession && (
-                    <div className="grid gap-4 md:grid-cols-2">
-                        <NumberChoice
-                            title={t('connect.phoneApp.title')}
-                            description={t('connect.phoneApp.description')}
-                            warning={t('connect.phoneApp.warning')}
-                            button={busy ? t('connect.connecting') : t('connect.phoneApp.button')}
-                            disabled={!sdk || busy}
-                            onClick={() => start(true)}
-                        />
-                        <NumberChoice
-                            title={t('connect.newNumber.title')}
-                            description={t('connect.newNumber.description')}
-                            button={busy ? t('connect.connecting') : t('connect.newNumber.button')}
-                            disabled={!sdk || busy}
-                            onClick={() => start(false)}
-                        />
-                    </div>
-                )}
-
-                {windowOpen && (
-                    <div className="flex flex-wrap items-center gap-3">
-                        <p className="text-sm text-muted-foreground">{t('connect.windowHint')}</p>
-                        <MyButton buttonType="secondary" scale="small" onClick={giveUpOnWindow}>
-                            {t('connect.retry')}
-                        </MyButton>
-                    </div>
-                )}
-
-                {pinSession && (
-                    <div className="space-y-2">
-                        <p className="text-sm font-medium">{t('connect.pin.title')}</p>
-                        <p className="text-xs text-muted-foreground">
-                            {t('connect.pin.description')}
-                        </p>
-                        <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-                            <MyInput
-                                inputType="text"
-                                input={pin}
-                                inputPlaceholder={t('connect.pin.placeholder')}
-                                onChangeFunction={(e) =>
-                                    setPin(e.target.value.replace(/\D/g, '').slice(0, 6))
-                                }
-                                size="medium"
-                            />
-                            <MyButton
-                                buttonType="primary"
-                                scale="medium"
-                                onClick={sendPin}
-                                disable={busy}
-                            >
-                                {busy ? t('connect.connecting') : t('connect.pin.submit')}
-                            </MyButton>
-                        </div>
-                    </div>
-                )}
-            </CardContent>
-        </Card>
+                </div>
+            )}
+        </SectionCard>
     );
 }
 
@@ -302,46 +298,35 @@ function ConnectedNumber({ status, onChanged }: Props) {
     };
 
     return (
-        <Card className="rounded-lg">
-            <CardHeader>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                        <CardTitle className="text-base">
-                            {connection?.verified_name || t('connect.connectedTitle')}
-                        </CardTitle>
-                        <CardDescription>{connection?.display_number}</CardDescription>
-                    </div>
-                    {health && (
-                        <StatusChip
-                            text={
-                                health.working ? t('connect.working') : t('connect.needsAttention')
-                            }
-                            textSize="text-caption"
-                            status={health.working ? 'SUCCESS' : 'WARNING'}
-                        />
-                    )}
-                </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                {healthQuery.isError && (
-                    <p className="text-sm text-muted-foreground">{t('connect.healthUnknown')}</p>
-                )}
-                {health?.problem && (
-                    <Alert variant="destructive">
-                        <AlertDescription>{health.problem}</AlertDescription>
-                    </Alert>
-                )}
-                {connection?.on_phone_app && (
-                    <p className="text-sm text-muted-foreground">
-                        {t('connect.phoneApp.keepOpen')}
-                    </p>
-                )}
-                <p className="text-sm text-muted-foreground">{t('connect.paymentReminder')}</p>
-                <MyButton buttonType="secondary" scale="small" onClick={() => setConfirming(true)}>
-                    {t('connect.disconnect')}
-                </MyButton>
-            </CardContent>
-
+        <SectionCard
+            title={connection?.verified_name || t('connect.connectedTitle')}
+            description={connection?.display_number}
+            actions={
+                health && (
+                    <StatusChip
+                        text={health.working ? t('connect.working') : t('connect.needsAttention')}
+                        textSize="text-caption"
+                        status={health.working ? 'SUCCESS' : 'WARNING'}
+                    />
+                )
+            }
+            bodyClassName="space-y-4"
+        >
+            {healthQuery.isError && (
+                <p className="text-sm text-muted-foreground">{t('connect.healthUnknown')}</p>
+            )}
+            {health?.problem && (
+                <Alert variant="destructive">
+                    <AlertDescription>{health.problem}</AlertDescription>
+                </Alert>
+            )}
+            {connection?.on_phone_app && (
+                <p className="text-sm text-muted-foreground">{t('connect.phoneApp.keepOpen')}</p>
+            )}
+            <p className="text-sm text-muted-foreground">{t('connect.paymentReminder')}</p>
+            <MyButton buttonType="secondary" scale="small" onClick={() => setConfirming(true)}>
+                {t('connect.disconnect')}
+            </MyButton>
             <MyDialog
                 heading={t('connect.disconnectTitle')}
                 open={confirming}
@@ -371,6 +356,6 @@ function ConnectedNumber({ status, onChanged }: Props) {
                     {connection?.on_phone_app && <p>{t('connect.phoneApp.disconnectOnPhone')}</p>}
                 </div>
             </MyDialog>
-        </Card>
+        </SectionCard>
     );
 }

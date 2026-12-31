@@ -1,5 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Dialog, DialogContent, DialogHeader } from '@/components/ui/dialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import {
     Select,
     SelectContent,
@@ -7,12 +14,10 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { AlertCircle, Plus, Minus, Edit, CheckCircle, X } from 'lucide-react';
-import { Spinner } from '@phosphor-icons/react';
+import { Segmented } from '@/components/design-system/segmented';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { StatusPill, type StatusTone } from '@/components/design-system/status-chips';
+import { ErrorState } from '@/components/design-system/empty-state';
 import { toast } from 'sonner';
 import { useMutation } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -23,6 +28,7 @@ import {
 } from '@/routes/study-library/courses/-services/approval-services';
 import { MyButton } from '@/components/design-system/button';
 import {
+    ChangeType,
     CourseComparisonResult,
     ComparisonItem,
     PackageSession,
@@ -49,58 +55,40 @@ interface CourseComparisonModalProps {
     chapterId?: string;
 }
 
-const getChangeTypeIcon = (changeType: string) => {
-    switch (changeType) {
-        case 'added':
-            return <Plus className="size-4 text-green-600" />;
-        case 'deleted':
-            return <Minus className="size-4 text-red-600" />;
-        case 'updated':
-            return <Edit className="size-4 text-blue-600" />;
-        case 'unchanged':
-            return <CheckCircle className="size-4 text-gray-400" />;
-        default:
-            return <AlertCircle className="size-4 text-gray-400" />;
-    }
+const CHANGE: Record<ChangeType, { tone: StatusTone; word: string }> = {
+    added: { tone: 'success', word: 'Added' },
+    deleted: { tone: 'danger', word: 'Deleted' },
+    updated: { tone: 'info', word: 'Updated' },
+    unchanged: { tone: 'neutral', word: 'Unchanged' },
 };
 
-const getChangeTypeBadge = (changeType: string) => {
-    const variants = {
-        added: 'bg-green-100 text-green-800 border-green-200',
-        deleted: 'bg-red-100 text-red-800 border-red-200',
-        updated: 'bg-blue-100 text-blue-800 border-blue-200',
-        unchanged: 'bg-gray-100 text-gray-600 border-gray-200',
-    };
-
-    return (
-        <Badge className={`${variants[changeType as keyof typeof variants]} capitalize`}>
-            {changeType}
-        </Badge>
+/** What changed in one kind of content, a line each. */
+const ChangeList = ({ items, kind }: { items: ComparisonItem[]; kind: string }) =>
+    items.length === 0 ? (
+        <p className="py-6 text-center text-body text-neutral-600">No {kind} to compare</p>
+    ) : (
+        <ul className="max-h-80 divide-y divide-neutral-100 overflow-auto rounded-xl border border-neutral-200 bg-card">
+            {items.map((item) => {
+                const change = CHANGE[item.changeType] ?? CHANGE.unchanged;
+                return (
+                    <li
+                        key={item.id}
+                        className="flex items-center justify-between gap-3 px-4 py-2.5"
+                    >
+                        <span
+                            className="min-w-0 truncate text-body text-neutral-900"
+                            title={item.name}
+                        >
+                            {item.name}
+                        </span>
+                        <StatusPill tone={change.tone}>{change.word}</StatusPill>
+                    </li>
+                );
+            })}
+        </ul>
     );
-};
 
-const ComparisonItemCard: React.FC<{ item: ComparisonItem }> = ({ item }) => {
-    return (
-        <Card className="border-l-4 border-l-green-500">
-            <CardContent className="p-3">
-                <div className="flex items-center justify-between">
-                    <div className="flex min-w-0 flex-1 items-center space-x-2">
-                        <div className="shrink-0 rounded-sm bg-green-50 p-1">
-                            {getChangeTypeIcon(item.changeType)}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2">
-                                <h4 className="truncate text-sm font-medium">{item.name}</h4>
-                                {getChangeTypeBadge(item.changeType)}
-                            </div>
-                            <p className="text-xs capitalize text-gray-500">{item.type}</p>
-                        </div>
-                    </div>
-                </div>
-            </CardContent>
-        </Card>
-    );
-};
+type ContentKind = 'modules' | 'chapters' | 'slides';
 
 export const CourseComparisonModal: React.FC<CourseComparisonModalProps> = ({
     isOpen,
@@ -189,9 +177,7 @@ export const CourseComparisonModal: React.FC<CourseComparisonModalProps> = ({
             requireApproval ? submitForReview(courseId) : publishCourse(courseId),
         onSuccess: () => {
             toast.success(
-                requireApproval
-                    ? `${courseTerm} submitted for review successfully!`
-                    : `${courseTerm} published successfully!`
+                requireApproval ? `${courseTerm} submitted for review` : `${courseTerm} published`
             );
             // Land on the tab where the course now shows up
             navigate({
@@ -344,303 +330,139 @@ export const CourseComparisonModal: React.FC<CourseComparisonModalProps> = ({
 
     // For new courses (no original course ID), we still want to show all content as "added"
     const isNewCourse = !originalCourseId;
+    const canSend = isNewCourse && !!comparisonResult && comparisonResult.summary.totalAdded > 0;
+    const [kind, setKind] = useState<ContentKind>('slides');
+    const kindNames: Record<ContentKind, string> = {
+        modules: getTerminologyPlural(ContentTerms.Modules, SystemTerms.Modules),
+        chapters: getTerminologyPlural(ContentTerms.Chapters, SystemTerms.Chapters),
+        slides: getTerminologyPlural(ContentTerms.Slides, SystemTerms.Slides),
+    };
 
     return (
         <Dialog open={isOpen} onOpenChange={handleClose}>
-            <DialogContent className="flex max-h-[90vh] max-w-4xl flex-col p-0">
-                {/* Fixed Header */}
-                <DialogHeader className="shrink-0 border-b border-gray-200 px-6 py-4">
-                    {/* Title Row */}
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex min-w-0 items-center gap-3">
-                            <div className="shrink-0 rounded-lg bg-blue-50 p-2">
-                                <Edit className="size-4 text-blue-600" />
-                            </div>
-                            <div className="min-w-0">
-                                <h2 className="truncate text-lg font-semibold text-gray-900">
-                                    {isNewCourse
-                                        ? `${courseTerm} Content Overview`
-                                        : 'Preview Changes'}
-                                </h2>
-                                <p className="mt-0.5 text-xs text-gray-500">
-                                    {isNewCourse
-                                        ? requireApproval
-                                            ? `Review your ${courseTerm.toLocaleLowerCase()} content before submitting for approval`
-                                            : `Review your ${courseTerm.toLocaleLowerCase()} content before publishing`
-                                        : `Compare your draft ${courseTerm.toLocaleLowerCase()} with the published version`}
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* Send for Approval Button - Only show for new courses */}
-                        {isNewCourse &&
-                            comparisonResult &&
-                            comparisonResult.summary.totalAdded > 0 && (
-                                <div className="shrink-0">
-                                    <MyButton
-                                        buttonType="primary"
-                                        size="sm"
-                                        onClick={handleSubmitForApproval}
-                                        disabled={submitMutation.isPending || isLoading}
-                                        className="min-w-fit whitespace-nowrap bg-green-600 px-3 py-2 text-xs shadow-sm hover:bg-green-700"
-                                    >
-                                        {submitMutation.isPending ? (
-                                            <div className="flex items-center gap-1.5">
-                                                <Spinner size={12} className="animate-spin" />
-                                                <span>
-                                                    {requireApproval
-                                                        ? 'Submitting...'
-                                                        : 'Publishing...'}
-                                                </span>
-                                            </div>
-                                        ) : (
-                                            <div className="flex items-center gap-1.5">
-                                                <CheckCircle size={12} />
-                                                <span>
-                                                    {requireApproval
-                                                        ? 'Send for Approval'
-                                                        : 'Publish'}
-                                                </span>
-                                            </div>
-                                        )}
-                                    </MyButton>
-                                </div>
-                            )}
-                    </div>
+            <DialogContent className="flex max-h-dialog-tall max-w-3xl flex-col p-0">
+                <DialogHeader className="shrink-0 border-b border-neutral-200 px-6 py-4">
+                    <DialogTitle>
+                        {isNewCourse
+                            ? `What is in this ${courseTerm.toLocaleLowerCase()}`
+                            : 'Preview changes'}
+                    </DialogTitle>
+                    <DialogDescription>
+                        {isNewCourse
+                            ? requireApproval
+                                ? 'Check the content before you send it for approval'
+                                : 'Check the content before you publish it'
+                            : `Your draft next to the published ${courseTerm.toLocaleLowerCase()}`}
+                    </DialogDescription>
                 </DialogHeader>
 
-                {/* Scrollable Content */}
-                <div className="flex flex-1 flex-col overflow-hidden">
-                    <ScrollArea className="flex-1 px-6 py-4">
-                        <div className="space-y-4">
-                            {/* Package Session Selector */}
-                            {packageSessions.length > 1 && (
-                                <div className="space-y-2">
-                                    <label className="text-sm font-medium">
-                                        Select Package Session
-                                    </label>
-                                    <Select
-                                        value={selectedPackageSession}
-                                        onValueChange={setSelectedPackageSession}
-                                    >
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Select a package session" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {packageSessions.map((session) => (
-                                                <SelectItem key={session.id} value={session.id}>
-                                                    {session.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            )}
-
-                            {/* Loading State */}
-                            {isLoading && (
-                                <div className="flex justify-center py-8">
-                                    <div className="text-center">
-                                        <DashboardLoader size={32} />
-                                        <p className="mt-4 text-gray-600">
-                                            Comparing {coursesLower}...
-                                        </p>
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Error State */}
-                            {error && (
-                                <div className="flex justify-center py-8">
-                                    <div className="text-center">
-                                        <X className="mx-auto mb-4 size-12 text-red-400" />
-                                        <p className="text-red-600">{error}</p>
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Comparison Results */}
-                            {comparisonResult && !isLoading && (
-                                <div className="space-y-4">
-                                    {/* Summary Cards */}
-                                    <div
-                                        className={`grid gap-3 ${isNewCourse ? 'grid-cols-1' : 'grid-cols-4'}`}
-                                    >
-                                        <Card className="border-l-4 border-l-green-500">
-                                            <CardContent className="p-3">
-                                                <div className="flex items-center space-x-3">
-                                                    <div className="rounded-md bg-green-50 p-1.5">
-                                                        <Plus className="size-3 text-green-600" />
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-lg font-bold text-green-600">
-                                                            {comparisonResult.summary.totalAdded}
-                                                        </p>
-                                                        <p className="text-xs text-gray-600">
-                                                            {isNewCourse
-                                                                ? 'Items Created'
-                                                                : 'Added'}
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                            </CardContent>
-                                        </Card>
-
-                                        {!isNewCourse && (
-                                            <>
-                                                <Card>
-                                                    <CardContent className="p-4">
-                                                        <div className="flex items-center space-x-2">
-                                                            <Edit className="size-4 text-blue-600" />
-                                                            <div>
-                                                                <p className="text-2xl font-bold text-blue-600">
-                                                                    {
-                                                                        comparisonResult.summary
-                                                                            .totalUpdated
-                                                                    }
-                                                                </p>
-                                                                <p className="text-sm text-gray-600">
-                                                                    Updated
-                                                                </p>
-                                                            </div>
-                                                        </div>
-                                                    </CardContent>
-                                                </Card>
-
-                                                <Card>
-                                                    <CardContent className="p-4">
-                                                        <div className="flex items-center space-x-2">
-                                                            <Minus className="size-4 text-red-600" />
-                                                            <div>
-                                                                <p className="text-2xl font-bold text-red-600">
-                                                                    {
-                                                                        comparisonResult.summary
-                                                                            .totalDeleted
-                                                                    }
-                                                                </p>
-                                                                <p className="text-sm text-gray-600">
-                                                                    Deleted
-                                                                </p>
-                                                            </div>
-                                                        </div>
-                                                    </CardContent>
-                                                </Card>
-
-                                                <Card>
-                                                    <CardContent className="p-4">
-                                                        <div className="flex items-center space-x-2">
-                                                            <CheckCircle className="size-4 text-gray-400" />
-                                                            <div>
-                                                                <p className="text-2xl font-bold text-gray-600">
-                                                                    {
-                                                                        comparisonResult.summary
-                                                                            .totalUnchanged
-                                                                    }
-                                                                </p>
-                                                                <p className="text-sm text-gray-600">
-                                                                    Unchanged
-                                                                </p>
-                                                            </div>
-                                                        </div>
-                                                    </CardContent>
-                                                </Card>
-                                            </>
-                                        )}
-                                    </div>
-
-                                    {/* Detailed Comparison */}
-                                    <Tabs defaultValue="slides" className="w-full">
-                                        <TabsList className="grid h-9 w-full grid-cols-3">
-                                            <TabsTrigger value="modules" className="text-xs">
-                                                {getTerminology(
-                                                    ContentTerms.Modules,
-                                                    SystemTerms.Modules
-                                                )}
-                                                s ({comparisonResult.modules.length})
-                                            </TabsTrigger>
-                                            <TabsTrigger value="chapters" className="text-xs">
-                                                {getTerminologyPlural(
-                                                    ContentTerms.Chapters,
-                                                    SystemTerms.Chapters
-                                                )}{' '}
-                                                ({comparisonResult.chapters.length})
-                                            </TabsTrigger>
-                                            <TabsTrigger value="slides" className="text-xs">
-                                                {getTerminology(
-                                                    ContentTerms.Slides,
-                                                    SystemTerms.Slides
-                                                )}
-                                                s ({comparisonResult.slides.length})
-                                            </TabsTrigger>
-                                        </TabsList>
-
-                                        <TabsContent value="modules" className="mt-3">
-                                            <div className="max-h-64 overflow-auto">
-                                                {comparisonResult.modules.length > 0 ? (
-                                                    <div className="space-y-2">
-                                                        {comparisonResult.modules.map((item) => (
-                                                            <ComparisonItemCard
-                                                                key={item.id}
-                                                                item={item}
-                                                            />
-                                                        ))}
-                                                    </div>
-                                                ) : (
-                                                    <p className="py-4 text-center text-sm text-gray-500">
-                                                        No modules to compare
-                                                    </p>
-                                                )}
-                                            </div>
-                                        </TabsContent>
-
-                                        <TabsContent value="chapters" className="mt-3">
-                                            <div className="max-h-64 overflow-auto">
-                                                {comparisonResult.chapters.length > 0 ? (
-                                                    <div className="space-y-2">
-                                                        {comparisonResult.chapters.map((item) => (
-                                                            <ComparisonItemCard
-                                                                key={item.id}
-                                                                item={item}
-                                                            />
-                                                        ))}
-                                                    </div>
-                                                ) : (
-                                                    <p className="py-4 text-center text-sm text-gray-500">
-                                                        No{' '}
-                                                        {getTerminologyPlural(
-                                                            ContentTerms.Chapters,
-                                                            SystemTerms.Chapters
-                                                        ).toLocaleLowerCase()}{' '}
-                                                        to compare
-                                                    </p>
-                                                )}
-                                            </div>
-                                        </TabsContent>
-
-                                        <TabsContent value="slides" className="mt-3">
-                                            <div className="max-h-64 overflow-auto">
-                                                {comparisonResult.slides.length > 0 ? (
-                                                    <div className="space-y-2">
-                                                        {comparisonResult.slides.map((item) => (
-                                                            <ComparisonItemCard
-                                                                key={item.id}
-                                                                item={item}
-                                                            />
-                                                        ))}
-                                                    </div>
-                                                ) : (
-                                                    <p className="py-4 text-center text-sm text-gray-500">
-                                                        No slides to compare
-                                                    </p>
-                                                )}
-                                            </div>
-                                        </TabsContent>
-                                    </Tabs>
-                                </div>
-                            )}
+                <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
+                    {packageSessions.length > 1 && (
+                        <div className="flex flex-col gap-1.5">
+                            <span className="text-body font-medium text-neutral-800">Batch</span>
+                            <Select
+                                value={selectedPackageSession}
+                                onValueChange={setSelectedPackageSession}
+                            >
+                                <SelectTrigger aria-label="Batch">
+                                    <SelectValue placeholder="Choose a batch" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {packageSessions.map((session) => (
+                                        <SelectItem key={session.id} value={session.id}>
+                                            {session.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                         </div>
-                    </ScrollArea>
+                    )}
+
+                    {isLoading && (
+                        <div className="flex flex-col items-center gap-3 py-10">
+                            <DashboardLoader size={32} />
+                            <p className="text-body text-neutral-600">Comparing {coursesLower}…</p>
+                        </div>
+                    )}
+
+                    {error && <ErrorState title={error} />}
+
+                    {comparisonResult && !isLoading && (
+                        <>
+                            {isNewCourse ? (
+                                <StatStrip columns={2}>
+                                    <Stat
+                                        label="Items in it"
+                                        value={comparisonResult.summary.totalAdded}
+                                    />
+                                    <Stat
+                                        label={kindNames.slides}
+                                        value={comparisonResult.slides.length}
+                                    />
+                                </StatStrip>
+                            ) : (
+                                <StatStrip columns={4}>
+                                    <Stat
+                                        label="Added"
+                                        value={comparisonResult.summary.totalAdded}
+                                    />
+                                    <Stat
+                                        label="Updated"
+                                        value={comparisonResult.summary.totalUpdated}
+                                    />
+                                    <Stat
+                                        label="Deleted"
+                                        value={comparisonResult.summary.totalDeleted}
+                                        tone="danger"
+                                    />
+                                    <Stat
+                                        label="Unchanged"
+                                        value={comparisonResult.summary.totalUnchanged}
+                                    />
+                                </StatStrip>
+                            )}
+
+                            <Segmented
+                                asTabs
+                                label="Kind of content"
+                                value={kind}
+                                onChange={setKind}
+                                options={(['modules', 'chapters', 'slides'] as const).map(
+                                    (value) => ({
+                                        value,
+                                        label: kindNames[value],
+                                        count: comparisonResult[value].length,
+                                    })
+                                )}
+                            />
+                            <ChangeList
+                                items={comparisonResult[kind]}
+                                kind={kindNames[kind].toLocaleLowerCase()}
+                            />
+                        </>
+                    )}
                 </div>
+
+                {canSend && (
+                    <DialogFooter className="shrink-0 border-t border-neutral-200 px-6 py-3">
+                        <MyButton buttonType="secondary" onClick={handleClose}>
+                            Close
+                        </MyButton>
+                        <MyButton
+                            buttonType="primary"
+                            onClick={handleSubmitForApproval}
+                            disabled={submitMutation.isPending || isLoading}
+                        >
+                            {submitMutation.isPending
+                                ? requireApproval
+                                    ? 'Sending…'
+                                    : 'Publishing…'
+                                : requireApproval
+                                  ? 'Send for approval'
+                                  : 'Publish'}
+                        </MyButton>
+                    </DialogFooter>
+                )}
             </DialogContent>
         </Dialog>
     );

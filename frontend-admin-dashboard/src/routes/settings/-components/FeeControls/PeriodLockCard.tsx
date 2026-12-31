@@ -26,7 +26,6 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     Form,
     FormControl,
@@ -55,6 +54,7 @@ import {
     type PeriodLock,
 } from '@/services/fee-controls';
 import { useClientPage } from '../ClassroomPanels/TableParts';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface LockFormValues {
     lockedThrough: string;
@@ -213,177 +213,172 @@ export function PeriodLockCard({ instituteId }: { instituteId: string }) {
     const current = state?.current ?? null;
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('lock.title')}</CardTitle>
-                <CardDescription>{t('lock.description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-5">
-                {query.isPending && (
-                    <div className="flex flex-col gap-4">
-                        <Skeleton className="h-16 w-full" />
-                        <Skeleton className="h-10 w-full" />
-                    </div>
-                )}
+        <SectionCard
+            title={t('lock.title')}
+            description={t('lock.description')}
+            bodyClassName="flex flex-col gap-5"
+        >
+            {query.isPending && (
+                <div className="flex flex-col gap-4">
+                    <Skeleton className="h-16 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                </div>
+            )}
 
-                {query.isError && !state && (
-                    <LoadFailed
-                        message={t('lock.loadFailed')}
-                        retryLabel={t('retry')}
-                        onRetry={() => void query.refetch()}
-                    />
-                )}
+            {query.isError && !state && (
+                <LoadFailed
+                    message={t('lock.loadFailed')}
+                    retryLabel={t('retry')}
+                    onRetry={() => void query.refetch()}
+                />
+            )}
 
-                {state && (
-                    <>
-                        <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="flex min-w-0 items-start gap-3">
-                                {lockedThrough ? (
-                                    <LockSimple className="mt-0.5 size-5 shrink-0 text-warning-600" />
-                                ) : (
-                                    <LockSimpleOpen className="mt-0.5 size-5 shrink-0 text-neutral-500" />
-                                )}
-                                <div className="flex min-w-0 flex-col gap-1">
-                                    <span className="text-subtitle font-semibold text-neutral-800">
-                                        {lockedThrough
-                                            ? t('lock.closedUpTo', { date: dayText(lockedThrough) })
-                                            : t('lock.notLocked')}
-                                    </span>
+            {state && (
+                <>
+                    <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex min-w-0 items-start gap-3">
+                            {lockedThrough ? (
+                                <LockSimple className="mt-0.5 size-5 shrink-0 text-warning-600" />
+                            ) : (
+                                <LockSimpleOpen className="mt-0.5 size-5 shrink-0 text-neutral-500" />
+                            )}
+                            <div className="flex min-w-0 flex-col gap-1">
+                                <span className="text-subtitle font-semibold text-neutral-800">
+                                    {lockedThrough
+                                        ? t('lock.closedUpTo', { date: dayText(lockedThrough) })
+                                        : t('lock.notLocked')}
+                                </span>
+                                <span className="text-caption text-neutral-600">
+                                    {lockedThrough && current
+                                        ? t('lock.lockedByOn', {
+                                              name: person(current.locked_by_user_id),
+                                              when: whenText(current.created_at),
+                                          })
+                                        : t('lock.notLockedHelp')}
+                                </span>
+                                {lockedThrough && current?.note && (
                                     <span className="text-caption text-neutral-600">
-                                        {lockedThrough && current
-                                            ? t('lock.lockedByOn', {
-                                                  name: person(current.locked_by_user_id),
-                                                  when: whenText(current.created_at),
-                                              })
-                                            : t('lock.notLockedHelp')}
+                                        {current.note}
                                     </span>
-                                    {lockedThrough && current?.note && (
-                                        <span className="text-caption text-neutral-600">
-                                            {current.note}
-                                        </span>
-                                    )}
-                                </div>
+                                )}
                             </div>
-                            {lockedThrough && (
-                                <MyButton
-                                    type="button"
-                                    buttonType="secondary"
-                                    scale="medium"
-                                    className="shrink-0"
-                                    disable={busy}
-                                    onClick={() => setConfirmRelease(true)}
-                                >
-                                    <LockSimpleOpen />
-                                    {t('lock.release')}
+                        </div>
+                        {lockedThrough && (
+                            <MyButton
+                                type="button"
+                                buttonType="secondary"
+                                scale="medium"
+                                className="shrink-0"
+                                disable={busy}
+                                onClick={() => setConfirmRelease(true)}
+                            >
+                                <LockSimpleOpen />
+                                {t('lock.release')}
+                            </MyButton>
+                        )}
+                    </div>
+
+                    <Form {...form}>
+                        <form
+                            onSubmit={form.handleSubmit((values) => setConfirmLock(values))}
+                            className="flex flex-col gap-4"
+                            noValidate
+                        >
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <FormField
+                                    control={form.control}
+                                    name="lockedThrough"
+                                    render={({ field: { value, onChange, ...field } }) => (
+                                        <FormItem>
+                                            <FormLabel>
+                                                {lockedThrough
+                                                    ? t('lock.form.moveTo')
+                                                    : t('lock.form.lockThrough')}
+                                            </FormLabel>
+                                            <FormControl>
+                                                <MyInput
+                                                    {...field}
+                                                    inputType="date"
+                                                    max={yesterday}
+                                                    min={
+                                                        lockedThrough
+                                                            ? shiftIsoDate(lockedThrough, -1)
+                                                            : undefined
+                                                    }
+                                                    input={value}
+                                                    onChangeFunction={onChange}
+                                                    required
+                                                />
+                                            </FormControl>
+                                            <FormDescription>
+                                                {lockedThrough
+                                                    ? t('lock.form.moveHelp')
+                                                    : t('lock.form.dateHelp')}
+                                            </FormDescription>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <FormField
+                                    control={form.control}
+                                    name="note"
+                                    render={({ field: { value, onChange, ...field } }) => (
+                                        <FormItem>
+                                            <FormLabel>{t('lock.form.note')}</FormLabel>
+                                            <FormControl>
+                                                <MyInput
+                                                    {...field}
+                                                    inputType="text"
+                                                    inputPlaceholder={t(
+                                                        'lock.form.notePlaceholder'
+                                                    )}
+                                                    input={value}
+                                                    onChangeFunction={onChange}
+                                                />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                            </div>
+                            <div className="flex justify-end">
+                                <MyButton type="submit" buttonType="secondary" disable={busy}>
+                                    <LockSimple />
+                                    {lockedThrough
+                                        ? t('lock.form.submitMove')
+                                        : t('lock.form.submit')}
                                 </MyButton>
+                            </div>
+                        </form>
+                    </Form>
+
+                    {history.length > 0 && (
+                        <div className="flex flex-col gap-3">
+                            <h3 className="text-title text-neutral-900">{t('lock.history')}</h3>
+                            <div className="overflow-x-auto">
+                                <MyTable<PeriodLock>
+                                    data={tableData}
+                                    columns={columns}
+                                    isLoading={false}
+                                    error={null}
+                                    currentPage={page}
+                                    enableColumnPinning={false}
+                                    fillContainer
+                                />
+                            </div>
+                            {totalPages > 1 && (
+                                <MyPagination
+                                    currentPage={page}
+                                    totalPages={totalPages}
+                                    onPageChange={setPage}
+                                    totalElements={history.length}
+                                    pageSize={pageSize}
+                                />
                             )}
                         </div>
-
-                        <Form {...form}>
-                            <form
-                                onSubmit={form.handleSubmit((values) => setConfirmLock(values))}
-                                className="flex flex-col gap-4"
-                                noValidate
-                            >
-                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                    <FormField
-                                        control={form.control}
-                                        name="lockedThrough"
-                                        render={({ field: { value, onChange, ...field } }) => (
-                                            <FormItem>
-                                                <FormLabel>
-                                                    {lockedThrough
-                                                        ? t('lock.form.moveTo')
-                                                        : t('lock.form.lockThrough')}
-                                                </FormLabel>
-                                                <FormControl>
-                                                    <MyInput
-                                                        {...field}
-                                                        inputType="date"
-                                                        max={yesterday}
-                                                        min={
-                                                            lockedThrough
-                                                                ? shiftIsoDate(lockedThrough, -1)
-                                                                : undefined
-                                                        }
-                                                        input={value}
-                                                        onChangeFunction={onChange}
-                                                        required
-                                                    />
-                                                </FormControl>
-                                                <FormDescription>
-                                                    {lockedThrough
-                                                        ? t('lock.form.moveHelp')
-                                                        : t('lock.form.dateHelp')}
-                                                </FormDescription>
-                                                <FormMessage />
-                                            </FormItem>
-                                        )}
-                                    />
-                                    <FormField
-                                        control={form.control}
-                                        name="note"
-                                        render={({ field: { value, onChange, ...field } }) => (
-                                            <FormItem>
-                                                <FormLabel>{t('lock.form.note')}</FormLabel>
-                                                <FormControl>
-                                                    <MyInput
-                                                        {...field}
-                                                        inputType="text"
-                                                        inputPlaceholder={t(
-                                                            'lock.form.notePlaceholder'
-                                                        )}
-                                                        input={value}
-                                                        onChangeFunction={onChange}
-                                                    />
-                                                </FormControl>
-                                                <FormMessage />
-                                            </FormItem>
-                                        )}
-                                    />
-                                </div>
-                                <div className="flex justify-end">
-                                    <MyButton type="submit" buttonType="primary" disable={busy}>
-                                        <LockSimple />
-                                        {lockedThrough
-                                            ? t('lock.form.submitMove')
-                                            : t('lock.form.submit')}
-                                    </MyButton>
-                                </div>
-                            </form>
-                        </Form>
-
-                        {history.length > 0 && (
-                            <div className="flex flex-col gap-3">
-                                <h3 className="text-subtitle font-semibold text-neutral-800">
-                                    {t('lock.history')}
-                                </h3>
-                                <div className="overflow-x-auto">
-                                    <MyTable<PeriodLock>
-                                        data={tableData}
-                                        columns={columns}
-                                        isLoading={false}
-                                        error={null}
-                                        currentPage={page}
-                                        enableColumnPinning={false}
-                                        fillContainer
-                                    />
-                                </div>
-                                {totalPages > 1 && (
-                                    <MyPagination
-                                        currentPage={page}
-                                        totalPages={totalPages}
-                                        onPageChange={setPage}
-                                        totalElements={history.length}
-                                        pageSize={pageSize}
-                                    />
-                                )}
-                            </div>
-                        )}
-                    </>
-                )}
-            </CardContent>
-
+                    )}
+                </>
+            )}
             <AlertDialog
                 open={confirmLock !== null}
                 onOpenChange={(open) => !open && setConfirmLock(null)}
@@ -413,7 +408,6 @@ export function PeriodLockCard({ instituteId }: { instituteId: string }) {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-
             <AlertDialog open={confirmRelease} onOpenChange={setConfirmRelease}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
@@ -425,7 +419,7 @@ export function PeriodLockCard({ instituteId }: { instituteId: string }) {
                     <AlertDialogFooter>
                         <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
                         <AlertDialogAction
-                            className="bg-danger-600 hover:bg-danger-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                             onClick={() => {
                                 setConfirmRelease(false);
                                 void doRelease();
@@ -436,6 +430,6 @@ export function PeriodLockCard({ instituteId }: { instituteId: string }) {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </Card>
+        </SectionCard>
     );
 }

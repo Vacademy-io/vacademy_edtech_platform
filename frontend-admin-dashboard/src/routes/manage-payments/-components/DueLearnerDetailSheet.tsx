@@ -42,6 +42,8 @@ import {
 import { entryPaymentStatus, paymentStatusMeta } from '../-utils/paymentStatus';
 import { GatewayBadge } from './GatewayBadge';
 import { paymentReceivedAt } from '../-utils/paymentReceivedAt';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { formatDate, formatDateTime } from '@/lib/formatters';
 
 interface DueLearnerDetailSheetProps {
     learner: OutstandingLearner | null;
@@ -92,12 +94,10 @@ const dateOf = (key: string): Date | null => {
 };
 
 /** Always with the year: "6 Sept" alone reads as a date already gone when it is next year's. */
-const formatDay = (key: string): string =>
-    dateOf(key)?.toLocaleDateString(undefined, {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-    }) ?? '—';
+const formatDay = (key: string): string => {
+    const day = dateOf(key);
+    return day ? formatDate(day) : '—';
+};
 
 /** When a payment landed. `date` is a DATE column (UTC midnight), so it is shown without a time. */
 const formatPaidAt = (entry: PaymentLogEntry): string => {
@@ -105,12 +105,7 @@ const formatPaidAt = (entry: PaymentLogEntry): string => {
     if (!value) return '—';
     const d = new Date(value);
     if (Number.isNaN(d.getTime())) return '—';
-    return d.toLocaleString(undefined, {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        ...(hasTime ? { hour: 'numeric', minute: '2-digit' } : { timeZone: 'UTC' }),
-    });
+    return hasTime ? formatDateTime(d) : formatDate(d, { timeZone: 'UTC' });
 };
 
 /**
@@ -202,15 +197,6 @@ const nextDueFromSchedules = (
 const collectedPercent = (paid: number, billed: number): number =>
     billed > 0 ? Math.min(100, Math.round((paid / billed) * 100)) : 0;
 
-function Stat({ label, value, tone }: { label: string; value: string; tone: string }) {
-    return (
-        <div className="min-w-0">
-            <div className="text-2xs uppercase tracking-wide text-neutral-500">{label}</div>
-            <div className={cn('truncate text-body font-semibold tabular-nums', tone)}>{value}</div>
-        </div>
-    );
-}
-
 /**
  * One instalment, with its due date editable in place while money is still owed on it. Only the
  * date is sent, so the amount, discount and anything paid against the row are left as they are;
@@ -268,9 +254,7 @@ function InstalmentRow({
     return (
         <li className="px-3 py-2">
             <div className="flex items-center gap-3">
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-2xs font-semibold text-neutral-600">
-                    {index + 1}
-                </span>
+                <span className="w-5 shrink-0 text-body font-medium text-neutral-500 tabular-nums">{index + 1}</span>
                 <div className="min-w-0 flex-1">
                     <div className="text-body font-medium text-neutral-700">
                         {due ? `Due ${formatDay(due)}` : 'No due date'}
@@ -438,37 +422,21 @@ function CountedPlanCard({
                     showIcon={false}
                 />
             </div>
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <Stat
-                    label="Billed"
-                    value={money(plan.billed, plan.currency)}
-                    tone="text-neutral-700"
-                />
-                <Stat
-                    label="Paid"
-                    value={money(plan.paid, plan.currency)}
-                    tone="text-success-600"
-                />
+            <StatStrip columns={5} compact className="mt-3">
+                <Stat label="Billed" value={money(plan.billed, plan.currency)} />
+                <Stat label="Paid" value={money(plan.paid, plan.currency)} />
                 {isInstalmentPlan && (
-                    <Stat
-                        label="Outstanding"
-                        value={money(outstanding, plan.currency)}
-                        tone="text-neutral-700"
-                    />
+                    <Stat label="Outstanding" value={money(outstanding, plan.currency)} />
                 )}
                 <Stat
                     label="Due now"
                     value={money(plan.due, plan.currency)}
-                    tone={plan.due > 0 ? 'text-danger-600' : 'text-warning-600'}
+                    tone={plan.due > 0 ? 'danger' : 'neutral'}
                 />
                 {!isInstalmentPlan && plan.upcoming > 0 && (
-                    <Stat
-                        label="Upcoming"
-                        value={money(plan.upcoming, plan.currency)}
-                        tone="text-neutral-600"
-                    />
+                    <Stat label="Upcoming" value={money(plan.upcoming, plan.currency)} />
                 )}
-            </div>
+            </StatStrip>
             {plan.billed > 0 && (
                 <Progress
                     value={collectedPercent(plan.paid, plan.billed)}
@@ -666,13 +634,13 @@ export function DueLearnerDetailSheet({
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent className="flex w-full flex-col gap-0 overflow-y-auto p-0 sm:max-w-xl">
                 <SheetHeader className="border-b border-neutral-200 p-5 text-left">
-                    <SheetTitle className="text-title">Balance breakdown</SheetTitle>
+                    <SheetTitle>Balance breakdown</SheetTitle>
                 </SheetHeader>
 
                 {learner && (
                     <div className="flex-1 space-y-5 p-5">
                         <div className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
-                            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-100 text-subtitle font-semibold text-primary-600">
+                            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-subtitle font-semibold text-neutral-700">
                                 {initialsOf(learner.full_name)}
                             </span>
                             <div className="min-w-0 flex-1">
@@ -696,36 +664,27 @@ export function DueLearnerDetailSheet({
                                 className="shrink-0 gap-1.5"
                                 onClick={openProfile}
                             >
-                                <UserCircle size={16} weight="fill" />
+                                <UserCircle size={16} />
                                 View profile
                             </MyButton>
                         </div>
 
                         <div className="space-y-3 rounded-lg border border-neutral-200 p-4">
-                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                                <Stat
-                                    label="Billed"
-                                    value={money(learner.billed, currency)}
-                                    tone="text-neutral-700"
-                                />
-                                <Stat
-                                    label="Paid"
-                                    value={money(learner.paid, currency)}
-                                    tone="text-success-600"
-                                />
+                            <StatStrip compact>
+                                <Stat label="Billed" value={money(learner.billed, currency)} />
+                                <Stat label="Paid" value={money(learner.paid, currency)} />
                                 {learner.outstanding != null && (
                                     <Stat
                                         label="Outstanding"
                                         value={money(learner.outstanding, currency)}
-                                        tone="text-neutral-800"
                                     />
                                 )}
                                 <Stat
                                     label="Due"
                                     value={money(dueNow, currency)}
-                                    tone={dueNow > 0 ? 'text-danger-600' : 'text-warning-600'}
+                                    tone={dueNow > 0 ? 'danger' : 'neutral'}
                                 />
-                            </div>
+                            </StatStrip>
                             {learner.billed > 0 && (
                                 <div className="space-y-1">
                                     <Progress
@@ -745,12 +704,11 @@ export function DueLearnerDetailSheet({
                                     'flex items-center gap-3 rounded-lg border p-3',
                                     nextDueOverdue
                                         ? 'border-danger-200 bg-danger-50'
-                                        : 'border-primary-100 bg-primary-50'
+                                        : 'border-primary-300 bg-primary-50'
                                 )}
                             >
                                 <CalendarBlank
                                     size={22}
-                                    weight="duotone"
                                     className={cn(
                                         'shrink-0',
                                         nextDueOverdue ? 'text-danger-600' : 'text-primary-500'
@@ -822,7 +780,7 @@ export function DueLearnerDetailSheet({
                                 {excluded.length > 0 && (
                                     <section className="space-y-2">
                                         <h3 className="flex items-center gap-1.5 text-caption font-semibold text-neutral-600">
-                                            <WarningCircle size={14} weight="duotone" />
+                                            <WarningCircle size={14} />
                                             Not counted ({excluded.length})
                                         </h3>
                                         <p className="text-2xs text-neutral-500">
@@ -831,7 +789,7 @@ export function DueLearnerDetailSheet({
                                         {excluded.map((plan) => (
                                             <div
                                                 key={plan.user_plan_id}
-                                                className="rounded-lg border border-dashed border-neutral-200 bg-neutral-50 p-3"
+                                                className="rounded-lg border border-dashed border-neutral-300 bg-neutral-50 p-3"
                                             >
                                                 <div className="flex items-start justify-between gap-2">
                                                     <span className="min-w-0 text-neutral-500 line-through">

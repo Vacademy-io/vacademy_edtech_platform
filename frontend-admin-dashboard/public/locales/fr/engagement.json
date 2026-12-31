@@ -185,7 +185,7 @@
             "VISUAL_NOTE": "Note visuelle",
             "VISUAL_NOTE_hint": "Une explication visuelle",
             "QUESTION_OF_DAY": "Question du jour",
-            "QUESTION_OF_DAY_hint": "Corrigée par le serveur",
+            "QUESTION_OF_DAY_hint": "Corrigé automatiquement",
             "GAME": "Jeu",
             "GAME_hint": "Votre HTML, en bac à sable",
             "POLL": "Sondage",
@@ -201,7 +201,7 @@
         },
         "formats": {
             "MCQ": "Choix multiple",
-            "MCQ_hint": "Corrigé par le serveur",
+            "MCQ_hint": "Corrigé automatiquement",
             "TEXT": "Réponse écrite",
             "TEXT_hint": "Vous lisez les réponses",
             "UPLOAD": "Envoi de fichier",

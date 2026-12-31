@@ -62,7 +62,7 @@
         "pdfDownloaded": "PDF скачан"
     },
     "loaded": {
-        "backToActions": "← Назад к действиям",
+        "backToActions": "Назад к действиям",
         "generated": "Создано {{timeAgo}}",
         "addToCourse": "Добавить в курс",
         "lectureNotes": "Конспект лекции",

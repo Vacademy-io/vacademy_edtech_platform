@@ -9,21 +9,10 @@ import { createLazyFileRoute } from '@tanstack/react-router';
 import { useLocation, useNavigate, useRouter } from '@tanstack/react-router';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { MyButton } from '@/components/design-system/button';
-import {
-    ArrowSquareOut,
-    Sparkle,
-    FilePdf,
-    LightbulbFilament,
-    Lightning,
-    BookOpen,
-    Eye,
-    X,
-} from '@phosphor-icons/react';
-import { CompletionStatusComponent } from './-components/CompletionStatusComponent';
+import { Lightning, X } from '@phosphor-icons/react';
 import { IntroKey } from '@/constants/storage/introKey';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useInstituteQuery } from '@/services/student-list-section/getInstituteDetails';
@@ -45,7 +34,6 @@ import LiveClassesWidget from './-components/LiveClassesWidget';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { RoleTerms, SystemTerms } from '../settings/-components/NamingSettings';
 
-import { Badge } from '@/components/ui/badge';
 import RecentNotificationsWidget from './-components/RecentNotificationsWidget';
 import {
     Dialog as BaseDialog,
@@ -103,6 +91,13 @@ import { SettingsTabs } from '../settings/-constants/terms';
 import { useEntitlement } from '@/lib/capabilities/use-entitlement';
 import { hasEntitledSetupStep, welcomeTextKey } from './-config/dashboard-entitlements';
 import { DashboardSwitch } from './-components/crm/DashboardSwitch';
+import { CardLink } from '@/components/design-system/card-link';
+import { Meter } from '@/components/design-system/meter';
+import { PageHeader } from '@/components/design-system/page-header';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { formatDateTime, formatDate } from '@/lib/formatters';
+import { cn } from '@/lib/utils';
 
 // Define the lazy Route
 export const Route = createLazyFileRoute('/dashboard/')({
@@ -160,8 +155,8 @@ function DashboardPage() {
                     transition={{ duration: 0.8, ease: 'easeOut' }}
                     className="text-center"
                 >
-                    <Lightning size={80} className="mx-auto text-orange-400" weight="fill" />
-                    <h1 className="mt-6 text-5xl font-bold tracking-tight text-white">
+                    <Lightning size={80} className="mx-auto text-orange-400" />
+                    <h1 className="mt-6 text-5xl font-semibold text-white">
                         {t('volt.title')}
                     </h1>
                     <p className="mt-2 text-lg text-slate-300">{t('volt.subtitle')}</p>
@@ -170,7 +165,7 @@ function DashboardPage() {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ delay: 1, duration: 0.5 }}
-                    className="absolute bottom-10 text-sm text-slate-400"
+                    className="absolute bottom-10 text-sm text-slate-300"
                 >
                     {t('volt.redirecting')}
                 </motion.p>
@@ -195,7 +190,7 @@ function DashboardPage() {
             <BaseDialog open={showAllAlerts} onOpenChange={setShowAllAlerts}>
                 <BaseDialogContent className="max-w-lg p-0">
                     <div className="flex items-center justify-between gap-2 px-4 py-3">
-                        <BaseDialogTitle className="text-base">
+                        <BaseDialogTitle className="text-title text-neutral-900">
                             {t('alertsDialog.title')}
                         </BaseDialogTitle>
                         <ClearAllAlertsButton
@@ -209,17 +204,14 @@ function DashboardPage() {
                     </div>
                     <Separator />
                     <ScrollArea className="max-h-[70vh]"> {/* design-lint-ignore: viewport-relative popover scroll area, no dialog token fits (not a DialogContent) */}
-                        <div className="p-3">
+                        <div className="px-4 py-3">
                             {infiniteAlerts.data?.pages?.flatMap((p) => p.content).length ? (
-                                <div className="space-y-3">
+                                <div className="divide-y divide-neutral-100">
                                     {infiniteAlerts.data?.pages?.map((page) =>
                                         page.content.map((item) => (
-                                            <div
-                                                key={item.messageId}
-                                                className="rounded-md border border-neutral-200 bg-white p-3"
-                                            >
+                                            <div key={item.messageId} className="py-3 first:pt-0">
                                                 <div className="flex items-start justify-between gap-2">
-                                                    <div className="text-sm font-semibold text-neutral-800">
+                                                    <div className="text-body font-semibold text-neutral-900">
                                                         {item.title}
                                                     </div>
                                                     <DismissAlertButton
@@ -227,35 +219,38 @@ function DashboardPage() {
                                                         messageId={item.messageId}
                                                     />
                                                 </div>
-                                                <div className="mt-1 text-body text-neutral-700">
+                                                <div className="mt-0.5 text-body text-neutral-700">
                                                     {item.content?.type === 'html' ? (
                                                         <div
-                                                            className="prose prose-sm max-w-none"
+                                                            className="prose prose-plain-tables prose-sm max-w-none"
                                                             dangerouslySetInnerHTML={{
-                                                                __html: sanitizeRichHtml(item.content?.content),
+                                                                __html: sanitizeRichHtml(
+                                                                    item.content?.content
+                                                                ),
                                                             }}
                                                         />
                                                     ) : (
                                                         <span>{item.content?.content}</span>
                                                     )}
                                                 </div>
-                                                <div className="mt-2 text-2xs text-neutral-500">
-                                                    {new Date(item.createdAt).toLocaleString()}
+                                                <div className="mt-1 text-caption text-neutral-500">
+                                                    {formatDateTime(item.createdAt)}
                                                 </div>
                                             </div>
                                         ))
                                     )}
                                     {infiniteAlerts.hasNextPage && (
-                                        <div className="flex justify-center pt-2">
-                                            <button
-                                                disabled={infiniteAlerts.isFetchingNextPage}
-                                                className="rounded border border-neutral-300 px-3 py-1 text-xs text-neutral-700 hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-60"
+                                        <div className="flex justify-center pt-3">
+                                            <MyButton
+                                                buttonType="secondary"
+                                                scale="small"
+                                                disable={infiniteAlerts.isFetchingNextPage}
                                                 onClick={() => infiniteAlerts.fetchNextPage()}
                                             >
                                                 {infiniteAlerts.isFetchingNextPage
                                                     ? t('alertsDialog.loading')
                                                     : t('alertsDialog.loadMore')}
-                                            </button>
+                                            </MyButton>
                                         </div>
                                     )}
                                 </div>
@@ -270,7 +265,7 @@ function DashboardPage() {
                                     ))}
                                 </div>
                             ) : (
-                                <div className="py-8 text-center text-xs text-neutral-500">
+                                <div className="py-8 text-center text-body text-neutral-500">
                                     {t('alertsDialog.empty')}
                                 </div>
                             )}
@@ -282,10 +277,11 @@ function DashboardPage() {
     );
 }
 
+const COURSES_PATH = '/study-library/courses';
+
 // My Courses Widget Component for Non-Admin Users
 function MyCoursesWidget() {
     const { t } = useTranslation('dashboardIndex');
-    const navigate = useNavigate();
     const [courseCounts, setCourseCounts] = useState({
         authored: 0,
         inReview: 0,
@@ -358,78 +354,87 @@ function MyCoursesWidget() {
         fetchCourseData();
     }, [getMyCourses]);
 
-    const handleViewAllCourses = () => {
-        navigate({ to: '/study-library/courses' });
-    };
-
-    const handleViewInReview = () => {
-        navigate({ to: '/study-library/courses' });
-    };
+    const count = (value: number) => (courseCounts.error ? null : value);
 
     return (
-        <Card className="border-blue-200 bg-gradient-to-br from-blue-50 to-indigo-50 shadow-none">
-            <CardHeader className="p-4">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        <BookOpen size={20} className="text-blue-600" weight="duotone" />
-                        <CardTitle className="text-sm font-semibold text-blue-900">
-                            {t('myCourses.title')}
-                        </CardTitle>
-                    </div>
-                    <MyButton
-                        buttonType="secondary"
-                        onClick={handleViewAllCourses}
-                        className="text-xs"
-                        disabled={courseCounts.loading}
-                    >
-                        <Eye size={14} className="mr-1" />
-                        {t('myCourses.viewAll')}
-                    </MyButton>
-                </div>
-                <CardDescription className="text-xs text-blue-700">
-                    {t('myCourses.description')}
-                </CardDescription>
-            </CardHeader>
-            <div className="px-4 pb-4">
-                <div className="grid grid-cols-2 gap-3">
-                    <div
-                        className="cursor-pointer rounded-lg bg-white/70 p-3 shadow-sm transition-colors hover:bg-white/90"
-                        onClick={handleViewAllCourses}
-                    >
-                        <div className="text-lg font-semibold text-blue-600">
-                            {courseCounts.loading ? (
-                                <div className="h-6 w-8 animate-pulse rounded bg-blue-200"></div>
-                            ) : courseCounts.error ? (
-                                '?'
-                            ) : (
-                                courseCounts.authored
-                            )}
-                        </div>
-                        <div className="text-xs text-blue-700">{t('myCourses.authored')}</div>
-                    </div>
-                    <div
-                        className="cursor-pointer rounded-lg bg-white/70 p-3 shadow-sm transition-colors hover:bg-white/90"
-                        onClick={handleViewInReview}
-                    >
-                        <div className="text-lg font-semibold text-orange-600">
-                            {courseCounts.loading ? (
-                                <div className="h-6 w-8 animate-pulse rounded bg-orange-200"></div>
-                            ) : courseCounts.error ? (
-                                '?'
-                            ) : (
-                                courseCounts.inReview
-                            )}
-                        </div>
-                        <div className="text-xs text-orange-700">{t('myCourses.inReview')}</div>
-                    </div>
-                </div>
-                {courseCounts.error && (
-                    <div className="mt-2 text-center">
-                        <p className="text-xs text-red-600">{t('myCourses.loadError')}</p>
-                    </div>
-                )}
+        <SectionCard
+            title={t('myCourses.title')}
+            description={t('myCourses.description')}
+            actions={<CardLink href={COURSES_PATH}>{t('myCourses.viewAll')}</CardLink>}
+            footer={
+                courseCounts.error && (
+                    <span className="text-danger-600">{t('myCourses.loadError')}</span>
+                )
+            }
+            flush
+        >
+            <StatStrip columns={2} compact>
+                <Stat
+                    label={t('myCourses.authored')}
+                    value={count(courseCounts.authored)}
+                    loading={courseCounts.loading}
+                    href={COURSES_PATH}
+                />
+                <Stat
+                    label={t('myCourses.inReview')}
+                    value={count(courseCounts.inReview)}
+                    loading={courseCounts.loading}
+                    href={COURSES_PATH}
+                />
+            </StatStrip>
+        </SectionCard>
+    );
+}
+
+/** One thing left to set up: what it is, the button that does it, and a way to wave it off. */
+function SetupRow({
+    title,
+    description,
+    action,
+    dismissLabel,
+    onDismiss,
+}: {
+    title: string;
+    description: ReactNode;
+    action: ReactNode;
+    dismissLabel: string;
+    onDismiss: () => void;
+}) {
+    return (
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 py-3 pe-2 ps-4 md:ps-5">
+            <div className="min-w-0 flex-1 basis-56">
+                <h2 className="text-body font-semibold text-neutral-900">{title}</h2>
+                <div className="text-body text-neutral-600">{description}</div>
             </div>
-        </Card>
+            <div className="flex items-center gap-1">
+                {action}
+                <DismissButton label={dismissLabel} onClick={onDismiss} />
+            </div>
+        </div>
+    );
+}
+
+function DismissButton({
+    label,
+    onClick,
+    className,
+}: {
+    label: string;
+    onClick: () => void;
+    className?: string;
+}) {
+    return (
+        <button
+            type="button"
+            aria-label={label}
+            onClick={onClick}
+            className={cn(
+                'flex size-9 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-accent hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                className
+            )}
+        >
+            <X size={16} />
+        </button>
     );
 }
 
@@ -446,7 +451,7 @@ const ROLE_DISPLAY_LABEL: Record<string, () => string> = {
 };
 
 export function DashboardComponent({ onOpenAllAlerts }: { onOpenAllAlerts?: () => void }) {
-    const { t, i18n } = useTranslation('dashboardIndex');
+    const { t } = useTranslation('dashboardIndex');
     const location = useLocation();
     const { getValue, setValue } = useLocalStorage<boolean>(IntroKey.dashboardWelcomeVideo, true);
     const profileCardDismissed = useLocalStorage<boolean>('dashboardProfileCardDismissed', false);
@@ -562,7 +567,7 @@ export function DashboardComponent({ onOpenAllAlerts }: { onOpenAllAlerts?: () =
 
     useEffect(() => {
         // Slightly more compact nav heading
-        setNavHeading(<h1 className="font-medium">{t('page.title')}</h1>);
+        setNavHeading(t('page.title'));
 
         // Track dashboard page view
         trackPageView('Dashboard', {
@@ -594,55 +599,43 @@ export function DashboardComponent({ onOpenAllAlerts }: { onOpenAllAlerts?: () =
     // inside each widget so the page shell renders immediately.
     if (isInstituteLoading) return <DashboardLoader />;
 
+    const hour = new Date().getHours();
+    const greetingKey =
+        hour < 12 ? 'greeting.morning' : hour < 17 ? 'greeting.afternoon' : 'greeting.evening';
+    const firstName = greetingName(adminDetails?.full_name);
+
     return (
         <>
             <Helmet>
                 <title>{t('page.title')}</title>
                 <meta name="description" content={t('page.metaDescription')} />
             </Helmet>
-            <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-3">
-                <div className="flex flex-col gap-0.5">
-                    <h1 className="text-xl font-semibold sm:text-2xl">
-                        {(() => {
-                            const hour = new Date().getHours();
-                            const greetingKey =
-                                hour < 12
-                                    ? 'greeting.morning'
-                                    : hour < 17
-                                      ? 'greeting.afternoon'
-                                      : 'greeting.evening';
-                            const firstName = greetingName(adminDetails?.full_name);
-                            return (
-                                <Trans
-                                    t={t}
-                                    i18nKey={greetingKey}
-                                    values={{ name: firstName }}
-                                    components={{
-                                        strong: <span className="text-primary-500" />,
-                                    }}
-                                />
-                            );
-                        })()}
-                    </h1>
-                    <p className="text-xs text-neutral-600 sm:text-sm">
-                        {isAdmin
-                            ? t('subtitle.admin', {
-                                  instituteName:
-                                      instituteDetails?.institute_name ||
-                                      t('subtitle.adminFallbackInstitute'),
-                              })
-                            : t('subtitle.nonAdmin')}
-                    </p>
-                </div>
-                <span className="hidden text-2xs text-neutral-400 sm:inline-block sm:text-xs">
-                    {roleLabel ?? t('header.roleFallback')} ·{' '}
-                    {new Date().toLocaleDateString(i18n.resolvedLanguage || i18n.language, {
-                        weekday: 'long',
-                        month: 'short',
-                        day: 'numeric',
-                    })}
-                </span>
-            </div>
+            <PageHeader
+                className="mb-4"
+                title={
+                    <Trans
+                        t={t}
+                        i18nKey={greetingKey}
+                        values={{ name: firstName }}
+                        components={{ strong: <span /> }}
+                    />
+                }
+                description={
+                    isAdmin
+                        ? t('subtitle.admin', {
+                              instituteName:
+                                  instituteDetails?.institute_name ||
+                                  t('subtitle.adminFallbackInstitute'),
+                          })
+                        : t('subtitle.nonAdmin')
+                }
+                actions={
+                    <span className="hidden text-body text-neutral-500 sm:inline">
+                        {roleLabel ?? t('header.roleFallback')} ·{' '}
+                        {formatDate(new Date(), { weekday: 'long', year: undefined, month: 'long' })}
+                    </span>
+                }
+            />
             {isWidgetVisible('assistantLaunchBar') && <AssistantLaunchBar />}
             {/* Familiar shortcuts remain one click away below the assistant. */}
             {roleBundle.showQuickActions && isWidgetVisible('quickActions') && (
@@ -655,7 +648,7 @@ export function DashboardComponent({ onOpenAllAlerts }: { onOpenAllAlerts?: () =
             {/* The welcome line invites setting up the admin dashboard: for admins only. */}
             {getValue() && isAdmin && (
                 <>
-                    <p className="mt-0.5 text-2xs text-neutral-600 sm:text-xs">
+                    <p className="mt-4 text-body text-neutral-600">
                         {t(welcomeTextKey(entitlement))}
                     </p>
                     {/* {!showForInstitutes([HOLISTIC_INSTITUTE_ID, SSDC_INSTITUTE_ID]) && (
@@ -832,100 +825,62 @@ export function DashboardComponent({ onOpenAllAlerts }: { onOpenAllAlerts?: () =
                                     !showForInstitutes([HOLISTIC_INSTITUTE_ID]);
                                 if (!showProfileSection && !showNamingSection) return null;
                                 return (
-                                    <Card className="grow bg-neutral-50 shadow-none">
+                                    <div className="divide-y divide-neutral-200 rounded-xl border border-neutral-200 bg-card">
                                         {showProfileSection && (
-                                            <CardHeader className="p-4">
-                                                <div className="flex items-center justify-between">
-                                                    <CardTitle className="text-sm font-semibold">
-                                                        {t('profileCard.title')}
-                                                    </CardTitle>
-                                                    <div className="flex items-center gap-1">
-                                                        <EditDashboardProfileComponent
-                                                            isEdit={false}
+                                            <SetupRow
+                                                title={t('profileCard.title')}
+                                                description={
+                                                    <span className="flex items-center gap-3">
+                                                        <Meter
+                                                            value={profileCompletion}
+                                                            className="w-40 shrink"
                                                         />
-                                                        <button
-                                                            type="button"
-                                                            aria-label={t(
-                                                                'profileCard.dismissAriaLabel'
-                                                            )}
-                                                            onClick={() =>
-                                                                profileCardDismissed.setValue(true)
-                                                            }
-                                                            className="rounded p-1 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-700"
-                                                        >
-                                                            <X size={14} />
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                                <CardDescription className="mt-1 flex items-center gap-1.5 text-xs">
-                                                    <CompletionStatusComponent
-                                                        profileCompletionPercentage={
-                                                            profileCompletion
-                                                        }
-                                                    />
-                                                    <span>
                                                         {t('profileCard.percentComplete', {
                                                             percent: profileCompletion,
                                                         })}
                                                     </span>
-                                                </CardDescription>
-                                            </CardHeader>
+                                                }
+                                                action={
+                                                    <EditDashboardProfileComponent isEdit={false} />
+                                                }
+                                                dismissLabel={t('profileCard.dismissAriaLabel')}
+                                                onDismiss={() => profileCardDismissed.setValue(true)}
+                                            />
                                         )}
-
                                         {showNamingSection && (
-                                            <CardHeader className="p-4">
-                                                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                                                    <div className="flex flex-col">
-                                                        <CardTitle className="text-sm font-semibold">
-                                                            {t('namingCard.title')}
-                                                        </CardTitle>
-                                                        <CardDescription className="text-xs">
-                                                            {t('namingCard.description')}
-                                                        </CardDescription>
-                                                    </div>
-                                                    <div className="flex items-center gap-1 sm:self-start">
-                                                        <MyButton
-                                                            type="button"
-                                                            scale="medium"
-                                                            buttonType="secondary"
-                                                            layoutVariant="default"
-                                                            className="mt-2 w-full text-sm sm:mt-0 sm:w-auto"
-                                                            onClick={() =>
-                                                                navigate({
-                                                                    to: '/settings',
-                                                                    search: {
-                                                                        selectedTab:
-                                                                            SettingsTabs.Naming,
-                                                                    },
-                                                                })
-                                                            }
-                                                        >
-                                                            {t('namingCard.button')}
-                                                        </MyButton>
-                                                        <button
-                                                            type="button"
-                                                            aria-label={t(
-                                                                'namingCard.dismissAriaLabel'
-                                                            )}
-                                                            onClick={() =>
-                                                                namingCardDismissed.setValue(true)
-                                                            }
-                                                            className="rounded p-1 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-700"
-                                                        >
-                                                            <X size={14} />
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            </CardHeader>
+                                            <SetupRow
+                                                title={t('namingCard.title')}
+                                                description={t('namingCard.description')}
+                                                action={
+                                                    <MyButton
+                                                        type="button"
+                                                        scale="medium"
+                                                        buttonType="secondary"
+                                                        onClick={() =>
+                                                            navigate({
+                                                                to: '/settings',
+                                                                search: {
+                                                                    selectedTab:
+                                                                        SettingsTabs.Naming,
+                                                                },
+                                                            })
+                                                        }
+                                                    >
+                                                        {t('namingCard.button')}
+                                                    </MyButton>
+                                                }
+                                                dismissLabel={t('namingCard.dismissAriaLabel')}
+                                                onDismiss={() => namingCardDismissed.setValue(true)}
+                                            />
                                         )}
-                                    </Card>
+                                    </div>
                                 );
                             })()
                         )}
 
                         {/* Analytics Widgets - Admin Only */}
                         {!showForInstitutes([HOLISTIC_INSTITUTE_ID]) && (
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+                            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                                 {[
                                     {
                                         id: 'recentNotifications' as const,
@@ -968,122 +923,58 @@ export function DashboardComponent({ onOpenAllAlerts }: { onOpenAllAlerts?: () =
                     </>
                 )}
                 <div
-                    className={`flex flex-col ${subModules.assess ? 'lg:flex-col' : 'lg:flex-row'} gap-4`} // Reduced gap
+                    className={cn('flex flex-col gap-4', !subModules.assess && 'lg:flex-row')}
                 >
                     <div
-                        className={`flex flex-1 flex-col ${
-                            subModules.assess ? 'md:flex-row' : 'md:flex-col'
-                        } gap-4`} // Reduced gap
+                        className={cn(
+                            'flex flex-1 flex-col gap-4',
+                            subModules.assess && 'md:flex-row'
+                        )}
                     >
                         {isWidgetVisible('roleTypeUsers') && (
-                            <Card className="flex-1 bg-neutral-50 shadow-none">
-                                <CardHeader className="p-4">
-                                    {' '}
-                                    {/* Reduced padding */}
-                                    <div className="flex items-center justify-between">
-                                        <CardTitle className="text-sm font-semibold">
-                                            {t('roleTypeCard.title')}
-                                        </CardTitle>{' '}
-                                        {/* Smaller title */}
-                                        <RoleTypeComponent setRoleTypeCount={setRoleTypeCount} />
-                                    </div>
-                                    <div className="mt-2 flex flex-col items-start gap-1.5">
-                                        {' '}
-                                        {/* Reduced margin-top and gap */}
-                                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                            {' '}
-                                            {/* Reduced gap */}
-                                            {[
-                                                {
-                                                    label: getTerminology(
-                                                        RoleTerms.Admin,
-                                                        SystemTerms.Admin
-                                                    ),
-                                                    count: roleTypeCount.ADMIN,
-                                                    bg: 'bg-blue-50',
-                                                    textCol: 'text-blue-700',
-                                                    borderCol: 'border-blue-200',
-                                                },
-
-                                                {
-                                                    label: getTerminology(
-                                                        RoleTerms.CourseCreator,
-                                                        SystemTerms.CourseCreator
-                                                    ),
-                                                    count: roleTypeCount['CONTENT CREATOR'],
-                                                    bg: 'bg-green-50',
-                                                    textCol: 'text-green-700',
-                                                    borderCol: 'border-green-200',
-                                                },
-                                                {
-                                                    label: getTerminology(
-                                                        RoleTerms.AssessmentCreator,
-                                                        SystemTerms.AssessmentCreator
-                                                    ),
-                                                    count: roleTypeCount['ASSESSMENT CREATOR'],
-                                                    bg: 'bg-red-50',
-                                                    textCol: 'text-red-700',
-                                                    borderCol: 'border-red-200',
-                                                },
-                                            ].map((role) => (
-                                                <div
-                                                    key={role.label}
-                                                    className="flex items-center gap-1"
-                                                >
-                                                    <Badge
-                                                        className={`whitespace-nowrap rounded border px-1.5 py-0.5 text-2xs font-normal shadow-none ${role.bg} ${role.textCol} ${role.borderCol}`}
-                                                    >
-                                                        {role.label}
-                                                    </Badge>
-                                                    <span className="text-xs font-medium text-primary-500">
-                                                        {role.count}
-                                                    </span>
-                                                </div>
-                                            ))}
-                                        </div>
-                                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                            {' '}
-                                            {/* Reduced gap */}
-                                            {[
-                                                {
-                                                    label: getTerminology(
-                                                        RoleTerms.Teacher,
-                                                        SystemTerms.Teacher
-                                                    ),
-                                                    count: roleTypeCount['TEACHER'],
-                                                    bg: 'bg-red-50',
-                                                    textCol: 'text-red-700',
-                                                    borderCol: 'border-red-200',
-                                                }, // Example color, adjust as needed
-                                                {
-                                                    label: getTerminology(
-                                                        RoleTerms.Evaluator,
-                                                        SystemTerms.Evaluator
-                                                    ),
-                                                    count: roleTypeCount.EVALUATOR,
-                                                    bg: 'bg-purple-50',
-                                                    textCol: 'text-purple-700',
-                                                    borderCol: 'border-purple-200',
-                                                },
-                                            ].map((role) => (
-                                                <div
-                                                    key={role.label}
-                                                    className="flex items-center gap-1"
-                                                >
-                                                    <Badge
-                                                        className={`whitespace-nowrap rounded border px-1.5 py-0.5 text-2xs font-normal shadow-none ${role.bg} ${role.textCol} ${role.borderCol}`}
-                                                    >
-                                                        {role.label}
-                                                    </Badge>
-                                                    <span className="text-xs font-medium text-primary-500">
-                                                        {role.count}
-                                                    </span>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                </CardHeader>
-                            </Card>
+                            <SectionCard
+                                title={t('roleTypeCard.title')}
+                                actions={
+                                    <RoleTypeComponent setRoleTypeCount={setRoleTypeCount} />
+                                }
+                                className="flex-1"
+                                flush
+                            >
+                                <StatStrip columns={5} compact>
+                                    <Stat
+                                        label={getTerminology(RoleTerms.Admin, SystemTerms.Admin)}
+                                        value={roleTypeCount.ADMIN}
+                                    />
+                                    <Stat
+                                        label={getTerminology(
+                                            RoleTerms.CourseCreator,
+                                            SystemTerms.CourseCreator
+                                        )}
+                                        value={roleTypeCount['CONTENT CREATOR']}
+                                    />
+                                    <Stat
+                                        label={getTerminology(
+                                            RoleTerms.AssessmentCreator,
+                                            SystemTerms.AssessmentCreator
+                                        )}
+                                        value={roleTypeCount['ASSESSMENT CREATOR']}
+                                    />
+                                    <Stat
+                                        label={getTerminology(
+                                            RoleTerms.Teacher,
+                                            SystemTerms.Teacher
+                                        )}
+                                        value={roleTypeCount.TEACHER}
+                                    />
+                                    <Stat
+                                        label={getTerminology(
+                                            RoleTerms.Evaluator,
+                                            SystemTerms.Evaluator
+                                        )}
+                                        value={roleTypeCount.EVALUATOR}
+                                    />
+                                </StatStrip>
+                            </SectionCard>
                         )}
                     </div>
                     <div className="flex flex-1 flex-col gap-4 md:flex-row">
@@ -1094,71 +985,44 @@ export function DashboardComponent({ onOpenAllAlerts }: { onOpenAllAlerts?: () =
                 </div>
                 {/* AI Features Card - Demoted to bottom, dismissible */}
                 {isWidgetVisible('aiFeaturesCard') && !aiCardDismissed.getValue() && (
-                    <Card
-                        className="group relative grow cursor-pointer bg-gradient-to-r from-purple-500 to-indigo-600 text-white shadow-lg transition-all hover:scale-[1.01] hover:shadow-md"
-                        onClick={handleAICenterNavigation}
-                    >
+                    <div className="relative rounded-xl border border-neutral-200 bg-card">
                         <button
                             type="button"
-                            aria-label={t('aiCard.dismissAriaLabel')}
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                aiCardDismissed.setValue(true);
-                            }}
-                            className="absolute right-2 top-2 z-10 rounded p-1 text-purple-100 hover:bg-white/20"
+                            onClick={handleAICenterNavigation}
+                            className="flex w-full flex-col gap-3 rounded-xl py-4 pe-14 ps-4 text-start transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:ps-5"
                         >
-                            <X size={14} />
-                        </button>
-                        <CardHeader className="p-4 sm:p-5">
-                            <div className="flex items-center justify-between pr-6">
-                                <CardTitle className="mb-0.5 flex items-center gap-1.5 text-base font-semibold">
-                                    <Sparkle size={22} weight="fill" />
+                            <span>
+                                <span className="block text-title text-neutral-900">
                                     {t('aiCard.title')}
-                                </CardTitle>
-                                <ArrowSquareOut size={18} className="text-purple-200" />
-                            </div>
-                            <CardDescription className="text-xs text-purple-100">
-                                {t('aiCard.description')}
-                            </CardDescription>
-                            <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:justify-start sm:gap-2.5 sm:overflow-visible sm:px-0">
+                                </span>
+                                <span className="block text-body text-neutral-600">
+                                    {t('aiCard.description')}
+                                </span>
+                            </span>
+                            <span className="flex flex-wrap gap-2">
                                 {[
-                                    { icon: FilePdf, text: t('aiCard.features.pdf') },
-                                    {
-                                        icon: LightbulbFilament,
-                                        text: t('aiCard.features.lectureAudio'),
-                                    },
-                                    {
-                                        icon: LightbulbFilament,
-                                        text: t('aiCard.features.sortTopicWise'),
-                                    },
-                                    { icon: LightbulbFilament, text: t('aiCard.features.image') },
-                                    {
-                                        icon: LightbulbFilament,
-                                        text: t('aiCard.features.lectureFeedback'),
-                                    },
-                                    {
-                                        icon: LightbulbFilament,
-                                        text: t('aiCard.features.planLecture'),
-                                    },
-                                ].map((item, index) => (
-                                    <div
-                                        key={index}
-                                        className="flex h-auto min-h-10 w-32 flex-col items-center justify-center rounded-md border border-purple-300/70 bg-white/10 p-1.5 text-center shadow-sm backdrop-blur-sm transition-colors hover:bg-white/20 sm:w-32"
+                                    t('aiCard.features.pdf'),
+                                    t('aiCard.features.lectureAudio'),
+                                    t('aiCard.features.sortTopicWise'),
+                                    t('aiCard.features.image'),
+                                    t('aiCard.features.lectureFeedback'),
+                                    t('aiCard.features.planLecture'),
+                                ].map((feature) => (
+                                    <span
+                                        key={feature}
+                                        className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                     >
-                                        <item.icon size={18} className="mb-0.5 text-purple-200" />
-                                        <span className="text-2xs font-normal leading-tight text-white">
-                                            {item.text}
-                                        </span>
-                                    </div>
-                                ))}
-                                <div className="flex h-auto min-h-10 w-32 flex-col items-center justify-center rounded-md border border-purple-300/70 bg-white/10 p-1.5 text-center shadow-sm backdrop-blur-sm transition-colors hover:bg-white/20 sm:w-32">
-                                    <span className="text-2xs font-normal leading-tight text-white">
-                                        {t('aiCard.manyMore')}
+                                        {feature}
                                     </span>
-                                </div>
-                            </div>
-                        </CardHeader>
-                    </Card>
+                                ))}
+                            </span>
+                        </button>
+                        <DismissButton
+                            label={t('aiCard.dismissAriaLabel')}
+                            onClick={() => aiCardDismissed.setValue(true)}
+                            className="absolute end-2 top-2"
+                        />
+                    </div>
                 )}
             </div>
         </>

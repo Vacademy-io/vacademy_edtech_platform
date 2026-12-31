@@ -41,7 +41,7 @@ const Preview = ({ placement }: { placement: CommentPlacement }) => {
             {sheet}
             {placement === 'OUTSIDE' && (
                 <div className="flex w-2/5 shrink-0 flex-col gap-1 border-l border-neutral-200 pl-2">
-                    <p className="truncate text-caption font-semibold uppercase leading-none text-danger-600">
+                    <p className="truncate text-caption font-medium leading-none text-danger-600">
                         {t('placement.panelHeading')}
                     </p>
                     <p className="truncate text-caption font-semibold leading-none text-danger-600">
@@ -88,7 +88,7 @@ export const CommentPlacementPicker = ({
                             className={cn(
                                 'flex cursor-pointer flex-col gap-2 rounded-md border p-3 transition-colors',
                                 value === option
-                                    ? 'border-primary-500 bg-primary-50'
+                                    ? 'border-primary-300 bg-primary-50'
                                     : 'border-neutral-200 hover:border-neutral-300',
                                 disabled && 'cursor-not-allowed opacity-60'
                             )}

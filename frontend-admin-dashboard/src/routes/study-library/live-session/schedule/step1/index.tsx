@@ -4,8 +4,7 @@ import { Helmet } from 'react-helmet';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
-import { CaretLeft } from '@phosphor-icons/react';
-import { Loader2 } from 'lucide-react';
+import { CaretLeft, CircleNotch } from '@phosphor-icons/react';
 import ScheduleStep1 from '../-components/scheduleStep1';
 import { useNavigate } from '@tanstack/react-router';
 import { useLiveSessionStore } from '../-store/sessionIdstore';
@@ -72,7 +71,7 @@ function RouteComponent() {
         return (
             <LayoutContainer>
                 <div className="flex h-64 items-center justify-center">
-                    <Loader2 className="size-8 animate-spin text-neutral-400" />
+                    <CircleNotch className="size-8 animate-spin text-neutral-400" />
                 </div>
             </LayoutContainer>
         );

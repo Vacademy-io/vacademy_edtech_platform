@@ -45,7 +45,7 @@
         "noModulesSelected": "Select at least one module to include in the report"
     },
     "toast": {
-        "success": "Analysis initiated successfully",
+        "success": "Analysis started",
         "failure": "Failed to initiate analysis"
     },
     "actions": {

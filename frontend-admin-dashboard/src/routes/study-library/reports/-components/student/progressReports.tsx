@@ -316,7 +316,7 @@ export default function ProgressReports() {
             className="h-9 px-4 text-body"
             disable={isExportingPdf === result.batchId}
         >
-            <Export className="me-1.5 size-4" />
+            <Export className="size-4" />
             {isExportingPdf === result.batchId ? t('report.exporting') : t('report.exportPdf')}
         </MyButton>
     );
@@ -324,7 +324,7 @@ export default function ProgressReports() {
     return (
         <div className="space-y-6">
             {/* Filter card */}
-            <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
+            <div className="rounded-lg border border-neutral-200 bg-white p-4">
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <BatchMultiSelect
@@ -336,9 +336,9 @@ export default function ProgressReports() {
                             error={errors.batches?.message}
                         />
                         <div className="flex flex-col gap-1">
-                            <label className="text-caption font-medium text-neutral-700">
+                            <label className="text-caption font-medium text-neutral-600">
                                 {learnerTerm}
-                                <span className="ms-1 text-danger-600">*</span>
+                                <span className="ms-0.5 text-danger-600">*</span>
                             </label>
                             <SearchableSelect
                                 options={studentList.map((s) => ({
@@ -393,14 +393,14 @@ export default function ProgressReports() {
             {applied && !isPending && (
                 <div className="space-y-6">
                     {/* Report Header */}
-                    <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
+                    <div className="rounded-lg border border-neutral-200 bg-white p-4">
                         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                             <div className="space-y-2">
-                                <h3 className="text-subtitle font-semibold text-primary-600">
+                                <h3 className="text-title text-neutral-900">
                                     {applied.learnerName}
                                 </h3>
                                 {isMulti && (
-                                    <span className="inline-block rounded-md bg-primary-50 px-2 py-1 text-caption font-medium text-neutral-700">
+                                    <span className="inline-block rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                         {t('report.batchCount', {
                                             count: results.length,
                                             term: batchTerm,
@@ -417,7 +417,7 @@ export default function ProgressReports() {
                                     className="h-9 px-4 text-body"
                                     disable={isExportingCsv || !hasAnyData}
                                 >
-                                    <FileCsv className="me-1.5 size-4" />
+                                    <FileCsv className="size-4" />
                                     {isExportingCsv ? t('report.exporting') : t('report.exportCsv')}
                                 </MyButton>
                             </div>
@@ -444,17 +444,17 @@ export default function ProgressReports() {
                         return (
                             <div
                                 key={result.batchId}
-                                className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm"
+                                className="rounded-lg border border-neutral-200 bg-white p-4"
                             >
                                 <div className="space-y-4">
                                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                         <div className="flex flex-wrap items-center gap-2">
                                             {isMulti && (
-                                                <span className="rounded-md bg-primary-50 px-2 py-1 text-caption font-semibold uppercase tracking-wide text-primary-500">
+                                                <span className="text-caption capitalize text-neutral-600">
                                                     {batchTerm}
                                                 </span>
                                             )}
-                                            <h4 className="text-body font-semibold text-primary-600">
+                                            <h4 className="text-body font-semibold text-neutral-900">
                                                 {isMulti
                                                     ? blockTitle(result)
                                                     : t('report.subjectWiseHeading')}

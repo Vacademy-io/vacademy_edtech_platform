@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { ClipboardText, Plus } from '@phosphor-icons/react';
+import { Plus } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { SearchableSelect } from '@/components/design-system/searchable-select';
 import { ApplicationDialog } from '@/components/shared/applications/application-dialog';
@@ -22,6 +22,17 @@ import { useInstituteDetailsStore } from '@/stores/students/students-list/useIns
 import type { ApplicationsSearch } from '..';
 import { ApplicantsTab } from './applicants-tab';
 import { MeritTab } from './merit-tab';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 export function ApplicationsPage({
     search,
@@ -44,47 +55,40 @@ export function ApplicationsPage({
 
     return (
         <ReportLeadSheetProvider openOnboarding>
-            <div className="flex min-w-0 flex-col gap-4 p-2">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="flex max-w-2xl flex-col gap-1">
-                        <h1 className="text-h2 font-semibold text-neutral-900">{t('title')}</h1>
-                        <p className="text-body text-neutral-500">{t('subtitle')}</p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        {intakes.length > 1 && (
-                            <SearchableSelect
-                                options={intakes.map((i) => ({ value: i.id, label: i.name }))}
-                                value={intake?.id ?? ''}
-                                onChange={(id) => onSearchChange({ intake: id, view: search.view })}
-                                placeholder={t('chooseIntake')}
-                                className="w-64"
-                            />
-                        )}
-                        {open.length > 0 && (
-                            <MyButton
-                                buttonType="primary"
-                                scale="medium"
-                                onClick={() => setStarting(true)}
-                            >
-                                <Plus size={16} /> {t('card.add')}
-                            </MyButton>
-                        )}
-                    </div>
-                </div>
+            <div className="flex min-w-0 flex-col gap-5">
+                <PageHeader
+                    title={t('title')}
+                    description={t('subtitle')}
+                    actions={
+                        <>
+                            {intakes.length > 1 && (
+                                <SearchableSelect
+                                    options={intakes.map((i) => ({ value: i.id, label: i.name }))}
+                                    value={intake?.id ?? ''}
+                                    onChange={(id) =>
+                                        onSearchChange({ intake: id, view: search.view })
+                                    }
+                                    placeholder={t('chooseIntake')}
+                                    className="w-64"
+                                />
+                            )}
+                            {open.length > 0 && (
+                                <MyButton
+                                    buttonType="primary"
+                                    scale="medium"
+                                    onClick={() => setStarting(true)}
+                                >
+                                    <Plus size={16} /> {t('card.add')}
+                                </MyButton>
+                            )}
+                        </>
+                    }
+                />
 
                 {isLoading ? (
-                    <p className="p-8 text-center text-body text-neutral-500">{t('loading')}</p>
+                    <Skeleton className="h-64 rounded-xl" />
                 ) : isError ? (
-                    <div className="flex flex-col items-center gap-3 rounded-lg border border-danger-200 bg-danger-50 p-8">
-                        <p className="text-body text-danger-700">{t('loadError')}</p>
-                        <MyButton
-                            buttonType="secondary"
-                            scale="small"
-                            onClick={() => void refetch()}
-                        >
-                            {t('retry')}
-                        </MyButton>
-                    </div>
+                    <ErrorState message={t('loadError')} onRetry={() => void refetch()} />
                 ) : !intake ? (
                     <NoApplications />
                 ) : (
@@ -147,18 +151,17 @@ export function ApplicationsPage({
 function NoApplications() {
     const { t } = useTranslation('applications');
     return (
-        <div className="flex flex-col items-center gap-3 rounded-lg border border-neutral-200 bg-white px-6 py-12 text-center">
-            <ClipboardText size={32} weight="duotone" className="text-primary-500" />
-            <h2 className="text-title font-semibold text-neutral-900">{t('empty.title')}</h2>
-            <p className="max-w-md text-body text-neutral-500">{t('empty.hint')}</p>
-            <Link
-                to="/audience-manager/onboarding"
-                search={{ tab: 'intakes' }}
-                className="text-body font-medium text-primary-500 hover:underline"
-            >
-                {t('empty.open')}
-            </Link>
-        </div>
+        <EmptyState
+            title={t('empty.title')}
+            description={t('empty.hint')}
+            action={
+                <Link to="/audience-manager/onboarding" search={{ tab: 'intakes' }}>
+                    <MyButton type="button" buttonType="secondary">
+                        {t('empty.open')}
+                    </MyButton>
+                </Link>
+            }
+        />
     );
 }
 
@@ -176,36 +179,39 @@ function CourseSeats({
     const terms = instituteTerms();
     const columns = ['seats', 'applicants', 'offered', 'accepted', 'waitlisted', 'left'] as const;
     return (
-        <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
-            <table className="w-full text-body">
-                <thead>
-                    <tr className="border-b border-neutral-100 text-left text-caption text-neutral-500">
-                        <th className="min-w-56 px-4 py-2 font-medium">{terms.course}</th>
+        <div className="overflow-x-auto rounded-xl border border-neutral-200">
+            <Table>
+                <TableHeader className="bg-neutral-50">
+                    <TableRow>
+                        <TableHead className="min-w-56">{terms.course}</TableHead>
                         {columns.map((c) => (
-                            <th key={c} className="w-28 px-4 py-2 text-right font-medium">
+                            <TableHead key={c} className="w-28 text-end">
                                 {t(`seats.${c}`)}
-                            </th>
+                            </TableHead>
                         ))}
-                    </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-100">
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
                     {byDepartment(intake.programmes).flatMap((group) => [
                         group.department !== null && (
-                            <tr key={`department-${group.department}`} className="bg-neutral-50">
-                                <td
+                            <TableRow
+                                key={`department-${group.department}`}
+                                className="bg-neutral-50"
+                            >
+                                <TableCell
                                     colSpan={columns.length + 1}
-                                    className="px-4 py-1.5 text-caption font-medium text-neutral-600"
+                                    className="text-caption font-medium text-neutral-600"
                                 >
                                     {group.department || t('noDepartment')}
-                                </td>
-                            </tr>
+                                </TableCell>
+                            </TableRow>
                         ),
                         ...group.programmes.map((p) => {
                             const active = p.id === courseId;
                             const left = seatsLeft(p);
                             return (
-                                <tr key={p.id} className={cn(active && 'bg-primary-50')}>
-                                    <td className="px-4 py-2">
+                                <TableRow key={p.id} className={cn(active && 'bg-primary-50')}>
+                                    <TableCell>
                                         <button
                                             type="button"
                                             aria-pressed={active}
@@ -214,7 +220,7 @@ function CourseSeats({
                                         >
                                             {courseName(p)}
                                         </button>
-                                    </td>
+                                    </TableCell>
                                     {[
                                         p.seats,
                                         p.applicants,
@@ -222,29 +228,26 @@ function CourseSeats({
                                         p.accepted,
                                         p.waitlisted,
                                     ].map((n, i) => (
-                                        <td
-                                            key={columns[i]}
-                                            className="px-4 py-2 text-right tabular-nums text-neutral-700"
-                                        >
+                                        <TableCell key={columns[i]} className="text-end">
                                             {n ?? '—'}
-                                        </td>
+                                        </TableCell>
                                     ))}
-                                    <td
+                                    <TableCell
                                         className={cn(
-                                            'px-4 py-2 text-right font-medium tabular-nums',
+                                            'text-end font-medium',
                                             left !== null && left < 0
                                                 ? 'text-danger-600'
                                                 : 'text-neutral-900'
                                         )}
                                     >
                                         {left ?? '—'}
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             );
                         }),
                     ])}
-                </tbody>
-            </table>
+                </TableBody>
+            </Table>
         </div>
     );
 }

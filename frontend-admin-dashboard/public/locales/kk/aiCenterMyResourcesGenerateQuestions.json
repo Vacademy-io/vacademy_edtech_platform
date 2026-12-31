@@ -7,8 +7,5 @@
         "promptLabel": "Сұраныс",
         "promptPlaceholder": "Сұранысыңызды осында енгізіңіз",
         "generateButton": "Жасау"
-    },
-    "tasksList": {
-        "heading": "Vsmart Upload"
     }
 }

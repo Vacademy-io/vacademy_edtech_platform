@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { FolderSimple, Sparkle, WarningCircle } from '@phosphor-icons/react';
+import { FolderSimple, WarningCircle } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { MyPagination } from '@/components/design-system/pagination';
-import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
     libraryErrorMessage,
@@ -32,6 +32,7 @@ import { InterestDialog } from './InterestDialog';
 import { MaterialCard } from './MaterialCard';
 import { MaterialPreviewDialog } from './MaterialPreviewDialog';
 import { PackDialog } from './PackDialog';
+import { SearchField } from '@/components/design-system/search-field';
 
 const PAGE_SIZE = 24;
 const MAX_READY_COURSES = 6;
@@ -201,11 +202,9 @@ export const MaterialsTab = ({
 
     return (
         <div className="flex flex-col gap-5">
-            <section className="flex flex-col gap-3 rounded-lg border border-primary-200 bg-primary-50/50 p-4 sm:flex-row sm:items-center">
+            <section className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-card p-4 sm:flex-row sm:items-center">
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <h2 className="text-subtitle font-semibold text-neutral-700">
-                        {t('materials.teach.title')}
-                    </h2>
+                    <h2 className="text-title text-neutral-900">{t('materials.teach.title')}</h2>
                     <p className="text-body text-neutral-600">
                         {mine.length > 0
                             ? nodes
@@ -263,7 +262,7 @@ export const MaterialsTab = ({
 
             {!reviewing && (inView.length > 0 || (!current && nodes.length > 0)) && (
                 <section className="flex flex-col gap-2">
-                    <h3 className="text-body font-semibold text-neutral-700">
+                    <h3 className="text-body font-semibold text-neutral-900">
                         {t('materials.ready.title')}
                     </h3>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -274,9 +273,9 @@ export const MaterialsTab = ({
                                     key={node.id}
                                     type="button"
                                     onClick={() => setPackNode(node)}
-                                    className="flex items-center gap-3 rounded-lg border border-primary-200 bg-white p-3 text-left shadow-sm hover:border-primary-400"
+                                    className="flex items-center gap-3 rounded-lg border border-primary-200 bg-white p-3 text-start hover:border-primary-400"
                                 >
-                                    <Sparkle size={20} className="shrink-0 text-primary-500" />
+                                    <AiMark size={20} className="shrink-0 text-neutral-500" />
                                     <span className="flex min-w-0 flex-1 flex-col">
                                         <span className="truncate text-body font-semibold text-neutral-700">
                                             {title}
@@ -317,7 +316,7 @@ export const MaterialsTab = ({
                             key={node.id}
                             type="button"
                             onClick={() => open(node.id)}
-                            className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-white p-3 text-left shadow-sm hover:border-primary-300"
+                            className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-white p-3 text-start hover:border-primary-300"
                         >
                             <FolderSimple size={20} className="shrink-0 text-primary-500" />
                             <span className="flex min-w-0 flex-col">
@@ -334,12 +333,12 @@ export const MaterialsTab = ({
             )}
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <Input
+                <SearchField
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
+                    onClear={() => setSearch('')}
                     placeholder={t('materials.list.search')}
                     aria-label={t('materials.list.search')}
-                    className="sm:max-w-sm"
                 />
                 <span className="flex-1 text-caption text-neutral-500">
                     {materials.data &&

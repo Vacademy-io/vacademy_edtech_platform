@@ -15,7 +15,6 @@ export { default as VacademyAssessLogo } from './vacademy-assess-logo.svg';
 export { default as Thunder } from './thunder.svg';
 export { default as VacademyLMSLogo } from './vacademy-lms-logo.svg';
 export { default as OnboardingFrame } from './onboarding-frame.svg';
-export { default as OnboardingSignup } from './onboarding-signup.svg';
 export { default as DashboardCreateCourse } from './dashboard-create-course.svg';
 export { default as EmptyLevelPage } from './empty-level-page.svg';
 export { default as EmptyCoursePage } from './empty-course-image.svg';

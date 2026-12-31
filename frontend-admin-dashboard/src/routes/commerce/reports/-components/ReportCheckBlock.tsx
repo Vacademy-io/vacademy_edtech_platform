@@ -7,6 +7,7 @@ import { columnLabel, totalColumn } from '../-shared/report-columns';
 import { isZeroFigure } from '../-shared/report-format';
 import { CHECK_FIGURES, CHECK_RULE_REPORTS } from '../-shared/report-keys';
 import type { ReportCheck, ReportColumn } from '../-shared/report-types';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const FIGURES = new Set<string>(CHECK_FIGURES);
 const RULES = new Set<string>(CHECK_RULE_REPORTS);
@@ -64,37 +65,35 @@ export function ReportCheckBlock({
             </div>
             {help && <p className="text-caption text-muted-foreground">{help}</p>}
             {check.columns.length > 0 && (
-                <div className="overflow-x-auto">
-                    <table className="w-full text-caption">
-                        <thead>
-                            <tr className="text-muted-foreground">
-                                <th className="py-1 text-start font-normal">{t('reports.gstr1.check.what')}</th>
-                                <th className="py-1 text-end font-normal">{t('reports.gstr1.check.sections')}</th>
-                                <th className="py-1 text-end font-normal">{t('reports.gstr1.check.documents')}</th>
-                                <th className="py-1 text-end font-normal">{t('reports.gstr1.check.difference')}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                <Table compact flush>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>{t('reports.gstr1.check.what')}</TableHead>
+                                <TableHead className="text-end">{t('reports.gstr1.check.sections')}</TableHead>
+                                <TableHead className="text-end">{t('reports.gstr1.check.documents')}</TableHead>
+                                <TableHead className="text-end">{t('reports.gstr1.check.difference')}</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {check.columns.map((line) => (
-                                <tr key={line.key} className="border-t border-border">
-                                    <td className="py-1">{name(line.key)}</td>
-                                    <td className="py-1">
+                                <TableRow key={line.key}>
+                                    <TableCell>{name(line.key)}</TableCell>
+                                    <TableCell>
                                         <MoneyCell value={line.sections as number | string | null} />
-                                    </td>
-                                    <td className="py-1">
+                                    </TableCell>
+                                    <TableCell>
                                         <MoneyCell value={line.documents as number | string | null} />
-                                    </td>
-                                    <td className="py-1">
+                                    </TableCell>
+                                    <TableCell>
                                         <MoneyCell
                                             value={line.difference as number | string | null}
                                             tone={isZeroFigure(line.difference) ? 'default' : 'deduction'}
                                         />
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
-                </div>
+                        </TableBody>
+                    </Table>
             )}
             {check.columns.length === 0 && (
                 <dl className="flex flex-col gap-1 text-caption" data-testid={`${testId}-figures`}>

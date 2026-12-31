@@ -22,13 +22,14 @@ import {
     type PlanFeatureMode,
     type TenantPlanFeature,
 } from '@/components/common/ai-credits/aiPlan';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const MODE_ORDER: PlanFeatureMode[] = ['INCLUDED', 'ALLOWANCE', 'CHARGED'];
 
 const MODE_BADGE: Record<PlanFeatureMode, string> = {
     INCLUDED: 'bg-success-50 text-success-700',
-    ALLOWANCE: 'bg-purple-50 text-purple-700',
-    CHARGED: 'bg-neutral-100 text-neutral-600',
+    ALLOWANCE: 'bg-neutral-100 text-neutral-700',
+    CHARGED: 'bg-neutral-100 text-neutral-700',
 };
 
 const MODE_KEY: Record<PlanFeatureMode, string> = {
@@ -55,7 +56,7 @@ function FeatureRow({ feature }: { feature: TenantPlanFeature }) {
                 </span>
                 <span
                     className={cn(
-                        'rounded px-1.5 py-0.5 text-2xs font-semibold',
+                        'rounded-full px-2 py-0.5 text-caption font-medium',
                         MODE_BADGE[feature.mode]
                     )}
                 >
@@ -100,7 +101,7 @@ export function AiPlanSection({ embedded = false }: { embedded?: boolean } = {})
     if (isLoading) return <p className="text-sm text-neutral-500">{t('loading')}</p>;
     if (!isPlanInEffect(data)) {
         return (
-            <div className="rounded-lg border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500">
+            <div className="text-center px-4 py-8 text-body text-neutral-600">
                 {t('none')}
             </div>
         );
@@ -114,11 +115,10 @@ export function AiPlanSection({ embedded = false }: { embedded?: boolean } = {})
     return (
         <div className="space-y-4">
             {embedded ? (
-                <h4 className="text-subtitle font-semibold text-neutral-800">{t('heading')}</h4>
+                <h4 className="text-title text-neutral-900">{t('heading')}</h4>
             ) : (
                 <div className="flex flex-col gap-1">
                     <div className="flex items-center gap-2">
-                        <SealCheck className="size-5 text-primary-500" weight="fill" />
                         <h3 className="text-h3 font-semibold text-neutral-700">{t('heading')}</h3>
                     </div>
                     <p className="text-body text-neutral-500">{t('description', brand.vars)}</p>
@@ -132,12 +132,12 @@ export function AiPlanSection({ embedded = false }: { embedded?: boolean } = {})
                             {brand.scrubText(data.plan.name)}
                         </CardTitle>
                         {data.plan.status === 'TRIAL' && (
-                            <span className="rounded bg-info-50 px-1.5 py-0.5 text-2xs font-semibold text-info-700">
+                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                 {t('status.trial')}
                             </span>
                         )}
                         {data.plan.status === 'GRACE' && (
-                            <span className="rounded bg-warning-50 px-1.5 py-0.5 text-2xs font-semibold text-warning-700">
+                            <span className="rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                                 {t('status.grace')}
                             </span>
                         )}
@@ -151,7 +151,7 @@ export function AiPlanSection({ embedded = false }: { embedded?: boolean } = {})
                         <>
                             <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                                 <span className="flex items-center gap-1.5 font-medium text-neutral-700">
-                                    <Wallet className="size-4 text-purple-500" />
+                                    <Wallet className="size-4 text-neutral-500" />
                                     {t('allowance.title')}
                                 </span>
                                 <span className="text-caption text-neutral-600">
@@ -182,26 +182,22 @@ export function AiPlanSection({ embedded = false }: { embedded?: boolean } = {})
 
             {MODE_ORDER.map((mode) =>
                 grouped[mode].length === 0 ? null : (
-                    <Card key={mode} className="border-neutral-200 shadow-sm">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-base">
-                                {mode === 'CHARGED' ? (
-                                    <Coins className="size-4 text-neutral-500" />
-                                ) : (
-                                    <SealCheck className="size-4 text-success-600" />
-                                )}
-                                {t(`groups.${mode}.title`)}
-                            </CardTitle>
-                            <CardDescription>{t(`groups.${mode}.description`)}</CardDescription>
-                        </CardHeader>
-                        <CardContent>
+                    <SectionCard
+                        key={mode}
+                        title={<>{mode === 'CHARGED' ? (
+                                <Coins className="size-4 text-neutral-500" />
+                            ) : (
+                                <SealCheck className="size-4 text-success-600" />
+                            )}
+                            {t(`groups.${mode}.title`)}</>}
+                        description={t(`groups.${mode}.description`)}
+                    >
                             <ul className="divide-y divide-neutral-100">
                                 {grouped[mode].map((f) => (
                                     <FeatureRow key={f.feature_key} feature={f} />
                                 ))}
                             </ul>
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                 )
             )}
         </div>

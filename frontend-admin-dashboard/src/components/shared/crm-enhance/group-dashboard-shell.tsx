@@ -4,7 +4,8 @@ import { LayoutContainer } from '@/components/common/layout-container/layout-con
 import { Skeleton } from '@/components/ui/skeleton';
 import { getRolesForCurrentInstitute } from '@/lib/auth/instituteUtils';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
-import { EmptyChart } from '@/routes/study-library/live-session/-components/dashboard/dashboard-charts';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const useIsInstituteAdmin = () =>
     useMemo(() => getRolesForCurrentInstitute().includes('ADMIN'), []);
@@ -21,6 +22,7 @@ export function GroupDashboardShell({
     isAdmin,
     isLoading,
     isError,
+    onRetry,
     children,
 }: {
     title: string;
@@ -29,41 +31,37 @@ export function GroupDashboardShell({
     isAdmin: boolean;
     isLoading: boolean;
     isError: boolean;
+    /** Asks for the numbers again. */
+    onRetry?: () => void;
     children: React.ReactNode;
 }) {
     const { t } = useTranslation('crmPages');
     const { setNavHeading } = useNavHeadingStore();
     useEffect(() => {
-        setNavHeading(<h1 className="font-medium">{title}</h1>);
+        setNavHeading(title);
     }, [setNavHeading, title]);
     return (
         <LayoutContainer>
             <div className="flex flex-col gap-5">
-                <div className="flex flex-wrap items-end justify-between gap-3">
-                    <div>
-                        <h1 className="font-semibold text-neutral-900">
-                            <span className="text-h2">{title}</span>
-                        </h1>
-                        <p className="text-neutral-500">
-                            <span className="text-body">{subtitle}</span>
-                        </p>
-                    </div>
-                    {isAdmin && actions && <div className="flex flex-wrap gap-2">{actions}</div>}
-                </div>
+                <PageHeader
+                    title={title}
+                    description={subtitle}
+                    actions={
+                        isAdmin &&
+                        actions && (
+                            <div className="flex flex-wrap items-center gap-2">{actions}</div>
+                        )
+                    }
+                />
                 {!isAdmin ? (
-                    <EmptyChart text={t('groupDash.adminOnly')} className="h-32" />
+                    <EmptyState title={t('groupDash.adminOnly')} />
                 ) : isLoading ? (
                     <div className="flex flex-col gap-4">
-                        <Skeleton className="h-52 rounded-xl" />
-                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                            {[0, 1, 2, 3].map((i) => (
-                                <Skeleton key={i} className="h-28 rounded-xl" />
-                            ))}
-                        </div>
+                        <Skeleton className="h-64 rounded-xl" />
                         <Skeleton className="h-64 rounded-xl" />
                     </div>
                 ) : isError ? (
-                    <EmptyChart text={t('groupDash.error')} className="h-32" />
+                    <ErrorState title={t('groupDash.error')} onRetry={onRetry} />
                 ) : (
                     children
                 )}

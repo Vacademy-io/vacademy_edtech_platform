@@ -2,15 +2,8 @@ import { useState } from 'react';
 import { useFieldArray, useWatch, type UseFormReturn } from 'react-hook-form';
 import { isAxiosError } from 'axios';
 import { toast } from 'sonner';
-import {
-    ArrowDown,
-    ArrowUp,
-    CaretDown,
-    CircleNotch,
-    Plus,
-    Sparkle,
-    Trash,
-} from '@phosphor-icons/react';
+import { ArrowDown, ArrowUp, CaretDown, CircleNotch, Plus, Trash } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -201,7 +194,7 @@ export const CoursePageSection = ({
                     </div>
                     <div className="flex shrink-0 items-center gap-3">
                         {summary && (
-                            <span className="rounded-full bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-500">
+                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                 {summary}
                             </span>
                         )}
@@ -287,7 +280,7 @@ export const CoursePageSection = ({
                                         {isSuggesting ? (
                                             <CircleNotch className="size-4 animate-spin" />
                                         ) : (
-                                            <Sparkle className="size-4" weight="duotone" />
+                                            <AiMark className="size-4" />
                                         )}
                                         {isSuggesting ? 'Suggesting…' : 'Suggest FAQs with AI'}
                                     </MyButton>
@@ -295,7 +288,7 @@ export const CoursePageSection = ({
                             </div>
 
                             {fields.length === 0 && (
-                                <p className="rounded-lg border border-dashed border-neutral-300 bg-neutral-50 px-4 py-6 text-center text-sm text-neutral-500">
+                                <p className="px-4 py-6 text-center text-sm text-neutral-500">
                                     No FAQs yet. Add the questions learners ask before they join.
                                 </p>
                             )}

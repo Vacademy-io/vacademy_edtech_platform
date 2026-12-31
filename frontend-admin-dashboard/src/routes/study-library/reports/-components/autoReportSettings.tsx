@@ -53,10 +53,10 @@ export function AutoReportSettings({
     const set = (patch: Partial<AutoReportSchedule>) => onChange({ ...value, ...patch });
 
     return (
-        <div className="flex flex-col gap-4 rounded-lg border border-primary-200 bg-primary-50 p-4">
+        <div className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-card p-4">
             <label className="flex cursor-pointer items-center justify-between gap-4">
                 <span className="flex flex-col">
-                    <span className="text-subtitle font-[600]">{t('auto.title')}</span>
+                    <span className="text-body font-semibold text-neutral-900">{t('auto.title')}</span>
                     <span className="text-caption text-neutral-500">{t('auto.what')}</span>
                 </span>
                 <Switch checked={value.enabled} onCheckedChange={(on) => set({ enabled: on })} />

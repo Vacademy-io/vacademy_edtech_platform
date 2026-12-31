@@ -1,17 +1,14 @@
+import { MyButton } from '@/components/design-system/button';
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { getPublicUrls } from '@/services/upload_file';
-import { CalendarCheck, ClockCounterClockwise, NotePencil } from '@phosphor-icons/react';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { MyButton } from '@/components/design-system/button';
+import { Calendar as CalendarIcon } from '@phosphor-icons/react';
+import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SessionStatus, sessionStatusTabLabelKeys } from '../-constants/enums';
-import { SettingsQuickAccessButton } from '@/components/settings/quick-access/SettingsQuickAccessButton';
-import { SettingsTabs } from '@/routes/settings/-constants/terms';
 import { cn } from '@/lib/utils';
 import LiveSessionCard from './live-session-card';
-import { useNavigate } from '@tanstack/react-router';
 import { useSessionSearch } from '../-hooks/useLiveSessions';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { SessionSearchRequest, SessionSearchResponse, searchSessions } from '../-services/utils';
@@ -23,8 +20,7 @@ import {
     ALL_BATCHES_OPTION,
 } from '../-store/useLiveSessionListStateStore';
 import { useLiveSessionStore } from '../schedule/-store/sessionIdstore';
-import { Calendar as CalendarIcon } from 'lucide-react';
-import { CaretDown, VideoCameraSlash, Clock, FunnelSimple, X } from '@phosphor-icons/react';
+import { CaretDown, FunnelSimple, X } from '@phosphor-icons/react';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { format } from 'date-fns';
 import { fromZonedTime } from 'date-fns-tz';
@@ -39,7 +35,9 @@ import { type SelectOption } from '@/components/design-system/SelectChips';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { useTranslation } from 'react-i18next';
 import { useLiveClassActionVisibility } from '@/lib/display-settings/live-class-actions';
-import { useLiveSessionSettings } from '@/hooks/useLiveSessionSettings';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
+import { Segmented } from '@/components/design-system/segmented';
 
 const AllBatchesOption: SelectOption = ALL_BATCHES_OPTION;
 
@@ -48,7 +46,6 @@ export default function SessionListPage() {
     const { setNavHeading } = useNavHeadingStore();
     const { clearSessionDetails } = useSessionDetailsStore();
     const { clearSessionId } = useLiveSessionStore();
-    const navigate = useNavigate();
 
     // Auth institute id
     const INSTITUTE_ID = getCurrentInstituteId() || '';
@@ -85,6 +82,8 @@ export default function SessionListPage() {
     const selectedBatches = useLiveSessionListStateStore((s) => s.selectedBatches);
     const setSelectedBatches = useLiveSessionListStateStore((s) => s.setSelectedBatches);
     const clearAllFilters = useLiveSessionListStateStore((s) => s.clearFilters);
+    const tabSettled = useLiveSessionListStateStore((s) => s.tabSettled);
+    const settleTab = useLiveSessionListStateStore((s) => s.settleTab);
 
     // Purely transient UI state — never worth restoring on back navigation.
     const [datePopoverOpen, setDatePopoverOpen] = useState(false);
@@ -93,10 +92,6 @@ export default function SessionListPage() {
     // Read once here rather than per card — one settings fetch for the whole list.
     const { canDeletePastSessions, canEditSessions, canDeleteSessions } =
         useLiveClassActionVisibility();
-    const { settings: schedulingSettings, isLoading: schedulingLoading } = useLiveSessionSettings();
-    const canSchedule =
-        !schedulingLoading &&
-        (schedulingSettings.singleScheduleEnabled || schedulingSettings.bulkScheduleEnabled);
     const { SubjectFilterData } = useFilterDataForAssesment(instituteDetails!);
     const { instituteDetails: storeInstituteDetails } = useInstituteDetailsStore();
 
@@ -402,6 +397,51 @@ export default function SessionListPage() {
         return counts;
     }, [countQueries, selectedTab, searchResponse]);
 
+    /** Any committed filter. The tab counts are then counts of matches, not of what exists. */
+    const filtersSet = Boolean(
+        searchQuery ||
+            startDate ||
+            endDate ||
+            startTimeOfDay ||
+            endTimeOfDay ||
+            meetingTypeFilter ||
+            (Array.isArray(subjectFilter) && subjectFilter.length > 0) ||
+            accessFilter ||
+            streamingServiceFilter ||
+            selectedBatches.some((b) => b.value !== 'all')
+    );
+
+    // A first visit opens on Live. With nothing live, an empty list reads as "no classes" to
+    // someone who has a week of them scheduled, so the page moves once to the first tab that
+    // has something. A tab, page or filter the admin chose is never changed.
+    useEffect(() => {
+        if (tabSettled) return;
+        if (selectedTab !== SessionStatus.LIVE || filtersSet || currentPage !== 0 || error) {
+            settleTab();
+            return;
+        }
+        if (!searchResponse) return;
+        if ((searchResponse.pagination?.total_elements ?? 0) > 0) {
+            settleTab();
+            return;
+        }
+        const statuses = Object.values(SessionStatus);
+        const others = [SessionStatus.UPCOMING, SessionStatus.PAST, SessionStatus.DRAFTS];
+        if (others.some((status) => countQueries[statuses.indexOf(status)]?.isPending)) return;
+        settleTab(
+            others.find((status) => (countQueries[statuses.indexOf(status)]?.data ?? 0) > 0)
+        );
+    }, [
+        tabSettled,
+        selectedTab,
+        filtersSet,
+        currentPage,
+        error,
+        searchResponse,
+        countQueries,
+        settleTab,
+    ]);
+
     // The restored page index can outlive the result set it belonged to — a
     // session that was Live when the admin opened it has since ended, or a
     // draft was deleted. Only snap back when the page is genuinely out of
@@ -552,47 +592,25 @@ export default function SessionListPage() {
         // Reusable styles for popover-internal option pills.
         const pillBase =
             'rounded-full border px-3 py-1 text-xs transition-colors focus:outline-none focus:ring-2 focus:ring-primary-300';
-        const pillOn = 'border-primary-500 bg-primary-50 text-primary-600';
+        const pillOn = 'border-primary-300 bg-primary-50 text-primary-700';
         const pillOff = 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50';
 
         return (
-        <div className="mb-4 rounded-lg border bg-white p-3 sm:mb-6 sm:p-4">
+        <div className="mb-4 sm:mb-6">
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                 {/* Search */}
-                <div className="relative min-w-0 flex-1 basis-full sm:basis-auto sm:min-w-[260px]">
-                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            width="16"
-                            height="16"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            className="text-neutral-400"
-                        >
-                            <circle cx="11" cy="11" r="8"></circle>
-                            <path d="m21 21-4.3-4.3"></path>
-                        </svg>
-                    </div>
-                    <input
-                        autoFocus
-                        type="text"
-                        value={searchQuery}
-                        onChange={handleSearchChange}
-                        placeholder={t('filterBarSearchPlaceholder')}
-                        className="h-9 w-full rounded-md border border-neutral-300 bg-white py-2 pl-10 pr-3 text-sm text-neutral-900 placeholder:text-neutral-500 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
-                    />
-                </div>
+                <SearchField
+                    value={searchQuery}
+                    onChange={handleSearchChange}
+                    placeholder={t('filterBarSearchPlaceholder')}
+                />
 
                 {/* Date range */}
                 <div className="w-[calc(50%-4px)] sm:w-[220px]">
                     <Popover open={datePopoverOpen} onOpenChange={setDatePopoverOpen}>
                         <PopoverTrigger asChild>
                             <button
-                                className={`flex h-9 w-full items-center justify-between rounded-md border px-3 ${startDate || endDate ? 'border-primary-500' : 'border-neutral-300'} focus:border-primary-500 focus:ring-1 focus:ring-primary-500`}
+                                className={`flex h-9 w-full items-center justify-between rounded-md border px-3 text-body ${startDate || endDate ? 'border-primary-300 bg-primary-50 text-primary-700' : 'border-input bg-card text-neutral-700 hover:border-neutral-300'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
                             >
                                 {startDate && endDate
                                     ? `${format(startDate, 'dd/MM/yy')} - ${format(endDate, 'dd/MM/yy')}`
@@ -601,7 +619,7 @@ export default function SessionListPage() {
                                         : endDate
                                             ? t('dateRange.to', { date: format(endDate, 'dd/MM/yy') })
                                             : t('dateRange.selectRange')}
-                                <CalendarIcon className="text-neutral-500" />
+                                <CalendarIcon size={16} className="text-neutral-500" />
                             </button>
                         </PopoverTrigger>
                         <PopoverContent align="start" className="w-[280px] p-0">
@@ -682,7 +700,7 @@ export default function SessionListPage() {
                                                             onClick={() => applyDays(p.days)}
                                                             className={`rounded-full border px-3 py-1 text-xs transition-colors focus:outline-none focus:ring-2 focus:ring-primary-300 ${
                                                                 active
-                                                                    ? 'border-primary-500 bg-primary-50 text-primary-600'
+                                                                    ? 'border-primary-300 bg-primary-50 text-primary-700'
                                                                     : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
                                                             }`}
                                                         >
@@ -698,7 +716,7 @@ export default function SessionListPage() {
                                             </h4>
                                             <div className="mt-2 flex flex-col gap-2">
                                                 <label className="flex flex-col gap-1">
-                                                    <span className="text-[11px] text-neutral-500">
+                                                    <span className="text-2xs text-neutral-500">
                                                         {t('dateRange.startDate')}
                                                     </span>
                                                     <input
@@ -719,7 +737,7 @@ export default function SessionListPage() {
                                                     />
                                                 </label>
                                                 <label className="flex flex-col gap-1">
-                                                    <span className="text-[11px] text-neutral-500">
+                                                    <span className="text-2xs text-neutral-500">
                                                         {t('dateRange.endDate')}
                                                     </span>
                                                     <input
@@ -753,13 +771,14 @@ export default function SessionListPage() {
                                             >
                                                 {t('dateRange.clear')}
                                             </button>
-                                            <button
+                                            <MyButton
                                                 type="button"
                                                 onClick={() => setDatePopoverOpen(false)}
-                                                className="rounded-md bg-primary-500 px-3 py-1 text-xs text-white hover:bg-primary-600"
+                                                buttonType="primary"
+                                                scale="small"
                                             >
                                                 {t('dateRange.done')}
-                                            </button>
+                                            </MyButton>
                                         </div>
                                     </>
                                 );
@@ -775,16 +794,16 @@ export default function SessionListPage() {
                 <Popover open={filtersOpen} onOpenChange={handleFiltersOpenChange}>
                     <PopoverTrigger asChild>
                         <button
-                            className={`flex h-9 items-center gap-2 rounded-md border px-3 text-sm transition-colors focus:outline-none focus:ring-1 focus:ring-primary-500 ${
+                            className={`flex h-9 items-center gap-2 rounded-md border px-3 text-body transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                                 attributeFilterCount > 0
-                                    ? 'border-primary-500 bg-primary-50 text-primary-700'
-                                    : 'border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50'
+                                    ? 'border-primary-300 bg-primary-50 text-primary-700'
+                                    : 'border-input bg-card text-neutral-700 hover:border-neutral-300'
                             }`}
                         >
-                            <FunnelSimple size={16} weight="bold" />
+                            <FunnelSimple size={16} />
                             <span>{t('filters.button')}</span>
                             {attributeFilterCount > 0 && (
-                                <span className="rounded-full bg-primary-500 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+                                <span className="tabular-nums">
                                     {attributeFilterCount}
                                 </span>
                             )}
@@ -796,14 +815,14 @@ export default function SessionListPage() {
                         className="w-[360px] max-w-[calc(100vw-2rem)] p-0"
                     >
                         <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-3">
-                            <h3 className="text-sm font-semibold text-neutral-800">
+                            <h3 className="text-body font-semibold text-neutral-900">
                                 {t('filters.heading')}
                             </h3>
                             <button
                                 type="button"
                                 onClick={resetDraft}
                                 disabled={draftFilterCount === 0}
-                                className="text-xs font-medium text-red-600 transition-opacity hover:text-red-700 hover:underline disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:no-underline"
+                                className="text-caption font-medium text-neutral-700 transition-opacity hover:text-neutral-900 hover:underline disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:no-underline"
                             >
                                 {t('filters.reset')}
                             </button>
@@ -812,7 +831,6 @@ export default function SessionListPage() {
                             {/* Time of Day */}
                             <section>
                                 <h4 className="mb-2 flex items-center gap-1.5 text-xs font-medium text-neutral-700">
-                                    <Clock size={14} className="text-neutral-500" />
                                     {t('filters.timeOfDay')}
                                 </h4>
                                 <div className="flex gap-2">
@@ -848,32 +866,19 @@ export default function SessionListPage() {
                                 <h4 className="mb-2 text-xs font-medium text-neutral-700">
                                     {t('filters.meetingType')}
                                 </h4>
-                                <div className="flex flex-wrap gap-1.5">
-                                    {[
+                                <Segmented
+                                    value={filterDraft.meetingTypeFilter}
+                                    onChange={(value) => setFilterDraft((d) => ({
+                                        ...d,
+                                        meetingTypeFilter: value,
+                                    }))}
+                                    options={[
                                         { label: t('filters.all'), value: '' },
                                         { label: t('filters.once'), value: RecurringType.ONCE },
                                         { label: t('filters.weekly'), value: RecurringType.WEEKLY },
                                         { label: t('filters.custom'), value: 'custom' },
-                                    ].map((opt) => (
-                                        <button
-                                            key={opt.label}
-                                            type="button"
-                                            onClick={() =>
-                                                setFilterDraft((d) => ({
-                                                    ...d,
-                                                    meetingTypeFilter: opt.value,
-                                                }))
-                                            }
-                                            className={`${pillBase} ${
-                                                filterDraft.meetingTypeFilter === opt.value
-                                                    ? pillOn
-                                                    : pillOff
-                                            }`}
-                                        >
-                                            {opt.label}
-                                        </button>
-                                    ))}
-                                </div>
+                                    ].map((opt) => ({ value: opt.value, label: opt.label }))}
+                                />
                             </section>
 
                             {/* Subject — multi-select, mirrors the batches pattern */}
@@ -881,7 +886,7 @@ export default function SessionListPage() {
                                 <h4 className="mb-2 flex items-center justify-between text-xs font-medium text-neutral-700">
                                     <span>{t('chips.subject')}</span>
                                     {filterDraft.subjectFilter.length > 0 && (
-                                        <span className="text-[10px] font-normal text-neutral-500">
+                                        <span className="text-2xs font-normal text-neutral-500">
                                             {t('filters.selectedCount', { count: filterDraft.subjectFilter.length })}
                                         </span>
                                     )}
@@ -934,33 +939,20 @@ export default function SessionListPage() {
                                 <h4 className="mb-2 text-xs font-medium text-neutral-700">
                                     {t('filters.accessType')}
                                 </h4>
-                                <div className="flex flex-wrap gap-1.5">
-                                    {[
+                                <Segmented
+                                    value={filterDraft.accessFilter}
+                                    onChange={(value) => setFilterDraft((d) => ({
+                                        ...d,
+                                        accessFilter: value,
+                                    }))}
+                                    options={[
                                         { label: t('filters.all'), value: '' },
                                         ...Object.values(AccessType).map((a) => ({
                                             label: a.charAt(0).toUpperCase() + a.slice(1),
                                             value: a,
                                         })),
-                                    ].map((opt) => (
-                                        <button
-                                            key={opt.label}
-                                            type="button"
-                                            onClick={() =>
-                                                setFilterDraft((d) => ({
-                                                    ...d,
-                                                    accessFilter: opt.value,
-                                                }))
-                                            }
-                                            className={`${pillBase} ${
-                                                filterDraft.accessFilter === opt.value
-                                                    ? pillOn
-                                                    : pillOff
-                                            }`}
-                                        >
-                                            {opt.label}
-                                        </button>
-                                    ))}
-                                </div>
+                                    ].map((opt) => ({ value: opt.value, label: opt.label }))}
+                                />
                             </section>
 
                             {/* Platform */}
@@ -968,34 +960,21 @@ export default function SessionListPage() {
                                 <h4 className="mb-2 text-xs font-medium text-neutral-700">
                                     {t('filters.platform')}
                                 </h4>
-                                <div className="flex flex-wrap gap-1.5">
-                                    {[
+                                <Segmented
+                                    value={filterDraft.streamingServiceFilter}
+                                    onChange={(value) => setFilterDraft((d) => ({
+                                        ...d,
+                                        streamingServiceFilter: value,
+                                    }))}
+                                    options={[
                                         { label: t('filters.all'), value: '' },
                                         { label: t('platformLabels.zoom'), value: 'zoom' },
                                         { label: t('platformLabels.googleMeet'), value: 'google meet' },
                                         { label: t('platformLabels.youtube'), value: 'youtube' },
                                         { label: t('platformLabels.bbb'), value: 'bbb' },
                                         { label: t('platformLabels.other'), value: 'other' },
-                                    ].map((opt) => (
-                                        <button
-                                            key={opt.label}
-                                            type="button"
-                                            onClick={() =>
-                                                setFilterDraft((d) => ({
-                                                    ...d,
-                                                    streamingServiceFilter: opt.value,
-                                                }))
-                                            }
-                                            className={`${pillBase} ${
-                                                filterDraft.streamingServiceFilter === opt.value
-                                                    ? pillOn
-                                                    : pillOff
-                                            }`}
-                                        >
-                                            {opt.label}
-                                        </button>
-                                    ))}
-                                </div>
+                                    ].map((opt) => ({ value: opt.value, label: opt.label }))}
+                                />
                             </section>
 
                             {/* Batches — inline searchable list. SelectChips
@@ -1038,7 +1017,7 @@ export default function SessionListPage() {
                                             );
                                             if (matched.length === 0) {
                                                 return (
-                                                    <div className="px-3 py-4 text-center text-xs text-neutral-400">
+                                                    <div className="px-3 py-4 text-center text-xs text-neutral-500">
                                                         {t('filters.noMatches')}
                                                     </div>
                                                 );
@@ -1123,20 +1102,16 @@ export default function SessionListPage() {
                         </div>
                         {/* Footer — Cancel discards the draft, Apply commits it. */}
                         <div className="flex items-center justify-end gap-2 border-t border-neutral-100 bg-neutral-50/60 px-4 py-2.5">
-                            <button
-                                type="button"
+                            <MyButton
+                                buttonType="secondary"
+                                scale="small"
                                 onClick={() => setFiltersOpen(false)}
-                                className="rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100"
                             >
                                 {t('filters.cancel')}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={applyFilters}
-                                className="rounded-md bg-primary-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-primary-600"
-                            >
+                            </MyButton>
+                            <MyButton scale="small" onClick={applyFilters}>
                                 {t('filters.apply')}
-                            </button>
+                            </MyButton>
                         </div>
                     </PopoverContent>
                 </Popover>
@@ -1144,7 +1119,7 @@ export default function SessionListPage() {
 
             {/* Active filter chips */}
             {hasAnyFilter && (
-                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-neutral-100 pt-3">
+                <div className="mt-3 flex flex-wrap items-center gap-2">
                     {allChips.map((chip) => (
                         <span
                             key={chip.key}
@@ -1164,7 +1139,7 @@ export default function SessionListPage() {
                     ))}
                     <button
                         onClick={clearFilters}
-                        className="ml-auto text-xs text-neutral-500 hover:text-neutral-800 hover:underline"
+                        className="text-caption font-medium text-neutral-700 hover:text-neutral-900 hover:underline"
                     >
                         {t('chips.clearAll')}
                     </button>
@@ -1222,7 +1197,8 @@ export default function SessionListPage() {
 
     // Render sessions based on current tab
     const renderSessions = () => {
-        if (isLoading) {
+        // Also while the first visit is still choosing its tab: no empty Live list flashes first.
+        if (isLoading || !tabSettled) {
             return (
                 <div className="flex h-[300px] items-center justify-center">
                     <div className="text-neutral-500">{t('sessions.loading')}</div>
@@ -1232,9 +1208,7 @@ export default function SessionListPage() {
 
         if (error) {
             return (
-                <div className="flex h-[300px] items-center justify-center">
-                    <div className="text-red-500">{t('sessions.error', { message: error.message })}</div>
-                </div>
+                <ErrorState message={t('sessions.error', { message: error.message })} />
             );
         }
 
@@ -1247,19 +1221,43 @@ export default function SessionListPage() {
                         ? t('sessions.tabLabels.past')
                         : t('sessions.tabLabels.draft');
 
-        const renderBigEmpty = () => (
-            <div className="flex h-[300px] flex-col items-center justify-center gap-4 text-center">
-                <VideoCameraSlash size={64} className="text-neutral-300" />
-                <h2 className="text-2xl font-bold text-neutral-600">
-                    {t('sessions.emptyTitle', { tab: tabLabel })}
-                </h2>
-                <p className="max-w-xs text-sm text-neutral-500">
-                    {selectedTab === SessionStatus.DRAFTS
-                        ? t('sessions.emptyDraftBody')
-                        : t('sessions.emptyDefaultBody')}
-                </p>
-            </div>
-        );
+        // An empty tab says what is true of this tab and points to the first tab that has
+        // something. "Schedule your first class" shows only when there is none anywhere.
+        const renderBigEmpty = () => {
+            const tabs = Object.values(SessionStatus);
+            const fuller = filtersSet
+                ? undefined
+                : tabs.find((status) => status !== selectedTab && (tabCounts[status] ?? 0) > 0);
+            const noneAnywhere = !filtersSet && tabs.every((status) => tabCounts[status] === 0);
+            return (
+                <EmptyState
+                    title={
+                        filtersSet
+                            ? t('sessions.empty.filtered')
+                            : t(`sessions.empty.${sessionStatusTabLabelKeys[selectedTab]}`)
+                    }
+                    description={noneAnywhere ? t('sessions.emptyDefaultBody') : undefined}
+                    action={
+                        filtersSet ? (
+                            <MyButton buttonType="secondary" scale="medium" onClick={clearFilters}>
+                                {t('sessions.empty.clear')}
+                            </MyButton>
+                        ) : fuller ? (
+                            <MyButton
+                                buttonType="secondary"
+                                scale="medium"
+                                onClick={() => handleTabChange(fuller)}
+                            >
+                                {t(`sessions.empty.see.${sessionStatusTabLabelKeys[fuller]}`, {
+                                    total: tabCounts[fuller],
+                                })}
+                            </MyButton>
+                        ) : undefined
+                    }
+                    className="h-[300px]"
+                />
+            );
+        };
 
         if (!searchResponse?.sessions || searchResponse.sessions.length === 0) {
             return renderBigEmpty();
@@ -1430,7 +1428,7 @@ export default function SessionListPage() {
             {renderFilterBar()}
             <Tabs value={selectedTab} onValueChange={handleTabChange}>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <TabsList className="inline-flex h-auto justify-start gap-1 overflow-x-auto rounded-none border-b !bg-transparent p-0 sm:gap-4">
+                    <TabsList variant="line">
                         {Object.values(SessionStatus).map((status) => {
                             const liveDotActive =
                                 (tabCounts[SessionStatus.LIVE] ?? 0) > 0 ||
@@ -1452,56 +1450,21 @@ export default function SessionListPage() {
                                             )}
                                         />
                                     </span>
-                                ) : status === SessionStatus.UPCOMING ? (
-                                    <CalendarCheck size={16} weight="duotone" />
-                                ) : status === SessionStatus.PAST ? (
-                                    <ClockCounterClockwise size={16} weight="duotone" />
-                                ) : (
-                                    <NotePencil size={16} weight="duotone" />
-                                );
+                                ) : null;
                             return (
                             <TabsTrigger
                                 key={status}
                                 value={status}
-                                className={`flex shrink-0 gap-1.5 rounded-none px-4 py-2 text-sm !shadow-none sm:px-12 ${selectedTab === status
-                                    ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                    : 'border-none bg-transparent'
-                                    }`}
                             >
                                 {tabIcon}
                                 {t(`sessions.tabLabels.${sessionStatusTabLabelKeys[status]}`)}
                                 {typeof tabCounts[status] === 'number' ? (
-                                    <span
-                                        className={
-                                            selectedTab === status
-                                                ? 'text-primary-500'
-                                                : 'text-neutral-400'
-                                        }
-                                    >
-                                        ({tabCounts[status]})
-                                    </span>
+                                    <TabCount>{tabCounts[status]}</TabCount>
                                 ) : null}
                             </TabsTrigger>
                             );
                         })}
                     </TabsList>
-                    <div className="flex items-center gap-2">
-                        <SettingsQuickAccessButton
-                            settingsKey={SettingsTabs.LiveSession}
-                            label={t('settingsButtonLabel')}
-                        />
-                        {canSchedule && (
-                            <MyButton
-                                onClick={() =>
-                                    navigate({ to: '/study-library/live-session/schedule' })
-                                }
-                                buttonType="primary"
-                                className="w-full sm:w-auto"
-                            >
-                                {t('scheduleButton')}
-                            </MyButton>
-                        )}
-                    </div>
                 </div>
 
                 <TabsContent value={SessionStatus.LIVE} className="space-y-4">

@@ -5,10 +5,10 @@ import {
     ArrowLeft,
     FileArrowUp,
     PencilSimpleLine,
-    Sparkle,
     Trash,
     WarningCircle,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyDropdown } from '@/components/design-system/dropdown';
@@ -16,7 +16,6 @@ import { MyInput } from '@/components/design-system/input';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
-import { cn } from '@/lib/utils';
 import { QuestionEditor } from '@/routes/assessment/create-assessment/$assessmentId/$examtype/-components/StepComponents/-components/AssessmentQuestionEditDialog';
 import type { QuestionResponse } from '@/types/assessments/question-paper-template';
 import type { QuestionBankQuestion } from '@/routes/assessment/question-papers/-utils/question-bank-services';
@@ -39,6 +38,7 @@ import {
 } from '../-utils/library-import';
 import { DIFFICULTIES } from './library-constants';
 import { LibraryQuestionCard } from './LibraryQuestionCard';
+import { Segmented } from '@/components/design-system/segmented';
 
 type Step = 'choose' | 'upload' | 'ai' | 'write' | 'review';
 
@@ -58,24 +58,15 @@ const DifficultyPicker = ({
 }) => {
     const { t } = useTranslation('assessmentQuestionLibrary');
     return (
-        <div className="flex flex-wrap gap-2">
-            {DIFFICULTIES.map((level) => (
-                <button
-                    key={level}
-                    type="button"
-                    onClick={() => onChange(level)}
-                    aria-pressed={value === level}
-                    className={cn(
-                        'rounded-full border px-3 py-1 text-caption',
-                        value === level
-                            ? 'border-primary-400 bg-primary-50 text-primary-500'
-                            : 'border-neutral-200 text-neutral-600 hover:border-primary-400'
-                    )}
-                >
-                    {t(`difficulty.${level}`)}
-                </button>
-            ))}
-        </div>
+        <Segmented
+            size="small"
+            value={value}
+            onChange={onChange}
+            options={DIFFICULTIES.map((level) => ({
+                value: level,
+                label: t(`difficulty.${level}`),
+            }))}
+        />
     );
 };
 
@@ -243,9 +234,7 @@ export const AddQuestionsDialog = ({
             onClick={() => setStep(target)}
             className="flex items-start gap-3 rounded-lg border border-neutral-200 bg-white p-4 text-left hover:border-primary-400 hover:bg-primary-50"
         >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                {icon}
-            </span>
+            <span className="mt-0.5 flex shrink-0 text-neutral-500">{icon}</span>
             <span className="flex min-w-0 flex-col gap-1">
                 <span className="text-subtitle font-semibold text-neutral-700">{title}</span>
                 <span className="text-caption text-neutral-500">{text}</span>
@@ -312,7 +301,7 @@ export const AddQuestionsDialog = ({
                         )}
                         {sourceCard(
                             'ai',
-                            <Sparkle size={18} />,
+                            <AiMark size={18} />,
                             t('add.ai.title'),
                             t('add.ai.text')
                         )}
@@ -448,7 +437,7 @@ export const AddQuestionsDialog = ({
                                 disable={aiTotal === 0}
                                 onAsyncClick={generate}
                             >
-                                <Sparkle size={16} />
+                                <AiMark size={16} />
                                 {t('add.ai.generate', { count: aiTotal })}
                             </MyButton>
                         )}
@@ -517,8 +506,8 @@ export const AddQuestionsDialog = ({
 
                 {step === 'review' && (
                     <div className="flex flex-col gap-4">
-                        <div className="flex items-center gap-2 rounded-md border border-info-200 bg-info-50 p-3 text-body text-neutral-700">
-                            <WarningCircle size={18} className="shrink-0 text-info-600" />
+                        <div className="flex items-center gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-body text-neutral-700">
+                            <WarningCircle size={18} className="shrink-0 text-neutral-500" />
                             {t('add.reviewHint', { count: drafts.length })}
                         </div>
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

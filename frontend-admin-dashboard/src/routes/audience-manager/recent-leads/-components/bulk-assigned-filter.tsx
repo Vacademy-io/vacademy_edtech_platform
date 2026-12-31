@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { UsersThree } from '@phosphor-icons/react';
 import { endOfDay, startOfDay, subDays } from 'date-fns';
 import {
     Select,
@@ -61,8 +60,7 @@ export const BulkAssignedFilter = ({
     const label = useBulkAssignedLabel();
     return (
         <Select value={value || NO_FILTER} onValueChange={(v) => onChange(toBulkAssignedValue(v))}>
-            <SelectTrigger className="h-10 w-56">
-                <UsersThree className="mr-1.5 size-4 shrink-0 text-neutral-400" />
+            <SelectTrigger className="w-auto max-w-56">
                 <SelectValue />
             </SelectTrigger>
             <SelectContent>

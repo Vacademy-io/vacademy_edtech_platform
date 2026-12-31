@@ -35,10 +35,10 @@ const NS = 'audienceManagerOnboardingStepTypes';
 const ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf';
 
 const TONE: Record<OnboardingHandIn['status'] | 'MISSING', string> = {
-    MISSING: 'bg-neutral-100 text-neutral-600',
+    MISSING: 'bg-neutral-100 text-neutral-700',
     IN_REVIEW: 'bg-warning-50 text-warning-700',
     APPROVED: 'bg-success-50 text-success-700',
-    SENT_BACK: 'bg-danger-50 text-danger-600',
+    SENT_BACK: 'bg-danger-50 text-danger-700',
 };
 
 type Paper = OnboardingDocuments['documents'][number];
@@ -184,7 +184,7 @@ function PaperCard({
                     </p>
                 </div>
                 <span
-                    className={`shrink-0 rounded-full px-2.5 py-1 text-caption font-medium ${TONE[status]}`}
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-caption font-medium ${TONE[status]}`}
                 >
                     {t(`documentStatus.${status}`)}
                 </span>
@@ -204,7 +204,7 @@ function PaperCard({
                             onClick={() => setOpenIndex(openIndex === index ? null : index)}
                             className={`flex max-w-full items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-caption ${
                                 openIndex === index
-                                    ? 'border-primary-500 bg-primary-50 text-primary-500'
+                                    ? 'border-primary-300 bg-primary-50 text-primary-700'
                                     : 'border-neutral-200 text-neutral-700 hover:bg-neutral-50'
                             }`}
                         >
@@ -365,7 +365,7 @@ function Reading({ handIn, onReadAgain }: { handIn: OnboardingHandIn; onReadAgai
                         <dt className="text-caption text-neutral-500">{v.label}</dt>
                         <dd className="break-words text-body text-neutral-900">
                             {v.value || (
-                                <span className="text-neutral-400">{t('reading.notFound')}</span>
+                                <span className="text-neutral-500">{t('reading.notFound')}</span>
                             )}
                             {v.match === 'SAME' && (
                                 <span className="ms-2 inline-flex items-center gap-1 text-caption text-success-700">

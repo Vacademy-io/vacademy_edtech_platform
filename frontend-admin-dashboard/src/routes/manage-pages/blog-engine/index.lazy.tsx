@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
+import { PageHeader } from '@/components/design-system/page-header';
 import { BlogEnginePanel } from '../-components/blog/BlogEnginePanel';
 import { BlogEnginesBar, engineLabel } from '../-components/blog/BlogEnginesBar';
 import { WebsiteConnectionCard } from '../-components/blog/WebsiteConnectionCard';
@@ -25,7 +26,11 @@ const BlogEnginePage = () => {
         setJustAdded(added && e ? e.id : null);
     }, []);
     return (
-        <>
+        <div className="flex flex-col gap-6">
+            <PageHeader
+                title="Blog engine"
+                description="Finds what people search for, writes the post on a schedule and saves it or publishes it. Each post uses AI credits."
+            />
             <BlogEnginesBar
                 selectedId={engine === undefined ? undefined : engine?.id ?? null}
                 onSelect={onSelect}
@@ -36,7 +41,9 @@ const BlogEnginePage = () => {
                     engineId={engine?.id ?? null}
                     websiteName={engine ? engineLabel(engine) : null}
                     websiteUrl={engine?.website?.blog_url ?? null}
-                    onOpenPost={(postId) => navigate({ to: '/manage-pages', search: { blog: postId } })}
+                    onOpenPost={(postId) =>
+                        navigate({ to: '/manage-pages', search: { blog: postId } })
+                    }
                     afterResults={
                         engine?.destination_id ? (
                             <WebsiteConnectionCard
@@ -51,7 +58,7 @@ const BlogEnginePage = () => {
                     }
                 />
             )}
-        </>
+        </div>
     );
 };
 

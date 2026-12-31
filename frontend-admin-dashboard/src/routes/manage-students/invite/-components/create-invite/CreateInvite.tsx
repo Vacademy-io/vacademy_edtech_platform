@@ -27,6 +27,7 @@ import {
 } from './CreateInviteSchema';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { actionName } from '@/lib/action-names';
 
 type DummyBatchesType = {
     [key: string]: Session[];
@@ -174,7 +175,7 @@ const CreateInvite = () => {
                             buttonType="secondary"
                             className="flex items-center gap-1 border-none bg-gray-100 p-4 py-5 font-semibold hover:bg-gray-200"
                         >
-                            <Plus size={18} weight="fill" />
+                            <Plus size={18} />
                             {t('trigger.createLink', {
                                 term: getTerminology(OtherTerms.Invite, SystemTerms.Invite),
                             })}
@@ -193,7 +194,7 @@ const CreateInvite = () => {
                             </span>
                             <div className="relative" ref={courseDropdownRef}>
                                 <button
-                                    className="flex w-full items-center justify-between rounded-lg border bg-white px-3 py-2 shadow-sm transition-all duration-150 hover:shadow-md"
+                                    className="flex w-full items-center justify-between rounded-lg border bg-white px-3 py-2 transition-all duration-150"
                                     onClick={() =>
                                         setValue('showCourseDropdown', !showCourseDropdown)
                                     }
@@ -201,7 +202,7 @@ const CreateInvite = () => {
                                 >
                                     <span
                                         className={
-                                            selectedCourse ? 'text-gray-900' : 'text-gray-400'
+                                            selectedCourse ? 'text-gray-900' : 'text-neutral-500'
                                         }
                                     >
                                         {selectedCourse
@@ -250,7 +251,7 @@ const CreateInvite = () => {
                                     {/* Session Dropdown */}
                                     <div className="relative flex-1" ref={sessionDropdownRef}>
                                         <button
-                                            className="flex w-full items-center justify-between rounded-lg border bg-white px-3 py-2 shadow-sm transition-all duration-150 hover:shadow-md"
+                                            className="flex w-full items-center justify-between rounded-lg border bg-white px-3 py-2 transition-all duration-150"
                                             onClick={() =>
                                                 setValue(
                                                     'showSessionDropdown',
@@ -263,7 +264,7 @@ const CreateInvite = () => {
                                                 className={
                                                     selectedSession
                                                         ? 'text-gray-900'
-                                                        : 'text-gray-400'
+                                                        : 'text-neutral-500'
                                                 }
                                             >
                                                 {selectedSession
@@ -317,7 +318,7 @@ const CreateInvite = () => {
                                                 className={
                                                     selectedLevel
                                                         ? 'text-gray-900'
-                                                        : 'text-gray-400'
+                                                        : 'text-neutral-500'
                                                 }
                                             >
                                                 {selectedLevel
@@ -365,7 +366,7 @@ const CreateInvite = () => {
                                     disable={!(selectedSession && selectedLevel)}
                                     onClick={handleAddBatch}
                                 >
-                                    <Plus size={16} className="me-1" /> {t('addBatch.button')}
+                                    <Plus size={16} /> {t('addBatch.button')}
                                 </MyButton>
                                 {/* Selected Batches List */}
                                 {selectedBatches.length > 0 && (
@@ -393,7 +394,7 @@ const CreateInvite = () => {
                                                             key={batch.sessionId + batch.levelId}
                                                             className={`flex items-center justify-between rounded-lg px-5 py-3 ${
                                                                 batch.isParent
-                                                                    ? 'border border-primary-200 bg-primary-50'
+                                                                    ? 'border border-primary-300 bg-primary-50'
                                                                     : 'bg-gray-50'
                                                             }`}
                                                         >
@@ -403,13 +404,13 @@ const CreateInvite = () => {
                                                                     id={`batch-${idx}`}
                                                                 />
                                                                 <div className="flex flex-col">
-                                                                    <span className="text-xs font-bold">
+                                                                    <span className="text-xs font-semibold">
                                                                         {batch.courseName} -{' '}
                                                                         {batch.sessionName} -{' '}
                                                                         {batch.levelName}
                                                                     </span>
                                                                     {batch.isParent && (
-                                                                        <span className="text-xs font-medium text-blue-600">
+                                                                        <span className="text-xs font-medium text-primary-600">
                                                                             {t(
                                                                                 'selectedBatches.parentBadge'
                                                                             )}
@@ -417,7 +418,7 @@ const CreateInvite = () => {
                                                                     )}
                                                                 </div>
                                                             </div>
-                                                            <button
+                                                            <button title={actionName('remove')}
                                                                 className="ml-2 text-gray-400 transition-colors hover:text-red-500"
                                                                 onClick={() =>
                                                                     handleRemoveBatch(idx)
@@ -440,14 +441,14 @@ const CreateInvite = () => {
                                                 >
                                                     <div className="flex items-center gap-3">
                                                         <div className="flex flex-col">
-                                                            <span className="text-xs font-bold">
+                                                            <span className="text-xs font-semibold">
                                                                 {selectedBatches[0]?.courseName} -{' '}
                                                                 {selectedBatches[0]?.sessionName} -{' '}
                                                                 {selectedBatches[0]?.levelName}
                                                             </span>
                                                         </div>
                                                     </div>
-                                                    <button
+                                                    <button title={actionName('remove')}
                                                         className="ml-2 text-gray-400 transition-colors hover:text-red-500"
                                                         onClick={() => handleRemoveBatch(0)}
                                                         type="button"

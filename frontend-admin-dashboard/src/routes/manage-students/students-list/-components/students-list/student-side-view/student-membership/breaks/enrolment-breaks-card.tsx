@@ -8,7 +8,6 @@ import {
     CaretRight,
     CreditCard,
     LockSimple,
-    Pause,
     PauseCircle,
     Plus,
 } from '@phosphor-icons/react';
@@ -51,7 +50,7 @@ const StatusPill = ({ brk }: { brk: EnrolmentBreak }) => {
     return (
         <span
             className={cn(
-                'rounded-full px-2 py-0.5 text-caption font-semibold ring-1',
+                'rounded-full px-2 py-0.5 text-caption font-medium ring-1',
                 toneClasses[tone]
             )}
         >
@@ -61,7 +60,7 @@ const StatusPill = ({ brk }: { brk: EnrolmentBreak }) => {
 };
 
 const EffectChip = ({ icon, label }: { icon: React.ReactNode; label: string }) => (
-    <span className="inline-flex items-center gap-1 rounded-md bg-neutral-100 px-2 py-0.5 text-caption text-neutral-600">
+    <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
         {icon}
         {label}
     </span>
@@ -90,9 +89,7 @@ const LiveBreak = ({
         <div className="rounded-lg border border-warning-200 bg-warning-50 p-3">
             <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 items-start gap-2">
-                    <span className="rounded-md bg-warning-100 p-1.5 text-warning-700">
-                        <Icon className="size-4" />
-                    </span>
+                    <Icon className="mt-0.5 size-4 shrink-0 text-warning-600" aria-hidden />
                     <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                             <span className="text-body font-semibold text-neutral-800">
@@ -294,13 +291,10 @@ export const EnrolmentBreaksCard = ({
         >
             <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 flex-1 items-start gap-2">
-                    <span className="rounded-md bg-primary-50 p-1.5 text-primary-500">
-                        <Pause className="size-4" />
-                    </span>
                     <div className="min-w-0">
                         <h3
                             id="enrolment-breaks-title"
-                            className="text-body font-semibold text-neutral-800"
+                            className="text-body font-semibold text-neutral-900"
                         >
                             {t('card.title')}
                         </h3>
@@ -318,7 +312,7 @@ export const EnrolmentBreaksCard = ({
                                     disable={Boolean(addDisabledReason)}
                                     onClick={() => setAdding(true)}
                                 >
-                                    <Plus className="me-1 size-3.5" />
+                                    <Plus className="size-3.5" />
                                     {t('card.add')}
                                 </MyButton>
                             </span>
@@ -332,7 +326,7 @@ export const EnrolmentBreaksCard = ({
 
             <div className="mt-3 space-y-2">
                 {!settings.enabled && live.length > 0 && (
-                    <p className="rounded-md bg-info-50 p-3 text-caption text-info-700 ring-1 ring-info-200">
+                    <p className="rounded-md border border-neutral-200 bg-neutral-50 p-3 text-caption text-neutral-700">
                         {t('card.offNotice')}
                     </p>
                 )}

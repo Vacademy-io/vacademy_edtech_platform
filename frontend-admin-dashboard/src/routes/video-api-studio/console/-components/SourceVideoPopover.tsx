@@ -9,6 +9,7 @@ import { useFileUpload } from '@/hooks/use-file-upload';
 import { getUserId } from '@/utils/userDetails';
 import type { InputAssetKind, InputAssetMode } from '../../-services/input-asset';
 import { IndexedVideoItem } from './ContextTray';
+import { MyButton } from '@/components/design-system/button';
 
 interface SourceVideoPopoverProps {
     apiKey?: string | null;
@@ -174,7 +175,7 @@ export function SourceVideoPopover({
                     {/* Processing — currently being indexed */}
                     {processingVideos.length > 0 && (
                         <div className="space-y-1.5">
-                            <p className="text-2xs font-medium uppercase tracking-wider text-muted-foreground">
+                            <p className="text-caption font-medium text-muted-foreground">
                                 {t('processing.label')}
                             </p>
                             {processingVideos.map((v) => (
@@ -203,7 +204,7 @@ export function SourceVideoPopover({
                     {/* Available — completed and not yet selected */}
                     {availableVideos.length > 0 && (
                         <div className="space-y-1">
-                            <p className="text-2xs font-medium uppercase tracking-wider text-muted-foreground">
+                            <p className="text-caption font-medium text-muted-foreground">
                                 {t('available.label')}
                             </p>
                             <div className="max-h-40 space-y-0.5 overflow-y-auto">
@@ -265,7 +266,7 @@ export function SourceVideoPopover({
                                     type="text"
                                     value={pendingName}
                                     onChange={(e) => setPendingName(e.target.value)}
-                                    className="w-full rounded-md border px-2 py-1 text-xs focus:border-indigo-400 focus:outline-none"
+                                    className="w-full rounded-md border px-2 py-1 text-xs focus:border-primary-400 focus:outline-none"
                                     placeholder={t('upload.namePlaceholder')}
                                 />
                                 <div className="flex flex-wrap items-center gap-1">
@@ -300,11 +301,13 @@ export function SourceVideoPopover({
                                     )}
                                 </div>
                                 <div className="flex gap-1.5">
-                                    <button
+                                    <MyButton
                                         type="button"
                                         onClick={handleUploadConfirm}
                                         disabled={isUploading || !pendingName.trim()}
-                                        className="flex flex-1 items-center justify-center gap-1.5 rounded-md bg-indigo-600 px-2 py-1.5 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                                        buttonType="primary"
+                                        scale="small"
+                                        className="flex-1 gap-1.5"
                                     >
                                         {isUploading ? (
                                             <Loader2 className="size-3 animate-spin" />
@@ -312,22 +315,23 @@ export function SourceVideoPopover({
                                             <Upload className="size-3" />
                                         )}
                                         {isUploading ? t('upload.uploading') : t('upload.confirm')}
-                                    </button>
-                                    <button
+                                    </MyButton>
+                                    <MyButton
                                         type="button"
                                         onClick={handleCancelUpload}
                                         disabled={isUploading}
-                                        className="rounded-md border px-2 py-1.5 text-xs text-muted-foreground hover:bg-muted disabled:opacity-50"
+                                        buttonType="secondary"
+                                        scale="small"
                                     >
                                         {t('upload.cancel')}
-                                    </button>
+                                    </MyButton>
                                 </div>
                             </div>
                         ) : (
                             <button
                                 type="button"
                                 onClick={() => fileInputRef.current?.click()}
-                                className="flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed p-2 text-xs text-muted-foreground transition-colors hover:border-indigo-400 hover:bg-indigo-50/50 hover:text-indigo-700 dark:hover:bg-indigo-950/30"
+                                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed p-2 text-xs text-muted-foreground transition-colors hover:border-primary-400 hover:bg-primary-50 hover:text-indigo-700 dark:hover:bg-indigo-950/30"
                             >
                                 <Upload className="size-3.5" />
                                 {t('upload.dropCta')}

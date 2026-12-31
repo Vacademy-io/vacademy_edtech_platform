@@ -1,19 +1,10 @@
 import { useMemo, useState } from 'react';
-import type { Icon } from '@phosphor-icons/react';
-import {
-    CalendarCheck,
-    ChalkboardTeacher,
-    Star,
-    Trophy,
-    UsersFour,
-    WarningCircle,
-    UserMinus,
-} from '@phosphor-icons/react';
+import { Star } from '@phosphor-icons/react';
 import { format, parse } from 'date-fns';
 import { useTranslation } from 'react-i18next';
-import { Card } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Highlights } from '@/components/design-system/highlights';
+import { Meter } from '@/components/design-system/meter';
+import { Segmented } from '@/components/design-system/segmented';
 import { cn } from '@/lib/utils';
 import type {
     DashboardBatchStats,
@@ -32,14 +23,6 @@ import {
 } from '../../-utils/dashboard-format';
 import { avatarTint, computeInsights, initialsOf } from '../../-utils/dashboard-insights';
 import { EmptyChart, SectionCard } from './dashboard-charts';
-
-// Progress's indicator is a child div; recolour it per tone.
-const METER_TONE: Record<RateTone, string> = {
-    success: '[&>div]:bg-success-500',
-    warning: '[&>div]:bg-warning-500',
-    danger: '[&>div]:bg-danger-500',
-    neutral: '[&>div]:bg-neutral-300',
-};
 
 const TONE_TEXT: Record<RateTone, string> = {
     success: 'text-success-700',
@@ -78,71 +61,6 @@ const formatDay = (iso: string) => {
 
 // ─── Insights strip ─────────────────────────────────────────────────────────
 
-type InsightTone = 'success' | 'danger' | 'warning' | 'info';
-
-const INSIGHT_TONE: Record<InsightTone, string> = {
-    success: 'bg-success-50 text-success-600',
-    danger: 'bg-danger-50 text-danger-600',
-    warning: 'bg-warning-50 text-warning-600',
-    info: 'bg-info-50 text-info-600',
-};
-
-function InsightCard({
-    icon: IconCmp,
-    tone,
-    label,
-    title,
-    meta,
-    onClick,
-}: {
-    icon: Icon;
-    tone: InsightTone;
-    label: string;
-    title: string;
-    meta: string;
-    onClick?: () => void;
-}) {
-    const body = (
-        <>
-            <span
-                className={cn(
-                    'flex size-10 shrink-0 items-center justify-center rounded-full',
-                    INSIGHT_TONE[tone]
-                )}
-            >
-                <IconCmp size={20} weight="duotone" />
-            </span>
-            <span className="flex min-w-0 flex-col text-left">
-                <span className="text-caption font-semibold uppercase tracking-wide text-neutral-500">
-                    {label}
-                </span>
-                <span className="truncate text-body font-semibold text-neutral-900" title={title}>
-                    {title}
-                </span>
-                <span className="truncate text-caption text-neutral-500">{meta}</span>
-            </span>
-        </>
-    );
-    const shell =
-        'flex min-w-0 items-center gap-3 rounded-xl border border-neutral-200 bg-card p-4 shadow-sm';
-    return onClick ? (
-        <Card
-            role="button"
-            tabIndex={0}
-            onClick={onClick}
-            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onClick()}
-            className={cn(
-                shell,
-                'cursor-pointer transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300'
-            )}
-        >
-            {body}
-        </Card>
-    ) : (
-        <Card className={shell}>{body}</Card>
-    );
-}
-
 export function InsightsStrip({
     classes,
     instructors,
@@ -171,65 +89,74 @@ export function InsightsStrip({
         });
 
     return (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {bestClass && (
-                <InsightCard
-                    icon={Trophy}
-                    tone="success"
-                    label={t('insights.best')}
-                    title={bestClass.title || t('table.untitled')}
-                    meta={classMeta(bestClass)}
-                    onClick={() => onOpen(bestClass)}
-                />
-            )}
-            {lowestClass && (
-                <InsightCard
-                    icon={WarningCircle}
-                    tone="danger"
-                    label={t('insights.lowest')}
-                    title={lowestClass.title || t('table.untitled')}
-                    meta={classMeta(lowestClass)}
-                    onClick={() => onOpen(lowestClass)}
-                />
-            )}
-            {topTeacher ? (
-                <InsightCard
-                    icon={Star}
-                    tone="warning"
-                    label={t('insights.topTeacher')}
-                    title={topTeacher.name || topTeacher.email || EMPTY_VALUE}
-                    meta={t('insights.teacherMeta', {
-                        rating: formatRating(topTeacher.avg_rating),
-                        n: formatCount(topTeacher.feedback_count),
-                    })}
-                />
-            ) : busiestDay ? (
-                <InsightCard
-                    icon={CalendarCheck}
-                    tone="info"
-                    label={t('insights.busiestDay')}
-                    title={formatDay(busiestDay.date)}
-                    meta={t('insights.busiestMeta', {
-                        n: busiestDay.classes,
-                        term: classesTerm.toLowerCase(),
-                    })}
-                />
-            ) : null}
-            <InsightCard
-                icon={UserMinus}
-                tone={zeroJoinClasses > 0 ? 'danger' : 'success'}
-                label={t('insights.zeroJoin')}
-                title={
-                    zeroJoinClasses > 0
-                        ? t('insights.zeroJoinTitle', {
-                              n: zeroJoinClasses,
-                              term: classesTerm.toLowerCase(),
-                          })
-                        : t('insights.zeroJoinNone')
-                }
-                meta={t('insights.zeroJoinMeta')}
-            />
-        </div>
+        <Highlights
+            items={[
+                ...(bestClass
+                    ? [
+                          {
+                              key: 'best',
+                              tone: 'success' as const,
+                              label: t('insights.best'),
+                              title: bestClass.title || t('table.untitled'),
+                              text: classMeta(bestClass),
+                              onSelect: () => onOpen(bestClass),
+                          },
+                      ]
+                    : []),
+                ...(lowestClass
+                    ? [
+                          {
+                              key: 'lowest',
+                              tone: 'danger' as const,
+                              label: t('insights.lowest'),
+                              title: lowestClass.title || t('table.untitled'),
+                              text: classMeta(lowestClass),
+                              onSelect: () => onOpen(lowestClass),
+                          },
+                      ]
+                    : []),
+                ...(topTeacher
+                    ? [
+                          {
+                              key: 'topTeacher',
+                              tone: 'success' as const,
+                              label: t('insights.topTeacher'),
+                              title: topTeacher.name || topTeacher.email || EMPTY_VALUE,
+                              text: t('insights.teacherMeta', {
+                                  rating: formatRating(topTeacher.avg_rating),
+                                  n: formatCount(topTeacher.feedback_count),
+                              }),
+                          },
+                      ]
+                    : busiestDay
+                      ? [
+                            {
+                                key: 'busiestDay',
+                                tone: 'neutral' as const,
+                                label: t('insights.busiestDay'),
+                                title: formatDay(busiestDay.date),
+                                text: t('insights.busiestMeta', {
+                                    n: busiestDay.classes,
+                                    term: classesTerm.toLowerCase(),
+                                }),
+                            },
+                        ]
+                      : []),
+                {
+                    key: 'zeroJoin',
+                    tone: zeroJoinClasses > 0 ? 'danger' : 'neutral',
+                    label: t('insights.zeroJoin'),
+                    title:
+                        zeroJoinClasses > 0
+                            ? t('insights.zeroJoinTitle', {
+                                  n: zeroJoinClasses,
+                                  term: classesTerm.toLowerCase(),
+                              })
+                            : t('insights.zeroJoinNone'),
+                    text: t('insights.zeroJoinMeta'),
+                },
+            ]}
+        />
     );
 }
 
@@ -249,7 +176,6 @@ export function TeacherLeaderboard({
 
     return (
         <SectionCard
-            icon={ChalkboardTeacher}
             title={t('teachers.title', { term: teachersTerm })}
             subtitle={t('teachers.subtitle', { term: classesTerm.toLowerCase() })}
         >
@@ -269,7 +195,7 @@ export function TeacherLeaderboard({
                                 <span
                                     className={cn(
                                         'w-6 shrink-0 text-center text-caption font-semibold tabular-nums',
-                                        idx < 3 ? 'text-primary-500' : 'text-neutral-400'
+                                        idx < 3 ? 'text-neutral-900' : 'text-neutral-500'
                                     )}
                                 >
                                     {idx + 1}
@@ -289,11 +215,7 @@ export function TeacherLeaderboard({
                                             {formatRate(ins.attendance_rate)}
                                         </span>
                                     </div>
-                                    <Progress
-                                        value={(ins.attendance_rate ?? 0) * 100}
-                                        className={cn('h-1.5 !bg-neutral-100', METER_TONE[tone])}
-                                        aria-hidden
-                                    />
+                                    <Meter value={ins.attendance_rate ?? 0} max={1} tone={tone} />
                                     <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-caption text-neutral-500">
                                         <span>
                                             {t('teachers.classesCount', {
@@ -322,7 +244,7 @@ export function TeacherLeaderboard({
                                                     className="text-warning-500"
                                                 />
                                                 {formatRating(ins.avg_rating)}
-                                                <span className="font-regular text-neutral-400">
+                                                <span className="font-regular text-neutral-500">
                                                     ({ins.feedback_count})
                                                 </span>
                                             </span>
@@ -372,19 +294,15 @@ export function BatchAttendanceCard({
 
     return (
         <SectionCard
-            icon={UsersFour}
             title={t('batches.title', { term: batchesTerm })}
             subtitle={t('batches.subtitle', { term: classesTerm.toLowerCase() })}
             right={
-                <Tabs value={sort} onValueChange={(v) => setSort(v as BatchSort)}>
-                    <TabsList className="h-auto">
-                        {BATCH_SORTS.map((s) => (
-                            <TabsTrigger key={s} value={s} className="text-caption">
-                                {t(`batches.sort.${s}`)}
-                            </TabsTrigger>
-                        ))}
-                    </TabsList>
-                </Tabs>
+                <Segmented
+                    size="small"
+                    options={BATCH_SORTS.map((s) => ({ value: s, label: t(`batches.sort.${s}`) }))}
+                    value={sort}
+                    onChange={setSort}
+                />
             }
         >
             {rows.length === 0 ? (
@@ -411,11 +329,7 @@ export function BatchAttendanceCard({
                                         {formatRate(b.attendance_rate)}
                                     </span>
                                 </div>
-                                <Progress
-                                    value={(b.attendance_rate ?? 0) * 100}
-                                    className={cn('h-1.5 !bg-neutral-100', METER_TONE[tone])}
-                                    aria-hidden
-                                />
+                                <Meter value={b.attendance_rate ?? 0} max={1} tone={tone} />
                                 <span className="text-caption text-neutral-500">
                                     {t('batches.meta', {
                                         n: b.classes,

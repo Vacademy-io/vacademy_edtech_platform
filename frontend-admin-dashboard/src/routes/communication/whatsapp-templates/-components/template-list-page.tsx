@@ -9,20 +9,15 @@ import {
     PencilSimple,
     ArrowSquareOut,
     Info,
-    WarningCircle,
     BracketsCurly,
     CaretDown,
     CaretUp,
     EnvelopeSimple,
     HandTap,
     ImageSquare,
-    ChatTeardropText,
-    MagnifyingGlass,
-    X,
 } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { MyButton } from '@/components/design-system/button';
-import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
     Select,
@@ -41,6 +36,10 @@ import { SettingsQuickAccessButton } from '@/components/settings/quick-access/Se
 import { SettingsTabs } from '@/routes/settings/-constants/terms';
 import { TemplateBuilder } from './template-builder';
 import { WhatsAppTemplateBubble } from './whatsapp-template-bubble';
+import { PageHeader } from '@/components/design-system/page-header';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
+import { Segmented } from '@/components/design-system/segmented';
 
 export function TemplateListPage() {
     const { t } = useTranslation('communicationTemplateListPage');
@@ -175,12 +174,12 @@ export function TemplateListPage() {
 
     const statusBadge = (status: string) => {
         const styles: Record<string, string> = {
-            DRAFT: 'bg-neutral-100 text-neutral-600',
+            DRAFT: 'bg-neutral-100 text-neutral-700',
             PENDING: 'bg-warning-50 text-warning-700',
             APPROVED: 'bg-success-50 text-success-700',
-            REJECTED: 'bg-danger-50 text-danger-600',
-            DISABLED: 'bg-warning-100 text-warning-700',
-            DELETED: 'bg-neutral-200 text-neutral-400',
+            REJECTED: 'bg-danger-50 text-danger-700',
+            DISABLED: 'bg-warning-50 text-warning-700',
+            DELETED: 'bg-neutral-100 text-neutral-700',
         };
         const labels: Record<string, string> = {
             DRAFT: t('status.draft'),
@@ -205,8 +204,8 @@ export function TemplateListPage() {
 
     const categoryBadge = (cat: string) => {
         const styles: Record<string, string> = {
-            MARKETING: 'bg-primary-50 text-primary-600',
-            UTILITY: 'bg-info-50 text-info-600',
+            MARKETING: 'bg-primary-50 text-primary-700',
+            UTILITY: 'bg-info-50 text-info-700',
             AUTHENTICATION: 'bg-neutral-100 text-neutral-700',
         };
         const labels: Record<string, string> = {
@@ -258,33 +257,13 @@ export function TemplateListPage() {
     };
 
     return (
-        <div className="mx-auto w-full max-w-7xl p-4 sm:p-6">
+        <div className="w-full">
             {/* Page header */}
-            <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div className="flex min-w-0 items-start gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                        <ChatTeardropText size={20} weight="duotone" />
-                    </span>
-                    <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="font-semibold text-neutral-900">
-                                <span className="text-h3">{t('pageTitle')}</span>
-                            </h1>
-                            {activeProvider && (
+            <PageHeader className="mb-5" title={t('pageTitle')} description={canCreateViaApi ? t('subtitleApi') : t('subtitleWati')} meta={activeProvider && (
                                 <span className="rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
                                     {t('providerChip', { provider: providerLabel })}
                                 </span>
-                            )}
-                        </div>
-                        <p className="text-neutral-500">
-                            <span className="text-caption">
-                                {canCreateViaApi ? t('subtitleApi') : t('subtitleWati')}
-                            </span>
-                        </p>
-                    </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                    {senderAccounts.length > 1 && (
+                            )} actions={<>{senderAccounts.length > 1 && (
                         <Select value={sender || '__default__'} onValueChange={(v) => setSender(v === '__default__' ? '' : v)}>
                             <SelectTrigger className="h-9 w-56" aria-label="WhatsApp number">
                                 <SelectValue />
@@ -328,18 +307,16 @@ export function TemplateListPage() {
                             href="https://app.wati.io/template-messages"
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex h-9 items-center gap-1.5 rounded-md bg-primary-500 px-3 text-body font-semibold text-neutral-50 hover:bg-primary-400"
+                            className="flex h-9 items-center gap-1.5 rounded-md bg-primary-500 px-3 text-body font-semibold text-neutral-50 hover:bg-primary-solid-hover"
                         >
                             <ArrowSquareOut size={16} /> {t('createInWati')}
                         </a>
-                    )}
-                </div>
-            </div>
+                    )}</>} />
 
             {/* Provider info banner */}
             {activeProvider === 'WATI' && (
-                <div className="mb-4 flex items-start gap-2 rounded-xl border border-info-100 bg-info-50 p-3">
-                    <Info size={18} className="mt-0.5 shrink-0 text-info-600" />
+                <div className="mb-4 flex items-start gap-2 rounded-xl border border-neutral-200 bg-neutral-50 p-3">
+                    <Info size={18} className="mt-0.5 shrink-0 text-neutral-500" />
                     <div className="text-caption text-neutral-700">
                         <p className="font-semibold text-neutral-800">{t('watiBanner.title')}</p>
                         <p className="mt-0.5">
@@ -348,7 +325,7 @@ export function TemplateListPage() {
                                 href="https://app.wati.io/template-messages"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="font-medium text-info-600 underline"
+                                className="font-medium text-neutral-900 underline"
                             >
                                 {t('watiBanner.linkText')}
                             </a>
@@ -366,46 +343,24 @@ export function TemplateListPage() {
             />
 
             {/* Toolbar: search + channel / category / language over the loaded list */}
-            <div className="mb-4 flex flex-col gap-2 rounded-xl border border-neutral-200 bg-white p-3 lg:flex-row lg:items-center">
-                <div className="relative min-w-0 flex-1">
-                    <MagnifyingGlass
-                        size={16}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+                <SearchField
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={t('searchPlaceholder')}
+                />
+                    <Segmented
+                        value={channelFilter}
+                        onChange={setChannelFilter}
+                        options={(['ALL', 'WHATSAPP', 'EMAIL'] as const).map((tab) => ({ value: tab, label: tab === 'ALL'
+                            ? t('tabAll')
+                            : tab === 'WHATSAPP'
+                              ? t('tabWhatsapp')
+                              : t('tabEmail') }))}
                     />
-                    <Input
-                        type="text"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder={t('searchPlaceholder')}
-                        className="h-9 pl-9"
-                    />
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex rounded-lg border border-neutral-200 bg-neutral-50 p-0.5">
-                        {(['ALL', 'WHATSAPP', 'EMAIL'] as const).map((tab) => (
-                            <button
-                                key={tab}
-                                type="button"
-                                onClick={() => setChannelFilter(tab)}
-                                aria-pressed={channelFilter === tab}
-                                className={cn(
-                                    'rounded-md px-3 py-1 text-xs font-medium transition',
-                                    channelFilter === tab
-                                        ? 'bg-white text-primary-600 shadow-sm'
-                                        : 'text-neutral-500 hover:text-neutral-700'
-                                )}
-                            >
-                                {tab === 'ALL'
-                                    ? t('tabAll')
-                                    : tab === 'WHATSAPP'
-                                      ? t('tabWhatsapp')
-                                      : t('tabEmail')}
-                            </button>
-                        ))}
-                    </div>
                     <Select value={categoryFilter} onValueChange={setCategoryFilter}>
                         <SelectTrigger
-                            className="h-9 w-44 bg-white text-xs"
+                            className="w-44"
                             aria-label={t('filters.allCategories')}
                         >
                             <SelectValue />
@@ -421,7 +376,7 @@ export function TemplateListPage() {
                     </Select>
                     <Select value={languageFilter} onValueChange={setLanguageFilter}>
                         <SelectTrigger
-                            className="h-9 w-44 bg-white text-xs"
+                            className="w-44"
                             aria-label={t('filters.allLanguages')}
                         >
                             <SelectValue />
@@ -436,15 +391,10 @@ export function TemplateListPage() {
                         </SelectContent>
                     </Select>
                     {filtersActive && (
-                        <button
-                            type="button"
-                            onClick={clearFilters}
-                            className="flex items-center gap-1 rounded-md px-2 py-1 text-caption font-medium text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700"
-                        >
-                            <X size={12} /> {t('filters.clear')}
-                        </button>
+                        <MyButton type="button" buttonType="text" scale="small" onClick={clearFilters}>
+                            {t('filters.clear')}
+                        </MyButton>
                     )}
-                </div>
             </div>
 
             {loading ? (
@@ -457,43 +407,30 @@ export function TemplateListPage() {
                     ))}
                 </div>
             ) : loadError ? (
-                <div className="flex flex-col items-center gap-3 rounded-xl border border-danger-200 bg-danger-50 py-10 text-center">
-                    <WarningCircle size={24} className="text-danger-600" />
-                    <p className="max-w-md px-4 text-sm text-danger-600">{loadError}</p>
-                    <MyButton
-                        buttonType="secondary"
-                        scale="medium"
-                        onClick={loadTemplates}
-                        className="bg-white"
-                    >
-                        {t('tryAgain')}
-                    </MyButton>
-                </div>
+                <ErrorState title={loadError} onRetry={loadTemplates} />
             ) : filtered.length === 0 ? (
-                <div className="flex flex-col items-center rounded-xl border border-dashed border-neutral-200 bg-white px-4 py-12 text-center">
-                    <span className="mb-3 flex size-12 items-center justify-center rounded-full bg-neutral-50 text-neutral-300">
-                        <ChatTeardropText size={28} weight="duotone" />
-                    </span>
-                    <p className="mb-4 text-neutral-500">
-                        {templates.length === 0
+                <EmptyState
+                    title={
+                        templates.length === 0
                             ? t('noTemplatesYet', { provider: providerLabel })
-                            : t('noTemplatesMatchSearch')}
-                    </p>
-                    {templates.length === 0 && canCreateViaApi ? (
-                        <MyButton
-                            buttonType="primary"
-                            scale="medium"
-                            onClick={() => setIsCreating(true)}
-                            className="gap-1.5"
-                        >
-                            <Plus size={16} /> {t('createTemplate')}
-                        </MyButton>
-                    ) : filtersActive ? (
-                        <MyButton buttonType="secondary" scale="medium" onClick={clearFilters}>
-                            {t('filters.clear')}
-                        </MyButton>
-                    ) : null}
-                </div>
+                            : t('noTemplatesMatchSearch')
+                    }
+                    action={
+                        templates.length === 0 && canCreateViaApi ? (
+                            <MyButton
+                                buttonType="secondary"
+                                scale="medium"
+                                onClick={() => setIsCreating(true)}
+                            >
+                                <Plus size={16} /> {t('createTemplate')}
+                            </MyButton>
+                        ) : filtersActive ? (
+                            <MyButton buttonType="secondary" scale="medium" onClick={clearFilters}>
+                                {t('filters.clear')}
+                            </MyButton>
+                        ) : undefined
+                    }
+                />
             ) : (
                 <>
                     <p className="mb-2 text-caption text-neutral-500">
@@ -579,7 +516,7 @@ function TemplateCard({
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         {statusBadge}
                         {categoryBadge}
-                        <span className="font-mono text-caption text-neutral-400">
+                        <span className="font-mono text-caption text-neutral-500">
                             {tpl.language}
                         </span>
                         {!isWhatsApp && (

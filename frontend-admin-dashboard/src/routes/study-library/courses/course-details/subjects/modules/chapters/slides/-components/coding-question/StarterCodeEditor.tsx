@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import Editor from '@monaco-editor/react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import { RotateCcw } from 'lucide-react';
+import { ArrowCounterClockwise } from '@phosphor-icons/react';
 import { LANGUAGE_REGISTRY, type LangId } from '../constants/code-editor';
 import type { CodingQuestionConfig } from '../utils/code-editor-types';
 
@@ -48,7 +48,7 @@ export function StarterCodeEditor({ question, onChange, disabled }: Props) {
                     onClick={() => setStarter(def.starter)}
                     disabled={disabled}
                 >
-                    <RotateCcw className="mr-1 size-3" />
+                    <ArrowCounterClockwise className="size-3" />
                     {t('resetToDefault')}
                 </Button>
             </div>

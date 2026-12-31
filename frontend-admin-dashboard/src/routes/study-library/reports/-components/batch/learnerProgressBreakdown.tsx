@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CaretDown, CaretRight, Stack, VideoCamera, FileText } from '@phosphor-icons/react';
+import { CaretDown, CaretRight, VideoCamera, FileText } from '@phosphor-icons/react';
 
 import { MyDropdown } from '@/components/design-system/dropdown';
 import { StatusChip } from '@/components/design-system/status-chips';
@@ -75,7 +75,6 @@ export const LearnerProgressBreakdown = ({
         return (
             <div className="p-4">
                 <ProfileEmpty
-                    icon={Stack}
                     title={t('emptyTitle')}
                     hint={t('emptyHint', { term: subjectTerm.toLowerCase() })}
                 />
@@ -94,7 +93,7 @@ export const LearnerProgressBreakdown = ({
         <div className="space-y-3 bg-neutral-50 p-4">
             {/* Subject strip — every subject with its rolled-up %, so the admin sees
                 where the learner stands before drilling into one. */}
-            <ProfileSectionCard icon={Stack} heading={t('subjectProgressHeading', { term: subjectTerm })}>
+            <ProfileSectionCard heading={t('subjectProgressHeading', { term: subjectTerm })}>
                 <div className="flex flex-wrap gap-2">
                     {subjects.map((subject) => {
                         const pct = subjectPercentage(subject);
@@ -132,7 +131,6 @@ export const LearnerProgressBreakdown = ({
             {/* Course content — module accordion, chapters inside. Mirrors the
                 side-view Progress panel one-for-one. */}
             <ProfileSectionCard
-                icon={Stack}
                 heading={t('moduleChapterBreakdownHeading', { term: moduleTerm })}
                 action={
                     subjects.length > 1 ? (
@@ -178,9 +176,9 @@ export const LearnerProgressBreakdown = ({
                                     >
                                         <span className="shrink-0 text-muted-foreground">
                                             {isOpen ? (
-                                                <CaretDown className="size-4" weight="bold" />
+                                                <CaretDown className="size-4" />
                                             ) : (
-                                                <CaretRight className="size-4" weight="bold" />
+                                                <CaretRight className="size-4" />
                                             )}
                                         </span>
                                         <span className="min-w-0 flex-1 truncate text-body font-semibold text-card-foreground">
@@ -233,7 +231,6 @@ export const LearnerProgressBreakdown = ({
                                                             >
                                                                 <TypeIcon
                                                                     className="size-4"
-                                                                    weight="duotone"
                                                                 />
                                                             </span>
                                                             <span className="min-w-0 flex-1 truncate text-body text-card-foreground">

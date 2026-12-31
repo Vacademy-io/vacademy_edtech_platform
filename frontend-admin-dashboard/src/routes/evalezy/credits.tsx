@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Sparkle, Warning } from '@phosphor-icons/react';
+import { Warning } from '@phosphor-icons/react';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { MyButton } from '@/components/design-system/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -137,9 +137,6 @@ function EvalezyCredits() {
 
             <section className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4">
                 <div className="flex items-center gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-purple-50 text-purple-700">
-                        <Sparkle size={20} weight="fill" />
-                    </span>
                     <div className="min-w-0">
                         <p className="text-h2 font-semibold text-neutral-800">
                             {formatCount(left.total)}

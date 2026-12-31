@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { Separator } from '@/components/ui/separator';
-import { ArrowLeft, Video, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Video, Warning } from '@phosphor-icons/react';
 import { useContentStore } from '../-stores/chapter-sidebar-store';
 import { useSlidesMutations, VideoQuestion } from '../-hooks/use-slides';
 import { toast } from 'sonner';
@@ -157,7 +157,7 @@ export const ExitSplitScreenDialog: React.FC<ExitSplitScreenDialogProps> = ({
                     disabled={isConverting}
                     className="border-orange-300 text-orange-700 hover:bg-orange-50"
                 >
-                    <ArrowLeft className="me-1 size-3" />
+                    <ArrowLeft className="size-3" />
                     {t('trigger.removeSplitScreen')}
                 </MyButton>
             </DialogTrigger>
@@ -165,10 +165,7 @@ export const ExitSplitScreenDialog: React.FC<ExitSplitScreenDialogProps> = ({
                 <div className="flex flex-col space-y-6">
                     {/* Header */}
                     <div className="text-center">
-                        <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-orange-100">
-                            <Video className="size-8 text-orange-600" />
-                        </div>
-                        <h2 className="text-xl font-semibold text-gray-900">
+                        <h2 className="text-h3 text-neutral-900">
                             {t('dialog.title')}
                         </h2>
                         <p className="mt-2 text-sm text-gray-600">
@@ -181,7 +178,7 @@ export const ExitSplitScreenDialog: React.FC<ExitSplitScreenDialogProps> = ({
                     {/* Warning */}
                     <div className="rounded-lg bg-amber-50 p-4">
                         <div className="flex items-start gap-3">
-                            <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600" />
+                            <Warning className="mt-0.5 size-5 shrink-0 text-amber-600" />
                             <div className="text-sm text-amber-800">
                                 <p className="font-medium">{t('dialog.warningTitle')}</p>
                                 <p className="mt-1">{t('dialog.warningBody')}</p>
@@ -191,10 +188,10 @@ export const ExitSplitScreenDialog: React.FC<ExitSplitScreenDialogProps> = ({
 
                     {/* Video Info */}
                     {splitScreenData.originalVideoData && (
-                        <div className="rounded-lg bg-blue-50 p-4">
+                        <div className="border border-neutral-200 rounded-lg bg-neutral-50 p-4">
                             <div className="flex items-start gap-3">
-                                <Video className="mt-0.5 size-5 shrink-0 text-blue-600" />
-                                <div className="text-sm text-blue-800">
+                                <Video className="mt-0.5 size-5 shrink-0 text-neutral-500" />
+                                <div className="text-sm text-neutral-700">
                                     <p className="font-medium">{t('dialog.originalVideo')}</p>
                                     <p className="mt-1">
                                         <strong>{t('dialog.titleLabel')}</strong>{' '}

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
     FileText,
@@ -12,12 +11,11 @@ import {
     BookOpen,
     PencilSimple,
     CheckCircle,
-    Hash,
     ArrowsLeftRight,
     CaretLeft,
     CaretRight,
-    MagicWand,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
     InstructorCopilotLog,
@@ -37,6 +35,8 @@ import { DownloadButton } from './DownloadButton';
 import { useQuery } from '@tanstack/react-query';
 import { useInstituteQuery } from '@/services/student-list-section/getInstituteDetails';
 import { generateNotesPDF, generateSummaryPDF, generateClassworkPDF, generateHomeworkPDF } from '../-utils/pdf';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
 
 
 interface ContentTabsProps {
@@ -82,7 +82,6 @@ const SummaryView = ({ content }: { content: string }) => {
             {data.overview && (
                 <div className="rounded-lg bg-slate-50 p-6 dark:bg-slate-900/50">
                     <h3 className="mb-3 flex items-center gap-2 text-lg font-semibold text-slate-800 dark:text-slate-200">
-                        <BookOpen size={20} className="text-primary-500" />
                         {t('summaryView.overview')}
                     </h3>
                     <div className="prose prose-sm max-w-none dark:prose-invert text-slate-600 dark:text-slate-400">
@@ -95,7 +94,6 @@ const SummaryView = ({ content }: { content: string }) => {
             {data.key_points && data.key_points.length > 0 && (
                 <div>
                     <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold text-slate-800 dark:text-slate-200">
-                        <CheckCircle size={20} className="text-green-500" />
                         {t('summaryView.keyTakeaways')}
                     </h3>
                     <div className="grid gap-4 sm:grid-cols-1">
@@ -104,9 +102,7 @@ const SummaryView = ({ content }: { content: string }) => {
                                 key={index}
                                 className="group relative flex items-start gap-4 rounded-lg border border-slate-200 bg-white p-4 transition-all hover:border-primary-200 hover:bg-primary-50/30 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-primary-800"
                             >
-                                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-100 text-xs font-bold text-primary-600 dark:bg-primary-900/30 dark:text-primary-400">
-                                    {index + 1}
-                                </span>
+                                <span className="w-5 shrink-0 text-body font-medium text-neutral-500 tabular-nums">{index + 1}</span>
                                 <div className="prose prose-sm max-w-none dark:prose-invert text-slate-700 dark:text-slate-300">
                                     <ReactMarkdown>{point}</ReactMarkdown>
                                 </div>
@@ -144,10 +140,9 @@ const NotesView = ({ content }: { content: string }) => {
     return (
         <div className="space-y-4">
             {data.map((note, index) => (
-                <div key={index} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-all hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
+                <div key={index} className="overflow-hidden rounded-xl border border-slate-200 bg-white transition-all dark:border-slate-800 dark:bg-slate-900">
                     <div className="border-b border-slate-100 bg-slate-50/50 px-5 py-3 dark:border-slate-800 dark:bg-slate-800/50">
                         <h3 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-slate-100">
-                            <Hash size={18} className="text-primary-500" />
                             {note.topic}
                         </h3>
                     </div>
@@ -229,13 +224,13 @@ const FlashcardsView = ({ content }: { content: string }) => {
                         className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-lg dark:border-slate-700 dark:bg-slate-800"
                         style={{ backfaceVisibility: 'hidden' }}
                     >
-                        <span className="mb-4 text-xs font-bold uppercase tracking-wider text-slate-400">{t('flashcardsView.questionLabel')}</span>
+                        <span className="mb-4 text-caption font-medium text-slate-400">{t('flashcardsView.questionLabel')}</span>
                         <h3 className="max-h-[70%] w-full overflow-y-auto px-2 text-xl font-medium text-slate-900 dark:text-slate-100">
                             {currentCard.front}
                         </h3>
                         <div className="absolute bottom-6 text-slate-400">
                             <ArrowsLeftRight size={20} className="animate-pulse" />
-                            <span className="mt-1 block text-[10px]">{t('flashcardsView.clickToFlip')}</span>
+                            <span className="mt-1 block text-2xs">{t('flashcardsView.clickToFlip')}</span>
                         </div>
                     </div>
 
@@ -247,7 +242,7 @@ const FlashcardsView = ({ content }: { content: string }) => {
                             transform: 'rotateY(180deg)'
                         }}
                     >
-                        <span className="mb-4 text-xs font-bold uppercase tracking-wider text-primary-500">{t('flashcardsView.answerLabel')}</span>
+                        <span className="mb-4 text-caption font-medium text-neutral-500">{t('flashcardsView.answerLabel')}</span>
                         <div className="prose prose-lg w-full overflow-y-auto px-2 dark:prose-invert">
                             <p className="text-lg text-slate-800 dark:text-slate-200">{currentCard.back}</p>
                         </div>
@@ -318,12 +313,9 @@ const ClassworkView = ({ content }: { content: string }) => {
 
     if (isEmpty) {
         return (
-            <div className="flex flex-col items-center justify-center py-12">
-                <div className="rounded-full bg-slate-100 p-4 dark:bg-slate-800">
-                    <BookOpen size={32} className="text-slate-400" />
-                </div>
-                <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">{t('classworkView.emptyState')}</p>
-            </div>
+            <EmptyState
+                title={t('classworkView.emptyState')}
+            />
         );
     }
 
@@ -334,9 +326,7 @@ const ClassworkView = ({ content }: { content: string }) => {
                     key={index}
                     className="group relative flex items-start gap-4 rounded-lg border border-slate-200 bg-white p-4 transition-all hover:border-primary-200 hover:bg-primary-50/30 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-primary-800"
                 >
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-600 dark:bg-blue-900/30 dark:text-blue-400">
-                        {index + 1}
-                    </span>
+                    <span className="w-5 shrink-0 text-body font-medium text-neutral-500 tabular-nums">{index + 1}</span>
                     <div className="prose prose-sm max-w-none flex-1 dark:prose-invert text-slate-700 dark:text-slate-300">
                         <ReactMarkdown>{task}</ReactMarkdown>
                     </div>
@@ -380,12 +370,9 @@ const HomeworkView = ({ content }: { content: string }) => {
 
     if (isEmpty) {
         return (
-            <div className="flex flex-col items-center justify-center py-12">
-                <div className="rounded-full bg-slate-100 p-4 dark:bg-slate-800">
-                    <PencilSimple size={32} className="text-slate-400" />
-                </div>
-                <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">{t('homeworkView.emptyState')}</p>
-            </div>
+            <EmptyState
+                title={t('homeworkView.emptyState')}
+            />
         );
     }
 
@@ -396,9 +383,7 @@ const HomeworkView = ({ content }: { content: string }) => {
                     key={index}
                     className="group relative flex items-start gap-4 rounded-lg border border-slate-200 bg-white p-4 transition-all hover:border-orange-200 hover:bg-orange-50/30 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-orange-800"
                 >
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-orange-100 text-sm font-bold text-orange-600 dark:bg-orange-900/30 dark:text-orange-400">
-                        {index + 1}
-                    </span>
+                    <span className="w-5 shrink-0 text-body font-medium text-neutral-500 tabular-nums">{index + 1}</span>
                     <div className="prose prose-sm max-w-none flex-1 dark:prose-invert text-slate-700 dark:text-slate-300">
                         <ReactMarkdown>{assignment}</ReactMarkdown>
                     </div>
@@ -644,9 +629,9 @@ export function ContentTabs({ transcription, log, onLogUpdate }: ContentTabsProp
         if (!content) {
             return (
                 <div className="flex flex-col items-center justify-center py-16 text-center">
-                    <div className="mb-6 rounded-full bg-slate-100 p-4 dark:bg-slate-800">
+                    <div className="mb-6 rounded-full bg-neutral-100 p-4 text-neutral-600">
                         {/* Render generic icon or specific if available */}
-                        <MagicWand size={32} className="text-slate-400" />
+                        <AiMark size={32} />
                     </div>
                     <h3 className="text-lg font-medium text-slate-900 dark:text-slate-100">
                         {t('emptyState.title', { label })}
@@ -669,7 +654,7 @@ export function ContentTabs({ transcription, log, onLogUpdate }: ContentTabsProp
                             className="mt-6 gap-2"
                             variant="default"
                         >
-                            <MagicWand size={16} />
+                            <AiMark size={16} />
                             {t('emptyState.generateButton', { label })}
                         </Button>
                     )}
@@ -770,28 +755,19 @@ export function ContentTabs({ transcription, log, onLogUpdate }: ContentTabsProp
 
                 return (
                     <TabsContent key={tab.id} value={tab.id} className="mt-4">
-                        <Card>
-                            <CardHeader>
-                                <div className="flex items-start justify-between">
-                                    <div className="flex-1">
-                                        <CardTitle className="flex items-center gap-2">
-                                            <tab.icon size={20} />
-                                            {tab.label}
-                                        </CardTitle>
-                                        <CardDescription>{tab.description}</CardDescription>
-                                    </div>
-                                    {showDownloadButton && (
-                                        <DownloadButton
-                                            onClick={getDownloadHandler()!}
-                                            label={t('downloadButton')}
-                                        />
-                                    )}
-                                </div>
-                            </CardHeader>
-                            <CardContent>
+                        <SectionCard
+                            title={<><tab.icon size={20} />
+                                {tab.label}</>}
+                            description={tab.description}
+                            actions={showDownloadButton && (
+                                <DownloadButton
+                                    onClick={getDownloadHandler()!}
+                                    label={t('downloadButton')}
+                                />
+                            )}
+                        >
                                 {renderContent(tab.content, tab.id, tab.label)}
-                            </CardContent>
-                        </Card>
+                            </SectionCard>
                     </TabsContent>
                 );
             })}

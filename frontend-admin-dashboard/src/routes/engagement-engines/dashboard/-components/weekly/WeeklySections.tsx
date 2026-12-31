@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Icon } from '@phosphor-icons/react';
-import { EnvelopeSimple, PhoneCall, Robot, Target, WhatsappLogo } from '@phosphor-icons/react';
+import { EnvelopeSimple, PhoneCall, Target, WhatsappLogo } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { useTranslation } from 'react-i18next';
 import { StatusChip } from '@/components/design-system/status-chips';
 import type { DiagnosisStageKey, EngagementDiagnosis } from '@/services/engagement-diagnosis';
@@ -17,7 +18,7 @@ const STAGE_ICON: Record<DiagnosisStageKey, Icon> = {
     CALLING: PhoneCall,
     WHATSAPP: WhatsappLogo,
     EMAIL: EnvelopeSimple,
-    ENGINE: Robot,
+    ENGINE: AiMark,
 };
 
 /** A titled part of a stage's card, with an optional line under the title. */
@@ -62,7 +63,7 @@ function TableBlock<R>({
 
 function Muted({ text }: { text: string }) {
     return (
-        <p className="rounded-lg border border-dashed border-neutral-200 bg-neutral-50 p-3 text-neutral-500">
+        <p className="py-2 text-neutral-500">
             <span className="text-caption">{text}</span>
         </p>
     );

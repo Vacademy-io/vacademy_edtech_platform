@@ -6,7 +6,7 @@
         "interactiveBadge": "Interactive"
     },
     "deleted": {
-        "badge": "DELETED",
+        "badge": "Deleted",
         "heading": "This SCORM module has been deleted",
         "description": "The SCORM content is no longer available"
     },

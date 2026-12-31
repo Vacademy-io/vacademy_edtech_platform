@@ -4,24 +4,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Copy,
-    Check,
-    Lightning,
-    Clock,
-    BookOpen,
-    Code,
-    Radio,
-    ArrowsClockwise,
-    FileText,
-    ClockCounterClockwise,
-    CaretDown,
-    CaretUp,
-    Info,
-    WarningCircle,
-    CheckCircle,
-} from '@phosphor-icons/react';
+import { Copy, Check, Lightning, Clock, Code, Radio, ArrowsClockwise, FileText, ClockCounterClockwise, CaretDown, CaretUp, Info, WarningCircle, CheckCircle } from '@phosphor-icons/react';
 import { AI_SERVICE_BASE_URL } from '@/constants/urls';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 // ─── Copy button ──────────────────────────────────────────────────────────────
 function CopyButton({ text, className = '' }: { text: string; className?: string }) {
@@ -67,7 +52,7 @@ function CodeBlock({ examples }: { examples: LangExample[] }) {
                             className={`px-3 py-1 text-xs rounded-t font-mono transition-colors ${
                                 active === e.lang
                                     ? 'bg-slate-900 text-slate-100'
-                                    : 'text-slate-400 hover:text-slate-200'
+                                    : 'text-slate-300 hover:text-slate-100'
                             }`}
                         >
                             {e.label}
@@ -109,40 +94,40 @@ interface Param {
 function ParamTable({ params }: { params: Param[] }) {
     const { t } = useTranslation('videoApiStudioApiDocumentation');
     return (
-        <div className="overflow-x-auto rounded-md border border-border">
-            <table className="w-full text-xs">
-                <thead>
-                    <tr className="bg-muted/50 border-b border-border">
-                        <th className="text-left px-3 py-2 font-semibold text-foreground">
+        <div className="overflow-x-auto rounded-xl border border-neutral-200">
+            <Table compact>
+                <TableHeader className="bg-neutral-50">
+                    <TableRow>
+                        <TableHead>
                             {t('common.paramTable.field')}
-                        </th>
-                        <th className="text-left px-3 py-2 font-semibold text-foreground">
+                        </TableHead>
+                        <TableHead>
                             {t('common.paramTable.type')}
-                        </th>
-                        <th className="text-start px-3 py-2 font-semibold text-foreground">
+                        </TableHead>
+                        <TableHead>
                             {t('common.paramTable.required')}
-                        </th>
-                        <th className="text-start px-3 py-2 font-semibold text-foreground">
+                        </TableHead>
+                        <TableHead>
                             {t('common.paramTable.default')}
-                        </th>
-                        <th className="text-left px-3 py-2 font-semibold text-foreground w-1/2">
+                        </TableHead>
+                        <TableHead className="w-1/2">
                             {t('common.paramTable.description')}
-                        </th>
-                    </tr>
-                </thead>
-                <tbody>
+                        </TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
                     {params.map((p, i) => (
-                        <tr
+                        <TableRow
                             key={p.name}
-                            className={`border-b border-border last:border-0 ${i % 2 === 0 ? '' : 'bg-muted/20'}`}
+                            className={`${i % 2 === 0 ? '' : 'bg-neutral-50'}`}
                         >
-                            <td className="px-3 py-2 font-mono text-violet-700 dark:text-violet-400">
+                            <TableCell className="font-mono">
                                 {p.name}
-                            </td>
-                            <td className="px-3 py-2 font-mono text-blue-700 dark:text-blue-400">
+                            </TableCell>
+                            <TableCell className="font-mono">
                                 {p.type}
-                            </td>
-                            <td className="px-3 py-2">
+                            </TableCell>
+                            <TableCell>
                                 {p.required ? (
                                     <span className="text-red-600 font-medium">
                                         {t('common.paramTable.yes')}
@@ -152,17 +137,17 @@ function ParamTable({ params }: { params: Param[] }) {
                                         {t('common.paramTable.no')}
                                     </span>
                                 )}
-                            </td>
-                            <td className="px-3 py-2 font-mono text-muted-foreground">
+                            </TableCell>
+                            <TableCell className="font-mono text-neutral-600">
                                 {p.default ?? '—'}
-                            </td>
-                            <td className="px-3 py-2 text-foreground leading-relaxed">
+                            </TableCell>
+                            <TableCell className="leading-relaxed">
                                 {p.description}
-                            </td>
-                        </tr>
+                            </TableCell>
+                        </TableRow>
                     ))}
-                </tbody>
-            </table>
+                </TableBody>
+            </Table>
         </div>
     );
 }
@@ -199,9 +184,9 @@ function Section({
 // ─── Method badge ─────────────────────────────────────────────────────────────
 function MethodBadge({ method }: { method: 'GET' | 'POST' | 'DELETE' }) {
     const c = {
-        GET: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
-        POST: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400',
-        DELETE: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
+        GET: 'bg-success-50 text-success-700',
+        POST: 'bg-info-50 text-info-700',
+        DELETE: 'bg-danger-50 text-danger-700',
     }[method];
     return <Badge className={`${c} font-mono font-semibold text-xs`}>{method}</Badge>;
 }
@@ -209,10 +194,10 @@ function MethodBadge({ method }: { method: 'GET' | 'POST' | 'DELETE' }) {
 // ─── SSE event badge ──────────────────────────────────────────────────────────
 function EventBadge({ type }: { type: 'progress' | 'completed' | 'info' | 'error' }) {
     const c = {
-        progress: 'bg-blue-100 text-blue-800',
-        completed: 'bg-green-100 text-green-800',
-        info: 'bg-yellow-100 text-yellow-800',
-        error: 'bg-red-100 text-red-800',
+        progress: 'bg-info-50 text-info-700',
+        completed: 'bg-success-50 text-success-700',
+        info: 'bg-warning-50 text-warning-700',
+        error: 'bg-danger-50 text-danger-700',
     }[type];
     const Icon = {
         progress: ArrowsClockwise,
@@ -731,7 +716,6 @@ await fetch('${baseUrl}/external/video/v1/frame/update', {
             <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                        <BookOpen className="size-5 text-violet-600" />
                         {t('overview.cardTitle')}
                     </CardTitle>
                     <CardDescription>{t('overview.cardDescription')}</CardDescription>
@@ -803,79 +787,66 @@ await fetch('${baseUrl}/external/video/v1/frame/update', {
                     {[
                         {
                             type: 'VIDEO',
-                            emoji: '📹',
                             desc: t('contentTypes.video.description'),
                             nav: 'time_driven',
                         },
                         {
                             type: 'SLIDES',
-                            emoji: '🖼️',
                             desc: t('contentTypes.slides.description'),
                             nav: 'user_driven',
                         },
                         {
                             type: 'QUIZ',
-                            emoji: '❓',
                             desc: t('contentTypes.quiz.description'),
                             nav: 'user_driven',
                         },
                         {
                             type: 'STORYBOOK',
-                            emoji: '📚',
                             desc: t('contentTypes.storybook.description'),
                             nav: 'user_driven',
                         },
                         {
                             type: 'FLASHCARDS',
-                            emoji: '📇',
                             desc: t('contentTypes.flashcards.description'),
                             nav: 'user_driven',
                         },
                         {
                             type: 'INTERACTIVE_GAME',
-                            emoji: '🎮',
                             desc: t('contentTypes.interactiveGame.description'),
                             nav: 'self_contained',
                         },
                         {
                             type: 'PUZZLE_BOOK',
-                            emoji: '🧩',
                             desc: t('contentTypes.puzzleBook.description'),
                             nav: 'user_driven',
                         },
                         {
                             type: 'SIMULATION',
-                            emoji: '🔬',
                             desc: t('contentTypes.simulation.description'),
                             nav: 'self_contained',
                         },
                         {
                             type: 'MAP_EXPLORATION',
-                            emoji: '🗺️',
                             desc: t('contentTypes.mapExploration.description'),
                             nav: 'user_driven',
                         },
                         {
                             type: 'WORKSHEET',
-                            emoji: '📝',
                             desc: t('contentTypes.worksheet.description'),
                             nav: 'user_driven',
                         },
                         {
                             type: 'CODE_PLAYGROUND',
-                            emoji: '💻',
                             desc: t('contentTypes.codePlayground.description'),
                             nav: 'self_contained',
                         },
                         {
                             type: 'TIMELINE',
-                            emoji: '⏳',
                             desc: t('contentTypes.timeline.description'),
                             nav: 'user_driven',
                         },
                         {
                             type: 'CONVERSATION',
-                            emoji: '💬',
                             desc: t('contentTypes.conversation.description'),
                             nav: 'user_driven',
                         },
@@ -884,7 +855,6 @@ await fetch('${baseUrl}/external/video/v1/frame/update', {
                             key={ct.type}
                             className="flex gap-2 p-2.5 rounded-md border border-border bg-muted/10 hover:bg-muted/30 transition-colors"
                         >
-                            <span className="text-base shrink-0">{ct.emoji}</span>
                             <div className="min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
                                     <IC>{ct.type}</IC>
@@ -909,25 +879,25 @@ await fetch('${baseUrl}/external/video/v1/frame/update', {
 
             {/* ── Generation Stages ────────────────────────────────────────────── */}
             <Section title={t('generationStages.sectionTitle')} defaultOpen={false}>
-                <div className="overflow-x-auto rounded-md border border-border">
-                    <table className="w-full text-xs">
-                        <thead>
-                            <tr className="bg-muted/50 border-b border-border">
-                                <th className="text-start px-3 py-2 font-semibold">
+                <div className="overflow-x-auto rounded-xl border border-neutral-200">
+                    <Table compact>
+                        <TableHeader className="bg-neutral-50">
+                            <TableRow>
+                                <TableHead>
                                     {t('generationStages.tableHeaders.stage')}
-                                </th>
-                                <th className="text-start px-3 py-2 font-semibold">
+                                </TableHead>
+                                <TableHead>
                                     {t('generationStages.tableHeaders.outputFile')}
-                                </th>
-                                <th className="text-start px-3 py-2 font-semibold">
+                                </TableHead>
+                                <TableHead>
                                     {t('generationStages.tableHeaders.s3UrlsKey')}
-                                </th>
-                                <th className="text-left px-3 py-2 font-semibold w-1/2">
+                                </TableHead>
+                                <TableHead className="w-1/2">
                                     {t('generationStages.tableHeaders.description')}
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                                </TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {[
                                 {
                                     stage: 'SCRIPT',
@@ -960,24 +930,24 @@ await fetch('${baseUrl}/external/video/v1/frame/update', {
                                     desc: t('generationStages.render.description'),
                                 },
                             ].map((s, i) => (
-                                <tr
+                                <TableRow
                                     key={s.stage}
-                                    className={`border-b border-border last:border-0 ${i % 2 === 0 ? '' : 'bg-muted/20'}`}
+                                    className={`${i % 2 === 0 ? '' : 'bg-neutral-50'}`}
                                 >
-                                    <td className="px-3 py-2">
+                                    <TableCell>
                                         <IC>{s.stage}</IC>
-                                    </td>
-                                    <td className="px-3 py-2 font-mono text-muted-foreground">
+                                    </TableCell>
+                                    <TableCell className="font-mono text-neutral-600">
                                         {s.file}
-                                    </td>
-                                    <td className="px-3 py-2 font-mono text-blue-700 dark:text-blue-400">
+                                    </TableCell>
+                                    <TableCell className="font-mono">
                                         {s.key}
-                                    </td>
-                                    <td className="px-3 py-2 text-foreground">{s.desc}</td>
-                                </tr>
+                                    </TableCell>
+                                    <TableCell>{s.desc}</TableCell>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
                 </div>
                 <p className="text-xs text-muted-foreground">
                     <Trans i18nKey="videoApiStudioApiDocumentation:generationStages.footer">
@@ -988,7 +958,7 @@ await fetch('${baseUrl}/external/video/v1/frame/update', {
 
             {/* ── Endpoints ─────────────────────────────────────────────────────── */}
             <Tabs defaultValue="generate" className="w-full">
-                <TabsList className="flex flex-wrap h-auto gap-1 bg-muted/30 p-1">
+                <TabsList className="flex flex-wrap h-auto gap-1">
                     {[
                         {
                             value: 'generate',
@@ -1129,7 +1099,7 @@ data: {"type":"completed","percentage":100,"video_id":"vid_...","files":{"script
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-5">
-                            <div className="rounded-lg border border-blue-200 bg-blue-50/50 p-3 text-xs text-blue-800 space-y-1 dark:border-blue-800/30 dark:bg-blue-900/10 dark:text-blue-300">
+                            <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-700 space-y-1">
                                 <p className="font-semibold flex items-center gap-1.5">
                                     <Info className="size-3.5" /> {t('pollingTab.whenToUseTitle')}
                                 </p>
@@ -1173,9 +1143,7 @@ data: {"type":"completed","percentage":100,"video_id":"vid_...","files":{"script
                                         },
                                     ].map((s) => (
                                         <div key={s.step} className="flex gap-3">
-                                            <div className="size-6 shrink-0 rounded-full bg-violet-100 text-violet-700 flex items-center justify-center text-xs font-bold">
-                                                {s.step}
-                                            </div>
+                                            <span className="w-5 shrink-0 text-body font-medium text-neutral-500 tabular-nums">{s.step}</span>
                                             <div>
                                                 <IC>{s.label}</IC>
                                                 <span className="text-muted-foreground ml-2 text-xs">
@@ -1283,22 +1251,22 @@ data: {"type":"completed","percentage":100,"video_id":"vid_...","files":{"script
                                     {[
                                         {
                                             val: 'PENDING',
-                                            color: 'bg-gray-100 text-gray-700',
+                                            color: 'bg-neutral-100 text-neutral-700',
                                             desc: t('statusTab.values.pending.description'),
                                         },
                                         {
                                             val: 'IN_PROGRESS',
-                                            color: 'bg-blue-100 text-blue-700',
+                                            color: 'bg-info-50 text-info-700',
                                             desc: t('statusTab.values.inProgress.description'),
                                         },
                                         {
                                             val: 'COMPLETED',
-                                            color: 'bg-green-100 text-green-700',
+                                            color: 'bg-success-50 text-success-700',
                                             desc: t('statusTab.values.completed.description'),
                                         },
                                         {
                                             val: 'FAILED',
-                                            color: 'bg-red-100 text-red-700',
+                                            color: 'bg-danger-50 text-danger-700',
                                             desc: t('statusTab.values.failed.description'),
                                         },
                                     ].map((s) => (
@@ -1595,7 +1563,6 @@ data: {"type":"completed","percentage":100,"video_id":"vid_...","files":{"script
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
-                                <Radio className="size-4 text-blue-500" />
                                 {t('eventsTab.cardTitle')}
                             </CardTitle>
                             <CardDescription>
@@ -1762,27 +1729,25 @@ data: {"type":"completed","percentage":100,"video_id":"vid_...","files":{"script
             <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                        <WarningCircle className="size-4 text-red-500" />
                         {t('errors.cardTitle')}
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <div className="overflow-x-auto rounded-md border border-border">
-                        <table className="w-full text-xs">
-                            <thead>
-                                <tr className="bg-muted/50 border-b border-border">
-                                    <th className="text-left px-3 py-2 font-semibold">
+                    <Table compact flush>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>
                                         {t('errors.tableHeaders.code')}
-                                    </th>
-                                    <th className="text-start px-3 py-2 font-semibold">
+                                    </TableHead>
+                                    <TableHead>
                                         {t('errors.tableHeaders.meaning')}
-                                    </th>
-                                    <th className="text-start px-3 py-2 font-semibold">
+                                    </TableHead>
+                                    <TableHead>
                                         {t('errors.tableHeaders.cause')}
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody>
+                                    </TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {[
                                     {
                                         code: '401',
@@ -1810,27 +1775,26 @@ data: {"type":"completed","percentage":100,"video_id":"vid_...","files":{"script
                                         cause: t('errors.internalServerError.cause'),
                                     },
                                 ].map((e, i) => (
-                                    <tr
+                                    <TableRow
                                         key={e.code}
-                                        className={`border-b border-border last:border-0 ${i % 2 === 0 ? '' : 'bg-muted/20'}`}
+                                        className={`${i % 2 === 0 ? '' : 'bg-neutral-50'}`}
                                     >
-                                        <td className="px-3 py-2">
+                                        <TableCell>
                                             <Badge
                                                 variant="outline"
                                                 className="font-mono text-red-600 border-red-200"
                                             >
                                                 {e.code}
                                             </Badge>
-                                        </td>
-                                        <td className="px-3 py-2 font-semibold">{e.meaning}</td>
-                                        <td className="px-3 py-2 text-muted-foreground">
+                                        </TableCell>
+                                        <TableCell className="font-semibold">{e.meaning}</TableCell>
+                                        <TableCell className="text-neutral-600">
                                             {e.cause}
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 ))}
-                            </tbody>
-                        </table>
-                    </div>
+                            </TableBody>
+                        </Table>
                 </CardContent>
             </Card>
         </div>

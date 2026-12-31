@@ -13,5 +13,7 @@
     "selectAnInstitute": "एक संस्थान चुनें",
     "pleaseSelectAnInstituteToContinue": "जारी रखने के लिए कृपया एक संस्थान चुनें",
     "continueToDashboard": "डैशबोर्ड पर जारी रखें",
-    "backToLogin": "लॉगिन पर वापस जाएँ"
+    "backToLogin": "लॉगिन पर वापस जाएँ",
+    "searchByName": "नाम से खोजें",
+    "noMatch": "इस नाम का कोई संस्थान नहीं है।"
 }

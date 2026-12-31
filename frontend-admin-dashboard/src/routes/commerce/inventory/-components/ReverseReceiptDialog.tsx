@@ -55,7 +55,7 @@ export function ReverseReceiptDialog({
                         type="button"
                         buttonType="primary"
                         scale="medium"
-                        className={`${TOUCH} bg-danger-600 hover:bg-danger-600`}
+                        className={`${TOUCH} bg-danger-600 text-white hover:bg-danger-600`}
                         onAsyncClick={reverse}
                     >
                         {t('inventory.receipt.reverse')}

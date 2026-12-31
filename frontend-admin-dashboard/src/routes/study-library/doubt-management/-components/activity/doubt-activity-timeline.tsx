@@ -155,16 +155,11 @@ export const DoubtActivityTimeline = ({
                     type="button"
                     className="flex w-full items-center gap-2 px-4 py-2 text-left text-xs font-medium text-neutral-600 hover:bg-neutral-50"
                 >
-                    <Lightning
-                        size={14}
-                        weight="duotone"
-                        className="text-primary-500"
-                        aria-hidden
-                    />
+                    <Lightning size={14} className="text-primary-500" aria-hidden />
                     <span className="flex-1">
                         {t('title')}
                         {open && !isLoading && (
-                            <span className="text-neutral-400"> · {rows.length}</span>
+                            <span className="text-neutral-500"> · {rows.length}</span>
                         )}
                     </span>
                     <CaretDown
@@ -188,7 +183,7 @@ export const DoubtActivityTimeline = ({
                     ) : isError ? (
                         <p className="text-xs text-danger-600">{t('failedToLoad')}</p>
                     ) : rows.length === 0 ? (
-                        <p className="text-xs text-neutral-400">{t('empty')}</p>
+                        <p className="text-xs text-neutral-500">{t('empty')}</p>
                     ) : (
                         <ol className="space-y-2">
                             {rows.map((row) => {
@@ -206,13 +201,13 @@ export const DoubtActivityTimeline = ({
                                             )}
                                             aria-hidden
                                         >
-                                            <Icon size={12} weight="duotone" />
+                                            <Icon size={12} />
                                         </span>
                                         <div className="min-w-0 flex-1">
                                             <p className="text-neutral-700">
                                                 {describe(row)}
                                                 {row.actor_type === 'RULE' && (
-                                                    <span className="ml-1 rounded-full bg-info-50 px-1.5 py-0.5 text-caption font-semibold text-info-700">
+                                                    <span className="ms-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                         {t('ruleBadge')}
                                                     </span>
                                                 )}
@@ -222,7 +217,7 @@ export const DoubtActivityTimeline = ({
                                                     {row.remark}
                                                 </p>
                                             )}
-                                            <p className="mt-0.5 text-caption text-neutral-400">
+                                            <p className="mt-0.5 text-caption text-neutral-500">
                                                 {formatISODateTimeReadable(row.created_at)}
                                             </p>
                                         </div>

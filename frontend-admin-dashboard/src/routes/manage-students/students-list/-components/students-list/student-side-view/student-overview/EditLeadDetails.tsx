@@ -41,6 +41,7 @@ import {
     X,
     type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
+import { SectionCard } from '@/components/design-system/section-card';
 
 // A lead is read from auth-users (name/email/mobile) + audience_response.parent_*
 // (guardian) + custom field answers. This dialog edits exactly those — nothing the
@@ -122,18 +123,12 @@ const FormCard = ({
     helper?: string;
     children: React.ReactNode;
 }) => (
-    <section className="rounded-lg border border-neutral-200 bg-white p-5">
-        <header className="mb-4 flex items-start gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary-600">
-                <Icon className="size-5" weight="duotone" />
-            </span>
-            <div className="flex min-w-0 flex-1 flex-col">
-                <h3 className="text-base font-semibold text-neutral-900">{title}</h3>
-                {helper && <p className="mt-0.5 text-xs text-neutral-500">{helper}</p>}
-            </div>
-        </header>
+    <SectionCard
+        title={title}
+        description={helper}
+    >
         <div className="flex flex-col gap-4">{children}</div>
-    </section>
+    </SectionCard>
 );
 
 const PHONE_INPUT_OVERRIDE_CSS = `

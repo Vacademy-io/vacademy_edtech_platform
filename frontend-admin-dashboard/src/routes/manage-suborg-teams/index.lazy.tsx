@@ -18,6 +18,8 @@ import { SubOrgAnalyticsPanel } from './-components/sub-org-analytics-panel';
 import { SubOrgStatCards } from './-components/sub-org-stat-cards';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { PageHeader } from '@/components/design-system/page-header';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 export const Route = createLazyFileRoute('/manage-suborg-teams/')({
     component: ManageSubOrgTeams,
@@ -120,52 +122,34 @@ function ManageSubOrgTeams() {
                     {selectedSubOrg ? `${selectedSubOrg.name} — ${subOrgTerm}` : subOrgTerm}
                 </title>
             </Helmet>
-            <div className="p-5">
-                {/* Same header shape as the Manage <SubOrgs> list: title and subtitle on
-                    the left, the headline figures on the right. Stacking the cards
-                    full-width below pushed the tabs off a laptop screen there, and this
-                    page carries the same amount of chrome. */}
-                <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
-                    <div className="max-w-md">
-                        <h1 className="text-3xl font-bold text-neutral-900">
-                            {selectedSubOrg?.name || subOrgTerm}
-                        </h1>
-                        <p className="mt-1 text-sm text-neutral-500">
-                            {t('pageDescription', { term: subOrgTerm.toLowerCase() })}
-                        </p>
-                    </div>
-                    {selectedSubOrg && <SubOrgStatCards subOrgId={selectedSubOrg.id} />}
-                </div>
-
-                {/* The switcher gets its own row rather than the header's right slot,
-                    which now belongs to the cards. Only rendered when the caller actually
-                    holds more than one sub-org. */}
-                {subOrgs.length > 1 && (
-                    <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
-                        <span className="text-xs font-medium text-neutral-600">
-                            {t('switchTerm', { term: subOrgTerm.toLowerCase() })}
-                        </span>
-                        <MyDropdown
-                            dropdownList={dropdownList}
-                            currentValue={selectedSubOrg?.name || ''}
-                            placeholder={t('selectTermPlaceholder', { term: subOrgTerm.toLowerCase() })}
-                            handleChange={(value: string) => setSelectedId(value)}
-                            className="min-w-56"
-                        />
-                    </div>
-                )}
+            <div className="flex flex-col gap-5">
+                <PageHeader
+                    title={selectedSubOrg?.name || subOrgTerm}
+                    description={t('pageDescription', { term: subOrgTerm.toLowerCase() })}
+                    actions={
+                        // Only someone who runs more than one has anything to switch to.
+                        subOrgs.length > 1 && (
+                            <MyDropdown
+                                dropdownList={dropdownList}
+                                currentValue={selectedSubOrg?.name || ''}
+                                placeholder={t('selectTermPlaceholder', {
+                                    term: subOrgTerm.toLowerCase(),
+                                })}
+                                handleChange={(value: string) => setSelectedId(value)}
+                                className="min-w-56"
+                            />
+                        )
+                    }
+                />
+                {selectedSubOrg && <SubOrgStatCards subOrgId={selectedSubOrg.id} />}
 
                 {isLoading ? (
                     <DashboardLoader />
                 ) : !selectedSubOrg ? (
-                    <div className="rounded-lg border border-warning-200 bg-warning-50 p-6 text-warning-800">
-                        <p className="font-medium">
-                            {t('noAccessTitle', { term: subOrgTerm.toLowerCase() })}
-                        </p>
-                        <p className="text-caption">
-                            {t('noAccessBody', { term: subOrgTerm.toLowerCase() })}
-                        </p>
-                    </div>
+                    <EmptyState
+                        title={t('noAccessTitle', { term: subOrgTerm.toLowerCase() })}
+                        description={t('noAccessBody', { term: subOrgTerm.toLowerCase() })}
+                    />
                 ) : (
                     <SubOrgAnalyticsPanel
                         key={selectedSubOrg.id}

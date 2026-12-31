@@ -6,7 +6,9 @@ import {
     UnifiedReferralSettings as UnifiedReferralSettingsType,
 } from './UnifiedReferralSettings';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Warning, CheckCircle, CircleNotch } from '@phosphor-icons/react';
+import { CheckCircle, Plus, Warning } from '@phosphor-icons/react';
+import { Skeleton } from '@/components/ui/skeleton';
+import { MyButton } from '@/components/design-system/button';
 import {
     addReferralOption,
     getReferralOptions,
@@ -14,9 +16,11 @@ import {
     updateReferralOption,
     convertFromApiFormat,
 } from '@/services/referral';
+import { SettingsScreenHeader } from '@/components/settings/shell/settings-screen-header';
 
 const ReferralSettings = () => {
     const { t } = useTranslation('settingsReferral');
+    const { t: tManager } = useTranslation('settingsReferralManager');
     const [showUnifiedReferralSettings, setShowUnifiedReferralSettings] = useState(false);
     const [editingUnifiedReferralSettings, setEditingUnifiedReferralSettings] =
         useState<UnifiedReferralSettingsType | null>(null);
@@ -108,8 +112,18 @@ const ReferralSettings = () => {
     };
 
     return (
-        <div>
-            {/* Error Alert */}
+        <div className="flex flex-col gap-6">
+            <SettingsScreenHeader
+                actions={
+                    !loading && referralPrograms.length > 0 ? (
+                        <MyButton type="button" buttonType="primary" onClick={handleCreateProgram}>
+                            <Plus className="size-4" />
+                            {tManager('header.createNewProgram')}
+                        </MyButton>
+                    ) : undefined
+                }
+            />
+
             {error && (
                 <Alert variant="destructive">
                     <Warning className="size-4" />
@@ -117,20 +131,18 @@ const ReferralSettings = () => {
                 </Alert>
             )}
 
-            {/* Success Alert */}
             {success && (
-                <Alert variant="default" className="border-green-200 bg-green-50 text-green-800">
+                <Alert
+                    variant="default"
+                    className="border-success-200 bg-success-50 text-success-700"
+                >
                     <CheckCircle className="size-4" />
                     <AlertDescription>{success}</AlertDescription>
                 </Alert>
             )}
 
             {loading ? (
-                <div className="flex flex-col items-center justify-center py-12">
-                    <CircleNotch className="size-10 animate-spin text-primary-500" />
-
-                    <p className="text-gray-600">{t('loading')}</p>
-                </div>
+                <Skeleton className="h-40 w-full rounded-xl" />
             ) : (
                 <ReferralManager
                     programs={referralPrograms}

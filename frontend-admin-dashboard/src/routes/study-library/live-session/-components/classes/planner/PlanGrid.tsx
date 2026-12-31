@@ -168,10 +168,10 @@ export function PlanGrid({
                                                             when: slotName(di, pi),
                                                         })}
                                                         className={cn(
-                                                            'block w-full rounded-md border border-dashed p-2 text-left',
+                                                            'block w-full rounded-lg border border-dashed p-2 text-start',
                                                             target
-                                                                ? 'border-primary-400 bg-primary-50 text-primary-500'
-                                                                : 'border-neutral-200 text-neutral-400'
+                                                                ? 'border-primary-300 bg-primary-50 text-primary-700'
+                                                                : 'border-neutral-200 text-neutral-500'
                                                         )}
                                                     >
                                                         <span className="text-caption">
@@ -183,7 +183,7 @@ export function PlanGrid({
                                                         </span>
                                                     </button>
                                                 ) : (
-                                                    <span className="block p-2 text-caption text-neutral-400">
+                                                    <span className="block p-2 text-caption text-neutral-500">
                                                         {t('make.empty')}
                                                     </span>
                                                 )}
@@ -201,11 +201,11 @@ export function PlanGrid({
                                                 className={cn(
                                                     'relative rounded-md border',
                                                     isPicked
-                                                        ? 'border-primary-500 bg-primary-100 ring-2 ring-primary-300'
+                                                        ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                                                         : target
-                                                          ? 'border-dashed border-primary-400 bg-primary-50'
+                                                          ? 'border-dashed border-neutral-300 bg-primary-50'
                                                           : p.locked
-                                                            ? 'border-primary-400 bg-primary-50'
+                                                            ? 'border-primary-300 bg-primary-50'
                                                             : 'border-neutral-200 bg-white hover:border-primary-200'
                                                 )}
                                             >

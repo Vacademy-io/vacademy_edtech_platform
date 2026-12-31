@@ -5,7 +5,7 @@
         "ariaLabel": "Upload logo",
         "upload": "Upload Logo",
         "uploading": "Uploading...",
-        "uploadSuccess": "Logo uploaded successfully",
+        "uploadSuccess": "Logo uploaded",
         "uploadNoFileId": "Upload did not return a file ID",
         "uploadFailed": "Failed to upload logo"
     },
@@ -22,8 +22,8 @@
         "createdWithSubscription": "{{subOrgTerm}} created with subscription",
         "inviteCode": "Invite code: {{code}}",
         "createFailed": "Failed to create sub-organization",
-        "createdSuccessfully": "{{subOrgTerm}} created successfully",
-        "roleCreated": "Role created successfully",
+        "createdSuccessfully": "{{subOrgTerm}} created",
+        "roleCreated": "Role created",
         "roleCreateFailed": "Failed to create role"
     },
     "common": {

@@ -42,6 +42,7 @@ import {
     type EditableShift,
     type ShiftError,
 } from './shared';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface Props {
     pool: CounselorPoolDTO;
@@ -188,7 +189,7 @@ export default function SameHoursAllDaysEditor({ pool }: Props) {
 
     return (
         <div className="space-y-4">
-            <Card className={validation.ok ? 'border-green-300' : 'border-red-300'}>
+            <Card className={validation.ok ? 'border-success-300' : 'border-danger-300'}>
                 <CardHeader>
                     <CardTitle>Coverage Status</CardTitle>
                     <CardDescription>
@@ -199,11 +200,11 @@ export default function SameHoursAllDaysEditor({ pool }: Props) {
                 </CardHeader>
                 <CardContent>
                     {validation.ok ? (
-                        <p className="text-sm text-green-700">
-                            {allowGaps ? '✓ All blocks valid' : '✓ 24h covered, all blocks valid'}
+                        <p className="text-sm text-success-700">
+                            {allowGaps ? 'All blocks are valid' : '24 hours covered, all blocks are valid'}
                         </p>
                     ) : (
-                        <ul className="space-y-1 text-sm text-red-700">
+                        <ul className="space-y-1 text-sm text-danger-700">
                             {validation.coverageErrors.map((e, i) => (
                                 <li key={i}>• {e}</li>
                             ))}
@@ -212,19 +213,14 @@ export default function SameHoursAllDaysEditor({ pool }: Props) {
                 </CardContent>
             </Card>
 
-            <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                    <div>
-                        <CardTitle className="text-base">Daily Template</CardTitle>
-                        <CardDescription>
-                            Applied to all 7 days · all pool counsellors added by default
-                        </CardDescription>
-                    </div>
-                    <MyButton buttonType="secondary" scale="small" onClick={addBlock}>
+            <SectionCard
+                title="Daily Template"
+                description="Applied to all 7 days · all pool counsellors added by default"
+                actions={<MyButton buttonType="secondary" scale="small" onClick={addBlock}>
                         + Add Block
-                    </MyButton>
-                </CardHeader>
-                <CardContent className="space-y-3">
+                    </MyButton>}
+                bodyClassName="space-y-3"
+            >
                     {template.length === 0 && (
                         <ShiftCountPicker
                             onPick={(generated) =>
@@ -252,8 +248,7 @@ export default function SameHoursAllDaysEditor({ pool }: Props) {
                             />
                         );
                     })}
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             <div className="flex justify-end gap-2">
                 {serverSchedule && serverSchedule.length > 0 && (
@@ -272,7 +267,7 @@ export default function SameHoursAllDaysEditor({ pool }: Props) {
                     onClick={handleSave}
                     disable={saving || !validation.ok}
                 >
-                    {saving ? 'Saving…' : 'Save Schedule'}
+                    {saving ? 'Saving…' : 'Save hours'}
                 </MyButton>
             </div>
         </div>

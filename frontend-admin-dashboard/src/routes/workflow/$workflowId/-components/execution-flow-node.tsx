@@ -33,25 +33,25 @@ const statusStyles: Record<string, { ring: string; bg: string; icon: React.React
         icon: <SkipForward size={18} weight="fill" className="text-gray-500" />,
     },
     RUNNING: {
-        ring: 'ring-2 ring-blue-500 animate-pulse',
-        bg: 'bg-blue-50',
-        icon: <Spinner size={18} className="text-blue-600 animate-spin" />,
+        ring: 'ring-2 ring-primary-300 animate-pulse',
+        bg: 'bg-info-50',
+        icon: <Spinner size={18} className="text-primary-500 animate-spin" />,
     },
 };
 
 const nodeTypeColors: Record<string, string> = {
-    TRIGGER: 'border-green-400',
-    QUERY: 'border-cyan-400',
-    TRANSFORM: 'border-amber-400',
-    ACTION: 'border-blue-400',
-    SEND_EMAIL: 'border-purple-400',
-    SEND_WHATSAPP: 'border-emerald-400',
-    HTTP_REQUEST: 'border-orange-400',
-    DELAY: 'border-slate-400',
-    FILTER: 'border-teal-400',
-    AGGREGATE: 'border-rose-400',
-    CONDITION: 'border-yellow-400',
-    LOOP: 'border-violet-400',
+    TRIGGER: 'border-neutral-300',
+    QUERY: 'border-neutral-300',
+    TRANSFORM: 'border-neutral-300',
+    ACTION: 'border-neutral-300',
+    SEND_EMAIL: 'border-neutral-300',
+    SEND_WHATSAPP: 'border-neutral-300',
+    HTTP_REQUEST: 'border-neutral-300',
+    DELAY: 'border-neutral-300',
+    FILTER: 'border-neutral-300',
+    AGGREGATE: 'border-neutral-300',
+    CONDITION: 'border-neutral-300',
+    LOOP: 'border-neutral-300',
 };
 
 function ExecutionFlowNodeInner({ data }: NodeProps<ExecutionFlowNodeData>) {
@@ -78,11 +78,11 @@ function ExecutionFlowNodeInner({ data }: NodeProps<ExecutionFlowNodeData>) {
             </div>
 
             <div className="flex items-center gap-1.5">
-                <Badge variant="outline" className="text-[9px] px-1.5 py-0 uppercase">
+                <Badge variant="outline" className="text-caption px-1.5 py-0 capitalize">
                     {data.nodeType}
                 </Badge>
                 {data.executionTimeMs != null && (
-                    <span className="text-[9px] text-muted-foreground">
+                    <span className="text-2xs text-muted-foreground">
                         {formatDuration(data.executionTimeMs)}
                     </span>
                 )}

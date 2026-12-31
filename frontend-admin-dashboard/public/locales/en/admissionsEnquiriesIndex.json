@@ -8,7 +8,7 @@
     "walkInRegister": "Walk-in Register",
     "walkInRegisterTitle": "Open walk-in registration form",
     "toast": {
-        "linkCopied": "Enquiry link copied to clipboard!",
+        "linkCopied": "Enquiry link copied to clipboard",
         "copyFailed": "Failed to copy link"
     },
     "filters": {

@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { ArrowRight, CaretDown, CaretUp, ChalkboardTeacher, Play } from '@phosphor-icons/react';
+import { ArrowRight, CaretDown, CaretUp, Play } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
-import { Progress } from '@/components/ui/progress';
+import { Meter } from '@/components/design-system/meter';
 import { formatRelative } from '@/lib/formatters';
 import { useContinueTeaching } from '@/services/class-notes';
 import { useContentStore } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-stores/chapter-sidebar-store';
@@ -22,6 +22,7 @@ import {
     teachDeepLink,
 } from '../-utils/continue-teaching';
 import type { ContinueGroups, TeachReturnTarget } from '../-utils/continue-teaching';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /**
  * "Continue teaching" — the lectures this teacher taught last (with a Resume
@@ -74,26 +75,19 @@ function ContinueTeachingCard({
     };
 
     return (
-        <section
-            aria-labelledby="continue-teaching-heading"
-            className="mb-4 flex flex-col gap-3 rounded-lg border border-primary-200 bg-primary-50 p-4"
+        <SectionCard
+            title={t('continue.heading')}
+            className="mb-4"
+            bodyClassName="flex flex-col gap-3"
         >
-            <h2
-                id="continue-teaching-heading"
-                className="flex items-center gap-2 text-subtitle font-semibold text-neutral-700"
-            >
-                <ChalkboardTeacher size={20} className="text-primary-500" />
-                {t('continue.heading')}
-            </h2>
-
-            <ul className="flex flex-col gap-2">
+            <ul className="divide-y divide-neutral-100">
                 {plan.resume.map((item) => (
                     <RecentRow
                         key={continueRowKey(item)}
                         item={item}
                         action={
                             <RowButton primary onClick={() => open(item)}>
-                                <Play size={18} weight="fill" />
+                                <Play size={18} />
                                 {t('continue.resume')}
                             </RowButton>
                         }
@@ -115,10 +109,10 @@ function ContinueTeachingCard({
 
             {plan.taught.length > 0 && (
                 <div className="flex flex-col gap-2">
-                    <h3 className="text-caption font-semibold text-neutral-500">
+                    <h3 className="text-body font-semibold text-neutral-900">
                         {t('continue.taughtRecently')}
                     </h3>
-                    <ul className="flex flex-col gap-2">
+                    <ul className="divide-y divide-neutral-100">
                         {plan.taught.map((item) => (
                             <RecentRow
                                 key={continueRowKey(item)}
@@ -149,7 +143,7 @@ function ContinueTeachingCard({
                         : t('continue.showMore', { count: plan.hidden })}
                 </MyButton>
             )}
-        </section>
+        </SectionCard>
     );
 }
 
@@ -177,8 +171,8 @@ function RowButton({
 
 function RowShell({ children, action }: { children: ReactNode; action: ReactNode }) {
     return (
-        <li className="flex flex-col gap-3 rounded-md border border-neutral-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex min-w-0 flex-1 flex-col gap-1">{children}</div>
+        <li className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">{children}</div>
             {action}
         </li>
     );
@@ -208,9 +202,9 @@ function RecentRow({
 
     return (
         <RowShell action={action}>
-            <p className="break-words text-body font-semibold text-neutral-700">
+            <p className="break-words text-body font-semibold text-neutral-900">
                 {item.slide_title || t('log.untitled')}
-                <span className="font-regular text-neutral-500">
+                <span className="font-normal text-neutral-600">
                     {' — '}
                     {continueBatchName(item)}
                 </span>
@@ -219,11 +213,7 @@ function RecentRow({
                 {[finished ? t('continue.finished') : where, when].filter(Boolean).join(' · ')}
             </p>
             {!finished && progress.percent !== null && (
-                <Progress
-                    value={progress.percent}
-                    aria-label={where}
-                    className="h-1 w-full !bg-neutral-200 sm:max-w-xs"
-                />
+                <Meter value={progress.percent} label={where} className="my-1 sm:max-w-xs" />
             )}
             {path && <p className="truncate text-caption text-neutral-500">{path}</p>}
         </RowShell>
@@ -235,7 +225,7 @@ function NextRow({ item, action }: { item: ContinueNextItem; action: ReactNode }
     const path = continuePath(item);
     return (
         <RowShell action={action}>
-            <p className="break-words text-body font-semibold text-neutral-700">
+            <p className="break-words text-body font-semibold text-neutral-900">
                 {t('continue.nextFor', {
                     batch: continueBatchName(item),
                     title: item.slide_title || t('log.untitled'),

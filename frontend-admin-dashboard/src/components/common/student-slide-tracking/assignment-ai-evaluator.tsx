@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Eye, Sparkle, Spinner, WarningCircle } from '@phosphor-icons/react';
+import { Eye, Spinner, WarningCircle } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { useToolCostPreview } from '@/components/common/ai-credits/useToolCostPreview';
 import { perPageCredits } from '@/services/ai-credits/get-ai-credits';
@@ -98,7 +99,7 @@ export const AssignmentAiEvaluator = ({
     return (
         <div className="flex flex-col gap-2">
             {isRunning && (
-                <div className="flex items-center gap-2 rounded-md border border-primary-100 bg-primary-50 px-3 py-2 text-xs text-primary-700">
+                <div className="flex items-center gap-2 rounded-md bg-neutral-100 px-3 py-2 text-xs text-neutral-700">
                     <Spinner size={14} className="shrink-0 animate-spin" />
                     <span>
                         {evaluation?.status === 'QUEUED'
@@ -112,11 +113,11 @@ export const AssignmentAiEvaluator = ({
                 <div className="flex flex-col gap-1.5 rounded-md border border-primary-100 bg-primary-50 px-3 py-2">
                     <div className="flex items-center justify-between gap-2">
                         <div className="flex flex-col gap-0.5">
-                            <span className="w-fit rounded-full bg-warning-100 px-2 py-0.5 text-caption font-semibold text-warning-700">
+                            <span className="w-fit rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                                 Waiting for your review
                             </span>
                             <span className="flex items-center gap-1.5 text-xs font-semibold text-primary-700">
-                                <Sparkle size={14} weight="fill" />
+                                <AiMark size={14} />
                                 AI marks: {evaluation.marks_awarded ?? '-'}
                                 {evaluation.max_marks != null && ` / ${evaluation.max_marks}`}
                             </span>
@@ -175,7 +176,7 @@ export const AssignmentAiEvaluator = ({
                 {triggerMutation.isPending ? (
                     <Spinner size={14} className="animate-spin" />
                 ) : (
-                    <Sparkle size={14} weight="fill" />
+                    <AiMark size={14} />
                 )}
                 {isDone ? 'Evaluate again with AI' : 'Evaluate with AI'}
                 {creditsPerPage != null && (

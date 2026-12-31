@@ -1,4 +1,3 @@
-import { CalendarBlank, Check, Clock, Globe, PaperPlaneTilt } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { MyButton } from '@/components/design-system/button';
@@ -16,7 +15,7 @@ import type { MediumType } from '@/services/announcement';
 import type { MessageTemplate } from '@/types/message-template-types';
 import type { EmailConfiguration } from '@/services/email-configuration-service';
 import type { WhatsAppTemplateDTO } from '@/routes/communication/whatsapp-templates/-services/template-api';
-import { buildCronPresets, buildMediumMeta, MEDIUM_META } from '../../-utils/constants';
+import { buildCronPresets, buildMediumMeta } from '../../-utils/constants';
 import { EmailChannelCard } from '../channels/EmailChannelCard';
 import { PushChannelCard } from '../channels/PushChannelCard';
 import { WhatsAppChannelCard } from '../channels/WhatsAppChannelCard';
@@ -28,6 +27,7 @@ import type {
     ScheduleType,
     WhatsAppConfig,
 } from '../../-types';
+import { ChoiceCard } from '@/components/design-system/choice-card';
 
 interface DeliveryStepProps {
     mediums: MediumType[];
@@ -111,56 +111,20 @@ export function DeliveryStep(props: DeliveryStepProps) {
 
     return (
         <div className="space-y-6">
-            <SectionCard
-                title={t('channels.title')}
-                description={t('channels.description')}
-                Icon={PaperPlaneTilt}
-            >
+            <SectionCard title={t('channels.title')} description={t('channels.description')}>
                 <div className="grid gap-3 sm:grid-cols-3">
                     {mediumMeta.map((meta) => {
                         const selected = props.mediums.includes(meta.type);
                         return (
-                            <button
+                            <ChoiceCard
                                 key={meta.type}
-                                type="button"
-                                aria-pressed={selected}
-                                onClick={() => props.onToggleMedium(meta.type)}
-                                className={cn(
-                                    'flex h-full items-start gap-3 rounded-lg border p-4 text-left transition-colors',
-                                    'hover:border-primary-300 hover:bg-primary-50/40',
-                                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                                    selected
-                                        ? 'border-primary-500 bg-primary-50/60'
-                                        : 'border-border bg-card'
-                                )}
-                            >
-                                <span
-                                    className={cn(
-                                        'flex size-9 shrink-0 items-center justify-center rounded-md',
-                                        selected
-                                            ? 'bg-primary-100 text-primary-600'
-                                            : 'bg-muted text-muted-foreground'
-                                    )}
-                                >
-                                    <meta.Icon className="size-5" weight="duotone" />
-                                </span>
-                                <span className="min-w-0 flex-1">
-                                    <span className="flex items-center gap-1.5">
-                                        <span className="text-body font-semibold text-foreground">
-                                            {meta.label}
-                                        </span>
-                                        {selected && (
-                                            <Check
-                                                weight="bold"
-                                                className="size-3.5 shrink-0 text-primary-500"
-                                            />
-                                        )}
-                                    </span>
-                                    <span className="block text-caption text-muted-foreground">
-                                        {meta.description}
-                                    </span>
-                                </span>
-                            </button>
+                                title={meta.label}
+                                description={meta.description}
+                                icon={meta.Icon}
+                                selected={selected}
+                                multiple
+                                onSelect={() => props.onToggleMedium(meta.type)}
+                            />
                         );
                     })}
                 </div>
@@ -173,7 +137,6 @@ export function DeliveryStep(props: DeliveryStepProps) {
                 <SectionCard
                     title={t('push.title')}
                     description={t('push.description')}
-                    Icon={MEDIUM_META[0]!.Icon}
                     invalid={Boolean(err('push.title') || err('push.body'))}
                 >
                     <PushChannelCard
@@ -191,7 +154,6 @@ export function DeliveryStep(props: DeliveryStepProps) {
                 <SectionCard
                     title={t('email.title')}
                     description={t('email.description')}
-                    Icon={MEDIUM_META[1]!.Icon}
                     invalid={Boolean(err('email.from'))}
                 >
                     <EmailChannelCard
@@ -218,7 +180,6 @@ export function DeliveryStep(props: DeliveryStepProps) {
                 <SectionCard
                     title={t('whatsapp.title')}
                     description={t('whatsapp.description')}
-                    Icon={MEDIUM_META[2]!.Icon}
                     invalid={Object.keys(errors).some(
                         (key) => showErrors && key.startsWith('whatsapp.')
                     )}
@@ -244,7 +205,6 @@ export function DeliveryStep(props: DeliveryStepProps) {
                 id="announcement-schedule"
                 className="scroll-mt-24"
                 title={t('schedule.title')}
-                Icon={CalendarBlank}
                 invalid={Boolean(err('schedule.startDate') || err('schedule.cronExpression'))}
             >
                 <div className="grid gap-3 sm:grid-cols-3">
@@ -269,38 +229,26 @@ export function DeliveryStep(props: DeliveryStepProps) {
                     ).map((option) => {
                         const selected = props.scheduleType === option.value;
                         return (
-                            <button
+                            <ChoiceCard
                                 key={option.value}
-                                type="button"
-                                aria-pressed={selected}
-                                onClick={() => props.onScheduleTypeChange(option.value)}
-                                className={cn(
-                                    'rounded-lg border p-3 text-left transition-colors',
-                                    'hover:border-primary-300 hover:bg-primary-50/40',
-                                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                                    selected
-                                        ? 'border-primary-500 bg-primary-50/60'
-                                        : 'border-border bg-card'
-                                )}
-                            >
-                                <span className="block text-body font-semibold text-foreground">
-                                    {option.label}
-                                </span>
-                                <span className="block text-caption text-muted-foreground">
-                                    {option.hint}
-                                </span>
-                            </button>
+                                title={option.label}
+                                description={option.hint}
+                                selected={selected}
+                                onSelect={() => props.onScheduleTypeChange(option.value)}
+                            />
                         );
                     })}
                 </div>
 
                 <div className="space-y-1">
-                    <Label className="flex items-center gap-1.5 text-caption font-semibold">
-                        <Globe className="size-4" />
+                    <Label className="text-caption text-neutral-600">
                         {t('schedule.timezone.label')}
                     </Label>
                     <Select value={props.timezone} onValueChange={props.onTimezoneChange}>
-                        <SelectTrigger className="sm:max-w-sm">
+                        <SelectTrigger
+                            aria-label={t('schedule.timezone.label')}
+                            className="sm:max-w-sm"
+                        >
                             <SelectValue placeholder={t('schedule.timezone.label')} />
                         </SelectTrigger>
                         <SelectContent>
@@ -317,11 +265,11 @@ export function DeliveryStep(props: DeliveryStepProps) {
                 {props.scheduleType === 'ONE_TIME' && (
                     <div className="space-y-2">
                         <div className="space-y-1">
-                            <Label className="flex items-center gap-1.5 text-caption font-semibold">
-                                <Clock className="size-4" />
+                            <Label className="text-caption text-neutral-600">
                                 {t('schedule.oneTime.sendAt')}
                             </Label>
                             <Input
+                                aria-label={t('schedule.oneTime.sendAt')}
                                 type="datetime-local"
                                 value={props.oneTimeStart}
                                 onChange={(e) => props.onOneTimeStartChange(e.target.value)}
@@ -361,7 +309,7 @@ export function DeliveryStep(props: DeliveryStepProps) {
                 {props.scheduleType === 'RECURRING' && (
                     <div className="space-y-2">
                         <div className="space-y-1">
-                            <Label className="text-caption font-semibold">
+                            <Label className="text-caption text-neutral-600">
                                 {t('schedule.recurring.cronExpression')}
                             </Label>
                             <Input

@@ -97,7 +97,7 @@ export function ConversionFunnelWidget({ instituteId, teamId, from, to }: Props)
     return (
         <section className="rounded-lg border border-neutral-200 bg-white p-4">
             <div className="mb-3">
-                <h3 className="text-h4 font-medium text-neutral-900">Conversion funnel</h3>
+                <h3 className="text-title text-neutral-900">Conversion funnel</h3>
                 <p className="text-caption text-neutral-500">Pipeline by status</p>
             </div>
             {isLoading ? (

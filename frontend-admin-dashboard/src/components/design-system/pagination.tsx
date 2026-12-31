@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/pagination';
 import { MyInput } from './input';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { KeyReturn, XCircle } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 
@@ -18,9 +19,8 @@ interface PaginationProps {
     totalPages: number;
     onPageChange: (page: number) => void;
     /**
-     * Row count across all pages. Optional: pass it to render a
-     * "Showing 1 to 10 of 32 entries" summary on the left. Call sites that omit it
-     * keep the original centred, summary-less layout.
+     * Row count across all pages. Optional: pass it to render a "1–10 of 32" summary at
+     * the start of the row. Without it the page numbers sit alone at the end.
      */
     totalElements?: number;
     /** Rows per page. Used for the summary range, and for the selector below. */
@@ -69,6 +69,7 @@ export function MyPagination({
     pageSizeOptions = [10, 25, 50, 100],
     compactOnPhone = false,
 }: PaginationProps) {
+    const { t } = useTranslation('designSystem');
     const [pageInput, setPageInput] = useState('');
     const [submittedPage, setSubmittedPage] = useState('');
 
@@ -107,39 +108,42 @@ export function MyPagination({
     const firstOnPage = currentPage * (pageSize ?? 0) + 1;
     const lastOnPage = Math.min((currentPage + 1) * (pageSize ?? 0), totalElements ?? 0);
 
+    // One page and no summary: draw nothing. A wrapper with a border closes with `empty:hidden`.
+    if (totalPages <= 1 && !showSummary) return null;
+
     return (
         <div
             className={cn(
-                'flex w-full flex-wrap items-center text-body text-neutral-600',
-                // Only the summary variant spreads to the edges. Without it the layout is
-                // left exactly as it was, so the other call sites are unaffected.
-                showSummary ? 'justify-between gap-4' : 'justify-center gap-16'
+                'flex w-full flex-wrap items-center gap-4 text-body text-neutral-600',
+                showSummary ? 'justify-between' : 'justify-end'
             )}
         >
             {showSummary && (
                 <div className="flex flex-wrap items-center gap-4">
-                    <span className="text-neutral-500">
-                        Showing {firstOnPage} to {lastOnPage} of {totalElements} entries
+                    <span className="tabular-nums">
+                        {t('pagination.summary', {
+                            from: firstOnPage,
+                            to: lastOnPage,
+                            total: totalElements,
+                        })}
                     </span>
                     {onPageSizeChange && (
-                        <label className="flex items-center gap-2 text-neutral-500">
-                            <select
-                                value={pageSize}
-                                onChange={(event) => onPageSizeChange(Number(event.target.value))}
-                                className="h-8 cursor-pointer rounded-md border border-neutral-300 bg-white px-2 text-body text-neutral-600 outline-none focus:border-primary-500"
-                                aria-label="Rows per page"
-                            >
-                                {pageSizeOptions.map((size) => (
-                                    <option key={size} value={size}>
-                                        {size} per page
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
+                        <select
+                            value={pageSize}
+                            onChange={(event) => onPageSizeChange(Number(event.target.value))}
+                            className="h-8 cursor-pointer rounded-md border border-input bg-background px-2 text-body text-neutral-700 outline-none transition-colors hover:border-neutral-400 focus-visible:border-primary-500 focus-visible:ring-2 focus-visible:ring-ring/20"
+                            aria-label={t('pagination.rowsPerPage')}
+                        >
+                            {pageSizeOptions.map((size) => (
+                                <option key={size} value={size}>
+                                    {t('pagination.perPage', { size })}
+                                </option>
+                            ))}
+                        </select>
                     )}
                 </div>
             )}
-            <div className="flex flex-wrap items-center gap-6">
+            <div className={cn('flex flex-wrap items-center gap-6', totalPages <= 1 && 'hidden')}>
                 <Pagination className={cn('mx-0 w-fit', compactOnPhone && 'max-w-full')}>
                     <PaginationContent
                         className={cn(
@@ -163,7 +167,7 @@ export function MyPagination({
                             item === 'ellipsis' ? (
                                 <PaginationItem key={`ellipsis-${index}`}>
                                     <PaginationEllipsis
-                                        className={compactOnPhone ? 'w-6 sm:w-9' : undefined}
+                                        className={compactOnPhone ? 'w-6 sm:w-8' : undefined}
                                     />
                                 </PaginationItem>
                             ) : (
@@ -193,35 +197,43 @@ export function MyPagination({
                     </PaginationContent>
                 </Pagination>
 
-                {totalPages > 1 && (
+                {/* Up to 7 pages every number is already a click away. */}
+                {totalPages > 7 && (
                     <div className="flex items-center gap-2">
-                        <div>Go to</div>
+                        <span>{t('pagination.goTo')}</span>
                         <div className="relative">
                             <MyInput
                                 inputType="text"
                                 input={pageInput}
                                 onChangeFunction={handlePageInputChange}
-                                className="h-7 w-[50px] pr-7"
+                                className="h-8 w-16 pe-7 sm:w-16"
+                                aria-label={t('pagination.goTo')}
+                                onKeyDown={(event) => {
+                                    if (event.key === 'Enter') handlePageInputSubmit();
+                                }}
                             />
-                            <KeyReturn
-                                weight="fill"
-                                className={`absolute right-2 top-1/4 size-[18px] cursor-pointer text-primary-500 ${
-                                    (pageInput.length ||
-                                        (submittedPage.length && !pageInput.length)) &&
-                                    submittedPage !== pageInput
-                                        ? 'visible'
-                                        : 'hidden'
-                                }`}
-                                onClick={handlePageInputSubmit}
-                            />
-                            <XCircle
-                                className={`absolute right-2 top-1/4 size-[18px] cursor-pointer text-neutral-400 ${
-                                    pageInput === submittedPage && pageInput !== ''
-                                        ? 'visible'
-                                        : 'hidden'
-                                }`}
-                                onClick={handleClearPageInput}
-                            />
+                            {pageInput !== '' && (
+                                <button
+                                    type="button"
+                                    className="absolute end-1.5 top-2 text-neutral-500 hover:text-neutral-800"
+                                    aria-label={
+                                        pageInput === submittedPage
+                                            ? t('pagination.clear')
+                                            : t('pagination.goTo')
+                                    }
+                                    onClick={
+                                        pageInput === submittedPage
+                                            ? handleClearPageInput
+                                            : handlePageInputSubmit
+                                    }
+                                >
+                                    {pageInput === submittedPage ? (
+                                        <XCircle className="size-4" />
+                                    ) : (
+                                        <KeyReturn className="size-4" />
+                                    )}
+                                </button>
+                            )}
                         </div>
                     </div>
                 )}

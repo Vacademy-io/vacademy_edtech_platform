@@ -105,10 +105,10 @@ const AIEvaluatePreview = ({
         <>
             <Dialog open={noResponse} onOpenChange={setNoResponse}>
                 <DialogContent className="p-0">
-                    <h1 className="rounded-t-lg bg-primary-50 p-2 text-primary-500">
+                    <h2 className="border-b border-neutral-200 p-2 text-title text-neutral-900">
                         {t('failedDialog.heading')}
-                    </h1>
-                    <h1 className="p-4">
+                    </h2>
+                    <p className="p-4">
                         {t('failedDialog.clickPrefix')}{' '}
                         <MyButton
                             type="button"
@@ -120,7 +120,7 @@ const AIEvaluatePreview = ({
                             {t('failedDialog.hereLink')}
                         </MyButton>{' '}
                         {t('failedDialog.retrySuffix')}
-                    </h1>
+                    </p>
                 </DialogContent>
             </Dialog>
             {task.status === 'FAILED' ? (
@@ -142,12 +142,12 @@ const AIEvaluatePreview = ({
                     type="button"
                     scale="small"
                     buttonType="primary"
-                    className="inline-flex items-center gap-1.5 rounded-lg !bg-primary-500 px-3 py-1.5 text-xs font-medium !text-white shadow-sm hover:!bg-primary-600"
+                    className="inline-flex items-center gap-1.5 rounded-lg !bg-primary-500 px-3 py-1.5 text-xs font-medium !text-primary-foreground shadow-sm hover:!bg-primary-600"
                     onClick={() => handlViewChatList(task.id)}
                 >
                     {getChatListMutation.status === 'pending' ? (
                         <>
-                            <div className="mr-1 size-3 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
+                            <div className="me-1 size-3 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent"></div>
                             <span>{t('viewReviewButton.loading')}</span>
                         </>
                     ) : (

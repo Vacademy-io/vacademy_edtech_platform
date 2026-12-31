@@ -1,10 +1,10 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MagnifyingGlass, X } from '@phosphor-icons/react';
+import { X } from '@phosphor-icons/react';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { cn } from '@/lib/utils';
+import { SearchField } from '@/components/design-system/search-field';
 
 export interface CheckOption {
     value: string;
@@ -112,24 +112,20 @@ export function CheckList({
             )}
             <div className="overflow-hidden rounded-lg border border-neutral-200">
                 <div className="flex items-center gap-2 border-b border-neutral-100 bg-neutral-50 px-3 py-2">
-                    <div className="relative min-w-0 flex-1">
-                        <MagnifyingGlass
-                            size={16}
-                            className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-neutral-400"
-                        />
-                        <Input
-                            value={query}
-                            onChange={(e) =>
+                    <SearchField
+                        fill
+                        size="sm"
+                        className="min-w-0 flex-1"
+                        value={query}
+                        onChange={(e) =>
                                 serverSearch
                                     ? onSearchChange?.(e.target.value)
                                     : setLocalSearch(e.target.value)
                             }
-                            placeholder={searchPlaceholder}
-                            aria-label={searchPlaceholder}
-                            aria-controls={listId}
-                            className="h-8 bg-white ps-8"
-                        />
-                    </div>
+                        placeholder={searchPlaceholder}
+                        aria-label={searchPlaceholder}
+                        aria-controls={listId}
+                    />
                     {!single && shown.length > 0 && (
                         <button
                             type="button"

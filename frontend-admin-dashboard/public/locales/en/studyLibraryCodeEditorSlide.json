@@ -24,11 +24,11 @@
     "unknownError": "Unknown error",
     "showOutput": "Show Output",
     "toast": {
-        "codeCopiedTitle": "Code copied to clipboard!",
-        "codeCopiedDescription": "{{language}} code has been copied successfully.",
+        "codeCopiedTitle": "Code copied to clipboard",
+        "codeCopiedDescription": "{{language}} code has been copied.",
         "copyFailedTitle": "Failed to copy code",
         "copyFailedDescription": "Please try again or copy manually.",
-        "codeDownloadedTitle": "Code downloaded successfully!",
+        "codeDownloadedTitle": "Code downloaded",
         "codeDownloadedDescription": "{{language}} code has been saved to your downloads.",
         "downloadFailedTitle": "Failed to download code",
         "downloadFailedDescription": "Please try again or save manually."

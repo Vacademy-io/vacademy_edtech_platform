@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { ArrowClockwise, CheckCircle, Clock, XCircle } from '@phosphor-icons/react';
+import { ArrowClockwise, CheckCircle, XCircle } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
 import { ChipToggleGroup, type ChipToggleOption } from '@/components/design-system/chips';
@@ -20,6 +20,8 @@ import {
     type ReattemptRequestType,
 } from '@/services/reattempt-requests';
 import { Route } from '..';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { formatDateTime } from '@/lib/formatters';
 
 type StatusFilter = ReattemptRequestStatus | 'ALL';
 type TypeFilter = ReattemptRequestType | 'ALL';
@@ -59,11 +61,11 @@ const buildTypeFilters = (t: TFunction): ChipToggleOption<TypeFilter>[] => [
 const Badge = ({ tone, children }: { tone: 'neutral' | 'success' | 'danger' | 'warning'; children: string }) => (
     <span
         className={cn(
-            'whitespace-nowrap rounded-full px-2.5 py-1 text-caption font-semibold',
-            tone === 'success' && 'bg-success-50 text-success-600',
-            tone === 'danger' && 'bg-danger-50 text-danger-600',
-            tone === 'warning' && 'bg-warning-50 text-warning-600',
-            tone === 'neutral' && 'bg-primary-50 text-primary-500'
+            'whitespace-nowrap rounded-full px-2 py-0.5 text-caption font-medium',
+            tone === 'success' && 'bg-success-50 text-success-700',
+            tone === 'danger' && 'bg-danger-50 text-danger-700',
+            tone === 'warning' && 'bg-warning-50 text-warning-700',
+            tone === 'neutral' && 'bg-primary-50 text-primary-700'
         )}
     >
         {children}
@@ -151,7 +153,7 @@ const RequestRow = ({
     instituteId: string;
     onReviewed: () => void;
 }) => {
-    const { t, i18n } = useTranslation('assessmentReattemptRequestsTab');
+    const { t } = useTranslation('assessmentReattemptRequestsTab');
     const [grantedCount, setGrantedCount] = useState('1');
     const [extraMinutes, setExtraMinutes] = useState(DEFAULT_EXTRA_MINUTES);
     const [reply, setReply] = useState('');
@@ -209,12 +211,12 @@ const RequestRow = ({
     const isPending = request.status === 'PENDING';
     const requestedOn = request.created_at
         ? t('summary.requested', {
-              date: new Date(request.created_at).toLocaleString(i18n.language),
+              date: formatDateTime(request.created_at),
           })
         : null;
     const reviewedOn = request.reviewed_at
         ? ` ${t('summary.reviewedOn', {
-              date: new Date(request.reviewed_at).toLocaleString(i18n.language),
+              date: formatDateTime(request.reviewed_at),
           })}`
         : '';
 
@@ -443,17 +445,14 @@ export const ReattemptRequestsTab = () => {
             </div>
 
             {requests.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 py-12 text-center">
-                    <Clock size={40} className="text-neutral-300" />
-                    <p className="text-subtitle font-semibold text-neutral-700">
-                        {statusFilter === 'ALL'
-                            ? t('empty.titleAll')
-                            : t('empty.titleFiltered', {
-                                  status: statusFilter.toLowerCase(),
-                              })}
-                    </p>
-                    <p className="max-w-sm text-body text-neutral-500">{t('empty.description')}</p>
-                </div>
+                <EmptyState
+                    title={statusFilter === 'ALL'
+                  ? t('empty.titleAll')
+                  : t('empty.titleFiltered', {
+                        status: statusFilter.toLowerCase(),
+                    })}
+                    description={t('empty.description')}
+                />
             ) : (
                 requests.map((request) => (
                     <RequestRow

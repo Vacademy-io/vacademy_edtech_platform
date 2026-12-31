@@ -6,11 +6,10 @@ import { toast } from 'sonner';
 
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Plus, X, FloppyDisk, ArrowClockwise, Buildings } from '@phosphor-icons/react';
+import { Plus, X, FloppyDisk, ArrowClockwise } from '@phosphor-icons/react';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import {
     connectorDisplayId,
@@ -18,6 +17,8 @@ import {
     updateConnector,
     type ConnectorListItem,
 } from '@/routes/settings/-services/ad-platform-service';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/connector-center-details/')({
     component: () => (
@@ -82,12 +83,7 @@ function ConnectorCenterDetailsPage() {
     const instituteId = getCurrentInstituteId() ?? '';
 
     useEffect(() => {
-        setNavHeading(
-            <div className="flex items-center gap-2">
-                <Buildings className="text-primary size-5" weight="fill" />
-                <h1 className="text-lg font-semibold">Center Details</h1>
-            </div>
-        );
+        setNavHeading('Center Details');
     }, [setNavHeading]);
 
     const {
@@ -113,18 +109,8 @@ function ConnectorCenterDetailsPage() {
                 />
             </Helmet>
 
-            <div className="space-y-4 p-4 text-sm">
-                <div className="flex items-start justify-between gap-2">
-                    <div>
-                        <h2 className="text-lg font-semibold">Center Details</h2>
-                        <p className="text-sm text-muted-foreground">
-                            Configure per-connector defaults (center name, schedule link, contact
-                            phone, etc.) that get merged into every form submission. Form payloads
-                            always take precedence — these only fill in fields the form did not
-                            provide.
-                        </p>
-                    </div>
-                    <Button
+            <div className="space-y-4 text-sm">
+                <PageHeader title="Center Details" description="Configure per-connector defaults (center name, schedule link, contact phone, etc.) that get merged into every form submission. Form payloads always take precedence — these only fill in fields the form did not provide." actions={<Button
                         variant="outline"
                         size="sm"
                         onClick={() => refetch()}
@@ -135,8 +121,7 @@ function ConnectorCenterDetailsPage() {
                             className={`size-3.5 ${isFetching ? 'animate-spin' : ''}`}
                         />
                         Refresh
-                    </Button>
-                </div>
+                    </Button>} />
 
                 {isLoading ? (
                     <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
@@ -148,9 +133,9 @@ function ConnectorCenterDetailsPage() {
                         Could not load connectors. The integration API may not be deployed yet.
                     </div>
                 ) : connectors.length === 0 ? (
-                    <div className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-neutral-200 bg-neutral-50/50 py-10 text-center">
+                    <div className="flex flex-col items-center gap-2 py-10 text-center">
                         <p className="text-sm font-medium text-neutral-500">No connectors yet</p>
-                        <p className="text-xs text-neutral-400">
+                        <p className="text-xs text-neutral-500">
                             Add a Meta or Google connector from Settings → Integrations to start
                             configuring center details.
                         </p>
@@ -226,37 +211,32 @@ function ConnectorCenterCard({
     });
 
     return (
-        <Card>
-            <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-base">
-                    <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-700">
-                        {VENDOR_LABEL[connector.vendor] ?? connector.vendor}
-                    </span>
-                    <span
-                        className={`text-xs font-medium ${
-                            connector.connectionStatus === 'ACTIVE'
-                                ? 'text-green-600'
-                                : 'text-neutral-400'
-                        }`}
-                    >
-                        {connector.connectionStatus}
-                    </span>
-                </CardTitle>
-                <CardDescription className="space-y-0.5 text-xs">
-                    <div>
-                        <span className="text-neutral-500">Form / Campaign:</span>{' '}
-                        <span className="font-mono">{connectorDisplayId(connector) ?? '—'}</span>
-                    </div>
-                    <div>
-                        <span className="text-neutral-500">Audience:</span>{' '}
-                        <span className="font-mono">{connector.audienceId}</span>
-                    </div>
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
+        <SectionCard
+            title={<><span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
+                    {VENDOR_LABEL[connector.vendor] ?? connector.vendor}
+                </span>
+                <span
+                    className={`text-xs font-medium ${
+                        connector.connectionStatus === 'ACTIVE'
+                            ? 'text-green-600'
+                            : 'text-neutral-500'
+                    }`}
+                >
+                    {connector.connectionStatus}
+                </span></>}
+            description={<><div>
+                    <span className="text-neutral-500">Form / Campaign:</span>{' '}
+                    <span className="font-mono">{connectorDisplayId(connector) ?? '—'}</span>
+                </div>
+                <div>
+                    <span className="text-neutral-500">Audience:</span>{' '}
+                    <span className="font-mono">{connector.audienceId}</span>
+                </div></>}
+            bodyClassName="space-y-3"
+        >
                 <div className="space-y-2">
                     <Label className="text-xs font-medium">Default values</Label>
-                    <div className="grid grid-cols-[1fr_1fr_28px] gap-2 text-caption font-medium uppercase tracking-wider text-neutral-400">
+                    <div className="grid grid-cols-[1fr_1fr_28px] gap-2 text-caption font-medium text-neutral-500">
                         <span>Key</span>
                         <span>Value</span>
                         <span />
@@ -320,7 +300,6 @@ function ConnectorCenterCard({
                         {isPending ? 'Saving…' : 'Save'}
                     </Button>
                 </div>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }

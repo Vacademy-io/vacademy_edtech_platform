@@ -1,9 +1,10 @@
 import { type KeyboardEvent, useRef } from 'react';
 import { cn } from '@/lib/utils';
+import { LINE_TABS } from '@/components/ui/tabs';
 
 /**
  * Tabs of the report screens (GSTR-1 sheets, audit log), drawn like the
- * inventory tabs: 48 px tall, scroll sideways on a phone, arrow keys move.
+ * inventory tabs: 44 px tall, scroll sideways on a phone, arrow keys move.
  */
 export function ReportTabs<T extends string>({
     tabs,
@@ -41,7 +42,7 @@ export function ReportTabs<T extends string>({
             role="tablist"
             aria-label={label}
             onKeyDown={onKeyDown}
-            className="-mx-1 flex min-w-0 gap-1 overflow-x-auto px-1 pb-1"
+            className={cn(LINE_TABS.list, 'min-w-0')}
         >
             {tabs.map((tab) => {
                 const selected = tab.id === active;
@@ -55,12 +56,8 @@ export function ReportTabs<T extends string>({
                         aria-controls={`${idPrefix}-panel`}
                         tabIndex={selected ? 0 : -1}
                         onClick={() => onChange(tab.id)}
-                        className={cn(
-                            'h-12 shrink-0 whitespace-nowrap rounded-md px-4 text-body transition-colors',
-                            selected
-                                ? 'bg-primary-50 font-medium text-primary-500'
-                                : 'text-muted-foreground hover:bg-neutral-100 hover:text-foreground'
-                        )}
+                        data-state={selected ? 'active' : 'inactive'}
+                        className={cn(LINE_TABS.trigger, 'min-h-11')}
                     >
                         {tab.label}
                     </button>

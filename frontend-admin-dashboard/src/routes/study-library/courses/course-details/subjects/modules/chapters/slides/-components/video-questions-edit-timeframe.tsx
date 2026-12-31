@@ -18,6 +18,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { YTPlayer } from './youtube-player';
 import { useContentStore } from '../-stores/chapter-sidebar-store';
 import { Switch } from '@/components/ui/switch';
+import { actionName } from '@/lib/action-names';
 
 interface VideoQuestionsTimeFrameDialogProps {
     playerRef: MutableRefObject<YTPlayer | null>;
@@ -132,6 +133,7 @@ const VideoQuestionsTimeFrameEditDialog = ({
     return (
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <MyButton
+                title={actionName('edit')}
                 type="button"
                 buttonType="secondary"
                 scale="small"
@@ -146,9 +148,9 @@ const VideoQuestionsTimeFrameEditDialog = ({
             </MyButton>
 
             <DialogContent className="w-full max-w-md p-0">
-                <h1 className="rounded-t-lg bg-primary-50 p-4 font-semibold text-primary-500">
+                <h2 className="rounded-t-lg border-b p-4 text-title text-neutral-900">
                     {t('timeStampTitle')}
-                </h1>
+                </h2>
                 <FormProvider {...tempEditQuestionTimeFrameForm}>
                     <form className="flex flex-col items-center gap-2 p-3 sm:p-4">
                         <div className="flex flex-wrap items-center justify-center gap-2 p-2 sm:gap-3 sm:p-4">
@@ -273,7 +275,7 @@ const VideoQuestionsTimeFrameEditDialog = ({
                                     <FormItem className="flex w-full items-center justify-between gap-4">
                                         <FormLabel>
                                             {t('allowSkipLabel')}
-                                            <span className="text-subtitle text-danger-600">*</span>
+                                            <span className="ms-0.5 text-danger-600">*</span>
                                         </FormLabel>
                                         <FormControl>
                                             <Switch

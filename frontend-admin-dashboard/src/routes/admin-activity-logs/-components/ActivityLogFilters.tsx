@@ -3,15 +3,7 @@ import { MyButton } from '@/components/design-system/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import {
-    ArrowsClockwise,
-    X,
-    FunnelSimple,
-    DownloadSimple,
-    Stack,
-    Lightning,
-    UserCircle,
-} from '@phosphor-icons/react';
+import { ArrowsClockwise, X, FunnelSimple, DownloadSimple } from '@phosphor-icons/react';
 import {
     MultiSelectFilter,
     type MultiSelectOption,
@@ -390,7 +382,7 @@ export function ActivityLogFilters({ value, onChange, onClear, onRefresh, isFetc
                                 className="sm:!min-w-0"
                                 onClick={onClear}
                             >
-                                <X className="mr-1 size-4" /> Clear
+                                <X className="size-4" /> Clear
                             </MyButton>
                         )}
                         <MyButton
@@ -413,7 +405,7 @@ export function ActivityLogFilters({ value, onChange, onClear, onRefresh, isFetc
                             loadingText="Exporting…"
                             title="Download a CSV of all rows matching the current filters (max 50,000)"
                         >
-                            <DownloadSimple className="mr-1 size-4" />
+                            <DownloadSimple className="size-4" />
                             Export CSV
                         </MyButton>
                     </div>
@@ -422,31 +414,28 @@ export function ActivityLogFilters({ value, onChange, onClear, onRefresh, isFetc
                 <div className="flex flex-wrap items-end gap-2">
                     <MultiSelectFilter
                         label="Any resource"
-                        icon={<Stack className="size-4 text-neutral-500" />}
                         options={RESOURCE_OPTIONS}
                         selected={value.entityTypes ?? []}
                         onChange={(values) =>
                             onChange({ entityTypes: values.length ? values : undefined })
                         }
                         placeholder="Search resources…"
-                        widthClass="w-48"
+                        widthClass="w-auto max-w-52"
                         showSelectedLabel
                     />
                     <MultiSelectFilter
                         label="Any activity"
-                        icon={<Lightning className="size-4 text-neutral-500" />}
                         options={ACTIVITY_OPTIONS}
                         selected={value.actions ?? []}
                         onChange={(values) =>
                             onChange({ actions: values.length ? values : undefined })
                         }
                         placeholder="Search activities…"
-                        widthClass="w-48"
+                        widthClass="w-auto max-w-52"
                         showSelectedLabel
                     />
                     <MultiSelectFilter
                         label={actorsQuery.isLoading ? 'Loading team…' : 'Anyone on the team'}
-                        icon={<UserCircle className="size-4 text-neutral-500" />}
                         options={actorOptions}
                         selected={value.actorIds ?? []}
                         onChange={(values) =>
@@ -475,7 +464,7 @@ export function ActivityLogFilters({ value, onChange, onClear, onRefresh, isFetc
                                     className={cn(
                                         'rounded px-2 py-1.5 text-xs font-medium transition-colors',
                                         isActive
-                                            ? 'bg-primary-50 text-primary-500'
+                                            ? 'bg-primary-50 text-primary-700'
                                             : 'text-gray-600 hover:bg-gray-100'
                                     )}
                                 >

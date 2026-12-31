@@ -6,6 +6,7 @@ import {
     rememberFailedAssetsFrom,
 } from '@/lib/chunk-reload';
 import { classifyError } from '@/lib/error-classifier';
+import { Strokes } from '../design-system/empty-state';
 import { GenericErrorPage } from './GenericErrorPage';
 import { RuntimeErrorPage } from './RuntimeErrorPage';
 import { NetworkErrorPage } from './NetworkErrorPage';
@@ -29,8 +30,9 @@ export function SmartErrorPage({ error }: Props) {
 
     if (chunkError) {
         return (
-            <div className="flex h-screen w-screen select-none items-center justify-center bg-gray-50 px-4 text-gray-700">
-                <p className="text-lg font-semibold">Updating application...</p>
+            <div className="flex h-screen w-full select-none flex-col items-center justify-center gap-4 bg-card px-4">
+                <Strokes tone="neutral" />
+                <p className="text-title text-neutral-900">Getting the latest version…</p>
             </div>
         );
     }

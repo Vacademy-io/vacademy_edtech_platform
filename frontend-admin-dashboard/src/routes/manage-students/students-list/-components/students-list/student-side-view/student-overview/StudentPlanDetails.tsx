@@ -240,7 +240,7 @@ const PlanStatusBadge = ({ status }: { status?: string }) => {
     return (
         <span
             className={cn(
-                'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ring-1',
+                'inline-flex items-center rounded-full px-2 py-0.5 text-caption font-medium ring-1',
                 entry.classes
             )}
         >
@@ -258,14 +258,14 @@ const EnrollmentStatusBadge = ({
     if (!enrollmentStatus) return null;
     if (enrollmentStatus === 'ACTIVE') {
         return (
-            <span className="inline-flex items-center gap-1 rounded-full bg-success-50 px-2 py-0.5 text-xs font-semibold text-success-700 ring-1 ring-success-200">
+            <span className="inline-flex items-center gap-1 rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
                 <CheckCircle className="size-3" />
                 {t('enrollmentStatus.active')}
             </span>
         );
     }
     return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-danger-50 px-2 py-0.5 text-xs font-semibold text-danger-700 ring-1 ring-danger-200">
+        <span className="inline-flex items-center gap-1 rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
             <Prohibit className="size-3" />
             {t('enrollmentStatus.inactive')}
         </span>
@@ -308,7 +308,7 @@ const CouponAppliedRow = ({ plan, currency }: { plan: UserPlan; currency: string
           });
     return (
         <div className="mt-2 flex items-center gap-2 rounded-md border border-success-200 bg-success-50 px-2.5 py-1.5">
-            <Tag className="size-3.5 shrink-0 text-success-600" weight="fill" />
+            <Tag className="size-3.5 shrink-0 text-success-600" />
             <div className="min-w-0 flex-1">
                 <div className="flex items-baseline gap-1.5">
                     <span className="font-mono text-xs font-semibold text-success-700">
@@ -347,10 +347,10 @@ const AutoRenewalBadge = ({ policy }: { policy: PolicyDetails | null }) => {
                 <TooltipTrigger asChild>
                     <span
                         className={cn(
-                            'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ring-1',
+                            'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium',
                             isEnabled
-                                ? 'bg-success-50 text-success-700 ring-success-200'
-                                : 'bg-neutral-100 text-neutral-600 ring-neutral-200'
+                                ? 'bg-success-50 text-success-700'
+                                : 'bg-neutral-100 text-neutral-700'
                         )}
                     >
                         {isEnabled ? (
@@ -367,7 +367,7 @@ const AutoRenewalBadge = ({ policy }: { policy: PolicyDetails | null }) => {
                               date: policy.on_expiry_policy.next_payment_attempt_date
                                   ? format(
                                         new Date(policy.on_expiry_policy.next_payment_attempt_date),
-                                        'MMM dd, yyyy'
+                                        'd MMM yyyy'
                                     )
                                   : t('autoRenewal.scheduledDate'),
                           })
@@ -398,7 +398,7 @@ const PolicyDetailsSection = ({
             {hasExpiryPolicy && (
                 <div className="space-y-1.5 rounded-md bg-neutral-50 p-2">
                     <div className="flex items-center justify-between">
-                        <span className="text-xs font-medium uppercase tracking-wide text-neutral-500">
+                        <span className="text-caption font-medium text-neutral-500">
                             {t('policy.expiryPolicy')}
                         </span>
                         <AutoRenewalBadge policy={policy} />
@@ -411,7 +411,7 @@ const PolicyDetailsSection = ({
                                     {t('policy.finalDate', {
                                         date: format(
                                             new Date(policy.on_expiry_policy.final_expiry_date),
-                                            'MMM dd, yyyy'
+                                            'd MMM yyyy'
                                         ),
                                     })}
                                 </span>
@@ -445,12 +445,12 @@ const PolicyDetailsSection = ({
                                                   new Date(
                                                       policy.reenrollment_policy.next_eligible_enrollment_date
                                                   ),
-                                                  'MMM dd, yyyy'
+                                                  'd MMM yyyy'
                                               ),
                                           })
                                         : t('policy.reenrollmentAvailable')}
                                     {policy.reenrollment_policy.reenrollment_gap_in_days > 0 && (
-                                        <span className="ml-1 text-neutral-400">
+                                        <span className="ms-1 text-neutral-500">
                                             {t('policy.gapDays', {
                                                 count: policy.reenrollment_policy
                                                     .reenrollment_gap_in_days,
@@ -478,7 +478,7 @@ const PolicyDetailsSection = ({
                         onClick={() => setIsExpanded(!isExpanded)}
                         className="flex w-full items-center justify-between p-2 text-xs font-medium text-neutral-500 transition-colors hover:bg-neutral-100"
                     >
-                        <span className="uppercase tracking-wide">
+                        <span>
                             {t('policy.actionsCount', { count: policy.policy_actions.length })}
                         </span>
                         {isExpanded ? (
@@ -575,12 +575,9 @@ const PlanCard = ({
     const hasCouponDiscount = couponDiscount > 0 && finalAmount < amount;
 
     return (
-        <div className="rounded-lg border border-neutral-200 bg-white p-3 transition-all duration-200 hover:border-primary-200 hover:shadow-sm">
+        <div className="rounded-lg border border-neutral-200 bg-white p-3 transition-colors duration-200 hover:border-primary-200">
             <div className="mb-3 flex items-start justify-between gap-2">
                 <div className="flex min-w-0 items-start gap-2.5">
-                    <div className="rounded-md bg-primary-50 p-1.5">
-                        <Clock className="size-4 text-primary-600" />
-                    </div>
                     {/* The payment PLAN leads, not the payment option — the plan is what
                         the learner is billed on and what a plan change moves them between.
                         The course and the option follow as context. */}
@@ -594,7 +591,7 @@ const PlanCard = ({
                         <p className="mt-0.5 truncate text-xs text-neutral-500" title={courseLabel}>
                             {courseLabel}
                         </p>
-                        <span className="mt-1 inline-flex max-w-full items-center truncate rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600">
+                        <span className="mt-1 inline-flex max-w-full items-center truncate rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                             {getOptionName(plan, t)}
                         </span>
                     </div>
@@ -613,7 +610,7 @@ const PlanCard = ({
             {daysLeft !== null && (
                 <div className="mb-3">
                     <div className="mb-1 flex items-baseline gap-1.5">
-                        <span className={cn('text-base font-bold', tone.color)}>{daysLeft}</span>
+                        <span className={cn('text-base font-semibold', tone.color)}>{daysLeft}</span>
                         <span className="text-xs text-neutral-500">{t('daysLeft.label')}</span>
                     </div>
                     <ProgressBar progress={daysLeft} />
@@ -652,7 +649,7 @@ const PlanCard = ({
                     <span>
                         {t('quantity.label', { quantity, defaultValue: 'Qty {{quantity}}' })}
                         {quantity > 1 && currency !== 'N/A' && unitPrice > 0 && (
-                            <span className="text-neutral-400">
+                            <span className="text-neutral-500">
                                 {' · '}
                                 {t('quantity.each', {
                                     price: `${getCurrencySymbol(currency)}${unitPrice}`,
@@ -707,7 +704,7 @@ const PlanCard = ({
                             scale="small"
                             onClick={() => onRemarks(plan)}
                         >
-                            <ChatText className="mr-1 size-3" />
+                            <ChatText className="size-3" />
                             {t('remarks.button')}
                         </MyButton>
                     )}
@@ -717,7 +714,7 @@ const PlanCard = ({
                             scale="small"
                             onClick={() => onRenew?.(plan)}
                         >
-                            <CurrencyDollar className="mr-1 size-3" />
+                            <CurrencyDollar className="size-3" />
                             {t('manualRenewal.button')}
                         </MyButton>
                     )}
@@ -727,7 +724,7 @@ const PlanCard = ({
                             scale="small"
                             onClick={() => onChangeEndDate?.(plan)}
                         >
-                            <CalendarCheck className="mr-1 size-3" />
+                            <CalendarCheck className="size-3" />
                             {t('endDate.button')}
                         </MyButton>
                     )}
@@ -737,7 +734,7 @@ const PlanCard = ({
                             scale="small"
                             onClick={() => onChangePrice?.(plan)}
                         >
-                            <Tag className="me-1 size-3" />
+                            <Tag className="size-3" />
                             {t('memberPrice.button')}
                         </MyButton>
                     )}
@@ -747,7 +744,7 @@ const PlanCard = ({
                             scale="small"
                             onClick={() => onChangePlan?.(plan)}
                         >
-                            <ArrowsClockwise className="mr-1 size-3" />
+                            <ArrowsClockwise className="size-3" />
                             {t('changePlan.button')}
                         </MyButton>
                     )}
@@ -910,12 +907,12 @@ const StudentPlanDetails = ({ userId, instituteId }: StudentPlanDetailsProps) =>
         <>
             <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-semibold text-neutral-800">
+                    <h3 className="text-body font-semibold text-neutral-900">
                         {t('heading.activeMemberships')}
                     </h3>
                     {activePlans.length > 0 && (
                         <MyButton onClick={handleViewHistory} buttonType="secondary" scale="small">
-                            <Eye className="mr-1 size-3" />
+                            <Eye className="size-3" />
                             {t('heading.viewHistory')}
                         </MyButton>
                     )}
@@ -926,7 +923,7 @@ const StudentPlanDetails = ({ userId, instituteId }: StudentPlanDetailsProps) =>
                         <DashboardLoader />
                     </div>
                 ) : activePlans.length === 0 ? (
-                    <div className="flex items-center gap-2 rounded-md bg-info-50 p-3 text-xs text-info-700 ring-1 ring-info-200">
+                    <div className="border border-neutral-200 flex items-center gap-2 rounded-md bg-neutral-50 p-3 text-xs text-neutral-700">
                         <Warning className="size-4 shrink-0" />
                         <span>{t('emptyState.noActivePlans')}</span>
                     </div>
@@ -956,7 +953,7 @@ const StudentPlanDetails = ({ userId, instituteId }: StudentPlanDetailsProps) =>
 
                 {!isLoadingActive && lapsedPlans.length > 0 && (
                     <div className="space-y-2.5 pt-1">
-                        <h3 className="text-sm font-semibold text-neutral-800">
+                        <h3 className="text-body font-semibold text-neutral-900">
                             {t('heading.lapsedMemberships')}
                         </h3>
                         {lapsedPlans.map((plan) => (
@@ -1049,7 +1046,7 @@ const StudentPlanDetails = ({ userId, instituteId }: StudentPlanDetailsProps) =>
                                 <DashboardLoader />
                             </div>
                         ) : allPlans.length === 0 ? (
-                            <div className="flex items-center gap-2 rounded-md bg-info-50 p-3 text-sm text-info-700 ring-1 ring-info-200">
+                            <div className="border border-neutral-200 flex items-center gap-2 rounded-md bg-neutral-50 p-3 text-sm text-neutral-700">
                                 <Warning className="size-4 shrink-0" />
                                 <span>{t('emptyState.noPlansFound')}</span>
                             </div>

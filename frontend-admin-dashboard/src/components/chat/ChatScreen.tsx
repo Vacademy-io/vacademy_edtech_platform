@@ -59,9 +59,9 @@ const CONVERSATIONS_KEY = ['chat', 'conversations'] as const;
  */
 const ChatDisabledNotice = () => (
     <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-        <Prohibit size={48} weight="duotone" className="mb-3 text-neutral-300" />
+        <Prohibit size={48} className="mb-3 text-neutral-300" />
         <p className="text-sm font-medium text-neutral-600">Chat is currently disabled</p>
-        <p className="mt-1 max-w-xs text-xs text-neutral-400">
+        <p className="mt-1 max-w-xs text-xs text-neutral-500">
             Chat has been turned off for this institute. Reach out to an administrator if you think
             this is a mistake.
         </p>
@@ -775,7 +775,7 @@ export function ChatScreen({
     // and the page header + tabs above the frame (~6.5rem), so the composer stays visible without
     // scrolling. No min-height (it would overflow short screens).
     const shellClass =
-        'flex h-[calc(100dvh-15.5rem)] overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm'; // design-lint-ignore: viewport-relative chat height has no spacing token
+        'flex h-[calc(100dvh-15.5rem)] overflow-hidden rounded-xl border border-neutral-200 bg-white'; // design-lint-ignore: viewport-relative chat height has no spacing token
 
     const view: ChatView = showReports ? 'reports' : 'messages';
     const handleViewChange = (next: ChatView) => {
@@ -877,21 +877,21 @@ export function ChatScreen({
                                     className={cn(
                                         'flex size-9 items-center justify-center rounded-full',
                                         isCommunity
-                                            ? 'bg-primary-100 text-primary-600'
+                                            ? 'bg-primary-50 text-primary-700'
                                             : 'bg-neutral-100 text-neutral-500'
                                     )}
                                 >
                                     {isCommunity ? (
-                                        <UsersFour size={18} weight="duotone" />
+                                        <UsersFour size={18} />
                                     ) : (
-                                        <ChatCircleDots size={18} weight="duotone" />
+                                        <ChatCircleDots size={18} />
                                     )}
                                 </div>
                                 <div className="min-w-0">
                                     <div className="truncate text-sm font-semibold text-neutral-700">
                                         {conversationTitle(activeConversation)}
                                     </div>
-                                    <div className="text-xs text-neutral-400">
+                                    <div className="text-xs text-neutral-500">
                                         {activeConversation.type === 'DIRECT'
                                             ? 'Direct message'
                                             : activeConversation.type === 'BATCH_GROUP'
@@ -956,7 +956,6 @@ export function ChatScreen({
                         <div className="flex flex-1 flex-col items-center justify-center text-center">
                             <ChatCircleDots
                                 size={48}
-                                weight="duotone"
                                 className="mb-3 text-neutral-300"
                             />
                             <p className="text-sm text-neutral-500">

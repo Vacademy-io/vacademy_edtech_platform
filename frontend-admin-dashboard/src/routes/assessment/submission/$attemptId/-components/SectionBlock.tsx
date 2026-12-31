@@ -35,7 +35,7 @@ export const SectionBlock = ({
     return (
         <section className="flex flex-col gap-2" aria-label={section.name}>
             <div className="flex items-center justify-between gap-3 px-1">
-                <h3 className="text-subtitle font-semibold text-neutral-800">
+                <h3 className="text-title text-neutral-900">
                     {section.name || t('section.untitled', { number: section.order + 1 })}
                 </h3>
                 <span className="whitespace-nowrap text-body font-semibold tabular-nums text-neutral-700">
@@ -43,9 +43,7 @@ export const SectionBlock = ({
                 </span>
             </div>
             {rows.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-neutral-200 p-4 text-body text-neutral-500">
-                    {t('section.empty')}
-                </p>
+                <p className="py-2 text-body text-neutral-500">{t('section.empty')}</p>
             ) : (
                 <ul className="flex flex-col gap-2">
                     {rows.map((row) => (

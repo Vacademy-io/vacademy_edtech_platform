@@ -76,7 +76,7 @@ export function SurveyQuestionCard({
     return (
         <div className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-white p-4">
             <div className="flex flex-wrap items-center gap-3">
-                <span className="grid size-7 place-items-center rounded-full bg-primary-50 text-caption font-semibold text-primary-500">
+                <span className="min-w-5 text-body font-medium tabular-nums text-neutral-500">
                     {index + 1}
                 </span>
                 <MyDropdown
@@ -258,7 +258,7 @@ export function SurveyQuestionCard({
                             disable={q.options.length >= MAX_OPTIONS}
                             onClick={() => set({ options: [...q.options, newOption()] })}
                         >
-                            <Plus className="me-1 size-3" />
+                            <Plus className="size-3" />
                             {t('question.addOption')}
                         </MyButton>
                     </div>

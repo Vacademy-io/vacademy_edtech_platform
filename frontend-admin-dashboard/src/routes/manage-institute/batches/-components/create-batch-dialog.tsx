@@ -1,13 +1,14 @@
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
+import { Steps, wizardSteps } from '@/components/design-system/steps';
 import {
     Dialog,
-    DialogClose,
     DialogContent,
     DialogDescription,
+    DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Fragment, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CreateCourseStep } from './create-course-step';
 import { CreateSessionStep } from './create-session-step';
 import { CreateLevelStep } from './create-level-step';
@@ -19,20 +20,10 @@ import { useCopyCourseContent } from '@/services/study-library/course-operations
 import { useSeedBatchStructure } from '@/services/study-library/course-operations/seed-batch-structure';
 import { fetchCourseBatches } from '@/routes/admin-package-management/-services/package-service';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
-import {
-    ArrowRight,
-    BookOpen,
-    CalendarCheck,
-    Check,
-    Copy,
-    Plus,
-    Stack,
-    X,
-} from '@phosphor-icons/react';
+import { Plus } from '@phosphor-icons/react';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { useTranslation } from 'react-i18next';
-import { cn } from '@/lib/utils';
 import dayjs from 'dayjs';
 import { DEFAULT_LEVEL_ID, DEFAULT_SESSION_ID } from '../-utils/batch-defaults';
 
@@ -83,59 +74,12 @@ const hasLevel = (values: FormData) =>
 
 const REVIEW_STEP = 3;
 
-const Stepper = ({ steps, current }: { steps: string[]; current: number }) => (
-    <ol className="flex items-center gap-3">
-        {steps.map((label, index) => {
-            const done = index < current;
-            const active = index === current;
-            return (
-                <Fragment key={label}>
-                    {index > 0 && (
-                        <li
-                            aria-hidden
-                            className={cn(
-                                'hidden h-px min-w-6 flex-1 sm:block',
-                                done || active ? 'bg-primary-500' : 'bg-neutral-200'
-                            )}
-                        />
-                    )}
-                    <li
-                        className="flex shrink-0 items-center gap-2.5"
-                        aria-current={active ? 'step' : undefined}
-                    >
-                        <span
-                            className={cn(
-                                'flex size-9 items-center justify-center rounded-full border text-body font-semibold',
-                                done || active
-                                    ? 'border-primary-500 bg-primary-500 text-white'
-                                    : 'border-neutral-200 bg-white text-neutral-500'
-                            )}
-                        >
-                            {done ? <Check size={16} weight="bold" /> : index + 1}
-                        </span>
-                        <span
-                            className={cn(
-                                'hidden text-body md:inline',
-                                active ? 'font-semibold text-primary-500' : 'text-neutral-600'
-                            )}
-                        >
-                            {label}
-                        </span>
-                    </li>
-                </Fragment>
-            );
-        })}
-    </ol>
-);
-
 const ReviewRow = ({
-    icon,
     label,
     value,
     hint,
     isNew,
 }: {
-    icon: JSX.Element;
     label: string;
     value: string;
     hint?: string | null;
@@ -143,22 +87,18 @@ const ReviewRow = ({
 }) => {
     const { t } = useTranslation('manageInstituteCreateBatchDialog');
     return (
-        <div className="flex items-center gap-4 py-4 first:pt-0 last:pb-0">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                {icon}
-            </span>
-            <div className="flex min-w-0 grow flex-col">
-                <span className="text-caption text-neutral-500">{label}</span>
-                <span className="truncate text-subtitle font-semibold text-neutral-800">
+        <div className="flex items-baseline justify-between gap-4 py-3">
+            <dt className="shrink-0 text-body text-neutral-600">{label}</dt>
+            <dd className="flex min-w-0 flex-col items-end text-end">
+                <span className="max-w-full truncate text-body font-medium text-neutral-900">
                     {value || '—'}
                 </span>
-                {hint && <span className="text-caption text-neutral-500">{hint}</span>}
-            </div>
-            {isNew && (
-                <span className="rounded-full bg-success-50 px-2.5 py-0.5 text-caption font-medium text-success-600">
-                    {t('review.new')}
-                </span>
-            )}
+                {(isNew || hint) && (
+                    <span className="text-caption text-neutral-600">
+                        {[isNew ? t('review.new') : null, hint].filter(Boolean).join(' · ')}
+                    </span>
+                )}
+            </dd>
         </div>
     );
 };
@@ -186,8 +126,8 @@ const ReviewStep = () => {
     return (
         <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-1">
-                <p className="text-title font-semibold text-neutral-800">{t('review.title')}</p>
-                <p className="text-body text-neutral-500">{t('review.subtitle')}</p>
+                <h3 className="text-title text-neutral-900">{t('review.title')}</h3>
+                <p className="text-body text-neutral-600">{t('review.subtitle')}</p>
             </div>
             <div className="flex flex-col gap-1.5">
                 <MyInput
@@ -198,18 +138,13 @@ const ReviewStep = () => {
                     inputPlaceholder={fallbackName}
                     maxLength={BATCH_NAME_MAX_LENGTH}
                     size="large"
-                    className="w-full sm:w-full"
+                    className="w-full"
                 />
                 <span className="text-caption text-neutral-500">{t('review.batchNameHint')}</span>
             </div>
-            <div className="flex flex-col divide-y divide-neutral-100 rounded-xl border border-neutral-200 p-5">
+            <dl className="flex flex-col divide-y divide-neutral-100 border-y border-neutral-100">
+                <ReviewRow label={courseTerm} value={values.selectedCourse?.name ?? ''} />
                 <ReviewRow
-                    icon={<BookOpen size={20} />}
-                    label={courseTerm}
-                    value={values.selectedCourse?.name ?? ''}
-                />
-                <ReviewRow
-                    icon={<CalendarCheck size={20} />}
                     label={sessionTerm}
                     value={
                         sessionChosen
@@ -226,7 +161,6 @@ const ReviewStep = () => {
                     isNew={sessionChosen && values.sessionCreationType === 'new'}
                 />
                 <ReviewRow
-                    icon={<Stack size={20} />}
                     label={levelTerm}
                     value={
                         levelChosen ? values.selectedLevel?.name ?? '' : t('review.defaultValue')
@@ -242,15 +176,12 @@ const ReviewStep = () => {
                 />
                 {values.duplicateStudyMaterials && values.selectedDuplicateSession && (
                     <ReviewRow
-                        icon={<Copy size={20} />}
                         label={t('review.copyFrom')}
                         value={values.selectedDuplicateSession.name}
                     />
                 )}
-            </div>
-            <p className="rounded-lg bg-info-50 px-4 py-3 text-body text-info-700">
-                {t('review.inviteNote')}
-            </p>
+            </dl>
+            <p className="text-body text-neutral-600">{t('review.inviteNote')}</p>
         </div>
     );
 };
@@ -461,50 +392,29 @@ export const CreateBatchDialog = ({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
-                className="dialog-no-close-icon flex max-h-[90vh] w-11/12 max-w-5xl flex-col gap-0 rounded-2xl border-0 bg-white p-0 shadow-2xl" // design-lint-ignore: viewport cap, as MyDialog
+                className="flex max-h-[90vh] w-11/12 max-w-3xl flex-col gap-0 p-0" // design-lint-ignore: viewport cap, as MyDialog
             >
-                <div className="flex shrink-0 flex-col gap-6 px-6 pt-6 sm:px-9 sm:pt-8">
-                    <div className="flex items-start gap-4">
-                        <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-500">
-                            <Stack size={28} />
-                        </span>
-                        <div className="flex grow flex-col gap-1">
-                            <DialogTitle className="text-h2 font-semibold text-neutral-800">
-                                {t('dialog.title', { batchTerm })}
-                            </DialogTitle>
-                            <DialogDescription className="text-body text-neutral-500">
-                                {t('dialog.subtitle', {
-                                    batchTerm: batchTerm.toLocaleLowerCase(),
-                                })}
-                            </DialogDescription>
-                        </div>
-                        <DialogClose
-                            aria-label={t('button.close')}
-                            className="rounded-md p-1 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700"
-                        >
-                            <X size={22} />
-                        </DialogClose>
+                <DialogHeader className="shrink-0 gap-4 border-b border-neutral-200 p-4 sm:px-6">
+                    <div className="flex flex-col gap-1 pe-8">
+                        <DialogTitle>{t('dialog.title', { batchTerm })}</DialogTitle>
+                        <DialogDescription>
+                            {t('dialog.subtitle', { batchTerm: batchTerm.toLocaleLowerCase() })}
+                        </DialogDescription>
                     </div>
-                    <Stepper steps={stepTitles} current={currentStep} />
-                </div>
+                    <Steps steps={wizardSteps(stepTitles, currentStep)} />
+                </DialogHeader>
 
-                <div className="min-h-0 grow overflow-y-auto px-6 py-6 sm:px-9">
+                <div className="min-h-0 grow overflow-y-auto p-4 sm:p-6">
                     <FormProvider {...methods}>
-                        <form
-                            onSubmit={(e) => e.preventDefault()}
-                            className="rounded-xl border border-neutral-200 p-5 sm:p-6"
-                        >
-                            {steps[currentStep]}
-                        </form>
+                        <form onSubmit={(e) => e.preventDefault()}>{steps[currentStep]}</form>
                     </FormProvider>
                 </div>
 
-                <div className="flex shrink-0 items-center justify-between gap-3 border-t border-neutral-100 px-6 py-5 sm:px-9">
+                <div className="flex shrink-0 items-center justify-between gap-3 border-t border-neutral-200 px-4 py-3 sm:px-6">
                     {currentStep === 0 ? (
                         <MyButton
                             buttonType="secondary"
-                            scale="large"
-                            className="min-w-32"
+                            scale="medium"
                             onClick={() => onOpenChange(false)}
                         >
                             {t('button.cancel')}
@@ -512,8 +422,7 @@ export const CreateBatchDialog = ({
                     ) : (
                         <MyButton
                             buttonType="secondary"
-                            scale="large"
-                            className="min-w-32"
+                            scale="medium"
                             onClick={prevStep}
                             disable={addCourseMutation.isPending}
                         >
@@ -522,23 +431,19 @@ export const CreateBatchDialog = ({
                     )}
                     <MyButton
                         buttonType="primary"
-                        scale="large"
-                        className="min-w-36 gap-2"
+                        scale="medium"
                         onClick={isReview ? submit : nextStep}
                         disable={addCourseMutation.isPending}
                     >
                         {isReview ? (
                             <>
-                                <Plus size={18} />
+                                <Plus size={16} />
                                 {addCourseMutation.isPending
                                     ? t('button.creating')
                                     : t('trigger.createBatch', { term: batchTerm })}
                             </>
                         ) : (
-                            <>
-                                {t('button.nextStep')}
-                                <ArrowRight size={18} />
-                            </>
+                            t('button.nextStep')
                         )}
                     </MyButton>
                 </div>

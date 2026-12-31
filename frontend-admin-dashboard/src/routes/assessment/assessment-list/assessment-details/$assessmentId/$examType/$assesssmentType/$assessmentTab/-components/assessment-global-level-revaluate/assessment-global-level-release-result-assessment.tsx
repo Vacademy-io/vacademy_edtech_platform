@@ -37,7 +37,7 @@ export const AssessmentGlobalLevelReleaseResultAssessment = ({
                         className={cn('gap-1.5 font-medium', triggerClassName)}
                         onClick={() => setOpen(true)}
                     >
-                        <PaperPlaneTilt size={16} weight="fill" />
+                        <PaperPlaneTilt size={16} />
                         {t('trigger.releaseResult')}
                     </MyButton>
                 </TooltipTrigger>

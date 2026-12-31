@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
@@ -9,6 +8,8 @@ import { GET_INSITITUTE_SETTINGS } from '@/constants/urls';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import Counsellor from './Counsellor';
 import ApplicationStageSettings from './ApplicationStageSettings';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
 
 interface SchoolSettingsProps {
     isTab?: boolean;
@@ -119,35 +120,30 @@ export default function SchoolSettings({ isTab }: SchoolSettingsProps) {
     };
 
     if (isLoading) {
-        return <div className="p-4">{t('loading')}</div>;
+        return <div>{t('loading')}</div>;
     }
 
     return (
         <div className="space-y-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-lg">{t('header.title')}</CardTitle>
-                    <CardDescription>{t('header.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                    <Counsellor
-                        data={counsellorAllocationData}
-                        onChange={setCounsellorAllocationData}
-                    />
+            <PageHeader title={t('header.title')} description={t('header.description')} />
+            <SectionCard bodyClassName="space-y-6">
+                <Counsellor
+                    data={counsellorAllocationData}
+                    onChange={setCounsellorAllocationData}
+                />
 
-                    <div className="flex justify-end gap-3 border-t pt-4">
-                        <MyButton
-                            buttonType="primary"
-                            onClick={handleSave}
-                            // No saved setting loaded (still loading or the fetch failed):
-                            // saving now would replace it with the defaults.
-                            disabled={updateMutation.isPending || !settingsData}
-                        >
-                            {updateMutation.isPending ? t('actions.saving') : t('actions.save')}
-                        </MyButton>
-                    </div>
-                </CardContent>
-            </Card>
+                <div className="flex justify-end gap-3 border-t pt-4">
+                    <MyButton
+                        buttonType="primary"
+                        onClick={handleSave}
+                        // No saved setting loaded (still loading or the fetch failed):
+                        // saving now would replace it with the defaults.
+                        disabled={updateMutation.isPending || !settingsData}
+                    >
+                        {updateMutation.isPending ? t('actions.saving') : t('actions.save')}
+                    </MyButton>
+                </div>
+            </SectionCard>
             <ApplicationStageSettings />
         </div>
     );

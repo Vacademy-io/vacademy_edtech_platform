@@ -39,6 +39,14 @@ import {
 } from '@/routes/commerce/-shared/catalogue-types';
 import { readCommerceError } from '@/routes/commerce/-shared/commerce-errors';
 import { ItemCostImportCard } from './ItemCostImportCard';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 const ACCEPT = '.csv,.xlsx';
 /** Rows of problems drawn on the page; the error-rows file has all of them. */
@@ -512,47 +520,41 @@ function ColumnGuide() {
                 {t('import.guide.title', { count: columns.data.length })}
             </summary>
             <div className="overflow-x-auto border-t border-border">
-                <table className="w-full text-start text-caption">
-                    <thead className="bg-muted text-muted-foreground">
-                        <tr>
+                <Table compact>
+                    <TableHeader className="bg-neutral-50">
+                        <TableRow>
                             {(
                                 ['column', 'level', 'required', 'description', 'example'] as const
                             ).map((heading) => (
-                                <th
-                                    key={heading}
-                                    scope="col"
-                                    className="whitespace-nowrap p-2 text-start font-medium"
-                                >
+                                <TableHead key={heading} scope="col" className="whitespace-nowrap">
                                     {t(`import.guide.${heading}`)}
-                                </th>
+                                </TableHead>
                             ))}
-                        </tr>
-                    </thead>
-                    <tbody>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
                         {columns.data.map((column) => (
-                            <tr key={column.column} className="border-t border-border align-top">
-                                <td className="p-2 font-mono text-foreground">{column.column}</td>
-                                <td className="whitespace-nowrap p-2 text-foreground">
+                            <TableRow key={column.column} className="[&>td]:align-top">
+                                <TableCell className="font-mono">{column.column}</TableCell>
+                                <TableCell className="whitespace-nowrap">
                                     {t(`import.guide.levels.${column.level}`, {
                                         defaultValue: column.level,
                                     })}
-                                </td>
-                                <td className="p-2 text-foreground">
+                                </TableCell>
+                                <TableCell>
                                     {column.required
                                         ? t('import.guide.requiredYes')
                                         : t('import.guide.requiredNo')}
-                                </td>
+                                </TableCell>
                                 {/* The server's own text: English until it sends codes or Hindi. */}
-                                <td className="p-2 text-foreground" lang="en">
-                                    {column.description}
-                                </td>
-                                <td className="p-2 font-mono text-muted-foreground">
+                                <TableCell lang="en">{column.description}</TableCell>
+                                <TableCell className="font-mono text-neutral-600">
                                     {column.example ?? '—'}
-                                </td>
-                            </tr>
+                                </TableCell>
+                            </TableRow>
                         ))}
-                    </tbody>
-                </table>
+                    </TableBody>
+                </Table>
             </div>
         </details>
     );
@@ -605,48 +607,44 @@ function IssueList({
                 )}
             </div>
             {shown.length > 0 && (
-                <div className="overflow-x-auto rounded-lg border border-border">
-                    <table className="w-full text-start text-caption">
-                        <thead className="bg-muted text-muted-foreground">
-                            <tr>
+                <div className="overflow-x-auto rounded-xl border border-neutral-200">
+                    <Table compact>
+                        <TableHeader className="bg-neutral-50">
+                            <TableRow>
                                 {(['row', 'handle', 'field', 'severity', 'message'] as const).map(
                                     (column) => (
-                                        <th
+                                        <TableHead
                                             key={column}
                                             scope="col"
-                                            className="whitespace-nowrap p-2 text-start font-medium"
+                                            className="whitespace-nowrap"
                                         >
                                             {t(`import.columns.${column}`)}
-                                        </th>
+                                        </TableHead>
                                     )
                                 )}
-                            </tr>
-                        </thead>
-                        <tbody>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {shown.map((issue, index) => (
-                                <tr key={index} className="border-t border-border align-top">
-                                    <td className="p-2 tabular-nums text-foreground">
-                                        {issue.row ?? '—'}
-                                    </td>
-                                    <td className="p-2 font-mono text-foreground">
+                                <TableRow key={index} className="[&>td]:align-top">
+                                    <TableCell>{issue.row ?? '—'}</TableCell>
+                                    <TableCell className="font-mono">
                                         {issue.handle ?? '—'}
-                                    </td>
-                                    <td className="p-2 font-mono text-foreground">
+                                    </TableCell>
+                                    <TableCell className="font-mono">
                                         {issue.column ?? '—'}
-                                    </td>
-                                    <td className="p-2">
+                                    </TableCell>
+                                    <TableCell>
                                         <CommerceStatusChip
                                             kind="importSeverity"
                                             value={issue.severity}
                                         />
-                                    </td>
-                                    <td className="p-2 text-foreground" lang="en">
-                                        {issue.message}
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                    <TableCell lang="en">{issue.message}</TableCell>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
                 </div>
             )}
             {(truncated || issues.length > shown.length) && (

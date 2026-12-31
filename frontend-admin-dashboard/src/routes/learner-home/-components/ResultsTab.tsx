@@ -20,6 +20,7 @@ import { acksCsv, formatCtr, resultsRange } from '../-utils/results';
 import { formatInZone } from '../-utils/schedule';
 import { useInstituteZone } from '../-hooks/usePickerOptions';
 import { BLOCK_TYPE_ICON, blockName } from './block-display';
+import { Segmented } from '@/components/design-system/segmented';
 
 const RANGES = [7, 30, 90] as const;
 const ACKS_PAGE = 50;
@@ -69,31 +70,21 @@ export function ResultsTab({ instituteId, blocks }: { instituteId: string; block
     const rows = analytics.data?.blocks ?? [];
     return (
         <div className="space-y-4">
-            <div className="flex flex-wrap gap-2" role="group">
-                {RANGES.map((d) => (
-                    <MyButton
-                        key={d}
-                        type="button"
-                        buttonType={d === days ? 'primary' : 'secondary'}
-                        scale="small"
-                        aria-pressed={d === days}
-                        onClick={() => setDays(d)}
-                    >
-                        {t(`results.range.${d}`)}
-                    </MyButton>
-                ))}
-            </div>
+            <Segmented
+                size="small"
+                value={days}
+                onChange={setDays}
+                options={RANGES.map((d) => ({ value: d, label: t(`results.range.${d}`) }))}
+            />
             {analytics.isLoading && <Skeleton className="h-48 w-full" />}
             {analytics.isError && (
                 <p className="text-body text-danger-600">{t('results.failed')}</p>
             )}
             {analytics.isSuccess && rows.length === 0 && (
-                <p className="rounded-md border border-dashed border-neutral-300 p-6 text-center text-body text-neutral-500">
-                    {t('results.empty')}
-                </p>
+                <p className="p-6 text-center text-body text-neutral-500">{t('results.empty')}</p>
             )}
             {rows.length > 0 && (
-                <div className="overflow-x-auto rounded-md border border-neutral-200">
+                <div className="overflow-x-auto rounded-xl border border-neutral-200">
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -326,7 +317,7 @@ function AcksDialog({
                     disable={total === 0}
                     onAsyncClick={download}
                 >
-                    <DownloadSimple className="me-1 size-4" aria-hidden />
+                    <DownloadSimple className="size-4" aria-hidden />
                     {t('acks.export')}
                 </MyButton>
             }
@@ -353,7 +344,7 @@ function AcksDialog({
                                 {list.data.rows.map((r) => (
                                     <TableRow key={r.user_id}>
                                         <TableCell>{r.full_name || '–'}</TableCell>
-                                        <TableCell className={cn(!r.email && 'text-neutral-400')}>
+                                        <TableCell className={cn(!r.email && 'text-neutral-500')}>
                                             {r.email || '–'}
                                         </TableCell>
                                         <TableCell>

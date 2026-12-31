@@ -36,24 +36,24 @@ export const AssessmentBasicInfoTab = () => {
         <>
             <div className="mt-4 flex flex-col gap-8">
                 <div className="flex flex-col gap-6">
-                    <h1 className="text-sm font-semibold">
+                    <h2 className="text-sm font-semibold">
                         {t('fields.homeworkName.label')}{' '}
-                        <span className="font-thin">{assessmentDetails[0]?.saved_data?.name}</span>
-                    </h1>
-                    <h1 className="text-sm font-semibold">
+                        <span>{assessmentDetails[0]?.saved_data?.name}</span>
+                    </h2>
+                    <h2 className="text-sm font-semibold">
                         {t('fields.subject.label')}{' '}
-                        <span className="font-thin">
+                        <span>
                             {resolveSubjectName(
                                 instituteDetails?.subjects,
                                 subjectNamesById,
                                 savedSubjectId
                             )}
                         </span>
-                    </h1>
+                    </h2>
                     <div className="flex flex-col gap-1 text-sm">
-                        <h1 className="font-semibold">
+                        <h2 className="font-semibold">
                             {t('fields.assessmentInstructions.sectionTitle')}
-                        </h1>
+                        </h2>
                         <div
                             dangerouslySetInnerHTML={{
                                 __html:
@@ -63,75 +63,75 @@ export const AssessmentBasicInfoTab = () => {
                     </div>
                 </div>
                 <div className="flex flex-col gap-1 font-semibold">
-                    <h1>{t('fields.liveDateRange.sectionTitle')}</h1>
+                    <p>{t('fields.liveDateRange.sectionTitle')}</p>
                     <div className="flex items-center gap-8">
-                        <h1 className="text-sm">
+                        <p className="text-sm">
                             {t('fields.liveDateRange.startDateLabel')}{' '}
-                            <span className="font-thin">
+                            <span>
                                 {' '}
                                 {convertToLocalDateTime(
                                     assessmentDetails[0]?.saved_data?.boundation_start_date ?? ''
                                 )}
                             </span>{' '}
-                        </h1>
-                        <h1 className="text-sm">
+                        </p>
+                        <p className="text-sm">
                             {t('fields.liveDateRange.endDateLabel')}{' '}
-                            <span className="font-thin">
+                            <span>
                                 {' '}
                                 {convertToLocalDateTime(
                                     assessmentDetails[0]?.saved_data?.boundation_end_date ?? ''
                                 )}
                             </span>{' '}
-                        </h1>
+                        </p>
                     </div>
                 </div>
                 <Separator className="my-6" />
                 <div className="flex w-1/2 flex-col gap-4">
-                    <h1 className="font-semibold">{t('fields.attemptSettings.sectionTitle')}</h1>
+                    <h2 className="font-semibold">{t('fields.attemptSettings.sectionTitle')}</h2>
                     {examType === 'EXAM' && (
                         <div className="flex items-center gap-6 text-sm">
-                            <h1 className="whitespace-nowrap font-semibold">
+                            <h2 className="whitespace-nowrap font-semibold">
                                 {t('fields.attemptSettings.reattemptCountLabel')}
-                            </h1>
-                            <h1 className="whitespace-nowrap font-thin">
+                            </h2>
+                            <p className="whitespace-nowrap">
                                 {assessmentDetails[0]?.saved_data?.reattempt_count}
-                            </h1>
+                            </p>
                         </div>
                     )}
                     <div className="flex items-center gap-6 text-sm">
-                        <h1 className="whitespace-nowrap font-semibold">
+                        <h2 className="whitespace-nowrap font-semibold">
                             {t('fields.attemptSettings.durationSettingsLabel')}
-                        </h1>
-                        <h1 className="whitespace-nowrap font-thin">
+                        </h2>
+                        <p className="whitespace-nowrap">
                             {t('fields.attemptSettings.entireDurationLabel')}
-                        </h1>
-                        <h1 className="whitespace-nowrap font-thin">
+                        </p>
+                        <p className="whitespace-nowrap">
                             {t('fields.attemptSettings.minuteValue', {
                                 count: assessmentDetails[1]?.saved_data?.duration,
                             })}
-                        </h1>
+                        </p>
                     </div>
                     {(assessmentDetails[0]?.saved_data?.assessment_preview ?? 0) > 0 && (
                         <div className="flex items-center justify-between text-sm">
                             <div className="flex items-center gap-6">
-                                <h1 className="font-semibold">
+                                <h2 className="font-semibold">
                                     {t('fields.attemptSettings.previewLabel')}
-                                </h1>
-                                <h1 className="font-thin">
+                                </h2>
+                                <p>
                                     {t('fields.attemptSettings.minuteValue', {
                                         count: assessmentDetails[0]?.saved_data
                                             ?.assessment_preview,
                                     })}
-                                </h1>
+                                </p>
                             </div>
                             <CheckCircle size={22} weight="fill" className="text-success-600" />
                         </div>
                     )}
                     {assessmentDetails[0]?.saved_data?.can_switch_section && (
                         <div className="flex items-center justify-between text-sm">
-                            <h1 className="font-semibold">
+                            <h2 className="font-semibold">
                                 {t('fields.attemptSettings.switchSectionsLabel')}
-                            </h1>
+                            </h2>
                             <CheckCircle size={22} weight="fill" className="text-success-600" />
                         </div>
                     )}

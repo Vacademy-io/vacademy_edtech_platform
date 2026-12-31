@@ -1,0 +1,39 @@
+{
+    "title": "Gestionar páginas",
+    "description": "Tus sitios web y portales de alumnos. Cada uno tiene sus páginas y su dirección.",
+    "newSite": "Nuevo sitio",
+    "blog": "Blog",
+    "blogHint": "Escribe y publica entradas para tus sitios",
+    "reviews": "Reseñas",
+    "reviewsHint": "Aprueba las reseñas que envían los visitantes",
+    "reviewsWaiting": "{{number}} pendientes de aprobación",
+    "folders": "Carpetas",
+    "foldersHint": "Organiza las páginas de producto en carpetas que los alumnos pueden explorar",
+    "live": "Publicado",
+    "draft": "Borrador",
+    "edited": "Editado el {{date}}",
+    "neverEdited": "Aún sin editar",
+    "pages_one": "{{count}} página",
+    "pages_many": "{{count}} páginas",
+    "pages_other": "{{count}} páginas",
+    "edit": "Editar",
+    "view": "Ver sitio",
+    "more": "Más acciones",
+    "delete": "Eliminar sitio",
+    "empty": {
+        "title": "Todavía no hay sitios",
+        "description": "Crea tu primer sitio, añade páginas y publícalo.",
+        "action": "Crear tu primer sitio"
+    },
+    "noInstitute": "No hay ningún instituto seleccionado",
+    "confirmDelete": {
+        "title": "¿Eliminar «{{name}}»?",
+        "description": "El sitio y todas sus páginas desaparecerán para siempre. No se puede deshacer.",
+        "cancel": "Cancelar",
+        "confirm": "Eliminar"
+    },
+    "toast": {
+        "deleted": "Sitio eliminado",
+        "deleteFailed": "No se pudo eliminar el sitio"
+    }
+}

@@ -6,7 +6,7 @@
         },
         "conversionRate": {
             "label": "Коэффициент конверсии",
-            "sub": "{{converted}} из {{total}} конвертировано"
+            "sub": "Зачислений: {{converted}} · новых лидов: {{total}}"
         },
         "avgResponseTime": {
             "label": "Среднее время ответа",
@@ -30,10 +30,11 @@
     },
     "trend": {
         "title": "Динамика по дням",
-        "submittedLegend": "Отправлено",
-        "convertedLegend": "Конвертировано (из этих лидов)",
+        "submittedLegend": "Новые лиды",
+        "convertedLegend": "Зачисления",
         "noData": "Нет данных",
-        "ariaLabel": "Отправленные и конвертированные лиды по дням"
+        "ariaLabel": "Новые лиды и зачисления по дням",
+        "empty": "В эти даты нет новых лидов и зачислений."
     },
     "breakdown": {
         "bySource": "По источнику",

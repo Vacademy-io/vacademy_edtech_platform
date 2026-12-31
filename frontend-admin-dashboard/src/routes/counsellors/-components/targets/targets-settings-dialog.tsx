@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
-import { Target, Users } from '@phosphor-icons/react';
+import { Users } from '@phosphor-icons/react';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
     Select,
@@ -180,9 +180,7 @@ export function TargetsSettingsDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="flex max-h-screen w-full flex-col gap-0 p-0 sm:max-w-2xl">
                 <DialogHeader className="border-b border-neutral-200 px-5 py-4">
-                    <DialogTitle className="flex items-center gap-2 text-h4">
-                        <Target size={18} className="text-primary-500" /> {t('title')}
-                    </DialogTitle>
+                    <DialogTitle>{t('title')}</DialogTitle>
                 </DialogHeader>
 
                 {/* Metric + period controls */}
@@ -272,15 +270,15 @@ export function TargetsSettingsDialog({
                 {/* Per-counsellor overrides */}
                 <div className="min-h-0 flex-1 overflow-auto px-5 py-3">
                     {customIncomplete ? (
-                        <div className="py-8 text-center text-subtitle text-neutral-400">
+                        <div className="py-8 text-center text-subtitle text-neutral-500">
                             {t('list.customIncomplete')}
                         </div>
                     ) : prefillQuery.isLoading ? (
-                        <div className="py-8 text-center text-subtitle text-neutral-400">
+                        <div className="py-8 text-center text-subtitle text-neutral-500">
                             {t('list.loading')}
                         </div>
                     ) : counsellors.length === 0 ? (
-                        <div className="py-8 text-center text-subtitle text-neutral-400">
+                        <div className="py-8 text-center text-subtitle text-neutral-500">
                             {t('list.empty')}
                         </div>
                     ) : (

@@ -104,7 +104,7 @@ const ProductPageOfferPreview: React.FC<P> = ({ props }) => {
 
     if (!code) {
         return shell(
-            <div className="rounded-catalogue-lg border border-dashed border-catalogue-border p-8 text-center text-sm text-catalogue-text-muted">
+            <div className="border-catalogue-border p-8 text-center text-sm text-catalogue-text-muted">
                 {t('productPageOffer.pickPage')}
             </div>
         );
@@ -114,7 +114,7 @@ const ProductPageOfferPreview: React.FC<P> = ({ props }) => {
     }
     if (mappings.length === 0) {
         return shell(
-            <div className="rounded-catalogue-lg border border-dashed border-catalogue-border p-8 text-center text-sm text-catalogue-text-muted">
+            <div className="border-catalogue-border p-8 text-center text-sm text-catalogue-text-muted">
                 {t('productPageOffer.noCourses')}
             </div>
         );
@@ -195,7 +195,7 @@ const ProductPageOfferPreview: React.FC<P> = ({ props }) => {
         {props.enableCart && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-catalogue-lg border border-catalogue-border bg-catalogue-bg-elevated px-4 py-3">
                 <div className="flex items-center gap-2 text-sm font-semibold text-catalogue-text-primary">
-                    <ShoppingCartSimple className="size-4 text-primary-500" weight="bold" />
+                    <ShoppingCartSimple className="size-4 text-primary-500" />
                     {t('productPageOffer.basketPreviewCount', { count: 2 })}
                 </div>
                 <span className="catalogue-btn catalogue-btn-primary catalogue-btn-sm justify-center">
@@ -298,7 +298,7 @@ const DetailBlocksPreview: React.FC<P> = ({ props }) => {
         return (
             <section className="catalogue-section">
                 <div className="catalogue-shell">
-                    <div className="rounded-catalogue-lg border border-dashed border-catalogue-border p-8 text-center text-sm text-catalogue-text-muted">
+                    <div className="border-catalogue-border p-8 text-center text-sm text-catalogue-text-muted">
                         {t('detailBlocks.empty')}
                     </div>
                 </div>
@@ -790,7 +790,7 @@ const TestimonialPreview: React.FC<P> = ({ props }) => {
                         </div>
                     ))
                 ) : (
-                    <div className="col-span-2 rounded-xl border-2 border-dashed border-catalogue-border py-10 text-center text-sm text-catalogue-text-muted">
+                    <div className="col-span-2 border-catalogue-border py-10 text-center text-sm text-catalogue-text-muted">
                         {t('testimonial.empty')}
                     </div>
                 )}
@@ -878,7 +878,7 @@ const MediaShowcasePreview: React.FC<P> = ({ props }) => {
                     ))}
                 </div>
             ) : (
-                <div className="mx-auto max-w-4xl rounded-xl border-2 border-dashed border-catalogue-border py-10 text-center text-sm text-catalogue-text-muted">
+                <div className="mx-auto max-w-4xl border-catalogue-border py-10 text-center text-sm text-catalogue-text-muted">
                     {t('mediaShowcase.empty')}
                 </div>
             )}
@@ -1091,7 +1091,7 @@ const PromoPopupPreview: React.FC<P> = ({ props }) => {
                 {props.template !== 'bar' && (props.couponCode || props.button?.text) && (
                     <div className="flex flex-col gap-2 p-3">
                         {props.couponCode && (
-                            <p className="rounded border border-dashed border-neutral-300 py-1 text-center font-mono text-xs font-bold tracking-widest text-neutral-700">
+                            <p className="py-1 text-center font-mono text-xs font-bold tracking-widest text-neutral-700">
                                 {props.couponCode}
                             </p>
                         )}
@@ -1328,7 +1328,7 @@ export const describeCatalogFeatures = (props: unknown, t: TFunction): string =>
 const DataPlaceholder: React.FC<{ label: string; description?: string }> = ({ label, description }) => {
     const { t } = useTranslation('managePagesComponentPreviews');
     return (
-        <div className="flex items-center justify-center border border-dashed border-catalogue-border bg-catalogue-bg-subtle px-6 py-10">
+        <div className="flex items-center justify-center border-catalogue-border bg-catalogue-bg-subtle px-6 py-10">
             <div className="text-center">
                 <div className="mb-1 text-sm font-semibold text-catalogue-text-secondary">{label}</div>
                 <div className="text-xs text-catalogue-text-muted">
@@ -1674,7 +1674,7 @@ const ComponentPreviewSwitch: React.FC<{ component: { type: string; props: any }
                                                     ) : <span />}
                                                     {IconComp && (
                                                         <span className={`inline-flex items-center justify-center rounded-lg p-2 ${solid ? 'bg-catalogue-bg-elevated/15 text-white' : 'bg-primary-100 text-primary-500'}`}>
-                                                            <IconComp size={22} weight="duotone" aria-hidden="true" />
+                                                            <IconComp size={22} aria-hidden="true" />
                                                         </span>
                                                     )}
                                                 </div>
@@ -1775,7 +1775,7 @@ const ComponentPreviewSwitch: React.FC<{ component: { type: string; props: any }
                                     <div className={`mb-3 flex ${fgLeft ? '' : 'justify-center'}`}>
                                         {IconComp ? (
                                             <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-50 to-primary-100 p-3 text-primary-500 ring-1 ring-primary-100 transition-transform duration-300 group-hover:scale-105">
-                                                <IconComp size={props.iconSize === 'small' ? 18 : props.iconSize === 'medium' ? 24 : 28} weight="duotone" aria-hidden="true" />
+                                                <IconComp size={props.iconSize === 'small' ? 18 : props.iconSize === 'medium' ? 24 : 28} aria-hidden="true" />
                                             </span>
                                         ) : f.icon ? (
                                             <span className={props.iconSize === 'large' ? 'text-3xl' : 'text-2xl'}>{f.icon}</span>
@@ -1899,7 +1899,7 @@ const ComponentPreviewSwitch: React.FC<{ component: { type: string; props: any }
             // Guard against deeply nested columnLayouts causing infinite recursion
             const maxDepth = 2;
             return (
-                <div className="w-full p-3 bg-teal-50 border border-dashed border-teal-300 rounded">
+                <div className="w-full p-3 bg-teal-50 border border-dashed border-teal-300 rounded-lg">
                     <div className="mb-1.5 text-2xs font-semibold uppercase tracking-wide text-teal-600">
                         {t('dispatcher.columnLayoutLabel', { cols, gap: gapLabel })}
                     </div>

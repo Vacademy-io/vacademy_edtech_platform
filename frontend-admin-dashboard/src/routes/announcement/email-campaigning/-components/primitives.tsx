@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Check, WarningCircle } from '@phosphor-icons/react';
+import { Check } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
 import { FieldError, FieldHint } from '../../create/-components/primitives';
@@ -18,21 +18,15 @@ export function StepBadge({ step, invalid, done }: StepBadgeProps) {
         <span
             aria-hidden
             className={cn(
-                'mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full text-subtitle font-semibold transition-colors',
+                'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border text-2xs font-semibold tabular-nums',
                 invalid
-                    ? 'bg-danger-50 text-danger-600'
+                    ? 'border-danger-300 bg-danger-50 text-danger-700'
                     : done
-                      ? 'bg-success-50 text-success-600'
-                      : 'bg-primary-50 text-primary-500'
+                      ? 'border-primary-300 bg-primary-50 text-primary-700'
+                      : 'border-neutral-300 text-neutral-600'
             )}
         >
-            {invalid ? (
-                <WarningCircle className="size-5" weight="fill" />
-            ) : done ? (
-                <Check className="size-5" weight="bold" />
-            ) : (
-                step
-            )}
+            {invalid ? '!' : done ? <Check size={12} weight="bold" /> : step}
         </span>
     );
 }
@@ -65,7 +59,7 @@ export function Field({
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <Label htmlFor={htmlFor} className="text-caption font-semibold">
                     {label}
-                    {required && <span className="text-danger-600"> *</span>}
+                    {required && <span className="ms-0.5 text-danger-600">*</span>}
                 </Label>
                 {trailing}
             </div>

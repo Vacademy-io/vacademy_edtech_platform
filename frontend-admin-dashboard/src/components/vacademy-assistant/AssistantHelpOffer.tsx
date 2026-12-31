@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PaperPlaneRight, Sparkle, X } from '@phosphor-icons/react';
+import { PaperPlaneRight, X } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { useAssistDock } from '@/components/assist-dock/store';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
@@ -16,7 +17,7 @@ export const HELP_OFFER_VISIBLE_MS = 30 * 1000;
  */
 export function AssistantHelpOffer() {
     const { t } = useTranslation('dashboardIndex');
-    const reason = useAssistDock((s) => s.helpOffer);
+    const offered = useAssistDock((s) => s.helpOffer);
     const clearHelpOffer = useAssistDock((s) => s.clearHelpOffer);
     const askAssistant = useAssistDock((s) => s.askAssistant);
     const setPanel = useAssistDock((s) => s.setPanel);
@@ -35,19 +36,19 @@ export function AssistantHelpOffer() {
 
     // Goes away by itself unless the user has started using it.
     useEffect(() => {
-        if (!reason || engaged) return undefined;
+        if (!offered || engaged) return undefined;
         const timer = window.setTimeout(clearHelpOffer, HELP_OFFER_VISIBLE_MS);
         return () => window.clearTimeout(timer);
-    }, [reason, engaged, clearHelpOffer]);
+    }, [offered, engaged, clearHelpOffer]);
 
     useEffect(() => {
-        if (!reason) {
+        if (!offered) {
             setQuestion('');
             setEngaged(false);
         }
-    }, [reason]);
+    }, [offered]);
 
-    if (!reason) return null;
+    if (!offered) return null;
 
     const send = () => {
         const text = question.trim();
@@ -64,9 +65,7 @@ export function AssistantHelpOffer() {
             onFocusCapture={() => setEngaged(true)}
         >
             <div className="flex items-start gap-3">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-500">
-                    <Sparkle size={16} weight="fill" aria-hidden="true" />
-                </span>
+                <AiMark className="mt-0.5 size-5 shrink-0 text-neutral-500" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                     <p id={`${inputId}-title`} className="text-subtitle font-semibold text-neutral-800">
                         {firstName
@@ -74,11 +73,7 @@ export function AssistantHelpOffer() {
                             : t('assistant.helpOffer.titleNoName')}
                     </p>
                     <p className="mt-0.5 text-caption text-neutral-500">
-                        {t(
-                            reason === 'stuck'
-                                ? 'assistant.helpOffer.stuck'
-                                : 'assistant.helpOffer.dashboard'
-                        )}
+                        {t('assistant.helpOffer.stuck')}
                     </p>
                 </div>
                 <button
@@ -113,7 +108,7 @@ export function AssistantHelpOffer() {
                 <button
                     type="submit"
                     aria-label={t('assistant.helpOffer.send')}
-                    className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-500 text-white transition-colors hover:bg-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300 focus-visible:ring-offset-1 motion-reduce:transition-none"
+                    className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-500 text-primary-foreground transition-colors hover:bg-primary-solid-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300 focus-visible:ring-offset-1 motion-reduce:transition-none"
                 >
                     <PaperPlaneRight size={16} weight="fill" aria-hidden="true" />
                 </button>

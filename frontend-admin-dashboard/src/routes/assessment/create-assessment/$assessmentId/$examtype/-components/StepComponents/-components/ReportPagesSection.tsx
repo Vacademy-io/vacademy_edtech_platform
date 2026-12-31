@@ -325,7 +325,7 @@ export const ReportPagesSection = ({
                         disable={uploading}
                         onClick={() => fileInputs.current[`${side}-PDF`]?.click()}
                     >
-                        <UploadSimple className="mr-1" />
+                        <UploadSimple />
                         {t('reportOptions.pages.uploadPdf')}
                     </MyButton>
                     <MyButton
@@ -335,7 +335,7 @@ export const ReportPagesSection = ({
                         disable={uploading}
                         onClick={() => fileInputs.current[`${side}-IMAGE`]?.click()}
                     >
-                        <ImageSquare className="mr-1" />
+                        <ImageSquare />
                         {t('reportOptions.pages.uploadImage')}
                     </MyButton>
                     <MyButton
@@ -344,7 +344,7 @@ export const ReportPagesSection = ({
                         scale="small"
                         onClick={() => setEditing({ side, index: -1 })}
                     >
-                        <PencilSimple className="mr-1" />
+                        <PencilSimple />
                         {t('reportOptions.pages.writePage')}
                     </MyButton>
                 </div>
@@ -438,7 +438,7 @@ export const ReportPagesSection = ({
 
                             {pageList('before')}
 
-                            <div className="rounded-md border border-dashed border-primary-300 bg-primary-50 px-3 py-3">
+                            <div className="rounded-lg border border-dashed border-neutral-300 bg-primary-50 px-3 py-3">
                                 <span className="text-body font-semibold text-primary-500">
                                     {t('reportOptions.pages.reportBlock')}
                                 </span>
@@ -558,7 +558,7 @@ export const ReportPagesSection = ({
                                         scale="small"
                                         onClick={() => fileInputs.current.asset?.click()}
                                     >
-                                        <ImageSquare className="mr-1" />
+                                        <ImageSquare />
                                         {t('reportOptions.pages.addImage')}
                                     </MyButton>
                                 </div>
@@ -575,7 +575,7 @@ export const ReportPagesSection = ({
                             onAsyncClick={preview}
                             loadingText={t('reportOptions.pages.previewing')}
                         >
-                            <Eye className="mr-1" />
+                            <Eye />
                             {t('reportOptions.pages.preview')}
                         </MyButton>
                         <span className="text-caption text-neutral-500">

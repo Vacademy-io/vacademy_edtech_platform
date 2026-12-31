@@ -48,7 +48,7 @@ function ProblemRow({ problem }: { problem: ProblemRowView }) {
                 </p>
             )}
             <p className="flex items-start gap-2 text-neutral-800">
-                <Lightbulb size={16} weight="fill" className="mt-0.5 shrink-0 text-warning-600" />
+                <Lightbulb size={16} className="mt-0.5 shrink-0 text-warning-600" />
                 <span className="break-words text-body">{problem.advice}</span>
             </p>
             {problem.link && problem.linkLabel && (

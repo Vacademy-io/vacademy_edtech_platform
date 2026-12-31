@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { IdentificationBadge, Trash, Plus } from '@phosphor-icons/react';
+import { Trash, Plus } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -23,6 +23,7 @@ import {
     type TelephonyCounsellorEndpoint,
     type TelephonyEndpointUser,
 } from '../-services/telephony-admin';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /**
  * Per-user extension/DID mapping for providers without a number pool (Airtel).
@@ -167,15 +168,7 @@ export function TelephonyCounsellorMapCard() {
     const endpoints = endpointsQuery.data ?? [];
 
     return (
-        <div className="rounded-lg border border-neutral-200 bg-white p-5">
-            <div className="mb-4 flex items-center gap-2">
-                <IdentificationBadge className="size-5 text-primary-600" />
-                <div>
-                    <h2 className="text-base font-semibold text-neutral-900">{copy.title}</h2>
-                    <p className="text-sm text-neutral-500">{copy.intro}</p>
-                </div>
-            </div>
-
+        <SectionCard title={copy.title} description={copy.intro}>
             {/* Existing mappings */}
             {endpoints.length > 0 ? (
                 <div className="mb-4 divide-y divide-neutral-100 rounded-md border border-neutral-200">
@@ -216,7 +209,7 @@ export function TelephonyCounsellorMapCard() {
                 <div className="space-y-1.5">
                     <Label>Counsellor or admin</Label>
                     <Select value={counsellorUserId} onValueChange={onPickCounsellor}>
-                        <SelectTrigger className="h-10">
+                        <SelectTrigger aria-label="Counsellor or admin" className="h-10">
                             <SelectValue
                                 placeholder={usersLoading ? 'Loading…' : 'Select a person'}
                             />
@@ -272,11 +265,11 @@ export function TelephonyCounsellorMapCard() {
 
             <div className="mt-4 flex justify-end">
                 <Button onClick={onSave} disabled={saveMutation.isPending}>
-                    <Plus className="mr-1 size-4" />
+                    <Plus className="size-4" />
                     {saveMutation.isPending ? 'Saving…' : 'Save mapping'}
                 </Button>
             </div>
-        </div>
+        </SectionCard>
     );
 }
 
@@ -296,7 +289,7 @@ function RoleBadges({ roles }: { roles?: string[] | null }) {
             {shown.map((label) => (
                 <span
                     key={label}
-                    className="rounded-full bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium text-neutral-600"
+                    className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                 >
                     {label}
                 </span>

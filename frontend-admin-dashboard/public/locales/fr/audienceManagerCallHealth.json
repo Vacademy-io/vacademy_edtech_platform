@@ -164,7 +164,7 @@
         "email": "E-mail",
         "whatsapp": "WhatsApp",
         "queuedHint": "Les envois en attente partent en quelques minutes. Un échec ici reflète la raison du fournisseur, telle quelle.",
-        "checking": "VÉRIFICATION…",
+        "checking": "Vérification…",
         "loadingDiagnostics": "Chargement des diagnostics…",
         "leadFallback": "Prospect",
         "callIdLine": "{{lead}} · appel {{id}}",

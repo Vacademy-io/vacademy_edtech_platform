@@ -141,7 +141,8 @@ export const WhatsAppHeaderMediaField = ({
     return (
         <div className="mb-4 space-y-2 rounded-md border bg-muted/30 p-4">
             <Label>
-                {t('label', { kind: kindLabel })} <span className="text-danger-600">*</span>
+                {t('label', { kind: kindLabel })}
+                <span className="ms-0.5 text-danger-600">*</span>
             </Label>
             <div className="flex items-center gap-2">
                 <Input
@@ -168,9 +169,9 @@ export const WhatsAppHeaderMediaField = ({
                     disabled={disabled || uploading}
                 >
                     {uploading ? (
-                        <CircleNotch className="me-1 size-4 animate-spin" />
+                        <CircleNotch className="size-4 animate-spin" />
                     ) : (
-                        <UploadSimple className="me-1 size-4" />
+                        <UploadSimple className="size-4" />
                     )}
                     {uploading ? t('uploading') : t('upload')}
                 </Button>

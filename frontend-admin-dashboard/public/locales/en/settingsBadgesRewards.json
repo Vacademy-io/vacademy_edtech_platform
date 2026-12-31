@@ -4,7 +4,7 @@
         "title": "Badges & Rewards",
         "description": "Define the achievement badges learners can unlock on the gamified dashboard. Pick what each badge is named, how it looks, and the condition that unlocks it.",
         "resetDefaults": "Reset to defaults",
-        "saveChanges": "Save Changes",
+        "saveChanges": "Save changes",
         "saving": "Saving..."
     },
     "enableCard": {

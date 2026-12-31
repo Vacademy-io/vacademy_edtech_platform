@@ -29,7 +29,7 @@
         "subjectBodyRequired": "Тақырыбы мен мәтіні міндетті.",
         "noValidRecipients": "Хат жіберуге жарамды алушылар жоқ.",
         "processingEmails": "Хаттар өңделуде...",
-        "noPayloadPrepared": "Бірде-бір оқушы үшін деректерді дайындау мүмкін болмады.",
+        "noPayloadPrepared": "Хатты бірде-бір оқушыға дайындау мүмкін болмады.",
         "sendSuccess_one": "{{count}} хат сәтті жіберілді.",
         "sendSuccess_other": "{{count}} хат сәтті жіберілді.",
         "sendPartial": "{{sent}} жіберілді, {{failed}} хат жіберілмеді.",

@@ -214,7 +214,7 @@ export const EditMarksDialog = ({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="flex max-h-dialog-tall w-dialog-md flex-col gap-0 overflow-y-auto p-0">
                 <DialogTitle asChild>
-                    <h2 className="rounded-t-lg bg-primary-50 p-4 text-subtitle font-semibold text-primary-500">
+                    <h2 className="rounded-t-lg border-b p-4 text-title text-neutral-900">
                         {notAnswered
                             ? t('edit.notAnsweredTitle', { number: row.question_number, name: learner })
                             : t('edit.title', { number: row.question_number, name: learner })}

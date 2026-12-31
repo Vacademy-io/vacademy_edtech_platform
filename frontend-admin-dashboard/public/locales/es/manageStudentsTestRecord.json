@@ -15,7 +15,7 @@
         }
     },
     "hero": {
-        "eyebrow": "RENDIMIENTO EN PRUEBAS",
+        "eyebrow": "Rendimiento en pruebas",
         "avgScore": "{{score}} de puntuación media",
         "noAttempts": "Aún no hay intentos",
         "testsRecorded_one": "{{count}} prueba registrada",

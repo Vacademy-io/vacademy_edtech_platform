@@ -64,7 +64,7 @@ const Row = ({
             <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                     <p className="text-sm font-medium text-neutral-800">
-                        <span className="mr-1.5 text-neutral-400">{index + 1}.</span>
+                        <span className="me-1.5 text-neutral-500">{index + 1}.</span>
                         {item.title}
                     </p>
                     <p className="text-xs text-neutral-500">

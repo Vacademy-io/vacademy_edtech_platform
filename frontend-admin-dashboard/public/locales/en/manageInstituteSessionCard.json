@@ -1,6 +1,6 @@
 {
     "toast": {
-        "sessionEditedSuccess": "{{term}} edited successfully",
+        "sessionEditedSuccess": "{{term}} edited",
         "sessionEditFailed": "Failed to edit {{term}}"
     },
     "button": {

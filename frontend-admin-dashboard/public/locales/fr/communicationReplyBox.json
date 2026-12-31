@@ -5,10 +5,10 @@
         "uploadFailed": "Échec de l'envoi. Veuillez réessayer.",
         "noPublicLink": "Impossible d'obtenir un lien public pour le fichier envoyé.",
         "downgradedToDocument": "WhatsApp ne peut pas afficher {{fileType}} comme {{asLabel}}, il sera donc envoyé comme document.",
-        "voiceNotesUnavailable": "Les notes vocales nécessitent le service de notification mis à jour. La fonctionnalité est prête mais pas encore déployée.",
+        "voiceNotesUnavailable": "Les notes vocales ne peuvent pas encore être envoyées d’ici.",
         "unsupportedRecordingFormat": "Ce navigateur ne peut enregistrer qu'en WebM, que WhatsApp refuse. Essayez Chrome 126+, Safari ou Firefox.",
         "micAccessDenied": "Impossible d'accéder au microphone. Vérifiez l'autorisation du navigateur.",
-        "attachmentsUnavailable": "Les pièces jointes nécessitent le service de notification mis à jour. La fonctionnalité est prête mais pas encore déployée.",
+        "attachmentsUnavailable": "Les fichiers ne peuvent pas encore être envoyés d’ici.",
         "messageNotSent": "Message non envoyé",
         "notDeliveredNote": "Il est marqué comme non livré dans la conversation.",
         "templateSent": "Modèle « {{name}} » envoyé",
@@ -55,7 +55,7 @@
     "captionPlaceholder": "Ajouter une légende...",
     "messagePlaceholder": "Écrire un message...",
     "attachTooltip": "Joindre une photo, une vidéo ou un document",
-    "attachmentsUnavailableTooltip": "Les pièces jointes nécessitent le service de notification mis à jour — pas encore déployé",
+    "attachmentsUnavailableTooltip": "Les fichiers ne peuvent pas encore être envoyés d’ici.",
     "stopRecordingTooltip": "Arrêter et joindre l'enregistrement",
     "recordVoiceNoteTooltip": "Enregistrer une note vocale",
     "templateDialog": {
@@ -77,5 +77,6 @@
         "cancel": "Annuler",
         "send": "Envoyer le modèle",
         "sending": "Envoi…"
-    }
+    },
+    "sendMessage": "Envoyer le message"
 }

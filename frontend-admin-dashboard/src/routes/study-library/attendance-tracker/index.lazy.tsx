@@ -4,7 +4,7 @@ import { LayoutContainer } from '@/components/common/layout-container/layout-con
 import { Helmet } from 'react-helmet';
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { MyButton } from '@/components/design-system/button';
-import { Eye, ArrowSquareOut, X, DownloadSimple, Warning, Check } from '@phosphor-icons/react';
+import { Eye, ArrowSquareOut, DownloadSimple, Check } from '@phosphor-icons/react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { SidebarProvider } from '@/components/ui/sidebar';
@@ -30,7 +30,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 type ExportScope = 'both' | 'present' | 'absent';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar as CalendarIcon } from 'lucide-react'; // design-lint-ignore: existing icon, swapping would change the look
+ // design-lint-ignore: existing icon, swapping would change the look
 
 import { CaretUpDown, CaretDownIcon } from '@phosphor-icons/react';
 import { MyDropdown } from '@/components/common/students/enroll-manually/dropdownForPackageItems';
@@ -42,8 +42,7 @@ import {
     batchWithStudentDetails,
 } from '@/routes/manage-institute/batches/-types/manage-batches-types';
 import { DateRange } from 'react-day-picker';
-import { Search } from 'lucide-react'; // design-lint-ignore: existing icon, swapping would change the look
-import { Input } from '@/components/ui/input';
+ // design-lint-ignore: existing icon, swapping would change the look
 import Papa from 'papaparse';
 import { toast } from 'sonner';
 import { LIVE_SESSION_ALL_ATTENDANCE } from '@/constants/urls';
@@ -53,6 +52,12 @@ import type { AttendanceResponseType, ContentType } from './-services/attendance
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useLoginsWithheld } from '@/services/learner-login-rights';
+import { PageHeader } from '@/components/design-system/page-header';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
+import { Segmented } from '@/components/design-system/segmented';
+import { FilterTrigger } from '@/components/design-system/filter-trigger';
+import { actionName } from '@/lib/action-names';
 
 export const Route = createLazyFileRoute('/study-library/attendance-tracker/')({
     component: RouteComponent,
@@ -159,10 +164,10 @@ const buildSessionColumns = (t: TFunction): ColumnDef<ClassAttendanceItem>[] => 
             const status = row.original.status;
             return (
                 <span
-                    className={`inline-block rounded-full px-3 py-1 text-xs font-medium ${
+                    className={`inline-block rounded-full px-2 py-0.5 text-caption font-medium ${
                         status === 'Present'
-                            ? 'bg-success-50 text-success-600'
-                            : 'bg-danger-100 text-danger-600'
+                            ? 'bg-success-50 text-success-700'
+                            : 'bg-danger-50 text-danger-700'
                     }`}
                 >
                     {status === 'Present' ? t('status.present') : t('status.absent')}
@@ -264,7 +269,7 @@ const AttendanceModal = ({
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent className="flex max-h-[85vh] w-full flex-col sm:max-w-5xl" /* design-lint-ignore: no 85vh token */>
                 <div className="flex items-center justify-between border-b border-neutral-200 p-4">
-                    <h2 className="text-lg font-semibold text-neutral-800">
+                    <h2 className="text-title text-neutral-900">
                         {t('modal.classAttendanceTitle', { name: student.name })}
                     </h2>
                 </div>
@@ -306,7 +311,7 @@ const AttendanceModal = ({
                                     </PieChart>
                                 </ResponsiveContainer>
                                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                                    <span className="text-3xl font-bold text-primary-500">
+                                    <span className="text-3xl font-semibold text-neutral-900">
                                         {overallAttendance !== null ? `${overallAttendance}%` : '--'}
                                     </span>
                                     <span className="text-xs text-neutral-500">
@@ -336,7 +341,7 @@ const AttendanceModal = ({
                                         </div>
                                         <span className="text-sm font-semibold text-neutral-800">
                                             {entry.value}
-                                            <span className="ml-1 text-xs font-normal text-neutral-400">
+                                            <span className="ms-1 text-xs font-normal text-neutral-500">
                                                 (
                                                 {totalSessions
                                                     ? Math.round((entry.value / totalSessions) * 100)
@@ -715,17 +720,15 @@ function AttendanceTrackerContent() {
                 enableResizing: false,
                 enablePinning: true,
                 header: ({ table }) => (
-                    <Checkbox
+                    <Checkbox aria-label={actionName('selectAll')}
                         checked={table.getIsAllRowsSelected()}
                         onCheckedChange={(value) => table.toggleAllRowsSelected(!!value)}
-                        className="border-neutral-400 bg-white text-neutral-600 data-[state=checked]:bg-primary-500 data-[state=checked]:text-white"
                     />
                 ),
                 cell: ({ row }) => (
-                    <Checkbox
+                    <Checkbox aria-label={actionName('selectRow')}
                         checked={row.getIsSelected()}
                         onCheckedChange={(value) => row.toggleSelected(!!value)}
-                        className="flex size-4 items-center justify-center border-neutral-400 text-neutral-600 shadow-none data-[state=checked]:bg-primary-500 data-[state=checked]:text-white"
                     />
                 ),
             },
@@ -1076,16 +1079,7 @@ function AttendanceTrackerContent() {
                     <meta name="description" content={t('pageDescription')} />
                 </Helmet>
                 <div className="flex flex-col gap-4">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                            <h1 className="text-xl font-semibold text-neutral-800 sm:text-2xl">
-                                {t('pageTitle')}
-                            </h1>
-                            <p className="text-sm text-neutral-600 sm:text-base">
-                                {t('pageDescription')}
-                            </p>
-                        </div>
-                        <MyButton
+                    <PageHeader title={t('pageTitle')} description={t('pageDescription')} actions={<MyButton
                             buttonType="secondary"
                             scale="medium"
                             className="flex items-center gap-2"
@@ -1103,14 +1097,13 @@ function AttendanceTrackerContent() {
                                     {t('exportButton.export')}
                                 </>
                             )}
-                        </MyButton>
-                    </div>
+                        </MyButton>} />
 
-                    <div className="rounded-lg border border-neutral-200 bg-white p-4">
-                        <div className="mb-4 flex flex-col gap-3">
+                    <div>
+                        <div className="mb-3 flex flex-col gap-3">
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                                 <div className="flex flex-col gap-1.5">
-                                    <span className="text-xs font-medium text-neutral-600">
+                                    <span className="text-caption text-neutral-600">
                                         {getTerminology(
                                             ContentTerms.Session,
                                             SystemTerms.Session
@@ -1131,24 +1124,19 @@ function AttendanceTrackerContent() {
                                     </div>
                                 </div>
                                 <div className="flex flex-col gap-1.5">
-                                    <span className="text-xs font-medium text-neutral-600">
+                                    <span className="text-caption text-neutral-600">
                                         {t('filters.searchLabel')}
                                     </span>
-                                    <div className="relative w-full">
-                                        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                                            <Search className="size-4 text-neutral-500" />
-                                        </div>
-                                        <Input
-                                            type="text"
-                                            placeholder={t('filters.searchPlaceholder')}
-                                            value={searchInput}
-                                            onChange={(e) => setSearchInput(e.target.value)}
-                                            className="h-9 w-full rounded-md border border-neutral-300 bg-white py-2 pl-10 pr-3 text-sm text-neutral-900 placeholder:text-neutral-500 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
-                                        />
-                                    </div>
+                                    <SearchField
+                                        value={searchInput}
+                                        onChange={(e) => setSearchInput(e.target.value)}
+                                        onClear={() => setSearchInput('')}
+                                        placeholder={t('filters.searchPlaceholder')}
+                                        fill
+                                    />
                                 </div>
                                 <div className="flex flex-col gap-1.5">
-                                    <span className="text-xs font-medium text-neutral-600">
+                                    <span className="text-caption text-neutral-600">
                                         {getTerminology(ContentTerms.Batch, SystemTerms.Batch)}
                                     </span>
                                     <BatchDropdown
@@ -1173,13 +1161,13 @@ function AttendanceTrackerContent() {
                                     selectedBatchIds.length > 0 ||
                                     selectedLiveSessions.length > 0 ||
                                     attendanceFilter !== 'All') && (
-                                    <button
+                                    <MyButton
+                                        buttonType="text"
+                                        scale="medium"
                                         onClick={clearFilters}
-                                        className="inline-flex h-9 items-center justify-center gap-1 rounded-md border border-danger-200 bg-danger-50 px-3 py-2 text-sm font-medium text-danger-600 hover:bg-danger-100"
                                     >
-                                        <X className="size-4" />
                                         {t('filters.clearFilters')}
-                                    </button>
+                                    </MyButton>
                                 )}
                             </div>
                         </div>
@@ -1218,25 +1206,21 @@ function AttendanceTrackerContent() {
 
                     {/* Table Section */}
                     {error ? (
-                        <div className="flex flex-col items-center rounded-lg border border-neutral-200 bg-white p-8 text-center text-neutral-500">
-                            <Warning size={40} weight="thin" className="mb-3 text-danger-300" />
-                            <p className="text-lg font-medium text-danger-600">
-                                {t('errors.title')}
-                            </p>
-                            <p className="mt-1 text-sm">{t('errors.description')}</p>
-                        </div>
+                        <EmptyState
+                            tone="danger"
+                            title={t('errors.title')}
+                            description={t('errors.description')}
+                        />
                     ) : !isLoading && sortedStudents.length === 0 ? (
-                        <div className="flex flex-col items-center rounded-lg border border-neutral-200 bg-white p-8 text-center text-neutral-500">
-                            <Warning size={40} weight="thin" className="mb-3 text-neutral-300" />
-                            <p className="text-lg font-medium">{t('empty.title')}</p>
-                            <p className="mt-1 text-sm">{t('empty.description')}</p>
-                            <button
-                                className="mt-4 rounded-md bg-primary-50 px-4 py-2 text-sm font-medium text-primary-600 hover:bg-primary-100"
-                                onClick={clearFilters}
-                            >
-                                {t('empty.clearAll')}
-                            </button>
-                        </div>
+                        <EmptyState
+                            title={t('empty.title')}
+                            description={t('empty.description')}
+                            action={
+                                <MyButton buttonType="secondary" onClick={clearFilters}>
+                                    {t('empty.clearAll')}
+                                </MyButton>
+                            }
+                        />
                     ) : (
                         <MyTable<AttendanceStudent>
                             data={{
@@ -1259,12 +1243,15 @@ function AttendanceTrackerContent() {
                     )}
 
                     {/* Bulk actions + pagination */}
-                    <div className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-white p-4">
+                    <div className="flex flex-col gap-4 empty:hidden">
                         {totalSelectedCount > 0 && (
                             <div className="flex flex-wrap items-center justify-between gap-4 text-neutral-600">
-                                <div className="flex gap-1 text-sm">
-                                    [{totalSelectedCount}]<span> {t('bulk.selected')}</span>
-                                </div>
+                                <p className="text-body text-neutral-700">
+                                    <span className="font-semibold tabular-nums text-neutral-900">
+                                        {totalSelectedCount}
+                                    </span>{' '}
+                                    {t('bulk.selected')}
+                                </p>
 
                                 <div className="flex items-center gap-3">
                                     <MyButton
@@ -1380,7 +1367,7 @@ function AttendanceTrackerContent() {
                                     htmlFor={`export-${opt.value}`}
                                     className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition ${
                                         exportScope === opt.value
-                                            ? 'border-primary-500 bg-primary-50'
+                                            ? 'border-primary-300 bg-primary-50'
                                             : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50'
                                     }`}
                                 >
@@ -1454,42 +1441,34 @@ function RangeDateFilter({ range, onChange }: RangeDateFilterProps) {
         onChange({ from: startOfDay(subDays(new Date(), days)), to: new Date() });
     };
 
-    const chipBase =
-        'rounded-full border px-3 py-1 text-xs font-medium transition whitespace-nowrap';
-    const chipActive = 'border-primary-500 bg-primary-50 text-primary-600';
-    const chipIdle =
-        'border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50';
-
     return (
         <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-neutral-600">{t('dateFilter.label')}</span>
+            <span className="text-caption text-neutral-600">{t('dateFilter.label')}</span>
             <div className="flex flex-wrap items-center gap-2">
-                {DATE_PRESETS.map((preset) => (
-                    <button
-                        key={preset.key}
-                        onClick={() => applyPreset(preset.days)}
-                        className={`${chipBase} ${
-                            activePreset === preset.key ? chipActive : chipIdle
-                        }`}
-                    >
-                        {preset.label}
-                    </button>
-                ))}
+                <Segmented
+                    label={t('dateFilter.label')}
+                    value={activePreset}
+                    onChange={(key) => {
+                        const preset = DATE_PRESETS.find((p) => p.key === key);
+                        if (preset) applyPreset(preset.days);
+                    }}
+                    options={DATE_PRESETS.map((preset) => ({
+                        value: preset.key,
+                        label: preset.label,
+                    }))}
+                />
 
                 {/* Custom range — opens a calendar for arbitrary from/to selection */}
                 <Popover open={open} onOpenChange={setOpen}>
                     <PopoverTrigger asChild>
-                        <button
-                            className={`${chipBase} inline-flex items-center gap-1 ${
-                                hasCustomRange ? chipActive : chipIdle
-                            }`}
-                        >
-                            <CalendarIcon className="size-3.5" />
-                            {hasCustomRange && from && to
-                                ? `${format(from, 'dd MMM')} – ${format(to, 'dd MMM')}`
-                                : t('dateFilter.custom')}
-                            <CaretDownIcon className="size-3" />
-                        </button>
+                        <FilterTrigger
+                            label={
+                                hasCustomRange && from && to
+                                    ? `${format(from, 'dd MMM')} – ${format(to, 'dd MMM')}`
+                                    : t('dateFilter.custom')
+                            }
+                            active={hasCustomRange}
+                        />
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-3" align="start">
                         <h4 className="mb-2 text-xs font-medium text-neutral-500">
@@ -1599,27 +1578,23 @@ function BatchDropdown({ label, options, selectedValues, onChange }: BatchDropdo
                                 </button>
                             )}
                         </div>
-                        <div className="relative">
-                            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-neutral-400" />
-                            <input
-                                type="text"
-                                placeholder={t('batchDropdown.searchPlaceholder')}
-                                value={batchSearch}
-                                onChange={(e) => setBatchSearch(e.target.value)}
-                                autoComplete="off"
-                                autoCorrect="off"
-                                autoCapitalize="off"
-                                spellCheck={false}
-                                name="batch-dropdown-search"
-                                className="h-8 w-full rounded-md border border-neutral-200 bg-white pl-8 pr-3 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
-                            />
-                        </div>
+                        <SearchField
+                            fill
+                            size="sm"
+                            placeholder={t('batchDropdown.searchPlaceholder')}
+                            value={batchSearch}
+                            onChange={(e) => setBatchSearch(e.target.value)}
+                            autoCorrect="off"
+                            autoCapitalize="off"
+                            spellCheck={false}
+                            name="batch-dropdown-search"
+                        />
                         <div className="flex max-h-60 flex-col gap-1 overflow-y-auto">
                             {/* All Batches = clear selection */}
                             <button
                                 onClick={() => onChange([])}
                                 className={`flex w-full items-center rounded-md border px-3 py-2 text-left text-xs leading-5 ${selectedValues.length === 0
-                                        ? 'border-primary-300 bg-primary-50 font-medium text-primary-600'
+                                        ? 'border-primary-300 bg-primary-50 font-medium text-primary-700'
                                         : 'border-neutral-200 bg-white hover:border-neutral-300 hover:bg-neutral-50'
                                     }`}
                             >
@@ -1640,7 +1615,7 @@ function BatchDropdown({ label, options, selectedValues, onChange }: BatchDropdo
                                         >
                                             <span
                                                 className={`mt-px flex size-4 shrink-0 items-center justify-center rounded border ${checked
-                                                        ? 'border-primary-500 bg-primary-500 text-white'
+                                                        ? 'border-primary-500 bg-primary-500 text-primary-foreground'
                                                         : 'border-neutral-300 bg-white'
                                                     }`}
                                             >
@@ -1656,7 +1631,7 @@ function BatchDropdown({ label, options, selectedValues, onChange }: BatchDropdo
                                     );
                                 })
                             ) : (
-                                <p className="py-2 text-center text-xs text-neutral-400">
+                                <p className="py-2 text-center text-xs text-neutral-500">
                                     {t('batchDropdown.noBatchesFound')}
                                 </p>
                             )}

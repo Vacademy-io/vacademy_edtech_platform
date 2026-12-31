@@ -24,15 +24,8 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { ArrowsClockwise, Megaphone, User } from '@phosphor-icons/react';
+import { ArrowsClockwise } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
@@ -41,7 +34,6 @@ import { CentreFilterSelect } from '@/components/common/centre-filter-select';
 import type { SelectOption } from '@/components/design-system/SelectChips';
 import { useInstituteCentres } from '@/routes/financial-management/manage-finances/-hooks/useInstituteCentres';
 import { TeamPicker } from '@/components/shared/crm/TeamPicker';
-import { fetchCounsellors } from '@/routes/counsellors/-services/counsellor-workbench-services';
 import { handleFetchCampaignsList } from '@/routes/audience-manager/list/-services/get-campaigns-list';
 import type { ReportTab } from '../index';
 import { OverviewTab } from './overview-tab';
@@ -63,6 +55,11 @@ import { CustomReportTab } from './custom-report-tab';
 import { ReportTabSkeleton, type ReportTabProps } from './report-shared';
 import { ReportLeadSheetProvider } from './report-lead-sheet';
 import { useCallIntelligenceEnabled } from '@/components/shared/leads';
+import { ErrorState } from '@/components/design-system/empty-state';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Segmented } from '@/components/design-system/segmented';
+import { FilterSelect } from '@/components/design-system/filter-select';
+import { CounsellorScopePicker } from '@/components/shared/crm/CounsellorScopePicker';
 
 // Inter-agent contract: the Calling tab module lives at exactly this path and
 // default-exports CallingTab(props: ReportTabProps). Built by a sibling agent.
@@ -94,11 +91,6 @@ const PRESETS = [
     { key: '90', days: 90 },
 ] as const;
 
-// Sentinel for "no counsellor filter" — the backend keeps its default RBAC scoping.
-const ALL_COUNSELLORS_VALUE = '__ALL_COUNSELLORS__';
-// Sentinel for "no campaign filter" — reports span every campaign.
-const ALL_AUDIENCES_VALUE = '__ALL_AUDIENCES__';
-
 // Tabs whose queries join audience_response and therefore filter cleanly by
 // campaign. The campaign picker only appears on these; the others (Calling,
 // CRM Intelligence, Revenue, Cohort, Forecast, Builder) build on call/payment
@@ -125,7 +117,7 @@ export function LeadReportsPage() {
     const { t } = useTranslation('audienceManagerLeadReportsPage');
     const setNavHeading = useNavHeadingStore((s) => s.setNavHeading);
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('header.navTitle')}</h1>);
+        setNavHeading(t('header.navTitle'));
     }, [setNavHeading, t]);
 
     const { instituteDetails } = useInstituteDetailsStore();
@@ -181,6 +173,16 @@ export function LeadReportsPage() {
         setAudienceId(undefined);
         setPickedCentres([]);
     };
+
+    const isNarrowed =
+        fromDate !== defaults.from ||
+        toDate !== defaults.to ||
+        applied.from !== defaults.from ||
+        applied.to !== defaults.to ||
+        !!teamId ||
+        !!counsellorUserId ||
+        !!audienceId ||
+        pickedCentres.length > 0;
 
     // Team change invalidates the counsellor choice — the selected counsellor
     // may not belong to the new team's roster.
@@ -242,49 +244,47 @@ export function LeadReportsPage() {
     const callIntelligenceEnabled = useCallIntelligenceEnabled();
 
     return (
-        <div ref={pageTopRef} className="flex min-h-full flex-col gap-4 bg-neutral-50 p-4 lg:p-6">
-            {/* Which report — full-width nav so the report below gets the whole width.
-                The page title already sits in the top bar, so no second header here. */}
-            <ReportsRail
-                active={activeTab}
-                onSelect={setActiveTab}
-                showIntelligence={!!callIntelligenceEnabled}
-                centreTerm={hasCentres ? centreTerm : undefined}
+        <div ref={pageTopRef} className="flex min-h-full flex-col gap-5">
+            <PageHeader
+                title={t('header.title')}
+                description={t(`descriptions.${LABEL_KEY[activeTab] ?? 'overview'}`, {
+                    centre: centreTerm.toLowerCase(),
+                })}
                 actions={
                     <Button
                         onClick={refresh}
-                        size="sm"
                         variant="outline"
                         disabled={!instituteId || isRefreshing}
-                        className="shrink-0 gap-2"
                     >
-                        <ArrowsClockwise size={14} className={cn(isRefreshing && 'animate-spin')} />
+                        <ArrowsClockwise size={16} className={cn(isRefreshing && 'animate-spin')} />
                         {t('header.refresh')}
                     </Button>
                 }
             />
 
-            {/* Shared filter bar — feeds every tab. Dates on the left, scope on the right. */}
-            <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-3">
+            {/* Which report */}
+            <ReportsRail
+                active={activeTab}
+                onSelect={setActiveTab}
+                showIntelligence={!!callIntelligenceEnabled}
+                centreTerm={hasCentres ? centreTerm : undefined}
+            />
+
+            {/* Shared filters — feed every tab. Dates on the left, scope on the right. */}
+            <div className="flex flex-col gap-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
                     <div className="flex flex-wrap items-center gap-2">
-                        <div className="flex h-9 items-center gap-1 rounded-md border border-neutral-200 bg-white p-1">
-                            {PRESETS.map((p) => (
-                                <button
-                                    key={p.key}
-                                    type="button"
-                                    onClick={() => applyPreset(p.days)}
-                                    className={cn(
-                                        'rounded px-3 py-1 text-sm transition-colors',
-                                        activePreset === p.key
-                                            ? 'bg-primary-500 text-white'
-                                            : 'text-neutral-600 hover:bg-neutral-50'
-                                    )}
-                                >
-                                    {t('filters.presetLabel', { days: p.days })}
-                                </button>
-                            ))}
-                        </div>
+                        <Segmented
+                            value={activePreset ?? ''}
+                            onChange={(key) => {
+                                const preset = PRESETS.find((p) => p.key === key);
+                                if (preset) applyPreset(preset.days);
+                            }}
+                            options={PRESETS.map((p) => ({
+                                value: p.key as string,
+                                label: t('filters.presetLabel', { days: p.days }),
+                            }))}
+                        />
                         <DatePickerButton
                             label={t('filters.from')}
                             value={fromDate}
@@ -297,12 +297,16 @@ export function LeadReportsPage() {
                             onChange={setToDate}
                             min={fromDate || undefined}
                         />
-                        <Button onClick={apply} size="sm" className="h-9" disabled={!instituteId}>
-                            {t('filters.apply')}
-                        </Button>
-                        <Button onClick={reset} size="sm" variant="ghost" className="h-9">
-                            {t('filters.reset')}
-                        </Button>
+                        {(fromDate !== applied.from || toDate !== applied.to) && (
+                            <Button onClick={apply} disabled={!instituteId}>
+                                {t('filters.apply')}
+                            </Button>
+                        )}
+                        {isNarrowed && (
+                            <Button onClick={reset} variant="ghost">
+                                {t('filters.reset')}
+                            </Button>
+                        )}
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                         {centreApplies && (
@@ -335,39 +339,19 @@ export function LeadReportsPage() {
                         />
                     </div>
                 </div>
-                {/* What this report shows + which filters it reads. */}
-                <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-neutral-100 pt-3">
-                    <p className="min-w-0 text-sm text-neutral-600">
-                        <span className="font-semibold text-neutral-900">
-                            {t(`tabs.${LABEL_KEY[activeTab] ?? 'overview'}`, {
-                                centre: centreTerm.toLowerCase(),
-                            })}
-                        </span>
-                        <span className="text-neutral-400"> · </span>
-                        {t(`descriptions.${LABEL_KEY[activeTab] ?? 'overview'}`, {
-                            centre: centreTerm.toLowerCase(),
-                        })}
-                    </p>
-                    <ReportScope
-                        tab={activeTab}
-                        listApplies={campaignApplies}
-                        centre={
-                            hasCentres ? { label: centreTerm, applies: centreApplies } : undefined
-                        }
-                    />
-                </div>
+                <ReportScope
+                    tab={activeTab}
+                    listApplies={campaignApplies}
+                    centre={hasCentres ? { label: centreTerm, applies: centreApplies } : undefined}
+                />
                 {centreFiltered && (
-                    <p className="text-sm text-neutral-500">
+                    <p className="text-caption text-neutral-600">
                         {t('filters.centreListsNote', { centre: centreTerm.toLowerCase() })}
                     </p>
                 )}
             </div>
 
-            {!instituteId && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-                    {t('filters.noInstitute')}
-                </div>
-            )}
+            {!instituteId && <ErrorState title={t('filters.noInstitute')} />}
 
             {/* Student names in report lists open the lead side sheet. */}
             <ReportLeadSheetProvider>
@@ -443,82 +427,6 @@ export function LeadReportsPage() {
     );
 }
 
-// ── Counsellor scope picker ────────────────────────────────────────────
-
-/**
- * Counsellor filter for the shared bar. Options come from the counsellor
- * workbench roster (GET /v1/counsellor-workbench/team/{teamId}/counsellors)
- * of the selected team — or the caller's home team when no team is picked.
- *
- * Hidden entirely when the caller has no roster visibility: not in the leads
- * team (my-team lookup fails), the roster call is RBAC-denied (a leaf
- * counsellor without descendants), or the roster is empty. In all those
- * cases the backend's default scoping already pins reports to the caller.
- */
-function CounsellorScopePicker({
-    instituteId,
-    value,
-    selectedName,
-    onChange,
-}: {
-    instituteId: string;
-    value: string | undefined;
-    /** Shown for `value` when it is not in the roster (picked from a report row). */
-    selectedName?: string;
-    onChange: (userId: string | undefined) => void;
-}) {
-    const { t } = useTranslation('audienceManagerLeadReportsPage');
-    // Role-based roster: every COUNSELLOR-role user the caller may see —
-    // hierarchy scope for scoped callers, institute-wide for pure admins.
-    const rosterQuery = useQuery({
-        queryKey: ['report-counsellor-roster', instituteId],
-        enabled: !!instituteId,
-        retry: false,
-        staleTime: 5 * 60 * 1000,
-        queryFn: () => fetchCounsellors(instituteId, { size: 500 }),
-    });
-
-    const options = useMemo(() => {
-        const list = (rosterQuery.data?.content ?? [])
-            .map((c) => ({ id: c.user_id, name: c.full_name ?? c.email ?? c.user_id }))
-            .sort((a, b) => a.name.localeCompare(b.name));
-        // A counsellor picked from a report row may be outside the roster (e.g. an admin
-        // who enrolled students) — keep them selectable so the picker never shows blank.
-        if (value && !list.some((o) => o.id === value)) {
-            list.unshift({ id: value, name: selectedName ?? value });
-        }
-        return list;
-    }, [rosterQuery.data, value, selectedName]);
-
-    // No roster visibility and nothing picked → no picker (reports stay scoped to the caller).
-    if (!value && (rosterQuery.isError || options.length === 0)) return null;
-
-    return (
-        <Select
-            value={value ?? ALL_COUNSELLORS_VALUE}
-            onValueChange={(v) => onChange(v === ALL_COUNSELLORS_VALUE ? undefined : v)}
-        >
-            <SelectTrigger
-                className="h-9 w-48 bg-white"
-                aria-label={t('counsellorPicker.ariaLabel')}
-            >
-                <User className="mr-1.5 size-4 shrink-0 text-neutral-400" />
-                <SelectValue placeholder={t('counsellorPicker.allCounsellors')} />
-            </SelectTrigger>
-            <SelectContent>
-                <SelectItem value={ALL_COUNSELLORS_VALUE}>
-                    {t('counsellorPicker.allCounsellors')}
-                </SelectItem>
-                {options.map((o) => (
-                    <SelectItem key={o.id} value={o.id}>
-                        {o.name}
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
-    );
-}
-
 // ── Campaign (audience) scope picker ───────────────────────────────────
 
 /**
@@ -556,24 +464,12 @@ function CampaignScopePicker({
     );
 
     return (
-        <Select
-            value={value ?? ALL_AUDIENCES_VALUE}
-            onValueChange={(v) => onChange(v === ALL_AUDIENCES_VALUE ? undefined : v)}
-        >
-            <SelectTrigger className="h-9 w-48 bg-white" aria-label={t('campaignPicker.ariaLabel')}>
-                <Megaphone className="mr-1.5 size-4 shrink-0 text-neutral-400" />
-                <SelectValue placeholder={t('campaignPicker.allCampaigns')} />
-            </SelectTrigger>
-            <SelectContent>
-                <SelectItem value={ALL_AUDIENCES_VALUE}>
-                    {t('campaignPicker.allCampaigns')}
-                </SelectItem>
-                {options.map((o) => (
-                    <SelectItem key={o.id} value={o.id}>
-                        {o.name}
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
+        <FilterSelect
+            label={t('campaignPicker.allCampaigns')}
+            ariaLabel={t('campaignPicker.ariaLabel')}
+            value={value ?? ''}
+            onChange={(next) => onChange(next || undefined)}
+            options={options.map((o) => ({ value: o.id, label: o.name }))}
+        />
     );
 }

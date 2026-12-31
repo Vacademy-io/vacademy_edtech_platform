@@ -247,6 +247,7 @@ function LinkValueField({
                     )}
                     <div className="flex items-start gap-2">
                         <Checkbox
+                            aria-label={t('link.sellsSomething')}
                             id={`${id}-sells`}
                             checked={draft.sellsSomething}
                             onCheckedChange={(v) =>

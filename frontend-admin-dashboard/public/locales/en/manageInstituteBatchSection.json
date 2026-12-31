@@ -1,6 +1,6 @@
 {
     "toast": {
-        "batchDeletedSuccess": "Batch deleted successfully",
+        "batchDeletedSuccess": "Batch deleted",
         "batchDeleteFailed": "Failed to delete batch",
         "inviteLinkCopied": "Invite link copied to clipboard",
         "noInviteForBatch": "This batch has no invite link yet, so there is no payment plan to configure"

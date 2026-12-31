@@ -26,6 +26,7 @@ import Papa from 'papaparse';
 import { useTheme } from '@/providers/theme/theme-provider';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { actionName } from '@/lib/action-names';
 
 const buildChartConfig = (t: TFunction) =>
     ({
@@ -90,7 +91,7 @@ export function AssessmentDetailsMarkRankGraph({
                 <ChartTooltip cursor={false} content={<ChartTooltipContent hideLabel />} />
                 <Line
                     dataKey="mark"
-                    type="natural"
+                    type="linear"
                     stroke={getPrimaryColorCode()}
                     strokeWidth={2}
                     activeDot={{
@@ -219,7 +220,7 @@ export function QuestionsMarkRankGraph() {
     return (
         <div className="flex flex-col">
             <div className="flex items-center justify-between">
-                <h1>{t('header.title')}</h1>
+                <p>{t('header.title')}</p>
                 <div className="flex items-center gap-6">
                     <ExportDialogPDFCSV
                         handleExportPDF={handleExportPDF}
@@ -228,6 +229,7 @@ export function QuestionsMarkRankGraph() {
                         isCSVLoading={getExportRankMarkDataCSV.status === 'pending' ? true : false}
                     />
                     <MyButton
+                        title={actionName('refresh')}
                         type="button"
                         scale="large"
                         buttonType="secondary"

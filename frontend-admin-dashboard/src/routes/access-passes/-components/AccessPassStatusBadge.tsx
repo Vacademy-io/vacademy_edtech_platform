@@ -1,12 +1,12 @@
 import { useTranslation } from 'react-i18next';
-import { Badge } from '@/components/ui/badge';
+import { StatusPill, type StatusTone } from '@/components/design-system/status-chips';
 import type { AccessPassStatus } from '@/services/access-pass';
 
-const STYLE: Record<AccessPassStatus, string> = {
-    DRAFT: 'bg-neutral-100 text-neutral-700',
-    ACTIVE: 'bg-green-100 text-green-800',
-    ARCHIVED: 'bg-amber-100 text-amber-800',
-    DELETED: 'bg-red-100 text-red-800',
+const TONE: Record<AccessPassStatus, StatusTone> = {
+    DRAFT: 'neutral',
+    ACTIVE: 'success',
+    ARCHIVED: 'neutral',
+    DELETED: 'danger',
 };
 
 export function AccessPassStatusBadge({ status }: { status: AccessPassStatus }) {
@@ -17,9 +17,5 @@ export function AccessPassStatusBadge({ status }: { status: AccessPassStatus }) 
         ARCHIVED: t('status.archived', 'Not selling'),
         DELETED: t('status.deleted', 'Deleted'),
     };
-    return (
-        <Badge variant="outline" className={STYLE[status] ?? ''}>
-            {label[status] ?? status}
-        </Badge>
-    );
+    return <StatusPill tone={TONE[status]}>{label[status] ?? status}</StatusPill>;
 }

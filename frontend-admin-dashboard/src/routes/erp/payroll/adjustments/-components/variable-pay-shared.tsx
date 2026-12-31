@@ -3,6 +3,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { MoneyCell } from '@/components/design-system/money-cell';
 import { cn } from '@/lib/utils';
 import type { Money } from '@/routes/erp/-shared/hr-types';
+import { Stat } from '@/components/design-system/stat-strip';
 
 /**
  * Small pieces the Teaching Pay and Incentives tabs both need.
@@ -71,16 +72,16 @@ export const VariablePayStat = ({
     currency?: string;
     isMoney?: boolean;
 }) => (
-    <div className="flex flex-col gap-1 rounded-md border border-neutral-200 px-4 py-3">
-        <span className="text-caption text-neutral-500">{label}</span>
-        {isMoney ? (
-            <MoneyCell value={value ?? null} currency={currency} className="text-start" />
-        ) : (
-            <span className="text-subtitle font-medium tabular-nums text-neutral-700">
-                {value ?? '—'}
-            </span>
-        )}
-    </div>
+    <Stat
+        label={label}
+        value={
+            isMoney ? (
+                <MoneyCell value={value ?? null} currency={currency} className="text-start" />
+            ) : (
+                value
+            )
+        }
+    />
 );
 
 /** Minutes as payable hours, one decimal. Falls back to a dash, never to "NaN". */

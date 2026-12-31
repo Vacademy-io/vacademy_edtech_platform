@@ -11,7 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { MyButton } from '@/components/design-system/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Warning, WarningCircle, Copy, CheckCircle } from '@phosphor-icons/react';
+import { WarningCircle, Copy, CheckCircle } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { QuestionIssue } from '../-utils/validate-uploaded-questions';
 
@@ -123,9 +123,8 @@ export const UploadDiagnosticsDialog = ({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="w-dialog-xl max-w-none gap-0 overflow-hidden p-0">
-                <DialogHeader className="bg-primary-50 px-6 py-4 pr-12">
-                    <DialogTitle className="flex items-center gap-2 text-primary-500">
-                        <Warning size={22} weight="fill" className="text-warning-500" />
+                <DialogHeader className="border-b border-neutral-200 px-6 py-4 pe-12">
+                    <DialogTitle>
                         {t('header.title')}
                     </DialogTitle>
                     <p className="text-sm text-neutral-600">
@@ -184,7 +183,9 @@ export const UploadDiagnosticsDialog = ({
                                     key={g.questionIndex}
                                     className={`flex gap-3 px-6 py-3 ${isSkipped ? 'bg-neutral-50' : ''}`}
                                 >
-                                    <Checkbox
+                                    <Checkbox aria-label={t('listItem.questionNumber', {
+                                                    number: g.questionIndex + 1,
+                                                })}
                                         id={`skip-${g.questionIndex}`}
                                         checked={isSkipped}
                                         onCheckedChange={() => toggleSkip(g.questionIndex)}
@@ -200,15 +201,15 @@ export const UploadDiagnosticsDialog = ({
                                                     number: g.questionIndex + 1,
                                                 })}
                                             </span>
-                                            <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-2xs font-medium uppercase text-neutral-600">
+                                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium capitalize text-neutral-700">
                                                 {g.questionType}
                                             </span>
                                             {g.hasError ? (
-                                                <span className="rounded bg-danger-50 px-1.5 py-0.5 text-2xs font-medium uppercase text-danger-600">
+                                                <span className="rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
                                                     {t('listItem.errorBadge')}
                                                 </span>
                                             ) : (
-                                                <span className="rounded bg-warning-50 px-1.5 py-0.5 text-2xs font-medium uppercase text-warning-600">
+                                                <span className="rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                                                     {t('listItem.warningBadge')}
                                                 </span>
                                             )}
@@ -245,7 +246,7 @@ export const UploadDiagnosticsDialog = ({
                     </ul>
                 </ScrollArea>
 
-                <DialogFooter className="flex flex-col gap-3 border-t border-neutral-200 px-6 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                <DialogFooter className="flex-col border-t border-neutral-200 px-6 py-3 sm:flex-wrap sm:items-center sm:justify-between">
                     <Button
                         type="button"
                         variant="ghost"

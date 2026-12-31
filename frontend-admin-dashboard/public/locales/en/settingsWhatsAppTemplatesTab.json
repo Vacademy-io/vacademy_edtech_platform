@@ -47,7 +47,7 @@
         "syncFailed": "Failed to sync templates."
     },
     "success": {
-        "synced": "WhatsApp templates synced successfully!",
-        "mappingSaved": "Template mapping saved successfully!"
+        "synced": "WhatsApp templates synced",
+        "mappingSaved": "Template mapping saved"
     }
 }

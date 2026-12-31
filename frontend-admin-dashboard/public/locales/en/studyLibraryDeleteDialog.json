@@ -7,8 +7,8 @@
     "otherSlidesWarning_one": "This assessment also backs {{count}} other slide (from a copied chapter or course). Deleting it will break that slide too.",
     "otherSlidesWarning_other": "This assessment also backs {{count}} other slides (from a copied chapter or course). Deleting it will break those slides too.",
     "assessmentStaysLive": "The assessment stays live for learners in the Assessments tab.",
-    "slideAndAssessmentDeleted": "Slide and assessment deleted successfully!",
+    "slideAndAssessmentDeleted": "Slide and assessment deleted",
     "assessmentDeleteFailed": "Slide deleted, but the assessment could not be removed from the Assessments tab.",
-    "slideDeleted": "Slide deleted successfully!",
+    "slideDeleted": "Slide deleted",
     "slideDeleteFailed": "Failed to delete the slide"
 }

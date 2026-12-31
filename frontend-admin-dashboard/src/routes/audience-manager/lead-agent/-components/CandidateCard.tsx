@@ -87,7 +87,7 @@ const scoreLabel = (score: number | null, sendScore: number) =>
 function QualityPill({ quality }: { quality: string }) {
     if (!quality) return null;
     return (
-        <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-caption text-neutral-600">
+        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
             {CONTACT_QUALITY_LABEL[quality] ?? quality}
         </span>
     );
@@ -99,8 +99,10 @@ function MapsCue({ phone }: { phone: SentPhone }) {
     return (
         <span
             className={cn(
-                'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-caption',
-                phone.maps_confirmed ? 'bg-success-50 text-success-700' : 'bg-info-50 text-info-700'
+                'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium',
+                phone.maps_confirmed
+                    ? 'bg-success-50 text-success-700'
+                    : 'bg-neutral-100 text-neutral-700'
             )}
         >
             <MapTrifold className="size-3" aria-hidden />
@@ -236,7 +238,7 @@ function Details({ candidateId, fallbackParts }: { candidateId: string; fallback
             <div className="flex flex-col gap-2">
                 <span className="text-caption font-semibold text-neutral-700">Evidence</span>
                 {c.maps_only && (
-                    <p className="flex items-start gap-2 rounded-md border border-info-200 bg-info-50 p-2 text-caption text-info-700">
+                    <p className="flex items-start gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-2 text-caption text-neutral-700">
                         <MapTrifold className="size-4 shrink-0" aria-hidden />
                         Judged from its Google Maps listing — the website could not be read.
                     </p>
@@ -329,9 +331,7 @@ export function CandidateCard({
                     />
                 )}
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <h3 className="truncate text-subtitle font-semibold text-neutral-800">
-                        {c.org.name}
-                    </h3>
+                    <h3 className="truncate text-title text-neutral-900">{c.org.name}</h3>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-neutral-500">
                         {website && (
                             <a

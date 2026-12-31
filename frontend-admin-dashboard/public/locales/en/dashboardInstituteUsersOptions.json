@@ -14,7 +14,7 @@
       "roleRequired": "At least one role type is required"
     },
     "toast": {
-      "success": "User roles has been changed successfully!"
+      "success": "Roles changed"
     }
   },
   "disableUser": {
@@ -24,7 +24,7 @@
     "confirmSuffix": "?",
     "confirmButton": "Yes",
     "toast": {
-      "success": "User has been disabled successfully!"
+      "success": "User disabled"
     }
   },
   "enableUser": {
@@ -34,7 +34,7 @@
     "confirmSuffix": "?",
     "confirmButton": "Yes",
     "toast": {
-      "success": "User has been enabled successfully!"
+      "success": "User enabled"
     }
   },
   "deleteUser": {
@@ -45,7 +45,7 @@
     "accessEnds": "They will be signed out and can no longer sign in here. If they are also a learner here, that access ends too.",
     "confirmButton": "Yes",
     "toast": {
-      "success": "User has been deleted successfully!"
+      "success": "User deleted"
     }
   },
   "editProfile": {

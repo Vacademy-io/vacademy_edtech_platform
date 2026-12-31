@@ -117,7 +117,8 @@
         "preview": "Алдын ала қарау",
         "downloadTitle": "Шот-фактура PDF файлын жүктеп алу",
         "save": "Сақтау",
-        "noPdf": "PDF жоқ"
+        "noPdf": "PDF жоқ",
+        "moreAria": "{{number}} шотына арналған басқа әрекеттер"
     },
     "teamTab": {
         "heading": "Команда мүшелері"

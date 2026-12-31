@@ -69,41 +69,19 @@ export function AddingParticipantsTab({
     return (
         <>
             <Tabs value={selectedTab} onValueChange={handleChange}>
-                <TabsList className="mt-4 flex h-auto w-fit flex-wrap justify-start border border-neutral-500 !bg-transparent p-0">
-                    <TabsTrigger
-                        value="Batch"
-                        className={`flex gap-1.5 rounded-l-lg rounded-r-none p-2 pr-4 ${
-                            selectedTab === 'Batch'
-                                ? '!bg-primary-100 !text-neutral-500'
-                                : 'bg-transparent px-4'
-                        }`}
-                    >
+                <TabsList className="mt-4 flex h-auto w-fit flex-wrap justify-start">
+                    <TabsTrigger value="Batch">
                         {selectedTab === 'Batch' && (
                             <CheckCircle size={18} className="text-teal-800 dark:text-teal-400" />
                         )}
-                        <span className={`${selectedTab === 'Batch' ? 'text-neutral-600' : ''}`}>
-                            {t('tabs.selectBatch')}
-                        </span>
+                        <span>{t('tabs.selectBatch')}</span>
                     </TabsTrigger>
                     <Separator className="!h-9 bg-neutral-600" orientation="vertical" />
-                    <TabsTrigger
-                        value="Individually"
-                        className={`flex gap-1.5 rounded-l-none rounded-r-lg p-2 ${
-                            selectedTab === 'Individually'
-                                ? '!bg-primary-100 pr-4'
-                                : 'bg-transparent px-4'
-                        }`}
-                    >
+                    <TabsTrigger value="Individually">
                         {selectedTab === 'Individually' && (
                             <CheckCircle size={18} className="text-teal-800 dark:text-teal-400" />
                         )}
-                        <span
-                            className={`${
-                                selectedTab === 'Individually' ? 'text-neutral-600' : ''
-                            }`}
-                        >
-                            {t('tabs.selectIndividually')}
-                        </span>
+                        <span>{t('tabs.selectIndividually')}</span>
                     </TabsTrigger>
                 </TabsList>
                 <TabsContent value="Batch" className="mt-6 flex justify-between">
@@ -197,7 +175,10 @@ const Step3BatchList = ({
             <div className="flex items-center gap-2">
                 <span>{getTerminology(ContentTerms.Session, SystemTerms.Session)}</span>
                 <Select value={selectedSection} onValueChange={setSelectedSection}>
-                    <SelectTrigger className="w-44 text-subtitle">
+                    <SelectTrigger
+                        aria-label={t('batchList.selectSectionPlaceholder')}
+                        className="w-44 text-subtitle"
+                    >
                         <SelectValue placeholder={t('batchList.selectSectionPlaceholder')} />
                     </SelectTrigger>
                     <SelectContent>
@@ -219,17 +200,12 @@ const Step3BatchList = ({
                                 onCheckedChange={(isChecked) =>
                                     handleParentToggle(batchName, !!isChecked)
                                 }
-                                className={`size-4 rounded-sm border-2 shadow-none ${
-                                    isAllChildrenSelected(batchName)
-                                        ? 'border-none bg-primary-500 text-white'
-                                        : ''
-                                }`}
                             />
-                            <span className="ml-2 font-thin">{batchName}</span>
+                            <span className="ms-2">{batchName}</span>
                         </label>
 
                         {/* Child Checkboxes */}
-                        <ul className="ml-4 mt-3 flex flex-col gap-3">
+                        <ul className="ms-4 mt-3 flex flex-col gap-3">
                             {packages.map((pkg) => (
                                 <li key={pkg.id}>
                                     <label>
@@ -238,13 +214,8 @@ const Step3BatchList = ({
                                             onCheckedChange={(isChecked) =>
                                                 handleChildToggle(batchName, pkg.id, !!isChecked)
                                             }
-                                            className={`size-4 rounded-sm border-2 shadow-none ${
-                                                checkedState[batchName]?.includes(pkg.id)
-                                                    ? 'border-none bg-primary-500 text-white'
-                                                    : ''
-                                            }`}
                                         />
-                                        <span className="ml-2 font-thin">{pkg.name}</span>
+                                        <span className="ms-2">{pkg.name}</span>
                                     </label>
                                 </li>
                             ))}

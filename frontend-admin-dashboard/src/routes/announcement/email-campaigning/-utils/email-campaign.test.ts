@@ -495,9 +495,7 @@ describe('interpretApiError', () => {
             title: 'Title must not exceed 500 characters',
             recipients: 'Recipient ID is required',
         });
-        expect(failure.message).toBe(
-            'The server rejected 3 fields — see the highlighted sections.'
-        );
+        expect(failure.message).toBe('3 fields need a change. See the highlighted sections.');
         expect(failure.section).toBe('settings');
         expect(failure.locked).toBe(false);
     });

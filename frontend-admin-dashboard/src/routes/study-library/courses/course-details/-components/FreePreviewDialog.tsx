@@ -218,7 +218,7 @@ export const FreePreviewDialog = ({
                     </div>
                 )}
                 {data && chapters.length === 0 && (
-                    <p className="rounded-lg border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500">
+                    <p className="text-center px-4 py-8 text-body text-neutral-600">
                         {t('empty')}
                     </p>
                 )}

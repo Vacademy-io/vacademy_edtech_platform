@@ -157,7 +157,7 @@ export const NewPayrollRunDialog = ({
                                 className={cn(
                                     'flex cursor-pointer items-start gap-3 rounded-md border p-3 transition-colors',
                                     runType === option.value
-                                        ? 'border-primary-500 bg-primary-50'
+                                        ? 'border-primary-300 bg-primary-50'
                                         : 'border-neutral-200 hover:border-primary-200'
                                 )}
                             >
@@ -182,10 +182,10 @@ export const NewPayrollRunDialog = ({
                 <div className="flex flex-col gap-2">
                     <label
                         htmlFor="payroll-run-notes"
-                        className="text-body font-semibold text-neutral-700"
+                        className="text-body font-medium text-neutral-800"
                     >
                         {t('fields.notes')}{' '}
-                        <span className="font-regular text-neutral-400">
+                        <span className="font-regular text-neutral-500">
                             {t('fields.notesOptional')}
                         </span>
                     </label>

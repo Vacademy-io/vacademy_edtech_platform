@@ -1,4 +1,4 @@
-import type { AllCourseFilters, AllCoursesApiResponse, CourseInstructor } from './course-material';
+import type { AllCourseFilters, AllCoursesApiResponse } from './course-material';
 import type { CourseItem } from './course-material';
 import type { UserRolesDataEntry } from '@/types/dashboard/user-roles';
 import {
@@ -8,17 +8,8 @@ import {
     SelectContent,
     SelectItem,
 } from '@/components/ui/select';
-import { StarRatingComponent } from '@/components/common/star-rating-component';
 import { MyButton } from '@/components/design-system/button';
-import {
-    TrashSimple,
-    Funnel,
-    X,
-    Package,
-    ListBullets,
-    BookOpen,
-    UsersThree,
-} from '@phosphor-icons/react';
+import { Funnel, X, Package, ListBullets } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import { MyPagination } from '@/components/design-system/pagination';
 import {
@@ -26,7 +17,6 @@ import {
     getTerminologyPlural,
 } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
-import { Eye, EyeSlash } from '@phosphor-icons/react';
 import {
     Accordion,
     AccordionContent,
@@ -34,28 +24,15 @@ import {
     AccordionTrigger,
 } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
 import { compareByNameNatural, convertCapitalToTitleCase } from '@/lib/utils';
-import { CourseImageShimmer, InstructorAvatarShimmer } from '@/components/ui/shimmer';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Switch } from '@/components/ui/switch';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
-import { DuplicateCourseDialog } from './duplicate-course-dialog';
-
-const MAX_VISIBLE_TAGS = 5;
+import { CourseCard } from './course-card';
+import { Segmented } from '@/components/design-system/segmented';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 interface CourseListPageProps {
     selectedFilters: AllCourseFilters;
@@ -169,7 +146,7 @@ const CourseListPage = ({
                     <Funnel size={16} className="text-neutral-500" />
                     <div className="text-base font-semibold">{t('filters')}</div>
                     {activeFilterCount > 0 && (
-                        <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">
+                        <Badge variant="secondary" className="h-5 px-1.5 text-2xs">
                             {activeFilterCount}
                         </Badge>
                     )}
@@ -248,7 +225,7 @@ const CourseListPage = ({
                                 {getTerminologyPlural(ContentTerms.Level, SystemTerms.Level)}
                             </span>
                             {selectedFilters.level_ids.length > 0 && (
-                                <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">
+                                <Badge variant="secondary" className="h-5 px-1.5 text-2xs">
                                     {selectedFilters.level_ids.length}
                                 </Badge>
                             )}
@@ -273,7 +250,7 @@ const CourseListPage = ({
                                 </label>
                             ))}
                             {levels.length === 0 && (
-                                <div className="py-1 text-xs italic text-neutral-400">
+                                <div className="py-1 text-xs italic text-neutral-500">
                                     {t('noOptionsAvailable')}
                                 </div>
                             )}
@@ -292,7 +269,7 @@ const CourseListPage = ({
                                     )}
                                 </span>
                                 {selectedFilters.tag.length > 0 && (
-                                    <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">
+                                    <Badge variant="secondary" className="h-5 px-1.5 text-2xs">
                                         {selectedFilters.tag.length}
                                     </Badge>
                                 )}
@@ -329,7 +306,7 @@ const CourseListPage = ({
                                     {getTerminologyPlural(RoleTerms.Teacher, SystemTerms.Teacher)}
                                 </span>
                                 {selectedFilters.faculty_ids.length > 0 && (
-                                    <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">
+                                    <Badge variant="secondary" className="h-5 px-1.5 text-2xs">
                                         {selectedFilters.faculty_ids.length}
                                     </Badge>
                                 )}
@@ -364,8 +341,10 @@ const CourseListPage = ({
             </Accordion>
             {activeFilterCount > 0 && (
                 <div className="mt-auto border-t border-neutral-200 pt-3">
-                    <button
-                        className="w-full rounded bg-primary-500 px-3 py-2 text-sm font-medium text-white transition-transform hover:bg-primary-600 active:scale-95"
+                    <MyButton
+                        buttonType="primary"
+                        scale="medium"
+                        className="w-full"
                         onClick={() => {
                             handleApply();
                             if (isMobile) setIsFilterOpen(false);
@@ -373,11 +352,34 @@ const CourseListPage = ({
                         type="button"
                     >
                         {t('applyFilters')}
-                    </button>
+                    </MyButton>
                 </div>
             )}
         </div>
     );
+
+    const namesOf = (names: Array<string | null | undefined>) => [
+        ...new Set(names.filter((name): name is string => !isDefaultName(name))),
+    ];
+
+    const cardProps = (course: CourseItem) => ({
+        course,
+        imageUrl: courseImageUrls[course.id],
+        faceUrls: instructorProfilePicUrls,
+        loadingImages: isLoadingImages,
+        canManage: showDeleteButton,
+        deleting: deletingCourseId === course.id,
+        onDelete: () => handleCourseDelete(course.id),
+        onOpen: () =>
+            navigate({
+                to: '/study-library/courses/course-details',
+                search: {
+                    courseId: course.id,
+                    sessionId: course.session_id,
+                    levelId: course.level_id,
+                },
+            }),
+    });
 
     return (
         <>
@@ -394,7 +396,7 @@ const CourseListPage = ({
                                     <Funnel size={18} />
                                     {t('filters')}
                                     {activeFilterCount > 0 && (
-                                        <span className="ml-1 flex size-5 items-center justify-center rounded-full bg-primary-500 text-xs text-white">
+                                        <span className="ms-1 flex size-5 items-center justify-center rounded-full bg-primary-500 text-xs text-primary-foreground">
                                             {activeFilterCount}
                                         </span>
                                     )}
@@ -412,13 +414,13 @@ const CourseListPage = ({
 
                 {/* Desktop Filter Section - hidden for faculty users, togglable */}
                 {!hideFilters && isDesktopFilterOpen && (
-                    <div className="animate-fade-in sticky top-4 hidden h-fit min-w-[240px] max-w-[260px] flex-col gap-2 rounded-lg border border-neutral-200 bg-white p-4 shadow-sm lg:flex">
+                    <div className="sticky top-4 hidden h-fit min-w-[240px] max-w-[260px] flex-col gap-2 rounded-xl border border-neutral-200 bg-card p-4 lg:flex">
                         <FilterContent onClose={() => setIsDesktopFilterOpen(false)} />
                     </div>
                 )}
 
                 {/* Courses Section */}
-                <div className="animate-fade-in flex flex-1 flex-col gap-4">
+                <div className="flex min-w-0 flex-1 flex-col gap-4">
                     {/* Search and Sort Row */}
                     <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                         {/* Desktop Filter Toggle - only shown when filter panel is closed */}
@@ -426,14 +428,14 @@ const CourseListPage = ({
                             <button
                                 type="button"
                                 onClick={() => setIsDesktopFilterOpen(true)}
-                                className="hidden items-center gap-2 rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm font-medium text-neutral-700 shadow-sm transition-colors hover:border-primary-300 hover:bg-primary-50 lg:flex"
+                                className="hidden h-9 items-center gap-2 rounded-lg border border-neutral-200 bg-card px-3 text-body font-medium text-neutral-800 transition-colors hover:border-neutral-300 hover:bg-neutral-50 lg:flex"
                             >
                                 <Funnel size={16} />
                                 {t('filters')}
                                 {activeFilterCount > 0 && (
                                     <Badge
                                         variant="secondary"
-                                        className="ml-1 h-5 px-1.5 text-[10px]"
+                                        className="ms-1 h-5 px-1.5 text-2xs"
                                     >
                                         {activeFilterCount}
                                     </Badge>
@@ -465,12 +467,12 @@ const CourseListPage = ({
                                 onChange={handleSearchChange}
                                 onKeyDown={handleSearchKeyDown}
                                 placeholder={t('searchCourses', { courses: getTerminologyPlural(ContentTerms.Course, SystemTerms.Course) })}
-                                className="w-full rounded-md border border-neutral-200 px-9 py-2 text-sm shadow-sm transition-all focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
+                                className="w-full h-9 rounded-lg border border-neutral-200 px-9 text-body transition-colors focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
                             />
                             {/* Cross Button (visible only if searchValue) */}
                             {searchValue && (
                                 <button
-                                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-neutral-400 transition-transform active:scale-95"
+                                    className="absolute end-2 top-1/2 -translate-y-1/2 rounded p-1 text-neutral-400 transition-transform"
                                     aria-label={t('clearSearch')}
                                     onClick={() => {
                                         setSearchValue('');
@@ -500,39 +502,38 @@ const CourseListPage = ({
                         </div>
                         {/* View Toggle + Sort By */}
                         <div className="flex items-center justify-between gap-4 sm:justify-end">
-                            <div className="flex items-center gap-1">
-                                <ListBullets
-                                    size={20}
-                                    weight={!packageView ? 'bold' : 'regular'}
-                                    className={`cursor-pointer rounded p-0.5 transition-colors ${!packageView ? 'bg-primary-50 text-primary-600' : 'text-neutral-400 hover:text-neutral-600'}`}
-                                    onClick={() =>
-                                        setSelectedFilters((prev) => ({
-                                            ...prev,
-                                            package_view: false,
-                                        }))
-                                    }
-                                />
-                                <Switch
-                                    checked={packageView}
-                                    onCheckedChange={(checked) =>
-                                        setSelectedFilters((prev) => ({
-                                            ...prev,
-                                            package_view: checked,
-                                        }))
-                                    }
-                                />
-                                <Package
-                                    size={20}
-                                    weight={packageView ? 'bold' : 'regular'}
-                                    className={`cursor-pointer rounded p-0.5 transition-colors ${packageView ? 'bg-primary-50 text-primary-600' : 'text-neutral-400 hover:text-neutral-600'}`}
-                                    onClick={() =>
-                                        setSelectedFilters((prev) => ({
-                                            ...prev,
-                                            package_view: true,
-                                        }))
-                                    }
-                                />
-                            </div>
+                            <Segmented
+                                label={t('view.label')}
+                                value={packageView ? 'grouped' : 'separate'}
+                                onChange={(view) =>
+                                    setSelectedFilters((prev) => ({
+                                        ...prev,
+                                        package_view: view === 'grouped',
+                                    }))
+                                }
+                                options={[
+                                    {
+                                        value: 'grouped',
+                                        icon: Package,
+                                        title: t('view.grouped', {
+                                            course: getTerminology(
+                                                ContentTerms.Course,
+                                                SystemTerms.Course
+                                            ),
+                                        }),
+                                    },
+                                    {
+                                        value: 'separate',
+                                        icon: ListBullets,
+                                        title: t('view.separate', {
+                                            batch: getTerminology(
+                                                ContentTerms.Batch,
+                                                SystemTerms.Batch
+                                            ),
+                                        }),
+                                    },
+                                ]}
+                            />
                             <div className="flex items-center gap-2">
                                 <span className="text-sm font-medium text-neutral-600">
                                     {t('sortBy')}
@@ -559,601 +560,60 @@ const CourseListPage = ({
                         }`}
                     >
                         {packageView && groupedCourses && groupedCourses.size > 0 ? (
-                            Array.from(groupedCourses.entries()).map(([packageId, courseRows]) => {
-                                const course = courseRows[0]!;
-                                const instructors: CourseInstructor[] = course.instructors || [];
-                                const tags: string[] = course.comma_separeted_tags
-                                    ? course.comma_separeted_tags
-                                          .split(',')
-                                          .map((t: string) => t.trim())
-                                    : [];
-                                const displayName = convertCapitalToTitleCase(course.package_name);
-
-                                // Collect unique non-default level names
-                                const levelNames = [
-                                    ...new Set(
-                                        courseRows
-                                            .map((r) => r.level_name)
-                                            .filter((n): n is string => !isDefaultName(n))
-                                    ),
-                                ];
-                                // Collect unique non-default session names
-                                const sessionNames = [
-                                    ...new Set(
-                                        courseRows
-                                            .map((r) => r.session_name)
-                                            .filter((n): n is string => !isDefaultName(n))
-                                    ),
-                                ];
-                                // Sum ACTIVE enrolled students across all sessions of the package
-                                const enrolledStudentCount = courseRows.reduce(
-                                    (sum, r) => sum + (r.enrolled_student_count ?? 0),
-                                    0
-                                );
-
+                            Array.from(groupedCourses.entries()).map(([packageId, rows]) => {
+                                const course = rows[0]!;
                                 return (
-                                    <div
+                                    <CourseCard
                                         key={packageId}
-                                        className="animate-fade-in group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white p-0 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
-                                        onClick={() =>
-                                            navigate({
-                                                to: '/study-library/courses/course-details',
-                                                search: {
-                                                    courseId: packageId,
-                                                    sessionId: course.session_id,
-                                                    levelId: course.level_id,
-                                                },
-                                            })
+                                        {...cardProps(course)}
+                                        name={convertCapitalToTitleCase(course.package_name)}
+                                        levels={namesOf(rows.map((r) => r.level_name)).map(
+                                            convertCapitalToTitleCase
+                                        )}
+                                        sessions={namesOf(rows.map((r) => r.session_name))}
+                                        enrolledCount={
+                                            showEnrolledStudentCount
+                                                ? rows.reduce(
+                                                      (sum, r) =>
+                                                          sum + (r.enrolled_student_count ?? 0),
+                                                      0
+                                                  )
+                                                : undefined
                                         }
-                                    >
-                                        <div className="relative flex aspect-[2/1] w-full flex-shrink-0 items-center justify-center overflow-hidden bg-gradient-to-br from-primary-50 via-primary-100/50 to-white">
-                                            {isLoadingImages ? (
-                                                <CourseImageShimmer />
-                                            ) : courseImageUrls[course.id] ? (
-                                                <img
-                                                    src={
-                                                        courseImageUrls[course.id] ||
-                                                        course.thumbnail_file_id
-                                                    }
-                                                    alt={course.package_name}
-                                                    className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
-                                                />
-                                            ) : (
-                                                <div className="flex flex-col items-center justify-center gap-1.5 p-3 text-center">
-                                                    <BookOpen
-                                                        size={32}
-                                                        weight="duotone"
-                                                        className="text-primary-400"
-                                                    />
-                                                    <span className="line-clamp-2 text-xs font-medium text-primary-600/80">
-                                                        {displayName}
-                                                    </span>
-                                                </div>
-                                            )}
-                                        </div>
-                                        <div className="flex flex-1 flex-col gap-1 p-3">
-                                            <div className="line-clamp-2 min-w-0 text-sm font-bold text-neutral-800">
-                                                {displayName}
-                                            </div>
-                                            {/* Level & Session badges */}
-                                            {(() => {
-                                                const visibleLevels = levelNames.slice(
-                                                    0,
-                                                    MAX_VISIBLE_TAGS
-                                                );
-                                                const levelOverflow =
-                                                    levelNames.length - visibleLevels.length;
-                                                const remainingSlots =
-                                                    MAX_VISIBLE_TAGS - visibleLevels.length;
-                                                const visibleSessions = sessionNames.slice(
-                                                    0,
-                                                    Math.max(remainingSlots, 0)
-                                                );
-                                                const sessionOverflow =
-                                                    sessionNames.length - visibleSessions.length;
-                                                const totalOverflow =
-                                                    levelOverflow + sessionOverflow;
-                                                const overflowTitle = [
-                                                    ...levelNames
-                                                        .slice(visibleLevels.length)
-                                                        .map((n) => convertCapitalToTitleCase(n)),
-                                                    ...sessionNames.slice(visibleSessions.length),
-                                                ].join(', ');
-                                                if (
-                                                    levelNames.length === 0 &&
-                                                    sessionNames.length === 0
-                                                )
-                                                    return null;
-                                                return (
-                                                    <div className="mt-1 flex flex-wrap gap-1">
-                                                        {visibleLevels.map((name) => (
-                                                            <span
-                                                                key={name}
-                                                                className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700"
-                                                            >
-                                                                {convertCapitalToTitleCase(name)}
-                                                            </span>
-                                                        ))}
-                                                        {visibleSessions.map((name) => (
-                                                            <span
-                                                                key={name}
-                                                                className="rounded bg-green-50 px-1.5 py-0.5 text-[10px] font-medium text-green-700"
-                                                            >
-                                                                {name}
-                                                            </span>
-                                                        ))}
-                                                        {totalOverflow > 0 && (
-                                                            <span
-                                                                className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-700"
-                                                                title={overflowTitle}
-                                                            >
-                                                                {t('moreCount', { count: totalOverflow })}
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                );
-                                            })()}
-                                            <div
-                                                className={
-                                                    (course.course_html_description_html || '')
-                                                        .replace(/<[^>]*>/g, '')
-                                                        .slice(0, 120).length > 0
-                                                        ? 'mt-1 line-clamp-2 text-xs text-neutral-600 sm:mt-2 sm:text-sm'
-                                                        : 'text-xs text-neutral-600 sm:text-sm'
-                                                }
-                                            >
-                                                {(course.course_html_description_html || '')
-                                                    .replace(/<[^>]*>/g, '')
-                                                    .slice(0, 120)}
-                                            </div>
-                                            {instructors.length > 0 && (
-                                                <div className="mt-2 flex items-center gap-2">
-                                                    {instructors.map((inst) =>
-                                                        isLoadingImages ? (
-                                                            <InstructorAvatarShimmer
-                                                                key={inst.id}
-                                                            />
-                                                        ) : (
-                                                            <img
-                                                                key={inst.id}
-                                                                src={
-                                                                    instructorProfilePicUrls[
-                                                                        inst.id
-                                                                    ] ||
-                                                                    'https://randomuser.me/api/portraits/lego/1.jpg'
-                                                                }
-                                                                alt={inst.full_name}
-                                                                className="-ml-2 size-6 rounded-full border border-neutral-200 object-cover first:ml-0 sm:size-7"
-                                                            />
-                                                        )
-                                                    )}
-                                                    <span className="ml-1 truncate text-xs text-neutral-600 sm:ml-2">
-                                                        {instructors
-                                                            .map((inst) => inst.full_name)
-                                                            .join(', ')}
-                                                    </span>
-                                                </div>
-                                            )}
-                                            {tags.length > 0 && (
-                                                <div className="mt-2 flex flex-wrap gap-1.5">
-                                                    {tags.slice(0, MAX_VISIBLE_TAGS).map((tag) => (
-                                                        <span
-                                                            key={tag}
-                                                            className="flex-shrink-0 rounded bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700"
-                                                        >
-                                                            {tag}
-                                                        </span>
-                                                    ))}
-                                                    {tags.length > MAX_VISIBLE_TAGS && (
-                                                        <span
-                                                            className="flex-shrink-0 rounded bg-gray-200 px-2 py-0.5 text-xs font-medium text-gray-700"
-                                                            title={tags
-                                                                .slice(MAX_VISIBLE_TAGS)
-                                                                .join(', ')}
-                                                        >
-                                                            {t('moreCount', { count: tags.length - MAX_VISIBLE_TAGS })}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            )}
-                                            <div className="my-2 -mb-2 flex items-center gap-2">
-                                                <StarRatingComponent
-                                                    score={course.rating * 20}
-                                                    maxScore={100}
-                                                />
-                                                <span className="text-neutral-500">
-                                                    {(course.rating || 0).toFixed(1)}
-                                                </span>
-                                            </div>
-                                            <span className="-mb-3 mt-2 flex items-center gap-1 rounded py-1 text-xs font-medium text-gray-500">
-                                                {course.is_course_published_to_catalaouge ? (
-                                                    <>
-                                                        <Eye className="size-4" /> {t('inCatalog')}
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <EyeSlash className="size-4" /> {t('private')}
-                                                    </>
-                                                )}
-                                            </span>
-                                            {showEnrolledStudentCount && (
-                                                <span className="mt-2 flex items-center gap-1 rounded py-1 text-xs font-medium text-gray-500">
-                                                    <UsersThree className="size-4" />
-                                                    {t('enrolledCount', {
-                                                        count: enrolledStudentCount,
-                                                        term:
-                                                            enrolledStudentCount === 1
-                                                                ? getTerminology(
-                                                                      RoleTerms.Learner,
-                                                                      SystemTerms.Learner
-                                                                  )
-                                                                : getTerminologyPlural(
-                                                                      RoleTerms.Learner,
-                                                                      SystemTerms.Learner
-                                                                  ),
-                                                    })}
-                                                </span>
-                                            )}
-                                            <div className="mt-auto flex gap-2 pt-3">
-                                                <MyButton
-                                                    className="flex-1 text-sm"
-                                                    buttonType="primary"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        navigate({
-                                                            to: '/study-library/courses/course-details',
-                                                            search: {
-                                                                courseId: packageId,
-                                                                sessionId: course.session_id,
-                                                                levelId: course.level_id,
-                                                            },
-                                                        });
-                                                    }}
-                                                >
-                                                    {t('viewCourse', {
-                                                        course: getTerminology(
-                                                            ContentTerms.Course,
-                                                            SystemTerms.Course
-                                                        ),
-                                                    })}
-                                                </MyButton>
-                                                {showDeleteButton && (
-                                                    <DuplicateCourseDialog
-                                                        courseId={course.id}
-                                                        courseName={course.package_name}
-                                                    />
-                                                )}
-                                                {showDeleteButton && (
-                                                    <div onClick={(e) => e.stopPropagation()}>
-                                                        <AlertDialog
-                                                            open={
-                                                                deletingCourseId === course.id ||
-                                                                undefined
-                                                            }
-                                                            onOpenChange={() => {}}
-                                                        >
-                                                            <AlertDialogTrigger className="flex size-9 items-center justify-center rounded-md border border-red-200 bg-red-50 text-red-500 transition-colors hover:border-red-300 hover:bg-red-100 active:scale-95">
-                                                                <TrashSimple size={18} />
-                                                            </AlertDialogTrigger>
-                                                            <AlertDialogContent className="w-[calc(100%-2rem)] max-w-md">
-                                                                <AlertDialogHeader>
-                                                                    <AlertDialogTitle>
-                                                                        {t('deleteConfirmTitle', {
-                                                                            course: getTerminology(
-                                                                                ContentTerms.Course,
-                                                                                SystemTerms.Course
-                                                                            ),
-                                                                        })}
-                                                                    </AlertDialogTitle>
-                                                                    <AlertDialogDescription>
-                                                                        {t('deleteConfirmBody')}
-                                                                    </AlertDialogDescription>
-                                                                </AlertDialogHeader>
-                                                                <AlertDialogFooter className="flex-col gap-2 sm:flex-row">
-                                                                    <AlertDialogCancel
-                                                                        disabled={
-                                                                            deletingCourseId ===
-                                                                            course.id
-                                                                        }
-                                                                        className="w-full sm:w-auto"
-                                                                    >
-                                                                        {t('cancel')}
-                                                                    </AlertDialogCancel>
-                                                                    <AlertDialogAction
-                                                                        onClick={() =>
-                                                                            handleCourseDelete(
-                                                                                course.id
-                                                                            )
-                                                                        }
-                                                                        disabled={
-                                                                            deletingCourseId ===
-                                                                            course.id
-                                                                        }
-                                                                        className="w-full bg-primary-500 text-white sm:w-auto"
-                                                                    >
-                                                                        {deletingCourseId ===
-                                                                        course.id
-                                                                            ? t('deleting')
-                                                                            : t('confirm')}
-                                                                    </AlertDialogAction>
-                                                                </AlertDialogFooter>
-                                                            </AlertDialogContent>
-                                                        </AlertDialog>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </div>
+                                    />
                                 );
                             })
                         ) : Array.isArray(allCourses?.content) &&
                           (allCourses?.content?.length ?? 0) > 0 ? (
-                            allCourses?.content?.map((course: CourseItem) => {
-                                const instructors: CourseInstructor[] = course.instructors || [];
-                                const tags: string[] = course.comma_separeted_tags
-                                    ? course.comma_separeted_tags
-                                          .split(',')
-                                          .map((t: string) => t.trim())
-                                    : [];
-                                const displayName = course.package_session_name
-                                    ? `${convertCapitalToTitleCase(course.package_name)} ${convertCapitalToTitleCase(course.package_session_name)}`
-                                    : convertCapitalToTitleCase(course.package_name);
-
-                                return (
-                                    <div
-                                        key={`${course.id}-${course.package_session_id}`}
-                                        className="animate-fade-in group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white p-0 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
-                                        onClick={() =>
-                                            navigate({
-                                                to: '/study-library/courses/course-details',
-                                                search: {
-                                                    courseId: course.id,
-                                                    sessionId: course.session_id,
-                                                    levelId: course.level_id,
-                                                },
-                                            })
-                                        }
-                                    >
-                                        <div className="relative flex aspect-[2/1] w-full flex-shrink-0 items-center justify-center overflow-hidden bg-gradient-to-br from-primary-50 via-primary-100/50 to-white">
-                                            {isLoadingImages ? (
-                                                <CourseImageShimmer />
-                                            ) : courseImageUrls[course.id] ? (
-                                                <img
-                                                    src={
-                                                        courseImageUrls[course.id] ||
-                                                        course.thumbnail_file_id
-                                                    }
-                                                    alt={course.package_name}
-                                                    className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
-                                                />
-                                            ) : (
-                                                <div className="flex flex-col items-center justify-center gap-1.5 p-3 text-center">
-                                                    <BookOpen
-                                                        size={32}
-                                                        weight="duotone"
-                                                        className="text-primary-400"
-                                                    />
-                                                    <span className="line-clamp-2 text-xs font-medium text-primary-600/80">
-                                                        {displayName}
-                                                    </span>
-                                                </div>
-                                            )}
-                                        </div>
-                                        <div className="flex flex-1 flex-col gap-1 p-3">
-                                            <div className="flex items-start justify-between gap-2">
-                                                <div className="line-clamp-2 min-w-0 flex-1 text-sm font-bold text-neutral-800">
-                                                    {displayName}
-                                                </div>
-                                                {!isDefaultName(course.level_name) && (
-                                                    <div className="flex-shrink-0 rounded-md bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-700">
-                                                        {convertCapitalToTitleCase(
-                                                            course.level_name
-                                                        )}
-                                                    </div>
-                                                )}
-                                            </div>
-                                            {!isDefaultName(course.session_name) && (
-                                                <span className="w-fit rounded bg-green-50 px-1.5 py-0.5 text-[10px] font-medium text-green-700">
-                                                    {course.session_name}
-                                                </span>
-                                            )}
-                                            <div
-                                                className={
-                                                    (course.course_html_description_html || '')
-                                                        .replace(/<[^>]*>/g, '')
-                                                        .slice(0, 120).length > 0
-                                                        ? 'mt-1 line-clamp-2 text-xs text-neutral-600 sm:mt-2 sm:text-sm'
-                                                        : 'text-xs text-neutral-600 sm:text-sm'
-                                                }
-                                            >
-                                                {(course.course_html_description_html || '')
-                                                    .replace(/<[^>]*>/g, '')
-                                                    .slice(0, 120)}
-                                            </div>
-                                            {instructors.length > 0 && (
-                                                <div className="mt-2 flex items-center gap-2">
-                                                    {instructors.map((inst) =>
-                                                        isLoadingImages ? (
-                                                            <InstructorAvatarShimmer
-                                                                key={inst.id}
-                                                            />
-                                                        ) : (
-                                                            <img
-                                                                key={inst.id}
-                                                                src={
-                                                                    instructorProfilePicUrls[
-                                                                        inst.id
-                                                                    ] ||
-                                                                    'https://randomuser.me/api/portraits/lego/1.jpg'
-                                                                }
-                                                                alt={inst.full_name}
-                                                                className="-ml-2 size-6 rounded-full border border-neutral-200 object-cover first:ml-0 sm:size-7"
-                                                            />
-                                                        )
-                                                    )}
-                                                    <span className="ml-1 truncate text-xs text-neutral-600 sm:ml-2">
-                                                        {instructors
-                                                            .map((inst) => inst.full_name)
-                                                            .join(', ')}
-                                                    </span>
-                                                </div>
-                                            )}
-                                            {tags.length > 0 && (
-                                                <div className="mt-2 flex flex-wrap gap-1.5">
-                                                    {tags.slice(0, MAX_VISIBLE_TAGS).map((tag) => (
-                                                        <span
-                                                            key={tag}
-                                                            className="flex-shrink-0 rounded bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700"
-                                                        >
-                                                            {tag}
-                                                        </span>
-                                                    ))}
-                                                    {tags.length > MAX_VISIBLE_TAGS && (
-                                                        <span
-                                                            className="flex-shrink-0 rounded bg-gray-200 px-2 py-0.5 text-xs font-medium text-gray-700"
-                                                            title={tags
-                                                                .slice(MAX_VISIBLE_TAGS)
-                                                                .join(', ')}
-                                                        >
-                                                            {t('moreCount', { count: tags.length - MAX_VISIBLE_TAGS })}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            )}
-                                            <div className="my-2 -mb-2 flex items-center gap-2">
-                                                <StarRatingComponent
-                                                    score={course.rating * 20}
-                                                    maxScore={100}
-                                                />
-                                                <span className="text-neutral-500">
-                                                    {(course.rating || 0).toFixed(1)}
-                                                </span>
-                                            </div>
-                                            <span className="-mb-3 mt-2 flex items-center gap-1 rounded py-1 text-xs font-medium text-gray-500">
-                                                {course.is_course_published_to_catalaouge ? (
-                                                    <>
-                                                        <Eye className="size-4" /> {t('inCatalog')}
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <EyeSlash className="size-4" /> {t('private')}
-                                                    </>
-                                                )}
-                                            </span>
-                                            {showEnrolledStudentCount && (
-                                                <span className="mt-2 flex items-center gap-1 rounded py-1 text-xs font-medium text-gray-500">
-                                                    <UsersThree className="size-4" />
-                                                    {t('enrolledCount', {
-                                                        count: course.enrolled_student_count ?? 0,
-                                                        term:
-                                                            (course.enrolled_student_count ?? 0) === 1
-                                                                ? getTerminology(
-                                                                      RoleTerms.Learner,
-                                                                      SystemTerms.Learner
-                                                                  )
-                                                                : getTerminologyPlural(
-                                                                      RoleTerms.Learner,
-                                                                      SystemTerms.Learner
-                                                                  ),
-                                                    })}
-                                                </span>
-                                            )}
-                                            <div className="mt-auto flex gap-2 pt-3">
-                                                <MyButton
-                                                    className="flex-1 text-sm"
-                                                    buttonType="primary"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        navigate({
-                                                            to: '/study-library/courses/course-details',
-                                                            search: {
-                                                                courseId: course.id,
-                                                                sessionId: course.session_id,
-                                                                levelId: course.level_id,
-                                                            },
-                                                        });
-                                                    }}
-                                                >
-                                                    {t('viewCourse', {
-                                                        course: getTerminology(
-                                                            ContentTerms.Course,
-                                                            SystemTerms.Course
-                                                        ),
-                                                    })}
-                                                </MyButton>
-                                                {showDeleteButton && (
-                                                    <DuplicateCourseDialog
-                                                        courseId={course.id}
-                                                        courseName={course.package_name}
-                                                    />
-                                                )}
-                                                {showDeleteButton && (
-                                                    <div onClick={(e) => e.stopPropagation()}>
-                                                        <AlertDialog
-                                                            open={
-                                                                deletingCourseId === course.id ||
-                                                                undefined
-                                                            }
-                                                            onOpenChange={() => {}}
-                                                        >
-                                                            <AlertDialogTrigger className="flex size-9 items-center justify-center rounded-md border border-red-200 bg-red-50 text-red-500 transition-colors hover:border-red-300 hover:bg-red-100 active:scale-95">
-                                                                <TrashSimple size={18} />
-                                                            </AlertDialogTrigger>
-                                                            <AlertDialogContent className="w-[calc(100%-2rem)] max-w-md">
-                                                                <AlertDialogHeader>
-                                                                    <AlertDialogTitle>
-                                                                        {t('deleteConfirmTitle', {
-                                                                            course: getTerminology(
-                                                                                ContentTerms.Course,
-                                                                                SystemTerms.Course
-                                                                            ),
-                                                                        })}
-                                                                    </AlertDialogTitle>
-                                                                    <AlertDialogDescription>
-                                                                        {t('deleteConfirmBody')}
-                                                                    </AlertDialogDescription>
-                                                                </AlertDialogHeader>
-                                                                <AlertDialogFooter className="flex-col gap-2 sm:flex-row">
-                                                                    <AlertDialogCancel
-                                                                        disabled={
-                                                                            deletingCourseId ===
-                                                                            course.id
-                                                                        }
-                                                                        className="w-full sm:w-auto"
-                                                                    >
-                                                                        {t('cancel')}
-                                                                    </AlertDialogCancel>
-                                                                    <AlertDialogAction
-                                                                        onClick={() =>
-                                                                            handleCourseDelete(
-                                                                                course.id
-                                                                            )
-                                                                        }
-                                                                        disabled={
-                                                                            deletingCourseId ===
-                                                                            course.id
-                                                                        }
-                                                                        className="w-full bg-primary-500 text-white sm:w-auto"
-                                                                    >
-                                                                        {deletingCourseId ===
-                                                                        course.id
-                                                                            ? t('deleting')
-                                                                            : t('confirm')}
-                                                                    </AlertDialogAction>
-                                                                </AlertDialogFooter>
-                                                            </AlertDialogContent>
-                                                        </AlertDialog>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </div>
-                                );
-                            })
+                            allCourses?.content?.map((course: CourseItem) => (
+                                <CourseCard
+                                    key={`${course.id}-${course.package_session_id}`}
+                                    {...cardProps(course)}
+                                    name={[course.package_name, course.package_session_name]
+                                        .filter((part): part is string => !!part)
+                                        .map(convertCapitalToTitleCase)
+                                        .join(' ')}
+                                    levels={namesOf([course.level_name]).map(
+                                        convertCapitalToTitleCase
+                                    )}
+                                    sessions={namesOf([course.session_name])}
+                                    enrolledCount={
+                                        showEnrolledStudentCount
+                                            ? course.enrolled_student_count ?? 0
+                                            : undefined
+                                    }
+                                />
+                            ))
                         ) : (
-                            <div className="col-span-full py-8 text-center text-neutral-400">
-                                {t('noCoursesFound', { courses: getTerminologyPlural(ContentTerms.Course, SystemTerms.Course) })}
-                            </div>
+                            <EmptyState
+                                className="col-span-full"
+                                title={t('noCoursesFound', {
+                                    courses: getTerminologyPlural(
+                                        ContentTerms.Course,
+                                        SystemTerms.Course
+                                    ),
+                                })}
+                            />
                         )}
                     </div>
                     <MyPagination

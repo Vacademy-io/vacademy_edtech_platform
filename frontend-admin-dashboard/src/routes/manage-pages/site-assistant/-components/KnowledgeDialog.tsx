@@ -138,7 +138,7 @@ export const KnowledgeDialog = ({
                 <div className="flex flex-col gap-1">
                     <Label htmlFor="sa-knowledge-body">
                         {isFaq ? 'Answer' : 'Details'}
-                        <span className="text-danger-600"> *</span>
+                        <span className="ms-0.5 text-danger-600">*</span>
                     </Label>
                     <Textarea
                         id="sa-knowledge-body"
@@ -152,7 +152,7 @@ export const KnowledgeDialog = ({
                         value={form.body}
                         onChange={(e) => set({ body: e.target.value })}
                     />
-                    <p className="text-caption text-neutral-400">
+                    <p className="text-caption text-neutral-500">
                         Plain text. The assistant uses it word for word for facts like dates and
                         prices.
                     </p>

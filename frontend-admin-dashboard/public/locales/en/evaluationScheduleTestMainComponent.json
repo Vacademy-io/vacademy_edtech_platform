@@ -1,8 +1,8 @@
 {
-    "noLiveTests": "No tests are currently live.",
-    "noUpcomingTests": "No upcoming tests scheduled.",
-    "noPreviousTests": "No previous tests available.",
-    "noDraftTests": "No draft tests available.",
+    "noLiveTests": "No tests are live right now",
+    "noUpcomingTests": "No upcoming tests",
+    "noPreviousTests": "No finished tests yet",
+    "noDraftTests": "No drafts",
     "mode": "Mode",
     "type": "Type",
     "assessmentsList": "Assessments List",

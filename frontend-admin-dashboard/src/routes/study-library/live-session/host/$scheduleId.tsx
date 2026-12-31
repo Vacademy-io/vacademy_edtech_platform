@@ -56,7 +56,7 @@ function HostLiveSession() {
         // player gets its own space and the Zoom toolbar doesn't get covered
         // by our Back pill at 100% browser zoom.
         <div className="fixed inset-0 flex h-screen w-screen flex-col bg-black">
-            <div className="flex h-12 shrink-0 items-center gap-3 border-b border-white/10 bg-black/60 px-3 backdrop-blur">
+            <div className="flex h-12 shrink-0 items-center gap-3 border-b border-white/10 bg-black/60 px-3">
                 <button
                     onClick={handleBack}
                     className="group flex items-center gap-2 rounded-full bg-white/90 px-3 py-1.5 text-xs font-medium text-neutral-800 shadow-sm transition hover:bg-white"

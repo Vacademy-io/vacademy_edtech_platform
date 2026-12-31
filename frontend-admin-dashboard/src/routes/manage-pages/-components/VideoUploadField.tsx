@@ -2,12 +2,7 @@ import { useRef, useState } from 'react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import {
-    UploadSimple as Upload,
-    CircleNotch as Loader2,
-    VideoCamera,
-    YoutubeLogo,
-} from '@phosphor-icons/react';
+import { UploadSimple as Upload, CircleNotch as Loader2, YoutubeLogo } from '@phosphor-icons/react';
 import { useFileUpload } from '@/hooks/use-file-upload';
 import { getPublicUrl } from '@/services/upload_file';
 import { getUserId } from '@/utils/userDetails';
@@ -85,11 +80,6 @@ export const VideoUploadField = ({ label, value, onChange, placeholder }: VideoU
                     preload="metadata"
                     className="h-24 w-full rounded border bg-black object-contain"
                 />
-            )}
-            {!value && (
-                <div className="flex h-16 w-full items-center justify-center rounded border border-dashed border-gray-300 bg-gray-50 text-gray-400">
-                    <VideoCamera className="size-5" />
-                </div>
             )}
 
             <Input

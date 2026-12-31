@@ -34,6 +34,7 @@ import {
     Plus,
     Trash,
 } from '@phosphor-icons/react';
+import { Glyph } from '@/components/design-system/glyph';
 
 /** Pretty-print a JSON string; returns the original text if it can't be parsed. */
 function formatJson(raw: string | null | undefined): string {
@@ -189,7 +190,7 @@ function QueryParamsEditor({
         <div className="rounded-md border border-neutral-200 bg-neutral-50 p-3">
             <Label className="mb-2 block text-xs text-neutral-600">
                 {t('workflowConfigTab:queryParamsEditor.label')}
-                <span className="ml-1.5 text-caption text-neutral-400">
+                <span className="ms-1.5 text-caption text-neutral-500">
                     {t('workflowConfigTab:queryParamsEditor.hint')}
                 </span>
             </Label>
@@ -257,7 +258,7 @@ function ObjectListEditor({
             <div className="mb-1 flex items-center justify-between">
                 <p className="text-xs font-medium text-neutral-600">
                     {label}
-                    <span className="ml-1.5 text-caption font-normal text-neutral-400">
+                    <span className="ms-1.5 text-caption font-normal text-neutral-500">
                         {t('workflowConfigTab:objectListEditor.hint')}
                     </span>
                 </p>
@@ -450,7 +451,7 @@ function NestedMapGridEditor({
         <div className="rounded-md border border-neutral-200 bg-white p-2">
             <p className="mb-1 text-xs font-medium text-neutral-600">
                 {label}
-                <span className="ml-1.5 text-caption font-normal text-neutral-400">
+                <span className="ms-1.5 text-caption font-normal text-neutral-500">
                     {t('workflowConfigTab:nestedMapGridEditor.hint')}
                 </span>
             </p>
@@ -464,7 +465,7 @@ function NestedMapGridEditor({
                         <details key={outerKey} className="rounded border border-neutral-100">
                             <summary className="cursor-pointer px-2 py-1 text-xs text-neutral-600">
                                 {outerKey}
-                                <span className="ml-2 text-caption text-neutral-400">
+                                <span className="ms-2 text-caption text-neutral-500">
                                     {filled > 0
                                         ? t('workflowConfigTab:nestedMapGridEditor.linksSet', { count: filled })
                                         : t('workflowConfigTab:nestedMapGridEditor.usingDefault')}
@@ -615,7 +616,7 @@ function OutputDataPointsEditor({
                         readOnly
                         className="h-8 w-44 shrink-0 bg-neutral-100 font-mono text-xs"
                     />
-                    <span className="text-caption text-neutral-400">
+                    <span className="text-caption text-neutral-500">
                         {t('workflowConfigTab:outputDataPointsEditor.structuredValueHint')}
                     </span>
                 </div>
@@ -705,7 +706,7 @@ function OutputDataPointsEditor({
             <div className="mb-2 flex items-center justify-between">
                 <Label className="text-xs text-neutral-600">
                     {t('workflowConfigTab:outputDataPointsEditor.title')}
-                    <span className="ml-1.5 text-caption text-neutral-400">
+                    <span className="ms-1.5 text-caption text-neutral-500">
                         {t('workflowConfigTab:outputDataPointsEditor.hint')}
                     </span>
                 </Label>
@@ -722,7 +723,7 @@ function OutputDataPointsEditor({
             </div>
             <div className="space-y-2">
                 {devMode && textEntries.length === 0 && (
-                    <p className="text-caption text-neutral-400">
+                    <p className="text-caption text-neutral-500">
                         {t('workflowConfigTab:outputDataPointsEditor.noEditableSettings')}
                     </p>
                 )}
@@ -730,7 +731,7 @@ function OutputDataPointsEditor({
             </div>
             {devMode && formulaEntries.length > 0 && (
                 <details className="mt-2">
-                    <summary className="cursor-pointer text-caption text-neutral-400">
+                    <summary className="cursor-pointer text-caption text-neutral-500">
                         {t('workflowConfigTab:outputDataPointsEditor.advancedFormulas', {
                             count: formulaEntries.length,
                         })}
@@ -985,7 +986,7 @@ function TemplateVarsEditor({
         <div className="rounded-md border border-neutral-200 bg-neutral-50 p-3">
             <Label className="mb-2 block text-xs text-neutral-600">
                 {t('workflowConfigTab:templateVarsEditor.title')}
-                <span className="ml-1.5 text-caption text-neutral-400">
+                <span className="ms-1.5 text-caption text-neutral-500">
                     {t('workflowConfigTab:templateVarsEditor.hint')}
                 </span>
             </Label>
@@ -995,7 +996,7 @@ function TemplateVarsEditor({
                         {t('workflowConfigTab:templateVarsEditor.template')}
                     </span>
                     {devMode ? (
-                        <Input
+                        <Input aria-label={t('workflowConfigTab:templateVarsEditor.title')}
                             value={cfg.templateName}
                             onChange={(e) => writeField('templateName', e.target.value)}
                             spellCheck={false}
@@ -1088,7 +1089,7 @@ function TemplateVarsEditor({
                 </div>
             )}
             {unusedKeys.length > 0 && (
-                <p className="mb-2 text-caption text-neutral-400">
+                <p className="mb-2 text-caption text-neutral-500">
                     {t('workflowConfigTab:templateVarsEditor.unusedKeys', {
                         list: unusedKeys.map((k) => `{{${k}}}`).join(', '),
                     })}
@@ -1101,7 +1102,7 @@ function TemplateVarsEditor({
                 </p>
             )}
             {!devMode && formulaVars.length > 0 && (
-                <p className="mt-2 text-caption text-neutral-400">
+                <p className="mt-2 text-caption text-neutral-500">
                     {t('workflowConfigTab:templateVarsEditor.filledAutomatically', {
                         list: formulaVars.map(([key]) => `{{${key}}}`).join(', '),
                     })}
@@ -1109,7 +1110,7 @@ function TemplateVarsEditor({
             )}
             {devMode && formulaVars.length > 0 && (
                 <details className="mt-2">
-                    <summary className="cursor-pointer text-caption text-neutral-400">
+                    <summary className="cursor-pointer text-caption text-neutral-500">
                         {t('workflowConfigTab:templateVarsEditor.autoFilledVariables', {
                             count: formulaVars.length,
                         })}
@@ -1264,30 +1265,30 @@ function NodeConfigEditorCard({
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-xs font-semibold text-neutral-500">
                     {node.node_order}
                 </span>
-                <span className="text-lg">{nodeMeta?.icon ?? '⚙️'}</span>
+                <Glyph of={nodeMeta?.icon ?? '⚙️'} />
                 <span className="font-medium text-neutral-800">{node.node_name}</span>
                 {collapsed && isDirty && (
-                    <span className="rounded-full bg-warning-50 px-2 py-0.5 text-caption text-warning-600">
+                    <span className="rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                         {t('workflowConfigTab:nodeCard.unsaved')}
                     </span>
                 )}
                 {devMode && (
-                    <Badge variant="outline" className="text-[10px] font-medium text-neutral-600">
+                    <Badge variant="outline" className="text-2xs font-medium text-neutral-600">
                         {nodeMeta?.label ?? node.node_type}
                     </Badge>
                 )}
                 {devMode && isStart && (
-                    <Badge className="bg-green-100 text-[10px] text-green-700 hover:bg-green-100">
+                    <Badge className="bg-green-100 text-2xs text-green-700 hover:bg-green-100">
                         {t('workflowConfigTab:nodeCard.startBadge')}
                     </Badge>
                 )}
                 {devMode && isEnd && (
-                    <Badge className="bg-neutral-100 text-[10px] text-neutral-600 hover:bg-neutral-100">
+                    <Badge className="bg-neutral-100 text-2xs text-neutral-600 hover:bg-neutral-100">
                         {t('workflowConfigTab:nodeCard.endBadge')}
                     </Badge>
                 )}
                 {devMode && (
-                    <code className="ml-auto hidden text-[10px] text-neutral-400 sm:block">
+                    <code className="ml-auto hidden text-2xs text-neutral-500 sm:block">
                         {node.node_template_id}
                     </code>
                 )}
@@ -1298,7 +1299,7 @@ function NodeConfigEditorCard({
                 {/* Node metadata row */}
                 <div className={devMode ? 'grid grid-cols-1 gap-3 sm:grid-cols-3' : 'hidden'}>
                     <div>
-                        <Label className="text-xs text-neutral-600">{t('workflowConfigTab:nodeCard.nodeName')}</Label>
+                        <Label className="text-caption text-neutral-600">{t('workflowConfigTab:nodeCard.nodeName')}</Label>
                         <Input
                             value={nodeName}
                             onChange={(e) => setNodeName(e.target.value)}
@@ -1307,7 +1308,7 @@ function NodeConfigEditorCard({
                         />
                     </div>
                     <div>
-                        <Label className="text-xs text-neutral-600">{t('workflowConfigTab:nodeCard.nodeType')}</Label>
+                        <Label className="text-caption text-neutral-600">{t('workflowConfigTab:nodeCard.nodeType')}</Label>
                         <select
                             className="mt-1 h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                             value={nodeType}
@@ -1325,7 +1326,7 @@ function NodeConfigEditorCard({
                         </select>
                     </div>
                     <div>
-                        <Label className="text-xs text-neutral-600">{t('workflowConfigTab:nodeCard.status')}</Label>
+                        <Label className="text-caption text-neutral-600">{t('workflowConfigTab:nodeCard.status')}</Label>
                         <select
                             className="mt-1 h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                             value={status}
@@ -1372,7 +1373,7 @@ function NodeConfigEditorCard({
                 />
                 <QueryParamsEditor configText={configText} onChange={setConfigText} devMode={devMode} />
                 {!devMode && !hasSimpleSettings && (
-                    <p className="text-xs text-neutral-400">
+                    <p className="text-xs text-neutral-500">
                         {t('workflowConfigTab:nodeCard.automaticStep')}
                     </p>
                 )}
@@ -1382,14 +1383,14 @@ function NodeConfigEditorCard({
                     <div className="mb-1 flex items-center justify-between">
                         <Label className="text-xs text-neutral-600">
                             {t('workflowConfigTab:nodeCard.configJsonLabel')}
-                            <span className="ml-1.5 text-[10px] text-neutral-400">
+                            <span className="ms-1.5 text-2xs text-neutral-500">
                                 {t('workflowConfigTab:nodeCard.configJsonHint')}
                             </span>
                         </Label>
                         <Button
                             variant="ghost"
                             size="sm"
-                            className="h-6 gap-1 text-[11px] text-neutral-500"
+                            className="h-6 gap-1 text-2xs text-neutral-500"
                             disabled={!!configError}
                             onClick={() => setConfigText(formatJson(configText))}
                             title={t('workflowConfigTab:nodeCard.formatTitle')}
@@ -1406,7 +1407,7 @@ function NodeConfigEditorCard({
                         }`}
                     />
                     {configError && (
-                        <p className="mt-1 flex items-center gap-1 text-[11px] text-red-600">
+                        <p className="mt-1 flex items-center gap-1 text-2xs text-red-600">
                             <Warning size={12} weight="fill" /> {configError}
                         </p>
                     )}
@@ -1414,9 +1415,9 @@ function NodeConfigEditorCard({
 
                 {/* retry_config editor (optional) */}
                 <div className={devMode ? '' : 'hidden'}>
-                    <Label className="text-xs text-neutral-600">
+                    <Label className="text-caption text-neutral-600">
                         {t('workflowConfigTab:nodeCard.retryConfigLabel')}
-                        <span className="ml-1.5 text-[10px] text-neutral-400">
+                        <span className="ms-1.5 text-2xs text-neutral-500">
                             {t('workflowConfigTab:nodeCard.retryConfigHint', {
                                 example: '{"maxRetries":3,"backoffMs":1000}',
                             })}
@@ -1432,7 +1433,7 @@ function NodeConfigEditorCard({
                         }`}
                     />
                     {retryError && (
-                        <p className="mt-1 flex items-center gap-1 text-[11px] text-red-600">
+                        <p className="mt-1 flex items-center gap-1 text-2xs text-red-600">
                             <Warning size={12} weight="fill" /> {retryError}
                         </p>
                     )}
@@ -1462,7 +1463,7 @@ function NodeConfigEditorCard({
                         </span>
                     )}
                     {isDirty && !savedOk && (
-                        <span className="mr-auto text-xs text-neutral-400">
+                        <span className="mr-auto text-xs text-neutral-500">
                             {t('workflowConfigTab:nodeCard.unsavedChanges')}
                         </span>
                     )}
@@ -1546,7 +1547,7 @@ export function WorkflowConfigTab({ workflowId }: { workflowId: string }) {
 
     if (isLoading) {
         return (
-            <div className="flex items-center justify-center py-12 text-sm text-neutral-400">
+            <div className="flex items-center justify-center py-12 text-sm text-neutral-500">
                 {t('workflowConfigTab:page.loading')}
             </div>
         );
@@ -1556,7 +1557,7 @@ export function WorkflowConfigTab({ workflowId }: { workflowId: string }) {
         return (
             <div className="flex flex-col items-center justify-center gap-2 py-12">
                 <p className="text-sm text-red-500">{t('workflowConfigTab:page.failedToLoad')}</p>
-                <p className="text-xs text-neutral-400">
+                <p className="text-xs text-neutral-500">
                     {error instanceof Error ? error.message : t('workflowConfigTab:errors.unknownError')}
                 </p>
             </div>
@@ -1565,7 +1566,7 @@ export function WorkflowConfigTab({ workflowId }: { workflowId: string }) {
 
     if (!data || data.nodes.length === 0) {
         return (
-            <div className="flex items-center justify-center py-12 text-sm text-neutral-400">
+            <div className="flex items-center justify-center py-12 text-sm text-neutral-500">
                 {t('workflowConfigTab:page.noNodes')}
             </div>
         );
@@ -1574,8 +1575,8 @@ export function WorkflowConfigTab({ workflowId }: { workflowId: string }) {
     return (
         <div className="space-y-4">
             {/* Intro / guidance + view toggle */}
-            <div className="flex items-start gap-2 rounded-lg border border-primary-100 bg-primary-50 px-4 py-3">
-                <Info size={16} weight="fill" className="mt-0.5 shrink-0 text-primary-500" />
+            <div className="flex items-start gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3">
+                <Info size={16} className="mt-0.5 shrink-0 text-primary-500" />
                 <div className="flex-1 text-xs text-primary-600">
                     {devMode ? (
                         <>

@@ -62,7 +62,6 @@
     "actions": {
         "draftQuestions": "أعدّ أسئلتي"
     },
-    "taskListHeading": "Vsmart Audio",
     "recentDrafts": {
         "title": "مسوداتك الأخيرة",
         "fallbackLabel": "مسودة قائمة على تسجيل صوتي",

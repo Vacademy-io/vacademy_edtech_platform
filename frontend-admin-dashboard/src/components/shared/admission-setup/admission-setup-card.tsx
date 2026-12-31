@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +14,7 @@ import type { Icon } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
     useIntakes,
     NO_INTAKE,
@@ -50,6 +52,9 @@ import {
     type AdmissionKind,
     type AdmissionSetup,
 } from './admission-setup';
+
+/** Stages, an intake, the words, a process, and asking every lead. */
+const STEPS = 5;
 
 const KIND_ICON: Record<AdmissionKind, Icon> = {
     SCHOOL: Buildings,
@@ -90,8 +95,8 @@ export function AdmissionSetupCard({
         if (setup.collapsed) return null;
         const suggested = suggestedKind(instituteType);
         return (
-            <section className="rounded-lg border border-primary-200 bg-primary-50 p-4">
-                <h2 className="text-body font-semibold text-neutral-900">{t('choose.title')}</h2>
+            <section className="rounded-lg border border-neutral-200 bg-card p-4">
+                <h2 className="text-title text-neutral-900">{t('choose.title')}</h2>
                 <p className="mt-0.5 max-w-3xl text-caption text-neutral-600">{t('choose.text')}</p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                     {ADMISSION_KINDS.map((kind) => {
@@ -140,7 +145,8 @@ function Checklist({
         queryKey: [...LEAD_STATUSES_QUERY_KEY, 'starter-packs'],
         queryFn: fetchLeadStatusStarterPacks,
     });
-    const { intakes } = useIntakes(instituteId);
+    const { intakes, isLoading: intakesLoading } = useIntakes(instituteId);
+    const [opened, setOpened] = useState(false);
     const flows = useQuery({
         queryKey: onboardingFlowsKey(instituteId),
         queryFn: () => fetchOnboardingFlows(instituteId),
@@ -202,28 +208,50 @@ function Checklist({
     const messagesOn = messages.some(({ data }) => data?.messages.some((m) => m.on));
     const finished = Object.values(done).filter(Boolean).length;
 
-    if (setup.collapsed) {
+    const leadsToAsk = (toAsk.data ?? 0) > 0 && (
+        <p className="text-caption text-neutral-600">
+            {t('toAsk', { count: toAsk.data })}{' '}
+            <Link
+                to="/audience-manager/recent-leads"
+                search={{ interest: NO_INTAKE } as never}
+                className="font-medium text-primary-500 hover:underline"
+            >
+                {t('toAskOpen')}
+            </Link>
+        </p>
+    );
+
+    // Until the steps are read nobody knows whether to show the list or the one line.
+    if (!setup.collapsed && !opened && (packs.isLoading || flows.isLoading || intakesLoading)) {
+        return <Skeleton className="h-10 w-full rounded-lg" />;
+    }
+
+    if (setup.collapsed || (finished === STEPS && !opened)) {
         return (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-white px-4 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 rounded-lg border border-neutral-200 bg-white px-4 py-2.5">
                 <p className="text-caption text-neutral-600">
-                    {t('collapsed', { kind: t(`kind.${kind}`), done: finished, of: 5 })}
+                    {t('collapsed', { kind: t(`kind.${kind}`), done: finished, of: STEPS })}{' '}
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setOpened(true);
+                            if (setup.collapsed) onChange({ collapsed: false });
+                        }}
+                        className="font-medium text-primary-500 hover:underline"
+                    >
+                        {t('show')}
+                    </button>
                 </p>
-                <button
-                    type="button"
-                    onClick={() => onChange({ collapsed: false })}
-                    className="text-caption font-medium text-primary-500 hover:underline"
-                >
-                    {t('show')}
-                </button>
+                {!setup.collapsed && leadsToAsk}
             </div>
         );
     }
 
     return (
-        <section className="rounded-lg border border-neutral-200 bg-white">
+        <section className="rounded-xl border border-neutral-200 bg-white">
             <div className="flex flex-wrap items-start justify-between gap-2 border-b border-neutral-100 px-4 py-3">
                 <div className="min-w-0">
-                    <h2 className="text-body font-semibold text-neutral-900">
+                    <h2 className="text-title text-neutral-900">
                         {t('title', { kind: t(`kind.${kind}`) })}
                     </h2>
                     <p className="text-caption text-neutral-500">{t('subtitle')}</p>
@@ -238,7 +266,10 @@ function Checklist({
                     </button>
                     <button
                         type="button"
-                        onClick={() => onChange({ collapsed: true })}
+                        onClick={() => {
+                            setOpened(false);
+                            onChange({ collapsed: true });
+                        }}
                         className="text-caption font-medium text-primary-500 hover:underline"
                     >
                         {t('hide')}
@@ -339,17 +370,8 @@ function Checklist({
                     </div>
                 </Step>
             </ul>
-            {(toAsk.data ?? 0) > 0 && (
-                <p className="border-t border-neutral-100 px-4 py-2 text-caption text-neutral-600">
-                    {t('toAsk', { count: toAsk.data })}{' '}
-                    <Link
-                        to="/audience-manager/recent-leads"
-                        search={{ interest: NO_INTAKE } as never}
-                        className="font-medium text-primary-500 hover:underline"
-                    >
-                        {t('toAskOpen')}
-                    </Link>
-                </p>
+            {leadsToAsk && (
+                <div className="border-t border-neutral-100 px-4 py-2">{leadsToAsk}</div>
             )}
         </section>
     );

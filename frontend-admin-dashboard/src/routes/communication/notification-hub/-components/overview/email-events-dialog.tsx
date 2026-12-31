@@ -11,6 +11,7 @@ import {
     type HubEmailEventItem,
     type HubEmailEventType,
 } from '../../-services/hub-api';
+import { formatDateTime } from '@/lib/formatters';
 
 const PAGE_SIZE = 20;
 
@@ -116,7 +117,7 @@ export function EmailEventsDialog({ eventType, windowDays, onClose }: Props) {
                 )}
 
                 {!loading && !error && items.length === 0 && (
-                    <div className="flex flex-col items-center gap-2 py-10 text-neutral-400">
+                    <div className="flex flex-col items-center gap-2 py-10 text-neutral-500">
                         <EnvelopeSimple size={32} />
                         <p className="text-body">
                             {t('emptyState', {
@@ -168,7 +169,7 @@ function EventRow({
         <li className="flex flex-col gap-1 p-3">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                 <span className="text-body font-medium text-neutral-700">{item.recipient}</span>
-                <span className="text-caption text-neutral-400">
+                <span className="text-caption text-neutral-500">
                     {formatTimestamp(item.timestamp, locale)}
                 </span>
             </div>
@@ -214,7 +215,7 @@ function EventDetail({
     }
     if (eventType === 'OPEN' && item.ipAddress) {
         return (
-            <p className="text-caption text-neutral-400">
+            <p className="text-caption text-neutral-500">
                 {t('openedFrom', { ip: item.ipAddress })}
             </p>
         );
@@ -228,10 +229,5 @@ function EventDetail({
 function formatTimestamp(iso: string, locale: string): string {
     const date = new Date(iso);
     if (isNaN(date.getTime())) return '';
-    return date.toLocaleString(locale, {
-        day: '2-digit',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
+    return formatDateTime(date, { year: undefined });
 }

@@ -66,8 +66,8 @@ const renderSections = (patch: Parameters<typeof normalizeDiagnosis>[0] = {}) =>
 
 /** The card of one stage: the heading's whole card. */
 const card = (stage: string) => {
-    const heading = screen.getByRole('heading', { level: 3, name: stage });
-    const el = heading.closest('div.flex.min-w-0.flex-col');
+    const heading = screen.getByRole('heading', { level: 2, name: stage });
+    const el = heading.closest('section');
     if (!el) throw new Error(`no card for ${stage}`);
     return within(el as HTMLElement);
 };
@@ -76,7 +76,7 @@ describe('the weekly stage sections', () => {
     it('has one card per stage, each with its own status', () => {
         renderSections();
         for (const stage of ['Leads', 'Calling', 'WhatsApp', 'Email', 'Engine']) {
-            expect(screen.getByRole('heading', { level: 3, name: stage })).toBeInTheDocument();
+            expect(screen.getByRole('heading', { level: 2, name: stage })).toBeInTheDocument();
         }
         // The chips beside the headings: 2 problems stages, one that could not load, one too early.
         expect(screen.getAllByText('1 problem')).toHaveLength(2);

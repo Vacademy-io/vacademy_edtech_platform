@@ -4,8 +4,9 @@ import { useStoreApi } from 'reactflow';
 import { WORKFLOW_NODE_TYPES } from '@/types/workflow/workflow-types';
 import { useWorkflowBuilderStore } from '../-stores/workflow-builder-store';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { NodeHelpTooltip } from './node-help-tooltip';
+import { Glyph } from '@/components/design-system/glyph';
+import { SearchField } from '@/components/design-system/search-field';
 
 const categories = [
     'Triggers',
@@ -46,12 +47,13 @@ export function NodePalette() {
 
     return (
         <div className="flex h-full flex-col gap-4 overflow-y-auto p-4">
-            <h3 className="text-sm font-semibold text-gray-700">{t('addNodes')}</h3>
-            <Input
+            <h3 className="text-body font-semibold text-neutral-900">{t('addNodes')}</h3>
+            <SearchField
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
+                onClear={() => setSearch('')}
                 placeholder={t('searchPlaceholder')}
-                className="h-8 text-xs"
+                fill
             />
             {categories.map((category) => {
                 const nodesInCategory = filteredNodeTypes.filter(
@@ -61,7 +63,7 @@ export function NodePalette() {
 
                 return (
                     <div key={category}>
-                        <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-gray-500">
+                        <p className="mb-1.5 text-caption font-medium text-gray-500">
                             {t(`categories.${category}`)}
                         </p>
                         <div className="flex flex-col gap-1">
@@ -75,8 +77,8 @@ export function NodePalette() {
                                             addNode(nodeType.type, nodeType.label, visibleCenter())
                                         }
                                     >
-                                        <span>{nodeType.icon}</span>
-                                        <span className="text-xs">
+                                        <Glyph of={nodeType.icon} className="size-4" />
+                                        <span className="text-body">
                                             {nodeType.label}
                                         </span>
                                     </Button>

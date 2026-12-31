@@ -1,7 +1,7 @@
 {
     "header": {
         "title": "Privacidad de datos",
-        "description": "Oculta los datos de contacto de los prospectos a este rol. Cambia lo que muestra el panel; no es una restricción del servidor."
+        "description": "Oculta los datos de contacto de los prospectos a este rol. Solo se ocultan en pantalla."
     },
     "rows": {
         "maskLeadNames": {

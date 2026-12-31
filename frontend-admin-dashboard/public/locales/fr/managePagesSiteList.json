@@ -1,0 +1,39 @@
+{
+    "title": "Gérer les pages",
+    "description": "Vos sites et portails d'apprenants. Chacun a ses pages et son adresse.",
+    "newSite": "Nouveau site",
+    "blog": "Blog",
+    "blogHint": "Rédigez et publiez des articles pour vos sites",
+    "reviews": "Avis",
+    "reviewsHint": "Approuvez les avis envoyés par les visiteurs",
+    "reviewsWaiting": "{{number}} en attente d'approbation",
+    "folders": "Dossiers",
+    "foldersHint": "Rangez les pages produit dans des dossiers que les étudiants peuvent parcourir",
+    "live": "En ligne",
+    "draft": "Brouillon",
+    "edited": "Modifié le {{date}}",
+    "neverEdited": "Pas encore modifié",
+    "pages_one": "{{count}} page",
+    "pages_many": "{{count}} pages",
+    "pages_other": "{{count}} pages",
+    "edit": "Modifier",
+    "view": "Voir le site",
+    "more": "Autres actions",
+    "delete": "Supprimer le site",
+    "empty": {
+        "title": "Aucun site pour l'instant",
+        "description": "Créez votre premier site, puis ajoutez des pages et publiez-le.",
+        "action": "Créer votre premier site"
+    },
+    "noInstitute": "Aucun établissement sélectionné",
+    "confirmDelete": {
+        "title": "Supprimer « {{name}} » ?",
+        "description": "Le site et toutes ses pages disparaîtront définitivement. Cette action est irréversible.",
+        "cancel": "Annuler",
+        "confirm": "Supprimer"
+    },
+    "toast": {
+        "deleted": "Site supprimé",
+        "deleteFailed": "Le site n'a pas pu être supprimé"
+    }
+}

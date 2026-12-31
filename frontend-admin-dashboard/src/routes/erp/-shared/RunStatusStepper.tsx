@@ -1,6 +1,7 @@
-import { Check, Prohibit } from '@phosphor-icons/react';
+import { Prohibit } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
+import { Steps, stepStates } from '@/components/design-system/steps';
 import { RUN_STEPS, type PayrollRunStatus } from '@/routes/erp/-shared/payroll-status';
 
 interface RunStatusStepperProps {
@@ -48,52 +49,20 @@ export const RunStatusStepper = ({ status, className }: RunStatusStepperProps) =
     const effective = current === 'PROCESSING' ? 'DRAFT' : current;
     const activeIndex = RUN_STEPS.indexOf(effective as PayrollRunStatus);
 
-    return (
-        <ol className={cn('flex flex-wrap items-center gap-y-2', className)}>
-            {RUN_STEPS.map((step, index) => {
-                const isDone = activeIndex > index;
-                const isCurrent = activeIndex === index;
-                const isBusy = isCurrent && current === 'PROCESSING';
+    const states = stepStates(RUN_STEPS.length, activeIndex);
 
-                return (
-                    <li key={step} className="flex items-center">
-                        <div className="flex items-center gap-2">
-                            <span
-                                className={cn(
-                                    'flex size-6 shrink-0 items-center justify-center rounded-full border text-caption font-medium',
-                                    isDone && 'border-success-500 bg-success-500 text-white',
-                                    isCurrent &&
-                                        !isBusy &&
-                                        'border-primary-500 bg-primary-50 text-primary-500',
-                                    isBusy && 'animate-pulse border-warning-500 bg-warning-50 text-warning-600',
-                                    !isDone && !isCurrent && 'border-neutral-200 text-neutral-400'
-                                )}
-                            >
-                                {isDone ? <Check size={13} weight="bold" /> : index + 1}
-                            </span>
-                            <span
-                                className={cn(
-                                    'text-body',
-                                    isDone && 'text-neutral-500',
-                                    isCurrent && 'font-medium text-neutral-700',
-                                    !isDone && !isCurrent && 'text-neutral-400'
-                                )}
-                            >
-                                {isBusy ? t('processing') : t(STEP_LABEL_KEYS[step])}
-                            </span>
-                        </div>
-                        {index < RUN_STEPS.length - 1 && (
-                            <span
-                                aria-hidden
-                                className={cn(
-                                    'mx-3 h-px w-8',
-                                    isDone ? 'bg-success-500' : 'bg-neutral-200'
-                                )}
-                            />
-                        )}
-                    </li>
-                );
-            })}
-        </ol>
+    return (
+        <Steps
+            className={className}
+            steps={RUN_STEPS.map((step, index) => ({
+                key: step,
+                label:
+                    index === activeIndex && current === 'PROCESSING'
+                        ? t('processing')
+                        : t(STEP_LABEL_KEYS[step]),
+                // Paid is the end of the road: nothing is still under way.
+                state: current === 'PAID' ? 'done' : states[index]!,
+            }))}
+        />
     );
 };

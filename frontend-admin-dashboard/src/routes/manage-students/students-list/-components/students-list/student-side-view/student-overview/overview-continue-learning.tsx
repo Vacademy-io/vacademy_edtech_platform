@@ -1,4 +1,4 @@
-import { GraduationCap, Warning, CaretRight } from '@phosphor-icons/react';
+import { Warning, CaretRight } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { MyButton } from '@/components/design-system/button';
@@ -41,7 +41,6 @@ export const OverviewContinueLearning = ({
 
     return (
         <ProfileSectionCard
-            icon={GraduationCap}
             heading={t('heading')}
             action={
                 onViewProgress ? (
@@ -76,7 +75,7 @@ export const OverviewContinueLearning = ({
                         </div>
                     )}
                     {behindCount > 0 && (
-                        <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-warning-50 px-2 py-0.5 text-caption font-semibold text-warning-700 ring-1 ring-warning-200">
+                        <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                             <Warning className="size-3.5" weight="fill" />
                             {t('behindBadge', { count: behindCount })}
                         </div>
@@ -127,10 +126,10 @@ const ProgressRing = ({ pct, t }: { pct: number; t: TFunction }) => {
                 />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-body font-bold leading-none text-card-foreground">
+                <span className="text-body font-semibold leading-none text-card-foreground">
                     {pct}%
                 </span>
-                <span className="mt-0.5 text-caption uppercase tracking-wide text-muted-foreground">
+                <span className="mt-0.5 text-caption text-muted-foreground">
                     {t('ring.complete')}
                 </span>
             </div>

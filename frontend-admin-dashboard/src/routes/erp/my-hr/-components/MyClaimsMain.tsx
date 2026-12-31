@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bank, Info, Plus, Receipt } from '@phosphor-icons/react';
+import { Info, Plus } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MoneyCell } from '@/components/design-system/money-cell';
 import { Card } from '@/components/ui/card';
@@ -18,7 +18,9 @@ import {
     useMyReimbursements,
 } from '@/routes/erp/my-hr/-hooks/use-my-hr';
 import { NewClaimDialog } from './NewClaimDialog';
-import { MyHrNoProfileState, MyHrStat, MyHrStatusChip } from './my-hr-shared';
+import { MyHrNoProfileState, MyHrStatusChip } from './my-hr-shared';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { PageHeader } from '@/components/design-system/page-header';
 
 /**
  * Money owed in both directions: what the institute owes the employee
@@ -30,7 +32,7 @@ import { MyHrNoProfileState, MyHrStat, MyHrStatusChip } from './my-hr-shared';
  * employee can start. Loans are set up by HR and shown read-only; offering a
  * "request a loan" button for a flow that does not exist would be a dead end.
  */
-export const MyClaimsMain = () => {
+export const MyClaimsMain = ({ title }: { title: string }) => {
     const { t } = useTranslation('erpMyClaimsMain');
     const { employeeId, isProfileLoading, hasNoProfile } = useMyHrIdentity();
     const [claimOpen, setClaimOpen] = useState(false);
@@ -49,16 +51,14 @@ export const MyClaimsMain = () => {
     const loans = useMemo(() => loansQuery.data ?? [], [loansQuery.data]);
 
     if (isProfileLoading) return <HrLoadingRows rows={4} />;
-    if (hasNoProfile) return <MyHrNoProfileState />;
+    if (hasNoProfile) return <MyHrNoProfileState pageTitle={title} />;
 
     return (
         <div className="flex flex-col gap-5">
-            <p className="max-w-3xl text-body text-muted-foreground">
-                {t('intro')}
-            </p>
+            <PageHeader title={title} description={t('intro')} />
 
             <Tabs defaultValue="reimbursements" className="flex flex-col gap-2">
-                <TabsList className="h-auto w-full flex-wrap justify-start sm:w-fit">
+                <TabsList variant="line">
                     <TabsTrigger value="reimbursements">{t('tabs.reimbursements')}</TabsTrigger>
                     <TabsTrigger value="loans">{t('tabs.loans')}</TabsTrigger>
                 </TabsList>
@@ -87,7 +87,6 @@ export const MyClaimsMain = () => {
                         />
                     ) : reimbursements.length === 0 ? (
                         <HrEmptyState
-                            icon={<Receipt size={40} className="text-muted-foreground" />}
                             title={t('emptyClaimsTitle')}
                             description={t('emptyClaimsDescription')}
                         >
@@ -156,7 +155,6 @@ export const MyClaimsMain = () => {
                         />
                     ) : loans.length === 0 ? (
                         <HrEmptyState
-                            icon={<Bank size={40} className="text-muted-foreground" />}
                             title={t('emptyLoansTitle')}
                             description={t('emptyLoansDescription')}
                         />
@@ -170,50 +168,33 @@ export const MyClaimsMain = () => {
                                         </span>
                                         <MyHrStatusChip status={loan.status} />
                                     </div>
-                                    <div className="flex flex-wrap gap-3">
-                                        <MyHrStat
-                                            label={t('stats.borrowed')}
-                                            value={
+                                    <StatStrip compact>
+                                        <Stat label={t('stats.borrowed')} value={
                                                 <MoneyCell
                                                     value={loan.principal_amount ?? null}
                                                     currency={loan.currency}
                                                     className="text-start"
                                                 />
-                                            }
-                                        />
-                                        <MyHrStat
-                                            label={t('stats.monthlyEmi')}
-                                            value={
+                                            } />
+                                        <Stat label={t('stats.monthlyEmi')} value={
                                                 <MoneyCell
                                                     value={loan.emi_amount ?? null}
                                                     currency={loan.currency}
                                                     className="text-start"
                                                 />
-                                            }
-                                        />
-                                        <MyHrStat
-                                            label={t('stats.stillToRepay')}
-                                            value={
+                                            } />
+                                        <Stat label={t('stats.stillToRepay')} value={
                                                 <MoneyCell
                                                     value={loan.balance_amount ?? null}
                                                     currency={loan.currency}
                                                     className="text-start"
                                                 />
-                                            }
-                                            tone={
-                                                Number(loan.balance_amount ?? 0) > 0
-                                                    ? 'negative'
-                                                    : 'positive'
-                                            }
-                                        />
-                                        <MyHrStat
-                                            label={t('stats.over')}
-                                            value={
+                                            } tone={Number(loan.balance_amount ?? 0) > 0 ? 'danger' : 'neutral'} />
+                                        <Stat label={t('stats.over')} value={
                                                 loan.tenure_months
                                                     ? t('tenureMonths', { count: loan.tenure_months })
                                                     : '—'
-                                            }
-                                            hint={
+                                            } hint={
                                                 loan.start_month && loan.start_year
                                                     ? t('fromDate', {
                                                           month: String(loan.start_month).padStart(
@@ -223,9 +204,8 @@ export const MyClaimsMain = () => {
                                                           year: loan.start_year,
                                                       })
                                                     : undefined
-                                            }
-                                        />
-                                    </div>
+                                            } />
+                                    </StatStrip>
                                     {loan.notes && (
                                         <p className="text-caption text-muted-foreground">
                                             {loan.notes}

@@ -1,12 +1,12 @@
 {
     "toast": {
-        "bulkUpdateSuccess_one": "Updated {{count}} enquiry successfully",
-        "bulkUpdateSuccess_other": "Updated {{count}} enquiries successfully",
+        "bulkUpdateSuccess_one": "Updated {{count}} enquiry",
+        "bulkUpdateSuccess_other": "Updated {{count}} enquiries",
         "bulkUpdateError": "Failed to update enquiry statuses",
         "selectAtLeastOneStatus": "Please select at least one status to update",
         "downloadStarting": "Starting download...",
         "noDataToDownload": "No data to download",
-        "downloadSuccess": "Download completed successfully",
+        "downloadSuccess": "Download completed",
         "downloadError": "Failed to download data"
     },
     "loading": {
@@ -16,7 +16,7 @@
         "loadingEnquiryResponses": "Error loading enquiry responses"
     },
     "empty": {
-        "noResponses": "No responses for this enquiry yet!",
+        "noResponses": "No responses for this enquiry yet",
         "addNewEnquiryResponse": "Add New Enquiry Response"
     },
     "header": {

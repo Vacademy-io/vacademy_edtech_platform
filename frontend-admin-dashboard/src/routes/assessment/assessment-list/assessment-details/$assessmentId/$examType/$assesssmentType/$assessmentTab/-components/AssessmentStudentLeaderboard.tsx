@@ -23,6 +23,7 @@ import { StudentLeaderboard } from '@/types/assessment-overview';
 import ExportDialogPDFCSV from '@/components/common/export-dialog-pdf-csv';
 import { toast } from 'sonner';
 import Papa from 'papaparse';
+import { actionName } from '@/lib/action-names';
 
 export interface AssessmentStudentLeaderboardInterface {
     name: string;
@@ -220,7 +221,7 @@ const AssessmentStudentLeaderboard = () => {
     return (
         <div className="flex w-1/2 flex-col gap-4 rounded-xl border bg-neutral-50 p-4">
             <div className="flex items-center justify-between">
-                <h1>{t('header.title')}</h1>
+                <p>{t('header.title')}</p>
                 <div className="flex items-center gap-6">
                     <ExportDialogPDFCSV
                         handleExportPDF={handleExportPDF}
@@ -232,7 +233,7 @@ const AssessmentStudentLeaderboard = () => {
                             getExportLeaderboardDataCSV.status === 'pending' ? true : false
                         }
                     />
-                    <MyButton
+                    <MyButton title={actionName('refresh')}
                         type="button"
                         scale="large"
                         buttonType="secondary"

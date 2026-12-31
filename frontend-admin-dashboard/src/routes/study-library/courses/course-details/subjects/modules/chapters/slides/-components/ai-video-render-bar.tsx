@@ -118,7 +118,7 @@ export function AiVideoRenderBar({ videoId }: { videoId: string }) {
                                 rel="noopener noreferrer"
                                 className={cn(
                                     LINK_BASE,
-                                    'bg-primary-500 text-neutral-50 hover:bg-primary-400'
+                                    'bg-primary-500 text-neutral-50 hover:bg-primary-solid-hover'
                                 )}
                             >
                                 <DownloadSimple className="size-3.5" />

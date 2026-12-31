@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useContactFilters } from '../-hooks/useContactFilters';
 import { useContactTable } from '../-hooks/useContactTable';
 import { ContactFilters } from './contact-filters';
+import { ContactsEnhancedHeader } from './ContactsEnhancedHeader';
 import { MyTable } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
 import { DashboardLoader, ErrorBoundary } from '@/components/core/dashboard-loader';
@@ -11,7 +12,6 @@ import { StudentSidebar } from '@/routes/manage-students/students-list/-componen
 import { StudentSidebarProvider } from '@/routes/manage-students/students-list/-providers/student-sidebar-provider';
 import { ContactUser } from '../-types/contact-types';
 import { getContactColumnLabel, getContactColumns } from './contacts-table-columns';
-import { CountBadge } from '@/routes/manage-students/students-list/-components/students-list/student-list-section/count-badge';
 import { ManageColumnsPopover } from '@/components/shared/leads/manage-columns-popover';
 import {
     useLeadColumnPrefs,
@@ -19,14 +19,15 @@ import {
     orderColumnIds,
     type LeadColumnToggle,
 } from '@/components/shared/leads/use-lead-column-prefs';
-import { useCompactMode } from '@/hooks/use-compact-mode';
-import EmptyStudentListImage from '@/assets/svgs/empty-students-image.svg';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { useLeadSettings } from '@/hooks/use-lead-settings';
 import { AssignCounselorToLeadDialog } from '@/components/shared/assign-counselor-to-lead-dialog';
 import { getSystemFieldColumnVisibility } from '@/components/design-system/utils/constants/system-field-columns';
 import { getCustomFieldSettings } from '@/services/custom-field-settings';
 import { useLoginsWithheld } from '@/services/learner-login-rights';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { PageHeader } from '@/components/design-system/page-header';
+import { formatNumber } from '@/lib/formatters';
 
 /** Per-browser column layout, same keys convention as Manage Payments / sub-orgs. */
 const COLUMN_PREFS_KEY = 'contacts:hidden-columns';
@@ -73,9 +74,10 @@ export const ContactsListSection = () => {
     const showLeadScore = leadReady && leadSettings.showScoreInContactsTable;
     const showCounselor = leadReady;
 
-    const [assignDialog, setAssignDialog] = useState<{ userId: string; userName: string } | null>(null);
+    const [assignDialog, setAssignDialog] = useState<{ userId: string; userName: string } | null>(
+        null
+    );
 
-    const { isCompact } = useCompactMode();
     // Column layout, remembered per browser: which columns are on, and their order.
     const { hiddenColumns, toggleColumn, resetColumns } = useLeadColumnPrefs(COLUMN_PREFS_KEY);
     const { columnOrder, setColumnOrder, resetColumnOrder } = useColumnOrderPrefs(COLUMN_ORDER_KEY);
@@ -86,7 +88,7 @@ export const ContactsListSection = () => {
     };
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">Contacts</h1>);
+        setNavHeading('Contacts');
     }, []);
 
     // Close sidebar on outside click
@@ -118,16 +120,12 @@ export const ContactsListSection = () => {
         };
     }, [isSidebarOpen]);
 
-    const EmptyState = () => (
-        <div className="animate-fadeIn flex flex-col items-center justify-center px-3 py-8 text-center">
-            <div className="mb-3 rounded-full bg-gradient-to-br from-neutral-100 to-neutral-200 p-3 shadow-inner">
-                <EmptyStudentListImage className="size-12 opacity-50" />
-            </div>
-            <h3 className="mb-2 text-base font-semibold text-neutral-700">No Contacts Found</h3>
-            <p className="mb-4 max-w-md text-xs leading-relaxed text-neutral-500">
-                No contact data matches your current filters.
-            </p>
-        </div>
+    const nothingFound = (
+        <EmptyState
+            compact
+            title="No contacts found"
+            description="No contact matches your current filters."
+        />
     );
 
     if (error) return <SmartErrorPage />;
@@ -188,94 +186,84 @@ export const ContactsListSection = () => {
                 />
             )}
             <StudentSidebarProvider>
-                <section className="animate-fadeIn flex max-w-full flex-col gap-3 overflow-visible">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                            <h2 className="text-subtitle font-semibold text-neutral-700">
-                                All Contacts
-                            </h2>
-                            {/* Total for the current filters — the same number the pages add up to. */}
-                            {isLoading ? (
-                                <span className="h-4 w-20 animate-pulse rounded-full bg-neutral-100" />
-                            ) : (
-                                <CountBadge
-                                    label="Total"
-                                    value={contactTableData?.total_elements ?? 0}
-                                    tone="total"
-                                    isCompact={isCompact}
-                                />
-                            )}
+                <section className="flex max-w-full flex-col gap-5 overflow-visible">
+                    <PageHeader
+                        title="All Contacts"
+                        description="Everyone the institute knows: learners, leads and people who are both."
+                    />
+                    <ContactsEnhancedHeader />
+
+                    <div className="flex flex-col gap-3">
+                        <ContactFilters filters={filters} />
+                        <div className="flex items-center justify-between gap-3">
+                            <span className="text-body tabular-nums text-neutral-600">
+                                {!isLoading &&
+                                    `${formatNumber(contactTableData?.total_elements ?? 0)} ${contactTableData?.total_elements === 1 ? 'contact' : 'contacts'}`}
+                            </span>
+                            <ManageColumnsPopover
+                                columns={columnToggles}
+                                hiddenColumns={hiddenColumns}
+                                onToggle={toggleColumn}
+                                onReset={handleResetColumns}
+                                onReorder={setColumnOrder}
+                            />
                         </div>
-                        <ManageColumnsPopover
-                            columns={columnToggles}
-                            hiddenColumns={hiddenColumns}
-                            onToggle={toggleColumn}
-                            onReset={handleResetColumns}
-                            onReorder={setColumnOrder}
-                        />
-                    </div>
 
-                    <ContactFilters filters={filters} />
-
-                    {isLoading ? (
-                        <div className="flex w-full flex-col items-center gap-2 py-6">
+                        {isLoading ? (
                             <DashboardLoader />
-                            <p className="animate-pulse text-xs text-neutral-500">
-                                Loading contacts...
-                            </p>
-                        </div>
-                    ) : !contactTableData || contactTableData.users.length === 0 ? (
-                        <EmptyState />
-                    ) : (
-                        <div className="animate-slideInRight flex flex-col gap-2">
-                            <div className="overflow-hidden rounded-lg border border-neutral-200/50 bg-gradient-to-br from-white to-neutral-50/30 shadow-sm">
-                                <div className="max-w-full" ref={tableRef}>
-                                    <SidebarProvider
-                                        style={{ ['--sidebar-width' as string]: '565px' }}
-                                        defaultOpen={false}
-                                        open={isSidebarOpen}
-                                        onOpenChange={setIsSidebarOpen}
-                                    >
-                                        <MyTable<ContactUser>
-                                            data={{
-                                                content: contactTableData.users,
-                                                total_pages: contactTableData.total_pages,
-                                                page_no: contactTableData.current_page,
-                                                page_size: contactTableData.page_size,
-                                                total_elements: contactTableData.total_elements,
-                                                last: contactTableData.is_last,
-                                            }}
-                                            // Already ordered and narrowed to the visible
-                                            // columns (Manage Column + Settings → Custom Fields).
-                                            columns={columns}
-                                            isLoading={isLoading}
-                                            error={error}
-                                            onSort={handleSort}
-                                            columnWidths={{}} // Default widths
-                                            currentPage={page}
-                                        />
-                                        <div>
-                                            <StudentSidebar
-                                                selectedTab={'overview'}
-                                                examType={'EXAM'}
-                                                isStudentList={false} // Maybe acts differently?
+                        ) : !contactTableData || contactTableData.users.length === 0 ? (
+                            nothingFound
+                        ) : (
+                            <div className="flex flex-col gap-3">
+                                <div>
+                                    <div className="max-w-full" ref={tableRef}>
+                                        <SidebarProvider
+                                            style={{ ['--sidebar-width' as string]: '565px' }}
+                                            defaultOpen={false}
+                                            open={isSidebarOpen}
+                                            onOpenChange={setIsSidebarOpen}
+                                        >
+                                            <MyTable<ContactUser>
+                                                data={{
+                                                    content: contactTableData.users,
+                                                    total_pages: contactTableData.total_pages,
+                                                    page_no: contactTableData.current_page,
+                                                    page_size: contactTableData.page_size,
+                                                    total_elements: contactTableData.total_elements,
+                                                    last: contactTableData.is_last,
+                                                }}
+                                                // Already ordered and narrowed to the visible
+                                                // columns (Manage Column + Settings → Custom Fields).
+                                                columns={columns}
+                                                isLoading={isLoading}
+                                                error={error}
+                                                onSort={handleSort}
+                                                columnWidths={{}} // Default widths
+                                                currentPage={page}
                                             />
-                                        </div>
-                                    </SidebarProvider>
+                                            <div>
+                                                <StudentSidebar
+                                                    selectedTab={'overview'}
+                                                    examType={'EXAM'}
+                                                    isStudentList={false} // Maybe acts differently?
+                                                />
+                                            </div>
+                                        </SidebarProvider>
+                                    </div>
+                                </div>
+
+                                <div className="flex justify-center lg:justify-end">
+                                    <MyPagination
+                                        currentPage={page}
+                                        totalPages={contactTableData?.total_pages || 1}
+                                        onPageChange={handlePageChange}
+                                        totalElements={contactTableData.total_elements}
+                                        pageSize={contactTableData.page_size}
+                                    />
                                 </div>
                             </div>
-
-                            <div className="flex justify-center lg:justify-end">
-                                <MyPagination
-                                    currentPage={page}
-                                    totalPages={contactTableData?.total_pages || 1}
-                                    onPageChange={handlePageChange}
-                                    totalElements={contactTableData.total_elements}
-                                    pageSize={contactTableData.page_size}
-                                />
-                            </div>
-                        </div>
-                    )}
+                        )}
+                    </div>
                 </section>
             </StudentSidebarProvider>
         </ErrorBoundary>

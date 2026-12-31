@@ -37,6 +37,6 @@
         "cancel": "Cancel"
     },
     "toast": {
-        "updateSuccess": "Your details have been updated successfully!"
+        "updateSuccess": "Details updated"
     }
 }

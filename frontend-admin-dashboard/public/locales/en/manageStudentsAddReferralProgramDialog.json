@@ -6,7 +6,7 @@
         }
     },
     "success": {
-        "updated": "Referral program updated successfully!",
-        "created": "Referral program created successfully!"
+        "updated": "Referral program updated",
+        "created": "Referral program created"
     }
 }

@@ -251,7 +251,7 @@ function WordsContent({ url }: { url: string }) {
                 {sample.map((w, i) => (
                     <span
                         key={i}
-                        className="inline-flex items-baseline gap-0.5 rounded border border-blue-100 bg-blue-50 px-1.5 py-0.5 text-2xs text-blue-800"
+                        className="inline-flex items-baseline gap-0.5 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                     >
                         {w.word}
                         <span className="text-2xs text-blue-400">{w.start.toFixed(1)}s</span>
@@ -345,17 +345,17 @@ function ShotProgress({
     const hasPlan = (shotPlan?.length ?? 0) > 0;
 
     return (
-        <div className="space-y-3 rounded-lg border border-blue-100 bg-blue-50/40 p-3">
+        <div className="space-y-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
             {/* Shot progress bar */}
             {shotsTotal != null && (
                 <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-blue-700">
+                        <span className="font-medium text-neutral-900">
                             {shotsCompleted != null
                                 ? `Shot ${shotsCompleted} / ${shotsTotal}`
                                 : `Planning ${shotsTotal} shots…`}
                         </span>
-                        <span className="tabular-nums text-blue-500">{shotPct}%</span>
+                        <span className="tabular-nums text-neutral-700">{shotPct}%</span>
                     </div>
                     <Progress value={shotPct} className="h-1" />
                 </div>
@@ -386,11 +386,11 @@ function ShotProgress({
                                 return (
                                     <div
                                         key={s.shot_index}
-                                        className={`flex items-start gap-2 rounded px-2 py-1 text-2xs ${
+                                        className={`flex items-start gap-2 rounded-full px-2 py-0.5 text-caption font-medium ${
                                             done
-                                                ? 'bg-green-50 text-green-800'
+                                                ? 'bg-success-50 text-success-700'
                                                 : current
-                                                  ? 'bg-blue-100 text-blue-800'
+                                                  ? 'bg-neutral-100 text-neutral-700'
                                                   : 'bg-white/60 text-muted-foreground'
                                         }`}
                                     >
@@ -398,7 +398,7 @@ function ShotProgress({
                                             {done ? (
                                                 <CheckCircle className="size-3 text-green-500" />
                                             ) : current ? (
-                                                <CircleNotch className="size-3 animate-spin text-blue-500" />
+                                                <CircleNotch className="size-3 animate-spin text-neutral-500" />
                                             ) : (
                                                 <Clock className="size-3 opacity-40" />
                                             )}
@@ -485,7 +485,7 @@ function ShotProgress({
                                         <span className="ml-1 text-amber-600">({e.shot_type})</span>
                                     )}
                                     {e.retrying && (
-                                        <span className="ml-1 text-blue-500">retrying…</span>
+                                        <span className="ms-1 text-neutral-700">retrying…</span>
                                     )}
                                     <span className="ml-1 text-amber-700">
                                         — {e.error.slice(0, 120)}
@@ -595,7 +595,7 @@ export function GenerationProgress({
                             <div className="flex flex-1 flex-col items-center gap-1">
                                 <div
                                     className={`
-                                        flex size-7 items-center justify-center rounded-full text-xs font-bold transition-all
+                                        flex size-7 items-center justify-center rounded-full text-xs font-semibold transition-all
                                         ${isCompleted ? 'bg-green-500 text-white' : ''}
                                         ${isCurrent ? 'bg-blue-500 text-white ring-2 ring-blue-200' : ''}
                                         ${isPending ? 'bg-muted text-muted-foreground' : ''}
@@ -642,7 +642,7 @@ export function GenerationProgress({
 
             {/* ── Status message ── */}
             {message && (
-                <div className="rounded-md border border-blue-100 bg-blue-50 px-3 py-2 text-center text-xs text-blue-700">
+                <div className="rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-center text-xs text-neutral-700">
                     {message}
                 </div>
             )}

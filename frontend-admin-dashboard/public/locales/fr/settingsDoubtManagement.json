@@ -59,7 +59,7 @@
     },
     "browserPush": {
         "title": "Notifications push sur cet appareil",
-        "description": "Chaque administrateur/enseignant active le push sur son propre navigateur. Sans cette étape, les bascules push ci-dessous n'ont aucun effet pour cet utilisateur — le serveur envoie, le navigateur ignore silencieusement.",
+        "description": "Chaque administrateur ou enseignant active les notifications dans son propre navigateur. Sans cela, les réglages ci-dessous n’ont aucun effet pour lui.",
         "status": {
             "granted": "Activées",
             "denied": "Bloquées par le navigateur",

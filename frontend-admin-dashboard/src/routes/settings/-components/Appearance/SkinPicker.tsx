@@ -187,7 +187,7 @@ export function SkinPicker({ value, onChange, brandHex }: SkinPickerProps) {
                                 'relative flex min-w-0 flex-col gap-2 rounded-xl border-2 p-2 text-start transition-colors',
                                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2',
                                 selected
-                                    ? 'border-primary-500 bg-primary-50'
+                                    ? 'border-primary-300 bg-primary-50'
                                     : 'border-neutral-200 bg-white hover:border-neutral-300'
                             )}
                         >
@@ -215,9 +215,9 @@ export function SkinPicker({ value, onChange, brandHex }: SkinPickerProps) {
                             {selected ? (
                                 <span
                                     aria-hidden="true"
-                                    className="absolute end-1 top-1 flex size-7 items-center justify-center rounded-full bg-primary-500 text-white shadow-md ring-2 ring-white"
+                                    className="absolute end-1 top-1 flex size-7 items-center justify-center rounded-full bg-primary-500 text-primary-foreground shadow-md ring-2 ring-white"
                                 >
-                                    <Check size={16} weight="bold" />
+                                    <Check size={16} />
                                 </span>
                             ) : null}
                         </button>
@@ -234,7 +234,7 @@ export function SkinPicker({ value, onChange, brandHex }: SkinPickerProps) {
                 )}
             >
                 <div>
-                    <h4 id={`${id}-title`} className="text-sm font-semibold text-neutral-800">
+                    <h4 id={`${id}-title`} className="text-body font-semibold text-neutral-900">
                         {t('learnerUi.skin.previewTitle', { skin: selectedLabel })}
                     </h4>
                     <p id={`${id}-blurb`} className="mt-1 text-sm text-neutral-600">

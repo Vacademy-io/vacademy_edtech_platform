@@ -8,5 +8,8 @@
     "schema": {
         "instituteNameRequired": "El nombre del instituto es obligatorio",
         "instituteTypeRequired": "Selecciona el tipo de instituto"
-    }
+    },
+    "addLogo": "Subir logotipo",
+    "changeLogo": "Cambiar logotipo",
+    "logoHint": "También puede añadirlo más tarde."
 }

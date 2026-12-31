@@ -154,7 +154,7 @@ export function VoidPaymentDialog({ target, onOpenChange, onVoided }: VoidPaymen
                             }
                             close(false);
                         }}
-                        className="bg-danger-600 hover:bg-danger-700"
+                        className="bg-danger-600 text-white hover:bg-danger-700"
                     >
                         {t('voidPayment.dialog.confirm')}
                     </AlertDialogAction>

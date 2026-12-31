@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -15,15 +14,16 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import {
-    MagnifyingGlass,
     BookOpen,
-    FunnelSimple,
-    X,
     CaretDown,
     CaretLeft,
     CaretRight,
-    Warning,
+    Check,
+    FunnelSimple,
+    Plus,
     Tag,
+    Warning,
+    X,
 } from '@phosphor-icons/react';
 import { SelectedPackageSession } from '../../../../-types/bulk-assign-types';
 import { cn } from '@/lib/utils';
@@ -42,6 +42,9 @@ import {
     RoleTerms,
     SystemTerms,
 } from '@/routes/settings/-components/NamingSettings';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
+import { actionName } from '@/lib/action-names';
 
 interface Props {
     selectedPackageSessions: SelectedPackageSession[];
@@ -268,21 +271,14 @@ export const Step2CourseSelector = ({
 
             {/* Search on its own row on mobile, inline on sm+ */}
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <div className="relative w-full sm:flex-1">
-                    <MagnifyingGlass
-                        size={15}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                    />
-                    <Input
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder={t('search.placeholder', {
+                <SearchField
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={t('search.placeholder', {
                             coursesTerm: coursesTerm.toLowerCase(),
                             levelsTerm: levelsTerm.toLowerCase(),
                         })}
-                        className="h-9 w-full pl-9 text-sm"
-                    />
-                </div>
+                />
 
                 {/* Filter dropdowns — 2-col grid below search on mobile, inline on sm+ */}
                 <div
@@ -323,7 +319,7 @@ export const Step2CourseSelector = ({
                                 <Skeleton className="h-5 w-3/4" />
                             </div>
                         ) : levelOptions.length === 0 ? (
-                            <p className="px-2 py-1 text-xs text-neutral-400">
+                            <p className="px-2 py-1 text-xs text-neutral-500">
                                 {t('filters.noneFound', { term: levelsTerm.toLowerCase() })}
                             </p>
                         ) : (
@@ -379,7 +375,7 @@ export const Step2CourseSelector = ({
                                 <Skeleton className="h-5 w-3/4" />
                             </div>
                         ) : sessionOptions.length === 0 ? (
-                            <p className="px-2 py-1 text-xs text-neutral-400">
+                            <p className="px-2 py-1 text-xs text-neutral-500">
                                 {t('filters.noneFound', { term: sessionsTerm.toLowerCase() })}
                             </p>
                         ) : (
@@ -464,13 +460,13 @@ export const Step2CourseSelector = ({
                         return (
                             <span
                                 key={id}
-                                className="inline-flex items-center gap-1 rounded-full border border-primary-200 bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-700"
+                                className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-700"
                             >
                                 {t('filters.tagLabel', {
                                     term: levelTerm,
                                     value: lvl?.level_name ?? id,
                                 })}
-                                <button
+                                <button title={actionName('remove')}
                                     onClick={() =>
                                         setSelectedLevelIds((prev) =>
                                             prev.filter((x) => x !== id)
@@ -488,19 +484,19 @@ export const Step2CourseSelector = ({
                         return (
                             <span
                                 key={id}
-                                className="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700"
+                                className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                             >
                                 {t('filters.tagLabel', {
                                     term: sessionTerm,
                                     value: ses?.session_name ?? id,
                                 })}
-                                <button
+                                <button title={actionName('remove')}
                                     onClick={() =>
                                         setSelectedSessionIds((prev) =>
                                             prev.filter((x) => x !== id)
                                         )
                                     }
-                                    className="ml-0.5 rounded-full hover:text-violet-900"
+                                    className="ms-0.5 rounded-full hover:text-primary-700"
                                 >
                                     <X size={11} />
                                 </button>
@@ -510,10 +506,10 @@ export const Step2CourseSelector = ({
                     {selectedTags.map((tagValue) => (
                         <span
                             key={tagValue}
-                            className="inline-flex items-center gap-1 rounded-full border border-warning-200 bg-warning-50 px-2 py-0.5 text-xs font-medium text-warning-700"
+                            className="inline-flex items-center gap-1 rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700"
                         >
                             {t('filters.tagLabel', { term: tagTerm, value: tagValue })}
-                            <button
+                            <button title={actionName('remove')}
                                 onClick={() =>
                                     setSelectedTags((prev) => prev.filter((x) => x !== tagValue))
                                 }
@@ -525,7 +521,7 @@ export const Step2CourseSelector = ({
                     ))}
                     <button
                         onClick={clearFilters}
-                        className="text-xs text-neutral-400 underline-offset-2 hover:text-neutral-600 hover:underline"
+                        className="text-xs text-neutral-500 underline-offset-2 hover:text-neutral-600 hover:underline"
                     >
                         {t('filters.clearAll')}
                     </button>
@@ -557,35 +553,25 @@ export const Step2CourseSelector = ({
                         </div>
                     ))
                 ) : groups.length === 0 && !isError ? (
-                    <div className="flex flex-col items-center justify-center py-12 text-center">
-                        <BookOpen
-                            size={36}
-                            className="mb-3 text-neutral-300"
-                            weight="duotone"
-                        />
-                        <p className="text-sm font-medium text-neutral-500">
-                            {t('list.empty.title', { term: coursesTerm.toLowerCase() })}
-                        </p>
-                        <p className="mt-1 text-xs text-neutral-400">
-                            {t('list.empty.subtitle')}
-                        </p>
-                    </div>
+                    <EmptyState
+                        title={t('list.empty.title', { term: coursesTerm.toLowerCase() })}
+                        description={t('list.empty.subtitle')}
+                    />
                 ) : (
                     groups.map((group) => (
                         <div
                             key={group.id}
-                            className="overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm"
+                            className="overflow-hidden rounded-lg border border-neutral-200 bg-white"
                         >
                             <div className="flex items-center gap-2.5 border-b border-neutral-100 bg-neutral-50 px-4 py-2.5">
                                 <BookOpen
                                     size={15}
                                     className="shrink-0 text-primary-500"
-                                    weight="duotone"
                                 />
                                 <span className="text-sm font-semibold leading-tight text-neutral-800">
                                     {group.packageName}
                                 </span>
-                                <span className="ml-auto text-xs text-neutral-400">
+                                <span className="ml-auto text-xs text-neutral-500">
                                     {t('list.batchCount', {
                                         count: group.batches.length,
                                         term: (group.batches.length !== 1
@@ -608,7 +594,7 @@ export const Step2CourseSelector = ({
                                                 selected && 'bg-primary-50'
                                             )}
                                         >
-                                            <Checkbox
+                                            <Checkbox aria-label="·"
                                                 checked={selected}
                                                 onCheckedChange={() => toggle(batch)}
                                                 className="pointer-events-none shrink-0"
@@ -623,7 +609,7 @@ export const Step2CourseSelector = ({
                                                     {batchLabel(batch) || batch.level_name}
                                                 </span>
                                                 {batchLabel(batch) ? (
-                                                    <span className="truncate text-xs text-neutral-400">
+                                                    <span className="truncate text-xs text-neutral-500">
                                                         {[batch.level_name, batch.session_name]
                                                             .filter(Boolean)
                                                             .join(' · ')}
@@ -641,16 +627,11 @@ export const Step2CourseSelector = ({
                                                     )
                                                 )}
                                             </div>
-                                            <span
-                                                className={cn(
-                                                    'shrink-0 text-xs font-medium',
-                                                    selected
-                                                        ? 'text-primary-600'
-                                                        : 'text-neutral-300'
-                                                )}
-                                            >
-                                                {selected ? '✓' : '+'}
-                                            </span>
+                                            {selected ? (
+                                                <Check size={16} className="shrink-0 text-neutral-900" />
+                                            ) : (
+                                                <Plus size={16} className="shrink-0 text-neutral-400" />
+                                            )}
                                         </button>
                                     );
                                 })}
@@ -662,7 +643,7 @@ export const Step2CourseSelector = ({
 
             {totalPages > 1 && (
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-3">
-                    <span className="text-xs text-neutral-400">
+                    <span className="text-xs text-neutral-500">
                         {t('pagination.showingRange', {
                             from: page * PAGE_SIZE + 1,
                             to: Math.min((page + 1) * PAGE_SIZE, totalElements),
@@ -670,7 +651,7 @@ export const Step2CourseSelector = ({
                         })}
                     </span>
                     <div className="flex shrink-0 items-center gap-1">
-                        <Button
+                        <Button title={actionName('previous')}
                             variant="outline"
                             size="sm"
                             className="h-7 w-7 p-0"
@@ -682,7 +663,7 @@ export const Step2CourseSelector = ({
                         <span className="px-2 text-xs text-neutral-600">
                             {t('pagination.pageOf', { current: page + 1, total: totalPages })}
                         </span>
-                        <Button
+                        <Button title={actionName('next')}
                             variant="outline"
                             size="sm"
                             className="h-7 w-7 p-0"

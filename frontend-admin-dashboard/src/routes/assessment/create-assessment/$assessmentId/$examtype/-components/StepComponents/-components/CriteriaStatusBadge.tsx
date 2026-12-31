@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/badge';
-import { Sparkle, PencilSimple, FileText, Plus, Info, CheckCircle } from '@phosphor-icons/react';
+import { PencilSimple, FileText, Plus, Info, CheckCircle } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { useTranslation } from 'react-i18next';
 import { CriteriaSource } from '../../../-services/criteria-services';
 
@@ -23,31 +24,31 @@ export const CriteriaStatusBadge = ({
         switch (status) {
             case 'ai':
                 return {
-                    icon: <Sparkle size={14} weight="fill" />,
+                    icon: <AiMark size={14} />,
                     label: t('labels.aiGenerated'),
-                    bgClass: 'bg-blue-50 border-blue-200',
-                    textClass: 'text-blue-700',
+                    bgClass: 'bg-neutral-100 border-neutral-200',
+                    textClass: 'text-neutral-700',
                 };
             case 'manual':
                 return {
                     icon: <PencilSimple size={14} weight="bold" />,
                     label: t('labels.manual'),
-                    bgClass: 'bg-purple-50 border-purple-200',
-                    textClass: 'text-purple-700',
+                    bgClass: 'bg-neutral-100 border-neutral-200',
+                    textClass: 'text-neutral-700',
                 };
             case 'template':
                 return {
-                    icon: <FileText size={14} weight="fill" />,
+                    icon: <FileText size={14} />,
                     label: t('labels.template'),
-                    bgClass: 'bg-green-50 border-green-200',
-                    textClass: 'text-green-700',
+                    bgClass: 'bg-neutral-100 border-neutral-200',
+                    textClass: 'text-neutral-700',
                 };
             case 'ai-check':
                 return {
                     icon: <CheckCircle size={14} weight="fill" />,
                     label: t('labels.aiCheck'),
-                    bgClass: 'bg-primary-50 border-primary-200',
-                    textClass: 'text-primary-700',
+                    bgClass: 'bg-neutral-100 border-neutral-200',
+                    textClass: 'text-neutral-700',
                 };
             case 'not-added':
             default:

@@ -36,7 +36,8 @@
         "cardTitle": "कार्ड व्यू",
         "cards": "कार्ड",
         "listTitle": "सूची व्यू",
-        "list": "सूची"
+        "list": "सूची",
+        "statusLabel": "स्थिति"
     },
     "list": {
         "loading": "काउंसलर लोड हो रहे हैं…",

@@ -12,7 +12,10 @@
     "actions": {
         "viewDetails": "Подробнее",
         "hide": "Скрыть",
-        "makeDefault": "Сделать основным"
+        "makeDefault": "Сделать основным",
+        "edit": "Изменить",
+        "preview": "Просмотр",
+        "delete": "Удалить"
     },
     "currency": "Валюта: {{currency}}",
     "priceDetails": {
@@ -31,8 +34,7 @@
         "batchLinked_one": "Привязан {{count}} поток",
         "batchLinked_few": "Привязано {{count}} потока",
         "batchLinked_many": "Привязано {{count}} потоков",
-        "batchLinked_other": "Привязано {{count}} потока",
-        "clickViewDetails": "Нажмите «Подробнее», чтобы увидеть структуру оплаты"
+        "batchLinked_other": "Привязано {{count}} потока"
     },
     "cpo": {
         "feeTypesTitle": "Виды платы",
@@ -48,5 +50,12 @@
         "columnAmount": "Сумма",
         "totalLabel": "Итого",
         "oneTimePayment": "Разовый платёж ₹{{amount}}"
+    },
+    "types": {
+        "FREE": "Бесплатно",
+        "ONE_TIME": "Разовый платёж",
+        "SUBSCRIPTION": "Подписка",
+        "DONATION": "Пожертвование",
+        "CPO": "План оплаты"
     }
 }

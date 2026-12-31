@@ -17,6 +17,7 @@ import { LicenceTab } from './licence/LicenceTab';
 import { useLicenceAvailability } from './licence/probe';
 import { UsageTab } from './usage/UsageTab';
 import { useUsageAvailability } from './usage/probe';
+import { SettingsScreenHeader } from '@/components/settings/shell/settings-screen-header';
 
 /**
  * Settings: Classroom Panels. Institute admins manage the rooms of the institute and the panels
@@ -89,6 +90,7 @@ function ClassroomPanelsTabs({ instituteId }: { instituteId: string }) {
             onValueChange={(value) => setChosen(value as ClassroomPanelsTab)}
             className="flex flex-col gap-4"
         >
+            <SettingsScreenHeader />
             {shown.length > 0 && (
                 <TabsList
                     aria-label={t('tabs.label')}

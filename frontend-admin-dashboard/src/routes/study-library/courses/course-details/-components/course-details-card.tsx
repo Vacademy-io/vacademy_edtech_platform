@@ -42,13 +42,13 @@ export const CourseDetailsCard = ({
 
     return (
         <div
-            className={`relative flex min-h-[88px] w-full cursor-pointer items-center gap-4 rounded-xl border border-neutral-200 border-l-4 border-l-primary-400 bg-neutral-50 py-4 transition-all hover:bg-white hover:shadow-sm hover:border-l-primary-500`}
+            className="relative flex w-full cursor-pointer items-center gap-4 rounded-xl border border-neutral-200 bg-card py-4 transition-colors hover:border-neutral-300"
             onClick={handleLevelCardClick}
         >
             <div className="flex w-full items-end justify-between gap-3 px-5">
                 <div className="flex flex-col text-wrap">
                     <p className="text-subtitle font-semibold text-neutral-600">{level.name}</p>
-                    <p className="text-caption text-neutral-400">
+                    <p className="text-caption text-neutral-500">
                         {t('duration', { count: level.duration_in_days })}
                     </p>
                 </div>

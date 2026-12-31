@@ -104,7 +104,7 @@ export const TemplateCustomizationPanel = ({
                     if (fieldsInGroup.length === 0) return null;
                     return (
                         <div key={group.id}>
-                            <div className="mb-2 flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wide text-neutral-500">
+                            <div className="mb-2 flex items-center gap-1.5 text-caption font-medium text-neutral-500">
                                 {group.icon}
                                 {group.label}
                             </div>
@@ -117,6 +117,7 @@ export const TemplateCustomizationPanel = ({
                                         {field.type === 'color' && (
                                             <div className="flex items-center gap-2">
                                                 <input
+                                                    aria-label={field.label}
                                                     type="color"
                                                     value={
                                                         (customizations[field.key] as string) ||
@@ -142,6 +143,7 @@ export const TemplateCustomizationPanel = ({
                                         )}
                                         {field.type === 'text' && (
                                             <input
+                                                aria-label={field.label}
                                                 type="text"
                                                 value={customizations[field.key] as string}
                                                 onChange={(e) =>
@@ -153,6 +155,7 @@ export const TemplateCustomizationPanel = ({
                                         )}
                                         {field.type === 'number' && (
                                             <input
+                                                aria-label={field.label}
                                                 type="number"
                                                 min={field.min}
                                                 max={field.max}
@@ -174,7 +177,7 @@ export const TemplateCustomizationPanel = ({
                                             />
                                         )}
                                         {field.hint && (
-                                            <p className="mt-1 text-2xs text-neutral-400">
+                                            <p className="mt-1 text-2xs text-neutral-500">
                                                 {field.hint}
                                             </p>
                                         )}

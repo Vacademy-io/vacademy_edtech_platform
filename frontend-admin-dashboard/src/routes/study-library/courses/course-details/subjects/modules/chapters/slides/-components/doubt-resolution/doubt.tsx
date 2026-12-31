@@ -31,7 +31,7 @@ const StatusIndicator = ({ status }: { status: 'RESOLVED' | 'ACTIVE' | 'DELETED'
         color = 'bg-green-500';
         text = t('doubt.status.resolved');
     } else if (status === 'ACTIVE') {
-        color = 'bg-blue-500';
+        color = 'bg-primary-500';
         text = t('doubt.status.unresolved');
     }
 
@@ -105,7 +105,7 @@ export const Doubt = ({ doubt, refetch }: { doubt: DoubtType; refetch: () => voi
             ));
 
     return (
-        <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
+        <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4">
             {/* Header Section */}
             <div className="flex w-full items-start justify-between">
                 <div className="flex items-center gap-3">
@@ -136,7 +136,7 @@ export const Doubt = ({ doubt, refetch }: { doubt: DoubtType; refetch: () => voi
                         (activeItem?.source_type === 'DOCUMENT' &&
                             activeItem?.document_slide?.type === 'PDF')) && (
                         <div
-                            className="flex cursor-pointer items-center gap-1 text-xs text-blue-600 hover:underline"
+                            className="flex cursor-pointer items-center gap-1 text-xs text-primary-600 hover:underline"
                             onClick={() => handleTimeStampClick(parseInt(doubt.content_position))}
                         >
                             <span>

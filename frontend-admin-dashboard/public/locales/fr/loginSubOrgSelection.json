@@ -11,5 +11,7 @@
     "idLabel": "ID : {{idPrefix}}...",
     "continueToPortal": "Continuer vers le portail",
     "selectASubOrg": "Sélectionner une sous-organisation",
-    "backToLogin": "Retour à la connexion"
+    "backToLogin": "Retour à la connexion",
+    "searchByName": "Rechercher par nom",
+    "noMatch": "Aucune sous-organisation de ce nom."
 }

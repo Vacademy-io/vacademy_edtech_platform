@@ -223,7 +223,7 @@ export const ContextSourcesEditor = ({
                                 className={cn(
                                     'flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm transition-colors',
                                     adding === kind
-                                        ? 'border-primary-400 bg-primary-50 text-primary-600'
+                                        ? 'border-primary-300 bg-primary-50 text-primary-700'
                                         : 'border-neutral-200 text-neutral-600 hover:bg-neutral-50'
                                 )}
                             >
@@ -369,7 +369,7 @@ export const ContextModePicker = ({
                     className={cn(
                         'rounded-lg border p-2.5 text-left transition-colors disabled:opacity-60',
                         mode === key
-                            ? 'border-primary-400 bg-primary-50'
+                            ? 'border-primary-300 bg-primary-50'
                             : 'border-neutral-200 hover:bg-neutral-50'
                     )}
                 >

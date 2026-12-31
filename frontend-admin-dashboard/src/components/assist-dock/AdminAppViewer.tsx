@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AndroidLogo, AppleLogo, CaretLeft, DeviceMobile } from '@phosphor-icons/react';
+import { AndroidLogo, AppleLogo, CaretLeft } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
@@ -70,23 +70,16 @@ export function AdminAppViewer({ open, onClose }: { open: boolean; onClose: () =
         >
             {!platform ? (
                 <div className="flex flex-col gap-4">
-                    <div className="flex flex-col items-center gap-2 text-center">
-                        <span className="flex size-12 items-center justify-center rounded-full bg-primary-50 text-primary-500">
-                            <DeviceMobile size={26} weight="duotone" />
-                        </span>
-                        <p className="text-body text-neutral-600">
-                            {t('installAppDescription')}
-                        </p>
-                    </div>
+                    <p className="text-body text-neutral-600">{t('installAppDescription')}</p>
                     <div className="flex flex-col gap-3 sm:flex-row">
                         <PlatformChoice
                             label={t('android')}
-                            icon={<AndroidLogo size={28} weight="duotone" />}
+                            icon={<AndroidLogo size={28} />}
                             onClick={() => setPlatform('ANDROID')}
                         />
                         <PlatformChoice
                             label={t('ios')}
-                            icon={<AppleLogo size={28} weight="duotone" />}
+                            icon={<AppleLogo size={28} />}
                             onClick={() => setPlatform('IOS')}
                         />
                     </div>
@@ -95,9 +88,9 @@ export function AdminAppViewer({ open, onClose }: { open: boolean; onClose: () =
                 <div className="flex flex-col gap-4">
                     <div className="flex items-center gap-2 rounded-md bg-primary-50 px-3 py-2 text-primary-600">
                         {platform === 'ANDROID' ? (
-                            <AndroidLogo size={20} weight="duotone" />
+                            <AndroidLogo size={20} />
                         ) : (
-                            <AppleLogo size={20} weight="duotone" />
+                            <AppleLogo size={20} />
                         )}
                         <span className="text-body font-medium">
                             {t('appNameSuffix', {

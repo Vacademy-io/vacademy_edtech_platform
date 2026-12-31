@@ -12,7 +12,7 @@
     "cancelButton": "إلغاء",
     "generatingButton": "جارٍ الإنشاء...",
     "generateButton": "إنشاء مفتاح",
-    "saveKeyWarningTitle": "⚠️ احفظ هذا المفتاح الآن!",
+    "saveKeyWarningTitle": "احفظ هذا المفتاح الآن!",
     "saveKeyWarningDescription": "هذه هي المرة الوحيدة التي سترى فيها المفتاح كاملاً. احفظه في مكان آمن.",
     "yourApiKeyLabel": "مفتاح API الخاص بك",
     "doneButton": "تم"

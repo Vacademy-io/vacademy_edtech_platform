@@ -49,32 +49,42 @@ export const LEAD_STATUS_OPTIONS: LeadInlineOption[] = [
     {
         value: 'LEAD',
         label: 'Lead',
-        chipClass: 'bg-blue-100 text-blue-700',
-        dotClass: 'bg-blue-500',
+        chipClass: 'bg-info-50 text-info-700',
+        dotClass: 'bg-info-500',
     },
     {
         value: 'CONVERTED',
         label: 'Converted',
-        chipClass: 'bg-emerald-100 text-emerald-700',
+        chipClass: 'bg-success-50 text-success-700',
         dotClass: 'bg-emerald-500',
     },
-    { value: 'LOST', label: 'Lost', chipClass: 'bg-red-100 text-red-700', dotClass: 'bg-red-500' },
+    {
+        value: 'LOST',
+        label: 'Lost',
+        chipClass: 'bg-danger-50 text-danger-700',
+        dotClass: 'bg-red-500',
+    },
 ];
 
 /** Legacy static trio — prefer useLeadTierOptions(), which reads the institute catalog. */
 export const LEAD_TIER_OPTIONS: LeadInlineOption[] = [
-    { value: 'HOT', label: 'Hot', chipClass: 'bg-red-100 text-red-700', dotClass: 'bg-red-500' },
+    {
+        value: 'HOT',
+        label: 'Hot',
+        chipClass: 'bg-danger-50 text-danger-700',
+        dotClass: 'bg-red-500',
+    },
     {
         value: 'WARM',
         label: 'Warm',
-        chipClass: 'bg-amber-100 text-amber-700',
+        chipClass: 'bg-warning-50 text-warning-700',
         dotClass: 'bg-amber-500',
     },
     {
         value: 'COLD',
         label: 'Cold',
-        chipClass: 'bg-blue-100 text-blue-700',
-        dotClass: 'bg-blue-500',
+        chipClass: 'bg-info-50 text-info-700',
+        dotClass: 'bg-info-500',
     },
 ];
 
@@ -115,7 +125,7 @@ export function LeadInlineSelect({
                         'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition',
                         current
                             ? current.chipClass
-                            : 'border border-dashed border-neutral-300 text-neutral-400',
+                            : 'border border-dashed border-neutral-300 text-neutral-500',
                         disabled
                             ? 'cursor-default opacity-70'
                             : current

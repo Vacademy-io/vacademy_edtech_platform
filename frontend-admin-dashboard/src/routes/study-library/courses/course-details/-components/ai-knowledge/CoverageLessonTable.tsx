@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import type { ColumnDef } from '@tanstack/react-table';
 import { toast } from 'sonner';
-import { ArrowClockwise, ListChecks, Microphone } from '@phosphor-icons/react';
+import { ArrowClockwise, Microphone } from '@phosphor-icons/react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { MyButton } from '@/components/design-system/button';
 import { ChipToggleGroup } from '@/components/design-system/chips';
@@ -39,17 +39,17 @@ type StateFilter = 'ALL' | CourseLessonState;
 const LESSON_STATE_TONE: Record<CourseLessonState, string> = {
     READY: 'border-success-200 bg-success-50 text-success-700',
     NEEDS_PROCESSING: 'border-warning-200 bg-warning-50 text-warning-700',
-    PROCESSING: 'border-primary-200 bg-primary-50 text-primary-500',
-    NOT_SCANNED: 'border-neutral-200 bg-neutral-100 text-neutral-600',
-    CANT_READ: 'border-neutral-300 bg-neutral-50 text-neutral-500',
+    PROCESSING: 'border-primary-200 bg-primary-50 text-primary-700',
+    NOT_SCANNED: 'border-neutral-200 bg-neutral-100 text-neutral-700',
+    CANT_READ: 'border-neutral-300 bg-neutral-100 text-neutral-700',
     FAILED: 'border-danger-200 bg-danger-50 text-danger-700',
-    EXCLUDED: 'border-neutral-200 bg-neutral-50 text-neutral-400',
+    EXCLUDED: 'border-neutral-200 bg-neutral-100 text-neutral-700',
 };
 
 export const LessonStateChip = ({ state, label }: { state: CourseLessonState; label: string }) => (
     <span
         className={cn(
-            'inline-flex items-center whitespace-nowrap rounded-md border px-2 py-0.5 text-caption font-medium',
+            'inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-caption font-medium',
             LESSON_STATE_TONE[state] ?? LESSON_STATE_TONE.NOT_SCANNED
         )}
     >
@@ -285,7 +285,6 @@ export const CoverageLessonTable = ({
         <Card>
             <CardHeader className="gap-3 pb-2">
                 <CardTitle className="flex items-center gap-2 text-base">
-                    <ListChecks className="size-5 text-primary-500" />
                     {t('table.title')}
                 </CardTitle>
                 <ChipToggleGroup<StateFilter>

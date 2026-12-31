@@ -13,6 +13,7 @@ import {
     type AdminDiscountPreview,
     type AdminDiscountRequest,
 } from '@/services/admin-discounts';
+import { Segmented } from '@/components/design-system/segmented';
 
 /** Empty value — "No discount". */
 export const EMPTY_ADMIN_DISCOUNT: AdminDiscountRequest = { mode: 'NONE' };
@@ -252,31 +253,19 @@ export const AdminDiscountField = ({
     return (
         <div className={cn('flex flex-col gap-3', className)}>
             <div className="flex items-center gap-1.5">
-                <Tag className="size-4 text-primary-500" weight="duotone" />
+                <Tag className="size-4 text-primary-500" />
                 <Label className="text-sm font-semibold text-neutral-700">{label}</Label>
             </div>
 
             {/* Mode selector — segmented buttons avoid a Select popover fighting dialog z-index. */}
-            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={label}>
-                {modes.map((m) => (
-                    <button
-                        key={m.value}
-                        type="button"
-                        role="radio"
-                        aria-checked={mode === m.value}
-                        disabled={disabled}
-                        onClick={() => setMode(m.value)}
-                        className={cn(
-                            'rounded-md border px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50',
-                            mode === m.value
-                                ? 'border-primary-400 bg-primary-50 text-primary-700'
-                                : 'border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50'
-                        )}
-                    >
-                        {m.label}
-                    </button>
-                ))}
-            </div>
+            <Segmented
+                asRadio
+                label={label}
+                size="small"
+                value={mode}
+                onChange={setMode}
+                options={modes.map((m) => ({ value: m.value, label: m.label, disabled: disabled }))}
+            />
 
             {(mode === 'PERCENTAGE' || mode === 'FLAT') && (
                 <div className="flex flex-col gap-3">
@@ -285,8 +274,8 @@ export const AdminDiscountField = ({
                             <Label className="mb-1 text-xs text-neutral-500">
                                 {mode === 'PERCENTAGE'
                                     ? 'Discount (%)'
-                                    : `Discount amount (${currencyCode})`}{' '}
-                                <span className="text-danger-500">*</span>
+                                    : `Discount amount (${currencyCode})`}
+                                <span className="ms-0.5 text-danger-600">*</span>
                             </Label>
                             <Input
                                 type="number"
@@ -377,9 +366,9 @@ export const AdminDiscountField = ({
                     )}
 
                     <div>
-                        <Label className="mb-1 text-xs text-neutral-500">
-                            Reason (internal, not shown to the learner){' '}
-                            <span className="text-danger-500">*</span>
+                        <Label className="mb-1 text-caption text-neutral-600">
+                            Reason (internal, not shown to the learner)
+                            <span className="ms-0.5 text-danger-600">*</span>
                         </Label>
                         <Textarea
                             rows={2}
@@ -395,8 +384,8 @@ export const AdminDiscountField = ({
 
             {mode === 'COUPON' && (
                 <div>
-                    <Label className="mb-1 text-xs text-neutral-500">
-                        Coupon code <span className="text-danger-500">*</span>
+                    <Label className="mb-1 text-caption text-neutral-600">
+                        Coupon code<span className="ms-0.5 text-danger-600">*</span>
                     </Label>
                     <Input
                         type="text"
@@ -424,7 +413,7 @@ export const AdminDiscountField = ({
                             <WarningCircle className="size-3.5" /> {previewError}
                         </p>
                     ) : preview ? (
-                        <p className="rounded-md border border-success-200 bg-success-50 px-2.5 py-1.5 text-success-800">
+                        <p className="rounded-md border border-success-200 bg-success-50 px-2.5 py-1.5 text-success-700">
                             Price {formatCurrency(preview.gross_amount, currencyCode)} − Discount{' '}
                             {formatCurrency(preview.discount_amount, currencyCode)} ={' '}
                             <span className="font-semibold">

@@ -328,7 +328,7 @@ export function BoardToolbar({
                             moreOpen && 'bg-primary-100 text-primary-500 hover:bg-primary-100'
                         )}
                     >
-                        <DotsThreeOutline size={24} weight="fill" />
+                        <DotsThreeOutline size={24} />
                         <span className="hidden 2xl:inline">{t('tools.more')}</span>
                     </MyButton>
                 </PopoverTrigger>

@@ -62,7 +62,7 @@ export const CertificateTemplateGallery = ({
                     <p className="text-xs text-neutral-500">{t('header.subtitle')}</p>
                 </div>
                 {activeTemplateId && (
-                    <span className="rounded-full bg-purple-50 px-2.5 py-1 text-2xs font-medium uppercase tracking-wide text-purple-700">
+                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                         {hasCustomUpload && activeTemplateId === 'custom'
                             ? t('badge.customUpload')
                             : t('badge.builtin')}
@@ -82,8 +82,8 @@ export const CertificateTemplateGallery = ({
                             className={cn(
                                 'group relative flex flex-col overflow-hidden rounded-md border bg-white text-left transition-all',
                                 isActive
-                                    ? 'border-purple-500 ring-2 ring-purple-200'
-                                    : 'border-neutral-200 hover:border-purple-300 hover:shadow-sm',
+                                    ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
+                                    : 'border-neutral-200 hover:border-primary-300',
                                 disabled && 'cursor-not-allowed opacity-50'
                             )}
                             title={template.description}
@@ -96,13 +96,13 @@ export const CertificateTemplateGallery = ({
                                     draggable={false}
                                 />
                                 {template.isDefault && !isActive && (
-                                    <span className="absolute start-1.5 top-1.5 flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-2xs font-medium text-amber-700">
+                                    <span className="absolute start-1.5 top-1.5 flex items-center gap-1 rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                                         <Star size={10} weight="fill" />
                                         {t('card.default')}
                                     </span>
                                 )}
                                 {isActive && (
-                                    <span className="absolute end-1.5 top-1.5 flex items-center gap-1 rounded-full bg-purple-600 px-2 py-0.5 text-2xs font-medium text-white">
+                                    <span className="absolute end-1.5 top-1.5 flex items-center gap-1 rounded-full bg-primary-500 px-2 py-0.5 text-2xs font-medium text-primary-foreground">
                                         <Check size={10} weight="bold" />
                                         {t('card.selected')}
                                     </span>
@@ -127,9 +127,9 @@ export const CertificateTemplateGallery = ({
                     className={cn(
                         'group relative flex flex-col overflow-hidden rounded-md border bg-white text-left transition-all',
                         activeTemplateId === 'custom'
-                            ? 'border-purple-500 ring-2 ring-purple-200'
+                            ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                             : hasCustomUpload
-                              ? 'border-neutral-200 hover:border-purple-300 hover:shadow-sm'
+                              ? 'border-neutral-200 hover:border-primary-300'
                               : 'border-dashed border-neutral-300',
                         (disabled || !hasCustomUpload) && 'cursor-not-allowed opacity-60'
                     )}
@@ -148,15 +148,15 @@ export const CertificateTemplateGallery = ({
                                 draggable={false}
                             />
                         ) : (
-                            <div className="flex flex-col items-center gap-1.5 text-neutral-400">
-                                <ImageSquare size={28} weight="thin" />
+                            <div className="flex flex-col items-center gap-1.5 text-neutral-500">
+                                <ImageSquare size={28} />
                                 <span className="text-2xs">
                                     {t('customCard.uploadPlaceholder')}
                                 </span>
                             </div>
                         )}
                         {activeTemplateId === 'custom' && (
-                            <span className="absolute end-1.5 top-1.5 flex items-center gap-1 rounded-full bg-purple-600 px-2 py-0.5 text-2xs font-medium text-white">
+                            <span className="absolute end-1.5 top-1.5 flex items-center gap-1 rounded-full bg-primary-500 px-2 py-0.5 text-2xs font-medium text-primary-foreground">
                                 <Check size={10} weight="bold" />
                                 {t('card.selected')}
                             </span>

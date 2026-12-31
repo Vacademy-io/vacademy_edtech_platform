@@ -50,7 +50,7 @@ export function IntakeChoiceFields({
         <>
             {!fixedIntake && (
                 <div className="flex min-w-0 flex-col gap-2">
-                    <Label className="text-body font-medium text-neutral-700">{t('intake')}</Label>
+                    <Label>{t('intake')}</Label>
                     <SearchableSelect
                         options={[
                             { value: NONE, label: noneLabel },

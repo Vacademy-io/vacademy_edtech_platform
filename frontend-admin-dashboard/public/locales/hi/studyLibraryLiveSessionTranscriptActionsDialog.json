@@ -60,7 +60,7 @@
         "pdfDownloaded": "PDF डाउनलोड हो गया"
     },
     "loaded": {
-        "backToActions": "← कार्रवाइयों पर वापस जाएं",
+        "backToActions": "कार्रवाइयों पर वापस जाएं",
         "generated": "{{timeAgo}} बनाया गया",
         "addToCourse": "कोर्स में जोड़ें",
         "lectureNotes": "लेक्चर नोट्स",

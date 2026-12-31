@@ -5,7 +5,8 @@
         "days_two": "يومان",
         "days_few": "{{count}} أيام",
         "days_many": "{{count}} يومًا",
-        "days_other": "{{count}} يوم"
+        "days_other": "{{count}} يوم",
+        "label": "الفترة"
     },
     "loading": "جارٍ تحميل استخدام الذكاء الاصطناعي…",
     "loadFailed": "تعذّر تحميل استخدام الذكاء الاصطناعي الآن.",

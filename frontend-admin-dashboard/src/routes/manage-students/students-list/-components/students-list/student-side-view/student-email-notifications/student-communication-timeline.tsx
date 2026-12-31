@@ -13,25 +13,8 @@ import {
 import { CallRecordingPlayButton } from '@/components/shared/leads/lead-call-history';
 import { useStudentSidebar } from '../../../../-context/selected-student-sidebar-context';
 import { formatDistanceToNow, format } from 'date-fns';
-import {
-    ChatsCircle,
-    Envelope,
-    EnvelopeSimple,
-    Phone,
-    PhoneIncoming,
-    PhoneOutgoing,
-    Robot,
-    WhatsappLogo,
-    BellRinging,
-    ChatTeardrop,
-    ArrowUp,
-    ArrowDown,
-    CaretDown,
-    CaretUp,
-    FileText,
-    ArrowClockwise,
-    type Icon as PhosphorIcon,
-} from '@phosphor-icons/react';
+import { Envelope, EnvelopeSimple, Phone, PhoneIncoming, PhoneOutgoing, WhatsappLogo, BellRinging, ChatTeardrop, ArrowUp, ArrowDown, CaretDown, CaretUp, FileText, ArrowClockwise, type Icon as PhosphorIcon } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { cn } from '@/lib/utils';
 import { WhatsAppTemplateButtons } from '@/components/shared/whatsapp/whatsapp-template-buttons';
 import {
@@ -325,7 +308,7 @@ function DateSeparator({ date }: { date: Date }) {
         <div className="flex items-center gap-3 py-2">
             <div className="h-px flex-1 bg-neutral-200" />
             <span className="text-xs font-medium text-neutral-500">
-                {format(date, 'MMM d, yyyy')}
+                {format(date, 'd MMM yyyy')}
             </span>
             <div className="h-px flex-1 bg-neutral-200" />
         </div>
@@ -341,7 +324,7 @@ function StatusPill({ statusKey }: { statusKey: string }) {
     return (
         <span
             className={cn(
-                'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium',
+                'inline-flex items-center rounded-full px-2 py-0.5 text-caption font-medium',
                 cfg.pillClass
             )}
         >
@@ -444,9 +427,7 @@ function ExpandedDetail({
                 <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
                     {/* Header: sender identity + timestamp + recipient */}
                     <div className="flex items-start gap-2.5 border-b border-neutral-100 bg-neutral-50/70 px-3 py-2.5">
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-danger-50 text-danger-600">
-                            <EnvelopeSimple weight="fill" className="size-4" />
-                        </span>
+                        <EnvelopeSimple className="mt-0.5 size-5 shrink-0 text-danger-600" />
                         <div className="min-w-0 flex-1">
                             <div className="flex items-baseline justify-between gap-2">
                                 <span
@@ -455,7 +436,7 @@ function ExpandedDetail({
                                 >
                                     {item.senderInfo || t('expandedDetail.senderFallback')}
                                 </span>
-                                <span className="shrink-0 text-2xs text-neutral-400">
+                                <span className="shrink-0 text-2xs text-neutral-500">
                                     {formatWithZone(item.timestamp)}
                                 </span>
                             </div>
@@ -487,7 +468,7 @@ function ExpandedDetail({
             ) : (
                 (item.fullBody || item.headerMediaUrl) && (
                     <div className="rounded-md border border-neutral-100 bg-neutral-50 p-2.5">
-                        <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                        <p className="mb-1.5 text-caption font-medium text-neutral-500">
                             {t('expandedDetail.messageHeading')}
                         </p>
                         {item.headerMediaUrl && (
@@ -582,7 +563,7 @@ function ExpandedDetail({
                 <button
                     type="button"
                     onClick={onCollapse}
-                    className="flex items-center gap-1 text-xs text-neutral-400 hover:text-neutral-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
+                    className="flex items-center gap-1 text-xs text-neutral-500 hover:text-neutral-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
                 >
                     <CaretUp className="size-3" />
                     {t('expandedDetail.collapse')}
@@ -631,8 +612,8 @@ function ResendButton({
             className={cn(
                 'flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-medium ring-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400',
                 enabled
-                    ? 'bg-primary-50 text-primary-600 ring-primary-200 hover:bg-primary-100'
-                    : 'cursor-not-allowed bg-neutral-100 text-neutral-400 ring-neutral-200',
+                    ? 'bg-primary-50 text-primary-700 ring-primary-200 hover:bg-primary-100'
+                    : 'cursor-not-allowed bg-neutral-100 text-neutral-500 ring-neutral-200',
                 className
             )}
         >
@@ -674,7 +655,7 @@ function CommItemBody({ item, resend }: { item: CommunicationItem; resend: Resen
 
     return (
         <div
-            className="cursor-pointer select-none rounded-md border border-neutral-100 bg-neutral-50 p-2.5 transition-shadow hover:shadow-sm"
+            className="cursor-pointer select-none rounded-md border border-neutral-100 bg-neutral-50 p-2.5 transition-colors hover:border-neutral-300"
             onClick={() => setExpanded((v) => !v)}
         >
             {/* Direction label row */}
@@ -685,7 +666,7 @@ function CommItemBody({ item, resend }: { item: CommunicationItem; resend: Resen
                     ) : (
                         <ArrowUp className="size-3 shrink-0 text-info-500" />
                     )}
-                    <span className="text-xs font-medium uppercase tracking-wide text-neutral-400">
+                    <span className="text-caption font-medium text-neutral-500">
                         {isInbound
                             ? t('direction.received', { channel: channel.label })
                             : t('direction.sent', { channel: channel.label })}
@@ -710,7 +691,7 @@ function CommItemBody({ item, resend }: { item: CommunicationItem; resend: Resen
             {/* Timestamp (+ who sent it) + mini delivery dots */}
             <div className="mt-1.5 flex items-center justify-between gap-2">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                    <span className="text-xs text-neutral-400">
+                    <span className="text-xs text-neutral-500">
                         {formatDistanceToNow(new Date(item.timestamp), { addSuffix: true })}
                     </span>
                     {!expanded && (
@@ -826,7 +807,7 @@ const CallItemBody = ({ item, instituteId }: { item: CallLogItem; instituteId: s
             <div className="flex flex-wrap items-center gap-1.5">
                 <span
                     className={cn(
-                        'inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-medium',
+                        'inline-flex items-center rounded-full px-2 py-0.5 text-caption font-medium',
                         callStatusPill(item.status)
                     )}
                 >
@@ -840,7 +821,7 @@ const CallItemBody = ({ item, instituteId }: { item: CallLogItem; instituteId: s
                     </span>
                 )}
                 {item.aiCallRetry != null && item.aiCallRetry > 0 && (
-                    <span className="text-2xs text-neutral-400">
+                    <span className="text-2xs text-neutral-500">
                         {t('call.attempt', { n: item.aiCallRetry + 1 })}
                     </span>
                 )}
@@ -852,7 +833,7 @@ const CallItemBody = ({ item, instituteId }: { item: CallLogItem; instituteId: s
                 {item.hasRecording ? (
                     <CallRecordingPlayButton callLogId={item.id} instituteId={instituteId} />
                 ) : (
-                    <span className="text-2xs text-neutral-400">{t('call.noRecording')}</span>
+                    <span className="text-2xs text-neutral-500">{t('call.noRecording')}</span>
                 )}
             </div>
         </div>
@@ -872,7 +853,7 @@ function toCallTimelineItem(
           : t('call.outbound');
     return {
         id: `call-${item.id}`,
-        icon: isAi ? Robot : item.direction === 'INBOUND' ? PhoneIncoming : PhoneOutgoing,
+        icon: isAi ? AiMark : item.direction === 'INBOUND' ? PhoneIncoming : PhoneOutgoing,
         tone: callStatusTone(item.status),
         title: <span className="truncate font-medium text-neutral-800">{title}</span>,
         meta: formatDistanceToNow(new Date(callTimestamp(item)), { addSuffix: true }),
@@ -955,7 +936,6 @@ export const StudentCommunicationTimeline = () => {
     if (!hasContact) {
         return (
             <ProfileEmpty
-                icon={Envelope}
                 title={t('emptyStates.noContactTitle')}
                 hint={t('emptyStates.noContactHint')}
             />
@@ -1042,9 +1022,6 @@ export const StudentCommunicationTimeline = () => {
             {/* ── Send Notification card (matches production) ──────────────── */}
             <div className="rounded-lg border border-neutral-200 bg-card p-3">
                 <div className="mb-2 flex items-center gap-2.5">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-info-50 text-info-600">
-                        <BellRinging className="size-4" weight="duotone" />
-                    </span>
                     <div className="min-w-0 flex-1">
                         <h4 className="text-xs font-semibold text-neutral-800">
                             {t('sendCard.heading')}
@@ -1095,7 +1072,7 @@ export const StudentCommunicationTimeline = () => {
                         className={cn(
                             'rounded-full px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400',
                             channelFilter === opt.key
-                                ? 'bg-primary-500 text-white'
+                                ? 'bg-primary-50 text-primary-700'
                                 : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
                         )}
                     >
@@ -1106,7 +1083,7 @@ export const StudentCommunicationTimeline = () => {
                     </button>
                 ))}
                 {(timelineData || callsData) && (
-                    <span className="ml-auto text-xs text-neutral-400">
+                    <span className="ml-auto text-xs text-neutral-500">
                         {t('totalCount', { count: totalElements })}
                     </span>
                 )}
@@ -1115,7 +1092,6 @@ export const StudentCommunicationTimeline = () => {
             {/* ── Timeline or empty state ──────────────────────────────────── */}
             {feed.length === 0 ? (
                 <ProfileEmpty
-                    icon={channelFilter === 'CALL' ? Phone : ChatsCircle}
                     title={t('emptyStates.noCommunicationsTitle')}
                     hint={
                         channelFilter === 'CALL'

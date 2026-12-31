@@ -13,7 +13,6 @@ import {
 } from '@phosphor-icons/react';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { getCurrentInstituteId, getRolesForCurrentInstitute } from '@/lib/auth/instituteUtils';
-import { cn } from '@/lib/utils';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { InsightStrip, StatStrip, type Insight } from '@/components/shared/crm-enhance';
 import { Meter } from '@/routes/dashboard/-components/crm/crm-cards';
@@ -23,6 +22,11 @@ import {
 } from '@/routes/study-library/live-session/-components/dashboard/dashboard-charts';
 import { formatNumber, formatPercent } from '@/routes/dashboard/-utils/crm-dashboard';
 import { getHubOverview } from '../notification-hub/-services/hub-api';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Segmented } from '@/components/design-system/segmented';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { MyButton } from '@/components/design-system/button';
+import { HrefLink } from '@/components/design-system/href-link';
 
 export const Route = createLazyFileRoute('/communication/dashboard/')({
     component: MessagingDashboardPage,
@@ -39,7 +43,7 @@ function MessagingDashboardPage() {
     const { t } = useTranslation('crmPages');
     const { setNavHeading } = useNavHeadingStore();
     useEffect(() => {
-        setNavHeading(<h1 className="font-medium">{t('messaging.title')}</h1>);
+        setNavHeading(t('messaging.title'));
     }, [setNavHeading, t]);
 
     const instituteId = getCurrentInstituteId() || '';
@@ -113,37 +117,22 @@ function MessagingDashboardPage() {
     return (
         <LayoutContainer>
             <div className="flex flex-col gap-5">
-                <div className="flex flex-wrap items-end justify-between gap-3">
-                    <div>
-                        <h1 className="font-semibold text-neutral-900">
-                            <span className="text-h2">{t('messaging.title')}</span>
-                        </h1>
-                        <p className="text-neutral-500">
-                            <span className="text-body">{t('messaging.subtitle')}</span>
-                        </p>
-                    </div>
-                    {isAdmin && (
-                        <div className="flex rounded-lg border border-neutral-200 bg-white p-0.5">
-                            {WINDOWS.map((d) => (
-                                <button
-                                    key={d}
-                                    type="button"
-                                    onClick={() => setDays(d)}
-                                    className={cn(
-                                        'rounded-md px-3 py-1 font-medium transition-colors',
-                                        days === d
-                                            ? 'bg-primary-500 text-white'
-                                            : 'text-neutral-600 hover:bg-neutral-100'
-                                    )}
-                                >
-                                    <span className="text-caption">
-                                        {t('common.days', { count: d })}
-                                    </span>
-                                </button>
-                            ))}
-                        </div>
-                    )}
-                </div>
+                <PageHeader
+                    title={t('messaging.title')}
+                    description={t('messaging.subtitle')}
+                    actions={
+                        isAdmin && (
+                            <Segmented
+                                value={days}
+                                onChange={setDays}
+                                options={WINDOWS.map((d) => ({
+                                    value: d,
+                                    label: t('common.days', { count: d }),
+                                }))}
+                            />
+                        )
+                    }
+                />
                 {!isAdmin ? (
                     <EmptyChart text={t('messaging.adminOnly')} className="h-32" />
                 ) : (
@@ -212,7 +201,11 @@ function MessagingDashboardPage() {
                                 subtitle={t('messaging.funnel.subtitle', { days })}
                             >
                                 {!e || e.sent === 0 ? (
-                                    <EmptyChart text={t('messaging.emptyEmail')} />
+                                    <EmptyState
+                                        compact
+                                        className="min-h-48 flex-1"
+                                        title={t('messaging.emptyEmail')}
+                                    />
                                 ) : (
                                     <div className="space-y-2">
                                         {funnel.map((f) => (
@@ -252,7 +245,18 @@ function MessagingDashboardPage() {
                                 subtitle={t('messaging.funnel.subtitle', { days })}
                             >
                                 {!w || !w.configured ? (
-                                    <EmptyChart text={t('messaging.wa.notConfigured')} />
+                                    <EmptyState
+                                        compact
+                                        className="min-h-48 flex-1"
+                                        title={t('messaging.wa.notConfigured')}
+                                        action={
+                                            <MyButton asChild buttonType="secondary" scale="medium">
+                                                <HrefLink href="/settings?selectedTab=whatsapp">
+                                                    {t('messaging.wa.connect')}
+                                                </HrefLink>
+                                            </MyButton>
+                                        }
+                                    />
                                 ) : (
                                     <div className="grid grid-cols-2 gap-3">
                                         {[
@@ -263,7 +267,7 @@ function MessagingDashboardPage() {
                                                 key={k as string}
                                                 className="rounded-lg border border-neutral-100 p-4"
                                             >
-                                                <span className="block font-bold tabular-nums text-neutral-900">
+                                                <span className="block font-semibold tabular-nums text-neutral-900">
                                                     <span className="text-h2">
                                                         {formatNumber(v as number)}
                                                     </span>

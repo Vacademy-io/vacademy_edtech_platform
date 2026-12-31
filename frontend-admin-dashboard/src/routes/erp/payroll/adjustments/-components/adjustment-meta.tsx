@@ -79,7 +79,7 @@ export const RunScopeChip = ({ scope }: { scope: string | null | undefined }) =>
         ? t(labelKey)
         : (buildRunTypeLabels(t)[upper as PayrollRunType] ?? upper);
     return (
-        <span className="w-fit rounded-md border border-neutral-300 bg-neutral-50 px-2 py-1 text-caption text-neutral-600">
+        <span className="w-fit rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
             {label}
         </span>
     );

@@ -3,19 +3,20 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import {
     Plus,
-    Droplet,
+    Drop,
     Calendar,
     CheckCircle,
     Lock,
     ArrowRight,
     Pencil,
     Trash,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { DripCondition } from '@/types/course-settings';
 import { formatDripRule } from '@/utils/drip-conditions';
 import { PackageDripConditionDialog } from './PackageDripConditionDialog';
 import { MyButton } from '@/components/design-system/button';
+import { actionName } from '@/lib/action-names';
 
 interface PackageDripConditionsCardProps {
     packageId: string;
@@ -118,7 +119,7 @@ export const PackageDripConditionsCard: React.FC<PackageDripConditionsCardProps>
             case 'hide':
                 return <ArrowRight className="size-4" />;
             default:
-                return <Droplet className="size-4" />;
+                return <Drop className="size-4" />;
         }
     };
 
@@ -129,7 +130,7 @@ export const PackageDripConditionsCard: React.FC<PackageDripConditionsCardProps>
             case 'hide':
                 return 'bg-gray-100 text-gray-800';
             default:
-                return 'bg-blue-100 text-blue-800';
+                return 'bg-info-50 text-info-700';
         }
     };
 
@@ -137,17 +138,17 @@ export const PackageDripConditionsCard: React.FC<PackageDripConditionsCardProps>
         <>
             <div className="mb-2 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                    <h1>{t('heading')}</h1>
+                    <p>{t('heading')}</p>
                 </div>
                 <MyButton scale="small" onClick={handleAddCondition}>
-                    <Plus className="me-2 size-4" />
+                    <Plus className="size-4" />
                     {t('add')}
                 </MyButton>
             </div>
 
             {flattenedConditions.length === 0 ? (
-                <div className="rounded-lg border border-dashed p-8 text-center">
-                    <h3 className="mt-4 text-base font-medium">{t('emptyTitle')}</h3>
+                <div className="px-4 py-8 text-center text-body text-neutral-600">
+                    <h3 className="mt-4 text-title text-neutral-900">{t('emptyTitle')}</h3>
                     <p className="mt-2 text-sm text-muted-foreground">{t('emptyHint')}</p>
                 </div>
             ) : (
@@ -155,7 +156,7 @@ export const PackageDripConditionsCard: React.FC<PackageDripConditionsCardProps>
                     {flattenedConditions.map(({ condition, config, target }, index) => (
                         <div
                             key={`${condition.id}-${target}-${index}`}
-                            className="rounded-lg border bg-white p-4 shadow-sm"
+                            className="rounded-lg border bg-white p-4"
                         >
                             <div className="flex items-start gap-4">
                                 <div className="min-w-0 flex-1 space-y-2">
@@ -190,7 +191,7 @@ export const PackageDripConditionsCard: React.FC<PackageDripConditionsCardProps>
                                                 className="flex items-start gap-1 text-sm text-gray-700"
                                             >
                                                 {rule.type === 'date_based' && (
-                                                    <Calendar className="mt-0.5 size-4 shrink-0 text-blue-600" />
+                                                    <Calendar className="mt-0.5 size-4 shrink-0 text-neutral-500" />
                                                 )}
                                                 {rule.type === 'completion_based' && (
                                                     <CheckCircle className="mt-0.5 size-4 shrink-0 text-green-600" />
@@ -208,6 +209,7 @@ export const PackageDripConditionsCard: React.FC<PackageDripConditionsCardProps>
 
                                 <div className="flex shrink-0 gap-1">
                                     <Button
+                                        title={actionName('edit')}
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => handleEditCondition(condition, target)}

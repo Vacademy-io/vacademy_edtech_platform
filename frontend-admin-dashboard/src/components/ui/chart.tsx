@@ -164,7 +164,7 @@ const ChartTooltipContent = React.forwardRef<
             <div
                 ref={ref}
                 className={cn(
-                    'grid min-w-[8rem] items-start gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl',
+                    'grid min-w-[8rem] items-start gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-lg',
                     className
                 )}
             >
@@ -197,7 +197,7 @@ const ChartTooltipContent = React.forwardRef<
                                                         {
                                                             'h-2.5 w-2.5': indicator === 'dot',
                                                             'w-1': indicator === 'line',
-                                                            'w-0 border-[1.5px] border-dashed bg-transparent':
+                                                            'w-0 border border-dashed bg-transparent':
                                                                 indicator === 'dashed',
                                                             'my-0.5':
                                                                 nestLabel && indicator === 'dashed',

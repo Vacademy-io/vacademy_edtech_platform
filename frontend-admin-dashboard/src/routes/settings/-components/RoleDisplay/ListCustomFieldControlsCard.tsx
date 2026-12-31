@@ -219,7 +219,7 @@ export const ListCustomFieldControlsCard = ({
                     </p>
                 )}
                 {onBuiltInChange && (
-                    <div className="mt-4 rounded-lg border border-border bg-neutral-50/60 p-4">
+                    <div className="mt-4 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                         <div className="flex min-w-0 flex-col gap-1">
                             <div className="flex items-center gap-2">
                                 <Funnel className="size-4 text-neutral-500" />
@@ -241,6 +241,7 @@ export const ListCustomFieldControlsCard = ({
                                         {builtInLabel(f)}
                                     </Label>
                                     <Switch
+                                        aria-label={t('builtIn.title')}
                                         id={`list-built-in-${surface}-${f}`}
                                         checked={!builtInHidden.includes(f)}
                                         onCheckedChange={(on) => toggleBuiltIn(f, on)}
@@ -251,7 +252,7 @@ export const ListCustomFieldControlsCard = ({
                     </div>
                 )}
                 {onUtmChange && (
-                    <div className="mt-4 rounded-lg border border-border bg-neutral-50/60 p-4">
+                    <div className="mt-4 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                         <div className="flex items-start justify-between gap-4">
                             <div className="flex min-w-0 flex-col gap-1">
                                 <div className="flex items-center gap-2">
@@ -281,6 +282,7 @@ export const ListCustomFieldControlsCard = ({
                                 </p>
                             </div>
                             <Switch
+                                aria-label={t('utm.title')}
                                 id={`list-utm-enabled-${surface}`}
                                 checked={utmEnabledEffective}
                                 disabled={!utm.enabled}
@@ -301,12 +303,13 @@ export const ListCustomFieldControlsCard = ({
                                             {utmDimensionLabel(d)}
                                             {!utmSurface?.dimensions &&
                                                 !CORE_UTM_FILTER_DIMENSIONS.includes(d) && (
-                                                    <span className="ml-1.5 text-xs text-neutral-400">
+                                                    <span className="ms-1.5 text-xs text-neutral-500">
                                                         {t('utm.autoHint')}
                                                     </span>
                                                 )}
                                         </Label>
                                         <Switch
+                                            aria-label={t('utm.autoHint')}
                                             id={`list-utm-dim-${surface}-${d}`}
                                             checked={utmDimensionsEffective.includes(d)}
                                             onCheckedChange={(v) => toggleUtmDimension(d, v)}
@@ -348,6 +351,7 @@ export const ListCustomFieldControlsCard = ({
                                         }
                                     />
                                     <Switch
+                                        aria-label={field.field_name}
                                         id={`list-cf-sort-${surface}-${field.custom_field_id}`}
                                         checked={sortSet.has(field.custom_field_id)}
                                         onCheckedChange={(v) =>

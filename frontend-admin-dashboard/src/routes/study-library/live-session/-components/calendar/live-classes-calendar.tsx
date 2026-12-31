@@ -13,6 +13,7 @@ import { ar, enUS, es, fr, hi, kk, ru } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 import { CaretLeft, CaretRight, Chalkboard } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
+import { ErrorState } from '@/components/design-system/empty-state';
 import { SearchableSelect } from '@/components/design-system/searchable-select';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { SettingsQuickAccessButton } from '@/components/settings/quick-access/SettingsQuickAccessButton';
@@ -127,7 +128,7 @@ export default function LiveClassesCalendar() {
                     .filter(Boolean)
                     .join('\n')}
                 className={cn(
-                    'flex min-w-0 flex-col rounded px-1.5 py-0.5 text-caption',
+                    'flex min-w-0 flex-col rounded-full px-2 py-0.5 text-caption font-medium',
                     STATUS_STYLE[classStatus(c)].chip
                 )}
             >
@@ -147,7 +148,7 @@ export default function LiveClassesCalendar() {
     };
 
     return (
-        <div className="rounded-lg border border-neutral-200 bg-white">
+        <div className="overflow-hidden rounded-xl border border-neutral-200 bg-card">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 p-3 sm:px-4">
                 <div className="flex items-center gap-2">
                     <MyButton
@@ -160,7 +161,7 @@ export default function LiveClassesCalendar() {
                     >
                         <CaretLeft size={16} />
                     </MyButton>
-                    <h2 className="min-w-36 text-center text-subtitle font-semibold text-neutral-700">
+                    <h2 className="min-w-36 text-center text-title text-neutral-900">
                         {format(month, 'LLLL yyyy', { locale })}
                     </h2>
                     <MyButton
@@ -259,7 +260,7 @@ export default function LiveClassesCalendar() {
                 {days.slice(0, 7).map((d) => (
                     <div
                         key={d.toISOString()}
-                        className="py-2 text-center text-caption font-medium uppercase text-neutral-400"
+                        className="py-2 text-center text-caption font-medium text-neutral-600"
                     >
                         {format(d, 'EEE', { locale })}
                     </div>
@@ -271,17 +272,7 @@ export default function LiveClassesCalendar() {
                     <DashboardLoader />
                 </div>
             ) : isError ? (
-                <div className="flex h-64 flex-col items-center justify-center gap-3">
-                    <p className="text-body text-danger-600">{t('error')}</p>
-                    <MyButton
-                        type="button"
-                        buttonType="secondary"
-                        scale="small"
-                        onClick={() => void refetch()}
-                    >
-                        {t('retry')}
-                    </MyButton>
-                </div>
+                <ErrorState className="m-4" title={t('error')} onRetry={() => void refetch()} />
             ) : (
                 <div className="grid grid-cols-7">
                     {days.map((day) => {
@@ -308,17 +299,17 @@ export default function LiveClassesCalendar() {
                                     className={cn(
                                         'flex size-6 items-center justify-center self-end rounded-full text-caption',
                                         isToday(day)
-                                            ? 'bg-primary-500 font-semibold text-white'
+                                            ? 'bg-primary-500 font-semibold text-primary-foreground'
                                             : isSameMonth(day, month)
                                               ? 'text-neutral-600'
-                                              : 'text-neutral-300'
+                                              : 'text-neutral-500'
                                     )}
                                 >
                                     {format(day, 'd', { locale })}
                                 </span>
                                 {/* Phones have no room for titles: show how many instead. */}
                                 {clickable ? (
-                                    <span className="self-center rounded-full bg-primary-50 px-2 text-caption font-semibold text-primary-500 sm:hidden">
+                                    <span className="self-center rounded-full bg-neutral-100 px-2 text-caption font-semibold text-neutral-700 sm:hidden">
                                         {classes.length}
                                     </span>
                                 ) : null}

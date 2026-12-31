@@ -4,7 +4,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Link } from '@tanstack/react-router';
 import {
     PaperPlaneRight as Send,
-    Sparkle as Sparkles,
     ArrowRight,
     Eye,
     EyeSlash as EyeOff,
@@ -12,6 +11,7 @@ import {
     CircleNotch as Loader2,
     FileText,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { useFileUpload } from '@/hooks/use-file-upload';
@@ -731,7 +731,7 @@ export function Composer({
             >
                 {/* Drag overlay */}
                 {isDraggingOver && (
-                    <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-2xl border-2 border-dashed border-blue-400 bg-blue-50/80">
+                    <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-lg border border-dashed border-neutral-300 bg-blue-50/80">
                         <div className="flex flex-col items-center gap-1 text-blue-600">
                             <Paperclip className="size-5" />
                             <span className="text-xs font-medium">{t('dropzone.hint')}</span>
@@ -913,7 +913,7 @@ export function Composer({
                             <div className="hidden items-center gap-1 sm:flex">
                                 {options.dialogue_scenes_enabled && (
                                     <span
-                                        className="rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700"
+                                        className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                         title={t('dialogueChip.title')}
                                     >
                                         {(options.dialogue_mode ?? 'storybook') === 'drama'
@@ -1001,7 +1001,7 @@ export function Composer({
                         to="/study-library/ai-copilot"
                         className="group flex items-center gap-1.5 text-2xs text-muted-foreground transition-colors hover:text-violet-600"
                     >
-                        <Sparkles className="size-3 transition-colors group-hover:text-violet-600" />
+                        <AiMark className="size-3 transition-colors group-hover:text-neutral-500" />
                         <span>{t('footer.courseCta')}</span>
                         <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" />
                     </Link>

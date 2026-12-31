@@ -228,9 +228,7 @@ export function CreateBadgeDialog({
                         name="description"
                         render={({ field }) => (
                             <FormItem className="space-y-1">
-                                <FormLabel className="text-subtitle font-regular">
-                                    {t('create.descriptionLabel')}
-                                </FormLabel>
+                                <FormLabel>{t('create.descriptionLabel')}</FormLabel>
                                 <FormControl>
                                     <Textarea
                                         {...field}
@@ -278,7 +276,7 @@ export function CreateBadgeDialog({
                                                         'flex aspect-square items-center justify-center rounded-md border transition-colors',
                                                         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400',
                                                         selected
-                                                            ? 'border-primary-500 bg-primary-50 text-primary-600'
+                                                            ? 'border-primary-300 bg-primary-50 text-primary-700'
                                                             : 'border-border text-neutral-500 hover:border-primary-300 hover:bg-primary-50'
                                                     )}
                                                 >

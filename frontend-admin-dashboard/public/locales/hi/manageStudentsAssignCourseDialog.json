@@ -65,11 +65,11 @@
         "cancel": "रद्द करें",
         "nextConfigure_one": "अगला → कॉन्फ़िगर करें ({{count}})",
         "nextConfigure_other": "अगला → कॉन्फ़िगर करें ({{count}})",
-        "back": "← वापस",
+        "back": "वापस",
         "loading": "लोड हो रहा है...",
-        "previewButton": "पूर्वावलोकन →",
+        "previewButton": "पूर्वावलोकन",
         "assigning": "असाइन किया जा रहा है...",
-        "confirmAssignment": "✓ असाइनमेंट की पुष्टि करें",
+        "confirmAssignment": "असाइनमेंट की पुष्टि करें",
         "done": "पूर्ण"
     },
     "toasts": {

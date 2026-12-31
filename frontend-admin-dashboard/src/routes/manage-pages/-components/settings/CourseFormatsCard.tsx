@@ -67,7 +67,7 @@ const CommaListField: FC<{
     const [text, setText] = useState<string | null>(null);
     return (
         <div>
-            <Label htmlFor={id} className="text-caption">
+            <Label htmlFor={id} className="text-caption text-neutral-600">
                 {label}
             </Label>
             <Input
@@ -214,10 +214,10 @@ export const CourseFormatsCard: FC<CourseFormatsCardProps> = ({
                             </div>
                         </div>
                         <div>
-                            <Label htmlFor={`${rowId}-label`} className="text-caption">
+                            <Label htmlFor={`${rowId}-label`} className="text-caption text-neutral-600">
                                 {t('global.courseFormats.name')}
                             </Label>
-                            <Input
+                            <Input aria-label={t('global.courseFormats.name')}
                                 id={`${rowId}-label`}
                                 value={label}
                                 readOnly={readOnlyNames}
@@ -236,7 +236,7 @@ export const CourseFormatsCard: FC<CourseFormatsCardProps> = ({
                                 </p>
                             )}
                             {matches.length > 0 && (
-                                <p className="mt-1 text-caption text-neutral-400">
+                                <p className="mt-1 text-caption text-neutral-500">
                                     {t('global.courseFormats.alsoMatches', {
                                         list: matches.join(', '),
                                     })}
@@ -293,13 +293,13 @@ export const CourseFormatsCard: FC<CourseFormatsCardProps> = ({
                 </div>
             )}
 
-            <div className="space-y-2 rounded-md border border-dashed border-neutral-300 p-3">
+            <div className="space-y-2 rounded-lg border border-dashed border-neutral-300 p-3">
                 <p className="text-caption font-semibold text-neutral-600">
                     {t('global.courseFormats.addHeading')}
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                     <div>
-                        <Label htmlFor="course-format-new-label" className="text-caption">
+                        <Label htmlFor="course-format-new-label" className="text-caption text-neutral-600">
                             {t('global.courseFormats.name')}
                         </Label>
                         <Input
@@ -311,7 +311,7 @@ export const CourseFormatsCard: FC<CourseFormatsCardProps> = ({
                         />
                     </div>
                     <div>
-                        <Label htmlFor="course-format-new-id" className="text-caption">
+                        <Label htmlFor="course-format-new-id" className="text-caption text-neutral-600">
                             {t('global.courseFormats.id')}
                         </Label>
                         <Input

@@ -46,7 +46,7 @@ export const FolderFormFields = ({
                 className="w-full sm:w-full"
             />
             <div className="flex flex-col gap-1">
-                <Label className="text-subtitle font-regular">{t('form.description')}</Label>
+                <Label>{t('form.description')}</Label>
                 <Textarea
                     rows={2}
                     maxLength={2000}
@@ -69,6 +69,7 @@ export const FolderFormFields = ({
                         <p className="text-caption text-neutral-500">{t('form.visibleHint')}</p>
                     </div>
                     <Switch
+                        aria-label={t('form.visible')}
                         checked={value.visible}
                         onCheckedChange={(visible) => onChange({ visible })}
                     />

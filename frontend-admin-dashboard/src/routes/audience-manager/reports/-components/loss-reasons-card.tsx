@@ -13,7 +13,7 @@ import type { TFunction } from 'i18next';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { CaretRight, GearSix, Warning, XCircle } from '@phosphor-icons/react';
+import { GearSix } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -33,6 +33,9 @@ import {
     type LossReasonsReport,
 } from '../-services/get-loss-reasons';
 import { EmptyHint, ReportErrorState, ReportSection, fmtNumber, type ReportTabProps } from './report-shared';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { BarRow } from '@/components/design-system/bar-row';
 
 const NS = 'audienceManagerOverviewTab';
 const DEFAULT_STAGE_KEY = 'LOST';
@@ -140,34 +143,27 @@ export function LossReasonsCard({
         body = <LossReasonsSkeleton />;
     } else if (!stageHasReasons) {
         body = (
-            <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
-                <span className="flex size-12 items-center justify-center rounded-full bg-neutral-100 text-neutral-500">
-                    <XCircle size={24} />
-                </span>
-                <div className="flex max-w-md flex-col gap-1">
-                    <p className="text-body font-semibold text-neutral-800">
-                        {t('lossReasons.empty.title', {
-                            defaultValue: 'Track why leads are lost',
-                        })}
-                    </p>
-                    <p className="text-caption text-neutral-500">
-                        {t('lossReasons.empty.body', {
-                            defaultValue:
-                                'Add loss reasons such as "Fees too high" or "Joined elsewhere" as sub-statuses under Lost. Counsellors pick one when they close a lead, and this report shows which reasons cost you the most.',
-                        })}
-                    </p>
-                </div>
-                <MyButton
-                    buttonType="secondary"
-                    scale="medium"
-                    onClick={() =>
-                        navigate({ to: '/settings', search: { selectedTab: 'leadSettings' } })
-                    }
-                >
-                    <GearSix size={16} />
-                    {t('lossReasons.empty.cta', { defaultValue: 'Add loss reasons' })}
-                </MyButton>
-            </div>
+            <EmptyState
+                compact
+                tone="warning"
+                title={t('lossReasons.empty.title', {
+                    defaultValue: 'Track why leads are lost',
+                })}
+                description={t('lossReasons.empty.body', {
+                    defaultValue:
+                        'Add loss reasons such as "Fees too high" or "Joined elsewhere" as sub-statuses under Lost. Counsellors pick one when they close a lead, and this report shows which reasons cost you the most.',
+                })}
+                action={<MyButton
+                        buttonType="secondary"
+                        scale="medium"
+                        onClick={() =>
+                            navigate({ to: '/settings', search: { selectedTab: 'leadSettings' } })
+                        }
+                    >
+                        <GearSix size={16} />
+                        {t('lossReasons.empty.cta', { defaultValue: 'Add loss reasons' })}
+                    </MyButton>}
+            />
         );
     } else if (query.isError) {
         body = <ReportErrorState error={query.error} onRetry={() => query.refetch()} />;
@@ -210,7 +206,7 @@ export function LossReasonsCard({
     }
 
     return (
-        <ReportSection title={title} icon={<XCircle size={18} />} actions={stagePicker}>
+        <ReportSection title={title} actions={stagePicker}>
             {body}
         </ReportSection>
     );
@@ -242,14 +238,13 @@ function ReasonBars({
                     pct: pctOf(withReason, report.total),
                 })}
             </p>
-            <ul className="flex flex-col gap-2">
+            <ul className="flex flex-col gap-1">
                 {reasons.map((r) => (
                     <li key={r.status_key}>
                         <ReasonBar
                             label={r.label || r.status_key}
                             count={r.count}
                             total={report.total}
-                            color={r.color}
                             onClick={onSelectStatus ? () => onSelectStatus(r.status_key) : undefined}
                         />
                     </li>
@@ -273,73 +268,25 @@ function ReasonBar({
     label,
     count,
     total,
-    color,
     muted,
     onClick,
 }: {
     label: string;
     count: number;
     total: number;
-    color?: string | null;
     muted?: boolean;
     onClick?: () => void;
 }) {
-    const pct = total > 0 ? Math.min(100, (count / total) * 100) : 0;
-    const content = (
-        <>
-            <div className="flex items-center justify-between gap-3">
-                <span
-                    className={cn(
-                        'truncate text-body',
-                        muted ? 'italic text-neutral-500' : 'text-neutral-800'
-                    )}
-                    title={label}
-                >
-                    {label}
-                </span>
-                <span className="flex shrink-0 items-center gap-2 tabular-nums">
-                    <span className="text-body font-semibold text-neutral-900">
-                        {fmtNumber(count)}
-                    </span>
-                    <span className="w-12 text-end text-caption text-neutral-500">
-                        {pct.toFixed(1)}%
-                    </span>
-                    {onClick && (
-                        <CaretRight
-                            size={12}
-                            className="text-neutral-300 transition-colors group-hover:text-neutral-500"
-                        />
-                    )}
-                </span>
-            </div>
-            <div className="relative h-2 w-full overflow-hidden rounded-full bg-neutral-100">
-                {color && !muted ? (
-                    /* Per-institute catalog colour + dynamic width — isolated inline style. */
-                    <div
-                        className="absolute inset-y-0 start-0 rounded-full"
-                        style={{ width: `${pct}%`, backgroundColor: color }}
-                    />
-                ) : (
-                    <div
-                        className={cn(
-                            'absolute inset-y-0 start-0 rounded-full',
-                            muted ? 'bg-neutral-300' : 'bg-danger-400'
-                        )}
-                        style={{ width: `${pct}%` }}
-                    />
-                )}
-            </div>
-        </>
-    );
-    if (!onClick) return <div className="flex flex-col gap-1.5 px-1.5 py-1">{content}</div>;
     return (
-        <button
-            type="button"
+        <BarRow
+            stacked
+            label={muted ? <span className="text-neutral-500">{label}</span> : label}
+            value={count}
+            max={total}
+            hint={total > 0 ? `${Math.min(100, (count / total) * 100).toFixed(1)}%` : undefined}
+            tone={muted ? 'neutral' : 'brand'}
             onClick={onClick}
-            className="group flex w-full flex-col gap-1.5 rounded-md px-1.5 py-1 text-start hover:bg-neutral-50"
-        >
-            {content}
-        </button>
+        />
     );
 }
 
@@ -412,96 +359,79 @@ function BreakdownTable({
     }
 
     const shown = expanded ? rows : rows.slice(0, ROWS_COLLAPSED);
-    const cell = 'whitespace-nowrap py-2.5 ps-4 text-end tabular-nums';
+    const cell = 'whitespace-nowrap text-end';
 
     return (
         <div className="flex flex-col gap-2">
-            <div className="overflow-x-auto">
-                <table className="w-full text-body">
-                    <thead>
-                        <tr className="border-b border-neutral-200 text-start text-caption font-semibold uppercase tracking-wide text-neutral-600">
-                            <th className="whitespace-nowrap py-2 pe-3 text-start">
+            <Table flush>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead className="whitespace-nowrap">
                                 {dimensionHeader(t, groupBy)}
-                            </th>
+                            </TableHead>
                             {columns.map((c) => (
-                                <th
+                                <TableHead
                                     key={c.status_key}
                                     title={c.label || c.status_key}
                                     // Reason labels are long ("Timing or location does not suit"): let
                                     // them wrap so the "% no reason" column stays on screen.
-                                    className="max-w-40 py-2 ps-4 text-end align-bottom font-medium normal-case leading-tight text-neutral-700"
+                                    className="max-w-40 text-end align-bottom"
                                 >
-                                    <span className="inline">
-                                        {/* Catalog colour from API — isolated dynamic style. */}
-                                        <span
-                                            className={cn(
-                                                // Inline with the label so it stays beside the first word when the header wraps.
-                                                'me-1.5 inline-block size-2.5 rounded-sm align-baseline',
-                                                !c.color && 'bg-danger-400'
-                                            )}
-                                            style={c.color ? { backgroundColor: c.color } : undefined}
-                                        />
-                                        {c.label || c.status_key}
-                                    </span>
-                                </th>
+                                    {c.label || c.status_key}
+                                </TableHead>
                             ))}
                             {hasOther && (
-                                <th className="whitespace-nowrap py-2 ps-4 text-end font-medium normal-case text-neutral-700">
+                                <TableHead className="whitespace-nowrap text-end">
                                     {t('lossReasons.table.other', { defaultValue: 'Other' })}
-                                </th>
+                                </TableHead>
                             )}
-                            <th className="whitespace-nowrap py-2 ps-4 text-end font-medium normal-case text-neutral-500">
+                            <TableHead className="whitespace-nowrap text-end">
                                 {t('lossReasons.table.noReason', { defaultValue: 'No reason' })}
-                            </th>
-                            <th className="whitespace-nowrap py-2 ps-4 text-end">
+                            </TableHead>
+                            <TableHead className="whitespace-nowrap text-end">
                                 {t('lossReasons.table.total', { defaultValue: 'Total' })}
-                            </th>
-                            <th className="whitespace-nowrap py-2 ps-4 text-end">
+                            </TableHead>
+                            <TableHead className="whitespace-nowrap text-end">
                                 {t('lossReasons.table.noReasonPct', {
                                     defaultValue: '% no reason',
                                 })}
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody>
+                            </TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
                         {shown.map((r) => {
                             const noPct = r.total > 0 ? (r.noReason / r.total) * 100 : 0;
                             const flagged = noPct > NO_REASON_WARN_PCT;
                             return (
-                                <tr
+                                <TableRow
                                     key={r.id}
-                                    className="border-b border-neutral-100 last:border-0 hover:bg-neutral-50"
                                 >
-                                    <td className="max-w-56 truncate py-2.5 pe-3 font-medium text-neutral-900" title={r.label}>
+                                    <TableCell className="max-w-56 truncate font-medium text-neutral-900" title={r.label}>
                                         {r.label}
-                                    </td>
+                                    </TableCell>
                                     {columns.map((c) => (
                                         <CountTd key={c.status_key} value={r.byReason[c.status_key] ?? 0} />
                                     ))}
                                     {hasOther && <CountTd value={r.other} />}
                                     <CountTd value={r.noReason} />
-                                    <td className={cn(cell, 'font-semibold text-neutral-900')}>
+                                    <TableCell className={cn(cell, 'font-semibold text-neutral-900')}>
                                         {fmtNumber(r.total)}
-                                    </td>
-                                    <td
+                                    </TableCell>
+                                    <TableCell
                                         className={cn(
                                             cell,
                                             flagged
                                                 ? 'font-semibold text-warning-700'
-                                                : 'text-neutral-600'
+                                                : 'text-neutral-500'
                                         )}
                                     >
-                                        <span className="inline-flex items-center justify-end gap-1">
-                                            {flagged && <Warning size={12} weight="fill" />}
-                                            {noPct.toFixed(0)}%
-                                        </span>
-                                    </td>
-                                </tr>
+                                        {noPct.toFixed(0)}%
+                                    </TableCell>
+                                </TableRow>
                             );
                         })}
-                    </tbody>
-                </table>
-            </div>
+                    </TableBody>
+                </Table>
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-caption text-neutral-500">
                     {t('lossReasons.table.footnote', {
@@ -531,14 +461,14 @@ function BreakdownTable({
 
 function CountTd({ value }: { value: number }) {
     return (
-        <td
+        <TableCell
             className={cn(
-                'whitespace-nowrap py-2.5 ps-4 text-end tabular-nums',
-                value > 0 ? 'text-neutral-800' : 'text-neutral-300'
+                'whitespace-nowrap text-end',
+                value > 0 ? 'text-neutral-800' : 'text-neutral-500'
             )}
         >
             {value > 0 ? fmtNumber(value) : 0}
-        </td>
+        </TableCell>
     );
 }
 

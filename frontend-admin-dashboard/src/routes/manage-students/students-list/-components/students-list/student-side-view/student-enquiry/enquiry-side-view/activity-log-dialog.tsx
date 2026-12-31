@@ -17,6 +17,7 @@ import {
 import { toast } from 'sonner';
 import { NotePencil, Phone, EnvelopeSimple, Buildings } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
+import { Segmented } from '@/components/design-system/segmented';
 
 interface ActivityLogDialogProps {
     isOpen: boolean;
@@ -28,22 +29,22 @@ const buildNoteActionTypes = (t: TFunction) => [
     {
         value: 'NOTE_ADDED',
         label: t('actionTypes.note'),
-        icon: <NotePencil weight="fill" className="size-3.5" />,
+        icon: <NotePencil className="size-3.5" />,
     },
     {
         value: 'PHONE_CALL',
         label: t('actionTypes.phoneCall'),
-        icon: <Phone weight="fill" className="size-3.5" />,
+        icon: <Phone className="size-3.5" />,
     },
     {
         value: 'EMAIL_SENT',
         label: t('actionTypes.emailSent'),
-        icon: <EnvelopeSimple weight="fill" className="size-3.5" />,
+        icon: <EnvelopeSimple className="size-3.5" />,
     },
     {
         value: 'CAMPUS_VISIT',
         label: t('actionTypes.campusVisit'),
-        icon: <Buildings weight="fill" className="size-3.5" />,
+        icon: <Buildings className="size-3.5" />,
     },
 ];
 
@@ -102,23 +103,20 @@ export const ActivityLogDialog = ({ isOpen, onOpenChange, enquiryId }: ActivityL
 
                 <div className="space-y-4">
                     {/* Action type selector */}
-                    <div className="flex flex-wrap items-center gap-2">
-                        {noteActionTypes.map((type) => (
-                            <button
-                                key={type.value}
-                                onClick={() => setActionType(type.value)}
-                                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all
-                                    ${
-                                        actionType === type.value
-                                            ? 'bg-primary-100 text-primary-700 ring-1 ring-primary-300'
-                                            : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
-                                    }`}
-                            >
-                                {type.icon}
-                                {type.label}
-                            </button>
-                        ))}
-                    </div>
+                    <Segmented
+                        size="small"
+                        value={actionType}
+                        onChange={setActionType}
+                        options={noteActionTypes.map((type) => ({
+                            value: type.value,
+                            label: (
+                                <>
+                                    {type.icon}
+                                    {type.label}
+                                </>
+                            ),
+                        }))}
+                    />
 
                     {/* Note input */}
                     <textarea
@@ -147,7 +145,7 @@ export const ActivityLogDialog = ({ isOpen, onOpenChange, enquiryId }: ActivityL
                     <MyButton
                         onClick={handleSubmit}
                         disabled={createMutation.isPending || !noteText.trim()}
-                        className="bg-primary-500 hover:bg-primary-600"
+                        className="bg-primary-500 hover:bg-primary-solid-hover"
                     >
                         {createMutation.isPending ? t('submitting') : t('submit')}
                     </MyButton>

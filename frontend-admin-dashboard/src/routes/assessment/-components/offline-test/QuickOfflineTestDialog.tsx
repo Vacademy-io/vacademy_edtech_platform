@@ -10,12 +10,12 @@ import {
     ChalkboardTeacher,
     Coins,
     FilePdf,
-    Sparkle,
     Spinner,
     UploadSimple,
     WarningCircle,
     X,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
@@ -156,11 +156,11 @@ const PdfSlot = ({
         <div className="flex flex-col gap-1.5">
             <span className="text-body font-medium text-neutral-700">
                 {label}
-                {required && <span className="ms-1 text-danger-600">*</span>}
+                {required && <span className="ms-0.5 text-danger-600">*</span>}
             </span>
             {value ? (
                 <div className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2">
-                    <FilePdf className="size-5 shrink-0 text-danger-500" weight="fill" />
+                    <FilePdf className="size-5 shrink-0 text-danger-500" />
                     <a
                         href={value.url}
                         target="_blank"
@@ -188,7 +188,7 @@ const PdfSlot = ({
                     name={name}
                     acceptedFileTypes="application/pdf"
                     isUploading={uploading}
-                    className="rounded-lg border border-dashed border-neutral-300 px-4 py-3 hover:border-primary-400"
+                    className="rounded-lg border border-dashed border-neutral-300 bg-neutral-50 px-4 py-3 hover:border-primary-400"
                 >
                     <div className="flex items-center gap-3 text-neutral-600">
                         {uploading ? (
@@ -621,7 +621,7 @@ export const QuickOfflineTestDialog = ({
                                 >
                                     {(
                                         [
-                                            { value: 'AI', Icon: Sparkle, key: 'ai' },
+                                            { value: 'AI', Icon: AiMark, key: 'ai' },
                                             {
                                                 value: 'TEACHER',
                                                 Icon: ChalkboardTeacher,
@@ -717,7 +717,7 @@ export const QuickOfflineTestDialog = ({
                             {estimateData && (
                                 <div className="flex flex-col gap-1 text-caption text-neutral-700">
                                     <p className="flex flex-wrap items-center gap-2 font-medium">
-                                        <Coins className="size-4 text-primary-500" weight="bold" />
+                                        <Coins className="size-4 text-primary-500" />
                                         {t('ai.estimateLine', {
                                             credits: estimateData.estimate.estimated_credits,
                                             count: estimateData.pages,

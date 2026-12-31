@@ -12,13 +12,13 @@ export const LoadingOverlay = ({
 }) => {
     const { t } = useTranslation('evaluationOverlay');
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-[0.5px]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80">
             <div className="w-full max-w-md rounded-lg border bg-card p-6 shadow-lg">
                 <div className="flex flex-col items-center space-y-4">
-                    <h1 className="text-lg font-medium">{t('generatingPdf')}</h1>
+                    <h2 className="text-lg font-medium">{t('generatingPdf')}</h2>
                     <p className="text-gray-500">{t('mayTakeAMoment')}</p>
                     <Progress value={(pageNumber / numPages) * 100} className="h-2" />
-                    <h3 className="text-lg font-medium">
+                    <h3 className="text-title text-neutral-900">
                         {t('donePages', { current: pageNumber, total: numPages })}
                     </h3>
                 </div>
@@ -41,12 +41,12 @@ export function UploadingOverlay({ progress }: { progress: number }) {
     }, [progress]);
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-[0.5px]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80">
             <div className="w-full max-w-md rounded-lg border bg-card p-6 shadow-lg">
                 <div className="flex flex-col items-center space-y-4">
                     <div className="flex items-center justify-center">
                         <Loader2 className="mr-2 size-6 animate-spin text-primary-300" />
-                        <h3 className="text-lg font-medium">{t('savingFile')}</h3>
+                        <h3 className="text-title text-neutral-900">{t('savingFile')}</h3>
                     </div>
 
                     <div className="w-full space-y-2">

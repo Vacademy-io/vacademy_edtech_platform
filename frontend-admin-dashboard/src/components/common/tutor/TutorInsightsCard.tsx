@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { ChartBar, CircleNotch, DownloadSimple, WarningCircle } from '@phosphor-icons/react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { CircleNotch, DownloadSimple, WarningCircle } from '@phosphor-icons/react';
 import { Badge } from '@/components/ui/badge';
 import {
     Select,
@@ -23,6 +21,16 @@ import {
     getTerminologyPlural,
 } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { SectionCard } from '@/components/design-system/section-card';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { formatDate } from '@/lib/formatters';
 
 const ALL = '__all__';
 
@@ -58,7 +66,6 @@ const SHEETS: Array<{ key: TutorInsightsSheet; label: string }> = [
  * institute-wide card (Settings → Course settings) with a course filter.
  */
 export const TutorInsightsCard: React.FC<{ packageId?: string }> = ({ packageId }) => {
-    const { i18n } = useTranslation();
     const instituteWide = !packageId;
     const courseTerm = getTerminology(ContentTerms.Course, SystemTerms.Course);
     const coursesTerm = getTerminologyPlural(ContentTerms.Course, SystemTerms.Course);
@@ -102,9 +109,7 @@ export const TutorInsightsCard: React.FC<{ packageId?: string }> = ({ packageId 
     const fmtWhen = (iso: string | null) => {
         if (!iso) return '—';
         const d = new Date(iso);
-        return Number.isNaN(d.getTime())
-            ? iso
-            : d.toLocaleDateString(i18n.language, { day: 'numeric', month: 'short' });
+        return Number.isNaN(d.getTime()) ? iso : formatDate(d, { year: undefined });
     };
 
     const exportSheet = async (sheet: TutorInsightsSheet) => {
@@ -133,10 +138,9 @@ export const TutorInsightsCard: React.FC<{ packageId?: string }> = ({ packageId 
     }, [instituteWide, course, batch, data]);
 
     return (
-        <Card>
-            <CardHeader className="pb-2">
-                <CardTitle className="flex flex-wrap items-center gap-2 text-base">
-                    <ChartBar className="size-5 text-primary-500" />
+        <SectionCard
+            title={
+                <>
                     {instituteWide
                         ? `What the AI teacher learned across ${coursesTerm.toLocaleLowerCase()}`
                         : 'What the AI teacher learned'}
@@ -200,13 +204,17 @@ export const TutorInsightsCard: React.FC<{ packageId?: string }> = ({ packageId 
                             </SelectContent>
                         </Select>
                     </span>
-                </CardTitle>
-                <p className="text-sm text-neutral-500">
+                </>
+            }
+            description={
+                <>
                     Every lesson records each answer, the concepts a learner struggled with, the
                     misconceptions the teacher heard, and the teacher&apos;s own note about the
                     learner. Use this to see where a {courseTerm.toLocaleLowerCase()} needs a better
                     explanation and which learners need a human.
-                </p>
+                </>
+            }
+            actions={
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                     {SHEETS.filter((s) => instituteWide || s.key !== 'courses').map((s) => (
                         <MyButton
@@ -227,290 +235,256 @@ export const TutorInsightsCard: React.FC<{ packageId?: string }> = ({ packageId 
                         </MyButton>
                     ))}
                 </div>
-            </CardHeader>
-            <CardContent className="space-y-5">
-                {error && (
-                    <p className="flex items-center gap-2 text-sm text-danger-600">
-                        <WarningCircle className="size-4" /> {error}
-                    </p>
-                )}
-                {totals && (
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-                        {[
-                            [coursesTerm, totals.courses],
-                            ['Lessons', totals.sessions],
-                            ['Learners', totals.learners],
-                            ['Minutes', totals.minutes],
-                            ['Voice lessons', totals.voice_sessions],
-                            ['Left mid-way', totals.abandoned],
-                            ['Avg activeness', fmtActiveness(totals.activeness)],
-                        ]
-                            .filter(([label]) => instituteWide || label !== coursesTerm)
-                            .filter(
-                                ([label]) =>
-                                    label !== 'Avg activeness' ||
-                                    (totals.activeness_sessions ?? 0) > 0
-                            )
-                            .map(([label, value]) => (
-                                <div
-                                    key={String(label)}
-                                    className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2"
-                                >
-                                    <p className="text-xs uppercase tracking-wide text-neutral-500">
-                                        {label}
-                                    </p>
-                                    <p className="text-xl font-semibold text-neutral-900">
-                                        {value}
-                                    </p>
-                                </div>
-                            ))}
-                    </div>
-                )}
-
-                {instituteWide && (
-                    <div>
-                        <h4 className="mb-2 text-sm font-semibold text-neutral-800">
-                            {coursesTerm}
-                        </h4>
-                        {!loading && (data?.courses.length ?? 0) === 0 && (
-                            <p className="text-sm text-neutral-500">
-                                No tutor lessons in this period.
-                            </p>
-                        )}
-                        {(data?.courses.length ?? 0) > 0 && (
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-sm">
-                                    <thead>
-                                        <tr className="border-b border-neutral-200 text-xs uppercase tracking-wide text-neutral-500">
-                                            <th className="py-2 pe-3 text-start">{courseTerm}</th>
-                                            <th className="py-2 pe-3 text-end">Lessons</th>
-                                            <th className="py-2 pe-3 text-end">Learners</th>
-                                            <th className="py-2 pe-3 text-end">Minutes</th>
-                                            <th className="py-2 pe-3 text-end">Answers</th>
-                                            <th className="py-2 pe-3 text-end">Avg score</th>
-                                            <th
-                                                className="py-2 pe-3 text-end"
-                                                title="Average activeness (0-100) in lessons where the learner turned the camera on; lessons counted in brackets"
-                                            >
-                                                Activeness
-                                            </th>
-                                            <th className="py-2 pe-3 text-end">Weak</th>
-                                            <th className="py-2 pe-3 text-end">Last lesson</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {data?.courses.map((c) => (
-                                            <tr
-                                                key={c.package_id}
-                                                className="border-b border-neutral-100"
-                                            >
-                                                <td className="py-2 pe-3 font-medium text-neutral-800">
-                                                    <button
-                                                        type="button"
-                                                        className="text-start hover:text-primary-500"
-                                                        onClick={() => {
-                                                            setCourse(c.package_id);
-                                                            setBatch(ALL);
-                                                        }}
-                                                    >
-                                                        {c.name}
-                                                    </button>
-                                                </td>
-                                                <td className="py-2 pe-3 text-end">{c.sessions}</td>
-                                                <td className="py-2 pe-3 text-end">{c.learners}</td>
-                                                <td className="py-2 pe-3 text-end">{c.minutes}</td>
-                                                <td className="py-2 pe-3 text-end">{c.attempts}</td>
-                                                <td className="py-2 pe-3 text-end">
-                                                    {fmtScore(c.avg_score)}
-                                                </td>
-                                                <td
-                                                    className={`py-2 pe-3 text-end ${activenessTone(c.activeness)}`}
-                                                >
-                                                    {fmtActiveness(
-                                                        c.activeness,
-                                                        c.activeness_sessions
-                                                    )}
-                                                </td>
-                                                <td className="py-2 pe-3 text-end">
-                                                    {c.weak_attempts > 0 ? (
-                                                        <span className="text-warning-700">
-                                                            {c.weak_attempts}
-                                                        </span>
-                                                    ) : (
-                                                        <span className="text-neutral-400">0</span>
-                                                    )}
-                                                </td>
-                                                <td className="py-2 pe-3 text-end text-neutral-600">
-                                                    {fmtWhen(c.last_active)}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
+            }
+            bodyClassName="space-y-5"
+        >
+            {error && (
+                <p className="flex items-center gap-2 text-sm text-danger-600">
+                    <WarningCircle className="size-4" /> {error}
+                </p>
+            )}
+            {totals && (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                    {[
+                        [coursesTerm, totals.courses],
+                        ['Lessons', totals.sessions],
+                        ['Learners', totals.learners],
+                        ['Minutes', totals.minutes],
+                        ['Voice lessons', totals.voice_sessions],
+                        ['Left mid-way', totals.abandoned],
+                        ['Avg activeness', fmtActiveness(totals.activeness)],
+                    ]
+                        .filter(([label]) => instituteWide || label !== coursesTerm)
+                        .filter(
+                            ([label]) =>
+                                label !== 'Avg activeness' || (totals.activeness_sessions ?? 0) > 0
+                        )
+                        .map(([label, value]) => (
+                            <div
+                                key={String(label)}
+                                className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2"
+                            >
+                                <p className="text-caption text-neutral-500">{label}</p>
+                                <p className="text-xl font-semibold text-neutral-900">{value}</p>
                             </div>
-                        )}
-                    </div>
-                )}
-
-                <div>
-                    <h4 className="mb-2 text-sm font-semibold text-neutral-800">
-                        Concepts learners struggle with
-                    </h4>
-                    {!loading && weakConcepts.length === 0 && (
-                        <p className="text-sm text-neutral-500">No weak spots recorded yet.</p>
-                    )}
-                    {weakConcepts.length > 0 && (
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
-                                <thead>
-                                    <tr className="border-b border-neutral-200 text-xs uppercase tracking-wide text-neutral-500">
-                                        <th className="py-2 pe-3 text-start">Concept</th>
-                                        <th className="py-2 pe-3 text-start">
-                                            {instituteWide
-                                                ? `${courseTerm} · slide · board`
-                                                : 'Slide · board'}
-                                        </th>
-                                        <th className="py-2 pe-3 text-end">Learners weak</th>
-                                        <th className="py-2 pe-3 text-end">Cleared on revisit</th>
-                                        <th className="py-2 pe-3 text-end">Avg score</th>
-                                        <th className="py-2 pe-3 text-start">What they said</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {weakConcepts.map((c) => (
-                                        <tr
-                                            key={c.concept_id}
-                                            className="border-b border-neutral-100 align-top"
-                                        >
-                                            <td className="py-2 pe-3 font-medium text-neutral-800">
-                                                {c.concept}
-                                            </td>
-                                            <td className="py-2 pe-3 text-neutral-600">
-                                                {instituteWide && (
-                                                    <span className="text-neutral-800">
-                                                        {c.course} ·{' '}
-                                                    </span>
-                                                )}
-                                                {c.slide}
-                                                <span className="text-neutral-400">
-                                                    {' '}
-                                                    · {c.topic}
-                                                </span>
-                                            </td>
-                                            <td className="py-2 pe-3 text-end">
-                                                <Badge
-                                                    variant="outline"
-                                                    className="border-warning-200 bg-warning-50 text-warning-700"
-                                                >
-                                                    {c.weak_learners} / {c.learners}
-                                                </Badge>
-                                            </td>
-                                            <td className="py-2 pe-3 text-end text-neutral-700">
-                                                {c.cleared_learners > 0 ? (
-                                                    <span className="text-success-700">
-                                                        {c.cleared_learners}
-                                                    </span>
-                                                ) : (
-                                                    <span className="text-neutral-400">0</span>
-                                                )}
-                                            </td>
-                                            <td className="py-2 pe-3 text-end text-neutral-700">
-                                                {fmtScore(c.avg_score)}
-                                            </td>
-                                            <td className="py-2 pe-3 text-neutral-600">
-                                                {c.misconceptions.length
-                                                    ? c.misconceptions.join(' · ')
-                                                    : '—'}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
+                        ))}
                 </div>
+            )}
 
+            {instituteWide && (
                 <div>
-                    <h4 className="mb-2 text-sm font-semibold text-neutral-800">Learners</h4>
-                    {!loading && (data?.learners.length ?? 0) === 0 && (
-                        <p className="text-sm text-neutral-500">No lessons in this period.</p>
+                    <h4 className="mb-2 text-body font-semibold text-neutral-900">{coursesTerm}</h4>
+                    {!loading && (data?.courses.length ?? 0) === 0 && (
+                        <p className="text-sm text-neutral-500">No tutor lessons in this period.</p>
                     )}
-                    {(data?.learners.length ?? 0) > 0 && (
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
-                                <thead>
-                                    <tr className="border-b border-neutral-200 text-xs uppercase tracking-wide text-neutral-500">
-                                        <th className="py-2 pe-3 text-start">Learner</th>
-                                        {instituteWide && (
-                                            <th className="py-2 pe-3 text-end">{coursesTerm}</th>
-                                        )}
-                                        <th className="py-2 pe-3 text-end">Lessons</th>
-                                        <th className="py-2 pe-3 text-end">Minutes</th>
-                                        <th className="py-2 pe-3 text-end">Answers</th>
-                                        <th className="py-2 pe-3 text-end">Avg score</th>
-                                        <th
-                                            className="py-2 pe-3 text-end"
-                                            title="Average activeness (0-100) in lessons where the learner turned the camera on; lessons counted in brackets"
-                                        >
-                                            Activeness
-                                        </th>
-                                        <th className="py-2 pe-3 text-end">Weak</th>
-                                        <th className="py-2 pe-3 text-end">Last lesson</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {data?.learners.map((l) => (
-                                        <tr
-                                            key={l.user_id}
-                                            className="border-b border-neutral-100 align-top"
-                                        >
-                                            <td className="max-w-md py-2 pe-3">
-                                                <p className="font-medium text-neutral-800">
-                                                    {l.name || l.user_id.slice(0, 8)}
-                                                </p>
-                                                {l.note && (
-                                                    <p
-                                                        className="line-clamp-2 text-xs text-neutral-500"
-                                                        title={l.note}
-                                                    >
-                                                        {l.note}
-                                                    </p>
-                                                )}
-                                            </td>
-                                            {instituteWide && (
-                                                <td className="py-2 pe-3 text-end">{l.courses}</td>
-                                            )}
-                                            <td className="py-2 pe-3 text-end">{l.sessions}</td>
-                                            <td className="py-2 pe-3 text-end">{l.minutes}</td>
-                                            <td className="py-2 pe-3 text-end">{l.attempts}</td>
-                                            <td className="py-2 pe-3 text-end">
-                                                {fmtScore(l.avg_score)}
-                                            </td>
-                                            <td
-                                                className={`py-2 pe-3 text-end ${activenessTone(l.activeness)}`}
+                    {(data?.courses.length ?? 0) > 0 && (
+                        <Table flush>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>{courseTerm}</TableHead>
+                                    <TableHead className="text-end">Lessons</TableHead>
+                                    <TableHead className="text-end">Learners</TableHead>
+                                    <TableHead className="text-end">Minutes</TableHead>
+                                    <TableHead className="text-end">Answers</TableHead>
+                                    <TableHead className="text-end">Avg score</TableHead>
+                                    <TableHead
+                                        className="text-end"
+                                        title="Average activeness (0-100) in lessons where the learner turned the camera on; lessons counted in brackets"
+                                    >
+                                        Activeness
+                                    </TableHead>
+                                    <TableHead className="text-end">Weak</TableHead>
+                                    <TableHead className="text-end">Last lesson</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {data?.courses.map((c) => (
+                                    <TableRow key={c.package_id}>
+                                        <TableCell className="font-medium">
+                                            <button
+                                                type="button"
+                                                className="text-start hover:text-primary-500"
+                                                onClick={() => {
+                                                    setCourse(c.package_id);
+                                                    setBatch(ALL);
+                                                }}
                                             >
-                                                {fmtActiveness(l.activeness, l.activeness_sessions)}
-                                            </td>
-                                            <td className="py-2 pe-3 text-end">
-                                                {l.weak_attempts > 0 ? (
-                                                    <span className="text-warning-700">
-                                                        {l.weak_attempts}
-                                                    </span>
-                                                ) : (
-                                                    <span className="text-neutral-400">0</span>
-                                                )}
-                                            </td>
-                                            <td className="py-2 pe-3 text-end text-neutral-600">
-                                                {fmtWhen(l.last_active)}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
+                                                {c.name}
+                                            </button>
+                                        </TableCell>
+                                        <TableCell className="text-end">{c.sessions}</TableCell>
+                                        <TableCell className="text-end">{c.learners}</TableCell>
+                                        <TableCell className="text-end">{c.minutes}</TableCell>
+                                        <TableCell className="text-end">{c.attempts}</TableCell>
+                                        <TableCell className="text-end">
+                                            {fmtScore(c.avg_score)}
+                                        </TableCell>
+                                        <TableCell
+                                            className={`text-end ${activenessTone(c.activeness)}`}
+                                        >
+                                            {fmtActiveness(c.activeness, c.activeness_sessions)}
+                                        </TableCell>
+                                        <TableCell className="text-end">
+                                            {c.weak_attempts > 0 ? (
+                                                <span className="text-warning-700">
+                                                    {c.weak_attempts}
+                                                </span>
+                                            ) : (
+                                                <span className="text-neutral-500">0</span>
+                                            )}
+                                        </TableCell>
+                                        <TableCell className="text-end text-neutral-600">
+                                            {fmtWhen(c.last_active)}
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
                     )}
                 </div>
-            </CardContent>
-        </Card>
+            )}
+
+            <div>
+                <h4 className="mb-2 text-body font-semibold text-neutral-900">
+                    Concepts learners struggle with
+                </h4>
+                {!loading && weakConcepts.length === 0 && (
+                    <p className="text-sm text-neutral-500">No weak spots recorded yet.</p>
+                )}
+                {weakConcepts.length > 0 && (
+                    <Table flush>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Concept</TableHead>
+                                <TableHead>
+                                    {instituteWide
+                                        ? `${courseTerm} · slide · board`
+                                        : 'Slide · board'}
+                                </TableHead>
+                                <TableHead className="text-end">Learners weak</TableHead>
+                                <TableHead className="text-end">Cleared on revisit</TableHead>
+                                <TableHead className="text-end">Avg score</TableHead>
+                                <TableHead>What they said</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {weakConcepts.map((c) => (
+                                <TableRow key={c.concept_id} className="[&>td]:align-top">
+                                    <TableCell className="font-medium">{c.concept}</TableCell>
+                                    <TableCell className="text-neutral-600">
+                                        {instituteWide && (
+                                            <span className="text-neutral-800">{c.course} · </span>
+                                        )}
+                                        {c.slide}
+                                        <span className="text-neutral-500"> · {c.topic}</span>
+                                    </TableCell>
+                                    <TableCell className="text-end">
+                                        <Badge
+                                            variant="outline"
+                                            className="border-warning-200 bg-warning-50 text-warning-700"
+                                        >
+                                            {c.weak_learners} / {c.learners}
+                                        </Badge>
+                                    </TableCell>
+                                    <TableCell className="text-end">
+                                        {c.cleared_learners > 0 ? (
+                                            <span className="text-success-700">
+                                                {c.cleared_learners}
+                                            </span>
+                                        ) : (
+                                            <span className="text-neutral-500">0</span>
+                                        )}
+                                    </TableCell>
+                                    <TableCell className="text-end">
+                                        {fmtScore(c.avg_score)}
+                                    </TableCell>
+                                    <TableCell className="text-neutral-600">
+                                        {c.misconceptions.length
+                                            ? c.misconceptions.join(' · ')
+                                            : '—'}
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                )}
+            </div>
+
+            <div>
+                <h4 className="mb-2 text-body font-semibold text-neutral-900">Learners</h4>
+                {!loading && (data?.learners.length ?? 0) === 0 && (
+                    <p className="text-sm text-neutral-500">No lessons in this period.</p>
+                )}
+                {(data?.learners.length ?? 0) > 0 && (
+                    <Table flush>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Learner</TableHead>
+                                {instituteWide && (
+                                    <TableHead className="text-end">{coursesTerm}</TableHead>
+                                )}
+                                <TableHead className="text-end">Lessons</TableHead>
+                                <TableHead className="text-end">Minutes</TableHead>
+                                <TableHead className="text-end">Answers</TableHead>
+                                <TableHead className="text-end">Avg score</TableHead>
+                                <TableHead
+                                    className="text-end"
+                                    title="Average activeness (0-100) in lessons where the learner turned the camera on; lessons counted in brackets"
+                                >
+                                    Activeness
+                                </TableHead>
+                                <TableHead className="text-end">Weak</TableHead>
+                                <TableHead className="text-end">Last lesson</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {data?.learners.map((l) => (
+                                <TableRow key={l.user_id} className="[&>td]:align-top">
+                                    <TableCell className="max-w-md">
+                                        <p className="font-medium text-neutral-800">
+                                            {l.name || l.user_id.slice(0, 8)}
+                                        </p>
+                                        {l.note && (
+                                            <p
+                                                className="line-clamp-2 text-xs text-neutral-500"
+                                                title={l.note}
+                                            >
+                                                {l.note}
+                                            </p>
+                                        )}
+                                    </TableCell>
+                                    {instituteWide && (
+                                        <TableCell className="text-end">{l.courses}</TableCell>
+                                    )}
+                                    <TableCell className="text-end">{l.sessions}</TableCell>
+                                    <TableCell className="text-end">{l.minutes}</TableCell>
+                                    <TableCell className="text-end">{l.attempts}</TableCell>
+                                    <TableCell className="text-end">
+                                        {fmtScore(l.avg_score)}
+                                    </TableCell>
+                                    <TableCell
+                                        className={`text-end ${activenessTone(l.activeness)}`}
+                                    >
+                                        {fmtActiveness(l.activeness, l.activeness_sessions)}
+                                    </TableCell>
+                                    <TableCell className="text-end">
+                                        {l.weak_attempts > 0 ? (
+                                            <span className="text-warning-700">
+                                                {l.weak_attempts}
+                                            </span>
+                                        ) : (
+                                            <span className="text-neutral-500">0</span>
+                                        )}
+                                    </TableCell>
+                                    <TableCell className="text-end text-neutral-600">
+                                        {fmtWhen(l.last_active)}
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                )}
+            </div>
+        </SectionCard>
     );
 };

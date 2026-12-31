@@ -29,12 +29,8 @@ export function useLearnerHomeIsLive(): boolean {
 export function LearnerHomeManagedNotice() {
     const { t } = useTranslation('learnerHome');
     return (
-        <div className="flex flex-wrap items-start gap-3 rounded-md border border-primary-200 bg-primary-50 p-4">
-            <HouseLine
-                className="mt-0.5 size-5 shrink-0 text-primary-500"
-                weight="duotone"
-                aria-hidden
-            />
+        <div className="flex flex-wrap items-start gap-3 rounded-md border border-neutral-200 bg-neutral-50 p-4">
+            <HouseLine className="mt-0.5 size-5 shrink-0 text-primary-500" aria-hidden />
             <div className="min-w-0 flex-1 space-y-1">
                 <p className="text-body font-semibold text-neutral-800">
                     {t('studentDisplay.managed')}

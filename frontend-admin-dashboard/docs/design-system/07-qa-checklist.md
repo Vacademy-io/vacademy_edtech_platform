@@ -1,62 +1,56 @@
-# 07 — UI QA Checklist (mandatory pre-merge)
+# 07. Before you merge
 
-Run this before opening/approving any PR that touches UI. The `ui-design-guardian` agent checks the
-same list automatically. A PR should not merge with unchecked ❌ items.
+Open the page, not only the code. Look at it at 1440px and at 360px, with data and without.
 
-## 1. Tokens & color
-- [ ] No raw hex in `.tsx`; no `bg-[#…]` / `text-[#…]` arbitrary colors.
-- [ ] Colors use tokens (`primary-*`, `danger/warning/success/info-*`, semantic surfaces).
-- [ ] Status meaning maps to the right semantic family (not decorative color).
-- [ ] Works in dark mode (uses semantic tokens, not hardcoded light/dark).
+## The page as a whole
 
-## 2. Typography
-- [ ] Uses type tokens (`text-h1…caption`), no `text-[Npx]`.
-- [ ] One `h1` per page; heading levels not skipped for styling.
-- [ ] Open Sans only; weights within the app's allowed set.
+- [ ] The title comes from `PageHeader`, once.
+- [ ] There is one filled button, and it is the next thing a person should do.
+- [ ] What is waiting or wrong stands above totals and charts.
+- [ ] No number stands there twice.
+- [ ] At most one row of tabs, at most one strip of numbers.
+- [ ] It looks like the page next to it in the menu.
 
-## 3. Spacing & layout
-- [ ] 4px scale only; no `p-[7px]`/`gap-[13px]` arbitrary spacing.
-- [ ] Layout via grid/flex + `gap-*`; no margin-hacked gaps.
-- [ ] Consistent section rhythm; aligned cards/sections; no random gaps.
+## The four states
 
-## 4. Components
-- [ ] Reuses canonical components (no hand-rolled button/input/dropdown/modal/table).
-- [ ] No duplicate component introduced.
-- [ ] `cn()` used for conditional classes.
-- [ ] Icons from `@phosphor-icons/react` only.
+- [ ] Loading: grey bars in the shape of what comes, nothing jumps when it arrives.
+- [ ] Nothing yet: what belongs here, and how to add it.
+- [ ] Nothing found: says what was searched and offers to clear it.
+- [ ] Did not load: says so in the place where the thing would be, with "Try again".
 
-## 5. States (all four)
-- [ ] **Loading** (skeleton/spinner, no blank flash).
-- [ ] **Empty** (clear message + primary action where relevant).
-- [ ] **Error** (inline + retry path; not just a toast).
-- [ ] **Success/populated** correct.
-- [ ] Interactive elements: hover, focus-visible ring, active, disabled.
+## Look
 
-## 6. Forms
-- [ ] react-hook-form + zod; inline `FormMessage` errors.
-- [ ] Visible labels (not placeholder-as-label); required marked consistently.
-- [ ] Only necessary fields; long/optional fields deferred or removed.
-- [ ] Long dropdowns searchable; submit uses `onAsyncClick` (no double submit).
-- [ ] Button order: `[secondary Cancel] [primary Save]`, right-aligned.
+- [ ] Colour only for what to press, what is good or bad, and what a chart shows.
+- [ ] Titles without icons. No tiles, washes, coloured edges, capitals, emoji.
+- [ ] Nothing in a card that is itself in a card.
+- [ ] Controls in one row have one height.
+- [ ] Try it with a yellow, a black and a pale brand colour: everything can still be read. Look at the
+      words on filled buttons first.
+- [ ] Nothing lies under the guides strip at the right.
 
-## 7. Tables
-- [ ] `MyTable` + `MyPagination`; server-side sort/pagination for large data.
-- [ ] ≤2 inline row actions (rest in `…` overflow); destructive → `AlertDialog`.
-- [ ] Number columns right-aligned; loading/empty states present.
+## Words
 
-## 8. Responsiveness
-- [ ] No horizontal overflow at 360px (except intentional table scroll).
-- [ ] Verified at mobile / tablet / desktop.
-- [ ] Touch targets ≥40px for primary actions.
-- [ ] No arbitrary fixed widths breaking small screens.
+- [ ] A principal understands every sentence. No codes, no "endpoint", no "successfully".
+- [ ] Buttons say what will happen. Questions name what will be lost.
+- [ ] Every text is in all seven language files.
+- [ ] Dates, numbers and money come from `@/lib/formatters`.
 
-## 9. Accessibility basics
-- [ ] Labels tied to inputs; icon-only buttons have `aria-label`.
-- [ ] Keyboard reachable; Esc closes overlays; focus ring visible.
-- [ ] Sufficient contrast (token pairs already meet this — don't override).
-- [ ] Essential info not conveyed by color/tooltip alone.
+## Use
 
-## 10. Final
-- [ ] `node scripts/design-lint.mjs <changed paths>` is clean.
-- [ ] `pnpm lint` / type-check pass on changed files.
-- [ ] Screenshots (mobile + desktop) attached to the PR for UI changes.
+- [ ] Everything can be reached and pressed with the keyboard, and you can see where you are.
+- [ ] Fields have labels. A button that is only an icon has a name.
+- [ ] A state is said in words, not by colour alone.
+- [ ] Deleting and sending ask first, or can be undone.
+- [ ] After saving, the page says what happened.
+
+## Small screens and Arabic
+
+- [ ] No sideways scrolling at 360px, except inside a table.
+- [ ] The main action can be reached with a thumb.
+- [ ] In Arabic the page is mirrored and arrows point the right way.
+
+## Checks
+
+- [ ] `node scripts/design-lint.mjs <changed files>` is clean.
+- [ ] The type check and the tests of the feature pass.
+- [ ] Pictures of the page, laptop and phone, are in the pull request.

@@ -65,19 +65,19 @@
         "cancel": "Cancel",
         "nextConfigure_one": "Next → Configure ({{count}})",
         "nextConfigure_other": "Next → Configure ({{count}})",
-        "back": "← Back",
+        "back": "Back",
         "loading": "Loading...",
-        "previewButton": "Preview →",
+        "previewButton": "Preview",
         "assigning": "Assigning...",
-        "confirmAssignment": "✓ Confirm Assignment",
+        "confirmAssignment": "Confirm Assignment",
         "done": "Done"
     },
     "toasts": {
         "loadCoursesFailed": "Failed to load courses",
         "previewFailed": "Preview failed",
         "assignFailed": "Assignment failed",
-        "assignSuccess_one": "{{count}} course assigned successfully!",
-        "assignSuccess_other": "{{count}} courses assigned successfully!",
+        "assignSuccess_one": "{{count}} course assigned",
+        "assignSuccess_other": "{{count}} courses assigned",
         "assignPartial": "{{successful}} assigned, {{failed}} failed."
     }
 }

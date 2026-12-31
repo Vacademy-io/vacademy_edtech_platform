@@ -306,7 +306,7 @@ export function PosPayDialog({
                     done ? (
                         <div className="flex w-full flex-wrap items-center justify-end gap-2 pe-24 sm:pe-0">
                             <MyButton type="button" buttonType="secondary" scale="large" className="h-12" onClick={() => printReceipt()}>
-                                <Printer size={20} className="me-2" />
+                                <Printer size={20} />
                                 {t('pos.receipt.print')}
                             </MyButton>
                             <MyButton
@@ -449,7 +449,7 @@ export function PosPayDialog({
                                             className={cn(
                                                 'min-h-12 rounded-md border text-body',
                                                 remainderMethod === method
-                                                    ? 'border-primary-500 bg-primary-50 text-primary-500'
+                                                    ? 'border-primary-300 bg-primary-50 text-primary-700'
                                                     : 'border-neutral-300 text-neutral-600'
                                             )}
                                         >
@@ -542,7 +542,7 @@ function TenderRowEditor({
                                 className={cn(
                                     'min-h-12 rounded-md border px-3 text-body',
                                     row.mode === mode
-                                        ? 'border-primary-500 bg-primary-50 text-primary-500'
+                                        ? 'border-primary-300 bg-primary-50 text-primary-700'
                                         : 'border-neutral-300 text-neutral-600'
                                 )}
                             >

@@ -39,6 +39,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getSlideActivityStats } from '@/services/study-library/slide-operations/slide-activity-stats';
 import type { TFunction } from 'i18next';
 import { AssignmentAiCriteriaPanel } from '@/components/common/student-slide-tracking/assignment-ai-criteria-panel';
+import { actionName } from '@/lib/action-names';
 
 const buildQuestionTypeLabels = (t: TFunction): Record<string, string> => ({
     MCQS: t('questionTypes.mcqs'),
@@ -73,7 +74,7 @@ const ShareAssignmentLink = ({ slideId }: { slideId: string }) => {
 
     return (
         <div className="flex flex-col gap-2">
-            <h1 className="font-semibold">{t('shareAssignment.heading')}</h1>
+            <h2 className="font-semibold">{t('shareAssignment.heading')}</h2>
             <div className="flex items-center gap-3">
                 <span className="max-w-sm truncate rounded-md border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-sm text-neutral-600">
                     {assignmentLink}
@@ -146,7 +147,7 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
             <FormProvider {...form}>
                 {/* Task Description */}
                 <div className="flex flex-col gap-6">
-                    <h1 className="-mb-5">{t('taskDescription.heading')}</h1>
+                    <p className="-mb-5">{t('taskDescription.heading')}</p>
                     <FormField
                         control={form.control}
                         name="taskDescription"
@@ -169,7 +170,7 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                 {/* Live Date Range */}
                 <div>
                     <div className="mb-3 flex items-center gap-3">
-                        <h1 className="font-semibold">{t('liveDateRange.heading')}</h1>
+                        <h2 className="font-semibold">{t('liveDateRange.heading')}</h2>
                         <FormField
                             control={form.control}
                             name="hasDateRange"
@@ -196,7 +197,7 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                             <p className="text-caption text-neutral-500">
                                 {t('liveDateRange.description')}
                             </p>
-                            <div className="flex items-center gap-6">
+                            <div className="flex flex-wrap items-start gap-4">
                             <FormField
                                 control={form.control}
                                 name="startDate"
@@ -210,9 +211,7 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                                                 required
                                                 size="large"
                                                 label={t('liveDateRange.startDateLabel')}
-                                                labelStyle="font-normal"
                                                 {...field}
-                                                className="w-full"
                                             />
                                         </FormControl>
                                     </FormItem>
@@ -231,9 +230,7 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                                                 required
                                                 size="large"
                                                 label={t('liveDateRange.endDateLabel')}
-                                                labelStyle="font-normal"
                                                 {...field}
-                                                className="w-full"
                                             />
                                         </FormControl>
                                     </FormItem>
@@ -295,7 +292,7 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                             <FormItem>
                                 <div className="flex flex-col gap-3">
                                     <div>
-                                        <h1 className="font-semibold">{t('allowedFileTypes.heading')}</h1>
+                                        <h2 className="font-semibold">{t('allowedFileTypes.heading')}</h2>
                                         <p className="text-sm text-neutral-500">
                                             {t('allowedFileTypes.description')}
                                         </p>
@@ -333,8 +330,8 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
 
                 {/* Marks Configuration */}
                 <div>
-                    <h1 className="mb-3 font-semibold">{t('marks.heading')}</h1>
-                    <div className="flex items-center gap-6">
+                    <h2 className="mb-3 font-semibold">{t('marks.heading')}</h2>
+                    <div className="flex flex-wrap items-start gap-4">
                         <FormField
                             control={form.control}
                             name="totalMarks"
@@ -415,18 +412,18 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                                 type="button"
                                 scale="large"
                                 buttonType="secondary"
-                                className="font-thin"
+
                             >
                                 {t('uploadQuestionPaper.uploadFromDevice')}
                             </MyButton>
                         </AlertDialogTrigger>
                         <AlertDialogContent className="p-0">
-                            <div className="flex items-center justify-between rounded-md bg-primary-50">
-                                <h1 className="rounded-sm p-4 font-bold text-primary-500">
+                            <div className="flex items-center justify-between border-b border-neutral-200">
+                                <h2 className="text-title p-4 text-neutral-900">
                                     {t('uploadQuestionPaper.uploadFromDeviceDialogTitle')}
-                                </h1>
+                                </h2>
                                 <AlertDialogCancel
-                                    className="border-none bg-primary-50 shadow-none hover:bg-primary-50"
+                                    className="border-none bg-transparent shadow-none hover:bg-neutral-100"
                                     onClick={() => setIsUploadFromDeviceDialogOpen(false)}
                                 >
                                     <X className="text-neutral-600" />
@@ -450,18 +447,18 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                                 type="button"
                                 scale="large"
                                 buttonType="secondary"
-                                className="font-thin"
+
                             >
                                 {t('uploadQuestionPaper.createManually')}
                             </MyButton>
                         </AlertDialogTrigger>
                         <AlertDialogContent className="p-0">
-                            <div className="flex items-center justify-between rounded-md bg-primary-50">
-                                <h1 className="rounded-sm p-4 font-bold text-primary-500">
+                            <div className="flex items-center justify-between border-b border-neutral-200">
+                                <h2 className="text-title p-4 text-neutral-900">
                                     {t('uploadQuestionPaper.createManuallyDialogTitle')}
-                                </h1>
+                                </h2>
                                 <AlertDialogCancel
-                                    className="border-none bg-primary-50 shadow-none hover:bg-primary-50"
+                                    className="border-none bg-transparent shadow-none hover:bg-neutral-100"
                                     onClick={() => setIsManualQuestionPaperDialogOpen(false)}
                                 >
                                     <X className="text-neutral-600" />
@@ -485,18 +482,18 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                                 type="button"
                                 scale="large"
                                 buttonType="secondary"
-                                className="font-thin"
+
                             >
                                 {t('uploadQuestionPaper.chooseSavedPaper')}
                             </MyButton>
                         </DialogTrigger>
                         <DialogContent className="no-scrollbar !m-0 flex h-[90vh] !w-full !max-w-[90vw] flex-col items-start !gap-0 overflow-y-auto !p-0 [&>button]:hidden">{/* design-lint-ignore: vh/vw-based dialog height matches MyDialog primitive */}
-                            <div className="flex h-14 w-full items-center justify-between rounded-md bg-primary-50">
-                                <h1 className="rounded-sm p-4 font-bold text-primary-500">
+                            <div className="flex h-14 w-full items-center justify-between border-b border-neutral-200">
+                                <h2 className="text-title p-4 text-neutral-900">
                                     {t('uploadQuestionPaper.chooseSavedPaperDialogTitle')}
-                                </h1>
-                                <DialogClose
-                                    className="mr-4 !border-none bg-primary-50 shadow-none hover:bg-primary-50"
+                                </h2>
+                                <DialogClose title={actionName('close')}
+                                    className="me-4 !border-none bg-transparent shadow-none hover:bg-neutral-100"
                                     onClick={() => setIsSavedQuestionPaperDialogOpen(false)}
                                 >
                                     <X className="text-neutral-600" />
@@ -519,11 +516,11 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                 {Boolean(adaptive_marking_for_each_question?.length) && (
                     <div className="flex flex-col gap-4">
                         <div className="flex items-center justify-between">
-                            <h1 className="font-semibold text-primary-500">
+                            <h2 className="font-semibold text-neutral-900">
                                 {t('questionsList.heading', {
                                     count: adaptive_marking_for_each_question.length,
                                 })}
-                            </h1>
+                            </h2>
                         </div>
                         <div className="flex flex-col gap-4">
                             {adaptive_marking_for_each_question.map((question, idx) => (
@@ -534,9 +531,7 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                                     {/* Question header */}
                                     <div className="flex items-start justify-between gap-3 border-b border-neutral-100 px-4 py-3">
                                         <div className="flex gap-3">
-                                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-100 text-sm font-semibold text-primary-600">
-                                                {idx + 1}
-                                            </span>
+                                            <span className="w-5 shrink-0 text-body font-medium text-neutral-500 tabular-nums">{idx + 1}</span>
                                             <RichContentRenderer
                                                 html={question.questionName || ''}
                                                 className="whitespace-pre-line pt-0.5 text-sm leading-relaxed text-neutral-800"
@@ -582,7 +577,7 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
 
                 {/* Responses */}
                 <div className="flex flex-col gap-4">
-                    <h1 className="font-semibold">{t('responses.heading')}</h1>
+                    <h2 className="font-semibold">{t('responses.heading')}</h2>
                     <div className="flex flex-col gap-2 text-sm">
                         <span>{t('responses.totalParticipants', { count: totalParticipants })}</span>
                     </div>

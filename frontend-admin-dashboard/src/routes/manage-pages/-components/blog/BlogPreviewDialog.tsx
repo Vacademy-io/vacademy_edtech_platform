@@ -10,6 +10,8 @@ import {
 import { cn } from '@/lib/utils';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { MyButton } from '@/components/design-system/button';
+import { Segmented } from '@/components/design-system/segmented';
+import { formatDate } from '@/lib/formatters';
 
 /**
  * Blog post Preview — the unsaved draft on the REAL site, before publishing.
@@ -84,7 +86,7 @@ export const articleDocument = (post: Record<string, unknown>): string => {
     const meta = [
         post.author_name ? esc(post.author_name) : null,
         date && !Number.isNaN(date.getTime())
-            ? date.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
+            ? formatDate(date, { month: 'long' })
             : null,
         post.reading_minutes ? `${esc(post.reading_minutes)} min read` : null,
     ]
@@ -181,37 +183,25 @@ export const BlogPreviewDialog = ({
                 aria-describedby={undefined}
             >
                 <div className="flex flex-wrap items-center gap-3 border-b border-neutral-200 bg-white px-4 py-3">
-                    <DialogTitle className="text-sm font-semibold text-neutral-800">
+                    <DialogTitle>
                         Preview
                     </DialogTitle>
                     <span className="truncate font-mono text-xs text-neutral-500">
                         {placementLabel}
                     </span>
-                    <span className="text-xs text-neutral-400">Unsaved draft · not published</span>
+                    <span className="text-xs text-neutral-500">Unsaved draft · not published</span>
                     <div className="ml-auto flex items-center gap-2">
-                        <div className="flex items-center gap-1 rounded-md border border-neutral-200 p-0.5">
-                            {(
+                        <Segmented
+                            size="small"
+                            value={device}
+                            onChange={setDevice}
+                            options={(
                                 [
                                     { key: 'desktop', label: 'Desktop', Icon: Desktop },
                                     { key: 'mobile', label: 'Mobile', Icon: DeviceMobile },
                                 ] as const
-                            ).map(({ key, label, Icon }) => (
-                                <button
-                                    key={key}
-                                    type="button"
-                                    onClick={() => setDevice(key)}
-                                    aria-pressed={device === key}
-                                    className={cn(
-                                        'inline-flex items-center gap-1 rounded-sm px-2 py-1 text-xs',
-                                        device === key
-                                            ? 'bg-primary-50 text-primary-500'
-                                            : 'text-neutral-600 hover:bg-neutral-50'
-                                    )}
-                                >
-                                    <Icon className="size-3.5" /> {label}
-                                </button>
-                            ))}
-                        </div>
+                            ).map(({ key, label, Icon }) => ({ value: key, label: label, icon: Icon }))}
+                        />
                         <DialogClose asChild>
                             <MyButton buttonType="text" scale="small" aria-label="Close preview">
                                 <X className="size-4" />

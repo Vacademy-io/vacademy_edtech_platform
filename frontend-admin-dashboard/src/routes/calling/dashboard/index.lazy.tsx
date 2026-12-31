@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { createLazyFileRoute } from '@tanstack/react-router';
+import { createLazyFileRoute, Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ChartBar, Clock, PhoneCall, PhoneIncoming, Robot, Timer } from '@phosphor-icons/react';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
-import { cn } from '@/lib/utils';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { InsightStrip, StatStrip, type Insight } from '@/components/shared/crm-enhance';
 import {
@@ -17,12 +15,13 @@ import {
     fetchCallsDaily,
     fetchCallsHeatmap,
 } from '@/routes/audience-manager/reports/-components/calling/calling-reports-service';
-import { CallsCard, Meter } from '@/routes/dashboard/-components/crm/crm-cards';
-import {
-    EmptyChart,
-    SectionCard,
-} from '@/routes/study-library/live-session/-components/dashboard/dashboard-charts';
-import { Avatar } from '@/routes/study-library/live-session/-components/dashboard/dashboard-highlights';
+import { CallsCard } from '@/routes/dashboard/-components/crm/crm-cards';
+import { BarRow } from '@/components/design-system/bar-row';
+import { MyButton } from '@/components/design-system/button';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { Initials } from '@/components/design-system/initials';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Segmented } from '@/components/design-system/segmented';
 import {
     CRM_RANGE_OPTIONS,
     formatNumber,
@@ -32,6 +31,7 @@ import {
     pctChange,
     type CrmRangeDays,
 } from '@/routes/dashboard/-utils/crm-dashboard';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/calling/dashboard/')({
     component: CallingDashboardPage,
@@ -54,7 +54,7 @@ function CallingDashboardPage() {
     const { t } = useTranslation('crmPages');
     const { setNavHeading } = useNavHeadingStore();
     useEffect(() => {
-        setNavHeading(<h1 className="font-medium">{t('calling.title')}</h1>);
+        setNavHeading(t('calling.title'));
     }, [setNavHeading, t]);
 
     const instituteId = getCurrentInstituteId() || '';
@@ -166,46 +166,33 @@ function CallingDashboardPage() {
         .sort((a, b) => b.count - a.count)
         .slice(0, 8);
     const maxDisp = Math.max(1, ...disp.map((d) => d.count));
+    // Nobody called: one message, not a page of empty cards.
+    const quiet = !!m && m.total_calls === 0 && disp.length === 0 && counsellors.length === 0;
 
     return (
         <LayoutContainer>
             <div className="flex flex-col gap-5">
-                <div className="flex flex-wrap items-end justify-between gap-3">
-                    <div>
-                        <h1 className="font-semibold text-neutral-900">
-                            <span className="text-h2">{t('calling.title')}</span>
-                        </h1>
-                        <p className="text-neutral-500">
-                            <span className="text-body">{t('calling.subtitle')}</span>
-                        </p>
-                    </div>
-                    <div className="flex rounded-lg border border-neutral-200 bg-white p-0.5">
-                        {CRM_RANGE_OPTIONS.map((d) => (
-                            <button
-                                key={d}
-                                type="button"
-                                onClick={() => setDays(d)}
-                                className={cn(
-                                    'rounded-md px-3 py-1 font-medium transition-colors',
-                                    days === d
-                                        ? 'bg-primary-500 text-white'
-                                        : 'text-neutral-600 hover:bg-neutral-100'
-                                )}
-                            >
-                                <span className="text-caption">
-                                    {t('common.days', { count: d })}
-                                </span>
-                            </button>
-                        ))}
-                    </div>
-                </div>
+                <PageHeader
+                    title={t('calling.title')}
+                    description={t('calling.subtitle')}
+                    actions={
+                        <Segmented
+                            label={t('calling.period')}
+                            options={CRM_RANGE_OPTIONS.map((d) => ({
+                                value: d,
+                                label: t('common.days', { count: d }),
+                            }))}
+                            value={days}
+                            onChange={setDays}
+                        />
+                    }
+                />
 
                 <StatStrip
                     deltaTitle={t('common.vsPrevious')}
                     items={[
                         {
                             key: 'dials',
-                            icon: PhoneCall,
                             label: t('calling.stats.dials'),
                             value: m?.total_calls,
                             delta: m && p ? pctChange(m.total_calls, p.total_calls) : undefined,
@@ -215,13 +202,11 @@ function CallingDashboardPage() {
                         },
                         {
                             key: 'connected',
-                            icon: ChartBar,
-                            tint: 'success',
                             label: t('calling.stats.connected'),
                             value: m
                                 ? formatPercent(m.connected_calls, m.total_calls, 0)
                                 : undefined,
-                            detail: m
+                            detail: m?.total_calls
                                 ? t('calling.stats.connectedDetail', {
                                       total: formatNumber(m.connected_calls),
                                   })
@@ -231,15 +216,13 @@ function CallingDashboardPage() {
                         },
                         {
                             key: 'talk',
-                            icon: Timer,
-                            tint: 'info',
                             label: t('calling.stats.talk'),
                             value: m ? formatTalkTime(m.total_talk_seconds) : undefined,
                             delta:
                                 m && p
                                     ? pctChange(m.total_talk_seconds, p.total_talk_seconds)
                                     : undefined,
-                            detail: m
+                            detail: m?.connected_calls
                                 ? t('calling.stats.talkDetail', {
                                       avg: formatTalkTime(m.avg_talk_seconds),
                                   })
@@ -248,11 +231,9 @@ function CallingDashboardPage() {
                         },
                         {
                             key: 'leads',
-                            icon: Clock,
-                            tint: 'primary',
                             label: t('calling.stats.leads'),
                             value: m?.unique_leads,
-                            detail: m
+                            detail: m?.inbound_calls
                                 ? t('calling.stats.leadsDetail', {
                                       total: formatNumber(m.inbound_calls),
                                   })
@@ -263,91 +244,87 @@ function CallingDashboardPage() {
                 />
                 <InsightStrip insights={insights} />
 
-                <div className="grid gap-4 xl:grid-cols-2">
-                    <div className="min-w-0">
-                        <CallsCard
-                            calls={{
-                                total: m?.total_calls ?? 0,
-                                connected: m?.connected_calls ?? 0,
-                                talk_seconds: m?.total_talk_seconds ?? 0,
-                                heatmap: (heat.data?.cells ?? []).map((c) => ({
-                                    dow: c.dow,
-                                    hour: c.hour,
-                                    n: c.connected,
-                                })),
-                            }}
-                        />
-                    </div>
-                    <SectionCard
-                        icon={PhoneIncoming}
-                        title={t('calling.outcomes.title')}
-                        subtitle={t('calling.outcomes.subtitle')}
-                    >
-                        {disp.length === 0 ? (
-                            <EmptyChart text={t('calling.empty')} />
-                        ) : (
-                            <div className="space-y-2">
-                                {disp.map((d) => (
-                                    <div
-                                        key={d.key || 'none'}
-                                        className="grid grid-cols-12 items-center gap-3"
-                                    >
-                                        <span className="col-span-4 truncate text-neutral-700">
-                                            <span className="text-caption">
-                                                {d.label || t('calling.outcomes.none')}
-                                            </span>
-                                        </span>
-                                        <span className="col-span-6">
-                                            <Meter value={d.count} max={maxDisp} tone="info" />
-                                        </span>
-                                        <span className="col-span-2 text-right font-semibold tabular-nums text-neutral-900">
-                                            <span className="text-caption">
-                                                {formatNumber(d.count)}
-                                            </span>
-                                        </span>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </SectionCard>
-                </div>
-
-                <SectionCard
-                    icon={Robot}
-                    title={t('calling.byCounsellor.title')}
-                    subtitle={t('calling.byCounsellor.subtitle')}
-                >
-                    {counsellors.length === 0 ? (
-                        <EmptyChart text={t('calling.empty')} />
-                    ) : (
-                        <div className="grid gap-x-8 gap-y-3 md:grid-cols-2">
-                            {counsellors.map((c) => (
-                                <div key={c.user_id} className="flex items-center gap-3">
-                                    <Avatar id={c.user_id} name={c.name} className="size-8" />
-                                    <span className="min-w-0 flex-1">
-                                        <span className="flex justify-between gap-2">
-                                            <span className="truncate font-medium text-neutral-900">
-                                                <span className="text-caption">{c.name}</span>
-                                            </span>
-                                            <span className="shrink-0 tabular-nums text-neutral-500">
-                                                <span className="text-caption">
-                                                    {t('calling.byCounsellor.row', {
-                                                        dials: formatNumber(c.dials),
-                                                        rate:
-                                                            c.connect_rate === null
-                                                                ? '—'
-                                                                : `${Math.round(c.connect_rate)}%`,
-                                                    })}
-                                                </span>
-                                            </span>
-                                        </span>
-                                        <Meter value={c.dials} max={maxDials} tone="primary" />
-                                    </span>
-                                </div>
-                            ))}
+                {quiet ? (
+                    <EmptyState
+                        title={t('calling.empty')}
+                        description={t('calling.emptyHint')}
+                        action={
+                            <MyButton asChild buttonType="secondary" scale="medium">
+                                <Link to="/audience-manager/recent-leads">
+                                    {t('calling.emptyAction')}
+                                </Link>
+                            </MyButton>
+                        }
+                    />
+                ) : (
+                    <>
+                        <div className="grid gap-4 xl:grid-cols-2">
+                            <CallsCard
+                                hoursOnly
+                                calls={{
+                                    total: m?.total_calls ?? 0,
+                                    connected: m?.connected_calls ?? 0,
+                                    talk_seconds: m?.total_talk_seconds ?? 0,
+                                    heatmap: (heat.data?.cells ?? []).map((c) => ({
+                                        dow: c.dow,
+                                        hour: c.hour,
+                                        n: c.connected,
+                                    })),
+                                }}
+                            />
+                            <SectionCard
+                                title={t('calling.outcomes.title')}
+                                description={t('calling.outcomes.subtitle')}
+                            >
+                                {disp.length === 0 ? (
+                                    <EmptyState compact title={t('calling.outcomes.empty')} />
+                                ) : (
+                                    disp.map((d) => (
+                                        <BarRow
+                                            key={d.key || 'none'}
+                                            label={d.label || t('calling.outcomes.none')}
+                                            value={d.count}
+                                            max={maxDisp}
+                                        />
+                                    ))
+                                )}
+                            </SectionCard>
                         </div>
-                    )}
-                </SectionCard>
+
+                        {counsellors.length > 0 && (
+                            <SectionCard
+                                title={t('calling.byCounsellor.title')}
+                                description={t('calling.byCounsellor.subtitle')}
+                            >
+                                <div className="grid gap-x-8 gap-y-3 md:grid-cols-2">
+                                    {counsellors.map((c) => (
+                                        <div
+                                            key={c.user_id}
+                                            className="flex min-w-0 items-center gap-3"
+                                        >
+                                            <Initials name={c.name} className="size-8" />
+                                            <BarRow
+                                                stacked
+                                                label={c.name}
+                                                value={c.dials}
+                                                max={maxDials}
+                                                part={c.connected}
+                                                hint={
+                                                    c.connect_rate === null
+                                                        ? undefined
+                                                        : t('calling.byCounsellor.connected', {
+                                                              rate: `${Math.round(c.connect_rate)}%`,
+                                                          })
+                                                }
+                                                className="min-w-0 flex-1 py-0"
+                                            />
+                                        </div>
+                                    ))}
+                                </div>
+                            </SectionCard>
+                        )}
+                    </>
+                )}
             </div>
         </LayoutContainer>
     );

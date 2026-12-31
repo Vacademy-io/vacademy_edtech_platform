@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle } from '@phosphor-icons/react';
+import { CheckCircle } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -9,6 +9,7 @@ import type {
     AIPaperSection,
 } from '@/types/ai/generate-assessment/generate-complete-assessment';
 import type { SectionMode } from '../-services/ai-center-service';
+import { MyButton } from '@/components/design-system/button';
 
 export interface PaperInfo {
     questionCount: number | null;
@@ -37,7 +38,7 @@ interface ExtractOptionsPanelProps {
 const TYPICAL_QUESTIONS = 30;
 
 /**
- * What Vsmart Extract asks before reading a paper — which is almost nothing.
+ * What vsmart-extract asks before reading a paper — which is almost nothing.
  *
  * The paper decides how many questions there are, of what type and how hard;
  * the tool's job is to read them all verbatim. The only input is optional
@@ -81,7 +82,7 @@ export const ExtractOptionsPanel = ({
     return (
         <div className="flex flex-col gap-5 rounded-2xl border border-neutral-200 bg-white p-5">
             <div className="flex flex-col gap-0.5">
-                <h3 className="text-sm font-semibold text-gray-900">{t('title')}</h3>
+                <h3 className="text-body font-semibold text-neutral-900">{t('title')}</h3>
                 <p className="text-xs text-neutral-500">{t('subtitle')}</p>
             </div>
 
@@ -174,7 +175,10 @@ export const ExtractOptionsPanel = ({
             </ul>
 
             <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-medium text-neutral-600" htmlFor="extract-notes">
+                <label
+                    className="text-caption font-medium text-neutral-600"
+                    htmlFor="extract-notes"
+                >
                     {t('notesLabel')}
                 </label>
                 <Textarea
@@ -188,15 +192,15 @@ export const ExtractOptionsPanel = ({
             </div>
 
             <div className="flex flex-col gap-2 border-t border-neutral-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
-                <button
+                <MyButton
                     type="button"
                     onClick={onSubmit}
                     disabled={disabled}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-600 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400"
+                    buttonType="primary"
+                    scale="large"
                 >
                     {t('cta')}
-                    <ArrowRight size={16} weight="bold" />
-                </button>
+                </MyButton>
                 {row && perQuestion != null && (
                     <p className="text-xs text-neutral-500">
                         {bands

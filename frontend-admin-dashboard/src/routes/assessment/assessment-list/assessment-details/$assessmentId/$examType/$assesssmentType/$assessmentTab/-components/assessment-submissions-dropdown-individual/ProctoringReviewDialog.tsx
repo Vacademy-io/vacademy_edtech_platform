@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Camera, Flag, Warning, Image as ImageIcon } from '@phosphor-icons/react';
+import { Flag, Warning, Image as ImageIcon } from '@phosphor-icons/react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { getPublicUrl } from '@/services/upload_file';
@@ -11,6 +11,8 @@ import {
     getAttemptProctorReview,
     type ProctorEvent,
 } from '@/services/proctoring-review';
+import { Segmented } from '@/components/design-system/segmented';
+import { formatTime } from '@/lib/formatters';
 
 /**
  * The reviewer's view of one attempt's proctoring log: counts up top, the
@@ -50,8 +52,7 @@ export const ProctoringReviewDialog = ({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="flex max-h-dialog-tall w-full max-w-3xl flex-col gap-0 overflow-hidden p-0">
                 <DialogHeader className="border-b border-slate-100 px-5 py-4">
-                    <DialogTitle className="flex items-center gap-2 text-base">
-                        <Camera className="size-5 text-primary-500" />
+                    <DialogTitle className="flex items-center gap-2">
                         {t('proctoring.title', { name: studentName })}
                     </DialogTitle>
                 </DialogHeader>
@@ -66,7 +67,7 @@ export const ProctoringReviewDialog = ({
                     <>
                         <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-5 py-3">
                             <Chip
-                                icon={<Flag className="size-3.5" weight="fill" />}
+                                icon={<Flag className="size-3.5" />}
                                 tone={data.flag_count > 0 ? 'danger' : 'muted'}
                                 label={t('proctoring.flags', { count: data.flag_count })}
                             />
@@ -85,25 +86,14 @@ export const ProctoringReviewDialog = ({
                             </span>
                         </div>
 
-                        <div className="flex items-center gap-1 px-5 pt-3">
-                            {(['FLAGS', 'ALL'] as const).map((value) => (
-                                <button
-                                    key={value}
-                                    type="button"
-                                    onClick={() => setSeverityFilter(value)}
-                                    className={cn(
-                                        'rounded-full border px-3 py-1 text-xs',
-                                        severityFilter === value
-                                            ? 'border-primary-400 bg-primary-50 text-primary-600'
-                                            : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                                    )}
-                                >
-                                    {value === 'FLAGS'
-                                        ? t('proctoring.filter.flagsOnly')
-                                        : t('proctoring.filter.everything')}
-                                </button>
-                            ))}
-                        </div>
+                        <Segmented
+                            size="small"
+                            value={severityFilter}
+                            onChange={setSeverityFilter}
+                            options={(['FLAGS', 'ALL'] as const).map((value) => ({ value: value, label: value === 'FLAGS'
+                                ? t('proctoring.filter.flagsOnly')
+                                : t('proctoring.filter.everything') }))}
+                        />
 
                         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3">
                             {events.length === 0 ? (
@@ -138,10 +128,10 @@ const Chip = ({
 }) => (
     <span
         className={cn(
-            'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium',
-            tone === 'danger' && 'border-danger-200 bg-danger-50 text-danger-700',
-            tone === 'warning' && 'border-warning-200 bg-warning-50 text-warning-700',
-            tone === 'muted' && 'border-slate-200 bg-slate-50 text-slate-600'
+            'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium',
+            tone === 'danger' && 'bg-danger-50 text-danger-700',
+            tone === 'warning' && 'bg-warning-50 text-warning-700',
+            tone === 'muted' && 'bg-neutral-100 text-neutral-700'
         )}
     >
         {icon}
@@ -157,11 +147,7 @@ const EventRow = ({ event }: { event: ProctorEvent }) => {
     const label = t(`proctoring.events.${event.event_type}`, {
         defaultValue: event.event_type,
     });
-    const when = new Date(event.occurred_at).toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-    });
+    const when = formatTime(event.occurred_at, { second: '2-digit' });
     const detail = describeMeta(event.meta);
 
     return (
@@ -176,7 +162,7 @@ const EventRow = ({ event }: { event: ProctorEvent }) => {
             <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <div className="flex items-center gap-2">
                     <span className="text-sm font-medium text-slate-900">{label}</span>
-                    <span className="text-xs text-slate-400">{when}</span>
+                    <span className="text-xs text-neutral-500">{when}</span>
                 </div>
                 {detail && <span className="text-xs text-slate-500">{detail}</span>}
                 {event.evidence_file_id && (
@@ -208,7 +194,7 @@ const Evidence = ({ fileId }: { fileId: string }) => {
         staleTime: 10 * 60_000,
     });
     if (isLoading) return <span className="text-xs text-slate-400">…</span>;
-    if (!url) return <span className="text-xs text-slate-400">{t('proctoring.snapshotMissing')}</span>;
+    if (!url) return <span className="text-xs text-neutral-500">{t('proctoring.snapshotMissing')}</span>;
     return (
         <a href={url} target="_blank" rel="noreferrer">
             <img

@@ -45,14 +45,14 @@ export const CriteriaPreviewDialog = ({ criteria, open, onClose }: CriteriaPrevi
                         <span className="font-medium text-neutral-700">
                             {t('totalMarksLabel')}
                         </span>
-                        <span className="text-lg font-semibold text-primary-600">
+                        <span className="text-lg font-semibold text-neutral-900">
                             {t('totalMarksValue', { count: totalMarks })}
                         </span>
                     </div>
 
                     {/* Criteria Items */}
                     <div className="space-y-3">
-                        <h3 className="text-sm font-semibold text-neutral-700">
+                        <h3 className="text-body font-semibold text-neutral-900">
                             {t('breakdownHeading')}
                         </h3>
                         {criteria.criteria.map((item, index) => (
@@ -71,7 +71,7 @@ export const CriteriaPreviewDialog = ({ criteria, open, onClose }: CriteriaPrevi
                                             </p>
                                         )}
                                     </div>
-                                    <span className="ml-3 rounded-md bg-primary-50 px-2 py-1 text-sm font-semibold text-primary-600">
+                                    <span className="ms-3 rounded-md bg-neutral-100 px-2 py-1 text-sm font-semibold text-neutral-700">
                                         {t('itemMarks', { count: item.max_marks })}
                                     </span>
                                 </div>

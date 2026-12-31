@@ -4,15 +4,15 @@
         "saveFailed": "Failed to save guardian settings"
     },
     "enableCard": {
-        "title": "Guardian Setting",
-        "description": "Controls whether guardian-student linking (bulk assignment, student side-view, and backfill) is available institute-wide. Disabling hides all guardian-linking UI without deleting existing links.",
+        "title": "Link guardians to students",
+        "description": "Let your team link a parent or guardian to a student. Turning this off hides it everywhere; links already made are kept.",
         "loading": "Loading guardian settings…",
         "enabledLabel": "Enable Guardian Linking",
         "disabledLabel": "Guardian Linking Disabled"
     },
     "parentPortal": {
-        "title": "Parent Portal",
-        "description": "Let linked guardians monitor their child's progress, attendance, tests, live classes, fees, and rewards from the learner app. This is separate from guardian linking above — turn it on and choose which sections parents can see.",
+        "title": "Parent portal",
+        "description": "Let linked guardians follow their child's progress, attendance, tests, live classes, fees and rewards in the learner app. Choose below what they can see.",
         "loading": "Loading…",
         "enabledLabel": "Parent Portal Enabled",
         "disabledLabel": "Parent Portal Disabled",
@@ -33,8 +33,8 @@
         }
     },
     "credentialEmail": {
-        "title": "Guardian Credential Email",
-        "description": "Optionally email login credentials whenever a new guardian account is created — whether via bulk assignment, the student side-view's \"Add Guardian\" action, or a backfill run.",
+        "title": "Login details by email",
+        "description": "Send the login details by email whenever a guardian account is created.",
         "sendToggleLabel": "Send credential email when a guardian account is created",
         "sendToLabel": "Send to",
         "studentButton": "Student",
@@ -47,17 +47,17 @@
         "save": "Save"
     },
     "backfillEnrolled": {
-        "title": "Backfill Existing Students",
-        "description": "Create a guardian account for every enrolled student in this institute that doesn't already have one linked. Students that already have a guardian are skipped and untouched.",
-        "dialogHeading": "Run guardian backfill?",
-        "emptyState": "Every student already has a guardian linked. Nothing to backfill.",
+        "title": "Students without a guardian account",
+        "description": "Create a guardian account for every enrolled student who has none. Students who already have one are left as they are.",
+        "dialogHeading": "Create the missing guardian accounts?",
+        "emptyState": "Every student has a guardian linked.",
         "awaiting": "awaiting a guardian"
     },
     "backfillLeads": {
-        "title": "Backfill Leads' Guardians",
-        "description": "Create a guardian account for every lead in this institute whose student side already has a real account but no guardian linked — reaches leads that haven't been enrolled yet. Leads that already have a guardian are skipped and untouched.",
-        "dialogHeading": "Run leads guardian backfill?",
-        "emptyState": "Every lead already has a guardian linked. Nothing to backfill.",
+        "title": "Leads without a guardian account",
+        "description": "The same for leads who have an account but are not enrolled yet. Leads who already have a guardian are left as they are.",
+        "dialogHeading": "Create the missing guardian accounts for leads?",
+        "emptyState": "Every lead has a guardian linked.",
         "awaiting": "awaiting a guardian (leads)"
     },
     "backfill": {
@@ -66,8 +66,8 @@
         "studentsAwaiting_other": "{{count}} students {{awaitingLabel}}",
         "moreNotShown": "+{{count}} more not shown",
         "progressLine": "{{done}} of {{total}} processed ({{created}} created, {{skipped}} skipped) — running in batches, this may take a while for a large institute.",
-        "runButton": "Run Backfill",
-        "runningButton": "Running Backfill…",
+        "runButton": "Create accounts",
+        "runningButton": "Creating accounts…",
         "completeToast": "{{title}} complete: {{created}} created, {{skipped}} skipped out of {{total}} eligible.",
         "failedToast": "{{title}} failed"
     },

@@ -2,11 +2,12 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from 'recharts';
 import type { TooltipProps } from 'recharts';
-import { ChartBar } from '@phosphor-icons/react';
 import { ChartContainer, ChartTooltip, type ChartConfig } from '@/components/ui/chart';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { PlanOverviewDay } from '../../-types/types';
 import { formatDay, formatNumber, formatPercent } from '../../-utils/format';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /**
  * Completion by day: for each day a task ran, the share of learner-task pairs that
@@ -91,32 +92,27 @@ export function CompletionByDayChart({ days, today, loading = false }: Completio
     const rtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
 
     return (
-        <section
-            className="flex h-full min-w-0 flex-col rounded-lg border border-neutral-200 bg-white p-4"
-            aria-labelledby="overview-chart-heading"
-        >
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3
-                    id="overview-chart-heading"
-                    className="text-subtitle font-semibold text-neutral-900"
-                >
-                    {t('overview.chart.title')}
-                </h3>
-                {average != null && (
+        <SectionCard
+            title={t('overview.chart.title')}
+            description={t('overview.chart.subtitle')}
+            actions={
+                average != null && (
                     <span className="text-caption text-neutral-500">
                         {t('overview.chart.average', { percent: formatPercent(average, lang) })}
                     </span>
-                )}
-            </div>
-            <p className="mt-0.5 text-caption text-neutral-500">{t('overview.chart.subtitle')}</p>
-
+                )
+            }
+            className="h-full min-w-0"
+            bodyClassName="flex flex-col"
+        >
             {loading ? (
                 <Skeleton className="mt-4 h-48 w-full rounded-md" />
             ) : data.length === 0 ? (
-                <div className="mt-4 flex min-h-48 flex-1 flex-col items-center justify-center gap-2 rounded-md border border-dashed border-neutral-200 px-4 text-center">
-                    <ChartBar size={24} className="text-neutral-400" aria-hidden />
-                    <p className="text-body text-neutral-500">{t('overview.chart.empty')}</p>
-                </div>
+                <EmptyState
+                    compact
+                    title={t('overview.chart.empty')}
+                    className="mt-4 min-h-48 flex-1"
+                />
             ) : (
                 <>
                     <ChartContainer
@@ -186,7 +182,7 @@ export function CompletionByDayChart({ days, today, loading = false }: Completio
                     </ul>
                 </>
             )}
-        </section>
+        </SectionCard>
     );
 }
 

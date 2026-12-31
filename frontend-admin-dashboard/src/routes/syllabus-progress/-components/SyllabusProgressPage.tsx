@@ -1,15 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import {
-    ArrowClockwise,
-    BookOpenText,
-    GearSix,
-    ListChecks,
-    ToggleLeft,
-    UserCircleMinus,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { ArrowClockwise, GearSix, WarningCircle } from '@phosphor-icons/react';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -22,6 +14,7 @@ import { BatchProgress } from './BatchProgress';
 import { EmptyState } from './EmptyState';
 import { LearnerProgress } from './LearnerProgress';
 import { LearnerSearch } from './LearnerSearch';
+import { PageHeader } from '@/components/design-system/page-header';
 
 const routeApi = getRouteApi('/syllabus-progress/');
 
@@ -116,7 +109,6 @@ export function SyllabusProgressPage() {
         if (!data.enabled) {
             return (
                 <EmptyState
-                    icon={<ToggleLeft className="size-8" aria-hidden />}
                     title={t('off.title')}
                     body={t('off.body')}
                     action={
@@ -133,22 +125,10 @@ export function SyllabusProgressPage() {
             );
         }
         if (batches.length === 0 && data.scope === 'ASSIGNED') {
-            return (
-                <EmptyState
-                    icon={<UserCircleMinus className="size-8" aria-hidden />}
-                    title={t('noAssigned.title')}
-                    body={t('noAssigned.body')}
-                />
-            );
+            return <EmptyState title={t('noAssigned.title')} body={t('noAssigned.body')} />;
         }
         if (batches.length === 0) {
-            return (
-                <EmptyState
-                    icon={<BookOpenText className="size-8" aria-hidden />}
-                    title={t('noBatches.title')}
-                    body={t('noBatches.body')}
-                />
-            );
+            return <EmptyState title={t('noBatches.title')} body={t('noBatches.body')} />;
         }
         return (
             <div className="space-y-6">
@@ -200,11 +180,7 @@ export function SyllabusProgressPage() {
                         packageSessionId={selectedId}
                     />
                 ) : (
-                    <EmptyState
-                        icon={<ListChecks className="size-8" aria-hidden />}
-                        title={t('picker.promptTitle')}
-                        body={t('picker.promptBody')}
-                    />
+                    <EmptyState title={t('picker.promptTitle')} body={t('picker.promptBody')} />
                 )}
             </div>
         );
@@ -212,26 +188,24 @@ export function SyllabusProgressPage() {
 
     return (
         <LayoutContainer>
-            <div className="min-w-0 space-y-6 p-4 sm:p-6">
-                <header className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                    <div className="min-w-0">
-                        <h1 className="text-h2-semibold text-neutral-900">{t('page.title')}</h1>
-                        <p className="mt-1 max-w-2xl text-body text-neutral-600">
-                            {t('page.subtitle')}
-                        </p>
-                    </div>
-                    {data?.enabled && (
-                        <MyButton
-                            type="button"
-                            buttonType="secondary"
-                            scale="medium"
-                            className="shrink-0"
-                            onClick={openSettings}
-                        >
-                            <GearSix className="size-4" aria-hidden /> {t('page.settings')}
-                        </MyButton>
-                    )}
-                </header>
+            <div className="min-w-0 space-y-6">
+                <PageHeader
+                    title={t('page.title')}
+                    description={t('page.subtitle')}
+                    actions={
+                        data?.enabled && (
+                            <MyButton
+                                type="button"
+                                buttonType="secondary"
+                                scale="medium"
+                                className="shrink-0"
+                                onClick={openSettings}
+                            >
+                                <GearSix className="size-4" aria-hidden /> {t('page.settings')}
+                            </MyButton>
+                        )
+                    }
+                />
                 {renderBody()}
             </div>
         </LayoutContainer>

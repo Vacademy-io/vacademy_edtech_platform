@@ -5,6 +5,7 @@
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import type { AutopayMethod } from '@/services/ai-plans/storefront';
+import { Segmented } from '@/components/design-system/segmented';
 
 const METHODS: AutopayMethod[] = ['UPI', 'CARD'];
 
@@ -26,30 +27,18 @@ export function AutopayFields({
     const { t } = useTranslation('aiPlans');
     return (
         <div className="mt-3 space-y-3">
-            <div
-                role="radiogroup"
-                aria-label={t('autopay.methodLabel')}
-                className="flex flex-wrap gap-2"
-            >
-                {METHODS.map((m) => (
-                    <button
-                        key={m}
-                        type="button"
-                        role="radio"
-                        aria-checked={method === m}
-                        disabled={disabled}
-                        onClick={() => onMethod(m)}
-                        className={cn(
-                            'rounded-md border px-3 py-1.5 text-caption font-medium transition-colors disabled:opacity-60',
-                            method === m
-                                ? 'border-primary-400 bg-primary-50 text-primary-600'
-                                : 'border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300'
-                        )}
-                    >
-                        {t(`autopay.method.${m}`)}
-                    </button>
-                ))}
-            </div>
+            <Segmented
+                asRadio
+                label={t('autopay.methodLabel')}
+                size="small"
+                value={method}
+                onChange={onMethod}
+                options={METHODS.map((m) => ({
+                    value: m,
+                    label: t(`autopay.method.${m}`),
+                    disabled: disabled,
+                }))}
+            />
             <label className="block">
                 <span className="mb-1 block text-xs font-medium text-neutral-700">
                     {t('autopay.mobile')}

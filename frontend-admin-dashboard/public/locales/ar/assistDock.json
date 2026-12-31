@@ -20,8 +20,6 @@
     "noTutorialsForThisPage": "لا توجد دروس تعليمية لهذه الصفحة بعد.",
     "assistantFab": {
         "label": "فتح {{chatbotName}}",
-        "tooltip": "اسأل {{chatbotName}}",
-        "hint": "اسأل المساعد",
-        "dismissHint": "إخفاء التلميح"
+        "tooltip": "اسأل {{chatbotName}}"
     }
 }

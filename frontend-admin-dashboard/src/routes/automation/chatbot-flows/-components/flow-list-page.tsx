@@ -1,7 +1,16 @@
 import { useEffect, useState } from 'react';
 import { FlowsEnhancedCounts } from './FlowsEnhancedCounts';
 import { useNavigate } from '@tanstack/react-router';
-import { Plus, Copy, Trash, Play, Pause, ChartBar, Warning } from '@phosphor-icons/react';
+import {
+    Plus,
+    Copy,
+    Trash,
+    Play,
+    Pause,
+    ChartBar,
+    Warning,
+    type Icon,
+} from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import {
@@ -16,9 +25,17 @@ import { ChatbotFlowDTO } from '@/types/chatbot-flow/chatbot-flow-types';
 import { getInstituteId } from '@/constants/helper';
 import { SessionViewer } from './session-viewer';
 import { FlowAiUsagePanel } from './flow-ai-usage-panel';
+import { PageHeader } from '@/components/design-system/page-header';
+import { MyButton } from '@/components/design-system/button';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { StatusPill, type StatusTone } from '@/components/design-system/status-chips';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { formatDateTime } from '@/lib/formatters';
 
 export function FlowListPage() {
-    const { t, i18n } = useTranslation('automationFlowListPage');
+    const { t } = useTranslation('automationFlowListPage');
+    const { t: tCrm } = useTranslation('crmPages');
     const [flows, setFlows] = useState<ChatbotFlowDTO[]>([]);
     const [loading, setLoading] = useState(true);
     const [viewingSessionsFlow, setViewingSessionsFlow] = useState<ChatbotFlowDTO | null>(null);
@@ -98,18 +115,11 @@ export function FlowListPage() {
         }
     };
 
-    const statusBadge = (status: string) => {
-        const styles: Record<string, string> = {
-            ACTIVE: 'bg-green-100 text-green-700',
-            DRAFT: 'bg-gray-100 text-gray-600',
-            INACTIVE: 'bg-yellow-100 text-yellow-700',
-            ARCHIVED: 'bg-red-100 text-red-600',
-        };
-        return (
-            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${styles[status] || styles.DRAFT}`}>
-                {status}
-            </span>
-        );
+    const status: Record<string, { tone: StatusTone; label: string }> = {
+        ACTIVE: { tone: 'success', label: tCrm('flows.active') },
+        INACTIVE: { tone: 'warning', label: tCrm('flows.inactive') },
+        ARCHIVED: { tone: 'danger', label: tCrm('flows.archived') },
+        DRAFT: { tone: 'neutral', label: tCrm('flows.draft') },
     };
 
     // If viewing sessions for a flow, render the session viewer
@@ -123,36 +133,28 @@ export function FlowListPage() {
         );
     }
 
+    const newFlow = (
+        <MyButton onClick={handleCreate}>
+            <Plus size={16} />
+            {t('newFlow')}
+        </MyButton>
+    );
+
     return (
-        <div className="p-4 sm:p-6 w-full max-w-6xl mx-auto">
-            <div className="flex items-center justify-between mb-6">
-                <div>
-                    <h1 className="text-2xl font-bold text-gray-800">{t('title')}</h1>
-                    <p className="text-sm text-gray-500 mt-1">
-                        {t('subtitle')}
-                    </p>
-                </div>
-                <button
-                    onClick={handleCreate}
-                    className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-                >
-                    <Plus size={18} />
-                    {t('newFlow')}
-                </button>
-            </div>
+        <div className="flex w-full flex-col gap-5">
+            <PageHeader title={t('title')} description={t('subtitle')} actions={newFlow} />
 
             {aiEnabled === false && (
-                <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
-                    <Warning size={18} className="mt-0.5 shrink-0 text-amber-600" />
-                    <div className="text-sm text-amber-800">
-                        <p className="font-medium">
-                            {t('aiPaused.title')}
-                        </p>
-                        <p className="mt-0.5 text-amber-700">
+                <div className="flex items-start gap-2 rounded-lg border border-warning-200 bg-warning-50 p-3 text-body text-neutral-700">
+                    <Warning size={18} className="mt-0.5 shrink-0 text-warning-600" />
+                    <div>
+                        <p className="font-medium text-neutral-900">{t('aiPaused.title')}</p>
+                        <p className="mt-0.5">
                             {t('aiPaused.body')}{' '}
                             <button
+                                type="button"
                                 onClick={() => setTab('usage')}
-                                className="font-medium underline underline-offset-2"
+                                className="font-medium text-primary-600 underline-offset-2 hover:underline"
                             >
                                 {t('aiPaused.seeUsage')}
                             </button>
@@ -161,26 +163,12 @@ export function FlowListPage() {
                 </div>
             )}
 
-            <div className="mb-4 flex gap-1 border-b">
-                {(
-                    [
-                        ['flows', t('tabs.flows')],
-                        ['usage', t('tabs.usage')],
-                    ] as const
-                ).map(([key, label]) => (
-                    <button
-                        key={key}
-                        onClick={() => setTab(key)}
-                        className={`-mb-px border-b-2 px-3 py-2 text-sm ${
-                            tab === key
-                                ? 'border-blue-600 font-medium text-blue-700'
-                                : 'border-transparent text-gray-500 hover:text-gray-700'
-                        }`}
-                    >
-                        {label}
-                    </button>
-                ))}
-            </div>
+            <Tabs value={tab} onValueChange={(value) => setTab(value as typeof tab)}>
+                <TabsList variant="line">
+                    <TabsTrigger value="flows">{t('tabs.flows')}</TabsTrigger>
+                    <TabsTrigger value="usage">{t('tabs.usage')}</TabsTrigger>
+                </TabsList>
+            </Tabs>
 
             {tab !== 'usage' && !loading && (
                 <FlowsEnhancedCounts statuses={flows.map((f) => f.status ?? 'DRAFT')} />
@@ -189,80 +177,111 @@ export function FlowListPage() {
             {tab === 'usage' ? (
                 <FlowAiUsagePanel />
             ) : loading ? (
-                <div className="text-center py-12 text-gray-400">{t('loading')}</div>
-            ) : flows.length === 0 ? (
-                <div className="text-center py-12">
-                    <p className="text-gray-400 mb-4">{t('empty.message')}</p>
-                    <button
-                        onClick={handleCreate}
-                        className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-                    >
-                        {t('empty.cta')}
-                    </button>
-                </div>
-            ) : (
-                <div className="space-y-3">
-                    {flows.map((flow) => (
-                        <div
-                            key={flow.id}
-                            onClick={() => handleEdit(flow.id!)}
-                            className="flex items-center justify-between p-4 bg-white rounded-lg border hover:border-blue-300 hover:shadow-sm cursor-pointer transition"
-                        >
-                            <div className="flex-1">
-                                <div className="flex items-center gap-2">
-                                    <h3 className="font-medium text-gray-800">{flow.name}</h3>
-                                    {statusBadge(flow.status)}
-                                    <span className="text-xs text-gray-400">{flow.channelType}</span>
-                                </div>
-                                {flow.description && (
-                                    <p className="text-sm text-gray-500 mt-1">{flow.description}</p>
-                                )}
-                                <p className="text-xs text-gray-400 mt-1">
-                                    {t('updated', {
-                                        date: flow.updatedAt
-                                            ? new Date(flow.updatedAt).toLocaleString(i18n.language)
-                                            : t('notAvailable'),
-                                    })}
-                                </p>
-                            </div>
-                            <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                                <button
-                                    onClick={() => handleToggleStatus(flow)}
-                                    className="p-2 rounded hover:bg-gray-100"
-                                    title={flow.status === 'ACTIVE' ? t('actions.deactivate') : t('actions.activate')}
-                                >
-                                    {flow.status === 'ACTIVE' ? (
-                                        <Pause size={16} className="text-yellow-600" />
-                                    ) : (
-                                        <Play size={16} className="text-green-600" />
-                                    )}
-                                </button>
-                                <button
-                                    onClick={() => setViewingSessionsFlow(flow)}
-                                    className="p-2 rounded hover:bg-gray-100"
-                                    title={t('actions.sessionsAndAnalytics')}
-                                >
-                                    <ChartBar size={16} className="text-blue-500" />
-                                </button>
-                                <button
-                                    onClick={() => handleDuplicate(flow.id!)}
-                                    className="p-2 rounded hover:bg-gray-100"
-                                    title={t('actions.duplicate')}
-                                >
-                                    <Copy size={16} className="text-gray-500" />
-                                </button>
-                                <button
-                                    onClick={() => handleDelete(flow.id!)}
-                                    className="p-2 rounded hover:bg-gray-100"
-                                    title={t('actions.archive')}
-                                >
-                                    <Trash size={16} className="text-red-500" />
-                                </button>
-                            </div>
-                        </div>
+                <div className="flex flex-col gap-2" role="status" aria-label={t('loading')}>
+                    {[0, 1, 2].map((i) => (
+                        <Skeleton key={i} className="h-16 w-full" />
                     ))}
                 </div>
+            ) : flows.length === 0 ? (
+                <EmptyState title={t('empty.message')} description={t('empty.hint')} />
+            ) : (
+                <ul className="divide-y divide-neutral-200 rounded-lg border border-neutral-200 bg-card">
+                    {flows.map((flow) => {
+                        const state = status[flow.status ?? 'DRAFT'] ?? status.DRAFT!;
+                        const active = flow.status === 'ACTIVE';
+                        return (
+                            <li
+                                key={flow.id}
+                                onClick={() => handleEdit(flow.id!)}
+                                className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-neutral-50"
+                            >
+                                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => handleEdit(flow.id!)}
+                                            className="text-start text-body font-semibold text-neutral-900 hover:underline"
+                                        >
+                                            {flow.name}
+                                        </button>
+                                        <StatusPill tone={state.tone}>{state.label}</StatusPill>
+                                    </div>
+                                    {flow.description && (
+                                        <p className="text-body text-neutral-600">{flow.description}</p>
+                                    )}
+                                    <p className="text-caption text-neutral-500">
+                                        {[
+                                            flow.channelType && channelName(flow.channelType),
+                                            t('updated', {
+                                                date: flow.updatedAt
+                                                    ? formatDateTime(flow.updatedAt)
+                                                    : t('notAvailable'),
+                                            }),
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' · ')}
+                                    </p>
+                                </div>
+                                <div
+                                    className="flex shrink-0 items-center gap-1"
+                                    onClick={(e) => e.stopPropagation()}
+                                >
+                                    <RowAction
+                                        label={
+                                            active ? t('actions.deactivate') : t('actions.activate')
+                                        }
+                                        icon={active ? Pause : Play}
+                                        onClick={() => handleToggleStatus(flow)}
+                                    />
+                                    <RowAction
+                                        label={t('actions.sessionsAndAnalytics')}
+                                        icon={ChartBar}
+                                        onClick={() => setViewingSessionsFlow(flow)}
+                                    />
+                                    <RowAction
+                                        label={t('actions.duplicate')}
+                                        icon={Copy}
+                                        onClick={() => handleDuplicate(flow.id!)}
+                                    />
+                                    <RowAction
+                                        label={t('actions.archive')}
+                                        icon={Trash}
+                                        onClick={() => handleDelete(flow.id!)}
+                                    />
+                                </div>
+                            </li>
+                        );
+                    })}
+                </ul>
             )}
         </div>
     );
 }
+
+/** "WHATSAPP_META" is what the server stores; people read the name of the channel. */
+const channelName = (channel: string): string => {
+    const [app, provider] = channel.split('_');
+    const name = app === 'WHATSAPP' ? 'WhatsApp' : app ?? '';
+    const by: Record<string, string> = { META: 'Meta', WATI: 'WATI', COMBOT: 'Combot' };
+    return provider ? `${name} (${by[provider] ?? provider})` : name;
+};
+
+const RowAction = ({
+    label,
+    icon: ActionIcon,
+    onClick,
+}: {
+    label: string;
+    icon: Icon;
+    onClick: () => void;
+}) => (
+    <button
+        type="button"
+        onClick={onClick}
+        title={label}
+        aria-label={label}
+        className="rounded-md p-2 text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900"
+    >
+        <ActionIcon size={16} />
+    </button>
+);

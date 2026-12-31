@@ -2,33 +2,20 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import {
-    ArrowClockwise,
-    ClipboardText,
-    MagnifyingGlass,
-    Target,
-    UsersThree,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { ArrowClockwise } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { MyTable, type TableData } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
 import { MyDropdown } from '@/components/design-system/dropdown';
 import { cn } from '@/lib/utils';
 import { quizResultsOverviewQueryOptions } from '../../-services/quiz-results-services';
 import type { QuizOverviewRow } from '../../-types/quiz-results-types';
 import { matchesScope, type DepthScope } from './quiz-results-rollup';
-import {
-    QuizResultsMessage,
-    ScoreMeter,
-    StatTile,
-    formatNumber,
-    formatPercent,
-    formatRelative,
-    scoreToneOf,
-} from './quiz-results-shared';
+import { QuizResultsMessage, ScoreMeter, formatNumber, formatPercent, formatRelative, scoreToneOf } from './quiz-results-shared';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { SearchField } from '@/components/design-system/search-field';
+import { Segmented } from '@/components/design-system/segmented';
 
 type QuizFilter = 'ALL' | 'ATTEMPTED' | 'NOT_STARTED' | 'NEEDS_ATTENTION';
 
@@ -164,7 +151,7 @@ export default function QuizResultsOverview({
                                 )}
                             </div>
                             {path && (
-                                <div className="truncate text-caption text-neutral-400">{path}</div>
+                                <div className="truncate text-caption text-neutral-500">{path}</div>
                             )}
                         </div>
                     );
@@ -178,7 +165,7 @@ export default function QuizResultsOverview({
                 cell: ({ row }) => (
                     <div className="text-right tabular-nums">
                         <div className="text-neutral-700">{row.original.questionCount}</div>
-                        <div className="text-caption text-neutral-400">
+                        <div className="text-caption text-neutral-500">
                             {t('marks', { count: row.original.totalMarks })}
                         </div>
                     </div>
@@ -215,7 +202,7 @@ export default function QuizResultsOverview({
                     const quiz = row.original;
                     if (quiz.attemptedLearners === 0) {
                         return (
-                            <span className="text-caption text-neutral-400">
+                            <span className="text-caption text-neutral-500">
                                 {t('noAttemptsYet')}
                             </span>
                         );
@@ -242,7 +229,7 @@ export default function QuizResultsOverview({
                     const quiz = row.original;
                     if (quiz.passedLearners === null) {
                         return (
-                            <span className="text-caption text-neutral-400">
+                            <span className="text-caption text-neutral-500">
                                 {t('noPassMark')}
                             </span>
                         );
@@ -310,13 +297,8 @@ export default function QuizResultsOverview({
     return (
         <div className="flex flex-col gap-4">
             {/* KPI strip — single values, so tiles rather than charts. */}
-            <div
-                className={cn(
-                    'grid grid-cols-2 gap-3',
-                    isScoped ? 'lg:grid-cols-3' : 'lg:grid-cols-4'
-                )}
-            >
-                <StatTile
+            <StatStrip columns={isScoped ? 3 : 4} compact>
+                <Stat
                     label={t('stat.quizzes')}
                     value={formatNumber(summary?.totalQuizzes ?? 0)}
                     hint={
@@ -326,85 +308,50 @@ export default function QuizResultsOverview({
                               })
                             : t('stat.quizzesHintAllAttempts')
                     }
-                    icon={ClipboardText}
-                    accent="bg-primary-500"
                 />
                 {!isScoped && (
-                    <StatTile
+                    <Stat
                         label={t('stat.learnersStarted')}
                         value={`${formatNumber(summary?.learnersAttempted ?? 0)} / ${formatNumber(
                             summary?.enrolledLearners ?? 0
                         )}`}
                         hint={t('stat.learnersStartedHint')}
-                        icon={UsersThree}
-                        accent="bg-info-500"
                     />
                 )}
-                <StatTile
+                <Stat
                     label={t('stat.avgScore')}
                     value={formatPercent(summary?.avgScorePercent)}
                     hint={t('stat.avgScoreHint')}
-                    icon={Target}
-                    accent="bg-success-500"
                 />
-                <StatTile
+                <Stat
                     label={t('stat.needsAttention')}
                     value={formatNumber(attentionCount)}
                     hint={t('stat.needsAttentionHint')}
-                    icon={WarningCircle}
-                    accent="bg-danger-500"
+                    tone="danger"
                 />
-            </div>
+            </StatStrip>
 
             {/* Toolbar: search, filters and sort in one row above the table. */}
             <div className="flex flex-wrap items-center gap-2">
-                <div className="relative">
-                    <MagnifyingGlass
-                        className="pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-neutral-400"
-                        aria-hidden="true"
-                    />
-                    <MyInput
-                        inputType="text"
-                        input={search}
-                        onChangeFunction={(event) => {
+                <SearchField
+                    value={search}
+                    onChange={(event) => {
                             setSearch(event.target.value);
                             setPage(0);
                         }}
-                        inputPlaceholder={t('search.placeholder')}
-                        size="medium"
-                        className="w-full pl-9 sm:w-72"
-                    />
-                </div>
+                    placeholder={t('search.placeholder')}
+                />
 
-                <div
-                    className="flex flex-wrap items-center gap-1.5"
-                    role="group"
-                    aria-label={t('filterGroupAriaLabel')}
-                >
-                    {filters.map((option) => {
-                        const isActive = filter === option.value;
-                        return (
-                            <button
-                                key={option.value}
-                                type="button"
-                                aria-pressed={isActive}
-                                onClick={() => {
-                                    setFilter(option.value);
-                                    setPage(0);
-                                }}
-                                className={cn(
-                                    'cursor-pointer rounded-lg border px-3 py-1.5 text-caption transition-colors duration-200',
-                                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300',
-                                    isActive
-                                        ? 'border-primary-300 bg-primary-50 font-semibold text-primary-600'
-                                        : 'border-neutral-300 text-neutral-600 hover:bg-neutral-50'
-                                )}
-                            >
-                                {option.label}
-                            </button>
-                        );
-                    })}
-                </div>
+                <Segmented
+                    label={t('filterGroupAriaLabel')}
+                    size="small"
+                    value={filter}
+                    onChange={(value) => {
+                        setFilter(value);
+                        setPage(0);
+                    }}
+                    options={filters.map((option) => ({ value: option.value, label: option.label }))}
+                />
 
                 <div className="ml-auto flex items-center gap-2">
                     <MyDropdown

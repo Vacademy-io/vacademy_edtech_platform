@@ -7,9 +7,9 @@ import {
     Coins,
     FileX,
     Files,
-    Sparkle,
     WarningCircle,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -176,7 +176,7 @@ export const AssignmentCheckSubmittedDialog = ({
                         <Row
                             icon={
                                 toCheck > 0 ? (
-                                    <Sparkle size={18} weight="fill" className="text-primary-500" />
+                                    <AiMark size={18} className="text-primary-500" />
                                 ) : (
                                     <FileX size={18} className="text-neutral-400" />
                                 )

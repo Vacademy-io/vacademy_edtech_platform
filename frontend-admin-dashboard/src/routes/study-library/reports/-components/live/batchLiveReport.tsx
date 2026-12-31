@@ -5,16 +5,7 @@ import dayjs from 'dayjs';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import {
-    CalendarCheck,
-    Presentation,
-    Timer,
-    ChatsCircle,
-    Export,
-    FileCsv,
-    ArrowSquareOut,
-    Warning,
-} from '@phosphor-icons/react';
+import { Export, FileCsv, ArrowSquareOut, Warning } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyTable } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
@@ -28,8 +19,9 @@ import { useLiveBatchReports } from './-services/liveReportApi';
 import { BatchLiveSummary, computeBatchSummary, formatDuration } from './-utils/liveCompute';
 import { exportBatchLivePdf } from './-utils/exportLivePdf';
 import { LiveAttendanceChart } from './liveAttendanceChart';
-import { MetricCard, SectionCard } from './liveUiBits';
+import { SectionCard } from './liveUiBits';
 import { buildReportCsv, csvFileName, downloadCsv, num, csvDate } from '../../-utils/reportCsv';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
 
 const LB_PAGE_SIZE = 10;
 
@@ -59,11 +51,11 @@ function EngagementCell({ score, meta }: { score: number; meta: EngMeta }) {
         <div className="flex flex-col gap-0.5">
             <span className="text-body font-semibold text-neutral-700">{score}</span>
             {parts.length > 0 ? (
-                <span className="text-caption leading-snug text-neutral-400">
+                <span className="text-caption leading-snug text-neutral-500">
                     {parts.join(' · ')}
                 </span>
             ) : (
-                <span className="text-caption text-neutral-300">{t('engagement.none')}</span>
+                <span className="text-caption text-neutral-500">{t('engagement.none')}</span>
             )}
         </div>
     );
@@ -398,7 +390,7 @@ export default function BatchLiveReport() {
             disable={exporting === result.batch.packageSessionId}
             className="h-9 px-3 text-body"
         >
-            <Export className="me-1.5 size-4" />
+            <Export className="size-4" />
             {exporting === result.batch.packageSessionId
                 ? t('actions.exporting')
                 : t('actions.exportPdf')}
@@ -418,7 +410,7 @@ export default function BatchLiveReport() {
             )}
 
             {applied && !isFetching && !allFailed && !hasData && (
-                <div className="rounded-lg border border-neutral-200 bg-white p-10 text-center shadow-sm">
+                <div className="rounded-lg border border-neutral-200 bg-white p-10 text-center">
                     <p className="text-subtitle font-semibold text-neutral-700">
                         {t('emptyState.title')}
                     </p>
@@ -429,10 +421,10 @@ export default function BatchLiveReport() {
             {applied && hasData && !isFetching && (
                 <div className="space-y-6">
                     {/* Report header */}
-                    <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
+                    <div className="rounded-lg border border-neutral-200 bg-white p-5">
                         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                             <div className="space-y-2">
-                                <h3 className="text-subtitle font-semibold text-primary-500">
+                                <h3 className="text-title text-neutral-900">
                                     {isMulti
                                         ? t('multiBatchTitle', {
                                               count: results.length,
@@ -442,7 +434,7 @@ export default function BatchLiveReport() {
                                 </h3>
                                 <div className="flex flex-wrap items-center gap-2 text-body">
                                     {!isMulti && results[0]?.batch.batchLabel && (
-                                        <span className="rounded-md bg-primary-50 px-2 py-1 text-caption font-medium text-neutral-700">
+                                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                             {results[0].batch.batchLabel}
                                         </span>
                                     )}
@@ -454,7 +446,7 @@ export default function BatchLiveReport() {
                             <div className="flex flex-wrap items-center gap-2">
                                 <Link to="/study-library/attendance-tracker">
                                     <MyButton buttonType="secondary" className="h-9 px-3 text-body">
-                                        <ArrowSquareOut className="me-1.5 size-4" />
+                                        <ArrowSquareOut className="size-4" />
                                         {t('actions.attendanceTracker')}
                                     </MyButton>
                                 </Link>
@@ -464,7 +456,7 @@ export default function BatchLiveReport() {
                                     disable={exportingCsv}
                                     className="h-9 px-3 text-body"
                                 >
-                                    <FileCsv className="me-1.5 size-4" />
+                                    <FileCsv className="size-4" />
                                     {exportingCsv ? t('actions.exporting') : t('actions.exportCsv')}
                                 </MyButton>
                                 {!isMulti && results[0]?.summary && exportPdfButton(results[0])}
@@ -499,10 +491,10 @@ export default function BatchLiveReport() {
                                 {isMulti && (
                                     <div className="flex flex-col gap-3 border-b border-neutral-200 pb-3 sm:flex-row sm:items-center sm:justify-between">
                                         <div className="flex items-center gap-2">
-                                            <span className="rounded-md bg-primary-50 px-2 py-1 text-caption font-semibold uppercase tracking-wide text-primary-500">
+                                            <span className="text-caption capitalize text-neutral-600">
                                                 {batchTerm}
                                             </span>
-                                            <h3 className="text-subtitle font-semibold text-neutral-700">
+                                            <h3 className="text-title text-neutral-900">
                                                 {blockTitle(result.batch)}
                                             </h3>
                                         </div>
@@ -521,7 +513,7 @@ export default function BatchLiveReport() {
                                     </div>
                                 ) : !summary || summary.totalClassesHeld === 0 ? (
                                     isMulti && (
-                                        <div className="rounded-lg border border-neutral-200 bg-white p-6 text-center shadow-sm">
+                                        <div className="rounded-lg border border-neutral-200 bg-white p-6 text-center">
                                             <p className="text-body font-medium text-neutral-700">
                                                 {t('emptyState.title')}
                                             </p>
@@ -533,37 +525,33 @@ export default function BatchLiveReport() {
                                 ) : (
                                     <>
                                         {/* Metric cards */}
-                                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                                            <MetricCard
+                                        <StatStrip>
+                                            <Stat
                                                 label={t('metrics.avgAttendance')}
                                                 value={`${summary.avgAttendancePct.toFixed(1)}%`}
-                                                sub={t('metrics.learnersCount', {
+                                                hint={t('metrics.learnersCount', {
                                                     count: summary.learnerCount,
                                                 })}
-                                                icon={<CalendarCheck className="size-5" />}
                                             />
-                                            <MetricCard
+                                            <Stat
                                                 label={t('metrics.classesHeld')}
                                                 value={`${summary.totalClassesHeld}`}
-                                                icon={<Presentation className="size-5" />}
                                             />
-                                            <MetricCard
+                                            <Stat
                                                 label={t('metrics.avgDurationPerClass')}
                                                 value={formatDuration(
                                                     summary.avgDurationMinutes,
                                                     t
                                                 )}
-                                                sub={t('metrics.presentLearners')}
-                                                icon={<Timer className="size-5" />}
+                                                hint={t('metrics.presentLearners')}
                                             />
-                                            <MetricCard
+                                            <Stat
                                                 label={t('metrics.avgEngagement')}
                                                 value={`${summary.avgEngagementIndex}`}
-                                                sub={t('metrics.participationPoints')}
-                                                icon={<ChatsCircle className="size-5" />}
+                                                hint={t('metrics.participationPoints')}
                                                 info={t('metrics.engagementInfo')}
                                             />
-                                        </div>
+                                        </StatStrip>
 
                                         {/* Attendance trend */}
                                         <SectionCard

@@ -44,5 +44,11 @@
         "close": "Cerrar",
         "success": "{{course}} duplicado como “{{name}}”",
         "failed": "No se pudo duplicar este {{courseLower}}. Inténtalo de nuevo."
-    }
+    },
+    "view": {
+        "label": "Vista",
+        "grouped": "Una tarjeta por {{course}}",
+        "separate": "Una tarjeta por {{batch}}"
+    },
+    "open": "Abrir"
 }

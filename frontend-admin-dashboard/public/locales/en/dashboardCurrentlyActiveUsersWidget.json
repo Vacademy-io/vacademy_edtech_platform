@@ -1,12 +1,13 @@
 {
     "header": {
         "title": "Currently Active Users",
-        "subtitle": "Real-time user sessions and activity"
+        "subtitle": "People signed in right now."
     },
     "stats": {
         "onlineNow": "Online Now",
         "moreUsers_one": "+{{count}} more user online",
-        "moreUsers_other": "+{{count}} more users online"
+        "moreUsers_other": "+{{count}} more users online",
+        "since": "since {{time}}"
     },
     "error": {
         "message": "Failed to load active users"

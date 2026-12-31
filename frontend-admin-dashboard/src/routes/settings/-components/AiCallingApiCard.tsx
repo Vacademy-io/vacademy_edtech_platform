@@ -2,16 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import {
-    ArrowSquareOut,
-    Check,
-    CircleNotch,
-    Code,
-    Copy,
-    Plus,
-    Warning,
-} from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ArrowSquareOut, Check, CircleNotch, Copy, Plus, Warning } from '@phosphor-icons/react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import {
@@ -61,6 +52,15 @@ import {
     type IssueAiCallingKeyInput,
     type IssuedAiCallingKey,
 } from '../-services/ai-calling-api';
+import { SectionCard } from '@/components/design-system/section-card';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 const EMPTY_FORM: IssueAiCallingKeyInput = {
     name: '',
@@ -316,13 +316,10 @@ export function AiCallingApiCard() {
     const urlChanged = webhookUrl.trim() !== (webhook?.url ?? '');
 
     return (
-        <Card>
-            <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-base">
-                    <Code className="size-4 text-primary-500" />
-                    {t('apiCard.title')}
-                </CardTitle>
-                <CardDescription>{t('apiCard.description')}</CardDescription>
+        <SectionCard
+            title={t('apiCard.title')}
+            description={t('apiCard.description')}
+            actions={
                 <div className="flex flex-wrap items-center gap-3 pt-1 text-caption">
                     <button
                         type="button"
@@ -343,301 +340,291 @@ export function AiCallingApiCard() {
                         <ArrowSquareOut className="size-3" />
                     </a>
                 </div>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-6">
-                {/* ── Keys ── */}
-                <section className="flex flex-col gap-3">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="min-w-0">
-                            <p className="text-sm font-medium text-neutral-800">
-                                {t('apiCard.keys.title')}
-                            </p>
-                            <p className="text-caption text-neutral-500">
-                                {t('apiCard.keys.description')}
-                            </p>
-                        </div>
-                        {!keysQuery.isLoading && !keysQuery.error && (
-                            <MyButton
-                                type="button"
-                                buttonType="secondary"
-                                scale="medium"
-                                onClick={() => {
-                                    setForm(EMPTY_FORM);
-                                    setFormError(null);
-                                    setCreateOpen(true);
-                                }}
-                            >
-                                <Plus className="size-4" />
-                                {t('apiCard.keys.create')}
-                            </MyButton>
-                        )}
-                    </div>
-
-                    {keysQuery.isLoading ? (
-                        <div className="flex items-center gap-2 py-2 text-sm text-neutral-500">
-                            <CircleNotch className="size-4 animate-spin text-primary-500" />
-                            {t('apiCard.loading')}
-                        </div>
-                    ) : keysQuery.error ? (
-                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning-100 bg-warning-50 p-3 text-sm text-warning-700">
-                            <span>
-                                {apiKeyErrorMessage(keysQuery.error) ?? t('apiCard.keys.loadError')}
-                            </span>
-                            <MyButton
-                                type="button"
-                                buttonType="secondary"
-                                scale="small"
-                                onClick={() => void keysQuery.refetch()}
-                            >
-                                {t('apiCard.retry')}
-                            </MyButton>
-                        </div>
-                    ) : keys.length === 0 ? (
-                        <p className="rounded-lg border-2 border-dashed border-neutral-200 bg-neutral-50/50 py-5 text-center text-xs text-neutral-500">
-                            {t('apiCard.keys.empty')}
-                        </p>
-                    ) : (
-                        <div className="overflow-x-auto rounded-lg border">
-                            <table className="w-full text-start text-sm">
-                                <thead className="border-b bg-neutral-50 text-caption text-neutral-500">
-                                    <tr>
-                                        <th className="px-4 py-2">{t('apiCard.keys.name')}</th>
-                                        <th className="px-4 py-2">{t('apiCard.keys.prefix')}</th>
-                                        <th className="px-4 py-2">{t('apiCard.keys.lastUsed')}</th>
-                                        <th className="px-4 py-2">{t('apiCard.keys.status')}</th>
-                                        <th className="px-4 py-2" />
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {keys.map((k) => {
-                                        const status = apiKeyDisplayStatus(k, now);
-                                        const isActive = status === 'ACTIVE';
-                                        return (
-                                            <tr key={k.id} className="border-b last:border-0">
-                                                <td className="max-w-xs px-4 py-2.5">
-                                                    <div
-                                                        className="truncate font-medium"
-                                                        title={k.name}
-                                                    >
-                                                        {k.name}
-                                                    </div>
-                                                    {k.expiresAt && (
-                                                        <div className="text-caption text-neutral-400">
-                                                            {t('apiCard.keys.expires', {
-                                                                date: formatDate(k.expiresAt),
-                                                            })}
-                                                        </div>
-                                                    )}
-                                                    {canPlaceHumanCalls(k) && (
-                                                        <div className="text-caption text-neutral-500">
-                                                            {t('apiCard.keys.humanCallsBadge')}
-                                                        </div>
-                                                    )}
-                                                    {canManageCounsellors(k) && (
-                                                        <div className="text-caption text-neutral-500">
-                                                            {t(
-                                                                'apiCard.keys.manageCounsellorsBadge'
-                                                            )}
-                                                        </div>
-                                                    )}
-                                                    {canManageAgents(k) && (
-                                                        <div className="text-caption text-neutral-500">
-                                                            {t('apiCard.keys.manageAgentsBadge')}
-                                                        </div>
-                                                    )}
-                                                </td>
-                                                <td className="whitespace-nowrap px-4 py-2.5 font-mono text-caption text-neutral-600">
-                                                    {k.prefix ? `${k.prefix}…` : '-'}
-                                                </td>
-                                                <td
-                                                    className="whitespace-nowrap px-4 py-2.5 text-xs text-neutral-500"
-                                                    title={k.lastUsedAt ?? undefined}
-                                                >
-                                                    {k.lastUsedAt
-                                                        ? formatRelative(k.lastUsedAt)
-                                                        : t('apiCard.keys.neverUsed')}
-                                                </td>
-                                                <td className="px-4 py-2.5">
-                                                    <span
-                                                        className={cn(
-                                                            'text-xs font-medium',
-                                                            isActive
-                                                                ? 'text-success-600'
-                                                                : 'text-neutral-500'
-                                                        )}
-                                                    >
-                                                        {t(STATUS_LABEL_KEYS[status])}
-                                                    </span>
-                                                </td>
-                                                <td className="px-4 py-2.5 text-end">
-                                                    {isActive && (
-                                                        <MyButton
-                                                            type="button"
-                                                            buttonType="text"
-                                                            scale="small"
-                                                            className="text-danger-600"
-                                                            onClick={() => setRevokeTarget(k)}
-                                                        >
-                                                            {t('apiCard.keys.revoke')}
-                                                        </MyButton>
-                                                    )}
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-                </section>
-
-                {/* ── Agent ids ── */}
-                <section className="flex flex-col gap-2">
-                    <div>
+            }
+            bodyClassName="flex flex-col gap-6"
+        >
+            {/* ── Keys ── */}
+            <section className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
                         <p className="text-sm font-medium text-neutral-800">
-                            {t('apiCard.agents.title')}
+                            {t('apiCard.keys.title')}
                         </p>
                         <p className="text-caption text-neutral-500">
-                            {t('apiCard.agents.description')}
+                            {t('apiCard.keys.description')}
                         </p>
                     </div>
-                    {agentsQuery.isLoading ? (
-                        <CircleNotch className="size-4 animate-spin text-primary-500" />
-                    ) : agents.length === 0 ? (
-                        <p className="text-caption text-neutral-500">{t('apiCard.agents.empty')}</p>
-                    ) : (
-                        <ul className="flex flex-col divide-y rounded-lg border">
-                            {agents.map((a) => (
-                                <li
-                                    key={a.id}
-                                    className="flex flex-wrap items-center justify-between gap-2 px-4 py-2"
-                                >
-                                    <span className="min-w-0 truncate text-sm text-neutral-800">
-                                        {a.name}
-                                        {!a.enabled && (
-                                            <span className="ms-2 text-caption text-neutral-400">
-                                                {t('apiCard.agents.disabled')}
-                                            </span>
-                                        )}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        className="flex items-center gap-1 font-mono text-caption text-neutral-600 hover:text-primary-500"
-                                        onClick={() => void copyText(a.id)}
-                                        title={t('apiCard.copy')}
-                                    >
-                                        {a.id}
-                                        <Copy className="size-3" />
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
+                    {!keysQuery.isLoading && !keysQuery.error && (
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="medium"
+                            onClick={() => {
+                                setForm(EMPTY_FORM);
+                                setFormError(null);
+                                setCreateOpen(true);
+                            }}
+                        >
+                            <Plus className="size-4" />
+                            {t('apiCard.keys.create')}
+                        </MyButton>
                     )}
-                </section>
+                </div>
 
-                {/* ── Webhook ── */}
-                <section className="flex flex-col gap-3">
-                    <div>
-                        <p className="text-sm font-medium text-neutral-800">
-                            {t('apiCard.webhook.title')}
-                        </p>
-                        <p className="text-caption text-neutral-500">
-                            {t('apiCard.webhook.description')}
-                        </p>
-                    </div>
-                    {webhookQuery.isLoading ? (
+                {keysQuery.isLoading ? (
+                    <div className="flex items-center gap-2 py-2 text-sm text-neutral-500">
                         <CircleNotch className="size-4 animate-spin text-primary-500" />
-                    ) : webhookQuery.error ? (
-                        <p className="text-caption text-warning-700">
-                            {apiKeyErrorMessage(webhookQuery.error) ??
-                                t('apiCard.webhook.loadError')}
-                        </p>
-                    ) : (
-                        <>
-                            <div className="flex flex-wrap items-end gap-2">
-                                <div className="min-w-0 flex-1">
-                                    <MyInput
-                                        label={t('apiCard.webhook.urlLabel')}
-                                        inputPlaceholder="https://crm.example.com/telleo/webhook"
-                                        input={webhookUrl}
-                                        className="sm:w-full"
-                                        onChangeFunction={(e) => setWebhookUrl(e.target.value)}
-                                    />
-                                </div>
-                                <MyButton
-                                    type="button"
-                                    buttonType="primary"
-                                    scale="medium"
-                                    disable={webhookBusy || !urlChanged}
-                                    onClick={submitWebhook}
-                                >
-                                    {saveWebhookMutation.isPending && (
-                                        <CircleNotch className="size-4 animate-spin" />
-                                    )}
-                                    {t('apiCard.webhook.save')}
-                                </MyButton>
-                            </div>
-                            {webhookError && (
-                                <p role="alert" className="text-sm text-danger-600">
-                                    {webhookError}
-                                </p>
-                            )}
-                            {webhook && (
-                                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-neutral-200 p-3">
-                                    <div className="min-w-0 text-caption text-neutral-500">
-                                        <p>
-                                            {t('apiCard.webhook.secretHint')}{' '}
-                                            <span className="font-mono text-neutral-700">
-                                                {webhook.secretHint ?? '-'}
-                                            </span>
-                                        </p>
-                                        <p>
-                                            {t('apiCard.webhook.events', {
-                                                events: webhook.events.join(', '),
-                                            })}
-                                        </p>
-                                    </div>
-                                    <div className="flex flex-wrap gap-2">
-                                        <MyButton
-                                            type="button"
-                                            buttonType="secondary"
-                                            scale="small"
-                                            disable={webhookBusy}
-                                            onClick={() => testMutation.mutate()}
-                                        >
-                                            {testMutation.isPending && (
-                                                <CircleNotch className="size-3.5 animate-spin" />
+                        {t('apiCard.loading')}
+                    </div>
+                ) : keysQuery.error ? (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning-100 bg-warning-50 p-3 text-sm text-warning-700">
+                        <span>
+                            {apiKeyErrorMessage(keysQuery.error) ?? t('apiCard.keys.loadError')}
+                        </span>
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="small"
+                            onClick={() => void keysQuery.refetch()}
+                        >
+                            {t('apiCard.retry')}
+                        </MyButton>
+                    </div>
+                ) : keys.length === 0 ? (
+                    <p className="px-4 py-6 text-center text-body text-neutral-600">
+                        {t('apiCard.keys.empty')}
+                    </p>
+                ) : (
+                    <Table flush>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>{t('apiCard.keys.name')}</TableHead>
+                                <TableHead>{t('apiCard.keys.prefix')}</TableHead>
+                                <TableHead>{t('apiCard.keys.lastUsed')}</TableHead>
+                                <TableHead>{t('apiCard.keys.status')}</TableHead>
+                                <TableHead />
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {keys.map((k) => {
+                                const status = apiKeyDisplayStatus(k, now);
+                                const isActive = status === 'ACTIVE';
+                                return (
+                                    <TableRow key={k.id}>
+                                        <TableCell className="max-w-xs">
+                                            <div className="truncate font-medium" title={k.name}>
+                                                {k.name}
+                                            </div>
+                                            {k.expiresAt && (
+                                                <div className="text-caption text-neutral-500">
+                                                    {t('apiCard.keys.expires', {
+                                                        date: formatDate(k.expiresAt),
+                                                    })}
+                                                </div>
                                             )}
-                                            {t('apiCard.webhook.test')}
-                                        </MyButton>
-                                        <MyButton
-                                            type="button"
-                                            buttonType="secondary"
-                                            scale="small"
-                                            disable={webhookBusy}
-                                            onClick={() => setConfirmRotate(true)}
+                                            {canPlaceHumanCalls(k) && (
+                                                <div className="text-caption text-neutral-500">
+                                                    {t('apiCard.keys.humanCallsBadge')}
+                                                </div>
+                                            )}
+                                            {canManageCounsellors(k) && (
+                                                <div className="text-caption text-neutral-500">
+                                                    {t('apiCard.keys.manageCounsellorsBadge')}
+                                                </div>
+                                            )}
+                                            {canManageAgents(k) && (
+                                                <div className="text-caption text-neutral-500">
+                                                    {t('apiCard.keys.manageAgentsBadge')}
+                                                </div>
+                                            )}
+                                        </TableCell>
+                                        <TableCell className="whitespace-nowrap font-mono text-caption text-neutral-600">
+                                            {k.prefix ? `${k.prefix}…` : '-'}
+                                        </TableCell>
+                                        <TableCell
+                                            className="whitespace-nowrap text-caption text-neutral-600"
+                                            title={k.lastUsedAt ?? undefined}
                                         >
-                                            {t('apiCard.webhook.rotate')}
-                                        </MyButton>
-                                        <MyButton
-                                            type="button"
-                                            buttonType="text"
-                                            scale="small"
-                                            className="text-danger-600"
-                                            disable={webhookBusy}
-                                            onClick={() => setConfirmRemove(true)}
-                                        >
-                                            {t('apiCard.webhook.remove')}
-                                        </MyButton>
-                                    </div>
-                                </div>
-                            )}
-                        </>
-                    )}
-                </section>
-            </CardContent>
+                                            {k.lastUsedAt
+                                                ? formatRelative(k.lastUsedAt)
+                                                : t('apiCard.keys.neverUsed')}
+                                        </TableCell>
+                                        <TableCell>
+                                            <span
+                                                className={cn(
+                                                    'text-xs font-medium',
+                                                    isActive
+                                                        ? 'text-success-600'
+                                                        : 'text-neutral-500'
+                                                )}
+                                            >
+                                                {t(STATUS_LABEL_KEYS[status])}
+                                            </span>
+                                        </TableCell>
+                                        <TableCell className="text-end">
+                                            {isActive && (
+                                                <MyButton
+                                                    type="button"
+                                                    buttonType="text"
+                                                    scale="small"
+                                                    className="text-danger-600"
+                                                    onClick={() => setRevokeTarget(k)}
+                                                >
+                                                    {t('apiCard.keys.revoke')}
+                                                </MyButton>
+                                            )}
+                                        </TableCell>
+                                    </TableRow>
+                                );
+                            })}
+                        </TableBody>
+                    </Table>
+                )}
+            </section>
 
-            {/* ── Create key ── */}
+            {/* ── Agent ids ── */}
+            <section className="flex flex-col gap-2">
+                <div>
+                    <p className="text-sm font-medium text-neutral-800">
+                        {t('apiCard.agents.title')}
+                    </p>
+                    <p className="text-caption text-neutral-500">
+                        {t('apiCard.agents.description')}
+                    </p>
+                </div>
+                {agentsQuery.isLoading ? (
+                    <CircleNotch className="size-4 animate-spin text-primary-500" />
+                ) : agents.length === 0 ? (
+                    <p className="text-caption text-neutral-500">{t('apiCard.agents.empty')}</p>
+                ) : (
+                    <ul className="flex flex-col divide-y rounded-lg border">
+                        {agents.map((a) => (
+                            <li
+                                key={a.id}
+                                className="flex flex-wrap items-center justify-between gap-2 px-4 py-2"
+                            >
+                                <span className="min-w-0 truncate text-sm text-neutral-800">
+                                    {a.name}
+                                    {!a.enabled && (
+                                        <span className="ms-2 text-caption text-neutral-500">
+                                            {t('apiCard.agents.disabled')}
+                                        </span>
+                                    )}
+                                </span>
+                                <button
+                                    type="button"
+                                    className="flex items-center gap-1 font-mono text-caption text-neutral-600 hover:text-primary-500"
+                                    onClick={() => void copyText(a.id)}
+                                    title={t('apiCard.copy')}
+                                >
+                                    {a.id}
+                                    <Copy className="size-3" />
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </section>
+
+            {/* ── Webhook ── */}
+            <section className="flex flex-col gap-3">
+                <div>
+                    <p className="text-sm font-medium text-neutral-800">
+                        {t('apiCard.webhook.title')}
+                    </p>
+                    <p className="text-caption text-neutral-500">
+                        {t('apiCard.webhook.description')}
+                    </p>
+                </div>
+                {webhookQuery.isLoading ? (
+                    <CircleNotch className="size-4 animate-spin text-primary-500" />
+                ) : webhookQuery.error ? (
+                    <p className="text-caption text-warning-700">
+                        {apiKeyErrorMessage(webhookQuery.error) ?? t('apiCard.webhook.loadError')}
+                    </p>
+                ) : (
+                    <>
+                        <div className="flex flex-wrap items-end gap-2">
+                            <div className="min-w-0 flex-1">
+                                <MyInput
+                                    label={t('apiCard.webhook.urlLabel')}
+                                    inputPlaceholder="https://crm.example.com/telleo/webhook"
+                                    input={webhookUrl}
+                                    className="sm:w-full"
+                                    onChangeFunction={(e) => setWebhookUrl(e.target.value)}
+                                />
+                            </div>
+                            <MyButton
+                                type="button"
+                                buttonType="primary"
+                                scale="medium"
+                                disable={webhookBusy || !urlChanged}
+                                onClick={submitWebhook}
+                            >
+                                {saveWebhookMutation.isPending && (
+                                    <CircleNotch className="size-4 animate-spin" />
+                                )}
+                                {t('apiCard.webhook.save')}
+                            </MyButton>
+                        </div>
+                        {webhookError && (
+                            <p role="alert" className="text-sm text-danger-600">
+                                {webhookError}
+                            </p>
+                        )}
+                        {webhook && (
+                            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-neutral-200 p-3">
+                                <div className="min-w-0 text-caption text-neutral-500">
+                                    <p>
+                                        {t('apiCard.webhook.secretHint')}{' '}
+                                        <span className="font-mono text-neutral-700">
+                                            {webhook.secretHint ?? '-'}
+                                        </span>
+                                    </p>
+                                    <p>
+                                        {t('apiCard.webhook.events', {
+                                            events: webhook.events.join(', '),
+                                        })}
+                                    </p>
+                                </div>
+                                <div className="flex flex-wrap gap-2">
+                                    <MyButton
+                                        type="button"
+                                        buttonType="secondary"
+                                        scale="small"
+                                        disable={webhookBusy}
+                                        onClick={() => testMutation.mutate()}
+                                    >
+                                        {testMutation.isPending && (
+                                            <CircleNotch className="size-3.5 animate-spin" />
+                                        )}
+                                        {t('apiCard.webhook.test')}
+                                    </MyButton>
+                                    <MyButton
+                                        type="button"
+                                        buttonType="secondary"
+                                        scale="small"
+                                        disable={webhookBusy}
+                                        onClick={() => setConfirmRotate(true)}
+                                    >
+                                        {t('apiCard.webhook.rotate')}
+                                    </MyButton>
+                                    <MyButton
+                                        type="button"
+                                        buttonType="text"
+                                        scale="small"
+                                        className="text-danger-600"
+                                        disable={webhookBusy}
+                                        onClick={() => setConfirmRemove(true)}
+                                    >
+                                        {t('apiCard.webhook.remove')}
+                                    </MyButton>
+                                </div>
+                            </div>
+                        )}
+                    </>
+                )}
+            </section>
             <MyDialog
                 heading={t('apiCard.keys.formHeading')}
                 open={createOpen}
@@ -718,8 +705,6 @@ export function AiCallingApiCard() {
                     )}
                 </div>
             </MyDialog>
-
-            {/* ── Key shown once ── */}
             <MyDialog
                 heading={t('apiCard.keys.issuedHeading')}
                 open={Boolean(issuedKey)}
@@ -781,8 +766,6 @@ export function AiCallingApiCard() {
                     </div>
                 )}
             </MyDialog>
-
-            {/* ── Webhook secret shown once ── */}
             <MyDialog
                 heading={t('apiCard.webhook.secretHeading')}
                 open={Boolean(shownSecret)}
@@ -817,8 +800,6 @@ export function AiCallingApiCard() {
                     </div>
                 )}
             </MyDialog>
-
-            {/* ── Revoke key ── */}
             <AlertDialog
                 open={Boolean(revokeTarget)}
                 onOpenChange={(open) => {
@@ -844,7 +825,7 @@ export function AiCallingApiCard() {
                                 e.preventDefault();
                                 if (revokeTarget) revokeMutation.mutate(revokeTarget.id);
                             }}
-                            className="bg-danger-600 hover:bg-danger-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                         >
                             {revokeMutation.isPending && (
                                 <CircleNotch className="me-2 size-4 animate-spin" />
@@ -854,8 +835,6 @@ export function AiCallingApiCard() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-
-            {/* ── Rotate secret ── */}
             <AlertDialog
                 open={confirmRotate}
                 onOpenChange={(open) => {
@@ -890,8 +869,6 @@ export function AiCallingApiCard() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-
-            {/* ── Remove webhook ── */}
             <AlertDialog
                 open={confirmRemove}
                 onOpenChange={(open) => {
@@ -915,7 +892,7 @@ export function AiCallingApiCard() {
                                 e.preventDefault();
                                 removeMutation.mutate();
                             }}
-                            className="bg-danger-600 hover:bg-danger-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                         >
                             {removeMutation.isPending && (
                                 <CircleNotch className="me-2 size-4 animate-spin" />
@@ -925,6 +902,6 @@ export function AiCallingApiCard() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </Card>
+        </SectionCard>
     );
 }

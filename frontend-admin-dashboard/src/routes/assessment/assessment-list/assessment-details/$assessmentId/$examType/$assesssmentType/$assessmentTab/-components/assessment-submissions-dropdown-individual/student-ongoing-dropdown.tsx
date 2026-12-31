@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/select';
 import { timeLimit } from '@/constants/dummy-data';
 import { ProctoringReviewDialog } from './ProctoringReviewDialog';
+import { actionName } from '@/lib/action-names';
 
 // Internal menu-option keys — decoupled from the translated display labels below
 // so branching logic never depends on the current locale's text.
@@ -35,18 +36,18 @@ const CloseSubmissionComponent = ({
     const { t } = useTranslation('assessmentStudentOngoingDropdown');
     return (
         <DialogContent className="flex flex-col p-0">
-            <h1 className="rounded-md bg-primary-50 p-4 text-primary-500">
+            <h2 className="text-title border-b p-4 text-neutral-900">
                 {t('dialogs.closeSubmission.title')}
-            </h1>
+            </h2>
             <div className="flex flex-col gap-2 p-4">
                 <div className="flex items-center text-danger-600">
                     <p>{t('dialogs.attentionLabel')}</p>
                     <WarningCircle size={18} />
                 </div>
-                <h1>
+                <p>
                     {t('dialogs.closeSubmission.confirmMessagePrefix')}{' '}
                     <span className="text-primary-500">{student.full_name}</span>?
-                </h1>
+                </p>
                 <div className="flex justify-end">
                     <MyButton
                         type="button"
@@ -78,15 +79,15 @@ const IncreaseAssessmentTimeComponent = ({
 
     return (
         <DialogContent className="flex flex-col p-0">
-            <h1 className="rounded-md bg-primary-50 p-4 text-primary-500">
+            <h2 className="text-title border-b p-4 text-neutral-900">
                 {t('dialogs.increaseTime.title')}
-            </h1>
+            </h2>
             {distributionDuration === 'ASSESSMENT' && (
                 <div className="flex max-h-[60vh] flex-col gap-2 overflow-y-auto p-4"> {/* design-lint-ignore: viewport-relative scrollable dialog body, no vh token exists */}
-                    <h1>{t('dialogs.increaseTime.entireAssessment')}</h1>
+                    <p>{t('dialogs.increaseTime.entireAssessment')}</p>
                     <h3>{t('dialogs.increaseTime.increaseByLabel')}</h3>
                     <Select value={selectedSection} onValueChange={setSelectedSection}>
-                        <SelectTrigger className="w-44">
+                        <SelectTrigger aria-label={t('dialogs.increaseTime.selectSectionPlaceholder')} className="w-44">
                             <SelectValue
                                 placeholder={t('dialogs.increaseTime.selectSectionPlaceholder')}
                             />
@@ -114,10 +115,10 @@ const IncreaseAssessmentTimeComponent = ({
             )}
             {distributionDuration === 'SECTION' && (
                 <div className="flex max-h-[60vh] flex-col gap-2 overflow-y-auto p-4"> {/* design-lint-ignore: viewport-relative scrollable dialog body, no vh token exists */}
-                    <h1>{t('dialogs.increaseTime.section', { number: 1 })}</h1>
+                    <p>{t('dialogs.increaseTime.section', { number: 1 })}</p>
                     <h3>{t('dialogs.increaseTime.increaseByLabel')}</h3>
                     <Select value={selectedSection} onValueChange={setSelectedSection}>
-                        <SelectTrigger className="w-44">
+                        <SelectTrigger aria-label={t('dialogs.increaseTime.selectSectionPlaceholder')} className="w-44">
                             <SelectValue
                                 placeholder={t('dialogs.increaseTime.selectSectionPlaceholder')}
                             />
@@ -130,10 +131,10 @@ const IncreaseAssessmentTimeComponent = ({
                             ))}
                         </SelectContent>
                     </Select>
-                    <h1>{t('dialogs.increaseTime.section', { number: 2 })}</h1>
+                    <p>{t('dialogs.increaseTime.section', { number: 2 })}</p>
                     <h3>{t('dialogs.increaseTime.increaseByLabel')}</h3>
                     <Select value={selectedSection} onValueChange={setSelectedSection}>
-                        <SelectTrigger className="w-44">
+                        <SelectTrigger aria-label={t('dialogs.increaseTime.selectSectionPlaceholder')} className="w-44">
                             <SelectValue
                                 placeholder={t('dialogs.increaseTime.selectSectionPlaceholder')}
                             />
@@ -161,10 +162,10 @@ const IncreaseAssessmentTimeComponent = ({
             )}
             {distributionDuration === 'QUESTION' && (
                 <div className="flex max-h-[60vh] flex-col gap-2 overflow-y-auto p-4"> {/* design-lint-ignore: viewport-relative scrollable dialog body, no vh token exists */}
-                    <h1>{t('dialogs.increaseTime.question', { number: 1 })}</h1>
+                    <p>{t('dialogs.increaseTime.question', { number: 1 })}</p>
                     <h3>{t('dialogs.increaseTime.increaseByLabel')}</h3>
                     <Select value={selectedSection} onValueChange={setSelectedSection}>
-                        <SelectTrigger className="w-44">
+                        <SelectTrigger aria-label={t('dialogs.increaseTime.selectSectionPlaceholder')} className="w-44">
                             <SelectValue
                                 placeholder={t('dialogs.increaseTime.selectSectionPlaceholder')}
                             />
@@ -177,10 +178,10 @@ const IncreaseAssessmentTimeComponent = ({
                             ))}
                         </SelectContent>
                     </Select>
-                    <h1>{t('dialogs.increaseTime.question', { number: 2 })}</h1>
+                    <p>{t('dialogs.increaseTime.question', { number: 2 })}</p>
                     <h3>{t('dialogs.increaseTime.increaseByLabel')}</h3>
                     <Select value={selectedSection} onValueChange={setSelectedSection}>
-                        <SelectTrigger className="w-44">
+                        <SelectTrigger aria-label={t('dialogs.increaseTime.selectSectionPlaceholder')} className="w-44">
                             <SelectValue
                                 placeholder={t('dialogs.increaseTime.selectSectionPlaceholder')}
                             />
@@ -224,8 +225,8 @@ const StudentOngoingDropdown = ({ student }: { student: AssessmentRevaluateStude
     return (
         <>
             <DropdownMenu>
-                <DropdownMenuTrigger>
-                    <MyButton
+                <DropdownMenuTrigger title={actionName('more')}>
+                    <MyButton title={actionName('more')}
                         type="button"
                         scale="small"
                         buttonType="secondary"

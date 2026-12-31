@@ -83,6 +83,7 @@ import {
 } from '../../-services/folder-library-service';
 import { FolderNodeEditorDialog } from './FolderNodeEditorDialog';
 import { isValidAccentColor, takenFolderSlugs } from './folder-node-advanced';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 /**
  * Website Builder → Folders → one library: browse it the way a student will
@@ -154,7 +155,7 @@ const OutlineBranch = ({
                         <div
                             className={cn(
                                 'group flex items-center gap-1 rounded-md py-1 pe-2 text-sm',
-                                currentId === n.id ? 'bg-primary-50 text-primary-500' : 'text-neutral-700 hover:bg-neutral-100'
+                                currentId === n.id ? 'bg-primary-50 text-primary-700' : 'text-neutral-700 hover:bg-neutral-100'
                             )}
                             style={{ paddingInlineStart: `${depth * 14 + 4}px` }} // design-lint-ignore: nesting depth is data-driven
                         >
@@ -172,7 +173,7 @@ const OutlineBranch = ({
                                 onClick={() => onOpen(n.id)}
                             >
                                 {currentId === n.id ? (
-                                    <FolderOpen className="size-4 shrink-0" weight="fill" />
+                                    <FolderOpen className="size-4 shrink-0" />
                                 ) : (
                                     <Folder className="size-4 shrink-0" />
                                 )}
@@ -235,7 +236,7 @@ const ItemCard = ({
             style={style}
             className={cn(
                 'group relative flex flex-col overflow-hidden rounded-xl border bg-white transition-shadow',
-                isDragging ? 'z-10 border-primary-300 shadow-lg' : 'border-neutral-200 hover:border-neutral-300 hover:shadow-sm',
+                isDragging ? 'z-10 border-primary-300 shadow-lg' : 'border-neutral-200 hover:border-neutral-300',
                 hidden && 'opacity-60'
             )}
         >
@@ -252,9 +253,9 @@ const ItemCard = ({
                     {node.image_url ? (
                         <img src={node.image_url} alt="" className="size-full object-cover" loading="lazy" />
                     ) : isFolder ? (
-                        <Folder className="size-10 text-primary-300" weight="duotone" />
+                        <Folder className="size-10 text-neutral-400" />
                     ) : (
-                        <ShoppingCartSimple className="size-10 text-primary-300" weight="duotone" />
+                        <ShoppingCartSimple className="size-10 text-neutral-400" />
                     )}
                     <span className="absolute start-2 top-2 inline-flex items-center gap-1 rounded-md bg-white/90 px-1.5 py-0.5 text-caption font-medium text-neutral-700">
                         {isFolder ? <Folder className="size-3" /> : <ShoppingCartSimple className="size-3" />}
@@ -264,7 +265,7 @@ const ItemCard = ({
                 <div className="space-y-1 p-3">
                     <p className="line-clamp-2 text-sm font-semibold text-neutral-800">{nodeLabel(node)}</p>
                     {subtitle && (
-                        <p className="truncate text-caption uppercase tracking-wide text-neutral-500">{subtitle}</p>
+                        <p className="truncate text-caption text-neutral-600">{subtitle}</p>
                     )}
                     <p className="truncate text-caption text-neutral-500">
                         {isFolder ? countLabel(node) : node.product_page_name || 'Product page'}
@@ -295,7 +296,7 @@ const ItemCard = ({
                         {...attributes}
                         {...listeners}
                     >
-                        <DotsSixVertical className="size-4" weight="bold" />
+                        <DotsSixVertical className="size-4" />
                     </button>
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -304,28 +305,28 @@ const ItemCard = ({
                                 aria-label="Item actions"
                                 className="rounded-md bg-white/90 p-1 text-neutral-500 hover:text-neutral-800"
                             >
-                                <DotsThreeVertical className="size-4" weight="bold" />
+                                <DotsThreeVertical className="size-4" />
                             </button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                             {isFolder && (
                                 <DropdownMenuItem onClick={onOpen}>
-                                    <FolderOpen className="me-2 size-4" /> Open
+                                    <FolderOpen className="size-4" /> Open
                                 </DropdownMenuItem>
                             )}
                             <DropdownMenuItem onClick={onEdit}>
-                                <PencilSimple className="me-2 size-4" /> Edit
+                                <PencilSimple className="size-4" /> Edit
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={onMove}>
-                                <ArrowsOutCardinal className="me-2 size-4" /> Move to…
+                                <ArrowsOutCardinal className="size-4" /> Move to…
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={onToggleHidden}>
-                                {hidden ? <Eye className="me-2 size-4" /> : <EyeSlash className="me-2 size-4" />}
+                                {hidden ? <Eye className="size-4" /> : <EyeSlash className="size-4" />}
                                 {hidden ? 'Show to students' : 'Hide from students'}
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem className="text-danger-600 focus:text-danger-600" onClick={onDelete}>
-                                <Trash className="me-2 size-4" /> Delete
+                                <Trash className="size-4" /> Delete
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
@@ -481,7 +482,7 @@ export const FolderLibraryManager = ({ libraryId, initialFolderId = null, onBack
                     </button>
                     <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                            <h2 className="truncate text-base font-semibold text-neutral-800">{libraryName}</h2>
+                            <h2 className="truncate text-title text-neutral-900">{libraryName}</h2>
                             {canWrite && tree && (
                                 <button
                                     type="button"
@@ -508,7 +509,7 @@ export const FolderLibraryManager = ({ libraryId, initialFolderId = null, onBack
                         onClick={() => openFolder(null)}
                         className={cn(
                             'mb-1 flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium',
-                            currentId === null ? 'bg-primary-50 text-primary-500' : 'text-neutral-700 hover:bg-neutral-100'
+                            currentId === null ? 'bg-primary-50 text-primary-700' : 'text-neutral-700 hover:bg-neutral-100'
                         )}
                     >
                         <FolderOpen className="size-4" /> {libraryName}
@@ -602,16 +603,10 @@ export const FolderLibraryManager = ({ libraryId, initialFolderId = null, onBack
                             ))}
                         </div>
                     ) : items.length === 0 ? (
-                        <div className="rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-14 text-center">
-                            <Folder className="mx-auto size-10 text-neutral-300" weight="duotone" />
-                            <p className="mt-2 text-sm font-medium text-neutral-700">
-                                {current ? `${here} is empty` : 'This library is empty'}
-                            </p>
-                            <p className="mx-auto mt-1 max-w-md text-xs text-neutral-500">
-                                Add folders to group things (Class 10, Science…), and add a product page where students
-                                should see courses they can buy.
-                            </p>
-                        </div>
+                        <EmptyState
+                            title={current ? `${here} is empty` : 'This library is empty'}
+                            description="Add folders to group things (Class 10, Science…), and add a product page where students should see courses they can buy."
+                        />
                     ) : (
                         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
                             <SortableContext items={items.map((n) => n.id)} strategy={rectSortingStrategy}>
@@ -691,7 +686,7 @@ export const FolderLibraryManager = ({ libraryId, initialFolderId = null, onBack
                     <AlertDialogFooter>
                         <AlertDialogCancel>Cancel</AlertDialogCancel>
                         <AlertDialogAction
-                            className="bg-danger-600 hover:bg-danger-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                             onClick={() => {
                                 if (deleting) remove.mutate(deleting.id);
                                 setDeleting(null);
@@ -808,12 +803,12 @@ const RenameLibraryDialog = ({
         >
             <div className="space-y-3 p-1">
                 <div>
-                    <Label className="text-xs">Name</Label>
-                    <Input className="mt-1" value={name} maxLength={255} onChange={(e) => setName(e.target.value)} />
+                    <Label className="text-caption text-neutral-600">Name</Label>
+                    <Input aria-label="Name" className="mt-1" value={name} maxLength={255} onChange={(e) => setName(e.target.value)} />
                 </div>
                 <div>
-                    <Label className="text-xs">Description (only you see this)</Label>
-                    <Textarea
+                    <Label className="text-caption text-neutral-600">Description (only you see this)</Label>
+                    <Textarea aria-label="Description (only you see this)"
                         className="mt-1"
                         rows={2}
                         value={description}

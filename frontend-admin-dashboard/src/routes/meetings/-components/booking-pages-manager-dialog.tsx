@@ -3,17 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import {
-    ArrowSquareOut,
-    Browsers,
-    Clock,
-    Copy,
-    PencilSimple,
-    Plus,
-    Trash,
-    UsersThree,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { ArrowSquareOut, Copy, PencilSimple, Plus, Trash } from '@phosphor-icons/react';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
@@ -36,6 +26,7 @@ import { useBookingPages, useDeleteBookingPage } from '../-hooks/use-meetings';
 import { BookingPageDTO } from '../-types/meetings-types';
 import { publicBookingLink } from '../-utils/meetings-utils';
 import { BookingPageForm } from './BookingPageForm';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 interface BookingPagesManagerDialogProps {
     open: boolean;
@@ -156,22 +147,20 @@ export const BookingPagesManagerDialog = ({ open, onOpenChange }: BookingPagesMa
         );
     } else if (error) {
         body = (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-neutral-200 py-12 text-center">
-                <WarningCircle className="size-8 text-danger-600" />
-                <p className="text-body font-semibold text-neutral-700">
-                    {t('error.title')}
-                </p>
-                <p className="text-caption text-neutral-500">{t('error.description')}</p>
-                <MyButton
-                    type="button"
-                    buttonType="secondary"
-                    scale="small"
-                    className="mt-1 sm:min-w-0"
-                    onClick={() => refetch()}
-                >
-                    {t('error.retry')}
-                </MyButton>
-            </div>
+            <EmptyState
+                tone="danger"
+                title={t('error.title')}
+                description={t('error.description')}
+                action={<MyButton
+                        type="button"
+                        buttonType="secondary"
+                        scale="small"
+                        className="sm:min-w-0"
+                        onClick={() => refetch()}
+                    >
+                        {t('error.retry')}
+                    </MyButton>}
+            />
         );
     } else {
         const list = pages ?? [];
@@ -179,45 +168,42 @@ export const BookingPagesManagerDialog = ({ open, onOpenChange }: BookingPagesMa
             <div className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <p className="text-body font-semibold text-neutral-700">
+                        <p className="text-body font-semibold text-neutral-900">
                             {t('list.title')}
                         </p>
-                        <p className="text-caption text-neutral-500">{t('list.description')}</p>
+                        <p className="text-caption text-neutral-600">{t('list.description')}</p>
                     </div>
-                    <MyButton
-                        type="button"
-                        buttonType="primary"
-                        scale="small"
-                        className="sm:min-w-0"
-                        onClick={() => setView({ mode: 'create' })}
-                    >
-                        <Plus className="mr-1 size-3.5" />
-                        {t('list.newBookingPage')}
-                    </MyButton>
-                </div>
-
-                {list.length === 0 ? (
-                    <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-300 py-10 text-center">
-                        <Browsers className="size-8 text-neutral-300" />
-                        <p className="text-body font-semibold text-neutral-700">
-                            {t('list.emptyTitle')}
-                        </p>
-                        <p className="text-caption text-neutral-500">
-                            {t('list.emptyDescription')}
-                        </p>
+                    {list.length > 0 && (
                         <MyButton
                             type="button"
                             buttonType="primary"
                             scale="small"
-                            className="mt-1 sm:min-w-0"
                             onClick={() => setView({ mode: 'create' })}
                         >
-                            <Plus className="mr-1 size-3.5" />
+                            <Plus className="size-3.5" />
                             {t('list.newBookingPage')}
                         </MyButton>
-                    </div>
+                    )}
+                </div>
+
+                {list.length === 0 ? (
+                    <EmptyState
+                        compact
+                        title={t('list.emptyTitle')}
+                        description={t('list.emptyDescription')}
+                        action={<MyButton
+                                type="button"
+                                buttonType="secondary"
+                                scale="small"
+                                className="sm:min-w-0"
+                                onClick={() => setView({ mode: 'create' })}
+                            >
+                                <Plus className="size-3.5" />
+                                {t('list.newBookingPage')}
+                            </MyButton>}
+                    />
                 ) : (
-                    <div className="flex flex-col gap-2">
+                    <div className="divide-y divide-neutral-100 rounded-xl border border-neutral-200">
                         {list.map((page) => {
                             const link = publicBookingLink(page.slug);
                             const audienceLabel = page.audience_id
@@ -226,34 +212,28 @@ export const BookingPagesManagerDialog = ({ open, onOpenChange }: BookingPagesMa
                             return (
                                 <div
                                     key={page.id}
-                                    className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-3 sm:flex-row sm:items-center sm:justify-between"
+                                    className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
                                 >
                                     <div className="min-w-0">
-                                        <p className="truncate text-body font-semibold text-neutral-700">
+                                        <p className="truncate text-body font-semibold text-neutral-900">
                                             {page.title}
                                         </p>
-                                        <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-neutral-500">
-                                            {page.duration_minutes != null && (
-                                                <span className="flex items-center gap-1">
-                                                    <Clock className="size-3.5" />
-                                                    {t('list.durationMin', {
+                                        <p className="mt-0.5 break-words text-caption text-neutral-600">
+                                            {[
+                                                page.duration_minutes != null &&
+                                                    t('list.durationMin', {
                                                         count: page.duration_minutes,
-                                                    })}
-                                                </span>
-                                            )}
-                                            {audienceLabel && (
-                                                <span className="flex items-center gap-1">
-                                                    <UsersThree className="size-3.5" />
-                                                    {t('list.audienceLabel', {
+                                                    }),
+                                                audienceLabel &&
+                                                    t('list.audienceLabel', {
                                                         term: audienceTerm,
                                                         label: audienceLabel,
-                                                    })}
-                                                </span>
-                                            )}
-                                            {link && (
-                                                <span className="max-w-64 truncate">{link}</span>
-                                            )}
-                                        </div>
+                                                    }),
+                                                link,
+                                            ]
+                                                .filter(Boolean)
+                                                .join(' · ')}
+                                        </p>
                                     </div>
                                     <div className="flex shrink-0 items-center gap-1">
                                         {link && (
@@ -292,18 +272,16 @@ export const BookingPagesManagerDialog = ({ open, onOpenChange }: BookingPagesMa
                                         >
                                             <PencilSimple className="size-3.5" />
                                         </MyButton>
-                                        <div className="ml-1 flex items-center border-l border-neutral-200 pl-2">
-                                            <MyButton
-                                                type="button"
-                                                buttonType="secondary"
-                                                scale="small"
-                                                layoutVariant="icon"
-                                                title={t('actions.delete')}
-                                                onClick={() => setDeleteTarget(page)}
-                                            >
-                                                <Trash className="size-3.5 text-danger-600" />
-                                            </MyButton>
-                                        </div>
+                                        <MyButton
+                                            type="button"
+                                            buttonType="secondary"
+                                            scale="small"
+                                            layoutVariant="icon"
+                                            title={t('actions.delete')}
+                                            onClick={() => setDeleteTarget(page)}
+                                        >
+                                            <Trash className="size-3.5 text-danger-600" />
+                                        </MyButton>
                                     </div>
                                 </div>
                             );
@@ -346,7 +324,7 @@ export const BookingPagesManagerDialog = ({ open, onOpenChange }: BookingPagesMa
                                 handleDelete();
                             }}
                             disabled={deletePage.isPending}
-                            className="bg-danger-600 hover:bg-danger-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                         >
                             {deletePage.isPending ? t('deleteDialog.deleting') : t('deleteDialog.delete')}
                         </AlertDialogAction>

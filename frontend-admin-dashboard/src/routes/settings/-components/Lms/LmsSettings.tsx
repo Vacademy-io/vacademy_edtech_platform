@@ -17,7 +17,6 @@ import {
 import {
     PlugsConnected,
     Plugs,
-    Sparkle,
     FloppyDisk,
     CircleNotch,
     CheckCircle,
@@ -43,6 +42,8 @@ import {
     type LmsConnection,
     type LmsConnectionTestResult,
 } from '@/services/package-settings';
+import { PageHeader } from '@/components/design-system/page-header';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 const isHttpUrl = (v: string) => /^https?:\/\//i.test(v.trim());
 const newId = () =>
@@ -262,13 +263,7 @@ const LmsSettings = () => {
 
     return (
         <div className="space-y-6">
-            <div className="space-y-1">
-                <h1 className="flex items-center gap-2 text-lg font-bold">
-                    <PlugsConnected className="size-6 text-primary-500" weight="fill" />
-                    {t('header.title')}
-                </h1>
-                <p className="text-sm text-neutral-500">{t('header.subtitle')}</p>
-            </div>
+            <PageHeader title={t('header.title')} description={t('header.subtitle')} />
 
             {loading ? (
                 <div className="flex flex-col items-center justify-center py-12">
@@ -278,9 +273,9 @@ const LmsSettings = () => {
             ) : (
                 <div className="space-y-5">
                     {configSource === 'COURSE' && (
-                        <div className="flex items-start gap-3 rounded-lg border border-info-200 bg-info-50 p-4">
-                            <Info className="mt-0.5 size-5 shrink-0 text-info-600" weight="fill" />
-                            <p className="text-sm text-info-700">
+                        <div className="flex items-start gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
+                            <Info className="mt-0.5 size-5 shrink-0 text-neutral-500" />
+                            <p className="text-sm text-neutral-700">
                                 <Trans i18nKey="settingsLms:banner.courseSourceInfo">
                                     We found an LMS connection already configured on one of your courses and listed it below. Review it and click <span className="font-semibold">Save</span> to keep it as an institute connection.
                                 </Trans>
@@ -291,15 +286,11 @@ const LmsSettings = () => {
                     {/* ── Existing connections ── */}
                     {connections.length === 0 && !draft ? (
                         <Card>
-                            <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
-                                <Sparkle className="size-8 text-neutral-300" weight="fill" />
-                                <p className="text-sm font-medium text-neutral-600">
-                                    {t('emptyState.title')}
-                                </p>
-                                <p className="max-w-md text-xs text-neutral-400">
-                                    {t('emptyState.description')}
-                                </p>
-                            </CardContent>
+                            <EmptyState
+                                compact
+                                title={t('emptyState.title')}
+                                description={t('emptyState.description')}
+                            />
                         </Card>
                     ) : (
                         <div className="space-y-3">
@@ -313,8 +304,7 @@ const LmsSettings = () => {
                                     >
                                         <div className="flex min-w-0 items-center gap-3">
                                             <Icon
-                                                className="size-6 shrink-0 text-primary-500"
-                                                weight="fill"
+                                                className="size-5 shrink-0 text-neutral-500"
                                             />
                                             <div className="min-w-0">
                                                 <div className="flex items-center gap-2">
@@ -322,7 +312,7 @@ const LmsSettings = () => {
                                                         {c.name}
                                                     </span>
                                                     {isDefault && (
-                                                        <span className="flex items-center gap-1 rounded-full bg-primary-100 px-2 py-0.5 text-caption font-medium text-primary-700">
+                                                        <span className="flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                             <Star
                                                                 className="size-3"
                                                                 weight="fill"
@@ -415,9 +405,9 @@ const LmsSettings = () => {
                                 </div>
 
                                 <div className="space-y-1.5">
-                                    <Label htmlFor="conn-name" className="text-sm">
-                                        {t('editor.connectionName.label')}{' '}
-                                        <span className="text-danger-500">*</span>
+                                    <Label htmlFor="conn-name">
+                                        {t('editor.connectionName.label')}
+                                        <span className="ms-0.5 text-danger-600">*</span>
                                     </Label>
                                     <Input
                                         id="conn-name"
@@ -428,7 +418,7 @@ const LmsSettings = () => {
                                             showErrors && !draft.name.trim() && 'border-danger-400'
                                         )}
                                     />
-                                    <p className="text-caption text-neutral-400">
+                                    <p className="text-caption text-neutral-500">
                                         {t('editor.connectionName.hint')}
                                     </p>
                                 </div>
@@ -442,13 +432,13 @@ const LmsSettings = () => {
                                             <div key={f.key} className="space-y-1.5">
                                                 <Label
                                                     htmlFor={`f-${f.key}`}
-                                                    className="flex items-center gap-1 text-sm"
+                                                    className="flex items-center gap-1"
                                                 >
                                                     {f.label}
                                                     {f.required ? (
-                                                        <span className="text-danger-500">*</span>
+                                                        <span className="ms-0.5 text-danger-600">*</span>
                                                     ) : (
-                                                        <span className="text-caption text-neutral-400">
+                                                        <span className="text-caption text-neutral-500">
                                                             {t('editor.optional')}
                                                         </span>
                                                     )}
@@ -495,7 +485,7 @@ const LmsSettings = () => {
                                                     )}
                                                 </div>
                                                 {f.help && !err && (
-                                                    <p className="text-caption text-neutral-400">
+                                                    <p className="text-caption text-neutral-500">
                                                         {f.help}
                                                     </p>
                                                 )}
@@ -554,7 +544,7 @@ const LmsSettings = () => {
                                     >
                                         <Plus className="size-4" /> {t('editor.customFields.addField')}
                                     </Button>
-                                    <p className="text-caption text-neutral-400">
+                                    <p className="text-caption text-neutral-500">
                                         {t('editor.customFields.hint')}
                                     </p>
                                 </div>

@@ -106,7 +106,7 @@ function EvalezyProfile() {
                                 {user.roles.map((role) => (
                                     <span
                                         key={role.id}
-                                        className="rounded-md border border-primary-200 bg-primary-50 px-2 py-0.5 text-caption font-semibold uppercase text-primary-500"
+                                        className="rounded-md bg-neutral-100 px-2 py-0.5 text-caption font-semibold uppercase text-neutral-700"
                                     >
                                         {role.role_name}
                                     </span>

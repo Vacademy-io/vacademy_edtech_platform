@@ -20,7 +20,7 @@
     },
     "loadingVideoScreen": {
         "title": "वीडियो लोड हो रहा है",
-        "description": "सर्वर से वीडियो विवरण प्राप्त किए जा रहे हैं..."
+        "description": "वीडियो लोड हो रहा है…"
     },
     "history": {
         "sheetTitle": "इतिहास",

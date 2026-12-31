@@ -1,18 +1,10 @@
-import {
-    CalendarBlank,
-    CheckCircle,
-    Clock,
-    Coins,
-    HourglassMedium,
-    Receipt,
-    Wallet,
-    XCircle,
-} from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Meter } from '@/components/design-system/meter';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
 import { formatMoney } from '@/utils/payment-currency';
 import type { PaymentSummary } from '../-utils/paymentSummary';
 import { summarizeBucketAmount } from '../-utils/paymentSummary';
+import { formatDate } from '@/lib/formatters';
 
 /**
  * Every status the cards and the segmented switch can be set to. Three of them describe payment
@@ -95,10 +87,8 @@ const formatDueDate = (iso?: string | null): string | null => {
     if (!iso) return null;
     const [y, m, d] = iso.split('-').map(Number);
     if (!y || !m || !d) return null;
-    return new Date(y, m - 1, d).toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        ...(y !== new Date().getFullYear() ? { year: 'numeric' } : {}),
+    return formatDate(new Date(y, m - 1, d), {
+        year: y !== new Date().getFullYear() ? 'numeric' : undefined,
     });
 };
 
@@ -145,9 +135,6 @@ interface CardDef {
     label: string;
     /** One line spelling out what the number actually is, so two "pending"s can't be confused. */
     caption: string;
-    icon: typeof Receipt;
-    iconClass: string;
-    accentClass: string;
     /** Balance cards need the server; record cards are computed from the rows on screen. */
     source: 'billing' | 'records';
     /** Which record bucket backs the card when `source` is 'records'. */
@@ -167,18 +154,12 @@ const CARDS: CardDef[] = [
         key: 'billed',
         label: 'Total',
         caption: 'Collected + still to collect',
-        icon: Coins,
-        iconClass: 'bg-primary-50 text-primary-500',
-        accentClass: 'bg-success-500',
         source: 'billing',
     },
     {
         key: 'paid',
         label: 'Collected',
         caption: 'Money received',
-        icon: CheckCircle,
-        iconClass: 'bg-success-50 text-success-600',
-        accentClass: 'bg-success-500',
         source: 'billing',
         bucket: 'paid',
     },
@@ -186,36 +167,24 @@ const CARDS: CardDef[] = [
         key: 'outstanding',
         label: 'Outstanding',
         caption: 'Still to collect — every unpaid instalment & invoice',
-        icon: Wallet,
-        iconClass: 'bg-neutral-100 text-neutral-700',
-        accentClass: 'bg-neutral-500',
         source: 'billing',
     },
     {
         key: 'due',
         label: 'Due',
         caption: 'Overdue on instalments, renewals & invoices',
-        icon: HourglassMedium,
-        iconClass: 'bg-warning-50 text-warning-600',
-        accentClass: 'bg-warning-500',
         source: 'billing',
     },
     {
         key: 'upcoming',
         label: 'Upcoming',
         caption: 'Falls due soon — expected, not yet owed',
-        icon: CalendarBlank,
-        iconClass: 'bg-primary-50 text-primary-500',
-        accentClass: 'bg-primary-500',
         source: 'billing',
     },
     {
         key: 'pending',
         label: 'Payment pending',
         caption: 'Checkouts awaiting the gateway',
-        icon: Clock,
-        iconClass: 'bg-info-50 text-info-600',
-        accentClass: 'bg-info-500',
         source: 'records',
         bucket: 'pending',
     },
@@ -223,9 +192,6 @@ const CARDS: CardDef[] = [
         key: 'failed',
         label: 'Failed',
         caption: 'Online transactions declined',
-        icon: XCircle,
-        iconClass: 'bg-danger-50 text-danger-600',
-        accentClass: 'bg-danger-500',
         source: 'records',
         bucket: 'failed',
     },
@@ -269,9 +235,9 @@ export function PaymentKpiCards({
         formatMoney(amount, billing?.currency ?? '', { maximumFractionDigits: 0 });
 
     return (
-        <div
+        <StatStrip
             className={cn(
-                'grid grid-cols-1 gap-3 sm:grid-cols-2',
+                'grid-cols-1 sm:grid-cols-2',
                 (cards.some((card) => card.key === 'billed') && LG_COLS_WITH_TOTAL[cards.length]) ||
                     'lg:grid-cols-3',
                 XL_COLS[Math.max(cards.length, 3)],
@@ -287,7 +253,7 @@ export function PaymentKpiCards({
                 let meta = '';
                 let hint: string | undefined;
                 let caption = card.caption;
-                // The Total card's collected share, drawn as a bar in place of the accent.
+                // The Total card's collected share, drawn as a bar.
                 let progress: number | undefined;
 
                 switch (card.key) {
@@ -379,8 +345,6 @@ export function PaymentKpiCards({
                         break;
                 }
 
-                const isActive = activeKey === card.key;
-                const Icon = card.icon;
                 // The 30-day Upcoming is informational — there is no list behind it. With
                 // instalments it opens the learners and their next instalment.
                 // Total has no list of its own.
@@ -389,89 +353,42 @@ export function PaymentKpiCards({
                     card.key !== 'billed' &&
                     (card.key !== 'upcoming' || allFuture);
 
-                const content = (
-                    <>
-                        <div className="flex items-center gap-2">
-                            <span
-                                className={cn(
-                                    'flex size-7 shrink-0 items-center justify-center rounded-lg',
-                                    card.iconClass
-                                )}
-                            >
-                                <Icon size={15} weight="duotone" />
-                            </span>
-                            <span className="text-2xs font-semibold uppercase tracking-wide text-neutral-500">
-                                {card.label}
-                            </span>
-                        </div>
-
-                        {isLoading ? (
-                            <Skeleton className="mt-3 h-7 w-28" />
-                        ) : (
-                            <div
-                                className="mt-3 text-h3 font-bold tabular-nums text-neutral-800"
-                                title={amountTooltip}
-                            >
-                                {amountDisplay}
-                            </div>
-                        )}
-
-                        <div className="mt-0.5 text-caption text-neutral-500">
-                            {isLoading ? ' ' : meta}
-                        </div>
-
-                        <div className="mt-0.5 text-2xs text-neutral-400">{caption}</div>
-
-                        {!isLoading && hint && (
-                            <div className="mt-1 text-2xs font-medium text-warning-600">{hint}</div>
-                        )}
-
-                        <div className={cn('mt-auto pt-3', progress !== undefined && 'w-full')}>
-                            {progress !== undefined ? (
-                                <div className="h-1 w-full overflow-hidden rounded-full bg-neutral-100">
-                                    {/* Width is the collected share — data, so inline style. */}
-                                    <div
-                                        className={cn('h-full rounded-full', card.accentClass)}
-                                        style={{ width: `${Math.min(100, progress * 100)}%` }}
-                                    />
-                                </div>
-                            ) : (
-                                <div className={cn('h-1 w-10 rounded-full', card.accentClass)} />
-                            )}
-                        </div>
-                    </>
-                );
-
-                const cardClass = cn(
-                    'flex flex-col rounded-xl border bg-white p-4 text-left transition-all',
-                    isActive && interactive
-                        ? 'border-primary-300 shadow-sm ring-1 ring-primary-100'
-                        : 'border-neutral-200',
-                    interactive && 'cursor-pointer hover:border-neutral-300 hover:shadow-sm'
-                );
-
-                if (!interactive) {
-                    return (
-                        <div key={card.key} className={cardClass}>
-                            {content}
-                        </div>
-                    );
-                }
-
                 return (
-                    <button
+                    <Stat
                         key={card.key}
-                        type="button"
-                        onClick={() => {
-                            if (card.key !== 'billed') onSelect?.(card.key);
-                        }}
-                        aria-pressed={isActive}
-                        className={cardClass}
+                        label={card.label}
+                        info={caption}
+                        value={<span title={amountTooltip}>{amountDisplay}</span>}
+                        hint={meta}
+                        tone={
+                            card.key === 'due' && billing && billing.due > 0 ? 'danger' : undefined
+                        }
+                        loading={isLoading}
+                        active={interactive && activeKey === card.key}
+                        onClick={
+                            interactive
+                                ? () => {
+                                      if (card.key !== 'billed') onSelect?.(card.key);
+                                  }
+                                : undefined
+                        }
                     >
-                        {content}
-                    </button>
+                        {!isLoading && progress !== undefined && (
+                            <Meter
+                                value={progress * 100}
+                                tone="success"
+                                label={`${Math.round(progress * 100)}% collected`}
+                                className="mt-2"
+                            />
+                        )}
+                        {!isLoading && hint && (
+                            <span className="mt-1 text-pretty text-caption text-warning-700">
+                                {hint}
+                            </span>
+                        )}
+                    </Stat>
                 );
             })}
-        </div>
+        </StatStrip>
     );
 }

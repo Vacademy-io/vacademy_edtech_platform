@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Sparkles, X } from 'lucide-react';
+import { X } from 'lucide-react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { toast } from 'sonner';
 
 import { SentenceClip } from '@/components/ai-video-player/types';
@@ -105,7 +106,7 @@ export function AddShotPopover({ gap, anchorViewportX, anchorViewportTop, onClos
             ref={containerRef}
             role="dialog"
             aria-label="Insert new shot in gap"
-            className="fixed z-[1000] flex flex-col gap-2 rounded-lg border border-amber-200 bg-white p-3 shadow-xl"
+            className="fixed z-[1000] flex flex-col gap-2 rounded-lg border border-neutral-200 bg-white p-3 shadow-lg"
             style={{
                 left,
                 bottom: window.innerHeight - anchorViewportTop + POPOVER_GAP_ABOVE_ANCHOR,
@@ -115,7 +116,7 @@ export function AddShotPopover({ gap, anchorViewportX, anchorViewportTop, onClos
         >
             <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-gray-700">
-                    <Sparkles className="size-3.5 text-amber-500" />
+                    <AiMark className="size-3.5 text-neutral-500" />
                     <span>Add shot in gap</span>
                     <span className="text-[10px] font-normal text-gray-400">
                         {gap.start.toFixed(2)}s → {gap.end.toFixed(2)}s · {duration.toFixed(2)}s
@@ -133,7 +134,7 @@ export function AddShotPopover({ gap, anchorViewportX, anchorViewportTop, onClos
             </div>
 
             <div className="rounded border border-gray-200 bg-gray-50 px-2 py-1.5">
-                <div className="mb-0.5 text-[10px] font-medium uppercase tracking-wide text-gray-400">
+                <div className="mb-0.5 text-[10px] font-medium text-gray-400">
                     Narration in this range
                 </div>
                 <div className="max-h-20 overflow-y-auto text-[12px] leading-snug text-gray-700">

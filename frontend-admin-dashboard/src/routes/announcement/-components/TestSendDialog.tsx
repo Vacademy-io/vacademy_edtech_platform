@@ -125,7 +125,7 @@ export function TestSendDialog({
                         disable={!canSend}
                         onClick={() => void handleSend()}
                     >
-                        <PaperPlaneTilt className="me-1 size-4" />
+                        <PaperPlaneTilt className="size-4" />
                         {sending ? t('testSend.sending') : t('testSend.send')}
                     </MyButton>
                 </>

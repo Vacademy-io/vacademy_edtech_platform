@@ -2,22 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import {
-    Check,
-    CaretUpDown,
-    FileText,
-    Hash,
-    Plus,
-    Trash,
-    Receipt,
-    Percent,
-} from '@phosphor-icons/react';
+import { Check, CaretUpDown, Plus, Trash } from '@phosphor-icons/react';
 import {
     SettingsPageShell,
     SettingsSectionsLayout,
     type SettingsSectionGroup,
 } from '@/components/settings/shell';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -65,6 +55,7 @@ import { InvoiceLogoSection } from './InvoiceLogoSection';
 import { RichTextEditor } from '@/components/editor/RichTextEditor';
 import { Textarea } from '@/components/ui/textarea';
 import { richEditorWouldDropMarkup } from './terms-html';
+import { SectionCard } from '@/components/design-system/section-card';
 
 function getInjectablePlaceholders(
     t: TFunction
@@ -103,7 +94,7 @@ function CountryCombobox({
             <PopoverTrigger asChild>
                 <button
                     type="button"
-                    className="flex h-9 w-full max-w-sm items-center justify-between rounded-md border border-slate-200 bg-white px-3 text-left text-sm text-slate-700 hover:bg-slate-50"
+                    className="flex h-9 w-full max-w-sm items-center justify-between rounded-md border border-neutral-200 bg-white px-3 text-start text-sm text-neutral-700 hover:bg-neutral-50"
                 >
                     {selected ? (
                         <span className="flex items-center gap-2">
@@ -111,14 +102,14 @@ function CountryCombobox({
                                 {countryCodeToFlag(selected.code)}
                             </span>
                             <span>{selected.name}</span>
-                            <span className="text-xs uppercase text-slate-400">{selected.code}</span>
+                            <span className="text-xs uppercase text-neutral-500">{selected.code}</span>
                         </span>
                     ) : (
-                        <span className="text-slate-500">
+                        <span className="text-neutral-500">
                             {t('countryCombobox.selectPlaceholder')}
                         </span>
                     )}
-                    <CaretUpDown className="size-4 text-slate-400" />
+                    <CaretUpDown className="size-4 text-neutral-400" />
                 </button>
             </PopoverTrigger>
             <PopoverContent className="w-[320px] p-0" align="start">
@@ -150,7 +141,7 @@ function CountryCombobox({
                                         <Check
                                             className={cn(
                                                 'size-4',
-                                                checked ? 'opacity-100 text-blue-600' : 'opacity-0'
+                                                checked ? 'opacity-100 text-primary-600' : 'opacity-0'
                                             )}
                                         />
                                         <span className="text-base leading-none">
@@ -159,7 +150,7 @@ function CountryCombobox({
                                         <span className="flex-1 truncate text-sm">
                                             {country.name}
                                         </span>
-                                        <span className="text-xs uppercase text-slate-400">
+                                        <span className="text-xs uppercase text-neutral-500">
                                             {country.code}
                                         </span>
                                     </CommandItem>
@@ -203,18 +194,18 @@ function AdminCopyMultiSelect({
                 <PopoverTrigger asChild>
                     <button
                         type="button"
-                        className="flex h-9 w-full max-w-sm items-center justify-between rounded-md border border-slate-200 bg-white px-3 text-left text-sm text-slate-700 hover:bg-slate-50"
+                        className="flex h-9 w-full max-w-sm items-center justify-between rounded-md border border-neutral-200 bg-white px-3 text-start text-sm text-neutral-700 hover:bg-neutral-50"
                     >
                         {selectedIds.length > 0 ? (
                             <span>
                                 {t('adminSelect.selectedCount', { count: selectedIds.length })}
                             </span>
                         ) : (
-                            <span className="text-slate-500">
+                            <span className="text-neutral-500">
                                 {t('adminSelect.selectPlaceholder')}
                             </span>
                         )}
-                        <CaretUpDown className="size-4 text-slate-400" />
+                        <CaretUpDown className="size-4 text-neutral-400" />
                     </button>
                 </PopoverTrigger>
                 <PopoverContent className="w-[360px] p-0" align="start">
@@ -243,14 +234,14 @@ function AdminCopyMultiSelect({
                                                 className={cn(
                                                     'size-4',
                                                     checked
-                                                        ? 'opacity-100 text-blue-600'
+                                                        ? 'opacity-100 text-primary-600'
                                                         : 'opacity-0'
                                                 )}
                                             />
                                             <span className="flex-1 truncate text-sm">
                                                 {admin.fullName || admin.email}
                                             </span>
-                                            <span className="max-w-[150px] truncate text-xs text-slate-400">
+                                            <span className="max-w-[150px] truncate text-xs text-neutral-500">
                                                 {admin.email}
                                             </span>
                                         </CommandItem>
@@ -266,12 +257,12 @@ function AdminCopyMultiSelect({
                     {selectedAdmins.map((admin) => (
                         <span
                             key={admin.id}
-                            className="inline-flex items-center gap-1 rounded-full border bg-slate-50 px-2 py-0.5 text-xs text-slate-600"
+                            className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                         >
                             {admin.fullName || admin.email}
                             <button
                                 type="button"
-                                className="text-slate-400 hover:text-slate-600"
+                                className="text-neutral-500 hover:text-neutral-600"
                                 onClick={() => toggle(admin.id)}
                                 title={t('adminSelect.remove')}
                             >
@@ -303,7 +294,7 @@ function TaxComponentEditor({
     return (
         <div className="space-y-2">
             {components.length === 0 ? (
-                <p className="rounded-md border border-dashed bg-slate-50/50 px-3 py-2 text-xs italic text-slate-400">
+                <p className="py-2 text-xs italic text-neutral-500">
                     {emptyHint ?? t('taxComponentEditor.emptyDefault')}
                 </p>
             ) : (
@@ -342,7 +333,7 @@ function TaxComponentEditor({
                 ))
             )}
             <Button variant="outline" size="sm" className="mt-1" onClick={add}>
-                <Plus className="mr-2 size-4" />
+                <Plus className="size-4" />
                 {t('taxComponentEditor.addButton')}
             </Button>
         </div>
@@ -353,10 +344,10 @@ function getInvoiceSettingsSections(t: TFunction): SettingsSectionGroup[] {
     return [
         {
             sections: [
-                { id: 'grp-general', label: t('sections.general'), icon: Receipt },
-                { id: 'grp-numbering', label: t('sections.numbering'), icon: Hash },
-                { id: 'grp-tax', label: t('sections.tax'), icon: Percent },
-                { id: 'grp-templates', label: t('sections.templates'), icon: FileText },
+                { id: 'grp-general', label: t('sections.general') },
+                { id: 'grp-numbering', label: t('sections.numbering') },
+                { id: 'grp-tax', label: t('sections.tax') },
+                { id: 'grp-templates', label: t('sections.templates') },
             ],
         },
     ];
@@ -531,7 +522,7 @@ export default function InvoiceSettings() {
 
     if (isLoading) {
         return (
-            <div className="p-6 text-sm text-muted-foreground">{t('page.loading')}</div>
+            <div className="text-sm text-muted-foreground">{t('page.loading')}</div>
         );
     }
 
@@ -557,12 +548,11 @@ export default function InvoiceSettings() {
             <SettingsSectionsLayout groups={invoiceSettingsSections}>
             <section id="grp-general" className="space-y-6">
             {/* General invoice options */}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-base">{t('general.title')}</CardTitle>
-                    <CardDescription>{t('general.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-5">
+            <SectionCard
+                title={t('general.title')}
+                description={t('general.description')}
+                bodyClassName="space-y-5"
+            >
                     <div className="grid gap-5 sm:grid-cols-2">
                         {/* Currency */}
                         <div className="space-y-1.5">
@@ -621,7 +611,7 @@ export default function InvoiceSettings() {
                     </div>
 
                     {/* Toggles */}
-                    <div className="flex items-center justify-between rounded-lg border p-3">
+                    <div className="flex items-center justify-between border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                         <div className="space-y-0.5">
                             <Label htmlFor="invoice-tax-included" className="cursor-pointer">
                                 {t('general.taxIncluded.label')}
@@ -637,7 +627,7 @@ export default function InvoiceSettings() {
                         />
                     </div>
 
-                    <div className="flex items-center justify-between rounded-lg border p-3">
+                    <div className="flex items-center justify-between border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                         <div className="space-y-0.5">
                             <Label htmlFor="invoice-add-tax-at-checkout" className="cursor-pointer">
                                 {t('general.addTaxAtCheckout.label')}
@@ -653,7 +643,7 @@ export default function InvoiceSettings() {
                         />
                     </div>
 
-                    <div className="flex items-center justify-between rounded-lg border p-3">
+                    <div className="flex items-center justify-between border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                         <div className="space-y-0.5">
                             <Label htmlFor="invoice-send-email" className="cursor-pointer">
                                 {t('general.sendEmail.label')}
@@ -698,7 +688,7 @@ export default function InvoiceSettings() {
                         </Select>
                     </div>
 
-                    <div className="space-y-3 rounded-lg border p-3">
+                    <div className="space-y-3 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                         <div className="flex items-center justify-between">
                             <div className="space-y-0.5">
                                 <Label htmlFor="invoice-admin-copy" className="cursor-pointer">
@@ -725,7 +715,7 @@ export default function InvoiceSettings() {
                         )}
                     </div>
 
-                    <div className="space-y-3 rounded-lg border p-3">
+                    <div className="space-y-3 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                         <div className="flex items-center justify-between">
                             <div className="space-y-0.5">
                                 <Label htmlFor="invoice-proforma" className="cursor-pointer">
@@ -754,7 +744,7 @@ export default function InvoiceSettings() {
                         )}
                     </div>
 
-                    <div className="flex items-center justify-between rounded-lg border p-3">
+                    <div className="flex items-center justify-between border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                         <div className="space-y-0.5">
                             <Label htmlFor="invoice-manual-enroll" className="cursor-pointer">
                                 {t('general.manualEnroll.label')}
@@ -782,16 +772,13 @@ export default function InvoiceSettings() {
                         showTransactionId={settings.itemDescriptionShowTransactionId !== false}
                         onChange={update}
                     />
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             {/* Notes & terms printed on every invoice (INVOICE_SETTING.termsAndConditions.default) */}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-base">{t('terms.title')}</CardTitle>
-                    <CardDescription>{t('terms.description')}</CardDescription>
-                </CardHeader>
-                <CardContent>
+            <SectionCard
+                title={t('terms.title')}
+                description={t('terms.description')}
+            >
                     {termsAsHtml ? (
                         <div className="space-y-2">
                             <p className="text-xs text-muted-foreground">{t('terms.htmlModeHint')}</p>
@@ -821,8 +808,7 @@ export default function InvoiceSettings() {
                             minHeight={140}
                         />
                     )}
-                </CardContent>
-            </Card>
+                </SectionCard>
             </section>
 
             <section id="grp-numbering" className="space-y-6">
@@ -841,12 +827,11 @@ export default function InvoiceSettings() {
 
             <section id="grp-tax" className="space-y-6">
             {/* Country & tax components */}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-base">{t('tax.title')}</CardTitle>
-                    <CardDescription>{t('tax.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-5">
+            <SectionCard
+                title={t('tax.title')}
+                description={t('tax.description')}
+                bodyClassName="space-y-5"
+            >
                     <div className="grid gap-5 sm:grid-cols-2">
                         <div className="space-y-1.5">
                             <Label>{t('tax.country.label')}</Label>
@@ -909,7 +894,7 @@ export default function InvoiceSettings() {
                         </div>
 
                         {settings.country.taxComponents.length === 0 ? (
-                            <p className="rounded-md border border-dashed bg-slate-50/50 px-3 py-2 text-xs italic text-slate-400">
+                            <p className="py-2 text-xs italic text-neutral-500">
                                 {t('tax.components.empty')}
                             </p>
                         ) : (
@@ -962,7 +947,7 @@ export default function InvoiceSettings() {
                             className="mt-1"
                             onClick={addTaxComponent}
                         >
-                            <Plus className="mr-2 size-4" />
+                            <Plus className="size-4" />
                             {t('tax.components.addButton')}
                         </Button>
                     </div>
@@ -974,7 +959,7 @@ export default function InvoiceSettings() {
                             {t('tax.byPackageType.description')}
                         </p>
                         <Select value={selectedPkgType} onValueChange={setSelectedPkgType}>
-                            <SelectTrigger className="max-w-xs">
+                            <SelectTrigger aria-label={t('tax.byPackageType.label')} className="max-w-xs">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -1003,23 +988,22 @@ export default function InvoiceSettings() {
                     </div>
 
                     {/* Injectable placeholders reference */}
-                    <div className="rounded-lg border bg-slate-50/60 p-3">
-                        <p className="mb-2 text-xs font-semibold text-slate-600">
+                    <div className="rounded-lg border bg-neutral-50/60 p-3">
+                        <p className="mb-2 text-xs font-semibold text-neutral-600">
                             {t('injectablePlaceholders.sectionTitle')}
                         </p>
                         <div className="grid gap-1.5 sm:grid-cols-2">
                             {injectablePlaceholders.map((p) => (
                                 <div key={p.tag} className="flex items-center gap-2 text-xs">
-                                    <code className="rounded bg-slate-200 px-1.5 py-0.5 font-mono text-slate-700">
+                                    <code className="rounded bg-neutral-200 px-1.5 py-0.5 font-mono text-neutral-700">
                                         {p.tag}
                                     </code>
-                                    <span className="text-slate-500">{p.description}</span>
+                                    <span className="text-neutral-500">{p.description}</span>
                                 </div>
                             ))}
                         </div>
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
             </section>
 
             <section id="grp-templates" className="space-y-6">

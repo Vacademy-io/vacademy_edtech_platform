@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { Check, PaperPlaneTilt, Tray, X } from '@phosphor-icons/react';
+import { Check, PaperPlaneTilt, X } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyPagination } from '@/components/design-system/pagination';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -154,14 +154,7 @@ export function CandidatesTab({
                 : primary
                   ? EMPTY[primary]
                   : undefined;
-        return (
-            <EmptyState
-                icon={<Tray className="size-8 text-neutral-400" />}
-                title={empty?.title ?? 'Nothing here'}
-            >
-                {empty?.body}
-            </EmptyState>
-        );
+        return <EmptyState title={empty?.title ?? 'Nothing here'}>{empty?.body}</EmptyState>;
     }
 
     const allOnPage = items.length > 0 && items.every((i) => selected.has(i.id));

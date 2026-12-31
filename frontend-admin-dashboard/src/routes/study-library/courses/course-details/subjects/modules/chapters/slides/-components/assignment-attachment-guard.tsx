@@ -43,7 +43,7 @@ export function AssignmentAttachmentGuard({ children }: { children: ReactNode })
             </div>
             <Dialog open={!!preview} onOpenChange={(open) => !open && setPreview(null)}>
                 <DialogContent className="flex h-[85vh] w-[80vw] max-w-[80vw] flex-col gap-0 overflow-hidden p-0">
-                    <DialogTitle className="truncate border-b border-neutral-200 px-4 py-3 pe-12 text-subtitle font-semibold">
+                    <DialogTitle className="truncate border-b border-neutral-200 px-4 py-3 pe-12">
                         {preview?.name}
                     </DialogTitle>
                     <div className="min-h-0 flex-1">

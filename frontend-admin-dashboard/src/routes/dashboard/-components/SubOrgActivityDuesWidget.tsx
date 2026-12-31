@@ -1,15 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Receipt, CalendarBlank, WarningCircle } from '@phosphor-icons/react';
 import { getSubOrgFinanceDetail } from '@/routes/manage-custom-teams/-services/custom-team-services';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { getValidSelectedSubOrgId, getFacultyAccessData } from '@/lib/auth/facultyAccessUtils';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { formatInstituteMoney, resolveInstituteCurrency } from '@/utils/institute-currency';
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+import { Meter } from '@/components/design-system/meter';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { formatDate } from '@/lib/formatters';
 
 // The sub-org's plan/dues amounts carry no currency of their own, so they follow the institute's
 // resolved currency and render unsymbolled when it cannot be determined (never a guessed ₹).
@@ -21,10 +21,8 @@ const toTime = (v: string | number | null | undefined): number | null => {
     return Number.isNaN(t) ? null : t;
 };
 const shortDate = (v: string | number | null | undefined): string => {
-    const t = toTime(v);
-    if (t == null) return '—';
-    const d = new Date(t);
-    return `${d.getDate()} ${MONTHS[d.getMonth()] ?? ''}`;
+    const time = toTime(v);
+    return time == null ? '—' : formatDate(time, { year: undefined });
 };
 
 /**
@@ -63,71 +61,30 @@ export default function SubOrgActivityDuesWidget() {
     const nextDue = ap?.next_due;
 
     return (
-        <Card className="p-4 shadow-sm">
-            <div className="mb-3 flex items-center gap-2">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
-                    <Receipt size={14} weight="duotone" />
-                </span>
-                <h3 className="text-sm font-semibold text-neutral-900">{t('heading')}</h3>
-            </div>
-
+        <SectionCard title={t('heading')} flush={!isLoading}>
             {isLoading ? (
                 <Skeleton className="h-24 w-full rounded-md" />
             ) : (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    {/* Plan payment progress */}
-                    <div className="rounded-lg border border-neutral-200 p-3">
-                        <div className="text-xs font-medium text-neutral-500">
-                            {t('planPayment.label')}
-                        </div>
-                        <div className="mt-0.5 flex items-baseline gap-1.5">
-                            <span className="text-xl font-semibold tabular-nums text-neutral-900">
-                                {money(planPaid)}
-                            </span>
-                            <span className="text-xs text-neutral-500">
-                                {t('planPayment.of', { amount: money(planTotal) })}
-                            </span>
-                        </div>
-                        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-neutral-100">
-                            <div
-                                className="h-full rounded-full bg-primary-500"
-                                style={{ width: `${Math.min(planPct, 100)}%` }}
-                            />
-                        </div>
-                        <div className="mt-1.5 text-xs text-neutral-500">
-                            {t('planPayment.percentPaid', { percent: planPct })}
-                        </div>
-                    </div>
-
-                    {/* Dues */}
-                    <div className="flex flex-col justify-center gap-2.5 rounded-lg border border-neutral-200 p-3">
-                        <div className="flex items-center justify-between text-xs">
-                            <span className="flex items-center gap-1.5 text-neutral-500">
-                                <WarningCircle size={13} weight="duotone" className="text-amber-500" />
-                                {t('dues.outstanding')}
-                            </span>
-                            <span className="font-semibold tabular-nums text-neutral-900">
-                                {money(outstanding)}
-                            </span>
-                        </div>
-                        <div className="flex items-center justify-between text-xs">
-                            <span className="text-neutral-500">{t('dues.pendingInstallments')}</span>
-                            <span className="font-semibold tabular-nums text-neutral-800">
-                                {pendingInstallments}
-                            </span>
-                        </div>
-                        <div className="flex items-center justify-between text-xs">
-                            <span className="flex items-center gap-1.5 text-neutral-500">
-                                <CalendarBlank size={12} weight="duotone" />
-                                {t('dues.nextDue')}
-                            </span>
-                            <span className="font-medium text-neutral-700">
-                                {nextDue?.due_date ? shortDate(nextDue.due_date) : '—'}
-                            </span>
-                        </div>
-                    </div>
-                </div>
+                <StatStrip columns={4} compact>
+                    <Stat
+                        label={t('planPayment.label')}
+                        value={money(planPaid)}
+                        hint={`${t('planPayment.of', { amount: money(planTotal) })} · ${t('planPayment.percentPaid', { percent: planPct })}`}
+                    >
+                        <Meter value={planPct} className="mt-2" />
+                    </Stat>
+                    <Stat
+                        label={t('dues.outstanding')}
+                        value={money(outstanding)}
+                        tone={outstanding > 0 ? 'warning' : 'neutral'}
+                    />
+                    <Stat label={t('dues.pendingInstallments')} value={pendingInstallments} />
+                    <Stat
+                        label={t('dues.nextDue')}
+                        value={nextDue?.due_date ? shortDate(nextDue.due_date) : '—'}
+                    />
+                </StatStrip>
             )}
-        </Card>
+        </SectionCard>
     );
 }

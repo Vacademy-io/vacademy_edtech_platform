@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/design-system/page-header';
 import { useEffect, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { ArrowLeft, NotePencil } from '@phosphor-icons/react';
@@ -5,9 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
 import { formatMonthValue } from '@/components/design-system/month-picker';
 import { StatusChip } from '@/components/design-system/status-chips';
-import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger, TabCount } from '@/components/ui/tabs';
 import { useHrRole } from '@/hooks/use-hr-role';
 import { RunStatusStepper } from '@/routes/erp/-shared/RunStatusStepper';
 import {
@@ -102,11 +102,6 @@ export const PayrollRunDetail = ({
     return (
         <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-4">
-                <MyButton buttonType="text" scale="small" onClick={backToRuns}>
-                    <ArrowLeft size={14} />
-                    {t('backToRuns')}
-                </MyButton>
-
                 {isRunLoading || !run ? (
                     <div className="flex flex-col gap-3">
                         <Skeleton className="h-8 w-64" />
@@ -114,10 +109,10 @@ export const PayrollRunDetail = ({
                     </div>
                 ) : (
                     <div className="flex flex-col gap-4">
-                        <div className="flex flex-wrap items-center gap-3">
-                            <h2 className="text-h2 text-neutral-700">
-                                {period || t('fallbackHeading')}
-                            </h2>
+                        <PageHeader
+                            title={period || t('fallbackHeading')}
+                            onBack={backToRuns}
+                            meta={<>
                             <StatusChip
                                 text={runTypeLabels[runType] ?? run.run_type ?? t('fallbackRunType')}
                                 textSize="text-caption"
@@ -130,7 +125,8 @@ export const PayrollRunDetail = ({
                                 status={runStatusChipType(run.status)}
                                 showIcon={false}
                             />
-                        </div>
+                            </>}
+                        />
                         <RunStatusStepper status={run.status} />
                         {run.notes && (
                             <p className="flex items-start gap-2 text-caption text-neutral-500">
@@ -165,9 +161,7 @@ export const PayrollRunDetail = ({
                     <TabsTrigger value="errors" className="flex items-center gap-2">
                         {t('tabs.errors')}
                         {errorCount > 0 && (
-                            <Badge variant="destructive" className="px-2">
-                                {errorCount}
-                            </Badge>
+                            <TabCount className="text-danger-600">{errorCount}</TabCount>
                         )}
                     </TabsTrigger>
                     <TabsTrigger value="payslips">{t('tabs.payslips')}</TabsTrigger>

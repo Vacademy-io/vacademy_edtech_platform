@@ -1,5 +1,5 @@
 /**
- * A digitised paper (Vsmart Extract) → the Step 2 sections of an assessment.
+ * A digitised paper (vsmart-extract) → the Step 2 sections of an assessment.
  *
  * The paper's own sections become sections here, in the paper's order, each
  * question in the section it was printed under, with the marks and negative

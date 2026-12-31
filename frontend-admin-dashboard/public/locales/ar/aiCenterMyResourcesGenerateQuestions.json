@@ -7,8 +7,5 @@
         "promptLabel": "الطلب",
         "promptPlaceholder": "أدخل طلبك هنا",
         "generateButton": "إنشاء"
-    },
-    "tasksList": {
-        "heading": "Vsmart Upload"
     }
 }

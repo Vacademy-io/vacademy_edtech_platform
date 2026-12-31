@@ -6,10 +6,10 @@ import {
     EnvelopeSimple,
     Eye,
     FilePdf,
-    Sparkle,
     UsersThree,
     WhatsappLogo,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { EmailTemplatePreview } from '@/components/messaging/EmailTemplatePreview';
@@ -31,7 +31,6 @@ import {
 } from '@/services/whatsapp-provider-service';
 import { LearnerAiStatusCard } from '@/routes/manage-students/students-list/-components/students-list/student-side-view/student-reports/LearnerAiReport';
 import { ReportSectionPicker } from '@/routes/manage-students/students-list/-components/students-list/student-side-view/student-reports/report-pages';
-import { cn } from '@/lib/utils';
 import {
     BATCH_AI_SECTIONS,
     BATCH_AI_SECTION_META,
@@ -49,6 +48,7 @@ import {
     type BatchReportSection,
     type BatchSummaryRequest,
 } from '@/services/batch-summary-report';
+import { Segmented } from '@/components/design-system/segmented';
 
 const DEFAULT_EMAIL = '__default__';
 const DEFAULT_SENDER = 'UTILITY_EMAIL';
@@ -384,29 +384,17 @@ export function GenerateBatchReportDialog({
                     <div className="flex w-full flex-col gap-3">
                         <div className="flex flex-wrap items-center gap-3">
                             <span className="text-sm font-medium text-neutral-700">Send by</span>
-                            <div className="flex rounded-lg bg-neutral-100 p-1">
-                                {(
+                            <Segmented
+                                size="small"
+                                value={channel}
+                                onChange={setChannel}
+                                options={(
                                     [
                                         { key: 'EMAIL', label: 'Email', icon: EnvelopeSimple },
                                         { key: 'WHATSAPP', label: 'WhatsApp', icon: WhatsappLogo },
                                     ] as const
-                                ).map(({ key, label, icon: Icon }) => (
-                                    <button
-                                        key={key}
-                                        type="button"
-                                        onClick={() => setChannel(key)}
-                                        className={cn(
-                                            'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
-                                            channel === key
-                                                ? 'bg-white text-neutral-800 shadow-sm'
-                                                : 'text-neutral-500 hover:text-neutral-700'
-                                        )}
-                                    >
-                                        <Icon className="size-4" />
-                                        {label}
-                                    </button>
-                                ))}
-                            </div>
+                                ).map(({ key, label, icon: Icon }) => ({ value: key, label: label, icon: Icon }))}
+                            />
                         </div>
                         {channel === 'EMAIL' && senders.emailsLoaded && (
                             <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-600">
@@ -547,7 +535,7 @@ export function GenerateBatchReportDialog({
                             Preview
                         </MyButton>
                         <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-primary-300 bg-primary-50 px-3 py-2">
-                            <Sparkle className="size-5 text-primary-500" weight="fill" />
+                            <AiMark className="size-5 text-neutral-500" />
                             <span className="text-sm font-semibold text-neutral-800">
                                 Include AI analysis
                             </span>

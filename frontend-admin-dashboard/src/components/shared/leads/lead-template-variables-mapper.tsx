@@ -103,14 +103,12 @@ export function LeadTemplateVariablesMapper({
         <div className={cn('space-y-3 rounded-lg border border-gray-200 p-3', className)}>
             <div className="space-y-0.5">
                 <p className="text-sm font-medium text-gray-700">{t('title')}</p>
-                <p className="text-2xs text-gray-400">{t('helper')}</p>
+                <p className="text-2xs text-neutral-500">{t('helper')}</p>
             </div>
 
             {templateBody && (
                 <div className="space-y-1">
-                    <p className="text-2xs font-medium uppercase tracking-wide text-gray-400">
-                        {t('preview')}
-                    </p>
+                    <p className="text-caption font-medium text-neutral-500">{t('preview')}</p>
                     <p
                         data-testid="whatsapp-message-preview"
                         className="whitespace-pre-wrap break-words rounded-lg bg-success-50 p-3 text-sm leading-relaxed text-gray-800"

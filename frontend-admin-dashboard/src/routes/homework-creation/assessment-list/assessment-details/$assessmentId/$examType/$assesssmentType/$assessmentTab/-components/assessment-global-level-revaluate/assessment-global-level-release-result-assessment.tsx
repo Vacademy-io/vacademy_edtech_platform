@@ -64,24 +64,24 @@ export const AssessmentGlobalLevelReleaseResultAssessment = () => {
                 </MyButton>
             </DialogTrigger>
             <DialogContent className="flex flex-col p-0">
-                <h1 className="rounded-md bg-primary-50 p-4 text-primary-500">
+                <h2 className="text-title border-b p-4 text-neutral-900">
                     {t('dialog.title', {
                         learnerPlural: getTerminologyPlural(RoleTerms.Learner, SystemTerms.Learner),
                     })}
-                </h1>
+                </h2>
                 <div className="flex flex-col gap-2 p-4">
                     <div className="flex items-center text-danger-600">
                         <p>{t('dialog.attention')}</p>
                         <WarningCircle size={18} />
                     </div>
-                    <h1>
+                    <p>
                         {t('dialog.confirmText', {
                             learnerLower: getTerminology(
                                 RoleTerms.Learner,
                                 SystemTerms.Learner
                             ).toLocaleLowerCase(),
                         })}
-                    </h1>
+                    </p>
                     <div className="flex justify-end">
                         <MyButton
                             type="button"

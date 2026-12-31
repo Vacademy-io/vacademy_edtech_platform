@@ -7,7 +7,6 @@ import { useTranslation } from 'react-i18next';
 import { useNamingSettingsVersion } from '@/hooks/useNamingSettingsVersion';
 import type { TFunction } from 'i18next';
 import { UnsavedChangesBar } from '@/components/common/unsaved-changes-bar';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getSidebarItemsData } from '@/components/common/layout-container/sidebar/utils';
 import { Button } from '@/components/ui/button';
@@ -40,15 +39,7 @@ import {
 } from '@/constants/display-settings/course-details-tabs';
 import { useOfflineAccessEnabled } from '@/routes/settings/-hooks/use-offline-access-enabled';
 import { toast } from 'sonner';
-import {
-    ArrowUp,
-    ArrowDown,
-    DotsSixVertical,
-    BookOpen,
-    SquaresFour,
-    UsersThree,
-    ShieldCheck,
-} from '@phosphor-icons/react';
+import { ArrowUp, ArrowDown, DotsSixVertical } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import AudienceAccessCard from './AudienceAccessCard';
 import CallNumberVisibilityCard from './CallNumberVisibilityCard';
@@ -78,6 +69,9 @@ import {
     withRecommendedOrder,
 } from '@/lib/capabilities/rail-groups';
 import { useLearnerLoginRights } from '@/services/learner-login-rights';
+import { SectionCard } from '@/components/design-system/section-card';
+import { actionName } from '@/lib/action-names';
+import { codeWords } from '@/lib/code-words';
 function getTeacherDisplaySections(t: TFunction): SettingsSectionGroup[] {
     return [
         {
@@ -85,11 +79,10 @@ function getTeacherDisplaySections(t: TFunction): SettingsSectionGroup[] {
                 {
                     id: 'grp-courses',
                     label: t('sections.coursesAndPermissions'),
-                    icon: BookOpen,
                 },
-                { id: 'grp-layout', label: t('sections.layoutAndNavigation'), icon: SquaresFour },
-                { id: 'grp-learners', label: t('sections.contentAndLearners'), icon: UsersThree },
-                { id: 'grp-access', label: t('sections.dashboardAndAccess'), icon: ShieldCheck },
+                { id: 'grp-layout', label: t('sections.layoutAndNavigation') },
+                { id: 'grp-learners', label: t('sections.contentAndLearners') },
+                { id: 'grp-access', label: t('sections.dashboardAndAccess') },
             ],
         },
     ];
@@ -653,12 +646,11 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
             {/* LMS course cards: hidden with lms.courses off (plan-rows.ts). */}
             {planRows.card('courseCards') && (
             <>
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('cards.coursePage.title')}</CardTitle>
-                    <CardDescription>{t('cards.coursePage.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2">
+            <SectionCard
+                title={t('cards.coursePage.title')}
+                description={t('cards.coursePage.description')}
+                bodyClassName="space-y-2"
+            >
                     {(
                         [
                             ['viewInviteLinks', t('cards.coursePage.options.viewInviteLinks')],
@@ -697,7 +689,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                             className="flex items-center justify-between gap-4 border-b border-border py-3.5 last:border-b-0"
                         >
                             <div className="text-sm font-medium text-neutral-800">{label}</div>
-                            <Switch
+                            <Switch aria-label={label}
                                 checked={settings.coursePage?.[key] !== false}
                                 onCheckedChange={(checked) =>
                                     updateSettings((prev) => ({
@@ -745,7 +737,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                         <div className="text-sm font-medium text-neutral-800">
                             {t('cards.coursePage.showAdvancedCourseIds')}
                         </div>
-                        <Switch
+                        <Switch aria-label={t('cards.coursePage.showAdvancedCourseIds')}
                             checked={settings.coursePage?.showAdvancedCourseIds === true}
                             onCheckedChange={(checked) =>
                                 updateSettings((prev) => ({
@@ -781,20 +773,18 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                             }
                         />
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('cards.coursePermission.title')}</CardTitle>
-                    <CardDescription>{t('cards.coursePermission.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2">
+            <SectionCard
+                title={t('cards.coursePermission.title')}
+                description={t('cards.coursePermission.description')}
+                bodyClassName="space-y-2"
+            >
                     <div className="flex items-center justify-between gap-4 border-b border-border py-3.5 last:border-b-0">
                         <div className="text-sm font-medium text-neutral-800">
                             {t('cards.coursePermission.directEdit')}
                         </div>
-                        <Switch
+                        <Switch aria-label={t('cards.coursePermission.directEdit')}
                             checked={settings.coursePage?.directEditPublishedCourse === true}
                             onCheckedChange={(checked) =>
                                 updateSettings((prev) => ({
@@ -834,7 +824,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                         <div className="text-sm font-medium text-neutral-800">
                             {t('cards.coursePermission.requireCourseApproval')}
                         </div>
-                        <Switch
+                        <Switch aria-label={t('cards.coursePermission.requireCourseApproval')}
                             checked={settings.coursePage?.requireCourseApproval !== false}
                             onCheckedChange={(checked) =>
                                 updateSettings((prev) => ({
@@ -884,7 +874,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                             className="flex items-center justify-between gap-4 border-b border-border py-3.5 last:border-b-0"
                         >
                             <div className="text-sm font-medium text-neutral-800">{label}</div>
-                            <Switch
+                            <Switch aria-label={label}
                                 checked={settings.slideView?.[key] !== false}
                                 onCheckedChange={(checked) =>
                                     updateSettings((prev) => ({
@@ -906,7 +896,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                     ))}
                     <div className="flex items-center justify-between gap-4 border-b border-border py-3.5 last:border-b-0">
                         <div className="text-sm font-medium text-neutral-800">{t('cards.coursePermission.editStructure')}</div>
-                        <Switch
+                        <Switch aria-label={t('cards.coursePermission.editStructure')}
                             checked={settings.coursePage?.canEditCourseStructure === true}
                             onCheckedChange={(checked) =>
                                 updateSettings((prev) => ({
@@ -944,7 +934,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                     </div>
                     <div className="flex items-center justify-between gap-4 border-b border-border py-3.5 last:border-b-0">
                         <div className="text-sm font-medium text-neutral-800">{t('cards.coursePermission.deleteStructure')}</div>
-                        <Switch
+                        <Switch aria-label={t('cards.coursePermission.deleteStructure')}
                             checked={settings.coursePage?.canDeleteCourseStructure === true}
                             onCheckedChange={(checked) =>
                                 updateSettings((prev) => ({
@@ -984,7 +974,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                         <div className="text-sm font-medium text-neutral-800">
                             {t('cards.coursePermission.editSlides')}
                         </div>
-                        <Switch
+                        <Switch aria-label={t('cards.coursePermission.editSlides')}
                             checked={settings.coursePage?.canEditSlides !== false}
                             onCheckedChange={(checked) =>
                                 updateSettings((prev) => ({
@@ -1007,7 +997,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                         <div className="text-sm font-medium text-neutral-800">
                             {t('cards.coursePermission.showBulkUpload')}
                         </div>
-                        <Switch
+                        <Switch aria-label={t('cards.coursePermission.showBulkUpload')}
                             checked={settings.coursePage?.showBulkUpload === true}
                             onCheckedChange={(checked) =>
                                 updateSettings((prev) => ({
@@ -1045,7 +1035,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                     </div>
                     <div className="flex items-center justify-between gap-4 border-b border-border py-3.5 last:border-b-0">
                         <div className="text-sm font-medium text-neutral-800">{t('cards.coursePermission.deleteCourse')}</div>
-                        <Switch
+                        <Switch aria-label={t('cards.coursePermission.deleteCourse')}
                             checked={settings.authoredCoursesCard?.showDelete !== false}
                             onCheckedChange={(checked) =>
                                 updateSettings((prev) => ({
@@ -1059,18 +1049,15 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                             }
                         />
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('cards.authoredCoursesCard.title')}</CardTitle>
-                    <CardDescription>{t('cards.authoredCoursesCard.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2">
+            <SectionCard
+                title={t('cards.authoredCoursesCard.title')}
+                description={t('cards.authoredCoursesCard.description')}
+            >
                     <div className="flex items-center justify-between gap-4 border-b border-border py-3.5 last:border-b-0">
                         <div className="text-sm font-medium text-neutral-800">{t('cards.authoredCoursesCard.showCopyToEdit')}</div>
-                        <Switch
+                        <Switch aria-label={t('cards.authoredCoursesCard.showCopyToEdit')}
                             checked={settings.authoredCoursesCard?.showCopyToEdit !== false}
                             onCheckedChange={(checked) =>
                                 updateSettings((prev) => ({
@@ -1084,18 +1071,15 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                             }
                         />
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('cards.courseListCard.title')}</CardTitle>
-                    <CardDescription>{t('cards.courseListCard.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2">
+            <SectionCard
+                title={t('cards.courseListCard.title')}
+                description={t('cards.courseListCard.description')}
+            >
                     <div className="flex items-center justify-between gap-4 border-b border-border py-3.5 last:border-b-0">
                         <div className="text-sm font-medium text-neutral-800">{t('cards.courseListCard.showEnrolledStudentCount')}</div>
-                        <Switch
+                        <Switch aria-label={t('cards.courseListCard.showEnrolledStudentCount')}
                             checked={
                                 settings.courseListCard?.showEnrolledStudentCount === true
                             }
@@ -1109,20 +1093,18 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                             }
                         />
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('cards.courseCreation.title')}</CardTitle>
-                    <CardDescription>{t('cards.courseCreation.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2">
+            <SectionCard
+                title={t('cards.courseCreation.title')}
+                description={t('cards.courseCreation.description')}
+                bodyClassName="space-y-2"
+            >
                     <div className="flex items-center justify-between gap-4 border-b border-border py-3.5 last:border-b-0">
                         <div className="text-sm font-medium text-neutral-800">
                             {t('cards.courseCreation.showCreateCourse')}
                         </div>
-                        <Switch
+                        <Switch aria-label={t('cards.courseCreation.showCreateCourse')}
                             checked={settings.courseCreation?.showCreateCourse ?? true}
                             onCheckedChange={(checked) =>
                                 updateSettings((prev) => ({
@@ -1149,7 +1131,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                     </div>
                     <div className="flex items-center justify-between gap-4 border-b border-border py-3.5 last:border-b-0">
                         <div className="text-sm font-medium text-neutral-800">{t('cards.courseCreation.showCreateCourseWithAI')}</div>
-                        <Switch
+                        <Switch aria-label={t('cards.courseCreation.showCreateCourseWithAI')}
                             checked={
                                 settings.courseCreation?.showCreateCourseWithAI ??
                                 COURSE_CREATION_DEFAULTS.showCreateCourseWithAI
@@ -1179,7 +1161,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                         <div className="text-sm font-medium text-neutral-800">
                             {t('cards.courseCreation.requirePackageSelectionForNewChapter')}
                         </div>
-                        <Switch
+                        <Switch aria-label={t('cards.courseCreation.requirePackageSelectionForNewChapter')}
                             checked={
                                 settings.courseCreation?.requirePackageSelectionForNewChapter ??
                                 COURSE_CREATION_DEFAULTS.requirePackageSelectionForNewChapter
@@ -1206,7 +1188,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                     </div>
                     <div className="flex items-center justify-between gap-4 border-b border-border py-3.5 last:border-b-0">
                         <div className="text-sm font-medium text-neutral-800">{t('cards.courseCreation.showAdvancedSettings')}</div>
-                        <Switch
+                        <Switch aria-label={t('cards.courseCreation.showAdvancedSettings')}
                             checked={
                                 settings.courseCreation?.showAdvancedSettings ??
                                 COURSE_CREATION_DEFAULTS.showAdvancedSettings
@@ -1234,7 +1216,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                     </div>
                     <div className="flex items-center justify-between gap-4 border-b border-border py-3.5 last:border-b-0">
                         <div className="text-sm font-medium text-neutral-800">{t('cards.courseCreation.limitToSingleLevel')}</div>
-                        <Switch
+                        <Switch aria-label={t('cards.courseCreation.limitToSingleLevel')}
                             checked={
                                 settings.courseCreation?.limitToSingleLevel ??
                                 COURSE_CREATION_DEFAULTS.limitToSingleLevel
@@ -1260,15 +1242,13 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                             }
                         />
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('cards.courseListTabs.title')}</CardTitle>
-                    <CardDescription>{t('cards.courseListTabs.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2">
+            <SectionCard
+                title={t('cards.courseListTabs.title')}
+                description={t('cards.courseListTabs.description')}
+                bodyClassName="space-y-2"
+            >
                     {(() => {
                         const allIds: CourseListTabId[] = [
                             'AllCourses',
@@ -1302,19 +1282,19 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                                     className="flex items-center gap-3 rounded border p-3"
                                 >
                                     <div className="flex flex-col items-center gap-0.5">
-                                        <Button variant="ghost" size="icon" className="h-6 w-6" disabled={idx === 0}
+                                        <Button title={actionName('moveUp')} variant="ghost" size="icon" className="h-6 w-6" disabled={idx === 0}
                                             onClick={() => moveCourseListTab(id, 'up')}>
                                             <ArrowUp className="h-3 w-3" />
                                         </Button>
                                         <span className="text-xs text-muted-foreground">{idx + 1}</span>
-                                        <Button variant="ghost" size="icon" className="h-6 w-6" disabled={idx === sorted.length - 1}
+                                        <Button title={actionName('moveDown')} variant="ghost" size="icon" className="h-6 w-6" disabled={idx === sorted.length - 1}
                                             onClick={() => moveCourseListTab(id, 'down')}>
                                             <ArrowDown className="h-3 w-3" />
                                         </Button>
                                     </div>
-                                    <div className="flex-1 text-sm font-medium">{id}</div>
+                                    <div className="flex-1 text-sm font-medium">{codeWords(id)}</div>
                                     <div className="flex items-center gap-2">
-                                        <Switch
+                                        <Switch aria-label={t('common.visible')}
                                             checked={enforcedVisible}
                                             disabled={disabledToggle}
                                             onCheckedChange={(checked) =>
@@ -1357,15 +1337,13 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                             );
                         });
                     })()}
-                </CardContent>
-            </Card>
+                </SectionCard>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('cards.courseDetailsTabs.title')}</CardTitle>
-                    <CardDescription>{t('cards.courseDetailsTabs.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2">
+            <SectionCard
+                title={t('cards.courseDetailsTabs.title')}
+                description={t('cards.courseDetailsTabs.description')}
+                bodyClassName="space-y-2"
+            >
                     {(() => {
                         const allIds: CourseDetailsTabId[] = [
                             'OUTLINE',
@@ -1410,19 +1388,19 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                                     className="flex items-center gap-3 rounded border p-3"
                                 >
                                     <div className="flex flex-col items-center gap-0.5">
-                                        <Button variant="ghost" size="icon" className="h-6 w-6" disabled={idx === 0}
+                                        <Button title={actionName('moveUp')} variant="ghost" size="icon" className="h-6 w-6" disabled={idx === 0}
                                             onClick={() => moveCourseDetailsTab(id, 'up')}>
                                             <ArrowUp className="h-3 w-3" />
                                         </Button>
                                         <span className="text-xs text-muted-foreground">{idx + 1}</span>
-                                        <Button variant="ghost" size="icon" className="h-6 w-6" disabled={idx === sorted.length - 1}
+                                        <Button title={actionName('moveDown')} variant="ghost" size="icon" className="h-6 w-6" disabled={idx === sorted.length - 1}
                                             onClick={() => moveCourseDetailsTab(id, 'down')}>
                                             <ArrowDown className="h-3 w-3" />
                                         </Button>
                                     </div>
                                     <div className="flex-1">
                                         <div className="text-sm font-medium">
-                                            {id.replace('_', ' ')}
+                                            {codeWords(id)}
                                         </div>
                                         {offlineLocked && (
                                             <div className="text-caption text-neutral-500">
@@ -1431,7 +1409,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                                         )}
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <Switch
+                                        <Switch aria-label={t('common.visible')}
                                             checked={offlineLocked ? false : cfg.visible}
                                             disabled={offlineLocked}
                                             onCheckedChange={(checked) =>
@@ -1509,8 +1487,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                             );
                         });
                     })()}
-                </CardContent>
-            </Card>
+                </SectionCard>
             </>
             )}
             {planRows.card('assessmentActions') && (
@@ -1554,16 +1531,14 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
             </section>
 
             <section id="grp-layout" className="space-y-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('cards.uiOptions.title')}</CardTitle>
-                    <CardDescription>{t('cards.uiOptions.description')}</CardDescription>
-                </CardHeader>
-                <CardContent>
+            <SectionCard
+                title={t('cards.uiOptions.title')}
+                description={t('cards.uiOptions.description')}
+            >
                     <div className="flex flex-col gap-2">
                         <div className="flex items-center justify-between gap-4 border-b border-border py-3.5 last:border-b-0">
                             <div className="text-sm font-medium text-neutral-800">{t('cards.uiOptions.showSupportButton')}</div>
-                            <Switch
+                            <Switch aria-label={t('cards.uiOptions.showSupportButton')}
                                 checked={settings.ui?.showSupportButton !== false}
                                 onCheckedChange={(checked) =>
                                     updateSettings((prev) => ({
@@ -1575,7 +1550,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                         </div>
                         <div className="flex items-center justify-between gap-4 border-b border-border py-3.5 last:border-b-0">
                             <div className="text-sm font-medium text-neutral-800">{t('cards.uiOptions.showSidebar')}</div>
-                            <Switch
+                            <Switch aria-label={t('cards.uiOptions.showSidebar')}
                                 checked={settings.ui?.showSidebar !== false}
                                 onCheckedChange={(checked) =>
                                     updateSettings((prev) => ({
@@ -1591,7 +1566,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                         </div>
                         <div className="flex items-center justify-between gap-4 border-b border-border py-3.5 last:border-b-0">
                             <div className="text-sm font-medium text-neutral-800">{t('cards.uiOptions.showAiCredits')}</div>
-                            <Switch
+                            <Switch aria-label={t('cards.uiOptions.showAiCredits')}
                                 checked={settings.ui?.showAiCredits !== false}
                                 onCheckedChange={(checked) =>
                                     updateSettings((prev) => ({
@@ -1607,7 +1582,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                         </div>
                         <div className="flex items-center justify-between gap-4 border-b border-border py-3.5 last:border-b-0">
                             <div className="text-sm font-medium text-neutral-800">{t('cards.uiOptions.showStatus')}</div>
-                            <Switch
+                            <Switch aria-label={t('cards.uiOptions.showStatus')}
                                 checked={settings.ui?.showStatus !== false}
                                 onCheckedChange={(checked) =>
                                     updateSettings((prev) => ({
@@ -1630,7 +1605,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                                     {t('cards.uiOptions.showSettingsHint')}
                                 </div>
                             </div>
-                            <Switch
+                            <Switch aria-label={t('cards.uiOptions.showSettings')}
                                 checked={settings.ui?.showSettings !== false}
                                 onCheckedChange={(checked) =>
                                     updateSettings((prev) => ({
@@ -1653,7 +1628,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                                     {t('cards.uiOptions.showAssistDockHint')}
                                 </div>
                             </div>
-                            <Switch
+                            <Switch aria-label={t('cards.uiOptions.showAssistDock')}
                                 checked={settings.ui?.showAssistDock === true}
                                 onCheckedChange={(checked) =>
                                     updateSettings((prev) => ({
@@ -1668,18 +1643,16 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                             />
                         </div>
                     </div>
-                </CardContent>
-            </Card>
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('cards.sidebarCategories.title')}</CardTitle>
-                    <CardDescription>{t('cards.sidebarCategories.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2">
+                </SectionCard>
+            <SectionCard
+                title={t('cards.sidebarCategories.title')}
+                description={t('cards.sidebarCategories.description')}
+                bodyClassName="space-y-2"
+            >
                     {!hasRecommendedOrder(
                         settings.sidebarCategories || defaultRailGroupSettings()
                     ) && (
-                        <div className="flex items-center justify-between gap-3 rounded border border-dashed p-3 text-sm text-muted-foreground">
+                        <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
                             <span>{t('cards.sidebarCategories.recommendedHint', { order: RAIL_GROUPS.map((g) => tRail(g)).join(', ') })}</span>
                             <Button
                                 variant="outline"
@@ -1711,12 +1684,12 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                                     className="flex items-center gap-3 rounded border p-3"
                                 >
                                     <div className="flex flex-col items-center gap-0.5">
-                                        <Button variant="ghost" size="icon" className="h-6 w-6" disabled={idx === 0}
+                                        <Button title={actionName('moveUp')} variant="ghost" size="icon" className="h-6 w-6" disabled={idx === 0}
                                             onClick={() => moveSidebarCategory(id, 'up')}>
                                             <ArrowUp className="h-3 w-3" />
                                         </Button>
                                         <span className="text-xs text-muted-foreground">{idx + 1}</span>
-                                        <Button variant="ghost" size="icon" className="h-6 w-6" disabled={idx === sorted.length - 1}
+                                        <Button title={actionName('moveDown')} variant="ghost" size="icon" className="h-6 w-6" disabled={idx === sorted.length - 1}
                                             onClick={() => moveSidebarCategory(id, 'down')}>
                                             <ArrowDown className="h-3 w-3" />
                                         </Button>
@@ -1819,16 +1792,12 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                             );
                         });
                     })()}
-                </CardContent>
-            </Card>
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('cards.sidebarTabs.title')}</CardTitle>
-                    <CardDescription>{t('cards.sidebarTabs.description')}</CardDescription>
-                </CardHeader>
-                {/* Assuming activeCategory state is declared here or in the parent component */}
-                {/* For example: const [activeCategory, setActiveCategory] = useState<'LMS' | 'CRM' | 'AI'>('CRM'); */}
-                <CardContent className="space-y-3">
+                </SectionCard>
+            <SectionCard
+                title={t('cards.sidebarTabs.title')}
+                description={t('cards.sidebarTabs.description')}
+                bodyClassName="space-y-3"
+            >
                     <Tabs
                         value={activeCategory}
                         onValueChange={(v) => setActiveCategory(v as SidebarCategory)}
@@ -1860,7 +1829,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                                         {/* Move up/down buttons */}
                                         <div className="flex flex-col items-center gap-1 pt-6">
                                             <DotsSixVertical className="h-4 w-4 text-muted-foreground mb-1" />
-                                            <Button
+                                            <Button title={actionName('moveUp')}
                                                 variant="ghost"
                                                 size="icon"
                                                 className="h-7 w-7"
@@ -1872,7 +1841,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                                             <span className="text-xs text-muted-foreground font-medium">
                                                 {tabIdx + 1}
                                             </span>
-                                            <Button
+                                            <Button title={actionName('moveDown')}
                                                 variant="ghost"
                                                 size="icon"
                                                 className="h-7 w-7"
@@ -1898,7 +1867,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                                             <div className="grid grid-cols-1 gap-3 md:grid-cols-4 md:items-center">
                                                 <div className="col-span-2">
                                                     <Label>{t('cards.sidebarTabs.tabName')}</Label>
-                                                    <Input
+                                                    <Input aria-label={t('cards.sidebarTabs.tabName')}
                                                         value={tab.label || baseItem?.title || ''}
                                                         onChange={(e) =>
                                                             updateSettings((prev) => ({
@@ -1914,7 +1883,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                                                 </div>
                                                 <div>
                                                     <Label>{t('cards.sidebarTabs.route')}</Label>
-                                                    <Input
+                                                    <Input aria-label={t('cards.sidebarTabs.route')}
                                                         value={tab.route || ''}
                                                         onChange={(e) =>
                                                             updateSettings((prev) => ({
@@ -2013,7 +1982,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                                                         >
                                                             {/* Sub-tab move buttons */}
                                                             <div className="flex flex-col items-center gap-0.5">
-                                                                <Button
+                                                                <Button title={actionName('moveUp')}
                                                                     variant="ghost"
                                                                     size="icon"
                                                                     className="h-6 w-6"
@@ -2027,7 +1996,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                                                                 <span className="text-xs text-muted-foreground">
                                                                     {subIdx + 1}
                                                                 </span>
-                                                                <Button
+                                                                <Button title={actionName('moveDown')}
                                                                     variant="ghost"
                                                                     size="icon"
                                                                     className="h-6 w-6"
@@ -2221,20 +2190,18 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                             {t('cards.sidebarTabs.addCustomTab')}
                         </Button>
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
             </section>
 
             <section id="grp-learners" className="space-y-6">
             {/* Slide content types: LMS only (plan-rows.ts). */}
             {planRows.card('courseContentTypes') && (
             <>
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('cards.courseContentTypes.title')}</CardTitle>
-                    <CardDescription>{t('cards.courseContentTypes.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2">
+            <SectionCard
+                title={t('cards.courseContentTypes.title')}
+                description={t('cards.courseContentTypes.description')}
+                bodyClassName="space-y-2"
+            >
                     {(
                         [
                             ['pdf', t('cards.courseContentTypes.options.pdf')],
@@ -2262,7 +2229,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                             className="flex items-center justify-between gap-4 border-b border-border py-3.5 last:border-b-0"
                         >
                             <div className="text-sm font-medium text-neutral-800">{label}</div>
-                            <Switch
+                            <Switch aria-label={label}
                                 checked={settings.contentTypes?.[key] !== false}
                                 onCheckedChange={(checked) =>
                                     updateSettings((prev) => {
@@ -2303,7 +2270,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                     <div className="space-y-2 rounded border p-3">
                         <div className="flex items-center justify-between">
                             <div className="text-sm font-medium text-neutral-800">{t('cards.courseContentTypes.video')}</div>
-                            <Switch
+                            <Switch aria-label={t('cards.courseContentTypes.video')}
                                 checked={settings.contentTypes?.video?.enabled !== false}
                                 onCheckedChange={(checked) =>
                                     updateSettings((prev) => {
@@ -2346,7 +2313,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                         </div>
                         <div className="flex items-center justify-between">
                             <div className="text-sm font-medium text-neutral-800">{t('cards.courseContentTypes.inVideoQuestionVisible')}</div>
-                            <Switch
+                            <Switch aria-label={t('cards.courseContentTypes.inVideoQuestionVisible')}
                                 checked={
                                     settings.contentTypes?.video?.showInVideoQuestion !== false
                                 }
@@ -2394,7 +2361,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                                     <div className="text-sm font-medium text-neutral-800">
                                         {t('cards.courseContentTypes.canAddVideoQuestion')}
                                     </div>
-                                    <Switch
+                                    <Switch aria-label={t('cards.courseContentTypes.canAddVideoQuestion')}
                                         checked={settings.slideView?.showAddVideoQuestion !== false}
                                         onCheckedChange={(checked) =>
                                             updateSettings((prev) => ({
@@ -2416,7 +2383,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                                     <div className="text-sm font-medium text-neutral-800">
                                         {t('cards.courseContentTypes.canConvertToSplitScreen')}
                                     </div>
-                                    <Switch
+                                    <Switch aria-label={t('cards.courseContentTypes.canConvertToSplitScreen')}
                                         checked={
                                             settings.slideView?.showConvertToSplitScreen !== false
                                         }
@@ -2438,8 +2405,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                             </>
                         )}
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
             </>
             )}
 
@@ -2493,19 +2459,18 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                 }
             />
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('cards.learnerManagement.title')}</CardTitle>
-                    <CardDescription>{t('cards.learnerManagement.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2">
+            <SectionCard
+                title={t('cards.learnerManagement.title')}
+                description={t('cards.learnerManagement.description')}
+                bodyClassName="space-y-2"
+            >
                     {LEARNER_MANAGEMENT_OPTIONS.map(({ key, label }) => (
                         <div
                             key={key}
                             className="flex items-center justify-between gap-4 border-b border-border py-3.5 last:border-b-0"
                         >
                             <div className="text-sm font-medium text-neutral-800">{label}</div>
-                            <Switch
+                            <Switch aria-label={label}
                                 checked={
                                     settings.learnerManagement?.[key] ??
                                     LEARNER_MANAGEMENT_DEFAULTS[key]
@@ -2523,8 +2488,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                             />
                         </div>
                     ))}
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             {planRows.card('studentManagementActions') && (
                 <StudentManagementActionsCard
@@ -2540,12 +2504,11 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
             </section>
 
             <section id="grp-access" className="space-y-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('cards.dashboardWidgets.title')}</CardTitle>
-                    <CardDescription>{t('cards.dashboardWidgets.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2">
+            <SectionCard
+                title={t('cards.dashboardWidgets.title')}
+                description={t('cards.dashboardWidgets.description')}
+                bodyClassName="space-y-2"
+            >
                     {(() => {
                         const sorted = settings.dashboard.widgets
                             .filter((w) => planRows.widget(w.id))
@@ -2554,19 +2517,19 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                         return sorted.map((w, idx) => (
                             <div key={w.id} className="flex items-center gap-3 rounded border p-3">
                                 <div className="flex flex-col items-center gap-0.5">
-                                    <Button variant="ghost" size="icon" className="h-6 w-6" disabled={idx === 0}
+                                    <Button title={actionName('moveUp')} variant="ghost" size="icon" className="h-6 w-6" disabled={idx === 0}
                                         onClick={() => moveWidget(w.id, 'up')}>
                                         <ArrowUp className="h-3 w-3" />
                                     </Button>
                                     <span className="text-xs text-muted-foreground">{idx + 1}</span>
-                                    <Button variant="ghost" size="icon" className="h-6 w-6" disabled={idx === sorted.length - 1}
+                                    <Button title={actionName('moveDown')} variant="ghost" size="icon" className="h-6 w-6" disabled={idx === sorted.length - 1}
                                         onClick={() => moveWidget(w.id, 'down')}>
                                         <ArrowDown className="h-3 w-3" />
                                     </Button>
                                 </div>
-                                <div className="flex-1 text-sm font-medium">{w.id}</div>
+                                <div className="flex-1 text-sm font-medium">{codeWords(w.id)}</div>
                                 <div className="flex items-center gap-2">
-                                    <Switch
+                                    <Switch aria-label={t('common.visible')}
                                         checked={w.visible}
                                         onCheckedChange={(checked) =>
                                             updateSettings((prev) => ({
@@ -2586,15 +2549,13 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                             </div>
                         ));
                     })()}
-                </CardContent>
-            </Card>
+                </SectionCard>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('cards.permissions.title')}</CardTitle>
-                    <CardDescription>{t('cards.permissions.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <SectionCard
+                title={t('cards.permissions.title')}
+                description={t('cards.permissions.description')}
+                bodyClassName="grid grid-cols-1 gap-3 md:grid-cols-2"
+            >
                     {(
                         [
                             [
@@ -2620,7 +2581,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                             className="flex items-center justify-between gap-4 border-b border-border py-3.5 last:border-b-0"
                         >
                             <div className="text-sm font-medium text-neutral-800">{label}</div>
-                            <Switch
+                            <Switch aria-label={label}
                                 checked={
                                     settings.permissions[
                                         key as keyof DisplaySettingsData['permissions']
@@ -2640,8 +2601,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                             />
                         </div>
                     ))}
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             <TeamRoleVisibilityCard
                 selfRoleName="TEACHER"
@@ -2654,15 +2614,13 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                 }
             />
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('cards.postLoginRedirect.title')}</CardTitle>
-                    <CardDescription>{t('cards.postLoginRedirect.description')}</CardDescription>
-                </CardHeader>
-                <CardContent>
+            <SectionCard
+                title={t('cards.postLoginRedirect.title')}
+                description={t('cards.postLoginRedirect.description')}
+            >
                     <div className="max-w-md">
                         <Label>{t('cards.postLoginRedirect.route')}</Label>
-                        <Input
+                        <Input aria-label={t('cards.postLoginRedirect.route')}
                             value={settings.postLoginRedirectRoute}
                             onChange={(e) =>
                                 updateSettings((prev) => ({
@@ -2672,8 +2630,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                             }
                         />
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             <SubOrgModuleCard
                 settings={settings}

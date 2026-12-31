@@ -7,8 +7,5 @@
         "promptLabel": "Invite",
         "promptPlaceholder": "Saisissez votre invite ici",
         "extractButton": "Extraire"
-    },
-    "tasksList": {
-        "heading": "Vsmart Extract"
     }
 }

@@ -1,189 +1,219 @@
-# 01 — Foundations (Tokens)
+# 01. Foundations
 
-All visual values come from **tokens**. Tokens live as HSL CSS variables in
-`src/index.css` (`:root` and `.dark`) and are exposed as Tailwind classes in
-`tailwind.config.mjs`. **Never** introduce a value outside this system.
+Colour, type, spacing, shape and depth. The values live in one file, `src/styles/look.css`;
+`tailwind.config.mjs` gives them their class names. Change a value there and the whole admin app
+follows.
+
+The page is a white sheet on a pale desk, with an ink rail beside it. Greys carry almost
+everything. Colour is kept for three jobs: what to press, what is good or bad, and what a chart
+shows. The one ornament is a slanted stroke in the institute's colour, and it always means "here".
 
 > ❌ `style={{ color: '#f64c4c' }}` ❌ `className="bg-[#fff] text-[13px] p-[7px]"`
 > ✅ `className="bg-card text-danger-600 p-2"`
 
+This file is about the admin app. The learner app has its own tokens:
+[09-learner-app.md](./09-learner-app.md).
+
 ---
 
-## 1. Color system
+## 1. Colour
 
-### Primary (brand) — warm orange
-Admin exposes `primary-50 … primary-600`. (Learner: `50…500`.) Source values (`src/index.css`):
+### Which colour when
 
-| Token | HSL | Use |
-|---|---|---|
-| `primary-50` | `34 89% 96%` | subtle hover/selected backgrounds |
-| `primary-100` | `35 90% 92%` | selected chip / tag background |
-| `primary-200` | `32 88% 83%` | hover borders |
-| `primary-300` | `30 87% 72%` | disabled primary, focus outline |
-| `primary-400` | `26 86% 61%` | primary hover/active |
-| `primary-500` | `24 85% 54%` | **default CTA / brand** |
-| `primary-600` | `24 85% 48%` | pressed, emphasis (admin only) |
+| What you are drawing | Use |
+|---|---|
+| Text people read | `text-neutral-900` for titles and numbers, `text-neutral-800` for values and labels, `text-neutral-600` for descriptions |
+| Small print | `text-neutral-500` at the lightest. 400 on white has a contrast of 2.35 to 1, too pale to read: 300 and 400 are for borders and for icons beside a word |
+| The one main button | `<MyButton buttonType="primary">` |
+| A link or a text button | `text-primary-600` |
+| Something picked | `border-primary-300 bg-primary-50 text-primary-700` for a chip; `border-primary-500 ring-1 ring-inset ring-primary-500` for a card |
+| A bar, a meter, a stroke in the brand | `bg-mark` |
+| Good, attention, bad | `success`, `warning`, `danger`, and only when it means that |
+| Series in a chart | `CHART` and `chartColor(n)` from `charts/chart-kit` |
 
-### Semantic status colors (`50…700`)
-Use these for meaning, never decoration.
+Most numbers are plain ink. "54 overdue" is red because it is bad news; "162 contacts" is not
+green because it is a nice number.
 
-| Family | `500` HSL | Meaning |
-|---|---|---|
-| `success` | `142 56% 54%` | success, completed, active/positive |
-| `warning` | `37 100% 50%` | caution, pending, needs-attention |
-| `danger` | `360 76% 68%` | errors, destructive actions, failures |
-| `info` | `214 77% 54%` | neutral information, hints |
+### The institute's colour
 
-Each has `50` (bg tint) → `700` (strong text/icon). Convention: `*-50/100` background,
-`*-600/700` text or icon on that background (e.g. `bg-danger-50 text-danger-600`).
+`primary-50 … primary-900` is built from the colour the institute saved
+(`src/providers/theme/theme-provider.tsx`). Never assume it is orange: it may be black, yellow or
+pale pink.
 
-### Neutrals & surfaces (shadcn semantic vars)
-Use semantic surface tokens, not gray-XXX guesses, for structural color:
+- `bg-primary` and `bg-primary-500` are a touch deeper than the saved colour, so white text on
+  them can be read.
+- `bg-mark`, `border-primary-500` and `ring-primary-500` are the exact saved colour. Use them where
+  no text sits on top.
+- `text-primary-400`, `text-primary-500` and `text-primary-600` all give the readable ink of the
+  brand.
+- Words and icons on the institute's colour are `text-primary-foreground`, never `text-white`: on a
+  yellow or pale brand that token is dark. The hover colour is `hover:bg-primary-solid-hover`.
+- Nothing readable goes on `bg-primary-300` or lighter except dark ink.
+
+### Meaning
+
+`danger`, `success`, `warning`, `info`, each from 50 to 700.
+
+- Tint and text: `bg-danger-50 text-danger-700`.
+- Text on white: 600 or 700.
+- 500 is for fills and dots. As text it turns into 600 by itself.
+- There is no 800 or 900 in these four families; such a class draws nothing.
+
+### Other Tailwind colours
+
+`bg-emerald-50` and `bg-green-50` are the same house green, `text-gray-500` and
+`text-neutral-500` the same ink, `purple` and `violet` the same plum. That keeps old pages in
+tune. In new code write `neutral-*` and the four meanings. Teal, sky, plum, berry and orange are
+for telling categories apart in charts, not for decoration.
+
+Previews of the learner site (website editor, page previews) sit inside
+`data-learner-true` or `data-catalogue-theme`. In there the stock Tailwind values are back
+(`src/styles/learner-true.css`), because the preview must show what the learner will see.
+
+### Surfaces
 
 | Token | Use |
 |---|---|
-| `background` / `foreground` | page background / default text |
-| `card` / `card-foreground` | card & panel surfaces |
-| `popover` / `popover-foreground` | dropdowns, popovers, menus |
-| `muted` / `muted-foreground` | muted backgrounds / secondary text |
-| `border` | all borders/dividers (`214.3 31.8% 91.4%`) |
-| `input` | input borders |
-| `ring` | focus rings |
-| `secondary` / `accent` | secondary surfaces |
-| `destructive` | destructive emphasis |
-| `sidebar-background` | sidebar surface |
+| `bg-background` | the sheet a page stands on |
+| `bg-desk` | what is around the sheet |
+| `bg-card` | a card, a table, a strip of numbers |
+| `bg-popover` | menus and popovers |
+| `bg-neutral-50` | a quiet band: a toolbar inside a card, a hovered row |
+| `border-neutral-200` | the frame of a card |
+| `border-neutral-100`, `divide-neutral-100` | the line between two rows |
+| `border-input` | the frame of a control |
 
-`neutral-*` Tailwind classes are acceptable for text/border greys (used widely by the design-system
-components, e.g. `text-neutral-600`, `border-neutral-300`). Prefer semantic tokens for structural
-surfaces; use `neutral-*` for incidental greys. Do not invent `gray-[#...]`.
+### No gradients
 
-### CTA / button-color hierarchy
-One primary action per view. Map intent → component, not color-by-hand
-(see [02-components.md](./02-components.md)):
+No coloured washes behind headings, icons or cards, and no glow. A gradient is allowed when it is
+data: a colour picker, a heat scale, a fade over text that scrolls.
 
-| Intent | Use | Resulting color |
-|---|---|---|
-| Primary action | `<MyButton buttonType="primary">` | `bg-primary-500` |
-| Secondary action | `<MyButton buttonType="secondary">` | bordered neutral |
-| Tertiary / inline | `<MyButton buttonType="text">` | `text-primary-500` |
-| Destructive | primary button + confirm dialog, danger tokens in copy | `danger-*` |
+### No frosted glass
 
-### Hard rules
-- No raw hex anywhere in `.tsx`. No arbitrary color (`bg-[#...]`, `text-[#...]`).
-- No inline `style` for color/spacing/typography (exception: genuinely dynamic, user-generated
-  values like a user-picked color in an editor — keep these isolated and commented).
-- Dark mode: never hardcode light/dark colors; use the semantic tokens that already flip in `.dark`.
+No `backdrop-blur`, no half-see-through panels. A window is white with a hairline; what lies behind
+it is `bg-neutral-900/50`.
 
 ---
 
-## 2. Typography
+## 2. Type
 
-**Font:** Open Sans (`font-sans`). Loaded via index.html; white-label override supported. Don't import
-other fonts in components.
+**Font:** Plus Jakarta Sans, with Open Sans and Noto Sans behind it. An institute can save its own
+font; it then replaces the house font everywhere through `--app-font-family`. Never name a font in
+a component.
 
-**Type scale (use these tokens, not `text-[Npx]`):** defined in `tailwind.config.mjs`.
+| Class | Size / line | Weight | Use |
+|---|---|---|---|
+| `text-display` | 40 / 46 | 600 | the one big number a dashboard opens with, at most once |
+| `text-h1` | 26 / 34 | 600 | rarely; a report's cover |
+| `text-h2` | 22 / 30 | 600 | the page title (`PageHeader` sets it) and the numbers in a strip |
+| `text-h3` | 18 / 26 | 600 | a dialog title, small strip numbers |
+| `text-title` | 16 / 24 | 600 | the title of a card or a section |
+| `text-subtitle` | 15 / 23 | 400 | a lead sentence |
+| `text-body` | 14 / 22 | 400 | everything else |
+| `text-nav` | 13 / 18 | 500 | menu lines |
+| `text-caption` | 12 / 18 | 400 | labels over numbers, hints, table headings |
+| `text-2xs` | 11 / 15 | 400 | chart axes, a count on a small badge |
 
-| Token | Size / line-height | Typical use |
-|---|---|---|
-| `text-h1` | 30 / 38 | page title |
-| `text-h2` | 24 / 32 | section heading |
-| `text-h3` | 20 / 28 | subsection heading |
-| `text-title` | 18 / 26 | card/dialog title |
-| `text-subtitle` | 16 / 24 | emphasized body, large labels |
-| `text-body` | 14 / 22 | **default body text** |
-| `text-caption` | 12 / 18 | helper text, captions, table meta |
+Titles carry their own weight and tracking, so `text-title` needs no `font-semibold` beside it.
+Tailwind's names sit on the same scale (`text-sm` is 14, `text-xl` is 18, `text-2xl` is 22).
 
-Semibold variants exist: `text-h1-semibold`, `text-h2-semibold`, `text-h3-semibold` (weight 500).
-
-**Weights:** admin defines `font-regular` (400) and `font-semibold` (500). Don't use `font-bold`
-(700) in admin unless deliberately matching an existing pattern. (Learner allows 300–700 — see
-[09-learner-app.md](./09-learner-app.md).)
-
-**Rules**
-- One `h1` per page. Don't skip levels for styling — pick the token that matches the size you want.
-- Never set `font-size` / `line-height` via arbitrary values or inline styles.
-- Mobile: prefer responsive tokens (e.g. `text-h2 sm:text-h1`) over arbitrary sizes.
-
----
-
-## 3. Spacing
-
-Use Tailwind's default 4px scale (`p-1`=4px, `p-2`=8px, `p-4`=16px, …). **No arbitrary spacing**
-(`p-[7px]`, `gap-[13px]`, `mt-[5px]`).
-
-**Recommended rhythm**
-- Inside controls (button/input padding): handled by the components — don't override.
-- Between form fields: `gap-4` (16px) / `space-y-4`.
-- Between sections: `gap-6`–`gap-8` (24–32px).
-- Card padding: `p-4`–`p-6`.
-- Page container padding: `p-4 sm:p-6`.
-
-**Containers / grid**
-- Use the configured `container` (centered, padded, max `2xl`=1400px) for page width, or a
-  consistent `max-w-*` per layout. Don't mix random `max-w-[...]` values.
-- Use `grid` / `flex` with `gap-*` for layout. Avoid manual margins to fake gaps (the #1 source of
-  uneven layouts).
-
-Learner app additionally has a `--space-*` catalogue scale — see [09-learner-app.md](./09-learner-app.md).
+- Three weights: 400, 500 (`font-medium`) and 600 (`font-semibold`). Nothing thinner, nothing
+  heavier: no `font-light`, no `font-bold`.
+- Labels are written like a sentence: "Waiting for approval". No capitals, no wide tracking.
+- Numbers in a column: `tabular-nums` (table cells have it already).
+- Sizes under 11 are never needed.
 
 ---
 
-## 4. Radius
+## 3. Space
 
-Driven by `--radius` (0.5rem / 8px).
+Tailwind's 4px steps. No values in square brackets.
+
+| Where | Use |
+|---|---|
+| Page margin | none: the layout sets it. Do not add `p-*` around a page |
+| Between the parts of a page | `gap-5` |
+| Between controls in a row | `gap-2` |
+| Between fields in a form | `gap-4` |
+| Inside a card | `SectionCard` sets it (16, from tablets up 20 at the sides) |
+| Icon and word | the button, menu item, tab and chip set it. No `me-2` on the icon |
+
+Use `flex` or `grid` with `gap-*`. Never a margin to make up for a missing gap.
+
+---
+
+## 4. Shape
 
 | Class | Value | Use |
 |---|---|---|
-| `rounded-sm` | `--radius − 4px` | small chips, inputs |
-| `rounded-md` | `--radius − 2px` | buttons, inputs, cards (default) |
-| `rounded-lg` | `--radius` | dialogs, large cards |
-| `rounded-full` | pill/circle | avatars, floating buttons, badges |
+| `rounded-xs` | 4 | a tick box (rounder reads as "choose one") |
+| `rounded-sm` | 6 | a small mark |
+| `rounded-md` | 8 | buttons, inputs, menu items |
+| `rounded-lg` | 10 | option cards, menus, inner blocks |
+| `rounded-xl` | 12 | cards, tables, strips, dialogs |
+| `rounded-2xl` | 14 | a frame around one of those, such as a phone preview |
+| `rounded-full` | | people, dots, meters |
 
-Don't use arbitrary radius (`rounded-[10px]`). Learner adds `rounded-xl`/`rounded-2xl`.
-
----
-
-## 5. Shadow
-
-There is **no custom shadow token scale yet** — Tailwind defaults are in use. Until a scale is added
-(tracked in [08-modernization.md](./08-modernization.md)):
-
-- Use Tailwind defaults consistently: `shadow-sm` (subtle), `shadow` / `shadow-md` (cards, popovers),
-  `shadow-lg` (modals, floating).
-- Never hand-roll `box-shadow` via inline styles or `shadow-[...]` arbitrary values.
-- One elevation step per surface type — don't stack random shadows.
+A block inside a block has the smaller corner. Do not put a frame inside a frame: a table in a
+card runs to the card's edges (`SectionCard flush`).
 
 ---
 
-## 6. Z-index
+## 5. Depth
 
-Admin has no global z-index scale; the learner catalogue defines one. Use this ordering (matches
-learner's `--catalogue-z-*`) and avoid arbitrary `z-[9999]`:
+Things that lie on the page have a border and no shadow. Things that float have a shadow.
+
+| Class | Use |
+|---|---|
+| `shadow-button` | filled buttons, the white part of a switch |
+| `shadow-md` | tooltips, something being dragged |
+| `shadow-lg` | menus, popovers |
+| `shadow-xl` | dialogs |
+| `shadow-line` | a hairline shared by neighbours in a grid |
+| `shadow-baseline` | the line under a row of tabs |
+
+Nothing lifts, grows or tilts on hover. A clickable row turns `bg-neutral-50`; a clickable card
+gets `border-neutral-300`.
+
+---
+
+## 6. Icons and marks
+
+- `@phosphor-icons/react` only, `regular` weight. `fill` marks a state (the open menu item, a
+  starred row), `bold` only at 14px and under. No `duotone`.
+- An icon earns its place when it says something faster than the word: search, close, a file kind,
+  a channel. A title needs none, and no icon stands on a coloured tile.
+- `AiMark` marks work the AI does. No sparkle, no magic wand, no robot.
+- No emoji in the interface, and no typed ✓, ✕ or → where an icon belongs. People may type them; we
+  do not.
+
+---
+
+## 7. Layers
 
 | Layer | z |
 |---|---|
-| base content | 0 |
+| content | 0 |
 | dropdown | 10 |
-| sticky | 20 |
+| sticky bar | 20 |
 | fixed header | 30 |
-| modal backdrop | 40 |
-| modal | 50 |
-| popover | 60 |
-| tooltip | 70 |
+| behind a dialog | 40 |
+| dialog | 50 |
+| popover over a dialog | `z-popover-above-modal` |
 
-Radix-based primitives (Dialog, Popover, Tooltip, DropdownMenu) already manage stacking — prefer them
-over manual z-index.
+Radix sets these for dialogs, menus and tooltips. Do not write your own.
 
 ---
 
-## Quick reference: banned vs. correct
+## Quick reference
 
-| ❌ Banned | ✅ Correct |
+| ❌ | ✅ |
 |---|---|
 | `bg-[#FFA500]` | `bg-warning-500` |
-| `text-[#525252]` | `text-neutral-600` |
-| `style={{ padding: 7 }}` | `className="p-2"` |
+| `text-gray-400` on a sentence | `text-neutral-600` |
 | `text-[13px]` | `text-caption` or `text-body` |
-| `rounded-[10px]` | `rounded-md` / `rounded-lg` |
+| `text-xs font-bold uppercase tracking-wide` | `text-caption text-neutral-600` |
+| `bg-gradient-to-r from-violet-500 to-pink-500` | `bg-card border border-neutral-200` |
+| `hover:scale-105 hover:shadow-xl` | `hover:bg-neutral-50` |
+| `z-[9999]` | the Radix component |
 | `className={'a ' + cond}` | `className={cn('a', cond && 'b')}` |
-| `z-[9999]` | `z-50` (modal) etc. |

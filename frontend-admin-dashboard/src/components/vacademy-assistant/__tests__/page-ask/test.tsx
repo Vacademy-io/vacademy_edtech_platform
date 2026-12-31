@@ -160,21 +160,27 @@ describe('Ask button next to the page heading', () => {
         expect(useAssistDock.getState()).toMatchObject({ panel: 'assistant', pendingPrompt: null });
     });
 
-    it('is absent where the assistant is off, on other pages, or with no matching tool', () => {
+    it('is absent where the assistant is off', () => {
         useAssistDock.setState({ assistantFabEnabled: false });
-        const { unmount } = render(<PageAskButton />, { wrapper: wrapper(crm) });
-        expect(screen.queryByRole('button')).toBeNull();
-        unmount();
-
-        useAssistDock.setState({ assistantFabEnabled: true });
-        pathname = '/dashboard';
-        const second = render(<PageAskButton />, { wrapper: wrapper(crm) });
-        expect(screen.queryByRole('button')).toBeNull();
-        second.unmount();
-
-        pathname = '/payment-dashboard';
         render(<PageAskButton />, { wrapper: wrapper(crm) });
         expect(screen.queryByRole('button')).toBeNull();
+    });
+
+    it('opens the assistant on pages without questions of their own', () => {
+        pathname = '/dashboard';
+        const first = render(<PageAskButton />, { wrapper: wrapper(crm) });
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Ask Sunrise Chatbot about this page' })
+        );
+        expect(screen.queryByRole('menuitem')).toBeNull();
+        expect(useAssistDock.getState()).toMatchObject({ panel: 'assistant', pendingPrompt: null });
+        first.unmount();
+
+        // No topic, so the server is not asked which tools this person has.
+        useAssistDock.setState({ panel: 'none' });
+        pathname = '/payment-dashboard';
+        render(<PageAskButton />, { wrapper: wrapper(crm) });
+        expect(screen.queryByRole('button')).not.toBeNull();
         expect(authenticatedAxiosInstance.get).not.toHaveBeenCalled();
     });
 });

@@ -14,5 +14,7 @@ export interface ClassEnded {
 /** Asks the admin layout to show the "class has ended, start again?" dialog. */
 export function askToStartAgain(startAgain: () => void): void {
     if (typeof window === 'undefined') return;
-    window.dispatchEvent(new CustomEvent<ClassEnded>(CLASS_ENDED_EVENT, { detail: { startAgain } }));
+    window.dispatchEvent(
+        new CustomEvent<ClassEnded>(CLASS_ENDED_EVENT, { detail: { startAgain } })
+    );
 }

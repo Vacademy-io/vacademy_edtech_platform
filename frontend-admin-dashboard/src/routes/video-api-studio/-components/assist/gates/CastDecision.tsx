@@ -6,13 +6,7 @@ import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useFileUpload } from '@/hooks/use-file-upload';
 import { getUserId } from '@/utils/userDetails';
-import {
-    ArrowCounterClockwise,
-    Check,
-    UploadSimple,
-    User as UserIcon,
-    UsersThree,
-} from '@phosphor-icons/react';
+import { ArrowCounterClockwise, Check, UploadSimple, User as UserIcon } from '@phosphor-icons/react';
 import type {
     CastGateCharacter,
     CastVoiceOption,
@@ -37,7 +31,7 @@ interface CharState {
 }
 
 const voiceSelectCls =
-    'h-7 w-full rounded-md border bg-background px-1.5 text-xs text-foreground outline-none focus:border-violet-500';
+    'h-7 w-full rounded-md border bg-background px-1.5 text-xs text-foreground outline-none focus:border-primary-400';
 
 /**
  * Narrow the voice list to the character's likely gender when the voice_hint
@@ -145,7 +139,7 @@ export function CastDecision({ decision, isSubmitting, onSubmit }: CastDecisionP
     };
 
     return (
-        <div className="rounded-xl border bg-white shadow-sm dark:bg-card">
+        <div className="rounded-xl border bg-white dark:bg-card">
             <input
                 ref={fileInputRef}
                 type="file"
@@ -154,9 +148,6 @@ export function CastDecision({ decision, isSubmitting, onSubmit }: CastDecisionP
                 onChange={(e) => onFilePicked(e.target.files?.[0] ?? null)}
             />
             <div className="flex items-center gap-2 border-b px-4 py-3 text-sm font-semibold text-foreground">
-                <span className="flex size-7 items-center justify-center rounded-md bg-violet-100 dark:bg-violet-900/30">
-                    <UsersThree className="size-4 text-violet-600" />
-                </span>
                 {t('header.title', { count: characters.length })}
             </div>
 
@@ -288,7 +279,7 @@ export function CastDecision({ decision, isSubmitting, onSubmit }: CastDecisionP
                     size="sm"
                     disabled={isSubmitting || uploadingFor !== null || hasEmptyRedoNote}
                     onClick={submit}
-                    className="gap-1.5 bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-700 hover:to-indigo-700"
+                    className="gap-1.5 bg-primary-500 hover:bg-primary-solid-hover text-primary-foreground"
                 >
                     <Check className="size-4" />
                     {changes > 0

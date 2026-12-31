@@ -674,11 +674,11 @@ export function AddToCourseDialog({
         >
             <div className="flex flex-col gap-5">
                 {/* What's being added */}
-                <div className="flex items-center gap-2 rounded-lg border border-primary-100 bg-primary-50/40 px-3 py-2.5">
+                <div className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2.5">
                     {isNotes ? (
-                        <Notebook className="size-5 shrink-0 text-primary-500" weight="duotone" />
+                        <Notebook className="size-5 shrink-0 text-primary-500" />
                     ) : (
-                        <ListChecks className="size-5 shrink-0 text-primary-500" weight="duotone" />
+                        <ListChecks className="size-5 shrink-0 text-primary-500" />
                     )}
                     <div className="flex flex-col">
                         <span className="text-body font-semibold text-neutral-700">
@@ -745,7 +745,7 @@ export function AddToCourseDialog({
                                 />
                                 {t('watermark.label')}
                                 {!logoDataUrl && (
-                                    <span className="text-caption text-neutral-400">
+                                    <span className="text-caption text-neutral-500">
                                         {t('watermark.noLogo')}
                                     </span>
                                 )}
@@ -979,7 +979,7 @@ export function AddToCourseDialog({
                                 disable={!currentDestComplete}
                                 onClick={addCurrentDestination}
                             >
-                                <Plus className="mr-1 size-3.5" />
+                                <Plus className="size-3.5" />
                                 {t('addAnotherCourse')}
                             </MyButton>
                         </div>
@@ -990,7 +990,7 @@ export function AddToCourseDialog({
                                     return (
                                         <div
                                             key={d.key}
-                                            className="flex items-center justify-between gap-2 rounded-md border border-primary-100 bg-primary-50/40 px-3 py-1.5"
+                                            className="flex items-center justify-between gap-2 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-1.5"
                                         >
                                             <span className="min-w-0 truncate text-body text-neutral-700">
                                                 {d.label}
@@ -1005,7 +1005,7 @@ export function AddToCourseDialog({
                                                     <Trash className="size-4" />
                                                 </button>
                                             ) : (
-                                                <span className="shrink-0 text-caption text-neutral-400">
+                                                <span className="shrink-0 text-caption text-neutral-500">
                                                     {t('fromSelection')}
                                                 </span>
                                             )}
@@ -1107,9 +1107,9 @@ function CascadeField({
     const { t } = useTranslation('studyLibraryAddToCourseDialog');
     return (
         <div className="flex w-full flex-col gap-1.5">
-            <label className="text-body font-medium text-neutral-600">
+            <label className="text-body font-medium text-neutral-800">
                 {label}
-                <span className="text-danger-600">*</span>
+                <span className="ms-0.5 text-danger-600">*</span>
             </label>
             <SearchableSelect
                 options={options}
@@ -1147,7 +1147,7 @@ function ModeButton({
             className={cn(
                 'flex min-w-40 flex-1 flex-col items-start gap-0.5 rounded-lg border px-3 py-2 text-left transition-colors',
                 active
-                    ? 'border-primary-500 bg-primary-50'
+                    ? 'border-primary-300 bg-primary-50'
                     : 'border-neutral-200 bg-white hover:border-primary-300',
                 disabled && 'cursor-not-allowed opacity-50 hover:border-neutral-200'
             )}

@@ -32,6 +32,8 @@ import {
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
 import { useSecondStepStatus } from './SignInSecuritySection';
+import { SectionCard } from '@/components/design-system/section-card';
+import { formatDateTime } from '@/lib/formatters';
 
 /** True only while the server has the step on and the signed-in person is platform staff. */
 export function usePlatformStaff(): boolean {
@@ -169,7 +171,7 @@ export function SecondStepPauseCard({ instituteId }: { instituteId?: string | nu
             const until = answer.paused_until ? new Date(answer.paused_until) : null;
             toast.success(
                 until && !Number.isNaN(until.getTime())
-                    ? `Two-step sign-in paused until ${until.toLocaleString()}`
+                    ? `Two-step sign-in paused until ${formatDateTime(until)}`
                     : 'Two-step sign-in paused'
             );
             close();
@@ -201,19 +203,15 @@ export function SecondStepPauseCard({ instituteId }: { instituteId?: string | nu
     const live = read && !(read.until && new Date(read.until) <= now) ? read : null;
 
     return (
-        <section className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4">
-            <div>
-                <h3 className="text-subtitle font-semibold text-neutral-700">
-                    Two-step sign-in (platform staff)
-                </h3>
-                <p className="text-caption text-neutral-500">
-                    Pause the second sign-in step for everyone in this institute, for up to{' '}
-                    {MAX_PAUSE_HOURS} hours.
-                </p>
-            </div>
+        <SectionCard
+            title="Two-step sign-in (platform staff)"
+            description={<>Pause the second sign-in step for everyone in this institute, for up to{' '}
+                {MAX_PAUSE_HOURS} hours.</>}
+            bodyClassName="flex flex-col gap-3"
+        >
             {live?.until && (
                 <p role="status" className="break-words text-body text-neutral-700">
-                    Paused until {new Date(live.until).toLocaleString()}
+                    Paused until {formatDateTime(live.until)}
                     {live.reason && (
                         <span className="block text-caption text-neutral-500">
                             Reason: {live.reason}
@@ -259,7 +257,7 @@ export function SecondStepPauseCard({ instituteId }: { instituteId?: string | nu
                         </p>
                     )}
                     <ReasonField value={reason} onChange={setReason} />
-                    <DialogFooter className="gap-2">
+                    <DialogFooter>
                         <MyButton
                             buttonType="secondary"
                             disable={busy}
@@ -277,7 +275,7 @@ export function SecondStepPauseCard({ instituteId }: { instituteId?: string | nu
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-        </section>
+        </SectionCard>
     );
 }
 

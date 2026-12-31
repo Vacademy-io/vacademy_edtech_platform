@@ -7,7 +7,7 @@
         "selectLevelsHeading": "Select levels from courses"
     },
     "toast": {
-        "courseAddedSuccess": "{{term}} added successfully",
+        "courseAddedSuccess": "{{term}} added",
         "courseAddFailed": "Failed to add {{term}}"
     },
     "button": {

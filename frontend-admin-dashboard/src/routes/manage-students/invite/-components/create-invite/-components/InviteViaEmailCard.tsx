@@ -1,4 +1,3 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { UseFormReturn } from 'react-hook-form';
 import { InviteLinkFormValues } from '../GenerateInviteLinkSchema';
 import { X } from '@phosphor-icons/react';
@@ -7,6 +6,8 @@ import { MyButton } from '@/components/design-system/button';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { useTranslation } from 'react-i18next';
+import { SectionCard } from '@/components/design-system/section-card';
+import { actionName } from '@/lib/action-names';
 
 interface InviteViaEmailCardProps {
     form: UseFormReturn<InviteLinkFormValues>;
@@ -23,15 +24,12 @@ const InviteViaEmailCard = ({
 }: InviteViaEmailCardProps) => {
     const { t } = useTranslation('manageStudentsInviteViaEmailCard');
     return (
-        <Card className="mb-4">
-            <CardHeader>
-                <CardTitle className="text-2xl font-bold">
-                    {t('title', {
-                        term: getTerminology(OtherTerms.Invite, SystemTerms.Invite),
-                    })}
-                </CardTitle>
-            </CardHeader>
-            <CardContent>
+        <SectionCard
+            title={t('title', {
+                term: getTerminology(OtherTerms.Invite, SystemTerms.Invite),
+            })}
+            className="mb-4"
+        >
                 <div className="flex w-full items-end gap-2">
                     <div className="flex-1">
                         <label
@@ -73,7 +71,7 @@ const InviteViaEmailCard = ({
                                 className="text-primary-700 flex items-center gap-1 rounded-full border border-primary-200 bg-primary-50 px-3 py-1 text-sm"
                             >
                                 {email}
-                                <button
+                                <button title={actionName('remove')}
                                     type="button"
                                     className="ml-1 text-primary-500 hover:text-danger-600"
                                     onClick={() => {
@@ -86,8 +84,7 @@ const InviteViaEmailCard = ({
                         ))}
                     </div>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };
 

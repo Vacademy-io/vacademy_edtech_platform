@@ -95,9 +95,9 @@
     "preview": {
         "title": "WhatsApp Preview",
         "headerTextFallback": "Header text",
-        "imageFallback": "📷 Image",
-        "videoFallback": "🎬 Video",
-        "documentFallback": "📄 Document",
+        "imageFallback": "Image",
+        "videoFallback": "Video",
+        "documentFallback": "Document",
         "bodyFallback": "Your message body will appear here...",
         "buttonFallback": "Button {{n}}",
         "category": "Category:",

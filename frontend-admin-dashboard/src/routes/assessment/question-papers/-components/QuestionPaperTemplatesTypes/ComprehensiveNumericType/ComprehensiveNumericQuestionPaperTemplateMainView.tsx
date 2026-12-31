@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { NumericAnswerInput, answerSlots } from '../../NumericAnswerInput';
 import { NumericToleranceField } from '../../NumericToleranceField';
+import { actionName } from '@/lib/action-names';
 
 export const ComprehensiveNumericQuestionPaperTemplateMainView = ({
     form,
@@ -37,7 +38,7 @@ export const ComprehensiveNumericQuestionPaperTemplateMainView = ({
         console.error('ComprehensiveNumericQuestionPaperTemplateMainView: Form is not properly initialized');
         return (
             <div className="flex h-screen w-full items-center justify-center">
-                <h1>{t('errors.formNotInitialized')}</h1>
+                <p>{t('errors.formNotInitialized')}</p>
             </div>
         );
     }
@@ -65,7 +66,7 @@ export const ComprehensiveNumericQuestionPaperTemplateMainView = ({
     if (allQuestions.length === 0) {
         return (
             <div className="flex h-screen w-full items-center justify-center">
-                <h1>{t('errors.noQuestions')}</h1>
+                <p>{t('errors.noQuestions')}</p>
             </div>
         );
     }
@@ -74,15 +75,15 @@ export const ComprehensiveNumericQuestionPaperTemplateMainView = ({
         <div className={className}>
             <div className="-mb-8 flex justify-end">
                 <Popover>
-                    <PopoverTrigger>
-                        <Button variant="outline" type="button" className="cursor-pointer px-3">
+                    <PopoverTrigger title={actionName('options')}>
+                        <Button title={actionName('options')} variant="outline" type="button" className="cursor-pointer px-3">
                             <Sliders size={32} />
                         </Button>
                     </PopoverTrigger>
                     <PopoverContent>
                         <div className="mb-2 flex flex-col gap-4">
                             <div className="flex w-full items-center justify-between">
-                                <h1 className="text-primary-500">{t('settings.title')}</h1>
+                                <p className="text-neutral-900">{t('settings.title')}</p>
                                 <PopoverClose>
                                     <X size={16} />
                                 </PopoverClose>
@@ -211,7 +212,7 @@ export const ComprehensiveNumericQuestionPaperTemplateMainView = ({
                                                 }}
                                             />
                                             {/* Remove button for each answer */}
-                                            <button
+                                            <button title={actionName('remove')}
                                                 type="button"
                                                 onClick={() => {
                                                     field.onChange(
@@ -226,7 +227,7 @@ export const ComprehensiveNumericQuestionPaperTemplateMainView = ({
                                         </div>
                                     ))}
                                     {/* Add new answer */}
-                                    <Button
+                                    <Button title={actionName('add')}
                                         variant="outline"
                                         type="button"
                                         className="cursor-pointer"

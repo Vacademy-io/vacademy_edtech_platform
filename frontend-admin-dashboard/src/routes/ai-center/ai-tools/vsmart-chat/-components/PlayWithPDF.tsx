@@ -15,21 +15,16 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import AITasksList from '@/routes/ai-center/-components/AITasksList';
 import { AITaskIndividualListInterface } from '@/types/ai/generate-assessment/generate-complete-assessment';
-import {
-    ArrowRight,
-    ChatCircleDots,
-    FilePdf,
-    Sparkle,
-    UploadSimple,
-    X,
-} from '@phosphor-icons/react';
+import { ChatCircleDots, FilePdf, X } from '@phosphor-icons/react';
 import {
     relativeTime,
     statusLabel,
-    statusStyles,
     taskDisplayName,
 } from '@/routes/ai-center/-utils/format';
 import { RecentFilesPanel } from '@/routes/ai-center/-components/RecentFilesPanel';
+import { PageHeader } from '@/components/design-system/page-header';
+import { MyButton } from '@/components/design-system/button';
+import { DropHint } from '@/components/design-system/drop-hint';
 
 export interface QuestionWithAnswerChatInterface {
     id: string;
@@ -274,9 +269,7 @@ const PlayWithPDF = ({
                 <div className="flex w-full max-w-3xl flex-col gap-5">
                     {questionsWithAnswers.length === 0 ? (
                         <div className="flex flex-col items-center gap-4 py-8 text-center">
-                            <div className="flex size-12 items-center justify-center rounded-full bg-primary-50 text-primary-500">
-                                <ChatCircleDots size={22} weight="fill" />
-                            </div>
+                            <ChatCircleDots size={28} className="text-neutral-500" />
                             <div className="flex flex-col gap-1">
                                 <p className="text-sm font-medium text-gray-900">
                                     {t('chat.emptyTitle')}
@@ -303,7 +296,7 @@ const PlayWithPDF = ({
                         questionsWithAnswers.map((qa) => (
                             <div key={qa.id} className="flex flex-col gap-2">
                                 <div className="flex justify-end">
-                                    <p className="max-w-[80%] rounded-2xl bg-primary-500 px-4 py-2 text-sm text-white"> {/* design-lint-ignore: percentage bubble width has no spacing token */}
+                                    <p className="max-w-[80%] rounded-2xl bg-primary-500 px-4 py-2 text-sm text-primary-foreground"> {/* design-lint-ignore: percentage bubble width has no spacing token */}
                                         {qa.question}
                                     </p>
                                 </div>
@@ -345,14 +338,14 @@ const PlayWithPDF = ({
                         disabled={pendingResponse}
                         className="flex-1 bg-transparent px-3 py-2 text-sm outline-none placeholder:text-neutral-400 disabled:bg-transparent"
                     />
-                    <button
+                    <MyButton
                         type="submit"
                         disabled={pendingResponse || !question.trim()}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-primary-500 px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-primary-600 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400 disabled:hover:bg-neutral-200"
+                        buttonType="primary"
+                        scale="medium"
                     >
                         {t('chat.send')}
-                        <ArrowRight size={14} weight="bold" />
-                    </button>
+                    </MyButton>
                 </form>
             </div>
         </>
@@ -363,7 +356,7 @@ const PlayWithPDF = ({
             <Dialog open={listDialogOpen} onOpenChange={setListDialogOpen}>
                 <DialogContent className="!m-0 flex !h-full !w-full !max-w-full flex-col !rounded-none !p-0">
                     <div className="flex items-center justify-between border-b border-neutral-200 bg-white px-5 py-3">
-                        <h2 className="text-sm font-semibold text-gray-900">
+                        <h2 className="text-body font-semibold text-neutral-900">
                             {t('chat.historyTitle')}
                         </h2>
                     </div>
@@ -377,13 +370,8 @@ const PlayWithPDF = ({
     const isUploadWorking = phase === 'uploading' || phase === 'processing';
 
     return (
-        <div className="flex w-full flex-col gap-8 px-4 pb-12 sm:px-8">
-            <header className="flex flex-col gap-1">
-                <h1 className="text-2xl font-semibold text-gray-900 sm:text-3xl">
-                    {t('header.title')}
-                </h1>
-                <p className="text-sm text-gray-500">{t('header.subtitle')}</p>
-            </header>
+        <div className="flex w-full flex-col gap-8 pb-12">
+            <PageHeader title={t('header.title')} description={t('header.subtitle')} />
 
             {!fileChosen && !uploadedFilePDFId ? (
                 <div
@@ -394,29 +382,19 @@ const PlayWithPDF = ({
                     onDragLeave={() => setIsDragActive(false)}
                     onDrop={handleDrop}
                     onClick={() => fileInputRef.current?.click()}
-                    className={`flex w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed bg-white p-10 text-center transition-colors sm:p-14 ${
+                    className={`flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed bg-white p-4 text-center transition-colors sm:p-8 ${
                         isDragActive
                             ? 'border-primary-400 bg-primary-50'
                             : 'border-neutral-200 hover:border-primary-300 hover:bg-neutral-50'
                     }`}
                 >
-                    <div className="flex size-14 items-center justify-center rounded-full bg-primary-50 text-primary-500">
-                        <UploadSimple size={26} weight="bold" />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                        <p className="text-base font-medium text-gray-900">
-                            {t('upload.dropTitle')}
-                        </p>
-                        <p className="text-xs text-neutral-500">{t('upload.dropSubtitle')}</p>
-                    </div>
+                    <DropHint hint={t('upload.dropSubtitle')}>{t('upload.dropTitle')}</DropHint>
                 </div>
             ) : (
                 <div className="flex w-full flex-col gap-4">
                     <div className="flex items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white p-4">
                         <div className="flex min-w-0 items-center gap-3">
-                            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                                <FilePdf size={20} weight="fill" />
-                            </div>
+                            <FilePdf className="size-5 shrink-0 text-neutral-500" />
                             <div className="flex min-w-0 flex-col">
                                 <span className="truncate text-sm font-medium text-gray-900">
                                     {fileName || t('upload.fallbackFileName')}
@@ -441,9 +419,9 @@ const PlayWithPDF = ({
                     </div>
 
                     {isUploadWorking ? (
-                        <div className="flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4">
-                            <div className="size-4 shrink-0 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" />
-                            <p className="text-sm text-blue-900">
+                        <div className="flex items-center gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-4">
+                            <div className="size-4 shrink-0 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" />
+                            <p className="text-sm text-neutral-700">
                                 {phase === 'uploading'
                                     ? t('upload.workingUploading')
                                     : t('upload.workingProcessing')}
@@ -478,12 +456,12 @@ const PlayWithPDF = ({
                 emptyHint={t('recentFiles.emptyHint')}
                 onOpenAll={() => setEnableTasksDialog(true)}
                 overrideIcon={
-                    <ChatCircleDots size={18} weight="fill" className="text-primary-500" />
+                    <ChatCircleDots size={18} className="text-primary-500" />
                 }
             />
 
             <AITasksList
-                heading={t('tasksList.heading')}
+                tool="chat"
                 enableDialog={enableTasksDialog}
                 setEnableDialog={setEnableTasksDialog}
             />

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { Robot, User, Play, Copy, DownloadSimple } from '@phosphor-icons/react';
+import { User, Play, Copy, DownloadSimple } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { cn } from '@/lib/utils';
 import { fetchCallConversation, fetchRecordingUrl } from '../-services/call-log-service';
 import {
@@ -243,8 +244,8 @@ export function CallConversation({
                             )}
                         >
                             {agent && (
-                                <span className="mb-1 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-100 text-primary-600">
-                                    <Robot size={14} weight="bold" />
+                                <span className="mb-1 flex size-6 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-600">
+                                    <AiMark size={14} />
                                 </span>
                             )}
                             <Bubble
@@ -267,7 +268,7 @@ export function CallConversation({
                                     <span
                                         className={cn(
                                             'mt-1 flex items-center gap-1 text-xs',
-                                            isActive ? 'text-primary-600' : 'text-neutral-400'
+                                            isActive ? 'text-primary-600' : 'text-neutral-500'
                                         )}
                                     >
                                         {Bubble === 'button' && (
@@ -278,8 +279,8 @@ export function CallConversation({
                                 )}
                             </Bubble>
                             {!agent && (
-                                <span className="mb-1 flex size-6 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-neutral-600">
-                                    <User size={14} weight="bold" />
+                                <span className="mb-1 flex size-6 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-600">
+                                    <User size={14} />
                                 </span>
                             )}
                         </div>

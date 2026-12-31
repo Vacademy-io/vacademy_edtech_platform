@@ -23,6 +23,7 @@ import { cn, convertCapitalToTitleCase } from '@/lib/utils';
 import dayjs from 'dayjs';
 import { CountChip, StatusPill } from '@/components/shared/crm-enhance/screen-header';
 import { useTranslation } from 'react-i18next';
+import { actionName } from '@/lib/action-names';
 
 interface SessionCardProps {
     data: SessionData;
@@ -124,12 +125,10 @@ export function SessionCard({ data }: SessionCardProps) {
     const courseCount = data?.packages.filter((pkg) => pkg.level.length > 0).length;
 
     return (
-        <div className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
+        <div className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="flex min-w-0 items-start gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                        <CalendarBlank size={20} />
-                    </span>
+                    <CalendarBlank className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                     <div className="flex min-w-0 flex-col gap-0.5">
                         <p className="truncate text-title font-semibold text-neutral-800">
                             {convertCapitalToTitleCase(data?.session?.session_name)}
@@ -179,7 +178,7 @@ export function SessionCard({ data }: SessionCardProps) {
                         submitFn={submitFn}
                     />
                     <DropdownMenu>
-                        <DropdownMenuTrigger>
+                        <DropdownMenuTrigger title={actionName('more')}>
                             <Button
                                 variant="outline"
                                 className="size-8 bg-transparent p-1 shadow-none"
@@ -229,9 +228,9 @@ export function SessionCard({ data }: SessionCardProps) {
                                                 key={level.package_session_id}
                                                 title={hidden ? t('card.hiddenLevel') : undefined}
                                                 className={cn(
-                                                    'rounded-md border bg-white px-2 py-0.5 text-caption',
+                                                    'rounded-full border bg-white px-2 py-0.5 text-caption font-medium',
                                                     hidden
-                                                        ? 'border-dashed border-neutral-300 text-neutral-400 line-through'
+                                                        ? 'border-dashed border-neutral-300 text-neutral-700 line-through'
                                                         : 'border-neutral-200 text-neutral-700'
                                                 )}
                                             >
@@ -247,7 +246,7 @@ export function SessionCard({ data }: SessionCardProps) {
                     )}
                 </div>
             ) : (
-                <p className="rounded-lg border border-dashed border-neutral-300 px-4 py-6 text-center text-caption text-neutral-500">
+                <p className="text-center px-4 py-6 text-body text-neutral-600">
                     {t('card.noCourses', {
                         term: getTerminologyPlural(
                             ContentTerms.Course,

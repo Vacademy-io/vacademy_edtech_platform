@@ -45,7 +45,7 @@ export function CommerceGate({ navId, anyFeature, children }: CommerceGateProps)
 
     if (!access.isResolved) {
         return (
-            <div className="flex flex-col gap-4 p-4" aria-busy="true">
+            <div className="flex flex-col gap-4" aria-busy="true">
                 <Skeleton className="h-8 w-56" />
                 <Skeleton className="h-32 w-full" />
             </div>
@@ -85,7 +85,7 @@ export function CommercePage({
     const { setNavHeading } = useNavHeadingStore();
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{title}</h1>);
+        setNavHeading(title);
     }, [setNavHeading, title]);
 
     return (

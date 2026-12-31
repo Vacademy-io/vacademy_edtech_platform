@@ -107,9 +107,9 @@ const GenerateQuestionsFromAudio = ({ fileId }: { fileId: string }) => {
                     </Badge>
                 </DialogTrigger>
                 <DialogContent className="w-1/3 p-0">
-                    <h1 className="rounded-t-lg bg-primary-50 p-4 font-semibold text-primary-500">
+                    <h2 className="rounded-t-lg border-b p-4 text-title text-neutral-900">
                         {t('dialog.title')}
-                    </h1>
+                    </h2>
                     <div className="flex flex-col gap-4">
                         <FormProvider {...form}>
                             <form className="flex flex-col gap-4 overflow-y-auto px-6 py-4">
@@ -121,8 +121,10 @@ const GenerateQuestionsFromAudio = ({ fileId }: { fileId: string }) => {
                                             <FormControl>
                                                 <div className="flex flex-col gap-2">
                                                     <FormLabel>
-                                                        {t('dialog.fields.topics.label')}{' '}
-                                                        <span className="text-red-500">*</span>
+                                                        {t('dialog.fields.topics.label')}
+                                                        <span className="ms-0.5 text-danger-600">
+                                                            *
+                                                        </span>
                                                     </FormLabel>
                                                     <Textarea
                                                         placeholder={t(
@@ -187,7 +189,6 @@ const GenerateQuestionsFromAudio = ({ fileId }: { fileId: string }) => {
                                 />
                                 <SelectField
                                     label={t('dialog.fields.language.label')}
-                                    labelStyle="font-semibold"
                                     name="language"
                                     options={languageSupport.map((option, index) => ({
                                         value: option,
@@ -196,7 +197,7 @@ const GenerateQuestionsFromAudio = ({ fileId }: { fileId: string }) => {
                                     }))}
                                     control={form.control}
                                     required
-                                    className="w-full font-thin"
+                                    className="w-full"
                                 />
                                 <div>
                                     {getQuestionsFromAudioMutation.status === 'pending' ? (
@@ -229,7 +230,7 @@ const GenerateQuestionsFromAudio = ({ fileId }: { fileId: string }) => {
             </Dialog>
             {enableDialog && (
                 <AITasksList
-                    heading={t('tasksList.heading')}
+                    tool="audio"
                     enableDialog={enableDialog}
                     setEnableDialog={setEnableDialog}
                 />

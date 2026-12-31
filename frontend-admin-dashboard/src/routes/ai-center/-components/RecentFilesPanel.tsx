@@ -1,4 +1,4 @@
-import { ArrowRight, FileAudio, FileImage, FilePdf, FileText, Sparkle } from '@phosphor-icons/react';
+import { ArrowRight, FileAudio, FileImage, FilePdf, FileText } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { AITaskIndividualListInterface } from '@/types/ai/generate-assessment/generate-complete-assessment';
 import {
@@ -7,16 +7,16 @@ import {
     classifyFile,
     relativeTime,
     statusLabel,
-    statusStyles,
+    statusTone,
     taskDisplayName,
 } from '../-utils/format';
+import { StatusPill } from '@/components/design-system/status-chips';
 
 const FamilyIcon = ({ family }: { family: FileFamily }) => {
-    const cls = 'text-primary-500';
-    if (family === 'pdf') return <FilePdf size={18} weight="fill" className={cls} />;
-    if (family === 'audio') return <FileAudio size={18} weight="fill" className={cls} />;
-    if (family === 'image') return <FileImage size={18} weight="fill" className={cls} />;
-    return <FileText size={18} weight="fill" className={cls} />;
+    if (family === 'pdf') return <FilePdf size={18} />;
+    if (family === 'audio') return <FileAudio size={18} />;
+    if (family === 'image') return <FileImage size={18} />;
+    return <FileText size={18} />;
 };
 
 type Props = {
@@ -42,7 +42,7 @@ export const RecentFilesPanel = ({
     return (
         <section className="flex flex-col gap-4">
             <div className="flex items-center justify-between">
-                <h2 className="text-base font-semibold text-gray-900">{title}</h2>
+                <h2 className="text-title text-neutral-900">{title}</h2>
                 {tasks.length > 0 && (
                     <button
                         type="button"
@@ -63,10 +63,10 @@ export const RecentFilesPanel = ({
                                 key={task.id}
                                 type="button"
                                 onClick={onOpenAll}
-                                className="group relative flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 text-left transition-all hover:-translate-y-0.5 hover:border-primary-200 hover:shadow-md"
+                                className="group relative flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 text-start transition-colors hover:border-primary-200"
                             >
                                 <div className="flex items-start gap-3">
-                                    <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-50">
+                                    <div className="mt-0.5 shrink-0 text-neutral-500">
                                         {overrideIcon ?? <FamilyIcon family={family} />}
                                     </div>
                                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -78,13 +78,9 @@ export const RecentFilesPanel = ({
                                             {relativeTime(task.updated_at, tFormat)}
                                         </span>
                                     </div>
-                                    <span
-                                        className={`inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-2xs font-medium ring-1 ring-inset ${statusStyles(
-                                            task.status
-                                        )}`}
-                                    >
+                                    <StatusPill tone={statusTone(task.status)} className="shrink-0">
                                         {statusLabel(task.status, tFormat)}
-                                    </span>
+                                    </StatusPill>
                                 </div>
                                 <div className="flex items-center justify-end gap-1 text-xs text-primary-500 opacity-0 transition-opacity group-hover:opacity-100">
                                     Open
@@ -95,10 +91,7 @@ export const RecentFilesPanel = ({
                     })}
                 </div>
             ) : (
-                <div className="flex items-center gap-2 rounded-xl border border-dashed border-neutral-200 bg-white px-4 py-5 text-sm text-neutral-500">
-                    <Sparkle size={16} weight="fill" className="text-primary-400" />
-                    <span>{emptyHint}</span>
-                </div>
+                <p className="text-body text-neutral-600">{emptyHint}</p>
             )}
         </section>
     );

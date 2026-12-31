@@ -1,12 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-    ArrowClockwise,
-    PaperPlaneTilt,
-    ArrowFatDown,
-    MagnifyingGlass,
-    X,
-} from '@phosphor-icons/react';
+import { ArrowClockwise, PaperPlaneTilt, ArrowFatDown } from '@phosphor-icons/react';
 import {
     Select,
     SelectContent,
@@ -14,7 +8,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Input } from '@/components/ui/input';
 import { MyButton } from '@/components/design-system/button';
 import { cn } from '@/lib/utils';
 import { getInstituteId } from '@/constants/helper';
@@ -32,6 +25,8 @@ import { isSystemMessage, isSystemSender, resolveOrigin } from '../../-utils/ema
 import { EmailConversationList } from './email-conversation-list';
 import { EmailThread } from './email-thread';
 import { EmailReplyComposer } from './email-reply-composer';
+import { SearchField } from '@/components/design-system/search-field';
+import { Segmented } from '@/components/design-system/segmented';
 
 const POLL_INTERVAL = 20000;
 const PAGE_SIZE = 30;
@@ -260,7 +255,7 @@ export function EmailInboxPanel() {
             />
 
             {/* Two-pane layout. On mobile only one pane shows at a time (driven by selectedEmail). */}
-            <div className="flex min-h-0 flex-1 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+            <div className="flex min-h-0 flex-1 overflow-hidden rounded-xl border border-neutral-200 bg-white">
                 <EmailConversationList
                     conversations={conversations}
                     selectedEmail={selectedEmail}
@@ -385,28 +380,17 @@ function HeaderBar({
 function SearchPill({ value, onChange }: { value: string; onChange: (q: string) => void }) {
     const { t } = useTranslation('communicationEmailInboxPanel');
     return (
-        <label className="flex h-11 min-w-0 flex-1 basis-full items-center gap-3 rounded-full bg-neutral-100 px-4 transition-colors focus-within:bg-white focus-within:shadow-md md:basis-80">
-            <MagnifyingGlass size={18} className="shrink-0 text-neutral-500" />
-            <Input
-                type="search"
-                value={value}
-                onChange={(e) => onChange(e.target.value)}
-                placeholder={t('searchPlaceholder')}
-                aria-label={t('searchPlaceholder')}
-                className="h-auto min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-neutral-900 shadow-none placeholder:text-neutral-500 focus-visible:ring-0 focus-visible:ring-offset-0 [&::-webkit-search-cancel-button]:hidden"
-            />
-            {value && (
-                <button
-                    type="button"
-                    onClick={() => onChange('')}
-                    className="flex size-7 shrink-0 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-200"
-                    title={t('clearSearch')}
-                    aria-label={t('clearSearch')}
-                >
-                    <X size={14} weight="bold" />
-                </button>
-            )}
-        </label>
+        <SearchField
+            fill
+            className="min-w-0 flex-1 basis-full md:basis-80"
+            type="search"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder={t('searchPlaceholder')}
+            aria-label={t('searchPlaceholder')}
+            onClear={() => onChange('')}
+            clearLabel={t('clearSearch')}
+        />
     );
 }
 
@@ -458,33 +442,28 @@ function DirectionFilter({
         {
             value: 'SENT',
             label: t('direction.sent'),
-            icon: <PaperPlaneTilt size={12} weight="fill" />,
+            icon: <PaperPlaneTilt size={12} />,
         },
         {
             value: 'RECEIVED',
             label: t('direction.received'),
-            icon: <ArrowFatDown size={12} weight="fill" />,
+            icon: <ArrowFatDown size={12} />,
         },
     ];
     return (
-        <div className="inline-flex rounded-full border border-neutral-200 bg-white p-0.5">
-            {options.map((o) => (
-                <button
-                    key={o.value}
-                    onClick={() => onChange(o.value)}
-                    type="button"
-                    aria-pressed={value === o.value}
-                    className={cn(
-                        'flex h-8 items-center gap-1 rounded-full px-3 text-xs font-medium transition',
-                        value === o.value
-                            ? 'bg-primary-100 text-primary-600'
-                            : 'text-neutral-600 hover:bg-neutral-100'
-                    )}
-                >
-                    {o.icon}
-                    {o.label}
-                </button>
-            ))}
-        </div>
+        <Segmented
+            size="small"
+            value={value}
+            onChange={onChange}
+            options={options.map((o) => ({
+                value: o.value,
+                label: (
+                    <>
+                        {o.icon}
+                        {o.label}
+                    </>
+                ),
+            }))}
+        />
     );
 }

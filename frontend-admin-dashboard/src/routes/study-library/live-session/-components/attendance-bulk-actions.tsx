@@ -75,7 +75,7 @@ export const AttendanceBulkActions = ({
     return (
         <div className="flex items-center gap-5 text-neutral-600">
             <div className="flex items-center gap-2 rounded-lg bg-primary-50 px-3 py-1.5 transition-all duration-200 hover:bg-primary-100">
-                <div className={`flex h-6 w-6 items-center justify-center rounded-full bg-primary-500 text-xs font-semibold text-white transition-all duration-200 hover:scale-110 ${isAnimating ? 'animate-pulse' : ''}`}>
+                <div className={`flex h-6 w-6 items-center justify-center rounded-full bg-primary-500 text-xs font-semibold text-primary-foreground transition-all duration-200 ${isAnimating ? 'animate-pulse' : ''}`}>
                     {selectedCount}
                 </div>
                 <span className="text-sm font-medium text-primary-700">
@@ -88,10 +88,9 @@ export const AttendanceBulkActions = ({
                     buttonType="secondary"
                     scale="medium"
                     layoutVariant="default"
-                    className="flex items-center gap-2 border-red-200 bg-red-50 text-red-600 transition-all duration-200 hover:bg-red-100 hover:border-red-300 hover:text-red-700 hover:shadow-sm focus:ring-red-500 active:scale-95"
                     onClick={onReset}
                 >
-                    <XCircle className="size-4 transition-transform duration-200 group-hover:rotate-90" />
+                    <XCircle className="size-4" />
                     {t('clearSelection')}
                 </MyButton>
 

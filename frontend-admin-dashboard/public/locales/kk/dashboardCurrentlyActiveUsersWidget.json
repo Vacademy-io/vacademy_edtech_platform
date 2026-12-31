@@ -6,7 +6,8 @@
     "stats": {
         "onlineNow": "Қазір онлайн",
         "moreUsers_one": "+{{count}} пайдаланушы онлайн",
-        "moreUsers_other": "+{{count}} пайдаланушы онлайн"
+        "moreUsers_other": "+{{count}} пайдаланушы онлайн",
+        "since": "{{time}} бастап"
     },
     "error": {
         "message": "Белсенді пайдаланушыларды жүктеу сәтсіз аяқталды"

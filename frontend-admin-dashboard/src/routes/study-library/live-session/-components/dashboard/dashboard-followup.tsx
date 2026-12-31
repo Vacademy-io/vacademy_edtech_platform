@@ -351,7 +351,7 @@ export function FeedbackWall({
                         {WALL_FILTERS.map((f) => (
                             <TabsTrigger key={f} value={f} className="gap-1 text-caption">
                                 {t(`wall.filters.${f}`)}
-                                <span className="tabular-nums text-neutral-400">{counts[f]}</span>
+                                <span className="tabular-nums text-neutral-500">{counts[f]}</span>
                             </TabsTrigger>
                         ))}
                     </TabsList>
@@ -425,7 +425,7 @@ function CommentCard({
             onClick={onOpen}
             onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onOpen()}
             className={cn(
-                'flex cursor-pointer break-inside-avoid flex-col gap-3 rounded-xl border-neutral-200 p-4 shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300',
+                'flex cursor-pointer break-inside-avoid flex-col gap-3 rounded-xl border-neutral-200 p-4 transition-colors hover:border-neutral-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300',
                 low && 'border-danger-100 bg-danger-50'
             )}
         >

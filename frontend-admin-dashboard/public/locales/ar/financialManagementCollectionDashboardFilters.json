@@ -2,5 +2,8 @@
     "heading": "تحصيل المدرسة",
     "sessionLabel": "الدورة -",
     "allSessions": "الكل",
-    "total": "الإجمالي"
+    "total": "الإجمالي",
+    "feeTypes": "أنواع الرسوم",
+    "everySession": "كل الدورات",
+    "searchFeeTypes": "ابحث في أنواع الرسوم"
 }

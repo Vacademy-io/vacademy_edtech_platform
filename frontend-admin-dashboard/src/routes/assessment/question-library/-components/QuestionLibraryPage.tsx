@@ -13,11 +13,11 @@ import {
     FolderPlus,
     Files,
     Plus,
-    Sparkle,
     Tag,
     WarningCircle,
     X,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { MyDropdown } from '@/components/design-system/dropdown';
 import { MyPagination } from '@/components/design-system/pagination';
@@ -112,7 +112,7 @@ export const QuestionLibraryPage = () => {
     const instituteId = getInstituteId() ?? '';
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('heading')}</h1>);
+        setNavHeading(t('heading'));
     }, [setNavHeading, t]);
 
     const tree = useLibraryTree(instituteId);
@@ -497,7 +497,7 @@ export const QuestionLibraryPage = () => {
                             className="gap-1"
                             onClick={() => setAutoTagOpen(true)}
                         >
-                            <Sparkle size={14} />
+                            <AiMark size={14} />
                             {t('autoTag.button')}
                         </MyButton>
                     </div>
@@ -594,7 +594,7 @@ export const QuestionLibraryPage = () => {
                             className={cn(
                                 'flex flex-wrap items-center gap-3 rounded-lg border px-4 py-2',
                                 checked.size > 0
-                                    ? 'border-primary-200 bg-primary-50'
+                                    ? 'border-primary-300 bg-primary-50'
                                     : 'border-neutral-200 bg-white'
                             )}
                         >
@@ -730,7 +730,7 @@ export const QuestionLibraryPage = () => {
                             </MyButton>
                         </div>
                     ) : rows.length === 0 ? (
-                        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-neutral-300 bg-white p-10 text-center">
+                        <div className="flex flex-col items-center gap-3 p-10 text-center">
                             <Books size={32} className="text-neutral-300" />
                             <p className="text-subtitle font-semibold text-neutral-600">
                                 {hasFilters

@@ -31,7 +31,7 @@
         "subjectBodyRequired": "L'objet et le corps du message sont requis.",
         "noValidRecipients": "Aucun destinataire valide pour l'envoi de l'e-mail.",
         "processingEmails": "Traitement des e-mails en cours...",
-        "noPayloadPrepared": "Impossible de préparer les données pour un étudiant.",
+        "noPayloadPrepared": "L’e-mail n’a pu être préparé pour aucun élève.",
         "sendSuccess_one": "{{count}} e-mail envoyé avec succès.",
         "sendSuccess_many": "{{count}} e-mails envoyés avec succès.",
         "sendSuccess_other": "{{count}} e-mails envoyés avec succès.",

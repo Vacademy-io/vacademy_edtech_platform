@@ -1,6 +1,7 @@
 import { MyButton } from '@/components/design-system/button';
 import { Input } from '@/components/ui/input';
-import { StarFour, UploadSimple } from '@phosphor-icons/react';
+import { UploadSimple } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { useTranslation } from 'react-i18next';
 import { useAICenter } from '../-contexts/useAICenterContext';
 import { buildAIToolPageData } from '../-constants/AIToolPageData';
@@ -15,6 +16,21 @@ import { buildPromptDummyData } from './Prompt-dummy-data';
 import { QuestionsFromTextData } from '../ai-tools/vsmart-prompt/-components/GenerateQuestionsFromText';
 import { UseFormReturn } from 'react-hook-form';
 import { SectionFormType } from '@/types/assessments/assessment-steps';
+import type { AiTool } from '../-utils/format';
+
+/** The tool behind each entry of AIToolPageData. */
+const TOOL_BY_KEY: Record<string, AiTool> = {
+    assessment: 'upload',
+    audio: 'audio',
+    text: 'prompt',
+    chat: 'chat',
+    question: 'extract',
+    image: 'image',
+    sortSplitPdf: 'organizer',
+    sortTopicsPdf: 'sorter',
+    planLecture: 'lecture',
+    evaluateLecture: 'feedback',
+};
 
 type PromptType = keyof ReturnType<typeof buildPromptDummyData>;
 
@@ -67,11 +83,11 @@ export const GenerateCard = ({
                 <div className="flex w-full flex-col gap-4 px-4 text-neutral-600 sm:gap-6 sm:px-8">
                     <div className="flex w-fit items-center justify-start gap-2">
                         <div className="flex items-center gap-2 text-xl font-semibold sm:text-h2">
-                            <StarFour weight="fill" className="text-primary-500 size-6 sm:size-8" />{' '}
+                            <AiMark className="text-neutral-500 size-6 sm:size-8" />{' '}
                             {toolData.heading}
                         </div>
                         <AITasksList
-                            heading={toolData.heading}
+                            tool={TOOL_BY_KEY[toolData.key] ?? 'upload'}
                             pollGenerateAssessment={pollGenerateAssessment}
                             handleGenerateQuestionsForAssessment={
                                 handleGenerateQuestionsForAssessment
@@ -89,10 +105,10 @@ export const GenerateCard = ({
                         <div className="flex w-full flex-col gap-4 sm:w-auto">
                             {keyProp === 'sortSplitPdf' && (
                                 <div className="flex flex-col gap-2">
-                                    <h1>
+                                    <p>
                                         {promptDummyData[selectedValue].heading}
-                                        <span className="text-red-500">*</span>
-                                    </h1>
+                                        <span className="ms-0.5 text-danger-600">*</span>
+                                    </p>
                                     <Textarea
                                         placeholder={promptDummyData[selectedValue].description}
                                         className="h-24 w-full"

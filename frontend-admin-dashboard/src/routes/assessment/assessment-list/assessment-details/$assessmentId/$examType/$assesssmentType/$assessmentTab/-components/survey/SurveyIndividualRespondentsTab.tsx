@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,6 +14,7 @@ import {
 import { useSurveyRespondents } from './hooks/useSurveyData';
 import { surveyApiService } from '@/services/survey-api';
 import { useBatchNames } from './hooks/useBatchNames';
+import { SectionCard } from '@/components/design-system/section-card';
 
 // Helper functions for response parsing
 const formatMcqResponse = (responseData: any, questionData: any): string => {
@@ -272,7 +272,7 @@ export const SurveyIndividualRespondentsTab: React.FC<SurveyIndividualRespondent
             <div className="flex items-center justify-center h-64">
                 <div className="text-center">
                     <WarningCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-                    <h3 className="text-lg font-semibold text-gray-900 mb-2">{t('error.title')}</h3>
+                    <h3 className="mb-2 text-title text-neutral-900">{t('error.title')}</h3>
                     <p className="text-gray-600 mb-4">{error}</p>
                     <Button onClick={() => window.location.reload()}>
                         {t('error.tryAgain')}
@@ -288,7 +288,7 @@ export const SurveyIndividualRespondentsTab: React.FC<SurveyIndividualRespondent
             <div className="flex items-center justify-center h-64">
                 <div className="text-center">
                     <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                    <h3 className="text-lg font-semibold text-gray-900 mb-2">{t('empty.title')}</h3>
+                    <h3 className="mb-2 text-title text-neutral-900">{t('empty.title')}</h3>
                     <p className="text-gray-600">{t('empty.description')}</p>
                 </div>
             </div>
@@ -356,30 +356,26 @@ export const SurveyIndividualRespondentsTab: React.FC<SurveyIndividualRespondent
                     const parsedResponse = parseResponseData(String(response.answer), questionsData);
 
                     return (
-                    <Card key={response.id} className="h-fit">
-                        <CardHeader>
-                            <div className="flex items-start justify-between gap-2">
-                                <CardTitle className="text-lg font-semibold flex-1">
-                                        {t('response.questionPrefix', { number: parsedResponse.questionOrder || index + 1 })} {parsedResponse.questionContent}
-                                </CardTitle>
-                                    <div className="flex items-center gap-2">
-                                <Badge className="bg-primary-100 text-primary-800 border-primary-200 w-fit flex-shrink-0">
-                                            {parsedResponse.questionType}
+                    <SectionCard
+                        key={response.id}
+                        title={<>{t('response.questionPrefix', { number: parsedResponse.questionOrder || index + 1 })} {parsedResponse.questionContent}</>}
+                        actions={<div className="flex items-center gap-2">
+                            <Badge className="bg-primary-100 text-primary-800 border-primary-200 w-fit flex-shrink-0">
+                                        {parsedResponse.questionType}
+                                    </Badge>
+                                    {parsedResponse.isVisited && (
+                                        <Badge variant="outline" className="text-xs">
+                                            {t('response.visited')}
                                         </Badge>
-                                        {parsedResponse.isVisited && (
-                                            <Badge variant="outline" className="text-xs">
-                                                {t('response.visited')}
-                                            </Badge>
-                                        )}
-                                        {parsedResponse.isMarkedForReview && (
-                                            <Badge variant="outline" className="text-xs">
-                                                {t('response.markedForReview')}
-                                </Badge>
-                                        )}
-                                    </div>
-                            </div>
-                        </CardHeader>
-                        <CardContent>
+                                    )}
+                                    {parsedResponse.isMarkedForReview && (
+                                        <Badge variant="outline" className="text-xs">
+                                            {t('response.markedForReview')}
+                            </Badge>
+                                    )}
+                                </div>}
+                        className="h-fit"
+                    >
                                 <div className="space-y-4">
                                     {/* Response Data */}
                                     <div>
@@ -393,8 +389,7 @@ export const SurveyIndividualRespondentsTab: React.FC<SurveyIndividualRespondent
 
 
                             </div>
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                     );
                 }) || (
                     <div className="col-span-2 text-center py-8">

@@ -20,7 +20,7 @@
     },
     "loadingVideoScreen": {
         "title": "Загрузка видео",
-        "description": "Получаем данные видео с сервера..."
+        "description": "Загрузка видео…"
     },
     "history": {
         "sheetTitle": "История",

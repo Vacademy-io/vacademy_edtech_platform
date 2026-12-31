@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { DownloadSimple, MagnifyingGlass } from '@phosphor-icons/react';
+import { DownloadSimple } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { MyTable } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
 import { cn } from '@/lib/utils';
 import type { DashboardBatchRow } from '@/services/payment-dashboard';
 import {
@@ -15,11 +14,12 @@ import {
     toCourseRows,
     type CourseRow,
 } from '../-utils/dashboardMath';
-import { SegmentBar } from './DashboardParts';
+import { FEE_PART, SegmentBar } from './DashboardParts';
 import { nudgeAssistant } from '@/components/vacademy-assistant/page-ask';
+import { SearchField } from '@/components/design-system/search-field';
 
 const money = (v: number, currency: string | null, tone?: string) => (
-    <span className={cn('tabular-nums', v > 0 ? tone : 'text-neutral-400')}>
+    <span className={cn('tabular-nums', v > 0 ? tone : 'text-neutral-500')}>
         {formatFull(v, currency)}
     </span>
 );
@@ -56,7 +56,7 @@ export function CourseLeaderboard({
 
     if (rows.length === 0) {
         return (
-            <p className="py-8 text-center text-caption text-neutral-500">
+            <p className="py-8 text-center text-body text-neutral-500">
                 No payments or balances to show.
             </p>
         );
@@ -80,14 +80,7 @@ export function CourseLeaderboard({
                                     clickable ? 'hover:bg-neutral-50' : 'cursor-default'
                                 )}
                             >
-                                <span
-                                    className={cn(
-                                        'flex size-8 shrink-0 items-center justify-center rounded-full text-caption font-bold',
-                                        i === 0 && !unlinked
-                                            ? 'bg-primary-500 text-white'
-                                            : 'bg-neutral-100 text-neutral-600'
-                                    )}
-                                >
+                                <span className="w-5 shrink-0 text-body tabular-nums text-neutral-500">
                                     {unlinked ? '–' : i + 1}
                                 </span>
                                 <div className="min-w-0 flex-1">
@@ -102,37 +95,37 @@ export function CourseLeaderboard({
                                             {r.name}
                                         </span>
                                         <span className="shrink-0 tabular-nums">
-                                            <span className="text-body font-bold text-neutral-900">
+                                            <span className="text-body font-semibold text-neutral-900">
                                                 {formatFull(r.collected, currency)}
                                             </span>
                                             {periodTotal > 0 && (
-                                                <span className="ml-1.5 text-caption text-neutral-400">
+                                                <span className="ms-1.5 text-caption text-neutral-500">
                                                     {share}%
                                                 </span>
                                             )}
                                         </span>
                                     </div>
                                     <SegmentBar
-                                        className="mt-2 h-2"
+                                        className="mt-2"
                                         segments={[
                                             {
                                                 key: 'collected',
                                                 value: r.collectedAllTime,
-                                                className: 'bg-primary-500',
+                                                className: FEE_PART.collected,
                                             },
                                             {
                                                 key: 'overdue',
                                                 value: r.overdue,
-                                                className: 'bg-danger-400',
+                                                className: FEE_PART.overdue,
                                             },
                                             {
                                                 key: 'to_come',
                                                 value: r.stillToCome,
-                                                className: 'bg-success-400',
+                                                className: FEE_PART.toCome,
                                             },
                                         ]}
                                     />
-                                    <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-caption text-neutral-500">
+                                    <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-caption text-neutral-600">
                                         <span>
                                             {formatCompact(r.collectedAllTime, currency)} collected
                                             in all
@@ -140,9 +133,7 @@ export function CourseLeaderboard({
                                         <span className={r.overdue > 0 ? 'text-danger-600' : ''}>
                                             {formatCompact(r.overdue, currency)} overdue
                                         </span>
-                                        <span
-                                            className={r.stillToCome > 0 ? 'text-success-700' : ''}
-                                        >
+                                        <span>
                                             {formatCompact(r.stillToCome, currency)} still to come
                                         </span>
                                     </div>
@@ -155,13 +146,15 @@ export function CourseLeaderboard({
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-3">
                 <div className="flex flex-wrap items-center gap-4 text-caption text-neutral-500">
                     <span className="flex items-center gap-1.5">
-                        <span className="size-2.5 rounded-sm bg-primary-500" /> Collected
+                        <span className={cn('h-1 w-3 rounded-full', FEE_PART.collected)} />{' '}
+                        Collected
                     </span>
                     <span className="flex items-center gap-1.5">
-                        <span className="size-2.5 rounded-sm bg-danger-400" /> Overdue
+                        <span className={cn('h-1 w-3 rounded-full', FEE_PART.overdue)} /> Overdue
                     </span>
                     <span className="flex items-center gap-1.5">
-                        <span className="size-2.5 rounded-sm bg-success-400" /> Still to come
+                        <span className={cn('h-1 w-3 rounded-full', FEE_PART.toCome)} /> Still to
+                        come
                     </span>
                 </div>
                 {rows.length > LEADERBOARD_SIZE && (
@@ -261,7 +254,7 @@ export function BatchesTable({
                 id: 'still_to_come',
                 header: 'Still to come',
                 size: 150,
-                cell: ({ row }) => money(row.original.still_to_come, currency, 'text-success-700'),
+                cell: ({ row }) => money(row.original.still_to_come, currency, 'text-neutral-800'),
             },
             {
                 id: 'learners',
@@ -315,23 +308,14 @@ export function BatchesTable({
     return (
         <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-                <div className="relative min-w-0 flex-1">
-                    <MagnifyingGlass
-                        size={16}
-                        className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-neutral-400"
-                    />
-                    <MyInput
-                        inputType="text"
-                        input={search}
-                        onChangeFunction={(e) => {
-                            setSearch(e.target.value);
-                            setPage(0);
-                        }}
-                        inputPlaceholder={`Search ${batchTerm.toLowerCase()} or ${courseTerm.toLowerCase()}`}
-                        className="w-full pl-9"
-                        size="medium"
-                    />
-                </div>
+                <SearchField
+                    value={search}
+                    onChange={(e) => {
+                        setSearch(e.target.value);
+                        setPage(0);
+                    }}
+                    placeholder={`Search ${batchTerm.toLowerCase()} or ${courseTerm.toLowerCase()}`}
+                />
                 <MyButton
                     buttonType="secondary"
                     scale="medium"
@@ -343,7 +327,7 @@ export function BatchesTable({
                 </MyButton>
             </div>
             {rows.length === 0 ? (
-                <p className="py-8 text-center text-caption text-neutral-500">
+                <p className="py-8 text-center text-body text-neutral-500">
                     {search ? 'No batch matches your search.' : 'No payments or balances to show.'}
                 </p>
             ) : (

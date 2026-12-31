@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { Sparkle, X } from '@phosphor-icons/react';
+import { X } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { ASSISTANT_CAPABILITIES } from '@/constants/urls';
 import { useAssistDock } from '@/components/assist-dock/store';
@@ -64,12 +65,7 @@ export function AssistantTip() {
             className="pointer-events-auto absolute bottom-full end-0 mb-3 w-72 rounded-lg border border-neutral-200 bg-white p-3 shadow-lg"
         >
             <div className="flex items-start gap-2">
-                <Sparkle
-                    size={16}
-                    weight="fill"
-                    className="mt-0.5 shrink-0 text-primary-500"
-                    aria-hidden="true"
-                />
+                <AiMark size={16} className="mt-0.5 shrink-0 text-neutral-500" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                     <p className="text-caption text-neutral-500">
                         {t('assistant.pageAsk.tip.lead')}
@@ -102,7 +98,7 @@ export function AssistantTip() {
                         clearTip();
                         askAssistant(text);
                     }}
-                    className="rounded-md bg-primary-500 px-3 py-1 text-caption font-medium text-white transition-colors hover:bg-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300 focus-visible:ring-offset-1 motion-reduce:transition-none"
+                    className="rounded-md bg-primary-500 px-3 py-1 text-caption font-medium text-primary-foreground transition-colors hover:bg-primary-solid-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300 focus-visible:ring-offset-1 motion-reduce:transition-none"
                 >
                     {t('assistant.pageAsk.tip.ask')}
                 </button>

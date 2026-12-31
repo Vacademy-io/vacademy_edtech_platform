@@ -4,18 +4,21 @@ import { useDroppable } from '@dnd-kit/core';
 import { ImageTemplate, FieldMapping, AvailableField } from '@/types/certificate/certificate-types';
 import { MyButton } from '@/components/design-system/button';
 import {
-    Eye,
-    Gear,
-    FloppyDisk,
-    Trash,
-    MagnifyingGlassPlus,
-    MagnifyingGlassMinus,
     DotsSix,
+    Eye,
+    FloppyDisk,
+    Gear,
+    MagnifyingGlassMinus,
+    MagnifyingGlassPlus,
     Palette,
     TextAa,
+    Trash,
+    X,
 } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { nanoid } from 'nanoid';
+import { Segmented } from '@/components/design-system/segmented';
+import { actionName } from '@/lib/action-names';
 
 interface ImageAnnotationEditorProps {
     imageTemplate: ImageTemplate;
@@ -387,7 +390,7 @@ export const ImageAnnotationEditor: React.FC<ImageAnnotationEditorProps> = ({
                             {t('toolbar.fieldsMapped', { count: fieldMappings.length })}
                         </span>
                         {fieldMappings.length > 0 && (
-                            <span className="text-xs italic text-blue-600">
+                            <span className="text-xs italic text-primary-600">
                                 {t('toolbar.hint')}
                             </span>
                         )}
@@ -397,6 +400,7 @@ export const ImageAnnotationEditor: React.FC<ImageAnnotationEditorProps> = ({
                         {/* Zoom Controls */}
                         <div className="flex items-center gap-1 rounded-md border border-neutral-200 bg-neutral-50">
                             <MyButton
+                                title={actionName('zoomOut')}
                                 buttonType="secondary"
                                 scale="small"
                                 onClick={handleZoomOut}
@@ -409,6 +413,7 @@ export const ImageAnnotationEditor: React.FC<ImageAnnotationEditorProps> = ({
                                 {Math.round(zoom * 100)}%
                             </span>
                             <MyButton
+                                title={actionName('zoomIn')}
                                 buttonType="secondary"
                                 scale="small"
                                 onClick={handleZoomIn}
@@ -426,7 +431,7 @@ export const ImageAnnotationEditor: React.FC<ImageAnnotationEditorProps> = ({
                             onClick={handleSaveTemplate}
                             className="text-xs"
                         >
-                            <FloppyDisk className="me-1 size-3" />
+                            <FloppyDisk className="size-3" />
                             {t('toolbar.save')}
                         </MyButton>
 
@@ -437,7 +442,7 @@ export const ImageAnnotationEditor: React.FC<ImageAnnotationEditorProps> = ({
                             disabled={fieldMappings.length === 0}
                             className="text-xs text-red-600 hover:text-red-700"
                         >
-                            <Trash className="me-1 size-3" />
+                            <Trash className="size-3" />
                             {t('toolbar.clearAll')}
                         </MyButton>
                     </div>
@@ -447,8 +452,8 @@ export const ImageAnnotationEditor: React.FC<ImageAnnotationEditorProps> = ({
                 <div
                     ref={setNodeRef}
                     className={cn(
-                        'relative overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm transition-all duration-200',
-                        isOver && 'border-blue-400 bg-blue-50',
+                        'relative overflow-hidden rounded-lg border border-neutral-200 bg-white transition-all duration-200',
+                        isOver && 'border-primary-300 bg-primary-50',
                         isLoading && 'opacity-50'
                     )}
                     style={{ minHeight: '600px' }}
@@ -508,8 +513,8 @@ export const ImageAnnotationEditor: React.FC<ImageAnnotationEditorProps> = ({
                                                 editingFieldId === field.id
                                                     ? 'cursor-text border-green-500 bg-green-100/30'
                                                     : selectedFieldId === field.id
-                                                      ? 'cursor-move border-blue-500 bg-blue-100/30'
-                                                      : 'cursor-pointer border-blue-300 bg-blue-50/20 hover:border-blue-400'
+                                                      ? 'cursor-move border-info-500 bg-info-100/30'
+                                                      : 'cursor-pointer border-info-300 bg-info-50/20 hover:border-info-400'
                                             )}
                                             style={{
                                                 left: screenX,
@@ -558,7 +563,7 @@ export const ImageAnnotationEditor: React.FC<ImageAnnotationEditorProps> = ({
                                                             }}
                                                             onClick={(e) => e.stopPropagation()}
                                                             autoFocus
-                                                            className="size-full rounded border-2 border-blue-400 bg-white px-2 py-1 shadow-lg"
+                                                            className="size-full rounded border-2 border-primary-500 bg-white px-2 py-1 shadow-lg"
                                                             style={{
                                                                 fontSize: Math.max(
                                                                     12,
@@ -621,14 +626,14 @@ export const ImageAnnotationEditor: React.FC<ImageAnnotationEditorProps> = ({
 
                                             {/* Move Handle */}
                                             {selectedFieldId === field.id && (
-                                                <div className="absolute -right-1 -top-1 cursor-move rounded-full bg-blue-500 p-1 text-white">
+                                                <div className="absolute -end-1 -top-1 cursor-move rounded-full bg-primary-500 p-1 text-primary-foreground">
                                                     <DotsSix className="size-2" />
                                                 </div>
                                             )}
 
                                             {/* Field Border Overlay for Better Selection */}
                                             {selectedFieldId === field.id && (
-                                                <div className="pointer-events-none absolute inset-0 rounded border-2 border-blue-400" />
+                                                <div className="pointer-events-none absolute inset-0 rounded border-2 border-primary-500" />
                                             )}
                                         </div>
                                     );
@@ -640,7 +645,7 @@ export const ImageAnnotationEditor: React.FC<ImageAnnotationEditorProps> = ({
                     {!isImageLoaded && (
                         <div className="absolute inset-0 flex items-center justify-center">
                             <div className="text-center">
-                                <div className="mx-auto mb-3 size-8 animate-spin rounded-full border-2 border-neutral-300 border-t-blue-600" />
+                                <div className="mx-auto mb-3 size-8 animate-spin rounded-full border-2 border-neutral-300 border-t-primary-500" />
                                 <p className="text-sm text-neutral-600">{t('canvas.loading')}</p>
                             </div>
                         </div>
@@ -648,15 +653,15 @@ export const ImageAnnotationEditor: React.FC<ImageAnnotationEditorProps> = ({
 
                     {/* Drop Overlay */}
                     {isOver && (
-                        <div className="absolute inset-0 flex items-center justify-center rounded-lg border-2 border-dashed border-blue-400 bg-blue-50/90">
+                        <div className="absolute inset-0 flex items-center justify-center rounded-lg border-2 border-dashed border-info-400 bg-info-50/90">
                             <div className="text-center">
-                                <div className="mx-auto mb-3 rounded-full bg-blue-100 p-4">
-                                    <Eye className="size-8 text-blue-600" />
+                                <div className="mx-auto mb-3 rounded-full bg-neutral-100 p-4 text-neutral-600">
+                                    <Eye className="size-8" />
                                 </div>
-                                <p className="text-lg font-medium text-blue-800">
+                                <p className="text-lg font-medium text-info-700">
                                     {t('canvas.dropHere')}
                                 </p>
-                                <p className="text-sm text-blue-600">{t('canvas.dropHint')}</p>
+                                <p className="text-sm text-info-700">{t('canvas.dropHint')}</p>
                             </div>
                         </div>
                     )}
@@ -675,7 +680,7 @@ export const ImageAnnotationEditor: React.FC<ImageAnnotationEditorProps> = ({
                                     className={cn(
                                         'cursor-pointer rounded-md border p-2 text-xs transition-all',
                                         selectedFieldId === mapping.id
-                                            ? 'border-blue-300 bg-blue-50'
+                                            ? 'border-primary-300 bg-primary-50'
                                             : 'border-neutral-200 bg-white hover:border-neutral-300'
                                     )}
                                     onClick={() => setSelectedFieldId(mapping.id)}
@@ -707,12 +712,12 @@ export const ImageAnnotationEditor: React.FC<ImageAnnotationEditorProps> = ({
                 >
                     {/* Draggable Header */}
                     <div
-                        className="flex cursor-move items-center justify-between rounded-t-lg border-b border-neutral-200 bg-gradient-to-r from-purple-50 to-blue-50 p-3"
+                        className="flex cursor-move items-center justify-between rounded-t-lg border-b border-neutral-200 bg-neutral-50 p-3"
                         onMouseDown={handlePanelMouseDown}
                     >
                         <div className="flex items-center gap-2">
-                            <div className="rounded-lg bg-purple-100 p-2">
-                                <Palette className="size-4 text-purple-600" />
+                            <div className="rounded-lg bg-neutral-100 p-2 text-neutral-600">
+                                <Palette className="size-4" />
                             </div>
                             <div>
                                 <h3 className="text-sm font-medium text-neutral-700">
@@ -730,7 +735,7 @@ export const ImageAnnotationEditor: React.FC<ImageAnnotationEditorProps> = ({
                                 onClick={() => handleDeleteField(selectedField.id)}
                                 className="text-red-600 hover:bg-red-50 hover:text-red-700"
                             >
-                                <Trash className="me-1 size-3" />
+                                <Trash className="size-3" />
                                 {t('properties.removeButton')}
                             </MyButton>
                             <button
@@ -738,7 +743,7 @@ export const ImageAnnotationEditor: React.FC<ImageAnnotationEditorProps> = ({
                                 className="rounded p-1 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700"
                                 title={t('properties.closeTitle')}
                             >
-                                ✕
+                                <X size={16} />
                             </button>
                         </div>
                     </div>
@@ -748,10 +753,11 @@ export const ImageAnnotationEditor: React.FC<ImageAnnotationEditorProps> = ({
                         <div className="space-y-4">
                             {/* Font Size */}
                             <div>
-                                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                                <label className="mb-1 block text-caption font-medium text-neutral-600">
                                     {t('properties.fontSize.label')}
                                 </label>
                                 <input
+                                    aria-label={t('properties.fontSize.label')}
                                     type="range"
                                     min="8"
                                     max="72"
@@ -776,7 +782,7 @@ export const ImageAnnotationEditor: React.FC<ImageAnnotationEditorProps> = ({
 
                             {/* Font Family */}
                             <div>
-                                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                                <label className="mb-1 block text-caption font-medium text-neutral-600">
                                     {t('properties.fontFamily.label')}
                                 </label>
                                 <select
@@ -800,7 +806,7 @@ export const ImageAnnotationEditor: React.FC<ImageAnnotationEditorProps> = ({
 
                             {/* Font Weight */}
                             <div>
-                                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                                <label className="mb-1 block text-caption font-medium text-neutral-600">
                                     {t('properties.fontWeight.label')}
                                 </label>
                                 <select
@@ -826,6 +832,7 @@ export const ImageAnnotationEditor: React.FC<ImageAnnotationEditorProps> = ({
                                 </label>
                                 <div className="flex gap-2">
                                     <input
+                                        aria-label={t('properties.textColor.label')}
                                         type="color"
                                         value={selectedField.style.fontColor}
                                         onChange={(e) =>
@@ -851,29 +858,24 @@ export const ImageAnnotationEditor: React.FC<ImageAnnotationEditorProps> = ({
 
                             {/* Text Alignment */}
                             <div>
-                                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                                <label className="mb-1 block text-caption font-medium text-neutral-600">
                                     {t('properties.textAlignment.label')}
                                 </label>
-                                <div className="flex gap-1">
-                                    {(['left', 'center', 'right'] as const).map((align) => (
-                                        <button
-                                            key={align}
-                                            onClick={() =>
-                                                updateFieldStyle(selectedField.id, {
-                                                    alignment: align,
-                                                })
-                                            }
-                                            className={cn(
-                                                'flex-1 rounded-md border p-2 text-xs transition-all',
-                                                selectedField.style.alignment === align
-                                                    ? 'border-blue-300 bg-blue-50 text-blue-700'
-                                                    : 'border-neutral-200 hover:border-neutral-300'
-                                            )}
-                                        >
-                                            {t(`properties.textAlignment.${align}`)}
-                                        </button>
-                                    ))}
-                                </div>
+                                <Segmented
+                                    size="small"
+                                    value={selectedField.style.alignment}
+                                    onChange={(align) =>
+                                        updateFieldStyle(selectedField.id, {
+                                            alignment: align,
+                                        })
+                                    }
+                                    options={(['left', 'center', 'right'] as const).map(
+                                        (align) => ({
+                                            value: align,
+                                            label: t(`properties.textAlignment.${align}`),
+                                        })
+                                    )}
+                                />
                             </div>
 
                             {/* Background Color */}
@@ -883,6 +885,7 @@ export const ImageAnnotationEditor: React.FC<ImageAnnotationEditorProps> = ({
                                 </label>
                                 <div className="flex gap-2">
                                     <input
+                                        aria-label={t('properties.backgroundColor.label')}
                                         type="color"
                                         value={
                                             selectedField.style.backgroundColor &&
@@ -925,10 +928,11 @@ export const ImageAnnotationEditor: React.FC<ImageAnnotationEditorProps> = ({
                                 </label>
                                 <div className="grid grid-cols-2 gap-2">
                                     <div>
-                                        <label className="mb-1 block text-xs text-neutral-500">
+                                        <label className="mb-1 block text-caption font-medium text-neutral-600">
                                             {t('properties.position.x')}
                                         </label>
                                         <input
+                                            aria-label={t('properties.position.x')}
                                             type="number"
                                             value={Math.round(selectedField.position.x)}
                                             onChange={(e) =>
@@ -942,10 +946,11 @@ export const ImageAnnotationEditor: React.FC<ImageAnnotationEditorProps> = ({
                                         />
                                     </div>
                                     <div>
-                                        <label className="mb-1 block text-xs text-neutral-500">
+                                        <label className="mb-1 block text-caption font-medium text-neutral-600">
                                             {t('properties.position.y')}
                                         </label>
                                         <input
+                                            aria-label={t('properties.position.y')}
                                             type="number"
                                             value={Math.round(selectedField.position.y)}
                                             onChange={(e) =>
@@ -968,10 +973,11 @@ export const ImageAnnotationEditor: React.FC<ImageAnnotationEditorProps> = ({
                                 </label>
                                 <div className="grid grid-cols-2 gap-2">
                                     <div>
-                                        <label className="mb-1 block text-xs text-neutral-500">
+                                        <label className="mb-1 block text-caption font-medium text-neutral-600">
                                             {t('properties.size.width')}
                                         </label>
                                         <input
+                                            aria-label={t('properties.size.width')}
                                             type="number"
                                             value={selectedField.position.width}
                                             onChange={(e) =>
@@ -985,10 +991,11 @@ export const ImageAnnotationEditor: React.FC<ImageAnnotationEditorProps> = ({
                                         />
                                     </div>
                                     <div>
-                                        <label className="mb-1 block text-xs text-neutral-500">
+                                        <label className="mb-1 block text-caption font-medium text-neutral-600">
                                             {t('properties.size.height')}
                                         </label>
                                         <input
+                                            aria-label={t('properties.size.height')}
                                             type="number"
                                             value={selectedField.position.height}
                                             onChange={(e) =>

@@ -1,7 +1,4 @@
-import EmptyInvitePage from '@/assets/svgs/empty-invite-page.svg';
-import { ListCardStats } from './ListCardStats';
 import { usePaginationState } from '@/hooks/pagination';
-import { Button } from '@/components/ui/button';
 import { SettingsQuickAccessButton } from '@/components/settings/quick-access/SettingsQuickAccessButton';
 import { SettingsTabs } from '@/routes/settings/-constants/terms';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -9,28 +6,10 @@ import { useState, useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { CreateCampaignDialog } from '../create-campaign-dialog/CreateCampaignDialog';
-import { format } from 'date-fns';
-import {
-    MagnifyingGlass,
-    Plus,
-    UserPlus,
-    Code,
-    CodeSimple,
-    CalendarBlank,
-    Info,
-    Megaphone,
-    Globe,
-    QrCode,
-    SquaresFour,
-    Table as TableIcon,
-} from '@phosphor-icons/react';
-import { cn } from '@/lib/utils';
-import { Input } from '@/components/ui/input';
+import { Plus, SquaresFour, Table as TableIcon } from '@phosphor-icons/react';
 import { useCampaignsList } from '../../-hooks/useCampaignsList';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { CampaignItem } from '../../-services/get-campaigns-list';
-import { AudienceCampaignCardMenuOptions } from './audience-campaign-card-menu-options';
-import CampaignLink from '../create-campaign-dialog/CampaignLink';
 import { useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { listAccessibleSubOrgs } from '@/routes/manage-custom-teams/-services/custom-team-services';
@@ -42,11 +21,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Card } from '@/components/ui/card';
-import { ApiIntegrationDialog } from '../api-integration-dialog/ApiIntegrationDialog';
-import { EmbedCodeDialog } from '../embed-code-dialog/EmbedCodeDialog';
 import { ShareQrDialog } from '../share-qr-dialog/ShareQrDialog';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { LeadPagination } from '@/components/shared/leads';
 import {
     getTerminology,
@@ -56,10 +31,10 @@ import { OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSet
 import {
     buildCampaignTypeFilterOptions,
     buildDefaultCampaignTypeOptions,
+    campaignTypeLabel,
 } from '../../-utils/campaign-types';
 import { MultiSelectFilter } from '@/components/shared/leads/multi-select-filter';
 import { useLeadTerminology } from '@/hooks/use-lead-terminology';
-import { orderedTagEntries } from '../../-utils/campaign-tags';
 import { ContentTerms } from '@/routes/settings/-components/NamingSettings';
 import { useIntakes } from '@/components/shared/intakes/intakes';
 import {
@@ -68,8 +43,14 @@ import {
     useListScopes,
 } from '@/components/shared/intakes/list-scope';
 import { useDepartments } from '@/components/shared/departments/departments';
-import { ListCourseChips, ListSessionChips } from './ListScopeChips';
+import { LeadListCard } from './LeadListCard';
 import { LeadListsTable, idOf } from './LeadListsTable';
+import { PageHeader } from '@/components/design-system/page-header';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { MyButton } from '@/components/design-system/button';
+import { Segmented } from '@/components/design-system/segmented';
+import type { StatusTone } from '@/components/design-system/status-chips';
+import { SearchField } from '@/components/design-system/search-field';
 
 type StatusFilter = 'ALL' | 'ACTIVE' | 'INACTIVE' | 'DRAFT';
 const VALID_STATUS: readonly string[] = ['ALL', 'ACTIVE', 'INACTIVE', 'DRAFT'];
@@ -87,21 +68,6 @@ const readSavedView = (): ListView => {
     } catch {
         return 'cards';
     }
-};
-
-// Force-filled primary CTA. The platform <Button>'s `bg-primary` CSS-var was
-// rendering very light, so primary actions looked like outlines — bypass via tokens.
-const PRIMARY_BTN = 'bg-primary-500 text-white shadow-sm hover:bg-primary-600';
-const CARD_PRIMARY_BTN =
-    'h-8 gap-1.5 rounded-md bg-primary-500 px-3 text-xs font-medium text-white shadow-sm hover:bg-primary-600';
-const CARD_OUTLINE_BTN =
-    'h-8 gap-1.5 rounded-md border-neutral-200 bg-white px-3 text-xs font-medium text-neutral-700 shadow-sm hover:border-primary-200 hover:bg-primary-50/40 hover:text-primary-700';
-
-// Human date — never show raw ISO to users.
-const formatDate = (iso: string) => {
-    if (!iso) return '';
-    const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? iso : format(d, 'MMM d, yyyy');
 };
 
 /** Factory-with-parameter — called from within the component render via
@@ -130,8 +96,6 @@ export const AudienceInvite = () => {
     const [view, setView] = useState<ListView>(readSavedView);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [campaignBeingEdited, setCampaignBeingEdited] = useState<CampaignItem | null>(null);
-    const [apiDialogCampaign, setApiDialogCampaign] = useState<CampaignItem | null>(null);
-    const [embedDialogCampaign, setEmbedDialogCampaign] = useState<CampaignItem | null>(null);
     const [qrDialogCampaign, setQrDialogCampaign] = useState<CampaignItem | null>(null);
     const { instituteDetails } = useInstituteDetailsStore();
     const navigate = useNavigate();
@@ -375,13 +339,11 @@ export const AudienceInvite = () => {
         courseFilters.length > 0 ||
         departmentFilters.length > 0;
 
-    const statusLook = (status: string | undefined) => {
+    const statusLook = (status: string | undefined): { text: string; tone: StatusTone } => {
         const st = status?.trim().toUpperCase();
-        if (st === 'ACTIVE')
-            return { text: t('status.active'), dot: 'bg-success-500', chip: 'bg-success-50 text-success-700' };
-        if (st === 'DRAFT')
-            return { text: t('status.draft'), dot: 'bg-warning-500', chip: 'bg-warning-50 text-warning-700' };
-        return { text: t('status.inactive'), dot: 'bg-neutral-400', chip: 'bg-neutral-100 text-neutral-600' };
+        if (st === 'ACTIVE') return { text: t('status.active'), tone: 'success' };
+        if (st === 'DRAFT') return { text: t('status.draft'), tone: 'warning' };
+        return { text: t('status.inactive'), tone: 'neutral' };
     };
 
     const openList = (campaign: CampaignItem) => {
@@ -408,81 +370,46 @@ export const AudienceInvite = () => {
     return (
         <div className="flex w-full flex-col gap-6">
             {/* Heading */}
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0">
-                    <h1 className="text-2xl font-semibold leading-tight text-neutral-900">
-                        {isLoading
+            <PageHeader title={isLoading
                             ? t('heading.titleLoading', { term: audienceTermPlural })
                             : t('heading.titleWithCount', {
                                   term: audienceTermPlural,
                                   count: filteredCampaigns.length,
                                   formattedCount:
                                       filteredCampaigns.length.toLocaleString(i18n.language),
-                              })}
-                    </h1>
-                    <p className="mt-1 text-sm text-neutral-500">
-                        {t('heading.subtitle', { term: audienceTermPlural.toLowerCase() })}
-                    </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                    <div
-                        className="inline-flex items-center gap-0.5 rounded-lg border border-neutral-200 bg-neutral-50 p-0.5"
-                        role="tablist"
-                        aria-label={t('view.label')}
-                    >
-                        {(
-                            [
-                                ['cards', SquaresFour, t('view.cards')],
-                                ['table', TableIcon, t('view.table')],
-                            ] as const
-                        ).map(([value, Icon, label]) => (
-                            <button
-                                key={value}
-                                type="button"
-                                role="tab"
-                                aria-selected={view === value}
-                                onClick={() => handleViewChange(value)}
-                                className={cn(
-                                    'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
-                                    view === value
-                                        ? 'bg-white text-neutral-900 shadow-sm'
-                                        : 'text-neutral-500 hover:text-neutral-700'
-                                )}
-                            >
-                                <Icon className="size-3.5" />
-                                {label}
-                            </button>
-                        ))}
-                    </div>
+                              })} description={t('heading.subtitle', { term: audienceTermPlural.toLowerCase() })} actions={<><Segmented
+                                  asTabs
+                                  label={t('view.label')}
+                                  options={[
+                                      { value: 'cards', label: t('view.cards'), icon: SquaresFour },
+                                      { value: 'table', label: t('view.table'), icon: TableIcon },
+                                  ]}
+                                  value={view}
+                                  onChange={handleViewChange}
+                              />
                     <SettingsQuickAccessButton
                         settingsKey={SettingsTabs.LeadSettings}
                         label={t('settingsButton')}
                     />
-                    <Button
+                    <MyButton
+                        buttonType="primary"
+                        scale="medium"
                         onClick={() => {
                             setCampaignBeingEdited(null);
                             setIsDialogOpen(true);
                         }}
-                        className={cn('w-full shrink-0 sm:w-auto', PRIMARY_BTN)}
                     >
-                        <Plus className="me-2 size-4" /> {t('addButton', { term: audienceTerm })}
-                    </Button>
-                </div>
-            </div>
+                        <Plus size={16} /> {t('addButton', { term: audienceTerm })}
+                    </MyButton></>} />
 
             {/* Toolbar — search + status filter */}
-            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-                <div className="relative min-w-56 flex-1">
-                    <MagnifyingGlass className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                    <Input
-                        type="text"
-                        placeholder={t('toolbar.searchPlaceholder', { term: audienceTerm })}
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="h-10 w-full pl-8"
-                        aria-label={t('toolbar.searchAriaLabel', { term: audienceTerm })}
-                    />
-                </div>
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                <SearchField
+                    placeholder={t('toolbar.searchPlaceholder', { term: audienceTerm })}
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    aria-label={t('toolbar.searchAriaLabel', { term: audienceTerm })}
+                />
                 {scopeChoices.sessions.length > 0 && (
                     <MultiSelectFilter
                         label={t('scope.all', { term: getTerminologyPlural(ContentTerms.Session, SystemTerms.Session) })}
@@ -490,7 +417,7 @@ export const AudienceInvite = () => {
                         selected={sessionFilters}
                         onChange={pickScope(setSessionFilters)}
                         placeholder={t('scope.search', { term: sessionTerm })}
-                        widthClass="w-full sm:w-44"
+                        widthClass="w-full sm:w-auto sm:max-w-52"
                         showSelectedLabel
                     />
                 )}
@@ -501,7 +428,7 @@ export const AudienceInvite = () => {
                         selected={courseFilters}
                         onChange={pickScope(setCourseFilters)}
                         placeholder={t('scope.search', { term: courseTerm })}
-                        widthClass="w-full sm:w-44"
+                        widthClass="w-full sm:w-auto sm:max-w-52"
                         showSelectedLabel
                     />
                 )}
@@ -512,7 +439,7 @@ export const AudienceInvite = () => {
                         selected={departmentFilters}
                         onChange={pickScope(setDepartmentFilters)}
                         placeholder={t('scope.searchDepartment')}
-                        widthClass="w-full sm:w-44"
+                        widthClass="w-full sm:w-auto sm:max-w-52"
                         showSelectedLabel
                     />
                 )}
@@ -520,7 +447,7 @@ export const AudienceInvite = () => {
                     value={statusFilter}
                     onValueChange={(v) => handleStatusChange(v as StatusFilter)}
                 >
-                    <SelectTrigger className="h-10 w-full sm:w-44">
+                    <SelectTrigger aria-label={t('statusFilter.placeholder')} className="h-9 w-full gap-2 sm:w-auto sm:max-w-52">
                         <SelectValue placeholder={t('statusFilter.placeholder')} />
                     </SelectTrigger>
                     <SelectContent>
@@ -537,12 +464,12 @@ export const AudienceInvite = () => {
                     selected={typeFilters}
                     onChange={handleTypeChange}
                     placeholder={t('toolbar.searchPlaceholder', { term })}
-                    widthClass="w-full sm:w-48"
+                    widthClass="w-full sm:w-auto sm:max-w-52"
                     showSelectedLabel
                 />
                 {((accessibleSubOrgs?.length ?? 0) > 0 || subOrgFilter !== 'ALL') && (
                     <Select value={subOrgFilter} onValueChange={handleSubOrgChange}>
-                        <SelectTrigger className="h-10 w-full sm:w-44">
+                        <SelectTrigger aria-label={t('toolbar.subOrgPlaceholder')} className="h-9 w-full gap-2 sm:w-auto sm:max-w-52">
                             <SelectValue placeholder={t('toolbar.subOrgPlaceholder')} />
                         </SelectTrigger>
                         <SelectContent>
@@ -556,47 +483,47 @@ export const AudienceInvite = () => {
                     </Select>
                 )}
                 {hasActiveFilter && (
-                    <Button variant="ghost" size="sm" className="h-10 text-neutral-600" onClick={handleClearFilters}>
+                    <MyButton buttonType="text" scale="medium" onClick={handleClearFilters}>
                         {t('emptyState.clearFilters')}
-                    </Button>
+                    </MyButton>
                 )}
             </div>
 
             {/* Content */}
             {isError ? (
-                <div className="flex flex-col items-center justify-center gap-1 rounded-xl border border-neutral-200 bg-white px-6 py-16 text-center">
-                    <p className="text-sm font-medium text-neutral-700">
-                        {t('errorState.title', { term: audienceTermPlural.toLowerCase() })}
-                    </p>
-                    <p className="text-xs text-neutral-500">{t('errorState.subtitle')}</p>
-                </div>
+                <ErrorState
+                    title={t('errorState.title', { term: audienceTermPlural.toLowerCase() })}
+                    message={t('errorState.subtitle')}
+                />
             ) : isLoading ? (
                 <SkeletonCards />
             ) : !hasResults ? (
-                <div className="flex flex-col items-center justify-center gap-3 py-20 text-center">
-                    <EmptyInvitePage />
-                    <p className="text-sm text-neutral-600">
-                        {hasActiveFilter
-                            ? t('emptyState.noMatches', { term: audienceTermPlural.toLowerCase() })
-                            : t('emptyState.noneYet', { term: audienceTermPlural.toLowerCase() })}
-                    </p>
-                    {hasActiveFilter ? (
-                        <Button variant="outline" size="sm" onClick={handleClearFilters}>
+                <EmptyState
+                    title={hasActiveFilter
+                        ? t('emptyState.noMatches', { term: audienceTermPlural.toLowerCase() })
+                        : t('emptyState.noneYet', { term: audienceTermPlural.toLowerCase() })}
+                    action={hasActiveFilter ? (
+                        <MyButton
+                            buttonType="secondary"
+                            scale="medium"
+                            onClick={handleClearFilters}
+                        >
                             {t('emptyState.clearFilters')}
-                        </Button>
+                        </MyButton>
                     ) : (
-                        <Button
-                            className={PRIMARY_BTN}
+                        <MyButton
+                            buttonType="secondary"
+                            scale="medium"
                             onClick={() => {
                                 setCampaignBeingEdited(null);
                                 setIsDialogOpen(true);
                             }}
                         >
-                            <Plus className="me-2 size-4" />{' '}
+                            <Plus size={16} />
                             {t('emptyState.createFirst', { term: audienceTerm.toLowerCase() })}
-                        </Button>
+                        </MyButton>
                     )}
-                </div>
+                />
             ) : view === 'table' ? (
                 <div className="flex flex-col gap-6">
                     <LeadListsTable
@@ -608,6 +535,7 @@ export const AudienceInvite = () => {
                         pickedCourses={courseFilters}
                         sessionLabel={sessionTerm}
                         courseLabel={getTerminologyPlural(ContentTerms.Course, SystemTerms.Course)}
+                        typeLabel={(list) => campaignTypeLabel(list.campaign_type, typeFilterOptions)}
                         statusLabel={statusLook}
                         onOpen={openList}
                         onEdit={(selectedCampaign) => {
@@ -624,296 +552,32 @@ export const AudienceInvite = () => {
             ) : (
                 <div className="flex flex-col gap-6">
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                        {paginatedCampaigns.map((campaign: CampaignItem, index: number) => {
-                            const normalizedStatus = campaign.status?.trim().toUpperCase();
-                            const campaignId =
-                                campaign.id || campaign.campaign_id || campaign.audience_id || '';
-
-                            const handleCampaignClick = () => openList(campaign);
-
-                            const statusStyles = (() => {
-                                const s = normalizedStatus;
-                                if (s === 'ACTIVE') {
-                                    return {
-                                        dot: 'bg-success-500',
-                                        chip: 'bg-success-50 text-success-700',
-                                        tile: 'bg-success-50 text-success-700',
-                                    };
+                        {paginatedCampaigns.map((campaign: CampaignItem, index: number) => (
+                            <LeadListCard
+                                key={idOf(campaign) || index}
+                                list={campaign}
+                                status={statusLook(campaign.status)}
+                                scope={scopes.get(idOf(campaign))}
+                                pickedCourses={courseFilters}
+                                typeLabel={campaignTypeLabel(
+                                    campaign.campaign_type,
+                                    typeFilterOptions
+                                )}
+                                subOrgName={
+                                    campaign.sub_org_id
+                                        ? subOrgNameById.get(campaign.sub_org_id) ||
+                                          t('toolbar.subOrgFallback')
+                                        : undefined
                                 }
-                                if (s === 'DRAFT') {
-                                    return {
-                                        dot: 'bg-warning-500',
-                                        chip: 'bg-warning-50 text-warning-700',
-                                        tile: 'bg-warning-50 text-warning-700',
-                                    };
-                                }
-                                return {
-                                    dot: 'bg-neutral-400',
-                                    chip: 'bg-neutral-100 text-neutral-600',
-                                    tile: 'bg-neutral-100 text-neutral-500',
-                                };
-                            })();
-                            // Bug fix: this used to naively capitalize the raw backend status
-                            // enum (e.g. "ACTIVE" -> "Active"), which only ever rendered an
-                            // English-looking label regardless of locale. Map through the
-                            // translated status labels instead — filteredCampaigns already
-                            // guarantees normalizedStatus is one of these three values.
-                            const statusLabel =
-                                normalizedStatus === 'ACTIVE'
-                                    ? t('status.active')
-                                    : normalizedStatus === 'DRAFT'
-                                      ? t('status.draft')
-                                      : t('status.inactive');
-                            const TypeIcon =
-                                campaign.campaign_type?.toUpperCase() === 'WEBSITE'
-                                    ? Globe
-                                    : Megaphone;
-                            const tagEntries = orderedTagEntries(campaign.tags);
-
-                            return (
-                                <Card
-                                    key={campaignId || index}
-                                    role="button"
-                                    tabIndex={0}
-                                    onClick={handleCampaignClick}
-                                    onKeyDown={(e) => {
-                                        if (e.key === 'Enter' || e.key === ' ') {
-                                            e.preventDefault();
-                                            handleCampaignClick();
-                                        }
-                                    }}
-                                    aria-label={t('card.openAriaLabel', {
-                                        campaignName: campaign.campaign_name,
-                                    })}
-                                    className="group flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:ring-offset-2"
-                                >
-                                    {/* Header */}
-                                    <div className="flex items-start gap-3 p-4 pb-3">
-                                        <span
-                                            className={cn(
-                                                'flex size-10 shrink-0 items-center justify-center rounded-lg transition-transform duration-200 group-hover:scale-105',
-                                                statusStyles.tile
-                                            )}
-                                        >
-                                            <TypeIcon weight="fill" className="size-5" />
-                                        </span>
-                                        <div className="min-w-0 flex-1 space-y-1.5">
-                                            <h3
-                                                className="truncate text-base font-semibold leading-tight text-neutral-900 transition-colors group-hover:text-primary-700"
-                                                title={campaign.campaign_name}
-                                            >
-                                                {campaign.campaign_name}
-                                            </h3>
-                                            <div className="flex flex-wrap items-center gap-1.5">
-                                                <span
-                                                    className={cn(
-                                                        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium',
-                                                        statusStyles.chip
-                                                    )}
-                                                >
-                                                    <span
-                                                        className={cn(
-                                                            'size-1.5 rounded-full',
-                                                            statusStyles.dot
-                                                        )}
-                                                    />
-                                                    {statusLabel}
-                                                </span>
-                                                {campaign.campaign_type && (
-                                                    <span className="inline-flex items-center rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-medium uppercase tracking-wide text-neutral-600">
-                                                        {campaign.campaign_type}
-                                                    </span>
-                                                )}
-                                                {campaign.sub_org_id && (
-                                                    <span className="inline-flex items-center rounded-full bg-info-50 px-2.5 py-0.5 text-xs font-medium text-info-600">
-                                                        {subOrgNameById.get(campaign.sub_org_id) ||
-                                                            t('toolbar.subOrgFallback')}
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </div>
-                                        <div
-                                            className="shrink-0"
-                                            onClick={(e) => e.stopPropagation()}
-                                        >
-                                            <AudienceCampaignCardMenuOptions
-                                                campaign={campaign}
-                                                onEdit={(selectedCampaign) => {
-                                                    setCampaignBeingEdited(selectedCampaign);
-                                                    setIsDialogOpen(true);
-                                                }}
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {/* Body */}
-                                    <div className="flex flex-1 flex-col gap-3 px-4 pb-4">
-                                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-neutral-600">
-                                            <CalendarBlank className="size-4 shrink-0 text-neutral-400" />
-                                            <span className="font-medium text-neutral-800">
-                                                {formatDate(campaign.start_date_local)}
-                                            </span>
-                                            <span className="text-neutral-400">→</span>
-                                            <span className="font-medium text-neutral-800">
-                                                {formatDate(campaign.end_date_local)}
-                                            </span>
-                                        </div>
-                                        {campaign.description && (
-                                            <p className="line-clamp-2 break-words text-sm leading-relaxed text-neutral-600">
-                                                {campaign.description}
-                                            </p>
-                                        )}
-                                        {tagEntries.length > 0 && (
-                                            <ul
-                                                className="flex flex-wrap gap-1.5"
-                                                aria-label={t('card.tagsAriaLabel')}
-                                            >
-                                                {tagEntries.map(([key, value]) => (
-                                                    <li
-                                                        key={key}
-                                                        className="inline-flex max-w-full items-center truncate rounded-full border border-neutral-200 bg-neutral-50 px-2 py-0.5 text-xs text-neutral-700"
-                                                        title={`${key}: ${value}`}
-                                                    >
-                                                        <span className="text-neutral-500">
-                                                            {key}:
-                                                        </span>
-                                                        <span className="ms-1 truncate font-medium">
-                                                            {value}
-                                                        </span>
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        )}
-                                        {scopes.has(campaignId) && (
-                                            <div className="flex flex-wrap items-center gap-1.5">
-                                                <ListSessionChips scope={scopes.get(campaignId)} />
-                                                <ListCourseChips
-                                                    scope={scopes.get(campaignId)}
-                                                    max={4}
-                                                    picked={courseFilters}
-                                                />
-                                            </div>
-                                        )}
-                                        <ListCardStats audienceId={campaignId} />
-                                        <div
-                                            className="mt-auto min-w-0 pt-1"
-                                            onClick={(e) => e.stopPropagation()}
-                                        >
-                                            {normalizedStatus === 'ACTIVE' ? (
-                                                <CampaignLink
-                                                    campaignId={campaignId}
-                                                    enableShortLink
-                                                />
-                                            ) : (
-                                                <div className="flex items-center gap-2 rounded-lg border border-dashed border-neutral-200 bg-neutral-50/60 px-3 py-2.5 text-sm text-neutral-500">
-                                                    <Info className="size-4 shrink-0 text-neutral-400" />
-                                                    <span>
-                                                        {t('card.activateHint', {
-                                                            term: audienceTerm.toLowerCase(),
-                                                        })}
-                                                    </span>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    {/* Actions */}
-                                    <div
-                                        className="flex flex-wrap items-center gap-1.5 border-t border-neutral-100 bg-neutral-50/40 px-4 py-3"
-                                        onClick={(e) => e.stopPropagation()}
-                                    >
-                                        <TooltipProvider>
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <Button
-                                                        size="sm"
-                                                        className={CARD_PRIMARY_BTN}
-                                                        onClick={() => {
-                                                            navigate({
-                                                                to: '/audience-manager/list/campaign-users/add',
-                                                                search: {
-                                                                    campaignId,
-                                                                    campaignName:
-                                                                        campaign.campaign_name,
-                                                                    customFields:
-                                                                        campaign.institute_custom_fields
-                                                                            ? JSON.stringify(
-                                                                                  campaign.institute_custom_fields
-                                                                              )
-                                                                            : undefined,
-                                                                },
-                                                                // Router's typed search doesn't model these dynamic params.
-                                                                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                                                            } as any);
-                                                        }}
-                                                    >
-                                                        <UserPlus className="size-3.5" />
-                                                        {t('actions.addResponse')}
-                                                    </Button>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                    <p>{t('actions.addResponseTooltip')}</p>
-                                                </TooltipContent>
-                                            </Tooltip>
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        className={CARD_OUTLINE_BTN}
-                                                        onClick={() =>
-                                                            setQrDialogCampaign(campaign)
-                                                        }
-                                                    >
-                                                        <QrCode className="size-3.5" />
-                                                        {t('actions.qr')}
-                                                    </Button>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                    <p>{t('actions.qrTooltip')}</p>
-                                                </TooltipContent>
-                                            </Tooltip>
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        className={CARD_OUTLINE_BTN}
-                                                        onClick={() =>
-                                                            setApiDialogCampaign(campaign)
-                                                        }
-                                                    >
-                                                        <Code className="size-3.5" />
-                                                        {t('actions.api')}
-                                                    </Button>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                    <p>{t('actions.apiTooltip')}</p>
-                                                </TooltipContent>
-                                            </Tooltip>
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        className={CARD_OUTLINE_BTN}
-                                                        onClick={() =>
-                                                            setEmbedDialogCampaign(campaign)
-                                                        }
-                                                    >
-                                                        <CodeSimple className="size-3.5" />
-                                                        {t('actions.embed')}
-                                                    </Button>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                    <p>{t('actions.embedTooltip')}</p>
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        </TooltipProvider>
-                                    </div>
-                                </Card>
-                            );
-                        })}
+                                term={audienceTerm.toLowerCase()}
+                                onOpen={openList}
+                                onEdit={(selectedCampaign) => {
+                                    setCampaignBeingEdited(selectedCampaign);
+                                    setIsDialogOpen(true);
+                                }}
+                                onShowQr={setQrDialogCampaign}
+                            />
+                        ))}
                     </div>
                     <LeadPagination
                         currentPage={page}
@@ -931,20 +595,6 @@ export const AudienceInvite = () => {
                 }}
                 campaign={campaignBeingEdited}
             />
-            {apiDialogCampaign && (
-                <ApiIntegrationDialog
-                    isOpen={!!apiDialogCampaign}
-                    onClose={() => setApiDialogCampaign(null)}
-                    campaign={apiDialogCampaign}
-                />
-            )}
-            {embedDialogCampaign && (
-                <EmbedCodeDialog
-                    isOpen={!!embedDialogCampaign}
-                    onClose={() => setEmbedDialogCampaign(null)}
-                    campaign={embedDialogCampaign}
-                />
-            )}
             {qrDialogCampaign && (
                 <ShareQrDialog
                     isOpen={!!qrDialogCampaign}
@@ -956,29 +606,18 @@ export const AudienceInvite = () => {
     );
 };
 
-/** Skeleton placeholder for the card grid while data loads. */
+/** Placeholder for the card grid while data loads: the same shape as the card. */
 function SkeletonCards() {
     return (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {[0, 1, 2, 3].map((i) => (
-                <div
-                    key={i}
-                    className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm"
-                >
-                    <div className="flex items-start gap-3">
-                        <Skeleton className="size-10 shrink-0 rounded-lg" />
-                        <div className="min-w-0 flex-1 space-y-2">
-                            <Skeleton className="h-4 w-3/4" />
-                            <Skeleton className="h-4 w-1/2" />
-                        </div>
+                <div key={i} className="space-y-4 rounded-xl border border-neutral-200 bg-card p-5">
+                    <div className="space-y-2">
+                        <Skeleton className="h-5 w-3/5" />
+                        <Skeleton className="h-4 w-4/5" />
                     </div>
-                    <Skeleton className="mt-4 h-4 w-2/3" />
-                    <Skeleton className="mt-3 h-10 w-full" />
-                    <div className="mt-3 flex gap-2">
-                        <Skeleton className="h-8 w-28" />
-                        <Skeleton className="h-8 w-16" />
-                        <Skeleton className="h-8 w-20" />
-                    </div>
+                    <Skeleton className="h-11 w-full" />
+                    <Skeleton className="h-4 w-2/3" />
                 </div>
             ))}
         </div>

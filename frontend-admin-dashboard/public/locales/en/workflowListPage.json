@@ -24,5 +24,8 @@
         "active": "Active",
         "draft": "Draft",
         "inactive": "Inactive"
-    }
+    },
+    "description": "Messages, calls and tasks that run by themselves, on a schedule or when something happens.",
+    "typeLabel": "Type",
+    "allTypes": "All types"
 }

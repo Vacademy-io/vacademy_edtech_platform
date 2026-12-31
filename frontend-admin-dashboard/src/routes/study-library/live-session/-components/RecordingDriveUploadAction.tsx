@@ -137,16 +137,17 @@ export function RecordingDriveUploadAction({ rec, onAttached }: Props) {
 
     return (
         <>
-            <button
+            <MyButton
                 type="button"
+                buttonType="secondary"
+                scale="small"
                 onClick={handleSave}
-                disabled={isSaving}
+                disable={isSaving}
                 title="Save this recording from Google Drive to the Vacademy library. Large recordings can take a few minutes."
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border bg-white px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
             >
-                <CloudArrowDown className="size-3" />
+                <CloudArrowDown />
                 {isSaving ? 'Saving…' : 'Save to library'}
-            </button>
+            </MyButton>
 
             <MyDialog
                 heading="Save recording to library"

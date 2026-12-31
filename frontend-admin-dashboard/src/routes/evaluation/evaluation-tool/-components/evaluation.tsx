@@ -181,11 +181,11 @@ export default function Evaluation({
                     <span className="text-xs font-medium text-neutral-600">
                         {t('totalAwarded')}
                     </span>
-                    <span className="text-sm font-bold tabular-nums text-primary-500">
+                    <span className="text-sm font-semibold tabular-nums text-primary-500">
                         {totals.scored}
                         {/* No marking scheme on the questions: just the awarded figure. */}
                         {totals.max > 0 && (
-                            <span className="text-neutral-400"> / {totals.max}</span>
+                            <span className="text-neutral-500"> / {totals.max}</span>
                         )}
                     </span>
                 </div>
@@ -234,7 +234,7 @@ export default function Evaluation({
                             {t('outOf', { max: primaryQuestion.maxMarks })}
                         </span>
                     </div>
-                    <p className="text-xs text-neutral-400">{t('enterOverallScoreHint')}</p>
+                    <p className="text-xs text-neutral-500">{t('enterOverallScoreHint')}</p>
                 </div>
             ) : (
                 // Controlled, with the first section open by default. Uncontrolled
@@ -255,7 +255,7 @@ export default function Evaluation({
                                 scrolls, and a fixed h-64 box showed only ~3 questions on
                                 laptop screens. Fixed layout keeps the remark column
                                 inside the narrow panel. */}
-                            <div className="overflow-hidden rounded-md border">
+                            <div className="overflow-hidden rounded-xl border border-neutral-200">
                                 <Table className="table-fixed">
                                     <TableHeader>
                                         <TableRow>

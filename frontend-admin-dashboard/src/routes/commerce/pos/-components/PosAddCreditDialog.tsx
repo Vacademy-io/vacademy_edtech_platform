@@ -126,7 +126,7 @@ export function PosAddCreditDialog({
                         disable={!online || q.trim().length < 2}
                         onAsyncClick={search}
                     >
-                        <MagnifyingGlass size={20} className="me-2" />
+                        <MagnifyingGlass size={20} />
                         {t('pos.returns.search')}
                     </MyButton>
                 </div>

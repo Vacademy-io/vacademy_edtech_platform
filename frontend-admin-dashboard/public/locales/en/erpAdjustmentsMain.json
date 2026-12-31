@@ -25,7 +25,7 @@
         "source": "Source",
         "pickedUp": "Picked up"
     },
-    "manualSource": "MANUAL",
+    "manualSource": "Manual",
     "inPayroll": "In payroll",
     "pending": "Pending",
     "locked": "Locked",

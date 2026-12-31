@@ -27,8 +27,8 @@
         "notConfigured": "غير مُهيَّأ"
     },
     "configValue": {
-        "yes": "✓ نعم",
-        "no": "✗ لا"
+        "yes": "نعم",
+        "no": "لا"
     },
     "imageUpload": {
         "uploadFailed": "فشل تحميل الصورة",
@@ -126,8 +126,8 @@
         }
     },
     "notAvailable": {
-        "strong": "غير متاح في هذا النشر.",
-        "description": "بيانات اعتماد Cloudflare API غير مُهيَّأة. تواصل مع مسؤول المنصة لديك."
+        "strong": "غير متاح بعد.",
+        "description": "لم يتم إعداد عناوين الويب الخاصة بك هنا. يرجى التواصل مع الدعم."
     },
     "header": {
         "title": "إعداد نطاق العلامة البيضاء",
@@ -145,13 +145,13 @@
         "titleUpdate": "إضافة / تحديث النطاقات",
         "titleNew": "إعداد جديد",
         "descriptionPart1": "أضف إدخالات النطاق أدناه. انقر فوق",
-        "settingsLabel": "⚙ الإعدادات",
+        "settingsLabel": "الإعدادات",
         "descriptionPart2": "على كل إدخال لتهيئة الهوية البصرية والمصادقة والمسارات والروابط.",
         "tip": {
             "label": "نصيحة:",
             "enterPrefix": "أدخل",
             "vacademySuffix": "للنطاقات الفرعية لـ Vacademy، أو",
-            "customSuffix": "للنطاقات المخصصة. حدد نطاقًا واحدًا لكل دور كنطاق ⭐ أساسي."
+            "customSuffix": "للنطاقات المخصصة. حدد نطاقًا واحدًا لكل دور كنطاق أساسي."
         },
         "roleLabel": "الدور",
         "domainLabel": "النطاق",
@@ -175,7 +175,7 @@
     "toast": {
         "noInstituteSelected": "لم يتم تحديد مؤسسة",
         "addAtLeastOneDomain": "أضف إدخال نطاق واحدًا على الأقل",
-        "setupCompleted": "اكتمل إعداد العلامة البيضاء! 🎉",
+        "setupCompleted": "اكتمل إعداد العلامة البيضاء!",
         "setupFailed": "فشل الإعداد.",
         "portalUrlAdopted": "رابط بوابة {{roles}} أصبح نشطًا وتم حفظه."
     },

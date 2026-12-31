@@ -85,7 +85,7 @@ export function PosField({
         <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
             <label htmlFor={htmlFor} className="text-caption text-muted-foreground">
                 {label}
-                {required && <span className="text-danger-600"> *</span>}
+                {required && <span className="ms-0.5 text-danger-600">*</span>}
             </label>
             {children}
             {hint && !error && <p className="text-caption text-muted-foreground">{hint}</p>}

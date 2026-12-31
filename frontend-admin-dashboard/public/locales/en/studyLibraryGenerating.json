@@ -11,7 +11,7 @@
         "buildingPrompt": "Building prompt from configuration...",
         "connecting": "Connecting to AI service...",
         "generatingOutline": "Generating course outline...",
-        "complete": "Complete!",
+        "complete": "Complete",
         "completedOfTotal": "{{completed}} of {{total}}"
     },
     "defaultContent": {
@@ -123,7 +123,7 @@
             "accessTokenNotFound": "Access token not found. Please log in again.",
             "tokenDecodeFailed": "Failed to decode token data. Please log in again.",
             "instituteIdNotFound": "Institute ID not found. Please ensure you are logged in and have selected an institute.",
-            "backendError": "Backend Error: {{message}}",
+            "backendError": "The course could not be created: {{message}}",
             "invalidInstituteId": "Invalid Institute ID: {{instituteId}}. Please ensure you are logged in and have selected an institute.",
             "networkAuthRequired": "Network authentication required. Please check your connection or contact support. INSTITUTE_ID: {{instituteId}}",
             "unknownError": "Unknown error",
@@ -157,7 +157,7 @@
         "toast": {
             "noTodosFound": "No todos found. Please regenerate the course outline.",
             "noContentTodosFound": "No content todos found to generate. Please check your course outline.",
-            "largePayloadConfirm": "The content generation payload is quite large. This might cause server issues. Continue anyway?",
+            "largePayloadConfirm": "This is a lot of content to write in one go, and it may fail. Continue anyway?",
             "reducingRepetition_one": "Reducing repetition — rewriting {{count}} slide...",
             "reducingRepetition_other": "Reducing repetition — rewriting {{count}} slides..."
         },
@@ -182,7 +182,7 @@
             "reducingRepetition_other": "Reducing repetition — rewriting {{count}} slides...",
             "generatedSlide": "Generated {{slideType}} for {{path}}",
             "processingUpdates": "Processing content updates... ({{count}} completed)",
-            "complete": "Content generation complete!",
+            "complete": "Content generation complete",
             "retrying": "Connection interrupted, retrying in {{seconds}} seconds...",
             "errors": {
                 "abortedTimeout": "Request was aborted due to timeout",

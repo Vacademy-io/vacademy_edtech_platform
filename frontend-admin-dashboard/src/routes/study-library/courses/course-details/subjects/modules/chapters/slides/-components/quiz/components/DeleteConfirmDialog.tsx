@@ -25,11 +25,9 @@ const DeleteConfirmDialog: React.FC<DeleteConfirmDialogProps> = ({
         <Dialog open={isOpen} onOpenChange={(open) => !isDeleting && onOpenChange(open)}>
             <DialogContent className="max-w-md">
                 <div className="flex items-center gap-3">
-                    <div className="flex size-10 items-center justify-center rounded-full bg-red-100">
-                        <Warning size={20} className="text-red-600" />
-                    </div>
+                    <Warning className="size-5 shrink-0 text-danger-600" />
                     <div>
-                        <h3 className="text-lg font-semibold text-slate-900">
+                        <h3 className="text-title text-neutral-900">
                             {t('title')}
                         </h3>
                         <p className="text-sm text-slate-600">{t('description')}</p>

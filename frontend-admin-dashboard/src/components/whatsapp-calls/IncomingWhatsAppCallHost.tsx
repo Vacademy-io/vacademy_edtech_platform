@@ -240,8 +240,8 @@ export function IncomingWhatsAppCallHost() {
                     dialogWidth="max-w-sm"
                 >
                     <div className="flex flex-col items-center gap-4 py-2 text-center">
-                        <div className="flex size-16 animate-pulse items-center justify-center rounded-full bg-success-100">
-                            <User size={30} className="text-success-700" />
+                        <div className="flex size-16 animate-pulse items-center justify-center rounded-full bg-success-50 text-success-600">
+                            <User size={30} />
                         </div>
                         <div className="min-w-0">
                             <p className="truncate text-subtitle font-semibold text-neutral-800">

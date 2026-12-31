@@ -2,8 +2,8 @@
     "emptyState": {
         "title": "Recursos",
         "description": "Administre y vea sus archivos subidos.",
-        "heading": "No se encontraron archivos.",
-        "body": "Actualmente no hay recursos disponibles o a los archivos asociados les faltan detalles."
+        "heading": "Todavía no hay archivos",
+        "body": "Los archivos que subes a las herramientas de IA aparecen aquí, para volver a descargarlos."
     },
     "title": "Recursos",
     "description": "Lista de archivos únicos, ordenados del más reciente al más antiguo.",

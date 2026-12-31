@@ -170,7 +170,7 @@ function TouchTestArea() {
 
     return (
         <div
-            className="panel-touch-surface flex min-h-64 flex-col items-center justify-center space-y-2 rounded-lg border-2 border-dashed border-primary-300 bg-primary-50 p-6 text-center"
+            className="panel-touch-surface flex min-h-64 flex-col items-center justify-center space-y-2 rounded-lg border-2 border-primary-300 bg-primary-50 p-6 text-center"
             onPointerDown={(event) => {
                 active.current.set(event.pointerId, event.pointerType);
                 const pointerType = event.pointerType || 'unknown';

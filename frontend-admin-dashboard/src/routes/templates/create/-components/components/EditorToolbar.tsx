@@ -9,13 +9,14 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Info, Save, X, Loader2 } from 'lucide-react';
+import { Info, FloppyDisk, X, CircleNotch } from '@phosphor-icons/react';
 import {
     Tooltip,
     TooltipContent,
     TooltipProvider,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { actionName } from '@/lib/action-names';
 
 interface TemplateFormData {
     name: string;
@@ -47,7 +48,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
             <div className="flex items-center gap-3 flex-wrap">
                 {/* Template Name */}
                 <div className="flex items-center gap-2 min-w-[200px]">
-                    <Label htmlFor="name" className="text-xs text-gray-300 whitespace-nowrap">
+                    <Label htmlFor="name" className="text-xs text-neutral-300 whitespace-nowrap">
                         Name *
                     </Label>
                     <Input
@@ -61,7 +62,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
 
                 {/* Type */}
                 <div className="flex items-center gap-2 min-w-[140px]">
-                    <Label htmlFor="type" className="text-xs text-gray-300 whitespace-nowrap">
+                    <Label htmlFor="type" className="text-xs text-neutral-300 whitespace-nowrap">
                         Type
                     </Label>
                     <Select
@@ -83,7 +84,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
                 {/* Subject (only for EMAIL) */}
                 {formData.type === 'EMAIL' && (
                     <div className="flex items-center gap-2 min-w-[200px]">
-                        <Label htmlFor="subject" className="text-xs text-gray-300 whitespace-nowrap">
+                        <Label htmlFor="subject" className="text-xs text-neutral-300 whitespace-nowrap">
                             Subject
                         </Label>
                         <Input
@@ -100,7 +101,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
 
                 {/* Template Type */}
                 <div className="flex items-center gap-2 min-w-[160px]">
-                    <Label htmlFor="templateType" className="text-xs text-gray-300 whitespace-nowrap">
+                    <Label htmlFor="templateType" className="text-xs text-neutral-300 whitespace-nowrap">
                         Category
                     </Label>
                     <Select
@@ -128,7 +129,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
                     <TooltipProvider>
                         <Tooltip>
                             <TooltipTrigger asChild>
-                                <Button
+                                <Button title={actionName('info')}
                                     variant="ghost"
                                     size="sm"
                                     onClick={onShowVariables}
@@ -146,21 +147,21 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
                         size="sm"
                         onClick={onSave}
                         disabled={isSaving}
-                        className="h-8 px-3 text-sm bg-blue-600 hover:bg-blue-700 text-white"
+                        className="h-8 px-3 text-sm bg-primary-500 hover:bg-primary-solid-hover text-primary-foreground"
                     >
                         {isSaving ? (
                             <>
-                                <Loader2 className="size-4 mr-1 animate-spin" />
+                                <CircleNotch className="size-4 me-1 animate-spin" />
                                 Saving...
                             </>
                         ) : (
                             <>
-                                <Save className="size-4 mr-1" />
+                                <FloppyDisk className="size-4 me-1" />
                                 Save
                             </>
                         )}
                     </Button>
-                    <Button
+                    <Button title={actionName('close')}
                         variant="ghost"
                         size="sm"
                         onClick={onCancel}

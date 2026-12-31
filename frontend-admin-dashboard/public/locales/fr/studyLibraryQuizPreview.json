@@ -16,7 +16,7 @@
         "deleteQuestionFailed": "Échec de la suppression de la question. Veuillez réessayer."
     },
     "header": "Questions du quiz",
-    "deletedBadge": "SUPPRIMÉ",
+    "deletedBadge": "Supprimé",
     "quizDeletedTitle": "Ce quiz a été supprimé",
     "quizDeletedSubtitle": "Le contenu du quiz n'est plus disponible",
     "unableToLoadTitle": "Impossible de charger le quiz",

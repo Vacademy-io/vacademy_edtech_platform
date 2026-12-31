@@ -14,5 +14,6 @@
     "saveToCrm": {
         "setsStatus": "الحالة: {{status}}",
         "keepsStatus": "الحالة دون تغيير"
-    }
+    },
+    "remove": "إزالة الخطوة"
 }

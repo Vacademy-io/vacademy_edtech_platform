@@ -2,21 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-    Sparkle,
-    Check,
-    CheckCircle,
-    PaperPlaneRight,
-    Robot,
-    User as UserIcon,
-    CircleNotch,
-    SidebarSimple,
-    PencilSimple,
-    Stop,
-    Clock,
-    WarningCircle,
-    UsersThree,
-} from '@phosphor-icons/react';
+import { Check, CheckCircle, PaperPlaneRight, User as UserIcon, CircleNotch, SidebarSimple, PencilSimple, Stop, Clock, WarningCircle, UsersThree } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import type { StageRow } from './-utils/stage-rows';
 import { cn } from '@/lib/utils';
 import { AIContentPlayer } from '@/components/ai-video-player/AIContentPlayer';
@@ -35,6 +22,7 @@ import { AssetRequestDecision } from './gates/AssetRequestDecision';
 import { CastDecision } from './gates/CastDecision';
 import { DailiesDecision } from './gates/DailiesDecision';
 import { StyleframeDecision } from './gates/StyleframeDecision';
+import { actionName } from '@/lib/action-names';
 
 interface AssistChatProps {
     /** The original prompt — rendered as the opening user message. */
@@ -92,8 +80,8 @@ function Bubble({ side, children }: { side: 'agent' | 'user'; children: ReactNod
     return (
         <div className={cn('flex gap-2.5', isAgent ? 'justify-start' : 'justify-end')}>
             {isAgent && (
-                <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-violet-100 dark:bg-violet-900/30">
-                    <Robot className="size-4 text-violet-600" />
+                <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-600">
+                    <AiMark className="size-4" />
                 </span>
             )}
             <div
@@ -107,8 +95,8 @@ function Bubble({ side, children }: { side: 'agent' | 'user'; children: ReactNod
                 {children}
             </div>
             {!isAgent && (
-                <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-violet-600/10">
-                    <UserIcon className="size-4 text-violet-600" />
+                <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-600">
+                    <UserIcon className="size-4" />
                 </span>
             )}
         </div>
@@ -161,8 +149,8 @@ function StatusBubble({
     const pct = Math.max(0, Math.min(100, Math.round(percentage ?? 0)));
     return (
         <div className="flex gap-2.5">
-            <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-violet-100 dark:bg-violet-900/30">
-                <Robot className="size-4 text-violet-600" />
+            <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-600">
+                <AiMark className="size-4" />
             </span>
             <div className="w-full max-w-md rounded-2xl rounded-tl-sm bg-muted px-3.5 py-2.5 text-sm">
                 <div className="flex items-center gap-2 text-foreground">
@@ -211,7 +199,7 @@ function GenericDecision({
     const { t } = useTranslation('videoApiStudioAssistChat');
     const concept = decision.payload?.concept as Record<string, unknown> | undefined;
     return (
-        <div className="rounded-xl border bg-white p-4 shadow-sm dark:bg-card">
+        <div className="rounded-xl border bg-white p-4 dark:bg-card">
             {concept && (
                 <dl className="mb-3 space-y-1.5 text-xs">
                     {Object.entries(concept).map(([k, v]) =>
@@ -237,7 +225,9 @@ function GenericDecision({
                             onClick={() => onSubmit({ kind: 'choose_option', option_id: o.option_id })}
                         >
                             {o.label}
-                            {o.is_recommended && <span className="ml-1 text-xs text-violet-600">★</span>}
+                            {o.is_recommended && (
+                                <span className="ms-1 text-caption font-normal text-neutral-500">Recommended</span>
+                            )}
                         </Button>
                     ))}
                 </div>
@@ -250,14 +240,14 @@ function GenericDecision({
                     onClick={() => onSubmit({ kind: 'auto' })}
                     className="gap-1.5 text-muted-foreground"
                 >
-                    <Sparkle className="size-3.5" />
+                    <AiMark className="size-3.5" />
                     {t('genericDecision.letAiDecide')}
                 </Button>
                 <Button
                     size="sm"
                     disabled={isSubmitting}
                     onClick={() => onSubmit({ kind: 'accept_recommended' })}
-                    className="gap-1.5 bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-700 hover:to-indigo-700"
+                    className="gap-1.5 bg-primary-500 hover:bg-primary-solid-hover text-primary-foreground"
                 >
                     <Check className="size-4" />
                     {t('genericDecision.approve')}
@@ -412,7 +402,7 @@ function CompletionCard({
                     <Button
                         size="sm"
                         onClick={onEdit}
-                        className="gap-1.5 bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-700 hover:to-indigo-700"
+                        className="gap-1.5 bg-primary-500 hover:bg-primary-solid-hover text-primary-foreground"
                     >
                         <PencilSimple className="size-4" />
                         {t('completion.editVideo')}
@@ -507,9 +497,6 @@ export function AssistChat({
             {/* Header */}
             <div className="flex items-center justify-between border-b px-4 py-3">
                 <div className="flex items-center gap-2">
-                    <span className="flex size-7 items-center justify-center rounded-md bg-violet-100 dark:bg-violet-900/30">
-                        <Sparkle className="size-4 text-violet-600" />
-                    </span>
                     <div className="text-sm font-semibold text-foreground">{t('header.title')}</div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -628,7 +615,7 @@ export function AssistChat({
                             }
                             className="h-9"
                         />
-                        <Button
+                        <Button title={actionName('send')}
                             size="sm"
                             disabled={
                                 !steer.trim() ||

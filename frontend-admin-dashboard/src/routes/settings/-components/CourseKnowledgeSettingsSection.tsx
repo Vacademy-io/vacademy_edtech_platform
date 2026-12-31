@@ -4,8 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Brain, FloppyDisk, Info, LockSimple, Trash, WarningCircle } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { FloppyDisk, Info, LockSimple, Trash, WarningCircle } from '@phosphor-icons/react';
 import { Form, FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -24,6 +23,7 @@ import {
     type CourseKnowledgeSettingsPatch,
     type CourseKnowledgeStatus,
 } from '@/services/course-knowledge-settings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /**
  * Settings → AI → Course knowledge: lets the student AI answer from the
@@ -183,371 +183,352 @@ const CourseKnowledgeSettingsCard = ({ status }: { status: CourseKnowledgeStatus
     const overCap = cap > 0 ? spent >= cap : spent > 0;
 
     return (
-        <Card className="border-neutral-200 shadow-sm">
-            <CardHeader className="border-b border-neutral-100 bg-primary-50">
-                <div className="flex items-center gap-2">
-                    <div className="rounded-lg bg-primary-500 p-2 text-white">
-                        <Brain className="size-5" />
-                    </div>
-                    <CardTitle className="text-subtitle">{t('title')}</CardTitle>
+        <SectionCard title={t('title')} description={t('intro')} bodyClassName="space-y-6">
+            {readOnly && (
+                <div className="flex items-start gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-caption text-neutral-600">
+                    <LockSimple className="mt-0.5 size-4 shrink-0" />
+                    <span>{t('readOnlyNotice')}</span>
                 </div>
-                <CardDescription className="text-body text-neutral-600">
-                    {t('intro')}
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6 pt-6">
-                {readOnly && (
-                    <div className="flex items-start gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-caption text-neutral-600">
-                        <LockSimple className="mt-0.5 size-4 shrink-0" />
-                        <span>{t('readOnlyNotice')}</span>
-                    </div>
-                )}
+            )}
 
-                <Form {...form}>
-                    <form onSubmit={form.handleSubmit(handleSave)} className="space-y-4" noValidate>
-                        <FormField
-                            control={form.control}
-                            name="enabled"
-                            render={({ field }) => (
-                                <FormItem>
-                                    <SettingToggleRow
-                                        label={
-                                            <Label htmlFor="ck-enabled" className="text-body">
-                                                {t('enabled.label')}
-                                            </Label>
-                                        }
-                                        description={t('enabled.hint')}
-                                        control={
+            <Form {...form}>
+                <form onSubmit={form.handleSubmit(handleSave)} className="space-y-4" noValidate>
+                    <FormField
+                        control={form.control}
+                        name="enabled"
+                        render={({ field }) => (
+                            <FormItem>
+                                <SettingToggleRow
+                                    label={
+                                        <Label htmlFor="ck-enabled" className="text-body">
+                                            {t('enabled.label')}
+                                        </Label>
+                                    }
+                                    description={t('enabled.hint')}
+                                    control={
+                                        <FormControl>
+                                            <Switch
+                                                id="ck-enabled"
+                                                checked={field.value}
+                                                onCheckedChange={field.onChange}
+                                                disabled={locked}
+                                            />
+                                        </FormControl>
+                                    }
+                                />
+                            </FormItem>
+                        )}
+                    />
+
+                    <FormField
+                        control={form.control}
+                        name="learner_answers_enabled"
+                        render={({ field }) => (
+                            <FormItem>
+                                <SettingToggleRow
+                                    className={cn(!enabled && 'opacity-60')}
+                                    label={
+                                        <Label htmlFor="ck-learner-answers" className="text-body">
+                                            {t('learnerAnswers.label')}
+                                        </Label>
+                                    }
+                                    description={
+                                        enabled
+                                            ? t('learnerAnswers.hint')
+                                            : t('learnerAnswers.needsEnabled')
+                                    }
+                                    control={
+                                        <FormControl>
+                                            <Switch
+                                                id="ck-learner-answers"
+                                                checked={field.value}
+                                                onCheckedChange={field.onChange}
+                                                disabled={locked || !enabled}
+                                            />
+                                        </FormControl>
+                                    }
+                                />
+                            </FormItem>
+                        )}
+                    />
+
+                    {status.paid_available && (
+                        <div className="space-y-4 rounded-md border border-border p-3">
+                            <FormField
+                                control={form.control}
+                                name="auto_paid_enabled"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <div className="flex items-center justify-between gap-4">
+                                            <div className="min-w-0 space-y-0.5">
+                                                <Label
+                                                    htmlFor="ck-auto-paid"
+                                                    className="text-body text-neutral-700"
+                                                >
+                                                    {t('autoPaid.label')}
+                                                </Label>
+                                                <p className="text-caption text-neutral-500">
+                                                    {t('autoPaid.hint')}
+                                                </p>
+                                            </div>
                                             <FormControl>
                                                 <Switch
-                                                    id="ck-enabled"
+                                                    id="ck-auto-paid"
                                                     checked={field.value}
                                                     onCheckedChange={field.onChange}
                                                     disabled={locked}
                                                 />
                                             </FormControl>
-                                        }
-                                    />
-                                </FormItem>
-                            )}
-                        />
+                                        </div>
+                                    </FormItem>
+                                )}
+                            />
 
-                        <FormField
-                            control={form.control}
-                            name="learner_answers_enabled"
-                            render={({ field }) => (
-                                <FormItem>
-                                    <SettingToggleRow
-                                        className={cn(!enabled && 'opacity-60')}
-                                        label={
-                                            <Label
-                                                htmlFor="ck-learner-answers"
-                                                className="text-body"
-                                            >
-                                                {t('learnerAnswers.label')}
-                                            </Label>
-                                        }
-                                        description={
-                                            enabled
-                                                ? t('learnerAnswers.hint')
-                                                : t('learnerAnswers.needsEnabled')
-                                        }
-                                        control={
-                                            <FormControl>
-                                                <Switch
-                                                    id="ck-learner-answers"
-                                                    checked={field.value}
-                                                    onCheckedChange={field.onChange}
-                                                    disabled={locked || !enabled}
-                                                />
-                                            </FormControl>
-                                        }
-                                    />
-                                </FormItem>
-                            )}
-                        />
-
-                        {status.paid_available && (
-                            <div className="space-y-4 rounded-md border border-border p-3">
+                            <div
+                                className={cn(
+                                    'space-y-4 border-t border-neutral-100 pt-4',
+                                    !autoPaid && 'opacity-60'
+                                )}
+                            >
                                 <FormField
                                     control={form.control}
-                                    name="auto_paid_enabled"
-                                    render={({ field }) => (
+                                    name="monthly_auto_cap_credits"
+                                    render={({ field, fieldState }) => (
                                         <FormItem>
-                                            <div className="flex items-center justify-between gap-4">
-                                                <div className="min-w-0 space-y-0.5">
-                                                    <Label
-                                                        htmlFor="ck-auto-paid"
-                                                        className="text-body text-neutral-700"
-                                                    >
-                                                        {t('autoPaid.label')}
-                                                    </Label>
-                                                    <p className="text-caption text-neutral-500">
-                                                        {t('autoPaid.hint')}
-                                                    </p>
-                                                </div>
+                                            <div className="flex flex-wrap items-center gap-2 text-body text-neutral-700">
+                                                <span>{t('autoPaid.capPrefix')}</span>
                                                 <FormControl>
-                                                    <Switch
-                                                        id="ck-auto-paid"
-                                                        checked={field.value}
-                                                        onCheckedChange={field.onChange}
-                                                        disabled={locked}
+                                                    <MyInput
+                                                        inputType="number"
+                                                        size="medium"
+                                                        className={cn(
+                                                            'sm:w-32',
+                                                            fieldState.error && 'border-danger-600'
+                                                        )}
+                                                        min={0}
+                                                        max={maxCap}
+                                                        step={1}
+                                                        inputMode="numeric"
+                                                        aria-label={t('autoPaid.capAria')}
+                                                        input={field.value}
+                                                        onChangeFunction={(e) =>
+                                                            field.onChange(e.target.value)
+                                                        }
+                                                        onBlur={field.onBlur}
+                                                        name={field.name}
+                                                        ref={field.ref}
+                                                        disabled={locked || !autoPaid}
                                                     />
                                                 </FormControl>
+                                                <span>{t('autoPaid.capSuffix')}</span>
                                             </div>
+                                            <p className="text-caption text-neutral-500">
+                                                {t('autoPaid.capHint', {
+                                                    max: formatNumber(maxCap),
+                                                })}
+                                            </p>
+                                            <FormMessage />
                                         </FormItem>
                                     )}
                                 />
 
-                                <div
-                                    className={cn(
-                                        'space-y-4 border-t border-neutral-100 pt-4',
-                                        !autoPaid && 'opacity-60'
+                                <FormField
+                                    control={form.control}
+                                    name="allow_ocr"
+                                    render={({ field }) => (
+                                        <FormItem className="flex items-start gap-2 space-y-0">
+                                            <FormControl>
+                                                <Checkbox
+                                                    id="ck-allow-ocr"
+                                                    className="mt-0.5"
+                                                    checked={field.value}
+                                                    onCheckedChange={(checked) =>
+                                                        field.onChange(checked === true)
+                                                    }
+                                                    disabled={locked || !autoPaid}
+                                                />
+                                            </FormControl>
+                                            <Label
+                                                htmlFor="ck-allow-ocr"
+                                                className="text-body font-regular text-neutral-700"
+                                            >
+                                                {t('autoPaid.allowOcr')}
+                                            </Label>
+                                        </FormItem>
                                     )}
-                                >
-                                    <FormField
-                                        control={form.control}
-                                        name="monthly_auto_cap_credits"
-                                        render={({ field, fieldState }) => (
-                                            <FormItem>
-                                                <div className="flex flex-wrap items-center gap-2 text-body text-neutral-700">
-                                                    <span>{t('autoPaid.capPrefix')}</span>
-                                                    <FormControl>
-                                                        <MyInput
-                                                            inputType="number"
-                                                            size="medium"
-                                                            className={cn(
-                                                                'sm:w-32',
-                                                                fieldState.error &&
-                                                                    'border-danger-600'
-                                                            )}
-                                                            min={0}
-                                                            max={maxCap}
-                                                            step={1}
-                                                            inputMode="numeric"
-                                                            aria-label={t('autoPaid.capAria')}
-                                                            input={field.value}
-                                                            onChangeFunction={(e) =>
-                                                                field.onChange(e.target.value)
-                                                            }
-                                                            onBlur={field.onBlur}
-                                                            name={field.name}
-                                                            ref={field.ref}
-                                                            disabled={locked || !autoPaid}
-                                                        />
-                                                    </FormControl>
-                                                    <span>{t('autoPaid.capSuffix')}</span>
-                                                </div>
-                                                <p className="text-caption text-neutral-500">
-                                                    {t('autoPaid.capHint', {
-                                                        max: formatNumber(maxCap),
-                                                    })}
-                                                </p>
-                                                <FormMessage />
-                                            </FormItem>
-                                        )}
-                                    />
+                                />
 
-                                    <FormField
-                                        control={form.control}
-                                        name="allow_ocr"
-                                        render={({ field }) => (
-                                            <FormItem className="flex items-start gap-2 space-y-0">
-                                                <FormControl>
-                                                    <Checkbox
-                                                        id="ck-allow-ocr"
-                                                        className="mt-0.5"
-                                                        checked={field.value}
-                                                        onCheckedChange={(checked) =>
-                                                            field.onChange(checked === true)
-                                                        }
-                                                        disabled={locked || !autoPaid}
-                                                    />
-                                                </FormControl>
-                                                <Label
-                                                    htmlFor="ck-allow-ocr"
-                                                    className="text-body font-regular text-neutral-700"
-                                                >
-                                                    {t('autoPaid.allowOcr')}
-                                                </Label>
-                                            </FormItem>
-                                        )}
-                                    />
+                                <FormField
+                                    control={form.control}
+                                    name="allow_transcription"
+                                    render={({ field }) => (
+                                        <FormItem className="flex items-start gap-2 space-y-0">
+                                            <FormControl>
+                                                <Checkbox
+                                                    id="ck-allow-transcription"
+                                                    className="mt-0.5"
+                                                    checked={field.value}
+                                                    onCheckedChange={(checked) =>
+                                                        field.onChange(checked === true)
+                                                    }
+                                                    disabled={locked || !autoPaid}
+                                                />
+                                            </FormControl>
+                                            <Label
+                                                htmlFor="ck-allow-transcription"
+                                                className="text-body font-regular text-neutral-700"
+                                            >
+                                                {t('autoPaid.allowTranscription')}
+                                            </Label>
+                                        </FormItem>
+                                    )}
+                                />
+                            </div>
 
-                                    <FormField
-                                        control={form.control}
-                                        name="allow_transcription"
-                                        render={({ field }) => (
-                                            <FormItem className="flex items-start gap-2 space-y-0">
-                                                <FormControl>
-                                                    <Checkbox
-                                                        id="ck-allow-transcription"
-                                                        className="mt-0.5"
-                                                        checked={field.value}
-                                                        onCheckedChange={(checked) =>
-                                                            field.onChange(checked === true)
-                                                        }
-                                                        disabled={locked || !autoPaid}
-                                                    />
-                                                </FormControl>
-                                                <Label
-                                                    htmlFor="ck-allow-transcription"
-                                                    className="text-body font-regular text-neutral-700"
-                                                >
-                                                    {t('autoPaid.allowTranscription')}
-                                                </Label>
-                                            </FormItem>
-                                        )}
-                                    />
-                                </div>
-
-                                <div className="space-y-1.5 border-t border-neutral-100 pt-4">
-                                    <div className="flex items-center justify-between gap-4 text-caption">
-                                        <span className="text-neutral-600">
-                                            {t('autoPaid.meter', {
-                                                used: formatNumber(spent),
-                                                cap: formatNumber(cap),
-                                            })}
+                            <div className="space-y-1.5 border-t border-neutral-100 pt-4">
+                                <div className="flex items-center justify-between gap-4 text-caption">
+                                    <span className="text-neutral-600">
+                                        {t('autoPaid.meter', {
+                                            used: formatNumber(spent),
+                                            cap: formatNumber(cap),
+                                        })}
+                                    </span>
+                                    {overCap && (
+                                        <span className="flex items-center gap-1 text-warning-700">
+                                            <WarningCircle className="size-4" />
+                                            {t('autoPaid.capReached')}
                                         </span>
-                                        {overCap && (
-                                            <span className="flex items-center gap-1 text-warning-700">
-                                                <WarningCircle className="size-4" />
-                                                {t('autoPaid.capReached')}
-                                            </span>
-                                        )}
-                                    </div>
-                                    <Progress
-                                        value={meterValue}
-                                        aria-label={t('autoPaid.meterAria')}
-                                        className={cn(
-                                            'h-2 border border-neutral-200',
-                                            overCap && '[&>div]:bg-warning-500'
-                                        )}
-                                    />
+                                    )}
                                 </div>
+                                <Progress
+                                    value={meterValue}
+                                    aria-label={t('autoPaid.meterAria')}
+                                    className={cn(
+                                        'h-2 border border-neutral-200',
+                                        overCap && '[&>div]:bg-warning-500'
+                                    )}
+                                />
                             </div>
-                        )}
-
-                        <div className="flex items-start gap-2 text-caption text-neutral-500">
-                            <Info className="mt-0.5 size-4 shrink-0" />
-                            <span>{t('footer')}</span>
                         </div>
+                    )}
 
-                        {saveError && (
-                            <p
-                                role="alert"
-                                className="flex items-center gap-1 text-caption text-danger-600"
-                            >
-                                <WarningCircle className="size-4 shrink-0" />
-                                {saveError}
-                            </p>
-                        )}
+                    <div className="flex items-start gap-2 text-caption text-neutral-500">
+                        <Info className="mt-0.5 size-4 shrink-0" />
+                        <span>{t('footer')}</span>
+                    </div>
 
-                        {!readOnly && (
-                            <div className="flex flex-wrap justify-end gap-3">
-                                {isDirty && (
-                                    <MyButton
-                                        type="button"
-                                        buttonType="secondary"
-                                        scale="medium"
-                                        disable={saving}
-                                        onClick={() => {
-                                            setSaveError(null);
-                                            form.reset(toFormValues(status));
-                                        }}
-                                    >
-                                        {t('discard')}
-                                    </MyButton>
-                                )}
-                                <MyButton
-                                    type="submit"
-                                    buttonType="primary"
-                                    scale="medium"
-                                    disable={!isDirty || saving}
-                                >
-                                    <FloppyDisk size={16} />
-                                    {saving ? t('saving') : t('save')}
-                                </MyButton>
-                            </div>
-                        )}
-                    </form>
-                </Form>
+                    {saveError && (
+                        <p
+                            role="alert"
+                            className="flex items-center gap-1 text-caption text-danger-600"
+                        >
+                            <WarningCircle className="size-4 shrink-0" />
+                            {saveError}
+                        </p>
+                    )}
 
-                {status.can_manage && (
-                    <div className="space-y-3 rounded-md border border-danger-200 bg-danger-50 p-4">
-                        <div className="space-y-0.5">
-                            <p className="text-body font-semibold text-danger-700">
-                                {t('danger.title')}
-                            </p>
-                            <p className="text-caption text-neutral-600">
-                                {t('danger.description')}
-                            </p>
-                        </div>
-                        <MyDialog
-                            heading={t('danger.dialogTitle')}
-                            open={deleteOpen}
-                            onOpenChange={(open) => {
-                                if (deleteData.isPending) return;
-                                setDeleteOpen(open);
-                                if (!open) setDeleteError(null);
-                            }}
-                            dialogWidth="max-w-md"
-                            trigger={
+                    {!readOnly && (
+                        <div className="flex flex-wrap justify-end gap-3">
+                            {isDirty && (
                                 <MyButton
                                     type="button"
                                     buttonType="secondary"
                                     scale="medium"
-                                    className="border-danger-300 !text-danger-600 hover:border-danger-500 hover:bg-danger-50"
+                                    disable={saving}
+                                    onClick={() => {
+                                        setSaveError(null);
+                                        form.reset(toFormValues(status));
+                                    }}
                                 >
-                                    <Trash size={16} />
-                                    {t('danger.button')}
+                                    {t('discard')}
                                 </MyButton>
-                            }
-                            footer={
-                                <>
-                                    <MyButton
-                                        type="button"
-                                        buttonType="secondary"
-                                        scale="medium"
-                                        disable={deleteData.isPending}
-                                        onClick={() => setDeleteOpen(false)}
-                                    >
-                                        {t('danger.cancel')}
-                                    </MyButton>
-                                    <MyButton
-                                        type="button"
-                                        buttonType="primary"
-                                        scale="medium"
-                                        className="bg-danger-600 hover:bg-danger-700 active:bg-danger-700"
-                                        onAsyncClick={handleDelete}
-                                        loadingText={t('danger.deleting')}
-                                    >
-                                        {t('danger.confirm')}
-                                    </MyButton>
-                                </>
-                            }
-                        >
-                            <div className="space-y-3 text-body text-neutral-700">
-                                <p>{t('danger.dialogBody')}</p>
-                                <ul className="list-disc space-y-1 ps-5 text-caption text-neutral-600">
-                                    <li>{t('danger.dialogPointIndex')}</li>
-                                    <li>{t('danger.dialogPointOff')}</li>
-                                    <li>{t('danger.dialogPointCredits')}</li>
-                                </ul>
-                                {deleteError && (
-                                    <p
-                                        role="alert"
-                                        className="flex items-center gap-1 text-caption text-danger-600"
-                                    >
-                                        <WarningCircle className="size-4 shrink-0" />
-                                        {deleteError}
-                                    </p>
-                                )}
-                            </div>
-                        </MyDialog>
+                            )}
+                            <MyButton
+                                type="submit"
+                                buttonType="primary"
+                                scale="medium"
+                                disable={!isDirty || saving}
+                            >
+                                <FloppyDisk size={16} />
+                                {saving ? t('saving') : t('save')}
+                            </MyButton>
+                        </div>
+                    )}
+                </form>
+            </Form>
+
+            {status.can_manage && (
+                <div className="space-y-3 rounded-md border border-danger-200 bg-danger-50 p-4">
+                    <div className="space-y-0.5">
+                        <p className="text-body font-semibold text-danger-700">
+                            {t('danger.title')}
+                        </p>
+                        <p className="text-caption text-neutral-600">{t('danger.description')}</p>
                     </div>
-                )}
-            </CardContent>
-        </Card>
+                    <MyDialog
+                        heading={t('danger.dialogTitle')}
+                        open={deleteOpen}
+                        onOpenChange={(open) => {
+                            if (deleteData.isPending) return;
+                            setDeleteOpen(open);
+                            if (!open) setDeleteError(null);
+                        }}
+                        dialogWidth="max-w-md"
+                        trigger={
+                            <MyButton
+                                type="button"
+                                buttonType="secondary"
+                                scale="medium"
+                                className="border-danger-300 !text-danger-600 hover:border-danger-500 hover:bg-danger-50"
+                            >
+                                <Trash size={16} />
+                                {t('danger.button')}
+                            </MyButton>
+                        }
+                        footer={
+                            <>
+                                <MyButton
+                                    type="button"
+                                    buttonType="secondary"
+                                    scale="medium"
+                                    disable={deleteData.isPending}
+                                    onClick={() => setDeleteOpen(false)}
+                                >
+                                    {t('danger.cancel')}
+                                </MyButton>
+                                <MyButton
+                                    type="button"
+                                    buttonType="primary"
+                                    scale="medium"
+                                    className="bg-danger-600 text-white hover:bg-danger-700 active:bg-danger-700"
+                                    onAsyncClick={handleDelete}
+                                    loadingText={t('danger.deleting')}
+                                >
+                                    {t('danger.confirm')}
+                                </MyButton>
+                            </>
+                        }
+                    >
+                        <div className="space-y-3 text-body text-neutral-700">
+                            <p>{t('danger.dialogBody')}</p>
+                            <ul className="list-disc space-y-1 ps-5 text-caption text-neutral-600">
+                                <li>{t('danger.dialogPointIndex')}</li>
+                                <li>{t('danger.dialogPointOff')}</li>
+                                <li>{t('danger.dialogPointCredits')}</li>
+                            </ul>
+                            {deleteError && (
+                                <p
+                                    role="alert"
+                                    className="flex items-center gap-1 text-caption text-danger-600"
+                                >
+                                    <WarningCircle className="size-4 shrink-0" />
+                                    {deleteError}
+                                </p>
+                            )}
+                        </div>
+                    </MyDialog>
+                </div>
+            )}
+        </SectionCard>
     );
 };

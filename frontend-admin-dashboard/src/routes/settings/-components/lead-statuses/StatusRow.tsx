@@ -93,7 +93,7 @@ export default function StatusRow({
             {/* Colour swatch */}
             <label
                 className={cn(
-                    'relative shrink-0 cursor-pointer rounded-md border border-neutral-200 shadow-sm transition-transform hover:scale-105',
+                    'relative shrink-0 cursor-pointer rounded-md border border-neutral-200 shadow-sm',
                     isChild ? 'size-5' : 'size-7'
                 )}
                 // Inline style: arbitrary user-picked status colour.
@@ -129,14 +129,14 @@ export default function StatusRow({
 
             {row.is_system && (
                 <span
-                    className="hidden shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-500 sm:inline"
+                    className="hidden shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700 sm:inline"
                     title={t('row.systemDefaultTitle')}
                 >
                     {t('row.systemDefaultBadge')}
                 </span>
             )}
             {!row.id && (
-                <span className="hidden shrink-0 rounded-full bg-info-50 px-2 py-0.5 text-xs font-medium text-info-600 sm:inline">
+                <span className="hidden shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700 sm:inline">
                     {t('row.unsavedBadge', { defaultValue: 'New' })}
                 </span>
             )}
@@ -260,7 +260,7 @@ export default function StatusRow({
                         aria-label={t('row.moreActions', { defaultValue: 'More actions' })}
                         className="shrink-0 !text-neutral-400"
                     >
-                        <DotsThreeVertical className="size-4" weight="bold" />
+                        <DotsThreeVertical className="size-4" />
                     </MyButton>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">

@@ -2,7 +2,8 @@
     "windows": {
         "days_one": "{{count}} jour",
         "days_many": "{{count}} jours",
-        "days_other": "{{count}} jours"
+        "days_other": "{{count}} jours",
+        "label": "Période"
     },
     "loading": "Chargement de l'utilisation de l'IA…",
     "loadFailed": "Impossible de charger l'utilisation de l'IA pour le moment.",

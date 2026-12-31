@@ -35,7 +35,6 @@ import {
 } from 'recharts';
 import {
     Users,
-    CheckCircle,
     Clock,
     TrendUp as TrendingUp,
     ChatText as MessageSquare,
@@ -47,6 +46,8 @@ import { useSurveyOverview, useSurveyRespondents } from './hooks/useSurveyData';
 import { TransformedQuestionAnalytics, ResponseDistribution } from './types';
 import { surveyApiService, AssessmentQuestionPreview, QuestionOptionWithExplanation } from '@/services/survey-api';
 import { useBatchNames } from './hooks/useBatchNames';
+import { Meter } from '@/components/design-system/meter';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
 
 const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
 
@@ -216,7 +217,7 @@ const TrueFalseContent: React.FC<QuestionContentProps> = ({ question }) => {
             <div className="flex-1 space-y-4">
                 <div className="text-center">
                     <div className="text-lg font-semibold text-green-600 mb-1">{t('trueFalse.true')}</div>
-                    <div className="text-2xl font-bold text-green-700 mb-1">
+                    <div className="text-2xl font-semibold text-green-700 mb-1">
                         {(question.responseDistribution[0]?.percentage || 0).toFixed(2)}%
                     </div>
                     <div className="text-sm text-gray-600">
@@ -225,7 +226,7 @@ const TrueFalseContent: React.FC<QuestionContentProps> = ({ question }) => {
                 </div>
                 <div className="text-center">
                     <div className="text-lg font-semibold text-red-600 mb-1">{t('trueFalse.false')}</div>
-                    <div className="text-2xl font-bold text-red-700 mb-1">
+                    <div className="text-2xl font-semibold text-red-700 mb-1">
                         {(question.responseDistribution[1]?.percentage || 0).toFixed(2)}%
                     </div>
                     <div className="text-sm text-gray-600">
@@ -544,7 +545,7 @@ export const SurveyMainOverviewTab: React.FC<SurveyMainOverviewTabProps> = ({ as
             <div className="flex items-center justify-center h-64">
                 <div className="text-center">
                     <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-                    <h3 className="text-lg font-semibold text-gray-900 mb-2">{t('overview.errorTitle')}</h3>
+                    <h3 className="mb-2 text-title text-neutral-900">{t('overview.errorTitle')}</h3>
                     <p className="text-gray-600 mb-4">{overviewError}</p>
                     <Button onClick={() => window.location.reload()}>
                         {t('overview.tryAgain')}
@@ -560,7 +561,7 @@ export const SurveyMainOverviewTab: React.FC<SurveyMainOverviewTabProps> = ({ as
             <div className="flex items-center justify-center h-64">
                 <div className="text-center">
                     <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                    <h3 className="text-lg font-semibold text-gray-900 mb-2">{t('overview.emptyTitle')}</h3>
+                    <h3 className="mb-2 text-title text-neutral-900">{t('overview.emptyTitle')}</h3>
                     <p className="text-gray-600">{t('overview.emptyDescription')}</p>
                 </div>
             </div>
@@ -576,48 +577,16 @@ export const SurveyMainOverviewTab: React.FC<SurveyMainOverviewTabProps> = ({ as
 
     return (
         <div className="space-y-6">
-            {/* Header Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-lg font-semibold text-primary-600 flex items-center gap-2">
-                            <Users className="h-5 w-5" />
-                            {t('overview.totalParticipants')}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="space-y-3">
-                            <div className="flex items-baseline gap-2">
-                                <span className="text-4xl font-bold text-gray-900">{analytics.completedResponses}</span>
-                                <span className="text-lg text-gray-600">{t('overview.responded')}</span>
-                            </div>
-                            <div className="flex items-center justify-between">
-                                <div className="text-sm text-gray-500">
-                                    {t('overview.outOf')} <span className="font-semibold text-gray-700">{analytics.totalParticipants}</span>
-                                </div>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-lg font-semibold text-primary-600 flex items-center gap-2">
-                            <CheckCircle className="h-5 w-5" />
-                            {t('overview.completionRate')}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-3xl font-bold">{analytics.completionRate}%</div>
-                        <div className="w-full bg-gray-200 rounded-full h-2 mt-2">
-                            <div
-                                className="bg-blue-500 h-2 rounded-full"
-                                style={{ width: `${analytics.completionRate}%` }}
-                            ></div>
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
+            <StatStrip columns={2}>
+                <Stat
+                    label={t('overview.totalParticipants')}
+                    value={analytics.completedResponses}
+                    hint={`${t('overview.responded')} ${t('overview.outOf')} ${analytics.totalParticipants}`}
+                />
+                <Stat label={t('overview.completionRate')} value={`${analytics.completionRate}%`}>
+                    <Meter value={analytics.completionRate} className="mt-2" />
+                </Stat>
+            </StatStrip>
 
             {/* Questions */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
@@ -639,7 +608,7 @@ export const SurveyMainOverviewTab: React.FC<SurveyMainOverviewTabProps> = ({ as
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                 <DialogContent className="max-w-6xl max-h-dialog-tall overflow-y-auto scrollbar-hide">
                     <DialogHeader>
-                        <DialogTitle className="text-lg font-semibold">
+                        <DialogTitle>
                             {t('overview.individualResponsesTitle')}
                         </DialogTitle>
                     </DialogHeader>
@@ -710,7 +679,7 @@ export const SurveyMainOverviewTab: React.FC<SurveyMainOverviewTabProps> = ({ as
                                             return (
                                                 <div className="text-center py-8">
                                                     <p className="text-gray-500">{t('overview.noResponsesForQuestion')}</p>
-                                                    <p className="text-xs text-gray-400 mt-2">
+                                                    <p className="text-xs text-neutral-500 mt-2">
                                                         {t('overview.questionIdLabel', { id: selectedQuestion.questionId })}
                                                     </p>
                                                 </div>

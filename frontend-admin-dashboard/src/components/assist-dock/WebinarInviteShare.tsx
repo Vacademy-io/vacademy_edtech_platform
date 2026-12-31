@@ -85,13 +85,9 @@ export function WebinarInviteShare({
     };
 
     return (
-        <div className="flex w-full flex-col gap-3 rounded-lg border border-primary-100 bg-primary-50 p-4">
+        <div className="flex w-full flex-col gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
             <div className="flex items-start gap-2">
-                <UsersThree
-                    size={20}
-                    weight="duotone"
-                    className="mt-0.5 shrink-0 text-primary-500"
-                />
+                <UsersThree size={20} className="mt-0.5 shrink-0 text-primary-500" />
                 <div className="min-w-0">
                     <p className="text-body font-semibold text-neutral-800">{t('inviteTitle')}</p>
                     <p className="text-caption text-neutral-600">{t('inviteHint')}</p>

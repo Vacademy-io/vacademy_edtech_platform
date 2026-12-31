@@ -161,7 +161,7 @@ export function AssignSubOrgsDialog({
                             {selected.map((id) => (
                                 <span
                                     key={id}
-                                    className="rounded-full bg-primary-100 px-2 py-0.5 text-caption text-primary-700"
+                                    className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                 >
                                     {nameById.get(id) ?? id}
                                 </span>
@@ -169,7 +169,7 @@ export function AssignSubOrgsDialog({
                         </div>
                     )}
                     {dirty && (
-                        <p className="rounded-md bg-primary-50 px-3 py-2 text-caption text-neutral-600">
+                        <p className="rounded-md bg-neutral-50 px-3 py-2 text-caption text-neutral-600">
                             {added.length > 0 && <>{t('adding', { count: added.length })} </>}
                             {removed.length > 0 && <>{t('removing', { count: removed.length })}</>}
                         </p>

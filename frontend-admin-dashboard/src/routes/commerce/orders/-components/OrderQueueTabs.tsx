@@ -101,7 +101,7 @@ function QueueTab({
             className={cn(
                 'flex min-h-10 shrink-0 items-center gap-2 rounded-md border px-3 text-body transition-colors',
                 selected
-                    ? 'border-primary-500 bg-primary-50 font-medium text-primary-500'
+                    ? 'border-primary-300 bg-primary-50 font-medium text-primary-700'
                     : 'border-border bg-card text-muted-foreground hover:border-primary-200 hover:text-foreground'
             )}
         >
@@ -112,7 +112,7 @@ function QueueTab({
                     aria-label={t('orders.queues.count', { count: total })}
                     className={cn(
                         'rounded-full px-1.5 text-caption tabular-nums',
-                        selected ? 'bg-primary-100 text-primary-500' : 'bg-muted text-muted-foreground'
+                        selected ? 'bg-primary-50 text-primary-700' : 'bg-muted text-muted-foreground'
                     )}
                 >
                     {formatNumber(total)}

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { CheckCircle, XCircle, AlertTriangle } from 'lucide-react';
+import { CheckCircle, XCircle, Warning } from '@phosphor-icons/react';
 
 interface EmailResultDialogProps {
     isOpen: boolean;
@@ -44,7 +44,7 @@ export const EmailResultDialog: React.FC<EmailResultDialogProps> = ({
             };
         } else if (success && failedStudents > 0) {
             return {
-                icon: <AlertTriangle className="h-12 w-12 text-yellow-500" />,
+                icon: <Warning className="h-12 w-12 text-yellow-500" />,
                 title: "Partially Successful",
                 message: `Sent ${successCount} email(s) successfully, but ${failedStudents} failed.`,
                 buttonText: "View Details",
@@ -67,7 +67,7 @@ export const EmailResultDialog: React.FC<EmailResultDialogProps> = ({
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent className="w-[95vw] max-w-md sm:w-[90vw] md:w-[85vw] lg:w-[80vw] xl:w-[75vw] 2xl:max-w-md">
                 <DialogHeader className="px-4 sm:px-6">
-                    <DialogTitle className="text-center text-lg sm:text-xl">
+                    <DialogTitle className="text-center">
                         {content.title}
                     </DialogTitle>
                 </DialogHeader>

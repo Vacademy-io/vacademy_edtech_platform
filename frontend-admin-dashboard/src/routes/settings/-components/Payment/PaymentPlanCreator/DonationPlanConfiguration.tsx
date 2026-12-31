@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -10,6 +9,8 @@ import { Plus, Trash, Info } from '@phosphor-icons/react';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, RoleTerms, SystemTerms } from '../../NamingSettings';
 import { getCurrencySymbol } from '../utils/utils';
+import { SectionCard } from '@/components/design-system/section-card';
+import { actionName } from '@/lib/action-names';
 
 interface DonationPlanConfigurationProps {
     currency: string;
@@ -42,11 +43,10 @@ export const DonationPlanConfiguration: React.FC<DonationPlanConfigurationProps>
         onAllowCustomAmountChange(allowCustomAmount);
     }, []);
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="text-lg">{t('title')}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+        <SectionCard
+            title={t('title')}
+            bodyClassName="space-y-4"
+        >
                 <div>
                     <Label>
                         {t('suggestedAmounts.label', { currency: getCurrencySymbol(currency) })}
@@ -72,7 +72,7 @@ export const DonationPlanConfiguration: React.FC<DonationPlanConfigurationProps>
                             onClick={onAddAmount}
                             disabled={!newAmount || isNaN(Number(newAmount))}
                         >
-                            <Plus className="mr-2 size-4" />
+                            <Plus className="size-4" />
                             {t('suggestedAmounts.add')}
                         </Button>
                     </div>
@@ -96,11 +96,11 @@ export const DonationPlanConfiguration: React.FC<DonationPlanConfigurationProps>
                                                 {getCurrencySymbol(currency)}
                                                 {amt.trim()}
                                             </span>
-                                            <Button
+                                            <Button title={actionName('remove')}
                                                 type="button"
                                                 variant="ghost"
                                                 size="sm"
-                                                className="h-auto p-0 text-red-600 hover:text-red-700"
+                                                className="h-auto p-0 text-danger-600 hover:text-danger-700"
                                                 onClick={() => onRemoveAmount(idx)}
                                             >
                                                 <Trash className="size-3" />
@@ -144,7 +144,6 @@ export const DonationPlanConfiguration: React.FC<DonationPlanConfigurationProps>
                         {t('alert.part3')}
                     </AlertDescription>
                 </Alert>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };

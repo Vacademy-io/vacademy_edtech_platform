@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BookOpenText, CaretDown, CaretUp, Sparkle } from '@phosphor-icons/react';
+import { CaretDown, CaretUp } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
@@ -19,6 +20,7 @@ import {
     toSelectedNodeIds,
 } from '@/routes/knowledge-base/-components/paper/TopicPicker';
 import type { KbTopic } from '@/routes/knowledge-base/-types/paper';
+import { Segmented } from '@/components/design-system/segmented';
 
 export type KbGroundingMode = 'STRICT' | 'BLENDED';
 export type KbFidelity = 'REPLICATE' | 'ADAPT';
@@ -186,10 +188,9 @@ export const KbGroundingCard = ({
     if (!bases || bases.length === 0) return null;
 
     return (
-        <div className="mb-3 flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-3">
+        <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 md:px-5">
             <div className="flex flex-wrap items-center gap-2">
-                <BookOpenText className="size-4 shrink-0 text-primary-500" />
-                <span className="text-caption font-medium text-neutral-700">
+                <span className="text-title text-neutral-900">
                     {t('buildFrom')}
                 </span>
 
@@ -201,7 +202,7 @@ export const KbGroundingCard = ({
                             : onChange({ knowledge_base_id: next, node_ids: [], mode })
                     }
                 >
-                    <SelectTrigger className="h-8 w-auto min-w-48 rounded-full border-neutral-200 bg-white px-3 text-caption">
+                    <SelectTrigger aria-label={t('myOwnMaterial')} className="w-auto min-w-48">
                         <SelectValue placeholder={t('myOwnMaterial')} />
                     </SelectTrigger>
                     <SelectContent>
@@ -225,9 +226,9 @@ export const KbGroundingCard = ({
                             count: topics.length,
                         })}
                         {showTopics ? (
-                            <CaretUp className="ms-1 size-3.5" />
+                            <CaretUp className="size-3.5" />
                         ) : (
-                            <CaretDown className="ms-1 size-3.5" />
+                            <CaretDown className="size-3.5" />
                         )}
                     </MyButton>
                 )}
@@ -235,33 +236,19 @@ export const KbGroundingCard = ({
 
             {kbId && (
                 <>
-                    <div className="flex flex-wrap gap-2">
-                        {modes.map((m) => (
-                            <button
-                                key={m.value}
-                                type="button"
-                                onClick={() =>
-                                    onChange({
-                                        knowledge_base_id: kbId,
-                                        node_ids: topics
-                                            ? toSelectedNodeIds(topics, selectedLeafIds)
-                                            : [],
-                                        mode: m.value,
-                                        fidelity,
-                                        coverage,
-                                    })
-                                }
-                                className={cn(
-                                    'rounded-full border px-3 py-1 text-caption transition-colors',
-                                    mode === m.value
-                                        ? 'border-primary-500 bg-primary-50 font-medium text-primary-500'
-                                        : 'border-neutral-200 text-neutral-600 hover:border-primary-300'
-                                )}
-                            >
-                                {m.label}
-                            </button>
-                        ))}
-                    </div>
+                    <Segmented
+                        value={mode}
+                        onChange={(value) => onChange({
+                            knowledge_base_id: kbId,
+                            node_ids: topics
+                                ? toSelectedNodeIds(topics, selectedLeafIds)
+                                : [],
+                            mode: value,
+                            fidelity,
+                            coverage,
+                        })}
+                        options={modes.map((m) => ({ value: m.value, label: m.label }))}
+                    />
                     <p className="text-caption text-neutral-500">
                         {modes.find((m) => m.value === mode)?.help}
                     </p>
@@ -269,7 +256,7 @@ export const KbGroundingCard = ({
                     {/* How closely to follow the source, and whether every
                         section must be covered. Defaults reproduce the material —
                         what a textbook-faithful institute expects. */}
-                    <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-2.5">
+                    <div className="flex flex-col gap-2 rounded-lg bg-neutral-50 p-3">
                         <div className="flex flex-wrap items-center gap-2">
                             <span className="w-20 shrink-0 text-caption text-neutral-500">
                                 {t('structure')}
@@ -290,9 +277,9 @@ export const KbGroundingCard = ({
                                         })
                                     }
                                     className={cn(
-                                        'rounded-full border px-3 py-1 text-caption transition-colors',
+                                        'rounded-md border px-3 py-1 text-body transition-colors',
                                         fidelity === f.value
-                                            ? 'border-primary-500 bg-primary-50 font-medium text-primary-500'
+                                            ? 'border-primary-300 bg-primary-50 font-medium text-primary-700'
                                             : 'border-neutral-200 bg-white text-neutral-600 hover:border-primary-300'
                                     )}
                                 >
@@ -320,9 +307,9 @@ export const KbGroundingCard = ({
                                         })
                                     }
                                     className={cn(
-                                        'rounded-full border px-3 py-1 text-caption transition-colors',
+                                        'rounded-md border px-3 py-1 text-body transition-colors',
                                         coverage === c.value
-                                            ? 'border-primary-500 bg-primary-50 font-medium text-primary-500'
+                                            ? 'border-primary-300 bg-primary-50 font-medium text-primary-700'
                                             : 'border-neutral-200 bg-white text-neutral-600 hover:border-primary-300'
                                     )}
                                 >
@@ -339,7 +326,7 @@ export const KbGroundingCard = ({
                     {topics === null && <Skeleton className="h-24 w-full rounded-lg" />}
 
                     {topics !== null && topics.length === 0 && (
-                        <p className="text-caption text-neutral-400">{t('noTopicsYet')}</p>
+                        <p className="text-caption text-neutral-500">{t('noTopicsYet')}</p>
                     )}
 
                     {showTopics && topics !== null && topics.length > 0 && (
@@ -350,8 +337,8 @@ export const KbGroundingCard = ({
                         />
                     )}
 
-                    <p className="flex items-start gap-1.5 text-caption text-neutral-400">
-                        <Sparkle className="mt-0.5 size-3.5 shrink-0" />
+                    <p className="flex items-start gap-1.5 text-caption text-neutral-500">
+                        <AiMark className="mt-0.5 size-3.5 shrink-0" />
                         {t('everySlideFromPages')}
                     </p>
                 </>

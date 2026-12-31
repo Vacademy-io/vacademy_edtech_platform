@@ -8,18 +8,18 @@
         "preview": "المعاينة والتأكيد"
     },
     "footer": {
-        "back": "← رجوع",
+        "back": "رجوع",
         "cancel": "إلغاء",
         "linkingGuardians": "جارٍ ربط أولياء الأمور…",
         "loading": "جارٍ التحميل…",
-        "previewButton": "معاينة ←",
-        "next": "التالي ←",
+        "previewButton": "معاينة",
+        "next": "التالي",
         "enrolling": "جارٍ التسجيل…",
-        "confirmEnrollment": "✓ تأكيد التسجيل"
+        "confirmEnrollment": "تأكيد التسجيل"
     },
     "toasts": {
         "previewFailed": "فشل إنشاء المعاينة. يرجى المحاولة مرة أخرى.",
-        "enrollmentComplete": "اكتمل التسجيل! ✅ تم تسجيل {{successful}}، ⏭ تم تخطي {{skipped}}، ❌ فشل {{failed}}.",
+        "enrollmentComplete": "اكتمل التسجيل! تم تسجيل {{successful}}، تم تخطي {{skipped}}، فشل {{failed}}.",
         "enrollmentFailed": "فشل التسجيل. يرجى المحاولة مرة أخرى.",
         "guardianLinkFailed": "فشل ربط ولي الأمر لـ {{name}}: {{message}}",
         "notEnrolled": "لم يتم التسجيل — {{details}}"

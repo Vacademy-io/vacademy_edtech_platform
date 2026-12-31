@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CalendarX, CaretLeft, CaretRight, WarningCircle } from '@phosphor-icons/react';
+import { CaretLeft, CaretRight, WarningCircle } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { useMentorSlots } from '../-hooks/use-mentorship';
 import { browserTimezone, groupSlotsByDay, isoDate, slotWindow } from '../-utils/slot-window';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { formatTime, formatDayRange } from '@/lib/formatters';
 
 /**
  * Pick a real free slot on a mentor's booking page.
@@ -106,9 +108,7 @@ export function SlotPicker({
                     <CaretLeft size={16} />
                 </MyButton>
                 <span className="text-caption text-neutral-500">
-                    {range.days[0]?.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
-                    {' – '}
-                    {range.days[6]?.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
+                    {formatDayRange(range.days[0], range.days[6])}
                     {' · '}
                     {query.data?.timezone || params.tz}
                 </span>
@@ -138,18 +138,18 @@ export function SlotPicker({
                             className={cn(
                                 'flex flex-col items-center gap-0.5 rounded-md border p-2 transition-colors',
                                 active
-                                    ? 'border-primary-500 bg-primary-50'
+                                    ? 'border-primary-300 bg-primary-50'
                                     : 'border-neutral-200 hover:border-primary-200',
                                 count === 0 && 'cursor-not-allowed border-neutral-100 opacity-50'
                             )}
                         >
-                            <span className="text-caption text-neutral-400">
+                            <span className="text-caption text-neutral-500">
                                 {day.toLocaleDateString(undefined, { weekday: 'short' })}
                             </span>
                             <span className="text-body font-medium tabular-nums text-neutral-700">
                                 {day.getDate()}
                             </span>
-                            <span className="text-caption text-neutral-400">
+                            <span className="text-caption text-neutral-500">
                                 {count === 0 ? '—' : count}
                             </span>
                         </button>
@@ -176,12 +176,10 @@ export function SlotPicker({
                     </MyButton>
                 </div>
             ) : daySlots.length === 0 ? (
-                <div className="flex flex-col items-center gap-1.5 rounded-lg border border-dashed border-neutral-200 p-6 text-center">
-                    <CalendarX size={28} className="text-neutral-300" />
-                    <p className="text-caption text-neutral-500">
-                        {t('noFreeSlots')}
-                    </p>
-                </div>
+                <EmptyState
+                    compact
+                    title={t('noFreeSlots')}
+                />
             ) : (
                 <div className="grid max-h-56 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4">
                     {daySlots.map((slot) => {
@@ -194,14 +192,11 @@ export function SlotPicker({
                                 className={cn(
                                     'rounded-md border py-2 text-caption tabular-nums transition-colors',
                                     active
-                                        ? 'border-primary-500 bg-primary-500 text-white'
+                                        ? 'border-primary-500 bg-primary-500 text-primary-foreground'
                                         : 'border-neutral-200 text-neutral-700 hover:border-primary-300'
                                 )}
                             >
-                                {new Date(slot).toLocaleTimeString(undefined, {
-                                    hour: 'numeric',
-                                    minute: '2-digit',
-                                })}
+                                {formatTime(slot)}
                             </button>
                         );
                     })}

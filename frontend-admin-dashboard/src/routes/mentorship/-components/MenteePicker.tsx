@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { CaretLeft, CaretRight, MagnifyingGlass, UsersThree, X } from '@phosphor-icons/react';
+import { CaretLeft, CaretRight, X } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { MultiSelectFilter } from '@/components/shared/leads/multi-select-filter';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
@@ -25,6 +24,7 @@ import {
     type PickerBatch,
 } from '../-utils/mentee-picker';
 import type { StudentRow } from '../-types/mentorship-types';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface MenteePickerProps {
     instituteId: string;
@@ -154,25 +154,14 @@ export function MenteePicker({
     return (
         <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
-                <div className="relative w-full sm:w-72">
-                    <MagnifyingGlass
-                        size={16}
-                        className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-neutral-400"
-                    />
-                    <MyInput
-                        input={query}
-                        onChangeFunction={(e: React.ChangeEvent<HTMLInputElement>) =>
-                            setQuery(e.target.value)
-                        }
-                        inputType="text"
-                        inputPlaceholder={t('searchPlaceholder')}
-                        className="pl-9 sm:w-full"
-                    />
-                </div>
+                <SearchField
+                    value={query}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)}
+                    placeholder={t('searchPlaceholder')}
+                />
                 {batchOptions.length > 0 && (
                     <MultiSelectFilter
                         label={t('batchFilter.label')}
-                        icon={<UsersThree size={15} className="text-neutral-500" />}
                         options={batchOptions}
                         selected={batchIds}
                         onChange={setBatchIds}
@@ -277,9 +266,7 @@ export function MenteePicker({
 
                 <div className="max-h-72 overflow-y-auto">
                     {isLoading ? (
-                        <div className="p-4 text-body text-neutral-400">
-                            {t('results.loading')}
-                        </div>
+                        <div className="p-4 text-body text-neutral-500">{t('results.loading')}</div>
                     ) : isError ? (
                         <div className="flex flex-col items-start gap-2 p-4">
                             <span className="text-body text-danger-600">
@@ -295,10 +282,8 @@ export function MenteePicker({
                             </MyButton>
                         </div>
                     ) : results.length === 0 ? (
-                        <div className="p-4 text-body text-neutral-400">
-                            {filtered
-                                ? t('results.emptyFiltered')
-                                : t('results.emptyAll')}
+                        <div className="p-4 text-body text-neutral-500">
+                            {filtered ? t('results.emptyFiltered') : t('results.emptyAll')}
                         </div>
                     ) : (
                         results.map((row) => {
@@ -330,7 +315,7 @@ export function MenteePicker({
                                             {studentLabel(row)}
                                         </span>
                                         {caption && (
-                                            <span className="truncate text-caption text-neutral-400">
+                                            <span className="truncate text-caption text-neutral-500">
                                                 {caption}
                                             </span>
                                         )}
@@ -344,7 +329,11 @@ export function MenteePicker({
                 {totalMatching > 0 && (
                     <div className="flex items-center justify-between gap-2 border-t border-neutral-200 px-3 py-2">
                         <span className="text-caption text-neutral-500">
-                            {t('pagination.range', { start: rangeStart, end: rangeEnd, total: totalMatching })}
+                            {t('pagination.range', {
+                                start: rangeStart,
+                                end: rangeEnd,
+                                total: totalMatching,
+                            })}
                             {isFetching && !isLoading ? ` · ${t('pagination.updating')}` : ''}
                         </span>
                         {totalPages > 1 && (

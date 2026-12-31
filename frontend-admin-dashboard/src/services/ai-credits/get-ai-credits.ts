@@ -106,7 +106,7 @@ export type ToolKey =
     | 'engagement_plan'
     | 'engagement_item'
     | 'copy_check_evaluation'
-    // Vsmart Extract: a teacher's own paper digitised verbatim (V527);
+    // vsmart-extract: a teacher's own paper digitised verbatim (V527);
     // the _ocr surcharge applies only to scanned PDFs (MathPix, per page)
     | 'extract_questions'
     | 'extract_questions_ocr'
@@ -432,7 +432,7 @@ export const computeToolCredits = (
                 | Array<{ upto: number | null; credits: string | number }>
                 | undefined;
             if (Array.isArray(slabs) && slabs.length > 0) {
-                // Range pricing (Vsmart Extract): the first band whose ceiling
+                // Range pricing (vsmart-extract): the first band whose ceiling
                 // the count does not exceed; a null ceiling catches the rest.
                 const band =
                     slabs.find((s) => s.upto == null || n <= Number(s.upto)) ??

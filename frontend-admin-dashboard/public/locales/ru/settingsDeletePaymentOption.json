@@ -22,7 +22,7 @@
         "selectLabel": "Выберите новый способ оплаты",
         "selectPlaceholder": "Выберите способ оплаты",
         "updateButton": "Обновить",
-        "updatedTo": "✓ Изменено на: {{name}}",
+        "updatedTo": "Изменено на: {{name}}",
         "errorPrefix": "Ошибка: {{error}}",
         "continueButton": "Всё обновлено — перейти к удалению"
     },

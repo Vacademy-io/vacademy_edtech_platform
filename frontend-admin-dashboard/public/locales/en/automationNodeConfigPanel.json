@@ -40,7 +40,7 @@
             "audio": "Audio"
         },
         "textLabel": "Message Text",
-        "textPlaceholder": "Hello {{example}}! 👋\n\nWelcome to our service. How can I help you today?",
+        "textPlaceholder": "Hello {{example}}! \n\nWelcome to our service. How can I help you today?",
         "formattingHint": "Supports WhatsApp formatting: *bold*, _italic_, ~strikethrough~, ```code```",
         "variableHint": {
             "prefix": "Use",

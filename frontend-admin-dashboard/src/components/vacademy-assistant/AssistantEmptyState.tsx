@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowUpRight, Sparkle, type Icon } from '@phosphor-icons/react';
+import { ArrowUpRight, type Icon } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { cn } from '@/lib/utils';
 import { RecentChatsCompact } from './AssistantHistoryList';
 import type { AssistantChatSummary } from './types';
@@ -56,7 +57,7 @@ export function AssistantEmptyState({
         <section aria-labelledby={startersId} className="flex flex-col gap-1">
             <h3
                 id={startersId}
-                className="px-2 text-2xs font-semibold uppercase tracking-wide text-neutral-500"
+                className="px-2 text-caption font-medium text-neutral-500"
             >
                 {welcome
                     ? t('assistant.pageAsk.welcome.startHere')
@@ -90,14 +91,9 @@ export function AssistantEmptyState({
     return (
         <div className="flex flex-col gap-6 py-3">
             <div className="flex items-center gap-3">
-                <span
-                    className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-500"
-                    aria-hidden="true"
-                >
-                    <Sparkle size={18} weight="fill" />
-                </span>
+                <AiMark className="size-5 shrink-0 text-neutral-500" aria-hidden="true" />
                 <div className="min-w-0">
-                    <h2 className="text-subtitle font-semibold leading-tight text-neutral-800">
+                    <h2 className="text-title text-neutral-900">
                         {firstName
                             ? t('assistant.panel.greeting', { name: firstName })
                             : t('assistant.panel.greetingNoName')}
@@ -119,7 +115,7 @@ export function AssistantEmptyState({
                 <section aria-labelledby={capsId} className="flex flex-col gap-2">
                     <h3
                         id={capsId}
-                        className="px-2 text-2xs font-semibold uppercase tracking-wide text-neutral-500"
+                        className="px-2 text-caption font-medium text-neutral-500"
                     >
                         {t('assistant.panel.canHelpWith')}
                     </h3>

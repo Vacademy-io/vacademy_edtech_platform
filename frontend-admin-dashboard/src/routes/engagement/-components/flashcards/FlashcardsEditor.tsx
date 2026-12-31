@@ -17,7 +17,7 @@ import {
     verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { restrictToParentElement, restrictToVerticalAxis } from '@dnd-kit/modifiers';
-import { Cards, Info, Plus, Shuffle, UploadSimple, Warning } from '@phosphor-icons/react';
+import { Info, Plus, Shuffle, UploadSimple, Warning } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
@@ -33,6 +33,7 @@ import {
 import { FlashcardRow } from './FlashcardRow';
 import { FlashcardsImportDialog, type FlashcardsImportResult } from './FlashcardsImportDialog';
 import { FieldError, loose, useFieldError, type ItemPath } from '../items/item-fields';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 type CardRow = FlashcardCard & { fieldKey: string };
 
@@ -219,38 +220,32 @@ export function FlashcardsEditor({
             </div>
 
             {count === 0 ? (
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-neutral-300 px-4 py-8 text-center">
-                    <span className="flex size-12 items-center justify-center rounded-full bg-info-50 text-info-600">
-                        <Cards size={24} aria-hidden />
-                    </span>
-                    <div className="max-w-sm space-y-1">
-                        <p className="text-subtitle font-semibold text-neutral-900">
-                            {t('composer.flashcards.emptyTitle')}
-                        </p>
-                        <p className="text-caption text-neutral-500">
-                            {t('composer.flashcards.emptyHint')}
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap justify-center gap-2">
-                        <MyButton
-                            type="button"
-                            buttonType="primary"
-                            scale="medium"
-                            onClick={addCard}
-                        >
-                            <Plus size={16} aria-hidden /> {t('composer.flashcards.addCard')}
-                        </MyButton>
-                        <MyButton
-                            type="button"
-                            buttonType="secondary"
-                            scale="medium"
-                            onClick={() => setImportOpen(true)}
-                        >
-                            <UploadSimple size={16} aria-hidden />{' '}
-                            {t('composer.flashcards.importList')}
-                        </MyButton>
-                    </div>
-                </div>
+                <EmptyState
+                    compact
+                    title={t('composer.flashcards.emptyTitle')}
+                    description={t('composer.flashcards.emptyHint')}
+                    action={
+                        <>
+                            <MyButton
+                                type="button"
+                                buttonType="primary"
+                                scale="medium"
+                                onClick={addCard}
+                            >
+                                <Plus size={16} aria-hidden /> {t('composer.flashcards.addCard')}
+                            </MyButton>
+                            <MyButton
+                                type="button"
+                                buttonType="secondary"
+                                scale="medium"
+                                onClick={() => setImportOpen(true)}
+                            >
+                                <UploadSimple size={16} aria-hidden />{' '}
+                                {t('composer.flashcards.importList')}
+                            </MyButton>
+                        </>
+                    }
+                />
             ) : (
                 <DndContext
                     sensors={sensors}
@@ -323,14 +318,7 @@ export function FlashcardsEditor({
                             </span>
                         )}
                     </div>
-                    <div className="flex items-start gap-2">
-                        <Switch
-                            id={shuffleId}
-                            checked={Boolean(shuffleField.value)}
-                            onCheckedChange={shuffleField.onChange}
-                            aria-describedby={shuffleHintId}
-                            className="mt-0.5"
-                        />
+                    <div className="flex items-start justify-between gap-4">
                         <div className="min-w-0">
                             <Label
                                 htmlFor={shuffleId}
@@ -342,6 +330,13 @@ export function FlashcardsEditor({
                                 {t('composer.flashcards.shuffleHint')}
                             </p>
                         </div>
+                        <Switch
+                            id={shuffleId}
+                            checked={Boolean(shuffleField.value)}
+                            onCheckedChange={shuffleField.onChange}
+                            aria-describedby={shuffleHintId}
+                            className="mt-0.5"
+                        />
                     </div>
                 </div>
             )}

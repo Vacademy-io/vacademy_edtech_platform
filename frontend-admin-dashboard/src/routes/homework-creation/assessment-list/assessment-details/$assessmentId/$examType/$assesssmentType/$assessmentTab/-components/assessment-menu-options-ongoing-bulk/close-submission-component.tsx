@@ -28,14 +28,14 @@ const CloseSubmissionDialogContent = () => {
 
     return (
         <div className="flex flex-col gap-6 px-4 pb-2 text-neutral-600">
-            <h1>
+            <p>
                 <Trans
                     i18nKey="dialog.confirmMessage"
                     t={t}
                     values={{ name: displayText }}
                     components={{ highlight: <span className="text-primary-500" /> }}
                 />
-            </h1>
+            </p>
             <MyButton
                 buttonType="primary"
                 scale="large"

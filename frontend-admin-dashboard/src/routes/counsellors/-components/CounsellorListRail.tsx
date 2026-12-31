@@ -9,6 +9,7 @@ import {
     type WorkbenchCounsellor,
     type StatusChangeResponse,
 } from '../-services/counsellor-workbench-services';
+import { Initials } from '@/components/design-system/initials';
 
 interface Props {
     instituteId: string;
@@ -114,9 +115,7 @@ function CounsellorCard({
                         : 'border-neutral-200 bg-white hover:bg-neutral-50'
                 )}
             >
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-100 text-h4 font-medium text-primary-700">
-                    {(counsellor.full_name ?? counsellor.user_id).slice(0, 1).toUpperCase()}
-                </div>
+                <Initials name={counsellor.full_name ?? counsellor.user_id} />
                 <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1 truncate text-body font-medium text-neutral-900">
                         {counsellor.full_name ?? counsellor.user_id.slice(0, 8)}

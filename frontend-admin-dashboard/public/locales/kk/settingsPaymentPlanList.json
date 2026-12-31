@@ -12,7 +12,10 @@
     "actions": {
         "viewDetails": "Толығырақ",
         "hide": "Жасыру",
-        "makeDefault": "Әдепкі ету"
+        "makeDefault": "Әдепкі ету",
+        "edit": "Өңдеу",
+        "preview": "Алдын ала қарау",
+        "delete": "Жою"
     },
     "currency": "Валюта: {{currency}}",
     "priceDetails": {
@@ -27,8 +30,7 @@
         "feeTypeCount_other": "{{count}} ақы түрі",
         "total": "Барлығы: ₹{{total}}",
         "batchLinked_one": "{{count}} топ байланыстырылған",
-        "batchLinked_other": "{{count}} топ байланыстырылған",
-        "clickViewDetails": "Ақы құрылымын көру үшін \"Толығырақ\" түймесін басыңыз"
+        "batchLinked_other": "{{count}} топ байланыстырылған"
     },
     "cpo": {
         "feeTypesTitle": "Ақы түрлері",
@@ -42,5 +44,12 @@
         "columnAmount": "Сома",
         "totalLabel": "Барлығы",
         "oneTimePayment": "₹{{amount}} бір реттік төлем"
+    },
+    "types": {
+        "FREE": "Тегін",
+        "ONE_TIME": "Бір реттік төлем",
+        "SUBSCRIPTION": "Жазылым",
+        "DONATION": "Қайырымдылық",
+        "CPO": "Төлем жоспары"
     }
 }

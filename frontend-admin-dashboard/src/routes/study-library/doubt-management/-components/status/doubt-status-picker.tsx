@@ -107,7 +107,7 @@ export const DoubtStatusPicker = ({
                     </button>
                 </PopoverTrigger>
                 <PopoverContent align="end" className="w-72 p-3">
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                    <p className="mb-2 text-caption font-medium text-neutral-500">
                         {t('changeStatus')}
                     </p>
                     <div role="radiogroup" aria-label={t('changeStatus')} className="space-y-0.5">
@@ -142,7 +142,7 @@ export const DoubtStatusPicker = ({
                                     />
                                     <span className="min-w-0 flex-1 truncate">{s.label}</span>
                                     {s.key === currentKey && (
-                                        <span className="shrink-0 text-caption text-neutral-400">
+                                        <span className="shrink-0 text-caption text-neutral-500">
                                             {t('current')}
                                         </span>
                                     )}

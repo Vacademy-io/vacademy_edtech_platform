@@ -1,8 +1,8 @@
 import * as Sentry from '@sentry/react';
 import { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Warning } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 /**
  * Error boundary for the live-session schedule flows (single + bulk).
@@ -34,18 +34,14 @@ export function ScheduleErrorBoundary({
                 scope.setTag('area', 'live-session-schedule');
             }}
             fallback={({ resetError }) => (
-                <div className="flex flex-col items-center justify-center gap-4 p-10 text-center">
-                    <Warning size={40} className="text-danger-500" />
-                    <div>
-                        <h2 className="text-lg font-semibold text-neutral-800">
-                            {t('title')}
-                        </h2>
-                        <p className="mt-1 text-sm text-neutral-500">{t('body')}</p>
-                    </div>
-                    <MyButton type="button" buttonType="primary" onClick={resetError}>
-                        {t('tryAgain')}
-                    </MyButton>
-                </div>
+                <EmptyState
+                    tone="danger"
+                    title={t('title')}
+                    description={t('body')}
+                    action={<MyButton type="button" buttonType="primary" onClick={resetError}>
+                            {t('tryAgain')}
+                        </MyButton>}
+                />
             )}
         >
             {children}

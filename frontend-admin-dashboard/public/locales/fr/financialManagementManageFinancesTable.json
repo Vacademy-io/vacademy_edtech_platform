@@ -24,7 +24,7 @@
     "installmentTooltip": "#{{number}} : {{label}}",
     "columns": {
         "package": "Cours / Forfait",
-        "cpoName": "CPO / Plan",
+        "cpoName": "Plan de frais",
         "expected": "Attendu",
         "paid": "Payé",
         "due": "Dû",
@@ -57,5 +57,6 @@
     "redesign": {
         "rosterTitle": "Fee roster",
         "rosterHint": "· click a row for the fee-type breakdown, the eye icon for every installment"
-    }
+    },
+    "rosterHint": "Cliquez sur une ligne pour voir ses types de frais, ou sur l’œil pour chaque échéance."
 }

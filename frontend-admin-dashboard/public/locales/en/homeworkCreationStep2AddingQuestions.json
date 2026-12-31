@@ -7,8 +7,8 @@
         "addSection": "Add Section"
     },
     "toast": {
-        "updateSuccess": "Step 2 data has been updated successfully!",
-        "saveSuccess": "Step 2 data has been saved successfully!"
+        "updateSuccess": "Step 2 saved",
+        "saveSuccess": "Step 2 saved"
     },
     "errors": {
         "saveQuestionsFailed": "Failed to save questions."

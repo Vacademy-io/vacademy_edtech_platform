@@ -537,19 +537,16 @@ export const SubjectMaterial = () => {
                                         {isSubjectOpen ? (
                                             <CaretDown
                                                 size={18}
-                                                weight="bold"
                                                 className="shrink-0 text-gray-500"
                                             />
                                         ) : (
                                             <CaretRight
                                                 size={18}
-                                                weight="bold"
                                                 className="shrink-0 text-gray-500"
                                             />
                                         )}
                                         <Folder
                                             size={20}
-                                            weight="duotone"
                                             className="shrink-0 text-primary-500"
                                         />
                                         {showNumbering && (
@@ -609,8 +606,7 @@ export const SubjectMaterial = () => {
                                                                 )}
                                                                 <FileText
                                                                     size={18}
-                                                                    weight="duotone"
-                                                                    className="shrink-0 text-blue-600"
+                                                                    className="shrink-0 text-neutral-500"
                                                                 />
                                                                 {showNumbering && (
                                                                     <span className="w-7 shrink-0 rounded-md bg-gray-100 py-0.5 text-center font-mono text-xs font-medium text-gray-500 group-hover/module:bg-white">
@@ -682,7 +678,6 @@ export const SubjectMaterial = () => {
                                                                                             size={
                                                                                                 16
                                                                                             }
-                                                                                            weight="duotone"
                                                                                             className="shrink-0 text-green-600"
                                                                                         />
                                                                                         <span className="w-7 shrink-0 rounded-md bg-gray-100 py-0.5 text-center font-mono text-xs text-gray-500 group-hover/chapter:bg-white">
@@ -764,7 +759,7 @@ export const SubjectMaterial = () => {
                                                                                             ] ?? []
                                                                                         ).length ===
                                                                                         0 ? (
-                                                                                            <div className="px-2 py-1 text-xs text-gray-400">
+                                                                                            <div className="px-2 py-1 text-xs text-neutral-500">
                                                                                                 {t('noSlidesInChapter')}
                                                                                             </div>
                                                                                         ) : (
@@ -799,7 +794,7 @@ export const SubjectMaterial = () => {
                                                                                                         }}
                                                                                                     >
                                                                                                         {showNumbering && (
-                                                                                                            <span className="w-7 shrink-0 text-center font-mono text-xs text-gray-400">
+                                                                                                            <span className="w-7 shrink-0 text-center font-mono text-xs text-neutral-500">
                                                                                                                 S
                                                                                                                 {sIdx +
                                                                                                                     1}
@@ -845,7 +840,7 @@ export const SubjectMaterial = () => {
                         );
                     })}
                     {subjects.length === 0 && (
-                        <div className="rounded-md border border-dashed border-gray-200 bg-gray-50 py-6 text-center text-sm text-gray-500">
+                        <div className="text-center px-4 py-6 text-body text-neutral-600">
                             {t('noSubjectsAvailable')}
                         </div>
                     )}
@@ -866,7 +861,7 @@ export const SubjectMaterial = () => {
             <div className="space-y-3">
                 <div className="flex flex-col items-start justify-between gap-2 md:flex-row md:items-center">
                     <div className="flex-1">
-                        <h2 className="text-base font-semibold text-gray-800">{t('manageTeachers')}</h2>
+                        <h2 className="text-title text-neutral-900">{t('manageTeachers')}</h2>
                         <p className="mt-0.5 text-xs text-gray-500">
                             {t('viewAndManageTeachers')}
                         </p>
@@ -910,7 +905,7 @@ export const SubjectMaterial = () => {
         [TabType.CONTENT_STRUCTURE]: (
             <div className="p-6 py-2">
                 <div className="mb-4">
-                    <h3 className="mb-2 text-lg font-semibold text-gray-800">{t('contentStructureHeading')}</h3>
+                    <h3 className="mb-2 text-title text-neutral-900">{t('contentStructureHeading')}</h3>
                     <p className="text-sm text-gray-600">
                         {t('navigateContentStructure')}
                     </p>
@@ -964,7 +959,7 @@ export const SubjectMaterial = () => {
         return (
             <div className="flex h-full items-center justify-center p-4">
                 <div className="max-w-md rounded-lg bg-white p-6 text-center shadow-lg">
-                    <h2 className="mb-1.5 text-lg font-semibold text-red-600">
+                    <h2 className="mb-1.5 text-title text-neutral-900">
                         {t('missingInformation')}
                     </h2>
                     <p className="text-sm text-gray-600">
@@ -987,11 +982,10 @@ export const SubjectMaterial = () => {
     return isLoading ? (
         <DashboardLoader />
     ) : (
-        <div className="flex size-full flex-col gap-3 rounded-lg bg-white p-2 text-neutral-700 md:p-3">
+        <div className="flex size-full flex-col gap-3 text-neutral-700">
             <Tabs value={selectedTab} onValueChange={handleTabChange} className="w-full">
                 <div className="overflow-x-auto border-b border-gray-200">
-                    <TabsList
-                        className="h-auto min-w-max flex-nowrap bg-transparent p-0"
+                    <TabsList variant="line" className="min-w-max"
                         style={{ display: 'flex', justifyContent: 'left' }}
                     >
                         {buildTabs(t)
@@ -1014,8 +1008,7 @@ export const SubjectMaterial = () => {
                             .map((tab) => (
                             <TabsTrigger
                                 key={tab.value}
-                                value={tab.value}
-                                className={`relative flex rounded-none border-b-2 border-transparent px-4 py-2 text-sm font-medium !shadow-none transition-colors duration-200 hover:bg-gray-100 data-[state=active]:border-primary-500 data-[state=active]:bg-primary-50 data-[state=active]:text-primary-600`}
+                                value={tab.value} className="relative"
                             >
                                 {tab.label}
                             </TabsTrigger>

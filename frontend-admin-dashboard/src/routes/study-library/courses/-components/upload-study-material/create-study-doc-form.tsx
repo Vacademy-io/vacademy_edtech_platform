@@ -264,7 +264,7 @@ export const CreateStudyDocForm = () => {
                                         <div className="flex flex-col gap-1">
                                             <div>
                                                 {obj.label}
-                                                <span className="text-primary-500">*</span>
+                                                <span className="ms-0.5 text-danger-600">*</span>
                                             </div>
                                             <MyDropdown
                                                 placeholder={obj.placeholder}

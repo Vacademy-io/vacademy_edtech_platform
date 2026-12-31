@@ -1,29 +1,37 @@
 import { useMemo } from 'react';
-import {
-    Bar,
-    BarChart,
-    CartesianGrid,
-    Legend,
-    ResponsiveContainer,
-    Tooltip,
-    XAxis,
-    YAxis,
-} from 'recharts';
-import { ChartBar } from '@phosphor-icons/react';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDate, formatNumber } from '@/lib/formatters';
 import { EmptyState, ErrorState } from '@/routes/manage-pages/site-assistant/-components/TabStates';
 import type { AgentStatsDay } from '../-types';
 import { useAgentStats } from '../-hooks/use-lead-agent';
 import { apiErrorMessage } from '../-services/lead-agent-api';
+import {
+    axisWidthFor,
+    CHART,
+    chartAxis,
+    chartGrid,
+    ChartLegend,
+    chartMargin,
+    ChartTooltip,
+} from '@/components/design-system/charts/chart-kit';
+import { SectionCard } from '@/components/design-system/section-card';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableFooter,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 const DAYS = 14;
 
-// Recharts paints SVG, so it needs colour strings: the design tokens' CSS variables.
 const SERIES = [
-    { key: 'delivered', label: 'Delivered', color: 'hsl(var(--success-500))' },
-    { key: 'review', label: 'To approve', color: 'hsl(var(--warning-500))' },
-    { key: 'rejected', label: 'Rejected', color: 'hsl(var(--danger-400))' },
+    { key: 'delivered', label: 'Delivered', color: CHART.good },
+    { key: 'review', label: 'To approve', color: CHART.warning },
+    { key: 'rejected', label: 'Rejected', color: CHART.previous },
 ] as const;
 
 const COLUMNS: { key: keyof AgentStatsDay; label: string }[] = [
@@ -62,10 +70,7 @@ export function ActivityTab({ agentId }: { agentId: string }) {
         );
     if (rows.length === 0)
         return (
-            <EmptyState
-                icon={<ChartBar className="size-8 text-neutral-400" />}
-                title="No activity yet"
-            >
+            <EmptyState title="No activity yet">
                 Daily numbers appear here once the agent has run.
             </EmptyState>
         );
@@ -74,39 +79,40 @@ export function ActivityTab({ agentId }: { agentId: string }) {
 
     return (
         <div className="flex flex-col gap-6">
-            <section className="flex flex-col gap-2 rounded-lg border border-neutral-200 bg-card p-4">
-                <h3 className="text-subtitle font-semibold text-neutral-800">
-                    Leads per day, last {DAYS} days
-                </h3>
+            <SectionCard title={<>Leads per day, last {DAYS} days</>}>
                 <div className="h-56 w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                        <BarChart
-                            data={chartData}
-                            margin={{ top: 8, right: 8, bottom: 0, left: -16 }}
-                        >
-                            <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
-                            <XAxis
-                                dataKey="label"
-                                tickLine={false}
-                                axisLine={false}
-                                tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
-                            />
+                        <BarChart data={chartData} margin={chartMargin}>
+                            <CartesianGrid {...chartGrid} />
+                            <XAxis dataKey="label" minTickGap={16} {...chartAxis} />
                             <YAxis
                                 allowDecimals={false}
-                                tickLine={false}
-                                axisLine={false}
-                                tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
+                                width={axisWidthFor(
+                                    chartData,
+                                    SERIES.map((x) => x.key),
+                                    String,
+                                    true
+                                )}
+                                {...chartAxis}
                             />
-                            <Tooltip cursor={{ fill: 'hsl(var(--muted))' }} />
-                            <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-                            {SERIES.map((s, i) => (
+                            <Tooltip
+                                cursor={{ fill: CHART.hover }}
+                                content={
+                                    <ChartTooltip
+                                        names={Object.fromEntries(
+                                            SERIES.map((x) => [x.key, x.label])
+                                        )}
+                                    />
+                                }
+                            />
+                            {SERIES.map((x, i) => (
                                 <Bar
-                                    key={s.key}
-                                    dataKey={s.key}
-                                    name={s.label}
+                                    key={x.key}
+                                    isAnimationActive={false}
+                                    dataKey={x.key}
                                     stackId="leads"
-                                    fill={s.color}
-                                    stroke="hsl(var(--card))"
+                                    fill={x.color}
+                                    stroke={CHART.surface}
                                     strokeWidth={1}
                                     maxBarSize={24}
                                     radius={i === SERIES.length - 1 ? [4, 4, 0, 0] : 0}
@@ -115,69 +121,53 @@ export function ActivityTab({ agentId }: { agentId: string }) {
                         </BarChart>
                     </ResponsiveContainer>
                 </div>
-            </section>
+                <ChartLegend items={SERIES} className="mt-3" />
+            </SectionCard>
 
-            <div className="overflow-x-auto rounded-lg border border-neutral-200">
-                <table className="w-full min-w-max text-body">
-                    <thead className="bg-neutral-50 text-caption text-neutral-600">
-                        <tr>
-                            <th scope="col" className="px-3 py-2 text-start font-semibold">
-                                Day
-                            </th>
+            <div className="overflow-x-auto rounded-xl border border-neutral-200">
+                <Table className="min-w-max">
+                    <TableHeader className="bg-neutral-50">
+                        <TableRow>
+                            <TableHead scope="col">Day</TableHead>
                             {COLUMNS.map((c) => (
-                                <th
-                                    key={c.key}
-                                    scope="col"
-                                    className="px-3 py-2 text-end font-semibold"
-                                >
+                                <TableHead key={c.key} scope="col" className="text-end">
                                     {c.label}
-                                </th>
+                                </TableHead>
                             ))}
-                        </tr>
-                    </thead>
-                    <tbody>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
                         {[...rows].reverse().map((r) => (
-                            <tr key={r.day} className="border-t border-neutral-100">
-                                <th
+                            <TableRow key={r.day}>
+                                <TableHead
                                     scope="row"
-                                    className="px-3 py-2 text-start font-regular text-neutral-700"
+                                    className="h-auto py-2.5 text-body text-neutral-900"
                                 >
                                     {dayLabel(r.day)}
-                                </th>
+                                </TableHead>
                                 {COLUMNS.map((c) => (
-                                    <td
-                                        key={c.key}
-                                        className="px-3 py-2 text-end tabular-nums text-neutral-700"
-                                    >
+                                    <TableCell key={c.key} className="text-end">
                                         {formatNumber(Number(r[c.key] || 0), {
                                             maximumFractionDigits: c.key === 'credits' ? 2 : 0,
                                         })}
-                                    </td>
+                                    </TableCell>
                                 ))}
-                            </tr>
+                            </TableRow>
                         ))}
-                    </tbody>
-                    <tfoot className="border-t border-neutral-200 bg-neutral-50">
-                        <tr>
-                            <th
-                                scope="row"
-                                className="px-3 py-2 text-start font-semibold text-neutral-800"
-                            >
-                                Total
-                            </th>
+                    </TableBody>
+                    <TableFooter>
+                        <TableRow>
+                            <TableHead scope="row">Total</TableHead>
                             {COLUMNS.map((c) => (
-                                <td
-                                    key={c.key}
-                                    className="px-3 py-2 text-end font-semibold tabular-nums text-neutral-800"
-                                >
+                                <TableCell key={c.key} className="text-end font-semibold">
                                     {formatNumber(totals[c.key] ?? 0, {
                                         maximumFractionDigits: c.key === 'credits' ? 2 : 0,
                                     })}
-                                </td>
+                                </TableCell>
                             ))}
-                        </tr>
-                    </tfoot>
-                </table>
+                        </TableRow>
+                    </TableFooter>
+                </Table>
             </div>
         </div>
     );

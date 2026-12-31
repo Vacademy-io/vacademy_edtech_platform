@@ -9,6 +9,8 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { DownloadSimple, EnvelopeSimple, SpinnerGap } from '@phosphor-icons/react';
+import { Label } from '@/components/ui/label';
+import { MyButton } from '@/components/design-system/button';
 
 interface InvoiceActionDialogProps {
     open: boolean;
@@ -52,72 +54,66 @@ export function InvoiceActionDialog({
                 }
             }}
         >
-            <DialogContent className="max-w-sm rounded-xl p-0 overflow-hidden">
-                <DialogHeader className="px-6 pt-6 pb-4 border-b border-gray-100">
-                    <DialogTitle className="text-lg font-bold text-gray-800">
-                        {t('title')}
-                    </DialogTitle>
-                    <DialogDescription className="mt-1 text-sm text-gray-500">
-                        {t('invoiceFor')} <strong>{studentName}</strong>
+            <DialogContent className="max-w-md gap-5">
+                <DialogHeader>
+                    <DialogTitle>{t('title')}</DialogTitle>
+                    <DialogDescription>
+                        {t('invoiceFor')}{' '}
+                        <span className="font-medium text-neutral-900">{studentName}</span>
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="px-6 py-5 space-y-3">
-                    {/* Download Invoice */}
-                    <button
+                {showEmailInput && (
+                    <div className="space-y-1.5">
+                        <Label htmlFor="invoice-email">{t('recipientEmail')}</Label>
+                        <Input
+                            id="invoice-email"
+                            type="email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            placeholder="student@example.com"
+                            disabled={isBusy}
+                        />
+                    </div>
+                )}
+
+                <div className="flex flex-wrap justify-end gap-2">
+                    <MyButton
+                        type="button"
+                        buttonType="secondary"
+                        scale="medium"
                         onClick={onDownload}
-                        disabled={isBusy}
-                        className="w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-700 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                        disable={isBusy}
                     >
                         {isGenerating ? (
-                            <SpinnerGap size={20} className="animate-spin text-blue-600" />
+                            <SpinnerGap size={16} className="animate-spin" />
                         ) : (
-                            <DownloadSimple size={20} weight="bold" className="text-blue-600" />
+                            <DownloadSimple size={16} />
                         )}
                         {isGenerating ? t('generating') : t('downloadInvoice')}
-                    </button>
-
-                    {/* Send via Email */}
-                    {!showEmailInput ? (
-                        <button
-                            onClick={() => setShowEmailInput(true)}
-                            disabled={isBusy}
-                            className="w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-700 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    </MyButton>
+                    {showEmailInput ? (
+                        <MyButton
+                            type="button"
+                            buttonType="primary"
+                            scale="medium"
+                            onClick={handleSendEmail}
+                            disable={!email.trim() || isBusy}
                         >
-                            <EnvelopeSimple size={20} weight="bold" className="text-emerald-600" />
-                            {t('sendInvoiceViaEmail')}
-                        </button>
+                            {isSendingEmail && <SpinnerGap size={16} className="animate-spin" />}
+                            {isSendingEmail ? t('sending') : t('sendEmail')}
+                        </MyButton>
                     ) : (
-                        <div className="space-y-2 p-3 bg-gray-50 rounded-lg border border-gray-200">
-                            <label className="text-xs font-medium text-gray-500">
-                                {t('recipientEmail')}
-                            </label>
-                            <Input
-                                type="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                placeholder="student@example.com"
-                                className="h-9 text-sm"
-                                disabled={isBusy}
-                            />
-                            <button
-                                onClick={handleSendEmail}
-                                disabled={!email.trim() || isBusy}
-                                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                            >
-                                {isSendingEmail ? (
-                                    <>
-                                        <SpinnerGap size={16} className="animate-spin" />
-                                        {t('sending')}
-                                    </>
-                                ) : (
-                                    <>
-                                        <EnvelopeSimple size={16} weight="bold" />
-                                        {t('sendEmail')}
-                                    </>
-                                )}
-                            </button>
-                        </div>
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="medium"
+                            onClick={() => setShowEmailInput(true)}
+                            disable={isBusy}
+                        >
+                            <EnvelopeSimple size={16} />
+                            {t('sendInvoiceViaEmail')}
+                        </MyButton>
                     )}
                 </div>
             </DialogContent>

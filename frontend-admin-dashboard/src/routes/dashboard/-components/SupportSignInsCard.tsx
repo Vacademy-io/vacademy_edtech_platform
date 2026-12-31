@@ -29,6 +29,7 @@ import {
 } from '@/lib/auth/second-step-settings';
 import { deviceLabel } from '@/lib/auth/sign-in-step';
 import { ReasonField, usePlatformStaff } from './SecondStepStaffTools';
+import { SectionCard } from '@/components/design-system/section-card';
 
 export const SIGN_INS_SHOWN = 50;
 const SIGN_INS_KEY = ['support-sign-ins'];
@@ -184,7 +185,7 @@ function LivePasses() {
     const [ending, setEnding] = useState<SupportPass | null>(null);
     return (
         <div className="flex flex-col gap-2">
-            <h4 className="text-body font-semibold text-neutral-700">Live passes</h4>
+            <h4 className="text-body font-semibold text-neutral-900">Live passes</h4>
             {passes.isPending ? (
                 <Skeleton className="h-8 w-full" />
             ) : passes.isError ? (
@@ -258,15 +259,11 @@ export function SupportSignInsCard({ instituteId }: { instituteId?: string | nul
     if (!used) return null;
 
     return (
-        <section className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-white p-4">
-            <div>
-                <h3 className="text-subtitle font-semibold text-neutral-700">
-                    Support sign-ins (platform staff)
-                </h3>
-                <p className="text-caption text-neutral-500">
-                    Who from the support team signed in, to which account, and why.
-                </p>
-            </div>
+        <SectionCard
+            title="Support sign-ins (platform staff)"
+            description="Who from the support team signed in, to which account, and why."
+            bodyClassName="flex flex-col gap-4"
+        >
             <LivePasses />
             {instituteId && (
                 <label className="flex items-center gap-2 text-body text-neutral-700">
@@ -308,6 +305,6 @@ export function SupportSignInsCard({ instituteId }: { instituteId?: string | nul
                     )}
                 </>
             )}
-        </section>
+        </SectionCard>
     );
 }

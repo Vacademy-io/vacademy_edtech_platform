@@ -71,13 +71,13 @@ export const ReCheckWithAIConfirm = ({
 
     return (
         <DialogContent className="flex flex-col gap-4 p-0">
-            <h1 className="rounded-md bg-primary-50 p-4 text-primary-500">
+            <h2 className="border-b p-4 text-title text-neutral-900">
                 {firstTyped
                     ? t('dialogs.evaluateWithAI.checkTitleTyped')
                     : typedAnswers
                       ? t('dialogs.evaluateWithAI.recheckTitleTyped')
                       : t('dialogs.evaluateWithAI.recheckTitle')}
-            </h1>
+            </h2>
             <div className="flex flex-col gap-4 p-4">
                 <p className="text-sm text-neutral-700">
                     {firstTyped

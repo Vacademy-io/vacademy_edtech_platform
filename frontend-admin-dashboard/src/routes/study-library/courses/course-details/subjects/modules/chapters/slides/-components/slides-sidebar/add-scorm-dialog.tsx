@@ -266,20 +266,20 @@ export const AddScormDialog = ({ openState }: { openState?: (open: boolean) => v
             >
                 {/* SCORM File Upload */}
                 <div
-                    className="cursor-pointer rounded-lg border-2 border-dashed border-primary-400 p-8 text-center transition-colors hover:border-primary-500 hover:bg-primary-50/30"
+                    className="cursor-pointer rounded-lg border border-dashed border-neutral-300 p-8 text-center transition-colors hover:border-primary-500 hover:bg-primary-50/30"
                     onClick={() => document.getElementById('scorm-file-upload')?.click()}
                     onDrop={handleDrop}
                     onDragOver={handleDragOver}
                 >
                     <div className="flex flex-col items-center justify-center">
                         <div className="mb-4 text-primary-500">
-                            <Package size={48} weight="duotone" />
+                            <Package size={48} />
                         </div>
-                        <h3 className="text-xl font-medium text-primary-500">
+                        <h3 className="text-xl font-medium text-neutral-900">
                             {t('dropzone.title')}
                         </h3>
                         <p className="mt-1 text-gray-500">{t('dropzone.hint')}</p>
-                        <p className="mt-1 text-xs text-gray-400">
+                        <p className="mt-1 text-xs text-neutral-500">
                             {t('dropzone.formats')}
                         </p>
                         {selectedFile && (
@@ -382,7 +382,7 @@ export const AddScormDialog = ({ openState }: { openState?: (open: boolean) => v
                 {/* SCORM Details (if uploaded) */}
                 {scormUploadResult && (
                     <div className="rounded-lg border border-green-200 bg-green-50 p-4">
-                        <h4 className="mb-2 text-sm font-medium text-green-800">
+                        <h4 className="mb-2 text-body font-semibold text-neutral-900">
                             {t('details.title')}
                         </h4>
                         <div className="space-y-1 text-xs text-green-700">
@@ -409,7 +409,7 @@ export const AddScormDialog = ({ openState }: { openState?: (open: boolean) => v
                         ${
                             isUploading || !selectedFile || !scormUploadResult
                                 ? 'cursor-not-allowed opacity-50'
-                                : 'shadow-lg hover:scale-105 hover:shadow-xl active:scale-95'
+                                : 'shadow-lg hover:shadow-md'
                         }
                     `}
                 >

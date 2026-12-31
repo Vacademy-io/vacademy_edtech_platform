@@ -17,7 +17,7 @@
     "showingStatus": "Показаны: {{status}}",
     "clearFilter": "Сбросить фильтр",
     "filteredEmptyTitle": "На этой неделе нет встреч со статусом «{{status}}»",
-    "filteredEmptyDescription": "Выберите другую карточку статуса выше или покажите все встречи.",
+    "filteredEmptyDescription": "Выберите другой статус выше или покажите все встречи.",
     "showAllMeetings": "Показать все встречи",
     "summary": {
         "thisWeek": "На этой неделе",
@@ -58,5 +58,6 @@
         "justConnected": "Аккаунт Google подключён.",
         "connectFailed": "Не удалось подключить Google. Повторите попытку.",
         "disconnected": "Аккаунт Google отключён."
-    }
+    },
+    "viewLabel": "Вид"
 }

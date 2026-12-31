@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { MagnifyingGlass } from '@phosphor-icons/react';
 
 import { MyButton } from '@/components/design-system/button';
 import { DialogFooter } from '@/components/ui/dialog';
@@ -23,6 +22,7 @@ import {
     generateUniqueSlideTitle,
     getNextSlideOrder,
 } from '../../-helper/slide-naming-utils';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface AssessmentRow {
     assessment_id: string;
@@ -66,7 +66,7 @@ const AssessmentSlideRow = ({
             onClick={onSelect}
             className={`flex w-full flex-col gap-1 rounded-lg border p-3 text-left transition-colors ${
                 isSelected
-                    ? 'border-primary-500 bg-primary-50'
+                    ? 'border-primary-300 bg-primary-50'
                     : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50'
             }`}
         >
@@ -76,15 +76,15 @@ const AssessmentSlideRow = ({
                 </span>
                 <div className="flex shrink-0 items-center gap-1">
                     {row.play_mode && (
-                        <span className="rounded bg-neutral-100 px-2 py-0.5 text-2xs font-semibold uppercase tracking-wide text-neutral-600">
+                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium capitalize text-neutral-700">
                             {row.play_mode}
                         </span>
                     )}
                     <span
-                        className={`rounded px-2 py-0.5 text-2xs font-semibold uppercase ${
+                        className={`rounded-full px-2 py-0.5 text-caption font-medium capitalize ${
                             isDraft
-                                ? 'bg-amber-100 text-amber-700'
-                                : 'bg-emerald-100 text-emerald-700'
+                                ? 'bg-warning-50 text-warning-700'
+                                : 'bg-success-50 text-success-700'
                         }`}
                         title={
                             isDraft
@@ -288,17 +288,13 @@ export const AddAssessmentSlideDialog = ({
 
     return (
         <div className="flex flex-col gap-3">
-            <div className="relative">
-                <MagnifyingGlass className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                <input
-                    type="text"
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                    placeholder={t('search.placeholder')}
-                    className="w-full rounded-md border border-neutral-200 bg-white py-2 pl-9 pr-3 text-sm text-neutral-800 placeholder:text-neutral-400 focus:border-primary-400 focus:outline-none focus:ring-1 focus:ring-primary-400"
-                    autoFocus
-                />
-            </div>
+            <SearchField
+                fill
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder={t('search.placeholder')}
+                autoFocus
+            />
 
             <div className="max-h-96 min-h-52 overflow-y-auto rounded-md border border-neutral-200 p-2">
                 {isLoading ? (
@@ -356,7 +352,7 @@ export const AddAssessmentSlideDialog = ({
                 </div>
             )}
 
-            <DialogFooter className="mt-1 flex justify-end gap-2">
+            <DialogFooter className="mt-1">
                 <MyButton
                     buttonType="secondary"
                     scale="medium"

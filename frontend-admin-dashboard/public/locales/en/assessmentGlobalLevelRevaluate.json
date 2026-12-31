@@ -9,6 +9,6 @@
         "confirmButton": "Yes"
     },
     "toasts": {
-        "revaluateSuccess": "Attempt for this assessment has been revaluated for all students. Participants need to check their email!"
+        "revaluateSuccess": "Marked again for all students. They will get an email."
     }
 }

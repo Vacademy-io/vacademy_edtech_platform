@@ -75,13 +75,12 @@ export function StepTypePicker({
                         className={cn(
                             'flex flex-col gap-1 rounded-lg border p-3 text-start transition-colors',
                             active
-                                ? 'border-primary-500 bg-primary-50'
+                                ? 'border-primary-300 bg-primary-50'
                                 : 'border-neutral-200 bg-white hover:bg-neutral-50'
                         )}
                     >
                         <TypeIcon
                             size={20}
-                            weight="duotone"
                             className={active ? 'text-primary-500' : 'text-neutral-500'}
                         />
                         <span className="text-body font-semibold text-neutral-900">
@@ -321,6 +320,7 @@ function DocumentEditor({
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                     <Switch
+                        aria-label={t('documents.required')}
                         id={`${id}-required`}
                         checked={value.required}
                         onCheckedChange={(required) => onChange({ required })}

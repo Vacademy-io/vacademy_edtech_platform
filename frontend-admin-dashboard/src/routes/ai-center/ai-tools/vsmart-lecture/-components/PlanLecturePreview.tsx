@@ -16,9 +16,9 @@ const PlanLecturePreview = ({
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogContent className="no-scrollbar !m-0 h-full !w-full !max-w-full !gap-0 overflow-y-auto !rounded-none p-0">
-                <h1 className="bg-primary-50 p-4 font-semibold text-primary-500">
+                <h2 className="border-b p-4 text-title text-neutral-900">
                     {t('header.title')}
-                </h1>
+                </h2>
                 <div className="flex h-screen w-full flex-col gap-4 p-6">
                     <h1 className="text-xl font-semibold">
                         {t('labels.lectureTitle', { title: planLectureData?.heading })}
@@ -28,25 +28,25 @@ const PlanLecturePreview = ({
                             <span className="text-sm font-semibold">
                                 {t('labels.level')}&nbsp;
                             </span>
-                            <span className="text-sm font-thin">{planLectureData?.level}</span>
+                            <span className="text-sm">{planLectureData?.level}</span>
                         </div>
                         <div className="flex items-center">
                             <span className="text-sm font-semibold">
                                 {t('labels.modeOfTeaching')}&nbsp;
                             </span>
-                            <span className="text-sm font-thin">{planLectureData?.mode}</span>
+                            <span className="text-sm">{planLectureData?.mode}</span>
                         </div>
                         <div className="flex items-center">
                             <span className="text-sm font-semibold">
                                 {t('labels.lectureLanguage')}&nbsp;
                             </span>
-                            <span className="text-sm font-thin">{planLectureData?.language}</span>
+                            <span className="text-sm">{planLectureData?.language}</span>
                         </div>
                         <div className="flex items-center">
                             <span className="text-sm font-semibold">
                                 {t('labels.lectureDuration')}&nbsp;
                             </span>
-                            <span className="text-sm font-thin">{planLectureData?.duration}</span>
+                            <span className="text-sm">{planLectureData?.duration}</span>
                         </div>
                     </div>
                     <Separator />
@@ -56,9 +56,9 @@ const PlanLecturePreview = ({
                                 <>
                                     <div key={idx} className="flex flex-col gap-3">
                                         <div className="flex items-center gap-4">
-                                            <h1 className="font-semibold">
+                                            <h2 className="font-semibold">
                                                 {lectureData?.sectionHeading}
-                                            </h1>
+                                            </h2>
                                             <span className="text-primary-300">
                                                 ({lectureData?.timeSplit})
                                             </span>
@@ -72,7 +72,7 @@ const PlanLecturePreview = ({
                                                     return (
                                                         <span
                                                             key={idx}
-                                                            className="text-sm font-thin"
+                                                            className="text-sm"
                                                         >
                                                             {topic}
                                                         </span>
@@ -82,7 +82,7 @@ const PlanLecturePreview = ({
                                         </div>
                                         <div>
                                             <span>{t('labels.content')}</span>
-                                            <p className="text-sm font-thin">
+                                            <p className="text-sm">
                                                 {lectureData?.content}
                                             </p>
                                         </div>
@@ -94,7 +94,7 @@ const PlanLecturePreview = ({
                                                         return (
                                                             <p
                                                                 key={idx}
-                                                                className="text-sm font-thin"
+                                                                className="text-sm"
                                                             >
                                                                 {activity}
                                                             </p>
@@ -108,7 +108,7 @@ const PlanLecturePreview = ({
                                             <div className="flex flex-col">
                                                 {lectureData?.activity?.map((activity, idx) => {
                                                     return (
-                                                        <p key={idx} className="text-sm font-thin">
+                                                        <p key={idx} className="text-sm">
                                                             {activity}
                                                         </p>
                                                     );
@@ -123,7 +123,7 @@ const PlanLecturePreview = ({
                     </div>
                     <div className="flex flex-col gap-3">
                         <div className="flex items-center gap-4">
-                            <h1 className="font-semibold">{t('labels.assignment')}</h1>
+                            <h2 className="font-semibold">{t('labels.assignment')}</h2>
                             <span className="text-primary-300">
                                 ({t('labels.notApplicable')})
                             </span>
@@ -135,7 +135,7 @@ const PlanLecturePreview = ({
                             <div className="flex items-center gap-2">
                                 {planLectureData?.assignment?.topicCovered?.map((topic, idx) => {
                                     return (
-                                        <span key={idx} className="text-sm font-thin">
+                                        <span key={idx} className="text-sm">
                                             {topic}
                                         </span>
                                     );
@@ -147,7 +147,7 @@ const PlanLecturePreview = ({
                             <div className="-mb-1 flex flex-col">
                                 {planLectureData?.assignment?.tasks?.map((activity, idx) => {
                                     return (
-                                        <p key={idx} className="text-sm font-thin">
+                                        <p key={idx} className="text-sm">
                                             {idx + 1}. {activity}
                                         </p>
                                     );

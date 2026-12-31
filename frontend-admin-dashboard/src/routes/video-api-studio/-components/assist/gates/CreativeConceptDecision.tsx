@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Check, Sparkle, Lightbulb } from '@phosphor-icons/react';
+import { Check } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import type { DecisionAnswer, DecisionRequest } from '../../../-services/video-generation';
 
 interface CreativeConceptDecisionProps {
@@ -88,11 +89,8 @@ export function CreativeConceptDecision({ decision, isSubmitting, onSubmit }: Cr
     };
 
     return (
-        <div className="rounded-xl border bg-white shadow-sm dark:bg-card">
+        <div className="rounded-xl border bg-white dark:bg-card">
             <div className="flex items-center gap-2 border-b px-4 py-3 text-sm font-semibold text-foreground">
-                <span className="flex size-7 items-center justify-center rounded-md bg-violet-100 dark:bg-violet-900/30">
-                    <Lightbulb className="size-4 text-violet-600" />
-                </span>
                 {t('header.title')}
             </div>
 
@@ -164,14 +162,14 @@ export function CreativeConceptDecision({ decision, isSubmitting, onSubmit }: Cr
                     onClick={() => onSubmit({ kind: 'auto' })}
                     className="gap-1.5 text-muted-foreground"
                 >
-                    <Sparkle className="size-3.5" />
+                    <AiMark className="size-3.5" />
                     {t('actions.letAiDecide')}
                 </Button>
                 <Button
                     size="sm"
                     disabled={isSubmitting}
                     onClick={approve}
-                    className="gap-1.5 bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-700 hover:to-indigo-700"
+                    className="gap-1.5 bg-primary-500 hover:bg-primary-solid-hover text-primary-foreground"
                 >
                     <Check className="size-4" />
                     {dirty ? t('actions.saveAndContinue') : t('actions.approveDirection')}

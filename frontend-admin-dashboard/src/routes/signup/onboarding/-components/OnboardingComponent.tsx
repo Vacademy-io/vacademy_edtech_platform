@@ -1,8 +1,8 @@
-import { Separator } from '@/components/ui/separator';
+import { Steps } from '@/components/design-system/steps';
 import { VacademyAssessLogo, VacademyLMSLogo } from '@/svgs';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CreateOnboardingSidebar } from './CreateOnboardingSidebar';
+import { SignInFrame } from '@/routes/login/-components/LoginPages/layout/sign-in-frame';
 import { OnboardingSteps } from './OnboardingSteps';
 import { Route } from '..';
 import VacademyVoltLogo from '@/components/core/volt-logo';
@@ -59,33 +59,49 @@ export function OnboardingComponent() {
     //     checkOAuth();
     // }, []);
 
+    const marks = [
+        searchParams.assess && <VacademyAssessLogo key="assess" className="-me-10 h-8 w-auto" />,
+        searchParams.lms && <VacademyLMSLogo key="lms" className="-me-12 h-8 w-auto" />,
+        searchParams.volt && <VacademyVoltLogo key="volt" className="h-8" />,
+        searchParams.vsmart && <VacademyVSmartLogo key="vsmart" className="h-8 pt-0" />,
+    ].filter(Boolean);
+
     return (
-        <div className="flex min-h-screen w-full flex-col lg:flex-row">
-            <div className="flex w-full flex-col items-center justify-center bg-primary-50 p-4 lg:w-1/2 lg:p-0">
-                <div>
-                    <div className="grid grid-cols-2 gap-2 lg:gap-4">
-                        {searchParams.assess && <VacademyAssessLogo className="w-24 lg:w-auto" />}
-                        {searchParams.lms && <VacademyLMSLogo className="w-24 lg:w-auto" />}
-                        {searchParams.volt && <VacademyVoltLogo className="w-24 lg:w-auto" />}
-                        {searchParams.vsmart && <VacademyVSmartLogo className="w-24 lg:w-auto" />}
+        <SignInFrame
+            wide={currentStep === 1}
+            panel={
+                marks.length > 0 && (
+                    <div className="flex flex-wrap gap-2 lg:max-w-xs">
+                        {marks.map((mark, index) => (
+                            <span
+                                key={index}
+                                className="overflow-hidden rounded-md bg-white px-2.5 py-1"
+                            >
+                                {mark}
+                            </span>
+                        ))}
                     </div>
-                    <p className="mt-2 text-sm lg:text-base">{t('fastTrackTagline')}</p>
-                    <Separator className="my-2 lg:my-6" />
-                    <CreateOnboardingSidebar
-                        steps={steps}
-                        currentStep={currentStep}
-                        completedSteps={completedSteps}
-                        onStepClick={goToStep}
-                    />
-                </div>
-            </div>
-            <div className="flex w-full items-center justify-center p-8 lg:w-1/2 lg:p-0">
-                <OnboardingSteps
-                    currentStep={currentStep}
-                    handleCompleteCurrentStep={completeCurrentStep}
-                    completedSteps={completedSteps}
-                />
-            </div>
-        </div>
+                )
+            }
+        >
+            <Steps
+                label={t('fastTrackTagline')}
+                steps={steps.map((label, index) => ({
+                    key: String(index),
+                    label,
+                    state:
+                        index === currentStep ? 'current' : completedSteps[index] ? 'done' : 'todo',
+                    onSelect:
+                        index <= currentStep || completedSteps[index - 1]
+                            ? () => goToStep(index)
+                            : undefined,
+                }))}
+            />
+            <OnboardingSteps
+                currentStep={currentStep}
+                handleCompleteCurrentStep={completeCurrentStep}
+                completedSteps={completedSteps}
+            />
+        </SignInFrame>
     );
 }

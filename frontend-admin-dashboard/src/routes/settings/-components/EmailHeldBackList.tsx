@@ -2,11 +2,10 @@ import { useCallback, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { toast } from 'sonner';
-import { ArrowClockwise, Info, Trash } from '@phosphor-icons/react';
+import { Info } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyTable } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
     AlertDialog,
@@ -26,7 +25,9 @@ import {
     useBlockedEmails,
     type BlockedEmail,
 } from '@/services/email-billing-service';
-import { getActiveLocale } from '@/lib/formatters';
+import { formatDateTime } from '@/lib/formatters';
+import { SectionCard } from '@/components/design-system/section-card';
+import { ErrorState } from '@/components/design-system/empty-state';
 
 const PAGE_SIZE = 20;
 
@@ -129,14 +130,7 @@ export function EmailHeldBackList({ instituteId }: { instituteId: string }) {
                     const at = parseBlockedAt(row.original.createdAt);
                     return (
                         <span className="text-neutral-600">
-                            {at
-                                ? at.toLocaleString(getActiveLocale(), {
-                                      day: 'numeric',
-                                      month: 'short',
-                                      hour: '2-digit',
-                                      minute: '2-digit',
-                                  })
-                                : '—'}
+                            {at ? formatDateTime(at, { year: undefined }) : '—'}
                         </span>
                     );
                 },
@@ -195,82 +189,65 @@ export function EmailHeldBackList({ instituteId }: { instituteId: string }) {
     );
 
     return (
-        <Card>
-            <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:space-y-0">
-                <div className="flex flex-col gap-1">
-                    <CardTitle className="text-subtitle font-semibold">
-                        Emails held back (no credits)
-                    </CardTitle>
-                    <CardDescription>
-                        These emails were not sent because there were no free emails or credits
-                        left. Add credits, then resend them.
-                    </CardDescription>
-                </div>
-                <MyButton
-                    type="button"
-                    buttonType="secondary"
-                    scale="medium"
-                    disable={total === 0}
-                    onAsyncClick={() => resend()}
-                    loadingText="Resending…"
-                    className="shrink-0"
-                >
-                    <ArrowClockwise className="me-1 size-4" />
-                    Resend all
-                </MyButton>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-                {lastMessage && (
-                    <Alert>
-                        <Info className="size-4" />
-                        <AlertDescription>{lastMessage}</AlertDescription>
-                    </Alert>
-                )}
-                {isError ? (
-                    <Alert variant="destructive">
-                        <AlertDescription className="flex flex-wrap items-center gap-2">
-                            {errorText(error, 'Could not load the emails held back.')}
-                            <MyButton
-                                type="button"
-                                buttonType="text"
-                                scale="small"
-                                onClick={() => void refetch()}
-                            >
-                                Try again
-                            </MyButton>
-                        </AlertDescription>
-                    </Alert>
-                ) : !isLoading && total === 0 ? (
-                    <p className="text-body text-muted-foreground">Nothing is held back.</p>
-                ) : (
-                    <>
-                        {total > 200 && (
-                            <p className="text-caption text-muted-foreground">
-                                Resend all sends up to 200 at a time.
-                            </p>
-                        )}
-                        <MyTable<BlockedEmail>
-                            data={tableData}
-                            columns={columns}
-                            isLoading={isLoading}
-                            error={error}
+        <SectionCard
+            title="Emails held back (no credits)"
+            description="These emails were not sent because there were no free emails or credits left. Add credits, then resend them."
+            actions={
+                total > 0 && (
+                    <MyButton
+                        type="button"
+                        buttonType="secondary"
+                        onAsyncClick={() => resend()}
+                        loadingText="Resending…"
+                        className="shrink-0"
+                    >
+                        Resend all
+                    </MyButton>
+                )
+            }
+            bodyClassName="flex flex-col gap-3"
+        >
+            {lastMessage && (
+                <Alert>
+                    <Info className="size-4" />
+                    <AlertDescription>{lastMessage}</AlertDescription>
+                </Alert>
+            )}
+            {isError ? (
+                <ErrorState
+                    title="The emails held back did not load"
+                    message={errorText(error, '')}
+                    onRetry={() => void refetch()}
+                />
+            ) : !isLoading && total === 0 ? (
+                <p className="text-body text-neutral-600">Nothing is held back.</p>
+            ) : (
+                <>
+                    {total > 200 && (
+                        <p className="text-caption text-muted-foreground">
+                            Resend all sends up to 200 at a time.
+                        </p>
+                    )}
+                    <MyTable<BlockedEmail>
+                        data={tableData}
+                        columns={columns}
+                        isLoading={isLoading}
+                        error={error}
+                        currentPage={page}
+                        enableColumnResizing={false}
+                    />
+                    {totalPages > 1 && (
+                        <MyPagination
                             currentPage={page}
-                            enableColumnResizing={false}
+                            totalPages={totalPages}
+                            totalElements={total}
+                            pageSize={PAGE_SIZE}
+                            onPageChange={setPage}
+                            compactOnPhone
                         />
-                        {totalPages > 1 && (
-                            <MyPagination
-                                currentPage={page}
-                                totalPages={totalPages}
-                                totalElements={total}
-                                pageSize={PAGE_SIZE}
-                                onPageChange={setPage}
-                                compactOnPhone
-                            />
-                        )}
-                    </>
-                )}
-            </CardContent>
-
+                    )}
+                </>
+            )}
             <AlertDialog
                 open={discardTarget !== null}
                 onOpenChange={(open) => {
@@ -288,18 +265,17 @@ export function EmailHeldBackList({ instituteId }: { instituteId: string }) {
                     <AlertDialogFooter>
                         <AlertDialogCancel>Keep it</AlertDialogCancel>
                         <AlertDialogAction
-                            className="bg-danger-600 hover:bg-danger-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                             onClick={(event) => {
                                 event.preventDefault();
                                 if (discardTarget) void discard(discardTarget);
                             }}
                         >
-                            <Trash className="me-1 size-4" />
                             Discard
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </Card>
+        </SectionCard>
     );
 }

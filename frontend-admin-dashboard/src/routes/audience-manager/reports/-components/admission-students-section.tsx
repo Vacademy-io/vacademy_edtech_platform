@@ -9,7 +9,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { IdentificationCard } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import {
     admissionStudentsQueryKey,
@@ -37,9 +36,19 @@ import {
     ReportSection,
     SortableHeader,
     fmtCurrency,
+    csvDay,
     fmtDay,
     fmtNumber,
 } from './report-shared';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { SearchField } from '@/components/design-system/search-field';
 
 /** Source of a student with no enquiry (see the backend's ReportSourceSql). */
 const UNKNOWN_SOURCE = 'UNKNOWN';
@@ -148,7 +157,6 @@ export function AdmissionStudentsSection({
     return (
         <ReportSection
             title={t('students.title')}
-            icon={<IdentificationCard size={18} />}
             actions={
                 query.isSuccess ? (
                     <ExportWithColumnPickerButton
@@ -183,7 +191,7 @@ export function AdmissionStudentsSection({
                                 r.phone,
                                 r.email,
                                 r.enrollment_number,
-                                fmtDay(r.admission_date),
+                                csvDay(r.admission_date),
                                 r.month,
                                 r.courses,
                                 r.course_count,
@@ -199,7 +207,7 @@ export function AdmissionStudentsSection({
                                 r.due,
                                 r.installments,
                                 r.installments_pending,
-                                r.next_due_date ? fmtDay(r.next_due_date) : '',
+                                csvDay(r.next_due_date),
                             ]),
                         })}
                     />
@@ -231,13 +239,13 @@ export function AdmissionStudentsSection({
             ) : (
                 <>
                     <div className="flex flex-wrap items-center gap-2">
-                        <Input
+                        <SearchField
                             type="search"
                             value={filters.search}
                             onChange={(e) => change({ search: e.target.value })}
+                            onClear={() => change({ search: '' })}
                             placeholder={t('students.filter.search')}
                             aria-label={t('students.filter.search')}
-                            className="h-9 w-72"
                         />
                         {LIST_FILTER_KEYS.map((key) => {
                             const title = filterTitles[key];
@@ -283,155 +291,143 @@ export function AdmissionStudentsSection({
                             </MyButton>
                         )}
                     </div>
-                    <p className="text-xs text-neutral-500">
+                    <p className="text-caption text-neutral-500">
                         {t('students.filter.count', {
                             shown: fmtNumber(rows.length),
                             total: fmtNumber(allRows.length),
                         })}
                     </p>
                     {query.data?.truncated && (
-                        <p className="text-xs text-warning-700">
+                        <p className="text-caption text-warning-700">
                             {t('students.truncated', { count: allRows.length })}
                         </p>
                     )}
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
-                            <thead>
-                                <tr className="whitespace-nowrap border-b border-neutral-200 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600">
-                                    <SortableHeader
-                                        label={t('students.column.student')}
-                                        sortKey="name"
-                                        current={sort}
-                                        dir={dir}
-                                        onClick={toggle}
-                                        align="left"
-                                    />
-                                    <SortableHeader
-                                        label={t('students.column.admissionDate')}
-                                        sortKey="admission_date"
-                                        current={sort}
-                                        dir={dir}
-                                        onClick={toggle}
-                                        align="left"
-                                    />
-                                    <SortableHeader
-                                        label={t('students.column.courses')}
-                                        sortKey="courses"
-                                        current={sort}
-                                        dir={dir}
-                                        onClick={toggle}
-                                        align="left"
-                                    />
-                                    <SortableHeader
-                                        label={t('column.counsellor')}
-                                        sortKey="counsellor_name"
-                                        current={sort}
-                                        dir={dir}
-                                        onClick={toggle}
-                                        align="left"
-                                    />
-                                    {fieldName && <th className="py-2 pr-3">{fieldName}</th>}
-                                    <th className="py-2 pr-3">{t('column.source')}</th>
-                                    <th className="py-2 pr-3">{campaignLabel}</th>
-                                    <th className="py-2 pr-3">{t('students.column.status')}</th>
-                                    <SortableHeader
-                                        label={t('column.fees')}
-                                        sortKey="fees"
-                                        current={sort}
-                                        dir={dir}
-                                        onClick={toggle}
-                                    />
-                                    <SortableHeader
-                                        label={t('column.paid')}
-                                        sortKey="paid"
-                                        current={sort}
-                                        dir={dir}
-                                        onClick={toggle}
-                                    />
-                                    <SortableHeader
-                                        label={t('column.due')}
-                                        sortKey="due"
-                                        current={sort}
-                                        dir={dir}
-                                        onClick={toggle}
-                                    />
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {rows.slice(0, visible).map((r) => (
-                                    <tr
-                                        key={`${r.user_id}|${r.month}`}
-                                        className="border-b border-neutral-100 align-top last:border-0 hover:bg-neutral-50"
-                                    >
-                                        <td className="min-w-48 py-3 pr-3">
-                                            <ReportLeadName
-                                                lead={{
-                                                    userId: r.user_id,
-                                                    name: r.name,
-                                                    phone: r.phone,
-                                                    email: r.email,
-                                                }}
-                                                contact={r.phone ?? r.email}
-                                            />
-                                        </td>
-                                        <td className="whitespace-nowrap py-3 pr-3 text-neutral-800">
-                                            {fmtDay(r.admission_date)}
-                                            {r.enrollment_number && (
-                                                <div className="text-xs text-neutral-500">
-                                                    {t('students.column.enrollmentNumber')}:{' '}
-                                                    {r.enrollment_number}
-                                                </div>
-                                            )}
-                                        </td>
-                                        <td className="min-w-56 py-3 pr-3 text-neutral-800">
-                                            {r.courses ?? '—'}
-                                            {r.course_count > 1 && (
-                                                <div className="text-xs text-neutral-500">
-                                                    {t('students.courseCount', {
-                                                        count: r.course_count,
-                                                    })}
-                                                </div>
-                                            )}
-                                        </td>
-                                        <td className="whitespace-nowrap py-3 pr-3 text-neutral-800">
-                                            {counsellorOf(r)}
-                                        </td>
-                                        {fieldName && (
-                                            <td className="py-3 pr-3 text-neutral-800">
-                                                {r.field_value ?? '—'}
-                                            </td>
+                    <Table flush>
+                        <TableHeader>
+                            <TableRow className="whitespace-nowrap">
+                                <SortableHeader
+                                    label={t('students.column.student')}
+                                    sortKey="name"
+                                    current={sort}
+                                    dir={dir}
+                                    onClick={toggle}
+                                    align="left"
+                                />
+                                <SortableHeader
+                                    label={t('students.column.admissionDate')}
+                                    sortKey="admission_date"
+                                    current={sort}
+                                    dir={dir}
+                                    onClick={toggle}
+                                    align="left"
+                                />
+                                <SortableHeader
+                                    label={t('students.column.courses')}
+                                    sortKey="courses"
+                                    current={sort}
+                                    dir={dir}
+                                    onClick={toggle}
+                                    align="left"
+                                />
+                                <SortableHeader
+                                    label={t('column.counsellor')}
+                                    sortKey="counsellor_name"
+                                    current={sort}
+                                    dir={dir}
+                                    onClick={toggle}
+                                    align="left"
+                                />
+                                {fieldName && <TableHead>{fieldName}</TableHead>}
+                                <TableHead>{t('column.source')}</TableHead>
+                                <TableHead>{campaignLabel}</TableHead>
+                                <TableHead>{t('students.column.status')}</TableHead>
+                                <SortableHeader
+                                    label={t('column.fees')}
+                                    sortKey="fees"
+                                    current={sort}
+                                    dir={dir}
+                                    onClick={toggle}
+                                />
+                                <SortableHeader
+                                    label={t('column.paid')}
+                                    sortKey="paid"
+                                    current={sort}
+                                    dir={dir}
+                                    onClick={toggle}
+                                />
+                                <SortableHeader
+                                    label={t('column.due')}
+                                    sortKey="due"
+                                    current={sort}
+                                    dir={dir}
+                                    onClick={toggle}
+                                />
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {rows.slice(0, visible).map((r) => (
+                                <TableRow
+                                    key={`${r.user_id}|${r.month}`}
+                                    className="[&>td]:align-top"
+                                >
+                                    <TableCell className="min-w-48">
+                                        <ReportLeadName
+                                            lead={{
+                                                userId: r.user_id,
+                                                name: r.name,
+                                                phone: r.phone,
+                                                email: r.email,
+                                            }}
+                                            contact={r.phone ?? r.email}
+                                        />
+                                    </TableCell>
+                                    <TableCell className="whitespace-nowrap">
+                                        {fmtDay(r.admission_date)}
+                                        {r.enrollment_number && (
+                                            <div className="text-caption text-neutral-500">
+                                                {t('students.column.enrollmentNumber')}:{' '}
+                                                {r.enrollment_number}
+                                            </div>
                                         )}
-                                        <td className="py-3 pr-3 text-neutral-800">
-                                            {sourceOf(r)}
-                                        </td>
-                                        <td className="py-3 pr-3 text-neutral-800">
-                                            {r.campaign ?? '—'}
-                                        </td>
-                                        <td className="py-3 pr-3 text-neutral-800">
-                                            {statusesOf(r)}
-                                        </td>
-                                        <td className="whitespace-nowrap py-3 pr-3 text-right text-neutral-800">
-                                            {fmtCurrency(r.fees, currency)}
-                                        </td>
-                                        <td className="whitespace-nowrap py-3 pr-3 text-right text-success-700">
-                                            {fmtCurrency(r.paid, currency)}
-                                        </td>
-                                        <td className="whitespace-nowrap py-3 pr-3 text-right text-warning-700">
-                                            {fmtCurrency(r.due, currency)}
-                                            {!!r.installments_pending && (
-                                                <div className="text-xs text-neutral-500">
-                                                    {t('students.pendingOf', {
-                                                        pending: r.installments_pending,
-                                                        total: r.installments,
-                                                    })}
-                                                </div>
-                                            )}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                                    </TableCell>
+                                    <TableCell className="min-w-56">
+                                        {r.courses ?? '—'}
+                                        {r.course_count > 1 && (
+                                            <div className="text-caption text-neutral-500">
+                                                {t('students.courseCount', {
+                                                    count: r.course_count,
+                                                })}
+                                            </div>
+                                        )}
+                                    </TableCell>
+                                    <TableCell className="whitespace-nowrap">
+                                        {counsellorOf(r)}
+                                    </TableCell>
+                                    {fieldName && <TableCell>{r.field_value ?? '—'}</TableCell>}
+                                    <TableCell>{sourceOf(r)}</TableCell>
+                                    <TableCell>{r.campaign ?? '—'}</TableCell>
+                                    <TableCell>{statusesOf(r)}</TableCell>
+                                    <TableCell className="whitespace-nowrap text-end">
+                                        {fmtCurrency(r.fees, currency)}
+                                    </TableCell>
+                                    <TableCell className="whitespace-nowrap text-end">
+                                        {fmtCurrency(r.paid, currency)}
+                                    </TableCell>
+                                    <TableCell className="whitespace-nowrap text-end">
+                                        {fmtCurrency(r.due, currency)}
+                                        {!!r.installments_pending && (
+                                            <div className="text-caption text-neutral-500">
+                                                {t('students.pendingOf', {
+                                                    pending: r.installments_pending,
+                                                    total: r.installments,
+                                                })}
+                                            </div>
+                                        )}
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
                     {rows.length > visible && (
                         <MyButton
                             type="button"

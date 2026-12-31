@@ -128,7 +128,7 @@ export function AnswerReviewPanel({
             >
                 {/* The Sheet's close button sits at the physical right, so pad that side in both directions. */}
                 <SheetHeader className="shrink-0 space-y-1 border-b border-neutral-200 px-6 py-4 pe-12 text-start sm:text-start rtl:ps-12">
-                    <SheetTitle className="truncate text-subtitle font-semibold text-neutral-900">
+                    <SheetTitle className="truncate">
                         {row ? learnerName(row) : t('tracking.review.title')}
                     </SheetTitle>
                     <SheetDescription asChild>
@@ -156,7 +156,7 @@ export function AnswerReviewPanel({
                 <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
                     {prompt && (
                         <section className="space-y-1">
-                            <h3 className="text-caption font-medium uppercase tracking-wide text-neutral-500">
+                            <h3 className="text-caption font-medium text-neutral-500">
                                 {t('tracking.review.question')}
                             </h3>
                             <p className="whitespace-pre-wrap break-words rounded-md bg-neutral-50 px-3 py-2 text-body text-neutral-700">
@@ -177,7 +177,7 @@ export function AnswerReviewPanel({
                         <>
                             {(text || fileIds.length === 0) && (
                                 <section className="space-y-1">
-                                    <h3 className="text-caption font-medium uppercase tracking-wide text-neutral-500">
+                                    <h3 className="text-caption font-medium text-neutral-500">
                                         {t('tracking.review.answer')}
                                     </h3>
                                     {text ? (
@@ -194,7 +194,7 @@ export function AnswerReviewPanel({
 
                             {fileIds.length > 0 && (
                                 <section className="space-y-3">
-                                    <h3 className="text-caption font-medium uppercase tracking-wide text-neutral-500">
+                                    <h3 className="text-caption font-medium text-neutral-500">
                                         {t('tracking.review.files', {
                                             count: fileIds.length,
                                             n: formatNumber(fileIds.length, lang),

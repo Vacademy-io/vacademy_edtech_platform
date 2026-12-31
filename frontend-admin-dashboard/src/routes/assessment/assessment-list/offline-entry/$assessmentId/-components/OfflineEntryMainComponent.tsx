@@ -39,6 +39,7 @@ import { useFileUpload } from '@/hooks/use-file-upload';
 import { ensureFileHasExtension } from '@/lib/file-download';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
+import { PageHeader } from '@/components/design-system/page-header';
 
 // Which request field each attachment slot maps to.
 const ATTACHMENT_FIELD: Record<AttachmentSlot, keyof OfflineAttachmentsRequest> = {
@@ -292,23 +293,15 @@ export const OfflineEntryMainComponent = () => {
     // Step: SELECT_STUDENT
     if (step === 'SELECT_STUDENT') {
         return (
-            <div className="flex flex-col gap-4 p-6">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                        <h1 className="text-xl font-bold">{assessmentName}</h1>
-                        <p className="text-sm text-gray-500">
-                            {t('selectStudent.subtitle')}
-                        </p>
-                    </div>
-                    <MyButton
+            <div className="flex flex-col gap-4">
+                <PageHeader title={assessmentName} description={t('selectStudent.subtitle')} actions={<MyButton
                         buttonType="secondary"
                         scale="medium"
                         type="button"
                         onClick={() => setShowBulkImport(true)}
                     >
                         <FileZip className="size-4" /> {t('selectStudent.bulkImport')}
-                    </MyButton>
-                </div>
+                    </MyButton>} />
                 <Separator />
 
                 <OfflineBulkImportDialog
@@ -339,14 +332,14 @@ export const OfflineEntryMainComponent = () => {
                 <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-2xl text-green-600">
                     &#10003;
                 </div>
-                <h2 className="text-xl font-bold">{t('completed.title')}</h2>
+                <h2 className="text-xl font-semibold">{t('completed.title')}</h2>
                 <p className="text-sm text-gray-500">
                     {t('completed.summaryPrefix')}
                     {selectedStudent?.name}
                     {t('completed.summarySuffix')}
                 </p>
                 <div className="flex gap-3">
-                    <button
+                    <MyButton
                         onClick={() => {
                             setStep('SELECT_STUDENT');
                             setResponses({});
@@ -354,16 +347,18 @@ export const OfflineEntryMainComponent = () => {
                             setSelectedStudent(null);
                             setCurrentQuestionIndex(0);
                         }}
-                        className="rounded-md border px-4 py-2 text-sm"
+                        buttonType="secondary"
+                        scale="medium"
                     >
                         {t('completed.enterAnotherStudent')}
-                    </button>
-                    <button
+                    </MyButton>
+                    <MyButton
                         onClick={() => navigate({ to: '/assessment/assessment-list' })}
-                        className="rounded-md bg-primary-500 px-4 py-2 text-sm font-medium text-white"
+                        buttonType="primary"
+                        scale="medium"
                     >
                         {t('completed.backToAssessments')}
-                    </button>
+                    </MyButton>
                 </div>
             </div>
         );
@@ -371,7 +366,7 @@ export const OfflineEntryMainComponent = () => {
 
     // Step: ENTER_RESPONSES
     return (
-        <div className="flex flex-col gap-4 p-4">
+        <div className="flex flex-col gap-4">
             {/* Top bar: back, student name, view toggle */}
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
@@ -390,7 +385,7 @@ export const OfflineEntryMainComponent = () => {
                             onClick={() => setViewMode('table')}
                             className={`px-3 py-1 text-xs font-medium ${
                                 viewMode === 'table'
-                                    ? 'bg-primary-500 text-white'
+                                    ? 'bg-primary-50 text-primary-700'
                                     : 'text-gray-500 hover:bg-gray-50'
                             }`}
                         >
@@ -400,7 +395,7 @@ export const OfflineEntryMainComponent = () => {
                             onClick={() => setViewMode('preview')}
                             className={`px-3 py-1 text-xs font-medium ${
                                 viewMode === 'preview'
-                                    ? 'bg-primary-500 text-white'
+                                    ? 'bg-primary-50 text-primary-700'
                                     : 'text-gray-500 hover:bg-gray-50'
                             }`}
                         >
@@ -429,7 +424,7 @@ export const OfflineEntryMainComponent = () => {
                                 onClick={() => setScoringMode('AUTO_CALCULATE')}
                                 className={`flex-1 rounded-md px-2 py-1 text-xs font-medium ${
                                     scoringMode === 'AUTO_CALCULATE'
-                                        ? 'bg-primary-500 text-white'
+                                        ? 'bg-primary-50 text-primary-700'
                                         : 'border text-gray-500 hover:bg-gray-50'
                                 }`}
                             >
@@ -439,7 +434,7 @@ export const OfflineEntryMainComponent = () => {
                                 onClick={() => setScoringMode('DIRECT_MARKS')}
                                 className={`flex-1 rounded-md px-2 py-1 text-xs font-medium ${
                                     scoringMode === 'DIRECT_MARKS'
-                                        ? 'bg-primary-500 text-white'
+                                        ? 'bg-primary-50 text-primary-700'
                                         : 'border text-gray-500 hover:bg-gray-50'
                                 }`}
                             >

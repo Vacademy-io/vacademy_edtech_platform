@@ -1,2 +1,2 @@
-// Live Class reports reuse the shared report UI primitives.
-export { MetricCard, SectionCard } from '../reportUi';
+// Live Class reports reuse the shared report parts.
+export { SectionCard } from '../reportUi';

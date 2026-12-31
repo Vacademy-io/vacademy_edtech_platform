@@ -162,7 +162,7 @@ export function VideoEmbed({ id, data }: { id: string; data: VideoEmbedData }) {
     if (!url) {
         return (
             <div
-                className="flex size-full items-center justify-center bg-neutral-900 text-neutral-400"
+                className="flex size-full items-center justify-center bg-neutral-900 text-neutral-300"
                 role="status"
                 aria-label={t('embed.loading')}
             >

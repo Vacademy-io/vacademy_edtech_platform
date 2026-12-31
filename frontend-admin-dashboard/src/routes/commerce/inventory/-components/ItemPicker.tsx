@@ -1,11 +1,12 @@
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MagnifyingGlass, X } from '@phosphor-icons/react';
+import { X } from '@phosphor-icons/react';
 import { CommerceLoadingRows } from '@/routes/commerce/-components/CommerceStates';
 import { useAdminLanguage } from '@/routes/commerce/-components/CatalogueBits';
 import { useVariantSearch } from '../-shared/inventory-hooks';
 import type { VariantPick } from '../-shared/inventory-types';
 import { distinctParts, InventoryErrorNotice, Qty } from './inventory-ui';
+import { SearchField } from '@/components/design-system/search-field';
 
 /** A short pause after typing before searching (one request per word, not per key). */
 export function useDebounced<T>(value: T, ms = 300): T {
@@ -122,21 +123,14 @@ export function ItemPicker({
             <label htmlFor={id} className="text-caption text-muted-foreground">
                 {label}
             </label>
-            <div className="relative">
-                <MagnifyingGlass
-                    size={16}
-                    className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                />
-                <input
-                    id={id}
-                    value={text}
-                    onChange={(event) => setText(event.target.value)}
-                    placeholder={t('inventory.picker.placeholder')}
-                    autoComplete="off"
-                    maxLength={64}
-                    className="h-12 w-full rounded-md border border-neutral-300 bg-background pe-3 ps-9 text-body focus:border-primary-500 focus:outline-none md:h-9"
-                />
-            </div>
+            <SearchField
+                fill
+                id={id}
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+                placeholder={t('inventory.picker.placeholder')}
+                maxLength={64}
+            />
             <VariantResults
                 text={text}
                 locationId={locationId}

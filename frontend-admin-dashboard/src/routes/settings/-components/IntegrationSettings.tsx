@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
@@ -11,7 +10,7 @@ import { MyButton } from '@/components/design-system/button';
 import { SearchableSelect, prefixFirstFilter } from '@/components/design-system/searchable-select';
 import { toast } from 'sonner';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
-import { formatDateTime } from '@/lib/formatters';
+import { formatDateTime, formatDate } from '@/lib/formatters';
 import {
     Copy,
     Check,
@@ -81,6 +80,9 @@ import {
     MetaConversionTrackingPanel,
     useMetaCapiStatus,
 } from './MetaConversionTrackingDialog';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 // ── Audience list hook ───────────────────────────────────────────────────────
 
@@ -158,7 +160,7 @@ function AudiencePickerByType({
     return (
         <>
             <div className="space-y-1">
-                <Label className="text-xs">{t('campaignTypeFilter.label', { term })}</Label>
+                <Label className="text-caption text-neutral-600">{t('campaignTypeFilter.label', { term })}</Label>
                 <select
                     className="w-full rounded-md border bg-white px-3 py-2 text-sm"
                     value={campaignType}
@@ -173,7 +175,7 @@ function AudiencePickerByType({
                 </select>
             </div>
             <div className="space-y-1">
-                <Label className="text-xs">{audienceLabel}</Label>
+                <Label className="text-caption text-neutral-600">{audienceLabel}</Label>
                 <select
                     className="w-full rounded-md border bg-white px-3 py-2 text-sm"
                     value={audienceId}
@@ -250,7 +252,7 @@ function FieldMappingBuilder({
             <Label className="text-xs font-medium">{t('fieldMapping.label')}</Label>
             <p className="text-xs text-muted-foreground">{t('fieldMapping.description')}</p>
             <div className="space-y-1.5 rounded-md border bg-neutral-50 p-3">
-                <div className="grid grid-cols-[1fr_24px_1fr] gap-2 text-caption font-medium uppercase tracking-wider text-neutral-400">
+                <div className="grid grid-cols-[1fr_24px_1fr] gap-2 text-caption font-medium text-neutral-500">
                     <span>{t('fieldMapping.platformField')}</span>
                     <span />
                     <span>{t('fieldMapping.audienceField')}</span>
@@ -264,7 +266,7 @@ function FieldMappingBuilder({
                             {platformFields.find((p) => p.key === row.platformKey)?.label ??
                                 row.platformKey}
                         </div>
-                        <span className="text-center text-xs text-neutral-300">→</span>
+                        <span className="text-center text-xs text-neutral-500">→</span>
                         <select
                             className="rounded border bg-white px-2 py-1.5 text-xs"
                             value={row.targetFieldName}
@@ -370,7 +372,7 @@ function ConnectorEditDialog({
                 </DialogHeader>
 
                 <div className="space-y-2">
-                    <div className="grid grid-cols-[1fr_1fr_28px] gap-2 text-caption font-medium uppercase tracking-wider text-neutral-400">
+                    <div className="grid grid-cols-[1fr_1fr_28px] gap-2 text-caption font-medium text-neutral-500">
                         <span>{t('editDialog.keyHeader')}</span>
                         <span>{t('editDialog.valueHeader')}</span>
                         <span />
@@ -393,7 +395,7 @@ function ConnectorEditDialog({
                             <button
                                 type="button"
                                 onClick={() => removeRow(idx)}
-                                className="text-neutral-400 hover:text-red-600"
+                                className="text-neutral-400 hover:text-danger-600"
                                 title={t('editDialog.removeRow')}
                             >
                                 <X className="size-4" />
@@ -405,7 +407,7 @@ function ConnectorEditDialog({
                         {t('editDialog.addField')}
                     </Button>
                     {hasDuplicateKeys && (
-                        <p className="text-xs text-red-600">{t('editDialog.duplicateKeys')}</p>
+                        <p className="text-xs text-danger-600">{t('editDialog.duplicateKeys')}</p>
                     )}
                 </div>
 
@@ -429,8 +431,8 @@ function ConnectorEditDialog({
 // ── Connector table ──────────────────────────────────────────────────────────
 
 const VENDOR_LABELS: Record<string, { labelKey: string; color: string; bg: string }> = {
-    META_LEAD_ADS: { labelKey: 'vendor.meta', color: 'text-blue-700', bg: 'bg-blue-100' },
-    GOOGLE_LEAD_ADS: { labelKey: 'vendor.google', color: 'text-red-700', bg: 'bg-red-100' },
+    META_LEAD_ADS: { labelKey: 'vendor.meta', color: 'text-neutral-700', bg: 'bg-info-50' },
+    GOOGLE_LEAD_ADS: { labelKey: 'vendor.google', color: 'text-danger-700', bg: 'bg-danger-100' },
 };
 
 function ConnectorTable({
@@ -467,9 +469,9 @@ function ConnectorTable({
 
     if (connectors.length === 0) {
         return (
-            <div className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-neutral-200 bg-neutral-50/50 py-8 text-center">
+            <div className="flex flex-col items-center gap-2 text-center px-4 py-8 text-body text-neutral-600">
                 <p className="text-sm font-medium text-neutral-500">{t('table.emptyTitle')}</p>
-                <p className="text-xs text-neutral-400">{t('table.emptyDescription')}</p>
+                <p className="text-xs text-neutral-500">{t('table.emptyDescription')}</p>
             </div>
         );
     }
@@ -492,21 +494,21 @@ function ConnectorTable({
     };
 
     return (
-        <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full text-left text-sm">
-                <thead className="border-b bg-neutral-50 text-caption text-neutral-500">
-                    <tr>
-                        <th className="px-4 py-2">{t('table.headers.platform')}</th>
-                        <th className="px-4 py-2">{t('table.headers.formCampaign')}</th>
-                        <th className="px-4 py-2">{t('table.headers.audience')}</th>
-                        <th className="px-4 py-2">{t('table.headers.source')}</th>
-                        <th className="px-4 py-2">{t('table.headers.connectedOn')}</th>
-                        <th className="px-4 py-2">{t('table.headers.status')}</th>
-                        <th className="px-4 py-2">{t('table.headers.webhook')}</th>
-                        <th className="px-4 py-2" />
-                    </tr>
-                </thead>
-                <tbody>
+        <div className="overflow-x-auto rounded-xl border border-neutral-200">
+            <Table>
+                <TableHeader className="bg-neutral-50">
+                    <TableRow>
+                        <TableHead>{t('table.headers.platform')}</TableHead>
+                        <TableHead>{t('table.headers.formCampaign')}</TableHead>
+                        <TableHead>{t('table.headers.audience')}</TableHead>
+                        <TableHead>{t('table.headers.source')}</TableHead>
+                        <TableHead>{t('table.headers.connectedOn')}</TableHead>
+                        <TableHead>{t('table.headers.status')}</TableHead>
+                        <TableHead>{t('table.headers.webhook')}</TableHead>
+                        <TableHead />
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
                     {connectors.map((c) => {
                         const v = VENDOR_LABELS[c.vendor];
                         const vendorLabel = v ? t(v.labelKey) : c.vendor;
@@ -519,15 +521,15 @@ function ConnectorTable({
                             (c.vendor === 'GOOGLE_LEAD_ADS' ? t('table.googleUnnamed') : null);
                         const displayId = connectorDisplayId(c);
                         return (
-                            <tr key={c.id} className="border-b last:border-0">
-                                <td className="px-4 py-2.5">
+                            <TableRow key={c.id}>
+                                <TableCell>
                                     <span
-                                        className={`rounded px-2 py-0.5 text-xs font-medium ${vendorBg} ${vendorColor}`}
+                                        className={`rounded-full px-2 py-0.5 text-caption font-medium ${vendorBg} ${vendorColor}`}
                                     >
                                         {vendorLabel}
                                     </span>
-                                </td>
-                                <td className="max-w-xs px-4 py-2.5 text-sm">
+                                </TableCell>
+                                <TableCell className="max-w-xs">
                                     {displayName ? (
                                         <>
                                             <div
@@ -537,7 +539,7 @@ function ConnectorTable({
                                                 {displayName}
                                             </div>
                                             <div
-                                                className="whitespace-nowrap font-mono text-caption text-neutral-400"
+                                                className="whitespace-nowrap font-mono text-caption text-neutral-500"
                                                 title={displayId ?? undefined}
                                             >
                                                 {displayId ?? '-'}
@@ -551,15 +553,15 @@ function ConnectorTable({
                                             {displayId ?? '-'}
                                         </span>
                                     )}
-                                </td>
-                                <td className="max-w-sm px-4 py-2.5 text-sm">
+                                </TableCell>
+                                <TableCell className="max-w-sm">
                                     {audienceNameById.get(c.audienceId) ? (
                                         <>
                                             <div className="truncate font-medium">
                                                 {audienceNameById.get(c.audienceId)}
                                             </div>
                                             <div
-                                                className="whitespace-nowrap font-mono text-caption text-neutral-400"
+                                                className="whitespace-nowrap font-mono text-caption text-neutral-500"
                                                 title={c.audienceId}
                                             >
                                                 {c.audienceId}
@@ -573,27 +575,23 @@ function ConnectorTable({
                                             {c.audienceId}
                                         </span>
                                     )}
-                                </td>
-                                <td className="px-4 py-2.5 text-xs text-neutral-500">
+                                </TableCell>
+                                <TableCell className="text-caption text-neutral-600">
                                     {c.producesSourceType ?? '-'}
-                                </td>
+                                </TableCell>
                                 {/* When the link was established. createdAt is the row's own
                                     creation, so re-authorising an existing connector keeps the
                                     original date rather than resetting it — which is what
                                     "when did we connect this form" means. */}
-                                <td
-                                    className="whitespace-nowrap px-4 py-2.5 text-xs text-neutral-500"
+                                <TableCell
+                                    className="whitespace-nowrap text-caption text-neutral-600"
                                     title={c.createdAt ?? undefined}
                                 >
                                     {c.createdAt
-                                        ? new Date(c.createdAt).toLocaleDateString(undefined, {
-                                              day: 'numeric',
-                                              month: 'short',
-                                              year: 'numeric',
-                                          })
+                                        ? formatDate(c.createdAt)
                                         : t('table.neverConnected')}
-                                </td>
-                                <td className="px-4 py-2.5">
+                                </TableCell>
+                                <TableCell>
                                     {c.connectionStatus === 'ACTIVE' ? (
                                         <span className="text-xs font-medium text-success-600">
                                             {t('table.statusActive')}
@@ -607,7 +605,7 @@ function ConnectorTable({
                                             {t('table.statusActionNeeded')}
                                         </span>
                                     ) : (
-                                        <span className="text-xs font-medium text-neutral-400">
+                                        <span className="text-xs font-medium text-neutral-500">
                                             {c.connectionStatus}
                                         </span>
                                     )}
@@ -644,17 +642,17 @@ function ConnectorTable({
                                                 })}
                                             </button>
                                         )}
-                                </td>
-                                <td className="px-4 py-2.5">
+                                </TableCell>
+                                <TableCell>
                                     {c.vendor === 'GOOGLE_LEAD_ADS' && c.platformFormId && (
                                         <div className="flex items-center gap-3">
                                             <button
                                                 onClick={() => copyWebhookUrl(c)}
-                                                className="flex items-center gap-1 text-xs text-neutral-400 hover:text-neutral-700"
+                                                className="flex items-center gap-1 text-xs text-neutral-500 hover:text-neutral-700"
                                                 title={t('table.copyWebhookUrl')}
                                             >
                                                 {copiedId === c.id ? (
-                                                    <Check className="size-4 text-green-600" />
+                                                    <Check className="size-4 text-success-600" />
                                                 ) : (
                                                     <Copy className="size-4" />
                                                 )}
@@ -663,11 +661,11 @@ function ConnectorTable({
                                             {c.vendorId && (
                                                 <button
                                                     onClick={() => copyGoogleKey(c)}
-                                                    className="flex items-center gap-1 text-xs text-neutral-400 hover:text-neutral-700"
+                                                    className="flex items-center gap-1 text-xs text-neutral-500 hover:text-neutral-700"
                                                     title={t('table.copyKey')}
                                                 >
                                                     {copiedId === `${c.id}:key` ? (
-                                                        <Check className="size-4 text-green-600" />
+                                                        <Check className="size-4 text-success-600" />
                                                     ) : (
                                                         <Copy className="size-4" />
                                                     )}
@@ -677,12 +675,12 @@ function ConnectorTable({
                                         </div>
                                     )}
                                     {c.vendor === 'META_LEAD_ADS' && (
-                                        <span className="text-xs text-neutral-400">
+                                        <span className="text-xs text-neutral-500">
                                             {t('table.autoLabel')}
                                         </span>
                                     )}
-                                </td>
-                                <td className="px-4 py-2.5">
+                                </TableCell>
+                                <TableCell>
                                     <div className="flex items-center gap-2">
                                         {c.vendor === 'META_LEAD_ADS' && (
                                             <button
@@ -746,12 +744,12 @@ function ConnectorTable({
                                             <Trash className="size-4" />
                                         </button>
                                     </div>
-                                </td>
-                            </tr>
+                                </TableCell>
+                            </TableRow>
                         );
                     })}
-                </tbody>
-            </table>
+                </TableBody>
+            </Table>
         </div>
     );
 }
@@ -808,7 +806,7 @@ function ConnectorHealthDialog({
                             <>
                                 {' · '}
                                 {t('health.lastLead')}{' '}
-                                {new Date(health.lastLeadAt).toLocaleString()}
+                                {formatDateTime(health.lastLeadAt)}
                             </>
                         )}
                     </DialogDescription>
@@ -823,7 +821,7 @@ function ConnectorHealthDialog({
                                 }`}
                             >
                                 {c.status === 'PASS' ? (
-                                    <Check className="size-4" weight="bold" />
+                                    <Check className="size-4" />
                                 ) : c.status === 'SKIP' ? (
                                     <X className="size-4" />
                                 ) : (
@@ -883,7 +881,7 @@ function CopyableValue({ label, value }: { label: string; value: string }) {
                     title={label}
                 >
                     {copied ? (
-                        <Check className="size-4 text-green-600" />
+                        <Check className="size-4 text-success-600" />
                     ) : (
                         <Copy className="size-4" />
                     )}
@@ -940,7 +938,7 @@ function GoogleDeliveryStatus({ connector }: { connector: ConnectorListItem }) {
     }
     return (
         <div className="flex items-start gap-2 rounded-md border border-success-200 bg-success-50 p-3 text-sm text-success-700">
-            <Check className="mt-0.5 size-4 shrink-0" weight="bold" />
+            <Check className="mt-0.5 size-4 shrink-0" />
             <span>{t('google.statusReceived', { time: when })}</span>
         </div>
     );
@@ -1189,7 +1187,7 @@ function CampaignRouteRow({
                                 <p className="flex items-center gap-1 text-sm font-medium text-neutral-800">
                                     <span className="truncate">
                                         {route!.campaign_name || (
-                                            <span className="font-normal text-neutral-400">
+                                            <span className="font-normal text-neutral-500">
                                                 {t('google.routes.unnamed')}
                                             </span>
                                         )}
@@ -1210,7 +1208,7 @@ function CampaignRouteRow({
                             <p className="flex items-center gap-1.5 font-mono text-xs text-neutral-700">
                                 {route!.campaign_id}
                                 {!route!.audience_id && (
-                                    <span className="rounded-full bg-warning-50 px-1.5 py-0.5 font-sans text-caption text-warning-700">
+                                    <span className="rounded-full bg-warning-50 px-2 py-0.5 font-sans text-caption font-medium text-warning-700">
                                         {t('google.routes.notMapped')}
                                     </span>
                                 )}
@@ -1277,7 +1275,7 @@ function CampaignRouteRow({
             {creating && (
                 <div className="grid gap-2 rounded-md bg-neutral-50 p-2.5 sm:grid-cols-2">
                     <div className="space-y-1">
-                        <Label className="text-xs">{t('google.routes.newListName')}</Label>
+                        <Label className="text-caption text-neutral-600">{t('google.routes.newListName')}</Label>
                         <Input
                             value={newListName}
                             placeholder={t('google.routes.newListNamePlaceholder')}
@@ -1285,7 +1283,7 @@ function CampaignRouteRow({
                         />
                     </div>
                     <div className="space-y-1">
-                        <Label className="text-xs">{t('campaignTypeFilter.label', { term })}</Label>
+                        <Label className="text-caption text-neutral-600">{t('campaignTypeFilter.label', { term })}</Label>
                         <select
                             className="w-full rounded-md border bg-white px-3 py-2 text-sm"
                             value={newListType}
@@ -1579,7 +1577,7 @@ function AddGoogleForm({ onCreated }: { onCreated: (connectorId: string) => void
                     audiencePlaceholder={t('google.selectAudiencePlaceholder')}
                 />
                 <div className="space-y-1">
-                    <Label className="text-xs">{t('google.connectorNameLabel')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('google.connectorNameLabel')}</Label>
                     <Input
                         value={name}
                         placeholder={t('google.connectorNamePlaceholder')}
@@ -1818,7 +1816,7 @@ function AddMetaForm({
             {!isAuthorized && (
                 <>
                     {pagesError && (
-                        <div className="rounded-md border border-red-100 bg-red-50 p-3 text-sm text-red-600">
+                        <div className="rounded-md border border-danger-100 bg-danger-50 p-3 text-sm text-danger-600">
                             {t('meta.sessionInvalid')}
                         </div>
                     )}
@@ -1844,12 +1842,12 @@ function AddMetaForm({
 
             {isAuthorized && (
                 <>
-                    <div className="rounded-md border border-green-100 bg-green-50 p-2 text-xs text-green-700">
+                    <div className="rounded-md border border-success-100 bg-success-50 p-2 text-xs text-success-700">
                         {t('meta.connectedBanner')}
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
                         <div className="space-y-1">
-                            <Label className="text-xs">{t('meta.pageLabel')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('meta.pageLabel')}</Label>
                             <select
                                 className="w-full rounded-md border bg-white px-3 py-2 text-sm"
                                 value={selectedPageId}
@@ -1881,7 +1879,7 @@ function AddMetaForm({
                             })()}
                             {/* Fallback: business-owned Pages granted via Login for Business
                                 don't auto-list — let the admin add one by its Page ID. */}
-                            <div className="mt-2 rounded-md border border-dashed border-neutral-200 bg-neutral-50 p-2">
+                            <div className="mt-2 rounded-lg border border-dashed border-neutral-300 bg-neutral-50 p-2">
                                 <p className="text-caption text-neutral-500">
                                     {effectivePages.length === 0
                                         ? t('meta.noPageListedHint')
@@ -1981,7 +1979,7 @@ function AddMetaForm({
                     {formId && audienceId && audienceFields.length > 0 && (
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1">
-                                <Label className="text-caption">{t('meta.stampFieldLabel')}</Label>
+                                <Label className="text-caption text-neutral-600">{t('meta.stampFieldLabel')}</Label>
                                 <select
                                     className="w-full rounded-md border bg-white px-3 py-2 text-sm"
                                     value={stampFieldName}
@@ -1996,7 +1994,7 @@ function AddMetaForm({
                                 </select>
                             </div>
                             <div className="space-y-1">
-                                <Label className="text-caption">{t('meta.valueLabel')}</Label>
+                                <Label className="text-caption text-neutral-600">{t('meta.valueLabel')}</Label>
                                 <Input
                                     placeholder={t('meta.valuePlaceholder')}
                                     value={stampValue}
@@ -2197,21 +2195,17 @@ export default function IntegrationSettings() {
     };
 
     return (
-        <div className="space-y-6 p-6">
-            <div>
-                <h2 className="text-lg font-semibold">{t('page.heading')}</h2>
-                <p className="text-sm text-muted-foreground">{t('page.description')}</p>
-            </div>
+        <div className="space-y-6">
+            <PageHeader title={t('page.heading')} description={t('page.description')} />
 
             <Separator />
 
             {/* ── Existing connectors ── */}
-            <Card>
-                <CardHeader className="pb-3">
-                    <CardTitle className="text-base">{t('activeConnectors.title')}</CardTitle>
-                    <CardDescription>{t('activeConnectors.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
+            <SectionCard
+                title={t('activeConnectors.title')}
+                description={t('activeConnectors.description')}
+                bodyClassName="space-y-4"
+            >
                     {!isLoading && !connectorsError && hasMetaConnector && (
                         <MetaConversionTrackingPanel
                             instituteId={instituteId}
@@ -2224,7 +2218,7 @@ export default function IntegrationSettings() {
                             {t('activeConnectors.loading')}
                         </div>
                     ) : connectorsError ? (
-                        <div className="rounded-md border border-amber-100 bg-amber-50 p-3 text-sm text-amber-700">
+                        <div className="rounded-md border border-warning-100 bg-warning-50 p-3 text-sm text-warning-700">
                             {t('activeConnectors.loadError')}
                         </div>
                     ) : (
@@ -2243,15 +2237,13 @@ export default function IntegrationSettings() {
                             syncingId={syncingId}
                         />
                     )}
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             {/* ── Add new connectors ── */}
-            <Card>
-                <CardHeader className="pb-3">
-                    <CardTitle className="text-base">{t('addConnector.title')}</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
+            <SectionCard
+                title={t('addConnector.title')}
+                bodyClassName="space-y-3"
+            >
                     <div className="flex gap-2">
                         <Button
                             variant={showAddMeta ? 'default' : 'outline'}
@@ -2261,7 +2253,7 @@ export default function IntegrationSettings() {
                                 setShowAddGoogle(false);
                             }}
                         >
-                            <Plus className="mr-1 size-3.5" />
+                            <Plus className="size-3.5" />
                             {t('addConnector.metaButton')}
                         </Button>
                         <Button
@@ -2272,7 +2264,7 @@ export default function IntegrationSettings() {
                                 setShowAddMeta(false);
                             }}
                         >
-                            <Plus className="mr-1 size-3.5" />
+                            <Plus className="size-3.5" />
                             {t('addConnector.googleButton')}
                         </Button>
                     </div>
@@ -2293,8 +2285,7 @@ export default function IntegrationSettings() {
                             }}
                         />
                     )}
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             {/* ── AI Evaluation API keys (partner access, spec §6.3) ── */}
             <EvaluationApiKeysCard />

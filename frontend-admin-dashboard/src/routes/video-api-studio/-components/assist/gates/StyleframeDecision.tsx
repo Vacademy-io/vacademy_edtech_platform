@@ -4,7 +4,8 @@ import type { TFunction } from 'i18next';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
-import { CaretDown, CaretRight, Check, Lock, Palette, Sparkle } from '@phosphor-icons/react';
+import { CaretDown, CaretRight, Check, Lock } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import type {
     DecisionAnswer,
     DecisionRequest,
@@ -131,12 +132,9 @@ export function StyleframeDecision({ decision, isSubmitting, onSubmit }: Stylefr
     };
 
     return (
-        <div className="rounded-xl border bg-white shadow-sm dark:bg-card">
+        <div className="rounded-xl border bg-white dark:bg-card">
             <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
                 <div className="flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground">
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-violet-100 dark:bg-violet-900/30">
-                        <Palette className="size-4 text-violet-600" />
-                    </span>
                     {t('header.title')}
                     {identity?.identity_name ? (
                         <span className="truncate rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
@@ -322,14 +320,14 @@ export function StyleframeDecision({ decision, isSubmitting, onSubmit }: Stylefr
                     onClick={() => onSubmit({ kind: 'auto' })}
                     className="gap-1.5 text-muted-foreground"
                 >
-                    <Sparkle className="size-3.5" />
+                    <AiMark className="size-3.5" />
                     {t('actions.letAiDecide')}
                 </Button>
                 <Button
                     size="sm"
                     disabled={isSubmitting}
                     onClick={approve}
-                    className="gap-1.5 bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-700 hover:to-indigo-700"
+                    className="gap-1.5 bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover"
                 >
                     <Check className="size-4" />
                     {dirty ? t('actions.saveAndContinue') : t('actions.approveAndContinue')}

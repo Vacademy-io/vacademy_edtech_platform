@@ -1,17 +1,17 @@
 {
     "toasts": {
         "createdAndAutoPublished": "Slide created and auto-published for review",
-        "assignmentPublished": "Assignment slide published successfully",
-        "questionPublished": "Question slide published successfully",
-        "quizPublished": "Quiz slide published successfully",
-        "videoPublished": "Video slide published successfully",
+        "assignmentPublished": "Assignment slide published",
+        "questionPublished": "Question slide published",
+        "quizPublished": "Quiz slide published",
+        "videoPublished": "Video slide published",
         "videoDataMissing": "Video slide data is missing",
-        "audioPublished": "Audio slide published successfully",
+        "audioPublished": "Audio slide published",
         "audioDataMissing": "Audio slide data is missing",
-        "presentationPublished": "Presentation published successfully",
-        "slidePublished": "Slide published successfully",
+        "presentationPublished": "Presentation published",
+        "slidePublished": "Slide published",
         "saveFailed": "Failed to save slide",
-        "alreadyUpToDate": "{{slideType}} is already up to date!"
+        "alreadyUpToDate": "{{slideType}} is already up to date"
     },
     "slideTypes": {
         "codeEditor": "Code Editor",

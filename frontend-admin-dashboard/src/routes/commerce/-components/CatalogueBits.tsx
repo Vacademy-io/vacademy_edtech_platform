@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import type { ProductLocale } from '@/routes/commerce/-shared/catalogue-types';
+import { SectionCard as HouseSectionCard } from '@/components/design-system/section-card';
 
 /**
  * Small building blocks shared by the catalogue screens (products,
@@ -39,24 +40,16 @@ export function SectionCard({
     className?: string;
 }) {
     return (
-        <section
+        <HouseSectionCard
             id={id}
-            className={cn(
-                'flex scroll-mt-24 flex-col gap-4 rounded-lg border border-border bg-card p-4',
-                className
-            )}
+            title={title}
+            description={description}
+            actions={actions}
+            className={className}
+            bodyClassName="flex flex-col gap-4"
         >
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                <div className="flex flex-col gap-1">
-                    <h3 className="text-subtitle font-medium text-foreground">{title}</h3>
-                    {description && (
-                        <p className="text-caption text-muted-foreground">{description}</p>
-                    )}
-                </div>
-                {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-            </div>
             {children}
-        </section>
+        </HouseSectionCard>
     );
 }
 

@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
-import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TableBody, TableCell, TableHead, TableHeader, TableRow, Table } from '@/components/ui/table';
 import { StatusChip, type StatusType } from '@/components/design-system/status-chips';
 import { MyButton } from '@/components/design-system/button';
 import { useSyllabusTrackingGate } from '@/services/syllabus-tracking';
@@ -134,7 +134,7 @@ export function ClassFeedbackDialog({
 
                 <div className="flex-1 space-y-3 overflow-y-auto pr-1">
                     {syllabusOn && (
-                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary-200 bg-primary-50 p-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3">
                             <span className="text-body text-neutral-700">
                                 Mark the syllabus portions this class covered. The planned ones come ticked.
                             </span>
@@ -177,7 +177,7 @@ export function ClassFeedbackDialog({
                             No registered learners are linked to this class.
                         </p>
                     ) : (
-                        <table className="w-full caption-bottom text-caption">
+                        <Table compact>
                             <TableHeader className="sticky top-0 z-10 bg-background">
                                 <TableRow>
                                     <TableHead className="w-40">Learner</TableHead>
@@ -241,7 +241,7 @@ export function ClassFeedbackDialog({
                                     );
                                 })}
                             </TableBody>
-                        </table>
+                        </Table>
                     )}
                 </div>
 
@@ -254,7 +254,7 @@ export function ClassFeedbackDialog({
                     Show this feedback to the learner and their parent
                 </label>
 
-                <DialogFooter className="gap-2 sm:justify-between">
+                <DialogFooter className="sm:justify-between">
                     <div className="flex gap-2">
                         <MyButton
                             buttonType="secondary"

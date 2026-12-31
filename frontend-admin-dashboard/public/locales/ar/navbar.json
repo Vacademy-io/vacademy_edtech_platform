@@ -10,7 +10,9 @@
     "aria": {
         "goBack": "رجوع",
         "openMenu": "فتح القائمة",
-        "openProfileMenu": "فتح قائمة الملف الشخصي"
+        "openProfileMenu": "فتح قائمة الملف الشخصي",
+        "openApps": "فتح التطبيقات",
+        "openNotifications": "فتح الإشعارات"
     },
     "appsMenu": {
         "instructorSection": "قسم المدرب",

@@ -14,6 +14,7 @@ import { useStudentSidebar } from '@/routes/manage-students/students-list/-conte
 import { StatusChips } from '@/components/design-system/chips';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { actionName } from '@/lib/action-names';
 
 // These column-definition arrays are built by factory functions that take a
 // `t` (TFunction, from `useTranslation('homeworkCreationStudentColumns')`)
@@ -42,17 +43,15 @@ const DetailsCell = ({ row }: { row: Row<StudentTable> }) => {
 const buildCheckboxColumn = (): ColumnDef<StudentTable> => ({
     id: 'checkbox',
     header: ({ table }) => (
-        <Checkbox
+        <Checkbox aria-label={actionName('selectAll')}
             checked={table.getIsAllRowsSelected()}
             onCheckedChange={(value) => table.toggleAllRowsSelected(!!value)}
-            className="border-neutral-400 bg-white text-neutral-600"
         />
     ),
     cell: ({ row }) => (
-        <Checkbox
+        <Checkbox aria-label={actionName('selectRow')}
             checked={row.getIsSelected()}
             onCheckedChange={(value) => row.toggleSelected(!!value)}
-            className="flex size-4 items-center justify-center border-neutral-400 text-neutral-600 shadow-none"
         />
     ),
 });

@@ -1,7 +1,7 @@
 {
     "toast": {
         "reorderFailed": "Slide created but reordering failed",
-        "addSuccess": "Assignment added successfully!",
+        "addSuccess": "Assignment added",
         "addFailed": "Failed to add assignment"
     },
     "header": {

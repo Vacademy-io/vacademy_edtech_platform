@@ -9,6 +9,6 @@
         "confirmButton": "Yes"
     },
     "toasts": {
-        "releaseResultSuccess": "Result for this assessment has been released for all students. Participants need to check their email!"
+        "releaseResultSuccess": "Results released to all students. They will get an email."
     }
 }

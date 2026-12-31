@@ -54,7 +54,7 @@ export function TeamTable<T extends { id: string }>({
                         >
                             {/* Size + colour on a span: TableHead re-runs cn(), which would
                                 drop text-caption next to a text colour. */}
-                            <span className="text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                            <span className="text-caption font-medium text-neutral-500">
                                 {column.header}
                             </span>
                         </TableHead>

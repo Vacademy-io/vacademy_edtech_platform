@@ -32,7 +32,7 @@
         "copied": "Copied"
     },
     "toasts": {
-        "copiedToClipboard": "Copied to clipboard!",
+        "copiedToClipboard": "Copied to clipboard",
         "copyFailed": "Failed to copy"
     }
 }

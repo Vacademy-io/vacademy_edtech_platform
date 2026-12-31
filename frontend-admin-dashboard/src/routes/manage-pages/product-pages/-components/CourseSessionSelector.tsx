@@ -25,6 +25,7 @@ import {
 } from '@phosphor-icons/react';
 import type { MappingRow } from '../-types/product-page-types';
 import { SuggestionsPanel } from './SuggestionsPanel';
+import { actionName } from '@/lib/action-names';
 
 const PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 400;
@@ -217,9 +218,7 @@ const SelectedRow = ({
             {/* Row header */}
             <div className="mb-3 flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-2">
-                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary-100 text-xs font-bold text-primary-600">
-                        {index + 1}
-                    </span>
+                    <span className="w-5 shrink-0 text-body font-medium text-neutral-500 tabular-nums">{index + 1}</span>
                     <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-neutral-800">
                             {session
@@ -227,7 +226,7 @@ const SelectedRow = ({
                                 : row.packageSessionId.slice(0, 16) + '…'}
                         </p>
                         {isLoading && (
-                            <span className="flex items-center gap-1 text-2xs text-neutral-400">
+                            <span className="flex items-center gap-1 text-2xs text-neutral-500">
                                 <CircleNotch className="size-3 animate-spin" />
                                 {t('selectedRow.loadingInvite')}
                             </span>
@@ -261,7 +260,7 @@ const SelectedRow = ({
                             </button>
                         </div>
                     )}
-                    <button
+                    <button title={actionName('remove')}
                         type="button"
                         onClick={onRemove}
                         className="flex size-6 items-center justify-center rounded-full text-neutral-300 transition-colors hover:bg-danger-50 hover:text-danger-500"
@@ -319,11 +318,11 @@ const SelectedRow = ({
 
                 {/* Price badge */}
                 {row.paymentPlanPrice > 0 ? (
-                    <span className="rounded-lg bg-success-50 px-2.5 py-1 text-xs font-semibold text-success-700">
+                    <span className="rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
                         {row.currency} {row.paymentPlanPrice.toLocaleString()}
                     </span>
                 ) : row.paymentPlanId ? (
-                    <span className="rounded-lg bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-500">
+                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                         {t('selectedRow.free')}
                     </span>
                 ) : null}
@@ -678,7 +677,7 @@ export const CourseSessionSelector = ({
                         }`}
                     >
                         {t('tabs.courses')}
-                        <span className={`rounded-full px-1.5 text-2xs font-semibold ${view === 'list' ? 'bg-primary-100 text-primary-700' : 'bg-neutral-200 text-neutral-500'}`}>
+                        <span className={`rounded-full px-1.5 text-2xs font-semibold ${view === 'list' ? 'bg-primary-50 text-primary-700' : 'bg-neutral-200 text-neutral-500'}`}>
                             {readyCount}/{mappingRows.length}
                         </span>
                     </button>
@@ -712,7 +711,7 @@ export const CourseSessionSelector = ({
                 <div>
                     <div className="mb-3 flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                            <h3 className="text-sm font-semibold text-neutral-800">
+                            <h3 className="text-body font-semibold text-neutral-900">
                                 {t('selectedCourses.heading')}
                             </h3>
                         </div>
@@ -797,7 +796,7 @@ export const CourseSessionSelector = ({
 
             {/* Session browser */}
             {view === 'list' && (showBrowser || mappingRows.length === 0) && (
-                <div className="rounded-xl border border-neutral-200 bg-white shadow-sm">
+                <div className="rounded-xl border border-neutral-200 bg-white">
                     {/* Browser header */}
                     <div className="flex items-center gap-2 border-b border-neutral-100 px-4 py-3">
                         <MagnifyingGlass className="size-4 shrink-0 text-neutral-400" />
@@ -828,7 +827,7 @@ export const CourseSessionSelector = ({
                             <ArrowsClockwise className="size-3.5" />
                         </button>
                         {mappingRows.length > 0 && (
-                            <button
+                            <button title={actionName('close')}
                                 type="button"
                                 onClick={() => setShowBrowser(false)}
                                 className="text-neutral-300 transition-colors hover:text-neutral-500"
@@ -841,12 +840,12 @@ export const CourseSessionSelector = ({
                     {/* Session list */}
                     <div className="max-h-96 overflow-y-auto">
                         {sessionsLoading ? (
-                            <div className="flex items-center justify-center py-10 text-sm text-neutral-400">
+                            <div className="flex items-center justify-center py-10 text-sm text-neutral-500">
                                 <CircleNotch className="me-2 size-4 animate-spin" />
                                 {t('browser.loadingSessions')}
                             </div>
                         ) : allSessions.length === 0 ? (
-                            <div className="py-10 text-center text-sm text-neutral-400">
+                            <div className="py-10 text-center text-sm text-neutral-500">
                                 {debouncedSearch
                                     ? t('browser.noSessionsMatch', { query: debouncedSearch })
                                     : t('browser.noActiveSessions')}
@@ -856,7 +855,7 @@ export const CourseSessionSelector = ({
                                 {Object.entries(grouped).map(([courseName, sessions]) => (
                                     <div key={courseName}>
                                         {/* Course group header */}
-                                        <div className="sticky top-0 border-b border-neutral-100 bg-neutral-50 px-4 py-2 text-2xs font-semibold uppercase tracking-wider text-neutral-400">
+                                        <div className="sticky top-0 border-b border-neutral-100 bg-neutral-50 px-4 py-2 text-caption font-medium text-neutral-600">
                                             {courseName}
                                         </div>
 
@@ -883,7 +882,7 @@ export const CourseSessionSelector = ({
                                                         </p>
                                                     </div>
                                                     {isAdded ? (
-                                                        <span className="ms-3 flex shrink-0 items-center gap-1 rounded-full bg-primary-100 px-2 py-0.5 text-2xs font-semibold text-primary-600">
+                                                        <span className="ms-3 flex shrink-0 items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                             <CheckCircle className="size-3" />
                                                             {t('browser.added')}
                                                         </span>
@@ -909,7 +908,7 @@ export const CourseSessionSelector = ({
                                 {/* Infinite scroll sentinel / load more */}
                                 <div ref={loadMoreRef} className="px-4 py-3">
                                     {isFetchingNextPage && (
-                                        <div className="flex items-center justify-center gap-2 text-xs text-neutral-400">
+                                        <div className="flex items-center justify-center gap-2 text-xs text-neutral-500">
                                             <CircleNotch className="size-3.5 animate-spin" />
                                             {t('browser.loadingMore')}
                                         </div>
@@ -932,7 +931,7 @@ export const CourseSessionSelector = ({
 
                     {/* Footer hint */}
                     {allSessions.length > 0 && (
-                        <div className="border-t border-neutral-100 px-4 py-2 text-2xs text-neutral-400">
+                        <div className="border-t border-neutral-100 px-4 py-2 text-2xs text-neutral-500">
                             {t('browser.footerHint', {
                                 loaded: allSessions.length,
                                 total: totalElements,

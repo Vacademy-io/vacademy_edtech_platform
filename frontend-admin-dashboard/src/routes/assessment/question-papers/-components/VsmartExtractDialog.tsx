@@ -17,9 +17,9 @@ interface VsmartExtractDialogProps {
 }
 
 /**
- * "Extract with VSmart AI" from the Question Papers screen: the teacher uploads a
- * paper they already have, the VSmart Extract tool (same as AI Center → Reuse
- * Existing Questions) reads it, and "Add to question bank" in its preview saves it.
+ * "Questions from an existing paper" on the Question Papers screen: the teacher uploads a
+ * paper they already have, the AI tool of the same name (vsmart-extract) reads it, and
+ * "Add to question bank" in its preview saves it.
  */
 export const VsmartExtractDialog = ({
     open,
@@ -79,7 +79,7 @@ export const VsmartExtractDialog = ({
             <div className="flex flex-col gap-6">
                 <p className="text-body text-neutral-600">{t('chooser.vsmart.dialogHint')}</p>
                 {initialFile && (
-                    <p className="flex items-start gap-2 rounded-lg border border-info-100 bg-info-50 p-3 text-caption text-info-700">
+                    <p className="flex items-start gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-caption text-neutral-700">
                         <Info size={16} className="mt-0.5 shrink-0" />
                         {t('chooser.vsmart.pdfHandedOver')}
                     </p>

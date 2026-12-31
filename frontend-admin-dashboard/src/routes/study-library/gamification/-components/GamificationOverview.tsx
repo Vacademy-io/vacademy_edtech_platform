@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { format, parseISO } from 'date-fns';
-import { LockKey, Medal, Trophy, UsersThree } from '@phosphor-icons/react';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { MultiSelect } from '@/components/design-system/multi-select';
 import { SearchableSelect } from '@/components/design-system/searchable-select';
-import { ReportBlock, StatTile } from '@/components/common/report-visuals/blocks';
-import { HorizontalBars, PeriodChart } from '@/components/common/report-visuals/charts';
+import { PeriodChart } from '@/components/common/report-visuals/charts';
 import { minutesLabel, useBrandColor } from '@/components/common/report-visuals/palette';
 import {
     DEFAULT_TIMELINE,
@@ -20,7 +18,6 @@ import {
 } from '@/components/common/layout-container/sidebar/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
-import { cn } from '@/lib/utils';
 import { StudentGamification } from '@/routes/manage-students/students-list/-components/students-list/student-side-view/student-gamification/student-gamification';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { BadgeVisual } from '@/routes/settings/-constants/badge-icon-map';
@@ -41,6 +38,12 @@ import {
     type LeaderboardMetric,
     type LeaderboardWindow,
 } from '@/services/leaderboard';
+import { BarRow } from '@/components/design-system/bar-row';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { PageTitle } from '@/components/design-system/page-header';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Segmented } from '@/components/design-system/segmented';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
 
 const WHOLE_INSTITUTE = '__institute__';
 
@@ -57,34 +60,6 @@ const periodTitle = (start: string, end: string) =>
     start === end
         ? format(parseISO(start), 'd MMM yyyy')
         : `${format(parseISO(start), 'd MMM')} to ${format(parseISO(end), 'd MMM yyyy')}`;
-
-const Panel = ({ title, children }: { title: string; children: ReactNode }) => (
-    <div className="flex flex-col gap-2 rounded-lg border border-neutral-100 p-3">
-        <span className="text-xs font-semibold text-neutral-600">{title}</span>
-        {children}
-    </div>
-);
-
-const Pill = ({
-    active,
-    onClick,
-    children,
-}: {
-    active: boolean;
-    onClick: () => void;
-    children: ReactNode;
-}) => (
-    <button
-        type="button"
-        onClick={onClick}
-        className={cn(
-            'rounded-full px-3 py-1 text-xs font-medium',
-            active ? 'bg-primary-500 text-white' : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
-        )}
-    >
-        {children}
-    </button>
-);
 
 const LearnerRow = ({
     label,
@@ -122,62 +97,41 @@ const TrendsBlock = ({ data, brand }: { data: Overview; brand: string }) => {
     const maxSource = Math.max(1, ...data.sources.map((s) => s.points));
     const maxEarner = Math.max(1, ...data.topEarners.map((e) => e.points));
     return (
-        <ReportBlock
-            brand={brand}
-            tag="Points"
-            title={
-                data.totalPoints > 0
-                    ? `${data.totalPoints.toLocaleString()} points earned by ${data.learnersEarning.toLocaleString()} learner${data.learnersEarning === 1 ? '' : 's'}`
-                    : 'No points earned in these dates'
-            }
-        >
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                <Panel title="Points earned">
-                    <PeriodChart data={series((p) => p.points)} brand={brand} valueLabel="Points" />
-                </Panel>
-                <Panel title="Badges earned">
-                    <PeriodChart data={series((p) => p.badges)} brand={brand} valueLabel="Badges" />
-                </Panel>
-                {data.topEarners.length > 0 && (
-                    <Panel title="Top earners">
-                        <HorizontalBars
-                            color={brand}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <SectionCard title="Points earned">
+                <PeriodChart data={series((p) => p.points)} brand={brand} valueLabel="Points" />
+            </SectionCard>
+            <SectionCard title="Badges earned">
+                <PeriodChart data={series((p) => p.badges)} brand={brand} valueLabel="Badges" />
+            </SectionCard>
+            {data.topEarners.length > 0 && (
+                <SectionCard title="Top earners">
+                    {data.topEarners.map((e) => (
+                        <BarRow
+                            key={e.userId}
+                            label={e.fullName}
+                            value={e.points}
                             max={maxEarner}
-                            rows={data.topEarners.map((e) => ({
-                                key: e.userId,
-                                label: e.fullName,
-                                value: e.points,
-                                display: e.points.toLocaleString(),
-                            }))}
                         />
-                    </Panel>
-                )}
-                {data.sources.length > 0 && (
-                    <Panel title="Where points come from">
-                        <HorizontalBars
-                            color={brand}
-                            max={maxSource}
-                            rows={data.sources.map((s) => ({
-                                key: s.key,
-                                label: s.label,
-                                value: s.points,
-                                display: s.points.toLocaleString(),
-                            }))}
-                        />
-                    </Panel>
-                )}
-            </div>
-        </ReportBlock>
+                    ))}
+                </SectionCard>
+            )}
+            {data.sources.length > 0 && (
+                <SectionCard title="Where points come from">
+                    {data.sources.map((s) => (
+                        <BarRow key={s.key} label={s.label} value={s.points} max={maxSource} />
+                    ))}
+                </SectionCard>
+            )}
+        </div>
     );
 };
 
 const BadgesBlock = ({
     data,
-    brand,
     onOpenLearner,
 }: {
     data: Overview;
-    brand: string;
     onOpenLearner: (learner: { userId: string; name: string }) => void;
 }) => {
     const { data: config } = useQuery({
@@ -191,21 +145,16 @@ const BadgesBlock = ({
         (b) => b.enabled !== false && !b.hidden && !earned.has(b.name)
     );
     return (
-        <ReportBlock
-            brand={brand}
-            tag="Badges"
-            title={
-                data.badgesAwarded > 0
-                    ? `${data.badgesAwarded.toLocaleString()} badge${data.badgesAwarded === 1 ? '' : 's'} earned by ${data.learnersWithBadge.toLocaleString()} learner${data.learnersWithBadge === 1 ? '' : 's'}`
-                    : 'No badges earned in these dates'
-            }
-        >
+        <SectionCard title="Badges" bodyClassName="flex flex-col gap-5">
+            {data.badgesAwarded === 0 && (
+                <p className="text-body text-neutral-600">No badges earned in these dates</p>
+            )}
             {data.badges.length > 0 && (
                 <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                     {data.badges.map((b) => (
                         <li
                             key={`${b.name}-${b.icon}`}
-                            className="flex items-center gap-3 rounded-lg border border-neutral-100 p-3"
+                            className="flex items-center gap-3 py-1"
                         >
                             <BadgeVisual icon={b.icon ?? 'Trophy'} size={56} className="shrink-0 text-warning-500" />
                             <div className="flex min-w-0 flex-col gap-0.5">
@@ -227,13 +176,12 @@ const BadgesBlock = ({
             )}
             {notEarned.length > 0 && (
                 <div className="flex flex-col gap-2">
-                    <span className="flex items-center gap-1 text-xs font-semibold text-neutral-600">
-                        <LockKey className="size-3.5" weight="duotone" />
+                    <h3 className="text-body font-semibold text-neutral-900">
                         Not earned in these dates
-                    </span>
-                    <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                    </h3>
+                    <ul className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
                         {notEarned.map((b) => (
-                            <li key={b.id} className="flex items-center gap-2 rounded-lg bg-neutral-50 p-2">
+                            <li key={b.id} className="flex items-center gap-2">
                                 <span className="shrink-0 opacity-40 grayscale">
                                     <BadgeVisual icon={b.icon} size={32} className="text-neutral-500" />
                                 </span>
@@ -250,7 +198,7 @@ const BadgesBlock = ({
             )}
             {data.recentBadges.length > 0 && (
                 <div className="flex flex-col gap-1">
-                    <span className="text-xs font-semibold text-neutral-600">Latest badges</span>
+                    <h3 className="text-body font-semibold text-neutral-900">Latest badges</h3>
                     <ul className="grid grid-cols-1 gap-x-4 lg:grid-cols-2">
                         {data.recentBadges.map((r) => (
                             <LearnerRow
@@ -272,18 +220,16 @@ const BadgesBlock = ({
                     </ul>
                 </div>
             )}
-        </ReportBlock>
+        </SectionCard>
     );
 };
 
 const LeaderboardBlock = ({
-    brand,
     batchOptions,
     batchTerm,
     picked,
     onOpenLearner,
 }: {
-    brand: string;
     batchOptions: { value: string; label: string }[];
     batchTerm: string;
     picked: string[];
@@ -301,7 +247,7 @@ const LeaderboardBlock = ({
     }, [onlyPicked]);
 
     const effectiveWindow = metric === 'POINTS' ? period : 'ALL';
-    const { data, isLoading, isError } = useQuery({
+    const { data, isLoading, isError, refetch } = useQuery({
         queryKey: ['GAMIFICATION_LEADERBOARD', scope, metric, effectiveWindow],
         queryFn: () =>
             scope === WHOLE_INSTITUTE
@@ -313,53 +259,53 @@ const LeaderboardBlock = ({
     const score = (e: LeaderboardEntry) =>
         metric === 'POINTS' ? e.points.toLocaleString() : minutesLabel(e.points);
     return (
-        <ReportBlock
-            brand={brand}
-            tag="Leaderboard"
-            title={
+        <SectionCard
+            title="Leaderboard"
+            description={
                 data && data.totalLearners > 0
                     ? `${data.totalLearners.toLocaleString()} learner${data.totalLearners === 1 ? '' : 's'} ranked`
-                    : 'Leaderboard'
+                    : undefined
             }
-        >
-            <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-                <div className="flex flex-col gap-1 text-xs font-medium text-neutral-600 md:w-96">
-                    {batchTerm}
-                    <SearchableSelect
-                        options={[{ label: 'Whole institute', value: WHOLE_INSTITUTE }, ...batchOptions]}
-                        value={scope}
-                        onChange={setScope}
-                        placeholder="Whole institute"
-                        searchPlaceholder={`Search ${batchTerm.toLowerCase()}`}
-                        triggerClassName="h-9 text-sm"
+            actions={
+                <>
+                    <Segmented
+                        label="Ranked by"
+                        value={metric}
+                        onChange={setMetric}
+                        options={[
+                            { value: 'POINTS', label: 'Points' },
+                            { value: 'ACTIVITY', label: 'Learning time' },
+                        ]}
                     />
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                    <Pill active={metric === 'POINTS'} onClick={() => setMetric('POINTS')}>
-                        Points
-                    </Pill>
-                    <Pill active={metric === 'ACTIVITY'} onClick={() => setMetric('ACTIVITY')}>
-                        Learning time
-                    </Pill>
                     {metric === 'POINTS' && (
-                        <>
-                            <span className="mx-1 h-4 w-px bg-neutral-200" />
-                            <Pill active={period === 'ALL'} onClick={() => setPeriod('ALL')}>
-                                All time
-                            </Pill>
-                            <Pill active={period === 'WEEK'} onClick={() => setPeriod('WEEK')}>
-                                This week
-                            </Pill>
-                        </>
+                        <Segmented
+                            label="Period"
+                            value={period}
+                            onChange={setPeriod}
+                            options={[
+                                { value: 'ALL', label: 'All time' },
+                                { value: 'WEEK', label: 'This week' },
+                            ]}
+                        />
                     )}
-                </div>
-            </div>
+                </>
+            }
+            bodyClassName="flex flex-col gap-3"
+        >
+            <SearchableSelect
+                options={[{ label: 'Whole institute', value: WHOLE_INSTITUTE }, ...batchOptions]}
+                value={scope}
+                onChange={setScope}
+                placeholder="Whole institute"
+                searchPlaceholder={`Search ${batchTerm.toLowerCase()}`}
+                triggerClassName="h-9 text-sm md:w-96"
+            />
             {isLoading ? (
                 <DashboardLoader />
             ) : isError ? (
-                <p className="py-6 text-center text-sm text-danger-600">Couldn&apos;t load the leaderboard.</p>
+                <ErrorState title="Couldn&apos;t load the leaderboard." onRetry={() => refetch()} />
             ) : entries.length === 0 ? (
-                <p className="py-6 text-center text-sm text-neutral-500">Nobody on this leaderboard yet.</p>
+                <EmptyState compact title="Nobody on this leaderboard yet." />
             ) : (
                 <ul className="flex max-h-[32rem] flex-col gap-0.5 overflow-y-auto">
                     {entries.map((e) => (
@@ -379,12 +325,12 @@ const LeaderboardBlock = ({
                     ))}
                 </ul>
             )}
-        </ReportBlock>
+        </SectionCard>
     );
 };
 
 /** LMS → Gamification and Points: points, badges and the leaderboard across the institute. */
-export const GamificationOverview = () => {
+export const GamificationOverview = ({ title }: { title: string }) => {
     const brand = useBrandColor();
     const instituteId = getCurrentInstituteId() ?? '';
     const batchOptions = useBatchOptions();
@@ -413,20 +359,14 @@ export const GamificationOverview = () => {
 
     if (configLoading) return <DashboardLoader />;
     if (config && !config.enabled) {
-        return (
-            <div className="flex flex-col items-center gap-2 py-16 text-center">
-                <Trophy className="size-10 text-neutral-300" weight="duotone" />
-                <p className="text-sm font-medium text-neutral-600">
-                    Badges and leaderboard are switched off for this institute.
-                </p>
-            </div>
-        );
+        return <EmptyState title="Badges and leaderboard are switched off for this institute." />;
     }
 
     return (
         <div className="flex flex-col gap-5">
-            <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 md:flex-row md:items-end">
-                <div className="flex flex-1 flex-col gap-1 text-xs font-medium text-neutral-600">
+            <PageTitle>{title}</PageTitle>
+            <div className="flex flex-col gap-3 md:flex-row md:items-end">
+                <div className="flex flex-1 flex-col gap-1 text-body font-medium text-neutral-800">
                     {batchTerm}
                     <MultiSelect
                         options={batchOptions}
@@ -437,7 +377,7 @@ export const GamificationOverview = () => {
                         className="h-auto min-h-9 py-1 text-sm"
                     />
                 </div>
-                <div className="flex flex-1 flex-col gap-1 text-xs font-medium text-neutral-600">
+                <div className="flex flex-1 flex-col gap-1 text-body font-medium text-neutral-800">
                     Timeline
                     <ReportTimelineFilter value={timeline} onChange={setTimeline} />
                 </div>
@@ -446,43 +386,21 @@ export const GamificationOverview = () => {
             {!range ? null : isLoading ? (
                 <DashboardLoader />
             ) : isError || !data ? (
-                <div className="flex flex-col items-center gap-2 py-10 text-center">
-                    <p className="text-sm text-danger-600">Couldn&apos;t load points and badges.</p>
-                    <button
-                        type="button"
-                        onClick={() => refetch()}
-                        className="text-xs font-medium text-primary-600 hover:underline"
-                    >
-                        Try again
-                    </button>
-                </div>
+                <ErrorState title="Couldn&apos;t load points and badges." onRetry={() => refetch()} />
             ) : (
                 <>
-                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                        <StatTile value={data.totalPoints.toLocaleString()} label="Points earned" color={brand} />
-                        <StatTile
-                            value={data.learnersEarning.toLocaleString()}
-                            label="Learners earning"
-                            icon={<UsersThree className="size-3.5" />}
-                        />
-                        <StatTile
-                            value={data.badgesAwarded.toLocaleString()}
-                            label="Badges earned"
-                            icon={<Medal className="size-3.5" />}
-                        />
-                        <StatTile
-                            value={data.learnersWithBadge.toLocaleString()}
-                            label="Learners with a badge"
-                            icon={<Trophy className="size-3.5" />}
-                        />
-                    </div>
+                    <StatStrip>
+                        <Stat label="Points earned" value={data.totalPoints} />
+                        <Stat label="Learners earning" value={data.learnersEarning} />
+                        <Stat label="Badges earned" value={data.badgesAwarded} />
+                        <Stat label="Learners with a badge" value={data.learnersWithBadge} />
+                    </StatStrip>
                     <TrendsBlock data={data} brand={brand} />
-                    <BadgesBlock data={data} brand={brand} onOpenLearner={setLearner} />
+                    <BadgesBlock data={data} onOpenLearner={setLearner} />
                 </>
             )}
 
             <LeaderboardBlock
-                brand={brand}
                 batchOptions={batchOptions}
                 batchTerm={batchTerm}
                 picked={picked}

@@ -1,59 +1,46 @@
-import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
+import { chartColor } from '@/components/design-system/charts/chart-kit';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
+import { SplitBar } from '@/components/design-system/split-bar';
+import type { PaymentModeShare } from '../-hooks/useCollectionDashboard';
 
-interface PaymentModeProps {
-    pieData: any[];
-}
-
-export const PaymentModeInsights: React.FC<PaymentModeProps> = ({ pieData }) => {
+/** How people paid: one bar cut by payment mode, and the list that names the parts. */
+export const PaymentModeInsights = ({ modes }: { modes: PaymentModeShare[] }) => {
     const { t } = useTranslation('financialManagementPaymentModeInsights');
     return (
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5 flex flex-col h-full">
-            <h2 className="text-sm font-bold text-gray-800 mb-2 border-b border-gray-100 pb-2 uppercase tracking-wide">
-                {t('heading')}
-            </h2>
-            {pieData.length === 0 ? (
-                 <div className="flex-1 flex items-center justify-center text-gray-400 text-sm italic font-medium">
-                    {t('noData')}
-                 </div>
+        <SectionCard title={t('heading')} className="h-full">
+            {modes.length === 0 ? (
+                <EmptyState compact title={t('noData')} />
             ) : (
-                <div className="flex-1 flex flex-col items-center justify-center gap-4 overflow-hidden">
-                    <div className="w-full h-[180px] relative">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <PieChart>
-                                <Pie
-                                    data={pieData}
-                                    cx="50%"
-                                    cy="50%"
-                                    innerRadius="45%"
-                                    outerRadius="70%"
-                                    paddingAngle={4}
-                                    dataKey="value"
-                                    stroke="none"
-                                >
-                                    {pieData.map((entry, index) => (
-                                        <Cell key={`cell-${index}`} fill={entry.color} />
-                                    ))}
-                                </Pie>
-                                <Tooltip
-                                    contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 8px 30px rgba(0,0,0,0.1)' }}
-                                    formatter={(value: number) => [`${value.toFixed(1)}%`]}
+                <>
+                    <SplitBar
+                        label={t('heading')}
+                        parts={modes.map((mode) => ({
+                            key: mode.name,
+                            label: mode.name,
+                            value: mode.share,
+                        }))}
+                    />
+                    <ul className="mt-3 divide-y divide-neutral-100">
+                        {modes.map((mode, index) => (
+                            <li key={mode.name} className="flex items-center gap-2.5 py-2">
+                                <span
+                                    aria-hidden
+                                    className="size-2.5 shrink-0 rounded-full"
+                                    style={{ backgroundColor: chartColor(index) }} // design-lint-ignore: the chart palette's own colour
                                 />
-                            </PieChart>
-                        </ResponsiveContainer>
-                    </div>
-                    <div className="flex flex-wrap justify-center gap-3 w-full border-t border-gray-100 pt-3 border-dashed">
-                        {pieData.map((entry, index) => (
-                            <div key={index} className="flex items-center gap-2 text-xs font-bold text-gray-700">
-                                <div className="w-3 h-3 rounded-full shadow-sm ring-2 ring-inset shrink-0" style={{ backgroundColor: entry.color }}></div>
-                                <span className="text-gray-500 uppercase tracking-tighter">{entry.name}</span>
-                                <span className="text-gray-900">{entry.value}%</span>
-                            </div>
+                                <span className="min-w-0 flex-1 truncate text-body text-neutral-800">
+                                    {mode.name}
+                                </span>
+                                <span className="text-body font-semibold tabular-nums text-neutral-900">
+                                    {mode.share}%
+                                </span>
+                            </li>
                         ))}
-                    </div>
-                </div>
+                    </ul>
+                </>
             )}
-        </div>
+        </SectionCard>
     );
 };

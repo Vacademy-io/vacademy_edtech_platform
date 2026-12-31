@@ -9,7 +9,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { CaretDown, ListBullets, Trophy, Users, WarningCircle, X } from '@phosphor-icons/react';
+import { CaretDown, X } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { useLeadTerminology } from '@/hooks/use-lead-terminology';
 import { ReportLeadName } from './report-lead-name';
@@ -30,8 +30,8 @@ import {
     ReportSection,
     ReportTabSkeleton,
     SortableHeader,
-    avatarPalette,
     convRateClass,
+    csvDay,
     fmtDay,
     fmtMinutes,
     fmtPct,
@@ -49,6 +49,17 @@ import {
     feeCsvValues,
     type FeeSummary,
 } from './conversion-fee-cells';
+import { Initials } from '@/components/design-system/initials';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { Skeleton } from '@/components/ui/skeleton';
+import { codeToWords } from '@/lib/formatters';
 
 interface SelectedCounsellor {
     id: string;
@@ -117,7 +128,6 @@ export function CounsellorsTab({
         <div className="flex flex-col gap-6">
             <ReportSection
                 title={t('title')}
-                icon={<Users size={18} />}
                 actions={
                     <div className="flex flex-wrap items-center gap-3">
                         {performance && (
@@ -240,7 +250,7 @@ function groupByStudent(rows: ConversionLeadRow[]): StudentRow[] {
                 courses: r.course_name ? [r.course_name] : [],
                 enrolled_at: r.enrolled_at,
                 campaign: r.campaign_name,
-                source: r.source_type,
+                source: codeToWords(r.source_type),
                 fee: addFee(EMPTY_FEE, r),
             });
             continue;
@@ -281,7 +291,6 @@ function ConvertedLeads({ params, counsellor, onClose }: ConvertedLeadsProps) {
     return (
         <ReportSection
             title={t('leads.title', { name: counsellor.name })}
-            icon={<ListBullets size={18} />}
             actions={
                 <div className="flex items-center gap-3">
                     {query.isSuccess && (
@@ -306,7 +315,7 @@ function ConvertedLeads({ params, counsellor, onClose }: ConvertedLeadsProps) {
                                 s.lead_name,
                                 s.contact,
                                 s.courses.join(', '),
-                                fmtDay(s.enrolled_at),
+                                csvDay(s.enrolled_at),
                                 s.campaign,
                                 s.source,
                                 ...feeCsvValues(s.fee),
@@ -326,7 +335,7 @@ function ConvertedLeads({ params, counsellor, onClose }: ConvertedLeadsProps) {
             }
         >
             {query.isLoading ? (
-                <div className="py-8 text-center text-sm text-neutral-400">
+                <div className="py-8 text-center text-sm text-neutral-500">
                     {t('leads.loading')}
                 </div>
             ) : query.isError ? (
@@ -334,73 +343,62 @@ function ConvertedLeads({ params, counsellor, onClose }: ConvertedLeadsProps) {
             ) : students.length === 0 ? (
                 <EmptyHint message={t('leads.empty', { name: counsellor.name })} />
             ) : (
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                        <thead>
-                            <tr className="whitespace-nowrap border-b border-neutral-200 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600">
-                                <th className="py-3 pr-3">#</th>
-                                <th className="py-3 pr-3">{t('leads.headers.lead')}</th>
-                                <th className="py-3 pr-3">{t('leads.headers.courses')}</th>
-                                <th className="py-3 pr-3">{t('leads.headers.enrolledOn')}</th>
-                                <th className="py-3 pr-3">{t('leads.headers.campaign')}</th>
-                                <th className="py-3 pr-3">{sourceLabel}</th>
-                                <th className="py-3 pr-3 text-right">{tc('column.fee')}</th>
-                                <th className="py-3 pr-3 text-right">{tc('column.paid')}</th>
-                                <th className="py-3 pr-3 text-right">
-                                    {tc('column.installments')}
-                                </th>
-                                <th className="py-3 pr-3 text-right">
-                                    {tc('column.nextInstallment')}
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {students.map((s, i) => (
-                                <tr
-                                    key={s.user_id}
-                                    className="border-b border-neutral-100 last:border-0"
-                                >
-                                    <td className="py-3 pr-3 text-neutral-500">{i + 1}</td>
-                                    <td className="min-w-48 py-3 pr-3">
-                                        <ReportLeadName
-                                            lead={{
-                                                userId: s.user_id,
-                                                name: s.lead_name,
-                                                phone: s.phone,
-                                                email: s.email,
-                                            }}
-                                            contact={s.contact}
-                                        />
-                                    </td>
-                                    <td className="min-w-56 py-3 pr-3 text-neutral-800">
-                                        {s.courses.length ? s.courses.join(', ') : '—'}
-                                    </td>
-                                    <td className="whitespace-nowrap py-3 pr-3 text-neutral-800">
-                                        {fmtDay(s.enrolled_at)}
-                                    </td>
-                                    <td className="py-3 pr-3 text-neutral-800">
-                                        {s.campaign ?? '—'}
-                                    </td>
-                                    <td className="py-3 pr-3 text-neutral-800">
-                                        {s.source ?? '—'}
-                                    </td>
-                                    <td className="whitespace-nowrap py-3 pr-3 text-right">
-                                        <FeeCell fee={s.fee} currency={currency} />
-                                    </td>
-                                    <td className="whitespace-nowrap py-3 pr-3 text-right">
-                                        <PaidCell fee={s.fee} currency={currency} />
-                                    </td>
-                                    <td className="py-3 pr-3 text-right">
-                                        <InstallmentsCell fee={s.fee} />
-                                    </td>
-                                    <td className="py-3 pr-3 text-right">
-                                        <NextInstallmentCell fee={s.fee} currency={currency} />
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                <Table flush>
+                    <TableHeader>
+                        <TableRow className="whitespace-nowrap">
+                            <TableHead>#</TableHead>
+                            <TableHead>{t('leads.headers.lead')}</TableHead>
+                            <TableHead>{t('leads.headers.courses')}</TableHead>
+                            <TableHead>{t('leads.headers.enrolledOn')}</TableHead>
+                            <TableHead>{t('leads.headers.campaign')}</TableHead>
+                            <TableHead>{sourceLabel}</TableHead>
+                            <TableHead className="text-end">{tc('column.fee')}</TableHead>
+                            <TableHead className="text-end">{tc('column.paid')}</TableHead>
+                            <TableHead className="text-end">{tc('column.installments')}</TableHead>
+                            <TableHead className="text-end">
+                                {tc('column.nextInstallment')}
+                            </TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {students.map((s, i) => (
+                            <TableRow key={s.user_id}>
+                                <TableCell className="text-neutral-600">{i + 1}</TableCell>
+                                <TableCell className="min-w-48">
+                                    <ReportLeadName
+                                        lead={{
+                                            userId: s.user_id,
+                                            name: s.lead_name,
+                                            phone: s.phone,
+                                            email: s.email,
+                                        }}
+                                        contact={s.contact}
+                                    />
+                                </TableCell>
+                                <TableCell className="min-w-56">
+                                    {s.courses.length ? s.courses.join(', ') : '—'}
+                                </TableCell>
+                                <TableCell className="whitespace-nowrap">
+                                    {fmtDay(s.enrolled_at)}
+                                </TableCell>
+                                <TableCell>{s.campaign ?? '—'}</TableCell>
+                                <TableCell>{s.source ?? '—'}</TableCell>
+                                <TableCell className="whitespace-nowrap text-end">
+                                    <FeeCell fee={s.fee} currency={currency} />
+                                </TableCell>
+                                <TableCell className="whitespace-nowrap text-end">
+                                    <PaidCell fee={s.fee} currency={currency} />
+                                </TableCell>
+                                <TableCell className="text-end">
+                                    <InstallmentsCell fee={s.fee} />
+                                </TableCell>
+                                <TableCell className="text-end">
+                                    <NextInstallmentCell fee={s.fee} currency={currency} />
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
             )}
         </ReportSection>
     );
@@ -462,16 +460,15 @@ function CounsellorTable({ performance, loading, selectedId, onRowClick }: Couns
 
     if (loading) {
         return (
-            <div className="py-8 text-center text-sm text-neutral-400">{t('table.loading')}</div>
+            <div className="flex flex-col gap-3" aria-busy="true" aria-label={t('table.loading')}>
+                {[0, 1, 2].map((i) => (
+                    <Skeleton key={i} className="h-9 w-full" />
+                ))}
+            </div>
         );
     }
     if (!performance || performance.rows.length === 0) {
-        return (
-            <div className="flex flex-col items-center gap-2 py-10 text-sm text-neutral-400">
-                <Users size={28} />
-                {t('table.empty')}
-            </div>
-        );
+        return <EmptyHint message={t('table.empty')} />;
     }
 
     const toggleSort = (k: SortKey) => {
@@ -484,178 +481,147 @@ function CounsellorTable({ performance, loading, selectedId, onRowClick }: Couns
     };
 
     return (
-        <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-                <thead>
-                    <tr className="whitespace-nowrap border-b border-neutral-200 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600">
-                        <SortableHeader
-                            label={t('table.headers.counsellor')}
-                            sortKey="counselor_name"
-                            current={sortKey}
-                            dir={sortDir}
-                            onClick={toggleSort}
-                            align="left"
-                        />
-                        <SortableHeader
-                            label={t('table.headers.assigned')}
-                            sortKey="leads_assigned"
-                            current={sortKey}
-                            dir={sortDir}
-                            onClick={toggleSort}
-                        />
-                        <SortableHeader
-                            label={t('table.headers.responded')}
-                            sortKey="leads_responded"
-                            current={sortKey}
-                            dir={sortDir}
-                            onClick={toggleSort}
-                        />
-                        <SortableHeader
-                            label={t('table.headers.conversions')}
-                            sortKey="conversions"
-                            current={sortKey}
-                            dir={sortDir}
-                            onClick={toggleSort}
-                        />
-                        <SortableHeader
-                            label={t('table.headers.convRate')}
-                            sortKey="conversion_rate"
-                            current={sortKey}
-                            dir={sortDir}
-                            onClick={toggleSort}
-                        />
-                        <SortableHeader
-                            label={t('table.headers.avgResponse')}
-                            sortKey="avg_response_minutes"
-                            current={sortKey}
-                            dir={sortDir}
-                            onClick={toggleSort}
-                        />
-                        <SortableHeader
-                            label={t('table.headers.tatMet')}
-                            sortKey="tat_met_rate"
-                            current={sortKey}
-                            dir={sortDir}
-                            onClick={toggleSort}
-                        />
-                        <SortableHeader
-                            label={t('table.headers.open')}
-                            sortKey="open_leads"
-                            current={sortKey}
-                            dir={sortDir}
-                            onClick={toggleSort}
-                        />
-                        <SortableHeader
-                            label={t('table.headers.overdue')}
-                            sortKey="overdue_leads"
-                            current={sortKey}
-                            dir={sortDir}
-                            onClick={toggleSort}
-                        />
-                    </tr>
-                </thead>
-                <tbody>
-                    {sortedRows.map((r) => {
-                        const isSelected = selectedId === r.counselor_id;
-                        const isTop =
-                            topRow != null &&
-                            r.counselor_id === topRow.counselor_id &&
-                            r.conversions > 0;
-                        return (
-                            <tr
-                                key={r.counselor_id}
-                                className={cn(
-                                    'group border-b border-neutral-100 last:border-0 hover:bg-neutral-50',
-                                    isTop && 'bg-amber-50/40',
-                                    isSelected && 'bg-primary-50 hover:bg-primary-50',
-                                    onRowClick && 'cursor-pointer'
-                                )}
-                                title={onRowClick ? t('table.rowHint') : undefined}
-                                onClick={
-                                    onRowClick
-                                        ? () => onRowClick(r.counselor_id, r.counselor_name)
-                                        : undefined
-                                }
-                            >
-                                <td className="py-3 pr-3">
-                                    <div className="flex items-center gap-2">
-                                        <div
-                                            className={cn(
-                                                'flex size-8 items-center justify-center rounded-full text-xs font-semibold',
-                                                avatarPalette(r.counselor_name)
+        <Table flush>
+            <TableHeader>
+                <TableRow className="whitespace-nowrap">
+                    <SortableHeader
+                        label={t('table.headers.counsellor')}
+                        sortKey="counselor_name"
+                        current={sortKey}
+                        dir={sortDir}
+                        onClick={toggleSort}
+                        align="left"
+                    />
+                    <SortableHeader
+                        label={t('table.headers.assigned')}
+                        sortKey="leads_assigned"
+                        current={sortKey}
+                        dir={sortDir}
+                        onClick={toggleSort}
+                    />
+                    <SortableHeader
+                        label={t('table.headers.responded')}
+                        sortKey="leads_responded"
+                        current={sortKey}
+                        dir={sortDir}
+                        onClick={toggleSort}
+                    />
+                    <SortableHeader
+                        label={t('table.headers.conversions')}
+                        sortKey="conversions"
+                        current={sortKey}
+                        dir={sortDir}
+                        onClick={toggleSort}
+                    />
+                    <SortableHeader
+                        label={t('table.headers.convRate')}
+                        sortKey="conversion_rate"
+                        current={sortKey}
+                        dir={sortDir}
+                        onClick={toggleSort}
+                    />
+                    <SortableHeader
+                        label={t('table.headers.avgResponse')}
+                        sortKey="avg_response_minutes"
+                        current={sortKey}
+                        dir={sortDir}
+                        onClick={toggleSort}
+                    />
+                    <SortableHeader
+                        label={t('table.headers.tatMet')}
+                        sortKey="tat_met_rate"
+                        current={sortKey}
+                        dir={sortDir}
+                        onClick={toggleSort}
+                    />
+                    <SortableHeader
+                        label={t('table.headers.open')}
+                        sortKey="open_leads"
+                        current={sortKey}
+                        dir={sortDir}
+                        onClick={toggleSort}
+                    />
+                    <SortableHeader
+                        label={t('table.headers.overdue')}
+                        sortKey="overdue_leads"
+                        current={sortKey}
+                        dir={sortDir}
+                        onClick={toggleSort}
+                    />
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {sortedRows.map((r) => {
+                    const isSelected = selectedId === r.counselor_id;
+                    const isTop =
+                        topRow != null &&
+                        r.counselor_id === topRow.counselor_id &&
+                        r.conversions > 0;
+                    return (
+                        <TableRow
+                            key={r.counselor_id}
+                            className={cn(
+                                'group',
+                                isSelected && 'bg-primary-50',
+                                onRowClick && 'cursor-pointer'
+                            )}
+                            title={onRowClick ? t('table.rowHint') : undefined}
+                            onClick={
+                                onRowClick
+                                    ? () => onRowClick(r.counselor_id, r.counselor_name)
+                                    : undefined
+                            }
+                        >
+                            <TableCell>
+                                <div className="flex items-center gap-2">
+                                    <Initials name={r.counselor_name} className="size-8" />
+                                    <div className="flex flex-col gap-0.5">
+                                        <span className="flex items-center gap-1 font-medium text-neutral-900">
+                                            {r.counselor_name}
+                                            {onRowClick && (
+                                                <CaretDown
+                                                    size={12}
+                                                    className={cn(
+                                                        'text-neutral-300 transition-transform group-hover:text-neutral-500',
+                                                        isSelected && 'rotate-180 text-primary-500'
+                                                    )}
+                                                />
                                             )}
-                                        >
-                                            {(r.counselor_name || '?').charAt(0).toUpperCase()}
-                                        </div>
-                                        <div className="flex flex-col gap-0.5">
-                                            <span className="flex items-center gap-1 font-medium text-neutral-900">
-                                                {r.counselor_name}
-                                                {onRowClick && (
-                                                    <CaretDown
-                                                        size={12}
-                                                        className={cn(
-                                                            'text-neutral-300 transition-transform group-hover:text-neutral-500',
-                                                            isSelected &&
-                                                                'rotate-180 text-primary-500'
-                                                        )}
-                                                    />
-                                                )}
-                                            </span>
-                                            {isTop && (
-                                                <span className="flex items-center gap-1 text-xs text-amber-700">
-                                                    <Trophy size={11} weight="fill" />
-                                                    {t('table.topPerformer')}
-                                                </span>
-                                            )}
-                                        </div>
-                                    </div>
-                                </td>
-                                <td className="py-3 pr-3 text-right text-neutral-800">
-                                    {r.leads_assigned}
-                                </td>
-                                <td className="py-3 pr-3 text-right text-neutral-800">
-                                    {r.leads_responded}
-                                </td>
-                                <td className="py-3 pr-3 text-right text-neutral-800">
-                                    {r.conversions}
-                                </td>
-                                <td
-                                    className={cn(
-                                        'py-3 pr-3 text-right',
-                                        convRateClass(r.conversion_rate)
-                                    )}
-                                >
-                                    {fmtPct(r.conversion_rate)}
-                                </td>
-                                <td className="py-3 pr-3 text-right text-neutral-800">
-                                    {fmtMinutes(r.avg_response_minutes)}
-                                </td>
-                                <td
-                                    className={cn(
-                                        'py-3 pr-3 text-right',
-                                        tatMetClass(r.tat_met_rate)
-                                    )}
-                                >
-                                    {fmtPct(r.tat_met_rate)}
-                                </td>
-                                <td className="py-3 pr-3 text-right text-neutral-800">
-                                    {r.open_leads}
-                                </td>
-                                <td className="py-3 pr-3 text-right">
-                                    {r.overdue_leads > 0 ? (
-                                        <span className="inline-flex items-center gap-1 font-medium text-red-600">
-                                            <WarningCircle size={12} weight="fill" />
-                                            {r.overdue_leads}
                                         </span>
-                                    ) : (
-                                        <span className="text-neutral-400">0</span>
-                                    )}
-                                </td>
-                            </tr>
-                        );
-                    })}
-                </tbody>
-            </table>
-        </div>
+                                        {isTop && (
+                                            <span className="text-caption text-neutral-500">
+                                                {t('table.topPerformer')}
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                            </TableCell>
+                            <TableCell className="text-end">{r.leads_assigned}</TableCell>
+                            <TableCell className="text-end">{r.leads_responded}</TableCell>
+                            <TableCell className="text-end">{r.conversions}</TableCell>
+                            <TableCell className={cn('text-end', convRateClass(r.conversion_rate))}>
+                                {fmtPct(r.conversion_rate)}
+                            </TableCell>
+                            <TableCell className="text-end">
+                                {fmtMinutes(r.avg_response_minutes)}
+                            </TableCell>
+                            <TableCell className={cn('text-end', tatMetClass(r.tat_met_rate))}>
+                                {fmtPct(r.tat_met_rate)}
+                            </TableCell>
+                            <TableCell className="text-end">{r.open_leads}</TableCell>
+                            <TableCell className="text-end">
+                                {r.overdue_leads > 0 ? (
+                                    <span className="font-medium text-danger-600">
+                                        {r.overdue_leads}
+                                    </span>
+                                ) : (
+                                    <span className="text-neutral-500">0</span>
+                                )}
+                            </TableCell>
+                        </TableRow>
+                    );
+                })}
+            </TableBody>
+        </Table>
     );
 }

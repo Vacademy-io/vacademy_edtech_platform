@@ -3,7 +3,6 @@ import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyPagination } from '@/components/design-system/pagination';
 import { MyTable } from '@/components/design-system/table';
@@ -27,6 +26,8 @@ import {
     type TodoScope,
 } from '../-services/step-work-types';
 import { STEP_TYPE_ICON } from './step-type-editors';
+import { PageTitle } from '@/components/design-system/page-header';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 export function OnboardingTodoPage({ instituteId }: { instituteId: string }) {
     const { t } = useTranslation('audienceManagerOnboardingStepTypes');
@@ -105,11 +106,7 @@ export function OnboardingTodoPage({ instituteId }: { instituteId: string }) {
                     return (
                         <span className="flex min-w-0 items-center gap-2 text-body text-neutral-800">
                             {StepIcon && (
-                                <StepIcon
-                                    size={18}
-                                    weight="duotone"
-                                    className="shrink-0 text-primary-500"
-                                />
+                                <StepIcon size={18} className="shrink-0 text-primary-500" />
                             )}
                             <span className="truncate">{row.original.step_name}</span>
                         </span>
@@ -135,7 +132,7 @@ export function OnboardingTodoPage({ instituteId }: { instituteId: string }) {
                         className={
                             row.original.owner_user_id
                                 ? 'text-body text-neutral-700'
-                                : 'text-body text-neutral-400'
+                                : 'text-body text-neutral-500'
                         }
                     >
                         {row.original.owner_user_id
@@ -191,22 +188,19 @@ export function OnboardingTodoPage({ instituteId }: { instituteId: string }) {
     return (
         <div className="flex flex-col gap-4 p-2">
             <div className="flex flex-col gap-1">
-                <h1 className="text-h1 font-medium text-neutral-900">{t('todo.title')}</h1>
+                <PageTitle>{t('todo.title')}</PageTitle>
                 <p className="text-subtitle text-neutral-500">{t('todo.subtitle')}</p>
             </div>
-            <QuickViews views={views} />
+            <QuickViews look="tabs" views={views} />
             {list.isError ? (
                 <p className="rounded-lg border border-danger-200 bg-danger-50 p-8 text-center text-body text-danger-700">
                     {t('common.loadFailed')}
                 </p>
             ) : list.data?.content.length === 0 ? (
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-neutral-200 bg-white py-16 text-center">
-                    <CheckCircle size={40} weight="duotone" className="text-success-500" />
-                    <p className="text-body text-neutral-600">{t('todo.empty')}</p>
-                </div>
+                <EmptyState title={t('todo.empty')} />
             ) : (
                 <>
-                    <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
+                    <div>
                         <MyTable<OnboardingTodo>
                             data={list.data}
                             columns={columns}

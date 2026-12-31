@@ -187,7 +187,7 @@ export const TutorPlanPreviewDialog: React.FC<TutorPlanPreviewDialogProps> = ({
                                             className="grid grid-cols-1 gap-3 md:grid-cols-2"
                                         >
                                             <div className="rounded-md border border-neutral-100 bg-neutral-50 p-3">
-                                                <p className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-500">
+                                                <p className="mb-2 text-caption font-medium text-neutral-500">
                                                     {t('boardAfterConcept', {
                                                         order: c.order,
                                                         title: c.title,
@@ -220,7 +220,7 @@ export const TutorPlanPreviewDialog: React.FC<TutorPlanPreviewDialogProps> = ({
                                                 )}
                                                 {c.check && c.check.type !== 'none' && (
                                                     <div className="rounded-md border border-primary-100 bg-primary-50 p-2">
-                                                        <p className="text-xs font-medium uppercase text-primary-700">
+                                                        <p className="text-caption font-medium text-primary-700">
                                                             {t('checkLabel', {
                                                                 type: String(c.check.type),
                                                             })}

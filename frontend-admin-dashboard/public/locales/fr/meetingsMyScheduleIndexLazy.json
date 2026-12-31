@@ -17,7 +17,7 @@
     "showingStatus": "Showing: {{status}}",
     "clearFilter": "Clear filter",
     "filteredEmptyTitle": "No {{status}} meetings this week",
-    "filteredEmptyDescription": "Pick another status card above, or show every meeting.",
+    "filteredEmptyDescription": "Choisissez un autre statut ci-dessus ou affichez toutes les réunions.",
     "showAllMeetings": "Show all meetings",
     "summary": {
         "thisWeek": "This week",
@@ -58,5 +58,6 @@
         "justConnected": "Compte Google connecté.",
         "connectFailed": "Échec de la connexion Google. Veuillez réessayer.",
         "disconnected": "Compte Google déconnecté."
-    }
+    },
+    "viewLabel": "Affichage"
 }

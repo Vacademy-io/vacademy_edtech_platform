@@ -71,7 +71,7 @@ export const HtmlTemplateEditor: React.FC<HtmlTemplateEditorProps> = ({
         <div className="flex h-screen w-screen flex-col bg-neutral-50">
             <div className="flex flex-wrap items-center gap-3 border-b border-neutral-200 bg-white px-4 py-3">
                 <MyButton buttonType="text" scale="medium" onClick={onBack}>
-                    <ArrowLeft className="mr-1 size-4" />
+                    <ArrowLeft className="size-4" />
                     {t('htmlEditor.back')}
                 </MyButton>
                 <div className="min-w-48 flex-1">

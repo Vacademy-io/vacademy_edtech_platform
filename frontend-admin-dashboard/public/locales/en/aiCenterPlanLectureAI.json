@@ -1,6 +1,6 @@
 {
     "header": {
-        "title": "Lesson Planner",
+        "title": "Plan a lecture",
         "subtitle": "Tell us what students should learn, and we'll draft a plan you can refine."
     },
     "steps": {
@@ -64,6 +64,5 @@
         "title": "Your recent plans",
         "fallbackLabel": "Lesson plan",
         "emptyHint": "Your lesson plans will appear here. Draft your first one above."
-    },
-    "productName": "Vsmart Lecturer"
+    }
 }

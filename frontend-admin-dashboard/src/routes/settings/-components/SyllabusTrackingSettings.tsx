@@ -5,13 +5,12 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { CalendarCheck, ChalkboardTeacher, ListChecks } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { MyInput } from '@/components/design-system/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Explainer, Explainers } from '@/components/settings/shell/explainer';
 import { MyButton } from '@/components/design-system/button';
 import {
     SYLLABUS_TRACKING_DEFAULTS,
@@ -22,20 +21,8 @@ import {
     type CoverageMode,
     type SyllabusTrackingSettings as Settings,
 } from '@/services/syllabus-tracking';
-
-const Explainer = ({ icon, title, points }: { icon: React.ReactNode; title: string; points: string[] }) => (
-    <div className="rounded-lg border border-neutral-200 p-4">
-        <div className="mb-2 flex items-center gap-2 text-subtitle font-semibold text-neutral-800">
-            <span className="text-primary-500">{icon}</span>
-            {title}
-        </div>
-        <ul className="list-disc space-y-1 ps-5 text-body text-neutral-600">
-            {points.map((p) => (
-                <li key={p}>{p}</li>
-            ))}
-        </ul>
-    </div>
-);
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
 
 const same = (a: Settings, b: Settings) =>
     a.enabled === b.enabled &&
@@ -71,16 +58,9 @@ export default function SyllabusTrackingSettings() {
     const hasChanges = !!data && !same(settings, data);
 
     return (
-        <div className="space-y-6 p-4 sm:p-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Syllabus tracking</CardTitle>
-                    <CardDescription>
-                        Give each course level a syllabus, plan it on every batch&apos;s calendar, and record what
-                        each class covered. Adds a Syllabus tab to the course page.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
+        <div className="space-y-6">
+            <PageHeader title="Syllabus tracking" description={<>Give each course level a syllabus, plan it on every batch&apos;s calendar, and record what each class covered. Adds a Syllabus tab to the course page.</>} />
+<SectionCard bodyClassName="space-y-6">
                     {isLoading && <Skeleton className="h-6 w-48" />}
                     {isError && (
                         <div className="flex flex-wrap items-center gap-3 text-body text-danger-600">
@@ -92,18 +72,18 @@ export default function SyllabusTrackingSettings() {
                     )}
                     {!isLoading && !isError && (
                         <>
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center justify-between gap-4">
+                                <Label htmlFor="syllabus-tracking-enabled" className="cursor-pointer">
+                                    Turn on syllabus tracking
+                                </Label>
                                 <Switch
                                     id="syllabus-tracking-enabled"
                                     checked={settings.enabled}
                                     onCheckedChange={(v) => setSettings((prev) => ({ ...prev, enabled: v }))}
                                 />
-                                <Label htmlFor="syllabus-tracking-enabled" className="cursor-pointer">
-                                    Turn on syllabus tracking
-                                </Label>
                             </div>
                             <div className="space-y-2">
-                                <Label className="text-subtitle font-semibold text-neutral-800">
+                                <Label>
                                     For new syllabi, students are counted as covered
                                 </Label>
                                 <RadioGroup
@@ -172,7 +152,6 @@ export default function SyllabusTrackingSettings() {
                             <div className="space-y-2">
                                 <Label
                                     htmlFor="syllabus-admin-days"
-                                    className="text-subtitle font-semibold text-neutral-800"
                                 >
                                     Tell admins when a unit is this many days late
                                 </Label>
@@ -197,9 +176,8 @@ export default function SyllabusTrackingSettings() {
                         </>
                     )}
 
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                    <Explainers>
                         <Explainer
-                            icon={<ListChecks className="size-5" />}
                             title="Admins"
                             points={[
                                 'Write the syllabus, import it from a sheet, or build it from chapters',
@@ -208,7 +186,6 @@ export default function SyllabusTrackingSettings() {
                             ]}
                         />
                         <Explainer
-                            icon={<CalendarCheck className="size-5" />}
                             title="Each batch"
                             points={[
                                 'A dated plan that skips holidays and the batch’s breaks',
@@ -216,14 +193,13 @@ export default function SyllabusTrackingSettings() {
                             ]}
                         />
                         <Explainer
-                            icon={<ChalkboardTeacher className="size-5" />}
                             title="Teachers"
                             points={[
                                 'Tick what a class covered; the planned portions come ticked',
                                 'See classes from the last two weeks still to mark',
                             ]}
                         />
-                    </div>
+                    </Explainers>
 
                     <p className="text-caption text-neutral-500">
                         While off, nothing changes for staff or students and saved syllabi are kept.
@@ -241,8 +217,7 @@ export default function SyllabusTrackingSettings() {
                             Save
                         </MyButton>
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
         </div>
     );
 }
@@ -263,14 +238,14 @@ function ToggleRow({
     disabled?: boolean;
 }) {
     return (
-        <div className="flex items-start gap-3">
-            <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} className="mt-0.5" />
+        <div className="flex items-start justify-between gap-4">
             <div className="space-y-0.5">
                 <Label htmlFor={id} className={disabled ? 'text-neutral-400' : 'cursor-pointer'}>
                     {label}
                 </Label>
                 <p className="text-caption text-neutral-500">{hint}</p>
             </div>
+            <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} className="mt-0.5" />
         </div>
     );
 }

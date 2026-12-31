@@ -7,16 +7,8 @@ import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
-import {
-    FilePdf,
-    VideoCamera as Video,
-    UploadSimple,
-    YoutubeLogo,
-    Notebook,
-} from '@phosphor-icons/react';
+import { FilePdf, VideoCamera as Video, UploadSimple, YoutubeLogo } from '@phosphor-icons/react';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
 import { MyInput } from '@/components/design-system/input';
 import { MyButton } from '@/components/design-system/button';
 import { cn } from '@/lib/utils';
@@ -36,6 +28,8 @@ import {
     type DestinationPickerSubmitPayload,
 } from './SessionContentDestinationPicker';
 import { UnlinkContentLinkButton } from './UnlinkContentLinkButton';
+import { SectionCard } from '@/components/design-system/section-card';
+import { formatDate } from '@/lib/formatters';
 
 interface Props {
     sessionId: string;
@@ -148,47 +142,38 @@ export function ClassMaterialsCard({ sessionId, scheduleId, sessionTitle, batche
     };
 
     return (
-        <Card className="flex flex-col overflow-hidden border-border/60 shadow-sm">
-            <CardHeader className="bg-muted/40 px-6 py-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <CardTitle className="flex min-w-0 items-center gap-3 text-lg font-semibold">
-                        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-500/10 text-primary-600 shadow-sm">
-                            <Notebook className="size-5" />
-                        </div>
-                        {/* Wraps rather than truncates: at a 1280px window this
-                            card is ~225px and the heading needs every pixel of
-                            it — "Class Materials" clipped to "Class Materia…"
-                            reads as a bug, two lines does not. */}
-                        <span className="break-words">{t('classMaterials')}</span>
-                    </CardTitle>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <button
-                            type="button"
-                            onClick={() => openPanel(panel === 'PDF' ? null : 'PDF')}
-                            className={cn(
-                                'inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border bg-white px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted',
-                                panel === 'PDF' && 'border-primary-400 bg-primary-50 text-primary-700'
-                            )}
-                        >
-                            <FilePdf className="size-3" />
-                            {t('uploadPdf')}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => openPanel(panel === 'VIDEO' ? null : 'VIDEO')}
-                            className={cn(
-                                'inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border bg-white px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted',
-                                panel === 'VIDEO' && 'border-primary-400 bg-primary-50 text-primary-700'
-                            )}
-                        >
-                            <Video className="size-3" />
-                            {t('addVideo')}
-                        </button>
-                    </div>
-                </div>
-            </CardHeader>
-            <Separator />
-            <CardContent className="flex flex-1 flex-col gap-3 p-4 sm:p-6">
+        <SectionCard
+            title={<>{/* Wraps rather than truncates: at a 1280px window this
+                    card is ~225px and the heading needs every pixel of
+                    it — "Class Materials" clipped to "Class Materia…"
+                    reads as a bug, two lines does not. */}
+                <span className="break-words">{t('classMaterials')}</span></>}
+            actions={<div className="flex flex-wrap items-center gap-2">
+                    <button
+                        type="button"
+                        onClick={() => openPanel(panel === 'PDF' ? null : 'PDF')}
+                        className={cn(
+                            'inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border bg-white px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted',
+                            panel === 'PDF' && 'border-primary-300 bg-primary-50 text-primary-700'
+                        )}
+                    >
+                        <FilePdf className="size-3" />
+                        {t('uploadPdf')}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => openPanel(panel === 'VIDEO' ? null : 'VIDEO')}
+                        className={cn(
+                            'inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border bg-white px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted',
+                            panel === 'VIDEO' && 'border-primary-300 bg-primary-50 text-primary-700'
+                        )}
+                    >
+                        <Video className="size-3" />
+                        {t('addVideo')}
+                    </button>
+                </div>}
+            bodyClassName="flex flex-1 flex-col gap-3"
+        >
                 {materialLinks.length === 0 && !panel && (
                     <p className="flex flex-1 items-center justify-center text-center text-xs text-muted-foreground">
                         {t('noMaterialsYet')}
@@ -295,8 +280,7 @@ export function ClassMaterialsCard({ sessionId, scheduleId, sessionTitle, batche
                         </div>
                     </div>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }
 
@@ -318,7 +302,7 @@ function TabButton({
             className={cn(
                 'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors',
                 active
-                    ? 'border-primary-500 bg-primary-50 text-primary-700'
+                    ? 'border-primary-300 bg-primary-50 text-primary-700'
                     : 'border-neutral-200 bg-white text-neutral-600 hover:border-primary-300'
             )}
         >
@@ -330,10 +314,6 @@ function TabButton({
 
 function buildDefaultTitle(t: TFunction, language: string, sessionTitle: string | undefined): string {
     const label = sessionTitle?.trim() || t('sessionFallback');
-    const formatted = new Date().toLocaleDateString(language, {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-    });
+    const formatted = formatDate(new Date());
     return t('defaultTitle', { label, formatted });
 }

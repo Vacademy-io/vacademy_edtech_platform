@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { MyInput } from '@/components/design-system/input';
 import SelectChips from '@/components/design-system/SelectChips';
 import { ChipToggleGroup } from '@/components/design-system/chips';
 import PackageSelector from '@/components/design-system/PackageSelector';
@@ -10,10 +9,11 @@ import { getTerminology } from '@/components/common/layout-container/sidebar/uti
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import type { SelectOption } from '@/components/design-system/SelectChips';
-import { Funnel, GraduationCap, MagnifyingGlass, X } from '@phosphor-icons/react';
+import { Funnel, GraduationCap, X } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import type { BatchForSession, PackageSessionFilter } from '@/types/payment-logs';
 import { isPaymentModeOptionToken, type PaymentModeGroup } from '../-utils/paymentModeOptions';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface PaymentFiltersProps {
     startDate: string;
@@ -454,7 +454,7 @@ export function PaymentFilters({
             <div className="space-y-2">
                 <div className="flex items-center gap-2">
                     <GraduationCap size={16} className="text-neutral-500" />
-                    <Label className="text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                    <Label className="text-caption font-medium text-neutral-500">
                         {getTerminology(ContentTerms.Course, SystemTerms.Course)} /{' '}
                         {getTerminology(ContentTerms.Session, SystemTerms.Session)}
                     </Label>
@@ -496,16 +496,11 @@ export function PaymentFilters({
         <div className="space-y-4">
             {/* Control bar: search + filters toggle + export */}
             <div className="flex flex-wrap items-center gap-3">
-                <div className="relative w-full sm:flex-1">
-                    <MagnifyingGlass className="pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-neutral-500" />
-                    <MyInput
-                        inputType="text"
-                        input={searchValue}
-                        onChangeFunction={(e) => onSearchChange(e.target.value)}
-                        inputPlaceholder="Search by name, email, phone, or amount"
-                        className="pl-9 sm:w-full"
-                    />
-                </div>
+                <SearchField
+                    value={searchValue}
+                    onChange={(e) => onSearchChange(e.target.value)}
+                    placeholder="Search by name, email, phone, or amount"
+                />
 
                 <Button
                     variant="outline"
@@ -513,7 +508,7 @@ export function PaymentFilters({
                     onClick={() => setShowFilters(!showFilters)}
                     className={cn(
                         'h-9 gap-2',
-                        hasActiveFilters && 'border-primary-500 bg-primary-50 text-primary-600'
+                        hasActiveFilters && 'border-primary-300 bg-primary-50 text-primary-700'
                     )}
                 >
                     <Funnel size={16} weight={hasActiveFilters ? 'fill' : 'regular'} />
@@ -529,9 +524,7 @@ export function PaymentFilters({
             </div>
 
             {showFilters && (
-                <div className="rounded-lg border border-border bg-card p-5 shadow-sm">
-                    {filterGrid}
-                </div>
+                <div className="rounded-lg border border-border bg-card p-5">{filterGrid}</div>
             )}
         </div>
     );

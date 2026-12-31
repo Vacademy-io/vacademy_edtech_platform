@@ -2,5 +2,11 @@
     "errorTitle": "Something went wrong",
     "errorMessage": "We couldn't load the collection data at this time.",
     "retryLoading": "Retry Loading",
-    "analyzingData": "Analyzing Financial Data..."
+    "analyzingData": "Analyzing Financial Data...",
+    "progress": {
+        "sentence": "{{collected}} collected against {{expected}} due by today. Fees paid early count too.",
+        "collected": "Collected",
+        "overdue": "Overdue",
+        "later": "Not due yet"
+    }
 }

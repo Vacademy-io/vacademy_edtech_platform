@@ -20,6 +20,7 @@ import {
     type ChatbotSessionRow,
     type ChatTranscriptMessage,
 } from '../-services/chatbot-analytics';
+import { Table, TableCell, TableHead } from '@/components/ui/table';
 
 /** Markdown rendered with design tokens (this app has no prose plugin). */
 type MdProps = { children?: ReactNode; href?: string };
@@ -48,15 +49,15 @@ const mdComponents: Components = {
     h3: ({ children }: MdProps) => <p className="mb-1 text-body font-semibold">{children}</p>,
     table: ({ children }: MdProps) => (
         <div className="mb-2 overflow-x-auto last:mb-0">
-            <table className="w-full border-collapse text-caption">{children}</table>
+            <Table compact>{children}</Table>
         </div>
     ),
     th: ({ children }: MdProps) => (
-        <th className="border border-neutral-200 bg-neutral-50 p-1 text-left font-semibold">
+        <TableHead>
             {children}
-        </th>
+        </TableHead>
     ),
-    td: ({ children }: MdProps) => <td className="border border-neutral-200 p-1">{children}</td>,
+    td: ({ children }: MdProps) => <TableCell>{children}</TableCell>,
 };
 
 /** Tool traffic is noise for an admin — collapse it to one line, no raw payload. */
@@ -82,7 +83,7 @@ function MessageBubble({ message }: { message: ChatTranscriptMessage }) {
     if (message.type === 'tool_call' || message.type === 'tool_result') {
         return (
             <div className="flex justify-center">
-                <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-1 text-caption text-neutral-400">
+                <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                     <PuzzlePiece className="size-3.5" />
                     {toolLabel(message, t)}
                 </span>
@@ -106,7 +107,7 @@ function MessageBubble({ message }: { message: ChatTranscriptMessage }) {
                     className={cn(
                         'rounded-lg px-3 py-2 text-body',
                         isUser
-                            ? 'rounded-br-sm bg-primary-500 text-white'
+                            ? 'rounded-br-sm bg-primary-500 text-primary-foreground'
                             : 'rounded-bl-sm border border-neutral-200 bg-neutral-50 text-neutral-700',
                         isQuiz && 'border-info-200 bg-info-50'
                     )}
@@ -117,7 +118,7 @@ function MessageBubble({ message }: { message: ChatTranscriptMessage }) {
                         <ReactMarkdown components={mdComponents}>{message.content}</ReactMarkdown>
                     )}
                 </div>
-                <span className="px-1 text-caption text-neutral-400">
+                <span className="px-1 text-caption text-neutral-500">
                     {formatDateTime(message.createdAt)}
                 </span>
             </div>
@@ -168,23 +169,23 @@ export const ChatTranscriptDialog = ({ session, onClose }: Props) => {
                                 {session.studentEmail}
                             </span>
                         )}
-                        <span className="inline-flex items-center gap-1 rounded-md bg-neutral-100 px-2 py-1 text-caption text-neutral-600">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                             <ContextIcon className="size-3.5" />
                             {session.contextTitle ||
                                 CONTEXT_TYPE_LABELS[session.contextType ?? ''] ||
                                 prettifyLabel(session.contextType)}
                         </span>
-                        <span className="rounded-md bg-neutral-100 px-2 py-1 text-caption text-neutral-600">
+                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                             {SESSION_MODE_LABELS[session.sessionMode ?? 'text'] ??
                                 prettifyLabel(session.sessionMode)}
                         </span>
-                        <span className="rounded-md bg-neutral-100 px-2 py-1 text-caption text-neutral-600">
+                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                             {t('started', { time: formatDateTime(session.createdAt) })}
                         </span>
                     </div>
 
                     {transcriptQuery.isLoading && (
-                        <p className="animate-pulse py-8 text-center text-body text-neutral-400">
+                        <p className="animate-pulse py-8 text-center text-body text-neutral-500">
                             {t('loadingTranscript')}
                         </p>
                     )}
@@ -196,7 +197,7 @@ export const ChatTranscriptDialog = ({ session, onClose }: Props) => {
                     {!transcriptQuery.isLoading &&
                         !transcriptQuery.error &&
                         messages.length === 0 && (
-                            <p className="py-8 text-center text-body text-neutral-400">
+                            <p className="py-8 text-center text-body text-neutral-500">
                                 {t('noMessages')}
                             </p>
                         )}

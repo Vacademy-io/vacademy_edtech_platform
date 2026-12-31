@@ -344,7 +344,7 @@ function AssetCard({
             >
                 <span
                     className={cn(
-                        'mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded border',
+                        'mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-xs border',
                         picked
                             ? 'border-neutral-900 bg-neutral-900 text-white'
                             : 'border-neutral-300 bg-white'

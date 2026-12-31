@@ -2,8 +2,8 @@
     "flashcard": {
         "title": "Carte mémoire",
         "flip": "Retourner",
-        "front": "RECTO",
-        "back": "VERSO",
+        "front": "Recto",
+        "back": "Verso",
         "frontPlaceholder": "Recto de la carte…",
         "backPlaceholder": "Verso de la carte…",
         "aspectRatio": "Format :"

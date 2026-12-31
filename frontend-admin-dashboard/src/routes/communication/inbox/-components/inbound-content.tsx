@@ -17,14 +17,11 @@ import {
     type InboxMessage,
 } from '../-services/inbox-api';
 
-/**
- * Meta's template categories, in the colours the WhatsApp Templates list already uses for them, so
- * a marketing send reads the same in both places.
- */
+/** Meta's template categories, on the same quiet chip the WhatsApp Templates list uses. */
 const CATEGORY_STYLE: Record<string, string> = {
-    MARKETING: 'bg-purple-100 text-purple-700',
-    UTILITY: 'bg-blue-100 text-blue-700',
-    AUTHENTICATION: 'bg-cyan-100 text-cyan-700', // design-lint-ignore: categorical, matches the Templates list
+    MARKETING: 'bg-neutral-100 text-neutral-700',
+    UTILITY: 'bg-neutral-100 text-neutral-700',
+    AUTHENTICATION: 'bg-neutral-100 text-neutral-700',
 };
 
 export function TemplateCategoryBadge({ category }: { category?: string }) {
@@ -87,7 +84,7 @@ export function InboundMedia({ msg }: { msg: InboxMessage }) {
                     {error === 'failed' && (
                         <button
                             onClick={() => setAttempt((n) => n + 1)}
-                            className="mt-0.5 inline-flex items-center gap-1 font-medium text-blue-600 hover:underline"
+                            className="mt-0.5 inline-flex items-center gap-1 font-medium text-primary-600 hover:underline"
                         >
                             <ArrowClockwise size={11} /> {t('loadError.tryAgain')}
                         </button>
@@ -135,7 +132,7 @@ export function InboundMedia({ msg }: { msg: InboxMessage }) {
                 download={msg.mediaFilename || undefined}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mb-1.5 flex items-center gap-1.5 rounded-md bg-black/5 px-2 py-1.5 text-caption text-blue-600 hover:underline"
+                className="mb-1.5 flex items-center gap-1.5 rounded-md bg-black/5 px-2 py-1.5 text-caption text-primary-600 hover:underline"
             >
                 <FileText size={14} />
                 <span className="truncate">{msg.mediaFilename || t('viewDocument')}</span>
@@ -170,7 +167,9 @@ export function LocationCard({ msg }: { msg: InboxMessage }) {
                 {msg.locationAddress && (
                     <span className="block text-gray-500">{msg.locationAddress}</span>
                 )}
-                {hasPoint && <span className="block text-blue-600">{t('inbound.openInMaps')}</span>}
+                {hasPoint && (
+                    <span className="block text-primary-600">{t('inbound.openInMaps')}</span>
+                )}
             </span>
         </>
     );

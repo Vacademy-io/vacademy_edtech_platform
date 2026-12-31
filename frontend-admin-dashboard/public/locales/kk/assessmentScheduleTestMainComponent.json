@@ -8,16 +8,20 @@
     },
     "tabs": {
         "liveTests": {
-            "emptyMessage": "Қазір тікелей тесттер жоқ."
+            "emptyMessage": "Қазір өтіп жатқан тест жоқ",
+            "see": "Өтіп жатқан тесттерді көру ({{total, number}})"
         },
         "upcomingTests": {
-            "emptyMessage": "Жоспарланған алдағы тесттер жоқ."
+            "emptyMessage": "Алдағы тест жоқ",
+            "see": "Алдағы тесттерді көру ({{total, number}})"
         },
         "previousTests": {
-            "emptyMessage": "Өткен тесттер жоқ."
+            "emptyMessage": "Әзірге аяқталған тест жоқ",
+            "see": "Өткен тесттерді көру ({{total, number}})"
         },
         "draftTests": {
-            "emptyMessage": "Жоба тесттер жоқ."
+            "emptyMessage": "Жобалар жоқ",
+            "see": "Жобаларды көру ({{total, number}})"
         }
     },
     "filters": {

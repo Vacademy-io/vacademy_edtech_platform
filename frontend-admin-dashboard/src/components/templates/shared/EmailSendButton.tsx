@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { Loader2, Send, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { CircleNotch, PaperPlaneTilt, Warning, CheckCircle } from '@phosphor-icons/react';
 import { ValidationResult } from '@/utils/template-validation';
 
 interface EmailSendButtonProps {
@@ -27,7 +27,7 @@ export const EmailSendButton: React.FC<EmailSendButtonProps> = ({
     const getButtonState = () => {
         if (isSending) {
             return {
-                icon: <Loader2 className="h-4 w-4 animate-spin" />,
+                icon: <CircleNotch className="h-4 w-4 animate-spin" />,
                 text: 'Sending...',
                 disabled: true,
                 variant: 'default' as const
@@ -37,21 +37,21 @@ export const EmailSendButton: React.FC<EmailSendButtonProps> = ({
         if (validationResult) {
             if (validationResult.canSend) {
                 return {
-                    icon: <CheckCircle2 className="h-4 w-4" />,
+                    icon: <CheckCircle className="h-4 w-4" />,
                     text: 'Send Email',
                     disabled: false,
                     variant: 'default' as const
                 };
             } else if (validationResult.missingVariables.length > 0) {
                 return {
-                    icon: <AlertTriangle className="h-4 w-4" />,
+                    icon: <Warning className="h-4 w-4" />,
                     text: 'Cannot Send',
                     disabled: true,
                     variant: 'destructive' as const
                 };
             } else if (validationResult.warnings.length > 0) {
                 return {
-                    icon: <AlertTriangle className="h-4 w-4" />,
+                    icon: <Warning className="h-4 w-4" />,
                     text: 'Send with Warnings',
                     disabled: false,
                     variant: 'outline' as const
@@ -60,7 +60,7 @@ export const EmailSendButton: React.FC<EmailSendButtonProps> = ({
         }
 
         return {
-            icon: <Send className="h-4 w-4" />,
+            icon: <PaperPlaneTilt className="h-4 w-4" />,
             text: 'Send Email',
             disabled: disabled,
             variant: variant

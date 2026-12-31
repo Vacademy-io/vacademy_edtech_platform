@@ -1,0 +1,52 @@
+{
+    "table": {
+        "empty": "Rien ici pour l'instant",
+        "errorTitle": "Cette liste ne s'est pas chargée",
+        "errorBody": "Vérifiez votre connexion, puis actualisez la page."
+    },
+    "pagination": {
+        "summary": "{{from}}–{{to}} sur {{total}}",
+        "rowsPerPage": "Lignes par page",
+        "perPage": "{{size}} par page",
+        "previous": "Précédent",
+        "next": "Suivant",
+        "previousPage": "Aller à la page précédente",
+        "nextPage": "Aller à la page suivante",
+        "morePages": "Autres pages",
+        "goTo": "Aller à la page",
+        "clear": "Effacer le numéro de page"
+    },
+    "filter": {
+        "search": "Rechercher",
+        "none": "Aucun résultat",
+        "clear": "Effacer",
+        "selected": "sélectionnés",
+        "loading": "Chargement…",
+        "pick": "Choisir…"
+    },
+    "dateRange": {
+        "1 Day": "1 jour",
+        "3 Days": "3 jours",
+        "7 Days": "7 jours",
+        "15 Days": "15 jours",
+        "30 Days": "30 jours",
+        "Custom": "Dates personnalisées",
+        "start": "Du",
+        "end": "Au"
+    },
+    "pageHeader": {
+        "back": "Retour"
+    },
+    "error": {
+        "title": "Le chargement a échoué",
+        "retry": "Réessayer",
+        "brokeTitle": "Cette partie a cessé de fonctionner",
+        "brokeBody": "Notre équipe a été prévenue. Réessayez ou rechargez la page.",
+        "reload": "Recharger la page"
+    },
+    "search": {
+        "clear": "Effacer la recherche",
+        "apply": "Rechercher",
+        "people": "Rechercher par nom ou numéro d’inscription"
+    }
+}

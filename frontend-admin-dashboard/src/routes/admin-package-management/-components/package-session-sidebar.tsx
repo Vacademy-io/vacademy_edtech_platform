@@ -7,7 +7,6 @@ import {
     ListBullets,
     Image,
     FileText,
-    Info,
     CaretLeft,
     Ticket,
     Money,
@@ -81,6 +80,9 @@ import { LoadingSpinner } from '@/components/ai-course-builder/LoadingSpinner';
 import { getTerminology, getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { formatPlanPrice } from '@/utils/finance-utils';
+import { EmptyState as EmptyStateBase } from '@/components/design-system/empty-state';
+import { Segmented } from '@/components/design-system/segmented';
+import { actionName } from '@/lib/action-names';
 
 interface PackageSessionSidebarProps {
     selectedPackage: {
@@ -144,7 +146,7 @@ export const PackageSessionSidebar = ({ selectedPackage }: PackageSessionSidebar
             await updatePackageDetails(selectedPackage.id, updateData);
         },
         onSuccess: () => {
-            toast.success('Package updated successfully');
+            toast.success('Package updated');
             queryClient.invalidateQueries({ queryKey: ['package-sessions'] });
         },
         onError: () => {
@@ -167,14 +169,14 @@ export const PackageSessionSidebar = ({ selectedPackage }: PackageSessionSidebar
                                 <EditPackageDialog
                                     packageDto={packageDto}
                                     trigger={
-                                        <button className="ml-1 rounded p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600">
+                                        <button title={actionName('edit')} className="ms-1 rounded p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600">
                                             <Pencil className="size-3" />
                                         </button>
                                     }
                                 />
                             )}
                         </div>
-                        <button
+                        <button title={actionName('close')}
                             onClick={toggleSidebar}
                             className="rounded p-1 hover:bg-neutral-100"
                         >
@@ -183,23 +185,13 @@ export const PackageSessionSidebar = ({ selectedPackage }: PackageSessionSidebar
                     </div>
 
                     {/* Tabs */}
-                    <div className="mt-2 flex gap-1 rounded-lg bg-neutral-100 p-0.5">
-                        {tabs.map((tab) => (
-                            <button
-                                key={tab.id}
-                                onClick={() => setActiveTab(tab.id)}
-                                className={cn(
-                                    'flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium transition-all',
-                                    activeTab === tab.id
-                                        ? 'bg-white text-neutral-800 shadow-sm'
-                                        : 'text-neutral-500 hover:text-neutral-700'
-                                )}
-                            >
-                                <tab.icon className="size-3.5" />
-                                {tab.label}
-                            </button>
-                        ))}
-                    </div>
+                    <Segmented
+                        size="small"
+                        className="mt-2"
+                        value={activeTab}
+                        onChange={setActiveTab}
+                        options={tabs.map((tab) => ({ value: tab.id, label: tab.label, icon: tab.icon }))}
+                    />
                 </SidebarHeader>
 
                 {/* Scrollable Content */}
@@ -310,10 +302,10 @@ const SessionsTab = ({
 
     if (sessions.length === 0) {
         return (
-            <div className="flex flex-col items-center justify-center py-8 text-center">
-                <Package className="mb-2 size-8 text-neutral-300" />
-                <p className="text-xs text-neutral-500">No sessions found</p>
-            </div>
+            <EmptyStateBase
+                compact
+                title="No sessions found"
+            />
         );
     }
 
@@ -383,7 +375,7 @@ const CompactSessionCard = ({
                 <span className="text-neutral-500">{session.session.session_name}</span>
             </div>
         </div>
-        <div className="flex items-center gap-2 text-neutral-400">
+        <div className="flex items-center gap-2 text-neutral-500">
             {session.group && (
                 <span className="rounded bg-green-50 px-1.5 py-0.5 text-green-600">
                     {session.group.group_name}
@@ -398,17 +390,17 @@ const CompactSessionCard = ({
             <div onClick={(e) => e.stopPropagation()}>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <button className="rounded p-1 hover:bg-white hover:text-neutral-600">
+                        <button title={actionName('more')} className="rounded p-1 hover:bg-white hover:text-neutral-600">
                             <DotsThreeVertical className="size-3" />
                         </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="z-[100] w-32">
                         <DropdownMenuItem onClick={onEdit}>
-                            <Pencil className="mr-2 size-3" />
+                            <Pencil className="size-3" />
                             Update Capacity
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={onDelete} className="text-red-600">
-                            <Trash className="mr-2 size-3" />
+                            <Trash className="size-3" />
                             Delete
                         </DropdownMenuItem>
                     </DropdownMenuContent>
@@ -511,7 +503,7 @@ const EnrollInvitesList = ({
     return (
         <div className="flex h-full flex-col">
             <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-neutral-100 bg-white p-2">
-                <button
+                <button title={actionName('back')}
                     onClick={onBack}
                     className="rounded-full p-1 text-neutral-500 hover:bg-neutral-100"
                 >
@@ -519,7 +511,7 @@ const EnrollInvitesList = ({
                 </button>
                 <div className="flex flex-col">
                     <span className="text-xs font-semibold text-neutral-800">{`Enroll ${getTerminologyPlural(OtherTerms.Invite, SystemTerms.Invite)}`}</span>
-                    <span className="max-w-[200px] truncate text-[10px] text-neutral-500">
+                    <span className="max-w-[200px] truncate text-2xs text-neutral-500">
                         {session.level.level_name} • {session.session.session_name}
                     </span>
                 </div>
@@ -562,7 +554,7 @@ const EnrollInvitesList = ({
                                         <div onClick={(e) => e.stopPropagation()}>
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>
-                                                    <button className="rounded p-1 text-neutral-400 hover:bg-white hover:text-neutral-600">
+                                                    <button title={actionName('more')} className="rounded p-1 text-neutral-400 hover:bg-white hover:text-neutral-600">
                                                         <DotsThreeVertical className="size-3" />
                                                     </button>
                                                 </DropdownMenuTrigger>
@@ -573,7 +565,7 @@ const EnrollInvitesList = ({
                                                     <DropdownMenuItem
                                                         onClick={() => setEditingInvite(invite)}
                                                     >
-                                                        <Pencil className="mr-2 size-3" />
+                                                        <Pencil className="size-3" />
                                                         Quick Edit
                                                     </DropdownMenuItem>
                                                     <DropdownMenuItem
@@ -581,7 +573,7 @@ const EnrollInvitesList = ({
                                                             setFullEditInviteId(invite.id)
                                                         }
                                                     >
-                                                        <NotePencil className="mr-2 size-3" />
+                                                        <NotePencil className="size-3" />
                                                         Edit Details
                                                     </DropdownMenuItem>
                                                     <DropdownMenuItem
@@ -590,7 +582,7 @@ const EnrollInvitesList = ({
                                                         }
                                                         className="text-red-600"
                                                     >
-                                                        <Trash className="mr-2 size-3" />
+                                                        <Trash className="size-3" />
                                                         Delete
                                                     </DropdownMenuItem>
                                                 </DropdownMenuContent>
@@ -598,7 +590,7 @@ const EnrollInvitesList = ({
                                         </div>
                                     </div>
                                 </div>
-                                <div className="mb-1 flex items-center gap-1 text-[10px] text-neutral-500">
+                                <div className="mb-1 flex items-center gap-1 text-2xs text-neutral-500">
                                     <Ticket className="size-3 shrink-0" />
                                     <span
                                         className="truncate rounded bg-neutral-100 px-1 font-mono"
@@ -617,7 +609,7 @@ const EnrollInvitesList = ({
                                         <Copy className="size-3" />
                                     </button>
                                 </div>
-                                <div className="grid grid-cols-3 gap-2 text-[10px] text-neutral-500">
+                                <div className="grid grid-cols-3 gap-2 text-2xs text-neutral-500">
                                     <div className="flex items-center gap-1">
                                         <Calendar className="size-3" />
                                         <span>{invite.start_date}</span>
@@ -687,7 +679,7 @@ const InviteDetailView = ({ inviteId, onBack }: { inviteId: string; onBack: () =
         return (
             <div className="flex h-full flex-col">
                 <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-neutral-100 bg-white p-2">
-                    <button
+                    <button title={actionName('back')}
                         onClick={onBack}
                         className="rounded-full p-1 text-neutral-500 hover:bg-neutral-100"
                     >
@@ -707,7 +699,7 @@ const InviteDetailView = ({ inviteId, onBack }: { inviteId: string; onBack: () =
     return (
         <div className="flex h-full flex-col">
             <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-neutral-100 bg-white p-2">
-                <button
+                <button title={actionName('back')}
                     onClick={onBack}
                     className="rounded-full p-1 text-neutral-500 hover:bg-neutral-100"
                 >
@@ -717,7 +709,7 @@ const InviteDetailView = ({ inviteId, onBack }: { inviteId: string; onBack: () =
                     <span className="text-xs font-semibold text-neutral-800">Invite Details</span>
                     <div className="flex items-center gap-1">
                         <span
-                            className="truncate font-mono text-[10px] text-neutral-500"
+                            className="truncate font-mono text-2xs text-neutral-500"
                             title={createInviteLink(invite.invite_code, instituteDetails?.learner_portal_base_url)}
                         >
                             {createInviteLink(invite.invite_code, instituteDetails?.learner_portal_base_url)}
@@ -739,7 +731,7 @@ const InviteDetailView = ({ inviteId, onBack }: { inviteId: string; onBack: () =
             </div>
 
             <div className="flex-1 space-y-4 overflow-y-auto p-2">
-                <div className="rounded-lg border border-neutral-100 bg-white p-3 shadow-sm">
+                <div className="rounded-lg border border-neutral-100 bg-white p-3">
                     <h4 className="mb-2 text-xs font-semibold text-neutral-800">{invite.name}</h4>
                     <div className="space-y-2">
                         <DetailRow
@@ -776,7 +768,7 @@ const InviteDetailView = ({ inviteId, onBack }: { inviteId: string; onBack: () =
                 </div>
 
                 <div className="space-y-2">
-                    <h4 className="px-1 text-xs font-semibold uppercase tracking-wider text-neutral-500">
+                    <h4 className="px-1 text-caption font-medium text-neutral-500">
                         Payment Options
                     </h4>
                     {invite.package_session_to_payment_options?.map((option) => (
@@ -794,17 +786,17 @@ const InviteDetailView = ({ inviteId, onBack }: { inviteId: string; onBack: () =
                                 <div className="flex items-center gap-2">
                                     <span
                                         className={cn(
-                                            'rounded px-1.5 py-0.5 text-[10px] font-medium',
+                                            'rounded-full px-2 py-0.5 text-caption font-medium',
                                             option.payment_option.type === 'FREE'
-                                                ? 'bg-green-100 text-green-700'
-                                                : 'bg-blue-100 text-blue-700'
+                                                ? 'bg-success-50 text-success-700'
+                                                : 'bg-neutral-100 text-neutral-700'
                                         )}
                                     >
                                         {option.payment_option.type.replace(/_/g, ' ')}
                                     </span>
                                     <DropdownMenu>
                                         <DropdownMenuTrigger asChild>
-                                            <button className="rounded p-1 text-neutral-400 hover:bg-neutral-100">
+                                            <button title={actionName('more')} className="rounded p-1 text-neutral-400 hover:bg-neutral-100">
                                                 <DotsThreeVertical className="size-3" />
                                             </button>
                                         </DropdownMenuTrigger>
@@ -814,7 +806,7 @@ const InviteDetailView = ({ inviteId, onBack }: { inviteId: string; onBack: () =
                                                     setEditingPaymentOption(option.payment_option)
                                                 }
                                             >
-                                                <Pencil className="mr-2 size-3" />
+                                                <Pencil className="size-3" />
                                                 Edit Option
                                             </DropdownMenuItem>
                                         </DropdownMenuContent>
@@ -825,17 +817,17 @@ const InviteDetailView = ({ inviteId, onBack }: { inviteId: string; onBack: () =
                             {option.payment_option.payment_plans.map((plan) => (
                                 <div
                                     key={plan.id}
-                                    className="mt-2 rounded border border-neutral-100 bg-white p-2 shadow-sm"
+                                    className="mt-2 rounded border border-neutral-100 bg-white p-2"
                                 >
                                     <div className="mb-1 flex items-center justify-between">
                                         <span className="text-xs font-medium text-neutral-800">
                                             {plan.name}
                                         </span>
-                                        <span className="text-xs font-bold text-primary-600">
+                                        <span className="text-xs font-semibold text-primary-600">
                                             {plan.currency} {formatPlanPrice(plan.actual_price)}
                                         </span>
                                     </div>
-                                    <div className="flex gap-2 text-[10px] text-neutral-500">
+                                    <div className="flex gap-2 text-2xs text-neutral-500">
                                         <span>validity: {plan.validity_in_days} days</span>
                                         {plan.member_count > 1 && (
                                             <span>• members: {plan.member_count}</span>
@@ -848,7 +840,7 @@ const InviteDetailView = ({ inviteId, onBack }: { inviteId: string; onBack: () =
 
                     {(!invite.package_session_to_payment_options ||
                         invite.package_session_to_payment_options.length === 0) && (
-                        <div className="py-4 text-center text-xs italic text-neutral-400">
+                        <div className="py-4 text-center text-xs italic text-neutral-500">
                             No payment options configured
                         </div>
                     )}
@@ -907,7 +899,7 @@ const ContentTab = ({
                     {getTerminology(ContentTerms.Course, SystemTerms.Course)} Content
                 </h4>
                 <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-                    <Pencil className="mr-2 size-3" />
+                    <Pencil className="size-3" />
                     Edit Content
                 </Button>
             </div>
@@ -1009,7 +1001,7 @@ const MediaTab = ({
                     {getTerminology(ContentTerms.Course, SystemTerms.Course)} Media
                 </h4>
                 <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-                    <Pencil className="mr-2 size-3" />
+                    <Pencil className="size-3" />
                     Edit Media
                 </Button>
             </div>
@@ -1035,8 +1027,8 @@ const MediaTab = ({
                 ))}
 
                 {packageDto.drip_condition_json && (
-                    <div className="mt-2 rounded-lg border border-blue-100 bg-blue-50 px-2 py-1.5 text-xs">
-                        <span className="font-medium text-blue-700">Drip condition configured</span>
+                    <div className="mt-2 rounded-lg border border-neutral-200 bg-neutral-100 px-2 py-1.5 text-xs">
+                        <span className="font-medium text-info-700">Drip condition configured</span>
                     </div>
                 )}
             </div>
@@ -1077,10 +1069,10 @@ const MediaTab = ({
 
 // Empty State
 const EmptyState = ({ message }: { message: string }) => (
-    <div className="flex flex-col items-center justify-center py-8 text-center">
-        <Info className="mb-2 size-6 text-neutral-300" />
-        <p className="text-xs text-neutral-500">{message}</p>
-    </div>
+    <EmptyStateBase
+        compact
+        title={message}
+    />
 );
 
 // Faculty Tab
@@ -1144,7 +1136,7 @@ const FacultyTab = ({
             });
         },
         onSuccess: () => {
-            toast.success('Faculty assigned successfully');
+            toast.success('Faculty assigned');
             queryClient.invalidateQueries({ queryKey: ['faculty-assignments'] });
             setSelectedFaculty(null);
             setAssignedBatches([]);
@@ -1166,7 +1158,7 @@ const FacultyTab = ({
                                 className="w-full justify-between text-xs"
                             >
                                 {selectedFaculty ? selectedFaculty.full_name : 'Select faculty...'}
-                                <Users className="ml-2 size-3 shrink-0 opacity-50" />
+                                <Users className="size-3 shrink-0 opacity-50" />
                             </Button>
                         </PopoverTrigger>
                         <PopoverContent className="z-[100] w-[200px] p-0" align="start">

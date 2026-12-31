@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { format } from 'date-fns';
-import { AddressBook } from '@phosphor-icons/react';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { GET_LEAD_ENQUIRY_CONTACTS } from '@/constants/urls';
 import { ProfileSectionCard, ProfileFieldRow } from '../profile-ui';
@@ -78,7 +77,7 @@ export const OverviewOtherContacts = ({
     if (rows.length === 0) return null;
 
     return (
-        <ProfileSectionCard icon={AddressBook} heading={t('otherContacts.heading')}>
+        <ProfileSectionCard heading={t('otherContacts.heading')}>
             <p className="pb-1 text-2xs text-muted-foreground">{t('otherContacts.hint')}</p>
             <dl>
                 {rows.map((c) => {

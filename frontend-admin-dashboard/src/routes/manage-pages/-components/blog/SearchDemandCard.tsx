@@ -3,6 +3,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { ArrowClockwise, CheckCircle, CircleNotch, Copy, MagnifyingGlass } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import type { SearchConsoleSummary } from '../../-services/blog-topics-api';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 /**
  * Blog engine → a website's tab: real search demand from Google.
@@ -143,26 +144,26 @@ export const SearchDemandCard = ({ summary, host, canManage, pending, onCheck }:
                             <p className="font-medium text-neutral-800">
                                 Searches your website nearly ranks for (picked first)
                             </p>
-                            <table className="mt-1 w-full text-left">
-                                <thead className="text-neutral-500">
-                                    <tr>
-                                        <th className="py-1 font-normal">Search</th>
-                                        <th className="py-1 text-right font-normal">Shown</th>
-                                        <th className="py-1 text-right font-normal">Clicks</th>
-                                        <th className="py-1 text-right font-normal">Position</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
+                            <Table compact flush className="mt-1">
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Search</TableHead>
+                                        <TableHead className="text-end">Shown</TableHead>
+                                        <TableHead className="text-end">Clicks</TableHead>
+                                        <TableHead className="text-end">Position</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
                                     {summary.opportunities.map((q) => (
-                                        <tr key={q.query} className="border-t border-neutral-100 text-neutral-700">
-                                            <td className="py-1 pr-2">{q.query}</td>
-                                            <td className="py-1 text-right">{fmt(q.impressions)}</td>
-                                            <td className="py-1 text-right">{fmt(q.clicks)}</td>
-                                            <td className="py-1 text-right">{q.position}</td>
-                                        </tr>
+                                        <TableRow key={q.query}>
+                                            <TableCell>{q.query}</TableCell>
+                                            <TableCell className="text-end">{fmt(q.impressions)}</TableCell>
+                                            <TableCell className="text-end">{fmt(q.clicks)}</TableCell>
+                                            <TableCell className="text-end">{q.position}</TableCell>
+                                        </TableRow>
                                     ))}
-                                </tbody>
-                            </table>
+                                </TableBody>
+                            </Table>
                         </div>
                     ) : (
                         <p className="text-neutral-500">

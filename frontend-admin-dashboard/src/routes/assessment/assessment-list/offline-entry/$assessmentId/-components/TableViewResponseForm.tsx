@@ -78,7 +78,7 @@ export const TableViewResponseForm = ({
                         )}
                         <div className="overflow-x-auto rounded-lg border">
                             <table className="w-full text-sm">
-                                <thead className="border-b bg-gray-50 text-xs font-medium uppercase text-gray-500">
+                                <thead className="border-b bg-gray-50 text-caption font-medium text-gray-500">
                                     <tr>
                                         <th className="w-16 px-3 py-2 text-start">{t('table.headers.number')}</th>
                                         <th className="w-16 px-3 py-2 text-center">{t('table.headers.view')}</th>
@@ -127,7 +127,7 @@ export const TableViewResponseForm = ({
                                                                     onClick={() => handleOptionClick(question, option.id)}
                                                                     className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium transition-all ${
                                                                         isSelected
-                                                                            ? 'bg-primary-500 text-white ring-2 ring-primary-300'
+                                                                            ? 'bg-primary-500 text-primary-foreground ring-2 ring-primary-300'
                                                                             : 'border border-gray-300 text-gray-600 hover:border-primary-400 hover:bg-primary-50'
                                                                     }`}
                                                                     title={

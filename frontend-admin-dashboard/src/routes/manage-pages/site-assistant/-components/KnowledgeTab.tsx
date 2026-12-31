@@ -116,7 +116,7 @@ const Section = ({
         <section className="flex flex-col gap-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <h3 className="flex items-center gap-2 text-subtitle font-semibold text-neutral-800">
+                    <h3 className="flex items-center gap-2 text-title text-neutral-900">
                         {isFaq ? <Question className="size-5" /> : <Megaphone className="size-5" />}
                         {isFaq ? 'FAQs' : 'Notices'}
                     </h3>
@@ -132,7 +132,7 @@ const Section = ({
                 </MyButton>
             </div>
             {items.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-neutral-300 p-6 text-center text-body text-neutral-500">
+                <p className="p-6 text-center text-body text-neutral-500">
                     {isFaq
                         ? 'No FAQs yet. Add the questions your team answers most often, or pick them from the Unanswered tab.'
                         : 'No notices yet.'}
@@ -245,7 +245,7 @@ export const KnowledgeTab = ({ siteTag, siteLabel }: { siteTag: string; siteLabe
                     <AlertDialogFooter>
                         <AlertDialogCancel>Keep it</AlertDialogCancel>
                         <AlertDialogAction
-                            className="bg-danger-600 hover:bg-danger-500"
+                            className="bg-danger-600 text-white hover:bg-danger-500"
                             onClick={(e) => {
                                 e.preventDefault();
                                 if (deleting) remove.mutate(deleting.id);

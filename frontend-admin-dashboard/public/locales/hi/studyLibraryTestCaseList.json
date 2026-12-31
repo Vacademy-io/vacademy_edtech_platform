@@ -2,7 +2,7 @@
     "sampleLabel": "नमूना {{number}}",
     "hiddenLabel": "छिपा हुआ {{number}}",
     "howThisIsGraded": "यह कैसे ग्रेड किया जाता है:",
-    "noHiddenTestCasesWarning": "⚠ कोई छिपे हुए टेस्ट केस नहीं हैं।",
+    "noHiddenTestCasesWarning": "कोई छिपे हुए टेस्ट केस नहीं हैं।",
     "gradingHintHidden_one": "अंक {{count}} छिपे हुए टेस्ट केस पर दिए जाते हैं{{formula}}। नमूना टेस्ट केवल शिक्षार्थियों को अपने आउटपुट प्रारूप की जांच करने देते हैं और अंकों को प्रभावित नहीं करते।",
     "gradingHintHidden_other": "अंक {{count}} छिपे हुए टेस्ट केस पर दिए जाते हैं{{formula}}। नमूना टेस्ट केवल शिक्षार्थियों को अपने आउटपुट प्रारूप की जांच करने देते हैं और अंकों को प्रभावित नहीं करते।",
     "gradingFormulaHidden": " — {{maxPoints}} अंक ÷ {{count}} = प्रति उत्तीर्ण छिपे टेस्ट {{perMark}} अंक",

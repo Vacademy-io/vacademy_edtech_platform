@@ -5,6 +5,7 @@ import { UploadSimple, File, X } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
+import { actionName } from '@/lib/action-names';
 
 interface FileUploaderProps {
     onFileSelected: (file: File) => void;
@@ -95,7 +96,7 @@ export function FileUploader({
                 <div
                     {...getRootProps()}
                     className={cn(
-                        'cursor-pointer rounded-lg border-2 border-dashed p-4 text-center transition-colors sm:p-8',
+                        'cursor-pointer rounded-lg border border-dashed p-4 text-center transition-colors sm:p-8',
                         isDragActive
                             ? 'border-primary-500 bg-primary-50'
                             : 'border-gray-300 hover:border-primary-400 hover:bg-gray-50'
@@ -107,7 +108,7 @@ export function FileUploader({
                         {isDragActive ? t('dropHere') : t('dragDrop')}
                     </p>
                     <p className="mb-4 text-sm text-gray-500">{t('clickToBrowse')}</p>
-                    <p className="text-xs text-gray-400">
+                    <p className="text-xs text-neutral-500">
                         {t('formatsAndMaxSize', { formats: resolvedAcceptMsg, maxSize })}
                     </p>
                 </div>
@@ -115,8 +116,8 @@ export function FileUploader({
                 <div className="rounded-lg border border-gray-200 p-4">
                     <div className="mb-3 flex items-start justify-between">
                         <div className="flex flex-1 items-center gap-3">
-                            <div className="rounded bg-primary-100 p-2">
-                                <File size={24} className="text-primary-600" />
+                            <div className="rounded bg-neutral-100 p-2 text-neutral-600">
+                                <File size={24} />
                             </div>
                             <div className="min-w-0 flex-1">
                                 <p className="truncate text-sm font-medium text-gray-900">
@@ -127,7 +128,12 @@ export function FileUploader({
                                 </p>
                             </div>
                         </div>
-                        <Button variant="ghost" size="sm" onClick={handleRemoveFile}>
+                        <Button
+                            title={actionName('remove')}
+                            variant="ghost"
+                            size="sm"
+                            onClick={handleRemoveFile}
+                        >
                             <X size={18} />
                         </Button>
                     </div>

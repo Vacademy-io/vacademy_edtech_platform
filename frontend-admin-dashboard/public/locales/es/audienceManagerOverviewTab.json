@@ -6,7 +6,7 @@
         },
         "conversionRate": {
             "label": "Tasa de conversión",
-            "sub": "{{converted}} de {{total}} convertidos"
+            "sub": "{{converted}} admisiones · {{total}} prospectos nuevos"
         },
         "avgResponseTime": {
             "label": "Tiempo de respuesta promedio",
@@ -29,10 +29,11 @@
     },
     "trend": {
         "title": "Tendencia diaria",
-        "submittedLegend": "Enviados",
-        "convertedLegend": "Convertidos (de estos prospectos)",
+        "submittedLegend": "Prospectos nuevos",
+        "convertedLegend": "Admisiones",
         "noData": "Sin datos",
-        "ariaLabel": "Prospectos enviados y convertidos por día"
+        "ariaLabel": "Prospectos nuevos y admisiones por día",
+        "empty": "No hay prospectos nuevos ni admisiones en estas fechas."
     },
     "breakdown": {
         "bySource": "Por fuente",

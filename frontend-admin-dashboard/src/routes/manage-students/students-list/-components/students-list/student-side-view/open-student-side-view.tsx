@@ -39,16 +39,12 @@ const DetailRow = ({
     const { t } = useTranslation('manageStudentsOpenSideView');
     return (
         <div className="flex items-start gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-slate-50">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                {icon}
-            </div>
+            <span className="mt-0.5 flex shrink-0 text-neutral-500">{icon}</span>
             <div className="flex min-w-0 flex-1 flex-col">
-                <p className="text-caption font-medium uppercase tracking-wider text-slate-500">
-                    {label}
-                </p>
+                <p className="text-caption font-medium text-slate-500">{label}</p>
                 <p className="truncate text-sm font-semibold text-slate-900">
                     {value || (
-                        <span className="font-normal italic text-slate-400">
+                        <span className="font-normal italic text-neutral-500">
                             {t('common.notProvided')}
                         </span>
                     )}
@@ -61,7 +57,7 @@ const DetailRow = ({
 const SectionHeader = ({ icon, title }: { icon: React.ReactNode; title: string }) => (
     <div className="mb-2 flex items-center gap-2 px-1">
         <div className="text-slate-500">{icon}</div>
-        <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-600">{title}</h4>
+        <h4 className="text-caption font-medium text-slate-600">{title}</h4>
     </div>
 );
 
@@ -137,9 +133,7 @@ export const OpenStudentSidebar = ({
                                 </AvatarFallback>
                             </Avatar>
                             <div className="flex flex-col">
-                                <h2 className="text-base font-semibold text-slate-900">
-                                    {displayName}
-                                </h2>
+                                <h2 className="text-title text-neutral-900">{displayName}</h2>
                                 <p className="text-xs text-slate-500">{t('header.subtitle')}</p>
                             </div>
                         </div>
@@ -275,7 +269,7 @@ export const RegistrationDetailsBody = ({ registrationId }: { registrationId?: s
                                 </CardContent>
                             </Card>
                         ) : (
-                            <Card className="border-dashed border-slate-200 shadow-none">
+                            <Card className="border-dashed border-neutral-300 shadow-none">
                                 <CardContent className="flex items-center justify-center p-6 text-sm text-slate-500">
                                     {t('formResponses.empty')}
                                 </CardContent>

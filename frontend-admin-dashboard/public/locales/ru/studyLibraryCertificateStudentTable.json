@@ -13,7 +13,8 @@
         "actions": "Действия"
     },
     "actions": {
-        "generate": "Создать"
+        "generate": "Создать",
+        "makeAgain": "Создать сертификат заново"
     },
     "toast": {
         "regenerated": "Сертификат создан заново",

@@ -45,7 +45,7 @@ export const ConnectWebsiteGuide = ({ websiteName, blogUrl, feedUrl, hasHook, on
             <span
                 className={cn(
                     'mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold',
-                    done ? 'bg-emerald-100 text-emerald-700' : 'bg-primary-50 text-primary-600'
+                    done ? 'bg-emerald-100 text-emerald-700' : 'bg-primary-50 text-primary-700'
                 )}
             >
                 {done ? <CheckCircle className="size-4" weight="fill" /> : n}
@@ -154,7 +154,7 @@ export const ConnectWebsiteGuide = ({ websiteName, blogUrl, feedUrl, hasHook, on
                                             {i + 1}. <span className="font-mono text-xs">{f.path}</span>
                                         </p>
                                         {f.when && (
-                                            <p className="mt-0.5 inline-block rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-700">
+                                            <p className="mt-0.5 inline-block rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                                                 {f.when}
                                             </p>
                                         )}

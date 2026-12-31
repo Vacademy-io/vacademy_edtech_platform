@@ -66,7 +66,7 @@ export const TemplateLibrary = () => {
                     onClick={() => setActiveCategory('page')}
                     className={`flex flex-1 items-center justify-center gap-1.5 py-2 text-xs font-medium transition-colors ${
                         activeCategory === 'page'
-                            ? 'border-b-2 border-blue-500 text-blue-600'
+                            ? 'border-b-2 border-primary-500 text-primary-700'
                             : 'text-gray-500 hover:text-gray-700'
                     }`}
                 >
@@ -77,7 +77,7 @@ export const TemplateLibrary = () => {
                     onClick={() => setActiveCategory('section')}
                     className={`flex flex-1 items-center justify-center gap-1.5 py-2 text-xs font-medium transition-colors ${
                         activeCategory === 'section'
-                            ? 'border-b-2 border-blue-500 text-blue-600'
+                            ? 'border-b-2 border-primary-500 text-primary-700'
                             : 'text-gray-500 hover:text-gray-700'
                     }`}
                 >
@@ -89,7 +89,7 @@ export const TemplateLibrary = () => {
             {/* Template list */}
             <div className="flex flex-col gap-2 overflow-y-auto p-3">
                 {!selectedPageId && (
-                    <p className="text-center text-xs text-gray-400 py-4">
+                    <p className="text-center text-xs text-neutral-500 py-4">
                         Select a page first to apply templates
                     </p>
                 )}
@@ -98,11 +98,11 @@ export const TemplateLibrary = () => {
                     <button
                         key={template.id}
                         onClick={() => handleTemplateClick(template)}
-                        className="flex flex-col items-start gap-1 rounded border border-gray-200 bg-white p-3 text-left transition-colors hover:border-blue-300 hover:bg-blue-50"
+                        className="flex flex-col items-start gap-1 rounded border border-gray-200 bg-white p-3 text-start transition-colors hover:border-primary-300 hover:bg-primary-50"
                     >
                         <span className="text-sm font-medium text-gray-800">{template.name}</span>
                         <span className="text-xs text-gray-500">{template.description}</span>
-                        <span className="mt-1 rounded bg-gray-100 px-2 py-0.5 text-2xs font-medium text-gray-500 uppercase tracking-wide">
+                        <span className="mt-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                             {template.applyLayout
                                 ? 'Sets header & footer'
                                 : template.category === 'page'

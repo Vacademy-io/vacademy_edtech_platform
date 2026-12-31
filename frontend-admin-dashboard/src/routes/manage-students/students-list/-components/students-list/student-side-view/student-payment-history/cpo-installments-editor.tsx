@@ -33,6 +33,10 @@ import { serverErrorMessage } from '@/services/payment-logs';
 import { AdmissionPackagesSection } from './admission-package-card';
 import { ReopenDuesButton, StopDuesForm } from './stop-dues-form';
 import { fallbackCurrency } from '@/utils/institute-currency';
+import { MyButton } from '@/components/design-system/button';
+import { formatDate } from '@/lib/formatters';
+import { cn } from '@/lib/utils';
+import { CaretDown } from '@phosphor-icons/react';
 
 /**
  * Money for one CPO plan. The currency comes from the plan itself — this used to hard-code
@@ -62,7 +66,7 @@ const statusPill = (status: string, t: TFunction) => {
         status === 'PAID'
             ? 'bg-green-100 text-green-700'
             : status === 'PARTIAL_PAID'
-              ? 'bg-blue-100 text-blue-700'
+              ? 'bg-info-50 text-info-700'
               : status === 'OVERDUE'
                 ? 'bg-red-100 text-red-700'
                 : status === 'WAIVED' || status === 'CANCELLED' || status === 'STOPPED'
@@ -78,7 +82,7 @@ const statusPill = (status: string, t: TFunction) => {
     };
     const label = statusLabels[status] ?? status;
     return (
-        <span className={`inline-block rounded-full px-2 py-0.5 text-2xs font-medium ${tone}`}>
+        <span className={`inline-block rounded-full px-2 py-0.5 text-caption font-medium ${tone}`}>
             {label}
         </span>
     );
@@ -138,16 +142,16 @@ const SplitInstallmentForm = ({ row, userPlanId, userId, currency, onDone }: Spl
 
     return (
         <div className="rounded border border-primary-200 bg-primary-50/40 p-2.5">
-            <p className="text-2xs font-semibold uppercase tracking-wide text-primary-700">
+            <p className="text-caption font-medium text-neutral-500">
                 {t('split.heading', { unpaid: fmt(unpaid, currency) })}
             </p>
             <p className="mb-2 text-2xs text-neutral-500">{t('split.hint')}</p>
             <div className="flex flex-wrap items-end gap-2">
                 <div>
-                    <label className="block text-2xs text-neutral-500">
+                    <label className="block text-caption font-medium text-neutral-600">
                         {t('split.amountLabel')}
                     </label>
-                    <input
+                    <input aria-label={t('split.amountLabel')}
                         type="number"
                         step="any"
                         min={0}
@@ -159,10 +163,10 @@ const SplitInstallmentForm = ({ row, userPlanId, userId, currency, onDone }: Spl
                     />
                 </div>
                 <div>
-                    <label className="block text-2xs text-neutral-500">
+                    <label className="block text-caption font-medium text-neutral-600">
                         {t('split.startDateLabel')}
                     </label>
-                    <input
+                    <input aria-label={t('split.startDateLabel')}
                         type="date"
                         value={startDate}
                         onChange={(e) => setStartDate(e.target.value)}
@@ -170,10 +174,10 @@ const SplitInstallmentForm = ({ row, userPlanId, userId, currency, onDone }: Spl
                     />
                 </div>
                 <div>
-                    <label className="block text-2xs text-neutral-500">
+                    <label className="block text-caption font-medium text-neutral-600">
                         {t('split.dueDateLabel')}
                     </label>
-                    <input
+                    <input aria-label={t('split.dueDateLabel')}
                         type="date"
                         value={dueDate}
                         min={startDate || undefined}
@@ -181,21 +185,23 @@ const SplitInstallmentForm = ({ row, userPlanId, userId, currency, onDone }: Spl
                         className="rounded border border-neutral-200 px-2 py-1 text-2xs"
                     />
                 </div>
-                <button
+                <MyButton
                     type="button"
                     disabled={isPending}
                     onClick={submit}
-                    className="rounded bg-primary-500 px-3 py-1 text-2xs font-medium text-white hover:bg-primary-600 disabled:opacity-50"
+                    buttonType="primary"
+                    scale="small"
                 >
                     {isPending ? t('split.saving') : t('split.save')}
-                </button>
-                <button
+                </MyButton>
+                <MyButton
                     type="button"
                     onClick={onDone}
-                    className="rounded border border-neutral-200 px-3 py-1 text-2xs text-neutral-600 hover:bg-neutral-50"
+                    buttonType="secondary"
+                    scale="small"
                 >
                     {t('split.cancel')}
-                </button>
+                </MyButton>
             </div>
         </div>
     );
@@ -208,11 +214,7 @@ const shortDate = (s: string | null | undefined, locale: string) => {
     const iso = isoDate(s);
     if (!iso) return '—';
     const [y, m, d] = iso.split('-').map(Number);
-    return new Date(y!, (m ?? 1) - 1, d ?? 1).toLocaleDateString(locale, {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-    });
+    return formatDate(new Date(y!, (m ?? 1) - 1, d ?? 1));
 };
 
 /** An installment a payment can still go to (the FIFO allocator skips only PAID rows). */
@@ -323,16 +325,16 @@ const RecordPaymentPanel = ({
 
     return (
         <div className="rounded-lg border border-primary-200 bg-primary-50/40 p-3">
-            <p className="text-2xs font-semibold uppercase tracking-wide text-primary-700">
+            <p className="text-caption font-medium text-neutral-500">
                 {heading}
             </p>
             {note && <p className="mt-0.5 text-2xs text-neutral-500">{note}</p>}
             <div className="mt-2 flex flex-wrap items-start gap-2">
                 <div>
-                    <label className="block text-2xs text-neutral-500">
+                    <label className="block text-caption font-medium text-neutral-600">
                         {t('offlinePayment.amountLabel')}
                     </label>
-                    <input
+                    <input aria-label={t('offlinePayment.amountLabel')}
                         type="number"
                         step="any"
                         min={0}
@@ -343,10 +345,10 @@ const RecordPaymentPanel = ({
                     />
                 </div>
                 <div>
-                    <label className="block text-2xs text-neutral-500">
+                    <label className="block text-caption font-medium text-neutral-600">
                         {t('offlinePayment.dateLabel')}
                     </label>
-                    <input
+                    <input aria-label={t('offlinePayment.dateLabel')}
                         type="date"
                         value={paymentDate}
                         max={todayIso()}
@@ -389,23 +391,25 @@ const RecordPaymentPanel = ({
                     {t('offlinePayment.generateInvoiceLabel')}
                 </label>
                 <div className="flex items-center gap-2">
-                    <button
+                    <MyButton
                         type="button"
                         onClick={onDone}
-                        className="rounded border border-neutral-200 bg-white px-3 py-1 text-2xs text-neutral-600 hover:bg-neutral-50"
+                        buttonType="secondary"
+                        scale="small"
                     >
                         {t('offlinePayment.cancel')}
-                    </button>
-                    <button
+                    </MyButton>
+                    <MyButton
                         type="button"
                         disabled={isPending || !validAmount || !!detailsError}
                         onClick={submit}
-                        className="rounded bg-primary-500 px-3 py-1 text-2xs font-semibold text-white hover:bg-primary-600 disabled:opacity-50"
+                        buttonType="primary"
+                        scale="small"
                     >
                         {isPending
                             ? t('offlinePayment.saving')
                             : t('pay.submit', { amount: validAmount ? fmt(amt, currency) : '' })}
-                    </button>
+                    </MyButton>
                 </div>
             </div>
         </div>
@@ -480,8 +484,8 @@ const InstallmentEditForm = ({ row, userPlanId, userId, currency, onDone }: Edit
         <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3">
             <div className="grid grid-cols-2 gap-2">
                 <div>
-                    <label className="block text-2xs text-neutral-500">{t('edit.startDate')}</label>
-                    <input
+                    <label className="block text-caption font-medium text-neutral-600">{t('edit.startDate')}</label>
+                    <input aria-label={t('edit.startDate')}
                         type="date"
                         value={startDate}
                         onChange={(e) => setStartDate(e.target.value)}
@@ -489,8 +493,8 @@ const InstallmentEditForm = ({ row, userPlanId, userId, currency, onDone }: Edit
                     />
                 </div>
                 <div>
-                    <label className="block text-2xs text-neutral-500">{t('edit.dueDate')}</label>
-                    <input
+                    <label className="block text-caption font-medium text-neutral-600">{t('edit.dueDate')}</label>
+                    <input aria-label={t('edit.dueDate')}
                         type="date"
                         value={dueDate}
                         onChange={(e) => setDueDate(e.target.value)}
@@ -498,7 +502,7 @@ const InstallmentEditForm = ({ row, userPlanId, userId, currency, onDone }: Edit
                     />
                 </div>
                 <div className="col-span-2">
-                    <label className="block text-2xs text-neutral-500">{t('edit.amount')}</label>
+                    <label className="block text-caption font-medium text-neutral-600">{t('edit.amount')}</label>
                     <input
                         type="number"
                         step="any"
@@ -537,7 +541,7 @@ const InstallmentEditForm = ({ row, userPlanId, userId, currency, onDone }: Edit
                     </div>
                 </div>
                 <div>
-                    <label className="block text-2xs text-neutral-500">{t('edit.reason')}</label>
+                    <label className="block text-caption font-medium text-neutral-600">{t('edit.reason')}</label>
                     <input
                         type="text"
                         disabled={!discType}
@@ -549,21 +553,23 @@ const InstallmentEditForm = ({ row, userPlanId, userId, currency, onDone }: Edit
                 </div>
             </div>
             <div className="mt-3 flex justify-end gap-2">
-                <button
+                <MyButton
                     type="button"
                     onClick={onDone}
-                    className="rounded border border-neutral-200 bg-white px-3 py-1 text-2xs text-neutral-600 hover:bg-neutral-50"
+                    buttonType="secondary"
+                    scale="small"
                 >
                     {t('split.cancel')}
-                </button>
-                <button
+                </MyButton>
+                <MyButton
                     type="button"
                     disabled={!dirty || isPending}
                     onClick={save}
-                    className="rounded bg-primary-500 px-3 py-1 text-2xs font-semibold text-white hover:bg-primary-600 disabled:opacity-50"
+                    buttonType="primary"
+                    scale="small"
                 >
                     {isPending ? t('offlinePayment.saving') : t('row.save')}
-                </button>
+                </MyButton>
             </div>
         </div>
     );
@@ -629,9 +635,7 @@ const InstallmentItem = ({ rows, index, userPlanId, userId, currency, readOnly }
     return (
         <li className="px-3 py-2.5">
             <div className="flex items-start gap-2.5">
-                <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-2xs font-semibold text-neutral-600">
-                    {number}
-                </span>
+                <span className="w-5 shrink-0 text-body font-medium text-neutral-500 tabular-nums">{number}</span>
                 <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                         <p className="text-xs font-medium text-neutral-800">
@@ -655,8 +659,8 @@ const InstallmentItem = ({ rows, index, userPlanId, userId, currency, readOnly }
                                     onClick={() => toggle('pay')}
                                     className={
                                         panel === 'pay'
-                                            ? 'rounded bg-primary-600 px-2.5 py-0.5 text-2xs font-semibold text-white'
-                                            : 'rounded bg-primary-500 px-2.5 py-0.5 text-2xs font-semibold text-white hover:bg-primary-600'
+                                            ? 'rounded bg-primary-solid-hover px-2.5 py-0.5 text-2xs font-semibold text-primary-foreground'
+                                            : 'rounded bg-primary-500 px-2.5 py-0.5 text-2xs font-semibold text-primary-foreground hover:bg-primary-solid-hover'
                                     }
                                 >
                                     {t('item.recordPayment')}
@@ -894,7 +898,7 @@ const CpoDiscountEditor = ({
     return (
         <div className="rounded-lg border border-neutral-200 bg-white p-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-2xs font-semibold uppercase tracking-wide text-neutral-500">
+                <p className="text-caption font-medium text-neutral-500">
                     {t('cpoDiscount.heading')}
                 </p>
                 {current && (
@@ -909,7 +913,7 @@ const CpoDiscountEditor = ({
 
             <div className="mt-2 flex flex-col gap-2">
                 <div>
-                    <label className="block text-2xs text-neutral-500">
+                    <label className="block text-caption font-medium text-neutral-600">
                         {t('cpoDiscount.howLabel')}
                     </label>
                     <select
@@ -931,7 +935,7 @@ const CpoDiscountEditor = ({
                 {!isCustom && (
                     <div className="flex flex-wrap items-end gap-2">
                         <div>
-                            <label className="block text-2xs text-neutral-500">
+                            <label className="block text-caption font-medium text-neutral-600">
                                 {t('cpoDiscount.typeLabel')}
                             </label>
                             <select
@@ -946,10 +950,10 @@ const CpoDiscountEditor = ({
                             </select>
                         </div>
                         <div>
-                            <label className="block text-2xs text-neutral-500">
+                            <label className="block text-caption font-medium text-neutral-600">
                                 {t('cpoDiscount.valueLabel')}
                             </label>
-                            <input
+                            <input aria-label={t('cpoDiscount.valueLabel')}
                                 type="number"
                                 step="any"
                                 min={0}
@@ -998,7 +1002,7 @@ const CpoDiscountEditor = ({
                                             className="w-20 rounded border border-neutral-200 px-1.5 py-0.5 text-end tabular-nums"
                                         />
                                     ) : (
-                                        <span className="w-20 text-end text-neutral-400">
+                                        <span className="w-20 text-end text-neutral-500">
                                             {settled && row.plan_discount_share
                                                 ? t('cpoDiscount.paidRowKeeps', {
                                                       amount: fmt(
@@ -1057,7 +1061,7 @@ const CpoDiscountEditor = ({
                 )}
 
                 <div>
-                    <label className="block text-2xs text-neutral-500">
+                    <label className="block text-caption font-medium text-neutral-600">
                         {t('cpoDiscount.reasonLabel')}
                     </label>
                     <input
@@ -1071,23 +1075,25 @@ const CpoDiscountEditor = ({
 
                 <div className="flex flex-wrap items-center justify-end gap-2">
                     {current && (
-                        <button
+                        <MyButton
                             type="button"
                             disabled={isPending}
                             onClick={remove}
-                            className="rounded border border-neutral-200 px-3 py-1 text-2xs text-neutral-600 hover:bg-neutral-50 disabled:opacity-50"
+                            buttonType="secondary"
+                            scale="small"
                         >
                             {t('cpoDiscount.remove')}
-                        </button>
+                        </MyButton>
                     )}
-                    <button
+                    <MyButton
                         type="button"
                         disabled={isPending || !request || !!previewError || preview.isFetching}
                         onClick={apply}
-                        className="rounded bg-primary-500 px-3 py-1 text-2xs font-semibold text-white hover:bg-primary-600 disabled:opacity-50"
+                        buttonType="primary"
+                        scale="small"
                     >
                         {isPending ? t('cpoDiscount.applying') : t('cpoDiscount.apply')}
-                    </button>
+                    </MyButton>
                 </div>
             </div>
         </div>
@@ -1198,7 +1204,7 @@ const CpoUserPlanCard = ({ summary, userId }: CardProps) => {
                                 summary.outstanding_total > 0
                                     ? 'font-medium text-orange-700'
                                     : summary.outstanding_total < 0
-                                      ? 'font-medium text-blue-700'
+                                      ? 'font-medium text-neutral-700'
                                       : 'text-neutral-500'
                             }
                         >
@@ -1208,7 +1214,13 @@ const CpoUserPlanCard = ({ summary, userId }: CardProps) => {
                         </span>
                     </p>
                 </div>
-                <span className="ml-2 text-xs text-neutral-400">{expanded ? '▲' : '▼'}</span>
+                <CaretDown
+                    aria-hidden
+                    className={cn(
+                        'ms-2 size-4 shrink-0 text-neutral-500 transition-transform',
+                        expanded && 'rotate-180'
+                    )}
+                />
             </button>
 
             {expanded && (

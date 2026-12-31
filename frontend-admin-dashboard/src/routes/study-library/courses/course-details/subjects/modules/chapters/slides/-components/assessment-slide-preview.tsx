@@ -4,15 +4,7 @@ import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import {
-    ListChecks,
-    ArrowSquareOut,
-    CalendarBlank,
-    FileText,
-    Lock,
-    Trophy,
-    Users,
-} from '@phosphor-icons/react';
+import { ArrowSquareOut, FileText, Lock, Users } from '@phosphor-icons/react';
 
 import { Slide } from '../-hooks/use-slides';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
@@ -26,6 +18,8 @@ import { StatusChip } from '@/components/design-system/status-chips';
 import { getAssessmentDetails } from '@/routes/assessment/create-assessment/$assessmentId/$examtype/-services/assessment-services';
 import { MyButton } from '@/components/design-system/button';
 import AssessmentSubmissionsPanel from './assessment-submissions-panel';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 interface AssessmentSlidePreviewProps {
     activeItem: Slide;
@@ -90,26 +84,6 @@ const resolveWindow = (
 
     return { start, end, noExpiry, state };
 };
-
-const Stat = ({
-    icon,
-    label,
-    value,
-}: {
-    icon: React.ReactNode;
-    label: string;
-    value: string | number | null | undefined;
-}) => (
-    <div className="flex items-center gap-2 rounded-md border border-neutral-200 bg-white px-3 py-2">
-        <span className="text-primary-500">{icon}</span>
-        <div className="flex flex-col">
-            <span className="text-2xs uppercase tracking-wide text-neutral-500">{label}</span>
-            <span className="text-sm font-semibold text-neutral-800">
-                {value ?? '—'}
-            </span>
-        </div>
-    </div>
-);
 
 const AssessmentSlidePreview = ({ activeItem }: AssessmentSlidePreviewProps) => {
     const { t } = useTranslation('studyLibraryAssessmentSlidePreview');
@@ -216,12 +190,7 @@ const AssessmentSlidePreview = ({ activeItem }: AssessmentSlidePreviewProps) => 
 
     if (!assessmentId) {
         return (
-            <div className="flex h-96 flex-col items-center justify-center rounded-lg border border-dashed border-neutral-300 bg-neutral-50">
-                <ListChecks className="size-8 text-neutral-400" />
-                <p className="mt-3 text-sm text-neutral-500">
-                    {t('noAssessmentLinked')}
-                </p>
-            </div>
+            <EmptyState title={t('noAssessmentLinked')} />
         );
     }
 
@@ -281,14 +250,11 @@ const AssessmentSlidePreview = ({ activeItem }: AssessmentSlidePreviewProps) => 
         <div className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
             <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
-                    <div className="rounded-md bg-rose-50 p-2 text-rose-500">
-                        <ListChecks className="size-5" />
-                    </div>
                     <div className="flex flex-col">
-                        <span className="text-2xs uppercase tracking-wide text-neutral-500">
+                        <span className="text-caption text-neutral-500">
                             {t('linkedAssessment')}
                         </span>
-                        <h3 className="text-base font-semibold text-neutral-900">
+                        <h3 className="text-title text-neutral-900">
                             {isLoading && !displayName ? t('loadingEllipsis') : displayName}
                         </h3>
                         {/* Only once the overview actually resolved — a failed
@@ -335,22 +301,14 @@ const AssessmentSlidePreview = ({ activeItem }: AssessmentSlidePreviewProps) => 
                 </p>
             )}
 
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <Stat
-                    icon={<Trophy className="size-4" />}
-                    label={t('totalMarks')}
-                    value={
+            <StatStrip columns={2} compact>
+                <Stat label={t('totalMarks')} value={
                         typeof totalMarks?.total_achievable_marks === 'number'
                             ? totalMarks.total_achievable_marks
                             : null
-                    }
-                />
-                <Stat
-                    icon={<CalendarBlank className="size-4" />}
-                    label={t('availableToLearners')}
-                    value={availabilityLabel}
-                />
-            </div>
+                    } />
+                <Stat label={t('availableToLearners')} value={availabilityLabel} />
+            </StatStrip>
 
             {/* Outside its window the slide is locked for learners — say so here
                 so an admin doesn't read an empty submissions list as a bug. */}
@@ -377,12 +335,12 @@ const AssessmentSlidePreview = ({ activeItem }: AssessmentSlidePreviewProps) => 
             <div className="flex flex-col gap-2 rounded-md border border-neutral-200 bg-white p-4">
                 <div className="flex items-center gap-2">
                     <FileText className="size-4 text-primary-500" />
-                    <span className="text-2xs uppercase tracking-wide text-neutral-500">
+                    <span className="text-caption text-neutral-500">
                         {t('instructions')}
                     </span>
                 </div>
                 {detailsQuery.isLoading ? (
-                    <p className="text-sm text-neutral-400">{t('loadingInstructions')}</p>
+                    <p className="text-sm text-neutral-500">{t('loadingInstructions')}</p>
                 ) : instructionsHtml ? (
                     <div
                         dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(instructionsHtml) }}

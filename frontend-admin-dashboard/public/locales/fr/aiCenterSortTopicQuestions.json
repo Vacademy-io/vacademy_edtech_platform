@@ -1,6 +1,6 @@
 {
     "header": {
-        "title": "Tri automatique par thème",
+        "title": "Trier les questions par thème",
         "subtitle": "Déposez un sujet d'examen. Nous regrouperons automatiquement les questions par thème pour que vous puissiez les réutiliser."
     },
     "prompt": {
@@ -24,7 +24,6 @@
     },
     "generate": {
         "ctaLabel": "Trier et créer le brouillon",
-        "doneHeading": "Vsmart Sorter",
         "generatingTitle": "Regroupement des questions par thème",
         "generatingSubtitle": "Lecture du sujet et organisation par thème. Environ 30 secondes en général."
     },
@@ -32,9 +31,6 @@
         "title": "Vos tris récents",
         "fallbackLabel": "Ensemble de questions triées",
         "emptyHint": "Vos ensembles de questions triées apparaîtront ici. Déposez un fichier ci-dessus pour commencer."
-    },
-    "tasksList": {
-        "heading": "Vsmart Sorter"
     },
     "errors": {
         "unsupportedFormat": "Nous ne pouvons pas lire les fichiers .{{ext}}. Essayez PDF, Word ou PowerPoint.",

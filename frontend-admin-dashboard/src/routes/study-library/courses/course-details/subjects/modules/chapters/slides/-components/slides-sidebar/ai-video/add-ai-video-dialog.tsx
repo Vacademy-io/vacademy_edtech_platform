@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, Sparkle } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowRight } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
@@ -40,11 +41,11 @@ import {
     type FormatError,
     type WhatToTeachField,
 } from './ai-video-form';
-import { StepIndicator } from './ai-video-ui';
 import { StepWhatToTeach } from './step-what-to-teach';
 import { StepFormat } from './step-format';
 import { StepReview } from './step-review';
 import { VOICES_QUERY_KEY } from './voice-picker';
+import { Steps, wizardSteps } from '@/components/design-system/steps';
 
 const NS = 'studyLibraryAddAiVideoDialog';
 const ESTIMATE_DEBOUNCE_MS = 500;
@@ -383,7 +384,7 @@ function AddAiVideoDialogBody({ onOpenChange }: { onOpenChange: (open: boolean) 
                     disable={!canCreate}
                     className="gap-1.5"
                 >
-                    <Sparkle className="size-4" weight="fill" />
+                    <AiMark className="size-4" />
                     {startedVideo ? t('actions.retrySlide') : t('actions.create')}
                 </MyButton>
             )}
@@ -409,7 +410,7 @@ function AddAiVideoDialogBody({ onOpenChange }: { onOpenChange: (open: boolean) 
             }
         >
             <div className="flex flex-col gap-5">
-                <StepIndicator steps={steps} current={step} />
+                <Steps steps={wizardSteps(steps, step)} />
                 {step === 0 && (
                     <StepWhatToTeach
                         state={state}

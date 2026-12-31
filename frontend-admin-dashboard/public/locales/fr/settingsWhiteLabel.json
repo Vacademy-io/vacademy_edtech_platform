@@ -27,8 +27,8 @@
         "notConfigured": "Non configuré"
     },
     "configValue": {
-        "yes": "✓ Oui",
-        "no": "✗ Non"
+        "yes": "Oui",
+        "no": "Non"
     },
     "imageUpload": {
         "uploadFailed": "Échec du téléchargement de l'image",
@@ -126,8 +126,8 @@
         }
     },
     "notAvailable": {
-        "strong": "Non disponible sur ce déploiement.",
-        "description": "Les identifiants API Cloudflare ne sont pas configurés. Contactez votre administrateur de plateforme."
+        "strong": "Pas encore disponible.",
+        "description": "Vos propres adresses web ne sont pas configurées ici. Contactez l’assistance."
     },
     "header": {
         "title": "Configuration de domaine en marque blanche",
@@ -145,13 +145,13 @@
         "titleUpdate": "Ajouter / mettre à jour des domaines",
         "titleNew": "Nouvelle configuration",
         "descriptionPart1": "Ajoutez des entrées de domaine ci-dessous. Cliquez sur",
-        "settingsLabel": "⚙ Paramètres",
+        "settingsLabel": "Paramètres",
         "descriptionPart2": "sur chaque entrée pour configurer l'identité visuelle, l'authentification, les routes et les liens.",
         "tip": {
             "label": "Astuce :",
             "enterPrefix": "Saisissez",
             "vacademySuffix": "pour les sous-domaines Vacademy, ou",
-            "customSuffix": "pour les domaines personnalisés. Marquez-en un par rôle comme ⭐ Principal."
+            "customSuffix": "pour les domaines personnalisés. Marquez-en un par rôle comme Principal."
         },
         "roleLabel": "Rôle",
         "domainLabel": "Domaine",
@@ -175,7 +175,7 @@
     "toast": {
         "noInstituteSelected": "Aucun établissement sélectionné",
         "addAtLeastOneDomain": "Ajoutez au moins une entrée de domaine",
-        "setupCompleted": "Configuration en marque blanche terminée ! 🎉",
+        "setupCompleted": "Configuration en marque blanche terminée!",
         "setupFailed": "Échec de la configuration.",
         "portalUrlAdopted": "L'URL du portail {{roles}} est maintenant active et enregistrée."
     },

@@ -19,7 +19,7 @@ function AttendanceSetupPage() {
     const { setNavHeading } = useNavHeadingStore();
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('title')}</h1>);
+        setNavHeading(t('title'));
     }, [setNavHeading, t]);
 
     return (
@@ -28,8 +28,8 @@ function AttendanceSetupPage() {
                 <title>{t('title')}</title>
                 <meta name="description" content={t('description')} />
             </Helmet>
-            <div className="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col gap-6 p-4 sm:p-6">
-                <AttendanceSetupMain />
+            <div className="flex w-full flex-1 flex-col gap-6">
+                <AttendanceSetupMain title={t('title')} />
             </div>
         </>
     );

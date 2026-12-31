@@ -28,10 +28,10 @@ interface AttentionItem {
 
 /** Maps tone → icon-chip background + foreground token classes. */
 const TONE_CHIP_CLASSES: Record<Tone, string> = {
-    danger: 'bg-danger-50 text-danger-600',
-    warning: 'bg-warning-50 text-warning-600',
-    info: 'bg-info-50 text-info-600',
-    success: 'bg-success-50 text-success-600',
+    danger: 'bg-danger-50 text-danger-700',
+    warning: 'bg-warning-50 text-warning-700',
+    info: 'bg-info-50 text-info-700',
+    success: 'bg-success-50 text-success-700',
 };
 
 /**
@@ -149,14 +149,14 @@ export const OverviewNeedsAttention = ({
     }
 
     return (
-        <section className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+        <section className="overflow-hidden rounded-xl border border-border bg-card">
             {/* Header row — plain card surface per handoff (no tinted bg). */}
             <div className="flex items-center gap-2 border-b border-border px-4 py-3">
-                <Lightning className="size-4 text-warning-500" weight="fill" />
-                <span className="text-body font-bold text-card-foreground">
+                <Lightning className="size-4 text-warning-500" />
+                <span className="text-body font-semibold text-card-foreground">
                     {t('heading')}
                 </span>
-                <span className="inline-flex items-center rounded-full bg-warning-50 px-2 py-0.5 text-caption font-bold text-warning-700">
+                <span className="inline-flex items-center rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                     {items.length}
                 </span>
             </div>
@@ -180,7 +180,7 @@ export const OverviewNeedsAttention = ({
                                     TONE_CHIP_CLASSES[it.tone]
                                 )}
                             >
-                                <IconCmp className="size-4" weight="fill" />
+                                <IconCmp className="size-4" />
                             </span>
                             <div className="min-w-0 flex-1">
                                 <div className="truncate text-body font-semibold text-card-foreground">

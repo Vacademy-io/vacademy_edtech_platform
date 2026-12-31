@@ -59,7 +59,7 @@
     },
     "browserPush": {
         "title": "Push notifications on this device",
-        "description": "Each admin/teacher enables push on their own browser. Without this step, the push toggles below do nothing for this user — the backend sends, the browser silently drops.",
+        "description": "Each admin or teacher turns on notifications in their own browser. Without that, the switches below do nothing for them.",
         "status": {
             "granted": "Enabled",
             "denied": "Blocked by browser",
@@ -157,7 +157,7 @@
     },
     "saveButton": {
         "saving": "Saving…",
-        "save": "Save settings"
+        "save": "Save changes"
     },
     "statuses": {
         "title": "Doubt statuses",

@@ -119,7 +119,7 @@ export const BreakEffectsPanel = ({
     return (
         <div className="space-y-3" aria-live="polite">
             <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3">
-                <h4 className="mb-2 text-caption font-semibold uppercase text-neutral-500">
+                <h4 className="mb-2 text-caption font-medium text-neutral-500">
                     {t('preview.title')}
                 </h4>
                 <ul className="space-y-1.5 text-body text-neutral-700">

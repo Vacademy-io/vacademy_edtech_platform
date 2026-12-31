@@ -73,9 +73,9 @@ const DraggableField = ({ field }: DraggableFieldProps) => {
             {...listeners}
             {...attributes}
             className={cn(
-                'group flex cursor-grab items-center gap-2 rounded-lg border p-3 transition-all duration-200 hover:shadow-sm',
+                'group flex cursor-grab items-center gap-2 rounded-lg border p-3 transition-colors duration-200 hover:border-neutral-300',
                 isDragging && 'opacity-50 shadow-lg',
-                color === 'blue' && 'border-blue-200 bg-blue-50 hover:bg-blue-100',
+                color === 'blue' && 'border-primary-300 bg-primary-50 hover:bg-primary-50',
                 color === 'green' && 'border-green-200 bg-green-50 hover:bg-green-100',
                 color === 'gray' && 'border-neutral-200 bg-neutral-50 hover:bg-neutral-100'
             )}
@@ -84,7 +84,7 @@ const DraggableField = ({ field }: DraggableFieldProps) => {
                 <Icon
                     className={cn(
                         'size-4',
-                        color === 'blue' && 'text-blue-600',
+                        color === 'blue' && 'text-info-600',
                         color === 'green' && 'text-green-600',
                         color === 'gray' && 'text-neutral-600'
                     )}
@@ -95,7 +95,7 @@ const DraggableField = ({ field }: DraggableFieldProps) => {
                 <p
                     className={cn(
                         'truncate text-sm font-medium',
-                        color === 'blue' && 'text-blue-800',
+                        color === 'blue' && 'text-info-700',
                         color === 'green' && 'text-green-800',
                         color === 'gray' && 'text-neutral-800'
                     )}
@@ -106,7 +106,7 @@ const DraggableField = ({ field }: DraggableFieldProps) => {
                     <p
                         className={cn(
                             'truncate text-xs',
-                            color === 'blue' && 'text-blue-600',
+                            color === 'blue' && 'text-primary-700',
                             color === 'green' && 'text-green-600',
                             color === 'gray' && 'text-neutral-600'
                         )}
@@ -119,7 +119,7 @@ const DraggableField = ({ field }: DraggableFieldProps) => {
             <div
                 className={cn(
                     'opacity-0 transition-opacity group-hover:opacity-100',
-                    color === 'blue' && 'text-blue-500',
+                    color === 'blue' && 'text-primary-700',
                     color === 'green' && 'text-green-500',
                     color === 'gray' && 'text-neutral-500'
                 )}
@@ -246,8 +246,8 @@ export const FieldPalette = ({ session }: FieldPaletteProps) => {
             </div>
 
             {/* Instructions */}
-            <div className="rounded-lg border border-blue-200 bg-blue-50 p-3">
-                <p className="text-xs text-blue-700">
+            <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3">
+                <p className="text-xs text-neutral-700">
                     <strong>{t('instructions.label')}</strong> {t('instructions.text')}
                 </p>
             </div>
@@ -255,7 +255,7 @@ export const FieldPalette = ({ session }: FieldPaletteProps) => {
             {/* System Fields */}
             <div>
                 <div className="mb-3 flex items-center gap-2">
-                    <div className="size-3 rounded-full bg-blue-500"></div>
+                    <div className="size-3 rounded-full bg-primary-500"></div>
                     <h4 className="text-sm font-medium text-neutral-700">
                         {t('sections.systemFields')}
                     </h4>
@@ -310,7 +310,7 @@ export const FieldPalette = ({ session }: FieldPaletteProps) => {
                 <h4 className="mb-2 text-xs font-medium text-neutral-600">{t('legend.title')}</h4>
                 <div className="space-y-1">
                     <div className="flex items-center gap-2 text-xs text-neutral-600">
-                        <div className="size-2 rounded-full bg-blue-500"></div>
+                        <div className="size-2 rounded-full bg-primary-500"></div>
                         <span>{t('legend.systemFields')}</span>
                     </div>
                     <div className="flex items-center gap-2 text-xs text-neutral-600">

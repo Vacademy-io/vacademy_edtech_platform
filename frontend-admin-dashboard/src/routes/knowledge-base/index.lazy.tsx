@@ -2,21 +2,13 @@ import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
 import { Helmet } from 'react-helmet';
 import { useEffect, useMemo, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import {
-    Books,
-    BookOpen,
-    FileText,
-    Plus,
-    Sparkle,
-    Spinner,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { BookOpen, FileText, Plus, Spinner, WarningCircle } from '@phosphor-icons/react';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { MyButton } from '@/components/design-system/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { StatusChip } from '@/components/design-system/status-chips';
+import { StatusChip, StatusPill } from '@/components/design-system/status-chips';
 import { buildLanguageLabel, buildPurposeOptions } from './-constants';
 import { useKnowledgeBases } from './-hooks';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -24,6 +16,8 @@ import { CreateKbDialog } from './-components/CreateKbDialog';
 import { LibraryBrowser } from './-components/library/LibraryBrowser';
 import { ownOnly } from './-components/curriculum/curriculum';
 import type { KnowledgeBase } from './-types';
+import { EmptyState as EmptyStateBase } from '@/components/design-system/empty-state';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/knowledge-base/')({
     component: KnowledgeBaseListPage,
@@ -61,18 +55,13 @@ function KbCard({ kb }: { kb: KnowledgeBase }) {
         >
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <p className="truncate text-subtitle font-semibold text-neutral-700">
-                        {kb.name}
-                    </p>
-                    <p className="mt-0.5 text-caption text-neutral-400">{purposeLabel}</p>
+                    <p className="truncate text-body font-semibold text-neutral-900">{kb.name}</p>
+                    <p className="text-caption text-neutral-600">{purposeLabel}</p>
                 </div>
                 {kb.owner_type === 'PLATFORM' && (
-                    <StatusChip
-                        status="INFO"
-                        text={t('kbCard.sharedLibrary')}
-                        textSize="text-caption"
-                        showIcon={false}
-                    />
+                    <StatusPill dot={false} className="shrink-0 whitespace-nowrap">
+                        {t('kbCard.sharedLibrary')}
+                    </StatusPill>
                 )}
             </div>
 
@@ -114,7 +103,7 @@ function KbCard({ kb }: { kb: KnowledgeBase }) {
                         })}
                     </span>
                 ) : kb.source_count === 0 ? (
-                    <span className="text-caption text-neutral-400">
+                    <span className="text-caption text-neutral-500">
                         {t('kbCard.nothingAdded')}
                     </span>
                 ) : (
@@ -160,36 +149,27 @@ function EmptyState({ onCreate }: { onCreate: () => void }) {
     ];
 
     return (
-        <Card className="flex flex-col items-center gap-5 px-6 py-12 text-center">
-            <div className="rounded-lg bg-primary-50 p-3">
-                <Books className="size-8 text-primary-500" />
-            </div>
-            <div className="max-w-xl">
-                <p className="text-title font-semibold text-neutral-700">
-                    {t('emptyState.heading')}
-                </p>
-                <p className="mt-2 text-body text-neutral-500">{t('emptyState.description')}</p>
-            </div>
-
-            <div className="grid w-full max-w-2xl gap-3 text-start sm:grid-cols-3">
+        <EmptyStateBase
+            title={t('emptyState.heading')}
+            description={t('emptyState.description')}
+            action={
+                <MyButton buttonType="secondary" scale="medium" onClick={onCreate}>
+                    <Plus className="size-4" />
+                    {t('emptyState.createFirst')}
+                </MyButton>
+            }
+        >
+            <dl className="mt-6 grid w-full max-w-3xl gap-px overflow-hidden rounded-xl border border-neutral-200 bg-neutral-200 text-start sm:grid-cols-3">
                 {examples.map((example) => (
-                    <div
-                        key={example.key}
-                        className="rounded-md border border-neutral-200 bg-neutral-50 p-3"
-                    >
-                        <p className="text-caption font-semibold text-neutral-600">
+                    <div key={example.key} className="flex flex-col gap-1 bg-card p-4">
+                        <dt className="text-body font-semibold text-neutral-900">
                             {example.title}
-                        </p>
-                        <p className="mt-1 text-caption text-neutral-500">{example.body}</p>
+                        </dt>
+                        <dd className="text-caption text-neutral-600">{example.body}</dd>
                     </div>
                 ))}
-            </div>
-
-            <MyButton buttonType="primary" scale="large" onClick={onCreate}>
-                <Plus className="mr-1 size-4" />
-                {t('emptyState.createFirst')}
-            </MyButton>
-        </Card>
+            </dl>
+        </EmptyStateBase>
     );
 }
 
@@ -215,27 +195,31 @@ function KnowledgeBaseListPage() {
                 <meta name="description" content={t('meta.description')} />
             </Helmet>
 
-            <Tabs value={tab} onValueChange={(v) => setTab(v as 'mine' | 'library')}>
-                <TabsList className="mb-5 inline-flex h-auto justify-start gap-4 rounded-none border-b !bg-transparent p-0">
-                    <TabsTrigger
-                        value="mine"
-                        className={`rounded-none px-6 py-2 !shadow-none ${
-                            tab === 'mine' ? 'border-b-2 border-primary-500 text-primary-500' : ''
-                        }`}
-                    >
-                        {t('tabs.mine')}
-                    </TabsTrigger>
-                    <TabsTrigger
-                        value="library"
-                        className={`flex gap-1.5 rounded-none px-6 py-2 !shadow-none ${
-                            tab === 'library'
-                                ? 'border-b-2 border-primary-500 text-primary-500'
-                                : ''
-                        }`}
-                    >
-                        <Books className="size-4" />
-                        {t('tabs.library')}
-                    </TabsTrigger>
+            <PageHeader
+                title={t('navHeading')}
+                description={t('mine.description')}
+                actions={
+                    tab === 'mine' &&
+                    (bases?.length ?? 0) > 0 && (
+                        <MyButton
+                            buttonType="primary"
+                            scale="medium"
+                            onClick={() => setCreateOpen(true)}
+                        >
+                            <Plus className="size-4" />
+                            {t('mine.newButton')}
+                        </MyButton>
+                    )
+                }
+            />
+            <Tabs
+                value={tab}
+                onValueChange={(v) => setTab(v as 'mine' | 'library')}
+                className="mt-4"
+            >
+                <TabsList variant="line" className="mb-5">
+                    <TabsTrigger value="mine">{t('tabs.mine')}</TabsTrigger>
+                    <TabsTrigger value="library">{t('tabs.library')}</TabsTrigger>
                 </TabsList>
             </Tabs>
 
@@ -249,27 +233,6 @@ function KnowledgeBaseListPage() {
             )}
 
             <div className={tab === 'mine' ? 'flex flex-col gap-5' : 'hidden'}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                        <p className="text-title font-semibold text-neutral-700">
-                            {t('mine.heading')}
-                        </p>
-                        <p className="mt-1 max-w-2xl text-body text-neutral-500">
-                            {t('mine.description')}
-                        </p>
-                    </div>
-                    {(bases?.length ?? 0) > 0 && (
-                        <MyButton
-                            buttonType="primary"
-                            scale="medium"
-                            onClick={() => setCreateOpen(true)}
-                        >
-                            <Plus className="mr-1 size-4" />
-                            {t('mine.newButton')}
-                        </MyButton>
-                    )}
-                </div>
-
                 {isLoading && (
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         {[0, 1, 2].map((i) => (
@@ -279,13 +242,19 @@ function KnowledgeBaseListPage() {
                 )}
 
                 {isError && (
-                    <Card className="flex flex-col items-center gap-3 p-8 text-center">
-                        <WarningCircle className="size-7 text-danger-500" />
-                        <p className="text-body text-neutral-600">{t('mine.loadError')}</p>
-                        <MyButton buttonType="secondary" scale="medium" onClick={() => refetch()}>
-                            {t('mine.tryAgain')}
-                        </MyButton>
-                    </Card>
+                    <EmptyStateBase
+                        tone="danger"
+                        title={t('mine.loadError')}
+                        action={
+                            <MyButton
+                                buttonType="secondary"
+                                scale="medium"
+                                onClick={() => refetch()}
+                            >
+                                {t('mine.tryAgain')}
+                            </MyButton>
+                        }
+                    />
                 )}
 
                 {!isLoading && !isError && (bases?.length ?? 0) === 0 && (
@@ -299,14 +268,13 @@ function KnowledgeBaseListPage() {
                 )}
 
                 {!isLoading && !isError && (bases?.length ?? 0) > 0 && (
-                    <Card className="flex items-start gap-3 border-primary-100 bg-primary-50 p-4">
-                        <Sparkle className="mt-0.5 size-5 shrink-0 text-primary-500" />
-                        <p className="text-caption text-neutral-600">
-                            <Trans i18nKey="knowledgeBaseIndex:mine.tip">
-                                <strong>Ask this knowledge base</strong>
-                            </Trans>
-                        </p>
-                    </Card>
+                    <p className="max-w-prose text-body text-neutral-600">
+                        <Trans i18nKey="knowledgeBaseIndex:mine.tip">
+                            <strong className="font-medium text-neutral-900">
+                                Ask this knowledge base
+                            </strong>
+                        </Trans>
+                    </p>
                 )}
             </div>
 

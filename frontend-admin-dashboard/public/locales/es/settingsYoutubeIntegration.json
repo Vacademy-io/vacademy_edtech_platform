@@ -10,7 +10,7 @@
         "featureEnabled": "Integración con YouTube activada",
         "featureDisabled": "Integración con YouTube desactivada",
         "toggleFailed": "No se pudo actualizar el interruptor",
-        "oauthStartFailed": "No se pudo iniciar OAuth de YouTube: revisa la consola.",
+        "oauthStartFailed": "No se pudo abrir el inicio de sesión de YouTube. Vuelva a intentarlo.",
         "disconnected": "YouTube desconectado",
         "disconnectFailed": "No se pudo desconectar",
         "defaultsSaved": "Valores predeterminados de subida guardados",

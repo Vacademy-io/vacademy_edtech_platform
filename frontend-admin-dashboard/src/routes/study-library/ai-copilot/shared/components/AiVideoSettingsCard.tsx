@@ -14,7 +14,6 @@ import {
 import { useAIModelsList } from '@/hooks/useAiModels';
 import { AI_SERVICE_BASE_URL } from '@/constants/urls';
 import { LANGUAGES } from '@/routes/video-api-studio/-services/video-generation';
-import { VideoCamera } from '@phosphor-icons/react';
 
 // Languages grouped for the dropdown, matching the voice endpoint's keys.
 const LANGUAGE_GROUPS: Array<{ group: string; items: Array<{ value: string; label: string }> }> =
@@ -137,22 +136,19 @@ export function AiVideoSettingsCard({ value, onChange }: AiVideoSettingsCardProp
     const durationOptions = buildDurationOptions(t);
 
     return (
-        <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 sm:p-4">
-            <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1">
-                <VideoCamera className="size-4 shrink-0 text-neutral-500" />
-                <span className="text-sm font-semibold text-neutral-900">{t('title')}</span>
-                <span className="text-xs text-neutral-500">
-                    {t('appliesTo')}
-                </span>
+        <div className="rounded-xl border border-neutral-200 bg-white p-4 md:px-5">
+            <div className="mb-4">
+                <h3 className="text-title text-neutral-900">{t('title')}</h3>
+                <p className="text-body text-neutral-600">{t('appliesTo')}</p>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <div>
-                    <Label className="mb-1 block text-xs text-neutral-600">{t('language')}</Label>
+                    <Label className="mb-1 block text-caption text-neutral-600">{t('language')}</Label>
                     <Select
                         value={value.language}
                         onValueChange={(v) => set({ language: v, voiceId: '' })}
                     >
-                        <SelectTrigger className="h-9 bg-white text-xs">
+                        <SelectTrigger aria-label={t('language')}>
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="max-h-72">
@@ -170,9 +166,9 @@ export function AiVideoSettingsCard({ value, onChange }: AiVideoSettingsCardProp
                     </Select>
                 </div>
                 <div>
-                    <Label className="mb-1 block text-xs text-neutral-600">{t('videoModel')}</Label>
+                    <Label className="mb-1 block text-caption text-neutral-600">{t('videoModel')}</Label>
                     <Select value={value.model} onValueChange={(v) => set({ model: v })}>
-                        <SelectTrigger className="h-9 bg-white text-xs">
+                        <SelectTrigger aria-label={t('videoModel')}>
                             <SelectValue placeholder={t('autoRecommended')} />
                         </SelectTrigger>
                         <SelectContent>
@@ -192,14 +188,14 @@ export function AiVideoSettingsCard({ value, onChange }: AiVideoSettingsCardProp
                     </Select>
                 </div>
                 <div>
-                    <Label className="mb-1 block text-xs text-neutral-600">{t('audioQuality')}</Label>
+                    <Label className="mb-1 block text-caption text-neutral-600">{t('audioQuality')}</Label>
                     <Select
                         value={value.ttsProvider}
                         onValueChange={(v) =>
                             set({ ttsProvider: v as AiVideoSettings['ttsProvider'], voiceId: '' })
                         }
                     >
-                        <SelectTrigger className="h-9 bg-white text-xs">
+                        <SelectTrigger aria-label={t('audioQuality')}>
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -209,14 +205,14 @@ export function AiVideoSettingsCard({ value, onChange }: AiVideoSettingsCardProp
                     </Select>
                 </div>
                 <div>
-                    <Label className="mb-1 block text-xs text-neutral-600">{t('voiceGender')}</Label>
+                    <Label className="mb-1 block text-caption text-neutral-600">{t('voiceGender')}</Label>
                     <Select
                         value={value.voiceGender}
                         onValueChange={(v) =>
                             set({ voiceGender: v as AiVideoSettings['voiceGender'], voiceId: '' })
                         }
                     >
-                        <SelectTrigger className="h-9 bg-white text-xs">
+                        <SelectTrigger aria-label={t('voiceGender')}>
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -226,12 +222,12 @@ export function AiVideoSettingsCard({ value, onChange }: AiVideoSettingsCardProp
                     </Select>
                 </div>
                 <div>
-                    <Label className="mb-1 block text-xs text-neutral-600">{t('voice')}</Label>
+                    <Label className="mb-1 block text-caption text-neutral-600">{t('voice')}</Label>
                     <Select
                         value={value.voiceId || 'auto'}
                         onValueChange={(v) => set({ voiceId: v === 'auto' ? '' : v })}
                     >
-                        <SelectTrigger className="h-9 bg-white text-xs">
+                        <SelectTrigger aria-label={t('voice')}>
                             <SelectValue placeholder={t('auto')} />
                         </SelectTrigger>
                         <SelectContent>
@@ -251,12 +247,12 @@ export function AiVideoSettingsCard({ value, onChange }: AiVideoSettingsCardProp
                     </Select>
                 </div>
                 <div>
-                    <Label className="mb-1 block text-xs text-neutral-600">{t('videoDuration')}</Label>
+                    <Label className="mb-1 block text-caption text-neutral-600">{t('videoDuration')}</Label>
                     <Select
                         value={value.targetDuration}
                         onValueChange={(v) => set({ targetDuration: v })}
                     >
-                        <SelectTrigger className="h-9 bg-white text-xs">
+                        <SelectTrigger aria-label={t('videoDuration')}>
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -269,12 +265,12 @@ export function AiVideoSettingsCard({ value, onChange }: AiVideoSettingsCardProp
                     </Select>
                 </div>
                 <div>
-                    <Label className="mb-1 block text-xs text-neutral-600">{t('qualityTierLabel')}</Label>
+                    <Label className="mb-1 block text-caption text-neutral-600">{t('qualityTierLabel')}</Label>
                     <Select
                         value={value.qualityTier}
                         onValueChange={(v) => set({ qualityTier: v })}
                     >
-                        <SelectTrigger className="h-9 bg-white text-xs">
+                        <SelectTrigger aria-label={t('qualityTierLabel')}>
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>

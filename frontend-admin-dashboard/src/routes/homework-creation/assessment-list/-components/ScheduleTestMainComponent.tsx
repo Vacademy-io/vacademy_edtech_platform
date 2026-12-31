@@ -426,7 +426,7 @@ export const ScheduleTestMainComponent = () => {
     }, []);
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('navHeading')}</h1>);
+        setNavHeading(t('navHeading'));
     }, []);
 
     useEffect(() => {
@@ -464,8 +464,13 @@ export const ScheduleTestMainComponent = () => {
                         selectedTab={selectedTab}
                         scheduleTestTabsData={scheduleTestTabsData}
                     />
-                    <div className="my-6 flex flex-wrap items-center justify-between gap-4">
-                        <div className="flex items-center gap-4">
+                    <div className="my-6 flex flex-wrap items-center gap-2">
+                        <ScheduleTestSearchComponent
+                            onSearch={handleSearch}
+                            searchText={searchText}
+                            setSearchText={setSearchText}
+                            clearSearch={clearSearch}
+                        />
                             <ScheduleTestFilters
                                 label={getTerminologyPlural(ContentTerms.Batch, SystemTerms.Batch)}
                                 data={BatchesFilterData}
@@ -517,13 +522,6 @@ export const ScheduleTestMainComponent = () => {
                                 handleSubmitFilters={handleSubmitFilters}
                                 handleResetFilters={handleResetFilters}
                             />
-                        </div>
-                        <ScheduleTestSearchComponent
-                            onSearch={handleSearch}
-                            searchText={searchText}
-                            setSearchText={setSearchText}
-                            clearSearch={clearSearch}
-                        />
                     </div>
                     {scheduleTestTabsData.map((tab, index) => (
                         <ScheduleTestLists

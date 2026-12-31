@@ -139,7 +139,7 @@ export function EmbedPlayer({ provider, videoId }: EmbedPlayerProps) {
                         description={t('player.embedErrorBody', { host })}
                     />
                     <div className="mx-auto space-y-3 text-center">
-                        <div className="size-64 rounded-lg border border-border bg-card p-4 shadow-sm">
+                        <div className="size-64 rounded-lg border border-border bg-card p-4">
                             <QRCode
                                 value={watchUrl(provider, videoId)}
                                 size={256}

@@ -6,7 +6,6 @@ import { MyDialog } from '@/components/design-system/dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { QuestionEditor } from '@/routes/assessment/create-assessment/$assessmentId/$examtype/-components/StepComponents/-components/AssessmentQuestionEditDialog';
 import type { QuestionResponse } from '@/types/assessments/question-paper-template';
-import { cn } from '@/lib/utils';
 import {
     editLibraryQuestion,
     libraryErrorMessage,
@@ -14,6 +13,7 @@ import {
     type LibraryQuestion,
 } from '../-services/question-library-services';
 import { DIFFICULTIES } from './library-constants';
+import { Segmented } from '@/components/design-system/segmented';
 
 /**
  * Edit one library question with the app's own question editor.
@@ -51,8 +51,8 @@ export const LibraryQuestionEditDialog = ({
             {question && (
                 <div className="flex flex-col gap-4">
                     {usedBy > 0 && (
-                        <Alert className="border-info-200 bg-info-50">
-                            <Info className="size-4 text-info-600" />
+                        <Alert className="border-neutral-200 bg-neutral-50">
+                            <Info className="size-4 text-neutral-500" />
                             <AlertDescription className="text-body text-neutral-700">
                                 {t('edit.versionNotice', { count: usedBy })}
                             </AlertDescription>
@@ -67,23 +67,15 @@ export const LibraryQuestionEditDialog = ({
                                 <span className="text-caption font-semibold text-neutral-600">
                                     {t('edit.difficulty')}
                                 </span>
-                                <div className="flex flex-wrap gap-2">
-                                    {DIFFICULTIES.map((level) => (
-                                        <button
-                                            key={level}
-                                            type="button"
-                                            onClick={() => setDifficulty(level)}
-                                            className={cn(
-                                                'rounded-full border px-3 py-1 text-caption',
-                                                difficulty === level
-                                                    ? 'border-primary-400 bg-primary-50 text-primary-500'
-                                                    : 'border-neutral-200 text-neutral-600 hover:border-primary-400'
-                                            )}
-                                        >
-                                            {t(`difficulty.${level}`)}
-                                        </button>
-                                    ))}
-                                </div>
+                                <Segmented
+                                    size="small"
+                                    value={difficulty}
+                                    onChange={setDifficulty}
+                                    options={DIFFICULTIES.map((level) => ({
+                                        value: level,
+                                        label: t(`difficulty.${level}`),
+                                    }))}
+                                />
                             </div>
                         }
                         onSubmit={async (updated) => {

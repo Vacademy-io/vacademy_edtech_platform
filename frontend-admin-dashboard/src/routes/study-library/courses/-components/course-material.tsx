@@ -7,7 +7,7 @@ import { AddCourseButton } from '@/components/common/study-library/add-course/ad
 import { MyButton } from '@/components/design-system/button';
 import { SettingsQuickAccessButton } from '@/components/settings/quick-access/SettingsQuickAccessButton';
 import { SettingsTabs } from '@/routes/settings/-constants/terms';
-import { Sparkles } from 'lucide-react';
+import { AiMark } from '@/components/design-system/ai-mark';
 // import useIntroJsTour from '@/hooks/use-intro';
 // import { StudyLibraryIntroKey } from '@/constants/storage/introKey';
 // import { studyLibrarySteps } from '@/constants/intro/steps';
@@ -53,6 +53,7 @@ import { getDisplaySettings, getDisplaySettingsFromCache } from '@/services/disp
 import { useImageCache } from '@/hooks/use-image-cache';
 import { fetchMultipleImagesWithCache } from '@/utils/image-cache-utils';
 import { useCourseSettings } from '@/hooks/useCourseSettings';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export interface AllCourseFilters {
     status: string[];
@@ -847,7 +848,7 @@ export const CourseMaterial = ({ initialSelectedTab, initialAction }: CourseMate
                             className="font-medium"
                             onClick={() => navigate({ to: '/study-library/ai-copilot' })}
                         >
-                            <Sparkles className="h-4 w-4 mr-1" />
+                            <AiMark className="h-4 w-4" />
                             {t('createTermWithAI', { term: getTerminology(ContentTerms.Course, SystemTerms.Course) })}
                         </MyButton>
                     )}
@@ -857,37 +858,39 @@ export const CourseMaterial = ({ initialSelectedTab, initialAction }: CourseMate
     }
 
     return (
-        <div className="relative flex w-full flex-col gap-2 text-neutral-600">
-            {/* Header section - responsive layout */}
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-col gap-1">
-                    <div className="sm:text-h5 text-lg font-semibold">
-                        {t('exploreTerm', { term: getTerminologyPlural(ContentTerms.Course, SystemTerms.Course) })}
-                    </div>
-                    <div className="text-xs text-neutral-500 sm:text-sm">
-                        {t('exploreSubtitle')}
-                    </div>
-                </div>
-                <div className="flex flex-shrink-0 flex-wrap items-center gap-2">
-                    <SettingsQuickAccessButton
-                        settingsKey={SettingsTabs.Course}
-                        label={t('courseSettings')}
-                    />
-                    {canShowCreateCourse && <AddCourseButton />}
-                    {canShowCreateCourse && roleDisplay?.courseCreation?.showCreateCourseWithAI && (
-                        <MyButton
-                            type="button"
-                            scale="large"
-                            buttonType="secondary"
-                            className="font-medium"
-                            onClick={() => navigate({ to: '/study-library/ai-copilot' })}
-                        >
-                            <Sparkles className="h-4 w-4 mr-1" />
-                            {t('createTermWithAI', { term: getTerminology(ContentTerms.Course, SystemTerms.Course) })}
-                        </MyButton>
-                    )}
-                </div>
-            </div>
+        <div className="relative flex w-full flex-col gap-4 text-neutral-600">
+            <PageHeader
+                title={t('exploreTerm', {
+                    term: getTerminologyPlural(ContentTerms.Course, SystemTerms.Course),
+                })}
+                description={t('exploreSubtitle')}
+                actions={
+                    <>
+                        <SettingsQuickAccessButton
+                            settingsKey={SettingsTabs.Course}
+                            label={t('courseSettings')}
+                        />
+                        {canShowCreateCourse &&
+                            roleDisplay?.courseCreation?.showCreateCourseWithAI && (
+                                <MyButton
+                                    type="button"
+                                    scale="medium"
+                                    buttonType="secondary"
+                                    onClick={() => navigate({ to: '/study-library/ai-copilot' })}
+                                >
+                                    <AiMark className="size-4" />
+                                    {t('createTermWithAI', {
+                                        term: getTerminology(
+                                            ContentTerms.Course,
+                                            SystemTerms.Course
+                                        ),
+                                    })}
+                                </MyButton>
+                            )}
+                        {canShowCreateCourse && <AddCourseButton />}
+                    </>
+                }
+            />
 
             {/* Add Tabs Section Here */}
             <Tabs
@@ -903,15 +906,13 @@ export const CourseMaterial = ({ initialSelectedTab, initialAction }: CourseMate
                 }
             >
                 {/* Scrollable tabs for mobile */}
-                <TabsList className="no-scrollbar -mx-4 inline-flex h-auto w-[calc(100%+2rem)] justify-start gap-2 overflow-x-auto rounded-none border-b !bg-transparent px-4 py-0 sm:mx-0 sm:w-full sm:gap-4 sm:px-0">
+                <TabsList variant="line" className="-mx-4 w-auto px-4 sm:mx-0 sm:px-0">
                     {availableTabs.map((tab) => (
                         <TabsTrigger
                             key={tab.key}
                             value={tab.key}
-                            className={`-mb-px shrink-0 whitespace-nowrap rounded-none border-b-2 p-2 text-xs font-semibold !shadow-none sm:px-0 sm:text-sm
-                                ${selectedTab === tab.key ? 'border-primary-500 !text-primary-500' : 'border-transparent text-gray-500'}`}
                         >
-                            <span className={selectedTab === tab.key ? 'text-primary-500' : ''}>
+                            <span>
                                 {tab.label}
                             </span>
                         </TabsTrigger>

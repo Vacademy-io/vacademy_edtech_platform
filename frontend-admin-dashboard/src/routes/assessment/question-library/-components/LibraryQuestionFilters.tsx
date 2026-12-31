@@ -27,7 +27,7 @@ export const LibraryTagChip = ({
     const body = (
         <>
             <span className="truncate">{tag.tag_name}</span>
-            {count != null && <span className="text-neutral-400">{count}</span>}
+            {count != null && <span className="text-neutral-500">{count}</span>}
         </>
     );
     return onClick ? (

@@ -73,7 +73,7 @@ export function AiCallChooserFields({
         <div className="flex flex-col gap-3">
             {showAgentPicker && (
                 <div className="flex flex-col gap-1">
-                    <Label className="text-caption font-medium text-neutral-600">AI agent</Label>
+                    <Label className="text-caption text-neutral-600">AI agent</Label>
                     <MyDropdown
                         placeholder={DEFAULT_AGENT_LABEL}
                         currentValue={agentLabel}
@@ -87,9 +87,7 @@ export function AiCallChooserFields({
             )}
             {showNumberPicker && (
                 <div className="flex flex-col gap-1">
-                    <Label className="text-caption font-medium text-neutral-600">
-                        Call from number
-                    </Label>
+                    <Label className="text-caption text-neutral-600">Call from number</Label>
                     <MyDropdown
                         placeholder={AUTO_NUMBER_LABEL}
                         currentValue={numberLabel}

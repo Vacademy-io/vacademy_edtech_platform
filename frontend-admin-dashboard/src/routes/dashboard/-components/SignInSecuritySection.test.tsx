@@ -20,6 +20,7 @@ vi.mock('@/lib/auth/sessionUtility', () => ({
 
 import { SignInSecuritySection } from './SignInSecuritySection';
 import { ResetSecondStepButton, SecondStepPauseCard } from './SecondStepStaffTools';
+import { formatDateTime } from '@/lib/formatters';
 
 const status = (over: Record<string, unknown> = {}) => ({
     mode: 'ENFORCE',
@@ -157,7 +158,7 @@ describe('platform staff tools', () => {
         servePause(() => ({ paused: true, until, reason: 'Mail outage' }));
         wrap(<SecondStepPauseCard instituteId="inst-1" />);
         expect(await screen.findByRole('status')).toHaveTextContent(
-            `Paused until ${new Date(until).toLocaleString()}`
+            `Paused until ${formatDateTime(until)}`
         );
         expect(screen.getByText('Reason: Mail outage')).toBeInTheDocument();
         expect(screen.getByRole('button', pauseButton)).toBeInTheDocument();

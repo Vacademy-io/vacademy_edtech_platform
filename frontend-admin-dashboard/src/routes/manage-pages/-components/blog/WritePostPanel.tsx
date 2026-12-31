@@ -134,7 +134,7 @@ export const WritePostPanel = ({
                                 )}
                                 <span
                                     className={
-                                        i <= current ? 'text-neutral-800' : 'text-neutral-400'
+                                        i <= current ? 'text-neutral-800' : 'text-neutral-500'
                                     }
                                 >
                                     {STEP_LABELS[s]}

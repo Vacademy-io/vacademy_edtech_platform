@@ -4,19 +4,15 @@ import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import {
-    YoutubeLogo,
     ArrowSquareOut,
     Check,
     Warning,
     ArrowsClockwise,
-    Plug,
-    PlugsConnected,
     CloudArrowUp,
     type Icon,
 } from '@phosphor-icons/react';
 
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
@@ -43,6 +39,12 @@ import {
     retryYoutubeUpload,
     updateYoutubeDefaults,
 } from '../-services/youtube-integration-service';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { formatDate } from '@/lib/formatters';
 
 // YouTube content categories most relevant for an EdTech platform. Full list
 // at https://developers.google.com/youtube/v3/docs/videoCategories/list — we
@@ -136,13 +138,8 @@ export default function YoutubeIntegrationSettings() {
     const featureEnabled = defaults?.featureEnabled ?? false;
 
     return (
-        <div className="flex flex-col gap-5 p-1">
-            <header className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h2 className="text-xl font-semibold text-neutral-800">{t('header.title')}</h2>
-                    <p className="text-sm text-neutral-500">{t('header.subtitle')}</p>
-                </div>
-            </header>
+        <div className="flex flex-col gap-5">
+            <PageHeader title={t('header.title')} description={t('header.subtitle')} />
 
             <FeatureGateCard
                 instituteId={instituteId}
@@ -215,27 +212,22 @@ function FeatureGateCard({
     const featureEnabled = defaults?.featureEnabled ?? false;
 
     return (
-        <Card className="border-neutral-200 shadow-none">
-            <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
-                <div className="flex size-9 items-center justify-center rounded-md bg-red-50 text-red-600">
-                    <YoutubeLogo size={20} weight="fill" />
-                </div>
-                <div className="flex-1">
-                    <CardTitle className="text-base">{t('featureGate.title')}</CardTitle>
-                    <CardDescription>{t('featureGate.description')}</CardDescription>
-                </div>
+        <SectionCard
+            title={t('featureGate.title')}
+            description={t('featureGate.description')}
+            actions={
                 <Switch
+                    aria-label={t('featureGate.title')}
                     checked={featureEnabled}
                     disabled={loading || isPending}
                     onCheckedChange={(v) => toggleFeature(v)}
                 />
-            </CardHeader>
+            }
+        >
             {!featureEnabled && (
-                <CardContent className="border-t border-neutral-100 p-5 text-sm text-neutral-500">
-                    {t('featureGate.hint')}
-                </CardContent>
+                <p className="text-body text-neutral-600">{t('featureGate.hint')}</p>
             )}
-        </Card>
+        </SectionCard>
     );
 }
 
@@ -290,18 +282,11 @@ function ConnectionCard({
     const s = status?.status ?? 'NOT_CONNECTED';
 
     return (
-        <Card className="border-neutral-200 shadow-none">
-            <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
-                <div className="flex size-9 items-center justify-center rounded-md bg-red-50 text-red-600">
-                    <YoutubeLogo size={20} weight="fill" />
-                </div>
-                <div className="flex-1">
-                    <CardTitle className="text-base">{t('connection.title')}</CardTitle>
-                    <CardDescription>{t('connection.description')}</CardDescription>
-                </div>
-                <StatusBadge status={s} />
-            </CardHeader>
-            <CardContent className="border-t border-neutral-100 p-5">
+        <SectionCard
+            title={t('connection.title')}
+            description={t('connection.description')}
+            actions={<StatusBadge status={s} />}
+        >
                 {loading ? (
                     <div className="text-sm text-neutral-500">{t('connection.loading')}</div>
                 ) : s === 'ACTIVE' ? (
@@ -322,7 +307,7 @@ function ConnectionCard({
                                     href={`https://www.youtube.com/channel/${status.channelId}`}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="inline-flex items-center gap-1 text-xs text-neutral-500 hover:text-red-600"
+                                    className="inline-flex items-center gap-1 text-xs text-neutral-600 hover:text-neutral-900"
                                 >
                                     {status.channelId}
                                     <ArrowSquareOut size={12} />
@@ -336,7 +321,6 @@ function ConnectionCard({
                                 onClick={() => connect()}
                                 disabled={connecting}
                             >
-                                <ArrowsClockwise className="mr-1 size-3.5" />
                                 {t('connection.reconnect')}
                             </Button>
                             <Button
@@ -344,7 +328,7 @@ function ConnectionCard({
                                 size="sm"
                                 onClick={() => disconnect()}
                                 disabled={disconnecting}
-                                className="text-red-600 hover:text-red-700"
+                                className="text-danger-600 hover:text-danger-700"
                             >
                                 {t('connection.disconnect')}
                             </Button>
@@ -353,7 +337,7 @@ function ConnectionCard({
                 ) : s === 'INVALID' ? (
                     <div className="flex flex-wrap items-center gap-3">
                         <div className="flex-1 min-w-[240px]">
-                            <div className="flex items-center gap-2 text-sm font-medium text-amber-700">
+                            <div className="flex items-center gap-2 text-body font-medium text-warning-700">
                                 <Warning size={16} />
                                 {t('connection.invalidTitle')}
                             </div>
@@ -362,7 +346,6 @@ function ConnectionCard({
                             </p>
                         </div>
                         <Button onClick={() => connect()} disabled={connecting}>
-                            <PlugsConnected className="mr-1 size-4" />
                             {connecting ? t('connection.redirecting') : t('connection.reconnectYoutube')}
                         </Button>
                     </div>
@@ -372,28 +355,23 @@ function ConnectionCard({
                             {t('connection.notConnected')}
                         </div>
                         <Button onClick={() => connect()} disabled={connecting}>
-                            <Plug className="mr-1 size-4" />
                             {connecting ? t('connection.redirecting') : t('connection.connectYoutube')}
                         </Button>
                     </div>
                 )}
-            </CardContent>
-        </Card>
+        </SectionCard>
     );
 }
 
 function StatusBadge({ status }: { status: 'ACTIVE' | 'INVALID' | 'NOT_CONNECTED' }) {
     const { t } = useTranslation('settingsYoutubeIntegration');
     const cfg = {
-        ACTIVE: { label: t('status.active'), color: 'bg-green-100 text-green-700' },
-        INVALID: { label: t('status.invalid'), color: 'bg-amber-100 text-amber-700' },
-        NOT_CONNECTED: { label: t('status.notConnected'), color: 'bg-neutral-100 text-neutral-600' },
-    }[status];
-    return (
-        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${cfg.color}`}>
-            {cfg.label}
-        </span>
-    );
+        ACTIVE: { label: t('status.active'), tone: 'success' },
+        INVALID: { label: t('status.invalid'), tone: 'warning' },
+        NOT_CONNECTED: { label: t('status.notConnected'), tone: 'neutral' },
+    } as const;
+    const { label, tone } = cfg[status];
+    return <StatusPill tone={tone}>{label}</StatusPill>;
 }
 
 // ─── Defaults card ───────────────────────────────────────────────────────────
@@ -431,14 +409,12 @@ function DefaultsCard({
 
     if (loading || !draft) {
         return (
-            <Card className="border-neutral-200 shadow-none">
-                <CardHeader className="p-5">
-                    <CardTitle className="text-base">{t('defaults.title')}</CardTitle>
-                </CardHeader>
-                <CardContent className="p-5 pt-0 text-sm text-neutral-500">
+            <SectionCard
+                title={t('defaults.title')}
+                bodyClassName="text-sm text-neutral-500"
+            >
                     {t('defaults.loading')}
-                </CardContent>
-            </Card>
+                </SectionCard>
         );
     }
 
@@ -449,16 +425,10 @@ function DefaultsCard({
     const categoryOptions = getCategoryOptions(t);
 
     return (
-        <Card className="border-neutral-200 shadow-none">
-            <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
-                <div className="flex size-9 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                    <CloudArrowUp size={18} />
-                </div>
-                <div className="flex-1">
-                    <CardTitle className="text-base">{t('defaults.title')}</CardTitle>
-                    <CardDescription>{t('defaults.description')}</CardDescription>
-                </div>
-                <div className="flex gap-2">
+        <SectionCard
+            title={t('defaults.title')}
+            description={t('defaults.description')}
+            actions={<div className="flex gap-2">
                     <Button
                         variant="outline"
                         size="sm"
@@ -471,13 +441,13 @@ function DefaultsCard({
                         size="sm"
                         disabled={!dirty || saving}
                         onClick={() => draft && save(draft)}
-                        className="bg-primary-500 hover:bg-primary-600"
+                        className="bg-primary-500 hover:bg-primary-solid-hover"
                     >
                         {saving ? t('defaults.saving') : t('defaults.save')}
                     </Button>
-                </div>
-            </CardHeader>
-            <CardContent className="space-y-5 border-t border-neutral-100 p-5">
+                </div>}
+            bodyClassName="space-y-5"
+        >
                 <SettingRow
                     title={t('defaults.autoUpload.title')}
                     description={t('defaults.autoUpload.description')}
@@ -489,14 +459,14 @@ function DefaultsCard({
 
                 <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-1.5">
-                        <Label className="text-xs">{t('defaults.privacyLabel')}</Label>
+                        <Label className="text-caption text-neutral-600">{t('defaults.privacyLabel')}</Label>
                         <Select
                             value={draft.privacyStatus}
                             onValueChange={(v) =>
                                 set({ privacyStatus: v as YoutubeUploadDefaults['privacyStatus'] })
                             }
                         >
-                            <SelectTrigger>
+                            <SelectTrigger aria-label={t('defaults.privacyLabel')}>
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -507,17 +477,17 @@ function DefaultsCard({
                                 ))}
                             </SelectContent>
                         </Select>
-                        <p className="text-[11px] text-neutral-500">
+                        <p className="text-2xs text-neutral-500">
                             {privacyOptions.find((p) => p.value === draft.privacyStatus)?.help}
                         </p>
                     </div>
                     <div className="space-y-1.5">
-                        <Label className="text-xs">{t('defaults.categoryLabel')}</Label>
+                        <Label className="text-caption text-neutral-600">{t('defaults.categoryLabel')}</Label>
                         <Select
                             value={draft.categoryId}
                             onValueChange={(v) => set({ categoryId: v })}
                         >
-                            <SelectTrigger>
+                            <SelectTrigger aria-label={t('defaults.categoryLabel')}>
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -530,14 +500,14 @@ function DefaultsCard({
                         </Select>
                     </div>
                     <div className="space-y-1.5">
-                        <Label className="text-xs">{t('defaults.licenseLabel')}</Label>
+                        <Label className="text-caption text-neutral-600">{t('defaults.licenseLabel')}</Label>
                         <Select
                             value={draft.license}
                             onValueChange={(v) =>
                                 set({ license: v as YoutubeUploadDefaults['license'] })
                             }
                         >
-                            <SelectTrigger>
+                            <SelectTrigger aria-label={t('defaults.licenseLabel')}>
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -551,7 +521,7 @@ function DefaultsCard({
                         </Select>
                     </div>
                     <div className="space-y-1.5">
-                        <Label className="text-xs">{t('defaults.defaultLanguageLabel')}</Label>
+                        <Label className="text-caption text-neutral-600">{t('defaults.defaultLanguageLabel')}</Label>
                         <Input
                             placeholder={t('defaults.defaultLanguagePlaceholder')}
                             value={draft.defaultLanguage ?? ''}
@@ -590,7 +560,7 @@ function DefaultsCard({
                 <Separator />
 
                 <div className="space-y-1.5">
-                    <Label className="text-xs">
+                    <Label className="text-caption text-neutral-600">
                         {t('defaults.titleTemplateLabel')}
                         <span className="ml-2 font-normal text-neutral-500">
                             {t('defaults.titleTemplateTokens')}
@@ -604,7 +574,7 @@ function DefaultsCard({
                 </div>
 
                 <div className="space-y-1.5">
-                    <Label className="text-xs">
+                    <Label className="text-caption text-neutral-600">
                         {t('defaults.descriptionTemplateLabel')}
                         <span className="ml-2 font-normal text-neutral-500">
                             {t('defaults.descriptionTemplateTokensHint')}
@@ -619,7 +589,7 @@ function DefaultsCard({
                 </div>
 
                 <div className="space-y-1.5">
-                    <Label className="text-xs">{t('defaults.tagsLabel')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('defaults.tagsLabel')}</Label>
                     <Input
                         value={draft.tagsCsv ?? ''}
                         onChange={(e) => set({ tagsCsv: e.target.value })}
@@ -628,16 +598,15 @@ function DefaultsCard({
                 </div>
 
                 <div className="space-y-1.5">
-                    <Label className="text-xs">{t('defaults.playlistLabel')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('defaults.playlistLabel')}</Label>
                     <Input
                         value={draft.defaultPlaylistId ?? ''}
                         onChange={(e) => set({ defaultPlaylistId: e.target.value })}
                         placeholder={t('defaults.playlistPlaceholder')}
                     />
-                    <p className="text-[11px] text-neutral-500">{t('defaults.playlistHint')}</p>
+                    <p className="text-2xs text-neutral-500">{t('defaults.playlistHint')}</p>
                 </div>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }
 
@@ -658,7 +627,7 @@ function SettingRow({
                 <div className="text-sm font-medium text-neutral-800">{title}</div>
                 <div className="mt-0.5 text-xs text-neutral-500">{description}</div>
             </div>
-            <Switch checked={checked} onCheckedChange={onChange} />
+            <Switch aria-label={title} checked={checked} onCheckedChange={onChange} />
         </div>
     );
 }
@@ -691,65 +660,59 @@ function UploadHistoryCard({
     });
 
     return (
-        <Card className="border-neutral-200 shadow-none">
-            <CardHeader className="p-5 pb-4">
-                <CardTitle className="text-base">{t('history.title')}</CardTitle>
-                <CardDescription>{t('history.description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="border-t border-neutral-100 p-0">
+        <SectionCard
+            title={t('history.title')}
+            description={t('history.description')}
+            flush
+        >
                 {!connected ? (
-                    <div className="p-8 text-center text-sm text-neutral-500">
-                        {t('history.notConnected')}
-                    </div>
+                    <EmptyState compact title={t('history.notConnected')} />
                 ) : loading ? (
                     <div className="p-6 text-sm text-neutral-500">{t('history.loading')}</div>
                 ) : jobs.length === 0 ? (
-                    <div className="p-8 text-center text-sm text-neutral-500">
-                        {t('history.empty')}
-                    </div>
+                    <EmptyState compact title={t('history.empty')} />
                 ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
-                            <thead className="border-b bg-neutral-50 text-xs text-neutral-500">
-                                <tr>
-                                    <th className="px-4 py-2">{t('history.columns.when')}</th>
-                                    <th className="px-4 py-2">{t('history.columns.title')}</th>
-                                    <th className="px-4 py-2">{t('history.columns.status')}</th>
-                                    <th className="px-4 py-2">{t('history.columns.trigger')}</th>
-                                    <th className="px-4 py-2">{t('history.columns.video')}</th>
-                                    <th className="px-4 py-2" />
-                                </tr>
-                            </thead>
-                            <tbody>
+                    <Table flush>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>{t('history.columns.when')}</TableHead>
+                                    <TableHead>{t('history.columns.title')}</TableHead>
+                                    <TableHead>{t('history.columns.status')}</TableHead>
+                                    <TableHead>{t('history.columns.trigger')}</TableHead>
+                                    <TableHead>{t('history.columns.video')}</TableHead>
+                                    <TableHead />
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {jobs.map((j) => (
-                                    <tr key={j.id} className="border-b last:border-0">
-                                        <td className="whitespace-nowrap px-4 py-2 text-xs text-neutral-500">
+                                    <TableRow key={j.id}>
+                                        <TableCell className="whitespace-nowrap text-caption text-neutral-600">
                                             {formatWhen(j.createdAt, t)}
-                                        </td>
-                                        <td className="max-w-[280px] truncate px-4 py-2">
+                                        </TableCell>
+                                        <TableCell className="max-w-[280px] truncate">
                                             {j.title ?? (
-                                                <span className="text-neutral-400">
+                                                <span className="text-neutral-500">
                                                     {t('history.pendingFile', {
                                                         fileId: short(j.recordingFileId),
                                                     })}
                                                 </span>
                                             )}
-                                        </td>
-                                        <td className="px-4 py-2">
+                                        </TableCell>
+                                        <TableCell>
                                             <JobStatusPill job={j} />
-                                        </td>
-                                        <td className="px-4 py-2 text-xs text-neutral-500">
+                                        </TableCell>
+                                        <TableCell className="text-caption text-neutral-600">
                                             {j.triggeredVia === 'AUTO'
                                                 ? t('history.triggerAuto')
                                                 : t('history.triggerManual')}
-                                        </td>
-                                        <td className="px-4 py-2">
+                                        </TableCell>
+                                        <TableCell>
                                             {j.youtubeVideoUrl ? (
                                                 <a
                                                     href={j.youtubeVideoUrl}
                                                     target="_blank"
                                                     rel="noreferrer"
-                                                    className="inline-flex items-center gap-1 text-xs text-red-600 hover:underline"
+                                                    className="inline-flex items-center gap-1 text-caption text-primary-600 hover:underline"
                                                 >
                                                     {t('history.open')}
                                                     <ArrowSquareOut size={12} />
@@ -757,8 +720,8 @@ function UploadHistoryCard({
                                             ) : (
                                                 <span className="text-xs text-neutral-300">—</span>
                                             )}
-                                        </td>
-                                        <td className="px-4 py-2 text-right">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             {j.status === 'FAILED' && (
                                                 <Button
                                                     variant="outline"
@@ -769,15 +732,13 @@ function UploadHistoryCard({
                                                     {t('history.retry')}
                                                 </Button>
                                             )}
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 ))}
-                            </tbody>
-                        </table>
-                    </div>
+                            </TableBody>
+                        </Table>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }
 
@@ -792,26 +753,26 @@ function JobStatusPill({ job }: { job: YoutubeUploadJob }) {
                           maxAttempts: job.maxAttempts,
                       })
                     : t('jobStatus.queued'),
-            color: 'bg-neutral-100 text-neutral-600',
+            color: 'bg-neutral-100 text-neutral-700',
             Icon: ArrowsClockwise,
         },
         UPLOADING: {
             label: t('jobStatus.uploading'),
-            color: 'bg-blue-100 text-blue-700',
+            color: 'bg-info-50 text-info-700',
             Icon: CloudArrowUp,
         },
-        DONE: { label: t('jobStatus.done'), color: 'bg-green-100 text-green-700', Icon: Check },
-        FAILED: { label: t('jobStatus.failed'), color: 'bg-red-100 text-red-700', Icon: Warning },
+        DONE: { label: t('jobStatus.done'), color: 'bg-success-50 text-success-700', Icon: Check },
+        FAILED: { label: t('jobStatus.failed'), color: 'bg-danger-50 text-danger-700', Icon: Warning },
         CANCELLED: {
             label: t('jobStatus.cancelled'),
-            color: 'bg-neutral-100 text-neutral-500',
+            color: 'bg-neutral-100 text-neutral-700',
             Icon: Warning,
         },
     };
     const cfg = map[job.status];
     return (
         <span
-            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${cfg.color}`}
+            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium ${cfg.color}`}
             title={job.lastError ?? undefined}
         >
             <cfg.Icon size={11} />
@@ -828,7 +789,7 @@ function formatWhen(iso: string | undefined, t: TFunction) {
     if (diffMin < 1) return t('time.justNow');
     if (diffMin < 60) return t('time.minutesAgo', { count: diffMin });
     if (diffMin < 60 * 24) return t('time.hoursAgo', { count: Math.round(diffMin / 60) });
-    return d.toLocaleDateString();
+    return formatDate(d);
 }
 
 function short(id?: string) {

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
-import { ArrowCounterClockwise, Check, FilmStrip, ImageBroken } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, Check, ImageBroken } from '@phosphor-icons/react';
 import type {
     ContactSheetShot,
     DecisionAnswer,
@@ -58,11 +58,8 @@ export function ContactSheetDecision({ decision, isSubmitting, onSubmit }: Conta
     const hasEmptyNote = Object.values(notes).some((n) => !n.trim());
 
     return (
-        <div className="rounded-xl border bg-white shadow-sm dark:bg-card">
+        <div className="rounded-xl border bg-white dark:bg-card">
             <div className="flex items-center gap-2 border-b px-4 py-3 text-sm font-semibold text-foreground">
-                <span className="flex size-7 items-center justify-center rounded-md bg-violet-100 dark:bg-violet-900/30">
-                    <FilmStrip className="size-4 text-violet-600" />
-                </span>
                 {t('header.title', { count: shots.length })}
             </div>
 
@@ -153,7 +150,7 @@ export function ContactSheetDecision({ decision, isSubmitting, onSubmit }: Conta
                     size="sm"
                     disabled={isSubmitting || (regenCount > 0 && hasEmptyNote)}
                     onClick={submit}
-                    className="gap-1.5 bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-700 hover:to-indigo-700"
+                    className="gap-1.5 bg-primary-500 hover:bg-primary-solid-hover text-primary-foreground"
                 >
                     <Check className="size-4" />
                     {regenCount > 0

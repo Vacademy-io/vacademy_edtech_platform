@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import DOMPurify from 'dompurify';
 import type { ColumnDef } from '@tanstack/react-table';
-import { ArrowLeft, CheckCircle, Translate, XCircle } from '@phosphor-icons/react';
+import { ArrowLeft, CheckCircle, XCircle } from '@phosphor-icons/react';
 
 import { MyButton } from '@/components/design-system/button';
 import { MyTable } from '@/components/design-system/table';
@@ -39,6 +39,8 @@ import {
     type TranslationReviewItem,
 } from '@/services/translation/translation-services';
 import { Route } from '..';
+import { PageHeader } from '@/components/design-system/page-header';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 const PAGE_SIZE = 20;
 
@@ -57,7 +59,7 @@ function StateBadge({ state }: { state: TranslationItemState }) {
     return (
         <span
             className={cn(
-                'inline-flex items-center rounded-md px-2 py-0.5 text-caption font-medium',
+                'inline-flex items-center rounded-full px-2 py-0.5 text-caption font-medium',
                 STATE_CLASSES[state] ?? STATE_CLASSES.DRAFT
             )}
         >
@@ -70,7 +72,7 @@ function StateBadge({ state }: { state: TranslationItemState }) {
 function ContentPreview({ html, dir }: { html?: string; dir?: 'ltr' | 'rtl' }) {
     const { t } = useTranslation();
     if (!html) {
-        return <span className="text-caption text-neutral-400">{t('translation.noContent')}</span>;
+        return <span className="text-caption text-neutral-500">{t('translation.noContent')}</span>;
     }
     return (
         <div
@@ -212,16 +214,11 @@ export function TranslationReviewPage() {
 
     // Guard: the screen is meaningless without a scope.
     if (!packageSessionId || !locale) {
-        return (
-            <div className="flex flex-col items-center gap-2 py-16 text-center">
-                <Translate size={32} className="text-neutral-400" />
-                <p className="text-body text-neutral-600">{t('translation.review.missingScope')}</p>
-            </div>
-        );
+        return <EmptyState title={t('translation.review.missingScope')} />;
     }
 
     return (
-        <div className="flex flex-col gap-6 p-4 sm:p-6">
+        <div className="flex flex-col gap-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                     {courseId && (
@@ -241,14 +238,10 @@ export function TranslationReviewPage() {
                             <ArrowLeft size={16} />
                         </MyButton>
                     )}
-                    <div className="flex flex-col">
-                        <h1 className="text-h3 font-semibold text-neutral-800">
-                            {t('translation.review.heading')}
-                        </h1>
-                        <p className="text-caption text-neutral-500">
-                            {t('translation.review.subheading', { language: localeLabel })}
-                        </p>
-                    </div>
+                    <PageHeader
+                        title={t('translation.review.heading')}
+                        description={t('translation.review.subheading', { language: localeLabel })}
+                    />
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -317,7 +310,7 @@ export function TranslationReviewPage() {
                         <span
                             key={state}
                             className={cn(
-                                'inline-flex items-center gap-1 rounded-md px-2 py-1 text-caption font-medium',
+                                'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium',
                                 STATE_CLASSES[state]
                             )}
                         >
@@ -333,7 +326,10 @@ export function TranslationReviewPage() {
                         setPage(0);
                     }}
                 >
-                    <SelectTrigger className="w-full sm:w-48">
+                    <SelectTrigger
+                        aria-label={t('translation.review.filterAll')}
+                        className="w-full sm:w-48"
+                    >
                         <SelectValue placeholder={t('translation.review.filterAll')} />
                     </SelectTrigger>
                     <SelectContent>
@@ -348,10 +344,7 @@ export function TranslationReviewPage() {
             </div>
 
             {!itemsQuery.isLoading && !itemsQuery.error && items.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 py-16 text-center">
-                    <Translate size={32} className="text-neutral-400" />
-                    <p className="text-body text-neutral-600">{t('translation.review.empty')}</p>
-                </div>
+                <EmptyState title={t('translation.review.empty')} />
             ) : (
                 <>
                     <MyTable<TranslationReviewItem>

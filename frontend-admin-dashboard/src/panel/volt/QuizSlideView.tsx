@@ -56,7 +56,7 @@ export function QuizSlideView({ kind, question, className }: QuizSlideViewProps)
                         {options.map((option, index) => (
                             <li
                                 key={option.id || `option-${index}`}
-                                className="flex items-start rounded-lg border border-border bg-background p-5 shadow-sm"
+                                className="flex items-start rounded-lg border border-border bg-background p-5"
                             >
                                 <span className="mr-4 flex size-12 shrink-0 items-center justify-center rounded-full bg-primary-500 text-h3 font-semibold text-neutral-50">
                                     {String.fromCharCode(65 + index)}
@@ -75,7 +75,7 @@ export function QuizSlideView({ kind, question, className }: QuizSlideViewProps)
                 )}
 
                 {kind === 'feedback' && (
-                    <div className="rounded-lg border-2 border-dashed border-border bg-background p-10">
+                    <div className="rounded-lg border border-dashed border-border bg-background p-10">
                         <ChatCircleText
                             size={56}
                             className="mx-auto text-neutral-400"

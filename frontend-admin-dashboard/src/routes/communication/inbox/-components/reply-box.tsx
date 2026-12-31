@@ -5,7 +5,6 @@ import {
     Paperclip,
     X,
     CircleNotch,
-    Clock,
     Microphone,
     Stop,
 } from '@phosphor-icons/react';
@@ -28,6 +27,8 @@ import { getChatUser } from '@/services/chat/getChatUser';
 import { UploadFileInS3, getPublicUrl } from '@/services/upload_file';
 import { sendNotification } from '@/services/unified-send-service';
 import { listTemplates, type WhatsAppTemplateDTO } from '@/routes/communication/whatsapp-templates/-services/template-api';
+import { MyButton } from '@/components/design-system/button';
+import { actionName } from '@/lib/action-names';
 
 /**
  * Meta's ceilings for a free-form media message. Checked here so an oversized file is refused
@@ -489,7 +490,7 @@ export function ReplyBox({ phone }: Props) {
                 <div className="absolute bottom-full left-0 right-0 bg-white border-t shadow-lg max-h-72 flex flex-col">
                     <div className="flex items-center justify-between px-3 py-2 border-b">
                         <span className="text-xs font-semibold text-gray-600">{t('sendTemplateHeader')}</span>
-                        <button onClick={() => setShowTemplates(false)} className="p-1 hover:bg-gray-100 rounded">
+                        <button title={actionName('close')} onClick={() => setShowTemplates(false)} className="p-1 hover:bg-gray-100 rounded">
                             <X size={14} />
                         </button>
                     </div>
@@ -504,7 +505,7 @@ export function ReplyBox({ phone }: Props) {
                     </div>
                     <div className="flex-1 overflow-y-auto">
                         {filteredTemplates.length === 0 ? (
-                            <p className="text-xs text-gray-400 text-center py-4">{t('noApprovedTemplates')}</p>
+                            <p className="text-xs text-neutral-500 text-center py-4">{t('noApprovedTemplates')}</p>
                         ) : (
                             filteredTemplates.map((tpl) => (
                                 <button
@@ -514,10 +515,10 @@ export function ReplyBox({ phone }: Props) {
                                         setShowTemplates(false);
                                     }}
                                     disabled={sending}
-                                    className="w-full text-left px-3 py-2 hover:bg-green-50 border-b border-gray-50 disabled:opacity-50"
+                                    className="w-full border-b border-neutral-100 px-3 py-2 text-start hover:bg-neutral-50 disabled:opacity-50"
                                 >
                                     <p className="text-xs font-medium text-gray-800">{tpl.name}</p>
-                                    <p className="text-[10px] text-gray-400 truncate" /* design-lint-ignore: legacy template preview size */>{tpl.bodyText}</p>
+                                    <p className="text-2xs text-neutral-500 truncate" /* design-lint-ignore: legacy template preview size */>{tpl.bodyText}</p>
                                 </button>
                             ))
                         )}
@@ -530,14 +531,20 @@ export function ReplyBox({ phone }: Props) {
                 template is the only thing that reaches them. Shown only when we actually know the
                 window has lapsed — an unknown window stays quiet and lets the send be attempted. */}
             {window24h && !window24h.open && !window24h.unknown && (
-                <div className="flex items-start gap-2 border-t border-amber-200 bg-amber-50 px-4 py-2">
-                    <Clock size={15} className="mt-0.5 shrink-0 text-amber-600" />
-                    <p className="text-xs text-amber-800">
-                        <span className="font-medium">{t('windowClosed.title')}</span>{' '}
+                <div className="flex gap-3 border-t border-neutral-200 bg-warning-50 px-4 py-2.5">
+                    <span
+                        aria-hidden
+                        className="w-1 shrink-0 -skew-x-12 self-stretch rounded-full bg-warning-500"
+                    />
+                    <p className="text-caption text-neutral-700">
+                        <span className="font-semibold text-neutral-900">
+                            {t('windowClosed.title')}
+                        </span>{' '}
                         {t('windowClosed.body')}{' '}
                         <button
+                            type="button"
                             onClick={() => setShowTemplates(true)}
-                            className="underline underline-offset-2 hover:text-amber-900"
+                            className="font-medium text-primary-600 underline underline-offset-2 hover:text-primary-700"
                         >
                             {t('windowClosed.linkText')}
                         </button>{' '}
@@ -560,7 +567,7 @@ export function ReplyBox({ phone }: Props) {
                         <p className="truncate text-xs font-medium text-gray-700">
                             {attachment.name}
                         </p>
-                        <p className="text-[11px] text-gray-400" /* design-lint-ignore: legacy template picker size */>
+                        <p className="text-2xs text-neutral-500" /* design-lint-ignore: legacy template picker size */>
                             {[
                                 t(`mediaKindLabel.${attachment.kind}`),
                                 formatSize(attachment.size),
@@ -601,7 +608,7 @@ export function ReplyBox({ phone }: Props) {
             <div className="px-4 py-3 bg-white border-t flex items-end gap-2">
                 <button
                     onClick={() => setShowTemplates(!showTemplates)}
-                    className="p-2 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-lg shrink-0"
+                    className="p-2 text-gray-400 hover:bg-neutral-100 hover:text-neutral-900 rounded-lg shrink-0"
                     title={t('sendTemplateTooltip')}
                 >
                     <FileText size={20} />
@@ -616,7 +623,7 @@ export function ReplyBox({ phone }: Props) {
                 <button
                     onClick={openFilePicker}
                     disabled={uploading || sending || recording}
-                    className={`shrink-0 rounded-lg p-2 hover:bg-green-50 hover:text-green-600 disabled:opacity-40 ${
+                    className={`shrink-0 rounded-lg p-2 hover:bg-neutral-100 hover:text-neutral-900 disabled:opacity-40 ${
                         mediaSupport === 'no' ? 'text-gray-300' : 'text-gray-400'
                     }`}
                     title={
@@ -638,8 +645,8 @@ export function ReplyBox({ phone }: Props) {
                         recording
                             ? 'bg-red-50 text-red-600 hover:bg-red-100'
                             : mediaSupport === 'no'
-                              ? 'text-gray-300 hover:bg-green-50 hover:text-green-600'
-                              : 'text-gray-400 hover:bg-green-50 hover:text-green-600'
+                              ? 'text-gray-300 hover:bg-neutral-100 hover:text-neutral-900'
+                              : 'text-gray-400 hover:bg-neutral-100 hover:text-neutral-900'
                     }`}
                     title={recording ? t('stopRecordingTooltip') : t('recordVoiceNoteTooltip')}
                 >
@@ -651,16 +658,20 @@ export function ReplyBox({ phone }: Props) {
                     onKeyDown={handleKeyDown}
                     placeholder={attachment ? t('captionPlaceholder') : t('messagePlaceholder')}
                     rows={1}
-                    className="flex-1 px-3 py-2 text-sm border rounded-lg resize-none focus:outline-none focus:ring-1 focus:ring-green-400 max-h-24"
+                    className="max-h-24 flex-1 resize-none rounded-lg border border-input bg-card px-3 py-2 text-body focus-visible:border-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
                     style={{ minHeight: '40px' }}
                 />
-                <button
+                <MyButton
+                    buttonType="primary"
+                    scale="large"
+                    layoutVariant="icon"
+                    className="shrink-0"
                     onClick={handleSend}
-                    disabled={(!text.trim() && !attachment) || sending || uploading}
-                    className="p-2.5 bg-green-500 text-white rounded-full hover:bg-green-600 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                    disable={(!text.trim() && !attachment) || sending || uploading}
+                    aria-label={t('sendMessage')}
                 >
-                    <PaperPlaneRight size={18} weight="fill" />
-                </button>
+                    <PaperPlaneRight size={18} weight="fill" className="rtl:-scale-x-100" />
+                </MyButton>
             </div>
         </div>
     );

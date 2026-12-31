@@ -58,7 +58,7 @@ export const CertificateTemplateLibrary = ({
                     </h3>
                     <p className="text-xs text-neutral-500">
                         {t('header.descriptionPart1')}{' '}
-                        <span className="font-medium text-amber-700">
+                        <span className="font-medium text-warning-700">
                             {t('header.descriptionDefault')}
                         </span>{' '}
                         {t('header.descriptionPart2')}
@@ -71,13 +71,13 @@ export const CertificateTemplateLibrary = ({
                     disable={disabled}
                     className="shrink-0"
                 >
-                    <Plus size={14} className="mr-1" />
+                    <Plus size={14} />
                     {t('addTemplate')}
                 </MyButton>
             </div>
 
             {templates.length === 0 ? (
-                <div className="rounded-md border border-dashed border-neutral-300 p-6 text-center">
+                <div className="text-center px-4 py-8 text-body text-neutral-600">
                     <p className="text-sm text-neutral-600">{t('emptyState.title')}</p>
                     <p className="mt-1 text-xs text-neutral-500">
                         {t('emptyState.description')}
@@ -94,8 +94,8 @@ export const CertificateTemplateLibrary = ({
                                 className={cn(
                                     'group relative flex flex-col overflow-hidden rounded-md border bg-white transition-all',
                                     isActive
-                                        ? 'border-primary-500 ring-2 ring-primary-100'
-                                        : 'border-neutral-200 hover:border-primary-300 hover:shadow-sm',
+                                        ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
+                                        : 'border-neutral-200 hover:border-primary-300',
                                     disabled && 'opacity-60'
                                 )}
                             >
@@ -116,13 +116,13 @@ export const CertificateTemplateLibrary = ({
                                         // Reads on any artwork: certificate
                                         // backgrounds are usually cream, which a
                                         // pale amber chip disappears into.
-                                        <span className="absolute left-1.5 top-1.5 flex items-center gap-1 rounded-full bg-amber-500 px-2 py-0.5 text-caption font-medium text-white shadow-sm">
+                                        <span className="absolute start-1.5 top-1.5 flex items-center gap-1 rounded-full bg-warning-500 px-2 py-0.5 text-caption font-medium text-white shadow-sm">
                                             <Star size={10} weight="fill" />
                                             {t('card.defaultBadge')}
                                         </span>
                                     )}
                                     {isActive && (
-                                        <span className="absolute right-1.5 top-1.5 flex items-center gap-1 rounded-full bg-primary-500 px-2 py-0.5 text-caption font-medium text-white">
+                                        <span className="absolute end-1.5 top-1.5 flex items-center gap-1 rounded-full bg-primary-500 px-2 py-0.5 text-caption font-medium text-primary-foreground">
                                             <Check size={10} weight="bold" />
                                             {t('card.editingBadge')}
                                         </span>
@@ -164,7 +164,7 @@ export const CertificateTemplateLibrary = ({
 
                                     <div className="flex items-center justify-between gap-1">
                                         {isDefault ? (
-                                            <span className="text-caption text-neutral-400">
+                                            <span className="text-caption text-neutral-500">
                                                 {t('card.issuedToLearners')}
                                             </span>
                                         ) : (

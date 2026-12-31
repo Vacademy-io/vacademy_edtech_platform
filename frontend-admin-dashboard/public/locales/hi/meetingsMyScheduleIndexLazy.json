@@ -17,7 +17,7 @@
     "showingStatus": "दिखा रहे हैं: {{status}}",
     "clearFilter": "फ़िल्टर हटाएं",
     "filteredEmptyTitle": "इस सप्ताह कोई {{status}} मीटिंग नहीं",
-    "filteredEmptyDescription": "ऊपर कोई दूसरा स्टेटस कार्ड चुनें, या सभी मीटिंग दिखाएं।",
+    "filteredEmptyDescription": "ऊपर कोई दूसरी स्थिति चुनें या सभी मीटिंग दिखाएँ।",
     "showAllMeetings": "सभी मीटिंग दिखाएं",
     "summary": {
         "thisWeek": "इस सप्ताह",
@@ -58,5 +58,6 @@
         "justConnected": "Google अकाउंट कनेक्ट हो गया।",
         "connectFailed": "Google कनेक्शन विफल रहा। कृपया फिर प्रयास करें।",
         "disconnected": "Google अकाउंट डिस्कनेक्ट हो गया।"
-    }
+    },
+    "viewLabel": "दृश्य"
 }

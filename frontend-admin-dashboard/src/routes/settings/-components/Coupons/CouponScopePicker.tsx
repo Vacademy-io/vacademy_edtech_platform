@@ -138,7 +138,7 @@ export const CouponScopePicker = ({
                             className={cn(
                                 'flex items-center gap-2 rounded-md border px-3 py-2 text-left text-body transition-colors',
                                 isActive
-                                    ? 'border-primary-400 bg-primary-50 text-primary-700'
+                                    ? 'border-primary-300 bg-primary-50 text-primary-700'
                                     : 'border-neutral-200 bg-white text-neutral-600 hover:border-primary-200'
                             )}
                             aria-pressed={isActive}
@@ -180,7 +180,7 @@ export const CouponScopePicker = ({
                 <div className="rounded-md border border-neutral-200 bg-white p-3">
                     <label
                         htmlFor="coupon-invite-ids"
-                        className="mb-2 block text-caption font-medium text-neutral-700"
+                        className="mb-2 block text-caption font-medium text-neutral-600"
                     >
                         {t('invites.pasteLabel', {
                             invite: getTerminology(
@@ -204,7 +204,7 @@ export const CouponScopePicker = ({
                         }}
                         className="font-mono text-caption"
                     />
-                    <p className="mt-1 text-caption text-neutral-400">
+                    <p className="mt-1 text-caption text-neutral-500">
                         {t('invites.captured', { count: value.enrollInviteIds.length })}
                     </p>
                 </div>

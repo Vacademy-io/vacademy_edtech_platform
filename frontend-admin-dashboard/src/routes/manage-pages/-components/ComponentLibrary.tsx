@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { getComponentTemplate, buildComponentTemplates } from '../-utils/component-templates';
 import { componentLabel, componentDescription } from '../-utils/component-labels';
 import { useEditorStore } from '../-stores/editor-store';
@@ -12,10 +11,10 @@ import {
     DotsSixVertical,
     GridFour,
     GridNine,
-    MagnifyingGlass,
     Plus,
     SquaresFour,
 } from '@phosphor-icons/react';
+import { SearchField } from '@/components/design-system/search-field';
 
 // Layout presets — each maps a human label to the template key
 const LAYOUT_PRESETS = [
@@ -166,7 +165,7 @@ const DraggableComponentItem = ({
                 {icon}
                 <div className="flex flex-col items-start">
                     <span className="font-medium capitalize text-sm">{label}</span>
-                    <span className="text-xs font-normal text-gray-400">
+                    <span className="text-xs font-normal text-neutral-500">
                         {disabled ? 'Select a page first' : description}
                     </span>
                 </div>
@@ -226,27 +225,24 @@ export const ComponentLibrary = () => {
     );
 
     const groupHeading = (text: string) => (
-        <p className="mb-1 mt-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
+        <p className="mb-1 mt-3 text-caption font-medium text-neutral-600">
             {text}
         </p>
     );
 
     return (
         <div className="flex flex-col gap-1.5 overflow-y-auto p-3">
-            <div className="relative">
-                <MagnifyingGlass className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-gray-400" />
-                <Input
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search blocks"
-                    className="ps-8"
-                />
-            </div>
+            <SearchField
+                fill
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search blocks"
+            />
 
             {/* ── Layout containers ── */}
             {layoutPresets.length > 0 && (
                 <>
-                    <p className="mb-1 mt-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-teal-600">
+                    <p className="mb-1 mt-1 flex items-center gap-1.5 text-caption font-medium text-neutral-600">
                         <GridFour className="size-3.5" /> Layout
                     </p>
                     {layoutPresets.map((preset) => (
@@ -281,7 +277,7 @@ export const ComponentLibrary = () => {
             ))}
 
             {q && grouped.length === 0 && layoutPresets.length === 0 && (
-                <p className="mt-4 text-center text-xs text-gray-400">
+                <p className="mt-4 text-center text-xs text-neutral-500">
                     No block matches &ldquo;{query.trim()}&rdquo;.
                 </p>
             )}

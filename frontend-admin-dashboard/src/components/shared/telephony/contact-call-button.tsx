@@ -123,7 +123,7 @@ export function ContactCallButton({
                         title={reason ?? label ?? 'Call'}
                         className={className}
                     >
-                        <Phone weight="fill" className="size-3.5" />
+                        <Phone className="size-3.5" />
                         {label ?? 'Call'}
                     </MyButton>
                 ) : (

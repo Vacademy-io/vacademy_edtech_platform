@@ -155,7 +155,7 @@ export default function AdmissionCourseRuleSetting({ statusLabel }: { statusLabe
                             </div>
                         ))}
                     </RadioGroup>
-                    <div className="flex items-start justify-between gap-4 rounded-md border border-neutral-200 p-3">
+                    <div className="flex items-start justify-between gap-4 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                         <Label
                             htmlFor="admission-keep-while-enrolled"
                             className="flex flex-1 cursor-pointer flex-col gap-0.5"

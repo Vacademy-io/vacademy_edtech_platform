@@ -11,5 +11,9 @@
         "paymentStatus": "Payment Status",
         "approvalStatus": "Approval Status",
         "paymentOption": "Payment Option"
+    },
+    "empty": {
+        "title": "No enrolment requests",
+        "description": "New requests show up here as soon as someone sends one."
     }
 }

@@ -26,7 +26,7 @@
     "toast": {
         "loadUserFailed": "Failed to load user details",
         "userIdMissing": "User ID not found. Please try again.",
-        "updateSuccess": "Account details updated successfully!",
+        "updateSuccess": "Account details updated",
         "usernameExists": "Username already exists. Please choose a different username.",
         "updateFailed": "Failed to update account details. Please try again."
     },

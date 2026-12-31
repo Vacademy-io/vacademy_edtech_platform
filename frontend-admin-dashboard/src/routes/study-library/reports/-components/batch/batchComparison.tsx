@@ -1,23 +1,13 @@
+import { CHART, CHART_SERIES, chartColor } from '@/components/design-system/charts/chart-kit';
+import { Segmented } from '@/components/design-system/segmented';
 import { useEffect, useMemo, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { MultiSelect } from '@/components/design-system/multi-select';
 import { ReportBlock } from '@/components/common/report-visuals/blocks';
 import { REPORT_COLORS, pct } from '@/components/common/report-visuals/palette';
-import { cn } from '@/lib/utils';
 import type { BatchSummaryReport } from '@/services/batch-summary-report';
 
-/** Distinct colours, one per compared batch, in a fixed order. */
-const BATCH_COLORS = [
-    '#4f46e5',
-    '#0ea5e9',
-    '#f59e0b',
-    '#10b981',
-    '#ec4899',
-    '#8b5cf6',
-    '#ef4444',
-    '#14b8a6',
-];
-const MAX_COMPARED = BATCH_COLORS.length;
+const MAX_COMPARED = CHART_SERIES.length;
 const DEFAULT_COMPARED = 5;
 
 type Metric = 'avg' | 'participation';
@@ -83,8 +73,8 @@ export function BatchComparison({
 
     // Colour follows the batch: assigned by position in the pick, never by rank.
     const colorOf = useMemo(
-        () => new Map(selected.map((id, i) => [id, BATCH_COLORS[i % BATCH_COLORS.length] ?? brand])),
-        [selected, brand]
+        () => new Map(selected.map((id, i) => [id, chartColor(i)])),
+        [selected]
     );
 
     const chart = selected
@@ -122,23 +112,11 @@ export function BatchComparison({
                     placeholder="Pick batches to compare"
                     className="h-auto min-h-9 flex-1 py-1 text-sm"
                 />
-                <div className="flex shrink-0 rounded-lg bg-neutral-100 p-1">
-                    {METRICS.map((m) => (
-                        <button
-                            key={m.key}
-                            type="button"
-                            onClick={() => setMetric(m.key)}
-                            className={cn(
-                                'rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
-                                metric === m.key
-                                    ? 'bg-white text-neutral-800 shadow-sm'
-                                    : 'text-neutral-500 hover:text-neutral-700'
-                            )}
-                        >
-                            {m.label}
-                        </button>
-                    ))}
-                </div>
+                <Segmented
+                    options={METRICS.map((m) => ({ value: m.key, label: m.label }))}
+                    value={metric}
+                    onChange={setMetric}
+                />
             </div>
 
             {chart.length === 0 ? (
@@ -161,7 +139,7 @@ export function BatchComparison({
                                     tickLine={false}
                                 />
                                 <Tooltip
-                                    cursor={{ fill: '#f8fafc' }}
+                                    cursor={{ fill: CHART.hover }}
                                     content={({ active, payload }) => {
                                         const p = payload?.[0]?.payload as (typeof chart)[number] | undefined;
                                         return active && p ? (
@@ -199,8 +177,7 @@ export function BatchComparison({
                                 />
                                 <span className="min-w-0 flex-1">
                                     <span
-                                        className="block truncate font-medium"
-                                        style={{ color: colorOf.get(c.id) }}
+                                        className="block truncate font-medium text-neutral-900"
                                         title={c.name}
                                     >
                                         {c.name}

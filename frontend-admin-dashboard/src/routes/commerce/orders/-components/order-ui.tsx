@@ -26,16 +26,16 @@ import type { OrderAddress } from '@/routes/commerce/orders/-shared/order-types'
 type Tone = 'danger' | 'warning' | 'info' | 'success';
 
 const TONE_CLASS: Record<Tone, string> = {
-    danger: 'border-danger-200 bg-danger-50 text-danger-600',
-    warning: 'border-warning-200 bg-warning-50 text-warning-600',
-    info: 'border-info-200 bg-info-50 text-info-600',
-    success: 'border-success-200 bg-success-50 text-success-600',
+    danger: 'border-danger-200 bg-danger-50 text-danger-700',
+    warning: 'border-warning-200 bg-warning-50 text-warning-700',
+    info: 'border-info-200 bg-info-50 text-info-700',
+    success: 'border-success-200 bg-success-50 text-success-700',
 };
 
 const TONE_ICON: Record<Tone, ReactNode> = {
     danger: <WarningCircle size={18} weight="fill" className="mt-0.5 shrink-0" />,
     warning: <Warning size={18} weight="fill" className="mt-0.5 shrink-0" />,
-    info: <Info size={18} weight="fill" className="mt-0.5 shrink-0" />,
+    info: <Info size={18} className="mt-0.5 shrink-0" />,
     success: <CheckCircle size={18} weight="fill" className="mt-0.5 shrink-0" />,
 };
 
@@ -169,7 +169,7 @@ export function Field({
         <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
             <label htmlFor={htmlFor} className="text-caption text-muted-foreground">
                 {label}
-                {required && <span className="text-danger-600"> *</span>}
+                {required && <span className="ms-0.5 text-danger-600">*</span>}
             </label>
             {children}
             {hint && !error && <p className="text-caption text-muted-foreground">{hint}</p>}

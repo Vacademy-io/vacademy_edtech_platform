@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { QuestionResponseState, ScoringMode } from '../-utils/types';
 import { RichContentRenderer } from './RichContentRenderer';
+import { Check } from '@phosphor-icons/react';
+import { MyButton } from '@/components/design-system/button';
 
 interface OptionItem {
     id: string;
@@ -104,7 +106,7 @@ export const QuestionResponseForm = ({
                 <span className="text-sm font-medium text-gray-500">
                     {t('header.questionOf', { current: questionIndex + 1, total: totalQuestions })}
                 </span>
-                <span className="rounded-md bg-gray-100 px-2 py-1 text-xs text-gray-600">
+                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                     {t('header.typeAndMaxMarks', { type: questionType, maxMarks: totalMark })}
                 </span>
             </div>
@@ -129,18 +131,23 @@ export const QuestionResponseForm = ({
                             onClick={() => handleOptionToggle(option.id)}
                             className={`flex items-start gap-3 rounded-md border p-3 text-left text-sm transition-all ${
                                 isSelected
-                                    ? 'border-primary-500 bg-primary-50 ring-1 ring-primary-300'
+                                    ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                                     : 'border-gray-200 bg-white hover:bg-gray-50'
                             }`}
                         >
                             <span
                                 className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center ${isSingleChoice ? 'rounded-full' : 'rounded-sm'} border ${
                                     isSelected
-                                        ? 'border-primary-500 bg-primary-500 text-white'
+                                        ? 'border-primary-500 bg-primary-500 text-primary-foreground'
                                         : 'border-gray-300'
                                 }`}
                             >
-                                {isSelected && (isSingleChoice ? '•' : '✓')}
+                                {isSelected &&
+                                    (isSingleChoice ? (
+                                        <span className="size-2 rounded-full bg-white" />
+                                    ) : (
+                                        <Check size={12} weight="bold" />
+                                    ))}
                             </span>
                             <span className="flex-1">
                                 <span className="mr-2 font-medium text-gray-500">
@@ -160,7 +167,7 @@ export const QuestionResponseForm = ({
             {scoringMode === 'DIRECT_MARKS' && (
                 <div className="flex flex-wrap gap-4 rounded-md border bg-gray-50 p-4">
                     <div className="flex flex-col gap-1">
-                        <label className="text-xs font-medium text-gray-600">{t('directMarks.marksLabel')}</label>
+                        <label className="text-caption font-medium text-neutral-600">{t('directMarks.marksLabel')}</label>
                         <input
                             type="number"
                             step="0.5"
@@ -173,7 +180,7 @@ export const QuestionResponseForm = ({
                         />
                     </div>
                     <div className="flex flex-col gap-1">
-                        <label className="text-xs font-medium text-gray-600">{t('directMarks.statusLabel')}</label>
+                        <label className="text-caption font-medium text-neutral-600">{t('directMarks.statusLabel')}</label>
                         <select
                             value={response.status ?? ''}
                             onChange={(e) => handleStatusChange(e.target.value)}
@@ -197,27 +204,30 @@ export const QuestionResponseForm = ({
                     {t('navigation.clearResponse')}
                 </button>
                 <div className="flex gap-2">
-                    <button
+                    <MyButton
                         onClick={onPrevious}
                         disabled={questionIndex === 0}
-                        className="rounded-md border px-4 py-1.5 text-sm font-medium disabled:opacity-50"
+                        buttonType="secondary"
+                        scale="medium"
                     >
                         {t('navigation.previous')}
-                    </button>
+                    </MyButton>
                     {isLastQuestion ? (
-                        <button
+                        <MyButton
                             onClick={onSubmit}
-                            className="rounded-md bg-green-600 px-6 py-1.5 text-sm font-medium text-white hover:bg-green-700"
+                            buttonType="primary"
+                            scale="medium"
                         >
                             {t('navigation.submit')}
-                        </button>
+                        </MyButton>
                     ) : (
-                        <button
+                        <MyButton
                             onClick={onNext}
-                            className="rounded-md bg-primary-500 px-4 py-1.5 text-sm font-medium text-white"
+                            buttonType="primary"
+                            scale="medium"
                         >
                             {t('navigation.next')}
-                        </button>
+                        </MyButton>
                     )}
                 </div>
             </div>

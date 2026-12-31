@@ -22,7 +22,7 @@
         "confirmPrefix": "Are you sure you want to delete",
         "confirmSuffix": "?",
         "slidesDeleteFailedToast": "Assessment deleted, but its course slides could not be removed.",
-        "successToast": "Assessment has been deleted successfully!",
+        "successToast": "Assessment has been deleted",
         "delete": "Delete"
     },
     "pauseDialog": {

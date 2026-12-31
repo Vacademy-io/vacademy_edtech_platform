@@ -1,5 +1,6 @@
 import { Helmet } from 'react-helmet';
 import { useTranslation } from 'react-i18next';
+import { PageHeader } from '@/components/design-system/page-header';
 import { Tabs } from '@/components/ui/tabs';
 import { useEffect, useState } from 'react';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
@@ -393,7 +394,7 @@ export const ScheduleTestMainComponent = () => {
     }, []);
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('assessmentsList')}</h1>);
+        setNavHeading(t('assessmentsList'));
     }, []);
 
     useEffect(() => {
@@ -416,13 +417,19 @@ export const ScheduleTestMainComponent = () => {
                 <meta name="description" content={t('helmet.description')} />
             </Helmet>
             <div className="flex flex-col gap-4">
+                <PageHeader title={t('assessmentsList')} />
                 <Tabs value={selectedTab} onValueChange={handleTabChange}>
                     <ScheduleTestTabList
                         selectedTab={selectedTab}
                         scheduleTestTabsData={scheduleTestTabsData}
                     />
-                    <div className="my-6 flex flex-wrap items-center justify-between gap-4">
-                        <div className="flex items-center gap-4">
+                    <div className="my-6 flex flex-wrap items-center gap-2">
+                        <ScheduleTestSearchComponent
+                            onSearch={handleSearch}
+                            searchText={searchText}
+                            setSearchText={setSearchText}
+                            clearSearch={clearSearch}
+                        />
                             <ScheduleTestFilters
                                 label={getTerminologyPlural(ContentTerms.Batch, SystemTerms.Batch)}
                                 data={BatchesFilterData}
@@ -464,13 +471,6 @@ export const ScheduleTestMainComponent = () => {
                                 handleSubmitFilters={handleSubmitFilters}
                                 handleResetFilters={handleResetFilters}
                             />
-                        </div>
-                        <ScheduleTestSearchComponent
-                            onSearch={handleSearch}
-                            searchText={searchText}
-                            setSearchText={setSearchText}
-                            clearSearch={clearSearch}
-                        />
                     </div>
                     {scheduleTestTabsData.map((tab, index) => (
                         <ScheduleTestLists

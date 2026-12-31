@@ -4,7 +4,8 @@
     "loading": "Loading onboarding settings…",
     "toggle": {
         "enabled": "Enable Onboarding Flows",
-        "disabled": "Onboarding Flows Disabled"
+        "disabled": "Onboarding Flows Disabled",
+        "label": "Use onboarding flows"
     },
     "footer": {
         "save": "Save",

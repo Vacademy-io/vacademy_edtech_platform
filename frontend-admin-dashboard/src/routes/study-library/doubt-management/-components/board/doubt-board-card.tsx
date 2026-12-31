@@ -51,7 +51,7 @@ export const DoubtBoardCard = ({
             }}
             aria-label={t('openDoubtFrom', { name })}
             className={cn(
-                'group flex flex-col gap-2 rounded-lg border bg-white p-3 text-left shadow-sm transition-all hover:border-neutral-300 hover:shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-300',
+                'group flex flex-col gap-2 rounded-lg border bg-white p-3 text-start transition-colors hover:border-neutral-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-300',
                 isResolved ? 'border-success-200' : 'border-neutral-200'
             )}
         >
@@ -60,7 +60,7 @@ export const DoubtBoardCard = ({
                     <CategoryCell doubt={doubt} />
                     <DoubtStatusChip doubt={doubt} />
                 </span>
-                <span className="flex shrink-0 items-center gap-1 text-caption text-neutral-400">
+                <span className="flex shrink-0 items-center gap-1 text-caption text-neutral-500">
                     {timeAgo(doubt.raised_time, t, i18n.language)}
                 </span>
             </div>
@@ -75,7 +75,7 @@ export const DoubtBoardCard = ({
                     {name}
                 </span>
                 {isGuest && (
-                    <span className="shrink-0 rounded-full bg-neutral-100 px-1.5 py-0.5 text-caption font-semibold text-neutral-500">
+                    <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                         {t('guest')}
                     </span>
                 )}
@@ -84,13 +84,13 @@ export const DoubtBoardCard = ({
             <p className="line-clamp-2 text-xs text-neutral-600">{snippet || t('noDescription')}</p>
 
             <div className="flex items-center justify-between gap-2">
-                <span className="min-w-0 truncate text-caption text-neutral-400">
+                <span className="min-w-0 truncate text-caption text-neutral-500">
                     {isGuest ? doubt.guest_email : batchName}
                 </span>
                 <span className="flex shrink-0 items-center gap-2">
                     {replyCount > 0 && (
-                        <span className="flex items-center gap-1 text-caption text-neutral-400">
-                            <ChatsCircle size={13} weight="duotone" />
+                        <span className="flex items-center gap-1 text-caption text-neutral-500">
+                            <ChatsCircle size={13} />
                             {replyCount}
                         </span>
                     )}

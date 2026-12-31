@@ -7,6 +7,7 @@ import { MyButton } from '@/components/design-system/button';
 import { Copy, Check, CaretRight, User, Globe, Database } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import type { AdminActivityLog } from '@/services/admin-activity-logs/getActivityLogs';
+import { formatDateTime } from '@/lib/formatters';
 
 interface Props {
     log: AdminActivityLog | null;
@@ -92,11 +93,11 @@ function DrawerBody({
             <header className="shrink-0 border-b border-neutral-200 px-6 py-4 pr-14">
                 <div className="flex flex-wrap items-center gap-2">
                     <Badge variant={ACTION_VARIANT[log.action] || 'outline'}>{log.action}</Badge>
-                    <span className="text-caption font-medium uppercase tracking-wide text-neutral-500">
+                    <span className="text-caption font-medium capitalize text-neutral-500">
                         {log.entity_type.replace(/_/g, ' ')}
                     </span>
                 </div>
-                <SheetTitle className="mt-2 text-subtitle font-semibold leading-snug text-neutral-700">
+                <SheetTitle className="mt-2">
                     {log.description ||
                         t('titleFallback', {
                             action: log.action.toLowerCase(),
@@ -108,7 +109,7 @@ function DrawerBody({
                         {log.actor_name || log.actor_email || t('unknownUser')}
                     </span>
                     {' · '}
-                    {log.created_at && new Date(log.created_at).toLocaleString(locale)}
+                    {log.created_at && formatDateTime(log.created_at)}
                 </SheetDescription>
             </header>
 
@@ -204,7 +205,7 @@ function Section({
 }) {
     return (
         <section>
-            <h3 className="mb-2 flex items-center gap-1.5 text-caption font-semibold uppercase tracking-wide text-neutral-500">
+            <h3 className="mb-2 flex items-center gap-1.5 text-caption font-medium text-neutral-500">
                 {icon}
                 {title}
             </h3>
@@ -287,7 +288,7 @@ function PayloadBlock({
         <div>
             <div className="mb-1 flex items-center justify-between gap-2">
                 {label ? (
-                    <span className="text-caption font-medium uppercase tracking-wide text-neutral-500">
+                    <span className="text-caption font-medium text-neutral-500">
                         {label}
                     </span>
                 ) : (
@@ -359,7 +360,7 @@ function JsonFields({
             <ol className="flex list-none flex-col gap-2">
                 {value.map((item, index) => (
                     <li key={index} className="flex gap-2">
-                        <span className="shrink-0 font-mono text-caption text-neutral-400">
+                        <span className="shrink-0 font-mono text-caption text-neutral-500">
                             {index + 1}.
                         </span>
                         <div className="min-w-0 flex-1">

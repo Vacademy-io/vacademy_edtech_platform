@@ -46,12 +46,12 @@ export function CallsPerDayWidget({
         <section className="rounded-lg border border-neutral-200 bg-white p-4">
             <div className="mb-3 flex items-baseline justify-between gap-2">
                 <div>
-                    <h3 className="text-h4 font-medium text-neutral-900">Calls per day</h3>
+                    <h3 className="text-title text-neutral-900">Calls per day</h3>
                     <p className="text-caption text-neutral-500">
                         Calls placed by your team (filtered by date range)
                     </p>
                 </div>
-                <span className="rounded-full bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-700">
+                <span className="shrink-0 text-body tabular-nums text-neutral-600">
                     {totalCalls} total
                 </span>
             </div>

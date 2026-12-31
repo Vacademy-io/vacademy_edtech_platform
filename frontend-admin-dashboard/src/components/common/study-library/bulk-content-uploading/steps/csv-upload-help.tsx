@@ -15,6 +15,7 @@ import {
     getTerminologyPlural,
 } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const EXAMPLE_CSV = [
     'bulkcontent.csv',
@@ -67,10 +68,10 @@ export const CsvUploadHelp = () => {
     };
 
     return (
-        <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4">
-            <div>
-                <h4 className="text-subtitle font-semibold text-neutral-700">bulkcontent.csv</h4>
-                <p className="mt-1 text-caption text-neutral-500">
+        <SectionCard
+            title="bulkcontent.csv"
+            description={
+                <>
                     Put a <span className="font-mono">bulkcontent.csv</span> in the zip — one row
                     per file, saying which{' '}
                     {getTerminology(
@@ -78,9 +79,10 @@ export const CsvUploadHelp = () => {
                         SystemTerms.Chapters
                     ).toLocaleLowerCase()}{' '}
                     it belongs to.
-                </p>
-            </div>
-
+                </>
+            }
+            bodyClassName="flex flex-col gap-3"
+        >
             <pre className="overflow-x-auto rounded-md bg-neutral-50 p-3 font-mono text-caption text-neutral-600">
                 {EXAMPLE_CSV}
             </pre>
@@ -139,6 +141,6 @@ export const CsvUploadHelp = () => {
                         : 'Building…'
                     : `Download ${getTerminology(ContentTerms.Chapters, SystemTerms.Chapters).toLocaleLowerCase()} reference (ids + skeleton)`}
             </MyButton>
-        </div>
+        </SectionCard>
     );
 };

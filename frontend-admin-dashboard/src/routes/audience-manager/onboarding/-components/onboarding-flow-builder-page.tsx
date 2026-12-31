@@ -73,6 +73,8 @@ import {
     type OnboardingRoleAccess,
     type OnboardingStepDTO,
 } from '../-services/onboarding-service';
+import { PageTitle } from '@/components/design-system/page-header';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 const INSTANCE_STATUSES = ['IN_PROGRESS', 'COMPLETED', 'ABANDONED', 'CANCELLED'] as const;
 const INSTANCE_TONE: Record<(typeof INSTANCE_STATUSES)[number], string> = {
@@ -117,9 +119,7 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
     });
 
     useEffect(() => {
-        setNavHeading(
-            <h1 className="text-lg">{flowQuery.data?.name ?? t('navHeading.fallback')}</h1>
-        );
+        setNavHeading(flowQuery.data?.name ?? t('navHeading.fallback'));
     }, [setNavHeading, flowQuery.data?.name, t]);
 
     const [steps, setSteps] = useState<OnboardingStepDTO[]>([]);
@@ -190,7 +190,7 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
     };
 
     if (flowQuery.isLoading) {
-        return <div className="p-6 text-body text-neutral-500">{t('states.loadingFlow')}</div>;
+        return <div className="text-body text-neutral-500">{t('states.loadingFlow')}</div>;
     }
     if (flowQuery.isError || !flowQuery.data) {
         return (
@@ -235,7 +235,7 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
     const when = describeStart(flow.start_rule, ruleOptions, tRules);
 
     return (
-        <div className="flex flex-col gap-5 p-2">
+        <div className="flex flex-col gap-5">
             <button
                 type="button"
                 onClick={() =>
@@ -248,12 +248,10 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
 
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex min-w-0 items-start gap-3">
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                        <Path size={22} weight="duotone" />
-                    </span>
+                    <Path className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                     <div className="flex min-w-0 flex-col gap-1">
                         <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="text-h2 font-semibold text-neutral-900">{flow.name}</h1>
+                            <PageTitle>{flow.name}</PageTitle>
                             <StatusBadge status={flow.status} t={t} />
                         </div>
                         {flow.description && (
@@ -274,7 +272,7 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
                         </MyButton>
                     )}
                     <MyButton buttonType="primary" scale="medium" onClick={openAddStep}>
-                        <Plus size={16} weight="bold" /> {t('actions.addStep')}
+                        <Plus size={16} /> {t('actions.addStep')}
                     </MyButton>
                 </div>
             </div>
@@ -336,18 +334,15 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
                     {stepsQuery.isLoading ? (
                         <div className="text-body text-neutral-500">{t('states.loadingSteps')}</div>
                     ) : steps.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-neutral-200 bg-neutral-50 py-12 text-center">
-                            <CheckCircle size={32} className="text-neutral-300" />
-                            <h3 className="text-body font-semibold text-neutral-900">
-                                {t('states.noStepsTitle')}
-                            </h3>
-                            <p className="max-w-sm text-caption text-neutral-500">
-                                {t('states.noStepsDescription')}
-                            </p>
-                            <MyButton buttonType="primary" scale="medium" onClick={openAddStep}>
-                                <Plus size={16} weight="bold" /> {t('actions.addStep')}
-                            </MyButton>
-                        </div>
+                        <EmptyState
+                            title={t('states.noStepsTitle')}
+                            description={t('states.noStepsDescription')}
+                            action={
+                                <MyButton buttonType="primary" scale="medium" onClick={openAddStep}>
+                                    <Plus size={16} /> {t('actions.addStep')}
+                                </MyButton>
+                            }
+                        />
                     ) : (
                         <Sortable value={steps.map((s) => ({ id: s.id }))} onMove={handleMove}>
                             <div className="flex flex-col divide-y divide-neutral-100 rounded-lg border border-neutral-200">
@@ -364,7 +359,7 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
                                                 >
                                                     <DotsSixVertical size={18} />
                                                 </SortableDragHandle>
-                                                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-50 text-caption font-semibold text-primary-600">
+                                                <span className="w-5 shrink-0 text-body font-medium tabular-nums text-neutral-500">
                                                     {index + 1}
                                                 </span>
                                                 <div className="min-w-0 flex-1">
@@ -567,7 +562,7 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
                         <AlertDialogAction
                             disabled={deleting}
                             onClick={() => deleteTarget && removeStep(deleteTarget.id)}
-                            className="bg-danger-600 hover:bg-danger-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                         >
                             {deleting ? t('actions.removing') : t('actions.remove')}
                         </AlertDialogAction>
@@ -596,7 +591,7 @@ function FlowNode({
             <div
                 className={cn(
                     'flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 shadow-sm',
-                    trigger ? 'border-primary-200 bg-primary-50' : 'border-neutral-200 bg-white'
+                    trigger ? 'border-primary-300 bg-primary-50' : 'border-neutral-200 bg-white'
                 )}
             >
                 <IconCmp size={16} className={trigger ? 'text-primary-500' : 'text-neutral-500'} />
@@ -618,7 +613,7 @@ function StatusBadge({ status, t }: { status: string; t: TFunction }) {
               : 'bg-warning-50 text-warning-700';
     return (
         <span
-            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-caption font-medium ${toneClass}`}
+            className={`inline-flex items-center rounded-full px-2 py-0.5 text-caption font-medium ${toneClass}`}
         >
             {status === 'DRAFT'
                 ? t('statusLabels.draft')
@@ -696,7 +691,7 @@ function Tag({
                 : 'bg-primary-50 text-primary-700';
     return (
         <span
-            className={`inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-medium ${toneClass}`}
+            className={`inline-flex items-center rounded-full px-2 py-0.5 text-caption font-medium ${toneClass}`}
         >
             {children}
         </span>

@@ -102,9 +102,9 @@
         "viewMore": "View More"
     },
     "toasts": {
-        "accountDetailsSuccess": "Account details exported successfully",
+        "accountDetailsSuccess": "Account details exported",
         "accountDetailsFailure": "Failed to export account details",
-        "fullDataSuccess": "Attendance data exported successfully",
+        "fullDataSuccess": "Attendance data exported",
         "fullDataFailure": "Failed to export attendance data"
     },
     "csv": {

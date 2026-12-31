@@ -35,7 +35,7 @@ export const FreebieKindIcon = ({ url }: { url: string }) => {
     const { Icon, className } = KIND_ICON[kind];
     return (
         <span title={t(`kind.${kind}`)} className="shrink-0">
-            <Icon weight="fill" className={cn('size-3.5', className)} aria-label={t(`kind.${kind}`)} />
+            <Icon className={cn('size-3.5', className)} aria-label={t(`kind.${kind}`)} />
         </span>
     );
 };

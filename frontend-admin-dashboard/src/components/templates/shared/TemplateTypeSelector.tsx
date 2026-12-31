@@ -28,7 +28,7 @@ export const TemplateTypeSelector: React.FC<TemplateTypeSelectorProps> = ({
 }) => {
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className={className}>
+      <SelectTrigger aria-label="Select template type" className={className}>
         <SelectValue placeholder="Select template type" />
       </SelectTrigger>
       <SelectContent>

@@ -15,7 +15,6 @@ import { SearchableSelect } from '@/components/design-system/searchable-select';
 import SelectField from '@/components/design-system/select-field';
 import { StatusChip } from '@/components/design-system/status-chips';
 import { MyTable, type TableData } from '@/components/design-system/table';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     Form,
     FormControl,
@@ -36,6 +35,8 @@ import {
 } from '@/routes/erp/-shared/hr-service';
 import type { EmployeeSalaryStructureDTO } from '@/routes/erp/-shared/hr-types';
 import { CURRENCY_OPTIONS } from './salary-meta';
+import { SectionCard } from '@/components/design-system/section-card';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
 
 const buildSchema = (t: TFunction) =>
     z.object({
@@ -264,76 +265,137 @@ export const AssignTab = ({ isHrAdmin }: { isHrAdmin: boolean }) => {
 
     return (
         <div className="flex flex-col gap-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-title">{t('cardTitle')}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <Form {...form}>
-                        <form
-                            onSubmit={form.handleSubmit(onSubmit)}
-                            className="flex flex-col gap-4"
-                            noValidate
-                        >
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                <FormField
-                                    control={form.control}
-                                    name="employee_id"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>{t('employeeLabel')}</FormLabel>
-                                            <FormControl>
-                                                <EmployeePicker
-                                                    value={field.value}
-                                                    onChange={field.onChange}
-                                                    disabled={!isHrAdmin}
-                                                />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
+            <SectionCard title={t('cardTitle')}>
+                <Form {...form}>
+                    <form
+                        onSubmit={form.handleSubmit(onSubmit)}
+                        className="flex flex-col gap-4"
+                        noValidate
+                    >
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <FormField
+                                control={form.control}
+                                name="employee_id"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>{t('employeeLabel')}</FormLabel>
+                                        <FormControl>
+                                            <EmployeePicker
+                                                value={field.value}
+                                                onChange={field.onChange}
+                                                disabled={!isHrAdmin}
+                                            />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
 
-                                <FormField
-                                    control={form.control}
-                                    name="template_id"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>{t('templateLabel')}</FormLabel>
-                                            <FormControl>
-                                                <SearchableSelect
-                                                    options={templateOptions}
-                                                    value={field.value}
-                                                    onChange={field.onChange}
-                                                    disabled={
-                                                        !isHrAdmin || templatesQuery.isLoading
-                                                    }
-                                                    placeholder={
-                                                        templatesQuery.isLoading
-                                                            ? t('loadingTemplates')
-                                                            : t('selectTemplate')
-                                                    }
-                                                    searchPlaceholder={t('searchTemplates')}
-                                                    emptyText={t('noTemplatesYet')}
-                                                />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
+                            <FormField
+                                control={form.control}
+                                name="template_id"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>{t('templateLabel')}</FormLabel>
+                                        <FormControl>
+                                            <SearchableSelect
+                                                options={templateOptions}
+                                                value={field.value}
+                                                onChange={field.onChange}
+                                                disabled={!isHrAdmin || templatesQuery.isLoading}
+                                                placeholder={
+                                                    templatesQuery.isLoading
+                                                        ? t('loadingTemplates')
+                                                        : t('selectTemplate')
+                                                }
+                                                searchPlaceholder={t('searchTemplates')}
+                                                emptyText={t('noTemplatesYet')}
+                                            />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
 
+                            <FormField
+                                control={form.control}
+                                name="ctc_annual"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>{t('ctcLabel')}</FormLabel>
+                                        <FormControl>
+                                            <MyInput
+                                                inputType="number"
+                                                inputPlaceholder="600000"
+                                                className="w-full sm:w-full"
+                                                required
+                                                disabled={!isHrAdmin}
+                                                input={field.value}
+                                                name={field.name}
+                                                onBlur={field.onBlur}
+                                                onChangeFunction={(event) =>
+                                                    field.onChange(event.target.value)
+                                                }
+                                            />
+                                        </FormControl>
+                                        <FormDescription className="text-caption text-neutral-500">
+                                            {t('ctcDescription')}
+                                        </FormDescription>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+
+                            <FormField
+                                control={form.control}
+                                name="effective_from"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>{t('effectiveFromLabel')}</FormLabel>
+                                        <FormControl>
+                                            <MyInput
+                                                inputType="date"
+                                                inputPlaceholder="YYYY-MM-DD"
+                                                className="w-full sm:w-full"
+                                                required
+                                                disabled={!isHrAdmin}
+                                                input={field.value}
+                                                name={field.name}
+                                                onBlur={field.onBlur}
+                                                onChangeFunction={(event) =>
+                                                    field.onChange(event.target.value)
+                                                }
+                                            />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+
+                            <SelectField
+                                control={form.control}
+                                name="currency"
+                                label={t('currencyLabel')}
+                                required
+                                disabled={!isHrAdmin}
+                                options={CURRENCY_OPTIONS}
+                                className="w-full sm:w-full"
+                            />
+
+                            {activeStructure && (
                                 <FormField
                                     control={form.control}
-                                    name="ctc_annual"
+                                    name="revision_reason"
                                     render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel>{t('ctcLabel')}</FormLabel>
+                                            <FormLabel>{t('revisionReasonLabel')}</FormLabel>
                                             <FormControl>
                                                 <MyInput
-                                                    inputType="number"
-                                                    inputPlaceholder="600000"
+                                                    inputType="text"
+                                                    inputPlaceholder={t(
+                                                        'revisionReasonPlaceholder'
+                                                    )}
                                                     className="w-full sm:w-full"
-                                                    required
                                                     disabled={!isHrAdmin}
                                                     input={field.value}
                                                     name={field.name}
@@ -344,153 +406,64 @@ export const AssignTab = ({ isHrAdmin }: { isHrAdmin: boolean }) => {
                                                 />
                                             </FormControl>
                                             <FormDescription className="text-caption text-neutral-500">
-                                                {t('ctcDescription')}
+                                                {t('revisionReasonDescription')}
                                             </FormDescription>
                                             <FormMessage />
                                         </FormItem>
                                     )}
                                 />
+                            )}
+                        </div>
 
-                                <FormField
-                                    control={form.control}
-                                    name="effective_from"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>{t('effectiveFromLabel')}</FormLabel>
-                                            <FormControl>
-                                                <MyInput
-                                                    inputType="date"
-                                                    inputPlaceholder="YYYY-MM-DD"
-                                                    className="w-full sm:w-full"
-                                                    required
-                                                    disabled={!isHrAdmin}
-                                                    input={field.value}
-                                                    name={field.name}
-                                                    onBlur={field.onBlur}
-                                                    onChangeFunction={(event) =>
-                                                        field.onChange(event.target.value)
-                                                    }
-                                                />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-
-                                <SelectField
-                                    control={form.control}
-                                    name="currency"
-                                    label={t('currencyLabel')}
-                                    required
-                                    disabled={!isHrAdmin}
-                                    options={CURRENCY_OPTIONS}
-                                    className="w-full sm:w-full"
-                                />
-
-                                {activeStructure && (
-                                    <FormField
-                                        control={form.control}
-                                        name="revision_reason"
-                                        render={({ field }) => (
-                                            <FormItem>
-                                                <FormLabel>{t('revisionReasonLabel')}</FormLabel>
-                                                <FormControl>
-                                                    <MyInput
-                                                        inputType="text"
-                                                        inputPlaceholder={t(
-                                                            'revisionReasonPlaceholder'
-                                                        )}
-                                                        className="w-full sm:w-full"
-                                                        disabled={!isHrAdmin}
-                                                        input={field.value}
-                                                        name={field.name}
-                                                        onBlur={field.onBlur}
-                                                        onChangeFunction={(event) =>
-                                                            field.onChange(event.target.value)
-                                                        }
-                                                    />
-                                                </FormControl>
-                                                <FormDescription className="text-caption text-neutral-500">
-                                                    {t('revisionReasonDescription')}
-                                                </FormDescription>
-                                                <FormMessage />
-                                            </FormItem>
-                                        )}
-                                    />
-                                )}
-                            </div>
-
-                            {activeStructure && (
-                                <div className="flex items-start gap-2 rounded-md bg-warning-50 p-3 text-caption text-neutral-600">
-                                    <Warning
-                                        size={16}
-                                        className="mt-0.5 shrink-0 text-warning-600"
-                                    />
-                                    <span>
-                                        {t('supersedeWarning')}{' '}
-                                        <span className="font-semibold">
-                                            {activeStructure.effective_from ?? '—'}
-                                        </span>
-                                        {t('supersedeWarningSuffix')}
+                        {activeStructure && (
+                            <div className="flex items-start gap-2 rounded-md bg-warning-50 p-3 text-caption text-neutral-600">
+                                <Warning size={16} className="mt-0.5 shrink-0 text-warning-600" />
+                                <span>
+                                    {t('supersedeWarning')}{' '}
+                                    <span className="font-semibold">
+                                        {activeStructure.effective_from ?? '—'}
                                     </span>
-                                </div>
-                            )}
+                                    {t('supersedeWarningSuffix')}
+                                </span>
+                            </div>
+                        )}
 
-                            {!isHrAdmin && (
-                                <div className="flex items-start gap-2 rounded-md bg-info-50 p-3 text-caption text-neutral-600">
-                                    <Info size={16} className="mt-0.5 shrink-0 text-info-600" />
-                                    <span>{t('noAdminInfo')}</span>
-                                </div>
-                            )}
+                        {!isHrAdmin && (
+                            <div className="flex items-start gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-caption text-neutral-600">
+                                <Info size={16} className="mt-0.5 shrink-0 text-neutral-500" />
+                                <span>{t('noAdminInfo')}</span>
+                            </div>
+                        )}
 
-                            {isHrAdmin && (
-                                <div className="flex justify-end">
-                                    <MyButton
-                                        buttonType="primary"
-                                        scale="medium"
-                                        onAsyncClick={form.handleSubmit(onSubmit)}
-                                        loadingText={t('assigningLoading')}
-                                    >
-                                        {t('assignButton')}
-                                    </MyButton>
-                                </div>
-                            )}
-                        </form>
-                    </Form>
-                </CardContent>
-            </Card>
+                        {isHrAdmin && (
+                            <div className="flex justify-end">
+                                <MyButton
+                                    buttonType="primary"
+                                    scale="medium"
+                                    onAsyncClick={form.handleSubmit(onSubmit)}
+                                    loadingText={t('assigningLoading')}
+                                >
+                                    {t('assignButton')}
+                                </MyButton>
+                            </div>
+                        )}
+                    </form>
+                </Form>
+            </SectionCard>
 
             {!!employeeId && (
                 <div className="flex flex-col gap-3">
-                    <h3 className="text-subtitle text-neutral-700">
+                    <h3 className="text-title text-neutral-900">
                         {t('existingStructuresHeading')}
                     </h3>
 
                     {structuresQuery.isError ? (
-                        <Card>
-                            <CardContent className="flex flex-col items-start gap-3 p-6">
-                                <div className="flex items-center gap-2 text-body text-danger-600">
-                                    <Warning size={18} />
-                                    {t('loadStructuresError')}
-                                </div>
-                                <MyButton
-                                    buttonType="secondary"
-                                    scale="medium"
-                                    onAsyncClick={async () => {
-                                        await structuresQuery.refetch();
-                                    }}
-                                    loadingText={t('retrying')}
-                                >
-                                    {t('retry')}
-                                </MyButton>
-                            </CardContent>
-                        </Card>
+                        <ErrorState
+                            title={t('loadStructuresError')}
+                            onRetry={() => void structuresQuery.refetch()}
+                        />
                     ) : !structuresQuery.isLoading && structures.length === 0 ? (
-                        <Card>
-                            <CardContent className="p-6 text-body text-neutral-600">
-                                {t('noStructuresYet')}
-                            </CardContent>
-                        </Card>
+                        <EmptyState compact title={t('noStructuresYet')} />
                     ) : (
                         <MyTable<EmployeeSalaryStructureDTO>
                             data={structureTableData}

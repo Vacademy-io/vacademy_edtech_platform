@@ -55,13 +55,13 @@ const statusBadge = (item: BulkItem) => {
             );
         case 'skipped':
             return (
-                <span className="flex items-center gap-1 text-caption text-neutral-400">
+                <span className="flex items-center gap-1 text-caption text-neutral-500">
                     <MinusCircle className="size-3.5" />
                     Skipped
                 </span>
             );
         default:
-            return <span className="text-caption text-neutral-400">Waiting…</span>;
+            return <span className="text-caption text-neutral-500">Waiting…</span>;
     }
 };
 

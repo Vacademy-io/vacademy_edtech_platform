@@ -43,11 +43,12 @@ import { PlanGrid, type GridBy } from './PlanGrid';
 import { useBranches } from '../useBranches';
 import { BatchesStep, RoomsStep, TeachersStep, WeekStep } from './PlannerInputs';
 import { classesOf, cleanInput, emptyInput, inputGaps } from './plan-utils';
+import { PageHeader } from '@/components/design-system/page-header';
 
 const SECONDS = 20;
 
 /** Weekly timetable from what each batch needs and who can teach it, published as normal classes. */
-export function ClassPlanner() {
+export function ClassPlanner({ title }: { title: string }) {
     const { t } = useTranslation('classPlanner');
     const queryClient = useQueryClient();
     const instituteId = getCurrentInstituteId() ?? '';
@@ -256,7 +257,7 @@ export function ClassPlanner() {
 
     return (
         <div className="flex max-w-6xl flex-col gap-5">
-            <p className="text-body text-neutral-500">{t('intro')}</p>
+            <PageHeader title={title} description={t('intro')} />
 
             <div className="flex flex-wrap items-end gap-3">
                 <SearchableSelect
@@ -348,7 +349,7 @@ export function ClassPlanner() {
                                 <CheckCircle /> {t('check.fits')}
                             </p>
                         )}
-                        <div className="overflow-x-auto rounded-lg border border-neutral-200">
+                        <div className="overflow-x-auto rounded-xl border border-neutral-200">
                             <Table>
                                 <TableHeader>
                                     <TableRow>

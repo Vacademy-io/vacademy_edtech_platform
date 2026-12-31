@@ -33,7 +33,7 @@
         "totalMarksInvalidSuffix": " (प्रश्न के अंकों से मेल खाना चाहिए)"
     },
     "ai": {
-        "generatedBanner": "✓ मानदंड सफलतापूर्वक जनरेट हो गए!",
+        "generatedBanner": "मानदंड सफलतापूर्वक जनरेट हो गए!",
         "marksBadge_one": "{{count}} अंक",
         "marksBadge_other": "{{count}} अंक",
         "regenerate": "पुनः जनरेट करें",

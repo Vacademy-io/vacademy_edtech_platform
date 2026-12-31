@@ -196,7 +196,7 @@ function AreaRow({ area, assistant, mcp, idPrefix }: AreaRowProps) {
             text={t('door.outsidePlan')}
         />
     );
-    const notOffered = <span className="text-caption text-neutral-400">{t('door.none')}</span>;
+    const notOffered = <span className="text-caption text-neutral-500">{t('door.none')}</span>;
     const everyoneChip = (
         <StatusChip
             status="INFO"

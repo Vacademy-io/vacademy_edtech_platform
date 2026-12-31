@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { ArrowClockwise, Footprints } from '@phosphor-icons/react';
+import { ArrowClockwise } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { Progress } from '@/components/ui/progress';
@@ -19,6 +19,8 @@ import {
     type SimStep,
 } from './activity-api';
 import { ALL_BATCHES, BatchFilter } from './activity-shell';
+import { SectionCard } from '@/components/design-system/section-card';
+import { formatDateTime } from '@/lib/formatters';
 
 const PAGE = 20;
 const BLOCKS = new Set(['look', 'say', 'decide', 'point', 'amount', 'step', 'control', 'system']);
@@ -27,7 +29,7 @@ const MARKS = new Set(['good', 'unsafe', 'late', 'missed', 'info']);
 type Tone = 'neutral' | 'danger' | 'warning' | 'success';
 
 const TONE: Record<Tone, string> = {
-    neutral: 'border-neutral-200 bg-neutral-50 text-neutral-600',
+    neutral: 'border-neutral-200 bg-neutral-100 text-neutral-700',
     danger: 'border-danger-200 bg-danger-50 text-danger-700',
     warning: 'border-warning-200 bg-warning-50 text-warning-700',
     success: 'border-success-200 bg-success-50 text-success-700',
@@ -38,7 +40,7 @@ function Chip({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode
         // Not through cn(): tailwind-merge takes the size `text-caption` for a colour and drops
         // it when the tone's text colour follows.
         <span
-            className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-md border px-2 py-0.5 text-caption ${TONE[tone]}`}
+            className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-caption font-medium ${TONE[tone]}`}
         >
             {children}
         </span>
@@ -253,9 +255,7 @@ export function SimPathSketch({ points }: { points: SimPathPoint[] }) {
 const when = (iso: string | null): string => {
     if (!iso) return '';
     const d = new Date(iso);
-    return Number.isNaN(d.getTime())
-        ? ''
-        : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    return Number.isNaN(d.getTime()) ? '' : formatDateTime(d);
 };
 
 /**
@@ -291,26 +291,19 @@ export function SimulationRecordPanel({
     const listed = attempts.filter((a) => !a.preview).length;
 
     return (
-        <section className="rounded-lg border border-neutral-200 bg-white p-3">
-            <div className="flex flex-wrap items-center gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-500">
-                    <Footprints size={20} weight="duotone" aria-hidden />
-                </span>
-                <div className="flex min-w-0 flex-1 flex-col">
-                    <h3 className="text-subtitle font-semibold text-neutral-700">
-                        {t('sim.title')}
-                    </h3>
-                    <p className="text-caption text-neutral-500">
-                        {query.isPending
-                            ? t('sim.loading')
-                            : query.isError
-                              ? t('sim.error')
-                              : data && hasRecord
-                                ? `${t('sim.learners', { n: data.learners })} · ${t('sim.attempts', { n: data.totalAttempts })}`
-                                : t('sim.empty')}
-                    </p>
-                </div>
-                {query.isError ? (
+        <SectionCard
+            title={t('sim.title')}
+            description={
+                query.isPending
+                    ? t('sim.loading')
+                    : query.isError
+                      ? t('sim.error')
+                      : data && hasRecord
+                        ? `${t('sim.learners', { n: data.learners })} · ${t('sim.attempts', { n: data.totalAttempts })}`
+                        : t('sim.empty')
+            }
+            actions={
+                query.isError ? (
                     <MyButton
                         type="button"
                         buttonType="secondary"
@@ -331,9 +324,9 @@ export function SimulationRecordPanel({
                             {open ? t('sim.hide') : t('sim.show')}
                         </MyButton>
                     )
-                )}
-            </div>
-
+                )
+            }
+        >
             {!query.isPending && !query.isError && !hasRecord && (
                 <p className="mt-2 text-caption text-neutral-500">{t('sim.emptyHint')}</p>
             )}
@@ -410,7 +403,7 @@ export function SimulationRecordPanel({
                     onClose={() => setAttempt(null)}
                 />
             )}
-        </section>
+        </SectionCard>
     );
 }
 

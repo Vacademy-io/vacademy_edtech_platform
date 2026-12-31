@@ -270,7 +270,7 @@ export const MeetingOutcomeDialog = ({
                     <section className="flex flex-col gap-1.5">
                         <Label className="text-caption text-neutral-600">Lead status</Label>
                         <Select value={statusId} onValueChange={setStatusId}>
-                            <SelectTrigger>
+                            <SelectTrigger aria-label="Lead status">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -329,7 +329,7 @@ export const MeetingOutcomeDialog = ({
                                 </MyButton>
                             ))}
                         </div>
-                        <p className="text-caption text-neutral-400">
+                        <p className="text-caption text-neutral-500">
                             Saved as a follow-up on this lead, replacing any earlier open one.
                         </p>
                     </section>

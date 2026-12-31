@@ -59,7 +59,7 @@ export function BannerEditor({
             />
             <div className="space-y-3">
                 <div className="flex items-baseline justify-between gap-2">
-                    <h4 className="text-body font-semibold text-neutral-700">
+                    <h4 className="text-body font-semibold text-neutral-900">
                         {t('banner.slides')}
                     </h4>
                     <span className="text-caption text-neutral-500">{t('banner.maxSlides')}</span>
@@ -175,7 +175,7 @@ export function BannerEditor({
                             onChange({ ...config, slides: [...config.slides, emptySlide()] })
                         }
                     >
-                        <Plus className="me-1 size-3.5" aria-hidden />
+                        <Plus className="size-3.5" aria-hidden />
                         {t('banner.addSlide')}
                     </MyButton>
                 )}

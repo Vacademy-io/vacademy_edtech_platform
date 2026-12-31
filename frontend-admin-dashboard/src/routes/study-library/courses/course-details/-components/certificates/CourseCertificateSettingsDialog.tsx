@@ -20,6 +20,7 @@ import {
     criteriaPayloadFrom,
     type CriteriaDraft,
 } from './certificate-criteria-utils';
+import { Segmented } from '@/components/design-system/segmented';
 
 interface CourseCertificateSettingsDialogProps {
     open: boolean;
@@ -155,26 +156,17 @@ export const CourseCertificateSettingsDialog = ({
                 </div>
 
                 <div className="flex flex-col gap-3">
-                    <Label className="text-subtitle font-medium">{t('certificatesForCourse')}</Label>
-                    <div className="flex flex-wrap gap-2">
-                        {(
-                            [
-                                ['INHERIT', t('choice.inherit')],
-                                ['ON', t('choice.enabled')],
-                                ['OFF', t('choice.disabled')],
-                            ] as const
-                        ).map(([value, label]) => (
-                            <MyButton
-                                key={value}
-                                type="button"
-                                scale="small"
-                                buttonType={enabledChoice === value ? 'primary' : 'secondary'}
-                                onClick={() => setEnabledChoice(value)}
-                            >
-                                {label}
-                            </MyButton>
-                        ))}
-                    </div>
+                    <Label>{t('certificatesForCourse')}</Label>
+                    <Segmented
+                        label={t('certificatesForCourse')}
+                        value={enabledChoice}
+                        onChange={setEnabledChoice}
+                        options={[
+                            { value: 'INHERIT', label: t('choice.inherit') },
+                            { value: 'ON', label: t('choice.enabled') },
+                            { value: 'OFF', label: t('choice.disabled') },
+                        ]}
+                    />
                     <p className="text-caption text-neutral-500">
                         {effectiveEnabled
                             ? criteria.mode === 'PROGRESS'

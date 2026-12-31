@@ -13,18 +13,18 @@ import {
 } from './applications';
 
 const TONE: Record<Tone, string> = {
-    neutral: 'bg-neutral-100 text-neutral-600',
+    neutral: 'bg-neutral-100 text-neutral-700',
     warning: 'bg-warning-50 text-warning-700',
     success: 'bg-success-50 text-success-700',
-    info: 'bg-info-50 text-info-600',
-    danger: 'bg-danger-50 text-danger-600',
+    info: 'bg-info-50 text-info-700',
+    danger: 'bg-danger-50 text-danger-700',
 };
 
 function Badge({ tone, text }: { tone: Tone; text: string }) {
     return (
         <span
             className={cn(
-                'w-fit shrink-0 rounded-full px-2.5 py-1 text-caption font-medium',
+                'w-fit shrink-0 rounded-full px-2 py-0.5 text-caption font-medium',
                 TONE[tone]
             )}
         >

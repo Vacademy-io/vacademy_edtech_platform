@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils';
 import { isAdminForInstitute } from '@/lib/auth/roleUtils';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { TatDueOverridePopover } from '@/components/shared/tat-due-override-popover';
+import { formatDateTime } from '@/lib/formatters';
 
 /** Parse a backend ISO string into a Date, treating missing TZ markers as UTC.
  *  Mirrors the normalisation in formatClock so both render paths agree. */
@@ -55,13 +56,7 @@ function formatClock(iso: string): string | null {
     const normalized = hasTimezone ? iso : `${iso.replace(' ', 'T')}Z`;
     const d = new Date(normalized);
     if (Number.isNaN(d.getTime())) return null;
-    return d.toLocaleString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-        hour12: true,
-    });
+    return formatDateTime(d, { year: undefined });
 }
 
 export function SlaDeadlineCell({
@@ -107,7 +102,7 @@ export function SlaDeadlineCell({
 
         // Lost / converted before anyone logged contact: there is nothing left to reach out
         // for, so neither Pending nor Overdue applies.
-        if (closed) return <span className="text-sm text-neutral-400">Closed</span>;
+        if (closed) return <span className="text-sm text-neutral-500">Closed</span>;
 
         // Not contacted yet. Show the deadline itself — with working hours it is no longer
         // simply "submitted + N hours" (e.g. an evening lead is due 10:00 the next morning).
@@ -123,7 +118,7 @@ export function SlaDeadlineCell({
                 )}
             >
                 {pastTat ? 'was due' : 'by'} {dueFmt}
-                {dueOverridden && <span className="text-neutral-400">(set manually)</span>}
+                {dueOverridden && <span className="text-neutral-500">(set manually)</span>}
                 {canEdit && (
                     <TatDueOverridePopover
                         responseId={responseId as string}
@@ -143,7 +138,7 @@ export function SlaDeadlineCell({
         }
         return (
             <div className="flex flex-col gap-0.5">
-                <span className="text-sm text-neutral-400">Pending</span>
+                <span className="text-sm text-neutral-500">Pending</span>
                 {dueLine}
             </div>
         );
@@ -155,7 +150,7 @@ export function SlaDeadlineCell({
     if (!abs) return <span className="text-sm text-neutral-400">—</span>;
 
     // A callback still scheduled on a closed lead is moot — show it muted, never Overdue.
-    if (closed) return <span className="text-sm text-neutral-400">{abs}</span>;
+    if (closed) return <span className="text-sm text-neutral-500">{abs}</span>;
 
     const isPast = new Date(dueAt).getTime() < Date.now() || !!overdue;
 

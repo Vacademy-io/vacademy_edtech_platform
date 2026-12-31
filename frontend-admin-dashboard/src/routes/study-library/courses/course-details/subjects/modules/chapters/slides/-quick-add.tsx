@@ -65,6 +65,7 @@ import { getTerminologyPlural } from '@/components/common/layout-container/sideb
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { videoFileDurationOrZero, youTubeDurationOrZero } from '@/lib/video-duration';
 import { buildNewSlidesReorderPayload } from './-helper/slide-naming-utils';
+import { actionName } from '@/lib/action-names';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
 
@@ -1209,7 +1210,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
     return (
         <div className="flex size-full flex-col gap-4 p-4">
             <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold">{t('heading')}</h2>
+                <h2 className="text-title text-neutral-900">{t('heading')}</h2>
                 <div className="flex items-center gap-2">
                     <button
                         aria-label={t('close')}
@@ -1313,7 +1314,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                             scale="small"
                             onClick={downloadQuizCsvTemplate}
                         >
-                            <DownloadSimple className="me-1 size-3.5" />
+                            <DownloadSimple className="size-3.5" />
                             {t('quiz.csvTemplate')}
                         </MyButton>
                         <MyButton
@@ -1322,7 +1323,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                             scale="small"
                             onClick={downloadQuizExcelTemplate}
                         >
-                            <DownloadSimple className="me-1 size-3.5" />
+                            <DownloadSimple className="size-3.5" />
                             {t('quiz.excelTemplate')}
                         </MyButton>
                     </div>
@@ -1377,6 +1378,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                                                     className="w-56 rounded border px-2 py-1 text-sm"
                                                 />
                                                 <button
+                                                    title={actionName('save')}
                                                     className="rounded p-1 text-green-600 hover:bg-green-50"
                                                     onClick={() => {
                                                         setStaged((prev) =>
@@ -1398,6 +1400,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                                                     <Check className="size-4" />
                                                 </button>
                                                 <button
+                                                    title={actionName('close')}
                                                     className="rounded p-1 text-neutral-500 hover:bg-neutral-100"
                                                     onClick={() => {
                                                         setEditingId(null);

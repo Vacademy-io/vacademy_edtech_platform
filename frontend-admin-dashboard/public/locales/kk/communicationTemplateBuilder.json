@@ -95,9 +95,9 @@
     "preview": {
         "title": "WhatsApp алдын ала қарауы",
         "headerTextFallback": "Тақырып мәтіні",
-        "imageFallback": "📷 Сурет",
-        "videoFallback": "🎬 Бейне",
-        "documentFallback": "📄 Құжат",
+        "imageFallback": "Сурет",
+        "videoFallback": "Бейне",
+        "documentFallback": "Құжат",
         "bodyFallback": "Хабарламаңыздың мәтіні осында көрінеді...",
         "buttonFallback": "{{n}}-түйме",
         "category": "Санат:",

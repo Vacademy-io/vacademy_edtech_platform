@@ -272,7 +272,7 @@ export function CbeQuestionEditor({
                     }
                 />
                 {parts.length === 0 ? (
-                    <p className="rounded-md border border-dashed border-neutral-300 p-4 text-center text-body text-neutral-500">
+                    <p className="px-4 py-6 text-center text-body text-neutral-600">
                         {t('parts.empty')}
                     </p>
                 ) : (

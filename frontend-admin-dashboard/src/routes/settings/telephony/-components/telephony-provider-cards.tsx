@@ -6,10 +6,10 @@ import {
     Phone,
     PhoneIncoming,
     Plug,
-    Robot,
     Waveform,
     type Icon,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { fetchTelephonyConfig, fetchTelephonyProviders } from '../-services/telephony-admin';
@@ -125,7 +125,7 @@ export function TelephonyProviderCards() {
         tabs.push({
             key: 'ai-line',
             label: 'AI calling line',
-            icon: Robot,
+            icon: AiMark,
             content: <AiVoiceCarrierCard />,
         });
     }

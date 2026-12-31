@@ -61,9 +61,7 @@ export const ReportOptionsSettingsCard = ({
             id="report-options-settings"
         >
             <div className="flex items-start gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                    <FileText className="size-4" />
-                </div>
+                <FileText className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                 <div className="flex flex-col">
                     <span className="text-sm font-semibold text-slate-900">
                         {t('reportOptions.title')}

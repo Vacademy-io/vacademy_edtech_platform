@@ -1,6 +1,6 @@
 {
     "header": {
-        "title": "Planificador de clases",
+        "title": "Planificar una clase",
         "subtitle": "Indíquenos qué deben aprender los estudiantes y redactaremos un plan que podrá ajustar."
     },
     "steps": {
@@ -64,6 +64,5 @@
         "title": "Sus planes recientes",
         "fallbackLabel": "Plan de clase",
         "emptyHint": "Sus planes de clase aparecerán aquí. Redacte el primero arriba."
-    },
-    "productName": "Vsmart Lecturer"
+    }
 }

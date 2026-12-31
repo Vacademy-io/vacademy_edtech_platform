@@ -2,17 +2,9 @@ import { useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import {
-    ArrowsLeftRight,
-    Buildings,
-    Check,
-    CircleNotch,
-    MagnifyingGlass,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { ArrowsLeftRight, Check, CircleNotch, WarningCircle } from '@phosphor-icons/react';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
 import {
     DropdownMenuItem,
     DropdownMenuLabel,
@@ -41,6 +33,8 @@ import { fetchInstituteDetailsById as fetchInstituteSummary } from '@/services/s
 import { fetchInstituteDetailsById as fetchInstituteFullDetails } from '@/lib/auth/instituteService';
 import { getPublicUrl } from '@/services/upload_file';
 import type { SubOrgAccess } from '@/types/faculty-access';
+import { SearchField } from '@/components/design-system/search-field';
+import { Initials } from '@/components/design-system/initials';
 
 /** "Admin", "Counsellor +1" — the user's role in one institute. */
 const useRoleLabel = () => {
@@ -80,18 +74,7 @@ function InstituteAvatar({
             />
         );
     }
-    const initial = name.trim().charAt(0).toUpperCase();
-    return (
-        <span
-            aria-hidden
-            className={cn(
-                'flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-50 text-sm font-semibold text-primary-500',
-                className
-            )}
-        >
-            {initial || <Buildings className="size-4" />}
-        </span>
-    );
+    return <Initials name={name} className={cn('rounded-md', className)} />;
 }
 
 /** Whether this user/host gets the switcher at all (≥2 eligible institutes, host keeps the choice). */
@@ -399,17 +382,14 @@ export function InstituteSwitcherDialog({
                     <p className="text-sm text-neutral-600">
                         {t('instituteSwitcher.dialogDescription')}
                     </p>
-                    <div className="relative">
-                        <MagnifyingGlass className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                        <MyInput
-                            input={search}
-                            onChangeFunction={(e) => setSearch(e.target.value)}
-                            inputPlaceholder={t('instituteSwitcher.searchPlaceholder')}
-                            aria-label={t('instituteSwitcher.searchPlaceholder')}
-                            className="w-full pl-9 sm:w-full"
-                            disabled={busy}
-                        />
-                    </div>
+                    <SearchField
+                        fill
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        placeholder={t('instituteSwitcher.searchPlaceholder')}
+                        aria-label={t('instituteSwitcher.searchPlaceholder')}
+                        disabled={busy}
+                    />
 
                     {summaries.isError && (
                         <div
@@ -491,7 +471,7 @@ export function InstituteSwitcherDialog({
                                                 <CircleNotch className="size-4 shrink-0 animate-spin text-primary-500" />
                                             ) : inst.isCurrent ? (
                                                 <span className="flex shrink-0 items-center gap-1 text-caption font-medium text-primary-500">
-                                                    <Check className="size-4" weight="bold" />
+                                                    <Check className="size-4" />
                                                     {t('instituteSwitcher.current')}
                                                 </span>
                                             ) : null}

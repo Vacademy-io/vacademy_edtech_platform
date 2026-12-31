@@ -27,11 +27,11 @@ export const CircularProgress = ({ value, size = 24, strokeWidth = 3, className 
                     strokeDasharray={circumference}
                     strokeDashoffset={offset}
                     strokeLinecap="round"
-                    className="text-indigo-600 transition-all duration-300"
+                    className="text-primary-600 transition-all duration-300"
                 />
             </svg>
             {value < 100 && (
-                <span className="absolute text-[10px] font-semibold text-indigo-600">
+                <span className="absolute text-2xs font-semibold text-primary-600">
                     {Math.round(value)}%
                 </span>
             )}

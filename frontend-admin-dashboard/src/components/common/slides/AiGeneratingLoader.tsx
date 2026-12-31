@@ -1,29 +1,32 @@
 import React, { useState, useEffect } from 'react';
 import {
-    Bot,
+    StopCircle,
+    Waveform,
+    PaperPlaneTilt,
+    Question,
     FileText,
-    BrainCircuit,
-    Sparkles,
+    Brain,
     CheckCircle,
-    FileUp,
-    RefreshCw,
-    Layers,
-} from 'lucide-react';
-import { StopCircle, Waveform, PaperPlaneTilt } from '@phosphor-icons/react';
+    FileArrowUp,
+    ArrowsClockwise,
+    Stack,
+} from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
+import { cn } from '@/lib/utils';
 
 export const aiSteps = [
-    { text: 'Analyzing your topic...', icon: BrainCircuit },
+    { text: 'Analyzing your topic...', icon: Brain },
     { text: 'Structuring the outline...', icon: FileText },
-    { text: 'Drafting content for each slide...', icon: Bot },
-    { text: 'Creating assessment questions...', icon: Sparkles },
+    { text: 'Drafting content for each slide...', icon: AiMark },
+    { text: 'Creating assessment questions...', icon: Question },
     { text: 'Finalizing your Volt...', icon: CheckCircle },
 ];
 
 export const pptSteps = [
-    { text: 'Uploading your Volt...', icon: FileUp },
-    { text: 'Converting file format...', icon: RefreshCw },
-    { text: 'Extracting slides and content...', icon: Layers },
-    { text: 'Processing images and text...', icon: Sparkles },
+    { text: 'Uploading your Volt...', icon: FileArrowUp },
+    { text: 'Converting file format...', icon: ArrowsClockwise },
+    { text: 'Extracting slides and content...', icon: Stack },
+    { text: 'Processing images and text...', icon: AiMark },
     { text: 'Finalizing your new slides...', icon: CheckCircle },
 ];
 
@@ -69,17 +72,14 @@ export const AiGeneratingLoader = ({
 
     return (
         <div className="flex min-h-[350px] flex-col items-center justify-center space-y-4 rounded-lg bg-white p-8">
-            <div className="relative">
-                <Bot className="size-12 animate-pulse text-orange-500" />
-                <Sparkles className="absolute -right-2 -top-2 size-5 text-yellow-400" />
-            </div>
-            <h2 className="text-center text-xl font-bold text-neutral-800">{title}</h2>
-            <p className="px-4 text-center text-sm text-neutral-600">{description}</p>
+            <AiMark className="size-10 animate-pulse text-neutral-500" />
+            <h2 className="text-center text-h3 text-neutral-900">{title}</h2>
+            <p className="px-4 text-center text-body text-neutral-600">{description}</p>
 
             <div className="w-full space-y-3 px-4 pt-2">
                 {steps.map((step, index) => {
                     // A step without an icon must not crash the loader (React cannot render undefined)
-                    const Icon = step.icon ?? Sparkles;
+                    const Icon = step.icon ?? AiMark;
                     const isActive = index === currentStepIndex;
                     const isCompleted = index < currentStepIndex;
 
@@ -90,20 +90,23 @@ export const AiGeneratingLoader = ({
                         >
                             <div className="flex size-8 items-center justify-center">
                                 {isCompleted ? (
-                                    <CheckCircle className="size-6 text-green-500" />
+                                    <CheckCircle className="size-5 text-success-600" />
                                 ) : (
-                                    <div className="relative flex size-6 items-center justify-center">
-                                        {isActive && (
-                                            <div className="absolute size-full animate-ping rounded-full bg-orange-200"></div>
+                                    <Icon
+                                        className={cn(
+                                            'size-5',
+                                            isActive
+                                                ? 'animate-pulse text-neutral-900'
+                                                : 'text-neutral-400'
                                         )}
-                                        <Icon
-                                            className={`size-4 transition-colors duration-300 ${isActive ? 'text-orange-600' : 'text-neutral-400'}`}
-                                        />
-                                    </div>
+                                    />
                                 )}
                             </div>
                             <span
-                                className={`text-sm transition-colors duration-300 ${isActive ? 'font-semibold text-orange-600' : isCompleted ? 'text-neutral-700 line-through' : 'text-neutral-500'}`}
+                                className={cn(
+                                    'text-body',
+                                    isActive ? 'font-medium text-neutral-900' : 'text-neutral-600'
+                                )}
                             >
                                 {step.text}
                             </span>

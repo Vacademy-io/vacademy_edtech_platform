@@ -153,9 +153,9 @@ export function SlideDripConditionDialog({
         >
             <div className="space-y-4">
                 {hasPackageConflict && (
-                    <Alert className="border-blue-200 bg-blue-50">
-                        <Info className="size-4 text-blue-600" />
-                        <AlertDescription className="text-sm text-blue-900">
+                    <Alert className="border-neutral-200 bg-neutral-50">
+                        <Info className="size-4 text-neutral-500" />
+                        <AlertDescription className="text-sm text-neutral-700">
                             <div className="mb-2 font-semibold">
                                 {t('courseLevelConditionsActive')}
                             </div>
@@ -171,18 +171,18 @@ export function SlideDripConditionDialog({
                                     return slideConfigs.map((config, configIdx) => (
                                         <div
                                             key={`${condition.id}-${configIdx}`}
-                                            className="rounded-md border border-blue-200 bg-white p-3"
+                                            className="rounded-md border border-neutral-200 bg-white p-3"
                                         >
                                             <div className="mb-2 flex items-start gap-2">
                                                 <Badge
                                                     variant="outline"
-                                                    className="bg-purple-100 text-purple-700"
+                                                    className="bg-neutral-50 text-neutral-700"
                                                 >
                                                     {t('courseLevel')}
                                                 </Badge>
                                                 <Badge
                                                     variant="outline"
-                                                    className="bg-blue-100 text-blue-700"
+                                                    className="bg-info-50 text-info-700"
                                                 >
                                                     {config.behavior}
                                                 </Badge>
@@ -196,7 +196,7 @@ export function SlideDripConditionDialog({
                                     ));
                                 })}
                             </div>
-                            <div className="mt-3 text-xs text-blue-700">
+                            <div className="mt-3 text-xs text-neutral-700">
                                 {t('courseLevelConditionsNote')}
                             </div>
                         </AlertDescription>
@@ -206,7 +206,7 @@ export function SlideDripConditionDialog({
                 {!hasPackageConflict && (
                     <>
                         <div className="flex items-center justify-between">
-                            <h3 className="text-sm font-semibold text-gray-900">
+                            <h3 className="text-body font-semibold text-neutral-900">
                                 {t('slideDripConditions')}
                             </h3>
                             {!editingConditionId && (
@@ -216,14 +216,14 @@ export function SlideDripConditionDialog({
                                     onClick={handleAddCondition}
                                     disabled={saving}
                                 >
-                                    <Plus size={16} weight="bold" />
+                                    <Plus size={16} />
                                     <span>{t('addCondition')}</span>
                                 </MyButton>
                             )}
                         </div>
 
                         {slideConditions.length === 0 && !editingConditionId && (
-                            <div className="rounded-lg border-2 border-dashed border-gray-200 p-8 text-center">
+                            <div className="text-center px-4 py-8 text-body text-neutral-600">
                                 <p className="text-sm text-gray-500">
                                     {t('noDripConditions')}
                                 </p>
@@ -253,7 +253,7 @@ export function SlideDripConditionDialog({
                                                 </Badge>
                                                 <Badge
                                                     variant="outline"
-                                                    className="bg-blue-100 text-blue-700"
+                                                    className="bg-info-50 text-info-700"
                                                 >
                                                     {condition.drip_condition[0]?.behavior ||
                                                         'lock'}
@@ -400,7 +400,7 @@ function ConditionForm({ condition, slideId, packageId, onSave, saving, allSlide
                 return (
                     <div className="space-y-2">
                         <Label>{t('releaseDate')}</Label>
-                        <Input
+                        <Input aria-label={t('releaseDate')}
                             type="datetime-local"
                             value={
                                 params.unlock_date ? toLocalDateTimeString(params.unlock_date) : ''
@@ -431,7 +431,7 @@ function ConditionForm({ condition, slideId, packageId, onSave, saving, allSlide
                                 value={params.metric}
                                 onValueChange={(value) => handleRuleChange(index, 'metric', value)}
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label={t('metric')}>
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -447,7 +447,7 @@ function ConditionForm({ condition, slideId, packageId, onSave, saving, allSlide
                         {params.metric === 'average_of_last_n' && (
                             <div>
                                 <Label>{t('count')}</Label>
-                                <Input
+                                <Input aria-label={t('count')}
                                     type="number"
                                     min="0"
                                     value={params.count || 0}
@@ -459,7 +459,7 @@ function ConditionForm({ condition, slideId, packageId, onSave, saving, allSlide
                         )}
                         <div>
                             <Label>{t('thresholdPercent')}</Label>
-                            <Input
+                            <Input aria-label={t('thresholdPercent')}
                                 type="number"
                                 min="0"
                                 max="100"
@@ -497,7 +497,7 @@ function ConditionForm({ condition, slideId, packageId, onSave, saving, allSlide
                         </div>
                         <div>
                             <Label>{t('completionThresholdPercent')}</Label>
-                            <Input
+                            <Input aria-label={t('completionThresholdPercent')}
                                 type="number"
                                 min="0"
                                 max="100"
@@ -534,7 +534,7 @@ function ConditionForm({ condition, slideId, packageId, onSave, saving, allSlide
                         </div>
                         <div>
                             <Label>{t('completionThresholdPercent')}</Label>
-                            <Input
+                            <Input aria-label={t('completionThresholdPercent')}
                                 type="number"
                                 min="0"
                                 max="100"
@@ -617,7 +617,7 @@ function ConditionForm({ condition, slideId, packageId, onSave, saving, allSlide
             <div className="space-y-2">
                 <Label>{t('behavior')}</Label>
                 <Select value={behavior} onValueChange={(v) => setBehavior(v as any)}>
-                    <SelectTrigger>
+                    <SelectTrigger aria-label={t('behavior')}>
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -633,7 +633,7 @@ function ConditionForm({ condition, slideId, packageId, onSave, saving, allSlide
                 </div>
 
                 {rules.length === 0 ? (
-                    <div className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
+                    <div className="text-center px-4 py-6 text-body text-neutral-600">
                         {t('noRuleConfigured')}
                     </div>
                 ) : (

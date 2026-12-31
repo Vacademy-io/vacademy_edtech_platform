@@ -8,7 +8,6 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Bank } from '@phosphor-icons/react';
 import {
     collectionsQueryKey,
     fetchCollections,
@@ -23,6 +22,15 @@ import {
     fmtNumber,
     type ReportTabProps,
 } from './report-shared';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableFooter,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 type Params = Pick<
     ReportTabProps,
@@ -76,7 +84,10 @@ const readable = (v: string): string =>
               .replace(/\b\w/g, (c) => c.toUpperCase())
         : v;
 
-export function CollectionsSection(params: Params) {
+export function CollectionsSection({
+    hideWhenEmpty = false,
+    ...params
+}: Params & { hideWhenEmpty?: boolean }) {
     const { t } = useTranslation('audienceManagerRevenueTab');
     const query = useQuery({
         queryKey: collectionsQueryKey(params),
@@ -92,10 +103,11 @@ export function CollectionsSection(params: Params) {
     const branchOf = (v: string | null) => v || t('collections.noBranch');
     const accountOf = (v: string | null) => (v ? readable(v) : t('collections.noAccount'));
 
+    if (hideWhenEmpty && query.isSuccess && rows.length === 0) return null;
+
     return (
         <ReportSection
             title={t('collections.title', { field: fieldName })}
-            icon={<Bank size={18} />}
             actions={
                 <ExportWithColumnPickerButton
                     filename={`collections_${params.fromDate}_${params.toDate}.csv`}
@@ -128,61 +140,56 @@ export function CollectionsSection(params: Params) {
             ) : rows.length === 0 ? (
                 <EmptyHint message={t('empty.noRevenue')} />
             ) : (
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                        <thead>
-                            <tr className="border-b border-neutral-200 text-right text-xs font-semibold uppercase tracking-wide text-neutral-600">
-                                <th className="py-2 pr-3 text-left">{fieldName}</th>
-                                {matrix.accounts.map((a) => (
-                                    <th key={a} className="min-w-32 py-2 pr-3">
-                                        {accountOf(a)}
-                                    </th>
-                                ))}
-                                <th className="py-2 pr-3">{t('payments.total')}</th>
-                                <th className="py-2 pr-3">{t('column.payments')}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {matrix.branches.map((b) => (
-                                <tr
-                                    key={b.branch}
-                                    className="border-b border-neutral-100 text-right text-neutral-800"
-                                >
-                                    <td className="py-3 pr-3 text-left font-medium text-neutral-900">
-                                        {branchOf(b.branch)}
-                                    </td>
-                                    {matrix.accounts.map((a) => (
-                                        <td key={a} className="whitespace-nowrap py-3 pr-3">
-                                            {b.byAccount[a]
-                                                ? fmtCurrency(b.byAccount[a] ?? 0, currency)
-                                                : '—'}
-                                        </td>
-                                    ))}
-                                    <td className="whitespace-nowrap py-3 pr-3 font-semibold">
-                                        {fmtCurrency(b.total, currency)}
-                                    </td>
-                                    <td className="py-3 pr-3">{fmtNumber(b.payments)}</td>
-                                </tr>
+                <Table flush>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>{fieldName}</TableHead>
+                            {matrix.accounts.map((a) => (
+                                <TableHead key={a} className="min-w-32 text-end">
+                                    {accountOf(a)}
+                                </TableHead>
                             ))}
-                        </tbody>
-                        <tfoot>
-                            <tr className="text-right font-semibold text-neutral-900">
-                                <td className="py-3 pr-3 text-left">{t('payments.total')}</td>
+                            <TableHead className="text-end">{t('payments.total')}</TableHead>
+                            <TableHead className="text-end">{t('column.payments')}</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {matrix.branches.map((b) => (
+                            <TableRow key={b.branch}>
+                                <TableCell className="font-medium text-neutral-900">
+                                    {branchOf(b.branch)}
+                                </TableCell>
                                 {matrix.accounts.map((a) => (
-                                    <td key={a} className="whitespace-nowrap py-3 pr-3">
-                                        {fmtCurrency(matrix.totals[a] ?? 0, currency)}
-                                    </td>
+                                    <TableCell key={a} className="whitespace-nowrap text-end">
+                                        {b.byAccount[a]
+                                            ? fmtCurrency(b.byAccount[a] ?? 0, currency)
+                                            : '—'}
+                                    </TableCell>
                                 ))}
-                                <td className="whitespace-nowrap py-3 pr-3">
-                                    {fmtCurrency(matrix.total, currency)}
-                                </td>
-                                <td className="py-3 pr-3">{fmtNumber(matrix.payments)}</td>
-                            </tr>
-                        </tfoot>
-                    </table>
-                </div>
+                                <TableCell className="whitespace-nowrap text-end font-semibold">
+                                    {fmtCurrency(b.total, currency)}
+                                </TableCell>
+                                <TableCell className="text-end">{fmtNumber(b.payments)}</TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                    <TableFooter>
+                        <TableRow>
+                            <TableCell>{t('payments.total')}</TableCell>
+                            {matrix.accounts.map((a) => (
+                                <TableCell key={a} className="whitespace-nowrap text-end">
+                                    {fmtCurrency(matrix.totals[a] ?? 0, currency)}
+                                </TableCell>
+                            ))}
+                            <TableCell className="whitespace-nowrap text-end">
+                                {fmtCurrency(matrix.total, currency)}
+                            </TableCell>
+                            <TableCell className="text-end">{fmtNumber(matrix.payments)}</TableCell>
+                        </TableRow>
+                    </TableFooter>
+                </Table>
             )}
-            <p className="text-xs text-neutral-400">{t('collections.footnote')}</p>
+            <p className="text-xs text-neutral-500">{t('collections.footnote')}</p>
         </ReportSection>
     );
 }

@@ -33,7 +33,8 @@
     },
     "dues": {
         "pendingCount_one": "{{count}} күтуде",
-        "pendingCount_other": "{{count}} күтуде"
+        "pendingCount_other": "{{count}} күтуде",
+        "next": "келесісі {{date}}"
     },
     "actions": {
         "removeFrom": "{{org}} ұйымынан шығару"

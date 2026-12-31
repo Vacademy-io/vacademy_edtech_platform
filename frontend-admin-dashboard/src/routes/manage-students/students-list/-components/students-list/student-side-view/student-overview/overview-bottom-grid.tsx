@@ -1,4 +1,3 @@
-import { ClipboardText, Phone } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { ProfileSectionCard, ProfileFieldRow } from '../profile-ui';
 import { StudentTable } from '@/types/student-table-types';
@@ -74,7 +73,7 @@ export const OverviewEnrolment = ({
     if (rows.length === 0) return null;
 
     return (
-        <ProfileSectionCard icon={ClipboardText} heading={t('enrolment.heading')}>
+        <ProfileSectionCard heading={t('enrolment.heading')}>
             <dl className="divide-y divide-border">
                 {rows.map((r) => (
                     <ProfileFieldRow
@@ -112,7 +111,7 @@ export const OverviewContact = ({ student, onCopy, copiedField }: ContactProps) 
     if (rows.length === 0) return null;
 
     return (
-        <ProfileSectionCard icon={Phone} heading={t('contact.heading')}>
+        <ProfileSectionCard heading={t('contact.heading')}>
             <dl className="divide-y divide-border">
                 {rows.map((r) => (
                     <ProfileFieldRow

@@ -1,6 +1,6 @@
 {
     "hero": {
-        "eyebrow": "HISTORIAL DEL ESTUDIANTE",
+        "eyebrow": "Historial del estudiante",
         "eventCount_one": "{{count}} evento",
         "eventCount_many": "{{count}} eventos",
         "eventCount_other": "{{count}} eventos"

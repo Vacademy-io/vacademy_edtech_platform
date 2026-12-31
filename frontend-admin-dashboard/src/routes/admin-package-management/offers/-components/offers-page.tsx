@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Tag, Info, SealPercent } from '@phosphor-icons/react';
 import { ScreenHeader } from '@/components/shared/crm-enhance/screen-header';
 import { MyButton } from '@/components/design-system/button';
+import { EmptyState } from '@/components/design-system/empty-state';
 import { FilterChips } from '@/components/design-system/chips';
 import { StudentSearchBox } from '@/components/common/student-search-box';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -40,6 +41,7 @@ import {
 import { ApplyOfferDialog } from './apply-offer-dialog';
 import { OfferResultsDialog } from './offer-results-dialog';
 import { useCourseSettings } from '@/hooks/useCourseSettings';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const PAGE_SIZE = 20;
 const STATUS_OPTIONS = [
@@ -199,34 +201,28 @@ export const OffersPage = () => {
 
     if (!courseSettingsLoading && !offerPricingEnabled) {
         return (
-            <div className="flex flex-col items-center justify-center gap-3 p-12 text-center">
-                <Tag className="size-10 text-neutral-300" />
-                <h1 className="text-h3 font-semibold text-neutral-700">
-                    Offer pricing is disabled
-                </h1>
-                <p className="max-w-md text-sm text-neutral-500">
-                    Enable offer pricing in{' '}
-                    {getTerminology(ContentTerms.Course, SystemTerms.Course)} Settings to let admins
-                    set an offer price below the MRP on individual {packageTermLower}.
-                </p>
-                <div className="mt-2 flex gap-2">
-                    <Link to="/settings" search={{ selectedTab: 'course' }}>
-                        <MyButton buttonType="primary" scale="small" layoutVariant="default">
-                            Open {getTerminology(ContentTerms.Course, SystemTerms.Course)} Settings
-                        </MyButton>
-                    </Link>
-                    <Link to="/admin-package-management">
-                        <MyButton buttonType="secondary" scale="small" layoutVariant="default">
-                            Back
-                        </MyButton>
-                    </Link>
-                </div>
-            </div>
+            <EmptyState
+                title="Offer pricing is off"
+                description={`Turn it on in ${getTerminology(ContentTerms.Course, SystemTerms.Course)} settings to set a price below the MRP on individual ${packageTermLower}.`}
+                action={
+                    <div className="flex flex-wrap justify-center gap-2">
+                        <Link to="/admin-package-management">
+                            <MyButton buttonType="secondary">Back</MyButton>
+                        </Link>
+                        <Link to="/settings" search={{ selectedTab: 'course' }}>
+                            <MyButton buttonType="secondary">
+                                Open {getTerminology(ContentTerms.Course, SystemTerms.Course)}{' '}
+                                settings
+                            </MyButton>
+                        </Link>
+                    </div>
+                }
+            />
         );
     }
 
     return (
-        <div className="space-y-4 p-4">
+        <div className="space-y-4">
             <ScreenHeader
                 icon={SealPercent}
                 back={
@@ -250,7 +246,7 @@ export const OffersPage = () => {
                 }
             />
 
-            <div className="rounded-xl border border-neutral-200/70 bg-white p-4 shadow-sm">
+            <div className="rounded-xl border border-neutral-200/70 bg-white p-4">
                 <div className="flex flex-col gap-3">
                     <div className="w-full lg:max-w-md">
                         <StudentSearchBox
@@ -327,49 +323,49 @@ export const OffersPage = () => {
                 </div>
             </div>
 
-            <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
-                <table className="w-full text-sm">
-                    <thead className="bg-neutral-50 text-left text-xs font-semibold uppercase text-neutral-600">
-                        <tr>
-                            <th className="w-10 px-3 py-3">
+            <div className="overflow-hidden rounded-xl border border-neutral-200">
+                <Table>
+                    <TableHeader className="bg-neutral-50">
+                        <TableRow>
+                            <TableHead className="w-10">
                                 <Checkbox
                                     checked={allEligibleSelected}
                                     onCheckedChange={toggleAllVisible}
                                     disabled={eligibleVisibleIds.length === 0}
                                     aria-label="Select all eligible on this page"
                                 />
-                            </th>
-                            <th className="px-3 py-3">{packageTerm} Name</th>
-                            <th className="px-3 py-3">
+                            </TableHead>
+                            <TableHead>{packageTerm} Name</TableHead>
+                            <TableHead>
                                 {getTerminology(ContentTerms.Level, SystemTerms.Level)}
-                            </th>
-                            <th className="px-3 py-3">
+                            </TableHead>
+                            <TableHead>
                                 {getTerminology(ContentTerms.Session, SystemTerms.Session)}
-                            </th>
-                            <th className="px-3 py-3 text-right">MRP</th>
-                            <th className="px-3 py-3 text-right">Offer Price</th>
-                            <th className="px-3 py-3 text-right">% Off</th>
-                            <th className="px-3 py-3">Eligibility</th>
-                        </tr>
-                    </thead>
-                    <tbody>
+                            </TableHead>
+                            <TableHead className="text-end">MRP</TableHead>
+                            <TableHead className="text-end">Offer Price</TableHead>
+                            <TableHead className="text-end">% Off</TableHead>
+                            <TableHead>Eligibility</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
                         {isListLoading ? (
                             Array.from({ length: 6 }).map((_, idx) => (
-                                <tr key={idx} className="border-t border-neutral-100">
-                                    <td colSpan={8} className="px-3 py-3">
+                                <TableRow key={idx}>
+                                    <TableCell colSpan={8}>
                                         <Skeleton className="h-6 w-full" />
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             ))
                         ) : visibleRows.length === 0 ? (
-                            <tr>
-                                <td
+                            <TableRow>
+                                <TableCell
                                     colSpan={8}
-                                    className="px-3 py-10 text-center text-sm text-neutral-500"
+                                    className="py-10 text-center text-neutral-600"
                                 >
                                     No {packageTermLower} match the current filters.
-                                </td>
-                            </tr>
+                                </TableCell>
+                            </TableRow>
                         ) : (
                             visibleRows.map((row) => {
                                 const lookup = lookupBySessionId.get(row.id);
@@ -379,47 +375,46 @@ export const OffersPage = () => {
                                     lookup?.elevatedPrice
                                 );
                                 return (
-                                    <tr
+                                    <TableRow
                                         key={row.id}
                                         className={cn(
-                                            'border-t border-neutral-100 transition-colors',
-                                            selectedIds.has(row.id) && 'bg-primary-50/40'
+                                            selectedIds.has(row.id) && 'bg-primary-50'
                                         )}
                                     >
-                                        <td className="px-3 py-3">
+                                        <TableCell>
                                             <Checkbox
                                                 checked={selectedIds.has(row.id)}
                                                 onCheckedChange={() => toggleRow(row.id)}
                                                 disabled={!eligible}
                                                 aria-label={`Select ${row.package_dto?.package_name}`}
                                             />
-                                        </td>
-                                        <td className="px-3 py-3 font-medium text-neutral-800">
+                                        </TableCell>
+                                        <TableCell className="font-medium">
                                             {row.package_dto?.package_name}
-                                        </td>
-                                        <td className="px-3 py-3 text-neutral-600">
+                                        </TableCell>
+                                        <TableCell className="text-neutral-600">
                                             {row.level?.level_name}
-                                        </td>
-                                        <td className="px-3 py-3 text-neutral-600">
+                                        </TableCell>
+                                        <TableCell className="text-neutral-600">
                                             {row.session?.session_name}
-                                        </td>
-                                        <td className="px-3 py-3 text-right text-neutral-700">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             {isLookupLoading
                                                 ? '—'
                                                 : formatPrice(
                                                       lookup?.elevatedPrice,
                                                       lookup?.currency
                                                   )}
-                                        </td>
-                                        <td className="px-3 py-3 text-right text-neutral-700">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             {isLookupLoading
                                                 ? '—'
                                                 : formatPrice(
                                                       lookup?.actualPrice,
                                                       lookup?.currency
                                                   )}
-                                        </td>
-                                        <td className="px-3 py-3 text-right">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             {percentOff != null && percentOff > 0 ? (
                                                 <Badge className="bg-success-500/15 font-semibold text-success-600 hover:bg-success-500/15">
                                                     {percentOff}%
@@ -427,20 +422,20 @@ export const OffersPage = () => {
                                             ) : (
                                                 <span className="text-neutral-400">—</span>
                                             )}
-                                        </td>
-                                        <td className="px-3 py-3">
+                                        </TableCell>
+                                        <TableCell>
                                             <EligibilityCell
                                                 eligible={eligible}
                                                 reason={lookup?.ineligibleReason}
                                                 isLoading={isLookupLoading}
                                             />
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 );
                             })
                         )}
-                    </tbody>
-                </table>
+                    </TableBody>
+                </Table>
             </div>
 
             {totalPages > 1 && (
@@ -474,7 +469,7 @@ export const OffersPage = () => {
             {selectedIds.size > 0 && (
                 <div className="sticky bottom-4 z-10 flex items-center justify-between gap-3 rounded-xl border border-primary-300 bg-white p-3 shadow-lg">
                     <div className="flex items-center gap-3">
-                        <Tag className="size-5 text-primary-500" weight="fill" />
+                        <Tag className="size-5 text-primary-500" />
                         <span className="text-sm font-medium text-neutral-700">
                             {selectedIds.size} selected
                         </span>
@@ -639,7 +634,7 @@ const ConfirmResetDialog = ({
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
             <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl">
-                <h2 className="text-lg font-semibold text-neutral-800">Reset to MRP</h2>
+                <h2 className="text-title text-neutral-900">Reset to MRP</h2>
                 <p className="mt-1 text-sm text-neutral-600">
                     This will set the offer price equal to the MRP for {count} selected{' '}
                     {count === 1 ? 'item' : 'items'}, removing any current discount.

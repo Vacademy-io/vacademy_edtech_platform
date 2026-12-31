@@ -25,6 +25,8 @@ import {
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import type { StudentDisplaySettingsData } from '@/types/student-display-settings';
 import type { ThemeEditorDraft } from '../Appearance/ThemeEditor';
+import { Segmented } from '@/components/design-system/segmented';
+import { actionName } from '@/lib/action-names';
 
 const PAGES = [
     { key: 'dashboard', path: '/dashboard' },
@@ -158,7 +160,7 @@ export function StudentLivePreview({ settings, themeDraft, onClose }: StudentLiv
             <div
                 className={cn(
                     'flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-3',
-                    expanded ? 'fixed inset-4 z-50 overflow-y-auto shadow-2xl' : 'h-full'
+                    expanded ? 'fixed inset-4 z-50 overflow-y-auto shadow-lg' : 'h-full'
                 )}
             >
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -175,27 +177,16 @@ export function StudentLivePreview({ settings, themeDraft, onClose }: StudentLiv
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex rounded-md border border-neutral-200 p-0.5">
-                        {(Object.keys(DEVICES) as PreviewDevice[]).map((d) => {
-                            const Icon = DEVICE_ICON[d];
-                            return (
-                                <button
-                                    key={d}
-                                    type="button"
-                                    onClick={() => setDevice(d)}
-                                    className={cn(
-                                        'flex items-center gap-1 rounded-sm px-2 py-1 text-xs font-medium',
-                                        device === d
-                                            ? 'bg-primary-50 text-primary-500'
-                                            : 'text-neutral-600 hover:bg-neutral-50'
-                                    )}
-                                >
-                                    <Icon className="size-4" />
-                                    {t(`livePreview.devices.${d}`)}
-                                </button>
-                            );
-                        })}
-                    </div>
+                    <Segmented
+                        value={device}
+                        onChange={setDevice}
+                        label={t('livePreview.title')}
+                        options={(Object.keys(DEVICES) as PreviewDevice[]).map((d) => ({
+                            value: d,
+                            label: t(`livePreview.devices.${d}`),
+                            icon: DEVICE_ICON[d],
+                        }))}
+                    />
                     <Select
                         value={page}
                         onValueChange={(v) => {
@@ -236,7 +227,13 @@ export function StudentLivePreview({ settings, themeDraft, onClose }: StudentLiv
                         )}
                         {expanded ? t('livePreview.shrink') : t('livePreview.expand')}
                     </Button>
-                    <Button variant="ghost" size="icon" className="size-8" asChild>
+                    <Button
+                        title={actionName('open')}
+                        variant="ghost"
+                        size="icon"
+                        className="size-8"
+                        asChild
+                    >
                         <a
                             href={`${base}${currentPath}`}
                             target="_blank"

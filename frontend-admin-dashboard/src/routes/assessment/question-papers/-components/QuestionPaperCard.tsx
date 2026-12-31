@@ -21,6 +21,7 @@ import {
 import { cn } from '@/lib/utils';
 import { QuestionPaperInterface } from '@/types/assessments/question-paper-template';
 import { daysAgo } from '../-utils/question-paper-list';
+import { formatTime, formatDate, formatDateTime } from '@/lib/formatters';
 
 const relativeTime = (date: Date, locale: string) => {
     // A paper cannot be created in the future. When this computer's clock is behind the
@@ -72,9 +73,7 @@ export const QuestionPaperCard = ({
     const { t, i18n } = useTranslation('assessmentQuestionPapersPage');
     const created = new Date(paper.created_on);
     const validDate = !Number.isNaN(created.getTime());
-    const time = validDate
-        ? created.toLocaleTimeString(i18n.language, { hour: 'numeric', minute: '2-digit' })
-        : '';
+    const time = validDate ? formatTime(created) : '';
     const days = validDate ? daysAgo(created) : Infinity;
     const createdLabel = !validDate
         ? '—'
@@ -82,11 +81,7 @@ export const QuestionPaperCard = ({
           ? t('list.createdToday', { time })
           : days === 1
             ? t('list.createdYesterday', { time })
-            : `${created.toLocaleDateString(i18n.language, {
-                  day: 'numeric',
-                  month: 'short',
-                  year: 'numeric',
-              })}, ${time}`;
+            : `${formatDate(created)}, ${time}`;
     const isFavourite = paper.status === 'FAVOURITE';
 
     return (
@@ -95,21 +90,17 @@ export const QuestionPaperCard = ({
                 'flex flex-col gap-3 rounded-lg border bg-white p-4 transition-colors sm:flex-row sm:items-center',
                 isJustAdded
                     ? 'border-success-400 bg-success-50'
-                    : 'border-neutral-200 hover:border-primary-200 hover:shadow-sm'
+                    : 'border-neutral-200 hover:border-primary-200'
             )}
         >
-            <span className="hidden size-11 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-500 sm:flex">
-                <FileText size={22} />
-            </span>
+            <FileText className="hidden size-5 shrink-0 text-neutral-500 sm:block" />
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <div className="flex min-w-0 items-center gap-2">
-                    <h3 className="truncate text-subtitle font-semibold text-neutral-700">
-                        {paper.title}
-                    </h3>
+                    <h3 className="truncate text-title text-neutral-900">{paper.title}</h3>
                     {isJustAdded && (
                         <Badge
                             variant="outline"
-                            className="shrink-0 border-success-200 bg-white text-2xs uppercase text-success-600"
+                            className="shrink-0 border-success-200 bg-white text-caption text-success-600"
                         >
                             {t('list.justAdded')}
                         </Badge>
@@ -118,12 +109,12 @@ export const QuestionPaperCard = ({
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-neutral-500">
                     <span
                         className="inline-flex items-center gap-1"
-                        title={validDate ? created.toLocaleString(i18n.language) : undefined}
+                        title={validDate ? formatDateTime(created) : undefined}
                     >
                         <Clock size={14} />
                         {createdLabel}
                         {validDate && (
-                            <span className="text-neutral-400">
+                            <span className="text-neutral-500">
                                 · {relativeTime(created, i18n.language)}
                             </span>
                         )}
@@ -133,7 +124,7 @@ export const QuestionPaperCard = ({
                             'inline-flex items-center gap-1 rounded-full border px-2 py-0.5',
                             levelName
                                 ? 'border-neutral-200 bg-neutral-50 text-neutral-600'
-                                : 'border-dashed border-neutral-300 text-neutral-400'
+                                : 'border-dashed border-neutral-300 text-neutral-500'
                         )}
                     >
                         <Stack size={12} />
@@ -144,7 +135,7 @@ export const QuestionPaperCard = ({
                             'inline-flex items-center gap-1 rounded-full border px-2 py-0.5',
                             subjectName
                                 ? 'border-neutral-200 bg-neutral-50 text-neutral-600'
-                                : 'border-dashed border-neutral-300 text-neutral-400'
+                                : 'border-dashed border-neutral-300 text-neutral-500'
                         )}
                     >
                         <BookOpen size={12} />

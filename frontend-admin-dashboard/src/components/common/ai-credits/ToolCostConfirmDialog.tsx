@@ -1,4 +1,4 @@
-import { Sparkle, Warning } from '@phosphor-icons/react';
+import { Warning } from '@phosphor-icons/react';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
@@ -70,12 +70,9 @@ export function ToolCostConfirmDialog({
             dialogWidth="max-w-md"
         >
             <div className="flex flex-col items-center gap-4 px-6 py-6">
-                <div className="flex items-center gap-2 rounded-full border border-purple-200 bg-gradient-to-r from-purple-50 to-indigo-50 px-4 py-2 text-purple-700">
-                    <Sparkle className="size-5" weight="fill" />
-                    <span className="text-h3 font-bold">
-                        ≈ {credits == null ? '—' : credits} credits
-                    </span>
-                </div>
+                <p className="text-h2 tabular-nums text-neutral-900">
+                    ≈ {credits == null ? '—' : credits} credits
+                </p>
 
                 {coverage ? (
                     <p className="text-center text-body text-neutral-500">
@@ -112,7 +109,7 @@ export function ToolCostConfirmDialog({
                 )}
 
                 {notEnough && (
-                    <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-caption text-amber-700">
+                    <div className="flex items-center gap-2 rounded-lg border border-warning-200 bg-warning-50 px-3 py-2 text-caption text-warning-700">
                         <Warning className="size-4 shrink-0" weight="fill" />
                         <span>
                             This exceeds your current credit balance. Please top up to continue.

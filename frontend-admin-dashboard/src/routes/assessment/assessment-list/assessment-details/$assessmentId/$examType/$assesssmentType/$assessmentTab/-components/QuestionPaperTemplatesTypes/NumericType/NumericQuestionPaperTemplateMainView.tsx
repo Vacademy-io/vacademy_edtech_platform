@@ -19,6 +19,7 @@ import {
     NumericAnswerInput,
     answerSlots,
 } from '@/routes/assessment/question-papers/-components/NumericAnswerInput';
+import { actionName } from '@/lib/action-names';
 
 export const NumericQuestionPaperTemplateMainView = ({
     form,
@@ -50,15 +51,20 @@ export const NumericQuestionPaperTemplateMainView = ({
         <div className={className}>
             <div className="-mb-8 flex justify-end">
                 <Popover>
-                    <PopoverTrigger>
-                        <Button variant="outline" type="button" className="cursor-pointer px-3">
+                    <PopoverTrigger title={actionName('options')}>
+                        <Button
+                            title={actionName('options')}
+                            variant="outline"
+                            type="button"
+                            className="cursor-pointer px-3"
+                        >
                             <Sliders size={32} />
                         </Button>
                     </PopoverTrigger>
                     <PopoverContent>
                         <div className="mb-2 flex flex-col gap-4">
                             <div className="flex w-full items-center justify-between">
-                                <h1 className="text-primary-500">{t('settings.title')}</h1>
+                                <p className="text-neutral-900">{t('settings.title')}</p>
                                 <PopoverClose>
                                     <X size={16} />
                                 </PopoverClose>
@@ -181,6 +187,7 @@ export const NumericQuestionPaperTemplateMainView = ({
                                             />
                                             {/* Remove button for each answer */}
                                             <button
+                                                title={actionName('remove')}
                                                 type="button"
                                                 onClick={() => {
                                                     field.onChange(
@@ -194,6 +201,7 @@ export const NumericQuestionPaperTemplateMainView = ({
                                     ))}
                                     {/* Add new answer */}
                                     <Button
+                                        title={actionName('add')}
                                         variant="outline"
                                         type="button"
                                         className="cursor-pointer"

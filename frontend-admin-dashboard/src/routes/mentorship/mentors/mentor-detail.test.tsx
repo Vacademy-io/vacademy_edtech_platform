@@ -104,8 +104,8 @@ describe('MentorDetailView', () => {
 
     it('shows the profile and email the admin brief asks for', () => {
         open();
-        expect(screen.getByText('Senior Physics Mentor')).toBeInTheDocument();
-        expect(screen.getByText('asha@example.com')).toBeInTheDocument();
+        expect(screen.getByText(/Senior Physics Mentor/)).toBeInTheDocument();
+        expect(screen.getByText(/asha@example\.com/)).toBeInTheDocument();
     });
 
     it('shows load against capacity when a cap is set', () => {

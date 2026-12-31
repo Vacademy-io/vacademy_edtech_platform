@@ -391,9 +391,7 @@ export function DuplicatePlanDialog({
                     )}
 
                     {source && slotCount === 0 && (
-                        <p className="rounded-md border border-dashed border-neutral-300 p-4 text-body text-neutral-600">
-                            {t('duplicate.empty')}
-                        </p>
+                        <p className="py-2 text-body text-neutral-600">{t('duplicate.empty')}</p>
                     )}
 
                     {source && slotCount > 0 && (
@@ -428,7 +426,7 @@ export function DuplicatePlanDialog({
                                 <div className="space-y-2">
                                     <p className="text-subtitle text-neutral-900">
                                         {t('duplicate.batches')}
-                                        <span className="text-danger-600">*</span>
+                                        <span className="ms-0.5 text-danger-600">*</span>
                                     </p>
                                     {batches.length > 0 ? (
                                         <ul className="flex flex-wrap gap-2">

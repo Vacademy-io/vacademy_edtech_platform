@@ -5,30 +5,16 @@ import { useTranslation } from 'react-i18next';
 import Papa from 'papaparse';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
-import {
-    CheckCircle,
-    DownloadSimple,
-    FunnelSimple,
-    Info,
-    UserPlus,
-    UsersThree,
-} from '@phosphor-icons/react';
+import { DownloadSimple } from '@phosphor-icons/react';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
+import { SearchField } from '@/components/design-system/search-field';
+import { Segmented } from '@/components/design-system/segmented';
+import { ErrorState } from '@/components/design-system/empty-state';
 import { MyTable } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuRadioGroup,
-    DropdownMenuRadioItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
-import { cn } from '@/lib/utils';
 import {
     getTerminology,
     getTerminologyPlural,
@@ -230,14 +216,7 @@ const buildColumns = (
             {
                 id: 'registrationSource',
                 header: 'Registration Source',
-                cell: () => (
-                    <Badge
-                        variant="outline"
-                        className="border-primary-200 bg-primary-50 font-normal text-primary-500"
-                    >
-                        {labels.formSourceLabel}
-                    </Badge>
-                ),
+                cell: () => labels.formSourceLabel,
             },
             { accessorKey: 'registeredAt', header: 'Registration Date' }
         );
@@ -247,14 +226,7 @@ const buildColumns = (
             {
                 accessorKey: 'batchLabel',
                 header: `${labels.batchTerm} Name`,
-                cell: ({ row }) => (
-                    <Badge
-                        variant="outline"
-                        className="border-success-200 bg-success-50 font-normal text-success-700"
-                    >
-                        {row.original.batchLabel}
-                    </Badge>
-                ),
+                cell: ({ row }) => row.original.batchLabel,
             },
             { accessorKey: 'registeredAt', header: 'Added On' }
         );
@@ -264,21 +236,7 @@ const buildColumns = (
             id: 'type',
             header: 'Type',
             cell: ({ row }) =>
-                row.original.group === 'external' ? (
-                    <Badge
-                        variant="outline"
-                        className="border-primary-200 bg-primary-50 font-normal text-primary-500"
-                    >
-                        {labels.externalLabel}
-                    </Badge>
-                ) : (
-                    <Badge
-                        variant="outline"
-                        className="border-success-200 bg-success-50 font-normal text-success-700"
-                    >
-                        {labels.internalLabel}
-                    </Badge>
-                ),
+                row.original.group === 'external' ? labels.externalLabel : labels.internalLabel,
         });
     }
     columns.push({
@@ -289,87 +247,13 @@ const buildColumns = (
     return columns;
 };
 
-const StatusCounts = ({ rows }: { rows: LiveSessionReport[] }) => {
-    const { present, absent, unmarked } = countStatuses(rows);
-    return (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-neutral-600">
-            <span className="flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-success-500" />
-                Present: {present}
-            </span>
-            <span className="flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-danger-500" />
-                Absent: {absent}
-            </span>
-            <span className="flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-neutral-400" />
-                Unmarked: {unmarked}
-            </span>
-        </div>
-    );
-};
-
-interface StatCardProps {
-    icon: React.ReactNode;
-    title: string;
-    subtitle: string;
-    rows: LiveSessionReport[];
-    active: boolean;
-    onClick: () => void;
-}
-
-const StatCard = ({ icon, title, subtitle, rows, active, onClick }: StatCardProps) => (
-    <button
-        type="button"
-        onClick={onClick}
-        className={cn(
-            'flex flex-col gap-3 rounded-lg border p-4 text-left transition-colors',
-            active
-                ? 'border-primary-300 bg-primary-50'
-                : 'border-neutral-200 bg-white hover:border-primary-200'
-        )}
-    >
-        <div className="flex items-start gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-100 text-primary-500">
-                {icon}
-            </div>
-            <div className="min-w-0 flex-1">
-                <div className="text-sm font-semibold text-neutral-800">{title}</div>
-                <div className="text-xs text-neutral-500">{subtitle}</div>
-            </div>
-            <div className="text-2xl font-semibold text-neutral-800">{rows.length}</div>
-        </div>
-        <StatusCounts rows={rows} />
-    </button>
-);
-
 interface SectionProps {
-    tone: 'primary' | 'success' | 'neutral';
-    icon: React.ReactNode;
     title: string;
     description: string;
     rows: ParticipantRow[];
     columns: ColumnDef<ParticipantRow>[];
     onExport: (rows: ParticipantRow[]) => void;
 }
-
-const BANNER_TONE: Record<SectionProps['tone'], { box: string; icon: string; title: string }> = {
-    primary: {
-        box: 'border-primary-200 bg-primary-50',
-        icon: 'bg-primary-500 text-white',
-        title: 'text-primary-500',
-    },
-    success: {
-        box: 'border-success-200 bg-success-50',
-        icon: 'bg-success-600 text-white',
-        title: 'text-success-700',
-    },
-    neutral: {
-        box: 'border-neutral-200 bg-neutral-50',
-        icon: 'bg-neutral-500 text-white',
-        title: 'text-neutral-700',
-    },
-};
 
 const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
     { value: 'ALL', label: 'All' },
@@ -378,19 +262,14 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
     { value: 'UNMARKED', label: 'Unmarked' },
 ];
 
-const ParticipantSection = ({
-    tone,
-    icon,
-    title,
-    description,
-    rows,
-    columns,
-    onExport,
-}: SectionProps) => {
+const ParticipantSection = ({ title, description, rows, columns, onExport }: SectionProps) => {
     const [search, setSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
     const [page, setPage] = useState(0);
-    const toneClasses = BANNER_TONE[tone];
+    const counts = useMemo(() => {
+        const { present, absent, unmarked } = countStatuses(rows.map((r) => r.source));
+        return { ALL: rows.length, PRESENT: present, ABSENT: absent, UNMARKED: unmarked };
+    }, [rows]);
 
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -410,89 +289,44 @@ const ParticipantSection = ({
 
     return (
         <div className="flex flex-col gap-4">
-            <div className={cn('flex items-start gap-3 rounded-lg border p-4', toneClasses.box)}>
-                <div
-                    className={cn(
-                        'flex size-8 shrink-0 items-center justify-center rounded-full',
-                        toneClasses.icon
-                    )}
-                >
-                    {icon}
-                </div>
-                <div>
-                    <div className={cn('text-sm font-semibold', toneClasses.title)}>{title}</div>
-                    <div className="text-sm text-neutral-600">{description}</div>
-                </div>
+            <div>
+                <h3 className="text-title text-neutral-900">{title}</h3>
+                <p className="mt-0.5 text-body text-neutral-600">{description}</p>
             </div>
 
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                <div className="flex items-center gap-2">
-                    <h3 className="text-lg font-semibold text-neutral-800">{title}</h3>
-                    <Badge
-                        variant="outline"
-                        className="border-primary-200 bg-primary-50 font-normal text-primary-500"
-                    >
-                        {rows.length} Participants
-                    </Badge>
-                </div>
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                    <MyInput
-                        inputType="text"
-                        inputPlaceholder="Search by name, phone or email…"
-                        input={search}
-                        onChangeFunction={(e) => {
-                            setSearch(e.target.value);
-                            setPage(0);
-                        }}
-                        size="medium"
-                        className="w-full sm:w-72"
-                    />
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <MyButton
-                                type="button"
-                                scale="medium"
-                                buttonType="secondary"
-                                className="flex items-center gap-2"
-                            >
-                                <FunnelSimple size={16} />
-                                {statusFilter === 'ALL'
-                                    ? 'Filter'
-                                    : STATUS_FILTERS.find((f) => f.value === statusFilter)?.label}
-                            </MyButton>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                            <DropdownMenuRadioGroup
-                                value={statusFilter}
-                                onValueChange={(v) => {
-                                    setStatusFilter(v as StatusFilter);
-                                    setPage(0);
-                                }}
-                            >
-                                {STATUS_FILTERS.map((f) => (
-                                    <DropdownMenuRadioItem key={f.value} value={f.value}>
-                                        {f.label}
-                                    </DropdownMenuRadioItem>
-                                ))}
-                            </DropdownMenuRadioGroup>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                    <MyButton
-                        type="button"
-                        scale="medium"
-                        buttonType="secondary"
-                        className="flex items-center gap-2"
-                        disabled={filtered.length === 0}
-                        onClick={() => onExport(filtered)}
-                    >
-                        <DownloadSimple size={16} />
-                        Export
-                    </MyButton>
-                </div>
+            <div className="flex flex-wrap items-center gap-2">
+                <SearchField
+                    placeholder="Search by name, phone or email"
+                    value={search}
+                    onChange={(e) => {
+                        setSearch(e.target.value);
+                        setPage(0);
+                    }}
+                />
+                <Segmented
+                    label="Attendance"
+                    options={STATUS_FILTERS.map((f) => ({ ...f, count: counts[f.value] }))}
+                    value={statusFilter}
+                    onChange={(next) => {
+                        setStatusFilter(next);
+                        setPage(0);
+                    }}
+                />
+                <MyButton
+                    type="button"
+                    scale="medium"
+                    buttonType="secondary"
+                    className="sm:ms-auto"
+                    disabled={filtered.length === 0}
+                    onClick={() => onExport(filtered)}
+                >
+                    <DownloadSimple size={16} />
+                    Export
+                </MyButton>
             </div>
 
             {filtered.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500">
+                <div className="px-4 py-8 text-center text-body text-neutral-600">
                     {rows.length === 0
                         ? 'No participants yet.'
                         : 'No participants match your search or filter.'}
@@ -594,7 +428,7 @@ const ParticipantDetailsBody = ({
             })),
             `${group === 'external' ? 'form_registrations' : 'internal_participants'}_session_${sessionId}.csv`
         );
-        toast.success('Participants downloaded successfully.');
+        toast.success('Participants downloaded.');
     };
 
     const exportAttendance = (rows: ParticipantRow[]) => {
@@ -608,91 +442,45 @@ const ParticipantDetailsBody = ({
             ),
             `attendance_session_${sessionId}.csv`
         );
-        toast.success('Attendance report downloaded successfully.');
+        toast.success('Attendance report downloaded.');
     };
 
     if (isLoading) return <DashboardLoader />;
     if (error) {
-        return (
-            <div className="rounded-lg border border-danger-200 bg-danger-50 p-4 text-sm text-danger-600">
-                Could not load participants. Close this window and try again.
-            </div>
-        );
+        return <ErrorState title="Could not load participants. Close this window and try again." />;
     }
-
-    const cardCount = [showExternal, showInternal, showTotal].filter(Boolean).length;
-    const triggerClass =
-        'rounded-none border-b-2 border-transparent bg-transparent px-4 py-2 text-sm font-medium text-neutral-500 !shadow-none data-[state=active]:border-primary-500 data-[state=active]:bg-transparent data-[state=active]:text-primary-500';
 
     return (
         <div className="flex flex-col gap-5">
-            <p className="text-sm text-neutral-500">
+            <p className="text-body text-neutral-600">
                 {showExternal && showInternal
                     ? `Form registrations, ${batchTerm.toLowerCase()} members and attendance for this ${liveSessionTerm.toLowerCase()}.`
                     : `Participants and attendance for this ${liveSessionTerm.toLowerCase()}.`}
             </p>
 
-            <div
-                className={cn(
-                    'grid grid-cols-1 gap-4',
-                    cardCount === 3 && 'md:grid-cols-3',
-                    cardCount === 2 && 'md:grid-cols-2'
-                )}
-            >
-                {showExternal && (
-                    <StatCard
-                        icon={<UserPlus size={20} />}
-                        title="Form Registrations"
-                        subtitle="(External Users)"
-                        rows={external}
-                        active={tab === 'external'}
-                        onClick={() => setTab('external')}
-                    />
-                )}
-                {showInternal && (
-                    <StatCard
-                        icon={<UsersThree size={20} />}
-                        title={`${batchTerm} Members`}
-                        subtitle="(Internal Users)"
-                        rows={internal}
-                        active={tab === 'internal'}
-                        onClick={() => setTab('internal')}
-                    />
-                )}
-                {showTotal && (
-                    <StatCard
-                        icon={<UsersThree size={20} />}
-                        title="Total Participants"
-                        subtitle="(External + Internal)"
-                        rows={all}
-                        active={tab === 'attendance'}
-                        onClick={() => setTab('attendance')}
-                    />
-                )}
-            </div>
-
             <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)}>
-                <TabsList className="h-auto w-full justify-start gap-2 rounded-none border-b border-neutral-200 !bg-transparent p-0">
+                <TabsList variant="line">
                     {showExternal && (
-                        <TabsTrigger value="external" className={triggerClass}>
-                            Form Registrations ({external.length})
+                        <TabsTrigger value="external">
+                            Form Registrations
+                            <TabCount>{external.length}</TabCount>
                         </TabsTrigger>
                     )}
                     {showInternal && (
-                        <TabsTrigger value="internal" className={triggerClass}>
-                            {batchTerm} Members ({internal.length})
+                        <TabsTrigger value="internal">
+                            {batchTerm} Members
+                            <TabCount>{internal.length}</TabCount>
                         </TabsTrigger>
                     )}
-                    <TabsTrigger value="attendance" className={triggerClass}>
+                    <TabsTrigger value="attendance">
                         Attendance
+                        <TabCount>{attendanceRows.length}</TabCount>
                     </TabsTrigger>
                 </TabsList>
 
                 {showExternal && (
                     <TabsContent value="external" className="mt-4">
                         <ParticipantSection
-                            tone="primary"
-                            icon={<Info size={16} weight="bold" />}
                             title={externalTitle}
                             description={`People who registered through the ${liveSessionTerm.toLowerCase()} registration form. They are not part of any ${batchTerm.toLowerCase()}.`}
                             rows={externalRows}
@@ -704,8 +492,6 @@ const ParticipantDetailsBody = ({
                 {showInternal && (
                     <TabsContent value="internal" className="mt-4">
                         <ParticipantSection
-                            tone="success"
-                            icon={<UsersThree size={16} weight="bold" />}
                             title={internalTitle}
                             description={`Learners already in your institute, scheduled for this ${liveSessionTerm.toLowerCase()} through their ${batchesTerm.toLowerCase()} or added individually.`}
                             rows={internalRows}
@@ -716,8 +502,6 @@ const ParticipantDetailsBody = ({
                 )}
                 <TabsContent value="attendance" className="mt-4">
                     <ParticipantSection
-                        tone="neutral"
-                        icon={<CheckCircle size={16} weight="bold" />}
                         title="Attendance"
                         description={
                             showTotal

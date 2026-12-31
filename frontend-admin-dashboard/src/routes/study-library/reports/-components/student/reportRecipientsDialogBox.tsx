@@ -120,6 +120,7 @@ export default function ReportRecipientsDialogBox({ userId }: { userId: string }
                 {reportTypes.map((type) => (
                     <div key={type} className="flex flex-row items-center gap-2">
                         <Checkbox
+                            aria-label={t('generateTypeReports', { type })}
                             checked={!!settingDetails?.[roleKey]?.[settingKey]?.[type]}
                             onCheckedChange={(checked) =>
                                 toggleReportSetting(roleKey, settingKey, type, !!checked)
@@ -189,6 +190,7 @@ export default function ReportRecipientsDialogBox({ userId }: { userId: string }
                                 <div className="flex flex-col gap-6">
                                     <div className="flex flex-row items-center gap-4">
                                         <Checkbox
+                                            aria-label={t('sendReportsToStudentViaMail')}
                                             checked={isCommTypeEnabled(
                                                 settingDetails?.learner_setting,
                                                 CommunicationTypeEnum.EMAIL
@@ -221,6 +223,7 @@ export default function ReportRecipientsDialogBox({ userId }: { userId: string }
                                 </div>
                                 <div className="flex flex-row items-center gap-4">
                                     <Checkbox
+                                        aria-label={t('sendReportsToStudentViaWhatsapp')}
                                         checked={isCommTypeEnabled(
                                             settingDetails?.learner_setting,
                                             CommunicationTypeEnum.WHATSAPP
@@ -272,6 +275,7 @@ export default function ReportRecipientsDialogBox({ userId }: { userId: string }
                             <div className="flex flex-col gap-10">
                                 <div className="flex flex-row items-center gap-4">
                                     <Checkbox
+                                        aria-label={t('sendReportsToParentViaMail')}
                                         checked={isCommTypeEnabled(
                                             settingDetails?.parent_setting,
                                             CommunicationTypeEnum.EMAIL
@@ -303,6 +307,7 @@ export default function ReportRecipientsDialogBox({ userId }: { userId: string }
                                 </div>
                                 <div className="flex flex-row items-center gap-4">
                                     <Checkbox
+                                        aria-label={t('sendReportsToParentViaWhatsapp')}
                                         checked={isCommTypeEnabled(
                                             settingDetails?.parent_setting,
                                             CommunicationTypeEnum.WHATSAPP

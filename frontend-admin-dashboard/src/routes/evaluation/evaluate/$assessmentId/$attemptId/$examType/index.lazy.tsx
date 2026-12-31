@@ -130,10 +130,10 @@ const EvaluateAttemptComponent = () => {
 
     if (fetchError && !file) {
         return (
-            <div className="flex min-h-screen flex-col items-center justify-center gap-y-3 p-6 text-center">
-                <h1 className="text-base font-semibold text-neutral-800">
+            <div className="flex min-h-screen w-full flex-col items-center justify-center gap-y-3 p-6 text-center">
+                <h2 className="text-base font-semibold text-neutral-800">
                     {t('couldNotLoadAnswerSheet')}
-                </h1>
+                </h2>
                 <p className="max-w-md text-sm text-neutral-500">{t('couldNotLoadAnswerSheetBody')}</p>
                 <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
                     <MyButton buttonType="secondary" scale="medium" onClick={goBack}>
@@ -159,8 +159,8 @@ const EvaluateAttemptComponent = () => {
 
     if (isLoading || isQuestionsLoading || isAttemptLoading || !file)
         return (
-            <div className="flex min-h-screen flex-col items-center justify-center gap-y-2">
-                <h1>{t('gettingResponseFile')}</h1>
+            <div className="flex min-h-screen w-full flex-col items-center justify-center gap-y-2">
+                <p>{t('gettingResponseFile')}</p>
                 <DashboardLoader />
             </div>
         );

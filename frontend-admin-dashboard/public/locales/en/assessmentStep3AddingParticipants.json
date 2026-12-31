@@ -1,7 +1,7 @@
 {
     "toasts": {
-        "updateSuccess": "Step 3 data has been updated successfully!",
-        "createSuccess": "Step 3 data has been saved successfully!",
+        "updateSuccess": "Step 3 saved",
+        "createSuccess": "Step 3 saved",
         "saveFailed": "Failed to save participants."
     },
     "header": {

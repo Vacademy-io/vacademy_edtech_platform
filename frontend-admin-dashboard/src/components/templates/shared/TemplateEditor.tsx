@@ -20,20 +20,21 @@ import {
 } from '@/types/message-template-types';
 import {
     Info,
-    Edit,
+    PencilSimple,
     Plus,
     BookOpen,
     Users,
     Calendar,
     GraduationCap,
-    School,
-    Award,
+    Buildings,
+    Medal,
     Database,
     Eye,
-    Menu,
+    List,
     X,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import { extractVariablesFromContent } from './TemplateEditorUtils';
+import { actionName } from '@/lib/action-names';
 
 interface TemplateEditorProps {
     template: MessageTemplate | null;
@@ -182,12 +183,12 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
 
     const getCategoryIcon = (category: string) => {
         const iconMap: Record<string, React.ReactNode> = {
-            learner: <GraduationCap className="size-4 text-blue-600" />,
+            learner: <GraduationCap className="size-4 text-neutral-500" />,
             course: <BookOpen className="size-4 text-green-600" />,
-            batch: <Users className="size-4 text-purple-600" />,
-            institute: <School className="size-4 text-orange-600" />,
-            session: <Calendar className="size-4 text-pink-600" />,
-            attendance: <Award className="size-4 text-indigo-600" />,
+            batch: <Users className="size-4 text-neutral-500" />,
+            institute: <Buildings className="size-4 text-orange-600" />,
+            session: <Calendar className="size-4 text-neutral-500" />,
+            attendance: <Medal className="size-4 text-neutral-500" />,
             general: <Database className="size-4 text-gray-600" />,
         };
         return iconMap[category.toLowerCase()] || <Database className="size-4 text-gray-600" />;
@@ -306,10 +307,10 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
             >
                 <DialogContent className="max-h-[95vh] w-[95vw] max-w-7xl overflow-hidden p-0 sm:w-[90vw] md:w-[85vw] lg:w-[80vw] xl:w-[75vw] 2xl:max-w-7xl">
                     <DialogHeader className="border-b border-gray-200 p-4 sm:px-6">
-                        <DialogTitle className="flex items-center gap-2 text-lg sm:text-xl">
+                        <DialogTitle className="flex items-center gap-2">
                             {template ? (
                                 <>
-                                    <Edit className="size-4 sm:size-5" />
+                                    <PencilSimple className="size-4 sm:size-5" />
                                     Edit Template
                                 </>
                             ) : (
@@ -327,7 +328,7 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
                             <form onSubmit={handleSubmit} className="space-y-6">
                                 {/* Template Name */}
                                 <div className="space-y-2">
-                                    <Label htmlFor="name" className="text-sm font-medium">
+                                    <Label htmlFor="name">
                                         Template Name
                                     </Label>
                                     <Input
@@ -342,7 +343,7 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
                                 {/* Email Subject */}
                                 {formData.type === 'EMAIL' && (
                                     <div className="space-y-2">
-                                        <Label htmlFor="subject" className="text-sm font-medium">
+                                        <Label htmlFor="subject">
                                             Email Subject
                                         </Label>
                                         <Input
@@ -376,7 +377,7 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
                                 {/* Template Type and Status */}
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <div className="space-y-2">
-                                        <Label className="text-sm font-medium">Email Type</Label>
+                                        <Label>Email Type</Label>
                                         <Select
                                             value={templateType}
                                             onValueChange={(value) => {
@@ -391,13 +392,13 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
                                                 }));
                                             }}
                                         >
-                                            <SelectTrigger className="w-full">
+                                            <SelectTrigger aria-label="Email Type" className="w-full">
                                                 <SelectValue placeholder="Select email type" />
                                             </SelectTrigger>
                                             <SelectContent>
                                                 <SelectItem value="marketing">
                                                     <div className="flex items-center gap-2">
-                                                        <div className="size-3 rounded-full bg-blue-500"></div>
+                                                        <div className="size-3 rounded-full bg-primary-500"></div>
                                                         Marketing
                                                     </div>
                                                 </SelectItem>
@@ -409,7 +410,7 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
                                                 </SelectItem>
                                                 <SelectItem value="transactional">
                                                     <div className="flex items-center gap-2">
-                                                        <div className="size-3 rounded-full bg-purple-500"></div>
+                                                        <div className="size-3 rounded-full bg-primary-500"></div>
                                                         Transactional
                                                     </div>
                                                 </SelectItem>
@@ -445,7 +446,7 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
                                             !formData.name.trim() ||
                                             !formData.content.trim()
                                         }
-                                        className="hover:bg-primary-600 h-10 bg-primary-500 px-6 text-white disabled:bg-gray-300 disabled:text-gray-500"
+                                        className="hover:bg-primary-solid-hover h-10 bg-primary-500 px-6 text-primary-foreground disabled:bg-gray-300 disabled:text-gray-500"
                                     >
                                         {isSaving
                                             ? 'Saving...'
@@ -469,7 +470,7 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
                                             Click on any variable to insert it into your template
                                         </p>
                                     </div>
-                                    <Button
+                                    <Button title={actionName('close')}
                                         type="button"
                                         variant="ghost"
                                         size="sm"
@@ -496,7 +497,7 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
                                                 >
                                                     <div className="flex items-start gap-2 sm:gap-3">
                                                         <div className="shrink-0 mt-0.5">
-                                                            <Plus className="size-3 sm:size-4 text-gray-400 transition-all group-hover:scale-110 group-hover:text-primary-500" />
+                                                            <Plus className="size-3 sm:size-4 text-gray-400 transition-all group-hover:text-primary-500" />
                                                         </div>
                                                         <div className="flex-1 min-w-0">
                                                             <div className="text-primary-600 group-hover:text-primary-700 font-mono text-xs sm:text-sm break-all">
@@ -524,7 +525,7 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
                         onClick={() => setShowSidebar(true)}
                         className="fixed bottom-4 right-4 z-50 lg:hidden shadow-lg"
                     >
-                        <Menu className="size-4 mr-2" />
+                        <List className="size-4" />
                         Variables
                     </Button>
                 </DialogContent>

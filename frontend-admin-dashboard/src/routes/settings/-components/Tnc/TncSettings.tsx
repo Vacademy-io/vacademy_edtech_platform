@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -13,6 +12,8 @@ import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { FileUploader } from '@/routes/instructor-copilot/-components/FileUploader';
 import { useFileUpload } from '@/hooks/use-file-upload';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
 
 interface TncSettingsData {
     settingEnabled: boolean;
@@ -139,30 +140,24 @@ export default function TncSettings() {
     };
 
     if (isLoading) {
-        return <div className="p-6 text-sm text-muted-foreground">{t('loading')}</div>;
+        return <div className="text-sm text-muted-foreground">{t('loading')}</div>;
     }
 
     return (
-        <div className="space-y-6 p-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('documentCard.title')}</CardTitle>
-                    <CardDescription>
-                        {t('documentCard.description')}
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-8">
-                    <div className="flex items-center gap-3">
-                        <Switch
-                            id="tnc-enabled"
-                            checked={settings.settingEnabled}
-                            onCheckedChange={(v) => update({ settingEnabled: v })}
-                        />
-                        <Label htmlFor="tnc-enabled" className="cursor-pointer">
-                            {settings.settingEnabled ? t('toggle.enabled') : t('toggle.disabled')}
-                        </Label>
-                    </div>
-
+        <div className="space-y-6">
+            <PageHeader title={t('documentCard.title')} description={t('documentCard.description')} />
+            <SectionCard
+                title={t('toggle.label')}
+                actions={
+                    <Switch
+                        id="tnc-enabled"
+                        aria-label={t('toggle.label')}
+                        checked={settings.settingEnabled}
+                        onCheckedChange={(v) => update({ settingEnabled: v })}
+                    />
+                }
+                bodyClassName="space-y-8"
+            >
                     <div className="space-y-4">
                         <Label>{t('documentCard.pdfLabel')}</Label>
                         <p className="text-sm text-muted-foreground">
@@ -170,7 +165,7 @@ export default function TncSettings() {
                         </p>
 
                         {settings.fileMediaId && fileUrl ? (
-                            <div className="flex flex-col gap-2 rounded-md border p-4 bg-muted/20">
+                            <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-4">
                                 <span className="text-sm font-medium">{t('documentCard.currentlyUploaded')}</span>
                                 <div className="flex items-center gap-4">
                                      <a href={fileUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline text-sm truncate flex-1">
@@ -200,13 +195,7 @@ export default function TncSettings() {
                         <p className="text-sm text-muted-foreground">
                             {t('documentCard.nameDescription')}
                         </p>
-                        <div className="flex items-start gap-3 rounded-md border p-4">
-                            <Switch
-                                id="tnc-prefill-name"
-                                checked={settings.prefillLearnerName}
-                                onCheckedChange={(v) => update({ prefillLearnerName: v })}
-                                className="mt-0.5"
-                            />
+                        <div className="flex items-start border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0 justify-between gap-4">
                             <div className="space-y-1">
                                 <Label htmlFor="tnc-prefill-name" className="cursor-pointer">
                                     {t('documentCard.prefillLabel')}
@@ -217,30 +206,28 @@ export default function TncSettings() {
                                         : t('documentCard.prefillHintOff')}
                                 </p>
                             </div>
+                            <Switch
+                                id="tnc-prefill-name"
+                                checked={settings.prefillLearnerName}
+                                onCheckedChange={(v) => update({ prefillLearnerName: v })}
+                                className="mt-0.5"
+                            />
                         </div>
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('notifyCard.title')}</CardTitle>
-                    <CardDescription>
-                        {t('notifyCard.description')}
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                    <div className="flex items-center gap-3">
-                        <Switch
-                            id="notify-on-sign"
-                            checked={settings.notifyOnSign}
-                            onCheckedChange={(v) => update({ notifyOnSign: v })}
-                        />
-                        <Label htmlFor="notify-on-sign" className="cursor-pointer">
-                            {settings.notifyOnSign ? t('toggle.enabled') : t('toggle.disabled')}
-                        </Label>
-                    </div>
-
+            <SectionCard
+                title={t('notifyCard.title')}
+                description={t('notifyCard.description')}
+                actions={
+                    <Switch
+                        id="notify-on-sign"
+                        aria-label={t('notifyCard.title')}
+                        checked={settings.notifyOnSign}
+                        onCheckedChange={(v) => update({ notifyOnSign: v })}
+                    />
+                }
+            >
                     {settings.notifyOnSign && (
                         <div className="space-y-2">
                             <Label htmlFor="notify-emails">{t('notifyCard.recipientEmailsLabel')}</Label>
@@ -255,8 +242,7 @@ export default function TncSettings() {
                             </p>
                         </div>
                     )}
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             <div className="flex justify-end">
                 <MyButton

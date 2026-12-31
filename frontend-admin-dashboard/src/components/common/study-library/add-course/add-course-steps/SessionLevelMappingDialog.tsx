@@ -68,9 +68,9 @@ const SessionLevelMappingDialog = ({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="flex max-h-[600px] w-[420px] flex-col overflow-y-scroll p-0">
-                <h1 className="rounded-t-md bg-primary-50 p-4 font-semibold text-primary-500">
+                <h2 className="rounded-t-md border-b p-4 text-title text-neutral-900">
                     Select Sessions and Levels
-                </h1>
+                </h2>
                 <div className="flex flex-col gap-4 p-4">
                     {sessionLevelMappings.map((mapping) => (
                         <div key={mapping.key} className="flex items-center space-x-2">

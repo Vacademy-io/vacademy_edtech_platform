@@ -170,13 +170,13 @@ export function AttributesSheet({
         const isValue = scope.startsWith('value:');
         const set = (patch: Partial<Draft>) => setEditing({ scope, draft: { ...draft, ...patch } });
         return (
-            <div className="flex flex-col gap-3 rounded-lg border border-primary-200 bg-primary-50 p-3">
+            <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {PRODUCT_LOCALES.map((locale) => (
                         <div key={locale} className="flex min-w-0 flex-col gap-1">
                             <label
                                 htmlFor={`attribute-draft-${locale}`}
-                                className="text-caption text-muted-foreground"
+                                className="text-caption font-medium text-neutral-600"
                             >
                                 {t('attributes.fields.name', {
                                     language: t(`products.languages.${locale}`),
@@ -196,7 +196,7 @@ export function AttributesSheet({
                     <div className="flex min-w-0 flex-col gap-1">
                         <label
                             htmlFor="attribute-draft-code"
-                            className="text-caption text-muted-foreground"
+                            className="text-caption font-medium text-neutral-600"
                         >
                             {t('attributes.fields.code')}
                         </label>
@@ -227,7 +227,7 @@ export function AttributesSheet({
                         <div className="flex min-w-0 flex-col gap-1">
                             <label
                                 htmlFor="attribute-draft-swatch"
-                                className="text-caption text-muted-foreground"
+                                className="text-caption font-medium text-neutral-600"
                             >
                                 {t('attributes.fields.swatch')}
                             </label>

@@ -173,10 +173,10 @@ const CourseConfigRow = ({ instituteId, numbering, ps, onUpdate, inPackage }: Co
     return (
         <div className="rounded-lg border border-neutral-200 bg-white p-4">
             <div className="mb-3 flex items-center gap-2">
-                <BookOpen size={16} weight="duotone" className="text-primary-500" />
+                <BookOpen size={16} className="text-primary-500" />
                 <div>
                     <p className="text-sm font-semibold text-neutral-800">{ps.courseName}</p>
-                    <p className="text-xs text-neutral-400">{ps.levelName}</p>
+                    <p className="text-xs text-neutral-500">{ps.levelName}</p>
                 </div>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-4">
@@ -204,7 +204,7 @@ const CourseConfigRow = ({ instituteId, numbering, ps, onUpdate, inPackage }: Co
                     />
                 </div>
                 <div className="w-36">
-                    <Label className="mb-1 text-xs text-neutral-500">
+                    <Label className="mb-1 text-caption text-neutral-600">
                         {t('courseInviteSection.accessDaysLabel')}
                     </Label>
                     <Input
@@ -227,23 +227,23 @@ const CourseConfigRow = ({ instituteId, numbering, ps, onUpdate, inPackage }: Co
                         {resolved.paymentOption.name}
                     </span>
                     <span
-                        className={`rounded-full px-2 py-0.5 text-caption font-semibold ${
+                        className={`rounded-full px-2 py-0.5 text-caption font-medium ${
                             resolved.paymentOption.type === 'FREE'
-                                ? 'bg-emerald-100 text-emerald-700'
+                                ? 'bg-success-50 text-success-700'
                                 : resolved.paymentOption.type === 'CPO'
-                                  ? 'bg-amber-100 text-amber-800'
-                                  : 'bg-orange-100 text-orange-700'
+                                  ? 'bg-warning-50 text-warning-700'
+                                  : 'bg-warning-50 text-warning-700'
                         }`}
                     >
                         {resolved.paymentOption.type}
                     </span>
                     {resolved.resolution === 'DEFAULT' && (
-                        <span className="text-caption text-neutral-400">
+                        <span className="text-caption text-neutral-500">
                             {t('courseInviteSection.autoResolvedFromDefault')}
                         </span>
                     )}
                     {resolved.resolution === 'ONLY_ACTIVE' && (
-                        <span className="text-caption text-neutral-400">
+                        <span className="text-caption text-neutral-500">
                             {t('courseInviteSection.autoResolvedOnlyActive')}
                         </span>
                     )}
@@ -275,11 +275,11 @@ const CourseConfigRow = ({ instituteId, numbering, ps, onUpdate, inPackage }: Co
                         <Label className="text-sm font-medium text-neutral-700">
                             {t('courseInviteSection.payInInstallments.label')}
                         </Label>
-                        <p className="text-xs text-neutral-400">
+                        <p className="text-xs text-neutral-500">
                             {t('courseInviteSection.payInInstallments.description')}
                         </p>
                     </div>
-                    <Switch
+                    <Switch aria-label={t('courseInviteSection.payInInstallments.label')}
                         checked={oneTimeInstallments}
                         onCheckedChange={(on) =>
                             onUpdate(
@@ -378,10 +378,10 @@ export const Step3EnrollConfig = ({
         <div className="flex flex-col gap-6 px-6 py-5">
             {/* Per-course invite configuration */}
             <div>
-                <h3 className="mb-1 text-sm font-semibold text-neutral-700">
+                <h3 className="mb-1 text-body font-semibold text-neutral-900">
                     {t('courseInviteSection.heading', { term: courseTerm })}
                 </h3>
-                <p className="mb-3 text-xs text-neutral-400">
+                <p className="mb-3 text-xs text-neutral-500">
                     {t('courseInviteSection.description', { term: courseTerm.toLowerCase() })}
                 </p>
                 <div className="flex flex-col gap-3">
@@ -408,7 +408,7 @@ export const Step3EnrollConfig = ({
 
             {/* Global options */}
             <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
-                <h3 className="mb-3 text-sm font-semibold text-neutral-700">
+                <h3 className="mb-3 text-body font-semibold text-neutral-900">
                     {t('globalOptions.heading')}
                 </h3>
                 <div className="flex flex-col gap-4">
@@ -421,13 +421,15 @@ export const Step3EnrollConfig = ({
                                         term: learnersTerm,
                                     })}
                                 </Label>
-                                <p className="text-xs text-neutral-400">
+                                <p className="text-xs text-neutral-500">
                                     {t('globalOptions.notifyLearnersDescription', {
                                         term: learnersTerm.toLowerCase(),
                                     })}
                                 </p>
                             </div>
-                            <Switch
+                            <Switch aria-label={t('globalOptions.notifyLearnersLabel', {
+                                        term: learnersTerm,
+                                    })}
                                 checked={options.notifyLearners}
                                 onCheckedChange={(v) =>
                                     onOptionsChange({ ...options, notifyLearners: v })
@@ -443,13 +445,13 @@ export const Step3EnrollConfig = ({
                                 <Label className="text-sm font-medium text-neutral-700">
                                     {t('globalOptions.sendCredentialsLabel')}
                                 </Label>
-                                <p className="text-xs text-neutral-400">
+                                <p className="text-xs text-neutral-500">
                                     {t('globalOptions.sendCredentialsDescription', {
                                         term: learnersTerm.toLowerCase(),
                                     })}
                                 </p>
                             </div>
-                            <Switch
+                            <Switch aria-label={t('globalOptions.sendCredentialsLabel')}
                                 checked={options.sendCredentials}
                                 onCheckedChange={(v) =>
                                     onOptionsChange({ ...options, sendCredentials: v })
@@ -460,7 +462,7 @@ export const Step3EnrollConfig = ({
 
                     {/* Duplicate handling */}
                     <div>
-                        <Label className="mb-1 text-sm font-medium text-neutral-700">
+                        <Label className="mb-1">
                             {t('globalOptions.duplicateHandling.label', { term: learnerTerm })}
                         </Label>
                         <Select
@@ -472,7 +474,7 @@ export const Step3EnrollConfig = ({
                                 })
                             }
                         >
-                            <SelectTrigger>
+                            <SelectTrigger aria-label={t('globalOptions.duplicateHandling.label', { term: learnerTerm })}>
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent className="z-popover-above-modal">
@@ -484,7 +486,7 @@ export const Step3EnrollConfig = ({
                                 </SelectItem>
                             </SelectContent>
                         </Select>
-                        <p className="mt-1 text-xs text-neutral-400">
+                        <p className="mt-1 text-xs text-neutral-500">
                             {options.duplicateHandling === 'SKIP' &&
                                 t('globalOptions.duplicateHandling.skipDescription', {
                                     term: learnersTerm,
@@ -502,7 +504,7 @@ export const Step3EnrollConfig = ({
 
                     {/* Payment Date (Optional) */}
                     <div>
-                        <Label className="mb-1 text-sm font-medium text-neutral-700">
+                        <Label className="mb-1">
                             {t('globalOptions.paymentDate.label')}
                         </Label>
                         <Popover>
@@ -514,7 +516,7 @@ export const Step3EnrollConfig = ({
                                         !options.paymentDate && 'text-muted-foreground'
                                     )}
                                 >
-                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                    <CalendarIcon className="h-4 w-4" />
                                     {options.paymentDate ? (
                                         format(parseISO(options.paymentDate), 'PPP')
                                     ) : (
@@ -546,7 +548,7 @@ export const Step3EnrollConfig = ({
                                 />
                             </PopoverContent>
                         </Popover>
-                        <p className="mt-1 text-xs text-neutral-400">
+                        <p className="mt-1 text-xs text-neutral-500">
                             {t('globalOptions.paymentDate.description')}
                         </p>
                     </div>
@@ -567,7 +569,7 @@ export const Step3EnrollConfig = ({
                                                 !options.classStartDate && 'text-muted-foreground'
                                             )}
                                         >
-                                            <CalendarIcon className="mr-2 size-4" />
+                                            <CalendarIcon className="size-4" />
                                             {options.classStartDate
                                                 ? format(parseISO(options.classStartDate), 'PPP')
                                                 : t('globalOptions.classStartDate.placeholder')}
@@ -612,7 +614,7 @@ export const Step3EnrollConfig = ({
                                     </Button>
                                 )}
                             </div>
-                            <p className="mt-1 text-xs text-neutral-400">
+                            <p className="mt-1 text-xs text-neutral-500">
                                 {t('globalOptions.classStartDate.description')}
                             </p>
                         </div>
@@ -620,7 +622,7 @@ export const Step3EnrollConfig = ({
 
                     {/* Transaction ID (Optional) */}
                     <div>
-                        <Label className="mb-1 text-sm font-medium text-neutral-700">
+                        <Label className="mb-1">
                             {t('globalOptions.transactionId.label')}
                         </Label>
                         <Input
@@ -634,7 +636,7 @@ export const Step3EnrollConfig = ({
                                 })
                             }
                         />
-                        <p className="mt-1 text-xs text-neutral-400">
+                        <p className="mt-1 text-xs text-neutral-500">
                             {t('globalOptions.transactionId.description')}
                         </p>
                     </div>
@@ -791,18 +793,17 @@ const LinkedWorkflowsSection = ({
     return (
         <div className="rounded-lg border border-neutral-200 bg-white p-4">
             <div className="mb-3 flex items-center gap-2">
-                <Lightning size={16} weight="duotone" className="text-primary-500" />
-                <h3 className="text-sm font-semibold text-neutral-700">
+                <h3 className="text-body font-semibold text-neutral-900">
                     {t('workflows.heading')}
                 </h3>
             </div>
 
             {(isLoading || rawLoading) && (
-                <p className="text-xs text-neutral-400">{t('workflows.loading')}</p>
+                <p className="text-xs text-neutral-500">{t('workflows.loading')}</p>
             )}
 
             {!isLoading && !rawLoading && !hasAny && (
-                <p className="text-xs text-neutral-400">
+                <p className="text-xs text-neutral-500">
                     {t('workflows.noneLinked', { term: courseTerm.toLowerCase() })}
                 </p>
             )}
@@ -831,7 +832,7 @@ const LinkedWorkflowsSection = ({
                                             className="inline-flex items-center gap-1 text-xs font-medium text-primary-600 hover:underline"
                                         >
                                             {w.name}
-                                            <ArrowSquareOut size={12} weight="duotone" />
+                                            <ArrowSquareOut size={12} />
                                         </button>
                                         {idx < alwaysGlobals.length - 1 && (
                                             <span className="text-xs text-neutral-400">,</span>
@@ -854,18 +855,17 @@ const LinkedWorkflowsSection = ({
                                 <div className="mb-1 flex items-center gap-2">
                                     <BookOpen
                                         size={14}
-                                        weight="duotone"
                                         className="text-primary-500"
                                     />
                                     <span className="text-xs font-semibold text-neutral-800">
                                         {ps.courseName}
                                     </span>
-                                    <span className="text-caption text-neutral-400">
+                                    <span className="text-caption text-neutral-500">
                                         {ps.levelName}
                                     </span>
                                 </div>
                                 {list.length === 0 && gated.length === 0 ? (
-                                    <p className="text-caption text-neutral-400">
+                                    <p className="text-caption text-neutral-500">
                                         {t('workflows.noCourseSpecific')}
                                     </p>
                                 ) : (
@@ -877,7 +877,6 @@ const LinkedWorkflowsSection = ({
                                             >
                                                 <Lightning
                                                     size={12}
-                                                    weight="fill"
                                                     className="text-primary-500"
                                                 />
                                                 <button
@@ -892,11 +891,10 @@ const LinkedWorkflowsSection = ({
                                                     {w.name}
                                                     <ArrowSquareOut
                                                         size={12}
-                                                        weight="duotone"
                                                     />
                                                 </button>
                                                 {w.trigger?.trigger_event_name && (
-                                                    <span className="font-mono text-caption text-neutral-400">
+                                                    <span className="font-mono text-caption text-neutral-500">
                                                         {w.trigger.trigger_event_name}
                                                     </span>
                                                 )}
@@ -910,7 +908,6 @@ const LinkedWorkflowsSection = ({
                                                 {verdict === 'runs' ? (
                                                     <Lightning
                                                         size={12}
-                                                        weight="fill"
                                                         className="text-primary-500"
                                                     />
                                                 ) : (
@@ -929,13 +926,13 @@ const LinkedWorkflowsSection = ({
                                                     className="inline-flex items-center gap-1 font-medium text-primary-600 hover:underline"
                                                 >
                                                     {w.name}
-                                                    <ArrowSquareOut size={12} weight="duotone" />
+                                                    <ArrowSquareOut size={12} />
                                                 </button>
                                                 <span
                                                     className={cn(
                                                         'text-caption',
                                                         verdict === 'runs'
-                                                            ? 'text-neutral-400'
+                                                            ? 'text-neutral-500'
                                                             : 'text-warning-600'
                                                     )}
                                                 >

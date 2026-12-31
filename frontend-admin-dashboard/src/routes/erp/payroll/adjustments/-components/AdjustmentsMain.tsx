@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Lock, Plus, Trash, Warning } from '@phosphor-icons/react';
+import { Plus, Trash } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MoneyCell } from '@/components/design-system/money-cell';
 import {
@@ -23,7 +23,6 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getInstituteId } from '@/constants/helper';
 import { useHrRole } from '@/hooks/use-hr-role';
@@ -40,6 +39,9 @@ import { AdjustmentDialog } from './AdjustmentDialog';
 import { AdjustmentTypeChip, RunScopeChip } from './adjustment-meta';
 import { IncentivesTab } from './IncentivesTab';
 import { TeachingPayTab } from './TeachingPayTab';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
 
 /**
  * Adjustments carry `employee_id` only, so a name map is fetched alongside them.
@@ -61,29 +63,26 @@ const NAME_MAP_PAGE_SIZE = 200;
  * The HR gate lives here rather than per tab: it is the whole screen that is
  * restricted, and repeating the card three times would let one tab drift.
  */
-export const AdjustmentsMain = () => {
+export const AdjustmentsMain = ({ title }: { title: string }) => {
     const { t } = useTranslation('erpAdjustmentsMain');
     const { isHrStaff } = useHrRole();
 
     if (!isHrStaff) {
         return (
-            <Card className="mx-auto max-w-xl">
-                <CardHeader className="flex flex-row items-center gap-3">
-                    <span className="flex size-10 items-center justify-center rounded-full bg-neutral-100 text-neutral-500">
-                        <Lock size={20} />
-                    </span>
-                    <CardTitle className="text-title">{t('restricted.title')}</CardTitle>
-                </CardHeader>
-                <CardContent className="text-body text-neutral-600">
-                    {t('restricted.description')}
-                </CardContent>
-            </Card>
+            <SectionCard
+                title={t('restricted.title')}
+                className="mx-auto max-w-xl"
+                bodyClassName="text-body text-neutral-600"
+            >
+                {t('restricted.description')}
+            </SectionCard>
         );
     }
 
     return (
         <Tabs defaultValue="adjustments" className="flex flex-col gap-4">
-            <TabsList className="w-fit">
+            <PageHeader title={title} />
+            <TabsList variant="line">
                 <TabsTrigger value="adjustments">{t('tabs.adjustments')}</TabsTrigger>
                 <TabsTrigger value="teaching">{t('tabs.teachingPay')}</TabsTrigger>
                 <TabsTrigger value="incentives">{t('tabs.incentives')}</TabsTrigger>
@@ -254,7 +253,7 @@ const AdjustmentsTab = () => {
                           header: '',
                           cell: ({ row }) =>
                               row.original.payroll_entry_id ? (
-                                  <span className="text-caption text-neutral-400">
+                                  <span className="text-caption text-neutral-500">
                                       {t('locked')}
                                   </span>
                               ) : (
@@ -305,43 +304,27 @@ const AdjustmentsTab = () => {
             </div>
 
             {adjustmentsQuery.isError ? (
-                <Card>
-                    <CardContent className="flex flex-col items-start gap-3 p-6">
-                        <div className="flex items-center gap-2 text-body text-danger-600">
-                            <Warning size={18} />
-                            {t('errors.loadFailed')}
-                        </div>
-                        <MyButton
-                            buttonType="secondary"
-                            scale="medium"
-                            onAsyncClick={async () => {
-                                await adjustmentsQuery.refetch();
-                            }}
-                            loadingText={t('retrying')}
-                        >
-                            {t('retry')}
-                        </MyButton>
-                    </CardContent>
-                </Card>
+                <ErrorState
+                    title={t('errors.loadFailed')}
+                    onRetry={() => void adjustmentsQuery.refetch()}
+                />
             ) : !adjustmentsQuery.isLoading && rows.length === 0 ? (
-                <Card>
-                    <CardContent className="flex flex-col items-start gap-3 p-6">
-                        <p className="text-subtitle text-neutral-700">{t('emptyState.title')}</p>
-                        <p className="max-w-xl text-body text-neutral-600">
-                            {t('emptyState.description')}
-                        </p>
-                        {isHrAdmin && (
+                <EmptyState
+                    title={t('emptyState.title')}
+                    description={t('emptyState.description')}
+                    action={
+                        isHrAdmin && (
                             <MyButton
-                                buttonType="primary"
+                                buttonType="secondary"
                                 scale="medium"
                                 onClick={() => setDialogOpen(true)}
                             >
                                 <Plus size={16} />
                                 {t('addAdjustment')}
                             </MyButton>
-                        )}
-                    </CardContent>
-                </Card>
+                        )
+                    }
+                />
             ) : (
                 <MyTable<PayrollAdjustmentDTO>
                     data={tableData}

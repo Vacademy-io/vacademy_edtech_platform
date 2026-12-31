@@ -161,7 +161,7 @@ export function PdfAnnotationOverlay({
                                         {marker.label}
                                     </span>
                                     {marker.outOf && (
-                                        <span className="text-[9px] leading-none opacity-80">
+                                        <span className="text-2xs leading-none opacity-80">
                                             {marker.outOf}
                                         </span>
                                     )}

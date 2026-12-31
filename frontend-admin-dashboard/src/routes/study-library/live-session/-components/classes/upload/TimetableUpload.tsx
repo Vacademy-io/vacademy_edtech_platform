@@ -24,9 +24,10 @@ import {
 } from './plan-classes';
 import { Problem, PublishClasses, Step } from './PublishClasses';
 import { readWorkbook, type Period, type SheetTimetable } from './read-timetable';
+import { PageHeader } from '@/components/design-system/page-header';
 
 /** Turns a weekly timetable sheet into weekly in-person classes. */
-export function TimetableUpload() {
+export function TimetableUpload({ title }: { title: string }) {
     const { t } = useTranslation('timetableUpload');
     const instituteId = getCurrentInstituteId() ?? '';
     const details = useInstituteDetailsStore((s) => s.instituteDetails);
@@ -131,12 +132,12 @@ export function TimetableUpload() {
 
     return (
         <div className="flex max-w-6xl flex-col gap-5">
-            <p className="text-body text-neutral-500">{t('intro')}</p>
+            <PageHeader title={title} description={t('intro')} />
 
             <Step title={t('file.title')}>
                 <div
                     {...dropzone.getRootProps()}
-                    className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-300 p-6 text-center hover:border-primary-300"
+                    className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-300 bg-neutral-50 p-6 text-center hover:border-primary-300"
                 >
                     <input {...dropzone.getInputProps()} aria-label={t('file.drop')} />
                     <FileXls size={32} className="text-primary-500" />
@@ -277,7 +278,7 @@ function NameList({
     const { t } = useTranslation('timetableUpload');
     return (
         <div className="flex flex-col gap-2">
-            <h3 className="text-body font-semibold text-neutral-600">{heading}</h3>
+            <h3 className="text-body font-semibold text-neutral-900">{heading}</h3>
             {names.map((name) => {
                 const m = matches[name] ?? {};
                 return (

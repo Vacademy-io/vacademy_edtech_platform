@@ -1,6 +1,6 @@
 {
     "header": {
-        "title": "Questions from Audio",
+        "title": "Questions from a recording",
         "subtitle": "Drop a recording. We'll transcribe it, then ask what kind of questions you want."
     },
     "sections": {
@@ -62,7 +62,6 @@
     "actions": {
         "draftQuestions": "Draft my questions"
     },
-    "taskListHeading": "Vsmart Audio",
     "recentDrafts": {
         "title": "Your recent drafts",
         "fallbackLabel": "Audio-based draft",

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -12,14 +11,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import {
-    CircleNotch,
-    PlugsConnected,
-    CheckCircle,
-    ArrowSquareIn,
-    Plus,
-    Trash,
-} from '@phosphor-icons/react';
+import { CircleNotch, CheckCircle, ArrowSquareIn, Plus, Trash } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import {
     applyLmsConnectionToPackage,
@@ -28,6 +20,7 @@ import {
     type LmsConnection,
     type LmsProvidersResponse,
 } from '@/services/package-settings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface LmsSettingsCardProps {
     packageId: string;
@@ -186,14 +179,10 @@ export const LmsSettingsCard: React.FC<LmsSettingsCardProps> = ({ packageId, ref
     };
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <PlugsConnected className="size-5 text-primary-500" weight="fill" />
-                    {t('title')}
-                </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-5">
+        <SectionCard
+            title={t('title')}
+            bodyClassName="space-y-5"
+        >
                 {loading ? (
                     <div className="flex items-center justify-center py-8 text-neutral-500">
                         <CircleNotch className="me-2 size-5 animate-spin" /> {t('loading')}
@@ -228,12 +217,12 @@ export const LmsSettingsCard: React.FC<LmsSettingsCardProps> = ({ packageId, ref
 
                                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                                     <div className="space-y-1.5">
-                                        <Label className="text-sm">{t('lmsConnectionLabel')}</Label>
+                                        <Label>{t('lmsConnectionLabel')}</Label>
                                         <Select
                                             value={connectionId}
                                             onValueChange={setConnectionId}
                                         >
-                                            <SelectTrigger>
+                                            <SelectTrigger aria-label={t('lmsConnectionLabel')}>
                                                 <SelectValue placeholder={t('chooseConnectionPlaceholder')} />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -247,7 +236,7 @@ export const LmsSettingsCard: React.FC<LmsSettingsCardProps> = ({ packageId, ref
                                     </div>
 
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="lms-course-id" className="text-sm">
+                                        <Label htmlFor="lms-course-id">
                                             {courseIdLabel}
                                         </Label>
                                         <Input
@@ -260,7 +249,7 @@ export const LmsSettingsCard: React.FC<LmsSettingsCardProps> = ({ packageId, ref
                                                     : t('courseIdPlaceholder')
                                             }
                                         />
-                                        <p className="text-caption text-neutral-400">
+                                        <p className="text-caption text-neutral-500">
                                             {t('courseIdHelp.prefix')}{' '}
                                             {friendlyName(selectedConnection?.type)}
                                             {t('courseIdHelp.suffix')}
@@ -310,7 +299,7 @@ export const LmsSettingsCard: React.FC<LmsSettingsCardProps> = ({ packageId, ref
                                     >
                                         <Plus className="size-4" /> {t('addFieldButton')}
                                     </Button>
-                                    <p className="text-caption text-neutral-400">
+                                    <p className="text-caption text-neutral-500">
                                         {t('additionalFieldsHelp')}
                                     </p>
                                 </div>
@@ -333,7 +322,6 @@ export const LmsSettingsCard: React.FC<LmsSettingsCardProps> = ({ packageId, ref
                         )}
                     </>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };

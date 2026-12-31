@@ -16,8 +16,7 @@ const DiscountSettingsCard = ({ form }: DiscountSettingsDialogProps) => {
         <Card className="mb-4">
             <CardHeader className="flex flex-row items-center justify-between">
                 <div className="flex items-center gap-2">
-                    <Tag size={22} />
-                    <CardTitle className="text-2xl font-bold">{t('title')}</CardTitle>
+                    <CardTitle className="text-2xl font-semibold">{t('title')}</CardTitle>
                 </div>
                 <MyButton
                     type="button"

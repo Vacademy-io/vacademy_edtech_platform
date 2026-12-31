@@ -1,5 +1,6 @@
 import { addDays, format, parseISO, startOfWeek } from 'date-fns';
 import type { RollCallEntry, RollCallStatus, TimetableClass } from '@/services/class-timetable';
+import { formatDate } from '@/lib/formatters';
 
 export const dayKey = (date: Date): string => format(date, 'yyyy-MM-dd');
 
@@ -10,11 +11,10 @@ export const weekDays = (date: Date): string[] => {
 };
 
 /** Dates are plain calendar days, so they are never shifted to the viewer's time zone. */
-export const shortDate = (day: string): string =>
-    parseISO(day).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+export const shortDate = (day: string): string => formatDate(parseISO(day), { year: undefined });
 
 export const longDate = (day: string): string =>
-    parseISO(day).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+    formatDate(parseISO(day), { weekday: 'long', year: undefined, month: 'long' });
 
 export const groupByDay = (classes: TimetableClass[]): Map<string, TimetableClass[]> => {
     const days = new Map<string, TimetableClass[]>();

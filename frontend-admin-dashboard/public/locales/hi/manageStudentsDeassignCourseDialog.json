@@ -21,7 +21,7 @@
         "hardTerminate": {
             "label": "हार्ड टर्मिनेट",
             "description": "— तत्काल पहुंच रद्द। स्थिति → समाप्त",
-            "cannotUndo": "⚠ इसे पूर्ववत नहीं किया जा सकता"
+            "cannotUndo": "इसे पूर्ववत नहीं किया जा सकता"
         },
         "reason": {
             "label": "टर्मिनेशन का कारण",
@@ -69,9 +69,9 @@
         "loading": "लोड हो रहा है...",
         "previewButton_one": "पूर्वावलोकन ({{count}} कोर्स)",
         "previewButton_other": "पूर्वावलोकन ({{count}} कोर्स)",
-        "back": "← वापस",
+        "back": "वापस",
         "removing": "हटाया जा रहा है...",
-        "confirmRemoval": "✓ निष्कासन की पुष्टि करें",
+        "confirmRemoval": "निष्कासन की पुष्टि करें",
         "done": "पूर्ण"
     },
     "toasts": {

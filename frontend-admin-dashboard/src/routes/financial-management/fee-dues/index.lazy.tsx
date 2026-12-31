@@ -16,11 +16,11 @@ function RouteComponent() {
     const { setNavHeading } = useNavHeadingStore();
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('title')}</h1>);
+        setNavHeading(t('title'));
     }, [setNavHeading, t]);
 
     return (
-        <LayoutContainer className="lg:mt-3">
+        <LayoutContainer>
             <Helmet>
                 <title>{t('title')}</title>
             </Helmet>

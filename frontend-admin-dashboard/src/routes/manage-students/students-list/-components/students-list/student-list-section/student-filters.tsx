@@ -1,6 +1,6 @@
 // components/StudentFilters.tsx
 import { MyButton } from '@/components/design-system/button';
-import { Export, Plus, Funnel, X } from '@phosphor-icons/react';
+import { Export, Plus } from '@phosphor-icons/react';
 import { Filters } from './myFilter';
 import { CustomFieldMultiSelectFilter } from '@/components/shared/leads/custom-field-multi-select-filter';
 import { fetchStudentCustomFieldValues } from '@/routes/manage-students/students-list/-services/get-student-custom-field-values';
@@ -20,8 +20,7 @@ import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingS
 import { useCompactMode } from '@/hooks/use-compact-mode';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { ChipsWrapper } from '@/components/design-system/chips';
-import { PlusCircle } from '@phosphor-icons/react';
+import { FilterTrigger } from '@/components/design-system/filter-trigger';
 import { ManageListFiltersLink } from '@/components/shared/leads/manage-list-filters-link';
 import { UtmFilterControls } from '@/components/shared/leads/utm-filter-controls';
 import {
@@ -154,7 +153,7 @@ export const StudentFilters = ({
     };
 
     return (
-        <div className="animate-fadeIn space-y-4">
+        <div className="space-y-4">
             {/* Top section with session selector and export buttons.
                 Mobile: Session row + 2-col Export grid row.
                 lg+: All side-by-side in a single row. */}
@@ -171,17 +170,17 @@ export const StudentFilters = ({
                                     <MyButton
                                         buttonType="text"
                                         className={cn(
-                                            "hover:scale-102 group flex items-center gap-2 text-primary-500 transition-all duration-200 disabled:text-primary-300",
+                                            "group flex items-center gap-2 text-primary-500 transition-all duration-200 disabled:text-primary-300",
                                             isCompact ? "text-xs px-2 py-1" : ""
                                         )}
                                         disable={!instituteDetails?.batches_for_sessions.length}
                                     >
-                                        <Plus className={cn("transition-transform duration-200 group-hover:scale-110", isCompact ? "size-3" : "size-4")} />
+                                        <Plus className={cn("", isCompact ? "size-3" : "size-4")} />
                                         <span className="hidden sm:inline">{t('session.addNewSession')}</span>
                                         <span className="sm:hidden">{t('session.addSessionShort')}</span>
                                     </MyButton>
                                     {!instituteDetails?.batches_for_sessions.length && (
-                                        <p className="-mt-1 text-center text-2xs text-neutral-400">
+                                        <p className="-mt-1 text-center text-2xs text-neutral-500">
                                             {t('session.createCourseFirst')}
                                         </p>
                                     )}
@@ -208,36 +207,18 @@ export const StudentFilters = ({
                     <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0 sm:items-center">
                         {!hideLogin && (
                             <MyButton
-                                scale="medium"
                                 buttonType="secondary"
-                                layoutVariant="default"
                                 onAsyncClick={handleExportAccountDetails}
                                 loadingText={t('export.exportingLoading')}
-                                className={cn(
-                                    "hover:scale-102 group flex items-center justify-center gap-1.5 bg-gradient-to-r from-neutral-50 to-neutral-100 transition-all duration-200 hover:from-neutral-100 hover:to-neutral-200",
-                                    isCompact ? "px-2 py-1 text-xs" : "px-2.5 py-1.5 text-xs sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
-                                )}
                             >
-                                <Export className={cn("shrink-0 transition-transform duration-200 group-hover:scale-110", isCompact ? "size-3" : "size-3.5 sm:size-4")} />
-                                <span className="truncate sm:hidden">{t('export.accountDetails.short')}</span>
-                                <span className="hidden truncate sm:inline md:hidden">{t('export.accountDetails.medium')}</span>
+                                <Export size={16} className="shrink-0" />
+                                <span className="truncate md:hidden">{t('export.accountDetails.short')}</span>
                                 <span className="hidden truncate md:inline">{t('export.accountDetails.full')}</span>
                             </MyButton>
                         )}
-                        <MyButton
-                            scale="medium"
-                            buttonType="secondary"
-                            layoutVariant="default"
-                            id="export-data"
-                            onClick={handleExportClick}
-                            className={cn(
-                                "hover:scale-102 group flex items-center justify-center gap-1.5 border-emerald-200 bg-gradient-to-r from-emerald-50 to-emerald-100 text-emerald-700 transition-all duration-200 hover:from-emerald-100 hover:to-emerald-200",
-                                isCompact ? "px-2 py-1 text-xs" : "px-2.5 py-1.5 text-xs sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
-                            )}
-                        >
-                            <Export className={cn("shrink-0 transition-transform duration-200 group-hover:scale-110", isCompact ? "size-3" : "size-3.5 sm:size-4")} />
-                            <span className="truncate sm:hidden">{t('export.data.short')}</span>
-                            <span className="hidden truncate sm:inline md:hidden">{t('export.data.medium')}</span>
+                        <MyButton buttonType="secondary" id="export-data" onClick={handleExportClick}>
+                            <Export size={16} className="shrink-0" />
+                            <span className="truncate md:hidden">{t('export.data.short')}</span>
                             <span className="hidden truncate md:inline">{t('export.data.full')}</span>
                         </MyButton>
                     </div>
@@ -246,8 +227,7 @@ export const StudentFilters = ({
 
             {/* Filters and search section */}
             <div className={cn(
-                "rounded-xl border border-neutral-200/50 bg-gradient-to-r from-white to-neutral-50/30 shadow-sm",
-                isCompact ? "p-2" : "p-4"
+                "flex flex-col"
             )}>
                 <div className={cn("flex flex-col", isCompact ? "gap-2" : "gap-4")}>
                     {/* Search box */}
@@ -262,35 +242,26 @@ export const StudentFilters = ({
                     </div>
 
                     {/* Filter chips */}
-                    <div className="flex flex-wrap gap-3">
-                        {filters.map((filter, index) => (
+                    <div className="flex flex-wrap items-center gap-2">
+                        {filters.map((filter) => (
                             <div
                                 key={filter.id}
-                                className="animate-slideInRight"
-                                style={{ animationDelay: `${index * 0.1}s` }}
                             >
                                 {filter.kind === 'DATE_RANGE' ? (
-                                    <div className="hover:scale-102 group transition-all duration-200">
+                                    <div className="group transition-all duration-200">
                                         <Popover>
-                                            <PopoverTrigger className="flex items-center">
-                                                <button type="button">
-                                                    <ChipsWrapper
-                                                        className={cn(
-                                                            dateRangeLabel(columnFilters, filter.id)
-                                                                ? 'border-primary-500 bg-primary-100'
-                                                                : 'hover:border-primary-500 hover:bg-primary-50'
-                                                        )}
-                                                    >
-                                                        <div className="flex items-center gap-2">
-                                                            <PlusCircle className="size-4 text-neutral-600" />
-                                                            <div className="flex items-center text-body text-neutral-600">
-                                                                {dateRangeLabel(columnFilters, filter.id)
-                                                                    ? `${filter.title}: ${dateRangeLabel(columnFilters, filter.id)}`
-                                                                    : filter.title}
-                                                            </div>
-                                                        </div>
-                                                    </ChipsWrapper>
-                                                </button>
+                                            <PopoverTrigger asChild>
+                                                <FilterTrigger
+                                                    label={
+                                                        dateRangeLabel(columnFilters, filter.id)
+                                                            ? `${filter.title}: ${dateRangeLabel(columnFilters, filter.id)}`
+                                                            : filter.title
+                                                    }
+                                                    active={Boolean(
+                                                        dateRangeLabel(columnFilters, filter.id)
+                                                    )}
+                                                    className="max-w-72"
+                                                />
                                             </PopoverTrigger>
                                             <PopoverContent align="start" className="w-auto">
                                                 <DateRangeFilter
@@ -355,7 +326,6 @@ export const StudentFilters = ({
                                             )
                                         }
                                         fetchValues={fetchStudentCustomFieldValues}
-                                        variant="pill"
                                         cacheScope="students"
                                     />
                                 ) : (
@@ -378,7 +348,6 @@ export const StudentFilters = ({
                         <UtmFilterControls
                             surface="STUDENTS"
                             instituteId={instituteDetails?.id || ''}
-                            variant="pill"
                             selection={utmSelection}
                             onChange={(dimension, values) =>
                                 onFilterChange(
@@ -395,25 +364,22 @@ export const StudentFilters = ({
 
                     {/* Filter action buttons */}
                     {(columnFilters.length > 0 || isFilterActive) && (
-                        <div className="animate-scaleIn flex flex-wrap items-center gap-3 border-t border-neutral-200/50 pt-2">
+                        <div className="flex flex-wrap items-center gap-2">
                             <MyButton
                                 buttonType="primary"
                                 scale="small"
                                 layoutVariant="default"
-                                className="hover:scale-102 to-primary-600 hover:from-primary-600 hover:to-primary-700 group flex h-8 items-center gap-2 bg-gradient-to-r from-primary-500 shadow-md transition-all duration-200"
+                                
                                 onClick={onFilterClick}
                             >
-                                <Funnel className="size-3.5 transition-transform duration-200 group-hover:scale-110" />
                                 {t('actions.applyFilters')}
                             </MyButton>
                             <MyButton
                                 buttonType="secondary"
                                 scale="small"
                                 layoutVariant="default"
-                                className="hover:scale-102 group flex h-8 items-center gap-2 border border-neutral-300 bg-neutral-100 transition-all duration-200 hover:border-neutral-400 hover:bg-neutral-200 active:border-neutral-500 active:bg-neutral-300"
                                 onClick={onClearFilters}
                             >
-                                <X className="size-3.5 transition-transform duration-200 group-hover:scale-110" />
                                 {t('actions.resetAll')}
                             </MyButton>
                         </div>

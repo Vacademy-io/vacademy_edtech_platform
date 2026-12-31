@@ -72,7 +72,7 @@ const AutoRenewalBadge = ({ policy, t }: { policy: PolicyDetails | null; t: TFun
                     {isEnabled
                         ? t('paymentAttemptOn', {
                               date: policy.on_expiry_policy.next_payment_attempt_date
-                                  ? format(new Date(policy.on_expiry_policy.next_payment_attempt_date), 'MMM dd, yyyy')
+                                  ? format(new Date(policy.on_expiry_policy.next_payment_attempt_date), 'd MMM yyyy')
                                   : t('scheduledDate'),
                           })
                         : t('autoRenewalDisabled')}
@@ -94,7 +94,7 @@ const ExpiryDetails = ({ policy, t }: { policy: PolicyDetails | null; t: TFuncti
                 <div className="flex items-center gap-1.5 text-sm">
                     <Calendar className="size-3 text-red-500" />
                     <span className="font-medium text-gray-700">
-                        {format(new Date(final_expiry_date), 'MMM dd, yyyy')}
+                        {format(new Date(final_expiry_date), 'd MMM yyyy')}
                     </span>
                 </div>
             )}
@@ -134,7 +134,7 @@ const ReenrollmentInfo = ({ policy, t }: { policy: PolicyDetails | null; t: TFun
                         <CheckCircle className="size-4 text-green-500" />
                         {next_eligible_enrollment_date ? (
                             <span className="text-sm text-gray-700">
-                                {format(new Date(next_eligible_enrollment_date), 'MMM dd, yyyy')}
+                                {format(new Date(next_eligible_enrollment_date), 'd MMM yyyy')}
                             </span>
                         ) : (
                             <span className="text-sm text-green-600">{t('availableNow')}</span>
@@ -171,13 +171,17 @@ export function MembershipExpiryTable({
         () => [
             columnHelper.accessor((row) => row.user_details?.full_name, {
                 id: 'full_name',
+                size: 240,
                 header: t('columns.user'),
                 cell: (info) => (
-                    <div>
-                        <div className="font-medium text-gray-900">
+                    <div className="min-w-0">
+                        <div className="truncate font-medium text-gray-900">
                             {info.getValue() ?? t('unknownUser')}
                         </div>
-                        <div className="text-xs text-gray-500">
+                        <div
+                            className="truncate text-xs text-gray-500"
+                            title={info.row.original.user_details?.email}
+                        >
                             {info.row.original.user_details?.email}
                         </div>
                         <div className="text-xs text-gray-500">
@@ -188,6 +192,7 @@ export function MembershipExpiryTable({
             }),
             columnHelper.accessor((row) => row.user_plan?.payment_plan_dto?.name, {
                 id: 'plan_name',
+                size: 260,
                 header: t('columns.plan'),
                 cell: (info) => {
                     const policy = getFirstPolicy(info.row.original);
@@ -239,7 +244,7 @@ export function MembershipExpiryTable({
                 header: t('columns.planEndDate'),
                 cell: (info) => {
                     const date = info.getValue();
-                    return date ? format(new Date(date), 'MMM dd, yyyy') : t('notApplicable');
+                    return date ? format(new Date(date), 'd MMM yyyy') : t('notApplicable');
                 },
             }),
             columnHelper.display({
@@ -280,15 +285,13 @@ export function MembershipExpiryTable({
 
     return (
         <div className="space-y-4">
-            <div className="rounded-md border">
-                <MyTable
-                    data={tableData}
-                    columns={columns}
-                    isLoading={isLoading}
-                    error={error}
-                    currentPage={currentPage}
-                />
-            </div>
+            <MyTable
+                data={tableData}
+                columns={columns}
+                isLoading={isLoading}
+                error={error}
+                currentPage={currentPage}
+            />
             {data && (
                 <MyPagination
                     currentPage={currentPage}

@@ -126,7 +126,7 @@ export function TrainingPlayer({
                     />
                     {countdown !== null && next ? (
                         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-neutral-900/80 p-6 text-center text-white">
-                            <span className="text-caption font-semibold uppercase tracking-wide text-neutral-300">
+                            <span className="text-caption font-medium text-neutral-300">
                                 {t('upNext')}
                                 {next.step != null
                                     ? ` · ${t('stepBadge', { step: next.step })}`
@@ -158,7 +158,7 @@ export function TrainingPlayer({
                     ) : null}
                     {finished ? (
                         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-neutral-900/80 p-6 text-center text-white">
-                            <span className="text-caption font-semibold uppercase tracking-wide text-neutral-300">
+                            <span className="text-caption font-medium text-neutral-300">
                                 {t('sectionComplete')}
                             </span>
                             <span className="max-w-lg text-title font-semibold">
@@ -222,9 +222,7 @@ export function TrainingPlayer({
 
                 {video.topics.length ? (
                     <div className="mt-6 border-t border-border pt-5">
-                        <h4 className="mb-3 text-subtitle font-semibold text-foreground">
-                            {t('whatYoullLearn')}
-                        </h4>
+                        <h4 className="mb-3 text-title text-neutral-900">{t('whatYoullLearn')}</h4>
                         {video.flow ? (
                             <div className="flex flex-wrap items-center gap-1.5">
                                 {video.topics.map((topic, i) => (
@@ -300,7 +298,7 @@ export function TrainingPlayer({
                                         className={cn(
                                             'mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full font-semibold',
                                             now
-                                                ? 'bg-primary-500 text-white'
+                                                ? 'bg-primary-500 text-primary-foreground'
                                                 : isDone
                                                   ? 'bg-success-100 text-success-600'
                                                   : 'bg-muted text-neutral-600'
@@ -329,7 +327,7 @@ export function TrainingPlayer({
                                             className={
                                                 now
                                                     ? 'text-caption text-primary-500'
-                                                    : 'text-caption text-neutral-400'
+                                                    : 'text-caption text-neutral-500'
                                             }
                                         >
                                             {now

@@ -2,7 +2,7 @@
     "page": {
         "title": "Invoice Settings",
         "description": "Configure tax, currency and email behaviour for generated invoices, manage the invoice PDF & email templates, and set the country tax details injected into those templates.",
-        "saveLabel": "Save Invoice Settings",
+        "saveLabel": "Save changes",
         "loading": "Loading invoice settings…"
     },
     "sections": {

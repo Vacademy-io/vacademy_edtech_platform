@@ -3,8 +3,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Form } from '@/components/ui/form';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Trash2, Plus, Calendar, ChevronDown } from 'lucide-react';
-import { UploadSimple } from '@phosphor-icons/react';
+import { UploadSimple, Trash, Plus, Calendar, CaretDown } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { getPublicUrl } from '@/services/upload_file';
 import { UploadFileInS3Public } from '@/routes/signup/-services/signup-services';
@@ -55,6 +54,8 @@ import {
 import { InlineNameEditor } from './inline-name-editor';
 import { AuthorRoleField, authorRoleOptions } from './author-role-field';
 import { RichTextEditor } from '@/components/editor/RichTextEditor';
+import { actionName } from '@/lib/action-names';
+import { formatDate } from '@/lib/formatters';
 
 interface Subgroup {
     id?: string;
@@ -1921,7 +1922,7 @@ export const AddCourseStep2 = ({
                                 {/* Structure Selection */}
                                 {!isEdit && !courseSettings?.courseStructure?.fixCourseDepth && (
                                     <div>
-                                        <h3 className="mb-3 text-base font-medium text-gray-900">
+                                        <h3 className="mb-3 text-title text-neutral-900">
                                             Select{' '}
                                             {getTerminology(
                                                 ContentTerms.Course,
@@ -2047,9 +2048,9 @@ export const AddCourseStep2 = ({
                                                 scale="medium"
                                                 layoutVariant="default"
                                                 onClick={() => setShowAddSession(true)}
-                                                className="font-light"
+
                                             >
-                                                <Plus />
+                                                <Plus size={24} />
                                                 Add{' '}
                                                 {getTerminology(
                                                     ContentTerms.Session,
@@ -2088,7 +2089,7 @@ export const AddCourseStep2 = ({
                                                         <div className="grid grid-cols-2 gap-2">
                                                             {hasSessions === 'yes' && (
                                                                 <div>
-                                                                    <Label className="mb-1 block text-sm font-medium text-gray-700">
+                                                                    <Label className="mb-1 block">
                                                                         {getTerminology(
                                                                             ContentTerms.Session,
                                                                             SystemTerms.Session
@@ -2109,10 +2110,10 @@ export const AddCourseStep2 = ({
                                                             )}
                                                             {hasSessions === 'yes' && (
                                                                 <div>
-                                                                    <Label className="mb-1 block text-sm font-medium text-gray-700">
+                                                                    <Label className="mb-1 block">
                                                                         Start Date
                                                                     </Label>
-                                                                    <Input
+                                                                    <Input aria-label="Start Date"
                                                                         type="date"
                                                                         value={newSessionStartDate}
                                                                         onChange={(e) =>
@@ -2127,7 +2128,7 @@ export const AddCourseStep2 = ({
                                                             {hasSessions !== 'yes' &&
                                                                 hasLevels === 'yes' && (
                                                                     <div className="col-span-2">
-                                                                        <Label className="mb-1 block text-sm font-medium text-gray-700">
+                                                                        <Label className="mb-1 block">
                                                                             {getTerminology(
                                                                                 ContentTerms.Level,
                                                                                 SystemTerms.Level
@@ -2180,9 +2181,7 @@ export const AddCourseStep2 = ({
                                                                                     id: s.id,
                                                                                     label: s.name,
                                                                                     meta: s.startDate
-                                                                                        ? new Date(
-                                                                                              s.startDate
-                                                                                          ).toLocaleDateString()
+                                                                                        ? formatDate(s.startDate)
                                                                                         : undefined,
                                                                                     hint: `${s.levelIds.size} ${getTerminology(
                                                                                         ContentTerms.Level,
@@ -2231,7 +2230,7 @@ export const AddCourseStep2 = ({
                                                                         ) : (
                                                                             <>
                                                                                 <div className="mb-2 flex items-center">
-                                                                                    <Checkbox
+                                                                                    <Checkbox aria-label="Select All"
                                                                                         checked={
                                                                                             getDeduplicatedSessions(
                                                                                                 availableExistingBatches
@@ -2268,7 +2267,7 @@ export const AddCourseStep2 = ({
                                                                                                 );
                                                                                             }
                                                                                         }}
-                                                                                        className="mr-2 size-4"
+                                                                                        className="me-2"
                                                                                         style={{
                                                                                             display:
                                                                                                 getDeduplicatedSessions(
@@ -2303,7 +2302,7 @@ export const AddCourseStep2 = ({
                                                                                                 }
                                                                                                 className="flex items-center gap-2 rounded border border-gray-100 bg-gray-50 px-2 py-1"
                                                                                             >
-                                                                                                <Checkbox
+                                                                                                <Checkbox aria-label={actionName('selectRow')}
                                                                                                     checked={selectedExistingBatchIds.includes(
                                                                                                         batch.id
                                                                                                     )}
@@ -2331,7 +2330,6 @@ export const AddCourseStep2 = ({
                                                                                                             );
                                                                                                         }
                                                                                                     }}
-                                                                                                    className="size-4"
                                                                                                 />
                                                                                                 <span className="text-sm text-gray-700">
                                                                                                     {hasSessions ===
@@ -2371,7 +2369,7 @@ export const AddCourseStep2 = ({
                                                                         ) : (
                                                                             <>
                                                                                 <div className="mb-2 flex items-center">
-                                                                                    <Checkbox
+                                                                                    <Checkbox aria-label="Select All"
                                                                                         checked={
                                                                                             availableExistingBatches.length >
                                                                                                 0 &&
@@ -2397,7 +2395,7 @@ export const AddCourseStep2 = ({
                                                                                                 );
                                                                                             }
                                                                                         }}
-                                                                                        className="mr-2 size-4"
+                                                                                        className="me-2"
                                                                                         style={{
                                                                                             display:
                                                                                                 availableExistingBatches.length ===
@@ -2425,7 +2423,7 @@ export const AddCourseStep2 = ({
                                                                                                 }
                                                                                                 className="flex items-center gap-2 rounded border border-gray-100 bg-gray-50 px-2 py-1"
                                                                                             >
-                                                                                                <Checkbox
+                                                                                                <Checkbox aria-label={actionName('selectRow')}
                                                                                                     checked={selectedExistingBatchIds.includes(
                                                                                                         batch.id
                                                                                                     )}
@@ -2453,7 +2451,6 @@ export const AddCourseStep2 = ({
                                                                                                             );
                                                                                                         }
                                                                                                     }}
-                                                                                                    className="size-4"
                                                                                                 />
                                                                                                 <span className="text-sm text-gray-700">
                                                                                                     {
@@ -2872,7 +2869,7 @@ export const AddCourseStep2 = ({
                                                     />
                                                 ) : (
                                                     <div>
-                                                        <Label className="mb-1 block text-sm font-medium text-gray-700">
+                                                        <Label className="mb-1 block">
                                                             {getTerminology(
                                                                 ContentTerms.Level,
                                                                 SystemTerms.Level
@@ -3060,8 +3057,8 @@ export const AddCourseStep2 = ({
 
                                 {/* Info message when both are No */}
                                 {hasSessions !== 'yes' && hasLevels !== 'yes' && (
-                                    <div className="rounded-lg border border-blue-200 bg-blue-50 p-3">
-                                        <p className="text-sm text-blue-700">
+                                    <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3">
+                                        <p className="text-sm text-neutral-700">
                                             This{' '}
                                             {getTerminology(
                                                 ContentTerms.Course,
@@ -3118,10 +3115,10 @@ export const AddCourseStep2 = ({
                                                 onClick={() =>
                                                     canAddMoreLevels && setShowAddLevel(true)
                                                 }
-                                                className="font-light"
+
                                                 disable={!canAddMoreLevels}
                                             >
-                                                <Plus />
+                                                <Plus size={24} />
                                                 Add{' '}
                                                 {getTerminology(
                                                     ContentTerms.Level,
@@ -3186,7 +3183,7 @@ export const AddCourseStep2 = ({
                                                     </div>
                                                     {addLevelMode === 'new' && (
                                                         <div>
-                                                            <Label className="mb-1 block text-sm font-medium text-gray-700">
+                                                            <Label className="mb-1 block">
                                                                 {getTerminology(
                                                                     ContentTerms.Level,
                                                                     SystemTerms.Level
@@ -3443,7 +3440,7 @@ export const AddCourseStep2 = ({
                                                         )}`}
                                                         textClassName="text-sm font-medium text-gray-900"
                                                     />
-                                                    <MyButton
+                                                    <MyButton title={actionName('remove')}
                                                         type="button"
                                                         buttonType="text"
                                                         scale="medium"
@@ -3453,7 +3450,7 @@ export const AddCourseStep2 = ({
                                                         }
                                                         className="text-red-600 hover:text-red-700"
                                                     >
-                                                        <Trash2 className="size-3" />
+                                                        <Trash className="size-3" />
                                                     </MyButton>
                                                 </div>
                                             ))}
@@ -3473,7 +3470,7 @@ export const AddCourseStep2 = ({
                                                     <span className="text-base font-medium text-gray-900">
                                                         Advanced Settings
                                                     </span>
-                                                    <ChevronDown
+                                                    <CaretDown
                                                         className={`size-4 text-gray-500 transition-transform ${showAdvanced ? 'rotate-180' : ''}`}
                                                     />
                                                 </button>
@@ -3497,7 +3494,7 @@ export const AddCourseStep2 = ({
                                                             onClick={() =>
                                                                 setShowInviteDialog(true)
                                                             }
-                                                            className="font-light"
+
                                                         >
                                                             <Plus className="size-4" />
                                                             Invite
@@ -4069,7 +4066,7 @@ export const AddCourseStep2 = ({
                                                                                                 )}
                                                                                                 {instructor.id !==
                                                                                                     tokenData?.user && (
-                                                                                                    <MyButton
+                                                                                                    <MyButton title={actionName('delete')}
                                                                                                         type="button"
                                                                                                         buttonType="text"
                                                                                                         scale="medium"
@@ -4145,7 +4142,7 @@ export const AddCourseStep2 = ({
                                                                                                         }}
                                                                                                         className="!size-6 text-red-600 hover:text-red-700"
                                                                                                     >
-                                                                                                        <Trash2 className="size-3" />
+                                                                                                        <Trash className="size-3" />
                                                                                                     </MyButton>
                                                                                                 )}
                                                                                             </div>
@@ -4250,7 +4247,7 @@ export const AddCourseStep2 = ({
                                                                                                 </p>
                                                                                             </div>
                                                                                             <div>
-                                                                                                <Label className="mb-1 block text-xs font-medium text-gray-700">
+                                                                                                <Label className="mb-1 block text-caption text-neutral-600">
                                                                                                     Author
                                                                                                     Subtitle
                                                                                                 </Label>
@@ -4275,7 +4272,7 @@ export const AddCourseStep2 = ({
                                                                                                 />
                                                                                             </div>
                                                                                             <div>
-                                                                                                <Label className="mb-1 block text-xs font-medium text-gray-700">
+                                                                                                <Label className="mb-1 block text-caption text-neutral-600">
                                                                                                     Author
                                                                                                     Description
                                                                                                 </Label>
@@ -4339,7 +4336,7 @@ export const AddCourseStep2 = ({
                                                                                                                         }
                                                                                                                     >
                                                                                                                         <div className="mb-2 flex items-center">
-                                                                                                                            <Checkbox
+                                                                                                                            <Checkbox aria-label={session.name}
                                                                                                                                 checked={
                                                                                                                                     allLevelsSelected
                                                                                                                                 }
@@ -4402,9 +4399,9 @@ export const AddCourseStep2 = ({
                                                                                                                                         );
                                                                                                                                     }
                                                                                                                                 }}
-                                                                                                                                className="mr-2 size-4"
+                                                                                                                                className="me-2"
                                                                                                                             />
-                                                                                                                            <h4 className="text-sm font-medium text-gray-700">
+                                                                                                                            <h4 className="text-body font-semibold text-neutral-900">
                                                                                                                                 {
                                                                                                                                     session.name
                                                                                                                                 }
@@ -4430,7 +4427,7 @@ export const AddCourseStep2 = ({
                                                                                                                                             key={`${session.id}-${level.id}`}
                                                                                                                                             className="flex items-center gap-2 rounded border border-gray-100 bg-gray-50 px-2 py-1"
                                                                                                                                         >
-                                                                                                                                            <Checkbox
+                                                                                                                                            <Checkbox aria-label={actionName('selectRow')}
                                                                                                                                                 checked={
                                                                                                                                                     isChecked
                                                                                                                                                 }
@@ -4442,7 +4439,6 @@ export const AddCourseStep2 = ({
                                                                                                                                                         level.name
                                                                                                                                                     )
                                                                                                                                                 }
-                                                                                                                                                className="size-4"
                                                                                                                                             />
                                                                                                                                             <span className="text-sm text-gray-700">{`${session.name} - ${level.name}`}</span>
                                                                                                                                         </div>
@@ -4477,7 +4473,7 @@ export const AddCourseStep2 = ({
                                                                                                             return (
                                                                                                                 <div className="space-y-1">
                                                                                                                     <div className="mb-2 flex items-center">
-                                                                                                                        <Checkbox
+                                                                                                                        <Checkbox aria-label="Select All"
                                                                                                                             checked={
                                                                                                                                 allSessionsSelected
                                                                                                                             }
@@ -4543,7 +4539,7 @@ export const AddCourseStep2 = ({
                                                                                                                                     );
                                                                                                                                 }
                                                                                                                             }}
-                                                                                                                            className="mr-2 size-4"
+                                                                                                                            className="me-2"
                                                                                                                         />
                                                                                                                         <span className="text-sm font-medium text-gray-700">
                                                                                                                             Select
@@ -4569,7 +4565,7 @@ export const AddCourseStep2 = ({
                                                                                                                                     }
                                                                                                                                     className="flex items-center gap-2 rounded border border-gray-100 bg-gray-50 px-2 py-1"
                                                                                                                                 >
-                                                                                                                                    <Checkbox
+                                                                                                                                    <Checkbox aria-label={session.name}
                                                                                                                                         checked={
                                                                                                                                             isChecked
                                                                                                                                         }
@@ -4581,7 +4577,6 @@ export const AddCourseStep2 = ({
                                                                                                                                                 ''
                                                                                                                                             )
                                                                                                                                         }
-                                                                                                                                        className="size-4"
                                                                                                                                     />
                                                                                                                                     <span className="text-sm text-gray-700">
                                                                                                                                         {
@@ -4629,7 +4624,7 @@ export const AddCourseStep2 = ({
                                                                                                             return (
                                                                                                                 <div className="space-y-1">
                                                                                                                     <div className="mb-2 flex items-center">
-                                                                                                                        <Checkbox
+                                                                                                                        <Checkbox aria-label="Select All"
                                                                                                                             checked={
                                                                                                                                 allLevelsSelected
                                                                                                                             }
@@ -4695,7 +4690,7 @@ export const AddCourseStep2 = ({
                                                                                                                                     );
                                                                                                                                 }
                                                                                                                             }}
-                                                                                                                            className="mr-2 size-4"
+                                                                                                                            className="me-2"
                                                                                                                         />
                                                                                                                         <span className="text-sm font-medium text-gray-700">
                                                                                                                             Select
@@ -4721,7 +4716,7 @@ export const AddCourseStep2 = ({
                                                                                                                                     }
                                                                                                                                     className="flex items-center gap-2 rounded border border-gray-100 bg-gray-50 px-2 py-1"
                                                                                                                                 >
-                                                                                                                                    <Checkbox
+                                                                                                                                    <Checkbox aria-label={level.name}
                                                                                                                                         checked={
                                                                                                                                             isChecked
                                                                                                                                         }
@@ -4733,7 +4728,6 @@ export const AddCourseStep2 = ({
                                                                                                                                                 level.name
                                                                                                                                             )
                                                                                                                                         }
-                                                                                                                                        className="size-4"
                                                                                                                                     />
                                                                                                                                     <span className="text-sm text-gray-700">
                                                                                                                                         {
@@ -4815,7 +4809,6 @@ export const AddCourseStep2 = ({
                                                     id="publish-catalogue"
                                                     checked={publishToCatalogue}
                                                     onCheckedChange={handlePublishChange}
-                                                    className="data-[state=checked]:border-[#3B82F6] data-[state=checked]:bg-[#3B82F6]"
                                                 />
                                                 <Label
                                                     htmlFor="publish-catalogue"
@@ -4900,7 +4893,7 @@ export const AddCourseStep2 = ({
                     </div>
 
                     {/* Footer */}
-                    <div className="shrink-0 border-t bg-white px-8 py-4">
+                    <div className="shrink-0 border-t border-neutral-200 bg-card px-4 py-3 sm:px-6">
                         <div className="flex justify-between">
                             <MyButton
                                 type="button"
@@ -4943,8 +4936,7 @@ export const AddCourseStep2 = ({
                                     'Next'
                                 ) : (
                                     <>
-                                        {!isEdit && <Plus />}
-                                        {isEdit ? 'Edit' : 'Create'}
+                                                                                {isEdit ? 'Edit' : 'Create'}
                                     </>
                                 )}
                             </MyButton>
@@ -4978,7 +4970,7 @@ export const AddCourseStep2 = ({
                     <AlertDialogFooter>
                         <AlertDialogCancel>Cancel</AlertDialogCancel>
                         <AlertDialogAction
-                            className="bg-danger-600 hover:bg-danger-500"
+                            className="bg-danger-600 text-white hover:bg-danger-500"
                             onClick={confirmPendingRemoval}
                         >
                             Remove
@@ -5113,7 +5105,7 @@ const SessionCard: React.FC<{
                                 textClassName="text-sm font-medium text-gray-900"
                             />
                             <span className="text-xs text-gray-500">
-                                {new Date(session.startDate).toLocaleDateString()}
+                                {formatDate(session.startDate)}
                             </span>
                         </div>
                     </div>
@@ -5125,14 +5117,14 @@ const SessionCard: React.FC<{
                                 scale="medium"
                                 layoutVariant="default"
                                 onClick={() => canAddMoreLevels && setShowAddLevel(true)}
-                                className="font-light"
+
                                 disable={!canAddMoreLevels}
                             >
-                                <Plus />
+                                <Plus size={24} />
                                 Add {getTerminology(ContentTerms.Level, SystemTerms.Level)}
                             </MyButton>
                         )}
-                        <MyButton
+                        <MyButton title={actionName('remove')}
                             type="button"
                             buttonType="text"
                             scale="medium"
@@ -5142,7 +5134,7 @@ const SessionCard: React.FC<{
                             }
                             className="text-red-600 hover:text-red-700"
                         >
-                            <Trash2 className="size-3" />
+                            <Trash className="size-3" />
                         </MyButton>
                     </div>
                 </div>
@@ -5168,7 +5160,7 @@ const SessionCard: React.FC<{
 
                                 {addLevelMode === 'new' && (
                                     <div>
-                                        <Label className="mb-1 block text-sm font-medium text-gray-700">
+                                        <Label className="mb-1 block">
                                             Level Name
                                         </Label>
                                         <Input
@@ -5312,7 +5304,7 @@ const SessionCard: React.FC<{
                                                     )}`}
                                                     textClassName="text-sm font-medium text-gray-900"
                                                 />
-                                                <MyButton
+                                                <MyButton title={actionName('remove')}
                                                     type="button"
                                                     buttonType="text"
                                                     scale="medium"
@@ -5322,7 +5314,7 @@ const SessionCard: React.FC<{
                                                     }
                                                     className="text-red-600 hover:text-red-700"
                                                 >
-                                                    <Trash2 className="size-3" />
+                                                    <Trash className="size-3" />
                                                 </MyButton>
                                             </div>
 
@@ -5335,7 +5327,7 @@ const SessionCard: React.FC<{
                                                 hasLevels &&
                                                 enableSubgroupControlsFlag &&
                                                 containsSubgroupFlag && (
-                                                    <div className="mt-1 space-y-2 rounded-md border border-dashed border-gray-200 bg-white p-2">
+                                                    <div className="mt-1 space-y-2 rounded-lg border border-dashed border-neutral-300 bg-white p-2">
                                                         <div className="flex items-center justify-between gap-2">
                                                             <div>
                                                                 <Label className="text-xs font-medium text-gray-800">
@@ -5358,12 +5350,12 @@ const SessionCard: React.FC<{
                                                                     )
                                                                 }
                                                             >
-                                                                <Plus className="mr-1 h-3 w-3" />
+                                                                <Plus className="h-3 w-3" />
                                                                 Add subgroup
                                                             </MyButton>
                                                         </div>
                                                         {levelSubgroups.length === 0 && (
-                                                            <p className="text-xs text-gray-400">
+                                                            <p className="text-xs text-neutral-500">
                                                                 No subgroups added yet.
                                                             </p>
                                                         )}
@@ -5386,7 +5378,7 @@ const SessionCard: React.FC<{
                                                                         }
                                                                         className="h-8 flex-1 border-gray-300 text-xs"
                                                                     />
-                                                                    <MyButton
+                                                                    <MyButton title={actionName('remove')}
                                                                         type="button"
                                                                         buttonType="text"
                                                                         scale="small"
@@ -5400,7 +5392,7 @@ const SessionCard: React.FC<{
                                                                         }
                                                                         className="px-1 text-red-600 hover:text-red-700"
                                                                     >
-                                                                        <Trash2 className="h-3 w-3" />
+                                                                        <Trash className="h-3 w-3" />
                                                                     </MyButton>
                                                                 </div>
                                                             ))}

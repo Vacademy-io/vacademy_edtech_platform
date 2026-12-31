@@ -1,8 +1,8 @@
 import { Component, ReactNode } from 'react';
 import * as Sentry from '@sentry/react';
-import { WarningCircle } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import i18n from '@/i18n';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 // Class component: useTranslation() (a hook) isn't available here. Use the
 // shared i18next singleton directly with a fixed namespace — same pattern as
@@ -79,22 +79,23 @@ export class SlideContentErrorBoundary extends Component<
         if (this.state.hasError) {
             return (
                 <div className="flex h-96 flex-col items-center justify-center rounded-lg py-10">
-                    <div className="max-w-md text-center">
-                        <div className="mb-4 flex size-16 items-center justify-center rounded-full bg-danger-100">
-                            <WarningCircle size={28} className="text-danger-500" />
-                        </div>
-                        <h3 className="mb-2 text-lg font-semibold text-neutral-600">
-                            {i18n.t('title', { ns: NAMESPACE })}
-                        </h3>
-                        <p className="mb-4 text-sm text-neutral-400">
-                            {i18n.t('description', { ns: NAMESPACE })}
-                        </p>
-                        <MyButton buttonType="secondary" scale="medium" onClick={this.handleReset}>
-                            {i18n.t('tryAgain', { ns: NAMESPACE })}
-                        </MyButton>
+                    <EmptyState
+                        tone="danger"
+                        title={i18n.t('title', { ns: NAMESPACE })}
+                        description={i18n.t('description', { ns: NAMESPACE })}
+                        action={
+                            <MyButton
+                                buttonType="secondary"
+                                scale="medium"
+                                onClick={this.handleReset}
+                            >
+                                {i18n.t('tryAgain', { ns: NAMESPACE })}
+                            </MyButton>
+                        }
+                    >
                         {process.env.NODE_ENV === 'development' && this.state.error && (
                             <details className="mt-4 text-start">
-                                <summary className="cursor-pointer text-xs text-neutral-400">
+                                <summary className="cursor-pointer text-xs text-neutral-500">
                                     {i18n.t('errorDetails', { ns: NAMESPACE })}
                                 </summary>
                                 <pre className="mt-2 overflow-auto text-xs text-danger-600">
@@ -102,7 +103,7 @@ export class SlideContentErrorBoundary extends Component<
                                 </pre>
                             </details>
                         )}
-                    </div>
+                    </EmptyState>
                 </div>
             );
         }

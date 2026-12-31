@@ -23,12 +23,7 @@ import { AssessmentReportStudentInterface } from '@/types/assessments/assessment
 import { getAssessmentDetailsData } from '@/routes/assessment/create-assessment/$assessmentId/$examtype/-services/assessment-services';
 import { Steps } from '@/types/assessments/assessment-data-type';
 import { formatMark } from '@/services/submission-review/marks';
-import {
-    Trophy,
-    CheckCircle,
-    Clock,
-    Radio,
-} from '@phosphor-icons/react';
+import { CheckCircle, Clock, Radio } from '@phosphor-icons/react';
 import {
     ProfileSkeleton,
     ProfileEmpty,
@@ -43,18 +38,6 @@ export interface StudentReportFilterInterface {
     // Learner's batches (package session ids). When sent, the backend returns only tests
     // assigned to these batches or ones the learner is registered for / has attempted.
     batch_ids?: string[];
-}
-
-// ── Score-tone helper ─────────────────────────────────────────────────────────
-// Derives a tone class from the raw score percentage.
-// >=80 → success, >=50 → primary, >=30 → warning, else → danger
-type ScoreTone = 'success' | 'primary' | 'warning' | 'danger';
-
-function scoreTone(pct: number): ScoreTone {
-    if (pct >= 80) return 'success';
-    if (pct >= 50) return 'primary';
-    if (pct >= 30) return 'warning';
-    return 'danger';
 }
 
 // Filter chip definitions — drives the secondary control bar.
@@ -349,16 +332,6 @@ export const StudentTestRecord = ({
                 title, attempt count is the subtitle, no per-row action. */}
             <ProfileHero
                 eyebrow={t('hero.eyebrow')}
-                icon={Trophy}
-                tone={
-                    attemptedCount > 0
-                        ? (scoreTone(avgScore) as
-                              | 'success'
-                              | 'primary'
-                              | 'warning'
-                              | 'danger')
-                        : 'neutral'
-                }
                 title={
                     attemptedCount > 0 ? (
                         <span className="text-subtitle font-semibold leading-none text-card-foreground">
@@ -398,7 +371,6 @@ export const StudentTestRecord = ({
             {/* ── Body ──────────────────────────────────────────────────────── */}
             {records.length === 0 ? (
                 <ProfileEmpty
-                    icon={Trophy}
                     title={t('empty.title')}
                     hint={t('empty.hint')}
                 />
@@ -436,7 +408,7 @@ export const StudentTestRecord = ({
                                     {/* Left block: name + subject · date */}
                                     <div className="min-w-0 flex-1">
                                         <div
-                                            className="block truncate text-h5 font-bold leading-snug text-card-foreground"
+                                            className="truncate text-title text-neutral-900"
                                             title={studentReport.assessment_name}
                                         >
                                             {studentReport.assessment_name}
@@ -451,7 +423,7 @@ export const StudentTestRecord = ({
                                     {/* Right block: score (large) + status pill + action */}
                                     <div className="flex shrink-0 flex-col items-end gap-1">
                                         {isEnded && (
-                                            <div className="text-h4 font-bold leading-none text-primary-600">
+                                            <div className="text-title tabular-nums text-neutral-900">
                                                 {formatMark(studentReport.total_marks)}
                                             </div>
                                         )}

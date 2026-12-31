@@ -29,7 +29,7 @@ export function CommunityRulesPanel({
         <div className="mx-4 mt-3 shrink-0 rounded-xl border border-success-100 bg-success-50 px-4 py-3">
             <div className="mb-2 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                    <ShieldCheck size={18} weight="duotone" className="text-success-600" />
+                    <ShieldCheck size={18} className="text-success-600" />
                     <span className="text-sm font-semibold text-neutral-800">
                         {guidelines?.title || 'Community Guidelines'}
                     </span>
@@ -96,7 +96,7 @@ export function CommunityRulesPanel({
                         size="sm"
                         disabled={isAcknowledging}
                         onClick={onAcknowledge}
-                        className="bg-primary-500 text-white hover:opacity-90"
+                        className="bg-primary-500 text-primary-foreground hover:opacity-90"
                     >
                         {isAcknowledging ? (
                             <SpinnerGap size={14} className="animate-spin" />

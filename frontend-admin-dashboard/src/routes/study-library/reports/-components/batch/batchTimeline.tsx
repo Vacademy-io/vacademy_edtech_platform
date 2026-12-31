@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Exam, Medal, VideoCamera } from '@phosphor-icons/react';
+import { Exam, VideoCamera } from '@phosphor-icons/react';
 import { ReportBlock, StatTile } from '@/components/common/report-visuals/blocks';
 import { HorizontalBars, PeriodChart } from '@/components/common/report-visuals/charts';
 import {
@@ -14,17 +14,15 @@ import type {
     BatchTimeline,
     BatchTimelinePeriod,
 } from '@/services/batch-summary-report';
+import { StatStrip } from '@/components/design-system/stat-strip';
+import { formatDate } from '@/lib/formatters';
 
 const RAIL_ROWS = 8;
 
 const short = (iso: string, withYear = false) => {
     const d = new Date(`${iso}T00:00:00`);
     if (Number.isNaN(d.getTime())) return iso;
-    return d.toLocaleDateString('en-GB', {
-        day: 'numeric',
-        month: 'short',
-        ...(withYear ? { year: 'numeric' } : {}),
-    });
+    return formatDate(d, { year: withYear ? 'numeric' : undefined });
 };
 
 const periodLabel = (p: BatchTimelinePeriod, granularity: string) => {
@@ -39,10 +37,10 @@ const periodTitle = (p: BatchTimelinePeriod) =>
     p.start === p.end ? short(p.start, true) : `${short(p.start)} to ${short(p.end, true)}`;
 
 const Panel = ({ title, value, children }: { title: string; value: string; children: ReactNode }) => (
-    <div className="flex flex-col gap-1 rounded-lg border border-neutral-100 p-3">
+    <div className="flex flex-col gap-1">
         <div className="flex items-baseline justify-between gap-2">
             <span className="text-xs font-medium text-neutral-600">{title}</span>
-            <span className="text-sm font-bold text-neutral-800">{value}</span>
+            <span className="text-sm font-semibold text-neutral-800">{value}</span>
         </div>
         {children}
     </div>
@@ -100,7 +98,7 @@ export const BatchTimelineBlock = ({ timeline, brand }: { timeline: BatchTimelin
             }
             lede={`Each ${unit} in the selected dates.`}
         >
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-x-10 gap-y-8 md:grid-cols-2 xl:grid-cols-3">
                 <Panel title="Learners active" value={`${peakActive} at peak`}>
                     <PeriodChart data={series.active} brand={brand} valueLabel="Learners active" />
                 </Panel>
@@ -174,7 +172,7 @@ export const BatchTimelineBlock = ({ timeline, brand }: { timeline: BatchTimelin
                                     </div>
                                     {e.value != null && (
                                         <span
-                                            className="shrink-0 text-sm font-bold"
+                                            className="shrink-0 text-sm font-semibold"
                                             style={{ color: scoreColor(e.value) }}
                                         >
                                             {pct(e.value)}
@@ -221,15 +219,14 @@ export const BatchPointsBlock = ({
             }
             lede="Earned in the selected dates."
         >
-            <div className="grid grid-cols-3 gap-3">
+            <StatStrip columns={3} compact>
                 <StatTile value={gamification.total_points.toLocaleString()} label="Points earned" color={brand} />
                 <StatTile value={gamification.learners_earning} label="Learners earning" />
                 <StatTile
                     value={gamification.badges_awarded}
                     label="Badges earned"
-                    icon={<Medal className="size-3.5" />}
                 />
-            </div>
+            </StatStrip>
             {(earners.length > 0 || badges.length > 0) && (
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                     {earners.length > 0 && (

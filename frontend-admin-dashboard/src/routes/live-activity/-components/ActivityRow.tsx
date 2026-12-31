@@ -3,13 +3,14 @@ import { CaretDown, CaretRight } from '@phosphor-icons/react';
 import type { LiveActivityCategory } from '../-services/live-activity-service';
 import type { CollapsedActivity, JourneyState } from './collapse-events';
 import { describeActivity } from './activity-sentence';
+import { formatTime } from '@/lib/formatters';
 
 const CATEGORY_TONE: Record<LiveActivityCategory, string> = {
-    INVITE_FORM: 'bg-primary-50 text-primary-600',
-    LEAD_FORM: 'bg-info-50 text-info-600',
-    CALL: 'bg-warning-50 text-warning-600',
-    PAYMENT: 'bg-success-50 text-success-600',
-    COUNSELLOR: 'bg-neutral-100 text-neutral-600',
+    INVITE_FORM: 'bg-primary-50 text-primary-700',
+    LEAD_FORM: 'bg-info-50 text-info-700',
+    CALL: 'bg-warning-50 text-warning-700',
+    PAYMENT: 'bg-success-50 text-success-700',
+    COUNSELLOR: 'bg-neutral-100 text-neutral-700',
 };
 
 const CATEGORY_LABEL: Record<LiveActivityCategory, string> = {
@@ -28,7 +29,7 @@ const CATEGORY_LABEL: Record<LiveActivityCategory, string> = {
  * is the first thing read. Each carries a word, never colour alone.
  */
 const STATE_BADGE: Record<JourneyState, { label: string; tone: string } | null> = {
-    FORM_FILLED: { label: 'Form filled', tone: 'bg-neutral-100 text-neutral-600' },
+    FORM_FILLED: { label: 'Form filled', tone: 'bg-neutral-100 text-neutral-700' },
     // Amber: this is the one an admin should act on, and the only feed state that is a
     // call to action rather than a record of something finished.
     PAYMENT_PENDING: { label: 'Payment pending', tone: 'bg-warning-50 text-warning-700' },
@@ -51,7 +52,7 @@ export function ActivityRow({ group }: { group: CollapsedActivity }) {
         <div className="rounded-lg border border-neutral-200 bg-white px-3 py-2.5">
             <div className="flex items-start gap-3">
                 <span
-                    className={`mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-caption ${CATEGORY_TONE[latest.category]}`}
+                    className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-caption font-medium ${CATEGORY_TONE[latest.category]}`}
                 >
                     {CATEGORY_LABEL[latest.category]}
                 </span>
@@ -67,7 +68,7 @@ export function ActivityRow({ group }: { group: CollapsedActivity }) {
                         )}
                         {badge && (
                             <span
-                                className={`ms-2 inline-block rounded px-1.5 py-0.5 text-caption ${badge.tone}`}
+                                className={`ms-2 inline-block rounded-full px-2 py-0.5 text-caption font-medium ${badge.tone}`}
                             >
                                 {badge.label}
                             </span>
@@ -125,9 +126,5 @@ function formatRelative(epochMillis: number): string {
 }
 
 function formatClock(epochMillis: number): string {
-    return new Date(epochMillis).toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-    });
+    return formatTime(epochMillis, { second: '2-digit' });
 }

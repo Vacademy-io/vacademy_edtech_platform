@@ -129,7 +129,8 @@
         "preview": "Просмотр",
         "downloadTitle": "Скачать PDF счёта",
         "save": "Сохранить",
-        "noPdf": "Нет PDF"
+        "noPdf": "Нет PDF",
+        "moreAria": "Ещё для счёта {{number}}"
     },
     "teamTab": {
         "heading": "Участники команды"

@@ -131,7 +131,7 @@ export function BlockChrome({
                 <button
                     type="button"
                     aria-label={t('deleteBlock')}
-                    className="pointer-events-auto rounded-md border border-neutral-200 bg-white p-1 text-neutral-500 shadow-sm hover:border-danger-300 hover:text-danger-600"
+                    className="pointer-events-auto rounded-md border border-neutral-200 bg-white p-1 text-neutral-500 hover:border-danger-300 hover:text-danger-600"
                     onClick={(e) => {
                         e.stopPropagation();
                         deleteNode();

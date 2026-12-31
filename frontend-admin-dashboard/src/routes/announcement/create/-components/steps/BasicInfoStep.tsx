@@ -1,8 +1,9 @@
 import { Suspense, lazy } from 'react';
-import { CircleNotch, Code, TextAa, TextT } from '@phosphor-icons/react';
+import { CircleNotch } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import { MyButton } from '@/components/design-system/button';
+import { ChoiceCard } from '@/components/design-system/choice-card';
+import { Segmented } from '@/components/design-system/segmented';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -55,50 +56,22 @@ export function BasicInfoStep({
 
     return (
         <div className="space-y-6">
-            <SectionCard
-                title={t('typeSection.title')}
-                description={t('typeSection.description')}
-                Icon={TextAa}
-            >
+            <SectionCard title={t('typeSection.title')} description={t('typeSection.description')}>
                 <div className="grid gap-3 sm:grid-cols-2">
                     {announcementPresets.map((preset) => {
                         const active =
                             preset.modes.every((mode) => modes.includes(mode)) &&
                             preset.mediums.every((medium) => mediums.includes(medium));
                         return (
-                            <button
+                            <ChoiceCard
                                 key={preset.id}
-                                type="button"
-                                onClick={() => onApplyPreset(preset.id)}
-                                aria-pressed={active}
-                                className={cn(
-                                    'flex items-start gap-3 rounded-lg border p-4 text-left transition-colors',
-                                    'hover:border-primary-300 hover:bg-primary-50/40',
-                                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                                    active
-                                        ? 'border-primary-500 bg-primary-50/60'
-                                        : 'border-border bg-card'
-                                )}
-                            >
-                                <span
-                                    className={cn(
-                                        'flex size-9 shrink-0 items-center justify-center rounded-md',
-                                        active
-                                            ? 'bg-primary-100 text-primary-600'
-                                            : 'bg-muted text-muted-foreground'
-                                    )}
-                                >
-                                    <preset.Icon className="size-5" weight="duotone" />
-                                </span>
-                                <span className="min-w-0">
-                                    <span className="block text-body font-semibold text-foreground">
-                                        {preset.label}
-                                    </span>
-                                    <span className="block text-caption text-muted-foreground">
-                                        {preset.description}
-                                    </span>
-                                </span>
-                            </button>
+                                title={preset.label}
+                                description={preset.description}
+                                icon={preset.Icon}
+                                selected={active}
+                                multiple
+                                onSelect={() => onApplyPreset(preset.id)}
+                            />
                         );
                     })}
                 </div>
@@ -107,13 +80,13 @@ export function BasicInfoStep({
             <SectionCard
                 title={t('messageSection.title')}
                 description={t('messageSection.description')}
-                Icon={TextT}
                 invalid={Boolean(err('title') || err('content'))}
             >
                 <div className="space-y-1">
                     <div className="flex items-center justify-between gap-2">
                         <Label className="text-caption font-semibold">
-                            {t('titleLabel')} <span className="text-danger-600">*</span>
+                            {t('titleLabel')}
+                            <span className="ms-0.5 text-danger-600">*</span>
                         </Label>
                         <span
                             className={cn(
@@ -162,26 +135,18 @@ export function BasicInfoStep({
                 <div className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <Label className="text-caption font-semibold">
-                            {t('contentLabel')} <span className="text-danger-600">*</span>
+                            {t('contentLabel')}
+                            <span className="ms-0.5 text-danger-600">*</span>
                         </Label>
-                        <div className="flex items-center gap-1 rounded-md border p-0.5">
-                            <MyButton
-                                buttonType={contentView === 'editor' ? 'primary' : 'text'}
-                                scale="small"
-                                onClick={() => onContentViewChange('editor')}
-                            >
-                                <TextAa className="mr-1 size-4" />
-                                {t('richTextTab')}
-                            </MyButton>
-                            <MyButton
-                                buttonType={contentView === 'source' ? 'primary' : 'text'}
-                                scale="small"
-                                onClick={() => onContentViewChange('source')}
-                            >
-                                <Code className="mr-1 size-4" />
-                                {t('htmlTab')}
-                            </MyButton>
-                        </div>
+                        <Segmented
+                            label={t('contentLabel')}
+                            value={contentView}
+                            onChange={onContentViewChange}
+                            options={[
+                                { value: 'editor', label: t('richTextTab') },
+                                { value: 'source', label: t('htmlTab') },
+                            ]}
+                        />
                     </div>
 
                     {contentView === 'editor' ? (

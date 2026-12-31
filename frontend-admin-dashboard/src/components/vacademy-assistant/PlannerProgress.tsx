@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { CheckCircle, CircleNotch, Sparkle } from '@phosphor-icons/react';
+import { CheckCircle, CircleNotch } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { cn } from '@/lib/utils';
 
 /** Steps shown at once; older ones fold into "N earlier steps". */
@@ -76,12 +77,7 @@ export function PlannerProgress({
                             aria-hidden="true"
                         />
                     )}
-                    <Sparkle
-                        size={14}
-                        weight="fill"
-                        className="relative text-primary-600"
-                        aria-hidden="true"
-                    />
+                    <AiMark size={14} className="relative text-neutral-500" aria-hidden="true" />
                 </span>
                 <span className="min-w-0 flex-1 truncate text-caption font-semibold text-neutral-800">
                     {title ?? t('assistant.panel.planner.title')}
@@ -105,7 +101,7 @@ export function PlannerProgress({
 
             <ol className="mt-3 space-y-1.5">
                 {earlier > 0 && (
-                    <li className="ps-6 text-caption text-neutral-400">
+                    <li className="ps-6 text-caption text-neutral-500">
                         {t('assistant.panel.planner.earlier', { count: earlier })}
                     </li>
                 )}

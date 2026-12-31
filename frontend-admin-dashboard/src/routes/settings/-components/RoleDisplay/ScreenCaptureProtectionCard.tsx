@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { MyButton } from '@/components/design-system/button';
@@ -17,6 +16,7 @@ import {
     type CaptureSurface,
     type ScreenCaptureProtectionData,
 } from '@/lib/screen-capture-protection';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const SAVE_URL = GET_INSITITUTE_SETTINGS.replace('/get', '/save-setting');
 
@@ -117,12 +117,11 @@ export default function ScreenCaptureProtectionCard({
     const noPlatform = rule.enabled && CAPTURE_SURFACES.every((s) => !rule[s]);
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('card.title')}</CardTitle>
-                <CardDescription>{t('card.description', { role: roleLabel })}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+        <SectionCard
+            title={t('card.title')}
+            description={t('card.description', { role: roleLabel })}
+            bodyClassName="space-y-4"
+        >
                 <div className="flex items-center justify-between gap-3">
                     <Label
                         htmlFor={`screen-capture-${roleKey}`}
@@ -130,7 +129,7 @@ export default function ScreenCaptureProtectionCard({
                     >
                         {t('toggle.label')}
                     </Label>
-                    <Switch
+                    <Switch aria-label={t('toggle.label')}
                         id={`screen-capture-${roleKey}`}
                         checked={rule.enabled}
                         onCheckedChange={(v) => update({ enabled: v })}
@@ -138,7 +137,7 @@ export default function ScreenCaptureProtectionCard({
                 </div>
 
                 {rule.enabled && (
-                    <div className="space-y-3 rounded-md border border-neutral-200 p-4">
+                    <div className="space-y-3 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                         <p className="text-sm font-medium text-neutral-700">
                             {t('platforms.heading')}
                         </p>
@@ -155,7 +154,7 @@ export default function ScreenCaptureProtectionCard({
                                         {t(`platforms.${surface}.hint`)}
                                     </span>
                                 </Label>
-                                <Switch
+                                <Switch aria-label={t(`platforms.${surface}.label`)}
                                     id={`screen-capture-${roleKey}-${surface}`}
                                     checked={rule[surface]}
                                     onCheckedChange={(v) => update({ [surface]: v })}
@@ -177,7 +176,6 @@ export default function ScreenCaptureProtectionCard({
                         {saving ? t('button.saving') : t('button.save')}
                     </MyButton>
                 </div>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }

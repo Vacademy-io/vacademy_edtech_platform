@@ -9,6 +9,7 @@ import { getTerminology } from '@/components/common/layout-container/sidebar/uti
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { OutstandingLearner, OutstandingLearnersPage } from '@/services/payment-logs';
+import { formatDate } from '@/lib/formatters';
 
 interface DueLearnersTableProps {
     data: OutstandingLearnersPage | undefined;
@@ -46,11 +47,7 @@ const formatDueDate = (date?: string | null): string => {
     if (!date) return '';
     const [y, m, d] = date.split('-').map(Number);
     if (!y || !m || !d) return date;
-    return new Date(y, m - 1, d).toLocaleDateString(undefined, {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-    });
+    return formatDate(new Date(y, m - 1, d));
 };
 
 /** True once the next instalment's due date has passed. */
@@ -95,7 +92,7 @@ export function DueLearnersTable({
                     const learner = row.original;
                     return (
                         <div className="flex items-center gap-2.5">
-                            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-50 text-caption font-semibold text-primary-600">
+                            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-caption font-semibold text-neutral-700">
                                 {initialsOf(learner.full_name)}
                             </span>
                             <div className="min-w-0">
@@ -134,7 +131,7 @@ export function DueLearnersTable({
                 header: 'Fee Type',
                 accessorFn: (row) => row.payment_type || '',
                 cell: ({ row }) => (
-                    <span className="inline-flex items-center rounded-full bg-neutral-100 px-2 py-0.5 text-caption text-neutral-600">
+                    <span className="inline-flex items-center rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                         {row.original.payment_type || '—'}
                     </span>
                 ),

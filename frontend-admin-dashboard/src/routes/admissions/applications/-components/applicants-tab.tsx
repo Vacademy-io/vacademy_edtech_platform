@@ -4,7 +4,6 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { useDebounce } from 'use-debounce';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
 import { MyPagination } from '@/components/design-system/pagination';
 import { MyTable } from '@/components/design-system/table';
 import {
@@ -27,6 +26,7 @@ import { formatDate } from '@/lib/formatters';
 import { ReportLeadName } from '@/routes/audience-manager/reports/-components/report-lead-name';
 import { CloseApplicationsDialog } from './close-applications-dialog';
 import { selectColumn } from './select-column';
+import { SearchField } from '@/components/design-system/search-field';
 
 /** Always shown, so the row of counts does not jump about; the rest only when somebody is in it. */
 const ALWAYS: ApplicationState[] = ['IN_PROGRESS', 'OFFERED', 'ACCEPTED', 'ENROLLED'];
@@ -160,12 +160,12 @@ export function ApplicantsTab({
         <div className="flex flex-col gap-4">
             <QuickViews views={views} />
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <MyInput
-                    inputType="text"
-                    inputPlaceholder={t('search')}
+                <SearchField
+                    value={typed}
+                    onChange={(e) => setTyped(e.target.value)}
+                    onClear={() => setTyped('')}
+                    placeholder={t('search')}
                     aria-label={t('search')}
-                    input={typed}
-                    onChangeFunction={(e) => setTyped(e.target.value)}
                     className="sm:w-80"
                 />
                 {chosen.length > 0 && (
@@ -187,7 +187,7 @@ export function ApplicantsTab({
                     {state || search || course ? t('noMatch') : t('noneYet')}
                 </p>
             ) : (
-                <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
+                <div>
                     <MyTable<Application>
                         data={list.data}
                         columns={columns}

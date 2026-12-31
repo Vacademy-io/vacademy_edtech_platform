@@ -13,6 +13,7 @@ import {
     TEMPLATE_CANVAS_DIMENSIONS,
 } from '@/routes/settings/-utils/builtin-certificate-templates';
 import type { FieldMapping, ImageTemplate } from '@/types/certificate/certificate-types';
+import { actionName } from '@/lib/action-names';
 
 interface CourseCertificateTemplateUploadProps {
     /** HTML currently held by the course override, or null when inheriting. */
@@ -185,7 +186,7 @@ export const CourseCertificateTemplateUpload = ({
                             >
                                 {previewOpen ? t('hidePreview') : t('preview')}
                             </MyButton>
-                            <MyButton
+                            <MyButton title={actionName('delete')}
                                 buttonType="secondary"
                                 scale="small"
                                 layoutVariant="icon"
@@ -220,7 +221,7 @@ export const CourseCertificateTemplateUpload = ({
                         disable={busy}
                         onClick={() => inputRef.current?.click()}
                     >
-                        <FileArrowUp className="mr-2" />
+                        <FileArrowUp />
                         {busy ? t('uploading') : t('uploadCustomCertificate')}
                     </MyButton>
                 </div>

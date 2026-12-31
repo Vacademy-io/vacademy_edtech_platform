@@ -6,7 +6,7 @@
     },
     "brandColor": {
         "heading": "Brand color",
-        "description": "Your primary color — drives buttons, links, and highlights across the learner app and admin dashboard.",
+        "description": "Your primary color. It is used for buttons, links and highlights across the learner app and the admin dashboard.",
         "selectThemeAriaLabel": "Select {{name}} theme",
         "customAriaLabel": "Use a custom brand color",
         "custom": "Custom",
@@ -19,12 +19,12 @@
     },
     "background": {
         "heading": "Page background",
-        "description": "The canvas behind your content — white by default in both apps. Cards and menus stay white, so a light brand tint reads as a subtle wash.",
+        "description": "The surface behind your content, white by default in both apps. Cards and menus stay white, so a light brand tint reads as a subtle wash.",
         "custom": "Custom",
         "whiteDefault": "White (default)",
         "resetToWhite": "Reset to white",
         "colorAriaLabel": "Page background color",
-        "tooDarkWarning": "This is dark for a page background — body text stays dark, so it may be hard to read. Pick a lighter tint.",
+        "tooDarkWarning": "This is dark for a page background. Body text stays dark, so it may be hard to read. Pick a lighter tint.",
         "cardPreviewTitle": "Card",
         "cardPreviewSubtitle": "Stays white on the tinted page.",
         "suggestions": {
@@ -37,17 +37,17 @@
     },
     "accentColors": {
         "heading": "Secondary & tertiary colors",
-        "description": "Supporting accent colors used across the learner app (badges, secondary highlights). Auto-generated from your brand color unless you set one here — the admin dashboard doesn't use these.",
+        "description": "Supporting accent colors used across the learner app (badges, secondary highlights). They are made from your brand color unless you set one here. The admin dashboard doesn't use these.",
         "secondaryLabel": "Secondary color",
         "tertiaryLabel": "Tertiary color",
         "resetToAuto": "Reset to auto",
         "customize": "Customize",
         "colorAriaLabel": "{{label}} color",
-        "autoDerived": "Auto — derived from your brand color."
+        "autoDerived": "Automatic: made from your brand color."
     },
     "sidebar": {
         "heading": "Sidebar color",
-        "description": "Give your sidebar its own look, independent of the brand color — like Slack's sidebar themes.",
+        "description": "Give your sidebar its own look, independent of the brand color, as Slack does with its sidebar themes.",
         "selectPresetAriaLabel": "Select {{label}} sidebar",
         "custom": "Custom",
         "customDescription": "Pick every color yourself.",

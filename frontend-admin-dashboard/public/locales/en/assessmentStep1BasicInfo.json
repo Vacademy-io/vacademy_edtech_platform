@@ -6,8 +6,8 @@
         "createAssessment": "Create Assessment"
     },
     "toasts": {
-        "updateSuccess": "Step 1 data has been updated successfully!",
-        "saveSuccess": "Step 1 data has been saved successfully!"
+        "updateSuccess": "Step 1 saved",
+        "saveSuccess": "Step 1 saved"
     },
     "errors": {
         "saveFailed": "Failed to save basic info."
@@ -20,7 +20,7 @@
     },
     "basicInfoSection": {
         "titleSurvey": "Survey Information",
-        "titleAssessment": "Basic Information",
+        "titleAssessment": "Name and instructions",
         "description": "Name, subject, and instructions shown to participants.",
         "titlePlaceholder": "Add Title",
         "nameLabelSurvey": "Survey Name",

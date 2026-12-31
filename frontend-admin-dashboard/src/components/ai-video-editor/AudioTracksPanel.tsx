@@ -117,7 +117,7 @@ function EditRow({ track, colorHex, onClose, onDelete, onSave }: EditRowProps) {
         >
             {/* Label */}
             <div className="space-y-0.5">
-                <label className="text-[10px] font-medium text-gray-500">Label</label>
+                <label className="text-caption font-medium text-neutral-600">Label</label>
                 <input
                     type="text"
                     value={label}
@@ -184,8 +184,11 @@ function EditRow({ track, colorHex, onClose, onDelete, onSave }: EditRowProps) {
                     />
                 </div>
                 <div className="space-y-0.5">
-                    <label className="text-[10px] font-medium text-gray-500">Start delay (s)</label>
+                    <label className="text-caption font-medium text-neutral-600">
+                        Start delay (s)
+                    </label>
                     <input
+                        aria-label="Start delay (s)"
                         type="number"
                         min={0}
                         step={0.5}
@@ -199,8 +202,9 @@ function EditRow({ track, colorHex, onClose, onDelete, onSave }: EditRowProps) {
             {/* Fade in + Fade out */}
             <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-0.5">
-                    <label className="text-[10px] font-medium text-gray-500">Fade in (s)</label>
+                    <label className="text-caption font-medium text-neutral-600">Fade in (s)</label>
                     <input
+                        aria-label="Fade in (s)"
                         type="number"
                         min={0}
                         step={0.5}
@@ -210,8 +214,11 @@ function EditRow({ track, colorHex, onClose, onDelete, onSave }: EditRowProps) {
                     />
                 </div>
                 <div className="space-y-0.5">
-                    <label className="text-[10px] font-medium text-gray-500">Fade out (s)</label>
+                    <label className="text-caption font-medium text-neutral-600">
+                        Fade out (s)
+                    </label>
                     <input
+                        aria-label="Fade out (s)"
                         type="number"
                         min={0}
                         step={0.5}
@@ -335,8 +342,8 @@ function AddForm({ onAdd, onCancel }: AddFormProps) {
         : '';
 
     return (
-        <div className="space-y-2 rounded-md border border-indigo-200 bg-indigo-50 p-3">
-            <p className="text-[11px] font-medium text-indigo-700">New audio track</p>
+        <div className="space-y-2 rounded-md border border-neutral-200 bg-neutral-50 p-3">
+            <p className="text-[11px] font-medium text-neutral-900">New audio track</p>
 
             {/* Label */}
             <input
@@ -344,7 +351,7 @@ function AddForm({ onAdd, onCancel }: AddFormProps) {
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
                 placeholder="Label (e.g. Background Music)"
-                className="w-full rounded border border-indigo-200 bg-white px-2 py-1 text-xs focus:border-indigo-400 focus:outline-none"
+                className="w-full rounded border border-neutral-200 bg-white px-2 py-1 text-xs focus:border-indigo-400 focus:outline-none"
             />
 
             {/* Upload area */}
@@ -359,7 +366,7 @@ function AddForm({ onAdd, onCancel }: AddFormProps) {
             {url ? (
                 <div className="flex items-center gap-2">
                     <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded bg-white px-2 py-1.5">
-                        <FileAudio className="size-3.5 shrink-0 text-indigo-500" />
+                        <FileAudio className="size-3.5 shrink-0 text-neutral-500" />
                         <span className="min-w-0 truncate text-[11px] text-gray-700">
                             {fileName}
                         </span>
@@ -514,7 +521,7 @@ export function AudioTracksPanel() {
                 <span className="flex-1 text-[11px] font-medium text-gray-700">
                     Audio Tracks
                     {audioTracks.length > 0 && (
-                        <span className="ml-1.5 rounded-full bg-indigo-100 px-1.5 py-0.5 text-[10px] text-indigo-600">
+                        <span className="ms-1.5 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                             {audioTracks.length}
                         </span>
                     )}

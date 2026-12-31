@@ -1,16 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { format, startOfMonth, subDays } from 'date-fns';
-import {
-    Books,
-    Brain,
-    ChartLineUp,
-    ChartPieSlice,
-    ClockCountdown,
-    Timer,
-    VideoCamera,
-    X,
-} from '@phosphor-icons/react';
+import { Brain, Timer, X } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MultiSelect } from '@/components/design-system/multi-select';
 import { useBrandColor } from '@/components/common/report-visuals/palette';
@@ -50,6 +41,7 @@ import {
 } from './live-session-charts';
 import { formatMinutes, fromYmd, toYmd } from './live-session-helpers';
 import { LiveSessionsReportDialog, summarizeClasses } from './live-sessions-report';
+import { StatStrip } from '@/components/design-system/stat-strip';
 
 // ── Date filter ───────────────────────────────────────────────────────────────
 
@@ -375,7 +367,7 @@ export const StudentLiveSessions = ({
             </div>
 
             {!range ? (
-                <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-2xs text-muted-foreground">
+                <p className="text-center text-2xs px-4 py-6 text-body text-neutral-600">
                     Pick a start and end date to see this learner's classes.
                 </p>
             ) : isLoading ? (
@@ -395,7 +387,6 @@ export const StudentLiveSessions = ({
                 />
             ) : !data || !summary ? null : data.total_classes === 0 ? (
                 <ProfileEmpty
-                    icon={VideoCamera}
                     title={day ? 'No live classes on this day' : 'No live classes in this period'}
                     hint="Classes from this learner's batches, and any they were added to directly, will show up here once they've started."
                 />
@@ -432,7 +423,7 @@ export const StudentLiveSessions = ({
                     </div>
 
                     {/* Badges — click to switch the trend chart to that measure. */}
-                    <div className="grid grid-cols-2 gap-2">
+                    <StatStrip columns={2} compact>
                         <ProfileHeroStat
                             label="Avg concentration"
                             value={
@@ -441,7 +432,6 @@ export const StudentLiveSessions = ({
                                     : '—'
                             }
                             tone={scoreTone(summary.avg_concentration_score)}
-                            icon={Brain}
                             onClick={() => setMetric('concentration')}
                             selected={metric === 'concentration'}
                         />
@@ -449,13 +439,12 @@ export const StudentLiveSessions = ({
                             label="Avg duration"
                             value={formatMinutes(summary.avg_duration_minutes)}
                             tone={summary.avg_duration_minutes != null ? 'primary' : 'neutral'}
-                            icon={ClockCountdown}
                             onClick={() => setMetric('duration')}
                             selected={metric === 'duration'}
                         />
-                    </div>
+                    </StatStrip>
 
-                    <ProfileSectionCard icon={ChartPieSlice} heading="Attendance">
+                    <ProfileSectionCard heading="Attendance">
                         <AttendanceDonut
                             summary={summary}
                             active={statusFilter}
@@ -468,7 +457,6 @@ export const StudentLiveSessions = ({
                     </ProfileSectionCard>
 
                     <ProfileSectionCard
-                        icon={ChartLineUp}
                         heading={metric === 'concentration' ? 'Concentration by class' : 'Time in class'}
                     >
                         <ClassTrendChart
@@ -490,7 +478,7 @@ export const StudentLiveSessions = ({
 
                     {/* Renders only when the period spans 2+ subjects. */}
                     {new Set(classes.map((c) => c.subject?.trim() || NO_SUBJECT)).size > 1 && (
-                        <ProfileSectionCard icon={Books} heading="By subject">
+                        <ProfileSectionCard heading="By subject">
                             <SubjectBreakdown
                                 classes={classes}
                                 active={subjectFilter}
@@ -504,7 +492,6 @@ export const StudentLiveSessions = ({
                     )}
 
                     <ProfileSectionCard
-                        icon={VideoCamera}
                         heading={
                             hasListFilters
                                 ? `${filtered.length} of ${classes.length} classes`

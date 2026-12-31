@@ -25,7 +25,8 @@ const NAMESPACE = 'studyLibraryUseLiveSessionListStateStore';
  *   - switching tabs               -> `setSelectedTab()`
  *
  * Intentionally NOT persisted (no localStorage / sessionStorage middleware) —
- * a hard refresh resets to the Live tab + page 0 with no filters by design.
+ * a hard refresh resets to the Live tab + page 0 with no filters by design (and from there to
+ * the first tab that has something, see `tabSettled`).
  */
 
 export const ALL_BATCHES_OPTION: SelectOption = {
@@ -68,9 +69,16 @@ export const createDefaultLiveSessionFilters = (): LiveSessionListFilters => ({
 interface LiveSessionListState extends LiveSessionListFilters {
     selectedTab: SessionStatus;
     currentPage: number;
+    /**
+     * False until the first visit has its tab. The page opens on Live; when nothing is live it
+     * moves once to the first tab that has something. A tab the admin chose is never changed.
+     */
+    tabSettled: boolean;
 
     /** Switching tabs starts a fresh browse: filters and page are dropped. */
     setSelectedTab: (tab: SessionStatus) => void;
+    /** Ends the first visit's choice of tab: on `next` when given, else where it stands. */
+    settleTab: (next?: SessionStatus) => void;
     setCurrentPage: (updater: Updater<number>) => void;
 
     setSearchQuery: (updater: Updater<string>) => void;
@@ -91,10 +99,18 @@ interface LiveSessionListState extends LiveSessionListFilters {
 export const useLiveSessionListStateStore = create<LiveSessionListState>((set) => ({
     selectedTab: SessionStatus.LIVE,
     currentPage: 0,
+    tabSettled: false,
     ...createDefaultLiveSessionFilters(),
 
     setSelectedTab: (tab) =>
-        set({ selectedTab: tab, currentPage: 0, ...createDefaultLiveSessionFilters() }),
+        set({
+            selectedTab: tab,
+            currentPage: 0,
+            tabSettled: true,
+            ...createDefaultLiveSessionFilters(),
+        }),
+    settleTab: (next) =>
+        set(next ? { selectedTab: next, currentPage: 0, tabSettled: true } : { tabSettled: true }),
     setCurrentPage: (updater) => set((s) => ({ currentPage: resolve(updater, s.currentPage) })),
 
     setSearchQuery: (updater) => set((s) => ({ searchQuery: resolve(updater, s.searchQuery) })),

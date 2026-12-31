@@ -81,7 +81,7 @@ export function LeadActionsMenu({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
                 <DropdownMenuItem onClick={() => actions.onOpenDetails(vm)}>
-                    <ArrowUpRight className="mr-2 size-4" />
+                    <ArrowUpRight className="size-4" />
                     Open details
                 </DropdownMenuItem>
 
@@ -96,7 +96,7 @@ export function LeadActionsMenu({
                                 title={gate.allowed ? undefined : gate.reason}
                                 onClick={() => actions.onCallLead!(vm)}
                             >
-                                <Phone className="mr-2 size-4" />
+                                <Phone className="size-4" />
                                 Call lead
                             </DropdownMenuItem>
                         );
@@ -105,13 +105,13 @@ export function LeadActionsMenu({
                     <DropdownMenuItem
                         onClick={() => actions.onAddNote!(userId!, name, vm.responseId)}
                     >
-                        <Plus className="mr-2 size-4" />
+                        <Plus className="size-4" />
                         Add note
                     </DropdownMenuItem>
                 )}
                 {canOps && actions.onAssignCounsellor && (
                     <DropdownMenuItem onClick={() => actions.onAssignCounsellor!(userId!, name)}>
-                        <UserPlus className="mr-2 size-4" />
+                        <UserPlus className="size-4" />
                         Assign counsellor
                     </DropdownMenuItem>
                 )}
@@ -138,7 +138,7 @@ export function LeadActionsMenu({
                                         >
                                             {s.label}
                                             {isCurrent && (
-                                                <span className="ml-auto text-xs text-neutral-400">
+                                                <span className="ml-auto text-xs text-neutral-500">
                                                     Current
                                                 </span>
                                             )}
@@ -206,7 +206,7 @@ export function LeadActionsMenu({
                                     />
                                     {t.label}
                                     {(currentTier ?? '').toUpperCase() === t.tier_key && (
-                                        <span className="ml-auto text-xs text-neutral-400">
+                                        <span className="ml-auto text-xs text-neutral-500">
                                             Current
                                         </span>
                                     )}

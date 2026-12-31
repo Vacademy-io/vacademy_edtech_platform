@@ -347,8 +347,8 @@ export const TemplateEditorDialog = ({
                         className="flex flex-col gap-6"
                         noValidate
                     >
-                        <div className="flex items-start gap-2 rounded-md bg-info-50 p-3 text-caption text-neutral-600">
-                            <Info size={16} className="mt-0.5 shrink-0 text-info-600" />
+                        <div className="flex items-start gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-caption text-neutral-600">
+                            <Info size={16} className="mt-0.5 shrink-0 text-neutral-500" />
                             <span>
                                 <Trans
                                     t={t}
@@ -431,7 +431,7 @@ export const TemplateEditorDialog = ({
 
                         <div className="flex flex-col gap-3">
                             <div className="flex items-center justify-between">
-                                <h3 className="text-subtitle text-neutral-700">
+                                <h3 className="text-title text-neutral-900">
                                     {t('components.heading')}
                                 </h3>
                                 <span className="text-caption text-neutral-500">

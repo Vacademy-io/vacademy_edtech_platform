@@ -6,5 +6,6 @@
         "expected": "Attendu",
         "collected": "Collecté",
         "collectionRate": "Taux de collecte"
-    }
+    },
+    "unlinkedNote": "Les frais qui ne relèvent d'aucune classe sont comptés dans « Sans classe »."
 }

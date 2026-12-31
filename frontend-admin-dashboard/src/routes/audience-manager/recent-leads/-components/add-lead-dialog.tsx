@@ -152,9 +152,7 @@ export const AddLeadDialog = ({
                 ) : (
                     <>
                         <div className="flex flex-col gap-2">
-                            <Label className="text-body font-medium text-neutral-700">
-                                {campaignTypeTerm}
-                            </Label>
+                            <Label>{campaignTypeTerm}</Label>
                             <SearchableSelect
                                 options={typeOptions}
                                 value={campaignType}
@@ -174,9 +172,7 @@ export const AddLeadDialog = ({
                             />
                         </div>
                         <div className="flex flex-col gap-2">
-                            <Label className="text-body font-medium text-neutral-700">
-                                {audienceTerm}
-                            </Label>
+                            <Label>{audienceTerm}</Label>
                             <SearchableSelect
                                 options={audienceOptions}
                                 value={audienceId}

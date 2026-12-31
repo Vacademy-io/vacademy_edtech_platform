@@ -106,8 +106,8 @@ export const QuestionsFromTextDialog = ({
                                 <FormControl>
                                     <div className="flex flex-col gap-2">
                                         <FormLabel>
-                                            {t('fields.detailsOfTopics.label')}{' '}
-                                            <span className="text-red-500">*</span>
+                                            {t('fields.detailsOfTopics.label')}
+                                            <span className="ms-0.5 text-danger-600">*</span>
                                         </FormLabel>
                                         <Textarea
                                             placeholder={t('fields.detailsOfTopics.placeholder')}
@@ -190,7 +190,6 @@ export const QuestionsFromTextDialog = ({
                     />
                     <SelectField
                         label={t('fields.questionLanguage.label')}
-                        labelStyle="font-semibold"
                         name="question_language"
                         options={languageSupport.map((option, index) => ({
                             value: option,
@@ -201,7 +200,7 @@ export const QuestionsFromTextDialog = ({
                         }))}
                         control={form.control}
                         required
-                        className="w-56 font-thin"
+                        className="w-56"
                     />
 
                     {/* AI Model Selection */}

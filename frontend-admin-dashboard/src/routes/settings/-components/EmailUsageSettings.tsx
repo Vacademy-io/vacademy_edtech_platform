@@ -1,10 +1,8 @@
 import { useMemo, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { Coins, EnvelopeSimple, Info, Wallet, WarningCircle } from '@phosphor-icons/react';
+import { Info, WarningCircle } from '@phosphor-icons/react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { MyButton } from '@/components/design-system/button';
@@ -19,6 +17,13 @@ import {
     type EmailUsageSummary,
 } from '@/services/email-billing-service';
 import { EmailHeldBackList } from './EmailHeldBackList';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
+import { CHART, chartAxis, chartGrid, chartMargin, ChartTooltip } from '@/components/design-system/charts/chart-kit';
+import { ErrorState } from '@/components/design-system/empty-state';
+import { Meter } from '@/components/design-system/meter';
+import { Stat, StatStrip, StatStripSkeleton } from '@/components/design-system/stat-strip';
+import { formatDate } from '@/lib/formatters';
 
 function monthLabel(month: string, locale: string): string {
     return new Date(`${month}-01T00:00:00`).toLocaleDateString(locale, {
@@ -26,6 +31,9 @@ function monthLabel(month: string, locale: string): string {
         year: 'numeric',
     });
 }
+
+const shortDay = (date: string, locale: string) =>
+    formatDate(`${date}T00:00:00`, { year: undefined });
 
 /** Provider events shown to the admin, in order, with plain names. */
 const DELIVERY_ROWS: { key: string; label: string }[] = [
@@ -40,9 +48,9 @@ function StatRow({ label, value, hint }: { label: string; value: string; hint?: 
     return (
         <div className="flex items-baseline justify-between gap-3 py-2 text-body">
             <span className="text-neutral-600">{label}</span>
-            <span className="text-end font-semibold text-neutral-800">
+            <span className="text-end font-semibold tabular-nums text-neutral-900">
                 {value}
-                {hint && <span className="ms-1 font-regular text-muted-foreground">{hint}</span>}
+                {hint && <span className="ms-1.5 font-normal text-neutral-500">{hint}</span>}
             </span>
         </div>
     );
@@ -52,39 +60,36 @@ function DeliveryCard({ delivery, locale }: { delivery: Record<string, number>; 
     const sent = delivery.SEND ?? 0;
     const anything = DELIVERY_ROWS.some((row) => (delivery[row.key] ?? 0) > 0) || sent > 0;
     return (
-        <Card>
-            <CardHeader className="pb-2">
-                <CardTitle className="text-subtitle font-semibold">How your emails did</CardTitle>
-                {sent > 0 && (
-                    <CardDescription>
-                        Out of {sent.toLocaleString(locale)} emails handed to the mail provider.
-                    </CardDescription>
-                )}
-            </CardHeader>
-            <CardContent>
-                {!anything ? (
-                    <p className="text-body text-muted-foreground">No delivery reports yet.</p>
-                ) : (
-                    <div className="divide-y divide-border">
-                        {DELIVERY_ROWS.map((row) => {
-                            const count = delivery[row.key] ?? 0;
-                            const rate =
-                                sent > 0
-                                    ? `${((count / sent) * 100).toLocaleString(locale, { maximumFractionDigits: 1 })}%`
-                                    : undefined;
-                            return (
-                                <StatRow
-                                    key={row.key}
-                                    label={row.label}
-                                    value={count.toLocaleString(locale)}
-                                    hint={rate}
-                                />
-                            );
-                        })}
-                    </div>
-                )}
-            </CardContent>
-        </Card>
+        <SectionCard
+            title="How your emails did"
+            description={
+                sent > 0
+                    ? `Out of ${sent.toLocaleString(locale)} emails handed to the mail provider.`
+                    : undefined
+            }
+        >
+            {!anything ? (
+                <p className="text-body text-neutral-600">No delivery reports yet.</p>
+            ) : (
+                <div className="-my-2 divide-y divide-neutral-100">
+                    {DELIVERY_ROWS.map((row) => {
+                        const count = delivery[row.key] ?? 0;
+                        const rate =
+                            sent > 0
+                                ? `${((count / sent) * 100).toLocaleString(locale, { maximumFractionDigits: 1 })}%`
+                                : undefined;
+                        return (
+                            <StatRow
+                                key={row.key}
+                                label={row.label}
+                                value={count.toLocaleString(locale)}
+                                hint={rate}
+                            />
+                        );
+                    })}
+                </div>
+            )}
+        </SectionCard>
     );
 }
 
@@ -92,22 +97,17 @@ function SentByTypeCard({ data, locale }: { data: EmailUsageSummary; locale: str
     const emails = (cls: 'FREE' | 'ESSENTIAL' | 'BILLABLE') =>
         (data.byClass[cls]?.emails ?? 0).toLocaleString(locale);
     return (
-        <Card>
-            <CardHeader className="pb-2">
-                <CardTitle className="text-subtitle font-semibold">What was sent</CardTitle>
-            </CardHeader>
-            <CardContent>
-                <div className="divide-y divide-border">
-                    <StatRow
-                        label="Login codes, password resets and login details"
-                        value={emails('FREE')}
-                        hint="always free"
-                    />
-                    <StatRow label="Receipts and invoices" value={emails('ESSENTIAL')} />
-                    <StatRow label="All other emails" value={emails('BILLABLE')} />
-                </div>
-            </CardContent>
-        </Card>
+        <SectionCard title="What was sent">
+            <div className="-my-2 divide-y divide-neutral-100">
+                <StatRow
+                    label="Login codes, password resets and login details"
+                    value={emails('FREE')}
+                    hint="always free"
+                />
+                <StatRow label="Receipts and invoices" value={emails('ESSENTIAL')} />
+                <StatRow label="All other emails" value={emails('BILLABLE')} />
+            </div>
+        </SectionCard>
     );
 }
 
@@ -139,35 +139,29 @@ export default function EmailUsageSettings() {
     const isCurrentMonth = month === undefined || month === serverMonth;
 
     const header = (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-                <h2 className="text-h3 font-semibold">Email usage</h2>
-                <p className="text-body text-muted-foreground">
-                    How many emails your institute sent, and what they cost.
-                </p>
-            </div>
-            <MyDropdown
-                currentValue={shownMonth ? monthLabel(shownMonth, locale) : ''}
-                dropdownList={monthOptions.map((o) => o.label)}
-                handleChange={(label) => {
-                    const picked = monthOptions.find((o) => o.label === label);
-                    if (picked) setMonth(picked.value);
-                }}
-                className="sm:w-48"
-                contentClassName="max-h-72 overflow-y-auto"
-            />
-        </div>
+        <PageHeader
+            title="Email usage"
+            description="How many emails your institute sent, and what they cost."
+            actions={
+                <MyDropdown
+                    currentValue={shownMonth ? monthLabel(shownMonth, locale) : ''}
+                    dropdownList={monthOptions.map((o) => o.label)}
+                    handleChange={(label) => {
+                        const picked = monthOptions.find((o) => o.label === label);
+                        if (picked) setMonth(picked.value);
+                    }}
+                    className="sm:w-48"
+                    contentClassName="max-h-72 overflow-y-auto"
+                />
+            }
+        />
     );
 
     if (isLoading) {
         return (
             <div className="flex flex-col gap-6">
                 {header}
-                <div className="grid gap-4 md:grid-cols-3">
-                    <Skeleton className="h-36 w-full" />
-                    <Skeleton className="h-36 w-full" />
-                    <Skeleton className="h-36 w-full" />
-                </div>
+                <StatStripSkeleton count={3} />
                 <Skeleton className="h-64 w-full" />
             </div>
         );
@@ -176,25 +170,12 @@ export default function EmailUsageSettings() {
         return (
             <div className="flex flex-col gap-6">
                 {header}
-                <Alert variant="destructive">
-                    <AlertDescription className="flex flex-wrap items-center gap-2">
-                        Could not load email usage. Please try again.
-                        <MyButton
-                            type="button"
-                            buttonType="text"
-                            scale="small"
-                            onClick={() => void refetch()}
-                        >
-                            Try again
-                        </MyButton>
-                    </AlertDescription>
-                </Alert>
+                <ErrorState title="Email usage did not load" onRetry={() => void refetch()} />
             </div>
         );
     }
 
     const free = data.freeUnitsPerMonth;
-    const usedPct = free > 0 ? Math.min(100, (data.freeUnitsUsed / free) * 100) : 100;
     const creditsUsed = data.chargedCredits + data.pendingCredits;
     const emailsPerCredit = data.creditsPerUnit > 0 ? Math.round(1 / data.creditsPerUnit) : null;
     const paused =
@@ -205,7 +186,7 @@ export default function EmailUsageSettings() {
         data.freeUnitsRemaining === 0;
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
             {header}
 
             {data.exempt ? (
@@ -237,116 +218,112 @@ export default function EmailUsageSettings() {
                 )
             )}
 
-            <div className="grid gap-4 md:grid-cols-3">
-                <Card>
-                    <CardHeader className="pb-2">
-                        <CardDescription className="flex items-center gap-2">
-                            <EnvelopeSimple className="size-4" /> Free emails
-                        </CardDescription>
-                        <CardTitle className="text-h3 font-semibold">
-                            {data.freeUnitsUsed.toLocaleString(locale)} of{' '}
-                            {free.toLocaleString(locale)} used
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex flex-col gap-2">
-                        <Progress value={usedPct} className="h-2" />
-                        <p className="text-caption text-muted-foreground">
-                            {data.freeUnitsRemaining.toLocaleString(locale)} free emails left in{' '}
-                            {monthLabel(data.month, locale)}
-                        </p>
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardHeader className="pb-2">
-                        <CardDescription className="flex items-center gap-2">
-                            <Coins className="size-4" /> Credits used for email
-                        </CardDescription>
-                        <CardTitle className="text-h3 font-semibold">
-                            {formatEmailCredits(creditsUsed)}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="text-caption text-muted-foreground">
-                        {formatEmailCredits(data.chargedCredits)} charged
-                        {data.pendingCredits > 0 &&
-                            `, ${formatEmailCredits(data.pendingCredits)} to be charged within the hour`}
-                        {data.unitsBeyondFree > 0 &&
-                            ` · ${data.unitsBeyondFree.toLocaleString(locale)} emails beyond the free ${free.toLocaleString(locale)}`}
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardHeader className="pb-2">
-                        <CardDescription className="flex items-center gap-2">
-                            <Wallet className="size-4" /> Wallet balance
-                        </CardDescription>
-                        <CardTitle className="text-h3 font-semibold">
-                            {data.balance === null
-                                ? '—'
-                                : `${formatEmailCredits(data.balance)} credits`}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="text-caption text-muted-foreground">
-                        {isCurrentMonth
+            <StatStrip columns={3}>
+                <Stat
+                    label="Free emails used"
+                    value={
+                        <>
+                            {data.freeUnitsUsed.toLocaleString(locale)}
+                            <span className="text-body font-normal text-neutral-500">
+                                {' '}
+                                of {free.toLocaleString(locale)}
+                            </span>
+                        </>
+                    }
+                    hint={`${data.freeUnitsRemaining.toLocaleString(locale)} left in ${monthLabel(data.month, locale)}`}
+                >
+                    <Meter
+                        value={data.freeUnitsUsed}
+                        max={free}
+                        tone={data.freeUnitsRemaining === 0 ? 'warning' : 'brand'}
+                        className="mt-2"
+                    />
+                </Stat>
+                <Stat
+                    label="Credits used for email"
+                    value={formatEmailCredits(creditsUsed)}
+                    hint={[
+                        `${formatEmailCredits(data.chargedCredits)} charged`,
+                        data.pendingCredits > 0 &&
+                            `${formatEmailCredits(data.pendingCredits)} to be charged within the hour`,
+                        data.unitsBeyondFree > 0 &&
+                            `${data.unitsBeyondFree.toLocaleString(locale)} emails beyond the free ${free.toLocaleString(locale)}`,
+                    ]
+                        .filter(Boolean)
+                        .join(', ')}
+                />
+                <Stat
+                    label="Wallet balance"
+                    value={
+                        data.balance === null ? (
+                            '—'
+                        ) : (
+                            <>
+                                {formatEmailCredits(data.balance)}
+                                <span className="text-body font-normal text-neutral-500">
+                                    {' '}
+                                    credits
+                                </span>
+                            </>
+                        )
+                    }
+                    hint={
+                        isCurrentMonth
                             ? data.balance === null
                                 ? 'Balance could not be loaded right now.'
                                 : 'The same credits pay for AI features.'
-                            : 'Shown for the current month only.'}
-                    </CardContent>
-                </Card>
-            </div>
+                            : 'Shown for the current month only.'
+                    }
+                />
+            </StatStrip>
 
             {!data.exempt && (
-                <p className="text-body text-muted-foreground">
+                <p className="max-w-3xl text-body text-neutral-600">
                     The first {free.toLocaleString(locale)} emails each month are free. After that,{' '}
                     {emailsPerCredit ?? 25} emails cost 1 credit. Login codes, password resets and
                     login details are always free.
                 </p>
             )}
 
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-subtitle font-semibold">Emails per day</CardTitle>
-                </CardHeader>
-                <CardContent className="h-64">
-                    {data.daily.length === 0 ? (
-                        <p className="text-body text-muted-foreground">
-                            No emails sent in {monthLabel(data.month, locale)}.
-                        </p>
-                    ) : (
+            <SectionCard title="Emails per day">
+                {data.daily.length === 0 ? (
+                    <p className="text-body text-neutral-600">
+                        No emails sent in {monthLabel(data.month, locale)}.
+                    </p>
+                ) : (
+                    <div className="h-60">
                         <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={data.daily}>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                            <BarChart data={data.daily} margin={chartMargin}>
+                                <CartesianGrid {...chartGrid} />
                                 <XAxis
+                                    {...chartAxis}
                                     dataKey="date"
-                                    tickFormatter={(d: string) =>
-                                        new Date(`${d}T00:00:00`).toLocaleDateString(locale, {
-                                            day: 'numeric',
-                                            month: 'short',
-                                        })
-                                    }
-                                    fontSize={12}
+                                    tickFormatter={(d: string) => shortDay(d, locale)}
                                 />
-                                <YAxis allowDecimals={false} fontSize={12} width={48} />
+                                <YAxis {...chartAxis} allowDecimals={false} width={48} />
                                 <Tooltip
-                                    formatter={(v: number) => [
-                                        `${Number(v).toLocaleString(locale)} emails`,
-                                        'Sent',
-                                    ]}
-                                    labelFormatter={(d) =>
-                                        new Date(`${d}T00:00:00`).toLocaleDateString(locale)
+                                    cursor={{ fill: CHART.hover }}
+                                    content={
+                                        <ChartTooltip
+                                            names={{ emails: 'Sent' }}
+                                            format={(v) => Number(v).toLocaleString(locale)}
+                                            formatLabel={(d) => shortDay(d, locale)}
+                                        />
                                     }
                                 />
                                 <Bar
                                     dataKey="emails"
-                                    fill="hsl(var(--primary))"
+                                    fill={CHART.brand}
+                                    maxBarSize={24}
                                     radius={[4, 4, 0, 0]}
                                 />
                             </BarChart>
                         </ResponsiveContainer>
-                    )}
-                </CardContent>
-            </Card>
+                    </div>
+                )}
+            </SectionCard>
 
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid gap-5 lg:grid-cols-2">
                 <SentByTypeCard data={data} locale={locale} />
                 <DeliveryCard delivery={data.delivery} locale={locale} />
             </div>

@@ -33,7 +33,7 @@
         "totalMarksInvalidSuffix": " (сұрақ баллына сәйкес болуы керек)"
     },
     "ai": {
-        "generatedBanner": "✓ Өлшемшарттар сәтті жасалды!",
+        "generatedBanner": "Өлшемшарттар сәтті жасалды!",
         "marksBadge_one": "{{count}} балл",
         "marksBadge_other": "{{count}} балл",
         "regenerate": "Қайта жасау",

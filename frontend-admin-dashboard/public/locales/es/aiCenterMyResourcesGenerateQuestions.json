@@ -7,8 +7,5 @@
         "promptLabel": "Indicación",
         "promptPlaceholder": "Ingrese su indicación aquí",
         "generateButton": "Generar"
-    },
-    "tasksList": {
-        "heading": "Vsmart Upload"
     }
 }

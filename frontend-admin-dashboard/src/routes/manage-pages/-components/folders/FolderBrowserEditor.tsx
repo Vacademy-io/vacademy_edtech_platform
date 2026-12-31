@@ -6,7 +6,6 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
-import { cn } from '@/lib/utils';
 import { useFolderLibraryStore } from '../../-stores/folder-library-store';
 import {
     flattenFolders,
@@ -18,6 +17,7 @@ import {
     type FolderView,
 } from '../../-services/folder-library-service';
 import { FolderViewFields } from './FolderViewFields';
+import { Segmented } from '@/components/design-system/segmented';
 
 /**
  * Property panel of a Folder Browser section. The folders themselves live in
@@ -47,7 +47,7 @@ const Toggle = ({
             <Label className="text-xs">{label}</Label>
             {hint && <p className="text-caption text-neutral-500">{hint}</p>}
         </div>
-        <Switch checked={checked} onCheckedChange={onChange} />
+        <Switch aria-label={label} checked={checked} onCheckedChange={onChange} />
     </div>
 );
 
@@ -63,22 +63,14 @@ const Choice = <T extends string | number>({
     onChange: (v: T) => void;
 }) => (
     <div>
-        <Label className="text-xs">{label}</Label>
-        <div className="mt-1 flex flex-wrap gap-1">
-            {options.map((o) => (
-                <button
-                    key={String(o.value)}
-                    type="button"
-                    onClick={() => onChange(o.value)}
-                    className={cn(
-                        'rounded px-2.5 py-1 text-caption font-medium',
-                        value === o.value ? 'bg-primary-100 text-primary-500' : 'bg-neutral-100 text-neutral-600'
-                    )}
-                >
-                    {o.label}
-                </button>
-            ))}
-        </div>
+        <Label className="text-caption text-neutral-600">{label}</Label>
+        <Segmented
+            size="small"
+            className="mt-1"
+            value={value}
+            onChange={onChange}
+            options={options.map((o) => ({ value: o.value, label: o.label }))}
+        />
     </div>
 );
 
@@ -128,7 +120,7 @@ export const FolderBrowserEditor = ({ component, pageId, updateComponent }: Fold
 
             {/* Library */}
             <div className="space-y-2">
-                <Label className="text-xs">Folder library</Label>
+                <Label className="text-caption text-neutral-600">Folder library</Label>
                 <select
                     className="w-full rounded border px-2 py-1.5 text-xs"
                     value={libraryId}
@@ -167,7 +159,7 @@ export const FolderBrowserEditor = ({ component, pageId, updateComponent }: Fold
 
             {libraryId && selected && (
                 <div>
-                    <Label className="text-xs">Start in</Label>
+                    <Label className="text-caption text-neutral-600">Start in</Label>
                     <select
                         className="mt-1 w-full rounded border px-2 py-1.5 text-xs"
                         value={props.rootFolderId || ''}
@@ -195,12 +187,12 @@ export const FolderBrowserEditor = ({ component, pageId, updateComponent }: Fold
             {/* Heading */}
             <div className="space-y-3 border-t border-neutral-100 pt-4">
                 <div>
-                    <Label className="text-xs">Title</Label>
-                    <Input className="mt-1" value={props.title || ''} onChange={(e) => set('title', e.target.value)} />
+                    <Label className="text-caption text-neutral-600">Title</Label>
+                    <Input aria-label="Title" className="mt-1" value={props.title || ''} onChange={(e) => set('title', e.target.value)} />
                 </div>
                 <div>
-                    <Label className="text-xs">Subtitle</Label>
-                    <Textarea
+                    <Label className="text-caption text-neutral-600">Subtitle</Label>
+                    <Textarea aria-label="Subtitle"
                         className="mt-1"
                         rows={2}
                         value={props.subtitle || ''}

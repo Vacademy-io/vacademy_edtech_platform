@@ -29,11 +29,9 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Fingerprint, X } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { X } from '@phosphor-icons/react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
 import {
     Select,
     SelectContent,
@@ -68,6 +66,8 @@ import {
     REPEAT_LEAD_SETTINGS_DEFAULTS,
 } from '@/hooks/use-lead-dedup-settings';
 import { fetchLeadSettingRawData } from '@/hooks/use-lead-report-settings';
+import { SectionCard } from '@/components/design-system/section-card';
+import { SearchField } from '@/components/design-system/search-field';
 
 const SETTING_KEY = 'LEAD_SETTING';
 
@@ -151,10 +151,12 @@ function CounsellorPicker({
 
     return (
         <div className="max-w-sm">
-            <Input
+            <SearchField
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
+                onClear={() => setQuery('')}
                 placeholder={t('counsellorPicker.searchPlaceholder')}
+                fill
             />
             {isLoading && (
                 <p className="mt-1 text-xs text-muted-foreground">{t('counsellorPicker.searching')}</p>
@@ -290,33 +292,27 @@ export default function LeadDedupSettings() {
     };
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <Fingerprint size={18} className="text-neutral-500" />
-                    {t('header.title')}
-                </CardTitle>
-                <CardDescription>{t('header.description')}</CardDescription>
-            </CardHeader>
-            <CardContent>
+        <SectionCard
+            title={t('header.title')}
+            description={t('header.description')}
+            actions={
+                !isLoading && (
+                    <Switch
+                        id="dedup-enabled"
+                        aria-label={t('header.title')}
+                        checked={enabled}
+                        onCheckedChange={(v) => {
+                            setEnabled(v);
+                            setHasChanges(true);
+                        }}
+                    />
+                )
+            }
+        >
                 {isLoading ? (
                     <div className="text-sm text-muted-foreground">{t('loading')}</div>
                 ) : (
                     <div className="flex flex-col gap-5">
-                        <div className="flex items-center gap-3">
-                            <Switch
-                                id="dedup-enabled"
-                                checked={enabled}
-                                onCheckedChange={(v) => {
-                                    setEnabled(v);
-                                    setHasChanges(true);
-                                }}
-                            />
-                            <Label htmlFor="dedup-enabled" className="cursor-pointer">
-                                {enabled ? t('enabled.enabled') : t('enabled.disabled')}
-                            </Label>
-                        </div>
-
                         {enabled && (
                             <>
                                 <div className="flex flex-col gap-1.5">
@@ -383,7 +379,7 @@ export default function LeadDedupSettings() {
                                 </div>
 
                                 {scope === 'CENTRE' && (
-                                    <div className="flex flex-col gap-4 rounded-md border p-4">
+                                    <div className="flex flex-col gap-4 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                                         <div className="flex flex-col gap-1">
                                             <p className="text-sm font-medium">
                                                 {t('centre.title', { centre: centreWord })}
@@ -402,14 +398,7 @@ export default function LeadDedupSettings() {
                                             )}
                                         </div>
 
-                                        <div className="flex items-start gap-3">
-                                            <Switch
-                                                id="dedup-centre-no-centre-leads"
-                                                checked={centre.matchNoCentreLeads}
-                                                onCheckedChange={(v) =>
-                                                    updateCentre({ matchNoCentreLeads: v })
-                                                }
-                                            />
+                                        <div className="flex items-start justify-between gap-4">
                                             <div className="flex flex-col gap-0.5">
                                                 <Label
                                                     htmlFor="dedup-centre-no-centre-leads"
@@ -425,16 +414,16 @@ export default function LeadDedupSettings() {
                                                     })}
                                                 </p>
                                             </div>
-                                        </div>
-
-                                        <div className="flex items-start gap-3">
                                             <Switch
-                                                id="dedup-centre-no-centre-all"
-                                                checked={centre.noCentreMatchesAll}
+                                                id="dedup-centre-no-centre-leads"
+                                                checked={centre.matchNoCentreLeads}
                                                 onCheckedChange={(v) =>
-                                                    updateCentre({ noCentreMatchesAll: v })
+                                                    updateCentre({ matchNoCentreLeads: v })
                                                 }
                                             />
+                                        </div>
+
+                                        <div className="flex items-start justify-between gap-4">
                                             <div className="flex flex-col gap-0.5">
                                                 <Label
                                                     htmlFor="dedup-centre-no-centre-all"
@@ -450,6 +439,13 @@ export default function LeadDedupSettings() {
                                                     })}
                                                 </p>
                                             </div>
+                                            <Switch
+                                                id="dedup-centre-no-centre-all"
+                                                checked={centre.noCentreMatchesAll}
+                                                onCheckedChange={(v) =>
+                                                    updateCentre({ noCentreMatchesAll: v })
+                                                }
+                                            />
                                         </div>
                                     </div>
                                 )}
@@ -558,14 +554,7 @@ export default function LeadDedupSettings() {
                                             </div>
                                         )}
 
-                                        <div className="flex items-start gap-3">
-                                            <Switch
-                                                id="repeat-discarded-new-counsellor"
-                                                checked={repeatLead.discardedToNewCounsellor}
-                                                onCheckedChange={(v) =>
-                                                    updateRepeatLead({ discardedToNewCounsellor: v })
-                                                }
-                                            />
+                                        <div className="flex items-start justify-between gap-4">
                                             <div className="flex flex-col gap-0.5">
                                                 <Label
                                                     htmlFor="repeat-discarded-new-counsellor"
@@ -577,6 +566,13 @@ export default function LeadDedupSettings() {
                                                     {t('repeatLead.discardedToNewCounsellor.hint')}
                                                 </p>
                                             </div>
+                                            <Switch
+                                                id="repeat-discarded-new-counsellor"
+                                                checked={repeatLead.discardedToNewCounsellor}
+                                                onCheckedChange={(v) =>
+                                                    updateRepeatLead({ discardedToNewCounsellor: v })
+                                                }
+                                            />
                                         </div>
 
                                         <div className="flex flex-col gap-1.5">
@@ -617,16 +613,7 @@ export default function LeadDedupSettings() {
 
                                         {field === 'PHONE' && (
                                             <>
-                                                <div className="flex items-start gap-3">
-                                                    <Switch
-                                                        id="repeat-same-person"
-                                                        checked={repeatLead.samePersonByPhone}
-                                                        onCheckedChange={(v) =>
-                                                            updateRepeatLead({
-                                                                samePersonByPhone: v,
-                                                            })
-                                                        }
-                                                    />
+                                                <div className="flex items-start justify-between gap-4">
                                                     <div className="flex flex-col gap-0.5">
                                                         <Label
                                                             htmlFor="repeat-same-person"
@@ -640,18 +627,18 @@ export default function LeadDedupSettings() {
                                                             {t('repeatLead.samePersonByPhone.hint')}
                                                         </p>
                                                     </div>
-                                                </div>
-
-                                                <div className="flex items-start gap-3">
                                                     <Switch
-                                                        id="repeat-also-email"
-                                                        checked={repeatLead.alsoMatchEmail}
+                                                        id="repeat-same-person"
+                                                        checked={repeatLead.samePersonByPhone}
                                                         onCheckedChange={(v) =>
                                                             updateRepeatLead({
-                                                                alsoMatchEmail: v,
+                                                                samePersonByPhone: v,
                                                             })
                                                         }
                                                     />
+                                                </div>
+
+                                                <div className="flex items-start justify-between gap-4">
                                                     <div className="flex flex-col gap-0.5">
                                                         <Label
                                                             htmlFor="repeat-also-email"
@@ -663,18 +650,18 @@ export default function LeadDedupSettings() {
                                                             {t('repeatLead.alsoMatchEmail.hint')}
                                                         </p>
                                                     </div>
-                                                </div>
-
-                                                <div className="flex items-start gap-3">
                                                     <Switch
-                                                        id="repeat-block-owned"
-                                                        checked={repeatLead.blockOwnedManualAdd}
+                                                        id="repeat-also-email"
+                                                        checked={repeatLead.alsoMatchEmail}
                                                         onCheckedChange={(v) =>
                                                             updateRepeatLead({
-                                                                blockOwnedManualAdd: v,
+                                                                alsoMatchEmail: v,
                                                             })
                                                         }
                                                     />
+                                                </div>
+
+                                                <div className="flex items-start justify-between gap-4">
                                                     <div className="flex flex-col gap-0.5">
                                                         <Label
                                                             htmlFor="repeat-block-owned"
@@ -690,18 +677,20 @@ export default function LeadDedupSettings() {
                                                             )}
                                                         </p>
                                                     </div>
+                                                    <Switch
+                                                        id="repeat-block-owned"
+                                                        checked={repeatLead.blockOwnedManualAdd}
+                                                        onCheckedChange={(v) =>
+                                                            updateRepeatLead({
+                                                                blockOwnedManualAdd: v,
+                                                            })
+                                                        }
+                                                    />
                                                 </div>
                                             </>
                                         )}
 
-                                        <div className="flex items-start gap-3">
-                                            <Switch
-                                                id="repeat-block-open"
-                                                checked={repeatLead.blockOpenLeadManualAdd}
-                                                onCheckedChange={(v) =>
-                                                    updateRepeatLead({ blockOpenLeadManualAdd: v })
-                                                }
-                                            />
+                                        <div className="flex items-start justify-between gap-4">
                                             <div className="flex flex-col gap-0.5">
                                                 <Label htmlFor="repeat-block-open" className="cursor-pointer">
                                                     {t('repeatLead.blockOpenLeadManualAdd.label')}
@@ -710,6 +699,13 @@ export default function LeadDedupSettings() {
                                                     {t('repeatLead.blockOpenLeadManualAdd.hint')}
                                                 </p>
                                             </div>
+                                            <Switch
+                                                id="repeat-block-open"
+                                                checked={repeatLead.blockOpenLeadManualAdd}
+                                                onCheckedChange={(v) =>
+                                                    updateRepeatLead({ blockOpenLeadManualAdd: v })
+                                                }
+                                            />
                                         </div>
 
                                         <div className="flex flex-col gap-3 border-t pt-4">
@@ -722,14 +718,7 @@ export default function LeadDedupSettings() {
                                                 </p>
                                             </div>
                                             {REATTEMPT_SWITCHES.map((key) => (
-                                                <div key={key} className="flex items-start gap-3">
-                                                    <Switch
-                                                        id={`repeat-reattempt-${key}`}
-                                                        checked={repeatLead.reattempt[key]}
-                                                        onCheckedChange={(v) =>
-                                                            updateReattempt({ [key]: v })
-                                                        }
-                                                    />
+                                                <div key={key} className="flex items-start justify-between gap-4">
                                                     <div className="flex flex-col gap-0.5">
                                                         <Label
                                                             htmlFor={`repeat-reattempt-${key}`}
@@ -742,20 +731,7 @@ export default function LeadDedupSettings() {
                                                         </p>
                                                         {key === 'markDuplicate' &&
                                                             repeatLead.reattempt.markDuplicate && (
-                                                                <div className="mt-2 flex items-start gap-2">
-                                                                    <Switch
-                                                                        id="repeat-reattempt-open-only"
-                                                                        checked={
-                                                                            repeatLead.reattempt
-                                                                                .duplicateOpenOnly
-                                                                        }
-                                                                        onCheckedChange={(v) =>
-                                                                            updateReattempt({
-                                                                                duplicateOpenOnly:
-                                                                                    v,
-                                                                            })
-                                                                        }
-                                                                    />
+                                                                <div className="mt-2 flex items-start justify-between gap-4">
                                                                     <div className="flex flex-col gap-0.5">
                                                                         <Label
                                                                             htmlFor="repeat-reattempt-open-only"
@@ -772,7 +748,22 @@ export default function LeadDedupSettings() {
                                                                         </p>
                                                                         {repeatLead.reattempt
                                                                             .duplicateOpenOnly && (
-                                                                            <div className="mt-2 flex items-start gap-2">
+                                                                            <div className="mt-2 flex items-start justify-between gap-4">
+                                                                                <div className="flex flex-col gap-0.5">
+                                                                                    <Label
+                                                                                        htmlFor="repeat-reattempt-closed-takes-over"
+                                                                                        className="cursor-pointer"
+                                                                                    >
+                                                                                        {t(
+                                                                                            'repeatLead.reattempt.closedRepeatTakesOver.label'
+                                                                                        )}
+                                                                                    </Label>
+                                                                                    <p className="text-xs text-muted-foreground">
+                                                                                        {t(
+                                                                                            'repeatLead.reattempt.closedRepeatTakesOver.hint'
+                                                                                        )}
+                                                                                    </p>
+                                                                                </div>
                                                                                 <Switch
                                                                                     id="repeat-reattempt-closed-takes-over"
                                                                                     checked={
@@ -791,27 +782,32 @@ export default function LeadDedupSettings() {
                                                                                         )
                                                                                     }
                                                                                 />
-                                                                                <div className="flex flex-col gap-0.5">
-                                                                                    <Label
-                                                                                        htmlFor="repeat-reattempt-closed-takes-over"
-                                                                                        className="cursor-pointer"
-                                                                                    >
-                                                                                        {t(
-                                                                                            'repeatLead.reattempt.closedRepeatTakesOver.label'
-                                                                                        )}
-                                                                                    </Label>
-                                                                                    <p className="text-xs text-muted-foreground">
-                                                                                        {t(
-                                                                                            'repeatLead.reattempt.closedRepeatTakesOver.hint'
-                                                                                        )}
-                                                                                    </p>
-                                                                                </div>
                                                                             </div>
                                                                         )}
                                                                     </div>
+                                                                    <Switch
+                                                                        id="repeat-reattempt-open-only"
+                                                                        checked={
+                                                                            repeatLead.reattempt
+                                                                                .duplicateOpenOnly
+                                                                        }
+                                                                        onCheckedChange={(v) =>
+                                                                            updateReattempt({
+                                                                                duplicateOpenOnly:
+                                                                                    v,
+                                                                            })
+                                                                        }
+                                                                    />
                                                                 </div>
                                                             )}
                                                     </div>
+                                                    <Switch
+                                                        id={`repeat-reattempt-${key}`}
+                                                        checked={repeatLead.reattempt[key]}
+                                                        onCheckedChange={(v) =>
+                                                            updateReattempt({ [key]: v })
+                                                        }
+                                                    />
                                                 </div>
                                             ))}
                                             <div className="flex flex-col gap-1.5">
@@ -872,7 +868,6 @@ export default function LeadDedupSettings() {
                         </div>
                     </div>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }

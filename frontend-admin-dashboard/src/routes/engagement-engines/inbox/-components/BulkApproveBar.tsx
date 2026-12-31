@@ -122,7 +122,7 @@ export function BulkApproveBar({
                         disable={busy}
                         onClick={() => setConfirming(true)}
                     >
-                        <CheckCircle className="me-1 size-3.5" />
+                        <CheckCircle className="size-3.5" />
                         {running
                             ? t(mode === 'approve' ? 'bulk.approving' : 'bulk.working', {
                                   done: running.done,

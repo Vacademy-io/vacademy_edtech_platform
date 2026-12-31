@@ -71,7 +71,7 @@ export const LearnerGuardianControls = ({ learner, index, instituteId, onChange,
         <div className="mt-2 border-t border-neutral-100 pt-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                    <Switch
+                    <Switch aria-label={t('toggle.isGuardianLabel')}
                         id={`${idBase}-is-guardian`}
                         checked={isGuardianOn}
                         onCheckedChange={handleToggleIsGuardian}
@@ -98,7 +98,7 @@ export const LearnerGuardianControls = ({ learner, index, instituteId, onChange,
                     <button
                         type="button"
                         onClick={closeAddGuardian}
-                        className="text-caption text-neutral-400 hover:text-danger-500"
+                        className="text-caption text-neutral-500 hover:text-danger-500"
                     >
                         {t('toggle.removeGuardianButton')}
                     </button>
@@ -106,7 +106,7 @@ export const LearnerGuardianControls = ({ learner, index, instituteId, onChange,
             </div>
 
             {!isNewChip && !canAddGuardian && (
-                <p className="mt-1 text-caption text-neutral-400">
+                <p className="mt-1 text-caption text-neutral-500">
                     {t('hints.emailRequired')}
                 </p>
             )}

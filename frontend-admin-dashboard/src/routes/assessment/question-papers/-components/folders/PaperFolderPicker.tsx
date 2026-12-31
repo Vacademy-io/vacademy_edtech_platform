@@ -113,7 +113,7 @@ export const PaperFolderPicker = ({
         <div className="flex flex-col gap-4">
             <section aria-label={t('grid.title')}>
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-base font-semibold text-neutral-800">{t('grid.title')}</h2>
+                    <h2 className="text-title text-neutral-900">{t('grid.title')}</h2>
                     <PaperFolderViewSwitch value={view} onChange={setView} />
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -127,9 +127,7 @@ export const PaperFolderPicker = ({
                 </div>
                 {showUnfiled ? (
                     <div className="mt-6 flex flex-wrap items-baseline gap-x-2">
-                        <h2 className="text-base font-semibold text-neutral-800">
-                            {t('grid.unfiledTitle')}
-                        </h2>
+                        <h2 className="text-title text-neutral-900">{t('grid.unfiledTitle')}</h2>
                         <p className="text-caption text-neutral-500">{t('banner.unfiledHint')}</p>
                     </div>
                 ) : null}
@@ -195,9 +193,7 @@ const PickerFolderHeader = ({
                     iconSize={20}
                 />
                 <div className="min-w-0">
-                    <h2 className="truncate text-base font-semibold text-neutral-900">
-                        {folder.name}
-                    </h2>
+                    <h2 className="truncate text-title text-neutral-900">{folder.name}</h2>
                     <p className="truncate text-caption text-neutral-500">
                         {[t('grid.count', { count: folder.paper_count }), folder.description]
                             .filter(Boolean)

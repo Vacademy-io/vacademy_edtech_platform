@@ -13,12 +13,13 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ArrowSquareOut, FlowArrow as WorkflowIcon, ArrowsClockwise } from '@phosphor-icons/react';
+import { ArrowSquareOut, ArrowsClockwise } from '@phosphor-icons/react';
 import {
     getActiveWorkflowsQuery,
     getWorkflowForEditing,
 } from '@/services/workflow-service';
 import type { Workflow, WorkflowBuilderDTO } from '@/types/workflow/workflow-types';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 /**
  * Trigger event names that operate on AUDIENCE entities. A workflow with
@@ -222,7 +223,6 @@ export function LinkedWorkflowsDialog({
             <DialogContent className="max-w-2xl">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <WorkflowIcon size={20} className="text-primary-500" />
                         {t('dialog.titlePrefix')} <span className="font-semibold">&ldquo;{audienceName}&rdquo;</span>
                     </DialogTitle>
                     <DialogDescription>
@@ -232,7 +232,7 @@ export function LinkedWorkflowsDialog({
 
                 {/* Manual refresh — shows that data is fetched fresh and lets user re-query */}
                 <div className="flex items-center justify-between -mt-1">
-                    <p className="text-2xs text-gray-400">
+                    <p className="text-2xs text-neutral-500">
                         {isFetching
                             ? t('status.refreshing')
                             : t('status.foundCount', { count: linked.length })}
@@ -259,13 +259,11 @@ export function LinkedWorkflowsDialog({
                         </p>
                     )}
                     {!showLoadingState && !isError && linked.length === 0 && (
-                        <div className="text-center py-8 space-y-2">
-                            <WorkflowIcon size={40} className="text-gray-300 mx-auto" />
-                            <p className="text-sm text-gray-500">{t('empty.title')}</p>
-                            <p className="text-xs text-gray-400">
-                                {t('empty.hint')}
-                            </p>
-                        </div>
+                        <EmptyState
+                            compact
+                            title={t('empty.title')}
+                            description={t('empty.hint')}
+                        />
                     )}
                     {!showLoadingState && !isError && linked.map((w) => (
                         <div
@@ -284,7 +282,7 @@ export function LinkedWorkflowsDialog({
                                             {t('badge.global')}
                                         </Badge>
                                     )}
-                                    <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 text-2xs font-medium">
+                                    <Badge variant="outline" className="bg-info-50 text-info-700 border-info-200 text-2xs font-medium">
                                         {w.matchReason === 'event-driven' ? t('badge.matchReason.eventDriven') : t('badge.matchReason.scheduled')}
                                     </Badge>
                                     <Badge
@@ -302,7 +300,7 @@ export function LinkedWorkflowsDialog({
                                     <p className="mt-1 text-xs text-gray-500 line-clamp-2">{w.description}</p>
                                 )}
                                 {w.trigger?.trigger_event_name && (
-                                    <p className="mt-1 text-2xs text-gray-400 font-mono">
+                                    <p className="mt-1 text-2xs text-neutral-500 font-mono">
                                         {t('workflow.triggerLabel', { name: w.trigger.trigger_event_name })}
                                     </p>
                                 )}

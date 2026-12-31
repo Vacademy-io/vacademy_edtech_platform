@@ -108,9 +108,7 @@ export function AfterEnquiryDialog({
                             onClick={onClick}
                             className="flex items-start gap-3 rounded-lg border border-neutral-200 p-4 text-start transition-colors hover:border-primary-300 hover:bg-primary-50 disabled:opacity-60"
                         >
-                            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                                <Icon size={22} weight="duotone" />
-                            </span>
+                            <Icon className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                             <span className="min-w-0">
                                 <span className="block text-body font-medium text-neutral-900">
                                     {t(`afterEnquiry.${key}`)}

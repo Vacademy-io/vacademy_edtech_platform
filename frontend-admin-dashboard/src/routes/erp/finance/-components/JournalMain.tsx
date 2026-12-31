@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, DownloadSimple } from '@phosphor-icons/react';
+import { DownloadSimple } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MoneyCell } from '@/components/design-system/money-cell';
 import {
@@ -22,6 +22,7 @@ import {
 } from '@/routes/erp/people/-components/HrStates';
 import { downloadBlobAsFile, monthFileStamp, useJournal } from '../-hooks/use-finance';
 import { JournalEntryCard } from './JournalEntryCard';
+import { PageHeader } from '@/components/design-system/page-header';
 
 const toAmount = (value: number | string | null | undefined): number => {
     const numeric = typeof value === 'string' ? Number(value) : (value ?? 0);
@@ -39,7 +40,7 @@ const toAmount = (value: number | string | null | undefined): number => {
  * Defaults to last month for the same reason payroll does — you close a month
  * after it ends, so the month you came to look at is almost never the current one.
  */
-export const JournalMain = () => {
+export const JournalMain = ({ title }: { title: string }) => {
     const { t } = useTranslation('erpJournalMain');
     const { isHrAdmin, isHrStaff } = useHrRole();
     const [period, setPeriod] = useState<MonthValue>(() => previousMonthValue());
@@ -71,7 +72,7 @@ export const JournalMain = () => {
 
     return (
         <div className="flex flex-col gap-4">
-            <p className="max-w-3xl text-body text-muted-foreground">{t('intro')}</p>
+            <PageHeader title={title} description={t('intro')} />
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <MonthPicker
@@ -107,7 +108,6 @@ export const JournalMain = () => {
                 <HrLoadingRows rows={4} />
             ) : entries.length === 0 ? (
                 <HrEmptyState
-                    icon={<BookOpen size={40} className="text-muted-foreground" />}
                     title={t('emptyState.title', { period: formatMonthValue(period) })}
                     description={t('emptyState.description')}
                 />

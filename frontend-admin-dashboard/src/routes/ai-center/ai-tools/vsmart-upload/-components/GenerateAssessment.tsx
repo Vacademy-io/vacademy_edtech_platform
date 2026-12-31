@@ -14,12 +14,11 @@ import AITasksList from '@/routes/ai-center/-components/AITasksList';
 import { UseFormReturn } from 'react-hook-form';
 import { SectionFormType } from '@/types/assessments/assessment-steps';
 import { getRandomTaskName } from '@/routes/ai-center/-utils/helper';
-import { ArrowRight, FilePdf, Sparkle, UploadSimple, X } from '@phosphor-icons/react';
+import { ArrowRight, FilePdf, X } from '@phosphor-icons/react';
 import { AITaskIndividualListInterface } from '@/types/ai/generate-assessment/generate-complete-assessment';
 import {
     relativeTime,
     statusLabel,
-    statusStyles,
     taskDisplayName,
 } from '@/routes/ai-center/-utils/format';
 import { GeneratingState } from '@/routes/ai-center/-components/GeneratingState';
@@ -31,6 +30,8 @@ import {
     buildQuestionPrompt,
 } from '@/routes/ai-center/-components/QuestionConfigPanel';
 import { useTranslation } from 'react-i18next';
+import { PageHeader } from '@/components/design-system/page-header';
+import { DropHint } from '@/components/design-system/drop-hint';
 
 const ACCEPTED_FORMATS = '.pdf,.doc,.docx,.ppt,.pptx,.html';
 const ACCEPTED_EXTENSIONS = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'html'];
@@ -317,13 +318,8 @@ const GenerateAIAssessmentComponent = ({
                   : '';
 
     return (
-        <div className="flex w-full flex-col gap-8 px-4 pb-12 sm:px-8">
-            <header className="flex flex-col gap-1">
-                <h1 className="text-2xl font-semibold text-gray-900 sm:text-3xl">
-                    {t('header.title')}
-                </h1>
-                <p className="text-sm text-gray-500">{t('header.subtitle')}</p>
-            </header>
+        <div className="flex w-full flex-col gap-8 pb-12">
+            <PageHeader title={t('header.title')} description={t('header.subtitle')} />
 
             {!fileChosen ? (
                 <div
@@ -331,29 +327,19 @@ const GenerateAIAssessmentComponent = ({
                     onDragLeave={handleDragLeave}
                     onDrop={handleDrop}
                     onClick={() => fileInputRef.current?.click()}
-                    className={`flex w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed bg-white p-10 text-center transition-colors sm:p-14 ${
+                    className={`flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed bg-white p-4 text-center transition-colors sm:p-8 ${
                         isDragActive
                             ? 'border-primary-400 bg-primary-50'
                             : 'border-neutral-200 hover:border-primary-300 hover:bg-neutral-50'
                     }`}
                 >
-                    <div className="flex size-14 items-center justify-center rounded-full bg-primary-50 text-primary-500">
-                        <UploadSimple size={26} weight="bold" />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                        <p className="text-base font-medium text-gray-900">
-                            {t('dropzone.title')}
-                        </p>
-                        <p className="text-xs text-neutral-500">{t('dropzone.subtitle')}</p>
-                    </div>
+                    <DropHint hint={t('dropzone.subtitle')}>{t('dropzone.title')}</DropHint>
                 </div>
             ) : (
                 <div className="flex w-full flex-col gap-4">
                     <div className="flex items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white p-4">
                         <div className="flex min-w-0 items-center gap-3">
-                            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                                <FilePdf size={20} weight="fill" />
-                            </div>
+                            <FilePdf className="size-5 shrink-0 text-neutral-500" />
                             <div className="flex min-w-0 flex-col">
                                 <span className="truncate text-sm font-medium text-gray-900">
                                     {fileName}
@@ -383,7 +369,7 @@ const GenerateAIAssessmentComponent = ({
                             readyTask={readyTask}
                             openPreview={openPreviewDialog}
                             setOpenPreview={setOpenPreviewDialog}
-                            heading={t('toolName')}
+                            tool="upload"
                             pollGenerateAssessment={pollGenerateAssessment}
                             sectionsForm={form}
                             currentSectionIndex={currentSectionIndex}
@@ -404,9 +390,9 @@ const GenerateAIAssessmentComponent = ({
                             subtitle={t('generatingState.draftingSubtitle')}
                         />
                     ) : phase === 'uploading' || phase === 'processing' ? (
-                        <div className="flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4">
-                            <div className="size-4 shrink-0 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" />
-                            <p className="text-sm text-blue-900">{workingLabel}</p>
+                        <div className="flex items-center gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-4">
+                            <div className="size-4 shrink-0 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" />
+                            <p className="text-sm text-neutral-700">{workingLabel}</p>
                         </div>
                     ) : pageWiseGenerateQuestionsStatus ? (
                         <GeneratingState
@@ -465,7 +451,7 @@ const GenerateAIAssessmentComponent = ({
             />
 
             <AITasksList
-                heading={t('toolName')}
+                tool="upload"
                 enableDialog={enableTasksDialog}
                 setEnableDialog={setEnableTasksDialog}
                 pollGenerateAssessment={pollGenerateAssessment}

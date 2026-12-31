@@ -66,18 +66,14 @@ const rowClass =
     'group flex w-full items-center gap-4 rounded-lg border border-neutral-200 bg-white px-4 py-3 text-start transition-colors hover:border-primary-300 hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500';
 
 const TypeIcon = ({ icon: IconComponent }: { icon: Icon }) => (
-    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500 transition-colors group-hover:bg-white">
-        <IconComponent size={22} weight="duotone" />
-    </span>
+    <IconComponent className="size-5 shrink-0 text-neutral-500" />
 );
 
 const GroupHeading = ({ label, showColumns }: { label: string; showColumns?: boolean }) => {
     const { t } = useTranslation('assessmentScheduleTestHeaderDescription');
     return (
         <div className="flex items-end gap-4 border-x border-transparent px-4 pb-2">
-            <span className="flex-1 text-caption font-semibold uppercase tracking-wide text-neutral-500">
-                {label}
-            </span>
+            <span className="flex-1 text-caption font-medium text-neutral-500">{label}</span>
             {showColumns && (
                 <>
                     <span
@@ -149,7 +145,7 @@ export const AssessmentTypePicker = ({ onPick }: { onPick: (type: AssessmentType
                                     <span className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-caption text-neutral-600 md:hidden">
                                         {facts.map((fact) => (
                                             <span key={fact.label}>
-                                                <span className="text-neutral-400">
+                                                <span className="text-neutral-500">
                                                     {fact.label}:
                                                 </span>{' '}
                                                 {fact.value}
@@ -213,11 +209,7 @@ export const AssessmentTypePicker = ({ onPick }: { onPick: (type: AssessmentType
             </section>
 
             <p className="flex items-start gap-2 rounded-lg bg-neutral-50 p-3 text-caption text-neutral-600">
-                <Lightbulb
-                    size={16}
-                    weight="duotone"
-                    className="mt-0.5 shrink-0 text-primary-500"
-                />
+                <Lightbulb size={16} className="mt-0.5 shrink-0 text-primary-500" />
                 {t('typePicker.notSure')}
             </p>
         </div>

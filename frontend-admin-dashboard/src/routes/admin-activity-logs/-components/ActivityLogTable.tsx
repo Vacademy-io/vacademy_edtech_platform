@@ -12,12 +12,14 @@ import { Card } from '@/components/ui/card';
 import { MyButton } from '@/components/design-system/button';
 import { MyPagination } from '@/components/design-system/pagination';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Info, MagnifyingGlass, WarningCircle } from '@phosphor-icons/react';
+import { Info, WarningCircle } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import type {
     AdminActivityLog,
     AdminActivityLogPage,
 } from '@/services/admin-activity-logs/getActivityLogs';
+import { formatDate, formatDateTime } from '@/lib/formatters';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 interface Props {
     page: AdminActivityLogPage | undefined;
@@ -105,7 +107,7 @@ const formatAbsoluteTime = (iso: string | null | undefined) => {
     if (!iso) return '—';
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return '—';
-    return d.toLocaleString();
+    return formatDateTime(d);
 };
 
 const formatRelativeTime = (iso: string | null | undefined) => {
@@ -122,7 +124,7 @@ const formatRelativeTime = (iso: string | null | undefined) => {
     if (hr < 24) return `${hr}h ago`;
     const days = Math.floor(hr / 24);
     if (days < 30) return `${days}d ago`;
-    return d.toLocaleDateString();
+    return formatDate(d);
 };
 
 // Patterns marking which parts of a description are names worth bolding.
@@ -344,19 +346,19 @@ export function ActivityLogTable({
                     <Table>
                         <TableHeader>
                             <TableRow className="bg-neutral-50 hover:bg-neutral-50">
-                                <TableHead className="w-32 whitespace-nowrap pl-4 text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                                <TableHead className="w-32 whitespace-nowrap ps-4 text-caption font-medium text-neutral-500">
                                     When
                                 </TableHead>
-                                <TableHead className="text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                                <TableHead className="text-caption font-medium text-neutral-500">
                                     Activity
                                 </TableHead>
-                                <TableHead className="whitespace-nowrap text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                                <TableHead className="whitespace-nowrap text-caption font-medium text-neutral-500">
                                     Resource
                                 </TableHead>
-                                <TableHead className="whitespace-nowrap text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                                <TableHead className="whitespace-nowrap text-caption font-medium text-neutral-500">
                                     Action
                                 </TableHead>
-                                <TableHead className="whitespace-nowrap pr-4 text-right text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                                <TableHead className="whitespace-nowrap pe-4 text-end text-caption font-medium text-neutral-500">
                                     <Tooltip>
                                         <TooltipTrigger className="inline-flex items-center gap-1">
                                             Latency
@@ -383,7 +385,7 @@ export function ActivityLogTable({
                             ) : rows.length === 0 ? (
                                 <TableRow>
                                     <TableCell colSpan={5} className="py-12">
-                                        <EmptyState
+                                        <NoEntries
                                             hasActiveFilters={hasActiveFilters}
                                             onClearFilters={onClearFilters}
                                         />
@@ -420,7 +422,7 @@ export function ActivityLogTable({
                                         <TableCell className="align-top">
                                             <div className="flex items-start gap-2.5">
                                                 <span
-                                                    className="mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-50 text-caption font-semibold text-primary-500"
+                                                    className="mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-caption font-semibold text-neutral-700"
                                                     aria-hidden="true"
                                                 >
                                                     {initialsOf(getActorLabel(row))}
@@ -454,7 +456,7 @@ export function ActivityLogTable({
                                             </div>
                                         </TableCell>
                                         <TableCell className="whitespace-nowrap align-top">
-                                            <span className="inline-block rounded-md bg-neutral-100 px-2 py-0.5 text-caption text-neutral-600">
+                                            <span className="inline-block rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                 {resourceLabel(row.entity_type)}
                                             </span>
                                         </TableCell>
@@ -478,7 +480,7 @@ export function ActivityLogTable({
                 </div>
 
                 {totalElements > 0 && (
-                    <div className="border-t border-neutral-200 bg-neutral-50 px-4 py-2.5">
+                    <div className="border-t border-neutral-200 px-4 py-2.5">
                         <MyPagination
                             currentPage={currentPage}
                             totalPages={totalPages}
@@ -500,7 +502,7 @@ export function ActivityLogTable({
  * only starts appearing once someone performs that action on a version of the
  * service that audits it. Say which, and offer the one-click way out.
  */
-function EmptyState({
+function NoEntries({
     hasActiveFilters,
     onClearFilters,
 }: {
@@ -508,32 +510,21 @@ function EmptyState({
     onClearFilters: () => void;
 }) {
     return (
-        <div className="flex flex-col items-center justify-center gap-2 text-center">
-            <span className="inline-flex size-10 items-center justify-center rounded-full bg-neutral-100 text-neutral-400">
-                <MagnifyingGlass className="size-5" />
-            </span>
-            <p className="text-body font-medium text-neutral-700">No audit entries</p>
-            {hasActiveFilters ? (
-                <>
-                    <p className="max-w-md text-caption text-neutral-500">
-                        Nothing matches the current filters. A resource shows up here only after
-                        someone performs that action — try clearing the filters or widening the date
-                        range.
-                    </p>
-                    <MyButton
-                        buttonType="secondary"
-                        scale="small"
-                        className="mt-1 sm:!min-w-0"
-                        onClick={onClearFilters}
-                    >
+        <EmptyState
+            compact
+            title="No audit entries"
+            description={
+                hasActiveFilters
+                    ? 'Nothing matches the current filters. A resource shows up here only after someone performs that action — try clearing the filters or widening the date range.'
+                    : 'Admin actions across the institute will appear here as they happen.'
+            }
+            action={
+                hasActiveFilters && (
+                    <MyButton buttonType="secondary" scale="small" onClick={onClearFilters}>
                         Clear filters
                     </MyButton>
-                </>
-            ) : (
-                <p className="text-caption text-neutral-500">
-                    Admin actions across the institute will appear here as they happen.
-                </p>
-            )}
-        </div>
+                )
+            }
+        />
     );
 }

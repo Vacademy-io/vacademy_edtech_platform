@@ -4,9 +4,9 @@
     "loadHint": "Something went wrong while fetching tags for this learner."
   },
   "toast": {
-    "addSuccess": "Tag added successfully",
+    "addSuccess": "Tag added",
     "addError": "Failed to add tag",
-    "removeSuccess": "Tag removed successfully",
+    "removeSuccess": "Tag removed",
     "removeError": "Failed to remove tag"
   },
   "activeSection": {

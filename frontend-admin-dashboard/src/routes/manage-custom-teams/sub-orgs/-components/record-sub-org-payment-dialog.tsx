@@ -13,7 +13,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Loader2 } from 'lucide-react';
+import { CircleNotch } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MyButton } from '@/components/design-system/button';
@@ -155,7 +155,7 @@ export function RecordSubOrgPaymentDialog({
                     </label>
                 </div>
 
-                <DialogFooter className="gap-2">
+                <DialogFooter>
                     <MyButton
                         type="button"
                         buttonType="secondary"
@@ -174,7 +174,7 @@ export function RecordSubOrgPaymentDialog({
                     >
                         {mutation.isPending ? (
                             <>
-                                <Loader2 className="size-4 animate-spin" />
+                                <CircleNotch className="size-4 animate-spin" />
                                 {t('saving')}
                             </>
                         ) : (

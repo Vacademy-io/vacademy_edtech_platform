@@ -1,15 +1,4 @@
-import {
-    User,
-    GraduationCap,
-    Phone,
-    MapPin,
-    Users,
-    HandCoinsIcon,
-    Tag,
-    Folders,
-    FileText,
-    DownloadSimple,
-} from '@phosphor-icons/react';
+import { DownloadSimple } from '@phosphor-icons/react';
 import { useStudentSidebar } from '@/routes/manage-students/students-list/-context/selected-student-sidebar-context';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -32,11 +21,11 @@ import { useCanEditStudentDetails } from './use-can-edit-student-details';
 import { StudentAttribution } from '../student-attribution/student-attribution';
 import { StudentReferral } from '../student-referral/student-referral';
 import { OverviewRemarks } from './overview-remarks';
-import { OverviewHeader } from './overview-header';
 import { OverviewOtherContacts } from './overview-other-contacts';
 import { CustomFieldValueDisplay } from '@/components/common/custom-fields/CustomFieldValueDisplay';
 import { isPrivateMediaUrl } from '@/lib/private-media';
 import { useLoginsWithheld } from '@/services/learner-login-rights';
+import { formatDate } from '@/lib/formatters';
 
 /** A stored private-bucket file link opens through a signed link; other values stay text. */
 const asFileOrText = (value: string) =>
@@ -289,14 +278,6 @@ export const StudentOverview = ({ isSubmissionTab }: { isSubmissionTab?: boolean
     // Section icon keyed by the section's stable key (the section order is
     // data-driven, so an index-based map would drift when toggles add/remove
     // sections, and the translated heading is locale-dependent).
-    const SECTION_ICONS: Record<string, typeof User> = {
-        [OverviewSectionKey.GeneralDetails]: GraduationCap,
-        [OverviewSectionKey.ContactInformation]: Phone,
-        [OverviewSectionKey.LocationDetails]: MapPin,
-        [OverviewSectionKey.GuardianDetails]: Users,
-        [OverviewSectionKey.ReferralDetails]: HandCoinsIcon,
-    };
-
     return (
         <div className="flex flex-col gap-3 text-card-foreground">
             {/* Single primary action — edit the profile. This sidebar is shared between
@@ -312,18 +293,16 @@ export const StudentOverview = ({ isSubmissionTab }: { isSubmissionTab?: boolean
                 </div>
             )}
 
-            {/* Overview header, with Remarks + Call inside it. The academic-staff loop (call
-                the learner, note the outcome) lives at the top so it is reachable without
-                scrolling past the profile sections. */}
+            {/* Remarks + Call. The academic-staff loop (call the learner, note the outcome)
+                lives at the top so it is reachable without scrolling past the profile
+                sections. */}
             {userId && (
-                <OverviewHeader>
-                    <OverviewRemarks
-                        userId={userId}
-                        userName={selectedStudent?.full_name}
-                        phone={selectedStudent?.mobile_number || studentDetails?.mobile_number}
-                        leadResponseId={leadResponseId}
-                    />
-                </OverviewHeader>
+                <OverviewRemarks
+                    userId={userId}
+                    userName={selectedStudent?.full_name}
+                    phone={selectedStudent?.mobile_number || studentDetails?.mobile_number}
+                    leadResponseId={leadResponseId}
+                />
             )}
 
             {/* Detail sections — clean label/value cards (General Details,
@@ -333,7 +312,6 @@ export const StudentOverview = ({ isSubmissionTab }: { isSubmissionTab?: boolean
             {selectedStudent != null ? (
                 overviewData?.map((studentDetail, key) => {
                     if (studentDetail.headingKey === OverviewSectionKey.AccountCredentials) return null;
-                    const SectionIcon = SECTION_ICONS[studentDetail.headingKey] ?? User;
                     const rows = (studentDetail.content || []).filter(
                         (fieldRow) => !HIDDEN_GENERAL_FIELD_KEYS.has(fieldRow.key)
                     );
@@ -342,7 +320,6 @@ export const StudentOverview = ({ isSubmissionTab }: { isSubmissionTab?: boolean
                     return (
                         <ProfileSectionCard
                             key={key}
-                            icon={SectionIcon}
                             heading={studentDetail.heading}
                         >
                             <dl>
@@ -395,7 +372,7 @@ export const StudentOverview = ({ isSubmissionTab }: { isSubmissionTab?: boolean
                     );
                 })
             ) : (
-                <ProfileEmpty icon={User} title={t('empty.noOverviewData')} />
+                <ProfileEmpty title={t('empty.noOverviewData')} />
             )}
 
             {/* Other phones / emails this lead's person enquired with (leads only;
@@ -412,7 +389,7 @@ export const StudentOverview = ({ isSubmissionTab }: { isSubmissionTab?: boolean
 
             {/* Custom field groups */}
             {fieldGroups.map((group) => (
-                <ProfileSectionCard key={group.id} icon={Folders} heading={group.name}>
+                <ProfileSectionCard key={group.id} heading={group.name}>
                     <dl>
                         {group.fields.map((field) => {
                             const value =
@@ -431,7 +408,7 @@ export const StudentOverview = ({ isSubmissionTab }: { isSubmissionTab?: boolean
 
             {/* Individual custom fields */}
             {(customFields.length > 0 || filledOtherFields.length > 0) && (
-                <ProfileSectionCard icon={Tag} heading={t('sections.customFields')}>
+                <ProfileSectionCard heading={t('sections.customFields')}>
                     <dl>
                         {customFields.map((field) => {
                             const value =
@@ -467,17 +444,17 @@ export const StudentOverview = ({ isSubmissionTab }: { isSubmissionTab?: boolean
             {/* Terms & Conditions — always shown so admins can see signing status
                 at a glance (Signed / Not Signed), with the signed date + PDF when
                 available. */}
-            <ProfileSectionCard icon={FileText} heading={t('sections.termsAndConditions')}>
+            <ProfileSectionCard heading={t('sections.termsAndConditions')}>
                 <dl>
                     <ProfileFieldRow
                         label={t('fields.status')}
                         value={
                             selectedStudent?.tnc_accepted ? (
-                                <span className="inline-flex items-center rounded-full bg-success-50 px-2 py-0.5 text-caption font-semibold text-success-700 ring-1 ring-success-200">
+                                <span className="inline-flex items-center rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
                                     {t('status.signed')}
                                 </span>
                             ) : (
-                                <span className="inline-flex items-center rounded-full bg-warning-50 px-2 py-0.5 text-caption font-semibold text-warning-700 ring-1 ring-warning-200">
+                                <span className="inline-flex items-center rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                                     {t('status.notSigned')}
                                 </span>
                             )
@@ -486,9 +463,7 @@ export const StudentOverview = ({ isSubmissionTab }: { isSubmissionTab?: boolean
                     {selectedStudent?.tnc_accepted && selectedStudent?.tnc_accepted_date && (
                         <ProfileFieldRow
                             label={t('fields.signedOn')}
-                            value={new Date(
-                                selectedStudent.tnc_accepted_date
-                            ).toLocaleDateString()}
+                            value={formatDate(selectedStudent.tnc_accepted_date)}
                         />
                     )}
                     {selectedStudent?.tnc_accepted && tncFileUrl && (

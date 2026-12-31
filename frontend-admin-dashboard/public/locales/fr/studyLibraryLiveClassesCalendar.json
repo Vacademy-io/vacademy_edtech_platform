@@ -1,7 +1,8 @@
 {
     "view": {
         "list": "Liste",
-        "calendar": "Calendrier"
+        "calendar": "Calendrier",
+        "label": "Affichage"
     },
     "today": "Aujourd’hui",
     "previousMonth": "Mois précédent",

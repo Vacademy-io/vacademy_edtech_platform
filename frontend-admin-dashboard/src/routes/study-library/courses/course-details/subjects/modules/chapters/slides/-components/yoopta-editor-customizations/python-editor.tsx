@@ -220,7 +220,7 @@ export function MultiLangCodeBlock({
                         cursor: loading || !isEditorReady ? 'not-allowed' : 'pointer',
                     }}
                 >
-                    {loading ? t('running') : `▶ ${t('run')}`}
+                    {loading ? t('running') : t('run')}
                 </button>
 
                 {/* Toggle Switch for Edit/View Mode */}

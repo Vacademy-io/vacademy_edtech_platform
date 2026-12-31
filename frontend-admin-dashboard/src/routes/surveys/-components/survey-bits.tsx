@@ -20,7 +20,7 @@ export function SettingsCard({
             className={cn('flex flex-col gap-4 rounded-lg border border-neutral-200 bg-white p-5', className)}
         >
             <div>
-                <h3 className="text-subtitle font-semibold text-neutral-900">{title}</h3>
+                <h3 className="text-title text-neutral-900">{title}</h3>
                 {description ? (
                     <p className="mt-1 text-body text-neutral-500">{description}</p>
                 ) : null}

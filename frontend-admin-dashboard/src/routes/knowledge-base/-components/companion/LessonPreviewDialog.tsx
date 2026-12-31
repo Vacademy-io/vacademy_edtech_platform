@@ -99,7 +99,7 @@ function PreviewCard({ card, index }: { card: LessonCard; index: number }) {
                 <p className="text-body font-semibold text-neutral-700">
                     {t('preview.cardTitle', { n: index + 1, title: card.title || card.kind })}
                 </p>
-                <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-caption text-neutral-500">
+                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                     {card.kind}
                 </span>
             </div>
@@ -108,7 +108,7 @@ function PreviewCard({ card, index }: { card: LessonCard; index: number }) {
             ) : ready && card.html_doc ? (
                 <CardFrame doc={card.html_doc} title={card.title || card.kind} />
             ) : (
-                <div className="flex h-32 items-center justify-center gap-2 rounded-md border border-dashed border-neutral-300 text-caption text-neutral-500">
+                <div className="flex h-32 items-center justify-center gap-2 px-4 py-6 text-body text-neutral-600">
                     <Spinner className="size-4 animate-spin" />
                     {t('preview.cardPending')}
                 </div>

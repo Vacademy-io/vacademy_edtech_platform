@@ -2,17 +2,17 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
-import { Check, Info, Minus, PencilSimple, Plus, Warning } from '@phosphor-icons/react';
+import { Check, Info, Minus, PencilSimple, Plus } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { StatusChip } from '@/components/design-system/status-chips';
 import { MyTable, type TableData } from '@/components/design-system/table';
-import { Card, CardContent } from '@/components/ui/card';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { getInstituteId } from '@/constants/helper';
 import { fetchSalaryComponents, hrKeys } from '@/routes/erp/-shared/hr-service';
 import type { SalaryComponentDTO } from '@/routes/erp/-shared/hr-types';
 import { ComponentDialog } from './ComponentDialog';
 import { COMPONENT_CATEGORY_LABELS, ComponentTypeChip } from './salary-meta';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
 
 const BoolCell = ({ value }: { value: boolean | undefined }) => {
     const { t } = useTranslation('erpComponentsTab');
@@ -139,7 +139,7 @@ export const ComponentsTab = ({ isHrAdmin }: { isHrAdmin: boolean }) => {
                             {row.original.gl_account_code}
                         </span>
                     ) : (
-                        <span className="text-caption text-neutral-400">{t('glDefault')}</span>
+                        <span className="text-caption text-neutral-500">{t('glDefault')}</span>
                     ),
             },
             {
@@ -203,39 +203,18 @@ export const ComponentsTab = ({ isHrAdmin }: { isHrAdmin: boolean }) => {
             </div>
 
             {isError ? (
-                <Card>
-                    <CardContent className="flex flex-col items-start gap-3 p-6">
-                        <div className="flex items-center gap-2 text-body text-danger-600">
-                            <Warning size={18} />
-                            {t('loadError')}
-                        </div>
-                        <MyButton
-                            buttonType="secondary"
-                            scale="medium"
-                            onAsyncClick={async () => {
-                                await refetch();
-                            }}
-                            loadingText={t('retrying')}
-                        >
-                            {t('retry')}
-                        </MyButton>
-                    </CardContent>
-                </Card>
+                <ErrorState title={t('loadError')} onRetry={() => void refetch()} />
             ) : !isLoading && rows.length === 0 ? (
-                <Card>
-                    <CardContent className="flex flex-col items-start gap-3 p-6">
-                        <p className="text-subtitle text-neutral-700">{t('emptyTitle')}</p>
-                        <p className="max-w-xl text-body text-neutral-600">
-                            {t('emptyDescription')}
-                        </p>
-                        {isHrAdmin && (
-                            <MyButton buttonType="primary" scale="medium" onClick={openCreate}>
+                <EmptyState
+                    title={t('emptyTitle')}
+                    description={t('emptyDescription')}
+                    action={isHrAdmin && (
+                            <MyButton buttonType="secondary" scale="medium" onClick={openCreate}>
                                 <Plus size={16} />
                                 {t('addComponent')}
                             </MyButton>
                         )}
-                    </CardContent>
-                </Card>
+                />
             ) : (
                 <MyTable<SalaryComponentDTO>
                     data={tableData}

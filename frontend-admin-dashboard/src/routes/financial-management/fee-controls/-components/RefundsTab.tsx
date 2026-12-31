@@ -14,7 +14,6 @@ import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
 import { MyPagination } from '@/components/design-system/pagination';
 import { MyTable } from '@/components/design-system/table';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import {
     Select,
@@ -27,7 +26,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { QUERY_KEYS_TOUCHED_BY_PAYMENT_CHANGE } from '@/components/fee-controls/MarkReturnedDialog';
 import {
     FEE_CONTROLS_NS,
-    Figure,
     LoadFailed,
     NothingHere,
     dayText,
@@ -64,6 +62,8 @@ import {
 } from '@/services/fee-controls';
 import { useCentreNames } from '../-hooks/useCentreNames';
 import { CompleteRefundDialog, NoteDialog, type RefundPayout } from './DecisionDialogs';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const ALL = 'ALL';
 const STATUSES = ['REQUESTED', 'APPROVED', 'REJECTED', 'COMPLETED'] as const;
@@ -404,210 +404,203 @@ export function RefundsTab({ instituteId }: { instituteId: string }) {
 
     return (
         <div className="flex flex-col gap-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('refunds.summary.title')}</CardTitle>
-                    <CardDescription>{t('refunds.summary.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-4">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-                        <MyInput
-                            inputType="date"
-                            label={t('filters.from')}
-                            input={from}
-                            max={to || today}
-                            onChangeFunction={(e) => setFrom(e.target.value)}
-                        />
-                        <MyInput
-                            inputType="date"
-                            label={t('filters.to')}
-                            input={to}
-                            min={from}
-                            max={today}
-                            onChangeFunction={(e) => setTo(e.target.value)}
-                        />
-                        {hasCentres &&
-                            filter('refund-centre', centreTerm, centre, setCentre, centreChoices)}
+            <SectionCard
+                title={t('refunds.summary.title')}
+                description={t('refunds.summary.description')}
+                bodyClassName="flex flex-col gap-4"
+            >
+                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+                    <MyInput
+                        inputType="date"
+                        label={t('filters.from')}
+                        input={from}
+                        max={to || today}
+                        onChangeFunction={(e) => setFrom(e.target.value)}
+                    />
+                    <MyInput
+                        inputType="date"
+                        label={t('filters.to')}
+                        input={to}
+                        min={from}
+                        max={today}
+                        onChangeFunction={(e) => setTo(e.target.value)}
+                    />
+                    {hasCentres &&
+                        filter('refund-centre', centreTerm, centre, setCentre, centreChoices)}
+                </div>
+
+                {!rangeOk && (
+                    <p role="alert" className="text-body text-danger-600">
+                        {t('filters.rangeError')}
+                    </p>
+                )}
+
+                {rangeOk && summaryQuery.isPending && (
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <Skeleton className="h-24 w-full" />
+                        <Skeleton className="h-24 w-full" />
+                        <Skeleton className="h-24 w-full" />
+                        <Skeleton className="h-24 w-full" />
                     </div>
+                )}
 
-                    {!rangeOk && (
-                        <p role="alert" className="text-body text-danger-600">
-                            {t('filters.rangeError')}
-                        </p>
-                    )}
+                {rangeOk && summaryQuery.isError && (
+                    <LoadFailed
+                        message={refusalText(summaryQuery.error, t('refunds.summary.loadFailed'))}
+                        retryLabel={t('retry')}
+                        onRetry={() => void summaryQuery.refetch()}
+                    />
+                )}
 
-                    {rangeOk && summaryQuery.isPending && (
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                            <Skeleton className="h-24 w-full" />
-                            <Skeleton className="h-24 w-full" />
-                            <Skeleton className="h-24 w-full" />
-                            <Skeleton className="h-24 w-full" />
+                {rangeOk && summary && (
+                    <>
+                        <StatStrip compact>
+                            <Stat
+                                label={t('refunds.summary.collected')}
+                                value={money(summary.collected)}
+                                hint={t('refunds.summary.collectedHint', {
+                                    count: summary.collected_count,
+                                })}
+                            />
+                            <Stat
+                                label={t('refunds.summary.refunded')}
+                                value={money(summary.refunded)}
+                                hint={t('refunds.summary.refundedHint', {
+                                    count: summary.refunded_count,
+                                })}
+                                tone={summary.refunded > 0 ? 'danger' : 'neutral'}
+                            />
+                            <Stat
+                                label={t('refunds.summary.net')}
+                                value={money(summary.net)}
+                                hint={t('refunds.summary.netHint')}
+                            />
+                            <Stat
+                                label={t('refunds.summary.returned')}
+                                value={money(summary.returned)}
+                                hint={t('refunds.summary.returnedHint', {
+                                    count: summary.returned_count,
+                                })}
+                                tone={summary.returned > 0 ? 'warning' : 'neutral'}
+                            />
+                        </StatStrip>
+                        {summary.refunded_outside_collected > 0 && (
+                            <p className="text-caption text-neutral-600">
+                                {t('refunds.summary.outsideNote', {
+                                    amount: money(summary.refunded_outside_collected),
+                                })}
+                            </p>
+                        )}
+                        {summary.rows.length > 0 && (
+                            <ul className="flex flex-col divide-y divide-neutral-200 rounded-lg border border-neutral-200">
+                                {summary.rows.map((row, index) => (
+                                    <li
+                                        key={`${row.refund_date}-${row.sub_org_id}-${row.refund_mode}-${index}`}
+                                        className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-body"
+                                    >
+                                        <span className="text-neutral-800">
+                                            {dayText(row.refund_date)}
+                                            {hasCentres &&
+                                                ` · ${centreName(
+                                                    row.sub_org_id,
+                                                    t('centre.institute'),
+                                                    t('centre.other', { centre: centreTerm })
+                                                )}`}
+                                            {` · ${modeText(row.refund_mode, t('mode.notSet'))}`}
+                                        </span>
+                                        <span className="tabular-nums text-neutral-800">
+                                            {money(row.refunded)}
+                                            <span className="ms-2 text-caption text-neutral-500">
+                                                {t('refunds.summary.rowCount', {
+                                                    count: row.count,
+                                                })}
+                                            </span>
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </>
+                )}
+            </SectionCard>
+
+            <SectionCard
+                title={t('refunds.list.title')}
+                description={t('refunds.list.description')}
+                bodyClassName="flex flex-col gap-4"
+            >
+                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+                    {filter('refund-status', t('refunds.columns.status'), status, setStatus, [
+                        { value: ALL, label: t('filters.allStatuses') },
+                        ...STATUSES.map((s) => ({
+                            value: s,
+                            label: t(`refunds.status.${s}`),
+                        })),
+                    ])}
+                    {filter('refund-kind', t('filters.kind'), kind, setKind, [
+                        { value: ALL, label: t('filters.allKinds') },
+                        { value: 'REFUND', label: t('refunds.kind.REFUND') },
+                        { value: 'BOUNCE', label: t('refunds.kind.BOUNCE') },
+                    ])}
+                </div>
+
+                {listQuery.isPending && (
+                    <MyTable<FeeRefund>
+                        data={undefined}
+                        columns={columns}
+                        isLoading
+                        error={null}
+                        currentPage={0}
+                        enableColumnPinning={false}
+                    />
+                )}
+
+                {listQuery.isError && !listQuery.data && (
+                    <LoadFailed
+                        message={refusalText(listQuery.error, t('refunds.list.loadFailed'))}
+                        retryLabel={t('retry')}
+                        onRetry={() => void listQuery.refetch()}
+                    />
+                )}
+
+                {listQuery.data && rows.length === 0 && (
+                    <NothingHere
+                        compact
+                        title={t('refunds.list.empty.title')}
+                        body={t('refunds.list.empty.body')}
+                    />
+                )}
+
+                {rows.length > 0 && (
+                    <>
+                        <div className="overflow-x-auto">
+                            <MyTable<FeeRefund>
+                                data={tableData}
+                                columns={columns}
+                                isLoading={false}
+                                error={null}
+                                currentPage={page}
+                                enableColumnPinning={false}
+                                fillContainer
+                            />
                         </div>
-                    )}
-
-                    {rangeOk && summaryQuery.isError && (
-                        <LoadFailed
-                            message={refusalText(
-                                summaryQuery.error,
-                                t('refunds.summary.loadFailed')
-                            )}
-                            retryLabel={t('retry')}
-                            onRetry={() => void summaryQuery.refetch()}
-                        />
-                    )}
-
-                    {rangeOk && summary && (
-                        <>
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                                <Figure
-                                    label={t('refunds.summary.collected')}
-                                    value={money(summary.collected)}
-                                    hint={t('refunds.summary.collectedHint', {
-                                        count: summary.collected_count,
-                                    })}
-                                />
-                                <Figure
-                                    label={t('refunds.summary.refunded')}
-                                    value={money(summary.refunded)}
-                                    hint={t('refunds.summary.refundedHint', {
-                                        count: summary.refunded_count,
-                                    })}
-                                    tone={summary.refunded > 0 ? 'danger' : 'neutral'}
-                                />
-                                <Figure
-                                    label={t('refunds.summary.net')}
-                                    value={money(summary.net)}
-                                    hint={t('refunds.summary.netHint')}
-                                    tone="success"
-                                />
-                                <Figure
-                                    label={t('refunds.summary.returned')}
-                                    value={money(summary.returned)}
-                                    hint={t('refunds.summary.returnedHint', {
-                                        count: summary.returned_count,
-                                    })}
-                                    tone={summary.returned > 0 ? 'warning' : 'neutral'}
-                                />
-                            </div>
-                            {summary.refunded_outside_collected > 0 && (
-                                <p className="text-caption text-neutral-600">
-                                    {t('refunds.summary.outsideNote', {
-                                        amount: money(summary.refunded_outside_collected),
-                                    })}
-                                </p>
-                            )}
-                            {summary.rows.length > 0 && (
-                                <ul className="flex flex-col divide-y divide-neutral-200 rounded-lg border border-neutral-200">
-                                    {summary.rows.map((row, index) => (
-                                        <li
-                                            key={`${row.refund_date}-${row.sub_org_id}-${row.refund_mode}-${index}`}
-                                            className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-body"
-                                        >
-                                            <span className="text-neutral-800">
-                                                {dayText(row.refund_date)}
-                                                {hasCentres &&
-                                                    ` · ${centreName(
-                                                        row.sub_org_id,
-                                                        t('centre.institute'),
-                                                        t('centre.other', { centre: centreTerm })
-                                                    )}`}
-                                                {` · ${modeText(row.refund_mode, t('mode.notSet'))}`}
-                                            </span>
-                                            <span className="tabular-nums text-neutral-800">
-                                                {money(row.refunded)}
-                                                <span className="ms-2 text-caption text-neutral-500">
-                                                    {t('refunds.summary.rowCount', {
-                                                        count: row.count,
-                                                    })}
-                                                </span>
-                                            </span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                        </>
-                    )}
-                </CardContent>
-            </Card>
-
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('refunds.list.title')}</CardTitle>
-                    <CardDescription>{t('refunds.list.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-4">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-                        {filter('refund-status', t('refunds.columns.status'), status, setStatus, [
-                            { value: ALL, label: t('filters.allStatuses') },
-                            ...STATUSES.map((s) => ({
-                                value: s,
-                                label: t(`refunds.status.${s}`),
-                            })),
-                        ])}
-                        {filter('refund-kind', t('filters.kind'), kind, setKind, [
-                            { value: ALL, label: t('filters.allKinds') },
-                            { value: 'REFUND', label: t('refunds.kind.REFUND') },
-                            { value: 'BOUNCE', label: t('refunds.kind.BOUNCE') },
-                        ])}
-                    </div>
-
-                    {listQuery.isPending && (
-                        <MyTable<FeeRefund>
-                            data={undefined}
-                            columns={columns}
-                            isLoading
-                            error={null}
-                            currentPage={0}
-                            enableColumnPinning={false}
-                        />
-                    )}
-
-                    {listQuery.isError && !listQuery.data && (
-                        <LoadFailed
-                            message={refusalText(listQuery.error, t('refunds.list.loadFailed'))}
-                            retryLabel={t('retry')}
-                            onRetry={() => void listQuery.refetch()}
-                        />
-                    )}
-
-                    {listQuery.data && rows.length === 0 && (
-                        <NothingHere
-                            title={t('refunds.list.empty.title')}
-                            body={t('refunds.list.empty.body')}
-                        />
-                    )}
-
-                    {rows.length > 0 && (
-                        <>
-                            <div className="overflow-x-auto">
-                                <MyTable<FeeRefund>
-                                    data={tableData}
-                                    columns={columns}
-                                    isLoading={false}
-                                    error={null}
-                                    currentPage={page}
-                                    enableColumnPinning={false}
-                                    fillContainer
-                                />
-                            </div>
-                            {totalPages > 1 && (
-                                <MyPagination
-                                    currentPage={page}
-                                    totalPages={totalPages}
-                                    onPageChange={setPage}
-                                    totalElements={rows.length}
-                                    pageSize={pageSize}
-                                />
-                            )}
-                            {rows.length >= 500 && (
-                                <p className="text-caption text-neutral-500">
-                                    {t('refunds.list.capped')}
-                                </p>
-                            )}
-                        </>
-                    )}
-                </CardContent>
-            </Card>
+                        {totalPages > 1 && (
+                            <MyPagination
+                                currentPage={page}
+                                totalPages={totalPages}
+                                onPageChange={setPage}
+                                totalElements={rows.length}
+                                pageSize={pageSize}
+                            />
+                        )}
+                        {rows.length >= 500 && (
+                            <p className="text-caption text-neutral-500">
+                                {t('refunds.list.capped')}
+                            </p>
+                        )}
+                    </>
+                )}
+            </SectionCard>
 
             <NoteDialog
                 open={decision !== null}

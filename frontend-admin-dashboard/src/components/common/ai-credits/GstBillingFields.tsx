@@ -126,7 +126,7 @@ export function GstBillingFields({
                 <label className="block">
                     <span className="mb-1 block text-xs font-medium text-neutral-700">
                         {t('billing.gstin')}{' '}
-                        <span className="font-normal text-neutral-400">
+                        <span className="font-normal text-neutral-500">
                             {t('billing.optional')}
                         </span>
                     </span>
@@ -151,7 +151,7 @@ export function GstBillingFields({
                 <label className="block">
                     <span className="mb-1 block text-xs font-medium text-neutral-700">
                         {t('billing.state')}{' '}
-                        <span className="font-normal text-neutral-400">
+                        <span className="font-normal text-neutral-500">
                             {stateRequired
                                 ? t('billing.placeOfSupplyRequired')
                                 : t('billing.placeOfSupply')}
@@ -177,7 +177,7 @@ export function GstBillingFields({
                         <label className="block sm:col-span-2">
                             <span className="mb-1 block text-xs font-medium text-neutral-700">
                                 {t('billing.address')}{' '}
-                                <span className="font-normal text-neutral-400">
+                                <span className="font-normal text-neutral-500">
                                     {t('billing.optional')}
                                 </span>
                             </span>
@@ -194,7 +194,7 @@ export function GstBillingFields({
                         <label className="block sm:col-span-2">
                             <span className="mb-1 block text-xs font-medium text-neutral-700">
                                 {t('billing.email')}{' '}
-                                <span className="font-normal text-neutral-400">
+                                <span className="font-normal text-neutral-500">
                                     {t('billing.optional')}
                                 </span>
                             </span>
@@ -217,7 +217,7 @@ export function GstBillingFields({
                     {error}
                 </p>
             )}
-            {!error && hint && <p className="mt-2 text-2xs text-neutral-400">{hint}</p>}
+            {!error && hint && <p className="mt-2 text-2xs text-neutral-500">{hint}</p>}
         </div>
     );
 }

@@ -66,14 +66,6 @@ const STATUS_CHIP: Record<
     SKIPPED: 'inactive',
 };
 
-const STATUS_ACCENT: Record<ReviewStatus, string> = {
-    CORRECT: 'border-l-success-400',
-    PARTIAL: 'border-l-warning-400',
-    WRONG: 'border-l-danger-400',
-    PENDING: 'border-l-warning-200',
-    SKIPPED: 'border-l-neutral-200',
-};
-
 export const STATUS_LABEL_KEY: Record<ReviewStatus, string> = {
     CORRECT: 'status.correct',
     PARTIAL: 'status.partial',
@@ -83,9 +75,7 @@ export const STATUS_LABEL_KEY: Record<ReviewStatus, string> = {
 };
 
 const Label = ({ children }: { children: ReactNode }) => (
-    <p className="mb-1.5 text-caption font-semibold uppercase tracking-wide text-neutral-500">
-        {children}
-    </p>
+    <p className="mb-1.5 text-caption font-medium text-neutral-500">{children}</p>
 );
 
 const RICH = 'text-body text-neutral-800 [&_img]:max-w-full [&_p]:my-0';
@@ -138,7 +128,7 @@ const OptionsReview = ({
                                     : isChosen && hasKey
                                       ? 'border-danger-200 bg-danger-50'
                                       : isChosen
-                                        ? 'border-primary-200 bg-primary-50'
+                                        ? 'border-primary-300 bg-primary-50'
                                         : 'border-neutral-200'
                             )}
                         >
@@ -307,14 +297,9 @@ export const ReportQuestionCard = ({
     const status = reviewStatusOfQuestion(question);
     const mark = Number(question.mark) || 0;
     return (
-        <article
-            className={cn(
-                'flex flex-col gap-4 rounded-lg border border-l-4 border-neutral-200 bg-white p-5',
-                STATUS_ACCENT[status]
-            )}
-        >
+        <article className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-card p-5">
             <header className="flex flex-wrap items-center gap-2">
-                <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-caption font-semibold text-neutral-700">
+                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                     {t('answer.questionShort', { number })}
                 </span>
                 <StatusChips status={STATUS_CHIP[status]}>

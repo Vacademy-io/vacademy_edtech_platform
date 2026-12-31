@@ -142,7 +142,7 @@ export function PaperSetQuestions({ questionPaperId, settings, title }: PaperSet
         };
 
         const createPage = (content: JSX.Element[]) => (
-            <div key={`page-${pageNumber}`} className="page relative bg-white">
+            <div key={`page-${pageNumber}`} data-learner-true className="page relative bg-white">
                 <div className="flex h-full flex-col">
                     <div className="grow">{content}</div>
                     {settings.spaceForRoughWork !== 'none' && renderRoughWork()}

@@ -11,15 +11,16 @@ import { useTaskPeople } from '../-hooks';
 import { formatDateTime } from '../-utils';
 import type { TaskPerson } from '../-types';
 import type { UpcomingCall, UpcomingCallState, UpcomingCalls } from '../-types/actions';
+import { ToneBadge } from './ToneBadge';
 
 /** Calls already placed are not shown: this card is about what is still to come. */
 const SECTION_ORDER: UpcomingCallState[] = ['NEEDS_APPROVAL', 'SCHEDULED', 'IN_QUEUE'];
 
-const STATE_TINT: Record<UpcomingCallState, string> = {
-    NEEDS_APPROVAL: 'bg-warning-50 text-warning-700',
-    SCHEDULED: 'bg-info-50 text-info-700',
-    IN_QUEUE: 'bg-primary-50 text-primary-500',
-    PLACED: 'bg-success-50 text-success-700',
+const STATE_TONE: Record<UpcomingCallState, 'warning' | 'info' | 'neutral' | 'success'> = {
+    NEEDS_APPROVAL: 'warning',
+    SCHEDULED: 'info',
+    IN_QUEUE: 'neutral',
+    PLACED: 'success',
 };
 
 /** Call results the card names; anything else shows as it comes. */
@@ -84,7 +85,7 @@ export function UpcomingAiCallsCard({ engineId }: { engineId: string }) {
                                 })
                             }
                         >
-                            <Tray className="me-1 size-4" />{' '}
+                            <Tray className="size-4" />{' '}
                             {t('upcomingCalls.review', { count: needsApproval })}
                         </MyButton>
                     )}
@@ -94,34 +95,30 @@ export function UpcomingAiCallsCard({ engineId }: { engineId: string }) {
                         onClick={() => setOpen((v) => !v)}
                         aria-expanded={open}
                     >
-                        {open ? (
-                            <CaretUp className="me-1 size-4" />
-                        ) : (
-                            <CaretDown className="me-1 size-4" />
-                        )}
+                        {open ? <CaretUp className="size-4" /> : <CaretDown className="size-4" />}
                         {open ? t('upcomingCalls.hide') : t('upcomingCalls.show')}
                     </MyButton>
                 </span>
             }
         >
             {!open && data && (
-                <p className="flex flex-wrap items-center gap-2 text-neutral-600">
+                <div className="flex flex-wrap items-center gap-2 text-neutral-600">
                     {summary.length === 0 ? (
                         <span className="text-caption">{t('upcomingCalls.empty')}</span>
                     ) : (
                         summary.map((x) => (
-                            <Chip
+                            <ToneBadge
                                 key={x.state}
                                 label={t(`upcomingCalls.summary.${x.state}`, { count: x.count })}
-                                className={
+                                tone={
                                     x.state === 'FIRST'
-                                        ? 'bg-neutral-100 text-neutral-700'
-                                        : STATE_TINT[x.state as UpcomingCallState]
+                                        ? 'neutral'
+                                        : STATE_TONE[x.state as UpcomingCallState]
                                 }
                             />
                         ))
                     )}
-                </p>
+                </div>
             )}
             {open && isLoading && (
                 <div className="flex flex-col gap-2">
@@ -262,9 +259,9 @@ function CallRow({ call, name }: { call: UpcomingCall; name: string }) {
                     <span className="text-body">{name}</span>
                 </span>
                 <span className="flex flex-wrap items-center gap-2">
-                    <Chip
+                    <ToneBadge
                         label={result ?? t(`upcomingCalls.state.${call.state}`)}
-                        className={STATE_TINT[call.state]}
+                        tone={STATE_TONE[call.state]}
                     />
                     {when && (
                         <span className="text-neutral-600">

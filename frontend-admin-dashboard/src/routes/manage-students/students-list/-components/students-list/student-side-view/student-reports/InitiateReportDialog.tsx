@@ -181,10 +181,10 @@ export const InitiateReportDialog = ({
                         <div className="flex flex-col gap-1.5">
                             <Label
                                 htmlFor="report-name"
-                                className="text-xs font-medium text-neutral-600"
+                                className="text-caption text-neutral-600"
                             >
                                 {t('form.reportName.label')}{' '}
-                                <span className="font-normal text-neutral-400">
+                                <span className="font-normal text-neutral-500">
                                     {t('form.reportName.optional')}
                                 </span>
                             </Label>
@@ -202,7 +202,7 @@ export const InitiateReportDialog = ({
                             <Label className="text-xs font-medium text-neutral-600">
                                 {t('form.modules.label')}
                             </Label>
-                            <p className="text-xs text-neutral-400">{t('form.modules.helper')}</p>
+                            <p className="text-xs text-neutral-500">{t('form.modules.helper')}</p>
                             <div className="mt-1 grid grid-cols-2 gap-2">
                                 {reportModules.map((m) => (
                                     <label
@@ -225,7 +225,7 @@ export const InitiateReportDialog = ({
                         <div className="flex flex-col gap-1.5">
                             <Label
                                 htmlFor="start-date"
-                                className="text-xs font-medium text-neutral-600"
+                                className="text-caption text-neutral-600"
                             >
                                 {t('form.startDate.label')}
                             </Label>
@@ -242,7 +242,7 @@ export const InitiateReportDialog = ({
                         <div className="flex flex-col gap-1.5">
                             <Label
                                 htmlFor="end-date"
-                                className="text-xs font-medium text-neutral-600"
+                                className="text-caption text-neutral-600"
                             >
                                 {t('form.endDate.label')}
                             </Label>
@@ -268,7 +268,7 @@ export const InitiateReportDialog = ({
                                 />
                                 {t('form.sendEmail.label')}
                             </label>
-                            <p className="text-xs text-neutral-400">
+                            <p className="text-xs text-neutral-500">
                                 {t('form.sendEmail.helper')}
                             </p>
                         </div>

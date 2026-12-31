@@ -329,7 +329,7 @@ export function LimitRowDialog({ instituteId, open, row, onOpenChange, onSaved }
                                 }))
                             }
                         >
-                            <SelectTrigger>
+                            <SelectTrigger aria-label={t('dialog.subjectKind')}>
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -350,7 +350,7 @@ export function LimitRowDialog({ instituteId, open, row, onOpenChange, onSaved }
                                     onValueChange={(v) => set('subject_value', v)}
                                     disabled={fixed}
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label={t('dialog.pick')}>
                                         <SelectValue placeholder={t('dialog.pick')} />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -412,7 +412,7 @@ export function LimitRowDialog({ instituteId, open, row, onOpenChange, onSaved }
                 </div>
 
                 {isRole && (
-                    <div className="flex items-start justify-between gap-4 rounded-lg border border-neutral-200 p-3">
+                    <div className="flex items-start justify-between gap-4 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                         <div>
                             <div className="text-sm font-medium text-neutral-700">
                                 {t('dialog.perMember')}
@@ -424,6 +424,7 @@ export function LimitRowDialog({ instituteId, open, row, onOpenChange, onSaved }
                             </div>
                         </div>
                         <Switch
+                            aria-label={t('dialog.perMember')}
                             checked={draft.per_member}
                             onCheckedChange={(v) => set('per_member', v)}
                             disabled={fixed}
@@ -446,7 +447,7 @@ export function LimitRowDialog({ instituteId, open, row, onOpenChange, onSaved }
                                 }))
                             }
                         >
-                            <SelectTrigger>
+                            <SelectTrigger aria-label={t('dialog.scopeKind')}>
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -530,7 +531,7 @@ export function LimitRowDialog({ instituteId, open, row, onOpenChange, onSaved }
                             onValueChange={(v) => set('period', v as LimitDraft['period'])}
                             disabled={fixed}
                         >
-                            <SelectTrigger>
+                            <SelectTrigger aria-label={t('dialog.period')}>
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -549,7 +550,7 @@ export function LimitRowDialog({ instituteId, open, row, onOpenChange, onSaved }
                             onValueChange={(v) => set('metric', v as LimitDraft['metric'])}
                             disabled={fixed}
                         >
-                            <SelectTrigger>
+                            <SelectTrigger aria-label={t('dialog.metric')}>
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>

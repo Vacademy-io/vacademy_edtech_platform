@@ -1,39 +1,35 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { MyButton } from '@/components/design-system/button';
 import { toast } from 'sonner';
 import {
-    Globe,
     Shield,
-    CheckCircle2,
-    AlertCircle,
-    ExternalLink,
-    Loader2,
-    RefreshCw,
+    CheckCircle,
+    WarningCircle,
+    ArrowSquareOut,
+    CircleNotch,
+    ArrowsClockwise,
     Info,
-    LinkIcon,
-    TableIcon,
+    Table,
     Plus,
-    Trash2,
+    Trash,
     Star,
     Copy,
-} from 'lucide-react';
-import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
-import { RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
-import {
-    ChevronDown,
-    ChevronUp,
+    CaretDown,
+    CaretUp,
     Palette,
-    KeyRound,
-    Route,
-    Link2,
+    Key,
+    Path,
+    LinkSimple,
     Upload,
     Pencil,
-    Phone
-} from 'lucide-react';
+    Phone,
+} from '@phosphor-icons/react';
+import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
+import { RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import PreferredCountriesSelector from './PreferredCountriesSelector';
 import { SearchableSelect } from '@/components/design-system/searchable-select';
 import { getAllRoles, getSubOrgs } from '@/routes/manage-custom-teams/-services/custom-team-services';
@@ -84,6 +80,9 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
+import { actionName } from '@/lib/action-names';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -367,9 +366,9 @@ const roleLabel = (role: string, t: (key: string) => string): string => {
 
 const roleBadgeClass = (role: string): string => {
     switch (role?.toUpperCase()) {
-        case 'LEARNER': return 'border-green-200 bg-green-50 text-green-700';
-        case 'ADMIN':   return 'border-orange-200 bg-orange-50 text-orange-700';
-        case 'TEACHER': return 'border-purple-200 bg-purple-50 text-purple-700';
+        case 'LEARNER': return 'border-success-200 bg-success-50 text-success-700';
+        case 'ADMIN':   return 'border-warning-200 bg-warning-50 text-warning-700';
+        case 'TEACHER': return 'border-neutral-200 bg-neutral-100 text-neutral-700';
         default:        return '';
     }
 };
@@ -663,7 +662,7 @@ const ImageUploadButton = ({
             />
 
             {previewUrl ? (
-                <div className="group relative size-12 shrink-0 rounded-md border border-slate-200 overflow-hidden bg-slate-50">
+                <div className="group relative size-12 shrink-0 rounded-md border border-neutral-200 overflow-hidden bg-neutral-50">
                     <img src={previewUrl} alt={t('imageUpload.iconPreviewAlt')} className="size-full object-cover" />
                     <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1">
                         <button
@@ -677,22 +676,22 @@ const ImageUploadButton = ({
                         <button
                             type="button"
                             onClick={() => onChange(undefined)}
-                            className="p-1 rounded text-white hover:bg-red-500/80"
+                            className="p-1 rounded text-white hover:bg-danger-500/80"
                             title={t('imageUpload.removeImage')}
                         >
-                            <Trash2 className="size-3" />
+                            <Trash className="size-3" />
                         </button>
                     </div>
                 </div>
             ) : (
-                <button
+                <button title={actionName('upload')}
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isUploading}
-                    className="flex size-12 shrink-0 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-slate-300 bg-slate-50 text-slate-500 hover:border-blue-400 hover:bg-blue-50 hover:text-blue-600 transition-colors"
+                    className="flex size-12 shrink-0 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-neutral-300 bg-neutral-50 text-neutral-500 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700 transition-colors"
                 >
                     {isUploading ? (
-                        <Loader2 className="size-4 animate-spin" />
+                        <CircleNotch className="size-4 animate-spin" />
                     ) : (
                         <>
                             <Upload className="size-4" />
@@ -716,27 +715,27 @@ const ImageUploadButton = ({
 const StatusBadge = ({ configured }: { configured: boolean }) => {
     const { t } = useTranslation('settingsWhiteLabel');
     return configured ? (
-        <Badge className="gap-1 bg-emerald-100 text-emerald-700 border-emerald-200 hover:bg-emerald-100">
-            <CheckCircle2 className="size-3" />
+        <Badge className="gap-1 bg-success-100 text-success-700 border-success-200 hover:bg-success-100">
+            <CheckCircle className="size-3" />
             {t('status.configured')}
         </Badge>
     ) : (
         <Badge variant="secondary" className="gap-1">
-            <AlertCircle className="size-3" />
+            <WarningCircle className="size-3" />
             {t('status.notConfigured')}
         </Badge>
     );
 };
 
 const DnsRecordRow = ({ record }: { record: DnsRecordResult }) => (
-    <div className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-4 py-2.5 text-sm font-mono">
+    <div className="flex items-center justify-between rounded-lg border border-neutral-100 bg-neutral-50 px-4 py-2.5 text-sm font-mono">
         <div className="flex items-center gap-3 min-w-0">
-            <span className="shrink-0 rounded bg-blue-100 px-1.5 py-0.5 text-xs font-sans font-semibold text-blue-700">
+            <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-sans font-medium text-neutral-700">
                 {record.type}
             </span>
-            <span className="truncate text-slate-700">{record.name}</span>
-            <span className="hidden shrink-0 text-slate-400 sm:inline">→</span>
-            <span className="hidden truncate text-slate-500 sm:inline">{record.target}</span>
+            <span className="truncate text-neutral-700">{record.name}</span>
+            <span className="hidden shrink-0 text-neutral-500 sm:inline">→</span>
+            <span className="hidden truncate text-neutral-500 sm:inline">{record.target}</span>
         </div>
         <Badge variant={record.action === 'CREATED' ? 'default' : 'secondary'} className="ml-3 shrink-0 text-xs">
             {record.action}
@@ -747,36 +746,36 @@ const DnsRecordRow = ({ record }: { record: DnsRecordResult }) => (
 const pagesStatusClass = (status: string): string => {
     switch (status?.toLowerCase()) {
         case 'active':
-            return 'bg-emerald-100 text-emerald-700 border-emerald-200';
+            return 'bg-success-100 text-success-700 border-success-200';
         case 'pending':
         case 'initializing':
-            return 'bg-amber-100 text-amber-700 border-amber-200';
+            return 'bg-warning-100 text-warning-700 border-warning-200';
         default:
-            return 'bg-slate-100 text-slate-600 border-slate-200';
+            return 'bg-neutral-100 text-neutral-600 border-neutral-200';
     }
 };
 
 const PagesDomainRow = ({ record }: { record: PagesDomainResult }) => {
     const { t } = useTranslation('settingsWhiteLabel');
     return (
-        <div className="rounded-lg border border-slate-100 bg-slate-50 px-4 py-2.5 text-sm space-y-1.5">
+        <div className="rounded-lg border border-neutral-100 bg-neutral-50 px-4 py-2.5 text-sm space-y-1.5">
             <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                    <span className="shrink-0 rounded bg-violet-100 px-1.5 py-0.5 text-xs font-semibold text-violet-700">
+                    <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                         PAGES
                     </span>
-                    <span className="truncate font-mono text-slate-700">{record.name}</span>
-                    <span className="hidden shrink-0 text-slate-400 sm:inline">→</span>
-                    <span className="hidden truncate font-mono text-slate-500 sm:inline">{record.project}</span>
+                    <span className="truncate font-mono text-neutral-700">{record.name}</span>
+                    <span className="hidden shrink-0 text-neutral-500 sm:inline">→</span>
+                    <span className="hidden truncate font-mono text-neutral-500 sm:inline">{record.project}</span>
                 </div>
                 <Badge variant="outline" className={`ml-3 shrink-0 text-xs ${pagesStatusClass(record.status)}`}>
                     {record.status || record.action}
                 </Badge>
             </div>
             {record.status?.toLowerCase() !== 'active' && record.pages_cname_target && (
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-neutral-500">
                     {t('pagesDomain.cnameHint')}{' '}
-                    <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-slate-700">
+                    <code className="rounded bg-neutral-100 px-1 py-0.5 font-mono text-neutral-700">
                         {record.name} → {record.pages_cname_target}
                     </code>
                     . {t('pagesDomain.sslHint')}
@@ -816,13 +815,13 @@ const ShortLinkDnsRow = ({ rootDomain }: { rootDomain: string }) => {
     };
 
     return (
-        <div className="rounded-lg border border-slate-200 bg-slate-50/60 px-4 py-3">
+        <div className="rounded-lg border border-neutral-200 bg-neutral-50/60 px-4 py-3">
             <div className="mb-2 flex items-center justify-between gap-3">
-                <span className="truncate font-mono text-sm text-slate-700">{host}</span>
+                <span className="truncate font-mono text-sm text-neutral-700">{host}</span>
                 <button
                     type="button"
                     onClick={handleCopy}
-                    className="flex shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-800"
+                    className="flex shrink-0 items-center gap-1 rounded-md border border-neutral-200 bg-white px-2 py-1 text-xs font-medium text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-800"
                 >
                     <Copy className="size-3" />
                     {t('shortLinkDns.copy')}
@@ -831,8 +830,8 @@ const ShortLinkDnsRow = ({ rootDomain }: { rootDomain: string }) => {
             <div className="space-y-1 text-xs">
                 {fields.map((f) => (
                     <div key={f.label} className="flex gap-3">
-                        <span className="w-16 shrink-0 text-slate-500">{f.label}</span>
-                        <span className="break-all font-mono text-slate-800">{f.value}</span>
+                        <span className="w-16 shrink-0 text-neutral-500">{f.label}</span>
+                        <span className="break-all font-mono text-neutral-800">{f.value}</span>
                     </div>
                 ))}
             </div>
@@ -855,26 +854,21 @@ const ShortLinkDnsCard = ({ domains }: { domains: string[] }) => {
     if (domains.length === 0) return null;
 
     return (
-        <Card className="border-slate-200">
-            <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-base">
-                    <Link2 className="size-4 text-slate-500" />
-                    {t('shortLinkDns.title')}
-                </CardTitle>
-                <CardDescription>{t('shortLinkDns.description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
+        <SectionCard
+            title={t('shortLinkDns.title')}
+            description={t('shortLinkDns.description')}
+            bodyClassName="space-y-3"
+        >
                 {domains.map((d) => (
                     <ShortLinkDnsRow key={d} rootDomain={d} />
                 ))}
-                <Alert className="border-amber-100 bg-amber-50">
-                    <AlertCircle className="size-4 text-amber-600" />
-                    <AlertDescription className="text-sm text-amber-700">
+                <Alert className="border-warning-100 bg-warning-50">
+                    <WarningCircle className="size-4 text-warning-600" />
+                    <AlertDescription className="text-sm text-warning-700">
                         {t('shortLinkDns.platformNote')}
                     </AlertDescription>
                 </Alert>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };
 
@@ -882,11 +876,11 @@ const PortalUrlRow = ({ label, url }: { label: string; url: string | null | unde
     if (!url) return null;
     return (
         <div className="flex items-center justify-between gap-3 text-sm">
-            <span className="font-medium text-slate-600 w-28 shrink-0">{label}</span>
+            <span className="font-medium text-neutral-600 w-28 shrink-0">{label}</span>
             <a href={url} target="_blank" rel="noopener noreferrer"
-               className="flex items-center gap-1 text-blue-600 hover:underline truncate">
+               className="flex items-center gap-1 text-primary-600 hover:underline truncate">
                 {url}
-                <ExternalLink className="size-3 shrink-0" />
+                <ArrowSquareOut className="size-3 shrink-0" />
             </a>
         </div>
     );
@@ -899,8 +893,8 @@ const ConfigValue = ({ label, value }: { label: string; value: any }) => {
     const display = typeof value === 'boolean' ? (value ? t('configValue.yes') : t('configValue.no')) : String(value);
     return (
         <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-slate-500 shrink-0">{label}</span>
-            <span className="text-slate-700 font-mono truncate text-right">{display}</span>
+            <span className="text-neutral-500 shrink-0">{label}</span>
+            <span className="text-neutral-700 font-mono truncate text-end">{display}</span>
         </div>
     );
 };
@@ -933,43 +927,43 @@ const ConfigFormSection = ({
     <div className="space-y-5 pt-4">
         {/* Branding */}
         <div className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                <Palette className="size-4 text-blue-500" />
+            <div className="flex items-center gap-2 text-sm font-semibold text-neutral-700">
+                <Palette className="size-4 text-neutral-500" />
                 {t('configForm.branding.heading')}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                    <Label className="text-xs text-slate-500">{t('configForm.branding.tabTitleLabel')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('configForm.branding.tabTitleLabel')}</Label>
                     <Input placeholder={t('configForm.branding.tabTitlePlaceholder')} value={config.tab_text || ''}
                            onChange={e => onUpdate('tab_text', e.target.value)} className="h-8 text-sm" />
                 </div>
                 <div className="space-y-1">
-                    <Label className="text-xs text-slate-500">{t('configForm.branding.tabIconLabel')}</Label>
+                    <Label className="text-xs text-neutral-500">{t('configForm.branding.tabIconLabel')}</Label>
                     <ImageUploadButton
                         fileId={config.tab_icon_file_id}
                         onChange={(id) => onUpdate('tab_icon_file_id', id)}
                     />
                 </div>
                 <div className="space-y-1">
-                    <Label className="text-xs text-slate-500">{t('configForm.branding.themeLabel')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('configForm.branding.themeLabel')}</Label>
                     <Input placeholder={t('configForm.branding.themePlaceholder')} value={config.theme || ''}
                            onChange={e => onUpdate('theme', e.target.value)} className="h-8 text-sm" />
                 </div>
                 <div className="space-y-1">
-                    <Label className="text-xs text-slate-500">{t('configForm.branding.fontFamilyLabel')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('configForm.branding.fontFamilyLabel')}</Label>
                     <Input placeholder={t('configForm.branding.fontFamilyPlaceholder')} value={config.font_family || ''}
                            onChange={e => onUpdate('font_family', e.target.value)} className="h-8 text-sm" />
                 </div>
             </div>
 
             {/* Logo display controls — apply to sidebar + login on both admin and learner sides */}
-            <div className="rounded-md border border-slate-100 bg-slate-50/50 p-3 space-y-3">
+            <div className="rounded-md border border-neutral-100 bg-neutral-50/50 p-3 space-y-3">
                 <div className="flex items-center justify-between">
                     <div className="space-y-0.5">
-                        <Label className="text-xs font-medium text-slate-700 cursor-pointer" htmlFor="switch-hide_institute_name">
+                        <Label className="text-xs font-medium text-neutral-700 cursor-pointer" htmlFor="switch-hide_institute_name">
                             {t('configForm.branding.hideNameLabel')}
                         </Label>
-                        <p className="text-[11px] text-slate-400">
+                        <p className="text-2xs text-neutral-500">
                             {t('configForm.branding.hideNameHint')}
                         </p>
                     </div>
@@ -981,10 +975,10 @@ const ConfigFormSection = ({
                 </div>
                 <div className="flex items-center justify-between">
                     <div className="space-y-0.5">
-                        <Label className="text-xs font-medium text-slate-700 cursor-pointer" htmlFor="switch-stack_name_below_logo">
+                        <Label className="text-xs font-medium text-neutral-700 cursor-pointer" htmlFor="switch-stack_name_below_logo">
                             {t('configForm.branding.stackNameLabel')}
                         </Label>
-                        <p className="text-xs text-slate-400">
+                        <p className="text-xs text-neutral-500">
                             {t('configForm.branding.stackNameHint')}
                         </p>
                     </div>
@@ -996,10 +990,10 @@ const ConfigFormSection = ({
                 </div>
                 <div className="flex items-center justify-between">
                     <div className="space-y-0.5">
-                        <Label className="text-xs font-medium text-slate-700 cursor-pointer" htmlFor="switch-apply_naming_setting">
+                        <Label className="text-xs font-medium text-neutral-700 cursor-pointer" htmlFor="switch-apply_naming_setting">
                             {t('configForm.branding.applyNamingLabel')}
                         </Label>
-                        <p className="text-caption text-neutral-400">
+                        <p className="text-caption text-neutral-500">
                             {t('configForm.branding.applyNamingHint')}
                         </p>
                     </div>
@@ -1011,7 +1005,7 @@ const ConfigFormSection = ({
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1">
-                        <Label className="text-xs text-slate-500">
+                        <Label className="text-caption text-neutral-600">
                             {t('configForm.branding.logoWidthLabel')}
                         </Label>
                         <Input
@@ -1036,12 +1030,12 @@ const ConfigFormSection = ({
                             }}
                             className="h-8 text-sm"
                         />
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-2xs text-neutral-500">
                             {t('configForm.branding.logoWidthHint')}
                         </p>
                     </div>
                     <div className="space-y-1">
-                        <Label className="text-xs text-slate-500">
+                        <Label className="text-caption text-neutral-600">
                             {t('configForm.branding.logoHeightLabel')}
                         </Label>
                         <Input
@@ -1066,7 +1060,7 @@ const ConfigFormSection = ({
                             }}
                             className="h-8 text-sm"
                         />
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-2xs text-neutral-500">
                             {t('configForm.branding.logoHeightHint')}
                         </p>
                     </div>
@@ -1078,8 +1072,8 @@ const ConfigFormSection = ({
 
         {/* Authentication */}
         <div className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                <KeyRound className="size-4 text-amber-500" />
+            <div className="flex items-center gap-2 text-sm font-semibold text-neutral-700">
+                <Key className="size-4 text-warning-500" />
                 {t('configForm.auth.heading')}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1092,11 +1086,11 @@ const ConfigFormSection = ({
                     ['allow_username_password_auth', t('configForm.auth.usernamePasswordAuth')],
                     ['convert_username_password_to_lowercase', t('configForm.auth.convertUsernameLowercase')],
                 ] as [keyof RoutingConfig, string][]).map(([field, label]) => (
-                    <div key={field} className="flex items-center justify-between rounded-md border border-slate-100 bg-slate-50/50 px-3 py-2">
-                        <Label className="text-xs text-slate-600 cursor-pointer" htmlFor={`switch-${field}`}>
+                    <div key={field} className="flex items-center justify-between rounded-md border border-neutral-100 bg-neutral-50/50 px-3 py-2">
+                        <Label className="text-xs text-neutral-600 cursor-pointer" htmlFor={`switch-${field}`}>
                             {label}
                         </Label>
-                        <Switch
+                        <Switch aria-label={label}
                             id={`switch-${field}`}
                             checked={!!config[field]}
                             onCheckedChange={v => onUpdate(field, v)}
@@ -1110,12 +1104,12 @@ const ConfigFormSection = ({
 
         {/* Phone Input Preferences */}
         <div className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                <Phone className="size-4 text-sky-500" />
+            <div className="flex items-center gap-2 text-sm font-semibold text-neutral-700">
+                <Phone className="size-4 text-info-500" />
                 {t('configForm.phone.heading')}
             </div>
             <div className="space-y-1.5">
-                <Label className="text-xs text-slate-500">
+                <Label className="text-xs text-neutral-500">
                     {t('configForm.phone.preferredCountriesLabel')}
                 </Label>
                 <PreferredCountriesSelector
@@ -1129,7 +1123,7 @@ const ConfigFormSection = ({
                         )
                     }
                 />
-                <p className="text-[11px] text-slate-400">
+                <p className="text-2xs text-neutral-500">
                     {t('configForm.phone.preferredCountriesHint')}
                 </p>
             </div>
@@ -1144,28 +1138,28 @@ const ConfigFormSection = ({
 
         {/* Routes */}
         <div className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                <Route className="size-4 text-green-500" />
+            <div className="flex items-center gap-2 text-sm font-semibold text-neutral-700">
+                <Path className="size-4 text-success-500" />
                 {t('configForm.routes.heading')}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                    <Label className="text-xs text-slate-500">{t('configForm.routes.redirectLabel')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('configForm.routes.redirectLabel')}</Label>
                     <Input placeholder={t('configForm.routes.redirectPlaceholder')} value={config.redirect || ''}
                            onChange={e => onUpdate('redirect', e.target.value)} className="h-8 text-sm" />
                 </div>
                 <div className="space-y-1">
-                    <Label className="text-xs text-slate-500">{t('configForm.routes.afterLoginLabel')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('configForm.routes.afterLoginLabel')}</Label>
                     <Input placeholder={t('configForm.routes.afterLoginPlaceholder')} value={config.after_login_route || ''}
                            onChange={e => onUpdate('after_login_route', e.target.value)} className="h-8 text-sm" />
                 </div>
                 <div className="space-y-1">
-                    <Label className="text-xs text-slate-500">{t('configForm.routes.afterLogoutLabel')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('configForm.routes.afterLogoutLabel')}</Label>
                     <Input placeholder={t('configForm.routes.afterLogoutPlaceholder')} value={config.admin_portal_after_logout_route || ''}
                            onChange={e => onUpdate('admin_portal_after_logout_route', e.target.value)} className="h-8 text-sm" />
                 </div>
                 <div className="space-y-1">
-                    <Label className="text-xs text-slate-500">{t('configForm.routes.homeClickLabel')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('configForm.routes.homeClickLabel')}</Label>
                     <Input placeholder={t('configForm.routes.homeClickPlaceholder')} value={config.home_icon_click_route || ''}
                            onChange={e => onUpdate('home_icon_click_route', e.target.value)} className="h-8 text-sm" />
                 </div>
@@ -1175,13 +1169,13 @@ const ConfigFormSection = ({
                 admin app never renders a catalogue at its root. */}
             {portal === 'LEARNER' && (
                 <div className="space-y-1">
-                    <Label className="text-xs text-slate-500">{t('configForm.routes.rootCatalogueLabel')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('configForm.routes.rootCatalogueLabel')}</Label>
                     <Select
                         value={rootTag || NO_ROOT_CATALOGUE}
                         onValueChange={(v) => onUpdate('root_catalogue_tag', v === NO_ROOT_CATALOGUE ? '' : v)}
                         disabled={catalogueTags === null}
                     >
-                        <SelectTrigger className="h-8 max-w-sm text-sm">
+                        <SelectTrigger aria-label={t('configForm.routes.rootCatalogueLabel')} className="h-8 max-w-sm text-sm">
                             <SelectValue
                                 placeholder={catalogueTags === null ? t('configForm.routes.rootCatalogueLoading') : undefined}
                             />
@@ -1193,7 +1187,7 @@ const ConfigFormSection = ({
                             ))}
                         </SelectContent>
                     </Select>
-                    <p className="text-caption text-neutral-400">{t('configForm.routes.rootCatalogueHint')}</p>
+                    <p className="text-caption text-neutral-500">{t('configForm.routes.rootCatalogueHint')}</p>
                 </div>
             )}
         </div>
@@ -1202,38 +1196,38 @@ const ConfigFormSection = ({
 
         {/* Links */}
         <div className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                <Link2 className="size-4 text-violet-500" />
+            <div className="flex items-center gap-2 text-sm font-semibold text-neutral-700">
+                <LinkSimple className="size-4 text-neutral-500" />
                 {t('configForm.links.heading')}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                    <Label className="text-xs text-slate-500">{t('configForm.links.privacyPolicyLabel')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('configForm.links.privacyPolicyLabel')}</Label>
                     <Input placeholder={t('configForm.links.privacyPolicyPlaceholder')} value={config.privacy_policy_url || ''}
                            onChange={e => onUpdate('privacy_policy_url', e.target.value)} className="h-8 text-sm" />
                 </div>
                 <div className="space-y-1">
-                    <Label className="text-xs text-slate-500">{t('configForm.links.termsLabel')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('configForm.links.termsLabel')}</Label>
                     <Input placeholder={t('configForm.links.termsPlaceholder')} value={config.terms_and_condition_url || ''}
                            onChange={e => onUpdate('terms_and_condition_url', e.target.value)} className="h-8 text-sm" />
                 </div>
                 <div className="space-y-1">
-                    <Label className="text-xs text-slate-500">{t('configForm.links.playStoreLabel')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('configForm.links.playStoreLabel')}</Label>
                     <Input placeholder={t('configForm.links.playStorePlaceholder')} value={config.play_store_app_link || ''}
                            onChange={e => onUpdate('play_store_app_link', e.target.value)} className="h-8 text-sm" />
                 </div>
                 <div className="space-y-1">
-                    <Label className="text-xs text-slate-500">{t('configForm.links.appStoreLabel')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('configForm.links.appStoreLabel')}</Label>
                     <Input placeholder={t('configForm.links.appStorePlaceholder')} value={config.app_store_app_link || ''}
                            onChange={e => onUpdate('app_store_app_link', e.target.value)} className="h-8 text-sm" />
                 </div>
                 <div className="space-y-1">
-                    <Label className="text-xs text-slate-500">{t('configForm.links.windowsLabel')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('configForm.links.windowsLabel')}</Label>
                     <Input placeholder={t('configForm.links.genericUrlPlaceholder')} value={config.windows_app_link || ''}
                            onChange={e => onUpdate('windows_app_link', e.target.value)} className="h-8 text-sm" />
                 </div>
                 <div className="space-y-1">
-                    <Label className="text-xs text-slate-500">{t('configForm.links.macLabel')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('configForm.links.macLabel')}</Label>
                     <Input placeholder={t('configForm.links.genericUrlPlaceholder')} value={config.mac_app_link || ''}
                            onChange={e => onUpdate('mac_app_link', e.target.value)} className="h-8 text-sm" />
                 </div>
@@ -1693,82 +1687,57 @@ export default function WhiteLabelSettings({ isTab }: { isTab?: boolean }) {
 
     if (status !== null && !status.cloudflare_enabled) {
         return (
-            <div className="max-w-3xl">
-                <Card className="border-slate-200">
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-lg">
-                            <Globe className="size-5 text-slate-400" />
-                            {t('header.title')}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <Alert className="border-slate-200 bg-slate-50">
-                            <Info className="size-4 text-slate-500" />
-                            <AlertDescription className="text-slate-600">
+            <div className="max-w-5xl">
+                <SectionCard
+                    title={t('header.title')}
+                >
+                        <Alert className="border-neutral-200 bg-neutral-50">
+                            <Info className="size-4 text-neutral-500" />
+                            <AlertDescription className="text-neutral-600">
                                 <strong>{t('notAvailable.strong')}</strong> {t('notAvailable.description')}
                             </AlertDescription>
                         </Alert>
-                    </CardContent>
-                </Card>
+                    </SectionCard>
             </div>
         );
     }
 
     return (
-        // Wider than the other settings screens on purpose: a domain row carries
-        // a role, a full FQDN, a sub-org and three actions side by side, and at
-        // max-w-3xl the domain input was squeezed to about 60px.
+        // Do not narrow this: a domain row carries a role, a full FQDN, a sub-org and
+        // three actions side by side, and at max-w-3xl the domain input was about 60px.
         <div className="max-w-5xl space-y-6">
             {/* ── Header ── */}
-            <Card>
-                <CardHeader>
-                    <div className="flex items-start justify-between gap-4">
-                        <div className="space-y-1">
-                            <CardTitle className="flex items-center gap-2 text-lg">
-                                <Globe className="size-5 text-blue-600" />
-                                {t('header.title')}
-                            </CardTitle>
-                            <CardDescription>
-                                {t('header.description')}
-                            </CardDescription>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                            {statusLoading ? (
-                                <Loader2 className="size-4 animate-spin text-slate-400" />
+            <PageHeader title={t('header.title')} description={t('header.description')} actions={<>{statusLoading ? (
+                                <CircleNotch className="size-4 animate-spin text-neutral-400" />
                             ) : status ? (
                                 <StatusBadge configured={status.is_configured} />
                             ) : null}
                             <button onClick={fetchStatus} disabled={statusLoading}
-                                    className="rounded p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+                                    className="rounded p-1 text-neutral-400 hover:text-neutral-600 hover:bg-neutral-100 transition-colors"
                                     title={t('header.refreshStatus')}>
-                                <RefreshCw className="size-4" />
-                            </button>
-                        </div>
-                    </div>
-                </CardHeader>
-            </Card>
+                                <ArrowsClockwise className="size-4" />
+                            </button></>} />
 
             {/* ── Current Configuration ── */}
             {status?.is_configured && (
-                <Card className="border-blue-100">
+                <Card className="border-neutral-200">
                     <CardHeader className="pb-3">
                         <CardTitle className="flex items-center gap-2 text-base">
-                            <LinkIcon className="size-4 text-blue-600" />
                             {t('currentConfig.title')}
                         </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         {/* Primary URLs */}
                         <div>
-                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">
+                            <p className="text-caption font-medium text-neutral-500 mb-2">
                                 {t('currentConfig.primaryUrlsLabel')}
                             </p>
-                            <div className="rounded-lg border border-slate-200 bg-slate-50/50 p-4 space-y-3">
+                            <div className="rounded-lg border border-neutral-200 bg-neutral-50/50 p-4 space-y-3">
                                 <PortalUrlRow label={getTerminology(RoleTerms.Learner, SystemTerms.Learner)} url={status.learner_portal_url} />
                                 <PortalUrlRow label={getTerminology(RoleTerms.Admin, SystemTerms.Admin)} url={status.admin_portal_url} />
                                 <PortalUrlRow label={getTerminology(RoleTerms.Teacher, SystemTerms.Teacher)} url={status.teacher_portal_url} />
                                 {!status.learner_portal_url && !status.admin_portal_url && !status.teacher_portal_url && (
-                                    <p className="text-sm text-slate-400 italic">{t('currentConfig.noPortalUrls')}</p>
+                                    <p className="text-sm text-neutral-500 italic">{t('currentConfig.noPortalUrls')}</p>
                                 )}
                             </div>
                         </div>
@@ -1779,8 +1748,8 @@ export default function WhiteLabelSettings({ isTab }: { isTab?: boolean }) {
                                 <Separator />
                                 <div className="space-y-3">
                                     <div className="flex items-center gap-2">
-                                        <TableIcon className="size-4 text-slate-500" />
-                                        <p className="text-sm font-semibold text-slate-700">
+                                        <Table className="size-4 text-neutral-500" />
+                                        <p className="text-sm font-semibold text-neutral-700">
                                             {t('currentConfig.domainRoutingEntries')}
                                         </p>
                                         <Badge variant="secondary" className="text-xs">
@@ -1830,9 +1799,9 @@ export default function WhiteLabelSettings({ isTab }: { isTab?: boolean }) {
                                 e.preventDefault();
                                 void confirmDeleteDomain();
                             }}
-                            className="bg-danger-600 hover:bg-danger-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                         >
-                            {deletingDomain && <Loader2 className="me-2 size-4 animate-spin" />}
+                            {deletingDomain && <CircleNotch className="me-2 size-4 animate-spin" />}
                             {t('deleteDomain.confirm')}
                         </AlertDialogAction>
                     </AlertDialogFooter>
@@ -1846,34 +1815,29 @@ export default function WhiteLabelSettings({ isTab }: { isTab?: boolean }) {
             <GoogleSignInBrandingCard learnerPortalUrl={status?.learner_portal_url ?? null} />
 
             {/* ── Setup / Update Form ── */}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-base">
-                        {status?.is_configured ? t('setupCard.titleUpdate') : t('setupCard.titleNew')}
-                    </CardTitle>
-                    <CardDescription>
-                        {t('setupCard.descriptionPart1')} <strong>{t('setupCard.settingsLabel')}</strong> {t('setupCard.descriptionPart2')}
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <Alert className="border-blue-100 bg-blue-50">
-                        <Info className="size-4 text-blue-600" />
-                        <AlertDescription className="text-blue-700 text-sm">
+            <SectionCard
+                title={status?.is_configured ? t('setupCard.titleUpdate') : t('setupCard.titleNew')}
+                description={<>{t('setupCard.descriptionPart1')} <strong>{t('setupCard.settingsLabel')}</strong> {t('setupCard.descriptionPart2')}</>}
+                bodyClassName="space-y-4"
+            >
+                    <Alert className="border-neutral-200 bg-neutral-50">
+                        <Info className="size-4 text-neutral-500" />
+                        <AlertDescription className="text-neutral-700 text-sm">
                             <strong>{t('setupCard.tip.label')}</strong> {t('setupCard.tip.enterPrefix')}{' '}
-                            <code className="text-xs bg-blue-100 px-1 py-0.5 rounded">my-school.vacademy.io</code> {t('setupCard.tip.vacademySuffix')}{' '}
-                            <code className="text-xs bg-blue-100 px-1 py-0.5 rounded">learn.myschool.com</code> {t('setupCard.tip.customSuffix')}
+                            <code className="rounded-sm bg-neutral-100 px-1 py-0.5 text-caption">my-school.vacademy.io</code> {t('setupCard.tip.vacademySuffix')}{' '}
+                            <code className="rounded-sm bg-neutral-100 px-1 py-0.5 text-caption">learn.myschool.com</code> {t('setupCard.tip.customSuffix')}
                         </AlertDescription>
                     </Alert>
 
                     {draftRestored && (
-                        <Alert className="border-amber-200 bg-amber-50">
-                            <Info className="size-4 text-amber-600" />
-                            <AlertDescription className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-amber-800">
+                        <Alert className="border-warning-200 bg-warning-50">
+                            <Info className="size-4 text-warning-600" />
+                            <AlertDescription className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-warning-700">
                                 <span>{t('setupCard.draftRestored')}</span>
                                 <button
                                     type="button"
                                     onClick={discardDraft}
-                                    className="font-medium underline underline-offset-2 hover:text-amber-900"
+                                    className="font-medium underline underline-offset-2 hover:text-warning-700"
                                 >
                                     {t('setupCard.discardDraft')}
                                 </button>
@@ -1885,16 +1849,14 @@ export default function WhiteLabelSettings({ isTab }: { isTab?: boolean }) {
                     <div className="space-y-3">
                         {formEntries.map((entry, idx) => (
                             <div key={entry.id}
-                                 className="rounded-lg border border-slate-200 bg-white overflow-hidden">
+                                 className="rounded-lg border border-neutral-200 bg-white overflow-hidden">
                                 {/* Top row: entry number, role, domain, primary, expand, delete.
                                     Wrapping, and every track sized with minmax(0, …): the fixed
                                     140px/200px columns plus three buttons used to eat the whole
                                     row, leaving the domain input — the one field holding a long
                                     FQDN — narrower than the word "learn.". */}
                                 <div className="flex flex-wrap items-start gap-x-3 gap-y-2 p-4">
-                                    <span className="mt-2 flex size-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-500">
-                                        {idx + 1}
-                                    </span>
+                                    <span className="w-5 shrink-0 mt-2 text-body font-medium text-neutral-500 tabular-nums">{idx + 1}</span>
 
                                     <div
                                         className={`grid flex-1 basis-[460px] grid-cols-1 gap-3 ${
@@ -1904,10 +1866,10 @@ export default function WhiteLabelSettings({ isTab }: { isTab?: boolean }) {
                                         }`}
                                     >
                                         <div className="space-y-1">
-                                            <Label className="text-xs text-slate-500">{t('setupCard.roleLabel')}</Label>
+                                            <Label className="text-caption text-neutral-600">{t('setupCard.roleLabel')}</Label>
                                             <Select value={entry.role}
                                                     onValueChange={v => changePortal(entry.id, v as PortalType)}>
-                                                <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                                                <SelectTrigger aria-label={t('setupCard.roleLabel')} className="h-9"><SelectValue /></SelectTrigger>
                                                 <SelectContent>
                                                     {ROLES.map(r => (
                                                         <SelectItem key={r} value={r}>{roleLabel(r, t)}</SelectItem>
@@ -1917,7 +1879,7 @@ export default function WhiteLabelSettings({ isTab }: { isTab?: boolean }) {
                                         </div>
 
                                         <div className="space-y-1">
-                                            <Label className="text-xs text-slate-500">{t('setupCard.domainLabel')}</Label>
+                                            <Label className="text-caption text-neutral-600">{t('setupCard.domainLabel')}</Label>
                                             <Input placeholder={t('setupCard.domainPlaceholder')} value={entry.domain}
                                                    onChange={e => updateEntry(entry.id, 'domain',
                                                        e.target.value.toLowerCase().replace(/\s/g, ''))}
@@ -1931,7 +1893,7 @@ export default function WhiteLabelSettings({ isTab }: { isTab?: boolean }) {
                                             to its members. */}
                                         {subOrgs.length > 0 && (
                                             <div className="space-y-1 sm:col-span-2 lg:col-span-1">
-                                                <Label className="text-xs text-slate-500">
+                                                <Label className="text-caption text-neutral-600">
                                                     {t('subOrg.label')}
                                                 </Label>
                                                 <SearchableSelect
@@ -1962,28 +1924,28 @@ export default function WhiteLabelSettings({ isTab }: { isTab?: boolean }) {
                                                 onClick={() => updateEntry(entry.id, 'isPrimary', !entry.isPrimary)}
                                                 className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
                                                     entry.isPrimary
-                                                        ? 'bg-amber-100 text-amber-700 border border-amber-200'
-                                                        : 'bg-slate-50 text-slate-400 border border-slate-200 hover:bg-slate-100 hover:text-slate-600'
+                                                        ? 'bg-warning-100 text-warning-700 border border-warning-200'
+                                                        : 'bg-neutral-50 text-neutral-500 border border-neutral-200 hover:bg-neutral-100 hover:text-neutral-600'
                                                 }`}
                                                 title={entry.isPrimary ? t('setupCard.primaryTooltip') : t('setupCard.setPrimaryTooltip')}>
-                                            <Star className={`size-3 ${entry.isPrimary ? 'fill-amber-500' : ''}`} />
+                                            <Star className="size-3" weight={entry.isPrimary ? 'fill' : 'regular'} />
                                             {entry.isPrimary ? t('setupCard.primary') : t('setupCard.setPrimary')}
                                         </button>
 
                                         {/* Expand config */}
                                         <button type="button" onClick={() => toggleExpand(entry.id)}
-                                                className="flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium bg-slate-50 text-slate-500 border border-slate-200 hover:bg-slate-100 hover:text-slate-700 transition-colors"
+                                                className="flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium bg-neutral-50 text-neutral-500 border border-neutral-200 hover:bg-neutral-100 hover:text-neutral-700 transition-colors"
                                                 title={t('setupCard.toggleSettingsTooltip')}>
-                                            {entry.expanded ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
+                                            {entry.expanded ? <CaretUp className="size-3" /> : <CaretDown className="size-3" />}
                                             {t('setupCard.settingsToggle')}
                                         </button>
 
                                         {/* Remove */}
                                         {formEntries.length > 1 && (
                                             <button type="button" onClick={() => removeEntry(entry.id)}
-                                                    className="rounded p-1 text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+                                                    className="rounded p-1 text-neutral-400 hover:text-danger-500 hover:bg-danger-50 transition-colors"
                                                     title={t('setupCard.removeTooltip')}>
-                                                <Trash2 className="size-4" />
+                                                <Trash className="size-4" />
                                             </button>
                                         )}
                                     </div>
@@ -1994,7 +1956,7 @@ export default function WhiteLabelSettings({ isTab }: { isTab?: boolean }) {
                                     above (past the entry number). */}
                                 {entry.role !== 'LEARNER' && (
                                     <div className="space-y-1 px-4 pb-4 sm:ms-9">
-                                        <Label className="text-xs text-slate-500">
+                                        <Label className="text-caption text-neutral-600">
                                             {t('allowedRoles.label')}
                                         </Label>
                                         <MultiSelect
@@ -2019,7 +1981,7 @@ export default function WhiteLabelSettings({ isTab }: { isTab?: boolean }) {
 
                                 {/* Expanded config section */}
                                 {entry.expanded && (
-                                    <div className="border-t border-slate-100 bg-slate-50/30 px-4 pb-4">
+                                    <div className="border-t border-neutral-100 bg-neutral-50/30 px-4 pb-4">
                                         <ConfigFormSection
                                             config={entry.config}
                                             onUpdate={(field, value) => updateEntryConfig(entry.id, field, value)}
@@ -2034,7 +1996,7 @@ export default function WhiteLabelSettings({ isTab }: { isTab?: boolean }) {
 
                     {/* Add entry */}
                     <button type="button" onClick={addEntry}
-                            className="flex items-center gap-2 rounded-lg border border-dashed border-slate-300 px-4 py-2.5 text-sm text-slate-500 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50/50 transition-colors w-full justify-center">
+                            className="flex items-center gap-2 rounded-lg border border-dashed border-neutral-300 px-4 py-2.5 text-sm text-neutral-500 hover:border-primary-300 hover:text-primary-700 hover:bg-primary-50 transition-colors w-full justify-center">
                         <Plus className="size-4" />
                         {t('setupCard.addAnotherDomain')}
                     </button>
@@ -2046,28 +2008,26 @@ export default function WhiteLabelSettings({ isTab }: { isTab?: boolean }) {
                         <MyButton id="white-label-setup-btn" onClick={handleSetup}
                                   disabled={setupLoading} buttonType="primary" scale="large" layoutVariant="default">
                             {setupLoading ? (
-                                <><Loader2 className="size-4 animate-spin mr-2" /> {t('setupCard.configuring')}</>
+                                <><CircleNotch className="size-4 animate-spin me-2" /> {t('setupCard.configuring')}</>
                             ) : status?.is_configured ? t('setupCard.updateButton') : t('setupCard.applyButton')}
                         </MyButton>
                         {hasUnsavedEdits ? (
-                            <p className="text-xs font-medium text-amber-600">
+                            <p className="text-xs font-medium text-warning-600">
                                 {t('setupCard.unsavedChanges')}
                             </p>
                         ) : status?.is_configured ? (
-                            <p className="text-xs text-slate-500">
+                            <p className="text-xs text-neutral-500">
                                 {t('setupCard.preservedHint')}
                             </p>
                         ) : null}
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             {/* ── Last setup result ── */}
             {lastSetupResult && (
-                <Card className="border-emerald-200">
+                <Card className="border-success-200">
                     <CardHeader className="pb-3">
-                        <CardTitle className="flex items-center gap-2 text-base text-emerald-700">
-                            <CheckCircle2 className="size-5" />
+                        <CardTitle className="text-title text-success-700">
                             {t('setupResult.title')}
                         </CardTitle>
                     </CardHeader>
@@ -2081,10 +2041,10 @@ export default function WhiteLabelSettings({ isTab }: { isTab?: boolean }) {
                             <>
                                 <Separator />
                                 <div className="space-y-2">
-                                    <p className="text-sm font-semibold text-slate-700">
+                                    <p className="text-sm font-semibold text-neutral-700">
                                         {t('setupResult.pagesCustomDomains')}
                                     </p>
-                                    <p className="text-xs text-slate-500">
+                                    <p className="text-xs text-neutral-500">
                                         {t('setupResult.pagesHint')}
                                     </p>
                                     <div className="space-y-1.5">
@@ -2099,7 +2059,7 @@ export default function WhiteLabelSettings({ isTab }: { isTab?: boolean }) {
                             <>
                                 <Separator />
                                 <div className="space-y-2">
-                                    <p className="text-sm font-semibold text-slate-700">{t('setupResult.dnsRecordsConfigured')}</p>
+                                    <p className="text-sm font-semibold text-neutral-700">{t('setupResult.dnsRecordsConfigured')}</p>
                                     <div className="space-y-1.5">
                                         {lastSetupResult.dns_records_configured.map((r, i) => (
                                             <DnsRecordRow key={i} record={r} />
@@ -2109,9 +2069,9 @@ export default function WhiteLabelSettings({ isTab }: { isTab?: boolean }) {
                             </>
                         )}
                         {lastSetupResult.warnings?.length > 0 && (
-                            <Alert className="border-amber-100 bg-amber-50">
-                                <AlertCircle className="size-4 text-amber-600" />
-                                <AlertDescription className="text-amber-700 text-sm space-y-1">
+                            <Alert className="border-warning-100 bg-warning-50">
+                                <WarningCircle className="size-4 text-warning-600" />
+                                <AlertDescription className="text-warning-700 text-sm space-y-1">
                                     {lastSetupResult.warnings.map((w, i) => <p key={i}>{w}</p>)}
                                 </AlertDescription>
                             </Alert>
@@ -2178,7 +2138,7 @@ function RoutingEntryCard({
     );
 
     return (
-        <div className="rounded-lg border border-slate-200 bg-white overflow-hidden">
+        <div className="rounded-lg border border-neutral-200 bg-white overflow-hidden">
             {/* Summary row */}
             <div className="flex items-center justify-between px-4 py-3">
                 <div className="flex items-center gap-3 min-w-0">
@@ -2194,9 +2154,9 @@ function RoutingEntryCard({
                         </span>
                     )}
                     <a href={`https://${full}`} target="_blank" rel="noopener noreferrer"
-                       className="flex items-center gap-1 text-sm text-blue-600 hover:underline font-mono truncate">
+                       className="flex items-center gap-1 text-sm text-primary-600 hover:underline font-mono truncate">
                         {full}
-                        <ExternalLink className="size-3 shrink-0" />
+                        <ArrowSquareOut className="size-3 shrink-0" />
                     </a>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -2207,16 +2167,16 @@ function RoutingEntryCard({
                     {entry.is_portal_url ? (
                         <Badge
                             variant="outline"
-                            className="gap-1 border-emerald-200 bg-emerald-50 text-xs text-emerald-700"
+                            className="gap-1 border-success-200 bg-success-50 text-xs text-success-700"
                             title={t('routingEntryCard.portalUrlTooltip')}
                         >
-                            <CheckCircle2 className="size-3" />
+                            <CheckCircle className="size-3" />
                             {t('routingEntryCard.portalUrl')}
                         </Badge>
                     ) : entry.is_primary ? (
                         <Badge
                             variant="outline"
-                            className="gap-1 border-amber-200 bg-amber-50 text-xs text-amber-700"
+                            className="gap-1 border-warning-200 bg-warning-50 text-xs text-warning-700"
                             title={t('routingEntryCard.primaryPendingTooltip')}
                         >
                             <Star className="size-3" />
@@ -2226,7 +2186,7 @@ function RoutingEntryCard({
                     {subOrgName && (
                         <Badge
                             variant="outline"
-                            className="border-sky-200 bg-sky-50 text-xs text-sky-700"
+                            className="border-info-200 bg-info-50 text-xs text-info-700"
                             title={t('subOrg.badgeTooltip')}
                         >
                             {subOrgName}
@@ -2242,20 +2202,20 @@ function RoutingEntryCard({
                         </Badge>
                     )}
                     {entry.tab_text && (
-                        <span className="text-xs text-slate-500 hidden sm:inline">
+                        <span className="text-xs text-neutral-500 hidden sm:inline">
                             {t('routingEntryCard.tabPrefix', { value: entry.tab_text })}
                         </span>
                     )}
                     {entry.theme && (
-                        <span className="text-xs text-slate-500 hidden sm:inline">
+                        <span className="text-xs text-neutral-500 hidden sm:inline">
                             {t('routingEntryCard.themePrefix', { value: entry.theme })}
                         </span>
                     )}
                     {hasConfig && (
                         <button onClick={() => setExpanded(!expanded)}
-                                className="rounded p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+                                className="rounded p-1 text-neutral-400 hover:text-neutral-600 hover:bg-neutral-100 transition-colors"
                                 title={t('routingEntryCard.showDetailsTooltip')}>
-                            {expanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+                            {expanded ? <CaretUp className="size-4" /> : <CaretDown className="size-4" />}
                         </button>
                     )}
                     {/* The domain outbound links use can't be removed (the server
@@ -2272,7 +2232,7 @@ function RoutingEntryCard({
                         }
                         aria-label={t('deleteDomain.tooltip')}
                     >
-                        <Trash2 className="size-4" />
+                        <Trash className="size-4" />
                     </button>
                 </div>
             </div>
@@ -2280,8 +2240,8 @@ function RoutingEntryCard({
             {/* Chosen but not yet live: say what happens next, so the admin doesn't
                 assume the choice failed to save and re-submit it. */}
             {entry.is_primary && !entry.is_portal_url && (
-                <div className="border-t border-amber-100 bg-amber-50/60 px-4 py-2">
-                    <p className="text-xs text-amber-800">
+                <div className="border-t border-warning-100 bg-warning-50/60 px-4 py-2">
+                    <p className="text-xs text-warning-700">
                         {t('routingEntryCard.willBeAdoptedOnceActive')}
                     </p>
                 </div>
@@ -2292,26 +2252,26 @@ function RoutingEntryCard({
                 entry.pages_status.toLowerCase() !== 'active' &&
                 entry.pages_cname_target &&
                 !full.toLowerCase().endsWith('.vacademy.io') && (
-                    <div className="border-t border-amber-100 bg-amber-50 px-4 py-3">
-                        <p className="mb-2 text-xs font-medium text-amber-800">
+                    <div className="border-t border-warning-100 bg-warning-50 px-4 py-3">
+                        <p className="mb-2 text-xs font-medium text-warning-700">
                             {t('routingEntryCard.cnameInstructionPrefix')}{' '}
                             <span className="font-mono">{entry.domain}</span> {t('routingEntryCard.cnameInstructionSuffix')}
                         </p>
                         <div className="space-y-1 text-xs font-mono">
                             <div className="flex gap-3">
-                                <span className="w-12 text-slate-500">{t('routingEntryCard.dnsType')}</span>
-                                <span className="text-slate-800">CNAME</span>
+                                <span className="w-12 text-neutral-500">{t('routingEntryCard.dnsType')}</span>
+                                <span className="text-neutral-800">CNAME</span>
                             </div>
                             <div className="flex gap-3">
-                                <span className="w-12 text-slate-500">{t('routingEntryCard.dnsName')}</span>
-                                <span className="text-slate-800">{entry.subdomain}</span>
+                                <span className="w-12 text-neutral-500">{t('routingEntryCard.dnsName')}</span>
+                                <span className="text-neutral-800">{entry.subdomain}</span>
                             </div>
                             <div className="flex gap-3">
-                                <span className="w-12 text-slate-500">{t('routingEntryCard.dnsValue')}</span>
-                                <span className="break-all text-slate-800">{entry.pages_cname_target}</span>
+                                <span className="w-12 text-neutral-500">{t('routingEntryCard.dnsValue')}</span>
+                                <span className="break-all text-neutral-800">{entry.pages_cname_target}</span>
                             </div>
                         </div>
-                        <p className="mt-2 text-xs text-amber-700">
+                        <p className="mt-2 text-xs text-warning-700">
                             {t('routingEntryCard.sslAutoActivate')}
                         </p>
                     </div>
@@ -2319,7 +2279,7 @@ function RoutingEntryCard({
 
             {/* Expanded details */}
             {expanded && (
-                <div className="border-t border-slate-100 bg-slate-50/50 px-4 py-3">
+                <div className="border-t border-neutral-100 bg-neutral-50/50 px-4 py-3">
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-1.5">
                         <ConfigValue label={t('routingEntryCard.fields.domain')} value={entry.domain} />
                         <ConfigValue label={t('routingEntryCard.fields.subdomain')} value={entry.subdomain} />
@@ -2355,17 +2315,17 @@ function RoutingEntryCard({
                         />
                     </div>
                     {preferredCountryCodes.length > 0 && (
-                        <div className="mt-3 border-t border-slate-200 pt-3">
+                        <div className="mt-3 border-t border-neutral-200 pt-3">
                             <div className="flex items-center gap-2 text-xs">
-                                <span className="text-slate-500">{t('routingEntryCard.preferredCountries')}</span>
+                                <span className="text-neutral-500">{t('routingEntryCard.preferredCountries')}</span>
                                 <div className="flex flex-wrap gap-1">
                                     {preferredCountryCodes.map((code, idx) => (
                                         <span
                                             key={code}
-                                            className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-mono ${
+                                            className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-2xs font-mono ${
                                                 idx === 0 && firstCountryIsDefault
-                                                    ? 'border-amber-200 bg-amber-50 text-amber-800'
-                                                    : 'border-slate-200 bg-slate-50 text-slate-600'
+                                                    ? 'border-warning-200 bg-warning-50 text-warning-700'
+                                                    : 'border-neutral-200 bg-neutral-50 text-neutral-600'
                                             }`}
                                             title={
                                                 idx === 0 && firstCountryIsDefault
@@ -2374,7 +2334,7 @@ function RoutingEntryCard({
                                             }
                                         >
                                             {idx === 0 && firstCountryIsDefault && (
-                                                <Star className="size-2.5 fill-amber-500 text-amber-500" />
+                                                <Star className="size-2.5 text-warning-500" weight="fill" />
                                             )}
                                             <span className="text-sm leading-none">
                                                 {countryCodeToFlag(code)}

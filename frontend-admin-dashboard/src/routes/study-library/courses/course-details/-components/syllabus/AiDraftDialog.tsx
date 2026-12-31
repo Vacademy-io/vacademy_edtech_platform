@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { FileArrowUp, Sparkle, WarningCircle } from '@phosphor-icons/react';
+import { FileArrowUp, WarningCircle } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
@@ -153,7 +154,7 @@ export function AiDraftDialog({ open, onOpenChange, packageId, levelId, levelNam
                 disable={!file || drafting.isPending}
                 onClick={() => drafting.mutate()}
             >
-                <Sparkle className="size-4" /> {drafting.isPending ? 'Reading the document…' : 'Draft with AI'}
+                <AiMark className="size-4" /> {drafting.isPending ? 'Reading the document…' : 'Draft with AI'}
             </MyButton>
         </div>
     );
@@ -184,7 +185,7 @@ export function AiDraftDialog({ open, onOpenChange, packageId, levelId, levelNam
                         <button
                             type="button"
                             onClick={() => fileInput.current?.click()}
-                            className="flex w-full flex-col items-center gap-2 rounded-md border border-dashed border-neutral-300 p-6 text-center hover:border-primary-300 hover:bg-primary-50"
+                            className="flex w-full flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-300 p-6 text-center hover:border-primary-300 hover:bg-primary-50"
                         >
                             <FileArrowUp className="size-6 text-primary-500" />
                             <span className="text-body font-medium text-neutral-800">

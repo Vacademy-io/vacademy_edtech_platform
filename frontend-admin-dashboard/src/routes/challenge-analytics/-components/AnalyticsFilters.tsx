@@ -87,7 +87,7 @@ export function AnalyticsFilters({
                                 value={source}
                                 onValueChange={(v) => onSourceChange(v as LeadSource)}
                             >
-                                <SelectTrigger className="w-44">
+                                <SelectTrigger aria-label={t('selectSourcePlaceholder')} className="w-44">
                                     <SelectValue placeholder={t('selectSourcePlaceholder')} />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -136,7 +136,7 @@ export function AnalyticsFilters({
                             </PopoverContent>
                         </Popover>
 
-                        <span className="text-gray-400">{t('to')}</span>
+                        <span className="text-neutral-500">{t('to')}</span>
 
                         <Popover open={endOpen} onOpenChange={setEndOpen}>
                             <PopoverTrigger asChild>

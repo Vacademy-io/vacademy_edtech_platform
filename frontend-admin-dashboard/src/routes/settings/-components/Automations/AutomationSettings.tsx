@@ -15,8 +15,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Lightning, ArrowRight } from '@phosphor-icons/react';
-import { Badge } from '@/components/ui/badge';
 import { getActiveWorkflowsQuery } from '@/services/workflow-service';
 import { getInstituteId } from '@/constants/helper';
 import {
@@ -26,6 +24,9 @@ import {
     type AutomationSection,
 } from './automation-recipes';
 import { FeatureRecipesDialog } from './FeatureRecipesDialog';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Glyph } from '@/components/design-system/glyph';
+import { StatusPill } from '@/components/design-system/status-chips';
 
 interface Props {
     isTab?: boolean;
@@ -91,30 +92,23 @@ export default function AutomationSettings({ isTab = true }: Props) {
                 key={feature.id}
                 type="button"
                 onClick={() => setOpenFeature(feature)}
-                className="group rounded-xl border border-gray-200 bg-white p-5 text-left transition-all hover:border-primary-400 hover:shadow-md"
+                className="flex flex-col rounded-xl border border-neutral-200 bg-white p-4 text-start transition-colors hover:border-neutral-300 hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
                 <div className="flex items-start justify-between gap-3">
-                    <span className="text-3xl">{feature.icon}</span>
+                    <Glyph of={feature.icon} className="size-6" />
                     {onCount > 0 ? (
-                        <Badge className="bg-green-100 text-green-700 hover:bg-green-100">
-                            {t('card.onCount', { count: onCount })}
-                        </Badge>
+                        <StatusPill tone="success">{t('card.onCount', { count: onCount })}</StatusPill>
                     ) : (
-                        <Badge className="bg-gray-100 text-gray-500 hover:bg-gray-100">
-                            {t('card.off')}
-                        </Badge>
+                        <span className="text-caption text-neutral-500">{t('card.off')}</span>
                     )}
                 </div>
-                <h3 className="mt-3 text-base font-semibold text-gray-800 group-hover:text-primary-600">
+                <h3 className="mt-3 text-title text-neutral-900">
                     {feature.title}
                 </h3>
-                <p className="mt-1 text-xs text-gray-500">{feature.description}</p>
-                <div className="mt-3 flex items-center justify-between text-xs text-gray-500">
-                    <span>{t('card.optionsAvailable', { count: totalRecipes })}</span>
-                    <span className="flex items-center gap-1 font-medium text-primary-500 opacity-0 transition-opacity group-hover:opacity-100">
-                        {t('card.open')} <ArrowRight size={12} />
-                    </span>
-                </div>
+                <p className="mt-0.5 flex-1 text-body text-neutral-600">{feature.description}</p>
+                <p className="mt-3 text-caption text-neutral-500">
+                    {t('card.optionsAvailable', { count: totalRecipes })}
+                </p>
             </button>
         );
     };
@@ -122,12 +116,7 @@ export default function AutomationSettings({ isTab = true }: Props) {
     return (
         <div className="space-y-8">
             {isTab && (
-                <div>
-                    <h2 className="flex items-center gap-2 text-xl font-bold text-gray-800">
-                        <Lightning weight="fill" className="text-primary-500" /> {t('header.title')}
-                    </h2>
-                    <p className="mt-1 text-sm text-gray-600">{t('header.subtitle')}</p>
-                </div>
+                <PageHeader title={t('header.title')} description={t('header.subtitle')} />
             )}
 
             {SECTION_ORDER.map((section) => {
@@ -139,8 +128,8 @@ export default function AutomationSettings({ isTab = true }: Props) {
                         {/* The first (general) section doesn't need its own heading,
                             because the page header above already says "Automations". */}
                         {section !== 'general' && (
-                            <div className="border-l-4 border-primary-300 pl-3">
-                                <h3 className="text-base font-semibold text-gray-800">
+                            <div>
+                                <h3 className="text-title text-neutral-900">
                                     {meta.label}
                                 </h3>
                                 <p className="mt-0.5 text-xs text-gray-500">{meta.tagline}</p>
@@ -154,11 +143,11 @@ export default function AutomationSettings({ isTab = true }: Props) {
             })}
 
             {isLoading && (
-                <p className="text-xs text-gray-400">{t('loading')}</p>
+                <p className="text-xs text-neutral-500">{t('loading')}</p>
             )}
 
             {/* Help card */}
-            <Card className="border-dashed border-gray-200 bg-gray-50">
+            <Card className="border-dashed border-neutral-300 bg-gray-50">
                 <CardHeader className="py-3">
                     <CardTitle className="text-sm text-gray-700">{t('helpCard.title')}</CardTitle>
                 </CardHeader>

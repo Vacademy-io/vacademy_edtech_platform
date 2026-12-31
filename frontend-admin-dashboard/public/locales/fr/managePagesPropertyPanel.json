@@ -1105,7 +1105,7 @@
     "leadsReceivedWithLast_one": "{{count}} lead reçu · dernier le {{date}}",
     "leadsReceivedWithLast_other": "{{count}} leads reçus · dernier le {{date}}",
     "sending": "Envoi en cours…",
-    "testLeadDelivered": "✓ Lead de test envoyé",
+    "testLeadDelivered": "Lead de test envoyé",
     "failedRetry": "Échec — réessayer ?",
     "sendTestLead": "Envoyer un lead de test",
     "leadsReceived_many": "{{count}} leads reçus",
@@ -1560,14 +1560,14 @@
     "linkedTo": "Ouvre {{link}}",
     "removeLink": "Supprimer le lien"
   },
-    "autoScroll": {
-        "label": "Défilement automatique",
-        "seconds": "secondes par carte",
-        "hint": "Avance d’une carte à la fois et se met en pause quand le visiteur survole, touche ou parcourt la rangée au clavier.",
-        "loop": "Boucle continue",
-        "loopOnHint": "La rangée tourne en continu : après la dernière carte revient la première.",
-        "loopOffHint": "À la dernière carte, la rangée revient à la première."
-    },
+  "autoScroll": {
+    "label": "Défilement automatique",
+    "seconds": "secondes par carte",
+    "hint": "Avance d’une carte à la fois et se met en pause quand le visiteur survole, touche ou parcourt la rangée au clavier.",
+    "loop": "Boucle continue",
+    "loopOnHint": "La rangée tourne en continu : après la dernière carte revient la première.",
+    "loopOffHint": "À la dernière carte, la rangée revient à la première."
+  },
   "jobOpenings": {
     "hint": "Une carte par poste ; chaque poste s’ouvre sur sa propre page sous cette page (par exemple /careers/enseignant) avec un bouton Postuler vers votre formulaire. Les postes sans titre ou désactivés sont masqués.",
     "template": "Modèle",

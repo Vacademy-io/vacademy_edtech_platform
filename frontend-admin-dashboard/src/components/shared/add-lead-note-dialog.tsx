@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { RichTextEditor } from '@/components/editor/RichTextEditor';
-import { cn, parseHtmlToString } from '@/lib/utils';
+import { parseHtmlToString } from '@/lib/utils';
 import { toast } from 'sonner';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { CREATE_TIMELINE_EVENT, CREATE_LEAD_FOLLOWUP } from '@/constants/urls';
@@ -35,16 +35,17 @@ import {
 } from '@/components/shared/lead-calls/call-activity';
 import { NotePencil, Phone, CalendarCheck, Buildings } from '@phosphor-icons/react';
 import { LeadAvatar } from '@/components/shared/leads/lead-avatar';
+import { Segmented } from '@/components/design-system/segmented';
 
 const NOTE_ACTION_TYPES = [
-    { value: 'NOTE', label: 'Note', icon: <NotePencil weight="fill" className="size-3.5" /> },
-    { value: 'CALL_LOG', label: 'Call Log', icon: <Phone weight="fill" className="size-3.5" /> },
+    { value: 'NOTE', label: 'Note', icon: <NotePencil className="size-3.5" /> },
+    { value: 'CALL_LOG', label: 'Call Log', icon: <Phone className="size-3.5" /> },
     {
         value: 'FOLLOW_UP',
         label: 'Follow Up',
-        icon: <CalendarCheck weight="fill" className="size-3.5" />,
+        icon: <CalendarCheck className="size-3.5" />,
     },
-    { value: 'MEETING', label: 'Meeting', icon: <Buildings weight="fill" className="size-3.5" /> },
+    { value: 'MEETING', label: 'Meeting', icon: <Buildings className="size-3.5" /> },
 ];
 
 interface AddLeadNoteDialogProps {
@@ -253,24 +254,20 @@ export const AddLeadNoteDialog = ({
 
                 <div className="flex-1 space-y-4 overflow-y-auto px-6 py-4">
                     {/* Activity type — segmented control */}
-                    <div className="flex rounded-lg bg-neutral-100 p-0.5">
-                        {NOTE_ACTION_TYPES.map((type) => (
-                            <button
-                                key={type.value}
-                                type="button"
-                                onClick={() => setActionType(type.value)}
-                                className={cn(
-                                    'flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1.5 text-xs font-medium transition-all',
-                                    actionType === type.value
-                                        ? 'bg-white text-primary-700 shadow-sm'
-                                        : 'text-neutral-500 hover:text-neutral-700'
-                                )}
-                            >
-                                {type.icon}
-                                {type.label}
-                            </button>
-                        ))}
-                    </div>
+                    <Segmented
+                        size="small"
+                        value={actionType}
+                        onChange={setActionType}
+                        options={NOTE_ACTION_TYPES.map((type) => ({
+                            value: type.value,
+                            label: (
+                                <>
+                                    {type.icon}
+                                    {type.label}
+                                </>
+                            ),
+                        }))}
+                    />
 
                     {/* The lead's own status + tier — on every tab, since a note or a
                         call log moves the lead just as often as a follow-up does. */}
@@ -295,9 +292,9 @@ export const AddLeadNoteDialog = ({
                         <div className="flex flex-col gap-1">
                             <label
                                 htmlFor="lead-followup-schedule"
-                                className="text-xs font-medium text-neutral-700"
+                                className="text-caption font-medium text-neutral-600"
                             >
-                                Schedule time <span className="text-danger-500">*</span>
+                                Schedule time<span className="ms-0.5 text-danger-600">*</span>
                             </label>
                             <input
                                 id="lead-followup-schedule"
@@ -387,8 +384,8 @@ export const AddLeadNoteDialog = ({
                     )}
                 </div>
 
-                <DialogFooter className="flex-row items-center justify-between gap-2 border-t border-neutral-100 px-6 py-4 sm:justify-between">
-                    <span className="hidden items-center gap-1.5 text-xs text-neutral-400 sm:flex">
+                <DialogFooter className="flex-row items-center justify-between gap-2 border-t border-neutral-100 px-6 py-4 sm:justify-between sm:gap-0">
+                    <span className="hidden items-center gap-1.5 text-xs text-neutral-500 sm:flex">
                         <kbd className="rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 text-xs font-medium text-neutral-500">
                             Ctrl + Enter
                         </kbd>

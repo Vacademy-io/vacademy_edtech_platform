@@ -337,7 +337,7 @@ export const CreateBookingDialog = ({ open, onOpenChange, prefill }: CreateBooki
                                 {t('allocateMeetDescription')}
                             </p>
                         </div>
-                        <Switch checked={allocateGoogleMeet} onCheckedChange={setAllocateGoogleMeet} />
+                        <Switch aria-label={t('allocateMeetTitle')} checked={allocateGoogleMeet} onCheckedChange={setAllocateGoogleMeet} />
                     </div>
 
                     <div className="flex items-center justify-end gap-3 pt-2">

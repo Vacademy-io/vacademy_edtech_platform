@@ -4,13 +4,13 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import {
     FileText,
     Video,
-    FileType,
-    ChevronRight,
-    ChevronDown,
+    FileText as FileType,
+    CaretRight,
+    CaretDown,
     Folder,
     FolderOpen,
-    CheckCircle2,
-} from 'lucide-react';
+    CheckCircle,
+} from '@phosphor-icons/react';
 import { UseFormReturn } from 'react-hook-form';
 import { Step2Data } from './add-course-step2';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
@@ -368,9 +368,9 @@ const RecursiveStructure: React.FC<RecursiveStructureProps> = ({
                                                     title={item.name}
                                                 >
                                                     {isOpen ? (
-                                                        <ChevronDown className="mr-0.5 size-3.5 shrink-0 text-gray-400" />
+                                                        <CaretDown className="me-0.5 size-3.5 shrink-0 text-gray-400" />
                                                     ) : (
-                                                        <ChevronRight className="mr-0.5 size-3.5 shrink-0 text-gray-400" />
+                                                        <CaretRight className="me-0.5 size-3.5 shrink-0 text-gray-400" />
                                                     )}
                                                     {isOpen ? (
                                                         <FolderOpen className="mr-1.5 size-4 shrink-0 text-sky-500" />
@@ -464,8 +464,8 @@ const CourseCard: React.FC<CourseCardProps> = ({
     return (
         <Card
             className={`relative w-full cursor-pointer border bg-card shadow-sm transition-all duration-300 ease-in-out
-                  hover:scale-[1.02] hover:shadow-lg
-                  ${isSelected ? 'border-primary ring-primary scale-[1.02] shadow-xl ring-2' : 'border-gray-200 dark:border-gray-700'}
+                  hover:shadow-md
+                  ${isSelected ? 'border-primary-500 ring-1 ring-inset ring-primary-500 scale-[1.02]' : 'border-gray-200 dark:border-gray-700'}
                   ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'}`}
             onClick={() => onSelect(course.id)}
             style={{ transitionDelay: `${delay}ms` }} // Staggered delay also for CSS transitions
@@ -475,7 +475,7 @@ const CourseCard: React.FC<CourseCardProps> = ({
                     className="text-primary absolute right-2 top-2 opacity-0 transition-opacity duration-300 data-[selected=true]:opacity-100"
                     data-selected={isSelected}
                 >
-                    <CheckCircle2 className="size-5" />
+                    <CheckCircle className="size-5" />
                 </div>
             )}
             <CardHeader className="p-3">

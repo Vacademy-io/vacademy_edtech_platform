@@ -1,7 +1,21 @@
 import {
-    BookOpen, Fire, Lightning, Star, Trophy, Medal, Crown, Rocket, Target,
-    Heart, Confetti, GraduationCap, Lightbulb, Sparkle, Flag, CheckCircle,
+    BookOpen,
+    Fire,
+    Lightning,
+    Star,
+    Trophy,
+    Medal,
+    Crown,
+    Rocket,
+    Target,
+    Heart,
+    Confetti,
+    GraduationCap,
+    Lightbulb,
+    Flag,
+    CheckCircle,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import type { IconProps, IconWeight } from '@phosphor-icons/react';
 import { type FC, useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
@@ -15,7 +29,7 @@ import { isLibraryToken, getLibraryUrl } from './badge-library';
  */
 export const BADGE_ICON_MAP: Record<string, FC<IconProps>> = {
     BookOpen, Fire, Lightning, Star, Trophy, Medal, Crown, Rocket, Target,
-    Heart, Confetti, GraduationCap, Lightbulb, Sparkle, Flag, CheckCircle,
+    Heart, Confetti, GraduationCap, Lightbulb, Sparkle: AiMark, Flag, CheckCircle,
 };
 
 export function getBadgeIcon(name: string): FC<IconProps> {

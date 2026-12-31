@@ -11,7 +11,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { SealCheck } from '@phosphor-icons/react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MyButton } from '@/components/design-system/button';
 import {
@@ -176,7 +175,6 @@ export function AiPlanBilling({
         <div className="space-y-5">
             <div className={hideHeading ? 'hidden' : 'flex flex-col gap-1'}>
                 <div className="flex items-center gap-2">
-                    <SealCheck className="size-5 text-primary-500" weight="fill" />
                     <h3 className="text-h3 font-semibold text-neutral-700">{t('heading')}</h3>
                 </div>
                 <p className="text-body text-neutral-500">
@@ -196,7 +194,7 @@ export function AiPlanBilling({
                 <section className="space-y-3">
                     {hasPlan && (
                         <div className="flex items-center justify-between gap-2">
-                            <h4 className="text-subtitle font-semibold text-neutral-800">
+                            <h4 className="text-title text-neutral-900">
                                 {t('catalog.compareTitle')}
                             </h4>
                             <MyButton
@@ -209,9 +207,7 @@ export function AiPlanBilling({
                         </div>
                     )}
                     {!hasPlan && (
-                        <h4 className="text-subtitle font-semibold text-neutral-800">
-                            {t('catalog.title')}
-                        </h4>
+                        <h4 className="text-title text-neutral-900">{t('catalog.title')}</h4>
                     )}
                     <PlanCatalog storefront={sf} onChoose={onChoose} busy={busy} />
                 </section>

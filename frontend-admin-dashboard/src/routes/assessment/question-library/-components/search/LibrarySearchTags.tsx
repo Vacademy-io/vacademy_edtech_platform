@@ -58,7 +58,7 @@ export const LibrarySearchTags = ({
                 {t('search.narrow')}
                 {open ? <CaretUp size={16} /> : <CaretDown size={16} />}
             </button>
-            <h3 className="hidden text-body font-semibold text-neutral-700 lg:block">
+            <h3 className="hidden text-body font-semibold text-neutral-900 lg:block">
                 {t('search.narrow')}
             </h3>
             <div className={cn('flex-col gap-4 lg:flex', open ? 'flex' : 'hidden')}>
@@ -79,7 +79,7 @@ export const LibrarySearchTags = ({
                                         className={cn(
                                             'max-w-full break-words rounded-full border px-3 py-1 text-left',
                                             picked
-                                                ? 'border-primary-400 bg-primary-50 text-primary-500'
+                                                ? 'border-primary-300 bg-primary-50 text-primary-700'
                                                 : 'border-neutral-200 text-neutral-600 hover:border-primary-400'
                                         )}
                                     >

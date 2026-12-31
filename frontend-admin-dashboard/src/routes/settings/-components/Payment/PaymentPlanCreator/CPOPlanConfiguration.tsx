@@ -18,6 +18,8 @@ import {
     installmentDateOrderError,
     toDateInputValue,
 } from '@/routes/financial-management/fee-plans/-utils/installment-dates';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -136,14 +138,14 @@ function FeeTypeEditor({ feeType, index, onChange, onRemove, canRemove, flexible
         <div className="overflow-hidden rounded-xl border border-gray-200">
             <div className="flex cursor-pointer items-center justify-between bg-gray-50 px-4 py-3 transition-colors hover:bg-gray-100" onClick={() => setIsExpanded(!isExpanded)}>
                 <div className="flex items-center gap-3">
-                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-100 text-xs font-bold text-primary-500">{index + 1}</div>
+                    <span className="w-5 shrink-0 text-body font-medium text-neutral-500 tabular-nums">{index + 1}</span>
                     <div>
                         <div className="text-sm font-semibold text-gray-900">{feeType.name || t('feeTypeEditor.defaultName', { number: index + 1 })}</div>
                         {feeType.amount && <div className="text-xs text-gray-500">₹{parseFloat(feeType.amount as string).toLocaleString('en-IN')} · {flexible ? tFlex(feeType.hasInstallment ? 'fee.split' : 'fee.upfront') : t('feeTypeEditor.installmentCount', { count: feeType.installments.length })}</div>}
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
-                    {canRemove && <button onClick={(e) => { e.stopPropagation(); onRemove(); }} className="cursor-pointer rounded px-2 py-1 text-xs font-medium text-red-500 transition hover:bg-red-50 hover:text-red-700">{t('feeTypeEditor.remove')}</button>}
+                    {canRemove && <button onClick={(e) => { e.stopPropagation(); onRemove(); }} className="cursor-pointer rounded px-2 py-1 text-xs font-medium text-danger-500 transition hover:bg-danger-50 hover:text-danger-700">{t('feeTypeEditor.remove')}</button>}
                     <svg className={`h-4 w-4 text-gray-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" /></svg>
                 </div>
             </div>
@@ -158,17 +160,17 @@ function FeeTypeEditor({ feeType, index, onChange, onRemove, canRemove, flexible
 
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <Label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">{t('feeTypeEditor.feeName.label')} <span className="text-red-500">*</span></Label>
+                            <Label className="mb-1 block text-caption text-neutral-600">{t('feeTypeEditor.feeName.label')}<span className="ms-0.5 text-danger-600">*</span></Label>
                             <Input placeholder={t('feeTypeEditor.feeName.placeholder')} value={feeType.name} onChange={(e) => update('name', e.target.value)} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none transition focus:border-primary-500" />
                         </div>
                         <div>
-                            <Label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">{t('feeTypeEditor.description.label')}</Label>
+                            <Label className="mb-1 block text-caption text-neutral-600">{t('feeTypeEditor.description.label')}</Label>
                             <Input placeholder={t('feeTypeEditor.description.placeholder')} value={feeType.description} onChange={(e) => update('description', e.target.value)} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none transition focus:border-primary-500" />
                         </div>
                     </div>
 
                     <div>
-                        <Label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">{t('feeTypeEditor.totalAmount.label')} <span className="text-red-500">*</span></Label>
+                        <Label className="mb-1 block text-caption text-neutral-600">{t('feeTypeEditor.totalAmount.label')}<span className="ms-0.5 text-danger-600">*</span></Label>
                         <Input type="number" placeholder={t('feeTypeEditor.totalAmount.placeholder')} value={feeType.amount} onChange={(e) => handleAmountChange(e.target.value)} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-semibold outline-none transition focus:border-primary-500" />
                     </div>
 
@@ -187,12 +189,12 @@ function FeeTypeEditor({ feeType, index, onChange, onRemove, canRemove, flexible
                     {feeType.hasInstallment && !flexible && (
                         <div className="flex flex-col gap-3">
                             <div>
-                                <Label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-gray-500">{t('feeTypeEditor.paymentFrequency')}</Label>
+                                <Label className="mb-1.5 block text-caption font-medium text-gray-500">{t('feeTypeEditor.paymentFrequency')}</Label>
                                 <div className="flex flex-wrap gap-2">
                                     {installmentPresets.map((preset) => {
                                         const isActive = preset.count !== null && Number(feeType.noOfInstallments) === preset.count;
                                         return (
-                                            <button key={preset.label} type="button" onClick={() => handlePreset(preset.count)} className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${isActive ? 'border-primary-500 bg-primary-100 text-primary-500' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
+                                            <button key={preset.label} type="button" onClick={() => handlePreset(preset.count)} className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${isActive ? 'border-primary-300 bg-primary-50 text-primary-700' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
                                                 {preset.label}{preset.count && <span className="ml-1 opacity-60">({preset.count}x)</span>}
                                             </button>
                                         );
@@ -203,41 +205,41 @@ function FeeTypeEditor({ feeType, index, onChange, onRemove, canRemove, flexible
                                 )}
                             </div>
 
-                            <div className="overflow-hidden rounded-lg border border-gray-200">
+                            <div className="overflow-hidden rounded-xl border border-neutral-200">
                                 {diff !== 0 && totalAmount > 0 && (
-                                    <div className={`px-3 py-2 text-xs font-medium ${diff > 0 ? 'border-b border-amber-100 bg-amber-50 text-amber-700' : 'border-b border-red-100 bg-red-50 text-red-700'}`}>
+                                    <div className={`px-3 py-2 text-xs font-medium ${diff > 0 ? 'border-b border-warning-100 bg-warning-50 text-warning-700' : 'border-b border-danger-100 bg-danger-50 text-danger-700'}`}>
                                         {diff > 0 ? t('feeTypeEditor.installmentTable.remaining', { amount: diff.toLocaleString('en-IN') }) : t('feeTypeEditor.installmentTable.exceeds', { amount: Math.abs(diff).toLocaleString('en-IN') })}
                                     </div>
                                 )}
-                                <table className="w-full text-sm">
-                                    <thead>
-                                        <tr className="border-b border-gray-100 bg-gray-50">
-                                            <th className="px-3 py-2 text-start text-xs font-semibold uppercase text-gray-500">{t('feeTypeEditor.installmentTable.columns.number')}</th>
-                                            <th className="px-3 py-2 text-start text-xs font-semibold uppercase text-gray-500">{t('feeTypeEditor.installmentTable.columns.amount')}</th>
-                                            <th className="px-3 py-2 text-start text-xs font-semibold uppercase text-gray-500">{t('feeTypeEditor.installmentTable.columns.startDate')}</th>
-                                            <th className="px-3 py-2 text-start text-xs font-semibold uppercase text-gray-500">{t('feeTypeEditor.installmentTable.columns.endDate')}</th>
-                                            <th className="px-3 py-2 text-start text-xs font-semibold uppercase text-gray-500">{t('feeTypeEditor.installmentTable.columns.dueDate')}</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
+                                <Table>
+                                    <TableHeader className="bg-neutral-50">
+                                        <TableRow>
+                                            <TableHead>{t('feeTypeEditor.installmentTable.columns.number')}</TableHead>
+                                            <TableHead>{t('feeTypeEditor.installmentTable.columns.amount')}</TableHead>
+                                            <TableHead>{t('feeTypeEditor.installmentTable.columns.startDate')}</TableHead>
+                                            <TableHead>{t('feeTypeEditor.installmentTable.columns.endDate')}</TableHead>
+                                            <TableHead>{t('feeTypeEditor.installmentTable.columns.dueDate')}</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
                                         {feeType.installments.map((inst, idx) => (
-                                            <tr key={inst.id} className="border-b border-gray-50">
-                                                <td className="w-10 px-3 py-2 font-medium text-gray-400">{idx + 1}</td>
-                                                <td className="px-3 py-2"><Input type="number" value={inst.amount} onChange={(e) => updateInstallment(inst.id, 'amount', e.target.value)} className="w-28 rounded-md border border-gray-200 px-2 py-1 text-sm outline-none focus:border-primary-500" /></td>
-                                                <td className="px-3 py-2"><Input type="date" value={inst.startDate ?? ''} onChange={(e) => updateInstallment(inst.id, 'startDate', e.target.value)} className="rounded-md border border-gray-200 px-2 py-1 text-sm outline-none focus:border-primary-500" /></td>
-                                                <td className="px-3 py-2"><Input type="date" value={inst.endDate ?? ''} min={inst.startDate || undefined} onChange={(e) => updateInstallment(inst.id, 'endDate', e.target.value)} className={`rounded-md border px-2 py-1 text-sm outline-none focus:border-primary-500 ${installmentDateOrderError(inst).end ? 'border-red-500' : 'border-gray-200'}`} /></td>
-                                                <td className="px-3 py-2"><Input type="date" value={inst.dueDate} min={inst.startDate || undefined} onChange={(e) => updateInstallment(inst.id, 'dueDate', e.target.value)} className={`rounded-md border px-2 py-1 text-sm outline-none focus:border-primary-500 ${installmentDateOrderError(inst).due ? 'border-red-500' : 'border-gray-200'}`} /></td>
-                                            </tr>
+                                            <TableRow key={inst.id}>
+                                                <TableCell className="w-10 font-medium text-neutral-500">{idx + 1}</TableCell>
+                                                <TableCell><Input type="number" value={inst.amount} onChange={(e) => updateInstallment(inst.id, 'amount', e.target.value)} className="w-28 rounded-md border border-gray-200 px-2 py-1 text-sm outline-none focus:border-primary-500" /></TableCell>
+                                                <TableCell><Input type="date" value={inst.startDate ?? ''} onChange={(e) => updateInstallment(inst.id, 'startDate', e.target.value)} className="rounded-md border border-gray-200 px-2 py-1 text-sm outline-none focus:border-primary-500" /></TableCell>
+                                                <TableCell><Input type="date" value={inst.endDate ?? ''} min={inst.startDate || undefined} onChange={(e) => updateInstallment(inst.id, 'endDate', e.target.value)} className={`rounded-md border px-2 py-1 text-sm outline-none focus:border-primary-500 ${installmentDateOrderError(inst).end ? 'border-danger-500' : 'border-gray-200'}`} /></TableCell>
+                                                <TableCell><Input type="date" value={inst.dueDate} min={inst.startDate || undefined} onChange={(e) => updateInstallment(inst.id, 'dueDate', e.target.value)} className={`rounded-md border px-2 py-1 text-sm outline-none focus:border-primary-500 ${installmentDateOrderError(inst).due ? 'border-danger-500' : 'border-gray-200'}`} /></TableCell>
+                                            </TableRow>
                                         ))}
-                                    </tbody>
-                                    <tfoot>
-                                        <tr className="bg-gray-50">
-                                            <td className="px-3 py-2 font-bold text-gray-700">{t('feeTypeEditor.installmentTable.total')}</td>
-                                            <td className={`px-3 py-2 font-bold ${installmentTotal === totalAmount ? 'text-green-600' : 'text-gray-800'}`}>₹{installmentTotal.toLocaleString('en-IN')}</td>
-                                            <td /><td /><td />
-                                        </tr>
-                                    </tfoot>
-                                </table>
+                                    </TableBody>
+                                    <TableFooter>
+                                        <TableRow className="bg-neutral-50">
+                                            <TableCell className="font-semibold">{t('feeTypeEditor.installmentTable.total')}</TableCell>
+                                            <TableCell className={`font-semibold ${installmentTotal === totalAmount ? 'text-success-700' : 'text-neutral-800'}`}>₹{installmentTotal.toLocaleString('en-IN')}</TableCell>
+                                            <TableCell /><TableCell /><TableCell />
+                                        </TableRow>
+                                    </TableFooter>
+                                </Table>
                             </div>
                         </div>
                     )}
@@ -264,9 +266,9 @@ function ClassMultiSelect({ batchOptions, selectedIds, onToggle }: { batchOption
     };
     return (
         <div className="relative">
-            <Label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">{t('classMultiSelect.label')} <span className="text-red-500">*</span></Label>
+            <Label className="mb-1 block text-caption font-medium text-gray-500">{t('classMultiSelect.label')}<span className="ms-0.5 text-danger-600">*</span></Label>
             <button type="button" onClick={toggleOpen} className="flex w-full items-center justify-between rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-left text-sm outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-200">
-                <span className={selectedIds.length === 0 ? 'text-gray-400' : 'text-gray-700'}>
+                <span className={selectedIds.length === 0 ? 'text-neutral-500' : 'text-gray-700'}>
                     {selectedIds.length === 0 ? t('classMultiSelect.placeholder') : selectedLabels.length <= 2 ? selectedLabels.join(', ') : t('classMultiSelect.selectedCount', { count: selectedLabels.length })}
                 </span>
                 <svg className={`h-4 w-4 text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" /></svg>
@@ -284,8 +286,8 @@ function ClassMultiSelect({ batchOptions, selectedIds, onToggle }: { batchOption
                         />
                     </div>
                     <div className="max-h-48 overflow-y-auto">
-                        {batchOptions.length === 0 && <p className="px-3 py-2 text-sm text-gray-400">{t('classMultiSelect.noClassesAvailable')}</p>}
-                        {batchOptions.length > 0 && filteredOptions.length === 0 && <p className="px-3 py-2 text-sm text-gray-400">{t('classMultiSelect.noSearchResults')}</p>}
+                        {batchOptions.length === 0 && <p className="px-3 py-2 text-sm text-neutral-500">{t('classMultiSelect.noClassesAvailable')}</p>}
+                        {batchOptions.length > 0 && filteredOptions.length === 0 && <p className="px-3 py-2 text-sm text-neutral-500">{t('classMultiSelect.noSearchResults')}</p>}
                         {filteredOptions.map((opt) => (
                             <label key={opt.id} className="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm transition hover:bg-gray-50">
                                 <input type="checkbox" checked={selectedIds.includes(opt.id)} onChange={() => onToggle(opt.id)} className="h-4 w-4 rounded border-gray-300 text-primary-500 focus:ring-primary-500" />
@@ -364,25 +366,21 @@ export const CPOPlanConfiguration: React.FC<CPOPlanConfigurationProps> = ({ plan
         <div className="flex flex-col gap-5">
             {/* Summary Bar */}
             {cpoForm.feeTypes.length > 0 && (
-                <div className="flex items-center gap-6 rounded-xl border border-primary-100 bg-primary-50 px-4 py-3">
-                    <div className="flex items-center gap-x-2">
-                        <div className="text-sm font-bold uppercase tracking-wider text-primary-500">{t('summary.feeTypes')}</div>
-                        <div className="text-lg font-extrabold text-primary-500">{cpoForm.feeTypes.length}</div>
-                    </div>
-                    <div className="h-8 w-px bg-primary-200" />
-                    <div className="flex items-center gap-x-2">
-                        <div className="text-sm font-bold uppercase tracking-wider text-primary-500">{t('summary.totalAmount')}</div>
-                        <div className="text-lg font-extrabold text-primary-500">₹{totalPackageAmount.toLocaleString('en-IN')}</div>
-                    </div>
-                </div>
+                <StatStrip columns={2} compact>
+                    <Stat label={t('summary.feeTypes')} value={cpoForm.feeTypes.length} />
+                    <Stat
+                        label={t('summary.totalAmount')}
+                        value={`₹${totalPackageAmount.toLocaleString('en-IN')}`}
+                    />
+                </StatStrip>
             )}
 
             <ClassMultiSelect batchOptions={batchOptions} selectedIds={cpoForm.packageSessionIds} onToggle={toggleBatch} />
 
             <div>
-                <Label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">{t('status.label')}</Label>
+                <Label className="mb-1 block text-caption text-neutral-600">{t('status.label')}</Label>
                 <Select value={cpoForm.status} onValueChange={(value) => onChange({ ...cpoForm, status: value })}>
-                    <SelectTrigger className="w-40 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-primary-500">
+                    <SelectTrigger aria-label={t('status.label')} className="w-40 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-primary-500">
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="z-popover-above-modal">
@@ -397,7 +395,7 @@ export const CPOPlanConfiguration: React.FC<CPOPlanConfigurationProps> = ({ plan
 
             <div>
                 <div className="mb-3 flex items-center justify-between">
-                    <Label className="text-sm font-bold text-gray-800">{t('feeTypesSection.title')}</Label>
+                    <Label className="text-sm font-semibold text-gray-800">{t('feeTypesSection.title')}</Label>
                     <button type="button" onClick={addFeeType} className="flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-primary-500 transition hover:bg-primary-100">
                         <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" /></svg>
                         {t('feeTypesSection.addFeeType')}

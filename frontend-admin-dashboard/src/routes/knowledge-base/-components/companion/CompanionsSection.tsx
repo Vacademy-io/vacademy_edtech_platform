@@ -9,8 +9,6 @@ import {
     PencilSimple,
     Plus,
     Spinner,
-    Student,
-    WarningCircle,
 } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
@@ -31,6 +29,7 @@ import { CompanionFormDialog } from './CompanionFormDialog';
 import { CompanionInsightsDialog } from './CompanionInsightsDialog';
 import { CompanionLessonsDialog } from './CompanionLessonsDialog';
 import { PrepareLessonsDialog } from './PrepareLessonsDialog';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 type Panel = 'edit' | 'prepare' | 'insights' | 'lessons' | 'archive';
 
@@ -96,11 +95,11 @@ function CompanionRow({
 
             <div className="flex flex-wrap items-center gap-2">
                 <MyButton buttonType="secondary" scale="medium" onClick={() => onOpen('edit')}>
-                    <PencilSimple className="me-1 size-4" />
+                    <PencilSimple className="size-4" />
                     {t('row.edit')}
                 </MyButton>
                 <MyButton buttonType="secondary" scale="medium" onClick={() => onOpen('lessons')}>
-                    <ListChecks className="me-1 size-4" />
+                    <ListChecks className="size-4" />
                     {t('row.lessons')}
                 </MyButton>
                 <MyButton
@@ -109,11 +108,11 @@ function CompanionRow({
                     onClick={() => onOpen('prepare')}
                     disable={Boolean(detail) && total > 0 && ready >= total}
                 >
-                    <Lightning className="me-1 size-4" />
+                    <Lightning className="size-4" />
                     {t('row.prepare')}
                 </MyButton>
                 <MyButton buttonType="secondary" scale="medium" onClick={() => onOpen('insights')}>
-                    <ChartBar className="me-1 size-4" />
+                    <ChartBar className="size-4" />
                     {t('row.progress')}
                 </MyButton>
                 <MyButton
@@ -122,7 +121,7 @@ function CompanionRow({
                     onClick={() => onOpen('archive')}
                     className="text-danger-600"
                 >
-                    <Archive className="me-1 size-4" />
+                    <Archive className="size-4" />
                     {t('row.archive')}
                 </MyButton>
             </div>
@@ -169,7 +168,7 @@ export function CompanionsSection({ kbId, kbName }: { kbId: string; kbName: stri
                         scale="medium"
                         onClick={() => setCreateOpen(true)}
                     >
-                        <Plus className="me-1 size-4" />
+                        <Plus className="size-4" />
                         {t('createButton')}
                     </MyButton>
                 )}
@@ -178,36 +177,37 @@ export function CompanionsSection({ kbId, kbName }: { kbId: string; kbName: stri
             <Card className="overflow-hidden">
                 {isLoading && <Skeleton className="m-4 h-16 rounded-md" />}
                 {isError && (
-                    <div className="flex flex-col items-center gap-2 p-6 text-center">
-                        <WarningCircle className="size-6 text-danger-500" />
-                        <p className="text-body text-neutral-600">{t('loadError')}</p>
-                        <MyButton buttonType="secondary" scale="medium" onClick={() => refetch()}>
-                            {t('actions.tryAgain')}
-                        </MyButton>
-                    </div>
+                    <EmptyState
+                        compact
+                        tone="danger"
+                        title={t('loadError')}
+                        action={
+                            <MyButton
+                                buttonType="secondary"
+                                scale="medium"
+                                onClick={() => refetch()}
+                            >
+                                {t('actions.tryAgain')}
+                            </MyButton>
+                        }
+                    />
                 )}
                 {!isLoading && !isError && visible.length === 0 && (
-                    <div className="flex flex-col items-center gap-3 p-8 text-center">
-                        <div className="rounded-full bg-primary-50 p-3">
-                            <Student className="size-7 text-primary-500" />
-                        </div>
-                        <div>
-                            <p className="text-body font-medium text-neutral-700">
-                                {t('empty.title')}
-                            </p>
-                            <p className="mx-auto max-w-md text-caption text-neutral-500">
-                                {t('empty.body')}
-                            </p>
-                        </div>
-                        <MyButton
-                            buttonType="primary"
-                            scale="medium"
-                            onClick={() => setCreateOpen(true)}
-                        >
-                            <Plus className="me-1 size-4" />
-                            {t('createButton')}
-                        </MyButton>
-                    </div>
+                    <EmptyState
+                        compact
+                        title={t('empty.title')}
+                        description={t('empty.body')}
+                        action={
+                            <MyButton
+                                buttonType="secondary"
+                                scale="medium"
+                                onClick={() => setCreateOpen(true)}
+                            >
+                                <Plus className="size-4" />
+                                {t('createButton')}
+                            </MyButton>
+                        }
+                    />
                 )}
                 {visible.length > 0 && (
                     <div className="divide-y divide-neutral-100">

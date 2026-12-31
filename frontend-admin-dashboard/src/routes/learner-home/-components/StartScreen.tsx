@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { PencilSimple } from '@phosphor-icons/react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { MyButton } from '@/components/design-system/button';
@@ -142,7 +141,6 @@ export function StartScreen({
                 <Card className="border-primary-200">
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-title">
-                            <PencilSimple className="size-5 text-primary-500" aria-hidden />
                             {t('start.editLive')}
                         </CardTitle>
                         <CardDescription>

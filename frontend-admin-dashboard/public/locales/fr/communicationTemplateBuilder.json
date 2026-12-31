@@ -97,9 +97,9 @@
     "preview": {
         "title": "Aperçu WhatsApp",
         "headerTextFallback": "Texte d'en-tête",
-        "imageFallback": "📷 Image",
-        "videoFallback": "🎬 Vidéo",
-        "documentFallback": "📄 Document",
+        "imageFallback": "Image",
+        "videoFallback": "Vidéo",
+        "documentFallback": "Document",
         "bodyFallback": "Le corps de votre message apparaîtra ici...",
         "buttonFallback": "Bouton {{n}}",
         "category": "Catégorie :",

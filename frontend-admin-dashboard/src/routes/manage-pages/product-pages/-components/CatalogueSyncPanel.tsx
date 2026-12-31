@@ -230,7 +230,7 @@ export const CatalogueSyncPanel = ({
                     Also switch off courses on this page that are not published to your catalogue (including any
                     that never were) or can no longer be sold
                 </label>
-                <p className="ms-6 text-caption text-neutral-400">
+                <p className="ms-6 text-caption text-neutral-500">
                     {storePage
                         ? 'Ticked by default on a store page: it should sell exactly what your Courses page shows.'
                         : storeSites === null

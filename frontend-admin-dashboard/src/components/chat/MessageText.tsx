@@ -36,7 +36,7 @@ export function MessageText({ text, isOwn = false, className }: MessageTextProps
                             // bubble, so there it keeps the bubble's foreground colour and
                             // leans on the underline; received bubbles get the link-blue token.
                             isOwn
-                                ? 'text-white hover:text-white/80'
+                                ? 'text-primary-foreground hover:text-primary-foreground/80'
                                 : 'text-info-600 hover:text-info-700'
                         )}
                     >

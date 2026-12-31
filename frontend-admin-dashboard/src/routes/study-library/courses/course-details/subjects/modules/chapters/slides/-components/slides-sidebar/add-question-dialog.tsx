@@ -256,8 +256,8 @@ const AddQuestionDialog = ({ openState }: { openState?: (open: boolean) => void 
                 <div className="text-subtitle font-semibold">{t('cbeSection')}</div>
                 <QuestionType
                     icon={
-                        <div className="flex size-10 items-center justify-center rounded-md bg-success-50">
-                            <Table size={22} className="text-success-600" weight="bold" />
+                        <div className="flex size-10 items-center justify-center rounded-md bg-neutral-100 text-neutral-600">
+                            <Table size={22} />
                         </div>
                     }
                     text={t('cbeResponse')}

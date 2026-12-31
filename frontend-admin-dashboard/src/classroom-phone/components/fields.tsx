@@ -43,7 +43,7 @@ export function TextField<T extends FieldValues>({
                             inputMode={inputMode}
                             autoCapitalize={autoCapitalize}
                             maxLength={maxLength}
-                            className="text-foreground sm:w-full"
+                            className="h-10 w-full text-foreground"
                         />
                     </FormControl>
                     <FormMessage />

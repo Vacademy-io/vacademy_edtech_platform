@@ -5,13 +5,13 @@ import { z } from 'zod';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Input } from '@/components/ui/input';
 import { Form } from '@/components/ui/form';
 import { MyInput } from '@/components/design-system/input';
 import PhoneInputField from '@/components/design-system/phone-input-field';
-import { MagnifyingGlass, X } from '@phosphor-icons/react';
+import { X } from '@phosphor-icons/react';
 import { useAutosuggestUsers } from '../../../-hooks/useAutosuggestUsers';
 import { AutosuggestUser, ParentLinkPersonInput } from '../../../-types/bulk-assign-types';
+import { SearchField } from '@/components/design-system/search-field';
 
 const buildCreateNewSchema = (t: TFunction) =>
     z.object({
@@ -117,7 +117,7 @@ export const GuardianLinkPanel = ({ instituteId, personLabel, searchRoles, value
         <Form {...form}>
         <div className="rounded-md border border-neutral-200 bg-white p-3">
             <Tabs value={tab} onValueChange={(v) => setTab(v as 'create_new' | 'link_existing')}>
-                <TabsList className="h-8 w-full">
+                <TabsList className="w-full">
                     <TabsTrigger value="create_new" className="flex-1 text-caption">
                         {t('tabs.addPerson', { person: personLabel })}
                     </TabsTrigger>
@@ -179,25 +179,20 @@ export const GuardianLinkPanel = ({ instituteId, personLabel, searchRoles, value
                         </div>
                     ) : (
                         <>
-                            <div className="relative">
-                                <MagnifyingGlass
-                                    size={14}
-                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                                />
-                                <Input
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    placeholder={t('existing.searchPlaceholder', {
+                            <SearchField
+                                fill
+                                size="sm"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder={t('existing.searchPlaceholder', {
                                         person: personLabel.toLowerCase(),
                                     })}
-                                    className="h-8 pl-9 text-caption"
-                                />
-                            </div>
+                            />
                             {isFetching && (
-                                <p className="mt-2 text-caption text-neutral-400">{t('existing.searching')}</p>
+                                <p className="mt-2 text-caption text-neutral-500">{t('existing.searching')}</p>
                             )}
                             {!isFetching && suggestedUsers && suggestedUsers.length > 0 && (
-                                <div className="mt-2 rounded-md border border-neutral-200 bg-white shadow-sm">
+                                <div className="mt-2 rounded-md border border-neutral-200 bg-white">
                                     {suggestedUsers.map((u: AutosuggestUser) => (
                                         <button
                                             key={u.id}
@@ -209,7 +204,7 @@ export const GuardianLinkPanel = ({ instituteId, personLabel, searchRoles, value
                                                 <p className="font-medium text-neutral-800">
                                                     {u.full_name || u.username}
                                                 </p>
-                                                <p className="text-caption text-neutral-400">{u.email}</p>
+                                                <p className="text-caption text-neutral-500">{u.email}</p>
                                             </div>
                                             <span className="font-medium text-primary-500">
                                                 {t('existing.select')}
@@ -219,7 +214,7 @@ export const GuardianLinkPanel = ({ instituteId, personLabel, searchRoles, value
                                 </div>
                             )}
                             {!isFetching && searchQuery.length >= 2 && (!suggestedUsers || suggestedUsers.length === 0) && (
-                                <p className="mt-2 text-caption text-neutral-400">
+                                <p className="mt-2 text-caption text-neutral-500">
                                     {t('existing.noResults', {
                                         person: personLabel.toLowerCase(),
                                         query: searchQuery,
@@ -227,7 +222,7 @@ export const GuardianLinkPanel = ({ instituteId, personLabel, searchRoles, value
                                 </p>
                             )}
                             {searchQuery.length < 2 && (
-                                <p className="mt-2 text-caption text-neutral-400">
+                                <p className="mt-2 text-caption text-neutral-500">
                                     {t('existing.minChars')}
                                 </p>
                             )}

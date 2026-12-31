@@ -8,7 +8,6 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { MyButton } from '@/components/design-system/button';
 import { MultiSelect } from '@/components/design-system/multi-select';
-import { Card } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -27,6 +26,7 @@ import { HrErrorState, HrLoadingRows } from '@/routes/erp/people/-components/HrS
 import type { AttendanceMode } from '@/routes/erp/-shared/hr-types';
 import { useAttendanceConfig, useSaveAttendanceConfig } from '../-hooks/use-attendance';
 import { WEEKDAYS, toBackendTime, toTimeInput } from './attendance-meta';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const buildSchema = (t: TFunction) =>
     z.object({
@@ -79,13 +79,13 @@ const Section = ({
     description: string;
     children: ReactNode;
 }) => (
-    <Card className="flex flex-col gap-4 p-4 sm:p-6">
-        <div className="flex flex-col gap-1">
-            <h3 className="text-subtitle font-medium text-foreground">{title}</h3>
-            <p className="text-caption text-muted-foreground">{description}</p>
-        </div>
+    <SectionCard
+        title={title}
+        description={description}
+        bodyClassName="flex flex-col gap-4"
+    >
         {children}
-    </Card>
+    </SectionCard>
 );
 
 const ToggleRow = ({
@@ -242,8 +242,8 @@ export const AttendanceConfigTab = ({ isHrAdmin }: { isHrAdmin: boolean }) => {
         <Form {...form}>
             <form className="flex flex-col gap-4" noValidate>
                 {!config && (
-                    <div className="flex items-start gap-2 rounded-md bg-info-50 p-3 text-caption text-neutral-600">
-                        <Info size={16} className="mt-0.5 shrink-0 text-info-600" />
+                    <div className="border border-neutral-200 flex items-start gap-2 rounded-md bg-neutral-50 p-3 text-caption text-neutral-600">
+                        <Info size={16} className="mt-0.5 shrink-0 text-neutral-500" />
                         <span>{t('noConfigInfo')}</span>
                     </div>
                 )}
@@ -318,7 +318,7 @@ export const AttendanceConfigTab = ({ isHrAdmin }: { isHrAdmin: boolean }) => {
                         name="weekend_days"
                         render={({ field }) => (
                             <FormItem className="flex flex-col gap-1.5">
-                                <FormLabel className="text-body font-regular text-foreground">
+                                <FormLabel>
                                     {t('weekendLabel')}
                                 </FormLabel>
                                 <FormControl>

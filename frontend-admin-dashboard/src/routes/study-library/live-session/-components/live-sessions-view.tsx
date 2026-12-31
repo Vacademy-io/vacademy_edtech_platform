@@ -1,9 +1,17 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CalendarBlank, ListBullets } from '@phosphor-icons/react';
+import { Plus } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import SessionListPage from './sessions-list-page';
 import LiveClassesCalendar from './calendar/live-classes-calendar';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Segmented } from '@/components/design-system/segmented';
+import { useNavigate } from '@tanstack/react-router';
+import { SettingsQuickAccessButton } from '@/components/settings/quick-access/SettingsQuickAccessButton';
+import { SettingsTabs } from '@/routes/settings/-constants/terms';
+import { useLiveSessionSettings } from '@/hooks/useLiveSessionSettings';
+import { getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
+import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 
 type ViewMode = 'list' | 'calendar';
 
@@ -15,6 +23,11 @@ const readViewMode = (): ViewMode =>
 /** The live class page: the same classes as a list or on a calendar. */
 export default function LiveSessionsView() {
     const { t } = useTranslation('studyLibraryLiveClassesCalendar');
+    const { t: tList } = useTranslation('studyLibrarySessionsListPage');
+    const navigate = useNavigate();
+    const { settings: scheduling, isLoading: schedulingLoading } = useLiveSessionSettings();
+    const canSchedule =
+        !schedulingLoading && (scheduling.singleScheduleEnabled || scheduling.bulkScheduleEnabled);
     const [view, setView] = useState<ViewMode>(readViewMode);
 
     const select = (next: ViewMode) => {
@@ -23,28 +36,39 @@ export default function LiveSessionsView() {
     };
 
     return (
-        <>
-            <div className="mb-3 flex justify-end gap-2">
-                {(
-                    [
-                        { mode: 'list', Icon: ListBullets },
-                        { mode: 'calendar', Icon: CalendarBlank },
-                    ] as const
-                ).map(({ mode, Icon }) => (
-                    <MyButton
-                        key={mode}
-                        type="button"
-                        scale="small"
-                        buttonType={view === mode ? 'primary' : 'secondary'}
-                        aria-pressed={view === mode}
-                        onClick={() => select(mode)}
-                    >
-                        <Icon size={16} className="mr-1.5" />
-                        {t(`view.${mode}`)}
-                    </MyButton>
-                ))}
-            </div>
+        <div className="flex flex-col gap-4">
+            <PageHeader
+                title={getTerminologyPlural(ContentTerms.LiveSession, SystemTerms.LiveSession)}
+                actions={
+                    <>
+                        <Segmented
+                            label={t('view.label', { defaultValue: 'View' })}
+                            value={view}
+                            onChange={select}
+                            options={[
+                                { value: 'list', label: t('view.list') },
+                                { value: 'calendar', label: t('view.calendar') },
+                            ]}
+                        />
+                        <SettingsQuickAccessButton
+                            settingsKey={SettingsTabs.LiveSession}
+                            label={tList('settingsButtonLabel')}
+                        />
+                        {canSchedule && (
+                            <MyButton
+                                buttonType="primary"
+                                onClick={() =>
+                                    navigate({ to: '/study-library/live-session/schedule' })
+                                }
+                            >
+                                <Plus size={16} />
+                                {tList('scheduleButton')}
+                            </MyButton>
+                        )}
+                    </>
+                }
+            />
             {view === 'list' ? <SessionListPage /> : <LiveClassesCalendar />}
-        </>
+        </div>
     );
 }

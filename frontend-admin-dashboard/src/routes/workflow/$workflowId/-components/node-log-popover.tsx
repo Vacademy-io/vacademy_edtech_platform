@@ -3,6 +3,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { X } from '@phosphor-icons/react';
 import { WorkflowExecutionLogDTO } from '@/types/workflow/workflow-types';
+import { actionName } from '@/lib/action-names';
+import { formatDateTime } from '@/lib/formatters';
 
 interface Props {
     log: WorkflowExecutionLogDTO | null;
@@ -10,26 +12,26 @@ interface Props {
 }
 
 const statusColor: Record<string, string> = {
-    SUCCESS: 'bg-green-100 text-green-800',
-    FAILED: 'bg-red-100 text-red-800',
-    PARTIAL_SUCCESS: 'bg-yellow-100 text-yellow-800',
-    SKIPPED: 'bg-gray-100 text-gray-600',
-    RUNNING: 'bg-blue-100 text-blue-800',
+    SUCCESS: 'bg-success-50 text-success-700',
+    FAILED: 'bg-danger-50 text-danger-700',
+    PARTIAL_SUCCESS: 'bg-warning-50 text-warning-700',
+    SKIPPED: 'bg-neutral-100 text-neutral-700',
+    RUNNING: 'bg-info-50 text-info-700',
 };
 
 export function NodeLogPopover({ log, onClose }: Props) {
-    const { t, i18n } = useTranslation('workflowNodeLogPopover');
+    const { t } = useTranslation('workflowNodeLogPopover');
     if (!log) return null;
 
     return (
-        <div className="h-full border rounded-lg bg-white shadow-sm flex flex-col overflow-hidden">
+        <div className="h-full border rounded-lg bg-white flex flex-col overflow-hidden">
             {/* Header */}
             <div className="flex items-center justify-between px-3 py-2 border-b bg-muted/30">
                 <div className="flex items-center gap-2 min-w-0">
-                    <Badge variant="outline" className="text-[10px] uppercase shrink-0">{log.node_type}</Badge>
-                    <Badge className={`${statusColor[log.status] ?? ''} text-[10px] shrink-0`}>{log.status}</Badge>
+                    <Badge variant="outline" className="text-caption capitalize shrink-0">{log.node_type}</Badge>
+                    <Badge className={`${statusColor[log.status] ?? ''} text-2xs shrink-0`}>{log.status}</Badge>
                 </div>
-                <Button variant="ghost" size="sm" onClick={onClose} className="h-6 w-6 p-0 shrink-0">
+                <Button title={actionName('close')} variant="ghost" size="sm" onClick={onClose} className="h-6 w-6 p-0 shrink-0">
                     <X size={14} />
                 </Button>
             </div>
@@ -50,14 +52,14 @@ export function NodeLogPopover({ log, onClose }: Props) {
                 {log.started_at && (
                     <div>
                         <span className="text-muted-foreground">{t('started')}</span>
-                        {new Date(log.started_at).toLocaleString(i18n.language)}
+                        {formatDateTime(log.started_at)}
                     </div>
                 )}
 
                 {log.completed_at && (
                     <div>
                         <span className="text-muted-foreground">{t('completed')}</span>
-                        {new Date(log.completed_at).toLocaleString(i18n.language)}
+                        {formatDateTime(log.completed_at)}
                     </div>
                 )}
 
@@ -66,7 +68,7 @@ export function NodeLogPopover({ log, onClose }: Props) {
                         <div className="font-medium mb-1">{t('error')}</div>
                         <div className="break-words">{log.error_message}</div>
                         {log.error_type && (
-                            <Badge variant="outline" className="mt-1 text-[9px]">{log.error_type}</Badge>
+                            <Badge variant="outline" className="mt-1 text-2xs">{log.error_type}</Badge>
                         )}
                     </div>
                 )}
@@ -74,7 +76,7 @@ export function NodeLogPopover({ log, onClose }: Props) {
                 {log.details && Object.keys(log.details).length > 0 && (
                     <div>
                         <div className="text-muted-foreground font-medium mb-1">{t('details')}</div>
-                        <pre className="bg-muted rounded p-2 text-[10px] overflow-auto max-h-48 whitespace-pre-wrap break-words">
+                        <pre className="bg-muted rounded p-2 text-2xs overflow-auto max-h-48 whitespace-pre-wrap break-words">
                             {JSON.stringify(log.details, null, 2)}
                         </pre>
                     </div>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, PencilSimple, Trash, GridNine } from '@phosphor-icons/react';
+import { Plus, PencilSimple, Trash } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -72,7 +72,6 @@ export function IvrBuilderCard() {
             <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
                 <div className="flex flex-col gap-1">
                     <CardTitle className="flex items-center gap-2">
-                        <GridNine className="text-primary-500" />
                         Inbound call menus (IVR)
                     </CardTitle>
                     <CardDescription>
@@ -81,7 +80,7 @@ export function IvrBuilderCard() {
                     </CardDescription>
                 </div>
                 <MyButton buttonType="primary" scale="medium" onClick={openCreate}>
-                    <Plus className="mr-1" /> New menu
+                    <Plus /> New menu
                 </MyButton>
             </CardHeader>
 
@@ -100,7 +99,7 @@ export function IvrBuilderCard() {
                 )}
 
                 {!menusQuery.isLoading && !menusQuery.isError && menus.length === 0 && (
-                    <div className="rounded-lg border border-dashed border-neutral-300 p-6 text-center text-body text-neutral-500">
+                    <div className="px-4 py-8 text-center text-body text-neutral-600">
                         No IVR menus yet. Create one to greet inbound callers and route them with a
                         keypad menu.
                     </div>
@@ -115,16 +114,13 @@ export function IvrBuilderCard() {
                             className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-4 sm:flex-row sm:items-center sm:justify-between"
                         >
                             <div className="flex min-w-0 items-start gap-3">
-                                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                                    <GridNine className="size-5" />
-                                </span>
                                 <div className="flex min-w-0 flex-col gap-1">
                                     <div className="flex flex-wrap items-center gap-2">
                                         <span className="text-subtitle font-semibold text-neutral-800">
                                             {menu.name}
                                         </span>
                                         {menu.enabled === false && (
-                                            <span className="rounded-sm bg-neutral-100 px-2 py-0.5 text-caption text-neutral-500">
+                                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                 Disabled
                                             </span>
                                         )}
@@ -133,7 +129,7 @@ export function IvrBuilderCard() {
                                         {isDefault
                                             ? 'Default menu (all numbers)'
                                             : `Number ${menu.dialedNumber}`}
-                                        {' · '}
+                                        {', '}
                                         {stepCount} {stepCount === 1 ? 'step' : 'steps'}
                                     </span>
                                 </div>
@@ -144,7 +140,7 @@ export function IvrBuilderCard() {
                                     scale="small"
                                     onClick={() => openEdit(menu)}
                                 >
-                                    <PencilSimple className="mr-1" /> Edit
+                                    <PencilSimple /> Edit
                                 </MyButton>
                                 <MyButton
                                     buttonType="secondary"

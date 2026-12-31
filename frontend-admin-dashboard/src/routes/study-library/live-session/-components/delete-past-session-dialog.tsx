@@ -78,9 +78,7 @@ export default function DeletePastSessionDialog({
             <AlertDialogContent className="grid-cols-1" onClick={(e) => e.stopPropagation()}>
                 <AlertDialogHeader>
                     <div className="flex items-start gap-3">
-                        <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-danger-50 text-danger-600">
-                            <Warning size={22} weight="fill" />
-                        </div>
+                        <Warning className="mt-0.5 size-5 shrink-0 text-danger-600" />
                         <div className="min-w-0 space-y-1.5">
                             <AlertDialogTitle>{t('title', { term })}</AlertDialogTitle>
                             <AlertDialogDescription>

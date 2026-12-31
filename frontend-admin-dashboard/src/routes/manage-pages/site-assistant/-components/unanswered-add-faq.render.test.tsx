@@ -103,7 +103,9 @@ describe('UnansweredTab', () => {
             },
         ]);
         renderTab();
-        expect(await screen.findByText('Answered by FAQ “Chapter test combo pack”')).toBeInTheDocument();
+        expect(
+            await screen.findByText('Answered by FAQ “Chapter test combo pack”')
+        ).toBeInTheDocument();
         expect(screen.getAllByText('FAQ added')).toHaveLength(1);
         // Both rows keep "Add as FAQ": a wording match can be wrong, so the admin can still add one.
         expect(screen.getAllByRole('button', { name: /Add as FAQ/ })).toHaveLength(2);
@@ -141,6 +143,7 @@ describe('UnansweredTab', () => {
         api.fetchUnanswered.mockRejectedValue(new Error('down'));
         renderTab();
         expect(await screen.findByText('Could not load unanswered questions.')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+        // The shared error block; its words come from the design-system catalogue, not loaded here.
+        expect(screen.getByRole('button', { name: /try again|error\.retry/i })).toBeInTheDocument();
     });
 });

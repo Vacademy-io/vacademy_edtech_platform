@@ -290,9 +290,7 @@ export function LayersTab({ entryId, entryHtml }: LayersTabProps) {
                 container; the new row appears in the tree below and the
                 inspector auto-routes to OverlayEditor for it. */}
             <div className="flex shrink-0 items-center gap-1 border-b border-gray-100 px-2 py-1.5">
-                <span className="text-[10px] uppercase tracking-wide text-gray-400">
-                    Add overlay
-                </span>
+                <span className="text-[10px] text-gray-400">Add overlay</span>
                 <button
                     type="button"
                     onClick={addTextOverlay}
@@ -821,7 +819,7 @@ function NodeInspector({ node, entryHtml, apply }: NodeInspectorProps) {
         <div className="max-h-[45%] shrink-0 overflow-y-auto border-t border-gray-200 bg-gray-50 p-3">
             {/* Header — friendly kind label. The raw HTML tag only shows in
                 developer mode so layman users don't see `div` / `svg` etc. */}
-            <div className="mb-2 flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-gray-500">
+            <div className="mb-2 flex items-center gap-1.5 text-[10px] text-gray-500">
                 <span className="font-semibold text-gray-600">{display.label}</span>
                 {viewMode === 'developer' && (
                     <span className="font-mono text-indigo-500">{node.tag}</span>

@@ -23,8 +23,8 @@ import {
     audienceLeadKey,
     fetchAudienceLeadByResponseId,
 } from '@/routes/audience-manager/list/-services/get-recent-leads';
-import { ListChecks, FileText, ArrowSquareOut, Phone, Robot } from '@phosphor-icons/react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ArrowSquareOut, Phone } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -51,6 +51,7 @@ import {
 } from './edit-form-response-dialog';
 import type { StudentTable } from '@/types/student-table-types';
 import { PrivateMediaLink } from '@/components/common/private-media/PrivateMedia';
+import { SectionCard } from '@/components/design-system/section-card';
 
 export interface LeadResponseField {
     id: string;
@@ -96,11 +97,11 @@ const CallButton = ({ call }: { call: CallAction }) => {
                     className={cn(
                         'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
                         muted
-                            ? 'cursor-not-allowed border-neutral-200 bg-neutral-50 text-neutral-400'
+                            ? 'cursor-not-allowed border-neutral-200 bg-neutral-50 text-neutral-500'
                             : 'border-teal-200 bg-teal-50 text-teal-700 hover:bg-teal-100'
                     )}
                 >
-                    <Phone weight="fill" className="size-3.5" />
+                    <Phone className="size-3.5" />
                     {call.isPending ? t('callButton.connecting') : t('callButton.callNow')}
                 </button>
             }
@@ -137,7 +138,7 @@ const AiCallButton = ({ ai }: { ai: AiCallAction }) => {
 
     const label = (
         <>
-            <Robot weight="fill" className="size-3.5" />
+            <AiMark className="size-3.5" />
             {ai.isPending ? t('aiCallButton.calling') : t('aiCallButton.aiCall')}
         </>
     );
@@ -225,13 +226,8 @@ const Row = ({
         const items = parseMultiSelectValue(rawValue);
         return (
             <div className="flex items-start gap-3 px-3 py-2.5">
-                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                    <ListChecks className="size-3.5" />
-                </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <p className="text-2xs font-medium uppercase tracking-wider text-neutral-500">
-                        {name}
-                    </p>
+                    <p className="text-caption font-medium text-neutral-500">{name}</p>
                     {items.length > 0 ? (
                         <div className="flex flex-wrap gap-1.5">
                             {items.map((item, idx) => (
@@ -245,7 +241,7 @@ const Row = ({
                             ))}
                         </div>
                     ) : (
-                        <p className="text-sm italic text-neutral-400">{t('row.notProvided')}</p>
+                        <p className="text-sm italic text-neutral-500">{t('row.notProvided')}</p>
                     )}
                 </div>
             </div>
@@ -255,13 +251,8 @@ const Row = ({
     if (normalized === 'file' && isUrlValue(rawValue)) {
         return (
             <div className="flex items-start gap-3 px-3 py-2.5">
-                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                    <FileText className="size-3.5" />
-                </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <p className="text-2xs font-medium uppercase tracking-wider text-neutral-500">
-                        {name}
-                    </p>
+                    <p className="text-caption font-medium text-neutral-500">{name}</p>
                     <PrivateMediaLink
                         href={rawValue!}
                         target="_blank"
@@ -280,17 +271,12 @@ const Row = ({
     const showCall = !!call && isPhoneField(field) && display !== '-';
     return (
         <div className="flex items-start gap-3 px-3 py-2.5">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                <FileText className="size-3.5" />
-            </div>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <p className="text-2xs font-medium uppercase tracking-wider text-neutral-500">
-                    {name}
-                </p>
+                <p className="text-caption font-medium text-neutral-500">{name}</p>
                 <div className="flex items-center gap-2">
                     <p className="min-w-0 flex-1 break-words text-sm font-medium text-neutral-900">
                         {display === '-' ? (
-                            <span className="font-normal italic text-neutral-400">
+                            <span className="font-normal italic text-neutral-500">
                                 {t('row.notProvided')}
                             </span>
                         ) : (
@@ -375,35 +361,36 @@ const LeadFormResponseCardView = ({
         : undefined;
 
     return (
-        <Card className="border-neutral-200 shadow-none">
-            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 px-4 pb-3 pt-4">
-                <CardTitle className="flex min-w-0 items-center gap-2 text-sm font-semibold text-neutral-800">
-                    <ListChecks className="size-4 shrink-0 text-primary-500" />
+        <SectionCard
+            title={
+                <>
                     {t('card.title')}
                     {campaignTrail && (
                         <span className="truncate text-xs font-normal text-neutral-500">
                             · {campaignTrail}
                         </span>
                     )}
-                </CardTitle>
-                {canEditFormResponses && responseId && (
+                </>
+            }
+            actions={
+                canEditFormResponses &&
+                responseId && (
                     <EditFormResponseDialog
                         responseId={responseId}
                         leadUserId={leadUserId}
                         fields={fields}
                         onSaved={onAnswersSaved}
                     />
-                )}
-            </CardHeader>
-            <CardContent className="px-1 pb-3 pt-0">
-                {fields.map((field, idx) => (
-                    <div key={field.id || `${field.name}-${idx}`}>
-                        <Row field={field} call={call} aiCall={aiCall} />
-                        {idx < fields.length - 1 && <Separator className="bg-neutral-100" />}
-                    </div>
-                ))}
-            </CardContent>
-        </Card>
+                )
+            }
+        >
+            {fields.map((field, idx) => (
+                <div key={field.id || `${field.name}-${idx}`}>
+                    <Row field={field} call={call} aiCall={aiCall} />
+                    {idx < fields.length - 1 && <Separator className="bg-neutral-100" />}
+                </div>
+            ))}
+        </SectionCard>
     );
 };
 

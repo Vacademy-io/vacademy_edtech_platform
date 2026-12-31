@@ -11,7 +11,7 @@
     "critical": "Critical",
     "urgent": "Urgent",
     "warning": "Warning",
-    "noCriticalIssues": "No critical issues detected! Engagement is healthy.",
+    "noCriticalIssues": "No critical issues detected. Engagement is healthy.",
     "recommendationsHeading": "Recommendations",
     "alerts": {
         "noOutgoingMessages": "Day {{dayNumber}} has no outgoing messages",
@@ -28,6 +28,6 @@
         "reviewContentStrategy": "Review content strategy - significant engagement drops detected",
         "addIncentives": "Consider adding incentives or engagement hooks mid-challenge",
         "abTestFormats": "A/B test different message formats to improve response rates",
-        "healthyEngagement": "Great job! Engagement levels are healthy. Consider targeting power users for referrals."
+        "healthyEngagement": "Engagement is healthy. This is a good time to ask your most active learners for referrals."
     }
 }

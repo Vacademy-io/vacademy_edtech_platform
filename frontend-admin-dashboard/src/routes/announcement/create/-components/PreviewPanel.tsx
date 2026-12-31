@@ -1,14 +1,14 @@
 import { useState } from 'react';
-import { Bell, DeviceMobile, Laptop, PushPin } from '@phosphor-icons/react';
+import { Bell, PushPin } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import { MyButton } from '@/components/design-system/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { ModeType } from '@/services/announcement';
 import type { WhatsAppTemplateDTO } from '@/routes/communication/whatsapp-templates/-services/template-api';
 import type { PushConfig, WhatsAppConfig } from '../-types';
 import { buildWhatsAppValueSources } from '../-utils/constants';
 import { whatsAppVariableNames } from '../-utils/validation';
+import { Segmented } from '@/components/design-system/segmented';
 
 interface PreviewPanelProps {
     title: string;
@@ -55,11 +55,11 @@ function InAppPreview({
             <div className="rounded-md border bg-card p-3 shadow-sm">
                 <div className="mb-2 flex items-center justify-between gap-2">
                     <span className="flex items-center gap-1.5 text-caption font-semibold text-muted-foreground">
-                        <Bell className="size-3.5" weight="fill" />
+                        <Bell className="size-3.5" />
                         {t('inApp.badge')}
                     </span>
                     {pinned && (
-                        <span className="flex items-center gap-1 rounded-full bg-primary-50 px-2 py-0.5 text-caption text-primary-600">
+                        <span className="flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                             <PushPin className="size-3" weight="fill" />
                             {t('inApp.pinned')}
                         </span>
@@ -112,7 +112,7 @@ function WhatsAppPreview({
 
     if (!template) {
         return (
-            <p className="rounded-md border border-dashed bg-muted/40 px-3 py-6 text-center text-caption text-muted-foreground">
+            <p className="px-3 py-6 text-center text-caption text-muted-foreground">
                 {t('whatsapp.noTemplate')}
             </p>
         );
@@ -277,24 +277,15 @@ export function PreviewPanel(props: PreviewPanelProps) {
             </TabsContent>
 
             <TabsContent value="email" className="mt-4 space-y-3">
-                <div className="flex flex-wrap items-center gap-2">
-                    <MyButton
-                        buttonType={device === 'mobile' ? 'primary' : 'secondary'}
-                        scale="small"
-                        onClick={() => setDevice('mobile')}
-                    >
-                        <DeviceMobile className="mr-1 size-4" />
-                        Mobile
-                    </MyButton>
-                    <MyButton
-                        buttonType={device === 'desktop' ? 'primary' : 'secondary'}
-                        scale="small"
-                        onClick={() => setDevice('desktop')}
-                    >
-                        <Laptop className="mr-1 size-4" />
-                        Desktop
-                    </MyButton>
-                </div>
+                <Segmented
+                    size="small"
+                    value={device}
+                    onChange={setDevice}
+                    options={[
+                        { value: 'mobile', label: 'Mobile' },
+                        { value: 'desktop', label: 'Desktop' },
+                    ]}
+                />
                 <div className="rounded-md bg-muted/40 p-3">
                     <EmailFrame
                         title={props.title}

@@ -209,15 +209,15 @@ export function Step3AddOrgDetails() {
     return (
         <FormProvider {...form}>
             <form>
-                <div className="my-6 flex flex-col items-center justify-center gap-4 lg:gap-8">
-                    <h1 className="text-xl lg:text-[1.6rem]">{t('heading')}</h1>
+                <div className="flex w-full flex-col gap-5">
+                    <h1 className="text-balance text-h1 text-neutral-900">{t('heading')}</h1>
 
                     {/* Full Name */}
                     <FormField
                         control={form.control}
                         name="name"
                         render={({ field: { onChange, value, ...field } }) => (
-                            <FormItem className="w-full max-w-sm">
+                            <FormItem className="w-full">
                                 <FormControl>
                                     <MyInput
                                         inputType="text"
@@ -229,7 +229,7 @@ export function Step3AddOrgDetails() {
                                         size="large"
                                         label={t('fullNameLabel')}
                                         {...field}
-                                        className="w-full"
+                                        className="h-10 w-full"
                                     />
                                 </FormControl>
                             </FormItem>
@@ -241,7 +241,7 @@ export function Step3AddOrgDetails() {
                         control={form.control}
                         name="username"
                         render={({ field: { onChange, value, ...field } }) => (
-                            <FormItem className="w-full max-w-sm">
+                            <FormItem className="w-full">
                                 <FormControl>
                                     <MyInput
                                         inputType="text"
@@ -253,7 +253,7 @@ export function Step3AddOrgDetails() {
                                         size="large"
                                         label={t('usernameLabel')}
                                         {...field}
-                                        className="w-full"
+                                        className="h-10 w-full"
                                     />
                                 </FormControl>
                             </FormItem>
@@ -265,7 +265,7 @@ export function Step3AddOrgDetails() {
                         control={form.control}
                         name="email"
                         render={({ field: { onChange, value, ...field } }) => (
-                            <FormItem className="w-full max-w-sm">
+                            <FormItem className="w-full">
                                 <FormControl>
                                     <MyInput
                                         inputType="email"
@@ -277,7 +277,7 @@ export function Step3AddOrgDetails() {
                                         size="large"
                                         label={t('emailLabel')}
                                         {...field}
-                                        className="w-full"
+                                        className="h-10 w-full"
                                         disabled={!!signupData?.email}
                                     />
                                 </FormControl>
@@ -290,7 +290,7 @@ export function Step3AddOrgDetails() {
                         control={form.control}
                         name="password"
                         render={({ field: { onChange, value, ...field } }) => (
-                            <FormItem className="w-full max-w-sm">
+                            <FormItem className="w-full">
                                 <FormControl>
                                     <MyInput
                                         inputType="password"
@@ -302,7 +302,7 @@ export function Step3AddOrgDetails() {
                                         size="large"
                                         label={t('passwordLabel')}
                                         {...field}
-                                        className="w-full"
+                                        className="h-10 w-full"
                                     />
                                 </FormControl>
                             </FormItem>
@@ -314,7 +314,7 @@ export function Step3AddOrgDetails() {
                         control={form.control}
                         name="confirmPassword"
                         render={({ field: { onChange, value, ...field } }) => (
-                            <FormItem className="w-full max-w-sm">
+                            <FormItem className="w-full">
                                 <FormControl>
                                     <MyInput
                                         inputType="password"
@@ -326,7 +326,7 @@ export function Step3AddOrgDetails() {
                                         size="large"
                                         label={t('confirmPasswordLabel')}
                                         {...field}
-                                        className="w-full"
+                                        className="h-10 w-full"
                                     />
                                 </FormControl>
                             </FormItem>
@@ -340,7 +340,7 @@ export function Step3AddOrgDetails() {
                         buttonType="primary"
                         layoutVariant="default"
                         onClick={form.handleSubmit(onSubmit)}
-                        className="mt-4"
+                        className="h-10 w-full"
                         disable={!isValid}
                     >
                         {t('finish')}

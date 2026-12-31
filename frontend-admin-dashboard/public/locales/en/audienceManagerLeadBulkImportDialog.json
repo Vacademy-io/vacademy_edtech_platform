@@ -103,8 +103,8 @@
         "parseFailed": "Failed to parse CSV: {{message}}",
         "cannotImport": "Cannot import — {{reason}}. Fix the file and re-upload.",
         "noValidRows": "No valid rows to submit",
-        "allImportedSuccess_one": "All {{count}} lead imported successfully!",
-        "allImportedSuccess_other": "All {{count}} leads imported successfully!",
+        "allImportedSuccess_one": "All {{count}} lead imported",
+        "allImportedSuccess_other": "All {{count}} leads imported",
         "importComplete": "Import complete: {{success}} success, {{failed}} failed, {{skipped}} skipped",
         "submitFailed": "Failed to submit leads"
     }

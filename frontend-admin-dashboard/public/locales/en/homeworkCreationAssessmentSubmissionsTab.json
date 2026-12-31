@@ -19,7 +19,7 @@
         "revaluateResultTitle": "Revaluate Result"
     },
     "toasts": {
-        "exportPdfSuccess": "Student submissions list data for PDF exported successfully",
-        "exportCsvSuccess": "Student submissions list data for CSV exported successfully"
+        "exportPdfSuccess": "PDF downloaded",
+        "exportCsvSuccess": "CSV downloaded"
     }
 }

@@ -1,30 +1,27 @@
-import { useState } from 'react';
 import { TagResponse } from '@/types/community/filters/types';
 import { useFilterStore } from '../-store/useFilterOptions';
+import { cn } from '@/lib/utils';
 
 interface ChipProps {
     tag: TagResponse;
 }
 
 export function Chip({ tag }: ChipProps) {
-    const { addSelectedChip, removeSelectedChip } = useFilterStore();
-    const [selected, setSelected] = useState<boolean>(false);
-    function onSelected() {
-        if (!selected) {
-            addSelectedChip(tag);
-        } else {
-            removeSelectedChip(tag.tagId);
-        }
-        setSelected(!selected);
-    }
+    const { selectedChips, addSelectedChip, removeSelectedChip } = useFilterStore();
+    const selected = selectedChips.some((chip) => chip.tagId === tag.tagId);
     return (
-        <div
-            className={`rounded-md border ${
-                selected ? 'border-primary-500 bg-primary-100' : ''
-            } cursor-pointer px-3 py-2 text-body`}
-            onClick={onSelected}
+        <button
+            type="button"
+            aria-pressed={selected}
+            onClick={() => (selected ? removeSelectedChip(tag.tagId) : addSelectedChip(tag))}
+            className={cn(
+                'rounded-full border px-3 py-1 text-body transition-colors',
+                selected
+                    ? 'border-primary-300 bg-primary-50 text-primary-700'
+                    : 'border-neutral-200 text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50'
+            )}
         >
             {tag.tagName}
-        </div>
+        </button>
     );
 }

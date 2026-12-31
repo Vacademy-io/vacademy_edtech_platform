@@ -54,6 +54,7 @@ import { isBlankPhone } from '@/lib/phone-validation';
 import { useNameSplitSetting } from '@/hooks/use-name-split-setting';
 import { composeName, withKnownLast } from '@/lib/name-split';
 import { FirstLastNameInputs } from '@/components/common/name-split/FirstLastNameInputs';
+import { SectionCard } from '@/components/design-system/section-card';
 
 // Phone is only mandatory when the institute signs learners in by phone
 // (USER_IDENTIFIER = PHONE). Otherwise a learner without a number must still be
@@ -119,18 +120,12 @@ const FormCard = ({
     helper?: string;
     children: React.ReactNode;
 }) => (
-    <section className="rounded-lg border border-neutral-200 bg-white p-5">
-        <header className="mb-4 flex items-start gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary-600">
-                <Icon className="size-5" weight="duotone" />
-            </span>
-            <div className="flex min-w-0 flex-1 flex-col">
-                <h3 className="text-base font-semibold text-neutral-900">{title}</h3>
-                {helper && <p className="mt-0.5 text-xs text-neutral-500">{helper}</p>}
-            </div>
-        </header>
+    <SectionCard
+        title={title}
+        description={helper}
+    >
         <div className="flex flex-col gap-4">{children}</div>
-    </section>
+    </SectionCard>
 );
 
 const Grid2 = ({ children }: { children: React.ReactNode }) => (
@@ -143,7 +138,7 @@ const Grid3 = ({ children }: { children: React.ReactNode }) => (
 
 const SubGroupTitle = ({ children }: { children: React.ReactNode }) => (
     <div className="flex items-center gap-2 border-t border-neutral-100 pt-3 first:border-t-0 first:pt-0">
-        <span className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+        <span className="text-caption font-medium text-neutral-500">
             {children}
         </span>
     </div>
@@ -538,7 +533,7 @@ export const EditStudentDetails = () => {
             <span
                 className={cn(
                     'mr-auto flex items-center gap-1.5 text-xs font-medium',
-                    isDirty ? 'text-primary-600' : 'text-neutral-400'
+                    isDirty ? 'text-primary-600' : 'text-neutral-500'
                 )}
             >
                 <span
@@ -669,7 +664,7 @@ export const EditStudentDetails = () => {
                     <FormItem className="w-full sm:w-full">
                         <FormControl>
                             <div className="flex w-full flex-col gap-1">
-                                <label className="text-sm font-medium text-neutral-700">
+                                <label className="text-body font-medium text-neutral-800">
                                     {t('fields.gender.label')}
                                 </label>
                                 <MyDropdown
@@ -1038,7 +1033,7 @@ export const EditStudentDetails = () => {
                                         <label className="text-sm font-medium text-neutral-700">
                                             {customField.name}
                                             {customField.required && (
-                                                <span className="ml-1 text-danger-500">*</span>
+                                                <span className="ms-0.5 text-danger-600">*</span>
                                             )}
                                         </label>
                                     )}
@@ -1116,7 +1111,7 @@ export const EditStudentDetails = () => {
                                     className="size-20 shrink-0 rounded-full object-cover ring-2 ring-primary-100"
                                 />
                             ) : (
-                                <div className="flex size-20 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-neutral-200 bg-neutral-50">
+                                <div className="flex size-20 shrink-0 items-center justify-center rounded-full border border-dashed border-neutral-300 bg-neutral-50">
                                     <EnrollFormUploadImage />
                                 </div>
                             )}

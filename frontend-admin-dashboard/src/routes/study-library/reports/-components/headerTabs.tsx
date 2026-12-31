@@ -25,6 +25,7 @@ import { getBadgesEnabled } from '@/routes/settings/-services/badges-settings';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { toast } from 'sonner';
 import { AutoReportSettings, DEFAULT_AUTO_REPORT_SCHEDULE } from './autoReportSettings';
+import { PageHeader } from '@/components/design-system/page-header';
 
 const emptyRoleSetting = (): RoleSetting => ({
     comma_separated_communication_types: '',
@@ -42,6 +43,7 @@ const reportTypes = [
 
 export default function HeaderTabs() {
     const { t } = useTranslation('studyLibraryReportsHeaderTabs');
+    const { t: tPage } = useTranslation('studyLibraryReportsIndex');
     const search = useSearch({ from: Route.id });
 
     // Batch is the only always-on tab (the Learner and Live class tabs were retired — a
@@ -143,7 +145,7 @@ export default function HeaderTabs() {
             <div className="flex flex-col gap-4 sm:flex-row sm:gap-6">
                 {reportTypes.map((type) => (
                     <div key={type} className="flex flex-row items-center gap-2">
-                        <Checkbox
+                        <Checkbox aria-label={t('generateTypeReports', { type })}
                             checked={!!settingDetails?.[roleKey]?.[settingKey]?.[type]}
                             onCheckedChange={(checked) =>
                                 toggleReportSetting(roleKey, settingKey, type, !!checked)
@@ -159,8 +161,6 @@ export default function HeaderTabs() {
     const handleSave = () => {
         if (!settingDetails) return;
 
-        console.log('Saving updated settings:', settingDetails);
-
         updateSettingsMutation.mutate(settingDetails, {
             onSuccess: () => toast.success(t('toast.settingsUpdated')),
             onError: () => toast.error(t('toast.updateFailed')),
@@ -174,7 +174,6 @@ export default function HeaderTabs() {
 
             settingsMutation.mutate(INSTITUTE_ID || '', {
                 onSuccess: (data) => {
-                    console.log(data);
                     setSettingDetails(data);
                 },
                 onError: (error) => {
@@ -193,53 +192,43 @@ export default function HeaderTabs() {
 
     return (
         <div>
+            <PageHeader
+                title={tPage('pageTitle')}
+                actions={<MyButton
+                            onClick={() => {
+                                setSettingDialogState(!settingDialogState);
+                            }}
+                            buttonType="secondary"
+                            
+                        >
+                            {t('reportSettings')}
+                        </MyButton>}
+                className="mb-4"
+            />
             <Tabs value={selectedTab} onValueChange={handleTabChange}>
-                <div className="flex flex-col gap-4 sm:flex-row sm:justify-between">
-                    <TabsList className="inline-flex h-auto w-full justify-start overflow-x-auto rounded-none border-b !bg-transparent p-0 sm:w-auto sm:overflow-visible">
+                {(showLeaderboard || showSyllabus) && (
+<TabsList variant="line">
                         <TabsTrigger
-                            value="BATCH"
-                            className={`flex min-w-fit gap-1.5 rounded-none px-6 py-2 !shadow-none sm:px-12 ${selectedTab === 'BATCH'
-                                    ? 'border-4px rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                    : 'border-none bg-transparent'
-                                }`}
+                            value="BATCH" className="min-w-fit"
                         >
                             {t('tabs.batch')}
                         </TabsTrigger>
                         {showLeaderboard && (
                             <TabsTrigger
-                                value="LEADERBOARD"
-                                className={`flex min-w-fit gap-1.5 rounded-none px-6 py-2 !shadow-none sm:px-12 ${selectedTab === 'LEADERBOARD'
-                                        ? 'border-4px rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                        : 'border-none bg-transparent'
-                                    }`}
+                                value="LEADERBOARD" className="min-w-fit"
                             >
                                 {t('tabs.leaderboard')}
                             </TabsTrigger>
                         )}
                         {showSyllabus && (
                             <TabsTrigger
-                                value="SYLLABUS"
-                                className={`flex min-w-fit gap-1.5 rounded-none px-6 py-2 !shadow-none sm:px-12 ${selectedTab === 'SYLLABUS'
-                                        ? 'border-4px rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                        : 'border-none bg-transparent'
-                                    }`}
+                                value="SYLLABUS" className="min-w-fit"
                             >
                                 Syllabus
                             </TabsTrigger>
                         )}
                     </TabsList>
-                    <div className="w-full sm:w-auto">
-                        <MyButton
-                            onClick={() => {
-                                setSettingDialogState(!settingDialogState);
-                            }}
-                            buttonType="secondary"
-                            className="w-full sm:w-auto"
-                        >
-                            {t('reportSettings')}
-                        </MyButton>
-                    </div>
-                </div>
+)}
                 <TabsContent value="BATCH">
                     <BatchReports></BatchReports>
                 </TabsContent>
@@ -274,7 +263,7 @@ export default function HeaderTabs() {
                             )}
                             <div className="flex flex-col gap-10">
                                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-                                    <Checkbox
+                                    <Checkbox aria-label={t('sendReportsToStudentViaMail')}
                                         checked={isCommTypeEnabled(
                                             settingDetails?.learner_setting,
                                             CommunicationTypeEnum.EMAIL
@@ -292,7 +281,7 @@ export default function HeaderTabs() {
                                     </div>
                                 </div>
                                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-                                    <Checkbox
+                                    <Checkbox aria-label={t('sendReportsToStudentViaWhatsapp')}
                                         checked={isCommTypeEnabled(
                                             settingDetails?.learner_setting,
                                             CommunicationTypeEnum.WHATSAPP
@@ -323,7 +312,7 @@ export default function HeaderTabs() {
                             <div className="border"></div>
                             <div className="flex flex-col gap-10">
                                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-                                    <Checkbox
+                                    <Checkbox aria-label={t('sendReportsToParentViaMail')}
                                         checked={isCommTypeEnabled(
                                             settingDetails?.parent_setting,
                                             CommunicationTypeEnum.EMAIL
@@ -341,7 +330,7 @@ export default function HeaderTabs() {
                                     </div>
                                 </div>
                                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-                                    <Checkbox
+                                    <Checkbox aria-label={t('sendReportsToParentViaWhatsapp')}
                                         checked={isCommTypeEnabled(
                                             settingDetails?.parent_setting,
                                             CommunicationTypeEnum.WHATSAPP

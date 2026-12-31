@@ -12,7 +12,7 @@
         "accept": "Accept Request"
     },
     "toasts": {
-        "acceptSuccess": "Request accepted successfully",
+        "acceptSuccess": "Request accepted",
         "acceptFailed": "Failed to accept request",
         "unexpectedError": "An unexpected error occurred"
     }

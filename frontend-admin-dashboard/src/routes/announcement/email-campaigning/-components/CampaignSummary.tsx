@@ -23,6 +23,7 @@ import { ContentTerms, RoleTerms, SystemTerms } from '@/routes/settings/-compone
 import type { CreateAnnouncementRequest } from '@/services/announcement';
 import type { AudienceRule, BatchOption } from '../-types';
 import type { EmailCampaignDraft, EmailSectionId } from '../-types';
+import { formatDateTime } from '@/lib/formatters';
 
 type Recipients = CreateAnnouncementRequest['recipients'];
 
@@ -70,7 +71,7 @@ const formatLocal = (value: string) => {
     if (!value) return '';
     const parsed = new Date(value);
     if (Number.isNaN(parsed.getTime())) return value;
-    return parsed.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    return formatDateTime(parsed);
 };
 
 export function describeRule(

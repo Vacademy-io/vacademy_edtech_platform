@@ -17,7 +17,7 @@
         "deleteQuestionFailed": "Не удалось удалить вопрос. Повторите попытку."
     },
     "header": "Вопросы теста",
-    "deletedBadge": "УДАЛЁН",
+    "deletedBadge": "Удалён",
     "quizDeletedTitle": "Этот тест удалён",
     "quizDeletedSubtitle": "Содержимое теста больше недоступно",
     "unableToLoadTitle": "Не удалось загрузить тест",

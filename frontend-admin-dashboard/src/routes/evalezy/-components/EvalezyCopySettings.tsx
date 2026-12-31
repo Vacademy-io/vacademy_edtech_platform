@@ -24,7 +24,12 @@ const ToggleRow = ({ label, description, checked, disabled, onCheckedChange }: T
             <Label className="text-body font-medium">{label}</Label>
             <p className="text-caption text-neutral-500">{description}</p>
         </div>
-        <Switch checked={checked} disabled={disabled} onCheckedChange={onCheckedChange} />
+        <Switch
+            aria-label={label}
+            checked={checked}
+            disabled={disabled}
+            onCheckedChange={onCheckedChange}
+        />
     </div>
 );
 
@@ -74,7 +79,7 @@ export const EvalezyCopySettings = ({
                         patch({ scanQuality: scanQuality as EvalezyScanQuality })
                     }
                 >
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger aria-label={t('quality.label')} className="w-full">
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

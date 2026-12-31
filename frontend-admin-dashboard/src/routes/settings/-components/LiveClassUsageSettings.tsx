@@ -1,15 +1,20 @@
 import { Fragment, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CaretDown, CaretRight, Clock, VideoCamera, CalendarBlank, Trash } from '@phosphor-icons/react';
+import { CaretDown, CaretRight } from '@phosphor-icons/react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { getInstituteId } from '@/constants/helper';
 import { useLiveClassUsage, type LiveClassUsageDay } from '../-services/live-class-usage';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
+import { CHART, chartAxis, chartGrid, chartMargin, ChartTooltip } from '@/components/design-system/charts/chart-kit';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { Stat, StatStrip, StatStripSkeleton } from '@/components/design-system/stat-strip';
+import { Explainer, Explainers } from '@/components/settings/shell/explainer';
+import { formatTime, formatDate } from '@/lib/formatters';
 
 const REASON_LABELS: Record<string, string> = {
     scheduled: 'Held as scheduled',
@@ -37,11 +42,11 @@ function hours(minutes: number, locale: string): string {
 /** "2026-12-04T15:00" → "3:00 PM" (no timezone shift: the server already sent local time). */
 function clock(local: string, locale: string): string {
     const [h, m] = local.slice(11, 16).split(':').map(Number);
-    return new Date(2000, 0, 1, h, m).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+    return formatTime(new Date(2000, 0, 1, h, m));
 }
 
 function dayLabel(date: string, locale: string): string {
-    return new Date(`${date}T00:00:00`).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
+    return formatDate(`${date}T00:00:00`, { weekday: 'short', year: undefined });
 }
 
 /** Adds "(next day)" when a time falls after the row's date. */
@@ -81,7 +86,7 @@ export default function LiveClassUsageSettings() {
     const months = useMemo(recentMonths, []);
     const [month, setMonth] = useState(months[0]!);
     const [open, setOpen] = useState<Record<string, boolean>>({});
-    const { data, isLoading, isError } = useLiveClassUsage(instituteId, month);
+    const { data, isLoading, isError, refetch } = useLiveClassUsage(instituteId, month);
 
     const monthLabel = (m: string) =>
         new Date(`${m}-01T00:00:00`).toLocaleDateString(locale, { month: 'long', year: 'numeric' });
@@ -89,133 +94,117 @@ export default function LiveClassUsageSettings() {
     const pad = data ? hours(data.padding_minutes, locale) : '1 h';
 
     return (
-        <div className="flex flex-col gap-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="max-w-2xl">
-                    <h2 className="text-lg font-semibold">Live class usage</h2>
-                    <p className="text-sm text-muted-foreground">
-                        Hours your live class server was running each day. The server starts {pad} before the
-                        day&apos;s first class and stops {pad} after the last one, so classes from 4 PM to 10 PM
-                        count as 3 PM to 11 PM. Breaks of up to 2 hours between classes are counted; longer
-                        breaks are not. Classes deleted after they took place are still counted. Only classes on
-                        Vacademy Meet are included; Google Meet, Zoom and YouTube classes are not.
-                    </p>
-                </div>
-                <Select value={month} onValueChange={setMonth}>
-                    <SelectTrigger className="w-48">
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {months.map((m) => (
-                            <SelectItem key={m} value={m}>
-                                {monthLabel(m)}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            </div>
+        <div className="flex flex-col gap-5">
+            <PageHeader
+                title="Live class usage"
+                description="How many hours your live class server was running each day."
+                actions={
+                    <Select value={month} onValueChange={setMonth}>
+                        <SelectTrigger className="h-9 w-48" aria-label="Month">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {months.map((m) => (
+                                <SelectItem key={m} value={m}>
+                                    {monthLabel(m)}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                }
+            />
 
             {isLoading && (
-                <div className="flex flex-col gap-4">
-                    <Skeleton className="h-28 w-full" />
+                <>
+                    <StatStripSkeleton count={4} />
                     <Skeleton className="h-64 w-full" />
-                </div>
+                </>
             )}
             {isError && (
-                <Alert variant="destructive">
-                    <AlertDescription>Could not load live class usage. Please try again later.</AlertDescription>
-                </Alert>
+                <ErrorState title="Live class usage did not load" onRetry={() => void refetch()} />
             )}
 
             {data && (
                 <>
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        <Card>
-                            <CardHeader className="pb-2">
-                                <CardDescription className="flex items-center gap-2">
-                                    <Clock className="size-4" /> Server hours
-                                </CardDescription>
-                                <CardTitle className="text-2xl">{hours(data.total_billed_minutes, locale)}</CardTitle>
-                            </CardHeader>
-                            <CardContent className="text-xs text-muted-foreground">
-                                Including {pad} before the first and after the last class each day
-                            </CardContent>
-                        </Card>
-                        <Card>
-                            <CardHeader className="pb-2">
-                                <CardDescription className="flex items-center gap-2">
-                                    <VideoCamera className="size-4" /> Class hours
-                                </CardDescription>
-                                <CardTitle className="text-2xl">{hours(data.total_class_minutes, locale)}</CardTitle>
-                            </CardHeader>
-                            <CardContent className="text-xs text-muted-foreground">
-                                Time when at least one class was on
-                            </CardContent>
-                        </Card>
-                        <Card>
-                            <CardHeader className="pb-2">
-                                <CardDescription className="flex items-center gap-2">
-                                    <CalendarBlank className="size-4" /> Days with classes
-                                </CardDescription>
-                                <CardTitle className="text-2xl">{data.days_with_classes}</CardTitle>
-                            </CardHeader>
-                            <CardContent className="text-xs text-muted-foreground">
-                                {data.total_classes.toLocaleString(locale)} classes
-                            </CardContent>
-                        </Card>
-                        <Card>
-                            <CardHeader className="pb-2">
-                                <CardDescription className="flex items-center gap-2">
-                                    <Trash className="size-4" /> Deleted classes counted
-                                </CardDescription>
-                                <CardTitle className="text-2xl">{data.total_deleted_classes}</CardTitle>
-                            </CardHeader>
-                            <CardContent className="text-xs text-muted-foreground">
-                                Deleted after they took place
-                            </CardContent>
-                        </Card>
-                    </div>
+                    <StatStrip columns={4}>
+                        <Stat
+                            label="Server hours"
+                            value={hours(data.total_billed_minutes, locale)}
+                            hint={`From ${pad} before each day's first class to ${pad} after the last`}
+                        />
+                        <Stat
+                            label="Class hours"
+                            value={hours(data.total_class_minutes, locale)}
+                            hint="When at least one class was on"
+                        />
+                        <Stat
+                            label="Days with classes"
+                            value={data.days_with_classes}
+                            hint={`${data.total_classes.toLocaleString(locale)} classes`}
+                        />
+                        <Stat
+                            label="Deleted classes counted"
+                            value={data.total_deleted_classes}
+                            hint="Deleted after they took place"
+                        />
+                    </StatStrip>
 
                     {data.days.length === 0 ? (
-                        <Card>
-                            <CardContent className="py-10 text-center text-sm text-muted-foreground">
-                                No Vacademy Meet classes took place in {monthLabel(data.month)}.
-                            </CardContent>
-                        </Card>
+                        <SectionCard>
+                            <EmptyState
+                                compact
+                                title={`No classes in ${monthLabel(data.month)}`}
+                                description="Only classes on Vacademy Meet are counted here."
+                            />
+                        </SectionCard>
                     ) : (
                         <>
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle className="text-base">Server hours per day</CardTitle>
-                                </CardHeader>
-                                <CardContent className="h-56">
+                            <SectionCard title="Server hours per day">
+                                <div className="h-56">
                                     <ResponsiveContainer width="100%" height="100%">
-                                        <BarChart data={data.days.map((d) => ({ date: d.date, h: d.billed_minutes / 60 }))}>
-                                            <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                                        <BarChart
+                                            data={data.days.map((d) => ({
+                                                date: d.date,
+                                                h: d.billed_minutes / 60,
+                                            }))}
+                                            margin={chartMargin}
+                                        >
+                                            <CartesianGrid {...chartGrid} />
                                             <XAxis
+                                                {...chartAxis}
                                                 dataKey="date"
-                                                tickFormatter={(d: string) => String(Number(d.slice(8, 10)))}
-                                                fontSize={12}
+                                                tickFormatter={(d: string) =>
+                                                    String(Number(d.slice(8, 10)))
+                                                }
                                             />
-                                            <YAxis fontSize={12} width={32} allowDecimals={false} />
+                                            <YAxis {...chartAxis} width={32} allowDecimals={false} />
                                             <Tooltip
-                                                formatter={(v: number) => [hours(v * 60, locale), 'Server hours']}
-                                                labelFormatter={(d) => dayLabel(String(d), locale)}
+                                                cursor={{ fill: CHART.hover }}
+                                                content={
+                                                    <ChartTooltip
+                                                        names={{ h: 'Server hours' }}
+                                                        format={(v) => hours(Number(v) * 60, locale)}
+                                                        formatLabel={(d) => dayLabel(d, locale)}
+                                                    />
+                                                }
                                             />
-                                            <Bar dataKey="h" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                                            <Bar
+                                                dataKey="h"
+                                                fill={CHART.brand}
+                                                maxBarSize={24}
+                                                radius={[4, 4, 0, 0]}
+                                            />
                                         </BarChart>
                                     </ResponsiveContainer>
-                                </CardContent>
-                            </Card>
+                                </div>
+                            </SectionCard>
 
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle className="text-base">Day by day</CardTitle>
-                                    <CardDescription>
-                                        Times in {data.timezone}. Click a day to see its classes.
-                                    </CardDescription>
-                                </CardHeader>
-                                <CardContent className="overflow-x-auto">
+                            <SectionCard
+                                title="Day by day"
+                                description={<>Times in {data.timezone}. Choose a day to see its classes.</>}
+                                flush
+                            >
+                                <div className="overflow-x-auto">
                                     <Table>
                                         <TableHeader>
                                             <TableRow>
@@ -280,10 +269,21 @@ export default function LiveClassUsageSettings() {
                                             </TableRow>
                                         </TableBody>
                                     </Table>
-                                </CardContent>
-                            </Card>
+                                </div>
+                            </SectionCard>
                         </>
                     )}
+                    <Explainers>
+                        <Explainer
+                            title="How the hours are counted"
+                            points={[
+                                `The server starts ${pad} before the day's first class and stops ${pad} after the last one. Classes from 4 PM to 10 PM count as 3 PM to 11 PM.`,
+                                'A break of up to 2 hours between classes is counted. A longer break is not.',
+                                'A class deleted after it took place is still counted.',
+                                'Only classes on Vacademy Meet are counted, not Google Meet, Zoom or YouTube.',
+                            ]}
+                        />
+                    </Explainers>
                 </>
             )}
         </div>

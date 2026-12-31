@@ -1,10 +1,10 @@
 {
-    "copyCreated": "Editable copy created successfully",
+    "copyCreated": "Editable copy created",
     "copyFailed": "Failed to create editable copy",
     "submittedForReview": "Course submitted for review",
     "submitFailed": "Failed to submit for review",
     "courseNotFound": "Course not found",
-    "deletedSuccess": "Course deleted successfully",
+    "deletedSuccess": "Course deleted",
     "deleteFailed": "Failed to delete course",
     "status": {
         "published": "Published",

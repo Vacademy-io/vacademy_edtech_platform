@@ -293,7 +293,7 @@ export function EmployeeFormDialog({
                     noValidate
                 >
                     <section className="flex flex-col gap-4">
-                        <h3 className="text-subtitle text-foreground">
+                        <h3 className="text-title text-neutral-900">
                             {t('sections.whoThisIsFor')}
                         </h3>
                         {!isEdit && (
@@ -324,7 +324,7 @@ export function EmployeeFormDialog({
                     </section>
 
                     <section className="flex flex-col gap-4">
-                        <h3 className="text-subtitle text-foreground">
+                        <h3 className="text-title text-neutral-900">
                             {t('sections.roleInOrganisation')}
                         </h3>
                         <div className="grid gap-4 sm:grid-cols-2">
@@ -372,7 +372,7 @@ export function EmployeeFormDialog({
                     </section>
 
                     <section className="flex flex-col gap-4">
-                        <h3 className="text-subtitle text-foreground">
+                        <h3 className="text-title text-neutral-900">
                             {t('sections.emergencyContact')}
                         </h3>
                         <div className="grid gap-4 sm:grid-cols-3">
@@ -399,7 +399,7 @@ export function EmployeeFormDialog({
                     </section>
 
                     <section className="flex flex-col gap-4">
-                        <h3 className="text-subtitle text-foreground">
+                        <h3 className="text-title text-neutral-900">
                             {t('sections.statutoryIdentifiers')}
                         </h3>
                         <div className="grid gap-4 sm:grid-cols-2">

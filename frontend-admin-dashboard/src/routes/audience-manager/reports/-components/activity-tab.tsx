@@ -20,7 +20,6 @@ import { useMemo, useState } from 'react';
 import { eachDayOfInterval, format, parseISO } from 'date-fns';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ChartBar, ListChecks } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import {
     activityTimelineQueryKey,
@@ -42,6 +41,8 @@ import {
     fmtDay,
     fmtDayShort,
 } from './report-shared';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components/ui/table';
 
 export function ActivityTab({
     instituteId,
@@ -66,7 +67,7 @@ export function ActivityTab({
         queryFn: () => fetchActivityTimeline(params),
         enabled: !!instituteId,
         staleTime: 60_000,
-        // Don't burn retries on an endpoint that isn't deployed yet.
+        // The report may not exist on this server yet; asking again would not help.
         retry: (failureCount, error) => !isReportEndpointMissing(error) && failureCount < 2,
     });
 
@@ -80,15 +81,13 @@ export function ActivityTab({
 
     const dailyTotal = daily.reduce((s, d) => s + d.total, 0);
 
-
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
             {/* 1 — Daily activity strip */}
             <ReportSection
                 title={t('dailyActivity.title')}
-                icon={<ChartBar size={18} />}
                 actions={
-                    <span className="text-xs text-neutral-500">
+                    <span className="text-caption text-neutral-600">
                         {t('dailyActivity.summary', { count: dailyTotal })}
                     </span>
                 }
@@ -103,7 +102,6 @@ export function ActivityTab({
             {/* 2 — Per-counsellor table */}
             <ReportSection
                 title={t('counsellorActivity.title')}
-                icon={<ListChecks size={18} />}
                 actions={
                     <ExportWithColumnPickerButton
                         filename={`activity-timeline-${fromDate}-to-${toDate}.csv`}
@@ -190,26 +188,27 @@ function DailyActivityStrip({
     const yMax = niceCeil(peak?.total ?? 0);
     // ~6 date labels whatever the range length.
     const tickEvery = Math.max(1, Math.ceil(days.length / 6));
+    const last = days.length - 1;
     const active = hovered != null ? days[hovered] : null;
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <StripStat label={t('dailyActivity.average')} value={fmtNumber(avg)} />
-                <StripStat
+            <StatStrip columns={3} compact joined className="-mx-4 md:-mx-5">
+                <Stat label={t('dailyActivity.average')} value={fmtNumber(avg)} />
+                <Stat
                     label={t('dailyActivity.busiest')}
                     value={peak && peak.total > 0 ? fmtNumber(peak.total) : '—'}
-                    sub={peak && peak.total > 0 ? fmtDay(peak.date) : undefined}
+                    hint={peak && peak.total > 0 ? fmtDay(peak.date) : undefined}
                 />
-                <StripStat
+                <Stat
                     label={t('dailyActivity.idleDays')}
                     value={fmtNumber(idleDays)}
-                    sub={t('dailyActivity.idleOf', { count: days.length })}
+                    hint={t('dailyActivity.idleOf', { count: days.length })}
                 />
-            </div>
+            </StatStrip>
 
             {/* What the pointer is on — a fixed line, so the chart never jumps. */}
-            <p className="text-sm text-neutral-600">
+            <p className="text-body text-neutral-600">
                 {active ? (
                     <>
                         <span className="font-semibold text-neutral-900">
@@ -225,7 +224,7 @@ function DailyActivityStrip({
 
             <div className="flex gap-2">
                 {/* Y axis */}
-                <div className="flex h-44 flex-col justify-between text-right text-xs tabular-nums text-neutral-500">
+                <div className="flex h-44 flex-col justify-between text-end text-caption tabular-nums text-neutral-600">
                     <span>{fmtNumber(yMax)}</span>
                     <span>{fmtNumber(yMax / 2)}</span>
                     <span>0</span>
@@ -233,8 +232,8 @@ function DailyActivityStrip({
                 <div className="min-w-0 flex-1 overflow-x-auto">
                     <div className="relative h-44">
                         {/* Gridlines at max / half / zero. */}
-                        <div className="pointer-events-none absolute inset-x-0 top-0 border-t border-dashed border-neutral-200" />
-                        <div className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dashed border-neutral-200" />
+                        <div className="pointer-events-none absolute inset-x-0 top-0 border-t border-neutral-200" />
+                        <div className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-neutral-200" />
                         <div className="pointer-events-none absolute inset-x-0 bottom-0 border-t border-neutral-300" />
                         <div
                             className="relative flex h-full items-end gap-0.5"
@@ -263,7 +262,7 @@ function DailyActivityStrip({
                                         <div
                                             className={cn(
                                                 'w-full rounded-t-sm transition-colors duration-150',
-                                                hovered === i ? 'bg-primary-600' : 'bg-primary-400'
+                                                hovered === i ? 'bg-primary-700' : 'bg-mark'
                                             )}
                                             style={{ height: `${pct}%` }}
                                         />
@@ -273,11 +272,20 @@ function DailyActivityStrip({
                         </div>
                     </div>
                     {/* X axis — one cell per day so each label sits under its own bar. */}
-                    <div className="flex gap-0.5 pt-2 text-xs text-neutral-500">
+                    <div className="flex gap-0.5 pt-2 text-caption text-neutral-600">
                         {days.map((d, i) => (
                             <div key={d.date} className="relative h-4 flex-1" style={{ minWidth: 6 }}>
-                                {(i % tickEvery === 0 || i === days.length - 1) && (
-                                    <span className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap">
+                                {(i === last ||
+                                    (i % tickEvery === 0 && last - i >= tickEvery / 2)) && (
+                                    <span
+                                        className={cn(
+                                            'absolute whitespace-nowrap',
+                                            // The first and the last day keep inside the plot.
+                                            i === 0 && 'start-0',
+                                            i > 0 && i === last && 'end-0',
+                                            i > 0 && i < last && 'left-1/2 -translate-x-1/2'
+                                        )}
+                                    >
                                         {fmtDayShort(d.date)}
                                     </span>
                                 )}
@@ -286,18 +294,6 @@ function DailyActivityStrip({
                     </div>
                 </div>
             </div>
-        </div>
-    );
-}
-
-function StripStat({ label, value, sub }: { label: string; value: string; sub?: string }) {
-    return (
-        <div className="flex flex-col gap-0.5 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2">
-            <span className="text-xs text-neutral-600">{label}</span>
-            <span className="flex items-baseline gap-2">
-                <span className="text-lg font-semibold tabular-nums text-neutral-900">{value}</span>
-                {sub && <span className="text-xs text-neutral-500">{sub}</span>}
-            </span>
         </div>
     );
 }
@@ -342,10 +338,9 @@ function CounsellorActivityTable({ rows }: { rows: ActivityByCounsellorRow[] }) 
     };
 
     return (
-        <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-                <thead>
-                    <tr className="border-b border-neutral-200 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600 whitespace-nowrap">
+        <Table flush>
+                <TableHeader>
+                    <TableRow className="whitespace-nowrap">
                         <SortableHeader
                             label={t('table.headers.counsellor')}
                             sortKey="name"
@@ -396,43 +391,41 @@ function CounsellorActivityTable({ rows }: { rows: ActivityByCounsellorRow[] }) 
                             dir={sortDir}
                             onClick={toggleSort}
                         />
-                    </tr>
-                </thead>
-                <tbody>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
                     {sortedRows.map((r) => (
-                        <tr
+                        <TableRow
                             key={r.user_id}
-                            className="border-b border-neutral-100 last:border-0 hover:bg-neutral-50"
                         >
-                            <td className="py-3 pr-3 font-medium text-neutral-900">
+                            <TableCell className="font-medium text-neutral-900">
                                 {r.name ?? (
-                                    <span className="text-neutral-400">
+                                    <span className="text-neutral-600">
                                         {t('counsellorActivity.unknownCounsellor')}
                                     </span>
                                 )}
-                            </td>
-                            <td className="py-3 pr-3 text-right text-neutral-800">
+                            </TableCell>
+                            <TableCell className="text-end">
                                 {fmtNumber(r.notes)}
-                            </td>
-                            <td className="py-3 pr-3 text-right text-neutral-800">
+                            </TableCell>
+                            <TableCell className="text-end">
                                 {fmtNumber(r.calls)}
-                            </td>
-                            <td className="py-3 pr-3 text-right text-neutral-800">
+                            </TableCell>
+                            <TableCell className="text-end">
                                 {fmtNumber(r.status_changes)}
-                            </td>
-                            <td className="py-3 pr-3 text-right text-neutral-800">
+                            </TableCell>
+                            <TableCell className="text-end">
                                 {fmtNumber(r.followups_created)}
-                            </td>
-                            <td className="py-3 pr-3 text-right text-neutral-800">
+                            </TableCell>
+                            <TableCell className="text-end">
                                 {fmtNumber(r.followups_closed)}
-                            </td>
-                            <td className="py-3 pr-3 text-right font-semibold text-neutral-900">
+                            </TableCell>
+                            <TableCell className="text-end font-semibold text-neutral-900">
                                 {fmtNumber(r.total)}
-                            </td>
-                        </tr>
+                            </TableCell>
+                        </TableRow>
                     ))}
-                </tbody>
-            </table>
-        </div>
+                </TableBody>
+            </Table>
     );
 }

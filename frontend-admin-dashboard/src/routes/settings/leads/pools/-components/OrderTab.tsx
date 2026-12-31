@@ -25,7 +25,7 @@ import { toast } from 'sonner';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { GET_INSTITUTE_USERS } from '@/constants/urls';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
@@ -47,6 +47,7 @@ import {
     useUpdateAudienceOrder,
     useUpdatePool,
 } from '@/services/counselor-pool';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface OrderTabProps {
     pool: CounselorPoolDTO;
@@ -224,22 +225,18 @@ export default function OrderTab({ pool }: OrderTabProps) {
         return (
             <div className="space-y-6">
                 {unifiedRotationCard}
-                <Card>
-                    <CardHeader className="flex flex-row items-start justify-between space-y-0">
-                        <div>
-                            <CardTitle>Rotation Order</CardTitle>
-                            <CardDescription>{readOnlyDescription}</CardDescription>
-                        </div>
-                        <MyButton buttonType="secondary" scale="small" onClick={startEdit}>
+                <SectionCard
+                    title="Rotation Order"
+                    description={readOnlyDescription}
+                    actions={<MyButton buttonType="secondary" scale="small" onClick={startEdit}>
                             Edit
-                        </MyButton>
-                    </CardHeader>
-                    <CardContent>
+                        </MyButton>}
+                >
                         <Badge
                             className={
                                 ordersDiffer
                                     ? 'bg-warning-100 text-warning-700'
-                                    : 'bg-primary-100 text-primary-700'
+                                    : 'bg-primary-50 text-primary-700'
                             }
                         >
                             {ordersDiffer
@@ -253,39 +250,29 @@ export default function OrderTab({ pool }: OrderTabProps) {
                                 order for all campaigns to make them match.
                             </p>
                         )}
-                    </CardContent>
-                </Card>
+                    </SectionCard>
 
                 {ordersDiffer ? (
                     audiences.map((a) => (
-                        <Card key={a.audience_id}>
-                            <CardHeader>
-                                <CardTitle className="text-base">
-                                    {campaignName(a.audience_id)}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
+                        <SectionCard
+                            key={a.audience_id}
+                            title={campaignName(a.audience_id)}
+                        >
                                 <ReadOnlyOrderedList
                                     order={orderForAudience(a.audience_id)}
                                     nameById={nameById}
                                 />
-                            </CardContent>
-                        </Card>
+                            </SectionCard>
                     ))
                 ) : (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-base">
-                                Order (applies to all campaigns)
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
+                    <SectionCard
+                        title="Order (applies to all campaigns)"
+                    >
                             <ReadOnlyOrderedList
                                 order={savedUnifiedOrder}
                                 nameById={nameById}
                             />
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                 )}
             </div>
         );
@@ -295,22 +282,21 @@ export default function OrderTab({ pool }: OrderTabProps) {
     return (
         <div className="space-y-6">
             {unifiedRotationCard}
-            <Card>
-                <CardHeader>
-                    <CardTitle>Rotation Order</CardTitle>
-                    <CardDescription>{editDescription}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                    <div className="flex items-center gap-3">
+            <SectionCard
+                title="Rotation Order"
+                description={editDescription}
+                bodyClassName="space-y-2"
+            >
+                    <div className="flex items-center justify-between gap-4">
+                        <Label htmlFor="same-order-toggle" className="cursor-pointer">
+                            Use the same order for all campaigns
+                        </Label>
                         <Switch
                             id="same-order-toggle"
                             checked={sameForAll || unifiedRotation}
                             onCheckedChange={setSameForAll}
                             disabled={unifiedRotation}
                         />
-                        <Label htmlFor="same-order-toggle" className="cursor-pointer">
-                            Use the same order for all campaigns
-                        </Label>
                     </div>
                     {unifiedRotation && (
                         <p className="text-xs text-muted-foreground">
@@ -323,15 +309,13 @@ export default function OrderTab({ pool }: OrderTabProps) {
                             campaigns to the order shown below.
                         </p>
                     )}
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             {sameForAll || unifiedRotation ? (
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Order (applies to all campaigns)</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
+                <SectionCard
+                    title="Order (applies to all campaigns)"
+                    bodyClassName="space-y-4"
+                >
                         <EditableOrderedList
                             order={unifiedOrder}
                             nameById={nameById}
@@ -352,25 +336,21 @@ export default function OrderTab({ pool }: OrderTabProps) {
                                 onClick={handleSaveSame}
                                 disable={saving}
                             >
-                                {saving ? 'Saving…' : 'Save Order for All'}
+                                {saving ? 'Saving…' : 'Save this order for all campaigns'}
                             </MyButton>
                         </div>
-                    </CardContent>
-                </Card>
+                    </SectionCard>
             ) : (
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Order (per campaign)</CardTitle>
-                        <CardDescription>
-                            Pick a campaign and arrange the counselors for its rotation.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
+                <SectionCard
+                    title="Order (per campaign)"
+                    description="Pick a campaign and arrange the counselors for its rotation."
+                    bodyClassName="space-y-4"
+                >
                         <Select
                             value={selectedAudienceId}
                             onValueChange={setSelectedAudienceId}
                         >
-                            <SelectTrigger className="w-full max-w-md">
+                            <SelectTrigger aria-label="Select a campaign" className="w-full max-w-md">
                                 <SelectValue placeholder="Select a campaign" />
                             </SelectTrigger>
                             <SelectContent>
@@ -402,11 +382,10 @@ export default function OrderTab({ pool }: OrderTabProps) {
                                 onClick={handleSavePerAudience}
                                 disable={saving || !selectedAudienceId}
                             >
-                                {saving ? 'Saving…' : 'Save Order for this Campaign'}
+                                {saving ? 'Saving…' : 'Save the order for this campaign'}
                             </MyButton>
                         </div>
-                    </CardContent>
-                </Card>
+                    </SectionCard>
             )}
         </div>
     );

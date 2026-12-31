@@ -20,8 +20,8 @@ export function RubricChangedBadge({ evaluationVersion, currentVersion, classNam
     return (
         <span
             className={cn(
-                'inline-flex items-center gap-1 rounded-sm px-2 py-1 text-caption',
-                'bg-warning-50 text-warning-700 border border-warning-300',
+                'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium',
+                'bg-warning-50 text-warning-700',
                 className,
             )}
             title={t('tooltip', { currentVersion, evaluationVersion })}

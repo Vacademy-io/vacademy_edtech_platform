@@ -17,7 +17,7 @@
     "showingStatus": "Көрсетілуде: {{status}}",
     "clearFilter": "Сүзгіні тазалау",
     "filteredEmptyTitle": "Осы аптада «{{status}}» күйіндегі кездесулер жоқ",
-    "filteredEmptyDescription": "Жоғарыдан басқа күй картасын таңдаңыз немесе барлық кездесуді көрсетіңіз.",
+    "filteredEmptyDescription": "Жоғарыдан басқа күйді таңдаңыз немесе барлық кездесулерді көрсетіңіз.",
     "showAllMeetings": "Барлық кездесуді көрсету",
     "summary": {
         "thisWeek": "Осы апта",
@@ -58,5 +58,6 @@
         "justConnected": "Google аккаунты қосылды.",
         "connectFailed": "Google-ға қосылу сәтсіз аяқталды. Қайталап көріңіз.",
         "disconnected": "Google аккаунты ажыратылды."
-    }
+    },
+    "viewLabel": "Көрініс"
 }

@@ -33,6 +33,8 @@ import {
     listFolderLibraries,
     type FolderLibrary,
 } from '../../-services/folder-library-service';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { PageHeader } from '@/components/design-system/page-header';
 
 /**
  * Website Builder → Folders: every folder library of the institute. A library
@@ -78,58 +80,56 @@ export const FolderLibrariesList = ({ onOpenLibrary, onLibraryCreated }: FolderL
 
     return (
         <div className="flex flex-col gap-6 p-6 lg:p-8">
-            <div className="flex flex-col gap-4 pe-8 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <h1 className="text-xl font-semibold text-neutral-800">Folders</h1>
-                    <p className="mt-0.5 max-w-2xl text-sm text-neutral-500">
-                        Organise what you sell into folders students can browse — Class → Subject → courses. Put a
-                        Folder Browser section on any page to show a library.
-                    </p>
-                </div>
-                {canWrite && (
-                    <MyButton buttonType="primary" scale="medium" onClick={() => setCreating(true)}>
-                        <Plus className="size-4" /> New library
-                    </MyButton>
-                )}
-            </div>
+            <PageHeader
+                className="pe-8"
+                title="Folders"
+                description="Organise what you sell into folders students can browse: class, subject, then courses. Put a Folder Browser section on any page to show a library."
+                actions={
+                    canWrite && (
+                        <MyButton
+                            buttonType="primary"
+                            scale="medium"
+                            onClick={() => setCreating(true)}
+                        >
+                            <Plus className="size-4" /> New library
+                        </MyButton>
+                    )
+                }
+            />
 
             {isError ? (
-                <div className="rounded-xl border border-danger-200 bg-white px-6 py-10 text-center">
-                    <p className="text-sm font-medium text-neutral-700">Could not load your folder libraries.</p>
-                    <MyButton className="mt-3" buttonType="secondary" scale="medium" onClick={() => refetch()}>
-                        Try again
-                    </MyButton>
-                </div>
+                <ErrorState
+                    title="Could not load your folder libraries."
+                    onRetry={() => refetch()}
+                />
             ) : isLoading ? (
-                <div className="space-y-3">
+                <div className="divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
                     {Array.from({ length: 3 }).map((_, i) => (
-                        <div key={i} className="h-20 animate-pulse rounded-xl border border-neutral-200 bg-white" />
+                        <div key={i} className="space-y-2 px-5 py-4">
+                            <div className="h-4 w-1/3 animate-pulse rounded bg-neutral-100" />
+                            <div className="h-3 w-1/4 animate-pulse rounded bg-neutral-100" />
+                        </div>
                     ))}
                 </div>
             ) : !libraries || libraries.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-14 text-center">
-                    <Folders className="mx-auto size-10 text-neutral-300" weight="duotone" />
-                    <p className="mt-2 text-sm font-medium text-neutral-700">No folder libraries yet</p>
-                    <p className="mx-auto mt-1 max-w-md text-xs text-neutral-500">
-                        Create one, add folders, and link a product page wherever students should see courses to buy.
-                    </p>
-                    {canWrite && (
-                        <MyButton className="mt-4" buttonType="primary" scale="medium" onClick={() => setCreating(true)}>
+                <EmptyState
+                    title="No folder libraries yet"
+                    description="Create one, add folders, and link a product page wherever students should see courses to buy."
+                    action={canWrite && (
+                        <MyButton buttonType="secondary" scale="medium" onClick={() => setCreating(true)}>
                             <Plus className="size-4" /> New library
                         </MyButton>
                     )}
-                </div>
+                />
             ) : (
-                <div className="space-y-3">
+                <div className="divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
                     {libraries.map((lib) => (
                         <div
                             key={lib.id}
-                            className="flex items-center gap-4 rounded-xl border border-neutral-200 bg-white px-5 py-4 transition hover:border-neutral-300"
+                            className="flex items-center gap-4 px-5 py-4"
                         >
                             <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-start" onClick={() => onOpenLibrary(lib.id)}>
-                                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                                    <Folders className="size-5" weight="duotone" />
-                                </div>
+                                <Folders className="size-5 shrink-0 text-neutral-500" />
                                 <div className="min-w-0">
                                     <p className="truncate text-sm font-semibold text-neutral-800">{lib.name}</p>
                                     <p className="mt-0.5 truncate text-xs text-neutral-500">
@@ -147,9 +147,9 @@ export const FolderLibrariesList = ({ onOpenLibrary, onLibraryCreated }: FolderL
                                         <button
                                             type="button"
                                             aria-label="Library actions"
-                                            className="rounded-md p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+                                            className="flex size-8 items-center justify-center rounded-md text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
                                         >
-                                            <DotsThreeVertical className="size-5" weight="bold" />
+                                            <DotsThreeVertical className="size-5" />
                                         </button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end">
@@ -157,7 +157,7 @@ export const FolderLibrariesList = ({ onOpenLibrary, onLibraryCreated }: FolderL
                                             className="text-danger-600 focus:text-danger-600"
                                             onClick={() => setDeleting(lib)}
                                         >
-                                            <Trash className="me-2 size-4" /> Delete
+                                            <Trash className="size-4" /> Delete
                                         </DropdownMenuItem>
                                     </DropdownMenuContent>
                                 </DropdownMenu>
@@ -190,7 +190,7 @@ export const FolderLibrariesList = ({ onOpenLibrary, onLibraryCreated }: FolderL
                     <AlertDialogFooter>
                         <AlertDialogCancel>Cancel</AlertDialogCancel>
                         <AlertDialogAction
-                            className="bg-danger-600 hover:bg-danger-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                             onClick={() => {
                                 if (deleting) remove.mutate(deleting.id);
                                 setDeleting(null);
@@ -259,7 +259,7 @@ const CreateLibraryDialog = ({
         >
             <div className="space-y-3 p-1">
                 <div>
-                    <Label className="text-xs">Name</Label>
+                    <Label className="text-caption text-neutral-600">Name</Label>
                     <Input
                         className="mt-1"
                         autoFocus
@@ -271,8 +271,8 @@ const CreateLibraryDialog = ({
                     />
                 </div>
                 <div>
-                    <Label className="text-xs">Description (only you see this)</Label>
-                    <Textarea
+                    <Label className="text-caption text-neutral-600">Description (only you see this)</Label>
+                    <Textarea aria-label="Description (only you see this)"
                         className="mt-1"
                         rows={2}
                         value={description}

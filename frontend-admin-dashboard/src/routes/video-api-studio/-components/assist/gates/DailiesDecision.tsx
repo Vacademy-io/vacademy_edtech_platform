@@ -3,13 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
-import {
-    ArrowCounterClockwise,
-    Check,
-    CheckCircle,
-    FilmReel,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { ArrowCounterClockwise, Check, CheckCircle, WarningCircle } from '@phosphor-icons/react';
 import type {
     DailiesClip,
     DecisionAnswer,
@@ -28,7 +22,7 @@ function QcBadge({ qc }: { qc: DailiesClip['qc'] }) {
     if (!qc) return null;
     if (qc.pass) {
         return (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400">
+            <span className="inline-flex items-center gap-1 rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700 dark:bg-emerald-900/20 dark:text-emerald-400">
                 <CheckCircle weight="fill" className="size-3 shrink-0" />
                 {t('qc.passed')}
             </span>
@@ -36,7 +30,7 @@ function QcBadge({ qc }: { qc: DailiesClip['qc'] }) {
     }
     const firstIssue = qc.issues?.[0];
     return (
-        <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-900/20 dark:text-amber-400">
+        <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700 dark:bg-amber-900/20 dark:text-amber-400">
             <WarningCircle weight="fill" className="size-3 shrink-0" />
             <span className="truncate">
                 {firstIssue ? t('qc.flaggedWithIssue', { issue: firstIssue }) : t('qc.flagged')}
@@ -85,11 +79,8 @@ export function DailiesDecision({ decision, isSubmitting, onSubmit }: DailiesDec
     };
 
     return (
-        <div className="rounded-xl border bg-white shadow-sm dark:bg-card">
+        <div className="rounded-xl border bg-white dark:bg-card">
             <div className="flex items-center gap-2 border-b px-4 py-3 text-sm font-semibold text-foreground">
-                <span className="flex size-7 items-center justify-center rounded-md bg-violet-100 dark:bg-violet-900/30">
-                    <FilmReel className="size-4 text-violet-600" />
-                </span>
                 {t('header.title')}
                 {clips.length > 0 && (
                     <span className="font-normal text-muted-foreground">
@@ -181,7 +172,7 @@ export function DailiesDecision({ decision, isSubmitting, onSubmit }: DailiesDec
                     size="sm"
                     disabled={isSubmitting || (redoCount > 0 && hasEmptyNote)}
                     onClick={submit}
-                    className="shrink-0 gap-1.5 bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-700 hover:to-indigo-700"
+                    className="shrink-0 gap-1.5 bg-primary-500 hover:bg-primary-solid-hover text-primary-foreground"
                 >
                     <Check className="size-4" />
                     {redoCount > 0

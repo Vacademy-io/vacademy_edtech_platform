@@ -1,11 +1,32 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { ArrowSquareOut, ChartBar } from '@phosphor-icons/react';
+import { ArrowSquareOut } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { getEngineTraffic, TRAFFIC_PERIODS, type EngineTraffic } from '../../-services/blog-topics-api';
+import {
+    getEngineTraffic,
+    TRAFFIC_PERIODS,
+    type EngineTraffic,
+} from '../../-services/blog-topics-api';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Segmented } from '@/components/design-system/segmented';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 /**
  * Blog engine → Results: the readers the engine's posts brought, counted by
@@ -21,14 +42,6 @@ const ALL = 'all';
 
 export const periodLabel = (days: number) => (days === 365 ? '12 months' : `${days} days`);
 
-const Stat = ({ label, value, hint }: { label: string; value: string; hint?: string }) => (
-    <div className="rounded-lg bg-neutral-50 px-3 py-2.5">
-        <p className="text-xs text-neutral-500">{label}</p>
-        <p className="mt-0.5 text-xl font-semibold tabular-nums text-neutral-900">{value}</p>
-        {hint && <p className="text-xs text-neutral-500">{hint}</p>}
-    </div>
-);
-
 /** "up 40% on the 30 days before", "first readers…": how this period compares with the one before. */
 export const changeText = (now: number, before: number | undefined, days: number) => {
     if (before === undefined) return null;
@@ -43,7 +56,9 @@ export const changeText = (now: number, before: number | undefined, days: number
 export const summaryText = (t: EngineTraffic, postTitle: string | null) => {
     const period = periodLabel(t.days);
     const who = postTitle ? `“${postTitle}”` : 'Your posts';
-    const parts = [`${who} brought ${fmt(t.visitors)} reader${t.visitors === 1 ? '' : 's'} in the last ${period}`];
+    const parts = [
+        `${who} brought ${fmt(t.visitors)} reader${t.visitors === 1 ? '' : 's'} in the last ${period}`,
+    ];
     const change = changeText(t.visitors, t.previous?.visitors, t.days);
     if (change) parts[0] += `, ${change}`;
     parts[0] += '.';
@@ -91,8 +106,10 @@ const ReaderBars = ({ daily, days }: { daily: EngineTraffic['daily']; days: numb
     return (
         <div>
             <div className="flex items-baseline justify-between">
-                <p className="text-xs font-medium text-neutral-600">Readers per {weekly ? 'week' : 'day'}</p>
-                <p className="text-xs tabular-nums text-neutral-500" aria-live="polite">
+                <p className="text-caption font-medium text-neutral-600">
+                    Readers per {weekly ? 'week' : 'day'}
+                </p>
+                <p className="text-caption tabular-nums text-neutral-600" aria-live="polite">
                     {shown ? label(shown) : `Most in a ${weekly ? 'week' : 'day'}: ${fmt(max)}`}
                 </p>
             </div>
@@ -111,14 +128,17 @@ const ReaderBars = ({ daily, days }: { daily: EngineTraffic['daily']; days: numb
                     >
                         {s.visitors > 0 && (
                             <div
-                                className={cn('w-full rounded-t', hover === i ? 'bg-primary-600' : 'bg-primary-400')}
+                                className={cn(
+                                    'w-full rounded-t-sm',
+                                    hover === i ? 'bg-primary-600' : 'bg-mark'
+                                )}
                                 style={{ height: `${Math.max(4, (s.visitors / max) * 100)}%` }}
                             />
                         )}
                     </div>
                 ))}
             </div>
-            <div className="mt-1 flex justify-between text-[11px] text-neutral-400">
+            <div className="mt-1 flex justify-between text-2xs text-neutral-600">
                 <span>{format(series[0]?.date ?? today, 'd MMM')}</span>
                 <span>Today</span>
             </div>
@@ -131,7 +151,12 @@ const PostTitle = ({ title, url }: { title: string; url: string | null }) => (
     <Tooltip>
         <TooltipTrigger asChild>
             {url ? (
-                <a href={url} target="_blank" rel="noreferrer" className="line-clamp-2 hover:text-primary-600">
+                <a
+                    href={url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="line-clamp-2 hover:text-primary-600"
+                >
                     {title} <ArrowSquareOut className="inline size-3" />
                 </a>
             ) : (
@@ -163,54 +188,52 @@ export const TrafficCard = ({
     const traffic = filtered ? query.data ?? initial : initial;
     const loading = filtered && query.isFetching;
     const posts = initial.posts ?? [];
-    const postTitle = postId === ALL ? null : posts.find((p) => p.post_id === postId)?.title ?? 'This post';
+    const postTitle =
+        postId === ALL ? null : posts.find((p) => p.post_id === postId)?.title ?? 'This post';
 
-    const searchShare = traffic.visitors ? Math.round((100 * traffic.from_search) / traffic.visitors) : 0;
+    const searchShare = traffic.visitors
+        ? Math.round((100 * traffic.from_search) / traffic.visitors)
+        : 0;
     const none = traffic.visitors === 0;
     const readersChange = changeText(traffic.visitors, traffic.previous?.visitors, traffic.days);
     const rows = traffic.top.filter((p) => p.visitors > 0).slice(0, 10);
 
     return (
         <TooltipProvider delayDuration={200}>
-            <section className="rounded-xl border border-neutral-200 bg-white p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                        <p className="flex items-center gap-2 text-sm font-semibold text-neutral-800">
-                            <ChartBar className="size-4 text-primary-500" /> Results: readers from these posts
-                        </p>
-                        <p className="mt-0.5 text-xs text-neutral-500">
-                            A reader is one browser a day, counted on the page showing the post.
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <div className="flex rounded-lg border border-neutral-200 p-0.5" role="group" aria-label="Period">
-                            {TRAFFIC_PERIODS.map((d) => (
-                                <button
-                                    key={d}
-                                    type="button"
-                                    aria-pressed={days === d}
-                                    onClick={() => setDays(d)}
-                                    className={cn(
-                                        'rounded-md px-2.5 py-1 text-xs font-medium transition',
-                                        days === d
-                                            ? 'bg-primary-50 text-primary-700'
-                                            : 'text-neutral-600 hover:text-neutral-800'
-                                    )}
-                                >
-                                    {d === 365 ? '12 months' : `${d} days`}
-                                </button>
-                            ))}
-                        </div>
+            <SectionCard
+                title="Results: readers from these posts"
+                description="A reader is one browser a day, counted on the page showing the post."
+                actions={
+                    <>
+                        <Segmented<number>
+                            label="Period"
+                            size="small"
+                            options={TRAFFIC_PERIODS.map((d) => ({
+                                value: d,
+                                label: periodLabel(d),
+                            }))}
+                            value={days}
+                            onChange={setDays}
+                        />
                         {posts.length > 1 && (
                             <Select value={postId} onValueChange={setPostId}>
-                                <SelectTrigger className="h-8 w-56 text-xs" aria-label="Post">
+                                <SelectTrigger
+                                    className={cn(
+                                        'h-8 w-56',
+                                        postId !== ALL && 'border-primary-300 bg-primary-50'
+                                    )}
+                                    aria-label="Post"
+                                >
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value={ALL}>All posts</SelectItem>
                                     {posts.map((p) => (
                                         <SelectItem key={p.post_id} value={p.post_id}>
-                                            <span className="line-clamp-1 max-w-[18rem]" title={p.title ?? ''}>
+                                            <span
+                                                className="line-clamp-1 max-w-72"
+                                                title={p.title ?? ''}
+                                            >
                                                 {p.title || 'Untitled post'}
                                             </span>
                                         </SelectItem>
@@ -218,17 +241,23 @@ export const TrafficCard = ({
                                 </SelectContent>
                             </Select>
                         )}
-                    </div>
-                </div>
-
-                <div className={cn('transition-opacity', loading && 'opacity-60')} aria-busy={loading}>
+                    </>
+                }
+            >
+                <div
+                    className={cn(
+                        'flex flex-col gap-3 transition-opacity',
+                        loading && 'opacity-60'
+                    )}
+                    aria-busy={loading}
+                >
                     {!none && (
-                        <p className="mt-3 rounded-lg bg-primary-50/60 px-3 py-2 text-sm text-neutral-700">
+                        <p className="rounded-lg bg-neutral-50 px-3 py-2 text-body text-neutral-700">
                             {summaryText(traffic, postTitle)}
                         </p>
                     )}
 
-                    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <StatStrip columns={4} compact>
                         <Stat
                             label={`Readers · last ${periodLabel(traffic.days)}`}
                             value={fmt(traffic.visitors)}
@@ -237,10 +266,18 @@ export const TrafficCard = ({
                         <Stat
                             label="From Google and other search"
                             value={fmt(traffic.from_search)}
-                            hint={traffic.visitors ? `${searchShare}% of readers` : 'readers who clicked a search result'}
+                            hint={
+                                traffic.visitors
+                                    ? `${searchShare}% of readers`
+                                    : 'readers who clicked a search result'
+                            }
                         />
                         {postId === ALL ? (
-                            <Stat label="Posts live" value={fmt(traffic.posts_live)} hint="published on the website" />
+                            <Stat
+                                label="Posts live"
+                                value={fmt(traffic.posts_live)}
+                                hint="published on the website"
+                            />
                         ) : (
                             <Stat
                                 label="Readers · last 7 days"
@@ -255,12 +292,16 @@ export const TrafficCard = ({
                                 hint={`shown ${fmt(traffic.google_impressions ?? 0)} times`}
                             />
                         ) : (
-                            <Stat label="Page opens" value={fmt(traffic.views)} hint="including repeat visits" />
+                            <Stat
+                                label="Page opens"
+                                value={fmt(traffic.views)}
+                                hint="including repeat visits"
+                            />
                         )}
-                    </div>
+                    </StatStrip>
 
                     {none ? (
-                        <p className="mt-3 text-sm text-neutral-500">
+                        <p className="text-body text-neutral-600">
                             {filtered
                                 ? `No readers in the last ${periodLabel(traffic.days)}${postTitle ? ' for this post' : ''}.`
                                 : traffic.posts_live
@@ -270,39 +311,48 @@ export const TrafficCard = ({
                                   : 'Readers show here once the engine’s posts are published.'}
                         </p>
                     ) : (
-                        <div className={cn('mt-4 grid gap-5', postId === ALL && 'lg:grid-cols-2')}>
+                        <div className={cn('mt-1 grid gap-5', postId === ALL && 'lg:grid-cols-2')}>
                             <ReaderBars daily={traffic.daily} days={traffic.days} />
                             {postId === ALL && (
                                 <div>
-                                    <p className="text-xs font-medium text-neutral-600">Posts bringing the most readers</p>
-                                    <table className="mt-1 w-full text-left text-sm">
-                                        <thead className="text-xs text-neutral-500">
-                                            <tr>
-                                                <th className="py-1 font-normal">Post</th>
-                                                <th className="py-1 text-right font-normal">Readers</th>
-                                                <th className="py-1 text-right font-normal">From search</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
+                                    <p className="text-caption font-medium text-neutral-600">
+                                        Posts bringing the most readers
+                                    </p>
+                                    <Table compact flush className="mt-1">
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead>Post</TableHead>
+                                                <TableHead className="text-end">Readers</TableHead>
+                                                <TableHead className="text-end">
+                                                    From search
+                                                </TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
                                             {rows.map((p) => (
-                                                <tr key={p.post_id} className="border-t border-neutral-100 text-neutral-700">
-                                                    <td className="py-1.5 pr-3 align-top">
-                                                        <PostTitle title={p.title || 'Untitled post'} url={p.url} />
-                                                    </td>
-                                                    <td className="py-1.5 text-right align-top tabular-nums">{fmt(p.visitors)}</td>
-                                                    <td className="py-1.5 text-right align-top tabular-nums">
+                                                <TableRow key={p.post_id}>
+                                                    <TableCell className="align-top">
+                                                        <PostTitle
+                                                            title={p.title || 'Untitled post'}
+                                                            url={p.url}
+                                                        />
+                                                    </TableCell>
+                                                    <TableCell className="text-end align-top">
+                                                        {fmt(p.visitors)}
+                                                    </TableCell>
+                                                    <TableCell className="text-end align-top">
                                                         {fmt(p.from_search)}
-                                                    </td>
-                                                </tr>
+                                                    </TableCell>
+                                                </TableRow>
                                             ))}
-                                        </tbody>
-                                    </table>
+                                        </TableBody>
+                                    </Table>
                                 </div>
                             )}
                         </div>
                     )}
                 </div>
-            </section>
+            </SectionCard>
         </TooltipProvider>
     );
 };

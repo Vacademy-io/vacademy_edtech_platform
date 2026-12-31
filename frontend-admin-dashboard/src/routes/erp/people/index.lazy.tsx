@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
-import { IdentificationCard, Plus, UsersThree } from '@phosphor-icons/react';
+import { Plus, UsersThree } from '@phosphor-icons/react';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { MyButton } from '@/components/design-system/button';
 import { MyPagination } from '@/components/design-system/pagination';
@@ -21,6 +21,7 @@ import {
 import { EmployeeFormDialog } from './-components/EmployeeFormDialog';
 import { HrEmptyState, HrErrorState, HrLoadingRows, HrNoAccessCard } from './-components/HrStates';
 import { SingleFilterChip } from './-components/SingleFilterChip';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/erp/people/')({
     component: EmployeesRoute,
@@ -40,7 +41,7 @@ function EmployeesPage() {
     const { t } = useTranslation(['erpPeopleIndex', 'erpEmployeeFields']);
     const { setNavHeading } = useNavHeadingStore();
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('navHeading')}</h1>);
+        setNavHeading(t('navHeading'));
     }, [setNavHeading, t]);
     const employmentStatusOptions = useMemo(() => buildEmploymentStatusOptions(t), [t]);
     const employmentTypeOptions = useMemo(() => buildEmploymentTypeOptions(t), [t]);
@@ -157,7 +158,7 @@ function EmployeesPage() {
 
     if (!isHrStaff) {
         return (
-            <div className="p-4 sm:p-6">
+            <div>
                 <HrNoAccessCard />
             </div>
         );
@@ -168,33 +169,33 @@ function EmployeesPage() {
     const totalElements = employees.data?.total_elements ?? rows.length;
 
     return (
-        <div className="flex flex-col gap-6 p-4 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex flex-col gap-1">
-                    <h2 className="text-h2-semibold text-foreground">{t('heading')}</h2>
-                    <p className="text-body text-muted-foreground">{t('subheading')}</p>
-                </div>
-                {isHrAdmin && (
-                    <div className="flex flex-wrap items-center gap-3">
-                        <MyButton
-                            type="button"
-                            buttonType="secondary"
-                            scale="medium"
-                            onClick={() => navigate({ to: '/erp/people/staff-bridge' })}
-                        >
-                            <UsersThree size={18} /> {t('addFromStaff')}
-                        </MyButton>
-                        <MyButton
-                            type="button"
-                            buttonType="primary"
-                            scale="medium"
-                            onClick={() => setAddOpen(true)}
-                        >
-                            <Plus size={18} /> {t('addEmployee')}
-                        </MyButton>
-                    </div>
-                )}
-            </div>
+        <div className="flex flex-col gap-6">
+            <PageHeader
+                title={t('heading')}
+                description={t('subheading')}
+                actions={
+                    isHrAdmin && (
+                        <div className="flex flex-wrap items-center gap-3">
+                            <MyButton
+                                type="button"
+                                buttonType="secondary"
+                                scale="medium"
+                                onClick={() => navigate({ to: '/erp/people/staff-bridge' })}
+                            >
+                                <UsersThree size={18} /> {t('addFromStaff')}
+                            </MyButton>
+                            <MyButton
+                                type="button"
+                                buttonType="primary"
+                                scale="medium"
+                                onClick={() => setAddOpen(true)}
+                            >
+                                <Plus size={18} /> {t('addEmployee')}
+                            </MyButton>
+                        </div>
+                    )
+                }
+            />
 
             <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-3">
@@ -277,7 +278,6 @@ function EmployeesPage() {
                     </HrEmptyState>
                 ) : (
                     <HrEmptyState
-                        icon={<IdentificationCard size={40} className="text-muted-foreground" />}
                         title={t('empty.noneTitle')}
                         description={t('empty.noneDescription')}
                     >
@@ -285,7 +285,7 @@ function EmployeesPage() {
                             <>
                                 <MyButton
                                     type="button"
-                                    buttonType="primary"
+                                    buttonType="secondary"
                                     scale="medium"
                                     onClick={() => navigate({ to: '/erp/people/staff-bridge' })}
                                 >

@@ -120,16 +120,3 @@ export const shouldShowRetryButton = (error: any, t: TFunction): boolean => {
     const details = getAnalyticsErrorDetails(error, t);
     return details.retryable && !details.actionRequired;
 };
-
-export const getErrorIconColor = (iconType: 'warning' | 'error' | 'info'): string => {
-    switch (iconType) {
-        case 'warning':
-            return 'text-amber-500';
-        case 'error':
-            return 'text-red-500';
-        case 'info':
-            return 'text-blue-500';
-        default:
-            return 'text-gray-500';
-    }
-};

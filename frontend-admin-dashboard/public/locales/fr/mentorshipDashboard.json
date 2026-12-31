@@ -20,7 +20,8 @@
         },
         "sessionsAhead": {
             "label": "Sessions à venir",
-            "hint": "7 prochains jours"
+            "hint": "7 prochains jours",
+            "today": "{{today}} aujourd’hui"
         },
         "averageRating": {
             "label": "Note moyenne",
@@ -34,6 +35,11 @@
         "requests": {
             "label": "Requests waiting",
             "detail": "Waiting for your decision"
+        },
+        "held": {
+            "label": "Sessions tenues",
+            "attendance": "{{rate}} % de présence",
+            "allTime": "Depuis le début"
         }
     },
     "outcomes": {
@@ -127,5 +133,10 @@
         "rating": "★ {{rating}}",
         "detail_one": "{{count}} rating · {{students}} {{learners}}",
         "detail_other": "{{count}} ratings · {{students}} {{learners}}"
+    },
+    "none": {
+        "title": "Aucun mentor pour l’instant",
+        "text": "Ajoutez un mentor et confiez-lui quelques {{learners}}. Ses sessions, notes et demandes s’afficheront ici.",
+        "action": "Ouvrir les mentors"
     }
 }

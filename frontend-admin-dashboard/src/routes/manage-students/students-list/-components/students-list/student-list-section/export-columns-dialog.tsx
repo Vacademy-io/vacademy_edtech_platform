@@ -177,7 +177,7 @@ export const ExportColumnsDialog = ({
 
                     {groupedColumns.map(([group, cols]) => (
                         <div key={group} className="flex flex-col gap-2">
-                            <h4 className="text-xs font-semibold uppercase tracking-wide text-neutral-400">
+                            <h4 className="text-caption font-medium capitalize text-neutral-500">
                                 {group}
                             </h4>
                             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -187,7 +187,7 @@ export const ExportColumnsDialog = ({
                                         className={cn(
                                             'flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-2 transition-colors',
                                             selected[col.id]
-                                                ? 'border-primary-200 bg-primary-50'
+                                                ? 'border-primary-300 bg-primary-50'
                                                 : 'border-neutral-200 hover:bg-neutral-50'
                                         )}
                                     >

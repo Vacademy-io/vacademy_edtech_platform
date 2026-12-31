@@ -202,7 +202,7 @@ export function EmailReplyComposer({
                     className="gap-1.5 rounded-full px-5"
                     title={t('sendShortcut')}
                 >
-                    <PaperPlaneTilt size={14} weight="fill" />
+                    <PaperPlaneTilt size={14} />
                     {sending ? t('sending') : t('send')}
                 </MyButton>
                 <MyButton

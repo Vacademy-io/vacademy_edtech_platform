@@ -25,5 +25,8 @@
         "active": "Actif",
         "draft": "Brouillon",
         "inactive": "Inactif"
-    }
+    },
+    "description": "Messages, appels et tâches qui s’exécutent seuls, selon un horaire ou à la suite d’un événement.",
+    "typeLabel": "Type",
+    "allTypes": "Tous les types"
 }

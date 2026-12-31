@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowsClockwise, ChartLineUp, Info } from '@phosphor-icons/react';
+import { ArrowsClockwise } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { ScreenHeader } from '@/components/shared/crm-enhance/screen-header';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
@@ -203,14 +203,13 @@ export function AdPerformancePage() {
 
     const header = (
         <ScreenHeader
-            icon={ChartLineUp}
             title={t('ads.title')}
             subtitle={t('ads.subtitle')}
             actions={
                 hasAccounts ? (
                     <>
                         <span
-                            className="text-caption text-neutral-500"
+                            className="text-caption text-neutral-600"
                             title={formatTimestamp(lastSynced, i18n.language) ?? undefined}
                         >
                             {syncBusy
@@ -222,8 +221,7 @@ export function AdPerformancePage() {
                         <MyButton
                             type="button"
                             buttonType="secondary"
-                            scale="small"
-                            className="gap-1.5"
+                            scale="medium"
                             disable={syncBusy}
                             onClick={onSyncAll}
                         >
@@ -247,7 +245,7 @@ export function AdPerformancePage() {
 
     if (accountsQuery.isError) {
         return (
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-5">
                 {header}
                 <ErrorBlock
                     message={marketingErrorMessage(
@@ -263,7 +261,7 @@ export function AdPerformancePage() {
 
     if (!hasAccounts) {
         return (
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-5">
                 {header}
                 <ConnectEmptyState />
                 {dialog}
@@ -274,13 +272,13 @@ export function AdPerformancePage() {
     const refreshing = performance.isFetching && performance.isPlaceholderData;
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
             {header}
 
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <AccountChips accounts={accounts} />
-                    <ConnectProviderMenu kind="ads" scale="small" />
+                    <ConnectProviderMenu kind="ads" />
                 </div>
                 <RangeControls
                     window={reportWindow}
@@ -292,8 +290,7 @@ export function AdPerformancePage() {
             {attentionAccounts.length > 0 && <ReconnectAlert accounts={attentionAccounts} />}
 
             {report?.mixed_currency && (
-                <p className="flex items-start gap-2 rounded-lg bg-info-50 px-3 py-2 text-caption text-info-700">
-                    <Info size={16} className="mt-0.5 shrink-0" />
+                <p className="text-caption text-neutral-600">
                     {t('ads.mixedCurrency', { currency })}
                 </p>
             )}
@@ -308,7 +305,7 @@ export function AdPerformancePage() {
             ) : report ? (
                 <div
                     className={cn(
-                        'flex flex-col gap-4 transition-opacity',
+                        'flex flex-col gap-5 transition-opacity',
                         refreshing && 'opacity-60'
                     )}
                     aria-busy={refreshing}
@@ -318,7 +315,7 @@ export function AdPerformancePage() {
                         currency={currency}
                         accountCount={accounts.length}
                     />
-                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
                         <DailyChartCard
                             daily={report.daily ?? []}
                             from={report.from || reportWindow.from}

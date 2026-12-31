@@ -1,8 +1,8 @@
 {
-    "noLiveTests": "Сейчас нет тестов в эфире.",
-    "noUpcomingTests": "Нет запланированных предстоящих тестов.",
-    "noPreviousTests": "Нет прошедших тестов.",
-    "noDraftTests": "Нет черновиков тестов.",
+    "noLiveTests": "Сейчас тесты не проводятся",
+    "noUpcomingTests": "Предстоящих тестов нет",
+    "noPreviousTests": "Завершённых тестов пока нет",
+    "noDraftTests": "Черновиков нет",
     "mode": "Режим",
     "type": "Тип",
     "assessmentsList": "Список оцениваний",

@@ -3,7 +3,6 @@ import { Fragment, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { WhatsappLogo } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     Select,
     SelectContent,
@@ -25,6 +24,7 @@ import {
     type LiveClassWhatsAppTemplate,
     type LiveClassWhatsAppValue,
 } from '@/services/live-session-settings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 type TemplatesByMessage = Partial<Record<LiveClassWhatsAppMessage, LiveClassWhatsAppTemplate>>;
 
@@ -163,17 +163,12 @@ export function LiveClassWhatsAppTemplatesCard({
         });
 
     return (
-        <Card className="border-neutral-200 shadow-none">
-            <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
-                <div className="flex size-9 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                    <WhatsappLogo size={18} />
-                </div>
-                <div className="flex-1">
-                    <CardTitle className="text-base">{t('whatsappTemplates.title')}</CardTitle>
-                    <CardDescription>{t('whatsappTemplates.description')}</CardDescription>
-                </div>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3 border-t border-neutral-100 p-5">
+        <SectionCard
+            leading={<WhatsappLogo size={18} />}
+            title={t('whatsappTemplates.title')}
+            description={t('whatsappTemplates.description')}
+            bodyClassName="flex flex-col gap-3"
+        >
                 <WhatsAppSenderLine value={sender} onChange={changeSender} />
                 {isLoading ? (
                     <p className="text-sm text-neutral-500">{t('whatsappTemplates.loading')}</p>
@@ -299,7 +294,6 @@ export function LiveClassWhatsAppTemplatesCard({
                         </p>
                     </>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }

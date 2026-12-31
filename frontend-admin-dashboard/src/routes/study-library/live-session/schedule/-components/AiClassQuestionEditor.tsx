@@ -81,6 +81,7 @@ export function AiClassQuestionEditor({
             <div className="flex flex-col gap-2">
                 <Label htmlFor={`${id}-stem`}>{t('quiz.stem')}</Label>
                 <Input
+                    aria-label={t('quiz.stem')}
                     id={`${id}-stem`}
                     value={question.stem}
                     onChange={(e) => set({ stem: e.target.value })}
@@ -133,6 +134,7 @@ export function AiClassQuestionEditor({
                 <div className="flex flex-col gap-2">
                     <Label htmlFor={`${id}-answer`}>{t('quiz.typedAnswer')}</Label>
                     <Input
+                        aria-label={t('quiz.typedAnswer')}
                         id={`${id}-answer`}
                         value={question.answer}
                         onChange={(e) => set({ answer: e.target.value })}
@@ -148,7 +150,7 @@ export function AiClassQuestionEditor({
                         scale="small"
                         onClick={() => set({ options: [...question.options, ''] })}
                     >
-                        <Plus size={14} className="me-1.5" />
+                        <Plus size={14} />
                         {t('quiz.addOption')}
                     </MyButton>
                 </div>
@@ -156,6 +158,7 @@ export function AiClassQuestionEditor({
             <div className="flex flex-col gap-2">
                 <Label htmlFor={`${id}-explanation`}>{t('quiz.explanation')}</Label>
                 <Input
+                    aria-label={t('quiz.explanation')}
                     id={`${id}-explanation`}
                     value={question.explanation}
                     onChange={(e) => set({ explanation: e.target.value })}

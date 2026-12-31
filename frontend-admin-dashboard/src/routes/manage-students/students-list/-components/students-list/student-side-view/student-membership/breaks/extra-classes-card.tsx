@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { CalendarPlus, CaretDown, CaretRight, Plus } from '@phosphor-icons/react';
+import { CaretDown, CaretRight, Plus } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -65,7 +65,7 @@ const ExtraClassRow = ({ item, onEnd }: { item: ExtraClass; onEnd?: () => void }
             <div className="flex shrink-0 flex-col items-end gap-1.5">
                 <span
                     className={cn(
-                        'rounded-full px-2 py-0.5 text-caption font-semibold ring-1',
+                        'rounded-full px-2 py-0.5 text-caption font-medium ring-1',
                         toneClasses[STATE_TONE[item.state]]
                     )}
                 >
@@ -127,13 +127,10 @@ export const ExtraClassesCard = ({ userId, instituteId, learnerName }: ExtraClas
         >
             <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 flex-1 items-start gap-2">
-                    <span className="rounded-md bg-primary-50 p-1.5 text-primary-500">
-                        <CalendarPlus className="size-4" />
-                    </span>
                     <div className="min-w-0">
                         <h3
                             id="extra-classes-title"
-                            className="text-body font-semibold text-neutral-800"
+                            className="text-body font-semibold text-neutral-900"
                         >
                             {t('extra.title')}
                         </h3>
@@ -149,7 +146,7 @@ export const ExtraClassesCard = ({ userId, instituteId, learnerName }: ExtraClas
                         scale="small"
                         onClick={() => setAdding(true)}
                     >
-                        <Plus className="me-1 size-3.5" />
+                        <Plus className="size-3.5" />
                         {t('extra.add')}
                     </MyButton>
                 )}

@@ -180,7 +180,7 @@ export const LibrarySearchResults = ({
                         className={cn(
                             'rounded-full border px-4 py-1 text-body',
                             kind === value
-                                ? 'border-primary-500 bg-primary-500 text-white'
+                                ? 'border-primary-300 bg-primary-50 text-primary-700'
                                 : 'border-neutral-200 bg-white text-neutral-600 hover:border-primary-400'
                         )}
                     >
@@ -202,7 +202,7 @@ export const LibrarySearchResults = ({
                             type="button"
                             onClick={() => toggle(group, value)}
                             aria-label={t('search.removeTag', { name: nameOf(group, value) })}
-                            className="flex items-center gap-1 rounded-full border border-primary-400 bg-primary-50 px-3 py-1 text-caption text-primary-500"
+                            className="flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700 hover:bg-neutral-200"
                         >
                             {nameOf(group, value)} <X size={12} />
                         </button>
@@ -267,7 +267,7 @@ export const LibrarySearchResults = ({
 
                     {!kind && result.topics.length > 0 && (
                         <section className="flex flex-col gap-2">
-                            <h3 className="text-body font-semibold text-neutral-700">
+                            <h3 className="text-body font-semibold text-neutral-900">
                                 {t('search.topics')}
                             </h3>
                             <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
@@ -332,7 +332,7 @@ export const LibrarySearchResults = ({
                         return (
                             <section key={value} className="flex flex-col gap-2">
                                 <div className="flex items-center justify-between">
-                                    <h3 className="text-body font-semibold text-neutral-700">
+                                    <h3 className="text-body font-semibold text-neutral-900">
                                         {nameOf('KIND', value)}
                                     </h3>
                                     {!kind && all > hits.length && (

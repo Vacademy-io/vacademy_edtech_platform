@@ -91,7 +91,7 @@ export function SavedViews() {
                 <span className="text-caption">{t('savedViews.label')}</span>
             </span>
             {views.length === 0 && (
-                <span className="text-neutral-400">
+                <span className="text-neutral-500">
                     <span className="text-caption">{t('savedViews.none')}</span>
                 </span>
             )}

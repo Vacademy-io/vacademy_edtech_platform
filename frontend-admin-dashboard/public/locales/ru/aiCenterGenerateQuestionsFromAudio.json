@@ -1,6 +1,6 @@
 {
     "header": {
-        "title": "Вопросы из аудио",
+        "title": "Вопросы из записи",
         "subtitle": "Загрузите запись. Мы расшифруем её, а затем спросим, какие вопросы вам нужны."
     },
     "sections": {
@@ -62,7 +62,6 @@
     "actions": {
         "draftQuestions": "Составить мои вопросы"
     },
-    "taskListHeading": "Vsmart Audio",
     "recentDrafts": {
         "title": "Ваши последние черновики",
         "fallbackLabel": "Черновик по аудио",

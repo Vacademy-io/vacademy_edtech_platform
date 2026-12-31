@@ -10,9 +10,9 @@
         "paymentOptionIdLabel": "Payment Option ID:"
     },
     "toast": {
-        "qrUploadSuccess": "QR code uploaded successfully",
+        "qrUploadSuccess": "QR code uploaded",
         "qrUploadError": "Failed to upload QR code",
-        "stageAddedSuccess": "Application stage added successfully",
+        "stageAddedSuccess": "Application stage added",
         "stageAddError": "Failed to add stage",
         "stageNameRequired": "Please enter a stage name",
         "sequenceInvalid": "Please enter a valid sequence number",

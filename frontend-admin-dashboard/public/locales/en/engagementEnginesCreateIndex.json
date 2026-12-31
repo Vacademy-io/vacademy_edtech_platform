@@ -210,7 +210,7 @@
     "errors": {
         "nameAndBrief": "An engine needs a name and a brief."
     },
-    "subtitle": "Six short steps. You can review everything before it is created — nothing is sent until you activate it.",
+    "subtitle": "You can review everything before it is created. Nothing is sent until you activate it.",
     "stepHints": {
         "basics": "Name, brief, language",
         "dataPoints": "What the AI may read",

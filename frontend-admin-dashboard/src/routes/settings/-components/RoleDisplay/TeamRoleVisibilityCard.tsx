@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { CircleNotch } from '@phosphor-icons/react';
 import {
@@ -8,6 +7,7 @@ import {
     type CustomRole,
 } from '@/routes/manage-custom-teams/-services/custom-team-services';
 import { mapRoleToCustomName } from '@/utils/roleUtils';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface Props {
     // The role name (uppercased) whose toggle should be locked on to prevent
@@ -43,12 +43,11 @@ export function TeamRoleVisibilityCard({ selfRoleName, visibleRoles, onChange }:
     const teamRoles = (roles || []).filter((r) => r.name.toUpperCase() !== 'STUDENT');
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('title')}</CardTitle>
-                <CardDescription>{t('description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2">
+        <SectionCard
+            title={t('title')}
+            description={t('description')}
+            bodyClassName="space-y-2"
+        >
                 {error ? (
                     <div className="text-sm text-destructive">{error}</div>
                 ) : roles === null ? (
@@ -79,6 +78,7 @@ export function TeamRoleVisibilityCard({ selfRoleName, visibleRoles, onChange }:
                                     )}
                                 </div>
                                 <Switch
+                                    aria-label={mapRoleToCustomName(r.name)}
                                     checked={checked}
                                     disabled={isSelf}
                                     onCheckedChange={(c) =>
@@ -89,7 +89,6 @@ export function TeamRoleVisibilityCard({ selfRoleName, visibleRoles, onChange }:
                         );
                     })
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }

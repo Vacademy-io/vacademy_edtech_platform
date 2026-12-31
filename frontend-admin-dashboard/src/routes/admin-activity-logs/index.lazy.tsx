@@ -2,7 +2,6 @@ import { createLazyFileRoute, useNavigate, useSearch } from '@tanstack/react-rou
 import { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { useTranslation } from 'react-i18next';
-import { Notebook } from '@phosphor-icons/react';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import {
@@ -13,6 +12,7 @@ import {
 import { ActivityLogFilters } from './-components/ActivityLogFilters';
 import { ActivityLogTable } from './-components/ActivityLogTable';
 import { PayloadDrawer } from './-components/PayloadDrawer';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/admin-activity-logs/')({
     component: AdminActivityLogsPage,
@@ -48,7 +48,7 @@ function AdminActivityLogsView() {
     const [selectedLog, setSelectedLog] = useState<AdminActivityLog | null>(null);
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-subtitle font-medium">{t('navHeading')}</h1>);
+        setNavHeading(t('navHeading'));
     }, [setNavHeading, t]);
 
     const filters: AdminActivityLogFilters = useMemo(
@@ -114,19 +114,7 @@ function AdminActivityLogsView() {
 
             {/* Page header */}
             <header className="mb-5 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-start gap-3">
-                    <span className="mt-0.5 inline-flex size-10 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                        <Notebook className="size-5" weight="fill" />
-                    </span>
-                    <div>
-                        <h1 className="text-h3 font-semibold tracking-tight text-neutral-700">
-                            {t('pageTitle')}
-                        </h1>
-                        <p className="mt-0.5 text-body text-neutral-600">
-                            {t('pageDescription')}
-                        </p>
-                    </div>
-                </div>
+                <PageHeader title={t('pageTitle')} description={t('pageDescription')} />
                 {data?.totalElements != null && (
                     <div className="mt-2 text-caption text-neutral-500 sm:mt-0">
                         {t('totalEntries', { count: data.totalElements })}

@@ -11,10 +11,9 @@
  */
 
 import { useMemo, useState } from 'react';
-import { MagnifyingGlass } from '@phosphor-icons/react';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { MyButton } from '@/components/design-system/button';
+import { SearchField } from '@/components/design-system/search-field';
 
 export interface MultiSelectItem {
     id: string;
@@ -102,18 +101,12 @@ export default function MultiSelectAddList({
 
     return (
         <div className="space-y-3">
-            <div className="relative">
-                <MagnifyingGlass
-                    size={16}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                />
-                <Input
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder={searchPlaceholder}
-                    className="pl-9"
-                />
-            </div>
+            <SearchField
+                fill
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={searchPlaceholder}
+            />
 
             <div className="flex items-center justify-between">
                 <button
@@ -124,14 +117,14 @@ export default function MultiSelectAddList({
                 >
                     {allFilteredSelected ? 'Clear all' : 'Select all'}
                 </button>
-                <span className="text-caption text-neutral-400">{selectedCount} selected</span>
+                <span className="text-caption text-neutral-500">{selectedCount} selected</span>
             </div>
 
             <div className="max-h-72 divide-y overflow-y-auto rounded-md border">
                 {loading ? (
-                    <p className="px-3 py-6 text-center text-body text-neutral-400">Loading…</p>
+                    <p className="px-3 py-6 text-center text-body text-neutral-500">Loading…</p>
                 ) : filtered.length === 0 ? (
-                    <p className="px-3 py-6 text-center text-body text-neutral-400">
+                    <p className="px-3 py-6 text-center text-body text-neutral-500">
                         {items.length === 0 ? emptyText : 'No matches.'}
                     </p>
                 ) : (
@@ -147,7 +140,7 @@ export default function MultiSelectAddList({
                             <span className="flex-1 truncate text-body text-neutral-700">
                                 {it.label}
                                 {it.sublabel && (
-                                    <span className="ml-2 text-caption text-neutral-400">
+                                    <span className="ms-2 text-caption text-neutral-500">
                                         {it.sublabel}
                                     </span>
                                 )}

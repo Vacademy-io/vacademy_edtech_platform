@@ -69,9 +69,7 @@ export function CourseContentEditor({
                         error ? 'border-danger-600' : 'border-neutral-200'
                     )}
                 >
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-success-50 text-success-700">
-                        <GraduationCap size={20} aria-hidden />
-                    </span>
+                    <GraduationCap className="size-5 shrink-0 text-neutral-500" aria-hidden />
                     <div className="min-w-0 flex-1">
                         <p className="truncate text-body font-medium text-neutral-900">
                             {slide?.slideTitle || t('items.course.savedLesson')}
@@ -104,9 +102,7 @@ export function CourseContentEditor({
                         error && 'border-danger-600'
                     )}
                 >
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                        <GraduationCap size={20} aria-hidden />
-                    </span>
+                    <GraduationCap className="size-5 shrink-0 text-neutral-500" aria-hidden />
                     <span className="min-w-0">
                         <span className="block text-body font-medium text-neutral-900">
                             {batch ? t('composer.chooseLesson') : t('composer.pickBatchFirst')}

@@ -1,14 +1,6 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import {
-    LayoutTemplate,
-    Type,
-    Square,
-    Image,
-    HelpCircle,
-    MessageCircle,
-    PenTool,
-} from 'lucide-react';
+import { Layout, TextT, Square, Image, Question, ChatCircle, PenNib } from '@phosphor-icons/react';
 import { SlideType } from './types';
 
 interface SlideTypeOption {
@@ -22,13 +14,13 @@ const slideTypeOptions: SlideTypeOption[] = [
     {
         type: SlideType.Title,
         label: 'Title',
-        icon: <LayoutTemplate className="size-5" />,
+        icon: <Layout className="size-5" />,
         description: 'Title and subtitle layout',
     },
     {
         type: SlideType.Text,
         label: 'Text',
-        icon: <Type className="size-5" />,
+        icon: <TextT className="size-5" />,
         description: 'Text content layout',
     },
     {
@@ -46,19 +38,19 @@ const slideTypeOptions: SlideTypeOption[] = [
     {
         type: SlideType.Quiz,
         label: 'Quiz',
-        icon: <HelpCircle className="size-5" />,
+        icon: <Question className="size-5" />,
         description: 'Multiple choice question',
     },
     {
         type: SlideType.Feedback,
         label: 'Feedback',
-        icon: <MessageCircle className="size-5" />,
+        icon: <ChatCircle className="size-5" />,
         description: 'Collect feedback',
     },
     {
         type: SlideType.Excalidraw,
         label: 'Draw',
-        icon: <PenTool className="size-5" />,
+        icon: <PenNib className="size-5" />,
         description: 'Freeform drawing',
     },
 ];

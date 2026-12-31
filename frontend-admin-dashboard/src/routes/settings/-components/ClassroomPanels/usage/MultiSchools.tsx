@@ -5,12 +5,12 @@ import { useTranslation } from 'react-i18next';
 import type { PanelUsageMultiRow } from '@/classroom-shared/apiTypes';
 import { MyPagination } from '@/components/design-system/pagination';
 import { MyTable } from '@/components/design-system/table';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { fetchMultipleInstituteDetails, getInstituteName } from '@/lib/auth/instituteService';
 import { formatNumber } from '@/lib/formatters';
 import { StaleNote, TableEmpty, TableError, useClientPage } from '../TableParts';
 import { formatHours } from './UsageKpis';
 import { USAGE_STALE_MS, fetchUsageMulti, usageKeys, type UsageRange } from './usageApi';
+import { SectionCard } from '@/components/design-system/section-card';
 
 export interface MultiRow extends PanelUsageMultiRow {
     name: string;
@@ -93,68 +93,60 @@ export function MultiSchools({
     );
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>
-                    <h3 className="text-h3 font-medium">{t('usage.multi.title')}</h3>
-                </CardTitle>
-                <CardDescription>
-                    {t('usage.multi.description', { count: instituteIds.length })}
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-                {rows.query.isPending && (
-                    <MyTable<MultiRow>
-                        data={undefined}
-                        columns={columns}
-                        isLoading
-                        error={null}
-                        currentPage={0}
-                        enableColumnPinning={false}
-                    />
-                )}
-                {rows.query.isError && !rows.query.data && (
-                    <TableError
-                        message={t('usage.multi.loadError')}
-                        error={rows.query.error}
-                        onRetry={() => void rows.query.refetch()}
-                    />
-                )}
-                {rows.query.data && (
-                    <>
-                        {rows.query.isError && (
-                            <StaleNote onRetry={() => void rows.query.refetch()} />
-                        )}
-                        {rows.rows.length === 0 ? (
-                            <TableEmpty
-                                title={t('usage.multi.emptyTitle')}
-                                body={t('usage.multi.emptyBody')}
+        <SectionCard
+            title={t('usage.multi.title')}
+            description={t('usage.multi.description', { count: instituteIds.length })}
+            bodyClassName="flex flex-col gap-3"
+        >
+            {rows.query.isPending && (
+                <MyTable<MultiRow>
+                    data={undefined}
+                    columns={columns}
+                    isLoading
+                    error={null}
+                    currentPage={0}
+                    enableColumnPinning={false}
+                />
+            )}
+            {rows.query.isError && !rows.query.data && (
+                <TableError
+                    message={t('usage.multi.loadError')}
+                    error={rows.query.error}
+                    onRetry={() => void rows.query.refetch()}
+                />
+            )}
+            {rows.query.data && (
+                <>
+                    {rows.query.isError && <StaleNote onRetry={() => void rows.query.refetch()} />}
+                    {rows.rows.length === 0 ? (
+                        <TableEmpty
+                            title={t('usage.multi.emptyTitle')}
+                            body={t('usage.multi.emptyBody')}
+                        />
+                    ) : (
+                        <>
+                            <MyTable<MultiRow>
+                                data={tableData}
+                                columns={columns}
+                                isLoading={false}
+                                error={null}
+                                currentPage={page}
+                                enableColumnPinning={false}
                             />
-                        ) : (
-                            <>
-                                <MyTable<MultiRow>
-                                    data={tableData}
-                                    columns={columns}
-                                    isLoading={false}
-                                    error={null}
+                            {totalPages > 1 && (
+                                <MyPagination
                                     currentPage={page}
-                                    enableColumnPinning={false}
+                                    totalPages={totalPages}
+                                    onPageChange={setPage}
+                                    totalElements={rows.rows.length}
+                                    pageSize={pageSize}
                                 />
-                                {totalPages > 1 && (
-                                    <MyPagination
-                                        currentPage={page}
-                                        totalPages={totalPages}
-                                        onPageChange={setPage}
-                                        totalElements={rows.rows.length}
-                                        pageSize={pageSize}
-                                    />
-                                )}
-                            </>
-                        )}
-                    </>
-                )}
-            </CardContent>
-        </Card>
+                            )}
+                        </>
+                    )}
+                </>
+            )}
+        </SectionCard>
     );
 }
 

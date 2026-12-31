@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchNewVsExisting, fetchReassignmentSeries } from '../-services/sales-dashboard-services';
+import { formatDate } from '@/lib/formatters';
 
 interface Props {
     instituteId: string;
@@ -98,7 +99,7 @@ function ChartShell({
         <section className="rounded-lg border border-neutral-200 bg-white p-4">
             <div className="mb-3 flex items-start justify-between gap-3">
                 <div>
-                    <h3 className="text-h4 font-medium text-neutral-900">{title}</h3>
+                    <h3 className="text-title text-neutral-900">{title}</h3>
                     {subtitle && (
                         <p className="text-caption text-neutral-500">{subtitle}</p>
                     )}
@@ -287,7 +288,7 @@ function SingleBars({
 function YAxis({ ticks, max }: { ticks: number[]; max: number }) {
     return (
         <div
-            className="mr-2 flex flex-col justify-between pr-1 text-right text-caption text-neutral-400"
+            className="me-2 flex flex-col justify-between pe-1 text-end text-caption text-neutral-500"
             style={{ height: CHART_HEIGHT, minWidth: 28 }}
         >
             {[...ticks].reverse().map((t) => (
@@ -379,11 +380,7 @@ function fmtDateShort(iso: string): string {
     const m = Number(parts[1]);
     const d = Number(parts[2]);
     const date = new Date(Date.UTC(y, m - 1, d));
-    return date.toLocaleDateString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        timeZone: 'UTC',
-    });
+    return formatDate(date, { timeZone: 'UTC', year: undefined });
 }
 
 function fmtDateLong(iso: string): string {
@@ -393,11 +390,5 @@ function fmtDateLong(iso: string): string {
     const m = Number(parts[1]);
     const d = Number(parts[2]);
     const date = new Date(Date.UTC(y, m - 1, d));
-    return date.toLocaleDateString(undefined, {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        timeZone: 'UTC',
-    });
+    return formatDate(date, { weekday: 'short', timeZone: 'UTC' });
 }

@@ -123,7 +123,7 @@
             "accessTokenNotFound": "No se encontró el token de acceso. Inicia sesión de nuevo.",
             "tokenDecodeFailed": "No se pudieron decodificar los datos del token. Inicia sesión de nuevo.",
             "instituteIdNotFound": "No se encontró el ID del instituto. Asegúrate de haber iniciado sesión y seleccionado un instituto.",
-            "backendError": "Error del backend: {{message}}",
+            "backendError": "No se pudo crear el curso: {{message}}",
             "invalidInstituteId": "ID de instituto no válido: {{instituteId}}. Asegúrate de haber iniciado sesión y seleccionado un instituto.",
             "networkAuthRequired": "Se requiere autenticación de red. Revisa tu conexión o contacta con soporte. INSTITUTE_ID: {{instituteId}}",
             "unknownError": "Error desconocido",
@@ -158,7 +158,7 @@
         "toast": {
             "noTodosFound": "No se encontraron tareas. Regenera el esquema del curso.",
             "noContentTodosFound": "No se encontraron tareas de contenido para generar. Revisa el esquema del curso.",
-            "largePayloadConfirm": "La carga de generación de contenido es muy grande. Esto podría causar problemas en el servidor. ¿Continuar de todos modos?",
+            "largePayloadConfirm": "Es mucho contenido para escribir de una vez y puede fallar. ¿Continuar de todos modos?",
             "reducingRepetition_one": "Reduciendo repeticiones: reescribiendo {{count}} diapositiva...",
             "reducingRepetition_many": "Reduciendo repeticiones: reescribiendo {{count}} diapositivas...",
             "reducingRepetition_other": "Reduciendo repeticiones: reescribiendo {{count}} diapositivas..."

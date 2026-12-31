@@ -74,8 +74,8 @@
     "counters": {
         "sources_one": "{{count}} дереккөз",
         "sources_other": "{{count}} дереккөз",
-        "screenshots_one": "{{count}} 📸",
-        "screenshots_other": "{{count}} 📸",
+        "screenshots_one": "Скриншоттар: {{count}}",
+        "screenshots_other": "Скриншоттар: {{count}}",
         "urls_one": "{{count}} URL",
         "urls_other": "{{count}} URL",
         "shots_one": "{{count}} кадр",

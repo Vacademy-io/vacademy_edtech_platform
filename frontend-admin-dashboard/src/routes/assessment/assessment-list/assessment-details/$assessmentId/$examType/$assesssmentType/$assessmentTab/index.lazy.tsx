@@ -2,7 +2,6 @@ import { LayoutContainer } from '@/components/common/layout-container/layout-con
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { MyButton } from '@/components/design-system/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import {
     getAssessmentDetails,
@@ -11,27 +10,16 @@ import {
 import { useAssessmentActionVisibility } from '@/lib/display-settings/assessment-actions';
 import { useInstituteQuery } from '@/services/student-list-section/getInstituteDetails';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
-import { DotIcon, DotIconOffline } from '@/svgs';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
-import {
-    Broadcast,
-    CaretLeft,
-    CheckCircle,
-    Clock,
-    Export,
-    Eye,
-    LockSimple,
-    PauseCircle,
-    PencilSimpleLine,
-} from '@phosphor-icons/react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { CaretLeft, Export, Eye, PencilSimpleLine } from '@phosphor-icons/react';
+import { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import AssessmentPreview from './-components/AssessmentPreview';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger, TabCount } from '@/components/ui/tabs';
 import { ReattemptRequestsTab } from './-components/ReattemptRequestsTab';
 import { getPendingReattemptRequestCount } from '@/services/reattempt-requests';
 import AssessmentOverviewTab from './-components/AssessmentOverviewTab';
@@ -43,6 +31,8 @@ import AssessmentAccessControlTab from './-components/AssessmentAccessControlTab
 import { SurveyMainOverviewTab } from './-components/survey/SurveyMainOverviewTab';
 import { SurveyIndividualRespondentsTab } from './-components/survey/SurveyIndividualRespondentsTab';
 import { OmrTab } from './-components/omr/OmrTab';
+import { PageHeader } from '@/components/design-system/page-header';
+import { StatusPill, type StatusTone } from '@/components/design-system/status-chips';
 
 export const Route = createLazyFileRoute(
     '/assessment/assessment-list/assessment-details/$assessmentId/$examType/$assesssmentType/$assessmentTab/'
@@ -57,7 +47,7 @@ export const Route = createLazyFileRoute(
 const buildHeading = (t: TFunction) => (
     <div className="flex items-center gap-4">
         <CaretLeft onClick={() => window.history.back()} className="cursor-pointer" />
-        <h1 className="text-lg">{t('heading.title')}</h1>
+        <h2 className="text-lg">{t('heading.title')}</h2>
     </div>
 );
 
@@ -94,74 +84,35 @@ const getAssessmentTiming = (
 // Helper components for better organization
 const AssessmentHeader = ({ assessmentDetails }: { assessmentDetails: any }) => {
     const { t } = useTranslation('assessmentTabIndex');
-    const getVisibilityBadgeClass = (visibility: string) => {
-        return visibility === 'PRIVATE' ? 'bg-primary-50' : 'bg-info-50';
-    };
-
-    const getModeBadgeClass = (mode: string) => {
-        return mode !== 'EXAM' ? 'bg-neutral-50' : 'bg-success-50';
-    };
-
     const timing = getAssessmentTiming(
         assessmentDetails?.[0]?.status,
         assessmentDetails?.[0]?.saved_data?.boundation_start_date,
         assessmentDetails?.[0]?.saved_data?.boundation_end_date
     );
-    const timingBadgeClass: Record<Exclude<AssessmentTiming, null>, string> = {
-        live: 'bg-success-50',
-        upcoming: 'bg-info-50',
-        ended: 'bg-neutral-100',
-        setupIncomplete: 'bg-warning-50',
+    const timingTone: Record<Exclude<AssessmentTiming, null>, StatusTone> = {
+        live: 'success',
+        upcoming: 'info',
+        ended: 'neutral',
+        setupIncomplete: 'warning',
     };
-    const timingIcon: Record<Exclude<AssessmentTiming, null>, ReactNode> = {
-        live: <Broadcast size={14} weight="fill" className="text-success-600" />,
-        upcoming: <Clock size={14} weight="fill" className="text-info-600" />,
-        ended: <CheckCircle size={14} weight="fill" className="text-neutral-400" />,
-        setupIncomplete: <PauseCircle size={14} weight="fill" className="text-warning-600" />,
-    };
-
-    const getModeIcon = (mode: string) => {
-        return mode === 'EXAM' ? <DotIcon /> : <DotIconOffline />;
-    };
-
-    // One shared chip style, so the three facts read as a single meta line rather than
-    // three unrelated badges.
-    const chipClass =
-        'gap-1.5 rounded-md border border-neutral-200 px-2 py-1 text-caption font-medium capitalize text-neutral-600 shadow-none';
+    const saved = assessmentDetails[0]?.saved_data;
+    const facts = [saved?.assessment_mode, saved?.assessment_visibility]
+        .filter(Boolean)
+        .map((word: string) => word.charAt(0) + word.slice(1).toLowerCase())
+        .join(' · ');
 
     return (
-        <div className="flex min-w-0 flex-col gap-2.5">
-            <h1 className="line-clamp-2 text-h3 font-semibold leading-tight text-neutral-700 sm:text-h2">
-                {assessmentDetails[0]?.saved_data.name}
-            </h1>
-            {/* Meta sits under the title rather than beside it. Full-size badges on the
-                same line as the name had three secondary facts competing with the one
-                thing that actually identifies the page. */}
-            <div className="flex flex-wrap items-center gap-2">
-                <Badge
-                    className={`${chipClass} ${getModeBadgeClass(
-                        assessmentDetails[0]?.saved_data.assessment_mode
-                    )}`}
-                >
-                    {getModeIcon(assessmentDetails[0]?.saved_data.assessment_mode)}
-                    {assessmentDetails[0]?.saved_data.assessment_mode?.toLowerCase()}
-                </Badge>
-                <Badge
-                    className={`${chipClass} ${getVisibilityBadgeClass(
-                        assessmentDetails[0]?.saved_data.assessment_visibility
-                    )}`}
-                >
-                    <LockSimple size={14} />
-                    {assessmentDetails[0]?.saved_data.assessment_visibility?.toLowerCase()}
-                </Badge>
-                {timing && (
-                    <Badge className={`${chipClass} ${timingBadgeClass[timing]}`}>
-                        {timingIcon[timing]}
+        <PageHeader
+            title={saved?.name}
+            description={facts}
+            meta={
+                timing && (
+                    <StatusPill tone={timingTone[timing]} dot>
                         {t(`status.${timing}`)}
-                    </Badge>
-                )}
-            </div>
-        </div>
+                    </StatusPill>
+                )
+            }
+        />
     );
 };
 
@@ -324,13 +275,6 @@ const AssessmentDetailsComponent = () => {
 
     // Underline tabs. The previous folder-tab treatment (rounded top, tinted fill, border
     // on three sides) fought with the card the whole page sits in.
-    const mainTabClass = (value: string) =>
-        `relative flex items-center rounded-none border-b-2 px-4 py-2.5 text-body !shadow-none transition-colors ${
-            selectedTab === value
-                ? 'border-primary-500 !bg-transparent font-medium text-primary-500'
-                : 'border-transparent !bg-transparent text-neutral-600 hover:text-neutral-700'
-        }`;
-
     if (isLoading || isQuestionsLoading) return <DashboardLoader />;
 
     return (
@@ -356,54 +300,48 @@ const AssessmentDetailsComponent = () => {
                             scrolled sideways and clipped "Access Control" off the edge. The
                             pending-reattempt badge rides the Settings trigger, so a learner
                             waiting on a request is still visible while the tab is collapsed. */}
-                        <TabsList className="mt-6 flex h-auto w-full flex-wrap justify-start gap-0 rounded-none border-b border-neutral-200 !bg-transparent p-0">
-                            <TabsTrigger value="overview" className={mainTabClass('overview')}>
+                        <TabsList variant="line" className="mt-6">
+                            <TabsTrigger value="overview">
                                 {t('tabs.overview')}
                             </TabsTrigger>
                             {assessmentTab !== 'upcomingTests' && (
                                 <TabsTrigger
                                     value="submissions"
-                                    className={mainTabClass('submissions')}
                                 >
                                     {examType === 'SURVEY'
                                         ? t('tabs.individualRespondents')
                                         : t('tabs.submissions')}
                                 </TabsTrigger>
                             )}
-                            <TabsTrigger value="questions" className={mainTabClass('questions')}>
+                            <TabsTrigger value="questions">
                                 {t('tabs.questions')}
                             </TabsTrigger>
                             <TabsTrigger
                                 value="participants"
-                                className={mainTabClass('participants')}
                             >
                                 {t('tabs.participants')}
                             </TabsTrigger>
-                            <TabsTrigger value="basicInfo" className={mainTabClass('basicInfo')}>
+                            <TabsTrigger value="basicInfo">
                                 {t('tabs.basicInfo')}
                             </TabsTrigger>
                             <TabsTrigger
                                 value="accessControl"
-                                className={mainTabClass('accessControl')}
                             >
                                 {t('tabs.accessControl')}
                             </TabsTrigger>
                             {isOmrMode && (
-                                <TabsTrigger value="omr" className={mainTabClass('omr')}>
+                                <TabsTrigger value="omr">
                                     {t('tabs.omr')}
                                 </TabsTrigger>
                             )}
                             <TabsTrigger
                                 value="reattemptRequests"
-                                className={`${mainTabClass('reattemptRequests')} gap-1.5`}
                             >
                                 {t('tabs.reattemptRequests')}
                                 {/* The in-app alert that learners are waiting. Without it an
                                     admin only finds out via whatever the workflow emails them. */}
                                 {pendingReattemptCount > 0 && (
-                                    <span className="rounded-full bg-danger-500 px-1.5 py-0.5 text-2xs font-semibold text-white">
-                                        {pendingReattemptCount}
-                                    </span>
+                                    <TabCount className="text-danger-600">{pendingReattemptCount}</TabCount>
                                 )}
                             </TabsTrigger>
                         </TabsList>

@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { DeviceMobile, Desktop } from '@phosphor-icons/react';
 import { MyDialog } from '@/components/design-system/dialog';
-import { MyButton } from '@/components/design-system/button';
 import { cn } from '@/lib/utils';
 import { getPublicUrl } from '@/services/upload_file';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
@@ -17,6 +16,7 @@ import {
     type PreviewField,
     type PreviewSessionData,
 } from './student-page-html';
+import { Segmented } from '@/components/design-system/segmented';
 
 const DESKTOP_WIDTH = 1280;
 const PHONE_WIDTH = 390;
@@ -181,39 +181,25 @@ export function StudentPagePreviewDialog({
                     Settings &gt; Live Session &gt; General.
                 </p>
 
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Template">
-                    {options.map((o) => (
-                        <MyButton
-                            key={o.key}
-                            type="button"
-                            scale="small"
-                            buttonType={selected === o.key ? 'primary' : 'secondary'}
-                            onClick={() => setSelected(o.key)}
-                        >
-                            {o.label}
-                            {o.key === initialKey ? ' (current)' : ''}
-                        </MyButton>
-                    ))}
-                </div>
+                <Segmented
+                    label="Template"
+                    value={selected}
+                    onChange={setSelected}
+                    options={options.map((o) => ({
+                        value: o.key,
+                        label: `${o.label}${o.key === initialKey ? ' (current)' : ''}`,
+                    }))}
+                />
 
-                <div className="flex gap-2">
-                    <MyButton
-                        type="button"
-                        scale="small"
-                        buttonType={device === 'desktop' ? 'primary' : 'secondary'}
-                        onClick={() => setDevice('desktop')}
-                    >
-                        <Desktop size={16} /> Computer
-                    </MyButton>
-                    <MyButton
-                        type="button"
-                        scale="small"
-                        buttonType={device === 'phone' ? 'primary' : 'secondary'}
-                        onClick={() => setDevice('phone')}
-                    >
-                        <DeviceMobile size={16} /> Phone
-                    </MyButton>
-                </div>
+                <Segmented
+                    label="Screen"
+                    value={device}
+                    onChange={setDevice}
+                    options={[
+                        { value: 'desktop', label: 'Computer', icon: Desktop },
+                        { value: 'phone', label: 'Phone', icon: DeviceMobile },
+                    ]}
+                />
 
                 <div
                     ref={stageRef}

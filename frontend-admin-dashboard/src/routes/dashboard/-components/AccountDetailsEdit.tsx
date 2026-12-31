@@ -6,8 +6,6 @@ import { useNavigate } from '@tanstack/react-router';
 import {
     Eye,
     EyeSlash,
-    User,
-    Lock,
     CheckCircle,
     WarningCircle,
     CircleNotch,
@@ -27,6 +25,7 @@ import { MyDialog } from '@/components/design-system/dialog';
 import { cn } from '@/lib/utils';
 import { noAutofillProps } from '@/lib/no-autofill';
 import { AutofillDecoy } from '@/components/design-system/autofill-decoy';
+import { actionName } from '@/lib/action-names';
 
 // Validation schemas
 const buildAccountDetailsSchema = (t: TFunction) =>
@@ -207,20 +206,16 @@ export default function AccountDetailsEdit({ open, setOpen, onClose }: AccountDe
                     drops the saved password straight into "New Password". */}
                 <AutofillDecoy />
 
-                <div className="flex items-start gap-2 rounded-md border border-info-200 bg-info-50 p-3 text-caption text-info-700">
+                <div className="flex items-start gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-caption text-neutral-700">
                     <Info className="mt-0.5 size-4 shrink-0" />
                     <span>{t('signOutNote')}</span>
                 </div>
 
                 {/* Username Section */}
                 <section className="flex flex-col gap-3">
-                    <SectionHeading icon={<User className="size-4" />}>
-                        {t('username.sectionTitle')}
-                    </SectionHeading>
+                    <SectionHeading>{t('username.sectionTitle')}</SectionHeading>
                     <div className="flex flex-col gap-1.5">
-                        <Label htmlFor="username" className="text-body text-neutral-700">
-                            {t('username.label')}
-                        </Label>
+                        <Label htmlFor="username">{t('username.label')}</Label>
                         <Input
                             id="username"
                             {...noAutofillProps('text')}
@@ -240,15 +235,11 @@ export default function AccountDetailsEdit({ open, setOpen, onClose }: AccountDe
 
                 {/* Password Section */}
                 <section className="flex flex-col gap-3 border-t border-neutral-200 pt-6">
-                    <SectionHeading icon={<Lock className="size-4" />}>
-                        {t('password.sectionTitle')}
-                    </SectionHeading>
+                    <SectionHeading>{t('password.sectionTitle')}</SectionHeading>
 
                     {/* New Password */}
                     <div className="flex flex-col gap-1.5">
-                        <Label htmlFor="newPassword" className="text-body text-neutral-700">
-                            {t('password.newLabel')}
-                        </Label>
+                        <Label htmlFor="newPassword">{t('password.newLabel')}</Label>
                         <div className="relative">
                             <Input
                                 id="newPassword"
@@ -263,6 +254,7 @@ export default function AccountDetailsEdit({ open, setOpen, onClose }: AccountDe
                                 disabled={isLoading}
                             />
                             <button
+                                title={actionName('showHide')}
                                 type="button"
                                 onClick={() => setShowNewPassword(!showNewPassword)}
                                 className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"
@@ -282,7 +274,7 @@ export default function AccountDetailsEdit({ open, setOpen, onClose }: AccountDe
                                             'flex items-center gap-1 text-caption',
                                             validation.valid
                                                 ? 'text-success-600'
-                                                : 'text-neutral-400'
+                                                : 'text-neutral-500'
                                         )}
                                     >
                                         {validation.valid ? (
@@ -299,9 +291,7 @@ export default function AccountDetailsEdit({ open, setOpen, onClose }: AccountDe
 
                     {/* Confirm Password */}
                     <div className="flex flex-col gap-1.5">
-                        <Label htmlFor="confirmPassword" className="text-body text-neutral-700">
-                            {t('password.confirmLabel')}
-                        </Label>
+                        <Label htmlFor="confirmPassword">{t('password.confirmLabel')}</Label>
                         <div className="relative">
                             <Input
                                 id="confirmPassword"
@@ -316,6 +306,7 @@ export default function AccountDetailsEdit({ open, setOpen, onClose }: AccountDe
                                 disabled={isLoading}
                             />
                             <button
+                                title={actionName('showHide')}
                                 type="button"
                                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                                 className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"
@@ -351,13 +342,6 @@ export default function AccountDetailsEdit({ open, setOpen, onClose }: AccountDe
 
 const ACCOUNT_DETAILS_FORM_ID = 'account-details-form';
 
-function SectionHeading({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
-    return (
-        <h3 className="flex items-center gap-2 text-subtitle font-semibold text-neutral-700">
-            <span className="flex size-7 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                {icon}
-            </span>
-            {children}
-        </h3>
-    );
+function SectionHeading({ children }: { children: React.ReactNode }) {
+    return <h3 className="flex items-center gap-2 text-title text-neutral-900">{children}</h3>;
 }

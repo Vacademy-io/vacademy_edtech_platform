@@ -507,12 +507,10 @@ export const StepTwoForm = ({
                                                     <FormItem>
                                                         <FormControl>
                                                             <div className="flex flex-col gap-1">
-                                                                <label className="text-sm font-medium">
+                                                                <label className="text-body font-medium text-neutral-800">
                                                                     {fieldConfig.label}
                                                                     {fieldConfig.required && (
-                                                                        <span className="ml-1 text-danger-600">
-                                                                            *
-                                                                        </span>
+                                                                        <span className="ms-0.5 text-danger-600">*</span>
                                                                     )}
                                                                 </label>
                                                                 <MyDropdown
@@ -635,7 +633,7 @@ export const StepTwoForm = ({
                             {customFieldsConfig.length > 0 && (
                                 <>
                                     <div className="mt-4 border-t pt-4">
-                                        <h3 className="text-h6 mb-4 font-semibold">
+                                        <h3 className="mb-4 text-title">
                                             Additional Information
                                         </h3>
                                     </div>
@@ -675,12 +673,10 @@ export const StepTwoForm = ({
                                                             <FormItem>
                                                                 <FormControl>
                                                                     <div className="flex flex-col gap-1">
-                                                                        <label className="text-sm font-medium">
+                                                                        <label className="text-body font-medium text-neutral-800">
                                                                             {customField.name}
                                                                             {customField.required && (
-                                                                                <span className="ml-1 text-danger-600">
-                                                                                    *
-                                                                                </span>
+                                                                                <span className="ms-0.5 text-danger-600">*</span>
                                                                             )}
                                                                         </label>
                                                                         <MyDropdown

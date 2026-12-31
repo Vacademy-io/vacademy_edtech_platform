@@ -35,23 +35,22 @@
         },
         "upload": {
             "title": "Subir un archivo Word / HTML / PDF",
-            "description": "Importe un examen que ya tenga. Leemos las preguntas marcadas con (1.), las opciones (a.) y las líneas Ans:, y le mostramos todo lo que no pudimos leer. Un PDF lo lee VSmart AI.",
+            "description": "Importe un examen que ya tenga. Leemos las preguntas marcadas con (1.), las opciones (a.) y las líneas Ans:, y le mostramos todo lo que no pudimos leer. Un PDF lo lee la IA.",
             "tag1": ".docx",
             "tag2": ".html",
             "tag3": "Se conservan las imágenes",
             "tag4": ".pdf (leído por IA)"
         },
         "vsmart": {
-            "title": "Suba cualquier examen: la IA lo extrae",
-            "badge": "VSmart AI",
+            "title": "Suba cualquier examen y la IA lo lee",
             "description": "¿Ya tiene un examen? Súbalo tal cual: nuestra IA lee cada pregunta, opción y clave de respuestas y añade el examen a su banco de preguntas. No se necesita ningún formato especial.",
             "tag1": "PDF, Word o PPT",
             "tag2": "También exámenes escaneados",
             "tag3": "Usa créditos de IA",
-            "dialogHeading": "Extraer un examen con VSmart AI",
+            "dialogHeading": "Preguntas de un examen existente",
             "dialogHint": "Suba su examen. Cuando se extraigan las preguntas, abra la vista previa, revíselas y haga clic en Añadir al banco de preguntas.",
             "close": "Cerrar",
-            "pdfHandedOver": "El lector de Word / HTML no puede leer un PDF, así que lo está leyendo VSmart AI. Verá cuántas preguntas encontró y los créditos de IA antes de extraer."
+            "pdfHandedOver": "El lector de Word y HTML no puede leer un PDF, así que lo está leyendo la IA. Verá cuántas preguntas encontró y los créditos de IA antes de extraerlas."
         },
         "manual": {
             "title": "Crear manualmente",
@@ -82,7 +81,7 @@
         },
         "dropTitle": "Suelte aquí su archivo .docx, .html o .pdf",
         "dropBrowse": "o búsquelo en su dispositivo",
-        "dropPdfHint": "Un PDF se abre en VSmart AI, que lee cualquier diseño. Verá los créditos de IA antes de usar ninguno.",
+        "dropPdfHint": "La IA lee un PDF con cualquier diseño. Verá los créditos de IA antes de usar ninguno.",
         "uploading": "Subiendo… {{percent}}%",
         "processing": "Leyendo preguntas… los archivos grandes pueden tardar hasta un minuto.",
         "fileRead": "{{size}} MB · leído",

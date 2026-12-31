@@ -78,7 +78,7 @@ const StatusDropdown: React.FC<StatusDropdownProps> = ({
                 }}
                 className={`flex w-full items-center justify-between rounded-lg border px-4 py-2.5 text-sm transition-all focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 ${
                     error ? 'border-danger-600' : 'border-neutral-300 hover:border-primary-200'
-                } ${value ? 'text-neutral-600' : 'text-neutral-400'}`}
+                } ${value ? 'text-neutral-600' : 'text-neutral-500'}`}
             >
                 <span className="truncate text-left">{displayLabel}</span>
                 <div className="ml-2 shrink-0">

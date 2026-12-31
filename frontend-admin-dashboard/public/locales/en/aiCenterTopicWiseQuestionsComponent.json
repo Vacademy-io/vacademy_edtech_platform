@@ -10,8 +10,5 @@
             "questionNo": "Select a set of questions"
         },
         "extractButton": "Extract"
-    },
-    "tasksList": {
-        "heading": "Vsmart Organizer"
     }
 }

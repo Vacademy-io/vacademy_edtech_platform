@@ -11,7 +11,7 @@
         "tillNowExpected": "Ожидалось на данный момент",
         "tillNowCollected": "Собрано на данный момент",
         "totalOverdue": "Всего просрочено",
-        "totalDue": "Всего к оплате"
+        "totalDue": "Осталось собрать"
     },
     "pipeline": {
         "codes": {
@@ -32,5 +32,8 @@
     "gauge": {
         "collected": "Собрано",
         "remaining": "Осталось"
+    },
+    "unlinked": {
+        "name": "Без класса"
     }
 }

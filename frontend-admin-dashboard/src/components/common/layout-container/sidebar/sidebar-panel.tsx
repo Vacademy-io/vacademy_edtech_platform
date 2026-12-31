@@ -12,54 +12,12 @@ import { cn } from '@/lib/utils';
 import { SidebarItemsType } from '@/types/layout-container/layout-container-types';
 import { SidebarItem } from './sidebar-item';
 import { NavItemMenu } from './nav-item-menu';
+import { OpenLinkProvider, useOpenLink } from './open-link';
 import { TopBarSearch } from './top-bar-search';
 import { SidebarMenu, SidebarMenuItem } from '@/components/ui/sidebar';
-import {
-    Question,
-    Tabs,
-    UserGear,
-    Student,
-    TextAa,
-    Bell,
-    CreditCard,
-    Gift,
-    BookOpen,
-    Sliders,
-    Certificate,
-    Layout,
-    Brain,
-    GearSix,
-    Medal,
-    PaintBrush,
-    Globe,
-    FileText,
-    Translate,
-    Robot,
-    Stack,
-    ClipboardText,
-    VideoCamera,
-    ShieldCheck,
-    LockKey,
-    Funnel,
-    GraduationCap,
-    Users,
-    DoorOpen,
-    Wallet,
-    Receipt,
-    Ticket,
-    Phone,
-    Waveform,
-    ChartLineUp,
-    WhatsappLogo,
-    Lightning,
-    Megaphone,
-    YoutubeLogo,
-    Tag,
-    MagnifyingGlass,
-    CaretDown,
-    type IconProps,
-} from '@phosphor-icons/react';
-import { MyInput } from '@/components/design-system/input';
+import { Question, Tabs, UserGear, Student, TextAa, Bell, CreditCard, Gift, BookOpen, Sliders, Certificate, Layout, Brain, GearSix, Medal, PaintBrush, Globe, FileText, Translate, Stack, ClipboardText, VideoCamera, ShieldCheck, LockKey, Funnel, GraduationCap, Users, DoorOpen, Wallet, Receipt, Ticket, Phone, Waveform, ChartLineUp, WhatsappLogo, Lightning, Megaphone, YoutubeLogo, Tag, MagnifyingGlass, CaretDown, type IconProps } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
+import { Input } from '@/components/ui/input';
 import { SupportPanel } from '@/components/common/support/SupportPanel';
 import { useSupportConfig } from '@/services/support';
 import { getRecentTabs, type RecentTabEntry } from './recent-tabs-store';
@@ -78,7 +36,7 @@ import { useTeamSettings } from './use-team-settings';
 import { SettingsTabs } from '@/routes/settings/-constants/terms';
 import { Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { useRouter, useRouterState } from '@tanstack/react-router';
-import { getCategoryColors } from './sidebar-colors';
+import { NavMark, navRowClass, NavSectionLabel } from './nav-row';
 import type { CategoryId } from './category-rail';
 import {
     itemsForGroup,
@@ -212,10 +170,29 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
         : validateSettingsSearch((routerState as unknown as Record<string, unknown>) ?? {})
               .selectedTab;
 
+    const openLink = useOpenLink(filteredItems);
+    const listRef = React.useRef<HTMLDivElement>(null);
+    // A long menu starts at its top: bring the line of the open page into sight.
+    React.useLayoutEffect(() => {
+        const showOpenLine = () => {
+            const list = listRef.current;
+            const line = list?.querySelector('[aria-current="page"]')?.getBoundingClientRect();
+            if (!list || !line) return;
+            const box = list.getBoundingClientRect();
+            if (line.top < box.top || line.bottom > box.bottom) {
+                list.scrollTop += line.top - box.top - box.height / 2;
+            }
+        };
+        showOpenLine();
+        // Once more after a group has unfolded, or the menu has come from the server.
+        const timer = window.setTimeout(showOpenLine, 250);
+        return () => window.clearTimeout(timer);
+    }, [activeCategory, openLink, activeSettingsTab, filteredItems.length]);
+
     return (
         <div
             className={cn(
-                'flex h-full flex-col border-r border-neutral-200 bg-neutral-50',
+                'flex h-full flex-col bg-desk',
                 'transition-[width,opacity] duration-200 ease-in-out',
                 'overflow-hidden'
             )}
@@ -226,7 +203,7 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
             }}
         >
             {/* Logo + Institute Name Header */}
-            <div className="flex flex-col border-b border-neutral-200">
+            <div className="flex flex-col">
                 <div
                     className={cn(
                         'flex cursor-pointer items-center',
@@ -280,14 +257,14 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
                                 <img
                                     src={instituteLogo}
                                     alt="logo"
-                                    className="h-8 w-auto max-w-[36px] shrink-0 object-contain"
+                                    className="h-8 w-auto max-w-9 shrink-0 object-contain"
                                 />
                             );
                         })()}
                     {!hideInstituteName && (
                         <span
                             className={cn(
-                                'text-sm font-semibold text-neutral-800',
+                                'text-body font-semibold text-neutral-900',
                                 // Stacked: wrap the full name across as many lines
                                 // as needed (centered), never truncated. Beside the
                                 // logo: single-line ellipsis.
@@ -306,7 +283,7 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
                 </div>
                 {isPartnershipLinkage && mainInstituteName && (
                     <div className="flex items-center gap-2 px-4 pb-3 ps-14 text-neutral-500">
-                        <span className="whitespace-nowrap text-[10px] font-medium text-neutral-500">
+                        <span className="whitespace-nowrap text-2xs font-medium text-neutral-500">
                             {t('poweredBy')}
                         </span>
                         {mainInstituteLogoUrl ? (
@@ -319,7 +296,7 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
                                 />
                             </div>
                         ) : (
-                            <span className="truncate text-xs font-bold text-neutral-700">
+                            <span className="truncate text-xs font-semibold text-neutral-700">
                                 {mainInstituteName}
                             </span>
                         )}
@@ -327,25 +304,26 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
                 )}
             </div>
 
-            {/* Search, right under the institute name (opens the global search) */}
-            <div className="px-3 pb-1 pt-2">
+            {/* Search, right under the institute name (opens the global search). From lg up the
+                top bar has the same box beside it, so this one steps aside. */}
+            <div className="px-3 pb-1 lg:hidden">
                 <TopBarSearch variant="panel" />
             </div>
 
             {/* Group name, with the product it is as a bubble (Learning · LMS, Sales · CRM) */}
             {groupProduct && !sidebarComponent && (
-                <div className="flex items-center gap-2 px-4 pt-2">
-                    <span className="truncate text-sm font-semibold text-neutral-700">
+                <div className="flex items-baseline gap-2 px-5 pt-3">
+                    <span className="truncate text-title text-neutral-900">
                         {groupLabel(activeCategory)}
                     </span>
-                    <span className="rounded-full bg-primary-50 px-2 py-0.5 text-2xs font-semibold tracking-wide text-primary-600">
+                    <span className="text-caption font-medium text-neutral-500">
                         {groupProduct}
                     </span>
                 </div>
             )}
 
             {/* Menu Items */}
-            <div className="sidebar-content flex-1 overflow-y-auto px-1.5 py-2">
+            <div ref={listRef} className="sidebar-content flex-1 overflow-y-auto px-2 py-2">
                 {sidebarComponent ? (
                     sidebarComponent
                 ) : activeCategory === 'SETTINGS' ? (
@@ -357,57 +335,61 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
                 ) : activeCategory === 'RECENT' ? (
                     <RecentTabsList entries={recentTabs} onItemClick={onItemClick} />
                 ) : (
-                    <div className="flex flex-col gap-2">
+                    <OpenLinkProvider value={openLink}>
                         {/* Long groups are split into short labelled sections (rail-groups.ts). */}
-                        {sectionsForGroup(filteredItems, activeCategory).map((section) => (
-                            <div
-                                key={section.id ?? section.items[0]?.id ?? 'all'}
-                                className={cn(
-                                    'flex flex-col',
-                                    section.items[0]?.id === TEAM_SETTINGS_ITEM_ID &&
-                                        'mt-1 border-t border-neutral-200 pt-2'
-                                )}
-                            >
-                                {section.id && (
-                                    <div className="px-3 pb-1 pt-1 text-caption font-semibold uppercase tracking-wider text-neutral-400">
-                                        {tRail(railSectionLabelKey(section.id))}
-                                    </div>
-                                )}
-                                <SidebarMenu className="flex flex-col gap-0.5">
-                                    {section.items.map((obj) => (
-                                        <SidebarMenuItem
-                                            key={obj.id}
-                                            id={obj.id}
-                                            onClick={(e) => {
-                                                // A sub-page link closes the phone drawer too: moving
-                                                // between settings screens does not reload the menu.
-                                                const onLink = (e.target as HTMLElement).closest('a');
-                                                if (!obj.subItems || onLink) onItemClick?.();
-                                            }}
-                                        >
-                                            {/* Right-click / long-press: who sees this tab, or hide it for me */}
-                                            {obj.id === TEAM_SETTINGS_ITEM_ID ? (
-                                                <SidebarItem {...obj} />
-                                            ) : (
-                                                <NavItemMenu
-                                                    target={{ kind: 'tab', id: obj.id }}
-                                                    label={obj.title}
-                                                >
+                        <div className="flex flex-col gap-2">
+                            {sectionsForGroup(filteredItems, activeCategory).map((section) => (
+                                <div
+                                    key={section.id ?? section.items[0]?.id ?? 'all'}
+                                    className={cn(
+                                        'flex flex-col',
+                                        section.items[0]?.id === TEAM_SETTINGS_ITEM_ID &&
+                                            'mt-1 border-t border-neutral-200 pt-2'
+                                    )}
+                                >
+                                    {section.id && (
+                                        <NavSectionLabel>
+                                            {tRail(railSectionLabelKey(section.id))}
+                                        </NavSectionLabel>
+                                    )}
+                                    <SidebarMenu className="flex flex-col gap-0.5">
+                                        {section.items.map((obj) => (
+                                            <SidebarMenuItem
+                                                key={obj.id}
+                                                id={obj.id}
+                                                onClick={(e) => {
+                                                    // A sub-page link closes the phone drawer too: moving
+                                                    // between settings screens does not reload the menu.
+                                                    const onLink = (
+                                                        e.target as HTMLElement
+                                                    ).closest('a');
+                                                    if (!obj.subItems || onLink) onItemClick?.();
+                                                }}
+                                            >
+                                                {/* Right-click / long-press: who sees this tab, or hide it for me */}
+                                                {obj.id === TEAM_SETTINGS_ITEM_ID ? (
                                                     <SidebarItem {...obj} />
-                                                </NavItemMenu>
-                                            )}
-                                        </SidebarMenuItem>
-                                    ))}
-                                </SidebarMenu>
-                            </div>
-                        ))}
-                    </div>
+                                                ) : (
+                                                    <NavItemMenu
+                                                        target={{ kind: 'tab', id: obj.id }}
+                                                        label={obj.title}
+                                                    >
+                                                        <SidebarItem {...obj} />
+                                                    </NavItemMenu>
+                                                )}
+                                            </SidebarMenuItem>
+                                        ))}
+                                    </SidebarMenu>
+                                </div>
+                            ))}
+                        </div>
+                    </OpenLinkProvider>
                 )}
             </div>
 
             {/* Support button at bottom */}
             {showSupportButton && !currentRoute.includes('slides') && (
-                <div className="mt-auto border-t border-neutral-200 px-1.5 py-2">
+                <div className="mt-auto border-t border-neutral-200 px-2 py-2">
                     <SupportOptions />
                 </div>
             )}
@@ -436,19 +418,18 @@ const RecentTabsList: React.FC<RecentTabsListProps> = ({ entries, onItemClick })
     if (entries.length === 0) {
         return (
             <div className="flex flex-col items-center justify-center gap-2 px-4 py-8 text-center">
-                <p className="text-xs text-neutral-400">{t('recentTabs.emptyTitle')}</p>
-                <p className="text-[10px] text-neutral-300">{t('recentTabs.emptyDescription')}</p>
+                <p className="text-body font-medium text-neutral-700">
+                    {t('recentTabs.emptyTitle')}
+                </p>
+                <p className="text-caption text-neutral-500">{t('recentTabs.emptyDescription')}</p>
             </div>
         );
     }
 
     return (
         <div className="flex flex-col gap-0.5">
-            <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
-                {t('recentTabs.heading')}
-            </p>
+            <NavSectionLabel>{t('recentTabs.heading')}</NavSectionLabel>
             {entries.map((entry, idx) => {
-                const colors = getCategoryColors(entry.category);
                 const isActive = entry.route === activeRoute;
                 // Recorded routes can include a query ("/settings?selectedTab=…").
                 const { to: entryTo, search: entrySearch } = parseSidebarLink(entry.route);
@@ -458,20 +439,9 @@ const RecentTabsList: React.FC<RecentTabsListProps> = ({ entries, onItemClick })
                         to={entryTo}
                         search={entrySearch}
                         onClick={() => onItemClick?.()}
-                        className={cn(
-                            'flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition-all duration-150',
-                            isActive
-                                ? cn(colors.pillBg, colors.pillText, 'font-medium')
-                                : 'text-neutral-600 hover:bg-neutral-100'
-                        )}
+                        className={navRowClass({ active: isActive })}
                     >
-                        {/* Category dot */}
-                        <span
-                            className={cn(
-                                'h-1.5 w-1.5 flex-shrink-0 rounded-full',
-                                colors.text.replace('text-', 'bg-')
-                            )}
-                        />
+                        {isActive && <NavMark />}
                         <span className="truncate">{entry.label}</span>
                     </Link>
                 );
@@ -494,7 +464,6 @@ const SUPPORT_PLAN_TRANSLATION_KEY: Record<string, string> = {
 function SupportOptions() {
     const { t } = useTranslation('sidebarPanel');
     const [open, setOpen] = React.useState(false);
-    const [hover, setHover] = React.useState(false);
     const config = useSupportConfig();
     const planKey = config.data?.plan?.key;
     const planLabelKey = planKey ? SUPPORT_PLAN_TRANSLATION_KEY[planKey] : null;
@@ -502,28 +471,12 @@ function SupportOptions() {
 
     return (
         <>
-            <button
-                type="button"
-                onClick={() => setOpen(true)}
-                className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-white"
-                onMouseEnter={() => setHover(true)}
-                onMouseLeave={() => setHover(false)}
-            >
-                <Question
-                    className={cn('size-5', hover ? 'text-teal-600' : 'text-neutral-400')}
-                    weight={hover ? 'fill' : 'regular'}
-                />
-                <span
-                    className={cn(
-                        'text-sm transition-colors',
-                        hover ? 'text-teal-600' : 'text-neutral-500'
-                    )}
-                >
-                    {t('support.button')}
-                </span>
+            <button type="button" onClick={() => setOpen(true)} className={navRowClass()}>
+                <Question size={18} className="shrink-0 text-neutral-500" />
+                <span className="truncate">{t('support.button')}</span>
                 {planLabel ? (
                     <span
-                        className="ms-auto rounded-full bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-500"
+                        className="ms-auto shrink-0 text-caption font-medium text-neutral-500"
                         title={t('support.planTooltip', { plan: planLabel })}
                     >
                         {planLabel}
@@ -548,7 +501,7 @@ export const SETTINGS_TAB_ICONS: Record<string, React.FC<IconProps>> = {
     customFields: Sliders,
     language: Translate,
     aiSettings: Brain,
-    aiAccess: Robot,
+    aiAccess: AiMark,
     course: BookOpen,
     lms: Stack,
     assessment: ClipboardText,
@@ -673,15 +626,14 @@ const SettingsTabsList: React.FC<SettingsTabsListProps> = ({ tabs, activeTab, on
 
     return (
         <div className="flex flex-col gap-0.5">
-            <div className="relative px-2 pb-2 pt-1">
-                <MyInput
-                    inputType="text"
-                    input={query}
-                    onChangeFunction={(e) => setQuery(e.target.value)}
-                    inputPlaceholder={t('settings.searchPlaceholder')}
-                    className="h-8 ps-8 text-caption"
+            <div className="relative px-1 pb-2 pt-1">
+                <Input
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={t('settings.searchPlaceholder')}
+                    className="h-9 ps-8 text-nav font-normal"
                 />
-                <MagnifyingGlass className="absolute start-4 top-1/2 size-3.5 -translate-y-1/2 text-neutral-400" />
+                <MagnifyingGlass className="absolute start-3.5 top-3 size-4 text-neutral-500" />
             </div>
             {SETTINGS_DOMAIN_ORDER.map((domain) => {
                 const groups = groupedByDomain.get(domain);
@@ -704,10 +656,11 @@ const SettingsTabsList: React.FC<SettingsTabsListProps> = ({ tabs, activeTab, on
                         <button
                             type="button"
                             onClick={() => toggleDomain(domain)}
-                            className="flex w-full items-center justify-between px-3 pb-1 pt-3 text-caption font-semibold uppercase tracking-wider text-neutral-400 hover:text-neutral-600"
+                            className="flex w-full items-center justify-between px-3.5 pb-1 pt-3 text-caption font-medium text-neutral-500 hover:text-neutral-800"
                         >
                             <span>{domain}</span>
                             <CaretDown
+                                weight="bold"
                                 className={cn(
                                     'size-3 shrink-0 transition-transform',
                                     !isExpanded && '-rotate-90'
@@ -737,21 +690,18 @@ const SettingsTabsList: React.FC<SettingsTabsListProps> = ({ tabs, activeTab, on
                                                     menu: SETTINGS_MENU_ALL,
                                                 }}
                                                 onClick={() => onItemClick?.()}
-                                                className={cn(
-                                                    'flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-all duration-150',
-                                                    isActive
-                                                        ? 'bg-primary-50 font-medium text-neutral-800'
-                                                        : 'text-neutral-600 hover:bg-neutral-100'
-                                                )}
+                                                className={navRowClass({ active: isActive })}
+                                                aria-current={isActive ? 'page' : undefined}
                                             >
+                                                {isActive && <NavMark />}
                                                 <Icon
-                                                    size={16}
+                                                    size={18}
                                                     weight={isActive ? 'fill' : 'regular'}
                                                     className={cn(
-                                                        'shrink-0 transition-colors',
+                                                        'shrink-0',
                                                         isActive
-                                                            ? 'text-neutral-800'
-                                                            : 'text-neutral-400'
+                                                            ? 'text-primary-600'
+                                                            : 'text-neutral-500'
                                                     )}
                                                 />
                                                 <span className="truncate">{tab.value}</span>

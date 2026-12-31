@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { MessageTemplate } from '@/types/message-template-types';
-import { Eye, Smartphone, Tablet, Monitor } from 'lucide-react';
+import { DeviceMobile, DeviceTablet, Monitor } from '@phosphor-icons/react';
 
 interface TemplatePreviewDialogProps {
     isOpen: boolean;
@@ -57,8 +57,7 @@ export const TemplatePreviewDialog: React.FC<TemplatePreviewDialogProps> = ({
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent className="w-[95vw] max-w-6xl min-w-[320px] h-[90vh] p-0 flex flex-col sm:w-[90vw] md:w-[85vw] lg:w-[80vw] xl:w-[75vw] 2xl:max-w-6xl">
                 <DialogHeader className="shrink-0 px-4 py-4 sm:px-6 border-b border-gray-200">
-                    <DialogTitle className="flex items-center gap-2 text-lg sm:text-xl">
-                        <Eye className="size-4 sm:size-5" />
+                    <DialogTitle className="flex items-center gap-2">
                         <span className="truncate">Template Preview - {template.name}</span>
                     </DialogTitle>
                     <DialogDescription className="text-sm sm:text-base">
@@ -71,11 +70,11 @@ export const TemplatePreviewDialog: React.FC<TemplatePreviewDialogProps> = ({
                             onClick={() => setPreviewDevice('mobile')}
                             className={`flex items-center gap-1 sm:gap-2 transition-all rounded-none border-0 border-b-2 text-xs sm:text-sm ${
                                 previewDevice === 'mobile'
-                                    ? 'border-primary-500 text-primary-600 bg-primary-50/50'
+                                    ? 'border-primary-300 text-primary-700 bg-primary-50'
                                     : 'border-transparent hover:border-gray-300 hover:bg-gray-50'
                             }`}
                         >
-                            <Smartphone className="size-3 sm:size-4" />
+                            <DeviceMobile className="size-3 sm:size-4" />
                             <span className="hidden xs:inline">Mobile</span>
                             <span className="xs:hidden">M</span>
                         </Button>
@@ -85,11 +84,11 @@ export const TemplatePreviewDialog: React.FC<TemplatePreviewDialogProps> = ({
                             onClick={() => setPreviewDevice('tablet')}
                             className={`flex items-center gap-1 sm:gap-2 transition-all rounded-none border-0 border-b-2 text-xs sm:text-sm ${
                                 previewDevice === 'tablet'
-                                    ? 'border-primary-500 text-primary-600 bg-primary-50/50'
+                                    ? 'border-primary-300 text-primary-700 bg-primary-50'
                                     : 'border-transparent hover:border-gray-300 hover:bg-gray-50'
                             }`}
                         >
-                            <Tablet className="size-3 sm:size-4" />
+                            <DeviceTablet className="size-3 sm:size-4" />
                             <span className="hidden xs:inline">Tablet</span>
                             <span className="xs:hidden">T</span>
                         </Button>
@@ -99,7 +98,7 @@ export const TemplatePreviewDialog: React.FC<TemplatePreviewDialogProps> = ({
                             onClick={() => setPreviewDevice('laptop')}
                             className={`flex items-center gap-1 sm:gap-2 transition-all rounded-none border-0 border-b-2 text-xs sm:text-sm ${
                                 previewDevice === 'laptop'
-                                    ? 'border-primary-500 text-primary-600 bg-primary-50/50'
+                                    ? 'border-primary-300 text-primary-700 bg-primary-50'
                                     : 'border-transparent hover:border-gray-300 hover:bg-gray-50'
                             }`}
                         >
@@ -147,7 +146,7 @@ export const TemplatePreviewDialog: React.FC<TemplatePreviewDialogProps> = ({
                                 )}
                                 {template.content ? (
                                     <div
-                                        className="prose prose-xs sm:prose-sm max-w-none"
+                                        className="prose prose-plain-tables prose-xs sm:prose-sm max-w-none"
                                         dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(template.content) }}
                                     />
                                 ) : (
@@ -175,7 +174,7 @@ export const TemplatePreviewDialog: React.FC<TemplatePreviewDialogProps> = ({
                             <Button
                                 onClick={handleSendEmail}
                                 disabled={isSending}
-                                className="bg-primary-500 hover:bg-primary-600 text-white text-xs sm:text-sm px-3 sm:px-4 py-2"
+                                className="bg-primary-500 hover:bg-primary-solid-hover text-primary-foreground text-xs sm:text-sm px-3 sm:px-4 py-2"
                             >
                                 {isSending ? 'Sending...' : 'Send'}
                             </Button>

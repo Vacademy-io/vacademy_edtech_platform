@@ -4,8 +4,10 @@
  */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CalendarBlank, CaretLeft, CaretRight, Plus } from '@phosphor-icons/react';
+import { CaretLeft, CaretRight } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { QuickViews } from '@/components/shared/crm-enhance';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
@@ -20,7 +22,9 @@ import {
     toMonthKey,
     type StatusFilter,
 } from './social-utils';
-import { EmptyState, ErrorState } from './states';
+
+const LIST =
+    'divide-y divide-neutral-100 overflow-hidden rounded-xl border border-neutral-200 bg-card';
 
 export interface PostCalendarProps {
     month: Date;
@@ -35,7 +39,6 @@ export interface PostCalendarProps {
     isAdmin: boolean;
     currentUserId: string;
     onEdit: (post: SocialPost) => void;
-    onCreate: () => void;
 }
 
 export function PostCalendar({
@@ -51,7 +54,6 @@ export function PostCalendar({
     isAdmin,
     currentUserId,
     onEdit,
-    onCreate,
 }: PostCalendarProps) {
     const { t, i18n } = useTranslation('marketingSocial');
     const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -80,94 +82,69 @@ export function PostCalendar({
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-center gap-1">
-                    <button
-                        type="button"
-                        onClick={() => onMonthChange(shiftMonth(month, -1))}
-                        className="flex size-8 items-center justify-center rounded-md border border-neutral-200 text-neutral-600 hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
-                        aria-label={t('calendar.prevMonth')}
-                    >
-                        <CaretLeft size={16} />
-                    </button>
-                    <p
-                        className="w-36 text-center text-body font-semibold text-neutral-800"
-                        aria-live="polite"
-                    >
-                        {monthLabel}
-                    </p>
-                    <button
-                        type="button"
-                        onClick={() => onMonthChange(shiftMonth(month, 1))}
-                        className="flex size-8 items-center justify-center rounded-md border border-neutral-200 text-neutral-600 hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
-                        aria-label={t('calendar.nextMonth')}
-                    >
-                        <CaretRight size={16} />
-                    </button>
-                    {!isCurrentMonth && (
-                        <MyButton
-                            buttonType="text"
-                            scale="small"
-                            className="ms-1"
-                            onClick={() => onMonthChange(new Date())}
-                        >
-                            {t('calendar.today')}
-                        </MyButton>
-                    )}
-                </div>
-                <div
-                    className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 sm:pb-0"
-                    role="group"
-                    aria-label={t('calendar.filterLabel')}
+            <div className="flex flex-wrap items-center gap-1">
+                <MyButton
+                    type="button"
+                    buttonType="secondary"
+                    scale="medium"
+                    layoutVariant="icon"
+                    onClick={() => onMonthChange(shiftMonth(month, -1))}
+                    aria-label={t('calendar.prevMonth')}
                 >
-                    {STATUS_FILTERS.map((key) => {
-                        const on = key === filter;
-                        return (
-                            <button
-                                key={key}
-                                type="button"
-                                aria-pressed={on}
-                                onClick={() => onFilterChange(key)}
-                                className={cn(
-                                    'flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300',
-                                    on
-                                        ? 'border-primary-200 bg-primary-50 text-primary-600'
-                                        : 'border-neutral-200 text-neutral-600 hover:bg-neutral-50'
-                                )}
-                            >
-                                <span className="text-caption font-medium">
-                                    {t(`calendar.filters.${key}`)}
-                                </span>
-                                {posts && counts[key] > 0 && (
-                                    <span className="text-caption tabular-nums text-neutral-500">
-                                        {counts[key]}
-                                    </span>
-                                )}
-                            </button>
-                        );
-                    })}
-                </div>
+                    <CaretLeft size={16} className="rtl:-scale-x-100" />
+                </MyButton>
+                <p className="min-w-36 text-center text-title text-neutral-900" aria-live="polite">
+                    {monthLabel}
+                </p>
+                <MyButton
+                    type="button"
+                    buttonType="secondary"
+                    scale="medium"
+                    layoutVariant="icon"
+                    onClick={() => onMonthChange(shiftMonth(month, 1))}
+                    aria-label={t('calendar.nextMonth')}
+                >
+                    <CaretRight size={16} className="rtl:-scale-x-100" />
+                </MyButton>
+                {!isCurrentMonth && (
+                    <MyButton
+                        type="button"
+                        buttonType="text"
+                        scale="medium"
+                        onClick={() => onMonthChange(new Date())}
+                    >
+                        {t('calendar.today')}
+                    </MyButton>
+                )}
+            </div>
+
+            <div role="group" aria-label={t('calendar.filterLabel')}>
+                <QuickViews
+                    look="tabs"
+                    views={STATUS_FILTERS.map((key) => ({
+                        key,
+                        label: t(`calendar.filters.${key}`),
+                        count: posts ? counts[key] : undefined,
+                        tone:
+                            key === 'FAILED'
+                                ? 'danger'
+                                : key === 'NEEDS_APPROVAL'
+                                  ? 'warning'
+                                  : 'neutral',
+                        active: key === filter,
+                        onSelect: () => onFilterChange(key),
+                    }))}
+                />
             </div>
 
             {isLoading && (
-                <ul
-                    className="flex flex-col gap-2"
-                    aria-busy="true"
-                    aria-label={t('calendar.loading')}
-                >
+                <ul className={LIST} aria-busy="true" aria-label={t('calendar.loading')}>
                     {[0, 1, 2, 3].map((i) => (
-                        <li
-                            key={i}
-                            className="flex items-center gap-3 rounded-lg border border-neutral-100 p-3"
-                        >
-                            <Skeleton className="size-14 rounded-md" />
+                        <li key={i} className="flex items-center gap-3 px-4 py-3">
+                            <Skeleton className="h-12 w-10 rounded-md" />
                             <div className="flex flex-1 flex-col gap-2">
                                 <Skeleton className="h-4 w-1/2" />
                                 <Skeleton className="h-3 w-1/3" />
-                                <div className="flex gap-1">
-                                    <Skeleton className="size-6 rounded-md" />
-                                    <Skeleton className="size-6 rounded-md" />
-                                </div>
                             </div>
                             <Skeleton className="h-5 w-20 rounded-full" />
                         </li>
@@ -184,7 +161,6 @@ export function PostCalendar({
 
             {!isLoading && posts && visible.length === 0 && (
                 <EmptyState
-                    icon={<CalendarBlank size={22} />}
                     title={
                         filter === 'ALL'
                             ? t('calendar.empty.title', { month: monthLabel })
@@ -192,19 +168,11 @@ export function PostCalendar({
                                   status: t(`calendar.filters.${filter}`),
                               })
                     }
+                    description={filter === 'ALL' ? t('calendar.empty.body') : undefined}
                     action={
-                        filter === 'ALL' ? (
+                        filter === 'ALL' ? undefined : (
                             <MyButton
-                                buttonType="primary"
-                                scale="small"
-                                className="gap-1.5"
-                                onClick={onCreate}
-                            >
-                                <Plus size={14} weight="bold" aria-hidden />
-                                {t('calendar.empty.cta')}
-                            </MyButton>
-                        ) : (
-                            <MyButton
+                                type="button"
                                 buttonType="secondary"
                                 scale="small"
                                 onClick={() => onFilterChange('ALL')}
@@ -213,19 +181,12 @@ export function PostCalendar({
                             </MyButton>
                         )
                     }
-                >
-                    {filter === 'ALL' ? t('calendar.empty.body') : null}
-                </EmptyState>
+                />
             )}
 
             {!isLoading && visible.length > 0 && (
                 <TooltipProvider delayDuration={150}>
-                    <ul
-                        className={cn(
-                            'flex flex-col gap-2 transition-opacity',
-                            isFetching && 'opacity-70'
-                        )}
-                    >
+                    <ul className={cn(LIST, 'transition-opacity', isFetching && 'opacity-70')}>
                         {visible.map((post) => (
                             <PostRow
                                 key={post.id}

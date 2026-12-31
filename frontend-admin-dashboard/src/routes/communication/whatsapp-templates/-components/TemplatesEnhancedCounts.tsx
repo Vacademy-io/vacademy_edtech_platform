@@ -31,6 +31,7 @@ export function TemplatesEnhancedCounts({
     return (
         <div className="mb-4">
             <QuickViews
+                look="tabs"
                 caption={t('templates.caption')}
                 views={views.map((v) => ({
                     ...v,

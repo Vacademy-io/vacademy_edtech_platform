@@ -49,7 +49,7 @@ export function ZoomMeetingConfigField({
 
     if (isLoading) {
         return (
-            <div className="rounded-lg border border-neutral-200 p-4 text-sm text-neutral-400">
+            <div className="rounded-lg border border-neutral-200 p-4 text-sm text-neutral-500">
                 {t('loadingAccounts')}
             </div>
         );
@@ -71,8 +71,8 @@ export function ZoomMeetingConfigField({
     }
 
     return (
-        <div className="rounded-lg border border-primary-200 bg-primary-50/30 p-4">
-            <h4 className="mb-3 text-sm font-semibold">{t('zoomMeetingSettings')}</h4>
+        <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
+            <h4 className="mb-3 text-body font-semibold text-neutral-900">{t('zoomMeetingSettings')}</h4>
 
             {/* Account picker */}
             <FormField
@@ -80,12 +80,12 @@ export function ZoomMeetingConfigField({
                 name="zoomAccountId"
                 render={({ field }) => (
                     <FormItem className="mb-4">
-                        <FormLabel className="text-sm font-normal">{t('zoomAccount')}</FormLabel>
+                        <FormLabel>{t('zoomAccount')}</FormLabel>
                         <FormControl>
                             <select
                                 value={field.value ?? ''}
                                 onChange={field.onChange}
-                                className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:w-72"
+                                className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:w-72"
                             >
                                 {activeAccounts.map((a) => (
                                     <option key={a.id} value={a.id}>
@@ -126,14 +126,14 @@ export function ZoomMeetingConfigField({
                         name="zoomApprovalType"
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel className="text-sm font-normal">
+                                <FormLabel>
                                     {t('field.registrationApproval')}
                                 </FormLabel>
                                 <FormControl>
                                     <select
                                         value={field.value ?? '2'}
                                         onChange={field.onChange}
-                                        className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+                                        className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                                     >
                                         <option value="2">{t('approval.noneRequired')}</option>
                                         <option value="0">{t('approval.automatic')}</option>
@@ -148,7 +148,7 @@ export function ZoomMeetingConfigField({
                         name="zoomAlternativeHosts"
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel className="text-sm font-normal">
+                                <FormLabel>
                                     {t('field.alternativeHosts')}
                                 </FormLabel>
                                 <FormControl>
@@ -157,7 +157,7 @@ export function ZoomMeetingConfigField({
                                         value={field.value ?? ''}
                                         onChange={field.onChange}
                                         placeholder={t('field.alternativeHostsPlaceholder')}
-                                        className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+                                        className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                                     />
                                 </FormControl>
                             </FormItem>
@@ -193,12 +193,12 @@ export function ZoomMeetingConfigField({
                         name="zoomAudio"
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel className="text-sm font-normal">{t('field.audio')}</FormLabel>
+                                <FormLabel>{t('field.audio')}</FormLabel>
                                 <FormControl>
                                     <select
                                         value={field.value ?? 'both'}
                                         onChange={field.onChange}
-                                        className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:w-64"
+                                        className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:w-64"
                                     >
                                         <option value="both">{t('audio.computerAndTelephony')}</option>
                                         <option value="voip">{t('audio.computerOnly')}</option>
@@ -244,14 +244,14 @@ export function ZoomMeetingConfigField({
                         name="zoomAutoRecording"
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel className="text-sm font-normal">
+                                <FormLabel>
                                     {t('field.automaticRecording')}
                                 </FormLabel>
                                 <FormControl>
                                     <select
                                         value={field.value ?? 'cloud'}
                                         onChange={field.onChange}
-                                        className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:w-64"
+                                        className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:w-64"
                                     >
                                         <option value="cloud">{t('recording.cloud')}</option>
                                         <option value="local">
@@ -272,7 +272,7 @@ export function ZoomMeetingConfigField({
 export function Section({ title, children }: { title: string; children: React.ReactNode }) {
     return (
         <div className="mt-4 rounded-md border border-neutral-200 bg-white p-3">
-            <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+            <div className="mb-2 text-caption font-medium text-neutral-500">
                 {title}
             </div>
             {children}

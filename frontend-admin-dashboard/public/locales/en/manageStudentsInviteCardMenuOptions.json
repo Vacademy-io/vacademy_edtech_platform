@@ -4,8 +4,8 @@
         "delete": "Delete"
     },
     "toast": {
-        "deleteSuccess": "Invite deleted!",
-        "deleteError": "Failed to delete the invite link!"
+        "deleteSuccess": "Invite deleted",
+        "deleteError": "Failed to delete the invite link"
     },
     "deleteDialog": {
         "heading": "Delete Dialog",

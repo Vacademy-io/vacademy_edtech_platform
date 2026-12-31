@@ -13,8 +13,9 @@
     },
     "loading": "Chargement...",
     "empty": {
-        "message": "Aucun flux pour le moment. Créez votre premier flux de chatbot !",
-        "cta": "Créer un flux"
+        "message": "Aucun flux pour le moment",
+        "cta": "Créer un flux",
+        "hint": "Un flux répond seul aux messages WhatsApp, étape par étape, et passe la main à une personne si nécessaire."
     },
     "toast": {
         "loadFailed": "Échec du chargement des flux",

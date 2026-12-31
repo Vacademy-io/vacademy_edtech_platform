@@ -25,26 +25,19 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import type { Icon } from '@phosphor-icons/react';
 import {
-    Sparkle,
-    UsersThree,
     TrendUp,
     TrendDown,
     Minus,
     CaretDown,
     CaretRight,
-    Target,
     Lightbulb,
-    ChartLineUp,
     ArrowsLeftRight,
     Phone,
-    PhoneCall,
-    Smiley,
-    CheckCircle,
-    User,
     ArrowsClockwise,
     ArrowsInLineVertical,
     ArrowsOutLineVertical,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { cn } from '@/lib/utils';
 import { MyButton } from '@/components/design-system/button';
 import { Card } from '@/components/ui/card';
@@ -65,6 +58,9 @@ import {
     type CallIntelligenceCoachingDto,
 } from '@/components/shared/leads/services/call-intelligence';
 import { fetchDispositions, type DispositionReport } from '../../reports/-services/get-crm-reports';
+import { PageHeader } from '@/components/design-system/page-header';
+import { StatStrip, Stat } from '@/components/design-system/stat-strip';
+import { Segmented } from '@/components/design-system/segmented';
 
 // ── Time windows ────────────────────────────────────────────────────────────
 interface Win {
@@ -157,7 +153,7 @@ function Delta({
     const eps = digits > 0 ? 0.05 : 0.5;
     if (Math.abs(diff) < eps) {
         return (
-            <span className="inline-flex items-center gap-0.5 text-caption text-neutral-400">
+            <span className="inline-flex items-center gap-0.5 text-caption text-neutral-500">
                 <Minus size={12} /> {t('delta.noChange')}
             </span>
         );
@@ -178,21 +174,13 @@ function Delta({
     );
 }
 
-const KPI_TINT = {
-    primary: 'bg-primary-50 text-primary-500',
-    info: 'bg-info-50 text-info-600',
-    success: 'bg-success-50 text-success-600',
-    warning: 'bg-warning-50 text-warning-600',
-} as const;
-
+/** One number against the days before it. */
 function KpiDeltaCard({
     label,
     value,
     previous,
     digits = 1,
     suffix = '',
-    icon: IconCmp,
-    tint = 'primary',
     detail,
 }: {
     label: string;
@@ -200,38 +188,32 @@ function KpiDeltaCard({
     previous: number | null | undefined;
     digits?: number;
     suffix?: string;
-    icon: Icon;
-    tint?: keyof typeof KPI_TINT;
     detail?: string;
 }) {
     const { t } = useTranslation('audienceManagerAiIntelligencePage');
     const fmt = (v: number | null | undefined) =>
         v == null ? '—' : `${v.toFixed(digits)}${suffix}`;
+    const diff = value == null || previous == null ? 0 : value - previous;
+    const moved = Math.abs(diff) >= (digits > 0 ? 0.05 : 0.5);
     return (
-        <Card className="flex min-w-0 flex-col gap-2 rounded-xl border-neutral-200 p-4 shadow-sm transition-shadow hover:shadow-md">
-            <div className="flex items-center gap-2 text-neutral-600">
-                <span
-                    className={cn(
-                        'flex size-8 shrink-0 items-center justify-center rounded-lg',
-                        KPI_TINT[tint]
-                    )}
-                >
-                    <IconCmp size={16} weight="duotone" />
-                </span>
-                <span className="truncate text-caption font-medium">{label}</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-                <span className="text-h2 font-semibold tabular-nums text-neutral-900">
-                    {fmt(value)}
-                </span>
-                <Delta current={value} previous={previous} digits={digits} suffix={suffix} />
-            </div>
-            <p className="text-caption text-neutral-500">
-                {[detail, previous != null ? t('kpi.was', { value: fmt(previous) }) : '']
+        <Stat
+            label={label}
+            value={fmt(value)}
+            delta={
+                moved
+                    ? {
+                          text: `${Math.abs(diff).toFixed(digits)}${suffix}`,
+                          direction: diff > 0 ? 'up' : 'down',
+                          good: diff > 0,
+                      }
+                    : undefined
+            }
+            hint={
+                [detail, previous != null ? t('kpi.was', { value: fmt(previous) }) : '']
                     .filter(Boolean)
-                    .join(' · ')}
-            </p>
-        </Card>
+                    .join(' · ') || undefined
+            }
+        />
     );
 }
 
@@ -342,8 +324,8 @@ function MoverChip({ m, up }: { m: Mover; up: boolean }) {
     return (
         <span
             className={cn(
-                'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-caption font-medium',
-                up ? 'bg-success-50 text-success-700' : 'bg-danger-50 text-danger-600'
+                'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium',
+                up ? 'bg-success-50 text-success-700' : 'bg-danger-50 text-danger-700'
             )}
         >
             {up ? <TrendUp size={13} /> : <TrendDown size={13} />}
@@ -371,7 +353,7 @@ function ImprovementSummary({ movers, aiSummary }: { movers: Mover[]; aiSummary?
         <div className="flex flex-col gap-3 rounded-xl border border-primary-100 bg-primary-50 px-4 py-3">
             {aiSummary && (
                 <div className="flex items-start gap-1.5">
-                    <Sparkle size={14} weight="fill" className="mt-0.5 shrink-0 text-primary-500" />
+                    <AiMark size={14} className="mt-0.5 shrink-0 text-neutral-500" />
                     <p className="text-caption text-neutral-700">
                         <span className="font-semibold text-primary-700">
                             {t('teamInsights.summary.aiSummaryLabel')}{' '}
@@ -518,7 +500,7 @@ function TeamInsights({
     const fmtRange = buildFmtRange(t);
     const positive = positivePct(c?.sentimentDistribution);
     const groupLabel = (IconCmp: Icon, label: string) => (
-        <span className="flex items-center gap-1.5 text-caption font-semibold uppercase tracking-wide text-neutral-500">
+        <span className="flex items-center gap-1.5 text-caption font-medium text-neutral-500">
             <IconCmp size={13} />
             {label}
         </span>
@@ -527,9 +509,9 @@ function TeamInsights({
     return (
         <section className="flex flex-col gap-4">
             {/* Headline: the team's call quality this period against the previous one. */}
-            <Card className="overflow-hidden rounded-xl border-primary-100 bg-gradient-to-br from-primary-50 via-white to-white p-5 shadow-sm">
-                <div className="flex items-center gap-1.5 font-semibold uppercase tracking-wide text-primary-600">
-                    <Sparkle size={14} weight="fill" />
+            <Card className="overflow-hidden rounded-xl border-neutral-200 bg-card p-5">
+                <div className="flex items-center gap-1.5 font-medium text-neutral-500">
+                    <AiMark size={14} />
                     <span className="text-caption">
                         {t('hero.eyebrow', { range: fmtRange(current) })}
                     </span>
@@ -568,7 +550,7 @@ function TeamInsights({
                     <span className="rounded-full bg-primary-100 px-2.5 py-1 font-medium text-primary-600">
                         {fmtRange(current)}
                     </span>
-                    <span className="text-neutral-400">{t('comparing.against')}</span>
+                    <span className="text-neutral-500">{t('comparing.against')}</span>
                     <span className="rounded-full border border-neutral-200 bg-white px-2.5 py-1 text-neutral-600">
                         {fmtRange(previous)}
                     </span>
@@ -576,7 +558,6 @@ function TeamInsights({
             </Card>
 
             <div className="flex items-center gap-2">
-                <UsersThree size={18} className="text-primary-500" />
                 <h2 className="text-h3 font-semibold text-neutral-800">
                     {t('teamInsights.heading')}
                 </h2>
@@ -596,40 +577,33 @@ function TeamInsights({
                         ))}
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <StatStrip>
                         <KpiDeltaCard
-                            icon={Sparkle}
                             label={t('teamInsights.metrics.callsAnalyzed')}
                             value={c?.totalAnalyzed ?? 0}
                             previous={p?.totalAnalyzed ?? 0}
                             digits={0}
                         />
                         <KpiDeltaCard
-                            icon={User}
-                            tint="success"
                             label={t('teamInsights.metrics.avgCallerRating')}
                             value={c?.avgCallerSelfGoalRating ?? null}
                             previous={p?.avgCallerSelfGoalRating ?? null}
                             suffix="/10"
                         />
                         <KpiDeltaCard
-                            icon={CheckCircle}
-                            tint="info"
                             label={t('teamInsights.metrics.avgCallOutput')}
                             value={c?.avgCallOutputRating ?? null}
                             previous={p?.avgCallOutputRating ?? null}
                             suffix="/10"
                         />
                         <KpiDeltaCard
-                            icon={Smiley}
-                            tint="warning"
                             label={t('teamInsights.metrics.positiveSentiment')}
                             value={positive}
                             previous={positivePct(p?.sentimentDistribution)}
                             digits={0}
                             suffix="%"
                         />
-                    </div>
+                    </StatStrip>
                 )}
             </div>
 
@@ -643,32 +617,27 @@ function TeamInsights({
                         ))}
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <StatStrip columns={3}>
                         <KpiDeltaCard
-                            icon={ArrowsClockwise}
                             label={t('teamInsights.metrics.leadsDispositioned')}
                             value={actC.dispositioned}
                             previous={actP.dispositioned}
                             digits={0}
                         />
                         <KpiDeltaCard
-                            icon={Phone}
-                            tint="info"
                             label={t('teamInsights.metrics.callsMade')}
                             value={actC.calls}
                             previous={actP.calls}
                             digits={0}
                         />
                         <KpiDeltaCard
-                            icon={PhoneCall}
-                            tint="success"
                             label={t('teamInsights.metrics.teamReach')}
                             value={actC.reach}
                             previous={actP.reach}
                             digits={0}
                             suffix="%"
                         />
-                    </div>
+                    </StatStrip>
                 )}
             </div>
 
@@ -704,13 +673,13 @@ function CoachingDrillIn({
 
     if (isLoading)
         return (
-            <div className="p-3 text-caption text-neutral-400">
+            <div className="p-3 text-caption text-neutral-500">
                 {t('counsellorBreakdown.coaching.loading')}
             </div>
         );
     if (!data || data.totalAnalyzed === 0) {
         return (
-            <div className="p-3 text-caption text-neutral-400">
+            <div className="p-3 text-caption text-neutral-500">
                 {t('counsellorBreakdown.coaching.noCoaching')}
             </div>
         );
@@ -758,16 +727,13 @@ function CoachingDrillIn({
                             key={i}
                             className="flex items-start gap-2 rounded-lg bg-neutral-50 px-3 py-2 text-caption text-neutral-700"
                         >
-                            <span className="flex size-5 shrink-0 items-center justify-center rounded-md bg-warning-50 text-warning-600">
-                                <Target className="size-3.5" />
-                            </span>
                             <span>{tip.text}</span>
                         </li>
                     ))}
                 </ul>
             )}
             {weakest.length === 0 && tips.length === 0 && (
-                <span className="text-caption text-neutral-400">
+                <span className="text-caption text-neutral-500">
                     {t('counsellorBreakdown.coaching.notEnoughSignal')}
                 </span>
             )}
@@ -952,11 +918,10 @@ function CounsellorBreakdown({
     return (
         <section className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
-                <ChartLineUp size={18} className="text-primary-500" />
                 <h2 className="text-h3 font-semibold text-neutral-800">
                     {t('counsellorBreakdown.heading')}
                 </h2>
-                <span className="text-caption text-neutral-400">
+                <span className="text-caption text-neutral-500">
                     {t('counsellorBreakdown.subtitle')}
                 </span>
                 {rows.length > 1 && (
@@ -985,14 +950,14 @@ function CounsellorBreakdown({
             {loading ? (
                 <div className="h-40 animate-pulse rounded-xl bg-neutral-100" />
             ) : rows.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-neutral-200 p-6 text-center text-body text-neutral-400">
+                <div className="p-6 text-center text-body text-neutral-500">
                     {t('counsellorBreakdown.noActivity')}
                 </div>
             ) : (
                 <div className="overflow-x-auto">
                     <div className="flex min-w-max flex-col gap-3">
                         {/* Shared column header — aligns with each card's metric row */}
-                        <div className="flex items-center px-4 text-caption uppercase tracking-wide text-neutral-500">
+                        <div className="flex items-center px-4 text-caption text-neutral-500">
                             <span className="w-6 shrink-0" />
                             <span className="min-w-40 flex-1">
                                 {t('counsellorBreakdown.columns.counsellor')}
@@ -1021,7 +986,7 @@ function CounsellorBreakdown({
                                 // rep, and the gap-3 between cards keeps them clearly apart.
                                 <div
                                     key={r.userId}
-                                    className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm"
+                                    className="overflow-hidden rounded-xl border border-neutral-200 bg-white"
                                 >
                                     <div
                                         className={cn(
@@ -1038,7 +1003,7 @@ function CounsellorBreakdown({
                                             )}
                                         </span>
                                         <span className="flex min-w-40 flex-1 items-center gap-2.5 font-medium text-neutral-800">
-                                            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-50 text-caption font-semibold text-primary-600">
+                                            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-caption font-semibold text-neutral-700">
                                                 {r.name.slice(0, 1).toUpperCase()}
                                             </span>
                                             <span className="truncate">{r.name}</span>
@@ -1067,7 +1032,7 @@ function CounsellorBreakdown({
                                     </div>
                                     {open && (
                                         <div className="border-t border-neutral-200">
-                                            <div className="flex items-center gap-1.5 bg-neutral-50 px-4 py-2 text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                                            <div className="flex items-center gap-1.5 bg-neutral-50 px-4 py-2 text-caption font-medium text-neutral-500">
                                                 <Lightbulb size={13} />{' '}
                                                 {t('counsellorBreakdown.whatTheyCanImprove')}
                                             </div>
@@ -1112,39 +1077,28 @@ function PeriodControl({
         onChange({ kind: 'custom', fromMs, toMs });
     };
 
-    const pill = (active: boolean) =>
-        cn(
-            'rounded-full border px-3 py-1.5 text-caption font-medium transition-colors',
-            active
-                ? 'border-primary-500 bg-primary-500 text-white'
-                : 'border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50'
-        );
-
     return (
         <div className="flex flex-col items-start gap-2 sm:items-end">
-            <div className="flex flex-wrap items-center gap-1.5">
-                {PRESETS.map((days) => (
-                    <button
-                        key={days}
-                        type="button"
-                        onClick={() => onChange({ kind: 'preset', days })}
-                        className={pill(activeDays === days)}
-                    >
-                        {t('period.days', { count: days })}
-                    </button>
-                ))}
-                <button
-                    type="button"
-                    onClick={() => {
-                        setFrom(current.fromDate);
-                        setTo(current.toDate);
-                        onChange({ kind: 'custom', fromMs: current.from, toMs: current.to });
-                    }}
-                    className={pill(isCustom)}
-                >
-                    {t('period.custom')}
-                </button>
-            </div>
+            <Segmented
+                label={t('period.label')}
+                value={isCustom ? 'custom' : String(activeDays)}
+                onChange={(value) => {
+                    if (value !== 'custom') {
+                        onChange({ kind: 'preset', days: Number(value) });
+                        return;
+                    }
+                    setFrom(current.fromDate);
+                    setTo(current.toDate);
+                    onChange({ kind: 'custom', fromMs: current.from, toMs: current.to });
+                }}
+                options={[
+                    ...PRESETS.map((days) => ({
+                        value: String(days),
+                        label: t('period.days', { count: days }),
+                    })),
+                    { value: 'custom', label: t('period.custom') },
+                ]}
+            />
             {isCustom && (
                 <div className="flex items-center gap-2">
                     <input
@@ -1157,7 +1111,7 @@ function PeriodControl({
                         className="h-9 rounded-md border border-neutral-300 bg-white px-2 text-body text-neutral-800 focus:border-primary-500 focus:outline-none"
                         aria-label={t('period.startDateLabel')}
                     />
-                    <span className="text-caption text-neutral-400">{t('period.to')}</span>
+                    <span className="text-caption text-neutral-500">{t('period.to')}</span>
                     <input
                         type="date"
                         value={to}
@@ -1190,50 +1144,41 @@ export function AiIntelligencePage() {
     const { current, previous } = useMemo(() => windowsFor(period), [period]);
 
     return (
-        <div className="flex flex-col gap-6 p-6">
-            <header className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex min-w-0 items-start gap-3">
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                        <Sparkle size={22} weight="duotone" />
-                    </span>
-                    <div className="flex flex-col gap-1">
-                        <h1 className="text-h2 font-semibold text-neutral-900">
-                            {t('header.title')}
-                        </h1>
-                        <p className="max-w-xl text-body text-neutral-500">
-                            {t('header.subtitle')}
-                        </p>
-                    </div>
-                </div>
-                <div className="flex items-start gap-2">
-                    <PeriodControl period={period} current={current} onChange={setPeriod} />
-                    <SettingsQuickAccessButton
-                        settingsKey={SettingsTabs.CrmIntelligence}
-                        label={t('header.settings')}
-                    />
-                </div>
-            </header>
+        <div className="flex flex-col gap-6">
+            <PageHeader
+                title={t('header.title')}
+                description={t('header.subtitle')}
+                actions={
+                    <>
+                        <PeriodControl period={period} current={current} onChange={setPeriod} />
+                        <SettingsQuickAccessButton
+                            settingsKey={SettingsTabs.CrmIntelligence}
+                            label={t('header.settings')}
+                        />
+                    </>
+                }
+            />
 
             {/* Feature is off but there's historical data — show it read-only and
                 make clear no new calls are being analyzed. */}
             {instituteId && !enabled && hasData && (
                 <div className="flex items-start gap-2 rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-caption text-warning-700">
-                    <Sparkle size={16} weight="fill" className="mt-0.5 shrink-0 text-warning-500" />
+                    <AiMark size={16} className="mt-0.5 shrink-0 text-neutral-500" />
                     <span>{t('banner.offWithData')}</span>
                 </div>
             )}
 
             {!instituteId ? (
-                <div className="rounded-xl border border-dashed border-neutral-200 p-8 text-center text-body text-neutral-400">
+                <div className="p-8 text-center text-body text-neutral-500">
                     {t('loadingInstitute')}
                 </div>
             ) : !showContent ? (
-                <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-neutral-200 bg-white p-10 text-center">
-                    <Sparkle size={28} className="text-neutral-300" />
+                <div className="flex flex-col items-center gap-2 p-10 text-center">
+                    <AiMark size={28} className="text-neutral-300" />
                     <p className="text-body font-medium text-neutral-600">
                         {t('emptyState.title')}
                     </p>
-                    <p className="max-w-md text-caption text-neutral-400">
+                    <p className="max-w-md text-caption text-neutral-500">
                         {t('emptyState.description')}
                     </p>
                 </div>

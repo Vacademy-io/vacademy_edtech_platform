@@ -14,7 +14,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     Form,
     FormControl,
@@ -37,6 +36,8 @@ import {
     type FeeControlValues,
 } from '@/services/fee-controls';
 import { PeriodLockCard } from './PeriodLockCard';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
 
 /**
  * The form asks the two date questions as "limit it" switches, so that every switch on this
@@ -225,126 +226,119 @@ export default function FeeControlsSettings() {
     );
 
     const section = (title: string) => (
-        <h3 className="border-t border-neutral-200 pt-5 text-subtitle font-semibold text-neutral-800 first:border-t-0 first:pt-0">
+        <h3 className="border-t border-neutral-200 pt-5 text-title text-neutral-900 first:border-t-0 first:pt-0">
             {title}
         </h3>
     );
 
     return (
-        <div className="flex flex-col gap-6 p-4 sm:p-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('settings.title')}</CardTitle>
-                    <CardDescription>{t('settings.description')}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    {query.isPending && (
-                        <div className="flex flex-col gap-4">
-                            <Skeleton className="h-10 w-full" />
-                            <Skeleton className="h-10 w-full" />
-                            <Skeleton className="h-10 w-full" />
-                            <Skeleton className="h-10 w-full" />
-                        </div>
-                    )}
-                    {query.isError && (
-                        <div
-                            role="alert"
-                            className="flex flex-wrap items-center gap-3 text-body text-danger-600"
+        <div className="flex flex-col gap-6">
+            <PageHeader title={t('settings.title')} description={t('settings.description')} />
+            <SectionCard>
+                {query.isPending && (
+                    <div className="flex flex-col gap-4">
+                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-10 w-full" />
+                    </div>
+                )}
+                {query.isError && (
+                    <div
+                        role="alert"
+                        className="flex flex-wrap items-center gap-3 text-body text-danger-600"
+                    >
+                        {t('settings.loadFailed')}
+                        <MyButton
+                            type="button"
+                            buttonType="text"
+                            scale="small"
+                            onClick={() => void query.refetch()}
                         >
-                            {t('settings.loadFailed')}
-                            <MyButton
-                                type="button"
-                                buttonType="text"
-                                scale="small"
-                                onClick={() => void query.refetch()}
-                            >
-                                {t('retry')}
-                            </MyButton>
-                        </div>
-                    )}
-                    {query.isSuccess && (
-                        <Form {...form}>
-                            <form onSubmit={save} className="flex flex-col gap-5" noValidate>
-                                {section(t('settings.sections.dayClose'))}
-                                {switchRow(
-                                    'dayClose',
-                                    t('settings.dayClose.label'),
-                                    hasCentres
-                                        ? t('settings.dayClose.helpCentres', terms)
-                                        : t('settings.dayClose.help')
-                                )}
+                            {t('retry')}
+                        </MyButton>
+                    </div>
+                )}
+                {query.isSuccess && (
+                    <Form {...form}>
+                        <form onSubmit={save} className="flex flex-col gap-5" noValidate>
+                            {section(t('settings.sections.dayClose'))}
+                            {switchRow(
+                                'dayClose',
+                                t('settings.dayClose.label'),
+                                hasCentres
+                                    ? t('settings.dayClose.helpCentres', terms)
+                                    : t('settings.dayClose.help')
+                            )}
 
-                                {section(t('settings.sections.dates'))}
-                                {switchRow(
-                                    'limitBackdate',
-                                    t('settings.limitBackdate.label'),
-                                    t('settings.limitBackdate.help')
+                            {section(t('settings.sections.dates'))}
+                            {switchRow(
+                                'limitBackdate',
+                                t('settings.limitBackdate.label'),
+                                t('settings.limitBackdate.help')
+                            )}
+                            {limitBackdate &&
+                                numberRow(
+                                    'maxBackdateDays',
+                                    t('settings.backdateDays.label'),
+                                    t('settings.backdateDays.help'),
+                                    false,
+                                    { max: 3650, step: '1', inputMode: 'numeric' }
                                 )}
-                                {limitBackdate &&
-                                    numberRow(
-                                        'maxBackdateDays',
-                                        t('settings.backdateDays.label'),
-                                        t('settings.backdateDays.help'),
-                                        false,
-                                        { max: 3650, step: '1', inputMode: 'numeric' }
-                                    )}
-                                {switchRow(
-                                    'blockFutureDates',
-                                    t('settings.blockFutureDates.label'),
-                                    t('settings.blockFutureDates.help')
-                                )}
+                            {switchRow(
+                                'blockFutureDates',
+                                t('settings.blockFutureDates.label'),
+                                t('settings.blockFutureDates.help')
+                            )}
 
-                                {section(t('settings.sections.discounts'))}
-                                {switchRow(
-                                    'discountApproval',
-                                    t('settings.discountApproval.label'),
-                                    t('settings.discountApproval.help')
-                                )}
-                                {numberRow(
-                                    'discountAutoApprovePercent',
-                                    t('settings.freeLimit.label'),
-                                    approvalOn
-                                        ? t('settings.freeLimit.help')
-                                        : t('settings.freeLimit.helpOff'),
-                                    !approvalOn,
-                                    { max: 100, step: 'any', inputMode: 'decimal' }
-                                )}
-                                {switchRow(
-                                    'reverseLedgerOnRetract',
-                                    t('settings.reverseLedgerOnRetract.label'),
-                                    t('settings.reverseLedgerOnRetract.help')
-                                )}
+                            {section(t('settings.sections.discounts'))}
+                            {switchRow(
+                                'discountApproval',
+                                t('settings.discountApproval.label'),
+                                t('settings.discountApproval.help')
+                            )}
+                            {numberRow(
+                                'discountAutoApprovePercent',
+                                t('settings.freeLimit.label'),
+                                approvalOn
+                                    ? t('settings.freeLimit.help')
+                                    : t('settings.freeLimit.helpOff'),
+                                !approvalOn,
+                                { max: 100, step: 'any', inputMode: 'decimal' }
+                            )}
+                            {switchRow(
+                                'reverseLedgerOnRetract',
+                                t('settings.reverseLedgerOnRetract.label'),
+                                t('settings.reverseLedgerOnRetract.help')
+                            )}
 
-                                {section(t('settings.sections.refunds'))}
-                                {switchRow(
-                                    'refunds',
-                                    t('settings.refunds.label'),
-                                    t('settings.refunds.help')
-                                )}
-                                {switchRow(
-                                    'fullVoidUnwind',
-                                    t('settings.fullVoidUnwind.label'),
-                                    t('settings.fullVoidUnwind.help')
-                                )}
+                            {section(t('settings.sections.refunds'))}
+                            {switchRow(
+                                'refunds',
+                                t('settings.refunds.label'),
+                                t('settings.refunds.help')
+                            )}
+                            {switchRow(
+                                'fullVoidUnwind',
+                                t('settings.fullVoidUnwind.label'),
+                                t('settings.fullVoidUnwind.help')
+                            )}
 
-                                <div className="flex justify-end">
-                                    <MyButton
-                                        type="submit"
-                                        buttonType="primary"
-                                        disable={
-                                            !form.formState.isDirty || form.formState.isSubmitting
-                                        }
-                                    >
-                                        {form.formState.isSubmitting
-                                            ? t('settings.saving')
-                                            : t('settings.save')}
-                                    </MyButton>
-                                </div>
-                            </form>
-                        </Form>
-                    )}
-                </CardContent>
-            </Card>
+                            <div className="flex justify-end">
+                                <MyButton
+                                    type="submit"
+                                    buttonType="primary"
+                                    disable={!form.formState.isDirty || form.formState.isSubmitting}
+                                >
+                                    {form.formState.isSubmitting
+                                        ? t('settings.saving')
+                                        : t('settings.save')}
+                                </MyButton>
+                            </div>
+                        </form>
+                    </Form>
+                )}
+            </SectionCard>
 
             {instituteId && <PeriodLockCard instituteId={instituteId} />}
         </div>

@@ -39,6 +39,7 @@ import {
 } from '../-constants';
 import { useSourceActions } from '../-hooks';
 import type { KnowledgeSource, SourceKind } from '../-types';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 const KIND_ICON: Record<SourceKind, typeof FilePdf> = {
     PDF: FilePdf,
@@ -198,14 +199,14 @@ function SourceRow({
                                             })
                                         }
                                     >
-                                        <ArrowClockwise className="me-2 size-4" />
+                                        <ArrowClockwise className="size-4" />
                                         {t('readAgain')}
                                     </DropdownMenuItem>
                                     <DropdownMenuItem
                                         className="text-danger-600"
                                         onClick={() => onDeleteRequest(source)}
                                     >
-                                        <Trash className="me-2 size-4" />
+                                        <Trash className="size-4" />
                                         {t('remove')}
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
@@ -241,7 +242,7 @@ function SourceRow({
                 <p className="ps-8 text-caption text-danger-600">{source.error_message}</p>
             )}
             {!source.is_active && source.status !== 'FAILED' && (
-                <p className="ps-8 text-caption text-neutral-400">{t('notActive')}</p>
+                <p className="ps-8 text-caption text-neutral-500">{t('notActive')}</p>
             )}
         </div>
     );
@@ -254,10 +255,10 @@ export const SourcesTable = ({ kbId, sources, writable }: SourcesTableProps) => 
 
     if (sources.length === 0) {
         return (
-            <Card className="flex flex-col items-center gap-2 p-8 text-center">
-                <FilePdf className="size-6 text-neutral-300" />
-                <p className="text-body text-neutral-500">{t('emptyState')}</p>
-            </Card>
+            <EmptyState
+                compact
+                title={t('emptyState')}
+            />
         );
     }
 

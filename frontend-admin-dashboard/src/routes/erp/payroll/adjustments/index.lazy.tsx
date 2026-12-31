@@ -19,7 +19,7 @@ function VariablePayPage() {
     const { setNavHeading } = useNavHeadingStore();
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('title')}</h1>);
+        setNavHeading(t('title'));
     }, [setNavHeading, t]);
 
     return (
@@ -27,8 +27,8 @@ function VariablePayPage() {
             <Helmet>
                 <title>{t('title')}</title>
             </Helmet>
-            <div className="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col gap-6 p-4 sm:p-6">
-                <AdjustmentsMain />
+            <div className="flex w-full flex-1 flex-col gap-6">
+                <AdjustmentsMain title={t('title')} />
             </div>
         </>
     );

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CaretDown, CaretRight, MagnifyingGlass } from '@phosphor-icons/react';
-import { MyInput } from '@/components/design-system/input';
+import { CaretDown, CaretRight } from '@phosphor-icons/react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -10,6 +9,7 @@ import {
     type LibraryNode,
     type LibraryTreeNode,
 } from '../-services/question-library-services';
+import { SearchField } from '@/components/design-system/search-field';
 
 const INDENT = ['pl-1', 'pl-5', 'pl-9', 'pl-14', 'pl-16'];
 const indentFor = (depth: number) => INDENT[Math.min(Math.max(depth, 1), INDENT.length) - 1];
@@ -53,7 +53,7 @@ export const TopicChooser = ({
             className={cn(
                 'flex min-w-0 flex-1 items-center gap-2 py-2 pr-3 text-body',
                 !allowed(node)
-                    ? 'text-neutral-400'
+                    ? 'text-neutral-500'
                     : picked.has(node.id)
                       ? 'cursor-pointer text-primary-500'
                       : 'cursor-pointer text-neutral-600'
@@ -114,16 +114,12 @@ export const TopicChooser = ({
 
     return (
         <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-2">
-                <MagnifyingGlass size={16} className="text-neutral-400" />
-                <MyInput
-                    inputType="text"
-                    inputPlaceholder={t('picker.search')}
-                    input={search}
-                    onChangeFunction={(e) => setSearch(e.target.value)}
-                    className="w-full"
-                />
-            </div>
+            <SearchField
+                fill
+                placeholder={t('picker.search')}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+            />
             <ul className="flex max-h-96 flex-col overflow-y-auto">
                 {!searching && roots.map(row)}
                 {searching &&

@@ -5,6 +5,8 @@ import { useFileUpload } from '@/hooks/use-file-upload';
 import { getUserId } from '@/utils/userDetails';
 import { createInputVideo, type InputVideoMode } from '../-services/input-video';
 import { toast } from 'sonner';
+import { actionName } from '@/lib/action-names';
+import { MyButton } from '@/components/design-system/button';
 
 const ACCEPTED_TYPES = ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-msvideo'];
 const MAX_SIZE_MB = 500;
@@ -102,7 +104,7 @@ export function UploadVideoDialog({ apiKey, onClose, onComplete }: UploadVideoDi
                 {/* Header */}
                 <div className="mb-4 flex items-center justify-between">
                     <h2 className="text-lg font-semibold">{t('title')}</h2>
-                    <button
+                    <button title={actionName('close')}
                         onClick={onClose}
                         disabled={busy}
                         className="text-gray-400 hover:text-gray-600"
@@ -121,7 +123,7 @@ export function UploadVideoDialog({ apiKey, onClose, onComplete }: UploadVideoDi
                                 {t('fileSize', { size: (file.size / 1024 / 1024).toFixed(1) })}
                             </span>
                             {!busy && (
-                                <button
+                                <button title={actionName('remove')}
                                     onClick={() => setFile(null)}
                                     className="text-gray-400 hover:text-gray-600"
                                 >
@@ -132,7 +134,7 @@ export function UploadVideoDialog({ apiKey, onClose, onComplete }: UploadVideoDi
                     ) : (
                         <button
                             onClick={() => fileInputRef.current?.click()}
-                            className="flex w-full flex-col items-center gap-2 rounded-md border-2 border-dashed border-gray-300 px-4 py-8 text-sm text-gray-500 hover:border-gray-400 hover:text-gray-700"
+                            className="flex w-full flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-300 px-4 py-8 text-sm text-gray-500 hover:border-primary-400 hover:text-gray-700 bg-neutral-50"
                         >
                             <UploadSimple className="size-6" />
                             <span>{t('filePicker.selectPrompt')}</span>
@@ -152,13 +154,13 @@ export function UploadVideoDialog({ apiKey, onClose, onComplete }: UploadVideoDi
 
                 {/* Name */}
                 <div className="mb-4">
-                    <label className="mb-1 block text-sm font-medium">{t('name.label')}</label>
+                    <label className="mb-1 block text-body font-medium text-neutral-800">{t('name.label')}</label>
                     <input
                         type="text"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder={t('name.placeholder')}
-                        className="w-full rounded-md border px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary-400 focus:outline-none focus:ring-1 focus:ring-primary-400"
                         disabled={busy}
                     />
                 </div>
@@ -213,20 +215,22 @@ export function UploadVideoDialog({ apiKey, onClose, onComplete }: UploadVideoDi
 
                 {/* Actions */}
                 <div className="flex justify-end gap-2">
-                    <button
+                    <MyButton
                         onClick={onClose}
                         disabled={busy}
-                        className="rounded-md border px-4 py-2 text-sm hover:bg-gray-50"
+                        buttonType="secondary"
+                        scale="medium"
                     >
                         {t('actions.cancel')}
-                    </button>
-                    <button
+                    </MyButton>
+                    <MyButton
                         onClick={handleSubmit}
                         disabled={!file || !name.trim() || busy}
-                        className="bg-primary text-primary-foreground rounded-md px-4 py-2 text-sm font-medium disabled:opacity-50"
+                        buttonType="primary"
+                        scale="medium"
                     >
                         {busy ? t('actions.processing') : t('actions.upload')}
-                    </button>
+                    </MyButton>
                 </div>
             </div>
         </div>

@@ -25,8 +25,8 @@
         "slideCreationFailed": "Quiz slide creation failed."
     },
     "toasts": {
-        "quizAdded": "Quiz added successfully!",
-        "quizCreated": "Quiz created successfully!",
+        "quizAdded": "Quiz added",
+        "quizCreated": "Quiz created",
         "previewUpdateIssue": "Quiz created, but there was an issue updating the preview. Please refresh the page."
     }
 }

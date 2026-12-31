@@ -48,6 +48,7 @@ export function PhoneFrame({ children, size, className }: PhoneFrameProps) {
     return (
         <span
             aria-hidden="true"
+            data-learner-true
             className={cn(
                 'block w-full bg-neutral-800 shadow-sm',
                 size === 'lg' ? 'rounded-3xl p-2' : 'rounded-2xl p-1',

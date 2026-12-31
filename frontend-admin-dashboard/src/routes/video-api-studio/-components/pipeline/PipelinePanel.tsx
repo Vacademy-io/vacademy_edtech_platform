@@ -482,7 +482,7 @@ export function PipelinePanel({
 
             {/* Stages list */}
             <div className="rounded-lg border bg-card p-3 shadow-sm">
-                <div className="mb-2 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="mb-2 text-caption font-medium text-muted-foreground">
                     {t('stagesList.heading')}
                 </div>
                 <ul className="space-y-1 text-xs">
@@ -529,7 +529,7 @@ export function PipelinePanel({
             {/* Production stats */}
             {(stats.cumulativeTokens || stats.tokenUsage) && (
                 <div className="rounded-lg border bg-card p-3 shadow-sm">
-                    <div className="mb-2 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="mb-2 text-caption font-medium text-muted-foreground">
                         {t('stats.heading')}
                     </div>
                     <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-2xs">
@@ -565,10 +565,10 @@ export function PipelinePanel({
                         {aiVideoShotCount > 0 && (
                             <>
                                 <dt className="text-muted-foreground">{t('stats.aiVideo')}</dt>
-                                <dd title={aiVideoTooltip} className="font-medium text-violet-700">
-                                    ✨ {t('stats.aiVideoShots', { count: aiVideoShotCount })}
+                                <dd title={aiVideoTooltip} className="font-medium">
+                                    {t('stats.aiVideoShots', { count: aiVideoShotCount })}
                                     {aiVideoCreditsSpent != null && (
-                                        <span className="ml-1 font-mono tabular-nums text-violet-500">
+                                        <span className="ms-1 tabular-nums text-neutral-500">
                                             ({formatCredits(aiVideoCreditsSpent, { precision: 0, t })})
                                         </span>
                                     )}
@@ -585,7 +585,7 @@ export function PipelinePanel({
 
             {/* Artifact URLs */}
             <div className="rounded-lg border bg-card p-3 shadow-sm">
-                <div className="mb-2 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="mb-2 text-caption font-medium text-muted-foreground">
                     {t('assets.heading')}
                 </div>
                 <ul className="space-y-1 text-2xs">
@@ -625,7 +625,7 @@ export function PipelinePanel({
 
             {/* Actions */}
             <div className="rounded-lg border bg-card p-3 shadow-sm">
-                <div className="mb-2 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="mb-2 text-caption font-medium text-muted-foreground">
                     {t('actionsCard.heading')}
                 </div>
                 <div className="space-y-2">

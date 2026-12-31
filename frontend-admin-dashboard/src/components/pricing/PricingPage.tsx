@@ -28,7 +28,7 @@ export function PricingPage() {
             <div className="mx-auto w-full px-4 sm:px-6 lg:px-8">
                 {/* Header */}
                 <div className="mx-auto max-w-4xl text-center">
-                    <h2 className="text-base font-semibold leading-7 text-orange-600">Pricing</h2>
+                    <h2 className="text-title text-neutral-900">Pricing</h2>
                     <p className="mt-2 text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
                         The right price for you, whoever you are
                     </p>
@@ -72,7 +72,7 @@ export function PricingPage() {
                         value={currency}
                         onValueChange={(value: CurrencyCode) => setCurrency(value)}
                     >
-                        <SelectTrigger className="w-[120px]">
+                        <SelectTrigger aria-label="Currency" className="w-[120px]">
                             <SelectValue placeholder="Currency" />
                         </SelectTrigger>
                         <SelectContent>
@@ -100,9 +100,7 @@ export function PricingPage() {
                                     : 'ring-slate-200'
                             )}
                         >
-                            <h3 className="text-lg font-semibold leading-8 text-slate-900">
-                                {plan.name}
-                            </h3>
+                            <h3 className="text-title text-neutral-900">{plan.name}</h3>
                             <p className="mt-4 text-sm leading-6 text-slate-600">
                                 {plan.description}
                             </p>

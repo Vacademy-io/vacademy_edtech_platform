@@ -36,43 +36,29 @@ import { TagInput } from '@/components/ui/tag-input';
 import { useDropzone } from 'react-dropzone';
 import { cn } from '@/lib/utils';
 import {
-    ArrowLeft,
-    BookOpen,
-    Layers,
-    Brain,
     CheckCircle,
-    Clock,
-    User,
-    Tag,
-    RefreshCw,
-    Save,
-    Target,
-    Edit2,
-    ChevronsDown,
-    ChevronsUp,
+    ArrowsClockwise,
+    PencilSimple,
+    CaretDoubleDown,
+    CaretDoubleUp,
     FileText,
     Video,
     Code,
-    FileQuestion,
-    ClipboardList,
+    Exam,
+    ClipboardText,
     FileCode,
     Upload,
     X,
     Image as ImageIcon,
-    GripVertical,
-    Trash2,
-    Sparkles,
+    DotsSixVertical,
+    Trash,
     Plus,
     File,
     Notebook,
-    Terminal,
-    Puzzle,
-    BookOpen as BookOpenIcon,
+    PuzzlePiece,
     Info,
     Link,
-    AlertTriangle,
-} from 'lucide-react';
-import { motion } from 'framer-motion';
+} from '@phosphor-icons/react';
 import { Shimmer } from '@/components/ui/shimmer';
 import { useEffect, useRef } from 'react';
 import {
@@ -95,6 +81,8 @@ import { useInstituteDetailsStore } from '@/stores/students/students-list/useIns
 import { getTerminology, getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { extractYouTubeVideoId } from '@/utils/youtube';
+import { PageHeader } from '@/components/design-system/page-header';
+import { actionName } from '@/lib/action-names';
 
 export const Route = createLazyFileRoute('/study-library/ai-copilot/course-outline/')({
     component: RouteComponent,
@@ -613,10 +601,11 @@ const SortableSessionItem = ({
                             <button
                                 {...attributes}
                                 {...listeners}
-                                className="cursor-grab active:cursor-grabbing text-neutral-400 hover:text-neutral-600 opacity-0 group-hover:opacity-100 transition-opacity"
+                                title={actionName('drag')}
+                                className="cursor-grab active:cursor-grabbing text-neutral-400 hover:text-neutral-600 opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
                                 onClick={(e) => e.stopPropagation()}
                             >
-                                <GripVertical className="h-4 w-4" />
+                                <DotsSixVertical className="h-4 w-4" />
                             </button>
                             {isEditing ? (
                                 <Input
@@ -631,7 +620,7 @@ const SortableSessionItem = ({
                                     autoFocus
                                 />
                             ) : (
-                                <h3 className="text-base font-semibold text-neutral-900">
+                                <h3 className="text-title text-neutral-900">
                                     {t('session.label', { number: index + 1, title: session.title })}
                                 </h3>
                             )}
@@ -644,7 +633,7 @@ const SortableSessionItem = ({
                                             e.stopPropagation();
                                             handleSaveEdit();
                                         }}
-                                        className="rounded p-1 text-xs text-indigo-600 hover:bg-indigo-50"
+                                        className="rounded p-1 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
                                         title={t('actions.save')}
                                     >
                                         <CheckCircle className="h-3.5 w-3.5" />
@@ -667,20 +656,20 @@ const SortableSessionItem = ({
                                             e.stopPropagation();
                                             setIsEditing(true);
                                         }}
-                                        className="rounded p-1 text-xs text-indigo-600 hover:bg-indigo-50 opacity-0 group-hover:opacity-100 transition-opacity"
+                                        className="rounded p-1 text-xs text-neutral-600 hover:bg-neutral-100 opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
                                         title={t('actions.edit')}
                                     >
-                                        <Edit2 className="h-3.5 w-3.5" />
+                                        <PencilSimple className="h-3.5 w-3.5" />
                                     </button>
                                     <button
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             onDelete(session.id);
                                         }}
-                                        className="rounded p-1 text-xs text-red-600 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-opacity"
+                                        className="rounded p-1 text-xs text-danger-600 hover:bg-danger-50 opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
                                         title={t('actions.delete')}
                                     >
-                                        <Trash2 className="h-3.5 w-3.5" />
+                                        <Trash className="h-3.5 w-3.5" />
                                     </button>
                                 </>
                             )}
@@ -760,56 +749,56 @@ const SortableSlideItem = ({ slide, sessionId, onEdit, onDelete, onUpdatePrompt 
     const getSlideIcon = () => {
         switch (slide.type) {
             case 'objectives':
-                return <FileText className="h-4 w-4 text-blue-600" />;
+                return <FileText className="h-4 w-4 text-neutral-500" />;
             case 'topic':
                 return (
                     <>
-                        <Video className="h-4 w-4 text-red-600" />
-                        <Code className="h-4 w-4 text-green-600" />
+                        <Video className="h-4 w-4 text-neutral-500" />
+                        <Code className="h-4 w-4 text-neutral-500" />
                     </>
                 );
             case 'quiz':
-                return <FileQuestion className="h-4 w-4 text-purple-600" />;
+                return <Exam className="h-4 w-4 text-neutral-500" />;
             case 'homework':
             case 'assignment':
-                return <ClipboardList className="h-4 w-4 text-orange-600" />;
+                return <ClipboardText className="h-4 w-4 text-neutral-500" />;
             case 'solution':
-                return <FileCode className="h-4 w-4 text-indigo-600" />;
+                return <FileCode className="h-4 w-4 text-neutral-500" />;
             case 'doc':
-                return <FileText className="h-4 w-4 text-blue-600" />;
+                return <FileText className="h-4 w-4 text-neutral-500" />;
             case 'pdf':
-                return <File className="h-4 w-4 text-red-600" />;
+                return <File className="h-4 w-4 text-neutral-500" />;
             case 'video':
-                return <Video className="h-4 w-4 text-red-600" />;
+                return <Video className="h-4 w-4 text-neutral-500" />;
             case 'ai-video':
-                return <Video className="h-4 w-4 text-purple-600" />;
+                return <Video className="h-4 w-4 text-neutral-500" />;
             case 'image':
-                return <ImageIcon className="h-4 w-4 text-blue-600" />;
+                return <ImageIcon className="h-4 w-4 text-neutral-500" />;
             case 'jupyter':
-                return <Notebook className="h-4 w-4 text-orange-600" />;
+                return <Notebook className="h-4 w-4 text-neutral-500" />;
             case 'code-editor':
-                return <Code className="h-4 w-4 text-green-600" />;
+                return <Code className="h-4 w-4 text-neutral-500" />;
             case 'scratch':
-                return <Puzzle className="h-4 w-4 text-purple-600" />;
+                return <PuzzlePiece className="h-4 w-4 text-neutral-500" />;
             case 'video-jupyter':
                 return (
                     <>
-                        <Video className="h-4 w-4 text-red-600" />
-                        <Notebook className="h-4 w-4 text-orange-600" />
+                        <Video className="h-4 w-4 text-neutral-500" />
+                        <Notebook className="h-4 w-4 text-neutral-500" />
                     </>
                 );
             case 'video-code-editor':
                 return (
                     <>
-                        <Video className="h-4 w-4 text-red-600" />
-                        <Code className="h-4 w-4 text-green-600" />
+                        <Video className="h-4 w-4 text-neutral-500" />
+                        <Code className="h-4 w-4 text-neutral-500" />
                     </>
                 );
             case 'video-scratch':
                 return (
                     <>
-                        <Video className="h-4 w-4 text-red-600" />
-                        <Puzzle className="h-4 w-4 text-purple-600" />
+                        <Video className="h-4 w-4 text-neutral-500" />
+                        <PuzzlePiece className="h-4 w-4 text-neutral-500" />
                     </>
                 );
             default:
@@ -826,9 +815,10 @@ const SortableSlideItem = ({ slide, sessionId, onEdit, onDelete, onUpdatePrompt 
             <button
                 {...attributes}
                 {...listeners}
-                className="cursor-grab active:cursor-grabbing text-neutral-400 hover:text-neutral-600 opacity-0 group-hover:opacity-100 transition-opacity"
+                title={actionName('drag')}
+                className="cursor-grab active:cursor-grabbing text-neutral-400 hover:text-neutral-600 opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
             >
-                <GripVertical className="h-4 w-4" />
+                <DotsSixVertical className="h-4 w-4" />
             </button>
 
             <div className="flex items-center gap-2 flex-1">
@@ -854,7 +844,7 @@ const SortableSlideItem = ({ slide, sessionId, onEdit, onDelete, onUpdatePrompt 
                     <>
                         <button
                             onClick={handleSaveEdit}
-                            className="rounded p-1 text-xs text-indigo-600 hover:bg-indigo-50"
+                            className="rounded p-1 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
                             title={t('actions.save')}
                         >
                             <CheckCircle className="h-3.5 w-3.5" />
@@ -871,17 +861,17 @@ const SortableSlideItem = ({ slide, sessionId, onEdit, onDelete, onUpdatePrompt 
                     <>
                         <button
                             onClick={() => setIsEditing(true)}
-                            className="rounded p-1 text-xs text-indigo-600 hover:bg-indigo-50 opacity-0 group-hover:opacity-100 transition-opacity"
+                            className="rounded p-1 text-xs text-neutral-600 hover:bg-neutral-100 opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
                             title={t('actions.edit')}
                         >
-                            <Edit2 className="h-3.5 w-3.5" />
+                            <PencilSimple className="h-3.5 w-3.5" />
                         </button>
                         <button
                             onClick={() => onDelete(slide.id)}
-                            className="rounded p-1 text-xs text-red-600 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-opacity"
+                            className="rounded p-1 text-xs text-danger-600 hover:bg-danger-50 opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
                             title={t('actions.delete')}
                         >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash className="h-3.5 w-3.5" />
                         </button>
                     </>
                 )}
@@ -1618,15 +1608,9 @@ function RouteComponent() {
                 <Helmet>
                     <title>{t('pageMeta.loadingTitle')}</title>
                 </Helmet>
-                <div className="min-h-screen bg-gradient-to-b from-indigo-50 via-white to-purple-50">
-                    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-                        <div className="flex items-center justify-center gap-2 py-20">
-                            <RefreshCw className="h-5 w-5 animate-spin text-indigo-600" />
-                            <span className="text-sm font-medium text-indigo-600">
-                                {t('loading', { product: getAiProductName() })}
-                            </span>
-                        </div>
-                    </div>
+                <div className="flex items-center justify-center gap-2 py-20 text-body text-neutral-600">
+                    <ArrowsClockwise size={16} className="animate-spin" />
+                    {t('loading', { product: getAiProductName() })}
                 </div>
             </LayoutContainer>
         );
@@ -1639,56 +1623,30 @@ function RouteComponent() {
                 <meta name="description" content={t('pageMeta.description')} />
             </Helmet>
 
-            <div className="min-h-screen bg-gradient-to-b from-indigo-50 via-white to-purple-50">
-                <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
-                    {/* Header Section */}
-                    <motion.div
-                        initial={{ opacity: 0, y: -20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.5 }}
+            <div>
+                <div>
+                    <PageHeader
                         className="mb-6"
-                    >
-                        <button
-                            onClick={handleBack}
-                            className="mb-4 flex items-center gap-2 text-sm font-medium text-neutral-600 transition-colors hover:text-indigo-600"
-                        >
-                            <ArrowLeft className="h-4 w-4" />
-                            {t('backToCreateCourse')}
-                        </button>
-
-                        <div className="mb-6 flex items-start justify-between">
-                            <div>
-                                <h1 className="mb-2 text-3xl font-semibold text-neutral-900">
-                                    {t('stepHeading')}
-                                </h1>
-                                <p className="text-base text-gray-600">
-                                    {t('stepDescription')}
-                                </p>
-                            </div>
+                        title={t('stepHeading')}
+                        description={t('stepDescription')}
+                        onBack={handleBack}
+                        actions={
                             <MyButton
                                 buttonType="primary"
                                 scale="medium"
                                 onClick={handleGenerateCourse}
-                                className="min-w-[140px] bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700"
                             >
-                                <Sparkles className="h-4 w-4" />
                                 {t('generatePageContent')}
                             </MyButton>
-                        </div>
-                    </motion.div>
+                        }
+                    />
 
                     {/* Two Column Layout */}
                     <div ref={metadataContainerRef} className="grid gap-6 lg:grid-cols-[1fr_400px]">
                         {/* Left Column - Course Outline */}
-                        <motion.div
-                            initial={{ opacity: 0, x: -20 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ duration: 0.5, delay: 0.1 }}
-                            className="rounded-xl bg-white p-6 shadow-md"
-                        >
-                            <div className="mb-4 flex items-center justify-between">
-                                <h2 className="flex items-center gap-2 text-2xl font-semibold text-neutral-900">
-                                    <Layers className="h-6 w-6 text-indigo-600" />
+                        <section className="min-w-0 self-start rounded-xl border border-neutral-200 bg-white p-4 md:px-5">
+                            <div className="mb-2 flex items-center justify-between">
+                                <h2 className="text-title text-neutral-900">
                                     {t('courseOutline')}
                                 </h2>
                                 <div className="flex gap-2">
@@ -1699,12 +1657,12 @@ function RouteComponent() {
                                     >
                                         {isAllExpanded ? (
                                             <>
-                                                <ChevronsUp className="h-3 w-3" />
+                                                <CaretDoubleUp className="h-3 w-3" />
                                                 {t('collapseAll')}
                                             </>
                                         ) : (
                                             <>
-                                                <ChevronsDown className="h-3 w-3" />
+                                                <CaretDoubleDown className="h-3 w-3" />
                                                 {t('expandAll')}
                                             </>
                                         )}
@@ -1784,8 +1742,8 @@ function RouteComponent() {
                                                                         }}
                                                                     >
                                                                         <DialogTrigger asChild>
-                                                                            <button className="flex w-full items-center justify-center gap-2 rounded-md border-2 border-dashed border-neutral-300 bg-neutral-50 px-4 py-3 text-sm font-medium text-neutral-600 transition-colors hover:border-indigo-400 hover:bg-indigo-50">
-                                                                                <Plus className="h-4 w-4" />
+                                                                            <button className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-body font-medium text-primary-600 transition-colors hover:bg-primary-50">
+                                                                                <Plus className="size-4" />
                                                                                 {t('addPage')}
                                                                             </button>
                                                                         </DialogTrigger>
@@ -1805,11 +1763,11 @@ function RouteComponent() {
                                                                                             className={cn(
                                                                                                 "flex flex-col items-center gap-2 rounded-lg border p-4 transition-colors",
                                                                                                 selectedSlideType[session.id] === 'doc'
-                                                                                                    ? "border-indigo-500 bg-indigo-50"
-                                                                                                    : "border-neutral-200 bg-white hover:border-indigo-400 hover:bg-indigo-50"
+                                                                                                    ? "border-primary-300 bg-primary-50"
+                                                                                                    : "border-neutral-200 bg-white hover:border-primary-300 hover:bg-primary-50"
                                                                                             )}
                                                                                         >
-                                                                                            <FileText className="h-6 w-6 text-blue-600" />
+                                                                                            <FileText className="h-6 w-6 text-neutral-500" />
                                                                                             <span className="text-sm font-medium">{t('slideTypeOption.doc')}</span>
                                                                                         </button>
                                                                                         <button
@@ -1817,8 +1775,8 @@ function RouteComponent() {
                                                                                             className={cn(
                                                                                                 "flex flex-col items-center gap-2 rounded-lg border p-4 transition-colors",
                                                                                                 selectedSlideType[session.id] === 'pdf'
-                                                                                                    ? "border-indigo-500 bg-indigo-50"
-                                                                                                    : "border-neutral-200 bg-white hover:border-indigo-400 hover:bg-indigo-50"
+                                                                                                    ? "border-primary-300 bg-primary-50"
+                                                                                                    : "border-neutral-200 bg-white hover:border-primary-300 hover:bg-primary-50"
                                                                                             )}
                                                                                         >
                                                                                             <File className="h-6 w-6 text-red-600" />
@@ -1829,8 +1787,8 @@ function RouteComponent() {
                                                                                             className={cn(
                                                                                                 "flex flex-col items-center gap-2 rounded-lg border p-4 transition-colors",
                                                                                                 selectedSlideType[session.id] === 'video'
-                                                                                                    ? "border-indigo-500 bg-indigo-50"
-                                                                                                    : "border-neutral-200 bg-white hover:border-indigo-400 hover:bg-indigo-50"
+                                                                                                    ? "border-primary-300 bg-primary-50"
+                                                                                                    : "border-neutral-200 bg-white hover:border-primary-300 hover:bg-primary-50"
                                                                                             )}
                                                                                         >
                                                                                             <Video className="h-6 w-6 text-red-600" />
@@ -1841,11 +1799,11 @@ function RouteComponent() {
                                                                                             className={cn(
                                                                                                 "flex flex-col items-center gap-2 rounded-lg border p-4 transition-colors",
                                                                                                 selectedSlideType[session.id] === 'image'
-                                                                                                    ? "border-indigo-500 bg-indigo-50"
-                                                                                                    : "border-neutral-200 bg-white hover:border-indigo-400 hover:bg-indigo-50"
+                                                                                                    ? "border-primary-300 bg-primary-50"
+                                                                                                    : "border-neutral-200 bg-white hover:border-primary-300 hover:bg-primary-50"
                                                                                             )}
                                                                                         >
-                                                                                            <ImageIcon className="h-6 w-6 text-blue-600" />
+                                                                                            <ImageIcon className="h-6 w-6 text-neutral-500" />
                                                                                             <span className="text-sm font-medium">{t('slideTypeOption.image')}</span>
                                                                                         </button>
                                                                                         <button
@@ -1853,8 +1811,8 @@ function RouteComponent() {
                                                                                             className={cn(
                                                                                                 "flex flex-col items-center gap-2 rounded-lg border p-4 transition-colors",
                                                                                                 selectedSlideType[session.id] === 'jupyter'
-                                                                                                    ? "border-indigo-500 bg-indigo-50"
-                                                                                                    : "border-neutral-200 bg-white hover:border-indigo-400 hover:bg-indigo-50"
+                                                                                                    ? "border-primary-300 bg-primary-50"
+                                                                                                    : "border-neutral-200 bg-white hover:border-primary-300 hover:bg-primary-50"
                                                                                             )}
                                                                                         >
                                                                                             <Notebook className="h-6 w-6 text-orange-600" />
@@ -1865,8 +1823,8 @@ function RouteComponent() {
                                                                                             className={cn(
                                                                                                 "flex flex-col items-center gap-2 rounded-lg border p-4 transition-colors",
                                                                                                 selectedSlideType[session.id] === 'code-editor'
-                                                                                                    ? "border-indigo-500 bg-indigo-50"
-                                                                                                    : "border-neutral-200 bg-white hover:border-indigo-400 hover:bg-indigo-50"
+                                                                                                    ? "border-primary-300 bg-primary-50"
+                                                                                                    : "border-neutral-200 bg-white hover:border-primary-300 hover:bg-primary-50"
                                                                                             )}
                                                                                         >
                                                                                             <Code className="h-6 w-6 text-green-600" />
@@ -1877,11 +1835,11 @@ function RouteComponent() {
                                                                                             className={cn(
                                                                                                 "flex flex-col items-center gap-2 rounded-lg border p-4 transition-colors",
                                                                                                 selectedSlideType[session.id] === 'scratch'
-                                                                                                    ? "border-indigo-500 bg-indigo-50"
-                                                                                                    : "border-neutral-200 bg-white hover:border-indigo-400 hover:bg-indigo-50"
+                                                                                                    ? "border-primary-300 bg-primary-50"
+                                                                                                    : "border-neutral-200 bg-white hover:border-primary-300 hover:bg-primary-50"
                                                                                             )}
                                                                                         >
-                                                                                            <Puzzle className="h-6 w-6 text-purple-600" />
+                                                                                            <PuzzlePiece className="h-6 w-6 text-neutral-500" />
                                                                                             <span className="text-sm font-medium">{t('slideTypeOption.scratch')}</span>
                                                                                         </button>
                                                                                         <button
@@ -1889,8 +1847,8 @@ function RouteComponent() {
                                                                                             className={cn(
                                                                                                 "flex flex-col items-center gap-2 rounded-lg border p-4 transition-colors",
                                                                                                 selectedSlideType[session.id] === 'video-jupyter'
-                                                                                                    ? "border-indigo-500 bg-indigo-50"
-                                                                                                    : "border-neutral-200 bg-white hover:border-indigo-400 hover:bg-indigo-50"
+                                                                                                    ? "border-primary-300 bg-primary-50"
+                                                                                                    : "border-neutral-200 bg-white hover:border-primary-300 hover:bg-primary-50"
                                                                                             )}
                                                                                         >
                                                                                             <div className="flex items-center gap-1">
@@ -1904,8 +1862,8 @@ function RouteComponent() {
                                                                                             className={cn(
                                                                                                 "flex flex-col items-center gap-2 rounded-lg border p-4 transition-colors",
                                                                                                 selectedSlideType[session.id] === 'video-code-editor'
-                                                                                                    ? "border-indigo-500 bg-indigo-50"
-                                                                                                    : "border-neutral-200 bg-white hover:border-indigo-400 hover:bg-indigo-50"
+                                                                                                    ? "border-primary-300 bg-primary-50"
+                                                                                                    : "border-neutral-200 bg-white hover:border-primary-300 hover:bg-primary-50"
                                                                                             )}
                                                                                         >
                                                                                             <div className="flex items-center gap-1">
@@ -1919,13 +1877,13 @@ function RouteComponent() {
                                                                                             className={cn(
                                                                                                 "flex flex-col items-center gap-2 rounded-lg border p-4 transition-colors",
                                                                                                 selectedSlideType[session.id] === 'video-scratch'
-                                                                                                    ? "border-indigo-500 bg-indigo-50"
-                                                                                                    : "border-neutral-200 bg-white hover:border-indigo-400 hover:bg-indigo-50"
+                                                                                                    ? "border-primary-300 bg-primary-50"
+                                                                                                    : "border-neutral-200 bg-white hover:border-primary-300 hover:bg-primary-50"
                                                                                             )}
                                                                                         >
                                                                                             <div className="flex items-center gap-1">
                                                                                                 <Video className="h-5 w-5 text-red-600" />
-                                                                                                <Puzzle className="h-5 w-5 text-purple-600" />
+                                                                                                <PuzzlePiece className="h-5 w-5 text-neutral-500" />
                                                                                             </div>
                                                                                             <span className="text-sm font-medium">{t('slideTypeOption.videoScratch')}</span>
                                                                                         </button>
@@ -1934,11 +1892,11 @@ function RouteComponent() {
                                                                                             className={cn(
                                                                                                 "flex flex-col items-center gap-2 rounded-lg border p-4 transition-colors",
                                                                                                 selectedSlideType[session.id] === 'quiz'
-                                                                                                    ? "border-indigo-500 bg-indigo-50"
-                                                                                                    : "border-neutral-200 bg-white hover:border-indigo-400 hover:bg-indigo-50"
+                                                                                                    ? "border-primary-300 bg-primary-50"
+                                                                                                    : "border-neutral-200 bg-white hover:border-primary-300 hover:bg-primary-50"
                                                                                             )}
                                                                                         >
-                                                                                            <FileQuestion className="h-6 w-6 text-purple-600" />
+                                                                                            <Exam className="h-6 w-6 text-neutral-500" />
                                                                                             <span className="text-sm font-medium">{t('slideTypeOption.quiz')}</span>
                                                                                         </button>
                                                                                         <button
@@ -1946,18 +1904,18 @@ function RouteComponent() {
                                                                                             className={cn(
                                                                                                 "flex flex-col items-center gap-2 rounded-lg border p-4 transition-colors",
                                                                                                 selectedSlideType[session.id] === 'assignment'
-                                                                                                    ? "border-indigo-500 bg-indigo-50"
-                                                                                                    : "border-neutral-200 bg-white hover:border-indigo-400 hover:bg-indigo-50"
+                                                                                                    ? "border-primary-300 bg-primary-50"
+                                                                                                    : "border-neutral-200 bg-white hover:border-primary-300 hover:bg-primary-50"
                                                                                             )}
                                                                                         >
-                                                                                            <ClipboardList className="h-6 w-6 text-orange-600" />
+                                                                                            <ClipboardText className="h-6 w-6 text-orange-600" />
                                                                                             <span className="text-sm font-medium">{t('slideTypeOption.assignment')}</span>
                                                                                         </button>
                                                                                     </div>
                                                                                 </div>
 
                                                                                 <div>
-                                                                                    <Label htmlFor="slideTitle" className="mb-2 block text-sm font-medium">
+                                                                                    <Label htmlFor="slideTitle" className="mb-2 block">
                                                                                         {t('pageTitle')}
                                                                                     </Label>
                                                                                     <Input
@@ -2005,20 +1963,17 @@ function RouteComponent() {
                             {/* {`Add ${getTerminology(ContentTerms.Chapters, SystemTerms.Chapters)}`} Button */}
                             <button
                                 onClick={handleAddSession}
-                                className="mt-4 flex w-full items-center justify-center gap-2 rounded-md border-2 border-dashed border-neutral-300 bg-neutral-50 px-4 py-3 text-sm font-medium text-neutral-600 transition-colors hover:border-indigo-400 hover:bg-indigo-50"
+                                className="mt-3 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-body font-medium text-primary-600 transition-colors hover:bg-primary-50"
                             >
-                                <Plus className="h-4 w-4" />
+                                <Plus className="size-4" />
                                 {`Add ${getTerminology(ContentTerms.Chapters, SystemTerms.Chapters)}`}
                             </button>
-                        </motion.div>
+                        </section>
 
                         {/* Right Column - Metadata */}
-                        <motion.div
+                        <div
                             ref={metadataRef}
-                            initial={{ opacity: 0, x: 20 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ duration: 0.5, delay: 0.2 }}
-                            className={`space-y-4 ${isMetadataSticky ? 'sticky top-6 [&::-webkit-scrollbar]:hidden' : ''}`}
+                            className={`divide-y divide-neutral-200 self-start rounded-xl border border-neutral-200 bg-white ${isMetadataSticky ? 'sticky top-6 [&::-webkit-scrollbar]:hidden' : ''}`}
                             style={{
                                 maxHeight: isMetadataSticky ? 'calc(100vh - 3rem)' : 'none',
                                 overflowY: isMetadataSticky ? 'auto' : 'visible',
@@ -2027,17 +1982,17 @@ function RouteComponent() {
                             }}
                         >
                             {/* Course Name */}
-                            <div className="rounded-xl bg-white p-4 shadow-md">
-                                <div className="mb-3 flex items-center justify-between">
-                                    <label className="text-base font-bold text-neutral-900">{t('courseName')}</label>
+                            <div className="p-4">
+                                <div className="mb-2 flex items-center justify-between">
+                                    <label className="text-body font-semibold text-neutral-900">{t('courseName')}</label>
                                     <div className="flex gap-2">
                                         {editingField !== 'title' && (
                                             <button
                                                 onClick={() => handleEditField('title', courseData.title)}
-                                                className="rounded p-1 text-xs text-indigo-600 hover:bg-indigo-50"
+                                                className="rounded p-1 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
                                                 title={t('actions.edit')}
                                             >
-                                                <Edit2 className="h-3 w-3" />
+                                                <PencilSimple className="h-3 w-3" />
                                             </button>
                                         )}
                                     </div>
@@ -2072,16 +2027,16 @@ function RouteComponent() {
                             </div>
 
                             {/* Description */}
-                            <div className="rounded-xl bg-white p-4 shadow-md">
-                                <div className="mb-3 flex items-center justify-between">
-                                    <label className="text-base font-bold text-neutral-900">{t('description')}</label>
+                            <div className="p-4">
+                                <div className="mb-2 flex items-center justify-between">
+                                    <label className="text-body font-semibold text-neutral-900">{t('description')}</label>
                                     <div className="flex gap-2">
                                         {editingField !== 'subtitle' && (
-                                            <button
+                                            <button title={actionName('edit')}
                                                 onClick={() => handleEditField('subtitle', courseData.subtitle)}
-                                                className="rounded p-1 text-xs text-indigo-600 hover:bg-indigo-50"
+                                                className="rounded p-1 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
                                             >
-                                                <Edit2 className="h-3 w-3" />
+                                                <PencilSimple className="h-3 w-3" />
                                             </button>
                                         )}
                                     </div>
@@ -2116,9 +2071,9 @@ function RouteComponent() {
                             </div>
 
                             {/* Level */}
-                            <div className="rounded-xl bg-white p-4 shadow-md">
-                                <div className="mb-3 flex items-center justify-between">
-                                    <label className="text-base font-bold text-neutral-900">{t('level')}</label>
+                            <div className="p-4">
+                                <div className="mb-2 flex items-center justify-between">
+                                    <label className="text-body font-semibold text-neutral-900">{t('level')}</label>
                                 </div>
                                 <Select
                                     value={courseData.level}
@@ -2126,7 +2081,7 @@ function RouteComponent() {
                                         setCourseData((prev) => ({ ...prev, level: value }));
                                     }}
                                 >
-                                    <SelectTrigger className="w-full text-sm">
+                                    <SelectTrigger aria-label={t('selectLevel')} className="w-full text-sm">
                                         <SelectValue placeholder={t('selectLevel')} />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -2149,16 +2104,16 @@ function RouteComponent() {
                             </div>
 
                             {/* Course Tags */}
-                            <div className="rounded-xl bg-white p-4 shadow-md">
-                                <div className="mb-3 flex items-center justify-between">
-                                    <label className="text-base font-bold text-neutral-900">{t('courseTags')}</label>
+                            <div className="p-4">
+                                <div className="mb-2 flex items-center justify-between">
+                                    <label className="text-body font-semibold text-neutral-900">{t('courseTags')}</label>
                                     <div className="flex gap-2">
                                         {editingField !== 'tags' && (
-                                            <button
+                                            <button title={actionName('edit')}
                                                 onClick={() => handleEditField('tags', courseData.tags.join(', '))}
-                                                className="rounded p-1 text-xs text-indigo-600 hover:bg-indigo-50"
+                                                className="rounded p-1 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
                                             >
-                                                <Edit2 className="h-3 w-3" />
+                                                <PencilSimple className="h-3 w-3" />
                                             </button>
                                         )}
                                     </div>
@@ -2193,9 +2148,8 @@ function RouteComponent() {
                                         {courseData.tags.map((tag, index) => (
                                             <span
                                                 key={index}
-                                                className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-1 text-xs font-medium text-indigo-700"
+                                                className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                             >
-                                                <Tag className="h-3 w-3" />
                                                 {tag}
                                             </span>
                                         ))}
@@ -2204,10 +2158,10 @@ function RouteComponent() {
                             </div>
 
                             {/* Course Preview Image */}
-                            <div className="rounded-xl bg-white p-4 shadow-md">
+                            <div className="p-4">
                                 <div className="mb-3 flex items-center justify-between">
                                     <div>
-                                        <label className="text-base font-bold text-neutral-900">
+                                        <label className="text-body font-semibold text-neutral-900">
                                             {t('coursePreviewImage.label')}
                                         </label>
                                         <p className="mt-1 text-xs text-neutral-500">
@@ -2227,7 +2181,7 @@ function RouteComponent() {
                                                 onClick={() =>
                                                     setCourseData((prev) => ({ ...prev, previewImage: undefined }))
                                                 }
-                                                className="absolute right-2 top-2 rounded-full bg-red-500 p-1 text-white hover:bg-red-600"
+                                                className="absolute end-2 top-2 rounded-md border border-neutral-200 bg-white p-1 text-neutral-700 hover:text-danger-600"
                                                 title={t('removeImage')}
                                             >
                                                 <X className="h-3 w-3" />
@@ -2252,7 +2206,7 @@ function RouteComponent() {
                                             </div>
                                         </div>
                                     ) : (
-                                        <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-neutral-300 bg-neutral-50 p-4 transition-colors hover:border-indigo-400 hover:bg-indigo-50">
+                                        <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-neutral-300 p-4 transition-colors hover:border-primary-300 hover:bg-primary-50">
                                             <input
                                                 type="file"
                                                 accept="image/*"
@@ -2278,10 +2232,10 @@ function RouteComponent() {
                             </div>
 
                             {/* Course Banner Image */}
-                            <div className="rounded-xl bg-white p-4 shadow-md">
+                            <div className="p-4">
                                 <div className="mb-3 flex items-center justify-between">
                                     <div>
-                                        <label className="text-base font-bold text-neutral-900">
+                                        <label className="text-body font-semibold text-neutral-900">
                                             {t('courseBannerImage.label')}
                                         </label>
                                         <p className="mt-1 text-xs text-neutral-500">
@@ -2301,7 +2255,7 @@ function RouteComponent() {
                                                 onClick={() =>
                                                     setCourseData((prev) => ({ ...prev, bannerImage: undefined }))
                                                 }
-                                                className="absolute right-2 top-2 rounded-full bg-red-500 p-1 text-white hover:bg-red-600"
+                                                className="absolute end-2 top-2 rounded-md border border-neutral-200 bg-white p-1 text-neutral-700 hover:text-danger-600"
                                                 title={t('removeImage')}
                                             >
                                                 <X className="h-3 w-3" />
@@ -2326,7 +2280,7 @@ function RouteComponent() {
                                             </div>
                                         </div>
                                     ) : (
-                                        <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-neutral-300 bg-neutral-50 p-4 transition-colors hover:border-indigo-400 hover:bg-indigo-50">
+                                        <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-neutral-300 p-4 transition-colors hover:border-primary-300 hover:bg-primary-50">
                                             <input
                                                 type="file"
                                                 accept="image/*"
@@ -2352,10 +2306,10 @@ function RouteComponent() {
                             </div>
 
                             {/* Course Media */}
-                            <div className="rounded-xl bg-white p-4 shadow-md">
+                            <div className="p-4">
                                 <div className="mb-3 flex items-center justify-between">
                                     <div>
-                                        <label className="text-base font-bold text-neutral-900">{t('courseMedia.label')}</label>
+                                        <label className="text-body font-semibold text-neutral-900">{t('courseMedia.label')}</label>
                                         <p className="mt-1 text-xs text-neutral-500">
                                             {t('courseMedia.hint')}
                                         </p>
@@ -2392,7 +2346,7 @@ function RouteComponent() {
                                                         courseMediaType: undefined,
                                                     }))
                                                 }
-                                                className="absolute right-2 top-2 rounded-full bg-red-500 p-1 text-white hover:bg-red-600"
+                                                className="absolute end-2 top-2 rounded-md border border-neutral-200 bg-white p-1 text-neutral-700 hover:text-danger-600"
                                                 title={t('courseMedia.removeMedia')}
                                             >
                                                 <X className="h-3 w-3" />
@@ -2488,7 +2442,7 @@ function RouteComponent() {
                                                 </div>
                                             ) : (
                                                 <>
-                                                    <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-neutral-300 bg-neutral-50 p-4 transition-colors hover:border-indigo-400 hover:bg-indigo-50">
+                                                    <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-neutral-300 p-4 transition-colors hover:border-primary-300 hover:bg-primary-50">
                                                         <input
                                                             type="file"
                                                             accept="image/*,video/*"
@@ -2529,23 +2483,23 @@ function RouteComponent() {
                             </div>
 
                             {/* What Learners Will Gain */}
-                            <div className="rounded-xl bg-white p-4 shadow-md">
-                                <div className="mb-3 flex items-center justify-between">
-                                    <label className="text-base font-bold text-neutral-900">
+                            <div className="p-4">
+                                <div className="mb-2 flex items-center justify-between">
+                                    <label className="text-body font-semibold text-neutral-900">
                                         {t('whatLearnersGain.label')}
                                     </label>
                                     <div className="flex gap-2">
                                         {editingField !== 'whatLearnersGain' && (
-                                            <button
+                                            <button title={actionName('edit')}
                                                 onClick={() =>
                                                     handleEditField(
                                                         'whatLearnersGain',
                                                         courseData.whatLearnersGain.join('\n')
                                                     )
                                                 }
-                                                className="rounded p-1 text-xs text-indigo-600 hover:bg-indigo-50"
+                                                className="rounded p-1 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
                                             >
-                                                <Edit2 className="h-3 w-3" />
+                                                <PencilSimple className="h-3 w-3" />
                                             </button>
                                         )}
                                     </div>
@@ -2587,16 +2541,16 @@ function RouteComponent() {
                             </div>
 
                             {/* Who Should Join */}
-                            <div className="rounded-xl bg-white p-4 shadow-md">
-                                <div className="mb-3 flex items-center justify-between">
-                                    <label className="text-base font-bold text-neutral-900">{t('whoShouldJoin')}</label>
+                            <div className="p-4">
+                                <div className="mb-2 flex items-center justify-between">
+                                    <label className="text-body font-semibold text-neutral-900">{t('whoShouldJoin')}</label>
                                     <div className="flex gap-2">
                                         {editingField !== 'whoShouldJoin' && (
-                                            <button
+                                            <button title={actionName('edit')}
                                                 onClick={() => handleEditField('whoShouldJoin', courseData.whoShouldJoin)}
-                                                className="rounded p-1 text-xs text-indigo-600 hover:bg-indigo-50"
+                                                className="rounded p-1 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
                                             >
-                                                <Edit2 className="h-3 w-3" />
+                                                <PencilSimple className="h-3 w-3" />
                                             </button>
                                         )}
                                     </div>
@@ -2631,18 +2585,18 @@ function RouteComponent() {
                             </div>
 
                             {/* About the Course */}
-                            <div className="rounded-xl bg-white p-4 shadow-md">
-                                <div className="mb-3 flex items-center justify-between">
-                                    <label className="text-base font-bold text-neutral-900">{t('aboutCourse')}</label>
+                            <div className="p-4">
+                                <div className="mb-2 flex items-center justify-between">
+                                    <label className="text-body font-semibold text-neutral-900">{t('aboutCourse')}</label>
                                     <div className="flex gap-2">
                                         {editingField !== 'aboutCourse' && (
-                                            <button
+                                            <button title={actionName('edit')}
                                                 onClick={() =>
                                                     handleEditField('aboutCourse', courseData.aboutCourse.join('\n\n'))
                                                 }
-                                                className="rounded p-1 text-xs text-indigo-600 hover:bg-indigo-50"
+                                                className="rounded p-1 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
                                             >
-                                                <Edit2 className="h-3 w-3" />
+                                                <PencilSimple className="h-3 w-3" />
                                             </button>
                                         )}
                                     </div>
@@ -2679,7 +2633,7 @@ function RouteComponent() {
                                     </div>
                                 )}
                             </div>
-                        </motion.div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -2696,12 +2650,12 @@ function RouteComponent() {
                         <div className="space-y-6">
                             {/* 1. Course Goal and Learning Outcome */}
                             <div className="space-y-4">
-                                <h3 className="text-lg font-semibold text-neutral-900">{t('regenerateDialog.section1Heading')}</h3>
+                                <h3 className="text-title text-neutral-900">{t('regenerateDialog.section1Heading')}</h3>
 
                                 <div className="space-y-4">
                                     <div>
                                         <Label htmlFor="regenerateCourseGoal" className="mb-2 block">
-                                            {t('regenerateDialog.courseGoalLabel')} <span className="text-red-500">*</span>
+                                            {t('regenerateDialog.courseGoalLabel')}<span className="ms-0.5 text-danger-600">*</span>
                                         </Label>
                                         <Textarea
                                             id="regenerateCourseGoal"
@@ -2729,7 +2683,7 @@ function RouteComponent() {
 
                             {/* 2. Learner Profile */}
                             <div className="space-y-4">
-                                <h3 className="text-lg font-semibold text-neutral-900">{t('regenerateDialog.section2Heading')}</h3>
+                                <h3 className="text-title text-neutral-900">{t('regenerateDialog.section2Heading')}</h3>
 
                                 <div className="space-y-4">
                                     <div>
@@ -2792,7 +2746,7 @@ function RouteComponent() {
                                                     onClick={handleRegenerateAddPrerequisiteUrl}
                                                     disabled={!regenerateNewPrerequisiteUrl.trim()}
                                                 >
-                                                    <Link className="h-4 w-4 me-1" />
+                                                    <Link className="h-4 w-4" />
                                                     {t('regenerateDialog.addUrl')}
                                                 </MyButton>
                                             </div>
@@ -2802,14 +2756,14 @@ function RouteComponent() {
                                                     {regeneratePrerequisiteUrls.map((url) => (
                                                         <div
                                                             key={url.id}
-                                                            className="flex items-center gap-1.5 rounded-md bg-indigo-50 px-2.5 py-1.5 text-xs text-indigo-700"
+                                                            className="flex items-center gap-1.5 rounded-md bg-neutral-100 px-2.5 py-1.5 text-xs text-neutral-700"
                                                         >
                                                             <Link className="h-3.5 w-3.5" />
                                                             <span className="max-w-[200px] truncate">{url.url}</span>
-                                                            <button
+                                                            <button title={actionName('remove')}
                                                                 type="button"
                                                                 onClick={() => handleRegenerateRemovePrerequisiteUrl(url.id)}
-                                                                className="ml-0.5 rounded-full p-0.5 hover:bg-indigo-100"
+                                                                className="ms-0.5 rounded-full p-0.5 hover:bg-primary-50"
                                                             >
                                                                 <X className="h-3 w-3" />
                                                             </button>
@@ -2821,14 +2775,14 @@ function RouteComponent() {
                                             <div
                                                 {...getRegeneratePrerequisiteRootProps()}
                                                 className={cn(
-                                                    'flex h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed transition-all duration-200',
+                                                    'flex h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed transition-colors',
                                                     isRegeneratePrerequisiteDragActive
-                                                        ? 'border-indigo-400 bg-indigo-50'
-                                                        : 'border-neutral-300 bg-neutral-50 hover:border-indigo-300 hover:bg-indigo-50'
+                                                        ? 'border-primary-300 bg-primary-50'
+                                                        : 'border-neutral-300 bg-neutral-50 hover:border-primary-300 hover:bg-primary-50'
                                                 )}
                                             >
                                                 <input {...getRegeneratePrerequisiteInputProps()} className="hidden" />
-                                                <Upload className={cn('h-5 w-5', isRegeneratePrerequisiteDragActive ? 'text-indigo-600' : 'text-neutral-500')} />
+                                                <Upload className={cn('h-5 w-5', isRegeneratePrerequisiteDragActive ? 'text-primary-600' : 'text-neutral-500')} />
                                                 <span className="text-xs font-medium text-neutral-600">
                                                     {t('regenerateDialog.attachFilesHint')}
                                                 </span>
@@ -2839,14 +2793,14 @@ function RouteComponent() {
                                                     {regeneratePrerequisiteFiles.map((file) => (
                                                         <div
                                                             key={file.id}
-                                                            className="flex items-center gap-1.5 rounded-md bg-indigo-50 px-2.5 py-1.5 text-xs text-indigo-700"
+                                                            className="flex items-center gap-1.5 rounded-md bg-neutral-100 px-2.5 py-1.5 text-xs text-neutral-700"
                                                         >
                                                             <FileText className="h-3.5 w-3.5" />
                                                             <span className="max-w-[150px] truncate">{file.file.name}</span>
-                                                            <button
+                                                            <button title={actionName('remove')}
                                                                 type="button"
                                                                 onClick={() => handleRegenerateRemovePrerequisiteFile(file.id)}
-                                                                className="ml-0.5 rounded-full p-0.5 hover:bg-indigo-100"
+                                                                className="ms-0.5 rounded-full p-0.5 hover:bg-primary-50"
                                                             >
                                                                 <X className="h-3 w-3" />
                                                             </button>
@@ -2861,7 +2815,7 @@ function RouteComponent() {
 
                             {/* 3. Duration, Format, and Structure */}
                             <div className="space-y-4">
-                                <h3 className="text-lg font-semibold text-neutral-900">{t('regenerateDialog.section3Heading')}</h3>
+                                <h3 className="text-title text-neutral-900">{t('regenerateDialog.section3Heading')}</h3>
 
                                 <div className="space-y-4">
                                     <div>
@@ -3073,13 +3027,13 @@ function RouteComponent() {
                                                     {regenerateCourseTopics.map((topic, index) => (
                                                         <div
                                                             key={index}
-                                                            className="flex items-center gap-1.5 rounded-md bg-indigo-50 px-2.5 py-1.5 text-xs text-indigo-700"
+                                                            className="flex items-center gap-1.5 rounded-md bg-neutral-100 px-2.5 py-1.5 text-xs text-neutral-700"
                                                         >
                                                             <span>{topic}</span>
-                                                            <button
+                                                            <button title={actionName('remove')}
                                                                 type="button"
                                                                 onClick={() => handleRegenerateRemoveTopic(index)}
-                                                                className="ml-0.5 rounded-full p-0.5 hover:bg-indigo-100"
+                                                                className="ms-0.5 rounded-full p-0.5 hover:bg-primary-50"
                                                             >
                                                                 <X className="h-3 w-3" />
                                                             </button>
@@ -3111,7 +3065,7 @@ function RouteComponent() {
                                                     onClick={handleRegenerateAddReferenceUrl}
                                                     disabled={!regenerateNewReferenceUrl.trim()}
                                                 >
-                                                    <Link className="h-4 w-4 me-1" />
+                                                    <Link className="h-4 w-4" />
                                                     {t('regenerateDialog.addUrl')}
                                                 </MyButton>
                                             </div>
@@ -3121,14 +3075,14 @@ function RouteComponent() {
                                                     {regenerateReferenceUrls.map((url) => (
                                                         <div
                                                             key={url.id}
-                                                            className="flex items-center gap-1.5 rounded-md bg-indigo-50 px-2.5 py-1.5 text-xs text-indigo-700"
+                                                            className="flex items-center gap-1.5 rounded-md bg-neutral-100 px-2.5 py-1.5 text-xs text-neutral-700"
                                                         >
                                                             <Link className="h-3.5 w-3.5" />
                                                             <span className="max-w-[200px] truncate">{url.url}</span>
-                                                            <button
+                                                            <button title={actionName('remove')}
                                                                 type="button"
                                                                 onClick={() => handleRegenerateRemoveReferenceUrl(url.id)}
-                                                                className="ml-0.5 rounded-full p-0.5 hover:bg-indigo-100"
+                                                                className="ms-0.5 rounded-full p-0.5 hover:bg-primary-50"
                                                             >
                                                                 <X className="h-3 w-3" />
                                                             </button>
@@ -3140,14 +3094,14 @@ function RouteComponent() {
                                             <div
                                                 {...getRegenerateReferenceRootProps()}
                                                 className={cn(
-                                                    'flex h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed transition-all duration-200',
+                                                    'flex h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed transition-colors',
                                                     isRegenerateReferenceDragActive
-                                                        ? 'border-indigo-400 bg-indigo-50'
-                                                        : 'border-neutral-300 bg-neutral-50 hover:border-indigo-300 hover:bg-indigo-50'
+                                                        ? 'border-primary-300 bg-primary-50'
+                                                        : 'border-neutral-300 bg-neutral-50 hover:border-primary-300 hover:bg-primary-50'
                                                 )}
                                             >
                                                 <input {...getRegenerateReferenceInputProps()} className="hidden" />
-                                                <Upload className={cn('h-5 w-5', isRegenerateReferenceDragActive ? 'text-indigo-600' : 'text-neutral-500')} />
+                                                <Upload className={cn('h-5 w-5', isRegenerateReferenceDragActive ? 'text-primary-600' : 'text-neutral-500')} />
                                                 <span className="text-xs font-medium text-neutral-600">
                                                     {t('regenerateDialog.attachFilesHint')}
                                                 </span>
@@ -3158,14 +3112,14 @@ function RouteComponent() {
                                                     {regenerateReferenceFiles.map((file) => (
                                                         <div
                                                             key={file.id}
-                                                            className="flex items-center gap-1.5 rounded-md bg-indigo-50 px-2.5 py-1.5 text-xs text-indigo-700"
+                                                            className="flex items-center gap-1.5 rounded-md bg-neutral-100 px-2.5 py-1.5 text-xs text-neutral-700"
                                                         >
                                                             <FileText className="h-3.5 w-3.5" />
                                                             <span className="max-w-[150px] truncate">{file.file.name}</span>
-                                                            <button
+                                                            <button title={actionName('remove')}
                                                                 type="button"
                                                                 onClick={() => handleRegenerateRemoveReferenceFile(file.id)}
-                                                                className="ml-0.5 rounded-full p-0.5 hover:bg-indigo-100"
+                                                                className="ms-0.5 rounded-full p-0.5 hover:bg-primary-50"
                                                             >
                                                                 <X className="h-3 w-3" />
                                                             </button>
@@ -3244,14 +3198,9 @@ function RouteComponent() {
             <Dialog open={showGenerateConfirmDialog} onOpenChange={setShowGenerateConfirmDialog}>
                 <DialogContent className="w-[90vw] max-w-[900px] max-h-[80vh] flex flex-col p-0">
                     <DialogHeader className="sticky top-0 bg-white z-10 border-b border-neutral-200 px-6 pt-6 pb-4">
-                        <div className="flex items-center gap-3 mb-2">
-                            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100">
-                                <AlertTriangle className="h-5 w-5 text-amber-600" />
-                            </div>
-                            <DialogTitle className="text-xl font-semibold text-neutral-900">
-                                {t('generateConfirmDialog.title')}
-                            </DialogTitle>
-                        </div>
+                        <DialogTitle>
+                            {t('generateConfirmDialog.title')}
+                        </DialogTitle>
                         <DialogDescription className="text-sm text-neutral-600 pt-2">
                             <p className="mb-2">
                                 {t('generateConfirmDialog.description1')}
@@ -3267,7 +3216,7 @@ function RouteComponent() {
                         <div className="space-y-4 py-4">
                             {/* Course Basic Info */}
                             <div>
-                                <h4 className="text-sm font-semibold text-neutral-900 mb-2">{t('generateConfirmDialog.courseInformation')}</h4>
+                                <h4 className="mb-2 text-body font-semibold text-neutral-900">{t('generateConfirmDialog.courseInformation')}</h4>
                                 <div className="space-y-2">
                                     <div>
                                         <span className="text-xs font-medium text-neutral-500">{t('generateConfirmDialog.titleLabel')}</span>
@@ -3298,7 +3247,7 @@ function RouteComponent() {
 
                             {/* Sessions Summary */}
                             <div>
-                                <h4 className="text-sm font-semibold text-neutral-900 mb-3">{t('generateConfirmDialog.sessionsOverview')}</h4>
+                                <h4 className="mb-3 text-body font-semibold text-neutral-900">{t('generateConfirmDialog.sessionsOverview')}</h4>
                                 <div className="space-y-3 max-h-[300px] overflow-y-auto">
                                     {courseData.sessions.map((session, index) => (
                                         <div
@@ -3308,7 +3257,7 @@ function RouteComponent() {
                                             <div className="flex items-start justify-between mb-2">
                                                 <div className="flex-1">
                                                     <div className="flex items-center gap-2 mb-1">
-                                                        <span className="text-xs font-medium text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">
+                                                        <span className="text-caption font-medium text-neutral-700 bg-neutral-100 px-2 py-0.5 rounded-full">
                                                             {t('session.shortLabel', { number: index + 1 })}
                                                         </span>
                                                         <span className="text-sm font-semibold text-neutral-900">
@@ -3328,12 +3277,12 @@ function RouteComponent() {
                                                 </div>
                                                 <div className="flex items-center gap-2">
                                                     {session.hasQuiz && (
-                                                        <span className="bg-green-50 text-green-700 px-2 py-0.5 rounded text-xs font-medium">
+                                                        <span className="bg-neutral-100 text-neutral-700 px-2 py-0.5 rounded-full text-caption font-medium">
                                                             {t('generateConfirmDialog.quizBadge')}
                                                         </span>
                                                     )}
                                                     {session.hasHomework && (
-                                                        <span className="bg-blue-50 text-blue-700 px-2 py-0.5 rounded text-xs font-medium">
+                                                        <span className="bg-neutral-100 text-neutral-700 px-2 py-0.5 rounded-full text-caption font-medium">
                                                             {t('generateConfirmDialog.homeworkBadge')}
                                                         </span>
                                                     )}
@@ -3360,28 +3309,28 @@ function RouteComponent() {
                             </div>
 
                             {/* Total Statistics */}
-                            <div className="bg-indigo-50 rounded-md p-3 border border-indigo-200">
-                                <h4 className="text-sm font-semibold text-indigo-900 mb-2">{t('generateConfirmDialog.totalContent')}</h4>
+                            <div className="bg-neutral-50 rounded-md p-3 border border-neutral-200">
+                                <h4 className="mb-2 text-body font-semibold text-neutral-900">{t('generateConfirmDialog.totalContent')}</h4>
                                 <div className="grid grid-cols-4 gap-4 text-xs">
                                     <div>
-                                        <span className="text-indigo-600 font-medium">{t('generateConfirmDialog.sessionsLabel')}</span>
-                                        <p className="text-sm font-semibold text-indigo-900">{courseData.sessions.length}</p>
+                                        <span className="text-neutral-600">{t('generateConfirmDialog.sessionsLabel')}</span>
+                                        <p className="text-sm font-semibold text-neutral-700">{courseData.sessions.length}</p>
                                     </div>
                                     <div>
-                                        <span className="text-indigo-600 font-medium">{t('generateConfirmDialog.topicsLabel')}</span>
-                                        <p className="text-sm font-semibold text-indigo-900">
+                                        <span className="text-neutral-600">{t('generateConfirmDialog.topicsLabel')}</span>
+                                        <p className="text-sm font-semibold text-neutral-700">
                                             {courseData.sessions.reduce((sum, s) => sum + s.topics.length, 0)}
                                         </p>
                                     </div>
                                     <div>
-                                        <span className="text-indigo-600 font-medium">{getTerminologyPlural(ContentTerms.Slides, SystemTerms.Slides)}:</span>
-                                        <p className="text-sm font-semibold text-indigo-900">
+                                        <span className="text-neutral-600">{getTerminologyPlural(ContentTerms.Slides, SystemTerms.Slides)}:</span>
+                                        <p className="text-sm font-semibold text-neutral-700">
                                             {courseData.sessions.reduce((sum, s) => sum + s.slides.length, 0)}
                                         </p>
                                     </div>
                                     <div>
-                                        <span className="text-indigo-600 font-medium">{t('generateConfirmDialog.quizzesLabel')}</span>
-                                        <p className="text-sm font-semibold text-indigo-900">
+                                        <span className="text-neutral-600">{t('generateConfirmDialog.quizzesLabel')}</span>
+                                        <p className="text-sm font-semibold text-neutral-700">
                                             {courseData.sessions.filter(s => s.hasQuiz).length}
                                         </p>
                                     </div>

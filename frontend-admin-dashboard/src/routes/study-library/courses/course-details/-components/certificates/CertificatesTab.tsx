@@ -12,6 +12,7 @@ import { CertificateStatsCards } from './CertificateStatsCards';
 import { CertificateStudentTable } from './CertificateStudentTable';
 import { CourseCertificateSettingsDialog } from './CourseCertificateSettingsDialog';
 import { useInstituteTemplates } from './CourseCertificatePicker';
+import { actionName } from '@/lib/action-names';
 
 interface CertificatesTabProps {
     /** The course. Certificate settings are per-course and apply to every batch. */
@@ -75,6 +76,7 @@ export const CertificatesTab = ({
                     </p>
                 </div>
                 <MyButton
+                    title={actionName('settings')}
                     buttonType="secondary"
                     scale="medium"
                     layoutVariant="icon"

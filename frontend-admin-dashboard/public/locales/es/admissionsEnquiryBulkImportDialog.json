@@ -18,7 +18,7 @@
         "parseFailed": "No se pudo analizar el CSV"
     },
     "classStep": {
-        "selectClassHint": "Seleccione la clase (opcional). Si no la selecciona, la clase no se envía en los datos.",
+        "selectClassHint": "Elegir una clase es opcional. Déjela vacía para añadir las consultas sin clase.",
         "noClassOption": "Ninguna clase seleccionada"
     },
     "preview": {

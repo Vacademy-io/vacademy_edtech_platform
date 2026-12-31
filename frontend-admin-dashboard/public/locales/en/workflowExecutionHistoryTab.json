@@ -2,11 +2,11 @@
     "to": "to",
     "loading": "Loading...",
     "statusFilters": {
-        "all": "ALL",
-        "completed": "COMPLETED",
-        "failed": "FAILED",
-        "processing": "PROCESSING",
-        "pending": "PENDING"
+        "all": "All",
+        "completed": "Completed",
+        "failed": "Failed",
+        "processing": "Processing",
+        "pending": "Pending"
     },
     "table": {
         "started": "Started",

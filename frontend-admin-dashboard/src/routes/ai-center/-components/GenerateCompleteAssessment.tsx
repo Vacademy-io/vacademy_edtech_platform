@@ -27,6 +27,7 @@ import { QuestionsFromTextData } from '../ai-tools/vsmart-prompt/-components/Gen
 import { useAICenter } from '../-contexts/useAICenterContext';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { useTranslation } from 'react-i18next';
+import { actionName } from '@/lib/action-names';
 // Infer the form type from the schema
 type GenerateCompleteAssessmentFormType = z.infer<typeof generateCompleteAssessmentFormSchema>;
 
@@ -158,7 +159,7 @@ const GenerateCompleteAssessment = ({
                                             alt={t('header.logoAlt')}
                                             className="size-9 rounded-full border bg-muted object-contain"
                                         />
-                                        <span className="text-sm font-bold leading-tight text-foreground/90">
+                                        <span className="text-sm font-semibold leading-tight text-foreground/90">
                                             {form.getValues('title')}
                                         </span>
                                     </div>
@@ -208,9 +209,9 @@ const GenerateCompleteAssessment = ({
                                             </DialogTrigger>
                                             <DialogContent className="p-0 sm:max-w-md overflow-hidden rounded-lg">
                                                 <div className="bg-primary/5 p-4 border-b">
-                                                    <h1 className="font-semibold text-primary">
+                                                    <h2 className="font-semibold text-primary">
                                                         {t('generateMore.dialogTitle')}
-                                                    </h1>
+                                                    </h2>
                                                 </div>
                                                 <div className="flex flex-col gap-4 p-6">
                                                     <Input
@@ -333,14 +334,14 @@ const GenerateCompleteAssessment = ({
                                                                     }
                                                                     className={`relative rounded-3xl border-4 p-6 transition-all duration-200 group
                                                                     ${isSelected
-                                                                            ? 'border-blue-600 bg-white ring-8 ring-blue-50'
+                                                                            ? 'border-primary-500 ring-1 ring-inset ring-primary-500 bg-white'
                                                                             : 'border-transparent bg-white shadow-sm hover:shadow-md'
                                                                         }`}
                                                                 >
                                                                     <div className="flex flex-col gap-4">
                                                                         <div className="flex items-center justify-between gap-4">
                                                                             <div className="flex items-center gap-4">
-                                                                                <h1 className={`text-5xl font-bold ${isSelected ? 'text-blue-600' : 'text-gray-400'}`}>
+                                                                                <h1 className={`text-5xl font-semibold ${isSelected ? 'text-primary-700' : 'text-neutral-500'}`}>
                                                                                     {index + 1}
                                                                                 </h1>
                                                                                 <span className="text-3xl font-medium text-gray-500 truncate max-w-96">
@@ -354,7 +355,7 @@ const GenerateCompleteAssessment = ({
                                                                             <div className="flex items-center gap-2">
                                                                                 <DropdownMenu>
                                                                                     <DropdownMenuTrigger asChild>
-                                                                                        <MyButton
+                                                                                        <MyButton title={actionName('more')}
                                                                                             type="button"
                                                                                             scale="large"
                                                                                             buttonType="secondary"
@@ -372,7 +373,7 @@ const GenerateCompleteAssessment = ({
                                                                                                 insert(index + 1, getValues(`questions.${index}`));
                                                                                             }}
                                                                                         >
-                                                                                            <Copy className="mr-3 size-5" />
+                                                                                            <Copy className="size-5" />
                                                                                             {t('questionCard.duplicate')}
                                                                                         </DropdownMenuItem>
                                                                                         <DropdownMenuItem
@@ -385,7 +386,7 @@ const GenerateCompleteAssessment = ({
                                                                                                 }
                                                                                             }}
                                                                                         >
-                                                                                            <Trash className="mr-3 size-5" />
+                                                                                            <Trash className="size-5" />
                                                                                             {t('questionCard.delete')}
                                                                                         </DropdownMenuItem>
                                                                                     </DropdownMenuContent>
@@ -432,11 +433,11 @@ const GenerateCompleteAssessment = ({
                                 <div className="flex-1 h-full w-full bg-muted/10 relative overflow-hidden">
                                     {questions && questions.length === 0 ? (
                                         <div className="flex h-full w-full items-center justify-center">
-                                            <h1 className="text-muted-foreground font-medium">{t('noQuestions')}</h1>
+                                            <p className="text-muted-foreground font-medium">{t('noQuestions')}</p>
                                         </div>
                                     ) : (
                                         <div className="h-full w-full overflow-y-auto p-8">
-                                            <div className="mx-auto w-full max-w-5xl rounded-xl bg-background border shadow-sm min-h-[600px] p-10"> {/* design-lint-ignore: 600px canvas min-height has no matching standard scale step (min-h-96=384px too small), pixel-exact value needed for the question preview surface */}
+                                            <div className="mx-auto w-full max-w-5xl rounded-xl bg-background border min-h-[600px] p-10"> {/* design-lint-ignore: 600px canvas min-height has no matching standard scale step (min-h-96=384px too small), pixel-exact value needed for the question preview surface */}
                                                 <MainViewComponentFactory
                                                     key={currentQuestionIndex}
                                                     type={

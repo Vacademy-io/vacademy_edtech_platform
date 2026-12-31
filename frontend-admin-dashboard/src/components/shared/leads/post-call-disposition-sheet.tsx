@@ -438,9 +438,7 @@ function PostCallDispositionSheet({
                     <div className="flex items-center gap-3">
                         <LeadAvatar name={payload.leadName} size="md" />
                         <div className="min-w-0">
-                            <SheetTitle className="truncate text-base font-semibold text-neutral-800">
-                                {leadName}
-                            </SheetTitle>
+                            <SheetTitle className="truncate">{leadName}</SheetTitle>
                             <SheetDescription className="mt-0.5 flex items-center gap-2 text-xs text-neutral-500">
                                 <CallStatusPill status={payload.status} />
                                 {durationLabel && <span>{durationLabel}</span>}
@@ -456,12 +454,12 @@ function PostCallDispositionSheet({
                             {terminology.leadStatus}
                         </span>
                         {statusesLoading ? (
-                            <div className="flex h-9 items-center gap-2 rounded-lg border border-neutral-200 px-3 text-xs text-neutral-400">
+                            <div className="flex h-9 items-center gap-2 rounded-lg border border-neutral-200 px-3 text-xs text-neutral-500">
                                 <CircleNotch className="size-3.5 animate-spin" />
                                 Loading statuses…
                             </div>
                         ) : statuses.length === 0 ? (
-                            <p className="text-xs text-neutral-400">
+                            <p className="text-xs text-neutral-500">
                                 No pipeline statuses configured for this institute.
                             </p>
                         ) : (
@@ -478,7 +476,7 @@ function PostCallDispositionSheet({
                                                 size="sm"
                                             />
                                         ) : (
-                                            <span className="text-sm text-neutral-400">
+                                            <span className="text-sm text-neutral-500">
                                                 Keep current status
                                             </span>
                                         )}
@@ -554,7 +552,7 @@ function PostCallDispositionSheet({
                     <div className="space-y-1.5">
                         <label
                             htmlFor="post-call-note"
-                            className="text-xs font-medium text-neutral-700"
+                            className="text-caption font-medium text-neutral-600"
                         >
                             Note
                         </label>
@@ -585,10 +583,10 @@ function PostCallDispositionSheet({
                     <div className="space-y-1.5">
                         <label
                             htmlFor="post-call-followup"
-                            className="text-xs font-medium text-neutral-700"
+                            className="text-caption font-medium text-neutral-600"
                         >
                             Next follow-up{' '}
-                            <span className="font-normal text-neutral-400">(optional)</span>
+                            <span className="font-normal text-neutral-500">(optional)</span>
                         </label>
                         <input
                             id="post-call-followup"

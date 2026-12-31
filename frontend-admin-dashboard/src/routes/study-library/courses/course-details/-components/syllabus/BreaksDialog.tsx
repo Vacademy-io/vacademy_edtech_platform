@@ -80,7 +80,7 @@ export function BreaksDialog({ open, onOpenChange, packageSessionId, breaks }: P
                         units move. Institute holidays are added in the classes calendar.
                     </p>
                     {breaks.length === 0 ? (
-                        <p className="rounded-md border border-dashed border-neutral-300 p-3 text-body text-neutral-500">
+                        <p className="py-2 text-body text-neutral-500">
                             No breaks for this batch.
                         </p>
                     ) : (

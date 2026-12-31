@@ -117,7 +117,7 @@ export const TeachersList = ({ packageSessionId }: { packageSessionId: string })
             header: t('table.status'),
             cell: () => {
                 return (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
                         <span className="size-1.5 rounded-full bg-green-500"></span>
                         {t('table.active')}
                     </span>

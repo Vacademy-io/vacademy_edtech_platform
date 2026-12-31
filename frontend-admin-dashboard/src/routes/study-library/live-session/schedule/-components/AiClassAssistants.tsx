@@ -95,17 +95,17 @@ export function AiClassAssistants({
                 ))}
             </RadioGroup>
             {personLeads ? null : ( // a class a person leads always waits for them
-                <div className="flex items-start gap-3">
+                <div className="flex items-start justify-between gap-4">
+                    <div>
+                        <Label htmlFor="ai-class-wait">{t('assistants.wait')}</Label>
+                        <p className="text-caption text-neutral-500">{t('assistants.waitHint')}</p>
+                    </div>
                     <Switch
                         id="ai-class-wait"
                         checked={waitForAssistant && assistants.length > 0}
                         disabled={assistants.length === 0}
                         onCheckedChange={(next) => onChange({ waitForAssistant: next })}
                     />
-                    <div>
-                        <Label htmlFor="ai-class-wait">{t('assistants.wait')}</Label>
-                        <p className="text-caption text-neutral-500">{t('assistants.waitHint')}</p>
-                    </div>
                 </div>
             )}
         </div>

@@ -1,3 +1,4 @@
+import { INITIALS_LOOK } from '@/components/design-system/initials';
 import { parse } from 'date-fns';
 import type {
     DashboardClassRow,
@@ -52,28 +53,10 @@ export const formatDeltaValue = (delta: Delta, kind: DeltaKind): string => {
 
 // ─── People ─────────────────────────────────────────────────────────────────
 
-export const initialsOf = (name: string | null | undefined): string => {
-    const words = (name ?? '').trim().split(/\s+/).filter(Boolean);
-    if (words.length === 0) return '?';
-    const first = words[0]?.[0] ?? '';
-    const second = words.length > 1 ? words[words.length - 1]?.[0] ?? '' : '';
-    return (first + second).toUpperCase();
-};
+export { initialsOf } from '@/components/design-system/initials';
 
-const AVATAR_TINTS = [
-    'bg-primary-100 text-primary-600',
-    'bg-info-100 text-info-700',
-    'bg-success-100 text-success-700',
-    'bg-warning-100 text-warning-700',
-] as const;
-
-/** A stable tint per person, so the same teacher keeps one colour everywhere. */
-export const avatarTint = (id: string | null | undefined): string => {
-    const key = id ?? '';
-    let hash = 0;
-    for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
-    return AVATAR_TINTS[hash % AVATAR_TINTS.length] ?? AVATAR_TINTS[0];
-};
+/** Kept for callers: people without a photo are grey everywhere (design-system/initials). */
+export const avatarTint = (_id: string | null | undefined): string => INITIALS_LOOK;
 
 // ─── Insights ───────────────────────────────────────────────────────────────
 

@@ -4,12 +4,12 @@ import { useRouterState } from '@tanstack/react-router';
 import {
     CaretLeft,
     CaretRight,
+    ChatCircleDots,
     Compass,
     DeviceMobile,
     PlayCircle,
     Question,
     RocketLaunch,
-    Sparkle,
     VideoCamera,
 } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
@@ -184,19 +184,19 @@ export function AssistDock() {
                     type="button"
                     aria-label={t('expandGuidesAndSupport')}
                     onClick={() => setMinimized(false)}
-                    className="fixed right-0 top-24 z-30 hidden items-center gap-1 rounded-l-lg border border-r-0 border-neutral-200 bg-white py-2 pl-2 pr-1.5 text-neutral-500 shadow-sm transition-colors hover:bg-neutral-100 md:flex"
+                    className="fixed end-0 top-24 z-30 hidden items-center gap-1 rounded-s-lg border border-e-0 border-neutral-200 bg-white py-2 pe-1.5 ps-2 text-neutral-600 shadow-sm transition-colors hover:text-neutral-900 md:flex"
                 >
                     <CaretLeft size={14} />
                     {totalBadge > 0 ? (
-                        <span className="flex size-4 items-center justify-center rounded-full bg-primary-500 text-caption font-semibold text-white">
+                        <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-danger-500 px-1 text-2xs font-semibold leading-none text-white">
                             {totalBadge}
                         </span>
                     ) : null}
                     {hasNewRoadmap ? (
-                        <span className="absolute -right-1 -top-1 size-2.5 rounded-full bg-primary-500 ring-2 ring-white" />
+                        <span className="absolute -end-1 -top-1 size-2.5 rounded-full bg-primary-500 ring-2 ring-white" />
                     ) : null}
-                    {webinarLive ? <LiveDot className="absolute -left-1 -top-1" /> : null}
-                    {nextWebinar ? <UpcomingDot className="absolute -left-1 -top-1" /> : null}
+                    {webinarLive ? <LiveDot className="absolute -start-1 -top-1" /> : null}
+                    {nextWebinar ? <UpcomingDot className="absolute -start-1 -top-1" /> : null}
                 </button>
             ) : (
                 /* Thin fixed rail — a full-height column flush to the right edge. The
@@ -207,13 +207,13 @@ export function AssistDock() {
                 <aside
                     // Guides and support rail: not part of the page the assistant works on.
                     data-agent-ignore
-                    className="fixed inset-y-0 right-0 z-30 hidden w-14 flex-col items-center gap-1 border-l border-neutral-200 bg-white pb-4 pt-20 md:flex"
+                    className="fixed inset-y-0 end-0 z-30 hidden w-14 flex-col items-center gap-1 overflow-y-auto bg-desk px-1 pb-4 pt-20 md:flex"
                 >
                     <button
                         type="button"
                         aria-label={t('minimize')}
                         onClick={() => setMinimized(true)}
-                        className="mb-1 flex size-6 items-center justify-center rounded-md text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-600"
+                        className="mb-1 flex size-6 shrink-0 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-neutral-200/60 hover:text-neutral-900"
                     >
                         <CaretRight size={14} />
                     </button>
@@ -223,7 +223,7 @@ export function AssistDock() {
                         active={panel === 'training'}
                         onClick={() => togglePanel('training')}
                     >
-                        <PlayCircle size={20} weight={panel === 'training' ? 'fill' : 'duotone'} />
+                        <PlayCircle size={20} weight={panel === 'training' ? 'fill' : 'regular'} />
                     </RailButton>
 
                     <RailButton
@@ -243,16 +243,8 @@ export function AssistDock() {
                     >
                         <VideoCamera
                             size={20}
-                            weight={panel === 'webinars' || webinarLive ? 'fill' : 'duotone'}
+                            weight={panel === 'webinars' || webinarLive ? 'fill' : 'regular'}
                         />
-                    </RailButton>
-
-                    <RailButton
-                        label={t('assist')}
-                        active={panel === 'assistant'}
-                        onClick={() => togglePanel('assistant')}
-                    >
-                        <Sparkle size={20} weight={panel === 'assistant' ? 'fill' : 'regular'} />
                     </RailButton>
 
                     <RailButton
@@ -264,7 +256,7 @@ export function AssistDock() {
                         <Question size={20} weight={panel === 'support' ? 'fill' : 'regular'} />
                     </RailButton>
 
-                    <div className="my-1 h-px w-8 bg-neutral-100" />
+                    <div className="my-1 h-px w-8 shrink-0 bg-neutral-200" />
 
                     <RailButton
                         label={t('whatsNew')}
@@ -272,7 +264,7 @@ export function AssistDock() {
                         onClick={openRoadmap}
                         dot={hasNewRoadmap}
                     >
-                        <RocketLaunch size={20} weight={panel === 'roadmap' ? 'fill' : 'duotone'} />
+                        <RocketLaunch size={20} weight={panel === 'roadmap' ? 'fill' : 'regular'} />
                     </RailButton>
 
                     <RailButton
@@ -280,7 +272,7 @@ export function AssistDock() {
                         active={panel === 'explore'}
                         onClick={() => togglePanel('explore')}
                     >
-                        <Compass size={20} weight={panel === 'explore' ? 'fill' : 'duotone'} />
+                        <Compass size={20} weight={panel === 'explore' ? 'fill' : 'regular'} />
                     </RailButton>
 
                     <RailButton
@@ -290,9 +282,30 @@ export function AssistDock() {
                     >
                         <DeviceMobile
                             size={20}
-                            weight={panel === 'adminApp' ? 'fill' : 'duotone'}
+                            weight={panel === 'adminApp' ? 'fill' : 'regular'}
                         />
                     </RailButton>
+
+                    {/* The assistant's one door on a wide screen, at the foot of the rail. The
+                        floating button takes this place on phones and while the rail is folded. */}
+                    <div className="mt-auto flex shrink-0 flex-col items-center gap-1">
+                        <button
+                            type="button"
+                            aria-label={t('assist')}
+                            aria-pressed={panel === 'assistant'}
+                            onClick={() => togglePanel('assistant')}
+                            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-neutral-800 text-white shadow-button transition-colors hover:bg-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                        >
+                            <ChatCircleDots size={22} />
+                        </button>
+                        {/* The same small caption as the items above, so the door has a name. */}
+                        <span
+                            aria-hidden="true"
+                            className="text-2xs font-medium leading-none text-neutral-600"
+                        >
+                            {t('assist')}
+                        </span>
+                    </div>
                 </aside>
             )}
 
@@ -362,31 +375,31 @@ function RailButton({
             onClick={onClick}
             aria-label={ariaLabel ?? label}
             className={cn(
-                'relative flex w-full flex-col items-center gap-0.5 rounded-md px-1 py-2 transition-colors',
+                'relative flex w-full shrink-0 flex-col items-center gap-1 rounded-md px-0.5 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 live
                     ? 'bg-danger-50 text-danger-600 hover:bg-danger-100'
                     : active
-                      ? 'bg-primary-50 text-primary-600'
-                      : 'text-neutral-500 hover:bg-neutral-100'
+                      ? 'bg-white text-neutral-900 shadow-sm'
+                      : 'text-neutral-600 hover:bg-neutral-200/60 hover:text-neutral-900'
             )}
         >
             {children}
-            <span className="text-caption font-medium leading-none">{label}</span>
+            <span className="text-2xs font-medium leading-none">{label}</span>
             {countdown ? (
-                <span className="mt-0.5 whitespace-nowrap text-caption font-semibold leading-none tabular-nums text-primary-500">
+                <span className="whitespace-nowrap text-2xs font-semibold tabular-nums leading-none text-primary-500">
                     {countdown}
                 </span>
             ) : null}
             {badge ? (
-                <span className="absolute right-1 top-1 flex size-4 items-center justify-center rounded-full bg-primary-500 text-caption font-semibold text-white">
+                <span className="absolute end-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger-500 px-1 text-2xs font-semibold leading-none text-white">
                     {badge}
                 </span>
             ) : null}
             {dot ? (
-                <span className="absolute right-2 top-1.5 size-2 rounded-full bg-primary-500 ring-2 ring-white" />
+                <span className="absolute end-2 top-1.5 size-2 rounded-full bg-primary-500 ring-2 ring-desk" />
             ) : null}
-            {live ? <LiveDot className="absolute right-2 top-1.5" /> : null}
-            {upcoming ? <UpcomingDot className="absolute right-2 top-1.5" /> : null}
+            {live ? <LiveDot className="absolute end-2 top-1.5" /> : null}
+            {upcoming ? <UpcomingDot className="absolute end-2 top-1.5" /> : null}
         </button>
     );
 }

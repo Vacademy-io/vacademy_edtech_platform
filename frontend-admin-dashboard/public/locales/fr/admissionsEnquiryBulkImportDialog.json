@@ -18,7 +18,7 @@
     "parseFailed": "Échec de l'analyse du fichier CSV"
   },
   "classStep": {
-    "selectClassHint": "Sélectionnez une classe (facultatif). Si aucune n'est sélectionnée, la classe ne sera pas envoyée dans les données.",
+    "selectClassHint": "Le choix d’une classe est facultatif. Laissez vide pour ajouter les demandes sans classe.",
     "noClassOption": "Aucune classe sélectionnée"
   },
   "preview": {

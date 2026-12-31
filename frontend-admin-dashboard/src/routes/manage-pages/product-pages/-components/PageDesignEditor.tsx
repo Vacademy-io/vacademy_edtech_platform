@@ -33,13 +33,13 @@ import {
     Question,
     PlayCircle,
     Megaphone,
-    Sparkle,
     ListNumbers,
     Image,
     Monitor,
     DeviceTablet,
     DeviceMobile,
     X,
+    GridNine,
 } from '@phosphor-icons/react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -50,6 +50,8 @@ import { RichTextField } from '../../-components/RichTextField';
 import { ComponentDesignPanel, buildComponentStyle } from '../../-components/ComponentDesignPanel';
 import type { Component } from '../../-types/editor-types';
 import type { PageJson } from '../-types/product-page-types';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { actionName } from '@/lib/action-names';
 
 // ─── Supported component types for the product page palette ──────────────────
 
@@ -98,7 +100,7 @@ const buildComponentPalette = (t: TFunction): PaletteEntry[] => [
     { type: 'testimonialSection', label: t('palette.testimonialSection.label'), icon: <Quotes className="size-4" />, description: t('palette.testimonialSection.description'), group: 'marketing' },
     { type: 'faqSection', label: t('palette.faqSection.label'), icon: <Question className="size-4" />, description: t('palette.faqSection.description'), group: 'marketing' },
     { type: 'ctaBanner', label: t('palette.ctaBanner.label'), icon: <Megaphone className="size-4" />, description: t('palette.ctaBanner.description'), group: 'marketing' },
-    { type: 'featureGrid', label: t('palette.featureGrid.label'), icon: <Sparkle className="size-4" />, description: t('palette.featureGrid.description'), group: 'marketing' },
+    { type: 'featureGrid', label: t('palette.featureGrid.label'), icon: <GridNine className="size-4" />, description: t('palette.featureGrid.description'), group: 'marketing' },
     { type: 'stepsProcess', label: t('palette.stepsProcess.label'), icon: <ListNumbers className="size-4" />, description: t('palette.stepsProcess.description'), group: 'marketing' },
     { type: 'marquee', label: t('palette.marquee.label'), icon: <List className="size-4" />, description: t('palette.marquee.description'), group: 'marketing' },
 ];
@@ -266,10 +268,10 @@ const ColorField = ({ label, value, defaultValue, onChange }: {
         <div className="space-y-1">
             <Label className="text-xs text-neutral-500">{label}</Label>
             <div className="flex items-center gap-2">
-                <input type="color" value={value || defaultValue} onChange={(e) => onChange(e.target.value)} className="size-7 cursor-pointer rounded border border-neutral-200" />
-                <Input value={value || defaultValue} onChange={(e) => onChange(e.target.value)} className="h-7 font-mono text-xs" />
+                <input aria-label={label} type="color" value={value || defaultValue} onChange={(e) => onChange(e.target.value)} className="size-7 cursor-pointer rounded border border-neutral-200" />
+                <Input aria-label={label} value={value || defaultValue} onChange={(e) => onChange(e.target.value)} className="h-7 font-mono text-xs" />
                 {value && value !== defaultValue && (
-                    <button type="button" onClick={() => onChange(defaultValue)} className="shrink-0 text-2xs text-neutral-400 hover:text-neutral-600">{t('colorField.reset')}</button>
+                    <button type="button" onClick={() => onChange(defaultValue)} className="shrink-0 text-2xs text-neutral-500 hover:text-neutral-600">{t('colorField.reset')}</button>
                 )}
             </div>
         </div>
@@ -300,7 +302,7 @@ const HeroSectionEditor = ({ props: p, onChange }: EditorProps) => {
         <div className="space-y-3">
             {/* Layout preset */}
             <div className="space-y-1.5">
-                <p className="text-2xs font-semibold uppercase tracking-wider text-neutral-400">{t('heroEditor.layoutLabel')}</p>
+                <p className="text-caption font-medium text-neutral-600">{t('heroEditor.layoutLabel')}</p>
                 <div className="grid grid-cols-2 gap-2">
                     {heroLayouts.map((opt) => (
                         <button
@@ -309,13 +311,13 @@ const HeroSectionEditor = ({ props: p, onChange }: EditorProps) => {
                             onClick={() => onChange({ ...p, layout: opt.id })}
                             className={`flex flex-col items-center gap-1 rounded-lg border-2 px-2 py-2.5 text-center transition-all ${
                                 layout === opt.id
-                                    ? 'border-primary-400 bg-primary-50'
+                                    ? 'border-primary-300 bg-primary-50'
                                     : 'border-neutral-200 hover:border-neutral-300'
                             }`}
                         >
-                            <span className="font-mono text-2xs tracking-widest text-neutral-400">{opt.preview}</span>
+                            <span className="font-mono text-2xs tracking-widest text-neutral-500">{opt.preview}</span>
                             <span className={`text-xs font-semibold ${layout === opt.id ? 'text-primary-600' : 'text-neutral-600'}`}>{opt.label}</span>
-                            <span className="text-2xs text-neutral-400">{opt.description}</span>
+                            <span className="text-2xs text-neutral-500">{opt.description}</span>
                         </button>
                     ))}
                 </div>
@@ -323,7 +325,7 @@ const HeroSectionEditor = ({ props: p, onChange }: EditorProps) => {
 
             {/* Colors */}
             <div className="space-y-2 rounded-lg border border-neutral-100 bg-neutral-50/50 p-3">
-                <p className="text-2xs font-semibold uppercase tracking-wider text-neutral-400">{t('common.sectionColors')}</p>
+                <p className="text-caption font-medium text-neutral-600">{t('common.sectionColors')}</p>
                 <ColorField label={t('common.background')} value={p['backgroundColor']} defaultValue="#F8FAFC" onChange={(v) => onChange({ ...p, backgroundColor: v })} /> {/* design-lint-ignore: default flows into native input[type=color], which requires a literal #rrggbb */}
                 <ColorField label={t('common.textColor')} value={p['textColor']} defaultValue="#111827" onChange={(v) => onChange({ ...p, textColor: v })} /> {/* design-lint-ignore: default flows into native input[type=color], which requires a literal #rrggbb */}
             </div>
@@ -346,7 +348,7 @@ const HeroSectionEditor = ({ props: p, onChange }: EditorProps) => {
                                     placeholder={t('heroEditor.tagPlaceholder')}
                                     className="w-14 bg-transparent text-xs focus:outline-none"
                                 />
-                                <button type="button" onClick={() => updateLeft('tags', tags.filter((_, j) => j !== i))} className="shrink-0 text-neutral-300 hover:text-danger-500"><X className="size-3" /></button>
+                                <button title={actionName('remove')} type="button" onClick={() => updateLeft('tags', tags.filter((_, j) => j !== i))} className="shrink-0 text-neutral-300 hover:text-danger-500"><X className="size-3" /></button>
                             </div>
                         ))}
                     </div>
@@ -354,12 +356,12 @@ const HeroSectionEditor = ({ props: p, onChange }: EditorProps) => {
             </div>
 
             <div className="space-y-1">
-                <Label className="text-xs text-neutral-500">{t('common.heading')}</Label>
+                <Label className="text-caption text-neutral-600">{t('common.heading')}</Label>
                 <Input value={p['left']?.title || ''} onChange={(e) => updateLeft('title', e.target.value)} placeholder={t('heroEditor.headingPlaceholder')} />
             </div>
 
             <div className="space-y-1">
-                <Label className="text-xs text-neutral-500">{t('common.subheading')}</Label>
+                <Label className="text-caption text-neutral-600">{t('common.subheading')}</Label>
                 <Input value={p['left']?.subheading || ''} onChange={(e) => updateLeft('subheading', e.target.value)} placeholder={t('heroEditor.subheadingPlaceholder')} />
             </div>
 
@@ -369,7 +371,7 @@ const HeroSectionEditor = ({ props: p, onChange }: EditorProps) => {
             <div className="space-y-2 rounded-lg border border-neutral-100 bg-neutral-50/50 p-3">
                 <label className="flex cursor-pointer items-center gap-2">
                     <input type="checkbox" checked={p['left']?.button?.enabled ?? false} onChange={(e) => updateBtn('enabled', e.target.checked)} className="size-4 accent-primary-500" />
-                    <span className="text-2xs font-semibold uppercase tracking-wider text-neutral-400">{t('common.ctaButton')}</span>
+                    <span className="text-caption font-medium text-neutral-600">{t('common.ctaButton')}</span>
                 </label>
                 {p['left']?.button?.enabled && (
                     <div className="space-y-2 pt-1">
@@ -386,19 +388,19 @@ const HeroSectionEditor = ({ props: p, onChange }: EditorProps) => {
                 <div className="rounded-lg border border-neutral-100 bg-neutral-50 p-3 space-y-3">
                     <Label className="text-xs font-semibold text-neutral-500">{t('heroEditor.rightSideImage')}</Label>
                     <div className="space-y-1.5">
-                        <Label className="text-xs text-neutral-400">{t('heroEditor.singleImage')}</Label>
+                        <Label className="text-xs text-neutral-500">{t('heroEditor.singleImage')}</Label>
                         <ImageUploadField label="" value={p['right']?.image || ''} onChange={(url) => onChange({ ...p, right: { ...p['right'], image: url, imageCollage: [] } })} />
                     </div>
                     <div className="space-y-2">
                         <div className="flex items-center justify-between">
-                            <Label className="text-xs text-neutral-400">{t('heroEditor.photoCollage')}</Label>
+                            <Label className="text-xs text-neutral-500">{t('heroEditor.photoCollage')}</Label>
                             {collage.length < 5 && (
                                 <button type="button" onClick={() => setCollage([...collage, ''])} className="flex items-center gap-1 text-xs text-primary-600 hover:underline">
                                     <Plus className="size-3" /> {t('common.add')}
                                 </button>
                             )}
                         </div>
-                        <p className="text-2xs text-neutral-400">{t('heroEditor.collageHint')}</p>
+                        <p className="text-2xs text-neutral-500">{t('heroEditor.collageHint')}</p>
                         {collage.map((url, i) => (
                             <ImageUploadField key={i} label={t('heroEditor.photoLabel', { number: i + 1 })} value={url} onChange={(u) => updateCollageSlot(i, u)} />
                         ))}
@@ -411,7 +413,7 @@ const HeroSectionEditor = ({ props: p, onChange }: EditorProps) => {
                 <div className="rounded-lg border border-neutral-100 bg-neutral-50 p-3 space-y-2">
                     <Label className="text-xs font-semibold text-neutral-500">{t('heroEditor.backgroundImageOptional')}</Label>
                     <ImageUploadField slot="background" label="" value={p['backgroundImage'] || ''} onChange={(url) => onChange({ ...p, backgroundImage: url })} />
-                    <p className="text-2xs text-neutral-400">{t('heroEditor.backgroundImageHint')}</p>
+                    <p className="text-2xs text-neutral-500">{t('heroEditor.backgroundImageHint')}</p>
                 </div>
             )}
         </div>
@@ -428,13 +430,13 @@ const HeaderEditor = ({ props: p, onChange }: EditorProps) => {
         <div className="space-y-3">
             {/* Colors */}
             <div className="space-y-2 rounded-lg border border-neutral-100 bg-neutral-50/50 p-3">
-                <p className="text-2xs font-semibold uppercase tracking-wider text-neutral-400">{t('common.sectionColors')}</p>
+                <p className="text-caption font-medium text-neutral-600">{t('common.sectionColors')}</p>
                 <ColorField label={t('common.background')} value={p['backgroundColor']} defaultValue="#4F46E5" onChange={(v) => onChange({ ...p, backgroundColor: v })} /> {/* design-lint-ignore: default flows into native input[type=color], which requires a literal #rrggbb */}
                 <ColorField label={t('headerEditor.navLinkColor')} value={p['textColor']} defaultValue="#FFFFFF" onChange={(v) => onChange({ ...p, textColor: v })} /> {/* design-lint-ignore: default flows into native input[type=color], which requires a literal #rrggbb */}
             </div>
 
             <div className="space-y-1">
-                <Label className="text-xs text-neutral-500">{t('headerEditor.siteTitle')}</Label>
+                <Label className="text-caption text-neutral-600">{t('headerEditor.siteTitle')}</Label>
                 <Input value={p['title'] || ''} onChange={(e) => onChange({ ...p, title: e.target.value })} placeholder={t('headerEditor.siteTitlePlaceholder')} />
             </div>
             <ImageUploadField slot="logo" label={t('headerEditor.logo')} value={p['logo'] || ''} onChange={(url) => onChange({ ...p, logo: url })} />
@@ -453,7 +455,7 @@ const HeaderEditor = ({ props: p, onChange }: EditorProps) => {
                     <div key={i} className="flex items-center gap-1.5">
                         <Input value={nav.label} onChange={(e) => { const nextNav = [...navigation]; nextNav[i] = { ...nextNav[i]!, label: e.target.value }; onChange({ ...p, navigation: nextNav }); }} placeholder={t('common.labelPlaceholder')} className="h-7 text-xs" />
                         <Input value={nav.url || nav.route || ''} onChange={(e) => { const nextNav = [...navigation]; nextNav[i] = { ...nextNav[i]!, url: e.target.value }; onChange({ ...p, navigation: nextNav }); }} placeholder={t('common.urlOrSectionPlaceholder')} className="h-7 text-xs" />
-                        <button type="button" onClick={() => onChange({ ...p, navigation: navigation.filter((_, j) => j !== i) })} className="shrink-0 text-neutral-300 hover:text-danger-500"><X className="size-3.5" /></button>
+                        <button title={actionName('remove')} type="button" onClick={() => onChange({ ...p, navigation: navigation.filter((_, j) => j !== i) })} className="shrink-0 text-neutral-300 hover:text-danger-500"><X className="size-3.5" /></button>
                     </div>
                 ))}
             </div>
@@ -462,7 +464,7 @@ const HeaderEditor = ({ props: p, onChange }: EditorProps) => {
             <div className="space-y-2 rounded-lg border border-neutral-100 bg-neutral-50/50 p-3">
                 <label className="flex cursor-pointer items-center gap-2 text-sm text-neutral-700">
                     <input type="checkbox" checked={(cta.enabled as boolean) ?? false} onChange={(e) => updateCta('enabled', e.target.checked)} className="size-4 accent-primary-500" />
-                    <span className="text-2xs font-semibold uppercase tracking-wider text-neutral-400">{t('common.ctaButton')}</span>
+                    <span className="text-caption font-medium text-neutral-600">{t('common.ctaButton')}</span>
                 </label>
                 {!!(cta.enabled) && (
                     <div className="space-y-2 pt-1">
@@ -495,16 +497,16 @@ const FooterEditor = ({ props: p, onChange }: EditorProps) => {
     return (
         <div className="space-y-3">
             <div className="space-y-2 rounded-lg border border-neutral-100 bg-neutral-50/50 p-3">
-                <p className="text-2xs font-semibold uppercase tracking-wider text-neutral-400">{t('common.sectionColors')}</p>
+                <p className="text-caption font-medium text-neutral-600">{t('common.sectionColors')}</p>
                 <ColorField label={t('common.background')} value={p['backgroundColor']} defaultValue="#F9FAFB" onChange={(v) => onChange({ ...p, backgroundColor: v })} /> {/* design-lint-ignore: default flows into native input[type=color], which requires a literal #rrggbb */}
                 <ColorField label={t('common.textColor')} value={p['textColor']} defaultValue="#374151" onChange={(v) => onChange({ ...p, textColor: v })} /> {/* design-lint-ignore: default flows into native input[type=color], which requires a literal #rrggbb */}
             </div>
             <div className="space-y-1">
-                <Label className="text-xs text-neutral-500">{t('footerEditor.brandName')}</Label>
+                <Label className="text-caption text-neutral-600">{t('footerEditor.brandName')}</Label>
                 <Input value={p['leftSection']?.title || ''} onChange={(e) => updateLeft('title', e.target.value)} placeholder={t('headerEditor.siteTitlePlaceholder')} />
             </div>
             <div className="space-y-1">
-                <Label className="text-xs text-neutral-500">{t('footerEditor.brandTagline')}</Label>
+                <Label className="text-caption text-neutral-600">{t('footerEditor.brandTagline')}</Label>
                 <Input value={p['leftSection']?.text || ''} onChange={(e) => updateLeft('text', e.target.value)} placeholder={t('footerEditor.brandTaglinePlaceholder')} />
             </div>
             <div className="space-y-2">
@@ -520,13 +522,13 @@ const FooterEditor = ({ props: p, onChange }: EditorProps) => {
                     <div key={si} className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 space-y-2">
                         <div className="flex items-center gap-2">
                             <Input value={sec.title} onChange={(e) => setSection(si, { ...sec, title: e.target.value })} placeholder={t('footerEditor.sectionTitlePlaceholder')} className="h-7 text-xs font-medium" />
-                            <button type="button" onClick={() => setSection(si, undefined)} className="shrink-0 text-neutral-300 hover:text-danger-500"><X className="size-3.5" /></button>
+                            <button title={actionName('remove')} type="button" onClick={() => setSection(si, undefined)} className="shrink-0 text-neutral-300 hover:text-danger-500"><X className="size-3.5" /></button>
                         </div>
                         {sec.links.map((lnk, li) => (
                             <div key={li} className="flex items-center gap-1.5 pl-2">
                                 <Input value={lnk.label} onChange={(e) => { const nextLinks = [...sec.links]; nextLinks[li] = { ...nextLinks[li]!, label: e.target.value }; setSection(si, { ...sec, links: nextLinks }); }} placeholder={t('common.labelPlaceholder')} className="h-6 text-xs" />
                                 <Input value={lnk.url} onChange={(e) => { const nextLinks = [...sec.links]; nextLinks[li] = { ...nextLinks[li]!, url: e.target.value }; setSection(si, { ...sec, links: nextLinks }); }} placeholder={t('common.urlPlaceholder')} className="h-6 text-xs" />
-                                <button type="button" onClick={() => setSection(si, { ...sec, links: sec.links.filter((_, j) => j !== li) })} className="shrink-0 text-neutral-300 hover:text-danger-500"><X className="size-3" /></button>
+                                <button title={actionName('remove')} type="button" onClick={() => setSection(si, { ...sec, links: sec.links.filter((_, j) => j !== li) })} className="shrink-0 text-neutral-300 hover:text-danger-500"><X className="size-3" /></button>
                             </div>
                         ))}
                         <button type="button" onClick={() => setSection(si, { ...sec, links: [...sec.links, { label: '', url: '' }] })} className="flex items-center gap-1 ps-2 text-2xs text-primary-600 hover:underline">
@@ -536,7 +538,7 @@ const FooterEditor = ({ props: p, onChange }: EditorProps) => {
                 ))}
             </div>
             <div className="space-y-1">
-                <Label className="text-xs text-neutral-500">{t('footerEditor.copyrightNote')}</Label>
+                <Label className="text-caption text-neutral-600">{t('footerEditor.copyrightNote')}</Label>
                 <Input value={p['bottomNote'] || ''} onChange={(e) => onChange({ ...p, bottomNote: e.target.value })} placeholder={t('footerEditor.copyrightPlaceholder', { year: new Date().getFullYear() })} />
             </div>
         </div>
@@ -558,7 +560,7 @@ const ProductCourseGridEditor = ({ props: p, onChange }: EditorProps) => {
     return (
         <div className="space-y-3">
             <div className="space-y-1">
-                <Label className="text-xs text-neutral-500">{t('courseGridEditor.sectionTitle')}</Label>
+                <Label className="text-caption text-neutral-600">{t('courseGridEditor.sectionTitle')}</Label>
                 <Input value={p['title'] as string || ''} onChange={(e) => onChange({ ...p, title: e.target.value })} placeholder={t('courseGridEditor.sectionTitlePlaceholder')} />
             </div>
             <div className="space-y-1">
@@ -571,7 +573,7 @@ const ProductCourseGridEditor = ({ props: p, onChange }: EditorProps) => {
                             onClick={() => onChange({ ...p, columns: cols, layout: key === 'list' ? 'list' : 'grid' })}
                             className={`flex-1 rounded border py-1.5 text-xs font-medium transition-colors ${
                                 (key === 'list' ? (p['layout'] === 'list' || p['columns'] === 1) : p['columns'] === cols && p['layout'] !== 'list')
-                                    ? 'border-primary-400 bg-primary-50 text-primary-600'
+                                    ? 'border-primary-300 bg-primary-50 text-primary-700'
                                     : 'border-neutral-200 text-neutral-500 hover:border-neutral-300'
                             }`}
                         >
@@ -599,7 +601,7 @@ const TextBlockEditor = ({ props: p, onChange }: EditorProps) => {
         <div className="space-y-3">
             <RichTextField label={t('common.content')} value={p['content'] || ''} onChange={(v) => onChange({ ...p, content: v })} placeholder={t('textBlockEditor.contentPlaceholder')} />
             <div className="space-y-1">
-                <Label className="text-xs text-neutral-500">{t('common.alignment')}</Label>
+                <Label className="text-caption text-neutral-600">{t('common.alignment')}</Label>
                 <select value={p['alignment'] || 'left'} onChange={(e) => onChange({ ...p, alignment: e.target.value })} className="w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm focus:outline-none">
                     <option value="left">{t('common.alignLeft')}</option>
                     <option value="center">{t('common.alignCenter')}</option>
@@ -617,15 +619,15 @@ const ImageBlockEditor = ({ props: p, onChange }: EditorProps) => {
         <div className="space-y-3">
             <ImageUploadField label={t('common.image')} value={p['src'] || ''} onChange={(url) => onChange({ ...p, src: url })} />
             <div className="space-y-1">
-                <Label className="text-xs text-neutral-500">{t('imageBlockEditor.altText')}</Label>
+                <Label className="text-caption text-neutral-600">{t('imageBlockEditor.altText')}</Label>
                 <Input value={p['alt'] || ''} onChange={(e) => onChange({ ...p, alt: e.target.value })} placeholder={t('imageBlockEditor.altTextPlaceholder')} />
             </div>
             <div className="space-y-1">
-                <Label className="text-xs text-neutral-500">{t('imageBlockEditor.linkUrlOptional')}</Label>
+                <Label className="text-caption text-neutral-600">{t('imageBlockEditor.linkUrlOptional')}</Label>
                 <Input value={p['linkUrl'] || ''} onChange={(e) => onChange({ ...p, linkUrl: e.target.value })} placeholder="https://…" />
             </div>
             <div className="space-y-1">
-                <Label className="text-xs text-neutral-500">{t('common.alignment')}</Label>
+                <Label className="text-caption text-neutral-600">{t('common.alignment')}</Label>
                 <select value={p['alignment'] || 'center'} onChange={(e) => onChange({ ...p, alignment: e.target.value })} className="w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm focus:outline-none">
                     <option value="left">{t('common.alignLeft')}</option>
                     <option value="center">{t('common.alignCenter')}</option>
@@ -641,11 +643,11 @@ const HtmlBlockEditor = ({ props: p, onChange }: EditorProps) => {
     return (
         <div className="space-y-3">
             <div className="space-y-1">
-                <Label className="text-xs text-neutral-500">{t('htmlBlockEditor.html')}</Label>
+                <Label className="text-caption text-neutral-600">{t('htmlBlockEditor.html')}</Label>
                 <textarea rows={6} value={p['html'] || ''} onChange={(e) => onChange({ ...p, html: e.target.value })} placeholder="<div>Custom content</div>" className="w-full rounded-md border border-neutral-200 px-3 py-2 font-mono text-xs focus:border-primary-400 focus:outline-none focus:ring-1 focus:ring-primary-300" />
             </div>
             <div className="space-y-1">
-                <Label className="text-xs text-neutral-500">{t('htmlBlockEditor.cssScoped')}</Label>
+                <Label className="text-caption text-neutral-600">{t('htmlBlockEditor.cssScoped')}</Label>
                 <textarea rows={4} value={p['css'] || ''} onChange={(e) => onChange({ ...p, css: e.target.value })} placeholder=".my-band { background: var(--primary-50); }" className="w-full rounded-md border border-neutral-200 px-3 py-2 font-mono text-xs focus:border-primary-400 focus:outline-none focus:ring-1 focus:ring-primary-300" />
             </div>
         </div>
@@ -657,20 +659,20 @@ const StatsHighlightsEditor = ({ props: p, onChange }: EditorProps) => {
     const stats: Array<{ label: string; value: string }> = p['stats'] ?? [];
     return (
         <div className="space-y-3">
-            <div className="space-y-1"><Label className="text-xs text-neutral-500">{t('common.heading')}</Label><Input value={p['headerText'] || ''} onChange={(e) => onChange({ ...p, headerText: e.target.value })} placeholder={t('statsEditor.headingPlaceholder')} /></div>
-            <div className="space-y-1"><Label className="text-xs text-neutral-500">{t('common.description')}</Label><Input value={p['description'] || ''} onChange={(e) => onChange({ ...p, description: e.target.value })} /></div>
+            <div className="space-y-1"><Label className="text-caption text-neutral-600">{t('common.heading')}</Label><Input value={p['headerText'] || ''} onChange={(e) => onChange({ ...p, headerText: e.target.value })} placeholder={t('statsEditor.headingPlaceholder')} /></div>
+            <div className="space-y-1"><Label className="text-caption text-neutral-600">{t('common.description')}</Label><Input aria-label={t('common.description')} value={p['description'] || ''} onChange={(e) => onChange({ ...p, description: e.target.value })} /></div>
             <div className="space-y-2">
                 <div className="flex items-center justify-between"><Label className="text-xs text-neutral-500">{t('statsEditor.stats')}</Label><button type="button" onClick={() => onChange({ ...p, stats: [...stats, { label: '', value: '' }] })} className="flex items-center gap-1 text-xs text-primary-600 hover:underline"><Plus className="size-3" /> {t('common.add')}</button></div>
                 {stats.map((s, i) => (
                     <div key={i} className="flex items-center gap-2">
                         <Input value={s.value} onChange={(e) => { const nextStats = [...stats]; nextStats[i] = { ...nextStats[i]!, value: e.target.value }; onChange({ ...p, stats: nextStats }); }} placeholder={t('statsEditor.valuePlaceholder')} className="h-7 text-xs" />
                         <Input value={s.label} onChange={(e) => { const nextStats = [...stats]; nextStats[i] = { ...nextStats[i]!, label: e.target.value }; onChange({ ...p, stats: nextStats }); }} placeholder={t('statsEditor.labelPlaceholder')} className="h-7 text-xs" />
-                        <button type="button" onClick={() => onChange({ ...p, stats: stats.filter((_, j) => j !== i) })} className="text-neutral-300 hover:text-danger-500"><X className="size-3.5" /></button>
+                        <button title={actionName('remove')} type="button" onClick={() => onChange({ ...p, stats: stats.filter((_, j) => j !== i) })} className="text-neutral-300 hover:text-danger-500"><X className="size-3.5" /></button>
                     </div>
                 ))}
             </div>
             <div className="space-y-2 rounded-lg border border-neutral-100 bg-neutral-50/50 p-3">
-                <p className="text-2xs font-semibold uppercase tracking-wider text-neutral-400">{t('common.sectionColors')}</p>
+                <p className="text-caption font-medium text-neutral-600">{t('common.sectionColors')}</p>
                 <ColorField label={t('common.background')} value={p['backgroundColor']} defaultValue="#FFFFFF" onChange={(v) => onChange({ ...p, backgroundColor: v })} /> {/* design-lint-ignore: default flows into native input[type=color], which requires a literal #rrggbb */}
                 <ColorField label={t('common.textColor')} value={p['textColor']} defaultValue="#111827" onChange={(v) => onChange({ ...p, textColor: v })} /> {/* design-lint-ignore: default flows into native input[type=color], which requires a literal #rrggbb */}
             </div>
@@ -683,7 +685,7 @@ const TestimonialSectionEditor = ({ props: p, onChange }: EditorProps) => {
     const testimonials: Array<{ author: string; role: string; content: string; avatar: string }> = p['testimonials'] ?? [];
     return (
         <div className="space-y-3">
-            <div className="space-y-1"><Label className="text-xs text-neutral-500">{t('common.heading')}</Label><Input value={p['headerText'] || ''} onChange={(e) => onChange({ ...p, headerText: e.target.value })} placeholder={t('testimonialEditor.headingPlaceholder')} /></div>
+            <div className="space-y-1"><Label className="text-caption text-neutral-600">{t('common.heading')}</Label><Input value={p['headerText'] || ''} onChange={(e) => onChange({ ...p, headerText: e.target.value })} placeholder={t('testimonialEditor.headingPlaceholder')} /></div>
             <div className="space-y-2">
                 <div className="flex items-center justify-between"><Label className="text-xs text-neutral-500">{t('testimonialEditor.testimonials')}</Label><button type="button" onClick={() => onChange({ ...p, testimonials: [...testimonials, { author: '', role: '', content: '', avatar: '' }] })} className="flex items-center gap-1 text-xs text-primary-600 hover:underline"><Plus className="size-3" /> {t('common.add')}</button></div>
                 {testimonials.map((item, i) => (
@@ -691,14 +693,14 @@ const TestimonialSectionEditor = ({ props: p, onChange }: EditorProps) => {
                         <div className="flex items-center gap-1">
                             <Input value={item.author} onChange={(e) => { const nextItems = [...testimonials]; nextItems[i] = { ...nextItems[i]!, author: e.target.value }; onChange({ ...p, testimonials: nextItems }); }} placeholder={t('testimonialEditor.namePlaceholder')} className="h-7 text-xs" />
                             <Input value={item.role} onChange={(e) => { const nextItems = [...testimonials]; nextItems[i] = { ...nextItems[i]!, role: e.target.value }; onChange({ ...p, testimonials: nextItems }); }} placeholder={t('testimonialEditor.rolePlaceholder')} className="h-7 text-xs" />
-                            <button type="button" onClick={() => onChange({ ...p, testimonials: testimonials.filter((_, j) => j !== i) })} className="shrink-0 text-neutral-300 hover:text-danger-500"><X className="size-3.5" /></button>
+                            <button title={actionName('remove')} type="button" onClick={() => onChange({ ...p, testimonials: testimonials.filter((_, j) => j !== i) })} className="shrink-0 text-neutral-300 hover:text-danger-500"><X className="size-3.5" /></button>
                         </div>
                         <textarea rows={2} value={item.content} onChange={(e) => { const nextItems = [...testimonials]; nextItems[i] = { ...nextItems[i]!, content: e.target.value }; onChange({ ...p, testimonials: nextItems }); }} placeholder={t('testimonialEditor.feedbackPlaceholder')} className="w-full rounded-md border border-neutral-200 px-3 py-2 text-xs focus:outline-none" />
                     </div>
                 ))}
             </div>
             <div className="space-y-2 rounded-lg border border-neutral-100 bg-neutral-50/50 p-3">
-                <p className="text-2xs font-semibold uppercase tracking-wider text-neutral-400">{t('common.sectionColors')}</p>
+                <p className="text-caption font-medium text-neutral-600">{t('common.sectionColors')}</p>
                 <ColorField label={t('common.background')} value={p['backgroundColor']} defaultValue="#F9FAFB" onChange={(v) => onChange({ ...p, backgroundColor: v })} /> {/* design-lint-ignore: default flows into native input[type=color], which requires a literal #rrggbb */}
                 <ColorField label={t('common.textColor')} value={p['textColor']} defaultValue="#111827" onChange={(v) => onChange({ ...p, textColor: v })} /> {/* design-lint-ignore: default flows into native input[type=color], which requires a literal #rrggbb */}
             </div>
@@ -711,22 +713,22 @@ const FaqSectionEditor = ({ props: p, onChange }: EditorProps) => {
     const faqs: Array<{ question: string; answer: string }> = p['faqs'] ?? [];
     return (
         <div className="space-y-3">
-            <div className="space-y-1"><Label className="text-xs text-neutral-500">{t('common.heading')}</Label><Input value={p['headerText'] || ''} onChange={(e) => onChange({ ...p, headerText: e.target.value })} placeholder={t('faqEditor.headingPlaceholder')} /></div>
-            <div className="space-y-1"><Label className="text-xs text-neutral-500">{t('common.subheading')}</Label><Input value={p['subheading'] || ''} onChange={(e) => onChange({ ...p, subheading: e.target.value })} /></div>
+            <div className="space-y-1"><Label className="text-caption text-neutral-600">{t('common.heading')}</Label><Input value={p['headerText'] || ''} onChange={(e) => onChange({ ...p, headerText: e.target.value })} placeholder={t('faqEditor.headingPlaceholder')} /></div>
+            <div className="space-y-1"><Label className="text-caption text-neutral-600">{t('common.subheading')}</Label><Input aria-label={t('common.subheading')} value={p['subheading'] || ''} onChange={(e) => onChange({ ...p, subheading: e.target.value })} /></div>
             <div className="space-y-2">
                 <div className="flex items-center justify-between"><Label className="text-xs text-neutral-500">{t('faqEditor.questions')}</Label><button type="button" onClick={() => onChange({ ...p, faqs: [...faqs, { question: '', answer: '' }] })} className="flex items-center gap-1 text-xs text-primary-600 hover:underline"><Plus className="size-3" /> {t('common.add')}</button></div>
                 {faqs.map((faq, i) => (
                     <div key={i} className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 space-y-2">
                         <div className="flex items-center gap-2">
                             <Input value={faq.question} onChange={(e) => { const nextFaqs = [...faqs]; nextFaqs[i] = { ...nextFaqs[i]!, question: e.target.value }; onChange({ ...p, faqs: nextFaqs }); }} placeholder={t('faqEditor.questionPlaceholder')} className="h-7 flex-1 text-xs font-medium" />
-                            <button type="button" onClick={() => onChange({ ...p, faqs: faqs.filter((_, j) => j !== i) })} className="shrink-0 text-neutral-300 hover:text-danger-500"><X className="size-3.5" /></button>
+                            <button title={actionName('remove')} type="button" onClick={() => onChange({ ...p, faqs: faqs.filter((_, j) => j !== i) })} className="shrink-0 text-neutral-300 hover:text-danger-500"><X className="size-3.5" /></button>
                         </div>
                         <textarea rows={2} value={faq.answer} onChange={(e) => { const nextFaqs = [...faqs]; nextFaqs[i] = { ...nextFaqs[i]!, answer: e.target.value }; onChange({ ...p, faqs: nextFaqs }); }} placeholder={t('faqEditor.answerPlaceholder')} className="w-full rounded-md border border-neutral-200 px-3 py-2 text-xs focus:outline-none" />
                     </div>
                 ))}
             </div>
             <div className="space-y-2 rounded-lg border border-neutral-100 bg-neutral-50/50 p-3">
-                <p className="text-2xs font-semibold uppercase tracking-wider text-neutral-400">{t('common.sectionColors')}</p>
+                <p className="text-caption font-medium text-neutral-600">{t('common.sectionColors')}</p>
                 <ColorField label={t('common.background')} value={p['backgroundColor']} defaultValue="#F9FAFB" onChange={(v) => onChange({ ...p, backgroundColor: v })} /> {/* design-lint-ignore: default flows into native input[type=color], which requires a literal #rrggbb */}
                 <ColorField label={t('common.textColor')} value={p['textColor']} defaultValue="#111827" onChange={(v) => onChange({ ...p, textColor: v })} /> {/* design-lint-ignore: default flows into native input[type=color], which requires a literal #rrggbb */}
             </div>
@@ -738,11 +740,11 @@ const VideoEmbedEditor = ({ props: p, onChange }: EditorProps) => {
     const { t } = useTranslation('managePagesPageDesignEditor');
     return (
         <div className="space-y-3">
-            <div className="space-y-1"><Label className="text-xs text-neutral-500">{t('videoEmbedEditor.videoUrl')}</Label><Input value={p['url'] || ''} onChange={(e) => onChange({ ...p, url: e.target.value })} placeholder="https://youtube.com/watch?v=…" /></div>
-            <div className="space-y-1"><Label className="text-xs text-neutral-500">{t('common.title')}</Label><Input value={p['title'] || ''} onChange={(e) => onChange({ ...p, title: e.target.value })} /></div>
-            <div className="space-y-1"><Label className="text-xs text-neutral-500">{t('videoEmbedEditor.caption')}</Label><Input value={p['caption'] || ''} onChange={(e) => onChange({ ...p, caption: e.target.value })} /></div>
+            <div className="space-y-1"><Label className="text-caption text-neutral-600">{t('videoEmbedEditor.videoUrl')}</Label><Input value={p['url'] || ''} onChange={(e) => onChange({ ...p, url: e.target.value })} placeholder="https://youtube.com/watch?v=…" /></div>
+            <div className="space-y-1"><Label className="text-caption text-neutral-600">{t('common.title')}</Label><Input aria-label={t('common.title')} value={p['title'] || ''} onChange={(e) => onChange({ ...p, title: e.target.value })} /></div>
+            <div className="space-y-1"><Label className="text-caption text-neutral-600">{t('videoEmbedEditor.caption')}</Label><Input aria-label={t('videoEmbedEditor.caption')} value={p['caption'] || ''} onChange={(e) => onChange({ ...p, caption: e.target.value })} /></div>
             <div className="space-y-1">
-                <Label className="text-xs text-neutral-500">{t('videoEmbedEditor.aspectRatio')}</Label>
+                <Label className="text-caption text-neutral-600">{t('videoEmbedEditor.aspectRatio')}</Label>
                 <select value={p['aspectRatio'] || '16:9'} onChange={(e) => onChange({ ...p, aspectRatio: e.target.value })} className="w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm focus:outline-none">
                     <option value="16:9">16:9</option><option value="4:3">4:3</option><option value="1:1">1:1</option>
                 </select>
@@ -758,15 +760,15 @@ const CtaBannerEditor = ({ props: p, onChange }: EditorProps) => {
     const updateBtn = (k: string, v: unknown) => onChange({ ...p, button: { ...btn, [k]: v } });
     return (
         <div className="space-y-3">
-            <div className="space-y-1"><Label className="text-xs text-neutral-500">{t('common.heading')}</Label><Input value={p['heading'] || ''} onChange={(e) => onChange({ ...p, heading: e.target.value })} /></div>
-            <div className="space-y-1"><Label className="text-xs text-neutral-500">{t('common.subheading')}</Label><Input value={p['subheading'] || ''} onChange={(e) => onChange({ ...p, subheading: e.target.value })} /></div>
+            <div className="space-y-1"><Label className="text-caption text-neutral-600">{t('common.heading')}</Label><Input aria-label={t('common.heading')} value={p['heading'] || ''} onChange={(e) => onChange({ ...p, heading: e.target.value })} /></div>
+            <div className="space-y-1"><Label className="text-caption text-neutral-600">{t('common.subheading')}</Label><Input aria-label={t('common.subheading')} value={p['subheading'] || ''} onChange={(e) => onChange({ ...p, subheading: e.target.value })} /></div>
             <div className="space-y-1">
                 <Label className="text-xs text-neutral-500">{t('common.backgroundColor')}</Label>
-                <div className="flex items-center gap-2"><input type="color" value={p['backgroundColor'] || '#1e40af'} onChange={(e) => onChange({ ...p, backgroundColor: e.target.value })} className="size-7 cursor-pointer rounded border border-neutral-200" /><Input value={p['backgroundColor'] || '#1e40af'} onChange={(e) => onChange({ ...p, backgroundColor: e.target.value })} className="h-7 font-mono text-xs" /></div> {/* design-lint-ignore: default flows into native input[type=color], which requires a literal #rrggbb */}
+                <div className="flex items-center gap-2"><input aria-label={t('common.backgroundColor')} type="color" value={p['backgroundColor'] || '#1e40af'} onChange={(e) => onChange({ ...p, backgroundColor: e.target.value })} className="size-7 cursor-pointer rounded border border-neutral-200" /><Input aria-label={t('common.backgroundColor')} value={p['backgroundColor'] || '#1e40af'} onChange={(e) => onChange({ ...p, backgroundColor: e.target.value })} className="h-7 font-mono text-xs" /></div> {/* design-lint-ignore: default flows into native input[type=color], which requires a literal #rrggbb */}
             </div>
             <div className="space-y-1">
                 <Label className="text-xs text-neutral-500">{t('common.textColor')}</Label>
-                <div className="flex items-center gap-2"><input type="color" value={p['textColor'] || '#ffffff'} onChange={(e) => onChange({ ...p, textColor: e.target.value })} className="size-7 cursor-pointer rounded border border-neutral-200" /><Input value={p['textColor'] || '#ffffff'} onChange={(e) => onChange({ ...p, textColor: e.target.value })} className="h-7 font-mono text-xs" /></div> {/* design-lint-ignore: default flows into native input[type=color], which requires a literal #rrggbb */}
+                <div className="flex items-center gap-2"><input aria-label={t('common.textColor')} type="color" value={p['textColor'] || '#ffffff'} onChange={(e) => onChange({ ...p, textColor: e.target.value })} className="size-7 cursor-pointer rounded border border-neutral-200" /><Input aria-label={t('common.textColor')} value={p['textColor'] || '#ffffff'} onChange={(e) => onChange({ ...p, textColor: e.target.value })} className="h-7 font-mono text-xs" /></div> {/* design-lint-ignore: default flows into native input[type=color], which requires a literal #rrggbb */}
             </div>
             <label className="flex cursor-pointer items-center gap-2 text-sm text-neutral-700">
                 <input type="checkbox" checked={btn.enabled ?? false} onChange={(e) => updateBtn('enabled', e.target.checked)} className="size-4 accent-primary-500" />
@@ -783,14 +785,14 @@ const FeatureGridEditor = ({ props: p, onChange }: EditorProps) => {
     return (
         <div className="space-y-3">
             <div className="space-y-2 rounded-lg border border-neutral-100 bg-neutral-50/50 p-3">
-                <p className="text-2xs font-semibold uppercase tracking-wider text-neutral-400">{t('common.sectionColors')}</p>
+                <p className="text-caption font-medium text-neutral-600">{t('common.sectionColors')}</p>
                 <ColorField label={t('common.background')} value={p['backgroundColor']} defaultValue="#FFFFFF" onChange={(v) => onChange({ ...p, backgroundColor: v })} /> {/* design-lint-ignore: default flows into native input[type=color], which requires a literal #rrggbb */}
                 <ColorField label={t('common.textColor')} value={p['textColor']} defaultValue="#111827" onChange={(v) => onChange({ ...p, textColor: v })} /> {/* design-lint-ignore: default flows into native input[type=color], which requires a literal #rrggbb */}
             </div>
-            <div className="space-y-1"><Label className="text-xs text-neutral-500">{t('common.heading')}</Label><Input value={p['headerText'] || ''} onChange={(e) => onChange({ ...p, headerText: e.target.value })} placeholder={t('featureGridEditor.headingPlaceholder')} /></div>
-            <div className="space-y-1"><Label className="text-xs text-neutral-500">{t('common.subheading')}</Label><Input value={p['subheading'] || ''} onChange={(e) => onChange({ ...p, subheading: e.target.value })} /></div>
+            <div className="space-y-1"><Label className="text-caption text-neutral-600">{t('common.heading')}</Label><Input value={p['headerText'] || ''} onChange={(e) => onChange({ ...p, headerText: e.target.value })} placeholder={t('featureGridEditor.headingPlaceholder')} /></div>
+            <div className="space-y-1"><Label className="text-caption text-neutral-600">{t('common.subheading')}</Label><Input aria-label={t('common.subheading')} value={p['subheading'] || ''} onChange={(e) => onChange({ ...p, subheading: e.target.value })} /></div>
             <div className="space-y-1">
-                <Label className="text-xs text-neutral-500">{t('featureGridEditor.columns')}</Label>
+                <Label className="text-caption text-neutral-600">{t('featureGridEditor.columns')}</Label>
                 <select value={p['columns'] ?? 3} onChange={(e) => onChange({ ...p, columns: parseInt(e.target.value) })} className="w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm focus:outline-none">
                     <option value={2}>2</option><option value={3}>3</option><option value={4}>4</option>
                 </select>
@@ -802,7 +804,7 @@ const FeatureGridEditor = ({ props: p, onChange }: EditorProps) => {
                         <div className="flex items-center gap-2">
                             <Input value={feature.icon} onChange={(e) => { const nextFeatures = [...features]; nextFeatures[i] = { ...nextFeatures[i]!, icon: e.target.value }; onChange({ ...p, features: nextFeatures }); }} placeholder={t('featureGridEditor.iconEmojiPlaceholder')} className="h-7 w-16 text-center text-xs" />
                             <Input value={feature.title} onChange={(e) => { const nextFeatures = [...features]; nextFeatures[i] = { ...nextFeatures[i]!, title: e.target.value }; onChange({ ...p, features: nextFeatures }); }} placeholder={t('common.title')} className="h-7 flex-1 text-xs" />
-                            <button type="button" onClick={() => onChange({ ...p, features: features.filter((_, j) => j !== i) })} className="shrink-0 text-neutral-300 hover:text-danger-500"><X className="size-3.5" /></button>
+                            <button title={actionName('remove')} type="button" onClick={() => onChange({ ...p, features: features.filter((_, j) => j !== i) })} className="shrink-0 text-neutral-300 hover:text-danger-500"><X className="size-3.5" /></button>
                         </div>
                         <Input value={feature.description} onChange={(e) => { const nextFeatures = [...features]; nextFeatures[i] = { ...nextFeatures[i]!, description: e.target.value }; onChange({ ...p, features: nextFeatures }); }} placeholder={t('common.description')} className="h-7 text-xs" />
                     </div>
@@ -818,14 +820,14 @@ const StepsProcessEditor = ({ props: p, onChange }: EditorProps) => {
     return (
         <div className="space-y-3">
             <div className="space-y-2 rounded-lg border border-neutral-100 bg-neutral-50/50 p-3">
-                <p className="text-2xs font-semibold uppercase tracking-wider text-neutral-400">{t('common.sectionColors')}</p>
+                <p className="text-caption font-medium text-neutral-600">{t('common.sectionColors')}</p>
                 <ColorField label={t('common.background')} value={p['backgroundColor']} defaultValue="#FFFFFF" onChange={(v) => onChange({ ...p, backgroundColor: v })} /> {/* design-lint-ignore: default flows into native input[type=color], which requires a literal #rrggbb */}
                 <ColorField label={t('common.textColor')} value={p['textColor']} defaultValue="#111827" onChange={(v) => onChange({ ...p, textColor: v })} /> {/* design-lint-ignore: default flows into native input[type=color], which requires a literal #rrggbb */}
             </div>
-            <div className="space-y-1"><Label className="text-xs text-neutral-500">{t('common.heading')}</Label><Input value={p['headerText'] || ''} onChange={(e) => onChange({ ...p, headerText: e.target.value })} placeholder={t('stepsEditor.headingPlaceholder')} /></div>
-            <div className="space-y-1"><Label className="text-xs text-neutral-500">{t('common.subheading')}</Label><Input value={p['subheading'] || ''} onChange={(e) => onChange({ ...p, subheading: e.target.value })} /></div>
+            <div className="space-y-1"><Label className="text-caption text-neutral-600">{t('common.heading')}</Label><Input value={p['headerText'] || ''} onChange={(e) => onChange({ ...p, headerText: e.target.value })} placeholder={t('stepsEditor.headingPlaceholder')} /></div>
+            <div className="space-y-1"><Label className="text-caption text-neutral-600">{t('common.subheading')}</Label><Input aria-label={t('common.subheading')} value={p['subheading'] || ''} onChange={(e) => onChange({ ...p, subheading: e.target.value })} /></div>
             <div className="space-y-1">
-                <Label className="text-xs text-neutral-500">{t('stepsEditor.layout')}</Label>
+                <Label className="text-caption text-neutral-600">{t('stepsEditor.layout')}</Label>
                 <select value={p['layout'] || 'horizontal'} onChange={(e) => onChange({ ...p, layout: e.target.value })} className="w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm focus:outline-none">
                     <option value="horizontal">{t('stepsEditor.horizontal')}</option><option value="vertical">{t('stepsEditor.vertical')}</option>
                 </select>
@@ -836,7 +838,7 @@ const StepsProcessEditor = ({ props: p, onChange }: EditorProps) => {
                     <div key={i} className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 space-y-1.5">
                         <div className="flex items-center gap-2">
                             <Input value={step.title} onChange={(e) => { const nextSteps = [...steps]; nextSteps[i] = { ...nextSteps[i]!, title: e.target.value }; onChange({ ...p, steps: nextSteps }); }} placeholder={t('stepsEditor.stepTitlePlaceholder')} className="h-7 flex-1 text-xs font-medium" />
-                            <button type="button" onClick={() => onChange({ ...p, steps: steps.filter((_, j) => j !== i) })} className="shrink-0 text-neutral-300 hover:text-danger-500"><X className="size-3.5" /></button>
+                            <button title={actionName('remove')} type="button" onClick={() => onChange({ ...p, steps: steps.filter((_, j) => j !== i) })} className="shrink-0 text-neutral-300 hover:text-danger-500"><X className="size-3.5" /></button>
                         </div>
                         <textarea rows={2} value={step.description} onChange={(e) => { const nextSteps = [...steps]; nextSteps[i] = { ...nextSteps[i]!, description: e.target.value }; onChange({ ...p, steps: nextSteps }); }} placeholder={t('common.descriptionEllipsisPlaceholder')} className="w-full rounded-md border border-neutral-200 px-3 py-2 text-xs focus:outline-none" />
                     </div>
@@ -887,7 +889,7 @@ const MarqueeEditor = ({ props: p, onChange }: EditorProps) => {
         <div className="space-y-4">
             {/* Appearance */}
             <div className="space-y-3 rounded-lg border border-neutral-100 bg-neutral-50/50 p-3">
-                <p className="text-2xs font-semibold uppercase tracking-wider text-neutral-400">{t('marqueeEditor.appearance')}</p>
+                <p className="text-caption font-medium text-neutral-600">{t('marqueeEditor.appearance')}</p>
                 <ColorField label={t('common.background')} value={p['backgroundColor']} defaultValue="#1e1b4b" onChange={(v) => onChange({ ...p, backgroundColor: v })} /> {/* design-lint-ignore: default flows into native input[type=color], which requires a literal #rrggbb */}
                 <ColorField label={t('common.textColor')} value={p['textColor']} defaultValue="#ffffff" onChange={(v) => onChange({ ...p, textColor: v })} /> {/* design-lint-ignore: default flows into native input[type=color], which requires a literal #rrggbb */}
                 <ColorField label={t('marqueeEditor.iconColor')} value={p['iconColor']} defaultValue="#facc15" onChange={(v) => onChange({ ...p, iconColor: v })} /> {/* design-lint-ignore: default flows into native input[type=color], which requires a literal #rrggbb */}
@@ -897,7 +899,7 @@ const MarqueeEditor = ({ props: p, onChange }: EditorProps) => {
                         {(['xs', 'sm', 'base', 'lg', 'xl'] as const).map((s) => (
                             <button key={s} type="button"
                                 onClick={() => onChange({ ...p, fontSize: s })}
-                                className={`flex-1 rounded border py-0.5 text-2xs font-medium transition-colors ${(p['fontSize'] ?? 'sm') === s ? 'border-primary-400 bg-primary-50 text-primary-600' : 'border-neutral-200 text-neutral-500 hover:border-neutral-300'}`}>
+                                className={`flex-1 rounded border py-0.5 text-2xs font-medium transition-colors ${(p['fontSize'] ?? 'sm') === s ? 'border-primary-300 bg-primary-50 text-primary-700' : 'border-neutral-200 text-neutral-500 hover:border-neutral-300'}`}>
                                 {s}
                             </button>
                         ))}
@@ -907,14 +909,14 @@ const MarqueeEditor = ({ props: p, onChange }: EditorProps) => {
 
             {/* Motion */}
             <div className="space-y-3 rounded-lg border border-neutral-100 bg-neutral-50/50 p-3">
-                <p className="text-2xs font-semibold uppercase tracking-wider text-neutral-400">{t('marqueeEditor.motion')}</p>
+                <p className="text-caption font-medium text-neutral-600">{t('marqueeEditor.motion')}</p>
                 <div className="space-y-1">
                     <Label className="text-xs text-neutral-500">{t('marqueeEditor.speed')}</Label>
                     <div className="flex gap-1">
                         {speedOptions.map(({ key, label }) => (
                             <button key={key} type="button"
                                 onClick={() => onChange({ ...p, speed: key })}
-                                className={`flex-1 rounded border py-1 text-xs font-medium transition-colors ${(p['speed'] ?? 'medium') === key ? 'border-primary-400 bg-primary-50 text-primary-600' : 'border-neutral-200 text-neutral-500 hover:border-neutral-300'}`}>
+                                className={`flex-1 rounded border py-1 text-xs font-medium transition-colors ${(p['speed'] ?? 'medium') === key ? 'border-primary-300 bg-primary-50 text-primary-700' : 'border-neutral-200 text-neutral-500 hover:border-neutral-300'}`}>
                                 {label}
                             </button>
                         ))}
@@ -926,7 +928,7 @@ const MarqueeEditor = ({ props: p, onChange }: EditorProps) => {
                         {(['left', 'right'] as const).map((dir) => (
                             <button key={dir} type="button"
                                 onClick={() => onChange({ ...p, direction: dir })}
-                                className={`flex-1 rounded border py-1 text-xs font-medium transition-colors ${(p['direction'] ?? 'left') === dir ? 'border-primary-400 bg-primary-50 text-primary-600' : 'border-neutral-200 text-neutral-500 hover:border-neutral-300'}`}>
+                                className={`flex-1 rounded border py-1 text-xs font-medium transition-colors ${(p['direction'] ?? 'left') === dir ? 'border-primary-300 bg-primary-50 text-primary-700' : 'border-neutral-200 text-neutral-500 hover:border-neutral-300'}`}>
                                 {dir === 'left' ? `← ${t('marqueeEditor.directionLeft')}` : `→ ${t('marqueeEditor.directionRight')}`}
                             </button>
                         ))}
@@ -940,7 +942,7 @@ const MarqueeEditor = ({ props: p, onChange }: EditorProps) => {
 
             {/* Default icon for new items */}
             <div className="space-y-1">
-                <Label className="text-xs text-neutral-500">{t('marqueeEditor.defaultSeparatorIcon')}</Label>
+                <Label className="text-caption text-neutral-600">{t('marqueeEditor.defaultSeparatorIcon')}</Label>
                 <select value={p['defaultIcon'] ?? '⭐'} onChange={(e) => onChange({ ...p, defaultIcon: e.target.value })} className="w-full rounded border border-neutral-200 bg-white px-2 py-1.5 text-xs focus:outline-none">
                     {marqueeIconOptions.map((opt) => (
                         <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -973,13 +975,13 @@ const MarqueeEditor = ({ props: p, onChange }: EditorProps) => {
                             placeholder={t('marqueeEditor.itemTextPlaceholder')}
                             className="h-7 flex-1 text-xs"
                         />
-                        <button type="button" onClick={() => removeItem(i)} className="shrink-0 text-neutral-300 hover:text-danger-500">
+                        <button title={actionName('remove')} type="button" onClick={() => removeItem(i)} className="shrink-0 text-neutral-300 hover:text-danger-500">
                             <X className="size-3.5" />
                         </button>
                     </div>
                 ))}
                 {items.length === 0 && (
-                    <p className="text-2xs text-neutral-400">{t('marqueeEditor.noItemsYet')}</p>
+                    <p className="text-2xs text-neutral-500">{t('marqueeEditor.noItemsYet')}</p>
                 )}
             </div>
         </div>
@@ -1006,7 +1008,7 @@ const PropEditorDispatch = ({ component, onChange }: { component: Component; onC
         case 'featureGrid': return <FeatureGridEditor props={p} onChange={update} />;
         case 'stepsProcess': return <StepsProcessEditor props={p} onChange={update} />;
         case 'marquee': return <MarqueeEditor props={p} onChange={update} />;
-        default: return <p className="text-xs text-neutral-400">{t('common.noEditorFor', { type: component.type })}</p>;
+        default: return <p className="text-xs text-neutral-500">{t('common.noEditorFor', { type: component.type })}</p>;
     }
 };
 
@@ -1031,7 +1033,7 @@ const DraggablePaletteItem = ({
                 disabled
                     ? 'cursor-not-allowed border-neutral-100 bg-neutral-50 opacity-40'
                     : isDragging
-                    ? 'border-blue-300 bg-blue-50 opacity-70'
+                    ? 'border-primary-300 bg-primary-50 opacity-70'
                     : 'cursor-grab border-neutral-200 bg-white hover:border-primary-200 hover:bg-primary-50/30'
             }`}
             {...attributes}
@@ -1041,10 +1043,10 @@ const DraggablePaletteItem = ({
             <span className="shrink-0 text-neutral-500">{icon}</span>
             <div className="min-w-0 flex-1">
                 <div className="truncate text-xs font-medium text-neutral-700">{label}</div>
-                <div className="truncate text-2xs text-neutral-400">{description}</div>
+                <div className="truncate text-2xs text-neutral-500">{description}</div>
             </div>
             {!disabled && (
-                <button
+                <button title={actionName('add')}
                     type="button"
                     onPointerDown={(e) => e.stopPropagation()}
                     onClick={onAdd}
@@ -1067,7 +1069,7 @@ const PalettePanel = ({ existingTypes, onAdd }: { existingTypes: Set<string>; on
                 const items = componentPalette.filter((p) => p.group === group);
                 return (
                     <div key={group} className="mb-3">
-                        <div className="mb-1.5 text-2xs font-semibold uppercase tracking-wider text-neutral-400">{groupLabels[group]}</div>
+                        <div className="mb-1.5 text-caption font-medium text-neutral-600">{groupLabels[group]}</div>
                         <div className="space-y-1">
                             {items.map((item) => (
                                 <DraggablePaletteItem
@@ -1098,7 +1100,7 @@ const LayersPanelLocal = ({ components, selectedId, onSelect, onToggle }: {
     return (
         <div className="flex flex-1 flex-col overflow-y-auto p-2">
             {components.length === 0 ? (
-                <p className="mt-4 text-center text-xs text-neutral-400">{t('layersPanel.noComponentsYet')}</p>
+                <p className="mt-4 text-center text-xs text-neutral-500">{t('layersPanel.noComponentsYet')}</p>
             ) : (
                 components.map((c, i) => {
                     const info = paletteMap[c.type];
@@ -1109,10 +1111,10 @@ const LayersPanelLocal = ({ components, selectedId, onSelect, onToggle }: {
                             onClick={() => onSelect(c.id)}
                             className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left transition-colors ${c.id === selectedId ? 'bg-primary-50 text-primary-700' : 'hover:bg-neutral-50'}`}
                         >
-                            <span className="w-5 shrink-0 text-center text-2xs font-mono text-neutral-300">{i + 1}</span>
-                            <span className="shrink-0 text-neutral-400">{info?.icon ?? <PuzzlePiece className="size-3.5" />}</span>
+                            <span className="w-5 shrink-0 text-center text-2xs font-mono text-neutral-500">{i + 1}</span>
+                            <span className="shrink-0 text-neutral-500">{info?.icon ?? <PuzzlePiece className="size-3.5" />}</span>
                             <span className="flex-1 truncate text-xs font-medium text-neutral-700">{info?.label ?? c.type}</span>
-                            <button
+                            <button title={actionName('showHide')}
                                 type="button"
                                 onPointerDown={(e) => e.stopPropagation()}
                                 onClick={(e) => { e.stopPropagation(); onToggle(c.id); }}
@@ -1162,17 +1164,17 @@ const CanvasItem = ({
             {/* Inline toolbar — always visible on hover, more actions when selected */}
             <div
                 className={`absolute end-2 top-2 z-20 flex items-center gap-0.5 rounded-lg border bg-white shadow-md transition-opacity duration-100 ${
-                    isSelected ? 'border-blue-100 opacity-100' : 'border-neutral-100 opacity-0 group-hover:opacity-100'
+                    isSelected ? 'border-primary-300 opacity-100' : 'border-neutral-100 opacity-0 group-hover:opacity-100'
                 } px-1 py-0.5`}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => e.stopPropagation()}
             >
                 <button type="button" disabled={isFirst} onClick={onMoveUp} title={t('canvas.moveUp')}
-                    className="flex size-6 items-center justify-center rounded text-neutral-500 transition-colors hover:bg-blue-50 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-25">
+                    className="flex size-6 items-center justify-center rounded text-neutral-500 transition-colors hover:bg-primary-50 hover:text-primary-700 disabled:cursor-not-allowed disabled:opacity-25">
                     <CaretUp className="size-3.5" />
                 </button>
                 <button type="button" disabled={isLast} onClick={onMoveDown} title={t('canvas.moveDown')}
-                    className="flex size-6 items-center justify-center rounded text-neutral-500 transition-colors hover:bg-blue-50 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-25">
+                    className="flex size-6 items-center justify-center rounded text-neutral-500 transition-colors hover:bg-primary-50 hover:text-primary-700 disabled:cursor-not-allowed disabled:opacity-25">
                     <CaretDown className="size-3.5" />
                 </button>
                 {isSelected && (
@@ -1197,7 +1199,7 @@ const CanvasItem = ({
                 <div className="absolute start-2 top-2 z-10 rounded bg-neutral-800/60 px-1.5 py-0.5 text-2xs font-medium text-white">{t('canvas.hiddenBadge')}</div>
             )}
 
-            <div style={{ pointerEvents: 'none', ...buildComponentStyle(component.style) }}>
+            <div data-learner-true style={{ pointerEvents: 'none', ...buildComponentStyle(component.style) }}>
                 {renderComponentPreview(component)}
             </div>
         </div>
@@ -1229,7 +1231,7 @@ const ProductCanvas = ({
     return (
         <div className="flex h-full flex-col">
             <div className="flex shrink-0 items-center gap-2 border-b bg-white px-3 py-2">
-                <span className="text-xs text-neutral-400">
+                <span className="text-xs text-neutral-500">
                     {components.length === 0 ? t('canvas.emptyHint') : t('canvas.componentCountHint', { count: components.length })}
                 </span>
                 <div className="ml-auto flex items-center gap-1 rounded-md border border-neutral-200 bg-neutral-50 p-0.5">
@@ -1243,18 +1245,17 @@ const ProductCanvas = ({
                     })}
                 </div>
             </div>
-            <div ref={setNodeRef} className={`flex-1 overflow-auto p-6 transition-colors ${isOver ? 'bg-blue-50' : ''}`} onClick={() => onSelect(null)}>
+            <div ref={setNodeRef} className={`flex-1 overflow-auto p-6 transition-colors ${isOver ? 'bg-primary-50' : ''}`} onClick={() => onSelect(null)}>
                 <div
-                    className={`relative mx-auto bg-white shadow-lg transition-all ${isOver ? 'ring-2 ring-blue-400' : ''}`}
+                    className={`relative mx-auto bg-white shadow-lg transition-all ${isOver ? 'ring-2 ring-primary-500' : ''}`}
                     style={{ maxWidth: VIEWPORT_WIDTHS[viewport], minHeight: '100%' }}
                 >
                     {components.length === 0 ? (
                         <div className="flex h-full min-h-96 flex-col items-center justify-center">
-                            <div className="rounded-xl border-2 border-dashed border-neutral-200 px-12 py-16 text-center">
-                                <Layout className="mx-auto mb-3 size-10 text-neutral-200" />
-                                <p className="text-sm font-medium text-neutral-400">{t('canvas.pageEmptyTitle')}</p>
-                                <p className="mt-1 text-xs text-neutral-300">{t('canvas.pageEmptyHint')}</p>
-                            </div>
+                            <EmptyState
+                                title={t('canvas.pageEmptyTitle')}
+                                description={t('canvas.pageEmptyHint')}
+                            />
                         </div>
                     ) : (
                         components.map((comp, idx) => (
@@ -1305,11 +1306,11 @@ const RightPanel = ({
                     <div className="space-y-1">
                         <Label className="text-xs text-neutral-500">{t('rightPanel.brandColor')}</Label>
                         <div className="flex items-center gap-2">
-                            <input type="color" value={globalSettings.primaryColor} onChange={(e) => onUpdateGlobal({ ...globalSettings, primaryColor: e.target.value })} className="size-7 cursor-pointer rounded border border-neutral-200" />
-                            <Input value={globalSettings.primaryColor} onChange={(e) => onUpdateGlobal({ ...globalSettings, primaryColor: e.target.value })} className="h-7 font-mono text-xs" />
+                            <input aria-label={t('rightPanel.brandColor')} type="color" value={globalSettings.primaryColor} onChange={(e) => onUpdateGlobal({ ...globalSettings, primaryColor: e.target.value })} className="size-7 cursor-pointer rounded border border-neutral-200" />
+                            <Input aria-label={t('rightPanel.brandColor')} value={globalSettings.primaryColor} onChange={(e) => onUpdateGlobal({ ...globalSettings, primaryColor: e.target.value })} className="h-7 font-mono text-xs" />
                         </div>
                     </div>
-                    <div className="rounded-lg border border-neutral-100 bg-neutral-50 p-3 text-2xs text-neutral-400">
+                    <div className="rounded-lg border border-neutral-100 bg-neutral-50 p-3 text-2xs text-neutral-500">
                         {t('rightPanel.selectComponentHint')}
                     </div>
                 </div>
@@ -1324,7 +1325,7 @@ const RightPanel = ({
                     <span className="text-primary-400">{info?.icon}</span>
                     <span className="text-sm font-semibold text-neutral-800">{info?.label ?? selectedComponent.type}</span>
                 </div>
-                {info?.description && <p className="mt-0.5 text-2xs text-neutral-400">{info.description}</p>}
+                {info?.description && <p className="mt-0.5 text-2xs text-neutral-500">{info.description}</p>}
             </div>
             <div className="flex items-center gap-1 border-b px-3 py-2">
                 <button type="button" disabled={selectedIndex <= 0} onClick={onMoveUp} className="flex size-7 items-center justify-center rounded border border-neutral-200 bg-white text-neutral-400 hover:bg-neutral-50 disabled:opacity-30" title={t('canvas.moveUp')}><CaretUp className="size-3.5" /></button>
@@ -1338,7 +1339,7 @@ const RightPanel = ({
             <div className="flex-1 overflow-y-auto p-4">
                 <PropEditorDispatch component={selectedComponent} onChange={onUpdateComponent} />
                 <div className="mt-4 border-t border-neutral-100 pt-3">
-                    <p className="mb-2 px-1 text-2xs font-semibold uppercase tracking-wider text-neutral-400">{t('rightPanel.design')}</p>
+                    <p className="mb-2 px-1 text-caption font-medium text-neutral-600">{t('rightPanel.design')}</p>
                     <ComponentDesignPanel
                         style={selectedComponent.style}
                         onChange={(newStyle) => onUpdateComponent({ ...selectedComponent, style: newStyle })}
@@ -1422,10 +1423,10 @@ export const PageDesignEditor = ({ pageJson, onChange }: PageDesignEditorProps) 
                 {/* Left sidebar */}
                 <div className="flex w-60 shrink-0 flex-col overflow-hidden border-r bg-white">
                     <div className="flex shrink-0 border-b">
-                        <button onClick={() => setSidebarTab('add')} className={`flex flex-1 items-center justify-center gap-1 py-2.5 text-xs font-medium transition-colors ${sidebarTab === 'add' ? 'border-b-2 border-blue-500 text-blue-600' : 'text-neutral-500 hover:text-neutral-700'}`}>
+                        <button onClick={() => setSidebarTab('add')} className={`flex flex-1 items-center justify-center gap-1 py-2.5 text-xs font-medium transition-colors ${sidebarTab === 'add' ? 'border-b-2 border-primary-500 text-primary-700' : 'text-neutral-500 hover:text-neutral-700'}`}>
                             <PuzzlePiece className="size-3.5" /> {t('sidebar.addTab')}
                         </button>
-                        <button onClick={() => setSidebarTab('layers')} className={`flex flex-1 items-center justify-center gap-1 py-2.5 text-xs font-medium transition-colors ${sidebarTab === 'layers' ? 'border-b-2 border-blue-500 text-blue-600' : 'text-neutral-500 hover:text-neutral-700'}`}>
+                        <button onClick={() => setSidebarTab('layers')} className={`flex flex-1 items-center justify-center gap-1 py-2.5 text-xs font-medium transition-colors ${sidebarTab === 'layers' ? 'border-b-2 border-primary-500 text-primary-700' : 'text-neutral-500 hover:text-neutral-700'}`}>
                             <List className="size-3.5" /> {t('sidebar.layersTab')}
                         </button>
                     </div>
@@ -1469,7 +1470,7 @@ export const PageDesignEditor = ({ pageJson, onChange }: PageDesignEditorProps) 
 
             <DragOverlay dropAnimation={null}>
                 {activeDragType && (
-                    <div className="pointer-events-none z-popover-above-modal rounded-lg border-2 border-blue-400 bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-700 shadow-xl">
+                    <div className="pointer-events-none z-popover-above-modal rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-body font-medium text-neutral-900 shadow-md">
                         + {componentPalette.find((p) => p.type === activeDragType)?.label ?? activeDragType}
                     </div>
                 )}

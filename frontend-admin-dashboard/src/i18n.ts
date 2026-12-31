@@ -19,6 +19,7 @@ import {
     applyNamingTerms,
     installNamingTermsSync,
 } from './i18n/naming-terms';
+import { readActionNamesWith } from '@/lib/action-names';
 
 /** Must match the zustand persist key in stores/localization/useLanguageStore. */
 const LOCALE_STORAGE_KEY = 'vacademy-locale';
@@ -100,6 +101,8 @@ const lazyLocaleBackend: BackendModule = {
             .catch((error) => callback(error as Error, null));
     },
 };
+
+readActionNamesWith((key) => i18n.t(key));
 
 i18n.use(lazyLocaleBackend)
     .use(initReactI18next)

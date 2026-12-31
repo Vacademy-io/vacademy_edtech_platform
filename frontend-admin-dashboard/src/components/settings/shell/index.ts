@@ -5,3 +5,4 @@ export {
     type SettingsSectionGroup,
 } from './settings-sections-layout';
 export { SettingToggleRow } from './setting-toggle-row';
+export { Explainer, Explainers } from './explainer';

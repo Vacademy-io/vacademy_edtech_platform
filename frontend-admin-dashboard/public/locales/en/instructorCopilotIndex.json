@@ -3,15 +3,15 @@
     "pageTitle": "Instructor Copilot",
     "pageDescription": "Manage your lectures, record sessions, and analyze performance with Instructor Copilot.",
     "toast": {
-        "generationStarted": "Content generation started successfully!",
+        "generationStarted": "Content generation started",
         "generationStartFailed": "Failed to start content generation.",
-        "logDeleted": "Log deleted successfully",
+        "logDeleted": "Log deleted",
         "logDeleteFailed": "Failed to delete log",
-        "regenerationStarted": "Content regeneration started!",
+        "regenerationStarted": "Content regeneration started",
         "regenerationFailed": "Failed to regenerate content",
         "uploadingAudio": "Uploading audio file...",
         "processingTranscription": "Processing transcription...",
-        "transcriptionCompleted": "Transcription completed!",
+        "transcriptionCompleted": "Transcription completed",
         "audioProcessFailed": "Failed to process audio file"
     },
     "status": {

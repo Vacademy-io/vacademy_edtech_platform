@@ -1,6 +1,6 @@
 {
     "header": {
-        "title": "Create a Question Paper",
+        "title": "Questions from a file",
         "subtitle": "Drop a PDF, Word, or PowerPoint file. We'll draft questions you can edit before sending."
     },
     "dropzone": {
@@ -30,7 +30,6 @@
         "generateFailed": "We couldn't draft questions from this file. Want to try again?",
         "taskFailed": "We couldn't finish your paper. Want to try again?"
     },
-    "toolName": "Vsmart Upload",
     "generatingState": {
         "draftingTitle": "Drafting your paper",
         "draftingSubtitle": "Reading your document and crafting questions. Usually ~30 seconds.",

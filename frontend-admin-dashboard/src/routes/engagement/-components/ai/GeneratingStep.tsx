@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowClockwise, Info, Sparkle, WarningCircle, XCircle } from '@phosphor-icons/react';
+import { ArrowClockwise, Info, WarningCircle, XCircle } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
-import { cn } from '@/lib/utils';
 import { formatNumber } from '../../-utils/format';
 import type { AiDraftJob } from '../../-stores/ai-draft-store';
 
@@ -65,20 +65,11 @@ export function GeneratingStep({
             (job.errorKey ? t(job.errorKey, { count: job.credits }) : t('wizard.errors.draft'));
         return (
             <div className="mx-auto flex max-w-lg flex-col items-center gap-4 py-12 text-center">
-                <span
-                    className={cn(
-                        'flex size-12 items-center justify-center rounded-full',
-                        cancelled
-                            ? 'bg-neutral-100 text-neutral-600'
-                            : 'bg-danger-50 text-danger-600'
-                    )}
-                >
-                    {cancelled ? (
-                        <XCircle size={24} aria-hidden />
-                    ) : (
-                        <WarningCircle size={24} aria-hidden />
-                    )}
-                </span>
+                {cancelled ? (
+                    <XCircle size={28} className="text-neutral-400" aria-hidden />
+                ) : (
+                    <WarningCircle size={28} className="text-danger-600" aria-hidden />
+                )}
                 <div className="space-y-1" role={cancelled ? 'status' : 'alert'}>
                     <p className="text-subtitle font-semibold text-neutral-900">
                         {cancelled
@@ -113,9 +104,7 @@ export function GeneratingStep({
 
     return (
         <div className="mx-auto flex max-w-lg flex-col items-center gap-5 py-12 text-center">
-            <span className="flex size-12 items-center justify-center rounded-full bg-primary-50 text-primary-500">
-                <Sparkle size={24} weight="fill" className="animate-pulse" aria-hidden />
-            </span>
+            <AiMark size={28} className="animate-pulse text-neutral-500" aria-hidden />
             <div className="space-y-1">
                 <p className="text-subtitle font-semibold text-neutral-900" aria-live="polite">
                     {determinate

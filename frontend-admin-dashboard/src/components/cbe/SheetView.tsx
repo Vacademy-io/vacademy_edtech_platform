@@ -67,7 +67,7 @@ function cellClass(cell: CbeCell | undefined, highlighted: boolean): string {
     "border border-border px-2 py-1 align-top text-caption text-foreground",
     typeof v === "number" ? "whitespace-nowrap tabular-nums" : "whitespace-pre-wrap break-words",
     ALIGN[align],
-    s?.b && "font-bold", // user-authored bold in the sheet, not UI chrome
+    s?.b && "font-semibold", // user-authored bold in the sheet, not UI chrome
     s?.i && "italic",
     s?.u && "underline",
     s?.bt && "border-t-2 border-t-foreground",

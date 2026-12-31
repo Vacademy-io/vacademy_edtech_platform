@@ -26,7 +26,7 @@ export function CbeSlideAttempts({
     if (rows.length === 0) return null;
     return (
         <div className="mt-6 flex flex-col gap-4">
-            <h4 className="text-subtitle font-semibold text-neutral-700">{t('slide.heading')}</h4>
+            <h4 className="text-title text-neutral-900">{t('slide.heading')}</h4>
             {rows.map((row) => (
                 <Card key={row.key} className="flex flex-col gap-4 p-4">
                     <div className="flex flex-wrap items-center gap-2 text-body text-neutral-600">
@@ -38,7 +38,7 @@ export function CbeSlideAttempts({
                     </div>
                     <CbeAnswerView answer={row.attempt.answer} config={config} />
                     <div className="flex flex-col gap-2">
-                        <h5 className="text-body font-semibold text-neutral-700">
+                        <h5 className="text-body font-semibold text-neutral-900">
                             {t('slide.evaluation')}
                         </h5>
                         <CbeEvaluationView

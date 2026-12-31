@@ -173,7 +173,7 @@ export const JobOpeningsPreview: React.FC<{ props: any }> = ({ props }) => {
                 </p>
             )}
             {jobs.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-catalogue-border p-6 text-center text-xs text-catalogue-text-muted">
+                <p className="border-catalogue-border p-6 text-center text-xs text-catalogue-text-muted">
                     {t('jobOpenings.empty')}
                 </p>
             ) : rows ? (

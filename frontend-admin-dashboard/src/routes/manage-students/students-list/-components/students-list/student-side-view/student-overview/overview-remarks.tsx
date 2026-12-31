@@ -133,7 +133,6 @@ export const OverviewRemarks = ({
     return (
         // Sits inside the Overview header's card, so it draws no card of its own.
         <ProfileSectionCard
-            icon={NotePencil}
             heading={t('heading')}
             className="rounded-none border-0 bg-transparent p-0 shadow-none"
             action={
@@ -177,7 +176,6 @@ export const OverviewRemarks = ({
                     <p className="text-caption text-danger-600">{t('loadError')}</p>
                 ) : remarks.length === 0 ? (
                     <ProfileEmpty
-                        icon={NotePencil}
                         title={t('empty.title')}
                         hint={t('empty.hint')}
                     />
@@ -209,9 +207,7 @@ export const OverviewRemarks = ({
                                     key={remark.id}
                                     className="flex items-start gap-2 py-2 first:pt-1 last:pb-0"
                                 >
-                                    <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-                                        <Icon className="size-3.5" weight="duotone" />
-                                    </span>
+                                    <Icon className="mt-0.5 size-4 shrink-0 text-neutral-500" aria-hidden />
                                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                                         {isClassFeedback && (
                                             <p className="break-words text-caption font-medium text-card-foreground">

@@ -12,7 +12,6 @@ import { useTranslation } from 'react-i18next';
 import { usePlatformBrand } from '@/lib/platform-brand';
 import { toast } from 'sonner';
 import {
-    Gauge,
     Lock,
     PencilSimple,
     Plus,
@@ -25,7 +24,6 @@ import {
 import { cn } from '@/lib/utils';
 import { getInstituteId } from '@/constants/helper';
 import { formatDate } from '@/lib/formatters';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { Switch } from '@/components/ui/switch';
@@ -58,6 +56,8 @@ import {
 import { amount, limitCell, scopeText, subjectText, unitText } from './limit-labels';
 import { LimitRowDialog } from './LimitRowDialog';
 import { EffectiveLimitsCard } from './EffectiveLimitsCard';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Segmented } from '@/components/design-system/segmented';
 
 const MODE_ICON = { OFF: Power, SHADOW: Eye, ENFORCE: ShieldCheck } as const;
 
@@ -118,142 +118,137 @@ function PolicyCard({
     };
 
     return (
-        <Card className="border-neutral-200 shadow-sm">
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base">
-                    <ShieldCheck className="size-5 text-primary-500" />
-                    {t('mode.title')}
-                </CardTitle>
-                <CardDescription>{t('mode.description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                <div
-                    role="radiogroup"
-                    aria-label={t('mode.title')}
-                    className="grid gap-3 md:grid-cols-3"
-                >
-                    {LIMITS_MODES.map((m) => {
-                        const Icon = MODE_ICON[m];
-                        const locked = m === 'ENFORCE' && !policy.tenant_may_enforce;
-                        const selected = mode === m;
-                        const option = (
-                            <button
-                                key={m}
-                                type="button"
-                                role="radio"
-                                aria-checked={selected}
-                                disabled={locked}
-                                onClick={() => setMode(m)}
-                                className={cn(
-                                    'flex h-full w-full flex-col items-start gap-1.5 rounded-lg border p-3 text-start transition-colors',
-                                    selected
-                                        ? 'border-primary-500 bg-primary-50'
-                                        : 'border-neutral-200 bg-white hover:border-primary-200',
-                                    locked &&
-                                        'cursor-not-allowed opacity-60 hover:border-neutral-200'
-                                )}
-                            >
-                                <span className="flex items-center gap-2 text-sm font-semibold text-neutral-800">
-                                    <Icon
-                                        className="size-4"
-                                        weight={selected ? 'fill' : 'regular'}
-                                    />
-                                    {t(`mode.${m}.label`)}
-                                    {locked && <Lock className="size-3.5 text-neutral-500" />}
-                                </span>
-                                <span className="text-caption text-neutral-500">
-                                    {t(`mode.${m}.help`)}
-                                </span>
-                            </button>
-                        );
-                        return locked ? (
-                            <Tooltip key={m}>
-                                <TooltipTrigger asChild>
-                                    <span className="block">{option}</span>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    {t('mode.enforceLocked', brand.vars)}
-                                </TooltipContent>
-                            </Tooltip>
-                        ) : (
-                            option
-                        );
-                    })}
+        <SectionCard
+            title={t('mode.title')}
+            description={t('mode.description')}
+            bodyClassName="space-y-4"
+        >
+            <div
+                role="radiogroup"
+                aria-label={t('mode.title')}
+                className="grid gap-3 md:grid-cols-3"
+            >
+                {LIMITS_MODES.map((m) => {
+                    const Icon = MODE_ICON[m];
+                    const locked = m === 'ENFORCE' && !policy.tenant_may_enforce;
+                    const selected = mode === m;
+                    const option = (
+                        <button
+                            key={m}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            disabled={locked}
+                            onClick={() => setMode(m)}
+                            className={cn(
+                                'flex h-full w-full flex-col items-start gap-1.5 rounded-lg border p-3 text-start transition-colors',
+                                selected
+                                    ? 'border-primary-300 bg-primary-50'
+                                    : 'border-neutral-200 bg-white hover:border-primary-200',
+                                locked && 'cursor-not-allowed opacity-60 hover:border-neutral-200'
+                            )}
+                        >
+                            <span className="flex items-center gap-2 text-sm font-semibold text-neutral-800">
+                                <Icon className="size-4" weight={selected ? 'fill' : 'regular'} />
+                                {t(`mode.${m}.label`)}
+                                {locked && <Lock className="size-3.5 text-neutral-500" />}
+                            </span>
+                            <span className="text-caption text-neutral-500">
+                                {t(`mode.${m}.help`)}
+                            </span>
+                        </button>
+                    );
+                    return locked ? (
+                        <Tooltip key={m}>
+                            <TooltipTrigger asChild>
+                                <span className="block">{option}</span>
+                            </TooltipTrigger>
+                            <TooltipContent>{t('mode.enforceLocked', brand.vars)}</TooltipContent>
+                        </Tooltip>
+                    ) : (
+                        option
+                    );
+                })}
+            </div>
+
+            {!policy.tenant_may_enforce && (
+                <p className="text-caption text-neutral-500">
+                    {t('mode.enforceLockedNote', brand.vars)}
+                </p>
+            )}
+            {!enforceGloballyEnabled && mode === 'ENFORCE' && (
+                <div className="flex items-start gap-2 rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-700">
+                    <Warning className="mt-0.5 size-4 shrink-0" />
+                    {t('mode.globallyPaused')}
                 </div>
+            )}
 
-                {!policy.tenant_may_enforce && (
-                    <p className="text-caption text-neutral-500">
-                        {t('mode.enforceLockedNote', brand.vars)}
-                    </p>
-                )}
-                {!enforceGloballyEnabled && mode === 'ENFORCE' && (
-                    <div className="flex items-start gap-2 rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-700">
-                        <Warning className="mt-0.5 size-4 shrink-0" />
-                        {t('mode.globallyPaused')}
+            <div className="divide-y divide-neutral-100">
+                <div className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0">
+                    <div>
+                        <div className="text-sm font-medium text-neutral-700">
+                            {t('mode.notify')}
+                        </div>
+                        <div className="text-caption text-neutral-500">{t('mode.notifyHelp')}</div>
                     </div>
-                )}
+                    <Switch
+                        aria-label={t('mode.notify')}
+                        checked={notify}
+                        onCheckedChange={setNotify}
+                    />
+                </div>
+                <div className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0">
+                    <div>
+                        <div className="text-sm font-medium text-neutral-700">
+                            {t('mode.showNumbers')}
+                        </div>
+                        <div className="text-caption text-neutral-500">
+                            {t('mode.showNumbersHelp')}
+                        </div>
+                    </div>
+                    <Switch
+                        aria-label={t('mode.showNumbers')}
+                        checked={showNumbers}
+                        onCheckedChange={setShowNumbers}
+                    />
+                </div>
+            </div>
 
-                <div className="grid gap-3 md:grid-cols-2">
-                    <div className="flex items-start justify-between gap-4 rounded-lg border border-neutral-200 p-3">
-                        <div>
-                            <div className="text-sm font-medium text-neutral-700">
-                                {t('mode.notify')}
-                            </div>
-                            <div className="text-caption text-neutral-500">
-                                {t('mode.notifyHelp')}
-                            </div>
-                        </div>
-                        <Switch checked={notify} onCheckedChange={setNotify} />
-                    </div>
-                    <div className="flex items-start justify-between gap-4 rounded-lg border border-neutral-200 p-3">
-                        <div>
-                            <div className="text-sm font-medium text-neutral-700">
-                                {t('mode.showNumbers')}
-                            </div>
-                            <div className="text-caption text-neutral-500">
-                                {t('mode.showNumbersHelp')}
-                            </div>
-                        </div>
-                        <Switch checked={showNumbers} onCheckedChange={setShowNumbers} />
+            {dirty && (
+                <div className="space-y-2">
+                    <Label>{t('dialog.reason')}</Label>
+                    <Textarea
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                        placeholder={t('mode.reasonPlaceholder')}
+                        rows={2}
+                        maxLength={500}
+                    />
+                    <div className="flex justify-end gap-2">
+                        <MyButton
+                            buttonType="secondary"
+                            scale="medium"
+                            onClick={() => {
+                                setMode(policy.mode);
+                                setNotify(policy.notify_admins_on_soft);
+                                setShowNumbers(policy.show_numbers_to_learners);
+                                setReason('');
+                            }}
+                        >
+                            {t('actions.cancel')}
+                        </MyButton>
+                        <MyButton
+                            buttonType="primary"
+                            scale="medium"
+                            onClick={save}
+                            disable={!reason.trim() || saving}
+                        >
+                            {saving ? t('actions.saving') : t('actions.save')}
+                        </MyButton>
                     </div>
                 </div>
-
-                {dirty && (
-                    <div className="space-y-2">
-                        <Label>{t('dialog.reason')}</Label>
-                        <Textarea
-                            value={reason}
-                            onChange={(e) => setReason(e.target.value)}
-                            placeholder={t('mode.reasonPlaceholder')}
-                            rows={2}
-                            maxLength={500}
-                        />
-                        <div className="flex justify-end gap-2">
-                            <MyButton
-                                buttonType="secondary"
-                                scale="medium"
-                                onClick={() => {
-                                    setMode(policy.mode);
-                                    setNotify(policy.notify_admins_on_soft);
-                                    setShowNumbers(policy.show_numbers_to_learners);
-                                    setReason('');
-                                }}
-                            >
-                                {t('actions.cancel')}
-                            </MyButton>
-                            <MyButton
-                                buttonType="primary"
-                                scale="medium"
-                                onClick={save}
-                                disable={!reason.trim() || saving}
-                            >
-                                {saving ? t('actions.saving') : t('actions.save')}
-                            </MyButton>
-                        </div>
-                    </div>
-                )}
-            </CardContent>
-        </Card>
+            )}
+        </SectionCard>
     );
 }
 
@@ -267,91 +262,71 @@ function UsageMetersCard({ instituteId }: { instituteId: string }) {
     const usageQ = useLimitsUsageQuery(instituteId, period);
 
     return (
-        <Card className="border-neutral-200 shadow-sm">
-            <CardHeader>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="space-y-1.5">
-                        <CardTitle className="flex items-center gap-2 text-base">
-                            <Gauge className="size-5 text-primary-500" />
-                            {t('usage.title')}
-                        </CardTitle>
-                        <CardDescription>{t('usage.description')}</CardDescription>
-                    </div>
-                    <div className="flex gap-1 rounded-full border border-neutral-200 p-0.5">
-                        {TENANT_PERIODS.map((p) => (
-                            <button
-                                key={p}
-                                type="button"
-                                onClick={() => setPeriod(p)}
-                                className={cn(
-                                    'rounded-full px-3 py-1 text-caption font-medium transition-colors',
-                                    period === p
-                                        ? 'bg-primary-500 text-white'
-                                        : 'text-neutral-600 hover:bg-neutral-100'
-                                )}
-                            >
-                                {t(`periodShort.${p}`)}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-            </CardHeader>
-            <CardContent>
-                {usageQ.isLoading && (
-                    <p className="text-sm text-neutral-500">{t('dialog.loading')}</p>
-                )}
-                {usageQ.isError && (
-                    <p className="text-sm text-danger-600">
-                        {apiErrorMessage(usageQ.error) || t('usage.failed')}
-                    </p>
-                )}
-                {usageQ.data && usageQ.data.length === 0 && (
-                    <p className="text-sm text-neutral-500">{t('usage.empty')}</p>
-                )}
-                {usageQ.data && usageQ.data.length > 0 && (
-                    <ul className="space-y-3">
-                        {usageQ.data.map((m) => {
-                            const used = m.metric === 'COUNT' ? m.count_used : m.credits_used;
-                            const cap = m.hard ?? m.soft;
-                            const pct =
-                                m.pct ?? (cap && cap > 0 ? Math.round((used / cap) * 100) : null);
-                            const bar =
-                                pct === null
-                                    ? '[&>div]:bg-neutral-300'
-                                    : pct >= 100
-                                      ? '[&>div]:bg-danger-500'
-                                      : m.soft !== null && used >= m.soft
-                                        ? '[&>div]:bg-warning-500'
-                                        : '[&>div]:bg-primary-500';
-                            return (
-                                <li key={`${m.key}-${m.period}`} className="space-y-1">
-                                    <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                                        <span className="font-medium text-neutral-700">
-                                            {m.label}
-                                        </span>
-                                        <span className="text-caption text-neutral-500">
-                                            {t('usage.line', {
-                                                credits: amount(m.credits_used),
-                                                requests: amount(m.count_used),
-                                            })}
-                                            {m.hard !== null &&
-                                                ` · ${t('usage.hard', { value: `${amount(m.hard)} ${unitText(t, m.metric)}` })}`}
-                                            {m.soft !== null &&
-                                                ` · ${t('usage.soft', { value: amount(m.soft) })}`}
-                                            {pct !== null && ` · ${pct}%`}
-                                        </span>
-                                    </div>
-                                    <Progress
-                                        value={Math.min(100, Math.max(0, pct ?? 0))}
-                                        className={cn('h-2 bg-neutral-100', bar)}
-                                    />
-                                </li>
-                            );
-                        })}
-                    </ul>
-                )}
-            </CardContent>
-        </Card>
+        <SectionCard
+            title={t('usage.title')}
+            description={t('usage.description')}
+            actions={
+                <Segmented
+                    size="small"
+                    value={period}
+                    onChange={setPeriod}
+                    options={TENANT_PERIODS.map((p) => ({
+                        value: p,
+                        label: t(`periodShort.${p}`),
+                    }))}
+                />
+            }
+        >
+            {usageQ.isLoading && <p className="text-sm text-neutral-500">{t('dialog.loading')}</p>}
+            {usageQ.isError && (
+                <p className="text-sm text-danger-600">
+                    {apiErrorMessage(usageQ.error) || t('usage.failed')}
+                </p>
+            )}
+            {usageQ.data && usageQ.data.length === 0 && (
+                <p className="text-sm text-neutral-500">{t('usage.empty')}</p>
+            )}
+            {usageQ.data && usageQ.data.length > 0 && (
+                <ul className="space-y-3">
+                    {usageQ.data.map((m) => {
+                        const used = m.metric === 'COUNT' ? m.count_used : m.credits_used;
+                        const cap = m.hard ?? m.soft;
+                        const pct =
+                            m.pct ?? (cap && cap > 0 ? Math.round((used / cap) * 100) : null);
+                        const bar =
+                            pct === null
+                                ? '[&>div]:bg-neutral-300'
+                                : pct >= 100
+                                  ? '[&>div]:bg-danger-500'
+                                  : m.soft !== null && used >= m.soft
+                                    ? '[&>div]:bg-warning-500'
+                                    : '[&>div]:bg-primary-500';
+                        return (
+                            <li key={`${m.key}-${m.period}`} className="space-y-1">
+                                <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                                    <span className="font-medium text-neutral-700">{m.label}</span>
+                                    <span className="text-caption text-neutral-500">
+                                        {t('usage.line', {
+                                            credits: amount(m.credits_used),
+                                            requests: amount(m.count_used),
+                                        })}
+                                        {m.hard !== null &&
+                                            ` · ${t('usage.hard', { value: `${amount(m.hard)} ${unitText(t, m.metric)}` })}`}
+                                        {m.soft !== null &&
+                                            ` · ${t('usage.soft', { value: amount(m.soft) })}`}
+                                        {pct !== null && ` · ${pct}%`}
+                                    </span>
+                                </div>
+                                <Progress
+                                    value={Math.min(100, Math.max(0, pct ?? 0))}
+                                    className={cn('h-2 bg-neutral-100', bar)}
+                                />
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+        </SectionCard>
     );
 }
 
@@ -373,7 +348,7 @@ function RowsTable({
     const { t } = useTranslation('settingsAiLimits');
     const brand = usePlatformBrand();
     return (
-        <div className="overflow-x-auto rounded-lg border border-neutral-200">
+        <div className="overflow-x-auto rounded-xl border border-neutral-200">
             <Table>
                 <TableHeader>
                     <TableRow>
@@ -574,7 +549,6 @@ export function AiLimitsSection() {
         <div className="space-y-4">
             <div className="flex flex-col gap-1">
                 <div className="flex items-center gap-2">
-                    <Gauge className="size-5 text-primary-500" weight="fill" />
                     <h3 className="text-h3 font-semibold text-neutral-700">{t('heading')}</h3>
                 </div>
                 <p className="text-body text-neutral-500">{t('description')}</p>
@@ -597,56 +571,52 @@ export function AiLimitsSection() {
                         onSaved={invalidate}
                     />
 
-                    <Card className="border-neutral-200 shadow-sm">
-                        <CardHeader>
-                            <div className="flex flex-wrap items-start justify-between gap-3">
-                                <div className="space-y-1.5">
-                                    <CardTitle className="text-base">{t('rows.title')}</CardTitle>
-                                    <CardDescription>{t('rows.description')}</CardDescription>
-                                </div>
-                                <MyButton
-                                    buttonType="primary"
-                                    scale="medium"
-                                    onClick={() => setEditing({ open: true, row: null })}
-                                >
-                                    <Plus className="size-4" />
-                                    {t('actions.addLimit')}
-                                </MyButton>
+                    <SectionCard
+                        title={t('rows.title')}
+                        description={t('rows.description')}
+                        actions={
+                            <MyButton
+                                buttonType="primary"
+                                scale="medium"
+                                onClick={() => setEditing({ open: true, row: null })}
+                            >
+                                <Plus className="size-4" />
+                                {t('actions.addLimit')}
+                            </MyButton>
+                        }
+                        bodyClassName="space-y-4"
+                    >
+                        {data.policy.mode === 'OFF' && data.rows.length > 0 && (
+                            <p className="rounded-lg bg-neutral-50 p-3 text-caption text-neutral-600">
+                                {t('rows.offNote')}
+                            </p>
+                        )}
+                        {data.rows.length === 0 ? (
+                            <div className="px-4 py-8 text-center text-body text-neutral-600">
+                                {t('rows.empty')}
                             </div>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            {data.policy.mode === 'OFF' && data.rows.length > 0 && (
-                                <p className="rounded-lg bg-neutral-50 p-3 text-caption text-neutral-600">
-                                    {t('rows.offNote')}
-                                </p>
-                            )}
-                            {data.rows.length === 0 ? (
-                                <div className="rounded-lg border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500">
-                                    {t('rows.empty')}
-                                </div>
-                            ) : (
-                                <RowsTable
-                                    rows={data.rows}
-                                    readOnly={false}
-                                    onEdit={(row) => setEditing({ open: true, row })}
-                                    onDelete={setDeleting}
-                                />
-                            )}
+                        ) : (
+                            <RowsTable
+                                rows={data.rows}
+                                readOnly={false}
+                                onEdit={(row) => setEditing({ open: true, row })}
+                                onDelete={setDeleting}
+                            />
+                        )}
 
-                            {data.platform_rows.length > 0 && (
-                                <div className="space-y-2">
-                                    <div className="flex items-center gap-2 text-sm font-semibold text-neutral-700">
-                                        <Lock className="size-4 text-neutral-500" />
-                                        {t('platform.title', brand.vars)}
-                                    </div>
-                                    <p className="text-caption text-neutral-500">
-                                        {t('platform.description')}
-                                    </p>
-                                    <RowsTable rows={data.platform_rows} readOnly />
+                        {data.platform_rows.length > 0 && (
+                            <div className="space-y-2">
+                                <div className="flex items-center gap-2 text-sm font-semibold text-neutral-700">
+                                    <Lock className="size-4 text-neutral-500" />
+                                    {t('platform.title', brand.vars)}
                                 </div>
-                            )}
-                        </CardContent>
-                    </Card>
+                                <p className="text-caption text-neutral-500">
+                                    {t('platform.description')}
+                                </p>
+                                <RowsTable rows={data.platform_rows} readOnly />
+                            </div>
+                        )}
+                    </SectionCard>
 
                     <UsageMetersCard instituteId={instituteId} />
                     <EffectiveLimitsCard instituteId={instituteId} />

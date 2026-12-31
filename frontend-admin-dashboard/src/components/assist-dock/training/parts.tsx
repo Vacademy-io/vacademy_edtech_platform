@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Play, Sparkle } from '@phosphor-icons/react';
+import { Check, Play } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { cn } from '@/lib/utils';
 import { Progress } from '@/components/ui/progress';
 import { stem, type Library, type LibraryVideo, type SearchResult } from './search';
@@ -63,7 +64,7 @@ export function TopicChips({
                     className={cn(
                         'max-w-full truncate rounded-full px-2.5 py-0.5',
                         c.hit
-                            ? 'bg-primary-50 text-primary-600 ring-1 ring-inset ring-primary-200'
+                            ? 'bg-primary-50 text-primary-700 ring-1 ring-inset ring-primary-200'
                             : 'bg-muted text-neutral-600'
                     )}
                 >
@@ -71,7 +72,7 @@ export function TopicChips({
                 </span>
             ))}
             {more > 0 ? (
-                <span className="py-0.5 text-caption text-neutral-400">
+                <span className="py-0.5 text-caption text-neutral-500">
                     {t('moreCount', { count: more })}
                 </span>
             ) : null}
@@ -85,7 +86,7 @@ export function SectionTile({ name, size = 'md' }: { name: string; size?: 'sm' |
     return (
         <span
             className={cn(
-                'flex shrink-0 items-center justify-center border border-primary-100 bg-primary-50 text-primary-600',
+                'flex shrink-0 items-center justify-center border border-neutral-200 bg-neutral-100 text-neutral-600',
                 size === 'sm' && 'size-6 rounded-sm',
                 size === 'md' && 'size-9 rounded-md',
                 size === 'lg' && 'size-14 rounded-lg'
@@ -239,7 +240,7 @@ export function WhyLine({ result }: { result: SearchResult }) {
     if (!result.why.length) return null;
     return (
         <span className="flex items-start gap-1.5 text-caption text-neutral-500">
-            <Sparkle size={13} weight="fill" className="mt-0.5 shrink-0 text-primary-400" />
+            <AiMark size={13} className="mt-0.5 shrink-0 text-neutral-500" />
             <span>
                 {t('matched')}{' '}
                 {result.why.slice(0, 3).map((w, i) => {

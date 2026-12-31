@@ -4,7 +4,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { MyButton } from '@/components/design-system/button';
-import { CircleNotch, Sparkle } from '@phosphor-icons/react';
+import { CircleNotch } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { isAxiosError } from 'axios';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
@@ -115,7 +116,7 @@ export const AiAssistButton = (props: AiAssistButtonProps) => {
                     disable={disabled}
                     className="gap-1 text-primary-500"
                 >
-                    <Sparkle className="size-4" weight="duotone" />
+                    <AiMark className="size-4" />
                     Generate with AI
                 </MyButton>
             </PopoverTrigger>
@@ -192,7 +193,7 @@ export const AiAssistButton = (props: AiAssistButtonProps) => {
                             </>
                         ) : (
                             <>
-                                <Sparkle className="size-4" />
+                                <AiMark className="size-4" />
                                 Generate
                             </>
                         )}

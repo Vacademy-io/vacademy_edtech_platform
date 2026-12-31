@@ -2,18 +2,19 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
-import { Export, GraduationCap, MagnifyingGlass, Plus } from '@phosphor-icons/react';
+import { Export, Plus } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
 import { MyPagination } from '@/components/design-system/pagination';
 import { MyTable, type TableData } from '@/components/design-system/table';
-import { Badge } from '@/components/ui/badge';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
-import { cn } from '@/lib/utils';
 import { fetchStudents } from '@/routes/manage-students/students-list/-services/getStudentTable';
 import { ExportColumnsDialog } from '@/routes/manage-students/students-list/-components/students-list/student-list-section/export-columns-dialog';
 import type { StudentFilterRequest, StudentTable } from '@/types/student-table-types';
 import type { SubOrgLearnerRow } from '@/routes/manage-custom-teams/-services/custom-team-services';
+import { SearchField } from '@/components/design-system/search-field';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { codeToWords } from '@/lib/formatters';
 
 const PAGE_SIZE = 20;
 const SEARCH_DELAY_MS = 300;
@@ -107,7 +108,7 @@ export function SubOrgLearnersTable({
             size: 220,
             cell: ({ row }) => (
                 <div className="min-w-0">
-                    <p className="truncate text-body font-medium text-primary-500">
+                    <p className="truncate text-body font-medium text-neutral-900">
                         {row.original.full_name || row.original.user_id}
                     </p>
                     {row.original.email && (
@@ -164,16 +165,9 @@ export function SubOrgLearnersTable({
             header: t('learnersTab.columns.status'),
             size: 110,
             cell: ({ row }) => (
-                <Badge
-                    variant="outline"
-                    className={cn(
-                        row.original.status === 'ACTIVE'
-                            ? 'border-success-200 bg-success-50 text-success-600'
-                            : 'border-neutral-200 bg-neutral-50 text-neutral-600'
-                    )}
-                >
-                    {row.original.status}
-                </Badge>
+                <StatusPill tone={row.original.status === 'ACTIVE' ? 'success' : 'neutral'}>
+                    {codeToWords(row.original.status)}
+                </StatusPill>
             ),
         },
         {
@@ -200,10 +194,9 @@ export function SubOrgLearnersTable({
     ];
 
     return (
-        <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
+        <section className="flex flex-col gap-3">
             <header className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="flex items-center gap-2 text-body font-semibold text-foreground">
-                    <GraduationCap className="size-4" />
+                <h3 className="text-title text-neutral-900">
                     {t('learnersTab.heading', { count: total })}
                 </h3>
                 <div className="flex flex-wrap items-center gap-2">
@@ -231,38 +224,25 @@ export function SubOrgLearnersTable({
                 </div>
             </header>
 
-            <div className="relative">
-                <MagnifyingGlass
-                    size={16}
-                    className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-                />
-                <MyInput
-                    inputType="search"
-                    input={typed}
-                    onChangeFunction={(event) => setTyped(event.target.value)}
-                    inputPlaceholder={t('learnersTab.searchPlaceholder')}
-                    className="ps-9 sm:w-full"
-                />
-            </div>
+            <SearchField
+                type="search"
+                value={typed}
+                onChange={(event) => setTyped(event.target.value)}
+                placeholder={t('learnersTab.searchPlaceholder')}
+            />
 
             {query.isLoading ? (
                 <DashboardLoader />
             ) : query.isError ? (
-                <div className="flex flex-col items-start gap-2 rounded-md border border-danger-200 bg-danger-50 p-3">
-                    <p className="text-caption text-danger-600">{t('learnersTab.loadFailed')}</p>
-                    <MyButton
-                        type="button"
-                        buttonType="secondary"
-                        scale="small"
-                        onClick={() => void query.refetch()}
-                    >
-                        {t('learnersTab.retry')}
-                    </MyButton>
-                </div>
+                <ErrorState
+                    title={t('learnersTab.loadFailed')}
+                    onRetry={() => void query.refetch()}
+                />
             ) : rows.length === 0 ? (
-                <p className="text-caption text-muted-foreground">
-                    {name ? t('learnersTab.noMatches') : t('learnersTab.noLearners')}
-                </p>
+                <EmptyState
+                    compact
+                    title={name ? t('learnersTab.noMatches') : t('learnersTab.noLearners')}
+                />
             ) : (
                 <>
                     <MyTable<StudentTable>

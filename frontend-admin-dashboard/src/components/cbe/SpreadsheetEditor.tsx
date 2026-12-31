@@ -673,7 +673,7 @@ export const SpreadsheetEditor = forwardRef<SpreadsheetEditorHandle, Spreadsheet
           </ToolButton>
           <ToolDivider />
           <ToolButton label={tools.bold} active={focus.b} onClick={() => setAttr("bl", focus.b ? 0 : 1)}>
-            <TextB size={16} weight="bold" />
+            <TextB size={16} />
           </ToolButton>
           <ToolButton label={tools.italic} active={focus.i} onClick={() => setAttr("it", focus.i ? 0 : 1)}>
             <TextItalic size={16} />

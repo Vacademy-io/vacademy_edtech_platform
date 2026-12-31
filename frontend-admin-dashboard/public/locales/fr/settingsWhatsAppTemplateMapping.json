@@ -10,12 +10,10 @@
     },
     "mappings": {
         "sectionTitle": "Mapper les valeurs dynamiques",
-        "vacademyDataField": "Champ de données Vacademy",
         "dataCategory": "Catégorie de données",
         "selectCategoryPlaceholder": "Sélectionner une catégorie de données...",
         "field": "Champ",
-        "selectFieldPlaceholder": "Sélectionner un champ...",
-        "mappedTo": "Mappé à :"
+        "selectFieldPlaceholder": "Sélectionner un champ..."
     },
     "preview": {
         "title": "Aperçu du message WhatsApp",

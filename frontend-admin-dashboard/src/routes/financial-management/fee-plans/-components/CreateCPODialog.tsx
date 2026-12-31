@@ -1,6 +1,7 @@
 // @ts-nocheck
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { actionName } from '@/lib/action-names';
 import type { TFunction } from 'i18next';
 import type { CreateCPOPayload } from '../-types/cpo-types';
 import { Input } from '@/components/ui/input';
@@ -26,6 +27,10 @@ import {
     toDateInputValue,
 } from '../-utils/installment-dates';
 import { cn } from '@/lib/utils';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { X } from '@phosphor-icons/react';
+import { MyButton } from '@/components/design-system/button';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
 
 // ─── Types for the form ─────────────────────────────────────────────────────────
 
@@ -448,9 +453,7 @@ function FeeTypeEditor({
                 onClick={() => setIsExpanded(!isExpanded)}
             >
                 <div className="flex items-center gap-3">
-                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-100 text-xs font-bold text-primary-500">
-                        {index + 1}
-                    </div>
+                    <span className="w-5 shrink-0 text-body font-medium text-neutral-500 tabular-nums">{index + 1}</span>
                     <div>
                         <div className="text-sm font-semibold text-gray-900">
                             {feeType.name || t('feeType.defaultName', { index: index + 1 })}
@@ -517,8 +520,8 @@ function FeeTypeEditor({
                     {/* Name & Description */}
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <Label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                {t('feeType.nameLabel')} <span className="text-red-500">*</span>
+                            <Label className="mb-1 block text-caption text-neutral-600">
+                                {t('feeType.nameLabel')}<span className="ms-0.5 text-danger-600">*</span>
                             </Label>
                             <Input
                                 placeholder={t('feeType.namePlaceholder')}
@@ -528,7 +531,7 @@ function FeeTypeEditor({
                             />
                         </div>
                         <div>
-                            <Label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                            <Label className="mb-1 block text-caption text-neutral-600">
                                 {t('feeType.descriptionLabel')}
                             </Label>
                             <Input
@@ -542,8 +545,8 @@ function FeeTypeEditor({
 
                     {/* Amount */}
                     <div>
-                        <Label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
-                            {t('feeType.totalAmountLabel')} <span className="text-red-500">*</span>
+                        <Label className="mb-1 block text-caption text-neutral-600">
+                            {t('feeType.totalAmountLabel')}<span className="ms-0.5 text-danger-600">*</span>
                         </Label>
                         <Input
                             type="number"
@@ -611,7 +614,7 @@ function FeeTypeEditor({
                         <div className="flex flex-col gap-3">
                             {/* Frequency Presets */}
                             <div>
-                                <Label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                <Label className="mb-1.5 block text-caption font-medium text-gray-500">
                                     {t('feeType.paymentFrequency')}
                                 </Label>
                                 <div className="flex flex-wrap gap-2">
@@ -626,7 +629,7 @@ function FeeTypeEditor({
                                                 onClick={() => handlePreset(preset.count)}
                                                 className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                                                     isActive
-                                                        ? 'border-primary-500 bg-primary-100 text-primary-500'
+                                                        ? 'border-primary-300 bg-primary-50 text-primary-700'
                                                         : 'border-gray-200 text-gray-600 hover:bg-gray-50'
                                                 }`}
                                             >
@@ -659,7 +662,7 @@ function FeeTypeEditor({
                             </div>
 
                             {/* Installment Table */}
-                            <div className="overflow-hidden rounded-lg border border-gray-200">
+                            <div className="overflow-hidden rounded-xl border border-neutral-200">
                                 {diff !== 0 && totalAmount > 0 && (
                                     <div
                                         className={`px-3 py-2 text-xs font-medium ${
@@ -677,33 +680,33 @@ function FeeTypeEditor({
                                               })}
                                     </div>
                                 )}
-                                <table className="w-full text-sm">
-                                    <thead>
-                                        <tr className="border-b border-gray-100 bg-gray-50">
-                                            <th className="px-3 py-2 text-left text-xs font-semibold uppercase text-gray-500">
+                                <Table>
+                                    <TableHeader className="bg-neutral-50">
+                                        <TableRow>
+                                            <TableHead>
                                                 {t('feeType.columnIndex')}
-                                            </th>
-                                            <th className="px-3 py-2 text-left text-xs font-semibold uppercase text-gray-500">
+                                            </TableHead>
+                                            <TableHead>
                                                 {t('feeType.columnAmount')}
-                                            </th>
-                                            <th className="px-3 py-2 text-left text-xs font-semibold uppercase text-gray-500">
+                                            </TableHead>
+                                            <TableHead>
                                                 {t('feeType.columnStartDate')}
-                                            </th>
-                                            <th className="px-3 py-2 text-left text-xs font-semibold uppercase text-gray-500">
+                                            </TableHead>
+                                            <TableHead>
                                                 {t('feeType.columnEndDate')}
-                                            </th>
-                                            <th className="px-3 py-2 text-left text-xs font-semibold uppercase text-gray-500">
+                                            </TableHead>
+                                            <TableHead>
                                                 {t('feeType.columnDueDate')}
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
+                                            </TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
                                         {feeType.installments.map((inst, idx) => (
-                                            <tr key={inst.id} className="border-b border-gray-50">
-                                                <td className="w-10 px-3 py-2 font-medium text-gray-400">
+                                            <TableRow key={inst.id}>
+                                                <TableCell className="w-10 font-medium text-neutral-500">
                                                     {idx + 1}
-                                                </td>
-                                                <td className="px-3 py-2">
+                                                </TableCell>
+                                                <TableCell>
                                                     <Input
                                                         type="number"
                                                         value={inst.amount}
@@ -716,8 +719,8 @@ function FeeTypeEditor({
                                                         }
                                                         className="w-28 rounded-md border border-gray-200 px-2 py-1 text-sm outline-none focus:border-primary-500"
                                                     />
-                                                </td>
-                                                <td className="px-3 py-2">
+                                                </TableCell>
+                                                <TableCell>
                                                     <Input
                                                         type="date"
                                                         value={inst.startDate ?? ''}
@@ -730,9 +733,9 @@ function FeeTypeEditor({
                                                         }
                                                         className="rounded-md border border-gray-200 px-2 py-1 text-sm outline-none focus:border-primary-500"
                                                     />
-                                                </td>
+                                                </TableCell>
 
-                                                <td className="px-3 py-2">
+                                                <TableCell>
                                                     <Input
                                                         type="date"
                                                         value={inst.endDate ?? ''}
@@ -749,8 +752,8 @@ function FeeTypeEditor({
                                                             installmentDateOrderError(inst).end && 'border-red-500'
                                                         )}
                                                     />
-                                                </td>
-                                                <td className="px-3 py-2">
+                                                </TableCell>
+                                                <TableCell>
                                                     <Input
                                                         type="date"
                                                         value={inst.dueDate}
@@ -767,30 +770,30 @@ function FeeTypeEditor({
                                                             installmentDateOrderError(inst).due && 'border-red-500'
                                                         )}
                                                     />
-                                                </td>
-                                            </tr>
+                                                </TableCell>
+                                            </TableRow>
                                         ))}
-                                    </tbody>
-                                    <tfoot>
-                                        <tr className="bg-gray-50">
-                                            <td className="px-3 py-2 font-bold text-gray-700">
+                                    </TableBody>
+                                    <TableFooter>
+                                        <TableRow className="bg-neutral-50">
+                                            <TableCell className="font-semibold">
                                                 {t('feeType.total')}
-                                            </td>
-                                            <td
-                                                className={`px-3 py-2 font-bold ${
+                                            </TableCell>
+                                            <TableCell
+                                                className={`font-semibold ${
                                                     installmentTotal === totalAmount
-                                                        ? 'text-green-600'
-                                                        : 'text-gray-800'
+                                                        ? 'text-success-700'
+                                                        : 'text-neutral-800'
                                                 }`}
                                             >
                                                 ₹{installmentTotal.toLocaleString('en-IN')}
-                                            </td>
-                                            <td />
-                                            <td />
-                                            <td />
-                                        </tr>
-                                    </tfoot>
-                                </table>
+                                            </TableCell>
+                                            <TableCell />
+                                            <TableCell />
+                                            <TableCell />
+                                        </TableRow>
+                                    </TableFooter>
+                                </Table>
                             </div>
                         </div>
                     )}
@@ -833,15 +836,15 @@ function ClassMultiSelect({
 
     return (
         <div className="relative">
-            <Label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
-                {t('classSelect.label')} <span className="text-red-500">*</span>
+            <Label className="mb-1 block text-caption font-medium text-gray-500">
+                {t('classSelect.label')}<span className="ms-0.5 text-danger-600">*</span>
             </Label>
             <button
                 type="button"
                 onClick={toggleOpen}
                 className="flex w-full items-center justify-between rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-left text-sm outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-200"
             >
-                <span className={selectedIds.length === 0 ? 'text-gray-400' : 'text-gray-700'}>
+                <span className={selectedIds.length === 0 ? 'text-neutral-500' : 'text-gray-700'}>
                     {selectedIds.length === 0
                         ? t('classSelect.placeholder')
                         : selectedLabels.length <= 2
@@ -877,12 +880,12 @@ function ClassMultiSelect({
                     </div>
                     <div className="max-h-[200px] overflow-y-auto">
                         {batchOptions.length === 0 && (
-                            <p className="px-3 py-2 text-sm text-gray-400">
+                            <p className="px-3 py-2 text-sm text-neutral-500">
                                 {t('classSelect.noClasses')}
                             </p>
                         )}
                         {batchOptions.length > 0 && filteredOptions.length === 0 && (
-                            <p className="px-3 py-2 text-sm text-gray-400">
+                            <p className="px-3 py-2 text-sm text-neutral-500">
                                 {t('classSelect.noMatch')}
                             </p>
                         )}
@@ -1029,59 +1032,44 @@ export default function CreateCPODialog({
                 fontFamily: "'DM Sans', sans-serif",
             }}
         >
-            <div className="max-h-[92vh] w-[min(860px,96vw)] overflow-y-auto rounded-2xl bg-white shadow-2xl">
+            <div className="max-h-[92vh] w-[min(860px,96vw)] overflow-y-auto rounded-2xl bg-white shadow-lg">
                 {/* Header */}
                 <div className="sticky top-0 z-10 border-b border-gray-100 bg-white px-6 pb-4 pt-6">
                     <div className="flex items-center justify-between">
                         <div>
-                            <div className="mb-1 text-xs font-semibold uppercase tracking-widest text-primary-500">
+                            <div className="mb-1 text-caption font-medium text-neutral-500">
                                 {t('dialog.eyebrow')}
                             </div>
-                            <h2 className="text-xl font-extrabold text-gray-900">
+                            <h2 className="text-xl font-semibold text-gray-900">
                                 {t('dialog.title')}
                             </h2>
                         </div>
                         <button
                             onClick={onClose}
-                            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg bg-gray-100 text-gray-500 transition hover:bg-gray-200"
+                            type="button"
+                            title={actionName('close')}
+                            className="flex size-9 cursor-pointer items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-800"
                         >
-                            ✕
+                            <X size={16} />
                         </button>
                     </div>
                 </div>
 
                 {/* Summary Bar */}
                 {form.feeTypes.length > 0 && (
-                    <div className="mx-4 flex items-center gap-6 rounded-xl border border-primary-100 bg-primary-100 px-4 py-3">
-                        <div className="flex items-center gap-x-2">
-                            <div className="text-sm font-bold uppercase tracking-wider text-primary-500">
-                                {t('summary.feeTypes')}
-                            </div>
-                            <div className="text-lg font-extrabold text-primary-500">
-                                {form.feeTypes.length}
-                            </div>
-                        </div>
-                        <div className="h-8 w-px bg-primary-200" />
-                        <div className="flex items-center gap-x-2">
-                            <div className="text-sm font-bold uppercase tracking-wider text-primary-500">
-                                {t('summary.totalAmount')}
-                            </div>
-                            <div className="text-lg font-extrabold text-primary-500">
-                                ₹{totalPackageAmount.toLocaleString('en-IN')}
-                            </div>
-                        </div>
-                        <div className="h-8 w-px bg-primary-200" />
-                        <div className="flex items-center gap-x-2">
-                            <div className="text-sm font-bold uppercase tracking-wider text-primary-500">
-                                {t('summary.paymentDates')}
-                            </div>
-                            <div className="text-lg font-extrabold text-primary-500">
-                                {form.scheduleMode === 'FLEXIBLE'
+                    <StatStrip columns={3} compact className="mx-4">
+                        <Stat label={t('summary.feeTypes')} value={form.feeTypes.length} />
+                        <Stat
+                            label={t('summary.totalAmount')}
+                            value={`₹${totalPackageAmount.toLocaleString('en-IN')}`}
+                        />
+                        <Stat
+                            label={t('summary.paymentDates')}
+                            value={form.scheduleMode === 'FLEXIBLE'
                                     ? tFlex('perLearner')
                                     : uniqueInstallmentCount}
-                            </div>
-                        </div>
-                    </div>
+                        />
+                    </StatStrip>
                 )}
 
                 {/* Body */}
@@ -1096,8 +1084,8 @@ export default function CreateCPODialog({
                     {/* Package Name & Status */}
                     <div className="grid grid-cols-[1fr_200px] gap-4">
                         <div>
-                            <Label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                {t('packageName.label')} <span className="text-red-500">*</span>
+                            <Label className="mb-1 block text-caption text-neutral-600">
+                                {t('packageName.label')}<span className="ms-0.5 text-danger-600">*</span>
                             </Label>
                             <Input
                                 placeholder={t('packageName.placeholder')}
@@ -1109,7 +1097,7 @@ export default function CreateCPODialog({
                             />
                         </div>
                         <div>
-                            <Label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                            <Label className="mb-1 block text-caption text-neutral-600">
                                 {t('status.label')}
                             </Label>
                             <Select
@@ -1118,7 +1106,7 @@ export default function CreateCPODialog({
                                     setForm((prev) => ({ ...prev, status: value }))
                                 }
                             >
-                                <SelectTrigger className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-primary-500">
+                                <SelectTrigger aria-label={t('status.label')} className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-primary-500">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent className="z-[1200]">
@@ -1139,7 +1127,7 @@ export default function CreateCPODialog({
                                 {t('approval.description')}
                             </p>
                         </div>
-                        <Switch
+                        <Switch aria-label={t('approval.label')}
                             checked={!!form.requireApproval}
                             onCheckedChange={(checked) =>
                                 setForm((prev) => ({ ...prev, requireApproval: checked }))
@@ -1156,7 +1144,7 @@ export default function CreateCPODialog({
                     {/* Fee Types Section */}
                     <div>
                         <div className="mb-3 flex items-center justify-between">
-                            <Label className="text-sm font-bold text-gray-800">
+                            <Label className="text-sm font-semibold text-gray-800">
                                 {t('summary.feeTypes')}
                             </Label>
                             <button
@@ -1198,24 +1186,22 @@ export default function CreateCPODialog({
                 </div>
 
                 {/* Footer */}
-                <div className="sticky bottom-0 flex items-center justify-between border-t border-gray-100 bg-white px-6 py-4">
-                    <button
+                <div className="sticky bottom-0 flex items-center justify-end gap-2 border-t border-neutral-200 bg-white px-6 py-4">
+                    <MyButton
                         onClick={onClose}
-                        className="cursor-pointer rounded-lg border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-gray-50"
+                        buttonType="secondary"
+                        scale="medium"
                     >
                         {t('cancel')}
-                    </button>
-                    <button
+                    </MyButton>
+                    <MyButton
                         onClick={() => onSave(form)}
                         disabled={!isValid || isSaving}
-                        className={`cursor-pointer rounded-lg px-6 py-2.5 text-sm font-bold text-white transition ${
-                            isValid && !isSaving
-                                ? 'bg-gradient-to-r from-primary-400 to-primary-500 shadow-md hover:opacity-90'
-                                : 'cursor-not-allowed bg-gray-300'
-                        }`}
+                        buttonType="primary"
+                        scale="medium"
                     >
                         {isSaving ? t('saving') : t('savePackage')}
-                    </button>
+                    </MyButton>
                 </div>
             </div>
         </div>

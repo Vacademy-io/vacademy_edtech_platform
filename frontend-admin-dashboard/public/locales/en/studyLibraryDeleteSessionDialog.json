@@ -13,8 +13,8 @@
         "description": "When unchecked, no cancellation email is sent to enrolled learners."
     },
     "toast": {
-        "sessionDeleted": "Session deleted successfully",
-        "scheduleDeleted": "Schedule deleted successfully",
+        "sessionDeleted": "Session deleted",
+        "scheduleDeleted": "Schedule deleted",
         "deleteFailed": "Failed to delete. Please try again."
     },
     "actions": {

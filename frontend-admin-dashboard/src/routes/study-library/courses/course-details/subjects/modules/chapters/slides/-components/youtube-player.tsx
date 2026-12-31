@@ -47,6 +47,7 @@ import {
 } from '@/types/display-settings';
 import { extractYouTubeVideoId } from '@/utils/youtube';
 import { YouTubePlayerControls } from './youtube-player-controls';
+import { actionName } from '@/lib/action-names';
 
 export interface YTPlayer {
     destroy(): void;
@@ -649,7 +650,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
                                     }}
                                 >
                                     {hoveredQuestion === question && (
-                                        <div className="absolute bottom-5 start-1/2 z-10 w-48 -translate-x-1/2 rounded border border-neutral-300 bg-white p-4 text-neutral-700 shadow-xl">
+                                        <div className="absolute bottom-5 start-1/2 z-10 w-48 -translate-x-1/2 rounded border border-neutral-300 bg-white p-4 text-neutral-700 shadow-lg">
                                             <p className="text-body text-neutral-500">
                                                 {t('timestampLabel', {
                                                     time: formatTimeStudyLibraryInSeconds(
@@ -740,7 +741,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
                                 </div>
                                 <div className="flex items-center justify-between">
                                     <span
-                                        className="font-thin"
+
                                         dangerouslySetInnerHTML={{
                                             __html: sanitizeContentHtml(question.questionName || ''),
                                         }}
@@ -758,7 +759,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
                                         />
                                         <Dialog>
                                             <DialogTrigger>
-                                                <MyButton
+                                                <MyButton title={actionName('delete')}
                                                     buttonType="secondary"
                                                     scale="small"
                                                     layoutVariant="default"
@@ -774,9 +775,9 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
                                                         className="hidden"
                                                     />
                                                 </DialogClose>
-                                                <h1 className="rounded-t-lg bg-primary-50 p-4 font-semibold text-primary-500">
+                                                <h2 className="rounded-t-lg border-b p-4 text-title text-neutral-900">
                                                     {t('deleteDialog.title')}
-                                                </h1>
+                                                </h2>
                                                 <div className="flex flex-col gap-1 p-5">
                                                     <p className="text-subtitle font-semibold text-neutral-700">
                                                         {t('deleteDialog.confirmMessage')}
@@ -802,7 +803,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
                                                         buttonType="primary"
                                                         scale="medium"
                                                         layoutVariant="default"
-                                                        className="!bg-danger-600 hover:!bg-danger-500"
+                                                        className="!bg-danger-600 text-white hover:!bg-danger-500"
                                                         onClick={(e) => {
                                                             e.stopPropagation();
                                                             handleDeleteQuestionFormData(
@@ -819,7 +820,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
                                 </div>
                                 {(question.questionType === 'LONG_ANSWER' ||
                                     question.questionType === 'ONE_WORD') && (
-                                        <span className="flex w-1/2 rounded-xl border bg-neutral-50 p-4 font-thin">
+                                        <span className="flex w-1/2 rounded-xl border bg-neutral-50 p-4">
                                             <span
                                                 dangerouslySetInnerHTML={{
                                                     __html: sanitizeContentHtml(String(handleGetOptions(question) || '')),
@@ -841,7 +842,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
                                                             return (
                                                                 <span
                                                                     key={`option-${globalIndex}-${idx}`}
-                                                                    className="flex w-1/2 rounded-xl border bg-neutral-50 p-4 font-thin"
+                                                                    className="flex w-1/2 rounded-xl border bg-neutral-50 p-4"
                                                                 >
                                                                     <span
                                                                         dangerouslySetInnerHTML={{
@@ -872,7 +873,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
                                                                 <span
                                                                     key={`option-${globalIndex}-${idx}`}
                                                                     className={cn(
-                                                                        'flex w-1/2 items-center justify-between rounded-xl border p-4 font-thin',
+                                                                        'flex w-1/2 items-center justify-between rounded-xl border p-4',
                                                                         option?.isSelected
                                                                             ? 'border-success-500 bg-success-50'
                                                                             : 'bg-neutral-50'

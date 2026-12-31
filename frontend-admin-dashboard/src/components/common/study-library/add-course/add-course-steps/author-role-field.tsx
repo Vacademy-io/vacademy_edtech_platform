@@ -59,7 +59,7 @@ export function AuthorRoleField({ value, onChange, options, defaultTerm }: Autho
                         onChange(next === DEFAULT_VALUE ? '' : next);
                     }}
                 >
-                    <SelectTrigger className="h-8 border-gray-300 text-xs sm:w-48">
+                    <SelectTrigger aria-label="Role in this course" className="h-8 border-gray-300 text-xs sm:w-48">
                         <SelectValue />
                     </SelectTrigger>
                     {/* Edit Course is a top-tier dialog; the default z-50 menu opens behind it. */}

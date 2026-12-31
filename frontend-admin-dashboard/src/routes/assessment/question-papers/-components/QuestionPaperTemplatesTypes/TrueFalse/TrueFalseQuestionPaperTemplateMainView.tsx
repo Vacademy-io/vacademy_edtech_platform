@@ -13,6 +13,7 @@ import { QUESTION_TYPES } from '@/constants/dummy-data';
 import { useEffect } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { useTranslation } from 'react-i18next';
+import { actionName } from '@/lib/action-names';
 
 // Helper component for question settings popover
 const QuestionSettingsPopover = ({ form, currentQuestionIndex }: { form: any; currentQuestionIndex: number }) => {
@@ -21,15 +22,15 @@ const QuestionSettingsPopover = ({ form, currentQuestionIndex }: { form: any; cu
     return (
             <div className="-mb-8 flex justify-end">
                 <Popover>
-                    <PopoverTrigger>
-                        <Button variant="outline" type="button" className="cursor-pointer px-3">
+                    <PopoverTrigger title={actionName('options')}>
+                        <Button title={actionName('options')} variant="outline" type="button" className="cursor-pointer px-3">
                             <Sliders size={32} />
                         </Button>
                     </PopoverTrigger>
                     <PopoverContent>
                         <div className="mb-2 flex flex-col gap-4">
                             <div className="flex w-full items-center justify-between">
-                                <h1 className="text-primary-500">{t('settingsPopover.title')}</h1>
+                                <p className="text-neutral-900">{t('settingsPopover.title')}</p>
                                 <PopoverClose>
                                     <X size={16} />
                                 </PopoverClose>
@@ -304,7 +305,7 @@ export const TrueFalseQuestionPaperTemplateMainView = ({
     if (allQuestions.length === 0) {
         return (
             <div className="flex h-screen w-full items-center justify-center">
-                <h1>{t('emptyState.message')}</h1>
+                <p>{t('emptyState.message')}</p>
             </div>
         );
     }

@@ -740,9 +740,7 @@ function DialogSection({
     return (
         <section className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4">
             <div className="flex items-start gap-2.5">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                    <IconCmp size={16} weight="duotone" />
-                </span>
+                <IconCmp className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                 <div className="min-w-0">
                     <h3 className="text-body font-semibold text-neutral-900">{title}</h3>
                     {description && <p className="text-caption text-neutral-500">{description}</p>}

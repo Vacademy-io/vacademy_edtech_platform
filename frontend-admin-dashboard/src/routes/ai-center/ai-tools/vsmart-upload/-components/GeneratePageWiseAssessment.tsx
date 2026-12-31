@@ -274,7 +274,7 @@ const GeneratePageWiseAssessment = ({
                     <div className="grid grid-cols-2 gap-4 p-4">
                         {/* Left Viewer */}
                         <div onMouseUp={handleLeftSelection}>
-                            <h2 className="mb-2 text-lg font-semibold">
+                            <h2 className="mb-2 text-title text-neutral-900">
                                 {t('viewer.allQuestions')}
                             </h2>
                             <div
@@ -289,7 +289,7 @@ const GeneratePageWiseAssessment = ({
 
                         {/* Right Editor */}
                         <div>
-                            <h2 className="mb-2 text-lg font-semibold">
+                            <h2 className="mb-2 text-title text-neutral-900">
                                 {t('viewer.selectedQuestions')}
                             </h2>
                             <ReactQuill ref={rightEditorRef} theme="snow" />
@@ -298,9 +298,9 @@ const GeneratePageWiseAssessment = ({
                     {/* Popup */}
                     <Dialog open={popupVisible} onOpenChange={setPopupVisible}>
                         <DialogContent className="flex w-auto flex-col gap-4 p-0">
-                            <h1 className="rounded-t-lg bg-primary-50 p-4 font-semibold text-primary-500">
+                            <h2 className="rounded-t-lg border-b p-4 text-title text-neutral-900">
                                 {t('copyConfirm.title')}
-                            </h1>
+                            </h2>
                             <p className="px-4">{t('copyConfirm.message')}</p>
                             <div className="flex items-center justify-between gap-4 px-4 pb-4">
                                 <MyButton

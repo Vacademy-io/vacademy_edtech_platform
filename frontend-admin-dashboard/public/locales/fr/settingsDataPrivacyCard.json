@@ -1,7 +1,7 @@
 {
     "header": {
         "title": "Confidentialité des données",
-        "description": "Masquez les coordonnées des prospects pour ce rôle. Cela modifie l’affichage du tableau de bord ; ce n’est pas une restriction côté serveur."
+        "description": "Masque les coordonnées des prospects pour ce rôle. Elles sont seulement masquées à l’écran."
     },
     "rows": {
         "maskLeadNames": {

@@ -40,6 +40,7 @@ import ExportDialogPDFCSV from '@/components/common/export-dialog-pdf-csv';
 import Papa from 'papaparse';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
+import { actionName } from '@/lib/action-names';
 
 const QuestionAssessmentStatus = ({
     assessmentId,
@@ -437,7 +438,7 @@ const QuestionAssessmentStatus = ({
                                     getRespondentDataCSV.status === 'pending' ? true : false
                                 }
                             />
-                            <MyButton
+                            <MyButton title={actionName('refresh')}
                                 type="button"
                                 scale="large"
                                 buttonType="secondary"
@@ -449,14 +450,9 @@ const QuestionAssessmentStatus = ({
                         </div>
                     </div>
                     {assesssmentType === 'PUBLIC' && (
-                        <TabsList className="flex h-auto flex-wrap justify-start border border-gray-500 !bg-transparent p-0">
+                        <TabsList className="flex h-auto flex-wrap justify-start">
                             <TabsTrigger
                                 value="internal"
-                                className={`flex gap-1.5 rounded-l-lg rounded-r-none p-2 px-4 ${
-                                    selectedParticipantsTab === 'internal'
-                                        ? '!bg-primary-100'
-                                        : 'bg-transparent'
-                                }`}
                             >
                                 <span
                                     className={`${
@@ -471,11 +467,6 @@ const QuestionAssessmentStatus = ({
                             <Separator orientation="vertical" className="h-full bg-gray-500" />
                             <TabsTrigger
                                 value="external"
-                                className={`flex gap-1.5 rounded-l-none rounded-r-lg p-2 px-4 ${
-                                    selectedParticipantsTab === 'external'
-                                        ? '!bg-primary-100'
-                                        : 'bg-transparent'
-                                }`}
                             >
                                 <span
                                     className={`${

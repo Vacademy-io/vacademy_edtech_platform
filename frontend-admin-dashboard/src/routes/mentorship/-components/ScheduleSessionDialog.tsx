@@ -186,7 +186,7 @@ export function ScheduleSessionDialog({
                         {t('pickTimeLabel')}
                     </span>
                     {!asMentor && !chosenMentor ? (
-                        <p className="rounded-lg border border-dashed border-neutral-200 p-4 text-center text-caption text-neutral-400">
+                        <p className="p-4 text-center text-caption text-neutral-500">
                             {t('chooseMentorFirst')}
                         </p>
                     ) : (

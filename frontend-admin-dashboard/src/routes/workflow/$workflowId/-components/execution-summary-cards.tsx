@@ -23,7 +23,7 @@ export function ExecutionSummaryCards({ summary }: Props) {
                         <Lightning size={16} />
                         {t('totalRuns')}
                     </div>
-                    <div className="text-2xl font-bold">{summary.total_executions}</div>
+                    <div className="text-2xl font-semibold">{summary.total_executions}</div>
                 </CardContent>
             </Card>
             <Card>
@@ -32,7 +32,7 @@ export function ExecutionSummaryCards({ summary }: Props) {
                         <CheckCircle size={16} className="text-green-500" />
                         {t('successRate')}
                     </div>
-                    <div className="text-2xl font-bold text-green-600">
+                    <div className="text-2xl font-semibold text-green-600">
                         {(summary.success_rate * 100).toFixed(1)}%
                     </div>
                 </CardContent>
@@ -40,10 +40,10 @@ export function ExecutionSummaryCards({ summary }: Props) {
             <Card>
                 <CardContent className="p-4">
                     <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
-                        <Clock size={16} className="text-blue-500" />
+                        <Clock size={16} className="text-neutral-500" />
                         {t('avgDuration')}
                     </div>
-                    <div className="text-2xl font-bold">
+                    <div className="text-2xl font-semibold">
                         {formatDuration(summary.avg_execution_time_ms)}
                     </div>
                 </CardContent>
@@ -54,7 +54,7 @@ export function ExecutionSummaryCards({ summary }: Props) {
                         <XCircle size={16} className="text-red-500" />
                         {t('failed')}
                     </div>
-                    <div className="text-2xl font-bold text-red-600">{summary.failed}</div>
+                    <div className="text-2xl font-semibold text-red-600">{summary.failed}</div>
                 </CardContent>
             </Card>
         </div>

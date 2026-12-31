@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { SectionCard } from '@/components/design-system/section-card';
 
 export const TemplateValidationExample: React.FC = () => {
     const [templateContent, setTemplateContent] = useState('Hello {{name}}, your course {{course_name}} starts on {{course_start_date}}');
@@ -63,14 +63,11 @@ export const TemplateValidationExample: React.FC = () => {
 
     return (
         <div className="max-w-4xl mx-auto p-6 space-y-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Template Validation Example</CardTitle>
-                    <CardDescription>
-                        This example shows how to validate template variables before sending emails or WhatsApp messages.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
+            <SectionCard
+                title="Template Validation Example"
+                description="This example shows how to validate template variables before sending emails or WhatsApp messages."
+                bodyClassName="space-y-4"
+            >
                     {/* Template Content */}
                     <div className="space-y-2">
                         <Label htmlFor="template">Template Content</Label>
@@ -162,11 +159,10 @@ export const TemplateValidationExample: React.FC = () => {
 
                     {/* Debug Information */}
                     {validationResult && (
-                        <Card className="bg-gray-50">
-                            <CardHeader>
-                                <CardTitle className="text-sm">Debug Information</CardTitle>
-                            </CardHeader>
-                            <CardContent className="text-xs space-y-2">
+                        <SectionCard
+                            title="Debug Information"
+                            bodyClassName="text-xs space-y-2"
+                        >
                                 <div>
                                     <strong>Can Send:</strong> {canSend ? 'Yes' : 'No'}
                                 </div>
@@ -184,11 +180,9 @@ export const TemplateValidationExample: React.FC = () => {
                                         </pre>
                                     </div>
                                 )}
-                            </CardContent>
-                        </Card>
+                            </SectionCard>
                     )}
-                </CardContent>
-            </Card>
+                </SectionCard>
         </div>
     );
 };

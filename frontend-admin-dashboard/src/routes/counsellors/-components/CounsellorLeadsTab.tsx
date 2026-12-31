@@ -12,6 +12,8 @@ import { MyButton } from '@/components/design-system/button';
 import { MyPagination } from '@/components/design-system/pagination';
 import { fetchCounsellorLeads, type WorkbenchLead } from '../-services/counsellor-workbench-services';
 import { LeadTransferChain } from './LeadTransferChain';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { formatDate } from '@/lib/formatters';
 
 interface Props {
     instituteId: string;
@@ -33,7 +35,7 @@ function leadSearchText(l: WorkbenchLead): string {
  * /me/leads return the same data.
  */
 export function CounsellorLeadsTab({ instituteId, counsellorUserId, onReassign }: Props) {
-    const { t, i18n } = useTranslation('counsellorsLeadsTab');
+    const { t } = useTranslation('counsellorsLeadsTab');
     // Reset to first page whenever the drawer switches to a different
     // counsellor — otherwise opening person B inherits person A's page index.
     const [page, setPage] = useState(0);
@@ -92,7 +94,7 @@ export function CounsellorLeadsTab({ instituteId, counsellorUserId, onReassign }
     }
     if (leads.length === 0 && page === 0) {
         return (
-            <div className="rounded border border-dashed border-neutral-300 p-6 text-center text-subtitle text-neutral-500">
+            <div className="p-6 text-center text-subtitle text-neutral-500">
                 {t('empty')}
             </div>
         );
@@ -100,26 +102,26 @@ export function CounsellorLeadsTab({ instituteId, counsellorUserId, onReassign }
 
     return (
         <div className="space-y-3">
-            <div className="overflow-auto rounded border border-neutral-200">
-                <table className="w-full text-body">
-                    <thead className="bg-neutral-50 text-caption uppercase tracking-wide text-neutral-500">
-                        <tr>
-                            <th className="w-8 px-2 py-2" aria-label={t('table.expandRow')} />
-                            <th className="px-3 py-2 text-left">{t('table.lead')}</th>
-                            <th className="px-3 py-2 text-left">{t('table.status')}</th>
-                            <th className="px-3 py-2 text-left">{t('table.score')}</th>
-                            <th className="px-3 py-2 text-left">{t('table.campaign')}</th>
-                            <th className="px-3 py-2 text-left">{t('table.assigned')}</th>
-                            <th className="px-3 py-2 text-right">{t('table.actions')}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
+            <div className="overflow-auto rounded-xl border border-neutral-200">
+                <Table>
+                    <TableHeader className="bg-neutral-50">
+                        <TableRow>
+                            <TableHead className="w-8" aria-label={t('table.expandRow')} />
+                            <TableHead>{t('table.lead')}</TableHead>
+                            <TableHead>{t('table.status')}</TableHead>
+                            <TableHead>{t('table.score')}</TableHead>
+                            <TableHead>{t('table.campaign')}</TableHead>
+                            <TableHead>{t('table.assigned')}</TableHead>
+                            <TableHead className="text-end">{t('table.actions')}</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
                         {leads.map((l) => {
                             const isOpen = expanded.has(l.lead_id);
                             return (
                                 <Fragment key={l.lead_id}>
-                                    <tr className="border-t border-neutral-100">
-                                        <td className="px-2 py-2.5 align-top">
+                                    <TableRow>
+                                        <TableCell className="align-top">
                                             <button
                                                 type="button"
                                                 onClick={() => toggleExpanded(l.lead_id)}
@@ -130,28 +132,28 @@ export function CounsellorLeadsTab({ instituteId, counsellorUserId, onReassign }
                                             >
                                                 {isOpen ? <CaretDown size={14} /> : <CaretRight size={14} />}
                                             </button>
-                                        </td>
-                                        <td className="px-3 py-2.5">
+                                        </TableCell>
+                                        <TableCell>
                                             <div className="text-body font-medium text-neutral-900">
                                                 {l.lead_name ?? l.user_id.slice(0, 8)}
                                             </div>
                                             <div className="text-caption text-neutral-500">{l.lead_email}</div>
-                                        </td>
-                                        <td className="px-3 py-2.5 text-neutral-700">
+                                        </TableCell>
+                                        <TableCell>
                                             {l.lead_status_label ?? l.conversion_status}
-                                        </td>
-                                        <td className="px-3 py-2.5">
-                                            <span className="rounded bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-700">
+                                        </TableCell>
+                                        <TableCell>
+                                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                 {l.best_score ?? 0}
                                             </span>
-                                        </td>
-                                        <td className="px-3 py-2.5 text-neutral-700">{l.campaign_name ?? '—'}</td>
-                                        <td className="px-3 py-2.5 text-caption text-neutral-500">
+                                        </TableCell>
+                                        <TableCell>{l.campaign_name ?? '—'}</TableCell>
+                                        <TableCell className="text-caption text-neutral-600">
                                             {l.assigned_at
-                                                ? new Date(l.assigned_at).toLocaleDateString(i18n.language)
+                                                ? formatDate(l.assigned_at)
                                                 : '—'}
-                                        </td>
-                                        <td className="px-3 py-2.5">
+                                        </TableCell>
+                                        <TableCell>
                                             <div className="flex justify-end gap-1">
                                                 <button
                                                     type="button"
@@ -183,27 +185,27 @@ export function CounsellorLeadsTab({ instituteId, counsellorUserId, onReassign }
                                                     scale="small"
                                                     onClick={() => onReassign(l)}
                                                 >
-                                                    <ArrowsClockwise size={14} className="mr-1" /> {t('table.reassign')}
+                                                    <ArrowsClockwise size={14} /> {t('table.reassign')}
                                                 </MyButton>
                                             </div>
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                     {isOpen && (
-                                        <tr className="border-t border-neutral-100 bg-neutral-50/50">
-                                            <td />
-                                            <td colSpan={6} className="px-2 py-2">
+                                        <TableRow className="bg-neutral-50">
+                                            <TableCell />
+                                            <TableCell colSpan={6}>
                                                 <LeadTransferChain
                                                     instituteId={instituteId}
                                                     leadUserId={l.user_id}
                                                 />
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     )}
                                 </Fragment>
                             );
                         })}
-                    </tbody>
-                </table>
+                    </TableBody>
+                </Table>
             </div>
             {totalElements > PAGE_SIZE && (
                 <div className="flex items-center justify-between">

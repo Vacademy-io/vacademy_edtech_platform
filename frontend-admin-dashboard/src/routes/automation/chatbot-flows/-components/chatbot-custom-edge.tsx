@@ -80,16 +80,16 @@ function ChatbotCustomEdge({
                             onBlur={handleSave}
                             onKeyDown={handleKeyDown}
                             autoFocus
-                            className="px-2 py-0.5 text-xs border border-blue-400 rounded bg-white shadow-md outline-none w-28"
+                            className="px-2 py-0.5 text-xs border border-primary-500 rounded bg-white shadow-md outline-none w-28"
                             placeholder={t('labelInput.placeholder')}
                         />
                     ) : label ? (
-                        <div className="px-2 py-0.5 text-xs bg-white border border-gray-200 rounded shadow-sm cursor-pointer hover:border-blue-300 text-gray-700 max-w-32 truncate">
+                        <div className="px-2 py-0.5 text-xs bg-white border border-gray-200 rounded cursor-pointer hover:border-primary-300 text-gray-700 max-w-32 truncate">
                             {label as string}
                         </div>
                     ) : (
                         <div
-                            className="w-4 h-4 rounded-full bg-gray-200 hover:bg-blue-200 cursor-pointer border border-gray-300 hover:border-blue-400 transition-colors"
+                            className="w-4 h-4 rounded-full bg-gray-200 hover:bg-primary-100 cursor-pointer border border-gray-300 hover:border-primary-300 transition-colors"
                             title={t('labelInput.addTitle')}
                         />
                     )}

@@ -50,6 +50,7 @@ import {
     TemplateSearchableSelect,
     toTemplateOptions,
 } from '@/components/templates/TemplateSearchableSelect';
+import { actionName } from '@/lib/action-names';
 
 /**
  * Section header used to break the long booking-page form into clearly
@@ -74,7 +75,7 @@ const FormSection = ({
             <div className="flex items-start gap-2">
                 <Icon className="mt-0.5 size-5 shrink-0 text-primary-500" />
                 <div>
-                    <h3 className="text-subtitle font-semibold text-neutral-800">{title}</h3>
+                    <h3 className="text-title text-neutral-900">{title}</h3>
                     {description && <p className="text-caption text-neutral-500">{description}</p>}
                 </div>
             </div>
@@ -606,7 +607,7 @@ export const BookingPageForm = ({
                                 {t('location.meetDescription')}
                             </p>
                         </div>
-                        <Switch
+                        <Switch aria-label={t('location.meetTitle')}
                             checked={allocateGoogleMeet}
                             onCheckedChange={setAllocateGoogleMeet}
                         />
@@ -621,7 +622,7 @@ export const BookingPageForm = ({
                                 {t('location.approvalDescription')}
                             </p>
                         </div>
-                        <Switch checked={requireApproval} onCheckedChange={setRequireApproval} />
+                        <Switch aria-label={t('location.approvalTitle')} checked={requireApproval} onCheckedChange={setRequireApproval} />
                     </div>
                 </FormSection>
 
@@ -706,7 +707,7 @@ export const BookingPageForm = ({
                                                                 }))
                                                             }
                                                         >
-                                                            <SelectTrigger className="flex-1">
+                                                            <SelectTrigger aria-label={t('reminders.mapToPlaceholder')} className="flex-1">
                                                                 <SelectValue placeholder={t('reminders.mapToPlaceholder')} />
                                                             </SelectTrigger>
                                                             <SelectContent>
@@ -767,7 +768,7 @@ export const BookingPageForm = ({
                 >
                     <div className="rounded-lg border border-neutral-200 p-4">
                         {formFields.length === 0 ? (
-                            <p className="text-caption text-neutral-400">
+                            <p className="text-caption text-neutral-500">
                                 {t('formQuestions.empty')}
                             </p>
                         ) : (
@@ -817,7 +818,7 @@ export const BookingPageForm = ({
                                                 />
                                                 {t('formQuestions.required')}
                                             </label>
-                                            <MyButton
+                                            <MyButton title={actionName('remove')}
                                                 type="button"
                                                 buttonType="text"
                                                 scale="small"

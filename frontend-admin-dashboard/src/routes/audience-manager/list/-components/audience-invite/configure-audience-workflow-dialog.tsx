@@ -351,7 +351,7 @@ export function ConfigureAudienceWorkflowDialog({
                     {/* Kind picker — two large clickable cards */}
                     <div className="space-y-1.5">
                         <Label className="text-sm font-medium text-gray-700">
-                            {t('kind.label')} <span className="text-red-400">*</span>
+                            {t('kind.label')}<span className="ms-0.5 text-danger-600">*</span>
                         </Label>
                         <div className="grid grid-cols-2 gap-2">
                             <KindCard
@@ -374,10 +374,10 @@ export function ConfigureAudienceWorkflowDialog({
                     {/* Days input — only for follow-up */}
                     {kind === 'followup' && (
                         <div className="space-y-1.5">
-                            <Label className="text-sm font-medium text-gray-700">
-                                {t('fields.followupDays.label')} <span className="text-red-400">*</span>
+                            <Label>
+                                {t('fields.followupDays.label')}<span className="ms-0.5 text-danger-600">*</span>
                             </Label>
-                            <Input
+                            <Input aria-label={t('fields.followupDays.label')}
                                 type="number"
                                 min={1}
                                 max={365}
@@ -385,7 +385,7 @@ export function ConfigureAudienceWorkflowDialog({
                                 onChange={(e) => setDaysAgo(parseInt(e.target.value) || 1)}
                                 className="w-32"
                             />
-                            <p className="text-2xs text-gray-400">
+                            <p className="text-2xs text-neutral-500">
                                 {t('fields.followupDays.helper')}
                             </p>
                         </div>
@@ -393,8 +393,8 @@ export function ConfigureAudienceWorkflowDialog({
 
                     {/* Name */}
                     <div className="space-y-1.5">
-                        <Label className="text-sm font-medium text-gray-700">
-                            {t('fields.name.label')} <span className="text-red-400">*</span>
+                        <Label>
+                            {t('fields.name.label')}<span className="ms-0.5 text-danger-600">*</span>
                         </Label>
                         <Input
                             value={name}
@@ -408,8 +408,8 @@ export function ConfigureAudienceWorkflowDialog({
 
                     {/* Description */}
                     <div className="space-y-1.5">
-                        <Label className="text-sm font-medium text-gray-700">
-                            {t('fields.description.label')} <span className="text-gray-400 text-xs">{t('fields.description.optional')}</span>
+                        <Label>
+                            {t('fields.description.label')} <span className="text-neutral-500 text-xs">{t('fields.description.optional')}</span>
                         </Label>
                         <Textarea
                             value={description}
@@ -421,11 +421,11 @@ export function ConfigureAudienceWorkflowDialog({
 
                     {/* Channel */}
                     <div className="space-y-1.5">
-                        <Label className="text-sm font-medium text-gray-700">
-                            {t('fields.channel.label')} <span className="text-red-400">*</span>
+                        <Label>
+                            {t('fields.channel.label')}<span className="ms-0.5 text-danger-600">*</span>
                         </Label>
                         <select
-                            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
+                            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
                             value={channel}
                             onChange={(e) => setChannel(e.target.value as Channel)}
                         >
@@ -433,17 +433,17 @@ export function ConfigureAudienceWorkflowDialog({
                             <option value="WHATSAPP">{t('fields.channel.whatsapp')}</option>
                             <option value="BOTH">{t('fields.channel.both')}</option>
                         </select>
-                        <p className="text-2xs text-gray-400">{t('fields.channel.helper')}</p>
+                        <p className="text-2xs text-neutral-500">{t('fields.channel.helper')}</p>
                     </div>
 
                     {/* Email template */}
                     {usesEmail && (
                         <div className="space-y-1.5">
-                            <Label className="text-sm font-medium text-gray-700">
-                                {t('fields.template.label')} <span className="text-red-400">*</span>
+                            <Label>
+                                {t('fields.template.label')}<span className="ms-0.5 text-danger-600">*</span>
                             </Label>
                             <select
-                                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
+                                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
                                 value={templateName}
                                 onChange={(e) => setTemplateName(e.target.value)}
                             >
@@ -476,11 +476,11 @@ export function ConfigureAudienceWorkflowDialog({
                     {usesWhatsapp && (
                         <div className="space-y-1.5">
                             <WhatsAppSenderLine value={waSender} onChange={setWaSender} />
-                            <Label className="text-sm font-medium text-gray-700">
-                                {t('fields.whatsappTemplate.label')} <span className="text-red-400">*</span>
+                            <Label>
+                                {t('fields.whatsappTemplate.label')}<span className="ms-0.5 text-danger-600">*</span>
                             </Label>
                             <select
-                                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
+                                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
                                 value={waTemplateName}
                                 onChange={(e) => selectWaTemplate(e.target.value)}
                             >
@@ -494,7 +494,7 @@ export function ConfigureAudienceWorkflowDialog({
                                     {t('fields.whatsappTemplate.noneFound')}
                                 </p>
                             ) : waParamKeys.length === 0 ? (
-                                <p className="text-2xs text-gray-400">
+                                <p className="text-2xs text-neutral-500">
                                     {t('fields.whatsappTemplate.helper')}
                                 </p>
                             ) : null}
@@ -560,7 +560,7 @@ function KindCard({
             onClick={onClick}
             className={`flex flex-col items-start gap-1 rounded-lg border-2 p-3 text-left transition-all ${
                 selected
-                    ? 'border-primary-500 bg-primary-50 ring-1 ring-primary-200'
+                    ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                     : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
             }`}
         >

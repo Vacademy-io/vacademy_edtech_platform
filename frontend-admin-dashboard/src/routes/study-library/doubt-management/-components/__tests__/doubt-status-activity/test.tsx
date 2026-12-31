@@ -338,8 +338,7 @@ describe('filters', () => {
         await waitFor(() =>
             expect(useDoubtFilters.getState().filters.assignee_user_ids).toEqual([])
         );
-        const trigger = screen.getByText('All');
-        fireEvent.click(trigger);
+        fireEvent.click(screen.getByText('Assigned to'));
         fireEvent.click(await screen.findByText(/Asha Rao/));
         await waitFor(() =>
             expect(useDoubtFilters.getState().filters.assignee_user_ids).toEqual(['u-1'])
@@ -354,7 +353,7 @@ describe('filters', () => {
         await waitFor(() =>
             expect(useDoubtFilters.getState().filters.status).toEqual(['ACTIVE', 'RESOLVED'])
         );
-        fireEvent.click(screen.getByText('All'));
+        fireEvent.click(screen.getByText('Status'));
         fireEvent.click(await screen.findByText('In progress'));
         await waitFor(() =>
             expect(useDoubtFilters.getState().filters.workflow_statuses).toEqual(['IN_PROGRESS'])

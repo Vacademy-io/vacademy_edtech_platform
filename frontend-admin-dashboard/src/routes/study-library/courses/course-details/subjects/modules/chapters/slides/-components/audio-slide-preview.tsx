@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { Slide } from '../-hooks/use-slides';
 import { getPublicUrl } from '@/services/upload_file';
 import { toast } from 'sonner';
-import { Play, Pause, SpeakerHigh, Trash } from '@phosphor-icons/react';
+import { Play, Pause, SpeakerHigh } from '@phosphor-icons/react';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 interface AudioSlidePreviewProps {
     activeItem: Slide;
@@ -156,21 +157,16 @@ const AudioSlidePreview = ({ activeItem, isLearnerView = false }: AudioSlidePrev
         return (
             <div className="flex size-full flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
                 <div className="flex items-center justify-between border-b bg-red-50 px-6 py-4">
-                    <h2 className="text-lg font-semibold text-red-700">{t('audioLabel')}</h2>
-                    <span className="rounded-full bg-red-100 px-2 py-1 text-xs font-medium text-red-600">
+                    <h2 className="text-title text-neutral-900">{t('audioLabel')}</h2>
+                    <span className="rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
                         {t('deletedTag')}
                     </span>
                 </div>
                 <div className="flex flex-1 flex-col items-center justify-center bg-white px-6 py-12">
-                    <div className="text-center">
-                        <div className="mb-4 flex size-16 items-center justify-center rounded-full bg-red-100">
-                            <Trash size={24} className="text-red-500" />
-                        </div>
-                        <h3 className="mb-2 text-lg font-medium text-slate-600">
-                            {t('audioDeletedTitle')}
-                        </h3>
-                        <p className="text-sm text-slate-400">{t('audioDeletedSubtitle')}</p>
-                    </div>
+                    <EmptyState
+                        title={t('audioDeletedTitle')}
+                        description={t('audioDeletedSubtitle')}
+                    />
                 </div>
             </div>
         );
@@ -207,7 +203,7 @@ const AudioSlidePreview = ({ activeItem, isLearnerView = false }: AudioSlidePrev
                 {/* Thumbnail and Info */}
                 <div className="flex items-center gap-4">
                     {/* Thumbnail/Album Art */}
-                    <div className="relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-primary-400 to-primary-600 shadow-md">
+                    <div className="relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary-500 shadow-md">
                         {thumbnailUrl ? (
                             <img
                                 src={thumbnailUrl}
@@ -215,13 +211,13 @@ const AudioSlidePreview = ({ activeItem, isLearnerView = false }: AudioSlidePrev
                                 className="size-full object-cover"
                             />
                         ) : (
-                            <SpeakerHigh size={40} className="text-white" weight="fill" />
+                            <SpeakerHigh size={40} className="text-primary-foreground" weight="fill" />
                         )}
                     </div>
 
                     {/* Title and Description */}
                     <div className="flex flex-1 flex-col">
-                        <h3 className="text-lg font-semibold text-neutral-800">
+                        <h3 className="text-title text-neutral-900">
                             {activeItem.title || t('untitledAudio')}
                         </h3>
                         {activeItem.description && (
@@ -230,7 +226,7 @@ const AudioSlidePreview = ({ activeItem, isLearnerView = false }: AudioSlidePrev
                             </p>
                         )}
                         {effectiveDuration > 0 && (
-                            <p className="mt-1 text-xs text-neutral-400">
+                            <p className="mt-1 text-xs text-neutral-500">
                                 {t('durationLabel', {
                                     time: formatTime(effectiveDuration),
                                 })}
@@ -275,7 +271,7 @@ const AudioSlidePreview = ({ activeItem, isLearnerView = false }: AudioSlidePrev
                     <div className="flex justify-center">
                         <button
                             onClick={handlePlayPause}
-                            className="flex size-14 items-center justify-center rounded-full bg-primary-500 text-white shadow-lg transition-all hover:scale-105 hover:bg-primary-600 active:scale-95"
+                            className="flex size-14 items-center justify-center rounded-full bg-primary-500 text-primary-foreground shadow-lg transition-all hover:bg-primary-solid-hover"
                             aria-label={isPlaying ? t('pauseAriaLabel') : t('playAriaLabel')}
                         >
                             {isPlaying ? (
@@ -291,7 +287,7 @@ const AudioSlidePreview = ({ activeItem, isLearnerView = false }: AudioSlidePrev
             {/* Transcript Section (if available) */}
             {audioSlide?.transcript && !isLearnerView && (
                 <div className="border-t border-neutral-100 bg-neutral-50 p-4">
-                    <h4 className="mb-2 text-sm font-medium text-neutral-700">
+                    <h4 className="mb-2 text-body font-semibold text-neutral-900">
                         {t('transcriptLabel')}
                     </h4>
                     <div className="max-h-48 overflow-y-auto rounded-lg bg-white p-3 text-sm text-neutral-600 shadow-inner">

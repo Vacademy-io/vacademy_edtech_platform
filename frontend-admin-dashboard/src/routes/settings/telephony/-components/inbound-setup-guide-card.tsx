@@ -1,17 +1,12 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import {
-    BookOpen,
-    CheckCircle,
-    Copy,
-    ArrowSquareOut,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { CheckCircle, Copy, ArrowSquareOut, WarningCircle } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { fetchTelephonyConfig } from '../-services/telephony-admin';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /**
  * One-time inbound-flow setup walkthrough. The admin only ever has to do this
@@ -55,27 +50,16 @@ export function InboundSetupGuideCard() {
         : '';
 
     return (
-        <div className="rounded-lg border border-neutral-200 bg-white p-5">
-            <div className="mb-4 flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2">
-                    <BookOpen className="size-5 text-primary-600" />
-                    <div>
-                        <h2 className="text-base font-semibold text-neutral-900">
-                            Inbound setup (one-time)
-                        </h2>
-                        <p className="text-sm text-neutral-500">
-                            Tell Exotel where to send lead callbacks. You only do this once —
-                            new numbers you add later are wired up automatically.
-                        </p>
-                    </div>
-                </div>
-                <div className="flex items-center gap-2">
+        <SectionCard
+            title="Inbound setup (one-time)"
+            description="Tell Exotel where to send lead callbacks. You only do this once — new numbers you add later are wired up automatically."
+            actions={<div className="flex items-center gap-2">
                     {flowIsSet ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-success-50 px-2 py-0.5 text-xs font-medium text-success-700">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
                             <CheckCircle className="size-3" /> Connected
                         </span>
                     ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-warning-50 px-2 py-0.5 text-xs font-medium text-warning-700">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                             <WarningCircle className="size-3" /> Setup needed
                         </span>
                     )}
@@ -86,13 +70,13 @@ export function InboundSetupGuideCard() {
                     >
                         {expanded ? 'Hide' : 'Show'} steps
                     </Button>
-                </div>
-            </div>
+                </div>}
+        >
 
             {expanded && (
                 <div className="space-y-4">
                     {!base && (
-                        <div className="rounded-md border border-warning-200 bg-warning-50 p-3 text-xs text-warning-800">
+                        <div className="rounded-md border border-warning-200 bg-warning-50 p-3 text-xs text-warning-700">
                             The server isn't advertising its public webhook URL
                             (<code>telephony.webhook.callback-base</code> is empty).
                             Ask your server admin to set it before completing this
@@ -185,7 +169,7 @@ export function InboundSetupGuideCard() {
                         </p>
                     </Step>
 
-                    <div className="rounded-md border border-info-200 bg-info-50 p-3 text-xs text-info-800">
+                    <div className="rounded-md border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-700">
                         <strong>Tip:</strong> If you already have ExoPhones added below, hit{' '}
                         <strong>Attach</strong> on each row once you've saved the flow id to
                         wire them up retroactively. New numbers added after this point are
@@ -193,7 +177,7 @@ export function InboundSetupGuideCard() {
                     </div>
                 </div>
             )}
-        </div>
+        </SectionCard>
     );
 }
 
@@ -208,9 +192,7 @@ function Step({
 }) {
     return (
         <div className="flex gap-3">
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-100 text-xs font-semibold text-primary-700">
-                {n}
-            </div>
+            <span className="w-5 shrink-0 text-body font-medium text-neutral-500 tabular-nums">{n}</span>
             <div className="min-w-0 flex-1 space-y-2">
                 <p className="text-sm font-semibold text-neutral-900">{title}</p>
                 <div className="space-y-2 text-sm text-neutral-700">{children}</div>
@@ -248,7 +230,7 @@ function CopyableUrl({
     return (
         <div className="flex items-stretch gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-2">
             <code className="min-w-0 flex-1 break-all px-2 py-1 text-xs text-neutral-700">
-                {url || <span className="italic text-neutral-400">{placeholder}</span>}
+                {url || <span className="italic text-neutral-500">{placeholder}</span>}
             </code>
             <Button
                 size="sm"

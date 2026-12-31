@@ -35,13 +35,13 @@ export const getReferralTypeIcon = (type: string) => {
         case 'discount_fixed':
             return <CurrencyDollar className="size-4 text-green-600" />;
         case 'bonus_content':
-            return <Gift className="size-4 text-purple-600" />;
+            return <Gift className="size-4 text-neutral-500" />;
         case 'free_days':
-            return <Calendar className="size-4 text-blue-600" />;
+            return <Calendar className="size-4 text-neutral-500" />;
         case 'points_system':
             return <Star className="size-4 text-yellow-600" />;
         default:
-            return <Gift className="size-4 text-purple-600" />;
+            return <Gift className="size-4 text-neutral-500" />;
     }
 };
 

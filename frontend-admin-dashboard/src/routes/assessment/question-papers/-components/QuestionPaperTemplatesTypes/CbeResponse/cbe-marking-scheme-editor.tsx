@@ -120,11 +120,11 @@ export function CbeMarkingSchemeEditor({ lines, onChange, partMarks, onExtract, 
             </div>
 
             {lines.length === 0 ? (
-                <p className="rounded-md border border-dashed border-neutral-300 p-4 text-center text-body text-neutral-500">
+                <p className="px-4 py-6 text-center text-body text-neutral-600">
                     {t('scheme.empty')}
                 </p>
             ) : (
-                <div className="w-full overflow-x-auto rounded-md border border-neutral-200">
+                <div className="w-full overflow-x-auto rounded-xl border border-neutral-200">
                     <Table className="min-w-full">
                         <TableHeader>
                             <TableRow>

@@ -223,7 +223,7 @@ export const StepFourForm = ({
 
                                     return (
                                         <FormItem>
-                                            <FormLabel className="text-subtitle font-semibold">
+                                            <FormLabel>
                                                 Select Payment Plan *
                                             </FormLabel>
                                             <FormControl>
@@ -339,7 +339,7 @@ export const StepFourForm = ({
                                 name="file_id"
                                 render={() => (
                                     <FormItem>
-                                        <FormLabel className="text-subtitle font-semibold">
+                                        <FormLabel>
                                             Payment Receipt (Optional)
                                         </FormLabel>
                                         <FormControl>
@@ -350,21 +350,21 @@ export const StepFourForm = ({
                                                     onChange={handleFileChange}
                                                     disabled={isFileUploading}
                                                     className="block w-full cursor-pointer text-sm
-                                                        text-gray-500 file:mr-4 file:rounded
-                                                        file:border-0 file:bg-blue-50
-                                                        file:px-4 file:py-2
-                                                        file:text-sm file:font-semibold
-                                                        file:text-blue-700
-                                                        hover:file:bg-blue-100"
+ text-gray-500 file:me-4 file:rounded
+ file:border-0 file:bg-primary-50
+ file:px-4 file:py-2
+ file:text-sm file:font-semibold
+ file:text-primary-600
+ hover:file:bg-primary-50"
                                                 />
                                                 {isFileUploading && (
-                                                    <div className="text-sm text-blue-600">
+                                                    <div className="text-sm text-primary-600">
                                                         Uploading file...
                                                     </div>
                                                 )}
                                                 {uploadedFileId && (
                                                     <div className="flex items-center gap-2 text-sm text-green-600">
-                                                        <span>✓ File uploaded successfully</span>
+                                                        <span>File uploaded</span>
                                                         <button
                                                             type="button"
                                                             onClick={handleRemoveFile}
@@ -389,7 +389,7 @@ export const StepFourForm = ({
                                 name="transaction_id"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel className="text-subtitle font-semibold">
+                                        <FormLabel>
                                             Transaction ID (Optional)
                                         </FormLabel>
                                         <FormControl>
@@ -404,7 +404,7 @@ export const StepFourForm = ({
                                 )}
                             />
 
-                            <div className="rounded bg-blue-50 p-3 text-sm text-blue-700">
+                            <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-caption text-neutral-700">
                                 <strong>Note:</strong> After selecting a payment plan, you can
                                 optionally provide payment proof by uploading a receipt OR entering
                                 a transaction ID.

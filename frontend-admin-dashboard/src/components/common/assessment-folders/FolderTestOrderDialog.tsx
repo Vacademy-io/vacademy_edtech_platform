@@ -130,11 +130,7 @@ export const FolderTestOrderDialog = ({
             );
         }
         if (rows.length === 0) {
-            return (
-                <p className="rounded-lg border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500">
-                    {t('order.empty')}
-                </p>
-            );
+            return <p className="p-6 text-center text-sm text-neutral-500">{t('order.empty')}</p>;
         }
         return (
             <Sortable
@@ -245,7 +241,7 @@ export const FolderTestOrderDialog = ({
                             className={cn(
                                 'flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors',
                                 mode === option.value
-                                    ? 'border-primary-500 bg-primary-50'
+                                    ? 'border-primary-300 bg-primary-50'
                                     : 'border-neutral-200 hover:border-primary-300'
                             )}
                         >

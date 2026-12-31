@@ -123,7 +123,7 @@ export function JupyterNotebook({
                     }}
                 >
                     <h3 style={{ margin: '0', fontSize: '18px', fontWeight: '600', color: '#333' }}>
-                        📓 {t('header.configuration')}
+                        {t('header.configuration')}
                     </h3>
 
                     {/* Tab Navigation */}
@@ -177,7 +177,7 @@ export function JupyterNotebook({
                     >
                         {/* Project Name */}
                         <div>
-                            <label
+                            <label className="text-body font-medium text-neutral-800"
                                 style={{
                                     display: 'block',
                                     marginBottom: '6px',
@@ -207,7 +207,7 @@ export function JupyterNotebook({
 
                         {/* Content URL */}
                         <div>
-                            <label
+                            <label className="text-body font-medium text-neutral-800"
                                 style={{
                                     display: 'block',
                                     marginBottom: '6px',
@@ -237,7 +237,7 @@ export function JupyterNotebook({
 
                         {/* Content Branch */}
                         <div>
-                            <label
+                            <label className="text-body font-medium text-neutral-800"
                                 style={{
                                     display: 'block',
                                     marginBottom: '6px',
@@ -270,7 +270,7 @@ export function JupyterNotebook({
 
                         {/* Notebook Location */}
                         <div>
-                            <label
+                            <label className="text-body font-medium text-neutral-800"
                                 style={{
                                     display: 'block',
                                     marginBottom: '6px',
@@ -350,7 +350,7 @@ export function JupyterNotebook({
                                     {t('deploy.deploying')}
                                 </>
                             ) : (
-                                <>🚀 {t('deploy.button')}</>
+                                t('deploy.button')
                             )}
                         </button>
                     </div>
@@ -411,7 +411,6 @@ export function JupyterNotebook({
                                 border: '1px solid #ddd',
                             }}
                         >
-                            <div style={{ fontSize: '48px', marginBottom: '16px' }}>📓</div>
                             <p style={{ fontSize: '16px', marginBottom: '8px' }}>
                                 {t('preview.notConfigured')}
                             </p>

@@ -10,7 +10,8 @@ import { useMutation } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { CircleNotch, PaperPlaneTilt, Image as ImageIcon, Sparkle, X } from '@phosphor-icons/react';
+import { CircleNotch, PaperPlaneTilt, Image as ImageIcon, X } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { useToast } from '@/hooks/use-toast';
 import { useFileUpload } from '@/hooks/use-file-upload';
 import { getPublicUrl } from '@/services/upload_file';
@@ -21,6 +22,7 @@ import {
 } from '../-services/ai-page-service';
 import { findFigmaUrl } from '../-utils/figma-link';
 import { FigmaLinkNotice } from './FigmaLinkNotice';
+import { actionName } from '@/lib/action-names';
 
 export interface IntakeResult {
     brief: string;
@@ -44,14 +46,14 @@ const Bubble = ({ turn }: { turn: IntakeTurn }) => {
     return (
         <div className={`flex items-end gap-2 ${isUser ? 'justify-end' : 'justify-start'}`}>
             {!isUser && (
-                <div className="mb-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-50">
-                    <Sparkle className="size-4 text-primary-500" weight="duotone" />
+                <div className="mb-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-neutral-100">
+                    <AiMark className="size-4 text-neutral-500" />
                 </div>
             )}
             <div
                 className={`max-w-md rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                     isUser
-                        ? 'rounded-br-sm bg-primary-500 text-white'
+                        ? 'rounded-br-sm bg-primary-500 text-primary-foreground'
                         : 'rounded-bl-sm border border-gray-100 bg-gray-50 text-gray-800'
                 }`}
             >
@@ -61,7 +63,7 @@ const Bubble = ({ turn }: { turn: IntakeTurn }) => {
                 {long && (
                     <button
                         onClick={() => setExpanded((e) => !e)}
-                        className={`mt-1 text-xs font-medium underline ${isUser ? 'text-white' : 'text-primary-500'}`}
+                        className={`mt-1 text-xs font-medium underline ${isUser ? 'text-primary-foreground' : 'text-primary-600'}`}
                     >
                         {expanded ? 'Show less' : 'Show more'}
                     </button>
@@ -251,10 +253,10 @@ export const AiIntakeChat = ({
                 ))}
                 {turnMutation.isPending && (
                     <div className="flex items-end gap-2">
-                        <div className="mb-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-50">
-                            <Sparkle className="size-4 text-primary-500" weight="duotone" />
+                        <div className="mb-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-neutral-100">
+                            <AiMark className="size-4 text-neutral-500" />
                         </div>
-                        <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm border border-gray-100 bg-gray-50 px-4 py-2.5 text-sm text-gray-400">
+                        <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm border border-gray-100 bg-gray-50 px-4 py-2.5 text-sm text-neutral-500">
                             <CircleNotch className="size-4 animate-spin" /> thinking…
                         </div>
                     </div>
@@ -281,7 +283,7 @@ export const AiIntakeChat = ({
                 <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="mt-2 flex items-center gap-2 rounded-lg border border-dashed border-primary-200 bg-primary-50 px-3 py-2 text-xs font-medium text-primary-500 hover:bg-primary-100"
+                    className="mt-2 flex items-center gap-2 rounded-lg border border-dashed border-neutral-300 bg-primary-50 px-3 py-2 text-xs font-medium text-primary-500 hover:bg-primary-100"
                 >
                     <ImageIcon className="size-4" />
                     {UPLOAD_LABELS[last?.request_upload || 'photo']}
@@ -294,7 +296,7 @@ export const AiIntakeChat = ({
                     {pendingImages.map((u, i) => (
                         <div key={i} className="relative">
                             <img src={u} alt="" className="size-12 rounded border border-gray-200 object-cover" />
-                            <button
+                            <button title={actionName('remove')}
                                 onClick={() => setPendingImages((p) => p.filter((x) => x !== u))}
                                 className="absolute -right-1.5 -top-1.5 rounded-full bg-danger-500 p-0.5 text-white"
                             >
@@ -321,7 +323,7 @@ export const AiIntakeChat = ({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className={`size-9 shrink-0 p-0 ${askingUpload ? 'border-primary-300 text-primary-500 ring-2 ring-primary-100' : ''}`}
+                    className={`size-9 shrink-0 p-0 ${askingUpload ? 'border-primary-500 ring-1 ring-inset ring-primary-500 text-primary-500' : ''}`}
                     title="Attach an image"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={uploadBusy}
@@ -342,7 +344,7 @@ export const AiIntakeChat = ({
                     className="max-h-40 min-h-9 flex-1 resize-none"
                     autoFocus
                 />
-                <Button
+                <Button title={actionName('send')}
                     type="button"
                     size="sm"
                     className="size-9 shrink-0 p-0"
@@ -362,7 +364,7 @@ export const AiIntakeChat = ({
                     className="mt-2 w-full"
                     onClick={finish}
                 >
-                    <Sparkle className="mr-1.5 size-4" weight="duotone" />
+                    <AiMark className="size-4" />
                     {last.ready ? 'Create my website' : 'Skip ahead — build with what we have'}
                 </Button>
             )}

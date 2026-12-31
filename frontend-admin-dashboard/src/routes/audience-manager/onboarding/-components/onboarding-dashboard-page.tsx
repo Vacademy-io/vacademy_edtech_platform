@@ -8,7 +8,6 @@ import { OnboardingEnhancedHeader } from './OnboardingEnhancedHeader';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
-import { Path } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { MyTable } from '@/components/design-system/table';
@@ -22,6 +21,9 @@ import {
     onboardingFlowsKey,
     type OnboardingInstanceSummaryDTO,
 } from '../-services/onboarding-service';
+import { PageTitle } from '@/components/design-system/page-header';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { formatDate } from '@/lib/formatters';
 
 const STATUS_OPTIONS = ['IN_PROGRESS', 'COMPLETED', 'ABANDONED', 'CANCELLED'] as const;
 
@@ -48,7 +50,7 @@ function StatusBadge({ status, t }: { status: string; t: TFunction }) {
               ? 'bg-neutral-100 text-neutral-500'
               : 'bg-info-50 text-info-600';
     return (
-        <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-caption font-medium ${toneClass}`}>
+        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-caption font-medium ${toneClass}`}>
             {statusLabel(status, t)}
         </span>
     );
@@ -146,7 +148,7 @@ export function OnboardingDashboardPage({ instituteId }: { instituteId: string }
                 cell: ({ row }) =>
                     row.original.started_at ? (
                         <span className="text-body text-neutral-600">
-                            {new Date(row.original.started_at).toLocaleDateString()}
+                            {formatDate(row.original.started_at)}
                         </span>
                     ) : (
                         <span className="text-body text-neutral-400">—</span>
@@ -159,7 +161,7 @@ export function OnboardingDashboardPage({ instituteId }: { instituteId: string }
     return (
         <div className="flex flex-col gap-4 p-2">
             <div className="flex flex-col gap-1">
-                <h1 className="text-h1 font-medium text-neutral-900">{t('page.title')}</h1>
+                <PageTitle>{t('page.title')}</PageTitle>
                 <p className="text-subtitle text-neutral-500">{t('page.subtitle')}</p>
             </div>
 
@@ -184,7 +186,7 @@ export function OnboardingDashboardPage({ instituteId }: { instituteId: string }
                             setPage(0);
                         }}
                     >
-                        <SelectTrigger className="w-56">
+                        <SelectTrigger aria-label={t('filters.flow')} className="w-56">
                             <SelectValue placeholder={t('filters.allFlows')} />
                         </SelectTrigger>
                         <SelectContent>
@@ -206,7 +208,7 @@ export function OnboardingDashboardPage({ instituteId }: { instituteId: string }
                             setPage(0);
                         }}
                     >
-                        <SelectTrigger className="w-44">
+                        <SelectTrigger aria-label={t('filters.status')} className="w-44">
                             <SelectValue placeholder={t('filters.allStatuses')} />
                         </SelectTrigger>
                         <SelectContent>
@@ -230,16 +232,13 @@ export function OnboardingDashboardPage({ instituteId }: { instituteId: string }
                     <p className="text-body text-danger-700">{t('states.loadError')}</p>
                 </div>
             ) : !dashboardQuery.isLoading && (dashboardQuery.data?.content.length ?? 0) === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-neutral-200 bg-white py-16 text-center shadow-sm">
-                    <div className="flex size-16 items-center justify-center rounded-full border border-neutral-100 bg-neutral-50">
-                        <Path size={32} className="text-neutral-400" weight="duotone" />
-                    </div>
-                    <h3 className="text-lg font-semibold text-neutral-900">{t('states.emptyTitle')}</h3>
-                    <p className="max-w-sm text-body text-neutral-500">{t('states.emptyDescription')}</p>
-                </div>
+                <EmptyState
+                    title={t('states.emptyTitle')}
+                    description={t('states.emptyDescription')}
+                />
             ) : (
                 <>
-                    <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
+                    <div>
                         <MyTable<OnboardingInstanceSummaryDTO>
                             data={dashboardQuery.data}
                             columns={columns}

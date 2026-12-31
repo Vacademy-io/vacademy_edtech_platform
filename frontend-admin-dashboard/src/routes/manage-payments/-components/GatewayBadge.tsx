@@ -49,7 +49,7 @@ export function GatewayBadge({
                 {Logo ? (
                     <Logo size={glyphSize} />
                 ) : isOffline ? (
-                    <Money size={glyphSize} weight="duotone" />
+                    <Money size={glyphSize} />
                 ) : (
                     meta.mark
                 )}

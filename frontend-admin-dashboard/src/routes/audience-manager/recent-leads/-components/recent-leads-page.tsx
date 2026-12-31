@@ -13,29 +13,15 @@ import type { TFunction } from 'i18next';
 import { convertToLocalDateTime } from '@/constants/helper';
 import { cn, parseHtmlToString } from '@/lib/utils';
 import {
-    ChartLineUp,
     ChatCircleDots,
-    CheckCircle,
-    Clock,
-    CopySimple,
     DownloadSimple,
     EnvelopeSimple,
-    Flame,
-    Folders,
     Funnel,
-    Kanban,
-    LinkSimple,
-    MagnifyingGlass,
-    Megaphone,
-    PhoneCall,
     Plus,
-    SlidersHorizontal,
-    UserCircle,
     X,
 } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { DatePickerButton } from '@/components/shared/crm-enhance/date-picker-button';
 import {
     Select,
@@ -160,8 +146,6 @@ import { CallAllWithAiButton } from '@/routes/audience-manager/list/-components/
 import {
     ArrowCounterClockwise,
     ArrowsLeftRight,
-    CalendarPlus,
-    CircleNotch,
     Tag,
     Trash,
     UserMinus,
@@ -199,6 +183,9 @@ import {
 } from './recent-leads-search';
 import { nudgeAssistant } from '@/components/vacademy-assistant/page-ask';
 import { useDataPrivacy } from '@/lib/privacy/data-privacy';
+import { PageHeader } from '@/components/design-system/page-header';
+import { ErrorState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
 
 type SlaFilter =
     | 'TAT_BEFORE'
@@ -317,7 +304,7 @@ export const RecentLeadsPage = () => {
     const activeLabel = useActiveSidebarSection()?.label;
     const sectionLabel = activeLabel && activeLabel !== t('nav.title') ? activeLabel : undefined;
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{sectionLabel || t('nav.title')}</h1>);
+        setNavHeading(sectionLabel || t('nav.title'));
     }, [setNavHeading, t, sectionLabel]);
 
     // Every sidebar sub-tab points at THIS pathname and differs only in its query
@@ -2150,53 +2137,43 @@ const RecentLeadsContent = ({
 
     return (
         <div className="flex w-full flex-col gap-4">
-            {/* Heading — while a (re)filtered query is in flight there is no count yet;
-                a spinner avoids flashing a misleading "0 Leads". */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="flex items-center gap-2 text-2xl font-semibold text-neutral-900">
-                    {/* The section name stays put while filters change, so the user
-                        always knows which list the count belongs to. */}
-                    {sectionLabel && (
-                        <>
-                            <span>{sectionLabel}</span>
-                            <span className="font-normal text-neutral-300">·</span>
-                        </>
-                    )}
-                    {isLoading ? (
-                        <>
-                            <CircleNotch className="size-5 animate-spin text-neutral-400" />
-                            {t('heading.loading')}
-                        </>
-                    ) : (
-                        t('heading.leadsCount', { count: totalElements })
-                    )}
-                </h1>
-                <div className="flex items-center gap-2">
-                    {!lockRef.current && !showDeleted && (
-                        <Button
-                            variant="outline"
-                            className="h-10 gap-1.5"
-                            aria-expanded={showSummary}
-                            onClick={() => setShowSummary((v) => !v)}
-                        >
-                            <ChartLineUp className="size-4 text-neutral-500" />
-                            {showSummary
-                                ? t('toolbar.summaryHide', { defaultValue: 'Hide summary' })
-                                : t('toolbar.summaryShow', { defaultValue: 'Show summary' })}
-                        </Button>
-                    )}
-                    {canAddLead && !showDeleted && (
-                        <MyButton
-                            buttonType="primary"
-                            scale="large"
-                            onClick={() => setAddLeadOpen(true)}
-                        >
-                            <Plus className="size-4" weight="bold" />
-                            {t('toolbar.addLead')}
-                        </MyButton>
-                    )}
-                </div>
-            </div>
+            <PageHeader
+                title={sectionLabel || t('nav.title')}
+                // No count while a (re)filtered query is in flight, rather than a false zero.
+                meta={
+                    !isLoading && (
+                        <span className="text-body tabular-nums text-neutral-600">
+                            {t('heading.leadsCount', { count: totalElements })}
+                        </span>
+                    )
+                }
+                actions={
+                    <>
+                        {!lockRef.current && !showDeleted && (
+                            <MyButton
+                                buttonType="secondary"
+                                scale="medium"
+                                aria-expanded={showSummary}
+                                onClick={() => setShowSummary((v) => !v)}
+                            >
+                                {showSummary
+                                    ? t('toolbar.summaryHide', { defaultValue: 'Hide summary' })
+                                    : t('toolbar.summaryShow', { defaultValue: 'Show summary' })}
+                            </MyButton>
+                        )}
+                        {canAddLead && !showDeleted && (
+                            <MyButton
+                                buttonType="primary"
+                                scale="medium"
+                                onClick={() => setAddLeadOpen(true)}
+                            >
+                                <Plus size={16} />
+                                {t('toolbar.addLead')}
+                            </MyButton>
+                        )}
+                    </>
+                }
+            />
 
             {/* Summary header. Not on a
                 pinned sidebar sub-tab or the deleted view: those carry their own filter. */}
@@ -2205,20 +2182,21 @@ const RecentLeadsContent = ({
             {/* Toolbar — left filters, right actions (search lives in its own row below) */}
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                        variant={showFilters ? 'default' : 'outline'}
-                        className="h-10 gap-1.5"
+                    <MyButton
+                        buttonType="secondary"
+                        scale="large"
+                        className={cn('sm:min-w-0', showFilters && 'bg-neutral-100')}
                         aria-expanded={showFilters}
                         onClick={() => setShowFilters((v) => !v)}
                     >
-                        <Funnel className="size-4" />
+                        <Funnel size={16} />
                         {t('toolbar.filters', { defaultValue: 'Filters' })}
                         {hiddenFilterCount > 0 && (
-                            <span className="rounded-full bg-primary-100 px-1.5 text-xs font-semibold text-primary-700">
+                            <span className="min-w-5 rounded-full bg-primary px-1.5 text-center text-caption font-semibold tabular-nums text-primary-foreground">
                                 {hiddenFilterCount}
                             </span>
                         )}
-                    </Button>
+                    </MyButton>
                     <RangeSegment
                         value={rangeDays}
                         options={dateRangeOptions.map((o) => o.value)}
@@ -2235,7 +2213,7 @@ const RecentLeadsContent = ({
                                 placeholder={t('filters.customDate.setDates')}
                                 open={customOpen === 'from'}
                                 onOpenChange={(open) => setCustomOpen(open ? 'from' : null)}
-                                className="h-10"
+                                className="h-9"
                             />
                             <DatePickerButton
                                 label={t('filters.customDate.to')}
@@ -2246,7 +2224,7 @@ const RecentLeadsContent = ({
                                 placeholder={t('filters.customDate.setDates')}
                                 open={customOpen === 'to'}
                                 onOpenChange={(open) => setCustomOpen(open ? 'to' : null)}
-                                className="h-10"
+                                className="h-9"
                             />
                         </div>
                     )}
@@ -2263,10 +2241,9 @@ const RecentLeadsContent = ({
                     {canDeleteLeads && (
                         <Button
                             variant={showDeleted ? 'default' : 'outline'}
-                            size="sm"
                             className={cn(
-                                'h-10',
-                                showDeleted && 'bg-danger-600 hover:bg-danger-700'
+                                'h-9',
+                                showDeleted && 'bg-danger-600 text-white hover:bg-danger-700'
                             )}
                             onClick={() => {
                                 setShowDeleted((v) => !v);
@@ -2279,7 +2256,6 @@ const RecentLeadsContent = ({
                                     : t('toolbar.showDeletedTitle')
                             }
                         >
-                            <Trash className="mr-1.5 size-4" />
                             {showDeleted
                                 ? t('toolbar.viewingDeletedButton')
                                 : t('toolbar.deletedLeadsButton')}
@@ -2294,9 +2270,7 @@ const RecentLeadsContent = ({
                     />
                     {!blockExport && (
                         <Button
-                            size="sm"
                             variant="outline"
-                            className="h-10"
                             onClick={() => {
                                 setSelectedExportCols(
                                     new Set(exportColumnOptions.map((c) => c.key))
@@ -2305,7 +2279,7 @@ const RecentLeadsContent = ({
                             }}
                             disabled={isExporting || !data?.totalElements}
                         >
-                            <DownloadSimple className="me-1.5 size-4" />
+                            <DownloadSimple size={16} />
                             {isExporting ? t('toolbar.exporting') : t('toolbar.export')}
                         </Button>
                     )}
@@ -2340,7 +2314,6 @@ const RecentLeadsContent = ({
                 >
                     <LeadFilterSection
                         title={t('filtersPanel.sections.pipeline', { defaultValue: 'Pipeline' })}
-                        icon={Kanban}
                         activeCount={
                             tierFilters.length + leadStatusFilters.length + slaFilters.length
                         }
@@ -2348,7 +2321,6 @@ const RecentLeadsContent = ({
                         {showOps && (
                             <MultiSelectFilter
                                 label={terminology.tier}
-                                icon={<Flame className="size-4 shrink-0 text-neutral-400" />}
                                 options={[
                                     ...tierCatalog.tiers.map((tier) => ({
                                         value: tier.tier_key,
@@ -2362,12 +2334,11 @@ const RecentLeadsContent = ({
                                 selected={tierFilters}
                                 onChange={setTier}
                                 locked={isLocked('tier')}
-                                widthClass="w-36"
+                                widthClass="w-auto max-w-52"
                             />
                         )}
                         <MultiSelectFilter
                             label={terminology.leadStatus}
-                            icon={<CheckCircle className="size-4 shrink-0 text-neutral-400" />}
                             options={[
                                 {
                                     value: ALL_ACTIVE_VALUE,
@@ -2388,7 +2359,7 @@ const RecentLeadsContent = ({
                             selected={leadStatusFilters}
                             onChange={handleLeadStatusChange}
                             locked={isLocked('status')}
-                            widthClass="w-44"
+                            widthClass="w-auto max-w-52"
                             exclude={{
                                 value: statusExclude,
                                 onChange: (next) => {
@@ -2401,14 +2372,13 @@ const RecentLeadsContent = ({
                         {showOps && (
                             <MultiSelectFilter
                                 label={t('filters.sla.label')}
-                                icon={<Clock className="size-4 shrink-0 text-neutral-400" />}
                                 options={slaOptions
                                     .filter((o) => o.value !== ALL_SLA_VALUE)
                                     .map((o) => ({ value: o.value, label: o.label }))}
                                 selected={slaFilters}
                                 onChange={setSla}
                                 locked={isLocked('sla')}
-                                widthClass="w-44"
+                                widthClass="w-auto max-w-52"
                             />
                         )}
                     </LeadFilterSection>
@@ -2416,7 +2386,6 @@ const RecentLeadsContent = ({
                         title={t('filtersPanel.sections.owner', {
                             defaultValue: 'Owner & source',
                         })}
-                        icon={UserCircle}
                         activeCount={
                             counsellorFilters.length +
                             campaignTypeFilters.length +
@@ -2445,18 +2414,16 @@ const RecentLeadsContent = ({
                         )}
                         <MultiSelectFilter
                             label={t('filters.campaignType.label', { term })}
-                            icon={<Folders className="size-4 shrink-0 text-neutral-400" />}
                             options={campaignTypeOptions}
                             selected={campaignTypeFilters}
                             onChange={handleCampaignTypeChange}
                             locked={isLocked('campaignType')}
-                            widthClass="w-48"
+                            widthClass="w-auto max-w-52"
                         />
                         <MultiSelectFilter
                             label={t('filters.audience.label', {
                                 term: terminology.leadSource,
                             })}
-                            icon={<Megaphone className="size-4 shrink-0 text-neutral-400" />}
                             options={typeAudienceOptions.map((opt) => ({
                                 value: opt.id,
                                 label: opt.name,
@@ -2464,7 +2431,7 @@ const RecentLeadsContent = ({
                             selected={audienceFilters}
                             onChange={handleAudienceChange}
                             locked={isLocked('audience')}
-                            widthClass="w-44"
+                            widthClass="w-auto max-w-52"
                         />
                         {/* With the source filters above, lists duplicates source-wise. */}
                         {listShowsDuplicates && (
@@ -2475,8 +2442,7 @@ const RecentLeadsContent = ({
                                     setDuplicateView(v === DUPLICATE_VIEW_ALL ? '' : v);
                                 }}
                             >
-                                <SelectTrigger className="h-10 w-44">
-                                    <CopySimple className="mr-1.5 size-4 shrink-0 text-neutral-400" />
+                                <SelectTrigger className="h-9 w-44">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -2495,7 +2461,6 @@ const RecentLeadsContent = ({
                     </LeadFilterSection>
                     <LeadFilterSection
                         title={t('filtersPanel.sections.activity', { defaultValue: 'Activity' })}
-                        icon={PhoneCall}
                         activeCount={
                             [callHistoryFilter, calledWindow, workedWindow].filter(Boolean).length
                         }
@@ -2563,7 +2528,6 @@ const RecentLeadsContent = ({
                         title={t('filtersPanel.sections.statusMarked', {
                             defaultValue: 'Disposition marked',
                         })}
-                        icon={CheckCircle}
                         activeCount={
                             (markedStatuses.length > 0 ? 1 : 0) +
                             (markedWindow ? 1 : 0) +
@@ -2572,11 +2536,10 @@ const RecentLeadsContent = ({
                     >
                         <MultiSelectFilter
                             label={t('filters.statusMarked.label', { defaultValue: 'Marked as' })}
-                            icon={<CheckCircle className="size-4 shrink-0 text-neutral-400" />}
                             options={leadStatusFilterOptions(leadStatusFilterStatuses)}
                             selected={markedStatuses}
                             onChange={handleMarkedStatusesChange}
-                            widthClass="w-44"
+                            widthClass="w-auto max-w-52"
                         />
                         <WorkedWindowFilter
                             kind="ACTIVITY"
@@ -2624,7 +2587,6 @@ const RecentLeadsContent = ({
                     {intakes.length > 0 && (
                         <LeadFilterSection
                             title={tIntakes('interest.column')}
-                            icon={CalendarPlus}
                             activeCount={interestFilters.length > 0 ? 1 : 0}
                         >
                             <MultiSelectFilter
@@ -2640,7 +2602,6 @@ const RecentLeadsContent = ({
                             title={t('filtersPanel.sections.campaign', {
                                 defaultValue: 'Campaign links',
                             })}
-                            icon={LinkSimple}
                             activeCount={
                                 Object.values(utmFilters).filter((v) => (v?.length ?? 0) > 0).length
                             }
@@ -2658,7 +2619,6 @@ const RecentLeadsContent = ({
                             title={t('filtersPanel.sections.custom', {
                                 defaultValue: 'Custom fields',
                             })}
-                            icon={SlidersHorizontal}
                             activeCount={
                                 Object.values(customFieldFilters).filter(
                                     (v) => (v?.length ?? 0) > 0
@@ -2726,18 +2686,13 @@ const RecentLeadsContent = ({
 
             {/* Search + result count — its own row, mirroring the reference layout */}
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="relative w-full sm:w-80">
-                    <MagnifyingGlass className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                    <Input
-                        type="text"
-                        value={searchInput}
-                        onChange={(e) => setSearchInput(e.target.value)}
-                        placeholder={t('search.placeholder')}
-                        className="h-10 w-full pl-8"
-                        aria-label={t('search.placeholder')}
-                    />
-                </div>
-                <div className="flex items-center gap-2 text-sm text-neutral-500">
+                <SearchField
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                    placeholder={t('search.placeholder')}
+                    aria-label={t('search.placeholder')}
+                />
+                <div className="flex items-center gap-2 text-body text-neutral-600">
                     <span>{t('search.showing')}</span>
                     <Select
                         value={String(pageSize)}
@@ -2846,9 +2801,9 @@ const RecentLeadsContent = ({
                         </div>
                     )}
                     {error || typeAudiencesError ? (
-                        <LeadEmptyState
+                        <ErrorState
                             title={t('emptyState.errorTitle')}
-                            description={t('emptyState.errorDescription')}
+                            message={t('emptyState.errorDescription')}
                         />
                     ) : (
                         <LeadTable

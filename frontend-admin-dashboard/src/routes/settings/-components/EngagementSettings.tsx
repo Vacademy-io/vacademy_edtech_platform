@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Sparkle, WarningCircle } from '@phosphor-icons/react';
+import { WarningCircle } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -20,6 +19,8 @@ import {
     type EngagementSettings as Settings,
 } from '../-services/engagement-settings';
 import { PlanningEmailSettings } from './PlanningEmailSettings';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
 
 /** Numbers are held as typed text so an empty or out-of-range box can be flagged. */
 type FormState = Record<EngagementNumericSetting, string> & {
@@ -146,34 +147,32 @@ export default function EngagementSettings() {
 
     return (
         <div className="space-y-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                    <h2 className="flex items-center gap-2 text-xl font-semibold text-neutral-900">
-                        <Sparkle size={20} /> {t('settings.title')}
-                    </h2>
-                    <p className="mt-1 text-sm text-neutral-500">{t('settings.subtitle')}</p>
-                </div>
-                <div className="flex gap-2">
-                    <MyButton
-                        type="button"
-                        buttonType="secondary"
-                        disable={!loaded}
-                        onClick={() => {
-                            setForm(toForm(DEFAULT_ENGAGEMENT_SETTINGS));
-                            setDirty(true);
-                        }}
-                    >
-                        {t('settings.reset')}
-                    </MyButton>
-                    <MyButton
-                        type="button"
-                        disable={!loaded || !dirty || saving || invalid}
-                        onClick={save}
-                    >
-                        {saving ? t('settings.saving') : t('settings.save')}
-                    </MyButton>
-                </div>
-            </div>
+            <PageHeader
+                title={t('settings.title')}
+                description={t('settings.subtitle')}
+                actions={
+                    <>
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            disable={!loaded}
+                            onClick={() => {
+                                setForm(toForm(DEFAULT_ENGAGEMENT_SETTINGS));
+                                setDirty(true);
+                            }}
+                        >
+                            {t('settings.reset')}
+                        </MyButton>
+                        <MyButton
+                            type="button"
+                            disable={!loaded || !dirty || saving || invalid}
+                            onClick={save}
+                        >
+                            {saving ? t('settings.saving') : t('settings.save')}
+                        </MyButton>
+                    </>
+                }
+            />
 
             {isLoading && (
                 <div className="space-y-4" aria-busy="true">
@@ -212,68 +211,60 @@ export default function EngagementSettings() {
                         </p>
                     )}
 
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-base">{t('settings.loadTitle')}</CardTitle>
-                            <CardDescription>{t('settings.loadHint')}</CardDescription>
-                        </CardHeader>
-                        <CardContent className="grid gap-4 sm:grid-cols-2">
-                            {numberField(
-                                'dailyItemCap',
-                                'eng-cap',
-                                'settings.cap',
-                                DEFAULT_ENGAGEMENT_SETTINGS.dailyItemCap
-                            )}
-                        </CardContent>
-                    </Card>
+                    <SectionCard
+                        title={t('settings.loadTitle')}
+                        description={t('settings.loadHint')}
+                        bodyClassName="grid gap-4 sm:grid-cols-2"
+                    >
+                        {numberField(
+                            'dailyItemCap',
+                            'eng-cap',
+                            'settings.cap',
+                            DEFAULT_ENGAGEMENT_SETTINGS.dailyItemCap
+                        )}
+                    </SectionCard>
 
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-base">
-                                {t('settings.readingTitle')}
-                            </CardTitle>
-                            <CardDescription>{t('settings.readingHint')}</CardDescription>
-                        </CardHeader>
-                        <CardContent className="grid gap-4 sm:grid-cols-2">
-                            {numberField(
-                                'minScrollPercent',
-                                'eng-scroll',
-                                'settings.scroll',
-                                DEFAULT_ENGAGEMENT_SETTINGS.minScrollPercent
-                            )}
-                            {numberField(
-                                'minReadSeconds',
-                                'eng-read',
-                                'settings.dwell',
-                                DEFAULT_ENGAGEMENT_SETTINGS.minReadSeconds
-                            )}
-                        </CardContent>
-                    </Card>
+                    <SectionCard
+                        title={t('settings.readingTitle')}
+                        description={t('settings.readingHint')}
+                        bodyClassName="grid gap-4 sm:grid-cols-2"
+                    >
+                        {numberField(
+                            'minScrollPercent',
+                            'eng-scroll',
+                            'settings.scroll',
+                            DEFAULT_ENGAGEMENT_SETTINGS.minScrollPercent
+                        )}
+                        {numberField(
+                            'minReadSeconds',
+                            'eng-read',
+                            'settings.dwell',
+                            DEFAULT_ENGAGEMENT_SETTINGS.minReadSeconds
+                        )}
+                    </SectionCard>
 
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-base">{t('settings.gamesTitle')}</CardTitle>
-                            <CardDescription>{t('settings.gamesHint')}</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                {numberField(
-                                    'minGameSeconds',
-                                    'eng-game',
-                                    'settings.minGameSeconds',
-                                    DEFAULT_ENGAGEMENT_SETTINGS.minGameSeconds
-                                )}
-                            </div>
-                            <div className="flex items-center gap-3">
-                                <Switch
-                                    id="eng-unverified"
-                                    checked={form.allowUnverifiedScoreBonus}
-                                    onCheckedChange={(v) => patch({ allowUnverifiedScoreBonus: v })}
-                                />
-                                <Label htmlFor="eng-unverified">{t('settings.unverified')}</Label>
-                            </div>
-                        </CardContent>
-                    </Card>
+                    <SectionCard
+                        title={t('settings.gamesTitle')}
+                        description={t('settings.gamesHint')}
+                        bodyClassName="space-y-4"
+                    >
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            {numberField(
+                                'minGameSeconds',
+                                'eng-game',
+                                'settings.minGameSeconds',
+                                DEFAULT_ENGAGEMENT_SETTINGS.minGameSeconds
+                            )}
+                        </div>
+                        <div className="flex items-center justify-between gap-4">
+                            <Label htmlFor="eng-unverified">{t('settings.unverified')}</Label>
+                            <Switch
+                                id="eng-unverified"
+                                checked={form.allowUnverifiedScoreBonus}
+                                onCheckedChange={(v) => patch({ allowUnverifiedScoreBonus: v })}
+                            />
+                        </div>
+                    </SectionCard>
 
                     <PlanningEmailSettings loaded={loaded} />
                 </>

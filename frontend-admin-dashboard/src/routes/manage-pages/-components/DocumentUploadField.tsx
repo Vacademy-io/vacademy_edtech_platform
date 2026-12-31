@@ -102,7 +102,7 @@ export const DocumentUploadField = ({
         <div className="space-y-2">
             <Label>{label}</Label>
 
-            {value ? (
+            {value && (
                 <div className="flex items-center gap-2 rounded border bg-gray-50 px-3 py-2 text-xs text-gray-700">
                     <FilePdf className="size-5 shrink-0 text-red-500" />
                     <span className="min-w-0 flex-1 truncate font-medium" title={value}>
@@ -117,10 +117,6 @@ export const DocumentUploadField = ({
                         <ArrowSquareOut className="size-3.5" />
                         {t('documentViewer.openFile')}
                     </a>
-                </div>
-            ) : (
-                <div className="flex h-16 w-full items-center justify-center rounded border border-dashed border-gray-300 bg-gray-50 text-gray-400">
-                    <FilePdf className="size-5" />
                 </div>
             )}
 

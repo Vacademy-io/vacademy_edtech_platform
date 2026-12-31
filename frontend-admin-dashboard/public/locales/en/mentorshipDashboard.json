@@ -19,7 +19,8 @@
         },
         "sessionsAhead": {
             "label": "Sessions ahead",
-            "hint": "Next 7 days"
+            "hint": "Next 7 days",
+            "today": "{{today}} today"
         },
         "averageRating": {
             "label": "Average rating",
@@ -32,6 +33,11 @@
         "requests": {
             "label": "Requests waiting",
             "detail": "Waiting for your decision"
+        },
+        "held": {
+            "label": "Sessions held",
+            "attendance": "{{rate}}% attendance",
+            "allTime": "Since the start"
         }
     },
     "outcomes": {
@@ -121,5 +127,10 @@
         "rating": "★ {{rating}}",
         "detail_one": "{{count}} rating · {{students}} {{learners}}",
         "detail_other": "{{count}} ratings · {{students}} {{learners}}"
+    },
+    "none": {
+        "title": "No mentors yet",
+        "text": "Add a mentor and give them a few {{learners}}. Their sessions, ratings and requests then show here.",
+        "action": "Go to Mentors"
     }
 }

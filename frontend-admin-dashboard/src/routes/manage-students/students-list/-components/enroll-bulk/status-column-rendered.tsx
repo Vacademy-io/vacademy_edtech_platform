@@ -47,14 +47,14 @@ export const StatusColumnRenderer: React.FC<StatusColumnRendererProps> = ({
                                 <CheckCircle className="size-6 text-success-500" weight="fill" />
                             ) : (
                                 <div className="flex items-center justify-center">
-                                    <X className="size-6 text-danger-500" weight="bold" />
+                                    <X className="size-6 text-danger-500" />
                                 </div>
                             )}
                         </div>
                     </TooltipTrigger>
                     {!apiSuccess && apiError && (
                         <TooltipContent className="max-w-xs">
-                            <p className="text-sm text-danger-700">
+                            <p className="text-sm">
                                 {typeof apiError === 'string' && apiError.length > 100
                                     ? apiError.substring(0, 97) + '...'
                                     : apiError || t('apiStatus.uploadFailed')}
@@ -104,7 +104,7 @@ export const StatusColumnRenderer: React.FC<StatusColumnRendererProps> = ({
                     scale="small"
                     layoutVariant="default"
                     onClick={() => setShowErrorDialog(true)}
-                    className="bg-danger-600"
+                    className="bg-danger-600 text-white"
                 >
                     {t('validationErrors.errorsButton', { count: validationErrors.length })}
                 </MyButton>

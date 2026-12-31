@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { CircleNotch, PaperPlaneRight, Sparkle } from '@phosphor-icons/react';
+import { CircleNotch, PaperPlaneRight } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { useToast } from '@/hooks/use-toast';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
@@ -92,7 +93,7 @@ export const AiChromePanel = () => {
     };
 
     if (!config) {
-        return <div className="p-4 text-sm text-gray-400">Loading your site…</div>;
+        return <div className="p-4 text-sm text-neutral-500">Loading your site…</div>;
     }
 
     return (
@@ -101,10 +102,10 @@ export const AiChromePanel = () => {
         <div className="flex min-h-0 flex-1 flex-col">
             <div className="shrink-0 border-b p-3">
                 <p className="flex items-center gap-1.5 text-sm font-medium text-gray-700">
-                    <Sparkle className="size-4 text-primary-500" weight="duotone" />
+                    <AiMark className="size-4 text-neutral-500" />
                     Header, footer &amp; theme
                 </p>
-                <p className="mt-0.5 text-caption text-gray-400">
+                <p className="mt-0.5 text-caption text-neutral-500">
                     Describe what you want. Changes apply to every page and can be undone.
                 </p>
             </div>
@@ -129,7 +130,7 @@ export const AiChromePanel = () => {
                             key={i}
                             className={`max-w-full rounded-lg px-3 py-2 text-sm ${
                                 m.role === 'user'
-                                    ? 'ml-auto w-fit bg-primary-500 text-white'
+                                    ? 'ml-auto w-fit bg-primary-500 text-primary-foreground'
                                     : 'bg-gray-100 text-gray-700'
                             }`}
                         >
@@ -176,7 +177,7 @@ export const AiChromePanel = () => {
                         Send
                     </Button>
                 </div>
-                <p className="mt-1.5 text-caption text-gray-400">
+                <p className="mt-1.5 text-caption text-neutral-500">
                     Analytics IDs, lead forms and your WhatsApp number are never changed by AI.
                 </p>
             </div>

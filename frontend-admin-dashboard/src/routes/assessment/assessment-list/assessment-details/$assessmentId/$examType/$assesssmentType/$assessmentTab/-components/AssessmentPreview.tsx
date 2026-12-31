@@ -51,6 +51,7 @@ import { transformResponseDataToMyQuestionsSchema } from '@/routes/assessment/qu
 import { MyQuestion } from '@/types/assessments/question-paper-form';
 import { QuestionType } from '@/constants/dummy-data';
 import { sanitizeRichHtml } from '@/lib/sanitize-html';
+import { actionName } from '@/lib/action-names';
 
 interface Announcement {
     id: string;
@@ -336,15 +337,15 @@ const AssessmentPreview = ({ handleCloseDialog }: { handleCloseDialog: () => voi
                 with Save/Exit stacked in a second primary-50 band underneath — roughly 110px
                 of chrome for a link and three buttons, and at narrow widths the second band
                 read as an empty cream slab because its contents are right-aligned. */}
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-primary-100 px-5 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 bg-card px-5 py-2.5">
                 <div className="flex min-w-0 items-center gap-3">
-                    <h1 className="shrink-0 text-caption font-semibold">
+                    <h2 className="shrink-0 text-caption font-semibold">
                         {t('header.joinLinkLabel')}
-                    </h1>
+                    </h2>
                     <div className="flex min-w-0 items-center gap-8">
                         <div className="flex min-w-0 items-center gap-2">
                             <span className="truncate text-caption underline">{joinLink}</span>
-                            <MyButton
+                            <MyButton title={actionName('copy')}
                                 type="button"
                                 scale="small"
                                 buttonType="secondary"
@@ -358,7 +359,7 @@ const AssessmentPreview = ({ handleCloseDialog }: { handleCloseDialog: () => voi
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                     <QRCode value={joinLink} className="size-9" id={`qr-code-svg-participants`} />
-                    <MyButton
+                    <MyButton title={actionName('download')}
                         type="button"
                         scale="small"
                         buttonType="secondary"
@@ -372,9 +373,9 @@ const AssessmentPreview = ({ handleCloseDialog }: { handleCloseDialog: () => voi
                             <SpeakerLow size={20} />
                         </DialogTrigger>
                         <DialogContent className="no-scrollbar !m-0 flex h-[80vh] !w-full !max-w-[80vw] flex-col gap-4 overflow-hidden !p-0">{/* design-lint-ignore: vh/vw dialog sizing matches MyDialog primitive */}
-                            <h1 className="h-14 bg-primary-50 p-4 font-semibold text-primary-500">
+                            <h2 className="h-14 border-b p-4 text-title text-neutral-900">
                                 {t('announcementDialog.title')}
-                            </h1>
+                            </h2>
                             <AnnouncementComponent
                                 announcementList={announcementList}
                                 setAnnouncementList={setAnnouncementList}
@@ -448,16 +449,11 @@ const AssessmentPreview = ({ handleCloseDialog }: { handleCloseDialog: () => voi
                 className="flex min-h-0 flex-1 flex-col"
             >
                 <div className="shrink-0 bg-neutral-50 px-5 pt-3">
-                    <TabsList className="flex w-fit justify-start rounded-none border-b bg-neutral-50">
+                    <TabsList variant="line">
                         {assessmentDetails[1]?.saved_data?.sections?.map((section) => (
                             <TabsTrigger
                                 key={section.id}
                                 value={section.id}
-                                className={`flex gap-1.5 rounded-none px-6 py-2 !shadow-none ${
-                                    selectedSection === section.id
-                                        ? 'rounded-t-sm border border-primary-200 !border-b-neutral-200 !bg-primary-50'
-                                        : 'border-none bg-transparent'
-                                }`}
                             >
                                 {section.name}
                             </TabsTrigger>
@@ -477,7 +473,7 @@ const AssessmentPreview = ({ handleCloseDialog }: { handleCloseDialog: () => voi
                                 <div className="flex min-h-0 w-44 shrink-0 flex-col items-center justify-start gap-2 border-r border-neutral-200 bg-neutral-50 px-2 pt-4">
                                     <Button
                                         type="button"
-                                        className="max-w-sm bg-primary-500 text-xs text-white shadow-none"
+                                        className="max-w-sm bg-primary-500 text-xs text-primary-foreground shadow-none"
                                         onClick={addQuestionToSelectedSection}
                                     >
                                         {t('actions.addQuestion')}
@@ -540,7 +536,7 @@ const AssessmentPreview = ({ handleCloseDialog }: { handleCloseDialog: () => voi
                                                                 >
                                                                     <div className="flex flex-col">
                                                                         <div className="flex items-center justify-start gap-4">
-                                                                            <h1 className="left-0 w-96 whitespace-nowrap text-4xl font-bold">
+                                                                            <h1 className="start-0 w-96 whitespace-nowrap text-4xl font-semibold">
                                                                                 {index + 1}
                                                                                 &nbsp;
                                                                                 {getValues(
@@ -608,7 +604,7 @@ const AssessmentPreview = ({ handleCloseDialog }: { handleCloseDialog: () => voi
                                 <div className="min-h-0 flex-1 overflow-y-auto px-1">
                                     {currentSectionQuestions.length === 0 ? (
                                         <div className="flex size-full items-center justify-center py-16">
-                                            <h1>{t('emptyStates.noQuestions')}</h1>
+                                            <p>{t('emptyStates.noQuestions')}</p>
                                         </div>
                                     ) : (
                                         <MainViewComponentFactory

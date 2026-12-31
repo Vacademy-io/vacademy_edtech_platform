@@ -13,6 +13,7 @@ import { getTerminology } from '@/components/common/layout-container/sidebar/uti
 import { ContentTerms, RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useTranslation } from 'react-i18next';
+import { formatDate, formatTime } from '@/lib/formatters';
 
 const getInitials = (name?: string) => {
     const cleaned = (name ?? '').trim();
@@ -31,16 +32,8 @@ const formatDateAndTime = (
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return null;
     return {
-        date: d.toLocaleDateString(locale, {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-        }),
-        time: d.toLocaleTimeString(locale, {
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: true,
-        }),
+        date: formatDate(d),
+        time: formatTime(d),
     };
 };
 
@@ -98,7 +91,7 @@ export const useDoubtTableColumns = () => {
                             <span className="flex items-center gap-1.5 truncate text-sm font-medium text-neutral-800">
                                 {name}
                                 {isGuest && (
-                                    <span className="shrink-0 rounded-full bg-neutral-100 px-1.5 py-0.5 text-caption font-semibold text-neutral-500">
+                                    <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                         {t('learner.guest')}
                                     </span>
                                 )}

@@ -34,6 +34,7 @@ import { TagSelectorDialog } from './tag-selector-dialog';
 import { cn, formatTagForDisplay } from '@/lib/utils';
 import { getTerminology, getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { actionName } from '@/lib/action-names';
 
 interface BulkCreateTableProps {
     courses: BulkCourseItem[];
@@ -121,16 +122,12 @@ export function BulkCreateTable({
     return (
         <div className="space-y-4">
             <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-neutral-800">
-                    {getTerminologyPlural(ContentTerms.Course, SystemTerms.Course)} ({courses.length})
+                <h3 className="text-body font-semibold text-neutral-900">
+                    {getTerminologyPlural(ContentTerms.Course, SystemTerms.Course)}
                 </h3>
-                <Button onClick={onAddCourse} size="sm" className="h-8">
-                    <Plus className="mr-1 size-4" />
-                    Add {getTerminology(ContentTerms.Course, SystemTerms.Course)}
-                </Button>
             </div>
 
-            <div className="overflow-x-auto rounded-lg border border-neutral-200">
+            <div className="overflow-x-auto rounded-xl border border-neutral-200">
                 <Table>
                     <TableHeader>
                         <TableRow className="bg-neutral-50">
@@ -154,7 +151,7 @@ export function BulkCreateTable({
                             return (
                                 <TableRow
                                     key={course.id}
-                                    className={cn('transition-colors', hasErrors && 'bg-red-50/50')}
+                                    className={cn('transition-colors', hasErrors && 'bg-danger-50')}
                                 >
                                     {/* Row Number */}
                                     <TableCell className="text-center">
@@ -163,7 +160,7 @@ export function BulkCreateTable({
                                                 <TooltipProvider>
                                                     <Tooltip>
                                                         <TooltipTrigger>
-                                                            <Warning className="size-4 text-red-500" />
+                                                            <Warning className="size-4 text-danger-600" />
                                                         </TooltipTrigger>
                                                         <TooltipContent>
                                                             <ul className="text-xs">
@@ -225,7 +222,7 @@ export function BulkCreateTable({
                                     <TableCell>
                                         <div className="flex flex-wrap items-center gap-1">
                                             {course.batches.length === 0 ? (
-                                                <span className="text-xs text-neutral-400">
+                                                <span className="text-xs text-neutral-500">
                                                     Using defaults
                                                 </span>
                                             ) : (
@@ -235,12 +232,12 @@ export function BulkCreateTable({
                                                             <TooltipTrigger asChild>
                                                                 <Badge
                                                                     variant="secondary"
-                                                                    className="cursor-help text-[10px]"
+                                                                    className="cursor-help text-2xs"
                                                                 >
                                                                     {batch.level_name}/
                                                                     {batch.session_name}
                                                                     {batch.payment_config?.price && (
-                                                                        <span className="ml-1 text-green-600">
+                                                                        <span className="ms-1 text-success-700">
                                                                             ₹
                                                                             {
                                                                                 batch.payment_config
@@ -256,7 +253,7 @@ export function BulkCreateTable({
                                                                                 bIdx
                                                                             );
                                                                         }}
-                                                                        className="ml-1 hover:text-red-500"
+                                                                        className="ms-1 hover:text-danger-600"
                                                                     >
                                                                         ×
                                                                     </button>
@@ -310,11 +307,11 @@ export function BulkCreateTable({
                                                 ))
                                             )}
                                             {course.batches.length > 2 && (
-                                                <Badge variant="outline" className="text-[10px]">
+                                                <Badge variant="outline" className="text-2xs">
                                                     +{course.batches.length - 2}
                                                 </Badge>
                                             )}
-                                            <Button
+                                            <Button title={actionName('add')}
                                                 variant="ghost"
                                                 size="sm"
                                                 className="size-6 p-0"
@@ -332,14 +329,14 @@ export function BulkCreateTable({
                                                 <Badge
                                                     key={tag}
                                                     variant="outline"
-                                                    className="rounded-full text-[10px]"
+                                                    className="rounded-full text-2xs"
                                                 >
                                                     {formatTagForDisplay(tag)}
                                                     <button
                                                         onClick={() =>
                                                             handleRemoveTag(course.id, tag)
                                                         }
-                                                        className="ml-1 hover:text-red-500"
+                                                        className="ms-1 hover:text-danger-600"
                                                     >
                                                         ×
                                                     </button>
@@ -348,7 +345,7 @@ export function BulkCreateTable({
                                             {course.tags.length > 2 && (
                                                 <Badge
                                                     variant="outline"
-                                                    className="rounded-full text-[10px]"
+                                                    className="rounded-full text-2xs"
                                                 >
                                                     +{course.tags.length - 2}
                                                 </Badge>
@@ -380,19 +377,19 @@ export function BulkCreateTable({
                                                 course.thumbnail_file_id ||
                                                 course.course_banner_media_id ? (
                                                     <>
-                                                        <span className="text-[10px] text-green-600">
+                                                        <span className="text-2xs text-success-700">
                                                             Configured
                                                         </span>
-                                                        <span className="text-[9px] text-neutral-400">
+                                                        <span className="text-2xs text-neutral-500">
                                                             Click to edit
                                                         </span>
                                                     </>
                                                 ) : (
                                                     <>
-                                                        <span className="text-[10px] text-neutral-500">
+                                                        <span className="text-2xs text-neutral-500">
                                                             Not set
                                                         </span>
-                                                        <span className="text-[9px] text-neutral-400">
+                                                        <span className="text-2xs text-neutral-500">
                                                             Click to add
                                                         </span>
                                                     </>
@@ -403,7 +400,7 @@ export function BulkCreateTable({
 
                                     {/* Publish */}
                                     <TableCell className="text-center">
-                                        <Switch
+                                        <Switch aria-label="Using defaults"
                                             checked={course.publish_to_catalogue}
                                             onCheckedChange={(checked) =>
                                                 onUpdateCourse(course.id, {
@@ -419,7 +416,7 @@ export function BulkCreateTable({
                                             <TooltipProvider>
                                                 <Tooltip>
                                                     <TooltipTrigger asChild>
-                                                        <Button
+                                                        <Button title={actionName('duplicate')}
                                                             variant="ghost"
                                                             size="sm"
                                                             className="size-7 p-0"
@@ -436,10 +433,10 @@ export function BulkCreateTable({
                                             <TooltipProvider>
                                                 <Tooltip>
                                                     <TooltipTrigger asChild>
-                                                        <Button
+                                                        <Button title={actionName('remove')}
                                                             variant="ghost"
                                                             size="sm"
-                                                            className="size-7 p-0 text-red-500 hover:bg-red-50 hover:text-red-600"
+                                                            className="size-7 p-0 text-danger-600 hover:bg-danger-50 hover:text-danger-700"
                                                             onClick={() =>
                                                                 onRemoveCourse(course.id)
                                                             }
@@ -460,13 +457,14 @@ export function BulkCreateTable({
                 </Table>
             </div>
 
-            {/* Add More Button */}
-            <div className="flex justify-center">
-                <Button variant="outline" onClick={onAddCourse} className="w-full max-w-xs">
-                    <Plus className="mr-2 size-4" />
-                    Add Another {getTerminology(ContentTerms.Course, SystemTerms.Course)}
-                </Button>
-            </div>
+            <button
+                type="button"
+                onClick={onAddCourse}
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-300 py-2.5 text-body font-medium text-neutral-700 transition-colors hover:border-neutral-400 hover:bg-neutral-50"
+            >
+                <Plus className="size-4" />
+                Add another {getTerminology(ContentTerms.Course, SystemTerms.Course).toLowerCase()}
+            </button>
 
             {/* Batch Selector Dialog */}
             <BatchSelectorDialog

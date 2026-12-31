@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-    MagicWand,
     Code,
     Spinner,
     Image as ImageIcon,
@@ -9,6 +8,7 @@ import {
     ArrowArcLeft,
     ArrowArcRight,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
@@ -42,6 +42,7 @@ import { HtmlDocGenerationProgress, type GenerationProgress } from './html-doc-g
 import { HtmlSlidePreview } from '@/components/html-slide/html-slide-preview';
 import { pageRecordsSteps } from '../activity/activity-api';
 import { SimulationRecordPanel } from '../activity/simulation-record-panel';
+import { actionName } from '@/lib/action-names';
 
 type HtmlDocAiAuthorProps = {
     slide: Slide;
@@ -461,9 +462,9 @@ export function HtmlDocAiAuthor({
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 pb-10">
             {simRecord}
             {/* Compose / edit controls */}
-            <div className="rounded-lg border border-primary-100 bg-primary-50 p-3">
-                <div className="mb-2 flex items-center gap-2 text-subtitle font-semibold text-primary-500">
-                    <MagicWand className="size-4" />
+            <div className="rounded-lg border border-neutral-200 bg-card p-4">
+                <div className="mb-3 flex items-center gap-2 text-title text-neutral-900">
+                    <AiMark className="size-4 text-neutral-500" />
                     {hasContent ? t('editWithAi') : t('createWithAi')}
                 </div>
 
@@ -541,7 +542,7 @@ export function HtmlDocAiAuthor({
                             </div>
                         )}
                         {pdf && (
-                            <p className="text-caption text-neutral-400">{t('pdfGroundingHint')}</p>
+                            <p className="text-caption text-neutral-500">{t('pdfGroundingHint')}</p>
                         )}
 
                         {/* Uploaded material chips */}
@@ -554,7 +555,11 @@ export function HtmlDocAiAuthor({
                                     >
                                         <FilePdf className="size-3.5 text-danger-500" />
                                         {pdf.name}
-                                        <button type="button" onClick={() => setPdf(null)}>
+                                        <button
+                                            title={actionName('close')}
+                                            type="button"
+                                            onClick={() => setPdf(null)}
+                                        >
                                             <X className="size-3.5 text-neutral-400 hover:text-danger-500" />
                                         </button>
                                     </span>
@@ -567,6 +572,7 @@ export function HtmlDocAiAuthor({
                                         <ImageIcon className="size-3.5 text-primary-500" />
                                         {img.name}
                                         <button
+                                            title={actionName('remove')}
                                             type="button"
                                             onClick={() =>
                                                 setImages((prev) => prev.filter((_, j) => j !== i))
@@ -595,7 +601,7 @@ export function HtmlDocAiAuthor({
                                             className={cn(
                                                 'rounded-full border px-3 py-1 text-caption transition-colors',
                                                 on
-                                                    ? 'border-primary-500 bg-primary-500 text-white'
+                                                    ? 'border-primary-300 bg-primary-50 text-primary-700'
                                                     : 'border-neutral-300 bg-white text-neutral-600 hover:border-primary-300'
                                             )}
                                         >
@@ -686,7 +692,7 @@ export function HtmlDocAiAuthor({
                             disable={isUploading}
                             onClick={() => void runGenerate()}
                         >
-                            <MagicWand className="size-4" />
+                            <AiMark className="size-4 text-neutral-500" />
                             {hasContent ? t('update') : t('generate')}
                             {costCredits != null && (
                                 <span className="ms-1 rounded-full bg-white/20 px-1.5 py-0.5 text-caption">
@@ -701,7 +707,7 @@ export function HtmlDocAiAuthor({
                     className="mt-2"
                     doneAnnouncement={tVoice('assistant.voice.field.done')}
                 />
-                <p className="mt-2 text-caption text-neutral-400">{t('authoredByAiHint')}</p>
+                <p className="mt-2 text-caption text-neutral-500">{t('authoredByAiHint')}</p>
             </div>
 
             {/* Result */}
@@ -715,7 +721,7 @@ export function HtmlDocAiAuthor({
                     {streamingHtml.trim() ? (
                         <HtmlSlidePreview html={streamingHtml} />
                     ) : (
-                        <div className="py-12 text-center text-caption text-neutral-400">
+                        <div className="py-12 text-center text-caption text-neutral-500">
                             {t('previewAppearsHere')}
                         </div>
                     )}
@@ -744,7 +750,7 @@ export function HtmlDocAiAuthor({
                                         className={cn(
                                             'rounded px-1.5 py-0.5 text-caption',
                                             i === versionIndex
-                                                ? 'bg-primary-500 text-white'
+                                                ? 'bg-primary-50 text-primary-700'
                                                 : 'text-neutral-500 hover:bg-neutral-100'
                                         )}
                                     >
@@ -816,15 +822,15 @@ export function HtmlDocAiAuthor({
             ) : (
                 <div
                     className={cn(
-                        'flex flex-col items-center justify-center rounded-lg border border-dashed border-neutral-200 py-16 text-center',
+                        'flex flex-col items-center justify-center rounded-lg border border-dashed border-neutral-300 py-16 text-center',
                         isGenerating && 'opacity-60'
                     )}
                 >
-                    <MagicWand className="size-8 text-neutral-300" />
+                    <AiMark className="size-8 text-neutral-300" />
                     <p className="mt-3 text-body font-medium text-neutral-500">
                         {isGenerating ? t('creatingYourPage') : t('noContentYet')}
                     </p>
-                    <p className="mt-1 max-w-sm text-caption text-neutral-400">
+                    <p className="mt-1 max-w-sm text-caption text-neutral-500">
                         {isGenerating ? t('generatingHint') : t('addMaterialsHint')}
                     </p>
                 </div>

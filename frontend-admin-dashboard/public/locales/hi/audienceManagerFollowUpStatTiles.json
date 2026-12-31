@@ -1,24 +1,23 @@
 {
     "tiles": {
         "overdue": {
-            "label": "लंबित",
-            "caption": "समय-सीमा बीत चुकी"
+            "label": "विलंबित",
+            "caption": "समय पर नहीं हुए"
         },
         "today": {
             "label": "आज",
-            "caption": "आज देय"
+            "caption": "आज दिन के अंत तक देय"
         },
         "upcoming": {
             "label": "आगामी",
-            "caption": "अगले 7 दिन"
+            "caption": "आज के बाद देय"
         },
         "all": {
-            "label": "सभी",
-            "caption": "सभी लंबित"
+            "label": "सभी खुले",
+            "caption": "जो अभी पूरे नहीं हुए"
         },
         "completed": {
-            "label": "पूर्ण",
-            "caption": "हो चुके"
+            "label": "पूर्ण"
         }
     }
 }

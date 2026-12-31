@@ -56,8 +56,8 @@
         "loadCampaigns": "Could not load campaigns."
     },
     "apiError": {
-        "fixHighlighted_one": "The server rejected {{count}} field — see the highlighted section.",
-        "fixHighlighted_other": "The server rejected {{count}} fields — see the highlighted sections.",
+        "fixHighlighted_one": "{{count}} field needs a change. See the highlighted section.",
+        "fixHighlighted_other": "{{count}} fields need a change. See the highlighted sections.",
         "noPermission": "You don't have permission to send email campaigns for this institute.",
         "notFound": "This campaign no longer exists.",
         "tooLarge": "The email content is too large. Trim it or host large images externally.",

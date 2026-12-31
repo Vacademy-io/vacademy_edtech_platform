@@ -10,7 +10,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { FilePdf, DownloadSimple, FileText } from '@phosphor-icons/react';
+import { DownloadSimple, FileText } from '@phosphor-icons/react';
 import { generateQuizPDF, type QuizPDFOptions } from '../-utils/pdf';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
@@ -52,7 +52,6 @@ export const QuizDownloadDialog = ({
             <DialogContent className="sm:max-w-[500px]">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <FilePdf size={24} className="text-red-500" />
                         {t('title')}
                     </DialogTitle>
                     <DialogDescription>{t('description')}</DialogDescription>
@@ -116,14 +115,14 @@ export const QuizDownloadDialog = ({
                         </div>
 
                         {/* Preview Info */}
-                        <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-900/20">
+                        <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
                             <div className="flex items-start gap-3">
-                                <FileText size={20} className="mt-0.5 shrink-0 text-blue-600 dark:text-blue-400" />
+                                <FileText size={20} className="mt-0.5 shrink-0 text-neutral-500" />
                                 <div>
-                                    <p className="text-sm font-medium text-blue-900 dark:text-blue-100">
+                                    <p className="text-sm font-medium text-neutral-900">
                                         {showAnswers ? t('answerKeyMode') : t('assessmentPaperMode')}
                                     </p>
-                                    <p className="mt-1 text-sm text-blue-700 dark:text-blue-200">
+                                    <p className="mt-1 text-sm text-neutral-700">
                                         {showAnswers
                                             ? t('answerKeyModeDescription')
                                             : t('assessmentPaperModeDescription')}

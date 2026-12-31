@@ -49,7 +49,7 @@
         "loadingPythonEnv": "Python वातावरण लोड हो रहा है (पहली बार चलाने पर कुछ सेकंड लग सकते हैं)...",
         "noOutputYet": "अभी तक कोई आउटपुट नहीं है। चलाने के लिए \"कोड चलाएं\" पर क्लिक करें।",
         "failedToLoadScript": "स्क्रिप्ट लोड करने में विफल",
-        "mermaidSectionEmpty": "⚠️ मरमेड सेक्शन में कोई सामग्री नहीं है",
+        "mermaidSectionEmpty": "मरमेड सेक्शन में कोई सामग्री नहीं है",
         "youtubeVideoAvailable": "YouTube वीडियो उपलब्ध है",
         "noVideoUrlFound": "कोई वीडियो URL नहीं मिला",
         "checkContentForYoutubeLinks": "कृपया सामग्री में YouTube लिंक जांचें"

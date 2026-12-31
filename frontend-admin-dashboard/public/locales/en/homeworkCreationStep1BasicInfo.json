@@ -9,8 +9,8 @@
         "updateButton": "Update"
     },
     "toast": {
-        "updateSuccess": "Step 1 data has been updated successfully!",
-        "saveSuccess": "Step 1 data has been saved successfully!"
+        "updateSuccess": "Step 1 saved",
+        "saveSuccess": "Step 1 saved"
     },
     "errors": {
         "saveFailed": "Failed to save basic info."

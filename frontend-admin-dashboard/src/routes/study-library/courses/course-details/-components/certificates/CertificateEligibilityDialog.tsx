@@ -143,7 +143,7 @@ export const CertificateEligibilityDialog = ({
                                                     {t(`type.${test.type}`)}
                                                 </Badge>
                                             </div>
-                                            <span className="text-caption text-neutral-400">
+                                            <span className="text-caption text-neutral-500">
                                                 {[test.module_name, test.chapter_name]
                                                     .filter(Boolean)
                                                     .join(' › ')}

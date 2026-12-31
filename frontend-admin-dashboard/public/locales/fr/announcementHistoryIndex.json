@@ -117,7 +117,7 @@
             "failedToSend": "Échec d'envoi",
             "accepted": "Accepté par SES"
         },
-        "pendingNote": "Les e-mails ont été envoyés mais aucun événement SES n'est encore revenu. En local, vérifiez que le webhook SES → SNS → notification_service est configuré.",
+        "pendingNote": "Les e-mails sont partis, mais aucun rapport de livraison n’est encore revenu. Cela peut prendre quelques minutes.",
         "noEmails": "Aucun e-mail n'a été envoyé pour cette annonce.",
         "recipientsSection": {
             "title": "Destinataires",

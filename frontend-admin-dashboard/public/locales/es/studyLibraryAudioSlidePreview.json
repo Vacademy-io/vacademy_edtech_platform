@@ -4,7 +4,7 @@
     "failedToPlayAudio": "No se pudo reproducir el audio",
     "playbackError": "Error de reproducción de audio",
     "audioLabel": "Audio",
-    "deletedTag": "ELIMINADO",
+    "deletedTag": "Eliminado",
     "audioDeletedTitle": "Este audio ha sido eliminado",
     "audioDeletedSubtitle": "El contenido de audio ya no está disponible",
     "loadingAudio": "Cargando audio...",

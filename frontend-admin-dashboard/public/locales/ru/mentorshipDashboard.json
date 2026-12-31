@@ -23,7 +23,8 @@
         },
         "sessionsAhead": {
             "label": "Предстоящие сессии",
-            "hint": "Следующие 7 дней"
+            "hint": "Следующие 7 дней",
+            "today": "Сегодня: {{today}}"
         },
         "averageRating": {
             "label": "Средняя оценка",
@@ -40,6 +41,11 @@
         "requests": {
             "label": "Ожидающие запросы",
             "detail": "Ждут вашего решения"
+        },
+        "held": {
+            "label": "Проведено сессий",
+            "attendance": "Посещаемость {{rate}}%",
+            "allTime": "За всё время"
         }
     },
     "outcomes": {
@@ -151,5 +157,10 @@
         "detail_few": "{{count}} оценки · {{learners}}: {{students}}",
         "detail_many": "{{count}} оценок · {{learners}}: {{students}}",
         "detail_other": "{{count}} оценки · {{learners}}: {{students}}"
+    },
+    "none": {
+        "title": "Наставников пока нет",
+        "text": "Добавьте наставника и закрепите за ним несколько человек ({{learners}}). Здесь появятся его сессии, оценки и запросы.",
+        "action": "Открыть наставников"
     }
 }

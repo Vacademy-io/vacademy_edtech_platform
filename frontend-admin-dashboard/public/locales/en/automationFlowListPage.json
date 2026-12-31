@@ -13,8 +13,9 @@
     },
     "loading": "Loading...",
     "empty": {
-        "message": "No flows yet. Create your first chatbot flow!",
-        "cta": "Create Flow"
+        "message": "No flows yet",
+        "cta": "Create Flow",
+        "hint": "A flow answers WhatsApp messages on its own, step by step, and hands over to a person when needed."
     },
     "toast": {
         "loadFailed": "Failed to load flows",

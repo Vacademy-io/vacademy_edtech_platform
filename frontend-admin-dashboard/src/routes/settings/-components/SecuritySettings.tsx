@@ -1,5 +1,6 @@
 import { LoginLinksCard } from './LoginLinksCard';
 import SingleSignOnCard from './SingleSignOnCard';
+import { SettingsScreenHeader } from '@/components/settings/shell/settings-screen-header';
 
 /**
  * Settings → General → Security. The institute's sign-in safeguards for its learners:
@@ -8,7 +9,8 @@ import SingleSignOnCard from './SingleSignOnCard';
  */
 export default function SecuritySettings() {
     return (
-        <div className="space-y-6 p-6">
+        <div className="space-y-6">
+            <SettingsScreenHeader />
             <SingleSignOnCard />
             <LoginLinksCard />
         </div>

@@ -1,6 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { REPORT_COLORS, scoreColor, tint } from './palette';
+import { REPORT_COLORS, scoreColor } from './palette';
+import { Stat, type StatTone } from '@/components/design-system/stat-strip';
+import { Meter } from '@/components/design-system/meter';
+import { JoinedContext } from '@/components/design-system/joined-context';
 
 /**
  * Report building blocks in the style of the assessment AI report: a tagged block with a
@@ -12,7 +15,6 @@ export const ReportBlock = ({
     tag,
     title,
     lede,
-    brand,
     action,
     children,
     className,
@@ -20,27 +22,23 @@ export const ReportBlock = ({
     tag: string;
     title: string;
     lede?: string;
-    brand: string;
+    /** Not used for the heading any more; charts inside the block take it themselves. */
+    brand?: string;
     action?: ReactNode;
     children: ReactNode;
     className?: string;
 }) => (
     <section
         className={cn(
-            'flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4',
+            'flex flex-col gap-3 rounded-xl border border-neutral-200 bg-card p-4 md:px-5',
             className
         )}
     >
         <header className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 flex-col gap-0.5">
-                <span
-                    className="text-2xs font-semibold uppercase tracking-wider"
-                    style={{ color: brand }}
-                >
-                    {tag}
-                </span>
-                <h3 className="text-base font-semibold leading-snug text-neutral-800">{title}</h3>
-                {lede && <p className="text-xs text-neutral-500">{lede}</p>}
+                <span className="text-caption text-neutral-600">{tag}</span>
+                <h3 className="text-title text-neutral-900">{title}</h3>
+                {lede && <p className="text-caption text-neutral-600">{lede}</p>}
             </div>
             {action}
         </header>
@@ -48,27 +46,23 @@ export const ReportBlock = ({
     </section>
 );
 
+const TONE_OF: Record<string, StatTone> = {
+    [REPORT_COLORS.good]: 'success',
+    [REPORT_COLORS.warn]: 'warning',
+    [REPORT_COLORS.bad]: 'danger',
+};
+
+/** One number of a report, inside a `StatStrip`. A colour only when it is good or bad news. */
 export const StatTile = ({
     value,
     label,
-    color = REPORT_COLORS.ink,
-    icon,
+    color,
 }: {
     value: string | number;
     label: string;
+    /** From `scoreColor`; any other colour is ignored. */
     color?: string;
-    icon?: ReactNode;
-}) => (
-    <div className="flex flex-col gap-1 rounded-xl border border-neutral-200 bg-white px-3 py-3">
-        <span className="text-2xl font-bold leading-none" style={{ color }}>
-            {value}
-        </span>
-        <span className="flex items-center gap-1 text-xs text-neutral-500">
-            {icon}
-            {label}
-        </span>
-    </div>
-);
+}) => <Stat value={value} label={label} tone={color ? TONE_OF[color] : undefined} />;
 
 /** Institute logo on a white tile; hides itself when the image cannot load. */
 const HeroLogo = ({ url, name }: { url: string; name?: string | null }) => {
@@ -90,8 +84,8 @@ const HeroLogo = ({ url, name }: { url: string; name?: string | null }) => {
     );
 };
 
+/** The top of a report: the finding in words, and the one number behind it. */
 export const ReportHero = ({
-    brand,
     logo,
     kicker,
     headline,
@@ -99,11 +93,10 @@ export const ReportHero = ({
     bigValue,
     bigSuffix,
     bigCaption,
-    illustration,
     track,
     compact = false,
+    children,
 }: {
-    brand: string;
     /** Institute logo shown above the kicker. */
     logo?: { url?: string | null; name?: string | null } | null;
     kicker: string;
@@ -112,79 +105,54 @@ export const ReportHero = ({
     bigValue: string;
     bigSuffix?: string;
     bigCaption?: string;
-    illustration?: ReactNode;
     /** A thin progress track under the headline, e.g. "Better than 72% of the class". */
     track?: { value: number; left: ReactNode; right?: ReactNode } | null;
     compact?: boolean;
+    /** The strip of numbers that belongs to the headline. */
+    children?: ReactNode;
 }) => (
-    <div
-        className="relative overflow-hidden rounded-2xl border"
-        style={{
-            borderColor: tint(brand, 0.75),
-            background: `linear-gradient(120deg, ${tint(brand, 0.9)} 0%, #ffffff 70%)`,
-        }}
-    >
-        <div className={cn('flex items-center gap-4', compact ? 'p-4' : 'p-6')}>
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-                {logo?.url && (
-                    <div className="mb-2">
-                        <HeroLogo url={logo.url} name={logo.name} />
+    <section className="overflow-hidden rounded-xl border border-neutral-200 bg-card">
+        <div className={cn('flex flex-col gap-4', compact ? 'p-4' : 'p-4 md:p-5')}>
+            {logo?.url && <HeroLogo url={logo.url} name={logo.name} />}
+            <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="text-caption text-neutral-600">{kicker}</span>
+                    <h2
+                        className={cn(
+                            'text-pretty text-neutral-900',
+                            compact ? 'text-title' : 'text-h2'
+                        )}
+                    >
+                        {headline}
+                    </h2>
+                    {subline && <p className="text-body text-neutral-600">{subline}</p>}
+                </div>
+                <div className="flex shrink-0 flex-col items-end">
+                    <span className={cn('text-neutral-900', compact ? 'text-h1' : 'text-display')}>
+                        {bigValue}
+                        {bigSuffix && <span className="text-title">{bigSuffix}</span>}
+                    </span>
+                    {bigCaption && (
+                        <span className="text-caption text-neutral-600">{bigCaption}</span>
+                    )}
+                </div>
+            </div>
+            {track && (
+                <div className="flex flex-col gap-1.5">
+                    <div className="flex justify-between gap-2 text-caption text-neutral-600">
+                        <span>{track.left}</span>
+                        {track.right && <span>{track.right}</span>}
                     </div>
-                )}
-                <span
-                    className="text-2xs font-semibold uppercase tracking-wider"
-                    style={{ color: brand }}
-                >
-                    {kicker}
-                </span>
-                <span
-                    className={cn(
-                        'font-bold leading-tight text-neutral-900',
-                        compact ? 'text-lg' : 'text-2xl'
-                    )}
-                >
-                    {headline}
-                </span>
-                {subline && <span className="text-sm text-neutral-600">{subline}</span>}
-            </div>
-            <div className="flex shrink-0 flex-col items-end">
-                <span
-                    className={cn('font-extrabold leading-none', compact ? 'text-3xl' : 'text-5xl')}
-                    style={{ color: brand }}
-                >
-                    {bigValue}
-                    {bigSuffix && (
-                        <span className="text-base font-semibold text-neutral-400">{bigSuffix}</span>
-                    )}
-                </span>
-                {bigCaption && (
-                    <span className="mt-1 text-xs font-medium text-neutral-500">{bigCaption}</span>
-                )}
-            </div>
-            {illustration && (
-                <div className={cn('hidden shrink-0 sm:block', compact ? 'w-24' : 'w-36')}>
-                    {illustration}
+                    <Meter value={track.value} />
                 </div>
             )}
         </div>
-        {track && (
-            <div className={cn('flex flex-col gap-1.5', compact ? 'px-4 pb-4' : 'px-6 pb-5')}>
-                <div className="flex justify-between gap-2 text-xs text-neutral-600">
-                    <span>{track.left}</span>
-                    {track.right && <span>{track.right}</span>}
-                </div>
-                <div className="h-2 w-full rounded-full bg-white/80 ring-1 ring-neutral-200">
-                    <div
-                        className="h-full rounded-full"
-                        style={{
-                            width: `${Math.max(2, Math.min(100, track.value))}%`,
-                            background: brand,
-                        }}
-                    />
-                </div>
+        {children && (
+            <div className="border-t border-neutral-200">
+                <JoinedContext.Provider value>{children}</JoinedContext.Provider>
             </div>
         )}
-    </div>
+    </section>
 );
 
 const MASTERY_STEPS: Record<string, number> = {
@@ -280,7 +248,7 @@ export const TopicColumn = ({
             <span className="flex items-center gap-1.5 text-sm font-semibold text-neutral-700">
                 {icon}
                 {title}
-                <span className="text-xs font-normal text-neutral-400">({rows.length})</span>
+                <span className="text-xs font-normal text-neutral-500">({rows.length})</span>
                 {canExpand && (
                     <button
                         type="button"
@@ -297,7 +265,7 @@ export const TopicColumn = ({
                 )}
             </span>
             {rows.length === 0 ? (
-                <p className="text-xs text-neutral-400">{empty}</p>
+                <p className="text-xs text-neutral-500">{empty}</p>
             ) : open ? (
                 <div className="flex flex-col gap-2">
                     <input
@@ -314,7 +282,7 @@ export const TopicColumn = ({
                             <TopicBar key={t.topic} t={t} brand={brand} />
                         ))}
                         {filtered.length === 0 && (
-                            <p className="text-xs text-neutral-400">No topic matches.</p>
+                            <p className="text-xs text-neutral-500">No topic matches.</p>
                         )}
                         {filtered.length > shown && (
                             <button

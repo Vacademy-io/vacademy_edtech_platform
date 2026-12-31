@@ -10,7 +10,7 @@
     "assign": "Assign",
     "assigning": "Assigning...",
     "toast": {
-        "assignSuccess": "Counsellor assigned successfully",
+        "assignSuccess": "Counsellor assigned",
         "assignFailed": "Failed to assign counsellor",
         "selectCounsellor": "Please select a counsellor"
     }

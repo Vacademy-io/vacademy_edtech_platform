@@ -1,7 +1,7 @@
 /**
  * Reports Center — Overview tab.
  *
- * The original Lead Reports page content (KPI cards · status donut · daily
+ * The original Lead Reports page content (KPI strip · status split · daily
  * trend · source/tier breakdowns), now scoped by the shell's shared filters
  * (date range + team + counsellor). The counsellor performance table moved
  * to its own Counsellors tab.
@@ -14,17 +14,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useLeadTiers } from '@/hooks/use-lead-tiers';
 import { PerLeadExports } from './per-lead-exports';
 import { useTranslation } from 'react-i18next';
-import {
-    CaretDown,
-    CaretRight,
-    ChartLineUp,
-    CheckCircle,
-    ClockCounterClockwise,
-    Flame,
-    Funnel,
-    Megaphone,
-    Users,
-} from '@phosphor-icons/react';
+import { CaretDown, CaretRight } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import {
     hasHierarchy,
@@ -39,21 +29,13 @@ import {
     ALL_STATUSES_VALUE,
     CUSTOM_DATE_VALUE,
 } from '../../recent-leads/-components/recent-leads-search';
-import {
-    BreakdownBar,
-    BreakdownCard,
-    EmptyHint,
-    KpiCard,
-    ReportErrorState,
-    ReportTabSkeleton,
-    fmtMinutes,
-    fmtNumber,
-    fmtPct,
-    sourceDrillSearch,
-    tierBgClass,
-    type ReportTabProps,
-    fmtDayShort,
-} from './report-shared';
+import { BreakdownBar, BreakdownCard, EmptyHint, ReportErrorState, ReportTabSkeleton, fmtMinutes, fmtNumber, fmtPct, sourceDrillSearch, tierTone, type ReportTabProps, fmtDayShort } from './report-shared';
+import { SectionCard } from '@/components/design-system/section-card';
+import { SplitBar } from '@/components/design-system/split-bar';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { TrendChart, TrendLegend } from '@/components/design-system/charts/trend-chart';
+import { codeToWords } from '@/lib/formatters';
+import { nothingToDraw } from '@/components/design-system/charts/chart-kit';
 
 /** Where every drill-through on this tab lands. */
 const RECENT_LEADS_ROUTE = '/audience-manager/recent-leads' as const;
@@ -150,6 +132,11 @@ export function OverviewTab({
         ...extra,
     });
 
+    const trendSeries = [
+        { key: 'submitted', label: t('trend.submittedLegend') },
+        { key: 'converted', label: t('trend.convertedLegend') },
+    ] as const;
+
     if (isLoading) return <ReportTabSkeleton />;
     if (summaryQuery.isError) {
         return (
@@ -170,11 +157,11 @@ export function OverviewTab({
                 audienceId={audienceId}
             />
             {/* KPI cards */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <KpiCard
+            <StatStrip>
+                <Stat
                     label={t('kpi.totalLeads.label')}
                     value={fmtNumber(summary?.totals.total_leads)}
-                    sub={
+                    hint={
                         summary
                             ? t('kpi.totalLeads.sub', {
                                   active: summary.totals.active_leads,
@@ -182,8 +169,6 @@ export function OverviewTab({
                               })
                             : undefined
                     }
-                    icon={<Users size={20} weight="bold" />}
-                    tone="primary"
                     loading={isLoading && !summary}
                     onClick={() =>
                         // Total = every status (incl. Converted unless the report
@@ -191,10 +176,10 @@ export function OverviewTab({
                         navigate({ to: RECENT_LEADS_ROUTE, search: drillSearch({}) })
                     }
                 />
-                <KpiCard
+                <Stat
                     label={t('kpi.conversionRate.label')}
                     value={fmtPct(summary?.totals.conversion_rate)}
-                    sub={
+                    hint={
                         summary
                             ? t('kpi.conversionRate.sub', {
                                   converted: summary.totals.converted_leads,
@@ -202,14 +187,12 @@ export function OverviewTab({
                               })
                             : undefined
                     }
-                    icon={<CheckCircle size={20} weight="bold" />}
-                    tone="success"
                     loading={isLoading && !summary}
                 />
-                <KpiCard
+                <Stat
                     label={t('kpi.avgResponseTime.label')}
                     value={fmtMinutes(summary?.totals.avg_response_minutes)}
-                    sub={
+                    hint={
                         summary
                             ? [
                                   summary.totals.median_response_minutes != null
@@ -227,45 +210,25 @@ export function OverviewTab({
                                   .join(' · ')
                             : undefined
                     }
-                    icon={<ClockCounterClockwise size={20} weight="bold" />}
-                    tone="info"
                     loading={isLoading && !summary}
                 />
-                <KpiCard
+                <Stat
                     label={t('kpi.tatMet.label')}
                     value={fmtPct(summary?.totals.tat_met_rate)}
-                    sub={
+                    hint={
                         summary?.totals.tat_met_count != null
                             ? t('kpi.tatMet.subCount', { count: summary.totals.tat_met_count })
                             : t('kpi.tatMet.subDisabled')
                     }
-                    icon={<Funnel size={20} weight="bold" />}
-                    tone={
-                        summary?.totals.tat_met_rate == null
-                            ? 'default'
-                            : summary.totals.tat_met_rate >= 80
-                              ? 'success'
-                              : summary.totals.tat_met_rate >= 50
-                                ? 'warning'
-                                : 'danger'
-                    }
+                    tone={summary?.totals.tat_met_rate == null ? 'neutral' : summary.totals.tat_met_rate >= 80 ? 'success' : summary.totals.tat_met_rate >= 50 ? 'warning' : 'danger'}
                     loading={isLoading && !summary}
                 />
-            </div>
+            </StatStrip>
 
-            {/* Status donut + Daily trend side by side, same height; the chart fills its card. */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                <section className="flex min-w-0 flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
-                    <div className="-mx-5 flex items-center gap-2.5 border-b border-neutral-100 px-5 pb-4">
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
-                            <Funnel size={18} />
-                        </span>
-                        <h2 className="text-base font-semibold text-neutral-900">
-                            {t('status.title')}
-                        </h2>
-                    </div>
+                <SectionCard title={t('status.title')}>
                     {summary && summary.by_status.length > 0 ? (
-                        <StatusDonut
+                        <StatusSplit
                             data={summary.by_status.map((s) =>
                                 s.status_key === NO_STATUS_KEY
                                     ? { ...s, label: t('status.noStatus') }
@@ -283,45 +246,44 @@ export function OverviewTab({
                     ) : (
                         <EmptyHint />
                     )}
-                </section>
+                </SectionCard>
 
-                <section className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm lg:col-span-2">
-                    <div className="-mx-5 flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 px-5 pb-4">
-                        <div className="flex items-center gap-2.5">
-                            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
-                                <ChartLineUp size={18} />
-                            </span>
-                            <h2 className="text-base font-semibold text-neutral-900">
-                                {t('trend.title')}
-                            </h2>
-                        </div>
-                        <div className="flex items-center gap-4 text-xs text-neutral-600">
-                            <span className="flex items-center gap-1">
-                                <span className="size-2 rounded-full bg-blue-500" />{' '}
-                                {t('trend.submittedLegend')}
-                            </span>
-                            <span className="flex items-center gap-1">
-                                <span className="size-2 rounded-full bg-green-600" />{' '}
-                                {t('trend.convertedLegend')}
-                            </span>
-                        </div>
-                    </div>
-                    {summary ? <TrendChart points={summary.trend_by_day} /> : <EmptyHint />}
-                </section>
+                <SectionCard
+                    title={t('trend.title')}
+                    actions={
+                        summary && !nothingToDraw(summary.trend_by_day, ['submitted', 'converted']) ? (
+                            <TrendLegend series={trendSeries} />
+                        ) : undefined
+                    }
+                    className="lg:col-span-2"
+                    bodyClassName="flex flex-col justify-center"
+                >
+                    {summary && summary.trend_by_day.length > 0 ? (
+                        <TrendChart
+                            data={summary.trend_by_day}
+                            x="date"
+                            series={trendSeries}
+                            formatX={fmtDayShort}
+                            label={t('trend.ariaLabel')}
+                            emptyText={t('trend.empty')}
+                        />
+                    ) : (
+                        <EmptyHint />
+                    )}
+                </SectionCard>
             </div>
 
             {/* Source + Tier breakdowns */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <BreakdownCard title={t('breakdown.bySource')} icon={<Megaphone size={16} />}>
+                <BreakdownCard title={t('breakdown.bySource')}>
                     {summary && summary.by_source.length > 0 ? (
                         summary.by_source.map((b) => (
                             <BreakdownBar
                                 key={b.source_type}
-                                label={b.source_type}
+                                label={codeToWords(b.source_type)}
                                 count={b.total}
                                 total={summary.totals.total_leads}
                                 converted={b.converted}
-                                colorClass="bg-primary-500"
                                 onClick={() =>
                                     navigate({
                                         to: RECENT_LEADS_ROUTE,
@@ -334,9 +296,9 @@ export function OverviewTab({
                         <EmptyHint />
                     )}
                 </BreakdownCard>
-                <BreakdownCard title={t('breakdown.byTier')} icon={<Flame size={16} />}>
+                <BreakdownCard title={t('breakdown.byTier')}>
                     {summary && summary.by_tier.length > 0 ? (
-                        summary.by_tier.map((b) => (
+                        inTierOrder(summary.by_tier).map((b) => (
                             <BreakdownBar
                                 key={b.tier}
                                 label={
@@ -346,7 +308,7 @@ export function OverviewTab({
                                 count={b.count}
                                 total={summary.totals.total_leads}
                                 colorHex={tierCatalog.byKey(b.tier)?.color}
-                                colorClass={tierBgClass(b.tier)}
+                                tone={tierTone(b.tier)}
                                 onClick={() =>
                                     navigate({
                                         to: RECENT_LEADS_ROUTE,
@@ -380,9 +342,19 @@ export function OverviewTab({
     );
 }
 
-// ── Status donut chart ─────────────────────────────────────────────────
+/** Hottest first; tiers the institute added come after the usual three. */
+const TIER_ORDER = ['HOT', 'WARM', 'COLD'];
+function inTierOrder<T extends { tier: string }>(tiers: T[]): T[] {
+    const place = (tier: string) => {
+        const i = TIER_ORDER.indexOf(tier);
+        return i < 0 ? TIER_ORDER.length : i;
+    };
+    return [...tiers].sort((a, b) => place(a.tier) - place(b.tier));
+}
 
-interface DonutRow {
+// ── What the leads' statuses are ──────────────────────────────────────
+
+interface StatusRow {
     status_key: string;
     label: string;
     color: string | null;
@@ -391,10 +363,10 @@ interface DonutRow {
     children?: Array<{ status_key: string; label: string; color: string | null; count: number; drillable: boolean }>;
 }
 
-interface StatusDonutProps {
-    data: DonutRow[];
+interface StatusSplitProps {
+    data: StatusRow[];
     total: number;
-    /** Status catalog; when it has stages with sub-statuses, the donut plots stages. */
+    /** Status catalog; when it has stages with sub-statuses, the bar shows stages. */
     catalog?: LeadStatus[];
     /** Drill-through — legend rows navigate to the filtered Recent Leads list. */
     onSelectStatus?: (statusKey: string) => void;
@@ -402,14 +374,14 @@ interface StatusDonutProps {
 /** Legend rows shown before "Show all": the biggest statuses. */
 const LEGEND_COLLAPSED = 6;
 
-function StatusDonut({ data: leafData, total, catalog, onSelectStatus }: StatusDonutProps) {
+function StatusSplit({ data: leafData, total, catalog, onSelectStatus }: StatusSplitProps) {
     const { t } = useTranslation('audienceManagerOverviewTab');
     const { t: tCrm } = useTranslation('crmDashboard');
     const [expanded, setExpanded] = useState(false);
     const [openStages, setOpenStages] = useState<Set<string>>(() => new Set());
-    // Report rows are leaf counts; with a hierarchy the chart plots stages and the legend
+    // Report rows are leaf counts; with a hierarchy the bar shows stages and the list
     // expands a stage into its sub-statuses. Without one, rows render exactly as returned.
-    const data: DonutRow[] = useMemo(() => {
+    const data: StatusRow[] = useMemo(() => {
         if (!catalog || !hasHierarchy(catalog)) return leafData;
         return rollUpByStage(
             leafData,
@@ -418,7 +390,7 @@ function StatusDonut({ data: leafData, total, catalog, onSelectStatus }: StatusD
             (r) => r.count
         ).map((stage) => {
             const own = stage.rows.find((r) => r.status_key === stage.key);
-            const children: NonNullable<DonutRow['children']> = stage.children.map((c) => ({
+            const children: NonNullable<StatusRow['children']> = stage.children.map((c) => ({
                 status_key: c.key,
                 label: c.label,
                 color: c.color ?? null,
@@ -460,77 +432,18 @@ function StatusDonut({ data: leafData, total, catalog, onSelectStatus }: StatusD
     const legend = useMemo(() => [...data].sort((a, b) => b.count - a.count), [data]);
     const collapsible = legend.length > LEGEND_COLLAPSED;
     const shownLegend = collapsible && !expanded ? legend.slice(0, LEGEND_COLLAPSED) : legend;
-    const SIZE = 180;
-    const THICKNESS = 26;
-    const RADIUS = (SIZE - THICKNESS) / 2;
-    const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-    const CX = SIZE / 2;
-    const CY = SIZE / 2;
-
-    let offset = 0;
-    const segments = data.map((d, i) => {
-        const len = total > 0 ? (d.count / total) * CIRCUMFERENCE : 0;
-        const seg = { ...d, dash: len, dashOffset: -offset, index: i };
-        offset += len;
-        return seg;
-    });
 
     return (
-        <div className="flex flex-col items-center gap-4">
-            <div className="relative shrink-0">
-                <svg
-                    viewBox={`0 0 ${SIZE} ${SIZE}`}
-                    className="size-44"
-                    role="img"
-                    aria-label={t('status.donutAriaLabel')}
-                >
-                    {/* Track */}
-                    <circle
-                        cx={CX}
-                        cy={CY}
-                        r={RADIUS}
-                        fill="none"
-                        strokeWidth={THICKNESS}
-                        className="stroke-neutral-100"
-                    />
-                    {/* Segments */}
-                    {segments.map((s) =>
-                        s.color ? (
-                            /* Per-institute catalog colour is data-driven; SVG stroke must be
-                               a colour value, so this is the right place for the dynamic prop. */
-                            <circle
-                                key={s.status_key}
-                                cx={CX}
-                                cy={CY}
-                                r={RADIUS}
-                                fill="none"
-                                stroke={s.color}
-                                strokeWidth={THICKNESS}
-                                strokeDasharray={`${s.dash} ${CIRCUMFERENCE - s.dash}`}
-                                strokeDashoffset={s.dashOffset}
-                                transform={`rotate(-90 ${CX} ${CY})`}
-                            />
-                        ) : (
-                            <circle
-                                key={s.status_key}
-                                cx={CX}
-                                cy={CY}
-                                r={RADIUS}
-                                fill="none"
-                                strokeWidth={THICKNESS}
-                                strokeDasharray={`${s.dash} ${CIRCUMFERENCE - s.dash}`}
-                                strokeDashoffset={s.dashOffset}
-                                transform={`rotate(-90 ${CX} ${CY})`}
-                                className="stroke-primary-500"
-                            />
-                        )
-                    )}
-                </svg>
-                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-2xl font-bold text-neutral-900">{fmtNumber(total)}</span>
-                    <span className="text-xs text-neutral-500">{t('status.totalUnit')}</span>
-                </div>
-            </div>
+        <div className="flex flex-col gap-3">
+            <SplitBar
+                parts={legend.map((d) => ({
+                    key: d.status_key,
+                    label: d.label,
+                    value: d.count,
+                    color: d.color,
+                }))}
+                label={t('status.title')}
+            />
             <ul className="flex w-full min-w-0 flex-col gap-1">
                 {shownLegend.map((d) => {
                     const pct = total > 0 ? (d.count / total) * 100 : 0;
@@ -610,39 +523,16 @@ function StatusDonut({ data: leafData, total, catalog, onSelectStatus }: StatusD
                         );
                     }
                     return (
-                        <li key={d.status_key}>
-                            <button
-                                type="button"
-                                onClick={() => onSelectStatus?.(d.status_key)}
-                                disabled={!onSelectStatus}
-                                className={cn(
-                                    'group flex w-full items-center justify-between gap-3 rounded-md px-1.5 py-1 text-left text-sm',
-                                    onSelectStatus && 'cursor-pointer hover:bg-neutral-50'
-                                )}
-                            >
-                                <div className="flex min-w-0 items-center gap-2">
-                                    {/* Catalog colour from API — isolated dynamic style. */}
-                                    <span
-                                        className="size-3 shrink-0 rounded-sm"
-                                        style={{ backgroundColor: d.color ?? undefined }}
-                                    />
-                                    <span className="truncate text-neutral-700" title={d.label}>
-                                        {d.label}
-                                    </span>
-                                </div>
-                                <div className="flex items-baseline gap-2">
-                                    <span className="font-medium text-neutral-900">{d.count}</span>
-                                    <span className="text-xs text-neutral-500">
-                                        {pct.toFixed(1)}%
-                                    </span>
-                                    {onSelectStatus && (
-                                        <CaretRight
-                                            size={12}
-                                            className="self-center text-neutral-300 transition-colors group-hover:text-neutral-500"
-                                        />
-                                    )}
-                                </div>
-                            </button>
+                        <li key={d.status_key} className="flex">
+                            <LegendRow
+                                label={d.label}
+                                color={d.color}
+                                count={d.count}
+                                pct={pct}
+                                onClick={
+                                    onSelectStatus ? () => onSelectStatus(d.status_key) : undefined
+                                }
+                            />
                         </li>
                     );
                 })}
@@ -651,13 +541,11 @@ function StatusDonut({ data: leafData, total, catalog, onSelectStatus }: StatusD
                 <button
                     type="button"
                     onClick={() => setExpanded((v) => !v)}
-                    className="self-start font-medium text-primary-600 hover:text-primary-700"
+                    className="self-start text-caption font-medium text-primary-600 hover:underline"
                 >
-                    <span className="text-caption">
-                        {expanded
-                            ? tCrm('pipeline.showLess')
-                            : tCrm('pipeline.showAll', { count: legend.length })}
-                    </span>
+                    {expanded
+                        ? tCrm('pipeline.showLess')
+                        : tCrm('pipeline.showAll', { count: legend.length })}
                 </button>
             )}
         </div>
@@ -693,7 +581,7 @@ function LegendRow({
             <div className="flex min-w-0 items-center gap-2">
                 {/* Catalog colour from API — isolated dynamic style. */}
                 <span
-                    className={cn('shrink-0 rounded-sm', muted ? 'size-2' : 'size-3')}
+                    className={cn('h-3 shrink-0 rounded-full bg-neutral-300', muted ? 'w-0.5' : 'w-1')}
                     style={{ backgroundColor: color ?? undefined }}
                 />
                 <span
@@ -704,10 +592,17 @@ function LegendRow({
                 </span>
             </div>
             <div className="flex items-baseline gap-2">
-                <span className={cn(muted ? 'text-neutral-700' : 'font-medium text-neutral-900')}>
-                    {count}
+                <span
+                    className={cn(
+                        'tabular-nums',
+                        muted ? 'text-neutral-700' : 'font-semibold text-neutral-900'
+                    )}
+                >
+                    {fmtNumber(count)}
                 </span>
-                <span className="text-xs text-neutral-500">{pct.toFixed(1)}%</span>
+                <span className="w-10 text-end text-caption tabular-nums text-neutral-500">
+                    {pct.toFixed(1)}%
+                </span>
                 {onClick ? (
                     <CaretRight
                         size={12}
@@ -718,125 +613,5 @@ function LegendRow({
                 )}
             </div>
         </button>
-    );
-}
-
-// ── Daily trend (area-filled line chart) ───────────────────────────────
-
-interface TrendChartProps {
-    points: Array<{ date: string; submitted: number; converted: number }>;
-}
-function TrendChart({ points }: TrendChartProps) {
-    const { t } = useTranslation('audienceManagerOverviewTab');
-    if (points.length === 0) {
-        return (
-            <div className="flex h-40 items-center justify-center text-sm text-neutral-400">
-                {t('trend.noData')}
-            </div>
-        );
-    }
-    const W = 700;
-    const H = 180;
-    const PAD = 32;
-    const maxY = Math.max(1, ...points.map((p) => Math.max(p.submitted, p.converted)));
-    const stepX = (W - PAD * 2) / Math.max(1, points.length - 1);
-    const yFor = (v: number) => H - PAD - (v / maxY) * (H - PAD * 2);
-    const xFor = (i: number) => PAD + i * stepX;
-    const line = (key: 'submitted' | 'converted') =>
-        points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xFor(i)} ${yFor(p[key])}`).join(' ');
-    const area = (key: 'submitted' | 'converted') =>
-        `${line(key)} L ${xFor(points.length - 1)} ${H - PAD} L ${xFor(0)} ${H - PAD} Z`;
-    const ticks = Array.from(
-        new Set([0, Math.floor(points.length / 2), points.length - 1].filter((i) => i >= 0))
-    );
-
-    return (
-        <div className="flex flex-1 flex-col justify-center gap-1 overflow-x-auto">
-            <svg
-                viewBox={`0 0 ${W} ${H}`}
-                className="h-56 w-full"
-                preserveAspectRatio="none"
-                role="img"
-                aria-label={t('trend.ariaLabel')}
-            >
-                {/* gridlines */}
-                <line
-                    x1={PAD}
-                    y1={H - PAD}
-                    x2={W - PAD}
-                    y2={H - PAD}
-                    className="stroke-neutral-200"
-                />
-                <line x1={PAD} y1={PAD} x2={PAD} y2={H - PAD} className="stroke-neutral-200" />
-                {[0.25, 0.5, 0.75].map((f) => (
-                    <line
-                        key={f}
-                        x1={PAD}
-                        y1={PAD + f * (H - PAD * 2)}
-                        x2={W - PAD}
-                        y2={PAD + f * (H - PAD * 2)}
-                        className="stroke-neutral-100"
-                    />
-                ))}
-                {/* Area fills — translucent solids via Tailwind opacity modifier (no hex). */}
-                <path d={area('submitted')} className="fill-blue-500/20" />
-                <path d={area('converted')} className="fill-green-600/20" />
-                {/* Lines */}
-                <path
-                    d={line('submitted')}
-                    strokeWidth="2"
-                    fill="none"
-                    className="stroke-blue-500"
-                />
-                <path
-                    d={line('converted')}
-                    strokeWidth="2"
-                    fill="none"
-                    className="stroke-green-600"
-                />
-                {/* Points */}
-                {points.map((p, i) => (
-                    <g key={p.date}>
-                        <circle
-                            cx={xFor(i)}
-                            cy={yFor(p.submitted)}
-                            r={3}
-                            className="fill-blue-500"
-                        />
-                        <circle
-                            cx={xFor(i)}
-                            cy={yFor(p.converted)}
-                            r={3}
-                            className="fill-green-600"
-                        />
-                    </g>
-                ))}
-                {/* Y bounds */}
-                <text
-                    x={PAD - 5}
-                    y={PAD + 5}
-                    fontSize="10"
-                    textAnchor="end"
-                    className="fill-neutral-400"
-                >
-                    {maxY}
-                </text>
-                <text
-                    x={PAD - 5}
-                    y={H - PAD}
-                    fontSize="10"
-                    textAnchor="end"
-                    className="fill-neutral-400"
-                >
-                    0
-                </text>
-            </svg>
-            {/* X axis as HTML text, so labels stay crisp when the SVG stretches. */}
-            <div className="flex justify-between px-6 text-xs text-neutral-500">
-                {ticks.map((i) => (
-                    <span key={i}>{fmtDayShort(points[i]?.date)}</span>
-                ))}
-            </div>
-        </div>
     );
 }

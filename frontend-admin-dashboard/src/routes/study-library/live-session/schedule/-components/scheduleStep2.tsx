@@ -110,6 +110,9 @@ import {
 } from '../../-components/content-linking/SessionContentDestinationPicker';
 import type { ContentLinkDestination, SlideStatus } from '../../-services/content-link-service';
 import { cn } from '@/lib/utils';
+import { PageHeader } from '@/components/design-system/page-header';
+import { actionName } from '@/lib/action-names';
+import { formatDate } from '@/lib/formatters';
 
 const TimeOptions = [
     { label: '5 minutes before', value: '5m' },
@@ -1095,7 +1098,7 @@ export default function ScheduleStep2() {
                 }
             } else {
                 toast.success(
-                    `${getTerminology(ContentTerms.LiveSession, SystemTerms.LiveSession)} created successfully!`
+                    `${getTerminology(ContentTerms.LiveSession, SystemTerms.LiveSession)} created`
                 );
             }
 
@@ -1425,11 +1428,7 @@ export default function ScheduleStep2() {
     const recurrenceUntilLabel = step1Data?.endDate
         ? (() => {
               try {
-                  return new Date(step1Data.endDate).toLocaleDateString(undefined, {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                  });
+                  return formatDate(step1Data.endDate);
               } catch {
                   return step1Data.endDate;
               }
@@ -1495,30 +1494,14 @@ export default function ScheduleStep2() {
         <>
             <FormProvider {...form}>
                 <form onSubmit={handleOpenPreview} className="flex flex-col gap-5">
-                    <div className="sticky top-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 bg-white px-4 py-3 sm:-mx-0 sm:px-0">
-                        <div className="flex items-center gap-3">
-                            <MyButton
-                                type="button"
-                                scale="large"
-                                buttonType="secondary"
-                                onClick={() =>
-                                    navigate({ to: '/study-library/live-session/schedule/step1' })
-                                }
-                            >
-                                Back
-                            </MyButton>
-                            <div>
-                                <h1 className="text-lg font-semibold text-neutral-800">
-                                    Participants & Access
-                                </h1>
-                                <p className="text-xs text-neutral-500">
-                                    Choose who can join and how they get notified.
-                                </p>
-                            </div>
-                        </div>
-                        <MyButton
+                    <div className="sticky top-0 z-10 border-b border-neutral-200 bg-background pb-3">
+                        <PageHeader
+                            title="Participants & Access"
+                            description="Choose who can join and how they get notified."
+                            onBack={() => navigate({ to: '/study-library/live-session/schedule/step1' })}
+                            actions={<MyButton
                             type="button"
-                            scale="large"
+                            scale="medium"
                             buttonType="primary"
                             disable={isSubmitting}
                             onClick={handleOpenPreview}
@@ -1528,7 +1511,8 @@ export default function ScheduleStep2() {
                             ) : (
                                 'Preview & create'
                             )}
-                        </MyButton>
+                        </MyButton>}
+                        />
                     </div>
 
                     {isBulkFlow && (
@@ -1598,7 +1582,7 @@ export default function ScheduleStep2() {
                                                 {
                                                     label: (
                                                         <div className="flex flex-row gap-1">
-                                                            <div className="font-bold">
+                                                            <div className="font-semibold">
                                                                 Private Class:
                                                             </div>
                                                             Restrict the class to specific
@@ -1612,7 +1596,7 @@ export default function ScheduleStep2() {
                                                 {
                                                     label: (
                                                         <div className="flex flex-row gap-1">
-                                                            <div className="font-bold">
+                                                            <div className="font-semibold">
                                                                 Public Class:
                                                             </div>
                                                             Allow anyone to join this class via a
@@ -1643,7 +1627,6 @@ export default function ScheduleStep2() {
                                                     onCheckedChange={(checked) =>
                                                         field.onChange(checked === true)
                                                     }
-                                                    className="data-[state=checked]:border-[#3B82F6] data-[state=checked]:bg-[#3B82F6]"
                                                 />
                                                 <label
                                                     htmlFor="publish-live-session-catalogue"
@@ -1806,7 +1789,7 @@ export default function ScheduleStep2() {
                                     description={`When a recording of this class becomes available, automatically add it as a video slide in the chosen ${getTerminology(ContentTerms.Chapters, SystemTerms.Chapters).toLocaleLowerCase()} — no manual step needed.`}
                                     headerRight={
                                         <div className="flex items-center gap-2">
-                                            <Switch
+                                            <Switch aria-label="Share link"
                                                 checked={recordingAutoLink?.enabled ?? false}
                                                 onCheckedChange={handleRecordingAutoLinkToggle}
                                             />
@@ -2225,7 +2208,7 @@ export default function ScheduleStep2() {
                                             </FormItem>
                                         )}
                                     />
-                                    <MyButton
+                                    <MyButton title={actionName('copy')}
                                         type="button"
                                         scale="small"
                                         buttonType="secondary"
@@ -2276,7 +2259,7 @@ export default function ScheduleStep2() {
                     >
                         <div className="flex flex-col gap-5">
                             <div>
-                                <div className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                                <div className="text-caption font-medium text-neutral-500">
                                     Channels
                                 </div>
                                 <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -2289,11 +2272,6 @@ export default function ScheduleStep2() {
                                                     <Checkbox
                                                         checked={field.value}
                                                         onCheckedChange={field.onChange}
-                                                        className={`size-4 rounded-sm border-2 shadow-none ${
-                                                            field.value
-                                                                ? 'border-none bg-primary-500 text-white'
-                                                                : ''
-                                                        }`}
                                                     />
                                                 </FormControl>
                                                 <FormLabel className="!m-0 text-sm font-normal">
@@ -2311,11 +2289,6 @@ export default function ScheduleStep2() {
                                                     <Checkbox
                                                         checked={field.value}
                                                         onCheckedChange={field.onChange}
-                                                        className={`size-4 rounded-sm border-2 shadow-none ${
-                                                            field.value
-                                                                ? 'border-none bg-primary-500 text-white'
-                                                                : ''
-                                                        }`}
                                                     />
                                                 </FormControl>
                                                 <FormLabel className="!m-0 text-sm font-normal">
@@ -2333,11 +2306,6 @@ export default function ScheduleStep2() {
                                                     <Checkbox
                                                         checked={field.value}
                                                         onCheckedChange={field.onChange}
-                                                        className={`size-4 rounded-sm border-2 shadow-none ${
-                                                            field.value
-                                                                ? 'border-none bg-primary-500 text-white'
-                                                                : ''
-                                                        }`}
                                                     />
                                                 </FormControl>
                                                 <FormLabel className="!m-0 text-sm font-normal">
@@ -2355,11 +2323,6 @@ export default function ScheduleStep2() {
                                                     <Checkbox
                                                         checked={field.value}
                                                         onCheckedChange={field.onChange}
-                                                        className={`size-4 rounded-sm border-2 shadow-none ${
-                                                            field.value
-                                                                ? 'border-none bg-primary-500 text-white'
-                                                                : ''
-                                                        }`}
                                                     />
                                                 </FormControl>
                                                 <FormLabel className="!m-0 text-sm font-normal">
@@ -2374,7 +2337,7 @@ export default function ScheduleStep2() {
                             <Separator />
 
                             <div>
-                                <div className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                                <div className="text-caption font-medium text-neutral-500">
                                     Triggers
                                 </div>
                                 <p className="mt-0.5 text-xs text-neutral-500">
@@ -2390,14 +2353,9 @@ export default function ScheduleStep2() {
                                                     <Checkbox
                                                         checked={field.value}
                                                         onCheckedChange={field.onChange}
-                                                        className={`size-5 rounded-sm border-2 shadow-none ${
-                                                            field.value
-                                                                ? 'border-none bg-primary-500 text-white' // Blue background and red tick when checked
-                                                                : '' // Default styles when unchecked
-                                                        }`}
                                                     />
                                                 </FormControl>
-                                                <FormLabel className="!mb-1 font-thin">
+                                                <FormLabel className="!mb-1">
                                                     When Live Class is created
                                                 </FormLabel>
                                             </FormItem>
@@ -2414,14 +2372,9 @@ export default function ScheduleStep2() {
                                                         <Checkbox
                                                             checked={field.value ?? false}
                                                             onCheckedChange={field.onChange}
-                                                            className={`size-5 rounded-sm border-2 shadow-none ${
-                                                                field.value
-                                                                    ? 'border-none bg-primary-500 text-white'
-                                                                    : ''
-                                                            }`}
                                                         />
                                                     </FormControl>
-                                                    <FormLabel className="!mb-1 font-thin">
+                                                    <FormLabel className="!mb-1">
                                                         Send Reschedule/Edit Email
                                                     </FormLabel>
                                                 </FormItem>
@@ -2437,14 +2390,14 @@ export default function ScheduleStep2() {
                                                 <SelectField
                                                     label=""
                                                     name={`notifySettings.beforeLiveTime.${index}.time`}
-                                                    labelStyle="font-thin"
+
                                                     options={TimeOptions.map((option, index) => ({
                                                         value: option.value,
                                                         label: option.label,
                                                         _id: index,
                                                     }))}
                                                     control={form.control}
-                                                    className="mt-2 w-56 font-thin"
+                                                    className="mt-2 w-56"
                                                 />
                                                 <MyButton
                                                     type="button"
@@ -2476,14 +2429,9 @@ export default function ScheduleStep2() {
                                                     <Checkbox
                                                         checked={field.value}
                                                         onCheckedChange={field.onChange}
-                                                        className={`size-5 rounded-sm border-2 shadow-none ${
-                                                            field.value
-                                                                ? 'border-none bg-primary-500 text-white'
-                                                                : ''
-                                                        }`}
                                                     />
                                                 </FormControl>
-                                                <FormLabel className="!mb-1 font-thin">
+                                                <FormLabel className="!mb-1">
                                                     When class goes live
                                                 </FormLabel>
                                             </FormItem>
@@ -2499,14 +2447,9 @@ export default function ScheduleStep2() {
                                                     <Checkbox
                                                         checked={field.value}
                                                         onCheckedChange={field.onChange}
-                                                        className={`size-5 rounded-sm border-2 shadow-none ${
-                                                            field.value
-                                                                ? 'border-none bg-primary-500 text-white'
-                                                                : ''
-                                                        }`}
                                                     />
                                                 </FormControl>
-                                                <FormLabel className="!mb-1 font-thin">
+                                                <FormLabel className="!mb-1">
                                                     When attendance is marked (present/absent)
                                                 </FormLabel>
                                             </FormItem>
@@ -2523,14 +2466,9 @@ export default function ScheduleStep2() {
                                                         <Checkbox
                                                             checked={field.value ?? false}
                                                             onCheckedChange={field.onChange}
-                                                            className={`size-5 rounded-sm border-2 shadow-none ${
-                                                                field.value
-                                                                    ? 'border-none bg-primary-500 text-white'
-                                                                    : ''
-                                                            }`}
                                                         />
                                                     </FormControl>
-                                                    <FormLabel className="!mb-1 font-thin">
+                                                    <FormLabel className="!mb-1">
                                                         When someone registers (confirmation with
                                                         their personal join link)
                                                     </FormLabel>

@@ -581,6 +581,7 @@ export function DayScheduleEditor({
                                         <div className="space-y-2">
                                             <div className="flex items-center gap-2">
                                                 <Switch
+                                                    aria-label={t('composer.schedule.remind')}
                                                     id={`${uid}-remind`}
                                                     checked={Boolean(field.value)}
                                                     onCheckedChange={(on) =>

@@ -10,7 +10,9 @@
     "aria": {
         "goBack": "Назад",
         "openMenu": "Открыть меню",
-        "openProfileMenu": "Открыть меню профиля"
+        "openProfileMenu": "Открыть меню профиля",
+        "openApps": "Открыть приложения",
+        "openNotifications": "Открыть уведомления"
     },
     "appsMenu": {
         "instructorSection": "Раздел преподавателя",

@@ -3,17 +3,8 @@ import { z } from 'zod';
 import sectionDetailsSchema from '../../-utils/section-details-schema';
 import { FormProvider, useFieldArray, useForm } from 'react-hook-form';
 import { MyButton } from '@/components/design-system/button';
-import {
-    Plus,
-    Clock,
-    Info,
-    ListPlus,
-    Timer,
-    ArrowRight,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { Plus, Info, WarningCircle } from '@phosphor-icons/react';
 import { Accordion } from '@/components/ui/accordion';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { StepContentProps } from '@/types/assessments/step-content-props';
 import { getAssessmentDetails, handlePostStep2Data } from '../../-services/assessment-services';
@@ -32,8 +23,7 @@ import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { useParams } from '@tanstack/react-router';
 import { useTestAccessStore } from '../../-utils/zustand-global-states/step3-adding-participants';
 import { getSubjectNameById } from '@/routes/assessment/question-papers/-utils/helper';
-import { FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { FormControl, FormField, FormItem } from '@/components/ui/form';
 import { MyInput } from '@/components/design-system/input';
 import { useTranslation } from 'react-i18next';
 import {
@@ -43,6 +33,9 @@ import {
     withoutSectionIds,
     type SavedSectionRef,
 } from '../../-utils/saved-section-ids';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Segmented } from '@/components/design-system/segmented';
+import { StepHeader } from './StepHeader';
 type SectionFormType = z.infer<typeof sectionDetailsSchema>;
 
 const Step2AddingQuestions: React.FC<StepContentProps> = ({
@@ -558,45 +551,57 @@ const Step2AddingQuestions: React.FC<StepContentProps> = ({
         });
     }
 
+    const testDuration = form.watch('testDuration');
+    const durationKind = testDuration?.entireTestDuration?.checked
+        ? 'ASSESSMENT'
+        : testDuration?.sectionWiseDuration
+          ? 'SECTION'
+          : 'QUESTION';
+    const durationOptions = [
+        {
+            value: 'ASSESSMENT',
+            label:
+                (examType as string) === 'SURVEY'
+                    ? t('durationSettings.options.entireSurvey')
+                    : t('durationSettings.options.entireAssessment'),
+        },
+        { value: 'SECTION', label: t('durationSettings.options.sectionWise') },
+        { value: 'QUESTION', label: t('durationSettings.options.questionWise') },
+    ].filter(({ value }) =>
+        getFieldOptions({
+            assessmentDetails,
+            currentStep,
+            key: 'duration_distribution',
+            value,
+        })
+    );
+
     return (
         <FormProvider {...form}>
             <form className="flex flex-col gap-6">
                 {allSections.length > 0 && (
                     <>
-                        <div className="flex items-start justify-between gap-4">
-                            <div className="flex items-start gap-3">
-                                <div className="flex size-11 items-center justify-center rounded-xl bg-gradient-to-br from-primary-500 to-primary-400 text-white shadow-sm">
-                                    <ListPlus size={22} weight="bold" />
-                                </div>
-                                <div>
-                                    <h1 className="text-h2-semibold tracking-tight">
-                                        {t('header.title')}
-                                    </h1>
-                                    <p className="mt-1 text-sm text-neutral-500">
-                                        {t('header.subtitle')}
-                                    </p>
-                                </div>
-                            </div>
-                            <MyButton
-                                type="button"
-                                scale="large"
-                                buttonType="primary"
-                                className="group gap-2 shadow-sm hover:shadow-md"
-                                disable={missingItems.length > 0}
-                                onClick={handleSubmit(onSubmit, onInvalid)}
-                            >
-                                {assessmentId !== 'defaultId' ? t('header.update') : t('header.next')}
-                                <ArrowRight
-                                    size={18}
-                                    weight="bold"
-                                    className="transition-transform group-hover:translate-x-0.5"
-                                />
-                            </MyButton>
-                        </div>
+                        <StepHeader
+                            title={t('header.title')}
+                            description={t('header.subtitle')}
+                            actions={
+                                <MyButton
+                                    type="button"
+                                    scale="medium"
+                                    buttonType="primary"
+                                    disable={missingItems.length > 0}
+                                    onClick={handleSubmit(onSubmit, onInvalid)}
+                                >
+                                    {assessmentId !== 'defaultId'
+                                        ? t('header.update')
+                                        : t('header.next')}
+                                </MyButton>
+                            }
+                        />
                         {missingItems.length > 0 && (
                             <div
                                 role="status"
-                                className="flex items-start gap-2 rounded-md border border-info-200 bg-info-50 p-3 text-sm text-info-700"
+                                className="flex items-start gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-700"
                             >
                                 <WarningCircle size={18} className="mt-px shrink-0" />
                                 <div>
@@ -624,7 +629,7 @@ const Step2AddingQuestions: React.FC<StepContentProps> = ({
                         {cbeQuestionCount > 0 && !isAiEvaluationOn && (
                             <div
                                 role="status"
-                                className="flex items-start gap-2 rounded-md border border-info-200 bg-info-50 p-3 text-sm text-info-700"
+                                className="flex items-start gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-700"
                             >
                                 <Info size={18} className="mt-px shrink-0" />
                                 <div>
@@ -636,165 +641,52 @@ const Step2AddingQuestions: React.FC<StepContentProps> = ({
                             </div>
                         )}
                         {(examType === 'EXAM' || examType === 'MOCK') && (
-                            <Card className="border-neutral-200/80 shadow-sm">
-                                <CardHeader className="flex flex-row items-start gap-3 space-y-0 pb-4">
-                                    <div className="flex size-9 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                                        <Timer size={18} weight="bold" />
-                                    </div>
-                                    <div>
-                                        <CardTitle className="text-subtitle font-semibold">
-                                            {t('durationSettings.title')}
-                                        </CardTitle>
-                                        <CardDescription>
-                                            {t('durationSettings.description')}
-                                        </CardDescription>
-                                    </div>
-                                </CardHeader>
-                                <CardContent id="duration-settings">
+                            <SectionCard
+                                title={t('durationSettings.title')}
+                                description={t('durationSettings.description')}
+                            >
                                     {getStepKey({
                                         assessmentDetails,
                                         currentStep,
                                         key: 'duration_distribution',
                                     }) && (
-                                        <FormField
-                                            control={form.control}
-                                            name="testDuration" // Use the parent key to handle both fields
-                                            render={({ field }) => (
-                                                <FormItem className="space-y-3">
-                                                    <FormControl>
-                                                        <RadioGroup
-                                                            onValueChange={(value) => {
-                                                                form.setValue(
-                                                                    'testDuration.entireTestDuration.checked',
-                                                                    value === 'ASSESSMENT'
-                                                                );
-                                                                form.setValue(
-                                                                    'testDuration.sectionWiseDuration',
-                                                                    value === 'SECTION'
-                                                                );
-                                                                form.setValue(
-                                                                    'testDuration.questionWiseDuration',
-                                                                    value === 'QUESTION'
-                                                                );
-                                                            }}
-                                                            defaultValue={
-                                                                field.value?.entireTestDuration?.checked
-                                                                    ? 'ASSESSMENT'
-                                                                    : field.value?.sectionWiseDuration
-                                                                      ? 'SECTION'
-                                                                      : 'QUESTION'
-                                                            }
-                                                            className="grid grid-cols-1 gap-3 sm:grid-cols-3"
-                                                        >
-                                                            {getFieldOptions({
-                                                                assessmentDetails,
-                                                                currentStep,
-                                                                key: 'duration_distribution',
-                                                                value: 'ASSESSMENT',
-                                                            }) && (
-                                                                <FormItem className="space-y-0">
-                                                                    <label
-                                                                        className={cn(
-                                                                            'flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition-all hover:border-primary-300 hover:bg-primary-50/30',
-                                                                            field.value
-                                                                                ?.entireTestDuration
-                                                                                ?.checked
-                                                                                ? 'border-primary-500 bg-primary-50/60 shadow-sm ring-1 ring-primary-200'
-                                                                                : 'border-neutral-200'
-                                                                        )}
-                                                                    >
-                                                                        <FormControl>
-                                                                            <RadioGroupItem value="ASSESSMENT" />
-                                                                        </FormControl>
-                                                                        <FormLabel className="flex-1 cursor-pointer text-sm font-medium text-neutral-700">
-                                                                            {(examType as string) ===
-                                                                            'SURVEY'
-                                                                                ? t(
-                                                                                      'durationSettings.options.entireSurvey'
-                                                                                  )
-                                                                                : t(
-                                                                                      'durationSettings.options.entireAssessment'
-                                                                                  )}
-                                                                        </FormLabel>
-                                                                    </label>
-                                                                </FormItem>
-                                                            )}
-                                                            {getFieldOptions({
-                                                                assessmentDetails,
-                                                                currentStep,
-                                                                key: 'duration_distribution',
-                                                                value: 'SECTION',
-                                                            }) && (
-                                                                <FormItem className="space-y-0">
-                                                                    <label
-                                                                        className={cn(
-                                                                            'flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition-all hover:border-primary-300 hover:bg-primary-50/30',
-                                                                            field.value
-                                                                                ?.sectionWiseDuration
-                                                                                ? 'border-primary-500 bg-primary-50/60 shadow-sm ring-1 ring-primary-200'
-                                                                                : 'border-neutral-200'
-                                                                        )}
-                                                                    >
-                                                                        <FormControl>
-                                                                            <RadioGroupItem value="SECTION" />
-                                                                        </FormControl>
-                                                                        <FormLabel className="flex-1 cursor-pointer text-sm font-medium text-neutral-700">
-                                                                            {t(
-                                                                                'durationSettings.options.sectionWise'
-                                                                            )}
-                                                                        </FormLabel>
-                                                                    </label>
-                                                                </FormItem>
-                                                            )}
-                                                            {getFieldOptions({
-                                                                assessmentDetails,
-                                                                currentStep,
-                                                                key: 'duration_distribution',
-                                                                value: 'QUESTION',
-                                                            }) && (
-                                                                <FormItem className="space-y-0">
-                                                                    <label
-                                                                        className={cn(
-                                                                            'flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition-all hover:border-primary-300 hover:bg-primary-50/30',
-                                                                            field.value
-                                                                                ?.questionWiseDuration
-                                                                                ? 'border-primary-500 bg-primary-50/60 shadow-sm ring-1 ring-primary-200'
-                                                                                : 'border-neutral-200'
-                                                                        )}
-                                                                    >
-                                                                        <FormControl>
-                                                                            <RadioGroupItem value="QUESTION" />
-                                                                        </FormControl>
-                                                                        <FormLabel className="flex-1 cursor-pointer text-sm font-medium text-neutral-700">
-                                                                            {t(
-                                                                                'durationSettings.options.questionWise'
-                                                                            )}
-                                                                        </FormLabel>
-                                                                    </label>
-                                                                </FormItem>
-                                                            )}
-                                                        </RadioGroup>
-                                                    </FormControl>
-                                                </FormItem>
-                                            )}
+                                        <Segmented
+                                            asRadio
+                                            label={t('durationSettings.title')}
+                                            value={durationKind}
+                                            onChange={(value) => {
+                                                form.setValue(
+                                                    'testDuration.entireTestDuration.checked',
+                                                    value === 'ASSESSMENT'
+                                                );
+                                                form.setValue(
+                                                    'testDuration.sectionWiseDuration',
+                                                    value === 'SECTION'
+                                                );
+                                                form.setValue(
+                                                    'testDuration.questionWiseDuration',
+                                                    value === 'QUESTION'
+                                                );
+                                            }}
+                                            options={durationOptions}
                                         />
                                     )}
                                     {form.getValues('testDuration.entireTestDuration.checked') && (
-                                        <div className="mt-4 rounded-lg border border-primary-100 bg-primary-50/40 px-4 py-3 text-sm text-neutral-600">
+                                        <p className="mt-2 text-pretty text-body text-neutral-600">
                                             {(examType as string) === 'SURVEY'
                                                 ? t('durationSettings.info.entireTestSurvey')
                                                 : t('durationSettings.info.entireTestAssessment')}
-                                        </div>
+                                        </p>
                                     )}
                                     {form.getValues('testDuration.sectionWiseDuration') && (
-                                        <div className="mt-4 rounded-lg border border-primary-100 bg-primary-50/40 px-4 py-3 text-sm text-neutral-600">
+                                        <p className="mt-2 text-pretty text-body text-neutral-600">
                                             {t('durationSettings.info.sectionWise')}
-                                        </div>
+                                        </p>
                                     )}
                                     {form.getValues('testDuration.questionWiseDuration') && (
-                                        <div className="mt-4 rounded-lg border border-primary-100 bg-primary-50/40 px-4 py-3 text-sm text-neutral-600">
+                                        <p className="mt-2 text-pretty text-body text-neutral-600">
                                             {t('durationSettings.info.questionWise')}
-                                        </div>
+                                        </p>
                                     )}
                                     {form.watch('testDuration')?.entireTestDuration?.checked &&
                                         getStepKey({
@@ -804,11 +696,6 @@ const Step2AddingQuestions: React.FC<StepContentProps> = ({
                                         }) && (
                                             <div className="mt-5 flex flex-wrap items-center gap-4 text-sm">
                                                 <div className="flex items-center gap-2 text-neutral-700">
-                                                    <Clock
-                                                        size={16}
-                                                        weight="bold"
-                                                        className="text-primary-500"
-                                                    />
                                                     <span className="font-medium">
                                                         {t('durationSettings.entireTestDuration.label')}
                                                         {getStepKey({
@@ -816,13 +703,11 @@ const Step2AddingQuestions: React.FC<StepContentProps> = ({
                                                             currentStep,
                                                             key: 'duration',
                                                         }) === 'REQUIRED' && (
-                                                            <span className="ml-0.5 text-danger-600">
-                                                                *
-                                                            </span>
+                                                            <span className="ms-0.5 text-danger-600">*</span>
                                                         )}
                                                     </span>
                                                 </div>
-                                                <div className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-white p-1 shadow-sm">
+                                                <div className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-card p-1">
                                                 <FormField
                                                     control={control}
                                                     name="testDuration.entireTestDuration.testDuration.hrs"
@@ -860,13 +745,13 @@ const Step2AddingQuestions: React.FC<StepContentProps> = ({
                                                                     }
                                                                     size="large"
                                                                     {...field}
-                                                                    className="w-12 border-none text-center focus-visible:ring-0"
+                                                                    className="w-14 border-none text-center focus-visible:ring-0"
                                                                 />
                                                             </FormControl>
                                                         </FormItem>
                                                     )}
                                                 />
-                                                <span className="text-xs font-medium uppercase text-neutral-500">
+                                                <span className="text-caption font-medium text-neutral-500">
                                                     {t('durationSettings.entireTestDuration.hrsUnit')}
                                                 </span>
                                                 <span className="text-neutral-300">:</span>
@@ -907,20 +792,19 @@ const Step2AddingQuestions: React.FC<StepContentProps> = ({
                                                                     }
                                                                     size="large"
                                                                     {...field}
-                                                                    className="w-12 border-none text-center focus-visible:ring-0"
+                                                                    className="w-14 border-none text-center focus-visible:ring-0"
                                                                 />
                                                             </FormControl>
                                                         </FormItem>
                                                     )}
                                                 />
-                                                <span className="pr-2 text-xs font-medium uppercase text-neutral-500">
+                                                <span className="pe-2 text-caption font-medium text-neutral-500">
                                                     {t('durationSettings.entireTestDuration.minUnit')}
                                                 </span>
                                                 </div>
                                             </div>
                                         )}
-                                </CardContent>
-                            </Card>
+                                </SectionCard>
                         )}
                         <Accordion
                             type="single"
@@ -946,14 +830,12 @@ const Step2AddingQuestions: React.FC<StepContentProps> = ({
                     id="add-section"
                     onClick={handleAddSection}
                     className={cn(
-                        'group flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-neutral-200 bg-neutral-50/40 px-4 py-4 text-sm font-medium text-neutral-500 transition-all hover:border-primary-400 hover:bg-primary-50/40 hover:text-primary-500',
+                        'group flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-300 bg-neutral-50/40 px-4 py-4 text-sm font-medium text-neutral-500 transition-colors hover:border-primary-400 hover:bg-primary-50/40 hover:text-primary-500',
                         allSections.length > 0 && 'mt-2'
                     )}
                 >
                     <Plus
                         size={18}
-                        weight="bold"
-                        className="transition-transform group-hover:scale-110"
                     />
                     {t('addSectionButton')}
                 </button>

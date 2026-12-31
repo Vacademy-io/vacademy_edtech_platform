@@ -155,7 +155,7 @@ export const createEditableBulkUploadColumns = ({
                             <div className="flex items-center">
                                 <span>{header.column_name.replace(/_/g, ' ')}</span>
                                 {!header.optional && (
-                                    <span className="text-xs text-danger-500">*</span>
+                                    <span className="ms-0.5 text-danger-600">*</span>
                                 )}
                                 {header.type === 'date' && header.format && (
                                     <span className="text-xs text-neutral-500">
@@ -201,7 +201,7 @@ export const createEditableBulkUploadColumns = ({
                                         )
                                     }
                                 >
-                                    <SelectTrigger className={error ? 'border-danger-500' : ''}>
+                                    <SelectTrigger aria-label={t('placeholders.selectGender')} className={error ? 'border-danger-500' : ''}>
                                         <SelectValue placeholder={t('placeholders.selectGender')} />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -230,7 +230,7 @@ export const createEditableBulkUploadColumns = ({
                                         )
                                     }
                                 >
-                                    <SelectTrigger className={error ? 'border-danger-500' : ''}>
+                                    <SelectTrigger aria-label={t('placeholders.selectOption')} className={error ? 'border-danger-500' : ''}>
                                         <SelectValue placeholder={t('placeholders.selectOption')} />
                                     </SelectTrigger>
                                     <SelectContent>

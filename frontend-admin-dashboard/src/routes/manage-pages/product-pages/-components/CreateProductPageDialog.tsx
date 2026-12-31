@@ -33,7 +33,7 @@ export const CreateProductPageDialog = ({
                 mappings: [],
             }),
         onSuccess: (data) => {
-            toast({ title: 'Created', description: 'Product page created successfully' });
+            toast({ title: 'Created', description: 'Product page created' });
             onOpenChange(false);
             setName('');
             onCreated(data.id);

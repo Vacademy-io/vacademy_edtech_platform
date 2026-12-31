@@ -27,7 +27,6 @@ import {
     PencilSimple,
     Phone,
     Question,
-    Sparkle,
     UserCircle,
     UserPlus,
     UsersThree,
@@ -37,6 +36,7 @@ import {
     X,
     type Icon,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { MyButton } from '@/components/design-system/button';
 import { requestTopUp } from '@/components/common/ai-credits/top-up-bridge';
@@ -249,7 +249,7 @@ export function capabilityItemsFor(
     for (const key of groups) {
         const copy = CAPABILITY_COPY[key] ?? CRM_CAPABILITY_COPY_KEYS[key];
         if (!copy) continue;
-        items.push({ key, blurb: t(copy.blurb), Icon: CAPABILITY_ICONS[key] ?? Sparkle });
+        items.push({ key, blurb: t(copy.blurb), Icon: CAPABILITY_ICONS[key] ?? AiMark });
         const prompts = copy.suggestions.map((k) => t(k));
         if (key === 'setup_guide') sugg.unshift(...prompts);
         else sugg.push(...prompts);
@@ -274,7 +274,7 @@ export function capabilityCopyFor(
 const SCROLL_FIT = 'flex-1 [&_[data-radix-scroll-area-viewport]>div]:!block';
 
 const HEADER_BUTTON =
-    'flex size-8 shrink-0 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none';
+    'flex size-8 shrink-0 items-center justify-center rounded-md text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none';
 
 function HeaderButton({
     label,
@@ -296,7 +296,7 @@ function HeaderButton({
             title={label}
             aria-pressed={pressed}
             onClick={onClick}
-            className={cn(HEADER_BUTTON, pressed && 'bg-white/20', className)}
+            className={cn(HEADER_BUTTON, pressed && 'bg-neutral-100 text-neutral-900', className)}
         >
             {children}
         </button>
@@ -631,22 +631,17 @@ export function VacademyAssistant() {
                 label={t('assistant.panel.actions.resize')}
             />
             {/* Header */}
-            <div className="flex shrink-0 items-center justify-between gap-2 bg-primary-500 py-2.5 pe-2 ps-3 text-white">
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-neutral-200 py-2.5 pe-2 ps-3">
                 <div className="flex min-w-0 flex-1 items-center gap-2">
-                    <div
-                        className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/20"
-                        aria-hidden="true"
-                    >
-                        <Sparkle size={18} weight="fill" />
-                    </div>
+                    <AiMark size={20} className="shrink-0 text-neutral-500" aria-hidden="true" />
                     <div className="min-w-0">
                         <p
-                            className="truncate text-body font-semibold leading-tight"
+                            className="truncate text-body font-semibold leading-tight text-neutral-900"
                             title={chatbotName}
                         >
                             {chatbotName}
                         </p>
-                        <p className="truncate text-caption text-white/80" aria-live="polite">
+                        <p className="truncate text-caption text-neutral-600" aria-live="polite">
                             {subtitle}
                         </p>
                     </div>
@@ -711,7 +706,7 @@ export function VacademyAssistant() {
                         >
                             <ArrowLeft size={18} className="rtl:-scale-x-100" aria-hidden="true" />
                         </button>
-                        <h2 className="text-body font-semibold text-neutral-800">
+                        <h2 className="text-body font-semibold text-neutral-900">
                             {t('assistant.panel.recentChats')}
                         </h2>
                     </div>
@@ -855,7 +850,6 @@ export function VacademyAssistant() {
                         <div className="flex shrink-0 items-center gap-1.5 border-t border-neutral-100 bg-primary-50 px-3 py-1.5">
                             <UserCircle
                                 size={14}
-                                weight="fill"
                                 className="shrink-0 text-primary-500"
                                 aria-hidden="true"
                             />

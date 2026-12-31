@@ -25,6 +25,7 @@ import { Route } from '../..';
 import { getInstituteId } from '@/constants/helper';
 import { toast } from 'sonner';
 import { SelectedReleaseResultFilterInterface } from '../AssessmentSubmissionsTab';
+import { actionName } from '@/lib/action-names';
 
 const ProvideReattemptComponent = ({
     student,
@@ -36,18 +37,18 @@ const ProvideReattemptComponent = ({
     const { t } = useTranslation('homeworkCreationStudentAttemptDropdown');
     return (
         <DialogContent className="flex flex-col p-0">
-            <h1 className="rounded-md bg-primary-50 p-4 text-primary-500">
+            <h2 className="border-b p-4 text-title text-neutral-900">
                 {t('dialogs.provideReattempt.title')}
-            </h1>
+            </h2>
             <div className="flex flex-col gap-2 p-4">
                 <div className="flex items-center text-danger-600">
                     <p>{t('dialogs.attentionLabel')}</p>
                     <WarningCircle size={18} />
                 </div>
-                <h1>
+                <p>
                     {t('dialogs.provideReattempt.confirmMessagePrefix')}{' '}
                     <span className="text-primary-500">{student.full_name}</span>?
-                </h1>
+                </p>
                 <div className="flex justify-end">
                     <MyButton
                         type="button"
@@ -110,18 +111,18 @@ const ReleaseResultComponent = ({
     };
     return (
         <DialogContent className="flex flex-col p-0">
-            <h1 className="rounded-md bg-primary-50 p-4 text-primary-500">
+            <h2 className="border-b p-4 text-title text-neutral-900">
                 {t('dialogs.releaseResult.title')}
-            </h1>
+            </h2>
             <div className="flex flex-col gap-2 p-4">
                 <div className="flex items-center text-danger-600">
                     <p>{t('dialogs.attentionLabel')}</p>
                     <WarningCircle size={18} />
                 </div>
-                <h1>
+                <p>
                     {t('dialogs.releaseResult.confirmMessagePrefix')}{' '}
                     <span className="text-primary-500">{student.full_name}</span>?
-                </h1>
+                </p>
                 <div className="flex justify-end">
                     <MyButton
                         type="button"
@@ -200,19 +201,19 @@ const StudentRevaluateForEntireAssessmentComponent = ({
     };
     return (
         <DialogContent className="flex flex-col p-0">
-            <h1 className="rounded-md bg-primary-50 p-4 text-primary-500">
+            <h2 className="border-b p-4 text-title text-neutral-900">
                 {t('dialogs.revaluateEntireAssessment.title')}
-            </h1>
+            </h2>
             <div className="flex flex-col gap-2 p-4">
                 <div className="flex items-center text-danger-600">
                     <p>{t('dialogs.attentionLabel')}</p>
                     <WarningCircle size={18} />
                 </div>
-                <h1>
+                <p>
                     {t('dialogs.revaluateEntireAssessment.confirmMessagePrefix')}{' '}
                     <span className="text-primary-500">{student.full_name}</span>{' '}
                     {t('dialogs.revaluateEntireAssessment.confirmMessageSuffix')}
-                </h1>
+                </p>
                 <div className="flex justify-end">
                     <MyButton
                         type="button"
@@ -243,8 +244,9 @@ const StudentAttemptDropdown = ({ student }: { student: AssessmentRevaluateStude
     return (
         <>
             <DropdownMenu>
-                <DropdownMenuTrigger>
+                <DropdownMenuTrigger title={actionName('more')}>
                     <MyButton
+                        title={actionName('more')}
                         type="button"
                         scale="small"
                         buttonType="secondary"

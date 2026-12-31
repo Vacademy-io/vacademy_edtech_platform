@@ -13,11 +13,11 @@ import { tierChipStyle, useLeadTiers, type LeadTierCatalog } from '@/hooks/use-l
 export type StageAccent = 'red' | 'amber' | 'blue' | 'emerald' | 'neutral';
 
 const ACCENT_STYLES: Record<StageAccent, string> = {
-    red: 'bg-red-100 text-red-700',
-    amber: 'bg-amber-100 text-amber-700',
-    blue: 'bg-blue-100 text-blue-700',
-    emerald: 'bg-emerald-100 text-emerald-700',
-    neutral: 'bg-neutral-100 text-neutral-600',
+    red: 'bg-danger-50 text-danger-700',
+    amber: 'bg-warning-50 text-warning-700',
+    blue: 'bg-info-50 text-info-700',
+    emerald: 'bg-success-50 text-success-700',
+    neutral: 'bg-neutral-100 text-neutral-700',
 };
 
 const TIER_TO_STAGE: Record<string, { label: string; accent: StageAccent }> = {
@@ -57,8 +57,8 @@ export function LeadStageChip({ tier, conversionStatus, className }: LeadStageCh
     return (
         <span
             className={cn(
-                'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium',
-                color ? 'border' : ACCENT_STYLES[accent],
+                'inline-flex items-center rounded-full px-2 py-0.5 text-caption font-medium',
+                !color && ACCENT_STYLES[accent],
                 className
             )}
             // Inline style: tier colour is admin-picked hex with no design-token equivalent.

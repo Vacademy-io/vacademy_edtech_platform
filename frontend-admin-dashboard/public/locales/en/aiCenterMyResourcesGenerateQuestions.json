@@ -7,8 +7,5 @@
         "promptLabel": "Prompt",
         "promptPlaceholder": "Enter Your Prompt Here",
         "generateButton": "Generate"
-    },
-    "tasksList": {
-        "heading": "Vsmart Upload"
     }
 }

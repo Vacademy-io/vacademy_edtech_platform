@@ -106,20 +106,20 @@ export function RecordSessionDialog({
                 </p>
 
                 <div className="flex flex-col gap-1.5">
-                    <span className="text-caption font-semibold uppercase tracking-wide text-neutral-400">
+                    <span className="text-caption font-medium text-neutral-500">
                         {t('whatHappened')}
                     </span>
                     <div className="flex gap-2">
                         <OutcomeChoice
                             label={t('outcomeWentAhead')}
-                            icon={<CheckCircle size={18} weight="fill" />}
+                            icon={<CheckCircle size={18} />}
                             selected={outcome === 'COMPLETED'}
                             tone="success"
                             onClick={() => setOutcome('COMPLETED')}
                         />
                         <OutcomeChoice
                             label={t('outcomeNoShow')}
-                            icon={<UserMinus size={18} weight="fill" />}
+                            icon={<UserMinus size={18} />}
                             selected={outcome === 'NO_SHOW'}
                             tone="danger"
                             onClick={() => setOutcome('NO_SHOW')}
@@ -153,7 +153,7 @@ export function RecordSessionDialog({
                         placeholder={t('notesPlaceholder')}
                         className="min-h-24 resize-none"
                     />
-                    <span className="text-caption text-neutral-400">
+                    <span className="text-caption text-neutral-500">
                         {t('notesHelp')}
                     </span>
                 </div>

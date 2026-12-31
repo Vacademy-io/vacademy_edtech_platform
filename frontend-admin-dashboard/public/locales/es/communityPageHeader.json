@@ -1,6 +1,5 @@
 {
-    "heroLine1": "Su centro de referencia para exámenes",
-    "heroLine2": "y recursos de práctica creados por la comunidad",
+    "description": "Exámenes compartidos por otros docentes. Abra uno para añadirlo a su propio banco de preguntas.",
     "searchPlaceholder": "Buscar exámenes",
     "selectLevelPlaceholder": "Seleccionar nivel/grado"
 }

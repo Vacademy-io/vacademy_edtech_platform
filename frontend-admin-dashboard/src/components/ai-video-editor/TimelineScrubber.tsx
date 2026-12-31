@@ -1381,9 +1381,7 @@ export function TimelineScrubber() {
                             className="flex items-center justify-center rounded-l border-r-2 border-emerald-300/50 bg-emerald-50"
                             style={{ height: CAPTION_TRACK_H }}
                         >
-                            <span className="text-[9px] font-semibold uppercase tracking-wide text-emerald-600">
-                                CC
-                            </span>
+                            <span className="text-[9px] font-semibold text-emerald-600">CC</span>
                         </div>
                     )}
                     {channelGroups.map((g) => (
@@ -1397,7 +1395,7 @@ export function TimelineScrubber() {
                             }}
                         >
                             <span
-                                className="text-[9px] font-semibold uppercase tracking-wide"
+                                className="text-[9px] font-semibold"
                                 style={{ color: g.channel.color }}
                             >
                                 {g.channel.label}

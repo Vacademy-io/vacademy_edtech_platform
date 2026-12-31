@@ -22,6 +22,15 @@ import {
     HrLoadingRows,
 } from '@/routes/erp/people/-components/HrStates';
 import { ComplianceStat, ComplianceWarnings } from './compliance-shared';
+import { StatStrip } from '@/components/design-system/stat-strip';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 export const Form16Preview = ({ financialYear }: { financialYear: string }) => {
     const { t } = useTranslation('erpTdsFilingPreviews');
@@ -54,9 +63,7 @@ export const Form16Preview = ({ financialYear }: { financialYear: string }) => {
     return (
         <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
-                <span className="text-caption uppercase text-neutral-500">
-                    {t('form16.employeeLabel')}
-                </span>
+                <span className="text-caption text-neutral-500">{t('form16.employeeLabel')}</span>
                 <EmployeePicker
                     value={employeeId}
                     onChange={setEmployeeId}
@@ -86,7 +93,7 @@ export const Form16Preview = ({ financialYear }: { financialYear: string }) => {
                         </p>
                     )}
 
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <StatStrip compact>
                         <ComplianceStat
                             label={t('form16.stats.grossSalary')}
                             value={data?.grossSalaryPaid}
@@ -107,7 +114,7 @@ export const Form16Preview = ({ financialYear }: { financialYear: string }) => {
                             value={data?.totalTdsDeducted}
                             isMoney
                         />
-                    </div>
+                    </StatStrip>
 
                     <Card className="flex flex-col gap-2 p-4 text-body">
                         <div className="flex justify-between">
@@ -135,40 +142,35 @@ export const Form16Preview = ({ financialYear }: { financialYear: string }) => {
                     </Card>
 
                     {data?.monthlyDetails?.length ? (
-                        <div className="overflow-x-auto rounded-md border border-neutral-200">
-                            <table className="w-full text-body">
-                                <thead>
-                                    <tr className="border-b border-neutral-200 bg-neutral-50 text-caption uppercase text-neutral-500">
-                                        <th className="px-3 py-2 text-start font-medium">
-                                            {t('form16.table.month')}
-                                        </th>
-                                        <th className="px-3 py-2 text-end font-medium">
+                        <div className="overflow-x-auto rounded-xl border border-neutral-200">
+                            <Table>
+                                <TableHeader className="bg-neutral-50">
+                                    <TableRow>
+                                        <TableHead>{t('form16.table.month')}</TableHead>
+                                        <TableHead className="text-end">
                                             {t('form16.table.incomePaid')}
-                                        </th>
-                                        <th className="px-3 py-2 text-end font-medium">
+                                        </TableHead>
+                                        <TableHead className="text-end">
                                             {t('form16.table.tds')}
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody>
+                                        </TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
                                     {data.monthlyDetails.map((m, i) => (
-                                        <tr
-                                            key={`${m.month}-${m.year}-${i}`}
-                                            className="border-b border-neutral-100 last:border-0"
-                                        >
-                                            <td className="px-3 py-2 text-neutral-700">
+                                        <TableRow key={`${m.month}-${m.year}-${i}`}>
+                                            <TableCell>
                                                 {m.monthName || `${m.month}/${m.year}`}
-                                            </td>
-                                            <td className="px-3 py-2">
+                                            </TableCell>
+                                            <TableCell>
                                                 <MoneyCell value={m.incomePaid ?? null} />
-                                            </td>
-                                            <td className="px-3 py-2">
+                                            </TableCell>
+                                            <TableCell>
                                                 <MoneyCell value={m.tdsDeducted ?? null} />
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     ))}
-                                </tbody>
-                            </table>
+                                </TableBody>
+                            </Table>
                         </div>
                     ) : null}
 
@@ -259,7 +261,7 @@ export const Form24QPreview = ({
                 )}
             </Card>
 
-            <div className="grid gap-3 sm:grid-cols-3">
+            <StatStrip columns={3} compact>
                 <ComplianceStat label={t('form24q.stats.deductees')} value={rows.length} />
                 <ComplianceStat
                     label={t('form24q.stats.challans')}
@@ -269,54 +271,41 @@ export const Form24QPreview = ({
                     label={t('form24q.stats.deductorTan')}
                     value={data?.deductor?.tan ?? '—'}
                 />
-            </div>
+            </StatStrip>
 
-            <div className="overflow-x-auto rounded-md border border-neutral-200">
-                <table className="w-full text-body">
-                    <thead>
-                        <tr className="border-b border-neutral-200 bg-neutral-50 text-caption uppercase text-neutral-500">
-                            <th className="px-3 py-2 text-start font-medium">
-                                {t('form24q.table.employee')}
-                            </th>
-                            <th className="px-3 py-2 text-end font-medium">
-                                {t('form24q.table.pan')}
-                            </th>
-                            <th className="px-3 py-2 text-end font-medium">
-                                {t('form24q.table.month')}
-                            </th>
-                            <th className="px-3 py-2 text-end font-medium">
+            <div className="overflow-x-auto rounded-xl border border-neutral-200">
+                <Table>
+                    <TableHeader className="bg-neutral-50">
+                        <TableRow>
+                            <TableHead>{t('form24q.table.employee')}</TableHead>
+                            <TableHead className="text-end">{t('form24q.table.pan')}</TableHead>
+                            <TableHead className="text-end">{t('form24q.table.month')}</TableHead>
+                            <TableHead className="text-end">
                                 {t('form24q.table.incomePaid')}
-                            </th>
-                            <th className="px-3 py-2 text-end font-medium">
-                                {t('form24q.table.tds')}
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody>
+                            </TableHead>
+                            <TableHead className="text-end">{t('form24q.table.tds')}</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
                         {rows.map((r, i) => (
-                            <tr
-                                key={`${r.employeeId ?? i}-${r.month}`}
-                                className="border-b border-neutral-100 last:border-0"
-                            >
-                                <td className="px-3 py-2 text-neutral-700">
-                                    {r.name || r.employeeCode || '—'}
-                                </td>
-                                <td className="px-3 py-2 text-end tabular-nums text-neutral-600">
+                            <TableRow key={`${r.employeeId ?? i}-${r.month}`}>
+                                <TableCell>{r.name || r.employeeCode || '—'}</TableCell>
+                                <TableCell className="text-end text-neutral-600">
                                     {r.pan || '—'}
-                                </td>
-                                <td className="px-3 py-2 text-end text-neutral-600">
+                                </TableCell>
+                                <TableCell className="text-end text-neutral-600">
                                     {r.monthName || r.month || '—'}
-                                </td>
-                                <td className="px-3 py-2">
+                                </TableCell>
+                                <TableCell>
                                     <MoneyCell value={r.incomePaid ?? null} />
-                                </td>
-                                <td className="px-3 py-2">
+                                </TableCell>
+                                <TableCell>
                                     <MoneyCell value={r.tdsDeducted ?? null} />
-                                </td>
-                            </tr>
+                                </TableCell>
+                            </TableRow>
                         ))}
-                    </tbody>
-                </table>
+                    </TableBody>
+                </Table>
             </div>
         </div>
     );

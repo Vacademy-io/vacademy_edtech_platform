@@ -38,6 +38,7 @@ import {
     updateGoogleAccountSettings,
     type GoogleAccountSummary,
 } from '@/services/google-accounts';
+import { formatDateTime } from '@/lib/formatters';
 
 interface Props {
     accounts: GoogleAccountSummary[];
@@ -56,7 +57,7 @@ export function GoogleAccountList({ accounts, onChanged }: Props) {
 
     if (accounts.length === 0) {
         return (
-            <div className="rounded-md border border-dashed border-neutral-200 p-6 text-center text-sm text-neutral-500">
+            <div className="text-center px-4 py-8 text-body text-neutral-600">
                 {t('emptyState')}
             </div>
         );
@@ -135,20 +136,20 @@ export function GoogleAccountList({ accounts, onChanged }: Props) {
                                     {a.organizerEmail}
                                 </span>
                                 {a.isDefault && (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                                         <Star size={12} weight="fill" /> {t('badges.default')}
                                     </span>
                                 )}
                                 {a.recordingEnabled && (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-600">
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                         <VideoCamera size={12} /> {t('badges.autoRecord')}
                                     </span>
                                 )}
-                                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600">
+                                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                     {accessLabel(a.defaultAccessType)}
                                 </span>
                                 {a.status === 'RECONNECT_NEEDED' && (
-                                    <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-600">
+                                    <span className="rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
                                         {t('badges.reconnectNeeded')}
                                     </span>
                                 )}
@@ -175,7 +176,7 @@ export function GoogleAccountList({ accounts, onChanged }: Props) {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-56">
                                 <DropdownMenuItem onSelect={() => onTest(a)}>
-                                    <Lightning size={14} className="me-2" /> {t('menu.testConnection')}
+                                    <Lightning size={14} /> {t('menu.testConnection')}
                                 </DropdownMenuItem>
                                 {!a.isDefault && (
                                     <DropdownMenuItem
@@ -187,7 +188,7 @@ export function GoogleAccountList({ accounts, onChanged }: Props) {
                                             )
                                         }
                                     >
-                                        <Star size={14} className="me-2" /> {t('menu.setAsDefault')}
+                                        <Star size={14} /> {t('menu.setAsDefault')}
                                     </DropdownMenuItem>
                                 )}
                                 <DropdownMenuItem
@@ -204,7 +205,7 @@ export function GoogleAccountList({ accounts, onChanged }: Props) {
                                         )
                                     }
                                 >
-                                    <VideoCamera size={14} className="mr-2" />
+                                    <VideoCamera size={14} />
                                     {a.recordingEnabled ? t('menu.disableAutoRecording') : t('menu.enableAutoRecording')}
                                 </DropdownMenuItem>
                                 {a.defaultAccessType === 'OPEN' ? (
@@ -220,18 +221,18 @@ export function GoogleAccountList({ accounts, onChanged }: Props) {
                                             )
                                         }
                                     >
-                                        <Lock size={14} className="me-2" /> {t('menu.requireKnock')}
+                                        <Lock size={14} /> {t('menu.requireKnock')}
                                     </DropdownMenuItem>
                                 ) : (
                                     <DropdownMenuItem onSelect={() => setPendingOpenAccess(a)}>
-                                        <LockOpen size={14} className="me-2" /> {t('menu.allowOpenJoin')}
+                                        <LockOpen size={14} /> {t('menu.allowOpenJoin')}
                                     </DropdownMenuItem>
                                 )}
                                 <DropdownMenuItem
                                     onSelect={() => setPendingDisconnect(a)}
-                                    className="text-red-600 focus:text-red-700"
+                                    className="text-danger-600 focus:text-danger-700"
                                 >
-                                    <LinkBreak size={14} className="me-2" /> {t('menu.disconnect')}
+                                    <LinkBreak size={14} /> {t('menu.disconnect')}
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
@@ -256,7 +257,7 @@ export function GoogleAccountList({ accounts, onChanged }: Props) {
                         <AlertDialogCancel>{t('actions.cancel')}</AlertDialogCancel>
                         <AlertDialogAction
                             onClick={confirmDisconnect}
-                            className="bg-red-600 hover:bg-red-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                         >
                             {t('dialogs.disconnect.confirm')}
                         </AlertDialogAction>
@@ -306,30 +307,19 @@ function accessLabel(accessType: string): string {
 function StatusBadge({ status }: { status: string }) {
     if (status === 'ACTIVE') {
         return (
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                <CheckCircle size={16} weight="fill" />
-            </span>
+            <CheckCircle size={20} className="shrink-0 text-success-600" aria-hidden />
         );
     }
     return (
-        <span
-            className="flex size-7 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-600"
-            title={status}
-        >
-            <WarningCircle size={16} weight="fill" />
+        <span className="shrink-0 text-warning-600" title={status}>
+            <WarningCircle size={20} />
         </span>
     );
 }
 
 function formatDate(iso: string): string {
     try {
-        return new Date(iso).toLocaleString(undefined, {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-        });
+        return formatDateTime(iso);
     } catch {
         return iso;
     }

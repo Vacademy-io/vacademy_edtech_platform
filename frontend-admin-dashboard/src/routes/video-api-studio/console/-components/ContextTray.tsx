@@ -1,4 +1,14 @@
-import { FilmSlate, FileText, Globe, Image as ImageIcon, Stack as Layers, Microphone as Mic, Sparkle as Sparkles, SpeakerHigh as Volume2, X } from '@phosphor-icons/react';
+import {
+    FilmSlate,
+    FileText,
+    Globe,
+    Image as ImageIcon,
+    Stack as Layers,
+    Microphone as Mic,
+    SpeakerHigh as Volume2,
+    X,
+} from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { useTranslation } from 'react-i18next';
 import { RoutingPlan, RoutingToolName } from '../../-services/video-generation';
 
@@ -116,11 +126,11 @@ function AudioSourceRow({
     // multiple clips, the mix is ambiguous, so we force TTS narration.
     const originalAvailable = singleSource;
     return (
-        <div className="flex flex-wrap items-center gap-2 rounded-md border border-indigo-200 bg-indigo-50/30 px-2 py-1.5 dark:border-indigo-800 dark:bg-indigo-950/20">
-            <span className="shrink-0 text-2xs font-medium uppercase tracking-wider text-indigo-500">
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1.5">
+            <span className="shrink-0 text-caption font-medium text-neutral-500">
                 {t('audio.label')}
             </span>
-            <div className="inline-flex shrink-0 rounded-md border bg-background p-0.5">
+            <div className="inline-flex shrink-0 gap-0.5 rounded-lg bg-neutral-100 p-1">
                 <button
                     type="button"
                     disabled={!originalAvailable}
@@ -130,9 +140,9 @@ function AudioSourceRow({
                             ? t('audio.originalTitleAvailable')
                             : t('audio.originalTitleUnavailable')
                     }
-                    className={`flex items-center gap-1.5 rounded px-2 py-1 text-xs font-medium transition-colors ${
+                    className={`flex items-center gap-1.5 px-2 py-1 text-xs font-medium transition-colors rounded-md ${
                         inputVideoAudio === 'original'
-                            ? 'bg-indigo-500 text-white shadow-sm'
+                            ? 'bg-card text-neutral-900 shadow-button'
                             : originalAvailable
                               ? 'text-muted-foreground hover:text-foreground'
                               : 'cursor-not-allowed text-muted-foreground/40'
@@ -144,10 +154,10 @@ function AudioSourceRow({
                 <button
                     type="button"
                     onClick={() => onInputVideoAudioChange('tts')}
-                    className={`flex items-center gap-1.5 rounded px-2 py-1 text-xs font-medium transition-colors ${
+                    className={`flex items-center gap-1.5 px-2 py-1 text-xs font-medium transition-colors rounded-md ${
                         inputVideoAudio === 'tts'
-                            ? 'bg-indigo-500 text-white shadow-sm'
-                            : 'text-muted-foreground hover:text-foreground'
+                            ? 'bg-card text-neutral-900 shadow-button'
+                            : 'text-neutral-600 hover:text-neutral-900'
                     }`}
                 >
                     <Mic className="size-3" />
@@ -159,7 +169,7 @@ function AudioSourceRow({
                 <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-2xs text-muted-foreground">
                     <input
                         type="checkbox"
-                        className="size-3 rounded border-border accent-indigo-500"
+                        className="size-3 rounded border-border accent-primary-500"
                         checked={muteTtsDuringSourceClips}
                         onChange={(e) => onMuteTtsDuringSourceClipsChange(e.target.checked)}
                     />
@@ -185,7 +195,7 @@ function RefsRow({
     if (attachments.length === 0) return null;
     return (
         <div className="flex items-center gap-2 rounded-md border bg-muted/20 px-2 py-1.5">
-            <span className="shrink-0 text-2xs font-medium uppercase tracking-wider text-muted-foreground">
+            <span className="shrink-0 text-caption font-medium text-muted-foreground">
                 {t('refs.label', { count: attachments.length })}
             </span>
             <div className="flex flex-1 items-center gap-1.5 overflow-x-auto">
@@ -236,8 +246,8 @@ function SourcesRow({
     const { t } = useTranslation('videoApiStudioContextTray');
     if (selectedIds.length === 0) return null;
     return (
-        <div className="flex items-center gap-2 rounded-md border border-indigo-200 bg-indigo-50/30 px-2 py-1.5 dark:border-indigo-800 dark:bg-indigo-950/20">
-            <span className="shrink-0 text-2xs font-medium uppercase tracking-wider text-indigo-500">
+        <div className="flex items-center gap-2 rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1.5">
+            <span className="shrink-0 text-caption font-medium text-neutral-500">
                 {t('sources.label', { count: selectedIds.length })}
             </span>
             <div className="flex flex-1 items-center gap-1.5 overflow-x-auto">
@@ -251,7 +261,7 @@ function SourcesRow({
                             className="group flex shrink-0 items-center gap-1.5 rounded-md border bg-background px-2 py-1 text-xs"
                             title={video?.name || id}
                         >
-                            <span className="flex size-4 items-center justify-center rounded-sm bg-indigo-500 text-2xs font-bold text-white">
+                            <span className="flex size-4 items-center justify-center rounded-sm bg-indigo-500 text-2xs font-semibold text-white">
                                 {label}
                             </span>
                             {video?.kind === 'image' ? (
@@ -297,9 +307,9 @@ function SmartPlanRow(props: ContextTrayProps) {
     if (!routerPlan && !routerLoading) return null;
 
     return (
-        <div className="flex flex-col gap-1.5 rounded-md border border-violet-200 bg-violet-50/30 px-2 py-1.5 dark:border-violet-800 dark:bg-violet-950/20">
+        <div className="flex flex-col gap-1.5 rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1.5">
             <div className="flex flex-wrap items-center gap-1.5">
-                <span className="shrink-0 text-2xs font-medium uppercase tracking-wider text-violet-600">
+                <span className="shrink-0 text-caption font-medium text-neutral-500">
                     {t('smartPlan.label')}
                 </span>
                 {routerLoading && !routerPlan && (
@@ -328,7 +338,7 @@ function SmartPlanRow(props: ContextTrayProps) {
                                 : t('smartPlan.skipWebsite')}
                         </span>
                         <span
-                            className={`ms-1 rounded px-1 text-2xs uppercase ${
+                            className={`ms-1 rounded px-1 text-2xs ${
                                 isToolOverridden('scrape_url')
                                     ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
                                     : 'bg-muted text-muted-foreground'
@@ -354,14 +364,14 @@ function SmartPlanRow(props: ContextTrayProps) {
                             ''
                         }
                     >
-                        <Sparkles className="size-3.5" />
+                        <AiMark className="size-3.5" />
                         <span>
                             {isToolEnabled('web_search')
                                 ? t('smartPlan.webSearch')
                                 : t('smartPlan.skipSearch')}
                         </span>
                         <span
-                            className={`ms-1 rounded px-1 text-2xs uppercase ${
+                            className={`ms-1 rounded px-1 text-2xs ${
                                 isToolOverridden('web_search')
                                     ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
                                     : 'bg-muted text-muted-foreground'
@@ -391,7 +401,7 @@ function SmartPlanRow(props: ContextTrayProps) {
                                 : t('smartPlan.ttsOverClips')}
                         </span>
                         <span
-                            className={`ms-1 rounded px-1 text-2xs uppercase ${
+                            className={`ms-1 rounded px-1 text-2xs ${
                                 isCfgOverridden('mute_tts_on_source_clips')
                                     ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
                                     : 'bg-muted text-muted-foreground'
@@ -421,7 +431,7 @@ function SmartPlanRow(props: ContextTrayProps) {
                                 : t('smartPlan.sideInfographics')}
                         </span>
                         <span
-                            className={`ms-1 rounded px-1 text-2xs uppercase ${
+                            className={`ms-1 rounded px-1 text-2xs ${
                                 isCfgOverridden('infographic_mode')
                                     ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
                                     : 'bg-muted text-muted-foreground'
@@ -465,7 +475,7 @@ function WebCaptureRow({
     if (detectedUrls.length === 0) return null;
     return (
         <div className="flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50/30 px-2 py-1.5 dark:border-emerald-800 dark:bg-emerald-950/20">
-            <span className="shrink-0 text-2xs font-medium uppercase tracking-wider text-emerald-600">
+            <span className="shrink-0 text-caption font-medium text-emerald-600">
                 {t('webCapture.label')}
             </span>
             <div className="flex flex-1 items-center gap-1.5 overflow-x-auto">
@@ -480,7 +490,7 @@ function WebCaptureRow({
                     return (
                         <div
                             key={url}
-                            className={`group flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-1 text-xs ${
+                            className={`group flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-caption font-medium ${
                                 isIgnored
                                     ? 'border-dashed bg-muted/30 text-muted-foreground line-through'
                                     : 'bg-background'

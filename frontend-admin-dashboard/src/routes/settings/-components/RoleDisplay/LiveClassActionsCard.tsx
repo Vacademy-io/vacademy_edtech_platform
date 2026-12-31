@@ -1,4 +1,3 @@
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { useTranslation } from 'react-i18next';
 import {
@@ -6,6 +5,7 @@ import {
     type LiveClassActionSettings,
     type LiveClassSchedulingSettings,
 } from '@/types/display-settings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface LiveClassActionsCardProps {
     settings: LiveClassActionSettings | undefined;
@@ -57,27 +57,29 @@ export const LiveClassActionsCard = ({
     ];
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('header.title')}</CardTitle>
-                <CardDescription>{t('header.description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2">
-                {rows.map((row) => (
-                    <div key={row.id} className="flex items-center justify-between gap-4 py-3.5">
-                        <div>
-                            <div className="text-sm font-medium text-neutral-800">
-                                {t(`rows.${row.id}.label`)}
-                            </div>
-                            <div className="mt-0.5 text-caption text-neutral-500">
-                                {t(`rows.${row.id}.hint`)}
-                            </div>
+        <SectionCard
+            title={t('header.title')}
+            description={t('header.description')}
+            bodyClassName="space-y-2"
+        >
+            {rows.map((row) => (
+                <div key={row.id} className="flex items-center justify-between gap-4 py-3.5">
+                    <div>
+                        <div className="text-sm font-medium text-neutral-800">
+                            {t(`rows.${row.id}.label`)}
                         </div>
-                        <Switch checked={row.checked} onCheckedChange={row.set} />
+                        <div className="mt-0.5 text-caption text-neutral-500">
+                            {t(`rows.${row.id}.hint`)}
+                        </div>
                     </div>
-                ))}
-            </CardContent>
-        </Card>
+                    <Switch
+                        aria-label={t(`rows.${row.id}.label`)}
+                        checked={row.checked}
+                        onCheckedChange={row.set}
+                    />
+                </div>
+            ))}
+        </SectionCard>
     );
 };
 

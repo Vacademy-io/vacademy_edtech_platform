@@ -3,7 +3,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { ArrowLeft, ChartBar, Info, WarningCircle } from '@phosphor-icons/react';
+import { ChartBar, Info, WarningCircle } from '@phosphor-icons/react';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { MyButton } from '@/components/design-system/button';
 import { StatusChip, type StatusType } from '@/components/design-system/status-chips';
@@ -36,6 +36,7 @@ import { SurveyInput } from './survey-bits';
 import { SurveyQuestionsEditor } from './survey-questions-editor';
 import { SurveySettingsForm } from './survey-settings-form';
 import { SurveyShareCard } from './survey-share-card';
+import { PageHeader } from '@/components/design-system/page-header';
 
 const STATUS_CHIP: Record<SurveyStatus, StatusType> = {
     PUBLISHED: 'SUCCESS',
@@ -77,7 +78,7 @@ export function SurveyBuilderPage({ surveyId }: { surveyId?: string }) {
     const createdId = useRef<string | null>(null);
 
     useEffect(() => {
-        setNavHeading(<h1 className="font-medium">{t('builder.heading')}</h1>);
+        setNavHeading(t('builder.heading'));
     }, [setNavHeading, t]);
 
     // Take the server's copy once; after that the draft is the admin's own.
@@ -243,68 +244,73 @@ export function SurveyBuilderPage({ surveyId }: { surveyId?: string }) {
     return (
         <LayoutContainer>
             <div className="flex flex-col gap-5">
-                <div className="flex flex-wrap items-center gap-3">
-                    <MyButton buttonType="text" scale="medium" onClick={goList}>
-                        <ArrowLeft className="me-1 size-4" />
-                        {t('builder.back')}
-                    </MyButton>
-                    <span className="flex-1" />
-                    {surveyId ? (
-                        <>
+                <PageHeader
+                    title={draft.title.trim() || t('builder.heading')}
+                    onBack={goList}
+                    meta={
+                        surveyId && (
                             <StatusChip
                                 text={t(`status.${status}`)}
                                 textSize="text-caption"
                                 status={STATUS_CHIP[status]}
                             />
+                        )
+                    }
+                    actions={
+                        <>
+                            {surveyId ? (
+                                <>
+                                    <MyButton
+                                        buttonType="secondary"
+                                        scale="medium"
+                                        onClick={() =>
+                                            void navigate({
+                                                to: '/surveys/$surveyId/results',
+                                                params: { surveyId },
+                                            })
+                                        }
+                                    >
+                                        <ChartBar className="size-4" />
+                                        {t('list.results')}
+                                    </MyButton>
+                                </>
+                            ) : null}
                             <MyButton
                                 buttonType="secondary"
                                 scale="medium"
-                                onClick={() =>
-                                    void navigate({
-                                        to: '/surveys/$surveyId/results',
-                                        params: { surveyId },
-                                    })
-                                }
+                                disable={!dirty && !!surveyId}
+                                onAsyncClick={async () => {
+                                    await saveDraft();
+                                }}
+                                loadingText={t('builder.saving')}
                             >
-                                <ChartBar className="me-1 size-4" />
-                                {t('list.results')}
+                                {t('builder.save')}
                             </MyButton>
+                            {status === 'PUBLISHED' ? (
+                                <MyButton
+                                    buttonType="primary"
+                                    scale="medium"
+                                    onAsyncClick={async () => {
+                                        await moveTo('CLOSED');
+                                    }}
+                                >
+                                    {t('list.close')}
+                                </MyButton>
+                            ) : (
+                                <MyButton
+                                    buttonType="primary"
+                                    scale="medium"
+                                    onAsyncClick={async () => {
+                                        await moveTo('PUBLISHED');
+                                    }}
+                                    loadingText={t('builder.publishing')}
+                                >
+                                    {status === 'CLOSED' ? t('list.reopen') : t('list.publish')}
+                                </MyButton>
+                            )}
                         </>
-                    ) : null}
-                    <MyButton
-                        buttonType="secondary"
-                        scale="medium"
-                        disable={!dirty && !!surveyId}
-                        onAsyncClick={async () => {
-                            await saveDraft();
-                        }}
-                        loadingText={t('builder.saving')}
-                    >
-                        {t('builder.save')}
-                    </MyButton>
-                    {status === 'PUBLISHED' ? (
-                        <MyButton
-                            buttonType="primary"
-                            scale="medium"
-                            onAsyncClick={async () => {
-                                await moveTo('CLOSED');
-                            }}
-                        >
-                            {t('list.close')}
-                        </MyButton>
-                    ) : (
-                        <MyButton
-                            buttonType="primary"
-                            scale="medium"
-                            onAsyncClick={async () => {
-                                await moveTo('PUBLISHED');
-                            }}
-                            loadingText={t('builder.publishing')}
-                        >
-                            {status === 'CLOSED' ? t('list.reopen') : t('list.publish')}
-                        </MyButton>
-                    )}
-                </div>
+                    }
+                />
 
                 {attempted && problems.length > 0 ? (
                     <Alert variant="destructive">
@@ -329,7 +335,7 @@ export function SurveyBuilderPage({ surveyId }: { surveyId?: string }) {
                     <div className="flex flex-col gap-1">
                         <label
                             htmlFor="survey-description"
-                            className="text-subtitle text-neutral-900"
+                            className="text-body font-medium text-neutral-800"
                         >
                             {t('builder.description')}
                         </label>

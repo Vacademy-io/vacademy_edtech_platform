@@ -39,7 +39,7 @@ export const DoubtStatusChip = ({
         <span
             title={t('statusTitle', { label: labelByKey(key) })}
             className={cn(
-                'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-caption font-semibold',
+                'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-caption font-medium',
                 !color && KIND_CLASSES[kind],
                 color && 'border-neutral-200 bg-white text-neutral-700',
                 className

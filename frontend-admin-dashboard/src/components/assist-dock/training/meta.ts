@@ -14,7 +14,6 @@ import {
     FolderSimple,
     GraduationCap,
     Phone,
-    Sparkle,
     SquaresFour,
     TextAa,
     UsersThree,
@@ -22,6 +21,7 @@ import {
     WhatsappLogo,
     type Icon,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { getSidebarItemsData } from '@/components/common/layout-container/sidebar/utils';
 
 /** Icon for a section, picked from its (stored, English) name. */
@@ -53,7 +53,7 @@ export function moduleIcon(root: string): Icon {
     const r = root.toLowerCase();
     if (r === 'lms') return GraduationCap;
     if (r === 'crm') return AddressBook;
-    if (r === 'ai') return Sparkle;
+    if (r === 'ai') return AiMark;
     if (r === 'erp') return Buildings;
     return SquaresFour;
 }

@@ -1,6 +1,6 @@
 {
     "header": {
-        "title": "Reuse Existing Questions",
+        "title": "Questions from an existing paper",
         "subtitle": "Drop a question paper (PDF, Word, or PowerPoint). We'll pull the questions out and turn them into an editable set."
     },
     "dropzone": {
@@ -34,7 +34,6 @@
         "emptyHint": "Your extractions will appear here. Drop a question paper above to start.",
         "fallbackLabel": "Untitled extraction"
     },
-    "productName": "Vsmart Extract",
     "errors": {
         "unsupportedFormat": "We can't read .{{ext}} files yet. Try PDF, Word, or PowerPoint.",
         "uploadFailed": "Upload didn't complete. Want to try again?",

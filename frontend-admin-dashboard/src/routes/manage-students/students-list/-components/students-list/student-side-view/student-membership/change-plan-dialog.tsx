@@ -138,7 +138,7 @@ export const ChangePlanDialog = ({
                     )}
 
                     {!isLoading && !isError && targets.length === 0 && (
-                        <div className="flex items-start gap-2 rounded-md bg-info-50 p-3 text-xs text-info-700 ring-1 ring-info-200">
+                        <div className="border border-neutral-200 flex items-start gap-2 rounded-md bg-neutral-50 p-3 text-xs text-neutral-700">
                             <Info className="mt-0.5 size-4 shrink-0" />
                             <span>
                                 {data?.blocked_reason === 'CHANGE_ALREADY_IN_PROGRESS'
@@ -168,7 +168,7 @@ export const ChangePlanDialog = ({
                                 {grouped.map((group) => (
                                     <div key={group.id} className="space-y-2">
                                         {grouped.length > 1 && (
-                                            <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                                            <p className="text-caption font-medium text-neutral-500">
                                                 {group.name}
                                             </p>
                                         )}
@@ -198,10 +198,10 @@ export const ChangePlanDialog = ({
                                                                 </span>
                                                                 <span
                                                                     className={cn(
-                                                                        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold',
+                                                                        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium',
                                                                         isUpgrade
                                                                             ? 'bg-success-50 text-success-700'
-                                                                            : 'bg-neutral-100 text-neutral-600'
+                                                                            : 'bg-neutral-100 text-neutral-700'
                                                                     )}
                                                                 >
                                                                     {isUpgrade ? (
@@ -271,7 +271,7 @@ export const ChangePlanDialog = ({
                             <div className="space-y-1">
                                 <label
                                     htmlFor="planChangeReason"
-                                    className="text-xs font-medium text-neutral-700"
+                                    className="text-caption font-medium text-neutral-600"
                                 >
                                     {t('changePlan.reasonLabel')}
                                 </label>

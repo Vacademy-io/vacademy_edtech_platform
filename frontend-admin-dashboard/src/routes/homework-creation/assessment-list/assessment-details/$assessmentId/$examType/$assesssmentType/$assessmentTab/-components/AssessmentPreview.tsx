@@ -50,6 +50,7 @@ import { transformResponseDataToMyQuestionsSchema } from '@/routes/assessment/qu
 import { MyQuestion } from '@/types/assessments/question-paper-form';
 import { getAssessmentJoinUrl } from '@/lib/learner-portal-url';
 import { useTranslation } from 'react-i18next';
+import { actionName } from '@/lib/action-names';
 
 interface Announcement {
     id: string;
@@ -382,13 +383,13 @@ const AssessmentPreview = ({ handleCloseDialog }: { handleCloseDialog: () => voi
     if (isLoading || isQuestionsLoading) return <DashboardLoader />;
     return (
         <div className="flex flex-col">
-            <div className="flex h-20 items-center justify-between bg-primary-100 p-6">
+            <div className="flex h-20 items-center justify-between border-b border-neutral-200 bg-card p-6">
                 <div className="flex items-center">
-                    <h1 className="text-sm font-semibold">{t('joinLink.label')}</h1>
+                    <h2 className="text-sm font-semibold">{t('joinLink.label')}</h2>
                     <div className="flex items-center gap-8">
                         <div className="flex items-center gap-4">
                             <span className="px-3 py-2 text-sm underline">{joinUrl}</span>
-                            <MyButton
+                            <MyButton title={actionName('copy')}
                                 type="button"
                                 scale="small"
                                 buttonType="secondary"
@@ -402,7 +403,7 @@ const AssessmentPreview = ({ handleCloseDialog }: { handleCloseDialog: () => voi
                 </div>
                 <div className="flex items-center gap-4">
                     <QRCode value={joinUrl} className="size-14" id={`qr-code-svg-participants`} />
-                    <MyButton
+                    <MyButton title={actionName('download')}
                         type="button"
                         scale="small"
                         buttonType="secondary"
@@ -414,15 +415,15 @@ const AssessmentPreview = ({ handleCloseDialog }: { handleCloseDialog: () => voi
                 </div>
             </div>
             <Tabs value={selectedSection} onValueChange={handleSectionChange}>
-                <div className="flex items-center justify-end gap-4 bg-primary-50 p-4">
+                <div className="flex items-center justify-end gap-4 border-b border-neutral-200 bg-card px-6 py-3">
                     <Dialog>
                         <DialogTrigger className="cursor-pointer rounded-full border p-2">
                             <SpeakerLow size={20} />
                         </DialogTrigger>
                         <DialogContent className="no-scrollbar !m-0 flex h-[80vh] !w-full !max-w-[80vw] flex-col gap-4 overflow-y-auto !p-0">{/* design-lint-ignore: vh/vw dialog sizing matches MyDialog primitive */}
-                            <h1 className="h-14 bg-primary-50 p-4 font-semibold text-primary-500">
+                            <h2 className="h-14 border-b p-4 text-title text-neutral-900">
                                 {t('announcement.dialogTitle')}
-                            </h1>
+                            </h2>
                             <AnnouncementComponent
                                 announcementList={announcementList}
                                 setAnnouncementList={setAnnouncementList}
@@ -484,16 +485,11 @@ const AssessmentPreview = ({ handleCloseDialog }: { handleCloseDialog: () => voi
                     </MyButton>
                 </div>
                 <div className="bg-neutral-50 p-4">
-                    <TabsList className="flex w-fit justify-start rounded-none border-b bg-neutral-50">
+                    <TabsList variant="line">
                         {assessmentDetails[1]?.saved_data?.sections?.map((section) => (
                             <TabsTrigger
                                 key={section.id}
                                 value={section.id}
-                                className={`flex gap-1.5 rounded-none px-12 py-2 !shadow-none ${
-                                    selectedSection === section.id
-                                        ? 'rounded-t-sm border border-primary-200 !border-b-neutral-200 !bg-primary-50'
-                                        : 'border-none bg-transparent'
-                                }`}
                             >
                                 {section.name}
                             </TabsTrigger>
@@ -507,7 +503,7 @@ const AssessmentPreview = ({ handleCloseDialog }: { handleCloseDialog: () => voi
                                 <div className="mt-4 flex w-40 flex-col items-center justify-center gap-2">
                                     <Button
                                         type="button"
-                                        className="max-w-sm bg-primary-500 text-xs text-white shadow-none"
+                                        className="max-w-sm bg-primary-500 text-xs text-primary-foreground shadow-none"
                                         onClick={addQuestionToSelectedSection}
                                     >
                                         {t('actions.addQuestion')}
@@ -570,7 +566,7 @@ const AssessmentPreview = ({ handleCloseDialog }: { handleCloseDialog: () => voi
                                                                 >
                                                                     <div className="flex flex-col">
                                                                         <div className="flex items-center justify-start gap-4">
-                                                                            <h1 className="left-0 w-96 whitespace-nowrap text-4xl font-bold">
+                                                                            <h1 className="start-0 w-96 whitespace-nowrap text-4xl font-semibold">
                                                                                 {index + 1}
                                                                                 &nbsp;
                                                                                 {getValues(

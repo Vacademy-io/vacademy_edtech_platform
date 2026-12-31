@@ -11,11 +11,12 @@ import { handleInviteTeachers } from '../-services/dashboard-services';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { INVITE_TEACHERS_URL, GET_INSTITUTE_USERS } from '@/constants/urls';
 import { useState, useEffect, lazy, Suspense, useMemo } from 'react';
-import { CircleNotch, MagnifyingGlass, UserPlus, Users } from '@phosphor-icons/react';
+import { CircleNotch, UserPlus, Users } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
 import { serverErrorText } from '@/lib/server-error-text';
+import { SearchField } from '@/components/design-system/search-field';
 
 const LazyBatchSubjectForm = lazy(() =>
     import('./BatchAndSubjectSelection').catch(() => {
@@ -228,7 +229,7 @@ const AddTeachers = ({
                 </MyButton>
             </DialogTrigger>
             <DialogContent className="flex max-h-dialog-tall w-dialog-md flex-col overflow-hidden p-0">
-                <DialogTitle className="rounded-t-md bg-primary-50 p-4 font-semibold text-primary-500">
+                <DialogTitle className="rounded-t-md border-b p-4">
                     {t('dialog.title')}
                 </DialogTitle>
 
@@ -264,16 +265,12 @@ const AddTeachers = ({
                     {activeTab === 'existing' ? (
                         <div className="flex flex-col gap-3 p-4">
                             {/* Search */}
-                            <div className="relative">
-                                <MagnifyingGlass className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                                <input
-                                    type="text"
-                                    placeholder={t('existing.searchPlaceholder')}
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    className="w-full rounded-lg border border-neutral-200 py-2.5 pl-10 pr-3 text-sm outline-none transition-colors focus:border-primary-400 focus:ring-1 focus:ring-primary-200"
-                                />
-                            </div>
+                            <SearchField
+                                fill
+                                placeholder={t('existing.searchPlaceholder')}
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                            />
 
                             {/* Member List */}
                             <div className="max-h-48 overflow-y-auto rounded-lg border border-neutral-200">
@@ -282,7 +279,7 @@ const AddTeachers = ({
                                         <CircleNotch className="size-5 animate-spin text-primary-500" />
                                     </div>
                                 ) : filteredMembers.length === 0 ? (
-                                    <div className="py-6 text-center text-sm text-neutral-400">
+                                    <div className="py-6 text-center text-sm text-neutral-500">
                                         {searchQuery
                                             ? t('existing.noMatchingMembers')
                                             : t('existing.noMembersAvailable')}
@@ -302,7 +299,7 @@ const AddTeachers = ({
                                             <div
                                                 className={`flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-medium ${
                                                     selectedMember?.id === member.id
-                                                        ? 'bg-primary-500 text-white'
+                                                        ? 'bg-primary-500 text-primary-foreground'
                                                         : 'bg-neutral-100 text-neutral-600'
                                                 }`}
                                             >
@@ -353,7 +350,7 @@ const AddTeachers = ({
                                     control={form.control}
                                     name="name"
                                     render={({ field: { onChange, value, ...field } }) => (
-                                        <FormItem>
+                                        <FormItem className="w-full">
                                             <FormControl>
                                                 <MyInput
                                                     inputType="text"
@@ -375,7 +372,7 @@ const AddTeachers = ({
                                     control={form.control}
                                     name="email"
                                     render={({ field: { onChange, value, ...field } }) => (
-                                        <FormItem>
+                                        <FormItem className="w-full">
                                             <FormControl>
                                                 <MyInput
                                                     inputType="email"

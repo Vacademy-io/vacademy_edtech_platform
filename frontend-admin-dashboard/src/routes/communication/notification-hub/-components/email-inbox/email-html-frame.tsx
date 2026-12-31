@@ -155,7 +155,7 @@ export function EmailHtmlFrame({ html, title, className }: Props) {
                     aria-label={showTrimmed ? t('hideTrimmedContent') : t('showTrimmedContent')}
                     aria-expanded={showTrimmed}
                 >
-                    <DotsThree size={16} weight="bold" />
+                    <DotsThree size={16} />
                 </button>
             )}
         </div>

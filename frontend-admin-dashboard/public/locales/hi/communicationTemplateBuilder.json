@@ -95,9 +95,9 @@
     "preview": {
         "title": "WhatsApp पूर्वावलोकन",
         "headerTextFallback": "हेडर टेक्स्ट",
-        "imageFallback": "📷 छवि",
-        "videoFallback": "🎬 वीडियो",
-        "documentFallback": "📄 दस्तावेज़",
+        "imageFallback": "छवि",
+        "videoFallback": "वीडियो",
+        "documentFallback": "दस्तावेज़",
         "bodyFallback": "आपका संदेश यहाँ दिखाई देगा...",
         "buttonFallback": "बटन {{n}}",
         "category": "श्रेणी:",

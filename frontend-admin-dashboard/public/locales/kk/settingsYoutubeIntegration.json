@@ -10,7 +10,7 @@
         "featureEnabled": "YouTube интеграциясы қосылды",
         "featureDisabled": "YouTube интеграциясы өшірілді",
         "toggleFailed": "Ауыстырып-қосқышты жаңарту сәтсіз аяқталды",
-        "oauthStartFailed": "YouTube OAuth іске қосу сәтсіз — консольді тексеріңіз.",
+        "oauthStartFailed": "YouTube жүйесіне кіру терезесі ашылмады. Қайталап көріңіз.",
         "disconnected": "YouTube ажыратылды",
         "disconnectFailed": "Ажырату сәтсіз аяқталды",
         "defaultsSaved": "Жүктеудің әдепкі мәндері сақталды",

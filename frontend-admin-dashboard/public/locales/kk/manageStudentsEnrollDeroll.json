@@ -1,6 +1,6 @@
 {
     "hero": {
-        "eyebrow": "БЕЛСЕНДІ МҮШЕЛІК",
+        "eyebrow": "Белсенді мүшелік",
         "noActiveMembership": "Белсенді мүшелік жоқ",
         "statusExpiry": "{{status}} · Мерзімі аяқталады: {{date}}",
         "statusNeverExpires": "{{status}} · Мерзімсіз",

@@ -229,8 +229,8 @@ export const LeaveTypeDialog = ({
         >
             <Form {...form}>
                 <form className="flex flex-col gap-4" noValidate>
-                    <div className="flex items-start gap-2 rounded-md bg-info-50 p-3 text-caption text-neutral-600">
-                        <Info size={16} className="mt-0.5 shrink-0 text-info-600" />
+                    <div className="border border-neutral-200 flex items-start gap-2 rounded-md bg-neutral-50 p-3 text-caption text-neutral-600">
+                        <Info size={16} className="mt-0.5 shrink-0 text-neutral-500" />
                         <span>
                             {isPaid ? t('info.paidType') : t('info.unpaidType')}
                         </span>

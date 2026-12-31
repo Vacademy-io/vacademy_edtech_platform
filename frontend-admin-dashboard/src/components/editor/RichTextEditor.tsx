@@ -102,7 +102,7 @@ export function RichTextEditor({
                                 />
                             </Suspense>
                         </div>
-                        <DialogFooter className="mt-3 flex shrink-0 justify-end gap-2">
+                        <DialogFooter className="mt-3 shrink-0">
                             <MyButton
                                 type="button"
                                 buttonType="secondary"

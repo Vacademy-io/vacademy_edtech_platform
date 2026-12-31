@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { cn } from '@/lib/utils';
 import BatchFilter, { ALL_BATCHES } from './BatchFilter';
 import OverviewView from './OverviewView';
 import ContentMapView from './ContentMapView';
 import LiveClassesView from './LiveClassesView';
 import AssessmentsView from './AssessmentsView';
 import FeedView from './FeedView';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 type PulseView = 'OVERVIEW' | 'CONTENT' | 'CLASSES' | 'ASSESSMENTS' | 'FEED';
 
@@ -28,36 +30,25 @@ export default function InstitutePulseTab({ instituteId }: { instituteId: string
     const scope = batch === ALL_BATCHES ? '' : batch;
 
     if (!instituteId) {
-        return (
-            <div className="rounded-md bg-white p-6 text-center text-sm text-neutral-500 shadow-sm">
-                No institute selected.
-            </div>
-        );
+        return <EmptyState title="No institute selected" />;
     }
 
     return (
-        <div className="flex flex-col gap-4 p-1">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex gap-1 overflow-x-auto rounded-lg border border-neutral-200 bg-neutral-50 p-1">
+        <div className="flex flex-col gap-4">
+            <PageHeader
+                title="Institute Pulse"
+                description="What is happening across the institute right now: learners in content, classes on air and assessments in progress."
+                actions={<BatchFilter value={batch} onChange={setBatch} />}
+            />
+            <Tabs value={view} onValueChange={(next) => setView(next as PulseView)}>
+                <TabsList variant="line">
                     {VIEWS.map((v) => (
-                        <button
-                            key={v.value}
-                            type="button"
-                            onClick={() => setView(v.value)}
-                            className={cn(
-                                'shrink-0 rounded-md px-3.5 py-1.5 text-sm transition-colors',
-                                view === v.value
-                                    ? 'bg-white font-semibold text-neutral-800 shadow-sm'
-                                    : 'text-neutral-500 hover:text-neutral-700'
-                            )}
-                        >
+                        <TabsTrigger key={v.value} value={v.value}>
                             {v.label}
-                        </button>
+                        </TabsTrigger>
                     ))}
-                </div>
-
-                <BatchFilter value={batch} onChange={setBatch} />
-            </div>
+                </TabsList>
+            </Tabs>
 
             {/* Each view owns its own poll and is enabled only while mounted, so only the visible
                 rail hits the backend. Overview is the exception: it deliberately subscribes to

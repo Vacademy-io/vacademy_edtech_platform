@@ -71,7 +71,7 @@ export const InvitePaymentSummaryLine = ({
                     'shrink-0 font-normal shadow-none',
                     summary.type === 'FREE'
                         ? 'border-success-200 bg-success-50 text-success-700'
-                        : 'border-primary-200 bg-primary-50 text-primary-500'
+                        : 'border-primary-300 bg-primary-50 text-primary-700'
                 )}
             >
                 {typeLabel}

@@ -52,7 +52,7 @@ export const TodayCard = forwardRef<HTMLButtonElement, TodayCardProps>(function 
             aria-busy={busy}
             onClick={onStart}
             className={cn(
-                'block min-h-48 w-96 shrink-0 rounded-lg border bg-card p-4 text-start shadow-sm transition-colors',
+                'block min-h-48 w-96 shrink-0 rounded-lg border bg-card p-4 text-start transition-colors',
                 'active:border-primary-500 active:bg-primary-50 disabled:cursor-not-allowed',
                 'focus:outline-none focus:ring-4 focus:ring-primary-300',
                 status.kind === 'now' ? 'border-primary-500' : 'border-border',

@@ -280,7 +280,7 @@ export const CreateInviteDialog = ({
                             <div className="flex flex-col gap-3" id="select-batch">
                                 <p className="text-subtitle font-semibold">
                                     {t('batchSelection.label')}
-                                    <span className="text-danger-600">*</span>
+                                    <span className="ms-0.5 text-danger-600">*</span>
                                 </p>
                                 <AddCourseButton
                                     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -307,7 +307,7 @@ export const CreateInviteDialog = ({
                             <div className="flex flex-col gap-3" id="select-batch">
                                 <p className="text-subtitle font-semibold">
                                     {t('batchSelection.label')}
-                                    <span className="text-danger-600">*</span>
+                                    <span className="ms-0.5 text-danger-600">*</span>
                                 </p>
                                 <FormField
                                     control={form.control}
@@ -396,7 +396,6 @@ export const CreateInviteDialog = ({
                                                                 <FormControl>
                                                                     <div className="flex items-center gap-2">
                                                                         <Checkbox
-                                                                            className="data-[state=checked]:bg-primary-500 data-[state=checked]:text-white"
                                                                             checked={currentValue.some(
                                                                                 (item) =>
                                                                                     item.id ===
@@ -460,7 +459,6 @@ export const CreateInviteDialog = ({
                                                                         <FormControl>
                                                                             <div className="flex items-center gap-2">
                                                                                 <Checkbox
-                                                                                    className="data-[state=checked]:bg-primary-500 data-[state=checked]:text-white"
                                                                                     checked={currentValue.some(
                                                                                         (item) =>
                                                                                             item.id ===
@@ -534,10 +532,8 @@ export const CreateInviteDialog = ({
                                                                         <label className="text-body">
                                                                             {t(
                                                                                 'batchSelection.maxBatchesLabel'
-                                                                            )}{' '}
-                                                                            <span className="text-danger-600">
-                                                                                *
-                                                                            </span>
+                                                                            )}
+                                                                            <span className="ms-0.5 text-danger-600">*</span>
                                                                         </label>
                                                                         <input
                                                                             type="number"

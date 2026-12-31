@@ -36,6 +36,7 @@ import {
     useDevicesQuery,
 } from './api';
 import { ConfirmActionDialog } from './ConfirmActionDialog';
+import { Segmented } from '@/components/design-system/segmented';
 
 /** While a claimed panel waits for its Confirm, the admin is watching for that one change. */
 const CONFIRM_WATCH_POLL_MS = 5_000;
@@ -483,31 +484,19 @@ function DetailsStep({
                                 {t('addPanel.details.numberLabel')}
                             </FormLabel>
                             <FormDescription>{t('addPanel.details.numberHelp')}</FormDescription>
-                            <div
-                                role="radiogroup"
-                                aria-labelledby="classroom-panel-number"
-                                className="flex gap-2"
-                            >
-                                {preview.match_options.map((option) => (
-                                    <MyButton
-                                        key={option}
-                                        type="button"
-                                        role="radio"
-                                        aria-checked={field.value === option}
-                                        buttonType={
-                                            field.value === option ? 'primary' : 'secondary'
-                                        }
-                                        scale="large"
-                                        className="h-14 min-w-0 flex-1 text-h3 sm:min-w-0"
-                                        onClick={() => {
-                                            field.onChange(option);
-                                            form.clearErrors('match_code');
-                                        }}
-                                    >
-                                        {option}
-                                    </MyButton>
-                                ))}
-                            </div>
+                            <Segmented
+                                asRadio
+                                labelledBy="classroom-panel-number"
+                                value={field.value}
+                                onChange={(option) => {
+                                    field.onChange(option);
+                                    form.clearErrors('match_code');
+                                }}
+                                options={preview.match_options.map((option) => ({
+                                    value: option,
+                                    label: option,
+                                }))}
+                            />
                             <FormMessage />
                         </FormItem>
                     )}

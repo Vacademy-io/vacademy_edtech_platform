@@ -1,7 +1,8 @@
 {
     "view": {
         "list": "Список",
-        "calendar": "Календарь"
+        "calendar": "Календарь",
+        "label": "Вид"
     },
     "today": "Сегодня",
     "previousMonth": "Предыдущий месяц",

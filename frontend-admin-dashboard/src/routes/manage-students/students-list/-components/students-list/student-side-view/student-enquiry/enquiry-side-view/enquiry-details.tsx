@@ -10,12 +10,11 @@ import { Warning } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { CustomFieldValueDisplay } from '@/components/common/custom-fields/CustomFieldValueDisplay';
 import { isPrivateMediaUrl } from '@/lib/private-media';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const InfoRow = ({ label, value }: { label: string; value: string | null | undefined }) => (
     <div className="flex flex-col gap-0.5 border-b border-neutral-100 py-2 last:border-0">
-        <span className="text-xs font-medium uppercase tracking-wide text-neutral-500">
-            {label}
-        </span>
+        <span className="text-caption font-medium text-neutral-500">{label}</span>
         {isPrivateMediaUrl(value) ? (
             // An uploaded file stored as a private-bucket link: open it through a signed link.
             <CustomFieldValueDisplay value={value} fieldType="file" className="text-sm" />
@@ -25,25 +24,15 @@ const InfoRow = ({ label, value }: { label: string; value: string | null | undef
     </div>
 );
 
-const SectionCard = ({ title, children }: { title: string; children: React.ReactNode }) => (
-    <div className="rounded-xl border border-neutral-100 bg-white p-4 shadow-sm">
-        <h4 className="mb-3 flex items-center gap-2 text-sm font-semibold text-neutral-700">
-            <div className="h-3.5 w-1 rounded-full bg-primary-500" />
-            {title}
-        </h4>
-        {children}
-    </div>
-);
-
 const StatusBadge = ({ status }: { status: string }) => {
     const { t } = useTranslation('admissionsEnquiryDetails');
     const colors: Record<string, string> = {
-        NEW: 'bg-blue-100 text-blue-700',
-        CONTACTED: 'bg-green-100 text-green-700',
-        QUALIFIED: 'bg-purple-100 text-purple-700',
-        NOT_ELIGIBLE: 'bg-red-100 text-red-700',
-        ENQUIRY: 'bg-amber-100 text-amber-700',
-        APPLICATION: 'bg-indigo-100 text-indigo-700',
+        NEW: 'bg-info-50 text-info-700',
+        CONTACTED: 'bg-neutral-100 text-neutral-700',
+        QUALIFIED: 'bg-success-50 text-success-700',
+        NOT_ELIGIBLE: 'bg-danger-50 text-danger-700',
+        ENQUIRY: 'bg-neutral-100 text-neutral-700',
+        APPLICATION: 'bg-info-50 text-info-700',
     };
     const cls = colors[status] ?? 'bg-gray-100 text-gray-700';
     const statusLabels: Record<string, string> = {
@@ -56,7 +45,7 @@ const StatusBadge = ({ status }: { status: string }) => {
     };
     const label = statusLabels[status] ?? status.replace(/_/g, ' ');
     return (
-        <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${cls}`}>
+        <span className={`inline-flex rounded-full px-2 py-0.5 text-caption font-medium ${cls}`}>
             {label}
         </span>
     );
@@ -131,12 +120,12 @@ export const EnquiryDetails = ({ enquiryId }: { enquiryId: string | null }) => {
             )}
 
             {/* Header Card */}
-            <div className="rounded-xl border border-neutral-100 bg-gradient-to-r from-neutral-50 to-primary-50/20 p-4 shadow-sm">
+            <div className="rounded-xl border border-neutral-100 bg-card p-4">
                 {/* Tracking ID */}
                 {data.tracking_id && (
                     <div className="mb-3 flex items-center justify-between">
                         <div>
-                            <p className="text-caption font-semibold uppercase tracking-wide text-neutral-400">
+                            <p className="text-caption font-medium text-neutral-500">
                                 {t('header.trackingId')}
                             </p>
                             <p className="mt-0.5 font-mono text-sm font-semibold text-neutral-800">
@@ -148,7 +137,7 @@ export const EnquiryDetails = ({ enquiryId }: { enquiryId: string | null }) => {
                                 navigator.clipboard.writeText(data.tracking_id!);
                                 toast.success(t('header.copiedToast'));
                             }}
-                            className="flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-500 shadow-sm transition hover:border-primary-300 hover:text-primary-600"
+                            className="flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-500 transition hover:border-primary-300 hover:text-primary-600"
                         >
                             <svg
                                 className="size-3.5"
@@ -168,14 +157,14 @@ export const EnquiryDetails = ({ enquiryId }: { enquiryId: string | null }) => {
                 {/* Status Grid */}
                 <div className="grid grid-cols-2 gap-3">
                     <div className="rounded-lg bg-white/70 px-3 py-2.5 shadow-sm">
-                        <p className="mb-1.5 text-caption font-semibold uppercase tracking-wide text-neutral-400">
+                        <p className="mb-1.5 text-caption font-medium text-neutral-500">
                             {t('header.enquiryStatus')}
                         </p>
                         <StatusBadge status={data.enquiry_status} />
                     </div>
                     {data.overall_status && (
                         <div className="rounded-lg bg-white/70 px-3 py-2.5 shadow-sm">
-                            <p className="mb-1.5 text-caption font-semibold uppercase tracking-wide text-neutral-400">
+                            <p className="mb-1.5 text-caption font-medium text-neutral-500">
                                 {t('header.overallStatus')}
                             </p>
                             <StatusBadge status={data.overall_status} />
@@ -216,7 +205,7 @@ export const EnquiryDetails = ({ enquiryId }: { enquiryId: string | null }) => {
                 />
                 {(data.lead_score != null || data.interest_score != null) && (
                     <div className="flex flex-col gap-0.5 border-b border-neutral-100 py-2 last:border-0">
-                        <span className="text-xs font-medium uppercase tracking-wide text-neutral-500">
+                        <span className="text-caption font-medium text-neutral-500">
                             {t('sections.enquiryInfo.leadInterestScore')}
                         </span>
                         <LeadScoreBadge score={data.lead_score ?? data.interest_score} size="md" />

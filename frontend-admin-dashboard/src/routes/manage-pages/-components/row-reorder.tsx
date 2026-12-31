@@ -87,7 +87,7 @@ export const DragHandle = ({
         className="flex shrink-0 cursor-grab items-center rounded p-0.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 active:cursor-grabbing"
         {...props}
     >
-        <DotsSixVertical className="size-4" weight="bold" />
+        <DotsSixVertical className="size-4" />
     </span>
 );
 

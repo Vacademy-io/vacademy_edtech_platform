@@ -32,6 +32,7 @@ import {
     type DiscussionModerationAction,
     type DiscussionPostView,
 } from './discussion-types';
+import { formatDateTime } from '@/lib/formatters';
 
 const REACTION_EMOJI = new Map(DISCUSSION_REACTIONS.map((r) => [r.key as string, r]));
 
@@ -45,7 +46,7 @@ function relativeTime(value: string | number | undefined): string {
 function absoluteTime(value: string | number | undefined): string | undefined {
     if (value === undefined || value === null) return undefined;
     const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? undefined : date.toLocaleString();
+    return Number.isNaN(date.getTime()) ? undefined : formatDateTime(date);
 }
 
 function Tag({
@@ -58,10 +59,10 @@ function Tag({
     return (
         <span
             className={cn(
-                'rounded-full px-2 py-0.5 text-caption',
-                tone === 'primary' && 'bg-primary-50 text-primary-600',
-                tone === 'info' && 'bg-info-50 text-info-700',
-                tone === 'neutral' && 'bg-neutral-100 text-neutral-600'
+                'rounded-full px-2 py-0.5 text-caption font-medium',
+                tone === 'primary' && 'bg-primary-50 text-primary-700',
+                tone === 'info' && 'bg-neutral-100 text-neutral-700',
+                tone === 'neutral' && 'bg-neutral-100 text-neutral-700'
             )}
         >
             {children}
@@ -149,7 +150,7 @@ export function DiscussionPostCard({
                 </span>
                 {post.edited_at && (
                     <span
-                        className="text-caption text-neutral-400"
+                        className="text-caption text-neutral-500"
                         title={absoluteTime(post.edited_at)}
                     >
                         · edited

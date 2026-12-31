@@ -36,6 +36,7 @@ import {
     LmsConnectionNotice,
     PendingWork,
 } from '@/routes/dashboard/-components/crm/BusinessWidgets';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/lms-dashboard/')({
     component: LmsDashboardPage,
@@ -51,7 +52,7 @@ function LmsDashboardPage() {
     const { t } = useTranslation('crmDashboard');
     const { setNavHeading } = useNavHeadingStore();
     useEffect(() => {
-        setNavHeading(<h1 className="font-medium">{t('lms.title')}</h1>);
+        setNavHeading(t('lms.title'));
     }, [setNavHeading, t]);
 
     const { data: institute } = useSuspenseQuery(useInstituteQuery());
@@ -103,41 +104,29 @@ function LmsDashboardPage() {
         <LayoutContainer>
             <div className="flex flex-col gap-5">
                 <ContinueTeachingWidget instituteId={instituteId} returnTo="lms-dashboard" />
-                <div>
-                    <h1 className="font-semibold text-neutral-900">
-                        <span className="text-h2">{t('lms.title')}</span>
-                    </h1>
-                    <p className="text-neutral-500">
-                        <span className="text-body">
-                            {t('lms.subtitle', {
-                                learners: instituteTerms().learners.toLowerCase(),
-                            })}
-                        </span>
-                    </p>
-                </div>
+                <PageHeader
+                    title={t('lms.title')}
+                    description={t('lms.subtitle', {
+                        learners: instituteTerms().learners.toLowerCase(),
+                    })}
+                />
                 {/* Key numbers first: active learners, courses, team, fees, live sessions. */}
                 <KeyNumbers />
                 <LmsConnectionNotice />
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    {links.map(([key, I, href]) => (
+                <div className="flex flex-wrap gap-2">
+                    {links.map(([key, LinkIcon, href]) => (
                         <CrmLink
                             key={key}
                             href={href}
-                            className="flex items-center gap-3 rounded-xl border border-neutral-200 bg-white p-4 transition-shadow hover:border-primary-300 hover:shadow-md"
+                            className="inline-flex h-9 items-center gap-2 rounded-lg border border-neutral-200 bg-card px-3 text-body font-medium text-neutral-800 transition-colors hover:border-neutral-300 hover:bg-neutral-50"
                         >
-                            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                                <I size={18} weight="duotone" />
-                            </span>
-                            <span className="min-w-0">
-                                <span className="block font-medium text-neutral-800">
-                                    <span className="text-body">{t(`lms.links.${key}`)}</span>
+                            <LinkIcon size={16} className="shrink-0 text-neutral-500" />
+                            {t(`lms.links.${key}`)}
+                            {key === 'liveDashboard' && liveCaption && (
+                                <span className="text-caption font-normal text-neutral-600">
+                                    {liveCaption}
                                 </span>
-                                {key === 'liveDashboard' && liveCaption && (
-                                    <span className="block truncate text-neutral-500">
-                                        <span className="text-caption">{liveCaption}</span>
-                                    </span>
-                                )}
-                            </span>
+                            )}
                         </CrmLink>
                     ))}
                 </div>

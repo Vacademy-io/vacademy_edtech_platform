@@ -71,9 +71,9 @@ export function SurveyQuestionsEditor({ sections, onChange, problems, totalQuest
                 const sectionProblems = problems.filter((p) => p.sectionKey === section.key);
                 return (
                     <div key={section.key} className="flex flex-col gap-3">
-                        <div className="flex flex-col gap-3 rounded-lg border border-primary-200 bg-primary-50/40 p-4">
+                        <div className="flex flex-col gap-3 rounded-lg bg-neutral-50 p-4">
                             <div className="flex items-center gap-2">
-                                <span className="text-caption font-semibold uppercase text-primary-500">
+                                <span className="text-body font-medium text-neutral-700">
                                     {t('section.label', {
                                         n: si + 1,
                                         total: questionSections.length,
@@ -143,7 +143,7 @@ export function SurveyQuestionsEditor({ sections, onChange, problems, totalQuest
                         </div>
 
                         {section.questions.length === 0 ? (
-                            <p className="rounded-md border border-dashed border-neutral-300 bg-white px-4 py-6 text-center text-body text-neutral-500">
+                            <p className="px-4 py-6 text-center text-body text-neutral-600">
                                 {t('section.empty')}
                             </p>
                         ) : null}
@@ -202,7 +202,7 @@ export function SurveyQuestionsEditor({ sections, onChange, problems, totalQuest
                                             ])
                                         }
                                     >
-                                        <span className="inline-flex items-center gap-1 text-body font-semibold text-primary-500">
+                                        <span className="inline-flex items-center gap-1 text-body font-medium text-primary-600">
                                             <Plus className="size-4" />
                                             {t('section.addQuestion')}
                                         </span>
@@ -212,7 +212,7 @@ export function SurveyQuestionsEditor({ sections, onChange, problems, totalQuest
                                         scale="medium"
                                         onClick={() => setBulkFor(section.key)}
                                     >
-                                        <ListPlus className="me-1 size-4" />
+                                        <ListPlus className="size-4" />
                                         {t('section.addStatements')}
                                     </MyButton>
                                 </>
@@ -228,7 +228,7 @@ export function SurveyQuestionsEditor({ sections, onChange, problems, totalQuest
                     scale="medium"
                     onClick={() => onChange([...sections, newSection()])}
                 >
-                    <Plus className="me-1 size-4" />
+                    <Plus className="size-4" />
                     {t('section.add')}
                 </MyButton>
             </div>

@@ -22,7 +22,7 @@
         "total": "Total",
         "totalLeads": "Total leads",
         "pending": "Pending",
-        "totalRowLabel": "TOTAL",
+        "totalRowLabel": "Total",
         "emptyStatusesHidden_one": "{{count}} status column with only zeros is hidden here (the CSV export has every status).",
         "emptyStatusesHidden_other": "{{count}} status columns with only zeros are hidden here (the CSV export has every status).",
         "showStagesOnly": "Stages only",

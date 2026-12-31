@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CircleNotch, ArrowsClockwise, Sparkle } from '@phosphor-icons/react';
+import { CircleNotch, ArrowsClockwise } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -107,7 +108,7 @@ export function ThumbnailPickerPanel({
     return (
         <div className="rounded-lg border bg-card p-3 shadow-sm">
             <div className="mb-2 flex items-center justify-between">
-                <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="text-caption font-medium text-muted-foreground">
                     {t('heading')}
                 </div>
                 <Button
@@ -228,7 +229,7 @@ function ThumbnailPlaceholder({
                 </div>
             ) : (
                 <div className="flex flex-col items-center gap-1 px-3 text-center">
-                    <Sparkle className="size-4 text-neutral-400" />
+                    <AiMark className="size-4 text-neutral-400" />
                     {t('placeholder.empty')}
                 </div>
             )}

@@ -8,7 +8,6 @@ import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { StatusChip } from '@/components/design-system/status-chips';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
-import { cn } from '@/lib/utils';
 import {
     getOmrBatch,
     getOmrSetPaper,
@@ -16,8 +15,9 @@ import {
     type OmrSheet,
 } from '../../-services/omr-services';
 import { OMR_BATCH_TONE, OMR_POLL_MS } from './OmrUploadsList';
-import { OmrStat } from './OmrCard';
 import { OmrSheetRow } from './OmrSheetRow';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { Segmented } from '@/components/design-system/segmented';
 
 type Filter = 'NEEDS_REVIEW' | 'FLAGGED' | 'GRADED' | 'FAILED' | 'SKIPPED';
 const FILTERS: Filter[] = ['NEEDS_REVIEW', 'FLAGGED', 'GRADED', 'FAILED', 'SKIPPED'];
@@ -151,29 +151,21 @@ export const OmrBatchReviewDialog = ({
                         {batch.error_message && (
                             <p className="text-caption text-warning-700">{batch.error_message}</p>
                         )}
-                        <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
-                            <OmrStat label={t('stats.sheets')} value={c?.sheets ?? 0} />
-                            <OmrStat
-                                label={t('stats.graded')}
-                                value={c?.graded ?? 0}
-                                tone="text-success-600"
-                            />
-                            <OmrStat
+                        <StatStrip columns={5} compact>
+                            <Stat label={t('stats.sheets')} value={c?.sheets ?? 0} />
+                            <Stat label={t('stats.graded')} value={c?.graded ?? 0} />
+                            <Stat
                                 label={t('stats.needsReview')}
                                 value={c?.needs_review ?? 0}
-                                tone="text-warning-600"
+                                tone="warning"
                             />
-                            <OmrStat
+                            <Stat
                                 label={t('stats.flagged')}
                                 value={c?.flagged ?? 0}
-                                tone="text-warning-600"
+                                tone="warning"
                             />
-                            <OmrStat
-                                label={t('stats.failed')}
-                                value={c?.failed ?? 0}
-                                tone="text-danger-600"
-                            />
-                        </div>
+                            <Stat label={t('stats.failed')} value={c?.failed ?? 0} tone="danger" />
+                        </StatStrip>
                         {reading > 0 && (
                             <p className="flex items-center gap-2 text-caption text-neutral-500">
                                 <CircleNotch size={14} className="animate-spin text-primary-500" />
@@ -181,23 +173,19 @@ export const OmrBatchReviewDialog = ({
                             </p>
                         )}
 
-                        <div className="flex flex-wrap gap-2">
-                            {FILTERS.map((f) => (
-                                <button
-                                    key={f}
-                                    type="button"
-                                    onClick={() => setFilter(f)}
-                                    className={cn(
-                                        'rounded-full border px-3 py-1 text-caption font-medium',
-                                        f === filter
-                                            ? 'border-primary-500 bg-primary-50 text-primary-600'
-                                            : 'border-neutral-200 bg-white text-neutral-600 hover:border-primary-300'
-                                    )}
-                                >
-                                    {t(`review.filter.${f}`)} ({countOf(f)})
-                                </button>
-                            ))}
-                        </div>
+                        <Segmented
+                            size="small"
+                            value={filter}
+                            onChange={setFilter}
+                            options={FILTERS.map((f) => ({
+                                value: f,
+                                label: (
+                                    <>
+                                        {t(`review.filter.${f}`)}({countOf(f)})
+                                    </>
+                                ),
+                            }))}
+                        />
 
                         {shown.length === 0 ? (
                             <p className="text-sm text-neutral-500">{t('review.emptyFilter')}</p>

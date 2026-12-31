@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle, Warning, Robot, LinkSimple, Users } from '@phosphor-icons/react';
+import { CheckCircle, Warning, LinkSimple, Users } from '@phosphor-icons/react';
 import { toast } from 'sonner';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
@@ -17,6 +17,7 @@ import {
     saveAiVoiceCarrier,
     unlinkAiVoiceCarrier,
 } from '../-services/ai-voice-carrier';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface DedicatedDraft {
     authId: string;
@@ -170,30 +171,19 @@ export function AiVoiceCarrierCard() {
     const busy = saveMutation.isPending || unlinkMutation.isPending;
 
     return (
-        <Card>
-            <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
-                <div className="flex flex-col gap-1">
-                    <CardTitle className="flex items-center gap-2">
-                        <Robot className="text-primary-500" />
-                        AI calling line
-                    </CardTitle>
-                    <CardDescription>
-                        Which phone line your AI agent calls from. AI calls need a Vacademy Voice
-                        line to stream the conversation — your team’s own calling is unaffected by
-                        anything on this card.
-                    </CardDescription>
-                </div>
-                <MyButton
+        <SectionCard
+            title="AI calling line"
+            description="Which phone line your AI agent calls from. AI calls need a Vacademy Voice line to stream the conversation — your team’s own calling is unaffected by anything on this card."
+            actions={<MyButton
                     buttonType="primary"
                     scale="medium"
                     onClick={() => saveMutation.mutate()}
                     disable={busy}
                 >
                     {saveMutation.isPending ? 'Saving…' : 'Save'}
-                </MyButton>
-            </CardHeader>
-
-            <CardContent className="flex flex-col gap-5">
+                </MyButton>}
+            bodyClassName="flex flex-col gap-5"
+        >
                 <StatusBanner view={view} />
 
                 <div className="flex flex-col gap-3">
@@ -223,7 +213,7 @@ export function AiVoiceCarrierCard() {
                 {mode === 'PRIMARY' && view.dedicatedConfigured && (
                     <div className="flex items-start gap-2 rounded-lg border border-warning-200 bg-warning-50 p-3">
                         <Warning className="mt-0.5 shrink-0 text-warning-600" />
-                        <span className="text-caption text-warning-800">
+                        <span className="text-caption text-warning-700">
                             Saving will remove the dedicated line and its stored Plivo
                             credentials. To pause it instead and keep the credentials, switch
                             back and turn off “Line active”.
@@ -321,8 +311,7 @@ export function AiVoiceCarrierCard() {
                         )}
                     </section>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }
 
@@ -331,7 +320,7 @@ function StatusBanner({ view }: { view: AiVoiceCarrierView }) {
         return (
             <div className="flex items-start gap-2 rounded-lg border border-success-200 bg-success-50 p-3">
                 <CheckCircle className="mt-0.5 shrink-0 text-success-600" />
-                <span className="text-caption text-success-800">
+                <span className="text-caption text-success-700">
                     AI calls are ready to go out
                     {view.mode === 'DEDICATED'
                         ? ' on the dedicated line'
@@ -344,7 +333,7 @@ function StatusBanner({ view }: { view: AiVoiceCarrierView }) {
     return (
         <div className="flex items-start gap-2 rounded-lg border border-warning-200 bg-warning-50 p-3">
             <Warning className="mt-0.5 shrink-0 text-warning-600" />
-            <span className="text-caption text-warning-800">
+            <span className="text-caption text-warning-700">
                 {view.blockingReason ?? 'AI calls can’t be placed yet.'}
             </span>
         </div>
@@ -375,7 +364,7 @@ function OptionTile({
             className={cn(
                 'flex w-full items-start gap-3 rounded-lg border p-4 text-left transition-colors',
                 selected
-                    ? 'border-primary-400 bg-primary-50'
+                    ? 'border-primary-300 bg-primary-50'
                     : 'border-neutral-200 bg-neutral-50 hover:border-neutral-300',
                 disabled && 'cursor-not-allowed opacity-60 hover:border-neutral-200'
             )}
@@ -413,7 +402,7 @@ function ToggleRow({
                 <Label className="text-subtitle font-regular text-neutral-700">{label}</Label>
                 {description && <span className="text-caption text-neutral-500">{description}</span>}
             </div>
-            <Switch checked={checked} onCheckedChange={onChange} />
+            <Switch aria-label={label} checked={checked} onCheckedChange={onChange} />
         </div>
     );
 }

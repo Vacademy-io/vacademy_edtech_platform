@@ -25,7 +25,7 @@
         "label": "Search Counsellors",
         "placeholder": "Type to search counsellors...",
         "loading": "Searching...",
-        "alreadyAdded": "✓ Already added",
+        "alreadyAdded": "Already added",
         "noneFound": "No counsellors found"
     },
     "selected": {

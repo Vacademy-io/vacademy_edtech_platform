@@ -17,7 +17,7 @@
     "inviteLinksDialog": {
         "invitePage": "आमंत्रण पृष्ठ",
         "unknownSession": "अज्ञात सत्र",
-        "dialogTitle": "📨 आमंत्रण लिंक - {{sessionName}}",
+        "dialogTitle": "आमंत्रण लिंक - {{sessionName}}",
         "unknownLevel": "अज्ञात स्तर",
         "courseLabel": "कोर्स:",
         "levelLabel": "स्तर:",

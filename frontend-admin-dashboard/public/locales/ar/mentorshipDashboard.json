@@ -23,7 +23,8 @@
         },
         "sessionsAhead": {
             "label": "الجلسات القادمة",
-            "hint": "الأيام السبعة القادمة"
+            "hint": "الأيام السبعة القادمة",
+            "today": "اليوم: {{today}}"
         },
         "averageRating": {
             "label": "متوسط التقييم",
@@ -40,6 +41,11 @@
         "requests": {
             "label": "Requests waiting",
             "detail": "Waiting for your decision"
+        },
+        "held": {
+            "label": "الجلسات المنعقدة",
+            "attendance": "نسبة الحضور {{rate}}%",
+            "allTime": "منذ البداية"
         }
     },
     "outcomes": {
@@ -145,5 +151,10 @@
         "rating": "★ {{rating}}",
         "detail_one": "{{count}} rating · {{students}} {{learners}}",
         "detail_other": "{{count}} ratings · {{students}} {{learners}}"
+    },
+    "none": {
+        "title": "لا يوجد مرشدون بعد",
+        "text": "أضف مرشدًا وأسند إليه بعض {{learners}}. ستظهر جلساته وتقييماته وطلباته هنا.",
+        "action": "الذهاب إلى المرشدين"
     }
 }

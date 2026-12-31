@@ -80,7 +80,7 @@
 //                             input={input}
 //                             inputType="number"
 //                             onChangeFunction={handleInputChange}
-//                             className="w-[50px]"
+//                             className="w-16 text-center"
 //                             inputPlaceholder="1"
 //                             disabled={isDisabled}
 //                         />

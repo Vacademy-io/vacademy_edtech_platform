@@ -1,15 +1,6 @@
 import { MyButton } from '@/components/design-system/button';
-import { Separator } from '@/components/ui/separator';
-import { Card, CardContent } from '@/components/ui/card';
-import {
-    Info,
-    CalendarBlank,
-    Gear,
-    Eye,
-    ArrowsLeftRight,
-    Sparkle,
-    ListChecks,
-} from '@phosphor-icons/react';
+import { Info, Eye, ArrowsLeftRight, ListChecks } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { StepContentProps } from '@/types/assessments/step-content-props';
 import { zodResolver } from '@hookform/resolvers/zod';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -72,6 +63,8 @@ import {
     reportOptionsFormFromWire,
 } from '@/types/assessments/report-options';
 import { isApiSourced } from '../../../../../assessment-list/-utils.ts/assessment-source';
+import { SectionCard as HouseSectionCard } from '@/components/design-system/section-card';
+import { StepHeader } from './StepHeader';
 
 // convertDateFormat lives in -utils/helper; Step 3 still imports it from here.
 export { convertDateFormat } from '../../-utils/helper';
@@ -82,7 +75,7 @@ const resultTypeOptionClass = (selected: boolean, locked: boolean) =>
         'flex gap-3 rounded-lg border p-4 transition-colors',
         locked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
         selected
-            ? 'border-primary-400 bg-primary-50'
+            ? 'border-primary-300 bg-primary-50'
             : cn(
                   'border-neutral-200 bg-white',
                   !locked && 'hover:border-primary-200 hover:bg-primary-50/40'
@@ -101,32 +94,17 @@ const ManagedByApiNote = () => {
 };
 
 const SectionCard = ({
-    icon: Icon,
     title,
     description,
     children,
 }: {
-    icon: React.ComponentType<{ className?: string }>;
     title: string;
     description?: string;
     children: React.ReactNode;
 }) => (
-    <Card className="border-slate-200 shadow-sm">
-        <CardContent className="p-5 sm:p-6">
-            <div className="mb-5 flex items-start gap-3 border-b border-slate-100 pb-4">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                    <Icon className="h-4 w-4" />
-                </div>
-                <div className="flex flex-col">
-                    <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
-                    {description && (
-                        <p className="text-xs text-slate-500">{description}</p>
-                    )}
-                </div>
-            </div>
-            <div className="flex flex-col gap-5">{children}</div>
-        </CardContent>
-    </Card>
+    <HouseSectionCard title={title} description={description} bodyClassName="flex flex-col gap-5">
+        {children}
+    </HouseSectionCard>
 );
 
 /** This test's saved registration form fields (Step 3), in form order, for the report picker. */
@@ -150,12 +128,12 @@ const NavigationHeader = ({ examType, isUpdate = false }: { examType: string; is
     return (
         <div className="flex items-center gap-4">
             <CaretLeft onClick={handleBack} className="cursor-pointer" />
-            <h1 className="text-lg">
+            <h2 className="text-lg">
                 {isUpdate
                     ? (examType === 'SURVEY' ? t('navigation.updateSurvey') : t('navigation.updateAssessment'))
                     : (examType === 'SURVEY' ? t('navigation.createSurvey') : t('navigation.createAssessment'))
                 }
-            </h1>
+            </h2>
         </div>
     );
 };
@@ -176,7 +154,7 @@ const TestCreationFields = ({ control, form, examType, instituteDetails }: any) 
                                     inputType="text"
                                     inputPlaceholder={t('unusedFields.testCreation.titlePlaceholder')}
                                     input={field.value}
-                                    labelStyle="font-thin"
+
                                     onChangeFunction={field.onChange}
                                     error={
                                         form.formState.errors.testCreation
@@ -234,7 +212,7 @@ const LiveDateRangeFields = ({ control, form }: any) => {
                                 <MyInput
                                     inputType="datetime-local"
                                     input={field.value}
-                                    labelStyle="font-thin"
+
                                     onChangeFunction={field.onChange}
                                     error={
                                         form.formState.errors.testCreation?.liveDateRange
@@ -260,7 +238,7 @@ const LiveDateRangeFields = ({ control, form }: any) => {
                                 <MyInput
                                     inputType="datetime-local"
                                     input={field.value}
-                                    labelStyle="font-thin"
+
                                     onChangeFunction={field.onChange}
                                     error={
                                         form.formState.errors.testCreation?.liveDateRange
@@ -381,7 +359,7 @@ const ReattemptCountField = ({ control, form }: any) => {
                                     inputType="number"
                                     inputPlaceholder={t('unusedFields.reattemptCount.placeholder')}
                                     input={field.value}
-                                    labelStyle="font-thin"
+
                                     onChangeFunction={field.onChange}
                                     error={form.formState.errors.reattemptCount?.message}
                                     required={true}
@@ -1021,28 +999,27 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
 
     return (
         <FormProvider {...form}>
-            <form>
-                <div className="m-0 flex items-center justify-between p-0">
-                    <div>
-                        <h1>{t('header.title')}</h1>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            {t('header.description')}
-                        </p>
-                    </div>
-                    <MyButton
-                        type="button"
-                        scale="large"
-                        buttonType="primary"
-                        disable={assessmentId === 'defaultId' ? !isFormValid : false}
-                        onClick={handleSubmit(onSubmit, onInvalid)}
-                    >
-                        {assessmentId !== 'defaultId' ? t('header.updateButton') : t('header.nextButton')}
-                    </MyButton>
-                </div>
-                <Separator className="my-4" />
+            <form className="flex flex-col gap-5">
+                <StepHeader
+                    title={t('header.title')}
+                    description={t('header.description')}
+                    actions={
+                        <MyButton
+                            type="button"
+                            scale="medium"
+                            buttonType="primary"
+                            disable={assessmentId === 'defaultId' ? !isFormValid : false}
+                            onClick={handleSubmit(onSubmit, onInvalid)}
+                        >
+                            {assessmentId !== 'defaultId'
+                                ? t('header.updateButton')
+                                : t('header.nextButton')}
+                        </MyButton>
+                    }
+                />
                 <div className="flex flex-col gap-5">
                     {showLearnerVisibility && isLearnerVisibilityStatus(savedStatus) && (
-                        <SectionCard icon={Eye} title={t('learnerVisibility.title')}>
+                        <SectionCard title={t('learnerVisibility.title')}>
                             <LearnerVisibilityControl
                                 key={`${assessmentId}-${savedStatus}`}
                                 assessmentId={assessmentId ?? ''}
@@ -1052,7 +1029,6 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                         </SectionCard>
                     )}
                     <SectionCard
-                        icon={Info}
                         title={
                             examType === 'SURVEY'
                                 ? t('basicInfoSection.titleSurvey')
@@ -1074,7 +1050,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                                                 inputType="text"
                                                 inputPlaceholder={t('basicInfoSection.titlePlaceholder')}
                                                 input={field.value}
-                                                labelStyle="font-thin"
+
                                                 onChangeFunction={field.onChange}
                                                 error={
                                                     form.formState.errors.testCreation
@@ -1101,10 +1077,10 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                                         SystemTerms.Subjects
                                     )}
                                     name="testCreation.subject"
-                                    labelStyle="font-thin"
+
                                     options={subjectOptions}
                                     control={form.control}
-                                    className="!w-full font-thin"
+                                    className="!w-full"
                                 />
                             </div>
                         </div>
@@ -1154,7 +1130,6 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                             key: 'boundation_end_date',
                         })) && (
                         <SectionCard
-                            icon={CalendarBlank}
                             title={t('liveDateRangeSection.title')}
                             description={t('liveDateRangeSection.description')}
                         >
@@ -1194,7 +1169,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                                                         }
                                                         size="large"
                                                         label={t('liveDateRangeSection.startDateLabel')}
-                                                        labelStyle="font-thin"
+
                                                         {...field}
                                                         className="!w-full"
                                                     />
@@ -1231,7 +1206,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                                                         }
                                                         size="large"
                                                         label={t('liveDateRangeSection.endDateLabel')}
-                                                        labelStyle="font-thin"
+
                                                         {...field}
                                                         className="!w-full"
                                                     />
@@ -1245,7 +1220,6 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                     )}
 
                     <SectionCard
-                        icon={Gear}
                         title={t('attemptSettingsSection.title')}
                         description={t('attemptSettingsSection.description')}
                     >
@@ -1262,7 +1236,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                                                 'attemptSettingsSection.reattemptCountPlaceholder'
                                             )}
                                             input={field.value}
-                                            labelStyle="text-xs"
+                                            labelStyle="text-caption text-neutral-600"
                                             onChangeFunction={field.onChange}
                                             error={form.formState.errors?.reattemptCount?.message}
                                             required={true}
@@ -1286,7 +1260,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                         <div className="flex flex-col gap-3">
                             <p className="text-sm font-medium">
                                 {t('attemptSettingsSection.resultEvaluationType.label')}
-                                <span className="ml-0.5 text-danger-500">*</span>
+                                <span className="ms-0.5 text-danger-600">*</span>
                             </p>
                             {isApiManaged && <ManagedByApiNote />}
                             <FormField
@@ -1397,7 +1371,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                                             ) || []
                                         }
                                         control={form.control}
-                                        className="w-56 font-thin"
+                                        className="w-56"
                                         required={
                                             getStepKey({
                                                 assessmentDetails,
@@ -1440,7 +1414,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                             onClick={() => setShowAdvanced((open) => !open)}
                         >
                             <span className="flex items-center gap-2">
-                                <SlidersHorizontal size={16} weight="bold" />
+                                <SlidersHorizontal size={16} />
                                 {t('attemptSettingsSection.advanced.title')}
                             </span>
                             <CaretDown
@@ -1467,9 +1441,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                             render={({ field }) => (
                                 <FormItem className="flex items-start justify-between gap-4 space-y-0 rounded-lg border border-slate-200 bg-white p-4 transition-colors hover:border-primary-200 hover:bg-primary-50/20">
                                     <div className="flex items-start gap-3">
-                                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                                            <Sparkle className="h-4 w-4" />
-                                        </div>
+                                        <AiMark className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                                         <div className="flex flex-col">
                                             <FormLabel className="text-sm font-semibold text-slate-900">
                                                 {t('attemptSettingsSection.aiEvaluation.label')}
@@ -1500,9 +1472,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                                 render={({ field }) => (
                                     <FormItem className="flex items-start justify-between gap-4 space-y-0 rounded-lg border border-slate-200 bg-white p-4 transition-colors hover:border-primary-200 hover:bg-primary-50/20">
                                         <div className="flex items-start gap-3">
-                                            <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                                                <ListChecks className="size-4" />
-                                            </div>
+                                            <ListChecks className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                                             <div className="flex flex-col">
                                                 <FormLabel className="text-sm font-semibold text-slate-900">
                                                     {t('attemptSettingsSection.omrMode.label')}
@@ -1543,9 +1513,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                                 render={({ field }) => (
                                     <FormItem className="flex items-start justify-between gap-4 rounded-lg border border-slate-200 bg-white p-4 transition-colors hover:border-primary-200 hover:bg-primary-50/20 space-y-0">
                                         <div className="flex items-start gap-3">
-                                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                                                <Eye className="h-4 w-4" />
-                                            </div>
+                                            <Eye className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                                             <div className="flex flex-col">
                                                 <FormLabel className="text-sm font-semibold text-slate-900">
                                                     {examType === 'SURVEY'
@@ -1560,9 +1528,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                                                         currentStep,
                                                         key: 'assessment_preview',
                                                     }) === 'REQUIRED' && (
-                                                        <span className="ml-0.5 text-danger-600">
-                                                            *
-                                                        </span>
+                                                        <span className="ms-0.5 text-danger-600">*</span>
                                                     )}
                                                 </FormLabel>
                                                 <span className="text-xs text-slate-500">
@@ -1585,7 +1551,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                         {watch('assessmentPreview.checked') && examType !== 'SURVEY' && (
                             <SelectField
                                 label={t('attemptSettingsSection.assessmentPreview.timeLimitLabel')}
-                                labelStyle="font-thin"
+
                                 name="assessmentPreview.previewTimeLimit"
                                 options={timeLimit.map((option, index) => ({
                                     value: option,
@@ -1594,7 +1560,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                                 }))}
                                 control={form.control}
                                 required
-                                className="w-56 font-thin"
+                                className="w-56"
                             />
                         )}
                         {getStepKey({
@@ -1608,9 +1574,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                                 render={({ field }) => (
                                     <FormItem className="flex items-start justify-between gap-4 rounded-lg border border-slate-200 bg-white p-4 transition-colors hover:border-primary-200 hover:bg-primary-50/20 space-y-0">
                                         <div className="flex items-start gap-3">
-                                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                                                <ArrowsLeftRight className="h-4 w-4" />
-                                            </div>
+                                            <ArrowsLeftRight className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                                             <div className="flex flex-col">
                                                 <FormLabel className="text-sm font-semibold text-slate-900">
                                                     {t('attemptSettingsSection.switchSections.label', {
@@ -1624,9 +1588,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                                                         currentStep,
                                                         key: 'can_switch_section',
                                                     }) === 'REQUIRED' && (
-                                                        <span className="ml-0.5 text-danger-600">
-                                                            *
-                                                        </span>
+                                                        <span className="ms-0.5 text-danger-600">*</span>
                                                     )}
                                                 </FormLabel>
                                                 <span className="text-xs text-slate-500">

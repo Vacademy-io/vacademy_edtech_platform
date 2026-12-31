@@ -72,39 +72,12 @@ export function LiveStatusLine({
 }) {
     const { t } = useTranslation('studyLibraryPulseShared');
     return (
-        <div className="flex items-center gap-2 text-xs text-neutral-400">
+        <div className="flex items-center gap-2 text-xs text-neutral-500">
             <span className="relative flex size-2">
                 <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary-400 opacity-60" />
                 <span className="relative inline-flex size-2 rounded-full bg-primary-500" />
             </span>
             {isFetching ? t('liveRefreshing') : t('liveUpdatedAgo', { count: secondsSinceFetch })}
-        </div>
-    );
-}
-
-export function KpiCard({
-    label,
-    value,
-    hint,
-    tone,
-}: {
-    label: string;
-    value: number;
-    hint: string;
-    tone: string;
-}) {
-    return (
-        <div className="relative overflow-hidden rounded-md border border-neutral-200 bg-white py-2 pl-3 pr-2.5 shadow-sm">
-            <span className={cn('absolute inset-y-0 left-0 w-1', tone)} />
-            <div className="flex items-center justify-between gap-2">
-                <p className="truncate text-xs font-semibold uppercase tracking-wide text-neutral-500">
-                    {label}
-                </p>
-                <p className="text-xl font-semibold leading-none tabular-nums text-neutral-700">
-                    {value}
-                </p>
-            </div>
-            <p className="mt-0.5 truncate text-xs text-neutral-400">{hint}</p>
         </div>
     );
 }
@@ -131,7 +104,7 @@ export function PulseMessage({
             >
                 {title}
             </p>
-            {subtitle && <p className="text-xs text-neutral-400">{subtitle}</p>}
+            {subtitle && <p className="text-xs text-neutral-500">{subtitle}</p>}
             {action}
         </div>
     );

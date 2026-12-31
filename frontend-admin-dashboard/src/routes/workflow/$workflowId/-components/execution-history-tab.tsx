@@ -6,9 +6,14 @@ import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { getExecutionSummaryQuery } from '@/services/workflow-service';
 import { ExecutionSummaryCards } from './execution-summary-cards';
 import { ExecutionDetailDrawer } from './execution-detail-drawer';
-import { CaretLeft, CaretRight, FunnelSimple } from '@phosphor-icons/react';
+import { CaretLeft, CaretRight } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { BASE_URL } from '@/constants/urls';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Segmented } from '@/components/design-system/segmented';
+import { Input } from '@/components/ui/input';
+import { actionName } from '@/lib/action-names';
+import { formatDateTime } from '@/lib/formatters';
 
 interface ExecutionRow {
     id: string;
@@ -33,14 +38,14 @@ interface Props {
 const STATUS_FILTERS = ['ALL', 'COMPLETED', 'FAILED', 'PROCESSING', 'PENDING'] as const;
 
 const statusBadgeColor: Record<string, string> = {
-    COMPLETED: 'bg-green-100 text-green-800',
-    FAILED: 'bg-red-100 text-red-800',
-    PROCESSING: 'bg-blue-100 text-blue-800',
-    PENDING: 'bg-yellow-100 text-yellow-800',
+    COMPLETED: 'bg-success-50 text-success-700',
+    FAILED: 'bg-danger-50 text-danger-700',
+    PROCESSING: 'bg-info-50 text-info-700',
+    PENDING: 'bg-warning-50 text-warning-700',
 };
 
 export function ExecutionHistoryTab({ workflowId, instituteId, onViewOnDiagram }: Props) {
-    const { t, i18n } = useTranslation('workflowExecutionHistoryTab');
+    const { t } = useTranslation('workflowExecutionHistoryTab');
     const [statusFilter, setStatusFilter] = useState<string>('ALL');
     const [page, setPage] = useState(0);
     const pageSize = 10;
@@ -114,64 +119,58 @@ export function ExecutionHistoryTab({ workflowId, instituteId, onViewOnDiagram }
 
             {/* Filters row */}
             <div className="flex flex-wrap items-center gap-2">
-                <FunnelSimple size={16} className="text-muted-foreground" />
-                {STATUS_FILTERS.map((s) => (
-                    <Button
-                        key={s}
-                        variant={statusFilter === s ? 'default' : 'outline'}
-                        size="sm"
-                        onClick={() => setStatusFilter(s)}
-                        className="h-7 text-xs"
-                    >
-                        {statusFilterLabels[s]}
-                    </Button>
-                ))}
+                <Segmented
+                    value={statusFilter}
+                    onChange={setStatusFilter}
+                    label={t('table.status')}
+                    options={STATUS_FILTERS.map((s) => ({ value: s, label: statusFilterLabels[s] }))}
+                />
                 <div className="flex-1" />
-                <input
+                <Input
                     type="date"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className="h-7 text-xs border rounded px-2"
+                    className="w-auto"
                 />
-                <span className="text-xs text-muted-foreground">{t('to')}</span>
-                <input
+                <span className="text-body text-neutral-500">{t('to')}</span>
+                <Input
                     type="date"
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
-                    className="h-7 text-xs border rounded px-2"
+                    className="w-auto"
                 />
             </div>
 
             {/* Execution table */}
-            <div className="border rounded-lg overflow-hidden">
-                <table className="w-full text-sm">
-                    <thead className="bg-muted/50">
-                        <tr>
-                            <th className="text-start px-4 py-2 font-medium">{t('table.started')}</th>
-                            <th className="text-start px-4 py-2 font-medium">{t('table.completed')}</th>
-                            <th className="text-start px-4 py-2 font-medium">{t('table.status')}</th>
-                            <th className="text-start px-4 py-2 font-medium">{t('table.duration')}</th>
-                            <th className="text-start px-4 py-2 font-medium">{t('table.error')}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
+            <div className="overflow-hidden rounded-xl border border-neutral-200">
+                <Table>
+                    <TableHeader className="bg-neutral-50">
+                        <TableRow>
+                            <TableHead>{t('table.started')}</TableHead>
+                            <TableHead>{t('table.completed')}</TableHead>
+                            <TableHead>{t('table.status')}</TableHead>
+                            <TableHead>{t('table.duration')}</TableHead>
+                            <TableHead>{t('table.error')}</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
                         {isLoading ? (
-                            <tr>
-                                <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
+                            <TableRow>
+                                <TableCell colSpan={5} className="py-8 text-center text-neutral-600">
                                     {t('loading')}
-                                </td>
-                            </tr>
+                                </TableCell>
+                            </TableRow>
                         ) : executions.length === 0 ? (
-                            <tr>
-                                <td colSpan={5} className="px-4 py-12 text-center">
+                            <TableRow>
+                                <TableCell colSpan={5} className="py-12 text-center">
                                     <div className="space-y-2">
                                         <p className="text-sm font-medium text-muted-foreground">{t('empty.title')}</p>
-                                        <p className="text-xs text-gray-400 max-w-md mx-auto">
+                                        <p className="text-xs text-neutral-500 max-w-md mx-auto">
                                             {t('empty.hint')}
                                         </p>
                                     </div>
-                                </td>
-                            </tr>
+                                </TableCell>
+                            </TableRow>
                         ) : (
                             executions.map((ex) => {
                                 const duration =
@@ -179,42 +178,42 @@ export function ExecutionHistoryTab({ workflowId, instituteId, onViewOnDiagram }
                                         ? new Date(ex.completed_at).getTime() - new Date(ex.started_at).getTime()
                                         : null;
                                 return (
-                                    <tr
+                                    <TableRow
                                         key={ex.id}
-                                        className="border-t hover:bg-muted/30 cursor-pointer transition-colors"
+                                        className="cursor-pointer"
                                         onClick={() => {
                                             setSelectedExecution(ex);
                                             setDrawerOpen(true);
                                             if (onViewOnDiagram) onViewOnDiagram(ex.id);
                                         }}
                                     >
-                                        <td className="px-4 py-2 text-xs">
-                                            {ex.started_at ? new Date(ex.started_at).toLocaleString(i18n.language) : '-'}
-                                        </td>
-                                        <td className="px-4 py-2 text-xs">
-                                            {ex.completed_at ? new Date(ex.completed_at).toLocaleString(i18n.language) : '-'}
-                                        </td>
-                                        <td className="px-4 py-2">
-                                            <Badge className={`${statusBadgeColor[ex.status] ?? 'bg-gray-100'} text-[10px]`}>
+                                        <TableCell className="text-caption">
+                                            {ex.started_at ? formatDateTime(ex.started_at) : '-'}
+                                        </TableCell>
+                                        <TableCell className="text-caption">
+                                            {ex.completed_at ? formatDateTime(ex.completed_at) : '-'}
+                                        </TableCell>
+                                        <TableCell>
+                                            <Badge className={`${statusBadgeColor[ex.status] ?? 'bg-gray-100'} text-2xs`}>
                                                 {ex.status}
                                             </Badge>
-                                        </td>
-                                        <td className="px-4 py-2 text-xs">
+                                        </TableCell>
+                                        <TableCell className="text-caption">
                                             {duration !== null
                                                 ? duration < 1000
                                                     ? `${duration}ms`
                                                     : `${(duration / 1000).toFixed(1)}s`
                                                 : '-'}
-                                        </td>
-                                        <td className="px-4 py-2 text-xs text-red-600 truncate max-w-[200px]">
+                                        </TableCell>
+                                        <TableCell className="text-caption truncate max-w-[200px]">
                                             {ex.error_message ?? ''}
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 );
                             })
                         )}
-                    </tbody>
-                </table>
+                    </TableBody>
+                </Table>
             </div>
 
             {/* Pagination */}
@@ -228,10 +227,10 @@ export function ExecutionHistoryTab({ workflowId, instituteId, onViewOnDiagram }
                         })}
                     </span>
                     <div className="flex gap-1">
-                        <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>
+                        <Button title={actionName('previous')} variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>
                             <CaretLeft size={14} />
                         </Button>
-                        <Button
+                        <Button title={actionName('next')}
                             variant="outline"
                             size="sm"
                             disabled={page >= totalPages - 1}

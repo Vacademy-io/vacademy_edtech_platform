@@ -5,10 +5,10 @@
     },
     "navHeading": "Homework Creation List",
     "tabs": {
-        "liveEmpty": "No tests are currently live.",
-        "upcomingEmpty": "No upcoming tests scheduled.",
-        "previousEmpty": "No previous tests available.",
-        "draftEmpty": "No draft tests available."
+        "liveEmpty": "No homework is live right now",
+        "upcomingEmpty": "No upcoming homework",
+        "previousEmpty": "No finished homework yet",
+        "draftEmpty": "No drafts"
     },
     "filters": {
         "mode": "Mode",

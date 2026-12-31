@@ -113,8 +113,8 @@ export const markedByLabel = (
 
 /** Badge tone → token classes (kept here so cells and the page match). */
 export const TONE_CHIP_CLASSES: Record<LabelTone, string> = {
-    neutral: 'border-neutral-200 bg-neutral-50 text-neutral-600',
-    primary: 'border-primary-200 bg-primary-50 text-primary-600',
+    neutral: 'border-neutral-200 bg-neutral-100 text-neutral-700',
+    primary: 'border-primary-200 bg-primary-50 text-primary-700',
     success: 'border-success-200 bg-success-50 text-success-700',
     warning: 'border-warning-200 bg-warning-50 text-warning-700',
     danger: 'border-danger-200 bg-danger-50 text-danger-700',

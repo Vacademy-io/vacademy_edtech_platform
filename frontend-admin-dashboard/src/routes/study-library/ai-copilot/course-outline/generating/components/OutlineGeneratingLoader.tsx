@@ -1,4 +1,5 @@
-import { BrainCircuit, FileText, Layers, Sparkles, CheckCircle } from 'lucide-react';
+import { Brain, FileText, Stack, CheckCircle } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { AiGeneratingLoader } from '@/components/common/slides/AiGeneratingLoader';
@@ -7,15 +8,15 @@ import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingS
 import { getAiProductName } from '@/config/branding';
 
 const buildOutlineSteps = (t: TFunction) => [
-    { text: t('steps.analyzingTopic'), icon: BrainCircuit },
+    { text: t('steps.analyzingTopic'), icon: Brain },
     { text: t('steps.structuringOutline'), icon: FileText },
     {
         text: t('steps.organizing', {
             terms: getTerminologyPlural(ContentTerms.Chapters, SystemTerms.Chapters).toLowerCase(),
         }),
-        icon: Layers,
+        icon: Stack,
     },
-    { text: t('steps.creatingObjectives'), icon: Sparkles },
+    { text: t('steps.creatingObjectives'), icon: AiMark },
     { text: t('steps.finalizingOutline'), icon: CheckCircle },
 ];
 
@@ -44,7 +45,7 @@ export const OutlineGeneratingLoader = ({ estimatedTimeRemaining }: OutlineGener
     };
 
     return (
-        <div className="min-h-screen bg-gradient-to-b from-indigo-50 via-white to-purple-50">
+        <div className="min-h-screen bg-background">
             <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6 lg:px-8">
                 <AiGeneratingLoader
                     title={t('title.generatingOutline', { aiName })}

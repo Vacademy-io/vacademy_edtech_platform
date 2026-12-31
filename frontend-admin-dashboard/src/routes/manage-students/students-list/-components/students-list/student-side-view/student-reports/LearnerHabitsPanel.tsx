@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
-import { CaretDown, CaretRight, Sparkle, X } from '@phosphor-icons/react';
+import { CaretDown, CaretRight, X } from '@phosphor-icons/react';
 import {
     dismissLearnerProfileSignal,
     getLearnerHabits,
@@ -25,7 +25,7 @@ const LEVEL_TONE: Record<LearnerHabitLevel, string> = {
     STRONG: 'bg-success-50 text-success-700',
     DEVELOPING: 'bg-info-50 text-info-700',
     EMERGING: 'bg-warning-50 text-warning-700',
-    NOT_ENOUGH: 'bg-neutral-100 text-neutral-500',
+    NOT_ENOUGH: 'bg-neutral-100 text-neutral-700',
 };
 
 const STEP_FILL: Record<LearnerHabitLevel, string> = {
@@ -86,7 +86,7 @@ export const LearnerHabitsPanel = ({ userId }: { userId: string }) => {
     ];
 
     return (
-        <ProfileSectionCard icon={Sparkle} heading={t('habits.heading')}>
+        <ProfileSectionCard heading={t('habits.heading')}>
             <p className="mb-2 text-caption text-neutral-500">
                 {t('habits.subtitle', {
                     moments: data?.minMoments ?? 3,
@@ -95,7 +95,7 @@ export const LearnerHabitsPanel = ({ userId }: { userId: string }) => {
             </p>
             {groups.map((group) => (
                 <section key={group.key} className="mb-2 last:mb-0">
-                    <h4 className="mb-1 text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                    <h4 className="mb-1 text-caption font-medium text-neutral-500">
                         {t(`habits.group.${group.key}`)}
                     </h4>
                     <ul className="flex flex-col divide-y divide-border">
@@ -124,7 +124,7 @@ export const LearnerHabitsPanel = ({ userId }: { userId: string }) => {
                                             <span className="block text-body font-medium text-card-foreground">
                                                 {t(`habits.dimension.${habit.dimension}.name`)}
                                             </span>
-                                            <span className="block text-caption text-neutral-400">
+                                            <span className="block text-caption text-neutral-500">
                                                 {habit.moments === 0
                                                     ? t('habits.noMoments')
                                                     : t('habits.basedOn', {
@@ -135,7 +135,7 @@ export const LearnerHabitsPanel = ({ userId }: { userId: string }) => {
                                         </span>
                                         <LevelMeter level={habit.level} />
                                         <span
-                                            className={`w-24 shrink-0 rounded px-1.5 py-0.5 text-center text-caption font-medium ${LEVEL_TONE[habit.level]}`}
+                                            className={`w-24 shrink-0 rounded-full px-2 py-0.5 text-center text-caption font-medium ${LEVEL_TONE[habit.level]}`}
                                         >
                                             {t(`habits.level.${habit.level}`)}
                                         </span>
@@ -170,12 +170,12 @@ export const LearnerHabitsPanel = ({ userId }: { userId: string }) => {
                                                                 {m.detail}
                                                             </p>
                                                             {m.evidenceQuote && (
-                                                                <p className="line-clamp-2 text-caption italic text-neutral-400">
+                                                                <p className="line-clamp-2 text-caption italic text-neutral-500">
                                                                     “{m.evidenceQuote}”
                                                                 </p>
                                                             )}
                                                             {m.observedAt && (
-                                                                <p className="text-caption text-neutral-400">
+                                                                <p className="text-caption text-neutral-500">
                                                                     {format(
                                                                         new Date(m.observedAt),
                                                                         'd MMM yyyy'
@@ -197,7 +197,7 @@ export const LearnerHabitsPanel = ({ userId }: { userId: string }) => {
                                                 ))}
                                             </ul>
                                             {habit.moments > habit.examples.length && (
-                                                <p className="mt-1 text-caption text-neutral-400">
+                                                <p className="mt-1 text-caption text-neutral-500">
                                                     {t('habits.latestOnly', {
                                                         shown: habit.examples.length,
                                                         count: habit.moments,
@@ -212,7 +212,7 @@ export const LearnerHabitsPanel = ({ userId }: { userId: string }) => {
                     </ul>
                 </section>
             ))}
-            <p className="mt-2 text-caption text-neutral-400">{t('habits.footnote')}</p>
+            <p className="mt-2 text-caption text-neutral-500">{t('habits.footnote')}</p>
         </ProfileSectionCard>
     );
 };

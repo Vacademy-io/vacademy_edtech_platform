@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { getLeadFreebies } from '@/components/shared/freebies/freebie-downloads-service';
 import { FreebieKindIcon } from '@/components/shared/freebies/freebie-kind';
+import { formatDateTime } from '@/lib/formatters';
 
 /**
  * Freebies (website resource cards) this lead opened — what they are
@@ -11,7 +12,7 @@ import { FreebieKindIcon } from '@/components/shared/freebies/freebie-kind';
  * response for TAT/SLA. Renders nothing for leads who never took one.
  */
 export function LeadFreebiesWidget({ userId }: { userId: string }) {
-    const { t, i18n } = useTranslation('freebieDownloads');
+    const { t } = useTranslation('freebieDownloads');
     const instituteId = getCurrentInstituteId();
     const { data } = useQuery({
         queryKey: ['lead-freebies', instituteId, userId],
@@ -25,24 +26,19 @@ export function LeadFreebiesWidget({ userId }: { userId: string }) {
 
     const formatDate = (iso: string | null) =>
         iso
-            ? new Date(iso).toLocaleString(i18n.language || 'en', {
-                  day: 'numeric',
-                  month: 'short',
-                  hour: 'numeric',
-                  minute: '2-digit',
-              })
+            ? formatDateTime(iso, { year: undefined })
             : '';
 
     return (
         <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2">
                 <div className="h-3.5 w-1 rounded-full bg-primary-500" />
-                <h4 className="text-sm font-semibold text-neutral-700">{t('leadCard.title')}</h4>
-                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-semibold text-neutral-500">
+                <h4 className="text-body font-semibold text-neutral-900">{t('leadCard.title')}</h4>
+                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                     {data.length}
                 </span>
             </div>
-            <ul className="divide-y divide-neutral-100 rounded-xl border border-neutral-100 bg-white shadow-sm">
+            <ul className="divide-y divide-neutral-100 rounded-xl border border-neutral-100 bg-white">
                 {data.map((d, i) => (
                     <li key={`${d.url}-${i}`} className="flex items-center gap-2 px-3 py-2">
                         <FreebieKindIcon url={d.url} />
@@ -55,7 +51,7 @@ export function LeadFreebiesWidget({ userId }: { userId: string }) {
                         >
                             {d.title || d.url}
                         </a>
-                        <span className="shrink-0 text-caption text-neutral-400">{formatDate(d.downloadedAt)}</span>
+                        <span className="shrink-0 text-caption text-neutral-500">{formatDate(d.downloadedAt)}</span>
                     </li>
                 ))}
             </ul>

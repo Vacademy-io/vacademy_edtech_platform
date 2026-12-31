@@ -163,7 +163,7 @@ export function FlashcardPreview({
                 <span
                     // clsx, not cn: tailwind-merge reads text-caption as a colour and drops it.
                     className={clsx(
-                        'text-caption font-semibold uppercase tracking-wide',
+                        'text-caption font-medium',
                         flipped ? 'text-primary-500' : 'text-neutral-500'
                     )}
                 >
@@ -178,7 +178,7 @@ export function FlashcardPreview({
                         flipped
                             ? 'text-body text-neutral-800'
                             : 'text-title font-semibold text-neutral-900',
-                        !face && 'font-normal italic text-neutral-400'
+                        !face && 'font-normal italic text-neutral-500'
                     )}
                 >
                     {face || t('preview.flashcards.emptyFace')}

@@ -109,11 +109,11 @@ export function BlockEditorPanel({
     return (
         <div className="space-y-5">
             <div className="flex items-center gap-2">
-                <Icon className="size-5 text-primary-500" aria-hidden />
+                <Icon className="size-5 shrink-0 text-neutral-500" aria-hidden />
                 <h2
                     ref={headingRef}
                     tabIndex={-1}
-                    className="text-title font-semibold text-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="text-title text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                     {blockName(block, t)}
                 </h2>

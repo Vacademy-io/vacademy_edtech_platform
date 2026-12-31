@@ -30,6 +30,7 @@ import {
 import { EmailHtmlFrame } from './email-html-frame';
 import { EmailAttachmentList } from './email-attachments';
 import { EmailAvatar } from './email-avatar';
+import { formatTime, formatDate, formatDateTime } from '@/lib/formatters';
 
 /** Bounce bodies longer than this start collapsed behind "Show details". */
 const BOUNCE_DETAILS_COLLAPSE_AT = 300;
@@ -510,7 +511,7 @@ function OpenMessage({
 function OriginLabel({ origin }: { origin: string }) {
     const { t } = useTranslation('communicationEmailThread');
     return (
-        <span className="rounded-sm bg-neutral-100 px-1.5 py-px text-2xs font-medium text-neutral-600">
+        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
             {t(`origin.${origin}`)}
         </span>
     );
@@ -527,8 +528,8 @@ function DeliveryLabel({ msg }: { msg: EmailMessage }) {
     return (
         <span
             className={cn(
-                'inline-flex items-center gap-1 rounded-sm px-1.5 py-px text-2xs font-medium',
-                deferred ? 'bg-warning-50 text-warning-700' : 'bg-danger-50 text-danger-600'
+                'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium',
+                deferred ? 'bg-warning-50 text-warning-700' : 'bg-danger-50 text-danger-700'
             )}
             title={msg.deliveryErrorMessage || undefined}
         >
@@ -602,7 +603,7 @@ function TextBody({ text }: { text: string }) {
                         aria-label={showQuoted ? t('hideTrimmedContent') : t('showTrimmedContent')}
                         aria-expanded={showQuoted}
                     >
-                        <DotsThree size={16} weight="bold" />
+                        <DotsThree size={16} />
                     </button>
                     {showQuoted && (
                         <pre className="mt-2 whitespace-pre-wrap break-words border-s border-neutral-300 ps-3 font-sans text-sm leading-relaxed text-neutral-600">
@@ -697,13 +698,9 @@ function formatShortDate(timestamp: string, locale: string): string {
     if (!d) return '';
     const now = new Date();
     if (d.toDateString() === now.toDateString()) {
-        return d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+        return formatTime(d);
     }
-    return d.toLocaleDateString(locale, {
-        month: 'short',
-        day: 'numeric',
-        year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric',
-    });
+    return formatDate(d, { year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
 }
 
 /** "Oct 21, 4:01 PM (2 hours ago)" — Gmail's header date. */
@@ -711,12 +708,8 @@ function formatHeaderDate(timestamp: string, locale: string): string {
     const d = safeDate(timestamp);
     if (!d) return '';
     const now = new Date();
-    const absolute = d.toLocaleString(locale, {
-        month: 'short',
-        day: 'numeric',
+    const absolute = formatDateTime(d, {
         year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
     });
     const relative = relativeTime(d, now, locale);
     return relative ? `${absolute} (${relative})` : absolute;
@@ -724,7 +717,7 @@ function formatHeaderDate(timestamp: string, locale: string): string {
 
 function formatLongDate(timestamp: string, locale: string): string {
     const d = safeDate(timestamp);
-    return d ? d.toLocaleString(locale, { dateStyle: 'full', timeStyle: 'short' }) : '';
+    return d ? formatDateTime(d, { weekday: 'long', month: 'long' }) : '';
 }
 
 /** "2 hours ago" within the last week, else nothing (the absolute date says enough). */

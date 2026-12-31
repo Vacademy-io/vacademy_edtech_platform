@@ -23,7 +23,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { MultiSelectFilter } from '@/components/shared/leads/multi-select-filter';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
@@ -40,6 +39,7 @@ import {
     SUB_ORG_MODULE_SUB_ITEM_ID,
     SUB_ORG_MODULE_TAB_ID,
 } from '@/lib/display-settings/sub-org-module';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface SubOrgModuleCardProps {
     settings: DisplaySettingsData;
@@ -192,14 +192,11 @@ export const SubOrgModuleCard = ({
     ];
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{term}</CardTitle>
-                <CardDescription>
-                    {t('card.description', { roleLabel, term, many, one })}
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2">
+        <SectionCard
+            title={term}
+            description={t('card.description', { roleLabel, term, many, one })}
+            bodyClassName="space-y-2"
+        >
                 <div className="flex items-center justify-between gap-4 border-b border-border py-3.5">
                     <div>
                         <div className="text-sm font-medium text-neutral-800">
@@ -209,7 +206,7 @@ export const SubOrgModuleCard = ({
                             {t('toggle.description', { term })}
                         </p>
                     </div>
-                    <Switch checked={enabled} onCheckedChange={toggle} />
+                    <Switch aria-label={t('toggle.description', { term })} checked={enabled} onCheckedChange={toggle} />
                 </div>
 
                 {enabled && !isAdminRole && (
@@ -226,7 +223,7 @@ export const SubOrgModuleCard = ({
                         {isLoading ? (
                             <DashboardLoader />
                         ) : options.length === 0 ? (
-                            <div className="rounded-md border border-dashed border-neutral-200 px-3 py-4 text-center text-caption text-neutral-500">
+                            <div className="text-center px-4 py-6 text-body text-neutral-600">
                                 {t('assignment.emptyState', { many })}
                             </div>
                         ) : (
@@ -250,8 +247,8 @@ export const SubOrgModuleCard = ({
                                                 key={chip.id}
                                                 className={
                                                     chip.unresolved
-                                                        ? 'inline-flex items-center gap-1 rounded-full bg-warning-50 px-2 py-0.5 text-caption text-warning-700'
-                                                        : 'inline-flex items-center gap-1 rounded-full bg-primary-100 px-2 py-0.5 text-caption text-primary-700'
+                                                        ? 'inline-flex items-center gap-1 rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700'
+                                                        : 'inline-flex items-center gap-1 rounded-full bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-700'
                                                 }
                                                 title={
                                                     chip.unresolved
@@ -287,7 +284,7 @@ export const SubOrgModuleCard = ({
                             </div>
                         )}
 
-                        <p className="rounded-md bg-primary-50 px-3 py-2 text-caption text-neutral-600">
+                        <p className="rounded-md bg-neutral-50 px-3 py-2 text-caption text-neutral-600">
                             {t('assignment.scopeNote', { many, one })}
                         </p>
 
@@ -310,7 +307,7 @@ export const SubOrgModuleCard = ({
                                             </span>
                                             {perm.uiOnly && (
                                                 <span
-                                                    className="rounded-full bg-neutral-100 px-1.5 py-0.5 text-caption text-neutral-500"
+                                                    className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                                     title={t(
                                                         'permissions.screenOnlyTooltip'
                                                     )}
@@ -321,7 +318,7 @@ export const SubOrgModuleCard = ({
                                         </div>
                                         <p className="text-caption text-neutral-500">{perm.hint}</p>
                                     </div>
-                                    <Switch
+                                    <Switch aria-label={perm.label}
                                         checked={permValue(perm.key)}
                                         onCheckedChange={(v) => setPerm(perm.key, v)}
                                     />
@@ -331,12 +328,11 @@ export const SubOrgModuleCard = ({
                     </div>
                 )}
                 {enabled && isAdminRole && (
-                    <p className="rounded-md bg-primary-50 px-3 py-2 text-caption text-neutral-600">
+                    <p className="rounded-md bg-neutral-50 px-3 py-2 text-caption text-neutral-600">
                         {t('adminNote', { one })}
                     </p>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };
 

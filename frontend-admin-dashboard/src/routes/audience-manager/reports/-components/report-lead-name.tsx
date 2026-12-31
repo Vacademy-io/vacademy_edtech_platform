@@ -51,7 +51,7 @@ export function ReportLeadName({
             ) : (
                 <div className="font-medium text-neutral-900">{label}</div>
             )}
-            {contact && <div className="text-xs text-neutral-500">{contact}</div>}
+            {contact && <div className="text-caption text-neutral-500">{contact}</div>}
         </>
     );
 }

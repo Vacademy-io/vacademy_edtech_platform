@@ -4,8 +4,9 @@ import { MyButton } from '@/components/design-system/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Gamepad2, ExternalLink, AlertCircle } from 'lucide-react';
+import { GameController, ArrowSquareOut } from '@phosphor-icons/react';
 import { toast } from 'sonner';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 interface ScratchData {
     projectId?: string;
@@ -100,9 +101,6 @@ export const ScratchProjectSlide: React.FC<ScratchProjectSlideProps> = ({
             <div className="flex h-full items-center justify-center p-6">
                 <Card className="w-full max-w-2xl">
                     <CardHeader className="text-center">
-                        <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-orange-100">
-                            <Gamepad2 className="size-8 text-primary-500" />
-                        </div>
                         <CardTitle className="text-2xl">{t('configureTitle')}</CardTitle>
                         <CardDescription>{t('configureDescription')}</CardDescription>
                     </CardHeader>
@@ -149,14 +147,11 @@ export const ScratchProjectSlide: React.FC<ScratchProjectSlideProps> = ({
     if (!scratchData?.projectId && !isSaving) {
         return (
             <div className="flex h-full items-center justify-center p-6">
-                <Card className="w-full max-w-md text-center">
-                    <CardContent className="p-6">
-                        <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-gray-100">
-                            <AlertCircle className="size-8 text-gray-600" />
-                        </div>
-                        <h3 className="mb-2 text-lg font-semibold">{t('noProjectTitle')}</h3>
-                        <p className="mb-4 text-gray-600">{t('noProjectSubtitle')}</p>
-                        {isEditable && (
+                <EmptyState
+                    title={t('noProjectTitle')}
+                    description={t('noProjectSubtitle')}
+                    action={
+                        isEditable && (
                             <MyButton
                                 buttonType="primary"
                                 scale="medium"
@@ -164,9 +159,9 @@ export const ScratchProjectSlide: React.FC<ScratchProjectSlideProps> = ({
                             >
                                 {t('configureProjectButton')}
                             </MyButton>
-                        )}
-                    </CardContent>
-                </Card>
+                        )
+                    }
+                />
             </div>
         );
     }
@@ -178,7 +173,9 @@ export const ScratchProjectSlide: React.FC<ScratchProjectSlideProps> = ({
                 <Card className="w-full max-w-md text-center">
                     <CardContent className="p-6">
                         <div className="mx-auto mb-4 size-8 animate-spin rounded-full border-4 border-orange-200 border-t-orange-600"></div>
-                        <h3 className="mb-2 text-lg font-semibold">{t('loadingProjectTitle')}</h3>
+                        <h3 className="mb-2 text-title text-neutral-900">
+                            {t('loadingProjectTitle')}
+                        </h3>
                         <p className="text-gray-600">{t('loadingProjectSubtitle')}</p>
                     </CardContent>
                 </Card>
@@ -204,9 +201,6 @@ export const ScratchProjectSlide: React.FC<ScratchProjectSlideProps> = ({
             {/* Header */}
             <div className="flex items-center justify-between border-b bg-white p-2 shadow-sm">
                 <div className="flex items-center gap-3">
-                    <div className="flex size-8 items-center justify-center rounded-lg bg-orange-100">
-                        <Gamepad2 className="size-4 text-orange-600" />
-                    </div>
                     <div>
                         <h3 className="font-semibold">
                             {scratchData?.projectName || t('scratchProjectFallback')}
@@ -219,9 +213,9 @@ export const ScratchProjectSlide: React.FC<ScratchProjectSlideProps> = ({
                         href={embedUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-1 text-sm text-blue-600 hover:text-blue-800"
+                        className="flex items-center gap-1 text-sm text-primary-600 hover:text-primary-700"
                     >
-                        <ExternalLink className="size-4" />
+                        <ArrowSquareOut className="size-4" />
                         {t('viewProject')}
                     </a>
                     <a
@@ -230,7 +224,7 @@ export const ScratchProjectSlide: React.FC<ScratchProjectSlideProps> = ({
                         rel="noopener noreferrer"
                         className="flex items-center gap-1 text-sm text-green-600 hover:text-green-800"
                     >
-                        <Gamepad2 className="size-4" />
+                        <GameController className="size-4" />
                         {t('seeInside')}
                     </a>
                     {isEditable && (
@@ -256,10 +250,7 @@ export const ScratchProjectSlide: React.FC<ScratchProjectSlideProps> = ({
                     <div className="flex h-full items-center justify-center bg-gray-50">
                         <Card className="mx-4 w-full max-w-md text-center">
                             <CardContent className="p-6">
-                                <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-red-100">
-                                    <AlertCircle className="size-8 text-red-600" />
-                                </div>
-                                <h3 className="mb-2 text-lg font-semibold text-red-900">
+                                <h3 className="mb-2 text-title text-neutral-900">
                                     {t('embedNotAvailableTitle')}
                                 </h3>
                                 <p className="mb-4 text-gray-600">
@@ -271,18 +262,18 @@ export const ScratchProjectSlide: React.FC<ScratchProjectSlideProps> = ({
                                             href={embedUrl}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-white hover:bg-orange-700"
+                                            className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary-500 px-4 py-2 text-primary-foreground hover:bg-primary-solid-hover"
                                         >
-                                            <ExternalLink className="size-4" />
+                                            <ArrowSquareOut className="size-4" />
                                             {t('viewProjectDash')}
                                         </a>
                                         <a
                                             href={editorUrl}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-white hover:bg-green-700"
+                                            className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-neutral-200 bg-card px-4 py-2 text-neutral-800 hover:bg-neutral-50"
                                         >
-                                            <Gamepad2 className="size-4" />
+                                            <GameController className="size-4" />
                                             {t('seeInside')}
                                         </a>
                                     </div>

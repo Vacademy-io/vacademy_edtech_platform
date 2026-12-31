@@ -91,7 +91,7 @@
         "proofLabel": "إثبات الدفع",
         "proofHintCheque": "صورة الشيك",
         "proofHintReceipt": "إيصال / لقطة شاشة",
-        "uploadProofButton": "📎 رفع الإيصال / لقطة الشاشة",
+        "uploadProofButton": "رفع الإيصال / لقطة الشاشة",
         "txnLabelCheque": "رقم الشيك / الحوالة المصرفية",
         "txnLabelReceipt": "رقم المعاملة / الإيصال",
         "placeholderCheque": "رقم الشيك / الحوالة المصرفية",

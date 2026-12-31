@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { CalendarBlank } from '@phosphor-icons/react';
-import { cn } from '@/lib/utils';
 import type { TargetPeriodType } from '../../-services/counsellor-target-services';
+import { Segmented } from '@/components/design-system/segmented';
 
 /** The timeline the dashboard evaluates targets against. */
 export interface TargetPeriodValue {
@@ -36,23 +36,12 @@ export function TargetPeriodSelector({
     const options = buildOptions(t);
     return (
         <div className="flex flex-wrap items-center gap-2">
-            <div className="flex overflow-hidden rounded-md border border-neutral-300">
-                {options.map((o) => (
-                    <button
-                        key={o.key}
-                        type="button"
-                        onClick={() => onChange({ ...value, periodType: o.key })}
-                        className={cn(
-                            'px-3 py-1.5 text-caption font-medium',
-                            value.periodType === o.key
-                                ? 'bg-primary-500 text-white'
-                                : 'bg-white text-neutral-700 hover:bg-neutral-50'
-                        )}
-                    >
-                        {o.label}
-                    </button>
-                ))}
-            </div>
+            <Segmented
+                size="small"
+                value={value.periodType}
+                onChange={(next) => onChange({ ...value, periodType: next })}
+                options={options.map((o) => ({ value: o.key, label: o.label }))}
+            />
             {value.periodType === 'CUSTOM' && (
                 <div className="flex items-center gap-1.5">
                     <CalendarBlank size={16} className="text-neutral-400" />
@@ -63,7 +52,7 @@ export function TargetPeriodSelector({
                         className="rounded-md border border-neutral-300 px-2 py-1.5 text-caption"
                         aria-label={t('rangeStart')}
                     />
-                    <span className="text-caption text-neutral-400">{t('to')}</span>
+                    <span className="text-caption text-neutral-500">{t('to')}</span>
                     <input
                         type="date"
                         value={value.to ?? ''}

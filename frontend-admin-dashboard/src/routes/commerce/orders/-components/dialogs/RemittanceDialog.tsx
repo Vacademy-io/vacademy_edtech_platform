@@ -257,7 +257,7 @@ export function RemittanceDialog({ open, onOpenChange, initialOrders }: Remittan
 
                 <section className="flex flex-col gap-2">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <h3 className="text-subtitle font-medium text-foreground">
+                        <h3 className="text-title text-neutral-900">
                             {t('orders.remittance.orders')}
                         </h3>
                         <span className="text-caption text-muted-foreground">

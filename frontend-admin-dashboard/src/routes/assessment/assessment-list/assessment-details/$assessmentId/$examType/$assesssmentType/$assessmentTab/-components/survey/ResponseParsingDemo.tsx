@@ -1,8 +1,8 @@
 import React from 'react';
 import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { SectionCard } from '@/components/design-system/section-card';
 
 // Helper functions to parse response data (same as in SurveyIndividualRespondentsTab)
 const formatMcqAnswer = (responseData: any): string => {
@@ -111,7 +111,7 @@ export const ResponseParsingDemo: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="text-center">
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">{t('header.title')}</h2>
+        <h2 className="text-2xl font-semibold text-gray-900 mb-2">{t('header.title')}</h2>
         <p className="text-gray-600">{t('header.subtitle')}</p>
       </div>
 
@@ -120,30 +120,26 @@ export const ResponseParsingDemo: React.FC = () => {
           const parsedResponse = parseResponseData(response.answer);
 
           return (
-            <Card key={response.id} className="h-fit">
-              <CardHeader>
-                <div className="flex items-start justify-between gap-2">
-                  <CardTitle className="text-lg font-semibold flex-1">
-                    {t('card.title', { number: index + 1 })}
-                  </CardTitle>
-                  <div className="flex items-center gap-2">
-                    <Badge className="bg-primary-100 text-primary-800 border-primary-200">
-                      {parsedResponse.questionType}
-                    </Badge>
-                    {parsedResponse.isVisited && (
-                      <Badge variant="outline" className="text-xs">
-                        {t('card.visited')}
+            <SectionCard
+                key={response.id}
+                title={t('card.title', { number: index + 1 })}
+                actions={<div className="flex items-center gap-2">
+                      <Badge className="bg-primary-100 text-primary-800 border-primary-200">
+                        {parsedResponse.questionType}
                       </Badge>
-                    )}
-                    {parsedResponse.isMarkedForReview && (
-                      <Badge variant="outline" className="text-xs">
-                        {t('card.markedForReview')}
-                      </Badge>
-                    )}
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
+                      {parsedResponse.isVisited && (
+                        <Badge variant="outline" className="text-xs">
+                          {t('card.visited')}
+                        </Badge>
+                      )}
+                      {parsedResponse.isMarkedForReview && (
+                        <Badge variant="outline" className="text-xs">
+                          {t('card.markedForReview')}
+                        </Badge>
+                      )}
+                    </div>}
+                className="h-fit"
+            >
                 <div className="space-y-4">
                   {/* Before - Raw JSON */}
                   <div>
@@ -174,15 +170,14 @@ export const ResponseParsingDemo: React.FC = () => {
                     <span>{t('card.questionId', { id: parsedResponse.questionId })}</span>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+              </SectionCard>
           );
         })}
       </div>
 
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-        <h3 className="font-semibold text-blue-900 mb-2">{t('improvements.title')}</h3>
-        <ul className="text-sm text-blue-800 space-y-1">
+      <div className="bg-neutral-50 border border-neutral-200 rounded-lg p-4">
+        <h3 className="font-semibold text-neutral-900 mb-2">{t('improvements.title')}</h3>
+        <ul className="text-sm text-neutral-700 space-y-1">
           <li>• <strong>{t('improvements.humanReadable.bold')}</strong> {t('improvements.humanReadable.text')}</li>
           <li>• <strong>{t('improvements.questionTypeBadges.bold')}</strong> {t('improvements.questionTypeBadges.text')}</li>
           <li>• <strong>{t('improvements.statusIndicators.bold')}</strong> {t('improvements.statusIndicators.text')}</li>

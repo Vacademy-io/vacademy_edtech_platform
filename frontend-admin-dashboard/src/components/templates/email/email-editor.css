@@ -148,38 +148,6 @@
     opacity: 1;
 }
 
-/* Button hover effects (toolbar only, not arco sidebar) */
-.email-editor-toolbar button:hover {
-    opacity: 0.9;
-}
-
-/* Focus styles for toolbar inputs only (not arco config panel) */
-.email-editor-toolbar input:focus {
-    border-color: #667eea !important;
-}
-
-.email-editor-toolbar input::placeholder {
-    color: rgba(255, 255, 255, 0.5);
-}
-
-/* Toolbar select styling only (not arco config panel) */
-.email-editor-toolbar select {
-    appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%231e293b' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 8px center;
-    padding-right: 32px;
-}
-
-.email-editor-toolbar select:focus {
-    border-color: #667eea !important;
-}
-
-.email-editor-toolbar select option {
-    color: #1e293b;
-    background-color: #fff;
-}
-
 /* Scrollbar styling — Webkit (Chrome, Edge, Safari) */
 .app-container ::-webkit-scrollbar {
     width: 8px;
@@ -430,4 +398,10 @@
         text-decoration: revert;
     }
 
+}
+
+/* The editor asks for 1400px, which cuts its right panel off on a laptop. Its columns keep
+   their own smallest widths. */
+.app-container .arco-layout {
+    min-width: 0 !important;
 }

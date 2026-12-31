@@ -517,6 +517,7 @@ export default defineConfig(({ mode }) => {
                 'src/lib/**/*.test.{ts,tsx}',
                 'src/i18n/**/*.test.{ts,tsx}',
                 'src/components/templates/**/*.test.{ts,tsx}',
+                'src/components/design-system/**/*.test.{ts,tsx}',
                 'src/components/common/layout-container/sidebar/**/*.test.{ts,tsx}',
                 'src/components/common/layout-container/*.test.{ts,tsx}',
                 'src/components/common/auth/**/*.test.{ts,tsx}',

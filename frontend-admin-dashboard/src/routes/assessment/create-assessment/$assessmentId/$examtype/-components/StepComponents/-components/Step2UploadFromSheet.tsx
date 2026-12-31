@@ -8,6 +8,7 @@ import { QuestionPaperUpload } from '@/routes/assessment/question-papers/-compon
 import QuizAddViaCSVDialog from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-components/quiz/components/QuizAddViaCSVDialog';
 import { MyQuestion } from '@/types/assessments/question-paper-form';
 import sectionDetailsSchema from '../../../-utils/section-details-schema';
+import { StartCard } from '@/components/design-system/start-card';
 
 type SectionFormType = z.infer<typeof sectionDetailsSchema>;
 type SectionQuestions = SectionFormType['section'][number]['adaptive_marking_for_each_question'];
@@ -86,26 +87,15 @@ const Step2UploadFromSheet = ({
 
     return (
         <>
-            <button
-                type="button"
+            <StartCard
+                icon={FileCsv}
+                title={t('uploadSection.csvCard.title')}
+                description={t('uploadSection.csvCard.subtitle')}
                 onClick={() => {
                     pending.current = null;
                     setSheetOpen(true);
                 }}
-                className="group flex items-center gap-3 rounded-xl border border-neutral-200 bg-white p-4 text-left transition-all hover:-translate-y-0.5 hover:border-primary-400 hover:shadow-md"
-            >
-                <div className="flex size-10 items-center justify-center rounded-lg bg-success-50 text-success-600 transition-colors group-hover:bg-success-500 group-hover:text-white">
-                    <FileCsv size={20} weight="bold" />
-                </div>
-                <div className="flex-1">
-                    <div className="text-sm font-semibold text-neutral-800">
-                        {t('uploadSection.csvCard.title')}
-                    </div>
-                    <div className="text-xs text-neutral-500">
-                        {t('uploadSection.csvCard.subtitle')}
-                    </div>
-                </div>
-            </button>
+            />
             <QuizAddViaCSVDialog
                 open={sheetOpen}
                 onOpenChange={handleSheetOpenChange}
@@ -118,12 +108,12 @@ const Step2UploadFromSheet = ({
                 }}
             >
                 <AlertDialogContent className="p-0">
-                    <div className="flex items-center justify-between rounded-md bg-primary-50">
-                        <h1 className="rounded-sm p-4 font-bold text-primary-500">
+                    <div className="flex items-center justify-between border-b border-neutral-200">
+                        <h2 className="p-4 text-title text-neutral-900">
                             {t('uploadSection.csvDialog.title')}
-                        </h1>
+                        </h2>
                         <AlertDialogCancel
-                            className="border-none bg-primary-50 shadow-none hover:bg-primary-50"
+                            className="border-none bg-transparent shadow-none hover:bg-neutral-100"
                             onClick={() => closeReview(false)}
                         >
                             <X className="text-neutral-600" />

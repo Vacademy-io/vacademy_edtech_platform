@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { AlertTriangle, CheckCircle, Loader2, FileText, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { DndContext, type DragEndEvent, useDraggable } from '@dnd-kit/core';
@@ -10,12 +9,15 @@ import {
     Upload as UploadIcon,
     PaintBrush,
     Eye,
-    Certificate,
     MagnifyingGlassPlus,
     MagnifyingGlassMinus,
     ArrowsOut,
     Plus,
     Trash,
+    Warning,
+    CheckCircle,
+    CircleNotch,
+    Download,
 } from '@phosphor-icons/react';
 import { nanoid } from 'nanoid';
 import { toast } from 'sonner';
@@ -94,6 +96,8 @@ import {
 } from '../../-utils/builtin-certificate-templates';
 import { cn } from '@/lib/utils';
 import { MyButton } from '@/components/design-system/button';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Segmented } from '@/components/design-system/segmented';
 
 // Available fields the visual editor exposes as draggable chips. These map to
 // {{TOKENS}} via FIELD_NAME_TO_TOKEN in serialize-image-template-to-html.ts.
@@ -356,7 +360,7 @@ const DraggableFieldChip = ({ field }: { field: AvailableField }) => {
             type="button"
             {...listeners}
             {...attributes}
-            className={`cursor-grab rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100 active:cursor-grabbing ${isDragging ? 'opacity-50' : ''}`}
+            className={`cursor-grab rounded-full border border-primary-200 bg-primary-50 px-3 py-1 text-xs font-medium text-primary-700 hover:bg-primary-50 active:cursor-grabbing ${isDragging ? 'opacity-50' : ''}`}
             title={t('dragChip.title', { field: field.displayName })}
         >
             {field.displayName}
@@ -407,7 +411,7 @@ const CustomFieldsEditor = ({
             <div className="flex items-center justify-between">
                 <label className="text-sm font-medium">{t('customFields.sectionLabel')}</label>
                 <Button type="button" variant="outline" size="sm" onClick={addField}>
-                    <Plus className="mr-1 size-3" />
+                    <Plus className="size-3" />
                     {t('customFields.addField')}
                 </Button>
             </div>
@@ -427,7 +431,7 @@ const CustomFieldsEditor = ({
                                 <div className="flex items-start gap-2">
                                     <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
                                         <div>
-                                            <label className="text-xs text-muted-foreground">
+                                            <label className="text-caption font-medium text-neutral-600">
                                                 {t('customFields.fieldNameLabel')}
                                             </label>
                                             <input
@@ -457,7 +461,7 @@ const CustomFieldsEditor = ({
                                             />
                                         </div>
                                         <div>
-                                            <label className="text-xs text-muted-foreground">
+                                            <label className="text-caption font-medium text-neutral-600">
                                                 {t('customFields.valueSourceLabel')}
                                             </label>
                                             <select
@@ -481,7 +485,7 @@ const CustomFieldsEditor = ({
                                             </select>
                                         </div>
                                         <div>
-                                            <label className="text-xs text-muted-foreground">
+                                            <label className="text-caption font-medium text-neutral-600">
                                                 {field.valueType === 'CUSTOM_FIELD'
                                                     ? t('customFields.learnerKeyLabel')
                                                     : t('customFields.textToPrintLabel')}
@@ -502,7 +506,7 @@ const CustomFieldsEditor = ({
                                         </div>
                                         {field.valueType === 'CUSTOM_FIELD' && (
                                             <div>
-                                                <label className="text-xs text-muted-foreground">
+                                                <label className="text-caption font-medium text-neutral-600">
                                                     {t('customFields.fallbackLabel')}
                                                 </label>
                                                 <input
@@ -1925,42 +1929,33 @@ const CertificatesSettings = () => {
         <div className="space-y-6">
             {error && (
                 <Alert variant="destructive">
-                    <AlertTriangle className="size-4" />
+                    <Warning className="size-4" />
                     <AlertDescription>{error}</AlertDescription>
                 </Alert>
             )}
             {success && (
-                <Alert variant="default" className="border-green-200 bg-green-50 text-green-800">
+                <Alert variant="default" className="border-success-200 bg-success-50 text-success-700">
                     <CheckCircle className="size-4" />
                     <AlertDescription>{success}</AlertDescription>
                 </Alert>
             )}
 
-            <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                    <h1 className="flex items-center gap-2 text-lg font-bold">
-                        <FileText className="size-6" />
-                        {t('page.title')}
-                    </h1>
-                    <p className="text-sm text-muted-foreground">{t('page.description')}</p>
-                </div>
-                <Button
+            <PageHeader title={t('page.title')} description={t('page.description')} actions={<Button
                     onClick={handleSaveSettings}
                     disabled={loading}
                     className="flex items-center gap-2"
                 >
                     {loading ? (
-                        <Loader2 className="size-4 animate-spin" />
+                        <CircleNotch className="size-4 animate-spin" />
                     ) : (
                         <CheckCircle className="size-4" />
                     )}
                     {t('page.saveChanges')}
-                </Button>
-            </div>
+                </Button>} />
 
             {(themeNotSet || logoNotSet) && (
-                <Alert variant="default" className="border-amber-300 bg-amber-50 text-amber-900">
-                    <AlertTriangle className="size-4" />
+                <Alert variant="default" className="border-warning-300 bg-warning-50 text-warning-700">
+                    <Warning className="size-4" />
                     <AlertDescription>
                         {logoNotSet && (
                             <span className="block">{t('warnings.logoNotSet')}</span>
@@ -1985,7 +1980,7 @@ const CertificatesSettings = () => {
                             {t('autoIssue.description')}
                         </p>
                     </div>
-                    <Switch
+                    <Switch aria-label={t('autoIssue.heading')}
                         id="certificate-enabled"
                         checked={isCertificateEnabled}
                         onCheckedChange={setIsCertificateEnabled}
@@ -1993,7 +1988,7 @@ const CertificatesSettings = () => {
                 </div>
 
                 <div className="max-w-xs">
-                    <label className="text-sm font-medium" htmlFor="threshold">
+                    <label className="text-body font-medium text-neutral-800" htmlFor="threshold">
                         {t('autoIssue.thresholdLabel')}
                     </label>
                     <input
@@ -2018,29 +2013,17 @@ const CertificatesSettings = () => {
             {/* Three questions, three tabs: what it looks like, how it is
                 numbered, and what a scan shows. Stacked in one column they read
                 as one long form and admins told us as much. */}
-            <div className="flex flex-wrap items-center gap-1 rounded-lg border bg-card p-1">
-                {(
+            <Segmented
+                value={settingsTab}
+                onChange={setSettingsTab}
+                options={(
                     [
                         ['design', t('settingsTabs.design')],
                         ['numbering', t('settingsTabs.numbering')],
                         ['verification', t('settingsTabs.verification')],
                     ] as const
-                ).map(([key, label]) => (
-                    <button
-                        key={key}
-                        type="button"
-                        onClick={() => setSettingsTab(key)}
-                        className={cn(
-                            'rounded-md px-4 py-2 text-sm font-medium transition-colors',
-                            settingsTab === key
-                                ? 'bg-primary-50 text-primary-500'
-                                : 'text-neutral-600 hover:bg-neutral-50'
-                        )}
-                    >
-                        {label}
-                    </button>
-                ))}
-            </div>
+                ).map(([key, label]) => ({ value: key, label: label }))}
+            />
 
             {settingsTab === 'numbering' && (
                 <div className="space-y-6 rounded-lg border bg-card p-6">
@@ -2081,7 +2064,7 @@ const CertificatesSettings = () => {
                     />
 
                     <div>
-                        <label className="text-sm font-medium" htmlFor="badge-code-type">
+                        <label className="text-body font-medium text-neutral-800" htmlFor="badge-code-type">
                             {t('numbering.badgeTypeLabel')}
                         </label>
                         <select
@@ -2108,7 +2091,7 @@ const CertificatesSettings = () => {
 
                     {usesBarcode && (
                         <div>
-                            <label className="text-sm font-medium" htmlFor="barcode-content">
+                            <label className="text-body font-medium text-neutral-800" htmlFor="barcode-content">
                                 {t('numbering.barcodeContentLabel')}
                             </label>
                             <select
@@ -2146,7 +2129,7 @@ const CertificatesSettings = () => {
                     is a safety net for designs that place neither, and it was
                     unconditional — so removing the field from the design was
                     not enough to remove it from the certificate. */}
-                    <div className="flex flex-col gap-3 rounded-md border p-4">
+                    <div className="flex flex-col gap-3 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                         <div>
                             <div className="text-sm font-medium">
                                 {t('numbering.autoStampHeading')}
@@ -2262,7 +2245,7 @@ const CertificatesSettings = () => {
 
                         <div className="grid gap-6 md:grid-cols-3">
                             <div>
-                                <label className="text-sm font-medium" htmlFor="aspect">
+                                <label className="text-body font-medium text-neutral-800" htmlFor="aspect">
                                     {t('design.pageSizeLabel')}
                                 </label>
                                 <select
@@ -2284,7 +2267,7 @@ const CertificatesSettings = () => {
                             {aspectRatio === 'CUSTOM' && (
                                 <div className="grid grid-cols-2 gap-2 md:col-span-2">
                                     <div>
-                                        <label className="text-sm font-medium" htmlFor="cw">
+                                        <label className="text-body font-medium text-neutral-800" htmlFor="cw">
                                             {t('design.widthLabel')}
                                         </label>
                                         <input
@@ -2299,7 +2282,7 @@ const CertificatesSettings = () => {
                                         />
                                     </div>
                                     <div>
-                                        <label className="text-sm font-medium" htmlFor="ch">
+                                        <label className="text-body font-medium text-neutral-800" htmlFor="ch">
                                             {t('design.heightLabel')}
                                         </label>
                                         <input
@@ -2327,14 +2310,11 @@ const CertificatesSettings = () => {
                 bulk-generation flow's visual language. */}
                     <DndContext onDragEnd={handleDragEnd}>
                         <div className="flex flex-col gap-6">
-                            <div className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-gradient-to-br from-white to-neutral-50/30 p-6">
+                            <div className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-card p-6">
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-3">
-                                        <div className="rounded-lg bg-purple-100 p-2">
-                                            <Certificate className="size-5 text-purple-600" />
-                                        </div>
                                         <div>
-                                            <h2 className="text-lg font-semibold text-neutral-700">
+                                            <h2 className="text-title text-neutral-900">
                                                 {t('design.generatorHeading')}
                                             </h2>
                                             <p className="text-sm text-neutral-500">
@@ -2347,49 +2327,34 @@ const CertificatesSettings = () => {
                                     the drag-and-drop visual editor and a raw
                                     HTML editor. Switching warns about losing
                                     in-progress edits in the other mode. */}
-                                        <div className="flex items-center gap-1 rounded-lg bg-neutral-100 p-1">
-                                            {[
-                                                { key: 'visual', label: t('design.editorModeVisual') },
-                                                { key: 'html', label: t('design.editorModeHtml') },
-                                            ].map(({ key, label }) => (
-                                                <button
-                                                    key={key}
-                                                    onClick={() => {
-                                                        if (key === editorMode) return;
-                                                        // Both editors persist independently
-                                                        // — switching is non-destructive. Just
-                                                        // make sure HTML mode opens onto a
-                                                        // real editable template (sample) if
-                                                        // the admin has nothing of their own
-                                                        // there yet.
-                                                        if (key === 'html') {
-                                                            const trimmed = (
-                                                                htmlTemplate || ''
-                                                            ).trim();
-                                                            if (
-                                                                !trimmed ||
-                                                                /class\s*=\s*["']certificate-canvas["']/.test(
-                                                                    htmlTemplate
-                                                                )
-                                                            ) {
-                                                                setHtmlTemplate(
-                                                                    defaultCertificateHtml
-                                                                );
-                                                            }
-                                                        }
-                                                        setEditorMode(key as 'visual' | 'html');
-                                                    }}
-                                                    className={cn(
-                                                        'rounded-md px-3 py-1.5 text-sm font-medium transition-all',
-                                                        editorMode === key
-                                                            ? 'bg-white text-purple-600 shadow-sm'
-                                                            : 'text-neutral-600 hover:text-neutral-700'
-                                                    )}
-                                                >
-                                                    {label}
-                                                </button>
-                                            ))}
-                                        </div>
+                                        <Segmented
+                                            label={t('design.generatorHeading')}
+                                            value={editorMode}
+                                            options={[
+                                                {
+                                                    value: 'visual',
+                                                    label: t('design.editorModeVisual'),
+                                                },
+                                                { value: 'html', label: t('design.editorModeHtml') },
+                                            ]}
+                                            onChange={(mode) => {
+                                                if (mode === editorMode) return;
+                                                // Each editor keeps its own work, so switching loses
+                                                // nothing. Only make sure HTML opens on a real
+                                                // template when there is none yet.
+                                                const own = (htmlTemplate || '').trim();
+                                                if (
+                                                    mode === 'html' &&
+                                                    (!own ||
+                                                        /class\s*=\s*["']certificate-canvas["']/.test(
+                                                            own
+                                                        ))
+                                                ) {
+                                                    setHtmlTemplate(defaultCertificateHtml);
+                                                }
+                                                setEditorMode(mode);
+                                            }}
+                                        />
                                         {editorMode === 'visual' && (
                                             <MyButton
                                                 buttonType="secondary"
@@ -2399,7 +2364,7 @@ const CertificatesSettings = () => {
                                                 className="flex items-center gap-2"
                                             >
                                                 {downloading ? (
-                                                    <Loader2 className="size-4 animate-spin" />
+                                                    <CircleNotch className="size-4 animate-spin" />
                                                 ) : (
                                                     <Download className="size-4" />
                                                 )}
@@ -2407,55 +2372,34 @@ const CertificatesSettings = () => {
                                             </MyButton>
                                         )}
                                         {editorMode === 'visual' && (
-                                            <div className="flex items-center gap-1 rounded-lg bg-neutral-100 p-1">
-                                                {[
-                                                    {
-                                                        key: 'upload',
-                                                        label: t('design.viewUpload'),
-                                                        icon: UploadIcon,
-                                                    },
-                                                    {
-                                                        key: 'design',
-                                                        label: t('design.viewDesign'),
-                                                        icon: PaintBrush,
-                                                    },
-                                                    {
-                                                        key: 'preview',
-                                                        label: t('design.viewPreview'),
-                                                        icon: Eye,
-                                                    },
-                                                ].map(({ key, label, icon: Icon }) => (
-                                                    <button
-                                                        key={key}
-                                                        onClick={() =>
-                                                            setActiveView(
-                                                                key as
-                                                                    | 'upload'
-                                                                    | 'design'
-                                                                    | 'preview'
-                                                            )
-                                                        }
-                                                        disabled={
-                                                            (key === 'design' ||
-                                                                key === 'preview') &&
-                                                            !imageTemplate
-                                                        }
-                                                        className={cn(
-                                                            'flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-all',
-                                                            activeView === key
-                                                                ? 'bg-white text-purple-600 shadow-sm'
-                                                                : 'text-neutral-600 hover:text-neutral-700',
-                                                            (key === 'design' ||
-                                                                key === 'preview') &&
-                                                                !imageTemplate &&
-                                                                'cursor-not-allowed opacity-50'
-                                                        )}
-                                                    >
-                                                        <Icon className="size-4" />
-                                                        {label}
-                                                    </button>
-                                                ))}
-                                            </div>
+                                            <Segmented
+                                                value={activeView}
+                                                onChange={(key) => setActiveView(
+                                                    key as
+                                                        | 'upload'
+                                                        | 'design'
+                                                        | 'preview'
+                                                )}
+                                                options={[
+                                                        {
+                                                            key: 'upload',
+                                                            label: t('design.viewUpload'),
+                                                            icon: UploadIcon,
+                                                        },
+                                                        {
+                                                            key: 'design',
+                                                            label: t('design.viewDesign'),
+                                                            icon: PaintBrush,
+                                                        },
+                                                        {
+                                                            key: 'preview',
+                                                            label: t('design.viewPreview'),
+                                                            icon: Eye,
+                                                        },
+                                                    ].map(({ key, label, icon: Icon }) => ({ value: key, label: label, icon: Icon, disabled: (key === 'design' ||
+                                                                    key === 'preview') &&
+                                                                !imageTemplate }))}
+                                            />
                                         )}
                                     </div>
                                 </div>
@@ -2503,9 +2447,9 @@ const CertificatesSettings = () => {
                                 activeLibraryId !== defaultTemplateId && (
                                     <Alert
                                         variant="default"
-                                        className="border-amber-300 bg-amber-50 text-amber-900"
+                                        className="border-warning-300 bg-warning-50 text-warning-700"
                                     >
-                                        <AlertTriangle className="size-4" />
+                                        <Warning className="size-4" />
                                         <AlertDescription>
                                             {t('design.notDefaultWarningPart1')}{' '}
                                             <strong>
@@ -2563,7 +2507,7 @@ const CertificatesSettings = () => {
                                         imageTemplate && (
                                             <div className="lg:col-span-1">
                                                 <div className="space-y-3 rounded-lg border bg-card p-4">
-                                                    <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                                                    <div className="text-caption font-medium text-muted-foreground">
                                                         {t('design.dragAFieldLabel')}
                                                     </div>
                                                     <div className="flex flex-wrap gap-2">
@@ -2779,13 +2723,13 @@ const HtmlCertificateEditor = ({
             <div className="flex flex-col gap-3">
                 <div className="rounded-lg border bg-card p-4">
                     <div className="mb-2 flex items-center justify-between">
-                        <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                        <div className="text-caption font-medium text-muted-foreground">
                             {t('htmlEditor.insertToken')}
                         </div>
                         <button
                             type="button"
                             onClick={onResetToDefault}
-                            className="text-xs font-medium text-purple-600 hover:text-purple-700"
+                            className="text-xs font-medium text-primary-600 hover:text-primary-700"
                         >
                             {t('htmlEditor.resetToDefault')}
                         </button>
@@ -2799,7 +2743,7 @@ const HtmlCertificateEditor = ({
                                     type="button"
                                     onClick={() => insertAtCaret(token)}
                                     title={t('htmlEditor.insertTokenTitle', { token })}
-                                    className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100"
+                                    className="rounded-full border border-primary-200 bg-primary-50 px-3 py-1 text-xs font-medium text-primary-700 hover:bg-primary-50"
                                 >
                                     {f.displayName}
                                 </button>
@@ -2812,14 +2756,14 @@ const HtmlCertificateEditor = ({
                     value={html}
                     onChange={(e) => onHtmlChange(e.target.value)}
                     spellCheck={false}
-                    className="h-[640px] w-full rounded-lg border border-neutral-300 bg-white p-3 font-mono text-xs leading-relaxed shadow-sm focus:border-purple-400 focus:outline-none focus:ring-1 focus:ring-purple-400"
+                    className="h-[640px] w-full rounded-lg border border-neutral-300 bg-white p-3 font-mono text-xs leading-relaxed focus:border-primary-300 focus:outline-none focus:ring-1 focus:ring-primary-300"
                     placeholder={t('htmlEditor.textareaPlaceholder', {
                         token: '{{STUDENT_NAME}}',
                     })}
                 />
             </div>
             <div className="flex flex-col gap-2">
-                <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <div className="text-caption font-medium text-muted-foreground">
                     {t('htmlEditor.livePreview')}
                 </div>
                 <HtmlPreviewWithZoom

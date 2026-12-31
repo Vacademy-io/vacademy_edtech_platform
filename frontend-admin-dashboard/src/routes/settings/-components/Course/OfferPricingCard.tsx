@@ -1,10 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { OfferPricingSettings, OfferPriceRoundingMode } from '@/types/course-settings';
-import { Tag, Info } from '@phosphor-icons/react';
+import { Info } from '@phosphor-icons/react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
     getTerminology,
@@ -14,6 +13,7 @@ import {
     ContentTerms,
     SystemTerms,
 } from '@/routes/settings/-components/NamingSettings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface OfferPricingCardProps {
     settings: OfferPricingSettings;
@@ -36,26 +36,18 @@ export const OfferPricingCard: React.FC<OfferPricingCardProps> = ({ settings, on
     const rounding: OfferPriceRoundingMode = settings.rounding ?? 'NONE';
 
     return (
-        <Card>
-            <CardHeader>
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        <Tag className="size-5 text-emerald-600" />
-                        <CardTitle>{t('title')}</CardTitle>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <Label htmlFor="offer-pricing-toggle">
-                            {settings.enabled ? t('toggle.enabled') : t('toggle.disabled')}
-                        </Label>
-                        <Switch
-                            id="offer-pricing-toggle"
-                            checked={settings.enabled}
-                            onCheckedChange={handleToggle}
-                        />
-                    </div>
-                </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
+        <SectionCard
+            title={t('title')}
+            actions={
+                <Switch
+                    id="offer-pricing-toggle"
+                    aria-label={t('title')}
+                    checked={settings.enabled}
+                    onCheckedChange={handleToggle}
+                />
+            }
+            bodyClassName="space-y-4"
+        >
                 <Alert>
                     <Info className="size-4" />
                     <AlertDescription>
@@ -102,7 +94,6 @@ export const OfferPricingCard: React.FC<OfferPricingCardProps> = ({ settings, on
                         </RadioGroup>
                     </div>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };

@@ -24,7 +24,7 @@
     "installmentTooltip": "#{{number}}: {{label}}",
     "columns": {
         "package": "Course / Package",
-        "cpoName": "CPO / Plan",
+        "cpoName": "Fee plan",
         "expected": "Expected",
         "paid": "Paid",
         "due": "Due",
@@ -56,5 +56,6 @@
     "redesign": {
         "rosterTitle": "Fee roster",
         "rosterHint": "· click a row for the fee-type breakdown, the eye icon for every installment"
-    }
+    },
+    "rosterHint": "Click a row for its fee types, or the eye for every instalment."
 }

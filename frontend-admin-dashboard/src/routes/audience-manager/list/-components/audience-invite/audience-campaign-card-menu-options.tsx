@@ -274,36 +274,36 @@ export const AudienceCampaignCardMenuOptions = ({
                 <DropdownMenuContent align="end">
                     {canEdit && (
                         <DropdownMenuItem onClick={handleEdit}>
-                            <Edit2 className="mr-2 size-4" />
+                            <Edit2 className="size-4" />
                             {t('menu.edit')}
                         </DropdownMenuItem>
                     )}
                     {!isOptOut && (
                         <DropdownMenuItem onClick={handleAddResponse}>
-                            <UserPlus className="mr-2 size-4" />
+                            <UserPlus className="size-4" />
                             {t('menu.addResponse')}
                         </DropdownMenuItem>
                     )}
                     {!isOptOut && !blockImport && (
                         <DropdownMenuItem onClick={() => setOpenBulkImportDialog(true)}>
-                            <Upload className="mr-2 size-4" />
+                            <Upload className="size-4" />
                             {t('menu.bulkImportCsv')}
                         </DropdownMenuItem>
                     )}
                     <DropdownMenuItem onClick={() => setOpenSendMessageDialog(true)}>
-                        <MessageSquare className="mr-2 size-4" />
+                        <MessageSquare className="size-4" />
                         {t('menu.sendMessage')}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handleConfigureWorkflow}>
-                        <Zap className="mr-2 size-4" />
+                        <Zap className="size-4" />
                         {t('menu.configureWorkflow')}
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => setOpenLinkedWorkflowsDialog(true)}>
-                        <WorkflowIcon className="mr-2 size-4" />
+                        <WorkflowIcon className="size-4" />
                         {t('menu.viewLinkedWorkflows')}
                         {linkedCount > 0 && (
-                            <span className="ml-auto rounded-full bg-primary-100 px-2 py-0.5 text-caption font-semibold text-primary-700">
+                            <span className="ms-auto rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium tabular-nums text-neutral-700">
                                 {linkedCount}
                             </span>
                         )}
@@ -317,7 +317,7 @@ export const AudienceCampaignCardMenuOptions = ({
                             setOpenBookingSettingsDialog(true);
                         }}
                     >
-                        <CalendarCheck className="mr-2 size-4" />
+                        <CalendarCheck className="size-4" />
                         {t('menu.bookingSettings')}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
@@ -330,7 +330,7 @@ export const AudienceCampaignCardMenuOptions = ({
                             setOpenQrDialog(true);
                         }}
                     >
-                        <QrCode className="mr-2 size-4" />
+                        <QrCode className="size-4" />
                         {t('menu.shareQrCode')}
                     </DropdownMenuItem>
                     {shortLinksEnabled && (
@@ -343,7 +343,7 @@ export const AudienceCampaignCardMenuOptions = ({
                                 setCopyShortLinkRequested(true);
                             }}
                         >
-                            <LinkSimple className="mr-2 size-4" />
+                            <LinkSimple className="size-4" />
                             {t('menu.copyShortLink')}
                         </DropdownMenuItem>
                     )}
@@ -353,21 +353,21 @@ export const AudienceCampaignCardMenuOptions = ({
                         className="cursor-pointer"
                     />
                     <DropdownMenuItem onClick={() => setOpenApiDialog(true)}>
-                        <Code className="mr-2 size-4" />
+                        <Code className="size-4" />
                         {t('menu.apiIntegration')}
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => setOpenEmbedDialog(true)}>
-                        <Code2 className="mr-2 size-4" />
+                        <Code2 className="size-4" />
                         {t('menu.getEmbedCode')}
                     </DropdownMenuItem>
                     {canEdit && (
                         <>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
-                                className="text-red-600 focus:text-red-600"
+                                className="text-danger-600 focus:text-danger-600"
                                 onClick={() => setOpenDeleteDialog(true)}
                             >
-                                <Trash2 className="mr-2 size-4" />
+                                <Trash2 className="size-4" />
                                 {t('menu.delete')}
                             </DropdownMenuItem>
                         </>
@@ -402,7 +402,7 @@ export const AudienceCampaignCardMenuOptions = ({
                                 handleDeleteCampaign();
                             }}
                             disabled={deleteCampaignMutation.isPending}
-                            className="bg-red-600 hover:bg-red-700"
+                            className="bg-red-600 text-white hover:bg-red-700"
                         >
                             {deleteCampaignMutation.isPending
                                 ? t('deleteDialog.deleting')

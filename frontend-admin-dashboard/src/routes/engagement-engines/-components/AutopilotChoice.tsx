@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import { CheckCircle, Robot, ShieldCheck } from '@phosphor-icons/react';
-import { cn } from '@/lib/utils';
+import { CheckCircle } from '@phosphor-icons/react';
 import type { ChannelKey, ChannelsConfig } from '../-types';
+import { SectionCard } from '@/components/design-system/section-card';
+import { ChoiceCard } from '@/components/design-system/choice-card';
 
 /** Channels whose messages can go out on their own. */
 const SENDING_CHANNELS: ChannelKey[] = ['WHATSAPP', 'EMAIL', 'IN_APP', 'AI_CALL'];
@@ -51,56 +52,31 @@ export function AutopilotChoice({
     onChange: (autopilot: boolean) => void;
 }) {
     const { t } = useTranslation('engagementEnginesReplies');
-    const options = [
-        { on: true, icon: Robot },
-        { on: false, icon: ShieldCheck },
-    ];
     return (
-        <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 p-4">
-            <span className="font-semibold text-neutral-800">
-                <span className="text-subtitle">{t('autopilot.title')}</span>
-            </span>
+        <SectionCard title={t('autopilot.title')} bodyClassName="flex flex-col gap-3">
             <div
                 role="radiogroup"
                 aria-label={t('autopilot.title')}
-                className="grid gap-2 sm:grid-cols-2"
+                className="grid gap-3 sm:grid-cols-2"
             >
-                {options.map(({ on, icon: Icon }) => {
+                {[true, false].map((on) => {
                     const key = on ? 'on' : 'off';
-                    const selected = autopilot === on;
                     return (
-                        <button
+                        <ChoiceCard
                             key={key}
-                            type="button"
                             role="radio"
-                            aria-checked={selected}
-                            onClick={() => onChange(on)}
-                            className={cn(
-                                'flex flex-col gap-1 rounded-lg border p-3 text-left transition-colors',
-                                selected
-                                    ? 'border-primary-400 bg-primary-50 ring-1 ring-primary-300'
-                                    : 'border-neutral-200 bg-white hover:border-neutral-300'
-                            )}
-                        >
-                            <span className="flex items-center gap-1.5 font-semibold text-neutral-800">
-                                <Icon
-                                    size={18}
-                                    weight={selected ? 'fill' : 'regular'}
-                                    aria-hidden
-                                />
-                                <span className="text-body">{t(`autopilot.${key}.title`)}</span>
-                                {on && (
-                                    <span className="ms-auto rounded bg-success-50 px-1.5 text-success-700">
-                                        <span className="text-caption">
-                                            {t('choice.recommended')}
-                                        </span>
+                            title={t(`autopilot.${key}.title`)}
+                            description={t(`autopilot.${key}.hint`)}
+                            meta={
+                                on && (
+                                    <span className="text-caption font-normal text-neutral-600">
+                                        {t('choice.recommended')}
                                     </span>
-                                )}
-                            </span>
-                            <span className="text-neutral-500">
-                                <span className="text-caption">{t(`autopilot.${key}.hint`)}</span>
-                            </span>
-                        </button>
+                                )
+                            }
+                            selected={autopilot === on}
+                            onSelect={() => onChange(on)}
+                        />
                     );
                 })}
             </div>
@@ -118,6 +94,6 @@ export function AutopilotChoice({
                     ))}
                 </div>
             )}
-        </div>
+        </SectionCard>
     );
 }

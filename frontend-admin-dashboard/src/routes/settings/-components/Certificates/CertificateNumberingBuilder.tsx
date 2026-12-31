@@ -4,9 +4,9 @@ import type { TFunction } from 'i18next';
 import { Hash, Info, Warning } from '@phosphor-icons/react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
+import { Segmented } from '@/components/design-system/segmented';
 
 /**
  * The certificate-number format builder.
@@ -149,25 +149,23 @@ export const CertificateNumberingBuilder = ({
 
             <div className="flex flex-col gap-1.5">
                 <Label>{t('presets.label')}</Label>
-                <div className="flex flex-wrap gap-2">
-                    {PRESETS.map((preset) => (
-                        <Button
-                            key={preset.pattern}
-                            type="button"
-                            size="sm"
-                            disabled={disabled}
-                            variant={pattern === preset.pattern ? 'default' : 'outline'}
-                            onClick={() =>
-                                onChange({
-                                    pattern: preset.pattern,
-                                    sequencePadding: preset.padding,
-                                })
-                            }
-                        >
-                            {preset.label.replace('EDU', derivedPrefix || 'EDU')}
-                        </Button>
-                    ))}
-                </div>
+                <Segmented
+                    value={pattern}
+                    label={t('presets.label')}
+                    onChange={(next) => {
+                        const preset = PRESETS.find((p) => p.pattern === next);
+                        if (preset)
+                            onChange({
+                                pattern: preset.pattern,
+                                sequencePadding: preset.padding,
+                            });
+                    }}
+                    options={PRESETS.map((p) => ({
+                        value: p.pattern,
+                        label: p.label.replace('EDU', derivedPrefix || 'EDU'),
+                        disabled,
+                    }))}
+                />
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
@@ -254,7 +252,7 @@ export const CertificateNumberingBuilder = ({
                             className={cn(
                                 'rounded-md border px-2 py-1 text-xs transition-colors',
                                 'border-neutral-200 bg-white hover:border-primary-300 hover:bg-primary-50',
-                                token.startsWith('{SEQ') && 'border-primary-200 bg-primary-50'
+                                token.startsWith('{SEQ') && 'border-primary-300 bg-primary-50'
                             )}
                         >
                             {label}

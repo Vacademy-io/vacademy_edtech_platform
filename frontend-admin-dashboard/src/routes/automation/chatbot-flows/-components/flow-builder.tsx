@@ -17,6 +17,7 @@ import { Gear } from '@phosphor-icons/react';
 import { updateChatbotFlow, createChatbotFlow, activateChatbotFlow, deactivateChatbotFlow } from '../-services/chatbot-flow-api';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
+import { MyButton } from '@/components/design-system/button';
 
 const nodeTypes = { chatbotNode: ChatbotCustomNode };
 const edgeTypes = { chatbotEdge: ChatbotCustomEdge };
@@ -125,7 +126,7 @@ function FlowBuilderInner() {
                         type="text"
                         value={flowName}
                         onChange={(e) => setFlowName(e.target.value)}
-                        className="text-lg font-semibold border-b border-transparent hover:border-gray-300 focus:border-blue-500 outline-none px-1"
+                        className="text-lg font-semibold border-b border-transparent hover:border-gray-300 focus:border-primary-300 outline-none px-1"
                     />
                     <select
                         value={channelType}
@@ -138,21 +139,23 @@ function FlowBuilderInner() {
                         <option value="WHATSAPP">{t('channelSelect.allProviders')}</option>
                     </select>
                     <span
-                        className={`text-xs px-2 py-0.5 rounded-full font-medium ${
+                        className={`text-caption px-2 py-0.5 rounded-full font-medium ${
                             flowStatus === 'ACTIVE'
-                                ? 'bg-green-100 text-green-700'
+                                ? 'bg-success-50 text-success-700'
                                 : flowStatus === 'INACTIVE'
-                                  ? 'bg-yellow-100 text-yellow-700'
-                                  : 'bg-gray-100 text-gray-600'
+                                  ? 'bg-warning-50 text-warning-700'
+                                  : 'bg-neutral-100 text-neutral-700'
                         }`}
                     >
                         {flowStatus}
                     </span>
                 </div>
                 <div className="flex items-center gap-2">
-                    <button
+                    <MyButton
                         onClick={() => setShowSettings(true)}
-                        className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-50"
+                        buttonType="secondary"
+                        scale="medium"
+                        className="gap-1"
                         title={t('settingsButton.title')}
                     >
                         <Gear size={14} /> {t('settingsButton.label')}
@@ -161,24 +164,22 @@ function FlowBuilderInner() {
                                 {notifyRecipientCount}
                             </span>
                         )}
-                    </button>
-                    <button
+                    </MyButton>
+                    <MyButton
                         onClick={handleSave}
                         disabled={isSaving}
-                        className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50"
+                        buttonType={isDirty ? 'primary' : 'secondary'}
+                        scale="medium"
                     >
                         {isSaving ? t('saveButton.saving') : isDirty ? t('saveButton.dirty') : t('saveButton.default')}
-                    </button>
-                    <button
+                    </MyButton>
+                    <MyButton
                         onClick={handleActivate}
-                        className={`px-3 py-1.5 text-sm rounded-md ${
-                            flowStatus === 'ACTIVE'
-                                ? 'bg-yellow-500 text-white hover:bg-yellow-600'
-                                : 'bg-green-600 text-white hover:bg-green-700'
-                        }`}
+                        buttonType={!isDirty && flowStatus !== 'ACTIVE' ? 'primary' : 'secondary'}
+                        scale="medium"
                     >
                         {flowStatus === 'ACTIVE' ? t('activateButton.deactivate') : t('activateButton.activate')}
-                    </button>
+                    </MyButton>
                 </div>
             </div>
 

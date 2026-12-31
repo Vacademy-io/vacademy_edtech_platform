@@ -35,6 +35,7 @@ import {
     type QuickFilterProp,
     type StreamItemProp,
 } from './catalog-discovery-props';
+import { Segmented } from '@/components/design-system/segmented';
 
 /**
  * Courses-page discovery settings of a courseCatalog / productCourseGrid
@@ -97,26 +98,16 @@ const Choice = <T extends string>({
     onChange: (v: T) => void;
 }) => (
     <div>
-        <Label className="text-xs">{label}</Label>
-        <div className="mt-1 flex flex-wrap gap-1" role="radiogroup" aria-label={label}>
-            {options.map((o) => (
-                <button
-                    key={o.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={value === o.value}
-                    onClick={() => onChange(o.value)}
-                    className={cn(
-                        'rounded px-2.5 py-1 text-caption font-medium',
-                        value === o.value
-                            ? 'bg-primary-100 text-primary-500'
-                            : 'bg-neutral-100 text-neutral-600'
-                    )}
-                >
-                    {o.label}
-                </button>
-            ))}
-        </div>
+        <Label className="text-caption text-neutral-600">{label}</Label>
+        <Segmented
+            asRadio
+            label={label}
+            size="small"
+            className="mt-1"
+            value={value}
+            onChange={onChange}
+            options={options.map((o) => ({ value: o.value, label: o.label }))}
+        />
     </div>
 );
 
@@ -341,7 +332,10 @@ export const CatalogDiscoveryEditor = ({
 
                         {source === 'folderLibrary' ? (
                             <div className="space-y-2">
-                                <Label className="text-xs" htmlFor={`${component.id}-library`}>
+                                <Label
+                                    className="text-caption text-neutral-600"
+                                    htmlFor={`${component.id}-library`}
+                                >
                                     Folder library
                                 </Label>
                                 <select
@@ -536,7 +530,10 @@ export const CatalogDiscoveryEditor = ({
                         )}
 
                         <div>
-                            <Label className="text-xs" htmlFor={`${component.id}-all-label`}>
+                            <Label
+                                className="text-caption text-neutral-600"
+                                htmlFor={`${component.id}-all-label`}
+                            >
                                 First tab
                             </Label>
                             <Input
@@ -633,7 +630,10 @@ export const CatalogDiscoveryEditor = ({
                             onChange={(v) => setNested('priceFilter', { showFree: v })}
                         />
                         <div>
-                            <Label className="text-xs" htmlFor={`${component.id}-price-amounts`}>
+                            <Label
+                                className="text-caption text-neutral-600"
+                                htmlFor={`${component.id}-price-amounts`}
+                            >
                                 “Under” amounts
                             </Label>
                             <Input

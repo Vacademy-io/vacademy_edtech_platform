@@ -41,7 +41,7 @@ export interface AIAssessmentCompleteQuestion {
     warnings: string[];
     tags: string[];
     level: string;
-    /** Vsmart Extract: the paper's section the question was printed under, and its printed marks. */
+    /** vsmart-extract: the paper's section the question was printed under, and its printed marks. */
     section_name?: string | null;
     marks?: number | null;
     negative_marks?: number | null;
@@ -65,7 +65,7 @@ export interface AIPaperMarking {
     negative_marks: number | null;
 }
 
-/** How a paper was digitised (Vsmart Extract only); absent for generated papers. */
+/** How a paper was digitised (vsmart-extract only); absent for generated papers. */
 export interface AIExtractionSummary {
     parts: number;
     key_parts: number;

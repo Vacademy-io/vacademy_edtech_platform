@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { CheckCircle, CircleNotch, Globe, Plus, Warning } from '@phosphor-icons/react';
+import { CheckCircle, CircleNotch, Plus, Warning } from '@phosphor-icons/react';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -31,6 +31,7 @@ import {
     type WebsiteStatus,
 } from '../../-services/catalog-api';
 import { CopyField } from './CopyField';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 const STATUS_CHIP: Record<WebsiteStatus, StatusType> = {
     VERIFIED: 'SUCCESS',
@@ -181,15 +182,11 @@ export function WebsitesSection({ instituteId }: { instituteId: string }) {
                     </MyButton>
                 </div>
             ) : websites.length === 0 ? (
-                <div className="flex flex-col items-center gap-1 rounded-lg border-2 border-dashed border-neutral-200 bg-neutral-50/50 px-4 py-6 text-center">
-                    <Globe className="size-6 text-neutral-400" />
-                    <p className="text-sm font-medium text-neutral-600">
-                        {t('catalogApi.websites.emptyTitle')}
-                    </p>
-                    <p className="text-caption text-neutral-500">
-                        {t('catalogApi.websites.emptyDescription')}
-                    </p>
-                </div>
+                <EmptyState
+                    compact
+                    title={t('catalogApi.websites.emptyTitle')}
+                    description={t('catalogApi.websites.emptyDescription')}
+                />
             ) : (
                 <ul className="flex flex-col divide-y rounded-lg border">
                     {websites.map((site) => (
@@ -336,7 +333,7 @@ export function WebsitesSection({ instituteId }: { instituteId: string }) {
                                 e.preventDefault();
                                 if (removeTarget) removeMutation.mutate(removeTarget.id);
                             }}
-                            className="bg-danger-600 hover:bg-danger-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                         >
                             {removeMutation.isPending && (
                                 <CircleNotch className="me-2 size-4 animate-spin" />

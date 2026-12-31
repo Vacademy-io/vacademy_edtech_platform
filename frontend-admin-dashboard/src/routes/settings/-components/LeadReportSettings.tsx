@@ -25,8 +25,6 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { ChartBar } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { handleFetchCampaignsList } from '@/routes/audience-manager/list/-services/get-campaigns-list';
@@ -56,6 +54,7 @@ import {
     type LeadReportSettings as LeadReportSettingsValues,
     type LeadReportSettingsSubtree,
 } from '@/hooks/use-lead-report-settings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const SETTING_KEY = 'LEAD_SETTING';
 // Mirrors LeadSettings.tsx — the institute-settings save endpoint.
@@ -254,222 +253,204 @@ export default function LeadReportSettings() {
     };
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <ChartBar size={18} className="text-neutral-500" />
-                    {t('title')}
-                </CardTitle>
-                <CardDescription>{t('description')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-                {isLoading ? (
-                    <div className="text-sm text-muted-foreground">{t('loading')}</div>
-                ) : (
-                    <div className="flex flex-col gap-5">
-                        {/* Timezone */}
-                        <div className="flex flex-col gap-1.5">
-                            <Label htmlFor="report-timezone">{t('timezone.label')}</Label>
-                            <p className="text-xs text-muted-foreground">{t('timezone.hint')}</p>
-                            <Select
-                                value={timezone}
-                                onValueChange={(v) => {
-                                    setTimezone(v);
-                                    setHasChanges(true);
-                                }}
-                            >
-                                <SelectTrigger id="report-timezone" className="w-full max-w-sm">
-                                    <SelectValue placeholder={t('timezone.placeholder')} />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {REPORT_TIMEZONES.map((tz) => (
-                                        <SelectItem key={tz} value={tz}>
-                                            {tz}
-                                        </SelectItem>
-                                    ))}
-                                    {/* Keep a previously saved non-curated zone selectable. */}
-                                    {!(REPORT_TIMEZONES as readonly string[]).includes(
-                                        timezone
-                                    ) && <SelectItem value={timezone}>{timezone}</SelectItem>}
-                                </SelectContent>
-                            </Select>
-                        </div>
-
-                        {/* Connected call statuses */}
-                        <div className="flex flex-col gap-1.5">
-                            <Label>{t('connectedStatuses.label')}</Label>
-                            <p className="text-xs text-muted-foreground">
-                                {t('connectedStatuses.hint')}
-                            </p>
-                            <MultiSelect
-                                options={CALL_STATUS_OPTIONS}
-                                selected={connectedStatuses}
-                                onChange={(v) => {
-                                    setConnectedStatuses(v);
-                                    setHasChanges(true);
-                                }}
-                                placeholder={t('connectedStatuses.placeholder')}
-                                className="max-w-sm"
-                            />
-                        </div>
-
-                        {/* Interested statuses */}
-                        <div className="flex flex-col gap-1.5">
-                            <Label>{t('interestedStatuses.label')}</Label>
-                            <p className="text-xs text-muted-foreground">
-                                {t('interestedStatuses.hint')}
-                            </p>
-                            <MultiSelect
-                                options={statusOptions}
-                                selected={interestedKeys}
-                                onChange={(v) => {
-                                    setInterestedKeys(v);
-                                    setHasChanges(true);
-                                }}
-                                placeholder={
-                                    statusesLoading
-                                        ? t('interestedStatuses.placeholderLoading')
-                                        : t('interestedStatuses.placeholder')
-                                }
-                                disabled={statusesLoading}
-                                className="max-w-sm"
-                            />
-                        </div>
-
-                        {/* Course group order (Admissions report) */}
-                        <div className="flex flex-col gap-1.5">
-                            <Label>{t('courseGroupOrder.label')}</Label>
-                            <p className="text-xs text-muted-foreground">
-                                {t('courseGroupOrder.hint')}
-                            </p>
-                            <MultiSelect
-                                options={courseTagOptions}
-                                selected={courseGroupOrder}
-                                onChange={(v) => {
-                                    setCourseGroupOrder(v);
-                                    setHasChanges(true);
-                                }}
-                                placeholder={t('courseGroupOrder.placeholder')}
-                                disabled={optionsLoading}
-                                className="max-w-sm"
-                            />
-                            {courseGroupOrder.length > 1 && (
-                                <p className="text-xs text-muted-foreground">
-                                    {t('courseGroupOrder.current', {
-                                        order: courseGroupOrder.join(' → '),
-                                    })}
-                                </p>
-                            )}
-                        </div>
-
-                        {/* Admissions breakdown field */}
-                        <div className="flex flex-col gap-1.5">
-                            <Label htmlFor="report-admission-field">
-                                {t('admissionField.label')}
-                            </Label>
-                            <p className="text-xs text-muted-foreground">
-                                {t('admissionField.hint')}
-                            </p>
-                            <Select
-                                value={admissionFieldId ?? NO_FIELD}
-                                onValueChange={(v) => {
-                                    setAdmissionFieldId(v === NO_FIELD ? null : v);
-                                    setHasChanges(true);
-                                }}
-                                disabled={optionsLoading}
-                            >
-                                <SelectTrigger
-                                    id="report-admission-field"
-                                    className="w-full max-w-sm"
-                                >
-                                    <SelectValue placeholder={t('admissionField.none')} />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value={NO_FIELD}>
-                                        {t('admissionField.none')}
+        <SectionCard title={t('title')} description={t('description')}>
+            {isLoading ? (
+                <div className="text-sm text-muted-foreground">{t('loading')}</div>
+            ) : (
+                <div className="flex flex-col gap-5">
+                    {/* Timezone */}
+                    <div className="flex flex-col gap-1.5">
+                        <Label htmlFor="report-timezone">{t('timezone.label')}</Label>
+                        <p className="text-xs text-muted-foreground">{t('timezone.hint')}</p>
+                        <Select
+                            value={timezone}
+                            onValueChange={(v) => {
+                                setTimezone(v);
+                                setHasChanges(true);
+                            }}
+                        >
+                            <SelectTrigger id="report-timezone" className="w-full max-w-sm">
+                                <SelectValue placeholder={t('timezone.placeholder')} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {REPORT_TIMEZONES.map((tz) => (
+                                    <SelectItem key={tz} value={tz}>
+                                        {tz}
                                     </SelectItem>
-                                    {(admissionOptions?.fields ?? []).map((f) => (
-                                        <SelectItem key={f.id} value={f.id}>
-                                            {f.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
+                                ))}
+                                {/* Keep a previously saved non-curated zone selectable. */}
+                                {!(REPORT_TIMEZONES as readonly string[]).includes(timezone) && (
+                                    <SelectItem value={timezone}>{timezone}</SelectItem>
+                                )}
+                            </SelectContent>
+                        </Select>
+                    </div>
 
-                        {/* Which enquiry gets the credit for an admission */}
-                        <div className="flex flex-col gap-3">
-                            <div className="flex max-w-xl items-start justify-between gap-4">
-                                <div className="flex flex-col gap-1.5">
-                                    <Label htmlFor="report-latest-enquiry">
-                                        {t('attribution.label')}
-                                    </Label>
-                                    <p className="text-xs text-muted-foreground">
-                                        {t('attribution.hint')}
-                                    </p>
-                                </div>
-                                <Switch
-                                    id="report-latest-enquiry"
-                                    checked={latestAttribution}
-                                    onCheckedChange={(v) => {
-                                        setLatestAttribution(v);
-                                        setHasChanges(true);
-                                    }}
-                                />
-                            </div>
-                            {latestAttribution && (
-                                <div className="flex flex-col gap-1.5">
-                                    <Label>{t('stickySources.label')}</Label>
-                                    <p className="text-xs text-muted-foreground">
-                                        {t('stickySources.hint')}
-                                    </p>
-                                    <MultiSelect
-                                        options={sourceOptions}
-                                        selected={stickySources}
-                                        onChange={(v) => {
-                                            setStickySources(v);
-                                            setHasChanges(true);
-                                        }}
-                                        placeholder={t('stickySources.placeholder')}
-                                        className="max-w-sm"
-                                    />
-                                </div>
-                            )}
-                        </div>
+                    {/* Connected call statuses */}
+                    <div className="flex flex-col gap-1.5">
+                        <Label>{t('connectedStatuses.label')}</Label>
+                        <p className="text-xs text-muted-foreground">
+                            {t('connectedStatuses.hint')}
+                        </p>
+                        <MultiSelect
+                            options={CALL_STATUS_OPTIONS}
+                            selected={connectedStatuses}
+                            onChange={(v) => {
+                                setConnectedStatuses(v);
+                                setHasChanges(true);
+                            }}
+                            placeholder={t('connectedStatuses.placeholder')}
+                            className="max-w-sm"
+                        />
+                    </div>
 
-                        {/* Payments of enrolled students who enquired again */}
+                    {/* Interested statuses */}
+                    <div className="flex flex-col gap-1.5">
+                        <Label>{t('interestedStatuses.label')}</Label>
+                        <p className="text-xs text-muted-foreground">
+                            {t('interestedStatuses.hint')}
+                        </p>
+                        <MultiSelect
+                            options={statusOptions}
+                            selected={interestedKeys}
+                            onChange={(v) => {
+                                setInterestedKeys(v);
+                                setHasChanges(true);
+                            }}
+                            placeholder={
+                                statusesLoading
+                                    ? t('interestedStatuses.placeholderLoading')
+                                    : t('interestedStatuses.placeholder')
+                            }
+                            disabled={statusesLoading}
+                            className="max-w-sm"
+                        />
+                    </div>
+
+                    {/* Course group order (Admissions report) */}
+                    <div className="flex flex-col gap-1.5">
+                        <Label>{t('courseGroupOrder.label')}</Label>
+                        <p className="text-xs text-muted-foreground">
+                            {t('courseGroupOrder.hint')}
+                        </p>
+                        <MultiSelect
+                            options={courseTagOptions}
+                            selected={courseGroupOrder}
+                            onChange={(v) => {
+                                setCourseGroupOrder(v);
+                                setHasChanges(true);
+                            }}
+                            placeholder={t('courseGroupOrder.placeholder')}
+                            disabled={optionsLoading}
+                            className="max-w-sm"
+                        />
+                        {courseGroupOrder.length > 1 && (
+                            <p className="text-xs text-muted-foreground">
+                                {t('courseGroupOrder.current', {
+                                    order: courseGroupOrder.join(' → '),
+                                })}
+                            </p>
+                        )}
+                    </div>
+
+                    {/* Admissions breakdown field */}
+                    <div className="flex flex-col gap-1.5">
+                        <Label htmlFor="report-admission-field">{t('admissionField.label')}</Label>
+                        <p className="text-xs text-muted-foreground">{t('admissionField.hint')}</p>
+                        <Select
+                            value={admissionFieldId ?? NO_FIELD}
+                            onValueChange={(v) => {
+                                setAdmissionFieldId(v === NO_FIELD ? null : v);
+                                setHasChanges(true);
+                            }}
+                            disabled={optionsLoading}
+                        >
+                            <SelectTrigger id="report-admission-field" className="w-full max-w-sm">
+                                <SelectValue placeholder={t('admissionField.none')} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value={NO_FIELD}>{t('admissionField.none')}</SelectItem>
+                                {(admissionOptions?.fields ?? []).map((f) => (
+                                    <SelectItem key={f.id} value={f.id}>
+                                        {f.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+
+                    {/* Which enquiry gets the credit for an admission */}
+                    <div className="flex flex-col gap-3">
                         <div className="flex max-w-xl items-start justify-between gap-4">
                             <div className="flex flex-col gap-1.5">
-                                <Label htmlFor="report-returning-students">
-                                    {t('returningStudents.label')}
+                                <Label htmlFor="report-latest-enquiry">
+                                    {t('attribution.label')}
                                 </Label>
                                 <p className="text-xs text-muted-foreground">
-                                    {t('returningStudents.hint')}
+                                    {t('attribution.hint')}
                                 </p>
                             </div>
                             <Switch
-                                id="report-returning-students"
-                                checked={countReturning}
+                                id="report-latest-enquiry"
+                                checked={latestAttribution}
                                 onCheckedChange={(v) => {
-                                    setCountReturning(v);
+                                    setLatestAttribution(v);
                                     setHasChanges(true);
                                 }}
                             />
                         </div>
-
-                        <div className="flex items-center justify-end">
-                            <MyButton
-                                buttonType="primary"
-                                scale="medium"
-                                onClick={handleSave}
-                                disable={saving || !hasChanges}
-                            >
-                                {saving ? t('save.saving') : t('save.button')}
-                            </MyButton>
-                        </div>
+                        {latestAttribution && (
+                            <div className="flex flex-col gap-1.5">
+                                <Label>{t('stickySources.label')}</Label>
+                                <p className="text-xs text-muted-foreground">
+                                    {t('stickySources.hint')}
+                                </p>
+                                <MultiSelect
+                                    options={sourceOptions}
+                                    selected={stickySources}
+                                    onChange={(v) => {
+                                        setStickySources(v);
+                                        setHasChanges(true);
+                                    }}
+                                    placeholder={t('stickySources.placeholder')}
+                                    className="max-w-sm"
+                                />
+                            </div>
+                        )}
                     </div>
-                )}
-            </CardContent>
-        </Card>
+
+                    {/* Payments of enrolled students who enquired again */}
+                    <div className="flex max-w-xl items-start justify-between gap-4">
+                        <div className="flex flex-col gap-1.5">
+                            <Label htmlFor="report-returning-students">
+                                {t('returningStudents.label')}
+                            </Label>
+                            <p className="text-xs text-muted-foreground">
+                                {t('returningStudents.hint')}
+                            </p>
+                        </div>
+                        <Switch
+                            id="report-returning-students"
+                            checked={countReturning}
+                            onCheckedChange={(v) => {
+                                setCountReturning(v);
+                                setHasChanges(true);
+                            }}
+                        />
+                    </div>
+
+                    <div className="flex items-center justify-end">
+                        <MyButton
+                            buttonType="primary"
+                            scale="medium"
+                            onClick={handleSave}
+                            disable={saving || !hasChanges}
+                        >
+                            {saving ? t('save.saving') : t('save.button')}
+                        </MyButton>
+                    </div>
+                </div>
+            )}
+        </SectionCard>
     );
 }

@@ -14,6 +14,7 @@ import { SETTINGS_MENU_ALL, type SettingsMenu } from './-utils/settings-tab-alia
 import { teamsOfSettingsTab } from './-utils/team-settings';
 import { useRailGroupLabel } from '@/hooks/useRailGroupLabel';
 import { Route as SettingsRoute } from '.';
+import { SettingsScreenName } from '@/components/settings/shell/settings-screen-header';
 
 export const Route = createLazyFileRoute('/settings/')({
     component: () => (
@@ -83,5 +84,9 @@ function RouteComponent() {
 
     const ActiveComponent = activeTabConfig?.component;
 
-    return <div>{ActiveComponent && <ActiveComponent isTab={true} />}</div>;
+    return (
+        <SettingsScreenName.Provider value={activeTabConfig?.value ?? null}>
+            {ActiveComponent && <ActiveComponent isTab={true} />}
+        </SettingsScreenName.Provider>
+    );
 }

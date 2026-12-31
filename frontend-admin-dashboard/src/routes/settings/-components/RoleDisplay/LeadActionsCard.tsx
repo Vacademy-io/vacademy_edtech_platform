@@ -1,7 +1,7 @@
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { useTranslation } from 'react-i18next';
 import type { LeadActionSettings } from '@/types/display-settings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface LeadActionsCardProps {
     settings: LeadActionSettings | undefined;
@@ -21,46 +21,44 @@ export const LeadActionsCard = ({
         settings?.allowEditFormResponses ?? defaultAllowEditFormResponses;
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('header.title')}</CardTitle>
-                <CardDescription>{t('header.description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2">
-                <div className="flex items-center justify-between gap-4 py-3.5">
-                    <div>
-                        <div className="text-sm font-medium text-neutral-800">
-                            {t('rows.showAddLead.label')}
-                        </div>
-                        <div className="mt-0.5 text-caption text-neutral-500">
-                            {t('rows.showAddLead.hint')}
-                        </div>
+        <SectionCard
+            title={t('header.title')}
+            description={t('header.description')}
+            bodyClassName="space-y-2"
+        >
+            <div className="flex items-center justify-between gap-4 py-3.5">
+                <div>
+                    <div className="text-sm font-medium text-neutral-800">
+                        {t('rows.showAddLead.label')}
                     </div>
-                    <Switch
-                        checked={showAddLead}
-                        onCheckedChange={(checked) =>
-                            onChange({ ...settings, showAddLead: checked })
-                        }
-                    />
-                </div>
-                <div className="flex items-center justify-between gap-4 border-t border-neutral-100 py-3.5">
-                    <div>
-                        <div className="text-sm font-medium text-neutral-800">
-                            {t('rows.allowEditFormResponses.label')}
-                        </div>
-                        <div className="mt-0.5 text-caption text-neutral-500">
-                            {t('rows.allowEditFormResponses.hint')}
-                        </div>
+                    <div className="mt-0.5 text-caption text-neutral-500">
+                        {t('rows.showAddLead.hint')}
                     </div>
-                    <Switch
-                        checked={allowEditFormResponses}
-                        onCheckedChange={(checked) =>
-                            onChange({ ...settings, allowEditFormResponses: checked })
-                        }
-                    />
                 </div>
-            </CardContent>
-        </Card>
+                <Switch
+                    aria-label={t('rows.showAddLead.label')}
+                    checked={showAddLead}
+                    onCheckedChange={(checked) => onChange({ ...settings, showAddLead: checked })}
+                />
+            </div>
+            <div className="flex items-center justify-between gap-4 border-t border-neutral-100 py-3.5">
+                <div>
+                    <div className="text-sm font-medium text-neutral-800">
+                        {t('rows.allowEditFormResponses.label')}
+                    </div>
+                    <div className="mt-0.5 text-caption text-neutral-500">
+                        {t('rows.allowEditFormResponses.hint')}
+                    </div>
+                </div>
+                <Switch
+                    aria-label={t('rows.allowEditFormResponses.label')}
+                    checked={allowEditFormResponses}
+                    onCheckedChange={(checked) =>
+                        onChange({ ...settings, allowEditFormResponses: checked })
+                    }
+                />
+            </div>
+        </SectionCard>
     );
 };
 

@@ -8,5 +8,8 @@
     "schema": {
         "instituteNameRequired": "संस्थान का नाम आवश्यक है",
         "instituteTypeRequired": "संस्थान का प्रकार चुनें"
-    }
+    },
+    "addLogo": "लोगो अपलोड करें",
+    "changeLogo": "लोगो बदलें",
+    "logoHint": "इसे बाद में भी जोड़ सकते हैं।"
 }

@@ -10,7 +10,7 @@ import {
     type TagItem,
 } from '@/services/tag-management';
 import { useStudentSidebar } from '../../../../-context/selected-student-sidebar-context';
-import { Tag, X, type Icon as PhosphorIcon } from '@phosphor-icons/react';
+import { X } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import {
     ProfileSectionCard,
@@ -118,11 +118,10 @@ export const StudentUserTagging = ({ isSubmissionTab }: { isSubmissionTab?: bool
         <div className="flex flex-col gap-3">
             {/* Combined: input + active tags in a single card (LMS-style) */}
             <ProfileSectionCard
-                icon={Tag as PhosphorIcon}
                 heading={t('activeSection.heading')}
                 action={
                     activeCount > 0 ? (
-                        <span className="inline-flex items-center rounded-full bg-primary-50 px-2 py-0.5 text-caption font-semibold text-primary-700 ring-1 ring-primary-200">
+                        <span className="inline-flex items-center rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                             {t('activeSection.activeCount', { count: activeCount })}
                         </span>
                     ) : undefined
@@ -164,8 +163,8 @@ export const StudentUserTagging = ({ isSubmissionTab }: { isSubmissionTab?: bool
                                 <span
                                     key={tag.id}
                                     className={cn(
-                                        'inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1',
-                                        'bg-primary-50 text-caption font-medium text-primary-700 ring-1 ring-primary-200'
+                                        'inline-flex max-w-full items-center gap-1.5 rounded-full px-2 py-0.5',
+                                        'bg-primary-50 text-caption font-medium text-primary-700'
                                     )}
                                     title={tag.tagName}
                                 >
@@ -201,10 +200,9 @@ export const StudentUserTagging = ({ isSubmissionTab }: { isSubmissionTab?: bool
             {/* Inactive Tags */}
             {inactiveTags.length > 0 && (
                 <ProfileSectionCard
-                    icon={Tag as PhosphorIcon}
                     heading={t('inactiveSection.heading')}
                     action={
-                        <span className="inline-flex items-center rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-500 ring-1 ring-neutral-200">
+                        <span className="inline-flex items-center rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                             {inactiveTags.length}
                         </span>
                     }
@@ -213,7 +211,7 @@ export const StudentUserTagging = ({ isSubmissionTab }: { isSubmissionTab?: bool
                         {inactiveTags.map((tag) => (
                             <span
                                 key={tag.id}
-                                className="inline-flex max-w-full items-center truncate rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-500 ring-1 ring-neutral-200"
+                                className="inline-flex max-w-full items-center truncate rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                 title={tag.tagName}
                             >
                                 {tag.tagName}

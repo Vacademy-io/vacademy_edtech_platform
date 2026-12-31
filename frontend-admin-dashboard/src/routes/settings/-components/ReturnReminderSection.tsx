@@ -74,22 +74,22 @@ export function ReturnReminderSection({
             <div>
                 <h3
                     id="journey-return-title"
-                    className="text-subtitle font-semibold text-neutral-800"
+                    className="text-title text-neutral-900"
                 >
                     {t('title')}
                 </h3>
                 <p className="text-caption text-neutral-500">{t('hint')}</p>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center justify-between gap-4">
+                <Label htmlFor="journey-return-enabled" className="cursor-pointer">
+                    {t('toggle')}
+                </Label>
                 <Switch
                     id="journey-return-enabled"
                     checked={rr.enabled}
                     onCheckedChange={(v) => set({ enabled: v })}
                     disabled={disabled}
                 />
-                <Label htmlFor="journey-return-enabled" className="cursor-pointer">
-                    {t('toggle')}
-                </Label>
             </div>
             <div className="space-y-1">
                 <Label htmlFor="journey-return-days">{t('daysBefore')}</Label>
@@ -109,28 +109,28 @@ export function ReturnReminderSection({
                 <p className="text-caption text-neutral-500">{t('daysBeforeHint')}</p>
             </div>
             <div className="flex flex-col gap-3">
-                <div className="flex items-center gap-3">
+                <div className="flex items-center justify-between gap-4">
+                    <Label htmlFor="journey-return-learner" className="cursor-pointer">
+                        {t('notifyLearner')}
+                    </Label>
                     <Switch
                         id="journey-return-learner"
                         checked={rr.notify_learner}
                         onCheckedChange={(v) => set({ notify_learner: v })}
                         disabled={off}
                     />
-                    <Label htmlFor="journey-return-learner" className="cursor-pointer">
-                        {t('notifyLearner')}
-                    </Label>
                 </div>
                 <p className="text-caption text-neutral-500">{t('notifyLearnerHint')}</p>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center justify-between gap-4">
+                    <Label htmlFor="journey-return-staff" className="cursor-pointer">
+                        {t('notifyStaff')}
+                    </Label>
                     <Switch
                         id="journey-return-staff"
                         checked={rr.notify_staff}
                         onCheckedChange={(v) => set({ notify_staff: v })}
                         disabled={off}
                     />
-                    <Label htmlFor="journey-return-staff" className="cursor-pointer">
-                        {t('notifyStaff')}
-                    </Label>
                 </div>
             </div>
 
@@ -144,7 +144,7 @@ export function ReturnReminderSection({
                         disable={disabled || preview.isPending}
                         onClick={() => preview.mutate(rr.days_before)}
                     >
-                        <Eye className="me-1 size-4" />
+                        <Eye className="size-4" />
                         {preview.isPending ? t('previewLoading') : t('preview')}
                     </MyButton>
                 </div>

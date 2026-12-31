@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Dialog, DialogContent, DialogHeader } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { MyButton } from '@/components/design-system/button';
+import { Steps, wizardSteps } from '@/components/design-system/steps';
 import { toast } from 'sonner';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useBulkAssign } from '../../../-hooks/useBulkAssign';
@@ -28,7 +29,6 @@ import { Step3EnrollConfig } from './steps/Step3EnrollConfig';
 import { Step4SubOrg } from './steps/Step4SubOrg';
 import { Step4Preview } from './steps/Step4Preview';
 import { toAdmissionPackageRequest } from '../components/AdmissionPackagePanel';
-import { cn } from '@/lib/utils';
 import {
     getAdminDiscountValidationError,
     toAdminDiscountPayload,
@@ -699,53 +699,13 @@ export const BulkAssignDialog = ({
                 className="z-[1100] flex h-[90vh] max-h-[90vh] w-[95vw] max-w-[820px] flex-col gap-0 overflow-hidden p-0 font-normal sm:h-[85vh] sm:max-h-[85vh]" // design-lint-ignore: pre-existing viewport-relative dialog sizing, unrelated to the guardian-link feature (out of scope for this change)
             >
                 {/* Header */}
-                <DialogHeader>
-                    <div className="bg-primary-50 px-4 py-3 sm:px-6 sm:py-4">
-                        <h2 className="text-h3 font-semibold text-primary-500">
-                            {t('dialogTitle', {
-                                term: getTerminology(RoleTerms.Learner, SystemTerms.Learner),
-                            })}
-                        </h2>
-                        {/* Step progress bar */}
-                        <div className="mt-3 flex items-center gap-0">
-                            {STEPS.map((label, idx) => (
-                                <div key={idx} className="flex flex-1 items-center">
-                                    <div className="flex min-w-0 flex-col items-center">
-                                        <div
-                                            className={cn(
-                                                'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold transition-all sm:h-7 sm:w-7 sm:text-xs', // design-lint-ignore: pre-existing step-badge sizing, unrelated to the guardian-link feature (out of scope for this change)
-                                                idx < step
-                                                    ? 'bg-primary-500 text-white'
-                                                    : idx === step
-                                                      ? 'border-2 border-primary-500 bg-white text-primary-500'
-                                                      : 'bg-neutral-200 text-neutral-500'
-                                            )}
-                                        >
-                                            {idx < step ? '✓' : idx + 1}
-                                        </div>
-                                        <span
-                                            className={cn(
-                                                'mt-1 max-w-full truncate text-center text-[9px] sm:whitespace-nowrap sm:text-[10px]', // design-lint-ignore: pre-existing step-label sizing, unrelated to the guardian-link feature (out of scope for this change)
-                                                idx === step
-                                                    ? 'font-semibold text-primary-500'
-                                                    : 'text-neutral-400'
-                                            )}
-                                        >
-                                            {label}
-                                        </span>
-                                    </div>
-                                    {idx < STEPS.length - 1 && (
-                                        <div
-                                            className={cn(
-                                                'mb-3 h-[2px] flex-1', // design-lint-ignore: pre-existing step-divider sizing, unrelated to the guardian-link feature (out of scope for this change)
-                                                idx < step ? 'bg-primary-500' : 'bg-neutral-200'
-                                            )}
-                                        />
-                                    )}
-                                </div>
-                            ))}
-                        </div>
-                    </div>
+                <DialogHeader className="shrink-0 gap-4 border-b border-neutral-200 p-4 sm:px-6">
+                    <DialogTitle className="pe-8">
+                        {t('dialogTitle', {
+                            term: getTerminology(RoleTerms.Learner, SystemTerms.Learner),
+                        })}
+                    </DialogTitle>
+                    <Steps steps={wizardSteps(STEPS, step)} />
                 </DialogHeader>
 
                 {/* Step Content */}
@@ -800,12 +760,12 @@ export const BulkAssignDialog = ({
                 </div>
 
                 {/* Footer */}
-                <div className="flex items-center justify-between gap-2 border-t border-neutral-100 px-4 py-3 sm:px-6 sm:py-4">
+                <div className="flex items-center justify-between gap-2 border-t border-neutral-200 px-4 py-3 sm:px-6">
                     <div>
                         {step > 0 && (
                             <MyButton
                                 buttonType="secondary"
-                                scale="small"
+                                scale="medium"
                                 layoutVariant="default"
                                 onClick={() => setStep((s) => s - 1)}
                                 disabled={isSubmitting}
@@ -817,7 +777,7 @@ export const BulkAssignDialog = ({
                     <div className="flex gap-2 sm:gap-3">
                         <MyButton
                             buttonType="secondary"
-                            scale="small"
+                            scale="medium"
                             layoutVariant="default"
                             onClick={handleClose}
                             disabled={isSubmitting}
@@ -827,7 +787,7 @@ export const BulkAssignDialog = ({
                         {step < previewIndex ? (
                             <MyButton
                                 buttonType="primary"
-                                scale="small"
+                                scale="medium"
                                 layoutVariant="default"
                                 onClick={handleNext}
                                 disable={!canGoNext() || isSubmitting || isResolvingGuardianLinks}
@@ -843,7 +803,7 @@ export const BulkAssignDialog = ({
                         ) : (
                             <MyButton
                                 buttonType="primary"
-                                scale="small"
+                                scale="medium"
                                 layoutVariant="default"
                                 onClick={handleConfirm}
                                 disable={

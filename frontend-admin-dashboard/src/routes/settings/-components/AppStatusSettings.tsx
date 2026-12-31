@@ -21,6 +21,9 @@ import { StatusChip, StatusType } from '@/components/design-system/status-chips'
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { getInstituteId } from '@/constants/helper';
 import { APP_REGISTRY_STATUS } from '@/constants/urls';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { PageHeader } from '@/components/design-system/page-header';
+import { formatDate, formatDateTime } from '@/lib/formatters';
 
 // ─── Types (mirrors community_service's AppRegistration payload, via admin_core_service's
 //      AppStatusResponse DTO) ───────────────────────────────────────────────────────────────
@@ -154,11 +157,7 @@ export function formatRegistryDate(value: string | undefined | null): string {
         ? new Date(Number(calendarDay[1]), Number(calendarDay[2]) - 1, Number(calendarDay[3]))
         : new Date(value);
     if (Number.isNaN(parsed.getTime())) return value;
-    return parsed.toLocaleDateString(undefined, {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-    });
+    return formatDate(parsed);
 }
 
 /**
@@ -172,12 +171,7 @@ export function formatSyncedAt(value: string | undefined | null): string {
     if (!value) return '';
     const parsed = new Date(value);
     if (Number.isNaN(parsed.getTime())) return '';
-    return parsed.toLocaleString(undefined, {
-        day: 'numeric',
-        month: 'short',
-        hour: 'numeric',
-        minute: '2-digit',
-    });
+    return formatDateTime(parsed, { year: undefined });
 }
 
 /** `v1.2.3 (45)`, skipping whichever half was never recorded. */
@@ -231,35 +225,28 @@ export default function AppStatusSettings() {
     const apps = data?.apps ?? [];
 
     return (
-        <div className="max-w-3xl space-y-6">
-            <Card>
-                <CardHeader>
-                    <div className="flex items-start justify-between gap-4">
-                        <div className="space-y-1">
-                            <CardTitle className="flex items-center gap-2 text-lg">
-                                <DeviceMobile className="size-5 text-primary-500" />
-                                {t('title')}
-                            </CardTitle>
-                            <CardDescription>{t('description')}</CardDescription>
-                        </div>
-                        <MyButton
-                            id="app-status-refresh-btn"
-                            buttonType="secondary"
-                            scale="small"
-                            layoutVariant="icon"
-                            onClick={fetchStatus}
-                            disable={loading}
-                            title={t('refreshStatus')}
-                        >
-                            {loading ? (
-                                <CircleNotch className="size-4 animate-spin" />
-                            ) : (
-                                <ArrowsClockwise className="size-4" />
-                            )}
-                        </MyButton>
-                    </div>
-                </CardHeader>
-            </Card>
+        <div className="max-w-5xl space-y-6">
+            <PageHeader
+                title={t('title')}
+                description={t('description')}
+                actions={
+                    <MyButton
+                        id="app-status-refresh-btn"
+                        buttonType="secondary"
+                        scale="small"
+                        layoutVariant="icon"
+                        onClick={fetchStatus}
+                        disable={loading}
+                        title={t('refreshStatus')}
+                    >
+                        {loading ? (
+                            <CircleNotch className="size-4 animate-spin" />
+                        ) : (
+                            <ArrowsClockwise className="size-4" />
+                        )}
+                    </MyButton>
+                }
+            />
 
             {error && (
                 <Alert className="border-danger-400 bg-danger-100">
@@ -279,15 +266,11 @@ export default function AppStatusSettings() {
 
             {!error && !loading && data && apps.length === 0 && (
                 <Card>
-                    <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
-                        <Package className="size-8 text-neutral-300" />
-                        <p className="text-body font-semibold text-neutral-600">
-                            {t('emptyState.title')}
-                        </p>
-                        <p className="max-w-sm text-caption text-neutral-500">
-                            {t('emptyState.description')}
-                        </p>
-                    </CardContent>
+                    <EmptyState
+                        compact
+                        title={t('emptyState.title')}
+                        description={t('emptyState.description')}
+                    />
                 </Card>
             )}
 
@@ -355,7 +338,7 @@ function PlatformRow({
                     <div>
                         <span className="text-body font-medium text-neutral-600">{label}</span>
                         {ownId && (
-                            <p className="font-mono text-caption text-neutral-400">{ownId}</p>
+                            <p className="font-mono text-caption text-neutral-500">{ownId}</p>
                         )}
                     </div>
                 </div>
@@ -393,7 +376,7 @@ function PlatformRow({
             {p.ota && <OtaNote ota={p.ota} t={t} />}
 
             {checkedAt && (
-                <p className="text-caption text-neutral-400">
+                <p className="text-caption text-neutral-500">
                     {t('lastCheckedOn', { date: checkedAt })}
                 </p>
             )}

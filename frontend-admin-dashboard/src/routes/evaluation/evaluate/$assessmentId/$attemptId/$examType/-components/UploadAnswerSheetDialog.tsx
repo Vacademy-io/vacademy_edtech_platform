@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
-import { FileArrowUp, UploadSimple } from '@phosphor-icons/react';
+import { FileArrowUp } from '@phosphor-icons/react';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { FileUploadComponent } from '@/components/design-system/file-upload';
@@ -13,6 +13,7 @@ import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtili
 import { TokenKey } from '@/constants/auth/tokens';
 import { FileType } from '@/types/common/file-upload';
 import { useTranslation } from 'react-i18next';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 const ACCEPTED_FILE_TYPES: FileType[] = ['application/pdf'];
 
@@ -162,13 +163,11 @@ export const UploadAnswerSheetDialog = ({
                                 </span>
                             </div>
                         ) : (
-                            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-300 p-8 text-center hover:border-primary-300">
-                                <UploadSimple className="size-8 text-neutral-400" />
-                                <p className="text-sm font-medium text-neutral-700">
-                                    {t('clickToUploadOrDrag')}
-                                </p>
-                                <p className="text-xs text-neutral-400">{t('pdfOnly')}</p>
-                            </div>
+                            <EmptyState
+                                compact
+                                title={t('clickToUploadOrDrag')}
+                                description={t('pdfOnly')}
+                            />
                         )}
                     </FileUploadComponent>
                 </Form>

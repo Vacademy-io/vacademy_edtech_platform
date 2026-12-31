@@ -5,7 +5,6 @@ import {
     ArrowUp,
     PencilSimple,
     ShieldCheck,
-    Textbox as FormInput,
     Info,
     CircleNotch as Loader2,
     Plus,
@@ -38,6 +37,8 @@ import { Label } from '@/components/ui/label';
 import type { ProductPageAggregatedField } from '../-types/product-page-types';
 import { getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { actionName } from '@/lib/action-names';
 
 interface Props {
     productPageId: string;
@@ -344,7 +345,7 @@ export const ProductPageCustomFieldsManager = ({ productPageId, instituteId }: P
                             tab and save the page first.
                         </p>
                     ) : (
-                        <p className="flex items-center gap-1.5 text-xs text-neutral-400">
+                        <p className="flex items-center gap-1.5 text-xs text-neutral-500">
                             <Info className="size-3.5 shrink-0" />
                             If you added new{' '}
                             {getTerminologyPlural(
@@ -368,13 +369,10 @@ export const ProductPageCustomFieldsManager = ({ productPageId, instituteId }: P
 
             {/* Field list */}
             {aggregatedFields.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-neutral-200 bg-white py-12 text-center">
-                    <FormInput className="mb-2 size-8 text-neutral-300" />
-                    <p className="text-sm text-neutral-400">No custom fields yet.</p>
-                    <p className="mt-0.5 text-xs text-neutral-400">
-                        Add fields to collect extra info from learners during enrollment.
-                    </p>
-                </div>
+                <EmptyState
+                    title="No custom fields yet."
+                    description="Add fields to collect extra info from learners during enrollment."
+                />
             ) : (
                 <div className="space-y-2">
                     <p className="text-caption text-neutral-500">
@@ -409,25 +407,25 @@ export const ProductPageCustomFieldsManager = ({ productPageId, instituteId }: P
                                     <span className="text-sm font-medium text-neutral-800">
                                         {fieldName}
                                     </span>
-                                    <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs capitalize text-neutral-500">
+                                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium capitalize text-neutral-700">
                                         {fieldType}
                                     </span>
                                     {isMandatory && (
-                                        <span className="rounded bg-danger-50 px-2 py-0.5 text-xs font-medium text-danger-600">
+                                        <span className="rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
                                             Required
                                         </span>
                                     )}
-                                    <span className="text-xs text-neutral-400">
+                                    <span className="text-xs text-neutral-500">
                                         {agg.enroll_invite_ids.length} invite
                                         {agg.enroll_invite_ids.length !== 1 ? 's' : ''}
                                     </span>
                                     {duplicateOfKey && (
-                                        <span className="rounded bg-warning-50 px-2 py-0.5 text-xs font-medium text-warning-600">
+                                        <span className="rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                                             Duplicate — not shown on the form
                                         </span>
                                     )}
                                     {parseVerification(cf?.config)?.required && (
-                                        <span className="flex items-center gap-1 rounded bg-success-50 px-2 py-0.5 text-xs font-medium text-success-600">
+                                        <span className="flex items-center gap-1 rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
                                             <ShieldCheck className="size-3" />
                                             WhatsApp OTP
                                         </span>
@@ -464,7 +462,7 @@ export const ProductPageCustomFieldsManager = ({ productPageId, instituteId }: P
                                     >
                                         <ArrowDown className="size-3.5" />
                                     </MyButton>
-                                    <MyButton
+                                    <MyButton title={actionName('delete')}
                                         buttonType="secondary"
                                         scale="small"
                                         layoutVariant="icon"
@@ -490,7 +488,7 @@ export const ProductPageCustomFieldsManager = ({ productPageId, instituteId }: P
                     </DialogHeader>
 
                     <div className="space-y-4">
-                        <div className="flex items-start gap-2 rounded-lg border border-info-200 bg-info-50 p-3 text-xs text-info-700">
+                        <div className="flex items-start gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-700">
                             <Info className="mt-0.5 size-4 shrink-0" />
                             <span>
                                 These settings live on the field itself, so the change applies to
@@ -514,7 +512,7 @@ export const ProductPageCustomFieldsManager = ({ productPageId, instituteId }: P
                                 id="edit-field-type"
                                 value={editType}
                                 onChange={(e) => setEditType(e.target.value as CustomFieldType)}
-                                className="w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-400 focus:outline-none focus:ring-1 focus:ring-primary-300"
+                                className="w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm focus:border-primary-400 focus:outline-none focus:ring-1 focus:ring-primary-300"
                             >
                                 {CUSTOM_FIELD_TYPES.map((t) => (
                                     <option key={t.value} value={t.value}>{t.label}</option>
@@ -575,7 +573,7 @@ export const ProductPageCustomFieldsManager = ({ productPageId, instituteId }: P
                                             </span>
                                         </div>
                                         <div className="space-y-1.5">
-                                            <Label htmlFor="edit-verify-template" className="text-xs">
+                                            <Label htmlFor="edit-verify-template" className="text-caption text-neutral-600">
                                                 Template name
                                             </Label>
                                             <Input
@@ -592,7 +590,7 @@ export const ProductPageCustomFieldsManager = ({ productPageId, instituteId }: P
                                             </p>
                                         </div>
                                         <div className="space-y-1.5">
-                                            <Label htmlFor="edit-verify-language" className="text-xs">
+                                            <Label htmlFor="edit-verify-language" className="text-caption text-neutral-600">
                                                 Template language (optional)
                                             </Label>
                                             <Input
@@ -611,7 +609,7 @@ export const ProductPageCustomFieldsManager = ({ productPageId, instituteId }: P
                                 )}
                             </div>
                         ) : (
-                            <p className="text-caption text-neutral-400">
+                            <p className="text-caption text-neutral-500">
                                 Verification is available on phone fields, where a code can be
                                 delivered to the value entered.
                             </p>
@@ -664,7 +662,7 @@ export const ProductPageCustomFieldsManager = ({ productPageId, instituteId }: P
                     {/* ── From Existing tab ── */}
                     {dialogTab === 'existing' && (
                         <>
-                            <p className="text-xs text-neutral-400">
+                            <p className="text-xs text-neutral-500">
                                 Pick a field from your institute's default fields. It will be linked to all invites in this page.
                             </p>
                             {loadingDefaults ? (
@@ -672,7 +670,7 @@ export const ProductPageCustomFieldsManager = ({ productPageId, instituteId }: P
                                     <Loader2 className="size-6 animate-spin text-neutral-400" />
                                 </div>
                             ) : availableToAdd.length === 0 ? (
-                                <p className="py-4 text-center text-sm text-neutral-400">
+                                <p className="py-4 text-center text-sm text-neutral-500">
                                     All institute fields are already added. Switch to{' '}
                                     <button
                                         type="button"
@@ -692,12 +690,12 @@ export const ProductPageCustomFieldsManager = ({ productPageId, instituteId }: P
                                             onClick={() => setSelectedFieldId(f.custom_field.id)}
                                             className={`flex w-full items-center justify-between rounded-lg border px-4 py-2.5 text-left text-sm transition-colors ${
                                                 selectedFieldId === f.custom_field.id
-                                                    ? 'border-primary-400 bg-primary-50 text-primary-700'
+                                                    ? 'border-primary-300 bg-primary-50 text-primary-700'
                                                     : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
                                             }`}
                                         >
                                             <span className="font-medium">{f.custom_field.fieldName}</span>
-                                            <span className="capitalize text-xs text-neutral-400">
+                                            <span className="capitalize text-xs text-neutral-500">
                                                 {f.custom_field.fieldType}
                                             </span>
                                         </button>
@@ -730,15 +728,15 @@ export const ProductPageCustomFieldsManager = ({ productPageId, instituteId }: P
                     {/* ── Create New tab ── */}
                     {dialogTab === 'create' && (
                         <>
-                            <p className="text-xs text-neutral-400">
+                            <p className="text-xs text-neutral-500">
                                 Create a new field — it will be linked to <strong>all invites</strong> in
                                 this page automatically.
                             </p>
                             <div className="space-y-4 py-1">
                                 {/* Field name */}
                                 <div className="space-y-1.5">
-                                    <Label className="text-xs text-neutral-600">
-                                        Field Name <span className="text-danger-500">*</span>
+                                    <Label className="text-caption text-neutral-600">
+                                        Field Name<span className="ms-0.5 text-danger-600">*</span>
                                     </Label>
                                     <Input
                                         placeholder="e.g. Date of Birth"
@@ -750,14 +748,14 @@ export const ProductPageCustomFieldsManager = ({ productPageId, instituteId }: P
 
                                 {/* Field type */}
                                 <div className="space-y-1.5">
-                                    <Label className="text-xs text-neutral-600">Field Type</Label>
+                                    <Label className="text-caption text-neutral-600">Field Type</Label>
                                     <select
                                         value={newFieldType}
                                         onChange={(e) => {
                                             setNewFieldType(e.target.value as CustomFieldType);
                                             setNewFieldOptions([{ id: crypto.randomUUID(), value: '' }]);
                                         }}
-                                        className="w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-400 focus:outline-none focus:ring-1 focus:ring-primary-300"
+                                        className="w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm focus:border-primary-400 focus:outline-none focus:ring-1 focus:ring-primary-300"
                                     >
                                         {CUSTOM_FIELD_TYPES.map((t) => (
                                             <option key={t.value} value={t.value}>
@@ -782,7 +780,7 @@ export const ProductPageCustomFieldsManager = ({ productPageId, instituteId }: P
                                 {HAS_OPTIONS(newFieldType) && (
                                     <div className="space-y-2">
                                         <Label className="text-xs text-neutral-600">
-                                            Options <span className="text-danger-500">*</span>
+                                            Options<span className="ms-0.5 text-danger-600">*</span>
                                         </Label>
                                         <div className="space-y-1.5">
                                             {newFieldOptions.map((opt, i) => (
@@ -794,7 +792,7 @@ export const ProductPageCustomFieldsManager = ({ productPageId, instituteId }: P
                                                         className="focus:border-primary-400 focus:ring-primary-300"
                                                     />
                                                     {newFieldOptions.length > 1 && (
-                                                        <button
+                                                        <button title={actionName('remove')}
                                                             type="button"
                                                             onClick={() => removeOption(opt.id)}
                                                             className="shrink-0 text-neutral-400 hover:text-danger-500"

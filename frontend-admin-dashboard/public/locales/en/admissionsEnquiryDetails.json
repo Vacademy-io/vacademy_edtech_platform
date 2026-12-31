@@ -8,7 +8,7 @@
     "header": {
         "trackingId": "Tracking ID",
         "copy": "Copy",
-        "copiedToast": "Tracking ID copied!",
+        "copiedToast": "Tracking ID copied",
         "enquiryStatus": "Enquiry Status",
         "overallStatus": "Overall Status"
     },

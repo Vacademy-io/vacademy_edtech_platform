@@ -12,8 +12,8 @@ import type {
 
 export const MODE_BADGE_CLASS: Record<PlanFeatureMode, string> = {
     INCLUDED: 'bg-success-50 text-success-700',
-    ALLOWANCE: 'bg-primary-50 text-primary-600',
-    CHARGED: 'bg-neutral-100 text-neutral-600',
+    ALLOWANCE: 'bg-primary-50 text-primary-700',
+    CHARGED: 'bg-neutral-100 text-neutral-700',
 };
 
 export function ModeBadge({ mode, className }: { mode: PlanFeatureMode; className?: string }) {
@@ -21,7 +21,7 @@ export function ModeBadge({ mode, className }: { mode: PlanFeatureMode; classNam
     return (
         <span
             className={cn(
-                'inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-2xs font-semibold',
+                'inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-caption font-medium',
                 MODE_BADGE_CLASS[mode],
                 className
             )}
@@ -61,7 +61,7 @@ const STATUS_CLASS: Record<StatusKey, string> = {
     cancels: 'bg-warning-50 text-warning-700',
     paymentDue: 'bg-warning-50 text-warning-700',
     overdue: 'bg-danger-50 text-danger-700',
-    ended: 'bg-neutral-100 text-neutral-600',
+    ended: 'bg-neutral-100 text-neutral-700',
 };
 
 export function StatusChip({ status, date }: { status: StatusKey; date?: string | null }) {
@@ -69,7 +69,7 @@ export function StatusChip({ status, date }: { status: StatusKey; date?: string 
     return (
         <span
             className={cn(
-                'inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-semibold',
+                'inline-flex items-center rounded-full px-2 py-0.5 text-caption font-medium',
                 STATUS_CLASS[status]
             )}
         >

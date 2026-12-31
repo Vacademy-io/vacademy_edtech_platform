@@ -1,8 +1,5 @@
 {
     "trigger": {
         "label": "Оценить лекцию"
-    },
-    "tasksList": {
-        "heading": "Vsmart Feedback"
     }
 }

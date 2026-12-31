@@ -3,7 +3,7 @@ import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useDebounce } from 'use-debounce';
 import { toast } from 'sonner';
-import { CaretRight, DownloadSimple, Info, ListChecks, WarningCircle } from '@phosphor-icons/react';
+import { CaretRight, DownloadSimple, Info, WarningCircle } from '@phosphor-icons/react';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -22,6 +22,8 @@ import {
     learnerClassOf,
     type LearnerFilter,
 } from './overview/LearnerTable';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /**
  * One task's completion across the batch (server `PlanOverview.tasks[]`).
@@ -257,7 +259,7 @@ export function PlanOverviewDialog({
                 <div className="space-y-5">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="min-w-0 space-y-0.5">
-                            <p className="text-caption font-medium uppercase tracking-wide text-neutral-500">
+                            <p className="text-caption font-medium text-neutral-500">
                                 {t('overview.title')}
                             </p>
                             <p className="text-body text-neutral-700">
@@ -298,8 +300,12 @@ export function PlanOverviewDialog({
                     </div>
 
                     {!begun && data.learners > 0 && (
-                        <p className="flex items-start gap-2 rounded-lg border border-info-200 bg-info-50 px-3 py-2 text-body text-info-700">
-                            <Info size={16} className="mt-0.5 shrink-0 text-info-600" aria-hidden />
+                        <p className="flex items-start gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-body text-neutral-700">
+                            <Info
+                                size={16}
+                                className="mt-0.5 shrink-0 text-neutral-500"
+                                aria-hidden
+                            />
                             {t('overview.notBegun')}
                         </p>
                     )}
@@ -378,18 +384,11 @@ function LeastCompletedTasks({
     const { shown, opened } = leastCompletedTasks(tasks);
 
     return (
-        <section
-            className="flex h-full min-w-0 flex-col rounded-lg border border-neutral-200 bg-white p-4"
-            aria-labelledby="overview-tasks-heading"
-        >
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3
-                    id="overview-tasks-heading"
-                    className="text-subtitle font-semibold text-neutral-900"
-                >
-                    {t('overview.tasks.title')}
-                </h3>
-                {opened > shown.length && (
+        <SectionCard
+            title={t('overview.tasks.title')}
+            description={t('overview.tasks.subtitle')}
+            actions={
+                opened > shown.length && (
                     <span className="text-caption text-neutral-500">
                         {t('overview.tasks.showing', {
                             shown: formatNumber(shown.length, lang),
@@ -397,17 +396,15 @@ function LeastCompletedTasks({
                             formatted: formatNumber(opened, lang),
                         })}
                     </span>
-                )}
-            </div>
-            <p className="mt-0.5 text-caption text-neutral-500">{t('overview.tasks.subtitle')}</p>
-
+                )
+            }
+            className="h-full min-w-0"
+            bodyClassName="flex flex-col"
+        >
             {tasks == null ? (
                 <p className="mt-4 text-body text-neutral-500">{t('overview.tasks.unavailable')}</p>
             ) : shown.length === 0 ? (
-                <div className="mt-4 flex flex-1 flex-col items-center justify-center gap-2 rounded-md border border-dashed border-neutral-200 px-4 py-8 text-center">
-                    <ListChecks size={24} className="text-neutral-400" aria-hidden />
-                    <p className="text-body text-neutral-500">{t('overview.tasks.empty')}</p>
-                </div>
+                <EmptyState compact title={t('overview.tasks.empty')} className="mt-4 flex-1" />
             ) : (
                 <ul className="mt-3 divide-y divide-neutral-100">
                     {shown.map((task) => (
@@ -417,7 +414,7 @@ function LeastCompletedTasks({
                     ))}
                 </ul>
             )}
-        </section>
+        </SectionCard>
     );
 }
 

@@ -59,7 +59,7 @@ export function ProductMediaSection({ product }: { product: ProductDetail | null
             {product ? (
                 <MediaGallery product={product} />
             ) : (
-                <p className="rounded-md bg-info-50 p-3 text-caption text-neutral-600">
+                <p className="rounded-md border border-neutral-200 bg-neutral-50 p-3 text-caption text-neutral-600">
                     {t('products.media.saveFirst')}
                 </p>
             )}
@@ -196,7 +196,7 @@ function MediaGallery({ product }: { product: ProductDetail }) {
                 />
             )}
             {query.isSuccess && media.length === 0 && (
-                <p className="rounded-lg border border-dashed border-border p-6 text-center text-caption text-muted-foreground">
+                <p className="p-6 text-center text-caption text-muted-foreground">
                     {t('products.media.empty')}
                 </p>
             )}
@@ -315,7 +315,7 @@ function MediaCard({
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                         {isCover && (
-                            <span className="rounded-md bg-primary-50 px-2 py-0.5 text-caption text-primary-500">
+                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                 {t('products.media.cover')}
                             </span>
                         )}
@@ -397,7 +397,7 @@ function MediaCard({
                     <div key={locale} className="flex min-w-0 flex-col gap-1.5">
                         <label
                             htmlFor={`alt-${entry.id}-${locale}`}
-                            className="text-caption text-muted-foreground"
+                            className="text-caption font-medium text-neutral-600"
                         >
                             {t('products.media.alt', {
                                 language: t(`products.languages.${locale}`),

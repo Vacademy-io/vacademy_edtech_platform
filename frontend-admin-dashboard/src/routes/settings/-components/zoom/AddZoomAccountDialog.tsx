@@ -188,7 +188,7 @@ export function AddZoomAccountDialog({ open, onOpenChange, mode, account, onSave
                     <DialogDescription>
                         {t('dialog.description')}{' '}
                         {mode === 'edit' && (
-                            <span className="text-amber-600">{t('dialog.editWarning')}</span>
+                            <span className="text-warning-600">{t('dialog.editWarning')}</span>
                         )}
                     </DialogDescription>
                 </DialogHeader>
@@ -266,7 +266,7 @@ export function AddZoomAccountDialog({ open, onOpenChange, mode, account, onSave
                         />
                     </Section>
 
-                    <div className="flex items-center justify-between rounded-md border border-neutral-200 px-3 py-2.5">
+                    <div className="flex items-center justify-between border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                         <div>
                             <div className="text-sm font-medium text-neutral-800">
                                 {t('setDefault.title')}
@@ -275,14 +275,14 @@ export function AddZoomAccountDialog({ open, onOpenChange, mode, account, onSave
                                 {t('setDefault.description')}
                             </div>
                         </div>
-                        <Switch
+                        <Switch aria-label={t('setDefault.title')}
                             checked={Boolean(setAsDefault)}
                             onCheckedChange={(v) => setValue('setAsDefault', v, { shouldDirty: true })}
                         />
                     </div>
                     </div>
 
-                    <DialogFooter className="shrink-0 flex-row gap-2 border-t border-neutral-100 bg-white px-6 py-4 sm:justify-between">
+                    <DialogFooter className="gap-2 sm:gap-0 shrink-0 flex-row border-t border-neutral-100 bg-white px-6 py-4 sm:justify-between">
                         <div>
                             {mode === 'edit' && (
                                 <Button
@@ -310,10 +310,10 @@ export function AddZoomAccountDialog({ open, onOpenChange, mode, account, onSave
                                 type="submit"
                                 size="sm"
                                 disabled={submitting}
-                                className="bg-primary-500 hover:bg-primary-600"
+                                className="bg-primary-500 hover:bg-primary-solid-hover"
                             >
                                 {submitting && (
-                                    <CircleNotch className="me-2 size-4 animate-spin" />
+                                    <CircleNotch className="size-4 animate-spin" />
                                 )}
                                 {mode === 'create' ? t('footer.addAccount') : t('footer.saveChanges')}
                             </Button>
@@ -330,7 +330,7 @@ export function AddZoomAccountDialog({ open, onOpenChange, mode, account, onSave
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
     return (
         <div className="rounded-md border border-neutral-200 p-3">
-            <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+            <div className="mb-2 text-caption font-medium text-neutral-500">
                 {title}
             </div>
             <div className="grid gap-3">{children}</div>
@@ -350,11 +350,11 @@ const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(props, ref
     const { label, error, id, ...rest } = props;
     return (
         <div>
-            <Label htmlFor={id} className="text-xs text-neutral-600">
+            <Label htmlFor={id} className="text-caption text-neutral-600">
                 {label}
             </Label>
             <Input id={id} ref={ref} {...rest} className="mt-1 h-9" />
-            {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+            {error && <p className="mt-1 text-xs text-danger-600">{error}</p>}
         </div>
     );
 });
@@ -372,7 +372,7 @@ const SecretField = forwardRef<HTMLInputElement, SecretFieldProps>(function Secr
     const { label, error, id, visible, onToggle, ...rest } = props;
     return (
         <div>
-            <Label htmlFor={id} className="text-xs text-neutral-600">
+            <Label htmlFor={id} className="text-caption text-neutral-600">
                 {label}
             </Label>
             <div className="relative mt-1">
@@ -393,7 +393,7 @@ const SecretField = forwardRef<HTMLInputElement, SecretFieldProps>(function Secr
                     {visible ? <EyeSlash size={16} /> : <Eye size={16} />}
                 </button>
             </div>
-            {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+            {error && <p className="mt-1 text-xs text-danger-600">{error}</p>}
         </div>
     );
 });

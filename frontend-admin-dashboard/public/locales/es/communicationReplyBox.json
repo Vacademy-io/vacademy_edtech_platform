@@ -5,10 +5,10 @@
         "uploadFailed": "La carga falló. Inténtelo de nuevo.",
         "noPublicLink": "No se pudo obtener un enlace público para el archivo cargado.",
         "downgradedToDocument": "WhatsApp no puede mostrar {{fileType}} como {{asLabel}}, por lo que se enviará como documento.",
-        "voiceNotesUnavailable": "Las notas de voz requieren el servicio de notificaciones actualizado. La función está creada, pero aún no se ha desplegado.",
+        "voiceNotesUnavailable": "Todavía no se pueden enviar notas de voz desde aquí.",
         "unsupportedRecordingFormat": "Este navegador solo puede grabar audio WebM, que WhatsApp rechaza. Pruebe con Chrome 126+, Safari o Firefox.",
         "micAccessDenied": "No se pudo acceder al micrófono. Revise el permiso del navegador.",
-        "attachmentsUnavailable": "Los archivos adjuntos requieren el servicio de notificaciones actualizado. La función está creada, pero aún no se ha desplegado.",
+        "attachmentsUnavailable": "Todavía no se pueden enviar archivos desde aquí.",
         "messageNotSent": "Mensaje no enviado",
         "notDeliveredNote": "Está marcado como no entregado en el chat.",
         "templateSent": "Plantilla \"{{name}}\" enviada",
@@ -55,7 +55,7 @@
     "captionPlaceholder": "Agregar un texto descriptivo...",
     "messagePlaceholder": "Escriba un mensaje...",
     "attachTooltip": "Adjuntar una foto, un video o un documento",
-    "attachmentsUnavailableTooltip": "Los archivos adjuntos requieren el servicio de notificaciones actualizado: aún no se ha desplegado",
+    "attachmentsUnavailableTooltip": "Todavía no se pueden enviar archivos desde aquí.",
     "stopRecordingTooltip": "Detener y adjuntar la grabación",
     "recordVoiceNoteTooltip": "Grabar una nota de voz",
     "templateDialog": {
@@ -78,5 +78,6 @@
         "cancel": "Cancelar",
         "send": "Enviar plantilla",
         "sending": "Enviando…"
-    }
+    },
+    "sendMessage": "Enviar mensaje"
 }

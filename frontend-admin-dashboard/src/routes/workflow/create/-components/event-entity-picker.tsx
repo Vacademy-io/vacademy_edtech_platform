@@ -11,6 +11,7 @@ import {
     GET_INVITE_LIST,
     INIT_INSTITUTE,
 } from '@/constants/urls';
+import { SearchField } from '@/components/design-system/search-field';
 
 /**
  * Show the search box only once the list is long enough to need it — filtering
@@ -216,7 +217,7 @@ export function EventEntityPicker({ eventAppliedType, value, onChange, multiValu
                     {hasDropdownSupport && !isError && (
                         <button
                             type="button"
-                            className="text-[10px] text-primary-500 hover:underline"
+                            className="text-2xs text-primary-500 hover:underline"
                             onClick={() => setShowManual(false)}
                         >
                             {t('manual.pickFromList')}
@@ -237,7 +238,7 @@ export function EventEntityPicker({ eventAppliedType, value, onChange, multiValu
                     className="text-sm"
                     placeholder={t('manual.placeholder', { type: typeLabel })}
                 />
-                <p className="text-[10px] text-gray-400">
+                <p className="text-2xs text-neutral-500">
                     {selectedIds.length > 0
                         ? t('manual.willFireForSelected', { count: selectedIds.length, type: typeLabel })
                         : t('manual.willFireForAll', { type: typeLabel })
@@ -272,7 +273,7 @@ export function EventEntityPicker({ eventAppliedType, value, onChange, multiValu
                 </Label>
                 <button
                     type="button"
-                    className="text-[10px] text-primary-500 hover:underline"
+                    className="text-2xs text-primary-500 hover:underline"
                     onClick={() => setShowManual(true)}
                 >
                     {t('checklist.enterIdManually')}
@@ -282,23 +283,25 @@ export function EventEntityPicker({ eventAppliedType, value, onChange, multiValu
             {/* Only worth the extra control once the list is long enough that
                 scrolling is the problem it solves. */}
             {options.length > SEARCHABLE_FROM && (
-                <Input
+                <SearchField
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="h-8 text-sm"
+                    onClear={() => setSearch('')}
                     placeholder={t('checklist.searchPlaceholder', { type: typeLabel })}
+                    size="sm"
+                    fill
                 />
             )}
 
             <div className="max-h-48 overflow-y-auto rounded-lg border border-gray-300 bg-white">
                 {isLoading && (
-                    <div className="px-3 py-2 text-xs text-gray-400">{t('checklist.loading')}</div>
+                    <div className="px-3 py-2 text-xs text-neutral-500">{t('checklist.loading')}</div>
                 )}
                 {!isLoading && options.length === 0 && (
-                    <div className="px-3 py-2 text-xs text-gray-400">{t('checklist.noneFound', { type: typeLabel })}</div>
+                    <div className="px-3 py-2 text-xs text-neutral-500">{t('checklist.noneFound', { type: typeLabel })}</div>
                 )}
                 {!isLoading && options.length > 0 && visibleOptions.length === 0 && (
-                    <div className="px-3 py-2 text-xs text-gray-400">
+                    <div className="px-3 py-2 text-xs text-neutral-500">
                         {t('checklist.noMatches', { search: search.trim() })}
                     </div>
                 )}
@@ -320,7 +323,7 @@ export function EventEntityPicker({ eventAppliedType, value, onChange, multiValu
                             <div className="flex-1 min-w-0">
                                 <div className="text-sm text-gray-800 truncate">{opt.label}</div>
                                 {opt.subtitle && (
-                                    <div className="text-[10px] text-gray-400">{opt.subtitle}</div>
+                                    <div className="text-2xs text-neutral-500">{opt.subtitle}</div>
                                 )}
                             </div>
                         </label>
@@ -329,7 +332,7 @@ export function EventEntityPicker({ eventAppliedType, value, onChange, multiValu
             </div>
 
             {/* Selected count summary */}
-            <p className="text-[10px] text-gray-400">
+            <p className="text-2xs text-neutral-500">
                 {selectedIds.length === 0
                     ? t('checklist.summaryNone', { type: typeLabel })
                     : t('checklist.summarySelected', { count: selectedIds.length, type: typeLabel })

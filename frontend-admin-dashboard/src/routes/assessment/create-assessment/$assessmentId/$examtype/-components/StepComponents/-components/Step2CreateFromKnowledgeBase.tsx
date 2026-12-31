@@ -42,6 +42,8 @@ import { getQuestionPaperById } from '@/routes/assessment/question-papers/-utils
 import { transformResponseDataToMyQuestionsSchema } from '@/routes/assessment/question-papers/-utils/helper';
 import sectionDetailsSchema from '../../../-utils/section-details-schema';
 import { calculateTotalMarks } from '../../../-utils/helper';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { StartCard } from '@/components/design-system/start-card';
 
 type SectionFormType = z.infer<typeof sectionDetailsSchema>;
 
@@ -396,7 +398,7 @@ const Step2CreateFromKnowledgeBase = ({
             return (
                 <>
                     <MyButton buttonType="secondary" scale="medium" onClick={() => setStep('kb')}>
-                        <CaretLeft className="mr-1 size-4" />
+                        <CaretLeft className="size-4" />
                         {t('footer.back')}
                     </MyButton>
                     <MyButton
@@ -424,7 +426,7 @@ const Step2CreateFromKnowledgeBase = ({
                         disable={inserting}
                         onClick={() => setStep('setup')}
                     >
-                        <CaretLeft className="mr-1 size-4" />
+                        <CaretLeft className="size-4" />
                         {t('footer.changeSelection')}
                     </MyButton>
                     <MyButton
@@ -445,21 +447,12 @@ const Step2CreateFromKnowledgeBase = ({
 
     return (
         <>
-            <button
-                type="button"
+            <StartCard
+                icon={Books}
+                title={t('trigger.title')}
+                description={t('trigger.subtitle')}
                 onClick={() => setOpen(true)}
-                className="group flex items-center gap-3 rounded-xl border border-neutral-200 bg-white p-4 text-left transition-all hover:-translate-y-0.5 hover:border-primary-400 hover:shadow-md"
-            >
-                <div className="flex size-10 items-center justify-center rounded-lg bg-success-50 text-success-600 transition-colors group-hover:bg-success-500 group-hover:text-white">
-                    <Books size={20} weight="bold" />
-                </div>
-                <div className="flex-1">
-                    <div className="text-sm font-semibold text-neutral-800">
-                        {t('trigger.title')}
-                    </div>
-                    <div className="text-xs text-neutral-500">{t('trigger.subtitle')}</div>
-                </div>
-            </button>
+            />
 
             <MyDialog
                 heading={
@@ -478,7 +471,7 @@ const Step2CreateFromKnowledgeBase = ({
                             <p className="text-body text-neutral-500">{t('kbStep.intro')}</p>
                             {kbsLoading && <Skeleton className="h-24 w-full rounded-lg" />}
                             {!kbsLoading && curriculumBases.length > 0 && (
-                                <div className="flex flex-col gap-3 rounded-lg border border-primary-100 bg-primary-50 p-4">
+                                <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
                                     <p className="text-body font-medium text-neutral-700">
                                         {tCurriculum('pickHeading')}
                                     </p>
@@ -492,15 +485,11 @@ const Step2CreateFromKnowledgeBase = ({
                                 <p className="text-caption text-neutral-500">{tCurriculum('orOwn')}</p>
                             )}
                             {!kbsLoading && knowledgeBases.length === 0 && curriculumBases.length === 0 && (
-                                <div className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 p-6 text-center">
-                                    <Books className="size-6 text-neutral-300" />
-                                    <p className="text-body text-neutral-600">
-                                        {t('kbStep.emptyTitle')}
-                                    </p>
-                                    <p className="text-caption text-neutral-500">
-                                        {t('kbStep.emptyDescription')}
-                                    </p>
-                                </div>
+                                <EmptyState
+                                    compact
+                                    title={t('kbStep.emptyTitle')}
+                                    description={t('kbStep.emptyDescription')}
+                                />
                             )}
                             <div className="flex flex-col gap-2">
                                 {knowledgeBases?.map((kb) => (

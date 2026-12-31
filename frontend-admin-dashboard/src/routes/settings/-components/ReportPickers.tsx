@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MyInput } from '@/components/design-system/input';
 import { MyButton } from '@/components/design-system/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
@@ -11,6 +10,7 @@ import {
     type ReportScopeType,
     type ScopeOptions,
 } from '../-services/scheduled-reports-service';
+import { SearchField } from '@/components/design-system/search-field';
 
 /**
  * Pickers for the two things a schedule could not previously name: which scopes it
@@ -111,12 +111,13 @@ export function ScopePicker({ scopeType, selected, onChange, emptyMeansAll = tru
                 </p>
             )}
 
-            <MyInput
-                inputType="text"
-                input={query}
-                onChangeFunction={(e) => setQuery(e.target.value)}
-                inputPlaceholder={t('scopePicker.searchPlaceholder', { noun })}
-                className="mb-2 w-full"
+            <SearchField
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onClear={() => setQuery('')}
+                placeholder={t('scopePicker.searchPlaceholder', { noun })}
+                fill
+                className="mb-2"
             />
 
             {selected.length > 0 && (
@@ -231,12 +232,13 @@ export function RecipientPicker({ selected, onChange }: RecipientPickerProps) {
                 )}
             </div>
 
-            <MyInput
-                inputType="text"
-                input={query}
-                onChangeFunction={(e) => setQuery(e.target.value)}
-                inputPlaceholder={t('recipientPicker.searchPlaceholder')}
-                className="mb-2 w-full"
+            <SearchField
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onClear={() => setQuery('')}
+                placeholder={t('recipientPicker.searchPlaceholder')}
+                fill
+                className="mb-2"
             />
 
             {selected.length > 0 && (

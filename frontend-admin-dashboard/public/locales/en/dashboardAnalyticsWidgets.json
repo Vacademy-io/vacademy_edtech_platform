@@ -1,7 +1,7 @@
 {
     "header": {
         "title": "Learner Activity",
-        "subtitle": "Real-time insights and activity trends"
+        "subtitle": "Who is using the app, and how much."
     },
     "actions": {
         "viewFullInsights": "View Full Insights"

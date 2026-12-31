@@ -1,6 +1,6 @@
 {
     "toasts": {
-        "pdfExportSuccess": "Student question insights data for PDF exported successfully"
+        "pdfExportSuccess": "PDF downloaded"
     },
     "questionCard": {
         "heading": "Question ({{number}}.)",

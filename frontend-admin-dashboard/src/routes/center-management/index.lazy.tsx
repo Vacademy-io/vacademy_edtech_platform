@@ -12,13 +12,7 @@ import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
 import { StatusChip } from '@/components/design-system/status-chips';
 import { cn } from '@/lib/utils';
-import {
-    Buildings,
-    FloppyDisk,
-    ArrowClockwise,
-    ArrowCounterClockwise,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { FloppyDisk, ArrowClockwise, ArrowCounterClockwise, WarningCircle } from '@phosphor-icons/react';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import {
     listConnectors,
@@ -26,6 +20,8 @@ import {
     type ConnectorListItem,
 } from '@/routes/settings/-services/ad-platform-service';
 import { handleFetchCampaignsList } from '@/routes/audience-manager/list/-services/get-campaigns-list';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/center-management/')({
     component: () => (
@@ -120,12 +116,7 @@ function CenterManagementPage() {
     const instituteId = getCurrentInstituteId() ?? '';
 
     useEffect(() => {
-        setNavHeading(
-            <div className="flex items-center gap-2">
-                <Buildings className="text-primary-500 size-5" weight="fill" />
-                <h1 className="text-title font-semibold">Center Management</h1>
-            </div>
-        );
+        setNavHeading('Center Management');
     }, [setNavHeading]);
 
     // ── Connectors query ──────────────────────────────────────────────────────
@@ -193,18 +184,9 @@ function CenterManagementPage() {
                 />
             </Helmet>
 
-            <div className="space-y-4 p-4 sm:p-6">
+            <div className="space-y-4">
                 {/* Page header */}
-                <div className="flex items-start justify-between gap-4">
-                    <div>
-                        <h2 className="text-h3 font-semibold">Center Management</h2>
-                        <p className="text-body text-muted-foreground mt-1">
-                            Configure per-center details that are stamped onto every lead submitted
-                            through each connector. Form values always take precedence over these
-                            defaults.
-                        </p>
-                    </div>
-                    <MyButton
+                <PageHeader title="Center Management" description="Configure per-center details that are stamped onto every lead submitted through each connector. Form values always take precedence over these defaults." actions={<MyButton
                         buttonType="secondary"
                         scale="small"
                         onClick={handleRefetch}
@@ -215,8 +197,7 @@ function CenterManagementPage() {
                             className={cn('size-3.5', isFetching && 'animate-spin')}
                         />
                         Refresh
-                    </MyButton>
-                </div>
+                    </MyButton>} />
 
                 {/* Loading state */}
                 {connectorsLoading && (
@@ -268,14 +249,10 @@ function CenterManagementPage() {
 
                 {/* Empty state */}
                 {!connectorsLoading && !connectorsError && sorted.length === 0 && (
-                    <div className="flex flex-col items-center gap-3 rounded-lg border-2 border-dashed border-neutral-200 bg-neutral-50 py-12 text-center">
-                        <Buildings className="size-10 text-neutral-300" weight="fill" />
-                        <p className="text-body font-semibold text-neutral-500">No centers yet</p>
-                        <p className="text-caption text-neutral-400">
-                            Add a Zoho, Meta, or Google connector from Settings &rarr; Integrations
-                            to start configuring center details.
-                        </p>
-                    </div>
+                    <EmptyState
+                        title="No centers yet"
+                        description="Add a Zoho, Meta, or Google connector from Settings &rarr; Integrations to start configuring center details."
+                    />
                 )}
 
                 {/* Success state — center cards */}
@@ -365,7 +342,7 @@ function CenterCard({
         <Card className="flex flex-col">
             <CardHeader className="pb-3">
                 <CardTitle className="flex flex-wrap items-center gap-2 text-subtitle">
-                    <span className="rounded-sm bg-neutral-100 px-2 py-0.5 text-caption font-semibold text-neutral-700">
+                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                         {VENDOR_LABEL[connector.vendor] ?? connector.vendor}
                     </span>
                     {connector.vendorId && (

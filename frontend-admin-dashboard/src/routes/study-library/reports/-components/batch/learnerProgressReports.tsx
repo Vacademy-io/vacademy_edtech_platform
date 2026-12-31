@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CaretRight, FileCsv, MagnifyingGlass, Warning, X } from '@phosphor-icons/react';
+import { CaretRight, FileCsv } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +8,6 @@ import type { TFunction } from 'i18next';
 
 import { MyTable } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
-import { MyInput } from '@/components/design-system/input';
 import { MyButton } from '@/components/design-system/button';
 import { StatusChip, type StatusType } from '@/components/design-system/status-chips';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -22,14 +21,14 @@ import { fetchStudents } from '@/routes/manage-students/students-list/-services/
 import { fetchStudentSubjectsProgress } from '@/routes/manage-students/students-list/-services/getStudentSubjects';
 import calculateLearningPercentage from '@/routes/manage-students/students-list/-utils/calculateLearningPercentage';
 import type { StudentSubjectsDetailsTypes } from '@/routes/manage-students/students-list/-types/student-subjects-details-types';
-import {
-    ProfileMiniBar,
-    ProfileStat,
-} from '@/routes/manage-students/students-list/-components/students-list/student-side-view/profile-ui';
+import { ProfileMiniBar } from '@/routes/manage-students/students-list/-components/students-list/student-side-view/profile-ui';
 
 import { LearnerProgressBreakdown } from './learnerProgressBreakdown';
 import BatchMultiSelect, { useBatchLookup } from '../batchMultiSelect';
 import { buildReportCsv, csvFileName, downloadCsv, num } from '../../-utils/reportCsv';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
 
 /**
  * Course Details → Reports → {Learner} Progress.
@@ -113,7 +112,7 @@ const ProgressMeter = ({ value }: { value: number }) => {
             <span
                 className={cn(
                     'w-10 shrink-0 text-right text-body font-semibold tabular-nums',
-                    rounded > 0 ? 'text-neutral-800' : 'text-neutral-400'
+                    rounded > 0 ? 'text-neutral-800' : 'text-neutral-500'
                 )}
             >
                 {rounded}%
@@ -378,7 +377,7 @@ export default function LearnerProgressReports({
                                     pct >= 100
                                         ? 'bg-success-100 text-success-600'
                                         : pct > 0
-                                          ? 'bg-primary-100 text-primary-600'
+                                          ? 'bg-primary-50 text-primary-700'
                                           : 'bg-neutral-100 text-neutral-500'
                                 )}
                             >
@@ -429,7 +428,7 @@ export default function LearnerProgressReports({
                 cell: ({ row }) => {
                     if (row.original.isProgressLoading) {
                         return (
-                            <span className="text-caption text-neutral-400">{t('loading')}</span>
+                            <span className="text-caption text-neutral-500">{t('loading')}</span>
                         );
                     }
                     const { status, label } = completionStatus(t, row.original.coursePercentage);
@@ -450,12 +449,12 @@ export default function LearnerProgressReports({
                             <span
                                 className={cn(
                                     'font-semibold',
-                                    chaptersDone > 0 ? 'text-neutral-900' : 'text-neutral-400'
+                                    chaptersDone > 0 ? 'text-neutral-900' : 'text-neutral-500'
                                 )}
                             >
                                 {chaptersDone}
                             </span>
-                            <span className="text-neutral-400"> / {chaptersTotal}</span>
+                            <span className="text-neutral-500"> / {chaptersTotal}</span>
                         </span>
                     );
                 },
@@ -640,7 +639,7 @@ export default function LearnerProgressReports({
 
     /** Batch picker — standalone (Learning Reports) mode. */
     const picker = !isBatchFixed && (
-        <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
+        <div className="rounded-lg border border-neutral-200 bg-white p-4">
             <BatchMultiSelect selected={selectedBatches} onChange={setSelectedBatches} />
         </div>
     );
@@ -651,7 +650,7 @@ export default function LearnerProgressReports({
         return (
             <div className="space-y-4">
                 {picker}
-                <div className="rounded-lg border border-dashed border-neutral-300 bg-white p-8 text-center">
+                <div className="px-4 py-8 text-center text-body text-neutral-600">
                     <p className="text-body font-medium text-neutral-700">
                         {t('emptyBatch.selectBatch', {
                             batch: batchTerm.toLowerCase(),
@@ -674,64 +673,40 @@ export default function LearnerProgressReports({
 
             {/* Batch summary — computed from the current page's learners, so the
                 caption says so rather than implying a whole-batch average. */}
-            <div className="flex flex-wrap gap-3">
-                <ProfileStat
+            <StatStrip compact>
+                <Stat
                     label={t('stats.enrolled', {
                         count: studentPage?.total_elements ?? 0,
                         learner: learnerTerm.toLowerCase(),
                     })}
                     value={studentPage?.total_elements ?? 0}
-                    tone="primary"
                 />
-                <ProfileStat
+                <Stat
                     label={t('stats.avgProgressThisPage')}
                     value={`${Math.round(pageSummary.average)}%`}
                     tone={pageSummary.average >= 40 ? 'success' : 'warning'}
                 />
-                <ProfileStat
-                    label={t('stats.completedThisPage')}
-                    value={pageSummary.completed}
-                    tone="success"
-                />
-                <ProfileStat
+                <Stat label={t('stats.completedThisPage')} value={pageSummary.completed} />
+                <Stat
                     label={t('stats.notStartedThisPage')}
                     value={pageSummary.notStarted}
                     tone={pageSummary.notStarted > 0 ? 'danger' : 'neutral'}
                 />
-            </div>
+            </StatStrip>
 
             {/* Search — the only filter; the batch is already fixed by the page. */}
-            <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4 shadow-sm sm:flex-row sm:items-end sm:justify-between">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                    <div className="relative">
-                        <MyInput
-                            inputType="text"
-                            input={searchInput}
-                            onChangeFunction={(event) => setSearchInput(event.target.value)}
-                            inputPlaceholder={t('search.placeholder', {
-                                learner: learnerTerm.toLowerCase(),
-                            })}
-                            label={t('search.label')}
-                            size="medium"
-                            className="w-full ps-8 sm:w-80"
-                        />
-                        <MagnifyingGlass
-                            size={16}
-                            className="pointer-events-none absolute bottom-2.5 start-2.5 text-neutral-400"
-                        />
-                    </div>
-                    {search && (
-                        <MyButton
-                            type="button"
-                            buttonType="secondary"
-                            scale="medium"
-                            onClick={() => setSearchInput('')}
-                        >
-                            <X size={14} />
-                            {t('search.clear')}
-                        </MyButton>
-                    )}
-                </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <SearchField
+                    value={searchInput}
+                    onChange={(event) => setSearchInput(event.target.value)}
+                    onClear={() => setSearchInput('')}
+                    placeholder={t('search.placeholder', {
+                        learner: learnerTerm.toLowerCase(),
+                    })}
+                    className="sm:w-80"
+                    aria-label={t('search.label')}
+                    clearLabel={t('search.clear')}
+                />
                 <div className="flex flex-wrap items-center gap-3">
                     <span className="text-caption text-neutral-500">
                         {isFetching
@@ -764,22 +739,22 @@ export default function LearnerProgressReports({
             </div>
 
             {isError ? (
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-danger-200 bg-danger-50 p-6 text-center">
-                    <Warning size={22} className="text-danger-600" />
-                    <p className="text-body text-danger-600">
-                        {t('error.loadFailed', { learner: learnerTerm.toLowerCase() })}
-                    </p>
-                    <MyButton
-                        type="button"
-                        buttonType="secondary"
-                        scale="medium"
-                        onClick={() => refetch()}
-                    >
-                        {t('error.retry')}
-                    </MyButton>
-                </div>
+                <EmptyState
+                    tone="danger"
+                    title={t('error.loadFailed', { learner: learnerTerm.toLowerCase() })}
+                    action={
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="medium"
+                            onClick={() => refetch()}
+                        >
+                            {t('error.retry')}
+                        </MyButton>
+                    }
+                />
             ) : !isLearnersLoading && rows.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-neutral-300 bg-white p-8 text-center">
+                <div className="px-4 py-8 text-center text-body text-neutral-600">
                     <p className="text-body font-medium text-neutral-700">
                         {search
                             ? t('empty.noMatch', { learner: learnerTerm.toLowerCase(), search })
@@ -842,7 +817,7 @@ export default function LearnerProgressReports({
                         <>
                             <SheetHeader className="sticky top-0 z-10 border-b border-neutral-200 bg-white px-5 py-4 text-left">
                                 <SheetTitle className="flex items-center gap-3">
-                                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-100 text-caption font-semibold text-primary-600">
+                                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-caption font-semibold text-neutral-700">
                                         {initials(openLearner.full_name || '?')}
                                     </span>
                                     <span className="flex min-w-0 flex-col">
@@ -874,7 +849,7 @@ export default function LearnerProgressReports({
                                         })}
                                     </span>
                                     {isMulti && openLearner.batchLabel && (
-                                        <span className="rounded-md bg-primary-50 px-2 py-0.5 text-caption font-medium text-neutral-700">
+                                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                             {openLearner.batchLabel}
                                         </span>
                                     )}

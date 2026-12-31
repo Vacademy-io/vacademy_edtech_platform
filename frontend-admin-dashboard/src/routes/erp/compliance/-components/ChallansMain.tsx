@@ -42,6 +42,8 @@ import {
 } from '@/routes/erp/people/-components/HrStates';
 import { HrTextField } from '@/routes/erp/people/-components/HrFormFields';
 import { FY_QUARTERS, financialYearOf, recentFinancialYears } from './compliance-shared';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const buildSchema = (t: TFunction) =>
     z.object({
@@ -65,7 +67,7 @@ type ChallanForm = z.infer<ReturnType<typeof buildSchema>>;
  * TDS against — an unrecorded challan shows up there as a mismatch, which is why
  * this screen exists separately from the filing itself.
  */
-export const ChallansMain = () => {
+export const ChallansMain = ({ title }: { title: string }) => {
     const { t } = useTranslation('erpChallansMain');
     const { isHrAdmin } = useHrRole();
     const queryClient = useQueryClient();
@@ -145,24 +147,7 @@ export const ChallansMain = () => {
 
     return (
         <div className="flex flex-col gap-5">
-            <p className="text-body text-neutral-500">{t('description')}</p>
-
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                    <MyDropdown
-                        currentValue={financialYear}
-                        dropdownList={recentFinancialYears()}
-                        handleChange={(v) => setFinancialYear(String(v))}
-                    />
-                    <MyDropdown
-                        currentValue={FY_QUARTERS.find((q) => q.value === quarter)?.label ?? quarter}
-                        dropdownList={FY_QUARTERS.map((q) => q.label)}
-                        handleChange={(v) =>
-                            setQuarter(FY_QUARTERS.find((q) => q.label === String(v))?.value ?? 'Q1')
-                        }
-                    />
-                </div>
-                <MyButton
+            <PageHeader title={title} description={t('description')} actions={<MyButton
                     buttonType="primary"
                     scale="medium"
                     onClick={() => {
@@ -180,8 +165,22 @@ export const ChallansMain = () => {
                 >
                     <Plus size={16} />
                     {t('recordChallan')}
-                </MyButton>
-            </div>
+                </MyButton>} />
+
+            <div className="flex items-center gap-2">
+                    <MyDropdown
+                        currentValue={financialYear}
+                        dropdownList={recentFinancialYears()}
+                        handleChange={(v) => setFinancialYear(String(v))}
+                    />
+                    <MyDropdown
+                        currentValue={FY_QUARTERS.find((q) => q.value === quarter)?.label ?? quarter}
+                        dropdownList={FY_QUARTERS.map((q) => q.label)}
+                        handleChange={(v) =>
+                            setQuarter(FY_QUARTERS.find((q) => q.label === String(v))?.value ?? 'Q1')
+                        }
+                    />
+                </div>
 
             {query.isLoading ? (
                 <HrLoadingRows rows={4} />
@@ -194,48 +193,48 @@ export const ChallansMain = () => {
                 />
             ) : (
                 <Card className="overflow-x-auto p-0">
-                    <table className="w-full text-body">
-                        <thead>
-                            <tr className="border-b border-neutral-200 bg-neutral-50 text-caption uppercase text-neutral-500">
-                                <th className="px-4 py-2 text-start font-medium">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>
                                     {t('table.depositDate')}
-                                </th>
-                                <th className="px-4 py-2 text-start font-medium">
+                                </TableHead>
+                                <TableHead>
                                     {t('table.bsrCode')}
-                                </th>
-                                <th className="px-4 py-2 text-start font-medium">
+                                </TableHead>
+                                <TableHead>
                                     {t('table.serial')}
-                                </th>
-                                <th className="px-4 py-2 text-end font-medium">{t('table.amount')}</th>
-                                <th className="px-4 py-2 text-end font-medium">
+                                </TableHead>
+                                <TableHead className="text-end">{t('table.amount')}</TableHead>
+                                <TableHead className="text-end">
                                     {t('table.interest')}
-                                </th>
-                                <th className="px-4 py-2 text-end font-medium">{t('table.fee')}</th>
-                                <th className="px-4 py-2 text-end font-medium" />
-                            </tr>
-                        </thead>
-                        <tbody>
+                                </TableHead>
+                                <TableHead className="text-end">{t('table.fee')}</TableHead>
+                                <TableHead className="text-end" />
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {challans.map((c) => (
-                                <tr key={c.id} className="border-b border-neutral-100 last:border-0">
-                                    <td className="px-4 py-2.5 text-neutral-700">
+                                <TableRow key={c.id}>
+                                    <TableCell>
                                         {c.depositDate ? formatDate(c.depositDate) : '—'}
-                                    </td>
-                                    <td className="px-4 py-2.5 tabular-nums text-neutral-600">
+                                    </TableCell>
+                                    <TableCell className="text-neutral-600">
                                         {c.bsrCode || '—'}
-                                    </td>
-                                    <td className="px-4 py-2.5 tabular-nums text-neutral-600">
+                                    </TableCell>
+                                    <TableCell className="text-neutral-600">
                                         {c.challanSerial || '—'}
-                                    </td>
-                                    <td className="px-4 py-2.5">
+                                    </TableCell>
+                                    <TableCell>
                                         <MoneyCell value={c.amount ?? null} />
-                                    </td>
-                                    <td className="px-4 py-2.5">
+                                    </TableCell>
+                                    <TableCell>
                                         <MoneyCell value={c.interest ?? null} dashOnZero />
-                                    </td>
-                                    <td className="px-4 py-2.5">
+                                    </TableCell>
+                                    <TableCell>
                                         <MoneyCell value={c.fee ?? null} dashOnZero />
-                                    </td>
-                                    <td className="px-4 py-2.5 text-end">
+                                    </TableCell>
+                                    <TableCell className="text-end">
                                         <MyButton
                                             buttonType="text"
                                             scale="small"
@@ -245,22 +244,22 @@ export const ChallansMain = () => {
                                         >
                                             <Trash size={15} className="text-danger-600" />
                                         </MyButton>
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             ))}
-                        </tbody>
-                        <tfoot>
-                            <tr className="border-t border-neutral-200 font-medium">
-                                <td className="px-4 py-2.5 text-neutral-700" colSpan={3}>
+                        </TableBody>
+                        <TableFooter>
+                            <TableRow className="font-medium">
+                                <TableCell colSpan={3}>
                                     {t('totalDeposited', { financialYear, quarter })}
-                                </td>
-                                <td className="px-4 py-2.5">
+                                </TableCell>
+                                <TableCell>
                                     <MoneyCell value={total} />
-                                </td>
-                                <td colSpan={3} />
-                            </tr>
-                        </tfoot>
-                    </table>
+                                </TableCell>
+                                <TableCell colSpan={3} />
+                            </TableRow>
+                        </TableFooter>
+                    </Table>
                 </Card>
             )}
 

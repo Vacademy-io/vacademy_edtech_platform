@@ -278,16 +278,16 @@ export const ReplaceSlideFileDialog = ({
                         acceptedFileTypes={REPLACE_ACCEPT[kind].mime}
                         isUploading={busy}
                         className={cn(
-                            'flex flex-col items-center gap-2 rounded-lg border-2 border-dashed p-6 text-center',
+                            'flex flex-col items-center gap-2 rounded-lg border border-dashed p-6 text-center',
                             fileError
                                 ? 'border-danger-300'
                                 : 'border-primary-300 hover:border-primary-500'
                         )}
                     >
                         {file ? (
-                            <CheckCircle size={32} weight="duotone" className="text-success-600" />
+                            <CheckCircle size={32} className="text-success-600" />
                         ) : (
-                            <UploadSimple size={32} weight="duotone" className="text-primary-500" />
+                            <UploadSimple size={32} className="text-primary-500" />
                         )}
                         <p className="font-medium text-neutral-700">
                             {file
@@ -301,7 +301,7 @@ export const ReplaceSlideFileDialog = ({
                 </Form>
                 {fileError && <p className="text-caption text-danger-600">{fileError}</p>}
 
-                <div className="flex items-start gap-2 rounded-lg border border-info-200 bg-info-50 p-3 text-caption text-info-700">
+                <div className="flex items-start gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-caption text-neutral-700">
                     <Info size={16} className="mt-0.5 shrink-0" />
                     <p>{liveNow ? t('live.now') : t('live.afterPublish')}</p>
                 </div>

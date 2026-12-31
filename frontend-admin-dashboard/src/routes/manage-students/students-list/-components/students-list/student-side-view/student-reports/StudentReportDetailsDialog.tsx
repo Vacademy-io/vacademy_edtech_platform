@@ -4,9 +4,11 @@ import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
 import { useTranslation } from 'react-i18next';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { MyDialog } from '@/components/design-system/dialog';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Table, TableCell, TableHead, TableHeader } from '@/components/ui/table';
 
 interface StudentReportDetailsDialogProps {
     open: boolean;
@@ -17,25 +19,23 @@ interface StudentReportDetailsDialogProps {
 
 const markdownComponents = {
     h3: ({ ...props }) => (
-        <h3 className="mb-5 mt-0 text-base font-bold text-neutral-800" {...props} />
+        <h3 className="mb-5 mt-0 text-base font-semibold text-neutral-800" {...props} />
     ),
     table: ({ ...props }) => (
         <div className="my-6 overflow-x-auto">
-            <table
-                className="w-full border-collapse border border-neutral-200 text-sm"
+            <Table
                 {...props}
             />
         </div>
     ),
-    thead: ({ ...props }) => <thead className="bg-neutral-50" {...props} />,
+    thead: ({ ...props }) => <TableHeader {...props} />,
     th: ({ ...props }) => (
-        <th
-            className="border border-neutral-200 px-4 py-2.5 text-left font-bold text-neutral-800"
+        <TableHead
             {...props}
         />
     ),
     td: ({ ...props }) => (
-        <td className="border border-neutral-200 px-4 py-2.5 text-neutral-700" {...props} />
+        <TableCell {...props} />
     ),
 };
 
@@ -120,13 +120,10 @@ export const StudentReportDetailsDialog = ({
 
                                 <TabsContent value="topics" className="space-y-6">
                                     <div className="grid gap-6 md:grid-cols-2">
-                                        <Card>
-                                            <CardHeader>
-                                                <CardTitle className="text-lg">
-                                                    {t('sections.strengths')}
-                                                </CardTitle>
-                                            </CardHeader>
-                                            <CardContent className="space-y-4">
+                                        <SectionCard
+                                            title={t('sections.strengths')}
+                                            bodyClassName="space-y-4"
+                                        >
                                                 {Object.entries(
                                                     (report[KEYS.STRENGTHS] as Record<
                                                         string,
@@ -148,15 +145,11 @@ export const StudentReportDetailsDialog = ({
                                                         />
                                                     </div>
                                                 ))}
-                                            </CardContent>
-                                        </Card>
-                                        <Card>
-                                            <CardHeader>
-                                                <CardTitle className="text-lg">
-                                                    {t('sections.weaknesses')}
-                                                </CardTitle>
-                                            </CardHeader>
-                                            <CardContent className="space-y-4">
+                                            </SectionCard>
+                                        <SectionCard
+                                            title={t('sections.weaknesses')}
+                                            bodyClassName="space-y-4"
+                                        >
                                                 {Object.entries(
                                                     (report[KEYS.WEAKNESSES] as Record<
                                                         string,
@@ -178,8 +171,7 @@ export const StudentReportDetailsDialog = ({
                                                         />
                                                     </div>
                                                 ))}
-                                            </CardContent>
-                                        </Card>
+                                            </SectionCard>
                                     </div>
                                     <Card>
                                         <CardContent className="prose prose-sm dark:prose-invert max-w-none pt-4">

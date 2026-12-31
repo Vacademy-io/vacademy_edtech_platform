@@ -16,11 +16,11 @@ import {
     BellRinging,
     EyeSlash,
     Globe,
-    Lightning,
     UsersThree as UsersThreeIcon,
     Warning,
 } from '@phosphor-icons/react';
 import { buildStreamingOptions } from '../-constants/options';
+import { formatDate } from '@/lib/formatters';
 
 export type PreviewSelectedLevel = {
     courseId: string;
@@ -148,7 +148,7 @@ export function LiveSessionPreviewDialog({
     footerNote,
     attendanceOnly = false,
 }: LiveSessionPreviewDialogProps) {
-    const { t, i18n } = useTranslation([
+    const { t } = useTranslation([
         'studyLibraryLiveSessionPreviewDialog',
         'studyLibraryOptions',
     ]);
@@ -216,11 +216,8 @@ export function LiveSessionPreviewDialog({
                 <div className="flex flex-col gap-3 border-b border-neutral-200 px-6 py-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
-                            <div className="flex size-10 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700">
-                                <Lightning size={20} />
-                            </div>
                             <div>
-                                <DialogTitle className="text-lg font-semibold text-neutral-800">
+                                <DialogTitle>
                                     {title}
                                 </DialogTitle>
                                 <DialogDescription className="text-sm text-neutral-500">
@@ -231,7 +228,7 @@ export function LiveSessionPreviewDialog({
                         <div className="flex items-center gap-2">
                             <Badge
                                 variant="secondary"
-                                className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-700"
+                                className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                             >
                                 {t('sessionCount', { count: totalSessions })}
                             </Badge>
@@ -253,7 +250,7 @@ export function LiveSessionPreviewDialog({
                         <div className="mb-4 flex items-start gap-3 rounded-lg border border-warning-200 bg-warning-50 px-4 py-3">
                             <EyeSlash size={18} className="mt-0.5 shrink-0 text-warning-700" />
                             <div>
-                                <div className="text-sm font-semibold text-warning-800">
+                                <div className="text-sm font-semibold text-warning-700">
                                     {t('attendanceOnly.title')}
                                 </div>
                                 <div className="mt-0.5 text-xs text-warning-700">
@@ -265,7 +262,7 @@ export function LiveSessionPreviewDialog({
                     <div className="grid gap-3 lg:grid-cols-3">
                         {/* Schedule */}
                         <div className="rounded-lg border border-neutral-200 bg-white p-4">
-                            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                            <div className="flex items-center gap-2 text-caption font-medium text-neutral-500">
                                 <Globe size={14} />
                                 {t('schedule')}
                             </div>
@@ -287,7 +284,7 @@ export function LiveSessionPreviewDialog({
 
                         {/* Session features */}
                         <div className="rounded-lg border border-neutral-200 bg-white p-4">
-                            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                            <div className="flex items-center gap-2 text-caption font-medium text-neutral-500">
                                 <UsersThreeIcon size={14} />
                                 {t('sessionFeatures')}
                             </div>
@@ -327,7 +324,7 @@ export function LiveSessionPreviewDialog({
 
                         {/* Notifications */}
                         <div className="rounded-lg border border-neutral-200 bg-white p-4">
-                            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                            <div className="flex items-center gap-2 text-caption font-medium text-neutral-500">
                                 <BellRinging size={14} />
                                 {t('notifications')}
                             </div>
@@ -336,7 +333,7 @@ export function LiveSessionPreviewDialog({
                                     <div className="text-xs text-neutral-500">{t('channelsLabel')}</div>
                                     <div className="mt-1 flex flex-wrap gap-1">
                                         {channelLabels.length === 0 ? (
-                                            <span className="text-xs text-neutral-400">
+                                            <span className="text-xs text-neutral-500">
                                                 {t('none')}
                                             </span>
                                         ) : (
@@ -344,7 +341,7 @@ export function LiveSessionPreviewDialog({
                                                 <Badge
                                                     key={c}
                                                     variant="secondary"
-                                                    className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-normal text-neutral-700"
+                                                    className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                                 >
                                                     {c}
                                                 </Badge>
@@ -356,7 +353,7 @@ export function LiveSessionPreviewDialog({
                                     <div className="text-xs text-neutral-500">{t('triggersLabel')}</div>
                                     <div className="mt-1 flex flex-wrap gap-1">
                                         {triggerLabels.length === 0 ? (
-                                            <span className="text-xs text-neutral-400">
+                                            <span className="text-xs text-neutral-500">
                                                 {t('none')}
                                             </span>
                                         ) : (
@@ -364,7 +361,7 @@ export function LiveSessionPreviewDialog({
                                                 <Badge
                                                     key={t}
                                                     variant="secondary"
-                                                    className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-normal text-neutral-700"
+                                                    className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                                 >
                                                     {t}
                                                 </Badge>
@@ -378,7 +375,7 @@ export function LiveSessionPreviewDialog({
 
                     {showTopLevelDescription && (
                         <div className="mt-5 rounded-lg border border-neutral-200 bg-white p-4">
-                            <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                            <div className="mb-2 flex items-center gap-2 text-caption font-medium text-neutral-500">
                                 <Article size={14} />
                                 {t('description')}
                             </div>
@@ -411,7 +408,7 @@ export function LiveSessionPreviewDialog({
                                             {recurrenceBanner.days.map((d) => (
                                                 <span
                                                     key={d}
-                                                    className="inline-flex items-center rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-neutral-700 ring-1 ring-neutral-300"
+                                                    className="inline-flex items-center rounded-full bg-white px-2 py-0.5 text-2xs font-medium text-neutral-700 ring-1 ring-neutral-300"
                                                 >
                                                     {d}
                                                 </span>
@@ -433,7 +430,7 @@ export function LiveSessionPreviewDialog({
 
                     {/* Sessions table */}
                     <div className="mt-5 flex items-center justify-between">
-                        <h3 className="text-sm font-semibold text-neutral-800">
+                        <h3 className="text-body font-semibold text-neutral-900">
                             {recurrenceBanner
                                 ? t('weeklySchedule')
                                 : totalSessions === 1
@@ -451,28 +448,28 @@ export function LiveSessionPreviewDialog({
                             <Table className="min-w-[900px]">
                                 <TableHeader className="sticky top-0 z-10 bg-neutral-50">
                                     <TableRow className="border-neutral-200">
-                                        <TableHead className="w-10 text-[11px] uppercase tracking-wide text-neutral-500">
+                                        <TableHead className="w-10 text-caption text-neutral-500">
                                             #
                                         </TableHead>
-                                        <TableHead className="text-[11px] uppercase tracking-wide text-neutral-500">
+                                        <TableHead className="text-caption text-neutral-500">
                                             {t('table.title')}
                                         </TableHead>
-                                        <TableHead className="text-[11px] uppercase tracking-wide text-neutral-500">
+                                        <TableHead className="text-caption text-neutral-500">
                                             {t('table.subject')}
                                         </TableHead>
-                                        <TableHead className="text-[11px] uppercase tracking-wide text-neutral-500">
+                                        <TableHead className="text-caption text-neutral-500">
                                             {t('table.when')}
                                         </TableHead>
-                                        <TableHead className="text-[11px] uppercase tracking-wide text-neutral-500">
+                                        <TableHead className="text-caption text-neutral-500">
                                             {t('table.duration')}
                                         </TableHead>
-                                        <TableHead className="text-[11px] uppercase tracking-wide text-neutral-500">
+                                        <TableHead className="text-caption text-neutral-500">
                                             {t('table.platform')}
                                         </TableHead>
-                                        <TableHead className="text-[11px] uppercase tracking-wide text-neutral-500">
+                                        <TableHead className="text-caption text-neutral-500">
                                             {t('table.link')}
                                         </TableHead>
-                                        <TableHead className="text-[11px] uppercase tracking-wide text-neutral-500">
+                                        <TableHead className="text-caption text-neutral-500">
                                             {t('table.batches')}
                                         </TableHead>
                                     </TableRow>
@@ -526,11 +523,7 @@ export function LiveSessionPreviewDialog({
                                                 const d = new Date(
                                                     `${row.startDate}T${row.startTime || '00:00'}`
                                                 );
-                                                return d.toLocaleDateString(i18n.language, {
-                                                    month: 'short',
-                                                    day: 'numeric',
-                                                    year: 'numeric',
-                                                });
+                                                return formatDate(d);
                                             } catch {
                                                 return row.startDate;
                                             }
@@ -558,7 +551,7 @@ export function LiveSessionPreviewDialog({
                                                         <span className="text-neutral-800">
                                                             {row.whenLabel ?? formattedDate}
                                                         </span>
-                                                        <span className="text-[11px] text-neutral-500">
+                                                        <span className="text-2xs text-neutral-500">
                                                             {row.whenLabel
                                                                 ? row.whenSubLabel ?? ''
                                                                 : row.startTime || '—'}
@@ -580,7 +573,7 @@ export function LiveSessionPreviewDialog({
                                                 </TableCell>
                                                 <TableCell className="max-w-[260px]">
                                                     {batchLabels.length === 0 ? (
-                                                        <span className="inline-flex items-center rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-500">
+                                                        <span className="inline-flex items-center rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                             {t('noBatches')}
                                                         </span>
                                                     ) : (
@@ -589,7 +582,7 @@ export function LiveSessionPreviewDialog({
                                                                 <span
                                                                     key={`${rowLevels[i]!.courseId}-${rowLevels[i]!.sessionId}-${rowLevels[i]!.levelId}`}
                                                                     title={b.tooltip}
-                                                                    className="inline-flex max-w-[180px] items-center truncate rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-700"
+                                                                    className="inline-flex max-w-[180px] items-center truncate rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                                                 >
                                                                     {b.pill}
                                                                 </span>
@@ -607,7 +600,7 @@ export function LiveSessionPreviewDialog({
 
                     {perRowDescriptions.length > 0 && (
                         <div className="mt-5">
-                            <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                            <div className="mb-2 flex items-center gap-2 text-caption font-medium text-neutral-500">
                                 <Article size={14} />
                                 {perRowDescriptions.length === 1
                                     ? t('description')
@@ -620,7 +613,7 @@ export function LiveSessionPreviewDialog({
                                         className="rounded-lg border border-neutral-200 bg-white p-3"
                                     >
                                         {perRowDescriptions.length > 1 && (
-                                            <div className="mb-1 text-[11px] font-medium text-neutral-500">
+                                            <div className="mb-1 text-2xs font-medium text-neutral-500">
                                                 #{idx + 1}
                                                 {row.title?.trim() ? ` · ${row.title.trim()}` : ''}
                                             </div>

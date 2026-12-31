@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Palette, Plus, Trash2, Upload } from 'lucide-react';
+import { Plus, Trash, Upload } from '@phosphor-icons/react';
 import { toast } from 'sonner';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,6 +16,7 @@ import {
 import { UploadFileInS3, getPublicUrl } from '@/services/upload_file';
 import { getUserId } from '@/utils/userDetails';
 import { getInstituteId } from '@/constants/helper';
+import { SectionCard } from '@/components/design-system/section-card';
 
 // Brand colours, font and logo the email editor offers to every template of this institute.
 export const EmailBrandKit: React.FC = () => {
@@ -100,19 +100,11 @@ export const EmailBrandKit: React.FC = () => {
     };
 
     return (
-        <Card>
-            <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
-                    <Palette className="size-4" />
-                    Email Brand Kit
-                </CardTitle>
-                <CardDescription className="text-xs sm:text-sm">
-                    Brand colours appear as swatches in every colour picker of the email editor. The
-                    brand font is added to the font list and embedded in sent emails. New templates
-                    start with the brand font and logo.
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-5">
+        <SectionCard
+            title="Email Brand Kit"
+            description="Brand colours appear as swatches in every colour picker of the email editor. The brand font is added to the font list and embedded in sent emails. New templates start with the brand font and logo."
+            bodyClassName="space-y-5"
+        >
                 {loading ? (
                     <p className="text-sm text-muted-foreground">Loading…</p>
                 ) : (
@@ -146,12 +138,12 @@ export const EmailBrandKit: React.FC = () => {
                                         onClick={() => removeColor(index)}
                                         aria-label="Remove colour"
                                     >
-                                        <Trash2 className="size-4" />
+                                        <Trash className="size-4" />
                                     </Button>
                                 </div>
                             ))}
                             <Button variant="outline" size="sm" onClick={addColor}>
-                                <Plus className="mr-1 size-4" /> Add colour
+                                <Plus className="size-4" /> Add colour
                             </Button>
                         </div>
 
@@ -209,20 +201,23 @@ export const EmailBrandKit: React.FC = () => {
                                     disabled={uploading}
                                     onClick={() => fileInputRef.current?.click()}
                                 >
-                                    <Upload className="mr-1 size-4" />
+                                    <Upload className="size-4" />
                                     {uploading ? 'Uploading…' : 'Upload'}
                                 </Button>
                             </div>
                         </div>
 
                         <div className="flex justify-end">
-                            <Button onClick={handleSave} disabled={saving || uploading}>
+                            <Button
+                                variant="outline"
+                                onClick={handleSave}
+                                disabled={saving || uploading}
+                            >
                                 {saving ? 'Saving…' : 'Save brand kit'}
                             </Button>
                         </div>
                     </>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };

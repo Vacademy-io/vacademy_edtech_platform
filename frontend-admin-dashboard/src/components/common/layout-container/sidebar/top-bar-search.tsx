@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { ListMagnifyingGlass, MagnifyingGlass } from '@phosphor-icons/react';
+import { MagnifyingGlass } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { useGlobalSearch } from './global-search-store';
 
@@ -32,9 +32,9 @@ export function TopBarSearch({
                 type="button"
                 onClick={() => setOpen(true)}
                 aria-label={t('topBarPlaceholder')}
-                className="flex items-center justify-center rounded-full p-1.5 text-neutral-700 hover:bg-neutral-200"
+                className="flex size-9 items-center justify-center rounded-md text-neutral-600 transition-colors hover:bg-neutral-200/60 hover:text-neutral-900"
             >
-                <MagnifyingGlass className="size-5" weight="bold" />
+                <MagnifyingGlass className="size-5" />
             </button>
         );
     }
@@ -44,13 +44,11 @@ export function TopBarSearch({
             <button
                 type="button"
                 onClick={() => setOpen(true)}
-                className="flex h-9 w-full items-center gap-2 rounded-md border border-neutral-200 bg-white px-2.5 text-left text-sm text-neutral-500 transition-colors hover:border-primary-300 focus-visible:border-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-100"
+                className="flex h-9 w-full items-center gap-2 rounded-md border bg-background px-2.5 text-start text-nav font-normal text-neutral-500 transition-colors hover:border-neutral-400 focus-visible:border-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
             >
-                <ListMagnifyingGlass className="size-4 shrink-0 text-neutral-600" />
+                <MagnifyingGlass className="size-4 shrink-0" />
                 <span className="flex-1 truncate">{t('panelPlaceholder')}</span>
-                <kbd className="rounded border border-neutral-200 bg-neutral-50 px-1 text-2xs text-neutral-400">
-                    {isMac ? '⌘K' : 'Ctrl K'}
-                </kbd>
+                <kbd className="font-sans text-2xs text-neutral-500">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
             </button>
         );
     }
@@ -60,14 +58,14 @@ export function TopBarSearch({
             type="button"
             onClick={() => setOpen(true)}
             className={cn(
-                'group flex w-full items-center gap-3 rounded-lg border border-neutral-300 bg-white px-3 text-left text-sm text-neutral-500 shadow-sm transition-colors',
-                'hover:border-primary-400 focus-visible:border-primary-500 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-100',
-                compact ? 'h-9' : 'h-11'
+                'flex w-full items-center gap-2.5 rounded-lg border bg-background px-3 text-start text-body text-neutral-500 transition-colors',
+                'hover:border-neutral-400 focus-visible:border-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20',
+                compact ? 'h-8' : 'h-9'
             )}
         >
-            <ListMagnifyingGlass className="size-5 shrink-0 text-neutral-600" />
+            <MagnifyingGlass className="size-4 shrink-0" />
             <span className="flex-1 truncate">{t('topBarPlaceholder')}</span>
-            <kbd className="hidden rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 text-2xs font-medium text-neutral-500 xl:inline">
+            <kbd className="hidden font-sans text-2xs text-neutral-500 xl:inline">
                 {isMac ? '⌘K' : 'Ctrl K'}
             </kbd>
         </button>

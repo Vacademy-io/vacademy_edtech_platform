@@ -1,8 +1,8 @@
 {
     "header": {
-        "title": "Studio d'API de contenu IA",
-        "subtitle": "Gérez vos clés API et accédez aux API de génération vidéo",
-        "consoleButton": "Console IA de contenu"
+        "title": "API vidéo",
+        "subtitle": "Créez des vidéos depuis votre logiciel. Créez une clé ici et utilisez-la dans votre code.",
+        "consoleButton": "Ouvrir le studio vidéo"
     },
     "tabs": {
         "keys": "Clés API",
@@ -10,25 +10,25 @@
     },
     "keysTab": {
         "empty": {
-            "title": "Aucune clé API trouvée",
-            "description": "Créez votre première clé API pour commencer à utiliser l'API de génération vidéo IA de Vacademy. Votre clé vous permettra de générer des vidéos alimentées par l'IA de manière programmatique.",
-            "createButton": "Créer votre première clé"
+            "title": "Pas encore de clé API",
+            "description": "Créez une clé pour faire des vidéos depuis votre code.",
+            "createButton": "Créer une clé"
         },
         "list": {
             "title": "Vos clés API",
             "activeKeys_one": "{{count}} clé active",
             "activeKeys_many": "{{count}} clés actives",
             "activeKeys_other": "{{count}} clés actives",
-            "createButton": "Créer une nouvelle clé"
+            "createButton": "Créer une clé"
         },
         "securityTip": {
             "title": "Conseil de sécurité",
-            "description": "Gardez vos clés API sécurisées et ne les exposez jamais dans du code côté client. Utilisez des variables d'environnement ou une gestion des secrets pour les applications de production."
+            "description": "Gardez la clé secrète : quiconque la possède peut dépenser vos crédits. Ne la mettez jamais dans une page web."
         }
     },
     "docsTab": {
         "cardTitle": "API de génération de contenu IA Vacademy",
-        "cardDescription": "Générez des vidéos IA de haute qualité à partir d'invites textuelles de manière programmatique"
+        "cardDescription": "Comment transformer un texte en vidéo, étape par étape."
     },
     "toasts": {
         "fetchKeysFailed": "Échec de la récupération des clés API",

@@ -97,7 +97,7 @@ const savedType = (key: string) =>
     };
 
 const save = async () => {
-    fireEvent.click(screen.getByText('Save settings'));
+    fireEvent.click(screen.getByText('Save changes'));
     await waitFor(() => expect(axiosPost).toHaveBeenCalledTimes(1));
 };
 

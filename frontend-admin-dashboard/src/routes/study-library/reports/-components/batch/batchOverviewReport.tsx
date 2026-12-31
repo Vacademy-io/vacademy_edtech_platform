@@ -1,14 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import {
-    ArrowDown,
-    ArrowUp,
-    Books,
-    ChartLineUp,
-    Exam,
-    UsersThree,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { ArrowDown, ArrowUp, WarningCircle } from '@phosphor-icons/react';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { MultiSelect } from '@/components/design-system/multi-select';
 import { cn } from '@/lib/utils';
@@ -40,10 +32,6 @@ import {
     toHistogram,
 } from '@/components/common/report-visuals/charts';
 import {
-    ClassIllustration,
-    EmptyReportIllustration,
-} from '@/components/common/report-visuals/illustrations';
-import {
     REPORT_COLORS,
     minutesLabel,
     pct,
@@ -67,6 +55,8 @@ import { BatchComparison } from './batchComparison';
 import { BatchLiveSessionsBlock } from './batchLiveSessions';
 import { BatchPointsBlock, BatchTimelineBlock } from './batchTimeline';
 import { GenerateBatchReportDialog } from './generateBatchReportDialog';
+import { StatStrip } from '@/components/design-system/stat-strip';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 const STRONG_FROM = 60;
 /** A drop of this many points since the earlier assessments flags a learner as slipping. */
@@ -74,11 +64,8 @@ const SLIPPING_BY = 10;
 const ATTENTION_ROWS = 8;
 const RETEACH_ROWS = 6;
 
-const Empty = ({ brand, text }: { brand: string; text: string }) => (
-    <div className="flex flex-col items-center gap-1 py-4 text-center">
-        <EmptyReportIllustration brand={brand} className="w-28" />
-        <span className="text-xs text-neutral-500">{text}</span>
-    </div>
+const Empty = ({ text }: { text: string }) => (
+    <p className="py-10 text-center text-body text-neutral-600">{text}</p>
 );
 
 /** Average learning time per day of the learners who studied, and how many did. */
@@ -107,7 +94,7 @@ const DailyTimeBlock = ({ brand, rows }: { brand: string; rows: BatchDailyTimeRo
             {studied.length > 0 ? (
                 <DailyTimeChart data={data} brand={brand} valueLabel="Average per learner" />
             ) : (
-                <Empty brand={brand} text="Time appears once learners open their course content." />
+                <Empty text="Time appears once learners open their course content." />
             )}
         </ReportBlock>
     );
@@ -207,7 +194,6 @@ const BatchOverviewBody = ({
     return (
         <div className="flex flex-col gap-4">
             <ReportHero
-                brand={brand}
                 logo={{ url: data.logo_url, name: data.institute_name }}
                 kicker={data.batch_name ?? 'All batches'}
                 headline={headlineFor(data)}
@@ -219,7 +205,6 @@ const BatchOverviewBody = ({
                 bigValue={data.avg_score != null ? `${Math.round(data.avg_score)}` : '—'}
                 bigSuffix={data.avg_score != null ? '%' : undefined}
                 bigCaption="average marks scored"
-                illustration={<ClassIllustration brand={brand} className="h-auto w-full" />}
                 track={
                     data.participation_rate != null
                         ? {
@@ -233,39 +218,36 @@ const BatchOverviewBody = ({
                           }
                         : null
                 }
-            />
-
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            >
+                <StatStrip columns={4} compact>
                 <StatTile
                     value={data.enrolled_learners}
                     label="Learners"
-                    icon={<UsersThree className="size-3.5" />}
                 />
                 <StatTile
                     value={pct(data.participation_rate)}
                     label="Took an assessment"
                     color={brand}
-                    icon={<Exam className="size-3.5" />}
                 />
                 <StatTile
                     value={data.assessments_held}
                     label="Assessments held"
-                    icon={<ChartLineUp className="size-3.5" />}
                 />
                 {single ? (
                     <StatTile
                         value={pct(data.avg_course_completion)}
                         label="Course completion"
-                        icon={<Books className="size-3.5" />}
                     />
                 ) : (
                     <StatTile
                         value={data.total_attempts}
                         label="Attempts"
-                        icon={<Exam className="size-3.5" />}
                     />
                 )}
-            </div>
+            </StatStrip>
+            </ReportHero>
+
+            
 
             {data.timeline && <BatchTimelineBlock timeline={data.timeline} brand={brand} />}
 
@@ -308,7 +290,7 @@ const BatchOverviewBody = ({
                     {scored.length > 0 ? (
                         <ScoreHistogram data={histogram} height={200} />
                     ) : (
-                        <Empty brand={brand} text="No assessment attempts in these dates." />
+                        <Empty text="No assessment attempts in these dates." />
                     )}
                 </ReportBlock>
 
@@ -325,7 +307,7 @@ const BatchOverviewBody = ({
                     {trend.length > 0 ? (
                         <TrendChart data={trend} brand={brand} />
                     ) : (
-                        <Empty brand={brand} text="Scores appear once learners attempt an assessment." />
+                        <Empty text="Scores appear once learners attempt an assessment." />
                     )}
                 </ReportBlock>
 
@@ -350,7 +332,7 @@ const BatchOverviewBody = ({
                             }))}
                         />
                     ) : (
-                        <Empty brand={brand} text="Subjects are read from assessment names." />
+                        <Empty text="Subjects are read from assessment names." />
                     )}
                 </ReportBlock>
             </div>
@@ -367,7 +349,6 @@ const BatchOverviewBody = ({
             >
                 {topics.length === 0 ? (
                     <Empty
-                        brand={brand}
                         text="Topic accuracy appears once assessment attempts are analysed."
                     />
                 ) : (
@@ -384,7 +365,7 @@ const BatchOverviewBody = ({
                         )}
                         <TopicColumn
                             title="Strengths"
-                            icon={<ArrowUp className="size-4 text-success-600" weight="bold" />}
+                            icon={<ArrowUp className="size-4 text-success-600" />}
                             rows={strengths}
                             brand={brand}
                             empty="No topic at 60% or above yet."
@@ -392,7 +373,7 @@ const BatchOverviewBody = ({
                         />
                         <TopicColumn
                             title="Needs work"
-                            icon={<ArrowDown className="size-4 text-danger-600" weight="bold" />}
+                            icon={<ArrowDown className="size-4 text-danger-600" />}
                             rows={weaknesses}
                             brand={brand}
                             empty="No topic below 60%."
@@ -426,7 +407,6 @@ const BatchOverviewBody = ({
                     />
                 ) : (
                     <Empty
-                        brand={brand}
                         text="Appears once analysed attempts show learners under 40% in a topic."
                     />
                 )}
@@ -464,7 +444,7 @@ const BatchOverviewBody = ({
                             }))}
                         />
                     ) : (
-                        <Empty brand={brand} text="Nobody has attempted an assessment yet." />
+                        <Empty text="Nobody has attempted an assessment yet." />
                     )}
                 </ReportBlock>
 
@@ -553,7 +533,7 @@ const BatchOverviewBody = ({
                                 }))}
                             />
                         ) : (
-                            <Empty brand={brand} text="Nothing completed yet." />
+                            <Empty text="Nothing completed yet." />
                         )}
                     </ReportBlock>
                 )}
@@ -585,7 +565,7 @@ const BatchOverviewBody = ({
                                 }))}
                             />
                         ) : (
-                            <Empty brand={brand} text="No activity recorded." />
+                            <Empty text="No activity recorded." />
                         )}
                     </ReportBlock>
                 )}
@@ -681,9 +661,9 @@ export default function BatchOverviewReport({
 
     return (
         <div className="flex flex-col gap-5">
-            <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 md:flex-row md:items-end">
+            <div className="flex flex-col gap-3 md:flex-row md:items-end">
                 {!fixedPackageSessionId && (
-                    <div className="flex flex-1 flex-col gap-1 text-xs font-medium text-neutral-600">
+                    <div className="flex flex-1 flex-col gap-1 text-caption font-medium text-neutral-700">
                         {batchTerm}
                         <MultiSelect
                             options={batchOptions}
@@ -695,11 +675,11 @@ export default function BatchOverviewReport({
                         />
                     </div>
                 )}
-                <div className="flex flex-1 flex-col gap-1 text-xs font-medium text-neutral-600">
+                <div className="flex flex-1 flex-col gap-1 text-caption font-medium text-neutral-700">
                     Timeline
                     <ReportTimelineFilter value={timeline} onChange={setTimeline} />
                 </div>
-                <div className="flex flex-1 flex-col gap-1 text-xs font-medium text-neutral-600">
+                <div className="flex flex-1 flex-col gap-1 text-caption font-medium text-neutral-700">
                     Assessments
                     <MultiSelect
                         options={assessmentOptions}
@@ -719,15 +699,11 @@ export default function BatchOverviewReport({
             </div>
 
             {!range ? (
-                <p className="py-10 text-center text-sm text-neutral-500">
-                    Pick a start and end date.
-                </p>
+                <EmptyState title="Pick a start and end date" />
             ) : isLoading ? (
                 <DashboardLoader />
             ) : isError || !data ? (
-                <p className="py-10 text-center text-sm text-danger-600">
-                    Couldn&apos;t load this report.
-                </p>
+                <EmptyState tone="danger" title="Couldn't load this report" />
             ) : (
                 <BatchOverviewBody
                     data={data}

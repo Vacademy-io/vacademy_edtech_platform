@@ -17,7 +17,7 @@
     "parseFailed": "Failed to parse CSV"
   },
   "classStep": {
-    "selectClassHint": "Select class (optional). If not selected, class is not sent in payload.",
+    "selectClassHint": "Choosing a class is optional. Leave it empty to add the enquiries without a class.",
     "noClassOption": "No class selected"
   },
   "preview": {

@@ -72,11 +72,9 @@ export const HoldEntryDialog = ({ entry, onClose, onHold }: HoldEntryDialogProps
             <div className="flex flex-col gap-4">
                 <p className="text-body text-neutral-600">{t('description')}</p>
                 <div className="flex flex-col gap-2">
-                    <label
-                        htmlFor="hold-reason"
-                        className="text-body font-semibold text-neutral-700"
-                    >
-                        {t('reasonLabel')} <span className="text-danger-600">*</span>
+                    <label htmlFor="hold-reason" className="text-body font-medium text-neutral-800">
+                        {t('reasonLabel')}
+                        <span className="ms-0.5 text-danger-600">*</span>
                     </label>
                     <Textarea
                         id="hold-reason"

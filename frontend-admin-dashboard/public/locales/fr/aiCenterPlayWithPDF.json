@@ -1,7 +1,7 @@
 {
     "header": {
         "title": "Discuter avec un document",
-        "subtitle": "Déposez un PDF, puis posez n'importe quelle question à son sujet — résumés, questions ou explications."
+        "subtitle": "Déposez un PDF, puis demandez un résumé, une explication ou des questions."
     },
     "upload": {
         "dropTitle": "Déposez votre document ici, ou cliquez pour le choisir",
@@ -38,8 +38,5 @@
         "title": "Vos discussions récentes",
         "fallbackLabel": "Discussion avec un document",
         "emptyHint": "Vos sessions de discussion apparaîtront ici. Déposez un document ci-dessus pour en démarrer une."
-    },
-    "tasksList": {
-        "heading": "Vsmart Chat"
     }
 }

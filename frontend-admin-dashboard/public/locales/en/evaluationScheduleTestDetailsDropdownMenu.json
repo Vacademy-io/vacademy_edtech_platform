@@ -13,7 +13,7 @@
     "send": "Send",
     "toasts": {
         "slideDeleteFailed": "Assessment deleted, but its course slides could not be removed.",
-        "deleteSuccess": "Assessment has been deleted successfully!"
+        "deleteSuccess": "Assessment has been deleted"
     },
     "deleteConfirm": {
         "prefix": "Are you sure you want to delete"

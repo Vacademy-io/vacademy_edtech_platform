@@ -11,13 +11,12 @@ import {
   type SecondStepChallenge,
   type SignInTokens,
 } from '@/lib/auth/sign-in-step';
-import { SecondStepCard } from '../-components/LoginPages/sections/SecondStepCard';
+import { SignInFrame } from '../-components/LoginPages/layout/sign-in-frame';
+import { SecondStepPage } from '../-components/LoginPages/sections/SecondStepPage';
+import { Working } from '../-components/LoginPages/ui/sign-in-parts';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import CryptoJS from 'crypto-js';
-import ClipLoader from 'react-spinners/ClipLoader';
-import { getCachedInstituteBranding } from '@/services/domain-routing';
-import { useTheme } from '@/providers/theme/theme-provider';
 import { useTranslation } from 'react-i18next';
 
 export const Route = createLazyFileRoute('/login/$key/')({
@@ -36,11 +35,6 @@ function RouteComponent() {
   const credentials = JSON.parse(text);
 
   const navigate = useNavigate();
-
-  // Drive the spinner from the institute theme (never the hardcoded Vacademy
-  // orange) so it stays on-brand on white-labelled domains. Mirrors DashboardLoader.
-  const { getPrimaryColorCode } = useTheme();
-  const loaderColor = getCachedInstituteBranding()?.instituteThemeCode || getPrimaryColorCode();
 
   const [secondStep, setSecondStep] = useState<SecondStepChallenge | null>(null);
 
@@ -92,7 +86,7 @@ function RouteComponent() {
 
   if (secondStep) {
     return (
-      <SecondStepCard
+      <SecondStepPage
         challenge={secondStep}
         onSignedIn={finishSignIn}
         onBack={() => navigate({ to: '/login' })}
@@ -101,9 +95,10 @@ function RouteComponent() {
   }
 
   return (
-    <div className="flex h-screen w-screen flex-col items-center justify-center">
-      <h1 className="mb-4">{t('loadingDemoAccount')}</h1>
-      <ClipLoader size={40} color={loaderColor} />
-    </div>
+    <SignInFrame>
+      <p role="status" className="flex items-center justify-center gap-2 text-body text-neutral-600">
+        <Working>{t('loadingDemoAccount')}</Working>
+      </p>
+    </SignInFrame>
   );
 }

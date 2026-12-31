@@ -6,15 +6,14 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
-    BookText,
+    BookOpenText,
     Copy,
     Download,
     FileText,
-    Languages,
-    Loader2,
-    Sparkles,
-    Wand2,
-} from 'lucide-react';
+    Translate,
+    CircleNotch,
+} from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { toast } from 'sonner';
 import ReactMarkdown from 'react-markdown';
 import { GENERATE_TRANSCRIPT_NOTES_URL } from '@/constants/urls';
@@ -243,7 +242,7 @@ export function TranscriptViewerModal({
                 <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-600">
                     {detectedLanguage && (
                         <Badge variant="secondary" className="gap-1">
-                            <Languages className="size-3" />
+                            <Translate className="size-3" />
                             {srcLabel}
                         </Badge>
                     )}
@@ -262,7 +261,7 @@ export function TranscriptViewerModal({
                 <Tabs defaultValue={defaultTab} className="flex flex-1 flex-col overflow-hidden">
                     <TabsList className="w-fit">
                         <TabsTrigger value="source">
-                            <Languages className="mr-1.5 size-3.5" />
+                            <Translate className="me-1.5 size-3.5" />
                             {srcLabel}
                         </TabsTrigger>
                         {!isEnglishSource && (
@@ -272,11 +271,11 @@ export function TranscriptViewerModal({
                             </TabsTrigger>
                         )}
                         <TabsTrigger value="markdown">
-                            <Sparkles className="mr-1.5 size-3.5" />
+                            <AiMark className="me-1.5 size-3.5" />
                             Markdown
                         </TabsTrigger>
                         <TabsTrigger value="notes">
-                            <BookText className="mr-1.5 size-3.5" />
+                            <BookOpenText className="me-1.5 size-3.5" />
                             Study Notes
                         </TabsTrigger>
                     </TabsList>
@@ -319,7 +318,7 @@ export function TranscriptViewerModal({
                                     scale="small"
                                     onClick={() => copyToClipboard(markdown, 'Markdown')}
                                 >
-                                    <Copy className="mr-1.5 size-3.5" />
+                                    <Copy className="size-3.5" />
                                     Copy
                                 </MyButton>
                                 <MyButton
@@ -330,7 +329,7 @@ export function TranscriptViewerModal({
                                         downloadBlob(`${fileBase}.md`, markdown, 'text/markdown')
                                     }
                                 >
-                                    <Download className="mr-1.5 size-3.5" />
+                                    <Download className="size-3.5" />
                                     .md
                                 </MyButton>
                             </div>
@@ -413,20 +412,17 @@ function StudyNotesPanel({
     if (notes.state === 'idle') {
         return (
             <div className="flex h-full flex-col items-center justify-center gap-3 px-8 py-12 text-center">
-                <div className="flex size-12 items-center justify-center rounded-full bg-primary-50 text-primary-500">
-                    <Wand2 className="size-5" />
-                </div>
                 <div className="max-w-md text-sm text-neutral-600">
                     Turn this transcript into clean, structured study notes —
                     headings, key terms, bullet points, and per-section takeaways,
                     rendered as Markdown.
                 </div>
                 <MyButton type="button" scale="medium" onClick={onGenerate}>
-                    <Wand2 className="mr-1.5 size-3.5" />
+                    <AiMark className="size-3.5" />
                     Generate Study Notes
                 </MyButton>
-                <div className="text-[11px] text-neutral-400">
-                    Uses Gemini 2.5 Flash · typically 5–15 seconds
+                <div className="text-2xs text-neutral-500">
+                    Usually takes 5–15 seconds
                 </div>
             </div>
         );
@@ -434,7 +430,7 @@ function StudyNotesPanel({
     if (notes.state === 'loading') {
         return (
             <div className="flex h-full flex-col items-center justify-center gap-3 py-12 text-center">
-                <Loader2 className="size-6 animate-spin text-primary-500" />
+                <CircleNotch className="size-6 animate-spin text-primary-500" />
                 <div className="text-sm font-medium text-neutral-800">
                     Generating study notes…
                 </div>
@@ -459,7 +455,7 @@ function StudyNotesPanel({
                     scale="small"
                     onClick={onGenerate}
                 >
-                    <Wand2 className="mr-1.5 size-3.5" />
+                    <AiMark className="size-3.5" />
                     Retry
                 </MyButton>
             </div>
@@ -470,7 +466,7 @@ function StudyNotesPanel({
         <div className="flex h-full flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
                 <Badge variant="secondary" className="gap-1">
-                    <Wand2 className="size-3" />
+                    <AiMark className="size-3" />
                     AI-generated · review before sharing
                 </Badge>
                 <div className="flex items-center gap-2">
@@ -480,7 +476,7 @@ function StudyNotesPanel({
                         scale="small"
                         onClick={onCopy}
                     >
-                        <Copy className="mr-1.5 size-3.5" />
+                        <Copy className="size-3.5" />
                         Copy
                     </MyButton>
                     <MyButton
@@ -489,7 +485,7 @@ function StudyNotesPanel({
                         scale="small"
                         onClick={onDownload}
                     >
-                        <Download className="mr-1.5 size-3.5" />
+                        <Download className="size-3.5" />
                         .md
                     </MyButton>
                     <MyButton
@@ -498,7 +494,7 @@ function StudyNotesPanel({
                         scale="small"
                         onClick={onGenerate}
                     >
-                        <Wand2 className="mr-1.5 size-3.5" />
+                        <AiMark className="size-3.5" />
                         Regenerate
                     </MyButton>
                 </div>
@@ -547,11 +543,11 @@ function TranscriptPanel({
         <div className="flex h-full flex-col gap-2">
             <div className="flex items-center justify-end gap-2">
                 <MyButton type="button" buttonType="secondary" scale="small" onClick={onCopy}>
-                    <Copy className="mr-1.5 size-3.5" />
+                    <Copy className="size-3.5" />
                     Copy
                 </MyButton>
                 <MyButton type="button" buttonType="secondary" scale="small" onClick={onDownloadTxt}>
-                    <Download className="mr-1.5 size-3.5" />
+                    <Download className="size-3.5" />
                     .txt
                 </MyButton>
             </div>

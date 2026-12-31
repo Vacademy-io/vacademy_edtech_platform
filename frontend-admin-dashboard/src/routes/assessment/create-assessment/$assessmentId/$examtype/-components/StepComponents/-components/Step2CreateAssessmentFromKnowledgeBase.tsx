@@ -42,6 +42,7 @@ import { getQuestionPaperById } from '@/routes/assessment/question-papers/-utils
 import { transformResponseDataToMyQuestionsSchema } from '@/routes/assessment/question-papers/-utils/helper';
 import sectionDetailsSchema from '../../../-utils/section-details-schema';
 import { isUntouchedSection, sectionsFromKbPaper } from '../../../-utils/kb-paper-sections';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 type SectionFormType = z.infer<typeof sectionDetailsSchema>;
 
@@ -394,7 +395,7 @@ const Step2CreateAssessmentFromKnowledgeBase = ({
             return (
                 <>
                     <MyButton buttonType="secondary" scale="medium" onClick={() => setStep('kb')}>
-                        <CaretLeft className="mr-1 size-4" />
+                        <CaretLeft className="size-4" />
                         Back
                     </MyButton>
                     <MyButton
@@ -419,7 +420,7 @@ const Step2CreateAssessmentFromKnowledgeBase = ({
             return (
                 <>
                     <MyButton buttonType="secondary" scale="medium" onClick={() => setStep('spec')}>
-                        <CaretLeft className="mr-1 size-4" />
+                        <CaretLeft className="size-4" />
                         Back
                     </MyButton>
                     <MyButton
@@ -443,7 +444,7 @@ const Step2CreateAssessmentFromKnowledgeBase = ({
                         disable={inserting}
                         onClick={() => setStep('blueprint')}
                     >
-                        <CaretLeft className="mr-1 size-4" />
+                        <CaretLeft className="size-4" />
                         Back to the plan
                     </MyButton>
                     <MyButton
@@ -465,11 +466,9 @@ const Step2CreateAssessmentFromKnowledgeBase = ({
             <button
                 type="button"
                 onClick={() => setOpen(true)}
-                className="group flex items-center gap-3 rounded-xl border border-neutral-200 bg-white p-4 text-left transition-all hover:-translate-y-0.5 hover:border-primary-400 hover:shadow-md"
+                className="group flex items-center gap-3 rounded-xl border border-neutral-200 bg-white p-4 text-start transition-colors hover:border-primary-400"
             >
-                <div className="flex size-10 items-center justify-center rounded-lg bg-primary-50 text-primary-500 transition-colors group-hover:bg-primary-500 group-hover:text-white">
-                    <BookOpenText size={20} weight="bold" />
-                </div>
+                <BookOpenText className="size-5 shrink-0 text-neutral-500" />
                 <div className="flex-1">
                     <div className="text-sm font-semibold text-neutral-800">
                         Build the whole assessment from a knowledge base
@@ -497,7 +496,7 @@ const Step2CreateAssessmentFromKnowledgeBase = ({
                             </p>
                             {kbsLoading && <Skeleton className="h-24 w-full rounded-lg" />}
                             {!kbsLoading && curriculumBases.length > 0 && (
-                                <div className="flex flex-col gap-3 rounded-lg border border-primary-100 bg-primary-50 p-4">
+                                <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
                                     <p className="text-body font-medium text-neutral-700">
                                         {tCurriculum('pickHeading')}
                                     </p>
@@ -511,16 +510,11 @@ const Step2CreateAssessmentFromKnowledgeBase = ({
                                 <p className="text-caption text-neutral-500">{tCurriculum('orOwn')}</p>
                             )}
                             {!kbsLoading && knowledgeBases.length === 0 && curriculumBases.length === 0 && (
-                                <div className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 p-6 text-center">
-                                    <BookOpenText className="size-6 text-neutral-300" />
-                                    <p className="text-body text-neutral-600">
-                                        No knowledge bases yet
-                                    </p>
-                                    <p className="text-caption text-neutral-500">
-                                        Add your books or notes under Knowledge Base first, then
-                                        come back here.
-                                    </p>
-                                </div>
+                                <EmptyState
+                                    compact
+                                    title="No knowledge bases yet"
+                                    description="Add your books or notes under Knowledge Base first, then come back here."
+                                />
                             )}
                             <div className="flex flex-col gap-2">
                                 {knowledgeBases?.map((kb) => (

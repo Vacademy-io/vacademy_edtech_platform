@@ -251,15 +251,12 @@ export const AddCourseStep3 = ({
                 >
                     {/* Scrollable Content */}
                     <div className="flex-1 overflow-y-auto">
-                        <div className="space-y-6 p-8">
-                            <div>
-                                <h1 className="mb-1">Step 3: Payment &amp; Enrolment</h1>
-                                <p className="text-sm text-neutral-500">
-                                    Choose what learners pay to join this {courseTerm.toLowerCase()}
-                                    . This creates the invite link they enrol through — you can
-                                    change it any time from the Invite Links tab.
-                                </p>
-                            </div>
+                        <div className="space-y-6 p-4 sm:p-6">
+                            <p className="max-w-2xl text-body text-neutral-600">
+                                Choose what learners pay to join this {courseTerm.toLowerCase()}.
+                                This creates the invite link they enrol through — you can change it
+                                any time from the Invite Links tab.
+                            </p>
 
                             {/* Payment plan */}
                             {plansLoading && !plansSeeded ? (
@@ -310,7 +307,7 @@ export const AddCourseStep3 = ({
                                             <CaretRight className="size-4" />
                                         )}
                                         Advanced
-                                        <span className="font-normal text-neutral-400">
+                                        <span className="font-normal text-neutral-500">
                                             enrolment form fields, availability window
                                         </span>
                                     </button>
@@ -353,7 +350,7 @@ export const AddCourseStep3 = ({
                     </div>
 
                     {/* Fixed Footer */}
-                    <div className="sticky bottom-0 mt-auto border-t bg-white px-8 py-4 shadow-sm">
+                    <div className="sticky bottom-0 mt-auto border-t border-neutral-200 bg-card px-4 py-3 sm:px-6">
                         <div className="flex items-center justify-between gap-4">
                             <MyButton
                                 type="button"

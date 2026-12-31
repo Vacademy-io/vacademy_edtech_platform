@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { ListChecks, PencilSimple, Plus, Trash } from '@phosphor-icons/react';
+import { PencilSimple, Plus, Trash } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyInput } from '@/components/design-system/input';
@@ -21,6 +21,8 @@ import {
 import { useFlowRuleOptions } from '@/routes/audience-manager/onboarding/-services/flow-rules';
 import { serverMessage } from '@/routes/audience-manager/onboarding/-services/step-types';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
+import { PageTitle } from '@/components/design-system/page-header';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 /** Elective groups of one batch: which subjects students choose between, and how many they take. */
 export function ElectivesPage() {
@@ -49,7 +51,7 @@ export function ElectivesPage() {
     return (
         <div className="flex flex-col gap-4 p-2">
             <div className="min-w-0">
-                <h1 className="text-h2 font-semibold text-neutral-900">{t('page.title')}</h1>
+                <PageTitle>{t('page.title')}</PageTitle>
                 <p className="max-w-3xl text-body text-neutral-500">{t('page.subtitle')}</p>
             </div>
 
@@ -73,10 +75,7 @@ export function ElectivesPage() {
             </div>
 
             {!batchId ? (
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-neutral-200 bg-white px-6 py-12 text-center">
-                    <ListChecks size={32} weight="duotone" className="text-primary-500" />
-                    <p className="max-w-md text-body text-neutral-500">{t('page.pickFirst')}</p>
-                </div>
+                <EmptyState title={t('page.pickFirst')} />
             ) : !data ? null : data.subjects.length < 2 ? (
                 <p className="rounded-lg border border-neutral-200 bg-white p-6 text-body text-neutral-600">
                     {t('page.fewSubjects')}
@@ -95,7 +94,7 @@ export function ElectivesPage() {
                         >
                             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 px-4 py-3">
                                 <div className="min-w-0">
-                                    <h2 className="text-body font-medium text-neutral-900">
+                                    <h2 className="text-body font-semibold text-neutral-900">
                                         {group.name}
                                     </h2>
                                     <p className="text-caption text-neutral-500">

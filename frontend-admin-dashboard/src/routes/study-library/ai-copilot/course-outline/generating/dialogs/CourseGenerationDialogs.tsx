@@ -24,14 +24,14 @@ import {
     FileText,
     Video,
     Code,
-    FileQuestion,
-    ClipboardList,
+    Exam,
+    ClipboardText,
     File,
-    ImageIcon,
+    Image,
     Notebook,
-    Puzzle,
-    AlertTriangle,
-} from 'lucide-react';
+    PuzzlePiece,
+    Warning,
+} from '@phosphor-icons/react';
 import { SlideType, SessionProgress } from '../../../shared/types';
 import { getTerminology, getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
@@ -395,16 +395,16 @@ export function AddSlideDialog({
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                             <button
                                 onClick={() => onSelectType('doc')}
-                                className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:border-indigo-400 hover:bg-indigo-50"
+                                className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:border-primary-300 hover:bg-primary-50"
                             >
-                                <FileText className="size-6 text-blue-600" />
+                                <FileText className="size-6 text-neutral-500" />
                                 <span className="text-sm font-medium">
                                     {t('addSlideDialog.types.document')}
                                 </span>
                             </button>
                             <button
                                 onClick={() => onSelectType('pdf')}
-                                className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:border-indigo-400 hover:bg-indigo-50"
+                                className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:border-primary-300 hover:bg-primary-50"
                             >
                                 <File className="size-6 text-red-600" />
                                 <span className="text-sm font-medium">
@@ -413,7 +413,7 @@ export function AddSlideDialog({
                             </button>
                             <button
                                 onClick={() => onSelectType('video')}
-                                className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:border-indigo-400 hover:bg-indigo-50"
+                                className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:border-primary-300 hover:bg-primary-50"
                             >
                                 <Video className="size-6 text-red-600" />
                                 <span className="text-sm font-medium">
@@ -422,16 +422,16 @@ export function AddSlideDialog({
                             </button>
                             <button
                                 onClick={() => onSelectType('image')}
-                                className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:border-indigo-400 hover:bg-indigo-50"
+                                className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:border-primary-300 hover:bg-primary-50"
                             >
-                                <ImageIcon className="size-6 text-blue-600" />
+                                <Image className="size-6 text-neutral-500" />
                                 <span className="text-sm font-medium">
                                     {t('addSlideDialog.types.image')}
                                 </span>
                             </button>
                             <button
                                 onClick={() => onSelectType('jupyter')}
-                                className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:border-indigo-400 hover:bg-indigo-50"
+                                className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:border-primary-300 hover:bg-primary-50"
                             >
                                 <Notebook className="size-6 text-orange-600" />
                                 <span className="text-sm font-medium">
@@ -440,7 +440,7 @@ export function AddSlideDialog({
                             </button>
                             <button
                                 onClick={() => onSelectType('code-editor')}
-                                className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:border-indigo-400 hover:bg-indigo-50"
+                                className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:border-primary-300 hover:bg-primary-50"
                             >
                                 <Code className="size-6 text-green-600" />
                                 <span className="text-sm font-medium">
@@ -449,16 +449,16 @@ export function AddSlideDialog({
                             </button>
                             <button
                                 onClick={() => onSelectType('scratch')}
-                                className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:border-indigo-400 hover:bg-indigo-50"
+                                className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:border-primary-300 hover:bg-primary-50"
                             >
-                                <Puzzle className="size-6 text-purple-600" />
+                                <PuzzlePiece className="size-6 text-neutral-500" />
                                 <span className="text-sm font-medium">
                                     {t('addSlideDialog.types.scratch')}
                                 </span>
                             </button>
                             <button
                                 onClick={() => onSelectType('video-jupyter')}
-                                className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:border-indigo-400 hover:bg-indigo-50"
+                                className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:border-primary-300 hover:bg-primary-50"
                             >
                                 <div className="flex items-center gap-1">
                                     <Video className="size-6 text-red-600" />
@@ -470,7 +470,7 @@ export function AddSlideDialog({
                             </button>
                             <button
                                 onClick={() => onSelectType('video-code-editor')}
-                                className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:border-indigo-400 hover:bg-indigo-50"
+                                className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:border-primary-300 hover:bg-primary-50"
                             >
                                 <div className="flex items-center gap-1">
                                     <Video className="size-6 text-red-600" />
@@ -482,11 +482,11 @@ export function AddSlideDialog({
                             </button>
                             <button
                                 onClick={() => onSelectType('video-scratch')}
-                                className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:border-indigo-400 hover:bg-indigo-50"
+                                className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:border-primary-300 hover:bg-primary-50"
                             >
                                 <div className="flex items-center gap-1">
                                     <Video className="size-6 text-red-600" />
-                                    <Puzzle className="size-6 text-purple-600" />
+                                    <PuzzlePiece className="size-6 text-neutral-500" />
                                 </div>
                                 <span className="text-sm font-medium">
                                     {t('addSlideDialog.types.videoScratch')}
@@ -494,18 +494,18 @@ export function AddSlideDialog({
                             </button>
                             <button
                                 onClick={() => onSelectType('quiz')}
-                                className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:border-indigo-400 hover:bg-indigo-50"
+                                className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:border-primary-300 hover:bg-primary-50"
                             >
-                                <FileQuestion className="size-6 text-purple-600" />
+                                <Exam className="size-6 text-neutral-500" />
                                 <span className="text-sm font-medium">
                                     {t('addSlideDialog.types.quiz')}
                                 </span>
                             </button>
                             <button
                                 onClick={() => onSelectType('assignment')}
-                                className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:border-indigo-400 hover:bg-indigo-50"
+                                className="flex flex-col items-center gap-2 rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:border-primary-300 hover:bg-primary-50"
                             >
-                                <ClipboardList className="size-6 text-orange-600" />
+                                <ClipboardText className="size-6 text-orange-600" />
                                 <span className="text-sm font-medium">
                                     {t('addSlideDialog.types.assignment')}
                                 </span>
@@ -631,10 +631,8 @@ export function GenerateCourseAssetsDialog({
             <DialogContent className="w-[95vw] sm:w-full sm:max-w-md">
                 <DialogHeader>
                     <div className="mb-2 flex items-center gap-3">
-                        <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-100">
-                            <AlertTriangle className="size-5 text-amber-600" />
-                        </div>
-                        <DialogTitle className="text-xl">
+                        <Warning className="size-5 shrink-0 text-warning-600" />
+                        <DialogTitle>
                             {t('generateCourseAssetsDialog.title')}
                         </DialogTitle>
                     </div>

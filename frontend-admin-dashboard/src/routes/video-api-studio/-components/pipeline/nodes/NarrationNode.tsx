@@ -44,7 +44,7 @@ function NarrationNodeInner({ data }: NodeProps<PipelineNodeData>) {
                             Voiceover ready
                         </span>
                         <span className="ml-auto shrink-0 text-2xs text-muted-foreground">
-                            ▶ Open
+                            Open
                         </span>
                     </div>
                     <p className="truncate text-2xs text-muted-foreground">

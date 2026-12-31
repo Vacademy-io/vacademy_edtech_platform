@@ -1,21 +1,6 @@
 import { createFileRoute, redirect, useNavigate, useRouter } from '@tanstack/react-router';
 import { SUBMISSION_PAGE_REPLACES_AI_REVIEW } from '@/services/submission-review/flags';
-import {
-    Circle,
-    CheckCircle,
-    WarningCircle,
-    PencilSimple,
-    CaretLeft,
-    CircleNotch,
-    Clock,
-    FileText,
-    ListChecks,
-    Percent,
-    Trophy,
-    X,
-    ArrowsClockwise,
-} from '@phosphor-icons/react';
-import type { Icon } from '@phosphor-icons/react';
+import { Circle, CheckCircle, WarningCircle, PencilSimple, CaretLeft, CircleNotch, Clock, FileText, X, ArrowsClockwise } from '@phosphor-icons/react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { ChipToggleGroup } from '@/components/design-system/chips';
 import { cn } from '@/lib/utils';
@@ -79,6 +64,8 @@ import { parseReviewMeta, type ReviewAttribution } from './-utils/review-meta';
 import { formatCriterionMarks } from './-utils/criteria-marks';
 import { ReviewReasons } from '@/routes/assessment/submission/$attemptId/-components/cards/common';
 import { getLayoutMap } from '@/routes/assessment/assessment-list/assessment-details/$assessmentId/$examType/$assesssmentType/$assessmentTab/-services/ai-evaluation-services';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 export const Route = createFileRoute('/assessment/evaluation-ai/$attemptId/$processId/')({
     // The Submission page now shows everything this page did (marks, feedback, AI
@@ -137,54 +124,6 @@ const statusTone = (status: string): Tone =>
 
 const isRunning = (status: string) =>
     status !== 'COMPLETED' && status !== 'FAILED' && status !== 'CANCELLED';
-
-function StatCard({
-    icon: StatIcon,
-    label,
-    value,
-    tone = 'primary',
-}: {
-    icon: Icon;
-    label: string;
-    value: string;
-    tone?: 'primary' | 'success' | 'warning';
-}) {
-    const iconClass = {
-        primary: 'bg-primary-50 text-primary-600',
-        success: 'bg-success-50 text-success-700',
-        warning: 'bg-warning-50 text-warning-700',
-    }[tone];
-    const valueClass = {
-        primary: 'text-neutral-900',
-        success: 'text-success-700',
-        warning: 'text-warning-700',
-    }[tone];
-    return (
-        <Card className="border-neutral-200 shadow-sm">
-            <CardContent className="p-4">
-                <div className="flex items-start justify-between gap-2">
-                    <p className="text-caption font-medium text-neutral-500">{label}</p>
-                    <span
-                        className={cn(
-                            'flex size-8 shrink-0 items-center justify-center rounded-lg',
-                            iconClass
-                        )}
-                    >
-                        <StatIcon size={16} />
-                    </span>
-                </div>
-                <p
-                    className={cn(
-                        'mt-1 text-h2 font-semibold tabular-nums tracking-tight',
-                        valueClass
-                    )}
-                >
-                    {value}
-                </p>
-            </CardContent>
-        </Card>
-    );
-}
 
 function RouteComponent() {
     const { t } = useTranslation('assessmentEvaluationAi');
@@ -511,9 +450,9 @@ function RouteComponent() {
 
     if (error) {
         return (
-            <div className="flex min-h-screen items-center justify-center bg-neutral-50">
+            <div className="flex min-h-screen w-full items-center justify-center bg-neutral-50">
                 <div className="text-center">
-                    <h2 className="mb-2 text-xl font-bold text-red-600">{t('error.title')}</h2>
+                    <h2 className="mb-2 text-xl font-semibold text-red-600">{t('error.title')}</h2>
                     <p className="text-neutral-600">
                         {error instanceof Error ? error.message : t('error.loadFailed')}
                     </p>
@@ -539,12 +478,12 @@ function RouteComponent() {
                     <CardContent className="flex flex-col gap-4 p-5">
                         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
                             <div className="min-w-0">
-                                <p className="text-caption font-medium uppercase tracking-wide text-neutral-500">
+                                <p className="text-caption font-medium text-neutral-500">
                                     {t('header.participant')}
                                 </p>
-                                <h1 className="truncate text-h3 font-semibold text-neutral-900">
+                                <h2 className="truncate text-h3 font-semibold text-neutral-900">
                                     {userFullName}
-                                </h1>
+                                </h2>
                                 <p className="mt-0.5 truncate text-body text-neutral-500">
                                     {assessmentName}
                                 </p>
@@ -597,30 +536,21 @@ function RouteComponent() {
                 </Card>
 
                 {/* Key numbers */}
-                <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]">
-                    <StatCard
-                        icon={Trophy}
+                <StatStrip>
+                    <Stat
                         label={t('summary.totalScore')}
                         value={`${totalScore.toFixed(1)}/${maxScore}`}
                     />
-                    <StatCard
-                        icon={Percent}
-                        label={t('summary.percentage')}
-                        value={`${percentage}%`}
-                    />
-                    <StatCard
-                        icon={ListChecks}
+                    <Stat label={t('summary.percentage')} value={`${percentage}%`} />
+                    <Stat
                         label={t('summary.completed')}
                         value={String(progress.progress.completed)}
-                        tone="success"
                     />
-                    <StatCard
-                        icon={Clock}
+                    <Stat
                         label={t('summary.pending')}
                         value={String(progress.progress.total - progress.progress.completed)}
-                        tone="warning"
                     />
-                </div>
+                </StatStrip>
 
                 {/* Filter + answer sheet */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -700,9 +630,9 @@ function RouteComponent() {
                     </div>
                 )}
                 {running && (
-                    <div className="flex items-center gap-2 rounded-lg border border-info-200 bg-info-50 px-4 py-3">
-                        <CircleNotch size={18} className="shrink-0 animate-spin text-info-600" />
-                        <p className="text-body font-medium text-info-700">
+                    <div className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3">
+                        <CircleNotch size={18} className="shrink-0 animate-spin text-neutral-500" />
+                        <p className="text-body font-medium text-neutral-900">
                             {showStatusMessage(progress.overall_status)}
                         </p>
                     </div>
@@ -711,7 +641,7 @@ function RouteComponent() {
                 {/* Question list */}
                 <div className="flex flex-col gap-3">
                     {filteredQuestions.length === 0 && !showShimmer(progress.overall_status) ? (
-                        <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center shadow-sm">
+                        <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center">
                             <p className="text-body text-neutral-600">
                                 {t(
                                     filterTab === 'all'
@@ -769,7 +699,7 @@ function RouteComponent() {
                 <DialogContent className="flex h-dialog-tall max-h-dialog-tall !w-dialog-xl !max-w-full flex-col !gap-0 overflow-hidden rounded-xl !p-0 [&>button]:hidden">
                     <div className="flex shrink-0 items-center justify-between border-b border-neutral-200 bg-neutral-50 px-4 py-3">
                         <DialogTitle asChild>
-                            <h2 className="text-subtitle font-semibold text-neutral-800">
+                            <h2 className="text-title text-neutral-900">
                                 {t('answerSheet.panelTitle')}
                             </h2>
                         </DialogTitle>
@@ -958,7 +888,7 @@ function QuestionCard({
                                     currentVersion={currentRubricVersion}
                                 />
                                 {isCompleted && question.is_edited && (
-                                    <span className="rounded-full bg-primary-50 px-2 py-0.5 text-2xs font-semibold text-primary-600">
+                                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                         {t('question.editedBadge')}
                                     </span>
                                 )}
@@ -1012,7 +942,7 @@ function QuestionCard({
                                 <CheckCircle size={22} className="text-success-600" weight="fill" />
                             </>
                         ) : isFailed ? (
-                            <span className="flex items-center gap-1 rounded-full bg-danger-50 px-2.5 py-1 text-2xs font-semibold text-danger-700">
+                            <span className="flex items-center gap-1 rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
                                 <WarningCircle size={14} weight="fill" />
                                 {t('question.needsReviewBadge')}
                             </span>
@@ -1070,7 +1000,7 @@ function QuestionCard({
                                             setIsEditing(true);
                                         }}
                                     >
-                                        <PencilSimple size={14} className="mr-1" />
+                                        <PencilSimple size={14} />
                                         {isFailed
                                             ? t('teacherReview.gradeManually')
                                             : t('teacherReview.edit')}
@@ -1082,7 +1012,7 @@ function QuestionCard({
                                         <label className="text-sm font-medium text-neutral-700">
                                             {t('teacherReview.marksLabel')}
                                         </label>
-                                        <input
+                                        <input aria-label={t('teacherReview.marksLabel')}
                                             type="number"
                                             min={0}
                                             max={maxMarks || undefined}
@@ -1096,7 +1026,7 @@ function QuestionCard({
                                         </span>
                                     </div>
                                     <div>
-                                        <label className="mb-1 block text-sm font-medium text-neutral-700">
+                                        <label className="mb-1 block text-body font-medium text-neutral-800">
                                             {t('teacherReview.feedbackLabel')}
                                         </label>
                                         <textarea
@@ -1145,7 +1075,7 @@ function QuestionCard({
                     {/* Question Text */}
                     {questionDetails?.question?.content && (
                         <div>
-                            <h4 className="mb-2 text-xs font-semibold uppercase text-neutral-500">
+                            <h4 className="mb-2 text-caption font-medium text-neutral-500">
                                 {t('details.questionHeading')}
                             </h4>
 
@@ -1162,7 +1092,7 @@ function QuestionCard({
                         questionDetails?.options_with_explanation &&
                         correctOptionIds.length > 0 && (
                             <div>
-                                <h4 className="mb-2 text-xs font-semibold uppercase text-neutral-500">
+                                <h4 className="mb-2 text-caption font-medium text-neutral-500">
                                     {t('details.correctAnswerHeading')}
                                 </h4>
                                 <div className="rounded-md bg-success-50 p-3">
@@ -1184,7 +1114,7 @@ function QuestionCard({
                     {/* Scenario of a CBE question (the passage) */}
                     {isCbe && questionDetails?.parent_rich_text?.content && (
                         <div>
-                            <h4 className="mb-2 text-xs font-semibold uppercase text-neutral-500">
+                            <h4 className="mb-2 text-caption font-medium text-neutral-500">
                                 {t('details.scenarioHeading')}
                             </h4>
                             <TipTapEditor
@@ -1198,7 +1128,7 @@ function QuestionCard({
                     {/* Student's Answer: CBE as the learner's sheets / documents */}
                     {isCbe && (cbeAnswer || question.extracted_answer) && (
                         <div>
-                            <h4 className="mb-2 text-xs font-semibold uppercase text-neutral-500">
+                            <h4 className="mb-2 text-caption font-medium text-neutral-500">
                                 {t('details.studentAnswerHeading')}
                             </h4>
                             <Card className="rounded-sm p-4">
@@ -1217,7 +1147,7 @@ function QuestionCard({
                     {/* Student's Answer */}
                     {!isCbe && question.extracted_answer && (
                         <div>
-                            <h4 className="mb-2 text-xs font-semibold uppercase text-neutral-500">
+                            <h4 className="mb-2 text-caption font-medium text-neutral-500">
                                 {t('details.studentAnswerHeading')}
                             </h4>
                             <Card className="rounded-sm p-4">
@@ -1232,7 +1162,7 @@ function QuestionCard({
                     {/* Feedback */}
                     {question.feedback && (
                         <div>
-                            <h4 className="mb-2 text-xs font-semibold uppercase text-neutral-500">
+                            <h4 className="mb-2 text-caption font-medium text-neutral-500">
                                 {t('details.feedbackHeading')}
                             </h4>
                             <p className="rounded-md bg-neutral-50 p-3 text-sm">
@@ -1246,55 +1176,53 @@ function QuestionCard({
                     {/* Criteria Breakdown */}
                     {question.evaluation_details_json?.criteria_breakdown && (
                         <div>
-                            <h4 className="mb-3 text-xs font-semibold uppercase text-neutral-500">
+                            <h4 className="mb-3 text-caption font-medium text-neutral-500">
                                 {t('details.gradingBreakdownHeading')}
                             </h4>
-                            <div className="overflow-x-auto rounded-md border border-neutral-200">
-                                <table className="w-full min-w-96">
-                                    <thead className="bg-neutral-100">
-                                        <tr>
-                                            <th className="p-3 text-left text-xs font-semibold uppercase text-neutral-600">
+                            <Table flush className="min-w-96">
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>
                                                 {t('table.criteria')}
-                                            </th>
-                                            <th className="p-3 text-left text-xs font-semibold uppercase text-neutral-600">
+                                            </TableHead>
+                                            <TableHead>
                                                 {t('table.reason')}
-                                            </th>
-                                            <th className="w-24 p-3 text-right text-xs font-semibold uppercase text-neutral-600">
+                                            </TableHead>
+                                            <TableHead className="w-24 text-end">
                                                 {t('table.marks')}
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-neutral-200">
+                                            </TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
                                         {question.evaluation_details_json.criteria_breakdown.map(
                                             (criteria: any, index: number) => (
-                                                <tr key={index} className="hover:bg-neutral-50">
-                                                    <td className="p-3 text-sm font-medium text-neutral-900">
+                                                <TableRow key={index}>
+                                                    <TableCell className="font-medium text-neutral-900">
                                                         {criteria.criteria_name}
-                                                    </td>
-                                                    <td className="p-3 text-sm text-neutral-600">
+                                                    </TableCell>
+                                                    <TableCell className="text-neutral-600">
                                                         {criteria.reason}
-                                                    </td>
-                                                    <td className="whitespace-nowrap p-3 text-right text-sm font-semibold text-neutral-900">
+                                                    </TableCell>
+                                                    <TableCell className="whitespace-nowrap text-end font-semibold text-neutral-900">
                                                         {formatCriterionMarks(criteria)}
-                                                    </td>
-                                                </tr>
+                                                    </TableCell>
+                                                </TableRow>
                                             )
                                         )}
-                                        <tr className="bg-primary-50">
-                                            <td
+                                        <TableRow className="bg-primary-50">
+                                            <TableCell
                                                 colSpan={2}
-                                                className="p-3 text-right text-sm font-semibold text-primary-700"
+                                                className="text-end font-semibold text-primary-700"
                                             >
                                                 {t('table.totalMarksAwarded')}
-                                            </td>
-                                            <td className="p-3 text-right text-sm font-bold text-primary-700">
+                                            </TableCell>
+                                            <TableCell className="text-end font-semibold text-primary-700">
                                                 {question.marks_awarded?.toFixed(1) || 0}
                                                 {maxMarks && ` / ${maxMarks}`}
-                                            </td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
+                                            </TableCell>
+                                        </TableRow>
+                                    </TableBody>
+                                </Table>
                         </div>
                     )}
                 </div>

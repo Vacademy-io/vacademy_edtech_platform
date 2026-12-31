@@ -49,7 +49,7 @@ export function SpokenField({
             <div className="flex min-h-9 items-center justify-between gap-2">
                 <label htmlFor={htmlFor} className={labelClassName ?? 'text-subtitle font-regular'}>
                     {label}
-                    {required && <span className="text-danger-600">*</span>}
+                    {required && <span className="ms-0.5 text-danger-600">*</span>}
                 </label>
                 <div className="flex items-center gap-1">
                     {actions}

@@ -11,6 +11,8 @@ import { getInstituteId } from '@/constants/helper';
 import { Plus, Trash, CaretUp, CaretDown } from '@phosphor-icons/react';
 import { VariableMappingEditor } from './VariableMappingEditor';
 import { AskFieldConfig, CrmLeadCheckConfig, SaveToCrmConfig } from './crm-node-config';
+import { Glyph } from '@/components/design-system/glyph';
+import { actionName } from '@/lib/action-names';
 
 export function NodeConfigPanel() {
     const { t } = useTranslation('automationNodeConfigPanel');
@@ -22,13 +24,13 @@ export function NodeConfigPanel() {
     const selectedNode = nodes.find((n) => n.id === selectedNodeId);
     if (!selectedNode) {
         return (
-            <div className="w-80 shrink-0 border-l bg-gray-50 p-4 flex items-center justify-center">
-                <p className="text-sm text-gray-400">{t('panel.selectNode')}</p>
+            <div className="flex w-80 shrink-0 items-center justify-center border-s border-neutral-200 bg-white p-4">
+                <p className="text-body text-neutral-500">{t('panel.selectNode')}</p>
             </div>
         );
     }
 
-    const { nodeType, name, config, color } = selectedNode.data;
+    const { nodeType, name, config } = selectedNode.data;
     const info = NODE_TYPE_REGISTRY.find((n) => n.type === nodeType);
 
     const handleConfigChange = (keyOrBatch: string | Record<string, unknown>, value?: unknown) => {
@@ -41,13 +43,13 @@ export function NodeConfigPanel() {
     };
 
     return (
-        <div className="w-80 shrink-0 border-l bg-gray-50 overflow-y-auto">
+        <div className="w-80 shrink-0 overflow-y-auto border-s border-neutral-200 bg-white">
             {/* Header */}
-            <div className="p-4 border-b" style={{ backgroundColor: `${color}10` }}>
+            <div className="border-b border-neutral-200 p-4">
                 <div className="flex items-center gap-2 mb-2">
-                    <span className="text-lg">{info?.icon}</span>
-                    <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                        {nodeType.replaceAll('_', ' ')}
+                    <Glyph of={info?.icon} />
+                    <span className="text-title text-neutral-900">
+                        {info?.label ?? nodeType.replaceAll('_', ' ')}
                     </span>
                 </div>
                 <input
@@ -98,7 +100,7 @@ export function NodeConfigPanel() {
 
 // ==================== Section Label ====================
 function SectionLabel({ children }: { children: React.ReactNode }) {
-    return <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider">{children}</label>;
+    return <label className="block text-caption font-medium text-gray-500">{children}</label>;
 }
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
@@ -206,10 +208,10 @@ function SendMessageConfig({ config, onChange }: { config: Record<string, unknow
                         className="w-full px-2 py-1.5 text-sm border rounded h-24 resize-y"
                         placeholder={t('sendMessage.textPlaceholder', { example: '{{user.name}}' })}
                     />
-                    <p className="text-xs text-gray-400 mt-1">
+                    <p className="text-xs text-neutral-500 mt-1">
                         {t('sendMessage.formattingHint')}
                     </p>
-                    <p className="text-xs text-gray-400">
+                    <p className="text-xs text-neutral-500">
                         {t('sendMessage.variableHint.prefix')} {'{{variable}}'} {t('sendMessage.variableHint.suffix')} {'{{user.name}}'}, {'{{phone}}'}, {'{{session.varName}}'}
                     </p>
                 </>
@@ -223,7 +225,7 @@ function SendMessageConfig({ config, onChange }: { config: Record<string, unknow
                         className="w-full px-2 py-1.5 text-sm border rounded"
                         placeholder={t('sendMessage.mediaUrlPlaceholder')}
                     />
-                    <p className="text-xs text-gray-400 mt-1">
+                    <p className="text-xs text-neutral-500 mt-1">
                         {t('sendMessage.mediaUrlHint.prefix')} {'{{variable}}'} {t('sendMessage.mediaUrlHint.suffix')}
                     </p>
 
@@ -256,7 +258,7 @@ function SendMessageConfig({ config, onChange }: { config: Record<string, unknow
             )}
 
             <SectionLabel>{t('common.variableMappings')}</SectionLabel>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-neutral-500">
                 {t('sendMessage.variableMappingsHint.prefix')} {'{{placeholders}}'} {t('sendMessage.variableMappingsHint.suffix')}
             </p>
             <VariableMappingEditor
@@ -337,19 +339,19 @@ function SendTemplateConfig({ config, onChange }: { config: Record<string, unkno
             <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full px-2 py-1.5 text-sm border rounded" placeholder={t('sendTemplate.searchPlaceholder')} />
 
             {loading ? (
-                <p className="text-xs text-gray-400 py-2">{t('sendTemplate.loading')}</p>
+                <p className="text-xs text-neutral-500 py-2">{t('sendTemplate.loading')}</p>
             ) : (
                 <div className="max-h-40 overflow-y-auto border rounded mt-1">
                     {filteredTemplates.length === 0 ? (
-                        <p className="text-xs text-gray-400 p-2">{t('sendTemplate.noResults')}</p>
+                        <p className="text-xs text-neutral-500 p-2">{t('sendTemplate.noResults')}</p>
                     ) : (
                         filteredTemplates.map((tpl) => (
-                            <button key={`${tpl.name}-${tpl.language}`} onClick={() => handleSelectTemplate(tpl)} className={`w-full text-left px-2 py-1.5 text-xs hover:bg-blue-50 border-b last:border-0 ${tpl.name === config.templateName ? 'bg-blue-50 font-medium' : ''}`}>
+                            <button key={`${tpl.name}-${tpl.language}`} onClick={() => handleSelectTemplate(tpl)} className={`w-full text-start px-2 py-1.5 text-xs hover:bg-primary-50 border-b last:border-0 ${tpl.name === config.templateName ? 'bg-primary-50 font-medium' : ''}`}>
                                 <div className="flex justify-between items-center">
                                     <span className="truncate">{tpl.name}</span>
-                                    <span className="text-gray-400 ml-1">{tpl.language}</span>
+                                    <span className="text-neutral-500 ms-1">{tpl.language}</span>
                                 </div>
-                                {tpl.bodyText && <p className="text-gray-400 truncate mt-0.5">{tpl.bodyText.substring(0, 60)}...</p>}
+                                {tpl.bodyText && <p className="text-neutral-500 truncate mt-0.5">{tpl.bodyText.substring(0, 60)}...</p>}
                             </button>
                         ))
                     )}
@@ -400,7 +402,7 @@ function SendTemplateConfig({ config, onChange }: { config: Record<string, unkno
             {bodyParams.length > 0 && (
                 <>
                     <SectionLabel>{t('sendTemplate.bodyParamsLabel')}</SectionLabel>
-                    <p className="text-xs text-gray-400">{t('sendTemplate.bodyParamsHint.prefix')} {'{{variable}}'} {t('sendTemplate.bodyParamsHint.suffix')}</p>
+                    <p className="text-xs text-neutral-500">{t('sendTemplate.bodyParamsHint.prefix')} {'{{variable}}'} {t('sendTemplate.bodyParamsHint.suffix')}</p>
                     {bodyParams.map((p, i) => (
                         <div key={i} className="flex items-center gap-1 mt-1">
                             <span className="text-xs text-gray-500 w-8">{`{{${p.index}}}`}</span>
@@ -411,7 +413,7 @@ function SendTemplateConfig({ config, onChange }: { config: Record<string, unkno
                             }} className="flex-1 px-2 py-1 text-sm border rounded" placeholder={t('sendTemplate.bodyParamPlaceholder', { example: '{{user.name}}' })} />
                         </div>
                     ))}
-                    <button onClick={() => onChange('bodyParams', [...bodyParams, { index: bodyParams.length + 1, value: '' }])} className="text-xs text-blue-600 hover:text-blue-800 mt-1 flex items-center gap-1">
+                    <button onClick={() => onChange('bodyParams', [...bodyParams, { index: bodyParams.length + 1, value: '' }])} className="text-xs text-primary-600 hover:text-primary-700 mt-1 flex items-center gap-1">
                         <Plus size={12} /> {t('sendTemplate.addParameter')}
                     </button>
                 </>
@@ -425,7 +427,7 @@ function SendTemplateConfig({ config, onChange }: { config: Record<string, unkno
                         <div key={i} className="p-2 border rounded mt-1 bg-white">
                             <div className="flex justify-between items-center">
                                 <span className="text-xs font-medium">{(btn.text as string) || t('sendTemplate.buttonFallbackLabel', { index: i })}</span>
-                                <span className="text-xs text-gray-400">{btn.type as string}</span>
+                                <span className="text-xs text-neutral-500">{btn.type as string}</span>
                             </div>
                             {btn.type === 'url' && (
                                 <>
@@ -453,7 +455,7 @@ function SendTemplateConfig({ config, onChange }: { config: Record<string, unkno
             )}
 
             <SectionLabel>{t('common.variableMappings')}</SectionLabel>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-neutral-500">
                 {t('sendTemplate.variableMappingsHint.prefix')} {'{{placeholders}}'} {t('sendTemplate.variableMappingsHint.suffix')}
             </p>
             <VariableMappingEditor
@@ -505,11 +507,11 @@ function SendInteractiveConfig({ config, onChange }: { config: Record<string, un
                                 updated[i] = { ...btn, title: e.target.value };
                                 onChange('buttons', updated);
                             }} className="flex-1 px-2 py-1 text-xs border rounded" placeholder={t('sendInteractive.buttonTitlePlaceholder')} />
-                            <button onClick={() => onChange('buttons', buttons.filter((_, j) => j !== i))} className="text-red-400 hover:text-red-600"><Trash size={14} /></button>
+                            <button title={actionName('delete')} onClick={() => onChange('buttons', buttons.filter((_, j) => j !== i))} className="text-red-400 hover:text-red-600"><Trash size={14} /></button>
                         </div>
                     ))}
                     {buttons.length < 3 && (
-                        <button onClick={() => onChange('buttons', [...buttons, { id: `btn_${buttons.length + 1}`, title: '' }])} className="text-xs text-blue-600 hover:text-blue-800 mt-1 flex items-center gap-1">
+                        <button onClick={() => onChange('buttons', [...buttons, { id: `btn_${buttons.length + 1}`, title: '' }])} className="text-xs text-primary-600 hover:text-primary-700 mt-1 flex items-center gap-1">
                             <Plus size={12} /> {t('sendInteractive.addButton')}
                         </button>
                     )}
@@ -530,7 +532,7 @@ function SendInteractiveConfig({ config, onChange }: { config: Record<string, un
                                     updated[si] = { ...section, title: e.target.value };
                                     onChange('sections', updated);
                                 }} className="flex-1 px-2 py-1 text-xs font-medium border rounded" placeholder={t('sendInteractive.sectionTitlePlaceholder')} />
-                                <button onClick={() => onChange('sections', sections.filter((_, j) => j !== si))} className="ml-1 text-red-400 hover:text-red-600"><Trash size={14} /></button>
+                                <button title={actionName('delete')} onClick={() => onChange('sections', sections.filter((_, j) => j !== si))} className="ms-1 text-red-400 hover:text-red-600"><Trash size={14} /></button>
                             </div>
                             {section.rows.map((row, ri) => (
                                 <div key={ri} className="mt-1 ml-2 space-y-0.5">
@@ -542,7 +544,7 @@ function SendInteractiveConfig({ config, onChange }: { config: Record<string, un
                                             updatedSections[si] = { ...section, rows: updatedRows };
                                             onChange('sections', updatedSections);
                                         }} className="flex-1 px-2 py-0.5 text-xs border rounded" placeholder={t('sendInteractive.rowTitlePlaceholder')} />
-                                        <button onClick={() => {
+                                        <button title={actionName('delete')} onClick={() => {
                                             const updatedSections = [...sections];
                                             updatedSections[si] = { ...section, rows: section.rows.filter((_, j) => j !== ri) };
                                             onChange('sections', updatedSections);
@@ -568,12 +570,12 @@ function SendInteractiveConfig({ config, onChange }: { config: Record<string, un
                                 const updatedSections = [...sections];
                                 updatedSections[si] = { ...section, rows: [...section.rows, { id: `row_${Date.now()}`, title: '', description: '' }] };
                                 onChange('sections', updatedSections);
-                            }} className="text-xs text-blue-600 mt-1 ml-2 flex items-center gap-1">
+                            }} className="text-xs text-primary-600 mt-1 ms-2 flex items-center gap-1">
                                 <Plus size={10} /> {t('sendInteractive.addRow')}
                             </button>
                         </div>
                     ))}
-                    <button onClick={() => onChange('sections', [...sections, { title: '', rows: [] }])} className="text-xs text-blue-600 mt-1 flex items-center gap-1">
+                    <button onClick={() => onChange('sections', [...sections, { title: '', rows: [] }])} className="text-xs text-primary-600 mt-1 flex items-center gap-1">
                         <Plus size={12} /> {t('sendInteractive.addSection')}
                     </button>
                 </>
@@ -662,7 +664,7 @@ function ConditionConfig({ config, onChange, nodeId }: { config: Record<string, 
     return (
         <>
             <SectionLabel>{t('condition.sectionLabel')}</SectionLabel>
-            <p className="text-xs text-gray-400">{t('condition.hint')}</p>
+            <p className="text-xs text-neutral-500">{t('condition.hint')}</p>
 
             <FieldLabel>{t('condition.typeLabel')}</FieldLabel>
             <select value={(config.conditionType as string) || 'USER_RESPONSE'} onChange={(e) => onChange('conditionType', e.target.value)} className="w-full px-2 py-1.5 text-sm border rounded">
@@ -672,7 +674,7 @@ function ConditionConfig({ config, onChange, nodeId }: { config: Record<string, 
             </select>
 
             {interactiveOptions.length > 0 && (
-                <button onClick={importFromInteractive} className="mt-2 w-full px-2 py-1.5 text-xs bg-blue-50 border border-blue-200 text-blue-700 rounded hover:bg-blue-100">
+                <button onClick={importFromInteractive} className="mt-2 w-full px-2 py-1.5 text-xs bg-primary-50 border border-primary-200 text-primary-700 rounded hover:bg-primary-50">
                     {t('condition.importButton', { count: interactiveOptions.length })}
                 </button>
             )}
@@ -683,9 +685,9 @@ function ConditionConfig({ config, onChange, nodeId }: { config: Record<string, 
                         <div className="flex justify-between items-center mb-1">
                             <input type="text" value={branch.label} onChange={(e) => updateBranch(i, 'label', e.target.value)} className="flex-1 px-2 py-0.5 text-xs font-medium border rounded" placeholder={t('condition.branchLabelPlaceholder')} />
                             <div className="flex items-center gap-0.5 ml-1">
-                                <button onClick={() => moveBranch(i, -1)} className="text-gray-400 hover:text-gray-600"><CaretUp size={12} /></button>
-                                <button onClick={() => moveBranch(i, 1)} className="text-gray-400 hover:text-gray-600"><CaretDown size={12} /></button>
-                                <button onClick={() => removeBranch(i)} className="text-red-400 hover:text-red-600"><Trash size={12} /></button>
+                                <button title={actionName('moveUp')} onClick={() => moveBranch(i, -1)} className="text-gray-400 hover:text-gray-600"><CaretUp size={12} /></button>
+                                <button title={actionName('moveDown')} onClick={() => moveBranch(i, 1)} className="text-gray-400 hover:text-gray-600"><CaretDown size={12} /></button>
+                                <button title={actionName('remove')} onClick={() => removeBranch(i)} className="text-red-400 hover:text-red-600"><Trash size={12} /></button>
                             </div>
                         </div>
 
@@ -710,7 +712,7 @@ function ConditionConfig({ config, onChange, nodeId }: { config: Record<string, 
                     </div>
                 ))}
             </div>
-            <button onClick={addBranch} className="text-xs text-blue-600 hover:text-blue-800 mt-2 flex items-center gap-1">
+            <button onClick={addBranch} className="text-xs text-primary-600 hover:text-primary-700 mt-2 flex items-center gap-1">
                 <Plus size={12} /> {t('condition.addBranch')}
             </button>
         </>
@@ -745,7 +747,7 @@ function WorkflowConfig({ config, onChange }: { config: Record<string, unknown>;
             <SectionLabel>{t('workflow.sectionLabel')}</SectionLabel>
             <FieldLabel>{t('workflow.idLabel')}</FieldLabel>
             <input type="text" value={(config.workflowId as string) || ''} onChange={(e) => onChange('workflowId', e.target.value)} className="w-full px-2 py-1.5 text-sm border rounded" placeholder="workflow-id" />
-            <p className="text-xs text-gray-400 mt-1">{t('workflow.contextHint')}</p>
+            <p className="text-xs text-neutral-500 mt-1">{t('workflow.contextHint')}</p>
         </>
     );
 }
@@ -765,7 +767,7 @@ function WebhookConfig({ config, onChange }: { config: Record<string, unknown>; 
             </select>
             <FieldLabel>{t('webhook.resultVariableLabel')}</FieldLabel>
             <input type="text" value={(config.successVariable as string) || 'webhookResult'} onChange={(e) => onChange('successVariable', e.target.value)} className="w-full px-2 py-1.5 text-sm border rounded" placeholder="webhookResult" />
-            <p className="text-xs text-gray-400 mt-1">{t('webhook.resultHint.prefix')} {'{{session.webhookResult}}'} {t('webhook.resultHint.suffix')}</p>
+            <p className="text-xs text-neutral-500 mt-1">{t('webhook.resultHint.prefix')} {'{{session.webhookResult}}'} {t('webhook.resultHint.suffix')}</p>
         </>
     );
 }
@@ -837,11 +839,11 @@ function AiResponseConfig({ config, onChange }: { config: Record<string, unknown
             <div className="flex gap-2 mt-2">
                 <div className="flex-1">
                     <FieldLabel>{t('aiResponse.maxTokensLabel')}</FieldLabel>
-                    <input type="number" value={(config.maxTokens as number) || 500} onChange={(e) => onChange('maxTokens', parseInt(e.target.value) || 500)} className="w-full px-2 py-1.5 text-sm border rounded" min={50} max={4096} />
+                    <input aria-label={t('aiResponse.maxTokensLabel')} type="number" value={(config.maxTokens as number) || 500} onChange={(e) => onChange('maxTokens', parseInt(e.target.value) || 500)} className="w-full px-2 py-1.5 text-sm border rounded" min={50} max={4096} />
                 </div>
                 <div className="flex-1">
                     <FieldLabel>{t('aiResponse.maxTurnsLabel')}</FieldLabel>
-                    <input type="number" value={(config.maxTurns as number) || 10} onChange={(e) => onChange('maxTurns', parseInt(e.target.value) || 10)} className="w-full px-2 py-1.5 text-sm border rounded" min={1} max={50} />
+                    <input aria-label={t('aiResponse.maxTurnsLabel')} type="number" value={(config.maxTurns as number) || 10} onChange={(e) => onChange('maxTurns', parseInt(e.target.value) || 10)} className="w-full px-2 py-1.5 text-sm border rounded" min={1} max={50} />
                 </div>
             </div>
 

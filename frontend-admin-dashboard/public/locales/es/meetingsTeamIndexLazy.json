@@ -32,7 +32,7 @@
     "byHost": {
         "title": "Reuniones por anfitrión",
         "subtitle": "Esta semana",
-        "footer": "Haz clic en un anfitrión para filtrar. Las opciones de anfitrión provienen de las reuniones de esta semana y se restablecen al cambiar de semana.",
+        "footer": "Haga clic en un anfitrión para ver solo sus reuniones.",
         "empty": "No hay reuniones esta semana.",
         "rowTitle": "Mostrar solo a {{name}}"
     },

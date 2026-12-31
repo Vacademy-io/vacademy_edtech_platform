@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
-    Sparkle,
     Star,
     Lightbulb,
     Warning,
@@ -10,6 +9,7 @@ import {
     Quotes,
     ArrowsClockwise,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -20,6 +20,7 @@ import {
     type CallIntelligenceDto,
 } from './services/call-intelligence';
 import { useCallIntelligenceEnabled } from './use-call-intelligence-enabled';
+import { Segmented } from '@/components/design-system/segmented';
 
 /** Statuses that mean the pipeline is still running — poll while in these. */
 const IN_PROGRESS_STATUSES = new Set(['PENDING', 'TRANSCRIBING', 'ANALYZING']);
@@ -71,7 +72,7 @@ function ratingTone(score?: number | null): string {
 
 const SENTIMENT_TONE: Record<string, string> = {
     POSITIVE: 'bg-success-50 text-success-700',
-    NEUTRAL: 'bg-neutral-100 text-neutral-600',
+    NEUTRAL: 'bg-neutral-100 text-neutral-700',
     NEGATIVE: 'bg-danger-50 text-danger-700',
 };
 
@@ -88,7 +89,7 @@ function RatingChip({ label, score }: { label: string; score?: number | null }) 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
     return (
         <div className="space-y-1">
-            <p className="text-caption font-semibold uppercase tracking-wide text-neutral-500">
+            <p className="text-caption font-medium text-neutral-500">
                 {title}
             </p>
             {children}
@@ -114,22 +115,22 @@ function CompletedView({ ci }: { ci: CallIntelligenceDto }) {
                 <RatingChip label="Caller" score={ci.callerSelfGoalRating} />
                 <RatingChip label="Outcome" score={ci.callOutputRating} />
                 {genericLabel && (
-                    <span className="rounded-full bg-primary-50 px-2 py-0.5 text-caption text-primary-700">
+                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                         {genericLabel}
                     </span>
                 )}
                 {ci.leadSentiment && (
                     <span
                         className={cn(
-                            'rounded-full px-2 py-0.5 text-caption',
-                            SENTIMENT_TONE[ci.leadSentiment] ?? 'bg-neutral-100 text-neutral-600'
+                            'rounded-full px-2 py-0.5 text-caption font-medium',
+                            SENTIMENT_TONE[ci.leadSentiment] ?? 'bg-neutral-100 text-neutral-700'
                         )}
                     >
                         Lead: {ci.leadSentiment.toLowerCase()}
                     </span>
                 )}
                 {ci.conversionLikelihood && (
-                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption text-neutral-600">
+                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                         Conversion: {ci.conversionLikelihood.toLowerCase()}
                     </span>
                 )}
@@ -162,7 +163,7 @@ function CompletedView({ ci }: { ci: CallIntelligenceDto }) {
                                 <span>
                                     {it.text}
                                     {it.owner && it.owner !== 'UNSPECIFIED' && (
-                                        <span className="text-neutral-400">
+                                        <span className="text-neutral-500">
                                             {' '}
                                             · {it.owner.toLowerCase()}
                                         </span>
@@ -191,7 +192,7 @@ function CompletedView({ ci }: { ci: CallIntelligenceDto }) {
                                 <span>
                                     {o.objection}
                                     {o.resolution && (
-                                        <span className="text-neutral-400"> — {o.resolution}</span>
+                                        <span className="text-neutral-500"> — {o.resolution}</span>
                                     )}
                                 </span>
                             </li>
@@ -228,7 +229,7 @@ function CompletedView({ ci }: { ci: CallIntelligenceDto }) {
                                 <span className="italic">
                                     “{h.quote}”
                                     {h.label && (
-                                        <span className="ml-1 not-italic text-neutral-400">
+                                        <span className="ms-1 not-italic text-neutral-500">
                                             ({h.label})
                                         </span>
                                     )}
@@ -240,7 +241,7 @@ function CompletedView({ ci }: { ci: CallIntelligenceDto }) {
             )}
 
             {ci.detectedLanguage && (
-                <p className="text-caption text-neutral-400">
+                <p className="text-caption text-neutral-500">
                     Language: {ci.detectedLanguage}
                     {ci.creditsCharged != null && <> · {ci.creditsCharged} credits</>}
                 </p>
@@ -285,34 +286,23 @@ function TranscriptView({ callLogId }: { callLogId: string }) {
     return (
         <div className="space-y-2">
             {hasBoth && (
-                <div className="flex items-center gap-1">
-                    {(
+                <Segmented
+                    size="small"
+                    value={lang}
+                    onChange={setLang}
+                    options={(
                         [
                             ['source', 'Original'],
                             ['english', 'English'],
                         ] as const
-                    ).map(([value, label]) => (
-                        <button
-                            key={value}
-                            type="button"
-                            onClick={() => setLang(value)}
-                            className={cn(
-                                'rounded-full px-2 py-0.5 text-caption',
-                                lang === value
-                                    ? 'bg-primary-100 font-medium text-primary-700'
-                                    : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
-                            )}
-                        >
-                            {label}
-                        </button>
-                    ))}
-                </div>
+                    ).map(([value, label]) => ({ value: value, label: label }))}
+                />
             )}
             <div className="max-h-80 overflow-y-auto whitespace-pre-wrap rounded-md border border-neutral-200 bg-white p-3 text-body text-neutral-700">
                 {text}
             </div>
             {query.data?.detectedLanguage && (
-                <p className="text-caption text-neutral-400">
+                <p className="text-caption text-neutral-500">
                     Detected language: {query.data.detectedLanguage}
                 </p>
             )}
@@ -412,7 +402,7 @@ export function CallIntelligencePanel({
                     className
                 )}
             >
-                <Sparkle className="size-4" weight="fill" />
+                <AiMark className="size-4" />
                 View AI analysis
             </button>
         );
@@ -422,7 +412,7 @@ export function CallIntelligencePanel({
     return (
         <div className={cn('rounded-md border border-primary-100 bg-primary-50/40 p-3', className)}>
             <div className="mb-2 flex items-center gap-1.5 text-body font-medium text-primary-700">
-                <Sparkle className="size-4" weight="fill" />
+                <AiMark className="size-4" />
                 Call intelligence
             </div>
             {query.isLoading ? (
@@ -446,7 +436,7 @@ export function CallIntelligencePanel({
                 </>
             ) : ci.status === 'COMPLETED' ? (
                 <Tabs defaultValue="analysis">
-                    <TabsList className="h-8 bg-primary-100/60">
+                    <TabsList>
                         <TabsTrigger value="analysis" className="text-caption">
                             Analysis
                         </TabsTrigger>

@@ -13,5 +13,7 @@
     "selectAnInstitute": "Институтты таңдаңыз",
     "pleaseSelectAnInstituteToContinue": "Жалғастыру үшін институтты таңдаңыз",
     "continueToDashboard": "Басқару тақтасына өту",
-    "backToLogin": "Кіру бетіне оралу"
+    "backToLogin": "Кіру бетіне оралу",
+    "searchByName": "Атауы бойынша іздеу",
+    "noMatch": "Мұндай атаумен институт жоқ."
 }

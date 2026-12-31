@@ -46,7 +46,7 @@ export function AddBlockMenu({
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <MyButton type="button" buttonType="secondary" scale="medium" className="w-full">
-                    <Plus className="me-1 size-4" aria-hidden />
+                    <Plus className="size-4" aria-hidden />
                     {t('add.button')}
                 </MyButton>
             </DropdownMenuTrigger>

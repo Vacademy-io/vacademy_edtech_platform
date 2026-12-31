@@ -231,7 +231,7 @@ export default function PdfTeachStage({
             )}
             {!ready && !failed && !pageFailed && (
                 <div
-                    className="absolute inset-0 flex items-center justify-center text-neutral-400"
+                    className="absolute inset-0 flex items-center justify-center text-neutral-300"
                     role="status"
                     aria-label={t('pdf.loadingPage')}
                 >

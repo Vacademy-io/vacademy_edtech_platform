@@ -7,7 +7,7 @@
     },
     "selectDatesToRemove": "Sélectionnez les dates à supprimer :",
     "loadingSchedule": "Chargement du programme...",
-    "manualDeletionNotImplemented": "L'API de suppression manuelle n'est pas encore implémentée. Consultez la console pour les dates sélectionnées.",
+    "manualDeletionNotImplemented": "Il n’est pas encore possible de supprimer des dates une par une. Rien n’a été supprimé.",
     "notifyLearners": "Informer les apprenants de l'annulation",
     "notifyLearnersHint": "Si la case n'est pas cochée, aucun e-mail d'annulation n'est envoyé aux apprenants inscrits.",
     "cancel": "Annuler",

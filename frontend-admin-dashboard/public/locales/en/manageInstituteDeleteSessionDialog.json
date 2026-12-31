@@ -5,7 +5,7 @@
     "no": "No",
     "yes": "Yes",
     "toast": {
-        "deleted": " {{session}} deleted successfully!",
+        "deleted": " {{session}} deleted",
         "deleteFailed": "Failed to delete {{session}}"
     }
 }

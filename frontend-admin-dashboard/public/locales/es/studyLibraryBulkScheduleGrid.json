@@ -70,7 +70,7 @@
         "feedbackCompulsoryLabel": "Hacer obligatorios los comentarios",
         "feedbackCompulsoryDescription": "Los estudiantes no pueden omitir el formulario: deben responder todas las preguntas obligatorias.",
         "questionsLabel": "Preguntas",
-        "ratingSuffix": "⭐ valoración",
+        "ratingSuffix": "valoración",
         "textSuffix": "texto",
         "required": "Obligatoria",
         "optional": "Opcional",

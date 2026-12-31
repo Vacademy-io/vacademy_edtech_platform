@@ -67,7 +67,7 @@ const HiddenBadge = () => {
     const { t } = useTranslation('managePagesPageCanvas');
     return (
         <span
-            className="flex shrink-0 items-center gap-1 rounded bg-neutral-100 px-1.5 py-0.5 text-caption font-medium text-neutral-600"
+            className="flex shrink-0 items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
             title={t('structure.hiddenTitle')}
         >
             <EyeSlash className="size-3" />
@@ -89,7 +89,7 @@ const BlockText = ({ component, summary }: { component: Component; summary?: str
                 {component.enabled === false && <HiddenBadge />}
             </div>
             <div
-                className={`truncate text-xs ${heading ? 'text-neutral-600' : 'italic text-neutral-400'}`}
+                className={`truncate text-xs ${heading ? 'text-neutral-600' : 'italic text-neutral-500'}`}
             >
                 {heading || t('structure.noHeading')}
             </div>
@@ -118,7 +118,7 @@ const ColumnSlot = ({
     return (
         <div
             ref={setNodeRef}
-            className={`rounded-md border border-dashed p-2 ${
+            className={`rounded-lg border border-dashed p-2 ${
                 isOver ? 'border-primary-400 bg-primary-50' : 'border-neutral-200'
             }`}
         >
@@ -126,7 +126,7 @@ const ColumnSlot = ({
                 {t('structure.column', { index: index + 1 })}
             </div>
             {blocks.length === 0 && (
-                <div className="text-caption text-neutral-400">{t('structure.emptyColumn')}</div>
+                <div className="text-caption text-neutral-500">{t('structure.emptyColumn')}</div>
             )}
             <div className="flex flex-col gap-1">
                 {blocks.map((child) => (
@@ -140,7 +140,7 @@ const ColumnSlot = ({
                         }}
                         className={`cursor-pointer rounded border bg-white px-2 py-1 ${
                             child.id === selectedComponentId
-                                ? 'border-primary-500 ring-1 ring-primary-200'
+                                ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                                 : 'border-neutral-200 hover:border-primary-300'
                         }`}
                     >
@@ -185,7 +185,7 @@ const ChromeRow = ({
             onClick={select}
             className={`cursor-pointer rounded-lg border border-dashed bg-white px-3 py-2 ${
                 selectedGlobalLayout === section
-                    ? 'border-primary-500 ring-2 ring-primary-200'
+                    ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                     : 'border-neutral-300 hover:border-primary-300'
             }`}
         >
@@ -306,7 +306,7 @@ export const PageCanvas = ({
         );
     } else if (page.components.length === 0) {
         body = (
-            <p className="rounded-lg border-2 border-dashed border-neutral-300 px-6 py-12 text-center text-sm text-neutral-500">
+            <p className="px-6 py-12 text-center text-sm text-neutral-500">
                 {t('structure.empty')}
             </p>
         );
@@ -371,9 +371,9 @@ export const PageCanvas = ({
                                     onClick={(e) => e.stopPropagation()}
                                     onKeyDown={(e) => onHandleKey(e, index, block.id)}
                                 >
-                                    <DotsSixVertical className="size-4" weight="bold" />
+                                    <DotsSixVertical className="size-4" />
                                 </span>
-                                <span className="w-5 shrink-0 text-center text-caption text-neutral-400">
+                                <span className="w-5 shrink-0 text-center text-caption text-neutral-500">
                                     {index + 1}
                                 </span>
                                 {/* A real button, so the keyboard can open the block too. */}
@@ -452,7 +452,7 @@ export const PageCanvas = ({
                 )}
                 {body}
                 {isDropOver && (
-                    <div className="rounded-lg border-2 border-dashed border-primary-400 p-3 text-center text-xs text-primary-600">
+                    <div className="rounded-lg border border-dashed border-neutral-300 p-3 text-center text-xs text-primary-600">
                         {t('structure.dropHere')}
                     </div>
                 )}

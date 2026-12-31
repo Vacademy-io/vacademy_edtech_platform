@@ -17,12 +17,12 @@
         "csvOnly": "Please upload only CSV files",
         "headersUnavailable": "Headers configuration not available",
         "parseCsv": "Error parsing CSV",
-        "fixValidationErrors": "Please fix validation errors before uploading!",
+        "fixValidationErrors": "Please fix validation errors before uploading",
         "fixErrors": "Please fix the errors",
         "uploadFailed": "Failed to upload CSV"
     },
     "toast": {
-        "uploadCompleted": "Upload completed! {{success}} successful, {{failed}} failed"
+        "uploadCompleted": "Upload completed. {{success}} successful, {{failed}} failed"
     },
     "notification": {
         "heading": "Notification Preference",

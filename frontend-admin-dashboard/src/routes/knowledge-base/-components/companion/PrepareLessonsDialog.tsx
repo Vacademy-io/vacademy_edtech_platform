@@ -80,7 +80,7 @@ export function PrepareLessonsDialog({
                             onClick={start}
                             disable={prepare.isPending || short}
                         >
-                            <Lightning className="me-1 size-4" />
+                            <Lightning className="size-4" />
                             {t('prepare.confirm', { count })}
                         </MyButton>
                     )}

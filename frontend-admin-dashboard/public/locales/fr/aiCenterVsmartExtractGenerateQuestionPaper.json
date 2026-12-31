@@ -1,6 +1,6 @@
 {
     "header": {
-        "title": "Réutiliser des questions existantes",
+        "title": "Questions d'un sujet d'examen existant",
         "subtitle": "Déposez un sujet d'examen (PDF, Word ou PowerPoint). Nous en extrairons les questions et les transformerons en un ensemble modifiable."
     },
     "dropzone": {
@@ -34,7 +34,6 @@
         "emptyHint": "Vos extractions apparaîtront ici. Déposez un sujet d'examen ci-dessus pour commencer.",
         "fallbackLabel": "Extraction sans titre"
     },
-    "productName": "Vsmart Extract",
     "errors": {
         "unsupportedFormat": "Nous ne pouvons pas encore lire les fichiers .{{ext}}. Essayez PDF, Word ou PowerPoint.",
         "uploadFailed": "L'envoi ne s'est pas terminé. Voulez-vous réessayer ?",

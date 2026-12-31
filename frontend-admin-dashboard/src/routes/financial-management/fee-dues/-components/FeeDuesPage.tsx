@@ -4,20 +4,13 @@ import { useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { toast } from 'sonner';
 import type { ColumnDef } from '@tanstack/react-table';
-import {
-    ArrowClockwise,
-    DownloadSimple,
-    LockKey,
-    MagnifyingGlass,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { ArrowClockwise, DownloadSimple } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyTable } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
 import { StatusChip } from '@/components/design-system/status-chips';
 import { AbsenceStageBadge } from '@/components/shared/absence-stage-badge';
 import { useAbsenceStages } from '@/services/absence-followup';
-import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { useStudentSidebar } from '@/routes/manage-students/students-list/-context/selected-student-sidebar-context';
@@ -28,6 +21,10 @@ import { serverErrorMessage } from '@/services/payment-logs';
 import { formatDay, money } from '@/routes/financial-management/student-fees/-utils/fees';
 import { fetchFeeDues, type FeeDue } from '../-services/fee-dues';
 import { duesCsv, holdText, matchesSearch, totalsText, type DuesTab } from '../-utils/fee-dues';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { PageHeader } from '@/components/design-system/page-header';
+import { SearchField } from '@/components/design-system/search-field';
+import { Segmented } from '@/components/design-system/segmented';
 
 const PAGE_SIZE = 50;
 const TABS: DuesTab[] = ['overdue', 'due_today'];
@@ -221,21 +218,18 @@ export function FeeDuesPage() {
 
     if (dues.isError && isForbidden(dues.error)) {
         return (
-            <div className="flex flex-col items-center gap-3 px-4 py-20 text-center">
-                <LockKey size={32} className="text-neutral-400" />
-                <p className="text-body font-medium text-neutral-700">{t('noAccess.title')}</p>
-                <p className="text-caption text-neutral-500">{t('noAccess.text')}</p>
-            </div>
+            <EmptyState
+                title={t('noAccess.title')}
+                description={t('noAccess.text')}
+            />
         );
     }
 
     const header = (
-        <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-                <h2 className="text-h3 font-semibold text-neutral-700">{t('title')}</h2>
-                <p className="text-body text-neutral-500">{t('subtitle')}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
+        <PageHeader
+            title={t('title')}
+            description={t('subtitle')}
+            actions={<>
                 <MyButton
                     buttonType="secondary"
                     scale="medium"
@@ -254,13 +248,13 @@ export function FeeDuesPage() {
                     <DownloadSimple size={16} />
                     {t('export.button')}
                 </MyButton>
-            </div>
-        </div>
+            </>}
+        />
     );
 
     if (dues.isLoading) {
         return (
-            <div className="space-y-4 px-2 pb-6 pt-2 sm:px-6">
+            <div className="space-y-4 pb-6">
                 {header}
                 <Skeleton className="h-10 w-72 rounded-lg" />
                 <Skeleton className="h-5 w-56 rounded-md" />
@@ -275,17 +269,15 @@ export function FeeDuesPage() {
 
     if (dues.isError || !dues.data) {
         return (
-            <div className="space-y-4 px-2 pb-6 pt-2 sm:px-6">
+            <div className="space-y-4 pb-6">
                 {header}
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-danger-200 bg-danger-50 px-4 py-12 text-center">
-                    <WarningCircle size={32} className="text-danger-600" />
-                    <p className="text-body text-danger-600">
-                        {serverErrorMessage(dues.error) || t('loadFailed')}
-                    </p>
-                    <MyButton buttonType="secondary" onClick={() => void dues.refetch()}>
-                        {t('retry')}
-                    </MyButton>
-                </div>
+                <EmptyState
+                    tone="danger"
+                    title={serverErrorMessage(dues.error) || t('loadFailed')}
+                    action={<MyButton buttonType="secondary" onClick={() => void dues.refetch()}>
+                            {t('retry')}
+                        </MyButton>}
+                />
             </div>
         );
     }
@@ -296,44 +288,24 @@ export function FeeDuesPage() {
     };
 
     return (
-        <div className="space-y-4 px-2 pb-6 pt-2 sm:px-6">
+        <div className="space-y-4 pb-6">
             {header}
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex gap-1 rounded-lg bg-neutral-100 p-1" role="tablist">
-                    {TABS.map((key) => (
-                        <button
-                            key={key}
-                            type="button"
-                            role="tab"
-                            aria-selected={tab === key}
-                            onClick={() => setTab(key)}
-                            className={cn(
-                                'rounded-md px-3 py-1.5',
-                                tab === key
-                                    ? 'bg-white font-medium text-neutral-700 shadow-sm'
-                                    : 'text-neutral-500 hover:text-neutral-700'
-                            )}
-                        >
-                            <span className="text-body">
-                                {t(`tab.${key}`, { count: counts[key] })}
-                            </span>
-                        </button>
-                    ))}
-                </div>
-                <div className="relative w-full sm:w-96">
-                    <MagnifyingGlass
-                        size={16}
-                        className="absolute start-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                    />
-                    <Input
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder={t('search')}
-                        aria-label={t('search')}
-                        className="w-full ps-9"
-                    />
-                </div>
+                <Segmented
+                    asTabs
+                    value={tab}
+                    onChange={setTab}
+                    options={TABS.map((key) => ({ value: key, label: <><span className="text-body">
+                            {t(`tab.${key}`, { count: counts[key] })}
+                        </span></> }))}
+                />
+                <SearchField
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder={t('search')}
+                    aria-label={t('search')}
+                />
             </div>
 
             {tabRows.length > 0 && (

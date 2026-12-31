@@ -197,40 +197,33 @@ const FileUploadSection = ({
                                                 name="fileUpload"
                                             />
                                         </div>
-                                        <h1 className="-mt-4 text-xs text-red-500">
+                                        <p className="-mt-4 text-xs text-red-500">
                                             {t('docxHelp.part1')}{' '}
                                             <a
                                                 href="https://wordtohtml.net/convert/docx-to-html"
                                                 target="_blank"
-                                                className="text-blue-500"
+                                                className="text-primary-600"
                                                 rel="noreferrer"
                                             >
                                                 {t('docxHelp.linkText')}
                                             </a>{' '}
                                             {t('docxHelp.part2')}
-                                        </h1>
+                                        </p>
                                     </div>
 
                                     <div className="flex flex-col gap-6">
-                <h1 className="-mt-4 text-xs text-red-500">{t('docxHelp.step1')}</h1>
-                <h1 className="-mt-4 text-xs text-red-500">{t('docxHelp.step2')}</h1>
-                <h1 className="-mt-4 text-xs text-red-500">{t('docxHelp.step3')}</h1>
+                <p className="-mt-4 text-xs text-red-500">{t('docxHelp.step1')}</p>
+                <p className="-mt-4 text-xs text-red-500">{t('docxHelp.step2')}</p>
+                <p className="-mt-4 text-xs text-red-500">{t('docxHelp.step3')}</p>
                                         <img src={ConvertToHTML} alt={t('docxHelp.imageAlt')} />
                                     </div>
 
             {fileUpload && (
                                         <div className="flex w-full items-center gap-2 rounded-md bg-neutral-100 p-2">
-                                            <div className="rounded-md bg-primary-100 p-2">
-                                                <File
-                                                    size={32}
-                                                    fillOpacity={1}
-                                                    weight="fill"
-                                                    className="text-primary-500"
-                                                />
-                                            </div>
+                                            <File size={24} className="shrink-0 text-neutral-500" aria-hidden />
                                             <div className="flex w-full flex-col">
                                                 <div className="flex items-start justify-between gap-2">
-                                                    <p className="break-all text-sm font-bold">
+                                                    <p className="break-all text-sm font-semibold">
                                 {fileUpload?.name}
                                                     </p>
                                                     <X
@@ -409,7 +402,7 @@ const ActionButtons = ({
                         : !formValidation.isFormValidWhenUploaded
                                         }
                                         type="submit"
-                                        className="ml-7 w-56 bg-primary-500 text-white"
+                                        className="ms-7 w-56 bg-primary-500 text-primary-foreground"
                                     >
                                         {t('buttons.done')}
                                     </Button>
@@ -423,7 +416,7 @@ const ActionButtons = ({
                         : !formValidation.isFormValidWhenUploaded
                                         }
                                         type="submit"
-                className="w-56 bg-primary-500 text-white"
+                className="w-56 bg-primary-500 text-primary-foreground"
                                     >
                                         {t('buttons.done')}
                                     </Button>
@@ -437,7 +430,7 @@ const ActionButtons = ({
                         : !formValidation.isFormValidWhenUploaded
                                         }
                                         type="submit"
-                                        className={`w-56 bg-primary-500 text-white ${
+                                        className={`w-56 bg-primary-500 text-primary-foreground ${
                     formValidation.hasQuestions ? 'block' : 'hidden'
                                         }`}
                                     >

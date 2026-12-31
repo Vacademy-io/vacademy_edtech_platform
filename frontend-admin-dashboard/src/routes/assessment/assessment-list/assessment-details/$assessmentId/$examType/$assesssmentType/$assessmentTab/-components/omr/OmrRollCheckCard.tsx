@@ -3,6 +3,14 @@ import { ArrowsClockwise, CheckCircle, CircleNotch, WarningCircle } from '@phosp
 import { MyButton } from '@/components/design-system/button';
 import type { OmrRollCheck } from '../../-services/omr-services';
 import { OmrCard } from './OmrCard';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 /**
  * Every learner's roll number on the sheet is their enrollment number, so a
@@ -69,42 +77,36 @@ export const OmrRollCheckCard = ({
                                 <WarningCircle size={18} className="mt-px shrink-0" />
                                 {t('roll.fixHint')}
                             </p>
-                            <div className="overflow-x-auto">
-                                <table className="w-full min-w-table-sm text-sm">
-                                    <thead>
-                                        <tr className="border-b border-neutral-200 text-start text-caption uppercase tracking-wide text-neutral-500">
-                                            <th className="py-2 pe-3">{t('roll.table.name')}</th>
-                                            <th className="py-2 pe-3">
-                                                {t('roll.table.enrollment')}
-                                            </th>
-                                            <th className="py-2 pe-3">{t('roll.table.problem')}</th>
-                                            <th className="py-2">{t('roll.table.detail')}</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-neutral-100">
-                                        {rollCheck.issues.map((issue, i) => (
-                                            <tr
-                                                key={`${issue.user_id ?? 'x'}-${issue.problem}-${i}`}
-                                            >
-                                                <td className="py-2 pe-3 text-neutral-800">
-                                                    {issue.name || '—'}
-                                                </td>
-                                                <td className="py-2 pe-3 font-mono text-neutral-700">
-                                                    {issue.enrollment_number || '—'}
-                                                </td>
-                                                <td className="py-2 pe-3 text-danger-600">
-                                                    {t(`roll.problem.${issue.problem}`, {
-                                                        defaultValue: issue.problem,
-                                                    })}
-                                                </td>
-                                                <td className="py-2 text-caption text-neutral-500">
-                                                    {issue.detail || ''}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
+                            <Table flush className="min-w-table-sm">
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>{t('roll.table.name')}</TableHead>
+                                        <TableHead>{t('roll.table.enrollment')}</TableHead>
+                                        <TableHead>{t('roll.table.problem')}</TableHead>
+                                        <TableHead>{t('roll.table.detail')}</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {rollCheck.issues.map((issue, i) => (
+                                        <TableRow
+                                            key={`${issue.user_id ?? 'x'}-${issue.problem}-${i}`}
+                                        >
+                                            <TableCell>{issue.name || '—'}</TableCell>
+                                            <TableCell className="font-mono">
+                                                {issue.enrollment_number || '—'}
+                                            </TableCell>
+                                            <TableCell>
+                                                {t(`roll.problem.${issue.problem}`, {
+                                                    defaultValue: issue.problem,
+                                                })}
+                                            </TableCell>
+                                            <TableCell className="text-caption text-neutral-600">
+                                                {issue.detail || ''}
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
                         </>
                     )}
                 </>

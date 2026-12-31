@@ -12,7 +12,7 @@
 import { Fragment, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { CaretDown, CaretRight, ArrowsLeftRight, Lightbulb, Target } from '@phosphor-icons/react';
+import { CaretDown, CaretRight, Lightbulb, Target } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import CallIntelligenceTab from './call-intelligence-tab';
 import { TeamCoachingSection } from '@/components/shared/leads';
@@ -25,6 +25,7 @@ import {
     ReportErrorState,
     type ReportTabProps,
 } from './report-shared';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 interface WorkRow {
     userId: string;
@@ -37,9 +38,9 @@ interface WorkRow {
 
 function reachTone(reach: number | null): string {
     if (reach == null) return 'text-neutral-500';
-    if (reach >= 40) return 'text-green-700';
-    if (reach >= 20) return 'text-amber-700';
-    return 'text-red-600';
+    if (reach >= 40) return 'text-success-700';
+    if (reach >= 20) return 'text-warning-700';
+    return 'text-danger-600';
 }
 
 // ── Per-counsellor "what they can improve" (lazy, on expand) ──────────────
@@ -53,11 +54,11 @@ function CoachingDrillIn({ counsellorUserId }: { counsellorUserId: string }) {
 
     if (isLoading)
         return (
-            <div className="p-3 text-xs text-neutral-400">{t('coachingDrillIn.loading')}</div>
+            <div className="p-3 text-caption text-neutral-500">{t('coachingDrillIn.loading')}</div>
         );
     if (!data || data.totalAnalyzed === 0) {
         return (
-            <div className="p-3 text-xs text-neutral-400">
+            <div className="p-3 text-caption text-neutral-500">
                 {t('coachingDrillIn.noAnalyzedCalls')}
             </div>
         );
@@ -67,7 +68,7 @@ function CoachingDrillIn({ counsellorUserId }: { counsellorUserId: string }) {
     return (
         <div className="flex flex-col gap-2 bg-neutral-50 px-4 py-3">
             {weakest.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2 text-xs">
+                <div className="flex flex-wrap items-center gap-2 text-caption">
                     <span className="font-medium text-neutral-600">
                         {t('coachingDrillIn.weakestLabel')}
                     </span>
@@ -87,7 +88,7 @@ function CoachingDrillIn({ counsellorUserId }: { counsellorUserId: string }) {
             {tips.length > 0 && (
                 <ul className="space-y-1">
                     {tips.map((tip, i) => (
-                        <li key={i} className="flex items-start gap-1.5 text-xs text-neutral-700">
+                        <li key={i} className="flex items-start gap-1.5 text-caption text-neutral-700">
                             <Target className="mt-0.5 size-3.5 shrink-0 text-primary-400" />
                             <span>{tip.text}</span>
                         </li>
@@ -165,85 +166,82 @@ function CounsellorWorkPatterns({
     return (
         <ReportSection
             title={t('workPatterns.sectionTitle')}
-            icon={<ArrowsLeftRight size={16} />}
         >
             {rows.length === 0 ? (
                 <EmptyHint message={t('workPatterns.emptyMessage')} />
             ) : (
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                        <thead>
-                            <tr className="border-b border-neutral-200 text-xs font-semibold uppercase tracking-wide text-neutral-600 whitespace-nowrap">
-                                <th className="w-8 py-2" />
-                                <th className="py-2 text-start">
+                <Table flush>
+                        <TableHeader>
+                            <TableRow className="whitespace-nowrap">
+                                <TableHead className="w-8" />
+                                <TableHead>
                                     {t('workPatterns.columns.counsellor')}
-                                </th>
-                                <th className="py-2 text-end">
+                                </TableHead>
+                                <TableHead className="text-end">
                                     {t('workPatterns.columns.leadsDispositioned')}
-                                </th>
-                                <th className="py-2 text-end">
+                                </TableHead>
+                                <TableHead className="text-end">
                                     {t('workPatterns.columns.calls')}
-                                </th>
-                                <th className="py-2 text-end">
+                                </TableHead>
+                                <TableHead className="text-end">
                                     {t('workPatterns.columns.connected')}
-                                </th>
-                                <th className="py-2 text-end">
+                                </TableHead>
+                                <TableHead className="text-end">
                                     {t('workPatterns.columns.reach')}
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                                </TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {rows.map((r) => {
                                 const open = expanded === r.userId;
                                 return (
                                     <Fragment key={r.userId}>
-                                        <tr
-                                            className="cursor-pointer border-b border-neutral-100 hover:bg-neutral-50"
+                                        <TableRow
+                                            className="cursor-pointer"
                                             onClick={() => setExpanded(open ? null : r.userId)}
                                         >
-                                            <td className="py-2 text-neutral-400">
+                                            <TableCell className="text-neutral-500">
                                                 {open ? (
                                                     <CaretDown size={14} />
                                                 ) : (
                                                     <CaretRight size={14} />
                                                 )}
-                                            </td>
-                                            <td className="py-2 text-neutral-800">{r.name}</td>
-                                            <td className="py-2 text-right font-medium text-neutral-900">
+                                            </TableCell>
+                                            <TableCell>{r.name}</TableCell>
+                                            <TableCell className="text-end font-medium text-neutral-900">
                                                 {r.statusChanges}
-                                            </td>
-                                            <td className="py-2 text-right text-neutral-700">
+                                            </TableCell>
+                                            <TableCell className="text-end">
                                                 {r.dials}
-                                            </td>
-                                            <td className="py-2 text-right text-neutral-700">
+                                            </TableCell>
+                                            <TableCell className="text-end">
                                                 {r.connected}
-                                            </td>
-                                            <td
+                                            </TableCell>
+                                            <TableCell
                                                 className={cn(
-                                                    'py-2 text-right font-medium',
+                                                    'text-end font-medium',
                                                     reachTone(r.reach)
                                                 )}
                                             >
                                                 {r.reach == null ? '—' : `${r.reach}%`}
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                         {open && (
-                                            <tr>
-                                                <td colSpan={6} className="p-0">
-                                                    <div className="flex items-center gap-1.5 px-4 pt-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                                            <TableRow>
+                                                <TableCell colSpan={6} className="p-0">
+                                                    <div className="flex items-center gap-1.5 px-4 pt-2 text-caption font-medium text-neutral-500">
                                                         <Lightbulb size={13} />{' '}
                                                         {t('workPatterns.improveHeading')}
                                                     </div>
                                                     <CoachingDrillIn counsellorUserId={r.userId} />
-                                                </td>
-                                            </tr>
+                                                </TableCell>
+                                            </TableRow>
                                         )}
                                     </Fragment>
                                 );
                             })}
-                        </tbody>
-                    </table>
-                </div>
+                        </TableBody>
+                    </Table>
             )}
         </ReportSection>
     );

@@ -16,12 +16,12 @@
         "chipUnresolvedTitle": "Ce {{one}} (id : {{id}}) est introuvable — il a peut-être été supprimé.",
         "unknownOne": "{{one}} inconnu",
         "removeAriaLabel": "Retirer {{name}}",
-        "scopeNote": "Chaque requête portant sur les {{many}} — recherche, filtres, pagination et totaux — est limitée côté serveur à cette liste, ainsi qu'à tout {{one}} attribué directement à un membre de l'équipe."
+        "scopeNote": "Les listes, recherches et totaux ({{many}}) se limitent à cette liste, plus tout élément ({{one}}) confié directement à un membre de l’équipe."
     },
     "permissions": {
         "title": "Autorisations",
         "description": "Ajustez précisément ce que ce rôle peut faire avec les {{term}} qu'il peut voir.",
-        "screenOnlyTooltip": "Ceci masque uniquement l'action dans l'interface — le serveur ne l'applique pas séparément.",
+        "screenOnlyTooltip": "Cela masque seulement l’action à l’écran.",
         "screenOnlyBadge": "Interface uniquement",
         "items": {
             "canCreate": {

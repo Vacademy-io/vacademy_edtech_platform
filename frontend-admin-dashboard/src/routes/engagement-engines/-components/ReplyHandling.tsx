@@ -3,11 +3,11 @@ import {
     ChatCircleDots,
     CheckCircle,
     PencilSimple,
-    Robot,
     UserCircle,
     WarningCircle,
     XCircle,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { cn } from '@/lib/utils';
 import { MyButton } from '@/components/design-system/button';
 import type { ChannelConfig, ChannelKey, ChannelsConfig } from '../-types';
@@ -40,7 +40,7 @@ function modesOf(channel: ChannelKey): ReplyMode[] {
     return channel === 'WHATSAPP' ? ['AI', 'DRAFT'] : ['AI', 'DRAFT', 'PERSON'];
 }
 
-const MODE_ICON = { AI: Robot, DRAFT: PencilSimple, PERSON: UserCircle } as const;
+const MODE_ICON = { AI: AiMark, DRAFT: PencilSimple, PERSON: UserCircle } as const;
 
 /** What the AI does and never does with a reply: the same promise on the wizard and the engine page. */
 function AiPromise({ handsOver }: { handsOver: boolean }) {
@@ -110,7 +110,7 @@ export function ReplyModeChoice({
                             className={cn(
                                 'flex flex-col gap-1 rounded-lg border p-2.5 text-left transition-colors',
                                 on
-                                    ? 'border-primary-400 bg-white ring-1 ring-primary-300'
+                                    ? 'border-primary-500 bg-white ring-1 ring-inset ring-primary-500'
                                     : 'border-neutral-200 bg-white hover:border-neutral-300'
                             )}
                         >
@@ -279,10 +279,10 @@ const LABEL_TONE: Record<string, string> = {
     wants_call: 'bg-success-50 text-success-700',
     wants_demo: 'bg-success-50 text-success-700',
     shared_contact: 'bg-success-50 text-success-700',
-    complaint: 'bg-danger-50 text-danger-600',
-    refund_or_legal: 'bg-danger-50 text-danger-600',
-    not_interested: 'bg-neutral-100 text-neutral-600',
-    opt_out: 'bg-neutral-100 text-neutral-600',
+    complaint: 'bg-danger-50 text-danger-700',
+    refund_or_legal: 'bg-danger-50 text-danger-700',
+    not_interested: 'bg-neutral-100 text-neutral-700',
+    opt_out: 'bg-neutral-100 text-neutral-700',
 };
 
 /** Inbox chip: what the person's reply was about, as the AI read it ("Wants pricing", "Complaint"). */
@@ -293,7 +293,7 @@ export function ReplyLabelChip({ variablesJson }: { variablesJson?: string }) {
     return (
         <Chip
             label={t(`label.${label}`, { defaultValue: label.replace(/_/g, ' ') })}
-            className={LABEL_TONE[label] ?? 'bg-primary-50 text-primary-600'}
+            className={LABEL_TONE[label]}
         />
     );
 }

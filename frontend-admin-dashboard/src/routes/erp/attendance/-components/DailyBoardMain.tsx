@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { OnChangeFn, RowSelectionState } from '@tanstack/react-table';
-import { CalendarBlank, Info, LockKey, MagnifyingGlass, X } from '@phosphor-icons/react';
+import { CalendarBlank, Info, LockKey, X } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -28,16 +28,9 @@ import {
     useAttendanceSummary,
     useMarkAttendance,
 } from '../-hooks/use-attendance';
-import {
-    AttendanceStat,
-    AttendanceStatusChip,
-    MARKABLE_STATUSES,
-    dateOnly,
-    formatClockTime,
-    monthOf,
-    toNumber,
-    todayIso,
-} from './attendance-meta';
+import { AttendanceStatusChip, MARKABLE_STATUSES, dateOnly, formatClockTime, monthOf, toNumber, todayIso } from './attendance-meta';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { PageHeader } from '@/components/design-system/page-header';
 
 /** One employee's standing on the chosen day — the record if there is one, the gap if not. */
 interface DayRow {
@@ -63,7 +56,7 @@ const employeeName = (employee: EmployeeProfileDTO, t: TFunction) =>
  * narrowing to a day anyway — the month is present as a summary strip instead, so
  * the day has context without pretending to be a spreadsheet.
  */
-export const DailyBoardMain = () => {
+export const DailyBoardMain = ({ title }: { title: string }) => {
     const { t } = useTranslation('erpDailyBoardMain');
     const { isHrAdmin, isHrStaff } = useHrRole();
 
@@ -191,7 +184,6 @@ export const DailyBoardMain = () => {
                         checked={table.getIsAllRowsSelected()}
                         onCheckedChange={(value) => table.toggleAllRowsSelected(!!value)}
                         aria-label={t('selectAllAria')}
-                        className="border-neutral-400 data-[state=checked]:bg-primary-500 data-[state=checked]:text-white"
                     />
                 ),
                 cell: ({ row }) => (
@@ -199,7 +191,6 @@ export const DailyBoardMain = () => {
                         checked={row.getIsSelected()}
                         onCheckedChange={(value) => row.toggleSelected(!!value)}
                         aria-label={t('selectEmployeeAria', { name: row.original.employee_name })}
-                        className="flex size-4 items-center justify-center border-neutral-400 shadow-none data-[state=checked]:bg-primary-500 data-[state=checked]:text-white"
                     />
                 ),
             });
@@ -338,26 +329,21 @@ export const DailyBoardMain = () => {
 
     return (
         <div className="flex flex-col gap-5">
-            <div className="flex flex-col gap-1">
-                <h2 className="text-h2-semibold text-foreground">{t('heading')}</h2>
-                <p className="max-w-3xl text-body text-muted-foreground">
-                    {t('subtitle', { date: formatDate(date) })}
-                </p>
-            </div>
+<PageHeader title={title} description={t('subtitle', { date: formatDate(date) })} />
 
             {/* Month context. The day means little without knowing how the month is going. */}
             {summary.isSuccess && (summary.data ?? []).length > 0 && (
-                <div className="flex flex-wrap gap-3">
-                    <AttendanceStat label={t('stats.presentThisMonth')} value={monthTotals.present} />
-                    <AttendanceStat label={t('stats.absent')} value={monthTotals.absent} />
-                    <AttendanceStat label={t('stats.onLeave')} value={monthTotals.onLeave} />
-                    <AttendanceStat label={t('stats.halfDays')} value={monthTotals.halfDay} />
-                    <AttendanceStat
+                <StatStrip columns={5} compact>
+                    <Stat label={t('stats.presentThisMonth')} value={monthTotals.present} />
+                    <Stat label={t('stats.absent')} value={monthTotals.absent} />
+                    <Stat label={t('stats.onLeave')} value={monthTotals.onLeave} />
+                    <Stat label={t('stats.halfDays')} value={monthTotals.halfDay} />
+                    <Stat
                         label={t('stats.unmarkedToday')}
                         value={unmarkedCount}
                         hint={unmarkedCount === 0 ? t('stats.everyoneHasRecord') : undefined}
                     />
-                </div>
+                </StatStrip>
             )}
 
             <div className="flex flex-wrap items-end gap-3">
@@ -396,8 +382,8 @@ export const DailyBoardMain = () => {
             </div>
 
             {/* Persistent explanation of the freeze, so a refusal later is not a surprise. */}
-            <div className="flex items-start gap-2 rounded-md border border-info-100 bg-info-50 p-3 text-caption text-neutral-600">
-                <LockKey size={16} className="mt-0.5 shrink-0 text-info-600" />
+            <div className="flex items-start gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-caption text-neutral-600">
+                <LockKey size={16} className="mt-0.5 shrink-0 text-neutral-500" />
                 <span>{t('freezeExplanation')}</span>
             </div>
 
@@ -413,7 +399,6 @@ export const DailyBoardMain = () => {
                     <div className="flex items-start gap-2">
                         <LockKey
                             size={18}
-                            weight="fill"
                             className="mt-0.5 shrink-0 text-danger-600"
                         />
                         <div className="flex flex-col gap-1">
@@ -495,7 +480,6 @@ export const DailyBoardMain = () => {
             ) : rows.length === 0 ? (
                 search.trim() ? (
                     <HrEmptyState
-                        icon={<MagnifyingGlass size={36} className="text-muted-foreground" />}
                         title={t('noSearchMatchTitle')}
                         description={t('noSearchMatchDescription')}
                     >
@@ -510,7 +494,6 @@ export const DailyBoardMain = () => {
                     </HrEmptyState>
                 ) : (
                     <HrEmptyState
-                        icon={<CalendarBlank size={36} className="text-muted-foreground" />}
                         title={t('noActiveEmployeesTitle')}
                         description={t('noActiveEmployeesDescription')}
                     />

@@ -11,6 +11,7 @@ import {
     LEAD_STATUSES_QUERY_KEY,
 } from '@/hooks/use-lead-statuses';
 import { CONVERTED_KEY, LOST_KEY, NEW_KEY, serverMessage } from './editor-model';
+import { tierChipStyle } from '@/hooks/use-lead-tiers';
 
 export interface MoveRequest {
     statusId: string;
@@ -30,16 +31,16 @@ interface MoveStatusDialogProps {
 function Chip({ label, color }: { label: string; color?: string }) {
     if (!color) {
         return (
-            <span className="inline-flex items-center rounded-full border border-neutral-200 bg-neutral-50 px-2.5 py-1 text-xs font-medium text-neutral-600">
+            <span className="inline-flex items-center rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                 {label}
             </span>
         );
     }
     return (
         <span
-            className="inline-flex max-w-full items-center gap-1.5 truncate rounded-full border px-2.5 py-1 text-xs font-medium"
+            className="inline-flex max-w-full items-center gap-1.5 truncate rounded-full px-2.5 py-1 text-xs font-medium"
             // Inline style: status colour is arbitrary user-picked hex.
-            style={{ backgroundColor: `${color}14`, color, borderColor: `${color}40` }}
+            style={tierChipStyle(color)}
         >
             <span
                 className="size-1.5 shrink-0 rounded-full"

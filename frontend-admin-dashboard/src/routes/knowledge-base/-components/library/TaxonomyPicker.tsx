@@ -10,6 +10,7 @@ import type {
     TaxonomyExam,
     TaxonomySubject,
 } from '../../-types/library';
+import { Segmented } from '@/components/design-system/segmented';
 
 export type Track = 'board' | 'exam';
 
@@ -66,9 +67,9 @@ const Chip = ({
         className={cn(
             'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-caption transition-colors',
             active
-                ? 'border-primary-500 bg-primary-50 font-medium text-primary-500'
+                ? 'border-primary-300 bg-primary-50 font-medium text-primary-700'
                 : count === 0
-                  ? 'border-dashed border-neutral-200 text-neutral-400 hover:border-neutral-300'
+                  ? 'border-dashed border-neutral-300 text-neutral-500 hover:border-neutral-300'
                   : 'border-neutral-200 text-neutral-600 hover:border-primary-300'
         )}
     >
@@ -77,7 +78,7 @@ const Chip = ({
             <span
                 className={cn(
                     'rounded-full px-1.5 text-caption leading-4',
-                    active ? 'bg-primary-100 text-primary-600' : 'bg-neutral-100 text-neutral-500'
+                    active ? 'bg-primary-50 text-primary-700' : 'bg-neutral-100 text-neutral-500'
                 )}
             >
                 {count}
@@ -88,7 +89,7 @@ const Chip = ({
 
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
     <div className="flex flex-wrap items-center gap-2">
-        <span className="w-20 shrink-0 text-caption text-neutral-400">{label}</span>
+        <span className="w-20 shrink-0 text-caption text-neutral-500">{label}</span>
         {children}
     </div>
 );
@@ -168,31 +169,18 @@ export const TaxonomyPicker = ({ taxonomy, value, onChange, className }: Taxonom
             )}
         >
             {/* Track */}
-            <div className="inline-flex w-fit rounded-lg bg-neutral-50 p-1" role="tablist">
-                {(
+            <Segmented
+                asTabs
+                size="small"
+                value={value.track}
+                onChange={setTrack}
+                options={(
                     [
                         { key: 'board', label: t('picker.trackBoard'), Icon: GraduationCap },
                         { key: 'exam', label: t('picker.trackExam'), Icon: Exam },
                     ] as const
-                ).map(({ key, label, Icon }) => (
-                    <button
-                        key={key}
-                        type="button"
-                        role="tab"
-                        aria-selected={value.track === key}
-                        onClick={() => setTrack(key)}
-                        className={cn(
-                            'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-caption font-medium transition-colors',
-                            value.track === key
-                                ? 'bg-white text-primary-500 shadow-sm'
-                                : 'text-neutral-500 hover:text-neutral-700'
-                        )}
-                    >
-                        <Icon className="size-4" />
-                        {label}
-                    </button>
-                ))}
-            </div>
+                ).map(({ key, label, Icon }) => ({ value: key, label: label, icon: Icon }))}
+            />
 
             {value.track === 'board' && (
                 <>
@@ -228,7 +216,7 @@ export const TaxonomyPicker = ({ taxonomy, value, onChange, className }: Taxonom
                             className={cn(
                                 'h-auto min-w-0 rounded-full border px-3 py-1 text-caption',
                                 selectedState
-                                    ? 'border-primary-500 bg-primary-50 font-medium text-primary-500'
+                                    ? 'border-primary-300 bg-primary-50 font-medium text-primary-700'
                                     : 'border-neutral-200 text-neutral-600 hover:border-primary-300'
                             )}
                             contentClassName="max-h-72 overflow-y-auto"

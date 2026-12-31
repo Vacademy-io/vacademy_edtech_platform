@@ -1,6 +1,7 @@
 import { cloneElement, useEffect, useState, type ReactElement } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Phone, Sparkle, X } from '@phosphor-icons/react';
+import { Phone, X } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -131,7 +132,7 @@ export function CallPickerPopover({
             >
                 <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-2.5">
                     <div className="flex items-center gap-2">
-                        <Phone weight="fill" className="size-4 text-primary-600" />
+                        <Phone className="size-4 text-primary-600" />
                         <span className="text-sm font-semibold text-neutral-900">Call from</span>
                     </div>
                     <button
@@ -226,8 +227,8 @@ export function CallPickerPopover({
                                             {n.label || n.phoneNumber}
                                         </span>
                                         {isRecommended && (
-                                            <span className="inline-flex items-center gap-0.5 rounded-full bg-success-50 px-1.5 py-0.5 text-[10px] font-medium text-success-700">
-                                                <Sparkle weight="fill" className="size-2.5" />
+                                            <span className="inline-flex items-center gap-0.5 rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
+                                                <AiMark className="size-2.5" />
                                                 Recommended
                                             </span>
                                         )}
@@ -259,7 +260,7 @@ export function CallPickerPopover({
                         }
                         className="h-8"
                     >
-                        <Phone weight="fill" className="mr-1 size-3.5" />
+                        <Phone className="size-3.5" />
                         Call now
                     </Button>
                 </div>

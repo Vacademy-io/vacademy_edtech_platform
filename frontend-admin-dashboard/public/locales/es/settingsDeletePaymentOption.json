@@ -21,7 +21,7 @@
         "selectLabel": "Seleccionar nueva opción de pago",
         "selectPlaceholder": "Selecciona una opción de pago",
         "updateButton": "Actualizar",
-        "updatedTo": "✓ Actualizada a: {{name}}",
+        "updatedTo": "Actualizada a: {{name}}",
         "errorPrefix": "Error: {{error}}",
         "continueButton": "Todo actualizado: continuar con la eliminación"
     },

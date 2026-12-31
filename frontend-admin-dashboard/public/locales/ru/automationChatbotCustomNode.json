@@ -14,5 +14,6 @@
     "saveToCrm": {
         "setsStatus": "Статус → {{status}}",
         "keepsStatus": "Статус не меняется"
-    }
+    },
+    "remove": "Удалить шаг"
 }

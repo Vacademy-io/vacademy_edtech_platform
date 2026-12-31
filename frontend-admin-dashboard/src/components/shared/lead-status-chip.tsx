@@ -1,5 +1,6 @@
 import { cn } from '@/lib/utils';
 import type { CustomLeadStatus } from '@/hooks/use-lead-settings';
+import { tierChipStyle } from '@/hooks/use-lead-tiers';
 
 /**
  * Renders a lead's custom pipeline status (e.g. New / Interested / Converted) as a colored chip.
@@ -48,8 +49,8 @@ export function LeadStatusChip({
         return (
             <span
                 className={cn(
-                    'inline-flex items-center whitespace-nowrap rounded-full bg-neutral-100 font-medium text-neutral-600',
-                    isSmall ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm',
+                    'inline-flex items-center whitespace-nowrap rounded-full bg-neutral-100 font-medium text-neutral-700',
+                    isSmall ? 'px-2 py-0.5 text-caption' : 'px-2 py-0.5 text-sm',
                     className
                 )}
                 title={tooltip}
@@ -62,12 +63,12 @@ export function LeadStatusChip({
     return (
         <span
             className={cn(
-                'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border font-medium',
-                isSmall ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm',
+                'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full font-medium',
+                isSmall ? 'px-2 py-0.5 text-caption' : 'px-2 py-0.5 text-sm',
                 className
             )}
             // Inline style: status colour is arbitrary user-picked hex with no design-token equivalent.
-            style={{ backgroundColor: `${color}14`, color, borderColor: `${color}40` }}
+            style={tierChipStyle(color)}
             title={tooltip}
         >
             {!hideDot && (

@@ -2,5 +2,8 @@
     "heading": "School Collection",
     "sessionLabel": "Session -",
     "allSessions": "All",
-    "total": "Total"
+    "total": "Total",
+    "feeTypes": "Fee types",
+    "everySession": "All sessions",
+    "searchFeeTypes": "Search fee types"
 }

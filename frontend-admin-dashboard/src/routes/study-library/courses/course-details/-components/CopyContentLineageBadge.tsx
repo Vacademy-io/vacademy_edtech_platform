@@ -1,4 +1,4 @@
-import { CaretDown, Info } from 'phosphor-react';
+import { CaretDown, Info } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -45,9 +45,9 @@ export const CopyContentLineageBadge = ({
                 <button
                     type="button"
                     aria-label={t('showCopyHistory')}
-                    className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700 transition-colors hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                    className="inline-flex items-center gap-1 rounded-md border border-primary-200 bg-primary-50 px-2 py-0.5 text-2xs font-medium text-primary-700 transition-colors hover:bg-primary-50 focus:outline-none focus:ring-2 focus:ring-primary-200"
                 >
-                    <Info size={13} weight="fill" />
+                    <Info size={13} />
                     <span>{triggerLabel}</span>
                     <CaretDown size={10} weight="bold" />
                 </button>
@@ -57,7 +57,7 @@ export const CopyContentLineageBadge = ({
                 align="start"
                 sideOffset={6}
             >
-                <div className="border-b bg-blue-50 px-4 py-2 text-xs font-medium uppercase tracking-wide text-blue-700">
+                <div className="border-b bg-info-50 px-4 py-2 text-xs font-medium text-info-700">
                     {t('copyHistory')}
                 </div>
                 <div className="flex flex-col gap-3 px-4 py-3">
@@ -87,7 +87,7 @@ const UpstreamSection = ({
     t: TFunction;
 }) => (
     <section>
-        <div className="text-xs font-medium uppercase tracking-wide text-neutral-500">
+        <div className="text-caption font-medium text-neutral-500">
             {t('contentBroughtInFrom')}
         </div>
         <div className="mt-1 text-sm text-neutral-800">{batchLabel(source, t)}</div>
@@ -101,7 +101,7 @@ const UpstreamSection = ({
 
 const DownstreamSection = ({ refs, t }: { refs: CopyContentBatchRef[]; t: TFunction }) => (
     <section>
-        <div className="text-xs font-medium uppercase tracking-wide text-neutral-500">
+        <div className="text-caption font-medium text-neutral-500">
             {t('usedAsSourceBy')}{' '}
             <span className="text-neutral-700">{t('batchCount', { count: refs.length })}</span>
         </div>
@@ -128,10 +128,10 @@ const ModeChip = ({ mode, t }: { mode: CopyContentMode; t: TFunction }) => {
     return (
         <span
             className={[
-                'inline-block rounded-full px-2 py-0.5 text-[11px] font-medium',
+                'inline-block rounded-full px-2 py-0.5 text-caption font-medium',
                 isReference
-                    ? 'bg-amber-100 text-amber-800'
-                    : 'bg-blue-100 text-blue-800',
+                    ? 'bg-warning-50 text-warning-700'
+                    : 'bg-neutral-100 text-neutral-700',
             ].join(' ')}
         >
             {isReference ? t('linkedCopy') : t('separateCopy')}

@@ -1,7 +1,8 @@
 import { CsvValidationResult } from '@/types/certificate/certificate-types';
 import { formatValidationError, formatValidationWarning } from '../../-utils/csv-validation';
-import { CheckCircle, XCircle, Warning, Info } from '@phosphor-icons/react';
+import { CheckCircle, XCircle } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
+import { codeToWords } from '@/lib/formatters';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -17,145 +18,100 @@ export const CsvValidationResults = ({ validationResult }: CsvValidationResultsP
     const hasErrors = errors.length > 0;
     const hasWarnings = warnings.length > 0;
 
+    const groups = [
+        {
+            key: 'errors',
+            title: t('errorsHeading', { count: errors.length }),
+            dot: 'bg-danger-500',
+            rows: errors.map((error) => ({ text: formatValidationError(error), type: error.type })),
+        },
+        {
+            key: 'warnings',
+            title: t('warningsHeading', { count: warnings.length }),
+            dot: 'bg-warning-500',
+            rows: warnings.map((warning) => ({
+                text: formatValidationWarning(warning),
+                type: warning.type,
+            })),
+        },
+    ].filter((group) => group.rows.length > 0);
+
     return (
-        <div className="space-y-3">
-            {/* Summary Card */}
-            <div
-                className={cn(
-                    'rounded-lg border p-4 transition-all duration-200',
-                    isValid ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'
-                )}
-            >
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                        <div
-                            className={cn(
-                                'rounded-full p-1.5',
-                                isValid ? 'bg-green-100' : 'bg-red-100'
-                            )}
-                        >
-                            {isValid ? (
-                                <CheckCircle className="size-5 text-green-600" />
-                            ) : (
-                                <XCircle className="size-5 text-red-600" />
-                            )}
-                        </div>
-
-                        <div>
-                            <h4
-                                className={cn(
-                                    'text-sm font-medium',
-                                    isValid ? 'text-green-700' : 'text-red-700'
-                                )}
-                            >
-                                {isValid ? t('validationPassed') : t('validationFailed')}
-                            </h4>
-                            <p className="mt-0.5 text-xs text-neutral-600">
-                                {hasErrors && t('errorsCount', { count: errors.length })}
-                                {hasErrors && hasWarnings && ' • '}
-                                {hasWarnings && t('warningsCount', { count: warnings.length })}
-                                {!hasErrors && !hasWarnings && t('allChecksPassed')}
-                            </p>
-                        </div>
-                    </div>
-
-                    {(hasErrors || hasWarnings) && (
-                        <button
-                            onClick={() => setShowDetails(!showDetails)}
-                            className="text-xs text-neutral-500 underline transition-colors duration-200 hover:text-neutral-700"
-                        >
-                            {showDetails ? t('hideDetails') : t('showDetails')}
-                        </button>
+        <div className="rounded-lg border border-neutral-200 bg-white">
+            <div className="flex items-start justify-between gap-3 px-4 py-3">
+                <div className="flex min-w-0 items-start gap-2">
+                    {isValid ? (
+                        <CheckCircle
+                            weight="fill"
+                            className="mt-0.5 size-4 shrink-0 text-success-600"
+                        />
+                    ) : (
+                        <XCircle weight="fill" className="mt-0.5 size-4 shrink-0 text-danger-600" />
                     )}
+                    <div className="min-w-0">
+                        <h4 className="text-body font-semibold text-neutral-900">
+                            {isValid ? t('validationPassed') : t('validationFailed')}
+                        </h4>
+                        <p className="text-caption text-neutral-600">
+                            {hasErrors && t('errorsCount', { count: errors.length })}
+                            {hasErrors && hasWarnings && ' · '}
+                            {hasWarnings && t('warningsCount', { count: warnings.length })}
+                            {!hasErrors && !hasWarnings && t('allChecksPassed')}
+                        </p>
+                    </div>
                 </div>
+                {(hasErrors || hasWarnings) && (
+                    <button
+                        type="button"
+                        aria-expanded={showDetails}
+                        onClick={() => setShowDetails(!showDetails)}
+                        className="shrink-0 text-caption font-medium text-primary-600 hover:underline"
+                    >
+                        {showDetails ? t('hideDetails') : t('showDetails')}
+                    </button>
+                )}
             </div>
 
-            {/* Detailed Results */}
             {showDetails && (hasErrors || hasWarnings) && (
-                <div className="space-y-3">
-                    {/* Errors */}
-                    {hasErrors && (
-                        <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-                            <div className="mb-3 flex items-center gap-2">
-                                <XCircle className="size-4 text-red-600" />
-                                <h5 className="text-sm font-medium text-red-700">
-                                    {t('errorsHeading', { count: errors.length })}
-                                </h5>
-                            </div>
-                            <div className="space-y-2">
-                                {errors.map((error, index) => (
-                                    <div
-                                        key={index}
-                                        className="flex items-start gap-2 rounded-md border border-red-200/50 bg-red-100/50 p-2"
-                                    >
-                                        <div className="mt-0.5 rounded-full bg-red-200 p-1">
-                                            <div className="size-1.5 rounded-full bg-red-600"></div>
-                                        </div>
-                                        <div className="flex-1">
-                                            <p className="text-xs leading-relaxed text-red-700">
-                                                {formatValidationError(error)}
-                                            </p>
-                                            {error.type && (
-                                                <span className="mt-1 inline-block rounded-full bg-red-200 px-2 py-0.5 text-xs font-medium text-red-700">
-                                                    {error.type.replace('_', ' ')}
-                                                </span>
+                <div className="flex flex-col gap-4 border-t border-neutral-200 p-4">
+                    {groups.map((group) => (
+                        <section key={group.key}>
+                            <h5 className="mb-1 text-caption font-medium text-neutral-600">
+                                {group.title}
+                            </h5>
+                            <ul className="divide-y divide-neutral-100">
+                                {group.rows.map((row, index) => (
+                                    <li key={index} className="flex items-start gap-2 py-2">
+                                        <span
+                                            aria-hidden
+                                            className={cn(
+                                                'mt-1.5 size-1.5 shrink-0 rounded-full',
+                                                group.dot
                                             )}
-                                        </div>
-                                    </div>
+                                        />
+                                        <span className="min-w-0 flex-1 text-body text-neutral-900">
+                                            {row.text}
+                                        </span>
+                                        {row.type && (
+                                            <span className="shrink-0 text-caption text-neutral-600">
+                                                {codeToWords(row.type)}
+                                            </span>
+                                        )}
+                                    </li>
                                 ))}
-                            </div>
-                        </div>
-                    )}
+                            </ul>
+                        </section>
+                    ))}
 
-                    {/* Warnings */}
-                    {hasWarnings && (
-                        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
-                            <div className="mb-3 flex items-center gap-2">
-                                <Warning className="size-4 text-amber-600" />
-                                <h5 className="text-sm font-medium text-amber-700">
-                                    {t('warningsHeading', { count: warnings.length })}
-                                </h5>
-                            </div>
-                            <div className="space-y-2">
-                                {warnings.map((warning, index) => (
-                                    <div
-                                        key={index}
-                                        className="flex items-start gap-2 rounded-md border border-amber-200/50 bg-amber-100/50 p-2"
-                                    >
-                                        <div className="mt-0.5 rounded-full bg-amber-200 p-1">
-                                            <div className="size-1.5 rounded-full bg-amber-600"></div>
-                                        </div>
-                                        <div className="flex-1">
-                                            <p className="text-xs leading-relaxed text-amber-700">
-                                                {formatValidationWarning(warning)}
-                                            </p>
-                                            {warning.type && (
-                                                <span className="mt-1 inline-block rounded-full bg-amber-200 px-2 py-0.5 text-xs font-medium text-amber-700">
-                                                    {warning.type.replace('_', ' ')}
-                                                </span>
-                                            )}
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Help Text */}
-                    <div className="rounded-lg border border-blue-200 bg-blue-50 p-3">
-                        <div className="flex items-start gap-2">
-                            <Info className="mt-0.5 size-4 text-blue-600" />
-                            <div className="text-xs leading-relaxed text-blue-700">
-                                <p className="mb-1 font-medium">{t('requirementsHeading')}</p>
-                                <ul className="list-inside list-disc space-y-0.5">
-                                    <li>{t('requirementFirstColumns')}</li>
-                                    <li>{t('requirementAllSelectedIncluded')}</li>
-                                    <li>{t('requirementNoExtraStudents')}</li>
-                                    <li>{t('requirementUniqueHeaders')}</li>
-                                    <li>{t('requirementFileSize')}</li>
-                                </ul>
-                            </div>
-                        </div>
+                    <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-caption text-neutral-700">
+                        <p className="mb-1 font-medium">{t('requirementsHeading')}</p>
+                        <ul className="list-disc space-y-0.5 ps-4">
+                            <li>{t('requirementFirstColumns')}</li>
+                            <li>{t('requirementAllSelectedIncluded')}</li>
+                            <li>{t('requirementNoExtraStudents')}</li>
+                            <li>{t('requirementUniqueHeaders')}</li>
+                            <li>{t('requirementFileSize')}</li>
+                        </ul>
                     </div>
                 </div>
             )}

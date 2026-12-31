@@ -203,7 +203,7 @@ export const BulkAwardBadgeDialog = () => {
                     role="status"
                     className="flex items-start gap-2 rounded-lg border border-warning-200 bg-warning-50 p-3"
                 >
-                    <Info className="mt-0.5 size-4 shrink-0 text-warning-700" weight="fill" />
+                    <Info className="mt-0.5 size-4 shrink-0 text-warning-700" />
                     <p className="text-caption text-warning-700">{t('disabledBanner')}</p>
                 </div>
             )}
@@ -226,7 +226,7 @@ export const BulkAwardBadgeDialog = () => {
             {selected && <SelectedBadgePreview badge={selected} />}
 
             <div className="flex flex-col gap-1.5">
-                <Label htmlFor={noteId} className="text-caption font-semibold text-neutral-600">
+                <Label htmlFor={noteId} className="text-caption text-neutral-600">
                     {t('noteLabel')}
                 </Label>
                 <Textarea

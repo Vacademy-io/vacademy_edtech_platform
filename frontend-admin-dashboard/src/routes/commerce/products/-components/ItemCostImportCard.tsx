@@ -19,6 +19,8 @@ import {
     downloadItemCostTemplate,
     validateItemCosts,
 } from './item-cost-import-api';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const ACCEPT = '.csv,.xlsx';
 /**
@@ -204,12 +206,12 @@ function ItemCostImportContent() {
 
             {validation && (
                 <div className="flex flex-col gap-4" data-testid="item-costs-validation">
-                    <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                        <Tile label={tr('totals.toChange')} value={String(validation.to_change)} />
-                        <Tile label={tr('totals.unchanged')} value={String(validation.unchanged)} />
-                        <Tile label={tr('totals.sumOld')} value={formatCost(validation.sum_old)} />
-                        <Tile label={tr('totals.sumNew')} value={formatCost(validation.sum_new)} />
-                    </dl>
+                    <StatStrip compact>
+                        <Stat label={tr('totals.toChange')} value={String(validation.to_change)} />
+                        <Stat label={tr('totals.unchanged')} value={String(validation.unchanged)} />
+                        <Stat label={tr('totals.sumOld')} value={formatCost(validation.sum_old)} />
+                        <Stat label={tr('totals.sumNew')} value={formatCost(validation.sum_new)} />
+                    </StatStrip>
                     <p className="text-caption text-muted-foreground">
                         {tr('summary', {
                             rows: validation.rows,
@@ -277,15 +279,6 @@ function ItemCostImportContent() {
     );
 }
 
-function Tile({ label, value }: { label: string; value: string }) {
-    return (
-        <div className="flex flex-col rounded-lg border border-border p-3">
-            <dt className="text-caption text-muted-foreground">{label}</dt>
-            <dd className="text-h3 font-medium tabular-nums text-foreground">{value}</dd>
-        </div>
-    );
-}
-
 function Issues({
     title,
     issues,
@@ -302,36 +295,36 @@ function Issues({
     return (
         <div className="flex flex-col gap-2" data-testid={testId}>
             <p className="text-body font-medium text-foreground">{title}</p>
-            <div className="overflow-x-auto rounded-lg border border-border">
-                <table className="w-full text-start text-caption">
-                    <thead className="bg-muted text-muted-foreground">
-                        <tr>
+            <div className="overflow-x-auto rounded-xl border border-neutral-200">
+                <Table compact>
+                    <TableHeader className="bg-neutral-50">
+                        <TableRow>
                             {(['row', 'item', 'column', 'code', 'message'] as const).map((column) => (
-                                <th
+                                <TableHead
                                     key={column}
                                     scope="col"
-                                    className="whitespace-nowrap p-2 text-start font-medium"
+                                    className="whitespace-nowrap"
                                 >
                                     {tr(`columns.${column}`)}
-                                </th>
+                                </TableHead>
                             ))}
-                        </tr>
-                    </thead>
-                    <tbody>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
                         {issues.map((issue, index) => (
-                            <tr key={index} className="border-t border-border align-top">
-                                <td className="p-2 tabular-nums text-foreground">{issue.row}</td>
-                                <td className="p-2 font-mono text-foreground">{issue.sku ?? '—'}</td>
-                                <td className="p-2 font-mono text-foreground">{issue.column ?? '—'}</td>
-                                <td className="p-2 font-mono text-foreground">{issue.code}</td>
+                            <TableRow key={index} className="[&>td]:align-top">
+                                <TableCell>{issue.row}</TableCell>
+                                <TableCell className="font-mono">{issue.sku ?? '—'}</TableCell>
+                                <TableCell className="font-mono">{issue.column ?? '—'}</TableCell>
+                                <TableCell className="font-mono">{issue.code}</TableCell>
                                 {/* The server's own text: English until it sends Hindi. */}
-                                <td className="p-2 text-foreground" lang="en">
+                                <TableCell lang="en">
                                     {issue.message}
-                                </td>
-                            </tr>
+                                </TableCell>
+                            </TableRow>
                         ))}
-                    </tbody>
-                </table>
+                    </TableBody>
+                </Table>
             </div>
             {more && (
                 <p className="text-caption text-muted-foreground">
@@ -352,9 +345,9 @@ function SpotCheck({ validation }: { validation: ItemCostValidation }) {
             </summary>
             <p className="px-3 pb-2 text-caption text-muted-foreground">{tr('spotCheck.hint')}</p>
             <div className="overflow-x-auto border-t border-border">
-                <table className="w-full text-start text-caption" data-testid="item-costs-spot-check">
-                    <thead className="bg-muted text-muted-foreground">
-                        <tr>
+                <Table compact data-testid="item-costs-spot-check">
+                    <TableHeader className="bg-neutral-50">
+                        <TableRow>
                             {(
                                 [
                                     'row',
@@ -368,33 +361,33 @@ function SpotCheck({ validation }: { validation: ItemCostValidation }) {
                                     'current',
                                 ] as const
                             ).map((column) => (
-                                <th
+                                <TableHead
                                     key={column}
                                     scope="col"
-                                    className="whitespace-nowrap p-2 text-start font-medium"
+                                    className="whitespace-nowrap"
                                 >
                                     {tr(`spotCheck.columns.${column}`)}
-                                </th>
+                                </TableHead>
                             ))}
-                        </tr>
-                    </thead>
-                    <tbody>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
                         {validation.spot_check.map((row) => (
-                            <tr key={row.row} className="border-t border-border align-top">
-                                <td className="p-2 tabular-nums text-foreground">{row.row}</td>
-                                <td className="p-2 font-mono text-foreground">{row.sku}</td>
-                                <td className="p-2 text-foreground">{row.name}</td>
-                                <td className="p-2 tabular-nums text-foreground">{formatCost(row.price)}</td>
-                                <td className="p-2 text-foreground">
+                            <TableRow key={row.row} className="[&>td]:align-top">
+                                <TableCell>{row.row}</TableCell>
+                                <TableCell className="font-mono">{row.sku}</TableCell>
+                                <TableCell>{row.name}</TableCell>
+                                <TableCell>{formatCost(row.price)}</TableCell>
+                                <TableCell>
                                     {row.includes_tax ? tr('yes') : tr('no')}
-                                </td>
-                                <td className="p-2 tabular-nums text-foreground">
+                                </TableCell>
+                                <TableCell>
                                     {row.rate === null ? '—' : `${row.rate}%`}
-                                </td>
-                                <td className="p-2 tabular-nums text-foreground">
+                                </TableCell>
+                                <TableCell>
                                     {formatCost(row.cost_per_unit)}
-                                </td>
-                                <td className="p-2 tabular-nums font-medium text-foreground">
+                                </TableCell>
+                                <TableCell className="font-medium">
                                     {formatCost(row.cost)}
                                     {row.qty_scale > 1 && (
                                         <span className="block text-muted-foreground">
@@ -404,14 +397,14 @@ function SpotCheck({ validation }: { validation: ItemCostValidation }) {
                                             })}
                                         </span>
                                     )}
-                                </td>
-                                <td className="p-2 tabular-nums text-muted-foreground">
+                                </TableCell>
+                                <TableCell className="text-neutral-600">
                                     {formatCost(row.current_cost)}
-                                </td>
-                            </tr>
+                                </TableCell>
+                            </TableRow>
                         ))}
-                    </tbody>
-                </table>
+                    </TableBody>
+                </Table>
             </div>
         </details>
     );

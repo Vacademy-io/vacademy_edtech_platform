@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ClipboardText, Plus, Sparkle } from '@phosphor-icons/react';
+import { ClipboardText, Plus } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -165,7 +166,7 @@ export function AiClassQuizForm({
                         disable={!pasted.trim()}
                         onClick={addPasted}
                     >
-                        <ClipboardText size={14} className="me-1.5" />
+                        <ClipboardText size={14} />
                         {t('quiz.pasteAdd')}
                     </MyButton>
                 </div>
@@ -209,7 +210,7 @@ export function AiClassQuizForm({
                         disable={drafting || !topic.trim()}
                         onClick={() => void draft()}
                     >
-                        <Sparkle size={16} className="me-1.5" />
+                        <AiMark size={16} />
                         {drafting ? t('quiz.drafting') : t('quiz.draftButton')}
                     </MyButton>
                 </div>
@@ -239,7 +240,7 @@ export function AiClassQuizForm({
                         scale="small"
                         onClick={() => setQuestions([...questions, keyed(blankQuestion())])}
                     >
-                        <Plus size={14} className="me-1.5" />
+                        <Plus size={14} />
                         {t('quiz.addQuestion')}
                     </MyButton>
                 </div>

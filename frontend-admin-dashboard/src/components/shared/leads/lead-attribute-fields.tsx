@@ -237,9 +237,9 @@ export function LeadAttributeFields({
         <div className={cn('grid gap-3 sm:grid-cols-2', className)}>
             {rows.map(({ key, label, value, options, onChange, required }) => (
                 <div key={key} className="min-w-0 space-y-1.5">
-                    <Label className="text-sm font-medium">
+                    <Label>
                         {label}
-                        {required && <span className="text-danger-500"> *</span>}
+                        {required && <span className="ms-0.5 text-danger-600">*</span>}
                     </Label>
                     <SearchableSelect
                         options={options}

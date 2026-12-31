@@ -30,7 +30,7 @@
         "warnEmails": "Real emails will be sent to all matching recipients.",
         "warnUndo": "This cannot be undone once started.",
         "warnIntentional": "Use this only when you intentionally want to fire the workflow outside its schedule.",
-        "triggeredSuccess": "Triggered successfully. Engine status: {{status}}.",
+        "triggeredSuccess": "Triggered. Engine status: {{status}}.",
         "completedStatus": "completed",
         "triggerFailed": "Failed to trigger: {{message}}"
     },

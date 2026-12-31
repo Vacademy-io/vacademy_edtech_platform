@@ -29,7 +29,7 @@ import type {
 /**
  * Get an uploaded file ready for question work.
  *
- * `mode: 'extract'` (Vsmart Extract) reads a digital PDF on the server for
+ * `mode: 'extract'` (vsmart-extract) reads a digital PDF on the server for
  * free and sends only scans to MathPix — the response says which (`ocr`).
  * Without it every file goes to MathPix, as the generate tools always have.
  */
@@ -190,8 +190,8 @@ export const handleSortQuestionsPDF = async (
  *
  * `mode: 'extract'` digitises the paper's OWN questions verbatim (every
  * question, options, passages, marks, printed answer key and solutions) —
- * what Vsmart Extract promises. Without it the server GENERATES questions
- * from the material, which is Vsmart Upload's job.
+ * what vsmart-extract promises. Without it the server GENERATES questions
+ * from the material, which is vsmart-upload's job.
  */
 export type SectionMode = 'split' | 'single';
 

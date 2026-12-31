@@ -6,6 +6,6 @@
     },
     "doneButton": "Done",
     "toasts": {
-        "revaluateSuccess": "Your attempt for this assessment has been revaluated for the selected students. Please check your email!"
+        "revaluateSuccess": "Marked again for the selected students. They will get an email."
     }
 }

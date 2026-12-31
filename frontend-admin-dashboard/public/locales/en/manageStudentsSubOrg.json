@@ -22,8 +22,8 @@
         "heading": "Admin Credentials",
         "usernameLabel": "Username",
         "passwordLabel": "Password",
-        "usernameCopied": "Username copied!",
-        "passwordCopied": "Password copied!"
+        "usernameCopied": "Username copied",
+        "passwordCopied": "Password copied"
     },
     "members": {
         "heading_one": "Managed Member ({{count}})",

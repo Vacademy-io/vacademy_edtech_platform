@@ -130,7 +130,7 @@ export function VariableMappingEditor({ variables, onChange }: VariableMappingEd
     return (
         <div className="space-y-2">
             {variables.length === 0 && (
-                <p className="text-xs italic text-gray-400">
+                <p className="text-xs italic text-neutral-500">
                     {t('emptyState', { placeholder: '{{placeholder}}' })}
                 </p>
             )}
@@ -138,7 +138,7 @@ export function VariableMappingEditor({ variables, onChange }: VariableMappingEd
             {variables.map((v, idx) => (
                 <div key={idx} className="space-y-1 rounded border bg-white p-2">
                     <div className="flex items-center gap-1">
-                        <span className="shrink-0 text-xs text-gray-400">{`{{`}</span>
+                        <span className="shrink-0 text-xs text-neutral-500">{`{{`}</span>
                         <input
                             type="text"
                             value={v.name}
@@ -146,7 +146,7 @@ export function VariableMappingEditor({ variables, onChange }: VariableMappingEd
                             placeholder={t('placeholderName')}
                             className="flex-1 rounded border px-1.5 py-1 font-mono text-xs"
                         />
-                        <span className="shrink-0 text-xs text-gray-400">{`}}`}</span>
+                        <span className="shrink-0 text-xs text-neutral-500">{`}}`}</span>
                         <button
                             onClick={() => removeRow(idx)}
                             className="p-1 text-red-500 hover:text-red-700"
@@ -209,7 +209,7 @@ export function VariableMappingEditor({ variables, onChange }: VariableMappingEd
                             </select>
                             {!loadingCustom && customFields.length === 0 && (
                                 <div className="space-y-1">
-                                    <p className="text-[10px] text-gray-400">
+                                    <p className="text-2xs text-neutral-500">
                                         {loadError
                                             ? t('loadError', { message: loadError })
                                             : t('noCustomFieldsFound')}
@@ -220,7 +220,7 @@ export function VariableMappingEditor({ variables, onChange }: VariableMappingEd
                                             customFieldCache = null;
                                             loadCustomFields();
                                         }}
-                                        className="text-[10px] text-blue-600 hover:text-blue-800"
+                                        className="text-2xs text-primary-600 hover:text-primary-700"
                                     >
                                         {t('retry')}
                                     </button>
@@ -250,7 +250,7 @@ export function VariableMappingEditor({ variables, onChange }: VariableMappingEd
                                 placeholder={t('enrollInviteIdPlaceholder')}
                                 className="w-full rounded border px-1.5 py-1 font-mono text-xs"
                             />
-                            <p className="text-xs text-gray-400">{t('referralHint')}</p>
+                            <p className="text-xs text-neutral-500">{t('referralHint')}</p>
                         </>
                     )}
 
@@ -282,7 +282,7 @@ export function VariableMappingEditor({ variables, onChange }: VariableMappingEd
 
             <button
                 onClick={addRow}
-                className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800"
+                className="flex items-center gap-1 text-xs text-primary-600 hover:text-primary-700"
             >
                 <Plus size={12} /> {t('addVariable')}
             </button>

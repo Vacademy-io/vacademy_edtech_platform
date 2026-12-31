@@ -2,7 +2,6 @@ import * as React from 'react';
 import * as SwitchPrimitives from '@radix-ui/react-switch';
 
 import { cn } from '@/lib/utils';
-import { Check, X } from '@phosphor-icons/react';
 
 const Switch = React.forwardRef<
     React.ElementRef<typeof SwitchPrimitives.Root>,
@@ -10,24 +9,13 @@ const Switch = React.forwardRef<
 >(({ className, ...props }, ref) => (
     <SwitchPrimitives.Root
         className={cn(
-            'peer inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 data-[state=unchecked]:border data-[state=unchecked]:border-neutral-500 data-[state=checked]:bg-primary-500 data-[state=unchecked]:bg-input data-[state=unchecked]:bg-primary-100',
+            'peer inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary-solid data-[state=unchecked]:bg-control data-[state=unchecked]:hover:bg-neutral-500',
             className
         )}
         {...props}
         ref={ref}
     >
-        <SwitchPrimitives.Thumb
-            className={cn(
-                'pointer-events-none ml-[1px] flex size-4 items-center justify-center rounded-full bg-white shadow-lg ring-0 transition-transform data-[state=checked]:translate-x-4 data-[state=unchecked]:translate-x-0 data-[state=unchecked]:bg-neutral-500'
-            )}
-        >
-            {/* Conditionally render the Check icon based on the data-state */}
-            {props.checked ? (
-                <Check size={12} weight="thin" className="text-primary-500" />
-            ) : (
-                <X size={12} className="rounded-full bg-neutral-500 text-white" />
-            )}
-        </SwitchPrimitives.Thumb>
+        <SwitchPrimitives.Thumb className="pointer-events-none block size-4 rounded-full bg-white shadow transition-transform data-[state=checked]:translate-x-4 data-[state=unchecked]:translate-x-0 rtl:data-[state=checked]:-translate-x-4" />
     </SwitchPrimitives.Root>
 ));
 Switch.displayName = SwitchPrimitives.Root.displayName;

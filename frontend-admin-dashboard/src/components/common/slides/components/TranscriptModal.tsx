@@ -3,7 +3,7 @@
 import React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Copy } from 'lucide-react';
+import { Copy } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 
 interface TranscriptModalProps {
@@ -17,27 +17,25 @@ export const TranscriptModal: React.FC<TranscriptModalProps> = ({ isOpen, onClos
     const handleCopy = () => {
         if (transcriptText) {
             navigator.clipboard.writeText(transcriptText);
-            toast.success("Transcript copied to clipboard!");
+            toast.success("Transcript copied to clipboard");
         }
     };
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="sm:max-w-[625px] flex flex-col h-[70vh]">
+            <DialogContent className="flex h-[70vh] flex-col gap-4 sm:max-w-xl">
                 <DialogHeader>
                     <DialogTitle>Audio Transcript</DialogTitle>
                 </DialogHeader>
-                <div className="flex-grow my-4 overflow-hidden">
-                    <div className="h-full w-full rounded-md border bg-slate-50 p-4 overflow-y-auto">
-                        <p className="whitespace-pre-wrap text-sm text-slate-800">
-                            {transcriptText || "No content."}
-                        </p>
-                    </div>
+                <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border border-neutral-200 p-4">
+                    <p className="whitespace-pre-wrap text-body text-neutral-800">
+                        {transcriptText || 'No content.'}
+                    </p>
                 </div>
                 <DialogFooter>
                     <Button variant="outline" onClick={onClose}>Close</Button>
                     <Button onClick={handleCopy} disabled={!transcriptText}>
-                        <Copy className="mr-2 h-4 w-4" />
+                        <Copy className="size-4" />
                         Copy Text
                     </Button>
                 </DialogFooter>

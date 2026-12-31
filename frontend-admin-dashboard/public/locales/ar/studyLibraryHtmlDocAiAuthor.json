@@ -31,7 +31,7 @@
     "nextVersion": "الإصدار التالي",
     "hideHtml": "إخفاء HTML",
     "viewEditHtml": "عرض / تعديل HTML",
-    "reportsResultsHint": "✓ يتم إرسال النتائج إلى سجل الدرجات — لقد سجّلت {{result}} في هذه المعاينة.",
+    "reportsResultsHint": "يتم إرسال النتائج إلى سجل الدرجات — لقد سجّلت {{result}} في هذه المعاينة.",
     "wrongCount_zero": "لا توجد أخطاء",
     "wrongCount_one": "خطأ واحد",
     "wrongCount_two": "خطآن",

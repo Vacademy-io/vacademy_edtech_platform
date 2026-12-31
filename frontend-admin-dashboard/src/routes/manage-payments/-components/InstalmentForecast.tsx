@@ -1,8 +1,11 @@
-import { CalendarDots } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatMoney } from '@/utils/payment-currency';
 import type { InstalmentForecast as InstalmentForecastData } from '@/services/payment-logs';
+import { SplitBar } from '@/components/design-system/split-bar';
+import { Meter } from '@/components/design-system/meter';
+import { CHART } from '@/components/design-system/charts/chart-kit';
+import { formatDate } from '@/lib/formatters';
 
 /** "Nov 2026" from yyyy-MM. */
 export const formatForecastMonth = (month: string): string => {
@@ -34,7 +37,7 @@ const formatDay = (iso: string | null): string | null => {
     if (!iso) return null;
     const [y, m, d] = iso.split('-').map(Number);
     if (!y || !m || !d) return null;
-    return new Date(y, m - 1, d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    return formatDate(new Date(y, m - 1, d), { year: undefined });
 };
 
 const plural = (n: number, one: string, many: string) =>
@@ -79,7 +82,7 @@ export function InstalmentForecast({
     if (error) {
         // The cards and the table still work without it — say so quietly rather than take the page down.
         return (
-            <div className="rounded-xl border border-neutral-200 bg-white p-4 text-caption text-neutral-500">
+            <div className="rounded-xl border border-neutral-200 bg-card p-4 text-caption text-neutral-500 md:px-5">
                 Couldn’t load the instalment schedule. The cards and lists below are unaffected.
             </div>
         );
@@ -87,7 +90,7 @@ export function InstalmentForecast({
 
     if (isLoading || !data) {
         return (
-            <div className="space-y-3 rounded-xl border border-neutral-200 bg-white p-4">
+            <div className="space-y-3 rounded-xl border border-neutral-200 bg-card p-4 md:px-5">
                 <Skeleton className="h-4 w-48" />
                 <Skeleton className="h-2 w-full" />
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -113,16 +116,9 @@ export function InstalmentForecast({
     const maxMonth = Math.max(...months.map((m) => m.amount), 0);
 
     return (
-        <div className="rounded-xl border border-neutral-200 bg-white p-4">
+        <div className="rounded-xl border border-neutral-200 bg-card p-4 md:px-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                        <CalendarDots size={15} weight="duotone" />
-                    </span>
-                    <span className="text-2xs font-semibold uppercase tracking-wide text-neutral-500">
-                        Instalment schedule
-                    </span>
-                </div>
+                <h2 className="text-title text-neutral-900">Instalment schedule</h2>
                 {data.instalment_plans > 0 && (
                     <span className="text-caption text-neutral-500">
                         {plural(data.instalment_plans, 'instalment plan', 'instalment plans')} ·{' '}
@@ -138,34 +134,37 @@ export function InstalmentForecast({
                             {money(data.instalment_paid)}
                         </span>
                         <span className="text-body text-neutral-500">of {money(billed)} paid</span>
-                        <span className="rounded-full bg-success-50 px-2 py-0.5 text-caption font-semibold text-success-700">
-                            {paidPct}%
-                        </span>
+                        <span className="text-body font-medium text-neutral-900">{paidPct}%</span>
                     </div>
 
-                    <div
-                        className="mt-2 flex h-2 overflow-hidden rounded-full bg-neutral-100"
-                        role="img"
-                        aria-label={`${paidPct}% of instalment fees paid`}
-                    >
-                        {/* Segment widths are data, not design — the one place inline style is right. */}
-                        <div
-                            className="h-full bg-success-500"
-                            style={{ width: `${pct(data.instalment_paid)}%` }}
-                        />
-                        <div
-                            className="h-full bg-danger-500"
-                            style={{ width: `${pct(data.instalment_overdue)}%` }}
-                        />
-                        <div
-                            className="h-full bg-primary-500"
-                            style={{ width: `${pct(data.instalment_to_come)}%` }}
-                        />
-                    </div>
+                    <SplitBar
+                        className="mt-2"
+                        label={`${paidPct}% of instalment fees paid`}
+                        parts={[
+                            {
+                                key: 'paid',
+                                label: 'Paid',
+                                value: data.instalment_paid,
+                                color: CHART.brand,
+                            },
+                            {
+                                key: 'overdue',
+                                label: 'Overdue',
+                                value: data.instalment_overdue,
+                                color: 'hsl(var(--danger-500))',
+                            },
+                            {
+                                key: 'to-come',
+                                label: 'To come',
+                                value: data.instalment_to_come,
+                                color: CHART.previous,
+                            },
+                        ]}
+                    />
 
                     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-caption text-neutral-600">
                         <LegendItem
-                            dotClass="bg-success-500"
+                            dotClass="bg-mark"
                             label="Paid"
                             value={money(data.instalment_paid)}
                         />
@@ -175,7 +174,7 @@ export function InstalmentForecast({
                             value={money(data.instalment_overdue)}
                         />
                         <LegendItem
-                            dotClass="bg-primary-500"
+                            dotClass="bg-neutral-400"
                             label="To come"
                             value={money(data.instalment_to_come)}
                         />
@@ -190,7 +189,7 @@ export function InstalmentForecast({
                 )}
             >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="text-caption font-semibold text-neutral-600">
+                    <span className="text-body font-semibold text-neutral-900">
                         Upcoming by month
                     </span>
                     {months.length > 0 && (
@@ -227,27 +226,17 @@ export function InstalmentForecast({
                                         {plural(m.learners, 'learner', 'learners')}
                                         {firstDay ? ` · from ${firstDay}` : ''}
                                     </div>
-                                    <div className="mt-auto h-1 w-full overflow-hidden rounded-full bg-neutral-100">
-                                        {/* Bar length is the month's share of the busiest month. */}
-                                        <div
-                                            className={cn(
-                                                'h-full rounded-full',
-                                                isSelected ? 'bg-primary-500' : 'bg-primary-300'
-                                            )}
-                                            style={{
-                                                width: `${maxMonth > 0 ? Math.max(4, (m.amount / maxMonth) * 100) : 0}%`,
-                                            }}
-                                        />
-                                    </div>
+                                    <Meter value={m.amount} max={maxMonth} className="mt-auto" />
                                 </>
                             );
                             const tileClass = cn(
-                                'flex w-40 shrink-0 flex-col rounded-lg border p-3 text-left transition-all',
+                                'flex w-40 shrink-0 flex-col rounded-lg border p-3 text-start transition-colors',
                                 isSelected
-                                    ? 'border-primary-300 bg-primary-50 ring-1 ring-primary-100'
+                                    ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                                     : 'border-neutral-200',
                                 clickable &&
-                                    'cursor-pointer hover:border-neutral-300 hover:shadow-sm'
+                                    !isSelected &&
+                                    'hover:border-neutral-300 hover:bg-neutral-50'
                             );
                             return clickable ? (
                                 <button

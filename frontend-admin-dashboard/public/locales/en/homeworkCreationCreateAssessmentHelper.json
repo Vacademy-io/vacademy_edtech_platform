@@ -1,5 +1,5 @@
 {
-    "qrCodeNotFound": "QR code not found!",
+    "qrCodeNotFound": "QR code not found",
     "defaultRegistrationFields": {
         "fullName": "Full Name",
         "email": "Email",

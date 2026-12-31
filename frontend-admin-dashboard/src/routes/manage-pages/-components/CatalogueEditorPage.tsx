@@ -41,10 +41,8 @@ import { useReviewManagerStore } from '../-stores/review-manager-store';
 import { formatBadgeCount, usePendingReviewCount } from '../-hooks/use-pending-review-count';
 import { runPublishChecks, type PublishIssue } from '../-utils/publish-checks';
 import { Button } from '@/components/ui/button';
-import {
-    CircleNotch as Loader2, FloppyDisk as Save, Code, Layout as LayoutTemplate,
-    ArrowUUpLeft as Undo2, ArrowUUpRight as Redo2, Stack as Layers,
-    PuzzlePiece as PuzzleIcon, List, RocketLaunch, ClockCounterClockwise, Sparkle, ChartLine, Newspaper, Folders, Trash, ChatCircleText } from '@phosphor-icons/react';
+import { CircleNotch as Loader2, FloppyDisk as Save, Code, Layout as LayoutTemplate, ArrowUUpLeft as Undo2, ArrowUUpRight as Redo2, Stack as Layers, PuzzlePiece as PuzzleIcon, List, RocketLaunch, ClockCounterClockwise, ChartLine, Newspaper, Folders, Trash, ChatCircleText } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { useToast } from '@/hooks/use-toast';
 import { isAxiosError } from 'axios';
 import { Route } from '../editor/$tagName';
@@ -60,6 +58,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { activeEditingLocale, useLocalizedPanelKey } from '../-hooks/use-localized-editing';
 import { EditingLanguageToggle } from './i18n/EditingLanguageToggle';
 import { LocalizedEditingBar } from './i18n/LocalizedEditingBar';
+import { formatTime } from '@/lib/formatters';
 
 export const CatalogueEditorPage = () => {
     const { t: tTemplates } = useTranslation('managePagesComponentTemplates');
@@ -634,18 +633,18 @@ export const CatalogueEditorPage = () => {
                 <div className="flex items-center gap-2">
                     {/* Draft / live status */}
                     {hasDraft || isDirty || autosaving ? (
-                        <span className="flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-600">
+                        <span className="flex items-center gap-1.5 rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                             <span className="size-2 rounded-full bg-amber-500" />
                             {autosaving
                                 ? 'Saving…'
                                 : isDirty
                                   ? 'Unsaved changes'
                                   : lastAutosaveAt
-                                    ? `Draft · autosaved ${lastAutosaveAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                                    ? `Draft · autosaved ${formatTime(lastAutosaveAt)}`
                                     : 'Draft — not published'}
                         </span>
                     ) : (
-                        <span className="flex items-center gap-1.5 rounded-full bg-green-50 px-2.5 py-1 text-xs font-medium text-green-600">
+                        <span className="flex items-center gap-1.5 rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
                             <span className="size-2 rounded-full bg-green-500" />
                             Live
                         </span>
@@ -731,7 +730,7 @@ export const CatalogueEditorPage = () => {
                             !catalogueId
                         }
                     >
-                        <Save className="mr-2 size-4" />
+                        <Save className="size-4" />
                         Save draft
                     </Button>
                     {(hasDraft || isDirty) && (
@@ -777,9 +776,9 @@ export const CatalogueEditorPage = () => {
                         title="Make this version live for learners"
                     >
                         {publishMutation.isPending ? (
-                            <Loader2 className="mr-2 size-4 animate-spin" />
+                            <Loader2 className="size-4 animate-spin" />
                         ) : (
-                            <RocketLaunch className="mr-2 size-4" />
+                            <RocketLaunch className="size-4" />
                         )}
                         Publish
                     </Button>
@@ -886,7 +885,7 @@ export const CatalogueEditorPage = () => {
                 /* JSON Editor Mode */
                 <div className="flex flex-1 flex-col overflow-hidden bg-gray-900 p-4">
                     <div className="mb-2 flex items-center justify-between">
-                        <span className="text-sm text-gray-400">Edit JSON Configuration</span>
+                        <span className="text-sm text-gray-300">Edit JSON Configuration</span>
                         {jsonError && (
                             <span className="rounded bg-red-500 px-2 py-1 text-xs text-white">
                                 {jsonError}
@@ -912,7 +911,7 @@ export const CatalogueEditorPage = () => {
                                     onClick={() => setSidebarTab('components')}
                                     className={`flex flex-1 items-center justify-center gap-1 py-2.5 text-xs font-medium transition-colors ${
                                         sidebarTab === 'components'
-                                            ? 'border-b-2 border-blue-500 text-blue-600'
+                                            ? 'border-b-2 border-primary-500 text-primary-700'
                                             : 'text-gray-500 hover:text-gray-700'
                                     }`}
                                     title="Components"
@@ -924,7 +923,7 @@ export const CatalogueEditorPage = () => {
                                     onClick={() => setSidebarTab('layers')}
                                     className={`flex flex-1 items-center justify-center gap-1 py-2.5 text-xs font-medium transition-colors ${
                                         sidebarTab === 'layers'
-                                            ? 'border-b-2 border-blue-500 text-blue-600'
+                                            ? 'border-b-2 border-primary-500 text-primary-700'
                                             : 'text-gray-500 hover:text-gray-700'
                                     }`}
                                     title="Layers — current page structure"
@@ -936,7 +935,7 @@ export const CatalogueEditorPage = () => {
                                     onClick={() => setSidebarTab('templates')}
                                     className={`flex flex-1 items-center justify-center gap-1 py-2.5 text-xs font-medium transition-colors ${
                                         sidebarTab === 'templates'
-                                            ? 'border-b-2 border-blue-500 text-blue-600'
+                                            ? 'border-b-2 border-primary-500 text-primary-700'
                                             : 'text-gray-500 hover:text-gray-700'
                                     }`}
                                     title="Page templates"
@@ -972,7 +971,7 @@ export const CatalogueEditorPage = () => {
                                     onClick={() => setRightTab('properties')}
                                     className={`flex flex-1 items-center justify-center gap-1 py-2.5 text-xs font-medium transition-colors ${
                                         rightTab === 'properties'
-                                            ? 'border-b-2 border-blue-500 text-blue-600'
+                                            ? 'border-b-2 border-primary-500 text-primary-700'
                                             : 'text-gray-500 hover:text-gray-700'
                                     }`}
                                 >
@@ -992,7 +991,7 @@ export const CatalogueEditorPage = () => {
                                             : 'text-gray-500 hover:text-gray-700'
                                     }${activeLocale ? ' cursor-not-allowed opacity-40' : ''}`}
                                 >
-                                    <Sparkle className="size-3.5" weight="duotone" />
+                                    <AiMark className="size-3.5" />
                                     AI
                                 </button>
                                 <button
@@ -1003,7 +1002,7 @@ export const CatalogueEditorPage = () => {
                                             : 'text-gray-500 hover:text-gray-700'
                                     }`}
                                 >
-                                    <ChartLine className="size-3.5" weight="duotone" />
+                                    <ChartLine className="size-3.5" />
                                     Traffic
                                 </button>
                             </div>
@@ -1041,7 +1040,7 @@ export const CatalogueEditorPage = () => {
                     {/* Floating drag ghost */}
                     <DragOverlay dropAnimation={null}>
                         {activeDragLabel && (
-                            <div className="pointer-events-none z-50 rounded-lg border-2 border-blue-400 bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-700 shadow-xl">
+                            <div className="pointer-events-none z-50 rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-body font-medium text-neutral-900 shadow-md">
                                 + {activeDragLabel}
                             </div>
                         )}

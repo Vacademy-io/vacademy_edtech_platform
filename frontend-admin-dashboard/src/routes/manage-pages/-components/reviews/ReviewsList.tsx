@@ -5,7 +5,6 @@ import {
     ArrowCounterClockwise,
     Check,
     DotsThreeVertical,
-    MagnifyingGlass,
     PencilSimple,
     Plus,
     Star,
@@ -46,6 +45,13 @@ import {
     type SiteReview,
     type SiteReviewInput,
 } from '../../-services/review-service';
+import { SearchField } from '@/components/design-system/search-field';
+import { cn } from '@/lib/utils';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { MyPagination } from '@/components/design-system/pagination';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Segmented } from '@/components/design-system/segmented';
+import { formatDate as writeDate } from '@/lib/formatters';
 
 /**
  * Website Builder → Reviews: what visitors sent through a Reviews & feedback
@@ -58,7 +64,7 @@ const TABS: Array<ReviewStatus | 'ALL'> = ['PENDING', 'APPROVED', 'REJECTED', 'A
 const formatDate = (iso?: string | null) => {
     if (!iso) return '—';
     const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    return Number.isNaN(d.getTime()) ? '—' : writeDate(d);
 };
 
 const Stars = ({ value, size = 14 }: { value: number; size?: number }) => (
@@ -70,7 +76,7 @@ const Stars = ({ value, size = 14 }: { value: number; size?: number }) => (
 );
 
 const RowSkeleton = () => (
-    <div className="animate-pulse space-y-2 rounded-xl border border-neutral-200 bg-white px-5 py-4">
+    <div className="animate-pulse space-y-2 px-5 py-4">
         <div className="h-3 w-24 rounded bg-neutral-100" />
         <div className="h-4 w-1/3 rounded bg-neutral-100" />
         <div className="h-3 w-2/3 rounded bg-neutral-100" />
@@ -132,33 +138,33 @@ export const EditReviewDialog = ({
                         </div>
                     </div>
                     <div>
-                        <Label className="text-xs">{t('list.fields.name')}</Label>
-                        <Input className="mt-1" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
+                        <Label className="text-caption text-neutral-600">{t('list.fields.name')}</Label>
+                        <Input aria-label={t('list.fields.name')} className="mt-1" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
                     </div>
                     <div>
-                        <Label className="text-xs">{t('list.fields.text')}</Label>
-                        <Textarea className="mt-1" rows={4} value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} />
+                        <Label className="text-caption text-neutral-600">{t('list.fields.text')}</Label>
+                        <Textarea aria-label={t('list.fields.text')} className="mt-1" rows={4} value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} />
                     </div>
                     {(extras.course || extras.city) && (
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             {extras.course && (
                                 <div className={extras.city ? undefined : 'sm:col-span-2'}>
-                                    <Label className="text-xs">{t('list.fields.course')}</Label>
-                                    <Input className="mt-1" value={course} maxLength={255} onChange={(e) => setCourse(e.target.value)} />
+                                    <Label className="text-caption text-neutral-600">{t('list.fields.course')}</Label>
+                                    <Input aria-label={t('list.fields.course')} className="mt-1" value={course} maxLength={255} onChange={(e) => setCourse(e.target.value)} />
                                 </div>
                             )}
                             {extras.city && (
                                 <div className={extras.course ? undefined : 'sm:col-span-2'}>
-                                    <Label className="text-xs">{t('list.fields.city')}</Label>
-                                    <Input className="mt-1" value={city} maxLength={120} onChange={(e) => setCity(e.target.value)} />
+                                    <Label className="text-caption text-neutral-600">{t('list.fields.city')}</Label>
+                                    <Input aria-label={t('list.fields.city')} className="mt-1" value={city} maxLength={120} onChange={(e) => setCity(e.target.value)} />
                                 </div>
                             )}
                         </div>
                     )}
                     {extras.designation && (
                         <div>
-                            <Label className="text-xs">{t('list.fields.designation')}</Label>
-                            <Input className="mt-1" value={designation} maxLength={255} onChange={(e) => setDesignation(e.target.value)} />
+                            <Label className="text-caption text-neutral-600">{t('list.fields.designation')}</Label>
+                            <Input aria-label={t('list.fields.designation')} className="mt-1" value={designation} maxLength={255} onChange={(e) => setDesignation(e.target.value)} />
                         </div>
                     )}
                     {hiddenExtras.length > 0 && (
@@ -176,7 +182,7 @@ export const EditReviewDialog = ({
                         </div>
                     )}
                 </div>
-                <DialogFooter className="gap-2">
+                <DialogFooter>
                     <MyButton buttonType="secondary" scale="medium" onClick={onCancel}>
                         {t('list.cancel')}
                     </MyButton>
@@ -282,81 +288,62 @@ export const ReviewsList = () => {
         );
 
     return (
-        <div className="animate-fadeIn flex flex-col gap-6 p-6 lg:p-8">
-            <div>
-                <h1 className="text-xl font-semibold text-neutral-800">{t('list.title')}</h1>
-                <p className="mt-0.5 text-sm text-neutral-500">{t('list.description')}</p>
-            </div>
+        <div className="flex flex-col gap-6 p-6 lg:p-8">
+            <PageHeader
+                className="pe-8"
+                title={t('list.title')}
+                description={t('list.description')}
+            />
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-wrap gap-1 rounded-lg border border-neutral-200 bg-white p-1" role="tablist">
-                    {TABS.map((key) => (
-                        <button
-                            key={key}
-                            type="button"
-                            role="tab"
-                            aria-selected={status === key}
-                            onClick={() => {
-                                setStatus(key);
-                                setPage(0);
-                            }}
-                            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${
-                                status === key ? 'bg-primary-500 text-white' : 'text-neutral-600 hover:bg-neutral-100'
-                            }`}
-                        >
-                            {t(`tabs.${key}`)}
-                            {data && (
-                                <span
-                                    className={`rounded-full px-1.5 text-caption ${
-                                        status === key ? 'bg-white/20' : key === 'PENDING' && countOf(key) > 0 ? 'bg-warning-100 text-warning-700' : 'bg-neutral-100'
-                                    }`}
-                                >
-                                    {countOf(key)}
-                                </span>
-                            )}
-                        </button>
-                    ))}
-                </div>
-                <div className="relative w-full sm:w-72">
-                    <MagnifyingGlass className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                    <Input
-                        value={q}
-                        onChange={(e) => {
+                <Segmented
+                    asTabs
+                    label={t('list.title')}
+                    value={status}
+                    onChange={(key) => {
+                        setStatus(key);
+                        setPage(0);
+                    }}
+                    options={TABS.map((key) => ({
+                        value: key,
+                        label: t(`tabs.${key}`),
+                        count: data ? countOf(key) : undefined,
+                    }))}
+                />
+                <SearchField
+                    value={q}
+                    onChange={(e) => {
                             setQ(e.target.value);
                             setPage(0);
                         }}
-                        placeholder={t('list.search')}
-                        className="pl-9"
-                    />
-                </div>
+                    placeholder={t('list.search')}
+                />
             </div>
 
             {isLoading ? (
-                <div className="space-y-3">
+                <div className="divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
                     <RowSkeleton />
                     <RowSkeleton />
                     <RowSkeleton />
                 </div>
             ) : isError ? (
-                <div className="rounded-xl border border-danger-200 bg-danger-50 px-6 py-10 text-center">
-                    <p className="text-sm font-medium text-danger-700">{t('list.loadFailed')}</p>
-                    <MyButton buttonType="secondary" scale="small" className="mt-3" onClick={() => refetch()}>
-                        {t('list.retry')}
-                    </MyButton>
-                </div>
+                <ErrorState title={t('list.loadFailed')} onRetry={() => refetch()} />
             ) : reviews.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-14 text-center">
-                    <p className="text-sm font-medium text-neutral-700">
-                        {debouncedQ ? t('list.emptyFiltered') : t(`list.empty.${status}`)}
-                    </p>
-                    <p className="mt-1 text-xs text-neutral-500">{t('list.emptyHint')}</p>
-                </div>
+                <EmptyState
+                    title={debouncedQ ? t('list.emptyFiltered') : t(`list.empty.${status}`)}
+                    description={t('list.emptyHint')}
+                />
             ) : (
-                <div className={`space-y-3 ${isFetching ? 'opacity-70' : ''}`}>
+                <div
+                    className={cn(
+                        'divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white',
+                        isFetching && 'opacity-70'
+                    )}
+                >
                     {reviews.map((r) => {
                         const meta = [r.designation, r.course_name, r.city].filter(Boolean).join(' · ');
                         return (
-                            <div key={r.id} className="rounded-xl border border-neutral-200 bg-white px-5 py-4 transition hover:border-neutral-300">
+                            <div key={r.id} className="px-5 py-4">
                                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                                     <div className="min-w-0 flex-1">
                                         <div className="flex flex-wrap items-center gap-2">
@@ -369,7 +356,7 @@ export const ReviewsList = () => {
                                         {r.review_text ? (
                                             <p className="mt-2 whitespace-pre-line text-sm text-neutral-700">{r.review_text}</p>
                                         ) : (
-                                            <p className="mt-2 text-xs italic text-neutral-400">{t('list.noText')}</p>
+                                            <p className="mt-2 text-xs italic text-neutral-500">{t('list.noText')}</p>
                                         )}
                                         {r.answers && r.answers.length > 0 && (
                                             <dl className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1 rounded-md bg-neutral-50 px-3 py-2 text-xs sm:grid-cols-2">
@@ -381,7 +368,7 @@ export const ReviewsList = () => {
                                                 ))}
                                             </dl>
                                         )}
-                                        <p className="mt-2 text-caption text-neutral-400">
+                                        <p className="mt-2 text-caption text-neutral-500">
                                             {t('list.sentOn', { date: formatDate(r.created_at) })}
                                             {r.catalogue_tag ? ` · ${t('list.fromSite', { site: r.catalogue_tag })}` : ''}
                                         </p>
@@ -412,21 +399,21 @@ export const ReviewsList = () => {
                                                 <DropdownMenuTrigger asChild>
                                                     <button
                                                         type="button"
-                                                        className="rounded-md p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+                                                        className="flex size-8 items-center justify-center rounded-md text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
                                                         aria-label={t('list.moreActions')}
                                                     >
-                                                        <DotsThreeVertical className="size-5" weight="bold" />
+                                                        <DotsThreeVertical className="size-5" />
                                                     </button>
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end">
                                                     {canWrite && (
                                                         <DropdownMenuItem onClick={() => setEditing(r)}>
-                                                            <PencilSimple className="mr-2 size-4" /> {t('list.edit')}
+                                                            <PencilSimple className="size-4" /> {t('list.edit')}
                                                         </DropdownMenuItem>
                                                     )}
                                                     {canPublish && r.status !== 'PENDING' && (
                                                         <DropdownMenuItem onClick={() => statusMutation.mutate({ id: r.id, next: 'PENDING' })}>
-                                                            <ArrowCounterClockwise className="mr-2 size-4" /> {t('list.backToPending')}
+                                                            <ArrowCounterClockwise className="size-4" /> {t('list.backToPending')}
                                                         </DropdownMenuItem>
                                                     )}
                                                     {canDelete && (
@@ -434,7 +421,7 @@ export const ReviewsList = () => {
                                                             className="text-danger-600 focus:text-danger-600"
                                                             onClick={() => setDeleteTarget(r)}
                                                         >
-                                                            <Trash className="mr-2 size-4" /> {t('list.delete')}
+                                                            <Trash className="size-4" /> {t('list.delete')}
                                                         </DropdownMenuItem>
                                                     )}
                                                 </DropdownMenuContent>
@@ -449,15 +436,7 @@ export const ReviewsList = () => {
             )}
 
             {totalPages > 1 && (
-                <div className="flex items-center justify-center gap-3 text-xs text-neutral-500">
-                    <MyButton buttonType="secondary" scale="small" disable={page === 0} onClick={() => setPage((p) => p - 1)}>
-                        {t('list.previous')}
-                    </MyButton>
-                    <span>{t('list.pageOf', { page: page + 1, total: totalPages })}</span>
-                    <MyButton buttonType="secondary" scale="small" disable={page >= totalPages - 1} onClick={() => setPage((p) => p + 1)}>
-                        {t('list.next')}
-                    </MyButton>
-                </div>
+                <MyPagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
             )}
 
             {editing && (
@@ -480,7 +459,7 @@ export const ReviewsList = () => {
                     <AlertDialogFooter>
                         <AlertDialogCancel>{t('list.cancel')}</AlertDialogCancel>
                         <AlertDialogAction
-                            className="bg-danger-600 hover:bg-danger-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                             onClick={() => {
                                 if (deleteTarget) deleteMutation.mutate(deleteTarget.id);
                                 setDeleteTarget(null);

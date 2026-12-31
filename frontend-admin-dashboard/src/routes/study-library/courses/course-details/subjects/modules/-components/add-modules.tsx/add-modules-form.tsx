@@ -13,11 +13,13 @@ import { getTerminology } from '@/components/common/layout-container/sidebar/uti
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { useFileUpload } from '@/hooks/use-file-upload';
 import { useState, useRef, useEffect } from 'react';
-import { Image, X } from '@phosphor-icons/react';
+import { X } from '@phosphor-icons/react';
 import { getUserId } from '@/utils/userDetails';
 import { useInstitute } from '@/hooks/auth/useInstitute';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { actionName } from '@/lib/action-names';
 
 const buildFormSchema = (t: TFunction) =>
     z.object({
@@ -187,7 +189,7 @@ export const AddModulesForm = ({ initialValues, onSubmitSuccess }: AddModulesFor
                                             SystemTerms.Modules
                                         ),
                                     })}
-                                    className="w-[352px]"
+                                    className="w-full"
                                     input={field.value}
                                     onChangeFunction={(e) => field.onChange(e.target.value)}
                                 />
@@ -206,13 +208,13 @@ export const AddModulesForm = ({ initialValues, onSubmitSuccess }: AddModulesFor
                                     label={t('descriptionLabel')}
                                     inputType="text"
                                     inputPlaceholder={t('descriptionPlaceholder')}
-                                    className="w-[352px]"
+                                    className="w-full"
                                     input={field.value || ''}
                                     onChangeFunction={(e) => field.onChange(e.target.value)}
                                     maxLength={CONTENT_DESCRIPTION_MAX_LENGTH}
                                 />
                             </FormControl>
-                            <p className="text-caption text-neutral-400">
+                            <p className="text-caption text-neutral-500">
                                 {t('descriptionHint', {
                                     term: getTerminology(
                                         ContentTerms.Modules,
@@ -245,7 +247,7 @@ export const AddModulesForm = ({ initialValues, onSubmitSuccess }: AddModulesFor
                                 alt={t('thumbnailPreviewAlt')}
                                 className="size-full object-cover"
                             />
-                            <button
+                            <button title={actionName('remove')}
                                 type="button"
                                 onClick={handleRemoveImage}
                                 className="absolute right-2 top-2 rounded-full bg-white p-1 shadow-md hover:bg-gray-50"
@@ -261,17 +263,13 @@ export const AddModulesForm = ({ initialValues, onSubmitSuccess }: AddModulesFor
                             name="thumbnailFile"
                             acceptedFileTypes={['image/jpeg', 'image/png']}
                             isUploading={isUploading}
-                            className="h-[120px] w-[200px] rounded-lg border-2 border-dashed border-neutral-300 transition-colors hover:border-primary-300"
+                            className="h-[120px] w-[200px] rounded-lg border border-dashed border-neutral-300 transition-colors hover:border-primary-300 bg-neutral-50"
                         >
-                            <div className="flex h-full flex-col items-center justify-center gap-2 text-neutral-500">
-                                <Image className="size-8" />
-                                <span className="text-sm font-medium">
-                                    {t('uploadThumbnail')}
-                                </span>
-                                <span className="text-xs text-neutral-400">
-                                    {t('uploadThumbnailHint')}
-                                </span>
-                            </div>
+                            <EmptyState
+                                title={t('uploadThumbnail')}
+                                description={t('uploadThumbnailHint')}
+                                className="h-full"
+                            />
                         </FileUploadComponent>
                     )}
                 </div>

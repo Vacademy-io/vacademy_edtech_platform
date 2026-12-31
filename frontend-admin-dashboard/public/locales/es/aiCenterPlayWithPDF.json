@@ -1,7 +1,7 @@
 {
     "header": {
         "title": "Chatear con un documento",
-        "subtitle": "Suelte un PDF y pregunte lo que quiera: resúmenes, preguntas o explicaciones."
+        "subtitle": "Suelte un PDF y pida un resumen, una explicación o preguntas."
     },
     "upload": {
         "dropTitle": "Suelte su documento aquí o haga clic para elegirlo",
@@ -38,8 +38,5 @@
         "title": "Sus chats recientes",
         "fallbackLabel": "Chat de documento",
         "emptyHint": "Sus sesiones de chat aparecerán aquí. Suelte un documento arriba para iniciar una."
-    },
-    "tasksList": {
-        "heading": "Vsmart Chat"
     }
 }

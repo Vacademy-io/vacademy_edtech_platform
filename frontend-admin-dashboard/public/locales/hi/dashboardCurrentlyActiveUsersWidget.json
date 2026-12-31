@@ -6,7 +6,8 @@
     "stats": {
         "onlineNow": "अभी ऑनलाइन",
         "moreUsers_one": "+{{count}} और उपयोगकर्ता ऑनलाइन",
-        "moreUsers_other": "+{{count}} और उपयोगकर्ता ऑनलाइन"
+        "moreUsers_other": "+{{count}} और उपयोगकर्ता ऑनलाइन",
+        "since": "{{time}} से"
     },
     "error": {
         "message": "सक्रिय उपयोगकर्ताओं को लोड करने में विफल"

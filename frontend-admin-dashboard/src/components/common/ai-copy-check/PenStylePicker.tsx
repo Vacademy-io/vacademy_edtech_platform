@@ -152,7 +152,7 @@ export const PenStylePicker = ({
                             className={cn(
                                 'flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-caption transition-colors',
                                 value.ink === ink
-                                    ? 'border-primary-400 bg-primary-50 text-neutral-800'
+                                    ? 'border-primary-300 bg-primary-50 text-neutral-800'
                                     : 'border-neutral-200 text-neutral-600 hover:border-neutral-300'
                             )}
                         >
@@ -167,7 +167,7 @@ export const PenStylePicker = ({
                         className={cn(
                             'flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-caption transition-colors',
                             customInk
-                                ? 'border-primary-400 bg-primary-50 text-neutral-800'
+                                ? 'border-primary-300 bg-primary-50 text-neutral-800'
                                 : 'border-neutral-200 text-neutral-600 hover:border-neutral-300'
                         )}
                     >

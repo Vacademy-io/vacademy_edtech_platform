@@ -4,11 +4,12 @@ import { MyDialog } from '@/components/design-system/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMentorFeedback } from '../-hooks/use-mentorship';
 import type { MentorDTO } from '../-types/mentorship-types';
+import { formatDate } from '@/lib/formatters';
 
 function fmtDate(v?: number | null): string {
     if (!v) return '';
     const d = new Date(v);
-    return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString();
+    return Number.isNaN(d.getTime()) ? '' : formatDate(d);
 }
 
 /** Five stars with `filled` of them lit — the same shape learners rate with. */
@@ -96,7 +97,7 @@ export function MentorFeedbackDialog({
                 ) : isError ? (
                     <p className="text-body text-danger-600">{t('couldNotLoadFeedback')}</p>
                 ) : feedback.length === 0 ? (
-                    <p className="text-caption text-neutral-400">
+                    <p className="text-caption text-neutral-500">
                         {t('noFeedbackYet')}
                     </p>
                 ) : (
@@ -108,7 +109,7 @@ export function MentorFeedbackDialog({
                                         filled={f.rating}
                                         label={t('outOfFive', { count: f.rating })}
                                     />
-                                    <span className="text-caption text-neutral-400">
+                                    <span className="text-caption text-neutral-500">
                                         {f.student_name ? `${f.student_name} · ` : ''}
                                         {fmtDate(f.created_at)}
                                     </span>

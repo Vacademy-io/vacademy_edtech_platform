@@ -16,15 +16,10 @@ import {
     CaretRight,
     UserFocus,
     X,
-    CurrencyCircleDollar,
-    GraduationCap,
     MapPin,
     Megaphone,
-    Percent,
-    Receipt,
     Tag,
     Users,
-    Wallet,
 } from '@phosphor-icons/react';
 import {
     admissionsQueryKey,
@@ -35,7 +30,6 @@ import { cn } from '@/lib/utils';
 import {
     EmptyHint,
     ExportWithColumnPickerButton,
-    KpiCard,
     ReportErrorState,
     ReportSection,
     ReportTabSkeleton,
@@ -45,6 +39,16 @@ import {
     type ReportTabProps,
 } from './report-shared';
 import { AdmissionStudentsSection } from './admission-students-section';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { codeToWords } from '@/lib/formatters';
 
 /** Source of a student with no enquiry (see the backend's ReportSourceSql). */
 const UNKNOWN_SOURCE = 'UNKNOWN';
@@ -116,7 +120,7 @@ export function AdmissionsTab({
         return (
             <div className="flex flex-col gap-6">
                 {focusBanner}
-                <ReportSection title={t('title')} icon={<GraduationCap size={18} />}>
+                <ReportSection title={t('title')}>
                     <EmptyHint message={t('empty')} />
                 </ReportSection>
             </div>
@@ -126,53 +130,41 @@ export function AdmissionsTab({
     return (
         <div className="flex flex-col gap-6">
             {focusBanner}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <KpiCard
+            <StatStrip columns={3}>
+                <Stat
                     label={t('column.admissions')}
                     value={fmtNumber(totals.admissions)}
-                    icon={<GraduationCap size={18} />}
-                    tone="primary"
-                    sub={
+                    hint={
                         data && data.multi_course_admissions > 0
                             ? t('kpi.multiCourse', { count: data.multi_course_admissions })
                             : undefined
                     }
                 />
-                <KpiCard
+                <Stat
                     label={t('column.fees')}
                     value={fmtCurrency(totals.fees, currency)}
-                    icon={<Wallet size={18} />}
-                    tone="info"
-                    sub={t('kpi.feesSub')}
+                    hint={t('kpi.feesSub')}
                 />
-                <KpiCard
-                    label={t('column.paid')}
-                    value={fmtCurrency(totals.paid, currency)}
-                    icon={<CurrencyCircleDollar size={18} />}
-                    tone="success"
-                />
-                <KpiCard
+                <Stat label={t('column.paid')} value={fmtCurrency(totals.paid, currency)} />
+                <Stat
                     label={t('column.due')}
                     value={fmtCurrency(totals.due, currency)}
-                    icon={<Receipt size={18} />}
-                    tone={totals.due > 0 ? 'warning' : 'default'}
+                    tone={totals.due > 0 ? 'warning' : 'neutral'}
                 />
-                <KpiCard
+                <Stat
                     label={t('kpi.collected')}
                     value={fmtPct(collected)}
-                    icon={<Percent size={18} />}
-                    tone={collected == null ? 'default' : collected >= 80 ? 'success' : 'warning'}
-                    sub={t('kpi.collectedSub')}
+                    tone={collected == null ? 'neutral' : collected >= 80 ? 'success' : 'warning'}
+                    hint={t('kpi.collectedSub')}
                 />
-                <KpiCard
+                <Stat
                     label={t('kpi.avgFee')}
                     value={fmtCurrency(
                         totals.admissions > 0 ? Math.round(totals.fees / totals.admissions) : null,
                         currency
                     )}
-                    icon={<Tag size={18} />}
                 />
-            </div>
+            </StatStrip>
 
             {(data?.by_month.length ?? 0) > 1 && (
                 <BreakdownTable
@@ -195,7 +187,9 @@ export function AdmissionsTab({
                 icon={<Megaphone size={18} />}
                 rows={data?.by_source ?? []}
                 nameHeader={t('column.source')}
-                nameOf={(r) => (r.key === UNKNOWN_SOURCE ? t('labels.noEnquiry') : r.key)}
+                nameOf={(r) =>
+                    r.key === UNKNOWN_SOURCE ? t('labels.noEnquiry') : codeToWords(r.key)
+                }
                 tags={tags}
                 tagLabel={tagLabel}
                 showTags
@@ -275,7 +269,7 @@ export function AdmissionsTab({
                     csvName={`admissions-by-field_${fromDate}_${toDate}.csv`}
                 />
             ) : (
-                <ReportSection title={t('sections.byFieldUnset')} icon={<MapPin size={18} />}>
+                <ReportSection title={t('sections.byFieldUnset')}>
                     <EmptyHint message={t('footnotes.fieldHint')} />
                 </ReportSection>
             )}
@@ -289,7 +283,7 @@ export function AdmissionsTab({
                 subOrgIds={subOrgIds}
             />
 
-            <p className="text-xs text-neutral-400">{t('footnotes.definitions')}</p>
+            <p className="text-caption text-neutral-500">{t('footnotes.definitions')}</p>
         </div>
     );
 }
@@ -341,7 +335,6 @@ function BreakdownTable({
     return (
         <ReportSection
             title={title}
-            icon={icon}
             actions={
                 <ExportWithColumnPickerButton
                     filename={csvName}
@@ -374,128 +367,118 @@ function BreakdownTable({
             {rows.length === 0 ? (
                 <EmptyHint />
             ) : (
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                        <thead>
-                            <tr className="whitespace-nowrap border-b border-neutral-200 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600">
-                                <th className="py-2 pr-3">{nameHeader}</th>
-                                {extraColumn && <th className="py-2 pr-3">{extraColumn.header}</th>}
-                                {tagCols.map((tag) => (
-                                    <th key={tag} className="py-2 pr-3 text-right">
-                                        {tagLabel(tag)}
-                                    </th>
-                                ))}
-                                <th className="py-2 pr-3 text-right">{t('column.admissions')}</th>
-                                <th className="py-2 pr-3 text-right">{t('column.share')}</th>
-                                <th className="py-2 pr-3 text-right">{t('column.fees')}</th>
-                                <th className="py-2 pr-3 text-right">{t('column.paid')}</th>
-                                <th className="py-2 pr-3 text-right">{t('column.due')}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {rows.map((r) => {
-                                const clickable = !!onRowClick && !!r.key;
-                                return (
-                                    <tr
-                                        key={r.key}
-                                        className={cn(
-                                            'group border-b border-neutral-100 last:border-0 hover:bg-neutral-50',
-                                            clickable && 'cursor-pointer'
-                                        )}
-                                        onClick={
-                                            clickable && onRowClick
-                                                ? () => onRowClick(r)
-                                                : undefined
-                                        }
-                                        title={clickable ? rowClickTitle?.(r) : undefined}
-                                    >
-                                        <td className="py-3 pr-3 font-medium text-neutral-900">
-                                            <span className="inline-flex items-center gap-1">
-                                                <span
-                                                    className={cn(
-                                                        clickable &&
-                                                            'text-primary-600 group-hover:underline'
-                                                    )}
-                                                >
-                                                    {nameOf(r)}
-                                                </span>
-                                                {clickable && (
-                                                    <CaretRight
-                                                        size={12}
-                                                        className="text-neutral-300 transition-colors group-hover:text-primary-500"
-                                                    />
+                <Table flush>
+                    <TableHeader>
+                        <TableRow className="whitespace-nowrap">
+                            <TableHead>{nameHeader}</TableHead>
+                            {extraColumn && <TableHead>{extraColumn.header}</TableHead>}
+                            {tagCols.map((tag) => (
+                                <TableHead key={tag} className="text-end">
+                                    {tagLabel(tag)}
+                                </TableHead>
+                            ))}
+                            <TableHead className="text-end">{t('column.admissions')}</TableHead>
+                            <TableHead className="text-end">{t('column.share')}</TableHead>
+                            <TableHead className="text-end">{t('column.fees')}</TableHead>
+                            <TableHead className="text-end">{t('column.paid')}</TableHead>
+                            <TableHead className="text-end">{t('column.due')}</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {rows.map((r) => {
+                            const clickable = !!onRowClick && !!r.key;
+                            return (
+                                <TableRow
+                                    key={r.key}
+                                    className={cn('group', clickable && 'cursor-pointer')}
+                                    onClick={
+                                        clickable && onRowClick ? () => onRowClick(r) : undefined
+                                    }
+                                    title={clickable ? rowClickTitle?.(r) : undefined}
+                                >
+                                    <TableCell className="font-medium text-neutral-900">
+                                        <span className="inline-flex items-center gap-1">
+                                            <span
+                                                className={cn(
+                                                    clickable &&
+                                                        'text-primary-600 group-hover:underline'
                                                 )}
-                                            </span>
-                                        </td>
-                                        {extraColumn && (
-                                            <td className="py-3 pr-3 text-neutral-600">
-                                                {extraColumn.value(r)}
-                                            </td>
-                                        )}
-                                        {tagCols.map((tag) => (
-                                            <td
-                                                key={tag}
-                                                className="py-3 pr-3 text-right text-neutral-700"
                                             >
-                                                {fmtNumber(r.tag_counts[tag] ?? 0)}
-                                            </td>
-                                        ))}
-                                        <td className="py-3 pr-3 text-right font-semibold text-neutral-900">
-                                            {fmtNumber(r.admissions)}
-                                        </td>
-                                        <td className="py-3 pr-3 text-right text-neutral-600">
-                                            {fmtPct(share(r.admissions))}
-                                        </td>
-                                        <td className="py-3 pr-3 text-right text-neutral-800">
-                                            {fmtCurrency(r.fees, currency)}
-                                        </td>
-                                        <td className="py-3 pr-3 text-right text-green-700">
-                                            {fmtCurrency(r.paid, currency)}
-                                        </td>
-                                        <td className="py-3 pr-3 text-right text-warning-700">
-                                            {fmtCurrency(r.due, currency)}
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-                            <tr className="border-t border-neutral-200 font-semibold text-neutral-900">
-                                <td className="py-3 pr-3">{t('column.total')}</td>
-                                {extraColumn && <td className="py-3 pr-3" />}
-                                {tagCols.map((tag) => (
-                                    <td key={tag} className="py-3 pr-3 text-right">
-                                        {fmtNumber(sum((r) => r.tag_counts[tag] ?? 0))}
-                                    </td>
-                                ))}
-                                <td className="py-3 pr-3 text-right">
-                                    {fmtNumber(sum((r) => r.admissions))}
-                                </td>
-                                <td className="py-3 pr-3 text-right">
-                                    {fmtPct(share(sum((r) => r.admissions)))}
-                                </td>
-                                <td className="py-3 pr-3 text-right">
-                                    {fmtCurrency(
-                                        sum((r) => r.fees),
-                                        currency
+                                                {nameOf(r)}
+                                            </span>
+                                            {clickable && (
+                                                <CaretRight
+                                                    size={12}
+                                                    className="text-neutral-300 transition-colors group-hover:text-primary-500"
+                                                />
+                                            )}
+                                        </span>
+                                    </TableCell>
+                                    {extraColumn && (
+                                        <TableCell className="text-neutral-600">
+                                            {extraColumn.value(r)}
+                                        </TableCell>
                                     )}
-                                </td>
-                                <td className="py-3 pr-3 text-right">
-                                    {fmtCurrency(
-                                        sum((r) => r.paid),
-                                        currency
-                                    )}
-                                </td>
-                                <td className="py-3 pr-3 text-right">
-                                    {fmtCurrency(
-                                        sum((r) => r.due),
-                                        currency
-                                    )}
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+                                    {tagCols.map((tag) => (
+                                        <TableCell key={tag} className="text-end">
+                                            {fmtNumber(r.tag_counts[tag] ?? 0)}
+                                        </TableCell>
+                                    ))}
+                                    <TableCell className="text-end font-semibold text-neutral-900">
+                                        {fmtNumber(r.admissions)}
+                                    </TableCell>
+                                    <TableCell className="text-end text-neutral-600">
+                                        {fmtPct(share(r.admissions))}
+                                    </TableCell>
+                                    <TableCell className="text-end">
+                                        {fmtCurrency(r.fees, currency)}
+                                    </TableCell>
+                                    <TableCell className="text-end">
+                                        {fmtCurrency(r.paid, currency)}
+                                    </TableCell>
+                                    <TableCell className="text-end">
+                                        {fmtCurrency(r.due, currency)}
+                                    </TableCell>
+                                </TableRow>
+                            );
+                        })}
+                        <TableRow className="font-semibold">
+                            <TableCell>{t('column.total')}</TableCell>
+                            {extraColumn && <TableCell />}
+                            {tagCols.map((tag) => (
+                                <TableCell key={tag} className="text-end">
+                                    {fmtNumber(sum((r) => r.tag_counts[tag] ?? 0))}
+                                </TableCell>
+                            ))}
+                            <TableCell className="text-end">
+                                {fmtNumber(sum((r) => r.admissions))}
+                            </TableCell>
+                            <TableCell className="text-end">
+                                {fmtPct(share(sum((r) => r.admissions)))}
+                            </TableCell>
+                            <TableCell className="text-end">
+                                {fmtCurrency(
+                                    sum((r) => r.fees),
+                                    currency
+                                )}
+                            </TableCell>
+                            <TableCell className="text-end">
+                                {fmtCurrency(
+                                    sum((r) => r.paid),
+                                    currency
+                                )}
+                            </TableCell>
+                            <TableCell className="text-end">
+                                {fmtCurrency(
+                                    sum((r) => r.due),
+                                    currency
+                                )}
+                            </TableCell>
+                        </TableRow>
+                    </TableBody>
+                </Table>
             )}
-            {footnote && <p className="text-xs text-neutral-400">{footnote}</p>}
+            {footnote && <p className="text-caption text-neutral-500">{footnote}</p>}
         </ReportSection>
     );
 }

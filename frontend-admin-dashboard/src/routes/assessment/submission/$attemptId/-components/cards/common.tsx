@@ -8,6 +8,7 @@ import { RubricChangedBadge } from '@/routes/assessment/evaluation-ai/$attemptId
 import { formatMark } from '@/services/submission-review/marks';
 import type { QuestionDetail, QuestionRow, SubmissionOutline } from '@/services/submission-review/types';
 import type { PaperQuestion } from '../../-utils/paper';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 /** Everything a W3 card renders from. */
 export interface CardProps {
@@ -27,7 +28,7 @@ export interface CardProps {
 }
 
 export const Heading = ({ children }: { children: ReactNode }) => (
-    <h4 className="mb-2 text-caption font-semibold uppercase tracking-wide text-neutral-500">{children}</h4>
+    <h4 className="mb-2 text-caption font-medium text-neutral-500">{children}</h4>
 );
 
 /** Rich text from the paper (HTML) read-only; plain/LaTeX text through the LaTeX renderer. */
@@ -143,27 +144,27 @@ export const CriteriaTable = ({
                 </Heading>
                 <RubricChangedBadge evaluationVersion={ai.rubric_version} currentVersion={currentRubricVersion} />
             </div>
-            <div className="overflow-x-auto rounded-md border border-neutral-200">
-                <table className="w-full min-w-96">
-                    <thead className="bg-neutral-100">
-                        <tr>
-                            <th className="p-2.5 text-start text-caption font-semibold text-neutral-600">{t('card.point')}</th>
-                            <th className="w-24 p-2.5 text-end text-caption font-semibold text-neutral-600">{t('card.marks')}</th>
-                            <th className="p-2.5 text-start text-caption font-semibold text-neutral-600">{t('card.aiReason')}</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-neutral-200">
+            <div className="overflow-x-auto rounded-xl border border-neutral-200">
+                <Table className="min-w-96">
+                    <TableHeader className="bg-neutral-50">
+                        <TableRow>
+                            <TableHead>{t('card.point')}</TableHead>
+                            <TableHead className="w-24 text-end">{t('card.marks')}</TableHead>
+                            <TableHead>{t('card.aiReason')}</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
                         {ai.criteria_breakdown.map((c, i) => (
-                            <tr key={`${c.criteria_name}-${i}`}>
-                                <td className="p-2.5 text-body font-medium text-neutral-800">{c.criteria_name}</td>
-                                <td className="whitespace-nowrap p-2.5 text-end text-body font-semibold tabular-nums text-neutral-900">
+                            <TableRow key={`${c.criteria_name}-${i}`}>
+                                <TableCell className="font-medium">{c.criteria_name}</TableCell>
+                                <TableCell className="whitespace-nowrap text-end font-semibold text-neutral-900">
                                     {formatCriterionMarks(c)}
-                                </td>
-                                <td className="p-2.5 text-body text-neutral-600">{c.reason}</td>
-                            </tr>
+                                </TableCell>
+                                <TableCell className="text-neutral-600">{c.reason}</TableCell>
+                            </TableRow>
                         ))}
-                    </tbody>
-                </table>
+                    </TableBody>
+                </Table>
             </div>
             {ai.teacher_changed_total && (
                 <p className="text-caption text-neutral-600">

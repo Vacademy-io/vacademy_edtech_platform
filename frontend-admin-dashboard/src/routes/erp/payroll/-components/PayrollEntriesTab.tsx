@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { CaretDown, CaretRight, PauseCircle, PlayCircle, Users } from '@phosphor-icons/react';
+import { CaretDown, CaretRight, PauseCircle, PlayCircle } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { MyButton } from '@/components/design-system/button';
@@ -303,7 +303,6 @@ export const PayrollEntriesTab = ({
     if (!isLoading && rows.length === 0) {
         return (
             <HrEmptyState
-                icon={<Users size={32} className="text-neutral-300" />}
                 title={t('empty.title')}
                 description={t('empty.description')}
             />

@@ -196,7 +196,7 @@ function InstituteAdminSubOrgPage() {
                         : t('helmet.title', { termPlural })}
                 </title>
             </Helmet>
-            <div className="p-5">
+            <div>
                 <SubOrgModuleGate>
                     {/* Same header shape as the Manage <SubOrgs> list this page drills down
                         from: back link, icon + name (+ plan status when the list is already in

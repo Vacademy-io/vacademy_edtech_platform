@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Trash2, Loader2, AlertTriangle } from 'lucide-react';
+import { CircleNotch, Warning } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
@@ -16,6 +16,8 @@ import {
     type CustomFieldMappingUsage,
 } from '@/services/custom-field-mappings';
 import { toast } from 'sonner';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { actionName } from '@/lib/action-names';
 
 const TYPE_LABELS: Record<string, string> = {
     DEFAULT_CUSTOM_FIELD: 'Default (Institute-wide)',
@@ -26,11 +28,11 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 const TYPE_COLORS: Record<string, string> = {
-    DEFAULT_CUSTOM_FIELD: 'bg-blue-100 text-blue-700',
-    ENROLL_INVITE: 'bg-green-100 text-green-700',
-    AUDIENCE_FORM: 'bg-purple-100 text-purple-700',
-    SESSION: 'bg-orange-100 text-orange-700',
-    ASSESSMENT: 'bg-rose-100 text-rose-700',
+    DEFAULT_CUSTOM_FIELD: 'bg-neutral-100 text-neutral-700',
+    ENROLL_INVITE: 'bg-neutral-100 text-neutral-700',
+    AUDIENCE_FORM: 'bg-neutral-100 text-neutral-700',
+    SESSION: 'bg-neutral-100 text-neutral-700',
+    ASSESSMENT: 'bg-neutral-100 text-neutral-700',
 };
 
 interface CustomFieldDeleteDialogProps {
@@ -137,30 +139,27 @@ export const CustomFieldDeleteDialog: React.FC<CustomFieldDeleteDialogProps> = (
             <DialogContent className="max-h-[80vh] overflow-y-auto sm:max-w-lg">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <Trash2 className="size-5 text-red-500" />
                         Delete Field: {fieldName}
                     </DialogTitle>
                 </DialogHeader>
 
                 {isLoading ? (
                     <div className="flex items-center justify-center py-8">
-                        <Loader2 className="size-6 animate-spin text-gray-400" />
+                        <CircleNotch className="size-6 animate-spin text-gray-400" />
                     </div>
                 ) : loadError ? (
-                    <div className="flex flex-col items-center gap-2 py-6 text-center">
-                        <AlertTriangle className="size-8 text-amber-500" />
-                        <p className="text-sm text-gray-600">
-                            Could not load usage data for this field. The API
-                            endpoint may not be deployed yet.
-                        </p>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={loadUsages}
-                        >
-                            Retry
-                        </Button>
-                    </div>
+                    <EmptyState
+                        compact
+                        tone="warning"
+                        title="Could not load usage data for this field. The API endpoint may not be deployed yet."
+                        action={<Button
+                                variant="outline"
+                                size="sm"
+                                onClick={loadUsages}
+                            >
+                                Retry
+                            </Button>}
+                    />
                 ) : safeUsages.length === 0 ? (
                     <p className="py-4 text-sm text-gray-500">
                         No active mappings found for this field.
@@ -179,8 +178,8 @@ export const CustomFieldDeleteDialog: React.FC<CustomFieldDeleteDialogProps> = (
                         {hasDefault && selected.has(
                             usages.find((u) => u.type === 'DEFAULT_CUSTOM_FIELD')?.mapping_id ?? ''
                         ) && (
-                            <div className="flex items-start gap-2 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-                                <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                            <div className="flex items-start gap-2 rounded border border-warning-200 bg-warning-50 p-3 text-sm text-warning-700">
+                                <Warning className="mt-0.5 size-4 shrink-0" />
                                 <span>
                                     You are deleting the <strong>DEFAULT</strong>{' '}
                                     mapping. This field will no longer appear as
@@ -192,7 +191,7 @@ export const CustomFieldDeleteDialog: React.FC<CustomFieldDeleteDialogProps> = (
                         )}
 
                         <div className="flex items-center gap-2 border-b pb-2">
-                            <Checkbox
+                            <Checkbox aria-label={actionName('selectAll')}
                                 checked={selected.size === usages.length}
                                 onCheckedChange={toggleAll}
                             />
@@ -209,7 +208,7 @@ export const CustomFieldDeleteDialog: React.FC<CustomFieldDeleteDialogProps> = (
                                     >
                                         {TYPE_LABELS[type] ?? type}
                                     </Badge>
-                                    <span className="text-xs text-gray-400">
+                                    <span className="text-xs text-neutral-500">
                                         {items.length} mapping(s)
                                     </span>
                                 </div>
@@ -218,7 +217,7 @@ export const CustomFieldDeleteDialog: React.FC<CustomFieldDeleteDialogProps> = (
                                         key={usage.mapping_id}
                                         className="flex cursor-pointer items-center gap-3 rounded px-2 py-1.5 hover:bg-gray-50"
                                     >
-                                        <Checkbox
+                                        <Checkbox aria-label={actionName('selectRow')}
                                             checked={selected.has(usage.mapping_id)}
                                             onCheckedChange={() =>
                                                 toggleOne(usage.mapping_id)
@@ -240,7 +239,7 @@ export const CustomFieldDeleteDialog: React.FC<CustomFieldDeleteDialogProps> = (
                     </div>
                 )}
 
-                <DialogFooter className="gap-2 pt-4">
+                <DialogFooter className="pt-4">
                     <Button
                         variant="outline"
                         onClick={() => onOpenChange(false)}
@@ -255,7 +254,7 @@ export const CustomFieldDeleteDialog: React.FC<CustomFieldDeleteDialogProps> = (
                     >
                         {isDeleting ? (
                             <>
-                                <Loader2 className="mr-2 size-4 animate-spin" />
+                                <CircleNotch className="me-2 size-4 animate-spin" />
                                 Deleting...
                             </>
                         ) : (

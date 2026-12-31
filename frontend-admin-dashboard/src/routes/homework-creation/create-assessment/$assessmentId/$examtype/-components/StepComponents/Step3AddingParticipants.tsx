@@ -69,6 +69,7 @@ import type {
     DropdownOption,
 } from '@/components/common/custom-fields/AddCustomFieldDialog';
 import { CustomFieldRenderer } from '@/components/common/custom-fields/CustomFieldRenderer';
+import { actionName } from '@/lib/action-names';
 type TestAccessFormType = TestAccessFormValues;
 
 const Step3AddingParticipants: React.FC<StepContentProps> = ({
@@ -504,7 +505,7 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
         <FormProvider {...form}>
             <form>
                 <div className="m-0 flex items-center justify-between p-0">
-                    <h1>{t('header.title')}</h1>
+                    <h2 className="text-title text-neutral-900">{t('header.title')}</h2>
                     <MyButton
                         type="button"
                         scale="large"
@@ -517,7 +518,7 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                 <Separator className="my-4" />
                 <div className="flex flex-col gap-4">
                     <div className="flex flex-col gap-3" id="open-assessment">
-                        <h1>{t('participantAccess.heading')}</h1>
+                        <h2 className="text-title text-neutral-900">{t('participantAccess.heading')}</h2>
                         <FormField
                             control={form.control}
                             name="closed_test" // Use the parent key to handle both fields
@@ -553,7 +554,7 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                                     </FormControl>
                                                     <FormLabel className="font-semibold">
                                                         {t('participantAccess.closedTest.label')}{' '}
-                                                        <span className="font-thin">
+                                                        <span>
                                                             {t(
                                                                 'participantAccess.closedTest.description',
                                                                 {
@@ -578,7 +579,7 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                                     </FormControl>
                                                     <FormLabel className="font-semibold">
                                                         {t('participantAccess.openTest.label')}{' '}
-                                                        <span className="font-thin">
+                                                        <span>
                                                             {t(
                                                                 'participantAccess.openTest.description',
                                                                 {
@@ -601,7 +602,7 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                     {watch('open_test.checked') && (
                         <>
                             <div className="mt-2 flex flex-col gap-4">
-                                <h1>{t('registration.heading')}</h1>
+                                <h2 className="text-title text-neutral-900">{t('registration.heading')}</h2>
                                 <div className="-mt-2 flex items-start gap-4">
                                     {getStepKey({
                                         assessmentDetails,
@@ -625,9 +626,8 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                                             required
                                                             size="large"
                                                             label={t('registration.startDateLabel')}
-                                                            labelStyle="font-thin"
+
                                                             {...field}
-                                                            className="w-full"
                                                         />
                                                     </FormControl>
                                                 </FormItem>
@@ -656,9 +656,8 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                                             required
                                                             size="large"
                                                             label={t('registration.endDateLabel')}
-                                                            labelStyle="font-thin"
+
                                                             {...field}
-                                                            className="w-full"
                                                         />
                                                     </FormControl>
                                                 </FormItem>
@@ -668,7 +667,7 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                 </div>
                             </div>
                             <div className="mt-2 flex flex-col gap-6">
-                                <h1 className="-mb-5">{t('registration.aboutHeading')}</h1>
+                                <h2 className="-mb-5 text-body text-neutral-700">{t('registration.aboutHeading')}</h2>
                                 <FormField
                                     control={control}
                                     name="open_test.instructions"
@@ -696,7 +695,7 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                             }) === 'REQUIRED' && (
                                 <div className="flex w-full flex-col gap-4">
                                     <div className="flex flex-col">
-                                        <h1>{t('registration.fields.heading')}</h1>
+                                        <h2 className="text-title text-neutral-900">{t('registration.fields.heading')}</h2>
                                         <p className="text-caption text-neutral-500">
                                             {t('registration.fields.helperText')}
                                         </p>
@@ -869,9 +868,9 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                             </MyButton>
                                         </DialogTrigger>
                                         <DialogContent className="p-0">
-                                            <h1 className="rounded-md bg-primary-50 p-4 font-semibold text-primary-500">
+                                            <h2 className="text-title border-b p-4 text-neutral-900">
                                                 {t('registration.preview.heading')}
-                                            </h1>
+                                            </h2>
                                             <div className="flex max-h-dialog-tall flex-col gap-4 overflow-y-auto px-4 py-2">
                                                 {customFields?.map((testInputFields, idx) => {
                                                     return (
@@ -879,14 +878,12 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                                             className="flex w-full flex-col items-start gap-1.5"
                                                             key={idx}
                                                         >
-                                                            <h1 className="text-sm">
+                                                            <p className="text-sm">
                                                                 {testInputFields.name}
                                                                 {testInputFields.isRequired && (
-                                                                    <span className="text-subtitle text-danger-600">
-                                                                        *
-                                                                    </span>
+                                                                    <span className="ms-0.5 text-danger-600">*</span>
                                                                 )}
-                                                            </h1>
+                                                            </p>
                                                             <CustomFieldRenderer
                                                                 type={testInputFields.type}
                                                                 name={testInputFields.name}
@@ -934,7 +931,7 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                     <Separator className="my-4" />
                     <div className="flex items-center justify-between" id="join-link-qr-code">
                         <div className="flex flex-col gap-2">
-                            <h1>{t('joinLink.heading')}</h1>
+                            <h2 className="text-title text-neutral-900">{t('joinLink.heading')}</h2>
                             <div className="flex items-center gap-8">
                                 <div className="flex items-center gap-4">
                                     <FormField
@@ -958,7 +955,7 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                             </FormItem>
                                         )}
                                     />
-                                    <MyButton
+                                    <MyButton title={actionName('copy')}
                                         type="button"
                                         scale="small"
                                         buttonType="secondary"
@@ -971,7 +968,7 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                             </div>
                         </div>
                         <div className="flex flex-col gap-2">
-                            <h1>{t('qrCode.heading')}</h1>
+                            <h2 className="text-title text-neutral-900">{t('qrCode.heading')}</h2>
                             <div className="flex items-center gap-8">
                                 <div className="flex items-center gap-4">
                                     <FormField
@@ -989,7 +986,7 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                             </FormItem>
                                         )}
                                     />
-                                    <MyButton
+                                    <MyButton title={actionName('download')}
                                         type="button"
                                         scale="small"
                                         buttonType="secondary"
@@ -1026,7 +1023,7 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                             key: 'notify_participants',
                         }) === 'REQUIRED' && (
                             <div className="flex flex-col gap-4">
-                                <h1>{t('notifyParticipants.heading')}</h1>
+                                <h2 className="text-title text-neutral-900">{t('notifyParticipants.heading')}</h2>
                                 <FormField
                                     control={control}
                                     name={`notify_student.when_assessment_created`}
@@ -1036,14 +1033,9 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                                 <Checkbox
                                                     checked={field.value}
                                                     onCheckedChange={field.onChange}
-                                                    className={`size-5 rounded-sm border-2 shadow-none ${
-                                                        field.value
-                                                            ? 'border-none bg-primary-500 text-white' // Blue background and red tick when checked
-                                                            : '' // Default styles when unchecked
-                                                    }`}
                                                 />
                                             </FormControl>
-                                            <FormLabel className="!mb-1 font-thin">
+                                            <FormLabel className="!mb-1">
                                                 {t('notifyParticipants.whenAssessmentCreated')}
                                             </FormLabel>
                                         </FormItem>
@@ -1058,14 +1050,9 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                                 <Checkbox
                                                     checked={field.value}
                                                     onCheckedChange={field.onChange}
-                                                    className={`size-5 rounded-sm border-2 shadow-none ${
-                                                        field.value
-                                                            ? 'border-none bg-primary-500 text-white' // Blue background and red tick when checked
-                                                            : '' // Default styles when unchecked
-                                                    }`}
                                                 />
                                             </FormControl>
-                                            <FormLabel className="!mb-1 font-thin">
+                                            <FormLabel className="!mb-1">
                                                 {t('notifyParticipants.beforeAssessmentGoesLive')}
                                             </FormLabel>
                                         </FormItem>
@@ -1074,7 +1061,7 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                 {watch('notify_student.before_assessment_goes_live')?.checked && (
                                     <SelectField
                                         label={t('notifyParticipants.notifyBeforeLabel')}
-                                        labelStyle="font-thin"
+
                                         name="notify_student.before_assessment_goes_live.value"
                                         options={timeLimit.map((option, index) => ({
                                             value: option,
@@ -1083,7 +1070,7 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                         }))}
                                         control={form.control}
                                         required
-                                        className="w-56 font-thin"
+                                        className="w-56"
                                     />
                                 )}
                                 <FormField
@@ -1095,14 +1082,9 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                                 <Checkbox
                                                     checked={field.value}
                                                     onCheckedChange={field.onChange}
-                                                    className={`size-5 rounded-sm border-2 shadow-none ${
-                                                        field.value
-                                                            ? 'border-none bg-primary-500 text-white' // Blue background and red tick when checked
-                                                            : '' // Default styles when unchecked
-                                                    }`}
                                                 />
                                             </FormControl>
-                                            <FormLabel className="!mb-1 font-thin">
+                                            <FormLabel className="!mb-1">
                                                 {t('notifyParticipants.whenAssessmentLive')}
                                             </FormLabel>
                                         </FormItem>
@@ -1117,14 +1099,9 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                                 <Checkbox
                                                     checked={field.value}
                                                     onCheckedChange={field.onChange}
-                                                    className={`size-5 rounded-sm border-2 shadow-none ${
-                                                        field.value
-                                                            ? 'border-none bg-primary-500 text-white' // Blue background and red tick when checked
-                                                            : '' // Default styles when unchecked
-                                                    }`}
                                                 />
                                             </FormControl>
-                                            <FormLabel className="!mb-1 font-thin">
+                                            <FormLabel className="!mb-1">
                                                 {t('notifyParticipants.whenReportGenerated')}
                                             </FormLabel>
                                         </FormItem>
@@ -1139,7 +1116,7 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                             key: "notify_parents",
                         }) === "REQUIRED" && (
                             <div className="flex flex-col gap-4">
-                                <h1>Notify Parents via Email:</h1>
+                                <h2 className="text-title text-neutral-900">Notify Parents via Email:</h2>
                                 <FormField
                                     control={control}
                                     name={`notify_parent.when_assessment_created`}
@@ -1149,14 +1126,9 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                                 <Checkbox
                                                     checked={field.value}
                                                     onCheckedChange={field.onChange}
-                                                    className={`size-5 rounded-sm border-2 shadow-none ${
-                                                        field.value
-                                                            ? "border-none bg-primary-500 text-white" // Blue background and red tick when checked
-                                                            : "" // Default styles when unchecked
-                                                    }`}
                                                 />
                                             </FormControl>
-                                            <FormLabel className="!mb-1 font-thin">
+                                            <FormLabel className="!mb-1">
                                                 When Assessment is created
                                             </FormLabel>
                                         </FormItem>
@@ -1171,14 +1143,9 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                                 <Checkbox
                                                     checked={field.value}
                                                     onCheckedChange={field.onChange}
-                                                    className={`size-5 rounded-sm border-2 shadow-none ${
-                                                        field.value
-                                                            ? "border-none bg-primary-500 text-white" // Blue background and red tick when checked
-                                                            : "" // Default styles when unchecked
-                                                    }`}
                                                 />
                                             </FormControl>
-                                            <FormLabel className="!mb-1 font-thin">
+                                            <FormLabel className="!mb-1">
                                                 Before Assessment goes live
                                             </FormLabel>
                                         </FormItem>
@@ -1187,7 +1154,7 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                 {watch("notify_parent.before_assessment_goes_live").checked && (
                                     <SelectField
                                         label="Notify Before"
-                                        labelStyle="font-thin"
+
                                         name="notify_parent.before_assessment_goes_live.value"
                                         options={timeLimit.map((option, index) => ({
                                             value: option,
@@ -1196,7 +1163,7 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                         }))}
                                         control={form.control}
                                         required
-                                        className="w-56 font-thin"
+                                        className="w-56"
                                     />
                                 )}
                                 <FormField
@@ -1208,14 +1175,9 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                                 <Checkbox
                                                     checked={field.value}
                                                     onCheckedChange={field.onChange}
-                                                    className={`size-5 rounded-sm border-2 shadow-none ${
-                                                        field.value
-                                                            ? "border-none bg-primary-500 text-white" // Blue background and red tick when checked
-                                                            : "" // Default styles when unchecked
-                                                    }`}
                                                 />
                                             </FormControl>
-                                            <FormLabel className="!mb-1 font-thin">
+                                            <FormLabel className="!mb-1">
                                                 When Assessment goes live
                                             </FormLabel>
                                         </FormItem>
@@ -1230,14 +1192,9 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                                 <Checkbox
                                                     checked={field.value}
                                                     onCheckedChange={field.onChange}
-                                                    className={`size-5 rounded-sm border-2 shadow-none ${
-                                                        field.value
-                                                            ? "border-none bg-primary-500 text-white" // Blue background and red tick when checked
-                                                            : "" // Default styles when unchecked
-                                                    }`}
                                                 />
                                             </FormControl>
-                                            <FormLabel className="!mb-1 font-thin">
+                                            <FormLabel className="!mb-1">
                                                 When students appears for the Assessment
                                             </FormLabel>
                                         </FormItem>
@@ -1252,14 +1209,9 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                                 <Checkbox
                                                     checked={field.value}
                                                     onCheckedChange={field.onChange}
-                                                    className={`size-5 rounded-sm border-2 shadow-none ${
-                                                        field.value
-                                                            ? "border-none bg-primary-500 text-white" // Blue background and red tick when checked
-                                                            : "" // Default styles when unchecked
-                                                    }`}
                                                 />
                                             </FormControl>
-                                            <FormLabel className="!mb-1 font-thin">
+                                            <FormLabel className="!mb-1">
                                                 When students finishes the Assessment
                                             </FormLabel>
                                         </FormItem>
@@ -1274,14 +1226,9 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                                                 <Checkbox
                                                     checked={field.value}
                                                     onCheckedChange={field.onChange}
-                                                    className={`size-5 rounded-sm border-2 shadow-none ${
-                                                        field.value
-                                                            ? "border-none bg-primary-500 text-white" // Blue background and red tick when checked
-                                                            : "" // Default styles when unchecked
-                                                    }`}
                                                 />
                                             </FormControl>
-                                            <FormLabel className="!mb-1 font-thin">
+                                            <FormLabel className="!mb-1">
                                                 When assessment reports are generated
                                             </FormLabel>
                                         </FormItem>

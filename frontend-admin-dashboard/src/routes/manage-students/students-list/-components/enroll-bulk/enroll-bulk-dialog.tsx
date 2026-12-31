@@ -250,7 +250,7 @@ export const EnrollBulkDialog = () => {
                                                         ContentTerms.Course,
                                                         SystemTerms.Course
                                                     )}
-                                                    <span className="text-subtitle text-danger-600">
+                                                    <span className="ms-0.5 text-danger-600">
                                                         *
                                                     </span>
                                                 </div>
@@ -288,8 +288,8 @@ export const EnrollBulkDialog = () => {
                                                     {getTerminology(
                                                         ContentTerms.Session,
                                                         SystemTerms.Session
-                                                    )}{' '}
-                                                    <span className="text-subtitle text-danger-600">
+                                                    )}
+                                                    <span className="ms-0.5 text-danger-600">
                                                         *
                                                     </span>
                                                 </div>
@@ -329,8 +329,8 @@ export const EnrollBulkDialog = () => {
                                                     {getTerminology(
                                                         ContentTerms.Level,
                                                         SystemTerms.Level
-                                                    )}{' '}
-                                                    <span className="text-subtitle text-danger-600">
+                                                    )}
+                                                    <span className="ms-0.5 text-danger-600">
                                                         *
                                                     </span>
                                                 </div>

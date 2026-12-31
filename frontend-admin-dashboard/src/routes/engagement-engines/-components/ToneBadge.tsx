@@ -1,33 +1,18 @@
-import { cn } from '@/lib/utils';
+import { StatusPill, type StatusTone } from '@/components/design-system/status-chips';
 
-type Tone = 'success' | 'warning' | 'danger' | 'neutral' | 'info';
-
-const TONE_CLASS: Record<Tone, string> = {
-    success: 'bg-success-50 text-success-600 border-success-200',
-    warning: 'bg-warning-50 text-warning-600 border-warning-200',
-    danger: 'bg-danger-50 text-danger-600 border-danger-200',
-    info: 'bg-info-50 text-info-600 border-info-200',
-    neutral: 'bg-neutral-100 text-neutral-500 border-neutral-200',
-};
-
+/** The state of an engine, a task or a message, in the house look for states. */
 export function ToneBadge({
     label,
     tone,
     className,
 }: {
     label: string;
-    tone: Tone;
+    tone: Exclude<StatusTone, 'brand'>;
     className?: string;
 }) {
     return (
-        <span
-            className={cn(
-                'inline-flex w-fit items-center rounded-md border px-2 py-0.5 text-caption font-medium',
-                TONE_CLASS[tone],
-                className
-            )}
-        >
+        <StatusPill tone={tone} className={className}>
             {label}
-        </span>
+        </StatusPill>
     );
 }

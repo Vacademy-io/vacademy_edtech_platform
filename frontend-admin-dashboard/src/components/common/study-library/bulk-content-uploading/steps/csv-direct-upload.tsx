@@ -94,7 +94,7 @@ export const CsvDirectUpload = ({ onManifestCsvSelected }: CsvDirectUploadProps)
                 <div
                     {...filesDropzone.getRootProps()}
                     className={cn(
-                        'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-6 py-8 transition-colors',
+                        'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-6 py-8 transition-colors',
                         filesDropzone.isDragActive
                             ? 'border-primary-500 bg-primary-50'
                             : 'border-neutral-300 bg-white hover:border-primary-300'
@@ -165,7 +165,7 @@ export const CsvDirectUpload = ({ onManifestCsvSelected }: CsvDirectUploadProps)
                 <div
                     {...csvDropzone.getRootProps()}
                     className={cn(
-                        'flex cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-dashed px-6 py-6 transition-colors',
+                        'flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed px-6 py-6 transition-colors',
                         csvDropzone.isDragActive
                             ? 'border-primary-500 bg-primary-50'
                             : 'border-neutral-300 bg-white hover:border-primary-300'

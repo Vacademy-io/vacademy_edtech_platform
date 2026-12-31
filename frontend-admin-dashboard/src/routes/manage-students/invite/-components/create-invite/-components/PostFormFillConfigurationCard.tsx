@@ -2,10 +2,10 @@ import { UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { InviteLinkFormValues } from '../GenerateInviteLinkSchema';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface PostFormFillConfigurationCardProps {
     form: UseFormReturn<InviteLinkFormValues>;
@@ -14,13 +14,9 @@ interface PostFormFillConfigurationCardProps {
 const PostFormFillConfigurationCard = ({ form }: PostFormFillConfigurationCardProps) => {
     const { t } = useTranslation('manageStudentsPostFormFillConfigurationCard');
     return (
-        <Card className="shadow-none rounded-sm bg-neutral-50/50">
-            <CardHeader className="border-b bg-neutral-100/50 p-4">
-                <CardTitle className="text-base font-semibold text-neutral-800">
-                    {t('title')}
-                </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6 p-4">
+        <SectionCard
+            title={t('title')}
+        >
                 <div className="grid grid-cols-1 gap-6">
                     <FormField
                         control={form.control}
@@ -145,7 +141,7 @@ const PostFormFillConfigurationCard = ({ form }: PostFormFillConfigurationCardPr
 
                     {form.watch('postformfillConfiguration.collectBillingContactDetails') && (
                         <div className="space-y-4 rounded-lg border border-dashed p-4">
-                            <p className="text-xs font-semibold uppercase tracking-wide text-neutral-600">
+                            <p className="text-caption font-medium text-neutral-600">
                                 {t('billingContactFields.heading')}
                             </p>
                             <p className="text-xs text-neutral-500">
@@ -162,7 +158,7 @@ const PostFormFillConfigurationCard = ({ form }: PostFormFillConfigurationCardPr
                                         name={`postformfillConfiguration.billingContactFields.${key}.label` as const}
                                         render={({ field }) => (
                                             <FormItem className="sm:col-span-6">
-                                                <FormLabel className="text-xs">
+                                                <FormLabel className="text-caption text-neutral-600">
                                                     {t('billingContactFields.fieldLabelTemplate', {
                                                         field: t(`billingContactFields.fieldNames.${key}`),
                                                     })}
@@ -197,7 +193,7 @@ const PostFormFillConfigurationCard = ({ form }: PostFormFillConfigurationCardPr
                                             name="postformfillConfiguration.billingContactFields.role.options"
                                             render={({ field }) => (
                                                 <FormItem className="sm:col-span-12">
-                                                    <FormLabel className="text-xs">{t('billingContactFields.options.label')}</FormLabel>
+                                                    <FormLabel className="text-caption text-neutral-600">{t('billingContactFields.options.label')}</FormLabel>
                                                     <FormControl>
                                                         <Input
                                                             placeholder={t('billingContactFields.options.placeholder')}
@@ -217,8 +213,7 @@ const PostFormFillConfigurationCard = ({ form }: PostFormFillConfigurationCardPr
                         </div>
                     )}
                 </div>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };
 

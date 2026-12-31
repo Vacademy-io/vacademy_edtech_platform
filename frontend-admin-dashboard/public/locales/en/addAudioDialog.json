@@ -19,7 +19,7 @@
     },
     "toasts": {
         "reorderFailed": "Slide created but reordering failed",
-        "createSuccess": "Audio slide created successfully!",
+        "createSuccess": "Audio slide created",
         "createFailed": "Failed to create audio slide"
     },
     "actions": {

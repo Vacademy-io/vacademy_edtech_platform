@@ -201,7 +201,7 @@ export function AiClassTopicForm({
                         disable={reading || !link.trim()}
                         onClick={() => void read({ url: link.trim() })}
                     >
-                        <YoutubeLogo size={16} className="me-1.5" />
+                        <YoutubeLogo size={16} />
                         {t('topic.readYoutube')}
                     </MyButton>
                 </div>

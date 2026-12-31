@@ -25,5 +25,7 @@
         "invalidCredentials": "Identifiants invalides",
         "tooManyAttempts": "Trop d'essais avec un mot de passe incorrect. Patientez 15 minutes, puis réessayez.",
         "invalidUsernamePassword": "Nom d'utilisateur ou mot de passe invalide"
-    }
+    },
+    "title": "Connexion",
+    "whoFor": "Pour les administrateurs, les enseignants et le personnel."
 }

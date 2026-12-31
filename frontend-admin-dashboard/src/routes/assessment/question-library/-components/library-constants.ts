@@ -17,9 +17,9 @@ export const ALL_QUESTIONS = '__all__';
 export const UNSORTED = '__unsorted__';
 
 export const difficultyTone: Record<string, string> = {
-    EASY: 'bg-success-50 text-success-600',
-    MEDIUM: 'bg-warning-50 text-warning-600',
-    HARD: 'bg-danger-50 text-danger-600',
+    EASY: 'bg-success-50 text-success-700',
+    MEDIUM: 'bg-warning-50 text-warning-700',
+    HARD: 'bg-danger-50 text-danger-700',
 };
 
 /** Bar segment colours for the difficulty split. */

@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -11,6 +10,7 @@ import {
     fetchStaffSeeOnlyAssignedBranches,
     saveStaffSeeOnlyAssignedBranches,
 } from '@/services/branch-access-settings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 const NAMESPACE = 'settingsBillingIdentities';
 
@@ -53,12 +53,10 @@ export function BranchAccessCard({
     };
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('branchAccess.title', terms)}</CardTitle>
-                <CardDescription>{t('branchAccess.description', terms)}</CardDescription>
-            </CardHeader>
-            <CardContent>
+        <SectionCard
+            title={t('branchAccess.title', terms)}
+            description={t('branchAccess.description', terms)}
+        >
                 {query.isPending && <Skeleton className="h-10 w-full" />}
                 {query.isError && (
                     <div className="flex flex-wrap items-center gap-3 text-body text-danger-600">
@@ -91,7 +89,6 @@ export function BranchAccessCard({
                         />
                     </div>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }

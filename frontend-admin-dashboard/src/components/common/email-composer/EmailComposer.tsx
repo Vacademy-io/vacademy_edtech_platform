@@ -1,6 +1,5 @@
 import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { useMemo, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import {
     TemplateSearchableSelect,
@@ -14,6 +13,7 @@ import { BASE_URL } from '@/constants/urls';
 import { getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
 import { TEMPLATE_VARIABLES } from '@/types/message-template-types';
+import { SectionCard } from '@/components/design-system/section-card';
 
 type Placeholder = { label: string; value: string };
 
@@ -129,70 +129,109 @@ export default function EmailComposer({
     };
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Email Composer</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                <div>
-                    <Label htmlFor="ec-subject">Subject</Label>
-                    <Input
-                        id="ec-subject"
-                        value={subject}
-                        onChange={(e) => onSubjectChange(e.target.value)}
-                        placeholder="Subject"
+        <SectionCard title="Email Composer" bodyClassName="space-y-4">
+            <div>
+                <Label htmlFor="ec-subject">Subject</Label>
+                <Input
+                    id="ec-subject"
+                    value={subject}
+                    onChange={(e) => onSubjectChange(e.target.value)}
+                    placeholder="Subject"
+                />
+            </div>
+
+            {loadableTemplates && (
+                <div className="flex items-center gap-2">
+                    <Label className="min-w-24">Templates</Label>
+                    <TemplateSearchableSelect
+                        className="w-64"
+                        options={toTemplateOptions(loadableTemplates, 'id')}
+                        value={selectedTemplateId}
+                        onChange={(v) => {
+                            setSelectedTemplateId(v);
+                            onTemplateSelected?.(v);
+                        }}
+                        placeholder="Load a template"
+                        emptyText="No template matches your search."
                     />
-                </div>
-
-                {loadableTemplates && (
-                    <div className="flex items-center gap-2">
-                        <Label className="min-w-24">Templates</Label>
-                        <TemplateSearchableSelect
-                            className="w-64"
-                            options={toTemplateOptions(loadableTemplates, 'id')}
-                            value={selectedTemplateId}
-                            onChange={(v) => {
-                                setSelectedTemplateId(v);
-                                onTemplateSelected?.(v);
-                            }}
-                            placeholder="Load a template"
-                            emptyText="No template matches your search."
-                        />
-                        {selectedTemplateId && (
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => {
-                                    setSelectedTemplateId(undefined);
-                                    onTemplateSelected?.(undefined);
-                                }}
-                            >
-                                Clear
-                            </Button>
-                        )}
-                    </div>
-                )}
-
-                <div className="flex flex-wrap items-center gap-2">
-                    <Label className="text-sm">Placeholders:</Label>
-                    {placeholders.map((p) => (
+                    {selectedTemplateId && (
                         <Button
-                            key={p.value}
                             variant="outline"
                             size="sm"
-                            onClick={() => insertPlaceholder(p.value)}
+                            onClick={() => {
+                                setSelectedTemplateId(undefined);
+                                onTemplateSelected?.(undefined);
+                            }}
                         >
-                            {p.label}
+                            Clear
                         </Button>
-                    ))}
-                    {!showHtmlSource && (
+                    )}
+                </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2">
+                <Label className="text-sm">Placeholders:</Label>
+                {placeholders.map((p) => (
+                    <Button
+                        key={p.value}
+                        variant="outline"
+                        size="sm"
+                        onClick={() => insertPlaceholder(p.value)}
+                    >
+                        {p.label}
+                    </Button>
+                ))}
+                {!showHtmlSource && (
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={async () => {
+                            try {
+                                const t = await navigator.clipboard.readText();
+                                if (t) insertPlaceholder(t);
+                            } catch (e) {
+                                // ignore clipboard errors
+                            }
+                        }}
+                    >
+                        Paste HTML
+                    </Button>
+                )}
+                <Button variant="outline" size="sm" onClick={() => setShowHtmlSource((s) => !s)}>
+                    {showHtmlSource ? 'Rich Editor' : 'HTML Source'}
+                </Button>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    className="ml-auto"
+                    onClick={() => setShowPreview((s) => !s)}
+                >
+                    {showPreview ? 'Hide Preview' : 'Show Preview'}
+                </Button>
+            </div>
+
+            {!showPreview && !showHtmlSource && (
+                <TipTapEditor
+                    value={htmlBody}
+                    onChange={onHtmlBodyChange}
+                    placeholder="Write your email..."
+                    minHeight={220}
+                    insertTextRequest={
+                        lastInsert ? { text: lastInsert, nonce: insertNonce } : undefined
+                    }
+                />
+            )}
+            {!showPreview && showHtmlSource && (
+                <div className="w-full space-y-2">
+                    <div className="flex items-center gap-2">
                         <Button
+                            type="button"
                             variant="outline"
                             size="sm"
                             onClick={async () => {
                                 try {
                                     const t = await navigator.clipboard.readText();
-                                    if (t) insertPlaceholder(t);
+                                    if (t) onHtmlBodyChange(t);
                                 } catch (e) {
                                     // ignore clipboard errors
                                 }
@@ -200,99 +239,47 @@ export default function EmailComposer({
                         >
                             Paste HTML
                         </Button>
-                    )}
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setShowHtmlSource((s) => !s)}
-                    >
-                        {showHtmlSource ? 'Rich Editor' : 'HTML Source'}
-                    </Button>
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        className="ml-auto"
-                        onClick={() => setShowPreview((s) => !s)}
-                    >
-                        {showPreview ? 'Hide Preview' : 'Show Preview'}
-                    </Button>
-                </div>
-
-                {!showPreview && !showHtmlSource && (
-                    <TipTapEditor
-                        value={htmlBody}
-                        onChange={onHtmlBodyChange}
-                        placeholder="Write your email..."
-                        minHeight={220}
-                        insertTextRequest={
-                            lastInsert ? { text: lastInsert, nonce: insertNonce } : undefined
-                        }
-                    />
-                )}
-                {!showPreview && showHtmlSource && (
-                    <div className="w-full space-y-2">
-                        <div className="flex items-center gap-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={async () => {
-                                    try {
-                                        const t = await navigator.clipboard.readText();
-                                        if (t) onHtmlBodyChange(t);
-                                    } catch (e) {
-                                        // ignore clipboard errors
-                                    }
-                                }}
-                            >
-                                Paste HTML
-                            </Button>
-                        </div>
-                        <Textarea
-                            value={htmlBody}
-                            onChange={(e) => onHtmlBodyChange(e.target.value)}
-                            className="min-h-[220px] font-mono text-xs"
-                            placeholder="Paste or write raw HTML here..."
-                        />
                     </div>
-                )}
-                {showPreview && (
-                    <div
-                        className="rounded-md border bg-neutral-50 p-2"
-                        style={{ minHeight: 220, maxHeight: 420, overflowY: 'auto' }}
-                        dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(previewHtml) }}
+                    <Textarea
+                        value={htmlBody}
+                        onChange={(e) => onHtmlBodyChange(e.target.value)}
+                        className="min-h-[220px] font-mono text-xs"
+                        placeholder="Paste or write raw HTML here..."
                     />
-                )}
+                </div>
+            )}
+            {showPreview && (
+                <div
+                    className="rounded-md border bg-neutral-50 p-2"
+                    style={{ minHeight: 220, maxHeight: 420, overflowY: 'auto' }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(previewHtml) }}
+                />
+            )}
 
-                {allowImage && (
-                    <div className="space-y-2">
-                        <Label>Optional Header Image</Label>
-                        <div className="flex items-center gap-2">
-                            <Input
-                                type="file"
-                                accept="image/*"
-                                disabled={isUploading}
-                                onChange={(e) => {
-                                    const f = e.target.files?.[0];
-                                    if (f) onPickImage(f);
-                                }}
-                            />
-                            {imageUrl && (
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => setImageUrl(null)}
-                                >
-                                    Remove
-                                </Button>
-                            )}
-                        </div>
+            {allowImage && (
+                <div className="space-y-2">
+                    <Label>Optional Header Image</Label>
+                    <div className="flex items-center gap-2">
+                        <Input
+                            type="file"
+                            accept="image/*"
+                            disabled={isUploading}
+                            onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (f) onPickImage(f);
+                            }}
+                        />
                         {imageUrl && (
-                            <img src={imageUrl} alt="email" className="max-h-40 rounded border" />
+                            <Button variant="outline" size="sm" onClick={() => setImageUrl(null)}>
+                                Remove
+                            </Button>
                         )}
                     </div>
-                )}
-            </CardContent>
-        </Card>
+                    {imageUrl && (
+                        <img src={imageUrl} alt="email" className="max-h-40 rounded border" />
+                    )}
+                </div>
+            )}
+        </SectionCard>
     );
 }

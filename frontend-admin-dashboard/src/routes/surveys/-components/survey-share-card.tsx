@@ -66,7 +66,7 @@ export function SurveyShareLink({ slug, published }: ShareProps) {
                     />
                     <div>
                         <MyButton buttonType="secondary" scale="medium" onClick={() => void copy()}>
-                            <Copy className="me-1 size-4" />
+                            <Copy className="size-4" />
                             {t('share.copy')}
                         </MyButton>
                     </div>
@@ -80,7 +80,7 @@ export function SurveyShareLink({ slug, published }: ShareProps) {
                             downloadQr('survey-qr', () => toast.error(t('share.qrFailed')), QR_ID)
                         }
                     >
-                        <DownloadSimple className="me-1 size-3" />
+                        <DownloadSimple className="size-3" />
                         {t('share.downloadQr')}
                     </MyButton>
                 </div>

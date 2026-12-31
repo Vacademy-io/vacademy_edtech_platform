@@ -29,7 +29,7 @@
     "nextVersion": "Следующая версия",
     "hideHtml": "Скрыть HTML",
     "viewEditHtml": "Просмотр / правка HTML",
-    "reportsResultsHint": "✓ Передаёт результаты в журнал оценок — в этом предпросмотре ваш результат: {{result}}.",
+    "reportsResultsHint": "Передаёт результаты в журнал оценок — в этом предпросмотре ваш результат: {{result}}.",
     "wrongCount_one": "{{count}} неверный",
     "wrongCount_few": "{{count}} неверных",
     "wrongCount_many": "{{count}} неверных",

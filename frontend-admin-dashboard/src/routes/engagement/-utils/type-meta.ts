@@ -49,7 +49,7 @@ export const ENGAGEMENT_TYPE_META: Record<EngagementItemType, EngagementTypeMeta
         labelKey: 'composer.types.READING_HTML',
         hintKey: 'composer.types.READING_HTML_hint',
         icon: BookOpenText,
-        accent: { dot: 'bg-info-500', soft: 'bg-info-50 text-info-600', border: 'border-info-200' },
+        accent: { dot: 'bg-info-500', soft: 'bg-info-50 text-info-700', border: 'border-info-200' },
         gradable: false,
         authorable: true,
     },
@@ -60,7 +60,7 @@ export const ENGAGEMENT_TYPE_META: Record<EngagementItemType, EngagementTypeMeta
         icon: ImageSquare,
         accent: {
             dot: 'bg-primary-300',
-            soft: 'bg-primary-50 text-primary-600',
+            soft: 'bg-primary-50 text-primary-700',
             border: 'border-primary-200',
         },
         gradable: false,
@@ -86,7 +86,7 @@ export const ENGAGEMENT_TYPE_META: Record<EngagementItemType, EngagementTypeMeta
         icon: Cards,
         accent: {
             dot: 'bg-info-300',
-            soft: 'bg-info-100 text-info-700',
+            soft: 'bg-info-50 text-info-700',
             border: 'border-info-300',
         },
         gradable: false,
@@ -99,7 +99,7 @@ export const ENGAGEMENT_TYPE_META: Record<EngagementItemType, EngagementTypeMeta
         icon: ChartBar,
         accent: {
             dot: 'bg-primary-500',
-            soft: 'bg-primary-100 text-primary-600',
+            soft: 'bg-primary-50 text-primary-700',
             border: 'border-primary-300',
         },
         gradable: false,
@@ -112,7 +112,7 @@ export const ENGAGEMENT_TYPE_META: Record<EngagementItemType, EngagementTypeMeta
         icon: GameController,
         accent: {
             dot: 'bg-danger-400',
-            soft: 'bg-danger-50 text-danger-600',
+            soft: 'bg-danger-50 text-danger-700',
             border: 'border-danger-200',
         },
         gradable: false,
@@ -138,7 +138,7 @@ export const ENGAGEMENT_TYPE_META: Record<EngagementItemType, EngagementTypeMeta
         icon: ListChecks,
         accent: {
             dot: 'bg-success-500',
-            soft: 'bg-success-100 text-success-700',
+            soft: 'bg-success-50 text-success-700',
             border: 'border-success-300',
         },
         gradable: true,
@@ -164,7 +164,7 @@ const UNKNOWN_META: Omit<EngagementTypeMeta, 'type'> = {
     icon: ListChecks,
     accent: {
         dot: 'bg-neutral-400',
-        soft: 'bg-neutral-100 text-neutral-600',
+        soft: 'bg-neutral-100 text-neutral-700',
         border: 'border-neutral-200',
     },
     gradable: false,

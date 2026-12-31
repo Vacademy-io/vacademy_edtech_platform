@@ -81,11 +81,11 @@
         "nextConfigure_few": "Далее → Настройка ({{count}})",
         "nextConfigure_many": "Далее → Настройка ({{count}})",
         "nextConfigure_other": "Далее → Настройка ({{count}})",
-        "back": "← Назад",
+        "back": "Назад",
         "loading": "Загрузка...",
-        "previewButton": "Предпросмотр →",
+        "previewButton": "Предпросмотр",
         "assigning": "Назначение...",
-        "confirmAssignment": "✓ Подтвердить назначение",
+        "confirmAssignment": "Подтвердить назначение",
         "done": "Готово"
     },
     "toasts": {

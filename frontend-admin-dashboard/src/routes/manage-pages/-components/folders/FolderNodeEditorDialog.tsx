@@ -188,7 +188,7 @@ export const FolderNodeEditorDialog = ({
             <div className="space-y-4 p-1">
                 {!isFolder && (
                     <div>
-                        <Label className="text-xs">Product page</Label>
+                        <Label className="text-caption text-neutral-600">Product page</Label>
                         <SearchableSelect
                             className="mt-1"
                             options={pageOptions}
@@ -218,7 +218,7 @@ export const FolderNodeEditorDialog = ({
                 )}
 
                 <div>
-                    <Label className="text-xs">{isFolder ? 'Title' : 'Display title (optional)'}</Label>
+                    <Label className="text-caption text-neutral-600">{isFolder ? 'Title' : 'Display title (optional)'}</Label>
                     <Input
                         className="mt-1"
                         value={title}
@@ -229,7 +229,7 @@ export const FolderNodeEditorDialog = ({
                     />
                 </div>
                 <div>
-                    <Label className="text-xs">Description (optional)</Label>
+                    <Label className="text-caption text-neutral-600">Description (optional)</Label>
                     <Textarea
                         className="mt-1"
                         rows={2}
@@ -253,7 +253,7 @@ export const FolderNodeEditorDialog = ({
                             disappear from your site.
                         </p>
                     </div>
-                    <Switch checked={visible} onCheckedChange={setVisible} />
+                    <Switch aria-label="Visible to students" checked={visible} onCheckedChange={setVisible} />
                 </div>
 
                 {isFolder && (
@@ -266,7 +266,7 @@ export const FolderNodeEditorDialog = ({
                                     this folder&apos;s contents — anything you leave alone still follows the section.
                                 </p>
                             </div>
-                            <Switch checked={customView} onCheckedChange={setCustomView} />
+                            <Switch aria-label="Custom look for this folder" checked={customView} onCheckedChange={setCustomView} />
                         </div>
                         {customView && (
                             <div className="mt-3 border-t border-neutral-100 pt-3">

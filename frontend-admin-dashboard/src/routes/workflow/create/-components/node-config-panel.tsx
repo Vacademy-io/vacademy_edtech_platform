@@ -35,6 +35,8 @@ import { EmailTemplatePreview } from '@/components/messaging/EmailTemplatePrevie
 import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
 import { configWithDelivery, deliveryFromConfig } from '@/lib/messaging/email-delivery';
 import { whatsappTemplateParamSpec } from '@/components/shared/leads/lead-template-variables';
+import { Glyph } from '@/components/design-system/glyph';
+import { actionName } from '@/lib/action-names';
 
 /**
  * The list each read-only prebuilt query puts on the context (mirror of
@@ -110,7 +112,7 @@ function TriggerScopeSection({ instituteId }: { instituteId: string }) {
     // an empty picker that looks broken.
     if (!appliedType || !SCOPED_APPLIED_TYPES.includes(appliedType)) {
         return (
-            <p className="mt-2 text-caption text-gray-400">
+            <p className="mt-2 text-caption text-neutral-500">
                 {t('triggerScope.noScope')}
             </p>
         );
@@ -169,7 +171,7 @@ function QueryRequiredParams({ params, config, onConfigChange, nodeId, institute
 
     return (
         <div className="space-y-2 border-t pt-2 mt-2">
-            <Label className="text-2xs uppercase text-gray-400">{t('common.requiredParameters')}</Label>
+            <Label className="text-caption text-neutral-500">{t('common.requiredParameters')}</Label>
             {params.map((param) => {
                 const isSystemParam = param === 'instituteId';
                 const entityType = entityTypeMap[param];
@@ -301,7 +303,7 @@ export function NodeConfigPanel() {
 
     if (!selectedNode) {
         return (
-            <div className="flex h-full items-center justify-center p-4 text-sm text-gray-400">
+            <div className="flex h-full items-center justify-center p-4 text-sm text-neutral-500">
                 {t('common.selectANode')}
             </div>
         );
@@ -326,12 +328,12 @@ export function NodeConfigPanel() {
         <div className="flex h-full flex-col overflow-y-auto">
             <div className="flex items-center justify-between border-b p-3">
                 <div className="flex items-center gap-2">
-                    <span className="text-lg">{nodeMeta?.icon ?? '?'}</span>
-                    <span className="text-sm font-semibold">
+                    <Glyph of={nodeMeta?.icon} />
+                    <span className="text-title text-neutral-900">
                         {nodeMeta?.label ?? data.nodeType}
                     </span>
                 </div>
-                <Button
+                <Button title={actionName('close')}
                     variant="ghost"
                     size="sm"
                     onClick={() => selectNode(null)}
@@ -357,7 +359,7 @@ export function NodeConfigPanel() {
                 })()}
 
                 <div>
-                    <Label className="text-xs">{t('common.nodeName')}</Label>
+                    <Label className="text-caption text-neutral-600">{t('common.nodeName')}</Label>
                     <Input
                         value={data.name}
                         onChange={(e) =>
@@ -371,7 +373,7 @@ export function NodeConfigPanel() {
                 {/* Trigger-specific config — upgraded with catalog dropdown */}
                 {data.nodeType === 'TRIGGER' && (
                     <div>
-                        <Label className="text-xs">{t('trigger.triggerEvent')}</Label>
+                        <Label className="text-caption text-neutral-600">{t('trigger.triggerEvent')}</Label>
                         <select
                             className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                             value={(data.config.triggerEvent as string) ?? ''}
@@ -387,7 +389,7 @@ export function NodeConfigPanel() {
                             ))}
                         </select>
                         {selectedTriggerEvent && (
-                            <p className="mt-1 text-2xs text-gray-400">{selectedTriggerEvent.description}</p>
+                            <p className="mt-1 text-2xs text-neutral-500">{selectedTriggerEvent.description}</p>
                         )}
                         <TriggerScopeSection instituteId={instituteId} />
                     </div>
@@ -460,15 +462,15 @@ export function NodeConfigPanel() {
                                         {currentOn && (() => {
                                             const selected = dataSources.find((ds) => ds.value === currentOn);
                                             return selected ? (
-                                                <p className="mt-1 text-2xs text-gray-400">{selected.description}</p>
+                                                <p className="mt-1 text-2xs text-neutral-500">{selected.description}</p>
                                             ) : (
-                                                <p className="mt-1 text-2xs text-gray-400 font-mono">{currentOn}</p>
+                                                <p className="mt-1 text-2xs text-neutral-500 font-mono">{currentOn}</p>
                                             );
                                         })()}
                                     </>
                                 ) : (
                                     <>
-                                        <p className="mt-1 text-2xs text-gray-400 mb-1.5">
+                                        <p className="mt-1 text-2xs text-neutral-500 mb-1.5">
                                             {t('email.connectUpstreamData')}
                                         </p>
                                         <VariablePicker
@@ -489,7 +491,7 @@ export function NodeConfigPanel() {
 
                             {/* Email template */}
                             <div>
-                                <Label className="text-xs">{t('email.emailTemplate')} <span className="text-gray-300 text-2xs">{t('email.emailTemplateOptional')}</span></Label>
+                                <Label className="text-xs">{t('email.emailTemplate')} <span className="text-neutral-500 text-2xs">{t('email.emailTemplateOptional')}</span></Label>
                                 <TemplateSearchableSelect
                                     className="mt-1"
                                     options={toTemplateOptions(emailTemplates ?? [])}
@@ -543,7 +545,7 @@ export function NodeConfigPanel() {
 
                             {/* Recipient email field — for choosing which email to send to */}
                             <div>
-                                <Label className="text-xs">{t('email.sendToField')} <span className="text-gray-300 text-2xs">{t('email.sendToFieldHint')}</span></Label>
+                                <Label className="text-caption text-neutral-600">{t('email.sendToField')} <span className="text-neutral-500 text-2xs">{t('email.sendToFieldHint')}</span></Label>
                                 <select
                                     className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                                     value={(data.config.recipientField as string) ?? ''}
@@ -631,15 +633,15 @@ export function NodeConfigPanel() {
 
                                 return (
                                     <div className="space-y-2 border-t pt-2 mt-2">
-                                        <Label className="text-2xs uppercase text-gray-400">{t('common.templateVariables')}</Label>
-                                        <p className="text-2xs text-gray-400">
+                                        <Label className="text-caption text-neutral-500">{t('common.templateVariables')}</Label>
+                                        <p className="text-2xs text-neutral-500">
                                             {t('email.templateVariablesHint')}
                                         </p>
                                         {Object.entries(data.config._templateParams as Record<string, string>).map(([key, label]) => {
                                             const currentValue = ((data.config.templateVars as Record<string, string>)?.[key]) ?? '';
                                             return (
                                                 <div key={key}>
-                                                    <Label className="text-xs">{`{{${key}}}`} <span className="text-gray-400 text-2xs">({label || key})</span></Label>
+                                                    <Label className="text-xs">{`{{${key}}}`} <span className="text-neutral-500 text-2xs">({label || key})</span></Label>
                                                     {/* Always render the dropdown so triggers without a list (e.g. LEARNER_BATCH_ENROLLMENT)
                                                         still get to pick from CONTEXT_FIELDS. The Item Fields optgroup is only
                                                         rendered when the node iterates a list (`on` is set). */}
@@ -813,15 +815,15 @@ export function NodeConfigPanel() {
                                     {currentOn && (() => {
                                         const selected = whatsappDataSources.find((ds) => ds.value === currentOn);
                                         return selected ? (
-                                            <p className="mt-1 text-2xs text-gray-400">{selected.description}</p>
+                                            <p className="mt-1 text-2xs text-neutral-500">{selected.description}</p>
                                         ) : (
-                                            <p className="mt-1 text-2xs text-gray-400 font-mono">{currentOn}</p>
+                                            <p className="mt-1 text-2xs text-neutral-500 font-mono">{currentOn}</p>
                                         );
                                     })()}
                                 </>
                             ) : (
                                 <>
-                                    <p className="mt-1 text-2xs text-gray-400 mb-1.5">
+                                    <p className="mt-1 text-2xs text-neutral-500 mb-1.5">
                                         {t('whatsapp.connectUpstreamRecipients')}
                                     </p>
                                     <VariablePicker
@@ -852,7 +854,7 @@ export function NodeConfigPanel() {
                             />
                         ) : Object.keys(templateParams).length > 0 && (
                             <div className="space-y-2 border-t pt-2 mt-2">
-                                <Label className="text-2xs uppercase text-gray-400">{t('common.templateVariables')}</Label>
+                                <Label className="text-caption text-neutral-500">{t('common.templateVariables')}</Label>
                                 {Object.entries(templateParams).map(([key, label]) => (
                                     <div key={key}>
                                         <Label className="text-xs">{label || key}</Label>
@@ -887,7 +889,7 @@ export function NodeConfigPanel() {
                     return (
                         <>
                             <div>
-                                <Label className="text-xs">{t('http.requestType')}</Label>
+                                <Label className="text-caption text-neutral-600">{t('http.requestType')}</Label>
                                 <select
                                     className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                                     value={(httpConfig.requestType as string) ?? 'EXTERNAL'}
@@ -898,7 +900,7 @@ export function NodeConfigPanel() {
                                 </select>
                             </div>
                             <div>
-                                <Label className="text-xs">{t('http.url')}</Label>
+                                <Label className="text-caption text-neutral-600">{t('http.url')}</Label>
                                 <Input
                                     value={(httpConfig.url as string) ?? ''}
                                     onChange={(e) => updateHttpConfig('url', e.target.value)}
@@ -911,7 +913,7 @@ export function NodeConfigPanel() {
                                 />
                             </div>
                             <div>
-                                <Label className="text-xs">{t('http.method')}</Label>
+                                <Label className="text-caption text-neutral-600">{t('http.method')}</Label>
                                 <select
                                     className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                                     value={(httpConfig.method as string) ?? 'GET'}
@@ -926,7 +928,7 @@ export function NodeConfigPanel() {
 
                             {/* Headers */}
                             <div>
-                                <Label className="text-xs">{t('http.headers')} <span className="text-gray-300 text-2xs">{t('http.optional')}</span></Label>
+                                <Label className="text-caption text-neutral-600">{t('http.headers')} <span className="text-neutral-500 text-2xs">{t('http.optional')}</span></Label>
                                 <textarea
                                     className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono"
                                     rows={3}
@@ -946,7 +948,7 @@ export function NodeConfigPanel() {
                             {/* Query Params — for GET requests */}
                             {((httpConfig.method as string) ?? 'GET') === 'GET' && (
                                 <div>
-                                    <Label className="text-xs">{t('http.queryParameters')} <span className="text-gray-300 text-2xs">{t('http.optional')}</span></Label>
+                                    <Label className="text-caption text-neutral-600">{t('http.queryParameters')} <span className="text-neutral-500 text-2xs">{t('http.optional')}</span></Label>
                                     <textarea
                                         className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono"
                                         rows={3}
@@ -967,7 +969,7 @@ export function NodeConfigPanel() {
                             {/* Request Body — for POST/PUT */}
                             {['POST', 'PUT'].includes((httpConfig.method as string) ?? 'GET') && (
                                 <div>
-                                    <Label className="text-xs">{t('http.requestBody')} <span className="text-gray-300 text-2xs">{t('http.requestBodyJson')}</span></Label>
+                                    <Label className="text-caption text-neutral-600">{t('http.requestBody')} <span className="text-neutral-500 text-2xs">{t('http.requestBodyJson')}</span></Label>
                                     <textarea
                                         className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono"
                                         rows={5}
@@ -987,21 +989,21 @@ export function NodeConfigPanel() {
 
                             {/* Result Key */}
                             <div>
-                                <Label className="text-xs">{t('common.resultKey')}</Label>
+                                <Label className="text-caption text-neutral-600">{t('common.resultKey')}</Label>
                                 <Input
                                     value={(data.config.resultKey as string) ?? 'httpResult'}
                                     onChange={(e) => handleConfigChange('resultKey', e.target.value)}
                                     className="mt-1"
                                     placeholder="httpResult"
                                 />
-                                <p className="mt-1 text-2xs text-gray-400">
+                                <p className="mt-1 text-2xs text-neutral-500">
                                     {t('http.resultKeyHint', { resultKey: (data.config.resultKey as string) || 'httpResult' })}
                                 </p>
                             </div>
 
                             {/* Condition — optional */}
                             <div>
-                                <Label className="text-xs">{t('http.condition')} <span className="text-gray-300 text-2xs">{t('http.conditionHint')}</span></Label>
+                                <Label className="text-caption text-neutral-600">{t('http.condition')} <span className="text-neutral-500 text-2xs">{t('http.conditionHint')}</span></Label>
                                 <Input
                                     value={(httpConfig.condition as string) ?? ''}
                                     onChange={(e) => updateHttpConfig('condition', e.target.value)}
@@ -1026,7 +1028,7 @@ export function NodeConfigPanel() {
                     return (
                     <>
                         <div>
-                            <Label className="text-xs">{t('query.query')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('query.query')}</Label>
                             <select
                                 className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                                 value={(data.config.prebuiltKey as string) ?? ''}
@@ -1040,7 +1042,7 @@ export function NodeConfigPanel() {
                                 ))}
                             </select>
                             {selectedQueryKey && (
-                                <p className="mt-1 text-2xs text-gray-400">{selectedQueryKey.description}</p>
+                                <p className="mt-1 text-2xs text-neutral-500">{selectedQueryKey.description}</p>
                             )}
                         </div>
                         {/* Dynamic required params — stored under params.{key} */}
@@ -1057,7 +1059,7 @@ export function NodeConfigPanel() {
                         {/* Optional params from catalog — also stored under params.{key} */}
                         {selectedQueryKey?.optional_params && selectedQueryKey.optional_params.length > 0 && (
                             <div className="space-y-2 border-t pt-2 mt-2">
-                                <Label className="text-2xs uppercase text-gray-400">{t('query.optionalFilters')}</Label>
+                                <Label className="text-caption text-neutral-500">{t('query.optionalFilters')}</Label>
                                 {selectedQueryKey.optional_params.map((param) => {
                                     const entityTypeMap: Record<string, string> = {
                                         audienceId: 'AUDIENCE',
@@ -1069,7 +1071,7 @@ export function NodeConfigPanel() {
 
                                     return (
                                         <div key={param}>
-                                            <Label className="text-xs text-gray-500">{param} <span className="text-gray-300">{t('query.optional')}</span></Label>
+                                            <Label className="text-xs text-gray-500">{param} <span className="text-neutral-500">{t('query.optional')}</span></Label>
                                             {entityType ? (
                                                 <div className="mt-1">
                                                     <EventEntityPicker
@@ -1099,7 +1101,7 @@ export function NodeConfigPanel() {
                             </div>
                         )}
                         <div>
-                            <Label className="text-xs">{t('common.resultKey')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('common.resultKey')}</Label>
                             <Input
                                 value={(data.config.resultKey as string) ?? 'queryResult'}
                                 onChange={(e) => handleConfigChange('resultKey', e.target.value)}
@@ -1142,7 +1144,7 @@ export function NodeConfigPanel() {
                     return (
                         <>
                             <div>
-                                <Label className="text-xs">{t('delay.waitMode')}</Label>
+                                <Label className="text-caption text-neutral-600">{t('delay.waitMode')}</Label>
                                 <select
                                     className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                                     value={isUntilWeekday ? 'UNTIL_WEEKDAY' : 'FIXED'}
@@ -1167,7 +1169,7 @@ export function NodeConfigPanel() {
                                 <div>
                                     <Label className="text-xs">{t('delay.waitFor')}</Label>
                                     <div className="mt-1 flex items-center gap-2">
-                                        <Input
+                                        <Input aria-label={t('delay.waitFor')}
                                             type="number"
                                             value={delayValue}
                                             onChange={(e) => updateDelay('value', parseInt(e.target.value) || 0)}
@@ -1210,7 +1212,7 @@ export function NodeConfigPanel() {
                                                 <option value="SATURDAY">{t('delay.day.saturday')}</option>
                                                 <option value="SUNDAY">{t('delay.day.sunday')}</option>
                                             </select>
-                                            <Input
+                                            <Input aria-label={t('delay.waitUntilNext')}
                                                 type="time"
                                                 value={delay.time ?? '09:00'}
                                                 onChange={(e) => updateUntil('time', e.target.value)}
@@ -1219,7 +1221,7 @@ export function NodeConfigPanel() {
                                         </div>
                                     </div>
                                     <div>
-                                        <Label className="text-xs">{t('delay.timezone')}</Label>
+                                        <Label className="text-caption text-neutral-600">{t('delay.timezone')}</Label>
                                         <Input
                                             value={delay.timezone ?? 'Asia/Kolkata'}
                                             onChange={(e) => updateUntil('timezone', e.target.value)}
@@ -1263,7 +1265,7 @@ export function NodeConfigPanel() {
                             </div>
                         </div>
                         <div>
-                            <Label className="text-xs">{t('filter.saveFilteredListAs')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('filter.saveFilteredListAs')}</Label>
                             <Input
                                 value={(data.config.outputKey as string) ?? 'filteredList'}
                                 onChange={(e) => handleConfigChange('outputKey', e.target.value)}
@@ -1313,7 +1315,7 @@ export function NodeConfigPanel() {
                         </div>
                         <div className="grid grid-cols-2 gap-2">
                             <div>
-                                <Label className="text-xs">{t('condition.trueLabel')}</Label>
+                                <Label className="text-caption text-neutral-600">{t('condition.trueLabel')}</Label>
                                 <Input
                                     value={(data.config.trueLabel as string) ?? 'Yes'}
                                     onChange={(e) => handleConfigChange('trueLabel', e.target.value)}
@@ -1322,7 +1324,7 @@ export function NodeConfigPanel() {
                                 />
                             </div>
                             <div>
-                                <Label className="text-xs">{t('condition.falseLabel')}</Label>
+                                <Label className="text-caption text-neutral-600">{t('condition.falseLabel')}</Label>
                                 <Input
                                     value={(data.config.falseLabel as string) ?? 'No'}
                                     onChange={(e) => handleConfigChange('falseLabel', e.target.value)}
@@ -1347,19 +1349,19 @@ export function NodeConfigPanel() {
                             />
                         </div>
                         <div>
-                            <Label className="text-xs">{t('loop.itemVariableName')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('loop.itemVariableName')}</Label>
                             <Input
                                 value={(data.config.itemVariable as string) ?? 'item'}
                                 onChange={(e) => handleConfigChange('itemVariable', e.target.value)}
                                 className="mt-1"
                                 placeholder="item"
                             />
-                            <p className="mt-1 text-2xs text-gray-400">
+                            <p className="mt-1 text-2xs text-neutral-500">
                                 {t('loop.itemVariableHint')}
                             </p>
                         </div>
                         <div>
-                            <Label className="text-xs">{t('loop.outputKey')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('loop.outputKey')}</Label>
                             <Input
                                 value={(data.config.outputKey as string) ?? 'loopResults'}
                                 onChange={(e) => handleConfigChange('outputKey', e.target.value)}
@@ -1374,19 +1376,19 @@ export function NodeConfigPanel() {
                 {data.nodeType === 'MERGE' && (
                     <>
                         <div>
-                            <Label className="text-xs">{t('merge.waitForNodeIds')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('merge.waitForNodeIds')}</Label>
                             <Input
                                 value={(data.config.waitFor as string) ?? ''}
                                 onChange={(e) => handleConfigChange('waitFor', e.target.value)}
                                 className="mt-1"
                                 placeholder="node-id-1, node-id-2"
                             />
-                            <p className="mt-1 text-2xs text-gray-400">
+                            <p className="mt-1 text-2xs text-neutral-500">
                                 {t('merge.waitForHint')}
                             </p>
                         </div>
                         <div>
-                            <Label className="text-xs">{t('merge.strategy')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('merge.strategy')}</Label>
                             <select
                                 className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                                 value={(data.config.strategy as string) ?? 'ALL'}
@@ -1403,19 +1405,19 @@ export function NodeConfigPanel() {
                 {data.nodeType === 'SCHEDULE_TASK' && (
                     <>
                         <div>
-                            <Label className="text-xs">{t('scheduleTask.delayDuration')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('scheduleTask.delayDuration')}</Label>
                             <Input
                                 value={(data.config.delayDuration as string) ?? 'PT1H'}
                                 onChange={(e) => handleConfigChange('delayDuration', e.target.value)}
                                 className="mt-1"
                                 placeholder="PT1H, P3D, PT30M"
                             />
-                            <p className="mt-1 text-2xs text-gray-400">
+                            <p className="mt-1 text-2xs text-neutral-500">
                                 {t('scheduleTask.delayDurationHint')}
                             </p>
                         </div>
                         <div>
-                            <Label className="text-xs">{t('scheduleTask.targetWorkflowId')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('scheduleTask.targetWorkflowId')}</Label>
                             <Input
                                 value={(data.config.workflowId as string) ?? ''}
                                 onChange={(e) => handleConfigChange('workflowId', e.target.value)}
@@ -1424,7 +1426,7 @@ export function NodeConfigPanel() {
                             />
                         </div>
                         <div>
-                            <Label className="text-xs">{t('scheduleTask.contextKeysToForward')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('scheduleTask.contextKeysToForward')}</Label>
                             <Input
                                 value={(data.config.contextForward as string) ?? ''}
                                 onChange={(e) => handleConfigChange('contextForward', e.target.value)}
@@ -1439,7 +1441,7 @@ export function NodeConfigPanel() {
                 {data.nodeType === 'UPDATE_RECORD' && (
                     <>
                         <div>
-                            <Label className="text-xs">{t('updateRecord.table')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('updateRecord.table')}</Label>
                             <select
                                 className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                                 value={(data.config.table as string) ?? ''}
@@ -1486,7 +1488,7 @@ export function NodeConfigPanel() {
                 {data.nodeType === 'SEND_PUSH_NOTIFICATION' && (
                     <>
                         <div>
-                            <Label className="text-xs">{t('pushNotification.title')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('pushNotification.title')}</Label>
                             <Input
                                 value={(data.config.title as string) ?? ''}
                                 onChange={(e) => handleConfigChange('title', e.target.value)}
@@ -1495,7 +1497,7 @@ export function NodeConfigPanel() {
                             />
                         </div>
                         <div>
-                            <Label className="text-xs">{t('pushNotification.body')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('pushNotification.body')}</Label>
                             <textarea
                                 className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                                 rows={2}
@@ -1514,8 +1516,8 @@ export function NodeConfigPanel() {
                             />
                         </div>
                         <div>
-                            <Label className="text-xs">{t('pushNotification.dataPayload')}</Label>
-                            <textarea
+                            <Label className="text-caption text-neutral-600">{t('pushNotification.dataPayload')}</Label>
+                            <textarea aria-label={t('pushNotification.dataPayload')}
                                 className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono"
                                 rows={3}
                                 value={
@@ -1538,7 +1540,7 @@ export function NodeConfigPanel() {
                 {/* Set Lead Status node config */}
                 {data.nodeType === 'SET_LEAD_STATUS' && (
                     <div>
-                        <Label className="text-xs">{t('leadStatus.label')}</Label>
+                        <Label className="text-caption text-neutral-600">{t('leadStatus.label')}</Label>
                         <select
                             className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                             value={(data.config.statusKey as string) ?? ''}
@@ -1563,7 +1565,7 @@ export function NodeConfigPanel() {
                 {/* Set Lead Tier node config */}
                 {data.nodeType === 'SET_LEAD_TIER' && (
                     <div>
-                        <Label className="text-xs">{t('leadTier.label')}</Label>
+                        <Label className="text-caption text-neutral-600">{t('leadTier.label')}</Label>
                         <select
                             className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                             value={(data.config.tierKey as string) ?? ''}
@@ -1585,7 +1587,7 @@ export function NodeConfigPanel() {
                 {data.nodeType === 'CALL_AI' && (
                     <>
                         <div>
-                            <Label className="text-xs">{t('callAi.agent')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('callAi.agent')}</Label>
                             <select
                                 className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                                 value={(data.config.campaignName as string) ?? ''}
@@ -1617,7 +1619,7 @@ export function NodeConfigPanel() {
                             </p>
                         </div>
                         <div>
-                            <Label className="text-xs">{t('callAi.provider')}</Label>
+                            <Label className="text-caption text-neutral-600">{t('callAi.provider')}</Label>
                             <select
                                 className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                                 value={(data.config.provider as string) ?? ''}
@@ -1660,8 +1662,8 @@ export function NodeConfigPanel() {
                             </div>
                         </div>
                         <div>
-                            <Label className="text-xs">{t('callAi.extraMetadata')}</Label>
-                            <textarea
+                            <Label className="text-caption text-neutral-600">{t('callAi.extraMetadata')}</Label>
+                            <textarea aria-label={t('callAi.extraMetadata')}
                                 className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono"
                                 rows={3}
                                 value={
@@ -1702,10 +1704,10 @@ export function NodeConfigPanel() {
                     'CALL_AI',
                 ].includes(data.nodeType) && (
                     <div>
-                        <Label className="text-xs">
+                        <Label className="text-caption text-neutral-600">
                             {t('common.configurationJson')}
                         </Label>
-                        <textarea
+                        <textarea aria-label={t('common.configurationJson')}
                             className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono"
                             rows={6}
                             value={JSON.stringify(data.config, null, 2)}

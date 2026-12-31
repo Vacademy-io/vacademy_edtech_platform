@@ -142,9 +142,9 @@ export default function GroupSuggestionsBanner({
     };
 
     return (
-        <div className="rounded-lg border border-info-200 bg-info-50 p-4">
+        <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
             <div className="flex items-start gap-3">
-                <Lightbulb className="mt-0.5 size-5 shrink-0 text-info-600" weight="fill" />
+                <Lightbulb className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                 <div className="min-w-0 flex-1 space-y-3">
                     <div>
                         <p className="text-sm font-medium text-neutral-800">
@@ -172,13 +172,13 @@ export default function GroupSuggestionsBanner({
                             return (
                                 <li
                                     key={`${s.stage_label}-${s.existing_stage_id ?? 'new'}`}
-                                    className="flex flex-col gap-2 rounded-md border border-info-100 bg-white p-3 sm:flex-row sm:items-start sm:justify-between"
+                                    className="flex flex-col gap-2 rounded-md border border-neutral-200 bg-white p-3 sm:flex-row sm:items-start sm:justify-between"
                                 >
                                     <div className="min-w-0 space-y-1.5">
                                         <p className="text-sm font-medium text-neutral-800">
                                             {s.stage_label}
                                             {!s.existing_stage_id && (
-                                                <span className="ms-2 rounded-full bg-info-50 px-2 py-0.5 text-xs font-normal text-info-600">
+                                                <span className="ms-2 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                     {t('suggestions.newStage', {
                                                         defaultValue: 'New stage',
                                                     })}

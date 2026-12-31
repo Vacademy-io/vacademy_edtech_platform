@@ -13,6 +13,6 @@
         "loading": "Loading…"
     },
     "toast": {
-        "noDataExists": "No data exists!"
+        "noDataExists": "No data exists"
     }
 }

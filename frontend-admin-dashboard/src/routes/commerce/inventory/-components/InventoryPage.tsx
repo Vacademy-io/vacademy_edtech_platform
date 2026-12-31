@@ -27,6 +27,7 @@ import { type OpeningLink, OpeningStockPanel } from './OpeningStockPanel';
 import { ReceiveTab } from './ReceiveTab';
 import { StockTab } from './StockTab';
 import { TransfersTab } from './TransfersTab';
+import { LINE_TABS } from '@/components/ui/tabs';
 
 export const ALL_LOCATIONS = 'all';
 
@@ -204,7 +205,7 @@ function InventoryTabs({ active, onChange }: { active: InventoryTab; onChange: (
             role="tablist"
             aria-label={t('inventory.title')}
             onKeyDown={onKeyDown}
-            className="-mx-1 flex min-w-0 gap-1 overflow-x-auto px-1 pb-1"
+            className={cn(LINE_TABS.list, 'min-w-0')}
         >
             {INVENTORY_TABS.map((id) => {
                 const selected = id === active;
@@ -218,12 +219,8 @@ function InventoryTabs({ active, onChange }: { active: InventoryTab; onChange: (
                         aria-controls="inventory-panel"
                         tabIndex={selected ? 0 : -1}
                         onClick={() => onChange(id)}
-                        className={cn(
-                            'h-12 shrink-0 whitespace-nowrap rounded-md px-4 text-body transition-colors',
-                            selected
-                                ? 'bg-primary-50 font-medium text-primary-500'
-                                : 'text-muted-foreground hover:bg-neutral-100 hover:text-foreground'
-                        )}
+                        data-state={selected ? 'active' : 'inactive'}
+                        className={cn(LINE_TABS.trigger, 'min-h-11')}
                     >
                         {t(`inventory.tabs.${id}`)}
                     </button>

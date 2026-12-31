@@ -6,9 +6,9 @@
         "ariaLabel": "Cargando informe"
     },
     "errorState": {
-        "deployPendingTitle": "Este informe requiere el backend más reciente: despliegue pendiente",
+        "deployPendingTitle": "Este informe aún no está disponible",
         "genericTitle": "No se pudo cargar este informe",
-        "deployPendingBody": "El endpoint que alimenta esta pestaña aún no está en este entorno. Se activará automáticamente tras el próximo despliegue del backend.",
+        "deployPendingBody": "Todavía no está activado para su institución. Aparecerá aquí por sí solo cuando lo esté.",
         "genericBody": "Algo salió mal al obtener los datos. Verifique su conexión e inténtelo de nuevo.",
         "retry": "Reintentar"
     },

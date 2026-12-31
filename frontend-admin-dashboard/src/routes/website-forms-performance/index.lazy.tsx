@@ -18,12 +18,12 @@ function WebsiteFormsPerformancePage() {
     const { t } = useTranslation('dashboardPublicPagesWidget');
     const { setNavHeading } = useNavHeadingStore();
     useEffect(() => {
-        setNavHeading(<h1 className="font-medium">{t('heading')}</h1>);
+        setNavHeading(t('heading'));
     }, [setNavHeading, t]);
 
     return (
         <LayoutContainer>
-            <PublicPagesAnalyticsWidget showTitle={false} />
+            <PublicPagesAnalyticsWidget />
         </LayoutContainer>
     );
 }

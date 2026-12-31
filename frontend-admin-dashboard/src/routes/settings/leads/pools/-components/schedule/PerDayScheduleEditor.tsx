@@ -228,7 +228,7 @@ export default function PerDayScheduleEditor({ pool }: Props) {
 
     return (
         <div className="space-y-4">
-            <Card className={allValid ? 'border-green-300' : 'border-red-300'}>
+            <Card className={allValid ? 'border-success-300' : 'border-danger-300'}>
                 <CardHeader>
                     <CardTitle>Coverage Status</CardTitle>
                     <CardDescription>
@@ -239,11 +239,11 @@ export default function PerDayScheduleEditor({ pool }: Props) {
                 </CardHeader>
                 <CardContent>
                     {allValid ? (
-                        <p className="text-sm text-green-700">
-                            {allowGaps ? '✓ All shifts valid' : '✓ All 7 days are valid'}
+                        <p className="text-sm text-success-700">
+                            {allowGaps ? 'All shifts are valid' : 'All 7 days are valid'}
                         </p>
                     ) : (
-                        <ul className="space-y-1 text-sm text-red-700">
+                        <ul className="space-y-1 text-sm text-danger-700">
                             {DAYS_OF_WEEK.filter((d) => !dayValidations[d].ok).map((d) => (
                                 <li key={d}>• {DAY_LABEL[d]} — see errors below</li>
                             ))}
@@ -265,7 +265,7 @@ export default function PerDayScheduleEditor({ pool }: Props) {
                 return (
                     <Card
                         key={day}
-                        className={validation.ok ? undefined : 'border-red-300'}
+                        className={validation.ok ? undefined : 'border-danger-300'}
                     >
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
                             <CardTitle className="text-base">{DAY_LABEL[day]}</CardTitle>
@@ -296,7 +296,7 @@ export default function PerDayScheduleEditor({ pool }: Props) {
                                 />
                             )}
                             {shifts.length === 0 && layout === 'WHOLE_DAY' && (
-                                <p className="text-xs text-red-700">
+                                <p className="text-xs text-danger-700">
                                     No shifts configured. Add one to cover this day.
                                 </p>
                             )}
@@ -317,7 +317,7 @@ export default function PerDayScheduleEditor({ pool }: Props) {
                                 );
                             })}
                             {validation.coverageErrors.length > 0 && (
-                                <ul className="space-y-1 text-xs text-red-700">
+                                <ul className="space-y-1 text-xs text-danger-700">
                                     {validation.coverageErrors.map((e, i) => (
                                         <li key={i}>• {e}</li>
                                     ))}
@@ -345,7 +345,7 @@ export default function PerDayScheduleEditor({ pool }: Props) {
                     onClick={handleSave}
                     disable={saving || !allValid}
                 >
-                    {saving ? 'Saving…' : 'Save Schedule'}
+                    {saving ? 'Saving…' : 'Save hours'}
                 </MyButton>
             </div>
         </div>
@@ -365,7 +365,7 @@ function LayoutToggle({ layout, onChange }: LayoutToggleProps) {
             className={
                 'rounded-sm px-3 py-1 text-xs transition ' +
                 (layout === value
-                    ? 'bg-primary-100 text-primary-700'
+                    ? 'bg-primary-50 text-primary-700'
                     : 'text-neutral-600 hover:bg-neutral-100')
             }
         >

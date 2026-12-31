@@ -1,15 +1,11 @@
 import { useState } from 'react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import {
-    ArrowSquareOut as ExternalLink,
-    FileText,
-    MagnifyingGlass as Search,
-    ArrowDown,
-} from '@phosphor-icons/react';
+import { ArrowSquareOut as ExternalLink, FileText, ArrowDown } from '@phosphor-icons/react';
 import { useEditorStore } from '../-stores/editor-store';
 import { componentLabel } from '../-utils/component-labels';
 import type { Component } from '../-types/editor-types';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface LinkPickerProps {
     label?: string;
@@ -113,7 +109,7 @@ export const LinkPicker = ({
                     type="button"
                     onClick={() => { setMode('page'); if (isExternal || isSection) onChange(''); }}
                     className={`flex flex-1 items-center justify-center gap-1.5 px-3 py-1.5 text-2xs font-medium transition-colors ${
-                        mode === 'page' ? 'bg-blue-50 text-blue-700' : 'bg-white text-gray-500 hover:bg-gray-50'
+                        mode === 'page' ? 'bg-primary-50 text-primary-700' : 'bg-white text-gray-500 hover:bg-gray-50'
                     }`}
                 >
                     <FileText className="size-3" />
@@ -124,7 +120,7 @@ export const LinkPicker = ({
                         type="button"
                         onClick={() => setMode('section')}
                         className={`flex flex-1 items-center justify-center gap-1.5 px-3 py-1.5 text-2xs font-medium transition-colors ${
-                            mode === 'section' ? 'bg-blue-50 text-blue-700' : 'bg-white text-gray-500 hover:bg-gray-50'
+                            mode === 'section' ? 'bg-primary-50 text-primary-700' : 'bg-white text-gray-500 hover:bg-gray-50'
                         }`}
                     >
                         <ArrowDown className="size-3" />
@@ -135,7 +131,7 @@ export const LinkPicker = ({
                     type="button"
                     onClick={() => setMode('url')}
                     className={`flex flex-1 items-center justify-center gap-1.5 px-3 py-1.5 text-2xs font-medium transition-colors ${
-                        mode === 'url' ? 'bg-blue-50 text-blue-700' : 'bg-white text-gray-500 hover:bg-gray-50'
+                        mode === 'url' ? 'bg-primary-50 text-primary-700' : 'bg-white text-gray-500 hover:bg-gray-50'
                     }`}
                 >
                     <ExternalLink className="size-3" />
@@ -145,12 +141,12 @@ export const LinkPicker = ({
 
             {mode === 'section' ? (
                 <div className="space-y-1.5">
-                    <p className="text-2xs text-gray-400">
+                    <p className="text-2xs text-neutral-500">
                         Scrolls down to a section on this page.
                     </p>
                     <div className="max-h-48 overflow-y-auto rounded border border-gray-100 bg-gray-50">
                         {sections.length === 0 ? (
-                            <div className="px-3 py-4 text-center text-xs text-gray-400">
+                            <div className="px-3 py-4 text-center text-xs text-neutral-500">
                                 No other sections on this page yet
                             </div>
                         ) : (
@@ -162,18 +158,18 @@ export const LinkPicker = ({
                                         type="button"
                                         onClick={() => pickSection(c)}
                                         className={`flex w-full items-center gap-2 px-3 py-2 text-left transition-colors ${
-                                            isSelected ? 'bg-blue-50 text-blue-700' : 'hover:bg-gray-100 text-gray-700'
+                                            isSelected ? 'bg-primary-50 text-primary-700' : 'hover:bg-gray-100 text-gray-700'
                                         }`}
                                     >
                                         <ArrowDown className="size-3 shrink-0 text-gray-400" />
                                         <div className="min-w-0 flex-1">
                                             <div className="truncate text-xs font-medium">{sectionTitle(c)}</div>
                                             {c.anchorId && (
-                                                <div className="truncate text-2xs text-gray-400">#{c.anchorId}</div>
+                                                <div className="truncate text-2xs text-neutral-500">#{c.anchorId}</div>
                                             )}
                                         </div>
                                         {isSelected && (
-                                            <span className="text-2xs font-medium text-blue-500">Selected</span>
+                                            <span className="text-2xs font-medium text-info-700">Selected</span>
                                         )}
                                     </button>
                                 );
@@ -181,8 +177,8 @@ export const LinkPicker = ({
                         )}
                     </div>
                     {isSection && (
-                        <div className="flex items-center justify-between rounded bg-blue-50 px-2 py-1">
-                            <span className="text-2xs text-blue-600">
+                        <div className="flex items-center justify-between rounded bg-neutral-100 px-2 py-1">
+                            <span className="text-2xs text-info-700">
                                 {anchorTarget
                                     ? <>Scrolls to: <strong>{sectionTitle(anchorTarget)}</strong></>
                                     : <>No section on this page has ID <strong>{value}</strong> — pick one above</>}
@@ -190,7 +186,7 @@ export const LinkPicker = ({
                             <button
                                 type="button"
                                 onClick={() => onChange('')}
-                                className="text-2xs text-blue-400 hover:text-blue-600"
+                                className="text-2xs text-primary-600 hover:text-primary-700"
                             >
                                 Clear
                             </button>
@@ -200,20 +196,18 @@ export const LinkPicker = ({
             ) : mode === 'page' ? (
                 <div className="space-y-1.5">
                     {/* Search */}
-                    <div className="relative">
-                        <Search className="absolute left-2 top-1/2 size-3 -translate-y-1/2 text-gray-400" />
-                        <Input
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Search pages..."
-                            className="h-7 pl-7 text-xs"
-                        />
-                    </div>
+                    <SearchField
+                        fill
+                        size="sm"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        placeholder="Search pages..."
+                    />
 
                     {/* Page list */}
                     <div className="max-h-48 overflow-y-auto rounded border border-gray-100 bg-gray-50">
                         {filteredPages.length === 0 ? (
-                            <div className="px-3 py-4 text-center text-xs text-gray-400">
+                            <div className="px-3 py-4 text-center text-xs text-neutral-500">
                                 {search ? 'No pages match your search' : 'No pages created yet'}
                             </div>
                         ) : (
@@ -229,7 +223,7 @@ export const LinkPicker = ({
                                         onClick={() => onChange(routeSlug)}
                                         className={`flex w-full items-center gap-2 px-3 py-2 text-left transition-colors ${
                                             isSelected
-                                                ? 'bg-blue-50 text-blue-700'
+                                                ? 'bg-primary-50 text-primary-700'
                                                 : 'hover:bg-gray-100 text-gray-700'
                                         }`}
                                     >
@@ -237,9 +231,9 @@ export const LinkPicker = ({
                                         <div className="min-w-0 flex-1">
                                             <div className="truncate text-xs font-medium">
                                                 {page.title || page.route || page.id}
-                                                {isHome && <span className="ml-1 text-2xs text-gray-400">(Home)</span>}
+                                                {isHome && <span className="ms-1 text-2xs text-neutral-500">(Home)</span>}
                                             </div>
-                                            <div className="truncate text-2xs text-gray-400">
+                                            <div className="truncate text-2xs text-neutral-500">
                                                 /{routeSlug}
                                             </div>
                                         </div>
@@ -247,7 +241,7 @@ export const LinkPicker = ({
                                             <span className="size-1.5 shrink-0 rounded-full bg-green-500" title="Published" />
                                         )}
                                         {isSelected && (
-                                            <span className="text-2xs font-medium text-blue-500">Selected</span>
+                                            <span className="text-2xs font-medium text-info-700">Selected</span>
                                         )}
                                     </button>
                                 );
@@ -257,8 +251,8 @@ export const LinkPicker = ({
 
                     {/* Current value display */}
                     {value && !isExternal && (
-                        <div className="flex items-center justify-between rounded bg-blue-50 px-2 py-1">
-                            <span className="text-2xs text-blue-600">
+                        <div className="flex items-center justify-between rounded bg-neutral-100 px-2 py-1">
+                            <span className="text-2xs text-info-700">
                                 {value === 'get-started'
                                     ? <>Opens: <strong>Get Started (lead form)</strong></>
                                     : <>Links to: <strong>/{value}</strong></>}
@@ -266,7 +260,7 @@ export const LinkPicker = ({
                             <button
                                 type="button"
                                 onClick={() => onChange('')}
-                                className="text-2xs text-blue-400 hover:text-blue-600"
+                                className="text-2xs text-primary-600 hover:text-primary-700"
                             >
                                 Clear
                             </button>
@@ -282,7 +276,7 @@ export const LinkPicker = ({
                         placeholder={placeholder || 'https://example.com'}
                         className="h-8 text-xs"
                     />
-                    <p className="text-2xs text-gray-400">
+                    <p className="text-2xs text-neutral-500">
                         Enter a full URL (https://...) or mailto:/tel: link
                     </p>
                 </div>
@@ -301,7 +295,7 @@ export const LinkPicker = ({
                             onClick={() => onTargetChange(t.value)}
                             className={`rounded px-2.5 py-1 text-2xs font-medium transition-colors ${
                                 (target || '_self') === t.value
-                                    ? 'bg-blue-100 text-blue-700'
+                                    ? 'bg-primary-50 text-primary-700'
                                     : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                             }`}
                         >

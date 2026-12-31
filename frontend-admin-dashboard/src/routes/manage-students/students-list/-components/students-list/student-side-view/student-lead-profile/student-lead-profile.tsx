@@ -67,9 +67,7 @@ import {
     PencilSimple,
     X,
     Check,
-    Megaphone,
     CalendarCheck,
-    Lightning,
     CheckCircle,
     NotePencil,
     Phone,
@@ -82,7 +80,6 @@ import {
     CurrencyCircleDollar,
     PushPin,
     GitMerge,
-    ListBullets,
     CalendarDot,
     CaretDown,
     WhatsappLogo,
@@ -96,6 +93,10 @@ import {
     DropdownMenuRadioItem,
     DropdownMenuLabel,
 } from '@/components/ui/dropdown-menu';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { actionName } from '@/lib/action-names';
+import { formatDate as writeDate, formatDateTime } from '@/lib/formatters';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -236,11 +237,7 @@ async function createTimelineEventApi(payload: {
 
 function formatDate(iso: string | null | undefined): string {
     if (!iso) return '—';
-    return new Date(iso).toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-    });
+    return writeDate(iso);
 }
 
 function sourceLabel(source: string | null): string {
@@ -267,10 +264,10 @@ function campaignSources(campaignType: string | null | undefined): string[] {
 function campaignStatusChip(status: string | null) {
     const s = (status ?? '').toUpperCase();
     const map: Record<string, string> = {
-        ACTIVE: 'bg-green-100 text-green-700',
-        PAUSED: 'bg-amber-100 text-amber-700',
-        COMPLETED: 'bg-neutral-100 text-neutral-600',
-        ARCHIVED: 'bg-neutral-100 text-neutral-500',
+        ACTIVE: 'bg-success-50 text-success-700',
+        PAUSED: 'bg-warning-50 text-warning-700',
+        COMPLETED: 'bg-neutral-100 text-neutral-700',
+        ARCHIVED: 'bg-neutral-100 text-neutral-700',
     };
     return map[s] ?? 'bg-neutral-100 text-neutral-500';
 }
@@ -378,14 +375,14 @@ function ManualScoreEditor({ responseId }: { responseId: string }) {
                     className="w-16 rounded-md border border-neutral-300 px-2 py-1 text-xs tabular-nums focus:border-primary-400 focus:outline-none"
                     placeholder={t('scoreEditor.placeholder')}
                 />
-                <button
+                <button title={actionName('save')}
                     onClick={handleSave}
                     disabled={isPending}
                     className="flex size-5 items-center justify-center rounded-full bg-success-500 text-white hover:bg-success-600 disabled:opacity-50"
                 >
                     <Check size={11} weight="bold" />
                 </button>
-                <button
+                <button title={actionName('close')}
                     onClick={() => setEditing(false)}
                     className="flex size-5 items-center justify-center rounded-full bg-neutral-200 text-neutral-500 hover:bg-neutral-300"
                 >
@@ -402,7 +399,7 @@ function ManualScoreEditor({ responseId }: { responseId: string }) {
                     setValue(currentScore?.toString() ?? '');
                     setEditing(true);
                 }}
-                className="flex items-center gap-1 text-xs text-neutral-400 transition-colors hover:text-primary-600"
+                className="flex items-center gap-1 text-xs text-neutral-500 transition-colors hover:text-primary-600"
             >
                 <PencilSimple size={11} />
                 {isManual
@@ -445,7 +442,7 @@ function ScoreBreakdownPanel({ responseId }: { responseId: string }) {
         <div className="mt-2">
             <button
                 onClick={() => setOpen((v) => !v)}
-                className="flex items-center gap-1 text-xs text-neutral-400 transition-colors hover:text-primary-600"
+                className="flex items-center gap-1 text-xs text-neutral-500 transition-colors hover:text-primary-600"
             >
                 <ChartBar size={13} weight="bold" />
                 {open ? t('scoreBreakdown.hideBreakdown') : t('scoreBreakdown.showBreakdown')}
@@ -454,7 +451,7 @@ function ScoreBreakdownPanel({ responseId }: { responseId: string }) {
             {open && (
                 <div className="mt-2 rounded-lg border border-neutral-100 bg-neutral-50 p-3 text-xs">
                     {isLoading && (
-                        <div className="flex items-center gap-2 text-neutral-400">
+                        <div className="flex items-center gap-2 text-neutral-500">
                             <div className="size-3 animate-spin rounded-full border border-neutral-400 border-t-transparent" />
                             {t('scoreBreakdown.loading')}
                         </div>
@@ -487,7 +484,7 @@ function ScoreBreakdownPanel({ responseId }: { responseId: string }) {
                                             </span>
                                             <span className="shrink-0 tabular-nums text-neutral-500">
                                                 {f.contribution}
-                                                <span className="text-neutral-300">
+                                                <span className="text-neutral-500">
                                                     {' '}
                                                     / {f.weight}
                                                 </span>
@@ -522,7 +519,7 @@ function ScoreBreakdownPanel({ responseId }: { responseId: string }) {
                                 <span className="font-semibold text-neutral-700">
                                     {t('scoreBreakdown.total')}
                                 </span>
-                                <span className="font-bold text-neutral-800">
+                                <span className="font-semibold text-neutral-800">
                                     {data?.raw_score ?? '—'} / 100
                                 </span>
                             </div>
@@ -534,133 +531,109 @@ function ScoreBreakdownPanel({ responseId }: { responseId: string }) {
     );
 }
 
-// ── Stat card ─────────────────────────────────────────────────────────────────
-
-function StatCard({
-    icon,
-    label,
-    value,
-}: {
-    icon: React.ReactNode;
-    label: string;
-    value: React.ReactNode;
-}) {
-    return (
-        <div className="flex items-center gap-3 rounded-xl border border-neutral-100 bg-neutral-50 p-3">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white text-neutral-500 shadow-sm">
-                {icon}
-            </div>
-            <div className="min-w-0">
-                <p className="text-xs text-muted-foreground">{label}</p>
-                <p className="truncate text-sm font-semibold text-neutral-800">{value}</p>
-            </div>
-        </div>
-    );
-}
-
 // ── Timeline Action Config ────────────────────────────────────────────────────
 
 const ACTION_CONFIG: Record<string, { icon: ReactNode; color: string; bgColor: string }> = {
     NOTE: {
-        icon: <NotePencil weight="fill" className="size-4" />,
-        color: 'text-blue-600',
-        bgColor: 'bg-blue-100',
+        icon: <NotePencil className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     CALL_LOG: {
-        icon: <Phone weight="fill" className="size-4" />,
-        color: 'text-teal-600',
-        bgColor: 'bg-teal-100',
+        icon: <Phone className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     FOLLOW_UP: {
-        icon: <CalendarCheck weight="fill" className="size-4" />,
-        color: 'text-violet-600',
-        bgColor: 'bg-violet-100',
+        icon: <CalendarCheck className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     MEETING: {
-        icon: <Buildings weight="fill" className="size-4" />,
-        color: 'text-orange-600',
-        bgColor: 'bg-orange-100',
+        icon: <Buildings className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     NOTE_ADDED: {
-        icon: <NotePencil weight="fill" className="size-4" />,
-        color: 'text-blue-600',
-        bgColor: 'bg-blue-100',
+        icon: <NotePencil className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     STATUS_CHANGE: {
-        icon: <ArrowsClockwise weight="fill" className="size-4" />,
-        color: 'text-amber-600',
-        bgColor: 'bg-amber-100',
+        icon: <ArrowsClockwise className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     COUNSELOR_ASSIGNED: {
-        icon: <User weight="fill" className="size-4" />,
-        color: 'text-purple-600',
-        bgColor: 'bg-purple-100',
+        icon: <User className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     APPLICATION_SUBMITTED: {
-        icon: <ClipboardText weight="fill" className="size-4" />,
-        color: 'text-green-600',
-        bgColor: 'bg-green-100',
+        icon: <ClipboardText className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     APPLICATION_TRANSITIONED: {
-        icon: <ArrowRight weight="bold" className="size-4" />,
-        color: 'text-indigo-600',
-        bgColor: 'bg-indigo-100',
+        icon: <ArrowRight className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     PHONE_CALL: {
-        icon: <Phone weight="fill" className="size-4" />,
-        color: 'text-teal-600',
-        bgColor: 'bg-teal-100',
+        icon: <Phone className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     EMAIL_SENT: {
-        icon: <EnvelopeSimple weight="fill" className="size-4" />,
-        color: 'text-sky-600',
-        bgColor: 'bg-sky-100',
+        icon: <EnvelopeSimple className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     PAYMENT_SUCCESS: {
-        icon: <CurrencyCircleDollar weight="fill" className="size-4" />,
+        icon: <CurrencyCircleDollar className="size-4" />,
         color: 'text-emerald-600',
         bgColor: 'bg-emerald-100',
     },
     CAMPUS_VISIT: {
-        icon: <Buildings weight="fill" className="size-4" />,
-        color: 'text-orange-600',
-        bgColor: 'bg-orange-100',
+        icon: <Buildings className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     DUPLICATE_MERGED: {
-        icon: <GitMerge weight="fill" className="size-4" />,
+        icon: <GitMerge className="size-4" />,
         color: 'text-neutral-600',
         bgColor: 'bg-neutral-100',
     },
     // An existing lead contacted us again through a WhatsApp chatbot flow — no new lead created.
     RE_ENQUIRY: {
-        icon: <WhatsappLogo weight="fill" className="size-4" />,
-        color: 'text-info-600',
-        bgColor: 'bg-info-100',
+        icon: <WhatsappLogo className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     // An existing lead enquired again through a form, ad or list (repeat-lead handling).
     REATTEMPT: {
-        icon: <Repeat weight="fill" className="size-4" />,
-        color: 'text-warning-600',
-        bgColor: 'bg-warning-100',
+        icon: <Repeat className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     // The same form filled again with other answers, now on the lead (repeat-lead handling).
     ANSWERS_UPDATED: {
-        icon: <NotePencil weight="fill" className="size-4" />,
-        color: 'text-info-600',
-        bgColor: 'bg-info-100',
+        icon: <NotePencil className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     FOLLOW_UP_SCHEDULED: {
-        icon: <CalendarDot weight="fill" className="size-4" />,
-        color: 'text-violet-600',
-        bgColor: 'bg-violet-100',
+        icon: <CalendarDot className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     FOLLOW_UP_COMPLETED: {
         icon: <CheckCircle weight="fill" className="size-4" />,
-        color: 'text-emerald-600',
-        bgColor: 'bg-emerald-100',
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     FOLLOW_UP_CANCELLED: {
-        icon: <CalendarCheck weight="fill" className="size-4" />,
+        icon: <CalendarCheck className="size-4" />,
         color: 'text-neutral-500',
         bgColor: 'bg-neutral-100',
     },
@@ -677,22 +650,22 @@ function buildNoteActionTypes(t: TFunction) {
         {
             value: 'NOTE',
             label: t('noteActionTypes.note'),
-            icon: <NotePencil weight="fill" className="size-3.5" />,
+            icon: <NotePencil className="size-3.5" />,
         },
         {
             value: 'CALL_LOG',
             label: t('noteActionTypes.callLog'),
-            icon: <Phone weight="fill" className="size-3.5" />,
+            icon: <Phone className="size-3.5" />,
         },
         {
             value: 'FOLLOW_UP',
             label: t('noteActionTypes.followUp'),
-            icon: <CalendarCheck weight="fill" className="size-3.5" />,
+            icon: <CalendarCheck className="size-3.5" />,
         },
         {
             value: 'MEETING',
             label: t('noteActionTypes.meeting'),
-            icon: <Buildings weight="fill" className="size-3.5" />,
+            icon: <Buildings className="size-3.5" />,
         },
     ];
 }
@@ -722,7 +695,7 @@ function TimelineEventItem({ event }: { event: TimelineEvent }) {
             </div>
             <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">
-                    <h4 className="text-sm font-medium leading-tight text-neutral-800">
+                    <h4 className="text-body font-semibold text-neutral-900">
                         {event.is_pinned && (
                             <PushPin
                                 size={12}
@@ -732,7 +705,7 @@ function TimelineEventItem({ event }: { event: TimelineEvent }) {
                         )}
                         {event.title}
                     </h4>
-                    <span className="shrink-0 text-caption font-medium tabular-nums text-neutral-400">
+                    <span className="shrink-0 text-caption font-medium tabular-nums text-neutral-500">
                         {formatTime(event.created_at)}
                     </span>
                 </div>
@@ -775,7 +748,7 @@ function TimelineEventItem({ event }: { event: TimelineEvent }) {
                         );
                     })()}
                 {event.actor_name && (
-                    <p className="mt-1.5 text-caption text-neutral-400">
+                    <p className="mt-1.5 text-caption text-neutral-500">
                         {t('timeline.by')}{' '}
                         <span className="font-medium text-neutral-500">{event.actor_name}</span>
                     </p>
@@ -915,7 +888,7 @@ export function AddNoteForm({ userId, audienceResponseId }: AddNoteFormProps) {
         return (
             <button
                 onClick={() => setIsExpanded(true)}
-                className="flex w-full items-center gap-2 rounded-xl border-2 border-dashed border-neutral-200 bg-neutral-50/50 px-4 py-2.5 text-sm text-neutral-500 transition-all hover:border-primary-300 hover:bg-primary-50/30 hover:text-primary-600"
+                className="flex w-full items-center gap-2 rounded-lg border border-dashed border-neutral-300 bg-neutral-50/50 px-4 py-2.5 text-sm text-neutral-500 transition-colors hover:border-primary-300 hover:bg-primary-50/30 hover:text-primary-600"
             >
                 <svg
                     className="size-4"
@@ -932,7 +905,7 @@ export function AddNoteForm({ userId, audienceResponseId }: AddNoteFormProps) {
     }
 
     return (
-        <div className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm">
+        <div className="rounded-xl border border-neutral-200 bg-white p-3">
             <div className="mb-2 flex flex-wrap items-center gap-1.5">
                 {noteActionTypes.map((type) => (
                     <button
@@ -940,7 +913,7 @@ export function AddNoteForm({ userId, audienceResponseId }: AddNoteFormProps) {
                         onClick={() => setActionType(type.value)}
                         className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-all ${
                             actionType === type.value
-                                ? 'bg-primary-100 text-primary-700 ring-1 ring-primary-300'
+                                ? 'bg-primary-50 text-primary-700 ring-1 ring-primary-300'
                                 : 'bg-neutral-50 text-neutral-500 hover:bg-neutral-100'
                         }`}
                     >
@@ -964,11 +937,11 @@ export function AddNoteForm({ userId, audienceResponseId }: AddNoteFormProps) {
             {isFollowUp ? (
                 <div className="flex flex-col gap-2">
                     <div>
-                        <label className="mb-1 block text-xs font-medium text-neutral-600">
-                            {t('addNote.scheduleTimeLabel')}{' '}
-                            <span className="text-danger-500">*</span>
+                        <label className="mb-1 block text-caption font-medium text-neutral-600">
+                            {t('addNote.scheduleTimeLabel')}
+                            <span className="ms-0.5 text-danger-600">*</span>
                         </label>
-                        <input
+                        <input aria-label={t('addNote.scheduleTimeLabel')}
                             type="datetime-local"
                             value={scheduleTime}
                             onChange={(e) => setScheduleTime(e.target.value)}
@@ -1051,7 +1024,7 @@ export function AddNoteForm({ userId, audienceResponseId }: AddNoteFormProps) {
                 <CallRecordingInput value={callActivity} onChange={setCallActivity} />
             )}
             <div className="mt-2 flex items-center justify-between">
-                <span className="text-caption text-neutral-400">
+                <span className="text-caption text-neutral-500">
                     {isFollowUp ? t('addNote.scheduleRequired') : t('addNote.ctrlEnterSubmit')}
                 </span>
                 <div className="flex items-center gap-2">
@@ -1065,7 +1038,7 @@ export function AddNoteForm({ userId, audienceResponseId }: AddNoteFormProps) {
                     </Button>
                     <Button
                         size="sm"
-                        className="h-7 bg-primary-500 px-3 text-xs text-white hover:bg-primary-600"
+                        className="h-7 bg-primary-500 px-3 text-xs text-primary-foreground hover:bg-primary-solid-hover"
                         onClick={handleSubmit}
                         disabled={isPending || !canSubmit}
                     >
@@ -1104,10 +1077,10 @@ function AudienceListSection({ userId }: { userId: string }) {
         <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2">
                 <div className="h-3.5 w-1 rounded-full bg-primary-500" />
-                <h4 className="text-sm font-semibold text-neutral-700">
+                <h4 className="text-body font-semibold text-neutral-900">
                     {t('audiences.linkedCampaigns')}
                 </h4>
-                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-semibold text-neutral-500">
+                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                     {audiences.length}
                 </span>
             </div>
@@ -1123,7 +1096,7 @@ function AudienceListSection({ userId }: { userId: string }) {
                                 <p className="truncate text-sm font-medium text-neutral-800">
                                     {a.campaign_name || t('audiences.unnamedCampaign')}
                                 </p>
-                                <div className="mt-0.5 flex items-center gap-2 text-caption text-neutral-400">
+                                <div className="mt-0.5 flex items-center gap-2 text-caption text-neutral-500">
                                     {a.source_type && <span>{sourceLabel(a.source_type)}</span>}
                                     {a.submitted_at && <span>{formatDate(a.submitted_at)}</span>}
                                 </div>
@@ -1135,7 +1108,7 @@ function AudienceListSection({ userId }: { userId: string }) {
                                         {sources.map((src) => (
                                             <span
                                                 key={src}
-                                                className="rounded-full bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-500"
+                                                className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                             >
                                                 {src}
                                             </span>
@@ -1185,11 +1158,11 @@ function CrossStageTimeline({
         <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2">
                 <div className="h-3.5 w-1 rounded-full bg-primary-500" />
-                <h4 className="text-sm font-semibold text-neutral-700">
+                <h4 className="text-body font-semibold text-neutral-900">
                     {t('crossStageTimeline.activityAndNotes')}
                 </h4>
                 {data?.totalElements !== undefined && (
-                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-semibold text-neutral-500">
+                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                         {data.totalElements}
                     </span>
                 )}
@@ -1207,14 +1180,14 @@ function CrossStageTimeline({
             )}
 
             {data && data.content.length > 0 && (
-                <div className="rounded-xl border border-neutral-100 bg-white p-4 shadow-sm">
+                <div className="rounded-xl border border-neutral-100 bg-white p-4">
                     {data.content.map((event) => (
                         <TimelineEventItem key={event.id} event={event} />
                     ))}
 
                     {data.totalPages > 1 && (
                         <div className="mt-3 flex items-center justify-between border-t border-neutral-100 pt-3">
-                            <span className="text-caption text-neutral-400">
+                            <span className="text-caption text-neutral-500">
                                 {t('crossStageTimeline.pageOf', {
                                     current: page + 1,
                                     total: data.totalPages,
@@ -1248,15 +1221,11 @@ function CrossStageTimeline({
             )}
 
             {data && data.content.length === 0 && (
-                <div className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-neutral-200 bg-neutral-50/50 py-6 text-center">
-                    <ListBullets weight="fill" className="size-8 text-neutral-300" />
-                    <p className="text-sm font-medium text-neutral-500">
-                        {t('crossStageTimeline.noActivityYet')}
-                    </p>
-                    <p className="text-xs text-neutral-400">
-                        {t('crossStageTimeline.noActivityHint')}
-                    </p>
-                </div>
+                <EmptyState
+                    compact
+                    title={t('crossStageTimeline.noActivityYet')}
+                    description={t('crossStageTimeline.noActivityHint')}
+                />
             )}
         </div>
     );
@@ -1372,13 +1341,11 @@ export function StudentLeadProfile({ userId, details, meetings }: StudentLeadPro
         return (
             <div className="flex flex-col gap-6">
                 {details}
-                <div className="flex flex-col items-center gap-3 rounded-xl border-2 border-dashed border-neutral-200 bg-neutral-50/50 py-10 text-center">
-                    <ChartBar weight="fill" className="size-10 text-neutral-300" />
-                    <p className="text-sm font-medium text-neutral-500">
-                        {t('profile.noProfileYet')}
-                    </p>
-                    <p className="text-xs text-neutral-400">{t('profile.noProfileHint')}</p>
-                </div>
+                <EmptyState
+                    compact
+                    title={t('profile.noProfileYet')}
+                    description={t('profile.noProfileHint')}
+                />
                 {meetings}
                 {/* Still show audience list and note form even without a lead profile */}
                 <AudienceListSection userId={userId} />
@@ -1421,8 +1388,8 @@ export function StudentLeadProfile({ userId, details, meetings }: StudentLeadPro
                         />
                         {profile.last_calculated_at && (
                             <span
-                                className="text-caption text-neutral-400"
-                                title={new Date(profile.last_calculated_at).toLocaleString()}
+                                className="text-caption text-neutral-500"
+                                title={formatDateTime(profile.last_calculated_at)}
                             >
                                 {format(new Date(profile.last_calculated_at), 'MMM d, h:mm a')}
                             </span>
@@ -1550,7 +1517,7 @@ export function StudentLeadProfile({ userId, details, meetings }: StudentLeadPro
                     >
                         {profile.assigned_counselor_name ? (
                             <>
-                                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary-100 text-caption font-semibold text-primary-700">
+                                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-caption font-semibold text-neutral-700">
                                     {profile.assigned_counselor_name[0]?.toUpperCase()}
                                 </span>
                                 <span className="truncate font-medium">
@@ -1609,28 +1576,21 @@ export function StudentLeadProfile({ userId, details, meetings }: StudentLeadPro
                 <TabsContent value="details" className="mt-0 flex flex-col gap-4">
                     {details}
 
-                    <div className="grid grid-cols-2 gap-2">
-                        <StatCard
-                            icon={<Megaphone size={18} />}
-                            label={t('profile.campaigns')}
-                            value={profile.campaign_count}
-                        />
-                        <StatCard
-                            icon={<Lightning size={18} />}
+                    <StatStrip columns={2} compact>
+                        <Stat label={t('profile.campaigns')} value={profile.campaign_count} />
+                        <Stat
                             label={t('profile.timelineEvents')}
                             value={profile.total_timeline_events}
                         />
-                        <StatCard
-                            icon={<CalendarCheck size={18} />}
+                        <Stat
                             label={t('profile.demoAttendance')}
                             value={profile.demo_attendance_count}
                         />
-                        <StatCard
-                            icon={<ChartBar size={18} />}
+                        <Stat
                             label={t('profile.bestSource')}
                             value={sourceLabel(profile.best_source_type)}
                         />
-                    </div>
+                    </StatStrip>
 
                     <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl border border-neutral-100 bg-neutral-50 p-3 text-sm">
                         <div>

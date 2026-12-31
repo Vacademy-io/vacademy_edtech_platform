@@ -1,12 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from '@tanstack/react-router';
-import {
-    ArrowRight,
-    CalendarCheck,
-    FileText,
-    IdentificationCard,
-    UserCircle,
-} from '@phosphor-icons/react';
+import { ArrowRight, FileText, IdentificationCard } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
 import { currentMonthValue, formatMonthValue } from '@/components/design-system/month-picker';
@@ -23,13 +17,7 @@ import {
     HrLoadingRows,
     HrEmptyState,
 } from '@/routes/erp/people/-components/HrStates';
-import {
-    MyHrDetail,
-    MyHrLoadingCards,
-    MyHrNoProfileState,
-    MyHrStat,
-    monthKey,
-} from './my-hr-shared';
+import { MyHrDetail, MyHrLoadingCards, MyHrNoProfileState, monthKey } from './my-hr-shared';
 import { CheckInOutCard } from './CheckInOutCard';
 import {
     selfCheckInAvailable,
@@ -39,6 +27,9 @@ import {
     useMyLeaveBalances,
     useMyPayslips,
 } from '@/routes/erp/my-hr/-hooks/use-my-hr';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
 
 /**
  * The employee's own HR home.
@@ -50,7 +41,7 @@ import {
  * record is theirs to see, not to edit, and pretending otherwise would produce
  * fields that always fail to save.
  */
-export const MyHrOverviewMain = () => {
+export const MyHrOverviewMain = ({ title }: { title: string }) => {
     const { t } = useTranslation('erpMyHrOverviewMain');
     const { profile, employeeId, isProfileLoading, hasNoProfile } = useMyHrIdentity();
     const period = useMemo(() => currentMonthValue(), []);
@@ -113,21 +104,18 @@ export const MyHrOverviewMain = () => {
     }, [payslipsQuery.data]);
 
     if (isProfileLoading) return <HrLoadingRows rows={4} />;
-    if (hasNoProfile) return <MyHrNoProfileState />;
+    if (hasNoProfile) return <MyHrNoProfileState pageTitle={title} />;
 
     const checkInOffered = selfCheckInAvailable(configQuery.data?.mode);
 
     return (
         <div className="flex flex-col gap-6">
-            <p className="max-w-3xl text-body text-muted-foreground">{t('pageIntro')}</p>
+            <PageHeader title={title} description={t('pageIntro')} />
 
-            <Card className="flex flex-col gap-4 p-4 sm:p-6">
-                <div className="flex items-center gap-2">
-                    <UserCircle size={18} className="text-primary-500" />
-                    <h2 className="text-title text-foreground">
-                        {profile?.full_name?.trim() || t('yourProfileFallback')}
-                    </h2>
-                </div>
+            <SectionCard
+                title={profile?.full_name?.trim() || t('yourProfileFallback')}
+                bodyClassName="flex flex-col gap-4"
+            >
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <MyHrDetail label={t('employeeCodeLabel')} value={profile?.employee_code} />
                     <MyHrDetail label={t('departmentLabel')} value={profile?.department_name} />
@@ -158,7 +146,7 @@ export const MyHrOverviewMain = () => {
                         </p>
                     </div>
                 )}
-            </Card>
+            </SectionCard>
 
             {checkInOffered && (
                 <CheckInOutCard
@@ -170,8 +158,7 @@ export const MyHrOverviewMain = () => {
 
             <section className="flex flex-col gap-3">
                 <div className="flex items-center gap-2">
-                    <CalendarCheck size={18} className="text-primary-500" />
-                    <h2 className="text-title text-foreground">
+                    <h2 className="text-title text-neutral-900">
                         {t('monthSoFarHeading', { period: formatMonthValue(period) })}
                     </h2>
                 </div>
@@ -190,33 +177,29 @@ export const MyHrOverviewMain = () => {
                         })}
                     />
                 ) : (
-                    <div className="flex flex-wrap gap-3">
-                        <MyHrStat
-                            label={t('presentLabel')}
-                            value={monthCounts.present}
-                            tone="positive"
-                        />
-                        <MyHrStat label={t('onLeaveLabel')} value={monthCounts.leave} />
-                        <MyHrStat
+                    <StatStrip columns={5} compact>
+                        <Stat label={t('presentLabel')} value={monthCounts.present} />
+                        <Stat label={t('onLeaveLabel')} value={monthCounts.leave} />
+                        <Stat
                             label={t('absentLabel')}
                             value={monthCounts.absent}
-                            tone={monthCounts.absent > 0 ? 'negative' : 'default'}
+                            tone={monthCounts.absent > 0 ? 'danger' : 'neutral'}
                         />
                         {monthCounts.halfDay > 0 && (
-                            <MyHrStat label={t('halfDaysLabel')} value={monthCounts.halfDay} />
+                            <Stat label={t('halfDaysLabel')} value={monthCounts.halfDay} />
                         )}
-                        <MyHrStat
+                        <Stat
                             label={t('daysRecordedLabel')}
                             value={records.length}
                             hint={monthKey(period.year, period.month)}
                         />
-                    </div>
+                    </StatStrip>
                 )}
             </section>
 
             <section className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-title text-foreground">
+                    <h2 className="text-title text-neutral-900">
                         {t('leaveLeftHeading', { year })}
                     </h2>
                     <Link to="/erp/my-hr/leave">
@@ -267,7 +250,7 @@ export const MyHrOverviewMain = () => {
             </section>
 
             <section className="flex flex-col gap-3">
-                <h2 className="text-title text-foreground">{t('latestPayslipHeading')}</h2>
+                <h2 className="text-title text-neutral-900">{t('latestPayslipHeading')}</h2>
                 {payslipsQuery.isLoading ? (
                     <HrLoadingRows rows={1} />
                 ) : payslipsQuery.isError ? (
@@ -277,7 +260,6 @@ export const MyHrOverviewMain = () => {
                     />
                 ) : !latestPayslip ? (
                     <HrEmptyState
-                        icon={<FileText size={32} className="text-muted-foreground" />}
                         title={t('noPayslipTitle', { year })}
                         description={t('noPayslipDescription')}
                     >

@@ -34,7 +34,7 @@ export default function Pagination({
                         onClick={() => onPageChange(i)}
                         className={`rounded px-3 py-1.5 text-sm ${
                             currentPage === i
-                                ? 'bg-primary-500 text-white'
+                                ? 'bg-primary-500 text-primary-foreground'
                                 : 'text-gray-600 hover:bg-gray-100'
                         }`}
                     >
@@ -50,7 +50,7 @@ export default function Pagination({
                     onClick={() => onPageChange(1)}
                     className={`rounded px-3 py-1.5 text-sm ${
                         currentPage === 1
-                            ? 'bg-primary-500 text-white'
+                            ? 'bg-primary-500 text-primary-foreground'
                             : 'text-gray-600 hover:bg-gray-100'
                     }`}
                 >
@@ -73,7 +73,7 @@ export default function Pagination({
                     <button
                         key={currentPage}
                         onClick={() => onPageChange(currentPage)}
-                        className="rounded bg-primary-500 px-3 py-1.5 text-sm text-white"
+                        className="rounded bg-primary-500 px-3 py-1.5 text-sm text-primary-foreground"
                     >
                         {currentPage}
                     </button>
@@ -97,7 +97,7 @@ export default function Pagination({
                         onClick={() => onPageChange(totalPages)}
                         className={`rounded px-3 py-1.5 text-sm ${
                             currentPage === totalPages
-                                ? 'bg-primary-500 text-white'
+                                ? 'bg-primary-500 text-primary-foreground'
                                 : 'text-gray-600 hover:bg-gray-100'
                         }`}
                     >
@@ -118,7 +118,7 @@ export default function Pagination({
                 disabled={currentPage === 1}
                 className={`flex items-center gap-1 rounded px-3 py-1.5 text-sm ${
                     currentPage === 1
-                        ? 'cursor-not-allowed text-gray-400'
+                        ? 'cursor-not-allowed text-neutral-500'
                         : 'text-gray-600 hover:bg-gray-100'
                 }`}
             >
@@ -135,7 +135,7 @@ export default function Pagination({
                 disabled={currentPage === totalPages}
                 className={`flex items-center gap-1 rounded px-3 py-1.5 text-sm ${
                     currentPage === totalPages
-                        ? 'cursor-not-allowed text-gray-400'
+                        ? 'cursor-not-allowed text-neutral-500'
                         : 'text-gray-600 hover:bg-gray-100'
                 }`}
             >

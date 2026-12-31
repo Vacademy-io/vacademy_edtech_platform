@@ -142,7 +142,7 @@ export const CbeWorkspace = forwardRef<CbeWorkspaceHandle, CbeWorkspaceProps>(fu
       <Tabs value={current} onValueChange={setActiveId} className="flex w-full flex-col gap-3">
         <TabsList className="h-auto w-full flex-wrap justify-start gap-1 sm:w-fit">
           {parts.map((part) => (
-            <TabsTrigger key={part.id} value={part.id} className="gap-1.5 text-body">
+            <TabsTrigger key={part.id} value={part.id}>
               {part.kind === "SPREADSHEET" ? <GridFour size={16} /> : <FileText size={16} />}
               {cbePartTabLabel(part, strings)}
             </TabsTrigger>

@@ -13,9 +13,19 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
-    ArrowLeft, FloppyDisk, CheckCircle, Play, MagicWand,
-    CalendarBlank, Lightning, CaretDown, CaretUp, PencilSimple, GearSix,
+    ArrowLeft,
+    ArrowRight,
+    CalendarBlank,
+    CaretDown,
+    CaretUp,
+    CheckCircle,
+    FloppyDisk,
+    GearSix,
+    Lightning,
+    PencilSimple,
+    Play,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { useInstituteQuery } from '@/services/student-list-section/getInstituteDetails';
 import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
@@ -33,6 +43,12 @@ import { WorkflowWizard } from './workflow-wizard';
 import { AiDraftPanel } from './ai-draft-panel';
 import { EventEntityPicker, useEntityLabels } from './event-entity-picker';
 import { UseCaseWizardStep } from './use-case-wizard-step';
+import { Segmented } from '@/components/design-system/segmented';
+import { MyButton } from '@/components/design-system/button';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Steps } from '@/components/design-system/steps';
+import { ChoiceCard } from '@/components/design-system/choice-card';
+import { actionName } from '@/lib/action-names';
 
 const nodeTypes = { workflowNode: WorkflowCustomNode };
 
@@ -214,44 +230,33 @@ function SchedulePickerSection({ scheduleConfig, setScheduleConfig }: {
     ];
 
     return (
-        <div className="space-y-5 rounded-xl border bg-white p-5">
-            <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">{t('schedulePicker.heading')}</h2>
-
-            {/* Frequency selector — highlighted cards */}
-            <div>
-                <Label className="text-xs font-medium text-gray-600">{t('schedulePicker.howOften')}</Label>
-                <div className="mt-2 grid grid-cols-5 gap-2">
-                    {FREQUENCY_OPTIONS.map(({ value, label, desc }) => (
-                        <button
-                            key={value}
-                            className={`rounded-xl border-2 px-2 py-3 text-center transition-all ${
-                                frequency === value
-                                    ? 'border-primary-600 bg-primary-600 shadow-md'
-                                    : 'border-gray-200 bg-white hover:border-gray-400 hover:shadow-sm'
-                            }`}
-                            onClick={() => handleFrequency(value)}
-                        >
-                            <div className={`text-xs font-semibold ${frequency === value ? 'text-white' : 'text-gray-700'}`}>
-                                {label}
-                            </div>
-                            <div className={`mt-0.5 text-[10px] ${frequency === value ? 'text-primary-100' : 'text-gray-400'}`}>{desc}</div>
-                        </button>
-                    ))}
-                </div>
+        <div className="space-y-5 rounded-xl border border-neutral-200 bg-card p-5">
+            <div className="flex flex-col gap-2">
+                <Label>{t('schedulePicker.howOften')}</Label>
+                <Segmented
+                    asRadio
+                    label={t('schedulePicker.howOften')}
+                    value={frequency}
+                    onChange={handleFrequency}
+                    options={FREQUENCY_OPTIONS.map(({ value, label, desc }) => ({
+                        value,
+                        label,
+                        title: desc,
+                    }))}
+                />
+                <p className="text-caption text-neutral-600">
+                    {FREQUENCY_OPTIONS.find((option) => option.value === frequency)?.desc}
+                </p>
             </div>
 
             {/* Configuration area — highlighted container */}
             {frequency !== 'CUSTOM' && frequency !== 'INTERVAL' && (
-                <div className={`space-y-4 rounded-xl border-2 p-4 transition-all ${
-                    frequency === 'DAILY' ? 'border-primary-200 bg-primary-50/30' :
-                    frequency === 'WEEKLY' ? 'border-violet-200 bg-violet-50/30' :
-                    'border-amber-200 bg-amber-50/30'
-                }`}>
+                <div className="flex flex-col gap-4">
                     {/* Time picker */}
                     <div>
-                        <Label className="text-xs font-medium text-gray-600">{t('schedulePicker.atWhatTime')}</Label>
+                        <Label>{t('schedulePicker.atWhatTime')}</Label>
                         <div className="mt-1.5 flex items-center gap-2">
-                            <Input
+                            <Input aria-label={t('schedulePicker.atWhatTime')}
                                 type="time"
                                 value={`${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`}
                                 onChange={(e) => {
@@ -266,16 +271,19 @@ function SchedulePickerSection({ scheduleConfig, setScheduleConfig }: {
                     {/* Weekday selector — for WEEKLY */}
                     {frequency === 'WEEKLY' && (
                         <div>
-                            <Label className="text-xs font-medium text-gray-600">{t('schedulePicker.onWhichDays')}</Label>
+                            <Label>{t('schedulePicker.onWhichDays')}</Label>
                             <div className="mt-2 flex gap-2">
                                 {WEEKDAYS.map((day) => (
                                     <button
                                         key={day.value}
-                                        className={`h-10 w-10 rounded-full border-2 text-xs font-bold transition-all ${
+                                        type="button"
+                                        aria-pressed={weekdays.includes(day.value)}
+                                        className={cn(
+                                            'size-9 rounded-lg border text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                                             weekdays.includes(day.value)
-                                                ? 'border-primary-600 bg-primary-600 text-white shadow-md'
-                                                : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400 hover:bg-gray-100'
-                                        }`}
+                                                ? 'border-neutral-900 bg-neutral-900 text-white'
+                                                : 'border-neutral-300 bg-card text-neutral-700 hover:border-neutral-400'
+                                        )}
                                         onClick={() => toggleWeekday(day.value)}
                                         title={day.label}
                                     >
@@ -284,33 +292,38 @@ function SchedulePickerSection({ scheduleConfig, setScheduleConfig }: {
                                 ))}
                             </div>
                             {/* Quick presets */}
-                            <div className="mt-2 flex flex-wrap gap-1.5">
+                            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
                                 <button
-                                    className="rounded-full border border-gray-200 bg-white px-2.5 py-1 text-[10px] font-medium text-gray-500 hover:bg-gray-50 transition-colors"
+                                    type="button"
+                                    className="text-caption font-medium text-neutral-600 underline-offset-2 hover:text-neutral-900 hover:underline"
                                     onClick={() => applyWeekdayPreset(['1', '2', '3', '4', '5'])}
                                 >
                                     {t('schedulePicker.presets.weekdays')}
                                 </button>
                                 <button
-                                    className="rounded-full border border-gray-200 bg-white px-2.5 py-1 text-[10px] font-medium text-gray-500 hover:bg-gray-50 transition-colors"
+                                    type="button"
+                                    className="text-caption font-medium text-neutral-600 underline-offset-2 hover:text-neutral-900 hover:underline"
                                     onClick={() => applyWeekdayPreset(['6', '0'])}
                                 >
                                     {t('schedulePicker.presets.weekends')}
                                 </button>
                                 <button
-                                    className="rounded-full border border-gray-200 bg-white px-2.5 py-1 text-[10px] font-medium text-gray-500 hover:bg-gray-50 transition-colors"
+                                    type="button"
+                                    className="text-caption font-medium text-neutral-600 underline-offset-2 hover:text-neutral-900 hover:underline"
                                     onClick={() => applyWeekdayPreset(['1', '3', '5'])}
                                 >
                                     {t('schedulePicker.presets.monWedFri')}
                                 </button>
                                 <button
-                                    className="rounded-full border border-gray-200 bg-white px-2.5 py-1 text-[10px] font-medium text-gray-500 hover:bg-gray-50 transition-colors"
+                                    type="button"
+                                    className="text-caption font-medium text-neutral-600 underline-offset-2 hover:text-neutral-900 hover:underline"
                                     onClick={() => applyWeekdayPreset(['2', '4'])}
                                 >
                                     {t('schedulePicker.presets.tueThu')}
                                 </button>
                                 <button
-                                    className="rounded-full border border-gray-200 bg-white px-2.5 py-1 text-[10px] font-medium text-gray-500 hover:bg-gray-50 transition-colors"
+                                    type="button"
+                                    className="text-caption font-medium text-neutral-600 underline-offset-2 hover:text-neutral-900 hover:underline"
                                     onClick={() => applyWeekdayPreset(['0', '1', '2', '3', '4', '5', '6'])}
                                 >
                                     {t('schedulePicker.presets.everyDay')}
@@ -322,16 +335,19 @@ function SchedulePickerSection({ scheduleConfig, setScheduleConfig }: {
                     {/* Day of month — for MONTHLY */}
                     {frequency === 'MONTHLY' && (
                         <div>
-                            <Label className="text-xs font-medium text-gray-600">{t('schedulePicker.onWhichDayOfMonth')}</Label>
-                            <div className="mt-2 grid grid-cols-7 gap-1.5">
+                            <Label>{t('schedulePicker.onWhichDayOfMonth')}</Label>
+                            <div className="mt-2 grid w-fit grid-cols-7 gap-1.5">
                                 {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
                                     <button
                                         key={d}
-                                        className={`h-9 rounded-lg border-2 text-xs font-semibold transition-all ${
+                                        type="button"
+                                        aria-pressed={dayOfMonth === d}
+                                        className={cn(
+                                            'size-9 rounded-lg border text-body font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                                             dayOfMonth === d
-                                                ? 'border-primary-600 bg-primary-600 text-white shadow-md'
-                                                : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400 hover:bg-gray-100'
-                                        }`}
+                                                ? 'border-neutral-900 bg-neutral-900 text-white'
+                                                : 'border-neutral-300 bg-card text-neutral-700 hover:border-neutral-400'
+                                        )}
                                         onClick={() => handleDayOfMonth(d)}
                                     >
                                         {d}
@@ -345,10 +361,10 @@ function SchedulePickerSection({ scheduleConfig, setScheduleConfig }: {
 
             {/* Interval config */}
             {frequency === 'INTERVAL' && (
-                <div className="rounded-xl border-2 border-green-200 bg-green-50/30 p-4">
-                    <Label className="text-xs font-medium text-gray-600">{t('schedulePicker.runEvery')}</Label>
+                <div>
+                    <Label>{t('schedulePicker.runEvery')}</Label>
                     <div className="mt-1.5 flex items-center gap-2">
-                        <Input
+                        <Input aria-label={t('schedulePicker.runEvery')}
                             type="number"
                             value={scheduleConfig.intervalMinutes}
                             onChange={(e) => setScheduleConfig({ intervalMinutes: parseInt(e.target.value) || 60 })}
@@ -358,57 +374,48 @@ function SchedulePickerSection({ scheduleConfig, setScheduleConfig }: {
                         <span className="text-sm text-gray-600">{t('schedulePicker.minutes')}</span>
                     </div>
                     {/* Quick presets */}
-                    <div className="mt-2 flex gap-1.5">
-                        {[
+                    <Segmented
+                        className="mt-2"
+                        value={scheduleConfig.intervalMinutes}
+                        onChange={(value) => setScheduleConfig({ intervalMinutes: value })}
+                        options={[
                             { label: t('schedulePicker.intervalPresets.min15'), value: 15 },
                             { label: t('schedulePicker.intervalPresets.min30'), value: 30 },
                             { label: t('schedulePicker.intervalPresets.hour1'), value: 60 },
                             { label: t('schedulePicker.intervalPresets.hours2'), value: 120 },
                             { label: t('schedulePicker.intervalPresets.hours6'), value: 360 },
                             { label: t('schedulePicker.intervalPresets.hours12'), value: 720 },
-                        ].map(({ label, value }) => (
-                            <button
-                                key={value}
-                                className={`rounded-full border px-2.5 py-1 text-[10px] font-medium transition-colors ${
-                                    scheduleConfig.intervalMinutes === value
-                                        ? 'border-primary-600 bg-primary-600 text-white'
-                                        : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-100'
-                                }`}
-                                onClick={() => setScheduleConfig({ intervalMinutes: value })}
-                            >
-                                {label}
-                            </button>
-                        ))}
-                    </div>
+                        ]}
+                    />
                 </div>
             )}
 
             {/* Custom cron */}
             {frequency === 'CUSTOM' && (
-                <div className="rounded-xl border-2 border-gray-200 bg-gray-50/50 p-4">
-                    <Label className="text-xs font-medium text-gray-600">{t('schedulePicker.cronLabel')}</Label>
+                <div>
+                    <Label>{t('schedulePicker.cronLabel')}</Label>
                     <Input
                         value={scheduleConfig.cronExpression}
                         onChange={(e) => setScheduleConfig({ cronExpression: e.target.value })}
                         className="mt-1.5 font-mono"
                         placeholder={t('schedulePicker.cronPlaceholder') as string}
                     />
-                    <p className="mt-1 text-[10px] text-gray-400">
+                    <p className="mt-1 text-2xs text-neutral-500">
                         {t('schedulePicker.cronHint')}
                     </p>
                 </div>
             )}
 
             {/* Summary banner */}
-            <div className="rounded-lg bg-primary-50 border border-primary-100 px-4 py-2.5 flex items-center gap-2">
-                <CalendarBlank size={16} weight="fill" className="text-primary-500 shrink-0" />
+            <div className="rounded-lg bg-neutral-50 border border-neutral-200 px-4 py-2.5 flex items-center gap-2">
+                <CalendarBlank size={16} className="text-primary-500 shrink-0" />
                 <span className="text-sm text-primary-600 font-medium">{getSummary()}</span>
             </div>
 
             {/* Timezone + dates */}
             <div className="grid grid-cols-2 gap-3 border-t pt-4">
                 <div>
-                    <Label className="text-xs font-medium text-gray-600">{t('schedulePicker.timezone')}</Label>
+                    <Label>{t('schedulePicker.timezone')}</Label>
                     <select
                         className="mt-1.5 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                         value={scheduleConfig.timezone}
@@ -422,8 +429,8 @@ function SchedulePickerSection({ scheduleConfig, setScheduleConfig }: {
                     </select>
                 </div>
                 <div>
-                    <Label className="text-xs font-medium text-gray-600">{t('schedulePicker.startDate')}</Label>
-                    <Input
+                    <Label>{t('schedulePicker.startDate')}</Label>
+                    <Input aria-label={t('schedulePicker.startDate')}
                         type="datetime-local"
                         value={scheduleConfig.startDate}
                         onChange={(e) => setScheduleConfig({ startDate: e.target.value })}
@@ -432,8 +439,8 @@ function SchedulePickerSection({ scheduleConfig, setScheduleConfig }: {
                 </div>
             </div>
             <div>
-                <Label className="text-xs font-medium text-gray-600">{t('schedulePicker.endDate')}</Label>
-                <Input
+                <Label>{t('schedulePicker.endDate')}</Label>
+                <Input aria-label={t('schedulePicker.endDate')}
                     type="datetime-local"
                     value={scheduleConfig.endDate}
                     onChange={(e) => setScheduleConfig({ endDate: e.target.value })}
@@ -503,51 +510,34 @@ function WorkflowSetupStep({ onComplete, triggerEventsCatalog, instituteId }: {
     ];
 
     return (
-        <div className="flex h-[calc(100vh-64px)] flex-col bg-gray-50">
-            {/* Header */}
-            <div className="flex items-center gap-3 border-b bg-white px-6 py-3">
-                <Button variant="ghost" size="sm" onClick={() => navigate({ to: '/workflow/list' })}>
-                    <ArrowLeft size={16} />
-                </Button>
-                <h1 className="text-lg font-semibold text-gray-800">{t('setup.title')}</h1>
-            </div>
-
-            {/* Progress bar */}
-            <div className="border-b bg-white px-6 py-4">
-                <div className="mx-auto max-w-2xl">
-                    <div className="flex items-center justify-between">
-                        {STEPS.map((step, i) => (
-                            <div key={step.num} className="flex items-center gap-2 flex-1">
-                                <button
-                                    onClick={() => {
-                                        if (step.num === 1 || (step.num === 2 && canGoToStep2) || (step.num === 3 && canGoToStep3) || (step.num === 4 && canGoToStep4)) {
-                                            setCurrentStep(step.num);
-                                        }
-                                    }}
-                                    className={`flex items-center gap-2 ${step.num <= currentStep ? 'cursor-pointer' : 'cursor-default'}`}
-                                >
-                                    <div className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition-all ${
-                                        currentStep === step.num
-                                            ? 'bg-primary-600 text-white shadow-md'
-                                            : currentStep > step.num
-                                                ? 'bg-green-500 text-white'
-                                                : 'bg-gray-200 text-gray-500'
-                                    }`}>
-                                        {currentStep > step.num ? <CheckCircle size={16} weight="bold" /> : step.num}
-                                    </div>
-                                    <span className={`text-xs font-medium hidden sm:block ${
-                                        currentStep === step.num ? 'text-primary-600' : currentStep > step.num ? 'text-green-600' : 'text-gray-400'
-                                    }`}>
-                                        {step.label}
-                                    </span>
-                                </button>
-                                {i < STEPS.length - 1 && (
-                                    <div className={`flex-1 h-0.5 mx-2 ${currentStep > step.num ? 'bg-green-400' : 'bg-gray-200'}`} />
-                                )}
-                            </div>
-                        ))}
-                    </div>
-                </div>
+        <div className="flex h-[calc(100vh-64px)] flex-col">
+            <div className="flex flex-col gap-4 border-b border-neutral-200 px-6 py-4">
+                <PageHeader
+                    title={t('setup.title')}
+                    onBack={() => navigate({ to: '/workflow/list' })}
+                />
+                <Steps
+                    className="w-full max-w-3xl"
+                    label={t('setup.title')}
+                    steps={STEPS.map((step) => {
+                        const open =
+                            step.num === 1 ||
+                            (step.num === 2 && canGoToStep2) ||
+                            (step.num === 3 && canGoToStep3) ||
+                            (step.num === 4 && canGoToStep4);
+                        return {
+                            key: String(step.num),
+                            label: step.label,
+                            state:
+                                step.num < currentStep
+                                    ? 'done'
+                                    : step.num === currentStep
+                                      ? 'current'
+                                      : 'todo',
+                            onSelect: open ? () => setCurrentStep(step.num) : undefined,
+                        };
+                    })}
+                />
             </div>
 
             {/* Step content */}
@@ -559,27 +549,29 @@ function WorkflowSetupStep({ onComplete, triggerEventsCatalog, instituteId }: {
                         <div className="space-y-6">
                             <AiDraftPanel instituteId={instituteId} onComplete={onComplete} />
                             <div className="flex items-center gap-3">
-                                <div className="h-px flex-1 bg-gray-200" />
-                                <span className="text-xs uppercase tracking-wide text-gray-400">{t('setup.orManual')}</span>
-                                <div className="h-px flex-1 bg-gray-200" />
+                                <span className="h-px flex-1 bg-neutral-200" />
+                                <span className="text-caption text-neutral-600">
+                                    {t('setup.orManual')}
+                                </span>
+                                <span className="h-px flex-1 bg-neutral-200" />
                             </div>
                             <div>
-                                <h2 className="text-xl font-semibold text-gray-800">{t('setup.step1.heading')}</h2>
-                                <p className="mt-1 text-sm text-gray-500">{t('setup.step1.subheading')}</p>
+                                <h2 className="text-h3 text-neutral-900">{t('setup.step1.heading')}</h2>
+                                <p className="mt-1 text-body text-neutral-600">{t('setup.step1.subheading')}</p>
                             </div>
-                            <div className="rounded-xl border bg-white p-6 space-y-4">
+                            <div className="space-y-4 rounded-xl border border-neutral-200 bg-card p-5">
                                 <div>
-                                    <Label className="text-sm font-medium text-gray-700">{t('setup.step1.nameLabel')} <span className="text-red-400">*</span></Label>
+                                    <Label>{t('setup.step1.nameLabel')}<span className="ms-0.5 text-danger-600">*</span></Label>
                                     <Input
                                         value={workflowName}
                                         onChange={(e) => setWorkflowName(e.target.value)}
                                         placeholder={t('setup.step1.namePlaceholder') as string}
-                                        className="mt-2 h-12 text-base"
+                                        className="mt-2"
                                         autoFocus
                                     />
                                 </div>
                                 <div>
-                                    <Label className="text-sm font-medium text-gray-700">{t('setup.step1.descriptionLabel')} <span className="text-gray-300 text-xs">{t('setup.optional')}</span></Label>
+                                    <Label>{t('setup.step1.descriptionLabel')} <span className="text-caption font-normal text-neutral-600">{t('setup.optional')}</span></Label>
                                     <textarea
                                         className="mt-2 w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm"
                                         rows={2}
@@ -590,10 +582,10 @@ function WorkflowSetupStep({ onComplete, triggerEventsCatalog, instituteId }: {
                                 </div>
                             </div>
                             <div className="flex justify-end">
-                                <Button size="lg" onClick={() => setCurrentStep(2)} disabled={!canGoToStep2} className="gap-2 px-8">
+                                <MyButton onClick={() => setCurrentStep(2)} disable={!canGoToStep2}>
                                     {t('setup.step1.next')}
-                                    <ArrowLeft size={16} className="rotate-180" />
-                                </Button>
+                                    <ArrowRight size={16} className="rtl:rotate-180" />
+                                </MyButton>
                             </div>
                         </div>
                     )}
@@ -602,58 +594,37 @@ function WorkflowSetupStep({ onComplete, triggerEventsCatalog, instituteId }: {
                     {currentStep === 2 && (
                         <div className="space-y-6">
                             <div>
-                                <h2 className="text-xl font-semibold text-gray-800">{t('setup.step2.heading')}</h2>
-                                <p className="mt-1 text-sm text-gray-500">{t('setup.step2.subheading')}</p>
+                                <h2 className="text-h3 text-neutral-900">{t('setup.step2.heading')}</h2>
+                                <p className="mt-1 text-body text-neutral-600">{t('setup.step2.subheading')}</p>
                             </div>
-                            <div className="grid grid-cols-2 gap-4">
-                                <button
-                                    className={`group relative rounded-xl border-2 p-6 text-left transition-all ${
-                                        workflowType === 'EVENT_DRIVEN'
-                                            ? 'border-primary-600 bg-primary-50 shadow-md ring-1 ring-primary-200'
-                                            : 'border-gray-200 bg-white hover:border-gray-400 hover:shadow-sm'
-                                    }`}
-                                    onClick={() => setWorkflowType('EVENT_DRIVEN')}
-                                >
-                                    <div className={`mb-3 inline-flex rounded-lg p-3 ${workflowType === 'EVENT_DRIVEN' ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-500'}`}>
-                                        <Lightning size={28} weight="fill" />
-                                    </div>
-                                    <h3 className={`text-base font-semibold ${workflowType === 'EVENT_DRIVEN' ? 'text-primary-600' : 'text-gray-800'}`}>{t('setup.step2.eventDriven.title')}</h3>
-                                    <p className={`mt-1.5 text-sm ${workflowType === 'EVENT_DRIVEN' ? 'text-primary-500' : 'text-gray-500'}`}>
-                                        {t('setup.step2.eventDriven.desc')}
-                                    </p>
-                                    {workflowType === 'EVENT_DRIVEN' && (
-                                        <div className="absolute top-3 right-3"><CheckCircle size={22} weight="fill" className="text-primary-600" /></div>
-                                    )}
-                                </button>
-
-                                <button
-                                    className={`group relative rounded-xl border-2 p-6 text-left transition-all ${
-                                        workflowType === 'SCHEDULED'
-                                            ? 'border-primary-600 bg-primary-50 shadow-md ring-1 ring-primary-200'
-                                            : 'border-gray-200 bg-white hover:border-gray-400 hover:shadow-sm'
-                                    }`}
-                                    onClick={() => setWorkflowType('SCHEDULED')}
-                                >
-                                    <div className={`mb-3 inline-flex rounded-lg p-3 ${workflowType === 'SCHEDULED' ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-500'}`}>
-                                        <CalendarBlank size={28} weight="fill" />
-                                    </div>
-                                    <h3 className={`text-base font-semibold ${workflowType === 'SCHEDULED' ? 'text-primary-600' : 'text-gray-800'}`}>{t('setup.step2.scheduled.title')}</h3>
-                                    <p className={`mt-1.5 text-sm ${workflowType === 'SCHEDULED' ? 'text-primary-500' : 'text-gray-500'}`}>
-                                        {t('setup.step2.scheduled.desc')}
-                                    </p>
-                                    {workflowType === 'SCHEDULED' && (
-                                        <div className="absolute top-3 right-3"><CheckCircle size={22} weight="fill" className="text-primary-600" /></div>
-                                    )}
-                                </button>
+                            <div
+                                className="grid gap-3 sm:grid-cols-2"
+                                role="group"
+                                aria-label={t('setup.steps.triggerType')}
+                            >
+                                <ChoiceCard
+                                    icon={Lightning}
+                                    title={t('setup.step2.eventDriven.title')}
+                                    description={t('setup.step2.eventDriven.desc')}
+                                    selected={workflowType === 'EVENT_DRIVEN'}
+                                    onSelect={() => setWorkflowType('EVENT_DRIVEN')}
+                                />
+                                <ChoiceCard
+                                    icon={CalendarBlank}
+                                    title={t('setup.step2.scheduled.title')}
+                                    description={t('setup.step2.scheduled.desc')}
+                                    selected={workflowType === 'SCHEDULED'}
+                                    onSelect={() => setWorkflowType('SCHEDULED')}
+                                />
                             </div>
                             <div className="flex justify-between">
-                                <Button variant="outline" size="lg" onClick={() => setCurrentStep(1)} className="gap-2">
-                                    <ArrowLeft size={16} /> {t('setup.back')}
-                                </Button>
-                                <Button size="lg" onClick={() => setCurrentStep(3)} className="gap-2 px-8">
+                                <MyButton buttonType="secondary" onClick={() => setCurrentStep(1)}>
+                                    <ArrowLeft size={16} className="rtl:rotate-180" /> {t('setup.back')}
+                                </MyButton>
+                                <MyButton onClick={() => setCurrentStep(3)}>
                                     {workflowType === 'EVENT_DRIVEN' ? t('setup.step2.nextEvent') : t('setup.step2.nextSchedule')}
-                                    <ArrowLeft size={16} className="rotate-180" />
-                                </Button>
+                                    <ArrowRight size={16} className="rtl:rotate-180" />
+                                </MyButton>
                             </div>
                         </div>
                     )}
@@ -664,15 +635,15 @@ function WorkflowSetupStep({ onComplete, triggerEventsCatalog, instituteId }: {
                             {workflowType === 'EVENT_DRIVEN' ? (
                                 <>
                                     <div>
-                                        <h2 className="text-xl font-semibold text-gray-800">{t('setup.step3.eventHeading')}</h2>
-                                        <p className="mt-1 text-sm text-gray-500">{t('setup.step3.eventSubheading')}</p>
+                                        <h2 className="text-h3 text-neutral-900">{t('setup.step3.eventHeading')}</h2>
+                                        <p className="mt-1 text-body text-neutral-600">{t('setup.step3.eventSubheading')}</p>
                                     </div>
-                                    <div className="rounded-xl border bg-white p-6 space-y-5">
+                                    <div className="space-y-5 rounded-xl border border-neutral-200 bg-card p-5">
                                         {/* Event selector */}
                                         <div>
-                                            <Label className="text-sm font-medium text-gray-700">{t('setup.step3.selectEventLabel')} <span className="text-red-400">*</span></Label>
+                                            <Label>{t('setup.step3.selectEventLabel')}<span className="ms-0.5 text-danger-600">*</span></Label>
                                             <select
-                                                className="mt-2 w-full rounded-lg border border-gray-300 bg-white px-3 py-3 text-sm shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
+                                                className="mt-2 w-full rounded-lg border border-gray-300 bg-white px-3 py-3 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
                                                 value={triggerConfig.eventName}
                                                 onChange={(e) => {
                                                     const eventName = e.target.value;
@@ -696,7 +667,7 @@ function WorkflowSetupStep({ onComplete, triggerEventsCatalog, instituteId }: {
                                         {triggerConfig.eventName && (() => {
                                             const selected = triggerEventsCatalog.find((c) => c.key === triggerConfig.eventName);
                                             return selected ? (
-                                                <div className="rounded-lg bg-primary-50 border border-primary-100 px-4 py-3 text-sm text-primary-600">
+                                                <div className="rounded-lg bg-neutral-50 px-4 py-3 text-body text-neutral-700">
                                                     {selected.description}
                                                 </div>
                                             ) : null;
@@ -706,8 +677,8 @@ function WorkflowSetupStep({ onComplete, triggerEventsCatalog, instituteId }: {
                                         {triggerConfig.eventAppliedType && (
                                             <div className="border-t pt-5 space-y-3">
                                                 <div>
-                                                    <h3 className="text-sm font-semibold text-gray-700">{t('setup.step3.scopeHeading')}</h3>
-                                                    <p className="mt-0.5 text-xs text-gray-400">
+                                                    <h3 className="text-body font-semibold text-neutral-900">{t('setup.step3.scopeHeading')}</h3>
+                                                    <p className="mt-0.5 text-xs text-neutral-500">
                                                         {t('setup.step3.scopeHint', { type: triggerConfig.eventAppliedType.replace(/_/g, ' ').toLowerCase() })}
                                                     </p>
                                                 </div>
@@ -722,7 +693,7 @@ function WorkflowSetupStep({ onComplete, triggerEventsCatalog, instituteId }: {
 
                                         {/* Description */}
                                         <div className="border-t pt-5">
-                                            <Label className="text-sm font-medium text-gray-700">{t('setup.step3.triggerDescriptionLabel')} <span className="text-gray-300 text-xs">{t('setup.optional')}</span></Label>
+                                            <Label>{t('setup.step3.triggerDescriptionLabel')} <span className="text-caption font-normal text-neutral-600">{t('setup.optional')}</span></Label>
                                             <Input
                                                 value={triggerConfig.description}
                                                 onChange={(e) => setTriggerConfig({ description: e.target.value })}
@@ -735,8 +706,8 @@ function WorkflowSetupStep({ onComplete, triggerEventsCatalog, instituteId }: {
                             ) : (
                                 <>
                                     <div>
-                                        <h2 className="text-xl font-semibold text-gray-800">{t('setup.step3.scheduleHeading')}</h2>
-                                        <p className="mt-1 text-sm text-gray-500">{t('setup.step3.scheduleSubheading')}</p>
+                                        <h2 className="text-h3 text-neutral-900">{t('setup.step3.scheduleHeading')}</h2>
+                                        <p className="mt-1 text-body text-neutral-600">{t('setup.step3.scheduleSubheading')}</p>
                                     </div>
                                     <SchedulePickerSection
                                         scheduleConfig={scheduleConfig}
@@ -746,13 +717,13 @@ function WorkflowSetupStep({ onComplete, triggerEventsCatalog, instituteId }: {
                             )}
 
                             <div className="flex justify-between">
-                                <Button variant="outline" size="lg" onClick={() => setCurrentStep(2)} className="gap-2">
-                                    <ArrowLeft size={16} /> {t('setup.back')}
-                                </Button>
-                                <Button size="lg" onClick={() => setCurrentStep(4)} disabled={!canGoToStep4} className="gap-2 px-8">
+                                <MyButton buttonType="secondary" onClick={() => setCurrentStep(2)}>
+                                    <ArrowLeft size={16} className="rtl:rotate-180" /> {t('setup.back')}
+                                </MyButton>
+                                <MyButton onClick={() => setCurrentStep(4)} disable={!canGoToStep4}>
                                     {t('setup.step3.next')}
-                                    <ArrowLeft size={16} className="rotate-180" />
-                                </Button>
+                                    <ArrowRight size={16} className="rtl:rotate-180" />
+                                </MyButton>
                             </div>
                         </div>
                     )}
@@ -793,10 +764,10 @@ function TriggerEntitySummary({ eventAppliedType, eventIds, eventId, instituteId
 
     // An empty selection is the deliberate "fires for everything" choice, not missing data.
     if (ids.length === 0) {
-        return <span className="text-gray-400">{t('triggerSummary.allOf', { type: (eventAppliedType ?? 'record').replace(/_/g, ' ').toLowerCase() })}</span>;
+        return <span className="text-neutral-500">{t('triggerSummary.allOf', { type: (eventAppliedType ?? 'record').replace(/_/g, ' ').toLowerCase() })}</span>;
     }
     if (isLoading) {
-        return <span className="text-gray-400">{t('triggerSummary.selectedCount', { count: ids.length })}</span>;
+        return <span className="text-neutral-500">{t('triggerSummary.selectedCount', { count: ids.length })}</span>;
     }
     return (
         <span className="flex flex-wrap items-center gap-1">
@@ -805,8 +776,8 @@ function TriggerEntitySummary({ eventAppliedType, eventIds, eventId, instituteId
                     key={l.id}
                     title={l.resolved ? l.id : t('triggerSummary.noLongerExists', { id: l.id }) as string}
                     className={cn(
-                        'rounded-full px-1.5 py-0.5 text-caption font-medium',
-                        l.resolved ? 'bg-amber-100 text-amber-800' : 'bg-red-50 text-red-700 line-through'
+                        'rounded-full px-2 py-0.5 text-caption font-medium',
+                        l.resolved ? 'bg-warning-50 text-warning-700' : 'bg-danger-50 text-danger-700 line-through'
                     )}
                 >
                     {l.label}
@@ -835,11 +806,11 @@ function WorkflowConfigSummary({ triggerEventsCatalog, onEdit, instituteId }: {
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                     {workflowType === 'EVENT_DRIVEN' ? (
-                        <Lightning size={14} weight="fill" className="text-amber-500" />
+                        <Lightning size={14} className="text-neutral-500" />
                     ) : (
-                        <CalendarBlank size={14} weight="fill" className="text-primary-500" />
+                        <CalendarBlank size={14} className="text-neutral-500" />
                     )}
-                    <span className="text-xs font-semibold text-gray-700 uppercase">
+                    <span className="text-caption font-medium text-gray-700">
                         {workflowType === 'EVENT_DRIVEN' ? t('configSummary.eventTrigger') : t('configSummary.schedule')}
                     </span>
                 </div>
@@ -847,7 +818,7 @@ function WorkflowConfigSummary({ triggerEventsCatalog, onEdit, instituteId }: {
                     <button onClick={onEdit} className="rounded p-1 hover:bg-gray-200 text-gray-400 hover:text-gray-600" title={t('configSummary.editSetup') as string}>
                         <PencilSimple size={12} />
                     </button>
-                    <button onClick={() => setExpanded(!expanded)} className="rounded p-1 hover:bg-gray-200 text-gray-400 hover:text-gray-600">
+                    <button title={actionName('toggle')} onClick={() => setExpanded(!expanded)} className="rounded p-1 hover:bg-gray-200 text-gray-400 hover:text-gray-600">
                         {expanded ? <CaretUp size={12} /> : <CaretDown size={12} />}
                     </button>
                 </div>
@@ -859,7 +830,7 @@ function WorkflowConfigSummary({ triggerEventsCatalog, onEdit, instituteId }: {
                     <div className="flex flex-wrap items-center gap-1">
                         <span className="font-medium">{selectedEvent?.label ?? triggerConfig.eventName}</span>
                         {triggerConfig.eventAppliedType && (
-                            <span className="rounded-full bg-purple-100 px-1.5 py-0.5 text-[10px] font-medium text-purple-700">
+                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                 {triggerConfig.eventAppliedType.replace(/_/g, ' ')}
                             </span>
                         )}
@@ -876,7 +847,7 @@ function WorkflowConfigSummary({ triggerEventsCatalog, onEdit, instituteId }: {
                             ? <span className="font-mono">{scheduleConfig.cronExpression}</span>
                             : <span>{t('configSummary.everyMinutes', { count: scheduleConfig.intervalMinutes })}</span>
                         }
-                        <span className="ml-1.5 text-gray-400">({scheduleConfig.timezone})</span>
+                        <span className="ms-1.5 text-neutral-500">({scheduleConfig.timezone})</span>
                     </div>
                 )}
             </div>
@@ -1108,7 +1079,7 @@ function WorkflowBuilderCanvas({ triggerEventsCatalog, instituteId }: {
         <div className="flex h-[calc(100vh-64px)] flex-col">
             {/* Toolbar — clean and minimal */}
             <div className="flex items-center gap-3 border-b bg-white px-4 py-2">
-                <Button variant="ghost" size="sm" onClick={() => navigate({ to: '/workflow/list' })}>
+                <Button title={actionName('back')} variant="ghost" size="sm" onClick={() => navigate({ to: '/workflow/list' })}>
                     <ArrowLeft size={16} />
                 </Button>
 
@@ -1120,17 +1091,17 @@ function WorkflowBuilderCanvas({ triggerEventsCatalog, instituteId }: {
                 />
 
                 {/* Type badge (non-interactive — edit via setup) */}
-                <div className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs text-gray-600">
+                <div className="flex items-center gap-1.5 text-caption text-neutral-600">
                     {workflowType === 'EVENT_DRIVEN' ? (
-                        <><Lightning size={12} weight="fill" className="text-amber-500" /> {t('canvas.eventDriven')}</>
+                        <><Lightning size={12} className="text-neutral-500" /> {t('canvas.eventDriven')}</>
                     ) : (
-                        <><CalendarBlank size={12} weight="fill" className="text-primary-500" /> {t('canvas.scheduled')}</>
+                        <><CalendarBlank size={12} className="text-neutral-500" /> {t('canvas.scheduled')}</>
                     )}
                 </div>
 
                 <div className="ms-auto flex items-center gap-2">
                     <Button variant="outline" size="sm" onClick={() => setWizardOpen(true)} className="gap-1.5">
-                        <MagicWand size={14} /> {t('canvas.wizard')}
+                        <AiMark size={14} /> {t('canvas.wizard')}
                     </Button>
                     <TemplateGallery instituteId={instituteId} />
                     <Button variant="outline" size="sm" onClick={handleTestRun} disabled={isTestRunning || nodes.length === 0} className="gap-1.5">
@@ -1205,7 +1176,7 @@ function WorkflowBuilderCanvas({ triggerEventsCatalog, instituteId }: {
                         ) : (
                             <div className="flex flex-col gap-4 p-4">
                                 <div>
-                                    <Label className="text-xs">{t('canvas.descriptionLabel')}</Label>
+                                    <Label className="text-caption text-neutral-600">{t('canvas.descriptionLabel')}</Label>
                                     <textarea
                                         className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                                         rows={2}
@@ -1219,9 +1190,9 @@ function WorkflowBuilderCanvas({ triggerEventsCatalog, instituteId }: {
                                         <strong>{nodes.length}</strong> {t('canvas.nodesUnit', { count: nodes.length })}, <strong>{edges.length}</strong> {t('canvas.connectionsUnit', { count: edges.length })}
                                     </p>
                                 </div>
-                                <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-4 text-center">
+                                <div className="p-4 text-center">
                                     <GearSix size={24} className="mx-auto text-gray-300 mb-2" />
-                                    <p className="text-xs text-gray-400">
+                                    <p className="text-xs text-neutral-500">
                                         {t('canvas.emptyHint')}
                                     </p>
                                 </div>
@@ -1288,7 +1259,7 @@ function WorkflowBuilderCanvas({ triggerEventsCatalog, instituteId }: {
             {testRunResult && (
                 <div className="border-t bg-gray-50 p-4 max-h-48 overflow-y-auto">
                     <div className="flex items-center justify-between mb-2">
-                        <h4 className="text-sm font-semibold">{t('canvas.testRunResultsHeading')}</h4>
+                        <h4 className="text-body font-semibold text-neutral-900">{t('canvas.testRunResultsHeading')}</h4>
                         <Button variant="ghost" size="sm" onClick={() => setTestRunResult(null)}>{t('canvas.dismiss')}</Button>
                     </div>
                     <pre className="text-xs bg-white rounded border p-3 overflow-x-auto">

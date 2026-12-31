@@ -38,6 +38,7 @@ import {
     getMicrophone,
     stopPeer,
 } from '../-utils/webrtc-call';
+import { Initials } from '@/components/design-system/initials';
 
 type Phase =
     | 'checking'
@@ -353,9 +354,16 @@ export function CallDialog({ phone, name, incoming, onClose }: Props) {
             dialogWidth="max-w-sm"
         >
             <div className="flex flex-col items-center gap-4 py-2 text-center">
-                <div className="flex size-16 items-center justify-center rounded-full bg-green-100">
-                    <User size={30} className="text-green-700" />
-                </div>
+                {name ? (
+                    <Initials name={name} className="size-16 text-title" />
+                ) : (
+                    <span
+                        aria-hidden
+                        className="flex size-16 items-center justify-center rounded-full bg-neutral-100 text-neutral-600"
+                    >
+                        <User size={30} />
+                    </span>
+                )}
                 <div className="min-w-0">
                     <p className="truncate text-subtitle font-semibold text-neutral-800">{title}</p>
                     {name && <p className="text-caption text-neutral-500">{phone}</p>}

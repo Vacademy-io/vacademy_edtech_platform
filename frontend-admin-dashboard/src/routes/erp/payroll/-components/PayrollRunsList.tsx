@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
-import { ArrowRight, Plus, Receipt } from '@phosphor-icons/react';
+import { ArrowRight, Plus } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
 import { MyDropdown } from '@/components/design-system/dropdown';
@@ -25,6 +25,8 @@ import {
 } from '@/routes/erp/people/-components/HrStates';
 import { usePayrollRuns } from '@/routes/erp/payroll/-hooks/use-payroll-runs';
 import { NewPayrollRunDialog } from './NewPayrollRunDialog';
+import { PageHeader } from '@/components/design-system/page-header';
+import { formatDateTime } from '@/lib/formatters';
 
 /** Payroll history worth filtering by — five years covers every audit anyone asks for. */
 const YEAR_OPTIONS = Array.from({ length: 5 }, (_, index) =>
@@ -36,13 +38,7 @@ const formatStamp = (value: string | undefined) => {
     if (!value) return null;
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return null;
-    return date.toLocaleString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
+    return formatDateTime(date);
 };
 
 const StampCell = ({ label, value }: { label: string; value: string | undefined }) => {
@@ -50,7 +46,7 @@ const StampCell = ({ label, value }: { label: string; value: string | undefined 
     if (!stamp) return <span className="text-caption text-neutral-400">—</span>;
     return (
         <span className="flex flex-col">
-            <span className="text-caption text-neutral-400">{label}</span>
+            <span className="text-caption text-neutral-500">{label}</span>
             <span className="text-caption text-neutral-600">{stamp}</span>
         </span>
     );
@@ -63,7 +59,7 @@ const StampCell = ({ label, value }: { label: string; value: string | undefined 
  * built here and pagination is deliberately absent: a year holds at most a dozen or
  * two runs, and splitting that across pages would hide the run you came for.
  */
-export const PayrollRunsList = () => {
+export const PayrollRunsList = ({ title }: { title: string }) => {
     const { t } = useTranslation(['erpPayrollRunsList', 'erpPayrollStatus']);
     const navigate = useNavigate();
     const { isHrAdmin, isHrStaff } = useHrRole();
@@ -207,22 +203,14 @@ export const PayrollRunsList = () => {
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-col gap-1">
-                    <p className="max-w-2xl text-body text-neutral-600">
-                        {t('description')}
-                    </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                    <MyDropdown
+            <PageHeader title={title} description={t('description')} actions={<><MyDropdown
                         currentValue={String(year)}
                         dropdownList={YEAR_OPTIONS}
                         handleChange={(value) => setYear(Number(value))}
                         placeholder={t('yearPlaceholder')}
                         className="w-28"
                         contentClassName="min-w-28"
-                    />
-                    {isHrAdmin && (
+                    />{isHrAdmin && (
                         <MyButton
                             buttonType="primary"
                             scale="medium"
@@ -231,9 +219,7 @@ export const PayrollRunsList = () => {
                             <Plus size={16} />
                             {t('actions.newPayrollRun')}
                         </MyButton>
-                    )}
-                </div>
-            </div>
+                    )}</>} />
 
             {isError ? (
                 <HrErrorState
@@ -242,7 +228,6 @@ export const PayrollRunsList = () => {
                 />
             ) : !isLoading && rows.length === 0 ? (
                 <HrEmptyState
-                    icon={<Receipt size={32} className="text-neutral-300" />}
                     title={t('empty.title', { year })}
                     description={
                         isHrAdmin
@@ -252,7 +237,7 @@ export const PayrollRunsList = () => {
                 >
                     {isHrAdmin && (
                         <MyButton
-                            buttonType="primary"
+                            buttonType="secondary"
                             scale="medium"
                             onClick={() => setDialogOpen(true)}
                         >

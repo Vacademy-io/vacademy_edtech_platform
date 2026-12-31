@@ -2,7 +2,7 @@
     "sampleLabel": "Ejemplo {{number}}",
     "hiddenLabel": "Oculto {{number}}",
     "howThisIsGraded": "Cómo se califica:",
-    "noHiddenTestCasesWarning": "⚠ No hay casos de prueba ocultos.",
+    "noHiddenTestCasesWarning": "No hay casos de prueba ocultos.",
     "gradingHintHidden_one": "Los puntos se otorgan según el {{count}} caso de prueba oculto{{formula}}. Las pruebas de ejemplo solo permiten a los estudiantes comprobar el formato de su salida y no afectan a la puntuación.",
     "gradingHintHidden_other": "Los puntos se otorgan según los {{count}} casos de prueba ocultos{{formula}}. Las pruebas de ejemplo solo permiten a los estudiantes comprobar el formato de su salida y no afectan a la puntuación.",
     "gradingHintHidden_many": "Los puntos se otorgan según los {{count}} casos de prueba ocultos{{formula}}. Las pruebas de ejemplo solo permiten a los estudiantes comprobar el formato de su salida y no afectan a la puntuación.",

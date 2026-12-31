@@ -122,11 +122,7 @@ export const MoveFolderDialog = ({
                         title={t('moveFolder.topLevel')}
                         subtitle={t('moveFolder.topLevelHint')}
                         badge={currentParent === TOP_LEVEL ? t('move.current') : undefined}
-                        icon={
-                            <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-neutral-100 text-neutral-500">
-                                <FolderSimple size={18} />
-                            </span>
-                        }
+                        icon={<FolderSimple className="size-5 shrink-0 text-neutral-500" />}
                     />
                     {options.map(({ folder: option, depth }) => (
                         <FolderOption

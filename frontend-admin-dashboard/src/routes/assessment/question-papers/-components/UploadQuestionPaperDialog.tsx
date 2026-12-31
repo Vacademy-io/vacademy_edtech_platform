@@ -32,6 +32,7 @@ import {
     AccordionTrigger,
 } from '@/components/ui/accordion';
 import { cn } from '@/lib/utils';
+import { Steps, stepStates } from '@/components/design-system/steps';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { MyQuestion } from '@/types/assessments/question-paper-form';
 import { QuestionPaperTemplateProps } from '@/types/assessments/question-paper-template';
@@ -47,12 +48,13 @@ import { QuestionType } from '@/constants/dummy-data';
 import { BasicFormFields, useQuestionPaperForm } from './QuestionPaperUpload';
 import { QuestionPaperTemplate } from './QuestionPaperTemplate';
 import { useSaveQuestionPaper } from '../-hooks/useSaveQuestionPaper';
+import { DropHint } from '@/components/design-system/drop-hint';
 
 interface UploadQuestionPaperDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     onBack: () => void;
-    /** The Word / HTML reader can't read a PDF: VSmart AI takes it instead. */
+    /** The Word / HTML reader can't read a PDF: the AI takes it instead. */
     onPdfPicked: (file: File) => void;
     currentQuestionIndex: number;
     setCurrentQuestionIndex: Dispatch<SetStateAction<number>>;
@@ -273,39 +275,18 @@ export const UploadQuestionPaperDialog = ({
               : t('upload.hints.ready', { count: parsed.length });
 
     const steps = (
-        <div className="flex flex-wrap items-center gap-2 text-caption font-semibold">
-            {[t('upload.steps.details'), t('upload.steps.review'), t('upload.steps.saved')].map(
-                (label, i) => {
-                    const n = i + 1;
-                    const done = n < step;
-                    const active = n === step;
-                    return (
-                        <div key={label} className="flex items-center gap-2">
-                            {i > 0 && <span className="h-px w-6 bg-neutral-200" />}
-                            <span
-                                className={cn(
-                                    'flex size-5 items-center justify-center rounded-full border text-2xs',
-                                    done && 'border-success-500 bg-success-500 text-white',
-                                    active && 'border-primary-500 bg-primary-500 text-white',
-                                    !done && !active && 'border-neutral-300 text-neutral-400'
-                                )}
-                            >
-                                {done ? <Check size={12} weight="bold" /> : n}
-                            </span>
-                            <span
-                                className={cn(
-                                    done && 'text-success-600',
-                                    active && 'text-neutral-700',
-                                    !done && !active && 'text-neutral-400'
-                                )}
-                            >
-                                {label}
-                            </span>
-                        </div>
-                    );
-                }
-            )}
-        </div>
+        <Steps
+            className="w-full"
+            steps={stepStates(3, step - 1).map((state, i) => ({
+                key: String(i),
+                label: [
+                    t('upload.steps.details'),
+                    t('upload.steps.review'),
+                    t('upload.steps.saved'),
+                ][i],
+                state,
+            }))}
+        />
     );
 
     const fileBlock = !file ? (
@@ -316,27 +297,19 @@ export const UploadQuestionPaperDialog = ({
             name="fileUpload"
             className="rounded-lg"
         >
-            <div className="flex flex-col items-center gap-1 rounded-lg border-2 border-dashed border-primary-300 bg-primary-50 p-6 text-center transition-colors hover:border-primary-500">
-                <span className="mb-1 flex size-12 items-center justify-center rounded-full bg-white text-primary-500 shadow-sm">
-                    <UploadSimple size={24} />
-                </span>
-                <span className="text-subtitle font-semibold text-neutral-700">
-                    {t('upload.dropTitle')}
-                </span>
-                <span className="text-caption text-primary-500 underline underline-offset-2">
-                    {t('upload.dropBrowse')}
-                </span>
-                <span className="mt-2 text-caption text-neutral-500">
-                    {t('upload.dropPdfHint')}
-                </span>
+            <div className="rounded-lg border border-dashed border-neutral-300 bg-card transition-colors hover:border-primary-400 hover:bg-neutral-50">
+                <DropHint hint={t('upload.dropPdfHint')}>
+                    {t('upload.dropTitle')}{' '}
+                    <span className="text-primary-600 underline underline-offset-2">
+                        {t('upload.dropBrowse')}
+                    </span>
+                </DropHint>
             </div>
         </FileUploadComponent>
     ) : (
         <div className="flex flex-col gap-3">
             <div className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-white p-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-info-50 text-info-600">
-                    <FileIcon size={20} />
-                </span>
+                <FileIcon className="size-5 shrink-0 text-neutral-500" />
                 <div className="min-w-0 flex-1">
                     <p className="break-all text-body font-semibold text-neutral-700">
                         {file.name}
@@ -509,7 +482,7 @@ export const UploadQuestionPaperDialog = ({
                                     </ul>
                                 </div>
                             </div>
-                            <div className="rounded-md border border-neutral-200 bg-white p-4 font-mono text-caption leading-relaxed text-neutral-700 shadow-sm">
+                            <div className="rounded-md border border-neutral-200 bg-white p-4 font-mono text-caption leading-relaxed text-neutral-700">
                                 <p className="mb-2 font-sans font-semibold text-neutral-500">
                                     {t('upload.rules.example')}
                                 </p>

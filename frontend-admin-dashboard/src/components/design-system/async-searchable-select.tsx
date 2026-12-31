@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Check, CaretUpDown, CircleNotch } from '@phosphor-icons/react';
+import { Check, CaretDown, CircleNotch } from '@phosphor-icons/react';
 
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -140,13 +140,13 @@ export function AsyncSearchableSelect({
                     variant="outline"
                     role="combobox"
                     aria-expanded={open}
-                    className={cn('w-full justify-between font-normal', triggerClassName, className)}
+                    className={cn('w-full justify-between px-3 font-normal shadow-none', triggerClassName, className)}
                     disabled={disabled}
                 >
-                    <span className={cn('truncate', !value && 'text-muted-foreground')}>
+                    <span className={cn('truncate', !value && 'text-neutral-500')}>
                         {value ? triggerLabel || value : placeholder}
                     </span>
-                    <CaretUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+                    <CaretDown className="!size-3.5 shrink-0 text-neutral-500" weight="bold" />
                 </Button>
             </PopoverTrigger>
             <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
@@ -174,7 +174,7 @@ export function AsyncSearchableSelect({
                                         >
                                             <Check
                                                 className={cn(
-                                                    'mr-2 h-4 w-4',
+                                                    'me-2 size-4 shrink-0 text-primary-600',
                                                     value === option.value ? 'opacity-100' : 'opacity-0'
                                                 )}
                                             />

@@ -48,9 +48,9 @@ import type { BatchView } from './batches-toolbar';
 const INITIAL_VISIBLE = 9;
 
 const STATUS_STYLES: Record<BatchDisplayStatus, { pill: string; dot: string }> = {
-    active: { pill: 'bg-success-50 text-success-600', dot: 'bg-success-500' },
-    upcoming: { pill: 'bg-info-50 text-info-600', dot: 'bg-info-500' },
-    inactive: { pill: 'bg-neutral-100 text-neutral-500', dot: 'bg-neutral-400' },
+    active: { pill: 'bg-success-50 text-success-700', dot: 'bg-success-500' },
+    upcoming: { pill: 'bg-info-50 text-info-700', dot: 'bg-info-500' },
+    inactive: { pill: 'bg-neutral-100 text-neutral-700', dot: 'bg-neutral-400' },
 };
 
 const BatchStatusPill = ({ batch }: { batch: BatchType }) => {
@@ -59,7 +59,7 @@ const BatchStatusPill = ({ batch }: { batch: BatchType }) => {
     return (
         <span
             className={cn(
-                'inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 text-caption font-medium',
+                'inline-flex w-fit items-center gap-1.5 rounded-full px-2 py-0.5 text-caption font-medium',
                 STATUS_STYLES[status].pill
             )}
         >
@@ -157,6 +157,7 @@ const useBatchActions = (batch: BatchType) => {
 
     const menu = (
         <MyDropdown
+            label={t('menu.label')}
             dropdownList={[
                 { value: 'view', label: t('menu.view'), icon: <Eye size={16} /> },
                 ...(batch.invite_code
@@ -190,7 +191,7 @@ const useBatchActions = (batch: BatchType) => {
                 aria-label={t('menu.label')}
                 className="flex size-8 items-center justify-center rounded-md text-neutral-500 hover:bg-neutral-100"
             >
-                <DotsThreeVertical size={20} weight="bold" />
+                <DotsThreeVertical size={20} />
             </span>
         </MyDropdown>
     );
@@ -316,7 +317,7 @@ const BatchCard = ({ batch }: { batch: BatchType }) => {
 
     return (
         <>
-            <div className="flex flex-col rounded-xl border border-neutral-200 bg-white shadow-sm transition-shadow hover:shadow-md">
+            <div className="flex flex-col rounded-xl border border-neutral-200 bg-card transition-colors hover:border-neutral-300">
                 <div className="flex flex-col gap-3 p-5">
                     <div className="flex items-start justify-between gap-2">
                         <p className="text-title font-semibold text-neutral-800">
@@ -340,7 +341,7 @@ const BatchCard = ({ batch }: { batch: BatchType }) => {
                                     start.isAfter(dayjs(), 'day')
                                         ? 'batchCard.startsOn'
                                         : 'batchCard.startedOn',
-                                    { date: start.format('DD MMM YYYY') }
+                                    { date: start.format('D MMM YYYY') }
                                 )}
                             </span>
                         )}
@@ -360,9 +361,8 @@ const BatchCard = ({ batch }: { batch: BatchType }) => {
                         buttonType="secondary"
                         scale="medium"
                         onClick={viewBatch}
-                        className="w-full gap-2 border-primary-50 bg-primary-50 !text-primary-500 hover:border-primary-100 hover:bg-primary-100"
+                        className="w-full"
                     >
-                        <Eye size={18} />
                         {t('batchCard.viewBatchButton')}
                     </MyButton>
                 </div>
@@ -403,7 +403,7 @@ const BatchRow = ({ batch }: { batch: BatchType }) => {
                     <InviteCode batch={batch} onCopy={copyInviteLink} />
                 </div>
                 <p className="text-body text-neutral-500 md:col-span-2">
-                    {start?.isValid() ? start.format('DD MMM YYYY') : '—'}
+                    {start?.isValid() ? start.format('D MMM YYYY') : '—'}
                 </p>
                 <div className="flex items-center justify-end gap-1 md:col-span-2">
                     <BatchEnrollButton batch={batch} label={t('batchCard.enrollShort')} />
@@ -444,15 +444,12 @@ const CourseHeader = ({
     const batchTerm = getTerminology(ContentTerms.Batch, SystemTerms.Batch);
 
     return (
-        <div className="flex items-center gap-4 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-            <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-success-50 text-success-600">
-                <BookOpen size={24} />
-            </div>
+        <div className="flex items-center gap-3 border-b border-neutral-200 pb-3">
             <div className="flex min-w-0 grow flex-col gap-0.5">
-                <p className="truncate text-title font-semibold text-neutral-800">
+                <p className="truncate text-title text-neutral-900">
                     {convertCapitalToTitleCase(course.package_dto.package_name)}
                 </p>
-                <p className="flex flex-wrap items-center gap-x-3 text-body text-neutral-500">
+                <p className="flex flex-wrap items-center gap-x-3 text-caption text-neutral-600">
                     <span>
                         {t('course.totalBatches', {
                             term: getTerminologyPlural(ContentTerms.Batch, SystemTerms.Batch),
@@ -478,6 +475,7 @@ const CourseHeader = ({
                 {t('course.addBatch', { term: batchTerm })}
             </MyButton>
             <MyDropdown
+                label={t('menu.label')}
                 dropdownList={[
                     {
                         value: 'create',
@@ -503,7 +501,7 @@ const CourseHeader = ({
                     aria-label={t('menu.label')}
                     className="flex size-9 items-center justify-center rounded-lg border border-neutral-200 text-neutral-600 hover:bg-neutral-50"
                 >
-                    <DotsThreeVertical size={20} weight="bold" />
+                    <DotsThreeVertical size={20} />
                 </span>
             </MyDropdown>
         </div>
@@ -541,10 +539,10 @@ export const BatchSection = ({
             />
 
             {course.batches.length === 0 ? (
-                <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-8 text-center">
+                <div className="flex flex-col items-center gap-3 px-4 py-8 text-center text-body text-neutral-600">
                     <p className="text-body text-neutral-500">{t('section.noBatches')}</p>
                     <MyButton buttonType="secondary" scale="medium" onClick={onCreateBatch}>
-                        <Plus size={16} className="me-1" />
+                        <Plus size={16} />
                         {t('course.createBatch', {
                             term: getTerminology(ContentTerms.Batch, SystemTerms.Batch),
                         })}
@@ -558,7 +556,7 @@ export const BatchSection = ({
                 </div>
             ) : (
                 <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
-                    <div className="hidden border-b border-neutral-200 bg-neutral-50 px-4 py-2 text-caption font-medium uppercase text-neutral-500 md:grid md:grid-cols-12 md:gap-4">
+                    <div className="hidden border-b border-neutral-200 bg-neutral-50 px-4 py-2 text-caption font-medium text-neutral-500 md:grid md:grid-cols-12 md:gap-4">
                         <span className="col-span-2">{t('list.name')}</span>
                         <span className="col-span-2">{t('list.status')}</span>
                         <span className="col-span-2">

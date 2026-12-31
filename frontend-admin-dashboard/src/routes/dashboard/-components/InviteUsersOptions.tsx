@@ -26,6 +26,7 @@ import { getInstituteId } from '@/constants/helper';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { actionName } from '@/lib/action-names';
 
 export const buildInviteUsersSchema = (t: TFunction) =>
     z.object({
@@ -112,16 +113,16 @@ const EditComponent: React.FC<EditComponentProps> = ({
 
     return (
         <DialogContent className="flex w-96 flex-col p-0">
-            <h1 className="rounded-md bg-primary-50 p-4 text-primary-500">
+            <h2 className="text-title border-b p-4 text-neutral-900">
                 {t('editUser.title')}
-            </h1>
+            </h2>
             <FormProvider {...form}>
                 <form className="flex flex-col items-start justify-center gap-4 px-4">
                     <FormField
                         control={form.control}
                         name="name"
                         render={({ field: { onChange, value, ...field } }) => (
-                            <FormItem>
+                            <FormItem className="w-full">
                                 <FormControl>
                                     <MyInput
                                         inputType="text"
@@ -133,7 +134,7 @@ const EditComponent: React.FC<EditComponentProps> = ({
                                         size="large"
                                         label={t('editUser.nameLabel')}
                                         {...field}
-                                        className="w-96"
+                                        className="w-full"
                                     />
                                 </FormControl>
                             </FormItem>
@@ -143,7 +144,7 @@ const EditComponent: React.FC<EditComponentProps> = ({
                         control={form.control}
                         name="email"
                         render={({ field: { onChange, value, ...field } }) => (
-                            <FormItem>
+                            <FormItem className="w-full">
                                 <FormControl>
                                     <MyInput
                                         inputType="email"
@@ -155,7 +156,7 @@ const EditComponent: React.FC<EditComponentProps> = ({
                                         size="large"
                                         label={t('editUser.emailLabel')}
                                         {...field}
-                                        className="w-96"
+                                        className="w-full"
                                     />
                                 </FormControl>
                             </FormItem>
@@ -171,10 +172,10 @@ const EditComponent: React.FC<EditComponentProps> = ({
                             _id: index,
                         }))}
                         control={form.control}
-                        className="w-96"
+                        className="w-full"
                         required
                     />
-                    <div className="flex w-96 items-center justify-center text-center">
+                    <div className="flex w-full justify-end">
                         <MyButton
                             type="button"
                             scale="large"
@@ -227,19 +228,19 @@ const ResendInviteComponent: React.FC<ResendInviteComponentProps> = ({
     };
     return (
         <DialogContent className="flex flex-col p-0">
-            <h1 className="rounded-md bg-primary-50 p-4 text-primary-500">
+            <h2 className="text-title border-b p-4 text-neutral-900">
                 {t('resendInvite.title')}
-            </h1>
+            </h2>
             <div className="flex flex-col gap-2 p-4">
                 <div className="flex items-center text-danger-600">
                     <p>{t('resendInvite.attention')}</p>
                     <WarningCircle size={18} />
                 </div>
-                <h1>
+                <p>
                     {t('resendInvite.confirmPrefix')}{' '}
                     <span className="text-primary-500">{student.full_name}</span>
                     {t('resendInvite.confirmSuffix')}
-                </h1>
+                </p>
                 <div className="flex justify-end">
                     <MyButton
                         type="button"
@@ -301,19 +302,19 @@ const CancelInviteComponent: React.FC<CancelInviteComponentProps> = ({
     };
     return (
         <DialogContent className="flex flex-col p-0">
-            <h1 className="rounded-md bg-primary-50 p-4 text-primary-500">
+            <h2 className="text-title border-b p-4 text-neutral-900">
                 {t('cancelInvite.title')}
-            </h1>
+            </h2>
             <div className="flex flex-col gap-2 p-4">
                 <div className="flex items-center text-danger-600">
                     <p>{t('cancelInvite.attention')}</p>
                     <WarningCircle size={18} />
                 </div>
-                <h1>
+                <p>
                     {t('cancelInvite.confirmPrefix')}{' '}
                     <span className="text-primary-500">{student.full_name}</span>
                     {t('cancelInvite.confirmSuffix')}
-                </h1>
+                </p>
                 <div className="flex justify-end">
                     <MyButton
                         type="button"
@@ -357,7 +358,7 @@ const InviteUsersOptions = ({
     return (
         <>
             <DropdownMenu>
-                <DropdownMenuTrigger>
+                <DropdownMenuTrigger title={actionName('more')}>
                     <p className="cursor-pointer rounded-md border p-0.5">
                         <DotsThree size={20} />
                     </p>

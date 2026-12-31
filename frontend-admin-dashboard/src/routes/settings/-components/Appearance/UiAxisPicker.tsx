@@ -53,7 +53,7 @@ export function UiAxisPicker<T extends string>({
                         className={cn(
                             'flex flex-col gap-2 rounded-lg border-2 p-3 text-start transition-colors',
                             selected
-                                ? 'border-primary-500 bg-primary-50'
+                                ? 'border-primary-300 bg-primary-50'
                                 : 'border-neutral-200 bg-white hover:border-neutral-300'
                         )}
                     >

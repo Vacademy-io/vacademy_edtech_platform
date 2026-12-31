@@ -147,7 +147,7 @@ export const DeleteLeadsDialog = ({
                         scale="medium"
                         onClick={() => mutation.mutate()}
                         disable={mutation.isPending}
-                        className="bg-danger-600 hover:bg-danger-700"
+                        className="bg-danger-600 text-white hover:bg-danger-700"
                     >
                         {mutation.isPending ? 'Deleting…' : 'Delete'}
                     </MyButton>
@@ -173,10 +173,10 @@ export const DeleteLeadsDialog = ({
                 {!isBulk && (
                     <div className="flex flex-col gap-2">
                         {isLoading ? (
-                            <p className="text-caption text-neutral-400">Loading campaigns…</p>
+                            <p className="text-caption text-neutral-500">Loading campaigns…</p>
                         ) : (
                             <>
-                                <p className="text-caption font-medium uppercase tracking-wider text-neutral-500">
+                                <p className="text-caption font-medium text-neutral-500">
                                     What should we remove?
                                 </p>
                                 <RadioGroup
@@ -214,7 +214,7 @@ export const DeleteLeadsDialog = ({
 
                                 {scope === 'USER' && liveMemberships.length > 1 && (
                                     <div className="flex flex-col gap-1 rounded-md border border-neutral-200 bg-neutral-50 p-3">
-                                        <p className="text-caption font-medium uppercase tracking-wider text-neutral-500">
+                                        <p className="text-caption font-medium text-neutral-500">
                                             Campaigns affected
                                         </p>
                                         {liveMemberships.map((m) => (

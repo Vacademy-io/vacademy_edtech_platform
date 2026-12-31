@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Spinner, WarningCircle } from '@phosphor-icons/react';
+import { ArrowLeft, Spinner } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
@@ -26,6 +26,7 @@ import { BoardBatchContext } from './board-context';
 import { BoardWorkspace } from './board-workspace';
 import { lookUpLecturePlace } from './use-board-lectures';
 import type { BoardBatchRef } from './use-board-library';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 /**
  * The class board for one batch: finds the board to open (the one in the URL,
@@ -424,43 +425,45 @@ function Notice({
 }) {
     const { t } = useTranslation('classBoard');
     return (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-white p-6 text-center">
-            <WarningCircle size={32} className="text-danger-500" />
-            <p className="max-w-md text-body text-neutral-600">{message}</p>
-            <div className="flex flex-wrap items-center justify-center gap-2">
-                <MyButton
-                    type="button"
-                    buttonType="secondary"
-                    scale="large"
-                    className="h-11 sm:min-w-0"
-                    onClick={onBack}
-                >
-                    <ArrowLeft size={18} className="rtl:rotate-180" />
-                    {t('bar.back')}
-                </MyButton>
-                {onOther && (
+        <EmptyState
+            tone={onRetry ? 'danger' : 'neutral'}
+            title={message}
+            action={
+                <>
                     <MyButton
                         type="button"
                         buttonType="secondary"
                         scale="large"
                         className="h-11 sm:min-w-0"
-                        onClick={onOther}
+                        onClick={onBack}
                     >
-                        {t('load.openLatest')}
+                        <ArrowLeft size={18} className="rtl:rotate-180" />
+                        {t('bar.back')}
                     </MyButton>
-                )}
-                {onRetry && (
-                    <MyButton
-                        type="button"
-                        buttonType="primary"
-                        scale="large"
-                        className="h-11 sm:min-w-0"
-                        onClick={onRetry}
-                    >
-                        {t('load.retry')}
-                    </MyButton>
-                )}
-            </div>
-        </div>
+                    {onOther && (
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="large"
+                            className="h-11 sm:min-w-0"
+                            onClick={onOther}
+                        >
+                            {t('load.openLatest')}
+                        </MyButton>
+                    )}
+                    {onRetry && (
+                        <MyButton
+                            type="button"
+                            buttonType="primary"
+                            scale="large"
+                            className="h-11 sm:min-w-0"
+                            onClick={onRetry}
+                        >
+                            {t('load.retry')}
+                        </MyButton>
+                    )}
+                </>
+            }
+        />
     );
 }

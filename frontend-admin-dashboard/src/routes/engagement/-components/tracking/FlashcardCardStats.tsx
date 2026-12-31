@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ColumnDef } from '@tanstack/react-table';
-import { Cards, Info, WarningCircle } from '@phosphor-icons/react';
+import { Info, WarningCircle } from '@phosphor-icons/react';
 import { MyTable, type TableData } from '@/components/design-system/table';
 import { MyButton } from '@/components/design-system/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import type { FlashcardCardStat } from '../../-types/types';
 import { formatNumber, formatPercent } from '../../-utils/format';
 import type { CardStatsData } from './tracking-columns';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 /**
  * The Cards tab of a flashcards task: how every card in the current deck went,
@@ -98,7 +99,7 @@ export function FlashcardCardStats({
                     const card = row.original;
                     if (!(card.studied > 0)) {
                         return (
-                            <span className="text-caption text-neutral-400">
+                            <span className="text-caption text-neutral-500">
                                 {t('tracking.cards.notStudied')}
                             </span>
                         );
@@ -172,12 +173,7 @@ export function FlashcardCardStats({
         : undefined;
 
     if (!loading && stats && sorted.length === 0) {
-        return (
-            <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-300 p-8 text-center">
-                <Cards size={28} className="text-neutral-400" aria-hidden="true" />
-                <p className="text-body text-neutral-600">{t('tracking.cards.emptyDeck')}</p>
-            </div>
-        );
+        return <EmptyState compact title={t('tracking.cards.emptyDeck')} />;
     }
 
     return (

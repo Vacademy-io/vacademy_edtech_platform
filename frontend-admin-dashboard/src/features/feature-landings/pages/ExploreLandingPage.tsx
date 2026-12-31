@@ -286,7 +286,7 @@ function HeroDemoWidget() {
                             </div>
                             <div className="bg-neutral-900 px-3 py-2">
                                 <div className="text-[11px] font-medium text-white">{topic.videoTitle}</div>
-                                <div className="mt-0.5 text-[10px] text-neutral-400">AI-narrated • HD</div>
+                                <div className="mt-0.5 text-[10px] text-neutral-300">AI-narrated • HD</div>
                             </div>
                         </div>
 
@@ -562,7 +562,7 @@ function HowItWorksSection() {
                             <div className="mb-3 font-serif text-4xl font-light text-neutral-300">
                                 {step.number}
                             </div>
-                            <h3 className="mb-1.5 text-base font-semibold text-neutral-900">
+                            <h3 className="mb-1.5 text-title text-neutral-900">
                                 {step.title}
                             </h3>
                             <p className="text-sm leading-relaxed text-neutral-500">
@@ -670,7 +670,7 @@ function VideoExamplesSection() {
                                         <ExternalLink className="size-3" />
                                     </a>
                                 </div>
-                                <h3 className="mb-1 text-sm font-semibold text-neutral-900">
+                                <h3 className="mb-1 text-body font-semibold text-neutral-900">
                                     {ex.title}
                                 </h3>
                                 <p className="line-clamp-2 text-[11px] leading-relaxed text-neutral-500">
@@ -782,7 +782,7 @@ function AiCapabilitiesSection() {
                             <div className="mb-4 flex size-10 items-center justify-center rounded-2xl bg-white shadow-sm">
                                 <cap.icon className="size-5 text-neutral-700" />
                             </div>
-                            <h3 className="mb-1.5 text-sm font-semibold text-neutral-900">
+                            <h3 className="mb-1.5 text-body font-semibold text-neutral-900">
                                 {cap.title}
                             </h3>
                             <p className="text-xs leading-relaxed text-neutral-500">
@@ -820,7 +820,7 @@ function DeveloperSection() {
                             <br />
                             Vacademy Content API
                         </h2>
-                        <p className="mt-4 text-base leading-relaxed text-neutral-400">
+                        <p className="mt-4 text-base leading-relaxed text-neutral-300">
                             Integrate AI content generation directly into your LMS, app, or
                             internal workflow. Generate videos, quizzes, and course materials
                             programmatically.
@@ -835,7 +835,7 @@ function DeveloperSection() {
                             ].map((item) => (
                                 <li
                                     key={item}
-                                    className="flex items-center gap-2.5 text-sm text-neutral-400"
+                                    className="flex items-center gap-2.5 text-sm text-neutral-300"
                                 >
                                     <CheckCircle2 className="size-4 shrink-0 text-emerald-400" />
                                     {item}
@@ -857,8 +857,8 @@ function DeveloperSection() {
                                 <div className="size-2.5 rounded-full bg-neutral-700" />
                                 <div className="size-2.5 rounded-full bg-neutral-700" />
                                 <div className="ml-3 flex items-center gap-1.5">
-                                    <Terminal className="size-3 text-neutral-500" />
-                                    <span className="text-[11px] text-neutral-500">shell</span>
+                                    <Terminal className="size-3 text-neutral-300" />
+                                    <span className="text-[11px] text-neutral-300">shell</span>
                                 </div>
                             </div>
                             <pre className="overflow-x-auto p-5 text-[11px] leading-relaxed text-neutral-300">

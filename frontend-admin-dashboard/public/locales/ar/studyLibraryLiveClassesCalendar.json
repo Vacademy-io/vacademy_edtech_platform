@@ -1,7 +1,8 @@
 {
     "view": {
         "list": "قائمة",
-        "calendar": "التقويم"
+        "calendar": "التقويم",
+        "label": "العرض"
     },
     "today": "اليوم",
     "previousMonth": "الشهر السابق",

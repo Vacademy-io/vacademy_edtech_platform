@@ -1,7 +1,7 @@
 {
     "header": {
-        "title": "WhatsApp Settings",
-        "subtitle": "Configure and switch between WhatsApp providers for your institute"
+        "title": "WhatsApp",
+        "subtitle": "Connect your WhatsApp provider and choose which one sends your messages."
     },
     "loading": "Loading WhatsApp settings...",
     "errors": {
@@ -15,8 +15,8 @@
         "credentialsSaved": "{{provider}} credentials saved"
     },
     "banner": {
-        "activeProviderLabel": "Active Provider:",
-        "activeProviderDescription": "All outgoing WhatsApp messages are routed through this provider"
+        "activeProviderLabel": "Messages go out through",
+        "activeProviderDescription": "Choose another provider below to switch."
     },
     "providers": {
         "COMBOT": {
@@ -40,10 +40,10 @@
         },
         "badge": {
             "active": "Active",
-            "configured": "Configured",
-            "notConfigured": "Not Configured"
+            "configured": "Ready",
+            "notConfigured": "Not set up"
         },
-        "configure": "Configure",
+        "configure": "Set up",
         "credentialsTitle": "Provider Credentials",
         "edit": "Edit"
     },
@@ -51,7 +51,7 @@
         "updateDescription": "Update your provider credentials below.",
         "enterDescription": "Enter your provider credentials to configure this provider.",
         "cancel": "Cancel",
-        "saveCredentials": "Save Credentials",
+        "saveCredentials": "Save credentials",
         "keepSavedKey": "Saved. Leave blank to keep it."
     },
     "info": {

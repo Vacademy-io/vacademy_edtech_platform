@@ -9,13 +9,15 @@ import {
     UserPlus,
     UsersThree,
 } from '@phosphor-icons/react';
+import { BarRow } from '@/components/design-system/bar-row';
+import { MyButton } from '@/components/design-system/button';
 import { InsightStrip, StatStrip, type Insight } from '@/components/shared/crm-enhance';
 import { GroupHero } from '@/components/shared/crm-enhance/group-hero';
 import {
     GroupDashboardShell,
     useIsInstituteAdmin,
 } from '@/components/shared/crm-enhance/group-dashboard-shell';
-import { CrmLink, Meter } from '@/routes/dashboard/-components/crm/crm-cards';
+import { CrmLink } from '@/routes/dashboard/-components/crm/crm-cards';
 import {
     EmptyChart,
     SectionCard,
@@ -30,9 +32,6 @@ import {
 export const Route = createLazyFileRoute('/manage-contacts/dashboard/')({
     component: ContactsDashboardPage,
 });
-
-const LINK_BTN =
-    'inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-3 py-1.5 font-medium text-neutral-700 hover:border-primary-300 hover:text-primary-600';
 
 /**
  * Contacts Dashboard: one row per person across learners and lead respondents —
@@ -111,9 +110,9 @@ function ContactsDashboardPage() {
     }
 
     const split = [
-        { key: 'learnersOnly', n: learnersOnly, tone: 'success' as const },
-        { key: 'leadsOnly', n: leadsOnly, tone: 'info' as const },
-        { key: 'both', n: s?.both_count ?? 0, tone: 'primary' as const },
+        { key: 'learnersOnly', n: learnersOnly },
+        { key: 'leadsOnly', n: leadsOnly },
+        { key: 'both', n: s?.both_count ?? 0 },
     ];
     const tagMax = Math.max(1, ...tags.map((x) => x.users), contacts - (s?.tagged ?? 0));
 
@@ -124,16 +123,21 @@ function ContactsDashboardPage() {
             isAdmin={isAdmin}
             isLoading={q.isLoading}
             isError={q.isError}
+            onRetry={() => void q.refetch()}
             actions={
                 <>
-                    <CrmLink href="/manage-contacts" className={LINK_BTN}>
-                        <UsersThree size={14} />
-                        <span className="text-caption">{t('contactsDash.allContacts')}</span>
-                    </CrmLink>
-                    <CrmLink href="/user-tags/institute" className={LINK_BTN}>
-                        <Tag size={14} />
-                        <span className="text-caption">{t('contactsDash.userTags')}</span>
-                    </CrmLink>
+                    <MyButton asChild buttonType="secondary" scale="medium">
+                        <CrmLink href="/manage-contacts">
+                            <UsersThree size={16} />
+                            {t('contactsDash.allContacts')}
+                        </CrmLink>
+                    </MyButton>
+                    <MyButton asChild buttonType="secondary" scale="medium">
+                        <CrmLink href="/user-tags/institute">
+                            <Tag size={16} />
+                            {t('contactsDash.userTags')}
+                        </CrmLink>
+                    </MyButton>
                 </>
             }
         >
@@ -142,6 +146,7 @@ function ContactsDashboardPage() {
                     <GroupHero
                         icon={AddressBook}
                         eyebrow={t('contactsDash.hero.eyebrow', { days })}
+                        emptyText={t('common.nothingInDays', { days })}
                         value={formatNumber(contacts)}
                         unit={t('contactsDash.hero.unit')}
                         delta={pctChange(newNow, newPrev)}
@@ -233,38 +238,20 @@ function ContactsDashboardPage() {
                                 total: formatNumber(contacts),
                             })}
                         >
-                            <div className="space-y-3">
+                            <div className="-my-1.5">
                                 {split.map((r) => (
-                                    <div
+                                    <BarRow
                                         key={r.key}
-                                        className="grid grid-cols-12 items-center gap-3"
-                                    >
-                                        <span className="col-span-4 text-neutral-700">
-                                            <span className="text-caption">
-                                                {t(`contactsDash.split.${r.key}`)}
-                                            </span>
-                                        </span>
-                                        <span className="col-span-5">
-                                            <Meter
-                                                value={r.n}
-                                                max={Math.max(1, contacts)}
-                                                tone={r.tone}
-                                            />
-                                        </span>
-                                        <span className="col-span-3 text-right font-semibold tabular-nums text-neutral-900">
-                                            <span className="text-caption">
-                                                {formatNumber(r.n)} ·{' '}
-                                                {formatPercent(r.n, contacts, 0)}
-                                            </span>
-                                        </span>
-                                    </div>
+                                        label={t(`contactsDash.split.${r.key}`)}
+                                        value={r.n}
+                                        max={Math.max(1, contacts)}
+                                        hint={formatPercent(r.n, contacts, 0)}
+                                    />
                                 ))}
-                                <p className="pt-1 text-neutral-500">
-                                    <span className="text-caption">
-                                        {t('contactsDash.split.foot')}
-                                    </span>
-                                </p>
                             </div>
+                            <p className="mt-3 text-caption text-neutral-600">
+                                {t('contactsDash.split.foot')}
+                            </p>
                         </SectionCard>
                         <SectionCard
                             icon={Tag}
@@ -274,47 +261,21 @@ function ContactsDashboardPage() {
                             {tags.length === 0 ? (
                                 <EmptyChart text={t('contactsDash.tags.empty')} />
                             ) : (
-                                <div className="space-y-2">
+                                <div className="-my-1.5">
                                     {tags.map((x) => (
-                                        <div
+                                        <BarRow
                                             key={x.tag_id}
-                                            className="grid grid-cols-12 items-center gap-3"
-                                        >
-                                            <span
-                                                className="col-span-4 truncate text-neutral-700"
-                                                title={x.name}
-                                            >
-                                                <span className="text-caption">{x.name}</span>
-                                            </span>
-                                            <span className="col-span-6">
-                                                <Meter value={x.users} max={tagMax} tone="info" />
-                                            </span>
-                                            <span className="col-span-2 text-right font-semibold tabular-nums text-neutral-900">
-                                                <span className="text-caption">
-                                                    {formatNumber(x.users)}
-                                                </span>
-                                            </span>
-                                        </div>
+                                            label={x.name}
+                                            value={x.users}
+                                            max={tagMax}
+                                        />
                                     ))}
-                                    <div className="grid grid-cols-12 items-center gap-3">
-                                        <span className="col-span-4 text-danger-600">
-                                            <span className="text-caption">
-                                                {t('contactsDash.tags.none')}
-                                            </span>
-                                        </span>
-                                        <span className="col-span-6">
-                                            <Meter
-                                                value={Math.max(0, contacts - s.tagged)}
-                                                max={tagMax}
-                                                tone="danger"
-                                            />
-                                        </span>
-                                        <span className="col-span-2 text-right font-semibold tabular-nums text-neutral-900">
-                                            <span className="text-caption">
-                                                {formatNumber(Math.max(0, contacts - s.tagged))}
-                                            </span>
-                                        </span>
-                                    </div>
+                                    <BarRow
+                                        label={t('contactsDash.tags.none')}
+                                        value={Math.max(0, contacts - s.tagged)}
+                                        max={tagMax}
+                                        tone="neutral"
+                                    />
                                 </div>
                             )}
                         </SectionCard>

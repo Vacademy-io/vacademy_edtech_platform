@@ -2,18 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import {
-    ArrowCounterClockwise,
-    CircleNotch,
-    MagnifyingGlass,
-    Sparkle,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { ArrowCounterClockwise, CircleNotch, WarningCircle } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyDropdown } from '@/components/design-system/dropdown';
 import { StatusChip } from '@/components/design-system/status-chips';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -42,6 +36,7 @@ import {
     fetchProductPageTexts,
     type LiveTextGroup,
 } from './translation-sources';
+import { SearchField } from '@/components/design-system/search-field';
 
 type Tab = 'site' | 'live' | 'other';
 
@@ -364,7 +359,7 @@ export const TranslationsPanel = ({
                 {run?.running ? (
                     <CircleNotch className="size-4 animate-spin" />
                 ) : (
-                    <Sparkle className="size-4" />
+                    <AiMark className="size-4" />
                 )}
                 {run?.running
                     ? `Translating ${run.done} of ${run.total}…`
@@ -399,7 +394,7 @@ export const TranslationsPanel = ({
                     <div className="flex flex-wrap items-end gap-3">
                         {targets.length > 1 && (
                             <div className="space-y-1">
-                                <Label className="text-xs">Language</Label>
+                                <Label className="text-caption text-neutral-600">Language</Label>
                                 <MyDropdown
                                     currentValue={languageName(locale)}
                                     dropdownList={targets.map((l) => ({
@@ -441,16 +436,12 @@ export const TranslationsPanel = ({
                                 </Label>
                             </div>
                         )}
-                        <div className="relative min-w-48 flex-1">
-                            <MagnifyingGlass className="pointer-events-none absolute start-2 top-2.5 size-4 text-gray-400" />
-                            <Input
-                                className="ps-8"
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                placeholder="Search texts"
-                                aria-label="Search texts"
-                            />
-                        </div>
+                        <SearchField
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Search texts"
+                            aria-label="Search texts"
+                        />
                     </div>
 
                     <p className="text-sm text-gray-600">
@@ -497,14 +488,14 @@ export const TranslationsPanel = ({
                                 </div>
                             )}
                             {tab === 'other' && otherUnknown ? (
-                                <p className="rounded-md border border-dashed border-neutral-200 p-6 text-center text-sm text-gray-500">
+                                <p className="p-6 text-center text-sm text-gray-500">
                                     {t('other.waiting', {
                                         defaultValue:
                                             'Other entries are listed only after courses, folders and product pages have loaded, so a translation still in use never looks unused.',
                                     })}
                                 </p>
                             ) : shown.length === 0 ? (
-                                <p className="rounded-md border border-dashed border-neutral-200 p-6 text-center text-sm text-gray-500">
+                                <p className="p-6 text-center text-sm text-gray-500">
                                     {rows.length === 0
                                         ? tab === 'site'
                                             ? 'No page texts yet.'
@@ -703,7 +694,7 @@ const TranslationRow = ({
             <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1 space-y-1">
                     {row.group && (
-                        <span className="text-caption font-medium uppercase text-gray-400">
+                        <span className="text-caption font-medium uppercase text-neutral-500">
                             {row.group}
                         </span>
                     )}
@@ -711,7 +702,7 @@ const TranslationRow = ({
                         {row.source}
                     </p>
                     {location && (
-                        <p className="line-clamp-1 break-all text-caption text-gray-400">
+                        <p className="line-clamp-1 break-all text-caption text-neutral-500">
                             {location}
                         </p>
                     )}
@@ -751,7 +742,7 @@ const TranslationRow = ({
                 className="text-sm"
             />
             {looksLikeHtml && (
-                <p className="text-caption text-gray-400">
+                <p className="text-caption text-neutral-500">
                     Keep the &lt;tags&gt; exactly as they are; translate only the words.
                 </p>
             )}
@@ -790,7 +781,7 @@ const TranslationRow = ({
                     {busy ? (
                         <CircleNotch className="size-3 animate-spin" />
                     ) : (
-                        <Sparkle className="size-3" />
+                        <AiMark className="size-3" />
                     )}
                     {translation && !kept ? 'Translate again with AI' : 'Translate with AI'}
                 </MyButton>

@@ -24,6 +24,7 @@ import {
     type SignInTokens,
 } from '@/lib/auth/sign-in-step';
 import type { SupportSignInApi, SupportSignInFormProps } from './SupportSignInForm';
+import { MyButton } from '@/components/design-system/button';
 
 /** Used when the server does not say how long to wait before another code. */
 export const RESEND_WAIT_SECONDS = 30;
@@ -369,7 +370,7 @@ export function SecondStepForm({
             data-state="second-step"
         >
             <header className="flex flex-col gap-1">
-                <h2 className="text-lg font-semibold text-neutral-900">{SECOND_STEP_TEXT.title}</h2>
+                <h2 className="text-title text-foreground">{SECOND_STEP_TEXT.title}</h2>
                 <p className="text-sm text-neutral-600" data-testid="second-step-prompt">
                     {prompt}
                 </p>
@@ -380,13 +381,15 @@ export function SecondStepForm({
                     <p role="alert" className="text-sm text-danger-600">
                         {error}
                     </p>
-                    <button
+                    <MyButton
                         type="button"
                         onClick={onBack}
-                        className="w-full rounded-lg bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-600"
+                        buttonType="primary"
+                        scale="large"
+                        className="h-10 w-full px-5"
                     >
                         {SECOND_STEP_TEXT.signInAgain}
-                    </button>
+                    </MyButton>
                 </>
             ) : (
                 <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
@@ -431,15 +434,17 @@ export function SecondStepForm({
                         </p>
                     )}
 
-                    <button
+                    <MyButton
                         type="submit"
                         disabled={
                             locked || (isRecovery ? code.length === 0 : code.length !== CODE_LENGTH)
                         }
-                        className="w-full rounded-lg bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-60"
+                        buttonType="primary"
+                        scale="large"
+                        className="h-10 w-full px-5"
                     >
                         {busy ? SECOND_STEP_TEXT.verifying : SECOND_STEP_TEXT.verify}
-                    </button>
+                    </MyButton>
 
                     <div className="flex flex-col gap-2">
                         {isChannel(method) && (

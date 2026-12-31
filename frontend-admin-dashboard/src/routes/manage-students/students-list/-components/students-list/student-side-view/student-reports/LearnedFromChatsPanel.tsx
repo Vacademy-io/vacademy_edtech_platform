@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
-import { ChatsCircle, X } from '@phosphor-icons/react';
+import { X } from '@phosphor-icons/react';
 import {
     dismissLearnerProfileSignal,
     getLearnerProfileSignals,
@@ -94,7 +94,7 @@ export const LearnedFromChatsPanel = ({ userId }: { userId: string }) => {
     const shown = expanded ? groups : groups.slice(0, COLLAPSED_ROWS);
 
     return (
-        <ProfileSectionCard icon={ChatsCircle} heading={t('learned.heading')}>
+        <ProfileSectionCard heading={t('learned.heading')}>
             <p className="mb-2 text-caption text-neutral-500">{t('learned.subtitle')}</p>
             <ul className="flex flex-col divide-y divide-border">
                 {shown.map((group) => {
@@ -103,7 +103,7 @@ export const LearnedFromChatsPanel = ({ userId }: { userId: string }) => {
                     return (
                         <li key={group.key} className="flex items-start gap-2 py-2">
                             <span
-                                className={`mt-0.5 w-24 shrink-0 rounded px-1.5 py-0.5 text-center text-caption font-medium ${KIND_TONE[group.kind]}`}
+                                className={`mt-0.5 w-24 shrink-0 rounded-full px-2 py-0.5 text-center text-caption font-medium ${KIND_TONE[group.kind]}`}
                             >
                                 {t(`learned.kind.${group.kind}`)}
                             </span>
@@ -115,11 +115,11 @@ export const LearnedFromChatsPanel = ({ userId }: { userId: string }) => {
                                 )}
                                 <p className="text-caption text-neutral-600">{latest.detail}</p>
                                 {latest.evidenceQuote && (
-                                    <p className="mt-0.5 line-clamp-2 text-caption italic text-neutral-400">
+                                    <p className="mt-0.5 line-clamp-2 text-caption italic text-neutral-500">
                                         “{latest.evidenceQuote}”
                                     </p>
                                 )}
-                                <p className="mt-0.5 text-caption text-neutral-400">
+                                <p className="mt-0.5 text-caption text-neutral-500">
                                     {[
                                         seen > 1 ? t('learned.seenTimes', { count: seen }) : null,
                                         latest.stated ? t('learned.stated') : null,

@@ -194,7 +194,7 @@ export function EditMentorDialog({
                                   ? t('changePhoto')
                                   : t('uploadPhoto')}
                         </MyButton>
-                        <span className="text-caption text-neutral-400">{t('photoHelp')}</span>
+                        <span className="text-caption text-neutral-500">{t('photoHelp')}</span>
                     </div>
                     <input
                         ref={fileInputRef}

@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search } from 'lucide-react';
 import { fetchPaginatedBatches } from '@/routes/manage-inventory/-services/inventory-service';
 import { PaginatedBatchItem } from '@/routes/manage-inventory/-types/inventory-types';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface SimilarPackagesDialogProps {
     open: boolean;
@@ -47,19 +46,19 @@ export function SimilarPackagesDialog({ open, onOpenChange }: SimilarPackagesDia
                 </DialogHeader>
 
                 <div className="flex items-center gap-2 mb-4">
-                    <Input 
-                        placeholder="Search by name..." 
-                        value={searchTerm} 
+                    <SearchField
+                        value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
+                        placeholder="Search by name..."
                         onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+                        fill
                     />
                     <Button onClick={handleSearch} disabled={isLoading}>
-                        <Search className="mr-2 h-4 w-4" />
                         Search
                     </Button>
                 </div>
 
-                <div className="flex-1 overflow-auto border rounded-md">
+                <div className="flex-1 overflow-auto rounded-xl border border-neutral-200">
                     {isLoading ? (
                         <div className="flex justify-center items-center h-32">
                             <DashboardLoader />

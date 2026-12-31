@@ -3,11 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Warning, Info, Hash } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { Button } from '@/components/ui/button';
 import {
     Select,
     SelectContent,
@@ -24,6 +22,8 @@ import {
     type InvoiceNumberToken,
     type InvoiceSeqScope,
 } from './invoice-settings-service';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Segmented } from '@/components/design-system/segmented';
 
 const buildScopeOptions = (
     t: TFunction
@@ -161,30 +161,23 @@ export function InvoiceNumberingSection({ value, onChange }: Props) {
 
     return (
         <div className="space-y-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-base">{t('format.title')}</CardTitle>
-                    <CardDescription>{t('format.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-5">
+            <SectionCard
+                title={t('format.title')}
+                description={t('format.description')}
+                bodyClassName="space-y-5"
+            >
                     {/* Presets */}
                     <div className="space-y-1.5">
                         <Label>{t('format.presets.label')}</Label>
-                        <div className="flex flex-wrap gap-2">
-                            {PRESETS.map((preset) => (
-                                <Button
-                                    key={preset.format}
-                                    type="button"
-                                    variant={value.format === preset.format ? 'default' : 'outline'}
-                                    size="sm"
-                                    onClick={() =>
-                                        onChange({ format: preset.format, seqScope: preset.scope })
-                                    }
-                                >
-                                    {preset.label}
-                                </Button>
-                            ))}
-                        </div>
+                        <Segmented
+                            value={value.format}
+                            label={t('format.presets.label')}
+                            onChange={(format) => {
+                                const preset = PRESETS.find((p) => p.format === format);
+                                if (preset) onChange({ format: preset.format, seqScope: preset.scope });
+                            }}
+                            options={PRESETS.map((p) => ({ value: p.format, label: p.label }))}
+                        />
                     </div>
 
                     {/* Format field */}
@@ -306,15 +299,13 @@ export function InvoiceNumberingSection({ value, onChange }: Props) {
                             </span>
                         </div>
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-base">{t('counter.title')}</CardTitle>
-                    <CardDescription>{t('counter.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-5">
+            <SectionCard
+                title={t('counter.title')}
+                description={t('counter.description')}
+                bodyClassName="space-y-5"
+            >
                     <div className="grid gap-5 sm:grid-cols-2">
                         <div className="space-y-1.5">
                             <Label htmlFor="invoice-seq-scope">{t('counter.scope.label')}</Label>
@@ -418,7 +409,7 @@ export function InvoiceNumberingSection({ value, onChange }: Props) {
                         )}
                     </div>
 
-                    <div className="flex items-center justify-between rounded-md border border-neutral-200 p-3">
+                    <div className="flex items-center justify-between border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                         <div className="space-y-0.5 pr-4">
                             <Label htmlFor="invoice-sanitize">{t('counter.sanitize.label')}</Label>
                             <p className="text-caption text-neutral-500">
@@ -432,7 +423,7 @@ export function InvoiceNumberingSection({ value, onChange }: Props) {
                         />
                     </div>
 
-                    <div className="flex items-center justify-between rounded-md border border-neutral-200 p-3">
+                    <div className="flex items-center justify-between border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                         <div className="space-y-0.5 pr-4">
                             <Label htmlFor="invoice-never-reuse">
                                 {t('counter.neverReuse.label')}
@@ -449,8 +440,7 @@ export function InvoiceNumberingSection({ value, onChange }: Props) {
                             }
                         />
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
         </div>
     );
 }

@@ -13,22 +13,19 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 
 // Import Phosphor Icons
 import {
-    FileText, // For Report Title
-    DownloadSimple, // For Export Button
-    Clock, // For Duration
-    CalendarBlank, // For Evaluation Date
-    ListChecks, // For Evaluation Criteria Header
-    Microphone, // For Delivery & Presentation
-    GraduationCap, // For Content Quality
-    Users, // For Student Engagement
-    ClipboardText, // For Assessment & Feedback
-    Translate, // For Inclusivity & Language
-    Timer, // For Classroom Management (Pacing)
-    Paperclip, // For Teaching Aids
-    SealCheck, // For Professionalism
-    Lightbulb, // For Scope of Improvement
-    Notebook, // For Summary
-    Question, // Default/Fallback Icon
+    DownloadSimple,
+    Clock,
+    CalendarBlank,
+    Microphone,
+    GraduationCap,
+    Users,
+    ClipboardText,
+    Translate,
+    Timer,
+    Paperclip,
+    SealCheck,
+    Lightbulb,
+    Question,
     type Icon,
 } from '@phosphor-icons/react';
 
@@ -81,8 +78,8 @@ const EvaluateReportPreview = ({
             {/* Using 5xl width, adjust as needed */}
             <DialogContent className="flex max-h-dialog-tall w-full flex-col p-0 sm:max-w-5xl">
                 <DialogHeader className="border-b bg-muted/30 p-4 px-6">
-                    <DialogTitle className="text-primary flex items-center gap-2 text-lg font-semibold">
-                        <FileText className="size-5" /> {/* Icon Added */}
+                    <DialogTitle className="text-primary flex items-center gap-2">
+ {/* Icon Added */}
                         {evaluateLectureData.reportTitle || t('dialog.defaultReportTitle')}
                     </DialogTitle>
                 </DialogHeader>
@@ -90,7 +87,7 @@ const EvaluateReportPreview = ({
                 <ScrollArea className="grow overflow-y-auto">
                     <div className="space-y-6 p-6">
                         <div className="flex items-center justify-between">
-                            <h2 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
+                            <h2 className="flex items-center gap-2 text-2xl font-semibold">
                                 {/* Optional: Icon for main title */}
                                 {/* <Info className="h-6 w-6 text-muted-foreground" /> */}
                                 {evaluateLectureData.title || t('header.defaultTitle')}
@@ -139,10 +136,10 @@ const EvaluateReportPreview = ({
                             {/* Score section remains the same - Star rating is already visually strong */}
                             <div className="mt-4 flex items-center gap-4 sm:mt-0 sm:gap-6">
                                 <div className="text-center">
-                                    <span className="block text-xs uppercase text-muted-foreground">
+                                    <span className="block text-caption text-muted-foreground">
                                         {t('score.totalScore')}
                                     </span>
-                                    <span className="text-primary text-2xl font-bold">
+                                    <span className="text-primary text-2xl font-semibold">
                                         {evaluateLectureData.totalScore ?? t('info.notAvailable')}
                                     </span>
                                 </div>
@@ -163,7 +160,7 @@ const EvaluateReportPreview = ({
 
                         <div className="space-y-6">
                             <h3 className="flex items-center gap-2 text-xl font-semibold">
-                                <ListChecks className="text-primary size-5" /> {/* Icon Added */}
+ {/* Icon Added */}
                                 {t('criteria.heading')}
                             </h3>
                             {evaluateLectureData.criteria?.map((criterion, index) => {
@@ -189,7 +186,7 @@ const EvaluateReportPreview = ({
                                     >
                                         <div className="flex items-baseline gap-3">
                                             {/* Icon Added next to criterion name */}
-                                            <h4 className="flex items-center gap-2 text-lg font-semibold text-foreground">
+                                            <h4 className="flex items-center gap-2 text-title text-neutral-900">
                                                 <IconComponent className="size-5 text-muted-foreground" />
                                                 {index + 1}. {criterion?.name}
                                             </h4>
@@ -254,7 +251,7 @@ const EvaluateReportPreview = ({
                                 <Separator />
                                 <div className="space-y-2 pb-4">
                                     <h3 className="flex items-center gap-2 text-xl font-semibold">
-                                        <Notebook className="text-primary size-5" />{' '}
+{' '}
                                         {/* Icon Added */}
                                         {t('summary.heading')}
                                     </h3>

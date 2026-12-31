@@ -10,16 +10,8 @@ import {
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useRouterState } from '@tanstack/react-router';
-import {
-    ClockCounterClockwise,
-    House,
-    MagnifyingGlass,
-    PlayCircle,
-    TrendUp,
-    X,
-} from '@phosphor-icons/react';
+import { ClockCounterClockwise, House, MagnifyingGlass, TrendUp, X } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
 import { ChipToggleGroup } from '@/components/design-system/chips';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -45,6 +37,8 @@ import { TrainingSectionView } from './training/TrainingSectionView';
 import { TrainingResults } from './training/TrainingResults';
 import { TrainingPlayer } from './training/TrainingPlayer';
 import { trainingLocal, useTrainingLocalVersion } from './training/useTrainingLocal';
+import { SearchField } from '@/components/design-system/search-field';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 type Browse = { kind: 'home' } | { kind: 'section'; key: string };
 interface Playing {
@@ -381,10 +375,9 @@ export function TrainingViewer({
                 {/* Header: title + search + close */}
                 <div className="relative z-10 flex shrink-0 flex-wrap items-center gap-3 border-b border-border px-4 py-3 sm:px-6">
                     <div className="flex min-w-0 flex-1 items-center gap-2 md:w-52 md:flex-none">
-                        <PlayCircle size={22} weight="fill" className="shrink-0 text-primary-500" />
                         <h2
                             id="training-viewer-title"
-                            className="truncate text-title font-semibold text-foreground"
+                            className="truncate text-title text-neutral-900"
                         >
                             {t('title')}
                         </h2>
@@ -395,20 +388,14 @@ export function TrainingViewer({
                         ) : null}
                     </div>
                     <div className="relative order-3 w-full md:order-none md:mx-auto md:max-w-2xl md:flex-1">
-                        <MagnifyingGlass
-                            size={18}
-                            className="pointer-events-none absolute start-3.5 top-1/2 z-10 -translate-y-1/2 text-neutral-400"
-                        />
-                        <MyInput
+                        <SearchField
+                            fill
                             ref={inputRef}
-                            size="large"
-                            input={query}
-                            inputPlaceholder={t('searchPlaceholder')}
+                            value={query}
+                            placeholder={t('searchPlaceholder')}
                             aria-label={t('searchAriaLabel')}
-                            autoComplete="off"
                             spellCheck={false}
-                            className="h-11 rounded-lg bg-muted/40 pe-12 ps-11 focus:bg-card sm:w-full"
-                            onChangeFunction={(e) => {
+                            onChange={(e) => {
                                 const value = e.target.value;
                                 setQuery(value);
                                 setTyping(true);
@@ -452,7 +439,7 @@ export function TrainingViewer({
                                 {suggestions.map((s, i) => (
                                     <div key={`${s.recent}-${s.q}`}>
                                         {i === 0 || suggestions[i - 1]!.recent !== s.recent ? (
-                                            <p className="px-3 pb-1 pt-2 text-caption font-semibold uppercase tracking-wide text-neutral-400">
+                                            <p className="px-3 pb-1 pt-2 text-caption font-medium text-neutral-400">
                                                 {s.recent ? t('recentSearches') : t('peopleAsk')}
                                             </p>
                                         ) : null}
@@ -537,7 +524,7 @@ export function TrainingViewer({
                                 return (
                                     <div key={root} className="flex flex-col gap-0.5">
                                         {library.roots.length > 1 || searching ? (
-                                            <p className="px-3 pb-1 pt-4 text-caption font-semibold uppercase tracking-wide text-neutral-400">
+                                            <p className="px-3 pb-1 pt-4 text-caption font-medium capitalize text-neutral-400">
                                                 {root}
                                             </p>
                                         ) : (
@@ -647,17 +634,11 @@ function NavItem({
                     <Progress value={progress} className="h-1 !bg-neutral-200" />
                 ) : null}
             </span>
-            <span className="shrink-0 text-caption tabular-nums text-neutral-400">{count}</span>
+            <span className="shrink-0 text-caption tabular-nums text-neutral-500">{count}</span>
         </button>
     );
 }
 
 function EmptyPane({ title, description }: { title: string; description?: string }) {
-    return (
-        <div className="flex flex-col items-center justify-center gap-1 px-6 py-16 text-center">
-            <PlayCircle size={28} className="text-neutral-300" />
-            <p className="text-body font-semibold text-neutral-700">{title}</p>
-            {description ? <p className="text-caption text-neutral-500">{description}</p> : null}
-        </div>
-    );
+    return <EmptyState title={title} description={description} />;
 }

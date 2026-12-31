@@ -2,7 +2,7 @@
     "sampleLabel": "Exemple {{number}}",
     "hiddenLabel": "Caché {{number}}",
     "howThisIsGraded": "Comment cela est noté :",
-    "noHiddenTestCasesWarning": "⚠ Aucun cas de test caché.",
+    "noHiddenTestCasesWarning": "Aucun cas de test caché.",
     "gradingHintHidden_one": "Les points sont attribués sur le {{count}} cas de test caché{{formula}}. Les tests d'exemple permettent seulement aux apprenants de vérifier le format de leur sortie et n'affectent pas le score.",
     "gradingHintHidden_many": "Les points sont attribués sur les {{count}} cas de test cachés{{formula}}. Les tests d'exemple permettent seulement aux apprenants de vérifier le format de leur sortie et n'affectent pas le score.",
     "gradingHintHidden_other": "Les points sont attribués sur les {{count}} cas de test cachés{{formula}}. Les tests d'exemple permettent seulement aux apprenants de vérifier le format de leur sortie et n'affectent pas le score.",

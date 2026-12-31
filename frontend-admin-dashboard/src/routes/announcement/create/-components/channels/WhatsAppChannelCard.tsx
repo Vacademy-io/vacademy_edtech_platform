@@ -166,7 +166,7 @@ export function WhatsAppChannelCard({
                             onClick={() => navigate({ to: '/communication/whatsapp-templates' })}
                         >
                             {t('action.manageTemplates')}
-                            <ArrowSquareOut className="ml-1 size-4" />
+                            <ArrowSquareOut className="size-4" />
                         </MyButton>
                     </div>
                 }
@@ -214,23 +214,23 @@ export function WhatsAppChannelCard({
             {selectedTemplate && (
                 <div className="rounded-md border bg-muted/30 p-3">
                     <div className="mb-2 flex flex-wrap items-center gap-2">
-                        <WhatsappLogo className="size-4 text-success-600" weight="fill" />
+                        <WhatsappLogo className="size-4 text-success-600" />
                         <span className="text-caption font-semibold">{selectedTemplate.name}</span>
-                        <span className="rounded-sm bg-primary-50 px-1.5 py-0.5 text-caption text-primary-600">
+                        <span className="rounded-full bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-700">
                             {selectedTemplate.category}
                         </span>
                         <span className="text-caption text-muted-foreground">
                             {selectedTemplate.language}
                         </span>
                     </div>
-                    <div className="max-w-md rounded-md border border-success-400 bg-card p-3 shadow-sm">
+                    <div className="max-w-md rounded-md border border-success-400 bg-card p-3">
                         {selectedTemplate.headerText && (
                             <p className="mb-1 text-body font-semibold">
                                 {selectedTemplate.headerText}
                             </p>
                         )}
                         {headerKind && (
-                            <p className="mb-2 rounded-sm bg-muted px-2 py-3 text-center text-caption uppercase text-muted-foreground">
+                            <p className="mb-2 rounded-sm bg-muted px-2 py-3 text-center text-caption text-muted-foreground">
                                 {t('headerKind.badge', {
                                     kind: t(`headerKind.type.${headerKind}`),
                                 })}
@@ -260,7 +260,7 @@ export function WhatsAppChannelCard({
 
             {headerKind && (
                 <div className="space-y-1">
-                    <Label className="text-caption font-semibold">
+                    <Label className="text-caption text-neutral-600">
                         {t('headerUrl.label', { kind: t(`headerKind.type.${headerKind}`) })}
                     </Label>
                     <div className="relative">
@@ -308,7 +308,7 @@ export function WhatsAppChannelCard({
                                     key={name}
                                     className="grid gap-2 rounded-md border bg-muted/30 p-3 sm:grid-cols-[8rem_1fr] sm:items-center"
                                 >
-                                    <span className="truncate rounded-sm bg-primary-100 px-1.5 py-0.5 text-caption font-semibold text-primary-600 sm:justify-self-start">
+                                    <span className="truncate rounded-full bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-700 sm:justify-self-start">
                                         {`{{${name}}}`}
                                     </span>
                                     <div className="space-y-2">

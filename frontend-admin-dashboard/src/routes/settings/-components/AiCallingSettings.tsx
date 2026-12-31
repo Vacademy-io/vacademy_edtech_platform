@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -25,7 +24,8 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { MyButton } from '@/components/design-system/button';
-import { Info, Plus, Robot, Trash } from '@phosphor-icons/react';
+import { Info, Plus, Trash } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { toast } from 'sonner';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { BASE_URL } from '@/constants/urls';
@@ -39,6 +39,10 @@ import { WhatsAppCallsCard, type WhatsAppCallsSettings } from './WhatsAppCallsCa
 import { ZohoCrmCard } from './ZohoCrmCard';
 import { noAutofillProps } from '@/lib/no-autofill';
 import { useLeadTiers } from '@/hooks/use-lead-tiers';
+import { PageHeader } from '@/components/design-system/page-header';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Segmented } from '@/components/design-system/segmented';
+import { actionName } from '@/lib/action-names';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 // Stored under the institute's AI_CALLING_SETTING JSON. The backend EVALUATE
@@ -601,30 +605,19 @@ export default function AiCallingSettings() {
     const hasVacademyAi = providerCodes.includes('VACADEMY_AI');
 
     return (
-        <div className="space-y-6 p-6">
+        <div className="space-y-6">
             {/* ── Header: policy save lives here so it is reachable from every tab ── */}
-            <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex min-w-0 flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <h1 className="text-xl font-semibold text-neutral-900">
-                            {t('header.title')}
-                        </h1>
-                        {hasChanges && (
-                            <span className="rounded-sm bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
+            <PageHeader title={t('header.title')} description={t('header.description')} meta={hasChanges && (
+                            <span className="rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                                 {t('header.unsaved')}
                             </span>
-                        )}
-                    </div>
-                    <p className="text-sm text-neutral-500">{t('header.description')}</p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                    {hasVacademyAi && (
+                        )} actions={<>{hasVacademyAi && (
                         <MyButton
                             buttonType="secondary"
                             scale="medium"
                             onClick={() => navigate({ to: '/calling/ai-agents' })}
                         >
-                            <Robot className="size-4" /> {t('header.aiAgents')}
+                            <AiMark className="size-4" /> {t('header.aiAgents')}
                         </MyButton>
                     )}
                     <MyButton
@@ -634,9 +627,7 @@ export default function AiCallingSettings() {
                         disable={saving || !hasChanges || isLoading}
                     >
                         {saving ? t('save.saving') : t('save.save')}
-                    </MyButton>
-                </div>
-            </div>
+                    </MyButton></>} />
 
             {!settings.enabled && (
                 <div className="flex items-start gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-body text-neutral-600">
@@ -666,36 +657,28 @@ export default function AiCallingSettings() {
                     className="mt-0 space-y-6 data-[state=inactive]:hidden"
                 >
                     {/* ── Enable + Campaign ── */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>{t('enableCard.title')}</CardTitle>
-                            <CardDescription>{t('enableCard.description')}</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="flex items-center gap-3">
-                                <Switch
-                                    id="ai-calling-enabled"
-                                    checked={settings.enabled}
-                                    onCheckedChange={(v) => update({ enabled: v })}
-                                />
-                                <Label htmlFor="ai-calling-enabled" className="cursor-pointer">
-                                    {settings.enabled
-                                        ? t('enableCard.enabled')
-                                        : t('enableCard.disabled')}
+                    <SectionCard
+                        title={t('enableCard.title')}
+                        description={t('enableCard.description')}
+                        bodyClassName="space-y-4"
+                        actions={
+                            <Switch
+                                id="ai-calling-enabled"
+                                aria-label={t('enableCard.title')}
+                                checked={settings.enabled}
+                                onCheckedChange={(v) => update({ enabled: v })}
+                            />
+                        }
+                    >
+                            <div className="flex items-center justify-between gap-4">
+                                <Label htmlFor="ai-show-in-lead-list" className="cursor-pointer">
+                                    {t('enableCard.showInLeadList')}
                                 </Label>
-                            </div>
-
-                            <Separator />
-
-                            <div className="flex items-center gap-3">
                                 <Switch
                                     id="ai-show-in-lead-list"
                                     checked={settings.showInLeadList}
                                     onCheckedChange={(v) => update({ showInLeadList: v })}
                                 />
-                                <Label htmlFor="ai-show-in-lead-list" className="cursor-pointer">
-                                    {t('enableCard.showInLeadList')}
-                                </Label>
                             </div>
                             <p className="text-xs text-muted-foreground">
                                 {t('enableCard.showInLeadListHint')}
@@ -703,7 +686,10 @@ export default function AiCallingSettings() {
 
                             <Separator />
 
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center justify-between gap-4">
+                                <Label htmlFor="ai-inbound-lead-capture" className="cursor-pointer">
+                                    {t('enableCard.inboundLeadCapture')}
+                                </Label>
                                 <Switch
                                     id="ai-inbound-lead-capture"
                                     checked={settings.inboundLeadCapture?.enabled ?? false}
@@ -711,9 +697,6 @@ export default function AiCallingSettings() {
                                         update({ inboundLeadCapture: { enabled: v } })
                                     }
                                 />
-                                <Label htmlFor="ai-inbound-lead-capture" className="cursor-pointer">
-                                    {t('enableCard.inboundLeadCapture')}
-                                </Label>
                             </div>
                             <p className="text-xs text-muted-foreground">
                                 {t('enableCard.inboundLeadCaptureHint')}
@@ -795,16 +778,14 @@ export default function AiCallingSettings() {
                                     </p>
                                 </div>
                             )}
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
 
                     {/* ── Credentials ── */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>{t('credentials.title')}</CardTitle>
-                            <CardDescription>{t('credentials.description')}</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
+                    <SectionCard
+                        title={t('credentials.title')}
+                        description={t('credentials.description')}
+                        bodyClassName="space-y-4"
+                    >
                             <div className="grid max-w-md gap-2">
                                 <Label htmlFor="ai-company-code">{meta.companyCodeLabel}</Label>
                                 <Input
@@ -859,8 +840,7 @@ export default function AiCallingSettings() {
                                     {savingCreds ? t('credentials.saving') : t('credentials.save')}
                                 </MyButton>
                             </div>
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                 </TabsContent>
 
                 <TabsContent
@@ -869,18 +849,15 @@ export default function AiCallingSettings() {
                     className="mt-0 space-y-6 data-[state=inactive]:hidden"
                 >
                     {/* ── Campaigns (inbound / outbound) ── */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>{t('campaigns.title')}</CardTitle>
-                            <CardDescription>
-                                {t('campaigns.description.part1')}{' '}
-                                <b>{t('campaigns.description.nameWord')}</b>{' '}
-                                {t('campaigns.description.part2')}{' '}
-                                <b>{t('campaigns.description.nameWord')}</b>
-                                {t('campaigns.description.part3')}
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-3">
+                    <SectionCard
+                        title={t('campaigns.title')}
+                        description={<>{t('campaigns.description.part1')}{' '}
+                            <b>{t('campaigns.description.nameWord')}</b>{' '}
+                            {t('campaigns.description.part2')}{' '}
+                            <b>{t('campaigns.description.nameWord')}</b>
+                            {t('campaigns.description.part3')}</>}
+                        bodyClassName="space-y-3"
+                    >
                             <div className="space-y-2">
                                 {(settings.campaigns ?? []).map((c, i) => (
                                     <div key={i} className="flex items-center gap-2">
@@ -906,7 +883,7 @@ export default function AiCallingSettings() {
                                                 updateCampaign(i, { provider: v })
                                             }
                                         >
-                                            <SelectTrigger className="w-32">
+                                            <SelectTrigger aria-label={t('campaigns.providerPlaceholder')} className="w-32">
                                                 <SelectValue
                                                     placeholder={t('campaigns.providerPlaceholder')}
                                                 />
@@ -939,7 +916,7 @@ export default function AiCallingSettings() {
                                                 </SelectItem>
                                             </SelectContent>
                                         </Select>
-                                        <MyButton
+                                        <MyButton title={actionName('remove')}
                                             buttonType="secondary"
                                             scale="medium"
                                             onClick={() => removeCampaign(i)}
@@ -963,8 +940,7 @@ export default function AiCallingSettings() {
                                     <Plus className="size-4" /> {t('campaigns.addCampaign')}
                                 </MyButton>
                             </div>
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
 
                     {/* ── Vacademy AI agent registry (personas for our own caller) ── */}
                     {hasVacademyAi && (
@@ -996,12 +972,11 @@ export default function AiCallingSettings() {
                             className="mt-0 space-y-6 data-[state=inactive]:hidden"
                         >
                             {/* ── Retry & Calling Window ── */}
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle>{t('retryCard.title')}</CardTitle>
-                                    <CardDescription>{t('retryCard.description')}</CardDescription>
-                                </CardHeader>
-                                <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <SectionCard
+                                title={t('retryCard.title')}
+                                description={t('retryCard.description')}
+                                bodyClassName="grid grid-cols-1 gap-4 sm:grid-cols-2"
+                            >
                                     <div className="grid gap-2">
                                         <Label htmlFor="max-retries">
                                             {t('retryCard.maxRetries')}
@@ -1112,7 +1087,7 @@ export default function AiCallingSettings() {
                                                         }
                                                         className="w-36"
                                                     />
-                                                    <MyButton
+                                                    <MyButton title={actionName('remove')}
                                                         buttonType="secondary"
                                                         scale="medium"
                                                         onClick={() => removeShift(i)}
@@ -1165,8 +1140,7 @@ export default function AiCallingSettings() {
                                             {t('retryCard.connectThresholdHint')}
                                         </p>
                                     </div>
-                                </CardContent>
-                            </Card>
+                                </SectionCard>
                         </TabsContent>
 
                         <TabsContent
@@ -1175,14 +1149,11 @@ export default function AiCallingSettings() {
                             className="mt-0 space-y-6 data-[state=inactive]:hidden"
                         >
                             {/* ── Outcome → Action ── */}
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle>{t('outcomeAction.title')}</CardTitle>
-                                    <CardDescription>
-                                        {t('outcomeAction.description')}
-                                    </CardDescription>
-                                </CardHeader>
-                                <CardContent className="space-y-4">
+                            <SectionCard
+                                title={t('outcomeAction.title')}
+                                description={t('outcomeAction.description')}
+                                bodyClassName="space-y-4"
+                            >
                                     <Table>
                                         <TableHeader>
                                             <TableRow>
@@ -1325,18 +1296,13 @@ export default function AiCallingSettings() {
                                             <Plus size={14} /> {t('outcomeAction.addOutcome')}
                                         </MyButton>
                                     </div>
-                                </CardContent>
-                            </Card>
+                                </SectionCard>
 
                             {/* ── Lead tier by outcome ── */}
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle>{t('outcomeTier.title')}</CardTitle>
-                                    <CardDescription>
-                                        {t('outcomeTier.description')}
-                                    </CardDescription>
-                                </CardHeader>
-                                <CardContent>
+                            <SectionCard
+                                title={t('outcomeTier.title')}
+                                description={t('outcomeTier.description')}
+                            >
                                     <Table>
                                         <TableHeader>
                                             <TableRow>
@@ -1410,8 +1376,7 @@ export default function AiCallingSettings() {
                                             )}
                                         </TableBody>
                                     </Table>
-                                </CardContent>
-                            </Card>
+                                </SectionCard>
                         </TabsContent>
 
                         <TabsContent
@@ -1420,39 +1385,29 @@ export default function AiCallingSettings() {
                             className="mt-0 space-y-6 data-[state=inactive]:hidden"
                         >
                             {/* ── Counsellor Assignment ── */}
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle>{t('assignmentCard.title')}</CardTitle>
-                                    <CardDescription>
-                                        {t('assignmentCard.description')}
-                                    </CardDescription>
-                                </CardHeader>
-                                <CardContent className="space-y-4">
+                            <SectionCard
+                                title={t('assignmentCard.title')}
+                                description={t('assignmentCard.description')}
+                                bodyClassName="space-y-4"
+                            >
                                     <div className="grid gap-2">
                                         <Label>{t('assignmentCard.modeLabel')}</Label>
-                                        <div className="flex flex-wrap gap-2">
-                                            {ASSIGNMENT_MODES.map((m) => (
-                                                <MyButton
-                                                    key={m.value}
-                                                    buttonType={
-                                                        settings.assignmentMode === m.value
-                                                            ? 'primary'
-                                                            : 'secondary'
-                                                    }
-                                                    scale="medium"
-                                                    onClick={() =>
-                                                        update({ assignmentMode: m.value })
-                                                    }
-                                                >
-                                                    {t(m.labelKey)}
-                                                </MyButton>
-                                            ))}
-                                        </div>
+                                        <Segmented
+                                            value={settings.assignmentMode}
+                                            onChange={(value) => update({ assignmentMode: value })}
+                                            options={ASSIGNMENT_MODES.map((m) => ({ value: m.value, label: t(m.labelKey) }))}
+                                        />
                                     </div>
 
                                     <Separator />
 
-                                    <div className="flex items-center gap-3">
+                                    <div className="flex items-center justify-between gap-4">
+                                        <Label
+                                            htmlFor="assign-exhausted"
+                                            className="cursor-pointer"
+                                        >
+                                            {t('assignmentCard.assignExhausted')}
+                                        </Label>
                                         <Switch
                                             id="assign-exhausted"
                                             checked={settings.assignExhaustedToHuman}
@@ -1460,23 +1415,9 @@ export default function AiCallingSettings() {
                                                 update({ assignExhaustedToHuman: v })
                                             }
                                         />
-                                        <Label
-                                            htmlFor="assign-exhausted"
-                                            className="cursor-pointer"
-                                        >
-                                            {t('assignmentCard.assignExhausted')}
-                                        </Label>
                                     </div>
 
-                                    <div className="flex items-start gap-3">
-                                        <Switch
-                                            id="reassign-qualified"
-                                            className="mt-0.5"
-                                            checked={settings.reassignQualifiedToPool}
-                                            onCheckedChange={(v) =>
-                                                update({ reassignQualifiedToPool: v })
-                                            }
-                                        />
+                                    <div className="flex items-start justify-between gap-4">
                                         <div className="flex flex-col gap-0.5">
                                             <Label
                                                 htmlFor="reassign-qualified"
@@ -1488,9 +1429,16 @@ export default function AiCallingSettings() {
                                                 {t('assignmentCard.reassignQualifiedHint')}
                                             </span>
                                         </div>
+                                        <Switch
+                                            id="reassign-qualified"
+                                            className="mt-0.5"
+                                            checked={settings.reassignQualifiedToPool}
+                                            onCheckedChange={(v) =>
+                                                update({ reassignQualifiedToPool: v })
+                                            }
+                                        />
                                     </div>
-                                </CardContent>
-                            </Card>
+                                </SectionCard>
                         </TabsContent>
                     </>
                 )}
@@ -1539,7 +1487,7 @@ function AiCarrierStatusStrip() {
             }`}
         >
             <span
-                className={`text-caption ${data.ready ? 'text-success-800' : 'text-warning-800'}`}
+                className={`text-caption ${data.ready ? 'text-success-700' : 'text-warning-700'}`}
             >
                 {line}
             </span>

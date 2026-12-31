@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { format, parse } from 'date-fns';
-import { ChartLineUp, DownloadSimple, FilePdf, Info, WarningCircle } from '@phosphor-icons/react';
+import { DownloadSimple, FilePdf, Info, WarningCircle } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
+import { PageHeader } from '@/components/design-system/page-header';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getInstituteId } from '@/constants/helper';
@@ -273,37 +274,22 @@ export default function AssessmentDashboard() {
 
     // Header band: what this is, which dates, compared with what, actions and filters.
     const hero = (
-        <section className="flex flex-col gap-5 rounded-2xl border border-primary-100 bg-gradient-to-br from-primary-50 via-white to-info-50 p-4 shadow-sm sm:p-6">
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                <div className="flex min-w-0 flex-col gap-1">
-                    <span className="flex items-center gap-1.5 text-caption font-semibold uppercase tracking-wide text-primary-600">
-                        <ChartLineUp size={14} weight="bold" />
-                        {t('hero.eyebrow')}
-                    </span>
-                    <h2 className="text-h2-semibold text-neutral-900">{pageTitle}</h2>
-                    <p className="text-body text-neutral-600">
-                        {formatRange(startDate, endDate)}
-                        {compareLabel ? (
-                            <span className="text-neutral-400">
-                                {' · '}
-                                {t('hero.compared', { range: compareLabel })}
-                            </span>
-                        ) : null}
-                    </p>
-                </div>
-                <div className="flex flex-col items-start gap-2 lg:items-end">
-                    {dataUpdatedAt ? (
-                        <span className="flex shrink-0 items-center gap-2 rounded-full border border-neutral-200 bg-white px-3 py-1 text-caption text-neutral-600 shadow-sm">
-                            <span className="size-2 rounded-full bg-success-500" aria-hidden />
-                            {t('filters.updatedAt', { time: format(dataUpdatedAt, 'h:mm a') })}
-                        </span>
-                    ) : null}
+        <div className="flex flex-col gap-4">
+            <PageHeader
+                title={pageTitle}
+                description={[
+                    formatRange(startDate, endDate),
+                    compareLabel && t('hero.compared', { range: compareLabel }),
+                    dataUpdatedAt &&
+                        t('filters.updatedAt', { time: format(dataUpdatedAt, 'h:mm a') }),
+                ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                actions={
                     <div className="flex flex-wrap items-center gap-2" {...printHide}>
                         <MyButton
                             type="button"
                             buttonType="secondary"
-                            scale="medium"
-                            className="gap-1.5 bg-white sm:min-w-0"
                             onClick={exportTests}
                             disabled={!data || data.assessments.length === 0}
                         >
@@ -313,8 +299,6 @@ export default function AssessmentDashboard() {
                         <MyButton
                             type="button"
                             buttonType="secondary"
-                            scale="medium"
-                            className="gap-1.5 bg-white sm:min-w-0"
                             onClick={downloadPdf}
                             disabled={!data}
                         >
@@ -322,10 +306,10 @@ export default function AssessmentDashboard() {
                             {t('share.pdf')}
                         </MyButton>
                     </div>
-                </div>
-            </div>
+                }
+            />
             {filters}
-        </section>
+        </div>
     );
 
     if (isLoading && !data) {

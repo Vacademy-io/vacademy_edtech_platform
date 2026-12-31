@@ -9,10 +9,8 @@ import React, { useMemo, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import {
-    Sparkle, CircleNotch, PaperPlaneRight, Plus, PencilSimple,
-    Trash, ArrowsDownUp, Palette, Check, X, Target, Image as ImageIcon,
-} from '@phosphor-icons/react';
+import { CircleNotch, PaperPlaneRight, Plus, PencilSimple, Trash, ArrowsDownUp, Palette, Check, X, Target, Image as ImageIcon } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { useToast } from '@/hooks/use-toast';
 import { useFileUpload } from '@/hooks/use-file-upload';
 import { getPublicUrl } from '@/services/upload_file';
@@ -26,13 +24,8 @@ import {
     EditOp, EditChatTurn, BrandKit,
 } from '../-services/ai-page-service';
 import { CatalogueConfig } from '../-types/editor-types';
-
-/** Representative primary swatch per theme preset (for the kit card dot).
- *  These are preview-only representations of each preset's hue, not UI chrome. */
-const PRESET_SWATCH: Record<string, string> = {
-    default: '#EA7A1E', ocean: '#0EA5E9', forest: '#22C55E', sunset: '#F97316', // design-lint-ignore: theme-preset preview swatches
-    midnight: '#7C3AED', rose: '#E11D6F', violet: '#8B5CF6', amber: '#F59E0B', slate: '#334155', // design-lint-ignore: theme-preset preview swatches
-};
+import { PRESET_SWATCH } from '../-utils/theme-preset-colors';
+import { actionName } from '@/lib/action-names';
 
 interface ChatMessage {
     role: 'user' | 'assistant';
@@ -271,13 +264,13 @@ export const AiCopilotPanel = () => {
     const applyPending = () => {
         if (!pending) return;
         updateConfig(pending.shadow);
-        setMessages((m) => [...m, { role: 'assistant', content: '✓ Applied to your page.' }]);
+        setMessages((m) => [...m, { role: 'assistant', content: 'Applied to your page.' }]);
         setPending(null);
         scrollToEnd();
     };
 
     if (!config || !selectedPageId) {
-        return <div className="p-4 text-sm text-gray-400">Select a page to start editing with AI.</div>;
+        return <div className="p-4 text-sm text-neutral-500">Select a page to start editing with AI.</div>;
     }
 
     return (
@@ -291,8 +284,8 @@ export const AiCopilotPanel = () => {
             {/* Drop zone — covers the whole panel so an admin can fling a
                 screenshot anywhere on it, not just onto the composer. */}
             {dragOver && (
-                <div className="pointer-events-none absolute inset-2 z-20 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary-400 bg-primary-50 text-center">
-                    <ImageIcon className="size-7 text-primary-600" weight="duotone" />
+                <div className="pointer-events-none absolute inset-2 z-20 flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-300 bg-neutral-50 text-center">
+                    <ImageIcon className="size-7 text-primary-600" />
                     <p className="text-sm font-semibold text-gray-800">Drop to attach</p>
                     <p className="px-4 text-caption text-gray-600">
                         Screenshots, PNG or JPG — they are uploaded and staged for your next
@@ -304,9 +297,9 @@ export const AiCopilotPanel = () => {
             {/* Thread */}
             <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto p-3">
                 {messages.length === 0 && (
-                    <div className="rounded-lg border border-dashed border-gray-200 p-3 text-xs text-gray-500">
+                    <div className="rounded-lg border border-dashed border-neutral-300 p-3 text-xs text-gray-500">
                         <p className="mb-1 flex items-center gap-1 font-medium text-gray-700">
-                            <Sparkle className="size-3.5 text-primary-500" weight="duotone" /> Ask AI to edit this page
+                            <AiMark className="size-3.5 text-neutral-500" /> Ask AI to edit this page
                         </p>
                         <p>Try: “make the hero darker”, “add a testimonials section after the courses”, “rewrite the FAQ answers to be friendlier”.</p>
                     </div>
@@ -315,7 +308,7 @@ export const AiCopilotPanel = () => {
                     <div key={i} className={m.role === 'user' ? 'text-right' : 'text-left'}>
                         <span
                             className={`inline-block max-w-64 rounded-lg px-3 py-2 text-xs ${
-                                m.role === 'user' ? 'bg-primary-500 text-white' : 'bg-gray-100 text-gray-800'
+                                m.role === 'user' ? 'bg-primary-500 text-primary-foreground' : 'bg-gray-100 text-gray-800'
                             }`}
                         >
                             {m.content}
@@ -330,7 +323,7 @@ export const AiCopilotPanel = () => {
                     </div>
                 ))}
                 {(editMutation.isPending || brandMutation.isPending) && (
-                    <div className="flex items-center gap-2 text-xs text-gray-400">
+                    <div className="flex items-center gap-2 text-xs text-neutral-500">
                         <CircleNotch className="size-4 animate-spin" /> Thinking…
                     </div>
                 )}
@@ -353,7 +346,7 @@ export const AiCopilotPanel = () => {
                                     <span className="block text-caption text-gray-500">
                                         {kit.fontFamily} · {kit.atmosphere.canvas}
                                     </span>
-                                    <span className="mt-0.5 block text-caption text-gray-400">{kit.rationale}</span>
+                                    <span className="mt-0.5 block text-caption text-neutral-500">{kit.rationale}</span>
                                 </span>
                             </button>
                         ))}
@@ -362,7 +355,7 @@ export const AiCopilotPanel = () => {
 
                 {/* Diff card */}
                 {pending && (
-                    <div className="rounded-lg border border-primary-200 bg-primary-50 p-3">
+                    <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3">
                         <p className="mb-2 text-xs font-semibold text-primary-600">Proposed changes</p>
                         <ul className="space-y-1.5">
                             {pending.ops.map((op, i) => {
@@ -382,10 +375,10 @@ export const AiCopilotPanel = () => {
                         )}
                         <div className="mt-3 flex gap-2">
                             <Button size="sm" onClick={applyPending} className="h-7">
-                                <Check className="mr-1 size-3.5" /> Apply
+                                <Check className="size-3.5" /> Apply
                             </Button>
                             <Button size="sm" variant="ghost" onClick={() => setPending(null)} className="h-7">
-                                <X className="mr-1 size-3.5" /> Discard
+                                <X className="size-3.5" /> Discard
                             </Button>
                         </div>
                     </div>
@@ -396,7 +389,7 @@ export const AiCopilotPanel = () => {
             <div className="shrink-0 border-t p-3">
                 <div className="mb-2 flex items-center justify-between">
                     {selectedComponent ? (
-                        <div className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-caption text-gray-600">
+                        <div className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                             <Target className="size-3" /> editing: {selectedComponent.type}
                         </div>
                     ) : <span />}
@@ -413,7 +406,7 @@ export const AiCopilotPanel = () => {
                         {pendingImages.map((u, i) => (
                             <div key={i} className="relative">
                                 <img src={u} alt="" className="size-12 rounded border border-gray-200 object-cover" />
-                                <button
+                                <button title={actionName('remove')}
                                     onClick={() => setPendingImages((p) => p.filter((x) => x !== u))}
                                     className="absolute -right-1.5 -top-1.5 rounded-full bg-danger-500 p-0.5 text-white"
                                 >

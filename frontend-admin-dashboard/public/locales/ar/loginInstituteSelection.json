@@ -13,5 +13,7 @@
     "selectAnInstitute": "اختر معهدًا",
     "pleaseSelectAnInstituteToContinue": "يرجى اختيار معهد للمتابعة",
     "continueToDashboard": "المتابعة إلى لوحة التحكم",
-    "backToLogin": "العودة إلى تسجيل الدخول"
+    "backToLogin": "العودة إلى تسجيل الدخول",
+    "searchByName": "ابحث بالاسم",
+    "noMatch": "لا يوجد معهد بهذا الاسم."
 }

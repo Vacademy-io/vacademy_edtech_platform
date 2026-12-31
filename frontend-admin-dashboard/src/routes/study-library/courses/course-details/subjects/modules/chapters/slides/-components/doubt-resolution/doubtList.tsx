@@ -1,8 +1,8 @@
 import { Doubt as DoubtType } from '../../-types/get-doubts-type';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { Doubt } from './doubt';
-import { Info } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 export const DoubtList = ({
     allDoubts,
@@ -41,17 +41,17 @@ export const DoubtList = ({
             )}
 
             {showEmptyState && (
-                <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-neutral-300 bg-neutral-50 p-8 text-center">
-                    <Info size={48} className="text-neutral-400" />
-                    <p className="text-base font-medium text-neutral-600">{t('noDoubtsHere')}</p>
-                    <p className="text-sm text-neutral-500">
-                        {status === 'ALL'
+                <EmptyState
+                    title={t('noDoubtsHere')}
+                    description={
+                        status === 'ALL'
                             ? t('emptyState.all')
                             : status === 'RESOLVED'
                               ? t('emptyState.resolved')
-                              : t('emptyState.other')}
-                    </p>
-                </div>
+                              : t('emptyState.other')
+                    }
+                    className="min-h-[50vh]"
+                />
             )}
 
             {isFetchingNextPage && (

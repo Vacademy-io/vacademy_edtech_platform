@@ -79,6 +79,7 @@ export function ImageRefField({
                     <div className="space-y-1">
                         <Label htmlFor={`${id}-alt`}>{t('image.alt')}</Label>
                         <Input
+                            aria-label={t('image.alt')}
                             id={`${id}-alt`}
                             value={value.alt}
                             maxLength={LIMITS.alt}
@@ -92,6 +93,7 @@ export function ImageRefField({
                     </div>
                     <div className="flex items-center gap-2">
                         <Checkbox
+                            aria-label={t('image.decorative')}
                             id={`${id}-decorative`}
                             checked={value.decorative}
                             onCheckedChange={(v) => onChange({ ...value, decorative: v === true })}
@@ -106,7 +108,7 @@ export function ImageRefField({
                         scale="small"
                         onClick={() => onChange(null)}
                     >
-                        <Trash className="me-1 size-3.5" aria-hidden />
+                        <Trash className="size-3.5" aria-hidden />
                         {t('image.remove')}
                     </MyButton>
                 </>

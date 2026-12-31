@@ -209,7 +209,7 @@ export function ConfirmDialog({
                         type="button"
                         buttonType="primary"
                         scale="medium"
-                        className={cn(TOUCH, danger && 'bg-danger-600 hover:bg-danger-600')}
+                        className={cn(TOUCH, danger && 'bg-danger-600 text-white hover:bg-danger-600')}
                         onAsyncClick={async () => {
                             setError(null);
                             try {
@@ -318,7 +318,7 @@ export function ChoiceGroup<V extends string>({
                             key={option.value}
                             className={cn(
                                 'flex min-h-12 cursor-pointer items-start gap-2 rounded-md border p-3 text-body',
-                                checked ? 'border-primary-500 bg-primary-50' : 'border-neutral-300 hover:border-primary-200'
+                                checked ? 'border-primary-300 bg-primary-50' : 'border-neutral-300 hover:border-primary-200'
                             )}
                         >
                             <input

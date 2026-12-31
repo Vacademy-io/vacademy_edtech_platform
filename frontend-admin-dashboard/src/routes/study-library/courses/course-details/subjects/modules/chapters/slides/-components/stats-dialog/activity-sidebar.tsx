@@ -7,7 +7,16 @@ import { StudentSearchBox } from '@/components/common/student-search-box';
 import { ActivityLogDialog } from '@/components/common/student-slide-tracking/activity-log-dialog';
 import { Dialog, DialogHeader, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { ChartBar, Clock, CalendarBlank, Users, ArrowRight, DownloadSimple, Spinner, Sparkle } from '@phosphor-icons/react';
+import {
+    ChartBar,
+    Clock,
+    CalendarBlank,
+    Users,
+    ArrowRight,
+    DownloadSimple,
+    Spinner,
+} from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { useRouter } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { getSlideActivityStats } from '@/services/study-library/slide-operations/slide-activity-stats';
@@ -18,6 +27,8 @@ import { useContentStore } from '@/routes/study-library/courses/course-details/s
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { AssignmentCheckSubmittedDialog } from './assignment-check-submitted-dialog';
 import { useSlideDownloadAccess } from '@/hooks/useSlideDownloadAccess';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { formatDate as formatDateLocale } from '@/lib/formatters';
 
 export const ActivityStatsSidebar = ({
     open: controlledOpen,
@@ -135,7 +146,7 @@ export const ActivityStatsSidebar = ({
         if (diffMin < 60) return t('time.minutesAgo', { count: diffMin });
         if (diffHr < 24) return t('time.hoursAgo', { count: diffHr });
         if (diffDays < 7) return t('time.daysAgo', { count: diffDays });
-        return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+        return formatDateLocale(d, { day: 'numeric', month: 'short', year: 'numeric' });
     };
 
     const getInitials = (name: string) =>
@@ -148,12 +159,12 @@ export const ActivityStatsSidebar = ({
             .toUpperCase();
 
     const avatarColors = [
-        'bg-rose-100 text-rose-700',
-        'bg-amber-100 text-amber-700',
-        'bg-emerald-100 text-emerald-700',
-        'bg-sky-100 text-sky-700',
-        'bg-violet-100 text-violet-700',
-        'bg-fuchsia-100 text-fuchsia-700',
+        'bg-neutral-100 text-neutral-700',
+        'bg-neutral-100 text-neutral-700',
+        'bg-neutral-100 text-neutral-700',
+        'bg-neutral-100 text-neutral-700',
+        'bg-neutral-100 text-neutral-700',
+        'bg-neutral-100 text-neutral-700',
     ];
     const colorForName = (name: string) =>
         avatarColors[(name.charCodeAt(0) || 0) % avatarColors.length];
@@ -213,12 +224,9 @@ export const ActivityStatsSidebar = ({
             <DialogContent className="flex h-[680px] max-h-[92vh] w-[760px] max-w-[95vw] flex-col gap-0 overflow-hidden p-0 font-normal">
                 {/* Hero header */}
                 <DialogHeader className="flex shrink-0 flex-col gap-0 space-y-0">
-                    <div className="flex items-center gap-3 border-b border-neutral-200 bg-gradient-to-r from-primary-50 to-white px-6 py-5">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary-500 text-white shadow-sm">
-                            <ChartBar size={20} weight="duotone" />
-                        </div>
+                    <div className="flex items-center gap-3 border-b border-neutral-200 bg-card px-6 py-5">
                         <div className="flex flex-col">
-                            <h2 className="text-lg font-semibold text-neutral-900">
+                            <h2 className="text-title text-neutral-900">
                                 {t('activityStats')}
                             </h2>
                             <p className="text-xs text-neutral-500">
@@ -235,7 +243,7 @@ export const ActivityStatsSidebar = ({
                                 disabled={!slideId}
                                 title="Check every submitted copy with AI - you review the marks before learners see them"
                             >
-                                <Sparkle size={14} weight="fill" />
+                                <AiMark size={14} />
                                 Check submitted copies with AI
                             </MyButton>
                         )}
@@ -260,11 +268,9 @@ export const ActivityStatsSidebar = ({
                     {/* Stat strip */}
                     <div className="grid grid-cols-2 gap-px border-b border-neutral-200 bg-neutral-100 sm:grid-cols-3">
                         <div className="flex items-center gap-3 bg-white px-6 py-3">
-                            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary-50 text-primary-600">
-                                <Users size={16} weight="bold" />
-                            </div>
+                            <Users className="size-5 shrink-0 text-neutral-500" />
                             <div>
-                                <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-500">
+                                <p className="text-caption font-medium text-neutral-500">
                                     {t('participants')}
                                 </p>
                                 <p className="text-sm font-semibold text-neutral-900">
@@ -273,11 +279,9 @@ export const ActivityStatsSidebar = ({
                             </div>
                         </div>
                         <div className="flex items-center gap-3 bg-white px-6 py-3">
-                            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-emerald-50 text-emerald-600">
-                                <Clock size={16} weight="bold" />
-                            </div>
+                            <Clock className="size-5 shrink-0 text-neutral-500" />
                             <div>
-                                <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-500">
+                                <p className="text-caption font-medium text-neutral-500">
                                     {t('avgTime')}
                                 </p>
                                 <p className="text-sm font-semibold text-neutral-900">
@@ -286,11 +290,9 @@ export const ActivityStatsSidebar = ({
                             </div>
                         </div>
                         <div className="hidden items-center gap-3 bg-white px-6 py-3 sm:flex">
-                            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-amber-50 text-amber-600">
-                                <CalendarBlank size={16} weight="bold" />
-                            </div>
+                            <CalendarBlank className="size-5 shrink-0 text-neutral-500" />
                             <div>
-                                <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-500">
+                                <p className="text-caption font-medium text-neutral-500">
                                     {t('onThisPage')}
                                 </p>
                                 <p className="text-sm font-semibold text-neutral-900">
@@ -333,17 +335,14 @@ export const ActivityStatsSidebar = ({
                                 {t('failedToLoad')}
                             </div>
                         ) : students.length === 0 ? (
-                            <div className="flex h-48 flex-col items-center justify-center gap-2 text-neutral-500">
-                                <Users size={32} className="text-neutral-300" />
-                                <p className="text-sm font-medium">
-                                    {searchInput ? t('noMatchesFound') : t('noActivityYet')}
-                                </p>
-                                <p className="text-xs">
-                                    {searchInput
-                                        ? t('tryDifferentSearch')
-                                        : t('activityWillAppear')}
-                                </p>
-                            </div>
+                            <EmptyState
+                                compact
+                                title={searchInput ? t('noMatchesFound') : t('noActivityYet')}
+                                description={searchInput
+                                    ? t('tryDifferentSearch')
+                                    : t('activityWillAppear')}
+                                className="h-48"
+                            />
                         ) : (
                             <div className="space-y-2">
                                 {students.map((student: StudentRow) => (
@@ -354,7 +353,7 @@ export const ActivityStatsSidebar = ({
                                                 .getState()
                                                 .openDialog(student.user_id, student.full_name)
                                         }
-                                        className="group flex w-full items-center gap-3 rounded-lg border border-neutral-200 bg-white p-3 text-left transition-all hover:border-primary-300 hover:shadow-sm"
+                                        className="group flex w-full items-center gap-3 rounded-lg border border-neutral-200 bg-white p-3 text-start transition-colors hover:border-primary-300"
                                     >
                                         <Avatar className="h-10 w-10">
                                             <AvatarFallback
@@ -385,7 +384,7 @@ export const ActivityStatsSidebar = ({
 
                                         {student.late_submission && (
                                             <span
-                                                className="flex shrink-0 items-center rounded-full border border-orange-200 bg-orange-50 px-2 py-0.5 text-[11px] font-medium text-orange-700"
+                                                className="flex shrink-0 items-center rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700"
                                                 title={t('lateSubmissionTooltip')}
                                             >
                                                 {t('late')}
@@ -393,10 +392,10 @@ export const ActivityStatsSidebar = ({
                                         )}
                                         {student.review_status && (
                                             <span
-                                                className={`flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                                                className={`flex shrink-0 items-center rounded-full px-2 py-0.5 text-caption font-medium ${
                                                     student.review_status === 'REVIEWED'
-                                                        ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                                                        : 'border-amber-200 bg-amber-50 text-amber-700'
+                                                        ? 'bg-success-50 text-success-700'
+                                                        : 'bg-warning-50 text-warning-700'
                                                 }`}
                                             >
                                                 {student.review_status === 'REVIEWED'

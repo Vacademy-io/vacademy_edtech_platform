@@ -24,6 +24,8 @@ import { CallIntelligenceSummary } from '@/components/shared/leads';
 import { FeatureDisabledNotice } from '@/routes/counsellors/-components/FeatureDisabledNotice';
 import { getDisplaySettingsFromCache } from '@/services/display-settings';
 import { getActiveRoleDisplaySettingsKey } from '@/lib/auth/instituteUtils';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Segmented } from '@/components/design-system/segmented';
 
 export const Route = createLazyFileRoute('/sales-dashboard/')({
     component: RouteComponent,
@@ -84,6 +86,7 @@ function RouteComponent() {
     if (!isSalesDashboardEnabled()) {
         return (
             <FeatureDisabledNotice
+                pageTitle="Sales"
                 title="Sales dashboard is not enabled"
                 settingsLabel="Counsellor workbench"
             />
@@ -131,58 +134,53 @@ function SalesDashboardPage() {
         <LayoutContainer>
             <div className="space-y-4">
                 {/* Header */}
-                <div className="flex flex-wrap items-end justify-between gap-3">
-                    <div>
-                        <h2 className="text-h2 font-medium text-neutral-900">Sales</h2>
-                        <p className="text-caption text-neutral-500">
-                            Pipeline, followups, campaigns, and counsellor performance at a glance.
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <TeamPicker instituteId={instituteId} value={teamId} onChange={setTeamId} />
-                        <div className="flex items-center gap-1 rounded-md border border-neutral-200 bg-white p-1">
-                            {(['7d', '30d', '90d', 'custom'] as const).map((p) => (
-                                <button
-                                    key={p}
-                                    type="button"
-                                    onClick={() => setPreset(p)}
-                                    className={`rounded px-2.5 py-1 text-caption ${
-                                        preset === p
-                                            ? 'bg-primary-500 text-white'
-                                            : 'text-neutral-600 hover:bg-neutral-50'
-                                    }`}
-                                >
-                                    {PRESET_LABEL[p]}
-                                </button>
-                            ))}
-                        </div>
-                        {preset === 'custom' && (
-                            <div className="flex flex-wrap items-center gap-2 rounded-md border border-neutral-200 bg-white px-2 py-1">
-                                <input
-                                    type="date"
-                                    value={customStart}
-                                    onChange={(e) => setCustomStart(e.target.value)}
-                                    className="rounded border border-neutral-200 px-2 py-1 text-caption text-neutral-700"
-                                    aria-label="Start date"
-                                />
-                                <span className="text-caption text-neutral-400">to</span>
-                                <input
-                                    type="date"
-                                    value={customEnd}
-                                    min={customStart || undefined}
-                                    onChange={(e) => setCustomEnd(e.target.value)}
-                                    className="rounded border border-neutral-200 px-2 py-1 text-caption text-neutral-700"
-                                    aria-label="End date"
-                                />
-                                {!customReady && (
-                                    <span className="text-caption text-warning-700">
-                                        Pick both dates
-                                    </span>
-                                )}
-                            </div>
-                        )}
-                    </div>
-                </div>
+                <PageHeader
+                    title="Sales"
+                    description="Pipeline, followups, campaigns, and counsellor performance at a glance."
+                    actions={
+                        <>
+                            <TeamPicker
+                                instituteId={instituteId}
+                                value={teamId}
+                                onChange={setTeamId}
+                            />
+                            <Segmented
+                                size="small"
+                                value={preset}
+                                onChange={setPreset}
+                                options={(['7d', '30d', '90d', 'custom'] as const).map((p) => ({
+                                    value: p,
+                                    label: PRESET_LABEL[p],
+                                }))}
+                            />
+                            {preset === 'custom' && (
+                                <div className="flex flex-wrap items-center gap-2 rounded-md border border-neutral-200 bg-white px-2 py-1">
+                                    <input
+                                        type="date"
+                                        value={customStart}
+                                        onChange={(e) => setCustomStart(e.target.value)}
+                                        className="rounded border border-neutral-200 px-2 py-1 text-caption text-neutral-700"
+                                        aria-label="Start date"
+                                    />
+                                    <span className="text-caption text-neutral-500">to</span>
+                                    <input
+                                        type="date"
+                                        value={customEnd}
+                                        min={customStart || undefined}
+                                        onChange={(e) => setCustomEnd(e.target.value)}
+                                        className="rounded border border-neutral-200 px-2 py-1 text-caption text-neutral-700"
+                                        aria-label="End date"
+                                    />
+                                    {!customReady && (
+                                        <span className="text-caption text-warning-700">
+                                            Pick both dates
+                                        </span>
+                                    )}
+                                </div>
+                            )}
+                        </>
+                    }
+                />
 
                 {/* trend hero, then insights. */}
                 <SalesEnhancedHero teamId={teamId} />

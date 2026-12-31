@@ -69,7 +69,7 @@ export const MoneyCell = ({
         >
             {formatMoney(value, currency ?? 'INR')}
             {showCurrency && (
-                <span className="ms-1 text-caption text-neutral-400">
+                <span className="ms-1 text-caption text-neutral-500">
                     {(currency ?? 'INR').toUpperCase()}
                 </span>
             )}

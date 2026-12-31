@@ -1,7 +1,7 @@
 {
     "header": {
         "title": "Data privacy",
-        "description": "Hide lead contact details from this role. This changes what the dashboard shows; it is not a server-side restriction."
+        "description": "Hide lead contact details from this role. They are only hidden on screen."
     },
     "rows": {
         "maskLeadNames": {

@@ -221,6 +221,7 @@ export function PrintablePaperPages({
                 return (
                     <div
                         key={`page-${pageNumber}`}
+                        data-learner-true
                         className="page relative bg-white"
                     >
                         {watermarkSrc && (

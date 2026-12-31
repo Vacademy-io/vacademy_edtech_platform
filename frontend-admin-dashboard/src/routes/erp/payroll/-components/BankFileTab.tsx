@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { Bank, DownloadSimple, Info, Prohibit, UserMinus, Warning } from '@phosphor-icons/react';
+import { Bank, DownloadSimple, Info, UserMinus, Warning } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
 import { MoneyCell } from '@/components/design-system/money-cell';
@@ -18,6 +18,7 @@ import type {
 } from '@/routes/erp/-shared/hr-types';
 import { HrEmptyState, HrErrorState } from '@/routes/erp/people/-components/HrStates';
 import { useBankExport } from '@/routes/erp/payroll/-hooks/use-bank-export';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /**
  * The one-liners matter more than the labels: picking the wrong template here
@@ -206,7 +207,6 @@ export const BankFileTab = ({ runId, run, isHrAdmin }: BankFileTabProps) => {
     if (blockedReason) {
         return (
             <HrEmptyState
-                icon={<Prohibit size={32} className="text-neutral-300" />}
                 title={t('noBankFileYet')}
                 description={blockedReason}
             />
@@ -232,7 +232,7 @@ export const BankFileTab = ({ runId, run, isHrAdmin }: BankFileTabProps) => {
             {isHrAdmin ? (
                 <div className="flex flex-col gap-4">
                     <div className="flex flex-col gap-1">
-                        <h3 className="text-title text-neutral-700">{t('chooseFormat')}</h3>
+                        <h3 className="text-title text-neutral-900">{t('chooseFormat')}</h3>
                         <p className="text-caption text-neutral-500">{t('chooseFormatHint')}</p>
                     </div>
 
@@ -248,7 +248,7 @@ export const BankFileTab = ({ runId, run, isHrAdmin }: BankFileTabProps) => {
                                 className={cn(
                                     'flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors',
                                     format === option.value
-                                        ? 'border-primary-500 bg-primary-50'
+                                        ? 'border-primary-300 bg-primary-50'
                                         : 'border-border bg-card hover:border-primary-200'
                                 )}
                             >
@@ -292,31 +292,25 @@ export const BankFileTab = ({ runId, run, isHrAdmin }: BankFileTabProps) => {
 
             {/* ── What the last generate produced ── */}
             {result && (
-                <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="flex flex-col gap-1">
-                            <h3 className="text-title text-neutral-700">
-                                {result.export.file_name ?? t('bankFileFallback')}
-                            </h3>
-                            <p className="text-caption text-neutral-500">
-                                {(result.export.format ?? format).toUpperCase()} ·{' '}
-                                {result.export.generated_at
-                                    ? formatDateTime(result.export.generated_at)
-                                    : t('justNow')}
-                            </p>
-                        </div>
-                        {isHrAdmin && result.export.id && (
-                            <MyButton
-                                buttonType="primary"
-                                scale="small"
-                                onAsyncClick={() => runDownload(result.export)}
-                                loadingText={t('preparing')}
-                            >
-                                <DownloadSimple size={14} />
-                                {t('downloadFile')}
-                            </MyButton>
-                        )}
-                    </div>
+                <SectionCard
+                    title={result.export.file_name ?? t('bankFileFallback')}
+                    description={<>{(result.export.format ?? format).toUpperCase()} ·{' '}
+                        {result.export.generated_at
+                            ? formatDateTime(result.export.generated_at)
+                            : t('justNow')}</>}
+                    actions={isHrAdmin && result.export.id && (
+                        <MyButton
+                            buttonType="primary"
+                            scale="small"
+                            onAsyncClick={() => runDownload(result.export)}
+                            loadingText={t('preparing')}
+                        >
+                            <DownloadSimple size={14} />
+                            {t('downloadFile')}
+                        </MyButton>
+                    )}
+                    bodyClassName="flex flex-col gap-4"
+                >
 
                     <div className="grid gap-3 sm:grid-cols-3">
                         <div className="flex flex-col gap-1 rounded-md border border-border p-3">
@@ -396,13 +390,13 @@ export const BankFileTab = ({ runId, run, isHrAdmin }: BankFileTabProps) => {
                     ) : (
                         <p className="text-body text-success-600">{t('noneExcluded')}</p>
                     )}
-                </div>
+                </SectionCard>
             )}
 
             {/* ── Files produced earlier ── */}
             <div className="flex flex-col gap-3">
                 <div className="flex flex-col gap-1">
-                    <h3 className="text-title text-neutral-700">{t('filesGeneratedTitle')}</h3>
+                    <h3 className="text-title text-neutral-900">{t('filesGeneratedTitle')}</h3>
                     <p className="text-caption text-neutral-500">
                         {t('filesGeneratedHint', {
                             scope: run?.month && run?.year ? t('scopeMonth') : t('scopeRun'),
@@ -417,7 +411,6 @@ export const BankFileTab = ({ runId, run, isHrAdmin }: BankFileTabProps) => {
                     />
                 ) : !isHistoryLoading && history.length === 0 ? (
                     <HrEmptyState
-                        icon={<Bank size={32} className="text-neutral-300" />}
                         title={t('noBankFileGenerated')}
                         description={t('noBankFileGeneratedDescription')}
                     />

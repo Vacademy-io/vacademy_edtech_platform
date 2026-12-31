@@ -17,7 +17,8 @@
     "list": {
         "users_one": "{{count}} utilisateur",
         "users_many": "{{count}} utilisateurs",
-        "users_other": "{{count}} utilisateurs"
+        "users_other": "{{count}} utilisateurs",
+        "responseTime": "répond en {{value}} ms"
     },
     "footer": {
         "avgResponseTime": "Temps de réponse moyen :",

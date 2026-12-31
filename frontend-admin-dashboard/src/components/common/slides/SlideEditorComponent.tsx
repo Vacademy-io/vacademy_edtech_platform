@@ -8,7 +8,20 @@ import { getPublicUrl, UploadFileInS3V2 } from '@/services/upload_file';
 import { filterSlidesByIdType } from './utils/util';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { Button } from '@/components/ui/button';
-import { ListStart, Save, Loader2, PlaySquare, Tv2, PlusCircle, Share2, ChevronDown, Check, Edit2, UploadCloud } from 'lucide-react';
+import {
+    ListPlus,
+    FloppyDisk,
+    CircleNotch,
+    MonitorPlay,
+    Television,
+    PlusCircle,
+    ShareNetwork,
+    CaretDown,
+    Check,
+    PencilSimple,
+    CloudArrowUp,
+    ArrowLeft,
+} from '@phosphor-icons/react';
 import { getInstituteId } from '@/constants/helper';
 import SlideList from './SlideList';
 import { QuizSlide } from './slidesTypes/QuizSlides'; // Ensure path is correct
@@ -17,7 +30,6 @@ import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { useRouter } from '@tanstack/react-router'; // Or your router import
 import { useGetSinglePresentation } from './hooks/useGetSinglePresntation'; // Assumed path
 import { toast } from 'sonner';
-import { ArrowLeft } from 'lucide-react';
 import { TokenKey } from '@/constants/auth/tokens';
 import { ActualPresentationDisplay } from './ActualPresentationDisplay'; // Import the new component
 import { SessionOptionsModal, type SessionOptions } from './components/SessionOptionModel'; // Assumed path
@@ -60,6 +72,8 @@ import {
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { MyButton } from '@/components/design-system/button';
+import { useAssistDockVisible } from '@/components/assist-dock/visibility';
+import { cn } from '@/lib/utils';
 
 import type {
     Slide as AppSlide,
@@ -82,6 +96,8 @@ import { AiGeneratingLoader, aiSteps, pptSteps, finishSessionSteps } from './AiG
 import { SlideRegenerateModal } from './components/SlideRegenerateModal';
 import { RecommendationOverlay, RecommendationToast } from './components/RecommendationUI';
 import { PRODUCT_NAME } from '@/config/branding';
+import { actionName } from '@/lib/action-names';
+import { formatDateTime } from '@/lib/formatters';
 
 const BACKEND_URL = BASE_URL;
 const START_SESSION_API_URL = `${BACKEND_URL}/community-service/engage/admin/start`;
@@ -128,6 +144,7 @@ const SlidesEditorComponent = ({
     } = useSlideStore();
 
     const router = useRouter();
+    const dockVisible = useAssistDockVisible();
     const searchParams = router.state.location.search;
     const [justExitedSession, setJustExitedSession] = useState(false);
 
@@ -404,7 +421,7 @@ const SlidesEditorComponent = ({
             if (transcript.status === 'completed') {
                 const receivedText = transcript.text || 'No text was transcribed.';
                 setTranscriptResult(receivedText);
-                toast.success("Transcription finished! Click 'View Transcript' to see it.");
+                toast.success("Transcription finished. Click 'View Transcript' to see it.");
             } else {
                 throw new Error(`Transcription failed with status: ${transcript.status}`);
             }
@@ -455,7 +472,7 @@ const SlidesEditorComponent = ({
 
                     processedBlob = new Blob([outputData.buffer], { type: 'audio/mpeg' });
                     fileExtension = 'mp3';
-                    toast.success('Conversion to MP3 successful!');
+                    toast.success('Conversion to MP3 successful');
                 }
 
                 const tempUrl = URL.createObjectURL(processedBlob);
@@ -709,7 +726,7 @@ const SlidesEditorComponent = ({
             });
             setShowSessionOptionsModal(false);
             setIsWaitingForParticipants(true);
-            toast.success('Session created! Waiting for participants.');
+            toast.success('Session created. Waiting for participants.');
         } catch (error: any) {
             console.error('Error creating session:', error);
             stopAllMediaStreams();
@@ -761,7 +778,7 @@ const SlidesEditorComponent = ({
             setIsWaitingForParticipants(false);
             setEditMode(false);
             if (slides.length > 0) setCurrentSlideId(slides[0].id);
-            toast.success(`${PRODUCT_NAME} started!`);
+            toast.success(`${PRODUCT_NAME} started`);
         } catch (error: any) {
             console.error(`Error starting ${PRODUCT_NAME.toLowerCase()}:`, error);
             toast.error(engageErrorMessage(error, `Failed to start the ${PRODUCT_NAME.toLowerCase()}.`));
@@ -858,7 +875,7 @@ const SlidesEditorComponent = ({
                     slides: recommendedSlides,
                 });
 
-                toast.success(`New recommendations are ready!`);
+                toast.success(`New recommendations are ready`);
             } else {
                 toast.info("AI finished processing, but no new recommendations were generated in this interval.");
             }
@@ -942,7 +959,7 @@ const SlidesEditorComponent = ({
                     move_to: null, // move_to can be null for this API
                 });
                 finishedOnServer = true;
-                toast.success("Session has been successfully ended on the server.");
+                toast.success("Session has been ended on the server.");
             } catch (error) {
                 console.error('Error ending session via API:', error);
                 // The server no longer knows the session: it has ended anyway.
@@ -1054,7 +1071,7 @@ const SlidesEditorComponent = ({
                 session_id: localSessionId,
             });
 
-            toast.success(transcriptText ? "Session summary sent successfully!" : "Result emails sent.");
+            toast.success(transcriptText ? "Session summary sent" : "Result emails sent.");
 
         } catch (error: any) {
             console.error("Error during session finalization:", error);
@@ -1452,7 +1469,7 @@ const SlidesEditorComponent = ({
             if (!isEdit) {
                 const newPresentationId = response.data?.id;
                 if (afterCreate === 'editor' && newPresentationId) {
-                    toast.success(`${PRODUCT_NAME} created successfully`);
+                    toast.success(`${PRODUCT_NAME} created`);
                     router.navigate({
                         to: '/study-library/volt/add',
                         search: { id: newPresentationId, isEdit: 'true', title: metaData.title, description: metaData.description },
@@ -1465,7 +1482,7 @@ const SlidesEditorComponent = ({
             if (isAutoSave) {
                 toast.info(`${PRODUCT_NAME} auto-saved.`, { duration: 2000 });
             } else {
-                toast.success(`${PRODUCT_NAME} ${isEdit ? 'updated' : 'created'} successfully`);
+                toast.success(`${PRODUCT_NAME} ${isEdit ? 'updated' : 'created'}`);
             }
             if (!isAutoSave && !isEdit) { // Only navigate for explicit create action
                 router.navigate({ to: '/study-library/volt' });
@@ -1517,7 +1534,7 @@ const SlidesEditorComponent = ({
             anchor.click();
             document.body.removeChild(anchor);
             URL.revokeObjectURL(url);
-            toast.success('Presentation exported successfully.');
+            toast.success('Presentation exported.');
         } catch (err) {
             console.error('Export failed:', err);
             toast.error('Failed to export presentation.');
@@ -1572,7 +1589,7 @@ const SlidesEditorComponent = ({
                 setSlides(combined);
                 // Mark all imported slides dirty so they get uploaded on next save
                 markSlidesDirty(importedSlides.map((s) => s.id));
-                toast.success(`${importedSlides.length} slide(s) imported successfully.`);
+                toast.success(`${importedSlides.length} slide(s) imported.`);
             } catch (err) {
                 console.error('Import failed:', err);
                 toast.error('Failed to parse the file. Make sure it is a valid Volt export.');
@@ -1585,7 +1602,7 @@ const SlidesEditorComponent = ({
         if (presentationId) {
             const shareUrl = `https://${import.meta.env.VITE_ENGAGE_DOMAIN || 'engage.vacademy.io'}/presentation/public/${presentationId}`;
             window.open(shareUrl, '_blank');
-            toast.success(`Public ${PRODUCT_NAME.toLowerCase()} link opened!`);
+            toast.success(`Public ${PRODUCT_NAME.toLowerCase()} link opened`);
         } else {
             toast.error(`${PRODUCT_NAME} ID is not available. Save the ${PRODUCT_NAME.toLowerCase()} first to enable sharing.`);
         }
@@ -1650,7 +1667,7 @@ const SlidesEditorComponent = ({
                 },
             });
 
-            toast.success(`${PRODUCT_NAME} title updated successfully!`);
+            toast.success(`${PRODUCT_NAME} title updated`);
             setIsEditingTitle(false);
 
             // Update router search params to reflect the new title
@@ -1832,7 +1849,7 @@ const SlidesEditorComponent = ({
             // Keep the session's slide list (server indexes, real option ids) current.
             setSessionDetails((prev) => (prev ? { ...prev, slides: response.data.slides } : prev));
 
-            toast.success("Your question has been added!");
+            toast.success("Question added");
         } catch (error: any) {
             console.error("Failed to add quick question:", error);
             toast.error(engageErrorMessage(error, "An error occurred while adding the question."));
@@ -1898,7 +1915,7 @@ const SlidesEditorComponent = ({
             setStoreSlides(finalSlides);
             markSlidesDirty(newSlidesFromAi.map((slide) => slide.id));
 
-            toast.success(`${newSlidesFromAi.length} new slides added by AI!`);
+            toast.success(`${newSlidesFromAi.length} new slides added by AI`);
             setAiTopic('');
             setIsAiModalOpen(false);
         } catch (error: any) {
@@ -1944,7 +1961,7 @@ const SlidesEditorComponent = ({
             setStoreSlides(finalSlides);
             markSlidesDirty(newSlidesFromPpt.map((slide) => slide.id));
 
-            toast.success(`${newSlidesFromPpt.length} new slides imported from PPT!`);
+            toast.success(`${newSlidesFromPpt.length} new slides imported from PPT`);
             setPptFile(null);
             setIsPptModalOpen(false);
         } catch (error: any) {
@@ -2036,7 +2053,7 @@ const SlidesEditorComponent = ({
             // The drawing was replaced from outside the editor: remount it with the new content.
             markSlideContentReplaced(regenerateSlideId);
 
-            toast.success('Slide has been regenerated!');
+            toast.success('Slide has been regenerated');
 
             setIsRegenerateModalOpen(false);
             setRegenerateSlideId(null);
@@ -2076,9 +2093,9 @@ const SlidesEditorComponent = ({
 
     if (isLoadingPresentation || isRefetchingPresentation || isAwaitingDeck) {
         return (
-            <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-white/80 backdrop-blur-sm">
-                <Loader2 className="size-12 animate-spin text-orange-500" />
-                <p className="mt-3 text-lg text-slate-600">Loading {PRODUCT_NAME}...</p>
+            <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-white">
+                <CircleNotch className="size-8 animate-spin text-neutral-400" />
+                <p className="mt-3 text-body text-neutral-600">Loading {PRODUCT_NAME}...</p>
             </div>
         );
     }
@@ -2201,7 +2218,7 @@ const SlidesEditorComponent = ({
                     }}
                 />
                 <Dialog open={isFinishModalOpen} onOpenChange={(isOpen) => !isTranscribingOnFinish && setIsFinishModalOpen(isOpen)}>
-                    <DialogContent className="!w-[600px] !max-w-[95vw] !p-0" style={{ width: '600px', maxWidth: '95vw', padding: '0' }}>
+                    <DialogContent className="w-full max-w-xl">
                         {isTranscribingOnFinish ? (
                             <AiGeneratingLoader
                                 title="Finalizing Session..."
@@ -2210,44 +2227,34 @@ const SlidesEditorComponent = ({
                             />
                         ) : (
                             <>
-                                <DialogHeader className="!border-b !border-slate-200/50 !p-6 !bg-white/80 !backdrop-blur-sm" style={{ padding: '1.5rem', borderBottom: '1px solid rgb(226 232 240 / 0.5)' }}>
-                                    <DialogTitle className="!flex !items-start !gap-3 !text-lg !font-bold !text-slate-800 !leading-tight" style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem', fontSize: '1.125rem', fontWeight: '700' }}>
-                                        <div className="p-2 bg-gradient-to-r from-green-500 to-emerald-500 rounded-xl shadow-lg flex-shrink-0">
-                                            <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                            </svg>
-                                        </div>
-                                        <span className="bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent leading-tight">
-                                            Finish Session & Generate Summary
-                                        </span>
-                                    </DialogTitle>
-                                    <DialogDescription className="mt-3 text-slate-600 leading-relaxed">
-                                        This session has an audio recording. Would you like to generate a transcript and send a summary report to participants?
+                                <DialogHeader>
+                                    <DialogTitle>Finish the session</DialogTitle>
+                                    <DialogDescription>
+                                        This session has a recording. The AI can write it out and send a summary to
+                                        the participants.
                                     </DialogDescription>
                                 </DialogHeader>
-                                <DialogFooter className="!flex !flex-col !gap-3 sm:!flex-row sm:!justify-end !p-6 !border-t !border-slate-200/50 !bg-white/80 !backdrop-blur-sm" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', padding: '1.5rem', borderTop: '1px solid rgb(226 232 240 / 0.5)' }}>
+                                <DialogFooter>
                                     <MyButton
                                         type="button"
                                         buttonType="secondary"
                                         onClick={() => cleanupAndExitSession(true, { sendResults: sendResultsOnExitRef.current })}
                                         disabled={isEndingSession}
-                                        className="w-full sm:w-auto text-sm px-4 py-2"
                                     >
-                                        {sendResultsOnExitRef.current ? 'End and Email Results (No Summary)' : 'Exit Without Summary'}
+                                        {sendResultsOnExitRef.current ? 'End and email results, no summary' : 'Exit without summary'}
                                     </MyButton>
                                     <MyButton
                                         type="button"
+                                        buttonType="secondary"
                                         onClick={() => processAndFinishSession(true)}
-                                        className="w-full sm:w-auto text-sm px-4 py-2 bg-blue-600 hover:bg-blue-700"
                                     >
-                                        Finish in Background
+                                        Finish in background
                                     </MyButton>
                                     <MyButton
                                         type="submit"
                                         onClick={() => processAndFinishSession(false)}
-                                        className="w-full sm:w-auto text-sm px-4 py-2"
                                     >
-                                        Finish and Generate
+                                        Finish and write summary
                                     </MyButton>
                                 </DialogFooter>
                             </>
@@ -2260,9 +2267,9 @@ const SlidesEditorComponent = ({
 
     if ((!slides || slides.length === 0) && editMode) {
         return (
-            <div className="flex h-screen flex-col">
+            <div className={cn('flex h-screen flex-col', dockVisible && 'md:pe-14')}>
                 <div className="sticky top-0 z-40 flex items-center border-b border-slate-200 bg-white px-4 py-3 shadow-sm">
-                    <Button
+                    <Button title={actionName('back')}
                         variant="ghost"
                         size="icon"
                         onClick={handleBackNavigation}
@@ -2278,19 +2285,19 @@ const SlidesEditorComponent = ({
                     <img
                         src="/placeholder-empty-slides.svg"
                         alt={`Empty ${PRODUCT_NAME}`}
-                        className="mx-auto mb-8 h-52 w-52 opacity-70"
+                        className="mx-auto mb-6 size-40 opacity-70"
                     />
-                    <h2 className="mb-3 text-2xl font-semibold text-slate-700">
-                        Your {PRODUCT_NAME} is Empty
+                    <h2 className="mb-1.5 text-h3 text-neutral-900">
+                        No slides yet
                     </h2>
-                    <p className="mb-8 max-w-md text-base text-slate-500">
-                        Let's bring your ideas to life. Add your first slide to get started!
+                    <p className="mb-6 max-w-md text-body text-neutral-600">
+                        Add the first slide to get started.
                     </p>
                     <Button
                         onClick={() => handleAddSlide(SlideTypeEnum.Title)}
-                        className="group rounded-lg bg-orange-500 px-8 py-3 text-base font-medium text-white shadow-md transition-all duration-150 ease-in-out hover:bg-orange-600 hover:shadow-lg"
+                        className="bg-primary-500 px-5 text-primary-foreground hover:bg-primary-solid-hover"
                     >
-                        <PlusCircle className="mr-2.5 size-5 group-hover:animate-pulse" />
+                        <PlusCircle className="size-5" />
                         Add First Slide
                     </Button>
                 </div>
@@ -2307,10 +2314,10 @@ const SlidesEditorComponent = ({
             currentSlideData.type === SlideTypeEnum.Excalidraw);
 
     return (
-        <div className="flex h-screen w-full flex-col bg-slate-100">
+        <div className={cn('flex h-screen w-full flex-col bg-slate-100', dockVisible && 'md:pe-14')}>
             <div className="sticky top-0 z-50 flex items-center justify-between border-b border-slate-200 bg-white px-3 py-2.5 shadow-sm sm:px-4">
                 <div className="flex items-center gap-1 sm:gap-2">
-                    <Button
+                    <Button title={actionName('back')}
                         variant="ghost"
                         size="icon"
                         onClick={handleBackNavigation}
@@ -2333,26 +2340,26 @@ const SlidesEditorComponent = ({
                                         setCurrentTitle(metaData.title || ''); // Revert
                                     }
                                 }}
-                                className="h-8 text-md sm:text-lg font-semibold text-slate-800 focus-visible:ring-orange-400"
+                                className="h-8 text-title text-slate-800 focus-visible:ring-primary-400"
                                 autoFocus
                                 maxLength={100}
                             />
-                            <Button variant="ghost" size="icon" onClick={handleUpdateTitle} className="h-8 w-8 text-green-600 hover:bg-green-100">
+                            <Button title={actionName('save')} variant="ghost" size="icon" onClick={handleUpdateTitle} className="h-8 w-8 text-neutral-700 hover:bg-neutral-100">
                                 <Check size={18} />
                             </Button>
                         </div>
                     ) : (
                         <div className="flex items-center gap-1 group">
                             <span
-                                className="text-md max-w-[150px] truncate font-semibold text-slate-800 sm:max-w-xs sm:text-lg md:max-w-sm group-hover:text-orange-600"
+                                className="text-title max-w-[150px] truncate text-slate-800 sm:max-w-xs md:max-w-sm group-hover:text-neutral-900"
                                 title={currentTitle}
                                 onClick={() => { if (isEdit) setIsEditingTitle(true); }} // Allow click to edit only if isEdit is true
                             >
                                 {currentTitle || `Untitled ${PRODUCT_NAME}`}
                             </span>
                             {isEdit && ( // Only show edit icon if isEdit is true
-                                <Button variant="ghost" size="icon" onClick={() => setIsEditingTitle(true)} className="h-7 w-7 opacity-0 group-hover:opacity-100 text-slate-500 hover:text-orange-500">
-                                    <Edit2 size={16} />
+                                <Button title={actionName('edit')} variant="ghost" size="icon" onClick={() => setIsEditingTitle(true)} className="h-7 w-7 text-neutral-500 opacity-0 hover:text-neutral-900 focus-visible:opacity-100 group-hover:opacity-100">
+                                    <PencilSimple size={16} />
                                 </Button>
                             )}
                         </div>
@@ -2373,11 +2380,11 @@ const SlidesEditorComponent = ({
                                     disabled={isSaving}
                                     size="sm"
                                     variant="default"
-                                    className="gap-1.5 bg-orange-500 px-3 text-white hover:bg-orange-600 focus-visible:ring-orange-400 sm:gap-2 sm:px-4"
+                                    className="gap-1.5 bg-primary-500 px-3 text-primary-foreground hover:bg-primary-solid-hover focus-visible:ring-primary-300 sm:gap-2 sm:px-4"
                                 >
-                                    <Save className="size-4" />
-                                    {isSaving ? <Loader2 className="size-4 animate-spin" /> : 'Save'}
-                                    <ChevronDown className="size-4 opacity-80" />
+                                    <FloppyDisk className="size-4" />
+                                    {isSaving ? <CircleNotch className="size-4 animate-spin" /> : 'Save'}
+                                    <CaretDown className="size-4 opacity-80" />
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-40">
@@ -2385,7 +2392,7 @@ const SlidesEditorComponent = ({
                                     onClick={() => savePresentation()}
                                     disabled={isSaving}
                                 >
-                                    <Save className="mr-2 size-4" /> Just Save
+                                    <FloppyDisk className="size-4" /> Just Save
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                     onClick={async () => {
@@ -2396,7 +2403,7 @@ const SlidesEditorComponent = ({
                                     }}
                                     disabled={isSaving}
                                 >
-                                    <Save className="mr-2 size-4" /> Save and Exit
+                                    <FloppyDisk className="size-4" /> Save and Exit
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
@@ -2405,11 +2412,11 @@ const SlidesEditorComponent = ({
                             onClick={() => savePresentation()}
                             disabled={isSaving}
                             size="sm"
-                            className="gap-1.5 bg-orange-500 px-3 text-white hover:bg-orange-600 focus-visible:ring-orange-400 sm:gap-2 sm:px-4"
+                            className="gap-1.5 bg-primary-500 px-3 text-primary-foreground hover:bg-primary-solid-hover focus-visible:ring-primary-300 sm:gap-2 sm:px-4"
                         >
-                            <Save className="size-4" />
+                            <FloppyDisk className="size-4" />
                             {isSaving ? (
-                                <Loader2 className="size-4 animate-spin" />
+                                <CircleNotch className="size-4 animate-spin" />
                             ) : (
                                 'Create'
                             )}
@@ -2420,33 +2427,31 @@ const SlidesEditorComponent = ({
                         disabled={!slides || slides.length === 0}
                         variant="outline"
                         size="sm"
-                        className="gap-1.5 border-blue-500 px-3 text-blue-600 hover:bg-blue-50 hover:text-blue-700 focus-visible:ring-blue-400 sm:px-4"
+                        className="gap-1.5 px-3 sm:px-4"
                     >
-                        <PlaySquare className="size-4" />
+                        <MonitorPlay className="size-4" />
                         Preview
                     </Button>
                     <Button
                         onClick={handleOpenSessionOptions}
                         disabled={!slides || slides.length === 0 || isSaving}
                         title={hasUnsavedChanges ? 'Saves your changes, then starts the live session' : 'Start a live session'}
+                        variant="outline"
                         size="sm"
-                        className="gap-1.5 bg-green-500 px-3 text-white hover:bg-green-600 focus-visible:ring-green-400 sm:px-4 relative overflow-hidden transition-all duration-300 ease-in-out hover:scale-105 focus-visible:scale-105 hover:shadow-lg group"
+                        className="gap-1.5 px-3 sm:px-4"
                     >
-                        <span className="absolute inset-0 w-full h-full bg-emerald-400/25 rounded-md animate-pulse"></span>
-                        <span className="relative z-10 flex items-center">
-                            <Tv2 className="size-4 mr-1.5" />
-                            Start Live
-                        </span>
+                        <Television className="size-4" />
+                        Start Live
                     </Button>
                     <Button
                         onClick={handleSharePresentation}
                         disabled={!isEdit || !presentationId} // Can only share an existing, saved presentation
                         variant="outline"
                         size="sm"
-                        className="gap-1.5 border-purple-500 px-3 text-purple-600 hover:bg-purple-50 hover:text-purple-700 focus-visible:ring-purple-400 sm:px-4"
+                        className="gap-1.5 px-3 sm:px-4"
                         title={!isEdit || !presentationId ? `Save the ${PRODUCT_NAME.toLowerCase()} to enable sharing` : `Share ${PRODUCT_NAME}`}
                     >
-                        <Share2 className="size-4" />
+                        <ShareNetwork className="size-4" />
                         Share
                     </Button>
                 </div>
@@ -2479,7 +2484,7 @@ const SlidesEditorComponent = ({
                             />
                         ) : (
                             <div className="flex h-full flex-col items-center justify-center p-5 text-slate-500">
-                                <ListStart size={48} className="mb-4 text-slate-400" />
+                                <ListPlus size={48} className="mb-4 text-slate-400" />
                                 <p className="text-lg font-medium">
                                     {slides && slides.length > 0
                                         ? 'Select a slide to edit'
@@ -2515,7 +2520,7 @@ const SlidesEditorComponent = ({
                     ) : (
                         <>
                             <DialogHeader className="mb-4">
-                                <DialogTitle className="text-xl font-semibold">
+                                <DialogTitle>
                                     Generate Slides with AI
                                 </DialogTitle>
                                 <DialogDescription className="text-sm text-neutral-500">
@@ -2527,7 +2532,6 @@ const SlidesEditorComponent = ({
                                 <div>
                                     <Label
                                         htmlFor="ai-topic-editor"
-                                        className="text-sm font-medium"
                                     >
                                         Topic
                                     </Label>
@@ -2544,7 +2548,6 @@ const SlidesEditorComponent = ({
                                 <div>
                                     <Label
                                         htmlFor="ai-language-editor"
-                                        className="text-sm font-medium"
                                     >
                                         Language
                                     </Label>
@@ -2557,7 +2560,7 @@ const SlidesEditorComponent = ({
                                         required
                                     />
                                 </div>
-                                <DialogFooter className="mt-6 !justify-stretch space-y-2 sm:flex sm:flex-row sm:space-x-3 sm:space-y-0">
+                                <DialogFooter className="mt-6">
                                     <MyButton
                                         type="button"
                                         buttonType="secondary"
@@ -2587,7 +2590,7 @@ const SlidesEditorComponent = ({
                     ) : (
                         <>
                             <DialogHeader className="mb-4">
-                                <DialogTitle className="text-xl font-semibold">
+                                <DialogTitle>
                                     Import from PPT/PPTX
                                 </DialogTitle>
                                 <DialogDescription className="text-sm text-neutral-500">
@@ -2600,13 +2603,23 @@ const SlidesEditorComponent = ({
                                         {PRODUCT_NAME} File
                                     </Label>
                                     <div
-                                        className="mt-1.5 flex justify-center w-full px-6 pt-5 pb-6 border-2 border-neutral-300 border-dashed rounded-md cursor-pointer hover:border-orange-400"
+                                        className="mt-1.5 flex justify-center w-full px-6 pt-5 pb-6 border border-neutral-300 border-dashed rounded-lg cursor-pointer hover:border-primary-400 bg-neutral-50"
                                         onClick={() => fileInputRef.current?.click()}
+                                        onDragOver={(e) => e.preventDefault()}
+                                        onDrop={(e) => {
+                                            e.preventDefault();
+                                            const dropped = e.dataTransfer.files?.[0];
+                                            if (dropped && /\.pptx?$/i.test(dropped.name)) {
+                                                setPptFile(dropped);
+                                            } else if (dropped) {
+                                                toast.error('Choose a PPT or PPTX file.');
+                                            }
+                                        }}
                                     >
                                         <div className="space-y-1 text-center">
-                                            <UploadCloud className="mx-auto h-12 w-12 text-neutral-400" />
+                                            <CloudArrowUp className="mx-auto h-12 w-12 text-neutral-400" />
                                             <div className="flex text-sm text-neutral-600">
-                                                <span className="relative font-medium text-orange-600 hover:text-orange-500">
+                                                <span className="relative font-medium text-neutral-900 underline-offset-4 hover:underline">
                                                     {pptFile ? 'Replace file' : 'Upload a file'}
                                                 </span>
                                                 <input
@@ -2626,7 +2639,7 @@ const SlidesEditorComponent = ({
                                         </div>
                                     </div>
                                 </div>
-                                <DialogFooter className="mt-6 !justify-stretch space-y-2 sm:flex sm:flex-row sm:space-x-3 sm:space-y-0">
+                                <DialogFooter className="mt-6">
                                     <MyButton
                                         type="button"
                                         buttonType="secondary"
@@ -2678,7 +2691,7 @@ const SlidesEditorComponent = ({
                             })()}
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter className="flex-col gap-2 sm:flex-row">
+                    <DialogFooter>
                         <Button variant="outline" onClick={() => setSlidePendingDelete(null)}>
                             Cancel
                         </Button>
@@ -2696,20 +2709,20 @@ const SlidesEditorComponent = ({
                         <DialogTitle>A live session is still open</DialogTitle>
                         <DialogDescription>
                             {resumeCandidate
-                                ? `Session ${resumeCandidate.record.inviteCode}, started ${new Date(resumeCandidate.record.createdAt).toLocaleString()}${resumeCandidate.server ? '' : ' (could not check its status)'}. Resume presenting it, or end it for everyone.`
+                                ? `Session ${resumeCandidate.record.inviteCode}, started ${formatDateTime(resumeCandidate.record.createdAt)}${resumeCandidate.server ? '' : ' (could not check its status)'}. Resume presenting it, or end it for everyone.`
                                 : ''}
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter className="flex-col gap-2 sm:flex-row">
+                    <DialogFooter>
                         <Button variant="outline" disabled={isResolvingResume} onClick={dismissResumePrompt}>
                             Later
                         </Button>
                         <Button variant="destructive" disabled={isResolvingResume} onClick={handleEndStoredSession}>
-                            {isResolvingResume ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}
+                            {isResolvingResume ? <CircleNotch className="size-4 animate-spin" /> : null}
                             End session
                         </Button>
                         <Button
-                            className="bg-primary-500 text-white hover:bg-primary-600"
+                            className="bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover"
                             disabled={isResolvingResume}
                             onClick={handleResumeSession}
                         >
@@ -2728,7 +2741,7 @@ const SlidesEditorComponent = ({
                             You have unsaved changes. Do you want to save before leaving?
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter className="flex-col gap-2 sm:flex-row">
+                    <DialogFooter>
                         <Button
                             variant="outline"
                             onClick={() => {
@@ -2739,7 +2752,7 @@ const SlidesEditorComponent = ({
                             Exit without saving
                         </Button>
                         <Button
-                            className="bg-orange-500 text-white hover:bg-orange-600"
+                            className="bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover"
                             disabled={isSaving}
                             onClick={async () => {
                                 if (await savePresentation()) {
@@ -2748,7 +2761,7 @@ const SlidesEditorComponent = ({
                                 }
                             }}
                         >
-                            {isSaving ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Save className="mr-2 size-4" />}
+                            {isSaving ? <CircleNotch className="size-4 animate-spin" /> : <FloppyDisk className="size-4" />}
                             Save and exit
                         </Button>
                     </DialogFooter>

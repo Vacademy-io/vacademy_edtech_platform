@@ -1,7 +1,8 @@
-import { ArrowRight } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { languageSupport } from '@/constants/dummy-data';
+import { Segmented } from '@/components/design-system/segmented';
+import { MyButton } from '@/components/design-system/button';
 
 /** The namespace this component's own strings live under — used by external
  *  callers of `buildQuestionPrompt` whose bound `t` defaults to a different
@@ -114,7 +115,7 @@ export const QuestionConfigPanel = ({
     return (
         <div className="flex flex-col gap-5 rounded-2xl border border-neutral-200 bg-white p-5">
             <div className="flex flex-col gap-0.5">
-                <h3 className="text-sm font-semibold text-gray-900">{resolvedTitle}</h3>
+                <h3 className="text-body font-semibold text-neutral-900">{resolvedTitle}</h3>
                 <p className="text-xs text-neutral-500">{resolvedSubtitle}</p>
             </div>
 
@@ -131,7 +132,7 @@ export const QuestionConfigPanel = ({
                                 onClick={() => setNumQuestions(n)}
                                 className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                                     numQuestions === n
-                                        ? 'border-primary-300 bg-primary-50 text-primary-600'
+                                        ? 'border-primary-300 bg-primary-50 text-primary-700'
                                         : 'border-neutral-200 bg-white text-neutral-600 hover:border-primary-200'
                                 }`}
                             >
@@ -151,51 +152,31 @@ export const QuestionConfigPanel = ({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-medium text-neutral-600">
+                    <label className="text-caption font-medium text-neutral-600">
                         {t('difficultyLabel')}
                     </label>
-                    <div className="flex gap-1.5">
-                        {DIFFICULTY_LEVELS.map((d) => (
-                            <button
-                                key={d}
-                                type="button"
-                                onClick={() => setDifficulty(d)}
-                                className={`flex-1 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-                                    difficulty === d
-                                        ? 'border-primary-300 bg-primary-50 text-primary-600'
-                                        : 'border-neutral-200 bg-white text-neutral-600 hover:border-primary-200'
-                                }`}
-                            >
-                                {DIFFICULTY_LABEL_KEYS[d] ? t(DIFFICULTY_LABEL_KEYS[d]) : d}
-                            </button>
-                        ))}
-                    </div>
+                    <Segmented
+                        size="small"
+                        value={difficulty}
+                        onChange={setDifficulty}
+                        options={DIFFICULTY_LEVELS.map((d) => ({ value: d, label: DIFFICULTY_LABEL_KEYS[d] ? t(DIFFICULTY_LABEL_KEYS[d]) : d }))}
+                    />
                 </div>
 
                 <div className="flex flex-col gap-1.5 sm:col-span-2">
-                    <label className="text-xs font-medium text-neutral-600">
+                    <label className="text-caption font-medium text-neutral-600">
                         {t('questionTypeLabel')}
                     </label>
-                    <div className="flex flex-wrap gap-1.5">
-                        {QUESTION_TYPES.map((q) => (
-                            <button
-                                key={q}
-                                type="button"
-                                onClick={() => setQuestionType(q)}
-                                className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-                                    questionType === q
-                                        ? 'border-primary-300 bg-primary-50 text-primary-600'
-                                        : 'border-neutral-200 bg-white text-neutral-600 hover:border-primary-200'
-                                }`}
-                            >
-                                {QUESTION_TYPE_LABEL_KEYS[q] ? t(QUESTION_TYPE_LABEL_KEYS[q]) : q}
-                            </button>
-                        ))}
-                    </div>
+                    <Segmented
+                        size="small"
+                        value={questionType}
+                        onChange={setQuestionType}
+                        options={QUESTION_TYPES.map((q) => ({ value: q, label: QUESTION_TYPE_LABEL_KEYS[q] ? t(QUESTION_TYPE_LABEL_KEYS[q]) : q }))}
+                    />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-medium text-neutral-600">
+                    <label className="text-caption font-medium text-neutral-600">
                         {t('languageLabel')}
                     </label>
                     <select
@@ -215,23 +196,24 @@ export const QuestionConfigPanel = ({
             </div>
 
             <div className="flex flex-col gap-2 border-t border-neutral-200 pt-4 sm:flex-row sm:items-center">
-                <button
+                <MyButton
                     type="button"
                     onClick={onSubmit}
                     disabled={!canSubmit}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-600 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400"
+                    buttonType="primary"
+                    scale="large"
                 >
                     {resolvedCtaLabel}
-                    <ArrowRight size={16} weight="bold" />
-                </button>
+                </MyButton>
                 {secondary && (
-                    <button
+                    <MyButton
                         type="button"
                         onClick={secondary.onClick}
-                        className="text-sm font-medium text-primary-500 transition-colors hover:text-primary-600"
+                        buttonType="text"
+                        scale="large"
                     >
                         {secondary.label}
-                    </button>
+                    </MyButton>
                 )}
             </div>
         </div>

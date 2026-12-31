@@ -32,8 +32,8 @@ export function ExpiryFilterStatsCard({ requestFilters, onViewMembers }: FilterS
                         {t('subtitle')}
                     </p>
                 </div>
-                <div className="rounded-full bg-primary-100 p-2 text-primary-600">
-                    <Warning size={20} weight="duotone" />
+                <div className="rounded-full bg-neutral-100 p-2 text-neutral-600">
+                    <Warning size={20} />
                 </div>
             </CardHeader>
             <CardContent>
@@ -43,7 +43,7 @@ export function ExpiryFilterStatsCard({ requestFilters, onViewMembers }: FilterS
                             <div className="h-8 w-16 animate-pulse rounded bg-primary-100" />
                         ) : (
                             <div className="flex items-baseline gap-2">
-                                <span className="text-3xl font-bold text-primary-900">
+                                <span className="text-3xl font-semibold text-primary-900">
                                     {totalElements.toLocaleString(i18n.language)}
                                 </span>
                                 <span className="text-sm font-medium text-primary-600">

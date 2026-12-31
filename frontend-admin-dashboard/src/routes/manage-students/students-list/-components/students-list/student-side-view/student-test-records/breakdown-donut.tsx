@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Cell, Pie, PieChart } from 'recharts';
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
 import { cn } from '@/lib/utils';
+import { SectionCard } from '@/components/design-system/section-card';
 
 export type DonutTone = 'success' | 'warning' | 'danger' | 'neutral';
 
@@ -57,8 +58,7 @@ export function BreakdownDonut({
     );
 
     return (
-        <section className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-white p-5">
-            <h3 className="text-subtitle font-semibold text-neutral-800">{title}</h3>
+        <SectionCard title={title}>
             <div className="flex flex-col items-center gap-6 sm:flex-row">
                 <div className="relative size-40 shrink-0">
                     <ChartContainer config={config} className="aspect-square size-40">
@@ -80,7 +80,7 @@ export function BreakdownDonut({
                         </PieChart>
                     </ChartContainer>
                     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                        <span className="text-h3 font-bold leading-none text-neutral-800">
+                        <span className="text-h3 font-semibold leading-none text-neutral-800">
                             {centerValue}
                         </span>
                         <span className="mt-1 text-caption text-neutral-500">{centerLabel}</span>
@@ -113,6 +113,6 @@ export function BreakdownDonut({
                     ))}
                 </ul>
             </div>
-        </section>
+        </SectionCard>
     );
 }

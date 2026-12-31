@@ -25,7 +25,7 @@
         "label": "Rechercher des conseillers",
         "placeholder": "Tapez pour rechercher des conseillers...",
         "loading": "Recherche en cours...",
-        "alreadyAdded": "✓ Déjà ajouté",
+        "alreadyAdded": "Déjà ajouté",
         "noneFound": "Aucun conseiller trouvé"
     },
     "selected": {

@@ -1,11 +1,11 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 // @ts-nocheck
 
+import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { OnChangeFn, RowSelectionState } from '@tanstack/react-table';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger, TabCount } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
 import {
     getAllColumnsForTable,
@@ -44,6 +44,7 @@ import { AssessmentGlobalLevelRevaluateQuestionWise } from './assessment-global-
 import { AssessmentGlobalLevelReleaseResultAssessment } from './assessment-global-level-revaluate/assessment-global-level-release-result-assessment';
 import ExportDialogPDFCSV from '@/components/common/export-dialog-pdf-csv';
 import Papa from 'papaparse';
+import { actionName } from '@/lib/action-names';
 
 export interface SelectedSubmissionsFilterInterface {
     name: string;
@@ -842,72 +843,35 @@ const AssessmentSubmissionsTab = ({ type }: { type: string }) => {
                 className="flex w-full flex-col gap-4"
             >
                 <div className="flex items-center justify-between">
-                    <TabsList className="mb-2 ml-4 mt-6 inline-flex h-auto justify-start gap-4 rounded-none border-b !bg-transparent p-0">
+                    <TabsList variant="line" className="mb-2 ms-4 mt-6">
                         <TabsTrigger
                             value="Attempted"
-                            className={`flex gap-1.5 rounded-none px-12 py-2 !shadow-none ${
-                                selectedTab === 'Attempted'
-                                    ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                    : 'border-none bg-transparent'
-                            }`}
                         >
                             <span
-                                className={`${
-                                    selectedTab === 'Attempted' ? 'text-primary-500' : ''
-                                }`}
                             >
                                 {t('tabs.attempted')}
                             </span>
-                            <Badge
-                                className="rounded-full bg-primary-500 p-0 px-2 text-2xs text-white"
-                                variant="outline"
-                            >
-                                {attemptedCount}
-                            </Badge>
+                            <TabCount>{attemptedCount}</TabCount>
                         </TabsTrigger>
                         {assessmentTab !== 'previousTests' && (
                             <TabsTrigger
                                 value="Ongoing"
-                                className={`flex gap-1.5 rounded-none px-12 py-2 !shadow-none ${
-                                    selectedTab === 'Ongoing'
-                                        ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                        : 'border-none bg-transparent'
-                                }`}
                             >
                                 <span
-                                    className={`${
-                                        selectedTab === 'Ongoing' ? 'text-primary-500' : ''
-                                    }`}
                                 >
                                     {t('tabs.ongoing')}
                                 </span>
-                                <Badge
-                                    className="rounded-full bg-primary-500 p-0 px-2 text-2xs text-white"
-                                    variant="outline"
-                                >
-                                    {ongoingCount}
-                                </Badge>
+                                <TabCount>{ongoingCount}</TabCount>
                             </TabsTrigger>
                         )}
                         <TabsTrigger
                             value="Pending"
-                            className={`flex gap-1.5 rounded-none px-12 py-2 !shadow-none ${
-                                selectedTab === 'Pending'
-                                    ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                    : 'border-none bg-transparent'
-                            }`}
                         >
                             <span
-                                className={`${selectedTab === 'Pending' ? 'text-primary-500' : ''}`}
                             >
                                 {t('tabs.pending')}
                             </span>
-                            <Badge
-                                className="rounded-full bg-primary-500 p-0 px-2 text-2xs text-white"
-                                variant="outline"
-                            >
-                                {pendingCount}
-                            </Badge>
+                            <TabCount>{pendingCount}</TabCount>
                         </TabsTrigger>
                     </TabsList>
                     <div className="flex items-center gap-6">
@@ -921,7 +885,7 @@ const AssessmentSubmissionsTab = ({ type }: { type: string }) => {
                                 getStudentSubmissionsDataCSV.status === 'pending' ? true : false
                             }
                         />
-                        <MyButton
+                        <MyButton title={actionName('refresh')}
                             type="button"
                             scale="large"
                             buttonType="secondary"
@@ -939,14 +903,9 @@ const AssessmentSubmissionsTab = ({ type }: { type: string }) => {
                             onValueChange={handleParticipantsTab}
                             className={`ml-4 flex justify-start rounded-lg bg-white p-0 pr-4 shadow-none`}
                         >
-                            <TabsList className="flex h-auto flex-wrap justify-start border border-gray-500 !bg-transparent p-0">
+                            <TabsList className="flex h-auto flex-wrap justify-start">
                                 <TabsTrigger
                                     value="internal"
-                                    className={`flex gap-1.5 rounded-l-lg rounded-r-none p-2 px-4 ${
-                                        selectedParticipantsTab === 'internal'
-                                            ? '!bg-primary-100'
-                                            : 'bg-transparent'
-                                    }`}
                                 >
                                     <span
                                         className={`${
@@ -961,11 +920,6 @@ const AssessmentSubmissionsTab = ({ type }: { type: string }) => {
                                 <Separator orientation="vertical" className="h-full bg-gray-500" />
                                 <TabsTrigger
                                     value="external"
-                                    className={`flex gap-1.5 rounded-l-none rounded-r-lg p-2 px-4 ${
-                                        selectedParticipantsTab === 'external'
-                                            ? '!bg-primary-100'
-                                            : 'bg-transparent'
-                                    }`}
                                 >
                                     <span
                                         className={`${
@@ -1007,37 +961,19 @@ const AssessmentSubmissionsTab = ({ type }: { type: string }) => {
                             onValueChange={handleBatchSeletectionTab}
                             className="flex w-fit flex-col gap-4"
                         >
-                            <TabsList className="mb-2 ml-4 mt-6 inline-flex h-auto justify-start gap-4 rounded-none border-b !bg-transparent p-0">
+                            <TabsList variant="line" className="mb-2 ms-4 mt-6">
                                 <TabsTrigger
                                     value="batch"
-                                    className={`flex gap-1.5 rounded-none px-12 py-2 !shadow-none ${
-                                        batchSelectionTab === 'batch'
-                                            ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                            : 'border-none bg-transparent'
-                                    }`}
                                 >
                                     <span
-                                        className={`${
-                                            batchSelectionTab === 'batch' ? 'text-primary-500' : ''
-                                        }`}
                                     >
                                         {t('batchSelectionTabs.batch')}
                                     </span>
                                 </TabsTrigger>
                                 <TabsTrigger
                                     value="individual"
-                                    className={`flex gap-1.5 rounded-none px-12 py-2 !shadow-none ${
-                                        batchSelectionTab === 'individual'
-                                            ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                            : 'border-none bg-transparent'
-                                    }`}
                                 >
                                     <span
-                                        className={`${
-                                            batchSelectionTab === 'individual'
-                                                ? 'text-primary-500'
-                                                : ''
-                                        }`}
                                     >
                                         {t('batchSelectionTabs.individual')}
                                     </span>
@@ -1058,9 +994,9 @@ const AssessmentSubmissionsTab = ({ type }: { type: string }) => {
                                         </MyButton>
                                     </DialogTrigger>
                                     <DialogContent className="p-0">
-                                        <h1 className="rounded-t-lg bg-primary-50 p-4 text-primary-500">
+                                        <h2 className="rounded-t-lg border-b p-4 text-neutral-900 text-title">
                                             {t('dialogs.revaluateResultTitle')}
-                                        </h1>
+                                        </h2>
                                         <div className="flex flex-col items-center justify-center gap-4 p-4">
                                             <AssessmentGlobalLevelRevaluateAssessment />
                                             <AssessmentGlobalLevelRevaluateQuestionWise />

@@ -55,15 +55,15 @@
             "description": "MCQ अभ्यास"
         },
         "voiceInterview": {
-            "label": "🎤 मॉक इंटरव्यू",
+            "label": "मॉक इंटरव्यू",
             "description": "वॉइस इंटरव्यू अभ्यास"
         },
         "voiceDoubt": {
-            "label": "🎤 वॉइस शंका",
+            "label": "वॉइस शंका",
             "description": "वॉइस के ज़रिए शंकाओं पर चर्चा करें"
         },
         "voiceOralTest": {
-            "label": "🎤 मौखिक परीक्षा",
+            "label": "मौखिक परीक्षा",
             "description": "वॉइस-आधारित परीक्षा"
         }
     },

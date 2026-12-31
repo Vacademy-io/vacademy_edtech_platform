@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { TFunction } from 'i18next';
-import { ArrowLeft, DownloadSimple, ListChecks, WarningCircle } from '@phosphor-icons/react';
+import { ArrowLeft, DownloadSimple } from '@phosphor-icons/react';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { MyTable, type TableData } from '@/components/design-system/table';
@@ -15,6 +15,7 @@ import {
     fetchScormPageResponses,
     type ScormPageResponseRow,
 } from '../-services/scorm-page-responses-service';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 const PAGE_SIZE = 20;
 /** Questions for the CSV columns come from the newest responses. */
@@ -260,32 +261,26 @@ export const ScormResponsesDialog = ({
                         )}
                     </div>
                 ) : query.isError && !data ? (
-                    <div
-                        role="alert"
-                        className="flex flex-col items-center gap-3 rounded-lg border border-danger-200 bg-danger-50 p-6 text-center"
-                    >
-                        <WarningCircle className="size-6 text-danger-600" aria-hidden="true" />
-                        <p className="text-body text-danger-700">
-                            {t('scormViewer.responsesError')}
-                        </p>
-                        <MyButton
-                            buttonType="secondary"
-                            scale="small"
-                            onClick={() => void query.refetch()}
-                        >
-                            {t('scormViewer.retry')}
-                        </MyButton>
-                    </div>
+                    <EmptyState
+                        compact
+                        tone="danger"
+                        title={t('scormViewer.responsesError')}
+                        action={
+                            <MyButton
+                                buttonType="secondary"
+                                scale="small"
+                                onClick={() => void query.refetch()}
+                            >
+                                {t('scormViewer.retry')}
+                            </MyButton>
+                        }
+                    />
                 ) : data && data.total_elements === 0 ? (
-                    <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-300 p-8 text-center">
-                        <ListChecks className="size-8 text-neutral-400" aria-hidden="true" />
-                        <p className="text-subtitle font-medium text-neutral-700">
-                            {t('scormViewer.responsesEmptyTitle')}
-                        </p>
-                        <p className="max-w-md text-body text-neutral-500">
-                            {t('scormViewer.responsesEmpty')}
-                        </p>
-                    </div>
+                    <EmptyState
+                        compact
+                        title={t('scormViewer.responsesEmptyTitle')}
+                        description={t('scormViewer.responsesEmpty')}
+                    />
                 ) : (
                     <>
                         <div className="flex flex-wrap items-center justify-between gap-2">

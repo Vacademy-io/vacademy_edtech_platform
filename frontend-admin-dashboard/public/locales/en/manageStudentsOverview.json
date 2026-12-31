@@ -1,6 +1,6 @@
 {
     "toast": {
-        "copiedToClipboard": "{{field}} copied to clipboard!",
+        "copiedToClipboard": "{{field}} copied to clipboard",
         "copyFailed": "Failed to copy {{field}}"
     },
     "password": {

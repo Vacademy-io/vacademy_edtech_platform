@@ -25,7 +25,7 @@ function BrollLaneNodeInner({ data }: NodeProps<BrollLaneNodeData>) {
             style={{ width: data.width, height: data.height }}
             className="pointer-events-none relative rounded-xl border-2 border-dashed border-gray-300 bg-gray-50/40"
         >
-            <span className="absolute -top-2.5 start-3 bg-white px-2 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <span className="absolute -top-2.5 start-3 bg-white px-2 text-2xs font-medium text-muted-foreground">
                 {t('label')}
             </span>
         </div>

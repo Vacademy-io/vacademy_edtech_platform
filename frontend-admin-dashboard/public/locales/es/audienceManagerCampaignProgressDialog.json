@@ -40,7 +40,7 @@
         "droppedNotice_other": "{{count}} leads no serán llamados (cancelados o caducados)."
     },
     "error": {
-        "pollPaused": "Actualizaciones en vivo en pausa (reintentando): las llamadas siguen ejecutándose en el servidor."
+        "pollPaused": "Las actualizaciones en vivo se han detenido un momento. Las llamadas continúan."
     },
     "footer": {
         "backgroundNotice": "Se ejecuta en segundo plano: cerrar esta ventana no detiene las llamadas y puedes seguir el resto en Llamadas → Cola de llamadas. Los resultados y la asignación de asesor se registran automáticamente tras cada llamada.",

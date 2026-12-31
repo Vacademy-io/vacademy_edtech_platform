@@ -17,16 +17,18 @@ export function TagsEnhancedHeader({
 }) {
     const { t } = useTranslation('crmPages');
     const all = [...instituteTags, ...defaultTags].filter((x) => x.status !== 'DELETED');
-    const unused = all.filter((x) => !counts[x.id]).length;
+    const unused = all.filter((x) => !counts[x.tagName]).length;
     const inactive = all.filter((x) => x.status === 'INACTIVE').length;
     const top = [...all]
-        .sort((a, b) => (counts[b.id] ?? 0) - (counts[a.id] ?? 0))
-        .filter((x) => (counts[x.id] ?? 0) > 0);
+        .sort((a, b) => (counts[b.tagName] ?? 0) - (counts[a.tagName] ?? 0))
+        .filter((x) => (counts[x.tagName] ?? 0) > 0);
     const insights: Insight[] = top.slice(0, 2).map((x, i) => ({
         key: x.id,
         tone: i === 0 ? 'success' : 'info',
         title: t('tags.insights.top.title', { name: x.tagName }),
-        text: t('tags.insights.top.text', { total: (counts[x.id] ?? 0).toLocaleString('en-IN') }),
+        text: t('tags.insights.top.text', {
+            total: (counts[x.tagName] ?? 0).toLocaleString('en-IN'),
+        }),
     }));
     if (unused > 0) {
         insights.push({

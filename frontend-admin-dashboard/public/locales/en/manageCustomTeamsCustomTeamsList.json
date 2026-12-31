@@ -33,7 +33,8 @@
     },
     "dues": {
         "pendingCount_one": "{{count}} pending",
-        "pendingCount_other": "{{count}} pending"
+        "pendingCount_other": "{{count}} pending",
+        "next": "next on {{date}}"
     },
     "actions": {
         "removeFrom": "Remove from {{org}}"

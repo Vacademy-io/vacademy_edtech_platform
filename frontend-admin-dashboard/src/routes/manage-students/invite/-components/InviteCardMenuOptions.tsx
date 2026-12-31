@@ -16,6 +16,7 @@ import { LoadingSpinner } from '@/components/ai-course-builder/LoadingSpinner';
 import { handleGetPaymentDetails } from './create-invite/-services/get-payments';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { actionName } from '@/lib/action-names';
 
 // Internal action-type constants used for dispatch logic. These must never be
 // swapped for translated display text — see handleSelect below.
@@ -125,8 +126,17 @@ export const InviteCardMenuOptions = ({ invite }: InviteCardMenuOptionsProps) =>
 
     return (
         <>
-            <MyDropdown dropdownList={dropdownList} onSelect={handleSelect}>
-                <MyButton buttonType="secondary" scale="medium" layoutVariant="icon">
+            <MyDropdown
+                label={actionName('more')}
+                dropdownList={dropdownList}
+                onSelect={handleSelect}
+            >
+                <MyButton
+                    title={actionName('more')}
+                    buttonType="secondary"
+                    scale="medium"
+                    layoutVariant="icon"
+                >
                     <DotsThree />
                 </MyButton>
             </MyDropdown>

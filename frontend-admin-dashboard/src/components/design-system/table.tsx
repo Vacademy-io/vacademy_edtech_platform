@@ -29,7 +29,9 @@ import { useDialogStore } from '../../routes/manage-students/students-list/-hook
 import { DeleteStudentDialog } from './table-components/student-menu-options/delete-student-dialog';
 import { ColumnWidthConfig } from './utils/constants/table-layout';
 import { DashboardLoader } from '../core/dashboard-loader';
+import { useJoined } from './joined-context';
 import React, { useState, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     DndContext,
     closestCenter,
@@ -49,8 +51,18 @@ import { DotsSixVertical } from '@phosphor-icons/react';
 import { useCompactMode } from '@/hooks/use-compact-mode';
 import { cn } from '@/lib/utils';
 
-const headerTextCss = 'p-3 border-r border-neutral-300';
-const cellCommonCss = 'p-3';
+// One table look for the whole app: a quiet header, hairlines between rows, no vertical
+// rules. Header and cells share the same side padding so their text lines up.
+const headerCellCss = (isCompact: boolean) =>
+    cn(
+        'overflow-visible bg-neutral-50 text-start align-middle font-medium text-neutral-600',
+        isCompact ? 'h-8 px-2 text-xs' : 'h-10 px-3 text-caption'
+    );
+const bodyCellCss = (isCompact: boolean) =>
+    cn(
+        'bg-white align-middle font-regular text-neutral-800 transition-colors group-hover/row:bg-neutral-50 group-data-[state=selected]/row:bg-primary-50',
+        isCompact ? 'px-2 py-1 text-xs' : 'px-3 py-2.5 text-body'
+    );
 
 // Resize handle component
 const ResizeHandle = ({ header, table }: { header: any; table: any }) => {
@@ -78,9 +90,8 @@ const ResizeHandle = ({ header, table }: { header: any; table: any }) => {
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
             className={`
-                group absolute right-0 top-0 z-10 flex h-full w-2
+                absolute end-0 top-0 z-10 flex h-full w-2
                 cursor-col-resize touch-none select-none items-center justify-center
-                ${isResizing ? 'bg-primary-100/50' : ''}
             `}
             style={{
                 transform: isResizing ? `translateX(${deltaOffset}px)` : '',
@@ -89,10 +100,10 @@ const ResizeHandle = ({ header, table }: { header: any; table: any }) => {
             {/* Visual indicator */}
             <div
                 className={`
-                    h-4 w-0.5 rounded-full transition-all duration-200 ease-in-out
+                    h-4 w-0.5 rounded-full transition-opacity
                     ${isHovered || isResizing
-                        ? 'scale-y-150 bg-primary-500 shadow-md'
-                        : 'bg-neutral-300 group-hover:bg-primary-400'
+                        ? 'bg-primary-500'
+                        : 'bg-neutral-300 opacity-0 group-hover/head:opacity-100'
                     }
                 `}
             />
@@ -139,8 +150,8 @@ const SortableHeaderCell = ({
         <th
             ref={setNodeRef}
             className={cn(
-                'group relative overflow-visible border-r border-primary-200 bg-primary-50 text-left align-middle font-semibold text-neutral-700',
-                isCompact ? 'h-8 p-1 px-2 text-xs' : 'h-14 p-4 text-subtitle',
+                'group relative',
+                headerCellCss(isCompact),
                 columnWidths?.[header.column.id] || ''
             )}
             style={{
@@ -167,7 +178,7 @@ const SortableHeaderCell = ({
             <div className="flex h-full items-center justify-between gap-1">
                 <button
                     type="button"
-                    className="cursor-grab touch-none text-neutral-300 opacity-0 transition-opacity hover:text-neutral-500 focus:opacity-100 active:cursor-grabbing group-hover:opacity-100"
+                    className="cursor-grab touch-none text-neutral-400 opacity-0 transition-opacity hover:text-neutral-600 focus:opacity-100 active:cursor-grabbing group-hover:opacity-100"
                     aria-label={`Reorder ${label} column`}
                     onClick={(e) => e.stopPropagation()}
                     {...attributes}
@@ -204,8 +215,8 @@ const StaticHeaderCell = ({
 }) => (
     <th
         className={cn(
-            'relative overflow-visible border-r border-primary-200 bg-primary-50 text-left align-middle font-semibold text-neutral-700',
-            isCompact ? 'h-8 p-1 px-2 text-xs' : 'h-14 p-4 text-subtitle',
+            'relative',
+            headerCellCss(isCompact),
             columnWidths?.[header.column.id] || ''
         )}
         style={{
@@ -281,11 +292,10 @@ interface MyTableProps<T> {
     enableColumnReorder?: boolean;
     onColumnOrderChange?: (orderedColumnIds: string[]) => void;
     /**
-     * Stretch the table to the width of its container. By default the table is exactly
-     * as wide as the sum of its column sizes (150px each unless a column sets `size`),
-     * which leaves the header row stopping short of a wide container. With this on, the
-     * column sizes become minimums and the spare width is shared out; a container
-     * narrower than the sum still scrolls sideways.
+     * Stretch the table to the width of its container (default). Column sizes (150px each
+     * unless a column sets `size`) are minimums and the spare width is shared out; a
+     * container narrower than their sum still scrolls sideways. Pass false for a table
+     * that must stay exactly as wide as its columns.
      */
     fillContainer?: boolean;
 }
@@ -313,9 +323,18 @@ export function MyTable<T>({
     enableColumnPinning = true,
     enableColumnReorder = false,
     onColumnOrderChange,
-    fillContainer = false,
+    fillContainer = true,
 }: MyTableProps<T>) {
+    const { t } = useTranslation('designSystem');
     const { isCompact } = useCompactMode();
+    // In an edge-to-edge card the card is the frame, and the first column starts under its title.
+    const joined = useJoined();
+    const frame = cn(
+        'relative w-full overflow-hidden bg-white',
+        joined
+            ? '[&_td:first-child]:ps-4 [&_td:last-child]:pe-4 [&_th:first-child]:ps-4 [&_th:last-child]:pe-4 md:[&_td:first-child]:ps-5 md:[&_td:last-child]:pe-5 md:[&_th:first-child]:ps-5 md:[&_th:last-child]:pe-5'
+            : 'rounded-xl border border-neutral-200'
+    );
 
     // State for column resizing
     const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({});
@@ -439,33 +458,24 @@ export function MyTable<T>({
     if (isLoading) {
         return (
             <div className={`h-auto w-full ${className}`}>
-                <div className="relative w-full rounded-lg border border-neutral-200 bg-white">
+                <div className={frame}>
                     <div className="overflow-hidden">
-                        <table className="w-full caption-bottom text-sm border-collapse" style={{ tableLayout: 'fixed' }}>
-                            <thead className={cn(
-                                "sticky top-0 z-30 border-b border-neutral-300 bg-primary-50 shadow-sm",
-                                isCompact ? "text-xs" : "text-sm"
-                            )}>
+                        <table className="w-full caption-bottom text-sm border-collapse" style={{ tableLayout: 'fixed' }} aria-busy="true">
+                            <thead className="sticky top-0 z-30 border-b">
                                 <tr>
                                     {columns.map((col, i) => (
-                                        <th key={i} className={cn(
-                                            "h-14 p-4 px-2 text-left align-middle font-semibold text-neutral-700 border-r border-primary-200",
-                                            isCompact ? "h-8 p-1 px-2" : "h-14 p-4 px-2"
-                                        )}>
-                                            {typeof col.header === 'string' ? col.header : <Skeleton className="h-4 w-20 bg-neutral-200" />}
+                                        <th key={i} className={headerCellCss(isCompact)}>
+                                            {typeof col.header === 'string' ? col.header : <Skeleton className="h-3 w-16 bg-neutral-200" />}
                                         </th>
                                     ))}
                                 </tr>
                             </thead>
                             <tbody>
                                 {Array.from({ length: 10 }).map((_, i) => (
-                                    <tr key={i} className="border-b border-neutral-100">
+                                    <tr key={i} className="border-b last:border-0">
                                         {columns.map((_, colIndex) => (
-                                            <td key={colIndex} className={cn(
-                                                "p-3",
-                                                isCompact ? "p-1" : "p-3"
-                                            )}>
-                                                <Skeleton className="h-4 w-full bg-neutral-100" />
+                                            <td key={colIndex} className={bodyCellCss(isCompact)}>
+                                                <Skeleton className={cn('my-0.5 h-4', colIndex % 3 === 0 ? 'w-4/5' : 'w-3/5')} />
                                             </td>
                                         ))}
                                     </tr>
@@ -477,7 +487,17 @@ export function MyTable<T>({
             </div>
         );
     }
-    if (error) return <div>Error loading data {JSON.stringify(error)}</div>;
+    if (error) {
+        return (
+            <div
+                role="alert"
+                className={cn(frame, 'px-6 py-10 text-center', className)}
+            >
+                <p className="text-body font-semibold text-neutral-900">{t('table.errorTitle')}</p>
+                <p className="mt-1 text-body text-neutral-600">{t('table.errorBody')}</p>
+            </div>
+        );
+    }
     if (!data) return null;
     if (!table) return <DashboardLoader />;
 
@@ -485,12 +505,12 @@ export function MyTable<T>({
         <div className={`h-auto w-full ${className}`}>
             {/* Resizing indicator */}
             {table?.getState?.()?.columnSizingInfo?.isResizingColumn && (
-                <div className="absolute left-0 top-0 z-20 h-1 w-full bg-primary-200">
+                <div className="absolute start-0 top-0 z-20 h-0.5 w-full bg-primary-100">
                     <div className="h-full bg-primary-500 transition-all duration-150 ease-out" />
                 </div>
             )}
 
-            <div className="relative w-full rounded-lg border">
+            <div className={frame}>
                 <div
                     className="max-h-table-scroll overflow-auto"
                     style={{
@@ -515,10 +535,7 @@ export function MyTable<T>({
                         }}
                     >
                         <thead
-                            className={cn(
-                                "sticky top-0 z-30 border-b border-neutral-300 bg-primary-50 shadow-sm [&_tr]:border-b",
-                                isCompact ? "text-xs" : "text-sm"
-                            )}
+                            className="sticky top-0 z-30 border-b bg-neutral-50"
                             style={{
                                 transform: 'translate3d(0, 0, 0)',
                                 WebkitTransform: 'translate3d(0, 0, 0)',
@@ -531,7 +548,7 @@ export function MyTable<T>({
                                 table?.getHeaderGroups()?.map((headerGroup) => (
                                     <tr
                                         key={headerGroup.id}
-                                        className="border-b transition-colors hover:bg-primary-200"
+                                        className="group/head"
                                     >
                                         {/* Left pinned headers */}
                                         {headerGroup.headers
@@ -542,11 +559,8 @@ export function MyTable<T>({
                                                 <th
                                                     key={header.id}
                                                     className={cn(
-                                                        "sticky left-0 z-40 overflow-visible border-r border-primary-200 bg-primary-50 text-left align-middle font-semibold text-neutral-700",
-                                                        // Compact vs Default styles
-                                                        isCompact
-                                                            ? "h-8 p-1 px-2 text-xs"
-                                                            : "h-14 p-4 text-subtitle",
+                                                        'sticky start-0 z-40',
+                                                        headerCellCss(isCompact),
                                                         columnWidths?.[header.column.id] || ''
                                                     )}
                                                     style={{
@@ -557,7 +571,7 @@ export function MyTable<T>({
                                                         maxWidth:
                                                             header?.column?.columnDef?.maxSize ||
                                                             maxColumnWidth,
-                                                        left: `${header.column.getStart('left')}px`,
+                                                        insetInlineStart: `${header.column.getStart('left')}px`,
                                                         position: 'sticky',
                                                         transform: 'translate3d(0, 0, 0)',
                                                         WebkitTransform: 'translate3d(0, 0, 0)',
@@ -640,10 +654,24 @@ export function MyTable<T>({
                                 WebkitBackfaceVisibility: 'hidden',
                             }}
                         >
+                            {table.getRowModel().rows.length === 0 && (
+                                <tr>
+                                    <td
+                                        colSpan={table.getVisibleLeafColumns().length || 1}
+                                        className="px-3 py-10 text-center text-body text-neutral-600"
+                                    >
+                                        {t('table.empty')}
+                                    </td>
+                                </tr>
+                            )}
                             {table.getRowModel().rows.map((row) => (
                                 <React.Fragment key={row.id}>
                                 <tr
-                                    className="cursor-pointer border-b transition-colors hover:bg-white data-[state=selected]:bg-muted"
+                                    // Most tables do not select rows and pass no selection to ask about.
+                                    data-state={
+                                        rowSelection && row.getIsSelected() ? 'selected' : undefined
+                                    }
+                                    className={cn('group/row border-b', onCellClick && 'cursor-pointer')}
                                     style={{
                                         transform: 'translate3d(0, 0, 0)',
                                         WebkitTransform: 'translate3d(0, 0, 0)',
@@ -656,11 +684,8 @@ export function MyTable<T>({
                                         <td
                                             key={cell.id}
                                             className={cn(
-                                                "sticky left-0 z-30 border-r-2 border-neutral-200 bg-white align-middle font-regular text-neutral-600",
-                                                // Compact vs Default styles
-                                                isCompact
-                                                    ? "p-1 text-xs"
-                                                    : "p-2 text-body", // Default was p-3 (from cellCommonCss) then p-2 override. Using p-2 for consistency with active.
+                                                'sticky start-0 z-30',
+                                                bodyCellCss(isCompact),
                                                 columnWidths?.[cell.column.id] || ''
                                             )}
                                             style={{
@@ -671,7 +696,7 @@ export function MyTable<T>({
                                                 maxWidth:
                                                     cell?.column?.columnDef?.maxSize ||
                                                     maxColumnWidth,
-                                                left: `${cell.column.getStart('left')}px`,
+                                                insetInlineStart: `${cell.column.getStart('left')}px`,
                                                 position: 'sticky',
                                                 transform: 'translate3d(0, 0, 0)',
                                                 WebkitTransform: 'translate3d(0, 0, 0)',
@@ -699,11 +724,8 @@ export function MyTable<T>({
                                         <td
                                             key={cell.id}
                                             className={cn(
-                                                "z-10 bg-white align-middle font-regular text-neutral-600",
-                                                // Compact vs Default styles
-                                                isCompact
-                                                    ? "p-1 text-xs"
-                                                    : "p-2 text-body",
+                                                'z-10',
+                                                bodyCellCss(isCompact),
                                                 columnWidths?.[cell.column.id] || ''
                                             )}
                                             style={{
@@ -741,7 +763,7 @@ export function MyTable<T>({
                                     const colCount = row.getVisibleCells().length;
                                     return (
                                         <tr>
-                                            <td colSpan={colCount} className="p-0 border-b bg-gray-50/50">
+                                            <td colSpan={colCount} className="border-b bg-neutral-50 p-0">
                                                 {expanded}
                                             </td>
                                         </tr>

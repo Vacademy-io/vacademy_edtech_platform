@@ -19,10 +19,21 @@
     }
 }
 
+/* In the dark: white words on the institute's colour, and a field one can see. */
+.dark {
+    --primary-foreground: 0 0% 100%;
+    --input: 215 20% 45%;
+}
+
 /* MyButton's secondary text is a fixed neutral, too dark on the dark surface. A rule
    here rather than a utility, so src/classroom-phone adds nothing to the main CSS. */
 .phone-secondary-text {
     color: hsl(var(--foreground)) !important;
+}
+
+/* A text-only button in the dark: the brand a step lighter, so it reads on the dark page. */
+.dark .phone-text {
+    color: hsl(var(--primary-400)) !important;
 }
 
 .phone-press:active:not(:disabled) {

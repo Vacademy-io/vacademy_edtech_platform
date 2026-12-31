@@ -101,7 +101,7 @@ export const AnswerCopiesExportDialog = ({
                                 className={cn(
                                     'flex cursor-pointer items-start gap-2 rounded-md border p-3 transition-colors',
                                     choice === c
-                                        ? 'border-primary-500 bg-primary-50'
+                                        ? 'border-primary-300 bg-primary-50'
                                         : 'border-neutral-200 hover:border-neutral-300'
                                 )}
                             >

@@ -63,7 +63,6 @@
     "actions": {
         "draftQuestions": "أعدّ أسئلتي"
     },
-    "taskListHeading": "Vsmart Topics",
     "recentDrafts": {
         "title": "مسوداتك الأخيرة",
         "fallbackLabel": "مسودة قائمة على موضوع",

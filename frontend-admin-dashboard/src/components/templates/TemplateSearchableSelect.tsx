@@ -65,10 +65,10 @@ interface TemplateSearchableSelectProps {
 }
 
 const statusTone: Record<string, string> = {
-    APPROVED: 'bg-success-50 text-success-600',
-    PENDING: 'bg-warning-50 text-warning-600',
-    REJECTED: 'bg-danger-50 text-danger-600',
-    DRAFT: 'bg-neutral-100 text-neutral-500',
+    APPROVED: 'bg-success-50 text-success-700',
+    PENDING: 'bg-warning-50 text-warning-700',
+    REJECTED: 'bg-danger-50 text-danger-700',
+    DRAFT: 'bg-neutral-100 text-neutral-700',
 };
 
 export function TemplateSearchableSelect({
@@ -178,7 +178,7 @@ export function TemplateSearchableSelect({
                     >
                         {triggerLabel}
                     </span>
-                    <CaretUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+                    <CaretUpDown className="size-4 shrink-0 opacity-50" />
                 </Button>
             </PopoverTrigger>
             <PopoverContent
@@ -267,21 +267,21 @@ export function TemplateSearchableSelect({
                                                 {option.status && (
                                                     <span
                                                         className={cn(
-                                                            'rounded px-1.5 py-0.5 text-2xs font-medium',
+                                                            'rounded-full px-2 py-0.5 text-caption font-medium',
                                                             statusTone[option.status] ??
-                                                                'bg-neutral-100 text-neutral-500'
+                                                                'bg-neutral-100 text-neutral-700'
                                                         )}
                                                     >
                                                         {option.status}
                                                     </span>
                                                 )}
                                                 {option.category && (
-                                                    <span className="rounded bg-primary-50 px-1.5 py-0.5 text-2xs text-primary-500">
+                                                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                         {option.category}
                                                     </span>
                                                 )}
                                                 {option.language && (
-                                                    <span className="text-2xs text-neutral-400">
+                                                    <span className="text-2xs text-neutral-500">
                                                         {option.language}
                                                     </span>
                                                 )}

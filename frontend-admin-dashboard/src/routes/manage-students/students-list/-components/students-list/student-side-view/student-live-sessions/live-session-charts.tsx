@@ -308,7 +308,7 @@ export const ClassTrendChart = ({
                 ]}
             />
             {!hasValues ? (
-                <p className="rounded-md border border-dashed border-border px-3 py-6 text-center text-2xs text-muted-foreground">
+                <p className="text-center text-2xs px-4 py-6 text-body text-neutral-600">
                     {metric === 'concentration'
                         ? 'No class in this period has data to score yet.'
                         : 'No class in this period has a recorded duration yet.'}
@@ -339,7 +339,7 @@ export const ClassTrendChart = ({
                             {avgLine}
                             <Line
                                 dataKey="score"
-                                type="monotone"
+                                type="linear"
                                 stroke="var(--color-score)"
                                 strokeWidth={2}
                                 connectNulls

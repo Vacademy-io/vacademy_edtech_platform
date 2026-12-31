@@ -6,8 +6,8 @@
         "retryNow": "Retry Now"
     },
     "toast": {
-        "noDataExists": "No data exists!",
-        "incompleteQuestions": "Some of your questions are incomplete or need attention!",
+        "noDataExists": "No data exists",
+        "incompleteQuestions": "Some of your questions are incomplete or need attention",
         "sectionsAdded": "Added {{sections}} sections with {{questions}} questions, as in the paper",
         "savedToQuestionBank": "Paper added to the question bank"
     },

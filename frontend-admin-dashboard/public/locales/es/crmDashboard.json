@@ -36,11 +36,11 @@
     "hero": {
         "eyebrow": "Leads · últimos {{days}} días",
         "unit": "leads nuevos",
-        "sub": "{{converted}} convertidos · {{rate}} de conversión",
+        "sub": "{{converted}} marcados como convertidos · {{rate}} de conversión",
         "compare": "{{days}} días anteriores: {{total}} leads",
         "series": {
             "leads": "Leads nuevos",
-            "converted": "Convertidos",
+            "converted": "Marcados como convertidos",
             "previous": "Período anterior",
             "contacted": "Contactados"
         }
@@ -63,7 +63,7 @@
         "newLeadsDetail": "unos {{perDay}} al día",
         "firstResponse": "Primera respuesta (mediana)",
         "firstResponseDetail": "{{share}} de los leads nuevos contactados hasta ahora",
-        "converted": "Convertidos",
+        "converted": "Marcados como convertidos",
         "convertedDetail": "{{rate}} de los leads nuevos",
         "overdue": "Seguimientos vencidos",
         "overdueDetail": "{{today}} más vencen hoy"
@@ -167,7 +167,9 @@
         "talk": "Tiempo de conversación",
         "empty": "No hay llamadas en este período.",
         "cellTip": "{{count}} conectadas a las {{hour}}:00",
-        "bestWindow": "Las llamadas se conectan mejor entre las {{from}}:00 y las {{to}}:00."
+        "bestWindow": "Las llamadas se conectan mejor entre las {{from}}:00 y las {{to}}:00.",
+        "hoursTitle": "Cuándo se conectan las llamadas",
+        "hoursSubtitle": "Llamadas conectadas por día y hora"
     },
     "weekday": {
         "mon": "Lun",

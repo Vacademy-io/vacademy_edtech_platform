@@ -21,13 +21,8 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { v4 as uuidv4 } from 'uuid';
 import { toast } from 'sonner';
-import {
-    Lightning,
-    Code,
-    EnvelopeSimple,
-    WhatsappLogo,
-    Sparkle,
-} from '@phosphor-icons/react';
+import { Lightning, Code, EnvelopeSimple, WhatsappLogo } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import {
     Dialog,
     DialogContent,
@@ -395,7 +390,7 @@ export function TriggerWorkflowDialog({
                     {/* Step 1 — what do you want to do? */}
                     <div className="space-y-1.5">
                         <Label className="text-sm font-medium">
-                            {t('actionType.label')} <span className="text-danger-500">*</span>
+                            {t('actionType.label')}<span className="ms-0.5 text-danger-600">*</span>
                         </Label>
                         <div className="grid grid-cols-2 gap-2">
                             <ChoiceCard
@@ -418,11 +413,11 @@ export function TriggerWorkflowDialog({
                     {/* Step 2 — which event? */}
                     {actionType && (
                         <div className="space-y-1.5">
-                            <Label className="text-sm font-medium">
-                                {t('event.label')} <span className="text-danger-500">*</span>
+                            <Label>
+                                {t('event.label')}<span className="ms-0.5 text-danger-600">*</span>
                             </Label>
                             <Select value={event} onValueChange={setEvent}>
-                                <SelectTrigger>
+                                <SelectTrigger aria-label={t('event.label')}>
                                     <SelectValue placeholder={t('event.placeholder')} />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -439,9 +434,9 @@ export function TriggerWorkflowDialog({
                     {/* Lead status changed — pick which status to fire on (else fires on any change) */}
                     {actionType && event === LEAD_STATUS_CHANGED && (
                         <div className="space-y-1.5">
-                            <Label className="text-sm font-medium">{t('statusGate.label')}</Label>
+                            <Label>{t('statusGate.label')}</Label>
                             <Select value={targetStatus} onValueChange={setTargetStatus}>
-                                <SelectTrigger>
+                                <SelectTrigger aria-label={t('statusGate.label')}>
                                     <SelectValue placeholder={t('statusGate.placeholder')} />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -464,7 +459,7 @@ export function TriggerWorkflowDialog({
                         <>
                             <div className="space-y-1.5">
                                 <Label className="text-sm font-medium">
-                                    {t('channel.label')} <span className="text-danger-500">*</span>
+                                    {t('channel.label')}<span className="ms-0.5 text-danger-600">*</span>
                                 </Label>
                                 <div className="grid grid-cols-2 gap-2">
                                     <ChoiceCard
@@ -489,15 +484,15 @@ export function TriggerWorkflowDialog({
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label className="text-sm font-medium">
-                                    {t('recipient.label')}{' '}
-                                    <span className="text-danger-500">*</span>
+                                <Label>
+                                    {t('recipient.label')}
+                                    <span className="ms-0.5 text-danger-600">*</span>
                                 </Label>
                                 <Select
                                     value={recipient}
                                     onValueChange={(v) => setRecipient(v as Recipient)}
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label={t('recipient.label')}>
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -512,7 +507,7 @@ export function TriggerWorkflowDialog({
                             <div className="space-y-1.5">
                                 <div className="flex items-center justify-between">
                                     <Label className="text-sm font-medium">
-                                        {t('template.label')} <span className="text-danger-500">*</span>
+                                        {t('template.label')}<span className="ms-0.5 text-danger-600">*</span>
                                     </Label>
                                     {channel === 'EMAIL' && !!SAMPLE_TEMPLATES[event] && (
                                         <button
@@ -521,7 +516,7 @@ export function TriggerWorkflowDialog({
                                             disabled={createSampleTemplateMutation.isPending}
                                             onClick={() => createSampleTemplateMutation.mutate()}
                                         >
-                                            <Sparkle size={14} weight="fill" />
+                                            <AiMark size={14} />
                                             {createSampleTemplateMutation.isPending
                                                 ? t('template.creatingSample')
                                                 : t('template.createSample')}
@@ -572,8 +567,8 @@ export function TriggerWorkflowDialog({
                     {/* Step 3b — payload */}
                     {actionType === 'payload' && event && (
                         <div className="space-y-1.5">
-                            <Label className="text-sm font-medium">
-                                {t('payload.label')} <span className="text-danger-500">*</span>
+                            <Label>
+                                {t('payload.label')}<span className="ms-0.5 text-danger-600">*</span>
                             </Label>
                             <Input
                                 value={payloadUrl}
@@ -588,8 +583,8 @@ export function TriggerWorkflowDialog({
                     {actionType && event && (
                         <>
                             <div className="space-y-1.5">
-                                <Label className="text-sm font-medium">
-                                    {t('name.label')} <span className="text-danger-500">*</span>
+                                <Label>
+                                    {t('name.label')}<span className="ms-0.5 text-danger-600">*</span>
                                 </Label>
                                 <Input
                                     value={name}
@@ -598,7 +593,7 @@ export function TriggerWorkflowDialog({
                                 />
                             </div>
                             <div className="space-y-1.5">
-                                <Label className="text-sm font-medium">
+                                <Label>
                                     {t('description.label')}{' '}
                                     <span className="text-xs text-muted-foreground">
                                         {t('description.optional')}
@@ -658,7 +653,7 @@ function ChoiceCard({
             className={cn(
                 'flex flex-col items-start gap-1 rounded-lg border p-3 text-left transition-colors',
                 selected
-                    ? 'border-primary-500 bg-primary-50'
+                    ? 'border-primary-300 bg-primary-50'
                     : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50'
             )}
         >

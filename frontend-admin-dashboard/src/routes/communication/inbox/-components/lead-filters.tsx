@@ -16,7 +16,7 @@ import { countLeadFilters, NO_LEAD_FILTERS, useInboxStore } from '../-stores/inb
 const UNASSIGNED = '__unassigned__';
 
 const chip =
-    'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-caption font-medium transition';
+    'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-caption font-medium transition-colors';
 
 /** Narrows the chat list by the lead behind each chat: the tier in one click, the rest folded away. */
 export function LeadFilters({ instituteId }: { instituteId: string }) {
@@ -52,7 +52,7 @@ export function LeadFilters({ instituteId }: { instituteId: string }) {
                             onClick={() => toggleTier(tier.tier_key)}
                             // Tier colour is admin-picked hex: no design token for it.
                             style={on ? tierChipStyle(tier.color) : undefined}
-                            className={`${chip} ${on ? '' : 'border-neutral-200 text-neutral-600 hover:bg-neutral-50'}`}
+                            className={`${chip} ${on ? '' : 'border-neutral-200 text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50'}`}
                         >
                             <span
                                 className="size-1.5 rounded-full"
@@ -69,8 +69,8 @@ export function LeadFilters({ instituteId }: { instituteId: string }) {
                     onClick={() => setLeadFilters({ notMarked: !filters.notMarked })}
                     className={`${chip} ${
                         filters.notMarked
-                            ? 'border-neutral-500 bg-neutral-100 text-neutral-800'
-                            : 'border-dashed border-neutral-300 text-neutral-600 hover:bg-neutral-50'
+                            ? 'border-primary-300 bg-primary-50 text-primary-700'
+                            : 'border-neutral-200 text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50'
                     }`}
                 >
                     {t('filters.notMarked')}

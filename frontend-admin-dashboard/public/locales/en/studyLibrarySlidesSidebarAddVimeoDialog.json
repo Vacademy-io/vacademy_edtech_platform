@@ -14,8 +14,8 @@
     "toast": {
         "invalidVimeoUrl": "Invalid Vimeo URL",
         "durationReadFailed": "Could not read video duration from Vimeo. The video may be private or oEmbed failed. Please retry.",
-        "linkUpdated": "Vimeo link updated successfully!",
-        "videoAdded": "Vimeo video added successfully!",
+        "linkUpdated": "Vimeo link updated",
+        "videoAdded": "Vimeo video added",
         "updateLinkFailed": "Failed to update link",
         "addVideoFailed": "Failed to add video",
         "reorderFailed": "Slide created but reordering failed"

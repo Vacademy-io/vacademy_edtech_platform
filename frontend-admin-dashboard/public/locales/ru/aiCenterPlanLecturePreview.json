@@ -1,9 +1,9 @@
 {
     "header": {
-        "title": "Предпросмотр лекции VSmart"
+        "title": "План лекции"
     },
     "labels": {
-        "lectureTitle": "📘 Название лекции: {{title}}",
+        "lectureTitle": "Название лекции: {{title}}",
         "level": "Уровень:",
         "modeOfTeaching": "Формат преподавания:",
         "lectureLanguage": "Язык лекции:",

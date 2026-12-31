@@ -13,6 +13,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 interface CoursePackageEntity {
     id: string;
@@ -155,7 +156,7 @@ export const CourseInReviewTab: React.FC = () => {
         <div className="space-y-6">
             {/* Header */}
             <div>
-                <h3 className="mb-2 text-lg font-semibold">{t('coursesInReview')}</h3>
+                <h3 className="mb-2 text-title text-neutral-900">{t('coursesInReview')}</h3>
                 <p className="text-gray-600">
                     {t('reviewedByAdminsNote')}
                 </p>
@@ -164,13 +165,10 @@ export const CourseInReviewTab: React.FC = () => {
             {/* Courses List */}
             {reviewCourses.length === 0 ? (
                 <Card>
-                    <CardContent className="flex flex-col items-center justify-center py-12">
-                        <Clock size={48} className="mb-4 text-gray-400" />
-                        <h3 className="mb-2 text-lg font-semibold">{t('emptyState.title')}</h3>
-                        <p className="text-gray-600">
-                            {t('emptyState.description')}
-                        </p>
-                    </CardContent>
+                    <EmptyState
+                        title={t('emptyState.title')}
+                        description={t('emptyState.description')}
+                    />
                 </Card>
             ) : (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -221,7 +219,7 @@ export const CourseInReviewTab: React.FC = () => {
                                         buttonType="secondary"
                                         className="w-full justify-center"
                                     >
-                                        <Eye size={16} className="mr-1" />
+                                        <Eye size={16} />
                                         {t('viewCourse')}
                                     </MyButton>
 
@@ -232,7 +230,7 @@ export const CourseInReviewTab: React.FC = () => {
                                         className="w-full justify-center"
                                         disabled={withdrawMutation.isPending}
                                     >
-                                        <ArrowLeft size={16} className="mr-1" />
+                                        <ArrowLeft size={16} />
                                         {withdrawMutation.isPending
                                             ? t('withdrawing')
                                             : t('withdrawFromReview')}
@@ -245,13 +243,12 @@ export const CourseInReviewTab: React.FC = () => {
             )}
 
             {/* Info Section */}
-            <Card className="border-blue-200 bg-blue-50">
+            <Card className="border-neutral-200 bg-neutral-50">
                 <CardContent className="p-4">
                     <div className="flex items-start gap-3">
-                        <Clock size={20} className="mt-0.5 text-blue-600" />
                         <div>
-                            <h4 className="mb-1 font-semibold text-blue-900">{t('reviewProcess.title')}</h4>
-                            <p className="text-sm text-blue-700">
+                            <h4 className="mb-1 font-semibold text-neutral-900">{t('reviewProcess.title')}</h4>
+                            <p className="text-sm text-neutral-700">
                                 {t('reviewProcess.description')}
                             </p>
                         </div>

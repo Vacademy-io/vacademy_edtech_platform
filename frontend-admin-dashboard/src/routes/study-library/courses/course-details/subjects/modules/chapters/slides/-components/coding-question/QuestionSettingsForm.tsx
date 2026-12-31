@@ -76,7 +76,7 @@ export function QuestionSettingsForm({ question, onChange, disabled }: Props) {
                                     disabled={disabled}
                                 />
                                 <span className="flex-1 text-sm">{def.label}</span>
-                                <Badge variant="outline" className="text-[10px]">
+                                <Badge variant="outline" className="text-2xs">
                                     {def.executor}
                                 </Badge>
                             </label>
@@ -90,7 +90,7 @@ export function QuestionSettingsForm({ question, onChange, disabled }: Props) {
 
             <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
-                    <Label className="text-sm font-semibold">{t('sessionTimer.label')}</Label>
+                    <Label>{t('sessionTimer.label')}</Label>
                     <Input
                         type="number"
                         min={0}
@@ -104,8 +104,8 @@ export function QuestionSettingsForm({ question, onChange, disabled }: Props) {
                     </p>
                 </div>
                 <div>
-                    <Label className="text-sm font-semibold">{t('maxPoints.label')}</Label>
-                    <Input
+                    <Label>{t('maxPoints.label')}</Label>
+                    <Input aria-label={t('maxPoints.label')}
                         type="number"
                         min={0}
                         value={question.maxPoints}
@@ -120,8 +120,8 @@ export function QuestionSettingsForm({ question, onChange, disabled }: Props) {
 
             <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
-                    <Label className="text-sm font-semibold">{t('cpuTime.label')}</Label>
-                    <Input
+                    <Label>{t('cpuTime.label')}</Label>
+                    <Input aria-label={t('cpuTime.label')}
                         type="number"
                         min={1}
                         max={20}
@@ -132,8 +132,8 @@ export function QuestionSettingsForm({ question, onChange, disabled }: Props) {
                     />
                 </div>
                 <div>
-                    <Label className="text-sm font-semibold">{t('memory.label')}</Label>
-                    <Input
+                    <Label>{t('memory.label')}</Label>
+                    <Input aria-label={t('memory.label')}
                         type="number"
                         min={16_000}
                         step={1000}

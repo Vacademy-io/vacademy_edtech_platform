@@ -32,7 +32,7 @@
     "byHost": {
         "title": "Meetings by host",
         "subtitle": "This week",
-        "footer": "Click a host to filter. Host options come from this week’s meetings and reset when you change the week.",
+        "footer": "Click a host to see only their meetings.",
         "empty": "No meetings this week.",
         "rowTitle": "Show only {{name}}"
     },

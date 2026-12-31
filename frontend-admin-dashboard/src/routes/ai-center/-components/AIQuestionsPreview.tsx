@@ -64,6 +64,7 @@ import { getQuestionPaperById } from '@/routes/community/question-paper/-service
 import { useAIQuestionDialogStore } from '@/routes/assessment/create-assessment/$assessmentId/$examtype/-utils/zustand-global-states/ai-add-questions-dialog-zustand';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useTranslation } from 'react-i18next';
+import { actionName } from '@/lib/action-names';
 
 interface AIQuestionsPreviewProps {
     task: AITaskIndividualListInterface;
@@ -71,7 +72,6 @@ interface AIQuestionsPreviewProps {
     handleGenerateQuestionsForAssessment?: (pdfId?: string, prompt?: string) => void;
     pollGenerateQuestionsFromText?: (data: QuestionsFromTextData) => void;
     pollGenerateQuestionsFromAudio?: (data: QuestionsFromTextData, taskId: string) => void;
-    heading?: string;
     openQuestionsPreview: boolean;
     setOpenQuestionsPreview: Dispatch<SetStateAction<boolean>>;
     sectionsForm?: UseFormReturn<SectionFormType>;
@@ -527,12 +527,12 @@ const AIQuestionsPreview = ({
                             type="button"
                             scale="small"
                             buttonType="primary"
-                            className="inline-flex items-center gap-1.5 rounded-lg !bg-primary-500 px-3 py-1.5 text-xs font-medium !text-white shadow-sm hover:!bg-primary-600"
+                            className="inline-flex items-center gap-1.5 rounded-lg !bg-primary-500 px-3 py-1.5 text-xs font-medium !text-primary-foreground shadow-sm hover:!bg-primary-600"
                             onClick={() => handlViewQuestionsList(task.id)}
                         >
                             {getQuestionsListMutation.status === 'pending' ? (
                                 <>
-                                    <div className="mr-1 size-3 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
+                                    <div className="me-1 size-3 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent"></div>
                                     <span>{t('trigger.loading')}</span>
                                 </>
                             ) : (
@@ -559,7 +559,7 @@ const AIQuestionsPreview = ({
                                                 className="size-9 rounded-full border bg-muted object-contain"
                                             />
                                             <div className="flex flex-col">
-                                                <span className="text-sm font-bold leading-tight text-foreground/90">
+                                                <span className="text-sm font-semibold leading-tight text-foreground/90">
                                                     {form.getValues('title')}
                                                 </span>
                                                 {/* A digitised paper says what it found, so the
@@ -837,7 +837,7 @@ const AIQuestionsPreview = ({
                                                                             <div className="flex items-center justify-between gap-4">
                                                                                 <div className="flex items-center gap-4">
                                                                                     <span
-                                                                                        className={`text-5xl font-bold ${isSelected ? 'text-blue-600' : 'text-gray-400'}`}
+                                                                                        className={`text-5xl font-semibold ${isSelected ? 'text-blue-600' : 'text-neutral-500'}`}
                                                                                     >
                                                                                         {index + 1}
                                                                                     </span>
@@ -854,7 +854,7 @@ const AIQuestionsPreview = ({
                                                                                         <DropdownMenuTrigger
                                                                                             asChild
                                                                                         >
-                                                                                            <MyButton
+                                                                                            <MyButton title={actionName('more')}
                                                                                                 type="button"
                                                                                                 scale="large"
                                                                                                 buttonType="secondary"
@@ -964,9 +964,9 @@ const AIQuestionsPreview = ({
                                     <div className="relative size-full flex-1 overflow-hidden bg-muted/10">
                                         {questions && questions.length === 0 ? (
                                             <div className="flex size-full items-center justify-center">
-                                                <h1 className="font-medium text-muted-foreground">
+                                                <p className="font-medium text-muted-foreground">
                                                     {t('content.noQuestionsExist')}
-                                                </h1>
+                                                </p>
                                             </div>
                                         ) : (
                                             <div className="size-full overflow-y-auto p-8">

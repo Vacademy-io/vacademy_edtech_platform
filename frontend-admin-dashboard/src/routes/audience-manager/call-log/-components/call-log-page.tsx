@@ -10,31 +10,26 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowsClockwise, User } from '@phosphor-icons/react';
+import { useQueryClient } from '@tanstack/react-query';
+import { ArrowsClockwise } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { TeamPicker } from '@/components/shared/crm/TeamPicker';
-import {
-    fetchCounsellors,
-} from '@/routes/counsellors/-services/counsellor-workbench-services';
 import CallLogTab from './CallLogTab';
 import { PlaceCallDialog } from './PlaceCallDialog';
 import { SettingsQuickAccessButton } from '@/components/settings/quick-access/SettingsQuickAccessButton';
 import { SettingsTabs } from '@/routes/settings/-constants/terms';
 import CallIntelligenceTab from '../../reports/-components/call-intelligence-tab';
 import { useCallIntelligenceEnabled, TeamCoachingSection } from '@/components/shared/leads';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Segmented } from '@/components/design-system/segmented';
+import { ErrorState } from '@/components/design-system/empty-state';
+import { DatePickerButton } from '@/components/shared/crm-enhance/date-picker-button';
+import { CounsellorScopePicker } from '@/components/shared/crm/CounsellorScopePicker';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 // ── Date helpers (mirror the Reports shell) ────────────────────────────────
 
@@ -75,15 +70,13 @@ const hourRange = (hours: number): AppliedRange => {
     return { from: toDateInput(start), to: toDateInput(now), fromTs: start.getTime(), hours };
 };
 
-const ALL_COUNSELLORS_VALUE = '__ALL_COUNSELLORS__';
-
 // ── Page ───────────────────────────────────────────────────────────────────
 
 export function CallLogPage() {
     const { t } = useTranslation('audienceManagerCallLogPage');
     const setNavHeading = useNavHeadingStore((s) => s.setNavHeading);
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('header.navTitle')}</h1>);
+        setNavHeading(t('header.navTitle'));
     }, [setNavHeading, t]);
 
     const { instituteDetails } = useInstituteDetailsStore();
@@ -129,6 +122,14 @@ export function CallLogPage() {
         setTeamId(undefined);
         setCounsellorUserId(undefined);
     };
+    const isNarrowed =
+        applied.from !== defaults.from ||
+        applied.to !== defaults.to ||
+        fromDate !== defaults.from ||
+        toDate !== defaults.to ||
+        !!activeHours ||
+        !!teamId ||
+        !!counsellorUserId;
     const handleTeamChange = (next: string | undefined) => {
         setTeamId(next);
         setCounsellorUserId(undefined);
@@ -158,68 +159,50 @@ export function CallLogPage() {
     };
 
     return (
-        <div className="flex min-h-full flex-col gap-6 bg-neutral-50 p-6">
-            <header className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex flex-col gap-1">
-                    <h1 className="text-2xl font-bold tracking-tight text-neutral-900">
-                        {t('header.title')}
-                    </h1>
-                    <p className="text-sm text-neutral-600">{t('header.subtitle')}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                    <SettingsQuickAccessButton
-                        settingsKey={SettingsTabs.Telephony}
-                        label={t('header.callingSettings')}
-                    />
-                    <Button
-                        onClick={refresh}
-                        size="sm"
-                        variant="outline"
-                        disabled={!instituteId || isRefreshing}
-                        className="gap-2"
-                    >
-                        <ArrowsClockwise size={14} className={cn(isRefreshing && 'animate-spin')} />
-                        {t('header.refresh')}
-                    </Button>
-                    <PlaceCallDialog />
-                </div>
-            </header>
+        <div className="flex min-h-full flex-col gap-6">
+            <PageHeader
+                title={t('header.title')}
+                description={t('header.subtitle')}
+                actions={
+                    <>
+                        <SettingsQuickAccessButton
+                            settingsKey={SettingsTabs.Telephony}
+                            label={t('header.callingSettings')}
+                        />
+                        <Button
+                            onClick={refresh}
+                            variant="outline"
+                            disabled={!instituteId || isRefreshing}
+                        >
+                            <ArrowsClockwise size={16} className={cn(isRefreshing && 'animate-spin')} />
+                            {t('header.refresh')}
+                        </Button>
+                        <PlaceCallDialog />
+                    </>
+                }
+            />
 
-            {/* Shared filter bar */}
-            <div className="flex flex-wrap items-end gap-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-                <div className="flex items-center gap-1 self-end rounded-md border border-neutral-200 bg-white p-1">
-                    {HOUR_PRESETS.map((h) => (
-                        <button
-                            key={`h${h}`}
-                            type="button"
-                            onClick={() => applyHours(h)}
-                            className={cn(
-                                'rounded px-2.5 py-1 text-xs',
-                                activeHours === h
-                                    ? 'bg-primary-500 text-white'
-                                    : 'text-neutral-600 hover:bg-neutral-50'
-                            )}
-                        >
-                            {t('filters.presetHours', { hours: h })}
-                        </button>
-                    ))}
-                    <span className="mx-0.5 h-4 w-px bg-neutral-200" aria-hidden />
-                    {PRESETS.map((p) => (
-                        <button
-                            key={p.key}
-                            type="button"
-                            onClick={() => applyPreset(p.days)}
-                            className={cn(
-                                'rounded px-2.5 py-1 text-xs',
-                                activePreset === p.key
-                                    ? 'bg-primary-500 text-white'
-                                    : 'text-neutral-600 hover:bg-neutral-50'
-                            )}
-                        >
-                            {t('filters.presetLabel', { days: p.days })}
-                        </button>
-                    ))}
-                    <span className="mx-0.5 h-4 w-px bg-neutral-200" aria-hidden />
+            {/* Period on the left, whose calls on the right; both feed every block below. */}
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                    <Segmented
+                        value={activeHours ? `h${activeHours}` : activePreset ? `d${activePreset}` : ''}
+                        onChange={(key) => {
+                            const n = Number(key.slice(1));
+                            if (key.startsWith('h')) applyHours(n);
+                            else applyPreset(n);
+                        }}
+                        options={[
+                            ...HOUR_PRESETS.map((h) => ({
+                                value: `h${h}`,
+                                label: t('filters.presetHours', { hours: h }),
+                            })),
+                            ...PRESETS.map((preset) => ({
+                                value: `d${preset.key}`,
+                                label: t('filters.presetLabel', { days: preset.days }),
+                            })),
+                        ]}
+                    />
                     <Input
                         type="number"
                         min={1}
@@ -233,44 +216,38 @@ export function CallLogPage() {
                         placeholder={t('filters.customHoursPlaceholder')}
                         aria-label={t('filters.customHoursLabel')}
                         className={cn(
-                            'h-7 w-24 text-xs',
-                            activeHours && !HOUR_PRESETS.includes(activeHours as 1 | 3 | 6 | 24)
-                                ? 'border-primary-500'
-                                : ''
+                            'w-28',
+                            activeHours &&
+                                !HOUR_PRESETS.includes(activeHours as 1 | 3 | 6 | 24) &&
+                                'border-primary-300 bg-primary-50'
                         )}
                     />
-                </div>
-                <div className="flex flex-col gap-1">
-                    <Label htmlFor="cl-from" className="text-xs text-neutral-600">
-                        {t('filters.from')}
-                    </Label>
-                    <Input
-                        id="cl-from"
-                        type="date"
+                    <DatePickerButton
+                        label={t('filters.from')}
                         value={fromDate}
-                        onChange={(e) => setFromDate(e.target.value)}
-                        className="w-40"
+                        onChange={setFromDate}
+                        max={toDate || undefined}
                     />
-                </div>
-                <div className="flex flex-col gap-1">
-                    <Label htmlFor="cl-to" className="text-xs text-neutral-600">
-                        {t('filters.to')}
-                    </Label>
-                    <Input
-                        id="cl-to"
-                        type="date"
+                    <DatePickerButton
+                        label={t('filters.to')}
                         value={toDate}
-                        onChange={(e) => setToDate(e.target.value)}
-                        className="w-40"
+                        onChange={setToDate}
+                        min={fromDate || undefined}
                     />
+                    {(!!applied.hours ||
+                        fromDate !== applied.from ||
+                        toDate !== applied.to) && (
+                        <Button onClick={apply} disabled={!instituteId}>
+                            {t('filters.apply')}
+                        </Button>
+                    )}
+                    {isNarrowed && (
+                        <Button onClick={reset} variant="ghost">
+                            {t('filters.reset')}
+                        </Button>
+                    )}
                 </div>
-                <Button onClick={apply} size="sm" disabled={!instituteId}>
-                    {t('filters.apply')}
-                </Button>
-                <Button onClick={reset} size="sm" variant="ghost">
-                    {t('filters.reset')}
-                </Button>
-                <div className="ml-auto flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <TeamPicker
                         instituteId={instituteId}
                         value={teamId}
@@ -286,29 +263,19 @@ export function CallLogPage() {
 
             {/* Calls and Call Intelligence as tabs instead of stacked. */}
             {tabbed && (
-                <div className="flex w-fit rounded-lg border border-neutral-200 bg-white p-0.5">
-                    {(['calls', 'intel'] as const).map((k) => (
-                        <button
-                            key={k}
-                            type="button"
-                            onClick={() => setLogTab(k)}
-                            className={cn(
-                                'rounded-md px-4 py-1.5 font-medium transition-colors',
-                                logTab === k
-                                    ? 'bg-primary-500 text-white'
-                                    : 'text-neutral-600 hover:bg-neutral-100'
-                            )}
-                        >
-                            <span className="text-caption">{tPages(`callLog.tabs.${k}`)}</span>
-                        </button>
-                    ))}
-                </div>
+                <Tabs value={logTab} onValueChange={(v) => setLogTab(v as 'calls' | 'intel')}>
+                    <TabsList variant="line">
+                        {(['calls', 'intel'] as const).map((k) => (
+                            <TabsTrigger key={k} value={k}>
+                                {tPages(`callLog.tabs.${k}`)}
+                            </TabsTrigger>
+                        ))}
+                    </TabsList>
+                </Tabs>
             )}
 
             {!instituteId ? (
-                <div className="rounded-xl border border-warning-200 bg-warning-50 p-4 text-sm text-warning-700">
-                    {t('filters.noInstitute')}
-                </div>
+                <ErrorState title={t('filters.noInstitute')} />
             ) : tabbed && logTab === 'intel' ? null : (
                 <CallLogTab
                     instituteId={instituteId}
@@ -325,7 +292,7 @@ export function CallLogPage() {
                 per-counsellor leaderboard. Only when the institute has it enabled. */}
             {instituteId && callIntelligenceEnabled && (!tabbed || logTab === 'intel') && (
                 <div className="flex flex-col gap-3">
-                    <h2 className="text-base font-semibold text-neutral-900">
+                    <h2 className="text-title text-neutral-900">
                         {t('callIntelligence.heading')}
                     </h2>
                     <CallIntelligenceTab
@@ -345,63 +312,5 @@ export function CallLogPage() {
                 </div>
             )}
         </div>
-    );
-}
-
-// ── Counsellor scope picker (same contract as the Reports shell) ────────────
-
-function CounsellorScopePicker({
-    instituteId,
-    value,
-    onChange,
-}: {
-    instituteId: string;
-    value: string | undefined;
-    onChange: (userId: string | undefined) => void;
-}) {
-    const { t } = useTranslation('audienceManagerCallLogPage');
-    // Role-based roster: every COUNSELLOR-role user the caller may see —
-    // hierarchy scope for scoped callers, institute-wide for pure admins.
-    const rosterQuery = useQuery({
-        queryKey: ['report-counsellor-roster', instituteId],
-        enabled: !!instituteId,
-        retry: false,
-        staleTime: 5 * 60 * 1000,
-        queryFn: () => fetchCounsellors(instituteId, { size: 500 }),
-    });
-
-    const options = useMemo(
-        () =>
-            (rosterQuery.data?.content ?? [])
-                .map((c) => ({ id: c.user_id, name: c.full_name ?? c.email ?? c.user_id }))
-                .sort((a, b) => a.name.localeCompare(b.name)),
-        [rosterQuery.data]
-    );
-
-    if (rosterQuery.isError || options.length === 0) return null;
-
-    return (
-        <Select
-            value={value ?? ALL_COUNSELLORS_VALUE}
-            onValueChange={(v) => onChange(v === ALL_COUNSELLORS_VALUE ? undefined : v)}
-        >
-            <SelectTrigger
-                className="h-9 w-52 bg-white"
-                aria-label={t('counsellorPicker.ariaLabel')}
-            >
-                <User className="mr-1.5 size-4 shrink-0 text-neutral-400" />
-                <SelectValue placeholder={t('counsellorPicker.allCounsellors')} />
-            </SelectTrigger>
-            <SelectContent>
-                <SelectItem value={ALL_COUNSELLORS_VALUE}>
-                    {t('counsellorPicker.allCounsellors')}
-                </SelectItem>
-                {options.map((o) => (
-                    <SelectItem key={o.id} value={o.id}>
-                        {o.name}
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
     );
 }

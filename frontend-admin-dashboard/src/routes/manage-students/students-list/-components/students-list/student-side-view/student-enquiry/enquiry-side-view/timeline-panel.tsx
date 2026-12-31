@@ -40,99 +40,101 @@ import {
     WhatsappLogo,
     Repeat,
 } from '@phosphor-icons/react';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { Segmented } from '@/components/design-system/segmented';
 
 // ─── Action Type Icons & Colors ──────────────────────────────────────────────
 
 const ACTION_CONFIG: Record<string, { icon: ReactNode; color: string; bgColor: string }> = {
     // ── New creatable types ──
     NOTE: {
-        icon: <NotePencil weight="fill" className="size-4" />,
-        color: 'text-blue-600',
-        bgColor: 'bg-blue-100',
+        icon: <NotePencil className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     CALL_LOG: {
-        icon: <Phone weight="fill" className="size-4" />,
-        color: 'text-teal-600',
-        bgColor: 'bg-teal-100',
+        icon: <Phone className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     FOLLOW_UP: {
-        icon: <CalendarCheck weight="fill" className="size-4" />,
-        color: 'text-violet-600',
-        bgColor: 'bg-violet-100',
+        icon: <CalendarCheck className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     MEETING: {
-        icon: <Buildings weight="fill" className="size-4" />,
-        color: 'text-orange-600',
-        bgColor: 'bg-orange-100',
+        icon: <Buildings className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     // ── Legacy types (display only — backward compat) ──
     NOTE_ADDED: {
-        icon: <NotePencil weight="fill" className="size-4" />,
-        color: 'text-blue-600',
-        bgColor: 'bg-blue-100',
+        icon: <NotePencil className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     STATUS_CHANGE: {
-        icon: <ArrowsClockwise weight="fill" className="size-4" />,
-        color: 'text-amber-600',
-        bgColor: 'bg-amber-100',
+        icon: <ArrowsClockwise className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     COUNSELOR_ASSIGNED: {
-        icon: <User weight="fill" className="size-4" />,
-        color: 'text-purple-600',
-        bgColor: 'bg-purple-100',
+        icon: <User className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     APPLICATION_SUBMITTED: {
-        icon: <ClipboardText weight="fill" className="size-4" />,
-        color: 'text-green-600',
-        bgColor: 'bg-green-100',
+        icon: <ClipboardText className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     APPLICATION_TRANSITIONED: {
-        icon: <ArrowRight weight="bold" className="size-4" />,
-        color: 'text-indigo-600',
-        bgColor: 'bg-indigo-100',
+        icon: <ArrowRight className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     PHONE_CALL: {
-        icon: <Phone weight="fill" className="size-4" />,
-        color: 'text-teal-600',
-        bgColor: 'bg-teal-100',
+        icon: <Phone className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     EMAIL_SENT: {
-        icon: <EnvelopeSimple weight="fill" className="size-4" />,
-        color: 'text-sky-600',
-        bgColor: 'bg-sky-100',
+        icon: <EnvelopeSimple className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     PAYMENT_SUCCESS: {
-        icon: <CurrencyCircleDollar weight="fill" className="size-4" />,
+        icon: <CurrencyCircleDollar className="size-4" />,
         color: 'text-emerald-600',
         bgColor: 'bg-emerald-100',
     },
     CAMPUS_VISIT: {
-        icon: <Buildings weight="fill" className="size-4" />,
-        color: 'text-orange-600',
-        bgColor: 'bg-orange-100',
+        icon: <Buildings className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     DUPLICATE_MERGED: {
-        icon: <GitMerge weight="fill" className="size-4" />,
+        icon: <GitMerge className="size-4" />,
         color: 'text-neutral-600',
         bgColor: 'bg-neutral-100',
     },
     // An existing lead contacted us again through a WhatsApp chatbot flow — no new lead created.
     RE_ENQUIRY: {
-        icon: <WhatsappLogo weight="fill" className="size-4" />,
-        color: 'text-info-600',
-        bgColor: 'bg-info-100',
+        icon: <WhatsappLogo className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     // An existing lead enquired again through a form, ad or list (repeat-lead handling).
     REATTEMPT: {
-        icon: <Repeat weight="fill" className="size-4" />,
-        color: 'text-warning-600',
-        bgColor: 'bg-warning-100',
+        icon: <Repeat className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     // The same form filled again with other answers, now on the lead (repeat-lead handling).
     ANSWERS_UPDATED: {
-        icon: <NotePencil weight="fill" className="size-4" />,
-        color: 'text-info-600',
-        bgColor: 'bg-info-100',
+        icon: <NotePencil className="size-4" />,
+        color: 'text-neutral-600',
+        bgColor: 'bg-neutral-100',
     },
     DEFAULT: {
         icon: <PushPin weight="fill" className="size-4" />,
@@ -156,22 +158,22 @@ const buildNoteActionTypes = (t: TFunction) => [
     {
         value: 'NOTE',
         label: t('addNote.actionTypes.note'),
-        icon: <NotePencil weight="fill" className="size-3.5" />,
+        icon: <NotePencil className="size-3.5" />,
     },
     {
         value: 'CALL_LOG',
         label: t('addNote.actionTypes.callLog'),
-        icon: <Phone weight="fill" className="size-3.5" />,
+        icon: <Phone className="size-3.5" />,
     },
     {
         value: 'FOLLOW_UP',
         label: t('addNote.actionTypes.followUp'),
-        icon: <CalendarCheck weight="fill" className="size-3.5" />,
+        icon: <CalendarCheck className="size-3.5" />,
     },
     {
         value: 'MEETING',
         label: t('addNote.actionTypes.meeting'),
-        icon: <Buildings weight="fill" className="size-3.5" />,
+        icon: <Buildings className="size-3.5" />,
     },
 ];
 
@@ -205,10 +207,8 @@ export const TimelineEventItem = ({ event }: { event: TimelineEvent }) => {
             {/* Content */}
             <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">
-                    <h4 className="text-sm font-medium leading-tight text-neutral-800">
-                        {event.title}
-                    </h4>
-                    <span className="shrink-0 text-caption font-medium tabular-nums text-neutral-400">
+                    <h4 className="text-body font-semibold text-neutral-900">{event.title}</h4>
+                    <span className="shrink-0 text-caption font-medium tabular-nums text-neutral-500">
                         {formatTime(event.created_at)}
                     </span>
                 </div>
@@ -252,7 +252,7 @@ export const TimelineEventItem = ({ event }: { event: TimelineEvent }) => {
 
                 {/* Actor info */}
                 {event.actor_name && (
-                    <p className="mt-1.5 text-caption text-neutral-400">
+                    <p className="mt-1.5 text-caption text-neutral-500">
                         {t('event.actorPrefix')}{' '}
                         <span className="font-medium text-neutral-500">{event.actor_name}</span>
                     </p>
@@ -274,7 +274,7 @@ export const TimelineEventItem = ({ event }: { event: TimelineEvent }) => {
                             {entries.map(([key, value]) => (
                                 <span
                                     key={key}
-                                    className="inline-flex items-center gap-1 rounded-md border border-neutral-100 bg-neutral-50 px-2 py-0.5 text-caption text-neutral-500"
+                                    className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                 >
                                     <span className="font-medium text-neutral-600">
                                         {key.replace(/_/g, ' ')}:
@@ -360,7 +360,7 @@ const AddNoteForm = ({ entityType, entityId }: AddNoteFormProps) => {
         return (
             <button
                 onClick={() => setIsExpanded(true)}
-                className="flex w-full items-center gap-2 rounded-xl border-2 border-dashed border-neutral-200 bg-neutral-50/50 px-4 py-3 text-sm text-neutral-500 transition-all duration-200 hover:border-primary-300 hover:bg-primary-50/30 hover:text-primary-600"
+                className="flex w-full items-center gap-2 rounded-lg border border-dashed border-neutral-300 bg-neutral-50/50 px-4 py-3 text-sm text-neutral-500 transition-colors hover:border-primary-300 hover:bg-primary-50/30 hover:text-primary-600"
             >
                 <svg
                     className="size-4"
@@ -377,25 +377,23 @@ const AddNoteForm = ({ entityType, entityId }: AddNoteFormProps) => {
     }
 
     return (
-        <div className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm">
+        <div className="rounded-xl border border-neutral-200 bg-white p-3">
             {/* Action type selector */}
-            <div className="mb-2 flex items-center gap-1.5">
-                {noteActionTypes.map((type) => (
-                    <button
-                        key={type.value}
-                        onClick={() => setActionType(type.value)}
-                        className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-all
-                            ${
-                                actionType === type.value
-                                    ? 'bg-primary-100 text-primary-700 ring-1 ring-primary-300'
-                                    : 'bg-neutral-50 text-neutral-500 hover:bg-neutral-100'
-                            }`}
-                    >
-                        {type.icon}
-                        {type.label}
-                    </button>
-                ))}
-            </div>
+            <Segmented
+                size="small"
+                className="mb-2"
+                value={actionType}
+                onChange={setActionType}
+                options={noteActionTypes.map((type) => ({
+                    value: type.value,
+                    label: (
+                        <>
+                            {type.icon}
+                            {type.label}
+                        </>
+                    ),
+                }))}
+            />
 
             {/* Note input — rich text editor with formatting toolbar */}
             <div
@@ -423,7 +421,7 @@ const AddNoteForm = ({ entityType, entityId }: AddNoteFormProps) => {
 
             {/* Actions */}
             <div className="mt-2 flex items-center justify-between">
-                <span className="text-caption text-neutral-400">{t('addNote.submitHint')}</span>
+                <span className="text-caption text-neutral-500">{t('addNote.submitHint')}</span>
                 <div className="flex items-center gap-2">
                     <Button
                         variant="ghost"
@@ -439,7 +437,7 @@ const AddNoteForm = ({ entityType, entityId }: AddNoteFormProps) => {
                     </Button>
                     <Button
                         size="sm"
-                        className="h-7 bg-primary-500 px-3 text-xs text-white hover:bg-primary-600"
+                        className="h-7 bg-primary-500 px-3 text-xs text-primary-foreground hover:bg-primary-solid-hover"
                         onClick={handleSubmit}
                         disabled={createMutation.isPending || !canSubmit}
                     >
@@ -471,9 +469,9 @@ export const TimelinePanel = ({ entityType, entityId }: TimelinePanelProps) => {
             {/* Section Header */}
             <div className="flex items-center gap-2">
                 <div className="h-3.5 w-1 rounded-full bg-primary-500" />
-                <h4 className="text-sm font-semibold text-neutral-700">{t('header.title')}</h4>
+                <h4 className="text-body font-semibold text-neutral-900">{t('header.title')}</h4>
                 {data?.totalElements !== undefined && (
-                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-semibold text-neutral-500">
+                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                         {data.totalElements}
                     </span>
                 )}
@@ -501,7 +499,7 @@ export const TimelinePanel = ({ entityType, entityId }: TimelinePanelProps) => {
 
             {/* Events List */}
             {data && data.content.length > 0 && (
-                <div className="rounded-xl border border-neutral-100 bg-white p-4 shadow-sm">
+                <div className="rounded-xl border border-neutral-100 bg-white p-4">
                     {data.content.map((event) => (
                         <TimelineEventItem key={event.id} event={event} />
                     ))}
@@ -509,7 +507,7 @@ export const TimelinePanel = ({ entityType, entityId }: TimelinePanelProps) => {
                     {/* Pagination */}
                     {data.totalPages > 1 && (
                         <div className="mt-4 flex items-center justify-between border-t border-neutral-100 pt-3">
-                            <span className="text-caption text-neutral-400">
+                            <span className="text-caption text-neutral-500">
                                 {t('pagination.pageInfo', {
                                     current: page + 1,
                                     total: data.totalPages,
@@ -544,11 +542,7 @@ export const TimelinePanel = ({ entityType, entityId }: TimelinePanelProps) => {
 
             {/* Empty State */}
             {data && data.content.length === 0 && (
-                <div className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-neutral-200 bg-neutral-50/50 py-8 text-center">
-                    <ClipboardText weight="fill" className="size-8 text-neutral-400" />
-                    <p className="text-sm font-medium text-neutral-500">{t('empty.title')}</p>
-                    <p className="text-xs text-neutral-400">{t('empty.description')}</p>
-                </div>
+                <EmptyState compact title={t('empty.title')} description={t('empty.description')} />
             )}
         </div>
     );

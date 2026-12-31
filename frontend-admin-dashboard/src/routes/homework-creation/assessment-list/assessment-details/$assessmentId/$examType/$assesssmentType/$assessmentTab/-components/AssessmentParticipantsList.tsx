@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 // @ts-nocheck
 
-import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { getBatchDetailsListOfStudents } from '../-services/assessment-details-services';
@@ -174,9 +174,7 @@ export const AssessmentParticipantsList = ({ batchId }: { batchId: string }) => 
                 </div>
             </DialogTrigger>
             <DialogContent className="no-scrollbar !m-0 flex h-[90vh] !w-full !max-w-[90vw] flex-col gap-6 overflow-y-auto !p-0">{/* design-lint-ignore: vh/vw dialog sizing matches MyDialog primitive */}
-                <h1 className="rounded-t-lg bg-primary-100 p-4 font-semibold text-primary-500">
-                    Participants List
-                </h1>
+                <DialogTitle className="border-b border-neutral-200 px-4 py-4 pe-12 sm:px-6">Participants List</DialogTitle>
                 {getParticipantsData.status === 'pending' ? (
                     <DashboardLoader />
                 ) : (

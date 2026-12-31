@@ -2,15 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18next from 'i18next';
 import { toast } from 'sonner';
-import {
-    MagnifyingGlass,
-    PencilSimple,
-    Plus,
-    Tag,
-    TrashSimple,
-    WarningCircle,
-} from '@phosphor-icons/react';
-import { Input } from '@/components/ui/input';
+import { PencilSimple, Plus, TrashSimple } from '@phosphor-icons/react';
 import {
     Select,
     SelectContent,
@@ -42,6 +34,10 @@ import {
     RoleTerms,
     SystemTerms,
 } from '@/routes/settings/-components/NamingSettings';
+import { EmptyState as EmptyStateBase } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
+import { actionName } from '@/lib/action-names';
+import { formatDate } from '@/lib/formatters';
 
 interface CouponListProps {
     onCreate: () => void;
@@ -65,13 +61,9 @@ const formatDiscount = (c: CouponSummary): string => {
 
 const formatValidity = (c: CouponSummary): string => {
     if (!c.redeem_end_date) return i18next.t('settingsCouponList:validity.noExpiry');
-    const end = new Date(c.redeem_end_date).toLocaleDateString(undefined, {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-    });
+    const end = formatDate(c.redeem_end_date);
     return c.redeem_start_date
-        ? `${new Date(c.redeem_start_date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} → ${end}`
+        ? `${formatDate(c.redeem_start_date, { year: undefined })} → ${end}`
         : i18next.t('settingsCouponList:validity.until', { date: end });
 };
 
@@ -140,22 +132,15 @@ export const CouponList = ({ onCreate, onEdit }: CouponListProps) => {
             {/* Filter strip + create CTA */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center">
-                    <div className="relative flex-1 sm:max-w-xs">
-                        <MagnifyingGlass
-                            size={16}
-                            className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                        />
-                        <Input
-                            value={search}
-                            onChange={(e) => {
+                    <SearchField
+                        value={search}
+                        onChange={(e) => {
                                 setSearch(e.target.value);
                                 setPage(0);
                             }}
-                            placeholder={t('filters.searchPlaceholder')}
-                            className="pl-9"
-                            aria-label={t('filters.searchAriaLabel')}
-                        />
-                    </div>
+                        placeholder={t('filters.searchPlaceholder')}
+                        aria-label={t('filters.searchAriaLabel')}
+                    />
                     <Select
                         value={status}
                         onValueChange={(v) => {
@@ -181,7 +166,7 @@ export const CouponList = ({ onCreate, onEdit }: CouponListProps) => {
             </div>
 
             {/* Table */}
-            <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
+            <div className="overflow-hidden rounded-xl border border-neutral-200">
                 {isLoading ? (
                     <SkeletonRows />
                 ) : isError ? (
@@ -207,11 +192,11 @@ export const CouponList = ({ onCreate, onEdit }: CouponListProps) => {
                             {rows.map((c) => (
                                 <TableRow key={c.id} className={cn(isFetching && 'opacity-60')}>
                                     <TableCell>
-                                        <span className="rounded bg-primary-50 px-2 py-0.5 font-mono text-caption font-semibold text-primary-700">
+                                        <span className="rounded bg-neutral-100 px-2 py-0.5 font-mono text-caption font-semibold text-neutral-700">
                                             {c.code}
                                         </span>
                                         {c.source_type === 'PRODUCT_PAGE' && (
-                                            <span className="ml-2 text-caption text-neutral-400">
+                                            <span className="ms-2 text-caption text-neutral-500">
                                                 {t('table.productPageBadge')}
                                             </span>
                                         )}
@@ -234,7 +219,7 @@ export const CouponList = ({ onCreate, onEdit }: CouponListProps) => {
                                     </TableCell>
                                     <TableCell className="text-right">
                                         <div className="inline-flex gap-1">
-                                            <MyButton
+                                            <MyButton title={actionName('edit')}
                                                 buttonType="secondary"
                                                 scale="small"
                                                 layoutVariant="icon"
@@ -243,7 +228,7 @@ export const CouponList = ({ onCreate, onEdit }: CouponListProps) => {
                                             >
                                                 <PencilSimple size={14} />
                                             </MyButton>
-                                            <MyButton
+                                            <MyButton title={actionName('delete')}
                                                 buttonType="secondary"
                                                 scale="small"
                                                 layoutVariant="icon"
@@ -286,36 +271,31 @@ const EmptyState = ({ hasFilters, onCreate }: { hasFilters: boolean; onCreate: (
     const { t } = useTranslation('settingsCouponList');
     const learnerPlural = getTerminologyPlural(RoleTerms.Learner, SystemTerms.Learner);
     return (
-    <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-        <Tag size={36} className="mb-3 text-neutral-300" />
-        <h3 className="text-subtitle font-semibold text-neutral-700">
-            {hasFilters ? t('empty.filteredTitle') : t('empty.emptyTitle')}
-        </h3>
-        <p className="mt-1 max-w-sm text-caption text-neutral-500">
-            {hasFilters
-                ? t('empty.filteredSubtitle')
-                : t('empty.emptySubtitle', { learnerPlural: learnerPlural.toLowerCase() })}
-        </p>
-        {!hasFilters && (
-            <MyButton buttonType="primary" scale="medium" onClick={onCreate} className="mt-4">
+    <EmptyStateBase
+        title={hasFilters ? t('empty.filteredTitle') : t('empty.emptyTitle')}
+        description={hasFilters
+            ? t('empty.filteredSubtitle')
+            : t('empty.emptySubtitle', { learnerPlural: learnerPlural.toLowerCase() })}
+        action={!hasFilters && (
+            <MyButton buttonType="secondary" scale="medium" onClick={onCreate} className="mt-4">
                 <Plus size={16} />
                 {t('actions.createCoupon')}
             </MyButton>
         )}
-    </div>
+    />
     );
 };
 
 const ErrorState = ({ message, onRetry }: { message: string; onRetry: () => void }) => {
     const { t } = useTranslation('settingsCouponList');
     return (
-        <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-            <WarningCircle size={36} className="mb-3 text-danger-500" />
-            <h3 className="text-subtitle font-semibold text-neutral-700">{t('errors.loadTitle')}</h3>
-            <p className="mt-1 max-w-md text-caption text-neutral-500">{message}</p>
-            <MyButton buttonType="secondary" scale="medium" onClick={onRetry} className="mt-4">
-                {t('actions.tryAgain')}
-            </MyButton>
-        </div>
+        <EmptyStateBase
+            tone="danger"
+            title={t('errors.loadTitle')}
+            description={message}
+            action={<MyButton buttonType="secondary" scale="medium" onClick={onRetry} >
+                    {t('actions.tryAgain')}
+                </MyButton>}
+        />
     );
 };

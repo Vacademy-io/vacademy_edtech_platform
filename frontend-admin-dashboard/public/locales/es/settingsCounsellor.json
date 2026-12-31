@@ -25,7 +25,7 @@
         "label": "Buscar orientadores",
         "placeholder": "Escribe para buscar orientadores...",
         "loading": "Buscando...",
-        "alreadyAdded": "✓ Ya añadido",
+        "alreadyAdded": "Ya añadido",
         "noneFound": "No se encontraron orientadores"
     },
     "selected": {

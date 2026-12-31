@@ -1,13 +1,20 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
-import { BarChart, Trophy, Loader2, PieChart, Cloud, Activity, Users } from 'lucide-react';
-import { ChatText } from '@phosphor-icons/react';
+import {
+    ChatText,
+    Trophy,
+    CircleNotch,
+    ChartPie,
+    Cloud,
+} from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { LeaderboardModal } from './LeaderboardModal';
 import { ResponseDistributionModal } from './ResponseDistributionModal';
 import type { QuizSlideData } from '../utils/types';
 import { WordCloudModal } from './WordCloudModal';
+import { STAGE_BAR, STAGE_BUTTON } from './stage';
+import { cn } from '@/lib/utils';
 import { BASE_URL } from '@/constants/urls';
 import { latestResponsePerParticipant } from '../utils/liveSession';
 import {
@@ -59,10 +66,9 @@ const CountdownTimer: React.FC<{ secondsRemaining: number; totalSeconds: number;
     const strokeDashoffset = circumference - (percentage / 100) * circumference;
 
     const getColor = () => {
-      if (isExpired) return 'text-red-500';
-      if (secondsRemaining <= 5) return 'text-red-400';
-      if (secondsRemaining <= 15) return 'text-amber-400';
-      return 'text-emerald-400';
+      if (isExpired || secondsRemaining <= 5) return 'text-danger-300';
+      if (secondsRemaining <= 15) return 'text-warning-300';
+      return 'text-white';
     };
 
     const getStrokeColor = () => {
@@ -73,7 +79,7 @@ const CountdownTimer: React.FC<{ secondsRemaining: number; totalSeconds: number;
     };
 
     return (
-      <div className="flex items-center gap-2 bg-slate-900/60 backdrop-blur-md border border-slate-700/50 rounded-xl px-3 py-1.5 shadow-lg">
+      <div className="flex items-center gap-2">
         <div className="relative w-10 h-10">
           <svg className="w-10 h-10 -rotate-90" viewBox="0 0 40 40">
             <circle cx="20" cy="20" r="18" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="2.5" />
@@ -90,14 +96,14 @@ const CountdownTimer: React.FC<{ secondsRemaining: number; totalSeconds: number;
               className="transition-all duration-1000 ease-linear"
             />
           </svg>
-          <div className={`absolute inset-0 flex items-center justify-center text-xs font-bold ${getColor()}`}>
+          <div className={`absolute inset-0 flex items-center justify-center text-caption font-semibold tabular-nums ${getColor()}`}>
             {isExpired ? '0' : secondsRemaining}
           </div>
         </div>
         {isExpired ? (
-          <span className="text-red-400 text-xs font-semibold animate-pulse">Time's up!</span>
+          <span className="text-caption font-semibold text-danger-300">Time's up!</span>
         ) : (
-          <span className={`text-xs font-medium ${getColor()}`}>
+          <span className={`text-caption font-medium ${getColor()}`}>
             Seconds
           </span>
         )}
@@ -211,13 +217,14 @@ export const ResponseOverlay: React.FC<ResponseOverlayProps> = ({ sessionId, sli
                 onClose={ranking.close}
                 className="pb-44 pt-20"
             />
-            <div className="absolute bottom-20 left-1/2 z-[1005] flex w-max -translate-x-1/2 items-center gap-3 rounded-2xl border border-white/10 bg-black/30 p-3 text-white shadow-2xl backdrop-blur-xl transition-all duration-300 ease-in-out pointer-events-auto">
-                {/* Enhanced background effects */}
-                <div className="pointer-events-none absolute inset-0 rounded-2xl bg-gradient-to-r from-slate-900/20 via-transparent to-slate-900/20" />
-
-                {/* Countdown Timer Display */}
+            <div
+                className={cn(
+                    STAGE_BAR,
+                    'pointer-events-auto absolute bottom-20 left-1/2 z-[1005] flex w-max -translate-x-1/2 items-center gap-3 px-4 py-2'
+                )}
+            >
                 {defaultSecondsForQuestion > 0 && (
-                    <div className="relative flex items-center pr-3 border-r border-white/20">
+                    <div className="border-e border-white/15 pe-4">
                         <CountdownTimer
                             secondsRemaining={secondsRemaining}
                             totalSeconds={defaultSecondsForQuestion}
@@ -226,61 +233,46 @@ export const ResponseOverlay: React.FC<ResponseOverlayProps> = ({ sessionId, sli
                     </div>
                 )}
 
-                {/* Response counter section */}
-                <div className="relative flex items-center gap-3 border-r border-white/20 pr-4 pl-1">
-                    <div className="rounded-xl bg-gradient-to-r from-blue-500 to-cyan-500 p-2 shadow-lg">
-                        <Activity size={20} className="text-white" />
-                    </div>
-                    <div className="flex flex-col">
-                        <span className="text-xs font-medium text-white/60">Live Responses</span>
-                        <div className="flex items-center gap-2">
-                            {isLoading ? (
-                                <Loader2 size={18} className="animate-spin text-blue-400" />
-                            ) : (
-                                <span className="text-xl font-bold text-white">
-                                    {respondentCount}
-                                </span>
-                            )}
-                            <Users size={16} className="text-white/60" />
-                        </div>
-                    </div>
+                <div className="border-e border-white/15 pe-4">
+                    <p className="text-caption text-white/70">Live Responses</p>
+                    <p className="text-subtitle font-semibold tabular-nums">
+                        {isLoading ? (
+                            <CircleNotch size={18} className="animate-spin text-white/70" />
+                        ) : (
+                            respondentCount
+                        )}
+                    </p>
                 </div>
 
-                {/* Action buttons */}
-                <div className="relative flex items-center gap-2">
+                <div className="flex items-center gap-1">
                     <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-10 rounded-xl border-orange-400/50 bg-orange-500/10 px-4 font-semibold text-orange-300 shadow-lg backdrop-blur-sm transition-all duration-300 ease-out hover:scale-105 hover:border-orange-400 hover:bg-orange-500/20 hover:text-orange-200"
+                        variant="ghost"
+                        className={STAGE_BUTTON}
                         onClick={() => setIsLeaderboardOpen(true)}
                     >
                         {/* Typed-answer slides: who wrote what (same list, no ranking). */}
-                        {isMcqQuestion ? (
-                            <Trophy size={16} className="mr-2" />
-                        ) : (
-                            <ChatText size={16} className="mr-2" />
-                        )}
-                        <span className="hidden sm:inline">{isMcqQuestion ? 'Leaderboard' : 'Typed answers'}</span>
+                        {isMcqQuestion ? <Trophy size={18} /> : <ChatText size={18} />}
+                        <span className="hidden sm:inline">
+                            {isMcqQuestion ? 'Leaderboard' : 'Typed answers'}
+                        </span>
                     </Button>
 
                     {isMcqQuestion ? (
                         <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-10 rounded-xl border-blue-400/50 bg-blue-500/10 px-4 font-semibold text-blue-300 shadow-lg backdrop-blur-sm transition-all duration-300 ease-out hover:scale-105 hover:border-blue-400 hover:bg-blue-500/20 hover:text-blue-200"
+                            variant="ghost"
+                            className={STAGE_BUTTON}
                             onClick={() => setIsDistributionOpen(true)}
                         >
-                            <PieChart size={16} className="mr-2" />
+                            <ChartPie size={18} />
                             <span className="hidden sm:inline">Distribution</span>
                         </Button>
                     ) : (
                         <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-10 rounded-xl border-teal-400/50 bg-teal-500/10 px-4 font-semibold text-teal-300 shadow-lg backdrop-blur-sm transition-all duration-300 ease-out hover:scale-105 hover:border-teal-400 hover:bg-teal-500/20 hover:text-teal-200"
+                            variant="ghost"
+                            className={STAGE_BUTTON}
                             onClick={() => setIsWordCloudOpen(true)}
                         >
-                            <Cloud size={16} className="mr-2" />
+                            <Cloud size={18} />
                             <span className="hidden sm:inline">Word Cloud</span>
                         </Button>
                     )}

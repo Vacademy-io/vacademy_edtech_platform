@@ -225,11 +225,6 @@ export function TeamImportDialog({
             onOpenChange={close}
             heading={t('import.heading')}
             dialogWidth="max-w-2xl"
-            headerActions={
-                <span className="flex size-8 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                    <UploadSimple size={18} />
-                </span>
-            }
             footer={footer}
         >
             {stage === 'select' && (
@@ -279,7 +274,7 @@ export function TeamImportDialog({
                     <div
                         {...getRootProps()}
                         className={cn(
-                            'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-neutral-300 bg-white p-8 text-center transition-colors hover:border-primary-300',
+                            'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-300 bg-white p-8 text-center transition-colors hover:border-primary-300',
                             isDragActive && 'border-primary-400 bg-primary-50',
                             (parsing || !existingQuery.data) && 'pointer-events-none opacity-60'
                         )}
@@ -316,11 +311,13 @@ export function TeamImportDialog({
                     </div>
                     <div className="grid grid-cols-3 gap-3">
                         <div className="rounded-lg border border-success-200 bg-success-50 p-3">
-                            <div className="text-h3 font-bold text-success-700">{validCount}</div>
+                            <div className="text-h3 font-semibold text-success-700">
+                                {validCount}
+                            </div>
                             <div className="text-caption text-success-700">{t('import.ready')}</div>
                         </div>
                         <div className="rounded-lg border border-danger-200 bg-danger-50 p-3">
-                            <div className="text-h3 font-bold text-danger-700">
+                            <div className="text-h3 font-semibold text-danger-700">
                                 {parsed.errors.length}
                             </div>
                             <div className="text-caption text-danger-700">
@@ -328,7 +325,7 @@ export function TeamImportDialog({
                             </div>
                         </div>
                         <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3">
-                            <div className="text-h3 font-bold text-neutral-800">
+                            <div className="text-h3 font-semibold text-neutral-800">
                                 {parsed.totalCount}
                             </div>
                             <div className="text-caption text-neutral-600">
@@ -339,7 +336,7 @@ export function TeamImportDialog({
 
                     {parsed.errors.length > 0 && (
                         <div>
-                            <div className="mb-1.5 text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                            <div className="mb-1.5 text-caption font-medium text-neutral-500">
                                 {t('import.skippedTitle')}
                             </div>
                             <ScrollArea className="max-h-44 rounded-lg border border-neutral-200">
@@ -371,7 +368,7 @@ export function TeamImportDialog({
 
                     {validCount > 0 && (
                         <div>
-                            <div className="mb-1.5 text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                            <div className="mb-1.5 text-caption font-medium text-neutral-500">
                                 {t('import.readyTitle')}
                             </div>
                             <ScrollArea className="max-h-52 rounded-lg border border-neutral-200">
@@ -408,7 +405,7 @@ export function TeamImportDialog({
                     )}
 
                     {validCount > 0 && (
-                        <div className="flex items-start gap-2.5 rounded-lg bg-info-50 px-3 py-2.5 text-caption text-info-700">
+                        <div className="flex items-start gap-2.5 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-caption text-neutral-700">
                             <Info size={16} className="mt-0.5 shrink-0" />
                             <span>{t('import.emailNote', { count: validCount })}</span>
                         </div>
@@ -431,20 +428,14 @@ export function TeamImportDialog({
                         </>
                     ) : (
                         <div className="flex flex-col items-center py-2 text-center">
-                            <div
-                                className={cn(
-                                    'mb-3 flex size-14 items-center justify-center rounded-full',
-                                    failed.length === 0 && !stopped
-                                        ? 'bg-success-50 text-success-600'
-                                        : 'bg-warning-50 text-warning-700'
-                                )}
-                            >
-                                {failed.length === 0 && !stopped ? (
-                                    <CheckCircle size={30} weight="fill" />
-                                ) : (
-                                    <Warning size={30} weight="fill" />
-                                )}
-                            </div>
+                            {failed.length === 0 && !stopped ? (
+                                <CheckCircle
+                                    className="mb-3 size-10 text-success-600"
+                                    aria-hidden
+                                />
+                            ) : (
+                                <Warning className="mb-3 size-10 text-warning-600" aria-hidden />
+                            )}
                             <h3 className="text-h3 font-semibold text-neutral-900">
                                 {t('import.doneTitle', { count: succeeded })}
                             </h3>

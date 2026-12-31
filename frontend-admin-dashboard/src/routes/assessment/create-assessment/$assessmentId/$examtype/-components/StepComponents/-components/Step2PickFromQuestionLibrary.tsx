@@ -58,6 +58,8 @@ import {
 } from '@/routes/assessment/question-library/-components/library-constants';
 import sectionDetailsSchema from '../../../-utils/section-details-schema';
 import { calculateTotalMarks } from '../../../-utils/helper';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { StartCard } from '@/components/design-system/start-card';
 
 type SectionFormType = z.infer<typeof sectionDetailsSchema>;
 type PickMode = 'questions' | 'random' | 'papers';
@@ -391,11 +393,7 @@ const Step2PickFromQuestionLibrary = ({
     );
 
     const emptyBox = (title: string) => (
-        <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-300 p-8 text-center">
-            <Books size={24} className="text-neutral-300" />
-            <p className="text-body text-neutral-600">{title}</p>
-            <p className="text-caption text-neutral-500">{t('pick.emptyHint')}</p>
-        </div>
+        <EmptyState compact title={title} description={t('pick.emptyHint')} />
     );
 
     const tab = (value: PickMode, icon: ReactNode, label: string) => (
@@ -420,21 +418,12 @@ const Step2PickFromQuestionLibrary = ({
 
     return (
         <>
-            <button
-                type="button"
+            <StartCard
+                icon={Books}
+                title={t('pick.cardTitle')}
+                description={t('pick.cardHint')}
                 onClick={() => setOpen(true)}
-                className="group flex items-center gap-3 rounded-xl border border-neutral-200 bg-white p-4 text-left transition-all hover:-translate-y-0.5 hover:border-primary-400 hover:shadow-md"
-            >
-                <div className="flex size-10 items-center justify-center rounded-lg bg-success-50 text-success-600 transition-colors group-hover:bg-success-500 group-hover:text-white">
-                    <Books size={20} weight="bold" />
-                </div>
-                <div className="flex-1">
-                    <div className="text-sm font-semibold text-neutral-800">
-                        {t('pick.cardTitle')}
-                    </div>
-                    <div className="text-xs text-neutral-500">{t('pick.cardHint')}</div>
-                </div>
-            </button>
+            />
 
             <MyDialog
                 heading={t('pick.dialogTitle', { name: sectionName })}
@@ -471,11 +460,7 @@ const Step2PickFromQuestionLibrary = ({
                 ) : tree.isError ? (
                     <div className="p-6">{errorBox(tree.error, () => tree.refetch())}</div>
                 ) : !hasTopics ? (
-                    <div className="flex flex-col items-center gap-2 p-12 text-center">
-                        <Books size={32} className="text-neutral-300" />
-                        <p className="text-subtitle text-neutral-600">{t('comingSoon.title')}</p>
-                        <p className="text-caption text-neutral-500">{t('comingSoon.text')}</p>
-                    </div>
+                    <EmptyState title={t('comingSoon.title')} description={t('comingSoon.text')} />
                 ) : (
                     <div className="grid grid-cols-1 gap-4 p-4 md:grid-cols-12 md:p-6">
                         <div className="min-w-0 md:col-span-4">
@@ -628,7 +613,7 @@ const Step2PickFromQuestionLibrary = ({
                                                         >
                                                             <span
                                                                 className={cn(
-                                                                    'self-start rounded-full px-2 py-0.5 text-caption font-semibold',
+                                                                    'self-start rounded-full px-2 py-0.5 text-caption font-medium',
                                                                     difficultyTone[level]
                                                                 )}
                                                             >
@@ -718,7 +703,7 @@ const Step2PickFromQuestionLibrary = ({
                                                     className={cn(
                                                         'flex w-full items-center gap-3 rounded-lg border p-4 text-left',
                                                         pickedPaper === paper.id
-                                                            ? 'border-primary-400 bg-primary-50'
+                                                            ? 'border-primary-300 bg-primary-50'
                                                             : 'border-neutral-200 hover:border-primary-400'
                                                     )}
                                                 >

@@ -10,7 +10,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Warning, Coins, CircleNotch } from '@phosphor-icons/react';
+import { CircleNotch, Coins, Warning } from '@phosphor-icons/react';
 import {
     previewVideoCost,
     buildQualityTiers,
@@ -250,7 +250,7 @@ export function CostPreviewInline({
                             : 'inline-flex items-center gap-1 px-1 text-muted-foreground'
                     }
                 >
-                    {insufficient ? '⚠ ' : '✓ '}
+                    {insufficient && <Warning size={12} aria-hidden />}
                     {t('inline.balanceAvailable', { value: fmtCredits(bal.current) })}
                 </span>
             )}
@@ -355,7 +355,7 @@ export function CostPreviewModal({
                         <div className="space-y-4 text-sm">
                             {/* Selections summary */}
                             <section>
-                                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                <h3 className="mb-2 text-caption font-medium text-muted-foreground">
                                     {t('modal.selections.heading')}
                                 </h3>
                                 <dl className="grid grid-cols-2 gap-x-6 gap-y-1.5">
@@ -437,7 +437,7 @@ export function CostPreviewModal({
 
                             {/* Cost breakdown */}
                             <section>
-                                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                <h3 className="mb-2 text-caption font-medium text-muted-foreground">
                                     {t('modal.cost.heading')}
                                 </h3>
                                 <table className="w-full border-separate border-spacing-y-1 text-xs">
@@ -537,7 +537,7 @@ export function CostPreviewModal({
                     )}
                 </div>
 
-                <DialogFooter className="gap-2">
+                <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>
                         {t('modal.footer.cancel')}
                     </Button>

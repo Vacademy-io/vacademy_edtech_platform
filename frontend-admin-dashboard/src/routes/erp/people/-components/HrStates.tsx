@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { Lock, WarningCircle } from '@phosphor-icons/react';
+import { WarningCircle } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 /**
  * The four states every People screen has to render: no access, loading, error and
@@ -21,11 +22,11 @@ export const HrNoAccessCard = ({ className }: { className?: string }) => {
     const { t } = useTranslation('erpHrStates');
     return (
         <Card className={cn('mx-auto max-w-lg', className)}>
-            <CardContent className="flex flex-col items-center gap-3 p-8 text-center">
-                <Lock size={32} className="text-muted-foreground" />
-                <p className="text-title text-foreground">{t('noAccess.title')}</p>
-                <p className="text-body text-muted-foreground">{t('noAccess.description')}</p>
-            </CardContent>
+            <EmptyState
+                compact
+                title={t('noAccess.title')}
+                description={t('noAccess.description')}
+            />
         </Card>
     );
 };
@@ -65,24 +66,11 @@ export const HrErrorState = ({ message, onRetry }: { message: string; onRetry?: 
 };
 
 export const HrEmptyState = ({
-    icon,
     title,
     description,
     children,
 }: {
-    icon?: ReactNode;
     title: string;
     description?: ReactNode;
     children?: ReactNode;
-}) => (
-    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border p-8 text-center sm:p-10">
-        {icon}
-        <div className="flex max-w-md flex-col gap-1">
-            <p className="text-body font-semibold text-foreground">{title}</p>
-            {description && <p className="text-caption text-muted-foreground">{description}</p>}
-        </div>
-        {children && (
-            <div className="flex flex-wrap items-center justify-center gap-3">{children}</div>
-        )}
-    </div>
-);
+}) => <EmptyState title={title} description={description} action={children} />;

@@ -520,7 +520,7 @@ export function PosBillingWorkspace({
                             disable={cart.lines.length === 0}
                             onClick={() => hold()}
                         >
-                            <PauseCircle size={20} className="me-2" />
+                            <PauseCircle size={20} />
                             {t('pos.sell.hold')}
                         </MyButton>
                     )}
@@ -531,7 +531,7 @@ export function PosBillingWorkspace({
                         disable={cart.lines.length === 0 && !maybeSaved}
                         onClick={() => setClearOpen(true)}
                     >
-                        <Broom size={20} className="me-2" />
+                        <Broom size={20} />
                         {t('pos.sell.clear')}
                     </MyButton>
                 </div>
@@ -634,7 +634,7 @@ export function PosBillingWorkspace({
                             disable={!online}
                             onClick={() => setAddCreditOpen(true)}
                         >
-                            <Receipt size={20} className="me-2" />
+                            <Receipt size={20} />
                             {t('pos.sell.addCredit')}
                         </MyButton>
                     )}
@@ -684,7 +684,7 @@ export function PosBillingWorkspace({
                             setDiscountTarget({ kind: 'bill', gross: cartGross(cart), current: cart.billDiscount })
                         }
                     >
-                        <Tag size={20} className="me-2" />
+                        <Tag size={20} />
                         {cart.billDiscount
                             ? t('pos.sell.billDiscountSet', {
                                   value:

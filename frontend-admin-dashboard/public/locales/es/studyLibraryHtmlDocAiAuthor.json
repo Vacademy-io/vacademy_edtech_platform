@@ -28,7 +28,7 @@
     "nextVersion": "Versión siguiente",
     "hideHtml": "Ocultar HTML",
     "viewEditHtml": "Ver / editar HTML",
-    "reportsResultsHint": "✓ Envía los resultados al libro de calificaciones: obtuviste {{result}} en esta vista previa.",
+    "reportsResultsHint": "Envía los resultados al libro de calificaciones: obtuviste {{result}} en esta vista previa.",
     "wrongCount_one": "{{count}} incorrecta",
     "wrongCount_many": "{{count}} incorrectas",
     "wrongCount_other": "{{count}} incorrectas",

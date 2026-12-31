@@ -1,7 +1,7 @@
 {
-    "approveSuccess": "Course approved successfully",
+    "approveSuccess": "Course approved",
     "approveError": "Failed to approve course",
-    "rejectSuccess": "Course rejected successfully",
+    "rejectSuccess": "Course rejected",
     "rejectError": "Failed to reject course",
     "loadError": "Error loading approval dashboard",
     "retry": "Retry",
@@ -9,7 +9,7 @@
     "dashboardSubtitle": "Review and approve courses submitted by teachers",
     "pendingCount_one": "{{count}} Pending",
     "pendingCount_other": "{{count}} Pending",
-    "allCaughtUpTitle": "All caught up!",
+    "allCaughtUpTitle": "All caught up",
     "noPendingCourses": "No courses pending approval at the moment.",
     "statusInReview": "In Review",
     "updateBadge": "Update",

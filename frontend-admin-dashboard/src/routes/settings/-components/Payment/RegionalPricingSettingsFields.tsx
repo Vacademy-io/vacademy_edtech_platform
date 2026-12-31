@@ -53,6 +53,7 @@ export const RegionalPricingSettingsFields = ({
                     <p className="text-caption text-neutral-500">{t('settings.enabledHelp')}</p>
                 </div>
                 <Switch
+                    aria-label={t('settings.enabledLabel')}
                     id={`${idPrefix}-enabled`}
                     checked={enabled}
                     onCheckedChange={onEnabledChange}

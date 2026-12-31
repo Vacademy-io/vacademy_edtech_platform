@@ -36,9 +36,9 @@ import { AiClassBadge } from '../ai-class/AiClassBits';
 import { classStatus, type CalendarClass, type CalendarClassStatus } from './calendar-utils';
 
 export const STATUS_STYLE: Record<CalendarClassStatus, { chip: string; dot: string }> = {
-    live: { chip: 'bg-danger-50 text-danger-600', dot: 'bg-danger-500' },
-    upcoming: { chip: 'bg-primary-50 text-primary-500', dot: 'bg-primary-500' },
-    past: { chip: 'bg-neutral-100 text-neutral-500', dot: 'bg-neutral-300' },
+    live: { chip: 'bg-danger-50 text-danger-700', dot: 'bg-danger-500' },
+    upcoming: { chip: 'bg-primary-50 text-primary-700', dot: 'bg-primary-500' },
+    past: { chip: 'bg-neutral-100 text-neutral-700', dot: 'bg-neutral-400' },
 };
 
 interface ClassCardProps {
@@ -114,7 +114,7 @@ export const CalendarClassCard = ({ entry, locale, portalUrl }: ClassCardProps) 
                     <AccessBadge accessLevel={item.access_level} />
                     <span
                         className={cn(
-                            'rounded-full px-2.5 py-1 text-caption font-medium',
+                            'rounded-full px-2 py-0.5 text-caption font-medium',
                             STATUS_STYLE[status].chip
                         )}
                     >
@@ -161,7 +161,7 @@ export const CalendarClassCard = ({ entry, locale, portalUrl }: ClassCardProps) 
                         scale="small"
                         onClick={() => void copyLink()}
                     >
-                        <Copy size={14} className="mr-1.5" />
+                        <Copy size={14} />
                         {t('copyLink')}
                     </MyButton>
                     <MyButton
@@ -194,7 +194,7 @@ export const CalendarClassCard = ({ entry, locale, portalUrl }: ClassCardProps) 
                 </MyButton>
                 {host ? (
                     <MyButton type="button" buttonType="primary" scale="medium" onAsyncClick={join}>
-                        <VideoCamera size={16} weight="fill" className="mr-2" />
+                        <VideoCamera size={16} />
                         {host.kind === 'assist' ? tAi('run.action') : t('joinClass')}
                     </MyButton>
                 ) : null}

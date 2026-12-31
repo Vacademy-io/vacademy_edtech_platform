@@ -13,10 +13,10 @@ import {
     EnvelopeSimple,
     CaretLeft,
     CaretRight,
-    Sparkle,
     Star,
     Receipt,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -45,6 +45,8 @@ import {
     fetchDefaultInvoiceTemplateIds,
     setDefaultInvoiceTemplate,
 } from './invoice-settings-service';
+import { actionName } from '@/lib/action-names';
+import { formatDate as formatDateLocale } from '@/lib/formatters';
 
 /** Separate from the settings form's ['invoice-settings'] query so refreshing it never resets unsaved form edits. */
 const DEFAULT_TEMPLATES_QUERY_KEY = ['invoice-default-template-ids'];
@@ -272,7 +274,7 @@ export const InvoiceTemplatesSection: React.FC<InvoiceTemplatesSectionProps> = (
     };
 
     const formatDate = (dateString: string) =>
-        new Date(dateString).toLocaleDateString('en-US', {
+        formatDateLocale(dateString, {
             year: 'numeric',
             month: 'short',
             day: 'numeric',
@@ -284,7 +286,6 @@ export const InvoiceTemplatesSection: React.FC<InvoiceTemplatesSectionProps> = (
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="space-y-1">
                         <CardTitle className="flex items-center gap-2 text-base">
-                            <Icon className="size-5" />
                             {meta.title}
                         </CardTitle>
                         <CardDescription>{meta.description}</CardDescription>
@@ -298,9 +299,9 @@ export const InvoiceTemplatesSection: React.FC<InvoiceTemplatesSectionProps> = (
                             title={t('actions.generateSampleTitle')}
                         >
                             {isGenerating ? (
-                                <CircleNotch className="me-2 size-4 animate-spin" />
+                                <CircleNotch className="size-4 animate-spin" />
                             ) : (
-                                <Sparkle className="me-2 size-4 text-amber-500" />
+                                <AiMark className="size-4 text-neutral-500" />
                             )}
                             {isGenerating ? t('actions.generating') : t('actions.generateSample')}
                         </Button>
@@ -313,15 +314,15 @@ export const InvoiceTemplatesSection: React.FC<InvoiceTemplatesSectionProps> = (
                                 title={t('actions.generateGstInvoiceTitle')}
                             >
                                 {isGeneratingGst ? (
-                                    <CircleNotch className="me-2 size-4 animate-spin" />
+                                    <CircleNotch className="size-4 animate-spin" />
                                 ) : (
-                                    <Receipt className="me-2 size-4" />
+                                    <Receipt className="size-4" />
                                 )}
                                 {isGeneratingGst ? t('actions.generating') : t('actions.generateGstInvoice')}
                             </Button>
                         )}
                         <MyButton buttonType="primary" scale="medium" onClick={handleCreate}>
-                            <Plus className="mr-2 size-4" />
+                            <Plus className="size-4" />
                             {t('actions.createTemplate')}
                         </MyButton>
                     </div>
@@ -351,7 +352,7 @@ export const InvoiceTemplatesSection: React.FC<InvoiceTemplatesSectionProps> = (
                                 onClick={handlePreviewBuiltIn}
                                 disabled={isBuiltInBusy}
                             >
-                                <Eye className="me-2 size-4" />
+                                <Eye className="size-4" />
                                 {t('table.actions.preview')}
                             </Button>
                             <MyButton
@@ -361,16 +362,16 @@ export const InvoiceTemplatesSection: React.FC<InvoiceTemplatesSectionProps> = (
                                 disable={isBuiltInBusy}
                             >
                                 {isBuiltInBusy ? (
-                                    <CircleNotch className="mr-2 size-4 animate-spin" />
+                                    <CircleNotch className="size-4 animate-spin" />
                                 ) : (
-                                    <PencilSimple className="mr-2 size-4" />
+                                    <PencilSimple className="size-4" />
                                 )}
                                 {t('builtIn.customize')}
                             </MyButton>
                         </div>
                     </div>
                 ) : templates.length === 0 ? (
-                    <div className="rounded-lg border border-dashed py-8 text-center">
+                    <div className="text-center px-4 py-8 text-body text-neutral-600">
                         <Icon className="mx-auto mb-3 size-8 text-muted-foreground" />
                         <p className="mb-3 text-sm text-muted-foreground">
                             {type === 'INVOICE'
@@ -378,12 +379,12 @@ export const InvoiceTemplatesSection: React.FC<InvoiceTemplatesSectionProps> = (
                                 : t('emptyState.messageEmail')}
                         </p>
                         <MyButton buttonType="secondary" scale="medium" onClick={handleCreate}>
-                            <Plus className="mr-2 size-4" />
+                            <Plus className="size-4" />
                             {t('emptyState.createFirst')}
                         </MyButton>
                     </div>
                 ) : (
-                    <div className="overflow-x-auto rounded-lg border">
+                    <div className="overflow-x-auto rounded-xl border border-neutral-200">
                         <Table className="min-w-96">
                             <TableHeader>
                                 <TableRow>
@@ -481,7 +482,7 @@ export const InvoiceTemplatesSection: React.FC<InvoiceTemplatesSectionProps> = (
                             {t('pagination.templateCount', { count: totalElements })}
                         </span>
                         <div className="flex items-center gap-2">
-                            <Button
+                            <Button title={actionName('previous')}
                                 variant="outline"
                                 size="sm"
                                 className="h-8 w-8 p-0"
@@ -493,7 +494,7 @@ export const InvoiceTemplatesSection: React.FC<InvoiceTemplatesSectionProps> = (
                             <span className="text-xs">
                                 {t('pagination.pageOf', { page: page + 1, total: totalPages })}
                             </span>
-                            <Button
+                            <Button title={actionName('next')}
                                 variant="outline"
                                 size="sm"
                                 className="h-8 w-8 p-0"
@@ -542,7 +543,7 @@ export const InvoiceTemplatesSection: React.FC<InvoiceTemplatesSectionProps> = (
                         <DialogTitle>{t('deleteDialog.title')}</DialogTitle>
                         <DialogDescription>{t('deleteDialog.description')}</DialogDescription>
                     </DialogHeader>
-                    <DialogFooter className="gap-2">
+                    <DialogFooter>
                         <Button
                             variant="outline"
                             onClick={() => setDeleteId(null)}

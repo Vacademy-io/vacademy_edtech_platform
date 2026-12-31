@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { LinkSimple, VideoCamera } from '@phosphor-icons/react';
+import { VideoCamera } from '@phosphor-icons/react';
 import { StatusChip } from '@/components/design-system/status-chips';
 import { Skeleton } from '@/components/ui/skeleton';
 import { copyTextToClipboard } from '@/lib/clipboard';
@@ -110,7 +110,7 @@ export const JoinLinkCard = ({ userId, batchId }: { userId: string; batchId?: st
     const [next, ...later] = data ?? [];
 
     return (
-        <ProfileSectionCard icon={LinkSimple} heading={next?.live ? 'Live now' : 'Next class'}>
+        <ProfileSectionCard heading={next?.live ? 'Live now' : 'Next class'}>
             <div className="flex flex-col gap-2">
                 {/* Not class-specific, so shown even when nothing is scheduled. */}
                 {portalLink && (

@@ -1,32 +1,14 @@
 import { useMemo, useState } from 'react';
-import {
-    CalendarCheck,
-    CalendarPlus,
-    CaretRight,
-    ChatCircle,
-    Clock,
-    EnvelopeSimple,
-    Eye,
-    Gauge,
-    IdentificationCard,
-    MagnifyingGlass,
-    Star,
-    UserPlus,
-    UsersThree,
-    WarningCircle,
-    type Icon,
-} from '@phosphor-icons/react';
+import { CalendarPlus, CaretRight, ChatCircle, Eye, Star, UserPlus } from '@phosphor-icons/react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
 import { MyTable } from '@/components/design-system/table';
 import { StatusChips } from '@/components/design-system/chips';
-import { Card } from '@/components/ui/card';
+import { TabCount, Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { cn } from '@/lib/utils';
 import { instituteTerms } from '@/components/shared/crm-enhance/institute-terms';
 import {
     useMentorAvailability,
@@ -45,6 +27,12 @@ import { reportApiError } from '@/lib/report-api-error';
 import { useChatEnabled } from '@/hooks/use-chat-enabled';
 import { messageActionTitle } from '../-utils/chat-availability';
 import type { MenteeDTO, MentorDTO, MentorFeedbackDTO } from '../-types/mentorship-types';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
+import { BarRow } from '@/components/design-system/bar-row';
+import { PageTitle } from '@/components/design-system/page-header';
+import { SearchField } from '@/components/design-system/search-field';
 
 export type MentorDetailTab = 'overview' | 'students' | 'availability' | 'sessions' | 'feedback';
 
@@ -93,7 +81,7 @@ export function MentorDetailView({
 
     if (isLoading) {
         return (
-            <div className="flex flex-col gap-4 p-6">
+            <div className="flex flex-col gap-4">
                 <Skeleton className="h-6 w-48" />
                 <Skeleton className="h-20 w-full rounded-lg" />
                 <Skeleton className="h-64 w-full rounded-lg" />
@@ -103,32 +91,20 @@ export function MentorDetailView({
 
     if (isError || !mentor) {
         return (
-            <div className="flex flex-col gap-4 p-6">
+            <div className="flex flex-col gap-4">
                 <Breadcrumb name={null} t={t} />
-                <div className="flex flex-col items-start gap-3 rounded-lg border border-danger-100 bg-danger-50 p-4">
-                    <div className="flex items-center gap-2">
-                        <WarningCircle size={18} weight="fill" className="text-danger-600" />
-                        <p className="text-body text-danger-600">
-                            {isError ? t('errorLoad') : t('errorGone')}
-                        </p>
-                    </div>
-                    {isError ? (
-                        <MyButton
-                            type="button"
-                            buttonType="secondary"
-                            scale="small"
-                            onClick={() => refetch()}
-                        >
-                            {t('retry')}
-                        </MyButton>
-                    ) : (
-                        <Link to="/mentorship/mentors">
-                            <MyButton type="button" buttonType="secondary" scale="small">
-                                {t('backToMentors')}
+                {isError ? (
+                    <ErrorState title={t('errorLoad')} onRetry={() => refetch()} />
+                ) : (
+                    <EmptyState
+                        title={t('errorGone')}
+                        action={
+                            <MyButton asChild buttonType="secondary" scale="medium">
+                                <Link to="/mentorship/mentors">{t('backToMentors')}</Link>
                             </MyButton>
-                        </Link>
-                    )}
-                </div>
+                        }
+                    />
+                )}
             </div>
         );
     }
@@ -142,7 +118,7 @@ export function MentorDetailView({
     const full = cap != null && cap > 0 && assigned >= cap;
 
     return (
-        <div className="flex flex-col gap-5 p-6">
+        <div className="flex flex-col gap-5">
             <Breadcrumb name={name} t={t} />
 
             <div className="flex flex-wrap items-start justify-between gap-4">
@@ -154,36 +130,25 @@ export function MentorDetailView({
                     />
                     <div className="flex min-w-0 flex-col gap-0.5">
                         <span className="flex flex-wrap items-center gap-2">
-                            <h2 className="text-h3 font-semibold text-neutral-900">{name}</h2>
+                            <PageTitle>{name}</PageTitle>
                             <StatusChips
                                 status={
                                     (mentor.status || 'ACTIVE').toUpperCase() === 'ACTIVE'
                                         ? 'ACTIVE'
                                         : 'INACTIVE'
                                 }
-                            >
-                                {(mentor.status || 'ACTIVE').toLowerCase()}
-                            </StatusChips>
+                            />
                         </span>
-                        <span className="text-body text-neutral-500">
-                            {mentor.title || t('roleFallback')}
-                        </span>
-                        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-neutral-400">
-                            {mentor.email && (
-                                <span className="flex items-center gap-1">
-                                    <EnvelopeSimple size={12} /> {mentor.email}
-                                </span>
-                            )}
-                            <span className="flex items-center gap-1">
-                                <Eye size={12} />
-                                {mentor.is_discoverable
-                                    ? t('headerListed', {
-                                          learners: instituteTerms().learners.toLowerCase(),
-                                      })
-                                    : t('headerHidden', {
-                                          learners: instituteTerms().learners.toLowerCase(),
-                                      })}
-                            </span>
+                        <span className="text-body text-neutral-600">
+                            {[
+                                mentor.title || t('roleFallback'),
+                                mentor.email,
+                                t(mentor.is_discoverable ? 'headerListed' : 'headerHidden', {
+                                    learners: instituteTerms().learners.toLowerCase(),
+                                }),
+                            ]
+                                .filter(Boolean)
+                                .join(' · ')}
                         </span>
                     </div>
                 </div>
@@ -209,56 +174,33 @@ export function MentorDetailView({
                 </div>
             </div>
 
-            <nav
-                className="flex flex-wrap gap-1 border-b border-neutral-200"
-                aria-label={t('navAriaLabel')}
-            >
-                {TABS.map((t) => {
-                    const count =
-                        t.key === 'students'
-                            ? menteeCount
-                            : t.key === 'feedback'
-                              ? feedbackCount
-                              : null;
-                    return (
-                        <button
-                            key={t.key}
-                            type="button"
-                            onClick={() => setTab(t.key)}
-                            className={cn(
-                                '-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-body transition-colors',
-                                tab === t.key
-                                    ? 'border-primary-500 font-medium text-primary-600'
-                                    : 'border-transparent text-neutral-500 hover:text-neutral-700'
-                            )}
-                        >
-                            {t.label}
-                            {count ? (
-                                <span
-                                    className={cn(
-                                        'rounded-full px-1.5 text-caption tabular-nums',
-                                        tab === t.key
-                                            ? 'bg-primary-50 text-primary-600'
-                                            : 'bg-neutral-100 text-neutral-500'
-                                    )}
-                                >
-                                    {count}
-                                </span>
-                            ) : null}
-                        </button>
-                    );
-                })}
-            </nav>
+            <Tabs value={tab} onValueChange={(next) => setTab(next as MentorDetailTab)}>
+                <TabsList variant="line" aria-label={t('navAriaLabel')}>
+                    {TABS.map((item) => {
+                        const count =
+                            item.key === 'students'
+                                ? menteeCount
+                                : item.key === 'feedback'
+                                  ? feedbackCount
+                                  : null;
+                        return (
+                            <TabsTrigger key={item.key} value={item.key}>
+                                {item.label}
+                                {count ? <TabCount>{count}</TabCount> : null}
+                            </TabsTrigger>
+                        );
+                    })}
+                </TabsList>
+            </Tabs>
 
             {tab === 'overview' && (
-                <div className="flex flex-col gap-4">
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="flex flex-col gap-5">
+                    <StatStrip>
                         <Stat
-                            icon={UsersThree}
-                            tone="primary"
+                            tone={full ? 'danger' : 'neutral'}
                             label={t('statAssignedStudents')}
-                            value={assigned}
-                            detail={
+                            value={cap ? `${assigned}/${cap}` : assigned}
+                            hint={
                                 cap
                                     ? full
                                         ? t('statAtCapacity')
@@ -270,48 +212,29 @@ export function MentorDetailView({
                             onClick={() => setTab('students')}
                         />
                         <Stat
-                            icon={Gauge}
-                            tone={full ? 'danger' : 'success'}
-                            label={t('statCapacity')}
-                            value={cap ? `${assigned}/${cap}` : '∞'}
-                        />
-                        <Stat
-                            icon={Star}
-                            tone="warning"
                             label={t('statAverageRating')}
                             value={rated ? (mentor.average_rating as number).toFixed(1) : '—'}
                             onClick={() => setTab('feedback')}
                         />
                         <Stat
-                            icon={ChatCircle}
-                            tone="info"
                             label={t('statRatedSessions')}
                             value={feedbackCount}
                             onClick={() => setTab('feedback')}
                         />
-                    </div>
+                    </StatStrip>
 
                     <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-5">
-                        <Card className="flex h-full flex-col gap-3 rounded-xl border-neutral-200 bg-white p-4 shadow-sm sm:p-5 lg:col-span-3">
-                            <CardHeading icon={IdentificationCard}>
-                                {t('mentorInformationHeading')}
-                            </CardHeading>
+                        <SectionCard
+                            className="h-full lg:col-span-3"
+                            title={t('mentorInformationHeading')}
+                        >
                             <dl className="flex flex-col divide-y divide-neutral-100">
                                 <Fact
                                     label={t('factExpertise')}
                                     value={
-                                        (mentor.expertise_tags?.length ?? 0) > 0 ? (
-                                            <span className="flex flex-wrap justify-end gap-1">
-                                                {(mentor.expertise_tags ?? []).map((tag) => (
-                                                    <span
-                                                        key={tag}
-                                                        className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption text-neutral-700"
-                                                    >
-                                                        {tag}
-                                                    </span>
-                                                ))}
-                                            </span>
-                                        ) : null
+                                        (mentor.expertise_tags?.length ?? 0) > 0
+                                            ? (mentor.expertise_tags ?? []).join(', ')
+                                            : null
                                     }
                                 />
                                 <Fact
@@ -340,9 +263,7 @@ export function MentorDetailView({
                                     label={t('factBookingPage')}
                                     value={
                                         mentor.booking_page_slug ? (
-                                            <span className="text-success-700">
-                                                {t('bookingPageReady')}
-                                            </span>
+                                            t('bookingPageReady')
                                         ) : (
                                             <span className="text-warning-700">
                                                 {t('bookingPageMissing')}
@@ -360,34 +281,34 @@ export function MentorDetailView({
                                 />
                             </dl>
                             {mentor.bio && (
-                                <p className="border-t border-neutral-100 pt-3 text-caption text-neutral-600">
+                                <p className="border-t border-neutral-100 pt-3 text-body text-neutral-700">
                                     {mentor.bio}
                                 </p>
                             )}
-                        </Card>
+                        </SectionCard>
 
-                        <Card className="flex h-full flex-col gap-3 rounded-xl border-neutral-200 bg-white p-4 shadow-sm sm:p-5 lg:col-span-2">
-                            <CardHeading icon={Clock}>
-                                {t('availabilityThisWeekHeading')}
-                            </CardHeading>
+                        <SectionCard
+                            className="h-full lg:col-span-2"
+                            title={t('availabilityThisWeekHeading')}
+                            actions={
+                                <MyButton
+                                    type="button"
+                                    buttonType="text"
+                                    scale="small"
+                                    onClick={() => setTab('availability')}
+                                >
+                                    {t('viewFullAvailability')}
+                                </MyButton>
+                            }
+                        >
                             {availability.isLoading ? (
                                 <Skeleton className="h-16 w-full rounded-md" />
                             ) : availability.isError ? (
-                                <p className="text-caption text-neutral-400">
-                                    {t('noBookingSetup')}
-                                </p>
+                                <p className="text-body text-neutral-600">{t('noBookingSetup')}</p>
                             ) : (
                                 <AvailabilitySummary page={availability.data} />
                             )}
-                            <button
-                                type="button"
-                                onClick={() => setTab('availability')}
-                                className="mt-auto flex items-center justify-center gap-1 border-t border-neutral-100 pt-3 text-caption font-medium text-primary-600 hover:text-primary-700"
-                            >
-                                {t('viewFullAvailability')}
-                                <CaretRight size={12} weight="bold" />
-                            </button>
-                        </Card>
+                        </SectionCard>
                     </div>
                 </div>
             )}
@@ -402,16 +323,15 @@ export function MentorDetailView({
             )}
 
             {tab === 'availability' && (
-                <Card className="flex h-full flex-col gap-4 rounded-xl border-neutral-200 bg-white p-4 shadow-sm sm:p-5">
-                    <CardHeading icon={CalendarCheck}>{t('weeklyHoursHeading')}</CardHeading>
+                <SectionCard title={t('weeklyHoursHeading')}>
                     {availability.isLoading ? (
                         <Skeleton className="h-24 w-full rounded-md" />
                     ) : availability.isError ? (
-                        <p className="text-caption text-neutral-400">{t('noBookingSetup')}</p>
+                        <p className="text-body text-neutral-600">{t('noBookingSetup')}</p>
                     ) : (
                         <FullAvailability page={availability.data} t={t} />
                     )}
-                </Card>
+                </SectionCard>
             )}
 
             {tab === 'sessions' && (
@@ -465,12 +385,7 @@ function FeedbackTab({
     const { t } = useTranslation('mentorshipMentorDetailView');
     if (loading) return <Skeleton className="h-24 w-full rounded-md" />;
     if (items.length === 0) {
-        return (
-            <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-200 p-10 text-center">
-                <Star size={32} className="text-neutral-300" />
-                <p className="text-caption text-neutral-400">{t('noFeedbackYet')}</p>
-            </div>
-        );
+        return <EmptyState compact title={t('noFeedbackYet')} />;
     }
     const stars = [5, 4, 3, 2, 1].map((n) => ({
         n,
@@ -479,10 +394,13 @@ function FeedbackTab({
     const peak = Math.max(1, ...stars.map((s) => s.count));
     return (
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-5">
-            <Card className="flex flex-col gap-4 rounded-xl border-neutral-200 bg-white p-4 shadow-sm sm:p-5 lg:col-span-2">
-                <CardHeading icon={Star}>{t('ratingSummaryHeading')}</CardHeading>
+            <SectionCard
+                className="lg:col-span-2"
+                bodyClassName="flex flex-col gap-4"
+                title={t('ratingSummaryHeading')}
+            >
                 <div className="flex items-center gap-3">
-                    <span className="text-h1 font-bold tabular-nums text-neutral-900">
+                    <span className="text-h1 font-semibold tabular-nums text-neutral-900">
                         {average == null ? '—' : average.toFixed(1)}
                     </span>
                     <span className="flex flex-col">
@@ -495,7 +413,7 @@ function FeedbackTab({
                                     className={
                                         average != null && n <= Math.round(average)
                                             ? 'text-warning-500'
-                                            : 'text-neutral-200'
+                                            : 'text-neutral-300'
                                     }
                                 />
                             ))}
@@ -505,70 +423,46 @@ function FeedbackTab({
                         </span>
                     </span>
                 </div>
-                <ul className="flex flex-col gap-1.5">
+                <div className="-my-1.5">
                     {stars.map((s) => (
-                        <li key={s.n} className="flex items-center gap-2 text-caption">
-                            <span className="w-8 shrink-0 tabular-nums text-neutral-600">
-                                {s.n} ★
-                            </span>
-                            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-neutral-100">
-                                <span
-                                    className={cn(
-                                        'block h-full rounded-full',
-                                        s.n >= 4
-                                            ? 'bg-success-500'
-                                            : s.n === 3
-                                              ? 'bg-warning-500'
-                                              : 'bg-danger-500'
-                                    )}
-                                    // Data-driven width: share of the most common rating.
-                                    style={{ width: `${(s.count / peak) * 100}%` }}
-                                />
-                            </span>
-                            <span className="w-8 shrink-0 text-right tabular-nums text-neutral-700">
-                                {s.count}
-                            </span>
-                        </li>
+                        <BarRow
+                            key={s.n}
+                            label={
+                                <span className="flex items-center gap-1 tabular-nums">
+                                    {s.n}
+                                    <Star size={13} className="text-warning-500" />
+                                </span>
+                            }
+                            value={s.count}
+                            max={peak}
+                        />
                     ))}
-                </ul>
-            </Card>
-            <Card className="flex flex-col gap-3 rounded-xl border-neutral-200 bg-white p-4 shadow-sm sm:p-5 lg:col-span-3">
-                <CardHeading icon={ChatCircle}>
-                    {t('whatLearnersSaidHeading', {
-                        learners: instituteTerms().learners.toLowerCase(),
-                    })}
-                </CardHeading>
-                <ul className="flex flex-col divide-y divide-neutral-100">
+                </div>
+            </SectionCard>
+            <SectionCard
+                className="lg:col-span-3"
+                title={t('whatLearnersSaidHeading', {
+                    learners: instituteTerms().learners.toLowerCase(),
+                })}
+            >
+                <ul className="-my-2.5 flex flex-col divide-y divide-neutral-100">
                     {items.map((f) => (
                         <li key={f.id} className="flex flex-col gap-1 py-2.5">
                             <div className="flex items-center justify-between gap-2">
-                                <span className="truncate text-caption font-medium text-neutral-700">
+                                <span className="truncate text-body font-medium text-neutral-900">
                                     {f.student_name || ''}
                                 </span>
-                                <span className="flex shrink-0 items-center gap-1 text-caption text-warning-700">
+                                <span className="flex shrink-0 items-center gap-1 text-caption tabular-nums text-neutral-700">
                                     <Star size={12} weight="fill" className="text-warning-500" />
                                     {f.rating}/5
                                 </span>
                             </div>
-                            {f.comment && (
-                                <p className="text-caption text-neutral-600">{f.comment}</p>
-                            )}
+                            {f.comment && <p className="text-body text-neutral-700">{f.comment}</p>}
                         </li>
                     ))}
                 </ul>
-            </Card>
+            </SectionCard>
         </div>
-    );
-}
-
-function CardHeading({ icon: IconCmp, children }: { icon: Icon; children: React.ReactNode }) {
-    return (
-        <span className="flex items-center gap-2">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-600">
-                <IconCmp size={16} weight="duotone" />
-            </span>
-            <span className="text-subtitle font-semibold text-neutral-900">{children}</span>
-        </span>
     );
 }
 
@@ -660,13 +554,13 @@ function MentorStudentsTab({
                                 <button
                                     type="button"
                                     onClick={() => setOpenMentee(m)}
-                                    className="truncate text-left text-body font-medium text-neutral-700 hover:text-primary-600 hover:underline"
+                                    className="truncate text-start text-body font-medium text-neutral-900 hover:text-primary-600 hover:underline"
                                     title={t('openStudentProfileTitle')}
                                 >
                                     {m.name || m.student_user_id}
                                 </button>
                                 {m.email && (
-                                    <span className="truncate text-caption text-neutral-400">
+                                    <span className="truncate text-caption text-neutral-600">
                                         {m.email}
                                     </span>
                                 )}
@@ -680,7 +574,7 @@ function MentorStudentsTab({
                 header: t('columnPhone'),
                 size: 140,
                 cell: ({ row }) => (
-                    <span className="text-body tabular-nums text-neutral-600">
+                    <span className="text-body tabular-nums text-neutral-700">
                         {row.original.mobile_number || '—'}
                     </span>
                 ),
@@ -690,7 +584,7 @@ function MentorStudentsTab({
                 header: t('columnAssigned'),
                 size: 130,
                 cell: ({ row }) => (
-                    <span className="text-caption text-neutral-500">
+                    <span className="text-body text-neutral-700">
                         {row.original.assignment_method === 'ROUND_ROBIN'
                             ? t('assignmentAutoAssigned')
                             : t('assignmentAssigned')}
@@ -765,46 +659,37 @@ function MentorStudentsTab({
 
     if (mentees.length === 0) {
         return (
-            <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-200 p-10 text-center">
-                <UsersThree size={32} className="text-neutral-300" />
-                <p className="text-body font-medium text-neutral-700">
-                    {t('emptyStudentsHeading')}
-                </p>
-                <p className="text-caption text-neutral-500">{t('emptyStudentsSubheading')}</p>
-                <MyButton
-                    type="button"
-                    buttonType="primary"
-                    scale="small"
-                    onClick={() => setAssignOpen(true)}
-                    disable={!instituteId}
-                >
-                    <UserPlus size={16} /> {t('assignStudentsButton')}
-                </MyButton>
+            <>
+                <EmptyState
+                    title={t('emptyStudentsHeading')}
+                    description={t('emptyStudentsSubheading')}
+                    action={
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="medium"
+                            onClick={() => setAssignOpen(true)}
+                            disable={!instituteId}
+                        >
+                            <UserPlus size={18} /> {t('assignStudentsButton')}
+                        </MyButton>
+                    }
+                />
                 {assignDialog}
-            </div>
+            </>
         );
     }
 
     return (
         <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="relative w-full sm:w-72">
-                    <MagnifyingGlass
-                        size={16}
-                        className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-neutral-400"
-                    />
-                    <MyInput
-                        input={search}
-                        onChangeFunction={(e: React.ChangeEvent<HTMLInputElement>) =>
-                            setSearch(e.target.value)
-                        }
-                        inputType="text"
-                        inputPlaceholder={t('searchPlaceholder')}
-                        className="pl-9 sm:w-full"
-                    />
-                </div>
+                <SearchField
+                    value={search}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)}
+                    placeholder={t('searchPlaceholder')}
+                />
                 <div className="flex items-center gap-3">
-                    <span className="text-caption text-neutral-500">
+                    <span className="text-body text-neutral-600">
                         {query
                             ? t('matchCount', { visible: visible.length, count: mentees.length })
                             : t('studentCount', { count: mentees.length })}
@@ -822,22 +707,22 @@ function MentorStudentsTab({
             </div>
 
             {visible.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-200 p-10 text-center">
-                    <MagnifyingGlass size={32} className="text-neutral-300" />
-                    <p className="text-body font-medium text-neutral-700">
-                        {t('noSearchMatch', { search: search.trim() })}
-                    </p>
-                    <MyButton
-                        type="button"
-                        buttonType="secondary"
-                        scale="small"
-                        onClick={() => setSearch('')}
-                    >
-                        {t('clearSearchButton')}
-                    </MyButton>
-                </div>
+                <EmptyState
+                    compact
+                    title={t('noSearchMatch', { search: search.trim() })}
+                    action={
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="small"
+                            onClick={() => setSearch('')}
+                        >
+                            {t('clearSearchButton')}
+                        </MyButton>
+                    }
+                />
             ) : (
-                <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
+                <div>
                     <MyTable<MenteeDTO>
                         data={{
                             content: visible,
@@ -887,12 +772,12 @@ function MentorStudentsTab({
 
 function Breadcrumb({ name, t }: { name: string | null; t: TFunction }) {
     return (
-        <nav className="flex items-center gap-1.5 text-caption text-neutral-400">
-            <Link to="/mentorship/mentors" className="hover:text-primary-600">
+        <nav className="flex items-center gap-1.5 text-caption text-neutral-600">
+            <Link to="/mentorship/mentors" className="hover:text-neutral-900 hover:underline">
                 {t('breadcrumbMentorsLink')}
             </Link>
-            <CaretRight size={11} weight="bold" />
-            <span className="text-neutral-600">{name ?? t('breadcrumbDefaultLabel')}</span>
+            <CaretRight size={11} weight="bold" className="text-neutral-400 rtl:rotate-180" />
+            <span className="text-neutral-900">{name ?? t('breadcrumbDefaultLabel')}</span>
         </nav>
     );
 }
@@ -900,66 +785,11 @@ function Breadcrumb({ name, t }: { name: string | null; t: TFunction }) {
 function Fact({ label, value }: { label: string; value?: React.ReactNode }) {
     return (
         <div className="flex items-start justify-between gap-3 py-2">
-            <dt className="shrink-0 text-caption text-neutral-500">{label}</dt>
-            <dd className="min-w-0 text-right text-caption text-neutral-700">
-                {value || <span className="text-neutral-300">—</span>}
+            <dt className="shrink-0 text-body text-neutral-600">{label}</dt>
+            <dd className="min-w-0 text-end text-body text-neutral-900">
+                {value || <span className="text-neutral-500">—</span>}
             </dd>
         </div>
-    );
-}
-
-const STAT_TONE = {
-    primary: 'bg-primary-50 text-primary-500',
-    info: 'bg-info-50 text-info-600',
-    success: 'bg-success-50 text-success-600',
-    warning: 'bg-warning-50 text-warning-600',
-    danger: 'bg-danger-50 text-danger-600',
-} as const;
-
-function Stat({
-    label,
-    value,
-    detail,
-    icon: IconCmp,
-    tone,
-    onClick,
-}: {
-    label: string;
-    value: number | string;
-    detail?: string;
-    icon: Icon;
-    tone: keyof typeof STAT_TONE;
-    onClick?: () => void;
-}) {
-    const body = (
-        <>
-            <span className="flex items-center gap-2 text-neutral-600">
-                <span
-                    className={cn(
-                        'flex size-8 items-center justify-center rounded-lg',
-                        STAT_TONE[tone]
-                    )}
-                >
-                    <IconCmp size={16} weight="duotone" />
-                </span>
-                <span className="truncate text-caption font-medium">{label}</span>
-            </span>
-            <span className="text-h2 font-bold tabular-nums text-neutral-900">{value}</span>
-            {detail && <span className="text-caption text-neutral-500">{detail}</span>}
-        </>
-    );
-    const cls =
-        'flex min-w-0 flex-col gap-2 rounded-xl border border-neutral-200 bg-white p-4 text-left shadow-sm';
-    return onClick ? (
-        <button
-            type="button"
-            onClick={onClick}
-            className={cn(cls, 'transition-shadow hover:shadow-md')}
-        >
-            {body}
-        </button>
-    ) : (
-        <div className={cls}>{body}</div>
     );
 }
 
@@ -996,34 +826,26 @@ function FullAvailability({
                 return (
                     <div
                         key={day}
-                        className="flex items-center justify-between gap-3 border-b border-neutral-100 pb-2 last:border-0"
+                        className="flex items-baseline gap-3 border-b border-neutral-100 pb-2 text-body"
                     >
-                        <span className="w-28 shrink-0 text-body capitalize text-neutral-600">
+                        <span className="w-28 shrink-0 capitalize text-neutral-900">
                             {t(DAY_LABEL_KEYS[day] ?? day)}
                         </span>
-                        {ranges.length === 0 ? (
-                            <span className="flex-1 text-caption text-neutral-300">
-                                {t('unavailableLabel')}
-                            </span>
-                        ) : (
-                            <span className="flex-1 text-caption text-neutral-700">
-                                {ranges.map((r) => `${r.start_time} – ${r.end_time}`).join(', ')}
-                            </span>
-                        )}
                         <span
-                            className={`shrink-0 rounded-full px-2.5 py-1 text-caption ${
+                            className={
                                 ranges.length === 0
-                                    ? 'bg-neutral-100 text-neutral-400'
-                                    : 'bg-success-50 text-success-600'
-                            }`}
+                                    ? 'text-neutral-500'
+                                    : 'tabular-nums text-neutral-700'
+                            }
                         >
-                            {ranges.length === 0 ? t('unavailableLabel') : t('availableLabel')}
+                            {ranges.length === 0
+                                ? t('unavailableLabel')
+                                : ranges.map((r) => `${r.start_time} – ${r.end_time}`).join(', ')}
                         </span>
                     </div>
                 );
             })}
-            <span className="flex items-center gap-1.5 pt-1 text-caption text-neutral-400">
-                <CalendarCheck size={12} />
+            <span className="pt-1 text-caption text-neutral-600">
                 {page?.duration_minutes
                     ? t('sessionsLengthMinutes', { count: page.duration_minutes })
                     : t('defaultLength')}

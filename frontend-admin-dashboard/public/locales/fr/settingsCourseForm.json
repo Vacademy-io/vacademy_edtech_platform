@@ -4,7 +4,7 @@
         "saving": "Enregistrement...",
         "saveChanges": "Enregistrer les modifications"
     },
-    "unsavedChanges": "Vous avez des modifications non enregistrées. N'oubliez pas d'enregistrer vos mises à jour.",
+    "unsavedChanges": "Modifications non enregistrées",
     "courseInformation": {
         "heading": "Exigences relatives aux informations du cours",
         "descriptionRequired": "Description obligatoire",

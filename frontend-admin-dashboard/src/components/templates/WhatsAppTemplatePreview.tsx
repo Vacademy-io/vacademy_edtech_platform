@@ -11,6 +11,7 @@ import {
 
 import { cn } from '@/lib/utils';
 import { mediaFileName, splitTemplateText } from './template-text';
+import { formatTime } from '@/lib/formatters';
 
 /**
  * The message as WhatsApp will render it — header, body, footer and buttons in a chat bubble.
@@ -95,9 +96,7 @@ function MediaHeader({ kind, url, label }: { kind: string; url?: string; label: 
                     <Icon className="size-6 shrink-0 text-neutral-500" />
                     <span className="flex min-w-0 flex-1 flex-col">
                         <span className="truncate text-sm font-medium">{fileName}</span>
-                        <span className="text-2xs font-medium uppercase tracking-wide text-neutral-500">
-                            {label}
-                        </span>
+                        <span className="text-caption font-medium text-neutral-500">{label}</span>
                     </span>
                     <ArrowSquareOut className="size-3.5 shrink-0 text-neutral-400" />
                 </a>
@@ -109,7 +108,7 @@ function MediaHeader({ kind, url, label }: { kind: string; url?: string; label: 
                     )}
                 >
                     <Icon className="size-6" />
-                    <span className="text-2xs font-medium uppercase tracking-wide">{label}</span>
+                    <span className="text-caption font-medium">{label}</span>
                 </div>
             )}
         </div>
@@ -189,10 +188,7 @@ export function WhatsAppTemplatePreview({
 
     // Fixed at mount: a clock that ticks with every re-render of a form is a distraction, and the
     // exact minute is set dressing — it is there so the bubble reads as a chat message.
-    const sentAt = React.useMemo(
-        () => new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
-        []
-    );
+    const sentAt = React.useMemo(() => formatTime(new Date()), []);
 
     return (
         <div className={cn('rounded-lg bg-neutral-100 p-3', className)}>
@@ -228,15 +224,15 @@ export function WhatsAppTemplatePreview({
                             className="text-sm leading-relaxed text-neutral-800"
                         />
                     ) : (
-                        <p className="text-sm italic text-neutral-400">{copy.emptyBody}</p>
+                        <p className="text-sm italic text-neutral-500">{copy.emptyBody}</p>
                     )}
                 </div>
 
                 {template.footerText && (
-                    <p className="px-3 pt-1.5 text-2xs text-neutral-400">{template.footerText}</p>
+                    <p className="px-3 pt-1.5 text-2xs text-neutral-500">{template.footerText}</p>
                 )}
 
-                <div className="flex items-center justify-end gap-1 px-3 pb-2 pt-1.5 text-2xs text-neutral-400">
+                <div className="flex items-center justify-end gap-1 px-3 pb-2 pt-1.5 text-2xs text-neutral-500">
                     <span>{sentAt}</span>
                     <Checks className="size-3.5 text-info-500" weight="bold" />
                 </div>

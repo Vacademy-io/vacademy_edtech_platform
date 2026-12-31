@@ -57,6 +57,7 @@ import {
     type LeadLookupStage,
     type LookupMode,
 } from '../-services/lead-lookup';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export function LeadLookupPage() {
     const { leadLookup, isLoading: settingsLoading } = useLeadSettings();
@@ -130,26 +131,28 @@ export function LeadLookupPage() {
     if (settingsLoading) return null;
     if (!leadLookup.enabled) {
         return (
-            <LeadEmptyState
-                title="Check Lead is turned off"
-                description="An admin can switch it on in Settings → Lead settings → Check Lead."
-            />
+            <div className="flex flex-col gap-6">
+                <PageHeader title="Check Lead" />
+                <LeadEmptyState
+                    title="Check Lead is turned off"
+                    description="An admin can switch it on in Settings → Lead settings → Check Lead."
+                />
+            </div>
         );
     }
 
     return (
-        <div className="flex flex-col gap-6 p-6">
-            <div>
-                <h1 className="text-h3 font-semibold text-neutral-700">Check Lead</h1>
-                <p className="mt-1 text-body text-neutral-500">
-                    Pick what you are searching by, then enter it in full, to see whether this
-                    person is already in the system before you call them.
-                </p>
-            </div>
+        <div className="flex flex-col gap-6">
+            <PageHeader
+                title="Check Lead"
+                description="Pick what you are searching by, then enter it in full, to see whether this person is already in the system before you call them."
+            />
 
             <div className="flex max-w-2xl flex-wrap items-end gap-3">
                 <div className="w-48">
-                    <label className="mb-1 block text-body text-neutral-600">Search by</label>
+                    <label className="mb-1 block text-body font-medium text-neutral-800">
+                        Search by
+                    </label>
                     <MyDropdown
                         currentValue={copy.label}
                         dropdownList={modes.map((m) => m.label)}
@@ -238,7 +241,7 @@ export function LeadLookupPage() {
                                 scale="medium"
                                 onClick={() => setAddLeadOpen(true)}
                             >
-                                <Plus className="size-4" weight="bold" />
+                                <Plus className="size-4" />
                                 Add New Lead
                             </MyButton>
                         )}
@@ -256,7 +259,7 @@ export function LeadLookupPage() {
 
                         {result.opted_out && (
                             <p className="flex items-center gap-2 rounded-md bg-danger-50 px-3 py-2 text-body text-danger-600">
-                                <Prohibit className="size-4 shrink-0" weight="fill" />
+                                <Prohibit className="size-4 shrink-0" />
                                 This person has opted out — do not contact them.
                             </p>
                         )}
@@ -313,7 +316,7 @@ const STAGE_CLASS: Record<LeadLookupStage, string> = {
     ADMISSION_ONGOING: 'bg-success-50 text-success-700',
     ADMISSION_COMPLETED: 'bg-success-50 text-success-700',
     ADMISSION_TAKEN: 'bg-success-50 text-success-700',
-    DISCARDED: 'bg-danger-50 text-danger-600',
+    DISCARDED: 'bg-danger-50 text-danger-700',
     PENDING: 'bg-warning-50 text-warning-700',
 };
 
@@ -341,7 +344,7 @@ function StatusRow({
                 {stage && stageLabel && (
                     <span
                         className={cn(
-                            'rounded-full px-2 py-0.5 text-caption font-semibold',
+                            'rounded-full px-2 py-0.5 text-caption font-medium',
                             STAGE_CLASS[stage]
                         )}
                     >

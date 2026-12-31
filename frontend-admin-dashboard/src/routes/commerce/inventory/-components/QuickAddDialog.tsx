@@ -113,7 +113,7 @@ export function QuickAddDialog({
             }
         >
             <div className="flex flex-col gap-4">
-                <div className="flex items-start gap-2 rounded-md bg-info-50 p-3 text-caption text-info-600">
+                <div className="border border-neutral-200 flex items-start gap-2 rounded-md bg-neutral-50 p-3 text-caption text-neutral-700">
                     <Info size={16} className="mt-0.5 shrink-0" />
                     <span>{t('inventory.receive.quickAddDraft')}</span>
                 </div>

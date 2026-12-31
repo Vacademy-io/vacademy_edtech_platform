@@ -18,6 +18,7 @@ import {
     ArrowClockwise,
 } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
+import { actionName } from '@/lib/action-names';
 
 interface CertificatePreviewProps {
     imageTemplate: ImageTemplate;
@@ -189,8 +190,8 @@ export const CertificatePreview = ({
         return (
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-8">
                 <div className="text-center">
-                    <div className="mx-auto mb-4 w-fit rounded-full bg-amber-100 p-4">
-                        <Eye className="size-8 text-amber-600" />
+                    <div className="mx-auto mb-4 w-fit rounded-full bg-neutral-100 p-4 text-neutral-600">
+                        <Eye className="size-8" />
                     </div>
                     <h3 className="mb-2 text-lg font-medium text-amber-800">
                         {t('emptyState.title')}
@@ -210,8 +211,8 @@ export const CertificatePreview = ({
             {/* Preview Header */}
             <div className="flex items-center justify-between rounded-lg border border-neutral-200 bg-white p-4">
                 <div className="flex items-center gap-3">
-                    <div className="rounded-lg bg-green-100 p-2">
-                        <Eye className="size-5 text-green-600" />
+                    <div className="rounded-lg bg-neutral-100 p-2 text-neutral-600">
+                        <Eye className="size-5" />
                     </div>
                     <div>
                         <h3 className="text-lg font-semibold text-neutral-700">
@@ -225,6 +226,7 @@ export const CertificatePreview = ({
                     {/* Student Navigation */}
                     <div className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-2">
                         <MyButton
+                            title={actionName('previous')}
                             buttonType="secondary"
                             scale="small"
                             onClick={handlePrevStudent}
@@ -247,6 +249,7 @@ export const CertificatePreview = ({
                         </div>
 
                         <MyButton
+                            title={actionName('next')}
                             buttonType="secondary"
                             scale="small"
                             onClick={handleNextStudent}
@@ -259,6 +262,7 @@ export const CertificatePreview = ({
 
                     {/* Actions */}
                     <MyButton
+                        title={actionName('refresh')}
                         buttonType="secondary"
                         scale="small"
                         onClick={handleRefreshPreview}
@@ -277,23 +281,23 @@ export const CertificatePreview = ({
                         disabled={!previewImageUrl || isGeneratingPreview}
                         className="text-sm"
                     >
-                        <Download className="me-2 size-4" />
+                        <Download className="size-4" />
                         {t('actions.downloadPreview')}
                     </MyButton>
                 </div>
             </div>
 
             {/* Student Info */}
-            <div className="rounded-lg border border-blue-200 bg-blue-50 p-3">
+            <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3">
                 <div className="flex items-start gap-3">
-                    <div className="rounded-full bg-blue-100 p-2">
-                        <Users className="size-4 text-blue-600" />
+                    <div className="rounded-full bg-neutral-100 p-2 text-neutral-600">
+                        <Users className="size-4" />
                     </div>
                     <div className="flex-1">
-                        <h4 className="text-sm font-medium text-blue-800">
+                        <h4 className="text-sm font-medium text-neutral-900">
                             {t('studentInfo.previewing', { name: currentStudent?.full_name })}
                         </h4>
-                        <div className="mt-1 grid grid-cols-2 gap-2 text-xs text-blue-700 md:grid-cols-4">
+                        <div className="mt-1 grid grid-cols-2 gap-2 text-xs text-neutral-700 md:grid-cols-4">
                             <span>
                                 <strong>{t('studentInfo.idLabel')}</strong>{' '}
                                 {currentStudent?.user_id}
@@ -327,8 +331,8 @@ export const CertificatePreview = ({
                         <div className="p-8 text-center">
                             {previewError ? (
                                 <>
-                                    <div className="mx-auto mb-3 w-fit rounded-full bg-red-100 p-4">
-                                        <Eye className="size-8 text-red-600" />
+                                    <div className="mx-auto mb-3 w-fit rounded-full bg-neutral-100 p-4 text-neutral-600">
+                                        <Eye className="size-8" />
                                     </div>
                                     <h4 className="mb-2 text-lg font-medium text-red-800">
                                         {t('previewImage.errorTitle')}
@@ -340,21 +344,21 @@ export const CertificatePreview = ({
                                         onClick={handleRefreshPreview}
                                         className="text-sm"
                                     >
-                                        <ArrowClockwise className="me-2 size-4" />
+                                        <ArrowClockwise className="size-4" />
                                         {t('actions.retry')}
                                     </MyButton>
                                 </>
                             ) : isGeneratingPreview ? (
                                 <>
-                                    <div className="mx-auto mb-3 size-8 animate-spin rounded-full border-2 border-neutral-300 border-t-blue-600" />
+                                    <div className="mx-auto mb-3 size-8 animate-spin rounded-full border-2 border-neutral-300 border-t-primary-500" />
                                     <p className="text-sm text-neutral-600">
                                         {t('previewImage.generating')}
                                     </p>
                                 </>
                             ) : (
                                 <>
-                                    <div className="mx-auto mb-3 w-fit rounded-full bg-neutral-100 p-4">
-                                        <Image className="size-8 text-neutral-600" />
+                                    <div className="mx-auto mb-3 w-fit rounded-full bg-neutral-100 p-4 text-neutral-600">
+                                        <Image className="size-8" />
                                     </div>
                                     <p className="text-sm text-neutral-600">
                                         {t('previewImage.empty')}

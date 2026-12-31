@@ -11,18 +11,6 @@
         "failed": "Échoué",
         "inProgress": "En cours"
     },
-    "friendlyHeading": {
-        "vsmartUpload": "Vos sujets d'examen",
-        "vsmartExtract": "Vos extractions",
-        "vsmartImage": "Vos extractions",
-        "vsmartAudio": "Vos sujets à partir d'audio",
-        "vsmartTopics": "Vos sujets par thème",
-        "vsmartChat": "Vos sessions de discussion",
-        "vsmartOrganizer": "Vos ensembles triés",
-        "vsmartSorter": "Vos ensembles triés",
-        "vsmartLecturer": "Vos plans de cours",
-        "vsmartFeedback": "Vos évaluations de cours"
-    },
     "relativeTime": {
         "justNow": "à l'instant",
         "minutesAgo_one": "il y a {{count}} min",
@@ -37,5 +25,17 @@
     },
     "taskDisplayName": {
         "untitledDraft": "Brouillon sans titre"
+    },
+    "taskListTitle": {
+        "upload": "Vos sujets d'examen",
+        "extract": "Sujets lus par l'IA",
+        "image": "Vos photos",
+        "audio": "Vos enregistrements",
+        "prompt": "Vos thèmes",
+        "chat": "Vos discussions",
+        "organizer": "Sujets dans lesquels vous avez choisi",
+        "sorter": "Sujets triés par thème",
+        "lecture": "Vos plans de cours",
+        "feedback": "Vos évaluations de cours"
     }
 }

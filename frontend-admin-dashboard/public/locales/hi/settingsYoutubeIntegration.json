@@ -10,7 +10,7 @@
         "featureEnabled": "YouTube एकीकरण सक्षम किया गया",
         "featureDisabled": "YouTube एकीकरण बंद कर दिया गया",
         "toggleFailed": "टॉगल अपडेट करने में विफल",
-        "oauthStartFailed": "YouTube OAuth शुरू करने में विफल — कंसोल देखें।",
+        "oauthStartFailed": "YouTube साइन-इन नहीं खुल सका। कृपया फिर कोशिश करें।",
         "disconnected": "YouTube डिस्कनेक्ट हो गया",
         "disconnectFailed": "डिस्कनेक्ट करने में विफल",
         "defaultsSaved": "अपलोड डिफ़ॉल्ट सहेजे गए",

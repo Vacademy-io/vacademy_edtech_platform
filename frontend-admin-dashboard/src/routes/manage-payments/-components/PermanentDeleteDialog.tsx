@@ -142,17 +142,15 @@ export function PermanentDeleteDialog({
     const submit = () => {
         if (target && confirmed && !mutation.isPending) mutation.mutate({ ...target, label: title });
     };
-    const iconProps = { size: 16, weight: 'duotone' as const };
+    const iconProps = { size: 16, weight: 'regular' as const };
 
     return (
         <AlertDialog open={!!target} onOpenChange={close}>
             <AlertDialogContent className="max-w-md gap-5">
                 <AlertDialogHeader className="flex-row items-start gap-3 space-y-0 text-left">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-danger-50 text-danger-600">
-                        <WarningCircle size={22} weight="duotone" />
-                    </span>
+                    <WarningCircle className="mt-0.5 size-5 shrink-0 text-danger-600" />
                     <div className="flex min-w-0 flex-col gap-1">
-                        <AlertDialogTitle className="text-h3 font-semibold text-neutral-800">
+                        <AlertDialogTitle>
                             {isPayment
                                 ? t('permanentDelete.paymentTitle', { label: title })
                                 : t('permanentDelete.invoiceTitle', { label: target?.label ?? '' })}
@@ -164,7 +162,7 @@ export function PermanentDeleteDialog({
                 </AlertDialogHeader>
 
                 <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
-                    <p className="mb-3 text-2xs font-semibold uppercase tracking-wide text-neutral-500">
+                    <p className="mb-3 text-caption font-medium text-neutral-500">
                         {t('permanentDelete.whatHappens')}
                     </p>
                     <ul className="flex flex-col gap-2.5">
@@ -213,7 +211,7 @@ export function PermanentDeleteDialog({
                 >
                     <label
                         htmlFor="permanent-delete-confirm"
-                        className="text-body text-neutral-600"
+                        className="text-body font-medium text-neutral-800"
                     >
                         {t('permanentDelete.typePrefix')}{' '}
                         <span className="rounded-md bg-danger-50 px-1.5 py-0.5 font-mono text-caption font-semibold text-danger-700">
@@ -236,7 +234,7 @@ export function PermanentDeleteDialog({
                     />
                 </form>
 
-                <AlertDialogFooter className="gap-2 sm:gap-0">
+                <AlertDialogFooter>
                     <AlertDialogCancel disabled={mutation.isPending}>
                         {t('permanentDelete.keep')}
                     </AlertDialogCancel>
@@ -247,7 +245,7 @@ export function PermanentDeleteDialog({
                             e.preventDefault();
                             submit();
                         }}
-                        className="gap-2 bg-danger-600 hover:bg-danger-700"
+                        className="gap-2 bg-danger-600 text-white hover:bg-danger-700"
                     >
                         <Trash size={16} />
                         {mutation.isPending

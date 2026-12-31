@@ -34,7 +34,7 @@ import {
     TextAlignRight,
     type Icon,
 } from '@phosphor-icons/react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -50,6 +50,8 @@ import {
 } from '@/services/audience-form-appearance';
 import { ToggleRow } from './FormAppearanceEditor';
 import { buildFormAppearancePreview, type PreviewField } from './form-appearance-preview';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Segmented } from '@/components/design-system/segmented';
 
 /** The learner page's own wording when these fields are left blank. */
 const DEFAULT_FORM_TITLE = 'Please fill in your details';
@@ -103,29 +105,17 @@ const AlignControl = ({
     disabled?: boolean;
     label: string;
 }) => (
-    <div role="group" aria-label={label} className="flex items-center gap-1">
-        {FORM_TEXT_ALIGNS.map((align) => {
-            const { label: alignLabel, icon: AlignIcon } = ALIGN_OPTIONS[align];
-            const selected = value === align;
-            return (
-                <MyButton
-                    key={align}
-                    // type="button": this sits inside the campaign <form>.
-                    type="button"
-                    layoutVariant="icon"
-                    scale="medium"
-                    buttonType={selected ? 'primary' : 'secondary'}
-                    title={alignLabel}
-                    aria-label={alignLabel}
-                    aria-pressed={selected}
-                    disable={disabled}
-                    onClick={() => onChange(align)}
-                >
-                    <AlignIcon className="size-4" weight="bold" />
-                </MyButton>
-            );
-        })}
-    </div>
+    <Segmented
+        value={value}
+        onChange={onChange}
+        label={label}
+        options={FORM_TEXT_ALIGNS.map((align) => ({
+            value: align,
+            title: ALIGN_OPTIONS[align].label,
+            icon: ALIGN_OPTIONS[align].icon,
+            disabled,
+        }))}
+    />
 );
 
 /** True when none of the fields this card owns deviate from the default. */
@@ -271,7 +261,7 @@ export const FormTextEditor = ({
                     />
                 </div>
                 <div>
-                    <Label className="text-sm font-semibold">Form Heading</Label>
+                    <Label>Form Heading</Label>
                     <Input
                         value={value.formTitle}
                         disabled={disabled}
@@ -332,15 +322,9 @@ export const FormTextEditor = ({
 
     if (!collapsible) {
         return (
-            <Card className="rounded-sm bg-neutral-50/50 shadow-none">
-                <CardHeader className="border-b bg-neutral-100/50 p-4">
-                    <CardTitle className="text-base font-semibold text-neutral-800">
-                        {title}
-                    </CardTitle>
-                    <p className="text-xs text-neutral-500">{description}</p>
-                </CardHeader>
-                <CardContent className="p-4">{body}</CardContent>
-            </Card>
+            <SectionCard title={title} description={description}>
+                {body}
+            </SectionCard>
         );
     }
 
@@ -363,16 +347,15 @@ export const FormTextEditor = ({
                         <div className="flex shrink-0 items-center gap-2">
                             <span
                                 className={cn(
-                                    'rounded-full px-2 py-0.5 text-xs font-semibold',
+                                    'rounded-full px-2 py-0.5 text-caption font-medium',
                                     isDefault
-                                        ? 'bg-neutral-200 text-neutral-600'
-                                        : 'bg-primary-50 text-primary-500'
+                                        ? 'bg-neutral-100 text-neutral-700'
+                                        : 'bg-primary-50 text-primary-700'
                                 )}
                             >
                                 {isDefault ? 'Default' : 'Custom'}
                             </span>
                             <CaretDown
-                                weight="bold"
                                 className={cn(
                                     'size-4 text-neutral-500 transition-transform',
                                     open && 'rotate-180'

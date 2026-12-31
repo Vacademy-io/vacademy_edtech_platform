@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { MagnifyingGlass, Plus, X } from '@phosphor-icons/react';
+import { Plus, X } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyInput } from '@/components/design-system/input';
@@ -19,6 +19,7 @@ import { i18nName } from '@/routes/commerce/-shared/collection-tree';
 import { readCommerceError } from '@/routes/commerce/-shared/commerce-errors';
 import { useAllProducts, useProducts } from '@/routes/commerce/-shared/commerce-hooks';
 import type { CommerceCollection, ProductSummary } from '@/routes/commerce/-shared/commerce-types';
+import { SearchField } from '@/components/design-system/search-field';
 
 /**
  * The products of one collection: see them in order, take one out, search the
@@ -136,20 +137,14 @@ export function CollectionProductsDialog({
         >
             <div className="flex flex-col gap-4">
                 <div className="flex flex-col gap-2">
-                    <div className="relative">
-                        <MagnifyingGlass
-                            size={16}
-                            className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-                        />
-                        <MyInput
-                            inputType="search"
-                            input={search}
-                            onChangeFunction={(event) => setSearch(event.target.value)}
-                            inputPlaceholder={t('collections.productsDialog.search')}
-                            aria-label={t('collections.productsDialog.search')}
-                            className="ps-9 sm:w-full"
-                        />
-                    </div>
+                    <SearchField
+                        fill
+                        type="search"
+                        value={search}
+                        onChange={(event) => setSearch(event.target.value)}
+                        placeholder={t('collections.productsDialog.search')}
+                        aria-label={t('collections.productsDialog.search')}
+                    />
                     {q.length >= 2 && results.isSuccess && candidates.length === 0 && (
                         <p className="text-caption text-muted-foreground">
                             {t('collections.productsDialog.noMatch')}
@@ -206,7 +201,7 @@ export function CollectionProductsDialog({
                         />
                     )}
                     {stored.isSuccess && ids.length === 0 && (
-                        <p className="rounded-lg border border-dashed border-border p-4 text-center text-caption text-muted-foreground">
+                        <p className="p-4 text-center text-caption text-muted-foreground">
                             {t('collections.productsDialog.empty')}
                         </p>
                     )}

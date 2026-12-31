@@ -557,7 +557,7 @@ export const LiveSiteFrame = ({
                 <div
                     ref={dropRef}
                     className={`relative mx-auto overflow-hidden bg-white shadow-lg ${
-                        isDropOver ? 'ring-2 ring-blue-400' : ''
+                        isDropOver ? 'ring-2 ring-primary-500' : ''
                     }`}
                     // Measured layout: the frame's box is its real width
                     // shrunk by the fit scale, as tall as the canvas.

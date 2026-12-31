@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { TFunction } from 'i18next';
 import { Trans, useTranslation } from 'react-i18next';
-import { CheckCircle, Info } from '@phosphor-icons/react';
+import { Info } from '@phosphor-icons/react';
 import { MyTable, type TableData } from '@/components/design-system/table';
 import type { PayrollEntryError } from '@/routes/erp/-shared/hr-types';
 import { HrEmptyState, HrErrorState } from '@/routes/erp/people/-components/HrStates';
@@ -90,7 +90,6 @@ export const PayrollErrorsTab = ({
     if (!isLoading && errors.length === 0) {
         return (
             <HrEmptyState
-                icon={<CheckCircle size={32} weight="fill" className="text-success-500" />}
                 title={t('empty.title')}
                 description={t('empty.description')}
             />

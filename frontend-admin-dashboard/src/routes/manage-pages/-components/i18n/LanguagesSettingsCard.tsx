@@ -124,13 +124,13 @@ export const LanguagesSettingsCard = ({
                 />
             </div>
             {!enabled && offered.length < 2 && (
-                <p className="text-caption text-gray-400">
+                <p className="text-caption text-neutral-500">
                     Add a second language below to switch this on.
                 </p>
             )}
 
             <div className="space-y-1">
-                <Label className="text-xs">Base language</Label>
+                <Label className="text-caption text-neutral-600">Base language</Label>
                 <SearchableSelect
                     options={languageOptions(SUPPORTED_LOCALES)}
                     value={base}
@@ -139,7 +139,7 @@ export const LanguagesSettingsCard = ({
                     searchPlaceholder="Search languages…"
                     emptyText="No language found."
                 />
-                <p className="text-caption text-gray-400">
+                <p className="text-caption text-neutral-500">
                     The language the page texts are written in. Changing it does not translate
                     anything.
                 </p>
@@ -159,7 +159,7 @@ export const LanguagesSettingsCard = ({
                                 <span className="min-w-0 flex-1 truncate text-sm font-medium text-gray-700">
                                     {languageName(locale.code, locale.label)}
                                     {isBase && (
-                                        <span className="ms-1 text-caption font-normal text-gray-400">
+                                        <span className="ms-1 text-caption font-normal text-neutral-500">
                                             (base)
                                         </span>
                                     )}
@@ -230,7 +230,7 @@ export const LanguagesSettingsCard = ({
                     />
                 )}
                 {offered.length < 2 && (
-                    <p className="flex items-center gap-1 text-caption text-gray-400">
+                    <p className="flex items-center gap-1 text-caption text-neutral-500">
                         <Plus className="size-3" /> Add हिन्दी (or any language) to start
                         translating.
                     </p>
@@ -238,7 +238,7 @@ export const LanguagesSettingsCard = ({
             </div>
 
             {offered.length > 1 && (
-                <p className="text-caption text-gray-400">
+                <p className="text-caption text-neutral-500">
                     Tip: switch &ldquo;Editing&rdquo; at the top of the editor to a language to
                     translate each page right on the canvas.
                 </p>

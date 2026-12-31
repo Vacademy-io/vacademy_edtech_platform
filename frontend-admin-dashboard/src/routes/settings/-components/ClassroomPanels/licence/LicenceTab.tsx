@@ -14,7 +14,7 @@ import { MyPagination } from '@/components/design-system/pagination';
 import { MyTable } from '@/components/design-system/table';
 import { StatusChip } from '@/components/design-system/status-chips';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDate, getActiveLocale } from '@/lib/formatters';
 import { classroomPanelKeys, compareNames } from '../api';
@@ -33,6 +33,7 @@ import {
     releaseSeat,
     useLicenceQuery,
 } from './api';
+import { SectionCard } from '@/components/design-system/section-card';
 
 export interface LicenceTabProps {
     instituteId: string;
@@ -145,56 +146,52 @@ function LicenceSummary({ data }: { data: PanelLicenceResponse }) {
     if (overLimit) notes.push({ key: 'licence.note.overLimit', tone: 'warning' });
 
     return (
-        <Card>
-            <CardHeader className="flex flex-col gap-1.5 space-y-0">
-                <CardTitle>
-                    <h2 className="text-h3 font-medium">{t('licence.title')}</h2>
-                </CardTitle>
-                <CardDescription>{t('licence.description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-                <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <SummaryItem label={t('licence.summary.state')}>
-                        <StatusChip
-                            text={t(INSTITUTE_LICENCE_LABEL[data.state])}
-                            textSize="text-caption"
-                            status={INSTITUTE_LICENCE_CHIP[data.state]}
-                        />
-                    </SummaryItem>
-                    <SummaryItem label={t('licence.summary.seats')}>
-                        {t('licence.summary.seatsValue', {
-                            used: data.seats_used,
-                            granted: data.seats_granted,
-                        })}
-                    </SummaryItem>
-                    <SummaryItem label={t('licence.summary.endsOn')}>
-                        {data.ends_at ? formatDate(data.ends_at) : t('common.none')}
-                    </SummaryItem>
-                    <SummaryItem label={t('licence.summary.graceUntil')}>
-                        {data.grace_ends_at ? formatDate(data.grace_ends_at) : t('common.none')}
-                    </SummaryItem>
-                </dl>
-                {notes.map((note) => (
-                    <Alert key={note.key} role="status">
-                        <AlertDescription
-                            className={
-                                note.tone === 'warning'
-                                    ? 'flex items-start gap-2 text-warning-600'
-                                    : 'flex items-start gap-2 text-neutral-600'
-                            }
-                        >
-                            {note.tone === 'warning' ? (
-                                <WarningCircle size={16} className="mt-0.5 shrink-0" />
-                            ) : (
-                                <Info size={16} className="mt-0.5 shrink-0" />
-                            )}
-                            <span>{t(note.key)}</span>
-                        </AlertDescription>
-                    </Alert>
-                ))}
-                {data.grants.length > 0 && <GrantList grants={data.grants} />}
-            </CardContent>
-        </Card>
+        <SectionCard
+            title={t('licence.title')}
+            description={t('licence.description')}
+            bodyClassName="flex flex-col gap-4"
+        >
+            <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <SummaryItem label={t('licence.summary.state')}>
+                    <StatusChip
+                        text={t(INSTITUTE_LICENCE_LABEL[data.state])}
+                        textSize="text-caption"
+                        status={INSTITUTE_LICENCE_CHIP[data.state]}
+                    />
+                </SummaryItem>
+                <SummaryItem label={t('licence.summary.seats')}>
+                    {t('licence.summary.seatsValue', {
+                        used: data.seats_used,
+                        granted: data.seats_granted,
+                    })}
+                </SummaryItem>
+                <SummaryItem label={t('licence.summary.endsOn')}>
+                    {data.ends_at ? formatDate(data.ends_at) : t('common.none')}
+                </SummaryItem>
+                <SummaryItem label={t('licence.summary.graceUntil')}>
+                    {data.grace_ends_at ? formatDate(data.grace_ends_at) : t('common.none')}
+                </SummaryItem>
+            </dl>
+            {notes.map((note) => (
+                <Alert key={note.key} role="status">
+                    <AlertDescription
+                        className={
+                            note.tone === 'warning'
+                                ? 'flex items-start gap-2 text-warning-600'
+                                : 'flex items-start gap-2 text-neutral-600'
+                        }
+                    >
+                        {note.tone === 'warning' ? (
+                            <WarningCircle size={16} className="mt-0.5 shrink-0" />
+                        ) : (
+                            <Info size={16} className="mt-0.5 shrink-0" />
+                        )}
+                        <span>{t(note.key)}</span>
+                    </AlertDescription>
+                </Alert>
+            ))}
+            {data.grants.length > 0 && <GrantList grants={data.grants} />}
+        </SectionCard>
     );
 }
 
@@ -218,9 +215,7 @@ function GrantList({ grants }: { grants: PanelLicenceGrantView[] }) {
     const sorted = [...grants].sort((a, b) => b.ends_at.localeCompare(a.ends_at));
     return (
         <section className="flex flex-col gap-2">
-            <h3 className="text-subtitle font-medium text-neutral-700">
-                {t('licence.grants.title')}
-            </h3>
+            <h3 className="text-title text-neutral-900">{t('licence.grants.title')}</h3>
             <ul className="flex flex-col divide-y divide-neutral-200 rounded-lg border border-neutral-200">
                 {sorted.map((grant, index) => (
                     <li
@@ -354,52 +349,47 @@ function LicenceRooms({
     );
 
     return (
-        <Card>
-            <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-center sm:justify-between">
-                <CardTitle>
-                    <h2 className="text-h3 font-medium">{t('licence.rooms.title')}</h2>
-                </CardTitle>
-                {data.rooms.length > 0 && (
+        <SectionCard
+            title={t('licence.rooms.title')}
+            actions={
+                data.rooms.length > 0 && (
                     <TableSearch
                         label={t('licence.rooms.search')}
                         value={search}
                         onChange={setSearch}
                     />
-                )}
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-                {data.rooms.length === 0 ? (
-                    <TableEmpty
-                        title={t('licence.rooms.empty.title')}
-                        body={t('licence.rooms.empty.body')}
+                )
+            }
+            bodyClassName="flex flex-col gap-3"
+        >
+            {data.rooms.length === 0 ? (
+                <TableEmpty
+                    title={t('licence.rooms.empty.title')}
+                    body={t('licence.rooms.empty.body')}
+                />
+            ) : rows.length === 0 ? (
+                <TableEmpty title={t('common.noMatchTitle')} body={t('licence.rooms.noMatch')} />
+            ) : (
+                <>
+                    <MyTable<PanelLicenceRoomRow>
+                        data={tableData}
+                        columns={columns}
+                        isLoading={false}
+                        error={null}
+                        currentPage={page}
+                        enableColumnPinning={false}
                     />
-                ) : rows.length === 0 ? (
-                    <TableEmpty
-                        title={t('common.noMatchTitle')}
-                        body={t('licence.rooms.noMatch')}
-                    />
-                ) : (
-                    <>
-                        <MyTable<PanelLicenceRoomRow>
-                            data={tableData}
-                            columns={columns}
-                            isLoading={false}
-                            error={null}
+                    {totalPages > 1 && (
+                        <MyPagination
                             currentPage={page}
-                            enableColumnPinning={false}
+                            totalPages={totalPages}
+                            onPageChange={setPage}
+                            totalElements={rows.length}
+                            pageSize={pageSize}
                         />
-                        {totalPages > 1 && (
-                            <MyPagination
-                                currentPage={page}
-                                totalPages={totalPages}
-                                onPageChange={setPage}
-                                totalElements={rows.length}
-                                pageSize={pageSize}
-                            />
-                        )}
-                    </>
-                )}
-            </CardContent>
-        </Card>
+                    )}
+                </>
+            )}
+        </SectionCard>
     );
 }

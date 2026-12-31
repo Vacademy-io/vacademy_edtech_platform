@@ -1,16 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-    Check,
-    ChatCenteredDots,
-    Clock,
-    HourglassMedium,
-    Info,
-    MagnifyingGlass,
-    TrayArrowDown,
-    UsersThree,
-    WarningCircle,
-    X,
-} from '@phosphor-icons/react';
+import { Check, X } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -23,43 +12,38 @@ import { Skeleton } from '@/components/ui/skeleton';
 import type { ColumnDef } from '@tanstack/react-table';
 import { StatStrip } from '@/components/shared/crm-enhance';
 import { instituteTerms } from '@/components/shared/crm-enhance/institute-terms';
-import { cn } from '@/lib/utils';
 import { relativeDay, timeOfDay } from '../-utils/format-session-time';
 import { useDecideMentorRequest, useMentorRequests, useMentors } from '../-hooks/use-mentorship';
 import { MentorshipPageHeader } from './MentorshipPageHeader';
 import type { MentorDTO, MentorRequestDTO } from '../-types/mentorship-types';
 import { MentorAvatar } from './MentorAvatar';
 import { reportApiError } from '@/lib/report-api-error';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { Initials } from '@/components/design-system/initials';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { TabCount, Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { SearchField } from '@/components/design-system/search-field';
+import { formatDateTime } from '@/lib/formatters';
 
 const PAGE_SIZE = 20;
 
-const buildTabs = (t: TFunction) =>
-    [
-        { key: 'PENDING' as const, label: t('tabPending') },
-        { key: 'APPROVED' as const, label: t('tabApproved') },
-        { key: 'DECLINED' as const, label: t('tabDeclined') },
-        { key: 'CANCELLED' as const, label: t('tabWithdrawn') },
-    ];
+const buildTabs = (t: TFunction) => [
+    { key: 'PENDING' as const, label: t('tabPending') },
+    { key: 'APPROVED' as const, label: t('tabApproved') },
+    { key: 'DECLINED' as const, label: t('tabDeclined') },
+    { key: 'CANCELLED' as const, label: t('tabWithdrawn') },
+];
 
 function fmtDate(v?: number | null, locale?: string): string {
     if (!v) return '';
     const d = new Date(v);
-    return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(locale);
+    return Number.isNaN(d.getTime()) ? '' : formatDateTime(d);
 }
 
 /** Whole days since a timestamp, for "waiting 3d" on a pending request. */
 function daysSince(v?: number | null): number {
     if (!v) return 0;
     return Math.max(0, Math.floor((Date.now() - v) / 86_400_000));
-}
-
-function initials(name?: string | null): string {
-    if (!name) return '?';
-    const parts = name.trim().split(/\s+/);
-    return (
-        (parts[0]?.[0] ?? '').concat(parts.length > 1 ? parts[1]?.[0] ?? '' : '').toUpperCase() ||
-        '?'
-    );
 }
 
 /**
@@ -121,15 +105,13 @@ export function MentorRequestsPanel({ instituteId }: { instituteId: string | und
                     const r = row.original;
                     return (
                         <div className="flex min-w-0 items-center gap-3">
-                            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-100 text-caption font-semibold text-primary-600">
-                                {initials(r.student_name)}
-                            </span>
+                            <Initials name={r.student_name} className="size-9" />
                             <div className="flex min-w-0 flex-col">
-                                <span className="truncate text-body font-medium text-neutral-700">
+                                <span className="truncate text-body font-medium text-neutral-900">
                                     {r.student_name || r.student_user_id}
                                 </span>
                                 {r.student_email && (
-                                    <span className="truncate text-caption text-neutral-400">
+                                    <span className="truncate text-caption text-neutral-600">
                                         {r.student_email}
                                     </span>
                                 )}
@@ -146,8 +128,8 @@ export function MentorRequestsPanel({ instituteId }: { instituteId: string | und
                     const r = row.original;
                     if (!r.mentor_id) {
                         return (
-                            <span className="flex w-fit items-center gap-1 rounded-full bg-neutral-100 px-2 py-1 text-caption text-neutral-600">
-                                <UsersThree size={13} /> {t('anyAvailableMentor')}
+                            <span className="text-body text-neutral-600">
+                                {t('anyAvailableMentor')}
                             </span>
                         );
                     }
@@ -167,7 +149,7 @@ export function MentorRequestsPanel({ instituteId }: { instituteId: string | und
                                         className={`text-caption ${
                                             r.mentor_available_slots === 0
                                                 ? 'text-danger-600'
-                                                : 'text-neutral-400'
+                                                : 'text-neutral-600'
                                         }`}
                                     >
                                         {r.mentor_available_slots === 0
@@ -190,25 +172,21 @@ export function MentorRequestsPanel({ instituteId }: { instituteId: string | und
                     const r = row.original;
                     const note = r.status !== 'PENDING' ? r.decision_note : null;
                     if (!r.message && !note) {
-                        return <span className="text-caption text-neutral-300">—</span>;
+                        return <span className="text-neutral-500">—</span>;
                     }
                     return (
                         <div className="flex min-w-0 flex-col gap-1">
                             {r.message && (
                                 <span
-                                    className="line-clamp-2 flex items-start gap-1.5 text-caption text-neutral-600"
+                                    className="line-clamp-2 text-body text-neutral-700"
                                     title={r.message}
                                 >
-                                    <ChatCenteredDots
-                                        size={13}
-                                        className="mt-0.5 shrink-0 text-neutral-400"
-                                    />
                                     {r.message}
                                 </span>
                             )}
                             {note && (
                                 <span
-                                    className="line-clamp-2 text-caption text-neutral-400"
+                                    className="line-clamp-2 text-caption text-neutral-600"
                                     title={note}
                                 >
                                     {t('decisionNoteLabel', { note })}
@@ -230,11 +208,10 @@ export function MentorRequestsPanel({ instituteId }: { instituteId: string | und
                             className="flex flex-col"
                             title={fmtDate(r.created_at, i18n.language)}
                         >
-                            <span className="flex items-center gap-1 text-caption text-neutral-600">
-                                <Clock size={12} />{' '}
+                            <span className="text-body text-neutral-900">
                                 {relativeDay(r.created_at, tFormat, i18n.language)}
                             </span>
-                            <span className="text-caption text-neutral-400">
+                            <span className="text-caption text-neutral-600">
                                 {timeOfDay(r.created_at, i18n.language)}
                                 {waiting >= 2 && (
                                     <b className="font-semibold text-danger-600">
@@ -297,28 +274,21 @@ export function MentorRequestsPanel({ instituteId }: { instituteId: string | und
     const learnerTerm = instituteTerms().learner.toLowerCase();
 
     return (
-        <div className="flex flex-col gap-6 p-6">
-            <MentorshipPageHeader
-                title={t('pageTitle')}
-                subtitle={t('pageSubtitle')}
-                icon={TrayArrowDown}
-            />
+        <div className="flex flex-col gap-5">
+            <MentorshipPageHeader title={t('pageTitle')} subtitle={t('pageSubtitle')} />
 
             {status === 'PENDING' && !isLoading && !isError && allRequests.length > 0 && (
                 <StatStrip
                     items={[
                         {
                             key: 'waiting',
-                            icon: TrayArrowDown,
-                            tint: 'warning',
                             label: t('kpiWaitingLabel'),
                             value: data?.total_elements ?? allRequests.length,
                             detail: t('kpiWaitingDetail', { count: openEnded }),
                         },
                         {
                             key: 'oldest',
-                            icon: HourglassMedium,
-                            tint: oldestDays >= 2 ? 'danger' : 'info',
+                            tint: oldestDays >= 2 ? 'danger' : undefined,
                             label: t('kpiOldestLabel'),
                             value:
                                 oldestDays >= 1
@@ -326,135 +296,76 @@ export function MentorRequestsPanel({ instituteId }: { instituteId: string | und
                                     : t('kpiOldestHours', { count: oldestHours }),
                             detail: t('kpiOldestDetail'),
                         },
-                        {
-                            key: 'openEnded',
-                            icon: UsersThree,
-                            tint: 'primary',
-                            label: t('kpiAnyMentorLabel'),
-                            value: openEnded,
-                            detail: t('kpiAnyMentorDetail'),
-                        },
                     ]}
                 />
             )}
 
-            <div className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-                <div className="flex flex-wrap gap-2 border-b border-neutral-200">
-                    {TABS.map((tab) => (
-                        <button
-                            key={tab.key}
-                            type="button"
-                            onClick={() => switchTab(tab.key)}
-                            className={`-mb-px border-b-2 px-3 py-2 text-body transition-colors ${
-                                status === tab.key
-                                    ? 'border-primary-500 font-medium text-primary-600'
-                                    : 'border-transparent text-neutral-500 hover:text-neutral-700'
-                            }`}
-                        >
-                            {tab.label}
-                            {tab.key === status && (data?.total_elements ?? 0) > 0 && (
-                                <span
-                                    className={cn(
-                                        'ml-1.5 rounded-full px-1.5 py-0.5 text-caption',
-                                        tab.key === 'PENDING'
-                                            ? 'bg-warning-50 text-warning-700'
-                                            : 'bg-neutral-100 text-neutral-500'
-                                    )}
-                                >
-                                    {data?.total_elements}
-                                </span>
-                            )}
-                        </button>
-                    ))}
-                </div>
+            <div className="flex flex-col gap-4">
+                <Tabs value={status} onValueChange={switchTab}>
+                    <TabsList variant="line">
+                        {TABS.map((tab) => (
+                            <TabsTrigger key={tab.key} value={tab.key}>
+                                {tab.label}
+                                {tab.key === status && (data?.total_elements ?? 0) > 0 && (
+                                    <TabCount>{data?.total_elements}</TabCount>
+                                )}
+                            </TabsTrigger>
+                        ))}
+                    </TabsList>
+                </Tabs>
 
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="relative w-full sm:w-80">
-                        <MagnifyingGlass
-                            size={16}
-                            className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-neutral-400"
-                        />
-                        <MyInput
-                            input={search}
-                            onChangeFunction={(e: React.ChangeEvent<HTMLInputElement>) =>
-                                setSearch(e.target.value)
-                            }
-                            inputType="text"
-                            inputPlaceholder={t('searchPlaceholder')}
-                            className="pl-9 sm:w-full"
-                        />
-                    </div>
+                <div className="flex flex-wrap items-center gap-2">
+                    <SearchField
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        onClear={() => setSearch('')}
+                        clearLabel={t('clearSearchButton')}
+                        placeholder={t('searchPlaceholder')}
+                    />
                     {query && (
-                        <span className="text-caption text-neutral-500">
+                        <span className="text-body text-neutral-600">
                             {t('pageMatchCount', {
                                 visible: requests.length,
                                 count: allRequests.length,
                             })}
-                            {' · '}
-                            <button
-                                type="button"
-                                className="font-medium text-primary-500 hover:text-primary-600"
-                                onClick={() => setSearch('')}
-                            >
-                                {t('clearButton')}
-                            </button>
                         </span>
                     )}
                 </div>
 
                 {isLoading ? (
-                    <div className="flex flex-col gap-3">
-                        {[1, 2, 3].map((i) => (
-                            <div
-                                key={i}
-                                className="flex items-center justify-between gap-4 rounded-lg border border-neutral-200 bg-white p-4"
-                            >
-                                <div className="flex items-center gap-3">
-                                    <Skeleton className="size-10 rounded-full" />
-                                    <div className="flex flex-col gap-1.5">
-                                        <Skeleton className="h-3.5 w-40" />
-                                        <Skeleton className="h-3 w-56" />
-                                    </div>
+                    <div className="divide-y divide-neutral-100 rounded-xl border border-neutral-200">
+                        {[1, 2, 3, 4].map((i) => (
+                            <div key={i} className="flex items-center gap-3 px-4 py-3">
+                                <Skeleton className="size-9 rounded-full" />
+                                <div className="flex flex-1 flex-col gap-1.5">
+                                    <Skeleton className="h-3.5 w-40" />
+                                    <Skeleton className="h-3 w-24" />
                                 </div>
-                                <Skeleton className="h-8 w-40" />
+                                <Skeleton className="h-3.5 w-24" />
                             </div>
                         ))}
                     </div>
                 ) : isError ? (
-                    <div className="flex flex-col items-start gap-3 rounded-lg border border-danger-100 bg-danger-50 p-4">
-                        <div className="flex items-center gap-2">
-                            <WarningCircle size={18} weight="fill" className="text-danger-600" />
-                            <p className="text-body text-danger-600">{t('errorLoadRequests')}</p>
-                        </div>
-                        <MyButton
-                            type="button"
-                            buttonType="secondary"
-                            scale="small"
-                            onClick={() => refetch()}
-                        >
-                            {t('retryButton')}
-                        </MyButton>
-                    </div>
+                    <ErrorState title={t('errorLoadRequests')} onRetry={() => refetch()} />
                 ) : allRequests.length === 0 ? (
                     <EmptyRequests status={status} />
                 ) : requests.length === 0 ? (
-                    <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-200 p-10 text-center">
-                        <MagnifyingGlass size={32} className="text-neutral-300" />
-                        <p className="text-body font-medium text-neutral-700">
-                            {t('noRequestsMatchSearch', { search: search.trim() })}
-                        </p>
-                        <MyButton
-                            type="button"
-                            buttonType="secondary"
-                            scale="small"
-                            onClick={() => setSearch('')}
-                        >
-                            {t('clearSearchButton')}
-                        </MyButton>
-                    </div>
+                    <EmptyState
+                        title={t('noRequestsMatchSearch', { search: search.trim() })}
+                        action={
+                            <MyButton
+                                type="button"
+                                buttonType="secondary"
+                                scale="small"
+                                onClick={() => setSearch('')}
+                            >
+                                {t('clearSearchButton')}
+                            </MyButton>
+                        }
+                    />
                 ) : (
                     <div className="flex flex-col gap-3">
-                        <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
+                        <div>
                             <MyTable<MentorRequestDTO>
                                 data={{
                                     content: requests,
@@ -482,8 +393,7 @@ export function MentorRequestsPanel({ instituteId }: { instituteId: string | und
                 )}
             </div>
 
-            <p className="flex items-start gap-2 rounded-lg border border-info-100 bg-info-50 px-3 py-2 text-caption text-neutral-600">
-                <Info size={16} className="mt-0.5 shrink-0 text-info-600" />
+            <p className="text-caption text-neutral-600">
                 {t('queueNote', { learner: learnerTerm })}
             </p>
 
@@ -500,12 +410,7 @@ export function MentorRequestsPanel({ instituteId }: { instituteId: string | und
 
 function StatusBadge({ status, decidedAt }: { status: string; decidedAt?: number | null }) {
     const { t, i18n } = useTranslation('mentorshipMentorRequestsPanel');
-    const tone =
-        status === 'APPROVED'
-            ? 'bg-success-50 text-success-600'
-            : status === 'DECLINED'
-              ? 'bg-danger-50 text-danger-600'
-              : 'bg-neutral-100 text-neutral-500';
+    const tone = status === 'APPROVED' ? 'success' : status === 'DECLINED' ? 'danger' : 'neutral';
     const label =
         status === 'APPROVED'
             ? t('statusApproved')
@@ -513,10 +418,10 @@ function StatusBadge({ status, decidedAt }: { status: string; decidedAt?: number
               ? t('statusDeclined')
               : t('statusWithdrawn');
     return (
-        <span className="flex flex-col items-end gap-1">
-            <span className={`rounded-full px-2.5 py-1 text-caption ${tone}`}>{label}</span>
+        <span className="flex flex-col items-start gap-1">
+            <StatusPill tone={tone}>{label}</StatusPill>
             {decidedAt && (
-                <span className="text-caption text-neutral-400">
+                <span className="text-caption text-neutral-600">
                     {fmtDate(decidedAt, i18n.language)}
                 </span>
             )}
@@ -536,15 +441,7 @@ function EmptyRequests({ status }: { status: string }) {
                   title: t('emptyOtherTitle'),
                   body: t('emptyOtherBody'),
               };
-    return (
-        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-neutral-200 p-10 text-center">
-            <TrayArrowDown size={40} className="text-neutral-300" />
-            <div className="flex flex-col gap-1">
-                <p className="text-body font-medium text-neutral-700">{copy.title}</p>
-                <p className="max-w-md text-caption text-neutral-500">{copy.body}</p>
-            </div>
-        </div>
-    );
+    return <EmptyState title={copy.title} description={copy.body} />;
 }
 
 /**
@@ -618,9 +515,7 @@ function DecisionDialog({
                     'mentorship.action': approve ? 'approve-request' : 'decline-request',
                 },
                 extra: { requestId: request.id, mentorId: mentorId || request.mentor_id },
-                fallbackMessage: approve
-                    ? t('errorApproveRequest')
-                    : t('errorDeclineRequest'),
+                fallbackMessage: approve ? t('errorApproveRequest') : t('errorDeclineRequest'),
             });
         } finally {
             setSubmitting(false);
@@ -686,31 +581,24 @@ function DecisionDialog({
 
                 {needsMentorPick && (
                     <div className="flex flex-col gap-2">
-                        <span className="text-caption font-semibold uppercase tracking-wide text-neutral-400">
+                        <span className="text-body font-medium text-neutral-800">
                             {t('chooseMentorLabel')}
                         </span>
-                        <div className="relative">
-                            <MagnifyingGlass
-                                size={16}
-                                className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-neutral-400"
-                            />
-                            <MyInput
-                                input={mentorSearch}
-                                onChangeFunction={(e: React.ChangeEvent<HTMLInputElement>) =>
-                                    setMentorSearch(e.target.value)
-                                }
-                                inputType="text"
-                                inputPlaceholder={t('mentorSearchPlaceholder')}
-                                className="pl-9 sm:w-full"
-                            />
-                        </div>
+                        <SearchField
+                            fill
+                            value={mentorSearch}
+                            onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                                setMentorSearch(e.target.value)
+                            }
+                            placeholder={t('mentorSearchPlaceholder')}
+                        />
                         <div className="max-h-56 overflow-y-auto rounded-md border border-neutral-200">
                             {mentorsQuery.isLoading ? (
-                                <div className="p-4 text-body text-neutral-400">
+                                <div className="p-4 text-body text-neutral-600">
                                     {t('loadingMentors')}
                                 </div>
                             ) : mentors.length === 0 ? (
-                                <div className="p-4 text-body text-neutral-400">
+                                <div className="p-4 text-body text-neutral-600">
                                     {t('noMentorsMatch')}
                                 </div>
                             ) : (
@@ -761,7 +649,7 @@ function MentorOption({
             disabled={full}
             onClick={onSelect}
             title={full ? t('mentorAtCapacityTitle') : undefined}
-            className={`flex w-full items-center justify-between gap-3 border-b border-neutral-100 px-3 py-2 text-left last:border-b-0 ${
+            className={`flex w-full items-center justify-between gap-3 border-b border-neutral-100 px-3 py-2 text-start last:border-b-0 ${
                 full
                     ? 'cursor-not-allowed opacity-50'
                     : selected
@@ -776,17 +664,17 @@ function MentorOption({
                     className="size-7 text-caption"
                 />
                 <span className="flex min-w-0 flex-col">
-                    <span className="truncate text-body text-neutral-700">
+                    <span className="truncate text-body text-neutral-900">
                         {mentor.display_name || mentor.name || t('mentorFallback')}
                     </span>
-                    <span className="truncate text-caption text-neutral-400">
+                    <span className="truncate text-caption text-neutral-600">
                         {(mentor.expertise_tags ?? []).slice(0, 3).join(' · ') ||
                             mentor.title ||
                             ''}
                     </span>
                 </span>
             </span>
-            <span className="shrink-0 text-caption text-neutral-500">
+            <span className="shrink-0 text-caption tabular-nums text-neutral-600">
                 {full
                     ? t('fullLabel')
                     : mentor.max_mentees

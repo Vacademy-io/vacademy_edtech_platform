@@ -8,18 +8,18 @@
         "preview": "Preview & Confirm"
     },
     "footer": {
-        "back": "← Back",
+        "back": "Back",
         "cancel": "Cancel",
         "linkingGuardians": "Linking guardians…",
         "loading": "Loading…",
-        "previewButton": "Preview →",
-        "next": "Next →",
+        "previewButton": "Preview",
+        "next": "Next",
         "enrolling": "Enrolling…",
-        "confirmEnrollment": "✓ Confirm Enrollment"
+        "confirmEnrollment": "Confirm Enrollment"
     },
     "toasts": {
         "previewFailed": "Failed to generate preview. Please try again.",
-        "enrollmentComplete": "Enrollment complete! ✅ {{successful}} enrolled, ⏭ {{skipped}} skipped, ❌ {{failed}} failed.",
+        "enrollmentComplete": "Enrollment complete. {{successful}} enrolled, {{skipped}} skipped, {{failed}} failed.",
         "enrollmentFailed": "Enrollment failed. Please try again.",
         "guardianLinkFailed": "Guardian link failed for {{name}}: {{message}}",
         "notEnrolled": "Not enrolled — {{details}}"

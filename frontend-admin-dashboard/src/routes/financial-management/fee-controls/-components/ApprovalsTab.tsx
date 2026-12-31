@@ -21,7 +21,6 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     FEE_CONTROLS_NS,
     LoadFailed,
@@ -49,6 +48,7 @@ import {
 } from '@/services/fee-controls';
 import { useCentreNames } from '../-hooks/useCentreNames';
 import { NoteDialog } from './DecisionDialogs';
+import { SectionCard } from '@/components/design-system/section-card';
 
 type ConcessionDecision = { row: PendingConcession; approve: boolean } | null;
 type RefundDecision = { row: FeeRefund; approve: boolean } | null;
@@ -398,69 +398,61 @@ export function ApprovalsTab() {
     return (
         <div className="flex flex-col gap-6">
             {concessions.length > 0 && (
-                <Card>
-                    <CardHeader>
-                        <CardTitle>
-                            {t('approvals.concessions.title', { count: concessions.length })}
-                        </CardTitle>
-                        <CardDescription>{t('approvals.concessions.description')}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex flex-col gap-4">
-                        <div className="overflow-x-auto">
-                            <MyTable<PendingConcession>
-                                data={concessionPage.tableData}
-                                columns={concessionColumns}
-                                isLoading={false}
-                                error={null}
-                                currentPage={concessionPage.page}
-                                enableColumnPinning={false}
-                                fillContainer
-                            />
-                        </div>
-                        {concessionPage.totalPages > 1 && (
-                            <MyPagination
-                                currentPage={concessionPage.page}
-                                totalPages={concessionPage.totalPages}
-                                onPageChange={concessionPage.setPage}
-                                totalElements={concessions.length}
-                                pageSize={concessionPage.pageSize}
-                            />
-                        )}
-                    </CardContent>
-                </Card>
+                <SectionCard
+                    title={t('approvals.concessions.title', { count: concessions.length })}
+                    description={t('approvals.concessions.description')}
+                    bodyClassName="flex flex-col gap-4"
+                >
+                    <div className="overflow-x-auto">
+                        <MyTable<PendingConcession>
+                            data={concessionPage.tableData}
+                            columns={concessionColumns}
+                            isLoading={false}
+                            error={null}
+                            currentPage={concessionPage.page}
+                            enableColumnPinning={false}
+                            fillContainer
+                        />
+                    </div>
+                    {concessionPage.totalPages > 1 && (
+                        <MyPagination
+                            currentPage={concessionPage.page}
+                            totalPages={concessionPage.totalPages}
+                            onPageChange={concessionPage.setPage}
+                            totalElements={concessions.length}
+                            pageSize={concessionPage.pageSize}
+                        />
+                    )}
+                </SectionCard>
             )}
 
             {refunds.length > 0 && (
-                <Card>
-                    <CardHeader>
-                        <CardTitle>
-                            {t('approvals.refunds.title', { count: refunds.length })}
-                        </CardTitle>
-                        <CardDescription>{t('approvals.refunds.description')}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex flex-col gap-4">
-                        <div className="overflow-x-auto">
-                            <MyTable<FeeRefund>
-                                data={refundPage.tableData}
-                                columns={refundColumns}
-                                isLoading={false}
-                                error={null}
-                                currentPage={refundPage.page}
-                                enableColumnPinning={false}
-                                fillContainer
-                            />
-                        </div>
-                        {refundPage.totalPages > 1 && (
-                            <MyPagination
-                                currentPage={refundPage.page}
-                                totalPages={refundPage.totalPages}
-                                onPageChange={refundPage.setPage}
-                                totalElements={refunds.length}
-                                pageSize={refundPage.pageSize}
-                            />
-                        )}
-                    </CardContent>
-                </Card>
+                <SectionCard
+                    title={t('approvals.refunds.title', { count: refunds.length })}
+                    description={t('approvals.refunds.description')}
+                    bodyClassName="flex flex-col gap-4"
+                >
+                    <div className="overflow-x-auto">
+                        <MyTable<FeeRefund>
+                            data={refundPage.tableData}
+                            columns={refundColumns}
+                            isLoading={false}
+                            error={null}
+                            currentPage={refundPage.page}
+                            enableColumnPinning={false}
+                            fillContainer
+                        />
+                    </div>
+                    {refundPage.totalPages > 1 && (
+                        <MyPagination
+                            currentPage={refundPage.page}
+                            totalPages={refundPage.totalPages}
+                            onPageChange={refundPage.setPage}
+                            totalElements={refunds.length}
+                            pageSize={refundPage.pageSize}
+                        />
+                    )}
+                </SectionCard>
             )}
 
             <AlertDialog

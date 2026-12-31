@@ -2,7 +2,7 @@
     "sampleLabel": "Sample {{number}}",
     "hiddenLabel": "Hidden {{number}}",
     "howThisIsGraded": "How this is graded:",
-    "noHiddenTestCasesWarning": "⚠ No hidden test cases.",
+    "noHiddenTestCasesWarning": "No hidden test cases.",
     "gradingHintHidden_one": "Marks are awarded on the {{count}} hidden test case{{formula}}. Sample tests only let learners check their output format and do not affect the score.",
     "gradingHintHidden_other": "Marks are awarded on the {{count}} hidden test cases{{formula}}. Sample tests only let learners check their output format and do not affect the score.",
     "gradingFormulaHidden": " — {{maxPoints}} marks ÷ {{count}} = {{perMark}} per hidden test passed",

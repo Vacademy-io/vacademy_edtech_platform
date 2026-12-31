@@ -69,10 +69,10 @@ export function MentorProfileFields({
                     label={t('maxMenteesLabel')}
                     className="sm:w-full"
                 />
-                <span className="text-caption text-neutral-400">{t('maxMenteesHelp')}</span>
+                <span className="text-caption text-neutral-500">{t('maxMenteesHelp')}</span>
                 {capBelowCurrent && (
                     <span className="flex items-center gap-1 text-caption text-warning-600">
-                        <Info size={12} weight="fill" />
+                        <Info size={12} />
                         {t('capBelowCurrentWarning', { count: assignedCount ?? 0 })}
                     </span>
                 )}
@@ -149,7 +149,7 @@ function ExpertiseTagsInput({
                 label={t('expertiseLabel')}
                 className="sm:w-full"
             />
-            <span className="text-caption text-neutral-400">{t('expertiseHelp')}</span>
+            <span className="text-caption text-neutral-500">{t('expertiseHelp')}</span>
 
             {tags.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 pt-0.5">
@@ -174,7 +174,7 @@ function ExpertiseTagsInput({
 
             {tags.length === 0 && unusedSuggestions.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                    <span className="text-caption text-neutral-400">{t('tryLabel')}</span>
+                    <span className="text-caption text-neutral-500">{t('tryLabel')}</span>
                     {unusedSuggestions.map((s) => (
                         <button
                             key={s}

@@ -73,7 +73,7 @@ export function ScratchEditor({ element, attributes, children, blockId }: Plugin
                     }}
                 >
                     <h3 style={{ margin: '0', fontSize: '18px', fontWeight: '600', color: '#333' }}>
-                        🐱 {t('heading')}
+                        {t('heading')}
                     </h3>
 
                     {/* Tab Navigation */}
@@ -120,7 +120,7 @@ export function ScratchEditor({ element, attributes, children, blockId }: Plugin
                     <div style={{ marginBottom: '20px' }}>
                         {/* Scratch Project ID */}
                         <div style={{ maxWidth: '400px' }}>
-                            <label
+                            <label className="text-body font-medium text-neutral-800"
                                 style={{
                                     display: 'block',
                                     marginBottom: '6px',
@@ -248,7 +248,6 @@ export function ScratchEditor({ element, attributes, children, blockId }: Plugin
                                 border: '1px solid #ddd',
                             }}
                         >
-                            <div style={{ fontSize: '48px', marginBottom: '16px' }}>🐱</div>
                             <p style={{ fontSize: '16px', marginBottom: '8px' }}>
                                 {t('preview.empty.title')}
                             </p>

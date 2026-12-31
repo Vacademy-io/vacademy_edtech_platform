@@ -17,7 +17,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useSlideStore } from '@/stores/Slides/useSlideStore'; // Adjust path
 import debounce from 'lodash.debounce'; // Import debounce
 import { Button } from '@/components/ui/button';
-import { Plus, Trash2, MessageCircle, CheckCircle } from 'lucide-react';
+import { Plus, Trash } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 
 // Assuming QuestionFormData and SlideTypeEnum are from your types file
@@ -188,89 +188,73 @@ export const QuizSlide: React.FC<QuizSlideProps> = ({
 
         return (
             <div
-                className={`flex h-full w-full flex-col items-center justify-center overflow-hidden relative ${className}`}
+                className={`relative flex size-full flex-col items-center justify-center overflow-hidden ${className}`}
                 style={{ boxSizing: 'border-box' }}
             >
-                {/* Enhanced background with gradient and animated elements */}
-                <div className="absolute inset-0 bg-gradient-to-br from-slate-50 via-white to-blue-50/30 pointer-events-none" />
-                <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-500/5 rounded-full blur-3xl animate-pulse" />
-                <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-500/5 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }} />
-
-                <ScrollArea className="h-full w-full relative z-10">
-                    <div className="px-4 py-4 sm:px-6 md:px-8 lg:px-12 text-center">
+                <ScrollArea className="size-full">
+                    <div className="mx-auto w-full max-w-4xl px-4 py-6 text-start sm:px-6 md:px-8 lg:py-8">
                         {displayData?.questionName && (
                             <div className="mb-6 lg:mb-8">
-                                <div className="inline-flex items-center gap-2 mb-4 px-3 py-1.5 bg-white/80 backdrop-blur-sm rounded-xl border border-slate-200/50 shadow-lg">
-                                    {questionType === SlideTypeEnum.Quiz ? (
-                                        <CheckCircle className="text-blue-500" size={20} />
-                                    ) : (
-                                        <MessageCircle className="text-purple-500" size={20} />
-                                    )}
-                                    <span className="text-xs font-semibold text-slate-600 tracking-wide">
-                                        {questionType === SlideTypeEnum.Quiz ? 'Interactive Quiz' : 'Feedback Poll'}
-                                    </span>
-                                </div>
+                                <p className="mb-2 text-body text-neutral-500">
+                                    {questionType === SlideTypeEnum.Quiz
+                                        ? 'Interactive Quiz'
+                                        : 'Feedback Poll'}
+                                </p>
                                 <h2
-                                    className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold leading-tight bg-gradient-to-r from-slate-800 via-slate-700 to-slate-800 bg-clip-text text-transparent"
-                                dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(displayData.questionName) }}
-                            />
+                                    className="text-xl font-semibold leading-tight text-neutral-900 sm:text-2xl md:text-3xl lg:text-4xl"
+                                    dangerouslySetInnerHTML={{
+                                        __html: sanitizeContentHtml(displayData.questionName),
+                                    }}
+                                />
                             </div>
                         )}
 
                         {questionType === SlideTypeEnum.Quiz &&
                             displayData?.singleChoiceOptions &&
                             Array.isArray(displayData.singleChoiceOptions) && (
-                                <div className="mx-auto w-full max-w-4xl space-y-3 lg:space-y-4 pb-24"> {/* Added pb-24 to prevent overlap with bottom action bar/overlay */}
+                                // Room at the bottom so the answers bar never covers the last option.
+                                <ol className="space-y-3 pb-24">
                                     {displayData.singleChoiceOptions.map(
                                         (option: any, index: number) => (
-                                            <div
+                                            <li
                                                 key={option.id || `option-${index}`}
-                                                className="group relative rounded-xl lg:rounded-2xl border border-slate-200/50 bg-white/80 backdrop-blur-sm p-3 lg:p-4 text-left shadow-lg hover:shadow-xl transition-all duration-300 ease-out hover:scale-[1.02] hover:border-blue-300/50 cursor-pointer h-auto min-h-[3.5rem]"
+                                                className="flex min-h-14 items-start gap-3 rounded-xl border border-neutral-200 bg-white p-3 lg:gap-4 lg:p-4"
                                             >
-                                                {/* Subtle gradient overlay */}
-                                                <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-transparent to-purple-500/5 rounded-xl lg:rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-
-                                                <div className="relative flex items-start"> {/* Changed items-center to items-start for multi-line support */}
-                                                    <span className="mr-3 lg:mr-4 mt-0.5 flex-shrink-0 flex items-center justify-center w-7 h-7 lg:w-8 lg:h-8 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-bold text-sm lg:text-base rounded-full shadow-lg group-hover:scale-110 transition-transform duration-200">
-                                                        {String.fromCharCode(65 + index)}
-                                                    </span>
-                                                    <span
-                                                        className="text-sm lg:text-lg font-medium text-slate-700 group-hover:text-slate-800 transition-colors duration-200 break-words whitespace-normal" // Added break-words whitespace-normal to fix trimming
-                                                        dangerouslySetInnerHTML={{
-                                                            __html: sanitizeContentHtml(option.name || 'Option text missing'),
-                                                        }}
-                                                    />
-                                                </div>
-                                            </div>
+                                                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-body font-semibold text-neutral-700 lg:size-8 lg:text-lg">
+                                                    {String.fromCharCode(65 + index)}
+                                                </span>
+                                                <span
+                                                    className="mt-0.5 min-w-0 whitespace-normal break-words text-body font-medium text-neutral-800 lg:text-lg"
+                                                    dangerouslySetInnerHTML={{
+                                                        __html: sanitizeContentHtml(
+                                                            option.name || 'Option text missing'
+                                                        ),
+                                                    }}
+                                                />
+                                            </li>
                                         )
                                     )}
-                                </div>
+                                </ol>
                             )}
 
                         {questionType === SlideTypeEnum.Feedback && (
-                            <div className="mx-auto mt-6 lg:mt-8 w-full max-w-4xl">
-                                <div className="mb-4 inline-flex items-center gap-2 px-3 py-1.5 bg-purple-100/80 backdrop-blur-sm rounded-lg border border-purple-200/50">
-                                    <MessageCircle className="text-purple-600" size={18} />
-                                    <p className="text-base font-semibold text-purple-700">
+                            <div>
+                                <p className="mb-3 text-body text-neutral-600">
                                     Your feedback is valuable!
                                 </p>
-                                </div>
                                 {displayData?.feedbackAnswer ? (
-                                    <div className="rounded-xl lg:rounded-2xl border border-purple-200/50 bg-white/90 backdrop-blur-sm p-4 lg:p-6 text-left shadow-xl">
+                                    <div className="rounded-xl border border-neutral-200 bg-white p-4 lg:p-6">
                                         <p
-                                            className="text-sm lg:text-base text-slate-700 leading-relaxed"
+                                            className="text-body leading-relaxed text-neutral-800 lg:text-base"
                                             dangerouslySetInnerHTML={{
                                                 __html: sanitizeContentHtml(displayData.feedbackAnswer),
                                             }}
                                         />
                                     </div>
                                 ) : (
-                                    <div className="rounded-xl lg:rounded-2xl border-2 border-dashed border-purple-300/50 bg-white/60 backdrop-blur-sm p-8 lg:p-12 text-center shadow-lg">
-                                        <MessageCircle className="mx-auto mb-3 text-purple-400" size={40} />
-                                        <p className="text-xs lg:text-sm text-purple-400 font-medium">
-                                            Feedback area - participants can share their thoughts here
-                                        </p>
-                                    </div>
+                                    <p className="rounded-xl bg-neutral-50 p-8 text-center text-body text-neutral-600 lg:p-12">
+                                        Feedback area - participants can share their thoughts here
+                                    </p>
                                 )}
                             </div>
                         )}
@@ -281,18 +265,9 @@ export const QuizSlide: React.FC<QuizSlideProps> = ({
                                 displayData?.singleChoiceOptions?.length > 0) ||
                             (questionType === SlideTypeEnum.Feedback && displayData?.feedbackAnswer)
                         ) && (
-                            <div className="mt-8 lg:mt-12">
-                                <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/80 backdrop-blur-sm rounded-xl border border-slate-200/50 shadow-lg">
-                                    {questionType === SlideTypeEnum.Quiz ? (
-                                        <CheckCircle className="text-slate-400" size={20} />
-                                    ) : (
-                                        <MessageCircle className="text-slate-400" size={20} />
-                                    )}
-                                    <p className="text-slate-500 font-medium text-sm">
-                                        This slide is awaiting content
+                            <p className="py-12 text-center text-body text-neutral-500">
+                                This slide is awaiting content
                             </p>
-                                </div>
-                            </div>
                         )}
                     </div>
                 </ScrollArea>
@@ -300,27 +275,15 @@ export const QuizSlide: React.FC<QuizSlideProps> = ({
         );
     }
 
-    // Editor Mode with enhanced styling
     const currentOptions = watch('singleChoiceOptions') || [];
 
     return (
-        <div className="h-full w-full relative overflow-hidden">
-            {/* Enhanced background for editor mode */}
-            <div className="absolute inset-0 bg-gradient-to-br from-slate-50 via-white to-blue-50/20 pointer-events-none" />
-            <div className="absolute top-0 right-1/4 w-64 h-64 bg-blue-500/3 rounded-full blur-2xl" />
-            <div className="absolute bottom-0 left-1/4 w-64 h-64 bg-purple-500/3 rounded-full blur-2xl" />
-
-            <ScrollArea className="h-full w-full relative z-10">
+        <div className="relative size-full overflow-hidden">
+            <ScrollArea className="size-full">
             <Form {...form}>
-                    <form className={`space-y-8 p-6 lg:p-8 ${className}`}>
-                        {/* Enhanced question section */}
-                        <div className="bg-white/80 backdrop-blur-sm rounded-2xl border border-slate-200/50 p-6 shadow-lg">
-                            <FormLabel className="mb-4 flex items-center gap-3 text-lg font-semibold text-slate-700">
-                                {questionType === SlideTypeEnum.Quiz ? (
-                                    <CheckCircle className="text-blue-500" size={24} />
-                                ) : (
-                                    <MessageCircle className="text-purple-500" size={24} />
-                                )}
+                    <form className={`space-y-6 p-6 lg:p-8 ${className}`}>
+                        <div className="rounded-lg border border-neutral-200 bg-white p-5">
+                            <FormLabel className="mb-3 block text-subtitle font-semibold text-neutral-900">
                             Question Title/Prompt
                         </FormLabel>
                         <FormField
@@ -329,7 +292,7 @@ export const QuizSlide: React.FC<QuizSlideProps> = ({
                             render={({ field }) => (
                                 <FormItem className="w-full">
                                     <FormControl>
-                                            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                                            <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
                                         <RichTextEditor
                                             value={field.value || ''}
                                             onChange={field.onChange}
@@ -346,9 +309,8 @@ export const QuizSlide: React.FC<QuizSlideProps> = ({
                     </div>
 
                     {questionType === SlideTypeEnum.Quiz && (
-                            <div className="bg-white/80 backdrop-blur-sm rounded-2xl border border-slate-200/50 p-6 shadow-lg space-y-6">
-                                <FormLabel className="mb-4 flex items-center gap-3 text-lg font-semibold text-slate-700">
-                                    <CheckCircle className="text-blue-500" size={24} />
+                            <div className="rounded-lg border border-neutral-200 bg-white p-5 space-y-4">
+                                <FormLabel className="mb-3 block text-subtitle font-semibold text-neutral-900">
                                 {multipleCorrect
                                     ? 'Answer Options (Mark every correct one)'
                                     : 'Answer Options (Mark the correct one)'}
@@ -365,18 +327,13 @@ export const QuizSlide: React.FC<QuizSlideProps> = ({
                                 currentOptions.map((option: any, idx: number) => (
                                     <div
                                         key={option?.id || `edit-option-${idx}`}
-                                            className={`relative group rounded-xl border-2 p-4 transition-all duration-300 ease-out
-                                            ${option?.isSelected
-                                                ? 'border-blue-400 bg-blue-50/50 shadow-lg shadow-blue-500/10'
-                                                : 'border-slate-200 bg-white/50 hover:border-slate-300 hover:shadow-md'
-                                            }`}
+                                            className={`rounded-lg border p-3 ${
+                                            option?.isSelected
+                                                ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
+                                                : 'border-neutral-200'
+                                        }`}
                                     >
-                                            {/* Gradient overlay for selected option */}
-                                            {option?.isSelected && (
-                                                <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-transparent to-blue-500/5 rounded-xl" />
-                                            )}
-
-                                            <div className="relative flex items-start gap-4">
+                                            <div className="flex items-start gap-3">
                                                 <div className="flex items-center pt-2">
                                             <FormField
                                                 control={control}
@@ -389,13 +346,12 @@ export const QuizSlide: React.FC<QuizSlideProps> = ({
                                                                 onCheckedChange={() =>
                                                                     handleOptionSelectionChange(idx)
                                                                 }
-                                                                        className="size-5 rounded-md border-2 border-slate-400 focus-visible:ring-blue-400 data-[state=checked]:border-blue-500 data-[state=checked]:bg-blue-500 transition-all duration-200"
                                                             />
                                                         </FormControl>
                                                     </FormItem>
                                                 )}
                                             />
-                                                    <span className="ml-3 flex items-center justify-center w-7 h-7 bg-gradient-to-r from-slate-600 to-slate-700 text-white text-sm font-bold rounded-full shadow-sm">
+                                                    <span className="ms-3 w-4 text-body font-semibold text-neutral-600">
                                                         {String.fromCharCode(65 + idx)}
                                             </span>
                                         </div>
@@ -405,7 +361,7 @@ export const QuizSlide: React.FC<QuizSlideProps> = ({
                                             render={({ field }) => (
                                                 <FormItem className="flex-1">
                                                     <FormControl>
-                                                                <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+                                                                <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
                                                         <RichTextEditor
                                                             value={field.value || ''}
                                                             onChange={field.onChange}
@@ -424,11 +380,11 @@ export const QuizSlide: React.FC<QuizSlideProps> = ({
                                             type="button"
                                             variant="ghost"
                                             size="icon"
-                                                    className="mt-2 shrink-0 h-8 w-8 rounded-lg text-slate-400 hover:bg-red-100 hover:text-red-500 transition-all duration-200 hover:scale-105"
+                                                    className="mt-1 size-8 shrink-0 text-neutral-500 hover:bg-danger-50 hover:text-danger-600"
                                             onClick={() => handleRemoveOption(idx)}
                                             title="Remove Option"
                                         >
-                                            <Trash2 size={16} />
+                                            <Trash size={16} />
                                         </Button>
                                             </div>
                                     </div>
@@ -436,23 +392,21 @@ export const QuizSlide: React.FC<QuizSlideProps> = ({
                             <Button
                                 type="button"
                                 variant="outline"
-                                size="sm"
-                                    className="w-full border-2 border-dashed border-blue-300 hover:border-blue-400 bg-white/50 hover:bg-blue-50/50 text-blue-600 hover:text-blue-700 font-semibold py-3 rounded-xl transition-all duration-200 hover:scale-[1.02]"
+                                className="w-full border-dashed"
                                 onClick={handleAddOption}
                             >
-                                    <Plus size={16} className="mr-2" /> Add Option
+                                    <Plus size={16} /> Add Option
                             </Button>
                         </div>
                     )}
 
                     {questionType === SlideTypeEnum.Feedback && (
-                            <div className="bg-white/80 backdrop-blur-sm rounded-2xl border border-slate-200/50 p-6 shadow-lg">
-                                <FormLabel className="mb-4 flex items-center gap-3 text-lg font-semibold text-slate-700">
-                                    <MessageCircle className="text-purple-500" size={24} />
+                            <div className="rounded-lg border border-neutral-200 bg-white p-5">
+                                <FormLabel className="mb-3 block text-subtitle font-semibold text-neutral-900">
                                 Feedback Area Configuration
                             </FormLabel>
                             {preservedTypeLabel && (
-                                <p className="mb-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
+                                <p className="mb-4 text-caption text-neutral-600">
                                     {preservedTypeLabel} question. Its answer key is kept as saved;
                                     only the question text can be edited here.
                                 </p>
@@ -463,7 +417,7 @@ export const QuizSlide: React.FC<QuizSlideProps> = ({
                                 render={({ field }) => (
                                     <FormItem className="w-full">
                                         <FormControl>
-                                                <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                                                <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
                                             <RichTextEditor
                                                 value={field.value || ''}
                                                 onChange={field.onChange}

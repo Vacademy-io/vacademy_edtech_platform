@@ -8,7 +8,7 @@
     "actions": {
         "resetAll": "Reset All",
         "saving": "Saving...",
-        "saveChanges": "Save Changes"
+        "saveChanges": "Save changes"
     },
     "unsavedChangesBanner": "You have unsaved changes. Don't forget to save your updates.",
     "sections": {

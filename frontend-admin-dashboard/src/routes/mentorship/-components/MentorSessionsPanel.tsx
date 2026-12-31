@@ -1,22 +1,9 @@
-import { useMemo, useState } from 'react';
-import {
-    CalendarBlank,
-    CalendarPlus,
-    CheckCircle,
-    Clock,
-    Eye,
-    MagnifyingGlass,
-    Star,
-    UserMinus,
-    VideoCamera,
-    WarningCircle,
-    XCircle,
-} from '@phosphor-icons/react';
+import { useMemo, useState, type ComponentProps } from 'react';
+import { CalendarPlus, Eye, Star, VideoCamera, XCircle } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
-import { MyInput } from '@/components/design-system/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MyTable } from '@/components/design-system/table';
 import { MultiSelectFilter } from '@/components/shared/leads/multi-select-filter';
@@ -24,16 +11,16 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { cn } from '@/lib/utils';
 import { instituteTerms } from '@/components/shared/crm-enhance/institute-terms';
 import { useMentorDashboard, useMentorSessions } from '../-hooks/use-mentorship';
-import {
-    dayOfMonth,
-    relativeDay,
-    sessionDateTime,
-    shortMonth,
-    timeOfDay,
-} from '../-utils/format-session-time';
+import { relativeDay, sessionDateTime, timeOfDay } from '../-utils/format-session-time';
 import { SessionActionDialog } from './SessionActionDialog';
 import { MentorAvatar } from './MentorAvatar';
 import type { MentorSessionDTO } from '../-types/mentorship-types';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { TabCount, Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { codeToWords } from '@/lib/formatters';
+import { SearchField } from '@/components/design-system/search-field';
 
 /** The lifecycle states an admin filters by, in the order they matter. */
 function buildFilters(t: TFunction) {
@@ -56,11 +43,14 @@ export function MentorSessionsPanel({
     instituteId,
     mentorId,
     studentUserId,
+    counts,
 }: {
     instituteId: string | undefined;
     /** Set to scope the view to one mentor (mentor-wise) or one learner. */
     mentorId?: string;
     studentUserId?: string;
+    /** How many sessions are behind each tab, by its key. Left out, the tabs show words only. */
+    counts?: Partial<Record<string, number>>;
 }) {
     const { t } = useTranslation('mentorshipMentorSessionsPanel');
     const { t: tFormat, i18n } = useTranslation('mentorshipFormatSessionTimeUtils');
@@ -137,7 +127,7 @@ export function MentorSessionsPanel({
                             <button
                                 type="button"
                                 onClick={() => setDetail(s)}
-                                className="truncate text-left text-body font-medium text-neutral-700 hover:text-primary-600 hover:underline"
+                                className="truncate text-start text-body font-medium text-neutral-900 hover:text-primary-600 hover:underline"
                                 title={t('openSessionDetails')}
                             >
                                 {s.mentor_name || t('fallback.mentor')}
@@ -151,7 +141,7 @@ export function MentorSessionsPanel({
                 header: t('columns.mentee'),
                 size: 170,
                 cell: ({ row }) => (
-                    <span className="truncate text-body text-neutral-600">
+                    <span className="truncate text-body text-neutral-700">
                         {row.original.student_name || t('fallback.learner')}
                     </span>
                 ),
@@ -162,32 +152,18 @@ export function MentorSessionsPanel({
                 size: 170,
                 cell: ({ row }) => {
                     const s = row.original;
-                    const today = isToday(s.scheduled_start_utc);
                     return (
-                        <span className="flex items-center gap-2.5">
-                            {/* Leading date block — turns a wall of rows into something scannable. */}
+                        <span className="flex flex-col">
                             <span
                                 className={cn(
-                                    'flex size-10 shrink-0 flex-col items-center justify-center rounded-lg border leading-none',
-                                    today
-                                        ? 'border-primary-200 bg-primary-50 text-primary-600'
-                                        : 'border-neutral-200 bg-neutral-50 text-neutral-600'
+                                    'text-body text-neutral-900',
+                                    isToday(s.scheduled_start_utc) && 'font-semibold'
                                 )}
                             >
-                                <span className="text-body font-semibold tabular-nums">
-                                    {dayOfMonth(s.scheduled_start_utc)}
-                                </span>
-                                <span className="text-caption font-medium tracking-wide text-neutral-400">
-                                    {shortMonth(s.scheduled_start_utc, i18n.language)}
-                                </span>
+                                {relativeDay(s.scheduled_start_utc, tFormat, i18n.language)}
                             </span>
-                            <span className="flex min-w-0 flex-col">
-                                <span className="truncate text-caption font-medium text-neutral-700">
-                                    {relativeDay(s.scheduled_start_utc, tFormat, i18n.language)}
-                                </span>
-                                <span className="text-caption text-neutral-500">
-                                    {timeOfDay(s.scheduled_start_utc, i18n.language)}
-                                </span>
+                            <span className="text-caption tabular-nums text-neutral-600">
+                                {timeOfDay(s.scheduled_start_utc, i18n.language)}
                             </span>
                         </span>
                     );
@@ -198,7 +174,7 @@ export function MentorSessionsPanel({
                 header: t('columns.duration'),
                 size: 100,
                 cell: ({ row }) => (
-                    <span className="text-body tabular-nums text-neutral-600">
+                    <span className="text-body tabular-nums text-neutral-700">
                         {row.original.duration_minutes
                             ? t('durationMinutes', { count: row.original.duration_minutes })
                             : '—'}
@@ -211,7 +187,7 @@ export function MentorSessionsPanel({
                 size: 180,
                 cell: ({ row }) => (
                     <span
-                        className="line-clamp-2 text-body text-neutral-600"
+                        className="line-clamp-2 text-body text-neutral-700"
                         title={row.original.topic ?? undefined}
                     >
                         {row.original.topic || row.original.title || '—'}
@@ -230,12 +206,12 @@ export function MentorSessionsPanel({
                 size: 100,
                 cell: ({ row }) =>
                     typeof row.original.rating === 'number' ? (
-                        <span className="flex w-fit items-center gap-1 rounded-full bg-warning-50 px-2 py-1 text-caption text-warning-700">
-                            <Star size={12} weight="fill" className="text-warning-500" />
+                        <span className="flex items-center gap-1 text-body tabular-nums text-neutral-700">
+                            <Star size={14} weight="fill" className="text-warning-500" />
                             {row.original.rating}
                         </span>
                     ) : (
-                        <span className="text-caption text-neutral-300">—</span>
+                        <span className="text-neutral-500">—</span>
                     ),
             },
             {
@@ -325,62 +301,45 @@ export function MentorSessionsPanel({
     );
 
     return (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-5">
             {showWeek && !isLoading && !isError && (
                 <WeekAhead sessions={scoped} onOpen={setDetail} />
             )}
-            <div className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-                <div className="flex flex-wrap items-end justify-between gap-3 border-b border-neutral-200">
-                    <div className="flex flex-wrap gap-1">
+            <div className="flex flex-col gap-4">
+                <Tabs
+                    value={lifecycle || 'ALL'}
+                    onValueChange={(next) => setLifecycle(next === 'ALL' ? '' : next)}
+                >
+                    <TabsList variant="line">
                         {FILTERS.map((f) => (
-                            <button
-                                key={f.key || 'all'}
-                                type="button"
-                                onClick={() => setLifecycle(f.key)}
-                                className={`-mb-px border-b-2 px-3 py-2 text-body transition-colors ${
-                                    lifecycle === f.key
-                                        ? 'border-primary-500 font-medium text-primary-600'
-                                        : 'border-transparent text-neutral-500 hover:text-neutral-700'
-                                }`}
-                            >
+                            <TabsTrigger key={f.key || 'ALL'} value={f.key || 'ALL'}>
                                 {f.label}
-                            </button>
+                                {!!counts?.[f.key] && <TabCount>{counts[f.key]}</TabCount>}
+                            </TabsTrigger>
                         ))}
-                    </div>
-                    {!mentorId && (
-                        <div className="pb-2">
-                            <MultiSelectFilter
-                                label={t('mentorsFilterLabel')}
-                                options={mentorOptions}
-                                selected={mentorFilter}
-                                onChange={setMentorFilter}
-                                placeholder={t('mentorsSearchPlaceholder')}
-                                widthClass="w-52"
-                            />
-                        </div>
-                    )}
-                </div>
+                    </TabsList>
+                </Tabs>
 
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="relative w-full sm:w-80">
-                        <MagnifyingGlass
-                            size={16}
-                            className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-neutral-400"
+                <div className="flex flex-wrap items-center gap-2">
+                    <SearchField
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        onClear={() => setSearch('')}
+                        placeholder={t('searchPlaceholder', {
+                            learner: instituteTerms().learner.toLowerCase(),
+                        })}
+                    />
+                    {!mentorId && (
+                        <MultiSelectFilter
+                            label={t('mentorsFilterLabel')}
+                            options={mentorOptions}
+                            selected={mentorFilter}
+                            onChange={setMentorFilter}
+                            placeholder={t('mentorsSearchPlaceholder')}
                         />
-                        <MyInput
-                            input={search}
-                            onChangeFunction={(e: React.ChangeEvent<HTMLInputElement>) =>
-                                setSearch(e.target.value)
-                            }
-                            inputType="text"
-                            inputPlaceholder={t('searchPlaceholder', {
-                                learner: instituteTerms().learner.toLowerCase(),
-                            })}
-                            className="pl-9 sm:w-full"
-                        />
-                    </div>
+                    )}
                     {!isLoading && !isError && (
-                        <span className="text-caption text-neutral-500">
+                        <span className="text-body text-neutral-600 sm:ms-auto">
                             {t('shownCount', { count: sessions.length })}
                         </span>
                     )}
@@ -393,32 +352,14 @@ export function MentorSessionsPanel({
                         ))}
                     </div>
                 ) : isError ? (
-                    <div className="flex flex-col items-start gap-3 rounded-lg border border-danger-100 bg-danger-50 p-4">
-                        <div className="flex items-center gap-2">
-                            <WarningCircle size={18} weight="fill" className="text-danger-600" />
-                            <p className="text-body text-danger-600">{t('loadError')}</p>
-                        </div>
-                        <MyButton
-                            type="button"
-                            buttonType="secondary"
-                            scale="small"
-                            onClick={() => refetch()}
-                        >
-                            {t('retry')}
-                        </MyButton>
-                    </div>
+                    <ErrorState title={t('loadError')} onRetry={() => refetch()} />
                 ) : sessions.length === 0 ? (
-                    <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-200 p-10 text-center">
-                        <CalendarBlank size={36} className="text-neutral-300" />
-                        <p className="text-body font-medium text-neutral-700">
-                            {lifecycle || query ? t('emptyStateFiltered') : t('emptyStateAll')}
-                        </p>
-                        <p className="max-w-md text-caption text-neutral-500">
-                            {t('emptyStateHint')}
-                        </p>
-                    </div>
+                    <EmptyState
+                        title={lifecycle || query ? t('emptyStateFiltered') : t('emptyStateAll')}
+                        description={t('emptyStateHint')}
+                    />
                 ) : (
-                    <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
+                    <div>
                         <MyTable<MentorSessionDTO>
                             data={{
                                 content: sessions,
@@ -455,11 +396,11 @@ export function MentorSessionsPanel({
 const isToday = (epochMillis?: number | null) =>
     !!epochMillis && new Date(epochMillis).toDateString() === new Date().toDateString();
 
-const LIFECYCLE_BAR: Record<string, string> = {
-    UPCOMING: 'border-info-500',
-    AWAITING_REVIEW: 'border-warning-500',
-    COMPLETED: 'border-success-500',
-    NO_SHOW: 'border-danger-500',
+const LIFECYCLE_DOT: Record<string, string> = {
+    UPCOMING: 'bg-info-500',
+    AWAITING_REVIEW: 'bg-warning-500',
+    COMPLETED: 'bg-success-500',
+    NO_SHOW: 'bg-danger-500',
 };
 
 /**
@@ -490,39 +431,25 @@ function WeekAhead({
         return { d, key, list, today: i === 0 };
     });
     return (
-        <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-            <div className="flex flex-col">
-                <span className="flex items-center gap-2 text-subtitle font-semibold text-neutral-900">
-                    <CalendarBlank size={18} weight="duotone" className="text-neutral-500" />
-                    {t('week.title')}
-                </span>
-                <span className="text-caption text-neutral-500">{t('week.subtitle')}</span>
-            </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+        <SectionCard flush title={t('week.title')} description={t('week.subtitle')}>
+            <div className="-mb-px -me-px grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7">
                 {days.map(({ d, key, list, today }) => (
                     <div
                         key={key}
-                        className={cn(
-                            'flex min-w-0 flex-col gap-1.5 rounded-lg border p-2',
-                            today ? 'border-primary-200 bg-primary-50' : 'border-neutral-200'
-                        )}
+                        className="flex min-h-24 min-w-0 flex-col gap-1 border-b border-e border-neutral-200 p-2.5"
                     >
-                        <div className="flex items-center justify-between gap-1">
-                            <span className="text-caption text-neutral-500">
-                                {d.toLocaleDateString(i18n.language, { weekday: 'short' })}
-                            </span>
-                            <span className="text-body font-semibold tabular-nums text-neutral-800">
-                                {d.getDate()}
-                            </span>
+                        <div className="flex items-center gap-1.5">
                             <span
                                 className={cn(
-                                    'rounded-full px-1.5 text-caption tabular-nums',
-                                    list.length
-                                        ? 'bg-info-50 text-info-700'
-                                        : 'bg-neutral-100 text-neutral-400'
+                                    'text-body font-semibold tabular-nums text-neutral-900',
+                                    today &&
+                                        'flex size-6 items-center justify-center rounded-full bg-primary text-caption text-primary-foreground'
                                 )}
                             >
-                                {list.length}
+                                {d.getDate()}
+                            </span>
+                            <span className="text-caption text-neutral-600">
+                                {d.toLocaleDateString(i18n.language, { weekday: 'short' })}
                             </span>
                         </div>
                         {list.slice(0, 2).map((s) => (
@@ -530,78 +457,50 @@ function WeekAhead({
                                 key={s.booking_instance_id}
                                 type="button"
                                 onClick={() => onOpen(s)}
-                                className={cn(
-                                    'min-w-0 truncate rounded border-l-2 bg-white px-1.5 py-1 text-left text-caption text-neutral-700 hover:bg-neutral-50',
-                                    LIFECYCLE_BAR[s.lifecycle] ?? 'border-neutral-300'
-                                )}
+                                className="-mx-1 flex min-w-0 items-center gap-1.5 rounded-sm px-1 py-0.5 text-start text-caption text-neutral-700 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 title={`${s.mentor_name ?? ''} → ${s.student_name ?? ''}`}
                             >
-                                <b className="font-semibold">
-                                    {timeOfDay(s.scheduled_start_utc, i18n.language)}
-                                </b>{' '}
-                                {(s.student_name || t('fallback.learner')).split(' ')[0]}
+                                <span
+                                    aria-hidden
+                                    className={cn(
+                                        'size-1.5 shrink-0 rounded-full',
+                                        LIFECYCLE_DOT[s.lifecycle] ?? 'bg-neutral-400'
+                                    )}
+                                />
+                                <span className="truncate">
+                                    <span className="tabular-nums text-neutral-900">
+                                        {timeOfDay(s.scheduled_start_utc, i18n.language)}
+                                    </span>{' '}
+                                    {(s.student_name || t('fallback.learner')).split(' ')[0]}
+                                </span>
                             </button>
                         ))}
                         {list.length > 2 && (
-                            <span className="text-caption text-neutral-400">
+                            <span className="text-caption text-neutral-600">
                                 {t('week.more', { count: list.length - 2 })}
                             </span>
                         )}
                     </div>
                 ))}
             </div>
-        </div>
+        </SectionCard>
     );
 }
 
 /** One word for a session's state, coloured by whether it needs attention. */
 export function LifecycleBadge({ lifecycle }: { lifecycle: string }) {
     const { t } = useTranslation('mentorshipMentorSessionsPanel');
-    const map: Record<string, { label: string; tone: string; icon: React.ReactNode }> = {
-        COMPLETED: {
-            label: t('lifecycle.completed'),
-            tone: 'bg-success-50 text-success-600',
-            icon: <CheckCircle size={12} weight="fill" />,
-        },
-        NO_SHOW: {
-            label: t('lifecycle.noShow'),
-            tone: 'bg-danger-50 text-danger-600',
-            icon: <UserMinus size={12} weight="fill" />,
-        },
-        CANCELLED: {
-            label: t('lifecycle.cancelled'),
-            tone: 'bg-neutral-100 text-neutral-500',
-            icon: <XCircle size={12} weight="fill" />,
-        },
-        RESCHEDULED: {
-            label: t('lifecycle.rescheduled'),
-            tone: 'bg-neutral-100 text-neutral-500',
-            icon: <Clock size={12} weight="fill" />,
-        },
-        UPCOMING: {
-            label: t('lifecycle.upcoming'),
-            tone: 'bg-info-50 text-info-600',
-            icon: <CalendarBlank size={12} weight="fill" />,
-        },
-        AWAITING_REVIEW: {
-            label: t('lifecycle.awaitingReview'),
-            tone: 'bg-warning-50 text-warning-700',
-            icon: <Clock size={12} weight="fill" />,
-        },
-    };
-    const entry = map[lifecycle] ?? {
-        label: lifecycle,
-        tone: 'bg-neutral-100 text-neutral-500',
-        icon: null,
-    };
-    return (
-        <span
-            className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-caption ${entry.tone}`}
-        >
-            {entry.icon}
-            {entry.label}
-        </span>
-    );
+    const map: Record<string, { label: string; tone: ComponentProps<typeof StatusPill>['tone'] }> =
+        {
+            COMPLETED: { label: t('lifecycle.completed'), tone: 'success' },
+            NO_SHOW: { label: t('lifecycle.noShow'), tone: 'danger' },
+            CANCELLED: { label: t('lifecycle.cancelled'), tone: 'neutral' },
+            RESCHEDULED: { label: t('lifecycle.rescheduled'), tone: 'neutral' },
+            UPCOMING: { label: t('lifecycle.upcoming'), tone: 'info' },
+            AWAITING_REVIEW: { label: t('lifecycle.awaitingReview'), tone: 'warning' },
+        };
+    const entry = map[lifecycle] ?? { label: codeToWords(lifecycle), tone: 'neutral' as const };
+    return <StatusPill tone={entry.tone}>{entry.label}</StatusPill>;
 }
 
 /** Everything about one session, as the admin brief lists it. */
@@ -623,7 +522,7 @@ function SessionDetailDialog({
         >
             <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-3">
-                    <span className="text-body font-semibold text-neutral-700">
+                    <span className="text-title text-neutral-900">
                         {session.title || t('detailDialog.defaultTitle')}
                     </span>
                     <LifecycleBadge lifecycle={session.lifecycle} />
@@ -655,7 +554,7 @@ function SessionDetailDialog({
                     <Field label={t('fieldLabels.topic')} value={session.topic || '—'} />
                     <Field
                         label={t('fieldLabels.bookingStatus')}
-                        value={session.booking_status || '—'}
+                        value={session.booking_status ? codeToWords(session.booking_status) : '—'}
                     />
                 </dl>
 
@@ -664,7 +563,7 @@ function SessionDetailDialog({
                         href={session.meet_link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex w-fit items-center gap-1.5 text-caption font-medium text-primary-600 hover:text-primary-700"
+                        className="flex w-fit items-center gap-1.5 text-body font-medium text-primary-600 hover:underline"
                     >
                         <VideoCamera size={14} /> {t('detailDialog.openMeetingLink')}
                     </a>
@@ -672,18 +571,16 @@ function SessionDetailDialog({
 
                 {session.notes && (
                     <div className="flex flex-col gap-1">
-                        <span className="text-caption font-semibold uppercase tracking-wide text-neutral-400">
+                        <span className="text-caption text-neutral-600">
                             {t('detailDialog.mentorNotesLabel')}
                         </span>
-                        <p className="rounded-md bg-neutral-50 p-3 text-caption text-neutral-600">
-                            {session.notes}
-                        </p>
+                        <p className="text-body text-neutral-800">{session.notes}</p>
                     </div>
                 )}
 
                 {typeof session.rating === 'number' && (
                     <div className="flex flex-col gap-1">
-                        <span className="text-caption font-semibold uppercase tracking-wide text-neutral-400">
+                        <span className="text-caption text-neutral-600">
                             {t('detailDialog.learnerFeedbackLabel')}
                         </span>
                         <span className="flex items-center gap-1.5 text-body text-neutral-700">
@@ -691,9 +588,7 @@ function SessionDetailDialog({
                             {t('detailDialog.ratingOutOfFive', { rating: session.rating })}
                         </span>
                         {session.feedback_comment && (
-                            <p className="rounded-md bg-neutral-50 p-3 text-caption text-neutral-600">
-                                {session.feedback_comment}
-                            </p>
+                            <p className="text-body text-neutral-800">{session.feedback_comment}</p>
                         )}
                     </div>
                 )}
@@ -713,9 +608,9 @@ function Field({
 }) {
     return (
         <div className="flex flex-col">
-            <dt className="text-caption text-neutral-400">{label}</dt>
-            <dd className="text-body text-neutral-700">{value || '—'}</dd>
-            {sub && <dd className="text-caption text-neutral-400">{sub}</dd>}
+            <dt className="text-caption text-neutral-600">{label}</dt>
+            <dd className="text-body text-neutral-900">{value || '—'}</dd>
+            {sub && <dd className="text-caption text-neutral-600">{sub}</dd>}
         </div>
     );
 }

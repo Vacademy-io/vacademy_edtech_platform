@@ -69,7 +69,7 @@ export function useMembershipAnalytics(packageSessionIds: string[] | undefined) 
             start: d,
             end: endOfDay(d),
             label: format(d, 'EEE'),
-            fullLabel: format(d, 'MMM dd'),
+            fullLabel: format(d, 'd MMM'),
         };
     });
 

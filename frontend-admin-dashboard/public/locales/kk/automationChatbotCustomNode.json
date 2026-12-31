@@ -14,5 +14,6 @@
     "saveToCrm": {
         "setsStatus": "Күйі → {{status}}",
         "keepsStatus": "Күйі өзгеріссіз"
-    }
+    },
+    "remove": "Қадамды жою"
 }

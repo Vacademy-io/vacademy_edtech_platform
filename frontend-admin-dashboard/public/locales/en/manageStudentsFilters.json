@@ -5,7 +5,7 @@
         "addSessionShort": "Add Session",
         "createCourseFirst": "(Create a course first)",
         "selectPlaceholder": "Select Session",
-        "addedSuccess": " {{term}} added successfully",
+        "addedSuccess": " {{term}} added",
         "addError": "Failed to add {{term}}"
     },
     "export": {

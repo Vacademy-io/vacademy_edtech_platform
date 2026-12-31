@@ -21,7 +21,7 @@
         "selectLabel": "Sélectionner une nouvelle option de paiement",
         "selectPlaceholder": "Sélectionner une option de paiement",
         "updateButton": "Mettre à jour",
-        "updatedTo": "✓ Mis à jour vers : {{name}}",
+        "updatedTo": "Mis à jour vers : {{name}}",
         "errorPrefix": "Erreur : {{error}}",
         "continueButton": "Tout est mis à jour - Continuer vers la suppression"
     },

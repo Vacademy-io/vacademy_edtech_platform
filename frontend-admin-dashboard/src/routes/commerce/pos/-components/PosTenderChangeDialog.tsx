@@ -107,7 +107,7 @@ export function PosTenderChangeDialog({
                                     className={cn(
                                         'min-h-12 rounded-md border px-2 text-body',
                                         mode === m
-                                            ? 'border-primary-500 bg-primary-50 text-primary-500'
+                                            ? 'border-primary-300 bg-primary-50 text-primary-700'
                                             : 'border-neutral-300 text-neutral-600'
                                     )}
                                 >

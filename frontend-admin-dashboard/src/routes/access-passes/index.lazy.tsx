@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createLazyFileRoute } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Plus, Ticket } from '@phosphor-icons/react';
+import { Plus } from '@phosphor-icons/react';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,8 @@ import { ACCESS_PASS_QUERY_KEYS, formatPassPrice, listAccessPasses, type AccessP
 import { AccessPassEditorDialog } from './-components/AccessPassEditorDialog';
 import { AccessPassDetail } from './-components/AccessPassDetail';
 import { AccessPassStatusBadge } from './-components/AccessPassStatusBadge';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/access-passes/')({
     component: () => (
@@ -32,7 +34,7 @@ function AccessPassesPage() {
     const [createOpen, setCreateOpen] = useState(false);
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('navHeading', 'Access Passes')}</h1>);
+        setNavHeading(t('navHeading', 'Access Passes'));
     }, [setNavHeading, t]);
 
     const { data: passes = [], isLoading } = useQuery({
@@ -64,34 +66,32 @@ function AccessPassesPage() {
     };
 
     return (
-        <div className="flex flex-col gap-4 p-4">
-            <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-                <p className="text-sm text-neutral-600">
-                    {t(
-                        'intro',
-                        'Sell several courses as one purchase. Courses you add later are delivered to everyone who already holds the pass.'
-                    )}
-                </p>
-                <Button onClick={() => setCreateOpen(true)}>
-                    <Plus className="mr-1 size-4" />
-                    {t('newPass', 'New access pass')}
-                </Button>
-            </div>
+        <div className="flex flex-col gap-4">
+            <PageHeader
+                title={t('navHeading', 'Access Passes')}
+                description={t(
+                    'intro',
+                    'Sell several courses as one purchase. Courses you add later are delivered to everyone who already holds the pass.'
+                )}
+                actions={
+                    <Button onClick={() => setCreateOpen(true)}>
+                        <Plus className="size-4" />
+                        {t('newPass', 'New access pass')}
+                    </Button>
+                }
+            />
 
             {isLoading ? (
                 <p className="text-sm text-neutral-500">{t('common.loading', 'Loading…')}</p>
             ) : passes.length === 0 ? (
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-10 text-center">
-                    <Ticket className="size-10 text-neutral-400" />
-                    <p className="font-medium">{t('empty.title', 'No access passes yet')}</p>
-                    <p className="max-w-md text-sm text-neutral-500">
-                        {t(
-                            'empty.body',
-                            'Create a pass, pick the courses it unlocks and how it is priced, then publish it.'
-                        )}
-                    </p>
-                    <Button onClick={() => setCreateOpen(true)}>{t('newPass', 'New access pass')}</Button>
-                </div>
+                <EmptyState
+                    title={t('empty.title', 'No access passes yet')}
+                    description={t(
+                        'empty.body',
+                        'Create a pass, pick the courses it unlocks and how it is priced, then publish it.'
+                    )}
+                    action={<Button variant="outline" onClick={() => setCreateOpen(true)}>{t('newPass', 'New access pass')}</Button>}
+                />
             ) : (
                 <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
                     <ul className="flex flex-col gap-2">
@@ -102,7 +102,7 @@ function AccessPassesPage() {
                                     onClick={() => setSelectedId(p.id)}
                                     className={cn(
                                         'flex w-full flex-col gap-1 rounded-lg border p-3 text-left transition-colors hover:bg-neutral-50',
-                                        selectedId === p.id && 'border-primary-500 bg-primary-50'
+                                        selectedId === p.id && 'border-primary-300 bg-primary-50'
                                     )}
                                 >
                                     <div className="flex items-center justify-between gap-2">

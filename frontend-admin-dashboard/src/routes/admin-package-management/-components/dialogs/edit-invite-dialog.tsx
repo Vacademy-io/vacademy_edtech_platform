@@ -47,7 +47,7 @@ export const EditInviteDialog = ({ invite, open, onOpenChange }: EditInviteDialo
             await updateEnrollInvite(formData);
         },
         onSuccess: () => {
-            toast.success('Invite updated successfully');
+            toast.success('Invite updated');
             queryClient.invalidateQueries({ queryKey: ['enroll-invites'] });
             queryClient.invalidateQueries({ queryKey: ['enroll-invite-detail'] });
             onOpenChange(false);
@@ -92,7 +92,7 @@ export const EditInviteDialog = ({ invite, open, onOpenChange }: EditInviteDialo
                             value={formData.status}
                             onValueChange={(val) => setFormData({ ...formData, status: val })}
                         >
-                            <SelectTrigger>
+                            <SelectTrigger aria-label="Status">
                                 <SelectValue placeholder="Select status" />
                             </SelectTrigger>
                             <SelectContent>

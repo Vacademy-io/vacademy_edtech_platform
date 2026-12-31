@@ -34,9 +34,9 @@ export const LiveSessionsPreview: React.FC<{ props: any }> = ({ props }) => {
             {props.title && <h2 className="text-xl font-semibold">{props.title}</h2>}
             {props.subtitle && <p className="mb-4 text-sm text-neutral-500">{props.subtitle}</p>}
             {isLoading ? (
-                <p className="text-sm text-neutral-400">Loading live classes…</p>
+                <p className="text-sm text-neutral-500">Loading live classes…</p>
             ) : shown.length === 0 ? (
-                <div className="rounded-md border border-dashed p-6 text-center text-sm text-neutral-500">
+                <div className="p-6 text-center text-sm text-neutral-500">
                     No upcoming live classes are published yet. Schedule a Public Class and tick “Publish to Course
                     Catalogue”. Visitors will not see this section until one is published.
                 </div>

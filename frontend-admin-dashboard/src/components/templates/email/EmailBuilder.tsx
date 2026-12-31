@@ -25,12 +25,18 @@ import { toast } from 'sonner';
 import 'easy-email-editor/lib/style.css';
 import 'easy-email-extensions/lib/style.css';
 import '@arco-themes/react-easy-email-theme/css/arco.css';
+import { ArrowLeft, BracketsCurly, Code, ImageSquare, PencilSimple } from '@phosphor-icons/react';
+import { MyButton } from '@/components/design-system/button';
+import { cn } from '@/lib/utils';
 
 // Text-block border / radius: render override + the panel section that edits it.
 registerTextBorderFrame();
 registerTextAttributePanel();
 // Click-to-email / click-to-call: Button link modes + "Contact" blocks in the "+" panel.
 registerContactLinks();
+
+const FIELD =
+    'h-8 rounded-lg border border-neutral-300 bg-white px-2.5 text-body text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus-visible:border-primary-500 focus-visible:ring-2 focus-visible:ring-ring';
 
 // Define the email template interface
 interface IEmailTemplate {
@@ -358,7 +364,7 @@ const EditorToolbar: React.FC<{
             }
 
             navigator.clipboard.writeText(html);
-            toast.success('Copied full HTML to clipboard!');
+            toast.success('Copied full HTML to clipboard');
         } catch (e) {
             console.error('Failed to generate HTML:', e);
             toast.error('Failed to generate HTML. Check console for details.');
@@ -394,38 +400,52 @@ const EditorToolbar: React.FC<{
     };
 
     return (
-        <div className="email-editor-toolbar" style={styles.toolbar}>
-            <div style={styles.toolbarLeft}>
-                <button style={styles.backButton} onClick={handleBack}>
-                    ← Back
-                </button>
-                <div style={styles.nameContainer}>
-                    {isNameEditing ? (
-                        <input
-                            type="text"
-                            value={templateName}
-                            onChange={(e) => setTemplateName(e.target.value)}
-                            onBlur={() => setIsNameEditing(false)}
-                            onKeyDown={(e) => e.key === 'Enter' && setIsNameEditing(false)}
-                            style={styles.nameInput}
-                            autoFocus
-                        />
-                    ) : (
-                        <h2 style={styles.templateTitle} onClick={() => setIsNameEditing(true)}>
-                            {templateName}
-                            {hasUnsavedChanges && (
-                                <span style={styles.unsavedIndicator} title="Unsaved changes">
-                                    •
-                                </span>
-                            )}
-                            <span style={styles.editIcon}>✏️</span>
-                        </h2>
-                    )}
-                </div>
+        <div
+            className="email-editor-toolbar relative flex h-14 shrink-0 items-center justify-between gap-3 border-b border-neutral-200 bg-white px-3 text-neutral-900"
+            style={{ zIndex: 1000 }}
+        >
+            <div className="flex shrink-0 items-center gap-2">
+                <MyButton
+                    buttonType="secondary"
+                    layoutVariant="icon"
+                    onClick={handleBack}
+                    aria-label="Back"
+                    title="Back"
+                >
+                    <ArrowLeft size={16} />
+                </MyButton>
+                {isNameEditing ? (
+                    <input
+                        type="text"
+                        value={templateName}
+                        onChange={(e) => setTemplateName(e.target.value)}
+                        onBlur={() => setIsNameEditing(false)}
+                        onKeyDown={(e) => e.key === 'Enter' && setIsNameEditing(false)}
+                        className={cn(FIELD, 'w-52')}
+                        aria-label="Template name"
+                        autoFocus
+                    />
+                ) : (
+                    <button
+                        type="button"
+                        onClick={() => setIsNameEditing(true)}
+                        title="Rename"
+                        className="flex items-center gap-2 rounded-md px-1.5 py-1 text-title text-neutral-900 hover:bg-neutral-100"
+                    >
+                        <span className="max-w-52 truncate">{templateName}</span>
+                        {hasUnsavedChanges && (
+                            <span
+                                title="Unsaved changes"
+                                className="size-1.5 shrink-0 rounded-full bg-warning-500"
+                            />
+                        )}
+                        <PencilSimple size={14} className="shrink-0 text-neutral-500" />
+                    </button>
+                )}
             </div>
-            <div style={styles.toolbarCenter}>
-                <div style={styles.subjectContainer}>
-                    <label style={styles.subjectLabel}>Subject:</label>
+            <div className="flex min-w-0 flex-1 items-center justify-center gap-3">
+                <label className="flex min-w-0 items-center gap-1.5 text-caption text-neutral-600">
+                    Subject
                     <input
                         type="text"
                         value={currentSubject}
@@ -433,11 +453,11 @@ const EditorToolbar: React.FC<{
                             form.change('subject', e.target.value);
                         }}
                         placeholder="Email subject"
-                        style={styles.subjectInput}
+                        className={cn(FIELD, 'w-56 min-w-0')}
                     />
-                </div>
-                <div style={styles.categoryContainer}>
-                    <label style={styles.categoryLabel}>Category:</label>
+                </label>
+                <label className="flex shrink-0 items-center gap-1.5 text-caption text-neutral-600">
+                    Kind
                     <select
                         value={templateType}
                         onChange={(e) => {
@@ -446,7 +466,7 @@ const EditorToolbar: React.FC<{
                                 onTemplateTypeChange(newType);
                             }
                         }}
-                        style={styles.categorySelect}
+                        className={cn(FIELD, 'w-32 cursor-pointer 2xl:w-40')}
                     >
                         <option value="utility">Utility</option>
                         <option value="marketing">Marketing</option>
@@ -455,57 +475,71 @@ const EditorToolbar: React.FC<{
                         <option value="INVOICE_EMAIL">Invoice Email</option>
                         <option value="PAYMENT_CONFIRMATION">Payment Confirmation Email</option>
                     </select>
-                </div>
-                <div style={styles.subjectContainer}>
-                    <label style={styles.subjectLabel}>Preview:</label>
+                </label>
+                <label
+                    className="flex min-w-0 items-center gap-1.5 text-caption text-neutral-600"
+                    title="Shown in the inbox before the email is opened"
+                >
+                    Preview
                     <input
                         type="text"
                         value={previewText}
                         onChange={(e) => onPreviewTextChange?.(e.target.value)}
-                        placeholder="Inbox preview text..."
-                        style={{ ...styles.subjectInput, minWidth: '120px', maxWidth: '180px' }}
-                        title="Preview text shown in inbox before the email is opened"
+                        placeholder="Inbox preview text"
+                        className={cn(FIELD, 'w-40 min-w-0')}
                     />
-                </div>
+                </label>
             </div>
-            <div style={styles.toolbarRight}>
-                <button style={styles.secondaryButton} onClick={handleCopyHtml}>
-                    {`</>`} Copy HTML
-                </button>
-                <div style={{ position: 'relative' }}>
-                    <button
-                        style={styles.secondaryButton}
+            <div className="flex shrink-0 items-center gap-2">
+                <MyButton buttonType="secondary" onClick={handleCopyHtml} title="Copy HTML">
+                    <Code size={16} />
+                    <span className="hidden 2xl:inline">Copy HTML</span>
+                </MyButton>
+                <div className="relative">
+                    <MyButton
+                        buttonType="secondary"
+                        aria-expanded={showMergeTags}
                         onClick={() => setShowMergeTags(!showMergeTags)}
                     >
-                        {'{ }'} Dynamic Values
-                    </button>
+                        <BracketsCurly size={16} />
+                        Dynamic values
+                    </MyButton>
                     {showMergeTags && (
-                        <div style={styles.dropdownMenu}>
+                        <div
+                            className="absolute end-0 top-full mt-2 max-h-96 w-80 overflow-y-auto rounded-lg border border-neutral-200 bg-white py-1 shadow-lg"
+                            style={{ zIndex: 2000 }}
+                        >
                             {Object.entries(mergeTags).map(([category, tags]) => (
-                                <div key={category} style={styles.dropdownCategory}>
-                                    <div style={styles.categoryTitle}>{category}</div>
+                                <div key={category} className="py-1">
+                                    <p className="px-4 py-1 text-caption font-medium text-neutral-600">
+                                        {category}
+                                    </p>
                                     {Object.entries(tags).map(([label, value]) => (
-                                        <div
+                                        <button
                                             key={label}
-                                            style={styles.dropdownItem}
+                                            type="button"
+                                            className="flex w-full items-center justify-between gap-3 px-4 py-1.5 text-start text-body text-neutral-900 hover:bg-neutral-100"
                                             onMouseDown={(e) => e.preventDefault()}
                                             onClick={() => handleMergeTagClick(value)}
                                         >
                                             <span>{label}</span>
-                                            <code style={styles.tagCode}>{value}</code>
-                                        </div>
+                                            <code className="font-mono text-2xs text-neutral-600">
+                                                {value}
+                                            </code>
+                                        </button>
                                     ))}
                                 </div>
                             ))}
                         </div>
                     )}
                 </div>
-                <button style={styles.assetButton} onClick={onOpenAssets}>
-                    📁 Assets
-                </button>
-                <button style={styles.saveButton} onClick={handleSave} disabled={isSaving}>
-                    {isSaving ? 'Saving...' : '💾 Save Template'}
-                </button>
+                <MyButton buttonType="secondary" onClick={onOpenAssets} title="Images">
+                    <ImageSquare size={16} />
+                    <span className="hidden 2xl:inline">Images</span>
+                </MyButton>
+                <MyButton buttonType="primary" onClick={handleSave} disable={isSaving}>
+                    {isSaving ? 'Saving...' : 'Save template'}
+                </MyButton>
             </div>
         </div>
     );
@@ -908,7 +942,7 @@ const EmailBuilder: React.FC<EmailBuilderProps> = ({
         openAssetPicker().then((url) => {
             if (url) {
                 navigator.clipboard.writeText(url);
-                toast.info('Image URL copied to clipboard! Paste it in an image block.');
+                toast.info('Image URL copied to clipboard. Paste it in an image block.');
             }
         });
     };
@@ -959,230 +993,6 @@ const EmailBuilder: React.FC<EmailBuilderProps> = ({
             />
         </>
     );
-};
-
-const styles: { [key: string]: React.CSSProperties } = {
-    toolbar: {
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        padding: '8px 12px',
-        backgroundColor: '#1e293b',
-        color: '#fff',
-        height: '56px',
-        minHeight: '56px',
-        boxSizing: 'border-box',
-        borderBottom: '1px solid #334155',
-        position: 'relative',
-        zIndex: 1000,
-        flexShrink: 0,
-        boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
-    },
-    toolbarLeft: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '12px',
-        flexShrink: 0,
-    },
-    toolbarCenter: {
-        display: 'flex',
-        alignItems: 'center',
-        flex: 1,
-        justifyContent: 'center',
-        margin: '0 8px',
-        minWidth: 0,
-        gap: '8px',
-    },
-    subjectContainer: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '6px',
-        minWidth: 0,
-        flexShrink: 1,
-    },
-    subjectLabel: {
-        fontSize: '13px',
-        color: '#fff',
-        whiteSpace: 'nowrap',
-    },
-    subjectInput: {
-        padding: '5px 10px',
-        fontSize: '13px',
-        border: '1px solid rgba(255,255,255,0.3)',
-        borderRadius: '6px',
-        outline: 'none',
-        backgroundColor: 'rgba(255,255,255,0.1)',
-        color: '#fff',
-        minWidth: '160px',
-        maxWidth: '280px',
-        width: '100%',
-        transition: 'border-color 0.2s',
-    },
-    categoryContainer: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '6px',
-        flexShrink: 0,
-    },
-    categoryLabel: {
-        fontSize: '13px',
-        color: '#fff',
-        whiteSpace: 'nowrap',
-    },
-    categorySelect: {
-        padding: '5px 10px',
-        fontSize: '13px',
-        border: '1px solid rgba(255,255,255,0.3)',
-        borderRadius: '6px',
-        outline: 'none',
-        backgroundColor: '#fff',
-        color: '#1e293b',
-        minWidth: '110px',
-        cursor: 'pointer',
-        transition: 'border-color 0.2s',
-    },
-    toolbarRight: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '6px',
-        flexShrink: 0,
-    },
-    backButton: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '4px',
-        padding: '6px 10px',
-        backgroundColor: 'transparent',
-        color: '#fff',
-        border: '1px solid rgba(255,255,255,0.3)',
-        borderRadius: '8px',
-        fontSize: '13px',
-        cursor: 'pointer',
-        transition: 'all 0.2s',
-        whiteSpace: 'nowrap',
-    },
-    nameContainer: {
-        display: 'flex',
-        alignItems: 'center',
-    },
-    templateTitle: {
-        margin: 0,
-        fontSize: '16px',
-        fontWeight: 500,
-        cursor: 'pointer',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '8px',
-    },
-    editIcon: {
-        fontSize: '12px',
-        opacity: 0.6,
-    },
-    nameInput: {
-        padding: '6px 12px',
-        fontSize: '16px',
-        fontWeight: 500,
-        border: '1px solid #667eea',
-        borderRadius: '6px',
-        outline: 'none',
-        backgroundColor: '#fff',
-        color: '#1e293b',
-        minWidth: '200px',
-    },
-    assetButton: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '4px',
-        padding: '6px 10px',
-        backgroundColor: '#3b82f6',
-        color: '#fff',
-        border: 'none',
-        borderRadius: '8px',
-        fontSize: '13px',
-        fontWeight: 500,
-        cursor: 'pointer',
-        whiteSpace: 'nowrap',
-    },
-    saveButton: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '4px',
-        padding: '6px 10px',
-        backgroundColor: '#10b981',
-        color: '#fff',
-        border: 'none',
-        borderRadius: '8px',
-        fontSize: '13px',
-        fontWeight: 500,
-        cursor: 'pointer',
-        transition: 'background-color 0.2s',
-        whiteSpace: 'nowrap',
-    },
-    secondaryButton: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '4px',
-        padding: '6px 10px',
-        backgroundColor: '#475569',
-        color: '#fff',
-        border: 'none',
-        borderRadius: '8px',
-        fontSize: '13px',
-        fontWeight: 500,
-        cursor: 'pointer',
-        transition: 'background-color 0.2s',
-        whiteSpace: 'nowrap',
-    },
-    dropdownMenu: {
-        position: 'absolute',
-        top: '100%',
-        right: 0,
-        marginTop: '8px',
-        backgroundColor: '#fff',
-        borderRadius: '8px',
-        boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
-        width: '280px',
-        maxHeight: '400px',
-        overflowY: 'auto',
-        zIndex: 2000,
-        border: '1px solid #e2e8f0',
-        color: '#1e293b',
-        padding: '8px 0',
-    },
-    dropdownCategory: {
-        borderBottom: '1px solid #f1f5f9',
-    },
-    categoryTitle: {
-        padding: '8px 16px',
-        fontSize: '12px',
-        fontWeight: 600,
-        color: '#64748b',
-        textTransform: 'uppercase',
-        letterSpacing: '0.05em',
-        backgroundColor: '#f8fafc',
-    },
-    dropdownItem: {
-        padding: '10px 16px',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        cursor: 'pointer',
-        fontSize: '14px',
-        transition: 'background-color 0.1s',
-    },
-    tagCode: {
-        fontSize: '12px',
-        fontFamily: 'monospace',
-        backgroundColor: '#f1f5f9',
-        padding: '2px 6px',
-        borderRadius: '4px',
-        color: '#667eea',
-    },
-    unsavedIndicator: {
-        color: '#fbbf24',
-        fontSize: '20px',
-        marginLeft: '4px',
-    },
 };
 
 export default EmailBuilder;

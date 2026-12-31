@@ -44,7 +44,7 @@ export const FooterBrandFields: FC<FooterBrandFieldsProps> = ({ props, updatePro
     return (
         <div className="space-y-4">
             <div className="space-y-3 rounded border bg-gray-50 p-3">
-                <h5 className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                <h5 className="text-caption font-medium text-neutral-600">
                     {t('footerBrand.brandHeading')}
                 </h5>
                 <ImageUploadField slot="square"
@@ -61,7 +61,7 @@ export const FooterBrandFields: FC<FooterBrandFieldsProps> = ({ props, updatePro
             </div>
 
             <div className="space-y-3 rounded border bg-gray-50 p-3">
-                <h5 className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                <h5 className="text-caption font-medium text-neutral-600">
                     {t('footerBrand.newsletterHeading')}
                 </h5>
                 <HeaderToggle
@@ -95,7 +95,7 @@ export const FooterBrandFields: FC<FooterBrandFieldsProps> = ({ props, updatePro
             </div>
 
             <div className="space-y-3 rounded border bg-gray-50 p-3">
-                <h5 className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                <h5 className="text-caption font-medium text-neutral-600">
                     {t('footerBrand.bottomBarHeading')}
                 </h5>
                 <TextField

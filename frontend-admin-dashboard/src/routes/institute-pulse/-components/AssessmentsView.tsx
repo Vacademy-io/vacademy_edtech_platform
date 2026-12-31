@@ -57,16 +57,16 @@ const FUNNEL_SEGMENTS: {
 ];
 
 const RISK_META: Record<AttemptRiskReason, { label: string; chip: string }> = {
-    OVERRUN: { label: 'Overrun', chip: 'bg-danger-50 text-danger-600' },
-    AUTO_SUBMIT_SOON: { label: 'Auto-submit soon', chip: 'bg-warning-50 text-warning-600' },
-    STALLED: { label: 'Stalled', chip: 'bg-danger-50 text-danger-600' },
+    OVERRUN: { label: 'Overrun', chip: 'bg-danger-50 text-danger-700' },
+    AUTO_SUBMIT_SOON: { label: 'Auto-submit soon', chip: 'bg-warning-50 text-warning-700' },
+    STALLED: { label: 'Stalled', chip: 'bg-danger-50 text-danger-700' },
 };
 
 function FunnelCard({ row }: { row: AssessmentFunnel }) {
     const total = Math.max(1, row.enrolled);
 
     return (
-        <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
+        <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4">
             <div className="flex items-start justify-between gap-3">
                 <p className="min-w-0 truncate text-sm font-semibold text-neutral-700">
                     {row.assessmentName ?? 'Untitled assessment'}
@@ -126,7 +126,7 @@ function RiskRow({ risk }: { risk: AttemptRisk }) {
                     <span
                         key={reason}
                         className={cn(
-                            'rounded-full px-2 py-0.5 text-xs font-semibold',
+                            'rounded-full px-2 py-0.5 text-caption font-medium',
                             RISK_META[reason].chip
                         )}
                     >
@@ -212,10 +212,10 @@ function PipelineRow({ row }: { row: EvaluationPipelineRow }) {
                 </div>
                 <span
                     className={cn(
-                        'shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold',
+                        'shrink-0 rounded-full px-2 py-0.5 text-caption font-medium',
                         fullyReleased
-                            ? 'bg-success-50 text-success-600'
-                            : 'bg-warning-50 text-warning-600'
+                            ? 'bg-success-50 text-success-700'
+                            : 'bg-warning-50 text-warning-700'
                     )}
                 >
                     {row.released}/{row.submitted} released
@@ -294,7 +294,7 @@ export default function AssessmentsView({
 
     if (isError) {
         return (
-            <div className="rounded-lg border border-neutral-200 bg-white shadow-sm">
+            <div className="rounded-lg border border-neutral-200 bg-white">
                 <PulseMessage
                     tone="danger"
                     title="Couldn't load assessments."
@@ -323,7 +323,7 @@ export default function AssessmentsView({
             <LiveStatusLine secondsSinceFetch={secondsSinceFetch} isFetching={isFetching} />
 
             {assessments.length === 0 ? (
-                <div className="rounded-lg border border-neutral-200 bg-white shadow-sm">
+                <div className="rounded-lg border border-neutral-200 bg-white">
                     <PulseMessage
                         title="No assessments are live right now"
                         subtitle="Assessments appear here while their scheduled window is open."
@@ -339,7 +339,7 @@ export default function AssessmentsView({
 
                     {hasMore && (
                         <div className="flex items-center justify-center gap-3">
-                            <p className="text-xs text-neutral-400">
+                            <p className="text-xs text-neutral-500">
                                 showing {assessments.length} of {totals?.liveAssessments ?? 0} live
                                 assessments
                             </p>
@@ -354,13 +354,13 @@ export default function AssessmentsView({
                         </div>
                     )}
 
-                    <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
+                    <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
                         <div className="flex items-center justify-between border-b border-neutral-200 bg-neutral-50 px-4 py-2.5">
-                            <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                            <p className="text-caption font-medium text-neutral-500">
                                 Attempts needing attention
                             </p>
                             {data?.riskCapped && (
-                                <p className="text-xs text-neutral-400">
+                                <p className="text-xs text-neutral-500">
                                     showing first {risks.length}
                                 </p>
                             )}
@@ -381,12 +381,12 @@ export default function AssessmentsView({
                 outside the "nothing is live" branch: results still need chasing precisely when
                 nothing is live any more. Refreshed far less often than the live rail. */}
             {pipeline.length > 0 && (
-                <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
+                <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
                     <div className="flex items-center justify-between border-b border-neutral-200 bg-neutral-50 px-4 py-2.5">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                        <p className="text-caption font-medium text-neutral-500">
                             Results pipeline · recently ended
                         </p>
-                        <p className="text-xs text-neutral-400">
+                        <p className="text-xs text-neutral-500">
                             last 48h{data?.evaluationCapped ? ` · first ${pipeline.length}` : ''}
                         </p>
                     </div>

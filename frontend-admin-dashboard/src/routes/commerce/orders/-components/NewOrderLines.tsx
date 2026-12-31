@@ -191,7 +191,10 @@ export function NewOrderLines({
     const remove = (key: string) => onChange(latest.current.filter((line) => line.key !== key));
 
     return (
-        <SectionCard title={t('orders.new.lines.title')} description={t('orders.new.lines.description')}>
+        <SectionCard
+            title={t('orders.new.lines.title')}
+            description={t('orders.new.lines.description')}
+        >
             <div className="grid gap-3 lg:grid-cols-2">
                 <Field label={t('orders.new.scan.label')} htmlFor="new-order-scan" hint={handOverNow ? t('orders.new.scan.pieceHint') : undefined}>
                     <div className="flex gap-2">
@@ -340,7 +343,7 @@ export function NewOrderLines({
             {problems.lines && <OrderNotice tone="danger">{t(problems.lines, { count: MAX_ORDER_LINES })}</OrderNotice>}
 
             {lines.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-border p-4 text-center text-body text-muted-foreground">
+                <p className="p-4 text-center text-body text-muted-foreground">
                     {t('orders.new.lines.empty')}
                 </p>
             ) : (

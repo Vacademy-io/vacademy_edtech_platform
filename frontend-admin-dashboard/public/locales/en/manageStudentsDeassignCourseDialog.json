@@ -21,7 +21,7 @@
         "hardTerminate": {
             "label": "Hard Terminate",
             "description": "— Immediate access revocation. Status → TERMINATED",
-            "cannotUndo": "⚠ Cannot be undone"
+            "cannotUndo": "Cannot be undone"
         },
         "reason": {
             "label": "Reason for termination",
@@ -69,16 +69,16 @@
         "loading": "Loading...",
         "previewButton_one": "Preview ({{count}} course)",
         "previewButton_other": "Preview ({{count}} courses)",
-        "back": "← Back",
+        "back": "Back",
         "removing": "Removing...",
-        "confirmRemoval": "✓ Confirm Removal",
+        "confirmRemoval": "Confirm Removal",
         "done": "Done"
     },
     "toasts": {
         "previewFailed": "Preview failed",
         "deassignFailed": "De-assignment failed",
-        "deassignSuccess_one": "{{count}} course de-assigned successfully!",
-        "deassignSuccess_other": "{{count}} courses de-assigned successfully!",
+        "deassignSuccess_one": "{{count}} course de-assigned",
+        "deassignSuccess_other": "{{count}} courses de-assigned",
         "deassignPartial": "{{successful}} removed, {{failed}} failed."
     }
 }

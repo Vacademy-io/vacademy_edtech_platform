@@ -1,9 +1,9 @@
 {
     "header": {
-        "title": "VSmart дәрісін алдын ала қарау"
+        "title": "Дәріс жоспары"
     },
     "labels": {
-        "lectureTitle": "📘 Дәріс атауы: {{title}}",
+        "lectureTitle": "Дәріс атауы: {{title}}",
         "level": "Деңгей:",
         "modeOfTeaching": "Оқыту тәсілі:",
         "lectureLanguage": "Дәріс тілі:",

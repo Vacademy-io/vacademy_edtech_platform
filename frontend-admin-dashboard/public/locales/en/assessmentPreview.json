@@ -1,7 +1,7 @@
 {
     "toasts": {
-        "updateSuccess": "Question paper for this assessment has been updated successfully!",
-        "incompleteQuestions": "Some of your questions are incomplete or need attention!"
+        "updateSuccess": "Question paper updated",
+        "incompleteQuestions": "Some of your questions are incomplete or need attention"
     },
     "header": {
         "joinLinkLabel": "Join Link:"

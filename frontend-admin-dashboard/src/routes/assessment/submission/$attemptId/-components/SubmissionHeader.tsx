@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import { CaretLeft, CaretRight } from '@phosphor-icons/react';
-import { Card, CardContent } from '@/components/ui/card';
 import { MyButton } from '@/components/design-system/button';
 import { formatDate, formatDateTime } from '@/lib/formatters';
 import { StatusPill } from '@/routes/assessment/assessment-list/assessment-details/$assessmentId/$examType/$assesssmentType/$assessmentTab/-components/submission-review/StatusPill';
@@ -9,6 +8,7 @@ import { markingLabel, resultLabel } from '@/services/submission-review/labels';
 import { neighboursOf, useSubmissionNavStore } from '@/services/submission-review/nav-store';
 import type { SubmissionOutline } from '@/services/submission-review/types';
 import { SubmissionActions } from './SubmissionActions';
+import { PageHeader } from '@/components/design-system/page-header';
 
 /**
  * W2 header: who and what, Prev / Next through the list the page was opened from, the
@@ -46,33 +46,26 @@ export const SubmissionHeader = ({
 
     const kindLabel = t(`kind.${outline.kind}`);
     return (
-        <Card className="border-neutral-200 shadow-sm">
-            <CardContent className="flex flex-col gap-3 p-4 sm:p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0">
-                        <h1 className="truncate text-h3 font-semibold text-neutral-900">
-                            {t('header.title', {
-                                name: outline.learner.name,
-                                test: outline.assessment_name,
-                            })}
-                        </h1>
-                        <p className="mt-0.5 text-body text-neutral-500">
-                            {[
-                                outline.attempts_total > 1
-                                    ? t('header.attempt', { n: outline.attempt_number, m: outline.attempts_total })
-                                    : null,
-                                outline.submitted_at
-                                    ? t('header.submitted', { date: formatDateTime(outline.submitted_at) })
-                                    : null,
-                                kindLabel,
-                                t('header.sections', { count: outline.sections.length }),
-                                t('header.questions', { count: rows.length }),
-                            ]
-                                .filter(Boolean)
-                                .join(' · ')}
-                        </p>
-                    </div>
-                    {nav && (
+        <div className="flex flex-col gap-4 border-b border-neutral-200 pb-4">
+                <PageHeader
+                    title={t('header.title', {
+                        name: outline.learner.name,
+                        test: outline.assessment_name,
+                    })}
+                    description={[
+                            outline.attempts_total > 1
+                                ? t('header.attempt', { n: outline.attempt_number, m: outline.attempts_total })
+                                : null,
+                            outline.submitted_at
+                                ? t('header.submitted', { date: formatDateTime(outline.submitted_at) })
+                                : null,
+                            kindLabel,
+                            t('header.sections', { count: outline.sections.length }),
+                            t('header.questions', { count: rows.length }),
+                        ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                    actions={nav && (
                         <div className="flex shrink-0 items-center gap-1">
                             <MyButton
                                 type="button"
@@ -101,7 +94,7 @@ export const SubmissionHeader = ({
                             </MyButton>
                         </div>
                     )}
-                </div>
+                />
 
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-body">
                     <span className="text-subtitle font-semibold text-neutral-900" data-testid="submission-score">
@@ -135,7 +128,6 @@ export const SubmissionHeader = ({
                     onAiStarted={onAiStarted}
                     onMarkNow={onMarkNow}
                 />
-            </CardContent>
-        </Card>
+        </div>
     );
 };

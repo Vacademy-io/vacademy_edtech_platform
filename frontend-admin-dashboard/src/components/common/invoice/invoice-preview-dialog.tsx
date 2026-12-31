@@ -98,7 +98,7 @@ export function InvoicePreviewDialog({ invoice, onClose }: InvoicePreviewDialogP
                                     window.open(newTabUrl, '_blank', 'noopener,noreferrer')
                                 }
                             >
-                                <ArrowsClockwise className="mr-1.5 size-4" />
+                                <ArrowsClockwise className="size-4" />
                                 Open in new tab
                             </MyButton>
                         )}
@@ -108,7 +108,7 @@ export function InvoicePreviewDialog({ invoice, onClose }: InvoicePreviewDialogP
                                 scale="small"
                                 onClick={() => setAttempt((n) => n + 1)}
                             >
-                                <ArrowsClockwise className="me-1.5 size-4" />
+                                <ArrowsClockwise className="size-4" />
                                 Try again
                             </MyButton>
                         )}
@@ -134,7 +134,7 @@ export function InvoicePreviewDialog({ invoice, onClose }: InvoicePreviewDialogP
                         onAsyncClick={() => downloadInvoicePdf(invoice)}
                         loadingText="Downloading…"
                     >
-                        <DownloadSimple className="mr-1.5 size-4" />
+                        <DownloadSimple className="size-4" />
                         Download
                     </MyButton>
                 )}

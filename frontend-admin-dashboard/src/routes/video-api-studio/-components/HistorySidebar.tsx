@@ -7,7 +7,6 @@ import {
     CheckCircle,
     CircleNotch,
     WarningCircle,
-    ClockCounterClockwise as HistoryIcon,
     CaretRight,
     CaretLeft,
     Plus,
@@ -28,6 +27,9 @@ import {
     AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { actionName } from '@/lib/action-names';
+import { formatDate } from '@/lib/formatters';
 
 interface HistorySidebarProps {
     history: HistoryItem[];
@@ -75,7 +77,7 @@ export function HistorySidebar({
         }
     };
 
-    const formatDate = (dateString: string) => {
+    const whenOf = (dateString: string) => {
         const date = new Date(dateString);
         const now = new Date();
         const diffMs = now.getTime() - date.getTime();
@@ -87,7 +89,7 @@ export function HistorySidebar({
         if (diffMins < 60) return t('relativeTime.minutesAgo', { count: diffMins });
         if (diffHours < 24) return t('relativeTime.hoursAgo', { count: diffHours });
         if (diffDays < 7) return t('relativeTime.daysAgo', { count: diffDays });
-        return date.toLocaleDateString();
+        return formatDate(date);
     };
 
     /* ── Collapsed icon strip ── */
@@ -136,10 +138,9 @@ export function HistorySidebar({
 
     /* ── Expanded full sidebar ── */
     return (
-        <div className="flex size-full flex-col backdrop-blur-sm">
+        <div className="flex size-full flex-col">
             <div className="flex items-center justify-between border-b border-primary-100 p-4">
                 <div className="flex items-center gap-2">
-                    <HistoryIcon className="size-4 text-muted-foreground" />
                     <h2 className="text-sm font-semibold text-foreground">{t('header.title')}</h2>
                 </div>
                 {/* Collapse toggle */}
@@ -155,7 +156,7 @@ export function HistorySidebar({
             <div className="p-3">
                 <Button
                     onClick={onNewVideo}
-                    className="w-full gap-2 bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-500/10 transition-all duration-300 hover:scale-[1.02] hover:from-violet-700 hover:to-indigo-700"
+                    className="w-full gap-2 bg-primary-500 text-primary-foreground shadow-md transition-all duration-300 hover:bg-primary-solid-hover"
                     size="sm"
                 >
                     <Video className="size-4" />
@@ -170,17 +171,7 @@ export function HistorySidebar({
                             <CircleNotch className="size-5 animate-spin text-muted-foreground" />
                         </div>
                     ) : history.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center px-4 py-12 text-center">
-                            <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-muted/50">
-                                <Video className="size-5 text-muted-foreground/50" />
-                            </div>
-                            <p className="text-sm font-medium text-foreground">
-                                {t('empty.title')}
-                            </p>
-                            <p className="mt-1 max-w-36 text-xs text-muted-foreground">
-                                {t('empty.subtitle')}
-                            </p>
-                        </div>
+                        <EmptyState title={t('empty.title')} description={t('empty.subtitle')} />
                     ) : (
                         history.map((item) => (
                             <div
@@ -209,7 +200,7 @@ export function HistorySidebar({
                                         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                                             <span className="flex items-center gap-1 rounded-sm bg-muted px-1.5 py-0.5 text-2xs text-muted-foreground">
                                                 <Clock className="size-3" />
-                                                {formatDate(item.created_at)}
+                                                {whenOf(item.created_at)}
                                             </span>
                                             {item.options?.model && (
                                                 <span className="rounded-sm border px-1.5 py-0.5 text-2xs text-muted-foreground">
@@ -218,7 +209,7 @@ export function HistorySidebar({
                                             )}
                                             {item.status === 'completed' &&
                                                 item.token_usage?.estimated_cost_usd != null && (
-                                                    <span className="rounded-sm bg-emerald-50 px-1.5 py-0.5 text-2xs text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400">
+                                                    <span className="rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700 dark:bg-emerald-950/30 dark:text-emerald-400">
                                                         {formatCredits(
                                                             usdToCredits(
                                                                 item.token_usage.estimated_cost_usd,
@@ -249,6 +240,7 @@ export function HistorySidebar({
                                 <AlertDialog>
                                     <AlertDialogTrigger asChild>
                                         <Button
+                                            title={actionName('delete')}
                                             variant="ghost"
                                             size="icon"
                                             className="absolute right-2 top-2 size-6 opacity-0 transition-all duration-200 hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"

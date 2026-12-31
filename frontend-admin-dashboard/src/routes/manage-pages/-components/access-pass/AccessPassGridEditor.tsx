@@ -22,15 +22,15 @@ export function AccessPassGridEditor({ component, pageId, updateComponent }: Acc
     return (
         <div className="flex flex-col gap-4">
             <div className="grid gap-1.5">
-                <Label className="text-xs">Title</Label>
-                <Input value={props.title ?? ''} onChange={(e) => updateProp('title', e.target.value)} />
+                <Label className="text-caption text-neutral-600">Title</Label>
+                <Input aria-label="Title" value={props.title ?? ''} onChange={(e) => updateProp('title', e.target.value)} />
             </div>
             <div className="grid gap-1.5">
-                <Label className="text-xs">Subtitle</Label>
-                <Input value={props.subtitle ?? ''} onChange={(e) => updateProp('subtitle', e.target.value)} />
+                <Label className="text-caption text-neutral-600">Subtitle</Label>
+                <Input aria-label="Subtitle" value={props.subtitle ?? ''} onChange={(e) => updateProp('subtitle', e.target.value)} />
             </div>
             <div className="grid gap-1.5">
-                <Label className="text-xs">Only passes tagged (optional)</Label>
+                <Label className="text-caption text-neutral-600">Only passes tagged (optional)</Label>
                 <Input
                     value={props.tag ?? ''}
                     placeholder="e.g. NEET"
@@ -39,8 +39,8 @@ export function AccessPassGridEditor({ component, pageId, updateComponent }: Acc
                 <p className="text-2xs text-neutral-500">Leave empty to show every published pass.</p>
             </div>
             <div className="grid gap-1.5">
-                <Label className="text-xs">Columns (desktop)</Label>
-                <Input
+                <Label className="text-caption text-neutral-600">Columns (desktop)</Label>
+                <Input aria-label="Columns (desktop)"
                     type="number"
                     min={2}
                     max={4}
@@ -49,7 +49,7 @@ export function AccessPassGridEditor({ component, pageId, updateComponent }: Acc
                 />
             </div>
             <div className="grid gap-1.5">
-                <Label className="text-xs">Button label</Label>
+                <Label className="text-caption text-neutral-600">Button label</Label>
                 <Input
                     value={props.buyLabel ?? ''}
                     placeholder="Get the pass"
@@ -58,14 +58,14 @@ export function AccessPassGridEditor({ component, pageId, updateComponent }: Acc
             </div>
             <div className="flex items-center justify-between">
                 <Label className="text-xs">Show included courses on the card</Label>
-                <Switch
+                <Switch aria-label="Show included courses on the card"
                     checked={props.showCourses !== false}
                     onCheckedChange={(v) => updateProp('showCourses', v)}
                 />
             </div>
             <div className="flex items-center justify-between">
                 <Label className="text-xs">Show price</Label>
-                <Switch checked={props.showPrice !== false} onCheckedChange={(v) => updateProp('showPrice', v)} />
+                <Switch aria-label="Show price" checked={props.showPrice !== false} onCheckedChange={(v) => updateProp('showPrice', v)} />
             </div>
             <p className="text-2xs text-neutral-500">
                 Manage passes in{' '}

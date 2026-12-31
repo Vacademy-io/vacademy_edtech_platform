@@ -12,7 +12,7 @@
     "cancelButton": "Отмена",
     "generatingButton": "Создание...",
     "generateButton": "Создать ключ",
-    "saveKeyWarningTitle": "⚠️ Сохраните этот ключ сейчас!",
+    "saveKeyWarningTitle": "Сохраните этот ключ сейчас!",
     "saveKeyWarningDescription": "Полный ключ показывается только один раз. Храните его в надёжном месте.",
     "yourApiKeyLabel": "Ваш API-ключ",
     "doneButton": "Готово"

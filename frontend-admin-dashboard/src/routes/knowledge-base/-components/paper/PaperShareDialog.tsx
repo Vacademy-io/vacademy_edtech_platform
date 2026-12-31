@@ -153,9 +153,9 @@ export const PaperShareDialog = ({
                                 className="shrink-0"
                             >
                                 {copied ? (
-                                    <Check className="mr-1 size-4" />
+                                    <Check className="size-4" />
                                 ) : (
-                                    <Copy className="mr-1 size-4" />
+                                    <Copy className="size-4" />
                                 )}
                                 {copied ? t('share.copiedButton') : t('share.copy')}
                             </MyButton>
@@ -167,7 +167,7 @@ export const PaperShareDialog = ({
                                 scale="small"
                                 onClick={whatsapp}
                             >
-                                <WhatsappLogo className="mr-1 size-4" />
+                                <WhatsappLogo className="size-4" />
                                 {t('share.whatsapp')}
                             </MyButton>
                             <MyButton
@@ -177,7 +177,7 @@ export const PaperShareDialog = ({
                                 disable={busy}
                                 onClick={publish}
                             >
-                                {busy ? <Spinner className="mr-1 size-4 animate-spin" /> : null}
+                                {busy ? <Spinner className="size-4 animate-spin" /> : null}
                                 {busy ? t('share.publishing') : t('share.republish')}
                             </MyButton>
                         </div>
@@ -192,9 +192,9 @@ export const PaperShareDialog = ({
                         className="self-start"
                     >
                         {busy ? (
-                            <Spinner className="mr-1 size-4 animate-spin" />
+                            <Spinner className="size-4 animate-spin" />
                         ) : (
-                            <LinkSimple className="mr-1 size-4" />
+                            <LinkSimple className="size-4" />
                         )}
                         {busy ? t('share.publishing') : t('share.createLink')}
                     </MyButton>

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CursorClick, FilePdf, Question, VideoCamera } from '@phosphor-icons/react';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { TabCount, Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getInstituteId } from '@/constants/helper';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { MATERIAL_KINDS, useMaterialCounts } from '../-services/content-library-services';
@@ -9,10 +8,10 @@ import { MaterialsTab } from './materials/MaterialsTab';
 import { LibrarySearchBox } from './search/LibrarySearchBox';
 import { LibrarySearchResults } from './search/LibrarySearchResults';
 import { QuestionLibraryPage } from './QuestionLibraryPage';
+import { PageHeader } from '@/components/design-system/page-header';
 
-const ICONS = { VIDEO: VideoCamera, PDF: FilePdf, INTERACTIVE: CursorClick } as const;
 const LABELS = { VIDEO: 'videos', PDF: 'pdfs', INTERACTIVE: 'interactive' } as const;
-type Tab = 'QUESTIONS' | keyof typeof ICONS;
+type Tab = 'QUESTIONS' | keyof typeof LABELS;
 
 /** Search starts when the typing pauses. */
 const SEARCH_AFTER_MS = 400;
@@ -33,13 +32,14 @@ export const ContentLibraryPage = () => {
     }, [text]);
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('heading')}</h1>);
+        setNavHeading(t('heading'));
     }, [setNavHeading, t]);
 
     const kinds = MATERIAL_KINDS.filter((kind) => (counts.data?.total[kind] ?? 0) > 0);
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
+            <PageHeader title={t('heading')} />
             <LibrarySearchBox
                 value={text}
                 onChange={setText}
@@ -57,20 +57,15 @@ export const ContentLibraryPage = () => {
             ) : (
                 <>
                     <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
-                        <TabsList>
-                            <TabsTrigger value="QUESTIONS" className="gap-2">
-                                <Question size={16} />
-                                {t('tabs.questions')}
-                            </TabsTrigger>
+                        <TabsList variant="line">
+                            <TabsTrigger value="QUESTIONS">{t('tabs.questions')}</TabsTrigger>
                             {kinds.map((kind) => {
-                                const Icon = ICONS[kind];
                                 return (
-                                    <TabsTrigger key={kind} value={kind} className="gap-2">
-                                        <Icon size={16} />
+                                    <TabsTrigger key={kind} value={kind}>
                                         {t(`tabs.${LABELS[kind]}`)}
-                                        <span className="text-caption text-neutral-500">
+                                        <TabCount>
                                             {(counts.data?.total[kind] ?? 0).toLocaleString()}
-                                        </span>
+                                        </TabCount>
                                     </TabsTrigger>
                                 );
                             })}

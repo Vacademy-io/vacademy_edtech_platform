@@ -9,11 +9,11 @@ const ProgressBar = React.forwardRef<
 >(({ className, value, ...props }, ref) => (
     <ProgressPrimitive.Root
         ref={ref}
-        className={cn('relative h-4 w-full overflow-hidden rounded-full !bg-white', className)}
+        className={cn('relative h-2 w-full overflow-hidden rounded-full bg-neutral-100', className)}
         {...props}
     >
         <ProgressPrimitive.Indicator
-            className="size-full flex-1 bg-primary-500 transition-all"
+            className="size-full flex-1 bg-primary-solid transition-all"
             style={{ transform: `translateX(-${100 - (value || 0)}%)` }}
         />
     </ProgressPrimitive.Root>
@@ -27,13 +27,13 @@ const ReverseProgressBar = React.forwardRef<
     <ProgressPrimitive.Root
         ref={ref}
         className={cn(
-            'bg-primary relative h-4 w-full overflow-hidden rounded-full border',
+            'relative h-2 w-full overflow-hidden rounded-full bg-primary-solid',
             className
         )}
         {...props}
     >
         <ProgressPrimitive.Indicator
-            className="size-full flex-1 bg-primary-300 transition-all"
+            className="size-full flex-1 bg-neutral-200 transition-all"
             style={{ transform: `translateX(${100 - (value || 0)}%)` }}
         />
     </ProgressPrimitive.Root>

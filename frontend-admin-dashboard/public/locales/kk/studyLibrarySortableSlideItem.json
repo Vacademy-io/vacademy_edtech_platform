@@ -49,7 +49,7 @@
         "loadingPythonEnv": "Python ортасы жүктелуде (алғаш іске қосқанда бірнеше секунд алуы мүмкін)...",
         "noOutputYet": "Әзірге нәтиже жоқ. Орындау үшін «Кодты іске қосу» батырмасын басыңыз.",
         "failedToLoadScript": "Скриптті жүктеу сәтсіз аяқталды",
-        "mermaidSectionEmpty": "⚠️ Mermaid бөлімінде мазмұн жоқ",
+        "mermaidSectionEmpty": "Mermaid бөлімінде мазмұн жоқ",
         "youtubeVideoAvailable": "YouTube бейнесі қолжетімді",
         "noVideoUrlFound": "Бейне URL мекенжайы табылмады",
         "checkContentForYoutubeLinks": "Мазмұнда YouTube сілтемелері бар-жоғын тексеріңіз"

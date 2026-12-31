@@ -28,6 +28,7 @@ import {
     initialsOf,
     scoreToneOf,
 } from './quiz-results-shared';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
 
 /**
  * One learner's full quiz history, in a right-hand side panel.
@@ -85,31 +86,31 @@ export default function LearnerQuizSideView({
                         <header className="shrink-0 border-b border-neutral-200 px-5 py-4">
                             <div className="flex items-center gap-3">
                                 <span
-                                    className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-50 text-subtitle font-semibold text-primary-600"
+                                    className="flex size-11 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-subtitle font-semibold text-neutral-700"
                                     aria-hidden="true"
                                 >
                                     {initialsOf(data.learner.fullName)}
                                 </span>
                                 <div className="min-w-0">
-                                    <h2 className="truncate text-title font-semibold text-neutral-700">
+                                    <h2 className="truncate text-title text-neutral-900">
                                         {data.learner.fullName || t('unnamedLearner')}
                                     </h2>
-                                    <p className="truncate text-caption text-neutral-400">
+                                    <p className="truncate text-caption text-neutral-500">
                                         {data.learner.email || data.learner.mobileNumber || ''}
                                     </p>
                                 </div>
                             </div>
 
-                            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                                <HeaderStat
+                            <StatStrip compact className="mt-4">
+                                <Stat
                                     label={t('header.quizzesDone')}
                                     value={`${data.learner.quizzesAttempted} / ${data.learner.quizzesInCourse}`}
                                 />
-                                <HeaderStat
+                                <Stat
                                     label={t('header.average')}
                                     value={formatPercent(data.learner.avgScorePercent)}
                                 />
-                                <HeaderStat
+                                <Stat
                                     label={t('header.marksSoFar')}
                                     value={`${data.learner.marksObtained ?? 0} / ${
                                         data.learner.attemptedMaxMarks ?? 0
@@ -118,7 +119,7 @@ export default function LearnerQuizSideView({
                                         total: data.learner.courseMaxMarks ?? 0,
                                     })}
                                 />
-                                <HeaderStat
+                                <Stat
                                     label={t('header.attempts')}
                                     value={String(data.learner.totalAttempts)}
                                     hint={
@@ -130,7 +131,7 @@ export default function LearnerQuizSideView({
                                             : undefined
                                     }
                                 />
-                            </div>
+                            </StatStrip>
                         </header>
 
                         <div className="flex-1 overflow-y-auto px-5 py-4">
@@ -162,20 +163,6 @@ export default function LearnerQuizSideView({
                 )}
             </SheetContent>
         </Sheet>
-    );
-}
-
-function HeaderStat({ label, value, hint }: { label: string; value: string; hint?: string }) {
-    return (
-        <div className="rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2">
-            <p className="truncate text-caption uppercase tracking-wide text-neutral-500">
-                {label}
-            </p>
-            <p className="mt-0.5 text-subtitle font-semibold tabular-nums text-neutral-700">
-                {value}
-            </p>
-            {hint && <p className="truncate text-caption text-neutral-400">{hint}</p>}
-        </div>
     );
 }
 
@@ -211,7 +198,7 @@ function QuizRow({
                     <p className="truncate text-body font-medium text-neutral-700">
                         {quiz.title || t('untitledQuiz')}
                     </p>
-                    <p className="truncate text-caption text-neutral-400">
+                    <p className="truncate text-caption text-neutral-500">
                         {[quiz.moduleName, quiz.chapterName].filter(Boolean).join(' › ') ||
                             t('notMappedToChapter')}
                     </p>
@@ -226,7 +213,7 @@ function QuizRow({
                         />
                     </div>
                 ) : (
-                    <span className="w-28 shrink-0 text-end text-caption text-neutral-400">
+                    <span className="w-28 shrink-0 text-end text-caption text-neutral-500">
                         {t('notAttempted')}
                     </span>
                 )}
@@ -345,7 +332,7 @@ function AttemptRow({
             >
                 <span className="shrink-0 text-caption font-semibold text-neutral-700">
                     {t('attemptNumber', { number: attempt.attemptNumber })}
-                    <span className="font-regular text-neutral-400">
+                    <span className="font-regular text-neutral-500">
                         {' '}
                         {t('ofTotal', { total: totalAttempts })}
                     </span>
@@ -358,7 +345,7 @@ function AttemptRow({
                         {t('countsAsScore')}
                     </span>
                 )}
-                <span className="min-w-0 flex-1 truncate text-caption text-neutral-400">
+                <span className="min-w-0 flex-1 truncate text-caption text-neutral-500">
                     {formatDateTime(attempt.attemptedAtEpochMillis)}
                     {attempt.timeSpentSeconds
                         ? ` · ${formatDuration(attempt.timeSpentSeconds)}`
@@ -396,12 +383,12 @@ function AttemptRow({
                             </span>
                         )}
                         {attempt.unansweredCount > 0 && (
-                            <span className="text-neutral-400">
+                            <span className="text-neutral-500">
                                 {t('notAnsweredCount', { count: attempt.unansweredCount })}
                             </span>
                         )}
                         {attempt.ungradedCount > 0 && (
-                            <span className="inline-flex items-center gap-1 text-neutral-400">
+                            <span className="inline-flex items-center gap-1 text-neutral-500">
                                 <Info className="size-3.5" aria-hidden="true" />
                                 {t('needManualMarkingCount', { count: attempt.ungradedCount })}
                             </span>
@@ -430,10 +417,10 @@ const verdictLabelKey: Record<AnswerVerdict, string> = {
 const VERDICT_CLASS: Record<AnswerVerdict, string> = {
     CORRECT: 'border-success-400 bg-success-50 text-success-700',
     PARTIAL: 'border-warning-400 bg-warning-50 text-warning-700',
-    WRONG: 'border-danger-400 bg-danger-50 text-danger-600',
-    SKIPPED: 'border-neutral-300 bg-neutral-50 text-neutral-600',
-    UNGRADED: 'border-neutral-300 bg-neutral-50 text-neutral-500',
-    NOT_ANSWERED: 'border-neutral-300 bg-neutral-50 text-neutral-500',
+    WRONG: 'border-danger-400 bg-danger-50 text-danger-700',
+    SKIPPED: 'border-neutral-300 bg-neutral-100 text-neutral-700',
+    UNGRADED: 'border-neutral-300 bg-neutral-100 text-neutral-700',
+    NOT_ANSWERED: 'border-neutral-300 bg-neutral-100 text-neutral-700',
 };
 
 /** One question on one attempt: what they picked, what was right, what it earned. */
@@ -450,7 +437,7 @@ function AnswerRow({ answer, t }: { answer: LearnerAnswer; t: TFunction }) {
                 <div className="flex shrink-0 items-center gap-2">
                     <span
                         className={cn(
-                            'rounded-md border px-1.5 py-0.5 text-caption font-medium',
+                            'rounded-full px-2 py-0.5 text-caption font-medium',
                             VERDICT_CLASS[answer.verdict] ?? VERDICT_CLASS.NOT_ANSWERED
                         )}
                     >
@@ -508,12 +495,12 @@ function AnswerRow({ answer, t }: { answer: LearnerAnswer; t: TFunction }) {
                 /* Free-text / numeric questions have no options to tick. */
                 <div className="mt-2 flex flex-col gap-0.5 text-caption">
                     <span className="text-neutral-600">
-                        <span className="text-neutral-400">{t('answeredLabel')} </span>
+                        <span className="text-neutral-500">{t('answeredLabel')} </span>
                         {answer.learnerAnswer || '—'}
                     </span>
                     {answer.correctAnswer && (
                         <span className="text-success-700">
-                            <span className="text-neutral-400">{t('expectedLabel')} </span>
+                            <span className="text-neutral-500">{t('expectedLabel')} </span>
                             {answer.correctAnswer}
                         </span>
                     )}

@@ -26,6 +26,9 @@ import { generateCustomFieldColumns } from './custom-field-columns';
 import { processColumnsWithSystemFields } from './system-field-columns';
 import { generateEnrollRequestCustomFieldColumns } from './enroll-request-custom-field-columns';
 import { processEnrollRequestColumnsWithSystemFields } from './enroll-request-system-field-columns';
+import { formatDate } from '@/lib/formatters';
+import { actionName } from '@/lib/action-names';
+import { MyButton } from '@/components/design-system/button';
 
 interface CustomTableMeta {
     onSort?: (columnId: string, direction: string) => void;
@@ -198,7 +201,7 @@ const CreateClickableCell = ({ row, columnId }: { row: Row<StudentTable>; column
         >
             <span className="truncate">{getDisplayValue(value)}</span>
             {isAudienceOnly && (
-                <span className="shrink-0 rounded-full bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-amber-200">
+                <span className="shrink-0 rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                     Audience
                 </span>
             )}
@@ -332,16 +335,16 @@ export const myColumns: ColumnDef<StudentTable>[] = [
         enablePinning: true,
         header: ({ table }) => (
             <Checkbox
+                aria-label={actionName('selectAll')}
                 checked={table.getIsAllRowsSelected()}
                 onCheckedChange={(value) => table.toggleAllRowsSelected(!!value)}
-                className="border-neutral-400 bg-white text-neutral-600 data-[state=checked]:bg-primary-500 data-[state=checked]:text-white"
             />
         ),
         cell: ({ row }) => (
             <Checkbox
+                aria-label={actionName('selectRow')}
                 checked={row.getIsSelected()}
                 onCheckedChange={(value) => row.toggleSelected(!!value)}
-                className="flex size-4 items-center justify-center border-neutral-400 text-neutral-600 shadow-none data-[state=checked]:bg-primary-500 data-[state=checked]:text-white"
             />
         ),
     },
@@ -752,16 +755,16 @@ export const enrollRequestColumns: ColumnDef<StudentTable>[] = [
         enablePinning: true,
         header: ({ table }) => (
             <Checkbox
+                aria-label={actionName('selectAll')}
                 checked={table.getIsAllRowsSelected()}
                 onCheckedChange={(value) => table.toggleAllRowsSelected(!!value)}
-                className="border-neutral-400 bg-white text-neutral-600 data-[state=checked]:bg-primary-500 data-[state=checked]:text-white"
             />
         ),
         cell: ({ row }) => (
             <Checkbox
+                aria-label={actionName('selectRow')}
                 checked={row.getIsSelected()}
                 onCheckedChange={(value) => row.toggleSelected(!!value)}
-                className="flex size-4 items-center justify-center border-neutral-400 text-neutral-600 shadow-none data-[state=checked]:bg-primary-500 data-[state=checked]:text-white"
             />
         ),
     },
@@ -1155,7 +1158,7 @@ const QuestionSlideResultChip = ({ status }: { status?: string | null }) => {
     }
     if (status === 'WRONG') {
         return (
-            <span className="inline-flex items-center gap-1 rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-600">
+            <span className="inline-flex items-center gap-1 rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
                 <XCircle size={12} weight="bold" />
                 Wrong
             </span>
@@ -1164,7 +1167,7 @@ const QuestionSlideResultChip = ({ status }: { status?: string | null }) => {
     if (!status) return <span className="text-neutral-400">—</span>;
     const label = status.charAt(0) + status.slice(1).toLowerCase().replace(/_/g, ' ');
     return (
-        <span className="inline-flex items-center rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-600">
+        <span className="inline-flex items-center rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
             {label}
         </span>
     );
@@ -1249,9 +1252,9 @@ export const activityResponseAssignmentColumns: ColumnDef<ActivityResponseAssign
 const LeadDetailsCell = ({ row }: { row: Row<any> }) => {
     return (
         <div className="flex items-center justify-center">
-            <button className="rounded bg-primary-400 px-2 py-1 text-xs text-white hover:bg-primary-500">
+            <MyButton buttonType="secondary" scale="small">
                 View
-            </button>
+            </MyButton>
         </div>
     );
 };
@@ -1278,16 +1281,16 @@ export const leadsColumns: ColumnDef<any>[] = [
         enablePinning: true,
         header: ({ table }) => (
             <Checkbox
+                aria-label={actionName('selectAll')}
                 checked={table.getIsAllRowsSelected()}
                 onCheckedChange={(value) => table.toggleAllRowsSelected(!!value)}
-                className="border-neutral-400 bg-white text-neutral-600 data-[state=checked]:bg-primary-500 data-[state=checked]:text-white"
             />
         ),
         cell: ({ row }) => (
             <Checkbox
+                aria-label={actionName('selectRow')}
                 checked={row.getIsSelected()}
                 onCheckedChange={(value) => row.toggleSelected(!!value)}
-                className="flex size-4 items-center justify-center border-neutral-400 text-neutral-600 shadow-none data-[state=checked]:bg-primary-500 data-[state=checked]:text-white"
             />
         ),
     },
@@ -1380,9 +1383,7 @@ export const leadsColumns: ColumnDef<any>[] = [
         cell: ({ row }) => {
             const date = row.getValue('created_at') as string;
             return (
-                <span className="text-sm text-neutral-600">
-                    {date ? new Date(date).toLocaleDateString() : '-'}
-                </span>
+                <span className="text-sm text-neutral-600">{date ? formatDate(date) : '-'}</span>
             );
         },
     },
@@ -1396,7 +1397,7 @@ export const leadsColumns: ColumnDef<any>[] = [
             const date = row.getValue('last_contacted') as string;
             return (
                 <span className="text-sm text-neutral-600">
-                    {date ? new Date(date).toLocaleDateString() : 'Never'}
+                    {date ? formatDate(date) : 'Never'}
                 </span>
             );
         },

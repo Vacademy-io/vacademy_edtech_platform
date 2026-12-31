@@ -128,7 +128,7 @@ export const JobOpeningsEditor = ({
     const pill = (active: boolean) =>
         cn(
             'rounded px-2.5 py-1 text-caption font-medium',
-            active ? 'bg-primary-100 text-primary-500' : 'bg-neutral-100 text-neutral-600'
+            active ? 'bg-primary-50 text-primary-700' : 'bg-neutral-100 text-neutral-600'
         );
 
     return (
@@ -146,16 +146,22 @@ export const JobOpeningsEditor = ({
             </div>
 
             <div>
-                <Label className="text-xs">{t('jobOpenings.headerText')}</Label>
+                <Label className="text-caption text-neutral-600">
+                    {t('jobOpenings.headerText')}
+                </Label>
                 <Input
+                    aria-label={t('jobOpenings.headerText')}
                     className="mt-1"
                     value={props.headerText || ''}
                     onChange={(e) => updateProp('headerText', e.target.value)}
                 />
             </div>
             <div>
-                <Label className="text-xs">{t('jobOpenings.subheading')}</Label>
+                <Label className="text-caption text-neutral-600">
+                    {t('jobOpenings.subheading')}
+                </Label>
                 <Textarea
+                    aria-label={t('jobOpenings.subheading')}
                     className="mt-1"
                     rows={2}
                     value={props.subheading || ''}
@@ -178,7 +184,7 @@ export const JobOpeningsEditor = ({
                             </button>
                         ))}
                     </div>
-                    <p className="mt-1 text-caption text-neutral-400">
+                    <p className="mt-1 text-caption text-neutral-500">
                         {t('jobOpenings.columnsHint')}
                     </p>
                 </div>
@@ -186,7 +192,9 @@ export const JobOpeningsEditor = ({
 
             <div className="grid grid-cols-2 gap-2">
                 <div>
-                    <Label className="text-xs">{t('jobOpenings.viewButtonLabel')}</Label>
+                    <Label className="text-caption text-neutral-600">
+                        {t('jobOpenings.viewButtonLabel')}
+                    </Label>
                     <Input
                         className="mt-1"
                         value={props.viewButtonLabel || ''}
@@ -195,7 +203,9 @@ export const JobOpeningsEditor = ({
                     />
                 </div>
                 <div>
-                    <Label className="text-xs">{t('jobOpenings.applyButtonLabel')}</Label>
+                    <Label className="text-caption text-neutral-600">
+                        {t('jobOpenings.applyButtonLabel')}
+                    </Label>
                     <Input
                         className="mt-1"
                         value={props.applyButtonLabel || ''}
@@ -204,7 +214,9 @@ export const JobOpeningsEditor = ({
                     />
                 </div>
                 <div>
-                    <Label className="text-xs">{t('jobOpenings.backLabel')}</Label>
+                    <Label className="text-caption text-neutral-600">
+                        {t('jobOpenings.backLabel')}
+                    </Label>
                     <Input
                         className="mt-1"
                         value={props.backLabel || ''}
@@ -213,7 +225,9 @@ export const JobOpeningsEditor = ({
                     />
                 </div>
                 <div>
-                    <Label className="text-xs">{t('jobOpenings.emptyMessage')}</Label>
+                    <Label className="text-caption text-neutral-600">
+                        {t('jobOpenings.emptyMessage')}
+                    </Label>
                     <Input
                         className="mt-1"
                         value={props.emptyMessage || ''}
@@ -234,7 +248,7 @@ export const JobOpeningsEditor = ({
                         className="h-7 text-caption"
                         onClick={addJob}
                     >
-                        <Plus className="me-1 size-3" /> {t('jobOpenings.addJob')}
+                        <Plus className="size-3" /> {t('jobOpenings.addJob')}
                     </Button>
                 </div>
 
@@ -304,8 +318,11 @@ export const JobOpeningsEditor = ({
                             {open && (
                                 <div className="space-y-3 p-2">
                                     <div>
-                                        <Label className="text-xs">{t('jobOpenings.title')}</Label>
+                                        <Label className="text-caption text-neutral-600">
+                                            {t('jobOpenings.title')}
+                                        </Label>
                                         <Input
+                                            aria-label={t('jobOpenings.title')}
                                             className="mt-1"
                                             value={job.title || ''}
                                             onChange={(e) =>
@@ -314,7 +331,9 @@ export const JobOpeningsEditor = ({
                                         />
                                     </div>
                                     <div>
-                                        <Label className="text-xs">{t('jobOpenings.slug')}</Label>
+                                        <Label className="text-caption text-neutral-600">
+                                            {t('jobOpenings.slug')}
+                                        </Label>
                                         <Input
                                             className="mt-1 font-mono text-caption"
                                             value={job.slug || ''}
@@ -329,7 +348,7 @@ export const JobOpeningsEditor = ({
                                                 })
                                             }
                                         />
-                                        <p className="mt-1 break-all text-caption text-neutral-400">
+                                        <p className="mt-1 break-all text-caption text-neutral-500">
                                             {slug
                                                 ? t('jobOpenings.address', {
                                                       address: addressOf(slug),
@@ -346,7 +365,7 @@ export const JobOpeningsEditor = ({
                                     />
                                     {job.image && (
                                         <div>
-                                            <Label className="text-xs">
+                                            <Label className="text-caption text-neutral-600">
                                                 {t('jobOpenings.imageAlt')}
                                             </Label>
                                             <Input
@@ -360,10 +379,11 @@ export const JobOpeningsEditor = ({
                                         </div>
                                     )}
                                     <div>
-                                        <Label className="text-xs">
+                                        <Label className="text-caption text-neutral-600">
                                             {t('jobOpenings.summary')}
                                         </Label>
                                         <Textarea
+                                            aria-label={t('jobOpenings.summary')}
                                             className="mt-1"
                                             rows={2}
                                             value={job.summary || ''}
@@ -374,10 +394,11 @@ export const JobOpeningsEditor = ({
                                     </div>
                                     <div className="grid grid-cols-2 gap-2">
                                         <div>
-                                            <Label className="text-xs">
+                                            <Label className="text-caption text-neutral-600">
                                                 {t('jobOpenings.location')}
                                             </Label>
                                             <Input
+                                                aria-label={t('jobOpenings.location')}
                                                 className="mt-1"
                                                 value={job.location || ''}
                                                 onChange={(e) =>
@@ -386,7 +407,7 @@ export const JobOpeningsEditor = ({
                                             />
                                         </div>
                                         <div>
-                                            <Label className="text-xs">
+                                            <Label className="text-caption text-neutral-600">
                                                 {t('jobOpenings.jobType')}
                                             </Label>
                                             <Input
@@ -400,10 +421,11 @@ export const JobOpeningsEditor = ({
                                         </div>
                                     </div>
                                     <div>
-                                        <Label className="text-xs">
+                                        <Label className="text-caption text-neutral-600">
                                             {t('jobOpenings.compensation')}
                                         </Label>
                                         <Input
+                                            aria-label={t('jobOpenings.compensation')}
                                             className="mt-1"
                                             value={job.compensation || ''}
                                             onChange={(e) =>
@@ -412,7 +434,7 @@ export const JobOpeningsEditor = ({
                                         />
                                     </div>
                                     <div>
-                                        <Label className="text-xs">
+                                        <Label className="text-caption text-neutral-600">
                                             {t('jobOpenings.details')}
                                         </Label>
                                         <Textarea
@@ -434,7 +456,7 @@ export const JobOpeningsEditor = ({
                                         onChange={(html) => updateJob(i, { description: html })}
                                     />
                                     <div>
-                                        <Label className="text-xs">
+                                        <Label className="text-caption text-neutral-600">
                                             {t('jobOpenings.applyUrl')}
                                         </Label>
                                         <Input
@@ -453,13 +475,13 @@ export const JobOpeningsEditor = ({
                                                 {t('jobOpenings.applyUrlInvalid')}
                                             </p>
                                         ) : (
-                                            <p className="mt-1 text-caption text-neutral-400">
+                                            <p className="mt-1 text-caption text-neutral-500">
                                                 {t('jobOpenings.applyUrlHint')}
                                             </p>
                                         )}
                                     </div>
                                     <div>
-                                        <Label className="text-xs">
+                                        <Label className="text-caption text-neutral-600">
                                             {t('jobOpenings.applyLabel')}
                                         </Label>
                                         <Input
@@ -474,7 +496,7 @@ export const JobOpeningsEditor = ({
                                             }
                                         />
                                     </div>
-                                    <div className="space-y-2 rounded border border-dashed border-neutral-200 p-2">
+                                    <div className="space-y-2 rounded-lg border border-dashed border-neutral-300 p-2">
                                         <p className="text-caption font-medium text-neutral-500">
                                             {t('jobOpenings.secondary')}
                                         </p>

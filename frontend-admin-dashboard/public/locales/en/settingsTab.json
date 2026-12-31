@@ -3,7 +3,7 @@
         "title": "Tab Settings",
         "subtitle": "Configure which tabs are visible in your dashboard",
         "reset": "Reset",
-        "save": "Save Settings"
+        "save": "Save changes"
     },
     "footer": {
         "reset": "Reset",
@@ -15,7 +15,7 @@
         "saveFailed": "Failed to save tab settings"
     },
     "toasts": {
-        "saveSuccess": "Tab settings saved successfully!",
+        "saveSuccess": "Tab settings saved",
         "resetSuccess": "Settings reset to defaults"
     },
     "status": {

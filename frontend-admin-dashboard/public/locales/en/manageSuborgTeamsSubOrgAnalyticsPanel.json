@@ -133,7 +133,8 @@
         "preview": "Preview",
         "downloadTitle": "Download invoice PDF",
         "save": "Save",
-        "noPdf": "No PDF"
+        "noPdf": "No PDF",
+        "moreAria": "More for invoice {{number}}"
     },
     "teamTab": {
         "heading": "Team members"

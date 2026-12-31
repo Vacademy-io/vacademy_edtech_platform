@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Trophy, Medal, Crown, Users, Buildings, Copy, ShareNetwork, CaretRight } from '@phosphor-icons/react';
+import {
+    Medal,
+    Crown,
+    Users,
+    Buildings,
+    Copy,
+    ShareNetwork,
+    CaretRight,
+} from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import {
     Select,
@@ -26,6 +34,9 @@ import {
     type BadgeStat,
     type LeaderboardEntry,
 } from '@/services/leaderboard';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Segmented } from '@/components/design-system/segmented';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
 
 const MEDAL_TONE: Record<number, string> = {
     1: 'text-warning-500',
@@ -38,7 +49,7 @@ export function RankCell({ rank }: { rank: number | null }) {
         return <Medal weight="fill" className={cn('size-5', MEDAL_TONE[rank])} />;
     }
     return (
-        <span className="w-6 text-center text-caption font-bold text-neutral-400">{rank ?? '–'}</span>
+        <span className="w-6 text-center text-caption font-semibold text-neutral-500">{rank ?? '–'}</span>
     );
 }
 
@@ -84,21 +95,13 @@ function BadgesStatsPanel() {
     if (!data) return null;
 
     return (
-        <div className="rounded-lg border border-neutral-200 bg-white p-4">
-            <div className="mb-3 flex items-center gap-2">
-                <Trophy weight="fill" className="size-5 text-primary-500" />
-                <h3 className="text-subtitle font-semibold text-neutral-700">{t('badgesStats.heading')}</h3>
-            </div>
-            <div className="mb-4 flex flex-wrap gap-3">
-                <div className="rounded-lg bg-primary-50 px-4 py-2">
-                    <p className="text-h3 font-bold text-primary-600">{data.totalAwarded}</p>
-                    <p className="text-caption text-neutral-500">{t('badgesStats.totalAwarded')}</p>
-                </div>
-                <div className="rounded-lg bg-neutral-50 px-4 py-2">
-                    <p className="text-h3 font-bold text-neutral-700">{data.learnersWithBadge}</p>
-                    <p className="text-caption text-neutral-500">{t('badgesStats.learnersRecognised')}</p>
-                </div>
-            </div>
+        <SectionCard
+            title={t('badgesStats.heading')}
+        >
+            <StatStrip columns={2} compact className="mb-4">
+                <Stat label={t('badgesStats.totalAwarded')} value={data.totalAwarded} />
+                <Stat label={t('badgesStats.learnersRecognised')} value={data.learnersWithBadge} />
+            </StatStrip>
             {badgeRows.length > 0 ? (
                 <div className="flex flex-col gap-2">
                     {badgeRows.map((b) => (
@@ -122,7 +125,7 @@ function BadgesStatsPanel() {
             ) : (
                 <p className="text-caption italic text-muted-foreground">{t('badgesStats.noneAwarded')}</p>
             )}
-        </div>
+        </SectionCard>
     );
 }
 
@@ -184,7 +187,6 @@ function EntryBadgesDialog({
             <DialogContent className="max-w-md">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <Trophy weight="fill" className="size-5 text-warning-500" />
                         {entry?.name
                             ? t('badgesDialog.titleWithName', { name: entry.name })
                             : t('badgesDialog.title')}
@@ -349,37 +351,25 @@ export default function LeaderboardReports() {
 
     return (
         <>
-        <div className="flex flex-col gap-4 p-6">
+        <div className="flex flex-col gap-5 pt-5">
             <BadgesStatsPanel />
 
-            {/* View toggle */}
-            <div className="flex items-center gap-2">
-                <MyButton
-                    buttonType={isInstitute ? 'primary' : 'secondary'}
-                    scale="small"
-                    onClick={() => setView('institute')}
-                    className="gap-1.5"
-                >
-                    <Buildings className="size-4" />
-                    {t('viewToggle.instituteWide')}
-                </MyButton>
-                <MyButton
-                    buttonType={!isInstitute ? 'primary' : 'secondary'}
-                    scale="small"
-                    onClick={() => setView('course')}
-                    className="gap-1.5"
-                >
-                    <Crown className="size-4" />
-                    {t('viewToggle.byCourse')}
-                </MyButton>
-            </div>
+            <Segmented
+                label={t('viewToggle.instituteWide')}
+                value={isInstitute ? 'institute' : 'course'}
+                onChange={setView}
+                options={[
+                    { value: 'institute', label: t('viewToggle.instituteWide') },
+                    { value: 'course', label: t('viewToggle.byCourse') },
+                ]}
+            />
 
             {/* Batch selector (course view only) */}
             {!isInstitute && (
                 <div className="rounded-lg border border-neutral-200 bg-white p-4">
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                         <div>
-                            <label className="mb-1 block text-caption font-medium text-neutral-700">
+                            <label className="mb-1 block text-caption font-medium text-neutral-600">
                                 {t('batchSelector.course')}
                             </label>
                             <SearchableSelect
@@ -392,7 +382,7 @@ export default function LeaderboardReports() {
                             />
                         </div>
                         <div>
-                            <label className="mb-1 block text-caption font-medium text-neutral-700">
+                            <label className="mb-1 block text-caption font-medium text-neutral-600">
                                 {t('batchSelector.session')}
                             </label>
                             <Select
@@ -400,7 +390,7 @@ export default function LeaderboardReports() {
                                 onValueChange={setSessionId}
                                 disabled={!sessionList.length}
                             >
-                                <SelectTrigger className="h-9 text-sm">
+                                <SelectTrigger aria-label={t('batchSelector.session')} className="h-9 text-sm">
                                     <SelectValue placeholder={t('batchSelector.selectSession')} />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -413,7 +403,7 @@ export default function LeaderboardReports() {
                             </Select>
                         </div>
                         <div>
-                            <label className="mb-1 block text-caption font-medium text-neutral-700">
+                            <label className="mb-1 block text-caption font-medium text-neutral-600">
                                 {t('batchSelector.level')}
                             </label>
                             <Select
@@ -421,7 +411,7 @@ export default function LeaderboardReports() {
                                 onValueChange={setLevelId}
                                 disabled={!levelList.length}
                             >
-                                <SelectTrigger className="h-9 text-sm">
+                                <SelectTrigger aria-label={t('batchSelector.level')} className="h-9 text-sm">
                                     <SelectValue placeholder={t('batchSelector.selectLevel')} />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -442,11 +432,11 @@ export default function LeaderboardReports() {
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                         {isInstitute ? (
-                            <Buildings weight="fill" className="size-5 text-primary-500" />
+                            <Buildings className="size-5 text-primary-500" />
                         ) : (
                             <Crown weight="fill" className="size-5 text-warning-500" />
                         )}
-                        <h3 className="text-subtitle font-semibold text-neutral-700">
+                        <h3 className="text-title text-neutral-900">
                             {isInstitute
                                 ? t('leaderboardPanel.instituteWideHeading')
                                 : t('leaderboardPanel.courseHeading')}

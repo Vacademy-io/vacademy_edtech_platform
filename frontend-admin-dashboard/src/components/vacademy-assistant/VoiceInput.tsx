@@ -152,7 +152,11 @@ export function VoiceInputControls({
             aria-label={label}
             title={label}
             onClick={() => void voice.start()}
-            className={cn('shrink-0', className)}
+            className={cn(
+                'shrink-0',
+                quiet && 'text-neutral-600 hover:text-neutral-900',
+                className
+            )}
         >
             <Microphone size={18} aria-hidden="true" />
         </MyButton>

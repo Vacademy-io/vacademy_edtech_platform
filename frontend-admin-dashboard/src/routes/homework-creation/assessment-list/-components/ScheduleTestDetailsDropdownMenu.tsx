@@ -26,6 +26,7 @@ import {
 } from '@/components/common/assessment/assessment-slide-cascade';
 import { handleDeleteAssessment } from '../-services/assessment-services';
 import { useTranslation } from 'react-i18next';
+import { actionName } from '@/lib/action-names';
 
 export function ScheduleTestDetailsDropdownLive({
     scheduleTestContent,
@@ -89,8 +90,8 @@ export function ScheduleTestDetailsDropdownLive({
     return (
         <>
             <DropdownMenu>
-                <DropdownMenuTrigger>
-                    <MyButton
+                <DropdownMenuTrigger title={actionName('more')}>
+                    <MyButton title={actionName('more')}
                         type="button"
                         scale="small"
                         buttonType="secondary"
@@ -249,8 +250,8 @@ export function ScheduleTestDetailsDropdownUpcoming({
     return (
         <>
             <DropdownMenu>
-                <DropdownMenuTrigger>
-                    <MyButton
+                <DropdownMenuTrigger title={actionName('more')}>
+                    <MyButton title={actionName('more')}
                         type="button"
                         scale="small"
                         buttonType="secondary"
@@ -351,8 +352,8 @@ export function ScheduleTestDetailsDropdownPrevious({
     return (
         <>
             <DropdownMenu>
-                <DropdownMenuTrigger>
-                    <MyButton
+                <DropdownMenuTrigger title={actionName('more')}>
+                    <MyButton title={actionName('more')}
                         type="button"
                         scale="small"
                         buttonType="secondary"
@@ -446,8 +447,8 @@ export function ScheduleTestDetailsDropdowDrafts({
     return (
         <>
             <DropdownMenu>
-                <DropdownMenuTrigger>
-                    <MyButton
+                <DropdownMenuTrigger title={actionName('more')}>
+                    <MyButton title={actionName('more')}
                         type="button"
                         scale="small"
                         buttonType="secondary"
@@ -540,22 +541,22 @@ const ScheduleTestReminderDialog = ({ onClose }: { onClose: () => void }) => {
         <Dialog open={true} onOpenChange={onClose}>
             <DialogTrigger>{t('common.open')}</DialogTrigger>
             <DialogContent className="flex w-dialog-md flex-col p-0">
-                <h1 className="rounded-lg bg-primary-50 p-4 text-primary-500">
+                <h2 className="text-title border-b p-4 text-neutral-900">
                     {t('reminderDialog.title')}
-                </h1>
+                </h2>
                 <div className="flex flex-col gap-4 p-4 pt-3">
                     <div className="flex items-center gap-1">
                         <span className="text-danger-600">{t('common.attention')}</span>
                         <Info size={18} className="text-danger-600" />
                     </div>
-                    <h1 className="-mt-2 font-thin">
+                    <p className="-mt-2">
                         {t('common.reminderBodyPrefix')}
                         <span className="text-primary-500">
                             {' '}
                             {t('common.participants', { count: 56 })}{' '}
                         </span>
                         {t('common.reminderBodySuffix')}
-                    </h1>
+                    </p>
                     <div className="mt-2 flex justify-end">
                         <MyButton type="button" scale="large" buttonType="primary">
                             {t('reminderDialog.send')}
@@ -642,19 +643,19 @@ const ScheduleTestDeleteDialog = ({
         <Dialog open={true} onOpenChange={onClose}>
             <DialogTrigger>{t('common.open')}</DialogTrigger>
             <DialogContent className="flex w-dialog-md flex-col p-0">
-                <h1 className="rounded-lg bg-primary-50 p-4 text-primary-500">
+                <h2 className="text-title border-b p-4 text-neutral-900">
                     {t('deleteDialog.title')}
-                </h1>
+                </h2>
                 <div className="flex flex-col gap-4 p-4 pt-3">
                     <div className="flex items-center gap-1">
                         <span className="text-danger-600">{t('common.attention')}</span>
                         <Info size={18} className="text-danger-600" />
                     </div>
-                    <h1 className="-mt-2 font-thin">
+                    <p className="-mt-2">
                         {t('deleteDialog.confirmPrefix')}
                         <span className="text-primary-500">&nbsp;{scheduleTestContent.name}</span>
                         {t('deleteDialog.confirmSuffix')}
-                    </h1>
+                    </p>
                     <AssessmentSlideCascadeOption
                         linkedSlides={linkedSlides}
                         checked={alsoDeleteSlides}
@@ -683,21 +684,21 @@ const ScheduleTestPauseDialog = ({ onClose }: { onClose: () => void }) => {
         <Dialog open={true} onOpenChange={onClose}>
             <DialogTrigger>{t('common.open')}</DialogTrigger>
             <DialogContent className="flex w-dialog-md flex-col p-0">
-                <h1 className="rounded-lg bg-primary-50 p-4 text-primary-500">
+                <h2 className="text-title border-b p-4 text-neutral-900">
                     {t('pauseDialog.title')}
-                </h1>
+                </h2>
                 <div className="flex flex-col gap-4 p-4 pt-3">
                     <div>
-                        <h1 className="mb-1 text-sm">
-                            {t('common.dateText')} <span className="text-danger-600">*</span>
-                        </h1>
+                        <p className="mb-1 text-sm">
+                            {t('common.dateText')}<span className="ms-0.5 text-danger-600">*</span>
+                        </p>
                         <Input type="date" placeholder={t('common.dateText')} />
                     </div>
                     <div className="text-sm">
-                        <h1 className="mb-1 text-sm">
-                            {t('pauseDialog.pauseUntilLabel')}{' '}
-                            <span className="text-danger-600">*</span>
-                        </h1>
+                        <p className="mb-1 text-sm">
+                            {t('pauseDialog.pauseUntilLabel')}
+                            <span className="ms-0.5 text-danger-600">*</span>
+                        </p>
                         <Input type="time" placeholder={t('common.timeText')} />
                     </div>
                     <div className="mt-2 flex justify-end">
@@ -717,21 +718,21 @@ const ScheduleTestResumeDialog = ({ onClose }: { onClose: () => void }) => {
         <Dialog open={true} onOpenChange={onClose}>
             <DialogTrigger>{t('common.open')}</DialogTrigger>
             <DialogContent className="flex w-dialog-md flex-col p-0">
-                <h1 className="rounded-lg bg-primary-50 p-4 text-primary-500">
+                <h2 className="text-title border-b p-4 text-neutral-900">
                     {t('resumeDialog.title')}
-                </h1>
+                </h2>
                 <div className="flex flex-col gap-4 p-4 pt-3">
                     <div className="flex items-center gap-1">
                         <span className="text-danger-600">{t('common.attention')}</span>
                         <Info size={18} className="text-danger-600" />
                     </div>
-                    <h1 className="-mt-2 font-thin">
+                    <p className="-mt-2">
                         {t('resumeDialog.confirmPrefix')}
                         <span className="text-primary-500">
                             &nbsp;{t('resumeDialog.testName')}
                         </span>
                         {t('resumeDialog.confirmSuffix')}
-                    </h1>
+                    </p>
                     <div className="mt-2 flex justify-end">
                         <MyButton type="button" scale="large" buttonType="primary">
                             {t('resumeDialog.resume')}
@@ -749,38 +750,38 @@ const ScheduleTestReopenDialog = ({ onClose }: { onClose: () => void }) => {
         <Dialog open={true} onOpenChange={onClose}>
             <DialogTrigger>{t('common.open')}</DialogTrigger>
             <DialogContent className="flex w-dialog-md flex-col p-0">
-                <h1 className="rounded-lg bg-primary-50 p-4 text-primary-500">
+                <h2 className="text-title border-b p-4 text-neutral-900">
                     {t('reopenDialog.title')}
-                </h1>
+                </h2>
                 <div className="flex flex-col gap-4 p-4 pt-3">
                     <div className="flex flex-col gap-4">
                         <div className="flex items-center gap-1">
                             <span className="text-danger-600">{t('common.attention')}</span>
                             <Info size={18} className="text-danger-600" />
                         </div>
-                        <h1 className="-mt-2 font-thin">
+                        <p className="-mt-2">
                             {t('common.reminderBodyPrefix')}
                             <span className="text-primary-500">
                                 {' '}
                                 {t('common.participants', { count: 56 })}{' '}
                             </span>
                             {t('common.reminderBodySuffix')}
-                        </h1>
+                        </p>
                     </div>
-                    <h1>{t('reopenDialog.selectDateTime')}</h1>
+                    <p>{t('reopenDialog.selectDateTime')}</p>
                     <div className="flex items-center justify-between">
                         <div>
-                            <h1 className="mb-1 text-sm">
-                                {t('reopenDialog.startDateTimeLabel')}{' '}
-                                <span className="text-danger-600">*</span>
-                            </h1>
+                            <p className="mb-1 text-sm">
+                                {t('reopenDialog.startDateTimeLabel')}
+                                <span className="ms-0.5 text-danger-600">*</span>
+                            </p>
                             <Input type="datetime-local" placeholder={t('common.dateText')} />
                         </div>
                         <div className="text-sm">
-                            <h1 className="mb-1 text-sm">
-                                {t('reopenDialog.endDateTimeLabel')}{' '}
-                                <span className="text-danger-600">*</span>
-                            </h1>
+                            <p className="mb-1 text-sm">
+                                {t('reopenDialog.endDateTimeLabel')}
+                                <span className="ms-0.5 text-danger-600">*</span>
+                            </p>
                             <Input type="datetime-local" placeholder={t('common.timeText')} />
                         </div>
                     </div>

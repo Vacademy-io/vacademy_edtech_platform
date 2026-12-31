@@ -5,21 +5,14 @@ import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { MyButton } from '@/components/design-system/button';
 import { pulseSummaryQueryOptions } from '../../-services/pulse-services';
 import type { PulseRosterRow, PulseState } from '../../-types/pulse-types';
-import {
-    formatDuration,
-    initialsOf,
-    KpiCard,
-    LiveStatusLine,
-    PulseMessage,
-    slideIconFor,
-    useSecondsTicker,
-} from './pulse-shared';
+import { formatDuration, initialsOf, LiveStatusLine, PulseMessage, slideIconFor, useSecondsTicker } from './pulse-shared';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
 
 function useStateMeta(t: (key: string) => string): Record<PulseState, { label: string; chip: string; rail: string }> {
     return {
-        NEEDS_HELP: { label: t('needsHelp'), chip: 'bg-danger-50 text-danger-600', rail: 'bg-danger-500' },
-        IDLE: { label: t('idle'), chip: 'bg-warning-50 text-warning-600', rail: 'bg-warning-500' },
-        ACTIVE: { label: t('active'), chip: 'bg-success-50 text-success-600', rail: 'bg-success-500' },
+        NEEDS_HELP: { label: t('needsHelp'), chip: 'bg-danger-50 text-danger-700', rail: 'bg-danger-500' },
+        IDLE: { label: t('idle'), chip: 'bg-warning-50 text-warning-700', rail: 'bg-warning-500' },
+        ACTIVE: { label: t('active'), chip: 'bg-success-50 text-success-700', rail: 'bg-success-500' },
     };
 }
 
@@ -51,7 +44,7 @@ function RosterRow({ row, secondsSinceFetch }: { row: PulseRosterRow; secondsSin
                 </p>
             </div>
 
-            <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', meta.chip)}>
+            <span className={cn('rounded-full px-2 py-0.5 text-caption font-medium', meta.chip)}>
                 {meta.label}
             </span>
 
@@ -83,7 +76,7 @@ export default function RosterView({ batchId }: { batchId: string }) {
 
     if (isError) {
         return (
-            <div className="rounded-lg border border-neutral-200 bg-white shadow-sm">
+            <div className="rounded-lg border border-neutral-200 bg-white">
                 <PulseMessage
                     tone="danger"
                     title={t('couldNotLoadLivePulse')}
@@ -105,21 +98,39 @@ export default function RosterView({ batchId }: { batchId: string }) {
         <div className="flex flex-col gap-4">
             <LiveStatusLine secondsSinceFetch={secondsSinceFetch} isFetching={isFetching} />
 
-            <div className="grid grid-cols-2 gap-2.5 md:grid-cols-5">
-                <KpiCard label={t('activeNow')} value={counts?.active ?? 0} hint={t('seenInLast2Min')} tone="bg-success-500" />
-                <KpiCard label={t('idle')} value={counts?.idle ?? 0} hint={t('openNotEngaging')} tone="bg-warning-500" />
-                <KpiCard label={t('offline')} value={counts?.offline ?? 0} hint={t('ofEnrolled', { count: counts?.enrolled ?? 0 })} tone="bg-neutral-300" />
-                <KpiCard label={t('needHelp')} value={counts?.needHelp ?? 0} hint={t('stuckOnASlide')} tone="bg-danger-500" />
-                <KpiCard label={t('enrolled')} value={counts?.enrolled ?? 0} hint={t('inThisBatch')} tone="bg-primary-500" />
-            </div>
+            <StatStrip columns={5} compact>
+                <Stat
+                    label={t('activeNow')}
+                    value={counts?.active ?? 0}
+                    hint={t('seenInLast2Min')}
+                />
+                <Stat
+                    label={t('idle')}
+                    value={counts?.idle ?? 0}
+                    hint={t('openNotEngaging')}
+                    tone="warning"
+                />
+                <Stat
+                    label={t('offline')}
+                    value={counts?.offline ?? 0}
+                    hint={t('ofEnrolled', { count: counts?.enrolled ?? 0 })}
+                />
+                <Stat
+                    label={t('needHelp')}
+                    value={counts?.needHelp ?? 0}
+                    hint={t('stuckOnASlide')}
+                    tone="danger"
+                />
+                <Stat label={t('enrolled')} value={counts?.enrolled ?? 0} hint={t('inThisBatch')} />
+            </StatStrip>
 
-            <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
+            <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
                 <div className="flex items-center justify-between border-b border-neutral-200 bg-neutral-50 px-4 py-2.5">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                    <p className="text-caption font-medium text-neutral-500">
                         {t('rosterNeedsAttentionFirst')}
                     </p>
                     {data && data.totalPresent > roster.length && (
-                        <p className="text-xs text-neutral-400">
+                        <p className="text-xs text-neutral-500">
                             {t('showingOfActive', { showing: roster.length, total: data.totalPresent })}
                         </p>
                     )}

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Columns, MagnifyingGlass } from '@phosphor-icons/react';
+import { Columns } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { getInitials } from '../inbox/utils';
+import { SearchField } from '@/components/design-system/search-field';
 
 export interface BoardStaffOption {
     id: string;
@@ -46,7 +47,7 @@ export const BoardColumnsPopover = ({
             </PopoverTrigger>
             <PopoverContent align="end" className="w-64 p-3">
                 <div className="mb-2 flex items-center justify-between">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                    <p className="text-caption font-medium text-neutral-500">
                         {t('teacherColumns')}
                     </p>
                     {canReset && (
@@ -59,21 +60,20 @@ export const BoardColumnsPopover = ({
                         </button>
                     )}
                 </div>
-                <p className="mb-2 text-caption text-neutral-400">{t('columnsHint')}</p>
-                <label className="mb-2 flex items-center gap-2 rounded-md border border-neutral-200 px-2 py-1">
-                    <MagnifyingGlass size={14} className="shrink-0 text-neutral-400" aria-hidden />
-                    <input
-                        type="search"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder={t('searchStaff')}
-                        aria-label={t('searchStaff')}
-                        className="w-full bg-transparent text-xs text-neutral-700 outline-none placeholder:text-neutral-400"
-                    />
-                </label>
+                <p className="mb-2 text-caption text-neutral-500">{t('columnsHint')}</p>
+                <SearchField
+                    fill
+                    size="sm"
+                    className="mb-2"
+                    type="search"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder={t('searchStaff')}
+                    aria-label={t('searchStaff')}
+                />
                 <div className="max-h-64 space-y-0.5 overflow-y-auto">
                     {filtered.length === 0 ? (
-                        <p className="px-1.5 py-3 text-center text-xs text-neutral-400">
+                        <p className="px-1.5 py-3 text-center text-xs text-neutral-500">
                             {t('noStaffMatch')}
                         </p>
                     ) : (
@@ -89,14 +89,14 @@ export const BoardColumnsPopover = ({
                                 />
                                 <span
                                     aria-hidden
-                                    className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-100 text-caption font-semibold text-primary-700"
+                                    className="flex size-6 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-caption font-semibold text-neutral-700"
                                 >
                                     {getInitials(s.name)}
                                 </span>
                                 <span className="min-w-0 flex-1 truncate">
                                     {s.name}
                                     {s.subtitle && (
-                                        <span className="text-neutral-400"> · {s.subtitle}</span>
+                                        <span className="text-neutral-500"> · {s.subtitle}</span>
                                     )}
                                 </span>
                                 {s.count > 0 && (

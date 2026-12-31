@@ -21,6 +21,8 @@ import {
     ReportZipStatus,
 } from '../-services/assessment-details-services';
 import { SelectedSubmissionsFilterInterface } from './AssessmentSubmissionsTab';
+import { actionName } from '@/lib/action-names';
+import { formatDateTime } from '@/lib/formatters';
 
 // Job statuses for which the worker has no further active work — polling stops.
 const NON_POLLING_STATUSES = new Set(['COMPLETED', 'FAILED', 'PARTIAL', 'CANCELLED']);
@@ -411,7 +413,7 @@ export const AssessmentReportZipExportDialog = ({
                                 {t('zipContentsNote.prefix')}{' '}
                                 <span className="font-semibold text-neutral-600">index.html</span>{' '}
                                 {t('zipContentsNote.suffix')}{' '}
-                                <span className="text-neutral-400">
+                                <span className="text-neutral-500">
                                     {t('zipContentsNote.csvNote')}
                                 </span>
                             </p>
@@ -441,8 +443,8 @@ export const AssessmentReportZipExportDialog = ({
                                             })}
                                         </span>
                                     </div>
-                                    <span className="text-caption text-neutral-400">
-                                        {new Date(job.created_at).toLocaleString()}
+                                    <span className="text-caption text-neutral-500">
+                                        {formatDateTime(job.created_at)}
                                     </span>
                                 </div>
                                 <div className="flex items-center gap-2">
@@ -455,7 +457,7 @@ export const AssessmentReportZipExportDialog = ({
                                         {t('recentExports.view')}
                                     </MyButton>
                                     {job.download_url && (
-                                        <MyButton
+                                        <MyButton title={actionName('download')}
                                             type="button"
                                             scale="small"
                                             buttonType="secondary"

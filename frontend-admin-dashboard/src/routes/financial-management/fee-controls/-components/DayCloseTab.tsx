@@ -28,7 +28,6 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     Form,
     FormControl,
@@ -49,7 +48,6 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import {
     FEE_CONTROLS_NS,
-    Figure,
     LoadFailed,
     NothingHere,
     dayText,
@@ -79,6 +77,8 @@ import {
 } from '@/services/fee-controls';
 import { useCentreNames } from '../-hooks/useCentreNames';
 import { NoteDialog } from './DecisionDialogs';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface CloseFormValues {
     countedCash: string;
@@ -460,461 +460,441 @@ export function DayCloseTab({ instituteId, me }: { instituteId: string; me: FeeC
 
     return (
         <div className="flex flex-col gap-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('dayClose.title')}</CardTitle>
-                    <CardDescription>{t('dayClose.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-5">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-                        {centreOptions.length > 1 && (
-                            <div className="flex min-w-0 flex-col gap-1">
-                                <Label htmlFor="day-close-centre">{centreTerm}</Label>
-                                <Select value={centre} onValueChange={setCentre}>
-                                    <SelectTrigger id="day-close-centre" className="w-full sm:w-60">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {centreOptions.map((option) => (
-                                            <SelectItem key={option.value} value={option.value}>
-                                                {option.label}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        )}
-                        <MyInput
-                            inputType="date"
-                            label={t('dayClose.day')}
-                            input={date}
-                            max={today}
-                            onChangeFunction={(e) => setDate(e.target.value)}
-                        />
-                    </div>
-
-                    {previewQuery.isPending && !!centre && !!date && (
-                        <div className="flex flex-col gap-4">
-                            <Skeleton className="h-24 w-full" />
-                            <Skeleton className="h-40 w-full" />
+            <SectionCard
+                title={t('dayClose.title')}
+                description={t('dayClose.description')}
+                bodyClassName="flex flex-col gap-5"
+            >
+                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+                    {centreOptions.length > 1 && (
+                        <div className="flex min-w-0 flex-col gap-1">
+                            <Label htmlFor="day-close-centre">{centreTerm}</Label>
+                            <Select value={centre} onValueChange={setCentre}>
+                                <SelectTrigger id="day-close-centre" className="w-full sm:w-60">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {centreOptions.map((option) => (
+                                        <SelectItem key={option.value} value={option.value}>
+                                            {option.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                         </div>
                     )}
+                    <MyInput
+                        inputType="date"
+                        label={t('dayClose.day')}
+                        input={date}
+                        max={today}
+                        onChangeFunction={(e) => setDate(e.target.value)}
+                    />
+                </div>
 
-                    {previewQuery.isError && (
-                        <LoadFailed
-                            message={refusalText(previewQuery.error, t('dayClose.loadFailed'))}
-                            retryLabel={t('retry')}
-                            onRetry={() => void previewQuery.refetch()}
-                        />
-                    )}
+                {previewQuery.isPending && !!centre && !!date && (
+                    <div className="flex flex-col gap-4">
+                        <Skeleton className="h-24 w-full" />
+                        <Skeleton className="h-40 w-full" />
+                    </div>
+                )}
 
-                    {preview && (
-                        <>
-                            <div className="flex flex-wrap items-center gap-2">
-                                <StatusChip
-                                    text={
-                                        preview.closed
-                                            ? t('dayClose.status.CLOSED')
-                                            : t('dayClose.status.OPEN')
-                                    }
-                                    textSize="text-caption"
-                                    status={preview.closed ? 'SUCCESS' : 'INFO'}
-                                    showIcon={false}
-                                />
-                                {storedClose && (
-                                    <span className="text-caption text-neutral-600">
-                                        {t('dayClose.closedBy', {
-                                            name: person(storedClose.closed_by_user_id),
-                                            when: whenText(storedClose.closed_at),
-                                        })}
-                                    </span>
-                                )}
-                                {preview.time_zone && (
-                                    <span className="text-caption text-neutral-500">
-                                        {t('dayClose.timeZone', { zone: preview.time_zone })}
-                                    </span>
-                                )}
-                            </div>
+                {previewQuery.isError && (
+                    <LoadFailed
+                        message={refusalText(previewQuery.error, t('dayClose.loadFailed'))}
+                        retryLabel={t('retry')}
+                        onRetry={() => void previewQuery.refetch()}
+                    />
+                )}
 
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                                <Figure
-                                    label={t('dayClose.figures.total')}
-                                    value={money(preview.expected.total_amount, currency)}
-                                    hint={t('dayClose.figures.payments', {
-                                        count: preview.expected.payment_count,
+                {preview && (
+                    <>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <StatusChip
+                                text={
+                                    preview.closed
+                                        ? t('dayClose.status.CLOSED')
+                                        : t('dayClose.status.OPEN')
+                                }
+                                textSize="text-caption"
+                                status={preview.closed ? 'SUCCESS' : 'INFO'}
+                                showIcon={false}
+                            />
+                            {storedClose && (
+                                <span className="text-caption text-neutral-600">
+                                    {t('dayClose.closedBy', {
+                                        name: person(storedClose.closed_by_user_id),
+                                        when: whenText(storedClose.closed_at),
                                     })}
-                                />
-                                <Figure
-                                    label={t('dayClose.figures.expectedCash')}
-                                    value={money(expectedCash, currency)}
-                                    hint={
-                                        typeof preview.expected.cash_refunded === 'number'
-                                            ? t('dayClose.figures.cashSplit', {
-                                                  collected: money(
-                                                      preview.expected.cash_collected ?? 0,
-                                                      currency
-                                                  ),
-                                                  refunded: money(
-                                                      preview.expected.cash_refunded,
-                                                      currency
-                                                  ),
-                                              })
-                                            : t('dayClose.figures.expectedCashHint')
+                                </span>
+                            )}
+                            {preview.time_zone && (
+                                <span className="text-caption text-neutral-500">
+                                    {t('dayClose.timeZone', { zone: preview.time_zone })}
+                                </span>
+                            )}
+                        </div>
+
+                        <StatStrip compact>
+                            <Stat
+                                label={t('dayClose.figures.total')}
+                                value={money(preview.expected.total_amount, currency)}
+                                hint={t('dayClose.figures.payments', {
+                                    count: preview.expected.payment_count,
+                                })}
+                            />
+                            <Stat
+                                label={t('dayClose.figures.expectedCash')}
+                                value={money(expectedCash, currency)}
+                                hint={
+                                    typeof preview.expected.cash_refunded === 'number'
+                                        ? t('dayClose.figures.cashSplit', {
+                                              collected: money(
+                                                  preview.expected.cash_collected ?? 0,
+                                                  currency
+                                              ),
+                                              refunded: money(
+                                                  preview.expected.cash_refunded,
+                                                  currency
+                                              ),
+                                          })
+                                        : t('dayClose.figures.expectedCashHint')
+                                }
+                            />
+                            {storedClose ? (
+                                <Stat
+                                    label={t('dayClose.figures.counted')}
+                                    value={
+                                        typeof storedClose.counted_cash === 'number'
+                                            ? money(storedClose.counted_cash, currency)
+                                            : t('dayClose.notCounted')
                                     }
+                                    hint={varianceText(storedClose.variance, currency)}
+                                    tone={varianceTone(storedClose.variance)}
                                 />
-                                {storedClose ? (
-                                    <Figure
-                                        label={t('dayClose.figures.counted')}
-                                        value={
-                                            typeof storedClose.counted_cash === 'number'
-                                                ? money(storedClose.counted_cash, currency)
-                                                : t('dayClose.notCounted')
-                                        }
-                                        hint={varianceText(storedClose.variance, currency)}
-                                        tone={varianceTone(storedClose.variance)}
+                            ) : (
+                                <Stat
+                                    label={t('dayClose.figures.difference')}
+                                    value={varianceText(variance, currency)}
+                                    hint={t('dayClose.figures.differenceHint')}
+                                    tone={varianceTone(variance)}
+                                />
+                            )}
+                        </StatStrip>
+
+                        {mixedCurrencies && (
+                            <p role="status" className="text-caption text-warning-600">
+                                {t('dayClose.mixedCurrencies')}
+                            </p>
+                        )}
+
+                        {preview.expected.totals.length > 0 && (
+                            <ul className="flex flex-col divide-y divide-neutral-200 rounded-lg border border-neutral-200">
+                                {preview.expected.totals.map((total) => (
+                                    <li
+                                        key={total.mode}
+                                        className="flex items-center justify-between gap-3 px-3 py-2 text-body"
+                                    >
+                                        <span className="text-neutral-800">
+                                            {modeText(total.mode, t('mode.notSet'))}
+                                            <span className="ms-2 text-caption text-neutral-500">
+                                                {t('dayClose.figures.payments', {
+                                                    count: total.count,
+                                                })}
+                                            </span>
+                                        </span>
+                                        <span className="font-semibold tabular-nums text-neutral-800">
+                                            {money(total.amount, currency)}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+
+                        {preview.payments.length === 0 ? (
+                            <NothingHere
+                                compact
+                                title={t('dayClose.empty.title')}
+                                body={t('dayClose.empty.body')}
+                            />
+                        ) : (
+                            <>
+                                <div className="overflow-x-auto">
+                                    <MyTable<DayPayment>
+                                        data={paymentsPage.tableData}
+                                        columns={paymentColumns}
+                                        isLoading={false}
+                                        error={null}
+                                        currentPage={paymentsPage.page}
+                                        enableColumnPinning={false}
+                                        fillContainer
                                     />
-                                ) : (
-                                    <Figure
-                                        label={t('dayClose.figures.difference')}
-                                        value={varianceText(variance, currency)}
-                                        hint={t('dayClose.figures.differenceHint')}
-                                        tone={varianceTone(variance)}
+                                </div>
+                                {paymentsPage.totalPages > 1 && (
+                                    <MyPagination
+                                        currentPage={paymentsPage.page}
+                                        totalPages={paymentsPage.totalPages}
+                                        onPageChange={paymentsPage.setPage}
+                                        totalElements={preview.payments.length}
+                                        pageSize={paymentsPage.pageSize}
                                     />
                                 )}
-                            </div>
+                            </>
+                        )}
 
-                            {mixedCurrencies && (
-                                <p role="status" className="text-caption text-warning-600">
-                                    {t('dayClose.mixedCurrencies')}
-                                </p>
-                            )}
-
-                            {preview.expected.totals.length > 0 && (
+                        {preview.voided.length > 0 && (
+                            <div className="flex flex-col gap-2">
+                                <h3 className="text-body font-semibold text-neutral-900">
+                                    {t('dayClose.voided.title', {
+                                        count: preview.voided.length,
+                                    })}
+                                </h3>
                                 <ul className="flex flex-col divide-y divide-neutral-200 rounded-lg border border-neutral-200">
-                                    {preview.expected.totals.map((total) => (
+                                    {preview.voided.map((row) => (
                                         <li
-                                            key={total.mode}
-                                            className="flex items-center justify-between gap-3 px-3 py-2 text-body"
+                                            key={row.payment_log_id}
+                                            className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-body"
                                         >
-                                            <span className="text-neutral-800">
-                                                {modeText(total.mode, t('mode.notSet'))}
-                                                <span className="ms-2 text-caption text-neutral-500">
-                                                    {t('dayClose.figures.payments', {
-                                                        count: total.count,
-                                                    })}
-                                                </span>
+                                            <span className="min-w-0 truncate text-neutral-800">
+                                                {row.learner_name || t('columns.unknownLearner')}
+                                                {row.void_reason ? ` · ${row.void_reason}` : ''}
                                             </span>
-                                            <span className="font-semibold tabular-nums text-neutral-800">
-                                                {money(total.amount, currency)}
+                                            <span className="tabular-nums text-neutral-500 line-through">
+                                                {money(row.amount, row.currency)}
                                             </span>
                                         </li>
                                     ))}
                                 </ul>
-                            )}
+                                <p className="text-caption text-neutral-500">
+                                    {t('dayClose.voided.note')}
+                                </p>
+                            </div>
+                        )}
 
-                            {preview.payments.length === 0 ? (
-                                <NothingHere
-                                    title={t('dayClose.empty.title')}
-                                    body={t('dayClose.empty.body')}
-                                />
-                            ) : (
-                                <>
-                                    <div className="overflow-x-auto">
-                                        <MyTable<DayPayment>
-                                            data={paymentsPage.tableData}
-                                            columns={paymentColumns}
-                                            isLoading={false}
-                                            error={null}
-                                            currentPage={paymentsPage.page}
-                                            enableColumnPinning={false}
-                                            fillContainer
-                                        />
-                                    </div>
-                                    {paymentsPage.totalPages > 1 && (
-                                        <MyPagination
-                                            currentPage={paymentsPage.page}
-                                            totalPages={paymentsPage.totalPages}
-                                            onPageChange={paymentsPage.setPage}
-                                            totalElements={preview.payments.length}
-                                            pageSize={paymentsPage.pageSize}
-                                        />
-                                    )}
-                                </>
-                            )}
-
-                            {preview.voided.length > 0 && (
-                                <div className="flex flex-col gap-2">
-                                    <h3 className="text-body font-semibold text-neutral-800">
-                                        {t('dayClose.voided.title', {
-                                            count: preview.voided.length,
-                                        })}
-                                    </h3>
-                                    <ul className="flex flex-col divide-y divide-neutral-200 rounded-lg border border-neutral-200">
-                                        {preview.voided.map((row) => (
-                                            <li
-                                                key={row.payment_log_id}
-                                                className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-body"
-                                            >
-                                                <span className="min-w-0 truncate text-neutral-800">
-                                                    {row.learner_name ||
-                                                        t('columns.unknownLearner')}
-                                                    {row.void_reason ? ` · ${row.void_reason}` : ''}
-                                                </span>
-                                                <span className="tabular-nums text-neutral-500 line-through">
-                                                    {money(row.amount, row.currency)}
-                                                </span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                    <p className="text-caption text-neutral-500">
-                                        {t('dayClose.voided.note')}
-                                    </p>
-                                </div>
-                            )}
-
-                            {storedClose ? (
-                                <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-                                    <div className="flex min-w-0 flex-col gap-1 text-body text-neutral-600">
-                                        <span>{t('dayClose.closedNote')}</span>
-                                        {typeof storedClose.deposit_amount === 'number' && (
-                                            <span>
-                                                {t('dayClose.deposited', {
-                                                    amount: money(
-                                                        storedClose.deposit_amount,
-                                                        currency
-                                                    ),
-                                                })}
-                                                {storedClose.deposit_reference
-                                                    ? ` · ${storedClose.deposit_reference}`
-                                                    : ''}
-                                            </span>
-                                        )}
-                                        {storedClose.note && <span>{storedClose.note}</span>}
-                                    </div>
-                                    {mayReopen ? (
-                                        <MyButton
-                                            type="button"
-                                            buttonType="secondary"
-                                            scale="medium"
-                                            className="shrink-0"
-                                            onClick={() => setReopenTarget(storedClose)}
-                                        >
-                                            <LockSimpleOpen />
-                                            {t('dayClose.reopen')}
-                                        </MyButton>
-                                    ) : (
-                                        <span className="text-caption text-neutral-500">
-                                            {t('dayClose.reopenAdminOnly')}
+                        {storedClose ? (
+                            <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="flex min-w-0 flex-col gap-1 text-body text-neutral-600">
+                                    <span>{t('dayClose.closedNote')}</span>
+                                    {typeof storedClose.deposit_amount === 'number' && (
+                                        <span>
+                                            {t('dayClose.deposited', {
+                                                amount: money(storedClose.deposit_amount, currency),
+                                            })}
+                                            {storedClose.deposit_reference
+                                                ? ` · ${storedClose.deposit_reference}`
+                                                : ''}
                                         </span>
                                     )}
+                                    {storedClose.note && <span>{storedClose.note}</span>}
                                 </div>
-                            ) : (
-                                <Form {...form}>
-                                    <form
-                                        onSubmit={form.handleSubmit((values) =>
-                                            setConfirmClose(values)
-                                        )}
-                                        className="flex flex-col gap-4 border-t border-neutral-200 pt-5"
-                                        noValidate
+                                {mayReopen ? (
+                                    <MyButton
+                                        type="button"
+                                        buttonType="secondary"
+                                        scale="medium"
+                                        className="shrink-0"
+                                        onClick={() => setReopenTarget(storedClose)}
                                     >
-                                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                            <FormField
-                                                control={form.control}
-                                                name="countedCash"
-                                                render={({
-                                                    field: { value, onChange, ...field },
-                                                }) => (
-                                                    <FormItem>
-                                                        <FormLabel>
-                                                            {t('dayClose.form.counted')}
-                                                        </FormLabel>
-                                                        <FormControl>
-                                                            <MyInput
-                                                                {...field}
-                                                                inputType="number"
-                                                                inputMode="decimal"
-                                                                min={0}
-                                                                step="any"
-                                                                input={value}
-                                                                onChangeFunction={onChange}
-                                                            />
-                                                        </FormControl>
-                                                        <FormDescription>
-                                                            {t('dayClose.form.countedHelp')}
-                                                        </FormDescription>
-                                                        <FormMessage />
-                                                    </FormItem>
-                                                )}
-                                            />
-                                            <FormField
-                                                control={form.control}
-                                                name="depositAmount"
-                                                render={({
-                                                    field: { value, onChange, ...field },
-                                                }) => (
-                                                    <FormItem>
-                                                        <FormLabel>
-                                                            {t('dayClose.form.deposit')}
-                                                        </FormLabel>
-                                                        <FormControl>
-                                                            <MyInput
-                                                                {...field}
-                                                                inputType="number"
-                                                                inputMode="decimal"
-                                                                min={0}
-                                                                step="any"
-                                                                input={value}
-                                                                onChangeFunction={onChange}
-                                                            />
-                                                        </FormControl>
-                                                        <FormDescription>
-                                                            {t('dayClose.form.depositHelp')}
-                                                        </FormDescription>
-                                                        <FormMessage />
-                                                    </FormItem>
-                                                )}
-                                            />
-                                            <FormField
-                                                control={form.control}
-                                                name="depositReference"
-                                                render={({
-                                                    field: { value, onChange, ...field },
-                                                }) => (
-                                                    <FormItem>
-                                                        <FormLabel>
-                                                            {t('dayClose.form.depositReference')}
-                                                        </FormLabel>
-                                                        <FormControl>
-                                                            <MyInput
-                                                                {...field}
-                                                                inputType="text"
-                                                                input={value}
-                                                                onChangeFunction={onChange}
-                                                            />
-                                                        </FormControl>
-                                                        <FormMessage />
-                                                    </FormItem>
-                                                )}
-                                            />
-                                            <FormField
-                                                control={form.control}
-                                                name="note"
-                                                render={({
-                                                    field: { value, onChange, ...field },
-                                                }) => (
-                                                    <FormItem>
-                                                        <FormLabel>
-                                                            {t('dayClose.form.note')}
-                                                        </FormLabel>
-                                                        <FormControl>
-                                                            <MyInput
-                                                                {...field}
-                                                                inputType="text"
-                                                                inputPlaceholder={t(
-                                                                    'dayClose.form.notePlaceholder'
-                                                                )}
-                                                                input={value}
-                                                                onChangeFunction={onChange}
-                                                            />
-                                                        </FormControl>
-                                                        <FormMessage />
-                                                    </FormItem>
-                                                )}
-                                            />
-                                        </div>
-                                        <div className="flex justify-end">
-                                            <MyButton
-                                                type="submit"
-                                                buttonType="primary"
-                                                disable={busy}
-                                            >
-                                                <LockSimple />
-                                                {t('dayClose.form.submit')}
-                                            </MyButton>
-                                        </div>
-                                    </form>
-                                </Form>
-                            )}
-                        </>
-                    )}
-                </CardContent>
-            </Card>
-
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('dayClose.past.title')}</CardTitle>
-                    <CardDescription>{t('dayClose.past.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-4">
-                    {listQuery.isPending && (
-                        <MyTable<DayClose>
-                            data={undefined}
-                            columns={closeColumns}
-                            isLoading
-                            error={null}
-                            currentPage={0}
-                            enableColumnPinning={false}
-                        />
-                    )}
-
-                    {listQuery.isError && (
-                        <LoadFailed
-                            message={refusalText(listQuery.error, t('dayClose.past.loadFailed'))}
-                            retryLabel={t('retry')}
-                            onRetry={() => void listQuery.refetch()}
-                        />
-                    )}
-
-                    {listQuery.data && notClosed.length > 0 && (
-                        <NotClosedList
-                            rows={notClosed}
-                            showCentre={hasCentres}
-                            centreOf={centreOf}
-                            onOpen={(row) => {
-                                setCentre(row.sub_org_id || NO_CENTRE);
-                                setDate(row.business_date);
-                            }}
-                            canOpen={(row) =>
-                                centreOptions.some(
-                                    (option) => option.value === (row.sub_org_id || NO_CENTRE)
-                                )
-                            }
-                        />
-                    )}
-
-                    {listQuery.data && closes.length === 0 && (
-                        <NothingHere
-                            title={t('dayClose.past.empty.title')}
-                            body={t('dayClose.past.empty.body')}
-                        />
-                    )}
-
-                    {closes.length > 0 && (
-                        <>
-                            <div className="overflow-x-auto">
-                                <MyTable<DayClose>
-                                    data={closesPage.tableData}
-                                    columns={closeColumns}
-                                    isLoading={false}
-                                    error={null}
-                                    currentPage={closesPage.page}
-                                    enableColumnPinning={false}
-                                    fillContainer
-                                />
+                                        <LockSimpleOpen />
+                                        {t('dayClose.reopen')}
+                                    </MyButton>
+                                ) : (
+                                    <span className="text-caption text-neutral-500">
+                                        {t('dayClose.reopenAdminOnly')}
+                                    </span>
+                                )}
                             </div>
-                            {closesPage.totalPages > 1 && (
-                                <MyPagination
-                                    currentPage={closesPage.page}
-                                    totalPages={closesPage.totalPages}
-                                    onPageChange={closesPage.setPage}
-                                    totalElements={closes.length}
-                                    pageSize={closesPage.pageSize}
-                                />
-                            )}
-                        </>
-                    )}
-                </CardContent>
-            </Card>
+                        ) : (
+                            <Form {...form}>
+                                <form
+                                    onSubmit={form.handleSubmit((values) =>
+                                        setConfirmClose(values)
+                                    )}
+                                    className="flex flex-col gap-4 border-t border-neutral-200 pt-5"
+                                    noValidate
+                                >
+                                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                        <FormField
+                                            control={form.control}
+                                            name="countedCash"
+                                            render={({ field: { value, onChange, ...field } }) => (
+                                                <FormItem>
+                                                    <FormLabel>
+                                                        {t('dayClose.form.counted')}
+                                                    </FormLabel>
+                                                    <FormControl>
+                                                        <MyInput
+                                                            {...field}
+                                                            inputType="number"
+                                                            inputMode="decimal"
+                                                            min={0}
+                                                            step="any"
+                                                            input={value}
+                                                            onChangeFunction={onChange}
+                                                        />
+                                                    </FormControl>
+                                                    <FormDescription>
+                                                        {t('dayClose.form.countedHelp')}
+                                                    </FormDescription>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
+                                        <FormField
+                                            control={form.control}
+                                            name="depositAmount"
+                                            render={({ field: { value, onChange, ...field } }) => (
+                                                <FormItem>
+                                                    <FormLabel>
+                                                        {t('dayClose.form.deposit')}
+                                                    </FormLabel>
+                                                    <FormControl>
+                                                        <MyInput
+                                                            {...field}
+                                                            inputType="number"
+                                                            inputMode="decimal"
+                                                            min={0}
+                                                            step="any"
+                                                            input={value}
+                                                            onChangeFunction={onChange}
+                                                        />
+                                                    </FormControl>
+                                                    <FormDescription>
+                                                        {t('dayClose.form.depositHelp')}
+                                                    </FormDescription>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
+                                        <FormField
+                                            control={form.control}
+                                            name="depositReference"
+                                            render={({ field: { value, onChange, ...field } }) => (
+                                                <FormItem>
+                                                    <FormLabel>
+                                                        {t('dayClose.form.depositReference')}
+                                                    </FormLabel>
+                                                    <FormControl>
+                                                        <MyInput
+                                                            {...field}
+                                                            inputType="text"
+                                                            input={value}
+                                                            onChangeFunction={onChange}
+                                                        />
+                                                    </FormControl>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
+                                        <FormField
+                                            control={form.control}
+                                            name="note"
+                                            render={({ field: { value, onChange, ...field } }) => (
+                                                <FormItem>
+                                                    <FormLabel>{t('dayClose.form.note')}</FormLabel>
+                                                    <FormControl>
+                                                        <MyInput
+                                                            {...field}
+                                                            inputType="text"
+                                                            inputPlaceholder={t(
+                                                                'dayClose.form.notePlaceholder'
+                                                            )}
+                                                            input={value}
+                                                            onChangeFunction={onChange}
+                                                        />
+                                                    </FormControl>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
+                                    </div>
+                                    <div className="flex justify-end">
+                                        <MyButton type="submit" buttonType="primary" disable={busy}>
+                                            <LockSimple />
+                                            {t('dayClose.form.submit')}
+                                        </MyButton>
+                                    </div>
+                                </form>
+                            </Form>
+                        )}
+                    </>
+                )}
+            </SectionCard>
+
+            <SectionCard
+                title={t('dayClose.past.title')}
+                description={t('dayClose.past.description')}
+                bodyClassName="flex flex-col gap-4"
+            >
+                {listQuery.isPending && (
+                    <MyTable<DayClose>
+                        data={undefined}
+                        columns={closeColumns}
+                        isLoading
+                        error={null}
+                        currentPage={0}
+                        enableColumnPinning={false}
+                    />
+                )}
+
+                {listQuery.isError && (
+                    <LoadFailed
+                        message={refusalText(listQuery.error, t('dayClose.past.loadFailed'))}
+                        retryLabel={t('retry')}
+                        onRetry={() => void listQuery.refetch()}
+                    />
+                )}
+
+                {listQuery.data && notClosed.length > 0 && (
+                    <NotClosedList
+                        rows={notClosed}
+                        showCentre={hasCentres}
+                        centreOf={centreOf}
+                        onOpen={(row) => {
+                            setCentre(row.sub_org_id || NO_CENTRE);
+                            setDate(row.business_date);
+                        }}
+                        canOpen={(row) =>
+                            centreOptions.some(
+                                (option) => option.value === (row.sub_org_id || NO_CENTRE)
+                            )
+                        }
+                    />
+                )}
+
+                {listQuery.data && closes.length === 0 && (
+                    <NothingHere
+                        compact
+                        title={t('dayClose.past.empty.title')}
+                        body={t('dayClose.past.empty.body')}
+                    />
+                )}
+
+                {closes.length > 0 && (
+                    <>
+                        <div className="overflow-x-auto">
+                            <MyTable<DayClose>
+                                data={closesPage.tableData}
+                                columns={closeColumns}
+                                isLoading={false}
+                                error={null}
+                                currentPage={closesPage.page}
+                                enableColumnPinning={false}
+                                fillContainer
+                            />
+                        </div>
+                        {closesPage.totalPages > 1 && (
+                            <MyPagination
+                                currentPage={closesPage.page}
+                                totalPages={closesPage.totalPages}
+                                onPageChange={closesPage.setPage}
+                                totalElements={closes.length}
+                                pageSize={closesPage.pageSize}
+                            />
+                        )}
+                    </>
+                )}
+            </SectionCard>
 
             <AlertDialog
                 open={confirmClose !== null}
@@ -985,7 +965,7 @@ function NotClosedList({
     const shown = showAll ? rows : rows.slice(0, 5);
     return (
         <div className="flex flex-col gap-2 rounded-lg border border-warning-200 bg-warning-50 p-4">
-            <h3 className="text-body font-semibold text-neutral-800">
+            <h3 className="text-body font-semibold text-neutral-900">
                 {t('dayClose.notClosed.title', { count: rows.length })}
             </h3>
             <ul className="flex flex-col divide-y divide-warning-200">

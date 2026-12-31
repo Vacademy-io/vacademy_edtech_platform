@@ -54,17 +54,17 @@ export const InboxListItem = ({
                 <span className="flex min-w-0 flex-1 items-center gap-1.5">
                     <span className="truncate text-sm font-medium text-neutral-800">{name}</span>
                     {isGuest && (
-                        <span className="shrink-0 rounded-full bg-neutral-100 px-1.5 py-0.5 text-caption font-semibold text-neutral-500">
+                        <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                             {t('guest')}
                         </span>
                     )}
                 </span>
-                <span className="shrink-0 text-caption text-neutral-400">
+                <span className="shrink-0 text-caption text-neutral-500">
                     {timeAgo(doubt.raised_time, t, i18n.language)}
                 </span>
             </div>
             {isGuest && doubt.guest_email && (
-                <p className="truncate pl-1 text-caption text-neutral-400">{doubt.guest_email}</p>
+                <p className="truncate ps-1 text-caption text-neutral-500">{doubt.guest_email}</p>
             )}
             <p className="line-clamp-2 pl-1 text-xs text-neutral-600">
                 {snippet || t('noDescription')}
@@ -73,8 +73,8 @@ export const InboxListItem = ({
                 <CategoryCell doubt={doubt} />
                 <DoubtStatusChip doubt={doubt} />
                 {replyCount > 0 && (
-                    <span className="flex items-center gap-1 text-caption text-neutral-400">
-                        <ChatsCircle size={13} weight="duotone" />
+                    <span className="flex items-center gap-1 text-caption text-neutral-500">
+                        <ChatsCircle size={13} />
                         {replyCount}
                     </span>
                 )}

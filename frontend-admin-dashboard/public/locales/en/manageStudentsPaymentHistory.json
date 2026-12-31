@@ -35,7 +35,7 @@
         "copyLinkErrorToast": "Could not copy to clipboard",
         "emptyTitle": "No invoices yet",
         "emptyHint": "Invoices generated for this learner will appear here.",
-        "proforma": "PROFORMA",
+        "proforma": "Proforma",
         "proformaTitle": "Proforma — becomes a numbered invoice when paid",
         "discountFallback": "Discount",
         "sourceAdminInvoice": "Admin Invoice",

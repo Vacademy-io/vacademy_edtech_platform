@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MagnifyingGlass, X } from '@phosphor-icons/react';
+import { X } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
@@ -21,6 +20,9 @@ import {
 } from '../../-services/site-plan-service';
 import { PlotDetailsForm } from './PlotDetailsForm';
 import { SitePlanMap } from './SitePlanMap';
+import { PageHeader } from '@/components/design-system/page-header';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
 
 const SWATCH: Record<PlotStatus, string> = {
     AVAILABLE: 'border-success-600 bg-success-100',
@@ -103,17 +105,19 @@ export const SitePlanPage = ({ planId }: { planId?: string }) => {
     };
 
     if (plansFailed || isError)
-        return <p className="p-6 text-body text-danger-600">{t('loadFailed')}</p>;
+        return <ErrorState message={t('loadFailed')} />;
     if (!plansLoading && !activeId)
-        return <p className="p-6 text-body text-neutral-600">{t('none')}</p>;
+        return (
+            <>
+                <PageHeader title={t('title')} />
+                <EmptyState title={t('none')} />
+            </>
+        );
     if (!plan) return <div className="h-96 animate-pulse rounded-lg bg-neutral-100" />;
 
     return (
         <div className="flex flex-col gap-4">
-            <div>
-                <h1 className="text-h3 font-semibold text-neutral-900">{plan.name}</h1>
-                <p className="text-body text-neutral-600">{t('intro')}</p>
-            </div>
+            <PageHeader title={plan.name} description={t('intro')} />
             {plans && plans.length > 1 && (
                 <div className="flex flex-wrap gap-2">
                     {plans.map((p) => (
@@ -139,7 +143,7 @@ export const SitePlanPage = ({ planId }: { planId?: string }) => {
                         onClick={() => setFilter(filter === s ? null : s)}
                         className={cn(
                             'flex h-10 items-center gap-2 rounded-lg border px-3 text-body',
-                            filter === s ? 'border-primary-500 bg-primary-50' : 'border-neutral-300 bg-white'
+                            filter === s ? 'border-primary-300 bg-primary-50' : 'border-neutral-300 bg-white'
                         )}
                     >
                         <span className={cn('size-4 rounded border-2', SWATCH[s])} aria-hidden />
@@ -154,15 +158,16 @@ export const SitePlanPage = ({ planId }: { planId?: string }) => {
                         if (plotKey(search)) pickSearched();
                     }}
                 >
-                    <Input
+                    <SearchField
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
+                        onClear={() => setSearch('')}
                         placeholder={t('searchPlaceholder')}
                         aria-label={t('searchPlaceholder')}
-                        className="w-44"
+                        className="sm:w-56"
                     />
-                    <Button type="submit" variant="outline" aria-label={t('search')}>
-                        <MagnifyingGlass className="size-4" />
+                    <Button type="submit" variant="outline">
+                        {t('search')}
                     </Button>
                 </form>
             </div>

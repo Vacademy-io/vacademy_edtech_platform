@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { GraduationCap, Plus, UsersThree } from '@phosphor-icons/react';
+import { Plus } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
 import type { TagItem } from '@/services/tag-management';
@@ -69,12 +69,15 @@ export function RecipientsStep(props: RecipientsStepProps) {
             <SectionCard
                 title={t('sectionTitle')}
                 description={t('sectionDescription')}
-                Icon={UsersThree}
                 badge={props.badge}
                 invalid={showErrors && Boolean(errors.recipients)}
                 action={
-                    <MyButton buttonType="primary" scale="small" onClick={() => onAddRule('ROLE')}>
-                        <Plus className="mr-1 size-4" />
+                    <MyButton
+                        buttonType="secondary"
+                        scale="small"
+                        onClick={() => onAddRule('ROLE')}
+                    >
+                        <Plus size={16} />
                         {t('addAudience')}
                     </MyButton>
                 }
@@ -87,7 +90,7 @@ export function RecipientsStep(props: RecipientsStepProps) {
                             scale="small"
                             onClick={quick.run}
                         >
-                            <Plus className="mr-1 size-4" />
+                            <Plus size={16} />
                             {quick.label}
                         </MyButton>
                     ))}
@@ -95,11 +98,7 @@ export function RecipientsStep(props: RecipientsStepProps) {
 
                 {rules.length === 0 ? (
                     <>
-                        <EmptyState
-                            Icon={GraduationCap}
-                            title={t('emptyTitle')}
-                            description={t('emptyDescription')}
-                        />
+                        <EmptyState title={t('emptyTitle')} description={t('emptyDescription')} />
                         <FieldError message={showErrors ? errors.recipients : undefined} />
                     </>
                 ) : (

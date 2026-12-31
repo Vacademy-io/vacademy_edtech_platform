@@ -1,15 +1,12 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ColumnDef } from '@tanstack/react-table';
-import {
-    HourglassMedium,
-    Lightning,
-    PaperPlaneTilt,
-    Sparkle,
-    Tray,
-    UsersThree,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { HourglassMedium, Lightning, Tray } from '@phosphor-icons/react';
+import { MyButton } from '@/components/design-system/button';
+import { SectionCard } from '@/components/design-system/section-card';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { codeToWords } from '@/lib/formatters';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyTable } from '@/components/design-system/table';
 import { InsightStrip, StatStrip, type Insight } from '@/components/shared/crm-enhance';
 import { GroupHero } from '@/components/shared/crm-enhance/group-hero';
@@ -19,10 +16,6 @@ import {
     useIsInstituteAdmin,
 } from '@/components/shared/crm-enhance/group-dashboard-shell';
 import { CrmLink } from '@/routes/dashboard/-components/crm/crm-cards';
-import {
-    EmptyChart,
-    SectionCard,
-} from '@/routes/study-library/live-session/-components/dashboard/dashboard-charts';
 import { formatNumber, formatPercent, pctChange } from '@/routes/dashboard/-utils/crm-dashboard';
 import {
     useGroupDashboard,
@@ -33,19 +26,9 @@ import { cn } from '@/lib/utils';
 import { buildEngineStatusMeta } from '@/routes/engagement-engines/-constants';
 import { ActionCenterPanel } from '../action-center/ActionCenter';
 import type { EngineStatus } from '@/routes/engagement-engines/-types';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 type EngineRow = EngagementSections['engines'][number];
-
-const LINK_BTN =
-    'inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-3 py-1.5 font-medium text-neutral-700 hover:border-primary-300 hover:text-primary-600';
-
-const STATUS_TONE: Record<string, string> = {
-    ACTIVE: 'bg-success-50 text-success-700',
-    DRY_RUN: 'bg-info-50 text-info-700',
-    TEMPLATES_PENDING: 'bg-warning-50 text-warning-700',
-    DRAFT: 'bg-neutral-100 text-neutral-600',
-    PAUSED: 'bg-neutral-100 text-neutral-600',
-};
 
 /**
  * Engagement Dashboard "Overview" tab: what the AI engagement engines drafted and sent, and
@@ -119,43 +102,35 @@ export function EngagementOverview({ viewSwitch }: { viewSwitch: ReactNode }) {
                 id: 'name',
                 header: t('engageDash.engines.col.engine'),
                 size: 240,
-                cell: ({ row }) => (
-                    <CrmLink
-                        href={`/engagement-engines/${row.original.engine_id}`}
-                        className="flex min-w-0 items-center gap-2 hover:text-primary-600"
-                    >
-                        <span className="truncate font-semibold text-neutral-900">
-                            <span className="text-caption">{row.original.name}</span>
-                        </span>
-                        <span
-                            className={cn(
-                                'shrink-0 rounded-full px-2 py-0.5 font-medium',
-                                STATUS_TONE[row.original.status] ??
-                                    'bg-neutral-100 text-neutral-600'
-                            )}
+                cell: ({ row }) => {
+                    const status =
+                        buildEngineStatusMeta(tConstants)[row.original.status as EngineStatus];
+                    return (
+                        <CrmLink
+                            href={`/engagement-engines/${row.original.engine_id}`}
+                            className="group flex min-w-0 items-center gap-2"
                         >
-                            <span className="text-caption">
-                                {buildEngineStatusMeta(tConstants)[
-                                    row.original.status as EngineStatus
-                                ]?.label ?? row.original.status}
+                            <span className="truncate font-medium text-neutral-900 group-hover:text-primary-600">
+                                {row.original.name}
                             </span>
-                        </span>
-                    </CrmLink>
-                ),
+                            <StatusPill tone={status?.tone ?? 'neutral'} className="shrink-0">
+                                {status?.label ?? codeToWords(row.original.status)}
+                            </StatusPill>
+                        </CrmLink>
+                    );
+                },
             },
             {
                 id: 'members',
                 header: t('engageDash.engines.col.members'),
                 size: 110,
                 cell: ({ row }) => (
-                    <span className="tabular-nums text-neutral-800">
-                        <span className="text-caption">
-                            {formatNumber(row.original.members)}
-                            {row.original.holdout > 0 &&
-                                ` · ${t('engageDash.engines.holdout', {
-                                    total: formatNumber(row.original.holdout),
-                                })}`}
-                        </span>
+                    <span className="tabular-nums text-neutral-900">
+                        {formatNumber(row.original.members)}
+                        {row.original.holdout > 0 &&
+                            ` · ${t('engageDash.engines.holdout', {
+                                total: formatNumber(row.original.holdout),
+                            })}`}
                     </span>
                 ),
             },
@@ -164,8 +139,8 @@ export function EngagementOverview({ viewSwitch }: { viewSwitch: ReactNode }) {
                 header: t('engageDash.engines.col.drafted'),
                 size: 90,
                 cell: ({ row }) => (
-                    <span className="tabular-nums text-neutral-800">
-                        <span className="text-caption">{formatNumber(row.original.drafted)}</span>
+                    <span className="tabular-nums text-neutral-900">
+                        {formatNumber(row.original.drafted)}
                     </span>
                 ),
             },
@@ -174,12 +149,10 @@ export function EngagementOverview({ viewSwitch }: { viewSwitch: ReactNode }) {
                 header: t('engageDash.engines.col.completed'),
                 size: 110,
                 cell: ({ row }) => (
-                    <span className="tabular-nums text-neutral-800">
-                        <span className="text-caption">
-                            {formatNumber(row.original.completed)}
-                            {row.original.drafted > 0 &&
-                                ` · ${formatPercent(row.original.completed, row.original.drafted, 0)}`}
-                        </span>
+                    <span className="tabular-nums text-neutral-900">
+                        {formatNumber(row.original.completed)}
+                        {row.original.drafted > 0 &&
+                            ` · ${formatPercent(row.original.completed, row.original.drafted, 0)}`}
                     </span>
                 ),
             },
@@ -192,11 +165,11 @@ export function EngagementOverview({ viewSwitch }: { viewSwitch: ReactNode }) {
                         className={cn(
                             'tabular-nums',
                             row.original.failed > 0
-                                ? 'font-semibold text-danger-600'
-                                : 'text-neutral-400'
+                                ? 'font-medium text-danger-600'
+                                : 'text-neutral-500'
                         )}
                     >
-                        <span className="text-caption">{formatNumber(row.original.failed)}</span>
+                        {formatNumber(row.original.failed)}
                     </span>
                 ),
             },
@@ -211,17 +184,22 @@ export function EngagementOverview({ viewSwitch }: { viewSwitch: ReactNode }) {
             isAdmin={isAdmin}
             isLoading={q.isLoading}
             isError={q.isError}
+            onRetry={() => void q.refetch()}
             actions={
                 <>
                     {viewSwitch}
-                    <CrmLink href="/engagement-engines/inbox" className={LINK_BTN}>
-                        <Tray size={14} />
-                        <span className="text-caption">{t('engageDash.inbox')}</span>
-                    </CrmLink>
-                    <CrmLink href="/engagement-engines" className={LINK_BTN}>
-                        <Lightning size={14} />
-                        <span className="text-caption">{t('engageDash.engines.all')}</span>
-                    </CrmLink>
+                    <MyButton asChild buttonType="secondary" scale="medium">
+                        <CrmLink href="/engagement-engines/inbox">
+                            <Tray size={16} />
+                            {t('engageDash.inbox')}
+                        </CrmLink>
+                    </MyButton>
+                    <MyButton asChild buttonType="secondary" scale="medium">
+                        <CrmLink href="/engagement-engines">
+                            <Lightning size={16} />
+                            {t('engageDash.engines.all')}
+                        </CrmLink>
+                    </MyButton>
                 </>
             }
         >
@@ -231,15 +209,20 @@ export function EngagementOverview({ viewSwitch }: { viewSwitch: ReactNode }) {
                     <GroupHero
                         icon={Lightning}
                         eyebrow={t('engageDash.hero.eyebrow', { days })}
+                        emptyText={t('common.nothingInDays', { days })}
                         value={formatNumber(tot.completed)}
                         unit={t('engageDash.hero.unit')}
                         delta={pctChange(tot.completed, tot.prev_completed)}
                         deltaTitle={t('engageDash.hero.deltaTitle')}
-                        sub={t('engageDash.hero.sub', {
-                            drafted: formatNumber(tot.drafted),
-                            rate: formatPercent(tot.completed, tot.drafted, 0),
-                            members: formatNumber(members),
-                        })}
+                        sub={
+                            tot.drafted > 0
+                                ? t('engageDash.hero.sub', {
+                                      drafted: formatNumber(tot.drafted),
+                                      rate: formatPercent(tot.completed, tot.drafted, 0),
+                                      members: formatNumber(members),
+                                  })
+                                : t('engageDash.hero.subNone', { members: formatNumber(members) })
+                        }
                         compare={t('engageDash.hero.compare', {
                             days,
                             total: formatNumber(tot.prev_completed),
@@ -280,7 +263,7 @@ export function EngagementOverview({ viewSwitch }: { viewSwitch: ReactNode }) {
                             },
                             {
                                 key: 'drafted',
-                                icon: Sparkle,
+                                icon: AiMark,
                                 tint: 'info',
                                 label: t('engageDash.stats.drafted'),
                                 value: tot.drafted,
@@ -291,16 +274,11 @@ export function EngagementOverview({ viewSwitch }: { viewSwitch: ReactNode }) {
                                 spark: daily.map((d) => d.drafted),
                             },
                             {
-                                key: 'completed',
-                                icon: PaperPlaneTilt,
-                                tint: 'success',
-                                label: t('engageDash.stats.completed'),
-                                value: tot.completed,
-                                delta: pctChange(tot.completed, tot.prev_completed),
-                                detail: t('engageDash.stats.completedDetail', {
-                                    failed: formatNumber(tot.failed),
-                                }),
-                                spark: daily.map((d) => d.completed),
+                                key: 'failed',
+                                tint: 'danger',
+                                label: t('engageDash.engines.col.failed'),
+                                value: tot.failed,
+                                href: '/engagement-engines/inbox?filter=failed',
                             },
                             {
                                 key: 'waiting',
@@ -317,12 +295,13 @@ export function EngagementOverview({ viewSwitch }: { viewSwitch: ReactNode }) {
                     />
                     <InsightStrip insights={insights} />
                     <SectionCard
-                        icon={UsersThree}
                         title={t('engageDash.engines.title')}
-                        subtitle={t('engageDash.engines.subtitle', { days })}
+                        description={t('engageDash.engines.subtitle', { days })}
+                        footer={t('engageDash.foot')}
+                        flush={engines.length > 0}
                     >
                         {engines.length === 0 ? (
-                            <EmptyChart text={t('engageDash.engines.empty')} />
+                            <EmptyState compact title={t('engageDash.engines.empty')} />
                         ) : (
                             <MyTable<EngineRow>
                                 data={staticTableData(engines)}
@@ -336,10 +315,6 @@ export function EngagementOverview({ viewSwitch }: { viewSwitch: ReactNode }) {
                             />
                         )}
                     </SectionCard>
-                    <p className="flex items-center gap-1.5 text-neutral-500">
-                        <WarningCircle size={14} />
-                        <span className="text-caption">{t('engageDash.foot')}</span>
-                    </p>
                 </>
             )}
         </GroupDashboardShell>

@@ -374,7 +374,7 @@ export const AddVideoDialog = ({
               ${
                   !form.getValues('videoUrl') || !isValidUrl || isVideoUploading
                       ? 'cursor-not-allowed opacity-50'
-                      : 'shadow-lg hover:scale-105 hover:shadow-xl active:scale-95'
+                      : 'shadow-lg hover:shadow-md'
               }
             `}
                     >

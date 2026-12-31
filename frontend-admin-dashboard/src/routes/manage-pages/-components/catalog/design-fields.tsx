@@ -137,7 +137,7 @@ export const SelectField = ({
     const unknown = value !== '' && !options.some((o) => o.value === value);
     return (
         <div>
-            <Label htmlFor={id} className="text-xs">
+            <Label htmlFor={id} className="text-caption text-neutral-600">
                 {label}
             </Label>
             <select

@@ -133,7 +133,7 @@ export function ProductSellingSection({ locked }: { locked: boolean }) {
                         />
                     </div>
                     {smallest !== null && (
-                        <p className="rounded-md bg-info-50 p-2 text-caption text-neutral-600">
+                        <p className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-caption text-neutral-700">
                             {t('products.selling.smallestCut', { amount: smallest })}
                         </p>
                     )}

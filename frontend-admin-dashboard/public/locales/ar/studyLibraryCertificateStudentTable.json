@@ -13,7 +13,8 @@
         "actions": "الإجراءات"
     },
     "actions": {
-        "generate": "إصدار"
+        "generate": "إصدار",
+        "makeAgain": "إعادة إصدار الشهادة"
     },
     "toast": {
         "regenerated": "تمت إعادة إصدار الشهادة",

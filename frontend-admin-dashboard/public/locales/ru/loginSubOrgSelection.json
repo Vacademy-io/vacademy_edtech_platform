@@ -11,5 +11,7 @@
     "idLabel": "ID: {{idPrefix}}...",
     "continueToPortal": "Перейти на портал",
     "selectASubOrg": "Выберите подорганизацию",
-    "backToLogin": "Назад ко входу"
+    "backToLogin": "Назад ко входу",
+    "searchByName": "Поиск по названию",
+    "noMatch": "Нет подразделения с таким названием."
 }

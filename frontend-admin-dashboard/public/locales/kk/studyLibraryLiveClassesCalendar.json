@@ -1,7 +1,8 @@
 {
     "view": {
         "list": "Тізім",
-        "calendar": "Күнтізбе"
+        "calendar": "Күнтізбе",
+        "label": "Көрініс"
     },
     "today": "Бүгін",
     "previousMonth": "Алдыңғы ай",

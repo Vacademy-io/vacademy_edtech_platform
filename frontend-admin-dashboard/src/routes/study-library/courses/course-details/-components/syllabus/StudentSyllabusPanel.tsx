@@ -161,7 +161,7 @@ export function StudentSyllabusPanel({ packageSessionId, userId, showBatch, quie
     return (
         <div className="space-y-4">
             {showBatch && (
-                <h3 className="text-subtitle font-semibold text-neutral-800">
+                <h3 className="text-title text-neutral-900">
                     {[d.batch.course_name, d.batch.level_name, d.batch.batch_name].filter(Boolean).join(' · ')}
                 </h3>
             )}
@@ -208,7 +208,7 @@ export function StudentSyllabusPanel({ packageSessionId, userId, showBatch, quie
 
             <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                    <h4 className="text-subtitle font-semibold text-neutral-800">
+                    <h4 className="text-title text-neutral-900">
                         Catch-up {count > 0 ? `(${count})` : ''}
                     </h4>
                     {picked.size > 0 && (
@@ -218,7 +218,7 @@ export function StudentSyllabusPanel({ packageSessionId, userId, showBatch, quie
                     )}
                 </div>
                 {count === 0 ? (
-                    <p className="rounded-md border border-dashed border-neutral-300 p-4 text-body text-neutral-500">
+                    <p className="py-2 text-body text-neutral-500">
                         Nothing to catch up: every portion due so far is covered.
                     </p>
                 ) : (

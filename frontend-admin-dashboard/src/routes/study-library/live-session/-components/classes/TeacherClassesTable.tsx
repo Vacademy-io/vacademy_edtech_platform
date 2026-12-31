@@ -29,9 +29,9 @@ interface Props {
 /** The classes of one teacher. What nobody measured says so, rather than showing zero. */
 export function TeacherClassesTable({ records, graceMinutes, onCorrect }: Props) {
     const { t } = useTranslation('teacherReport');
-    const notMeasured = <span className="text-neutral-400">{t('notMeasured')}</span>;
+    const notMeasured = <span className="text-neutral-500">{t('notMeasured')}</span>;
     return (
-        <div className="overflow-x-auto rounded-md border border-neutral-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-neutral-200">
             <Table>
                 <TableHeader>
                     <TableRow>

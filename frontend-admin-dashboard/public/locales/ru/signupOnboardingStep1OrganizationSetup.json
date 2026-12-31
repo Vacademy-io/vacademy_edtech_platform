@@ -8,5 +8,8 @@
     "schema": {
         "instituteNameRequired": "Укажите название института",
         "instituteTypeRequired": "Выберите тип института"
-    }
+    },
+    "addLogo": "Загрузить логотип",
+    "changeLogo": "Изменить логотип",
+    "logoHint": "Его можно добавить и позже."
 }

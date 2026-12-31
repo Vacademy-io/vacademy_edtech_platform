@@ -27,6 +27,7 @@ import {
     getTerminologyPlural,
 } from '@/components/common/layout-container/sidebar/utils';
 import { useTranslation } from 'react-i18next';
+import { formatNumber } from '@/lib/formatters';
 import {
     AccessBadge,
     SessionBatches,
@@ -72,7 +73,6 @@ function CardMetaRow({ test }: { test: TestContent }) {
             {hasWindow && (
                 <SessionMetaItem
                     icon={<CalendarBlank size={16} />}
-                    tone="primary"
                     label={t('meta.starts')}
                     value={toCardDate(test.bound_start_time)}
                 />
@@ -80,7 +80,6 @@ function CardMetaRow({ test }: { test: TestContent }) {
             {hasWindow && (
                 <SessionMetaItem
                     icon={<CalendarCheck size={16} />}
-                    tone="info"
                     label={t('meta.ends')}
                     value={toCardDate(test.bound_end_time)}
                 />
@@ -88,7 +87,6 @@ function CardMetaRow({ test }: { test: TestContent }) {
             {hasDuration && (
                 <SessionMetaItem
                     icon={<Timer size={16} />}
-                    tone="warning"
                     label={t('meta.duration')}
                     value={durationLabel}
                 />
@@ -96,17 +94,11 @@ function CardMetaRow({ test }: { test: TestContent }) {
             {hasWindow || hasDuration ? <SessionMetaDivider /> : null}
             <SessionMetaItem
                 icon={<UsersThree size={16} />}
-                tone="success"
                 label={t('meta.participants')}
-                value={
-                    <span className="font-semibold text-neutral-900">
-                        {test.user_registrations}
-                    </span>
-                }
+                value={formatNumber(test.user_registrations ?? 0)}
             />
             <SessionMetaItem
                 icon={<CheckSquareOffset size={16} />}
-                tone="neutral"
                 label={t('meta.evaluation')}
                 value={
                     test.evaluation_type === 'MANUAL'

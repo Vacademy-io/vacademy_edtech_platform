@@ -12,7 +12,6 @@
 
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { ArrowsLeftRight } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
@@ -171,26 +170,20 @@ export const BulkLeadStatusDialog = ({
             <div className="flex flex-col gap-4 p-4">
                 {admissionDialog}
                 {statusWarningDialog}
-                <div className="flex items-start gap-3 rounded-md border border-primary-200 bg-primary-50 p-3">
-                    <ArrowsLeftRight
-                        weight="fill"
-                        className="mt-0.5 size-5 shrink-0 text-primary-600"
-                    />
-                    <div className="flex flex-col gap-1">
-                        <p className="text-subtitle font-semibold text-primary-700">
-                            {responseIds.length === 1
-                                ? 'Change the status of 1 lead'
-                                : `Change the status of ${responseIds.length} leads`}
-                        </p>
-                        <p className="text-caption text-primary-700">
-                            Each lead keeps its own status history, so you can see what it was
-                            before. Any automation that listens for a status change will run.
-                        </p>
-                    </div>
+                <div className="flex flex-col gap-1">
+                    <p className="text-body font-semibold text-neutral-900">
+                        {responseIds.length === 1
+                            ? 'Change the status of 1 lead'
+                            : `Change the status of ${responseIds.length} leads`}
+                    </p>
+                    <p className="text-body text-neutral-600">
+                        Each lead keeps its own status history, so you can see what it was before.
+                        Any automation that listens for a status change will run.
+                    </p>
                 </div>
 
                 {options.length === 0 ? (
-                    <p className="text-caption text-neutral-400">
+                    <p className="text-caption text-neutral-500">
                         This institute has no active lead statuses yet.
                     </p>
                 ) : (

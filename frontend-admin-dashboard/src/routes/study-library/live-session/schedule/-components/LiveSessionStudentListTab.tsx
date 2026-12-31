@@ -227,7 +227,7 @@ export const LiveSessionStudentListTab = ({ form }: { form: UseFormReturn<FormDa
     return (
         <section className="flex max-w-full flex-col gap-8 overflow-visible">
             <div className="flex flex-col gap-5">
-                {!isAssessment && <StudentListHeader />}
+                {!isAssessment && <StudentListHeader embedded />}
                 <StudentFilters
                     currentSession={currentSession} // Now this will work
                     sessions={sessions}

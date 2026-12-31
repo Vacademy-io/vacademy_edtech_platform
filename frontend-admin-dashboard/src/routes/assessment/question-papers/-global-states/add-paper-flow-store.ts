@@ -5,12 +5,12 @@ export type AddPaperWay = 'ai' | 'upload' | 'vsmart' | 'manual';
 interface AddPaperFlowState {
     chooserOpen: boolean;
     way: AddPaperWay | null;
-    /** A file picked in another way that VSmart AI should start reading on open. */
+    /** A file picked in another way that the AI should start reading on open. */
     vsmartFile: File | null;
     setChooserOpen: (open: boolean) => void;
     /** Open one flow directly (from the chooser or the empty state). */
     pickWay: (way: AddPaperWay) => void;
-    /** A PDF dropped in the Word / HTML upload: VSmart AI reads it instead. */
+    /** A PDF dropped in the Word / HTML upload: the AI reads it instead. */
     handOffToVsmart: (file: File) => void;
     closeWay: () => void;
     backToChooser: () => void;

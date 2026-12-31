@@ -2,5 +2,11 @@
     "errorTitle": "Algo salió mal",
     "errorMessage": "No pudimos cargar los datos de cobros en este momento.",
     "retryLoading": "Reintentar carga",
-    "analyzingData": "Analizando datos financieros..."
+    "analyzingData": "Analizando datos financieros...",
+    "progress": {
+        "sentence": "{{collected}} cobrados frente a {{expected}} vencidos hasta hoy. Los pagos adelantados también cuentan.",
+        "collected": "Cobrado",
+        "overdue": "Vencido",
+        "later": "Aún no vence"
+    }
 }

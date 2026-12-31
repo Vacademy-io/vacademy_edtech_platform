@@ -15,13 +15,13 @@
  */
 import type { ReactNode } from 'react';
 import { CheckCircle } from '@phosphor-icons/react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import {
     FORM_TEMPLATES,
     type AudienceFormAppearance,
     type AudienceFormTemplate,
 } from '@/services/audience-form-appearance';
+import { SectionCard } from '@/components/design-system/section-card';
 
 // ─── Miniature building blocks ───────────────────────────────────────────────
 
@@ -139,7 +139,7 @@ const THUMBNAILS: Record<AudienceFormTemplate, ReactNode> = {
         </div>
     ),
     gradient: (
-        <div className="flex h-full flex-col bg-gradient-to-br from-primary-500 via-primary-400 to-primary-300">
+        <div className="flex h-full flex-col bg-primary-500">
             <HeaderBar />
             <div className="mx-auto flex w-4/5 flex-1 flex-col justify-center gap-2 py-2">
                 <Heading light />
@@ -149,7 +149,7 @@ const THUMBNAILS: Record<AudienceFormTemplate, ReactNode> = {
     ),
     dark: (
         <div className="relative flex h-full flex-col overflow-hidden bg-neutral-900">
-            <div className="absolute -top-6 left-1/2 size-16 -translate-x-1/2 rounded-full bg-primary-500 opacity-40 blur-xl" />
+            
             <HeaderBar dark />
             <div className="relative flex flex-1 items-center gap-2 p-2">
                 <div className="flex w-2/5 flex-col gap-1.5">
@@ -171,7 +171,7 @@ const THUMBNAILS: Record<AudienceFormTemplate, ReactNode> = {
             </div>
             <div className="relative mx-auto flex w-4/5 flex-1 flex-col justify-center gap-2 py-2">
                 <Heading />
-                <FormCard className="bg-white/70 shadow-md backdrop-blur-sm" />
+                <FormCard className="bg-white shadow-md" />
             </div>
         </div>
     ),
@@ -205,12 +205,11 @@ export const FormTemplatePicker = ({
     description = 'How the public form page looks when someone opens the link.',
     disabled = false,
 }: FormTemplatePickerProps) => (
-    <Card className="rounded-sm bg-neutral-50/50 shadow-none">
-        <CardHeader className="border-b bg-neutral-100/50 p-4">
-            <CardTitle className="text-base font-semibold text-neutral-800">{title}</CardTitle>
-            <p className="text-xs text-neutral-500">{description}</p>
-        </CardHeader>
-        <CardContent className="space-y-3 p-4">
+    <SectionCard
+        title={title}
+        description={description}
+        bodyClassName="space-y-3"
+    >
             <div
                 role="radiogroup"
                 aria-label={title}
@@ -234,8 +233,8 @@ export const FormTemplatePicker = ({
                                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
                                 'disabled:cursor-not-allowed disabled:opacity-60',
                                 selected
-                                    ? 'border-primary-500 ring-2 ring-primary-500'
-                                    : 'border-neutral-200 hover:border-primary-300 hover:shadow-sm'
+                                    ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
+                                    : 'border-neutral-200 hover:border-primary-300'
                             )}
                         >
                             <div
@@ -268,8 +267,7 @@ export const FormTemplatePicker = ({
                 heading in Brand Banner, Split Screen and Framed Card. Logo Backdrop uses the
                 institute logo from Settings.
             </p>
-        </CardContent>
-    </Card>
+        </SectionCard>
 );
 
 export default FormTemplatePicker;

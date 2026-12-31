@@ -79,7 +79,7 @@ const Frame = ({
 }) => (
     <div className="space-y-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
         {title && (
-            <p className="flex items-center gap-1.5 text-caption font-medium uppercase tracking-wide text-neutral-500">
+            <p className="flex items-center gap-1.5 text-caption font-medium text-neutral-600">
                 {icon}
                 {title}
             </p>
@@ -197,7 +197,7 @@ export const CardView = ({ card }: { card: SiteAssistantCard }) => {
                     <p className="text-sm font-medium text-neutral-800">{card.title}</p>
                     <p className="whitespace-pre-line text-caption text-neutral-600">{card.body}</p>
                     {card.endsAt && (
-                        <p className="text-caption text-neutral-400">Until {when(card.endsAt)}</p>
+                        <p className="text-caption text-neutral-500">Until {when(card.endsAt)}</p>
                     )}
                 </Frame>
             );
@@ -243,7 +243,7 @@ export const CardView = ({ card }: { card: SiteAssistantCard }) => {
                         ))}
                     </ul>
                     {card.consentText && (
-                        <p className="text-caption text-neutral-400">{card.consentText}</p>
+                        <p className="text-caption text-neutral-500">{card.consentText}</p>
                     )}
                 </Frame>
             );

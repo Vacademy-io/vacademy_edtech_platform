@@ -6,9 +6,7 @@ import {
     ArrowClockwise,
     ArrowLeft,
     ArrowSquareOut,
-    BookOpenText,
     ChatCenteredText,
-    UserCircleMinus,
     WarningCircle,
 } from '@phosphor-icons/react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -28,6 +26,7 @@ import {
 import { STATUS_META, blockLongLabel, formatDate } from './status-meta';
 import { CellDialog, type MarkPayload } from './CellDialog';
 import { EmptyState } from './EmptyState';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /** The learner's block as a grid entry, for CellDialog; undefined when never marked. */
 const toEntry = (userId: string, block: SyllabusLearnerBlock): SyllabusProgressEntry | undefined =>
@@ -101,11 +100,7 @@ export function LearnerProgress({
         return (
             <div className="space-y-4">
                 {backButton}
-                <EmptyState
-                    icon={<UserCircleMinus className="size-8" aria-hidden />}
-                    title={t('learner.notYoursTitle')}
-                    body={t('learner.notYoursBody')}
-                />
+                <EmptyState title={t('learner.notYoursTitle')} body={t('learner.notYoursBody')} />
             </div>
         );
     }
@@ -158,11 +153,7 @@ export function LearnerProgress({
             </div>
 
             {data.courses.length === 0 ? (
-                <EmptyState
-                    icon={<BookOpenText className="size-8" aria-hidden />}
-                    title={t('learner.noCoursesTitle')}
-                    body={t('learner.noCoursesBody')}
-                />
+                <EmptyState title={t('learner.noCoursesTitle')} body={t('learner.noCoursesBody')} />
             ) : (
                 data.courses.map((course) => (
                     <CourseCard
@@ -205,23 +196,17 @@ function CourseCard({
 }) {
     const { t, i18n } = useTranslation('syllabusProgress');
     return (
-        <section className="rounded-lg border border-border bg-card">
-            <header className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                    <h3 className="text-subtitle font-semibold text-neutral-800">
-                        {t('search.batchName', {
-                            course: course.course_name,
-                            stage: course.level_name,
-                            batch: course.batch_name,
-                        })}
-                    </h3>
-                    <p className="text-caption text-neutral-500">
-                        {t('learner.summary', {
-                            done: course.completed_blocks,
-                            total: course.total_blocks,
-                        })}
-                    </p>
-                </div>
+        <SectionCard
+            title={t('search.batchName', {
+                course: course.course_name,
+                stage: course.level_name,
+                batch: course.batch_name,
+            })}
+            description={t('learner.summary', {
+                done: course.completed_blocks,
+                total: course.total_blocks,
+            })}
+            actions={
                 <MyButton
                     type="button"
                     buttonType="secondary"
@@ -231,7 +216,9 @@ function CourseCard({
                 >
                     <ArrowSquareOut className="size-4" aria-hidden /> {t('learner.openBatch')}
                 </MyButton>
-            </header>
+            }
+            flush
+        >
             <p className="px-4 pt-3 text-caption text-neutral-500">{t('learner.markHint')}</p>
             <ul className="divide-y divide-border p-2">
                 {course.blocks.map((block) => {
@@ -269,7 +256,6 @@ function CourseCard({
                                         <span className="flex items-start gap-1 text-caption text-neutral-700">
                                             <ChatCenteredText
                                                 className="mt-0.5 size-4 shrink-0 text-primary-500"
-                                                weight="fill"
                                                 aria-label={t('legend.note')}
                                             />
                                             <span className="break-words">
@@ -302,6 +288,6 @@ function CourseCard({
                     );
                 })}
             </ul>
-        </section>
+        </SectionCard>
     );
 }

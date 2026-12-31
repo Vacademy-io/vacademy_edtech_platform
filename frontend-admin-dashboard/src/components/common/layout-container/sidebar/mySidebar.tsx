@@ -39,7 +39,7 @@ import {
     getSubOrgInstituteQuery,
 } from '@/services/student-list-section/getInstituteDetails';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
-import { filterMenuItems } from './helper';
+import { filterMenuItems, isSidebarLinkActive } from './helper';
 import { useActiveSidebarSection } from './use-active-sidebar-section';
 import { useTitleStore } from '@/stores/useTitleStore';
 import {
@@ -592,20 +592,14 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
         // they win over a static entry for the same route — e.g. an ERP custom tab
         // pointing at /manage-students/students-list, which CRM > Manage Contacts
         // also links to, must not flip the rail to CRM.
-        const findMatchingCategories = (): Array<SidebarCategory> => {
-            if (isVoltSubdomain) return ['LMS'];
+        const collectCategories = (
+            onRoute: (link?: string) => boolean
+        ): Array<SidebarCategory> => {
             const hits: Array<SidebarCategory> = [];
             const push = (cat?: SidebarCategory | SidebarCategory[]) => {
                 for (const c of Array.isArray(cat) ? cat : [resolveGroup(cat)]) {
                     if (!hits.includes(c)) hits.push(c);
                 }
-            };
-            // The pathname never has a query, so compare a link by its path only — a
-            // link like '/assessment/create-assessment/defaultId/EXAM?currentStep=0'
-            // must still claim the test wizard for LMS.
-            const onRoute = (link?: string) => {
-                const path = link?.split('?')[0];
-                return !!path && currentRoute.startsWith(path);
             };
 
             // Custom tabs from the saved role config — these have their own category.
@@ -634,6 +628,24 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
             }
 
             return hits;
+        };
+        const findMatchingCategories = (): Array<SidebarCategory> => {
+            if (isVoltSubdomain) return ['LMS'];
+            // First the links that are this very page, query included. "Reports › UTM"
+            // (?tab=utm, Marketing) must not claim the plain Reports page, a line of the
+            // Sales menu: Marketing would open with nothing marked.
+            const search = router.state.location.search as Record<string, unknown>;
+            const exact = collectCategories((link) =>
+                isSidebarLinkActive(link, currentRoute, search)
+            );
+            // Then by path only: a link like
+            // '/assessment/create-assessment/defaultId/EXAM?currentStep=0' must still claim
+            // the test wizard for LMS at any step.
+            const byPath = collectCategories((link) => {
+                const path = link?.split('?')[0];
+                return !!path && currentRoute.startsWith(path);
+            });
+            return [...exact, ...byPath.filter((c) => !exact.includes(c))];
         };
 
         const matches = findMatchingCategories();

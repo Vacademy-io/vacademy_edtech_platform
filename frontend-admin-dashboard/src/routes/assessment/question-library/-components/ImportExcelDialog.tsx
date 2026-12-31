@@ -241,7 +241,7 @@ export const ImportExcelDialog = ({
 
                         {paths.length > 0 && (
                             <div className="flex flex-col gap-2">
-                                <span className="text-caption font-semibold uppercase text-neutral-500">
+                                <span className="text-caption font-medium text-neutral-500">
                                     {t('excel.whereTheyGo')}
                                 </span>
                                 <ul className="flex flex-col divide-y divide-neutral-100 rounded-md border border-neutral-200">

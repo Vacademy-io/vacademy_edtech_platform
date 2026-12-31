@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import type { DropdownItem } from '@/components/design-system/utils/types/dropdown-types';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { useOfflineAccessEnabled } from '@/routes/settings/-hooks/use-offline-access-enabled';
+import { actionName } from '@/lib/action-names';
 
 export const SlidesMenuOption = ({
     extraOptions = [],
@@ -144,8 +145,17 @@ export const SlidesMenuOption = ({
     return (
         <>
             {menuOptions.length > 0 && (
-                <MyDropdown dropdownList={menuOptions} onSelect={handleSelect}>
-                    <MyButton buttonType="secondary" scale="large" layoutVariant="icon">
+                <MyDropdown
+                    label={actionName('more')}
+                    dropdownList={menuOptions}
+                    onSelect={handleSelect}
+                >
+                    <MyButton
+                        title={actionName('more')}
+                        buttonType="secondary"
+                        scale="large"
+                        layoutVariant="icon"
+                    >
                         <DotsThree />
                     </MyButton>
                 </MyDropdown>

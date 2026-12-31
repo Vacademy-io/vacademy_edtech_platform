@@ -1,6 +1,5 @@
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
-import { MyInput } from '@/components/design-system/input';
 import {
     Dialog,
     DialogContent,
@@ -11,16 +10,7 @@ import {
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useRouter } from '@tanstack/react-router';
-import {
-    ArrowRight,
-    CircleNotch,
-    EnvelopeSimple,
-    MagnifyingGlass,
-    Plus,
-    Users,
-    WarningCircle,
-    XCircle,
-} from '@phosphor-icons/react';
+import { ArrowRight, CircleNotch, Plus } from '@phosphor-icons/react';
 import { handleFetchInviteLinks, handleMakeInviteLinkDefault } from '../-services/get-invite-links';
 import { MyPagination } from '@/components/design-system/pagination';
 import { usePaginationState } from '@/hooks/pagination';
@@ -36,6 +26,8 @@ import createInviteLink from '@/routes/manage-students/invite/-utils/createInvit
 import { useDebouncedValue } from '@/routes/erp/people/-hooks/use-debounced-value';
 import { useTranslation } from 'react-i18next';
 import { InviteLinkCard } from './invite-links/invite-link-card';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
 
 type FlattenedInviteLink = InviteLinkDataInterface & { packageSessionId: string };
 
@@ -219,36 +211,22 @@ const InviteDetailsComponent = ({
                     </MyButton>
                 </DialogTrigger>
                 <DialogContent className="flex max-h-dialog-tall w-dialog-xl flex-col gap-0 overflow-hidden p-0">
-                    <DialogHeader className="shrink-0 rounded-t-lg border-b border-primary-100 bg-primary-50 p-4">
-                        <DialogTitle className="flex items-center gap-2 font-normal text-primary-500">
-                            <EnvelopeSimple className="size-5" />
+                    <DialogHeader className="shrink-0 border-b border-neutral-200 p-4">
+                        <DialogTitle className="flex items-center gap-2">
                             {t('inviteLinks')}
                         </DialogTitle>
                     </DialogHeader>
 
                     {/* Toolbar: search + count. Sticky above the scrolling list. */}
                     <div className="flex shrink-0 flex-col gap-3 border-b border-neutral-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="relative w-full sm:max-w-md">
-                            <MyInput
-                                inputType="text"
-                                input={searchInput}
-                                onChangeFunction={(e) => setSearchInput(e.target.value)}
-                                inputPlaceholder={t('searchPlaceholder')}
-                                className="w-full px-9 sm:w-full"
-                                aria-label={t('searchPlaceholder')}
-                            />
-                            <MagnifyingGlass className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-neutral-500" />
-                            {searchInput && (
-                                <button
-                                    type="button"
-                                    onClick={() => setSearchInput('')}
-                                    aria-label={t('clearSearch')}
-                                    className="absolute end-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 focus:outline-none"
-                                >
-                                    <XCircle className="size-4" />
-                                </button>
-                            )}
-                        </div>
+                        <SearchField
+                            value={searchInput}
+                            onChange={(e) => setSearchInput(e.target.value)}
+                            placeholder={t('searchPlaceholder')}
+                            aria-label={t('searchPlaceholder')}
+                            onClear={() => setSearchInput('')}
+                            clearLabel={t('clearSearch')}
+                        />
                         <p className="flex shrink-0 items-center gap-1.5 text-caption text-neutral-500">
                             {isFetching && (
                                 <CircleNotch
@@ -271,18 +249,21 @@ const InviteDetailsComponent = ({
                                 ))}
                             </div>
                         ) : isError ? (
-                            <div className="flex flex-col items-center gap-2 py-10 text-center">
-                                <WarningCircle className="size-8 text-danger-600" />
-                                <p className="text-body text-neutral-600">{t('loadError')}</p>
-                                <MyButton
-                                    type="button"
-                                    scale="small"
-                                    buttonType="secondary"
-                                    onClick={() => refetch()}
-                                >
-                                    {t('retry')}
-                                </MyButton>
-                            </div>
+                            <EmptyState
+                                compact
+                                tone="danger"
+                                title={t('loadError')}
+                                action={
+                                    <MyButton
+                                        type="button"
+                                        scale="small"
+                                        buttonType="secondary"
+                                        onClick={() => refetch()}
+                                    >
+                                        {t('retry')}
+                                    </MyButton>
+                                }
+                            />
                         ) : hasResults ? (
                             groupedEntries.map(([packageSessionId, inviteLinksArr]) => (
                                 <section
@@ -292,9 +273,6 @@ const InviteDetailsComponent = ({
                                     {/* Batch header */}
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <div className="flex min-w-0 items-center gap-2">
-                                            <div className="rounded-md bg-primary-100 p-1 text-primary-500">
-                                                <Users size={18} />
-                                            </div>
                                             <span className="truncate text-subtitle font-semibold text-neutral-700">
                                                 {batchLabel(packageSessionId)}
                                             </span>
@@ -356,24 +334,26 @@ const InviteDetailsComponent = ({
                                 </section>
                             ))
                         ) : (
-                            <div className="flex flex-col items-center gap-2 py-10 text-center">
-                                <MagnifyingGlass className="size-8 text-neutral-300" />
-                                <p className="text-body text-neutral-600">
-                                    {isSearching
+                            <EmptyState
+                                compact
+                                title={
+                                    isSearching
                                         ? t('noSearchResults', { term: searchTerm })
-                                        : t('noInviteLinksAvailable')}
-                                </p>
-                                {isSearching && (
-                                    <MyButton
-                                        type="button"
-                                        scale="small"
-                                        buttonType="text"
-                                        onClick={() => setSearchInput('')}
-                                    >
-                                        {t('clearSearch')}
-                                    </MyButton>
-                                )}
-                            </div>
+                                        : t('noInviteLinksAvailable')
+                                }
+                                action={
+                                    isSearching && (
+                                        <MyButton
+                                            type="button"
+                                            scale="small"
+                                            buttonType="text"
+                                            onClick={() => setSearchInput('')}
+                                        >
+                                            {t('clearSearch')}
+                                        </MyButton>
+                                    )
+                                }
+                            />
                         )}
                         {hasResults && (inviteLinks?.totalPages ?? 1) > 1 && (
                             <MyPagination
@@ -423,7 +403,7 @@ const InviteDetailsComponent = ({
                             buttonType="primary"
                             onClick={handleConfirmDelete}
                             disabled={deleteMutation.isPending}
-                            className="bg-danger-600 hover:bg-danger-500 active:bg-danger-500"
+                            className="bg-danger-600 text-white hover:bg-danger-500 active:bg-danger-500"
                         >
                             {deleteMutation.isPending
                                 ? t('deleteDialog.deleting')

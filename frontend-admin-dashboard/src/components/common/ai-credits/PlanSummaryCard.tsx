@@ -43,8 +43,8 @@ export function PlanSummaryCard({
         <>
             <div className="flex items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-1.5">
-                    <SealCheck className="size-4 shrink-0 text-purple-500" weight="fill" />
-                    <span className="truncate text-xs font-semibold text-neutral-800">
+                    <SealCheck className="size-4 shrink-0 text-primary-500" weight="fill" />
+                    <span className="truncate text-body font-semibold text-neutral-900">
                         {brand.scrubText(data.plan.name)}
                     </span>
                     {paymentDue && (
@@ -55,7 +55,7 @@ export function PlanSummaryCard({
                         />
                     )}
                     {data.plan.status === 'GRACE' && (
-                        <span className="rounded bg-warning-50 px-1 py-0.5 text-2xs font-semibold text-warning-700">
+                        <span className="rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                             {t('plan.grace')}
                         </span>
                     )}
@@ -89,7 +89,7 @@ export function PlanSummaryCard({
                                 ? '[&>div]:bg-danger-500'
                                 : (pct ?? 0) >= 80
                                   ? '[&>div]:bg-warning-500'
-                                  : '[&>div]:bg-purple-500'
+                                  : '[&>div]:bg-primary-500'
                         )}
                     />
                 </div>
@@ -108,5 +108,5 @@ export function PlanSummaryCard({
         </>
     );
 
-    return <div className="rounded-xl border border-purple-100 bg-white p-2.5">{body}</div>;
+    return <div className="rounded-xl border border-neutral-200 bg-card p-4">{body}</div>;
 }

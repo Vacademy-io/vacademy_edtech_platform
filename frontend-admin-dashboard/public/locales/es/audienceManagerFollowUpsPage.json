@@ -58,19 +58,21 @@
             "selfAllCaughtUp": "Todo al día",
             "noOverdue": "No hay seguimientos vencidos",
             "nothingToday": "Nada vence hoy",
-            "noUpcoming": "No hay seguimientos próximos en los siguientes 7 días",
+            "noUpcoming": "No hay seguimientos próximos",
             "default": "No hay seguimientos",
             "noMatches": "Ningún seguimiento coincide con su búsqueda"
         },
         "description": {
-            "overdueNudge_one": "Tiene {{count, number}} tarea vencida: cambie a \"Pendientes\" arriba.",
-            "overdueNudge_many": "Tiene {{count, number}} tareas vencidas: cambie a \"Pendientes\" arriba.",
-            "overdueNudge_other": "Tiene {{count, number}} tareas vencidas: cambie a \"Pendientes\" arriba.",
+            "overdueNudge_one": "Tiene {{count, number}} seguimiento vencido.",
+            "overdueNudge_many": "Tiene {{count, number}} seguimientos vencidos.",
+            "overdueNudge_other": "Tiene {{count, number}} seguimientos vencidos.",
             "upcomingNudge": "Cambie a \"Próximos\" arriba para ver lo que vence a continuación.",
             "teamAllCaughtUp": "El equipo está al día con los seguimientos en esta vista.",
             "selfAllCaughtUp": "No tiene seguimientos pendientes en esta vista.",
             "noMatches": "Nada coincide con “{{query}}”. Borre la búsqueda para ver toda la cola."
-        }
+        },
+        "showOverdue": "Ver los seguimientos atrasados",
+        "showUpcoming": "Ver los próximos seguimientos"
     },
     "search": {
         "placeholder": "Buscar nombre, teléfono o correo electrónico…"

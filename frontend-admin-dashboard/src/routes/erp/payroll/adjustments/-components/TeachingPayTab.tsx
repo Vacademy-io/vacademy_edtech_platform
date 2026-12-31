@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { toast } from 'sonner';
-import { CalendarCheck, Sparkle, Calculator } from '@phosphor-icons/react';
+import { CalendarCheck, Calculator } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { MyButton } from '@/components/design-system/button';
@@ -43,6 +44,7 @@ import {
     formatCount,
     formatHours,
 } from './variable-pay-shared';
+import { StatStrip } from '@/components/design-system/stat-strip';
 
 /**
  * Variable Pay → Teaching Pay.
@@ -251,7 +253,7 @@ export const TeachingPayTab = () => {
                             <span
                                 className={cn(
                                     'text-body',
-                                    r.no_employee_profile ? 'text-neutral-400' : 'text-neutral-700'
+                                    r.no_employee_profile ? 'text-neutral-500' : 'text-neutral-700'
                                 )}
                             >
                                 {r.employee_name || r.employee_code || r.key || '—'}
@@ -270,7 +272,7 @@ export const TeachingPayTab = () => {
                         className={cn(
                             'block text-end tabular-nums',
                             row.original.no_employee_profile
-                                ? 'text-neutral-400'
+                                ? 'text-neutral-500'
                                 : 'text-neutral-600'
                         )}
                     >
@@ -286,7 +288,7 @@ export const TeachingPayTab = () => {
                         className={cn(
                             'block text-end tabular-nums',
                             row.original.no_employee_profile
-                                ? 'text-neutral-400'
+                                ? 'text-neutral-500'
                                 : 'text-neutral-600'
                         )}
                     >
@@ -302,7 +304,7 @@ export const TeachingPayTab = () => {
                         className={cn(
                             'block text-end tabular-nums',
                             row.original.no_employee_profile
-                                ? 'text-neutral-400'
+                                ? 'text-neutral-500'
                                 : 'text-neutral-600'
                         )}
                     >
@@ -424,7 +426,7 @@ export const TeachingPayTab = () => {
                             loadingText={t('creatingLoading')}
                             disabled={!hasPreview || eligibleCount === 0}
                         >
-                            <Sparkle size={16} />
+                            <AiMark size={16} />
                             {t('materializePayButton')}
                         </MyButton>
                     )}
@@ -432,7 +434,7 @@ export const TeachingPayTab = () => {
             </Card>
 
             {hasPreview && (
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <StatStrip compact>
                     <VariablePayStat label={t('statTeachersPriced')} value={pay?.eligible_count ?? 0} />
                     <VariablePayStat
                         label={t('statTotalTeachingPay')}
@@ -444,7 +446,7 @@ export const TeachingPayTab = () => {
                         label={t('statAlreadyMaterialized')}
                         value={pay?.skipped_existing_count ?? 0}
                     />
-                </div>
+                </StatStrip>
             )}
 
             {summaryQuery.isError ? (

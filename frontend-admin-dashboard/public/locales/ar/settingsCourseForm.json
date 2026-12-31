@@ -4,7 +4,7 @@
         "saving": "جارٍ الحفظ...",
         "saveChanges": "حفظ التغييرات"
     },
-    "unsavedChanges": "لديك تغييرات غير محفوظة. لا تنسَ حفظ تحديثاتك.",
+    "unsavedChanges": "تغييرات غير محفوظة",
     "courseInformation": {
         "heading": "متطلبات معلومات الدورة",
         "descriptionRequired": "الوصف مطلوب",

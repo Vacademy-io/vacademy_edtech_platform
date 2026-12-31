@@ -28,7 +28,7 @@
     "nextVersion": "Version suivante",
     "hideHtml": "Masquer le HTML",
     "viewEditHtml": "Voir / modifier le HTML",
-    "reportsResultsHint": "✓ Les résultats sont envoyés au carnet de notes — vous avez obtenu {{result}} dans cet aperçu.",
+    "reportsResultsHint": "Les résultats sont envoyés au carnet de notes — vous avez obtenu {{result}} dans cet aperçu.",
     "wrongCount_one": "{{count}} erreur",
     "wrongCount_many": "{{count}} erreurs",
     "wrongCount_other": "{{count}} erreurs",

@@ -5,7 +5,6 @@ import { CaretRight, WarningCircle } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { MyTable, type TableData } from '@/components/design-system/table';
 import { MyButton } from '@/components/design-system/button';
-import { cn } from '@/lib/utils';
 import { quizResultsOverviewQueryOptions } from '../../-services/quiz-results-services';
 import QuizResultsOverview from './QuizResultsOverview';
 import {
@@ -23,6 +22,7 @@ import {
     formatRelative,
     scoreToneOf,
 } from './quiz-results-shared';
+import { Segmented } from '@/components/design-system/segmented';
 
 const STORAGE_KEY = 'quiz-results-depth';
 
@@ -151,7 +151,7 @@ export default function QuizResultsDepthView({
                                 {group.name ?? t('notMapped')}
                             </div>
                             {group.parentPath.length > 0 && (
-                                <div className="truncate text-caption text-neutral-400">
+                                <div className="truncate text-caption text-neutral-500">
                                     {group.parentPath.join(' › ')}
                                 </div>
                             )}
@@ -168,7 +168,7 @@ export default function QuizResultsDepthView({
                     <div className="text-end tabular-nums">
                         <div className="text-neutral-700">{row.original.quizCount}</div>
                         {row.original.quizzesNotStarted > 0 && (
-                            <div className="text-caption text-neutral-400">
+                            <div className="text-caption text-neutral-500">
                                 {t('notStarted', { count: row.original.quizzesNotStarted })}
                             </div>
                         )}
@@ -203,7 +203,7 @@ export default function QuizResultsDepthView({
                 accessorFn: (row) => row.avgScorePercent ?? -1,
                 cell: ({ row }) =>
                     row.original.attemptedPairs === 0 ? (
-                        <span className="text-caption text-neutral-400">{t('noAttempts')}</span>
+                        <span className="text-caption text-neutral-500">{t('noAttempts')}</span>
                     ) : (
                         <ScoreMeter
                             percent={row.original.avgScorePercent}
@@ -218,7 +218,7 @@ export default function QuizResultsDepthView({
                 accessorFn: (row) => row.passedLearners ?? -1,
                 cell: ({ row }) =>
                     row.original.passedLearners === null ? (
-                        <div className="text-end text-caption text-neutral-400">
+                        <div className="text-end text-caption text-neutral-500">
                             {t('noPassMark')}
                         </div>
                     ) : (
@@ -303,32 +303,13 @@ export default function QuizResultsDepthView({
     return (
         <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-3">
-                <div
-                    className="inline-flex w-fit gap-1 rounded-lg border border-neutral-200 bg-neutral-50 p-1"
-                    role="group"
-                    aria-label={t('levelAriaLabel')}
-                >
-                    {availableLevels.map((option) => {
-                        const isActive = activeLevel === option;
-                        return (
-                            <button
-                                key={option}
-                                type="button"
-                                aria-pressed={isActive}
-                                onClick={() => chooseLevel(option)}
-                                className={cn(
-                                    'cursor-pointer rounded-md px-3 py-1 text-caption transition-colors duration-200',
-                                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300',
-                                    isActive
-                                        ? 'bg-white font-semibold text-neutral-800 shadow-sm'
-                                        : 'text-neutral-500 hover:text-neutral-700'
-                                )}
-                            >
-                                {levelLabel[option]}
-                            </button>
-                        );
-                    })}
-                </div>
+                <Segmented
+                    label={t('levelAriaLabel')}
+                    size="small"
+                    value={activeLevel}
+                    onChange={chooseLevel}
+                    options={availableLevels.map((option) => ({ value: option, label: levelLabel[option] }))}
+                />
 
                 {hasScope && (
                     <nav

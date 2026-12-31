@@ -12,6 +12,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
 import type { LiveActivityAnalytics, NamedCount } from '../-services/live-activity-service';
+import { formatTime } from '@/lib/formatters';
 
 /**
  * Dashboard charts.
@@ -65,7 +66,7 @@ export function EnrolmentFunnel({ data }: { data: LiveActivityAnalytics }) {
                                     <span className="text-neutral-600">{stage.name}</span>
                                     <span className="font-medium tabular-nums text-neutral-700">
                                         {stage.count.toLocaleString(i18n.language)}
-                                        <span className="ms-1.5 text-neutral-400">
+                                        <span className="ms-1.5 text-neutral-500">
                                             {Math.round(pct)}%
                                         </span>
                                     </span>
@@ -82,7 +83,7 @@ export function EnrolmentFunnel({ data }: { data: LiveActivityAnalytics }) {
                                     />
                                 </div>
                                 {dropped !== null && dropped > 0 && (
-                                    <div className="mt-0.5 text-caption text-neutral-400">
+                                    <div className="mt-0.5 text-caption text-neutral-500">
                                         {dropped.toLocaleString(i18n.language)} dropped off here
                                     </div>
                                 )}
@@ -97,7 +98,7 @@ export function EnrolmentFunnel({ data }: { data: LiveActivityAnalytics }) {
 
 export function ActivityTimeline({ data }: { data: LiveActivityAnalytics }) {
     const points = data.timeline.map((b) => ({
-        label: new Date(b.startEpochMillis).toLocaleTimeString([], { hour: '2-digit' }),
+        label: formatTime(b.startEpochMillis, { minute: undefined }),
         count: b.count,
     }));
     const total = points.reduce((sum, p) => sum + p.count, 0);
@@ -136,7 +137,7 @@ export function ActivityTimeline({ data }: { data: LiveActivityAnalytics }) {
                         />
                         <ChartTooltip />
                         <Area
-                            type="monotone"
+                            type="linear"
                             dataKey="count"
                             stroke={DATA_HUE}
                             strokeWidth={2}
@@ -268,7 +269,7 @@ function Card({
     return (
         <div className="rounded-lg border border-neutral-200 bg-white p-4">
             <div className="mb-3">
-                <h3 className="text-body font-medium text-neutral-700">{title}</h3>
+                <h3 className="text-body font-semibold text-neutral-900">{title}</h3>
                 {subtitle && <p className="text-caption text-neutral-500">{subtitle}</p>}
             </div>
             {children}

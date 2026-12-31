@@ -4,6 +4,7 @@ import { Separator } from '@/components/ui/separator';
 import { Info } from '@phosphor-icons/react';
 import { getTerminology, getTerminologyPlural } from '../../layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { actionName } from '@/lib/action-names';
 
 const CourseInfoData: {
     name: string;
@@ -34,10 +35,11 @@ export const CourseInfoDialog = () => {
             dialogWidth="w-[700px]"
             trigger={
                 <Button
+                    title={actionName('info')}
                     variant="ghost"
                     className="text-neutral-500 hover:bg-white hover:text-primary-500"
                 >
-                    <Info weight="fill" />
+                    <Info />
                 </Button>
             }
         >
@@ -47,7 +49,7 @@ export const CourseInfoDialog = () => {
                         <div className="flex flex-col gap-2">
                             <p className="text-lg font-semibold">{info.name}:</p>
                             <p className="text-sm text-neutral-500">{info.answer}</p>
-                            <p className="text-sm text-neutral-400">Example: {info.example}</p>
+                            <p className="text-sm text-neutral-500">Example: {info.example}</p>
                         </div>
                         {index != 2 && <Separator />}
                     </div>

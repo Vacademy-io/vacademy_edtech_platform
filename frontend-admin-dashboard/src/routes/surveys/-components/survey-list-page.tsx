@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/design-system/empty-state';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -5,7 +6,6 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { toast } from 'sonner';
 import {
     ChartBar,
-    ClipboardText,
     DotsThree,
     LinkSimple,
     PencilSimple,
@@ -43,6 +43,8 @@ import type { SurveyRow, SurveyStatus } from '../-types/survey-types';
 import { surveyErrorMessage } from '../-utils/survey-errors';
 import { publicSurveyUrl } from '../-utils/survey-link';
 import { SurveyShareDialog } from './survey-share-dialog';
+import { PageHeader } from '@/components/design-system/page-header';
+import { formatDate } from '@/lib/formatters';
 
 type Filter = 'ALL' | SurveyStatus;
 
@@ -75,7 +77,7 @@ export function SurveyListPage() {
     const [shareId, setShareId] = useState<string | null>(null);
 
     useEffect(() => {
-        setNavHeading(<h1 className="font-medium">{t('list.title')}</h1>);
+        setNavHeading(t('list.title'));
     }, [setNavHeading, t]);
 
     const rows = useMemo(() => query.data ?? [], [query.data]);
@@ -176,7 +178,7 @@ export function SurveyListPage() {
                 cell: ({ row }) => (
                     <span className="text-body text-neutral-600">
                         {row.original.ends_at
-                            ? new Date(row.original.ends_at).toLocaleDateString(i18n.language)
+                            ? formatDate(row.original.ends_at)
                             : '—'}
                     </span>
                 ),
@@ -200,7 +202,7 @@ export function SurveyListPage() {
                                     })
                                 }
                             >
-                                <PencilSimple className="me-1 size-3" />
+                                <PencilSimple className="size-3" />
                                 {t('list.edit')}
                             </MyButton>
                             <MyButton
@@ -214,7 +216,7 @@ export function SurveyListPage() {
                                     })
                                 }
                             >
-                                <ChartBar className="me-1 size-3" />
+                                <ChartBar className="size-3" />
                                 {t('list.results')}
                             </MyButton>
                             <MyButton
@@ -223,7 +225,7 @@ export function SurveyListPage() {
                                 className="sm:min-w-0"
                                 onClick={() => setShareId(r.id)}
                             >
-                                <ShareNetwork className="me-1 size-3" />
+                                <ShareNetwork className="size-3" />
                                 {t('list.share')}
                             </MyButton>
                             <DropdownMenu>
@@ -231,12 +233,12 @@ export function SurveyListPage() {
                                     aria-label={t('list.more')}
                                     className="grid size-8 place-items-center rounded-md text-neutral-600 hover:bg-neutral-100"
                                 >
-                                    <DotsThree size={20} weight="bold" />
+                                    <DotsThree size={20} />
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
                                     {r.allow_public && r.public_slug ? (
                                         <DropdownMenuItem onClick={() => void copyLink(r)}>
-                                            <LinkSimple className="me-2 size-4" />
+                                            <LinkSimple className="size-4" />
                                             {t('list.copyLink')}
                                         </DropdownMenuItem>
                                     ) : null}
@@ -271,22 +273,14 @@ export function SurveyListPage() {
     return (
         <LayoutContainer>
             <div className="flex flex-col gap-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h2 className="text-h3 font-semibold text-neutral-900">
-                            {t('list.title')}
-                        </h2>
-                        <p className="text-body text-neutral-500">{t('list.subtitle')}</p>
-                    </div>
-                    <MyButton
+                <PageHeader title={t('list.title')} description={t('list.subtitle')} actions={<MyButton
                         buttonType="primary"
                         scale="medium"
                         onClick={() => void navigate({ to: '/surveys/new' })}
                     >
-                        <Plus className="me-1 size-4" />
+                        <Plus className="size-4" />
                         {t('list.new')}
-                    </MyButton>
-                </div>
+                    </MyButton>} />
 
                 <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
                     <TabsList>
@@ -320,25 +314,12 @@ export function SurveyListPage() {
                         </AlertDescription>
                     </Alert>
                 ) : shown.length === 0 ? (
-                    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-neutral-300 bg-white px-6 py-12 text-center">
-                        <ClipboardText size={40} className="text-neutral-400" />
-                        <p className="text-subtitle font-semibold text-neutral-900">
-                            {rows.length === 0 ? t('list.emptyTitle') : t('list.emptyFilteredTitle')}
-                        </p>
-                        <p className="max-w-md text-body text-neutral-500">
-                            {rows.length === 0 ? t('list.emptyBody') : t('list.emptyFilteredBody')}
-                        </p>
-                        {rows.length === 0 ? (
-                            <MyButton
-                                buttonType="primary"
-                                scale="medium"
-                                onClick={() => void navigate({ to: '/surveys/new' })}
-                            >
-                                <Plus className="me-1 size-4" />
-                                {t('list.new')}
-                            </MyButton>
-                        ) : null}
-                    </div>
+                    <EmptyState
+                        title={rows.length === 0 ? t('list.emptyTitle') : t('list.emptyFilteredTitle')}
+                        description={
+                            rows.length === 0 ? t('list.emptyBody') : t('list.emptyFilteredBody')
+                        }
+                    />
                 ) : (
                     <MyTable<SurveyRow>
                         fillContainer

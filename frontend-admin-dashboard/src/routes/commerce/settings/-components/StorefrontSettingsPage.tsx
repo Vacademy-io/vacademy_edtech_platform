@@ -274,7 +274,7 @@ function TagsAndBlocksForm({
                                 <span className="font-mono text-caption text-foreground">{tag}</span>
                                 <span className="text-caption text-muted-foreground">{mediaTagLabel(t, tag)}</span>
                                 {form.lead_tag === tag && (
-                                    <span className="rounded-md bg-primary-50 px-2 text-caption text-primary-500">
+                                    <span className="rounded-md bg-neutral-100 px-2 text-caption text-neutral-700">
                                         {tsf('tags.leadBadge')}
                                     </span>
                                 )}

@@ -18,7 +18,7 @@ const AssessmentDetailsRankMarkTable = ({
     return (
         <div className="relative">
             <Table className="w-full table-auto">
-                <TableHeader className="sticky top-0 z-10 bg-primary-100">
+                <TableHeader className="sticky top-0 z-10 bg-neutral-50">
                     <TableRow className="w-full">
                         <TableHead className="w-1/4 rounded-tl-xl">{t('table.rank')}</TableHead>
                         <TableHead className="w-1/4">{t('table.marks')}</TableHead>

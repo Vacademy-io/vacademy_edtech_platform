@@ -4,15 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import {
-    CircleNotch,
-    Copy,
-    DownloadSimple,
-    Key,
-    Trash,
-    WarningCircle,
-} from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { CircleNotch, Copy, DownloadSimple, Trash, WarningCircle } from '@phosphor-icons/react';
 import { Form, FormField } from '@/components/ui/form';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -40,6 +32,8 @@ import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { INSTITUTE_OAUTH_CLIENT } from '@/constants/urls';
 import { getInstituteId } from '@/constants/helper';
 import { copyTextToClipboard } from '@/lib/clipboard';
+import { SectionCard } from '@/components/design-system/section-card';
+import { formatDateTime } from '@/lib/formatters';
 
 interface InstituteOAuthClientResponse {
     institute_id: string;
@@ -233,242 +227,230 @@ export default function GoogleSignInBrandingCard({
     };
 
     return (
-        <Card>
-            <CardHeader className="pb-3">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="space-y-1">
-                        <CardTitle className="flex items-center gap-2 text-subtitle">
-                            <Key className="size-4 text-neutral-500" />
-                            {t('googleSignIn.title')}
-                        </CardTitle>
-                        <CardDescription>{t('googleSignIn.description')}</CardDescription>
-                    </div>
-                    {data && (
-                        <StatusChip
-                            text={t(`googleSignIn.status.${status}`)}
-                            textSize="text-caption"
-                            status={STATUS_CHIP[status]}
-                        />
-                    )}
+        <SectionCard
+            title={t('googleSignIn.title')}
+            description={t('googleSignIn.description')}
+            actions={
+                data && (
+                    <StatusChip
+                        text={t(`googleSignIn.status.${status}`)}
+                        textSize="text-caption"
+                        status={STATUS_CHIP[status]}
+                    />
+                )
+            }
+            bodyClassName="space-y-4"
+        >
+            {loading && (
+                <div className="flex items-center gap-2 text-body text-neutral-500">
+                    <CircleNotch className="size-4 animate-spin" />
+                    {t('googleSignIn.loading')}
                 </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                {loading && (
-                    <div className="flex items-center gap-2 text-body text-neutral-500">
-                        <CircleNotch className="size-4 animate-spin" />
-                        {t('googleSignIn.loading')}
-                    </div>
-                )}
+            )}
 
-                {!loading && loadError !== null && (
-                    <Alert className="border-danger-100 bg-danger-50">
-                        <WarningCircle className="size-4 text-danger-600" />
-                        <AlertDescription className="text-body text-danger-700">
-                            {loadError || t('googleSignIn.loadFailed')}
-                        </AlertDescription>
-                    </Alert>
-                )}
+            {!loading && loadError !== null && (
+                <Alert className="border-danger-100 bg-danger-50">
+                    <WarningCircle className="size-4 text-danger-600" />
+                    <AlertDescription className="text-body text-danger-700">
+                        {loadError || t('googleSignIn.loadFailed')}
+                    </AlertDescription>
+                </Alert>
+            )}
 
-                {!loading && loadError === null && data && (
-                    <Form {...form}>
-                        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                            {!data.configured && (
-                                <p className="text-body text-neutral-600">
-                                    {t('googleSignIn.notSetHint')}
-                                </p>
-                            )}
+            {!loading && loadError === null && data && (
+                <Form {...form}>
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                        {!data.configured && (
+                            <p className="text-body text-neutral-600">
+                                {t('googleSignIn.notSetHint')}
+                            </p>
+                        )}
 
-                            <div className="rounded-lg border border-neutral-200 bg-muted/40 px-4 py-3">
-                                <div className="mb-1 text-caption font-medium text-neutral-500">
-                                    {t('googleSignIn.redirectUriLabel')}
-                                </div>
-                                <div className="flex flex-wrap items-center justify-between gap-3">
-                                    <span className="break-all font-mono text-body text-neutral-800">
-                                        {redirectUri}
-                                    </span>
-                                    <MyButton
-                                        type="button"
-                                        buttonType="secondary"
-                                        scale="small"
-                                        layoutVariant="default"
-                                        onClick={handleCopyRedirectUri}
-                                    >
-                                        <Copy className="mr-1 size-3" />
-                                        {t('googleSignIn.copy')}
-                                    </MyButton>
-                                </div>
+                        <div className="rounded-lg border border-neutral-200 bg-muted/40 px-4 py-3">
+                            <div className="mb-1 text-caption font-medium text-neutral-500">
+                                {t('googleSignIn.redirectUriLabel')}
                             </div>
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <span className="break-all font-mono text-body text-neutral-800">
+                                    {redirectUri}
+                                </span>
+                                <MyButton
+                                    type="button"
+                                    buttonType="secondary"
+                                    scale="small"
+                                    layoutVariant="default"
+                                    onClick={handleCopyRedirectUri}
+                                >
+                                    <Copy className="size-3" />
+                                    {t('googleSignIn.copy')}
+                                </MyButton>
+                            </div>
+                        </div>
 
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <FormField
-                                    control={form.control}
-                                    name="clientId"
-                                    render={({ field, fieldState }) => (
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <FormField
+                                control={form.control}
+                                name="clientId"
+                                render={({ field, fieldState }) => (
+                                    <MyInput
+                                        id="google-sign-in-client-id"
+                                        label={t('googleSignIn.clientIdLabel')}
+                                        required
+                                        input={field.value}
+                                        onChangeFunction={field.onChange}
+                                        onBlur={field.onBlur}
+                                        name={field.name}
+                                        inputPlaceholder={t('googleSignIn.clientIdPlaceholder')}
+                                        error={fieldState.error?.message}
+                                        spellCheck={false}
+                                        className="w-full sm:w-full"
+                                    />
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="clientSecret"
+                                render={({ field, fieldState }) => (
+                                    <div className="space-y-1">
                                         <MyInput
-                                            id="google-sign-in-client-id"
-                                            label={t('googleSignIn.clientIdLabel')}
-                                            required
+                                            id="google-sign-in-client-secret"
+                                            label={t('googleSignIn.clientSecretLabel')}
+                                            required={!data.has_secret}
+                                            inputType="password"
                                             input={field.value}
                                             onChangeFunction={field.onChange}
                                             onBlur={field.onBlur}
                                             name={field.name}
-                                            inputPlaceholder={t('googleSignIn.clientIdPlaceholder')}
+                                            inputPlaceholder={
+                                                data.has_secret
+                                                    ? t('googleSignIn.clientSecretKeepPlaceholder')
+                                                    : t('googleSignIn.clientSecretPlaceholder')
+                                            }
                                             error={fieldState.error?.message}
                                             spellCheck={false}
                                             className="w-full sm:w-full"
                                         />
-                                    )}
-                                />
-                                <FormField
-                                    control={form.control}
-                                    name="clientSecret"
-                                    render={({ field, fieldState }) => (
-                                        <div className="space-y-1">
-                                            <MyInput
-                                                id="google-sign-in-client-secret"
-                                                label={t('googleSignIn.clientSecretLabel')}
-                                                required={!data.has_secret}
-                                                inputType="password"
-                                                input={field.value}
-                                                onChangeFunction={field.onChange}
-                                                onBlur={field.onBlur}
-                                                name={field.name}
-                                                inputPlaceholder={
-                                                    data.has_secret
-                                                        ? t(
-                                                              'googleSignIn.clientSecretKeepPlaceholder'
-                                                          )
-                                                        : t('googleSignIn.clientSecretPlaceholder')
-                                                }
-                                                error={fieldState.error?.message}
-                                                spellCheck={false}
-                                                className="w-full sm:w-full"
-                                            />
-                                            <p className="text-caption text-neutral-500">
-                                                {t('googleSignIn.clientSecretHint')}
-                                            </p>
-                                        </div>
-                                    )}
-                                />
-                            </div>
-
-                            <FormField
-                                control={form.control}
-                                name="enabled"
-                                render={({ field }) => (
-                                    <div className="flex items-start justify-between gap-4 rounded-lg border border-neutral-200 px-4 py-3">
-                                        <div className="space-y-0.5">
-                                            <Label htmlFor="google-sign-in-enabled">
-                                                {t('googleSignIn.enabledLabel')}
-                                            </Label>
-                                            <p className="text-caption text-neutral-500">
-                                                {t('googleSignIn.enabledHint')}
-                                            </p>
-                                        </div>
-                                        <Switch
-                                            id="google-sign-in-enabled"
-                                            checked={field.value}
-                                            onCheckedChange={field.onChange}
-                                        />
+                                        <p className="text-caption text-neutral-500">
+                                            {t('googleSignIn.clientSecretHint')}
+                                        </p>
                                     </div>
                                 )}
                             />
+                        </div>
 
-                            <Alert className="border-warning-100 bg-warning-50">
-                                <WarningCircle className="size-4 text-warning-600" />
-                                <AlertDescription className="text-body text-warning-700">
-                                    {t('googleSignIn.beforeSaveWarning')}
-                                </AlertDescription>
-                            </Alert>
+                        <FormField
+                            control={form.control}
+                            name="enabled"
+                            render={({ field }) => (
+                                <div className="flex items-start justify-between gap-4 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
+                                    <div className="space-y-0.5">
+                                        <Label htmlFor="google-sign-in-enabled">
+                                            {t('googleSignIn.enabledLabel')}
+                                        </Label>
+                                        <p className="text-caption text-neutral-500">
+                                            {t('googleSignIn.enabledHint')}
+                                        </p>
+                                    </div>
+                                    <Switch
+                                        id="google-sign-in-enabled"
+                                        checked={field.value}
+                                        onCheckedChange={field.onChange}
+                                    />
+                                </div>
+                            )}
+                        />
 
-                            <div className="flex flex-wrap items-center gap-3">
+                        <Alert className="border-warning-100 bg-warning-50">
+                            <WarningCircle className="size-4 text-warning-600" />
+                            <AlertDescription className="text-body text-warning-700">
+                                {t('googleSignIn.beforeSaveWarning')}
+                            </AlertDescription>
+                        </Alert>
+
+                        <div className="flex flex-wrap items-center gap-3">
+                            <MyButton
+                                id="google-sign-in-save-btn"
+                                type="button"
+                                buttonType="primary"
+                                scale="medium"
+                                layoutVariant="default"
+                                disable={removing}
+                                onAsyncClick={form.handleSubmit(onSubmit)}
+                                loadingText={t('googleSignIn.saving')}
+                            >
+                                {t('googleSignIn.save')}
+                            </MyButton>
+                            {data.configured && (
                                 <MyButton
-                                    id="google-sign-in-save-btn"
+                                    id="google-sign-in-remove-btn"
                                     type="button"
-                                    buttonType="primary"
+                                    buttonType="secondary"
                                     scale="medium"
                                     layoutVariant="default"
                                     disable={removing}
-                                    onAsyncClick={form.handleSubmit(onSubmit)}
-                                    loadingText={t('googleSignIn.saving')}
+                                    onClick={() => setConfirmRemove(true)}
                                 >
-                                    {t('googleSignIn.save')}
+                                    <Trash className="size-4" />
+                                    {t('googleSignIn.remove')}
                                 </MyButton>
-                                {data.configured && (
-                                    <MyButton
-                                        id="google-sign-in-remove-btn"
-                                        type="button"
-                                        buttonType="secondary"
-                                        scale="medium"
-                                        layoutVariant="default"
-                                        disable={removing}
-                                        onClick={() => setConfirmRemove(true)}
-                                    >
-                                        <Trash className="mr-2 size-4" />
-                                        {t('googleSignIn.remove')}
-                                    </MyButton>
-                                )}
-                                {data.configured && data.updated_at && (
-                                    <span className="text-caption text-neutral-500">
-                                        {t('googleSignIn.lastUpdated', {
-                                            date: new Date(data.updated_at).toLocaleString(),
-                                        })}
+                            )}
+                            {data.configured && data.updated_at && (
+                                <span className="text-caption text-neutral-500">
+                                    {t('googleSignIn.lastUpdated', {
+                                        date: formatDateTime(data.updated_at),
+                                    })}
+                                </span>
+                            )}
+                        </div>
+                    </form>
+                </Form>
+            )}
+
+            <Accordion
+                type="single"
+                collapsible
+                className="rounded-lg border border-neutral-200 px-4"
+            >
+                <AccordionItem value="guide" className="border-b-0">
+                    <AccordionTrigger className="text-body font-medium text-neutral-700">
+                        {t('googleSignIn.guideTitle')}
+                    </AccordionTrigger>
+                    <AccordionContent className="space-y-4">
+                        <p className="text-body text-neutral-600">{t('googleSignIn.guideIntro')}</p>
+                        <a
+                            href={GOOGLE_SIGN_IN_GUIDE_PDF}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 rounded-md border border-neutral-300 px-3 py-1.5 text-body font-medium text-primary-500 transition-colors hover:border-primary-500 hover:bg-primary-50"
+                        >
+                            <DownloadSimple className="size-4" />
+                            {t('googleSignIn.downloadPdf')}
+                        </a>
+                        <ol className="space-y-3">
+                            {GUIDE_STEPS.map((step, index) => (
+                                <li key={step} className="flex gap-3">
+                                    <span className="w-5 shrink-0 text-body font-medium tabular-nums text-neutral-500">
+                                        {index + 1}
                                     </span>
-                                )}
-                            </div>
-                        </form>
-                    </Form>
-                )}
-
-                <Accordion
-                    type="single"
-                    collapsible
-                    className="rounded-lg border border-neutral-200 px-4"
-                >
-                    <AccordionItem value="guide" className="border-b-0">
-                        <AccordionTrigger className="text-body font-medium text-neutral-700">
-                            {t('googleSignIn.guideTitle')}
-                        </AccordionTrigger>
-                        <AccordionContent className="space-y-4">
-                            <p className="text-body text-neutral-600">
-                                {t('googleSignIn.guideIntro')}
-                            </p>
-                            <a
-                                href={GOOGLE_SIGN_IN_GUIDE_PDF}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-2 rounded-md border border-neutral-300 px-3 py-1.5 text-body font-medium text-primary-500 transition-colors hover:border-primary-500 hover:bg-primary-50"
-                            >
-                                <DownloadSimple className="size-4" />
-                                {t('googleSignIn.downloadPdf')}
-                            </a>
-                            <ol className="space-y-3">
-                                {GUIDE_STEPS.map((step, index) => (
-                                    <li key={step} className="flex gap-3">
-                                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-caption font-semibold text-primary-500">
-                                            {index + 1}
-                                        </span>
-                                        <div className="space-y-0.5">
-                                            <div className="text-body font-medium text-neutral-800">
-                                                {t(`googleSignIn.guide.${step}.title`)}
-                                            </div>
-                                            <p className="break-words text-body text-neutral-600">
-                                                {t(`googleSignIn.guide.${step}.body`, {
-                                                    account: PLATFORM_VERIFICATION_ACCOUNT,
-                                                    redirectUri,
-                                                    privacyUrl,
-                                                    interpolation: { escapeValue: false },
-                                                })}
-                                            </p>
+                                    <div className="space-y-0.5">
+                                        <div className="text-body font-medium text-neutral-800">
+                                            {t(`googleSignIn.guide.${step}.title`)}
                                         </div>
-                                    </li>
-                                ))}
-                            </ol>
-                        </AccordionContent>
-                    </AccordionItem>
-                </Accordion>
-            </CardContent>
-
+                                        <p className="break-words text-body text-neutral-600">
+                                            {t(`googleSignIn.guide.${step}.body`, {
+                                                account: PLATFORM_VERIFICATION_ACCOUNT,
+                                                redirectUri,
+                                                privacyUrl,
+                                                interpolation: { escapeValue: false },
+                                            })}
+                                        </p>
+                                    </div>
+                                </li>
+                            ))}
+                        </ol>
+                    </AccordionContent>
+                </AccordionItem>
+            </Accordion>
             <AlertDialog open={confirmRemove} onOpenChange={setConfirmRemove}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
@@ -487,7 +469,7 @@ export default function GoogleSignInBrandingCard({
                                 e.preventDefault();
                                 void handleRemove();
                             }}
-                            className="bg-danger-600 hover:bg-danger-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                         >
                             {removing && <CircleNotch className="mr-2 size-4 animate-spin" />}
                             {t('googleSignIn.remove')}
@@ -495,6 +477,6 @@ export default function GoogleSignInBrandingCard({
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </Card>
+        </SectionCard>
     );
 }

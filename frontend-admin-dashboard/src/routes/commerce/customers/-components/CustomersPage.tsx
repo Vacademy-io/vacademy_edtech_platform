@@ -2,9 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { MagnifyingGlass } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
 import { MoneyCell } from '@/components/design-system/money-cell';
 import { MyPagination } from '@/components/design-system/pagination';
 import { MyTable, type TableData } from '@/components/design-system/table';
@@ -27,6 +25,7 @@ import {
     isCustomersApiMissing,
 } from '@/routes/commerce/customers/-shared/customer-logic';
 import type { CustomerRow } from '@/routes/commerce/customers/-shared/customer-types';
+import { SearchField } from '@/components/design-system/search-field';
 
 const SEARCH_DELAY_MS = 300;
 
@@ -186,21 +185,14 @@ function CustomersContent({
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="relative rounded-lg border border-border bg-card p-3">
-                <MagnifyingGlass
-                    size={16}
-                    className="pointer-events-none absolute start-6 top-1/2 -translate-y-1/2 text-muted-foreground"
-                />
-                <MyInput
-                    inputType="search"
-                    input={typed}
-                    maxLength={CUSTOMER_SEARCH_MAX}
-                    onChangeFunction={(event) => setTyped(event.target.value)}
-                    inputPlaceholder={t('customers.searchPlaceholder')}
-                    aria-label={t('customers.searchPlaceholder')}
-                    className="ps-9 sm:w-full"
-                />
-            </div>
+            <SearchField
+                type="search"
+                value={typed}
+                maxLength={CUSTOMER_SEARCH_MAX}
+                onChange={(event) => setTyped(event.target.value)}
+                placeholder={t('customers.searchPlaceholder')}
+                aria-label={t('customers.searchPlaceholder')}
+            />
 
             {query.isLoading && <CommerceLoadingRows rows={6} />}
             {query.isError && !query.data && (

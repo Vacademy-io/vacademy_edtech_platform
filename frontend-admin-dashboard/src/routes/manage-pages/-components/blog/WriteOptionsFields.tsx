@@ -54,7 +54,7 @@ export const WriteOptionsFields = ({
             <div className="space-y-1.5">
                 <label
                     htmlFor={`${idPrefix}-length`}
-                    className="text-sm font-medium text-neutral-800"
+                    className="text-body font-medium text-neutral-800"
                 >
                     Length
                 </label>
@@ -113,7 +113,7 @@ export const WriteOptionsFields = ({
                 <div className="space-y-1.5">
                     <label
                         htmlFor={`${idPrefix}-inline`}
-                        className="text-sm font-medium text-neutral-800"
+                        className="text-body font-medium text-neutral-800"
                     >
                         Images inside the article
                     </label>
@@ -133,7 +133,7 @@ export const WriteOptionsFields = ({
                     <div className="space-y-1.5">
                         <label
                             htmlFor={`${idPrefix}-source`}
-                            className="text-sm font-medium text-neutral-800"
+                            className="text-body font-medium text-neutral-800"
                         >
                             Where they come from
                         </label>

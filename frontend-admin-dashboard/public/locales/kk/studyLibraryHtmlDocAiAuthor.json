@@ -27,7 +27,7 @@
     "nextVersion": "Келесі нұсқа",
     "hideHtml": "HTML-ді жасыру",
     "viewEditHtml": "HTML-ді көру / өңдеу",
-    "reportsResultsHint": "✓ Нәтижелерді баға журналына жібереді — осы алдын ала қарауда нәтижеңіз: {{result}}.",
+    "reportsResultsHint": "Нәтижелерді баға журналына жібереді — осы алдын ала қарауда нәтижеңіз: {{result}}.",
     "wrongCount_one": "{{count}} қате",
     "wrongCount_other": "{{count}} қате",
     "completed": "аяқталды",

@@ -45,6 +45,8 @@ import { EmailDeliveryFields } from '@/components/messaging/EmailDeliveryFields'
 import { copyOptions, DEFAULT_EMAIL_DELIVERY } from '@/lib/messaging/email-delivery';
 import { EmailCostEstimate } from '@/components/common/email-billing/EmailCostEstimate';
 import { useDialogStore } from '../../../../-hooks/useDialogStore';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { Steps, wizardSteps } from '@/components/design-system/steps';
 
 // Multi-step compose flow modelled on the audience-manager SendMessageDialog, but
 // email-only and wired to bulkEmailService so it targets the *selected* students
@@ -337,47 +339,6 @@ export const SendEmailDialog = () => {
     }, [recipients, body, subject, variableMapping, delivery, t]);
 
     // -----------------------------------------------------------------------
-    // Step indicator
-    // -----------------------------------------------------------------------
-    const renderStepIndicator = () => (
-        <div className="mb-6 flex w-full min-w-0 items-center gap-2 overflow-hidden">
-            {STEP_TITLES.map((title, i) => {
-                const stepNum = i + 1;
-                const isActive = stepNum === step;
-                const isDone = stepNum < step;
-                return (
-                    <div
-                        key={title}
-                        className={`flex min-w-0 items-center gap-1.5 ${isActive ? 'flex-1' : 'flex-none'}`}
-                    >
-                        {i > 0 && (
-                            <div
-                                className={`h-px min-w-2 flex-1 ${isDone ? 'bg-primary' : 'bg-muted-foreground/30'}`}
-                            />
-                        )}
-                        <div
-                            className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-medium ${
-                                isActive
-                                    ? 'bg-primary text-primary-foreground'
-                                    : isDone
-                                      ? 'bg-primary/20 text-primary'
-                                      : 'bg-muted text-muted-foreground'
-                            }`}
-                        >
-                            {isDone ? <CheckCircle className="size-3.5" /> : stepNum}
-                        </div>
-                        {isActive && (
-                            <span className="truncate text-xs font-semibold text-foreground">
-                                {title}
-                            </span>
-                        )}
-                    </div>
-                );
-            })}
-        </div>
-    );
-
-    // -----------------------------------------------------------------------
     // Step 1: compose
     // -----------------------------------------------------------------------
     const renderCompose = () => (
@@ -484,10 +445,7 @@ export const SendEmailDialog = () => {
     const renderVariableMapping = () => {
         if (variableKeys.length === 0) {
             return (
-                <div className="flex flex-col items-center justify-center gap-2 py-12 text-muted-foreground">
-                    <CheckCircle className="size-8" />
-                    <p className="text-sm">{t('variableMappingStep.noVariables')}</p>
-                </div>
+                <EmptyState compact title={t('variableMappingStep.noVariables')} />
             );
         }
 
@@ -529,7 +487,9 @@ export const SendEmailDialog = () => {
                                             )
                                         }
                                     >
-                                        <SelectTrigger>
+                                        <SelectTrigger aria-label={t(
+                                                    'variableMappingStep.selectFieldPlaceholder'
+                                                )}>
                                             <SelectValue
                                                 placeholder={t(
                                                     'variableMappingStep.selectFieldPlaceholder'
@@ -579,8 +539,8 @@ export const SendEmailDialog = () => {
             const queued = sendResult.processedStudents;
             return (
                 <div className="flex flex-col items-center gap-4 py-8">
-                    <PaperPlaneTilt className="size-12 text-primary-500" weight="fill" />
-                    <h3 className="text-lg font-semibold">{t('reviewStep.inBackgroundTitle')}</h3>
+                    <PaperPlaneTilt className="size-12 text-primary-500" />
+                    <h3 className="text-title text-neutral-900">{t('reviewStep.inBackgroundTitle')}</h3>
                     <p className="max-w-sm text-center text-body text-neutral-600">
                         {t('reviewStep.inBackgroundBody')}
                     </p>
@@ -633,7 +593,7 @@ export const SendEmailDialog = () => {
                     ) : (
                         <XCircle className="size-12 text-danger-500" />
                     )}
-                    <h3 className="text-lg font-semibold">
+                    <h3 className="text-title text-neutral-900">
                         {sendResult.insufficientCredits
                             ? 'Not sent'
                             : isSuccess
@@ -789,7 +749,7 @@ export const SendEmailDialog = () => {
                     <DialogDescription>{t('dialogDescription')}</DialogDescription>
                 </DialogHeader>
 
-                {renderStepIndicator()}
+                <Steps steps={wizardSteps(STEP_TITLES, step - 1)} className="shrink-0" />
 
                 {step === 1 && renderCompose()}
                 {step === 2 && renderVariableMapping()}
@@ -806,7 +766,7 @@ export const SendEmailDialog = () => {
                                     onClick={() => setStep((s) => s - 1)}
                                     disabled={isSending}
                                 >
-                                    <CaretLeft className="mr-1 size-4" />
+                                    <CaretLeft className="size-4" />
                                     {t('footer.back')}
                                 </Button>
                             )}
@@ -819,7 +779,7 @@ export const SendEmailDialog = () => {
                                     disabled={!canProceed}
                                 >
                                     {t('footer.next')}
-                                    <CaretRight className="ml-1 size-4" />
+                                    <CaretRight className="size-4" />
                                 </Button>
                             )}
                         </div>

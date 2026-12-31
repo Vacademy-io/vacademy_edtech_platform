@@ -288,7 +288,7 @@ export const NewBreakDialog = ({
                                     className={cn(
                                         'flex cursor-pointer gap-3 rounded-lg border p-3 transition-colors',
                                         selected
-                                            ? 'border-primary-400 bg-primary-50 ring-1 ring-primary-300'
+                                            ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                                             : 'border-neutral-200 hover:border-primary-200'
                                     )}
                                 >

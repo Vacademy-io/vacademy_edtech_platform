@@ -34,22 +34,16 @@ import {
 import { useLeadFilterCustomFields } from '@/components/shared/leads/use-lead-filter-custom-fields';
 import { toast } from 'sonner';
 import {
-    MagnifyingGlass,
     Funnel,
-    Flame,
-    CheckCircle,
     UserPlus,
     UserMinus,
     UploadSimple,
     DownloadSimple,
     PaperPlaneTilt,
     X,
-    Clock,
     CaretDown,
     Trash,
     ArrowsLeftRight,
-    Phone,
-    CircleNotch,
 } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -141,6 +135,8 @@ import { listCampaignKey, useListCampaign } from '../../-hooks/useListCampaign';
 import { CreateCampaignDialog } from '../create-campaign-dialog/CreateCampaignDialog';
 import { nudgeAssistant } from '@/components/vacademy-assistant/page-ask';
 import { useDataPrivacy } from '@/lib/privacy/data-privacy';
+import { ErrorState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
 
 // Every row in this view is from the same audience, so "Lead source" is
 // redundant — hidden by default and not offered in the Manage Column list.
@@ -555,6 +551,8 @@ const CampaignUsersContent = ({
         data: usersResponse,
         isLoading: usersLoading,
         error,
+        refetch,
+        isFetching,
     } = useCampaignUsers(leadsPayload, { enabled: !leadSettings.isLoading });
     const isLoading = usersLoading || leadSettings.isLoading;
 
@@ -1303,9 +1301,7 @@ const CampaignUsersContent = ({
                 onEdit={() => openEdit(0)}
             />
 
-            {/* Summary header. */}
             {campaignId && <ListShareBar campaignId={campaignId} />}
-            {campaignId && !isOptOut && <LeadListLeadsEnhancedHeader audienceId={campaignId} />}
 
             <LeadListDetailTabs
                 value={tab}
@@ -1315,30 +1311,35 @@ const CampaignUsersContent = ({
 
             {/* Leads tab. Kept mounted while another tab is open so filters, selection
                 and the side panel survive a tab switch. */}
-            <div className={cn('flex flex-col gap-6', tab !== 'leads' && 'hidden')}>
+            <div className={cn('flex flex-col gap-4', tab !== 'leads' && 'hidden')}>
+                {campaignId && !isOptOut && <LeadListLeadsEnhancedHeader audienceId={campaignId} />}
+
                 {/* Which freebies this list's leads took from the website. Renders nothing
                 for lists that never gated a resource. */}
                 {campaignId && !isOptOut && (
                     <FreebieDownloadsPanel audienceId={campaignId} hideWhenEmpty collapsible />
                 )}
 
-                {/* Toolbar — left filters, right actions */}
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <MultiSelectFilter
+                {/* Search first, then the filters */}
+                <div className="flex flex-wrap items-center gap-2">
+                    <SearchField
+                        value={searchInput}
+                        onChange={(e) => setSearchInput(e.target.value)}
+                        placeholder={t('search.placeholder')}
+                        aria-label={t('search.ariaLabel')}
+                    />
+                    <MultiSelectFilter
                             label={terminology.tier}
-                            icon={<Flame className="size-4 shrink-0 text-neutral-400" />}
                             options={tierCatalog.tiers.map((tier) => ({
                                 value: tier.tier_key,
                                 label: tier.label,
                             }))}
                             selected={tierFilters}
                             onChange={handleTierChange}
-                            widthClass="w-36"
+                            widthClass="w-auto max-w-52"
                         />
                         <MultiSelectFilter
                             label={terminology.leadStatus}
-                            icon={<CheckCircle className="size-4 shrink-0 text-neutral-400" />}
                             options={[
                                 { value: ALL_ACTIVE_VALUE, label: t('filters.leadStatus.active') },
                                 // Built-in, not a catalog row — see Lead Settings -> All Leads View.
@@ -1354,18 +1355,17 @@ const CampaignUsersContent = ({
                             ]}
                             selected={leadStatusFilters}
                             onChange={handleLeadStatusChange}
-                            widthClass="w-44"
+                            widthClass="w-auto max-w-52"
                         />
                         {showOps && (
                             <MultiSelectFilter
                                 label={t('filters.sla.label')}
-                                icon={<Clock className="size-4 shrink-0 text-neutral-400" />}
                                 options={slaOptions
                                     .filter((o) => o.value !== ALL_SLA_VALUE)
                                     .map((o) => ({ value: o.value, label: o.label }))}
                                 selected={slaFilters}
                                 onChange={setSla}
-                                widthClass="w-44"
+                                widthClass="w-auto max-w-52"
                             />
                         )}
                         {showOps && (
@@ -1405,8 +1405,7 @@ const CampaignUsersContent = ({
                                 setPage(0);
                             }}
                         >
-                            <SelectTrigger className="h-10 w-44">
-                                <Phone className="mr-1.5 size-4 shrink-0 text-neutral-400" />
+                            <SelectTrigger className="h-9 w-auto max-w-52 gap-2">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -1445,21 +1444,21 @@ const CampaignUsersContent = ({
                         <ManageListFiltersLink surface="LEADS" />
                         <Popover>
                             <PopoverTrigger asChild>
-                                <Button variant="outline" size="sm" className="h-10">
-                                    <Funnel className="mr-1.5 size-4" />
+                                <Button variant="outline">
+                                    <Funnel size={16} />
                                     {t('filters.moreFilters')}
                                     {isDateFilterActive && (
-                                        <span className="ml-1.5 size-1.5 rounded-full bg-primary-500" />
+                                        <span className="size-1.5 rounded-full bg-primary-500" />
                                     )}
                                 </Button>
                             </PopoverTrigger>
                             <PopoverContent align="start" className="w-72 space-y-3">
                                 <div className="grid grid-cols-2 gap-2">
                                     <div className="space-y-1.5">
-                                        <Label className="text-xs text-neutral-600">
+                                        <Label className="text-caption text-neutral-600">
                                             {t('filters.dateFrom')}
                                         </Label>
-                                        <Input
+                                        <Input aria-label={t('filters.dateFrom')}
                                             type="date"
                                             value={fromDate}
                                             onChange={(e) => setFromDate(e.target.value)}
@@ -1467,10 +1466,10 @@ const CampaignUsersContent = ({
                                         />
                                     </div>
                                     <div className="space-y-1.5">
-                                        <Label className="text-xs text-neutral-600">
+                                        <Label className="text-caption text-neutral-600">
                                             {t('filters.dateTo')}
                                         </Label>
-                                        <Input
+                                        <Input aria-label={t('filters.dateTo')}
                                             type="date"
                                             value={toDate}
                                             onChange={(e) => setToDate(e.target.value)}
@@ -1483,61 +1482,6 @@ const CampaignUsersContent = ({
                                 </Button>
                             </PopoverContent>
                         </Popover>
-                    </div>
-
-                    <div className="flex shrink-0 flex-wrap items-center gap-2">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-10"
-                            onClick={() => setShowSendMessage(true)}
-                        >
-                            <PaperPlaneTilt className="mr-1.5 size-4" />
-                            {t('toolbar.sendMessage')}
-                        </Button>
-                        {!isOptOut && !blockImport && (
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                className="h-10"
-                                onClick={() => setShowBulkImport(true)}
-                            >
-                                <UploadSimple className="mr-1.5 size-4" />
-                                {t('toolbar.importCsv')}
-                            </Button>
-                        )}
-                        <ManageColumnsPopover
-                            columns={toggleableColumns}
-                            hiddenColumns={allHiddenColumns}
-                            onToggle={handleToggleColumn}
-                            onReset={handleResetColumns}
-                            onReorder={setColumnOrder}
-                        />
-                        {!blockExport && (
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                className="h-10"
-                                onClick={() => {
-                                    setSelectedExportCols(
-                                        new Set(exportColumnOptions.map((c) => c.key))
-                                    );
-                                    setExportPickerOpen(true);
-                                }}
-                                disabled={isExporting || !totalElements}
-                            >
-                                <DownloadSimple className="me-1.5 size-4" />
-                                {isExporting ? t('toolbar.exporting') : t('toolbar.export')}
-                            </Button>
-                        )}
-                        <CallAllWithAiButton
-                            audienceId={campaignId}
-                            instituteId={instituteId}
-                            totalElements={totalElements}
-                            selectedLeads={selectedLeads}
-                            pageLeadNames={pageLeadNames}
-                        />
-                    </div>
                 </div>
 
                 {/* Active filter chips */}
@@ -1571,32 +1515,63 @@ const CampaignUsersContent = ({
                     </div>
                 )}
 
-                {/* Search + result count */}
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="relative w-full sm:w-80">
-                        <MagnifyingGlass className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                        <Input
-                            type="text"
-                            value={searchInput}
-                            onChange={(e) => setSearchInput(e.target.value)}
-                            placeholder={t('search.placeholder')}
-                            className="h-10 w-full pl-8"
-                            aria-label={t('search.ariaLabel')}
-                        />
-                    </div>
-                    <div className="text-sm text-neutral-500">
-                        {isLoading ? (
-                            <span className="flex items-center gap-1.5">
-                                <CircleNotch className="size-3.5 animate-spin" />
-                                {t('search.loadingResults')}
-                            </span>
-                        ) : (
-                            t('search.resultsCount', {
-                                count: totalElements,
-                                shown: tableRows.length.toLocaleString(i18n.language),
-                                total: totalElements.toLocaleString(i18n.language),
-                            })
+                {/* What the filters found, and what can be done with it */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-body tabular-nums text-neutral-600">
+                        {isLoading
+                            ? t('search.loadingResults')
+                            : t('search.resultsCount', {
+                                  count: totalElements,
+                                  shown: tableRows.length.toLocaleString(i18n.language),
+                                  total: totalElements.toLocaleString(i18n.language),
+                              })}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                            variant="outline"
+                            onClick={() => setShowSendMessage(true)}
+                        >
+                            <PaperPlaneTilt size={16} />
+                            {t('toolbar.sendMessage')}
+                        </Button>
+                        {!isOptOut && !blockImport && (
+                            <Button
+                                variant="outline"
+                                onClick={() => setShowBulkImport(true)}
+                            >
+                                <UploadSimple size={16} />
+                                {t('toolbar.importCsv')}
+                            </Button>
                         )}
+                        <ManageColumnsPopover
+                            columns={toggleableColumns}
+                            hiddenColumns={allHiddenColumns}
+                            onToggle={handleToggleColumn}
+                            onReset={handleResetColumns}
+                            onReorder={setColumnOrder}
+                        />
+                        {!blockExport && (
+                            <Button
+                                variant="outline"
+                                onClick={() => {
+                                    setSelectedExportCols(
+                                        new Set(exportColumnOptions.map((c) => c.key))
+                                    );
+                                    setExportPickerOpen(true);
+                                }}
+                                disabled={isExporting || !totalElements}
+                            >
+                                <DownloadSimple size={16} />
+                                {isExporting ? t('toolbar.exporting') : t('toolbar.export')}
+                            </Button>
+                        )}
+                        <CallAllWithAiButton
+                            audienceId={campaignId}
+                            instituteId={instituteId}
+                            totalElements={totalElements}
+                            selectedLeads={selectedLeads}
+                            pageLeadNames={pageLeadNames}
+                        />
                     </div>
                 </div>
 
@@ -1714,9 +1689,11 @@ const CampaignUsersContent = ({
                             </div>
                         )}
                         {error ? (
-                            <LeadEmptyState
+                            <ErrorState
                                 title={t('emptyState.errorTitle')}
-                                description={t('emptyState.errorDescription')}
+                                message={t('emptyState.errorDescription')}
+                                onRetry={() => void refetch()}
+                                retrying={isFetching}
                             />
                         ) : (
                             <LeadTable

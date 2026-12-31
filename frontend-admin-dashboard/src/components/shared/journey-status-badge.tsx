@@ -18,7 +18,7 @@ export const JourneyStatusBadge = ({
 }) => (
     <span
         className={cn(
-            'inline-flex max-w-full items-center gap-1.5 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-semibold text-neutral-700',
+            'inline-flex max-w-full items-center gap-1.5 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700',
             className
         )}
     >

@@ -17,6 +17,8 @@ import { useSubmissionsSidePanel, type SubmissionsSidePanel } from '../-componen
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { useTranslation } from 'react-i18next';
+import { Initials } from '@/components/design-system/initials';
+import { actionName } from '@/lib/action-names';
 
 // NOTE: this module exports plain, module-scope-evaluated `ColumnDef[]` arrays
 // (not functions), and their `header`/`cell` slots are always invoked by
@@ -125,26 +127,6 @@ const DurationCell = ({ row, opens }: { row: Row<StudentTable>; opens?: Submissi
     );
 };
 
-// Avatar tints. Picked from the learner's own name so the same person keeps the same
-// colour on every page — a random or index-based tint would reshuffle on each fetch and
-// destroy the recognisability the avatar exists for in the first place.
-const AVATAR_TINTS = [
-    'bg-primary-100 text-primary-600',
-    'bg-info-100 text-info-600',
-    'bg-warning-100 text-warning-700',
-    'bg-success-100 text-success-700',
-    'bg-danger-100 text-danger-600',
-];
-
-const initialsOf = (name: string) =>
-    name
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part) => part[0])
-        .join('')
-        .toUpperCase() || '?';
-
 // Name cell: initials avatar over name + username. The submissions API carries no avatar
 // URL, so the initials chip is the identity anchor — it makes a row scannable as a person
 // rather than as one more string in a wall of text.
@@ -152,28 +134,20 @@ const StudentIdentityCell = ({ row }: { row: Row<StudentTable> }) => {
     const { handleClick } = useClickHandlers();
     const name = String(row.getValue('full_name') ?? '');
     const username = String(row.original.username ?? '');
-    const tint =
-        AVATAR_TINTS[
-            [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % AVATAR_TINTS.length
-        ];
 
     return (
         <div
             onClick={(event) => handleClick(event, row)}
             className="flex cursor-pointer items-center gap-2.5"
         >
-            <span
-                className={`flex size-8 shrink-0 items-center justify-center rounded-full text-caption font-semibold ${tint}`}
-            >
-                {initialsOf(name)}
-            </span>
+            <Initials name={name} className="size-8" />
             {/* Capped, not just min-w-0: on institutes where the username IS an email
                 address, an uncapped cell stretches the column to fit the longest address
                 on the page and shoves everything else off-screen. */}
             <span className="flex min-w-0 max-w-[220px] flex-col leading-tight">{/* design-lint-ignore: pixel cap so email-style usernames truncate */}
                 <span className="truncate font-medium text-neutral-700">{name}</span>
                 {username && (
-                    <span className="truncate text-caption text-neutral-400">{username}</span>
+                    <span className="truncate text-caption text-neutral-500">{username}</span>
                 )}
             </span>
         </div>
@@ -348,17 +322,15 @@ export const assessmentStatusStudentAttemptedColumnsInternal: ColumnDef<StudentT
     {
         id: 'checkbox',
         header: ({ table }) => (
-            <Checkbox
+            <Checkbox aria-label={actionName('selectAll')}
                 checked={table.getIsAllRowsSelected()}
                 onCheckedChange={(value) => table.toggleAllRowsSelected(!!value)}
-                className="border-neutral-400 bg-white text-neutral-600"
             />
         ),
         cell: ({ row }) => (
-            <Checkbox
+            <Checkbox aria-label={actionName('selectRow')}
                 checked={row.getIsSelected()}
                 onCheckedChange={(value) => row.toggleSelected(!!value)}
-                className="flex size-4 items-center justify-center border-neutral-400 text-neutral-600 shadow-none"
             />
         ),
     },
@@ -438,17 +410,15 @@ export const assessmentStatusStudentOngoingColumnsInternal: ColumnDef<StudentTab
     {
         id: 'checkbox',
         header: ({ table }) => (
-            <Checkbox
+            <Checkbox aria-label={actionName('selectAll')}
                 checked={table.getIsAllRowsSelected()}
                 onCheckedChange={(value) => table.toggleAllRowsSelected(!!value)}
-                className="border-neutral-400 bg-white text-neutral-600"
             />
         ),
         cell: ({ row }) => (
-            <Checkbox
+            <Checkbox aria-label={actionName('selectRow')}
                 checked={row.getIsSelected()}
                 onCheckedChange={(value) => row.toggleSelected(!!value)}
-                className="flex size-4 items-center justify-center border-neutral-400 text-neutral-600 shadow-none"
             />
         ),
     },
@@ -496,17 +466,15 @@ export const assessmentStatusStudentPendingColumnsInternal: ColumnDef<StudentTab
     {
         id: 'checkbox',
         header: ({ table }) => (
-            <Checkbox
+            <Checkbox aria-label={actionName('selectAll')}
                 checked={table.getIsAllRowsSelected()}
                 onCheckedChange={(value) => table.toggleAllRowsSelected(!!value)}
-                className="border-neutral-400 bg-white text-neutral-600"
             />
         ),
         cell: ({ row }) => (
-            <Checkbox
+            <Checkbox aria-label={actionName('selectRow')}
                 checked={row.getIsSelected()}
                 onCheckedChange={(value) => row.toggleSelected(!!value)}
-                className="flex size-4 items-center justify-center border-neutral-400 text-neutral-600 shadow-none"
             />
         ),
     },
@@ -559,17 +527,15 @@ export const assessmentStatusStudentNotAttemptedColumns: ColumnDef<StudentTable>
     {
         id: 'checkbox',
         header: ({ table }) => (
-            <Checkbox
+            <Checkbox aria-label={actionName('selectAll')}
                 checked={table.getIsAllRowsSelected()}
                 onCheckedChange={(value) => table.toggleAllRowsSelected(!!value)}
-                className="border-neutral-400 bg-white text-neutral-600"
             />
         ),
         cell: ({ row }) => (
-            <Checkbox
+            <Checkbox aria-label={actionName('selectRow')}
                 checked={row.getIsSelected()}
                 onCheckedChange={(value) => row.toggleSelected(!!value)}
-                className="flex size-4 items-center justify-center border-neutral-400 text-neutral-600 shadow-none"
             />
         ),
     },
@@ -636,17 +602,15 @@ export const assessmentStatusStudentAttemptedColumnsExternal: ColumnDef<StudentT
     {
         id: 'checkbox',
         header: ({ table }) => (
-            <Checkbox
+            <Checkbox aria-label={actionName('selectAll')}
                 checked={table.getIsAllRowsSelected()}
                 onCheckedChange={(value) => table.toggleAllRowsSelected(!!value)}
-                className="border-neutral-400 bg-white text-neutral-600"
             />
         ),
         cell: ({ row }) => (
-            <Checkbox
+            <Checkbox aria-label={actionName('selectRow')}
                 checked={row.getIsSelected()}
                 onCheckedChange={(value) => row.toggleSelected(!!value)}
-                className="flex size-4 items-center justify-center border-neutral-400 text-neutral-600 shadow-none"
             />
         ),
     },
@@ -720,17 +684,15 @@ export const assessmentStatusStudentOngoingColumnsExternal: ColumnDef<StudentTab
     {
         id: 'checkbox',
         header: ({ table }) => (
-            <Checkbox
+            <Checkbox aria-label={actionName('selectAll')}
                 checked={table.getIsAllRowsSelected()}
                 onCheckedChange={(value) => table.toggleAllRowsSelected(!!value)}
-                className="border-neutral-400 bg-white text-neutral-600"
             />
         ),
         cell: ({ row }) => (
-            <Checkbox
+            <Checkbox aria-label={actionName('selectRow')}
                 checked={row.getIsSelected()}
                 onCheckedChange={(value) => row.toggleSelected(!!value)}
-                className="flex size-4 items-center justify-center border-neutral-400 text-neutral-600 shadow-none"
             />
         ),
     },
@@ -778,17 +740,15 @@ export const assessmentStatusStudentPendingColumnsExternal: ColumnDef<StudentTab
     {
         id: 'checkbox',
         header: ({ table }) => (
-            <Checkbox
+            <Checkbox aria-label={actionName('selectAll')}
                 checked={table.getIsAllRowsSelected()}
                 onCheckedChange={(value) => table.toggleAllRowsSelected(!!value)}
-                className="border-neutral-400 bg-white text-neutral-600"
             />
         ),
         cell: ({ row }) => (
-            <Checkbox
+            <Checkbox aria-label={actionName('selectRow')}
                 checked={row.getIsSelected()}
                 onCheckedChange={(value) => row.toggleSelected(!!value)}
-                className="flex size-4 items-center justify-center border-neutral-400 text-neutral-600 shadow-none"
             />
         ),
     },

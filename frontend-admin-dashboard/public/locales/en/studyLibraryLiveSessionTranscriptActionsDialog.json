@@ -60,7 +60,7 @@
         "pdfDownloaded": "PDF downloaded"
     },
     "loaded": {
-        "backToActions": "← Back to actions",
+        "backToActions": "Back to actions",
         "generated": "Generated {{timeAgo}}",
         "addToCourse": "Add to course",
         "lectureNotes": "Lecture notes",

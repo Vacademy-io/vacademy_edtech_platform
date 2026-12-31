@@ -42,7 +42,7 @@ export function UtmLinkMenuItem({ onSelect, hidden, className }: UtmLinkMenuItem
                 onSelect();
             }}
         >
-            <LinkSimple className="mr-2 size-4" />
+            <LinkSimple className="size-4" />
             {t('menuItem')}
         </DropdownMenuItem>
     );

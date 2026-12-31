@@ -14,6 +14,7 @@ import { useQuery } from '@tanstack/react-query';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { BASE_URL } from '@/constants/urls';
+import { labelTones } from '@/lib/theme-ramp';
 
 // authenticatedAxiosInstance has no baseURL, so endpoints must include the backend host.
 const BASE = `${BASE_URL}/admin-core-service/v1/lead-tier`;
@@ -223,5 +224,6 @@ export async function saveLeadTiers(edited: LeadTierDraft[]): Promise<void> {
 
 /** Inline chip styling for an arbitrary hex tier colour (no design-token equivalent). */
 export function tierChipStyle(color: string): CSSProperties {
-    return { backgroundColor: `${color}1f`, color, borderColor: `${color}55` };
+    const { background, text } = labelTones(color);
+    return { backgroundColor: background, color: text, borderColor: `${color}55` };
 }

@@ -3,13 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { CaretDown, CaretRight, Funnel, WarningCircle, X } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { InputChips } from '@/components/design-system/chips';
-import { MyInput } from '@/components/design-system/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { useTopicSearch } from '../-services/question-library-services';
 import { activeFacetChips, type FacetGroup, type FacetKey } from '../-utils/library-facets';
 import { difficultyTone } from './library-constants';
+import { SearchField } from '@/components/design-system/search-field';
 
 /** Rows shown before "Show all". */
 const COLLAPSED_ROWS = 6;
@@ -110,7 +110,7 @@ const FacetGroupSection = ({
                     type="button"
                     onClick={() => setCollapsed((value) => !value)}
                     aria-expanded={!collapsed}
-                    className="flex min-w-0 flex-1 items-center gap-1 text-left text-caption font-semibold uppercase text-neutral-500"
+                    className="flex min-w-0 flex-1 items-center gap-1 text-start text-caption font-medium text-neutral-500"
                 >
                     {collapsed ? <CaretRight size={12} /> : <CaretDown size={12} />}
                     <span className="truncate">{group.title}</span>
@@ -130,12 +130,13 @@ const FacetGroupSection = ({
                 <>
                     {(group.items.length > SEARCH_FROM ||
                         (onOpenTopic && group.items.length > 0)) && (
-                        <MyInput
-                            inputType="text"
-                            inputPlaceholder={t('facets.searchIn', { name: group.title })}
-                            input={query}
-                            onChangeFunction={(e) => setQuery(e.target.value)}
-                            className="sm:w-full"
+                        <SearchField
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                            onClear={() => setQuery('')}
+                            placeholder={t('facets.searchIn', { name: group.title })}
+                            size="sm"
+                            fill
                         />
                     )}
                     <ul className="flex flex-col">
@@ -147,7 +148,7 @@ const FacetGroupSection = ({
                                     <label
                                         className={cn(
                                             'flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-1 py-1 hover:bg-neutral-50',
-                                            empty && 'text-neutral-400'
+                                            empty && 'text-neutral-500'
                                         )}
                                     >
                                         <Checkbox
@@ -157,7 +158,7 @@ const FacetGroupSection = ({
                                         {isDifficulty ? (
                                             <span
                                                 className={cn(
-                                                    'rounded-full px-2 py-0.5 text-caption font-semibold',
+                                                    'rounded-full px-2 py-0.5 text-caption font-medium',
                                                     difficultyTone[item.value]
                                                 )}
                                             >
@@ -167,7 +168,7 @@ const FacetGroupSection = ({
                                             <span
                                                 className={cn(
                                                     'min-w-0 flex-1 truncate text-body',
-                                                    empty ? 'text-neutral-400' : 'text-neutral-700'
+                                                    empty ? 'text-neutral-500' : 'text-neutral-700'
                                                 )}
                                                 title={item.label}
                                             >
@@ -278,7 +279,7 @@ export const LibraryFacetPanel = ({
                 )}
             </div>
             {failed && (
-                <div className="flex items-center gap-2 rounded-md bg-warning-50 px-2 py-1 text-caption text-warning-600">
+                <div className="flex items-center gap-2 rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                     <WarningCircle size={14} className="shrink-0" />
                     <span className="flex-1">{t('facets.countsFailed')}</span>
                     {onRetry && (

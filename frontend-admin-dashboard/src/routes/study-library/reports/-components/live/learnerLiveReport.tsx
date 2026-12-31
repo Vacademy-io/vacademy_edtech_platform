@@ -5,16 +5,7 @@ import dayjs from 'dayjs';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import {
-    CalendarCheck,
-    Presentation,
-    Timer,
-    ChatsCircle,
-    Export,
-    FileCsv,
-    ArrowSquareOut,
-    Warning,
-} from '@phosphor-icons/react';
+import { Export, FileCsv, ArrowSquareOut, Warning } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyTable } from '@/components/design-system/table';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
@@ -35,8 +26,9 @@ import {
     perClassEngagement,
 } from './-utils/liveCompute';
 import { exportLearnerLivePdf } from './-utils/exportLivePdf';
-import { MetricCard, SectionCard } from './liveUiBits';
+import { SectionCard } from './liveUiBits';
 import { buildReportCsv, csvFileName, downloadCsv, num, csvDate } from '../../-utils/reportCsv';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
 
 interface ClassRow {
     date: string;
@@ -286,7 +278,7 @@ export default function LearnerLiveReport() {
             disable={exporting === result.batch.packageSessionId}
             className="h-9 px-3 text-body"
         >
-            <Export className="me-1.5 size-4" />
+            <Export className="size-4" />
             {exporting === result.batch.packageSessionId
                 ? t('actions.exporting')
                 : t('actions.exportPdf')}
@@ -308,7 +300,7 @@ export default function LearnerLiveReport() {
             )}
 
             {applied && !isFetching && !allFailed && !hasData && (
-                <div className="rounded-lg border border-neutral-200 bg-white p-10 text-center shadow-sm">
+                <div className="rounded-lg border border-neutral-200 bg-white p-10 text-center">
                     <p className="text-subtitle font-semibold text-neutral-700">
                         {t('emptyState.title')}
                     </p>
@@ -319,14 +311,12 @@ export default function LearnerLiveReport() {
             {applied && hasData && !isFetching && (
                 <div className="space-y-6">
                     {/* Header */}
-                    <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
+                    <div className="rounded-lg border border-neutral-200 bg-white p-5">
                         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                             <div className="space-y-2">
-                                <h3 className="text-subtitle font-semibold text-primary-500">
-                                    {learnerName}
-                                </h3>
+                                <h3 className="text-title text-neutral-900">{learnerName}</h3>
                                 <div className="flex flex-wrap items-center gap-2 text-body">
-                                    <span className="rounded-md bg-primary-50 px-2 py-1 text-caption font-medium text-neutral-700">
+                                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                         {isMulti
                                             ? t('batchCount', {
                                                   count: results.length,
@@ -342,7 +332,7 @@ export default function LearnerLiveReport() {
                             <div className="flex flex-wrap items-center gap-2">
                                 <Link to="/study-library/attendance-tracker">
                                     <MyButton buttonType="secondary" className="h-9 px-3 text-body">
-                                        <ArrowSquareOut className="me-1.5 size-4" />
+                                        <ArrowSquareOut className="size-4" />
                                         {t('actions.attendanceTracker')}
                                     </MyButton>
                                 </Link>
@@ -352,7 +342,7 @@ export default function LearnerLiveReport() {
                                     disable={exportingCsv}
                                     className="h-9 px-3 text-body"
                                 >
-                                    <FileCsv className="me-1.5 size-4" />
+                                    <FileCsv className="size-4" />
                                     {exportingCsv ? t('actions.exporting') : t('actions.exportCsv')}
                                 </MyButton>
                                 {!isMulti && results[0]?.learner && exportPdfButton(results[0])}
@@ -370,10 +360,10 @@ export default function LearnerLiveReport() {
                                 {isMulti && (
                                     <div className="flex flex-col gap-3 border-b border-neutral-200 pb-3 sm:flex-row sm:items-center sm:justify-between">
                                         <div className="flex items-center gap-2">
-                                            <span className="rounded-md bg-primary-50 px-2 py-1 text-caption font-semibold uppercase tracking-wide text-primary-500">
+                                            <span className="text-caption capitalize text-neutral-600">
                                                 {batchTerm}
                                             </span>
-                                            <h3 className="text-subtitle font-semibold text-neutral-700">
+                                            <h3 className="text-title text-neutral-900">
                                                 {blockTitle(result.batch)}
                                             </h3>
                                         </div>
@@ -390,7 +380,7 @@ export default function LearnerLiveReport() {
                                     </div>
                                 ) : !hasBlockData ? (
                                     isMulti && (
-                                        <div className="rounded-lg border border-neutral-200 bg-white p-6 text-center shadow-sm">
+                                        <div className="rounded-lg border border-neutral-200 bg-white p-6 text-center">
                                             <p className="text-body font-medium text-neutral-700">
                                                 {t('emptyState.title')}
                                             </p>
@@ -402,46 +392,42 @@ export default function LearnerLiveReport() {
                                 ) : (
                                     <>
                                         {/* Metric cards with batch comparison */}
-                                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                                            <MetricCard
+                                        <StatStrip>
+                                            <Stat
                                                 label={t('metrics.attendance')}
                                                 value={`${learner!.attendancePercentage.toFixed(1)}%`}
-                                                sub={t('metrics.batchPercentage', {
+                                                hint={t('metrics.batchPercentage', {
                                                     value: batchSummary!.avgAttendancePct.toFixed(
                                                         1
                                                     ),
                                                 })}
-                                                icon={<CalendarCheck className="size-5" />}
                                             />
-                                            <MetricCard
+                                            <Stat
                                                 label={t('metrics.classesAttended')}
                                                 value={`${learner!.attended}/${learner!.total}`}
-                                                icon={<Presentation className="size-5" />}
                                             />
-                                            <MetricCard
+                                            <Stat
                                                 label={t('metrics.avgDurationPerClass')}
                                                 value={formatDuration(
                                                     learner!.avgDurationMinutes,
                                                     t
                                                 )}
-                                                sub={t('metrics.batchDuration', {
+                                                hint={t('metrics.batchDuration', {
                                                     value: formatDuration(
                                                         batchSummary!.avgDurationMinutes,
                                                         t
                                                     ),
                                                 })}
-                                                icon={<Timer className="size-5" />}
                                             />
-                                            <MetricCard
+                                            <Stat
                                                 label={t('metrics.engagement')}
                                                 value={`${result.engagementScore}`}
-                                                sub={t('metrics.batchEngagement', {
+                                                hint={t('metrics.batchEngagement', {
                                                     value: batchSummary!.avgEngagementScore,
                                                 })}
-                                                icon={<ChatsCircle className="size-5" />}
                                                 info={t('metrics.engagementInfo')}
                                             />
-                                        </div>
+                                        </StatStrip>
 
                                         {/* Class history */}
                                         <SectionCard

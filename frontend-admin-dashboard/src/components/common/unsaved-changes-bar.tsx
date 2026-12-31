@@ -1,5 +1,4 @@
 import { useBlocker } from '@tanstack/react-router';
-import { Warning } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 
 /**
@@ -80,13 +79,10 @@ export function UnsavedChangesBar({
             // widget that lives in that corner; bottom-left would crowd the
             // sidebar. Centring avoids both and reads as an intentional
             // action bar.
-            className="animate-in slide-in-from-bottom-2 fade-in fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full border border-amber-200 bg-white/95 px-2 py-1.5 pl-4 shadow-xl backdrop-blur duration-200"
+            className="animate-in slide-in-from-bottom-2 fade-in fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-xl border border-neutral-200 bg-white p-2 ps-4 shadow-lg duration-200"
         >
-            <div className="flex items-center gap-2 whitespace-nowrap text-sm font-medium text-amber-900">
-                <Warning className="size-4 shrink-0 text-amber-600" weight="fill" />
-                {message}
-            </div>
-            <div className="ml-2 flex items-center gap-1">
+            <span className="whitespace-nowrap text-body font-medium text-neutral-900">{message}</span>
+            <div className="flex items-center gap-1">
                 {onDiscard && (
                     <MyButton
                         type="button"
@@ -104,7 +100,6 @@ export function UnsavedChangesBar({
                     scale="small"
                     onClick={onSave}
                     disable={saving}
-                    className="!rounded-full"
                 >
                     {saving ? 'Saving…' : saveLabel}
                 </MyButton>

@@ -8,14 +8,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import {
-    CurrencyCircleDollar,
-    ListBullets,
-    Megaphone,
-    TrendUp,
-    Users,
-    X,
-} from '@phosphor-icons/react';
+import { X } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { CollectionsSection } from './collections-section';
 import { ReportLeadName } from './report-lead-name';
@@ -28,18 +21,21 @@ import {
     type RevenueSourceRow,
 } from '../-services/get-revenue-reports';
 import {
+    csvDay,
     EmptyHint,
     ExportWithColumnPickerButton,
-    KpiCard,
+    fmtCurrency,
+    fmtDay,
+    fmtNumber,
     ReportErrorState,
     ReportSection,
+    type ReportTabProps,
     ReportTabSkeleton,
     SortableHeader,
-    fmtCurrency,
-    fmtNumber,
-    type ReportTabProps,
-    fmtDay,
 } from './report-shared';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { codeToWords } from '@/lib/formatters';
 
 type SourceSortKey = 'source_type' | 'revenue' | 'payments';
 type CounsellorSortKey = 'name' | 'revenue' | 'payments';
@@ -96,6 +92,8 @@ export function RevenueTab({
     const totals = query.data?.totals ?? null;
     const trend = query.data?.trend ?? [];
     const peakRevenue = Math.max(1, ...trend.map((d) => d.revenue));
+    // No money in this range: one card says so, not one per breakdown.
+    const nothing = !totals?.revenue && sources.length === 0 && counsellors.length === 0;
 
     const toggleSrc = (k: SourceSortKey) => {
         if (srcSort === k) setSrcDir((d) => (d === 'asc' ? 'desc' : 'asc'));
@@ -115,27 +113,34 @@ export function RevenueTab({
 
     return (
         <div className="flex flex-col gap-6">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <KpiCard
+            <StatStrip columns={3}>
+                <Stat
                     label={t('column.revenue')}
                     value={fmtCurrency(totals?.revenue ?? 0, currency)}
-                    icon={<CurrencyCircleDollar size={18} />}
-                    tone="success"
-                    sub={t('kpi.revenueSub', {
-                        payments: fmtNumber(totals?.payments ?? 0),
-                        students: fmtNumber(totals?.paying_leads ?? 0),
-                    })}
                 />
-            </div>
+                <Stat label={t('column.payments')} value={fmtNumber(totals?.payments ?? 0)} />
+                <Stat
+                    label={t('collections.students')}
+                    value={fmtNumber(totals?.paying_leads ?? 0)}
+                />
+            </StatStrip>
 
-            <ReportSection title={t('dailyRevenue.title')} icon={<TrendUp size={18} />}>
-                {trend.length === 0 || trend.every((d) => d.revenue === 0) ? (
+            {nothing && (
+                <ReportSection title={t('dailyRevenue.title')}>
                     <EmptyHint message={t('empty.noRevenue')} />
-                ) : (
-                    <DailyRevenueChart trend={trend} peak={peakRevenue} currency={currency} />
-                )}
-                <p className="text-xs text-neutral-400">{t('dailyRevenue.footnote')}</p>
-            </ReportSection>
+                </ReportSection>
+            )}
+
+            {!nothing && (
+                <ReportSection title={t('dailyRevenue.title')}>
+                    {trend.every((d) => d.revenue === 0) ? (
+                        <EmptyHint message={t('empty.noRevenue')} />
+                    ) : (
+                        <DailyRevenueChart trend={trend} peak={peakRevenue} currency={currency} />
+                    )}
+                    <p className="text-caption text-neutral-500">{t('dailyRevenue.footnote')}</p>
+                </ReportSection>
+            )}
 
             <CollectionsSection
                 instituteId={instituteId}
@@ -143,11 +148,13 @@ export function RevenueTab({
                 toDate={toDate}
                 teamId={teamId}
                 counsellorUserId={counsellorUserId}
+                hideWhenEmpty={nothing}
             />
 
+            {!nothing && (
+            <>
             <ReportSection
                 title={t('bySource.title')}
-                icon={<Megaphone size={18} />}
                 actions={
                     <ExportWithColumnPickerButton
                         filename={`revenue-by-source_${fromDate}_${toDate}.csv`}
@@ -166,10 +173,9 @@ export function RevenueTab({
                 {sources.length === 0 ? (
                     <EmptyHint message={t('empty.noRevenue')} />
                 ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
-                            <thead>
-                                <tr className="border-b border-neutral-200 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600 whitespace-nowrap">
+                    <Table flush>
+                            <TableHeader>
+                                <TableRow className="whitespace-nowrap">
                                     <SortableHeader
                                         label={t('column.source')}
                                         sortKey="source_type"
@@ -192,34 +198,31 @@ export function RevenueTab({
                                         dir={srcDir}
                                         onClick={toggleSrc}
                                     />
-                                </tr>
-                            </thead>
-                            <tbody>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {sources.map((r) => (
-                                    <tr
+                                    <TableRow
                                         key={r.source_type}
-                                        className="border-b border-neutral-100 last:border-0 hover:bg-neutral-50"
                                     >
-                                        <td className="py-3 pr-3 font-medium text-neutral-900">
-                                            {r.source_type}
-                                        </td>
-                                        <td className="py-3 pr-3 text-right font-semibold text-green-700">
+                                        <TableCell className="font-medium text-neutral-900">
+                                            {codeToWords(r.source_type)}
+                                        </TableCell>
+                                        <TableCell className="text-end font-semibold">
                                             {fmtCurrency(r.revenue, currency)}
-                                        </td>
-                                        <td className="py-3 pr-3 text-right text-neutral-800">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             {fmtNumber(r.payments)}
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 ))}
-                            </tbody>
-                        </table>
-                    </div>
+                            </TableBody>
+                        </Table>
                 )}
             </ReportSection>
 
             <ReportSection
                 title={t('byCounsellor.title')}
-                icon={<Users size={18} />}
                 actions={
                     <ExportWithColumnPickerButton
                         filename={`revenue-by-counsellor_${fromDate}_${toDate}.csv`}
@@ -242,10 +245,9 @@ export function RevenueTab({
                 {counsellors.length === 0 ? (
                     <EmptyHint message={t('empty.noCounsellorRevenue')} />
                 ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
-                            <thead>
-                                <tr className="border-b border-neutral-200 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600 whitespace-nowrap">
+                    <Table flush>
+                            <TableHeader>
+                                <TableRow className="whitespace-nowrap">
                                     <SortableHeader
                                         label={t('column.counsellor')}
                                         sortKey="name"
@@ -268,11 +270,11 @@ export function RevenueTab({
                                         dir={cslDir}
                                         onClick={toggleCsl}
                                     />
-                                </tr>
-                            </thead>
-                            <tbody>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {counsellors.map((r) => (
-                                    <tr
+                                    <TableRow
                                         key={r.user_id}
                                         onClick={() =>
                                             selectCounsellor(r.user_id, r.name ?? r.user_id)
@@ -280,30 +282,31 @@ export function RevenueTab({
                                         aria-selected={selected?.id === r.user_id}
                                         title={t('payments.rowHint')}
                                         className={cn(
-                                            'cursor-pointer border-b border-neutral-100 last:border-0 hover:bg-neutral-50',
+                                            'cursor-pointer',
                                             selected?.id === r.user_id &&
-                                                'bg-primary-50 hover:bg-primary-50'
+                                                'bg-primary-50'
                                         )}
                                     >
-                                        <td className="py-3 pr-3 font-medium text-neutral-900">
+                                        <TableCell className="font-medium text-neutral-900">
                                             {r.name ?? r.user_id}
-                                        </td>
-                                        <td className="py-3 pr-3 text-right font-semibold text-green-700">
+                                        </TableCell>
+                                        <TableCell className="text-end font-semibold">
                                             {fmtCurrency(r.revenue, currency)}
-                                        </td>
-                                        <td className="py-3 pr-3 text-right text-neutral-800">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             {fmtNumber(r.payments)}
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 ))}
-                            </tbody>
-                        </table>
-                    </div>
+                            </TableBody>
+                        </Table>
                 )}
-                <p className="text-xs text-neutral-400">
+                <p className="text-caption text-neutral-500">
                     {t('byCounsellor.footnote')} {t('payments.rowHint')}
                 </p>
             </ReportSection>
+            </>
+            )}
 
             <div ref={paymentsRef} className="scroll-mt-4">
                 {selected && (
@@ -360,7 +363,6 @@ function CounsellorPayments({ params, counsellor, onClose }: CounsellorPaymentsP
     return (
         <ReportSection
             title={t('payments.title', { name: counsellor.name })}
-            icon={<ListBullets size={18} />}
             actions={
                 <div className="flex items-center gap-3">
                     {data && (
@@ -388,7 +390,7 @@ function CounsellorPayments({ params, counsellor, onClose }: CounsellorPaymentsP
                                 t('payments.headers.enteredOn'),
                             ],
                             rows: rows.map((r) => [
-                                fmtDay(r.payment_date),
+                                csvDay(r.payment_date),
                                 r.student_name,
                                 r.phone,
                                 r.courses,
@@ -397,7 +399,7 @@ function CounsellorPayments({ params, counsellor, onClose }: CounsellorPaymentsP
                                 r.payment_reference,
                                 r.receipt_number,
                                 r.source_type,
-                                fmtDay(r.entered_on),
+                                csvDay(r.entered_on),
                             ]),
                         })}
                     />
@@ -414,7 +416,7 @@ function CounsellorPayments({ params, counsellor, onClose }: CounsellorPaymentsP
             }
         >
             {query.isLoading ? (
-                <div className="py-8 text-center text-sm text-neutral-400">
+                <div className="py-8 text-center text-sm text-neutral-500">
                     {t('payments.loading')}
                 </div>
             ) : query.isError ? (
@@ -423,29 +425,28 @@ function CounsellorPayments({ params, counsellor, onClose }: CounsellorPaymentsP
                 <EmptyHint message={t('payments.empty', { name: counsellor.name })} />
             ) : (
                 <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                        <thead>
-                            <tr className="whitespace-nowrap border-b border-neutral-200 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600">
-                                <th className="py-3 pr-3">#</th>
-                                <th className="py-3 pr-3">{t('payments.headers.date')}</th>
-                                <th className="py-3 pr-3">{t('payments.headers.student')}</th>
-                                <th className="py-3 pr-3">{t('payments.headers.courses')}</th>
-                                <th className="py-3 pr-3 text-right">
+                    <Table>
+                        <TableHeader>
+                            <TableRow className="whitespace-nowrap">
+                                <TableHead>#</TableHead>
+                                <TableHead>{t('payments.headers.date')}</TableHead>
+                                <TableHead>{t('payments.headers.student')}</TableHead>
+                                <TableHead>{t('payments.headers.courses')}</TableHead>
+                                <TableHead className="text-end">
                                     {t('payments.headers.amount')}
-                                </th>
-                                <th className="py-3 pr-3">{t('payments.headers.mode')}</th>
-                                <th className="py-3 pr-3">{t('payments.headers.receipt')}</th>
-                                <th className="py-3 pr-3">{t('payments.headers.source')}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                                </TableHead>
+                                <TableHead>{t('payments.headers.mode')}</TableHead>
+                                <TableHead>{t('payments.headers.receipt')}</TableHead>
+                                <TableHead>{t('payments.headers.source')}</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {rows.map((r, i) => (
-                                <tr
+                                <TableRow
                                     key={r.payment_id}
-                                    className="border-b border-neutral-100 last:border-0"
                                 >
-                                    <td className="py-3 pr-3 text-neutral-500">{i + 1}</td>
-                                    <td className="whitespace-nowrap py-3 pr-3 text-neutral-800">
+                                    <TableCell className="text-neutral-600">{i + 1}</TableCell>
+                                    <TableCell className="whitespace-nowrap">
                                         {fmtDay(r.payment_date)}
                                         {r.entered_on && r.entered_on !== r.payment_date && (
                                             <div className="text-xs text-neutral-500">
@@ -454,8 +455,8 @@ function CounsellorPayments({ params, counsellor, onClose }: CounsellorPaymentsP
                                                 })}
                                             </div>
                                         )}
-                                    </td>
-                                    <td className="min-w-48 py-3 pr-3">
+                                    </TableCell>
+                                    <TableCell className="min-w-48">
                                         <ReportLeadName
                                             lead={{
                                                 userId: r.user_id,
@@ -464,44 +465,44 @@ function CounsellorPayments({ params, counsellor, onClose }: CounsellorPaymentsP
                                             }}
                                             contact={r.phone}
                                         />
-                                    </td>
-                                    <td className="min-w-56 py-3 pr-3 text-neutral-800">
+                                    </TableCell>
+                                    <TableCell className="min-w-56">
                                         {r.courses ?? '—'}
-                                    </td>
-                                    <td className="whitespace-nowrap py-3 pr-3 text-right font-semibold text-green-700">
+                                    </TableCell>
+                                    <TableCell className="whitespace-nowrap text-end font-semibold">
                                         {fmtCurrency(r.amount, currency)}
-                                    </td>
-                                    <td className="min-w-40 py-3 pr-3 text-neutral-800">
+                                    </TableCell>
+                                    <TableCell className="min-w-40">
                                         {mode(r) || '—'}
                                         {r.payment_reference && (
                                             <div className="text-xs text-neutral-500">
                                                 {r.payment_reference}
                                             </div>
                                         )}
-                                    </td>
-                                    <td className="whitespace-nowrap py-3 pr-3 text-neutral-800">
+                                    </TableCell>
+                                    <TableCell className="whitespace-nowrap">
                                         {r.receipt_number ?? '—'}
-                                    </td>
-                                    <td className="py-3 pr-3 text-neutral-800">
-                                        {r.source_type ?? '—'}
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                    <TableCell>
+                                        {codeToWords(r.source_type) || '—'}
+                                    </TableCell>
+                                </TableRow>
                             ))}
-                        </tbody>
-                        <tfoot>
-                            <tr className="border-t border-neutral-200 font-semibold text-neutral-900">
-                                <td className="py-3 pr-3" colSpan={4}>
+                        </TableBody>
+                        <TableFooter>
+                            <TableRow className="font-semibold">
+                                <TableCell colSpan={4}>
                                     {t('payments.total')}
-                                </td>
-                                <td className="whitespace-nowrap py-3 pr-3 text-right text-green-700">
+                                </TableCell>
+                                <TableCell className="whitespace-nowrap text-end">
                                     {fmtCurrency(data?.total ?? 0, currency)}
-                                </td>
-                                <td colSpan={3} />
-                            </tr>
-                        </tfoot>
-                    </table>
+                                </TableCell>
+                                <TableCell colSpan={3} />
+                            </TableRow>
+                        </TableFooter>
+                    </Table>
                     {data?.truncated && (
-                        <p className="pt-2 text-xs text-neutral-400">
+                        <p className="pt-2 text-xs text-neutral-500">
                             {t('payments.truncated', { shown: rows.length, count: data.count })}
                         </p>
                     )}

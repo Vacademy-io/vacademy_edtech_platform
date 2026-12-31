@@ -22,7 +22,7 @@
         "confirm": "Delete"
     },
     "toast": {
-        "deleteSuccess": "Campaign deleted successfully",
+        "deleteSuccess": "Campaign deleted",
         "deleteError": "Failed to delete the campaign",
         "editComingSoon": "Edit campaign functionality coming soon",
         "campaignIdMissing": "Campaign ID is missing",

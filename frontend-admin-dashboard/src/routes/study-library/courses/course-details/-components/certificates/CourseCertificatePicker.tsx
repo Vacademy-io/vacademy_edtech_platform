@@ -78,7 +78,7 @@ export const CourseCertificatePicker = ({ value, onChange, disabled }: Props) =>
                     className={cn(
                         'flex flex-col overflow-hidden rounded-md border text-left transition-all',
                         inheriting
-                            ? 'border-primary-500 ring-2 ring-primary-100'
+                            ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                             : 'border-neutral-200 hover:border-primary-300',
                         disabled && 'cursor-not-allowed opacity-60'
                     )}
@@ -113,7 +113,7 @@ export const CourseCertificatePicker = ({ value, onChange, disabled }: Props) =>
                             className={cn(
                                 'relative flex flex-col overflow-hidden rounded-md border text-left transition-all',
                                 selected
-                                    ? 'border-primary-500 ring-2 ring-primary-100'
+                                    ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                                     : 'border-neutral-200 hover:border-primary-300',
                                 disabled && 'cursor-not-allowed opacity-60'
                             )}
@@ -126,7 +126,7 @@ export const CourseCertificatePicker = ({ value, onChange, disabled }: Props) =>
                                     draggable={false}
                                 />
                                 {selected && (
-                                    <span className="absolute right-1.5 top-1.5 flex items-center gap-1 rounded-full bg-primary-500 px-2 py-0.5 text-caption font-medium text-white">
+                                    <span className="absolute end-1.5 top-1.5 flex items-center gap-1 rounded-full bg-primary-500 px-2 py-0.5 text-caption font-medium text-primary-foreground">
                                         <Check size={10} weight="bold" />
                                         {t('inUse')}
                                     </span>

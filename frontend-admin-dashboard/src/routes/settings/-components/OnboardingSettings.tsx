@@ -8,7 +8,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { MyButton } from '@/components/design-system/button';
@@ -16,6 +15,8 @@ import { toast } from 'sonner';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { GET_INSITITUTE_SETTINGS } from '@/constants/urls';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -101,32 +102,25 @@ export default function OnboardingSettings() {
     };
 
     return (
-        <div className="p-6">
+        <div>
             <div className="space-y-6">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>{t('title')}</CardTitle>
-                        <CardDescription>{t('description')}</CardDescription>
-                    </CardHeader>
-                    <CardContent>
+                <PageHeader title={t('title')} description={t('description')} />
+<SectionCard>
                         {isLoading ? (
                             <div className="text-body text-neutral-500">{t('loading')}</div>
                         ) : (
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center justify-between gap-4">
+                                <Label htmlFor="onboarding-enabled" className="cursor-pointer">
+                                    {t('toggle.label')}
+                                </Label>
                                 <Switch
                                     id="onboarding-enabled"
                                     checked={settings.enabled}
                                     onCheckedChange={(v) => update({ enabled: v })}
                                 />
-                                <Label htmlFor="onboarding-enabled" className="cursor-pointer">
-                                    {settings.enabled
-                                        ? t('toggle.enabled')
-                                        : t('toggle.disabled')}
-                                </Label>
                             </div>
                         )}
-                    </CardContent>
-                </Card>
+                    </SectionCard>
 
                 {!isLoading && (
                     <div className="flex items-center justify-end">

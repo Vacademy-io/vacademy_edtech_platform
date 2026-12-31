@@ -1,12 +1,12 @@
 {
     "header": {
         "title": "Today's Activity",
-        "subtitle": "Real-time summary of user engagement"
+        "subtitle": "Users, sessions and time spent today."
     },
     "stats": {
         "uniqueUsers": "Unique Users",
         "sessions": "Sessions",
-        "apiCalls": "API Calls",
+        "apiCalls": "Requests",
         "activityTime": "Activity Time",
         "avgSession": "Avg Session",
         "peakHour": "Peak Hour"

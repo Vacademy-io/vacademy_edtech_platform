@@ -2,10 +2,12 @@ import { useState, useEffect, useCallback } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Code, MagicWand, Plus, Trash } from '@phosphor-icons/react';
+import { Code, Plus, Trash } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { VariablePicker } from './variable-picker';
+import { actionName } from '@/lib/action-names';
 
 function buildOperators(t: TFunction) {
     return [
@@ -202,10 +204,10 @@ export function ConditionBuilder({ value, onChange, nodeId, itemMode = false }: 
                         title={t('switchToVisual')}
                         className="h-8 w-8 p-0 shrink-0"
                     >
-                        <MagicWand size={14} />
+                        <AiMark size={14} />
                     </Button>
                 </div>
-                <p className="text-[10px] text-gray-400">{t('rawSpelMode')}</p>
+                <p className="text-2xs text-neutral-500">{t('rawSpelMode')}</p>
             </div>
         );
     }
@@ -218,7 +220,7 @@ export function ConditionBuilder({ value, onChange, nodeId, itemMode = false }: 
                     {i > 0 && (
                         <div className="flex items-center gap-2 pl-1">
                             <select
-                                className="rounded border border-gray-200 bg-gray-50 px-2 py-0.5 text-[10px] font-semibold text-gray-600 uppercase"
+                                className="rounded border border-gray-200 bg-gray-50 px-2 py-0.5 text-2xs font-medium text-gray-600"
                                 value={row.joiner}
                                 onChange={(e) => updateRow(i, 'joiner', e.target.value)}
                             >
@@ -230,7 +232,7 @@ export function ConditionBuilder({ value, onChange, nodeId, itemMode = false }: 
                     )}
                     <div className="rounded-lg border border-gray-200 bg-gray-50/50 p-2 space-y-1.5">
                         <div className="flex items-center gap-1">
-                            <span className="text-[10px] font-semibold text-gray-400 uppercase w-6 shrink-0">{i === 0 ? t('ifLabel') : ''}</span>
+                            <span className="text-caption font-medium text-neutral-500 w-6 shrink-0">{i === 0 ? t('ifLabel') : ''}</span>
                             <div className="flex-1">
                                 <VariablePicker
                                     value={row.variable}
@@ -240,7 +242,7 @@ export function ConditionBuilder({ value, onChange, nodeId, itemMode = false }: 
                                 />
                             </div>
                             {rows.length > 1 && (
-                                <Button variant="ghost" size="sm" onClick={() => removeRow(i)} className="h-6 w-6 p-0 text-gray-400 hover:text-red-500 shrink-0">
+                                <Button title={actionName('remove')} variant="ghost" size="sm" onClick={() => removeRow(i)} className="h-6 w-6 p-0 text-gray-400 hover:text-red-500 shrink-0">
                                     <Trash size={12} />
                                 </Button>
                             )}
@@ -281,10 +283,10 @@ export function ConditionBuilder({ value, onChange, nodeId, itemMode = false }: 
 
             {/* Live preview */}
             {value && (
-                <div className="rounded border border-dashed border-gray-200 bg-gray-50 px-2 py-1.5">
+                <div className="rounded border border-dashed border-neutral-300 bg-gray-50 px-2 py-1.5">
                     <div className="flex items-center gap-1.5">
-                        <Badge variant="outline" className="text-[9px] shrink-0">{t('spelBadge')}</Badge>
-                        <code className="text-[10px] text-gray-500 break-all">{value}</code>
+                        <Badge variant="outline" className="text-2xs shrink-0">{t('spelBadge')}</Badge>
+                        <code className="text-2xs text-gray-500 break-all">{value}</code>
                     </div>
                 </div>
             )}

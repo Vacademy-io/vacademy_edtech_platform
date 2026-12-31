@@ -4,6 +4,7 @@ import { DotsThree } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { actionName } from '@/lib/action-names';
 
 interface MenuOptionsProps {
     onDelete: () => void;
@@ -31,8 +32,8 @@ export const MenuOptions = ({ onDelete, onEdit, onOfflineAvailability }: MenuOpt
     };
 
     return (
-        <MyDropdown dropdownList={DropdownList} onSelect={handleMenuOptionsChange}>
-            <MyButton
+        <MyDropdown label={actionName('more')} dropdownList={DropdownList} onSelect={handleMenuOptionsChange}>
+            <MyButton title={actionName('more')}
                 buttonType="secondary"
                 scale="small"
                 layoutVariant="icon"

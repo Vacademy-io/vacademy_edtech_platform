@@ -19,24 +19,19 @@ import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
     Percent,
-    Banknote,
+    Money,
     Gift,
     Calendar,
     FileText,
     Video,
     Upload,
     Plus,
-    Trash2,
-    Edit,
-    TrendingUp,
-    Users,
+    Trash,
+    PencilSimple,
     Star,
-    Link2,
-    Music,
-    Settings,
-    Mail,
-    MessageCircle,
-} from 'lucide-react';
+    LinkSimple,
+    MusicNote,
+} from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { useFileUpload } from '@/hooks/use-file-upload';
 import { useForm } from 'react-hook-form';
@@ -45,6 +40,9 @@ import { FileUploadComponent } from '@/components/design-system/file-upload';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { TemplateSelector, TemplatePreview } from '@/components/templates';
 import { MessageTemplate } from '@/types/message-template-types';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
+import { actionName } from '@/lib/action-names';
 
 // Enhanced interfaces with multiple programs support
 export interface ContentDelivery {
@@ -297,7 +295,7 @@ export const UnifiedReferralSettings: React.FC<UnifiedReferralSettingsProps> = (
             case 'discount_percentage':
                 return <Percent className="size-4" />;
             case 'discount_fixed':
-                return <Banknote className="size-4" />;
+                return <Money className="size-4" />;
             case 'bonus_content':
                 return <Gift className="size-4" />;
             case 'free_days':
@@ -314,7 +312,6 @@ export const UnifiedReferralSettings: React.FC<UnifiedReferralSettingsProps> = (
             <DialogContent className="max-h-[90vh] min-w-fit overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <TrendingUp className="size-5" />
                         {editingSettings ? t('mainDialog.titleEdit') : t('mainDialog.titleCreate')}
                     </DialogTitle>
                     <DialogDescription>
@@ -328,7 +325,7 @@ export const UnifiedReferralSettings: React.FC<UnifiedReferralSettingsProps> = (
                     {/* Program Label */}
                     <div className="space-y-2">
                         <Label>
-                            {t('mainDialog.programLabel')} <span className="text-red-500">*</span>
+                            {t('mainDialog.programLabel')}<span className="ms-0.5 text-danger-600">*</span>
                         </Label>
                         <Input
                             value={formData.label || ''}
@@ -338,7 +335,7 @@ export const UnifiedReferralSettings: React.FC<UnifiedReferralSettingsProps> = (
                                 if (errors.label) setErrors({ ...errors, label: false });
                             }}
                             placeholder={t('mainDialog.programLabelPlaceholder')}
-                            className={errors.label ? "border-red-500 focus-visible:ring-red-500" : ""}
+                            className={errors.label ? "border-danger-500 focus-visible:ring-danger-500" : ""}
                         />
                     </div>
                     {/* Referee Settings */}
@@ -347,7 +344,6 @@ export const UnifiedReferralSettings: React.FC<UnifiedReferralSettingsProps> = (
                             <div className="flex items-center justify-between">
                                 <div>
                                     <CardTitle className="flex items-center gap-2">
-                                        <Gift className="size-5" />
                                         {t('refereeSection.title')}
                                     </CardTitle>
                                     <p className="text-sm text-gray-600">
@@ -365,12 +361,12 @@ export const UnifiedReferralSettings: React.FC<UnifiedReferralSettingsProps> = (
                                     <Button
                                         variant="outline"
                                         size="sm"
-                                        className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                                        className="text-danger-600 hover:bg-danger-50 hover:text-danger-700"
                                         onClick={() =>
                                             setFormData({ ...formData, refereeReward: undefined })
                                         }
                                     >
-                                        <Trash2 className="mr-2 size-4" />
+                                        <Trash className="size-4" />
                                         {t('refereeSection.removeBenefit')}
                                     </Button>
                                 )}
@@ -385,39 +381,36 @@ export const UnifiedReferralSettings: React.FC<UnifiedReferralSettingsProps> = (
                                     }
                                 />
                             ) : (
-                                <div className="flex flex-col items-center justify-center rounded-lg border border-dashed py-6 text-center">
-                                    <Gift className="mb-2 size-8 text-gray-300" />
-                                    <p className="mb-4 text-sm text-gray-500">
-                                        {t('refereeSection.emptyState')}
-                                    </p>
-                                    <Button
-                                        variant="outline"
-                                        onClick={() =>
-                                            setFormData({
-                                                ...formData,
-                                                refereeReward: {
-                                                    type: 'discount_percentage',
-                                                    value: 10,
-                                                    currency: 'INR',
-                                                },
-                                            })
-                                        }
-                                    >
-                                        <Plus className="mr-2 size-4" />
-                                        {t('refereeSection.addBenefit')}
-                                    </Button>
-                                </div>
+                                <EmptyState
+                                    compact
+                                    title={t('refereeSection.emptyState')}
+                                    action={<Button
+                                            variant="outline"
+                                            onClick={() =>
+                                                setFormData({
+                                                    ...formData,
+                                                    refereeReward: {
+                                                        type: 'discount_percentage',
+                                                        value: 10,
+                                                        currency: 'INR',
+                                                    },
+                                                })
+                                            }
+                                        >
+                                            <Plus className="size-4" />
+                                            {t('refereeSection.addBenefit')}
+                                        </Button>}
+                                />
                             )}
                         </CardContent>
                     </Card>
 
                     {/* Referrer Tiered Rewards */}
-                    <Card className={errors.referrerRewards ? "border-red-500 shadow-sm shadow-red-100" : ""}>
+                    <Card className={errors.referrerRewards ? "border-danger-500 shadow-sm" : ""}>
                         <CardHeader>
                             <div className="flex items-center justify-between">
                                 <div>
                                     <CardTitle className="flex items-center gap-2">
-                                        <Users className="size-5" />
                                         {t('referrerSection.title')}
                                     </CardTitle>
                                     <p className="text-sm text-gray-600">
@@ -454,22 +447,22 @@ export const UnifiedReferralSettings: React.FC<UnifiedReferralSettingsProps> = (
                                                         </span>
                                                     </div>
                                                     <div className="flex items-center gap-2">
-                                                        <Button
+                                                        <Button title={actionName('edit')}
                                                             variant="outline"
                                                             size="sm"
                                                             onClick={() => handleEditTier(tier)}
                                                         >
-                                                            <Edit className="size-4" />
+                                                            <PencilSimple className="size-4" />
                                                         </Button>
-                                                        <Button
+                                                        <Button title={actionName('delete')}
                                                             variant="outline"
                                                             size="sm"
-                                                            className="text-red-600"
+                                                            className="text-danger-600"
                                                             onClick={() =>
                                                                 handleDeleteTier(tier.id)
                                                             }
                                                         >
-                                                            <Trash2 className="size-4" />
+                                                            <Trash className="size-4" />
                                                         </Button>
                                                     </div>
                                                 </div>
@@ -502,37 +495,29 @@ export const UnifiedReferralSettings: React.FC<UnifiedReferralSettingsProps> = (
                                             </div>
                                         ))}
                                     <Button variant="outline" onClick={handleAddTier}>
-                                        <Plus className="mr-2 size-4" />
+                                        <Plus className="size-4" />
                                         {t('referrerSection.addTier')}
                                     </Button>
                                 </div>
                             ) : (
-                                <div className="py-8 text-center text-gray-500">
-                                    <Users className="mx-auto mb-4 size-16 text-gray-300" />
-                                    <p className="mb-2 text-lg font-medium">
-                                        {t('referrerSection.emptyTitle')}
-                                    </p>
-                                    <p className="mb-4 text-sm">
-                                        {t('referrerSection.emptyDescription')}
-                                    </p>
-                                    <Button variant="outline" onClick={handleAddTier}>
-                                        <Plus className="mr-2 size-4" />
-                                        {t('referrerSection.addFirstTier')}
-                                    </Button>
-                                </div>
+                                <EmptyState
+                                    compact
+                                    title={t('referrerSection.emptyTitle')}
+                                    description={t('referrerSection.emptyDescription')}
+                                    action={<Button variant="outline" onClick={handleAddTier}>
+                                            <Plus className="size-4" />
+                                            {t('referrerSection.addFirstTier')}
+                                        </Button>}
+                                />
                             )}
                         </CardContent>
                     </Card>
 
                     {/* Program Settings */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <Settings className="size-5" />
-                                {t('programSettings.title')}
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
+                    <SectionCard
+                        title={t('programSettings.title')}
+                        bodyClassName="space-y-4"
+                    >
                             <div className="space-y-2">
                                 <Label>{t('programSettings.vestingPeriodLabel')}</Label>
                                 <Input
@@ -550,32 +535,31 @@ export const UnifiedReferralSettings: React.FC<UnifiedReferralSettingsProps> = (
                                 />
                             </div>
 
-                            <div className="flex items-center space-x-2">
-                                <Switch
+                            <div className="flex items-center justify-between gap-4">
+                                <Label>{t('programSettings.combineOffersLabel')}</Label>
+                                <Switch aria-label={t('programSettings.combineOffersLabel')}
                                     checked={formData.allowCombineOffers || false}
                                     onCheckedChange={(checked) =>
                                         setFormData({ ...formData, allowCombineOffers: checked })
                                     }
                                 />
-                                <Label>{t('programSettings.combineOffersLabel')}</Label>
                             </div>
 
                             <div className="space-y-2">
-                                <div className="flex items-center space-x-2">
-                                    <Switch
+                                <div className="flex items-center justify-between gap-4">
+                                    <Label>{t('programSettings.setDefaultLabel')}</Label>
+                                    <Switch aria-label={t('programSettings.setDefaultLabel')}
                                         checked={formData.isDefault || false}
                                         onCheckedChange={(checked) =>
                                             setFormData({ ...formData, isDefault: checked })
                                         }
                                     />
-                                    <Label>{t('programSettings.setDefaultLabel')}</Label>
                                 </div>
                                 <p className="ml-6 text-xs text-gray-600">
                                     {t('programSettings.setDefaultHint')}
                                 </p>
                             </div>
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                 </div>
 
                 <div className="flex justify-end gap-2 pt-4">
@@ -645,7 +629,7 @@ const RefereeRewardEditor: React.FC<RefereeRewardEditorProps> = ({ reward, onCha
                         })
                     }
                 >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label={t('refereeEditor.rewardTypeLabel')}>
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -657,7 +641,7 @@ const RefereeRewardEditor: React.FC<RefereeRewardEditorProps> = ({ reward, onCha
                         </SelectItem>
                         <SelectItem value="discount_fixed">
                             <div className="flex items-center gap-2">
-                                <Banknote className="size-4" />
+                                <Money className="size-4" />
                                 {t('rewardTypeOptions.fixedAmountDiscount')}
                             </div>
                         </SelectItem>
@@ -742,7 +726,7 @@ const RefereeRewardEditor: React.FC<RefereeRewardEditorProps> = ({ reward, onCha
                                 onChange({ ...currentReward, currency: value })
                             }
                         >
-                            <SelectTrigger className="w-24">
+                            <SelectTrigger aria-label={t('refereeEditor.discountAmountLabel')} className="w-24">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -852,7 +836,7 @@ const ContentEditor: React.FC<ContentEditorProps> = ({ content, onChange }) => {
                         setContentType(value)
                     }
                 >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label={t('contentEditor.contentTypeLabel')}>
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -870,7 +854,7 @@ const ContentEditor: React.FC<ContentEditorProps> = ({ content, onChange }) => {
                         </SelectItem>
                         <SelectItem value="audio">
                             <div className="flex items-center gap-2">
-                                <Music className="size-4" />
+                                <MusicNote className="size-4" />
                                 {t('contentEditor.audio')}
                             </div>
                         </SelectItem>
@@ -886,7 +870,7 @@ const ContentEditor: React.FC<ContentEditorProps> = ({ content, onChange }) => {
                         setContentOption({ ...contentOption, type: value })
                     }
                 >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label={t('contentEditor.contentSourceLabel')}>
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -898,7 +882,7 @@ const ContentEditor: React.FC<ContentEditorProps> = ({ content, onChange }) => {
                         </SelectItem>
                         <SelectItem value="link">
                             <div className="flex items-center gap-2">
-                                <Link2 className="size-4" />
+                                <LinkSimple className="size-4" />
                                 {t('contentEditor.externalLink')}
                             </div>
                         </SelectItem>
@@ -913,8 +897,8 @@ const ContentEditor: React.FC<ContentEditorProps> = ({ content, onChange }) => {
                         {contentOption.fileId ? (
                             <div className="flex items-center justify-between rounded-lg border bg-white p-3">
                                 <div className="flex items-center gap-2">
-                                    <FileText className="size-4 text-green-600" />
-                                    <span className="text-sm text-green-600">
+                                    <FileText className="size-4 text-success-600" />
+                                    <span className="text-sm text-success-600">
                                         {t('contentEditor.uploadedSuccess')}
                                     </span>
                                 </div>
@@ -928,7 +912,7 @@ const ContentEditor: React.FC<ContentEditorProps> = ({ content, onChange }) => {
                                 </Button>
                             </div>
                         ) : (
-                            <div className="">
+                            <div>
                                 <MyButton
                                     onClick={() => fileInputRef.current?.click()}
                                     disabled={isUploading}
@@ -1075,7 +1059,6 @@ const DeliveryOptionsEditor: React.FC<DeliveryOptionsEditorProps> = ({ delivery,
                             }
                         />
                         <Label htmlFor="email-delivery" className="flex items-center gap-2 text-sm">
-                            <Mail className="size-4" />
                             {t('deliveryOptions.email')}
                         </Label>
                     </div>
@@ -1093,7 +1076,6 @@ const DeliveryOptionsEditor: React.FC<DeliveryOptionsEditorProps> = ({ delivery,
                             htmlFor="whatsapp-delivery"
                             className="flex items-center gap-2 text-sm"
                         >
-                            <MessageCircle className="size-4" />
                             {t('deliveryOptions.whatsapp')}
                         </Label>
                     </div>
@@ -1309,8 +1291,8 @@ const ReferrerTierCreator: React.FC<ReferrerTierCreatorProps> = ({
 
                 <div className="space-y-4">
                     <div className="space-y-2">
-                        <Label className={errors.tierName ? "text-red-500" : ""}>
-                            {t('tierCreator.tierNameLabel')} <span className="text-red-500">*</span>
+                        <Label className={errors.tierName ? "text-danger-500" : ""}>
+                            {t('tierCreator.tierNameLabel')}<span className="ms-0.5 text-danger-600">*</span>
                         </Label>
                         <Input
                             value={formData.tierName || ''}
@@ -1320,13 +1302,13 @@ const ReferrerTierCreator: React.FC<ReferrerTierCreatorProps> = ({
                                 if (errors.tierName) setErrors({ ...errors, tierName: false });
                             }}
                             placeholder={t('tierCreator.tierNamePlaceholder')}
-                            className={errors.tierName ? "border-red-500 focus-visible:ring-red-500" : ""}
+                            className={errors.tierName ? "border-danger-500 focus-visible:ring-danger-500" : ""}
                         />
                     </div>
 
                     <div className="space-y-2">
                         <Label>{t('tierCreator.referralCountLabel')}</Label>
-                        <Input
+                        <Input aria-label={t('tierCreator.referralCountLabel')}
                             type="number"
                             value={
                                 formData.reward?.type === 'points_system' &&
@@ -1394,7 +1376,7 @@ const ReferrerTierCreator: React.FC<ReferrerTierCreatorProps> = ({
                                 })
                             }
                         >
-                            <SelectTrigger>
+                            <SelectTrigger aria-label={t('tierCreator.rewardTypeLabel')}>
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -1479,7 +1461,7 @@ const ReferrerTierCreator: React.FC<ReferrerTierCreatorProps> = ({
                                         })
                                     }
                                 >
-                                    <SelectTrigger className="w-24">
+                                    <SelectTrigger aria-label={t('tierCreator.discountAmountLabel')} className="w-24">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -1579,7 +1561,7 @@ const ReferrerTierCreator: React.FC<ReferrerTierCreatorProps> = ({
                                         });
                                     }}
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label={t('tierCreator.rewardTypeLabel')}>
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -1626,7 +1608,7 @@ const ReferrerTierCreator: React.FC<ReferrerTierCreatorProps> = ({
 
                             {/* Points System Summary */}
                             <div className="rounded border bg-white p-3">
-                                <h5 className="mb-2 text-sm font-medium">{t('pointsSummary.title')}</h5>
+                                <h5 className="mb-2 text-body font-semibold text-neutral-900">{t('pointsSummary.title')}</h5>
                                 <div className="space-y-1 text-xs text-gray-600">
                                     <div>
                                         • {t('pointsSummary.earnsPrefix')}{' '}

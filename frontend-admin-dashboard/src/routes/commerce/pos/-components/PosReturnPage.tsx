@@ -228,7 +228,7 @@ function PosReturnBody({
                     disable={scan.value.trim().length < 2}
                     onClick={() => scan.submit()}
                 >
-                    <MagnifyingGlass size={20} className="me-2" />
+                    <MagnifyingGlass size={20} />
                     {t('pos.returns.search')}
                 </MyButton>
                 <PosErrorNotice error={findError} />
@@ -513,7 +513,7 @@ export function ReturnForm({
                             className={cn(
                                 'min-h-12 rounded-md border px-2 text-body',
                                 settle === option
-                                    ? 'border-primary-500 bg-primary-50 text-primary-500'
+                                    ? 'border-primary-300 bg-primary-50 text-primary-700'
                                     : 'border-neutral-300 text-neutral-600'
                             )}
                         >
@@ -548,7 +548,7 @@ export function ReturnForm({
                     onAsyncClick={submit}
                     data-testid="pos-return-submit"
                 >
-                    <ArrowUUpLeft size={20} className="me-2" />
+                    <ArrowUUpLeft size={20} />
                     {settle === 'EXCHANGE' ? t('pos.returns.exchangeSubmit') : t('pos.returns.submit')}
                 </MyButton>
             </aside>
@@ -631,7 +631,7 @@ function ReturnLine({
                                 }
                                 className={cn(
                                     'flex min-h-12 items-center gap-2 rounded-md border px-3 text-body disabled:opacity-40',
-                                    condition === 'RESALEABLE' && 'border-primary-500 bg-primary-50 text-primary-500',
+                                    condition === 'RESALEABLE' && 'border-primary-300 bg-primary-50 text-primary-700',
                                     condition === 'DAMAGED' && 'border-danger-200 bg-danger-50 text-danger-600',
                                     !condition && 'border-neutral-300 text-neutral-600'
                                 )}

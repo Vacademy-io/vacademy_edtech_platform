@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { safeLink, useWebinarClass, webinarPhase, type WebinarDto } from '@/services/webinars';
 import { LiveDot } from './LiveDot';
 import { WebinarInviteShare } from './WebinarInviteShare';
+import { formatTime, formatDate } from '@/lib/formatters';
 
 const SECOND_MS = 1000;
 const MINUTE_MS = 60 * SECOND_MS;
@@ -17,10 +18,10 @@ const DAY_MS = 24 * HOUR_MS;
 function TimeUnit({ value, label }: { value: string; label: string }) {
     return (
         <div className="flex flex-col items-center gap-1">
-            <div className="flex size-14 items-center justify-center rounded-lg bg-primary-500 text-h2 font-semibold text-white shadow-sm sm:size-16">
+            <div className="flex size-14 items-center justify-center rounded-lg bg-primary-500 text-h2 font-semibold text-primary-foreground shadow-sm sm:size-16">
                 {value}
             </div>
-            <span className="text-caption uppercase tracking-wide text-neutral-500">{label}</span>
+            <span className="text-caption text-neutral-500">{label}</span>
         </div>
     );
 }
@@ -51,7 +52,7 @@ export function WebinarDetailsDialog({
     canJoin: boolean;
     onJoin: () => Promise<void>;
 }) {
-    const { t, i18n } = useTranslation('webinarsPanel');
+    const { t } = useTranslation('webinarsPanel');
     const [now, setNow] = useState(() => Date.now());
     useEffect(() => {
         const id = window.setInterval(() => setNow(Date.now()), SECOND_MS);
@@ -65,15 +66,9 @@ export function WebinarDetailsDialog({
     const classLink = classInfo.data?.registrationUrl ?? null;
     const inviteLink = classLink ?? safeLink(webinar.joinUrl);
 
-    const locale = i18n.language;
     const time = (iso: string) =>
-        new Date(iso).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
-    const date = new Date(webinar.startsAt).toLocaleDateString(locale, {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-    });
+        formatTime(iso);
+    const date = formatDate(webinar.startsAt, { weekday: 'short' });
 
     const left = Math.max(0, Date.parse(webinar.startsAt) - now);
     const days = Math.floor(left / DAY_MS);
@@ -84,7 +79,7 @@ export function WebinarDetailsDialog({
             phase === 'live' ? (
                 <MyButton
                     scale="large"
-                    className="w-full bg-danger-500 hover:bg-danger-600 active:bg-danger-600 sm:w-auto"
+                    className="w-full bg-danger-500 text-white hover:bg-danger-600 active:bg-danger-600 sm:w-auto"
                     onAsyncClick={onJoin}
                 >
                     <span className="flex items-center gap-2">

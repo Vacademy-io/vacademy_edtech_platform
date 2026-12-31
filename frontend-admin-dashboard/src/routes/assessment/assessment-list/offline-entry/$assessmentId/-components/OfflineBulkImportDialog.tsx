@@ -4,10 +4,10 @@ import { toast } from 'sonner';
 import { Trans, useTranslation } from 'react-i18next';
 import i18next from 'i18next';
 import {
+    Check,
     CheckCircle,
     Download,
     FileZip,
-    UploadSimple,
     WarningCircle,
     XCircle,
 } from '@phosphor-icons/react';
@@ -46,6 +46,8 @@ import {
     type ManifestRow,
     type ParsedManifest,
 } from '../-utils/bulk-manifest';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 type Step = 'PICK' | 'PREVIEW' | 'DONE';
 
@@ -563,17 +565,13 @@ export const OfflineBulkImportDialog = ({
                                     // it and says what was wrong.
                                     isUploading={isBusy}
                                 >
-                                    <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-300 p-8 text-center hover:border-primary-300">
-                                        <UploadSimple className="size-8 text-neutral-400" />
-                                        <p className="text-body font-medium text-neutral-700">
-                                            {isBusy
-                                                ? t('pick.upload.readingZip')
-                                                : t('pick.upload.clickOrDrag')}
-                                        </p>
-                                        <p className="text-caption text-neutral-400">
-                                            {t('pick.upload.zipOnly')}
-                                        </p>
-                                    </div>
+                                    <EmptyState
+                                        compact
+                                        title={isBusy
+                                            ? t('pick.upload.readingZip')
+                                            : t('pick.upload.clickOrDrag')}
+                                        description={t('pick.upload.zipOnly')}
+                                    />
                                 </FileUploadComponent>
                             </Form>
                         </div>
@@ -677,7 +675,7 @@ export const OfflineBulkImportDialog = ({
                                         columns: manifest.unrecognizedHeaders.join(', '),
                                     })}
                                 </p>
-                                <p className="mt-1 text-caption text-neutral-400">
+                                <p className="mt-1 text-caption text-neutral-500">
                                     {t('preview.ignoredColumns.hint', {
                                         columns: MANIFEST_COLUMNS.join(', '),
                                     })}
@@ -722,7 +720,7 @@ export const OfflineBulkImportDialog = ({
                                         }}
                                     />
                                 </p>
-                                <p className="mt-1 truncate text-caption text-neutral-400">
+                                <p className="mt-1 truncate text-caption text-neutral-500">
                                     {manifest.unreferencedFiles.slice(0, 5).join(', ')}
                                     {manifest.unreferencedFiles.length > 5 ? ', …' : ''}
                                 </p>
@@ -816,15 +814,16 @@ export const OfflineBulkImportDialog = ({
 const SlotCell = ({ path, auto }: { path: string | null; auto: boolean }) => {
     const { t } = useTranslation('assessmentOfflineBulkImportDialog');
     return (
-        <td className="p-2 text-neutral-500" title={path ?? undefined}>
+        <TableCell className="text-neutral-600" title={path ?? undefined}>
             {path ? (
                 <>
-                    ✓{auto && <span className="ms-1 text-neutral-400">{t('slotCell.auto')}</span>}
+                    <Check size={14} weight="bold" className="inline text-success-600" />
+                    {auto && <span className="ms-1 text-neutral-500">{t('slotCell.auto')}</span>}
                 </>
             ) : (
                 t('common.emptyValue')
             )}
-        </td>
+        </TableCell>
     );
 };
 
@@ -853,44 +852,43 @@ const PreviewTable = ({ rows }: { rows: ManifestRow[] }) => {
 
     return (
         <div className="flex flex-col gap-1">
-            <div className="overflow-x-auto rounded-lg border border-neutral-200">
+            <div className="overflow-x-auto rounded-xl border border-neutral-200">
                 {/* w-max + min-w-full: the table keeps its natural width so the wrapper
                     scrolls horizontally on narrow screens instead of squashing columns. */}
-                <table className="w-max min-w-full text-caption">
-            <thead className="bg-neutral-50 text-left text-neutral-500">
-                <tr>
-                    <th className="p-2 font-medium">{t('table.headers.line')}</th>
-                    <th className="p-2 font-medium">{t('table.headers.student')}</th>
-                    <th className="p-2 font-medium">{t('table.headers.marks')}</th>
-                    <th className="p-2 font-medium">{t('table.headers.answer')}</th>
-                    <th className="p-2 font-medium">{t('table.headers.checked')}</th>
-                    <th className="p-2 font-medium">{t('table.headers.report')}</th>
-                    <th className="p-2 font-medium">{t('table.headers.status')}</th>
-                </tr>
-            </thead>
-                    <tbody>
+                <Table compact className="w-max min-w-full">
+            <TableHeader className="bg-neutral-50">
+                <TableRow>
+                    <TableHead>{t('table.headers.line')}</TableHead>
+                    <TableHead>{t('table.headers.student')}</TableHead>
+                    <TableHead>{t('table.headers.marks')}</TableHead>
+                    <TableHead>{t('table.headers.answer')}</TableHead>
+                    <TableHead>{t('table.headers.checked')}</TableHead>
+                    <TableHead>{t('table.headers.report')}</TableHead>
+                    <TableHead>{t('table.headers.status')}</TableHead>
+                </TableRow>
+            </TableHeader>
+                    <TableBody>
                         {visible.map((row) => (
-                            <tr
+                            <TableRow
                                 key={row.line}
                                 className={cn(
-                                    'border-t border-neutral-200',
                                     row.errors.length > 0 && 'bg-danger-50'
                                 )}
                             >
-                                <td className="p-2 text-neutral-500">{row.line}</td>
-                                <td className="p-2 text-neutral-700">
+                                <TableCell className="text-neutral-600">{row.line}</TableCell>
+                                <TableCell>
                                     {row.student?.name || row.username || t('common.emptyValue')}
-                                    <span className="block text-neutral-400">{row.username}</span>
-                                </td>
-                                <td className="p-2 text-neutral-700">
+                                    <span className="block text-neutral-500">{row.username}</span>
+                                </TableCell>
+                                <TableCell>
                                     {row.totalMarks ?? t('common.emptyValue')}
-                                </td>
+                                </TableCell>
                                 {/* "auto" = matched from the zip's folder layout
                                     rather than named in the CSV. */}
                                 <SlotCell path={row.studentPath} auto={row.autoMatchedSlots.includes('student')} />
                                 <SlotCell path={row.checkedPath} auto={row.autoMatchedSlots.includes('checked')} />
                                 <SlotCell path={row.reportPath} auto={row.autoMatchedSlots.includes('report')} />
-                                <td className="p-2">
+                                <TableCell>
                                     {row.errors.length === 0 ? (
                                         <span className="text-success-600">{t('table.status.ready')}</span>
                                     ) : (
@@ -898,14 +896,14 @@ const PreviewTable = ({ rows }: { rows: ManifestRow[] }) => {
                                             {row.errors.join('; ')}
                                         </span>
                                     )}
-                                </td>
-                            </tr>
+                                </TableCell>
+                            </TableRow>
                         ))}
-                    </tbody>
-                </table>
+                    </TableBody>
+                </Table>
             </div>
             {hiddenCount > 0 && (
-                <p className="text-caption text-neutral-400">
+                <p className="text-caption text-neutral-500">
                     {t('table.footerNote', {
                         visible: visible.length,
                         total: rows.length,

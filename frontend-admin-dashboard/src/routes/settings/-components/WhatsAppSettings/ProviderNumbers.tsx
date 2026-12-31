@@ -178,7 +178,7 @@ export function ProviderNumbers({
             <>
                 {shown && <span className="truncate text-sm text-neutral-700">{shown}</span>}
                 {channelId && channelId !== shown && (
-                    <span className="truncate font-mono text-xs text-neutral-400">{channelId}</span>
+                    <span className="truncate font-mono text-xs text-neutral-500">{channelId}</span>
                 )}
             </>
         );
@@ -196,7 +196,7 @@ export function ProviderNumbers({
                         </span>
                         {numberText(firstChannelId)}
                         {firstIsDefault && (
-                            <Badge className="bg-green-100 text-green-700 hover:bg-green-100">
+                            <Badge className="bg-success-100 text-success-700 hover:bg-success-100">
                                 {t('numbers.default')}
                             </Badge>
                         )}
@@ -229,9 +229,9 @@ export function ProviderNumbers({
                                 onClick={() => makeDefault(n)}
                             >
                                 {busy === `default:${n.id}` ? (
-                                    <CircleNotch className="me-1 size-3 animate-spin" />
+                                    <CircleNotch className="size-3 animate-spin" />
                                 ) : (
-                                    <Star className="me-1 size-3" />
+                                    <Star className="size-3" />
                                 )}
                                 {t('numbers.makeDefault')}
                             </Button>
@@ -319,14 +319,14 @@ export function ProviderNumbers({
                             {t('editMode.cancel')}
                         </Button>
                         <Button size="sm" onClick={save} disabled={busy !== null}>
-                            {busy === 'save' && <CircleNotch className="me-1 size-3 animate-spin" />}
+                            {busy === 'save' && <CircleNotch className="size-3 animate-spin" />}
                             {t('numbers.save')}
                         </Button>
                     </div>
                 </div>
             ) : (
                 <Button size="sm" variant="outline" onClick={() => startEdit()}>
-                    <Plus className="me-1 size-3" />
+                    <Plus className="size-3" />
                     {t('numbers.add')}
                 </Button>
             )}

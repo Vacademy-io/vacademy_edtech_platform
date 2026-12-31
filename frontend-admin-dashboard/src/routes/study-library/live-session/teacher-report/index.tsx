@@ -22,7 +22,7 @@ function RouteComponent() {
             <Helmet>
                 <title>{title}</title>
             </Helmet>
-            <TeacherReport />
+            <TeacherReport title={title} />
         </LayoutContainer>
     );
 }

@@ -225,7 +225,7 @@ function RefundRequestBody({
 
             {payment.refunds.length > 0 && (
                 <div className="flex flex-col gap-2">
-                    <h3 className="text-body font-semibold text-neutral-800">
+                    <h3 className="text-body font-semibold text-neutral-900">
                         {t('refundRequest.earlier')}
                     </h3>
                     <ul className="flex flex-col divide-y divide-neutral-200 rounded-lg border border-neutral-200">

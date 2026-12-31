@@ -138,7 +138,6 @@ export const DuplicateAssessmentDialog = ({
                             name={field.name}
                             ref={field.ref}
                             label={label}
-                            labelStyle="font-thin"
                             required={required}
                             size="large"
                             className="sm:w-full"
@@ -256,7 +255,6 @@ export const DuplicateAssessmentDialog = ({
                                         name={field.name}
                                         ref={field.ref}
                                         label={t('duplicate.nameLabel')}
-                                        labelStyle="font-thin"
                                         required
                                         size="large"
                                         className="sm:w-full"
@@ -269,9 +267,7 @@ export const DuplicateAssessmentDialog = ({
                     />
 
                     <section className="flex flex-col gap-3">
-                        <h3 className="text-subtitle font-semibold text-neutral-700">
-                            {t('duplicate.whatToCopy')}
-                        </h3>
+                        <h3 className="text-title text-neutral-900">{t('duplicate.whatToCopy')}</h3>
                         <div className="flex flex-col gap-4 rounded-lg border border-neutral-200 p-4">
                             {optionRow(
                                 'copyQuestions',
@@ -290,7 +286,7 @@ export const DuplicateAssessmentDialog = ({
                     {withSchedule && (
                         <section className="flex flex-col gap-3">
                             <div className="flex flex-col gap-0.5">
-                                <h3 className="text-subtitle font-semibold text-neutral-700">
+                                <h3 className="text-title text-neutral-900">
                                     {t('duplicate.schedule')}
                                 </h3>
                                 <p className="text-caption text-neutral-500">
@@ -315,7 +311,7 @@ export const DuplicateAssessmentDialog = ({
 
                     {withRegistration && (
                         <section className="flex flex-col gap-3">
-                            <h3 className="text-subtitle font-semibold text-neutral-700">
+                            <h3 className="text-title text-neutral-900">
                                 {t('duplicate.registration')}
                             </h3>
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -335,7 +331,7 @@ export const DuplicateAssessmentDialog = ({
 
                     <section className="flex flex-col gap-3">
                         <div className="flex flex-col gap-0.5">
-                            <h3 className="text-subtitle font-semibold text-neutral-700">
+                            <h3 className="text-title text-neutral-900">
                                 {t('duplicate.participants')}
                             </h3>
                             <p className="text-caption text-neutral-500">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CircleNotch, Coins, Sparkle, WarningCircle } from '@phosphor-icons/react';
+import { CircleNotch, WarningCircle } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
@@ -11,6 +12,7 @@ import {
     type TutorCompileOptions,
 } from '@/services/tutor';
 import type { TFunction } from 'i18next';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const buildKindLabel = (t: TFunction): Record<string, string> => ({
     document: t('kindLabel.document'),
@@ -114,7 +116,6 @@ export const TutorCompileEstimateDialog: React.FC<Props> = ({
             <DialogContent className="max-h-screen w-full max-w-3xl overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <Coins className="size-5 text-primary-500" />
                         {single ? t('prepareThisSlide') : t('prepareForTeaching')}
                         {loading && (
                             <CircleNotch className="size-4 animate-spin text-neutral-400" />
@@ -159,31 +160,30 @@ export const TutorCompileEstimateDialog: React.FC<Props> = ({
                 )}
 
                 {estimate && (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
-                            <thead>
-                                <tr className="border-b border-neutral-200 text-xs uppercase tracking-wide text-neutral-500">
-                                    <th className="py-2 pe-3 text-start">{t('table.slide')}</th>
-                                    <th className="py-2 pe-3 text-start">{t('table.kind')}</th>
-                                    <th className="py-2 pe-3 text-start">
+                    <Table flush>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>{t('table.slide')}</TableHead>
+                                    <TableHead>{t('table.kind')}</TableHead>
+                                    <TableHead>
                                         {t('table.whatHappens')}
-                                    </th>
-                                    <th className="py-2 pe-3 text-end">{t('table.credits')}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
+                                    </TableHead>
+                                    <TableHead className="text-end">{t('table.credits')}</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {rows.map((r) => (
-                                    <tr
+                                    <TableRow
                                         key={r.slide_id}
-                                        className="border-b border-neutral-100 align-top"
+                                        className="[&>td]:align-top"
                                     >
-                                        <td className="py-2 pe-3 font-medium text-neutral-800">
+                                        <TableCell className="font-medium">
                                             {r.title ?? r.slide_id}
-                                        </td>
-                                        <td className="py-2 pe-3 text-neutral-600">
+                                        </TableCell>
+                                        <TableCell className="text-neutral-600">
                                             {KIND_LABEL[r.kind] ?? r.kind}
-                                        </td>
-                                        <td className="py-2 pe-3 text-neutral-600">
+                                        </TableCell>
+                                        <TableCell className="text-neutral-600">
                                             <span
                                                 className={
                                                     r.action === 'needs_details'
@@ -211,30 +211,29 @@ export const TutorCompileEstimateDialog: React.FC<Props> = ({
                                                         : ''}
                                                 </span>
                                             )}
-                                        </td>
-                                        <td className="py-2 pe-3 text-end text-neutral-800">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             {r.total > 0 ? fmt(r.total) : '—'}
                                             {r.images_max > 0 && (
-                                                <span className="block text-xs text-neutral-400">
+                                                <span className="block text-xs text-neutral-500">
                                                     {t('row.upToImages', { count: r.images_max })}
                                                 </span>
                                             )}
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 ))}
                                 {rows.length === 0 && !loading && (
-                                    <tr>
-                                        <td
+                                    <TableRow>
+                                        <TableCell
                                             colSpan={4}
-                                            className="py-4 text-center text-neutral-500"
+                                            className="text-center text-neutral-600"
                                         >
                                             {t('nothingToPrepare')}
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 )}
-                            </tbody>
-                        </table>
-                    </div>
+                            </TableBody>
+                        </Table>
                 )}
 
                 {totals && (
@@ -311,7 +310,7 @@ export const TutorCompileEstimateDialog: React.FC<Props> = ({
                         disable={loading || !estimate || insufficient || nothing}
                         onClick={onConfirm}
                     >
-                        <Sparkle className="size-4" />
+                        <AiMark className="size-4" />
                         {totals
                             ? t('prepareWithCredits', { credits: fmt(totals.required) })
                             : t('prepare')}

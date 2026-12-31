@@ -1,7 +1,6 @@
 import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -16,6 +15,8 @@ import { getPublicUrl } from '@/services/upload_file';
 import { UploadFileInS3 } from '@/services/upload_file';
 import { toast } from 'sonner';
 import { ImageCropperDialog } from '@/components/design-system/image-cropper-dialog';
+import { SectionCard } from '@/components/design-system/section-card';
+import { actionName } from '@/lib/action-names';
 
 interface Props {
     settings: ReportBrandingSettings;
@@ -133,12 +134,10 @@ const ReportBrandingSettingsSection = ({ settings, onChange }: Props) => {
     return (
         <div className="flex flex-col gap-4">
             {/* Colors */}
-            <Card>
-                <CardHeader className="pb-3">
-                    <CardTitle className="text-base">{t('colors.title')}</CardTitle>
-                    <CardDescription>{t('colors.description')}</CardDescription>
-                </CardHeader>
-                <CardContent>
+            <SectionCard
+                title={t('colors.title')}
+                description={t('colors.description')}
+            >
                     <div className="flex flex-wrap gap-6">
                         <div className="flex flex-col gap-2">
                             <Label className="text-sm">{t('colors.primaryColor')}</Label>
@@ -147,7 +146,7 @@ const ReportBrandingSettingsSection = ({ settings, onChange }: Props) => {
                                     value={s.primary_color}
                                     onChange={(val) => update({ primary_color: val })}
                                 />
-                                <Input
+                                <Input aria-label={t('colors.primaryColor')}
                                     value={s.primary_color}
                                     onChange={(e) =>
                                         update({ primary_color: e.target.value })
@@ -164,7 +163,7 @@ const ReportBrandingSettingsSection = ({ settings, onChange }: Props) => {
                                     value={s.secondary_color}
                                     onChange={(val) => update({ secondary_color: val })}
                                 />
-                                <Input
+                                <Input aria-label={t('colors.secondaryColor')}
                                     value={s.secondary_color}
                                     onChange={(e) =>
                                         update({ secondary_color: e.target.value })
@@ -175,18 +174,16 @@ const ReportBrandingSettingsSection = ({ settings, onChange }: Props) => {
                             </div>
                         </div>
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             {/* Logo & Letterhead */}
-            <Card>
-                <CardHeader className="pb-3">
-                    <CardTitle className="text-base">{t('logoLetterhead.title')}</CardTitle>
-                    <CardDescription>{t('logoLetterhead.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-4">
+            <SectionCard
+                title={t('logoLetterhead.title')}
+                description={t('logoLetterhead.description')}
+                bodyClassName="flex flex-col gap-4"
+            >
                     {/* Logo */}
-                    <div className="flex items-center justify-between rounded-lg border p-4">
+                    <div className="flex items-center justify-between border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                         <div className="flex items-center gap-4">
                             <div className="flex flex-col gap-1">
                                 <Label className="text-sm font-medium">
@@ -203,15 +200,15 @@ const ReportBrandingSettingsSection = ({ settings, onChange }: Props) => {
                                         alt={t('logoLetterhead.logo.imageAlt')}
                                         className="h-12 w-12 rounded border object-contain p-0.5"
                                     />
-                                    <button
-                                        className="absolute -right-1 -top-1 rounded-full bg-red-500 p-0.5 text-white"
+                                    <button title={actionName('remove')}
+                                        className="absolute -end-1 -top-1 rounded-full bg-danger-500 p-0.5 text-white"
                                         onClick={() => handleRemoveImage('logo_file_id')}
                                     >
                                         <X size={10} />
                                     </button>
                                 </div>
                             ) : (
-                                <div className="flex h-12 w-12 items-center justify-center rounded border border-dashed text-xs text-gray-400">
+                                <div className="flex h-12 w-12 items-center justify-center px-4 py-6 text-body text-neutral-600">
                                     {t('logoLetterhead.logo.none')}
                                 </div>
                             )}
@@ -233,15 +230,15 @@ const ReportBrandingSettingsSection = ({ settings, onChange }: Props) => {
                                 }
                             >
                                 {uploadingLogo ? (
-                                    <CircleNotch size={14} className="me-1 animate-spin" />
+                                    <CircleNotch size={14} className="animate-spin" />
                                 ) : (
-                                    <UploadSimple size={14} className="me-1" />
+                                    <UploadSimple size={14} />
                                 )}
                                 {logoUrl
                                     ? t('logoLetterhead.logo.change')
                                     : t('logoLetterhead.logo.upload')}
                             </Button>
-                            <Switch
+                            <Switch aria-label={t('logoLetterhead.logo.label')}
                                 checked={s.show_logo_in_header}
                                 onCheckedChange={(v) => update({ show_logo_in_header: v })}
                             />
@@ -249,7 +246,7 @@ const ReportBrandingSettingsSection = ({ settings, onChange }: Props) => {
                     </div>
 
                     {/* Letterhead */}
-                    <div className="flex items-center justify-between rounded-lg border p-4">
+                    <div className="flex items-center justify-between border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                         <div className="flex items-center gap-4">
                             <div className="flex flex-col gap-1">
                                 <Label className="text-sm font-medium">
@@ -266,8 +263,8 @@ const ReportBrandingSettingsSection = ({ settings, onChange }: Props) => {
                                         alt={t('logoLetterhead.letterhead.imageAlt')}
                                         className="h-12 w-20 rounded border object-contain p-0.5"
                                     />
-                                    <button
-                                        className="absolute -right-1 -top-1 rounded-full bg-red-500 p-0.5 text-white"
+                                    <button title={actionName('remove')}
+                                        className="absolute -end-1 -top-1 rounded-full bg-danger-500 p-0.5 text-white"
                                         onClick={() =>
                                             handleRemoveImage('letterhead_file_id')
                                         }
@@ -276,7 +273,7 @@ const ReportBrandingSettingsSection = ({ settings, onChange }: Props) => {
                                     </button>
                                 </div>
                             ) : (
-                                <div className="flex h-12 w-20 items-center justify-center rounded border border-dashed text-xs text-gray-400">
+                                <div className="flex h-12 w-20 items-center justify-center px-4 py-6 text-body text-neutral-600">
                                     {t('logoLetterhead.letterhead.none')}
                                 </div>
                             )}
@@ -302,9 +299,9 @@ const ReportBrandingSettingsSection = ({ settings, onChange }: Props) => {
                                 }
                             >
                                 {uploadingLetterhead ? (
-                                    <CircleNotch size={14} className="me-1 animate-spin" />
+                                    <CircleNotch size={14} className="animate-spin" />
                                 ) : (
-                                    <UploadSimple size={14} className="me-1" />
+                                    <UploadSimple size={14} />
                                 )}
                                 {letterheadUrl
                                     ? t('logoLetterhead.letterhead.change')
@@ -320,31 +317,29 @@ const ReportBrandingSettingsSection = ({ settings, onChange }: Props) => {
                                         setCropperOpen(true);
                                     }}
                                 >
-                                    <Crop size={14} className="mr-1" />
+                                    <Crop size={14} />
                                     {t('logoLetterhead.letterhead.crop')}
                                 </Button>
                             )}
-                            <Switch
+                            <Switch aria-label={t('logoLetterhead.letterhead.label')}
                                 checked={s.show_letterhead}
                                 onCheckedChange={(v) => update({ show_letterhead: v })}
                             />
                         </div>
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             {/* Watermark */}
-            <Card>
-                <CardHeader className="pb-3">
-                    <CardTitle className="text-base">{t('watermark.title')}</CardTitle>
-                    <CardDescription>{t('watermark.description')}</CardDescription>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-4">
-                    <div className="flex items-center justify-between rounded-lg border p-4">
+            <SectionCard
+                title={t('watermark.title')}
+                description={t('watermark.description')}
+                bodyClassName="flex flex-col gap-4"
+            >
+                    <div className="flex items-center justify-between border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                         <div className="flex flex-col gap-1">
                             <Label className="text-sm font-medium">{t('watermark.enable')}</Label>
                         </div>
-                        <Switch
+                        <Switch aria-label={t('watermark.enable')}
                             checked={s.show_watermark}
                             onCheckedChange={(v) => update({ show_watermark: v })}
                         />
@@ -352,7 +347,7 @@ const ReportBrandingSettingsSection = ({ settings, onChange }: Props) => {
                     {s.show_watermark && (
                         <div className="flex flex-col gap-3 pl-2">
                             <div className="flex flex-col gap-1">
-                                <Label className="text-sm">{t('watermark.textLabel')}</Label>
+                                <Label>{t('watermark.textLabel')}</Label>
                                 <Input
                                     value={s.watermark_text}
                                     onChange={(e) =>
@@ -380,22 +375,18 @@ const ReportBrandingSettingsSection = ({ settings, onChange }: Props) => {
                             </div>
                         </div>
                     )}
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             {/* Header & Footer */}
-            <Card>
-                <CardHeader className="pb-3">
-                    <CardTitle className="text-base">{t('headerFooter.title')}</CardTitle>
-                    <CardDescription>
-                        {t('headerFooter.description.prefix')}{' '}
-                        <code className="rounded bg-gray-100 px-1 text-xs">{'{{assessment_name}}'}</code>{' '}
-                        {t('headerFooter.description.suffix')}
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-4">
+            <SectionCard
+                title={t('headerFooter.title')}
+                description={<>{t('headerFooter.description.prefix')}{' '}
+                    <code className="rounded bg-gray-100 px-1 text-xs">{'{{assessment_name}}'}</code>{' '}
+                    {t('headerFooter.description.suffix')}</>}
+                bodyClassName="flex flex-col gap-4"
+            >
                     <div className="flex flex-col gap-1">
-                        <Label className="text-sm">{t('headerFooter.footerText.label')}</Label>
+                        <Label>{t('headerFooter.footerText.label')}</Label>
                         <Input
                             value={s.footer_text}
                             onChange={(e) => update({ footer_text: e.target.value })}
@@ -403,7 +394,7 @@ const ReportBrandingSettingsSection = ({ settings, onChange }: Props) => {
                         />
                     </div>
                     <div className="flex flex-col gap-1">
-                        <Label className="text-sm">{t('headerFooter.headerHtml.label')}</Label>
+                        <Label>{t('headerFooter.headerHtml.label')}</Label>
                         <Textarea
                             value={s.header_html}
                             onChange={(e) => update({ header_html: e.target.value })}
@@ -413,7 +404,7 @@ const ReportBrandingSettingsSection = ({ settings, onChange }: Props) => {
                         />
                     </div>
                     <div className="flex flex-col gap-1">
-                        <Label className="text-sm">{t('headerFooter.footerHtml.label')}</Label>
+                        <Label>{t('headerFooter.footerHtml.label')}</Label>
                         <Textarea
                             value={s.footer_html}
                             onChange={(e) => update({ footer_html: e.target.value })}
@@ -422,15 +413,12 @@ const ReportBrandingSettingsSection = ({ settings, onChange }: Props) => {
                             className="font-mono text-xs"
                         />
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             {/* Preview */}
-            <Card>
-                <CardHeader className="pb-3">
-                    <CardTitle className="text-base">{t('preview.title')}</CardTitle>
-                </CardHeader>
-                <CardContent>
+            <SectionCard
+                title={t('preview.title')}
+            >
                     <Button
                         variant="outline"
                         onClick={() => setPreviewOpen(!previewOpen)}
@@ -614,7 +602,7 @@ const ReportBrandingSettingsSection = ({ settings, onChange }: Props) => {
                                         {t('preview.sample.sectionPerformance')}
                                     </div>
                                     <div
-                                        className="bg-neutral-50 text-neutral-300"
+                                        className="bg-neutral-50 text-neutral-500"
                                         style={{
                                             height: 60,
                                             borderRadius: 4,
@@ -644,7 +632,7 @@ const ReportBrandingSettingsSection = ({ settings, onChange }: Props) => {
                                             />
                                         ) : (
                                             <div
-                                                className="text-neutral-400"
+                                                className="text-neutral-500"
                                                 style={{
                                                     fontSize: 10,
                                                     textAlign: 'center',
@@ -658,8 +646,7 @@ const ReportBrandingSettingsSection = ({ settings, onChange }: Props) => {
                             </div>
                         </div>
                     )}
-                </CardContent>
-            </Card>
+                </SectionCard>
             {/* Image Cropper Dialog */}
             <ImageCropperDialog
                 open={cropperOpen}

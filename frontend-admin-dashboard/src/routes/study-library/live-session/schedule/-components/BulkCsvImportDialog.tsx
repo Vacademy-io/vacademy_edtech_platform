@@ -95,7 +95,7 @@ export function BulkCsvImportDialog({
                 <div
                     {...getRootProps()}
                     className={cn(
-                        'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-neutral-300 bg-neutral-50 p-6 text-center transition-colors',
+                        'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-300 bg-neutral-50 p-6 text-center transition-colors',
                         isDragActive && 'border-primary-400 bg-primary-50',
                         parsing && 'pointer-events-none opacity-60'
                     )}
@@ -164,7 +164,7 @@ export function BulkCsvImportDialog({
                     </div>
                 )}
 
-                <DialogFooter className="gap-2">
+                <DialogFooter>
                     <MyButton type="button" buttonType="secondary" onClick={() => close(false)}>
                         Cancel
                     </MyButton>

@@ -5,8 +5,8 @@
         "noCounsellorActivity": "Aucune activité d'appel de conseiller sur cette période."
     },
     "deployPending": {
-        "title": "Les rapports d'appels ne sont pas encore disponibles sur ce serveur",
-        "description": "Les points de terminaison de reporting n'ont pas encore été déployés dans cet environnement. Revenez après la prochaine version du backend."
+        "title": "Les rapports d’appels ne sont pas encore disponibles",
+        "description": "Ils ne sont pas encore activés pour votre établissement. Revenez plus tard."
     },
     "error": {
         "loadFailed": "Impossible de charger ce rapport.",

@@ -384,13 +384,11 @@ export const AddPptDialog = ({
                         isUploading={isUploading}
                         error={error}
                         disableClick={false}
-                        className={`
-              flex flex-col items-center rounded-xl border-2 border-dashed px-6 py-8
-              transition-all duration-300 ease-in-out
-              ${
+                        className={`flex flex-col items-center rounded-lg border border-dashed px-6 py-8
+ transition-colors ease-in-out ${
                   file
                       ? 'border-green-300 bg-green-50/50'
-                      : 'border-primary-300 bg-primary-50/30 hover:border-primary-400 hover:bg-primary-50/50'
+                      : 'border-primary-300 bg-primary-50 hover:border-primary-400 hover:bg-primary-50/50'
               }
               focus:outline-none focus:ring-2 focus:ring-primary-500/20
             `}
@@ -398,9 +396,7 @@ export const AddPptDialog = ({
                         <div className="pointer-events-none flex flex-col items-center gap-4">
                             {file ? (
                                 <div className="flex items-center gap-3 duration-500 animate-in fade-in slide-in-from-bottom-2">
-                                    <div className="rounded-full bg-green-100 p-3">
-                                        <CheckCircle className="size-6 text-green-600" />
-                                    </div>
+                                    <CheckCircle className="size-6 shrink-0 text-success-600" aria-hidden />
                                     <div>
                                         <p className="text-wrap font-medium text-green-700">
                                             {file.name}
@@ -412,8 +408,8 @@ export const AddPptDialog = ({
                                 </div>
                             ) : (
                                 <div className="space-y-3 text-center">
-                                    <div className="mx-auto w-fit animate-pulse rounded-full bg-primary-100 p-4">
-                                        <PresentationChart className="size-8 text-primary-600" />
+                                    <div className="mx-auto w-fit animate-pulse rounded-full bg-neutral-100 p-4 text-neutral-600">
+                                        <PresentationChart className="size-8" />
                                     </div>
                                     <div>
                                         <p className="mb-1 font-medium text-neutral-700">
@@ -442,7 +438,7 @@ export const AddPptDialog = ({
                     <div className="space-y-3 duration-300 animate-in fade-in slide-in-from-bottom-2">
                         <Progress
                             value={uploadProgress}
-                            className="h-2 bg-neutral-200 [&>div]:bg-gradient-to-r [&>div]:from-primary-500 [&>div]:to-primary-600"
+                            className="h-2 bg-neutral-200 [&>div]:bg-primary-500"
                         />
                         <div className="flex items-center justify-between text-sm">
                             <span className="text-neutral-600">
@@ -466,7 +462,7 @@ export const AddPptDialog = ({
     ${
         !file || isUploading
             ? 'cursor-not-allowed opacity-50'
-            : 'shadow-lg hover:scale-105 hover:shadow-xl active:scale-95'
+            : 'shadow-lg hover:shadow-md'
     }
   `}
                     >

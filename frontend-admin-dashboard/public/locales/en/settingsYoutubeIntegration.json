@@ -1,7 +1,7 @@
 {
     "header": {
-        "title": "YouTube Integration",
-        "subtitle": "Auto-upload recorded live sessions to your YouTube channel. Connect once; every recording from this institute lands on your channel."
+        "title": "YouTube",
+        "subtitle": "Class recordings go up to your own YouTube channel by themselves. Connect it once."
     },
     "toasts": {
         "channelConnected": "YouTube channel connected",
@@ -10,7 +10,7 @@
         "featureEnabled": "YouTube Integration enabled",
         "featureDisabled": "YouTube Integration turned off",
         "toggleFailed": "Failed to update toggle",
-        "oauthStartFailed": "Failed to start YouTube OAuth — check console.",
+        "oauthStartFailed": "The YouTube sign-in could not be opened. Please try again.",
         "disconnected": "YouTube disconnected",
         "disconnectFailed": "Failed to disconnect",
         "defaultsSaved": "Upload defaults saved",
@@ -19,9 +19,9 @@
         "retryFailed": "Failed to retry"
     },
     "featureGate": {
-        "title": "Enable YouTube Integration",
-        "description": "Turn this on if this institute wants to publish recorded live sessions to YouTube. When off, no recording is uploaded and no \"Upload to YouTube\" button appears on any session.",
-        "hint": "Once enabled, you'll be able to connect a YouTube channel, configure upload defaults (privacy, title template, category), and see the upload history of every recording."
+        "title": "Upload recordings to YouTube",
+        "description": "When this is off, no recording is uploaded and no \"Upload to YouTube\" button appears on any session.",
+        "hint": "Once it is on, you can connect a channel, choose who can see the videos and how they are titled, and see every upload."
     },
     "connection": {
         "title": "YouTube Channel",

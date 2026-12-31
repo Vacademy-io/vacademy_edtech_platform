@@ -10,6 +10,7 @@ import {
     parseQuizFile,
     type ParseError,
 } from '../utils/quiz-csv';
+import { actionName } from '@/lib/action-names';
 
 interface QuizAddViaCSVDialogProps {
     open: boolean;
@@ -69,9 +70,10 @@ const QuizAddViaCSVDialog = ({
         <Dialog open={open} onOpenChange={handleClose}>
             <DialogContent className="no-scrollbar !m-0 flex h-auto !w-full !max-w-lg flex-col !gap-0 overflow-y-auto !rounded-lg !p-0">
                 {/* Header */}
-                <div className="flex items-center justify-between bg-primary-50 px-5 py-4">
-                    <h1 className="font-semibold text-primary-500">{t('uploadQuestions')}</h1>
+                <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-4">
+                    <h2 className="font-semibold text-neutral-900">{t('uploadQuestions')}</h2>
                     <button
+                        title={actionName('close')}
                         type="button"
                         className="text-neutral-500 hover:text-neutral-700"
                         onClick={() => onOpenChange(false)}
@@ -122,8 +124,8 @@ const QuizAddViaCSVDialog = ({
                             question_text, question_type, option_a, option_b, option_c, option_d,
                             correct_answer, explanation
                         </code>
-                        <p className="mt-2 text-neutral-400">{t('columnsHelp')}</p>
-                        <p className="mt-2 text-neutral-400">
+                        <p className="mt-2 text-neutral-500">{t('columnsHelp')}</p>
+                        <p className="mt-2 text-neutral-500">
                             <span className="font-medium text-neutral-500">
                                 {t('multipleCorrectAnswersLabel')}
                             </span>{' '}
@@ -135,7 +137,7 @@ const QuizAddViaCSVDialog = ({
 
                     {/* File drop zone */}
                     <div
-                        className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed border-neutral-300 bg-neutral-50 p-8 transition-colors hover:border-primary-400 hover:bg-primary-50"
+                        className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-neutral-300 bg-neutral-50 p-8 transition-colors hover:border-primary-400 hover:bg-primary-50"
                         onClick={() => fileInputRef.current?.click()}
                     >
                         <div className="flex gap-2">
@@ -156,7 +158,7 @@ const QuizAddViaCSVDialog = ({
                                 <p className="text-sm font-medium text-neutral-700">
                                     {t('clickToSelectFile')}
                                 </p>
-                                <p className="text-xs text-neutral-400">
+                                <p className="text-xs text-neutral-500">
                                     {t('supportedFileTypes')}
                                 </p>
                             </div>

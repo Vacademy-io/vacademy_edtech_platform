@@ -64,7 +64,7 @@ function ScoreNodeInner({ data }: NodeProps<PipelineNodeData>) {
                     </span>
                     {audioUrl && (
                         <span className="ml-auto shrink-0 text-2xs text-muted-foreground">
-                            ▶ Open
+                            Open
                         </span>
                     )}
                 </div>

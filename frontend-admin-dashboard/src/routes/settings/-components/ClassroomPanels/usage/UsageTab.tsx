@@ -5,7 +5,6 @@ import { toast } from 'sonner';
 import { DownloadSimple } from '@phosphor-icons/react';
 import type { PanelUsageSessionRow } from '@/classroom-shared/apiTypes';
 import { MyButton } from '@/components/design-system/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MyTable } from '@/components/design-system/table';
 import { formatDate, formatDateTime } from '@/lib/formatters';
@@ -44,6 +43,7 @@ import {
     type UsageRange,
     type UsageRangeChoice,
 } from './usageApi';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /**
  * Loaded on first export: it carries the native-app save path, which the settings screen does
@@ -166,14 +166,10 @@ export function UsageTab({ instituteId }: UsageTabProps) {
 
     return (
         <div className="flex flex-col gap-6">
-            <Card>
-                <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="flex flex-col gap-1.5">
-                        <CardTitle>
-                            <h2 className="text-h3 font-medium">{t('usage.title')}</h2>
-                        </CardTitle>
-                        <CardDescription>{t('usage.description', { tz })}</CardDescription>
-                    </div>
+            <SectionCard
+                title={t('usage.title')}
+                description={t('usage.description', { tz })}
+                actions={
                     <MyButton
                         type="button"
                         buttonType="secondary"
@@ -185,20 +181,19 @@ export function UsageTab({ instituteId }: UsageTabProps) {
                         <DownloadSimple size={16} />
                         {t('usage.export.button')}
                     </MyButton>
-                </CardHeader>
-                <CardContent>
-                    <RangeControls
-                        choice={choice}
-                        range={range}
-                        today={format(new Date(), 'yyyy-MM-dd')}
-                        onPreset={onPreset}
-                        onCustom={setRange}
-                        canCompare={canCompare}
-                        comparing={comparing}
-                        onCompare={setComparing}
-                    />
-                </CardContent>
-            </Card>
+                }
+            >
+                <RangeControls
+                    choice={choice}
+                    range={range}
+                    today={format(new Date(), 'yyyy-MM-dd')}
+                    onPreset={onPreset}
+                    onCustom={setRange}
+                    canCompare={canCompare}
+                    comparing={comparing}
+                    onCompare={setComparing}
+                />
+            </SectionCard>
 
             {valid && showMulti && <MultiSchools instituteIds={adminIds} rows={multi} />}
             {valid && !showMulti && <UsageBody usage={usage} range={range} onOpen={openSessions} />}

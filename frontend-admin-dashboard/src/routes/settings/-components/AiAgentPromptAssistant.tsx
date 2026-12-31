@@ -3,7 +3,8 @@ import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import i18next from 'i18next';
 import { toast } from 'sonner';
-import { CaretDown, CaretUp, CheckCircle, Sparkle, Warning } from '@phosphor-icons/react';
+import { CaretDown, CaretUp, CheckCircle, Warning } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { SpokenField, appendSpoken } from '@/components/shared/SpokenField';
@@ -226,7 +227,7 @@ export function AiAgentPromptAssistant({
         <div className="space-y-3 rounded-md border border-neutral-200 bg-neutral-50 p-3">
             <div className="flex items-center justify-between">
                 <p className="flex items-center gap-1.5 text-body font-semibold text-neutral-600">
-                    <Sparkle className="size-4 text-primary-500" />
+                    <AiMark className="size-4 text-neutral-500" />
                     {t('header.title')}
                 </p>
                 {analysis && (
@@ -252,7 +253,7 @@ export function AiAgentPromptAssistant({
 
             {/* ── Proposal: one preview for every rewrite, applied as a set ── */}
             {proposal && (
-                <div className="space-y-2 rounded-md border border-primary-200 bg-primary-50 p-2">
+                <div className="space-y-2 rounded-md border border-neutral-200 bg-neutral-50 p-2">
                     <p className="text-caption font-medium text-neutral-700">
                         {t('proposal.title', { score: proposal.score })}
                     </p>
@@ -424,7 +425,7 @@ export function AiAgentPromptAssistant({
             {analysis && !proposal && (
                 <div className="space-y-2">
                     <div className="flex items-center gap-3">
-                        <span className={cn('text-h3 font-bold', scoreTone(analysis.score))}>
+                        <span className={cn('text-h3 font-semibold', scoreTone(analysis.score))}>
                             {analysis.score}
                         </span>
                         <div className="h-1.5 flex-1 overflow-hidden rounded-lg bg-neutral-200">
@@ -540,7 +541,7 @@ export function AiAgentPromptAssistant({
                                     toast.success(t('toasts.derivedApplied'));
                                 }}
                             >
-                                <CheckCircle className="mr-1 size-3.5" />
+                                <CheckCircle className="size-3.5" />
                                 {t('derived.useButton')}
                             </MyButton>
                         </div>

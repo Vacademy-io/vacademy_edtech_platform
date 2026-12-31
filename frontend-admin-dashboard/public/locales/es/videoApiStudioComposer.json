@@ -32,7 +32,7 @@
     },
     "send": {
         "titleReady": "Generar (Enter)",
-        "titleAvatarMissing": "Elige un presentador en ⚙ Ajustes → Presentador antes de generar",
+        "titleAvatarMissing": "Elige un presentador en Ajustes → Presentador antes de generar",
         "ariaReady": "Generar",
         "ariaAvatarMissing": "Elige un presentador antes de generar"
     },
@@ -45,7 +45,7 @@
     "toasts": {
         "sampleAudioUnavailable": "El audio de muestra aún no está disponible",
         "hostMissingTitle": "Elige primero un presentador",
-        "hostMissingDescription": "Abre ⚙ Ajustes → pestaña Presentador y elige un avatar guardado, o guarda uno en la pestaña Avatares.",
+        "hostMissingDescription": "Abre Ajustes → pestaña Presentador y elige un avatar guardado, o guarda uno en la pestaña Avatares.",
         "pdfExtractSuccess": "Contenido del PDF extraído correctamente",
         "pdfExtractFailed": "No se pudo extraer el contenido del PDF",
         "filesSkipped_one": "{{count}} archivo omitido (solo se aceptan imágenes y PDF)",

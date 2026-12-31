@@ -1,6 +1,6 @@
 {
     "header": {
-        "title": "Ordenar automáticamente por tema",
+        "title": "Ordenar las preguntas por tema",
         "subtitle": "Suelte un examen. Agruparemos automáticamente las preguntas por tema para que pueda reutilizarlas."
     },
     "prompt": {
@@ -24,7 +24,6 @@
     },
     "generate": {
         "ctaLabel": "Ordenar y redactar",
-        "doneHeading": "Vsmart Sorter",
         "generatingTitle": "Agrupando preguntas por tema",
         "generatingSubtitle": "Leyendo el examen y organizándolo por tema. Normalmente unos 30 segundos."
     },
@@ -32,9 +31,6 @@
         "title": "Sus ordenamientos recientes",
         "fallbackLabel": "Conjunto de preguntas ordenado",
         "emptyHint": "Sus conjuntos de preguntas ordenados aparecerán aquí. Suelte un archivo arriba para empezar."
-    },
-    "tasksList": {
-        "heading": "Vsmart Sorter"
     },
     "errors": {
         "unsupportedFormat": "No podemos leer archivos .{{ext}}. Pruebe con PDF, Word o PowerPoint.",

@@ -93,7 +93,7 @@ export const formatSubmitted = (iso: string | undefined | null): string => {
     const hasTimezone = /Z$|[+-]\d{2}:?\d{2}$/i.test(iso);
     const normalized = hasTimezone ? iso : `${iso.replace(' ', 'T')}Z`;
     const d = new Date(normalized);
-    return Number.isNaN(d.getTime()) ? iso : format(d, 'MMM d, yyyy h:mm a');
+    return Number.isNaN(d.getTime()) ? iso : format(d, 'd MMM yyyy, h:mm a');
 };
 
 // ── Display helpers (mirror the originals from both pages) ────────────────────

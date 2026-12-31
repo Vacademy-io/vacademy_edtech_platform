@@ -1,4 +1,13 @@
-import { ClockCounterClockwise, NotePencil, Phone, EnvelopeSimple, CalendarCheck, CheckCircle, Lightning, CaretRight, type Icon as PhosphorIcon } from '@phosphor-icons/react';
+import {
+    NotePencil,
+    Phone,
+    EnvelopeSimple,
+    CalendarCheck,
+    CheckCircle,
+    Lightning,
+    CaretRight,
+    type Icon as PhosphorIcon,
+} from '@phosphor-icons/react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -6,6 +15,7 @@ import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { GET_CROSS_STAGE_TIMELINE } from '@/constants/urls';
 import { MyButton } from '@/components/design-system/button';
 import { ProfileSectionCard, ProfileEmpty } from '../profile-ui';
+import { formatDate } from '@/lib/formatters';
 
 interface TimelineEvent {
     id: string;
@@ -53,7 +63,7 @@ function formatRelative(iso: string, t: TFunction): string {
         if (diffHr < 24) return t('relativeTime.hoursAgo', { count: diffHr });
         const diffDay = Math.floor(diffHr / 24);
         if (diffDay < 7) return t('relativeTime.daysAgo', { count: diffDay });
-        return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+        return formatDate(date, { year: undefined });
     } catch {
         return '';
     }
@@ -92,7 +102,6 @@ export const OverviewRecentActivity = ({
 
     return (
         <ProfileSectionCard
-            icon={ClockCounterClockwise}
             heading={t('heading')}
             action={
                 onViewAll && events.length > 0 ? (
@@ -110,7 +119,6 @@ export const OverviewRecentActivity = ({
                 </div>
             ) : events.length === 0 ? (
                 <ProfileEmpty
-                    icon={ClockCounterClockwise}
                     title={t('empty.title')}
                     hint={t('empty.hint')}
                 />
@@ -120,9 +128,7 @@ export const OverviewRecentActivity = ({
                         const Icon = iconForEvent(event);
                         return (
                             <li key={event.id} className="flex items-start gap-3">
-                                <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-                                    <Icon className="size-4" weight="duotone" />
-                                </span>
+                                <Icon className="mt-0.5 size-5 shrink-0 text-neutral-500" />
                                 <div className="flex min-w-0 flex-col">
                                     <span
                                         className="truncate text-body font-semibold text-card-foreground"

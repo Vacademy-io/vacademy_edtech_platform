@@ -103,7 +103,7 @@ export function SimilarNameWarning({
     return (
         <div className="mx-4 mb-4 rounded-lg border border-warning-200 bg-warning-50 p-3 sm:mx-6">
             <div className="flex items-start gap-2">
-                <UsersThree weight="bold" className="mt-0.5 size-4 shrink-0 text-warning-700" />
+                <UsersThree className="mt-0.5 size-4 shrink-0 text-warning-700" />
                 <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-warning-700">
                         {sameContact
@@ -127,7 +127,7 @@ export function SimilarNameWarning({
                                         <p className="truncate font-medium text-neutral-800">
                                             {m.name || 'Unnamed lead'}
                                             {m.reason && (
-                                                <span className="ms-2 rounded bg-warning-100 px-1.5 py-0.5 text-xs font-medium text-warning-700">
+                                                <span className="ms-2 rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                                                     {m.reason.charAt(0).toUpperCase() + m.reason.slice(1)}
                                                 </span>
                                             )}

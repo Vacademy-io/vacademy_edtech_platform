@@ -7,6 +7,7 @@ import { uploadDocsFile } from '@/routes/assessment/question-papers/-services/qu
 import { transformResponseDataToMyQuestionsSchema } from '@/routes/assessment/question-papers/-utils/helper';
 import { UploadQuestionPaperFormType } from '@/routes/assessment/question-papers/-components/QuestionPaperUpload';
 import { Progress } from '@/components/ui/progress';
+import { actionName } from '@/lib/action-names';
 
 // Fixed identifiers — document must use exactly these section headers
 const QUESTION_IDENTIFIER = 'Questions*';
@@ -92,9 +93,9 @@ const QuizAddViaDocumentDialog = ({
         <Dialog open={open} onOpenChange={handleClose}>
             <DialogContent className="no-scrollbar !m-0 flex h-auto !w-full !max-w-lg flex-col !gap-0 overflow-y-auto !rounded-lg !p-0">
                 {/* Header */}
-                <div className="flex items-center justify-between bg-primary-50 px-5 py-4">
-                    <h1 className="font-semibold text-primary-500">{t('title')}</h1>
-                    <button
+                <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-4">
+                    <h2 className="font-semibold text-neutral-900">{t('title')}</h2>
+                    <button title={actionName('close')}
                         type="button"
                         className="text-neutral-500 hover:text-neutral-700"
                         onClick={() => onOpenChange(false)}
@@ -115,13 +116,13 @@ const QuizAddViaDocumentDialog = ({
                                 not translated UI copy. */}
                             <div>
                                 <span className="font-semibold text-primary-600">Questions*</span>
-                                <span className="ml-2 text-neutral-400">
+                                <span className="ms-2 text-neutral-500">
                                     {t('requiredFormat.sectionHeader')}
                                 </span>
                             </div>
                             <div>
                                 <span className="font-semibold text-primary-600">Options*</span>
-                                <span className="ml-2 text-neutral-400">
+                                <span className="ms-2 text-neutral-500">
                                     {t('requiredFormat.sectionHeader')}
                                 </span>
                             </div>
@@ -129,13 +130,13 @@ const QuizAddViaDocumentDialog = ({
                             <div className="text-neutral-500">{t('requiredFormat.optionSample')}</div>
                             <div>
                                 <span className="font-semibold text-primary-600">Ans:</span>
-                                <span className="ml-2 text-neutral-400">
+                                <span className="ms-2 text-neutral-500">
                                     {t('requiredFormat.correctAnswer')}
                                 </span>
                             </div>
                             <div>
                                 <span className="font-semibold text-primary-600">Exp:</span>
-                                <span className="ml-2 text-neutral-400">
+                                <span className="ms-2 text-neutral-500">
                                     {t('requiredFormat.explanation')}
                                 </span>
                             </div>
@@ -144,7 +145,7 @@ const QuizAddViaDocumentDialog = ({
 
                     {/* File drop zone */}
                     <div
-                        className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed border-neutral-300 bg-neutral-50 p-8 transition-colors hover:border-primary-400 hover:bg-primary-50"
+                        className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-neutral-300 bg-neutral-50 p-8 transition-colors hover:border-primary-400 hover:bg-primary-50"
                         onClick={() => fileInputRef.current?.click()}
                     >
                         <FileDoc size={40} className="text-primary-400" />
@@ -162,7 +163,7 @@ const QuizAddViaDocumentDialog = ({
                                 <p className="text-sm font-medium text-neutral-700">
                                     {t('dropZone.clickToSelect')}
                                 </p>
-                                <p className="text-xs text-neutral-400">
+                                <p className="text-xs text-neutral-500">
                                     {t('dropZone.supportedFormats')}
                                 </p>
                             </div>

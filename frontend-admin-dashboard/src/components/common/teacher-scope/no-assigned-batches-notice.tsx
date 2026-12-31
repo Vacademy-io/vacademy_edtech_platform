@@ -14,8 +14,8 @@ export function NoAssignedBatchesNotice({ className }: { className?: string }) {
     const scope = useTeacherScope();
     if (!hasNoAssignedBatches(scope)) return null;
     return (
-        <Alert className={cn('border-info-200 bg-info-50', className)}>
-            <Info className="size-4 text-info-600" />
+        <Alert className={cn('border-neutral-200 bg-neutral-50', className)}>
+            <Info className="size-4 text-neutral-500" />
             <AlertTitle className="text-subtitle font-semibold text-neutral-800">
                 {t('noAssignments.title')}
             </AlertTitle>

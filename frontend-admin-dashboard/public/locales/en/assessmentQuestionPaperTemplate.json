@@ -36,7 +36,7 @@
     "toasts": {
         "addTagFirst": "Add at least one tag to this question first",
         "tagsApplied": "Applied {{tags}} to all {{questions}}",
-        "updateSuccess": "Question Paper updated successfully",
+        "updateSuccess": "Question Paper updated",
         "incompleteQuestions": "Some of your questions are incomplete or need attention.",
         "numericAnswerMissing": "Question {{number}} needs a correct answer before you save"
     }

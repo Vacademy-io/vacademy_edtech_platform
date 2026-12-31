@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { toast } from 'sonner';
-import { CalendarX, Info } from '@phosphor-icons/react';
+import { Info } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
 import { MyTable, type TableData } from '@/components/design-system/table';
@@ -39,6 +39,7 @@ import {
     humanizeToken,
     type LeaveStatusFilter,
 } from './leave-meta';
+import { PageHeader } from '@/components/design-system/page-header';
 
 /**
  * The leave request queue.
@@ -49,7 +50,7 @@ import {
  * needs a reason the employee will read, and an approval can be refused by the
  * backend for reasons the table can't show.
  */
-export const LeaveRequestsMain = () => {
+export const LeaveRequestsMain = ({ title }: { title: string }) => {
     const { t } = useTranslation('erpLeaveRequestsMain');
     const { isHrAdmin, isHrStaff } = useHrRole();
     const [statusFilter, setStatusFilter] = useState<LeaveStatusFilter>('PENDING');
@@ -217,11 +218,7 @@ export const LeaveRequestsMain = () => {
 
     return (
         <div className="flex flex-col gap-5">
-            <div className="flex flex-col gap-1">
-                <p className="max-w-3xl text-body text-muted-foreground">
-                    {t('description')}
-                </p>
-            </div>
+            <PageHeader title={title} description={t('description')} />
 
             <div className="flex flex-wrap items-center gap-3">
                 <ChipToggleGroup<LeaveStatusFilter>
@@ -246,7 +243,6 @@ export const LeaveRequestsMain = () => {
                 />
             ) : rows.length === 0 ? (
                 <HrEmptyState
-                    icon={<CalendarX size={40} className="text-muted-foreground" />}
                     title={
                         statusFilter === 'PENDING'
                             ? t('empty.pendingTitle')

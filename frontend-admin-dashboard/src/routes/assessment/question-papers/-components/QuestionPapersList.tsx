@@ -53,6 +53,8 @@ import { MovePaperToFolderMenuItem, PaperDragWrapper } from './folders/PaperFold
 import { usePaperFolderLinks } from '@/services/question-paper-folders';
 import { dateGroupKey, PaperSort } from '../-utils/question-paper-list';
 import { useRefetchStore } from '../-global-states/refetch-store';
+import { actionName } from '@/lib/action-names';
+import { formatDate } from '@/lib/formatters';
 export type SectionFormType = z.infer<typeof sectionDetailsSchema>;
 
 // Picks N random questions per tag (as configured in `tagCounts`) and merges
@@ -562,9 +564,7 @@ export const QuestionPapersList = ({
                     <p className="truncate text-sm font-medium text-neutral-800">{pendingPaper.title}</p>
                     <p className="mt-0.5 text-xs text-neutral-500">
                         {t('config.createdOn', {
-                            date: new Date(pendingPaper.created_on).toLocaleDateString(
-                                i18n.language
-                            ),
+                            date: formatDate(pendingPaper.created_on),
                         })}
                     </p>
                 </div>
@@ -612,7 +612,7 @@ export const QuestionPapersList = ({
                                             value={questionCount}
                                             onChange={(e) => setQuestionCount(e.target.value)}
                                         />
-                                        <span className="text-xs text-neutral-400">
+                                        <span className="text-xs text-neutral-500">
                                             {t('config.questionsLabel')}
                                         </span>
                                     </div>
@@ -640,7 +640,7 @@ export const QuestionPapersList = ({
                                                         <span className="truncate text-sm text-neutral-700">
                                                             {tag}
                                                         </span>
-                                                        <span className="shrink-0 text-xs text-neutral-400">
+                                                        <span className="shrink-0 text-xs text-neutral-500">
                                                             (
                                                             {t('config.tagAvailable', {
                                                                 count: available,
@@ -686,7 +686,7 @@ export const QuestionPapersList = ({
                                     {t('config.modeManual')}
                                 </label>
                                 {selectionMode === 'manual' && (
-                                    <span className="text-xs text-neutral-400">
+                                    <span className="text-xs text-neutral-500">
                                         {t('config.modeManualHint')}
                                     </span>
                                 )}
@@ -761,7 +761,7 @@ export const QuestionPapersList = ({
                     return (
                         <Fragment key={paper.id}>
                             {showHeader && (
-                                <div className="mt-2 flex items-center gap-3 text-caption font-semibold uppercase tracking-wide text-neutral-500 first:mt-0">
+                                <div className="mt-2 flex items-center gap-3 text-caption font-medium text-neutral-500 first:mt-0">
                                     {groupLabel(group)}
                                     <span className="h-px flex-1 bg-neutral-200" />
                                 </div>
@@ -898,7 +898,7 @@ export const QuestionPapersList = ({
                     }
                 >
                     <div className="flex items-center justify-between">
-                        <h1 className="font-medium">{questionsData.title}</h1>
+                        <p className="font-medium">{questionsData.title}</p>
                         {!isAssessment && (
                             <div className="flex items-center gap-3">
                                 <Star
@@ -936,8 +936,8 @@ export const QuestionPapersList = ({
                                     triggerVariant="button"
                                 />
                                 <DropdownMenu>
-                                    <DropdownMenuTrigger>
-                                        <Button
+                                    <DropdownMenuTrigger title={actionName('more')}>
+                                        <Button title={actionName('more')}
                                             variant="outline"
                                             className="h-6 bg-transparent p-1 shadow-none"
                                         >
@@ -961,9 +961,7 @@ export const QuestionPapersList = ({
                     <div className="flex w-full items-center justify-start gap-8 text-xs">
                         <p>
                             {t('list.createdOnLabel')}{' '}
-                            {new Date(questionsData.created_on).toLocaleDateString(
-                                i18n.language
-                            ) ||
+                            {formatDate(questionsData.created_on) ||
                                 t('list.notAvailable')}
                         </p>
                         <p>

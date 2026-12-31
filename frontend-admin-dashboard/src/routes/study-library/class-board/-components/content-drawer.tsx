@@ -4,13 +4,10 @@ import {
     CaretDown,
     CaretRight,
     ClockCounterClockwise,
-    MagnifyingGlass,
     Spinner,
-    WarningCircle,
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
 import {
     Sheet,
     SheetContent,
@@ -42,6 +39,8 @@ import { useInstituteDetailsStore } from '@/stores/students/students-list/useIns
 import { ITEM_ICON } from './item-icons';
 import { useBoardLibrary } from './use-board-library';
 import type { BoardBatchRef, LibraryModule, LibrarySubject } from './use-board-library';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
 
 /**
  * The content drawer: the batch's course, subject → module → lecture →
@@ -363,26 +362,14 @@ export function ContentDrawer({
                     <SheetDescription>{t('drawer.help')}</SheetDescription>
                 </SheetHeader>
 
-                <div className="relative">
-                    <MagnifyingGlass
-                        size={18}
-                        className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                        aria-hidden
-                    />
-                    <MyInput
-                        // "text", not "search": the editor only leaves keys alone
-                        // in text / number / password inputs (a search input
-                        // would lose Backspace to it and trigger tool shortcuts).
-                        inputType="text"
-                        inputPlaceholder={t('drawer.search')}
-                        input={query}
-                        onChangeFunction={(event) => setQuery(event.target.value)}
-                        size="large"
-                        className="h-11 w-full ps-9 sm:w-full"
-                        aria-label={t('drawer.search')}
-                        data-testid="board-drawer-search"
-                    />
-                </div>
+                <SearchField
+                    fill
+                    placeholder={t('drawer.search')}
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    aria-label={t('drawer.search')}
+                    data-testid="board-drawer-search"
+                />
 
                 {sources.length > 1 && (
                     <div className="flex shrink-0 flex-col gap-1">
@@ -472,18 +459,21 @@ export function ContentDrawer({
                     {!batch && <p className="text-body text-neutral-500">{t('drawer.noBatch')}</p>}
                     {library.loading && <Loading label={t('drawer.loading')} />}
                     {library.failed && (
-                        <div className="flex flex-col items-center gap-3 py-8 text-center">
-                            <WarningCircle size={28} className="text-danger-500" />
-                            <p className="text-body text-neutral-600">{t('drawer.error')}</p>
-                            <MyButton
-                                type="button"
-                                buttonType="secondary"
-                                scale="medium"
-                                onClick={library.retry}
-                            >
-                                {t('drawer.retry')}
-                            </MyButton>
-                        </div>
+                        <EmptyState
+                            compact
+                            tone="danger"
+                            title={t('drawer.error')}
+                            action={
+                                <MyButton
+                                    type="button"
+                                    buttonType="secondary"
+                                    scale="medium"
+                                    onClick={library.retry}
+                                >
+                                    {t('drawer.retry')}
+                                </MyButton>
+                            }
+                        />
                     )}
                     {batch && nothing && (
                         <p className="py-8 text-center text-body text-neutral-500">

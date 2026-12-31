@@ -25,10 +25,10 @@ export type TeamConfirmKind = 'disable' | 'enable' | 'delete' | 'resend' | 'logo
 const KIND_STYLE: Record<TeamConfirmKind, { icon: Icon; tile: string; destructive: boolean }> = {
     disable: { icon: Prohibit, tile: 'bg-warning-50 text-warning-700', destructive: true },
     enable: { icon: CheckCircle, tile: 'bg-success-50 text-success-700', destructive: false },
-    delete: { icon: Trash, tile: 'bg-danger-100 text-danger-700', destructive: true },
-    resend: { icon: PaperPlaneTilt, tile: 'bg-info-50 text-info-600', destructive: false },
+    delete: { icon: Trash, tile: 'bg-danger-50 text-danger-700', destructive: true },
+    resend: { icon: PaperPlaneTilt, tile: 'bg-info-50 text-info-700', destructive: false },
     logout: { icon: SignOut, tile: 'bg-warning-50 text-warning-700', destructive: false },
-    cancel: { icon: XCircle, tile: 'bg-danger-100 text-danger-700', destructive: true },
+    cancel: { icon: XCircle, tile: 'bg-danger-50 text-danger-700', destructive: true },
     discard: { icon: Warning, tile: 'bg-warning-50 text-warning-700', destructive: true },
 };
 
@@ -120,7 +120,7 @@ export function TeamConfirmDialog({
                         <KindIcon size={22} />
                     </span>
                     <div className="min-w-0 flex-1">
-                        <AlertDialogTitle className="text-title font-semibold text-neutral-900">
+                        <AlertDialogTitle>
                             {t(`confirm.${kind}.title`, { name })}
                         </AlertDialogTitle>
                         <AlertDialogDescription asChild>
@@ -167,7 +167,7 @@ export function TeamConfirmDialog({
                         className={cn(
                             style.destructive &&
                                 !showLeadCheckFailure &&
-                                'bg-danger-600 hover:bg-danger-700 active:bg-danger-700'
+                                'bg-danger-600 text-white hover:bg-danger-700 active:bg-danger-700'
                         )}
                     >
                         {showLeadCheckFailure

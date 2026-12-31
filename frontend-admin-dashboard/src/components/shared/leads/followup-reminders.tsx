@@ -298,10 +298,7 @@ export function FollowUpReminderDialog() {
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-lg">
                 <DialogHeader className="border-b border-neutral-100 bg-warning-50 px-5 py-4">
-                    <DialogTitle className="flex items-center gap-2 text-base text-neutral-900">
-                        <span className="flex size-8 items-center justify-center rounded-full bg-warning-100 text-warning-700">
-                            <Alarm size={18} weight="bold" />
-                        </span>
+                    <DialogTitle className="flex items-center gap-2">
                         Follow-up reminder{visible.length > 1 ? 's' : ''}
                     </DialogTitle>
                     <DialogDescription className="text-xs text-neutral-600">
@@ -341,12 +338,12 @@ export function FollowUpReminderDialog() {
                                     </div>
                                     <span
                                         className={cn(
-                                            'shrink-0 rounded-full px-2 py-0.5 text-xs font-medium',
+                                            'shrink-0 rounded-full px-2 py-0.5 text-caption font-medium',
                                             due.tone === 'overdue'
-                                                ? 'bg-danger-100 text-danger-700'
+                                                ? 'bg-danger-50 text-danger-700'
                                                 : due.tone === 'now'
-                                                  ? 'bg-warning-100 text-warning-700'
-                                                  : 'bg-info-100 text-info-700'
+                                                  ? 'bg-warning-50 text-warning-700'
+                                                  : 'bg-neutral-100 text-neutral-700'
                                         )}
                                     >
                                         {due.text}
@@ -358,7 +355,7 @@ export function FollowUpReminderDialog() {
                                     </p>
                                 )}
                                 {f.schedule_time && (
-                                    <p className="text-xs text-neutral-400">
+                                    <p className="text-xs text-neutral-500">
                                         Scheduled{' '}
                                         {format(new Date(f.schedule_time), 'd MMM, h:mm a')}
                                         {f.created_at && <CreatedOn raw={f.created_at} />}
@@ -445,7 +442,7 @@ export function FollowUpReminderDialog() {
                     )}
                 </div>
 
-                <DialogFooter className="flex-row justify-between gap-2 border-t border-neutral-100 px-5 py-3 sm:justify-between">
+                <DialogFooter className="gap-2 sm:gap-0 flex-row justify-between border-t border-neutral-100 px-5 py-3 sm:justify-between">
                     <Button
                         size="sm"
                         variant="ghost"

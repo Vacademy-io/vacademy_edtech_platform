@@ -43,6 +43,7 @@ import {
 } from '@/services/engagement-action-center';
 import { StudentSidebarProvider } from '@/routes/manage-students/students-list/-providers/student-sidebar-provider';
 import { useOpenLeadProfile } from '../../outcomes/-hooks/use-open-lead-profile';
+import { formatDateTime } from '@/lib/formatters';
 
 const PERIODS: ActionCenterDays[] = [1, 7, 30];
 const LEAD_SHEET_STYLE = { ['--sidebar-width' as string]: '565px' };
@@ -77,13 +78,14 @@ export function ActionCenterPanel() {
     const { t } = useTranslation('engagementActionCenter');
     const [open, setOpen] = useState(false);
     return (
-        <Collapsible open={open} onOpenChange={setOpen} className="mb-4">
+        <Collapsible open={open} onOpenChange={setOpen}>
             <CollapsibleTrigger asChild>
                 <MyButton
                     type="button"
                     buttonType="secondary"
                     scale="large"
-                    className="h-auto w-full justify-between gap-2 py-2"
+                    // A row that opens: the outline of the cards around it, not of a button.
+                    className="h-auto w-full justify-between gap-2 rounded-xl border-neutral-200 bg-card py-2 shadow-none"
                 >
                     <span className="flex flex-col items-start text-start">
                         <span className="font-semibold">{t('title')}</span>
@@ -196,7 +198,7 @@ function ActionCenterBody() {
                             <TabsList aria-label={t('period.label')}>
                                 {PERIODS.map((p) => (
                                     <TabsTrigger key={p} value={String(p)}>
-                                        <span className="text-caption">{t(`period.d${p}`)}</span>
+                                        {t(`period.d${p}`)}
                                     </TabsTrigger>
                                 ))}
                             </TabsList>
@@ -208,7 +210,7 @@ function ActionCenterBody() {
                             disable={refreshing}
                             onClick={handleRefresh}
                         >
-                            <ArrowClockwise className="mr-1 size-3.5" />
+                            <ArrowClockwise className="size-3.5" />
                             {t('refresh')}
                         </MyButton>
                     </div>
@@ -361,7 +363,7 @@ function NeedsYouList({
     onOpen: (task: ActionCenterTask) => void;
 }) {
     const { t } = useTranslation('engagementActionCenter');
-    if (loading) return <p className="px-2 py-3 text-caption text-neutral-400">{t('loading')}</p>;
+    if (loading) return <p className="px-2 py-3 text-caption text-neutral-500">{t('loading')}</p>;
     if (tasks.length === 0) {
         return (
             <p className="flex items-center gap-2 px-2 py-3 text-success-700">
@@ -402,7 +404,7 @@ function NeedsYouList({
                                               defaultValue: task.channel,
                                           })
                                         : null,
-                                    task.since ? new Date(task.since).toLocaleString() : null,
+                                    task.since ? formatDateTime(task.since) : null,
                                     task.detail,
                                 ]
                                     .filter(Boolean)
@@ -459,14 +461,14 @@ function DemoPipeline({ p }: { p: ActionCenterPipeline }) {
                 {steps.map((s, i) => (
                     <div key={s.key} className="flex items-center gap-2">
                         <div className="min-w-24 rounded-lg border border-neutral-200 px-3 py-2">
-                            <p className="font-bold tabular-nums text-neutral-900">
+                            <p className="font-semibold tabular-nums text-neutral-900">
                                 <span className="text-h3">{s.value}</span>
                             </p>
                             <p className="text-caption text-neutral-500">
                                 {t(`pipeline.${s.key}`)}
                             </p>
                         </div>
-                        {i < steps.length - 1 && <span className="text-neutral-300">→</span>}
+                        {i < steps.length - 1 && <span className="text-neutral-500">→</span>}
                     </div>
                 ))}
             </div>

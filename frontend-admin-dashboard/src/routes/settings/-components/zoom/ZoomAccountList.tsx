@@ -26,6 +26,7 @@ import {
     testZoomConnection,
     type ZoomAccountSummary,
 } from '@/services/zoom-accounts';
+import { formatDateTime } from '@/lib/formatters';
 
 interface Props {
     accounts: ZoomAccountSummary[];
@@ -44,7 +45,7 @@ export function ZoomAccountList({ accounts, onChanged, onEdit }: Props) {
 
     if (accounts.length === 0) {
         return (
-            <div className="rounded-md border border-dashed border-neutral-200 p-6 text-center text-sm text-neutral-500">
+            <div className="text-center px-4 py-8 text-body text-neutral-600">
                 {t('emptyState')}
             </div>
         );
@@ -117,12 +118,12 @@ export function ZoomAccountList({ accounts, onChanged, onEdit }: Props) {
                                     {a.label}
                                 </span>
                                 {a.isDefault && (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-2xs font-medium text-amber-700">
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                                         <Star size={12} weight="fill" /> {t('badges.default')}
                                     </span>
                                 )}
                                 {!a.webhookConfigured && (
-                                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-2xs text-neutral-600">
+                                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                         {t('badges.webhookNotSet')}
                                     </span>
                                 )}
@@ -155,21 +156,21 @@ export function ZoomAccountList({ accounts, onChanged, onEdit }: Props) {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-44">
                                 <DropdownMenuItem onSelect={() => onTest(a)}>
-                                    <Lightning size={14} className="me-2" /> {t('menu.testConnection')}
+                                    <Lightning size={14} /> {t('menu.testConnection')}
                                 </DropdownMenuItem>
                                 {!a.isDefault && (
                                     <DropdownMenuItem onSelect={() => onSetDefault(a)}>
-                                        <Star size={14} className="me-2" /> {t('menu.setAsDefault')}
+                                        <Star size={14} /> {t('menu.setAsDefault')}
                                     </DropdownMenuItem>
                                 )}
                                 <DropdownMenuItem onSelect={() => onEdit(a)}>
-                                    <Pencil size={14} className="me-2" /> {t('menu.edit')}
+                                    <Pencil size={14} /> {t('menu.edit')}
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                     onSelect={() => setPendingDelete(a)}
-                                    className="text-red-600 focus:text-red-700"
+                                    className="text-danger-600 focus:text-danger-700"
                                 >
-                                    <Trash size={14} className="me-2" /> {t('menu.delete')}
+                                    <Trash size={14} /> {t('menu.delete')}
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
@@ -192,7 +193,7 @@ export function ZoomAccountList({ accounts, onChanged, onEdit }: Props) {
                         <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
                         <AlertDialogAction
                             onClick={confirmDelete}
-                            className="bg-red-600 hover:bg-red-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                         >
                             {t('dialog.confirmDelete')}
                         </AlertDialogAction>
@@ -206,30 +207,19 @@ export function ZoomAccountList({ accounts, onChanged, onEdit }: Props) {
 function StatusBadge({ status }: { status: string }) {
     if (status === 'ACTIVE') {
         return (
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                <CheckCircle size={16} weight="fill" />
-            </span>
+            <CheckCircle size={20} className="shrink-0 text-success-600" aria-hidden />
         );
     }
     return (
-        <span
-            className="flex size-7 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-600"
-            title={status}
-        >
-            <WarningCircle size={16} weight="fill" />
+        <span className="shrink-0 text-warning-600" title={status}>
+            <WarningCircle size={20} />
         </span>
     );
 }
 
 function formatDate(iso: string): string {
     try {
-        return new Date(iso).toLocaleString(undefined, {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-        });
+        return formatDateTime(iso);
     } catch {
         return iso;
     }

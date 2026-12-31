@@ -93,7 +93,7 @@ export const UserSearchCombobox = ({
                         className="w-full justify-between sm:min-w-0"
                     >
                         <span className="truncate">{triggerLabel}</span>
-                        <CaretUpDown className="ml-2 size-4 shrink-0 text-neutral-400" />
+                        <CaretUpDown className="size-4 shrink-0 text-neutral-400" />
                     </MyButton>
                 </PopoverTrigger>
                 <PopoverContent className="w-96 max-w-[calc(100vw-2rem)] p-0" align="start">{/* design-lint-ignore: clamp popover to viewport on mobile */}

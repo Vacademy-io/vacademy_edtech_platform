@@ -103,9 +103,9 @@
     "preview": {
         "title": "معاينة WhatsApp",
         "headerTextFallback": "نص الرأس",
-        "imageFallback": "📷 صورة",
-        "videoFallback": "🎬 فيديو",
-        "documentFallback": "📄 مستند",
+        "imageFallback": "صورة",
+        "videoFallback": "فيديو",
+        "documentFallback": "مستند",
         "bodyFallback": "سيظهر نص رسالتك هنا...",
         "buttonFallback": "زر {{n}}",
         "category": "الفئة:",

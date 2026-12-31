@@ -141,7 +141,8 @@
         "preview": "معاينة",
         "downloadTitle": "تنزيل ملف PDF للفاتورة",
         "save": "حفظ",
-        "noPdf": "لا يوجد PDF"
+        "noPdf": "لا يوجد PDF",
+        "moreAria": "خيارات أخرى للفاتورة {{number}}"
     },
     "teamTab": {
         "heading": "أعضاء الفريق"

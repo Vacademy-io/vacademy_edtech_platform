@@ -37,7 +37,8 @@
         "pendingCount_one": "{{count}} ожидает",
         "pendingCount_few": "{{count}} ожидают",
         "pendingCount_many": "{{count}} ожидают",
-        "pendingCount_other": "{{count}} ожидают"
+        "pendingCount_other": "{{count}} ожидают",
+        "next": "следующий {{date}}"
     },
     "actions": {
         "removeFrom": "Удалить из: {{org}}"

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { CalendarCheck } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -142,13 +141,10 @@ export const ClassStartCard = ({ userId, instituteId }: ClassStartCardProps) => 
             aria-labelledby="class-start-title"
         >
             <div className="flex min-w-0 items-start gap-2">
-                <span className="rounded-md bg-primary-50 p-1.5 text-primary-500">
-                    <CalendarCheck className="size-4" />
-                </span>
                 <div className="min-w-0">
                     <h3
                         id="class-start-title"
-                        className="text-body font-semibold text-neutral-800"
+                        className="text-body font-semibold text-neutral-900"
                     >
                         {t('classStart.title')}
                     </h3>

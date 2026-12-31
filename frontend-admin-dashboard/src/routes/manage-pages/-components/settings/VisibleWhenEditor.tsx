@@ -85,7 +85,7 @@ export const VisibleWhenEditor = ({ rules: stored, onChange, idPrefix }: Visible
                             className={cn(
                                 'rounded px-2.5 py-1 text-caption font-medium',
                                 isUnfilteredPreset(rules)
-                                    ? 'bg-primary-100 text-primary-500'
+                                    ? 'bg-primary-50 text-primary-700'
                                     : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
                             )}
                         >
@@ -97,7 +97,7 @@ export const VisibleWhenEditor = ({ rules: stored, onChange, idPrefix }: Visible
                             className={cn(
                                 'rounded px-2.5 py-1 text-caption font-medium',
                                 !rules.length
-                                    ? 'bg-primary-100 text-primary-500'
+                                    ? 'bg-primary-50 text-primary-700'
                                     : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
                             )}
                         >

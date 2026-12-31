@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { MyButton } from '@/components/design-system/button';
-import { CheckCircle, Eye, Spinner } from '@phosphor-icons/react';
 import { useMutation } from '@tanstack/react-query';
 import {
     isCourseApprovalRequired,
@@ -38,8 +37,8 @@ export function SendForApprovalButton({
         onSuccess: () => {
             toast.success(
                 requireApproval
-                    ? `${courseTerm} submitted for review successfully!`
-                    : `${courseTerm} published successfully!`
+                    ? `${courseTerm} submitted for review`
+                    : `${courseTerm} published`
             );
             // Land on the tab where the course now shows up
             navigate({
@@ -72,16 +71,14 @@ export function SendForApprovalButton({
     return (
         <>
             <div data-assistant-fab="avoid" className="pointer-events-auto fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-[calc(1.5rem+env(safe-area-inset-right))] z-[80]">
-                <div className="flex flex-col gap-2 rounded-xl border border-neutral-200 bg-white/90 p-2 shadow-xl backdrop-blur supports-[backdrop-filter]:bg-white/70">
+                <div className="flex flex-col gap-2 rounded-xl border border-neutral-200 bg-white p-2 shadow-lg">
                     {/* Preview Changes Button */}
                     <MyButton
                         buttonType="secondary"
                         onClick={handlePreviewChanges}
                         disabled={disabled || submitMutation.isPending}
-                        className="shadow-lg"
                     >
-                        <Eye size={16} className="mr-2" />
-                        Preview Changes
+                        Preview changes
                     </MyButton>
 
                     {/* Send for Approval Button */}
@@ -89,19 +86,14 @@ export function SendForApprovalButton({
                         buttonType="primary"
                         onClick={handleSubmitForApproval}
                         disabled={disabled || submitMutation.isPending}
-                        className="bg-green-600 shadow-lg hover:bg-green-700"
                     >
-                        {submitMutation.isPending ? (
-                            <>
-                                <Spinner size={16} className="mr-2 animate-spin" />
-                                {requireApproval ? 'Submitting...' : 'Publishing...'}
-                            </>
-                        ) : (
-                            <>
-                                <CheckCircle size={16} className="mr-2" />
-                                {requireApproval ? 'Send for Approval' : 'Publish'}
-                            </>
-                        )}
+                        {submitMutation.isPending
+                            ? requireApproval
+                                ? 'Sending…'
+                                : 'Publishing…'
+                            : requireApproval
+                              ? 'Send for approval'
+                              : 'Publish'}
                     </MyButton>
                 </div>
             </div>

@@ -15,14 +15,14 @@ import {
     Megaphone,
     Phone,
     Robot,
-    Sparkle,
     SpeakerHigh,
     VideoCamera,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import type { UsageEventItem } from '@/services/ai-credits/usage-v2';
 import { toNumber } from '@/services/ai-credits/usage-v2';
 
-type IconType = typeof Sparkle;
+type IconType = typeof AiMark;
 
 export interface FeatureGroupStyle {
     icon: IconType;
@@ -31,24 +31,24 @@ export interface FeatureGroupStyle {
 }
 
 const NEUTRAL_GROUP: FeatureGroupStyle = {
-    icon: Sparkle,
-    color: 'text-purple-600',
-    bgColor: 'bg-purple-50',
+    icon: AiMark,
+    color: 'text-primary-600',
+    bgColor: 'bg-neutral-50',
 };
 
 /** Catalog feature_group → row icon (ai_use_case_catalog.feature_group). */
 const FEATURE_GROUP_STYLES: Record<string, FeatureGroupStyle> = {
-    calling: { icon: Phone, color: 'text-info-600', bgColor: 'bg-info-50' },
-    crm: { icon: ChatsCircle, color: 'text-info-600', bgColor: 'bg-info-50' },
-    analytics: { icon: ChartLineUp, color: 'text-success-600', bgColor: 'bg-success-50' },
-    video: { icon: VideoCamera, color: 'text-danger-600', bgColor: 'bg-danger-50' },
-    tutor: { icon: GraduationCap, color: 'text-purple-600', bgColor: 'bg-purple-50' },
-    agent: { icon: Robot, color: 'text-purple-600', bgColor: 'bg-purple-50' },
-    content: { icon: Article, color: 'text-primary-500', bgColor: 'bg-primary-50' },
-    assessment: { icon: ListChecks, color: 'text-warning-600', bgColor: 'bg-warning-50' },
-    kb: { icon: Books, color: 'text-success-600', bgColor: 'bg-success-50' },
-    media: { icon: SpeakerHigh, color: 'text-info-600', bgColor: 'bg-info-50' },
-    engagement: { icon: Megaphone, color: 'text-warning-600', bgColor: 'bg-warning-50' },
+    calling: { icon: Phone, color: 'text-neutral-600', bgColor: 'bg-neutral-100' },
+    crm: { icon: ChatsCircle, color: 'text-neutral-600', bgColor: 'bg-neutral-100' },
+    analytics: { icon: ChartLineUp, color: 'text-neutral-600', bgColor: 'bg-neutral-100' },
+    video: { icon: VideoCamera, color: 'text-neutral-600', bgColor: 'bg-neutral-100' },
+    tutor: { icon: GraduationCap, color: 'text-neutral-600', bgColor: 'bg-neutral-100' },
+    agent: { icon: Robot, color: 'text-neutral-600', bgColor: 'bg-neutral-100' },
+    content: { icon: Article, color: 'text-neutral-600', bgColor: 'bg-neutral-100' },
+    assessment: { icon: ListChecks, color: 'text-neutral-600', bgColor: 'bg-neutral-100' },
+    kb: { icon: Books, color: 'text-neutral-600', bgColor: 'bg-neutral-100' },
+    media: { icon: SpeakerHigh, color: 'text-neutral-600', bgColor: 'bg-neutral-100' },
+    engagement: { icon: Megaphone, color: 'text-neutral-600', bgColor: 'bg-neutral-100' },
 };
 
 export function featureGroupStyle(group: string | null | undefined): FeatureGroupStyle {

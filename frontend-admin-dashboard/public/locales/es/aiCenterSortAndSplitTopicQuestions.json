@@ -1,6 +1,6 @@
 {
     "header": {
-        "title": "Extraer preguntas específicas",
+        "title": "Elegir preguntas de un examen",
         "subtitle": "Indíquenos qué desea y luego suelte un examen. Extraeremos exactamente esas preguntas."
     },
     "sections": {
@@ -40,7 +40,6 @@
     },
     "generate": {
         "ctaLabel": "Extraer preguntas",
-        "doneHeading": "Vsmart Organizer",
         "generatingTitle": "Extrayendo las preguntas solicitadas",
         "generatingSubtitle": "Leyendo y seleccionando las preguntas que coinciden. Normalmente unos 30 segundos."
     },
@@ -48,9 +47,6 @@
         "title": "Sus extracciones recientes",
         "fallbackLabel": "Conjunto extraído",
         "emptyHint": "Sus conjuntos de preguntas extraídos aparecerán aquí. Indique arriba lo que desea y luego suelte un archivo."
-    },
-    "tasksList": {
-        "heading": "Vsmart Organizer"
     },
     "errors": {
         "unsupportedFormat": "No podemos leer archivos .{{ext}}. Pruebe con PDF, Word o PowerPoint.",

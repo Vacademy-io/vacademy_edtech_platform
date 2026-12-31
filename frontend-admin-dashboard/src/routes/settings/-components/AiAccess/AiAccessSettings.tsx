@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Robot, WarningCircle } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { WarningCircle } from '@phosphor-icons/react';
 import { Switch } from '@/components/ui/switch';
 import {
     Select,
@@ -57,6 +56,8 @@ import {
     McpRolesCard,
     formatRoleName,
 } from './McpConnectionCards';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
 
 /**
  * Settings → AI access: the in-product assistant and AI apps connected over
@@ -335,20 +336,12 @@ export default function AiAccessSettings() {
     };
 
     if (loading) {
-        return <div className="p-4 text-body text-neutral-500 sm:p-6">{t('loading')}</div>;
+        return <div className="text-body text-neutral-500">{t('loading')}</div>;
     }
 
     return (
-        <div className="space-y-6 p-4 sm:p-6">
-            <Card>
-                <CardHeader>
-                    <div className="flex items-center gap-2">
-                        <Robot size={20} weight="fill" className="shrink-0 text-primary-500" />
-                        <CardTitle>{t('header.title')}</CardTitle>
-                    </div>
-                    <CardDescription>{t('header.description')}</CardDescription>
-                </CardHeader>
-            </Card>
+        <div className="space-y-6">
+            <PageHeader title={t('header.title')} description={t('header.description')} />
 
             {(catalogQuery.isError || settingsError) && (
                 <div className="flex items-start gap-2 rounded-lg bg-warning-50 p-3">
@@ -362,119 +355,111 @@ export default function AiAccessSettings() {
             )}
 
             {catalog && assistant && mcp && (
-                <Card>
-                    <CardHeader>
-                        <CardTitle>{t('capabilities.title')}</CardTitle>
-                        <CardDescription>{t('capabilities.description')}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <div className="space-y-3 rounded-lg bg-neutral-50 p-3">
-                            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-                                <label
-                                    htmlFor="ai-access-scope"
-                                    className="shrink-0 text-caption font-medium text-neutral-700"
+                <SectionCard
+                    title={t('capabilities.title')}
+                    description={t('capabilities.description')}
+                    bodyClassName="space-y-4"
+                >
+                    <div className="space-y-3 rounded-lg bg-neutral-50 p-3">
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                            <label
+                                htmlFor="ai-access-scope"
+                                className="shrink-0 text-caption font-medium text-neutral-600"
+                            >
+                                {t('scope.label')}
+                            </label>
+                            <Select value={scope} onValueChange={setScope} disabled={saving}>
+                                <SelectTrigger
+                                    id="ai-access-scope"
+                                    className="h-10 w-full bg-white sm:max-w-xs"
                                 >
-                                    {t('scope.label')}
-                                </label>
-                                <Select value={scope} onValueChange={setScope} disabled={saving}>
-                                    <SelectTrigger
-                                        id="ai-access-scope"
-                                        className="h-10 w-full bg-white sm:max-w-xs"
-                                    >
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value={EVERYONE}>
-                                            {t('scope.everyone')}
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value={EVERYONE}>{t('scope.everyone')}</SelectItem>
+                                    {roleNames.map((name) => (
+                                        <SelectItem key={name} value={name}>
+                                            {scopeLabel(name)}
                                         </SelectItem>
-                                        {roleNames.map((name) => (
-                                            <SelectItem key={name} value={name}>
-                                                {scopeLabel(name)}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <p className="text-caption text-neutral-600">
-                                {role
-                                    ? t('scope.roleHint', { role: formatRoleName(role) })
-                                    : t('scope.everyoneHint')}
-                            </p>
-                            {role && (
-                                <div className="flex flex-col gap-3 border-t border-neutral-200 pt-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <p className="text-caption text-neutral-600">
+                            {role
+                                ? t('scope.roleHint', { role: formatRoleName(role) })
+                                : t('scope.everyoneHint')}
+                        </p>
+                        {role && (
+                            <div className="flex flex-col gap-3 border-t border-neutral-200 pt-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
+                                <label className="flex items-center gap-2">
+                                    <Switch
+                                        checked={assistantCustomized}
+                                        disabled={saving}
+                                        onCheckedChange={customizeAssistant}
+                                    />
+                                    <span className="text-caption text-neutral-700">
+                                        {t('scope.customizeAssistant')}
+                                    </span>
+                                </label>
+                                {mcpRoleAllowed ? (
                                     <label className="flex items-center gap-2">
                                         <Switch
-                                            checked={assistantCustomized}
+                                            checked={mcpCustomized}
                                             disabled={saving}
-                                            onCheckedChange={customizeAssistant}
+                                            onCheckedChange={customizeMcp}
                                         />
                                         <span className="text-caption text-neutral-700">
-                                            {t('scope.customizeAssistant')}
+                                            {t('scope.customizeMcp')}
                                         </span>
                                     </label>
-                                    {mcpRoleAllowed ? (
-                                        <label className="flex items-center gap-2">
-                                            <Switch
-                                                checked={mcpCustomized}
-                                                disabled={saving}
-                                                onCheckedChange={customizeMcp}
-                                            />
-                                            <span className="text-caption text-neutral-700">
-                                                {t('scope.customizeMcp')}
-                                            </span>
-                                        </label>
-                                    ) : (
-                                        <p className="text-caption text-neutral-500">
-                                            {t('scope.notAllowedMcp')}
-                                        </p>
-                                    )}
-                                    {preset && (
-                                        <MyButton
-                                            buttonType="secondary"
-                                            scale="small"
-                                            onClick={applyPreset}
-                                            disable={saving}
-                                        >
-                                            {t('scope.applyPreset')}
-                                        </MyButton>
-                                    )}
-                                </div>
-                            )}
-                        </div>
-
-                        {!mcp.enabled && (
-                            <p className="text-caption text-neutral-600">{t('mcpOff')}</p>
-                        )}
-
-                        {mcpDoor.editable && mcpAreasInPlan.length > 0 && (
-                            <div className="flex flex-col gap-1">
-                                <span className="text-caption font-medium text-neutral-700">
-                                    {t('mcpPresetsLabel')}
-                                </span>
-                                <McpAccessPresets
-                                    areas={mcpAreasInPlan}
-                                    enabled={mcpDoor.enabled}
-                                    onChange={mcpDoor.onChange}
-                                />
+                                ) : (
+                                    <p className="text-caption text-neutral-500">
+                                        {t('scope.notAllowedMcp')}
+                                    </p>
+                                )}
+                                {preset && (
+                                    <MyButton
+                                        buttonType="secondary"
+                                        scale="small"
+                                        onClick={applyPreset}
+                                        disable={saving}
+                                    >
+                                        {t('scope.applyPreset')}
+                                    </MyButton>
+                                )}
                             </div>
                         )}
+                    </div>
 
-                        <AccessAreaList
-                            areas={areas}
-                            assistant={assistantDoor}
-                            mcp={mcpDoor}
-                            idPrefix={`ai-access-${role ?? 'everyone'}`}
-                        />
-                    </CardContent>
-                </Card>
+                    {!mcp.enabled && <p className="text-caption text-neutral-600">{t('mcpOff')}</p>}
+
+                    {mcpDoor.editable && mcpAreasInPlan.length > 0 && (
+                        <div className="flex flex-col gap-1">
+                            <span className="text-caption font-medium text-neutral-700">
+                                {t('mcpPresetsLabel')}
+                            </span>
+                            <McpAccessPresets
+                                areas={mcpAreasInPlan}
+                                enabled={mcpDoor.enabled}
+                                onChange={mcpDoor.onChange}
+                            />
+                        </div>
+                    )}
+
+                    <AccessAreaList
+                        areas={areas}
+                        assistant={assistantDoor}
+                        mcp={mcpDoor}
+                        idPrefix={`ai-access-${role ?? 'everyone'}`}
+                    />
+                </SectionCard>
             )}
 
             {mcp && (
                 <section className="space-y-4">
                     <div>
-                        <h2 className="text-subtitle font-semibold text-neutral-800">
-                            {t('section.mcpTitle')}
-                        </h2>
+                        <h2 className="text-title text-neutral-900">{t('section.mcpTitle')}</h2>
                         <p className="text-caption text-neutral-600">
                             {t('section.mcpDescription')}
                         </p>
@@ -501,7 +486,7 @@ export default function AiAccessSettings() {
                 </section>
             )}
 
-            <div className="sticky bottom-0 z-10 -mx-4 flex flex-col gap-2 border-t border-neutral-200 bg-white px-4 py-3 sm:-mx-6 sm:flex-row sm:items-center sm:justify-end sm:px-6">
+            <div className="sticky bottom-0 z-10 flex flex-col gap-2 border-t border-neutral-200 bg-white py-3 sm:flex-row sm:items-center sm:justify-end">
                 {dirty && (
                     <p className="text-caption text-neutral-600 sm:me-auto">
                         {t('footer.unsaved')}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle, PhoneCall, Prohibit, Robot } from '@phosphor-icons/react';
+import { CheckCircle, PhoneCall, Prohibit } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
@@ -73,7 +74,7 @@ function buildChip(t: TFunction) {
             default: // INITIATED / QUEUED
                 return {
                     label: t('status.dialing'),
-                    cls: 'bg-neutral-100 text-neutral-600',
+                    cls: 'bg-neutral-100 text-neutral-700',
                     live: true,
                 };
         }
@@ -169,7 +170,7 @@ export function CampaignProgressDialog({
                             </span>
                         ) : (
                             <span className="flex items-center gap-1.5">
-                                <Robot className="size-4 text-primary-500" />
+                                <AiMark className="size-4 text-neutral-500" />
                                 {t('header.progress', { done: doneCount, total })}
                                 {liveCount > 0 && t('header.liveSuffix', { count: liveCount })}
                             </span>
@@ -227,13 +228,13 @@ export function CampaignProgressDialog({
                                       r.aheadInLane != null && r.aheadInLane > 0
                                           ? t('status.waitingAt', { position: r.aheadInLane + 1 })
                                           : t('status.nextUp'),
-                                  cls: 'bg-neutral-100 text-neutral-600',
+                                  cls: 'bg-neutral-100 text-neutral-700',
                                   live: false,
                               }
                             : r.status === 'CANCELLED' || r.status === 'EXPIRED'
                               ? {
                                     label: t(`status.${r.status.toLowerCase()}`),
-                                    cls: 'bg-neutral-100 text-neutral-500',
+                                    cls: 'bg-neutral-100 text-neutral-700',
                                     live: false,
                                 }
                               : chip(r.callStatus ?? r.status);
@@ -262,7 +263,7 @@ export function CampaignProgressDialog({
                                 </div>
                                 <span
                                     className={cn(
-                                        'shrink-0 rounded-md px-2 py-0.5 text-caption font-medium',
+                                        'shrink-0 rounded-full px-2 py-0.5 text-caption font-medium',
                                         c.cls,
                                         c.live && 'animate-pulse'
                                     )}
@@ -305,7 +306,7 @@ export function CampaignProgressDialog({
                                 <AlertDialogFooter>
                                     <AlertDialogCancel>{t('footer.confirmKeep')}</AlertDialogCancel>
                                     <AlertDialogAction
-                                        className="bg-danger-600 hover:bg-danger-500"
+                                        className="bg-danger-600 text-white hover:bg-danger-500"
                                         onClick={() => cancelRun.mutate()}
                                     >
                                         {t('footer.confirmCancel')}

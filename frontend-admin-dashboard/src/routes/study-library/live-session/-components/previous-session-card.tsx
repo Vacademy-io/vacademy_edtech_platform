@@ -1,17 +1,16 @@
 import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { LiveSession } from '../schedule/-services/utils';
 import React, { useMemo, useRef, useState } from 'react';
-import Papa from 'papaparse';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from '@tanstack/react-router';
 import {
     ArrowSquareOut,
     CalendarBlank,
+    CircleNotch,
     ClipboardText,
     Clock,
     DotsThree,
-    DownloadSimple,
     FilmSlate,
     GlobeHemisphereWest,
     ListChecks,
@@ -36,13 +35,15 @@ import {
     ATTENDANCE_REPORT_WIDTH,
 } from '../-constants/attendance-report-with-checkbox';
 import { LiveSessionReport } from '../-services/utils';
-import { MyPieChart } from '@/components/design-system/charts/MyPieChart';
+import { codeToWords, formatPercent } from '@/lib/formatters';
+import { Meter } from '@/components/design-system/meter';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
 import {
     getTerminology,
     getTerminologyPlural,
 } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
-import { formatMeetingDate, formatTimeRange } from '../-utils/live-sesstions';
+import { formatClockTime, formatMeetingDate, formatTimeRange } from '../-utils/live-sesstions';
 import {
     AccessBadge,
     SessionBatches,
@@ -86,10 +87,6 @@ export default function PreviousSessionCard({
     const [openCovered, setOpenCovered] = useState<boolean>(false);
     const [scheduledSessionDetails, setScheduleSessionDetails] =
         useState<SessionDetailsResponse | null>(null);
-    const [isAttendanceExporting, setIsAttendanceExporting] = useState<boolean>(false);
-    // The attendance table's own export, so this CSV button downloads the columns picked
-    // in its Manage Column (system + custom fields) instead of a fixed set.
-    const attendanceCsvRef = useRef<(() => void) | null>(null);
     const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
     const [selectedStudents, setSelectedStudents] = useState<StudentTable[]>([]);
     // using Sonner toast for notifications
@@ -123,10 +120,8 @@ export default function PreviousSessionCard({
         return { present, absent: total - present, total };
     }, [reportResponse]);
 
-    const pieChartData = [
-        { name: 'Present', value: attendanceSummary.present },
-        { name: 'Absent', value: attendanceSummary.absent },
-    ];
+    const presentShare =
+        attendanceSummary.total > 0 ? attendanceSummary.present / attendanceSummary.total : 0;
 
     const convertToReportTableData = (data: LiveSessionReport[]): AttendanceReportTableData[] => {
         return data.map((item, idx) => ({
@@ -153,109 +148,6 @@ export default function PreviousSessionCard({
         : false;
     const isIndeterminate =
         selectedStudentIds.length > 0 && selectedStudentIds.length < (reportResponse?.length || 0);
-
-    const handleExportPastAttendance = () => {
-        if (attendanceCsvRef.current) {
-            attendanceCsvRef.current();
-            return;
-        }
-        setIsAttendanceExporting(true);
-        // const batchValue = session.package_session_details && session.package_session_details.length > 0
-        //     ? session.package_session_details.map((d) => d.level_name).filter(Boolean).join(' | ')
-        //     : '';
-        const courseValue =
-            session.package_session_details && session.package_session_details.length > 0
-                ? session.package_session_details
-                      .map((d) => d.package_name)
-                      .filter(Boolean)
-                      .join(' | ')
-                : '';
-        // Activeness columns only for classes that had the opt-in camera score on.
-        const withActiveness = (reportResponse || []).some((item) =>
-            /"activeness(State)?"/.test(item.engagementData ?? '')
-        );
-        const csvData = (reportResponse || []).map((item, idx) => {
-            const engagement = item.engagementData
-                ? (() => {
-                      try {
-                          return JSON.parse(item.engagementData);
-                      } catch {
-                          return null;
-                      }
-                  })()
-                : null;
-            const duration = item.providerTotalDurationMinutes ?? '';
-            const talkTimeMin = engagement?.talkTime ? Math.round(engagement.talkTime / 60) : '';
-            const talks = engagement?.talks ?? '';
-            const raiseHands = engagement?.raisehand ?? '';
-            const emojis = engagement?.emojis ?? '';
-            const chats = engagement?.chats ?? '';
-            const pollVotes = engagement?.pollVotes ?? '';
-
-            // The activeness score shares this JSON; on its own it is not BBB engagement.
-            const hasBbbCounters =
-                !!engagement &&
-                ['chats', 'talks', 'talkTime', 'raisehand', 'emojis', 'pollVotes'].some(
-                    (k) => typeof engagement[k] === 'number'
-                );
-            let activePoints: number | string = '';
-            if (duration !== '' || hasBbbCounters) {
-                let score = 0;
-                if (typeof duration === 'number') score += duration;
-                if (hasBbbCounters) {
-                    score += ((engagement.talkTime ?? 0) / 60) * 2;
-                    score += (engagement.talks ?? 0) * 0.5;
-                    score += (engagement.raisehand ?? 0) * 3;
-                    score += (engagement.emojis ?? 0) * 1;
-                    score += (engagement.chats ?? 0) * 1.5;
-                    score += (engagement.pollVotes ?? 0) * 2;
-                }
-                activePoints = Math.round(score);
-            }
-
-            return {
-                [t('csv.number')]: idx + 1,
-                [t('csv.name')]: item.fullName,
-                [t('csv.email')]: item.email || '',
-                // [t('csv.batch')]: batchValue,
-                [t('csv.course')]: courseValue,
-                [t('csv.status')]:
-                    item.attendanceStatus === 'PRESENT' ? t('status.present') : t('status.absent'),
-                [t('csv.mode')]: item.statusType || '',
-                [t('csv.durationMin')]: duration,
-                [t('csv.activePoints')]: activePoints,
-                [t('csv.talkTimeMin')]: talkTimeMin,
-                [t('csv.talkSegments')]: talks,
-                [t('csv.raiseHands')]: raiseHands,
-                [t('csv.emojis')]: emojis,
-                [t('csv.chats')]: chats,
-                [t('csv.pollVotes')]: pollVotes,
-                ...(withActiveness
-                    ? {
-                          [t('csv.activeness')]: engagement?.activeness ?? '',
-                          [t('csv.activenessOnScreen')]: engagement?.activenessOnScreen ?? '',
-                          [t('csv.activenessAttention')]: engagement?.activenessAttention ?? '',
-                          [t('csv.activenessStatus')]:
-                              typeof engagement?.activenessState === 'number' && engagement.activenessState !== 1
-                                  ? t(`activenessState.${engagement.activenessState}`, { defaultValue: '' })
-                                  : '',
-                      }
-                    : {}),
-            };
-        });
-        const csv = Papa.unparse(csvData);
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.setAttribute('download', `past_attendance_session_${session.session_id}.csv`);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-        setIsAttendanceExporting(false);
-        toast.success(t('toast.attendanceDownloaded'));
-    };
 
     // Convert LiveSessionReport to StudentTable format
     const convertToStudentTable = (reportData: LiveSessionReport[]): StudentTable[] => {
@@ -431,6 +323,22 @@ export default function PreviousSessionCard({
         });
     };
 
+    const classFacts = [
+        {
+            label: t('dialog.session'),
+            value:
+                scheduledSessionDetails?.accessLevel === 'private'
+                    ? t('dialog.paidMembers')
+                    : t('dialog.openSession'),
+        },
+        {
+            label: t('dialog.occurrence'),
+            value: codeToWords(scheduledSessionDetails?.recurrenceType),
+        },
+        { label: t('dialog.type'), value: codeToWords(scheduledSessionDetails?.accessLevel) },
+        { label: t('dialog.duration'), value: duration },
+    ];
+
     const dateLabel = formatMeetingDate(session.meeting_date);
     const timeRangeLabel = formatTimeRange(session.start_time, session.last_entry_time);
     const batchesTerm = getTerminologyPlural(ContentTerms.Batch, SystemTerms.Batch);
@@ -471,7 +379,7 @@ export default function PreviousSessionCard({
                                     ),
                                 })}
                             >
-                                <DotsThree size={20} weight="bold" />
+                                <DotsThree size={20} />
                             </MyButton>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-56">
@@ -523,18 +431,15 @@ export default function PreviousSessionCard({
             <SessionMetaRow>
                 <SessionMetaItem
                     icon={<CalendarBlank size={16} />}
-                    tone="primary"
                     value={dateLabel ?? session.meeting_date}
                 />
                 <SessionMetaItem
                     icon={<Clock size={16} />}
-                    tone="info"
                     value={timeRangeLabel ?? session.start_time}
                 />
                 {session.timezone ? (
                     <SessionMetaItem
                         icon={<GlobeHemisphereWest size={16} />}
-                        tone="success"
                         value={session.timezone}
                     />
                 ) : null}
@@ -570,17 +475,17 @@ export default function PreviousSessionCard({
                         className="w-full sm:w-auto sm:!min-w-0 sm:px-4"
                         onClick={handleOpenDialog}
                     >
-                        <ClipboardText size={16} className="mr-2" />
+                        <ClipboardText size={16} />
                         {t('actions.viewAttendanceReport')}
                     </MyButton>
                     <MyButton
                         type="button"
                         scale="medium"
-                        buttonType="primary"
+                        buttonType="secondary"
                         className="w-full sm:w-auto sm:!min-w-0 sm:px-5"
                         onClick={goToSession}
                     >
-                        <ArrowSquareOut size={16} className="mr-2" />
+                        <ArrowSquareOut size={16} />
                         {tCard('actions.openSession')}
                     </MyButton>
                 </div>
@@ -593,158 +498,97 @@ export default function PreviousSessionCard({
                 onOpenChange={handleOpenDialog}
                 className="w-[95vw] max-w-4xl sm:w-[80vw]"
             >
-                <div className="flex flex-col gap-3 p-4 text-sm">
-                    {/* Header */}
-                    <div className="flex items-start justify-between">
-                        <div>
-                            <h2 className="text-xl font-bold">{scheduledSessionDetails?.title}</h2>
-                            <p className="text-neutral-500">
-                                {scheduledSessionDetails?.meetingDate}{' '}
-                                {scheduledSessionDetails?.scheduleStartTime}
-                            </p>
-                        </div>
+                <div className="flex flex-col gap-6 p-4 text-body">
+                    <div>
+                        <h2 className="text-title text-neutral-900">
+                            {scheduledSessionDetails?.title}
+                        </h2>
+                        <p className="mt-0.5 text-body text-neutral-600">
+                            {[
+                                formatMeetingDate(scheduledSessionDetails?.meetingDate),
+                                formatClockTime(scheduledSessionDetails?.scheduleStartTime),
+                            ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                        </p>
                     </div>
 
                     {/* Basic Details */}
-                    <div className="rounded-lg">
-                        <h3 className="mb-1 font-semibold">{t('dialog.basicClassDetails')}</h3>
-                        <div className="grid grid-cols-1 md:grid-cols-2">
-                            <div className="flex gap-2">
-                                <span className="font-bold">{t('dialog.session')}</span>
-                                <span>
-                                    {scheduledSessionDetails?.accessLevel === 'private'
-                                        ? t('dialog.paidMembers')
-                                        : t('dialog.openSession')}
-                                </span>
-                            </div>
-                            <div className="flex gap-2">
-                                <span className="font-bold">{t('dialog.occurrence')}</span>
-                                <span>{scheduledSessionDetails?.recurrenceType}</span>
-                            </div>
-                            <div className="flex gap-2">
-                                <span className="font-bold">{t('dialog.type')}</span>
-                                <span>{scheduledSessionDetails?.accessLevel}</span>
-                            </div>
-                            <div className="flex gap-2">
-                                <span className="font-bold">{t('dialog.duration')}</span>
-                                <span>{duration}</span>
-                            </div>
-                        </div>
-                    </div>
+                    <section>
+                        <h3 className="mb-2 text-body font-semibold text-neutral-900">
+                            {t('dialog.basicClassDetails')}
+                        </h3>
+                        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+                            {classFacts.map(({ label, value }) => (
+                                <div key={label}>
+                                    <dt className="text-caption text-neutral-600">{label}</dt>
+                                    <dd className="mt-0.5 text-body text-neutral-900 first-letter:uppercase">
+                                        {value || '—'}
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                    </section>
 
                     {/* Description */}
-                    <div className="rounded-lg">
-                        <h3 className="mb-1 text-lg font-semibold">{t('dialog.description')}</h3>
+                    <section>
+                        <h3 className="mb-1 text-body font-semibold text-neutral-900">
+                            {t('dialog.description')}
+                        </h3>
                         <div className="prose prose-sm max-w-none text-neutral-600">
                             {scheduledSessionDetails?.descriptionHtml ? (
                                 <div
                                     dangerouslySetInnerHTML={{
-                                        __html: sanitizeContentHtml(scheduledSessionDetails?.descriptionHtml),
+                                        __html: sanitizeContentHtml(
+                                            scheduledSessionDetails?.descriptionHtml
+                                        ),
                                     }}
                                 />
                             ) : (
                                 t('dialog.noDescriptionAvailable')
                             )}
                         </div>
-                    </div>
+                    </section>
 
-                    {/* Insights & Attendance */}
-                    <div className="rounded-lg">
-                        <h3 className="mb-2 text-lg font-semibold">
-                            {t('dialog.participantsInsights')}
+                    <section className="flex flex-col gap-3">
+                        <h3 className="text-body font-semibold text-neutral-900">
+                            {t('dialog.attendance')}
                         </h3>
-                        <div className="flex flex-col items-center justify-center gap-4 rounded-md bg-neutral-100 p-4 sm:flex-row">
-                            <div className="flex w-full flex-col items-center justify-center gap-3 sm:w-1/2">
-                                <MyPieChart data={pieChartData} />
-                                <div className="text-lg font-semibold">
-                                    {t('dialog.totalParticipants', {
-                                        count: attendanceSummary.total,
-                                    })}
-                                </div>
-                            </div>
-                            <div className="flex w-full flex-col gap-4 sm:w-1/2">
-                                <div className="flex flex-col gap-3">
-                                    <div className="flex items-center gap-2">
-                                        <div className="size-4 rounded-full bg-success-400"></div>
-                                        <div className="flex items-center gap-2 text-black">
-                                            <span className="font-medium">
-                                                {t('dialog.attendees')}
-                                            </span>
-                                            <span className="font-semibold text-success-600">
-                                                {attendanceSummary.present}
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <div className="size-4 rounded-full bg-success-200"></div>
-                                        <div className="flex items-center gap-2 text-black">
-                                            <span className="font-medium">
-                                                {t('dialog.notAttendees')}
-                                            </span>
-                                            <span className="font-semibold text-red-600">
-                                                {attendanceSummary.absent}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="rounded-lg p-3">
-                                    <div className="text-left">
-                                        <div className="text-sm font-medium text-neutral-600">
-                                            {t('dialog.attendancePercentage')}
-                                        </div>
-                                        <div className="text-xl font-bold text-primary-500">
-                                            {attendanceSummary.total > 0
-                                                ? (
-                                                      (attendanceSummary.present /
-                                                          attendanceSummary.total) *
-                                                      100
-                                                  ).toFixed(2)
-                                                : '0.00'}
-                                            %
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="mt-4 rounded-lg">
-                        <div className="mb-4 flex items-center justify-between">
-                            <h3 className="text-lg font-semibold">{t('dialog.attendance')}</h3>
-                            <div className="flex items-center gap-2">
-                                {/* Bulk Actions */}
-                                {reportResponse && reportResponse.length > 0 && (
-                                    <AttendanceBulkActions
-                                        selectedCount={selectedStudentIds.length}
-                                        selectedStudentIds={selectedStudentIds}
-                                        selectedStudents={selectedStudents}
-                                        onReset={handleClearAll}
-                                        onSendWhatsApp={handleSendWhatsApp}
-                                        onSendEmail={handleSendEmail}
-                                    />
-                                )}
-                                <MyButton
-                                    type="button"
-                                    scale="medium"
-                                    buttonType="primary"
-                                    className="flex items-center"
-                                    onClick={handleExportPastAttendance}
-                                >
-                                    {isAttendanceExporting ? (
-                                        <>
-                                            <div className="mr-2 size-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
-                                            <span>{t('actions.exporting')}</span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <DownloadSimple size={20} className="mr-2" />
-                                            {t('actions.csv')}
-                                        </>
-                                    )}
-                                </MyButton>
-                            </div>
-                        </div>
-
+                        <StatStrip columns={4} compact>
+                            <Stat
+                                label={t('dialog.participants')}
+                                value={attendanceSummary.total}
+                            />
+                            <Stat
+                                label={t('dialog.attendees')}
+                                value={attendanceSummary.present}
+                                tone="success"
+                            />
+                            <Stat
+                                label={t('dialog.notAttendees')}
+                                value={attendanceSummary.absent}
+                                tone="danger"
+                            />
+                            <Stat
+                                label={t('dialog.attendancePercentage')}
+                                value={formatPercent(presentShare)}
+                            />
+                        </StatStrip>
+                        <Meter
+                            value={attendanceSummary.present}
+                            max={attendanceSummary.total}
+                            tone="success"
+                        />
+                        {reportResponse && reportResponse.length > 0 && (
+                            <AttendanceBulkActions
+                                selectedCount={selectedStudentIds.length}
+                                selectedStudentIds={selectedStudentIds}
+                                selectedStudents={selectedStudents}
+                                onReset={handleClearAll}
+                                onSendWhatsApp={handleSendWhatsApp}
+                                onSendEmail={handleSendEmail}
+                            />
+                        )}
                         {reportResponse ? (
                             <AttendanceMarkingTable
                                 data={reportResponse}
@@ -752,7 +596,7 @@ export default function PreviousSessionCard({
                                 scheduleId={session.schedule_id}
                                 accessType={session.access_level}
                                 packageSessionDetails={session.package_session_details}
-                                exportCsvRef={attendanceCsvRef}
+                                hideSummary
                                 unmarkedAsAbsent
                                 onSaved={() => {
                                     fetchReport({
@@ -763,11 +607,11 @@ export default function PreviousSessionCard({
                                 }}
                             />
                         ) : isPending ? (
-                            <div className="flex items-center justify-center py-8">
-                                <div className="border-primary size-6 animate-spin rounded-full border-2 border-t-transparent" />
+                            <div className="flex items-center justify-center py-8 text-neutral-500">
+                                <CircleNotch size={24} className="animate-spin" />
                             </div>
                         ) : null}
-                    </div>
+                    </section>
                 </div>
             </MyDialog>
 

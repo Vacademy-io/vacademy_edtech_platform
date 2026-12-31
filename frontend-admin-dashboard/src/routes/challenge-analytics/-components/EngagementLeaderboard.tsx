@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
     Select,
@@ -8,17 +8,10 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import {
-    Trophy,
-    Envelope,
-    Phone,
-    Download,
-    CaretLeft,
-    CaretRight,
-    Funnel,
-    X,
-} from '@phosphor-icons/react';
+import { Envelope, Phone, Download, CaretLeft, CaretRight, Funnel, X } from '@phosphor-icons/react';
 import type { LeaderboardResponse } from '@/types/challenge-analytics';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const NO_FIELD_VALUE = '__none__';
 
@@ -42,36 +35,6 @@ interface EngagementLeaderboardProps {
     selectedFieldValue?: string;
     onFilterChange?: (fieldName: string, fieldValue: string) => void;
 }
-
-const getRankIcon = (rank: number) => {
-    switch (rank) {
-        case 1:
-            return <span className="text-2xl">🥇</span>;
-        case 2:
-            return <span className="text-2xl">🥈</span>;
-        case 3:
-            return <span className="text-2xl">🥉</span>;
-        default:
-            return (
-                <span className="flex size-8 items-center justify-center rounded-full bg-gray-100 text-sm font-bold text-gray-600">
-                    {rank}
-                </span>
-            );
-    }
-};
-
-const getRankColor = (rank: number) => {
-    switch (rank) {
-        case 1:
-            return 'from-yellow-400 to-amber-500';
-        case 2:
-            return 'from-gray-300 to-gray-400';
-        case 3:
-            return 'from-amber-600 to-amber-700';
-        default:
-            return 'from-gray-100 to-gray-200';
-    }
-};
 
 export function EngagementLeaderboard({
     data,
@@ -98,7 +61,7 @@ export function EngagementLeaderboard({
                 }
             }}
         >
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger aria-label={t('allCenters')} className="w-[180px]">
                 <SelectValue placeholder={t('allCenters')} />
             </SelectTrigger>
             <SelectContent>
@@ -131,24 +94,16 @@ export function EngagementLeaderboard({
 
     if (!data || !data.leaderboard || data.leaderboard.length === 0) {
         return (
-            <Card className="shadow-sm">
-                <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-center gap-2">
-                        <Trophy className="size-5 text-amber-500" weight="fill" />
-                        <CardTitle className="text-base font-semibold">
-                            {t('title')}
-                        </CardTitle>
-                    </div>
-                    {filterControls}
-                </CardHeader>
-                <CardContent>
+            <SectionCard
+                title={t('title')}
+                actions={filterControls}
+            >
                     <div className="flex h-[200px] items-center justify-center text-gray-500">
                         {selectedFieldValue
                             ? t('emptyStateFiltered', { center: selectedFieldValue })
                             : t('emptyStateDefault')}
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
         );
     }
 
@@ -191,70 +146,56 @@ export function EngagementLeaderboard({
     };
 
     return (
-        <Card className="shadow-sm">
-            <CardHeader className="pb-2">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-center gap-2">
-                        <div className="rounded-lg bg-amber-100 p-2">
-                            <Trophy className="size-5 text-amber-600" weight="fill" />
-                        </div>
-                        <div>
-                            <CardTitle className="text-base font-semibold">
-                                {t('title')}
-                            </CardTitle>
-                            <p className="text-xs text-gray-500">{t('subtitle')}</p>
-                        </div>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        {filterControls}
-                        <span className="text-sm text-gray-500">
-                            {t('totalUsers', { count: pagination.total_users })}
-                        </span>
-                        <Button variant="outline" size="sm" onClick={exportToCSV} className="gap-2">
-                            <Download className="size-4" />
-                            {t('exportCsv')}
-                        </Button>
-                    </div>
-                </div>
-            </CardHeader>
-            <CardContent>
+        <SectionCard
+            title={t('title')}
+            description={t('subtitle')}
+            actions={<div className="flex flex-wrap items-center gap-2">
+                    {filterControls}
+                    <span className="text-sm text-gray-500">
+                        {t('totalUsers', { count: pagination.total_users })}
+                    </span>
+                    <Button variant="outline" size="sm" onClick={exportToCSV} className="gap-2">
+                        <Download className="size-4" />
+                        {t('exportCsv')}
+                    </Button>
+                </div>}
+        >
                 {/* Leaderboard Table */}
-                <div className="overflow-hidden rounded-lg border">
-                    <table className="w-full text-sm">
-                        <thead className="bg-gray-50">
-                            <tr>
-                                <th className="px-4 py-3 text-left font-medium text-gray-700">
+                <Table flush>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>
                                     {t('table.rank')}
-                                </th>
-                                <th className="px-4 py-3 text-left font-medium text-gray-700">
+                                </TableHead>
+                                <TableHead>
                                     {t('table.user')}
-                                </th>
-                                <th className="px-4 py-3 text-left font-medium text-gray-700">
+                                </TableHead>
+                                <TableHead>
                                     {t('table.contact')}
-                                </th>
-                                <th className="px-4 py-3 text-right font-medium text-gray-700">
+                                </TableHead>
+                                <TableHead className="text-end">
                                     {t('table.outgoing')}
-                                </th>
-                                <th className="px-4 py-3 text-right font-medium text-gray-700">
+                                </TableHead>
+                                <TableHead className="text-end">
                                     {t('table.incoming')}
-                                </th>
-                                <th className="px-4 py-3 text-right font-medium text-gray-700">
+                                </TableHead>
+                                <TableHead className="text-end">
                                     {t('table.total')}
-                                </th>
-                                <th className="px-4 py-3 text-right font-medium text-gray-700">
+                                </TableHead>
+                                <TableHead className="text-end">
                                     {t('table.score')}
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                                </TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {leaderboard.map((entry) => (
-                                <tr key={entry.rank} className="border-t hover:bg-gray-50">
-                                    <td className="px-4 py-3">
+                                <TableRow key={entry.rank}>
+                                    <TableCell>
                                         <div className="flex items-center gap-2">
-                                            {getRankIcon(entry.rank)}
+                                            <span className="font-medium tabular-nums text-neutral-900">{entry.rank}</span>
                                         </div>
-                                    </td>
-                                    <td className="px-4 py-3">
+                                    </TableCell>
+                                    <TableCell>
                                         <div>
                                             <p className="font-medium text-gray-800">
                                                 {entry.user_details?.custom_fields?.[
@@ -279,8 +220,8 @@ export function EngagementLeaderboard({
                                                 </p>
                                             )}
                                         </div>
-                                    </td>
-                                    <td className="px-4 py-3">
+                                    </TableCell>
+                                    <TableCell>
                                         <div className="space-y-1">
                                             {entry.user_details?.custom_fields?.['Email'] && (
                                                 <div className="flex items-center gap-1 text-xs text-gray-600">
@@ -298,30 +239,29 @@ export function EngagementLeaderboard({
                                                 </span>
                                             </div>
                                         </div>
-                                    </td>
-                                    <td className="px-4 py-3 text-right">
-                                        <span className="font-medium text-blue-600">
+                                    </TableCell>
+                                    <TableCell className="text-end">
+                                        <span className="font-medium text-neutral-700">
                                             {entry.engagement_metrics.outgoing_messages}
                                         </span>
-                                    </td>
-                                    <td className="px-4 py-3 text-right">
-                                        <span className="font-medium text-emerald-600">
+                                    </TableCell>
+                                    <TableCell className="text-end">
+                                        <span className="font-medium text-neutral-700">
                                             {entry.engagement_metrics.incoming_messages}
                                         </span>
-                                    </td>
-                                    <td className="px-4 py-3 text-right font-medium">
+                                    </TableCell>
+                                    <TableCell className="text-end font-medium">
                                         {entry.engagement_metrics.total_messages}
-                                    </td>
-                                    <td className="px-4 py-3 text-right">
-                                        <span className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-700">
+                                    </TableCell>
+                                    <TableCell className="text-end">
+                                        <span className="inline-flex rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                                             {entry.engagement_metrics.engagement_score}
                                         </span>
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
-                </div>
+                        </TableBody>
+                    </Table>
 
                 {/* Pagination */}
                 {pagination.total_pages > 1 && (
@@ -351,7 +291,6 @@ export function EngagementLeaderboard({
                         </div>
                     </div>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }

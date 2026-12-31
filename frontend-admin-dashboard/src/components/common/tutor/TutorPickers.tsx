@@ -96,22 +96,22 @@ export const VoicePicker: React.FC<
                 <SelectItem value={INHERIT}>{inheritLabel}</SelectItem>
                 {groups.map((g) => (
                     <div key={g.label}>
-                        <div className="px-2 py-1.5 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                        <div className="px-2 py-1.5 text-caption font-medium text-neutral-500">
                             {g.label}
                         </div>
                         {g.items.map((v) => (
                             <SelectItem key={v.id} value={v.id}>
                                 <span>{v.name}</span>
                                 {v.languages?.includes('hindi') && provider === 'smallest' && (
-                                    <span className="ms-2 text-xs text-neutral-400">EN·HI</span>
+                                    <span className="ms-2 text-xs text-neutral-500">EN·HI</span>
                                 )}
                                 {provider === 'plivo' && v.languages?.[0] && (
-                                    <span className="ms-2 text-xs capitalize text-neutral-400">
+                                    <span className="ms-2 text-xs capitalize text-neutral-500">
                                         {v.languages[0]} only
                                     </span>
                                 )}
                                 {v.age && (
-                                    <span className="ms-2 text-xs text-neutral-400">{v.age}</span>
+                                    <span className="ms-2 text-xs text-neutral-500">{v.age}</span>
                                 )}
                             </SelectItem>
                         ))}
@@ -185,13 +185,13 @@ export const ModelPicker: React.FC<PickerCommon & { models: TutorModelOption[] }
                 <SelectItem value={INHERIT}>{inheritLabel}</SelectItem>
                 {groups.map(([provider, items]) => (
                     <div key={provider}>
-                        <div className="px-2 py-1.5 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                        <div className="px-2 py-1.5 text-caption font-medium capitalize text-neutral-500">
                             {provider}
                         </div>
                         {items.map((m) => (
                             <SelectItem key={m.model_id} value={m.model_id}>
                                 <span>{m.name}</span>
-                                <span className="ms-2 text-xs text-neutral-400">{m.model_id}</span>
+                                <span className="ms-2 text-xs text-neutral-500">{m.model_id}</span>
                                 {m.is_free && (
                                     <span className="ms-2 text-xs text-success-600">free</span>
                                 )}

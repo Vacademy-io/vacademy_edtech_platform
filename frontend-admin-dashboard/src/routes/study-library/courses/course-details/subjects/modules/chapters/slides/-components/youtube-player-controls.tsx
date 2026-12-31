@@ -193,7 +193,7 @@ export function YouTubePlayerControls({
                     type="button"
                     aria-label={t('controls.play')}
                     onClick={onTogglePlay}
-                    className="absolute inset-0 m-auto grid size-16 place-items-center rounded-full bg-black/70 text-white shadow-lg transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    className="absolute inset-0 m-auto grid size-16 place-items-center rounded-full bg-black/70 text-white shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
                     <Play size={30} weight="fill" />
                 </button>
@@ -254,7 +254,7 @@ export function YouTubePlayerControls({
                     </div>
                     <div
                         className={cn(
-                            'pointer-events-none absolute size-4 -translate-x-1/2 rounded-full border-2 border-white bg-primary-500 shadow-md transition-transform group-hover/seek:scale-125',
+                            'pointer-events-none absolute size-4 -translate-x-1/2 rounded-full border-2 border-white bg-primary-500 shadow-md transition-transform',
                             isScrubbing && 'scale-125'
                         )}
                         // dynamic position — runtime playback progress
@@ -289,7 +289,7 @@ export function YouTubePlayerControls({
                             canSeek && onSeek(clampTime(currentTime - SKIP_SECONDS), true)
                         }
                     >
-                        <ArrowCounterClockwise size={20} weight="bold" />
+                        <ArrowCounterClockwise size={20} />
                         <span className="text-xs font-semibold">{SKIP_SECONDS}</span>
                     </ControlButton>
                     <ControlButton
@@ -299,7 +299,7 @@ export function YouTubePlayerControls({
                         }
                     >
                         <span className="text-xs font-semibold">{SKIP_SECONDS}</span>
-                        <ArrowClockwise size={20} weight="bold" />
+                        <ArrowClockwise size={20} />
                     </ControlButton>
 
                     <ControlButton

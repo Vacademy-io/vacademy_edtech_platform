@@ -12,6 +12,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { AssessmentRevaluateStudentInterface } from '@/types/assessments/assessment-overview';
 import { useDialogStore } from '@/routes/manage-students/students-list/-hooks/useDialogStore';
 import { toStudentTable } from '@/routes/study-library/live-session/-utils/dashboard-export';
+import { actionName } from '@/lib/action-names';
 
 // Internal menu-option keys — decoupled from the translated display labels below
 // so branching logic never depends on the current locale's text.
@@ -27,19 +28,19 @@ const RemoveParticipantComponent = ({
     const { t } = useTranslation('assessmentStudentPendingDropdown');
     return (
         <DialogContent className="flex flex-col p-0">
-            <h1 className="rounded-md bg-primary-50 p-4 text-primary-500">
+            <h2 className="border-b p-4 text-title text-neutral-900">
                 {t('dialogs.removeParticipant.title')}
-            </h1>
+            </h2>
             <div className="flex flex-col gap-2 p-4">
                 <div className="flex items-center text-danger-600">
                     <p>{t('dialogs.attentionLabel')}</p>
                     <WarningCircle size={18} />
                 </div>
-                <h1>
+                <p>
                     {t('dialogs.removeParticipant.confirmMessagePrefix')}{' '}
                     <span className="text-primary-500">{student.full_name}</span>{' '}
                     {t('dialogs.removeParticipant.confirmMessageSuffix')}
-                </h1>
+                </p>
                 <div className="flex justify-end">
                     <MyButton
                         type="button"
@@ -85,8 +86,9 @@ const StudentPendingDropdown = ({ student }: { student: AssessmentRevaluateStude
     return (
         <>
             <DropdownMenu>
-                <DropdownMenuTrigger>
+                <DropdownMenuTrigger title={actionName('more')}>
                     <MyButton
+                        title={actionName('more')}
                         type="button"
                         scale="small"
                         buttonType="secondary"

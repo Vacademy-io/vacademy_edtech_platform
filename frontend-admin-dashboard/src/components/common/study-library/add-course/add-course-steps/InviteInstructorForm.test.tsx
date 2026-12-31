@@ -106,7 +106,7 @@ describe('inviting an instructor while adding a course', () => {
                 ['CONTENT CREATOR']
             )
         );
-        expect(toast.success).toHaveBeenCalledWith('Instructor invited successfully');
+        expect(toast.success).toHaveBeenCalledWith('Instructor invited');
         expect(toast.error).not.toHaveBeenCalled();
     });
 });

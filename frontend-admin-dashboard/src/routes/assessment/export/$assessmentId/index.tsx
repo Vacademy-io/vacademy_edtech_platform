@@ -67,7 +67,7 @@ function RouteComponent() {
     if (isAssessmentDetailsLoading || (omrSetId && isOmrPaperLoading)) return <DashboardLoader />;
     if (omrSetId && (omrPaperError || !omrPaper)) {
         return (
-            <p className="p-6 text-sm text-danger-600">
+            <p className="text-sm text-danger-600">
                 {omrErrorMessage(omrPaperError, 'Could not load this OMR set.')}
             </p>
         );

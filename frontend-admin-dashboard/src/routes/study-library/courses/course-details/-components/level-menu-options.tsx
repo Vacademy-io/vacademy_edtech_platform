@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MyDialog } from '@/components/design-system/dialog';
 import { LevelWithDetailsType } from '@/stores/study-library/use-study-library-store';
+import { actionName } from '@/lib/action-names';
 
 interface LevelMenuOptionsProps {
     onDelete: (levelId: string) => void;
@@ -51,8 +52,13 @@ export const LevelMenuOptions = ({ onDelete, onEdit, levelId, level }: LevelMenu
 
     return (
         <>
-            <MyDropdown dropdownList={DropdownList} onSelect={handleMenuOptionsChange}>
+            <MyDropdown
+                label={actionName('more')}
+                dropdownList={DropdownList}
+                onSelect={handleMenuOptionsChange}
+            >
                 <MyButton
+                    title={actionName('more')}
                     buttonType="secondary"
                     scale="small"
                     layoutVariant="icon"

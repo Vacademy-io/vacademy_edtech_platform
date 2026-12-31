@@ -11,7 +11,6 @@ import {
     CheckCircle,
     Info,
     PaperPlaneTilt,
-    Target,
     WarningCircle,
 } from '@phosphor-icons/react';
 import { MyDialog } from '@/components/design-system/dialog';
@@ -37,6 +36,8 @@ import {
     type MetaCapiStatus,
     type MetaCapiTestResult,
 } from '../-services/ad-platform-service';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { formatDateTime } from '@/lib/formatters';
 
 const EVENTS_MANAGER_URL = 'https://business.facebook.com/events_manager2';
 const DIGITS = /^\d+$/;
@@ -50,7 +51,7 @@ function parseServerTime(value: string | null | undefined): Date | null {
 
 function formatTime(value: string | null | undefined): string {
     const d = parseServerTime(value);
-    return d ? d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '-';
+    return d ? formatDateTime(d) : '-';
 }
 
 function apiError(err: unknown, fallback: string): string {
@@ -392,7 +393,7 @@ function SettingsTab({ instituteId, status }: { instituteId: string; status: Met
                                                     }
                                                 />
                                                 <span className="truncate">{s.label}</span>
-                                                <span className="ms-auto font-mono text-caption text-neutral-400">
+                                                <span className="ms-auto font-mono text-caption text-neutral-500">
                                                     {s.status_key}
                                                 </span>
                                             </label>
@@ -535,7 +536,7 @@ function TestTab({ instituteId, status }: { instituteId: string; status: MetaCap
                             </p>
                         )}
                         {result.fbtraceId && (
-                            <p className="font-mono text-caption text-neutral-400">
+                            <p className="font-mono text-caption text-neutral-500">
                                 fbtrace_id: {result.fbtraceId}
                             </p>
                         )}
@@ -582,11 +583,11 @@ function ActivityTab({ instituteId }: { instituteId: string }) {
     }
     if (!data || data.length === 0) {
         return (
-            <div className="flex flex-col items-center gap-1 rounded-lg border-2 border-dashed border-neutral-200 py-8 text-center">
+            <div className="flex flex-col items-center gap-1 px-4 py-8 text-center text-body text-neutral-600">
                 <p className="text-body font-medium text-neutral-500">
                     {t('capi.activity.emptyTitle')}
                 </p>
-                <p className="text-caption text-neutral-400">{t('capi.activity.emptyBody')}</p>
+                <p className="text-caption text-neutral-500">{t('capi.activity.emptyBody')}</p>
             </div>
         );
     }
@@ -623,7 +624,7 @@ function ActivityTab({ instituteId }: { instituteId: string }) {
                             status={LOG_STATUS[row.status] ?? 'INFO'}
                             showIcon={false}
                         />
-                        <span className="text-caption text-neutral-400">
+                        <span className="text-caption text-neutral-500">
                             {formatTime(row.updatedAt)}
                         </span>
                     </div>
@@ -666,9 +667,6 @@ export function MetaConversionTrackingPanel({
     return (
         <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-start gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                    <Target className="size-5" />
-                </div>
                 <div className="min-w-0 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2">
                         <p className="text-subtitle font-semibold text-neutral-700">
@@ -781,27 +779,25 @@ export function MetaConversionTrackingDialog({
                         )}
 
                         {data.enabled && (
-                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                            <StatStrip compact>
                                 <Stat
                                     label={t('capi.stats.lastSent')}
                                     value={formatTime(data.lastSentAt)}
-                                    compact
                                 />
                                 <Stat
                                     label={t('capi.stats.sent')}
                                     value={String(data.sentLast7Days)}
-                                    tone="success"
                                 />
                                 <Stat
                                     label={t('capi.stats.failed')}
                                     value={String(data.failedLast7Days)}
-                                    tone={data.failedLast7Days > 0 ? 'danger' : undefined}
+                                    tone={data.failedLast7Days > 0 ? 'danger' : 'neutral'}
                                 />
                                 <Stat
                                     label={t('capi.stats.skipped')}
                                     value={String(data.skippedLast7Days)}
                                 />
-                            </div>
+                            </StatStrip>
                         )}
 
                         <Tabs defaultValue="settings">
@@ -828,34 +824,5 @@ export function MetaConversionTrackingDialog({
                 )}
             </div>
         </MyDialog>
-    );
-}
-
-function Stat({
-    label,
-    value,
-    tone,
-    compact,
-}: {
-    label: string;
-    value: string;
-    tone?: 'success' | 'danger';
-    /** Smaller text that may wrap, for long values such as a date and time. */
-    compact?: boolean;
-}) {
-    return (
-        <div className="rounded-lg border border-neutral-200 p-3">
-            <p className="text-caption text-neutral-500">{label}</p>
-            <p
-                className={cn(
-                    'font-semibold text-neutral-700',
-                    compact ? 'break-words text-body' : 'truncate text-subtitle',
-                    tone === 'success' && 'text-success-600',
-                    tone === 'danger' && 'text-danger-600'
-                )}
-            >
-                {value}
-            </p>
-        </div>
     );
 }

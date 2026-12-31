@@ -132,11 +132,11 @@ const PaymentPlanCard = ({ form }: DiscountSettingsDialogProps) => {
                             <div className="flex flex-col gap-4 pl-8">
                                 <Card className="border border-gray-200 p-4">
                                     <div className="flex flex-col gap-3">
-                                        <h4 className="text-base font-bold text-gray-900">
+                                        <h4 className="text-title text-neutral-900">
                                             {form.watch('selectedPlan')?.name}
                                         </h4>
                                         {/* Price with time period inline */}
-                                        <div className="text-xl font-bold text-primary-500">
+                                        <div className="text-xl font-semibold text-neutral-900">
                                             {getCurrencySymbol(
                                                 form.watch('selectedPlan')?.currency || ''
                                             )}
@@ -156,12 +156,12 @@ const PaymentPlanCard = ({ form }: DiscountSettingsDialogProps) => {
                                         >
                                             <div className="flex flex-col gap-3">
                                                 {/* Title */}
-                                                <h4 className="text-xl font-bold text-gray-900">
+                                                <h4 className="text-xl font-semibold text-gray-900">
                                                     {payment.title}
                                                 </h4>
 
                                                 {/* Price with time period inline */}
-                                                <div className="text-xl font-bold text-primary-500">
+                                                <div className="text-xl font-semibold text-neutral-900">
                                                     {getCurrencySymbol(
                                                         form.watch('selectedPlan')?.currency || ''
                                                     )}

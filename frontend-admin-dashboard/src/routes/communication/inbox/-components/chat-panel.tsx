@@ -22,21 +22,20 @@ import {
     labelKey,
 } from './inbound-content';
 import {
-    ChatCircle,
     User,
     Robot,
     ArrowUp,
     ArrowLeft,
     FileText,
-    HandWaving,
     IdentificationCard,
     WarningCircle,
-    ArrowClockwise,
     Phone,
     PhoneIncoming,
     PhoneOutgoing,
     PhoneX,
 } from '@phosphor-icons/react';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { Initials } from '@/components/design-system/initials';
 
 interface Props {
     onLoadOlder: () => void;
@@ -115,12 +114,8 @@ export function ChatPanel({ onLoadOlder, onRetry, leadName, onToggleLead, isLead
 
     if (!selectedPhone) {
         return (
-            <div className="flex-1 hidden md:flex items-center justify-center bg-gray-50">
-                <div className="text-center text-gray-400">
-                    <ChatCircle size={56} className="mx-auto mb-3 opacity-40" />
-                    <p className="text-sm font-medium">{t('emptyState.title')}</p>
-                    <p className="text-xs mt-1">{t('emptyState.subtitle')}</p>
-                </div>
+            <div className="hidden flex-1 items-center justify-center md:flex">
+                <EmptyState title={t('emptyState.title')} description={t('emptyState.subtitle')} />
             </div>
         );
     }
@@ -128,45 +123,52 @@ export function ChatPanel({ onLoadOlder, onRetry, leadName, onToggleLead, isLead
     return (
         <div className="flex-1 flex flex-col bg-[#e5ddd5] min-w-0" /* design-lint-ignore: WhatsApp chat wallpaper */>
             {/* Chat header */}
-            <div className="px-4 py-2.5 bg-white border-b flex items-center gap-3 shrink-0">
+            <div className="flex shrink-0 items-center gap-3 border-b border-neutral-200 bg-card px-4 py-2.5">
                 <button
                     onClick={() => selectPhone(null)}
-                    className="md:hidden p-1 -ml-1 rounded hover:bg-gray-100 text-gray-500 shrink-0"
+                    className="-ms-1 shrink-0 rounded-md p-1 text-neutral-600 hover:bg-neutral-100 md:hidden"
                     title={t('backToConversations')}
                 >
                     <ArrowLeft size={20} />
                 </button>
-                <div className="w-9 h-9 rounded-full bg-green-100 flex items-center justify-center shrink-0">
-                    <User size={18} className="text-green-700" />
-                </div>
+                {personName ? (
+                    <Initials name={personName} />
+                ) : (
+                    <span
+                        aria-hidden
+                        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-600"
+                    >
+                        <User size={18} />
+                    </span>
+                )}
                 <div className="min-w-0">
-                    <p className="text-sm font-semibold text-gray-800 truncate">
+                    <p className="truncate text-body font-semibold text-neutral-900">
                         {personName || selectedPhone}
                     </p>
-                    <p className="text-xs text-gray-400 truncate">
+                    <p className="truncate text-caption text-neutral-600">
                         {personName ? selectedPhone : ''}
                         {selectedConvo?.userId && (
-                            <span className="ms-2 text-blue-500">{t('idLabel', { id: selectedConvo.userId })}</span>
+                            <span className="ms-2">{t('idLabel', { id: selectedConvo.userId })}</span>
                         )}
                     </p>
                 </div>
                 <button
                     type="button"
                     onClick={() => setCallOpen(true)}
-                    className="ms-auto shrink-0 rounded-full p-2 text-green-700 hover:bg-green-50"
+                    className="ms-auto shrink-0 rounded-md p-2 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
                     title={t('callButton')}
                     aria-label={t('callButton')}
                 >
-                    <Phone size={20} weight="fill" />
+                    <Phone size={20} />
                 </button>
                 {onToggleLead && (
                     <button
                         type="button"
                         onClick={onToggleLead}
                         aria-pressed={!!isLeadOpen}
-                        className={`shrink-0 rounded-full p-2 ${
+                        className={`shrink-0 rounded-md p-2 ${
                             isLeadOpen
-                                ? 'bg-primary-50 text-primary-600'
+                                ? 'bg-primary-50 text-primary-700'
                                 : 'text-neutral-500 hover:bg-neutral-100'
                         }`}
                         title={t('leadButton')}
@@ -189,14 +191,21 @@ export function ChatPanel({ onLoadOlder, onRetry, leadName, onToggleLead, isLead
                 escalation itself: awaitingReply is true for any chat the person spoke last on, and
                 this banner has a reason to show only when the bot actually handed over. */}
             {!!selectedConvo?.escalationId && (
-                <div className="flex items-start gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 shrink-0">
-                    <HandWaving size={16} className="mt-0.5 shrink-0 text-amber-600" />
-                    <div className="min-w-0 text-xs text-amber-800">
-                        <p className="font-medium">{t('escalation.title')}</p>
-                        <p className="text-amber-700">{escalationReasonText(selectedConvo.escalationReason, t)}</p>
+                <div className="flex shrink-0 gap-3 border-b border-neutral-200 bg-warning-50 px-4 py-2.5">
+                    <span
+                        aria-hidden
+                        className="w-1 shrink-0 -skew-x-12 self-stretch rounded-full bg-warning-500"
+                    />
+                    <div className="min-w-0 text-caption text-neutral-700">
+                        <p className="font-semibold text-neutral-900">{t('escalation.title')}</p>
+                        <p>{escalationReasonText(selectedConvo.escalationReason, t)}</p>
                         {selectedConvo.escalationMessage && (
-                            <p className="mt-0.5 whitespace-pre-line italic text-amber-700">
-                                {escalationQuoteText(selectedConvo.escalationReason, selectedConvo.escalationMessage, t)}
+                            <p className="mt-0.5 whitespace-pre-line">
+                                {escalationQuoteText(
+                                    selectedConvo.escalationReason,
+                                    selectedConvo.escalationMessage,
+                                    t
+                                )}
                             </p>
                         )}
                     </div>
@@ -208,22 +217,13 @@ export function ChatPanel({ onLoadOlder, onRetry, leadName, onToggleLead, isLead
                 {/* A load that failed says so and offers the retry, rather than leaving an empty
                     thread that reads as "this person never wrote to you". */}
                 {messagesError && (
-                    <div className="mx-auto max-w-md rounded-lg border border-red-200 bg-red-50 px-3 py-2">
-                        <p className="flex items-center gap-1.5 text-xs font-medium text-red-700">
-                            <WarningCircle size={14} /> {messagesError.title}
-                        </p>
-                        {messagesError.detail && (
-                            <p className="mt-0.5 text-caption text-red-600">{messagesError.detail}</p>
-                        )}
-                        <button
-                            onClick={onRetry}
-                            disabled={isLoading}
-                            className="mt-1.5 inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 text-caption font-medium text-red-700 shadow-sm hover:bg-red-100 disabled:opacity-60"
-                        >
-                            <ArrowClockwise size={12} />
-                            {isLoading ? t('loadError.retrying') : t('loadError.tryAgain')}
-                        </button>
-                    </div>
+                    <ErrorState
+                        className="mx-auto max-w-md"
+                        title={messagesError.title}
+                        message={messagesError.detail}
+                        onRetry={onRetry}
+                        retrying={isLoading}
+                    />
                 )}
 
                 {/* Load older button */}
@@ -253,7 +253,7 @@ export function ChatPanel({ onLoadOlder, onRetry, leadName, onToggleLead, isLead
                             // of whatever scrolls under it, and it was covering the middle of a
                             // message — including the join link in a reminder.
                             <div className="flex justify-center py-1">
-                                <span className="rounded-full bg-white/90 px-3 py-0.5 text-caption font-medium uppercase tracking-wide text-gray-500 shadow-sm">
+                                <span className="rounded-full bg-white/90 px-3 py-0.5 text-caption font-medium text-gray-500 shadow-sm">
                                     {group.label}
                                 </span>
                             </div>
@@ -333,13 +333,13 @@ function CallLine({ call }: { call: WhatsAppCall }) {
     return (
         <div className="flex justify-center">
             <p
-                className={`flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-caption shadow-sm ${
-                    missed ? 'text-red-600' : 'text-gray-600'
+                className={`flex items-center gap-1.5 rounded-full bg-white/90 px-2 py-0.5 text-caption font-medium ${
+                    missed ? 'text-danger-700' : 'text-neutral-700'
                 }`}
             >
                 <Icon size={14} />
                 {t(`line.${call.direction}.${call.status}`) + duration}
-                <span className="text-gray-400">
+                <span className="text-neutral-500">
                     {formatMessageTime(call.startedAt ?? call.createdAt ?? '')}
                 </span>
             </p>
@@ -390,7 +390,7 @@ function ReactionLine({ msg }: { msg: InboxMessage }) {
                     <span className="font-medium text-green-700">{msg.senderName} </span>
                 )}
                 {text}
-                <span className="ms-2 text-gray-400">{formatMessageTime(msg.timestamp)}</span>
+                <span className="ms-2 text-neutral-500">{formatMessageTime(msg.timestamp)}</span>
             </p>
         </div>
     );
@@ -433,19 +433,17 @@ function MessageBubble({ msg, reaction }: { msg: InboxMessage; reaction?: string
                 {/* Replies typed here are logged with source INBOX; only chatbot sends are the bot.
                     Workflow and other sends carry their own origin line below. */}
                 {msg.direction === 'OUTGOING' && msg.source === 'INBOX' && (
-                    <p className="text-xs font-medium text-blue-600 mb-0.5 flex items-center gap-0.5">
-                        <User size={10} /> {t('team')}
-                    </p>
+                    <p className="mb-0.5 text-caption font-medium text-neutral-700">{t('team')}</p>
                 )}
                 {msg.direction === 'OUTGOING' && msg.source === 'WHATSAPP_PHONE_APP' && (
-                    <p className="text-xs font-medium text-blue-600 mb-0.5 flex items-center gap-0.5">
+                    <p className="text-xs font-medium text-primary-600 mb-0.5 flex items-center gap-0.5">
                         <User size={10} /> {t('sentFromPhone')}
                     </p>
                 )}
                 {msg.direction === 'OUTGOING' &&
                     msg.source !== 'INBOX' &&
                     msg.origin?.type === 'CHATBOT_FLOW' && (
-                        <p className="text-xs font-medium text-blue-600 mb-0.5 flex items-center gap-0.5">
+                        <p className="text-xs font-medium text-primary-600 mb-0.5 flex items-center gap-0.5">
                             <Robot size={10} /> {t('bot')}
                         </p>
                     )}
@@ -494,7 +492,7 @@ function MessageBubble({ msg, reaction }: { msg: InboxMessage; reaction?: string
                         <span className="italic">{t('viaTemplate', { name: msg.templateName })}</span>
                         <TemplateCategoryBadge category={msg.templateCategory} />
                         {msg.provider && (
-                            <span className="px-1 py-px rounded bg-black/5 uppercase tracking-wide">
+                            <span className="px-1 py-px rounded bg-black/5 capitalize">
                                 {msg.provider}
                             </span>
                         )}
@@ -509,7 +507,7 @@ function MessageBubble({ msg, reaction }: { msg: InboxMessage; reaction?: string
                             <WarningCircle size={11} />
                             {t('notDelivered')}
                             {msg.attemptedType && msg.attemptedType !== 'text' && (
-                                <span className="rounded bg-red-200/70 px-1 py-px uppercase tracking-wide">
+                                <span className="rounded bg-red-200/70 px-1 py-px capitalize">
                                     {msg.attemptedType}
                                 </span>
                             )}
@@ -535,8 +533,8 @@ function MessageBubble({ msg, reaction }: { msg: InboxMessage; reaction?: string
 
                 {/* Timestamp + status */}
                 <p
-                    className={`text-[10px] mt-1 text-end ${ // design-lint-ignore
-                        msg.direction === 'OUTGOING' ? 'text-gray-500' : 'text-gray-400'
+                    className={`text-2xs mt-1 text-end ${ // design-lint-ignore
+                        msg.direction === 'OUTGOING' ? 'text-gray-500' : 'text-neutral-500'
                     }`}
                 >
                     {formatMessageTime(msg.timestamp)}
@@ -625,7 +623,7 @@ function MessageHeaderMedia({
                 href={url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mb-1.5 flex items-center gap-1.5 rounded-md bg-black/5 px-2 py-1.5 text-caption text-blue-600 hover:underline"
+                className="mb-1.5 flex items-center gap-1.5 rounded-md bg-black/5 px-2 py-1.5 text-caption text-primary-600 hover:underline"
             >
                 <FileText size={14} />
                 <span className="truncate">{filename || t('viewDocument')}</span>

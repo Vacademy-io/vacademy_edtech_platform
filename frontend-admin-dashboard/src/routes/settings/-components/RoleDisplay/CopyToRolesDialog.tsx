@@ -167,7 +167,7 @@ export default function CopyToRolesDialog({
                 </p>
 
                 {selectableTargets.length === 0 ? (
-                    <div className="rounded-lg border border-dashed border-neutral-300 p-6 text-center text-body text-neutral-500">
+                    <div className="px-4 py-8 text-center text-body text-neutral-600">
                         {t('copyToRoles.dialog.noTargets')}
                     </div>
                 ) : (

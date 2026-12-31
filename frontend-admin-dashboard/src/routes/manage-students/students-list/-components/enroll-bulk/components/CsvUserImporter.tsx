@@ -504,7 +504,7 @@ export const CsvUserImporter = ({ onImport, onPaymentInfoDetected }: Props) => {
                     <p className="text-sm font-medium text-neutral-700">
                         {t('template.downloadTitle')}
                     </p>
-                    <p className="text-xs text-neutral-400">
+                    <p className="text-xs text-neutral-500">
                         {t('template.instructions')}{' '}
                         <code className="text-primary-600">
                             {phoneRequired ? 'mobile_number, full_name' : 'email, full_name'}
@@ -531,20 +531,20 @@ export const CsvUserImporter = ({ onImport, onPaymentInfoDetected }: Props) => {
                     layoutVariant="default"
                     onClick={openTemplatePicker}
                 >
-                    <DownloadSimple size={14} className="mr-1" />
+                    <DownloadSimple size={14} />
                     {t('template.templateButton')}
                 </MyButton>
             </div>
 
             {/* Inline template column picker (rendered in-flow to avoid modal-on-modal stacking) */}
             {showTemplatePicker && (
-                <div className="animate-fadeIn flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
+                <div className="animate-fadeIn flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4">
                     <div className="flex items-center justify-between gap-2 border-b border-neutral-100 pb-2">
                         <div className="min-w-0">
                             <p className="text-sm font-medium text-neutral-700">
                                 {t('picker.title')}
                             </p>
-                            <p className="text-xs text-neutral-400">{t('picker.description')}</p>
+                            <p className="text-xs text-neutral-500">{t('picker.description')}</p>
                         </div>
                         <button
                             type="button"
@@ -564,7 +564,7 @@ export const CsvUserImporter = ({ onImport, onPaymentInfoDetected }: Props) => {
                                     className={cn(
                                         'flex items-center gap-2 rounded-md border px-2.5 py-2 transition-colors',
                                         checked
-                                            ? 'border-primary-200 bg-primary-50'
+                                            ? 'border-primary-300 bg-primary-50'
                                             : 'border-neutral-200 hover:bg-neutral-50',
                                         required ? 'cursor-default' : 'cursor-pointer'
                                     )}
@@ -578,7 +578,7 @@ export const CsvUserImporter = ({ onImport, onPaymentInfoDetected }: Props) => {
                                         {c.label}
                                     </span>
                                     {required && (
-                                        <span className="ml-auto shrink-0 rounded bg-neutral-100 px-1.5 py-0.5 text-xs font-medium text-neutral-500">
+                                        <span className="ml-auto shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                             {t('picker.required')}
                                         </span>
                                     )}
@@ -623,11 +623,11 @@ export const CsvUserImporter = ({ onImport, onPaymentInfoDetected }: Props) => {
                 onDragLeave={() => setIsDragging(false)}
                 onDrop={handleDrop}
                 onClick={() => fileRef.current?.click()}
-                className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed py-10 transition-colors ${isDragging ? 'border-primary-400 bg-primary-50' : 'border-neutral-300 bg-white hover:border-primary-300 hover:bg-primary-50/50'}`}
+                className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-10 transition-colors ${isDragging ? 'border-primary-400 bg-primary-50' : 'border-neutral-300 bg-white hover:border-primary-300 hover:bg-primary-50/50'}`}
             >
                 <UploadSimple size={28} className="text-neutral-400" />
                 <p className="text-sm font-medium text-neutral-600">{t('dropzone.dragDrop')}</p>
-                <p className="text-xs text-neutral-400">{t('dropzone.orBrowse')}</p>
+                <p className="text-xs text-neutral-500">{t('dropzone.orBrowse')}</p>
                 <input
                     ref={fileRef}
                     type="file"
@@ -642,7 +642,7 @@ export const CsvUserImporter = ({ onImport, onPaymentInfoDetected }: Props) => {
                 <div className="rounded-lg border border-danger-200 bg-danger-50 p-3">
                     {errors.map((e, i) => (
                         <p key={i} className="text-xs text-danger-600">
-                            ❌ {e}
+                            {e}
                         </p>
                     ))}
                 </div>
@@ -653,7 +653,7 @@ export const CsvUserImporter = ({ onImport, onPaymentInfoDetected }: Props) => {
                 <div className="rounded-lg border border-success-200 bg-success-50 p-3">
                     <div className="mb-2 flex items-center justify-between">
                         <p className="text-sm font-medium text-success-700">
-                            ✅ {t('preview.rowsDetected', { count: preview.length })}
+                            {t('preview.rowsDetected', { count: preview.length })}
                         </p>
                         <MyButton
                             buttonType="primary"

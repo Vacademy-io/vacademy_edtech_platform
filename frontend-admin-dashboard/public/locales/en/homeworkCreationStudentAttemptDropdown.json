@@ -25,7 +25,7 @@
         "openSubmission": "Open submission"
     },
     "toasts": {
-        "releaseResultSuccess": "Your attempt for this assessment has been revaluated. Please check your email!",
-        "revaluateSuccess": "Your attempt for this assessment has been revaluated. Please check your email!"
+        "releaseResultSuccess": "Result released. The student will get an email.",
+        "revaluateSuccess": "Marked again. The student will get an email."
     }
 }

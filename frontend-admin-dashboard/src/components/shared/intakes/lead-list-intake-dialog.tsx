@@ -118,9 +118,7 @@ export function LeadListIntakeDialog({
             <div className="flex flex-col gap-5 p-6">
                 {!fixedAudienceId && (
                     <div className="flex flex-col gap-2">
-                        <Label className="text-body font-medium text-neutral-700">
-                            {t('list.leadList')}
-                        </Label>
+                        <Label>{t('list.leadList')}</Label>
                         <SearchableSelect
                             options={audienceOptions ?? []}
                             value={pickedList}
@@ -137,9 +135,7 @@ export function LeadListIntakeDialog({
                 {form && (
                     <>
                         <div className="flex flex-col gap-2">
-                            <Label className="text-body font-medium text-neutral-700">
-                                {t('intake')}
-                            </Label>
+                            <Label>{t('intake')}</Label>
                             <SearchableSelect
                                 options={[
                                     { value: NONE, label: t('list.noIntake') },
@@ -203,9 +199,7 @@ export function LeadListIntakeDialog({
                                 </div>
                                 {form.ask_visitor && (
                                     <div className="flex flex-col gap-2">
-                                        <Label className="text-body font-medium text-neutral-700">
-                                            {t('list.howMany', { courses })}
-                                        </Label>
+                                        <Label>{t('list.howMany', { courses })}</Label>
                                         <SearchableSelect
                                             options={CHOICE_COUNTS.map((n) => ({
                                                 value: n,

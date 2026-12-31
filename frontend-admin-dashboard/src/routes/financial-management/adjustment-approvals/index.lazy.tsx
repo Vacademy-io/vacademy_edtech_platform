@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { Helmet } from 'react-helmet';
 import { useTranslation } from 'react-i18next';
 import { AdjustmentApprovalsMain } from './-components/AdjustmentApprovalsMain';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/financial-management/adjustment-approvals/')({
     component: () => (
@@ -19,7 +20,7 @@ function AdjustmentApprovalsPage() {
     const { t } = useTranslation('financialManagementAdjustmentApprovalsIndex');
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('heading')}</h1>);
+        setNavHeading(t('heading'));
     }, [setNavHeading, t]);
 
     return (
@@ -27,7 +28,8 @@ function AdjustmentApprovalsPage() {
             <Helmet>
                 <title>{t('heading')}</title>
             </Helmet>
-            <div className="flex flex-col gap-6 p-6 animate-in fade-in duration-300 w-full max-w-[1400px] mx-auto flex-1 min-h-0 h-full">
+            <div className="flex flex-col gap-6 animate-in fade-in duration-300 w-full flex-1 min-h-0 h-full">
+                <PageHeader title={t('heading')} />
                 <AdjustmentApprovalsMain />
             </div>
         </>

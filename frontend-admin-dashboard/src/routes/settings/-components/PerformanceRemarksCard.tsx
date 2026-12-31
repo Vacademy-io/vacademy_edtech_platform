@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Trash } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
 import {
@@ -12,6 +11,7 @@ import {
     type PerformanceRemarkBand,
     type PerformanceRemarksSettings,
 } from '@/types/assessment-settings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface Props {
     value: PerformanceRemarksSettings;
@@ -86,92 +86,82 @@ export default function PerformanceRemarksCard({ value, onChange }: Props) {
         onChange({ bands: [...bands, { fromPercent: null, toPercent: null, remark: '' }] });
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="text-base">{t('title')}</CardTitle>
-                <CardDescription>{t('description')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                {bands.length === 0 ? (
-                    <p className="rounded-lg border border-dashed p-4 text-sm text-neutral-500">
-                        {t('empty')}
-                    </p>
-                ) : (
-                    <div className="space-y-3">
-                        {bands.map((band, index) => {
-                            const problem = performanceRemarkBandProblem(band);
-                            return (
-                                <div key={index} className="space-y-2 rounded-lg border p-4">
-                                    <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                                        <PercentInput
-                                            label={t('fromLabel')}
-                                            value={band.fromPercent}
-                                            onChange={(fromPercent) =>
-                                                update(index, { fromPercent })
-                                            }
-                                        />
-                                        <PercentInput
-                                            label={t('toLabel')}
-                                            value={band.toPercent}
-                                            onChange={(toPercent) => update(index, { toPercent })}
-                                        />
-                                        <MyInput
-                                            inputType="text"
-                                            label={t('remarkLabel')}
-                                            inputPlaceholder={t('remarkPlaceholder')}
-                                            input={band.remark}
-                                            onChangeFunction={(e) =>
-                                                update(index, { remark: e.target.value })
-                                            }
-                                            maxLength={MAX_PERFORMANCE_REMARK_LENGTH}
-                                            className="sm:w-72"
-                                        />
-                                        <MyButton
-                                            type="button"
-                                            buttonType="secondary"
-                                            layoutVariant="icon"
-                                            scale="medium"
-                                            onClick={() => remove(index)}
-                                            aria-label={t('removeRange')}
-                                        >
-                                            <Trash className="text-danger-600" />
-                                        </MyButton>
-                                    </div>
-                                    {problem && (
-                                        <p className="text-xs text-warning-700">
-                                            {t(`problems.${problem}`)}
-                                        </p>
-                                    )}
+        <SectionCard title={t('title')} description={t('description')} bodyClassName="space-y-4">
+            {bands.length === 0 ? (
+                <p className="py-2 text-sm text-neutral-500">{t('empty')}</p>
+            ) : (
+                <div className="space-y-3">
+                    {bands.map((band, index) => {
+                        const problem = performanceRemarkBandProblem(band);
+                        return (
+                            <div key={index} className="space-y-2 rounded-lg border p-4">
+                                <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                                    <PercentInput
+                                        label={t('fromLabel')}
+                                        value={band.fromPercent}
+                                        onChange={(fromPercent) => update(index, { fromPercent })}
+                                    />
+                                    <PercentInput
+                                        label={t('toLabel')}
+                                        value={band.toPercent}
+                                        onChange={(toPercent) => update(index, { toPercent })}
+                                    />
+                                    <MyInput
+                                        inputType="text"
+                                        label={t('remarkLabel')}
+                                        inputPlaceholder={t('remarkPlaceholder')}
+                                        input={band.remark}
+                                        onChangeFunction={(e) =>
+                                            update(index, { remark: e.target.value })
+                                        }
+                                        maxLength={MAX_PERFORMANCE_REMARK_LENGTH}
+                                        className="sm:w-72"
+                                    />
+                                    <MyButton
+                                        type="button"
+                                        buttonType="secondary"
+                                        layoutVariant="icon"
+                                        scale="medium"
+                                        onClick={() => remove(index)}
+                                        aria-label={t('removeRange')}
+                                    >
+                                        <Trash className="text-danger-600" />
+                                    </MyButton>
                                 </div>
-                            );
-                        })}
-                    </div>
-                )}
+                                {problem && (
+                                    <p className="text-xs text-warning-700">
+                                        {t(`problems.${problem}`)}
+                                    </p>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
 
-                {gaps.length > 0 && (
-                    <p className="rounded-md bg-warning-50 p-3 text-sm text-warning-700">
-                        {t('gapsNote', {
-                            ranges: gaps
-                                .map(([from, to]) => `${formatPercent(from)}–${formatPercent(to)}%`)
-                                .join(', '),
-                        })}
-                    </p>
-                )}
+            {gaps.length > 0 && (
+                <p className="rounded-md bg-warning-50 p-3 text-sm text-warning-700">
+                    {t('gapsNote', {
+                        ranges: gaps
+                            .map(([from, to]) => `${formatPercent(from)}–${formatPercent(to)}%`)
+                            .join(', '),
+                    })}
+                </p>
+            )}
 
-                <MyButton
-                    type="button"
-                    buttonType="secondary"
-                    scale="medium"
-                    onClick={add}
-                    disable={bands.length >= MAX_PERFORMANCE_REMARK_BANDS}
-                    className="flex items-center gap-2"
-                >
-                    <Plus size={16} />
-                    {t('addRange')}
-                </MyButton>
+            <MyButton
+                type="button"
+                buttonType="secondary"
+                scale="medium"
+                onClick={add}
+                disable={bands.length >= MAX_PERFORMANCE_REMARK_BANDS}
+                className="flex items-center gap-2"
+            >
+                <Plus size={16} />
+                {t('addRange')}
+            </MyButton>
 
-                <p className="text-xs text-neutral-500">{t('matchingHint')}</p>
-            </CardContent>
-        </Card>
+            <p className="text-xs text-neutral-500">{t('matchingHint')}</p>
+        </SectionCard>
     );
 }

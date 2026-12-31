@@ -10,7 +10,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Sparkle, SpinnerGap } from '@phosphor-icons/react';
+import { SpinnerGap } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { Input } from '@/components/ui/input';
@@ -158,9 +159,9 @@ export function UseCaseWizardDialog({
                             onClick={() => generate.mutate(useCase)}
                         >
                             {generate.isPending ? (
-                                <SpinnerGap className="mr-1 size-4 animate-spin" />
+                                <SpinnerGap className="size-4 animate-spin" />
                             ) : (
-                                <Sparkle className="mr-1 size-4" />
+                                <AiMark className="size-4" />
                             )}
                             {generate.isPending ? 'Writing the agent…' : 'Write it with AI'}
                         </MyButton>
@@ -175,14 +176,14 @@ export function UseCaseWizardDialog({
                     <div key={q.id} className="space-y-1.5">
                         <Label>
                             {q.label}
-                            {q.required && <span className="text-danger-600">*</span>}
+                            {q.required && <span className="ms-0.5 text-danger-600">*</span>}
                         </Label>
                         {q.type === 'select' ? (
                             <Select
                                 value={answers[q.id] ?? q.options?.[0] ?? ''}
                                 onValueChange={(v) => set(q.id, v)}
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label={q.label}>
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>

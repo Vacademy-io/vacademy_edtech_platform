@@ -19,6 +19,7 @@ import { FilterStatsCard } from './-components/FilterStatsCard';
 import { ActiveFiltersDisplay } from '@/components/common/filters/ActiveFiltersDisplay';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/membership-stats/')({
     component: () => (
@@ -45,7 +46,7 @@ function MembershipStatsLayoutPage() {
     // Same name as the menu entry: "<invite term> Stats".
     const inviteTerm = getTerminology(OtherTerms.Invite, SystemTerms.Invite);
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('navHeading', { term: inviteTerm })}</h1>);
+        setNavHeading(t('navHeading', { term: inviteTerm }));
     }, [setNavHeading, t, inviteTerm]);
 
     // Get institute details from Zustand store
@@ -216,10 +217,10 @@ function MembershipStatsLayoutPage() {
                 <meta name="description" content={t('pageDescription')} />
             </Helmet>
 
-            <div className="space-y-4 p-4 text-sm">
+            <div className="space-y-5">
+                <PageHeader title={t('navHeading', { term: inviteTerm })} />
                 {/* Filters */}
-                <div className="mb-4 flex flex-col gap-2 rounded-lg border border-gray-200 bg-white p-3 shadow-sm md:flex-row md:items-end md:justify-between">
-                    <MembershipStatsFilters
+                <MembershipStatsFilters
                         startDate={startDate}
                         endDate={endDate}
                         onStartDateChange={(date) => {
@@ -241,10 +242,8 @@ function MembershipStatsLayoutPage() {
                             setCurrentPage(0);
                         }}
                         batchesForSessions={batchesForSessions}
-                        onClearFilters={handleClearFilters}
                         onQuickFilterSelect={handleQuickFilterSelect}
                     />
-                </div>
 
                 <ActiveFiltersDisplay
                     startDate={startDate}
@@ -256,21 +255,17 @@ function MembershipStatsLayoutPage() {
                 />
 
                 {/* Analytics Section */}
-                <div className="mb-4">
-                    <MembershipAnalytics
+                <MembershipAnalytics
                         packageSessionIds={requestFilters.package_session_ids}
                         onCardClick={handleAnalyticsCardClick}
                     />
-                </div>
 
                 {/* Filter Results / Stats Card */}
                 {!viewMembers ? (
-                    <div className="mb-4">
-                        <FilterStatsCard
+                    <FilterStatsCard
                             requestFilters={requestFilters}
                             onViewMembers={() => setViewMembers(true)}
                         />
-                    </div>
                 ) : (
                     /* Table */
                     <MembershipStatsTable

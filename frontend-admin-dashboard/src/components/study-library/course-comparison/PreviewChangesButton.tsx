@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { Eye } from 'lucide-react';
 import { MyButton } from '@/components/design-system/button';
 import { CourseComparisonModal } from './CourseComparisonModal';
 
@@ -33,16 +32,12 @@ export const PreviewChangesButton: React.FC<PreviewChangesButtonProps> = ({
     return (
         <>
             <MyButton
-                size="sm"
                 buttonType="secondary"
                 onClick={handleClick}
                 disabled={disabled}
-                className={`flex items-center space-x-2 border border-gray-300 bg-white !text-gray-800 hover:bg-gray-50 hover:!text-gray-900 ${className}`}
+                className={className}
             >
-                <Eye className="size-4 text-gray-600" />
-                <span className="text-gray-800">
-                    {originalCourseId ? 'Preview Changes' : 'View Content'}
-                </span>
+                {originalCourseId ? 'Preview changes' : 'View content'}
             </MyButton>
 
             <CourseComparisonModal

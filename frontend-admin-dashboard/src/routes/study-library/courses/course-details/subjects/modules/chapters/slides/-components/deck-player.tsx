@@ -419,7 +419,7 @@ export default function DeckPlayer({ baseUrl, host }: DeckPlayerProps) {
 
     if (!steps) {
         return (
-            <div className="flex size-full items-center justify-center rounded-lg bg-neutral-900 text-neutral-400">
+            <div className="flex size-full items-center justify-center rounded-lg bg-neutral-900 text-neutral-300">
                 <Spinner size={28} className="animate-spin" />
             </div>
         );
@@ -562,7 +562,7 @@ export default function DeckPlayer({ baseUrl, host }: DeckPlayerProps) {
             <div
                 onMouseEnter={revealControls}
                 className={cn(
-                    'absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-neutral-900/70 px-2 py-1 shadow-lg backdrop-blur-sm transition-opacity duration-300',
+                    'absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-neutral-900/70 px-2 py-1 shadow-lg transition-opacity duration-300',
                     controlsVisible ? 'opacity-100' : 'pointer-events-none opacity-0',
                     host && 'hidden'
                 )}

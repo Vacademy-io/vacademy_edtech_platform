@@ -2,9 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { BookOpenText, Books, Info, Plus, UploadSimple } from '@phosphor-icons/react';
+import { BookOpenText, Info, Plus, UploadSimple } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
 import { StatusChip } from '@/components/design-system/status-chips';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -15,6 +14,8 @@ import { useLibraryCatalogue, useLibraryTaxonomy } from '../../-hooks';
 import type { CatalogueFilters, LibraryListing, LibraryTaxonomy } from '../../-types/library';
 import { LibraryCover } from './LibraryCover';
 import { TaxonomyPicker, findBoard, findExam, type TaxonomySelection } from './TaxonomyPicker';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
 
 const formatCount = (n: number) => new Intl.NumberFormat('en-IN').format(n);
 
@@ -76,7 +77,7 @@ const LibraryGridCard = ({
         <button
             type="button"
             onClick={onOpen}
-            className="group flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white text-start transition-all hover:-translate-y-0.5 hover:border-primary-400 hover:shadow-md"
+            className="group flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white text-start transition-colors hover:border-primary-400"
         >
             <div className="h-28 w-full overflow-hidden bg-neutral-50">
                 <LibraryCover
@@ -92,7 +93,7 @@ const LibraryGridCard = ({
                 <p className="line-clamp-2 break-words text-caption text-neutral-500">
                     {library.summary}
                 </p>
-                <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-2 text-caption text-neutral-400">
+                <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-2 text-caption text-neutral-500">
                     {[
                         library.subject,
                         levelLabel(t, library.level),
@@ -105,7 +106,7 @@ const LibraryGridCard = ({
                             </span>
                         ))}
                 </div>
-                <p className="text-caption text-neutral-400">{describeSize(t, library)}</p>
+                <p className="text-caption text-neutral-500">{describeSize(t, library)}</p>
                 <div className="flex flex-wrap gap-1.5 pt-1">
                     <StatusChip
                         status="SUCCESS"
@@ -307,7 +308,7 @@ export const LibraryBrowser = ({ onAddOwn }: LibraryBrowserProps) => {
                         scale="medium"
                         onClick={() => navigate({ to: '/knowledge-base/publish' })}
                     >
-                        <UploadSimple className="mr-1 size-4" />
+                        <UploadSimple className="size-4" />
                         {t('manageLibrary')}
                     </MyButton>
                 )}
@@ -321,12 +322,7 @@ export const LibraryBrowser = ({ onAddOwn }: LibraryBrowserProps) => {
                 <Skeleton className="h-40 w-full rounded-xl" />
             )}
 
-            {awaitingPick && (
-                <Card className="flex flex-col items-center gap-2 p-8 text-center">
-                    <Books className="size-6 text-neutral-300" />
-                    <p className="text-body text-neutral-600">{t('picker.pickExam')}</p>
-                </Card>
-            )}
+            {awaitingPick && <EmptyState title={t('picker.pickExam')} />}
 
             {selection && !awaitingPick && (
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -346,12 +342,11 @@ export const LibraryBrowser = ({ onAddOwn }: LibraryBrowserProps) => {
                             </p>
                         )}
                     </div>
-                    <MyInput
-                        inputType="text"
-                        input={search}
-                        onChangeFunction={(e) => setSearch(e.target.value)}
-                        inputPlaceholder={t('searchPlaceholder')}
-                        className="w-full sm:w-64"
+                    <SearchField
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        onClear={() => setSearch('')}
+                        placeholder={t('searchPlaceholder')}
                     />
                 </div>
             )}
@@ -365,35 +360,38 @@ export const LibraryBrowser = ({ onAddOwn }: LibraryBrowserProps) => {
             )}
 
             {libraries?.length === 0 && (
-                <Card className="flex flex-col items-center gap-2 p-10 text-center">
-                    <Books className="size-7 text-neutral-300" />
-                    <p className="text-body text-neutral-600">
-                        {debouncedSearch
+                <EmptyState
+                    title={
+                        debouncedSearch
                             ? t('empty.noneMatch')
-                            : t('empty.notLoaded', { selection: selectionLabel })}
-                    </p>
-                    <p className="max-w-md text-caption text-neutral-400">
-                        {debouncedSearch ? t('empty.widenSearch') : t('empty.onItsWay')}
-                    </p>
-                    <div className="mt-2 flex flex-wrap justify-center gap-2">
-                        {debouncedSearch ? (
-                            <MyButton
-                                buttonType="secondary"
-                                scale="small"
-                                onClick={() => setSearch('')}
-                            >
-                                {t('clearFilters')}
-                            </MyButton>
-                        ) : (
-                            onAddOwn && (
-                                <MyButton buttonType="secondary" scale="small" onClick={onAddOwn}>
-                                    <Plus className="mr-1 size-4" />
-                                    {t('empty.addOwn')}
+                            : t('empty.notLoaded', { selection: selectionLabel })
+                    }
+                    description={debouncedSearch ? t('empty.widenSearch') : t('empty.onItsWay')}
+                    action={
+                        <>
+                            {debouncedSearch ? (
+                                <MyButton
+                                    buttonType="secondary"
+                                    scale="small"
+                                    onClick={() => setSearch('')}
+                                >
+                                    {t('clearFilters')}
                                 </MyButton>
-                            )
-                        )}
-                    </div>
-                </Card>
+                            ) : (
+                                onAddOwn && (
+                                    <MyButton
+                                        buttonType="secondary"
+                                        scale="small"
+                                        onClick={onAddOwn}
+                                    >
+                                        <Plus className="size-4" />
+                                        {t('empty.addOwn')}
+                                    </MyButton>
+                                )
+                            )}
+                        </>
+                    }
+                />
             )}
 
             {libraries && libraries.length > 0 && (
@@ -406,7 +404,7 @@ export const LibraryBrowser = ({ onAddOwn }: LibraryBrowserProps) => {
                     {groups.map(([cls, items]) => (
                         <section key={cls ?? 'other'} className="flex flex-col gap-3">
                             {groups.length > 1 && (
-                                <h3 className="text-body font-semibold text-neutral-600">
+                                <h3 className="text-body font-semibold text-neutral-900">
                                     {cls
                                         ? t('classLabel', { number: cls })
                                         : t('otherLibrariesHeading')}
@@ -420,7 +418,7 @@ export const LibraryBrowser = ({ onAddOwn }: LibraryBrowserProps) => {
 
             {otherLibraries.length > 0 && !debouncedSearch && (
                 <section className="flex flex-col gap-3 border-t border-neutral-100 pt-5">
-                    <h3 className="text-body font-semibold text-neutral-600">
+                    <h3 className="text-body font-semibold text-neutral-900">
                         {t('otherLibrariesHeading')}
                     </h3>
                     <CardGrid libraries={otherLibraries} taxonomy={taxonomy} onOpen={open} />
@@ -428,7 +426,7 @@ export const LibraryBrowser = ({ onAddOwn }: LibraryBrowserProps) => {
             )}
 
             {libraries && libraries.length > 0 && (
-                <p className="flex items-center gap-1.5 text-caption text-neutral-400">
+                <p className="flex items-center gap-1.5 text-caption text-neutral-500">
                     <BookOpenText size={14} />
                     {t('footerNote')}
                 </p>

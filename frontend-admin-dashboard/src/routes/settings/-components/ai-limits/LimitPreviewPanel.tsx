@@ -1,39 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { ChartBar, Warning } from '@phosphor-icons/react';
-import { cn } from '@/lib/utils';
-import { formatNumber } from '@/lib/formatters';
 import type { LimitsPreview, PreviewBreakdownRow } from '../../-services/ai-limits-service';
 import { prettyKey } from './limit-labels';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
 
 const TOP_N = 8;
-
-function Stat({
-    label,
-    value,
-    tone,
-}: {
-    label: string;
-    value: number;
-    tone?: 'danger' | 'warning';
-}) {
-    return (
-        <div className="rounded-lg border border-neutral-200 bg-white px-3 py-2">
-            <div className="text-caption text-neutral-500">{label}</div>
-            <div
-                className={cn(
-                    'text-h3 font-semibold',
-                    tone === 'danger' && value > 0
-                        ? 'text-danger-600'
-                        : tone === 'warning' && value > 0
-                          ? 'text-warning-600'
-                          : 'text-neutral-800'
-                )}
-            >
-                {formatNumber(value)}
-            </div>
-        </div>
-    );
-}
 
 function Breakdown({ title, rows }: { title: string; rows: PreviewBreakdownRow[] }) {
     const { t } = useTranslation('settingsAiLimits');
@@ -44,9 +15,7 @@ function Breakdown({ title, rows }: { title: string; rows: PreviewBreakdownRow[]
     if (!top.length) return null;
     return (
         <div className="space-y-1">
-            <div className="text-caption font-semibold uppercase tracking-wide text-neutral-500">
-                {title}
-            </div>
+            <div className="text-caption font-medium text-neutral-500">{title}</div>
             <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
                 {top.map((r) => (
                     <li
@@ -110,7 +79,7 @@ export function LimitPreviewPanel({ preview, isLoading, error }: Props) {
                 {t('preview.explainer', { count: preview.events_considered })}
                 {preview.truncated && <span className="block">{t('preview.truncated')}</span>}
             </p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <StatStrip compact>
                 <Stat label={t('preview.stats.events')} value={preview.events_considered} />
                 <Stat
                     label={t('preview.stats.wouldBlock')}
@@ -127,7 +96,7 @@ export function LimitPreviewPanel({ preview, isLoading, error }: Props) {
                     value={preview.affected_users}
                     tone="danger"
                 />
-            </div>
+            </StatStrip>
             {nothing ? (
                 <p className="text-sm text-success-700">{t('preview.noImpact')}</p>
             ) : (

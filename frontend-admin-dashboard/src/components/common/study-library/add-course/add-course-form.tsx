@@ -2,9 +2,15 @@ import { getActiveRoleDisplaySettingsKey } from '@/lib/auth/instituteUtils';
 import { getInstituteId } from '@/constants/helper';
 import { hasFacultyAssignedPermission } from '@/lib/auth/facultyAccessUtils';
 // add-course-form.tsx
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
-import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { AddCourseStep1, step1Schema } from './add-course-steps/add-course-step1';
 import { AddCourseStep2, step2Schema } from './add-course-steps/add-course-step2';
@@ -62,6 +68,7 @@ import {
 } from './-utils/course-page-content';
 import type { CoursePageStatus } from './add-course-steps/course-page-section';
 import { fetchCourseStudyLibraryDetails } from '@/routes/study-library/courses/-services/getStudyLibraryDetails';
+import { Steps, wizardSteps } from '@/components/design-system/steps';
 
 export interface Level {
     id: string;
@@ -213,16 +220,14 @@ export const AddCourseForm = ({
     const showPaymentStep =
         !isEdit && isAdmin && courseSettings?.permissions?.allowPaymentOptionChange !== false;
 
-    const steps = showPaymentStep ? [1, 2, 3] : [1, 2];
     const courseTerm = getTerminology(ContentTerms.Course, SystemTerms.Course);
     // Labels follow the institute's naming settings (main's 65f6d9fa3d), which landed on
     // the two inline headers this refactor collapsed into renderHeader.
-    const stepLabel =
-        step === 1
-            ? `${courseTerm} Details`
-            : step === 2
-              ? `${courseTerm} Structure`
-              : 'Payment & Enrolment';
+    const stepLabels = [
+        `${courseTerm} details`,
+        `${courseTerm} structure`,
+        ...(showPaymentStep ? ['Payment and enrolment'] : []),
+    ];
 
     // When editing, refresh form data whenever initialCourseData changes
     // (e.g. after a successful update or switching to a different course).
@@ -452,7 +457,7 @@ export const AddCourseForm = ({
                                     'Institute details not loaded, skipping structure creation'
                                 );
                                 toast.success(
-                                    `${getTerminology(ContentTerms.Course, SystemTerms.Course)} updated successfully`
+                                    `${getTerminology(ContentTerms.Course, SystemTerms.Course)} updated`
                                 );
                                 setIsOpen(false);
                                 setStep(1);
@@ -480,7 +485,7 @@ export const AddCourseForm = ({
                             }
 
                             toast.success(
-                                `${getTerminology(ContentTerms.Course, SystemTerms.Course)} updated successfully`
+                                `${getTerminology(ContentTerms.Course, SystemTerms.Course)} updated`
                             );
                             setIsOpen(false);
                             setStep(1);
@@ -578,7 +583,7 @@ export const AddCourseForm = ({
                                         { duration: 6000 }
                                     );
                                 } else {
-                                    toast.success(`${courseTerm} created successfully`);
+                                    toast.success(`${courseTerm} created`);
                                 }
                             } else if (inviteResult.failed.length === 0) {
                                 toast.success(`${courseTerm} created with payment setup`);
@@ -697,42 +702,14 @@ export const AddCourseForm = ({
         );
     };
 
-    const renderHeader = () => (
-        <div className="bg-primary-50 px-4 pb-3 pt-4">
-            <div className="flex items-center justify-between gap-4">
-                <h1 className="font-semibold text-primary-500">
-                    {isEdit ? 'Edit' : 'Create'}{' '}
-                    {getTerminology(ContentTerms.Course, SystemTerms.Course)} - Step {step} of{' '}
-                    {steps.length}
-                </h1>
-                <span className="text-xs font-medium text-primary-500/80">{stepLabel}</span>
-            </div>
-            <div className="mt-3 flex items-center gap-2">
-                {steps.map((s) => (
-                    <React.Fragment key={s}>
-                        <div
-                            className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${
-                                step >= s ? 'bg-primary-500' : 'bg-primary-200/60'
-                            }`}
-                        />
-                        {s < steps.length && (
-                            <div
-                                className={`size-2 rounded-full transition-all duration-300 ${
-                                    step > s ? 'bg-primary-500' : 'bg-primary-200/60'
-                                }`}
-                            />
-                        )}
-                    </React.Fragment>
-                ))}
-            </div>
-        </div>
-    );
+    const stepLine = <Steps steps={wizardSteps(stepLabels, step - 1)} />;
 
     // For non-edit mode, render the form directly without dialog
     if (!isEdit) {
+        // The steps bring their own side space and a footer that runs edge to edge.
         return (
-            <div className="flex h-full flex-col">
-                {renderHeader()}
+            <div className="-m-6 flex min-h-full flex-col">
+                <div className="border-b border-neutral-200 px-4 py-4 sm:px-6">{stepLine}</div>
                 {renderStep()}
             </div>
         );
@@ -750,7 +727,10 @@ export const AddCourseForm = ({
                 className="z-[10000] flex !h-[97%] !max-h-[97%] w-[97%] flex-col overflow-hidden p-0" /* design-lint-ignore: full-viewport course editor above the app overlays (pre-existing) */
             >
                 <div className="flex h-full flex-col">
-                    {renderHeader()}
+                    <DialogHeader className="shrink-0 gap-4 border-b border-neutral-200 p-4 sm:px-6">
+                        <DialogTitle className="pe-8">Edit {courseTerm}</DialogTitle>
+                        {stepLine}
+                    </DialogHeader>
                     {renderStep()}
                 </div>
             </DialogContent>

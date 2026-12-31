@@ -11,9 +11,8 @@ import {
     Exam,
     FileText,
     GraduationCap,
-    Lock,
-    Sparkle,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { MyButton } from '@/components/design-system/button';
@@ -25,6 +24,8 @@ import { getTopics } from '../-services/paper-service';
 import type { LibraryListingDetail } from '../-types/library';
 import type { KbTopic } from '../-types/paper';
 import { LibraryCover } from '../-components/library/LibraryCover';
+import { PageTitle } from '@/components/design-system/page-header';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 export const Route = createLazyFileRoute('/knowledge-base/library/$kbId')({
     component: LibraryDetailPage,
@@ -110,17 +111,16 @@ function LibraryDetailPage() {
     if (notFound) {
         return (
             <LayoutContainer>
-                <Card className="flex flex-col items-center gap-3 p-10 text-center">
-                    <Lock className="size-7 text-neutral-300" />
-                    <p className="text-body text-neutral-600">{t('notFound.message')}</p>
-                    <MyButton
-                        buttonType="secondary"
-                        scale="medium"
-                        onClick={() => navigate({ to: '/knowledge-base' })}
-                    >
-                        {t('notFound.back')}
-                    </MyButton>
-                </Card>
+                <EmptyState
+                    title={t('notFound.message')}
+                    action={<MyButton
+                            buttonType="secondary"
+                            scale="medium"
+                            onClick={() => navigate({ to: '/knowledge-base' })}
+                        >
+                            {t('notFound.back')}
+                        </MyButton>}
+                />
             </LayoutContainer>
         );
     }
@@ -160,7 +160,7 @@ function LibraryDetailPage() {
                     className="self-start"
                     onClick={() => navigate({ to: '/knowledge-base' })}
                 >
-                    <ArrowLeft className="mr-1 size-4" />
+                    <ArrowLeft className="size-4" />
                     {t('backButton')}
                 </MyButton>
 
@@ -176,9 +176,9 @@ function LibraryDetailPage() {
                     <div className="flex flex-col gap-3 p-5">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                             <div className="min-w-0">
-                                <h1 className="break-words text-h3 font-semibold text-neutral-700">
+                                <PageTitle>
                                     {listing.title}
-                                </h1>
+                                </PageTitle>
                                 <p className="mt-1 break-words text-body text-neutral-500">
                                     {listing.summary}
                                 </p>
@@ -199,7 +199,7 @@ function LibraryDetailPage() {
                                 .map((chip) => (
                                     <span
                                         key={chip as string}
-                                        className="rounded-full bg-neutral-50 px-2.5 py-1 text-caption text-neutral-600"
+                                        className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                     >
                                         {chip}
                                     </span>
@@ -207,7 +207,7 @@ function LibraryDetailPage() {
                         </div>
 
                         {facts.length > 0 && (
-                            <p className="text-caption text-neutral-400">{facts.join(' · ')}</p>
+                            <p className="text-caption text-neutral-500">{facts.join(' · ')}</p>
                         )}
                     </div>
                 </Card>
@@ -216,7 +216,7 @@ function LibraryDetailPage() {
                     <div className="flex flex-col gap-5 lg:col-span-2">
                         {listing.description && (
                             <Card className="p-5">
-                                <h2 className="mb-2 text-body font-semibold text-neutral-700">
+                                <h2 className="mb-2 text-body font-semibold text-neutral-900">
                                     {t('about.heading')}
                                 </h2>
                                 <p className="whitespace-pre-line break-words text-body text-neutral-600">
@@ -227,7 +227,7 @@ function LibraryDetailPage() {
 
                         {/* ---- The topic tree does the convincing ---- */}
                         <Card className="p-5">
-                            <h2 className="mb-1 text-body font-semibold text-neutral-700">
+                            <h2 className="mb-1 text-body font-semibold text-neutral-900">
                                 {t('topics.heading')}
                             </h2>
                             <p className="mb-3 text-caption text-neutral-500">
@@ -237,7 +237,7 @@ function LibraryDetailPage() {
                             {topics === null && <Skeleton className="h-40 w-full rounded-lg" />}
 
                             {topics?.length === 0 && (
-                                <p className="text-caption text-neutral-400">
+                                <p className="text-caption text-neutral-500">
                                     {t('topics.preparing')}
                                 </p>
                             )}
@@ -267,7 +267,7 @@ function LibraryDetailPage() {
                                                         <span className="break-words text-body text-neutral-700">
                                                             {topic.title}
                                                         </span>
-                                                        <span className="ml-auto shrink-0 text-caption text-neutral-400">
+                                                        <span className="ml-auto shrink-0 text-caption text-neutral-500">
                                                             {children.length}
                                                         </span>
                                                     </button>
@@ -325,7 +325,7 @@ function LibraryDetailPage() {
                                             })
                                         }
                                     >
-                                        <Sparkle className="mr-1.5 size-4" />
+                                        <AiMark className="size-4" />
                                         {t('unlocked.createPaper')}
                                     </MyButton>
                                 </>
@@ -345,7 +345,7 @@ function LibraryDetailPage() {
                                     >
                                         {unlocking ? t('locked.unlocking') : t('locked.unlockButton')}
                                     </MyButton>
-                                    <p className="text-caption text-neutral-400">
+                                    <p className="text-caption text-neutral-500">
                                         {t('locked.creditNote')}
                                     </p>
                                 </>
@@ -353,7 +353,7 @@ function LibraryDetailPage() {
                         </Card>
 
                         <Card className="flex flex-col gap-2 p-5">
-                            <h2 className="text-body font-semibold text-neutral-700">
+                            <h2 className="text-body font-semibold text-neutral-900">
                                 {t('capabilities.heading')}
                             </h2>
                             {CAPABILITIES.map(({ icon: Icon, label, available }) => (
@@ -368,13 +368,13 @@ function LibraryDetailPage() {
                                         className={
                                             available
                                                 ? 'text-caption text-neutral-600'
-                                                : 'text-caption text-neutral-400'
+                                                : 'text-caption text-neutral-500'
                                         }
                                     >
                                         {label}
                                     </span>
                                     {!available && (
-                                        <span className="ms-auto text-caption text-neutral-400">
+                                        <span className="ms-auto text-caption text-neutral-500">
                                             {t('capabilities.comingSoon')}
                                         </span>
                                     )}

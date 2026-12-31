@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Plus, Trash } from '@phosphor-icons/react';
+import { actionName } from '@/lib/action-names';
 
 const buildAggTypes = (t: TFunction) => [
     { value: 'COUNT', label: t('aggTypes.COUNT'), needsField: false },
@@ -52,16 +53,16 @@ export function AggregateBuilder({ value, onChange }: AggregateBuilderProps) {
                 return (
                     <div key={i} className="rounded-lg border border-gray-200 bg-gray-50/50 p-2.5 space-y-2">
                         <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-semibold text-gray-400 uppercase">{t('operationLabel', { index: i + 1 })}</span>
+                            <span className="text-caption font-medium text-neutral-500">{t('operationLabel', { index: i + 1 })}</span>
                             {ops.length > 1 && (
-                                <Button variant="ghost" size="sm" onClick={() => removeOp(i)} className="h-5 w-5 p-0 text-gray-400 hover:text-red-500">
+                                <Button title={actionName('remove')} variant="ghost" size="sm" onClick={() => removeOp(i)} className="h-5 w-5 p-0 text-gray-400 hover:text-red-500">
                                     <Trash size={12} />
                                 </Button>
                             )}
                         </div>
                         <div className="grid grid-cols-2 gap-2">
                             <div>
-                                <label className="text-[10px] text-gray-500">{t('typeLabel')}</label>
+                                <label className="text-caption font-medium text-neutral-600">{t('typeLabel')}</label>
                                 <select
                                     className="mt-0.5 w-full rounded-md border border-input bg-white px-2 py-1.5 text-xs"
                                     value={op.type}
@@ -73,7 +74,7 @@ export function AggregateBuilder({ value, onChange }: AggregateBuilderProps) {
                                 </select>
                             </div>
                             <div>
-                                <label className="text-[10px] text-gray-500">{t('saveAsLabel')}</label>
+                                <label className="text-caption font-medium text-neutral-600">{t('saveAsLabel')}</label>
                                 <Input
                                     value={op.outputKey}
                                     onChange={(e) => updateOp(i, 'outputKey', e.target.value)}
@@ -84,7 +85,7 @@ export function AggregateBuilder({ value, onChange }: AggregateBuilderProps) {
                         </div>
                         {typeMeta?.needsField && (
                             <div>
-                                <label className="text-[10px] text-gray-500">{t('fieldToLabel', { operation: typeMeta.label.toLowerCase() })}</label>
+                                <label className="text-caption font-medium text-neutral-600">{t('fieldToLabel', { operation: typeMeta.label.toLowerCase() })}</label>
                                 <Input
                                     value={op.field ?? ''}
                                     onChange={(e) => updateOp(i, 'field', e.target.value)}
@@ -97,7 +98,7 @@ export function AggregateBuilder({ value, onChange }: AggregateBuilderProps) {
                 );
             })}
 
-            <Button variant="ghost" size="sm" onClick={addOp} className="h-7 gap-1 text-xs text-gray-500 w-full justify-center border border-dashed border-gray-200">
+            <Button variant="ghost" size="sm" onClick={addOp} className="h-7 gap-1 text-xs text-gray-500 w-full justify-center border border-dashed border-neutral-300">
                 <Plus size={12} /> {t('addOperation')}
             </Button>
         </div>

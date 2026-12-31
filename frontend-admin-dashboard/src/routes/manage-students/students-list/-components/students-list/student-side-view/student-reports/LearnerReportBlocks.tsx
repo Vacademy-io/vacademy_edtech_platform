@@ -1,13 +1,4 @@
-import {
-    ArrowDown,
-    ArrowUp,
-    Books,
-    CalendarCheck,
-    Exam,
-    Lightbulb,
-    Medal,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { ArrowDown, ArrowUp, Lightbulb, WarningCircle } from '@phosphor-icons/react';
 import {
     BloomPyramid,
     ReportBlock,
@@ -22,23 +13,17 @@ import {
     TopicRadar,
     TrendChart,
 } from '@/components/common/report-visuals/charts';
-import {
-    EmptyReportIllustration,
-    GrowthIllustration,
-} from '@/components/common/report-visuals/illustrations';
 import { REPORT_COLORS, pct, scoreColor, tint } from '@/components/common/report-visuals/palette';
 import type { LearnerReportModel } from './learner-report-model';
+import { StatStrip } from '@/components/design-system/stat-strip';
 
 /**
  * The learner report blocks. The Reports tab stacks them in one column; the printable report
  * lays the same blocks out on A4 pages.
  */
 
-const BlockEmpty = ({ brand, text }: { brand: string; text: string }) => (
-    <div className="flex flex-col items-center gap-1 py-3 text-center">
-        <EmptyReportIllustration brand={brand} className="w-24" />
-        <span className="text-xs text-neutral-500">{text}</span>
-    </div>
+const BlockEmpty = ({ text }: { text: string }) => (
+    <p className="py-6 text-center text-body text-neutral-600">{text}</p>
 );
 
 interface BlockProps {
@@ -54,7 +39,6 @@ export const LearnerHero = ({
     logo,
 }: BlockProps & { compact?: boolean; logo?: { url?: string | null; name?: string | null } }) => (
     <ReportHero
-        brand={brand}
         compact={compact}
         logo={logo}
         kicker={`${m.firstName}'s progress`}
@@ -71,7 +55,6 @@ export const LearnerHero = ({
                   ? 'Course completed'
                   : undefined
         }
-        illustration={<GrowthIllustration brand={brand} className="h-auto w-full" />}
         track={
             m.aboveClassShare && m.aboveClassShare.of >= 2
                 ? {
@@ -89,38 +72,34 @@ export const LearnerHero = ({
 );
 
 export const LearnerTiles = ({ m, narrow }: BlockProps & { narrow?: boolean }) => (
-    <div className={narrow ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-4 gap-2'}>
+    <StatStrip columns={narrow ? 2 : 4} compact className={narrow ? undefined : 'grid-cols-4'}>
         <StatTile
             value={m.assessmentsTaken}
             label="Assessments taken"
-            icon={<Exam className="size-3.5" />}
         />
         <StatTile
             value={m.attendance ? pct(m.attendance.percent) : '—'}
             label="Attendance"
             color={m.attendance ? scoreColor(m.attendance.percent) : REPORT_COLORS.muted}
-            icon={<CalendarCheck className="size-3.5" />}
         />
         <StatTile
             value={m.progress ? pct(m.progress.percent) : '—'}
             label="Course progress"
             color={m.progress ? scoreColor(m.progress.percent) : REPORT_COLORS.muted}
-            icon={<Books className="size-3.5" />}
         />
         <StatTile
             value={m.strengths.length}
             label={m.topicsMastered > 0 ? `Strong topics · ${m.topicsMastered} mastered` : 'Strong topics'}
             color={REPORT_COLORS.good}
-            icon={<Medal className="size-3.5" />}
         />
-    </div>
+    </StatStrip>
 );
 
 export const SubjectsBlock = ({ m, brand, animate }: BlockProps) => {
     if (m.subjects.length === 0) {
         return (
             <ReportBlock brand={brand} tag="Marks by subject" title="No graded work yet">
-                <BlockEmpty brand={brand} text="Subject scores appear once assessments are graded." />
+                <BlockEmpty text="Subject scores appear once assessments are graded." />
             </ReportBlock>
         );
     }
@@ -146,7 +125,7 @@ export const TrendBlock = ({ m, brand, animate }: BlockProps) => {
     if (m.trend.length === 0) {
         return (
             <ReportBlock brand={brand} tag="Score trend" title="No assessments yet">
-                <BlockEmpty brand={brand} text="Each assessment taken adds a point here." />
+                <BlockEmpty text="Each assessment taken adds a point here." />
             </ReportBlock>
         );
     }
@@ -176,7 +155,6 @@ export const TopicsBlock = ({ m, brand, animate }: BlockProps) => {
         return (
             <ReportBlock brand={brand} tag="Strengths and weaknesses" title="No analysed attempts yet">
                 <BlockEmpty
-                    brand={brand}
                     text="Topic strengths appear once assessment attempts are analysed."
                 />
             </ReportBlock>
@@ -220,7 +198,7 @@ export const AttendanceBlock = ({ m, brand, animate }: BlockProps) => {
     if (!m.attendance) {
         return (
             <ReportBlock brand={brand} tag="Attendance" title="No classes in these dates">
-                <BlockEmpty brand={brand} text="Live class attendance shows up here." />
+                <BlockEmpty text="Live class attendance shows up here." />
             </ReportBlock>
         );
     }
@@ -267,7 +245,7 @@ export const ProgressBlock = ({ m, brand }: BlockProps) => {
     if (!m.progress || m.progress.subjects.length === 0) {
         return (
             <ReportBlock brand={brand} tag="Course progress" title="No course progress yet">
-                <BlockEmpty brand={brand} text="Pick a batch to see progress through its course." />
+                <BlockEmpty text="Pick a batch to see progress through its course." />
             </ReportBlock>
         );
     }
@@ -304,7 +282,7 @@ export const ThinkingBlock = ({ m, brand, animate }: BlockProps) => {
                 {m.blooms.length > 0 ? (
                     <BloomPyramid levels={m.blooms} />
                 ) : (
-                    <BlockEmpty brand={brand} text="Needs analysed assessment attempts." />
+                    <BlockEmpty text="Needs analysed assessment attempts." />
                 )}
             </ReportBlock>
             {m.confidence ? (
@@ -325,7 +303,7 @@ export const ThinkingBlock = ({ m, brand, animate }: BlockProps) => {
                 </ReportBlock>
             ) : (
                 <ReportBlock brand={brand} tag="Confidence" title="How sure the answers were">
-                    <BlockEmpty brand={brand} text="Needs analysed assessment attempts." />
+                    <BlockEmpty text="Needs analysed assessment attempts." />
                 </ReportBlock>
             )}
         </div>
@@ -337,7 +315,7 @@ export const MistakesBlock = ({ m, brand, max = 4 }: BlockProps & { max?: number
     if (m.mistakes.length === 0) {
         return (
             <ReportBlock brand={brand} tag="What to practise" title="No mistakes to review">
-                <BlockEmpty brand={brand} text="Mistakes appear once assessment attempts are analysed." />
+                <BlockEmpty text="Mistakes appear once assessment attempts are analysed." />
             </ReportBlock>
         );
     }
@@ -354,7 +332,7 @@ export const MistakesBlock = ({ m, brand, max = 4 }: BlockProps & { max?: number
                     <li key={i} className="flex flex-col gap-1.5 rounded-xl border border-neutral-200 p-3">
                         {x.topic && (
                             <span
-                                className="text-2xs font-semibold uppercase tracking-wider"
+                                className="text-caption font-medium capitalize"
                                 style={{ color: brand }}
                             >
                                 {x.topic}

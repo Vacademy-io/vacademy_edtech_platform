@@ -20,7 +20,7 @@
     },
     "loadingVideoScreen": {
         "title": "Loading Video",
-        "description": "Fetching video details from server..."
+        "description": "Loading the video…"
     },
     "history": {
         "sheetTitle": "History",
@@ -49,13 +49,13 @@
         "generationStuckAtStep": "Generation appears stuck at \"{{stage}}\" step. Please try again.",
         "generationStoppedAtStep": "Generation stopped at \"{{stage}}\" step without producing visual content. Please try again.",
         "generationStalledAtStep": "Generation stalled at \"{{stage}}\" step. Please try again.",
-        "scriptReady": "Script ready for review!",
+        "scriptReady": "Script ready for review",
         "scriptLoadFailed": "Failed to load script for review",
         "noApiKey": "No API key available",
         "hostTierRequired": "Host requires Ultra or Super Ultra tier. Either upgrade the tier or disable Host in the settings.",
         "hostFaceImageRequired": "Please upload a face image for the host before generating.",
         "hostRawUnsupported": "Real-footage host is not yet supported. Switch host type to 'AI Avatar' or disable Host.",
-        "contentGenerated": "Content generated successfully!",
+        "contentGenerated": "Content generated",
         "scriptUrlUnavailable": "Script URL not available",
         "generationIssueRecoverable": "Generation encountered an issue. Content is still available.",
         "generationFailed": "Generation failed",
@@ -67,7 +67,7 @@
         "retryFromRowHint": "This generation failed. Click \"Retry\" in the row to resume.",
         "stillGenerating": "Content is still being generated. Waiting for completion…",
         "loadDetailsFailed": "Failed to load content details. The content may no longer be available.",
-        "contentLoaded": "Content loaded successfully",
+        "contentLoaded": "Content loaded",
         "generationStoppedRefunded": "Generation stopped — credits refunded",
         "alreadyStatusNothingToRefund": "Already {{status}} — nothing to refund",
         "stopFailedWithMessage": "Stop failed: {{message}}",

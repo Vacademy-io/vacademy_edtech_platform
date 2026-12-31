@@ -181,7 +181,7 @@
             "VISUAL_NOTE": "विज़ुअल नोट",
             "VISUAL_NOTE_hint": "एक विज़ुअल व्याख्या",
             "QUESTION_OF_DAY": "आज का सवाल",
-            "QUESTION_OF_DAY_hint": "सर्वर द्वारा ग्रेड",
+            "QUESTION_OF_DAY_hint": "अपने आप जाँचा जाता है",
             "GAME": "गेम",
             "GAME_hint": "आपका HTML, सैंडबॉक्स में",
             "POLL": "पोल",
@@ -197,7 +197,7 @@
         },
         "formats": {
             "MCQ": "बहुविकल्पीय",
-            "MCQ_hint": "सर्वर द्वारा ग्रेड",
+            "MCQ_hint": "अपने आप जाँचा जाता है",
             "TEXT": "लिखित जवाब",
             "TEXT_hint": "आप जवाब पढ़ते हैं",
             "UPLOAD": "फ़ाइल अपलोड",

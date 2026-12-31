@@ -18,7 +18,7 @@ export function QuestionPapersComponent({ folderKey = 'all' }: { folderKey?: str
     const foldersEnabled = useQuestionPaperFoldersEnabled();
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('heading')}</h1>);
+        setNavHeading(t('heading'));
     }, []);
 
     // Folders off: drop the "pick a folder" request a new paper leaves behind.

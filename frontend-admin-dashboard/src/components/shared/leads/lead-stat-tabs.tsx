@@ -20,7 +20,7 @@ const DOT: Record<StatAccent, string> = {
     primary: 'bg-primary-500',
     red: 'bg-red-500',
     amber: 'bg-amber-500',
-    blue: 'bg-blue-500',
+    blue: 'bg-info-500',
     emerald: 'bg-emerald-500',
     neutral: 'bg-neutral-400',
 };
@@ -29,7 +29,7 @@ const ACTIVE_BAR: Record<StatAccent, string> = {
     primary: 'bg-primary-500',
     red: 'bg-red-500',
     amber: 'bg-amber-500',
-    blue: 'bg-blue-500',
+    blue: 'bg-info-500',
     emerald: 'bg-emerald-500',
     neutral: 'bg-neutral-500',
 };

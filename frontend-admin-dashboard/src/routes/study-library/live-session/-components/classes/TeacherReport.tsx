@@ -34,9 +34,10 @@ import {
     rangeOf,
     type Range,
 } from './teacher-report-utils';
+import { PageHeader } from '@/components/design-system/page-header';
 
 /** Hours, arrivals and cover per teacher, opening to the classes behind each number. */
-export function TeacherReport() {
+export function TeacherReport({ title }: { title: string }) {
     const { t } = useTranslation('teacherReport');
     const instituteId = getCurrentInstituteId() ?? '';
     const [range, setRange] = useState<Range>('week');
@@ -75,7 +76,7 @@ export function TeacherReport() {
 
     return (
         <div className="flex flex-col gap-5">
-            <p className="text-body text-neutral-500">{t('intro')}</p>
+            <PageHeader title={title} description={t('intro')} />
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-3">
                     <Tabs value={range} onValueChange={(next) => setRange(next as Range)}>
@@ -148,11 +149,11 @@ export function TeacherReport() {
             {report.isLoading ? (
                 <Skeleton className="h-96 rounded-lg" />
             ) : report.isError || !teachers.length ? (
-                <p className="rounded-lg border border-dashed border-neutral-300 p-10 text-center text-body text-neutral-500">
+                <p className="px-4 py-8 text-center text-body text-neutral-600">
                     {report.isError ? apiMessage(report.error) ?? t('loadFailed') : t('empty')}
                 </p>
             ) : (
-                <div className="overflow-x-auto rounded-lg border border-neutral-200">
+                <div className="overflow-x-auto rounded-xl border border-neutral-200">
                     <Table>
                         <TableHeader>
                             <TableRow>

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, MagicWand, Plus, Trash } from '@phosphor-icons/react';
+import { ArrowDown, ArrowUp, Plus, Trash } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type {
@@ -147,19 +148,19 @@ export const CourseFinderEditor = ({ value, courses, onChange }: Props) => {
             {/* ── Copy ───────────────────────────────────────────────────────── */}
             <div className="grid gap-2 sm:grid-cols-2">
                 <div>
-                    <Label className="text-xs">Heading</Label>
+                    <Label className="text-caption text-neutral-600">Heading</Label>
                     <Input
                         value={value.heading ?? ''}
                         onChange={(e) => set({ heading: e.target.value })}
                         placeholder="Select your class"
                         className="h-8"
                     />
-                    <p className="mt-1 text-2xs text-neutral-400">
+                    <p className="mt-1 text-2xs text-neutral-500">
                         Falls back to the page name when empty.
                     </p>
                 </div>
                 <div>
-                    <Label className="text-xs">Sub-heading</Label>
+                    <Label className="text-caption text-neutral-600">Sub-heading</Label>
                     <Input
                         value={value.subheading ?? ''}
                         onChange={(e) => set({ subheading: e.target.value })}
@@ -171,14 +172,14 @@ export const CourseFinderEditor = ({ value, courses, onChange }: Props) => {
 
             <div className="grid gap-2 sm:grid-cols-2">
                 <div>
-                    <Label className="text-xs">&ldquo;Change&rdquo; link wording</Label>
+                    <Label className="text-caption text-neutral-600">&ldquo;Change&rdquo; link wording</Label>
                     <Input
                         value={value.changeLabel ?? ''}
                         onChange={(e) => set({ changeLabel: e.target.value })}
                         placeholder="Change class"
                         className="h-8"
                     />
-                    <p className="mt-1 text-2xs text-neutral-400">
+                    <p className="mt-1 text-2xs text-neutral-500">
                         Shown above the catalogue so a learner can go back and choose again.
                     </p>
                 </div>
@@ -228,7 +229,7 @@ export const CourseFinderEditor = ({ value, courses, onChange }: Props) => {
                     ))}
                 </div>
                 <div className="mt-2">
-                    <Label className="text-xs">Button wording</Label>
+                    <Label className="text-caption text-neutral-600">Button wording</Label>
                     <Input
                         value={value.ctaLabel ?? ''}
                         onChange={(e) => set({ ctaLabel: e.target.value })}
@@ -239,14 +240,14 @@ export const CourseFinderEditor = ({ value, courses, onChange }: Props) => {
                         }
                         className="h-8"
                     />
-                    <p className="mt-1 text-2xs text-neutral-400">
+                    <p className="mt-1 text-2xs text-neutral-500">
                         Type <code>{'{{class}}'}</code> to drop in what they picked —
                         &ldquo;Register for {'{{class}}'}&rdquo; becomes &ldquo;Register for Class
                         9&rdquo;. Left empty it follows the setting above, so a button that opens a
                         registration form never promises to show {coursesLower}.
                     </p>
                 </div>
-                <p className="mt-1 text-2xs text-neutral-400">
+                <p className="mt-1 text-2xs text-neutral-500">
                     Skipping goes straight to the details step, cart and all. It only applies to a
                     button holding exactly one {courseLower} — anything wider still shows the{' '}
                     {coursesLower}, so the learner picks which. The order summary appears on the
@@ -264,14 +265,14 @@ export const CourseFinderEditor = ({ value, courses, onChange }: Props) => {
                             onClick={autoFill}
                             className="inline-flex items-center gap-1 text-2xs font-semibold text-primary-500"
                         >
-                            <MagicWand className="size-3.5" />{' '}
+                            <AiMark className="size-3.5" />{' '}
                             {groups.length > 0
                                 ? `Rebuild: one per ${courseLower}`
                                 : `One button per ${courseLower}`}
                         </button>
                     )}
                 </div>
-                <p className="text-2xs text-neutral-400">
+                <p className="text-2xs text-neutral-500">
                     At least two are needed — a screen with one button asks the learner to confirm
                     the only thing on offer, so the finder is skipped entirely below that.
                 </p>
@@ -352,7 +353,7 @@ export const CourseFinderEditor = ({ value, courses, onChange }: Props) => {
                             {open && (
                                 <div className="mt-2 max-h-48 space-y-1 overflow-y-auto border-t pt-2">
                                     {pickable.length === 0 && (
-                                        <p className="text-2xs text-neutral-400">
+                                        <p className="text-2xs text-neutral-500">
                                             No {coursesLower} on this page yet — add them in the{' '}
                                             {coursesTerm} tab.
                                         </p>
@@ -381,13 +382,13 @@ export const CourseFinderEditor = ({ value, courses, onChange }: Props) => {
                                                 />
                                                 <span className="truncate">{nameOf(course)}</span>
                                                 {course.levelName && (
-                                                    <span className="shrink-0 text-neutral-400">
+                                                    <span className="shrink-0 text-neutral-500">
                                                         {course.levelName}
                                                     </span>
                                                 )}
                                                 {!picked.includes(course.packageSessionId) &&
                                                     elsewhere.length > 0 && (
-                                                        <span className="shrink-0 text-neutral-400">
+                                                        <span className="shrink-0 text-neutral-500">
                                                             on {elsewhere.join(', ')}
                                                         </span>
                                                     )}

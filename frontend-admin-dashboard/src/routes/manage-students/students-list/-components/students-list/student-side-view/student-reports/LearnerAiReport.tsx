@@ -3,7 +3,8 @@ import { format } from 'date-fns';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkBreaks from 'remark-breaks';
-import { CircleNotch, Lightbulb, Sparkle } from '@phosphor-icons/react';
+import { CircleNotch, Lightbulb } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { AiEstimateNote } from '@/components/common/report-visuals/ai-estimate';
 import { ReportBlock } from '@/components/common/report-visuals/blocks';
@@ -11,6 +12,7 @@ import { REPORT_COLORS, tint } from '@/components/common/report-visuals/palette'
 import type { V2ReportData, V2Strength } from '@/types/student-analysis';
 import type { ReportFlowItem, ReportSectionMeta } from './report-pages';
 import type { LearnerAiReport } from './use-learner-ai-report';
+import { Table, TableCell, TableHead } from '@/components/ui/table';
 
 export const AI_REPORT_SECTIONS = [
     'AI_SUMMARY',
@@ -100,7 +102,7 @@ export const LearnerAiStatusCard = ({
                 <>
                     <AiEstimateNote instituteId={instituteId} learners={1} />
                     <MyButton scale="small" onClick={ai.run}>
-                        <Sparkle className="size-3.5" />
+                        <AiMark className="size-3.5" />
                         Run AI analysis
                     </MyButton>
                 </>
@@ -182,17 +184,17 @@ const Markdown = ({ text }: { text: string }) => (
                     <ol className="mb-2 list-decimal pl-5 last:mb-0">{children}</ol>
                 ),
                 table: ({ children }: MdProps) => (
-                    <table className="mb-2 w-full border-collapse text-xs last:mb-0">
+                    <Table compact className="mb-2">
                         {children}
-                    </table>
+                    </Table>
                 ),
                 th: ({ children }: MdProps) => (
-                    <th className="border border-neutral-200 bg-neutral-50 px-2 py-1 text-left font-semibold">
+                    <TableHead>
                         {children}
-                    </th>
+                    </TableHead>
                 ),
                 td: ({ children }: MdProps) => (
-                    <td className="border border-neutral-200 px-2 py-1">{children}</td>
+                    <TableCell>{children}</TableCell>
                 ),
             }}
         >
@@ -281,15 +283,15 @@ export const buildAiBlocks = (
                 className="flex gap-3 rounded-xl px-4 py-4"
                 style={{ background: tint(brand, 0.92) }}
             >
-                <Sparkle className="size-6 shrink-0" weight="fill" style={{ color: brand }} />
+                <AiMark className="size-6 shrink-0" weight="fill" style={{ color: brand }} />
                 <div className="flex flex-col gap-1.5">
                     <span
-                        className="text-2xs font-semibold uppercase tracking-wider"
+                        className="text-caption font-medium"
                         style={{ color: brand }}
                     >
                         AI summary
                     </span>
-                    <h3 className="text-base font-semibold leading-snug text-neutral-800">
+                    <h3 className="text-title text-neutral-900">
                         {data.overview.one_line}
                     </h3>
                     {paragraphs.map((p) => (
@@ -345,7 +347,7 @@ export const buildAiBlocks = (
                         return (
                             <li key={`${s.area}-${i}`} className="flex gap-3">
                                 <span
-                                    className="flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
+                                    className="flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
                                     style={{ background: brand }}
                                 >
                                     {i + 1}
@@ -393,7 +395,7 @@ export const buildAiBlocks = (
                     <section className="flex flex-col gap-2">
                         {i === 0 && (
                             <h3
-                                className="border-b border-neutral-200 pb-1 text-base font-semibold"
+                                className="border-b border-neutral-200 pb-1 text-title text-neutral-900"
                                 style={{ color: brand }}
                             >
                                 {title}

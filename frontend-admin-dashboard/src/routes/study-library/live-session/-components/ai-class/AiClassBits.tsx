@@ -1,9 +1,11 @@
-import { ArrowClockwise, Robot, WarningCircle } from '@phosphor-icons/react';
+import { ArrowClockwise, WarningCircle } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
+import { Initials } from '@/components/design-system/initials';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
-import { Badge } from '@/components/ui/badge';
 import { getPublicUrl } from '@/services/upload_file';
+import { codeToWords } from '@/lib/formatters';
 import { isAiClassLinkType } from '../../-utils/ai-class';
 
 /** Says on a card that a class is taught by the AI teacher. Nothing for any other class. */
@@ -11,10 +13,10 @@ export function AiClassBadge({ linkType }: { linkType?: string | null }) {
     const { t } = useTranslation('studyLibraryAiClass');
     if (!isAiClassLinkType(linkType)) return null;
     return (
-        <Badge className="gap-1.5 whitespace-nowrap rounded-full border-info-200 bg-info-50 px-2.5 py-1 font-medium text-info-600 shadow-none hover:bg-info-50">
-            <Robot size={12} weight="fill" />
+        <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-info-50 px-2 py-0.5 text-caption font-medium text-info-700">
+            <AiMark size={12} />
             {t('platform')}
-        </Badge>
+        </span>
     );
 }
 
@@ -27,7 +29,9 @@ export function PlatformName({
     fallback: string;
 }) {
     const { t } = useTranslation('studyLibraryAiClass');
-    return <>{isAiClassLinkType(linkType) ? t('platform') : linkType || fallback}</>;
+    if (isAiClassLinkType(linkType)) return <>{t('platform')}</>;
+    const known = linkType && linkType.toUpperCase() !== 'UNKNOWN';
+    return <>{known ? codeToWords(linkType) : fallback}</>;
 }
 
 export function AiTeacherPicture({ name, fileId }: { name: string; fileId?: string | null }) {
@@ -40,12 +44,13 @@ export function AiTeacherPicture({ name, fileId }: { name: string; fileId?: stri
     if (url) {
         return <img src={url} alt="" className="size-10 shrink-0 rounded-full object-cover" />;
     }
+    if (name.trim()) return <Initials name={name} className="size-10" />;
     return (
         <span
             aria-hidden
-            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-50 text-subtitle text-primary-500"
+            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-600"
         >
-            {name.trim().charAt(0).toUpperCase() || <Robot size={20} />}
+            <AiMark size={20} />
         </span>
     );
 }
@@ -63,7 +68,7 @@ export function LoadProblem({ text, onRetry }: { text: string; onRetry: () => vo
                 {text}
             </p>
             <MyButton type="button" buttonType="secondary" scale="small" onClick={onRetry}>
-                <ArrowClockwise size={14} className="mr-1.5" />
+                <ArrowClockwise size={14} />
                 {t('retry')}
             </MyButton>
         </div>

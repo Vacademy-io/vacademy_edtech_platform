@@ -49,7 +49,7 @@
         "loadingPythonEnv": "Загрузка среды Python (при первом запуске это может занять несколько секунд)...",
         "noOutputYet": "Результата пока нет. Нажмите \"Запустить код\", чтобы выполнить.",
         "failedToLoadScript": "Не удалось загрузить сценарий",
-        "mermaidSectionEmpty": "⚠️ В разделе Mermaid нет содержимого",
+        "mermaidSectionEmpty": "В разделе Mermaid нет содержимого",
         "youtubeVideoAvailable": "Доступно видео YouTube",
         "noVideoUrlFound": "URL видео не найден",
         "checkContentForYoutubeLinks": "Проверьте, есть ли в содержимом ссылки на YouTube"

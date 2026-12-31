@@ -2,6 +2,15 @@ import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
+// The real English words, read from the catalog.
+vi.mock('react-i18next', async () => {
+    const words = (await import('../../../../../../public/locales/en/designSystem.json')).default;
+    const read = (key: string) =>
+        key
+            .split('.')
+            .reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], words);
+    return { useTranslation: () => ({ t: read }) };
+});
 vi.mock('@/hooks/use-compact-mode', () => ({ useCompactMode: () => ({ isCompact: false }) }));
 
 import { MultiSelectFilter, type MultiSelectOption } from '../../multi-select-filter';
@@ -78,7 +87,7 @@ describe('MultiSelectFilter with sub-statuses', () => {
     it('says so when nothing matches', () => {
         type(open(), 'zzz');
         expect(shown()).toEqual([]);
-        expect(screen.getByText('No options found.')).toBeTruthy();
+        expect(screen.getByText('No matches')).toBeTruthy();
     });
 
     it('still searches a flat list', () => {

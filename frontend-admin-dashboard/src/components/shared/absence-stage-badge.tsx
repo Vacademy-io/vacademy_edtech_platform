@@ -23,7 +23,7 @@ export const AbsenceStageBadge = ({
         <span
             title={title}
             className={cn(
-                'inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-caption font-semibold ring-1',
+                'inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-caption font-medium ring-1',
                 STAGE_TONE_CLASSES[stageTone(stage)],
                 className
             )}

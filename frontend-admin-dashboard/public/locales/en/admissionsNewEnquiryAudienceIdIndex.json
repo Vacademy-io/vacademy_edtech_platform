@@ -87,7 +87,7 @@
         "saving": "Saving..."
     },
     "toasts": {
-        "submitSuccess": "Enquiry submitted successfully!",
+        "submitSuccess": "Enquiry submitted",
         "submitSuccessDescription": "Enquiry ID: {{enquiryId}}",
         "submitFailed": "Failed to submit enquiry",
         "childNameRequired": "Child name is required",

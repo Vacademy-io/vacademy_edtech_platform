@@ -75,7 +75,10 @@ export const CoursePageSettingsCard = ({ value, onChange }: CoursePageSettingsCa
             })}
             {current.series !== false && (
                 <div className="space-y-1">
-                    <Label htmlFor="course-page-series-limit" className="text-xs font-medium">
+                    <Label
+                        htmlFor="course-page-series-limit"
+                        className="text-caption text-neutral-600"
+                    >
                         {t('global.coursePage.seriesLimit')}
                     </Label>
                     <Input

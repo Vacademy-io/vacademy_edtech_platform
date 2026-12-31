@@ -15,19 +15,22 @@ import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { reportApiError } from '@/lib/report-api-error';
 import {
-    Copy,
-    Plus,
-    Trash,
-    Warning,
-    Lightning,
-    Globe,
-    Table as TableIcon,
     Article,
-    UsersThree,
     ChatTeardrop,
-    Record,
+    Copy,
     DotsSixVertical,
-    TrashSimple, PencilSimple } from '@phosphor-icons/react';
+    Globe,
+    ImageSquare,
+    Lightning,
+    PencilSimple,
+    Plus,
+    Record,
+    Table as TableIcon,
+    Trash,
+    TrashSimple,
+    UsersThree,
+    Warning,
+} from '@phosphor-icons/react';
 import { Switch } from '@/components/ui/switch';
 import {
     FormFieldRow,
@@ -45,7 +48,15 @@ import { fetchInstituteDefaultFields } from '@/services/custom-field-mappings';
 import { getInstituteId as getInstId } from '@/constants/helper';
 import { buildWaitingRoomOptions, buildWaitingRoomTypeOptions } from '../-constants/options';
 import { UploadFileInS3 } from '@/services/upload_file';
-import { UploadSimple, X as XIcon, MusicNote, MagnifyingGlass, CircleNotch, DownloadSimple, CheckCircle, VideoCamera } from '@phosphor-icons/react';
+import {
+    UploadSimple,
+    X as XIcon,
+    MusicNote,
+    CircleNotch,
+    DownloadSimple,
+    CheckCircle,
+    VideoCamera,
+} from '@phosphor-icons/react';
 import {
     SessionContentDestinationPicker,
     type DestinationBatch,
@@ -129,6 +140,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { LockKey, BellRinging, UsersThree as UsersThreeIcon } from '@phosphor-icons/react';
 import { AccessType, InputType } from '../../-constants/enums';
 import { z } from 'zod';
+import { SearchField } from '@/components/design-system/search-field';
+import { actionName } from '@/lib/action-names';
 
 const buildTimeOptions = (t: TFunction) => [
     { label: t('timeOptions.5m'), value: '5m' },
@@ -1476,8 +1489,8 @@ export function BulkScheduleGrid() {
             >
                 <div className="grid gap-3 sm:grid-cols-2">
                     <div className="flex flex-col gap-1">
-                        <label className="text-sm font-medium text-neutral-700">
-                            {t('config.timezoneLabel')} <span className="text-danger-600">*</span>
+                        <label className="text-body font-medium text-neutral-800">
+                            {t('config.timezoneLabel')}<span className="ms-0.5 text-danger-600">*</span>
                         </label>
                         <Select
                             value={watchedTimeZone}
@@ -1485,7 +1498,7 @@ export function BulkScheduleGrid() {
                                 form.setValue('timeZone', v, { shouldValidate: true })
                             }
                         >
-                            <SelectTrigger className="h-9 w-full">
+                            <SelectTrigger aria-label={t('config.timezoneLabel')} className="h-9 w-full">
                                 <SelectValue placeholder={t('config.selectTimezone')} />
                             </SelectTrigger>
                             <SelectContent>
@@ -1502,7 +1515,7 @@ export function BulkScheduleGrid() {
                         name="sharedOptions.defaultPlatform"
                         render={({ field }) => (
                             <div className="flex flex-col gap-1">
-                                <label className="text-sm font-medium text-neutral-700">
+                                <label className="text-body font-medium text-neutral-800">
                                     {t('config.defaultPlatformLabel')}
                                 </label>
                                 <Select
@@ -1525,7 +1538,7 @@ export function BulkScheduleGrid() {
                                         });
                                     }}
                                 >
-                                    <SelectTrigger className="h-9 w-full">
+                                    <SelectTrigger aria-label={t('config.defaultPlatformLabel')} className="h-9 w-full">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -1539,7 +1552,7 @@ export function BulkScheduleGrid() {
                                         ))}
                                     </SelectContent>
                                 </Select>
-                                <span className="text-[11px] text-neutral-500">
+                                <span className="text-2xs text-neutral-500">
                                     {t('config.defaultPlatformHint')}
                                 </span>
                             </div>
@@ -1619,7 +1632,7 @@ export function BulkScheduleGrid() {
                                 control={form.control}
                                 name="sharedOptions.enableWaitingRoom"
                                 render={({ field }) => (
-                                    <Switch
+                                    <Switch aria-label={t('sharedSettings.waitingRoomTitle')}
                                         checked={field.value}
                                         onCheckedChange={field.onChange}
                                     />
@@ -1690,7 +1703,7 @@ export function BulkScheduleGrid() {
                                     WaitingRoomType.PRE_JOINING && (
                                     <>
                                 <div>
-                                    <label className="text-xs font-medium text-neutral-600">
+                                    <label className="text-caption font-medium text-neutral-600">
                                         {t('sharedSettings.thumbnailLabel')}
                                     </label>
                                     <input
@@ -1712,7 +1725,7 @@ export function BulkScheduleGrid() {
                                             onClick={() => thumbInputRef.current?.click()}
                                             disabled={thumbnailUploading}
                                         >
-                                            <UploadSimple size={14} className="mr-1" />
+                                            <UploadSimple size={14} />
                                             {thumbnailFile
                                                 ? t('sharedSettings.replace')
                                                 : t('sharedSettings.upload')}
@@ -1723,7 +1736,7 @@ export function BulkScheduleGrid() {
                                             </span>
                                         )}
                                         {thumbnailFile && !thumbnailUploading && (
-                                            <span className="flex max-w-[160px] items-center gap-1 truncate rounded border border-primary-300 bg-primary-50 px-2 py-1 text-xs text-primary-700">
+                                            <span className="flex max-w-[160px] items-center gap-1 truncate rounded-full bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-700">
                                                 <span className="truncate">
                                                     {thumbnailFile.name}
                                                 </span>
@@ -1740,7 +1753,7 @@ export function BulkScheduleGrid() {
                                     </div>
                                 </div>
                                 <div>
-                                    <label className="text-xs font-medium text-neutral-600">
+                                    <label className="text-caption font-medium text-neutral-600">
                                         {t('sharedSettings.backgroundScoreLabel')}
                                     </label>
                                     <input
@@ -1762,7 +1775,7 @@ export function BulkScheduleGrid() {
                                             onClick={() => musicInputRef.current?.click()}
                                             disabled={musicUploading}
                                         >
-                                            <UploadSimple size={14} className="mr-1" />
+                                            <UploadSimple size={14} />
                                             {musicFile
                                                 ? t('sharedSettings.replace')
                                                 : t('sharedSettings.upload')}
@@ -1773,7 +1786,7 @@ export function BulkScheduleGrid() {
                                             </span>
                                         )}
                                         {musicFile && !musicUploading && (
-                                            <span className="flex max-w-[160px] items-center gap-1 truncate rounded border border-primary-300 bg-primary-50 px-2 py-1 text-xs text-primary-700">
+                                            <span className="flex max-w-[160px] items-center gap-1 truncate rounded-full bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-700">
                                                 <MusicNote size={12} />
                                                 <span className="truncate">{musicFile.name}</span>
                                                 <button
@@ -1854,7 +1867,7 @@ export function BulkScheduleGrid() {
                                     control={form.control}
                                     name="sharedOptions.enableFeedback"
                                     render={({ field }) => (
-                                        <Switch
+                                        <Switch aria-label={t('sharedSettings.feedbackTitle')}
                                             checked={field.value}
                                             onCheckedChange={field.onChange}
                                         />
@@ -1869,7 +1882,7 @@ export function BulkScheduleGrid() {
                                             <div className="text-xs font-medium text-neutral-700">
                                                 {t('sharedSettings.feedbackCompulsoryLabel')}
                                             </div>
-                                            <div className="mt-0.5 text-[11px] text-neutral-500">
+                                            <div className="mt-0.5 text-2xs text-neutral-500">
                                                 {t('sharedSettings.feedbackCompulsoryDescription')}
                                             </div>
                                         </div>
@@ -1877,7 +1890,7 @@ export function BulkScheduleGrid() {
                                             control={form.control}
                                             name="sharedOptions.feedbackCompulsory"
                                             render={({ field }) => (
-                                                <Switch
+                                                <Switch aria-label={t('sharedSettings.feedbackCompulsoryLabel')}
                                                     checked={field.value ?? false}
                                                     onCheckedChange={field.onChange}
                                                 />
@@ -1902,21 +1915,15 @@ export function BulkScheduleGrid() {
                                                         `sharedOptions.feedbackQuestions.${idx}.enabled` as const
                                                     }
                                                     render={({ field }) => (
-                                                        <Checkbox
+                                                        <Checkbox aria-label={q.label}
                                                             checked={field.value ?? true}
                                                             onCheckedChange={field.onChange}
-                                                            className={cn(
-                                                                'size-4 rounded-sm border-2 shadow-none',
-                                                                field.value
-                                                                    ? 'border-none bg-primary-500 text-white'
-                                                                    : ''
-                                                            )}
                                                         />
                                                     )}
                                                 />
                                                 <span className="text-sm">
                                                     {q.label}
-                                                    <span className="ml-1 text-xs text-neutral-400">
+                                                    <span className="ms-1 text-xs text-neutral-500">
                                                         (
                                                         {q.type === 'star_rating'
                                                             ? t('sharedSettings.ratingSuffix')
@@ -1939,7 +1946,7 @@ export function BulkScheduleGrid() {
                                                         className={cn(
                                                             'w-fit rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors',
                                                             field.value
-                                                                ? 'bg-primary-100 text-primary-700'
+                                                                ? 'bg-primary-50 text-primary-700'
                                                                 : 'bg-neutral-100 text-neutral-500'
                                                         )}
                                                     >
@@ -1974,7 +1981,7 @@ export function BulkScheduleGrid() {
                                 control={form.control}
                                 name="sharedOptions.recordSession"
                                 render={({ field }) => (
-                                    <Switch
+                                    <Switch aria-label={t('sharedSettings.recordingTitle')}
                                         checked={field.value}
                                         onCheckedChange={field.onChange}
                                     />
@@ -2300,53 +2307,53 @@ export function BulkScheduleGrid() {
                         <Table className="min-w-[1200px]">
                             <TableHeader className="sticky top-0 z-10 bg-neutral-50">
                                 <TableRow className="border-neutral-200">
-                                    <TableHead className="w-10 text-center text-[11px] uppercase tracking-wide text-neutral-500">
+                                    <TableHead className="w-10 text-center text-caption text-neutral-500">
                                         {t('sessionsSection.columns.number')}
                                     </TableHead>
-                                    <TableHead className="min-w-[180px] text-[11px] uppercase tracking-wide text-neutral-500">
+                                    <TableHead className="min-w-[180px] text-caption text-neutral-500">
                                         {t('sessionsSection.columns.title')}
                                     </TableHead>
-                                    <TableHead className="min-w-[130px] text-[11px] uppercase tracking-wide text-neutral-500">
+                                    <TableHead className="min-w-[130px] text-caption text-neutral-500">
                                         {t('sessionsSection.columns.subject')}
                                     </TableHead>
-                                    <TableHead className="min-w-[150px] text-[11px] uppercase tracking-wide text-neutral-500">
+                                    <TableHead className="min-w-[150px] text-caption text-neutral-500">
                                         {t('sessionsSection.columns.date')}
                                     </TableHead>
-                                    <TableHead className="min-w-[110px] text-[11px] uppercase tracking-wide text-neutral-500">
+                                    <TableHead className="min-w-[110px] text-caption text-neutral-500">
                                         {t('sessionsSection.columns.start')}
                                     </TableHead>
-                                    <TableHead className="min-w-[80px] text-[11px] uppercase tracking-wide text-neutral-500">
+                                    <TableHead className="min-w-[80px] text-caption text-neutral-500">
                                         {t('sessionsSection.columns.hrs')}
                                     </TableHead>
-                                    <TableHead className="min-w-[80px] text-[11px] uppercase tracking-wide text-neutral-500">
+                                    <TableHead className="min-w-[80px] text-caption text-neutral-500">
                                         {t('sessionsSection.columns.mins')}
                                     </TableHead>
-                                    <TableHead className="min-w-[140px] text-[11px] uppercase tracking-wide text-neutral-500">
+                                    <TableHead className="min-w-[140px] text-caption text-neutral-500">
                                         {t('sessionsSection.columns.platform')}
                                     </TableHead>
-                                    <TableHead className="min-w-[220px] text-[11px] uppercase tracking-wide text-neutral-500">
+                                    <TableHead className="min-w-[220px] text-caption text-neutral-500">
                                         {t('sessionsSection.columns.link')}
                                     </TableHead>
-                                    <TableHead className="min-w-[160px] text-[11px] uppercase tracking-wide text-neutral-500">
+                                    <TableHead className="min-w-[160px] text-caption text-neutral-500">
                                         {t('sessionsSection.columns.batches')}
                                     </TableHead>
-                                    <TableHead className="min-w-44 text-2xs uppercase tracking-wide text-neutral-500">
+                                    <TableHead className="min-w-44 text-caption text-neutral-500">
                                         {t('sessionsSection.columns.teacher')}
                                     </TableHead>
                                     {autoUploadConfigurable && (
-                                        <TableHead className="min-w-28 text-2xs uppercase tracking-wide text-neutral-500">
+                                        <TableHead className="min-w-28 text-caption text-neutral-500">
                                             {t('sessionsSection.columns.recording')}
                                         </TableHead>
                                     )}
-                                    <TableHead className="min-w-[160px] text-[11px] uppercase tracking-wide text-neutral-500">
+                                    <TableHead className="min-w-[160px] text-caption text-neutral-500">
                                         {t('sessionsSection.columns.waitingRoom')}
                                     </TableHead>
                                     {liveSessionSettings.descriptionEnabled && (
-                                        <TableHead className="min-w-[140px] text-[11px] uppercase tracking-wide text-neutral-500">
+                                        <TableHead className="min-w-[140px] text-caption text-neutral-500">
                                             {t('sessionsSection.columns.description')}
                                         </TableHead>
                                     )}
-                                    <TableHead className="w-20 text-right text-[11px] uppercase tracking-wide text-neutral-500">
+                                    <TableHead className="w-20 text-end text-caption text-neutral-500">
                                         {t('sessionsSection.columns.actions')}
                                     </TableHead>
                                 </TableRow>
@@ -2456,7 +2463,7 @@ export function BulkScheduleGrid() {
                                 {
                                     label: (
                                         <div className="flex flex-row gap-1">
-                                            <div className="font-bold">{t('access.privateLabel')}</div>
+                                            <div className="font-semibold">{t('access.privateLabel')}</div>
                                             {t('access.privateDescription')}
                                         </div>
                                     ),
@@ -2465,7 +2472,7 @@ export function BulkScheduleGrid() {
                                 {
                                     label: (
                                         <div className="flex flex-row gap-1">
-                                            <div className="font-bold">{t('access.publicLabel')}</div>
+                                            <div className="font-semibold">{t('access.publicLabel')}</div>
                                             {t('access.publicDescription')}
                                         </div>
                                     ),
@@ -2650,7 +2657,7 @@ export function BulkScheduleGrid() {
             >
                 <div className="flex flex-col gap-5">
                     <div>
-                        <div className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                        <div className="text-caption font-medium text-neutral-500">
                             {t('notifications.channels')}
                         </div>
                         <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -2677,12 +2684,6 @@ export function BulkScheduleGrid() {
                                             <Checkbox
                                                 checked={!!field.value}
                                                 onCheckedChange={field.onChange}
-                                                className={cn(
-                                                    'size-4 rounded-sm border-2 shadow-none',
-                                                    field.value
-                                                        ? 'border-none bg-primary-500 text-white'
-                                                        : ''
-                                                )}
                                             />
                                             <span className="text-sm">{label}</span>
                                         </label>
@@ -2693,7 +2694,7 @@ export function BulkScheduleGrid() {
                     </div>
 
                     <div>
-                        <div className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                        <div className="text-caption font-medium text-neutral-500">
                             {t('notifications.triggers')}
                         </div>
                         <p className="mt-0.5 text-xs text-neutral-500">
@@ -2708,12 +2709,6 @@ export function BulkScheduleGrid() {
                                         <Checkbox
                                             checked={field.value}
                                             onCheckedChange={field.onChange}
-                                            className={cn(
-                                                'size-4 rounded-sm border-2 shadow-none',
-                                                field.value
-                                                    ? 'border-none bg-primary-500 text-white'
-                                                    : ''
-                                            )}
                                         />
                                         {t('notifications.onCreate')}
                                     </label>
@@ -2738,7 +2733,7 @@ export function BulkScheduleGrid() {
                                                         value={field.value}
                                                         onValueChange={field.onChange}
                                                     >
-                                                        <SelectTrigger className="h-9 w-56">
+                                                        <SelectTrigger aria-label={t('notifications.selectReminderTime')} className="h-9 w-56">
                                                             <SelectValue placeholder={t('notifications.selectReminderTime')} />
                                                         </SelectTrigger>
                                                         <SelectContent>
@@ -2785,12 +2780,6 @@ export function BulkScheduleGrid() {
                                         <Checkbox
                                             checked={field.value}
                                             onCheckedChange={field.onChange}
-                                            className={cn(
-                                                'size-4 rounded-sm border-2 shadow-none',
-                                                field.value
-                                                    ? 'border-none bg-primary-500 text-white'
-                                                    : ''
-                                            )}
                                         />
                                         {t('notifications.onLive')}
                                     </label>
@@ -2804,12 +2793,6 @@ export function BulkScheduleGrid() {
                                         <Checkbox
                                             checked={field.value}
                                             onCheckedChange={field.onChange}
-                                            className={cn(
-                                                'size-4 rounded-sm border-2 shadow-none',
-                                                field.value
-                                                    ? 'border-none bg-primary-500 text-white'
-                                                    : ''
-                                            )}
                                         />
                                         {t('notifications.onAttendance')}
                                     </label>
@@ -2824,12 +2807,6 @@ export function BulkScheduleGrid() {
                                             <Checkbox
                                                 checked={field.value ?? false}
                                                 onCheckedChange={field.onChange}
-                                                className={cn(
-                                                    'size-4 rounded-sm border-2 shadow-none',
-                                                    field.value
-                                                        ? 'border-none bg-primary-500 text-white'
-                                                        : ''
-                                                )}
                                             />
                                             {t('notifications.onRegistration')}
                                         </label>
@@ -2841,7 +2818,7 @@ export function BulkScheduleGrid() {
                 </div>
             </SectionCard>
 
-            <div data-assistant-fab="avoid-phone" className="sticky bottom-0 -mx-4 flex flex-wrap items-center justify-end gap-3 border-t border-neutral-200 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-0 sm:rounded-lg sm:border sm:px-4">
+            <div data-assistant-fab="avoid-phone" className="sticky bottom-0 -mx-4 flex flex-wrap items-center justify-end gap-3 border-t border-neutral-200 bg-white px-4 py-3 sm:-mx-0 sm:rounded-lg sm:border sm:px-4">
                 <MyButton
                     type="button"
                     buttonType="primary"
@@ -2931,12 +2908,12 @@ export function BulkScheduleGrid() {
                 {regFields?.map((regField, idx) => (
                     <div className="flex flex-col items-start gap-4" key={idx}>
                         <div className="flex w-full flex-col gap-1.5">
-                            <h1 className="text-sm">
+                            <p className="text-sm font-medium">
                                 {regField.label}
                                 {regField.required && (
-                                    <span className="text-danger-600">*</span>
+                                    <span className="ms-0.5 text-danger-600">*</span>
                                 )}
-                            </h1>
+                            </p>
                             <CustomFieldRenderer
                                 type={regField.type}
                                 name={regField.label}
@@ -3007,20 +2984,19 @@ export function BulkScheduleGrid() {
                 <DialogContent className="w-full sm:max-w-lg">
                     <DialogHeader>
                         <div className="flex items-start gap-3">
-                            <span
-                                className={cn(
-                                    'flex size-10 shrink-0 items-center justify-center rounded-full',
-                                    resultDialog && resultDialog.failed > 0
-                                        ? 'bg-warning-100 text-warning-600'
-                                        : 'bg-success-100 text-success-600'
-                                )}
-                            >
-                                {resultDialog && resultDialog.failed > 0 ? (
-                                    <Warning size={22} weight="fill" />
-                                ) : (
-                                    <CheckCircle size={22} weight="fill" />
-                                )}
-                            </span>
+                            {resultDialog && resultDialog.failed > 0 ? (
+                                <Warning
+                                    size={22}
+                                    className="mt-0.5 shrink-0 text-warning-600"
+                                    aria-hidden
+                                />
+                            ) : (
+                                <CheckCircle
+                                    size={22}
+                                    className="mt-0.5 shrink-0 text-success-600"
+                                    aria-hidden
+                                />
+                            )}
                             <div className="min-w-0 flex-1">
                                 <DialogTitle>
                                     {resultDialog && resultDialog.failed > 0
@@ -3054,7 +3030,7 @@ export function BulkScheduleGrid() {
                     </DialogHeader>
                     {resultDialog && resultDialog.failed > 0 && (
                         <div className="flex flex-col gap-1.5">
-                            <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">
+                            <p className="text-caption font-medium text-neutral-500">
                                 {t('resultDialog.failedRowsHeading', { count: resultDialog.failed })}
                             </p>
                             <ScrollArea className="max-h-60 w-full overflow-x-hidden rounded-md border border-neutral-200 sm:max-h-72">
@@ -3085,7 +3061,7 @@ export function BulkScheduleGrid() {
                             </ScrollArea>
                         </div>
                     )}
-                    <DialogFooter className="gap-2">
+                    <DialogFooter>
                         <Button
                             variant="outline"
                             className="w-full sm:w-auto"
@@ -3093,7 +3069,7 @@ export function BulkScheduleGrid() {
                                 resultDialog && downloadResultsCsv(resultDialog.results, t)
                             }
                         >
-                            <DownloadSimple size={16} className="mr-1.5" />
+                            <DownloadSimple size={16} />
                             {t('resultDialog.downloadResults')}
                         </Button>
                         {resultDialog && resultDialog.failed > 0 && (
@@ -3110,7 +3086,7 @@ export function BulkScheduleGrid() {
                                 navigate({ to: '/study-library/live-session' })
                             }
                             disabled={!resultDialog || resultDialog.created === 0}
-                            className="w-full bg-primary-500 hover:bg-primary-600 sm:w-auto"
+                            className="w-full bg-primary-500 hover:bg-primary-solid-hover sm:w-auto"
                         >
                             {t('resultDialog.doneViewSessions')}
                         </Button>
@@ -3227,14 +3203,14 @@ const RowBatchPicker = ({ value, onChange, courses, sessionList }: RowBatchPicke
             >
                 <div className="space-y-2 border-b border-neutral-200 p-3">
                     <div>
-                        <div className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                        <div className="text-caption font-medium text-neutral-500">
                             {t('rowBatchPicker.session')}
                         </div>
                         <Select
                             value={activeSessionId ?? ''}
                             onValueChange={(v) => setActiveSessionId(v)}
                         >
-                            <SelectTrigger className="mt-1 h-8 w-full">
+                            <SelectTrigger aria-label={t('rowBatchPicker.selectSession')} className="mt-1 h-8 w-full">
                                 <SelectValue placeholder={t('rowBatchPicker.selectSession')} />
                             </SelectTrigger>
                             <SelectContent>
@@ -3246,28 +3222,15 @@ const RowBatchPicker = ({ value, onChange, courses, sessionList }: RowBatchPicke
                             </SelectContent>
                         </Select>
                     </div>
-                    <div className="relative">
-                        <MagnifyingGlass
-                            size={14}
-                            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-400"
-                        />
-                        <Input
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            placeholder={t('rowBatchPicker.searchPlaceholder')}
-                            className="h-8 pl-7 pr-7 text-xs"
-                        />
-                        {search && (
-                            <button
-                                type="button"
-                                onClick={() => setSearch('')}
-                                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-neutral-400 hover:text-neutral-600"
-                                aria-label={t('rowBatchPicker.clearSearch')}
-                            >
-                                <XIcon size={12} />
-                            </button>
-                        )}
-                    </div>
+                    <SearchField
+                        fill
+                        size="sm"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        placeholder={t('rowBatchPicker.searchPlaceholder')}
+                        onClear={() => setSearch('')}
+                        clearLabel={t('rowBatchPicker.clearSearch')}
+                    />
                 </div>
                 <div className="max-h-72 overflow-y-auto">
                     <div className="p-3">
@@ -3306,15 +3269,9 @@ const RowBatchPicker = ({ value, onChange, courses, sessionList }: RowBatchPicke
                                                 onCheckedChange={(c) =>
                                                     toggleCourse(course, c === true)
                                                 }
-                                                className={cn(
-                                                    'size-4 rounded-sm border-2 shadow-none',
-                                                    allSelected || indeterminate
-                                                        ? 'border-none bg-primary-500 text-white'
-                                                        : ''
-                                                )}
                                             />
                                             <span className="truncate">{course.courseName}</span>
-                                            <span className="ml-auto text-[10px] font-normal text-neutral-500">
+                                            <span className="ml-auto text-2xs font-normal text-neutral-500">
                                                 {selectedInCourse}/{total}
                                             </span>
                                         </label>
@@ -3338,12 +3295,6 @@ const RowBatchPicker = ({ value, onChange, courses, sessionList }: RowBatchPicke
                                                             onCheckedChange={(c) =>
                                                                 toggleLevel(item, c === true)
                                                             }
-                                                            className={cn(
-                                                                'size-3.5 rounded-sm border-2 shadow-none',
-                                                                checked
-                                                                    ? 'border-none bg-primary-500 text-white'
-                                                                    : ''
-                                                            )}
                                                         />
                                                         {level.name}
                                                     </label>
@@ -3495,11 +3446,13 @@ const RowWaitingRoomPicker = ({ row, shared, onChange }: RowWaitingRoomPickerPro
                         <span className="flex items-center gap-1">
                             {effectiveMinutes}m
                             {effectiveThumb && (
-                                <span title={t('waitingRoomPicker.thumbnailAttached')}>·🖼</span>
+                                <span title={t('waitingRoomPicker.thumbnailAttached')}>
+                                    <ImageSquare size={14} />
+                                </span>
                             )}
                             {isOverridden && (
                                 <span
-                                    className="ml-1 rounded-full bg-primary-100 px-1.5 text-[9px] font-semibold text-primary-700"
+                                    className="ms-1 rounded-full bg-neutral-100 px-1.5 text-2xs font-semibold text-neutral-700"
                                     title={t('waitingRoomPicker.overrideTooltip')}
                                 >
                                     {t('waitingRoomPicker.overrideBadge')}
@@ -3524,7 +3477,7 @@ const RowWaitingRoomPicker = ({ row, shared, onChange }: RowWaitingRoomPickerPro
                                 {t('waitingRoomPicker.description')}
                             </div>
                         </div>
-                        <Switch
+                        <Switch aria-label={t('waitingRoomPicker.title')}
                             checked={effectiveEnabled}
                             onCheckedChange={(v) => onChange({ enabled: v })}
                         />
@@ -3533,14 +3486,14 @@ const RowWaitingRoomPicker = ({ row, shared, onChange }: RowWaitingRoomPickerPro
                 {effectiveEnabled && (
                     <div className="space-y-3 p-3">
                         <div>
-                            <label className="text-xs font-medium text-neutral-600">
+                            <label className="text-caption font-medium text-neutral-600">
                                 {t('waitingRoomPicker.typeLabel')}
                             </label>
                             <Select
                                 value={effectiveWaitingRoomType}
                                 onValueChange={(v) => onChange({ waitingRoomType: v })}
                             >
-                                <SelectTrigger className="mt-1 h-8 w-full">
+                                <SelectTrigger aria-label={t('waitingRoomPicker.typeLabel')} className="mt-1 h-8 w-full">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -3553,14 +3506,14 @@ const RowWaitingRoomPicker = ({ row, shared, onChange }: RowWaitingRoomPickerPro
                             </Select>
                         </div>
                         <div>
-                            <label className="text-xs font-medium text-neutral-600">
+                            <label className="text-caption font-medium text-neutral-600">
                                 {t('waitingRoomPicker.openBeforeLabel')}
                             </label>
                             <Select
                                 value={effectiveMinutes}
                                 onValueChange={(v) => onChange({ minutes: v })}
                             >
-                                <SelectTrigger className="mt-1 h-8 w-full">
+                                <SelectTrigger aria-label={t('waitingRoomPicker.openBeforeLabel')} className="mt-1 h-8 w-full">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -3575,7 +3528,7 @@ const RowWaitingRoomPicker = ({ row, shared, onChange }: RowWaitingRoomPickerPro
                         {!isPreJoining && (
                             <>
                         <div>
-                            <label className="text-xs font-medium text-neutral-600">
+                            <label className="text-caption font-medium text-neutral-600">
                                 {t('waitingRoomPicker.thumbnailLabel')}
                             </label>
                             <input
@@ -3598,7 +3551,7 @@ const RowWaitingRoomPicker = ({ row, shared, onChange }: RowWaitingRoomPickerPro
                                     disabled={uploading}
                                     className="h-8"
                                 >
-                                    <UploadSimple size={14} className="mr-1" />
+                                    <UploadSimple size={14} />
                                     {effectiveThumb
                                         ? t('waitingRoomPicker.replace')
                                         : t('waitingRoomPicker.upload')}
@@ -3622,13 +3575,13 @@ const RowWaitingRoomPicker = ({ row, shared, onChange }: RowWaitingRoomPickerPro
                             </div>
                             {!row?.waitingRoomThumbnailFileId &&
                                 shared.waitingRoomThumbnailFileId && (
-                                    <p className="mt-1 text-[11px] text-neutral-400">
+                                    <p className="mt-1 text-2xs text-neutral-500">
                                         {t('waitingRoomPicker.usingSharedThumbnail')}
                                     </p>
                                 )}
                         </div>
                         <div>
-                            <label className="text-xs font-medium text-neutral-600">
+                            <label className="text-caption font-medium text-neutral-600">
                                 {t('waitingRoomPicker.backgroundScoreLabel')}
                             </label>
                             <input
@@ -3651,7 +3604,7 @@ const RowWaitingRoomPicker = ({ row, shared, onChange }: RowWaitingRoomPickerPro
                                     disabled={musicUploading}
                                     className="h-8"
                                 >
-                                    <UploadSimple size={14} className="mr-1" />
+                                    <UploadSimple size={14} />
                                     {effectiveMusic
                                         ? t('waitingRoomPicker.replace')
                                         : t('waitingRoomPicker.upload')}
@@ -3681,7 +3634,7 @@ const RowWaitingRoomPicker = ({ row, shared, onChange }: RowWaitingRoomPickerPro
                             </div>
                             {!row?.waitingRoomMusicFileId &&
                                 shared.waitingRoomMusicFileId && (
-                                    <p className="mt-1 text-[11px] text-neutral-400">
+                                    <p className="mt-1 text-2xs text-neutral-500">
                                         {t('waitingRoomPicker.usingSharedMusic')}
                                     </p>
                                 )}
@@ -3692,7 +3645,7 @@ const RowWaitingRoomPicker = ({ row, shared, onChange }: RowWaitingRoomPickerPro
                 )}
                 {isOverridden && (
                     <div className="flex items-center justify-between border-t border-neutral-200 px-3 py-2">
-                        <span className="text-[11px] text-neutral-500">
+                        <span className="text-2xs text-neutral-500">
                             {t('waitingRoomPicker.overriddenHint')}
                         </span>
                         <Button
@@ -3759,7 +3712,7 @@ function RowRecordingDestCell({
                         className={cn(
                             'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-xs font-medium transition-colors',
                             configured > 0
-                                ? 'border-primary-200 bg-primary-50 text-primary-500'
+                                ? 'border-primary-300 bg-primary-50 text-primary-700'
                                 : 'border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-100',
                             disabled && 'cursor-not-allowed opacity-50'
                         )}
@@ -3885,7 +3838,7 @@ const RowEditor = memo(function RowEditor({
                     className="h-8"
                 />
                 {rowErrors?.title && (
-                    <p className="mt-1 text-[11px] text-danger-600">
+                    <p className="mt-1 text-2xs text-danger-600">
                         {rowErrors.title.message as string}
                     </p>
                 )}
@@ -3901,7 +3854,7 @@ const RowEditor = memo(function RowEditor({
                                 field.onChange(v === '__none__' ? '' : v)
                             }
                         >
-                            <SelectTrigger className="h-8">
+                            <SelectTrigger aria-label={t('rowEditor.selectPlaceholder')} className="h-8">
                                 <SelectValue placeholder={t('rowEditor.selectPlaceholder')} />
                             </SelectTrigger>
                             <SelectContent>
@@ -3923,7 +3876,7 @@ const RowEditor = memo(function RowEditor({
                     className="h-8"
                 />
                 {rowErrors?.startDate && (
-                    <p className="mt-1 text-[11px] text-danger-600">
+                    <p className="mt-1 text-2xs text-danger-600">
                         {rowErrors.startDate.message as string}
                     </p>
                 )}
@@ -3935,7 +3888,7 @@ const RowEditor = memo(function RowEditor({
                     className="h-8"
                 />
                 {rowErrors?.startTime && (
-                    <p className="mt-1 text-[11px] text-danger-600">
+                    <p className="mt-1 text-2xs text-danger-600">
                         {rowErrors.startTime.message as string}
                     </p>
                 )}
@@ -3958,7 +3911,7 @@ const RowEditor = memo(function RowEditor({
                     className="h-8"
                 />
                 {rowErrors?.durationMinutes && (
-                    <p className="mt-1 text-[11px] text-danger-600">
+                    <p className="mt-1 text-2xs text-danger-600">
                         {rowErrors.durationMinutes.message as string}
                     </p>
                 )}
@@ -3998,7 +3951,7 @@ const RowEditor = memo(function RowEditor({
                     className="h-8"
                 />
                 {rowErrors?.link && (
-                    <p className="mt-1 text-[11px] text-danger-600">
+                    <p className="mt-1 text-2xs text-danger-600">
                         {rowErrors.link.message as string}
                     </p>
                 )}
@@ -4017,7 +3970,7 @@ const RowEditor = memo(function RowEditor({
                     )}
                 />
                 {rowErrors?.selectedLevels && (
-                    <p className="mt-1 text-[11px] text-danger-600">
+                    <p className="mt-1 text-2xs text-danger-600">
                         {rowErrors.selectedLevels.message as string}
                     </p>
                 )}
@@ -4159,7 +4112,7 @@ const RowEditor = memo(function RowEditor({
                                         className="w-[420px] p-3"
                                         onOpenAutoFocus={(e) => e.preventDefault()}
                                     >
-                                        <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                                        <div className="mb-2 text-caption font-medium text-neutral-500">
                                             {t('rowEditor.descriptionForRow', { number: index + 1 })}
                                         </div>
                                         <RichTextEditor
@@ -4193,7 +4146,7 @@ const RowEditor = memo(function RowEditor({
                     <TooltipProvider>
                         <Tooltip>
                             <TooltipTrigger asChild>
-                                <Button
+                                <Button title={actionName('duplicate')}
                                     type="button"
                                     variant="ghost"
                                     size="icon"
@@ -4209,7 +4162,7 @@ const RowEditor = memo(function RowEditor({
                     <TooltipProvider>
                         <Tooltip>
                             <TooltipTrigger asChild>
-                                <Button
+                                <Button title={actionName('remove')}
                                     type="button"
                                     variant="ghost"
                                     size="icon"
@@ -4244,9 +4197,9 @@ function ReadyCountBadge({
         <Badge
             variant="secondary"
             className={cn(
-                'rounded-full px-2.5 py-1 text-xs',
+                'rounded-full px-2 py-0.5 text-caption font-medium',
                 validRowCount === totalRows && totalRows > 0
-                    ? 'bg-primary-100 text-primary-600'
+                    ? 'bg-primary-50 text-primary-700'
                     : ''
             )}
         >

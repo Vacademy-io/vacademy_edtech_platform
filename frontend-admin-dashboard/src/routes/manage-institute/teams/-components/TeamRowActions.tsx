@@ -76,7 +76,7 @@ export function MemberRowActions({
                         aria-label={t('actions.more')}
                         title={t('actions.more')}
                     >
-                        <DotsThree size={20} weight="bold" className="text-neutral-500" />
+                        <DotsThree size={20} className="text-neutral-500" />
                     </MyButton>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
@@ -187,7 +187,7 @@ export function InviteRowActions({
                         aria-label={t('actions.more')}
                         title={t('actions.more')}
                     >
-                        <DotsThree size={20} weight="bold" className="text-neutral-500" />
+                        <DotsThree size={20} className="text-neutral-500" />
                     </MyButton>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">

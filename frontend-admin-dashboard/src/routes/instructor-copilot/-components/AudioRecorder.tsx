@@ -43,7 +43,7 @@ export function AudioRecorder({ onRecordingComplete }: AudioRecorderProps) {
 
     return (
         <div className="space-y-4">
-            <div className="border-2 border-dashed border-gray-300 rounded-lg p-8">
+            <div className="border border-dashed border-neutral-300 rounded-lg p-8">
                 <div className="flex flex-col items-center gap-4">
                     {/* Recording Status */}
                     {isRecording && (
@@ -59,7 +59,7 @@ export function AudioRecorder({ onRecordingComplete }: AudioRecorderProps) {
                     )}
 
                     {/* Timer */}
-                    <div className="text-4xl font-mono font-bold text-gray-900">
+                    <div className="text-4xl font-mono font-semibold text-gray-900">
                         {formatTime(recordingTime)}
                     </div>
 
@@ -71,7 +71,7 @@ export function AudioRecorder({ onRecordingComplete }: AudioRecorderProps) {
                                 size="lg"
                                 className="bg-red-500 hover:bg-red-600 text-white"
                             >
-                                <Microphone size={20} className="mr-2" />
+                                <Microphone size={20} />
                                 {t('startRecording')}
                             </Button>
                         ) : (
@@ -82,7 +82,7 @@ export function AudioRecorder({ onRecordingComplete }: AudioRecorderProps) {
                                         size="lg"
                                         variant="outline"
                                     >
-                                        <Pause size={20} className="mr-2" />
+                                        <Pause size={20} />
                                         {t('pause')}
                                     </Button>
                                 ) : (
@@ -91,7 +91,7 @@ export function AudioRecorder({ onRecordingComplete }: AudioRecorderProps) {
                                         size="lg"
                                         variant="outline"
                                     >
-                                        <Play size={20} className="mr-2" />
+                                        <Play size={20} />
                                         {t('resume')}
                                     </Button>
                                 )}
@@ -100,7 +100,7 @@ export function AudioRecorder({ onRecordingComplete }: AudioRecorderProps) {
                                     size="lg"
                                     className="bg-gray-900 hover:bg-gray-800"
                                 >
-                                    <Stop size={20} className="mr-2" />
+                                    <Stop size={20} />
                                     {t('stop')}
                                 </Button>
                             </>
@@ -112,7 +112,7 @@ export function AudioRecorder({ onRecordingComplete }: AudioRecorderProps) {
                                 size="lg"
                                 variant="ghost"
                             >
-                                <ArrowCounterClockwise size={20} className="mr-2" />
+                                <ArrowCounterClockwise size={20} />
                                 {t('reset')}
                             </Button>
                         )}
@@ -130,7 +130,7 @@ export function AudioRecorder({ onRecordingComplete }: AudioRecorderProps) {
             {/* Real-time Transcription */}
             {isRecording && transcripts.length > 0 && (
                 <div className="border border-gray-200 rounded-lg p-4 bg-gray-50">
-                    <h3 className="text-sm font-semibold text-gray-700 mb-3">
+                    <h3 className="mb-3 text-body font-semibold text-neutral-900">
                         {t('transcriptionHeading')}
                     </h3>
                     <div className="space-y-2 max-h-48 overflow-y-auto">

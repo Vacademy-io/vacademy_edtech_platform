@@ -42,11 +42,11 @@ export function DataGapNotes({ notes }: { notes: string[] }) {
     return (
         <ul
             aria-label={t('diagnosis.gapsLabel')}
-            className="flex flex-col gap-2 rounded-lg border border-info-200 bg-info-50 p-3 text-info-700"
+            className="flex flex-col gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-neutral-700"
         >
             {notes.map((note, i) => (
                 <li key={`${i}-${note}`} className="flex items-start gap-2">
-                    <Info size={16} weight="fill" className="mt-0.5 shrink-0" />
+                    <Info size={16} className="mt-0.5 shrink-0" />
                     <span className="break-words text-caption">{note}</span>
                 </li>
             ))}

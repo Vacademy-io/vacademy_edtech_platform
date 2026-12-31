@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
-import { Notebook, Spinner, WarningCircle } from '@phosphor-icons/react';
+import { Notebook, Spinner } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
@@ -13,6 +13,7 @@ import { useGetUserBasicDetails } from '@/services/get_user_basic_details';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { teachBatchLabel } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-components/teach/teach-batches';
 import type { TeachBatch } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-components/teach/teach-batches';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 /**
  * "Class log" for one batch: every lecture taught in Teach mode, how far the
@@ -113,13 +114,20 @@ function ClassLogList({
 
     if (log.isError) {
         return (
-            <div className="flex flex-col items-center gap-3 py-10 text-center">
-                <WarningCircle size={28} className="text-danger-500" />
-                <p className="text-body text-neutral-600">{t('log.error')}</p>
-                <MyButton buttonType="secondary" scale="medium" onClick={() => void log.refetch()}>
-                    {t('player.retry')}
-                </MyButton>
-            </div>
+            <EmptyState
+                compact
+                tone="danger"
+                title={t('log.error')}
+                action={
+                    <MyButton
+                        buttonType="secondary"
+                        scale="medium"
+                        onClick={() => void log.refetch()}
+                    >
+                        {t('player.retry')}
+                    </MyButton>
+                }
+            />
         );
     }
 

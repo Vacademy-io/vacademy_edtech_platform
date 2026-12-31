@@ -82,7 +82,7 @@ export function OnboardingStepMenu({
                         layoutVariant="icon"
                         aria-label={t('menu.label', { step: step.step_name })}
                     >
-                        <DotsThreeVertical size={16} weight="bold" />
+                        <DotsThreeVertical size={16} />
                     </MyButton>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">

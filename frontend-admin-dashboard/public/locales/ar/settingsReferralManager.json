@@ -1,141 +1,114 @@
 {
     "header": {
-        "title": "برامج الإحالة",
-        "subtitle": "إدارة عدة برامج إحالة بهياكل مكافآت مختلفة",
-        "createNewProgram": "إنشاء برنامج جديد"
+        "createNewProgram": "برنامج جديد"
     },
     "emptyState": {
-        "title": "لم يتم إنشاء أي برنامج إحالة",
-        "description": "أنشئ أول برنامج إحالة لديك لبدء تحفيز الإحالات"
-    },
-    "rewardTypeLabels": {
-        "percentageDiscount": "خصم بالنسبة المئوية",
-        "fixedDiscount": "خصم ثابت",
-        "bonusContent": "محتوى إضافي",
-        "freeDays": "أيام مجانية",
-        "pointsSystem": "نظام النقاط"
+        "title": "لا يوجد برنامج إحالة بعد",
+        "description": "حدّد ما يحصل عليه الطالب عند إحضار صديق، وما يحصل عليه الصديق عند انضمامه."
     },
     "programCard": {
         "defaultBadge": "افتراضي",
         "refereeBenefit": {
-            "title": "مزايا المُحال إليه",
-            "empty": "لم يتم تكوين أي مزايا للمُحال إليه",
+            "title": "يحصل الطالب الجديد على",
+            "empty": "لا شيء",
             "percentOff": "خصم {{value}}%",
-            "amountOff": "خصم ₹{{value}}",
             "freeDays": "{{value}} أيام مجانية",
             "points": "{{value}} نقطة",
             "bonusContentFallback": "محتوى إضافي",
-            "templateLabel": "القالب: {{template}}"
+            "moneyOff": "خصم {{amount}}"
         },
         "referrerTiers": {
-            "title": "مستويات المُحيل",
-            "empty": "لم يتم تكوين أي مستويات للمُحيل",
+            "title": "يحصل الطالب الذي أحال على",
+            "empty": "لا شيء",
             "referralCount_zero": "{{count}} إحالة",
             "referralCount_one": "{{count}} إحالة",
             "referralCount_two": "{{count}} إحالتان",
             "referralCount_few": "{{count}} إحالات",
             "referralCount_many": "{{count}} إحالة",
             "referralCount_other": "{{count}} إحالة",
-            "pointsValue": "+{{value}} نقطة",
-            "percentUnit": "%",
-            "daysUnit": "ي",
-            "currencyUnit": "₹",
             "moreTiers_zero": "+{{count}} مستوى إضافي",
-            "moreTiers_one": "+{{count}} مستوى إضافي",
+            "moreTiers_one": "و{{count}} أخرى",
             "moreTiers_two": "+{{count}} مستويان إضافيان",
             "moreTiers_few": "+{{count}} مستويات إضافية",
             "moreTiers_many": "+{{count}} مستوى إضافيًا",
-            "moreTiers_other": "+{{count}} مستوى إضافيًا"
+            "moreTiers_other": "و{{count}} أخرى"
         },
         "settings": {
-            "title": "إعدادات البرنامج",
-            "vestingPeriod": "فترة الاستحقاق",
+            "vestingPeriod": "تُمنح المكافأة بعد",
             "days_zero": "{{count}} يوم",
             "days_one": "{{count}} يوم",
             "days_two": "{{count}} يومين",
             "days_few": "{{count}} أيام",
             "days_many": "{{count}} يومًا",
             "days_other": "{{count}} يومًا",
-            "combineOffers": "دمج العروض",
+            "combineOffers": "يُستخدم مع عروض أخرى",
             "yes": "نعم",
             "no": "لا"
         },
         "actions": {
-            "view": "عرض"
+            "view": "عرض التفاصيل",
+            "edit": "تعديل",
+            "duplicate": "إنشاء نسخة",
+            "delete": "حذف"
         }
     },
     "modal": {
-        "subtitle": "تفاصيل البرنامج وإعداداته",
-        "defaultBadge": "افتراضي",
-        "editProgram": "تعديل البرنامج",
+        "editProgram": "تعديل",
         "close": "إغلاق",
         "refereeBenefits": {
-            "title": "مزايا المُحال إليه (مرة واحدة)",
-            "percentUnit": "%",
-            "daysUnit": " أيام",
-            "pointsUnit": " نقطة",
-            "empty": "لم يتم تكوين أي مزايا للمُحال إليه لهذا البرنامج.",
-            "deliveryLabel": "التسليم:",
-            "emailBadge": "📧 البريد الإلكتروني",
-            "whatsappBadge": "💬 واتساب",
+            "title": "يحصل الطالب الجديد على",
+            "empty": "لا شيء. تُمنح المكافأة للطالب الذي أحال فقط.",
+            "deliveryLabel": "يُرسل عبر",
             "contentDetails": {
-                "title": "تفاصيل المحتوى",
-                "contentType": "نوع المحتوى:",
-                "titleLabel": "العنوان:",
-                "template": "القالب:",
+                "contentType": "نوع الملف",
+                "template": "القالب",
                 "templateValue": "القالب {{number}}",
-                "file": "الملف:",
-                "uploadedBadge": "✓ تم الرفع"
+                "file": "الملف",
+                "uploadedBadge": "تم الرفع"
             }
         },
         "referrerRewards": {
-            "title": "مكافآت المُحيل (على مستويات)",
             "referralCount_zero": "{{count}} إحالة",
             "referralCount_one": "{{count}} إحالة",
             "referralCount_two": "{{count}} إحالتان",
             "referralCount_few": "{{count}} إحالات",
             "referralCount_many": "{{count}} إحالة",
             "referralCount_other": "{{count}} إحالة",
-            "deliveryLabel": "التسليم:",
-            "emailBadge": "📧 البريد الإلكتروني",
-            "whatsappBadge": "💬 واتساب",
             "pointsSystemDetails": {
-                "title": "تفاصيل نظام النقاط",
-                "perReferral": "لكل إحالة:",
-                "pointsEarnedValue": "+{{value}} نقطة",
-                "rewardAt": "المكافأة عند:",
+                "rewardAt": "المكافأة عند",
                 "pointsValue": "{{value}} نقطة",
-                "referralsNeeded": "الإحالات المطلوبة:",
-                "reward": "المكافأة:",
+                "referralsNeeded": "الإحالات المطلوبة",
+                "reward": "المكافأة مقابل النقاط",
                 "percentOff": "خصم {{value}}%",
-                "daysOff": "{{value}} أيام",
-                "amountOff": "خصم {{value}}₹"
-            },
-            "contentDetails": {
-                "title": "تفاصيل المحتوى",
-                "contentType": "نوع المحتوى:",
-                "titleLabel": "العنوان:",
-                "template": "القالب:",
-                "templateValue": "القالب {{number}}",
-                "file": "الملف:",
-                "uploadedBadge": "✓ تم الرفع"
+                "daysOff": "{{value}} أيام"
             }
         },
         "settings": {
-            "title": "إعدادات البرنامج",
-            "vestingPeriod": "فترة الاستحقاق",
+            "title": "القواعد",
+            "vestingPeriod": "تُمنح المكافأة بعد",
             "days_zero": "{{count}} يوم",
             "days_one": "{{count}} يوم",
             "days_two": "{{count}} يومين",
             "days_few": "{{count}} أيام",
             "days_many": "{{count}} يومًا",
             "days_other": "{{count}} يومًا",
-            "combineWithOtherOffers": "الدمج مع عروض أخرى",
+            "combineWithOtherOffers": "يُستخدم مع عروض أخرى",
             "yes": "نعم",
             "no": "لا",
             "programStatus": "حالة البرنامج",
             "default": "افتراضي",
             "available": "متاح"
+        },
+        "reward": "المكافأة",
+        "channels": {
+            "email": "البريد الإلكتروني",
+            "whatsapp": "واتساب"
         }
+    },
+    "deleteDialog": {
+        "title": "حذف {{name}}؟",
+        "description": "لا يمكن التراجع عن هذا الإجراء.",
+        "cancel": "الاحتفاظ به",
+        "confirm": "حذف"
     }
 }

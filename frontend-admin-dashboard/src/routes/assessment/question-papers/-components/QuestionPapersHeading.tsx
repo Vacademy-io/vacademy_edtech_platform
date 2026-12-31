@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
-import { Plus, Sparkle, X } from '@phosphor-icons/react';
+import { Plus, X } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import {
     AlertDialog,
     AlertDialogCancel,
@@ -12,6 +13,7 @@ import useDialogStore from '../-global-states/question-paper-dialogue-close';
 import { Dispatch, SetStateAction, useState } from 'react';
 import { GenerateWithAiDialog } from './GenerateWithAiDialog';
 import { useTranslation } from 'react-i18next';
+import { PageTitle } from '@/components/design-system/page-header';
 
 interface QuestionPaperHeadingInterface {
     currentQuestionIndex: number;
@@ -41,9 +43,9 @@ export const QuestionPapersHeading = ({
             }`}
         >
             <div className="flex flex-col">
-                <h1 className="text-h3 font-bold text-neutral-600">
+                <PageTitle>
                     {t('heading')}
-                </h1>
+                </PageTitle>
                 <p className="text-neutral-600">{t('description')}</p>
             </div>
             <AlertDialog
@@ -51,19 +53,19 @@ export const QuestionPapersHeading = ({
                 onOpenChange={setIsMainQuestionPaperAddDialogOpen}
             >
                 <AlertDialogTrigger>
-                    <Button className="bg-primary-500 text-white">
+                    <Button className="bg-primary-500 text-primary-foreground">
                         <Plus />
                         {t('addQuestionPaper')}
                     </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent className="p-0">
-                    <div className="flex items-center justify-between rounded-md bg-primary-50">
-                        <h1 className="rounded-sm p-4 text-primary-500">
+                    <div className="flex items-center justify-between border-b border-neutral-200">
+                        <h2 className="text-title p-4 text-neutral-900">
                             {t('addQuestionPaper')}
-                        </h1>
+                        </h2>
                         <AlertDialogCancel
                             onClick={() => setIsMainQuestionPaperAddDialogOpen(false)}
-                            className="border-none bg-primary-50 shadow-none hover:bg-primary-50"
+                            className="border-none bg-transparent shadow-none hover:bg-neutral-100"
                         >
                             <X className="text-neutral-600" />
                         </AlertDialogCancel>
@@ -80,7 +82,7 @@ export const QuestionPapersHeading = ({
                                 setGenerateOpen(true);
                             }}
                         >
-                            <Sparkle className="mr-1 size-4" />
+                            <AiMark className="size-4" />
                             {t('generateWithAi')}
                         </Button>
                         {/* Create Manually Dialog */}
@@ -94,13 +96,13 @@ export const QuestionPapersHeading = ({
                                 </Button>
                             </AlertDialogTrigger>
                             <AlertDialogContent className="p-0">
-                                <div className="flex items-center justify-between rounded-md bg-primary-50">
-                                    <h1 className="rounded-sm p-4 font-bold text-primary-500">
+                                <div className="flex items-center justify-between border-b border-neutral-200">
+                                    <h2 className="text-title p-4 text-neutral-900">
                                         {t('createQuestionPaperManually')}
-                                    </h1>
+                                    </h2>
                                     <AlertDialogCancel
                                         onClick={() => setIsManualQuestionPaperDialogOpen(false)}
-                                        className="border-none bg-primary-50 shadow-none hover:bg-primary-50"
+                                        className="border-none bg-transparent shadow-none hover:bg-neutral-100"
                                     >
                                         <X className="text-neutral-600" />
                                     </AlertDialogCancel>
@@ -124,13 +126,13 @@ export const QuestionPapersHeading = ({
                                 </Button>
                             </AlertDialogTrigger>
                             <AlertDialogContent className="p-0">
-                                <div className="flex items-center justify-between rounded-md bg-primary-50">
-                                    <h1 className="rounded-sm p-4 font-bold text-primary-500">
+                                <div className="flex items-center justify-between border-b border-neutral-200">
+                                    <h2 className="text-title p-4 text-neutral-900">
                                         {t('uploadQuestionPaperFromDevice')}
-                                    </h1>
+                                    </h2>
                                     <AlertDialogCancel
                                         onClick={() => setIsUploadFromDeviceDialogOpen(false)}
-                                        className="border-none bg-primary-50 shadow-none hover:bg-primary-50"
+                                        className="border-none bg-transparent shadow-none hover:bg-neutral-100"
                                     >
                                         <X className="text-neutral-600" />
                                     </AlertDialogCancel>

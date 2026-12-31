@@ -1,6 +1,6 @@
 {
     "toast": {
-        "attendanceDownloaded": "Attendance report downloaded successfully.",
+        "attendanceDownloaded": "Attendance report downloaded.",
         "selectAtLeastOneStudent": "Please select at least one student"
     },
     "studentsCount_one": "{{count}} student",
@@ -20,21 +20,19 @@
     "dialog": {
         "heading": "Attendance Report",
         "basicClassDetails": "Basic Class Details",
-        "session": "Session:",
+        "session": "Session",
         "paidMembers": "Paid Members",
         "openSession": "Open Session",
-        "occurrence": "Occurrence:",
-        "type": "Type:",
-        "duration": "Duration:",
+        "occurrence": "Occurrence",
+        "type": "Type",
+        "duration": "Duration",
         "description": "Description",
         "noDescriptionAvailable": "No description available.",
-        "participantsInsights": "Participants Insights",
-        "totalParticipants_one": "Total Participants: {{count}}",
-        "totalParticipants_other": "Total Participants: {{count}}",
-        "attendees": "Attendees:",
-        "notAttendees": "Not Attendees:",
+        "attendees": "Present",
+        "notAttendees": "Absent",
         "attendancePercentage": "Attendance Percentage",
-        "attendance": "Attendance"
+        "attendance": "Attendance",
+        "participants": "Participants"
     },
     "csv": {
         "number": "#",

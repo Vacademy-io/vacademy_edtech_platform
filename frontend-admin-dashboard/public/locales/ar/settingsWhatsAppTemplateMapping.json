@@ -10,12 +10,10 @@
     },
     "mappings": {
         "sectionTitle": "ربط القيم الديناميكية",
-        "vacademyDataField": "حقل بيانات Vacademy",
         "dataCategory": "فئة البيانات",
         "selectCategoryPlaceholder": "اختر فئة البيانات...",
         "field": "الحقل",
-        "selectFieldPlaceholder": "اختر الحقل...",
-        "mappedTo": "مرتبط بـ:"
+        "selectFieldPlaceholder": "اختر الحقل..."
     },
     "preview": {
         "title": "معاينة رسالة واتساب",

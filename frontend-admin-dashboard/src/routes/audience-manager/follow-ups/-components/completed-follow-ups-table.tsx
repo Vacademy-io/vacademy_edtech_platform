@@ -5,6 +5,14 @@ import { LeadEmptyState } from '@/components/shared/leads';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { useLeadSettings } from '@/hooks/use-lead-settings';
 import type { CompletedFollowUp } from '../-services/get-completed-follow-ups';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 /**
  * CompletedFollowUpsTable — one row per CLOSED follow-up.
@@ -62,10 +70,10 @@ export function CompletedFollowUpsTable({
     const cell = (d: Date | null) => (d ? format(d, 'd MMM yyyy, h:mm a') : '—');
 
     return (
-        <div className="overflow-x-auto rounded-lg border border-neutral-200">
-            <table className="w-full text-sm">
-                <thead className="bg-neutral-50">
-                    <tr>
+        <div className="overflow-x-auto rounded-xl border border-neutral-200">
+            <Table>
+                <TableHeader className="bg-neutral-50">
+                    <TableRow>
                         {[
                             'lead',
                             'contact',
@@ -76,62 +84,61 @@ export function CompletedFollowUpsTable({
                             'outcome',
                             ...extraColumns.map(([headerKey]) => headerKey),
                         ].map((k) => (
-                            <th
-                                key={k}
-                                className="whitespace-nowrap px-4 py-2.5 text-left text-xs font-semibold text-neutral-500"
-                            >
+                            <TableHead key={k} className="whitespace-nowrap">
                                 {t(`headers.${k}`)}
-                            </th>
+                            </TableHead>
                         ))}
-                    </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-100">
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
                     {rows.map((row) => (
-                        <tr
+                        <TableRow
                             key={row.id}
                             onClick={() => onOpenLead(row)}
-                            className="cursor-pointer hover:bg-neutral-50"
+                            className="cursor-pointer"
                         >
-                            <td className="px-4 py-3">
+                            <TableCell>
                                 <span className="flex items-center gap-2">
                                     <LeadAvatar name={row.lead_name || '—'} />
                                     <span className="truncate font-medium text-neutral-800">
                                         {row.lead_name || t('unnamedLead')}
                                     </span>
                                 </span>
-                            </td>
-                            <td className="px-4 py-3 text-neutral-500">{row.lead_mobile || '—'}</td>
+                            </TableCell>
+                            <TableCell className="text-neutral-600">
+                                {row.lead_mobile || '—'}
+                            </TableCell>
                             {/* Created date only with the follow-up history switch on. */}
                             {followUpFields.showHistory && (
-                                <td className="whitespace-nowrap px-4 py-3 text-neutral-500">
+                                <TableCell className="whitespace-nowrap text-neutral-600">
                                     {cell(toDate(row.created_at ?? null))}
-                                </td>
+                                </TableCell>
                             )}
-                            <td className="whitespace-nowrap px-4 py-3 text-neutral-500">
+                            <TableCell className="whitespace-nowrap text-neutral-600">
                                 {cell(toDate(row.schedule_time))}
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-3 text-neutral-700">
+                            </TableCell>
+                            <TableCell className="whitespace-nowrap">
                                 {cell(toDate(row.closed_at))}
-                            </td>
-                            <td className="px-4 py-3 text-neutral-500">
+                            </TableCell>
+                            <TableCell className="text-neutral-600">
                                 {counsellorName(row.closed_by)}
-                            </td>
-                            <td className="max-w-xs px-4 py-3 text-neutral-500">
+                            </TableCell>
+                            <TableCell className="max-w-xs text-neutral-600">
                                 <span className="block truncate" title={row.closer_reason ?? ''}>
                                     {row.closer_reason || '—'}
                                 </span>
-                            </td>
+                            </TableCell>
                             {extraColumns.map(([headerKey, field]) => (
-                                <td key={headerKey} className="max-w-xs px-4 py-3 text-neutral-500">
+                                <TableCell key={headerKey} className="max-w-xs text-neutral-600">
                                     <span className="block truncate" title={row[field] ?? ''}>
                                         {row[field] || '—'}
                                     </span>
-                                </td>
+                                </TableCell>
                             ))}
-                        </tr>
+                        </TableRow>
                     ))}
-                </tbody>
-            </table>
+                </TableBody>
+            </Table>
         </div>
     );
 }

@@ -80,7 +80,7 @@ export function EmailChannelCard({
                         }
                     >
                         {t('manageTemplates')}
-                        <ArrowSquareOut className="ml-1 size-4" />
+                        <ArrowSquareOut className="size-4" />
                     </MyButton>
                 </div>
                 {templatesError ? (
@@ -144,7 +144,10 @@ export function EmailChannelCard({
                         value={config.fromKey}
                         onValueChange={(value) => onChange({ fromKey: value })}
                     >
-                        <SelectTrigger className={cn(err('email.from') && 'border-danger-400')}>
+                        <SelectTrigger
+                            aria-label={t('sendFrom')}
+                            className={cn(err('email.from') && 'border-danger-400')}
+                        >
                             <SelectValue placeholder={t('chooseSender')} />
                         </SelectTrigger>
                         <SelectContent>
@@ -166,7 +169,7 @@ export function EmailChannelCard({
             </div>
 
             <div className="space-y-1">
-                <Label className="text-caption font-semibold">{t('subject')}</Label>
+                <Label className="text-caption text-neutral-600">{t('subject')}</Label>
                 <Input
                     value={config.subjectOverride}
                     onChange={(e) => onChange({ subjectOverride: e.target.value })}

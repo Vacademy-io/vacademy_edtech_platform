@@ -86,7 +86,7 @@ export const ConversationPane = ({
                             {name}
                         </span>
                         {isGuest && (
-                            <span className="shrink-0 rounded-full bg-neutral-100 px-1.5 py-0.5 text-caption font-semibold text-neutral-500">
+                            <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                 {t('guest')}
                             </span>
                         )}
@@ -136,7 +136,7 @@ export const ConversationPane = ({
                         <span className="text-xs font-semibold text-neutral-700">
                             {t('nameAsked', { name })}
                         </span>
-                        <span className="shrink-0 text-caption text-neutral-400">
+                        <span className="shrink-0 text-caption text-neutral-500">
                             {formatISODateTimeReadable(doubt.raised_time)}
                         </span>
                     </div>
@@ -161,7 +161,7 @@ export const ConversationPane = ({
                 {canReply ? (
                     <AddReply parent={doubt} refetch={refetch} />
                 ) : (
-                    <p className="px-1 text-center text-xs text-neutral-400">
+                    <p className="px-1 text-center text-xs text-neutral-500">
                         {t('noPermissionToReply')}
                     </p>
                 )}

@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Check, Copy, Code, FrameCorners, Palette } from '@phosphor-icons/react';
+import { Check, Copy, FrameCorners, Palette } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -239,10 +239,9 @@ ${autoHeightScript(`vacademy-iframe-${campaignId.slice(0, 8)}-${frameSuffix}`)}`
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="w-dialog-xl max-h-dialog-tall overflow-hidden">
+            <DialogContent className="max-h-dialog-tall w-dialog-xl overflow-hidden">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <Code className="size-5" />
                         {t('dialogTitle', { campaignName: campaign.campaign_name })}
                     </DialogTitle>
                     <DialogDescription>{t('dialogDescription')}</DialogDescription>
@@ -265,7 +264,6 @@ ${autoHeightScript(`vacademy-iframe-${campaignId.slice(0, 8)}-${frameSuffix}`)}`
                             {/* Customization Panel */}
                             <div className="space-y-4 rounded-lg border bg-neutral-50 p-4">
                                 <h4 className="flex items-center gap-2 font-medium">
-                                    <Palette className="size-4" />
                                     {t('buttonPanel.heading')}
                                 </h4>
 
@@ -435,7 +433,6 @@ ${autoHeightScript(`vacademy-iframe-${campaignId.slice(0, 8)}-${frameSuffix}`)}`
                             {/* Customization Panel */}
                             <div className="space-y-4 rounded-lg border bg-neutral-50 p-4">
                                 <h4 className="flex items-center gap-2 font-medium">
-                                    <FrameCorners className="size-4" />
                                     {t('iframePanel.heading')}
                                 </h4>
 

@@ -1,7 +1,7 @@
 'use client';
 import * as React from 'react';
 import * as CheckboxPrimitive from '@radix-ui/react-checkbox';
-import { Check } from 'lucide-react';
+import { Check, Minus } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 
 const Checkbox = React.forwardRef<
@@ -11,24 +11,18 @@ const Checkbox = React.forwardRef<
     <CheckboxPrimitive.Root
         ref={ref}
         className={cn(
-            'group relative h-4 w-4 shrink-0 rounded-[2px] border border-neutral-400 shadow',
-            'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+            'group relative flex size-4 shrink-0 items-center justify-center rounded-xs border border-control bg-background transition-colors hover:border-neutral-500',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
             'disabled:cursor-not-allowed disabled:opacity-50',
-            'data-[state=checked]:border-primary-500 data-[state=checked]:bg-primary-500 data-[state=checked]:text-white',
+            'data-[state=checked]:border-primary-solid data-[state=checked]:bg-primary-solid data-[state=checked]:text-primary-foreground',
+            'data-[state=indeterminate]:border-primary-solid data-[state=indeterminate]:bg-primary-solid data-[state=indeterminate]:text-primary-foreground',
             className
         )}
         {...props}
     >
-        {/* Default Checkmark (Visible when checked) */}
-        <CheckboxPrimitive.Indicator
-            className={cn('flex items-center justify-center text-current transition-all')}
-        >
-            <Check className="size-4 text-white" />
-        </CheckboxPrimitive.Indicator>
-
-        {/* Square (Only appears when hovered & checked) */}
-        <CheckboxPrimitive.Indicator className="absolute inset-0 hidden items-center justify-center text-current transition-all">
-            <div className="size-2 bg-primary-500"></div>
+        <CheckboxPrimitive.Indicator className="flex items-center justify-center text-current">
+            <Check className="size-3 group-data-[state=indeterminate]:hidden" weight="bold" />
+            <Minus className="hidden size-3 group-data-[state=indeterminate]:block" weight="bold" />
         </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
 ));

@@ -9,7 +9,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { CaretDown, DownloadSimple, Receipt } from '@phosphor-icons/react';
+import { CaretDown, DownloadSimple } from '@phosphor-icons/react';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
     Select,
@@ -40,6 +40,8 @@ import {
     unitLines,
 } from './usageV2Format';
 import { allowancePart, planRowBadge } from './aiPlan';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { formatDateTime } from '@/lib/formatters';
 
 const PAGE_SIZE = 10;
 const ALL = '__all__';
@@ -61,13 +63,7 @@ function useFormatters() {
             maximumFractionDigits: 1,
         });
         const integer = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
-        const time = (iso: string) =>
-            parseUtcDate(iso).toLocaleString(locale, {
-                month: 'short',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-            });
+        const time = (iso: string) => formatDateTime(parseUtcDate(iso), { year: undefined });
         return { credits, balance, integer, time, locale };
     }, [locale]);
 }
@@ -78,7 +74,7 @@ function Chip({ children, mono = false }: { children: React.ReactNode; mono?: bo
     return (
         <span
             className={cn(
-                'max-w-full truncate rounded bg-neutral-100 px-1 py-0.5 text-2xs text-neutral-500',
+                'max-w-full truncate rounded-sm bg-neutral-100 px-1 py-0.5 text-caption text-neutral-600',
                 mono && 'font-mono'
             )}
         >
@@ -94,7 +90,7 @@ function EventAmount({ event, fmt }: { event: UsageEventItem; fmt: Formatters })
     switch (amount.kind) {
         case 'charged':
             return (
-                <span className="text-xs font-bold text-danger-600">
+                <span className="text-xs font-semibold text-danger-600">
                     {'−'}
                     {fmt.credits.format(amount.credits)}
                 </span>
@@ -103,7 +99,7 @@ function EventAmount({ event, fmt }: { event: UsageEventItem; fmt: Formatters })
             // Plan wording: INCLUDED = covered by the plan, ALLOWANCE = paid from the plan allowance.
             const badge = planRowBadge(event.billing_mode, amount.credits);
             return (
-                <span className="rounded bg-purple-50 px-1 py-0.5 text-2xs font-semibold text-purple-700">
+                <span className="rounded-full bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-700">
                     {badge === 'fromAllowance'
                         ? t('amount.fromAllowance')
                         : badge === 'includedInPlan'
@@ -114,7 +110,7 @@ function EventAmount({ event, fmt }: { event: UsageEventItem; fmt: Formatters })
         }
         case 'ownKey':
             return (
-                <span className="rounded bg-info-50 px-1 py-0.5 text-2xs font-semibold text-info-700">
+                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                     {t('amount.ownKey')}
                 </span>
             );
@@ -126,7 +122,7 @@ function EventAmount({ event, fmt }: { event: UsageEventItem; fmt: Formatters })
             );
         default:
             return (
-                <span className="rounded bg-success-50 px-1 py-0.5 text-2xs font-semibold text-success-700">
+                <span className="rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
                     {t('amount.free')}
                 </span>
             );
@@ -194,7 +190,7 @@ function UsageEventRow({
                     >
                         {label}
                     </span>
-                    <span className="mt-0.5 flex flex-wrap items-center gap-1 text-2xs text-neutral-400">
+                    <span className="mt-0.5 flex flex-wrap items-center gap-1 text-2xs text-neutral-500">
                         {event.use_case_label && event.use_case_label !== label && (
                             <Chip>{event.use_case_label}</Chip>
                         )}
@@ -218,7 +214,7 @@ function UsageEventRow({
                 <span className="block shrink-0 text-end">
                     <EventAmount event={event} fmt={fmt} />
                     {planBadge === 'splitAllowance' && allowancePaid > 0 && (
-                        <span className="block text-2xs text-purple-600">
+                        <span className="block text-2xs text-primary-600">
                             {t('amount.splitAllowance', {
                                 credits: fmt.credits.format(allowancePaid),
                             })}
@@ -232,7 +228,7 @@ function UsageEventRow({
                         </span>
                     )}
                     {balanceAfter !== null && balanceAfter !== undefined && balanceAfter !== '' && (
-                        <span className="block text-2xs text-neutral-400">
+                        <span className="block text-2xs text-neutral-500">
                             {t('history.balanceAfter', {
                                 balance: fmt.balance.format(toNumber(balanceAfter)),
                             })}
@@ -319,7 +315,7 @@ function DetailRow({
 }) {
     return (
         <div className="min-w-0">
-            <dt className="truncate capitalize text-neutral-400">{label}</dt>
+            <dt className="truncate capitalize text-neutral-500">{label}</dt>
             <dd className={cn('truncate text-neutral-700', mono && 'font-mono')} title={value}>
                 {value}
             </dd>
@@ -343,7 +339,7 @@ function LedgerRow({ item, fmt }: { item: UsageLedgerItem; fmt: Formatters }) {
                 <span className="block truncate text-xs font-medium text-neutral-800">
                     {creditHistoryText(item.description) || t(cfg.labelKey)}
                 </span>
-                <div className="mt-0.5 flex items-center gap-2 text-2xs text-neutral-400">
+                <div className="mt-0.5 flex items-center gap-2 text-2xs text-neutral-500">
                     <Chip>{t(cfg.labelKey)}</Chip>
                     <span>{fmt.time(item.occurred_at)}</span>
                 </div>
@@ -351,7 +347,7 @@ function LedgerRow({ item, fmt }: { item: UsageLedgerItem; fmt: Formatters }) {
             <div className="text-end">
                 <span
                     className={cn(
-                        'text-xs font-bold',
+                        'text-xs font-semibold',
                         isPositive ? 'text-success-600' : 'text-danger-600'
                     )}
                 >
@@ -359,7 +355,7 @@ function LedgerRow({ item, fmt }: { item: UsageLedgerItem; fmt: Formatters }) {
                     {fmt.credits.format(Math.abs(amount))}
                 </span>
                 {item.balance_after !== null && item.balance_after !== undefined && (
-                    <div className="text-2xs text-neutral-400">
+                    <div className="text-2xs text-neutral-500">
                         {t('history.balanceAfter', {
                             balance: fmt.balance.format(toNumber(item.balance_after)),
                         })}
@@ -514,7 +510,7 @@ export function UsageHistoryV2({ instituteId, isAdmin }: UsageHistoryV2Props) {
                         type="button"
                         onClick={handleExport}
                         disabled={exporting}
-                        className="flex h-7 items-center justify-center gap-1 rounded-md border border-neutral-200 bg-white px-2 text-2xs font-medium text-neutral-600 transition-colors hover:border-purple-200 hover:bg-purple-50 hover:text-purple-700 disabled:opacity-50"
+                        className="flex h-7 items-center justify-center gap-1 rounded-md border border-neutral-200 bg-white px-2 text-2xs font-medium text-neutral-600 transition-colors hover:border-neutral-300 hover:bg-primary-50 hover:text-primary-700 disabled:opacity-50"
                     >
                         <DownloadSimple
                             className={cn('size-3', exporting && 'animate-pulse')}
@@ -532,7 +528,7 @@ export function UsageHistoryV2({ instituteId, isAdmin }: UsageHistoryV2Props) {
                         setExpandedId(null);
                         setFilters({});
                     }}
-                    className="text-2xs font-medium text-purple-600 hover:underline"
+                    className="text-2xs font-medium text-primary-600 hover:underline"
                 >
                     {t('filters.clear')}
                 </button>
@@ -550,10 +546,10 @@ export function UsageHistoryV2({ instituteId, isAdmin }: UsageHistoryV2Props) {
                     {t('history.error')}
                 </div>
             ) : items.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-8 text-center text-xs text-neutral-400">
-                    <Receipt className="mb-2 size-8 text-neutral-300" />
-                    {hasFilters ? t('history.emptyFiltered') : t('history.empty')}
-                </div>
+                <EmptyState
+                    compact
+                    title={hasFilters ? t('history.emptyFiltered') : t('history.empty')}
+                />
             ) : (
                 <div className="space-y-1.5">
                     {items.map((item) =>

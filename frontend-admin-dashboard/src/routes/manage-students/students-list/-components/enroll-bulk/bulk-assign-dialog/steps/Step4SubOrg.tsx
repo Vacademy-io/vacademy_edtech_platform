@@ -20,7 +20,6 @@ import {
 } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
-    Buildings,
     BookOpen,
     CaretUpDown,
     Check,
@@ -52,6 +51,7 @@ import {
     RoleTerms,
     SystemTerms,
 } from '@/routes/settings/-components/NamingSettings';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 /** Sentinel value for the "create a new organisation" entry in the picker. */
 const CREATE_NEW = '__CREATE_NEW__';
@@ -73,7 +73,7 @@ const AdminList = ({ subOrg }: { subOrg: PackageSessionSubOrg }) => {
     const { t } = useTranslation('manageStudentsStep4SubOrg');
 
     if (!subOrg.admins?.length) {
-        return <p className="text-xs text-neutral-400">{t('adminList.noAdmins')}</p>;
+        return <p className="text-xs text-neutral-500">{t('adminList.noAdmins')}</p>;
     }
 
     return (
@@ -83,20 +83,20 @@ const AdminList = ({ subOrg }: { subOrg: PackageSessionSubOrg }) => {
                     key={admin.user_id ?? admin.email}
                     className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs"
                 >
-                    <UserCircle size={14} weight="duotone" className="shrink-0 text-primary-500" />
+                    <UserCircle size={14} className="shrink-0 text-primary-500" />
                     <span className="font-medium text-neutral-700">
                         {admin.name || t('adminList.unnamedAdmin')}
                     </span>
                     {admin.email ? (
                         <span className="inline-flex items-center gap-1 text-neutral-500">
-                            <Envelope size={12} weight="duotone" />
+                            <Envelope size={12} />
                             {admin.email}
                         </span>
                     ) : (
-                        <span className="text-neutral-300">{t('adminList.noEmailOnRecord')}</span>
+                        <span className="text-neutral-500">{t('adminList.noEmailOnRecord')}</span>
                     )}
                     {admin.role && (
-                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-600">
+                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                             {admin.role}
                         </span>
                     )}
@@ -200,10 +200,10 @@ const SubOrgPicker = ({ value, selectedLabel, batchSubOrgs, onPick }: SubOrgPick
                     aria-expanded={open}
                     className="w-full justify-between font-normal"
                 >
-                    <span className={cn('truncate', !triggerLabel && 'text-neutral-400')}>
+                    <span className={cn('truncate', !triggerLabel && 'text-neutral-500')}>
                         {triggerLabel || t('picker.placeholder')}
                     </span>
-                    <CaretUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+                    <CaretUpDown className="size-4 shrink-0 opacity-50" />
                 </Button>
             </PopoverTrigger>
             <PopoverContent
@@ -226,7 +226,7 @@ const SubOrgPicker = ({ value, selectedLabel, batchSubOrgs, onPick }: SubOrgPick
                         {isSearching && (isSearchLoading || otherMatches.length > 0) && (
                             <CommandGroup heading={t('picker.otherOrgsHeading')}>
                                 {isSearchLoading ? (
-                                    <div className="flex items-center gap-2 px-2 py-1.5 text-xs text-neutral-400">
+                                    <div className="flex items-center gap-2 px-2 py-1.5 text-xs text-neutral-500">
                                         <CircleNotch className="size-3 animate-spin" />
                                         {t('picker.searching')}
                                     </div>
@@ -236,7 +236,7 @@ const SubOrgPicker = ({ value, selectedLabel, batchSubOrgs, onPick }: SubOrgPick
                             </CommandGroup>
                         )}
                         {!isSearching && needle.length > 0 && (
-                            <p className="px-3 py-1.5 text-xs text-neutral-400">
+                            <p className="px-3 py-1.5 text-xs text-neutral-500">
                                 {t('picker.searchHint', { count: SUB_ORG_SEARCH_MIN_CHARS })}
                             </p>
                         )}
@@ -307,10 +307,10 @@ const SubOrgConfigRow = ({ ps, onUpdate }: RowProps) => {
     return (
         <div className="rounded-lg border border-neutral-200 bg-white p-4">
             <div className="mb-3 flex items-center gap-2">
-                <BookOpen size={16} weight="duotone" className="text-primary-500" />
+                <BookOpen size={16} className="text-primary-500" />
                 <div>
                     <p className="text-sm font-semibold text-neutral-800">{ps.courseName}</p>
-                    <p className="text-xs text-neutral-400">{ps.levelName}</p>
+                    <p className="text-xs text-neutral-500">{ps.levelName}</p>
                 </div>
             </div>
 
@@ -328,7 +328,7 @@ const SubOrgConfigRow = ({ ps, onUpdate }: RowProps) => {
                         />
                     )}
                     {!isLoading && subOrgs.length === 0 && (
-                        <p className="mt-1 text-xs text-neutral-400">
+                        <p className="mt-1 text-xs text-neutral-500">
                             {t('picker.emptyState')}
                         </p>
                     )}
@@ -352,7 +352,7 @@ const SubOrgConfigRow = ({ ps, onUpdate }: RowProps) => {
                         </p>
                         <AdminList subOrg={selectedSubOrg} />
                         {selectedSubOrg.email && (
-                            <p className="mt-2 text-caption text-neutral-400">
+                            <p className="mt-2 text-caption text-neutral-500">
                                 {t('adminInfo.contactLine', {
                                     email: selectedSubOrg.email,
                                     mobile: selectedSubOrg.mobile_number
@@ -370,7 +370,7 @@ const SubOrgConfigRow = ({ ps, onUpdate }: RowProps) => {
                             {t('newOrgForm.heading')}
                         </p>
                         <div>
-                            <Label className="mb-1 text-xs text-neutral-500">
+                            <Label className="mb-1 text-caption text-neutral-600">
                                 {t('newOrgForm.nameLabel')}
                             </Label>
                             <Input
@@ -428,14 +428,14 @@ const SubOrgConfigRow = ({ ps, onUpdate }: RowProps) => {
                 )}
 
                 <div className={isSkipped ? 'hidden' : undefined}>
-                    <Label className="mb-1 text-xs text-neutral-500">
+                    <Label className="mb-1 text-caption text-neutral-600">
                         {t('role.label')}
                     </Label>
                     <Select
                         value={role}
                         onValueChange={(v) => onUpdate({ subOrgRole: v as SubOrgRoleChoice })}
                     >
-                        <SelectTrigger>
+                        <SelectTrigger aria-label={t('role.label')}>
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="z-popover-above-modal">
@@ -450,7 +450,7 @@ const SubOrgConfigRow = ({ ps, onUpdate }: RowProps) => {
                             </SelectItem>
                         </SelectContent>
                     </Select>
-                    <p className="mt-1 text-xs text-neutral-400">
+                    <p className="mt-1 text-xs text-neutral-500">
                         {role === 'ADMIN_ONLY'
                             ? t('role.adminOnlyDescription')
                             : role === 'ADMIN'
@@ -492,12 +492,9 @@ export const Step4SubOrg = ({
 
     if (orgAssociated.length === 0) {
         return (
-            <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-                <Buildings size={36} weight="duotone" className="text-neutral-300" />
-                <p className="text-sm font-medium text-neutral-500">
-                    {t('emptyState.heading', { batchTerm: batchTerm.toLowerCase() })}
-                </p>
-            </div>
+            <EmptyState
+                title={t('emptyState.heading', { batchTerm: batchTerm.toLowerCase() })}
+            />
         );
     }
 

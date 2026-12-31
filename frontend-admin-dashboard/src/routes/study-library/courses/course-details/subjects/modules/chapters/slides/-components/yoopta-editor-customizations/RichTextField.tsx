@@ -5,6 +5,7 @@ import { getPublicUrl, UploadFileInS3 } from '@/services/upload_file';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { LinkSimple, ImageSquare } from '@phosphor-icons/react';
 
 // Shared rich-text editor for Yoopta custom blocks (quiz, tabbed content, …).
 // A lightweight controlled contentEditable with its own compact toolbar
@@ -311,7 +312,7 @@ export function RichTextField({
     const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 
     const tbBtn = (
-        label: string,
+        label: React.ReactNode,
         onClick: () => void,
         title: string,
         extra?: React.CSSProperties
@@ -370,8 +371,8 @@ export function RichTextField({
                 {tbBtn('U', () => exec('underline'), t('toolbar.underline'), { textDecoration: 'underline' })}
                 {tbBtn('•', () => exec('insertUnorderedList'), t('toolbar.bulletList'))}
                 {tbBtn('1.', () => exec('insertOrderedList'), t('toolbar.numberedList'))}
-                {tbBtn('🔗', insertLink, t('toolbar.insertLink'))}
-                {tbBtn('🖼', insertImage, t('toolbar.insertImage'))}
+                {tbBtn(<LinkSimple size={14} />, insertLink, t('toolbar.insertLink'))}
+                {tbBtn(<ImageSquare size={14} />, insertImage, t('toolbar.insertImage'))}
             </div>
 
             <div

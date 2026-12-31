@@ -50,7 +50,7 @@
     "page": {
         "title": "Certificate Settings",
         "description": "Design the certificate, decide how it is numbered and coded, and set up the page people reach by scanning it.",
-        "saveChanges": "Save Changes"
+        "saveChanges": "Save changes"
     },
     "warnings": {
         "logoNotSet": "Institute logo is not set — upload one in Dashboard → Edit institute profile so it appears on issued certificates and the navbar.",
@@ -144,7 +144,7 @@
         "longNamesLabel": "Preview with long names"
     },
     "save": {
-        "success": "Certificate settings saved successfully!",
+        "success": "Certificate settings saved",
         "error": "Failed to save certificate settings. Please try again."
     }
 }

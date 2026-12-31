@@ -123,7 +123,8 @@
         "preview": "Vista previa",
         "downloadTitle": "Descargar el PDF de la factura",
         "save": "Guardar",
-        "noPdf": "Sin PDF"
+        "noPdf": "Sin PDF",
+        "moreAria": "Más opciones para la factura {{number}}"
     },
     "teamTab": {
         "heading": "Miembros del equipo"

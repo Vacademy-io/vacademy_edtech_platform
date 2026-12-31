@@ -5,7 +5,8 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { FileCsv, FileDoc, FolderOpen, Plus, StarFour } from '@phosphor-icons/react';
+import { FileCsv, FileDoc, FolderOpen, Plus } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { useTranslation } from 'react-i18next';
 
 interface QuizAddQuestionsDropdownProps {
@@ -52,7 +53,7 @@ const QuizAddQuestionsDropdown = ({
                     className="flex cursor-pointer items-center gap-2 py-2"
                     onClick={onAI}
                 >
-                    <StarFour size={16} weight="fill" className="text-primary-500" />
+                    <AiMark size={16} className="text-neutral-500" />
                     <span>{t('createWithAi')}</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem

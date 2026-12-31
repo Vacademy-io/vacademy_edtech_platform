@@ -27,6 +27,7 @@ import {
 import { Section } from '../types/question'; // Make sure to import your Section type
 import { HeaderSettingsDialog } from './header-settings-dialog';
 import { Switch } from '@/components/ui/switch';
+import { actionName } from '@/lib/action-names';
 
 interface ExportSettingsDialogProps {
     open: boolean;
@@ -94,6 +95,7 @@ export function ExportSettingsDialog({
                                     <div className="flex items-center justify-between">
                                         <Label>Custom Header</Label>
                                         <Switch
+                                            aria-label="Custom Header"
                                             checked={settings.headerSettings.enabled}
                                             onCheckedChange={(checked) =>
                                                 updateSettings({
@@ -121,6 +123,7 @@ export function ExportSettingsDialog({
                             <AccordionContent>
                                 <div className="flex items-center gap-4">
                                     <Checkbox
+                                        aria-label="Show Page Number"
                                         checked={
                                             settings[
                                                 'showPageNumbers' as keyof ExportSettings
@@ -183,6 +186,7 @@ export function ExportSettingsDialog({
                                             <Label>Columns per Page</Label>
                                             <div className="flex items-center space-x-2">
                                                 <Button
+                                                    title={actionName('decrease')}
                                                     type="button"
                                                     variant="outline"
                                                     size="icon"
@@ -197,6 +201,7 @@ export function ExportSettingsDialog({
                                                     <Minus className="size-4" />
                                                 </Button>
                                                 <Input
+                                                    aria-label="Columns per Page"
                                                     type="number"
                                                     min={1}
                                                     max={3}
@@ -213,6 +218,7 @@ export function ExportSettingsDialog({
                                                     }}
                                                 />
                                                 <Button
+                                                    title={actionName('increase')}
                                                     type="button"
                                                     variant="outline"
                                                     size="icon"
@@ -357,6 +363,7 @@ export function ExportSettingsDialog({
                                         <Label>Image Size</Label>
                                         <div className="flex items-center space-x-2">
                                             <Checkbox
+                                                aria-label="Maintain image aspect ratio"
                                                 id={'maintainImageAspectRatio'}
                                                 checked={settings.maintainImageAspectRatio}
                                                 onCheckedChange={(checked) =>
@@ -443,6 +450,7 @@ export function ExportSettingsDialog({
                                         <Label>Create Question Papers Sets</Label>
                                         <div className="flex items-center space-x-2">
                                             <Button
+                                                title={actionName('decrease')}
                                                 type="button"
                                                 variant="outline"
                                                 size="icon"
@@ -457,6 +465,7 @@ export function ExportSettingsDialog({
                                                 <Minus className="size-4" />
                                             </Button>
                                             <Input
+                                                aria-label="Create Question Papers Sets"
                                                 type="number"
                                                 min={1}
                                                 max={3}
@@ -471,6 +480,7 @@ export function ExportSettingsDialog({
                                                 }}
                                             />
                                             <Button
+                                                title={actionName('increase')}
                                                 type="button"
                                                 variant="outline"
                                                 size="icon"
@@ -556,6 +566,7 @@ export function ExportSettingsDialog({
                                                 >
                                                     <div className="col-span-1">
                                                         <Checkbox
+                                                            aria-label="Include Custom Input Fields"
                                                             checked={field.enabled}
                                                             onCheckedChange={(checked) =>
                                                                 handleCustomFieldChange(index, {
@@ -584,7 +595,7 @@ export function ExportSettingsDialog({
                                                                 })
                                                             }
                                                         >
-                                                            <SelectTrigger>
+                                                            <SelectTrigger aria-label="Select field type">
                                                                 <SelectValue placeholder="Select field type" />
                                                             </SelectTrigger>
                                                             <SelectContent>
@@ -695,7 +706,7 @@ export function ExportSettingsDialog({
                         Cancel
                     </Button>
                     <Button
-                        className="bg-primary-500 text-white hover:bg-primary-400"
+                        className="bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover"
                         onClick={() => onOpenChange(false)}
                     >
                         Save

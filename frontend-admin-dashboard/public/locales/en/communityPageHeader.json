@@ -1,6 +1,5 @@
 {
-    "heroLine1": "Your go-to hub for community-driven question",
-    "heroLine2": "papers and practice resources!",
+    "description": "Question papers shared by other teachers. Open one to add it to your own question bank.",
     "searchPlaceholder": "Search Question Papers",
     "selectLevelPlaceholder": "Select Level/Grade"
 }

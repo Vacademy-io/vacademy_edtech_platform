@@ -27,8 +27,8 @@
         "notConfigured": "Sin configurar"
     },
     "configValue": {
-        "yes": "✓ Sí",
-        "no": "✗ No"
+        "yes": "Sí",
+        "no": "No"
     },
     "imageUpload": {
         "uploadFailed": "No se pudo subir la imagen",
@@ -126,8 +126,8 @@
         }
     },
     "notAvailable": {
-        "strong": "No disponible en esta instalación.",
-        "description": "Las credenciales de la API de Cloudflare no están configuradas. Contacta con el administrador de tu plataforma."
+        "strong": "Aún no está disponible.",
+        "description": "Sus propias direcciones web no están configuradas aquí. Póngase en contacto con soporte."
     },
     "header": {
         "title": "Configuración de dominio de marca blanca",
@@ -145,13 +145,13 @@
         "titleUpdate": "Añadir / actualizar dominios",
         "titleNew": "Nueva configuración",
         "descriptionPart1": "Añade entradas de dominio abajo. Haz clic en",
-        "settingsLabel": "⚙ Ajustes",
+        "settingsLabel": "Ajustes",
         "descriptionPart2": "en cada entrada para configurar la marca, la autenticación, las rutas y los enlaces.",
         "tip": {
             "label": "Consejo:",
             "enterPrefix": "Introduce",
             "vacademySuffix": "para subdominios de Vacademy, o",
-            "customSuffix": "para dominios personalizados. Marca uno por rol como ⭐ Principal."
+            "customSuffix": "para dominios personalizados. Marca uno por rol como Principal."
         },
         "roleLabel": "Rol",
         "domainLabel": "Dominio",
@@ -175,7 +175,7 @@
     "toast": {
         "noInstituteSelected": "Ningún instituto seleccionado",
         "addAtLeastOneDomain": "Añade al menos una entrada de dominio",
-        "setupCompleted": "¡Configuración de marca blanca completada! 🎉",
+        "setupCompleted": "¡Configuración de marca blanca completada!",
         "setupFailed": "Falló la configuración.",
         "portalUrlAdopted": "La URL del portal de {{roles}} ya está activa y guardada."
     },

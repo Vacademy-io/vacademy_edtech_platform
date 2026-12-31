@@ -27,7 +27,7 @@
     "nextVersion": "Next version",
     "hideHtml": "Hide HTML",
     "viewEditHtml": "View / edit HTML",
-    "reportsResultsHint": "✓ Reports results to the gradebook — you scored {{result}} in this preview.",
+    "reportsResultsHint": "Reports results to the gradebook — you scored {{result}} in this preview.",
     "wrongCount_one": "{{count}} wrong",
     "wrongCount_other": "{{count}} wrong",
     "completed": "completed",

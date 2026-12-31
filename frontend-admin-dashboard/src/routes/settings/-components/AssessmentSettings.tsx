@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Label } from '@/components/ui/label';
@@ -30,6 +29,8 @@ import {
     PenStylePicker,
     normalizePenStyle,
 } from '@/components/common/ai-copy-check/PenStylePicker';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
 
 const DEFAULT_HEADER_HTML = `<div style="text-align:center; font-size:16px; font-weight:bold;">{{assessment_name}}</div>
 <div style="text-align:center; font-size:11px; color:rgb(102,102,102);">Student Performance Analysis</div>`;
@@ -109,22 +110,15 @@ const AssessmentSettings = () => {
 
     if (loading) {
         return (
-            <div className="flex items-center justify-center p-12">
+            <div className="flex items-center justify-center">
                 <p className="text-sm text-gray-500">{t('loading')}</p>
             </div>
         );
     }
 
     return (
-        <div className="flex flex-col gap-6 p-4">
-            <div className="flex items-center justify-between">
-                <div>
-                    <h2 className="text-lg font-semibold">{t('header.title')}</h2>
-                    <p className="text-sm text-gray-500">
-                        {t('header.subtitle')}
-                    </p>
-                </div>
-                <MyButton
+        <div className="flex flex-col gap-6">
+            <PageHeader title={t('header.title')} description={t('header.subtitle')} actions={<MyButton
                     type="button"
                     scale="small"
                     buttonType="primary"
@@ -134,8 +128,7 @@ const AssessmentSettings = () => {
                 >
                     <FloppyDisk size={16} />
                     {saving ? t('header.saving') : t('header.saveChanges')}
-                </MyButton>
-            </div>
+                </MyButton>} />
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
                 <TabsList
@@ -151,15 +144,11 @@ const AssessmentSettings = () => {
 
                 <TabsContent value="general" className="mt-5 flex flex-col gap-6">
                     {/* Offline Data Entry */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-base">{t('offlineEntry.title')}</CardTitle>
-                            <CardDescription>
-                                {t('offlineEntry.description')}
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="flex items-center justify-between rounded-lg border p-4">
+                    <SectionCard
+                        title={t('offlineEntry.title')}
+                        description={t('offlineEntry.description')}
+                    >
+                            <div className="flex items-center justify-between border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                                 <div className="flex flex-col gap-1">
                                     <Label className="text-sm font-medium">
                                         {t('offlineEntry.enableLabel')}
@@ -168,23 +157,20 @@ const AssessmentSettings = () => {
                                         {t('offlineEntry.enableHint')}
                                     </p>
                                 </div>
-                                <Switch
+                                <Switch aria-label={t('offlineEntry.enableLabel')}
                                     checked={settings.offlineEntry.enabled}
                                     onCheckedChange={(checked) =>
                                         handleToggle('offlineEntry', 'enabled', checked)
                                     }
                                 />
                             </div>
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                     {/* Assessment folders (admin rail + learner folder cards) */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-base">{t('assessmentFolders.title')}</CardTitle>
-                            <CardDescription>{t('assessmentFolders.description')}</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="flex items-center justify-between rounded-lg border p-4">
+                    <SectionCard
+                        title={t('assessmentFolders.title')}
+                        description={t('assessmentFolders.description')}
+                    >
+                            <div className="flex items-center justify-between border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                                 <div className="flex flex-col gap-1">
                                     <Label className="text-sm font-medium">
                                         {t('assessmentFolders.enableLabel')}
@@ -193,23 +179,20 @@ const AssessmentSettings = () => {
                                         {t('assessmentFolders.enableHint')}
                                     </p>
                                 </div>
-                                <Switch
+                                <Switch aria-label={t('assessmentFolders.enableLabel')}
                                     checked={settings.assessmentFolders?.enabled === true}
                                     onCheckedChange={(checked) =>
                                         handleToggle('assessmentFolders', 'enabled', checked)
                                     }
                                 />
                             </div>
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                     {/* Question paper folders (Question Banks and Papers page) */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-base">{t('questionPaperFolders.title')}</CardTitle>
-                            <CardDescription>{t('questionPaperFolders.description')}</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="flex items-center justify-between rounded-lg border p-4">
+                    <SectionCard
+                        title={t('questionPaperFolders.title')}
+                        description={t('questionPaperFolders.description')}
+                    >
+                            <div className="flex items-center justify-between border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                                 <div className="flex flex-col gap-1">
                                     <Label className="text-sm font-medium">
                                         {t('questionPaperFolders.enableLabel')}
@@ -218,15 +201,14 @@ const AssessmentSettings = () => {
                                         {t('questionPaperFolders.enableHint')}
                                     </p>
                                 </div>
-                                <Switch
+                                <Switch aria-label={t('questionPaperFolders.enableLabel')}
                                     checked={settings.questionPaperFolders?.enabled === true}
                                     onCheckedChange={(checked) =>
                                         handleToggle('questionPaperFolders', 'enabled', checked)
                                     }
                                 />
                             </div>
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                 </TabsContent>
 
                 <TabsContent value="examExperience" className="mt-5 flex flex-col gap-6">
@@ -242,26 +224,23 @@ const AssessmentSettings = () => {
 
                 <TabsContent value="reports" className="mt-5 flex flex-col gap-6">
                     {/* AI report for every student: the institute's default for tests that never chose */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-base">{t('aiReport.title')}</CardTitle>
-                            <CardDescription>{t('aiReport.description')}</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="flex items-center justify-between rounded-lg border p-4">
+                    <SectionCard
+                        title={t('aiReport.title')}
+                        description={t('aiReport.description')}
+                    >
+                            <div className="flex items-center justify-between border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                                 <div className="flex flex-col gap-1">
                                     <Label className="text-sm font-medium">{t('aiReport.enableLabel')}</Label>
                                     <p className="text-xs text-gray-500">{t('aiReport.enableHint')}</p>
                                 </div>
-                                <Switch
+                                <Switch aria-label={t('aiReport.enableLabel')}
                                     checked={settings.aiReport?.defaultEnabled !== false}
                                     onCheckedChange={(checked) =>
                                         handleToggle('aiReport', 'defaultEnabled', checked)
                                     }
                                 />
                             </div>
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                     {/* Remarks by percentage on the student report and in the results CSV */}
                     <PerformanceRemarksCard
                         value={settings.performanceRemarks ?? { bands: [] }}
@@ -272,7 +251,7 @@ const AssessmentSettings = () => {
                     />
                     {/* Report Branding Section */}
                     <div>
-                        <h3 className="mb-3 text-base font-semibold">{t('reportBranding.title')}</h3>
+                        <h3 className="mb-3 text-title text-neutral-900">{t('reportBranding.title')}</h3>
                         <p className="mb-4 text-sm text-gray-500">
                             {t('reportBranding.description')}
                         </p>
@@ -288,12 +267,10 @@ const AssessmentSettings = () => {
 
                 <TabsContent value="aiCopyCheck" className="mt-5 flex flex-col gap-6">
                     {/* AI copy checking template (preselected in the bulk / submitted check dialogs) */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-base">{t('aiCopyCheck.title')}</CardTitle>
-                            <CardDescription>{t('aiCopyCheck.description')}</CardDescription>
-                        </CardHeader>
-                        <CardContent>
+                    <SectionCard
+                        title={t('aiCopyCheck.title')}
+                        description={t('aiCopyCheck.description')}
+                    >
                             <div className="flex flex-col gap-4">
                                 <CommentPlacementPicker
                                     value={settings.aiCopyCheck?.commentPlacement ?? 'INSIDE'}
@@ -355,8 +332,7 @@ const AssessmentSettings = () => {
                                     }}
                                 />
                             </div>
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                 </TabsContent>
 
                 <TabsContent value="notifications" className="mt-5 flex flex-col gap-6">

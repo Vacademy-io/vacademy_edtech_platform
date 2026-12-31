@@ -26,7 +26,7 @@ const Banner = ({
         warning: 'border-warning-200 bg-warning-50 text-warning-700',
         info: 'border-info-200 bg-info-50 text-info-700',
         danger: 'border-danger-200 bg-danger-50 text-danger-700',
-        neutral: 'border-neutral-200 bg-neutral-50 text-neutral-700',
+        neutral: 'border-neutral-200 bg-neutral-100 text-neutral-700',
     }[tone];
     return (
         <div className={`flex flex-wrap items-start justify-between gap-2 rounded-lg border px-4 py-3 ${classes}`}>

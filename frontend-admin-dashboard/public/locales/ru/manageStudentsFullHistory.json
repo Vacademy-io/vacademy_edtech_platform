@@ -1,6 +1,6 @@
 {
     "hero": {
-        "eyebrow": "ИСТОРИЯ УЧАЩЕГОСЯ",
+        "eyebrow": "История учащегося",
         "eventCount_one": "{{count}} событие",
         "eventCount_few": "{{count}} события",
         "eventCount_many": "{{count}} событий",

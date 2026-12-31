@@ -4,7 +4,7 @@
         "saving": "Guardando...",
         "saveChanges": "Guardar cambios"
     },
-    "unsavedChanges": "Tienes cambios sin guardar. No olvides guardar tus actualizaciones.",
+    "unsavedChanges": "Cambios sin guardar",
     "courseInformation": {
         "heading": "Requisitos de información del curso",
         "descriptionRequired": "Descripción obligatoria",

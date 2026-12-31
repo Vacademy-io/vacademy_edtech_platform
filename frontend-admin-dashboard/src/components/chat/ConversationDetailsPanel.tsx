@@ -41,7 +41,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 function SectionTitle({ children }: { children: ReactNode }) {
     return (
-        <h5 className="mb-1.5 font-semibold uppercase tracking-wide text-neutral-400">
+        <h5 className="mb-1.5 font-medium text-neutral-400">
             <span className="text-caption">{children}</span>
         </h5>
     );
@@ -82,13 +82,13 @@ export function ConversationDetailsPanel({
                     className={cn(
                         'flex size-12 items-center justify-center rounded-full',
                         conversation.type === 'COMMUNITY'
-                            ? 'bg-primary-100 text-primary-600'
+                            ? 'bg-primary-50 text-primary-700'
                             : conversation.type === 'BATCH_GROUP'
                               ? 'bg-info-50 text-info-600'
                               : 'bg-neutral-100 text-neutral-500'
                     )}
                 >
-                    <TypeIcon size={24} weight="duotone" />
+                    <TypeIcon size={24} />
                 </span>
                 <div className="min-w-0">
                     <p className="break-words font-semibold text-neutral-800">
@@ -160,7 +160,7 @@ export function ConversationDetailsPanel({
                     onClick={onOpenReports}
                     className="flex w-full items-start gap-2 rounded-lg border border-neutral-200 bg-white p-3 text-left transition-colors hover:border-primary-200 hover:bg-primary-50"
                 >
-                    <Flag size={16} weight="duotone" className="mt-0.5 shrink-0 text-danger-500" />
+                    <Flag size={16} className="mt-0.5 shrink-0 text-danger-500" />
                     <span className="text-neutral-600">
                         <span className="text-caption">
                             Reported and auto-flagged messages are reviewed in Reports review.

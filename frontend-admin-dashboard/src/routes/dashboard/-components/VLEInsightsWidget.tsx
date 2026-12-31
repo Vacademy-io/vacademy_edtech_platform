@@ -1,21 +1,8 @@
 import { useMemo } from 'react';
-import { useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowRight, ChartPieSlice, Armchair, TrendUp } from '@phosphor-icons/react';
-import {
-    PieChart,
-    Pie,
-    Cell,
-    AreaChart,
-    Area,
-    XAxis,
-    ResponsiveContainer,
-    Tooltip,
-} from 'recharts';
 import {
     getSubOrgsWithDetails,
     type SubOrgListItem,
@@ -23,6 +10,12 @@ import {
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { CardLink } from '@/components/design-system/card-link';
+import { CHART, ChartKey } from '@/components/design-system/charts/chart-kit';
+import { TrendChart } from '@/components/design-system/charts/trend-chart';
+import { Meter } from '@/components/design-system/meter';
+import { SectionCard } from '@/components/design-system/section-card';
+import { SplitBar } from '@/components/design-system/split-bar';
 
 const nfmt = (n: number) => n.toLocaleString('en-IN');
 
@@ -53,19 +46,19 @@ const buildPlanMeta =
     (k: string): { label: string; color: string } => {
         switch (k) {
             case 'ACTIVE':
-                return { label: t('planStatus.active'), color: 'hsl(var(--success-500))' };
+                return { label: t('planStatus.active'), color: CHART.good };
             case 'PENDING':
-                return { label: t('planStatus.pending'), color: 'hsl(var(--warning-500))' };
+                return { label: t('planStatus.pending'), color: CHART.warning };
             case 'EXPIRED':
-                return { label: t('planStatus.expired'), color: 'hsl(var(--danger-500))' };
+                return { label: t('planStatus.expired'), color: CHART.bad };
             case 'INACTIVE':
-                return { label: t('planStatus.inactive'), color: 'hsl(var(--muted-foreground))' };
+                return { label: t('planStatus.inactive'), color: CHART.previous };
             case 'NONE':
-                return { label: t('planStatus.none'), color: 'hsl(var(--muted-foreground))' };
+                return { label: t('planStatus.none'), color: CHART.previous };
             default:
                 return {
                     label: k.charAt(0) + k.slice(1).toLowerCase(),
-                    color: 'hsl(var(--info-500))',
+                    color: CHART.other,
                 };
         }
     };
@@ -77,7 +70,6 @@ const buildPlanMeta =
  * the snapshot + geography widgets — one fetch). Hides when there are no VLEs.
  */
 export default function VLEInsightsWidget() {
-    const navigate = useNavigate();
     const instituteId = getCurrentInstituteId();
     const { t } = useTranslation('dashboardVLEInsightsWidget');
     const planMeta = useMemo(() => buildPlanMeta(t), [t]);
@@ -139,119 +131,56 @@ export default function VLEInsightsWidget() {
     if (isError || (!isLoading && items.length === 0)) return null;
 
     return (
-        <Card className="p-4 shadow-sm">
-            <div className="mb-4 flex items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-2">
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
-                        <ChartPieSlice size={14} weight="duotone" />
-                    </span>
-                    <div className="min-w-0">
-                        <h3 className="line-clamp-1 text-sm font-semibold text-neutral-900">
-                            {t('heading', { plural })}
-                        </h3>
-                        <p className="line-clamp-1 text-xs text-neutral-500">{t('subtitle')}</p>
-                    </div>
-                </div>
-                <button
-                    type="button"
-                    onClick={() => navigate({ to: '/manage-custom-teams' })}
-                    className="flex shrink-0 items-center gap-1 text-xs font-medium text-primary-600 hover:text-primary-700"
-                >
-                    {t('manage')}
-                    <ArrowRight size={12} weight="bold" />
-                </button>
-            </div>
-
+        <SectionCard
+            title={t('heading', { plural })}
+            description={t('subtitle')}
+            actions={<CardLink href="/manage-custom-teams">{t('manage')}</CardLink>}
+            flush={!isLoading}
+        >
             {isLoading ? (
                 <Skeleton className="h-44 w-full rounded-md" />
             ) : (
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                    {/* Plan status donut */}
-                    <div className="rounded-lg border border-neutral-200 p-3">
-                        <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-neutral-600">
-                            <ChartPieSlice size={13} weight="duotone" className="text-violet-500" />
+                <div className="grid grid-cols-1 divide-y divide-neutral-200 lg:grid-cols-3 lg:divide-x lg:divide-y-0 rtl:lg:divide-x-reverse">
+                    <div className="flex flex-col gap-3 p-4 md:px-5">
+                        <h3 className="text-body font-semibold text-neutral-900">
                             {t('planStatus.title')}
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <div className="h-24 w-24 shrink-0">
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <PieChart>
-                                        <Pie
-                                            data={plan}
-                                            dataKey="value"
-                                            nameKey="label"
-                                            innerRadius={26}
-                                            outerRadius={44}
-                                            paddingAngle={2}
-                                            stroke="hsl(var(--card))"
-                                            strokeWidth={2}
-                                        >
-                                            {plan.map((p) => (
-                                                <Cell key={p.key} fill={p.color} />
-                                            ))}
-                                        </Pie>
-                                        <Tooltip
-                                            contentStyle={{
-                                                borderRadius: 8,
-                                                border: '1px solid hsl(var(--border))',
-                                                fontSize: 12,
-                                            }}
-                                            formatter={(v: number, n: string) => [nfmt(v), n]}
-                                        />
-                                    </PieChart>
-                                </ResponsiveContainer>
-                            </div>
-                            <div className="min-w-0 flex-1 space-y-1">
-                                {plan.slice(0, 4).map((p) => (
-                                    <div
-                                        key={p.key}
-                                        className="flex items-center justify-between gap-2 text-xs"
-                                    >
-                                        <span className="flex min-w-0 items-center gap-1.5 text-neutral-600">
-                                            <span
-                                                className="size-2 shrink-0 rounded-full"
-                                                style={{ backgroundColor: p.color }}
-                                            />
-                                            <span className="line-clamp-1">{p.label}</span>
-                                        </span>
-                                        <span className="shrink-0 font-semibold tabular-nums text-neutral-800">
-                                            {p.value}
-                                            <span className="ml-1 font-normal text-neutral-400">
-                                                {totalPlan > 0
-                                                    ? `${Math.round((p.value / totalPlan) * 100)}%`
-                                                    : ''}
-                                            </span>
-                                        </span>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
+                        </h3>
+                        <SplitBar parts={plan} label={t('planStatus.title')} />
+                        <ul className="flex flex-col gap-1">
+                            {plan.slice(0, 5).map((p) => (
+                                <li key={p.key} className="flex items-center gap-2 text-body">
+                                    <ChartKey color={p.color} />
+                                    <span className="min-w-0 flex-1 truncate text-neutral-700">
+                                        {p.label}
+                                    </span>
+                                    <span className="font-semibold tabular-nums text-neutral-900">
+                                        {nfmt(p.value)}
+                                    </span>
+                                    <span className="w-10 text-end text-caption tabular-nums text-neutral-500">
+                                        {totalPlan > 0
+                                            ? `${Math.round((p.value / totalPlan) * 100)}%`
+                                            : ''}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
                     </div>
 
-                    {/* Seat utilization */}
-                    <div className="flex flex-col rounded-lg border border-neutral-200 p-3">
-                        <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-neutral-600">
-                            <Armchair size={13} weight="duotone" className="text-amber-500" />
+                    <div className="flex flex-col gap-3 p-4 md:px-5">
+                        <h3 className="text-body font-semibold text-neutral-900">
                             {t('seatUtilization.title')}
-                        </div>
-                        <div className="mt-1 flex items-baseline gap-1.5">
-                            <span className="text-2xl font-semibold tabular-nums text-neutral-900">
-                                {seats.pct}%
-                            </span>
-                            <span className="text-xs text-neutral-500">
+                        </h3>
+                        <div className="flex flex-wrap items-baseline gap-x-2">
+                            <span className="text-h2 text-neutral-900">{seats.pct}%</span>
+                            <span className="text-caption text-neutral-600">
                                 {t('seatUtilization.seatsFraction', {
                                     used: nfmt(seats.used),
                                     total: nfmt(seats.total),
                                 })}
                             </span>
                         </div>
-                        <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-neutral-100">
-                            <div
-                                className="h-full rounded-full bg-amber-400"
-                                style={{ width: `${Math.min(seats.pct, 100)}%` }}
-                            />
-                        </div>
-                        <p className="mt-2 text-xs text-neutral-500">
+                        <Meter value={seats.pct} />
+                        <p className="text-caption text-neutral-600">
                             {t('seatUtilization.seatsAvailable', {
                                 count: Math.max(seats.total - seats.used, 0),
                                 formatted: nfmt(Math.max(seats.total - seats.used, 0)),
@@ -259,54 +188,20 @@ export default function VLEInsightsWidget() {
                         </p>
                     </div>
 
-                    {/* Registration growth */}
-                    <div className="flex flex-col rounded-lg border border-neutral-200 p-3">
-                        <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-neutral-600">
-                            <TrendUp size={13} weight="duotone" className="text-emerald-500" />
+                    <div className="flex flex-col gap-3 p-4 md:px-5">
+                        <h3 className="text-body font-semibold text-neutral-900">
                             {t('growth.title')}
-                        </div>
-                        <div className="min-h-0 flex-1">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <AreaChart
-                                    data={growth}
-                                    margin={{ top: 6, right: 4, bottom: 0, left: 4 }}
-                                >
-                                    <defs>
-                                        <linearGradient id="vleGrowthFill" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="0%" stopColor="hsl(var(--success-500))" stopOpacity={0.3} />
-                                            <stop offset="100%" stopColor="hsl(var(--success-500))" stopOpacity={0.02} />
-                                        </linearGradient>
-                                    </defs>
-                                    <XAxis
-                                        dataKey="label"
-                                        tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))' }}
-                                        tickLine={false}
-                                        axisLine={false}
-                                    />
-                                    <Tooltip
-                                        contentStyle={{
-                                            borderRadius: 8,
-                                            border: '1px solid hsl(var(--border))',
-                                            fontSize: 12,
-                                        }}
-                                        formatter={(v: number) => [
-                                            nfmt(v),
-                                            t('growth.tooltipLabel', { plural }),
-                                        ]}
-                                    />
-                                    <Area
-                                        type="monotone"
-                                        dataKey="count"
-                                        stroke="hsl(var(--success-500))"
-                                        strokeWidth={2}
-                                        fill="url(#vleGrowthFill)"
-                                    />
-                                </AreaChart>
-                            </ResponsiveContainer>
-                        </div>
+                        </h3>
+                        <TrendChart
+                            data={growth}
+                            x="label"
+                            series={[{ key: 'count', label: t('growth.tooltipLabel', { plural }) }]}
+                            label={t('growth.title')}
+                            className="h-32"
+                        />
                     </div>
                 </div>
             )}
-        </Card>
+        </SectionCard>
     );
 }

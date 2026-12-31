@@ -10,7 +10,6 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { getUserPlans } from '@/services/user-plan';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
-import DummyProfile from '@/assets/svgs/dummy_profile_photo.svg';
 import { StatusChips } from '@/components/design-system/chips';
 import { StudentOverview } from './student-overview/student-overview';
 import { EditLeadDetails } from './student-overview/EditLeadDetails';
@@ -54,6 +53,7 @@ import {
 import { ContentTerms, OtherTerms, RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { getSubOrgAdminLabel, getSubOrgMemberLabel } from '@/lib/sub-org-role-label';
 import { cn } from '@/lib/utils';
+import { Initials } from '@/components/design-system/initials';
 import { useAssistDockVisible } from '@/components/assist-dock/visibility';
 import {
     getDisplaySettingsWithFallback,
@@ -70,6 +70,7 @@ import { useSyllabusTrackingGate } from '@/services/syllabus-tracking';
 import { StudentSyllabusTab } from '@/routes/study-library/courses/course-details/-components/syllabus/StudentSyllabusTab';
 import { SECTION_REGISTRY } from './nav-groups';
 import { useSideViewTabHistory } from './use-side-view-tab-history';
+import { LINE_TABS } from '@/components/ui/tabs';
 
 // Resolve which tab should open when the side view first renders. Honours
 // the saved default tab when it's still visible, otherwise falls back to
@@ -485,7 +486,7 @@ export const StudentSidebar = ({
                                     <CaretLeft className="size-5 rtl:rotate-180" />
                                 </button>
                             )}
-                            <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-100 ring-1 ring-primary-100">
+                            <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-100">
                                 {faceLoader ? (
                                     <div className="size-4 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" />
                                 ) : imageUrl ? (
@@ -495,7 +496,7 @@ export const StudentSidebar = ({
                                         className="size-full object-cover"
                                     />
                                 ) : (
-                                    <DummyProfile className="size-6 text-neutral-400" />
+                                    <Initials name={selectedStudent?.full_name} />
                                 )}
                             </div>
 
@@ -505,7 +506,7 @@ export const StudentSidebar = ({
                                         'min-w-0 truncate text-base font-semibold leading-tight',
                                         selectedStudent?.full_name
                                             ? 'text-neutral-900'
-                                            : 'text-neutral-400'
+                                            : 'text-neutral-500'
                                     )}
                                     title={selectedStudent?.full_name}
                                 >
@@ -518,7 +519,7 @@ export const StudentSidebar = ({
                                 )}
                                 {isCancelledMember && (
                                     <span
-                                        className="shrink-0 whitespace-nowrap rounded-full bg-danger-50 px-2 py-0.5 text-xs font-medium text-danger-600 ring-1 ring-danger-200"
+                                        className="shrink-0 whitespace-nowrap rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700"
                                         title={t('status.cancelledMemberTooltip')}
                                     >
                                         {t('status.cancelledMember')}
@@ -577,7 +578,7 @@ export const StudentSidebar = ({
                                     <span
                                         key={name}
                                         title={name}
-                                        className="inline-flex max-w-full items-center gap-1 rounded-md bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-700"
+                                        className="inline-flex max-w-full items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                     >
                                         <GraduationCap className="size-3 shrink-0" />
                                         <span className="truncate">{name}</span>
@@ -600,7 +601,7 @@ export const StudentSidebar = ({
                             selectedStudent?.comma_separated_org_roles) && (
                             <div className="flex flex-wrap items-center gap-1.5">
                                 {selectedStudent?.sub_org_name && (
-                                    <span className="rounded-full bg-info-50 px-2 py-0.5 text-xs font-medium text-info-600">
+                                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                         {selectedStudent.sub_org_name}
                                     </span>
                                 )}
@@ -625,10 +626,10 @@ export const StudentSidebar = ({
                                                 <span
                                                     key={index}
                                                     className={cn(
-                                                        'rounded-full px-2 py-0.5 text-xs font-medium capitalize',
+                                                        'rounded-full px-2 py-0.5 text-caption font-medium capitalize',
                                                         isInactive
-                                                            ? 'bg-danger-50 text-danger-600 ring-1 ring-danger-200'
-                                                            : 'bg-warning-50 text-warning-600'
+                                                            ? 'bg-danger-50 text-danger-700'
+                                                            : 'bg-warning-50 text-warning-700'
                                                     )}
                                                 >
                                                     {label}
@@ -648,7 +649,7 @@ export const StudentSidebar = ({
                                     ref={tabContainerRef}
                                     role="tablist"
                                     aria-label={t('tabBar.ariaLabel')}
-                                    className="scrollbar-hide flex gap-1 overflow-x-auto scroll-smooth pr-6"
+                                    className={cn(LINE_TABS.list, 'gap-5 scroll-smooth pe-6')}
                                 >
                                     {orderedVisibleTabIds(tabSettings).map((tabId) => {
                                         // lead/fullHistory require the lead system to be enabled
@@ -690,12 +691,8 @@ export const StudentSidebar = ({
                                                 role="tab"
                                                 aria-selected={isActive}
                                                 ref={isActive ? activeTabRef : null}
-                                                className={cn(
-                                                    'shrink-0 whitespace-nowrap rounded-md px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400',
-                                                    isActive
-                                                        ? 'bg-primary-500 text-white shadow-sm'
-                                                        : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-800'
-                                                )}
+                                                data-state={isActive ? 'active' : 'inactive'}
+                                                className={LINE_TABS.trigger}
                                                 onClick={() => selectTab(tabId)}
                                             >
                                                 {label}
@@ -710,12 +707,8 @@ export const StudentSidebar = ({
                                             role="tab"
                                             aria-selected={category === 'subOrg'}
                                             ref={category === 'subOrg' ? activeTabRef : null}
-                                            className={cn(
-                                                'shrink-0 whitespace-nowrap rounded-md px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400',
-                                                category === 'subOrg'
-                                                    ? 'bg-primary-500 text-white shadow-sm'
-                                                    : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-800'
-                                            )}
+                                            data-state={category === 'subOrg' ? 'active' : 'inactive'}
+                                                className={LINE_TABS.trigger}
                                             onClick={() => selectTab('subOrg')}
                                         >
                                             {getTerminology(OtherTerms.SubOrg, SystemTerms.SubOrg)}
@@ -731,7 +724,7 @@ export const StudentSidebar = ({
                                         onClick={() => scrollTabs(-1)}
                                         className="absolute inset-y-0 left-0 flex items-center bg-gradient-to-r from-white via-white to-transparent pr-5 text-neutral-500 transition-colors hover:text-primary-600"
                                     >
-                                        <CaretLeft className="size-4" weight="bold" />
+                                        <CaretLeft className="size-4" />
                                     </button>
                                 )}
                                 {tabCanScrollRight && (
@@ -741,7 +734,7 @@ export const StudentSidebar = ({
                                         onClick={() => scrollTabs(1)}
                                         className="absolute inset-y-0 right-0 flex items-center bg-gradient-to-l from-white via-white to-transparent pl-5 text-neutral-500 transition-colors hover:text-primary-600"
                                     >
-                                        <CaretRight className="size-4" weight="bold" />
+                                        <CaretRight className="size-4" />
                                     </button>
                                 )}
                             </div>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CourseSettingsForm } from './CourseSettingsForm';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Warning, CheckCircle, CircleNotch, Gear } from '@phosphor-icons/react';
+import { Warning, CheckCircle, CircleNotch } from '@phosphor-icons/react';
 import { saveDripConditionChanges } from '@/services/course-settings';
 import { CourseSettingsData } from '@/types/course-settings';
 import { useCourseSettings } from '@/hooks/useCourseSettings';
@@ -12,6 +12,7 @@ import SubOrgAdminExitCascadeSettings from '../SubOrgAdminExitCascadeSettings';
 import { TutorModeDefaultsCard } from './TutorModeDefaultsCard';
 import { TutorInsightsCard } from '@/components/common/tutor/TutorInsightsCard';
 import { BranchLecturesCard } from './BranchLecturesCard';
+import { PageHeader } from '@/components/design-system/page-header';
 
 const CourseSettings = () => {
     const { t } = useTranslation('settingsCourseSettings');
@@ -61,22 +62,15 @@ const CourseSettings = () => {
 
             {/* Success Alert */}
             {success && (
-                <Alert variant="default" className="border-green-200 bg-green-50 text-green-800">
+                <Alert className="border-success-200 bg-success-50 text-success-700">
                     <CheckCircle className="size-4" />
                     <AlertDescription>{success}</AlertDescription>
                 </Alert>
             )}
 
-            {/* Header */}
-            <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                    <h1 className="flex items-center gap-2 text-lg font-bold">
-                        <Gear className="size-6" />
-                        {t('header.title')}
-                    </h1>
-                    <p className="text-sm text-muted-foreground">{t('header.subtitle')}</p>
-                </div>
-            </div>
+            {(loading || !settings) && (
+                <PageHeader title={t('header.title')} description={t('header.subtitle')} />
+            )}
 
             {loading ? (
                 <div className="flex flex-col items-center justify-center py-12">
@@ -85,6 +79,8 @@ const CourseSettings = () => {
                 </div>
             ) : settings ? (
                 <CourseSettingsForm
+                    title={t('header.title')}
+                    description={t('header.subtitle')}
                     settings={settings}
                     onSave={handleSaveSettings}
                     isSaving={saving}

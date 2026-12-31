@@ -11,8 +11,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import { MyFilterOption, MyFilterProps } from '@/types/assessments/my-filter';
-import { Check, CaretDown, FunnelSimple, X } from '@phosphor-icons/react';
+import { CaretDown, X } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { OptionTick } from '@/components/design-system/option-tick';
 
 // Show the actual choices rather than a bare count — "Biology, Physics" tells an admin
 // what the list is showing, "2 selected" makes them open the menu to find out. Past two
@@ -56,14 +57,12 @@ export const ScheduleTestFilters = ({
                             : t('trigger.ariaLabelEmpty', { label })
                     }
                     className={cn(
-                        'h-9 shrink-0 cursor-pointer gap-1.5 rounded-lg border-neutral-300 px-2.5 text-sm font-normal text-neutral-600',
-                        'transition-colors duration-200 hover:border-neutral-400 hover:bg-neutral-50',
-                        'focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:ring-offset-1',
-                        hasSelection &&
-                            'border-primary-500 bg-primary-50 text-primary-600 hover:border-primary-500 hover:bg-primary-100'
+                        // The look of FilterTrigger, with the picked names inside.
+                        'h-9 shrink-0 cursor-pointer gap-2 rounded-md border-input px-3 text-body font-normal text-neutral-900',
+                        'transition-colors hover:border-neutral-400 hover:bg-background focus-visible:ring-2 focus-visible:ring-ring/20',
+                        hasSelection && 'border-primary-300 bg-primary-50 hover:bg-primary-50'
                     )}
                 >
-                    <FunnelSimple className="size-4 shrink-0" aria-hidden="true" />
                     <span className="whitespace-nowrap">{label}</span>
 
                     {hasSelection && (
@@ -76,13 +75,13 @@ export const ScheduleTestFilters = ({
                                 {visible.map((item) => (
                                     <span
                                         key={item.id}
-                                        className="max-w-28 truncate rounded bg-primary-100 px-1.5 py-0.5 text-xs text-primary-600"
+                                        className="max-w-28 truncate rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                     >
                                         {item.name}
                                     </span>
                                 ))}
                                 {overflow > 0 && (
-                                    <span className="rounded bg-primary-100 px-1.5 py-0.5 text-xs text-primary-600">
+                                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                         +{overflow}
                                     </span>
                                 )}
@@ -94,7 +93,7 @@ export const ScheduleTestFilters = ({
                                 role="button"
                                 tabIndex={0}
                                 aria-label={t('trigger.clearAriaLabel', { label })}
-                                className="ml-0.5 rounded p-0.5 text-primary-500 hover:bg-primary-200 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
+                                className="ms-0.5 rounded p-0.5 text-neutral-600 hover:bg-primary-100 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 onClick={(event) => {
                                     event.preventDefault();
                                     event.stopPropagation();
@@ -114,7 +113,8 @@ export const ScheduleTestFilters = ({
 
                     {!hasSelection && (
                         <CaretDown
-                            className="size-4 shrink-0 text-neutral-400"
+                            className="size-3.5 shrink-0 text-neutral-500"
+                            weight="bold"
                             aria-hidden="true"
                         />
                     )}
@@ -138,16 +138,7 @@ export const ScheduleTestFilters = ({
                                         onSelect={() => toggleSelection(option)}
                                         className="cursor-pointer gap-2"
                                     >
-                                        <div
-                                            className={cn(
-                                                'flex size-4 shrink-0 items-center justify-center rounded-sm border transition-colors',
-                                                isSelected
-                                                    ? 'border-primary-500 bg-primary-500 text-white'
-                                                    : 'border-neutral-300 [&_svg]:invisible'
-                                            )}
-                                        >
-                                            <Check className="size-3" strokeWidth={3} />
-                                        </div>
+                                        <OptionTick checked={isSelected} />
                                         <span className="truncate">{option.name}</span>
                                     </CommandItem>
                                 );

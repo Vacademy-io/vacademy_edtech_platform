@@ -23,7 +23,7 @@ export interface MyQuestion {
     questionType: string; // Default value: "MCQS"
     questionMark: string; // Required string
     questionPenalty: string;
-    /** The paper's section a digitised question was printed under (Vsmart Extract). */
+    /** The paper's section a digitised question was printed under (vsmart-extract). */
     sectionName?: string;
     tags?: string[];
     level?: string;

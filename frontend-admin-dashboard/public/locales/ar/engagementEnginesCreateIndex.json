@@ -165,7 +165,7 @@
     "errors": {
         "nameAndBrief": "يحتاج المحرك إلى اسم وموجز."
     },
-    "subtitle": "Six short steps. You can review everything before it is created — nothing is sent until you activate it.",
+    "subtitle": "يمكنك مراجعة كل شيء قبل الإنشاء. لا يُرسل أي شيء قبل التفعيل.",
     "stepHints": {
         "basics": "Name, brief, language",
         "dataPoints": "What the AI may read",

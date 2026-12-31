@@ -76,7 +76,7 @@ export const CertificateCriteriaSection = ({
     return (
         <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-3">
-                <Label className="text-subtitle font-medium">{t('earnHeading')}</Label>
+                <Label>{t('earnHeading')}</Label>
                 <RadioGroup
                     value={draft.mode}
                     onValueChange={(value) => set({ mode: value as CertificateCriteriaMode })}
@@ -115,7 +115,7 @@ export const CertificateCriteriaSection = ({
             {scoreRule && (
                 <>
                     <div className="flex flex-col gap-3">
-                        <Label className="text-subtitle font-medium">{t('scopeHeading')}</Label>
+                        <Label>{t('scopeHeading')}</Label>
                         <RadioGroup
                             value={draft.testScope}
                             onValueChange={(value) =>
@@ -143,6 +143,7 @@ export const CertificateCriteriaSection = ({
                             {ALL_TEST_TYPES.map((type) => (
                                 <div key={type} className="flex items-center gap-2">
                                     <Checkbox
+                                        aria-label={t(`typePlural.${type}`)}
                                         id={`criteria-type-${type}`}
                                         checked={draft.testTypes.includes(type)}
                                         disabled={disabled}
@@ -177,7 +178,7 @@ export const CertificateCriteriaSection = ({
                     )}
 
                     <div className="flex flex-col gap-3">
-                        <Label className="text-subtitle font-medium">{t('ruleHeading')}</Label>
+                        <Label>{t('ruleHeading')}</Label>
                         <RadioGroup
                             value={draft.passRule}
                             onValueChange={(value) =>
@@ -371,7 +372,7 @@ const TestPicker = ({ draft, onChange, tests, isLoading, isError, disabled }: Te
                                 {group.moduleName ?? t('picker.noModule')}
                             </Label>
                             {group.subjectName && (
-                                <span className="text-caption text-neutral-400">
+                                <span className="text-caption text-neutral-500">
                                     {group.subjectName}
                                 </span>
                             )}
@@ -421,6 +422,9 @@ const TestPicker = ({ draft, onChange, tests, isLoading, isError, disabled }: Te
                                                 className="ms-6 flex flex-wrap items-center gap-2"
                                             >
                                                 <Checkbox
+                                                    aria-label={t('picker.ownPass', {
+                                                        pct: test.own_pass_percent,
+                                                    })}
                                                     id={`criteria-test-${test.slide_id}`}
                                                     checked={coveredByGroup || picked}
                                                     disabled={disabled || coveredByGroup}
@@ -445,7 +449,7 @@ const TestPicker = ({ draft, onChange, tests, isLoading, isError, disabled }: Te
                                                     {t(`type.${test.type}`)}
                                                 </Badge>
                                                 {test.own_pass_percent !== null && (
-                                                    <span className="text-caption text-neutral-400">
+                                                    <span className="text-caption text-neutral-500">
                                                         {t('picker.ownPass', {
                                                             pct: test.own_pass_percent,
                                                         })}

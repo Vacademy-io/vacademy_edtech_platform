@@ -30,7 +30,7 @@ export function InternalSidebar({ id }: { id: string }) {
                 {/* TODO : Add image when available */}
                 {/* <div className="size-full w-full rounded-md"></div> */}
                 <div className="flex flex-col gap-2">
-                    <div className="text-title font-bold">{data?.questionPaper.title}</div>
+                    <div className="text-title font-semibold">{data?.questionPaper.title}</div>
                     <div className="flex flex-row flex-wrap gap-3">
                         {data?.tags.map((tag) => (
                             <div

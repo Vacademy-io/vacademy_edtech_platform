@@ -111,7 +111,7 @@ export function ReviewStep(props: ReviewStepProps) {
 
     const EditButton = ({ step }: { step: FormSectionId }) => (
         <MyButton buttonType="text" scale="small" onClick={() => props.onEditSection(step)}>
-            <PencilSimple className="mr-1 size-4" />
+            <PencilSimple className="size-4" />
             {t('editButton')}
         </MyButton>
     );

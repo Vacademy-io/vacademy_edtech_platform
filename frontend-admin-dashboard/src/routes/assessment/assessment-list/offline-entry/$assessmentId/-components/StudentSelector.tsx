@@ -12,6 +12,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 // Internal status enum values — never render these directly as user-facing text,
 // and never compare against translated display strings.
@@ -156,28 +157,18 @@ export const StudentSelector = ({
     return (
         <div className="flex flex-col gap-4">
             <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v as 'batch' | 'individual'); setSearchTerm(''); setCurrentPage(0); }}>
-                <TabsList className="inline-flex h-auto justify-start gap-0 rounded-none border-b !bg-transparent p-0">
+                <TabsList variant="line">
                     <TabsTrigger
                         value="batch"
-                        className={`rounded-none px-8 py-2 !shadow-none ${
-                            activeTab === 'batch'
-                                ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                : 'border-none bg-transparent'
-                        }`}
                     >
-                        <span className={activeTab === 'batch' ? 'text-primary-500' : ''}>
+                        <span>
                             {t('tabs.batchSelection')}
                         </span>
                     </TabsTrigger>
                     <TabsTrigger
                         value="individual"
-                        className={`rounded-none px-8 py-2 !shadow-none ${
-                            activeTab === 'individual'
-                                ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                : 'border-none bg-transparent'
-                        }`}
                     >
-                        <span className={activeTab === 'individual' ? 'text-primary-500' : ''}>
+                        <span>
                             {t('tabs.individualSelection')}
                         </span>
                     </TabsTrigger>
@@ -187,7 +178,7 @@ export const StudentSelector = ({
             <div className="flex items-center justify-between">
                 <p className="text-sm text-gray-500">
                     {t('studentCount', { count: filteredStudents.length })}
-                    <span className="ms-2 text-xs text-gray-400">{t('clickRowHint')}</span>
+                    <span className="ms-2 text-xs text-neutral-500">{t('clickRowHint')}</span>
                 </p>
                 <input
                     type="text"
@@ -201,50 +192,50 @@ export const StudentSelector = ({
             {isLoading ? (
                 <DashboardLoader />
             ) : (
-                <div className="overflow-x-auto rounded-lg border">
-                    <table className="w-full text-left text-sm">
-                        <thead className="border-b bg-gray-50 text-xs font-medium uppercase text-gray-500">
-                            <tr>
-                                <th className="px-4 py-3">{t('table.headers.studentName')}</th>
-                                <th className="px-4 py-3">{getTerminology(ContentTerms.Batch, SystemTerms.Batch)}</th>
-                                <th className="px-4 py-3">{t('table.headers.status')}</th>
-                                <th className="px-4 py-3">{t('table.headers.score')}</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y">
+                <div className="overflow-x-auto rounded-xl border border-neutral-200">
+                    <Table>
+                        <TableHeader className="bg-neutral-50">
+                            <TableRow>
+                                <TableHead>{t('table.headers.studentName')}</TableHead>
+                                <TableHead>{getTerminology(ContentTerms.Batch, SystemTerms.Batch)}</TableHead>
+                                <TableHead>{t('table.headers.status')}</TableHead>
+                                <TableHead>{t('table.headers.score')}</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {paginatedStudents.length === 0 && (
-                                <tr>
-                                    <td colSpan={4} className="px-4 py-8 text-center text-gray-400">
+                                <TableRow>
+                                    <TableCell colSpan={4} className="py-8 text-center text-neutral-500">
                                         {t('table.empty')}
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             )}
                             {paginatedStudents.map((student) => (
-                                <tr
+                                <TableRow
                                     key={student.id}
                                     onClick={() => onSelect(student)}
-                                    className="cursor-pointer transition-colors hover:bg-primary-50"
+                                    className="cursor-pointer"
                                 >
-                                    <td className="px-4 py-3 font-medium">{student.name}</td>
-                                    <td className="px-4 py-3 text-gray-600">{student.batchName}</td>
-                                    <td className="px-4 py-3">
+                                    <TableCell className="font-medium">{student.name}</TableCell>
+                                    <TableCell className="text-neutral-600">{student.batchName}</TableCell>
+                                    <TableCell>
                                         {student.status === STUDENT_STATUS.Attempted ? (
-                                            <span className="rounded-full bg-green-50 px-2 py-0.5 text-xs text-green-700">
+                                            <span className="rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
                                                 {t('status.attempted')}
                                             </span>
                                         ) : (
-                                            <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-500">
+                                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                 {getStudentStatusLabel(student.status)}
                                             </span>
                                         )}
-                                    </td>
-                                    <td className="px-4 py-3 text-gray-600">
+                                    </TableCell>
+                                    <TableCell className="text-neutral-600">
                                         {student.score != null ? student.score : '-'}
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
                 </div>
             )}
 

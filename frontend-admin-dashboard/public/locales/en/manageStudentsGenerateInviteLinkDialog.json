@@ -8,8 +8,8 @@
         "copiedToast": "Invite link copied to clipboard"
     },
     "toast": {
-        "updateSuccess": "Your invite link has been updated successfully!",
-        "createSuccess": "Your invite link has been created successfully!",
+        "updateSuccess": "Invite link updated",
+        "createSuccess": "Invite link created",
         "saveError": "Failed to save invite link",
         "unexpectedError": "An unexpected error occurred",
         "validationFailed": "Validation failed on: {{fields}}"

@@ -81,5 +81,6 @@
         "invoiceGenerateFailed": "इनवॉइस जनरेट करने में विफल",
         "invoiceEmailed": "इनवॉइस ईमेल पर सफलतापूर्वक भेजा गया",
         "invoiceEmailFailed": "इनवॉइस ईमेल भेजने में विफल"
-    }
+    },
+    "selectPage": "इस पृष्ठ की सभी किस्तें चुनें"
 }

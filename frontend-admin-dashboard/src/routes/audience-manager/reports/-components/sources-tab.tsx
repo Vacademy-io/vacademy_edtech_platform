@@ -11,7 +11,7 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { CaretRight, Megaphone } from '@phosphor-icons/react';
+import { CaretRight } from '@phosphor-icons/react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import {
@@ -33,6 +33,8 @@ import {
     sourceDrillSearch,
     type ReportTabProps,
 } from './report-shared';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { codeToWords, formatNumber } from '@/lib/formatters';
 
 /** Where the row drill-through lands. */
 const RECENT_LEADS_ROUTE = '/audience-manager/recent-leads' as const;
@@ -102,6 +104,8 @@ export function SourcesTab({
     }
 
     const totals = query.data?.totals ?? null;
+    // Money spent arrives with ad accounts: until a source has any, its columns stay away.
+    const hasSpend = rows.some((r) => r.spend != null || r.cpl != null || r.roi != null);
 
     const toggleSort = (k: SortKey) => {
         if (sortKey === k) {
@@ -116,7 +120,6 @@ export function SourcesTab({
     return (
         <ReportSection
             title={t('title')}
-            icon={<Megaphone size={18} />}
             actions={
                 <ExportWithColumnPickerButton
                     filename={`source-performance_${fromDate}_${toDate}.csv`}
@@ -157,10 +160,9 @@ export function SourcesTab({
                 <EmptyHint message={t('emptyMessage')} />
             ) : (
                 <TooltipProvider delayDuration={150}>
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
-                            <thead>
-                                <tr className="border-b border-neutral-200 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600 whitespace-nowrap">
+                    <Table flush>
+                            <TableHeader>
+                                <TableRow className="whitespace-nowrap">
                                     <SortableHeader
                                         label={t('columns.source')}
                                         sortKey="source_type"
@@ -211,16 +213,20 @@ export function SourcesTab({
                                         dir={sortDir}
                                         onClick={toggleSort}
                                     />
-                                    <th className="py-2 pe-3 text-end">{t('columns.spend')}</th>
-                                    <th className="py-2 pe-3 text-end">{t('columns.cpl')}</th>
-                                    <th className="py-2 pe-3 text-end">{t('columns.roi')}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
+                                    {hasSpend && (
+                                        <>
+                                            <TableHead className="text-end">{t('columns.spend')}</TableHead>
+                                            <TableHead className="text-end">{t('columns.cpl')}</TableHead>
+                                            <TableHead className="text-end">{t('columns.roi')}</TableHead>
+                                        </>
+                                    )}
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {rows.map((r) => (
-                                    <tr
+                                    <TableRow
                                         key={r.source_type ?? 'UNKNOWN'}
-                                        className="group cursor-pointer border-b border-neutral-100 last:border-0 hover:bg-neutral-50"
+                                        className="group cursor-pointer"
                                         onClick={() =>
                                             navigate({
                                                 to: RECENT_LEADS_ROUTE,
@@ -228,82 +234,89 @@ export function SourcesTab({
                                             })
                                         }
                                     >
-                                        <td className="py-3 pr-3">
+                                        <TableCell>
                                             <span className="flex items-center gap-1 font-medium text-neutral-900">
-                                                {r.source_type ?? t('unknownSource')}
+                                                {codeToWords(r.source_type) || t('unknownSource')}
                                                 <CaretRight
                                                     size={12}
                                                     className="text-neutral-300 transition-colors group-hover:text-neutral-500"
                                                 />
                                             </span>
-                                        </td>
-                                        <td className="py-3 pr-3 text-right text-neutral-800">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             {fmtNumber(r.leads)}
-                                        </td>
-                                        <td className="py-3 pr-3 text-right text-neutral-800">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             {fmtNumber(r.connected_leads)}
-                                        </td>
-                                        <td className="py-3 pr-3 text-right text-neutral-800">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             {fmtNumber(r.interested)}
-                                        </td>
-                                        <td className="py-3 pr-3 text-right text-neutral-800">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             {fmtNumber(r.won)}
-                                        </td>
-                                        <td
+                                        </TableCell>
+                                        <TableCell
                                             className={cn(
-                                                'py-3 pr-3 text-right',
+                                                'text-end',
                                                 convRateClass(r.conversion_rate)
                                             )}
                                         >
                                             {fmtPct(r.conversion_rate)}
-                                        </td>
-                                        <td className="py-3 pr-3 text-right font-medium text-green-700">
+                                        </TableCell>
+                                        <TableCell className="text-end font-medium">
                                             {r.revenue ? fmtCurrency(r.revenue) : '—'}
-                                        </td>
-                                        <WaveTwoCell value={r.spend} />
-                                        <WaveTwoCell value={r.cpl} />
-                                        <WaveTwoCell value={r.roi} />
-                                    </tr>
+                                        </TableCell>
+                                        {hasSpend && (
+                                            <>
+                                                <WaveTwoCell value={r.spend} />
+                                                <WaveTwoCell value={r.cpl} />
+                                                <WaveTwoCell value={r.roi} />
+                                            </>
+                                        )}
+                                    </TableRow>
                                 ))}
-                            </tbody>
+                            </TableBody>
                             {totals && (
-                                <tfoot>
-                                    <tr className="border-t border-neutral-200 bg-neutral-50/60 font-semibold text-neutral-900">
-                                        <td className="py-3 pe-3">{t('footerTotal')}</td>
-                                        <td className="py-3 pr-3 text-right">
+                                <TableFooter>
+                                    <TableRow>
+                                        <TableCell>{t('footerTotal')}</TableCell>
+                                        <TableCell className="text-end">
                                             {fmtNumber(totals.leads)}
-                                        </td>
-                                        <td className="py-3 pr-3 text-right">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             {fmtNumber(totals.connected_leads)}
-                                        </td>
-                                        <td className="py-3 pr-3 text-right">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             {fmtNumber(totals.interested)}
-                                        </td>
-                                        <td className="py-3 pr-3 text-right">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             {fmtNumber(totals.won)}
-                                        </td>
-                                        <td
+                                        </TableCell>
+                                        <TableCell
                                             className={cn(
-                                                'py-3 pr-3 text-right',
+                                                'text-end',
                                                 convRateClass(totals.conversion_rate)
                                             )}
                                         >
                                             {fmtPct(totals.conversion_rate)}
-                                        </td>
-                                        <td className="py-3 pr-3 text-right text-green-700">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             {totals.revenue ? fmtCurrency(totals.revenue) : '—'}
-                                        </td>
-                                        <WaveTwoCell value={totals.spend} />
-                                        <WaveTwoCell value={totals.cpl} />
-                                        <WaveTwoCell value={totals.roi} />
-                                    </tr>
-                                </tfoot>
+                                        </TableCell>
+                                        {hasSpend && (
+                                            <>
+                                                <WaveTwoCell value={totals.spend} />
+                                                <WaveTwoCell value={totals.cpl} />
+                                                <WaveTwoCell value={totals.roi} />
+                                            </>
+                                        )}
+                                    </TableRow>
+                                </TableFooter>
                             )}
-                        </table>
-                    </div>
+                        </Table>
                 </TooltipProvider>
             )}
-            <p className="text-xs text-neutral-400">
+            <p className="text-caption text-neutral-500">
                 {t('footnote.connected')} {t('footnote.interested')}{' '}
                 {t('footnote.won')}
             </p>
@@ -319,11 +332,11 @@ function WaveTwoCell({ value }: { value: SourcePerformanceRow['spend'] }) {
     const { t } = useTranslation('audienceManagerSourcesTab');
     if (value != null) {
         return (
-            <td className="py-3 pr-3 text-right text-neutral-800">{value.toLocaleString()}</td>
+            <TableCell className="text-end">{formatNumber(value)}</TableCell>
         );
     }
     return (
-        <td className="py-3 pr-3 text-right">
+        <TableCell className="text-end">
             <Tooltip>
                 <TooltipTrigger asChild>
                     <span className="cursor-default text-neutral-300">—</span>
@@ -332,6 +345,6 @@ function WaveTwoCell({ value }: { value: SourcePerformanceRow['spend'] }) {
                     {t('waveTwoCell.comingSoon')}
                 </TooltipContent>
             </Tooltip>
-        </td>
+        </TableCell>
     );
 }

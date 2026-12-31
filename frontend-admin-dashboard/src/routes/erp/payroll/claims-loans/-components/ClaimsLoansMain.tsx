@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Bank, CheckCircle, Plus, Receipt, XCircle } from '@phosphor-icons/react';
+import { CheckCircle, Plus, XCircle } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MoneyCell, formatMoney } from '@/components/design-system/money-cell';
 import { MyTable } from '@/components/design-system/table';
@@ -31,6 +31,7 @@ import {
 } from '../-hooks/use-claims-loans';
 import { DecisionDialog, type Decision } from './DecisionDialog';
 import { NewLoanDialog } from './NewLoanDialog';
+import { PageHeader } from '@/components/design-system/page-header';
 
 const CLAIM_STATUSES = ['PENDING', 'APPROVED', 'REJECTED'] as const;
 const LOAN_STATUSES = ['PENDING', 'ACTIVE', 'CLOSED', 'REJECTED'] as const;
@@ -87,7 +88,7 @@ const DecisionButtons = ({ onDecide }: { onDecide: (d: Decision) => void }) => {
  * claims are paid with the next payroll run; approved loans start an EMI that
  * payroll deducts every month until the balance is zero.
  */
-export const ClaimsLoansMain = () => {
+export const ClaimsLoansMain = ({ title }: { title: string }) => {
     const { t } = useTranslation('erpClaimsLoansMain');
     const { isHrStaff } = useHrRole();
 
@@ -95,12 +96,10 @@ export const ClaimsLoansMain = () => {
 
     return (
         <div className="flex flex-col gap-5">
-            <div className="flex flex-col gap-1">
-                <h2 className="text-h2-semibold text-foreground">{t('heading')}</h2>
-                <p className="max-w-3xl text-body text-muted-foreground">{t('description')}</p>
-            </div>
+            <PageHeader title={title} description={t('description')} />
+
             <Tabs defaultValue="claims" className="flex flex-col gap-2">
-                <TabsList className="h-auto w-full flex-wrap justify-start sm:w-fit">
+                <TabsList variant="line">
                     <TabsTrigger value="claims">{t('tabs.claims')}</TabsTrigger>
                     <TabsTrigger value="loans">{t('tabs.loans')}</TabsTrigger>
                 </TabsList>
@@ -241,7 +240,6 @@ const ClaimsTab = () => {
                 <HrErrorState message={t('claimsLoadError')} onRetry={() => void query.refetch()} />
             ) : rows.length === 0 ? (
                 <HrEmptyState
-                    icon={<Receipt size={36} className="text-muted-foreground" />}
                     title={status === 'PENDING' ? t('emptyClaimsPending') : t('emptyOther')}
                     description={t('emptyClaimsDescription')}
                 />
@@ -479,7 +477,6 @@ const LoansTab = () => {
                 <HrErrorState message={t('loansLoadError')} onRetry={() => void query.refetch()} />
             ) : rows.length === 0 ? (
                 <HrEmptyState
-                    icon={<Bank size={36} className="text-muted-foreground" />}
                     title={status === 'PENDING' ? t('emptyLoansPending') : t('emptyOther')}
                     description={t('emptyLoansDescription')}
                 />

@@ -79,7 +79,7 @@ export const OmrSettingsCard = ({
                         onValueChange={(v) => setSetCount(Number(v))}
                         disabled={locked || save.isPending}
                     >
-                        <SelectTrigger className="w-24">
+                        <SelectTrigger aria-label={t('settings.setCount')} className="w-24">
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>

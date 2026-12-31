@@ -62,7 +62,7 @@ export function ReturnSheet({
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent className="w-full max-w-full overflow-y-auto sm:max-w-full md:max-w-xl">
                 <SheetHeader className="text-start sm:text-start">
-                    <SheetTitle className="text-title font-medium">
+                    <SheetTitle>
                         {t('orders.returnSheet.title', { number: view?.return_number ?? '' })}
                     </SheetTitle>
                     <SheetDescription>{t('orders.returnSheet.description', { number: detail.order.order_number })}</SheetDescription>

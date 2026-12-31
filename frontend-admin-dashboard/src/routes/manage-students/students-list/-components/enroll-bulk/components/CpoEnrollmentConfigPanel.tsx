@@ -27,6 +27,15 @@ import {
 import { InstallmentScheduleEditor } from './InstallmentScheduleEditor';
 import { OfflinePaymentFields } from '@/components/common/payments/OfflinePaymentFields';
 import type { NumberingTarget } from '@/services/numbering-field';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { Segmented } from '@/components/design-system/segmented';
 
 interface InstallmentRow {
     id: string; // aft_installment id (matches SFP.iId)
@@ -432,12 +441,12 @@ export const CpoEnrollmentConfigPanel = ({
 
     const discountBox = (
         <div className="mb-3 rounded-md border border-neutral-200 bg-white p-2.5">
-            <p className="mb-2 text-2xs font-semibold uppercase tracking-wide text-neutral-500">
+            <p className="mb-2 text-caption font-medium text-neutral-500">
                 {t('cpoDiscount.heading')}
             </p>
             <div className="flex flex-wrap items-end gap-2">
                 <div>
-                    <label className="block text-2xs text-neutral-500">
+                    <label className="block text-caption font-medium text-neutral-600">
                         {t('cpoDiscount.typeLabel')}
                     </label>
                     <select
@@ -460,10 +469,11 @@ export const CpoEnrollmentConfigPanel = ({
                     </select>
                 </div>
                 <div>
-                    <label className="block text-2xs text-neutral-500">
+                    <label className="block text-caption font-medium text-neutral-600">
                         {t('cpoDiscount.valueLabel')}
                     </label>
                     <input
+                        aria-label={t('cpoDiscount.valueLabel')}
                         type="number"
                         step="any"
                         min={0}
@@ -516,30 +526,16 @@ export const CpoEnrollmentConfigPanel = ({
             {isCustom && cfg.cpo_discount && (
                 <div className="mt-2">
                     <p className="mb-1 text-2xs text-neutral-500">{t('cpoDiscount.splitLabel')}</p>
-                    <div
-                        role="radiogroup"
-                        aria-label={t('cpoDiscount.splitLabel')}
-                        className="flex flex-wrap gap-1.5"
-                    >
-                        {(['EVEN', 'FIRST', 'LAST', 'CUSTOM'] as ScheduleDiscountSplit[]).map(
-                            (sp) => (
-                                <button
-                                    key={sp}
-                                    type="button"
-                                    role="radio"
-                                    aria-checked={scheduleSplit === sp}
-                                    onClick={() => setScheduleSplit(sp)}
-                                    className={`rounded-full border px-2.5 py-0.5 text-2xs font-medium ${
-                                        scheduleSplit === sp
-                                            ? 'border-primary-400 bg-primary-50 text-primary-700'
-                                            : 'border-neutral-200 bg-white text-neutral-600'
-                                    }`}
-                                >
-                                    {t(`cpoDiscount.split.${sp}`)}
-                                </button>
-                            )
-                        )}
-                    </div>
+                    <Segmented
+                        asRadio
+                        label={t('cpoDiscount.splitLabel')}
+                        size="small"
+                        value={scheduleSplit}
+                        onChange={setScheduleSplit}
+                        options={(
+                            ['EVEN', 'FIRST', 'LAST', 'CUSTOM'] as ScheduleDiscountSplit[]
+                        ).map((sp) => ({ value: sp, label: t(`cpoDiscount.split.${sp}`) }))}
+                    />
                     <p className="mt-1 text-2xs text-neutral-500">
                         {t(`cpoDiscount.splitHint.${scheduleSplit}`)}
                     </p>
@@ -560,9 +556,7 @@ export const CpoEnrollmentConfigPanel = ({
     return (
         <div className="mt-3 rounded-lg border border-orange-200 bg-orange-50/40 p-3">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-2xs font-semibold uppercase tracking-wide text-orange-700">
-                    {t('header.title')}
-                </p>
+                <p className="text-caption font-medium text-neutral-500">{t('header.title')}</p>
                 <span className="text-2xs text-neutral-600">
                     {t('header.totalLabel')}{' '}
                     <span className="font-semibold text-neutral-800">{fmt(grossTotal)}</span>
@@ -585,7 +579,7 @@ export const CpoEnrollmentConfigPanel = ({
                         onClick={selectPlanSchedule}
                         className={`rounded-full border px-2.5 py-0.5 text-2xs font-medium ${
                             !isCustom
-                                ? 'border-primary-400 bg-primary-50 text-primary-700'
+                                ? 'border-primary-300 bg-primary-50 text-primary-700'
                                 : 'border-neutral-200 bg-white text-neutral-600'
                         }`}
                     >
@@ -598,7 +592,7 @@ export const CpoEnrollmentConfigPanel = ({
                         onClick={() => !isCustom && selectCustomSchedule()}
                         className={`rounded-full border px-2.5 py-0.5 text-2xs font-medium ${
                             isCustom
-                                ? 'border-primary-400 bg-primary-50 text-primary-700'
+                                ? 'border-primary-300 bg-primary-50 text-primary-700'
                                 : 'border-neutral-200 bg-white text-neutral-600'
                         }`}
                     >
@@ -633,24 +627,20 @@ export const CpoEnrollmentConfigPanel = ({
 
             {/* Installments table with editable cells */}
             {!isCustom && installments.length > 0 && (
-                <div className="mb-3 max-h-64 overflow-y-auto rounded border border-orange-100 bg-white">
-                    <table className="w-full text-start text-2xs">
-                        <thead className="sticky top-0 bg-orange-50 text-2xs uppercase text-neutral-500">
-                            <tr>
-                                <th className="px-2 py-1 font-medium">{t('table.index')}</th>
-                                <th className="px-2 py-1 font-medium">{t('table.feeType')}</th>
-                                <th className="px-2 py-1 font-medium">{t('table.startDate')}</th>
-                                <th className="px-2 py-1 font-medium">{t('table.dueDate')}</th>
-                                <th className="px-2 py-1 text-end font-medium">
-                                    {t('table.default')}
-                                </th>
-                                <th className="px-2 py-1 text-end font-medium">
-                                    {t('table.amount')}
-                                </th>
-                                <th className="px-2 py-1 font-medium">{t('table.discount')}</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-orange-50">
+                <div className="mb-3 max-h-64 overflow-y-auto rounded-xl border border-neutral-200">
+                    <Table bare compact>
+                        <TableHeader className="sticky top-0 bg-neutral-50 shadow-baseline">
+                            <TableRow>
+                                <TableHead>{t('table.index')}</TableHead>
+                                <TableHead>{t('table.feeType')}</TableHead>
+                                <TableHead>{t('table.startDate')}</TableHead>
+                                <TableHead>{t('table.dueDate')}</TableHead>
+                                <TableHead className="text-end">{t('table.default')}</TableHead>
+                                <TableHead className="text-end">{t('table.amount')}</TableHead>
+                                <TableHead>{t('table.discount')}</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {installments.map((row) => {
                                 const ov = overridesById.get(row.id);
                                 const startVal = ov?.start_date ?? row.startDate ?? '';
@@ -665,14 +655,10 @@ export const CpoEnrollmentConfigPanel = ({
                                 const effective =
                                     breakdown.effectiveByRow.get(row.id) ?? row.amount;
                                 return (
-                                    <tr key={row.id}>
-                                        <td className="px-2 py-1 align-middle">
-                                            {row.installmentNumber}
-                                        </td>
-                                        <td className="px-2 py-1 align-middle">
-                                            {row.feeTypeName}
-                                        </td>
-                                        <td className="px-2 py-1 align-middle">
+                                    <TableRow key={row.id}>
+                                        <TableCell>{row.installmentNumber}</TableCell>
+                                        <TableCell>{row.feeTypeName}</TableCell>
+                                        <TableCell>
                                             <input
                                                 type="date"
                                                 value={isoDate(
@@ -685,8 +671,8 @@ export const CpoEnrollmentConfigPanel = ({
                                                 }
                                                 className="w-28 rounded border border-neutral-200 px-1 py-0.5 text-2xs outline-none focus:border-primary-300"
                                             />
-                                        </td>
-                                        <td className="px-2 py-1 align-middle">
+                                        </TableCell>
+                                        <TableCell>
                                             <input
                                                 type="date"
                                                 value={isoDate(
@@ -699,11 +685,11 @@ export const CpoEnrollmentConfigPanel = ({
                                                 }
                                                 className="w-28 rounded border border-neutral-200 px-1 py-0.5 text-2xs outline-none focus:border-primary-300"
                                             />
-                                        </td>
-                                        <td className="px-2 py-1 text-right align-middle text-neutral-500">
+                                        </TableCell>
+                                        <TableCell className="text-end text-neutral-600">
                                             {fmt(row.amount)}
-                                        </td>
-                                        <td className="px-2 py-1 text-end align-middle">
+                                        </TableCell>
+                                        <TableCell className="text-end">
                                             <input
                                                 type="number"
                                                 step="any"
@@ -732,8 +718,8 @@ export const CpoEnrollmentConfigPanel = ({
                                                         : 'border-neutral-200'
                                                 }`}
                                             />
-                                        </td>
-                                        <td className="px-2 py-1 align-middle">
+                                        </TableCell>
+                                        <TableCell>
                                             <div className="flex items-center gap-1">
                                                 <select
                                                     value={discType}
@@ -801,12 +787,12 @@ export const CpoEnrollmentConfigPanel = ({
                                                     className="w-16 rounded border border-neutral-200 px-1 py-0.5 text-end text-2xs outline-none focus:border-primary-300 disabled:bg-neutral-50"
                                                 />
                                             </div>
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 );
                             })}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
                 </div>
             )}
 
@@ -815,7 +801,7 @@ export const CpoEnrollmentConfigPanel = ({
 
             {/* Initial offline payment */}
             <div className="rounded-md border border-neutral-200 bg-white p-2.5">
-                <p className="mb-2 text-2xs font-semibold uppercase tracking-wide text-neutral-500">
+                <p className="mb-2 text-caption font-medium text-neutral-500">
                     {t('payment.heading')}
                 </p>
                 <div className="mb-2 flex flex-col gap-1.5 text-2xs text-neutral-700">
@@ -866,6 +852,7 @@ export const CpoEnrollmentConfigPanel = ({
                                 {t('payment.amountLabel')}
                             </label>
                             <input
+                                aria-label={t('payment.amountLabel')}
                                 type="number"
                                 step="any"
                                 value={paymentInput}

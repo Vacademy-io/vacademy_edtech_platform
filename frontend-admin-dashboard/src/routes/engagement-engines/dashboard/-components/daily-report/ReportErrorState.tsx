@@ -1,7 +1,7 @@
-import { WarningCircle } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
 import { rangeT } from '../../-utils/report-range-t';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 interface ReportErrorStateProps {
     /** HTTP status of the failure: 400 bad date or range, 403 no access, 404 unknown engine. */
@@ -43,27 +43,22 @@ export function ReportErrorState({
                 ? { label: t('retry'), run: onRetry }
                 : null;
     return (
-        <div
-            role="alert"
-            className="flex flex-col items-center gap-3 rounded-xl border border-danger-200 bg-danger-50 p-8 text-center"
-        >
-            <WarningCircle size={28} weight="fill" className="text-danger-600" />
-            <p className="font-semibold text-neutral-900">
-                <span className="text-subtitle">{t(`error.${kind}.title`)}</span>
-            </p>
-            <p className="max-w-md text-neutral-600">
-                <span className="text-body">{t(`error.${kind}.text`)}</span>
-            </p>
-            {action && (
-                <MyButton
-                    buttonType="secondary"
-                    scale="medium"
-                    disable={isFetching}
-                    onClick={action.run}
-                >
-                    {action.label}
-                </MyButton>
-            )}
-        </div>
+        <EmptyState
+            tone="danger"
+            title={t(`error.${kind}.title`)}
+            description={t(`error.${kind}.text`)}
+            action={
+                action && (
+                    <MyButton
+                        buttonType="secondary"
+                        scale="medium"
+                        disable={isFetching}
+                        onClick={action.run}
+                    >
+                        {action.label}
+                    </MyButton>
+                )
+            }
+        />
     );
 }

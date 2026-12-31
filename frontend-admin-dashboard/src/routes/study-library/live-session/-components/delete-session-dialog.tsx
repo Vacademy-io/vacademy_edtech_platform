@@ -120,9 +120,7 @@ export default function DeleteSessionDialog({
                         checked={notifyStudents}
                         onCheckedChange={(v) => setNotifyStudents(!!v)}
                         disabled={isDeleting}
-                        className={`mt-0.5 size-4 rounded-sm border-2 shadow-none ${
-                            notifyStudents ? 'border-none bg-primary-500 text-white' : ''
-                        }`}
+                        className="mt-0.5"
                     />
                     <span>
                         <span className="font-medium text-neutral-800">

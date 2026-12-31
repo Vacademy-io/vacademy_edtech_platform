@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, CaretUpDown, X, ArrowUp, ArrowDown, Star } from '@phosphor-icons/react';
+import { CaretUpDown, X, ArrowUp, ArrowDown, Star } from '@phosphor-icons/react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
     Command,
@@ -16,6 +16,7 @@ import {
     countryCodeToFlag,
     findCountry,
 } from '../-utils/countries';
+import { OptionTick } from '@/components/design-system/option-tick';
 
 interface PreferredCountriesSelectorProps {
     /** Currently selected country codes (lowercase ISO alpha-2), in display order. */
@@ -67,7 +68,7 @@ export default function PreferredCountriesSelector({
         <div className="space-y-2">
             {/* Selected chips */}
             {value.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5 rounded-md border border-slate-200 bg-white p-2">
+                <div className="flex flex-wrap gap-1.5 rounded-md border border-neutral-200 bg-white p-2">
                     {value.map((code, idx) => {
                         const country = findCountry(code);
                         const isDefault = idx === 0;
@@ -75,10 +76,10 @@ export default function PreferredCountriesSelector({
                             <div
                                 key={code}
                                 className={cn(
-                                    'group flex items-center gap-1 rounded-md border px-2 py-1 text-xs',
+                                    'group flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium',
                                     isDefault
-                                        ? 'border-amber-200 bg-amber-50 text-amber-800'
-                                        : 'border-slate-200 bg-slate-50 text-slate-700'
+                                        ? 'bg-warning-50 text-warning-700'
+                                        : 'bg-neutral-100 text-neutral-700'
                                 )}
                                 title={
                                     isDefault
@@ -87,23 +88,23 @@ export default function PreferredCountriesSelector({
                                 }
                             >
                                 {isDefault && (
-                                    <Star className="size-3 fill-amber-500 text-amber-500" />
+                                    <Star className="size-3 fill-warning-500 text-warning-500" />
                                 )}
                                 <span className="text-sm leading-none">
                                     {countryCodeToFlag(code)}
                                 </span>
                                 <span className="font-medium uppercase">{code}</span>
-                                <span className="hidden text-slate-500 sm:inline">
+                                <span className="hidden text-neutral-500 sm:inline">
                                     {country?.name}
                                 </span>
-                                <span className="text-slate-400">{country?.dialCode}</span>
+                                <span className="text-neutral-500">{country?.dialCode}</span>
 
                                 {/* Reorder controls */}
                                 <button
                                     type="button"
                                     onClick={() => move(idx, -1)}
                                     disabled={idx === 0}
-                                    className="ml-0.5 rounded p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-30"
+                                    className="ms-0.5 rounded p-0.5 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-700 disabled:cursor-not-allowed disabled:opacity-30"
                                     title={t('chips.moveUp')}
                                 >
                                     <ArrowUp className="size-3" />
@@ -112,7 +113,7 @@ export default function PreferredCountriesSelector({
                                     type="button"
                                     onClick={() => move(idx, 1)}
                                     disabled={idx === value.length - 1}
-                                    className="rounded p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-30"
+                                    className="rounded p-0.5 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-700 disabled:cursor-not-allowed disabled:opacity-30"
                                     title={t('chips.moveDown')}
                                 >
                                     <ArrowDown className="size-3" />
@@ -120,7 +121,7 @@ export default function PreferredCountriesSelector({
                                 <button
                                     type="button"
                                     onClick={() => remove(code)}
-                                    className="rounded p-0.5 text-slate-400 hover:bg-red-100 hover:text-red-600"
+                                    className="rounded p-0.5 text-neutral-400 hover:bg-danger-100 hover:text-danger-600"
                                     title={t('chips.remove')}
                                 >
                                     <X className="size-3" />
@@ -130,7 +131,7 @@ export default function PreferredCountriesSelector({
                     })}
                 </div>
             ) : (
-                <p className="rounded-md border border-dashed border-slate-200 bg-slate-50/50 px-3 py-2 text-xs italic text-slate-400">
+                <p className="py-2 text-xs italic text-neutral-500">
                     {t('emptyState')}
                 </p>
             )}
@@ -140,14 +141,14 @@ export default function PreferredCountriesSelector({
                 <PopoverTrigger asChild>
                     <button
                         type="button"
-                        className="flex h-9 w-full items-center justify-between rounded-md border border-slate-200 bg-white px-3 text-left text-sm text-slate-600 hover:bg-slate-50"
+                        className="flex h-9 w-full items-center justify-between rounded-md border border-neutral-200 bg-white px-3 text-start text-sm text-neutral-600 hover:bg-neutral-50"
                     >
-                        <span className="text-slate-500">
+                        <span className="text-neutral-500">
                             {value.length === 0
                                 ? t('trigger.selectPlaceholder')
                                 : t('trigger.addOrRemove', { count: value.length })}
                         </span>
-                        <CaretUpDown className="size-4 text-slate-400" />
+                        <CaretUpDown className="size-4 text-neutral-400" />
                     </button>
                 </PopoverTrigger>
                 <PopoverContent className="w-80 p-0" align="start">
@@ -167,26 +168,17 @@ export default function PreferredCountriesSelector({
                                             onSelect={() => toggle(country.code)}
                                             className="flex items-center gap-2"
                                         >
-                                            <span
-                                                className={cn(
-                                                    'flex size-4 items-center justify-center rounded border',
-                                                    checked
-                                                        ? 'border-blue-500 bg-blue-500 text-white'
-                                                        : 'border-slate-300'
-                                                )}
-                                            >
-                                                {checked && <Check className="size-3" />}
-                                            </span>
+                                            <OptionTick checked={checked} />
                                             <span className="text-base leading-none">
                                                 {countryCodeToFlag(country.code)}
                                             </span>
                                             <span className="flex-1 truncate text-sm">
                                                 {country.name}
                                             </span>
-                                            <span className="text-xs uppercase text-slate-400">
+                                            <span className="text-xs uppercase text-neutral-500">
                                                 {country.code}
                                             </span>
-                                            <span className="text-xs text-slate-500">
+                                            <span className="text-xs text-neutral-500">
                                                 {country.dialCode}
                                             </span>
                                         </CommandItem>

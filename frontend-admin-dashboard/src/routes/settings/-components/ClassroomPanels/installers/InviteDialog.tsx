@@ -101,7 +101,6 @@ function InviteForm({
                 <p className="text-body text-neutral-600">{t('installers.invite.intro')}</p>
                 <SelectField
                     label={t('installers.invite.daysLabel')}
-                    labelStyle="text-body font-medium text-neutral-700"
                     name="install_days"
                     control={form.control}
                     className="sm:w-full"

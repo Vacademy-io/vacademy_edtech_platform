@@ -20,8 +20,6 @@
     "noTutorialsForThisPage": "इस पेज के लिए अभी कोई ट्यूटोरियल नहीं है।",
     "assistantFab": {
         "label": "{{chatbotName}} खोलें",
-        "tooltip": "{{chatbotName}} से पूछें",
-        "hint": "सहायक से पूछें",
-        "dismissHint": "संकेत हटाएं"
+        "tooltip": "{{chatbotName}} से पूछें"
     }
 }

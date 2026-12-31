@@ -45,7 +45,7 @@ export function PublishableKeysSection({ instituteId }: { instituteId: string })
             }}
             notice={
                 noVerifiedWebsite && (
-                    <div className="flex items-start gap-2 rounded-md border border-info-200 bg-info-50 p-3 text-caption text-info-700">
+                    <div className="flex items-start gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-caption text-neutral-700">
                         <Info className="mt-0.5 size-4 shrink-0" />
                         <span>{t('catalogApi.keys.needsWebsite')}</span>
                     </div>

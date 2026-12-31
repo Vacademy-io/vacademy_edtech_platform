@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { CaretUpDown, Check } from '@phosphor-icons/react';
+import { CaretDown, Check } from '@phosphor-icons/react';
 
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -128,17 +128,17 @@ export function SearchableSelect({
                     role="combobox"
                     aria-expanded={open}
                     className={cn(
-                        'w-full justify-between font-normal',
+                        'w-full justify-between px-3 font-normal shadow-none',
                         triggerClassName,
                         className
                     )}
                     onClick={() => setOpen(!open)}
                     disabled={disabled}
                 >
-                    <span className={cn('truncate', !value && 'text-muted-foreground')}>
+                    <span className={cn('truncate', !value && 'text-neutral-500')}>
                         {value ? selectedLabel : placeholder}
                     </span>
-                    <CaretUpDown className="ms-2 size-4 shrink-0 opacity-50" />
+                    <CaretDown className="!size-3.5 shrink-0 text-neutral-500" weight="bold" />
                 </Button>
             </PopoverTrigger>
             <PopoverContent
@@ -172,14 +172,14 @@ export function SearchableSelect({
                                 >
                                     <Check
                                         className={cn(
-                                            'mr-2 h-4 w-4 shrink-0',
+                                            'me-2 size-4 shrink-0 text-primary-600',
                                             value === option.value ? 'opacity-100' : 'opacity-0'
                                         )}
                                     />
                                     {option.description ? (
                                         <span className="flex min-w-0 flex-col">
                                             <span>{option.label}</span>
-                                            <span className="text-caption text-neutral-400">
+                                            <span className="text-caption text-neutral-500">
                                                 {option.description}
                                             </span>
                                         </span>

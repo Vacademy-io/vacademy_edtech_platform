@@ -1,15 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-    ArrowsInLineHorizontal,
-    Check,
-    Copy,
-    Link as LinkIcon,
-    SpinnerGap,
-} from '@phosphor-icons/react';
+import { Check, Copy, SpinnerGap } from '@phosphor-icons/react';
 import { toast } from 'sonner';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Button } from '@/components/ui/button';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { cn } from '@/lib/utils';
 import { useShortLink } from '@/hooks/use-short-link';
@@ -111,105 +103,49 @@ const CampaignLink: React.FC<CampaignLinkProps> = ({
             });
     };
 
+    const action =
+        'inline-flex h-7 shrink-0 items-center rounded-md px-2 text-caption font-medium text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none';
+
     return (
-        <div className={cn('flex w-full min-w-0 flex-col gap-1.5', className)}>
-            {label && (
-                <span className="text-xs font-medium uppercase tracking-wide text-neutral-500">
-                    {label}
-                </span>
-            )}
-            <div className="group flex w-full min-w-0 items-stretch overflow-hidden rounded-lg border border-neutral-200 bg-neutral-50/60 transition-colors focus-within:border-primary-300 focus-within:bg-white hover:border-neutral-300">
-                <div className="flex shrink-0 items-center pl-3 pr-2 text-neutral-400">
-                    <LinkIcon size={16} weight="bold" />
-                </div>
-                <TooltipProvider>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <a
-                                href={displayedLink}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                title={displayedLink}
-                                className="min-w-0 flex-1 truncate py-2 pe-3 font-mono text-xs text-neutral-700 hover:text-primary-600 sm:text-body"
-                            >
-                                {displayedLink}
-                            </a>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" className="max-w-md break-all">
-                            {displayedLink}
-                        </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
+        <div className={cn('flex w-full min-w-0 flex-col gap-1', className)}>
+            {label && <span className="text-caption font-medium text-neutral-600">{label}</span>}
+            <div className="flex w-full min-w-0 items-center gap-0.5">
+                <a
+                    href={displayedLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={displayedLink}
+                    className="me-1.5 min-w-0 flex-1 truncate text-body text-neutral-600 hover:text-primary-500 hover:underline"
+                >
+                    {displayedLink.replace(/^https?:\/\//, '')}
+                </a>
                 {canShorten && (
-                    <TooltipProvider>
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    disabled={isShortening}
-                                    onClick={() => setPreferShort(!showingShort)}
-                                    aria-label={
-                                        showingShort
-                                            ? t('shortLink.showFull')
-                                            : t('shortLink.shorten')
-                                    }
-                                    className={cn(
-                                        'shrink-0 rounded-none border-l border-neutral-200 px-3 hover:bg-neutral-100 hover:text-neutral-900',
-                                        showingShort
-                                            ? 'bg-primary-50 text-primary-600'
-                                            : 'text-neutral-600'
-                                    )}
-                                >
-                                    <span className="flex items-center gap-1.5">
-                                        {isShortening ? (
-                                            <SpinnerGap
-                                                size={14}
-                                                weight="bold"
-                                                className="animate-spin"
-                                            />
-                                        ) : (
-                                            <ArrowsInLineHorizontal size={14} weight="bold" />
-                                        )}
-                                        <span className="hidden text-xs font-medium sm:inline">
-                                            {showingShort
-                                                ? t('shortLink.showFull')
-                                                : t('shortLink.shorten')}
-                                        </span>
-                                    </span>
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent side="top" className="max-w-xs">
-                                {showingShort
-                                    ? t('shortLink.showFullHint')
-                                    : t('shortLink.shortenHint')}
-                            </TooltipContent>
-                        </Tooltip>
-                    </TooltipProvider>
+                    <button
+                        type="button"
+                        disabled={isShortening}
+                        onClick={() => setPreferShort(!showingShort)}
+                        title={
+                            showingShort ? t('shortLink.showFullHint') : t('shortLink.shortenHint')
+                        }
+                        className={action}
+                    >
+                        {isShortening && <SpinnerGap className="me-1 size-3.5 animate-spin" />}
+                        {showingShort ? t('shortLink.showFull') : t('shortLink.shorten')}
+                    </button>
                 )}
-                <Button
+                <button
                     type="button"
-                    variant="ghost"
-                    size="sm"
                     onClick={handleCopy}
                     aria-label={copySuccess ? t('copiedAriaLabel') : t('copyLinkAriaLabel')}
-                    className="shrink-0 rounded-none border-l border-neutral-200 px-3 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+                    className={cn(action, copySuccess && 'text-success-700 hover:text-success-700')}
                 >
                     {copySuccess ? (
-                        <span className="flex items-center gap-1.5 text-success-600">
-                            <Check size={14} weight="bold" />
-                            <span className="text-xs font-medium">{t('copied')}</span>
-                        </span>
+                        <Check className="me-1 size-3.5" weight="bold" />
                     ) : (
-                        <span className="flex items-center gap-1.5">
-                            <Copy size={14} weight="bold" />
-                            <span className="hidden text-xs font-medium sm:inline">
-                                {t('copy')}
-                            </span>
-                        </span>
+                        <Copy className="me-1 size-3.5" />
                     )}
-                </Button>
+                    {copySuccess ? t('copied') : t('copy')}
+                </button>
             </div>
         </div>
     );

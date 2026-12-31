@@ -85,7 +85,7 @@ export const DeleteAccountSection = ({
                                 type="button"
                                 buttonType="primary"
                                 scale="small"
-                                className="border-danger-600 bg-danger-600 hover:bg-danger-700"
+                                className="border-danger-600 bg-danger-600 text-white hover:bg-danger-700"
                                 disable={remove.isPending}
                                 onClick={() => remove.mutate()}
                             >

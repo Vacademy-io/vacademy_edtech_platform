@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { WarningCircle } from "@phosphor-icons/react";
 import { MyButton } from "@/components/design-system/button";
+import { EmptyState } from '@/components/design-system/empty-state';
 
 type Props = {
   children: ReactNode;
@@ -32,21 +32,17 @@ export class CbeErrorBoundary extends Component<Props, State> {
   render() {
     if (!this.state.failed) return this.props.children;
     return (
-      <div
-        role="alert"
-        className="flex h-full min-h-40 flex-col items-center justify-center gap-2 rounded-md border border-danger-200 bg-danger-50 p-4 text-center"
-      >
-        <WarningCircle size={24} className="text-danger-600" />
-        <p className="text-body text-danger-700">
-          {this.props.message ?? `The ${this.props.label} could not be loaded.`}
-        </p>
-        <MyButton type="button" buttonType="text" scale="small" onClick={() => {
-            this.props.onRetry?.();
-            this.setState({ failed: false });
-          }}>
-          {this.props.retryLabel ?? "Try again"}
-        </MyButton>
-      </div>
+      <EmptyState
+          tone="danger"
+          title={this.props.message ?? `The ${this.props.label} could not be loaded.`}
+          action={<MyButton type="button" buttonType="text" scale="small" onClick={() => {
+                  this.props.onRetry?.();
+                  this.setState({ failed: false });
+                }}>
+                {this.props.retryLabel ?? "Try again"}
+              </MyButton>}
+          className="h-full min-h-40"
+      />
     );
   }
 }

@@ -15,9 +15,7 @@ import {
     Eye,
     Gear,
     Lightbulb,
-    PencilSimple,
     Plus,
-    PlusSquare,
     X,
 } from '@phosphor-icons/react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -440,13 +438,10 @@ export const AddCustomFieldDialog = ({
             <DialogContent className="flex max-h-[85vh] w-[90vw] max-w-4xl flex-col gap-0 p-0" /* design-lint-ignore: viewport dialog sizing */>
                 {/* design-lint-ignore: vw/vh dialog sizing matches MyDialog primitive */}
                 <div className="flex shrink-0 items-start gap-3 border-b border-neutral-200 p-6">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                        {isEditMode ? <PencilSimple size={22} /> : <PlusSquare size={22} />}
-                    </span>
                     <div className="flex flex-col">
-                        <h1 className="text-title font-semibold">
+                        <h2 className="text-title font-semibold">
                             {isEditMode ? 'Edit Custom Field' : 'Add Custom Field'}
-                        </h1>
+                        </h2>
                         <p className="text-caption text-neutral-500">
                             {isEditMode
                                 ? 'Change how this field appears in the registration form.'
@@ -537,9 +532,9 @@ export const AddCustomFieldDialog = ({
                         </div>
 
                         <div className="flex flex-col gap-1">
-                            <Label className="text-body font-semibold">
+                            <Label>
                                 2. Field Label
-                                <span className="text-danger-600"> *</span>
+                                <span className="ms-0.5 text-danger-600">*</span>
                             </Label>
                             <MyInput
                                 inputType="text"
@@ -562,7 +557,7 @@ export const AddCustomFieldDialog = ({
 
                         {parentCandidates && selectedType === 'dropdown' && (
                             <div className="flex flex-col gap-1">
-                                <Label className="text-body font-semibold">
+                                <Label>
                                     {t('dependsOn.label')}
                                 </Label>
                                 <Select
@@ -580,7 +575,7 @@ export const AddCustomFieldDialog = ({
                                         );
                                     }}
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label={t('dependsOn.label')}>
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -639,7 +634,7 @@ export const AddCustomFieldDialog = ({
 
                         {!answerOnly && selectedType !== 'checkbox' && selectedType !== 'file' && (
                             <div className="flex flex-col gap-1">
-                                <Label className="text-body font-semibold">
+                                <Label>
                                     3. Default Value (Optional)
                                 </Label>
                                 <MyInput
@@ -661,13 +656,13 @@ export const AddCustomFieldDialog = ({
                                 <div className="flex flex-col">
                                     <span className="text-body font-semibold">
                                         Required Field
-                                        <span className="text-danger-600"> *</span>
+                                        <span className="ms-0.5 text-danger-600">*</span>
                                     </span>
                                     <span className="text-caption text-neutral-500">
                                         Make this field mandatory
                                     </span>
                                 </div>
-                                <Switch checked={isRequired} onCheckedChange={setIsRequired} />
+                                <Switch aria-label="*" checked={isRequired} onCheckedChange={setIsRequired} />
                             </div>
                             <div className="flex items-start justify-between gap-2 rounded-lg border border-neutral-200 p-3">
                                 <div className="flex flex-col">
@@ -681,7 +676,7 @@ export const AddCustomFieldDialog = ({
                                         Show additional info below the field
                                     </span>
                                 </div>
-                                <Switch
+                                <Switch aria-label="(Optional)"
                                     checked={helpTextEnabled}
                                     onCheckedChange={setHelpTextEnabled}
                                 />
@@ -716,7 +711,7 @@ export const AddCustomFieldDialog = ({
                                                 the form can be submitted
                                             </span>
                                         </div>
-                                        <Switch
+                                        <Switch aria-label="(Optional)"
                                             checked={verifyEnabled}
                                             onCheckedChange={setVerifyEnabled}
                                         />
@@ -779,7 +774,7 @@ export const AddCustomFieldDialog = ({
                                         {selectedType === 'checkbox' && (
                                             <>
                                                 <div className="flex flex-col gap-1">
-                                                    <Label className="text-caption text-neutral-500">
+                                                    <Label className="text-caption text-neutral-600">
                                                         Heading (Optional)
                                                     </Label>
                                                     <MyInput
@@ -794,7 +789,7 @@ export const AddCustomFieldDialog = ({
                                                     />
                                                 </div>
                                                 <div className="flex flex-col gap-1">
-                                                    <Label className="text-caption text-neutral-500">
+                                                    <Label className="text-caption text-neutral-600">
                                                         Description / Consent Text (Optional)
                                                     </Label>
                                                     <textarea
@@ -888,7 +883,7 @@ export const AddCustomFieldDialog = ({
                                                     })}
                                                 </div>
                                                 <div className="flex flex-col gap-1">
-                                                    <Label className="text-caption text-neutral-500">
+                                                    <Label className="text-caption text-neutral-600">
                                                         Max File Size (MB)
                                                     </Label>
                                                     <MyInput
@@ -927,7 +922,7 @@ export const AddCustomFieldDialog = ({
                             <div className="flex flex-col gap-1">
                                 <Label className="text-body font-semibold">
                                     {fieldName.trim() || 'Field Label'}
-                                    {isRequired && <span className="text-danger-600"> *</span>}
+                                    {isRequired && <span className="ms-0.5 text-danger-600">*</span>}
                                 </Label>
                                 <div className="pointer-events-none">
                                     <CustomFieldRenderer
@@ -947,7 +942,7 @@ export const AddCustomFieldDialog = ({
                                         {optionValues.map((opt, i) => (
                                             <span
                                                 key={i}
-                                                className="rounded-md bg-neutral-100 px-2 py-0.5 text-caption text-neutral-600"
+                                                className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                             >
                                                 {opt || `Option ${i + 1}`}
                                             </span>

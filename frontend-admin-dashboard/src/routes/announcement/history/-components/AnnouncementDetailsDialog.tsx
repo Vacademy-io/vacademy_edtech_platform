@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import DOMPurify from 'dompurify';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ChartBar, UsersThree } from '@phosphor-icons/react';
+import { ChartBar } from '@phosphor-icons/react';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -11,6 +11,7 @@ import type { Announcement } from '../-types';
 import { joinParts, humanize, utcParts } from '../-utils/format';
 import { useDescribeRecipient, useUserNames } from '../-hooks/useRecipientNames';
 import { AnnouncementStatusChip, EnumChips, NameAvatar, ScheduleSummary } from './primitives';
+import { SectionCard } from '@/components/design-system/section-card';
 
 export function AnnouncementDetailsDialog({
     announcement,
@@ -131,7 +132,7 @@ function InfoCard({ a }: { a: Announcement }) {
         },
     ];
     return (
-        <dl className="divide-y divide-neutral-100 rounded-xl border border-neutral-200 bg-white shadow-sm">
+        <dl className="divide-y divide-neutral-100 rounded-xl border border-neutral-200 bg-white">
             {rows.map((r) => (
                 <div key={r.label} className="grid grid-cols-3 gap-3 px-4 py-3">
                     <dt className="text-caption font-semibold text-neutral-500">{r.label}</dt>
@@ -150,15 +151,12 @@ function ContentCard({ a, loading }: { a: Announcement; loading: boolean }) {
         [a.content?.type, raw]
     );
     return (
-        <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-            <h4 className="mb-2 text-subtitle font-semibold text-neutral-800">
-                {t('detailsDialog.content')}
-            </h4>
+        <SectionCard title={t('detailsDialog.content')}>
             {loading ? (
                 <Skeleton className="h-16 w-full" />
             ) : html ? (
                 <div
-                    className="prose prose-sm max-h-64 max-w-none overflow-auto text-neutral-700"
+                    className="prose prose-plain-tables prose-sm max-h-64 max-w-none overflow-auto text-neutral-700"
                     dangerouslySetInnerHTML={{ __html: html }}
                 />
             ) : raw ? (
@@ -166,9 +164,9 @@ function ContentCard({ a, loading }: { a: Announcement; loading: boolean }) {
                     {raw}
                 </p>
             ) : (
-                <p className="text-body text-neutral-400">{t('detailsDialog.noContent')}</p>
+                <p className="text-body text-neutral-500">{t('detailsDialog.noContent')}</p>
             )}
-        </section>
+        </SectionCard>
     );
 }
 
@@ -183,13 +181,12 @@ function RecipientsCard({ a, loading }: { a: Announcement; loading: boolean }) {
     const describe = useDescribeRecipient(names);
 
     return (
-        <section className="flex h-full flex-col rounded-xl border border-neutral-200 bg-white shadow-sm">
-            <div className="flex items-center gap-2 border-b border-neutral-100 px-4 py-3">
-                <UsersThree className="size-5 text-primary-500" />
-                <h4 className="text-subtitle font-semibold text-neutral-800">
-                    {t('detailsDialog.recipientsCount', { count: recipients.length })}
-                </h4>
-            </div>
+        <SectionCard
+            title={t('detailsDialog.recipientsCount', { count: recipients.length })}
+            flush
+            className="h-full"
+            bodyClassName="flex flex-col"
+        >
             {loading || isLoading ? (
                 <div className="flex flex-col gap-3 p-4">
                     {[0, 1, 2].map((i) => (
@@ -197,7 +194,7 @@ function RecipientsCard({ a, loading }: { a: Announcement; loading: boolean }) {
                     ))}
                 </div>
             ) : recipients.length === 0 ? (
-                <p className="p-4 text-body text-neutral-400">{t('detailsDialog.noRecipients')}</p>
+                <p className="p-4 text-body text-neutral-500">{t('detailsDialog.noRecipients')}</p>
             ) : (
                 <ul className="max-h-80 divide-y divide-neutral-100 overflow-y-auto">
                     {recipients.map((r, i) => {
@@ -218,6 +215,6 @@ function RecipientsCard({ a, loading }: { a: Announcement; loading: boolean }) {
                     })}
                 </ul>
             )}
-        </section>
+        </SectionCard>
     );
 }

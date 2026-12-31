@@ -5,15 +5,8 @@
 import { useMemo, useState } from 'react';
 import { useFieldArray, type UseFormReturn } from 'react-hook-form';
 import { toast } from 'sonner';
-import {
-    CaretDown,
-    CaretUp,
-    CircleNotch,
-    Plus,
-    Sparkle,
-    Trash,
-    Warning,
-} from '@phosphor-icons/react';
+import { CaretDown, CaretUp, CircleNotch, Plus, Trash, Warning } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
 import SelectField from '@/components/design-system/select-field';
@@ -65,7 +58,7 @@ type Form = UseFormReturn<AgentFormValues>;
 
 const SectionHeading = ({ title, hint }: { title: string; hint?: string }) => (
     <div className="flex flex-col gap-1">
-        <h3 className="text-subtitle font-semibold text-neutral-800">{title}</h3>
+        <h3 className="text-title text-neutral-900">{title}</h3>
         {hint && <p className="text-caption text-neutral-500">{hint}</p>}
     </div>
 );
@@ -244,7 +237,7 @@ export function BasicsSection({
                     <FormItem>
                         <div className="flex items-center justify-between gap-3">
                             <FormLabel>
-                                Lead list <span className="text-danger-600">*</span>
+                                Lead list<span className="ms-0.5 text-danger-600">*</span>
                             </FormLabel>
                             {onCreateList && (
                                 <MyButton
@@ -291,7 +284,7 @@ export function BasicsSection({
                 render={({ field }) => (
                     <FormItem>
                         <FormLabel>
-                            Name <span className="text-danger-600">*</span>
+                            Name<span className="ms-0.5 text-danger-600">*</span>
                         </FormLabel>
                         <FormControl>
                             <MyInput
@@ -313,7 +306,7 @@ export function BasicsSection({
                     render={({ field }) => (
                         <FormItem>
                             <FormLabel>
-                                What you sell <span className="text-danger-600">*</span>
+                                What you sell<span className="ms-0.5 text-danger-600">*</span>
                             </FormLabel>
                             <FormControl>
                                 <MyInput
@@ -378,7 +371,8 @@ export function BasicsSection({
                     <FormItem>
                         <div className="flex items-center justify-between gap-3">
                             <FormLabel>
-                                Product description <span className="text-danger-600">*</span>
+                                Product description{' '}
+                                <span className="ms-0.5 text-danger-600">*</span>
                             </FormLabel>
                             <MyButton
                                 type="button"
@@ -391,7 +385,7 @@ export function BasicsSection({
                                 {suggest.isPending ? (
                                     <CircleNotch className="size-4 animate-spin" />
                                 ) : (
-                                    <Sparkle className="size-4 text-primary-500" weight="fill" />
+                                    <AiMark className="size-4 text-neutral-500" />
                                 )}
                                 {suggest.isPending ? 'Researching…' : 'Suggest with AI'}
                             </MyButton>
@@ -439,7 +433,7 @@ function IndustriesField({ form, leadLists }: { form: Form; leadLists?: LeadList
     return (
         <div className="flex flex-col gap-2">
             <Label className="text-body font-semibold text-neutral-700">
-                Industries <span className="text-danger-600">*</span>
+                Industries<span className="ms-0.5 text-danger-600">*</span>
             </Label>
             <p className="text-caption text-neutral-500">
                 Kinds of organisations to look for, and the words to search for them with (1 to 6).
@@ -447,7 +441,7 @@ function IndustriesField({ form, leadLists }: { form: Form; leadLists?: LeadList
                 lead list if its leads should go to another team or engine.
             </p>
             {fields.length === 0 && (
-                <p className="rounded-md border border-dashed border-neutral-300 p-3 text-caption text-neutral-500">
+                <p className="py-2 text-caption text-neutral-500">
                     No industries yet. Use “Suggest with AI” in step 1, or add one.
                 </p>
             )}
@@ -512,7 +506,7 @@ function IndustriesField({ form, leadLists }: { form: Form; leadLists?: LeadList
                         name={`industries.${idx}.angle`}
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel className="text-caption">
+                                <FormLabel className="text-caption text-neutral-600">
                                     Angle for this audience (optional)
                                 </FormLabel>
                                 <FormControl>
@@ -535,7 +529,7 @@ function IndustriesField({ form, leadLists }: { form: Form; leadLists?: LeadList
                             name={`industries.${idx}.audience_id`}
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel className="text-caption">
+                                    <FormLabel className="text-caption text-neutral-600">
                                         Send its leads to
                                     </FormLabel>
                                     <FormControl>
@@ -592,7 +586,7 @@ function MarketsField({ form }: { form: Form }) {
     return (
         <div className="flex flex-col gap-2">
             <Label className="text-body font-semibold text-neutral-700">
-                Markets <span className="text-danger-600">*</span>
+                Markets<span className="ms-0.5 text-danger-600">*</span>
             </Label>
             <p className="text-caption text-neutral-500">
                 Where to look, 1 to 5 places. State and city are optional.
@@ -607,8 +601,8 @@ function MarketsField({ form }: { form: Form }) {
                         name={`markets.${idx}.country`}
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel className="text-caption">
-                                    Country <span className="text-danger-600">*</span>
+                                <FormLabel className="text-caption text-neutral-600">
+                                    Country<span className="ms-0.5 text-danger-600">*</span>
                                 </FormLabel>
                                 <FormControl>
                                     <SearchableSelect
@@ -632,7 +626,9 @@ function MarketsField({ form }: { form: Form }) {
                         name={`markets.${idx}.state`}
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel className="text-caption">State</FormLabel>
+                                <FormLabel className="text-caption text-neutral-600">
+                                    State
+                                </FormLabel>
                                 <FormControl>
                                     <MyInput
                                         input={field.value}
@@ -650,7 +646,9 @@ function MarketsField({ form }: { form: Form }) {
                         name={`markets.${idx}.city`}
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel className="text-caption">City</FormLabel>
+                                <FormLabel className="text-caption text-neutral-600">
+                                    City
+                                </FormLabel>
                                 <FormControl>
                                     <MyInput
                                         input={field.value}
@@ -760,7 +758,7 @@ function FitSignalsField({ form }: { form: Form }) {
                 {MAX_FIT_SIGNALS}).
             </p>
             {fields.length === 0 && (
-                <p className="rounded-md border border-dashed border-neutral-300 p-3 text-caption text-neutral-500">
+                <p className="py-2 text-caption text-neutral-500">
                     No fit signals yet. Use “Suggest with AI” in step 1, or add one.
                 </p>
             )}
@@ -774,7 +772,9 @@ function FitSignalsField({ form }: { form: Form }) {
                         name={`fit_signals.${idx}.label`}
                         render={({ field }) => (
                             <FormItem className="sm:col-span-4">
-                                <FormLabel className="text-caption">Signal</FormLabel>
+                                <FormLabel className="text-caption text-neutral-600">
+                                    Signal
+                                </FormLabel>
                                 <FormControl>
                                     <MyInput
                                         input={field.value}
@@ -793,7 +793,9 @@ function FitSignalsField({ form }: { form: Form }) {
                         name={`fit_signals.${idx}.description`}
                         render={({ field }) => (
                             <FormItem className="sm:col-span-5">
-                                <FormLabel className="text-caption">What to look for</FormLabel>
+                                <FormLabel className="text-caption text-neutral-600">
+                                    What to look for
+                                </FormLabel>
                                 <FormControl>
                                     <MyInput
                                         input={field.value}
@@ -810,7 +812,7 @@ function FitSignalsField({ form }: { form: Form }) {
                     <div className="sm:col-span-2">
                         <SelectField
                             label="Weight"
-                            labelStyle="text-caption"
+                            labelStyle="text-caption text-neutral-600"
                             name={`fit_signals.${idx}.weight`}
                             options={weightOptions}
                             control={form.control}
@@ -1020,7 +1022,7 @@ export function AudienceSection({ form, leadLists }: { form: Form; leadLists?: L
                 render={({ field }) => (
                     <FormItem>
                         <FormLabel>
-                            Where to look <span className="text-danger-600">*</span>
+                            Where to look<span className="ms-0.5 text-danger-600">*</span>
                         </FormLabel>
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                             {SOURCE_OPTIONS.map((s) => {
@@ -1091,7 +1093,8 @@ function NumberField({
             render={({ field }) => (
                 <FormItem>
                     <FormLabel>
-                        {label} {required && <span className="text-danger-600">*</span>}
+                        {label}
+                        {required && <span className="ms-0.5 text-danger-600">*</span>}
                     </FormLabel>
                     <FormControl>
                         <MyInput

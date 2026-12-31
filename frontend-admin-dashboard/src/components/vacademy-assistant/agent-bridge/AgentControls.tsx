@@ -40,7 +40,7 @@ export function AgentModeMenu({ disabled }: { disabled?: boolean }) {
                 <CaretDown size={12} aria-hidden="true" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" side="top" className="w-64 p-1">
-                <DropdownMenuLabel className="px-2 py-1.5 text-2xs font-semibold uppercase tracking-wide text-neutral-500">
+                <DropdownMenuLabel className="px-2 py-1.5 text-caption font-medium text-neutral-500">
                     {t('assistant.panel.agent.modeLabel')}
                 </DropdownMenuLabel>
                 {MODES.map(({ mode: m, Icon, key }) => {
@@ -95,7 +95,7 @@ export function AgentApprovalBar() {
             className="mx-3 mb-2 rounded-lg border border-warning-200 bg-warning-50 p-3"
         >
             <p className="flex items-start gap-2 text-caption text-neutral-800">
-                <ShieldCheck size={16} weight="fill" className="mt-px shrink-0 text-warning-600" aria-hidden="true" />
+                <ShieldCheck size={16} className="mt-px shrink-0 text-warning-600" aria-hidden="true" />
                 <span>{t('assistant.panel.agent.approve.title', { label: approval.label })}</span>
             </p>
             <p className="mt-1 ps-6 text-caption text-neutral-600">{t('assistant.panel.agent.approve.hint')}</p>

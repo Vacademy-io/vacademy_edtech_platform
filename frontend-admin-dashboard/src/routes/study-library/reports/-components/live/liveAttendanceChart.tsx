@@ -55,7 +55,7 @@ export function LiveAttendanceChart({ data }: { data: AttendancePoint[] }) {
                     <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
                     <Line
                         dataKey="attendancePct"
-                        type="monotone"
+                        type="linear"
                         stroke="var(--color-attendancePct)"
                         strokeWidth={2}
                         dot={{ fill: 'var(--color-attendancePct)' }}

@@ -168,8 +168,8 @@ export const NewClaimDialog = ({ open, onOpenChange, employeeId }: NewClaimDialo
                         description={t('fields.descriptionHelp')}
                     />
 
-                    <div className="flex items-start gap-2 rounded-md bg-info-50 p-3 text-caption text-neutral-600">
-                        <Info size={16} className="mt-0.5 shrink-0 text-info-600" />
+                    <div className="flex items-start gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-caption text-neutral-600">
+                        <Info size={16} className="mt-0.5 shrink-0 text-neutral-500" />
                         <span>{t('pendingNotice')}</span>
                     </div>
 

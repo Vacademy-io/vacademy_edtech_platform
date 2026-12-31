@@ -363,9 +363,7 @@ export const MovePaperToFolderDialog = ({
                                     title={t('move.noFolder')}
                                     subtitle={t('move.noFolderHint')}
                                     icon={
-                                        <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-neutral-100 text-neutral-500">
-                                            <FolderMinus size={18} />
-                                        </span>
+                                        <FolderMinus className="size-5 shrink-0 text-neutral-500" />
                                     }
                                 />
                             ) : null}
@@ -410,7 +408,7 @@ const FolderOption = ({
         className={cn(
             'flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-start transition-colors',
             selected
-                ? 'border-primary-500 bg-primary-50'
+                ? 'border-primary-300 bg-primary-50'
                 : 'border-neutral-200 hover:border-primary-300 hover:bg-neutral-50'
         )}
     >
@@ -422,7 +420,7 @@ const FolderOption = ({
             ) : null}
         </span>
         {badge ? (
-            <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption text-neutral-600">
+            <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                 {badge}
             </span>
         ) : null}

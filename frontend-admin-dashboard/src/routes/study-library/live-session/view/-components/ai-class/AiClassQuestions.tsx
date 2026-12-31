@@ -9,7 +9,7 @@ export function AiClassQuestions({ rounds }: { rounds: AiClassRound[] }) {
     const { t } = useAiClassText();
     return (
         <section className="flex flex-col gap-3">
-            <h4 className="text-body font-semibold text-neutral-700">{t('report.questions')}</h4>
+            <h4 className="text-body font-semibold text-neutral-900">{t('report.questions')}</h4>
             {rounds.length === 0 ? (
                 <p className="text-body text-neutral-500">{t('report.questionsNone')}</p>
             ) : (

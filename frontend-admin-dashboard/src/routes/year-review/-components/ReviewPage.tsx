@@ -85,9 +85,7 @@ export function ReviewPage({
                         {review.opportunity.value}
                     </strong>
                     <div className="min-w-0">
-                        <h3 className="text-title font-semibold text-neutral-700">
-                            {review.opportunity.title}
-                        </h3>
+                        <h3 className="text-title text-neutral-900">{review.opportunity.title}</h3>
                         <p className="mt-1 max-w-prose text-subtitle text-neutral-500">
                             {review.opportunity.text}
                         </p>
@@ -106,9 +104,7 @@ export function ReviewPage({
                                 {index + 1}
                             </span>
                             <div>
-                                <h3 className="text-subtitle font-semibold text-neutral-700">
-                                    {step.title}
-                                </h3>
+                                <h3 className="text-title text-neutral-900">{step.title}</h3>
                                 <p className="max-w-prose text-subtitle text-neutral-500">
                                     {step.text}
                                 </p>

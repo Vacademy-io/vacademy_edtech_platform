@@ -55,15 +55,15 @@
             "description": "Entraînement QCM"
         },
         "voiceInterview": {
-            "label": "🎤 Entretien simulé",
+            "label": "Entretien simulé",
             "description": "Entraînement à l'entretien vocal"
         },
         "voiceDoubt": {
-            "label": "🎤 Question vocale",
+            "label": "Question vocale",
             "description": "Discuter des questions par la voix"
         },
         "voiceOralTest": {
-            "label": "🎤 Test oral",
+            "label": "Test oral",
             "description": "Évaluation basée sur la voix"
         }
     },

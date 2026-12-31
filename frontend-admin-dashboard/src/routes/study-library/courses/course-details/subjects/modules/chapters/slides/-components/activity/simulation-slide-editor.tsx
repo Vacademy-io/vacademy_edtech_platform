@@ -54,6 +54,8 @@ import { SIMULATION_PAGE_GUIDE } from './simulation-page-guide';
 import { SimulationPreview, simulationPageUrl } from './simulation-preview';
 import { SimulationRecordPanel } from './simulation-record-panel';
 import { storedActivityJson, useSyncActivityDraft } from './use-sync-activity-draft';
+import { SectionCard } from '@/components/design-system/section-card';
+import { formatDateTime } from '@/lib/formatters';
 
 const MODES: SimulationMode[] = ['PRACTICE', 'ASSESSMENT'];
 
@@ -202,9 +204,7 @@ export function SimulationSlideEditor({
         ...uploadNotes,
     ];
     const recordedOn = new Date(review.recorded_at);
-    const recordedText = Number.isNaN(recordedOn.getTime())
-        ? ''
-        : recordedOn.toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' });
+    const recordedText = Number.isNaN(recordedOn.getTime()) ? '' : formatDateTime(recordedOn);
     const sizeText = (pkg ? Math.max(0.1, pkg.bytes / (1024 * 1024)) : 0).toLocaleString(lang, {
         maximumFractionDigits: 1,
     });
@@ -498,7 +498,7 @@ export function SimulationSlideEditor({
         <>
             <ActivityShell
                 slideId={slide.id}
-                icon={<Strategy size={20} weight="duotone" aria-hidden />}
+                icon={<Strategy size={20} aria-hidden />}
                 title={t('simulation.title')}
                 json={json}
                 userEdited={unsaved}
@@ -529,12 +529,11 @@ function Section({
     children: ReactNode;
 }) {
     return (
-        <section className="rounded-lg border border-border bg-card p-4">
-            <h3 className="mb-3 text-subtitle font-semibold text-neutral-700">{title}</h3>
+        <SectionCard title={title}>
             <fieldset disabled={disabled} className="space-y-3">
                 {children}
             </fieldset>
-        </section>
+        </SectionCard>
     );
 }
 
